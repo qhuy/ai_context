@@ -20,6 +20,15 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si le mode refresh scripté ou le contrat rétro-doc/resync change"
   updated: 2026-07-03
 type: feature
+keywords:
+  - code orphelin sans fiche
+  - dérive touches depends_on
+  - mode discover scope
+  - mode refresh id
+  - dry-run avant écriture
+  - fichiers non trackés
+  - dette documentaire accumulée
+  - script audit-features.sh
 ---
 
 # Procédure feature-audit

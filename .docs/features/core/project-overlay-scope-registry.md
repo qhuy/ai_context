@@ -21,6 +21,14 @@ touches_shared:
   - ".docs/frames/2026-06-19-project-overlay-scope-registry.md"
 product:
   initiative: product/ai-context-stability-migration
+keywords:
+  - routeur et manifeste par scope
+  - front-matter figé scope paths meta
+  - sections figées conventions et derived
+  - overlay_contract_version stamp unique à la racine
+  - descente d'un niveau jamais récursive
+  - overlay plat existant reste valide
+  - pas de schéma JSON exécutable au départ
 doc:
   level: standard
   requires:

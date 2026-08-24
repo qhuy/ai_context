@@ -14,6 +14,14 @@ touches_shared:
   - README.md
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - découvre les skills locaux sans citer
+  - wrappers aic-feature-* et aic-quality-gate en fallback
+  - langage naturel plutôt que primitives
+  - retirer codex de agents supprime le dossier
+  - divergence entre wrappers Claude et workflows
+  - .claude/skills reste intact
+  - comportement self-contained sans dépendance externe
 external_refs: {}
 doc:
   level: standard

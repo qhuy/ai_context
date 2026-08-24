@@ -21,6 +21,14 @@ touches_shared:
   - tests/smoke-test.sh
   - CHANGELOG.md
 product: {}
+keywords:
+  - clé requise ajoutée sans rééditer le script
+  - aucune dépendance ajv ou check-jsonschema
+  - enum status durci de warn vers fail
+  - fallback bash si jq ou yq absent
+  - read_schema_enum lit le required comme donnée
+  - test ajoute owner en fixture temporaire
+  - dégradation gracieuse sans bloquer un environnement minimaliste
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
 doc:

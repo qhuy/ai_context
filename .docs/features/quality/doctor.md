@@ -21,6 +21,15 @@ progress:
   resume_hint: "aucune action immédiate ; cadrer une feature séparée si extraction CLI ai-context doctor --json devient prioritaire"
   updated: 2026-07-03
 type: feature
+keywords:
+  - bloc Next actions suggère des corrections
+  - bit +x non préservé après rendu Copier
+  - repo git absent avant le premier init
+  - hooks réellement exécutables ignore le README
+  - précurseur d'une future extraction CLI
+  - aucune écriture même en mode strict
+  - faux négatif sur un scaffold sain
+  - lisibilité vérifiée via measure-context-size
 ---
 
 # Doctor (diagnostic)

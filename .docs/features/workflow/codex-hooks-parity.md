@@ -22,6 +22,14 @@ touches_shared:
   - .ai/scripts/stop-doc-gate.sh
   - template/.ai/scripts/stop-doc-gate.sh.jinja
 product: {}
+keywords:
+  - .codex/hooks.json générés par défaut
+  - enable_codex_hooks=false pour désactiver
+  - trust prompt au premier lancement
+  - pas de canal d'injection par édition
+  - auto-worklog non validé côté Codex
+  - gate de fraîcheur en fin de tour
+  - jamais existé dans le dogfood
 external_refs:
   codex_hooks: "https://developers.openai.com/codex/hooks"
 doc:

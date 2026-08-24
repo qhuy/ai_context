@@ -46,6 +46,15 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si la surface publique ou le trigger aic-frame changent"
   updated: 2026-07-07
 type: feature
+keywords:
+  - wrappers Codex retirés
+  - aic-feature-new introuvable
+  - primitives procédurales internes
+  - diagnostiquer une feature
+  - parité stricte Claude Codex
+  - trigger déterministe quality gate
+  - surface publique réduite
+  - vocabulaire utilisateur plutôt que primitives
 ---
 
 # Skills intentionnels

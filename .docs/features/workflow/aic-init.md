@@ -15,6 +15,14 @@ touches_shared:
   - tests/smoke-test.sh
   - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 product: {}
+keywords:
+  - premier lancement après copier copy
+  - diagnostic non bloquant au démarrage
+  - core.hooksPath activé automatiquement
+  - ai-context.sh first-run retiré
+  - scaffold frais sans orientation
+  - relancer sans effet de bord
+  - pointeur vers la prochaine étape
 external_refs: {}
 doc:
   level: brief

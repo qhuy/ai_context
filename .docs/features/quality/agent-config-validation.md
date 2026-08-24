@@ -20,6 +20,14 @@ touches_shared:
   - template/README_AI_CONTEXT.md.jinja
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - absence de config tolérée sans bloquer
+  - script référencé absent du dépôt
+  - timeout entier positif obligatoire
+  - défaut Codex 600 secondes jugé trop laxiste
+  - objet hooks vide ou command vide
+  - scénario config morte égale PASS
+  - entrée sans type command échoue
 external_refs: {}
 doc:
   level: standard

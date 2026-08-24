@@ -29,6 +29,14 @@ product:
     expected_impact: high
     urgency: medium
     strategic_fit: high
+keywords:
+  - réutiliser une analyse déjà produite ailleurs
+  - éviter de réanalyser les mêmes modules
+  - souveraineté du contexte repo-local face au hub
+  - consultation non-tech sans Git ni TFS
+  - hub imposé comme second cycle de livraison
+  - faute de signal d'adoption réel
+  - code conservé intact et réversible
 external_refs: {}
 doc:
   level: full

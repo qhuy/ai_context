@@ -16,6 +16,14 @@ touches_shared:
   - tests/smoke-test.sh
   - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 product: {}
+keywords:
+  - aic-release.sh source-only
+  - bug agents=codex rejeté
+  - checklist en sept étapes manuelles
+  - plan de migration en lecture seule
+  - jamais de tag ni de push
+  - faux positional copier update
+  - script jamais rendu dans le template
 external_refs: {}
 doc:
   level: standard

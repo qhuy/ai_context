@@ -62,6 +62,14 @@ progress:
   resume_hint: "clos ; durcissement scoring portfolio + WARN CI next_decision_date dépassée = feature dédiée si priorisés (cf. frame 2026-06-28, bac B5)"
   updated: 2026-06-28
 type: feature
+keywords:
+  - relier une initiative aux chantiers de développement
+  - recommander la décision suivante sans trancher
+  - comparer impact confiance coût et evidence
+  - compatible BMAD Spec Kit Linear Jira
+  - prioriser sans créer de backlog parallèle
+  - un lien qui n'est pas une dépendance technique
+  - faux positifs sur des champs vides du TSV
 ---
 
 # Product Traceability Loop

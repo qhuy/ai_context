@@ -21,6 +21,15 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat des hooks Git ou la convergence pre-commit change"
   updated: 2026-07-03
 type: feature
+keywords:
+  - activer via core.hooksPath
+  - commit feat refusé
+  - convergence universelle multi-agent
+  - parité Claude Codex Cursor Gemini
+  - index reconstruit après checkout
+  - ne bloque jamais le commit
+  - contournement --no-verify
+  - features_matching_path mutualisé
 ---
 
 # Git hooks

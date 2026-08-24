@@ -10,6 +10,15 @@ touches:
   - template/.ai/workflows/feature-new.md.jinja
 touches_shared: []
 product: {}
+keywords:
+  - proposition avant écriture
+  - synthèse actionnable
+  - dire go ok oui
+  - STOP tant que non validé
+  - pas de développement automatique
+  - correction ramène au cadrage
+  - accord humain avant d'écrire
+  - tâches logiques et risques
 external_refs: {}
 doc:
   level: standard

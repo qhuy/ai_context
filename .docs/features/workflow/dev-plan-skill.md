@@ -21,6 +21,14 @@ touches_shared:
   - copier.yml
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - plan-only sans écriture de code
+  - matrice par surface plutôt qu'une liste
+  - contrat traversant avant le front
+  - write-set et fichiers interdits
+  - combler l'espace avant l'implémentation
+  - handoff core si template touché
+  - exploration UI volontaire assumée
 external_refs: {}
 doc:
   level: full

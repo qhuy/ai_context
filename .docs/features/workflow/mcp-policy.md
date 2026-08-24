@@ -15,6 +15,14 @@ touches_shared:
   - README_AI_CONTEXT.md
   - template/README_AI_CONTEXT.md.jinja
 product: {}
+keywords:
+  - serveur MCP non vérifié
+  - secret versionné par erreur
+  - outil MCP non vérifiable
+  - contexte externe non fiable
+  - remplacer un script par MCP
+  - fallback sans serveur externe
+  - risque d'exfiltration de données
 external_refs:
   claude_code_mcp: "https://code.claude.com/docs/en/mcp"
   codex_mcp: "https://developers.openai.com/codex/mcp"

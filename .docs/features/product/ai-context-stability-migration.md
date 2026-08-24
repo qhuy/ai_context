@@ -36,6 +36,14 @@ product:
     expected_impact: high
     urgency: high
     strategic_fit: high
+keywords:
+  - garantir que copier update reste viable
+  - période de compatibilité downstream avant suppression
+  - décisions KEEP IMPROVE SIMPLIFY MERGE DOWNGRADE_TO_DOC
+  - éviter une refonte globale sans découpage
+  - confiance des projets déjà scaffoldés
+  - verrouillage des chemins dépréciés après migration
+  - reprise d'une cadence de tags
 external_refs:
   frame: ".docs/frames/2026-05-14-ai-context-stability-migration.md"
 doc:

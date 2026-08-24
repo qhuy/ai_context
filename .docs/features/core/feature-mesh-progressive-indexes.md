@@ -51,6 +51,15 @@ touches_shared:
   - .docs/features/index.md
   - .docs/features/*/index.md
 product: {}
+keywords:
+  - navigation lisible directement sur GitHub
+  - log.md et index.md jamais traités comme fiche
+  - marqueur do not edit protège le fichier manuel
+  - commande migrate okf-indexes en dry-run
+  - inspiré du format OKF de Google Cloud
+  - warning en vN puis bloquant en vN+1
+  - aucune mutation des fiches project-owned au copier update
+  - tri lexical stable sans horodatage
 external_refs:
   okf_spec: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
   okf_overview: https://medium.com/@tahirbalarabe2/what-is-open-knowledge-format-okf-270b20791802

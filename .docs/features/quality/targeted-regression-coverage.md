@@ -19,6 +19,15 @@ touches_shared:
   - copier.yml
   - .docs/features/quality/index-lock-contract.md
 product: {}
+keywords:
+  - angles morts autour des scripts du feature mesh
+  - fallback sans yq pour construire l'index JSON
+  - check-commit-features.sh accepte les messages multi-lignes
+  - drift entre le script runtime et le gabarit jinja
+  - modes d'adoption lite standard et strict préservés
+  - support Windows explicitement hors périmètre shell
+  - diagnostic plus rapide qu'un smoke test global sur un cas isolé
+  - audit 0013 Q4 des risques qualité identifiés
 external_refs:
   ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q4"
 doc:

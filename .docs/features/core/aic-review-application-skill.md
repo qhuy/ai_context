@@ -17,6 +17,14 @@ touches_shared:
   - README_AI_CONTEXT.md
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - verdict go avec réserves ou blocked
+  - remarque sans preuve exploitable rejetée
+  - non vérifiable depuis la doc feature
+  - route vers feature-audit.md
+  - jamais déclenché par le hook Stop
+  - modules technologiques C# React Python
+  - sévérité blocker major minor note
 external_refs: {}
 doc:
   level: standard

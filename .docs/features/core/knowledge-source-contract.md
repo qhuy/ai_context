@@ -24,6 +24,15 @@ product:
   initiative: product/knowledge-federation
   contribution: "Transforme la decision produit du hub Git/Markdown en schema maintenu, validation locale et index derive."
   evidence: "test-knowledge-source-contract PASS, check-knowledge hub vide PASS, build index vide PASS, check-dogfood-drift PASS."
+keywords:
+  - hub Git/Markdown partagé entre projets
+  - frontmatter incomplet ou incohérent avec le path
+  - convention de path source_project et id
+  - champs obligatoires owner confiance fraîcheur sensibilité
+  - dossier knowledge absent traité comme un hub vide
+  - index déterministe sans réordonner les entrées
+  - check-knowledge.sh échoue sur enum invalide
+  - commandes publish search link import absentes
 external_refs: {}
 doc:
   level: full

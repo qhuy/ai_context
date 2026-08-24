@@ -15,6 +15,14 @@ touches_shared:
   - .claude/settings.json
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - worklog bavard sans changement réel
+  - date de dernier changement gonflée sans raison
+  - éditer la fiche déclenche une entrée worklog
+  - fichier .lock ou worklog.md ignoré
+  - is_structural_feature_edit filtre les edits
+  - .session-edits.log alimenté à tort
+  - README.md compte comme structurel
 external_refs: {}
 doc:
   level: standard

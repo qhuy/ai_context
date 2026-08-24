@@ -24,6 +24,14 @@ product:
     expected_impact: high
     urgency: high
     strategic_fit: high
+keywords:
+  - convaincre un nouveau lecteur en cinq minutes
+  - quatre questions pour un lecteur pressé
+  - Codex pilote multi-agent sans parité Claude
+  - distinguer README.md et README_AI_CONTEXT.md
+  - éviter une promesse marketing sans base réelle
+  - garder des commandes copiables plutôt que des paragraphes
+  - réduire la charge cognitive du premier lecteur
 external_refs: {}
 doc:
   level: standard

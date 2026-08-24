@@ -20,6 +20,15 @@ product:
   initiative: product/knowledge-federation
   contribution: "Expose le MVP Git/Markdown au flux utilisateur aic : publish explicite, search, link et import sans backend central."
   evidence: "test-knowledge-workflow PASS, dogfood drift PASS, freshness worktree strict PASS."
+keywords:
+  - publier une connaissance durable
+  - hub Git Markdown
+  - snippet à coller
+  - importer une synthèse citée
+  - droits d'usage restreint
+  - vérifier la fraîcheur
+  - provenance jamais masquée
+  - knowledge.sh en dry-run
 external_refs: {}
 doc:
   level: full

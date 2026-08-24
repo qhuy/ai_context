@@ -28,6 +28,14 @@ progress:
   resume_hint: "registre .docs/pilots/2026-08-07-retour-ux-restitution.md ; consigner la preuve avant/après R1/R4 et lancer le diagnostic R3"
   updated: 2026-08-07
 type: feature
+keywords:
+  - contrat de restitution
+  - condensé canonique de session
+  - ancre par tour
+  - réponses confuses sans synthèse
+  - divergence Claude Codex
+  - budget de tokens par canal
+  - source unique response-style.md
 ---
 
 # Couche comportementale agent légère

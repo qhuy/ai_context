@@ -15,6 +15,14 @@ touches_shared:
   - README_AI_CONTEXT.md
   - template/README_AI_CONTEXT.md.jinja
 product: {}
+keywords:
+  - déléguer du travail à un autre agent
+  - write-set disjoint entre agents
+  - agent explorer en lecture seule
+  - HANDOFF avant toute écriture cross-scope
+  - limiter le fanout et les collisions
+  - sortie exploitable sans relire le contexte
+  - un seul scope primaire actif
 external_refs:
   claude_code_subagents: "https://code.claude.com/docs/en/sub-agents"
   codex_subagents: "https://developers.openai.com/codex/subagents"

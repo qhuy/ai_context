@@ -28,6 +28,14 @@ touches_shared:
   - copier.yml
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - renommage sans alias legacy conservé
+  - route reminder classée interne
+  - frame-bootstrap et frame-context dépréciées
+  - manifeste test-surface-manifest.sh verrouille la dérive
+  - classification en quatre niveaux
+  - sortie texte non gelée contrairement au nom
+  - table SemVer par niveau de route
 external_refs: {}
 doc:
   level: standard

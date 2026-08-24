@@ -36,6 +36,15 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir si le contrat dogfood-update/check-dogfood-drift ou le miroir template change"
   updated: 2026-08-08
 type: feature
+keywords:
+  - asymétrie destructive sous rsync --delete
+  - .codex/hooks.json absent du repo source
+  - Codex travaillait sans reminder ni gate Stop
+  - expansion Bash hors bloc raw casse Jinja
+  - frames datés protégés de la suppression
+  - dogfood-runtime-lib.sh source unique des exclusions
+  - skills project-owned hors contrat de parité
+  - output styles entrent dans le drift
 ---
 
 # Synchronisation dogfooding du runtime

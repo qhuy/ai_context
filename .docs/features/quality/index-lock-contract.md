@@ -10,6 +10,14 @@ touches_shared:
   - template/.ai/scripts/_lib.sh.jinja
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - verrou orphelin qui bloque jusqu'au timeout
+  - fallback silencieux remplacé par un échec explicite
+  - AI_CONTEXT_LOCK_DIR pour forcer le répertoire de verrou
+  - with_index_lock protège une commande shell
+  - clé de verrou basée sur l'UID plutôt que le PID
+  - double affectation et ligne morte supprimées
+  - rollback qui recréerait une écriture non protégée
 external_refs:
   ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q1"
 doc:

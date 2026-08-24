@@ -19,6 +19,14 @@ touches_shared:
   - ".ai/scripts/check-dogfood-drift.sh"
   - ".ai/scripts/dogfood-update.sh"
   - "README.md"
+keywords:
+  - garde-fou anti-écrasement _skip_if_exists
+  - absent du scaffold par défaut
+  - drift dogfood ignore les fichiers locaux
+  - règles locales survivent à la mise à jour Copier
+  - lu après les règles générales avant le scope
+  - exemple vit sous templates pas sous project
+  - check-shims passe sans le fichier overlay
 doc:
   level: standard
   requires:

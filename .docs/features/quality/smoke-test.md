@@ -18,6 +18,15 @@ progress:
   resume_hint: "aucune action immédiate ; relancer après toute évolution Pack A, templates Jinja, check-shims, provider VCS ou runner benchmark"
   updated: 2026-08-07
 type: feature
+keywords:
+  - scaffold Copier jetable dans /tmp jamais le workspace
+  - exit non-zéro dès la première étape qui casse
+  - idempotent sur deux lancements sans nettoyage manuel
+  - script monolithique plutôt qu'une suite éclatée
+  - crash de cleanup Copier signature Directory not empty tolérée
+  - rendu conditionnel selon le profil technique choisi
+  - self-check du harnais benchmark sans agent invoqué
+  - AGENTS.md garde ses hard rules inline
 ---
 
 # Smoke-test

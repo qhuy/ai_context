@@ -22,6 +22,14 @@ touches_shared:
   - .ai/scripts/check-dogfood-drift.sh
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - candidats à ranker plus bas
+  - candidats à mieux matcher ou ajouter
+  - ratio précision et rappel approximés
+  - désactiver via AI_CONTEXT_RELEVANCE_DISABLED
+  - rotation du journal à 10 MB
+  - hook Stop écrit un résumé silencieux
+  - calibration du ranking après usage réel
 external_refs: {}
 doc:
   level: standard

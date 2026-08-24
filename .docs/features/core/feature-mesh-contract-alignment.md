@@ -23,6 +23,14 @@ product:
   initiative: product/ai-context-stability-migration
   contribution: "Aligne le parser fallback sans yq sur les champs product.portfolio définis par le schema et consommés par les rapports product."
   evidence: "Test fallback sans yq PASS, contrat index PASS, checks mesh/docs/dogfood PASS."
+keywords:
+  - champs appetite confidence urgency strategic_fit
+  - product.portfolio absent en fallback sans yq
+  - kill_criteria volontairement laissé hors fallback
+  - masquer yq via PATH sans masquer jq
+  - pas de nouvelle dépendance YAML
+  - scores de portfolio préservés sans yq
+  - champs vides omis pour ne pas bruiter
 external_refs:
   frame: ".docs/frames/2026-05-14-ai-context-stability-migration.md"
 doc:

@@ -24,6 +24,15 @@ progress:
   resume_hint: "aucune action immédiate ; traiter les warnings historiques au cas par cas quand les fiches concernées sont rouvertes"
   updated: 2026-08-07
 type: feature
+keywords:
+  - coverer primaire par spécificité de touches
+  - égalité de rang entre plusieurs ex-aequo
+  - touches_shared jamais bloquant au commit
+  - hook commit-msg après Conventional Commits
+  - crash silencieux sur un gros commit dogfood
+  - pattern glob non supporté visible sur stderr
+  - mode worktree sans écrire l'index
+  - sévérité graduée warn puis strict
 ---
 
 # Fraicheur documentaire des features

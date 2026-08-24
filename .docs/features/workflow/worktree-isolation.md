@@ -11,6 +11,14 @@ touches:
   - template/.ai/rules/workflow.md.jinja
 touches_shared: []
 product: {}
+keywords:
+  - travailler sans perturber une session voisine
+  - deux sessions se marchent dessus
+  - travail dupliqué en parallèle
+  - HEAD détachée sans le flag -b
+  - vérifier ps aux avant d'écrire
+  - worktree orphelin non supprimé
+  - checkout principal re-sali en boucle
 external_refs: {}
 doc:
   level: brief

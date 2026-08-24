@@ -23,6 +23,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si l'override /aic, auto-progress ou /aic undo change"
   updated: 2026-07-03
 type: feature
+keywords:
+  - deux interventions humaines par feature
+  - ligne d'état en fin de réponse
+  - /aic undo restaure l'état précédent
+  - historique des transitions conservé
+  - convergence tous agents non-Claude
+  - disable-model-invocation empêche le déclenchement
+  - garde-fous asymétriques par type d'action
 ---
 
 # Auto-progression invisible (+ skill `/aic` en override)

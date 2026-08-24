@@ -18,6 +18,15 @@ touches:
   - template/.ai/scripts/check-features.sh.jinja
   - template/.ai/scripts/check-feature-docs.sh.jinja
   - template/.ai/scripts/migrate-features.sh.jinja
+keywords:
+  - statuts valides draft active done deprecated archived
+  - id kebab-case rejette les underscores
+  - check-features valide la structure check-feature-docs la complétude
+  - comparaison confondue avec un placeholder
+  - bible feature progressive doc.level doc.requires
+  - cycles interdits dans depends_on
+  - keywords vide reste valide mais avertit
+  - scope doit matcher le dossier parent
 doc:
   level: standard
   requires:

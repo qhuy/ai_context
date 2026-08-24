@@ -15,6 +15,14 @@ touches_shared:
   - .claude/settings.json
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - bump intempestif de phase
+  - édition d'un readme ou d'un test
+  - helper is_structural_feature_edit
+  - bruit de session ignoré
+  - touches_shared ne compte pas
+  - signal de reprise fiable
+  - trace de debug activable
 external_refs: {}
 doc:
   level: standard

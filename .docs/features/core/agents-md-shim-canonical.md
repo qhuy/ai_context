@@ -26,6 +26,14 @@ touches_shared:
   - MIGRATION.md
   - docs/upgrading.md
   - CHANGELOG.md
+keywords:
+  - symlink rejeté fragile sous Windows
+  - gemini déprécié mais conservé dans choices
+  - retirer une valeur réinitialise toute la réponse
+  - protocol-reminder.mdc retiré pour Cursor
+  - enable_copilot_shim comme canal complémentaire
+  - copier update casse le shim édité
+  - trois blocs doivent rester strictement égaux
 external_refs:
   frame: ".docs/frames/2026-06-28-audit-strategique-remediation.md"
   github: "https://github.com/anthropics/claude-code/issues/34235"

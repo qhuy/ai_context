@@ -42,6 +42,14 @@ product:
   initiative: product/ai-context-stability-migration
   contribution: "Rend les checks et diagnostics fiables pour les projets existants en supprimant les écritures implicites."
   evidence: "Tests no-write, CI --no-write, docs migration/downstream et rapports product alignés."
+keywords:
+  - doctor ne répare jamais sans option explicite
+  - --no-write comme mode de validation du mesh
+  - aic.sh ship et diagnose n'écrivent jamais l'index
+  - message actionnable plutôt qu'une écriture silencieuse
+  - modes mutants nommés et documentés explicitement
+  - OK ne veut pas dire réparé mais diagnostiqué
+  - bascule du comportement par défaut à la release N+1
 external_refs:
   frame: ".docs/frames/2026-05-14-ai-context-stability-migration.md"
 doc:

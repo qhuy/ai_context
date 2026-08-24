@@ -27,6 +27,15 @@ progress:
   resume_hint: "aucune action immédiate ; cadrer une feature séparée pour le commentaire PR automatique si nécessaire"
   updated: 2026-07-03
 type: feature
+keywords:
+  - fiche déjà done mais modifiée après coup
+  - fichier multi-couvert par plusieurs fiches
+  - dépendance deprecated ou archived non résolue
+  - silence de plus de 14 jours signalé stale
+  - repli vers HEAD~1 quand --base est inatteignable
+  - exclusion par défaut des fichiers README et CHANGELOG
+  - compatible Bash 3.2 sans mapfile ni tableau associatif
+  - --include-docs lève l'exclusion à la demande
 ---
 
 # PR report

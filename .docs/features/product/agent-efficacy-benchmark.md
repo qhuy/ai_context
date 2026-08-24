@@ -32,6 +32,14 @@ product:
     expected_impact: high
     urgency: high
     strategic_fit: high
+keywords:
+  - comparer un repo nu et un repo équipé
+  - grader objectif du succès de tâche
+  - intervalle de confiance Wilson Newcombe
+  - protocole rejouable par un tiers
+  - coût de contexte en tokens par tâche
+  - significativité statistique du nombre de runs
+  - repo de référence externe indépendant
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
 doc:

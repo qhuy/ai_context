@@ -47,6 +47,15 @@ touches_shared:
   - README.md
   - CHANGELOG.md
 product: {}
+keywords:
+  - workspace TFS sans dépôt miroir
+  - copier update impossible sans sous-projet git-tracké
+  - tf status varie selon la langue
+  - pending changes remplacent l'index staged
+  - jamais git init dans le workspace
+  - AI_CONTEXT_VCS_PROVIDER force le choix
+  - credentials interactifs bloquent le test réel
+  - détection structurelle du chemin relativisé
 external_refs: {}
 doc:
   level: full

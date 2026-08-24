@@ -17,6 +17,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si le graphe depends_on ou check-features change"
   updated: 2026-07-03
 type: feature
+keywords:
+  - boucle infinie à l'injection contextuelle
+  - arête pendante tolérée en warning séparé
+  - régression exponentielle sur un DAG en diamant
+  - tri de Kahn remplace la DFS récursive
+  - timeout mesuré à 76 secondes pour k=20
+  - point fixe sans récursion
+  - zéro runtime supplémentaire ajouté
 ---
 
 # Détection de cycles

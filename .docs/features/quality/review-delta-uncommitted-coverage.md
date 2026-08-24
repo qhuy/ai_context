@@ -14,6 +14,14 @@ touches_shared:
   - .ai/scripts/aic.sh
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - faux feu vert avant un commit en préparation
+  - fichiers staged et untracked invisibles avant ce correctif
+  - source de vérité git status --porcelain=v1 -z
+  - --committed-only restaure l'ancien comportement byte-identique
+  - working tree et index ignorés avant la correction
+  - renommage a -> b.txt normalisé vers le chemin nouveau
+  - libellé Delta local changes ajouté en suffixe
 external_refs: {}
 doc:
   level: standard

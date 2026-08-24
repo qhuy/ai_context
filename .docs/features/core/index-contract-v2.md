@@ -26,6 +26,14 @@ product:
   initiative: product/ai-context-stability-migration
   contribution: "Stabilise le contrat de l'index feature utilisé par hooks, checks, reports et product traceability."
   evidence: "Tests de contrat stdout/no-write, ordre stable, cache idempotent et index vide valide."
+keywords:
+  - stdout ne modifie pas le repo
+  - generated_at exclu des comparaisons
+  - snapshot de clés couplé à la version
+  - fallback sans yq limité
+  - migration des consommateurs downstream
+  - version du schéma sans décourager le bump
+  - champs non contractuels nommés à part
 external_refs:
   frame: ".docs/frames/2026-05-14-ai-context-stability-migration.md"
 doc:

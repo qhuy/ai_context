@@ -34,6 +34,14 @@ touches_shared:
   - tests/unit/test-read-only-checks-contract.sh
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - le tour ne peut pas se clore
+  - AIC_DOC_GATE=off désactive le blocage
+  - chemin substantiel non couvert
+  - avertissement orphelin non bloquant
+  - stop_hook_active évite la boucle
+  - code modifié sans fiche à jour
+  - message decision block reason
 external_refs: {}
 doc:
   level: standard

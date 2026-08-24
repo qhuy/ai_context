@@ -25,6 +25,15 @@ touches_shared:
   - CHANGELOG.md
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - quelles commandes lancer après update
+  - fichier .rej bloque avant écriture
+  - fichier de réponses Copier absent
+  - aic-onboard jamais lancé automatiquement
+  - overlay projet jamais modifié par la migration
+  - dry-run par défaut avant application
+  - pas de transaction globale garantie
+  - ordre stable des migrations actives
 external_refs: {}
 doc:
   level: full

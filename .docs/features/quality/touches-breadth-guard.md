@@ -19,6 +19,15 @@ touches_shared:
   - template/.ai/workflows/quality-gate.md.jinja
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - la taxe des dizaines de worklogs à toucher
+  - AIC_TOUCHES_BREADTH_K seuil par défaut de quatre
+  - glob catch-all top-level comme .ai/** ou template/**
+  - check-touches-breadth.sh ne bloque jamais exit zéro
+  - fichier partagé par plus de K features suggère un reclassement
+  - co-propriété légitime jamais reclassée à tort
+  - vagues successives de reclassement au fil de l'eau
+  - bruit volontaire au départ sur les fichiers partagés
 external_refs: {}
 doc:
   level: standard

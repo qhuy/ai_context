@@ -16,6 +16,14 @@ touches:
 touches_shared:
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - phase périmée après édition
+  - cache encore présent mais obsolète
+  - resume-features.sh affiche un ancien step
+  - resume_hint et step obsolètes
+  - rebuild automatique avant lecture
+  - fiche plus récente que l'index
+  - feature_docs_newer_than réutilisé
 external_refs: {}
 doc:
   level: brief

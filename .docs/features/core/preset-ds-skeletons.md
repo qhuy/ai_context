@@ -17,6 +17,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir si les conventions DS React ou le contrat tech_profile changent"
   updated: 2026-07-03
 type: feature
+keywords:
+  - page blanche à la première création de composant
+  - absent selon la valeur de tech_profile
+  - exclusion _exclude conditionnelle dans le manifeste
+  - registry maintenu dans le même commit
+  - légende atom molecule organism template page
+  - zéro nouvelle variable copier ajoutée
+  - rendu à la racine jamais dans les fiches feature
 ---
 
 # Squelettes bootstrap pour DS registry et atomic map

@@ -30,6 +30,14 @@ touches_shared:
   - CHANGELOG.md
   - copier.yml
 product: {}
+keywords:
+  - kill_criterion #34235
+  - native-context-support.tsv trace le statut
+  - statut pending bloque le retrait du shim
+  - CLAUDE.md reste obligatoire
+  - Copilot Code Review confirmé
+  - hedge pas pivot
+  - dégrader sans tout refondre dans l'urgence
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
   github: "https://github.com/anthropics/claude-code/issues/34235"

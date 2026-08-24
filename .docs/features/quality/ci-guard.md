@@ -17,6 +17,14 @@ progress:
   resume_hint: "aucune action immédiate ; surveiller seulement les évolutions futures de workflows ou de matrix"
   updated: 2026-07-03
 type: feature
+keywords:
+  - rattraper les contournements locaux des hooks
+  - CHANGELOG et PROJECT_STATE désynchronisés
+  - yq épinglé et vérifié par sha256
+  - smoke-test complet absent chez le consommateur
+  - dette documentaire signalée sans bloquer les projets legacy
+  - régression Windows tolérée sans bloquer
+  - étape de parité skills bloquante entre Claude et Codex
 ---
 
 # CI guard

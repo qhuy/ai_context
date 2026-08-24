@@ -23,6 +23,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si guardrails.md entre dans Pack A ou si le contrat non-goals/glossaire change"
   updated: 2026-07-03
 type: feature
+keywords:
+  - interdire une proposition hors-scope
+  - vocabulaire métier et acronymes
+  - fichier .ai/guardrails.md généré
+  - idempotent en ré-exécution
+  - mode update sans perte
+  - aucun coût au démarrage agent
+  - matérialiser via /aic-frame
 ---
 
 # Procédure project-guardrails

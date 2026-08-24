@@ -26,6 +26,15 @@ progress:
   resume_hint: "feature clôturée le 2026-08-21"
   updated: 2026-08-21
 type: feature
+keywords:
+  - verrou mkdir plutôt que flock
+  - témoin .feature-index.checked évite le stale éternel
+  - fuite du corps markdown dans le fallback awk
+  - yq -e valide avant extraction sans cascade
+  - mtime stable malgré generated_at variable
+  - aucune clé émise à null
+  - échappement JSON sûr pour les paths
+  - frontmatter mal formé bloquait toute édition
 ---
 
 # Cache JSON du feature mesh

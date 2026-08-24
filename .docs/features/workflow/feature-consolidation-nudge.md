@@ -21,6 +21,15 @@ touches_shared:
   - template/.ai/workflows/feature-update.md.jinja
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - fiches soeurs même scope
+  - famille d'id apparentée
+  - question de raison d'être
+  - sur-découpage accumulé
+  - suggestion de fusionner
+  - advisory jamais bloquant
+  - prolifération au fil de l'eau
+  - script fiche-consolidation-nudge.sh
 external_refs: {}
 doc:
   level: standard

@@ -34,6 +34,14 @@ touches_shared:
   - tests/unit/test-dogfood-update-preserves-frames.sh
   - tests/unit/test-dogfood-drift-extra.sh
 product: {}
+keywords:
+  - carte des sujets à trier
+  - copilote produit tech
+  - registre daté sous .docs/pilots
+  - une question active à la fois
+  - débrayage depuis aic-frame
+  - statuts inbox triage doing
+  - backlog fourre-tout à éviter
 external_refs: {}
 doc:
   level: full

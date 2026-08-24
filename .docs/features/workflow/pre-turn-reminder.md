@@ -20,6 +20,14 @@ progress:
   resume_hint: "aucune action immédiate ; prochaine route validée hors scope : R2 ranking tracker des features jamais touchées"
   updated: 2026-08-07
 type: feature
+keywords:
+  - rappel n'affiche pas une feature
+  - filtrer par statut actif
+  - focus sur un scope précis
+  - format de sortie JSON
+  - langue du rappel selon commit_language
+  - coût en tokens par prompt
+  - fiches injectées via features-for-path.sh
 ---
 
 # Pre-turn reminder

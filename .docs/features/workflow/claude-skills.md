@@ -37,6 +37,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si le catalogue public /aic* ou la frontière workflows internes change"
   updated: 2026-07-07
 type: feature
+keywords:
+  - catalogue des commandes exposées
+  - couple SKILL.md description courte
+  - quand invoquer chaque commande
+  - délégation obligatoire à feature-done
+  - jamais invocable comme commande
+  - surface minimale sans primitives
+  - skills rédigés en anglais dette tracée
 ---
 
 # Claude skills /aic*

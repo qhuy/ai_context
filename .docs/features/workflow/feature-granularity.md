@@ -9,6 +9,15 @@ touches:
   - .docs/FEATURE_TEMPLATE.md
 touches_shared: []
 product: {}
+keywords:
+  - slug de domaine trop large
+  - identifiant lié au livrable
+  - étape du flux
+  - fiche générique par domaine
+  - refuser une fiche active
+  - passage_partner_polling
+  - contrôle non bloquant
+  - domaine métier extensible
 external_refs: {}
 doc:
   level: standard

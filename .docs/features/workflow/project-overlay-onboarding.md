@@ -19,6 +19,14 @@ touches_shared:
   - ".docs/frames/2026-06-19-project-overlay-scope-registry.md"
 product:
   initiative: product/ai-context-stability-migration
+keywords:
+  - falaise d'onboarding
+  - savoir tribal non inférable
+  - détecter les scopes du code
+  - ne pas écraser le contenu curé
+  - migrer un overlay legacy plat
+  - stamp overlay_contract_version à jour
+  - rien ne peuple .ai/project/
 doc:
   level: standard
   requires:

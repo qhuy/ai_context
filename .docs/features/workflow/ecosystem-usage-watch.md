@@ -16,6 +16,15 @@ touches_shared:
   - README.md
   - .ai/native-context-support.tsv
 product: {}
+keywords:
+  - matrice de couverture métiers
+  - trous d'usage métier
+  - classes appliquer instrumenter surveiller retirer
+  - expérience falsifiable
+  - angle mort capacité usage
+  - candidat d'usage prouvé
+  - rapport hebdomadaire daté
+  - entrée autoritaire WATCH_PROMPT.md
 external_refs: {}
 doc:
   level: standard

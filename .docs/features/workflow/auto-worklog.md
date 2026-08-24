@@ -19,6 +19,14 @@ progress:
   resume_hint: "aucune action immédiate ; cadrer séparément une dérivation updated au build-index si ce signal redevient prioritaire"
   updated: 2026-07-03
 type: feature
+keywords:
+  - journal automatique des éditions de session
+  - regroupement par feature en fin de tour
+  - capture PostToolUse Write Edit
+  - worklog à jour sans saisie manuelle
+  - pas de bump de progress.updated
+  - bascule du JSONL volatile vers flushed
+  - append au markdown de la feature
 ---
 
 # Auto-worklog

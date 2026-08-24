@@ -16,6 +16,15 @@ touches_shared:
   - .claude/settings.json
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - bug overmatch avec un slash absorbé
+  - trois politiques silent warn strict
+  - hook PreToolUse jamais en mode strict
+  - ligne N features omises en troncature
+  - pénalité tracker sans intersection
+  - configurer le top-K via AI_CONTEXT_FEATURES_TOP_K
+  - hiérarchie exact fichier avant dossier avant glob
+  - pattern cassé casse le build en CI
 external_refs: {}
 doc:
   level: standard

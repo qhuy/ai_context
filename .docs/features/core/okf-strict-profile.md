@@ -33,6 +33,15 @@ touches_shared:
   - copier.yml
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - champ type absent devient bloquant
+  - commande aic migrate okf-type
+  - rollout warn puis fail sur deux releases
+  - enum fermé feature contract workflow reference
+  - description une phrase en frontmatter
+  - option migration native rejetée
+  - compatibilité identique Claude et Codex
+  - okf_version 0.1 au root du bundle
 external_refs:
   okf_spec: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
   okf_annotated: https://okf.md/spec/

@@ -22,6 +22,14 @@ touches_shared:
   - README.md
   - tests/smoke-test.sh
 product: {}
+keywords:
+  - niveau low standard high
+  - execution_ref pour outil externe
+  - artefact markdown versionné
+  - cadrage bloqué next_hint
+  - challenge IA sur l'intention
+  - routage vers doc ou ADR
+  - preuve minimale du cadrage
 external_refs:
   ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0015-amelioration-cadrage-technique-aic-frame.md"
 doc:

@@ -17,6 +17,14 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir seulement si AI_CONTEXT_FOCUS ou le voisinage graphe change."
   updated: 2026-07-03
 type: feature
+keywords:
+  - explosion de tokens à chaque tour
+  - voisins 1-hop bidirectionnels
+  - focus invalide retombe sur l'inventaire complet
+  - compatible avec AI_CONTEXT_SHOW_ALL_STATUS
+  - réduire le bruit sur un gros mesh
+  - traversée multi-hop non gérée
+  - limiter l'injection à un seul scope
 ---
 
 # Graph-aware injection

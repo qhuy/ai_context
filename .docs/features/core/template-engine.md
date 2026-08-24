@@ -21,6 +21,15 @@ progress:
   resume_hint: "aucune action immédiate ; rouvrir si une nouvelle variable Copier, un nouveau rendu conditionnel ou un contrat install/update change"
   updated: 2026-08-07
 type: feature
+keywords:
+  - quatre profils du minimal au fullstack custom
+  - gemini déprécié sans artefact rendu
+  - adoption_mode découple les hooks du contexte
+  - prévisualiser une mise à jour avec template-diff
+  - changer l'emplacement par défaut des fiches
+  - update réapplique les diffs sans écraser mes ajouts
+  - un routeur unique vers chaque script dédié
+  - bloque une version de Copier trop ancienne
 ---
 
 # Moteur de template copier

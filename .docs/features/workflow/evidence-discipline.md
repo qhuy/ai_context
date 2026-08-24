@@ -36,6 +36,15 @@ touches_shared:
   - template/.agents/skills/aic-frame/**
   - CHANGELOG.md
 product: {}
+keywords:
+  - étiquette hypothèse à vérifier
+  - affirmation nue interdite
+  - chiffre publié re-mesuré
+  - fraîcheur d'un chiffre
+  - supposition interdite
+  - gate mécanique de véracité
+  - code lu commande exécutée
+  - AGENTS.md règle non négociable
 external_refs: {}
 doc:
   level: standard
