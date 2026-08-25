@@ -106,3 +106,13 @@
 - `docs/upgrading.md` documente l'update Copier vers le PATCH recommandé, la reconstruction
   explicite de l'index et l'absence de migration de fiche/configuration. Le témoin v1.1.0 vide est
   invalidé automatiquement ; rollback documenté vers v1.1.0 puis rebuild.
+
+## 2026-08-25 — HANDOFF upgrade v1.1.2 depuis core/vcs-provider-abstraction
+
+- `docs/upgrading.md` documente l'update Copier vers v1.1.2 et l'absence de
+  migration de donnée ou de configuration.
+- Le wrapper `tf` doit être exposé dans le `PATH` des hooks et de la CI ; les
+  commandes de diagnostic sont explicites et l'échec fermé est annoncé comme
+  intentionnel.
+- La preuve fonctionnelle reste portée par `core/vcs-provider-abstraction` ; ce
+  handoff rattache uniquement le parcours downstream à son owner produit.

@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.1.1 — « Fiabilité de la recherche intentionnelle, fraîcheur de l'index et rappel pre-turn borné » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.1.2 — « Provider TFVC fail-closed et chemins TEE/macOS fiables » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -24,7 +24,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.1.1)
+## État actuel (v1.1.2)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -44,11 +44,12 @@ impose une décision de bump explicite.
   en v0.13) : diagnostic, activation idempotente des git hooks, prochaine étape.
 - **Champ `type` requis** — rollout `warn → fail` tenu (warn v0.14, fail v1.0) ;
   backfill outillé `aic migrate okf-type --apply`.
-- **TFVC couvert end-to-end** — scaffold réel + gate de fraîcheur sur pending
-  changes (`tests/unit/test-tfvc-e2e.sh`), détection **indépendante de la locale**
-  du client `tf`. Procédure d'update d'un workspace TFVC dans
-  `docs/upgrading.md` (`copier update` exige un dépôt git). Reste hors test : la
-  validation contre un serveur TFS réel, qui exige des credentials.
+- **TFVC couvert end-to-end et fail-closed** — scaffold réel + gate de fraîcheur
+  sur pending changes (`tests/unit/test-tfvc-e2e.sh`), priorité de configuration
+  overlay/global explicite, chemins TEE préfixés par la machine sous Unix et
+  Windows, et échec bloquant si le client `tf` ou son `status` est indisponible.
+  Procédure d'update et exposition du wrapper dans `docs/upgrading.md`. Reste
+  hors test : la validation contre un serveur TFS réel, qui exige des credentials.
 - **`agents: gemini` déprécié** — plus aucun artefact rendu, valeur conservée dans
   `choices` (la retirer réinitialiserait la réponse `agents` au défaut chez un
   consommateur existant). Retrait en v2.
@@ -65,7 +66,7 @@ impose une décision de bump explicite.
 - **Runtime fiabilisé** — injection de fiches dédupliquée par session, témoin de
   fraîcheur d'index sans réécriture du JSON, reprise sur index rafraîchi et benchmark
   auto-suffisant depuis un clone frais.
-- **Tags versionnés** : `v0.7.2` → `v1.1.1`.
+- **Tags versionnés** : `v0.7.2` → `v1.1.2`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

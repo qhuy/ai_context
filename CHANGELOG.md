@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.2] — 2026-08-25
+
+> **PATCH.** Aucun élément du contrat public gelé en v1.0 n'est ajouté, retiré
+> ou renommé. Cette version corrige un faux PASS du provider TFVC et rend les
+> erreurs du client explicitement bloquantes.
+
 ### Corrigé
 
 - **Provider TFVC fail-closed sur TEE/macOS** : un overlay projet sans section
@@ -16,6 +22,14 @@
   exacts, les préfixes machine Unix/Windows, les rejets serveur/non-chemin/hors
   workspace et les erreurs client/status, avec assertion anti-faux-PASS de la
   freshness stricte et propagation fail-closed dans les rapports de delta/PR.
+
+### Migration
+
+- Mise à jour : `copier update --vcs-ref=v1.1.2 --conflict=rej`. Aucune donnée
+  ni configuration n'est à migrer. Dans un workspace TFVC, exposer le wrapper
+  `tf` dans le `PATH` des hooks — par exemple
+  `export PATH="$HOME/.local/bin:$PATH"` — avant de relancer les contrôles ; un
+  client absent ou un `tf status` en échec bloque désormais volontairement.
 
 ## [1.1.1] — 2026-08-25
 

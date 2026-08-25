@@ -2,6 +2,33 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
+## v1.1.1 → v1.1.2 — provider TFVC fail-closed
+
+La v1.1.2 corrige le faux PASS « aucun fichier pending » observé lorsque TEE
+retourne des chemins locaux préfixés par `[nom-machine] ` ou lorsqu'un overlay
+projet sans section `vcs` masque involontairement la configuration globale.
+
+Après publication du tag :
+
+```bash
+copier update --vcs-ref=v1.1.2 --conflict=rej
+```
+
+Aucune donnée ni configuration n'est à migrer. Le client TFVC doit toutefois
+être visible dans l'environnement des hooks et de la CI. Pour un wrapper
+installé sous `~/.local/bin/tf` :
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+command -v tf
+tf status -recursive -format:detailed
+```
+
+Persister cet ajout dans le fichier d'environnement réellement chargé par les
+hooks ou le runner CI. Depuis v1.1.2, un provider TFVC explicitement configuré
+avec un client absent ou un `tf status` en échec bloque la freshness, la review
+et le rapport PR ; ce comportement fail-closed est intentionnel.
+
 ## v1.1.0 → v1.1.1 — fiabilité de la recherche intentionnelle
 
 La v1.1.1 recommandée est un correctif : le contrat public de

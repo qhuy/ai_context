@@ -348,3 +348,13 @@
   commande publique ni classification de surface n'est modifiée.
 - Validation portée par `core/vcs-provider-abstraction` :
   `test-surface-manifest` et smoke complet PASS.
+
+## 2026-08-25 — HANDOFF release v1.1.2 depuis core/vcs-provider-abstraction
+
+- `PROJECT_STATE.md` passe la version publiée et l'état courant à v1.1.2, puis
+  synthétise le provider TFVC fail-closed livré par le correctif.
+- Aucune route `aic`, commande publique ou classification de surface ne change ;
+  `bash tests/unit/test-surface-manifest.sh` reste PASS sans mise à jour du
+  snapshot.
+- Validation de release : `check-release-coherence.sh` PASS et branche locale à
+  0 commit derrière `origin/main` après `git fetch origin main`.
