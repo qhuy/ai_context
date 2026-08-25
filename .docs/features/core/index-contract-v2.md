@@ -193,6 +193,9 @@ Les signaux utiles sont les tests, warnings explicites et messages d'erreur du s
 
 ## Historique / décisions
 
+- 2026-08-25 : le durcissement post-v1.1.0 conserve exactement l'enveloppe et les types de
+  `.ai/.feature-index.json`. Le manifeste de chemins et le témoin pré-scan restent dans le sidecar
+  interne `.ai/.feature-index.checked` ; tests de snapshot et manifeste de surface inchangés.
 - 2026-05-14 : création suite à l'initiative `product/ai-context-stability-migration`.
 - 2026-05-14 : décision de traiter le contrat d'index avant la généralisation des commandes read-only.
 - 2026-05-14 : première implémentation core. Tri stable des fiches avant agrégation, comparaison contractuelle via `del(.generated_at)` avant écriture du cache, et test `tests/unit/test-build-feature-index-contract.sh` couvrant stdout non mutant, ordre stable, contrat stable et `--write` idempotent.

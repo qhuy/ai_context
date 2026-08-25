@@ -152,3 +152,74 @@
   être suivie par la mesure plutôt que forcée sur toutes les fiches.
 - Next : obtenir la confirmation explicite du commit, puis intégrer le lot avec les commits de
   veille déjà préparés.
+
+## 2026-08-25 — audit post-v1.1.0 et tests discriminants
+
+- Base corrigée : tag publié `v1.1.0` (`a78fead`). Le checkout pré-release local a été avancé en
+  fast-forward avant intégration des correctifs ; les trois modifications utilisateur préexistantes
+  sont restées hors du lot.
+- Tests rouges prouvés avant correction : absence de manifeste/snapshot cohérent ; `BIL_SPORT` hors
+  top 5 dans le corpus synthétique à égalités artificielles ; rappel de 100 fiches actives à 9 255
+  caractères sans borne.
+- Décision ranking : scorer chaque id/titre/scope/keyword isolément, bonus massif aux égalités
+  normalisées, conserver `_` dans les tokens techniques et n'utiliser la sous-chaîne qu'à poids 1.
+- Décision fraîcheur : ne pas ajouter de clé à l'index public. Le sidecar
+  `.feature-index.checked` porte le manifeste des chemins ; `cksum` avant/après verrouille un
+  snapshot cohérent et le rebuild est retenté au plus trois fois.
+- Décision contexte : sans focus, 20 ids maximum et aucun titre ; un focus explicite rend les titres
+  détaillés disponibles.
+
+## HANDOFF — core -> workflow/quality (2026-08-25)
+
+- Statut : accepté par la demande utilisateur, qui inclut explicitement le rappel pre-turn, les
+  consommateurs de fraîcheur et les gardes de pertinence.
+- Fichiers partagés : `pre-turn-reminder.sh`, `resume-features.sh`, `features-for-path.sh`,
+  `tests/smoke-test.sh` et leurs miroirs/tests associés.
+- Contrat : aucun changement de scope primaire ; le comportement de recherche reste porté par
+  `core/feature-intent-retrieval`. Les worklogs propriétaires reçoivent uniquement la trace de
+  l'impact partagé.
+- Risques : le focus détaillé peut être plus volumineux que le rappel global compact ; choix voulu,
+  local à une intention explicite.
+
+## 2026-08-25 — mesures finales avant quality gate
+
+- Provenance baseline : archive locale du tag publié `v1.1.0` (`git archive v1.1.0`) extraite sous
+  `/tmp`, jamais le checkout de travail. `measure-context-size.sh` donne `1485` caractères par
+  défaut et `7194` avec `AI_CONTEXT_SHOW_ALL_STATUS=1` ; la fixture 100 actives donne `9255` sans
+  focus et `9337` avec focus.
+- Mesure candidate ré-exécutée après la dernière édition runtime : `1276` caractères par défaut,
+  `1765` tous statuts ; fixture 100 actives `1563` sans focus et `9337` avec focus. Les bornes
+  tokens restent des estimations caractères/4..caractères/3 car `tiktoken` n'est pas installé.
+- Latence chaude source, cinq appels `/usr/bin/time -p bash .ai/scripts/features-search.sh --json
+  'recherche intentionnelle'` : v1.1.0 `0.06, 0.06, 0.07, 0.07, 0.06 s` ; candidat après
+  factorisation des normalisations `0.08, 0.08, 0.09, 0.09, 0.08 s`. La garde de fraîcheur seule
+  coûte `0.02 s` sur trois répétitions.
+- Preuve consommateur en lecture seule : copie de `ticketing.apps/docs/features` sous `/tmp`, puis
+  build et recherche avec les scripts candidats. Corpus : `122` fiches, `922` keywords, aucune
+  formulation exacte portée par plus de cinq fiches. Résultat exhaustif : top 1 `916/922`, top 5
+  `922/922`. `droit COMP`, `suppression bloquée` et `BIL_SPORT` classent respectivement
+  `ticketing-settings-competitions`, `countries` et `ticketing-settings-sports` en premier avec
+  `match_kind=exact_keyword`.
+- Compatibilité locale observée : `/bin/bash` = GNU Bash `3.2.57(1)-release`, `jq` =
+  `jq-1.7.1-apple`; les tests ciblés exercent aussi le fallback sans `yq`.
+
+## 2026-08-25 — quality gate finale
+
+- Première inspection : NO-GO documentaire sur un faux placeholder de commande, deux nouveaux
+  tests orphelins et deux propriétaires historiques non tracés. Corrections limitées aux fiches,
+  `touches:` et worklogs ; aucun changement runtime après ce verdict intermédiaire.
+- Deuxième inspection complète : `check-shims`, parité skills, config agents, références,
+  `check-features --no-write`, docs strictes, couverture, fraîcheur worktree/staged,
+  `check-touches-breadth`, dogfood et `git diff --cached --check` passent ; couverture
+  `121/121`, zéro orphelin. L'advisory historique sur les globs partagés reste non bloquant.
+- Suite propre : clone local jetable du HEAD, application du delta staged, commit uniquement dans
+  `/tmp`, puis `tests/unit/*.sh` donne `UNIT_SUMMARY total=61 failed=0` et
+  `tests/smoke-test.sh` termine par `smoke-test PASS`.
+- Upgrade Copier : le checkout réel échoue avant update car le dossier utilisateur ignoré
+  `.claude/worktrees/xenodochial-wilbur-4db4ce` est interprété comme un submodule sans
+  `.gitmodules`. Le même test dans le candidat propre passe les scénarios git par défaut et gemini
+  legacy ; aucun fichier du worktree préexistant n'a été déplacé ou supprimé.
+- Cohérence release : `check-release-coherence.sh` confirme v1.1.0 comme dernière version publiée ;
+  `[Unreleased]`, `PROJECT_STATE.md` et `docs/upgrading.md` recommandent v1.1.1 comme PATCH.
+- Verdict : GO technique sans commit, conformément à la demande utilisateur. Message proposé :
+  `fix(core): fiabiliser la recherche intentionnelle`.

@@ -91,3 +91,12 @@
 - Coût re-mesuré (`jq` sur `.ai/.feature-index.json`, 67 fiches) : inventaire 88 → 192 caractères
   pour les 2 features visibles ; 1989 → 6116 avec `AI_CONTEXT_SHOW_ALL_STATUS=1`, soit ~62
   caractères par feature affichée. `measure-context-size` total : 1368 caractères.
+
+## 2026-08-25 — HANDOFF core/feature-intent-retrieval : rappel compact
+
+- Sans focus, l'inventaire affiche au plus 20 ids/status groupés par scope et masque les titres ; la
+  recherche intentionnelle est prescrite pour le reste.
+- Avec focus explicite, le format détaillé et les titres restent disponibles sur la sélection
+  graphe. La taille focalisée peut dépasser le rappel global compact : coût volontaire et local.
+- La fraîcheur utilise le manifeste/snapshot strict et ignore l'ancien index si le rebuild échoue.
+- Validation dédiée : `test-pre-turn-reminder-compact.sh` sur 100 fiches, puis smoke big-mesh.

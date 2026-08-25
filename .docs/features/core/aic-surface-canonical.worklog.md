@@ -328,3 +328,8 @@
 - L'inventaire de surface reflète les deux routes internes `search` et `reminder` ; aucune route stable, stable-maintenance ou deprecated n'est retirée ni renommée.
 - Les capacités livrées depuis v1.0.1 sont synthétisées sans modifier le contrat propre de cette fiche : recherche par intention encore expérimentale, restitution multi-agent et fiabilisation du runtime.
 - Validation du commit de release : manifeste de surface, cohérence release, quality gate, huit rendus Copier et smoke complet PASS.
+## 2026-08-25 — recommandation de version post-v1.1.0
+
+- `PROJECT_STATE.md` conserve v1.1.0 comme dernière version publiée et annonce v1.1.1 comme PATCH
+  recommandé non publié. Aucune route stable/interne n'est ajoutée, retirée ou reclassée ; le
+  manifeste de surface reste inchangé.

@@ -101,3 +101,8 @@
 - `docs/upgrading.md` reflète la preuve officielle du support `AGENTS.md` par Copilot Code Review annoncée le 2026-06-18.
 - Le parcours de migration ne change pas : le shim reste opt-in et n'est conservé que comme canal de consignes spécifiques à Copilot.
 - Décision technique et test de non-régression portés par `core/agents-md-native-collapse-path`.
+## 2026-08-25 — procédure v1.1.0 vers v1.1.1
+
+- `docs/upgrading.md` documente l'update Copier vers le PATCH recommandé, la reconstruction
+  explicite de l'index et l'absence de migration de fiche/configuration. Le témoin v1.1.0 vide est
+  invalidé automatiquement ; rollback documenté vers v1.1.0 puis rebuild.

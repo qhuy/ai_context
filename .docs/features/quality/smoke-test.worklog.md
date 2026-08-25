@@ -411,3 +411,10 @@
   avant le commit. Aucune configuration globale ni aucun dépôt utilisateur ne sont modifiés.
 - Validation : `bash -n tests/smoke-test.sh`, `shellcheck -S error tests/smoke-test.sh` et
   `bash tests/smoke-test.sh` passent ; l'étape `[28c/28]` atteint et valide l'update Copier.
+
+## 2026-08-25 — HANDOFF rappel compact big-mesh
+
+- Le bonus big-mesh ne vérifie plus que le focus est plus court qu'un inventaire global désormais
+  plafonné. Il exige à la place : rappel sans focus ≤ 5 000 caractères et sans titres ; titres
+  présents avec focus explicite.
+- La preuve finale reste le smoke complet après synchronisation runtime/template.

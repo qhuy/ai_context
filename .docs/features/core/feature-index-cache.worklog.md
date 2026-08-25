@@ -271,3 +271,15 @@
   dans le seul dépôt jetable de l'étape `[28c/28]`.
 - Aucun scénario, invariant, format ni consommateur du cache d'index n'est modifié ; la propriété et
   la validation de ce correctif restent dans `quality/smoke-test`.
+
+## 2026-08-25 — snapshot cohérent et détection du jeu de chemins
+
+- Défauts reproduits sur v1.1.0 : suppression/renommage invisibles au seul mtime, témoin touché après
+  scan et réutilisation possible de l'ancien index après échec d'un rebuild.
+- Décision : conserver l'enveloppe publique inchangée. `.feature-index.checked` porte le tableau des
+  chemins canoniques capturé avant lecture ; le builder compare chemins + `cksum` avant/après et
+  recommence au plus trois fois avant d'échouer sans publier.
+- Les quatre consommateurs interactifs passent par `feature_index_is_fresh` et refusent l'ancien
+  index quand un rebuild requis échoue.
+- Validation ciblée : `test-feature-index-freshness`, `test-build-feature-index-contract`,
+  `test-features-search`, `test-resume-features-index-freshness` PASS.

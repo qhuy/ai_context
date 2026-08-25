@@ -72,18 +72,21 @@ fi
 repo_root="$(cd "$script_dir/../.." && pwd)"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
+checked_file="$repo_root/.ai/.feature-index.checked"
 
-# Même politique de fraîcheur que pre-turn-reminder.sh : rebuild si l'index
-# manque ou si une fiche est plus récente que lui.
-if [[ ! -f "$index_file" ]]; then
-  bash "$script_dir/build-feature-index.sh" --write 2>/dev/null || true
-elif [[ -d "$features_dir" ]] && feature_docs_newer_than "$features_dir" "$index_file"; then
-  bash "$script_dir/build-feature-index.sh" --write 2>/dev/null || true
-fi
-
-if [[ ! -f "$index_file" ]]; then
-  echo "Index introuvable et non reconstructible : $index_file" >&2
-  exit 1
+# Fraîcheur stricte : témoin de snapshot + jeu des chemins + mtimes. Un rebuild
+# requis qui échoue est bloquant ; réutiliser l'ancien index fabriquerait un
+# résultat plausible mais faux.
+if ! feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+  log_debug "features-search : reconstruction requise"
+  if ! bash "$script_dir/build-feature-index.sh" --write; then
+    echo "❌ features-search : reconstruction de l'index échouée ; ancien index refusé" >&2
+    exit 1
+  fi
+  if ! feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+    echo "❌ features-search : index reconstruit mais snapshot de fraîcheur incohérent" >&2
+    exit 1
+  fi
 fi
 
 status_json="[]"
@@ -94,22 +97,32 @@ fi
 log_debug "features-search : query='$query' limit=$limit status='${status_filter:-*}'"
 
 results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit "$limit" '
-  # fold : minuscules + repli des diacritiques latin-1 courants, pour que
-  # "récupération" et "recuperation" matchent le même haystack.
   def fold:
     gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
     | gsub("[ôö]"; "o"; "i") | gsub("[ùûü]"; "u"; "i") | gsub("[ç]"; "c"; "i")
     | ascii_downcase;
-
-  # Les termes courts sont des acronymes métier légitimes (UI, UX, RH, IA,
-  # IT, BI, QA). Ils doivent matcher un mot entier : un contains("ui") ferait
-  # aussi remonter "guidé" ou "audit". Les termes plus longs gardent le
-  # contains historique, utile pour les variantes lexicales simples.
-  def words: [splits("[^a-z0-9]+")] | map(select(length > 0));
-  def has_term($text; $text_words; $term):
-    if ($term | length) <= 2
-    then ($text_words | index($term)) != null
-    else ($text | contains($term))
+  # Les égalités complètes rendent tirets et underscores équivalents. La
+  # tokenisation conserve `_` afin que BIL_SPORT reste un alias atomique.
+  def phrase_norm_folded:
+    gsub("[^a-z0-9]+"; " ") | gsub(" +"; " ")
+    | sub("^ "; "") | sub(" $"; "");
+  def words_folded: [splits("[^a-z0-9_]+")] | map(select(length > 0));
+  def term_kind($text; $text_words; $term):
+    if ($text_words | index($term)) != null then 2
+    elif ($term | length) > 2 and ($text | contains($term)) then 1
+    else 0
+    end;
+  def kind_bonus($kind):
+    if $kind == "keyword" then 40
+    elif $kind == "title" then 30
+    elif $kind == "id" then 20
+    else 0
+    end;
+  def exact_bonus($kind):
+    if $kind == "keyword" then 10000
+    elif $kind == "title" then 9500
+    elif $kind == "id" then 9000
+    else 8500
     end;
 
   # Mots vides et fragments de mots elides ("j", "d", "le", "sur") matcheraient
@@ -119,47 +132,66 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
   # terme sur une requete entierement composee de mots vides. (Commentaire sans
   # apostrophe : ce bloc jq est passe entre quotes simples au shell.)
   ["le","la","les","un","une","des","du","de","au","aux","et","ou","ne","pas",
-   "que","qui","quoi","dont","est","sont","ete","son","sa","ses","mon","ma","mes",
    "ce","cet","cette","dans","sur","sous","pour","par","avec","sans","plus","moins",
    "mais","donc","car","the","and","for","with","that","this","from","not","was",
    "are","have","has","how","why","when","what","ai"] as $stop
-  | ($q | fold | [splits("[^a-z0-9]+")] | map(select(length > 0))) as $all_terms
+  | ($q | fold) as $query_folded
+  | ($query_folded | words_folded) as $all_terms
   | ($all_terms | map(select(length > 1))) as $usable
   | ($usable | map(select(. as $w | $stop | index($w) | not))) as $meaningful
   | (if ($meaningful | length) > 0 then $meaningful
      elif ($usable | length) > 0 then $usable
      else $all_terms
      end) as $terms
+  | ($query_folded | phrase_norm_folded) as $query_norm
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
       | . as $f
-      | (($f.title // "") | fold) as $title
-      # Défense en profondeur : un index ancien ou construit hors checker peut
-      # encore contenir un keywords scalaire. La fiche fautive perd seulement
-      # ses mots-clés au lieu de neutraliser toute la recherche.
       | (($f.keywords // [])
          | if type == "array"
-           then [ .[] | select(type == "string") | select(length > 0) | fold ]
+           then [ .[] | select(type == "string") | select(length > 0) ]
            else []
-           end
-         | join(" ")) as $kw
-      | (($f.id // "") | fold | gsub("-"; " ")) as $id
-      | ($id + " " + $title + " " + $kw + " " + (($f.scope // "") | fold)) as $hay
-      | ($hay | words) as $hay_words
-      | (($title + " " + $kw) | words) as $human_words
-      # Score : un point par terme trouvé, plus un bonus si le terme apparaît
-      # dans le titre ou les keywords (vocabulaire humain) plutôt que dans l id
-      # seul. Départage ensuite sur le nombre de termes couverts.
-      | ([$terms[] | . as $t | select(has_term($hay; $hay_words; $t))] | length) as $hits
-      | ([$terms[] | . as $t | select(has_term(($title + " " + $kw); $human_words; $t))] | length) as $human
-      | select($hits > 0)
+           end) as $keywords
+      # Chaque formulation est scorée isolément ; seul son meilleur score est
+      # retenu. Un terme répété dans plusieurs keywords ne se cumule donc pas.
+      | ([
+           {kind: "id", text: ($f.id // "")},
+           {kind: "id", text: (($f.id // "") | gsub("-"; "_"))},
+           {kind: "title", text: ($f.title // "")},
+           {kind: "scope", text: ($f.scope // "")}
+         ] + ($keywords | map({kind: "keyword", text: .}))) as $forms
+      | ($forms | map(
+          . as $form
+          | (($form.text // "") | fold) as $text
+          | ($text | words_folded) as $text_words
+          | ([$terms[] | . as $term | term_kind($text; $text_words; $term)]) as $kinds
+          | ($kinds | map(select(. > 0)) | length) as $hits
+          | ($kinds | map(select(. == 2)) | length) as $exact_terms
+          | ($kinds | map(select(. == 1)) | length) as $partial_terms
+          | (($text | phrase_norm_folded) == $query_norm and $query_norm != "") as $exact_phrase
+          | {
+              kind: $form.kind,
+              text: $form.text,
+              hits: $hits,
+              exact_terms: $exact_terms,
+              exact_phrase: $exact_phrase,
+              score: (
+                (if $exact_phrase then exact_bonus($form.kind) else 0 end)
+                + ($hits * 100) + ($exact_terms * 20) + $partial_terms
+                + (if $hits == ($terms | length) and $hits > 0 then 200 else 0 end)
+                + kind_bonus($form.kind)
+              )
+            }
+        ) | sort_by(-.score, -.hits, -.exact_terms, .kind, .text) | .[0]) as $best
+      | select($best.hits > 0)
       | {
           id: $f.id, scope: $f.scope, title: $f.title, status: $f.status,
-          path: $f.path, matched: $hits, terms: ($terms | length),
-          score: ($hits * 2 + $human)
+          path: $f.path, matched: $best.hits, terms: ($terms | length),
+          score: $best.score, exact_terms: $best.exact_terms,
+          match_kind: (if $best.exact_phrase then "exact_" + $best.kind else $best.kind end)
         }
     ]
-  | sort_by(-.score, -.matched, .scope, .id)
+  | sort_by(-.score, -.matched, -.exact_terms, .scope, .id)
   | .[0:$limit]
 ' "$index_file")
 

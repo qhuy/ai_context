@@ -11,6 +11,7 @@ touches:
   - template/.ai/scripts/pre-turn-reminder.sh.jinja
   - template/.ai/reminder.md.jinja
   - tests/unit/test-context-config-keys.sh
+  - tests/unit/test-pre-turn-reminder-compact.sh
 touches_shared:
   - template/.ai/scripts/features-for-path.sh.jinja
 progress:
@@ -103,6 +104,10 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 Première brique du flux invisible. Complétée par `features-for-path` en `PreToolUse`, puis `auto-worklog` (capture les éditions) et `git-hooks` (valide au commit).
 
 ## Historique / décisions
+
+- 2026-08-25 — l'inventaire sans focus est plafonné à 20 ids, groupé par scope et sans titres ;
+  `test-pre-turn-reminder-compact.sh` verrouille la borne sur 100 fiches actives et conserve le
+  détail des titres avec focus explicite. Correctif porté par `core/feature-intent-retrieval`.
 
 - 2026-07-24 (v1.0, chantier B9 du gel P16) : **`context.show_statuses` et `context.default_focus` deviennent réellement lues**. Ces deux clés étaient scaffoldées dans `.ai/config.yml` depuis v0.10 sans aucun lecteur (`PROJECT_STATE` les listait en roadmap `🚧`) — la review Codex round 3 a relevé qu'on ne pouvait pas les geler dans le contrat v1.0 en les déclarant « actives ». Deux issues possibles : implémenter, ou retirer comme l'avait fait v0.12 pour `auto_transitions.implement_to_review`/`review_to_done`. **Implémentation retenue** : le précédent v0.12 concernait des clés sans sémantique définie (« informatif », aucune heuristique), alors qu'ici le comportement existe déjà via les env vars et que `context.max_tokens_warn` de la même section est déjà lu par `read_config`. Coût mesuré avant décision : ~10 lignes, lecture `yq` seule (aucun parseur YAML ajouté, donc hors moratoire bash). Précédence env var > config > défaut, avec garde sur la liste vide pour qu'une config ne puisse pas masquer tout le mesh. `tests/unit/test-context-config-keys.sh` (7 assertions) branché en `[0q3/28]`.
 - v0.6 : filtre status active.

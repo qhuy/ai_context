@@ -171,3 +171,8 @@
   requis ni de ses règles strictes.
 - Le checker avertit sur `[]` mais ne bloque que les types invalides : compatibilité du contrat OKF
   conservée.
+
+## 2026-08-25 — couverture incidente du builder
+
+- Le snapshot cohérent encadre le scan sans modifier le schéma, les champs requis, l'enum `type`
+  ni le parser de frontmatter. Le contrat OKF strict reste identique.

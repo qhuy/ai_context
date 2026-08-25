@@ -2,6 +2,37 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
+## v1.1.0 → v1.1.1 — fiabilité de la recherche intentionnelle
+
+La v1.1.1 recommandée est un correctif : le contrat public de
+`.ai/.feature-index.json` reste en `schema_version: "1"`, aucun champ de fiche
+n'est ajouté ou rendu obligatoire et aucune donnée métier n'est réécrite.
+
+Après publication du tag :
+
+```bash
+copier update --vcs-ref=v1.1.1 --conflict=rej
+bash .ai/scripts/build-feature-index.sh --write
+```
+
+La seconde commande est explicite pour rendre la mise à jour vérifiable. Elle
+n'est pas une migration de données : au premier appel de `features-search`, du
+rappel pre-turn, de `resume-features` ou de `features-for-path`, le témoin vide
+créé par v1.1.0 est de toute façon rejeté et reconstruit automatiquement.
+
+Fichiers gérés à accepter en priorité pendant la fusion Copier :
+
+- `.ai/scripts/_lib.sh` ;
+- `.ai/scripts/build-feature-index.sh` ;
+- `.ai/scripts/features-search.sh` ;
+- `.ai/scripts/pre-turn-reminder.sh` ;
+- `.ai/scripts/resume-features.sh` ;
+- `.ai/scripts/features-for-path.sh`.
+
+Avec `--conflict=rej`, relire et réappliquer les éventuels `.rej` avant de
+committer. Rollback : revenir au tag v1.1.0 par Git/Copier puis reconstruire
+l'index ; les `keywords` et les fiches restent compatibles dans les deux sens.
+
 ## Update standard
 
 Avant l'update, le projet doit être versionné par Git, propre, et contenir un

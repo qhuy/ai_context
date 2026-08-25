@@ -19,9 +19,17 @@ touches:
   - .docs/features/core/feature-intent-retrieval.md
   - .docs/features/core/feature-intent-retrieval.worklog.md
   - tests/unit/test-features-search.sh
+  - tests/unit/test-features-search-quality.sh
+  - tests/fixtures/features-search-golden.json
 touches_shared:
+  - .ai/scripts/_lib.sh
+  - template/.ai/scripts/_lib.sh.jinja
   - .ai/scripts/build-feature-index.sh
   - template/.ai/scripts/build-feature-index.sh.jinja
+  - .ai/scripts/features-for-path.sh
+  - template/.ai/scripts/features-for-path.sh.jinja
+  - .ai/scripts/resume-features.sh
+  - template/.ai/scripts/resume-features.sh.jinja
   - .ai/scripts/check-features.sh
   - template/.ai/scripts/check-features.sh.jinja
   - .ai/scripts/pre-turn-reminder.sh
@@ -33,9 +41,13 @@ touches_shared:
   - .ai/scripts/aic.sh
   - template/.ai/scripts/aic.sh.jinja
   - tests/unit/test-build-feature-index-contract.sh
+  - tests/unit/test-feature-index-freshness.sh
+  - tests/unit/test-features-for-path-session-dedup.sh
+  - tests/unit/test-pre-turn-reminder-compact.sh
   - tests/unit/test-surface-manifest.sh
   - tests/smoke-test.sh
   - docs/variables.md
+  - docs/upgrading.md
   - CHANGELOG.md
   - .docs/FEATURE_TEMPLATE.md
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
@@ -50,10 +62,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "retour Claude challengé : nudge keywords et preuves de robustesse renforcés"
+  step: "correctifs post-v1.1.0 validés ; GO technique sans commit"
   blockers: []
-  resume_hint: "vérifier la mesure de reprise côté dépôt consommateur après copier update"
-  updated: 2026-08-21
+  resume_hint: "relire le delta puis préparer la publication du patch v1.1.1"
+  updated: 2026-08-25
 type: feature
 ---
 
@@ -80,11 +92,16 @@ une déduction d'agent sur la proximité lexicale d'un id.
   optionnel `keywords` dans `.ai/.feature-index.json`.
 - `features-search.sh` : recherche par mots sur id, title et keywords, pendant `intent` de
   `features-for-path.sh`.
-- Affichage du titre dans l'inventaire injecté par `pre-turn-reminder.sh`.
+- Classement par formulation individuelle, égalités complètes prioritaires et alias techniques
+  atomiques (`COMP`, `PAN`, `BIL_SPORT`, `TVA1`).
+- Fraîcheur cohérente de l'index : manifeste de chemins dans le témoin volatil, snapshot avant/après
+  scan et refus explicite d'un ancien index si une reconstruction requise échoue.
+- Inventaire pre-turn compact sans titres, plafonné à 20 fiches sans focus ; un focus explicite
+  réactive les titres détaillés.
 - Prescription explicite du point d'entrée intent dans la section *On Demand* de `.ai/index.md`.
 - Nudge de rédaction : le modèle crée `keywords: []` et `check-features.sh` avertit tant que
   l'auteur n'a pas renseigné le vocabulaire métier ou retiré explicitement la clé.
-- Parité runtime/template et mise à jour du snapshot de clés du contrat d'index.
+- Parité runtime/template sans changement du snapshot de clés du contrat public d'index.
 
 ### Hors périmètre
 
@@ -97,44 +114,65 @@ une déduction d'agent sur la proximité lexicale d'un id.
 
 ## Comportement attendu
 
-- `bash .ai/scripts/features-search.sh <mots>` liste les fiches dont l'id, le titre, les
-  `keywords` ou le scope contiennent les mots demandés, classées par nombre de termes couverts,
-  avec un bonus pour les termes trouvés dans le vocabulaire humain (titre, keywords) plutôt que
-  dans l'id seul.
+- `bash .ai/scripts/features-search.sh <mots>` évalue séparément l'id, son alias underscore, le
+  titre, le scope et chaque keyword ; la meilleure formulation détermine le score de la fiche.
+- Une égalité normalisée avec un keyword complet reçoit 10 000 points, avec un titre 9 500, avec
+  un id 9 000 et avec un scope 8 500. Hors égalité complète : terme couvert 100 points, token exact
+  20, sous-chaîne 1, couverture complète 200 ; bonus de source 40/30/20/0 pour
+  keyword/titre/id/scope. La sous-chaîne reste donc un fallback faible.
+- Les égalités sont départagées par score, nombre de termes couverts, nombre de tokens exacts,
+  puis `scope` et `id` en ordre lexical. Deux fiches portant explicitement la même formulation
+  restent une ambiguïté assumée et déterministe.
 - Tous les statuts sont cherchés par défaut, `done` compris. `--status active,draft` restreint.
 - Les diacritiques latin-1 courants sont repliés : `telechargement` et `téléchargement` matchent
   le même haystack.
-- Les termes de deux caractères ou moins matchent un mot entier : les acronymes `UI`, `UX`, `RH`,
-  `IA`, `IT`, `BI` et `QA` ne matchent pas des fragments comme « guidé » ou « audit ».
+- Les termes de deux caractères ou moins matchent un mot entier ; l'underscore est conservé dans
+  les tokens, donc `BIL_SPORT` ne se décompose pas en termes génériques. Les tirets et underscores
+  sont équivalents pour l'égalité normalisée d'un identifiant complet.
 - Avec `yq` + `jq`, une fiche dont `keywords` est mal typé est bloquée par `check-features.sh`.
   Le fallback sans `yq` bloque au moins les scalaires et types non-string inline évidents.
   L'indexeur normalise avec warning et le consommateur ignore défensivement toute valeur résiduelle
   fautive : les autres fiches restent cherchables.
 - Un `keywords: []` explicite reste valide et produit un warning de décision ; l'absence de la clé
   reste silencieuse pour préserver les fiches existantes.
-- L'inventaire injecté par `pre-turn-reminder.sh` affiche désormais le titre de chaque feature
-  visible, et pointe vers la recherche par intention pour les fiches masquées.
+- L'inventaire injecté par `pre-turn-reminder.sh` affiche au plus 20 ids sans titre par défaut et
+  pointe vers la recherche intentionnelle pour le reste. Avec `--focus=<scope>` ou
+  `AI_CONTEXT_FOCUS=<scope>`, les titres détaillés sont affichés sur la sélection focalisée.
 
 ## Invariants
 
 - L'index reste la seule source : aucune lecture du corps markdown des fiches, aucun listing de
   dossiers, aucun `rg` à l'aveugle.
-- L'index est reconstruit avant recherche si une fiche est plus récente que lui — même politique de
-  fraîcheur que `pre-turn-reminder.sh`.
+- L'index est frais seulement si son témoin existe, contient exactement le jeu courant des chemins
+  canoniques et si aucune fiche n'est plus récente que le témoin.
+- Le témoin est créé avant le scan, enrichi du manifeste de chemins avant lecture, puis publié
+  uniquement si les checksums et chemins avant/après sont identiques. Trois changements consécutifs
+  font échouer le build sans remplacer l'index ni son témoin précédents.
+- Un consommateur qui détecte un rebuild requis n'utilise jamais l'ancien index si le rebuild
+  échoue ; `features-search`, `features-for-path`, `resume-features` et `pre-turn-reminder` partagent
+  cette décision.
 - `keywords` est optionnel : une fiche sans `keywords` reste valide, indexable et trouvable par son
   titre.
 - Une violation de type sur `keywords` dégrade uniquement le rappel de la fiche fautive, jamais le
   service de recherche complet.
 - La recherche est lexicale et déterministe : deux exécutions sur le même index donnent le même
   classement.
+- Tout keyword déclaré doit retrouver sa propre fiche dans le top 5 par défaut. Une égalité exacte
+  unique vise le top 1 ; une formulation explicitement partagée expose l'ambiguïté.
 
 ## Contrats
 
-- Ajout de champs rétro-compatible dans `.ai/.feature-index.json` : MINOR, `schema_version` reste
-  `"1"`, conformément à la politique documentée dans `build-feature-index.sh`. Le snapshot de clés
-  de `tests/unit/test-build-feature-index-contract.sh` est mis à jour en conséquence.
+- Les champs `title` et `keywords` ont été ajoutés en v1.1.0 comme évolution MINOR. Le correctif
+  v1.1.1 n'ajoute aucune clé publique : `schema_version` reste `"1"` et le snapshot de
+  `tests/unit/test-build-feature-index-contract.sh` doit rester inchangé.
 - `features-search.sh` sort en code 0 si au moins une fiche matche, 1 sinon : utilisable en garde
   dans un script appelant.
+- La sortie JSON interne conserve `score`, `matched` et `terms`, et expose désormais
+  `exact_terms` et `match_kind` pour rendre le classement testable. La route restant interne, cet
+  ajout ne modifie pas la surface CLI stable.
+- `.ai/.feature-index.checked` reste gitignoré et reconstructible. Son contenu devient un tableau
+  JSON trié de chemins canoniques ; ce sidecar interne évite d'ajouter une clé au contrat public
+  `.ai/.feature-index.json`, dont `schema_version` reste `"1"`.
 - Pour les listes block-style supportées, le fallback sans `yq` doit produire les mêmes
   `title`/`keywords` que le chemin `yq`, apostrophes comprises — d'où
   `extract_text_scalar_awk` / `extract_text_list_awk`, qui ne strippent que les quotes englobantes,
@@ -162,42 +200,82 @@ une déduction d'agent sur la proximité lexicale d'un id.
   diacritiques, code 1 sans résultat, `--status`/`--limit`/`--json`, `keywords` scalaire et
   `[123]`, index pré-corrompu, nudge `keywords: []`, acronymes courts exacts seuls ou dans une
   requête mixte, et parité du fallback sans `yq`.
+- `bash tests/unit/test-features-search-quality.sh` — invariant exhaustif de tous les keywords du
+  corpus, corpus golden de paraphrases, intentions transverses à résultats multiples,
+  contre-exemples et régressions `droit COMP`, `suppression bloquée`, `BIL_SPORT`. La sortie sépare
+  rappel top 1/top 5, ambiguïtés, égalités de score et résultats interdits absents.
+- `bash tests/unit/test-feature-index-freshness.sh` — ajout antidaté, suppression, renommage,
+  modification concurrente avec nouvelle tentative, et échec de rebuild avec index précédent.
+- `bash tests/unit/test-pre-turn-reminder-compact.sh` — 100 fiches actives : inventaire par défaut
+  borné sans titres et titres disponibles avec focus explicite.
 - `bash .ai/scripts/check-features.sh --no-write` — type de `keywords` validé à l'écriture.
-- `bash tests/unit/test-build-feature-index-contract.sh` — snapshot de clés mis à jour, MINOR sans
-  bump de `schema_version`.
+- `bash tests/unit/test-build-feature-index-contract.sh` — snapshot de clés inchangé et
+  `schema_version` toujours égal à `"1"`.
 - `bash tests/unit/test-build-feature-index-fallback.sh`,
   `bash tests/unit/test-build-feature-index-fallback-frontmatter.sh`,
   `bash tests/unit/test-build-feature-index-robust.sh` — non-régression du parseur après
   l'extraction de `extract_list_awk_raw`.
 - `bash .ai/scripts/check-dogfood-drift.sh` — parité runtime/template.
 
+### Mesures post-correctif du 2026-08-25
+
+- Contexte du repo source, `bash .ai/scripts/measure-context-size.sh` : v1.1.0
+  `1485` caractères (`371..495` tokens estimés) ; candidat v1.1.1 `1276`
+  (`319..425`), soit `-209` caractères. Avec `AI_CONTEXT_SHOW_ALL_STATUS=1`,
+  `7194` (`1798..2398`) devient `1765` (`441..588`).
+- Fixture de 100 fiches actives, via
+  `AI_CONTEXT_TEST_SOURCE_ROOT=/tmp/aic-v110-baseline AI_CONTEXT_MEASURE_ONLY=1 bash tests/unit/test-pre-turn-reminder-compact.sh`,
+  puis le même test sur le
+  candidat : mode global `9255 → 1563` caractères ; focus explicite inchangé à
+  `9337` caractères.
+- Recherche chaude sur le repo source, cinq appels chronométrés avec
+  `/usr/bin/time -p bash .ai/scripts/features-search.sh --json 'recherche
+  intentionnelle'` : médiane `0,06 s` en v1.1.0 et `0,08 s` sur le candidat.
+  Le surcoût absolu de `0,02 s` paie le scoring séparé ; le contrôle de fraîcheur
+  seul est mesuré à `0,02 s`.
+- Copie isolée de `/Users/huy/Documents/dev/ticketing.apps` sous `/tmp`, indexée
+  avec les scripts candidats : `122` fiches, `922` keywords ; chaque keyword a
+  exercé le vrai CLI, avec `916/922` cibles en top 1 et `922/922` en top 5. Les
+  trois régressions nommées retournent leur cible en premier avec
+  `match_kind=exact_keyword`.
+
 ## Déploiement / rollback
 
-- **Déploiement consommateur** : `copier update` puis reconstruction de l'index
+- **Déploiement consommateur** : `copier update --vcs-ref=v1.1.1 --conflict=rej` après publication,
+  puis reconstruction de l'index
   (`bash .ai/scripts/build-feature-index.sh --write`). Aucun champ obligatoire ajouté, donc aucune
   fiche existante à migrer.
-- **Effet immédiat sans rédaction** : les titres deviennent cherchables dès la reconstruction de
-  l'index, puisque `title` est déjà requis par le schema.
-- **Rollback** : retirer la route interne, `features-search.sh` et les deux champs de l'index. Les fiches portant des
-  `keywords:` restent valides — `additionalProperties: true` dans le schema — donc le rollback ne
-  casse aucune fiche déjà rédigée.
+- **Effet immédiat sans rédaction** : la reconstruction adopte le témoin strict, le classement
+  corrigé et l'inventaire compact ; les fiches et leurs `keywords` restent inchangés.
+- **Rollback** : revenir au tag v1.1.0 par Git/Copier, puis reconstruire l'index. Les fiches portant
+  des `keywords:` restent compatibles dans les deux sens.
 
 ## Risques
 
-- Coût contexte de l'inventaire pre-turn, re-mesuré après les corrections dans le worktree isolé :
-  69 fiches, dont 3 `active|draft`. Les titres ajoutent 148 octets en affichage par défaut et
-  3713 octets avec tous les statuts ; la sortie pre-turn complète mesure respectivement 1473 et
-  7278 octets. Commandes : `jq '[.features[] | select(.status == "active" or .status == "draft") | 5 + (.title | utf8bytelength)] | add' .ai/.feature-index.json`, même expression sans `select` pour tous les statuts, puis `bash .ai/scripts/pre-turn-reminder.sh | wc -c` et `AI_CONTEXT_SHOW_ALL_STATUS=1 bash .ai/scripts/pre-turn-reminder.sh | wc -c`. Sur un mesh à forte proportion de features actives, utiliser `AI_CONTEXT_FOCUS=<scope>`.
-- Couverture métier initiale limitée : les 69 fiches ont un titre, deux portent désormais des
-  `keywords` non vides (`jq` sur `.ai/.feature-index.json`). Le bénéfice sur les synonymes historiques
-  reste à confirmer et à enrichir à partir de requêtes réelles, pas de requêtes écrites après coup.
+- Le focus explicite réactive volontairement les titres et peut donc être plus volumineux que
+  l'inventaire compact global. C'est un coût local au travail focalisé, pas un coût payé à chaque
+  tour sans intention explicite.
+- La couverture métier reste dépendante des `keywords` rédigés. Le corpus golden
+  verrouille les formulations connues et toutes ses valeurs déclarées, mais ne
+  remplace pas l'observation continue des requêtes réelles d'un consommateur.
 - La recherche reste lexicale : une fiche sans `keywords` métier et nommée d'après le code reste
   difficile à retrouver. Le champ est le remède, son remplissage est une discipline de rédaction.
 - La prescription en prose peut être ignorée : la première fiche retouchée après livraison de la
   recherche n'a pas reçu ses `keywords`. Le modèle et le checker portent désormais un nudge
-  mécanique et explicite, sans rendre le champ obligatoire pour les 69 fiches existantes.
+  mécanique et explicite, sans rendre le champ obligatoire pour les fiches existantes.
 
 ## Historique / décisions
+
+- 2026-08-25 — audit post-v1.1.0 : le principe des keywords est validé sur un consommateur mais
+  quatre défauts sont prouvés puis verrouillés par tests discriminants : index silencieusement
+  obsolète, formulations exactes noyées par fusion, absence de corpus versionné et rappel pre-turn
+  surdimensionné. Décision PATCH : conserver la recherche lexicale et le contrat JSON public,
+  déplacer le manifeste de chemins dans le sidecar ignoré, scorer la meilleure formulation et
+  plafonner l'inventaire sans focus.
+- 2026-08-25 — gate finale : 61/61 tests unitaires et smoke complet passent dans une copie Git
+  propre du candidat ; contrôles structurels, docs strictes, couverture 121/121, fraîcheur staged
+  et worktree, dogfood et cohérence release sont verts. La fiche reste en review jusqu'à décision
+  de commit/publication du PATCH v1.1.1.
 
 - 2026-08-20 — constat remonté depuis un dépôt consommateur au template `v1.0.1-6-g06bbbbc` :
   `.ai/index.md` annonce « l'intent ou les paths », seul `paths` est outillé. Vérifié sur HEAD

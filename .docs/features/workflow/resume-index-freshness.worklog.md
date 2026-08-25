@@ -61,3 +61,10 @@
   `feature_docs_newer_than`. Le nouveau témoin et sa sémantique restent portés par
   `core/feature-index-cache`.
 - Validation attendue : test ciblé puis smoke complet.
+
+## 2026-08-25 — HANDOFF core/feature-index-cache : refus de l'ancien index
+
+- `resume-features` passe au helper `feature_index_is_fresh` : témoin valide, même jeu de chemins et
+  aucune fiche plus récente. Un rebuild requis qui échoue bloque la reprise au lieu de relire le
+  cache antérieur.
+- `test-resume-features-index-freshness.sh` PASS ; buckets et format de sortie inchangés.

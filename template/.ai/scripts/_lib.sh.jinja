@@ -18,6 +18,8 @@
 #                               — 0 si une fiche canonique est plus récente ;
 #                                 pour .feature-index.json, utilise le témoin
 #                                 .feature-index.checked lorsqu'il existe
+#   feature_index_is_fresh <features_root> <index> <checked> <repo_root>
+#                               — 0 si témoin, chemins et mtimes sont cohérents
 #   with_index_lock <cmd...>    — acquiert un lock exclusif via mkdir (portable)
 #   path_matches_touch <path> <touch>
 #                               — 0 si un chemin repo matche une entrée touches:
@@ -235,6 +237,70 @@ feature_docs_newer_than() {
     fi
   done < <(find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' -newer "$reference" -print0 2>/dev/null)
   return 1
+}
+
+# Compare le jeu courant des chemins canoniques au manifeste stocké dans le
+# témoin volatil. Un témoin v1.1.0 vide force une reconstruction unique.
+feature_index_paths_match() {
+  local features_root="$1"
+  local checked_file="$2"
+  local repo_root="$3"
+  local current_paths indexed_paths file_path rel
+
+  [[ -f "$checked_file" ]] || return 1
+  indexed_paths=$(jq -ce '
+    if type == "array" and all(.[]; type == "string")
+    then sort
+    else error("manifeste de chemins absent ou invalide")
+    end
+  ' "$checked_file" 2>/dev/null) || return 1
+
+  current_paths=$(
+    while IFS= read -r -d '' file_path; do
+      rel="${file_path#"$repo_root/"}"
+      printf '%s\n' "$rel"
+    done < <(find_feature_docs "$features_root")
+  )
+  current_paths=$(printf '%s' "$current_paths" | jq -Rcs '
+    split("\n") | map(select(length > 0)) | sort
+  ')
+
+  [[ "$current_paths" == "$indexed_paths" ]]
+}
+
+# Une création, suppression ou renommage modifie le mtime du dossier parent ;
+# la création/suppression d'un scope modifie celui de features_root. Cette garde
+# rapide évite de reconstruire toute la liste des chemins à chaque recherche à
+# chaud, tout en déclenchant la comparaison exacte dès qu'une mutation de
+# structure a pu avoir lieu.
+feature_mesh_dirs_newer_than() {
+  local features_root="$1"
+  local reference="$2"
+
+  [[ -d "$features_root" ]] || return 0
+  find "$features_root" -mindepth 0 -maxdepth 1 -type d -newer "$reference" \
+    -print -quit 2>/dev/null | grep -q .
+}
+
+# Un index frais représente le même jeu de chemins que le mesh courant et
+# aucune fiche canonique n'est plus récente que le témoin capturé AVANT son
+# scan stable. Le témoin n'est publié qu'avec l'index correspondant.
+feature_index_is_fresh() {
+  local features_root="$1"
+  local index_file="$2"
+  local checked_file="$3"
+  local repo_root="$4"
+
+  # La validité JSON est consommée par le jq métier juste après cette garde.
+  # Ici, `-s` suffit à distinguer le témoin vide de v1.1.0 sans payer deux
+  # parseurs jq supplémentaires sur chaque recherche à chaud. Une mutation de
+  # structure déclenche ci-dessous la validation JSON complète du manifeste.
+  [[ -s "$index_file" && -s "$checked_file" ]] || return 1
+  if feature_mesh_dirs_newer_than "$features_root" "$checked_file"; then
+    feature_index_paths_match "$features_root" "$checked_file" "$repo_root" || return 1
+  fi
+  feature_docs_newer_than "$features_root" "$checked_file" && return 1
+  return 0
 }
 
 # is_structural_feature_edit <feature_path> <file_path>

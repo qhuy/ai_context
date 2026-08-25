@@ -167,3 +167,9 @@
 
 - `tests/unit/test-build-feature-index-fallback-frontmatter.sh`, surface partagée avec `core/feature-index-cache`, masque explicitement yq par un shim non-v4 au lieu de supposer qu'un `PATH` système réduit l'exclut.
 - Aucun comportement VCS n'est modifié ; la propriété et la validation substantielle restent dans `core/feature-index-cache`.
+
+## 2026-08-25 — compatibilité fixture avec la fraîcheur stricte
+
+- Le test partagé `test-features-for-path-relevance-ranking.sh` publie désormais un témoin de
+  snapshot cohérent avec ses trois chemins factices. Aucun comportement du provider VCS n'est
+  modifié ; cette trace satisfait uniquement la couverture directe historique du test.

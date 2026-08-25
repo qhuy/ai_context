@@ -2,6 +2,48 @@
 
 ## [Unreleased]
 
+> **PATCH recommandé : v1.1.1.** Aucun champ public de
+> `.ai/.feature-index.json` n'est ajouté, retiré ou renommé ; `schema_version`
+> reste `"1"`. Les changements corrigent la fraîcheur, le classement et le
+> volume du rappel introduits en v1.1.0.
+
+### Corrigé
+
+- **Index intentionnel strictement frais** : le témoin volatil
+  `.ai/.feature-index.checked` contient désormais le jeu exact des chemins
+  canoniques. Suppression, renommage et ajout antidaté invalident donc le cache.
+  La construction compare en plus un snapshot chemins + checksums avant et
+  après le scan, recommence jusqu'à trois fois en cas d'édition concurrente et
+  ne publie jamais un mélange. Les quatre consommateurs refusent l'ancien index
+  si la reconstruction échoue.
+- **Classement par meilleure formulation** : id, alias underscore, titre,
+  scope et chaque `keyword` sont scorés séparément. Une formulation exacte
+  reçoit une priorité déterministe ; les mots répartis entre plusieurs
+  formulations ne se cumulent plus artificiellement. Les requêtes métier
+  `droit COMP`, `suppression bloquée` et `BIL_SPORT` retrouvent ainsi leur cible
+  dans le top 5 sur le corpus de non-régression.
+- **Rappel pre-turn global borné** : sans focus explicite, l'inventaire affiche
+  au plus 20 fiches, regroupées par scope et sans titres. Un focus conserve le
+  détail utile et signale le nombre d'éléments omis avec la commande de
+  recherche intentionnelle.
+
+### Tests
+
+- Corpus golden versionné et métriques bloquantes : chaque keyword déclaré est
+  exigé dans le top 5, les requêtes paraphrasées ont une cible admissible en
+  top 1/top 5, les ambiguïtés sont déclarées et les ex aequo de score suivis.
+- Régressions dédiées pour suppression, renommage, ajout antidaté, édition
+  concurrente, échec de rebuild et rappel sur 100 fiches actives ; parcours
+  smoke étendu au mode global compact et au focus détaillé.
+
+### Migration
+
+- Après publication : `copier update --vcs-ref=v1.1.1 --conflict=rej`, puis
+  `bash .ai/scripts/build-feature-index.sh --write`. Aucune fiche métier ni
+  configuration n'est à migrer ; l'ancien témoin v1.1.0 est reconnu comme
+  invalide et reconstruit automatiquement au premier usage. Voir
+  `docs/upgrading.md`.
+
 ## [1.1.0] — 2026-08-21
 
 > **MINOR.** Le manifeste de surface (`tests/unit/test-surface-manifest.sh`)

@@ -25,7 +25,7 @@ require_cmd jq
 repo_root="$(cd "$script_dir/../.." && pwd)"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
-freshness_file="$repo_root/.ai/.feature-index.checked"
+checked_file="$repo_root/.ai/.feature-index.checked"
 
 write=0
 [[ "${1:-}" == "--write" ]] && write=1
@@ -408,35 +408,97 @@ feature_to_json() {
     }'
 }
 
-# ─── Construction de l'index ───
-start_ts=$(date +%s 2>/dev/null || echo 0)
+# ─── Construction cohérente de l'index ───
+# Un snapshot porte chemins + checksum POSIX de chaque fiche. Le scan n'est
+# publié que si le même état est observé avant et après lecture ; sinon il est
+# intégralement recommencé. Trois tentatives bornent un mesh continuellement
+# modifié sans jamais publier un mélange silencieux.
+mesh_snapshot() {
+  local file_path rel checksum
+  while IFS= read -r file_path; do
+    [[ -f "$file_path" ]] || return 1
+    rel="${file_path#"$repo_root/"}"
+    checksum=$(cksum < "$file_path") || return 1
+    # Le checksum est placé avant le chemin : l'extraction du témoin retire
+    # uniquement le premier champ et conserve d'éventuelles tabulations dans
+    # le nom. Les retours ligne restent explicitement hors contrat.
+    printf '%s\t%s\n' "$checksum" "$rel"
+  done < <(
+    while IFS= read -r -d '' file_path; do
+      printf '%s\n' "$file_path"
+    done < <(find_feature_docs "$features_dir") | LC_ALL=C sort
+  )
+}
+
+max_attempts=3
+attempt=1
+stable=0
+witness_tmp=""
 features_json="[]"
 count=0
-if [[ -d "$features_dir" ]]; then
+
+while [[ $attempt -le $max_attempts ]]; do
+  if [[ $write -eq 1 ]]; then
+    mkdir -p "$(dirname "$checked_file")"
+    witness_tmp=$(mktemp "${checked_file}.XXXXXX")
+  else
+    witness_tmp=$(mktemp "${TMPDIR:-/tmp}/aic-feature-index.checked.XXXXXX")
+  fi
+
+  before_state="$(mesh_snapshot)" || before_state="__snapshot_error_before__"
+  if [[ "$before_state" != __snapshot_error_* ]]; then
+    printf '%s\n' "$before_state" \
+      | awk 'index($0, "\t") { sub(/^[^\t]*\t/, ""); print }' \
+      | jq -R . | jq -s . > "$witness_tmp"
+  fi
+  features_json="[]"
+  count=0
   files=()
   entries=()
-  # find -print0 pour supporter les noms avec espaces/caractères spéciaux
-  while IFS= read -r -d '' f; do
-    files+=("$f")
-  done < <(find_feature_docs "$features_dir")
 
-  # Ordre contractuel stable. Le tri newline-based couvre les chemins usuels
-  # du repo, espaces inclus ; les retours ligne dans les noms de fichiers ne
-  # sont pas un format supporté par le feature mesh.
-  if [[ ${#files[@]} -gt 0 ]]; then
-    while IFS= read -r f; do
-      # Isolation par fiche : une fiche illisible (return 1 + warn dans
-      # feature_to_json) est ignorée sans aborter tout l'index (set -e).
-      if entry="$(feature_to_json "$f")"; then
-        entries+=("$entry")
-        count=$((count + 1))
-      fi
-    done < <(printf '%s\n' "${files[@]}" | LC_ALL=C sort)
+  if [[ -d "$features_dir" ]]; then
+    # find -print0 pour supporter les noms avec espaces/caractères spéciaux.
+    while IFS= read -r -d '' f; do
+      files+=("$f")
+    done < <(find_feature_docs "$features_dir")
+
+    # Ordre contractuel stable. Les retours ligne dans les noms restent hors
+    # contrat, comme pour l'index historique.
+    if [[ ${#files[@]} -gt 0 ]]; then
+      while IFS= read -r f; do
+        # Isolation par fiche : une fiche illisible est ignorée dans features[].
+        if entry="$(feature_to_json "$f")"; then
+          entries+=("$entry")
+          count=$((count + 1))
+        fi
+      done < <(printf '%s\n' "${files[@]}" | LC_ALL=C sort)
+    fi
+
+    if [[ ${#entries[@]} -gt 0 ]]; then
+      features_json=$(printf '%s\n' "${entries[@]}" | jq -s .)
+    fi
   fi
 
-  if [[ ${#entries[@]} -gt 0 ]]; then
-    features_json=$(printf '%s\n' "${entries[@]}" | jq -s .)
+  # Synchronisation déterministe réservée au test de la fenêtre concurrente.
+  if [[ $attempt -eq 1 && -n "${AI_CONTEXT_INDEX_BUILD_TEST_DELAY:-}" ]]; then
+    sleep "$AI_CONTEXT_INDEX_BUILD_TEST_DELAY"
   fi
+  after_state="$(mesh_snapshot)" || after_state="__snapshot_error_after__"
+
+  if [[ "$before_state" == "$after_state" && "$before_state" != __snapshot_error_* ]]; then
+    stable=1
+    break
+  fi
+
+  echo "⚠️  build-feature-index : mesh modifié pendant la construction, nouvelle tentative ($attempt/$max_attempts)" >&2
+  rm -f "$witness_tmp"
+  witness_tmp=""
+  attempt=$((attempt + 1))
+done
+
+if [[ $stable -ne 1 ]]; then
+  echo "❌ build-feature-index : mesh instable après $max_attempts tentatives ; aucun index publié" >&2
+  exit 1
 fi
 
 generated_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -462,28 +524,38 @@ log_debug "features scannées : $count"
 
 write_index() {
   mkdir -p "$(dirname "$index_file")"
+  local needs_write=1
   if [[ -f "$index_file" ]]; then
     local existing_contract output_contract
     existing_contract=$(jq -S 'del(.generated_at)' "$index_file" 2>/dev/null || true)
     output_contract=$(printf '%s\n' "$output" | jq -S 'del(.generated_at)' 2>/dev/null || true)
     if [[ -n "$existing_contract" && "$existing_contract" == "$output_contract" ]]; then
-      touch "$freshness_file"
       log_debug "index inchangé : $index_file"
-      log_debug "scan index validé : $freshness_file"
-      return 0
+      needs_write=0
     fi
   fi
-  local tmp
-  tmp=$(mktemp "${index_file}.XXXXXX")
-  printf '%s\n' "$output" > "$tmp"
-  mv "$tmp" "$index_file"
-  touch "$freshness_file"
-  log_debug "index écrit : $index_file"
-  log_debug "scan index validé : $freshness_file"
+  if [[ $needs_write -eq 1 ]]; then
+    local tmp
+    tmp=$(mktemp "${index_file}.XXXXXX")
+    printf '%s\n' "$output" > "$tmp"
+    mv "$tmp" "$index_file"
+    log_debug "index écrit : $index_file"
+  fi
+  # `witness_tmp` a été créé AVANT le snapshot stable : mv conserve son mtime.
+  # Toute édition après cette capture restera donc plus récente au prochain tour.
+  mv "$witness_tmp" "$checked_file"
+  witness_tmp=""
 }
 
 if [[ $write -eq 1 ]]; then
-  with_index_lock write_index
+  if with_index_lock write_index; then
+    :
+  else
+    rc=$?
+    rm -f "$witness_tmp"
+    exit "$rc"
+  fi
 else
   printf '%s\n' "$output"
+  rm -f "$witness_tmp"
 fi

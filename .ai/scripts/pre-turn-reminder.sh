@@ -50,6 +50,8 @@ repo_root="$(cd "$script_dir/../.." && pwd)"
 reminder_file="$script_dir/../reminder.md"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
+checked_file="$repo_root/.ai/.feature-index.checked"
+inventory_limit=20
 
 if [[ ! -f "$reminder_file" ]]; then
   echo "reminder.md introuvable : $reminder_file" >&2
@@ -59,22 +61,20 @@ fi
 reminder=$(cat "$reminder_file")
 
 ensure_index() {
-  if [[ ! -f "$index_file" ]]; then
-    bash "$script_dir/build-feature-index.sh" --write 2>/dev/null || return 0
-    return
+  if feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+    return 0
   fi
-  if [[ -d "$features_dir" ]]; then
-    if feature_docs_newer_than "$features_dir" "$index_file"; then
-      bash "$script_dir/build-feature-index.sh" --write 2>/dev/null || true
-    fi
+  if ! bash "$script_dir/build-feature-index.sh" --write >/dev/null; then
+    echo "⚠️  pre-turn-reminder : reconstruction de l'index échouée ; ancien index ignoré" >&2
+    return 1
   fi
+  feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"
 }
 
 # ─── Inventaire dynamique ───
 feature_section=""
 if [[ -d "$features_dir" ]]; then
-  ensure_index
-  if [[ -f "$index_file" ]]; then
+  if ensure_index && [[ -f "$index_file" ]]; then
     visible=$(visible_statuses_jq)
 
     # Validation focus : si le scope demandé n'a aucune feature, ignorer + warn stderr
@@ -87,34 +87,65 @@ if [[ -d "$features_dir" ]]; then
     fi
 
     # Inventaire : group by scope, status visible, éventuellement restreint au focus + 1-hop
-    feature_lines=$(jq -r --argjson v "$visible" --arg focus "$focus" '
-      (.features | map(select(.status as $s | $v | index($s)))) as $all
-      | (if $focus == "" then $all
-         else
-           ($all | map(select(.scope == $focus))) as $focused
-           | ($focused | map(.scope + "/" + .id)) as $fkeys
-           | ($focused | map(.depends_on // []) | add // []) as $deps_of_focus
-           | $all | map(
-               . as $f
-               | ($f.scope + "/" + $f.id) as $key
-               | select(
-                   $f.scope == $focus
-                   or (($deps_of_focus | index($key)) != null)
-                   or (($f.depends_on // []) | any(. as $d | $fkeys | index($d)))
-                 )
-             )
-         end)
+    feature_lines=$(jq -r --argjson v "$visible" --arg focus "$focus" --argjson limit "$inventory_limit" '
+      def selected:
+        (.features | map(select(.status as $s | $v | index($s)))) as $all
+        | if $focus == "" then $all
+          else
+            ($all | map(select(.scope == $focus))) as $focused
+            | ($focused | map(.scope + "/" + .id)) as $fkeys
+            | ($focused | map(.depends_on // []) | add // []) as $deps_of_focus
+            | $all | map(
+                . as $f
+                | ($f.scope + "/" + $f.id) as $key
+                | select(
+                    $f.scope == $focus
+                    or (($deps_of_focus | index($key)) != null)
+                    or (($f.depends_on // []) | any(. as $d | $fkeys | index($d)))
+                  )
+              )
+          end;
+      selected
+      | (if $focus == "" then .[0:$limit] else . end)
       | group_by(.scope)[]
-      | "  • " + (.[0].scope) + "/ :"
-        + ([.[]
-             | "\n      - " + .id + " (" + .status + ")"
-               + (if ((.title // "") | length) > 0 then " — " + .title else "" end)
-           ] | join(""))
+      | if $focus == "" then
+          "  • " + (.[0].scope) + "/ : "
+          + ([.[] | .id + " (" + .status + ")"] | join(", "))
+        else
+          "  • " + (.[0].scope) + "/ :"
+          + ([.[]
+               | "\n      - " + .id + " (" + .status + ")"
+                 + (if ((.title // "") | length) > 0 then " — " + .title else "" end)
+             ] | join(""))
+        end
     ' "$index_file")
 
     total=$(jq '.features | length' "$index_file")
     visible_count=$(jq --argjson v "$visible" '.features | map(select(.status as $s | $v | index($s))) | length' "$index_file")
     hidden=$((total - visible_count))
+    selected_count=$(jq --argjson v "$visible" --arg focus "$focus" '
+      (.features | map(select(.status as $s | $v | index($s)))) as $all
+      | if $focus == "" then $all
+        else
+          ($all | map(select(.scope == $focus))) as $focused
+          | ($focused | map(.scope + "/" + .id)) as $fkeys
+          | ($focused | map(.depends_on // []) | add // []) as $deps_of_focus
+          | $all | map(
+              . as $f
+              | ($f.scope + "/" + $f.id) as $key
+              | select(
+                  $f.scope == $focus
+                  or (($deps_of_focus | index($key)) != null)
+                  or (($f.depends_on // []) | any(. as $d | $fkeys | index($d)))
+                )
+            )
+        end
+      | length
+    ' "$index_file")
+    omitted=0
+    if [[ -z "$focus" && "$selected_count" -gt "$inventory_limit" ]]; then
+      omitted=$((selected_count - inventory_limit))
+    fi
 
     # Compter neighbors hors focus (pour hint)
     if [[ -n "$focus" ]]; then
@@ -143,8 +174,13 @@ if [[ -d "$features_dir" ]]; then
     if [[ -n "$feature_lines" ]]; then
       feature_section=$'\n\n── Features actives'"$header_suffix"$' (lis le .md du scope primaire AVANT toute écriture) ──\n'
       feature_section+="$feature_lines"$'\n'
+      if [[ $omitted -gt 0 ]]; then
+        feature_section+="  ($omitted fiche(s) active(s) non affichée(s) — inventaire plafonné à $inventory_limit sans focus)"$'\n'
+      fi
       if [[ $hidden -gt 0 ]]; then
         feature_section+="  ($hidden masquée(s) — status done/deprecated/archived. AI_CONTEXT_SHOW_ALL_STATUS=1 pour voir)"$'\n'
+      fi
+      if [[ $hidden -gt 0 || $omitted -gt 0 ]]; then
         feature_section+="  Retrouver une fiche masquée par intention : bash .ai/scripts/features-search.sh <mots>"$'\n'
       fi
       if [[ -n "$focus" ]]; then

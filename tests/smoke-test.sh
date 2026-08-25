@@ -2512,8 +2512,8 @@ echo "  ✓ cursor seul OK ; gemini déprécié accepté mais ne génère rien"
 echo
 echo "[bonus] big-mesh : budget tokens + focus graph-aware"
 # Génère 30 features back + 30 features front + dépendances pour stresser
-# l'inventaire. Borne haute pragmatique : 30k chars
-# (~7500 tokens borne basse) — au-delà, le coût par tour devient sensible.
+# l'inventaire compact. Sans focus, les titres sont masqués et la liste bornée ;
+# avec focus explicite, les titres redeviennent disponibles pour travailler.
 OUT_BIG="/tmp/ai-context-smoke-big-$$"
 copier copy --defaults --trust \
   --data project_name=smoke-big \
@@ -2551,22 +2551,29 @@ FEAT
 done
 ( cd "$OUT_BIG" && bash .ai/scripts/build-feature-index.sh --write >/dev/null )
 
-big_full=$( cd "$OUT_BIG" && bash .ai/scripts/pre-turn-reminder.sh 2>/dev/null | wc -c )
-big_focused=$( cd "$OUT_BIG" && AI_CONTEXT_FOCUS=back bash .ai/scripts/pre-turn-reminder.sh 2>/dev/null | wc -c )
+big_full_out=$( cd "$OUT_BIG" && bash .ai/scripts/pre-turn-reminder.sh 2>/dev/null )
+big_focused_out=$( cd "$OUT_BIG" && AI_CONTEXT_FOCUS=back bash .ai/scripts/pre-turn-reminder.sh 2>/dev/null )
+big_full=$(printf '%s' "$big_full_out" | wc -c | tr -d ' ')
+big_focused=$(printf '%s' "$big_focused_out" | wc -c | tr -d ' ')
 
-if [[ "$big_full" -gt 30000 ]]; then
-  echo "  ✗ pre-turn-reminder full=$big_full chars > 30000 (budget pragmatique cassé)"
+if [[ "$big_full" -gt 5000 ]]; then
+  echo "  ✗ pre-turn-reminder compact=$big_full chars > 5000"
   rm -rf "$OUT_BIG"
   exit 1
 fi
-echo "  ✓ pre-turn-reminder full = $big_full chars (≤30000)"
-
-if [[ "$big_focused" -ge "$big_full" ]]; then
-  echo "  ✗ AI_CONTEXT_FOCUS=back ne réduit pas l'inventaire (focused=$big_focused, full=$big_full)"
+if echo "$big_full_out" | grep -q "Big back"; then
+  echo "  ✗ les titres détaillés restent injectés sans focus"
   rm -rf "$OUT_BIG"
   exit 1
 fi
-echo "  ✓ AI_CONTEXT_FOCUS réduit la taille (full=$big_full → focus=$big_focused)"
+echo "  ✓ pre-turn-reminder compact = $big_full chars (≤5000, sans titres)"
+
+if ! echo "$big_focused_out" | grep -q "Big back"; then
+  echo "  ✗ AI_CONTEXT_FOCUS=back n'affiche pas les titres détaillés"
+  rm -rf "$OUT_BIG"
+  exit 1
+fi
+echo "  ✓ AI_CONTEXT_FOCUS rend les titres disponibles (compact=$big_full, focus=$big_focused)"
 
 # Vérifie que max_tokens_warn déclenche bien le warning stderr
 warn_out=$( cd "$OUT_BIG" \

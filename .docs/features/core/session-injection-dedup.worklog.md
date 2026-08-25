@@ -63,3 +63,10 @@
 - Cause : `stat -f %m` était essayé avant `stat -c %Y`. Sous GNU, cette commande réussit mais renvoie un rapport de système de fichiers stable ; la clé `(fiche, mtime)` ne variait donc jamais après modification.
 - Correction : priorité à `stat -c %Y`, fallback `stat -f %m` pour BSD/macOS, dans la clé de dédup et dans la télémétrie `index_mtime`. Runtime et miroir Copier restent identiques.
 - Validation prévue : test de dédup ciblé, ranking adjacent, shellcheck, drift dogfood, puis suite Ubuntu complète.
+
+## 2026-08-25 — adaptation au manifeste de fraîcheur
+
+- `features-for-path` utilise le helper strict de fraîcheur avant de snapshotter l'index. Le ranking
+  et la déduplication par session restent inchangés.
+- La fixture écrit le nouveau manifeste de chemins dans `.feature-index.checked` afin d'éviter un
+  rebuild hors sujet ; `test-features-for-path-session-dedup.sh` PASS.

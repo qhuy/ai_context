@@ -129,3 +129,11 @@
 - Constat CI pré-release : sous GNU `stat`, `stat -f %m` réussit en produisant un rapport de système de fichiers au lieu d'un timestamp. La comparaison arithmétique interprétait alors `File` comme une variable non définie et interrompait la suite unitaire.
 - Correction : le helper essaie d'abord la forme GNU `stat -c %Y`, puis la forme BSD/macOS `stat -f %m` en fallback. Le contrat d'idempotence de l'index reste inchangé ; seul son test devient portable.
 - HANDOFF vers `core/vcs-provider-abstraction` : le test est une surface partagée des deux fiches ; aucune logique VCS n'est modifiée.
+
+## 2026-08-25 — couverture incidente, contrat public inchangé
+
+- Le snapshot cohérent et le manifeste de chemins vivent dans `.ai/.feature-index.checked`, sidecar
+  ignoré et reconstructible. L'enveloppe, les clés, les types et `schema_version="1"` de
+  `.ai/.feature-index.json` restent inchangés.
+- `test-build-feature-index-contract` et `test-surface-manifest` passent sans évolution de snapshot :
+  classification PATCH confirmée pour ce volet.

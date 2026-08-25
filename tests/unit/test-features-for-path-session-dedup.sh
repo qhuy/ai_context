@@ -52,6 +52,7 @@ cat > "$tmp/.ai/.feature-index.json" <<'JSON'
 }
 JSON
 touch "$tmp/.ai/.feature-index.json"
+printf '[".docs/features/quality/solo.md"]\n' > "$tmp/.ai/.feature-index.checked"
 
 hook_ctx() {
   local session="$1"
@@ -106,7 +107,7 @@ assert_body "une session differente reinjecte le corps" "$(hook_ctx sess-B env)"
 # 4. Invalidation par mtime : fiche modifiee => corps reinjecte dans la meme session.
 sleep 1
 touch "$tmp/.docs/features/quality/solo.md"
-touch "$tmp/.ai/.feature-index.json"
+printf '[".docs/features/quality/solo.md"]\n' > "$tmp/.ai/.feature-index.checked"
 assert_body "fiche modifiee (mtime) reinjecte le corps dans la meme session" "$(hook_ctx sess-A env)"
 assert_reminder_only "apres reinjection, le nouveau marqueur redevient un rappel" "$(hook_ctx sess-A env)"
 

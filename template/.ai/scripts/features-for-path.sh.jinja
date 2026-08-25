@@ -34,6 +34,7 @@ enable_globstar
 repo_root="$(cd "$script_dir/../.." && pwd)"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
+checked_file="$repo_root/.ai/.feature-index.checked"
 index_snapshot=""
 
 cleanup_index_snapshot() {
@@ -43,17 +44,12 @@ cleanup_index_snapshot() {
 trap cleanup_index_snapshot EXIT
 
 ensure_index() {
-  if [[ ! -f "$index_file" ]]; then
-    log_debug "index absent, rebuild"
-    bash "$script_dir/build-feature-index.sh" --write
-    return
+  if feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+    return 0
   fi
-  if [[ -d "$features_dir" ]]; then
-    if feature_docs_newer_than "$features_dir" "$index_file"; then
-      log_debug "index obsolète (feature plus récente), rebuild"
-      bash "$script_dir/build-feature-index.sh" --write
-    fi
-  fi
+  log_debug "index absent ou snapshot obsolète, rebuild"
+  bash "$script_dir/build-feature-index.sh" --write
+  feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"
 }
 
 snapshot_index() {

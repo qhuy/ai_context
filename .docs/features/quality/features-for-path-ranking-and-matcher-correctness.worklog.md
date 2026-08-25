@@ -215,3 +215,16 @@
 
 - `features-for-path.sh` et son miroir inversent l'ordre des variantes GNU/BSD de `stat` pour que l'invalidation des marqueurs fonctionne sous Linux.
 - Le ranking, le top-K, le matcher et leurs seuils sont inchangés. Non-régression portée par `test-features-for-path-relevance-ranking.sh`; la correction substantielle reste documentée dans `core/session-injection-dedup`.
+
+## 2026-08-25 — HANDOFF fraîcheur stricte depuis core
+
+- `ensure_index` vérifie désormais témoin, chemins et mtime avant le ranking, puis refuse un ancien
+  index si le rebuild requis échoue.
+- Le matcher, le calcul de spécificité et le top-K ne changent pas ; leurs tests ciblés restent la
+  preuve de non-régression.
+
+## 2026-08-25 — fixture ranking alignée sur le témoin strict
+
+- `test-features-for-path-relevance-ranking.sh` construisait manuellement un index sans les fiches
+  ni le témoin désormais exigés par tous les consommateurs. La fixture matérialise ses trois
+  chemins et leur manifeste JSON après création ; le ranking et ses assertions restent inchangés.

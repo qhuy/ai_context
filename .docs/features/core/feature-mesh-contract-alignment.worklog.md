@@ -98,3 +98,9 @@
 
 - `build-feature-index.sh` et son miroir publient désormais un témoin séparé après un scan réussi ; le parsing du frontmatter et le contrat `product.portfolio` de cette feature ne changent pas.
 - Validation commune : tests de contrat/fallback et smoke complet PASS ; le JSON projeté reste inchangé lorsque seul le corps d'une fiche évolue.
+
+## 2026-08-25 — couverture incidente du snapshot cohérent
+
+- `build-feature-index.sh` compare désormais le mesh avant/après le parsing ; l'extraction yq/awk,
+  les champs `product.portfolio` et les types de l'index restent inchangés.
+- Non-régression prévue : tests fallback, contrat index et recherche sans `yq`.

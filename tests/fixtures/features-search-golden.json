@@ -1,0 +1,50 @@
+[
+  {
+    "query": "droit COMP",
+    "acceptable": ["ztarget/comp-rights"],
+    "forbidden": ["ztarget/bil-sport"],
+    "top_n": 1
+  },
+  {
+    "query": "droits du module COMP utilisateur",
+    "acceptable": ["ztarget/comp-rights"],
+    "forbidden": ["ztarget/bil-sport"],
+    "top_n": 5
+  },
+  {
+    "query": "suppression bloquée",
+    "acceptable": ["ztarget/blocked-deletion"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 1
+  },
+  {
+    "query": "blocage suppression dossier",
+    "acceptable": ["ztarget/blocked-deletion"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 5
+  },
+  {
+    "query": "BIL_SPORT",
+    "acceptable": ["ztarget/bil-sport"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 1
+  },
+  {
+    "query": "rapprocher la billetterie du sport",
+    "acceptable": ["ztarget/bil-sport"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 5
+  },
+  {
+    "query": "autorisation suppression sensible",
+    "acceptable": ["ztarget/blocked-deletion", "ztarget/cross-sensitive"],
+    "forbidden": ["ztarget/bil-sport"],
+    "top_n": 5
+  },
+  {
+    "query": "rotation chiffrement paiement",
+    "acceptable": ["ztarget/payment-crypto"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 3
+  }
+]

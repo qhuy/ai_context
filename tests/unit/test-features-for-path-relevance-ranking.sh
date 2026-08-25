@@ -13,7 +13,7 @@ repo_root=$(pwd)
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-relevance-ranking.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir -p "$tmp/.ai/scripts"
+mkdir -p "$tmp/.ai/scripts" "$tmp/.docs/features/quality"
 cp "$repo_root/.ai/scripts/_lib.sh" "$tmp/.ai/scripts/_lib.sh"
 cp "$repo_root/.ai/scripts/features-for-path.sh" "$tmp/.ai/scripts/features-for-path.sh"
 cp "$repo_root/.ai/scripts/context-relevance-log.sh" "$tmp/.ai/scripts/context-relevance-log.sh"
@@ -51,6 +51,15 @@ cat > "$tmp/.ai/.feature-index.json" <<'JSON'
   ]
 }
 JSON
+
+# Depuis v1.1.1, tout consommateur exige le témoin de snapshot. Cette fixture
+# teste le ranking, pas l'indexeur : elle matérialise donc les trois chemins de
+# l'index puis publie leur manifeste après création, comme un build réussi.
+touch "$tmp/.docs/features/quality/a-noisy.md" \
+  "$tmp/.docs/features/quality/z-clean.md" \
+  "$tmp/.docs/features/quality/m-broad.md"
+printf '%s\n' '[".docs/features/quality/a-noisy.md",".docs/features/quality/m-broad.md",".docs/features/quality/z-clean.md"]' \
+  > "$tmp/.ai/.feature-index.checked"
 
 first_feature() {
   (

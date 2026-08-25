@@ -25,6 +25,7 @@ require_cmd jq
 repo_root="$(cd "$script_dir/../.." && pwd)"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
+checked_file="$repo_root/.ai/.feature-index.checked"
 config_file="$repo_root/.ai/config.yml"
 
 format="text"
@@ -41,12 +42,16 @@ for arg in "$@"; do
   esac
 done
 
-# Même politique de fraîcheur que les autres consommateurs interactifs : un
-# index présent mais antérieur à une fiche ne doit jamais piloter la reprise.
-if [[ ! -f "$index_file" ]]; then
-  bash "$script_dir/build-feature-index.sh" --write >/dev/null 2>&1 || true
-elif [[ -d "$features_dir" ]] && feature_docs_newer_than "$features_dir" "$index_file"; then
-  bash "$script_dir/build-feature-index.sh" --write >/dev/null 2>&1 || true
+# Même snapshot strict que les autres consommateurs interactifs.
+if ! feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+  if ! bash "$script_dir/build-feature-index.sh" --write >/dev/null; then
+    echo "Reconstruction de l'index échouée ; ancien index refusé" >&2
+    exit 1
+  fi
+  if ! feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+    echo "Snapshot de fraîcheur incohérent après reconstruction" >&2
+    exit 1
+  fi
 fi
 
 if [[ ! -f "$index_file" ]]; then
