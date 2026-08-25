@@ -283,3 +283,11 @@
   index quand un rebuild requis échoue.
 - Validation ciblée : `test-feature-index-freshness`, `test-build-feature-index-contract`,
   `test-features-search`, `test-resume-features-index-freshness` PASS.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `pr-report.sh` propage désormais l'échec du provider TFVC avant de charger les
+  chemins dans son tableau. Le format, le rebuild et les matchers de l'index
+  feature ne changent pas.
+- Validation portée par `core/vcs-provider-abstraction` :
+  `test-pr-report-glob-match` et E2E TFVC PASS.

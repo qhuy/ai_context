@@ -173,3 +173,62 @@
 - Le test partagé `test-features-for-path-relevance-ranking.sh` publie désormais un témoin de
   snapshot cohérent avec ses trois chemins factices. Aucun comportement du provider VCS n'est
   modifié ; cette trace satisfait uniquement la couverture directe historique du test.
+
+## 2026-08-25 — correctif de sûreté TFVC sur sortie TEE réelle
+
+- Intent : empêcher `check-feature-freshness.sh --staged --strict` de passer à
+  tort quand TFVC est configuré et que TEE retourne des pending changes.
+- Fichiers/surfaces : `_vcs.sh`, `doctor`, `review-delta`, `pr-report` et leurs
+  miroirs template, README runtime et miroir, E2E/unitaires TFVC/VCS, changelog,
+  présente fiche et HANDOFFs des propriétaires secondaires.
+- Décision : précédence valeur-aware (`AI_CONTEXT_VCS_PROVIDER` → overlay s'il
+  définit `vcs` → config globale → auto), préfixe `[machine] ` retiré avant les
+  filtres absolu/workspace, et client/`tf status` fail-closed avec diagnostic
+  `PATH`/workspace/auth. Les rapports capturent la sortie du provider avant de
+  construire leurs tableaux afin de ne plus perdre son statut dans une
+  substitution de processus. Aucun nouvel override ni changement de surface publique.
+- Validation : `test-tfvc-e2e`, `test-vcs-provider`,
+  `test-check-feature-freshness`, `test-freshness-primary-coverer`,
+  `test-freshness-unsupported-pattern-warning`,
+  `test-read-only-checks-contract`, `test-review-delta-uncommitted`,
+  `test-review-delta-shared`, `test-pr-report-glob-match`, `test-surface-manifest`,
+  `check-dogfood-drift` et syntaxe Bash : PASS. Le smoke source atteint puis
+  échoue sur l'upgrade Copier car un worktree ignoré sous `.claude/worktrees/`
+  est aspiré comme sous-module sans `.gitmodules`; le même smoke dans un clone
+  local jetable, sans ce dossier ignoré et avec uniquement le diff TFVC, est
+  intégralement PASS.
+- Doc Impact Decision : C — contrat runtime de sûreté clarifié dans la fiche,
+  le README généré et le changelog ; pas de migration ni nouvelle variable.
+- Next : revue adversariale, quality gate et proposition de release `v1.1.2` ;
+  aucun commit ni publication sans confirmation.
+
+## 2026-08-25 14:53 — DONE
+
+### Evidence
+
+- Build/rendu : `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; syntaxe Bash et
+  ShellCheck niveau warning ✅.
+- Tests ciblés : TFVC E2E, provider VCS, freshness, read-only, review-delta,
+  pr-report et manifeste de surface ✅.
+- Smoke : `bash tests/smoke-test.sh` ✅ dans une copie Git locale propre portant
+  uniquement le delta TFVC final.
+- Quality gate : shims, parité skills, configs agents, références, feature mesh,
+  docs strictes, couverture stricte et fraîcheur worktree ✅ ; advisory
+  historique `touches:` uniquement.
+- Simulation d'index limitée au delta :
+  `check-feature-freshness.sh --staged --strict` ✅ après HANDOFFs explicites.
+
+### Résumé livré
+
+- Résolution du provider conforme à la précédence env → overlay réellement
+  défini → config globale → auto-détection.
+- Sorties TEE `[machine] ` Unix/Windows acceptées tout en conservant les rejets
+  serveur, non-chemin et hors workspace.
+- Client/`tf status` indisponible propagé en erreur explicite jusque dans la
+  freshness, la review et le rapport PR ; remédiation `PATH` documentée.
+- Contrat principal, changelog et HANDOFFs secondaires alignés ; aucun changement
+  de surface publique, migration, donnée, authentification ou compatibilité Git/none.
+
+### Commit suggéré
+
+`fix(core): sécuriser le provider TFVC en fail-closed`

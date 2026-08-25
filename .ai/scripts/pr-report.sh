@@ -171,15 +171,16 @@ is_doc_path() {
 
 # ─── Récup diff ───────────────────────────────────────────────────────────
 changed_files=()
+changed_output=""
+if [[ "$(vcs_provider)" == "git" ]]; then
+  changed_output="$(vcs_diff_paths "$base_ref" "$head_ref")"
+elif ! changed_output="$(vcs_pending_paths)"; then
+  echo "❌ pr-report : impossible de lire les changements locaux du provider $(vcs_provider)." >&2
+  exit 1
+fi
 while IFS= read -r f; do
   [[ -n "$f" ]] && changed_files+=("$f")
-done < <(
-  if [[ "$(vcs_provider)" == "git" ]]; then
-    vcs_diff_paths "$base_ref" "$head_ref"
-  else
-    vcs_pending_paths
-  fi
-)
+done <<< "$changed_output"
 
 filtered=()
 docs_excluded=0

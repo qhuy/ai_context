@@ -54,6 +54,10 @@ keywords:
   - pending changes remplacent l'index staged
   - jamais git init dans le workspace
   - AI_CONTEXT_VCS_PROVIDER force le choix
+  - overlay coverage ne masque pas vcs.provider global
+  - préfixe machine Team Explorer Everywhere
+  - tf status fail-closed
+  - wrapper tf absent du PATH des hooks
   - credentials interactifs bloquent le test réel
   - détection structurelle du chemin relativisé
 external_refs: {}
@@ -68,10 +72,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "provider VCS livré, testé et dogfoodé"
+  step: ""
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir si un provider VCS supplémentaire ou une intégration TFVC plus stricte est demandée."
-  updated: "2026-08-07"
+  resume_hint: "feature clôturée le 2026-08-25 ; rouvrir seulement si un nouveau format TFVC ou provider est demandé."
+  updated: "2026-08-25"
 ---
 
 # Abstraction VCS Git / TFVC
@@ -89,7 +93,8 @@ Permettre a un projet sous TFVC d'utiliser les fiches feature, la freshness docu
 ### Inclus
 
 - Provider `git` par defaut, sans regression du comportement actuel.
-- Provider `tfvc` best-effort base sur `tf.exe` / `tf`.
+- Provider `tfvc` base sur `tf.exe` / `tf`, avec échec explicite si le client ou
+  `tf status` est indisponible.
 - Detection explicite via configuration ou auto-detection locale.
 - Remplacement progressif des appels Git directs dans les scripts runtime qui lisent le delta courant.
 - Documentation des limites TFVC, notamment l'absence d'index Git.
@@ -105,24 +110,35 @@ Permettre a un projet sous TFVC d'utiliser les fiches feature, la freshness docu
 
 - Le provider `git` reste le comportement par defaut.
 - Les projets existants sans configuration VCS continuent a passer les checks.
+- La résolution suit `AI_CONTEXT_VCS_PROVIDER`, puis l'overlay projet seulement
+  s'il définit réellement un provider, puis `.ai/config.yml`, puis l'auto-détection.
 - En TFVC, `--staged` est traite comme un alias de compatibilite pour les pending changes.
+- Un provider TFVC résolu ne transforme jamais une indisponibilité du client ou
+  de `tf status` en liste vide : l'appel retourne une erreur diagnostiquée.
 - Les scripts doivent rester executables sans dependance lourde additionnelle.
 
 ## Décisions
 
 - Introduire `.ai/scripts/_vcs.sh` comme contrat runtime partage.
-- Utiliser `AI_CONTEXT_VCS_PROVIDER` puis `.ai/config.yml` pour forcer le provider quand l'auto-detection ne suffit pas.
+- Utiliser `AI_CONTEXT_VCS_PROVIDER`, puis `vcs.provider` réellement défini dans
+  `.ai/project/config.yml`, puis `.ai/config.yml` avant l'auto-détection.
 - Conserver les `.githooks` pour Git et exposer les memes checks en commandes manuelles/CI pour TFVC.
+- Accepter le préfixe machine optionnel émis par Team Explorer Everywhere avant
+  un chemin local absolu, sans relâcher les rejets serveur/hors workspace.
+- Garder `tf` résolu par le `PATH` standard ; documenter l'ajout de
+  `~/.local/bin` dans l'environnement des hooks/CI et diagnostiquer son absence.
 
 ## Comportement attendu
 
-Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC peut lancer les checks `aic`, freshness et review depuis la racine du workspace ; les fichiers pending changes remplacent le staged index Git.
+Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC peut lancer les checks `aic`, freshness et review depuis la racine du workspace ; les fichiers pending changes remplacent le staged index Git. Les sorties TEE `[machine] /chemin` et `[machine] C:\chemin` sont relativisées sous la racine, tandis qu'un échec du client bloque la freshness, `review-delta` et `pr-report` au lieu d'annoncer zéro pending change.
 
 ## Contrats
 
 - `vcs_provider` retourne `git`, `tfvc` ou `none`.
 - `vcs_root` retourne la racine logique du workspace courant.
 - `vcs_pending_paths` liste les fichiers modifies localement, ajoutes, supprimes ou renommes.
+- `vcs_pending_paths` retourne un statut non nul et un diagnostic sur stderr si
+  le provider TFVC ne peut pas exécuter une variante supportée de `tf status`.
 - `vcs_staged_paths` retourne l'index Git pour `git`, et les pending changes pour `tfvc`.
 - `vcs_diff_paths BASE HEAD` retourne les chemins changes entre deux refs quand le provider le supporte.
 - `vcs_has_staging_area` vaut vrai uniquement pour les providers avec index distinct.
@@ -131,6 +147,10 @@ Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC pe
 
 - Tests unitaires du provider Git existant.
 - Tests unitaires TFVC via faux binaire `tf` pour parser les pending changes.
+- E2E TFVC avec overlay projet sans `vcs`, préfixes machine Unix/Windows,
+  plusieurs chemins relatifs exacts et erreurs client/status fail-closed.
+- Régression E2E prouvant que freshness, `review-delta` et `pr-report` propagent
+  l'échec de `tf status` au lieu de publier un delta vide.
 - `check-feature-freshness --staged --strict` continue a passer en Git.
 - `check-feature-freshness --worktree --strict` fonctionne via le provider commun.
 - `doctor` signale correctement Git, TFVC ou absence de VCS.
@@ -150,12 +170,15 @@ Non requis (`doc.requires.ux: false`).
 
 ## Observabilité
 
-Non requis (`doc.requires.observability: false`). Les erreurs restent exposees par les sorties shell des checks.
+Non requis (`doc.requires.observability: false`). Les indisponibilités TFVC sont
+exposées explicitement sur stderr avec une remédiation `PATH`/workspace/auth.
 
 ## Déploiement / rollback
 
 - Rollout additif : Git reste le defaut.
 - Forcer `AI_CONTEXT_VCS_PROVIDER=git` permet de revenir au comportement Git.
+- Si `tf` est installé comme wrapper utilisateur, exposer son répertoire aux
+  hooks/CI, par exemple `export PATH="$HOME/.local/bin:$PATH"`.
 - Les projets TFVC peuvent commencer par utiliser uniquement `--worktree` / `aic review`.
 - Rollback : supprimer le branchement `_vcs.sh` et revenir aux commandes Git directes.
 
@@ -167,6 +190,11 @@ Non requis (`doc.requires.observability: false`). Les erreurs restent exposees p
 - Les hooks pre-checkin TFS ne sont pas normalises comme les hooks Git locaux.
 - **Limite requalifiée (v1.0, 2026-07-24)** : l'ancienne limite « jamais exercé de bout en bout » est **levée pour la partie automatisable**. `tests/unit/test-tfvc-e2e.sh` exerce désormais scaffold Copier réel + faux `tf` sur PATH + `doctor` + `review` + `check-feature-freshness --staged --strict` bloquant ET passant. Ce qui reste hors automatisation : la validation contre le `tf` **réel** de l'organisation — vérifié le 2026-07-24 que le binaire (Team Explorer Everywhere 14.135, locale FR) et un workspace mappé existent sur la machine mainteneur, mais que la collection exige des **credentials interactifs** (« Authentication credentials were not explicitly provided »). Cette étape est donc structurellement une action mainteneur, pas un test CI : ni la CI ni un agent ne peuvent s'authentifier.
 - **Risque de locale NEUTRALISÉ (v1.0)** : le format de `tf status` varie selon version et langue, et le client mainteneur est en français. Plutôt que d'énumérer les locales, la détection est devenue **structurelle** : une ligne compte si la valeur après le premier `:` est un chemin absolu qui **se relativise sous la racine du workspace**. Les libellés (`Local item:`, `Élément local :`, …) ne sont plus lus. Cela exclut mécaniquement les chemins serveur (`$/Projet/...`), les valeurs non-chemin (`Change: edit`, `Verrou : aucun`) et tout chemin hors workspace. Vérifié par fixtures EN, FR et faux-positifs, avec confirmation que la version EN-only échouait bien sur le cas FR.
+- **Fail-open TEE/macOS NEUTRALISÉ (v1.1.2)** : l'overlay projet n'est
+  prioritaire que s'il porte une valeur VCS, le préfixe machine optionnel est
+  retiré avant la validation absolue/workspace, et l'échec du client/status se
+  propage sans dépendre de `pipefail`. Les chemins serveur, non-chemin et hors
+  workspace restent exclus par égalité exacte des fixtures Unix/Windows.
 
 ## Cross-refs
 
@@ -174,6 +202,17 @@ Aucune dependance feature declaree.
 
 ## Historique / décisions
 
+- 2026-08-25 (correctif proposé v1.1.2) : **provider TFVC rendu fail-closed sur
+  la sortie TEE réelle.** Un `.ai/project/config.yml` limité à `coverage:`
+  masquait jusque-là `vcs.provider: tfvc` dans `.ai/config.yml`; le provider
+  retombait en auto-détection puis `none` si le `tf` utilisateur était absent du
+  `PATH` des hooks. En parallèle, `[MacBook-Pro-de-Huy] /chemin` n'était pas
+  reconnu comme absolu. La précédence est désormais valeur-aware, le préfixe
+  machine Unix/Windows est accepté avant les filtres existants, et les erreurs
+  client/`tf status` retournent un statut non nul avec diagnostic jusque dans la
+  freshness, `review-delta` et `pr-report`. L'E2E compare plusieurs chemins
+  relatifs exacts, vérifie les exclusions et interdit le faux message « aucun
+  fichier pending » de la freshness stricte.
 - 2026-07-24 (v1.0) : **parseur `tf status` rendu locale-agnostique.** Le risque « format variable selon la langue » consigné le matin même n'était pas théorique : le client mainteneur est un TEE 14.135 en **français**, et le parseur ne matchait que des libellés anglais — sur un vrai workspace FR il aurait renvoyé zéro pending change, donc un gate de fraîcheur qui ne bloque jamais (même classe de fail-open que le bug de normalisation corrigé plus tôt, mais déclenché par la locale). Le libellé n'étant pas un contrat fiable, la décision passe au **structurel** : est retenu tout chemin absolu qui se relativise sous la racine du workspace. Bénéfice collatéral : couvre toutes les locales sans les énumérer, et écarte explicitement chemins serveur, valeurs non-chemin et chemins hors workspace. Fixtures EN + FR + faux-positifs dans `test-vcs-provider.sh`, avec vérification que l'implémentation EN-only échoue bien sur le cas FR (sinon le test ne discriminerait rien). Impossible d'observer la sortie FR réelle : la collection exige des credentials interactifs.
 - 2026-07-24 (v1.0, chantiers B4+B6 du gel P16) : **E2E TFVC livré et chemin d'upgrade résolu.** TFVC étant le provider principal de l'organisation utilisatrice (arbitrage P6), l'aveu « best-effort, non testé e2e » de `copier.yml` devenait le point faible du gel. B4 : `tests/unit/test-tfvc-e2e.sh` exerce scaffold réel + faux `tf` + la chaîne d'enforcement complète (absence de `.githooks`, `doctor`, `review`, freshness strict bloquant PUIS passant) — pas seulement le parsing. **Ce test a trouvé un vrai fail-open** : `_vcs_normalize_path` collapsait les slashes répétés via une substitution bash qui insérait un backslash littéral (`/a/b//c` → `/a/b\\/c`), donc la relativisation échouait, `vcs_pending_paths` renvoyait un chemin absolu, aucun `touches:` ne matchait, et le gate de fraîcheur **passait au lieu de bloquer**. Corrigé (collapse par `sed`), régression verrouillée dans `test-vcs-provider.sh` avec vérification que le test échoue bien sur le code buggé — au passage un second bug a été corrigé dans le test lui-même (boucle alimentée par un pipe → sous-shell → compteur d'échecs perdu, le test affichait FAIL et sortait 0). B6 : `copier update` refuse un workspace non-git (vérifié) ; le chemin « copie Git jetable hors workspace + `tf checkout` + application » est prouvé end-to-end (`_commit` avancé, code métier préservé, zéro `.rej`, aucun `.git` dans le workspace, checks verts) et documenté dans `docs/upgrading.md`. Profil `tfvc` ajouté à la matrice RELEASE.md §2.
 - 2026-07-03 : cadrage valide pour supporter TFVC/TFS via abstraction VCS sans casser Git.

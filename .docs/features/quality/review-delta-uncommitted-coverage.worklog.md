@@ -158,3 +158,11 @@
 ## 2026-07-07 — couverture incidente audit
 - `_lib.sh` touché pour matcher/scoring `touches:`. Aucun changement du calcul de delta uncommitted.
 - Validation prévue : `test-review-delta-uncommitted` dans la suite unitaires/finale si relancée ; freshness trace seulement.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `review-delta.sh` capture désormais la liste TFVC avant ses boucles afin que
+  l'indisponibilité du provider reste une erreur catastrophique, jamais un delta
+  local vide. L'extraction Git NUL-terminée et le format des sections ne changent pas.
+- Validation portée par `core/vcs-provider-abstraction` :
+  `test-review-delta-uncommitted` et E2E TFVC PASS.

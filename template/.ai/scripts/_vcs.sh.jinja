@@ -12,33 +12,9 @@ _vcs_provider_cache_value=""
 _vcs_root_cache_key=""
 _vcs_root_cache_value=""
 
-_vcs_config_file() {
-  local root="${AI_CONTEXT_REPO_ROOT:-}"
-  if [[ -z "$root" ]]; then
-    root="$(_vcs_find_ai_root "$PWD" 2>/dev/null || true)"
-  fi
-  if [[ -z "$root" ]]; then
-    root="$(cd "$_vcs_script_dir/../.." && pwd)"
-  fi
-
-  if [[ -f "$root/.ai/project/config.yml" ]]; then
-    printf '%s\n' "$root/.ai/project/config.yml"
-  elif [[ -f "$root/.ai/config.yml" ]]; then
-    printf '%s\n' "$root/.ai/config.yml"
-  else
-    return 1
-  fi
-}
-
-_vcs_config_provider() {
-  if [[ -n "${AI_CONTEXT_VCS_PROVIDER:-}" ]]; then
-    printf '%s\n' "$AI_CONTEXT_VCS_PROVIDER"
-    return 0
-  fi
-
-  local config_file
-  config_file="$(_vcs_config_file 2>/dev/null || true)"
-  [[ -n "$config_file" && -f "$config_file" ]] || return 1
+_vcs_config_provider_from_file() {
+  local config_file="$1"
+  [[ -f "$config_file" ]] || return 1
 
   awk '
     function clean(v) {
@@ -62,6 +38,46 @@ _vcs_config_provider() {
       if (length(v) > 0) { print v; exit }
     }
   ' "$config_file"
+}
+
+_vcs_config_file() {
+  local root="${AI_CONTEXT_REPO_ROOT:-}"
+  if [[ -z "$root" ]]; then
+    root="$(_vcs_find_ai_root "$PWD" 2>/dev/null || true)"
+  fi
+  if [[ -z "$root" ]]; then
+    root="$(cd "$_vcs_script_dir/../.." && pwd)"
+  fi
+
+  local project_config="$root/.ai/project/config.yml"
+  local base_config="$root/.ai/config.yml"
+  local provider
+
+  # L'overlay projet est prioritaire seulement s'il définit réellement le
+  # provider. Un overlay limité à `coverage:` ne doit pas masquer la config
+  # runtime globale.
+  if [[ -f "$project_config" ]]; then
+    provider="$(_vcs_config_provider_from_file "$project_config" 2>/dev/null || true)"
+    if [[ -n "$provider" ]]; then
+      printf '%s\n' "$project_config"
+      return 0
+    fi
+  fi
+
+  [[ -f "$base_config" ]] || return 1
+  printf '%s\n' "$base_config"
+}
+
+_vcs_config_provider() {
+  if [[ -n "${AI_CONTEXT_VCS_PROVIDER:-}" ]]; then
+    printf '%s\n' "$AI_CONTEXT_VCS_PROVIDER"
+    return 0
+  fi
+
+  local config_file
+  config_file="$(_vcs_config_file 2>/dev/null || true)"
+  [[ -n "$config_file" && -f "$config_file" ]] || return 1
+  _vcs_config_provider_from_file "$config_file"
 }
 
 _vcs_find_ai_root() {
@@ -207,15 +223,33 @@ _vcs_git_status_paths() {
 }
 
 _vcs_tf_status_output() {
-  local tf_cmd
+  local tf_cmd status_tmp
   tf_cmd="$(_vcs_tf_cmd)"
-  [[ -n "$tf_cmd" ]] || return 1
+  if [[ -z "$tf_cmd" ]]; then
+    echo "❌ TFVC : client tf/tf.exe introuvable dans le PATH." >&2
+    echo '   Ajouter le répertoire du wrapper au PATH du hook/CI (ex. export PATH="$HOME/.local/bin:$PATH").' >&2
+    return 1
+  fi
 
-  "$tf_cmd" status /recursive /format:detailed 2>/dev/null \
-    || "$tf_cmd" status -recursive -format:detailed 2>/dev/null \
-    || "$tf_cmd" status /recursive 2>/dev/null \
-    || "$tf_cmd" status -recursive 2>/dev/null \
-    || "$tf_cmd" status 2>/dev/null
+  status_tmp="$(mktemp "${TMPDIR:-/tmp}/ai-context-tfvc-status.XXXXXX")" || {
+    echo "❌ TFVC : impossible de créer le fichier temporaire pour tf status." >&2
+    return 1
+  }
+
+  if "$tf_cmd" status /recursive /format:detailed >"$status_tmp" 2>/dev/null \
+    || "$tf_cmd" status -recursive -format:detailed >"$status_tmp" 2>/dev/null \
+    || "$tf_cmd" status /recursive >"$status_tmp" 2>/dev/null \
+    || "$tf_cmd" status -recursive >"$status_tmp" 2>/dev/null \
+    || "$tf_cmd" status >"$status_tmp" 2>/dev/null; then
+    cat "$status_tmp"
+    rm -f "$status_tmp"
+    return 0
+  fi
+
+  rm -f "$status_tmp"
+  echo "❌ TFVC : échec de tf status avec le client '$tf_cmd'." >&2
+  echo "   Vérifier le workspace, l'authentification TFS et la disponibilité du serveur." >&2
+  return 1
 }
 
 # Extraction des pending changes depuis `tf status /format:detailed`.
@@ -230,9 +264,13 @@ _vcs_tf_status_output() {
 # valeurs non-chemin (`Change: edit`, `Verrou : aucun`) et tout ce qui est hors
 # workspace, sans avoir à énumérer les locales.
 _vcs_tfvc_pending_paths() {
-  local root line value value_norm rel
+  local root status_output line value value_norm rel
   root="$(vcs_root)"
-  _vcs_tf_status_output 2>/dev/null | while IFS= read -r line; do
+  if ! status_output="$(_vcs_tf_status_output)"; then
+    return 1
+  fi
+
+  while IFS= read -r line; do
     line="${line%$'\r'}"
     case "$line" in
       *:*) ;;
@@ -242,6 +280,12 @@ _vcs_tfvc_pending_paths() {
     value="${line#*:}"
     value="$(_vcs_trim "$value")"
     [[ -z "$value" || "$value" == "<null>" || "$value" == "(null)" ]] && continue
+
+    # Team Explorer Everywhere peut préfixer le chemin local avec la machine :
+    # `[MacBook-Pro-de-Huy] /workspace/fichier` ou `[BUILD-01] C:\...`.
+    case "$value" in
+      \[*\]\ *) value="${value#*] }" ;;
+    esac
 
     # Chemin serveur TFVC : jamais un chemin local.
     case "$value" in
@@ -265,7 +309,7 @@ _vcs_tfvc_pending_paths() {
       /*|[A-Za-z]:/*) continue ;;
     esac
     printf '%s\n' "$rel"
-  done | sort -u
+  done <<< "$status_output" | sort -u
 }
 
 vcs_pending_paths() {

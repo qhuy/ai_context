@@ -81,7 +81,8 @@ bash .ai/scripts/aic.sh template-diff
 
 ## Runtime
 
-- Provider VCS : `git` (configurable dans `.ai/config.yml`, clé `vcs.provider`). En TFVC, les modes `--staged` utilisent les pending changes, avec détection indépendante de la locale du client `tf`. Couvert end-to-end en test ; `copier update` exige un dépôt git, voir la doc d'upgrade du template pour la procédure workspace TFVC.
+- Provider VCS : `git`. Résolution, dans l'ordre : `AI_CONTEXT_VCS_PROVIDER`, `vcs.provider` réellement défini dans `.ai/project/config.yml`, fallback `.ai/config.yml`, puis auto-détection.
+- TFVC : les modes `--staged` utilisent les pending changes, avec détection indépendante de la locale et du préfixe machine TEE. Client ou `tf status` indisponible : les checks échouent explicitement. Si un wrapper comme `~/.local/bin/tf` est absent du `PATH` des hooks/CI, l'exposer dans leur environnement avec `export PATH="$HOME/.local/bin:$PATH"`, puis vérifier `command -v tf`. Couvert end-to-end en test ; pour `copier update`, voir la procédure workspace TFVC dans la doc d'upgrade.
 - Claude Code : hooks `UserPromptSubmit` (reminder) + `PreToolUse` sur `git commit` (feature mesh guard) configurés dans `.claude/settings.json` — activer avec `/hooks` au premier démarrage.
 - Codex : hooks natifs `.codex/hooks.json` (reminder par tour + gate de fraîcheur fin de turn), générés par défaut quand `codex` est sélectionné (opt-out `enable_codex_hooks=false`) — Codex demande de truster la couche projet `.codex/` au premier lancement ; fallback = git hooks + CI.
 - Git : hook `commit-msg` sous `.githooks/` (active via `git config core.hooksPath .githooks`). Bloque les `feat:` sans feature doc, même hors Claude.

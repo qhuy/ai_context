@@ -51,3 +51,11 @@
 - Décision : statut `done` ; l'extraction future vers une CLI `ai-context doctor --json/--strict` n'est pas un blocker de livraison.
 - Validation : `bash .ai/scripts/doctor.sh` PASS ; `bash .ai/scripts/doctor.sh --strict` PASS ; `tests/smoke-test.sh` PASS deux fois dans la clôture `quality/smoke-test`.
 - Next : aucune action immédiate.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- Le diagnostic TFVC absent nomme désormais le `PATH` et propose d'y exposer
+  le wrapper utilisateur ; le contrat read-only et le verdict du doctor restent
+  inchangés.
+- Validation portée par `core/vcs-provider-abstraction` : scénario doctor de
+  `test-tfvc-e2e.sh` PASS.

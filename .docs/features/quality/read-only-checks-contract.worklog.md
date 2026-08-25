@@ -270,3 +270,11 @@
 
 - `MIGRATION.md` corrige uniquement la promesse sur Copilot Code Review à partir d'une source GitHub officielle ; aucun check, diagnostic ni contrat read-only n'est modifié.
 - Validation : registre natif, références markdown, manifeste de surface et smoke complet PASS.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `_vcs.sh` utilise un temporaire système nettoyé pour capturer `tf status` ;
+  `review-delta` et `pr-report` capturent ensuite cette sortie en mémoire avant
+  de construire leurs listes. Aucune écriture repo-local n'est ajoutée.
+- Validation portée par `core/vcs-provider-abstraction` :
+  `test-read-only-checks-contract` PASS.

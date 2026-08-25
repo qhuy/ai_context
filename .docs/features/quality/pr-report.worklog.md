@@ -133,3 +133,11 @@
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `pr-report.sh` reste ref-based en Git et bascule sur pending/local changes hors Git. Le rapport expose `vcs_provider`.
 - Validation portée par `core/vcs-provider-abstraction`.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `review-delta.sh` et `pr-report.sh` ne convertissent plus un échec de
+  `tf status` en rapport vide : la sortie du provider est capturée et son statut
+  non nul est propagé. Le chemin Git et le format nominal restent inchangés.
+- Validation portée par `core/vcs-provider-abstraction` :
+  `test-review-delta-shared`, `test-pr-report-glob-match` et E2E TFVC PASS.

@@ -340,3 +340,11 @@
   transforme la préparation `[Unreleased]` en section datée.
 - Aucun élément du contrat public ni aucune route CLI n'est ajouté, retiré ou reclassé : la
   release reste un PATCH de fiabilité.
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `README_AI_CONTEXT.md` et son miroir documentent la précédence TFVC, le
+  fail-closed et l'exposition d'un wrapper `tf` au `PATH`. Aucune route `aic`,
+  commande publique ni classification de surface n'est modifiée.
+- Validation portée par `core/vcs-provider-abstraction` :
+  `test-surface-manifest` et smoke complet PASS.

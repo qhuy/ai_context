@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Provider TFVC fail-closed sur TEE/macOS** : un overlay projet sans section
+  `vcs` ne masque plus le provider global, les chemins locaux préfixés par
+  `[nom-machine] ` sont acceptés sous Unix et Windows, et l'absence du client ou
+  l'échec de `tf status` bloque désormais la freshness, la review et le rapport
+  PR avec un diagnostic actionnable au lieu de simuler zéro pending change.
+
+### Tests
+
+- L'E2E TFVC couvre la précédence des configurations, plusieurs pending changes
+  exacts, les préfixes machine Unix/Windows, les rejets serveur/non-chemin/hors
+  workspace et les erreurs client/status, avec assertion anti-faux-PASS de la
+  freshness stricte et propagation fail-closed dans les rapports de delta/PR.
+
 ## [1.1.1] — 2026-08-25
 
 > **PATCH.** Aucun champ public de

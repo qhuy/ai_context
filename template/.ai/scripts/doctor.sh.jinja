@@ -85,8 +85,8 @@ case "$vcs" in
     if [[ -n "$(_vcs_tf_cmd)" ]]; then
       ok "tfvc command found"
     else
-      ko "vcs.provider=tfvc mais commande tf/tf.exe introuvable"
-      add_action "installer Team Explorer Everywhere / tf.exe ou corriger .ai/config.yml"
+      ko "vcs.provider=tfvc mais commande tf/tf.exe introuvable dans le PATH"
+      add_action 'ajouter le wrapper au PATH du hook/CI (ex. export PATH="$HOME/.local/bin:$PATH"), ou installer Team Explorer Everywhere / tf.exe'
     fi
     ;;
   none)

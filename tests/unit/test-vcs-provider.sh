@@ -63,6 +63,35 @@ else
   fail "provider attendu=tfvc, obtenu=$(vcs_provider)"
 fi
 
+mkdir -p .ai/project
+cat > .ai/project/config.yml <<'YAML'
+coverage:
+  roots:
+    - src
+YAML
+if [[ "$(_vcs_config_provider)" == "tfvc" ]]; then
+  pass "overlay sans vcs laisse la priorite a .ai/config.yml"
+else
+  fail "overlay coverage-only masque le provider global: $(_vcs_config_provider 2>/dev/null || true)"
+fi
+
+cat > .ai/project/config.yml <<'YAML'
+vcs:
+  provider: none
+YAML
+if [[ "$(_vcs_config_provider)" == "none" ]]; then
+  pass "provider projet explicitement defini prioritaire sur la config globale"
+else
+  fail "provider projet attendu=none, obtenu=$(_vcs_config_provider 2>/dev/null || true)"
+fi
+
+# Restaurer l'overlay sans provider pour la suite des assertions TFVC.
+cat > .ai/project/config.yml <<'YAML'
+coverage:
+  roots:
+    - src
+YAML
+
 if [[ "$(vcs_root)" == "$workspace" ]]; then
   pass "racine TFVC resolue"
 else
@@ -95,9 +124,29 @@ else
   fail "alias staged TFVC incorrect: label=$(vcs_staged_label), staged=$staged"
 fi
 
+# Sans override ni valeur configurée, la présence du faux client déclenche
+# l'auto-détection TFVC dans un workspace frais hors Git.
+auto_workspace="$tmp_dir/auto-workspace"
+mkdir -p "$auto_workspace/.ai"
+printf '# auto index\n' > "$auto_workspace/.ai/index.md"
+auto_provider="$(
+  cd "$auto_workspace" || exit 1
+  AI_CONTEXT_REPO_ROOT="$auto_workspace" bash -c \
+    "unset AI_CONTEXT_VCS_PROVIDER; . '$repo_root/.ai/scripts/_vcs.sh'; vcs_provider"
+)"
+if [[ "$auto_provider" == "tfvc" ]]; then
+  pass "auto-detection TFVC apres les configs"
+else
+  fail "auto-detection attendue=tfvc, obtenue=$auto_provider"
+fi
+
+cat > .ai/project/config.yml <<'YAML'
+vcs:
+  provider: git
+YAML
 export AI_CONTEXT_VCS_PROVIDER=none
 if [[ "$(vcs_provider)" == "none" && -z "$(vcs_pending_paths)" ]]; then
-  pass "provider none silencieux"
+  pass "override environnement none prioritaire et silencieux"
 else
   fail "provider none devrait etre silencieux"
 fi

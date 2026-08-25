@@ -72,8 +72,18 @@ else
   exit 1
 fi
 
+staged_paths_output=""
+staged_paths_loaded=0
+if [[ "$mode" == "auto" || "$mode" == "staged" ]]; then
+  if ! staged_paths_output="$(vcs_staged_paths)"; then
+    echo "❌ review-delta : impossible de lire les $(vcs_staged_label) du provider $(vcs_provider)." >&2
+    exit 1
+  fi
+  staged_paths_loaded=1
+fi
+
 if [[ "$mode" == "auto" ]]; then
-  if [[ -n "$(vcs_staged_paths)" ]]; then
+  if [[ -n "$staged_paths_output" ]]; then
     mode="staged"
   else
     mode="refs"
@@ -84,7 +94,7 @@ changed_files=()
 if [[ "$mode" == "staged" ]]; then
   while IFS= read -r f; do
     [[ -n "$f" ]] && changed_files+=("$f")
-  done < <(vcs_staged_paths)
+  done <<< "$staged_paths_output"
 else
   while IFS= read -r f; do
     [[ -n "$f" ]] && changed_files+=("$f")
@@ -181,9 +191,16 @@ uncommitted_files=()
 uncommitted_direct_keys=()
 uncommitted_related_keys=()
 if $include_uncommitted; then
+  uncommitted_output=""
+  if [[ "$(vcs_provider)" == "tfvc" && "$staged_paths_loaded" -eq 1 ]]; then
+    uncommitted_output="$staged_paths_output"
+  elif ! uncommitted_output="$(collect_uncommitted_paths)"; then
+    echo "❌ review-delta : impossible de lire les changements locaux du provider $(vcs_provider)." >&2
+    exit 1
+  fi
   while IFS= read -r f; do
     [[ -n "$f" ]] && uncommitted_files+=("$f")
-  done < <(collect_uncommitted_paths)
+  done <<< "$uncommitted_output"
 
   for f in ${uncommitted_files[@]+"${uncommitted_files[@]}"}; do
     is_feature_doc_path "$f" && continue

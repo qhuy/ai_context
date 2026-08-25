@@ -124,3 +124,10 @@ Source session : automation veille-techno
 ## 2026-08-06 19:05 — auto
 - Fichiers modifiés :
   - .ai/workflows/quality-gate.md
+
+## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
+
+- `doctor.sh` précise comment exposer un wrapper `tf` absent du `PATH` des
+  hooks/CI. Aucun format ni contrôle de configuration agent n'est modifié.
+- Validation portée par `core/vcs-provider-abstraction` : E2E TFVC et
+  `check-agent-config` PASS.
