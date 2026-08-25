@@ -3,12 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.1.0 — « Recherche des fiches par intention, restitution multi-agent et fiabilisation des mises à jour, de l'index et des sessions » (voir [CHANGELOG.md](CHANGELOG.md))
-
-**Prochaine version recommandée** : v1.1.1 (PATCH) — correctifs post-v1.1.0 de
-fraîcheur de l'index intentionnel, classement par formulation et rappel pre-turn
-borné. Préparation non publiée dans `[Unreleased]` ; aucun changement du contrat
-public de l'index.
+**Dernière version publiée** : v1.1.1 — « Fiabilité de la recherche intentionnelle, fraîcheur de l'index et rappel pre-turn borné » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -29,7 +24,7 @@ public de l'index.
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.1.0)
+## État actuel (v1.1.1)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -70,7 +65,7 @@ impose une décision de bump explicite.
 - **Runtime fiabilisé** — injection de fiches dédupliquée par session, témoin de
   fraîcheur d'index sans réécriture du JSON, reprise sur index rafraîchi et benchmark
   auto-suffisant depuis un clone frais.
-- **Tags versionnés** : `v0.7.2` → `v1.1.0`.
+- **Tags versionnés** : `v0.7.2` → `v1.1.1`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

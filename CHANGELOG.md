@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-> **PATCH recommandé : v1.1.1.** Aucun champ public de
+## [1.1.1] — 2026-08-25
+
+> **PATCH.** Aucun champ public de
 > `.ai/.feature-index.json` n'est ajouté, retiré ou renommé ; `schema_version`
 > reste `"1"`. Les changements corrigent la fraîcheur, le classement et le
 > volume du rappel introduits en v1.1.0.
@@ -38,7 +40,7 @@
 
 ### Migration
 
-- Après publication : `copier update --vcs-ref=v1.1.1 --conflict=rej`, puis
+- Mise à jour : `copier update --vcs-ref=v1.1.1 --conflict=rej`, puis
   `bash .ai/scripts/build-feature-index.sh --write`. Aucune fiche métier ni
   configuration n'est à migrer ; l'ancien témoin v1.1.0 est reconnu comme
   invalide et reconstruit automatiquement au premier usage. Voir

@@ -333,3 +333,10 @@
 - `PROJECT_STATE.md` conserve v1.1.0 comme dernière version publiée et annonce v1.1.1 comme PATCH
   recommandé non publié. Aucune route stable/interne n'est ajoutée, retirée ou reclassée ; le
   manifeste de surface reste inchangé.
+
+## 2026-08-25 — release v1.1.1
+
+- `PROJECT_STATE.md` passe la version publiée et l'état courant à v1.1.1 ; le `CHANGELOG.md`
+  transforme la préparation `[Unreleased]` en section datée.
+- Aucun élément du contrat public ni aucune route CLI n'est ajouté, retiré ou reclassé : la
+  release reste un PATCH de fiabilité.
