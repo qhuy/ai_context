@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.1.2 — « Provider TFVC fail-closed et chemins TEE/macOS fiables » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.1.3 — « Recherche intentionnelle composée, filtrée et équilibrée » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -24,7 +24,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.1.2)
+## État actuel (v1.1.3)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -58,15 +58,22 @@ impose une décision de bump explicite.
 - **Release outillée** — `aic-release.sh` (source-only) exécute les étapes
   mécaniques de `RELEASE.md` ; `check-release-coherence.sh` garde
   CHANGELOG↔PROJECT_STATE↔`copier.yml`↔`docs/variables.md`.
-- **Recherche juste-à-temps par intention** — `features-search.sh` classe les fiches
-  par identifiant, titre, mots-clés et scope ; la route `aic search` reste interne
-  jusqu'à une mesure de rappel sur un corpus consommateur indépendant.
+- **Recherche juste-à-temps par intention** — `features-search.sh` conserve les
+  formulations exactes et peut combiner une ancre `title`/`id` avec un seul
+  keyword, sans cumuler plusieurs keywords. Une requête multi-termes exige au
+  moins `ceil(n/2)` termes distincts couverts ; la sortie JSON expose la
+  couverture, les sources du candidat et la confiance. Sur le corpus d'audit
+  `ticketing.apps`, les `910/910` keywords uniques restent au rang 1 et les
+  `922/922` occurrences dans le top 5. La route `aic search` reste interne.
+- **Reminder compact et équilibré** — sans focus, la limite globale de 20 fiches
+  est distribuée en round-robin déterministe entre scopes avant regroupement.
 - **Restitution multi-agent active** — condensé canonique dans `AGENTS.md`, output
   style Claude et hooks Codex générés par défaut avec opt-out explicite.
-- **Runtime fiabilisé** — injection de fiches dédupliquée par session, témoin de
-  fraîcheur d'index sans réécriture du JSON, reprise sur index rafraîchi et benchmark
+- **Runtime fiabilisé** — injection de fiches dédupliquée par session, fraîcheur
+  stricte et fail-closed de l'index, checkpoint chaud après comparaison d'un
+  manifeste canonique inchangé, reprise sur index rafraîchi et benchmark
   auto-suffisant depuis un clone frais.
-- **Tags versionnés** : `v0.7.2` → `v1.1.2`.
+- **Tags versionnés** : `v0.7.2` → `v1.1.3`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

@@ -274,3 +274,12 @@
   updates de `BOB.Cadrage` / `BOBV2` restent des décisions séparées ; `ticketing.apps` n'a été
   utilisé qu'en lecture seule via `git archive HEAD`.
 - Usage du contrat `aic-pilot` uniquement ; aucun changement de son format ou de son runtime.
+
+## 2026-08-26 — autorisation de release du pilot recherche intentionnelle
+
+- La décision utilisateur ultérieure (« go, et création nouveau tag ») supersède l'interdiction
+  initiale pour le commit et le tag local seulement.
+- Le registre clôturé consigne le commit fonctionnel `c8f8e2a`, la préparation de `v1.1.3` et
+  l'absence de question active.
+- Le push et les updates Copier des consommateurs restent explicitement hors périmètre ;
+  `ticketing.apps` reste en lecture seule.

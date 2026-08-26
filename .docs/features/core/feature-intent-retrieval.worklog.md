@@ -389,3 +389,20 @@ en `6 / 5 / 4 / 5` par sélection round-robin déterministe.
   latence médiane du vrai CLI augmente de `0,01 s` sur le corpus d'audit.
 - Next : attendre l'autorisation explicite de commit. La publication v1.1.3 puis les updates de
   `BOB.Cadrage` et `BOBV2` requièrent des confirmations séparées.
+
+## 2026-08-26 — autorisation de release v1.1.3
+
+- L'utilisateur a donné le « go » pour le commit et la création d'un nouveau tag, tout en laissant
+  la possibilité de corriger un dernier écart avant release.
+- Deux audits indépendants n'ont identifié aucun correctif fonctionnel supplémentaire. Le seul
+  écart technique préalable était l'identité Git locale `test <test@example.com>` ; elle est
+  réalignée sur l'identité globale `qhuy <q-huy@hotmail.fr>` avant commit.
+- Le correctif validé est figé par le commit `c8f8e2a` (`fix(core): fiabiliser la recherche
+  intentionnelle`) avec exactement les 22 fichiers du clone de validation. Les modifications
+  utilisateur de `README.md`, `docs/veille/WATCH_PROMPT.md` et
+  `product/readme-positioning.worklog.md` restent hors commit.
+- HANDOFF release : `PROJECT_STATE.md` est confié à `core/aic-surface-canonical`, le parcours
+  downstream à `product/ai-context-stability-migration` et la trace du pilot à
+  `workflow/aic-pilot`.
+- Décision de périmètre : le tag local `v1.1.3` est autorisé ; aucun push et aucun `copier update`
+  dans `BOB.Cadrage`, `BOBV2` ou `ticketing.apps` ne le sont par cette décision.

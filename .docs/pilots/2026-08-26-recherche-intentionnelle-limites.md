@@ -7,7 +7,7 @@ created_at: "2026-08-26"
 updated_at: "2026-08-26"
 active_item: ""
 active_question: ""
-next_hint: "attendre la confirmation explicite avant commit ; aucun tag ni update consommateur"
+next_hint: "tag local v1.1.3 autorisé ; aucun push ni update consommateur sans confirmation séparée"
 ---
 
 # Pilot 2026-08-26 — Limites de la recherche intentionnelle
@@ -15,7 +15,8 @@ next_hint: "attendre la confirmation explicite avant commit ; aucun tag ni updat
 ## Intention
 
 Corriger les limites restantes de la recherche intentionnelle v1.1.2 dans
-`ai_context`, sans modifier les dépôts consommateurs ni publier de tag.
+`ai_context`, puis préparer la release autorisée sans modifier les dépôts
+consommateurs.
 
 ## Résultat attendu
 
@@ -37,16 +38,15 @@ Corriger les limites restantes de la recherche intentionnelle v1.1.2 dans
 
 ## Question active
 
-Contexte de clôture :
+Aucune. Contexte de clôture :
 
 - Les quatre diagnostics sont prouvés sur v1.1.2 et leurs correctifs passent le gate complet.
 - Le benchmark conserve 922/922 occurrences dans le top 5 et toutes les formulations uniques au
   rang 1 ; les six formulations dupliquées restent explicitement ambiguës.
-- L'utilisateur a interdit tag et update consommateurs : aucune de ces actions n'a été lancée.
-
-Question décisionnelle restante hors pilotage :
-
-- Autoriser ou non le commit proposé ; la publication restera une décision séparée.
+- L'interdiction initiale de tag a été levée par le « go, et création nouveau tag » du
+  2026-08-26 : le commit fonctionnel `c8f8e2a` et le tag local `v1.1.3` sont autorisés.
+- Le push et les updates de `BOB.Cadrage` / `BOBV2` restent soumis à une confirmation séparée ;
+  `ticketing.apps` demeure strictement hors mutation.
 
 ## Décisions actées
 
@@ -54,6 +54,7 @@ Question décisionnelle restante hors pilotage :
 |---|---|---|---|---|
 | 2026-08-26 | P1-P4 | Un scope primaire `core/feature-intent-retrieval` | Les quatre défauts touchent le même contrat de recherche et ses caches | Tests rouges puis corrections runtime/template |
 | 2026-08-26 | P5 | Aucun tag ni `copier update` | Contrainte utilisateur explicite | Rendre seulement un verdict de release |
+| 2026-08-26 | P5 | Commit et tag local `v1.1.3` autorisés | Nouvelle confirmation utilisateur, postérieure au verdict | Finaliser les métadonnées et le gate ; ne pas pousser ni updater les consommateurs |
 
 ## Handoffs
 
@@ -76,6 +77,7 @@ HANDOFF
 | P3 | Round-robin scopes | Codex | done | test reminder compact 32/57/4/7 |
 | P4 | Checkpoint témoin | Codex | done | test fraîcheur + microbenchmark 3×50 appels |
 | P5 | Docs/gate/verdict | Codex | done | gate structurelle ; 61/61 unitaires ; smoke PASS ; reviews sans constat |
+| P5 | Release locale v1.1.3 | Codex | done | commit fonctionnel séparé, gate release complet, tag sur le commit de release |
 
 ## Validation de clôture
 
@@ -85,6 +87,5 @@ HANDOFF
 
 ## Next hint
 
-Attendre la confirmation explicite avant de créer le commit proposé
-`fix(core): fiabiliser la recherche intentionnelle`. Ne créer aucun tag et ne lancer aucun
-`copier update` sans une confirmation séparée.
+Le tag local `v1.1.3` est autorisé sur le commit de release. Ne pousser ni `main` ni le tag, et ne
+lancer aucun `copier update` dans `BOB.Cadrage` ou `BOBV2`, sans confirmation séparée.

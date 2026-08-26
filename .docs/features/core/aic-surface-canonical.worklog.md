@@ -358,3 +358,13 @@
   snapshot.
 - Validation de release : `check-release-coherence.sh` PASS et branche locale à
   0 commit derrière `origin/main` après `git fetch origin main`.
+
+## 2026-08-26 — HANDOFF release v1.1.3 depuis core/feature-intent-retrieval
+
+- `PROJECT_STATE.md` passe la version publiée et l'état courant à v1.1.3, puis synthétise le score
+  composé borné, le seuil de couverture, le reminder équilibré et le checkpoint chaud de
+  fraîcheur.
+- Aucune route `aic`, commande publique, clé de configuration ou enveloppe d'index n'est ajoutée,
+  retirée ou reclassée : le manifeste de surface reste inchangé et la release est un PATCH.
+- Le tag local `v1.1.3` est autorisé sur le commit de release ; le push reste soumis à une
+  confirmation séparée.

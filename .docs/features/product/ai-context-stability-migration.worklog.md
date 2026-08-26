@@ -125,3 +125,11 @@
   confirmation. `ticketing.apps` reste explicitement un corpus d'audit en lecture seule.
 - Aucun tag ni `copier update` n'est lancé par ce handoff ; la preuve fonctionnelle et le benchmark
   restent portés par `core/feature-intent-retrieval`.
+
+## 2026-08-26 — release locale v1.1.3 autorisée
+
+- La décision utilisateur ultérieure autorise le commit et le tag local `v1.1.3` ; elle ne lance
+  ni ne préautorise aucune migration downstream.
+- Après publication distante et confirmation explicite seulement, le parcours documenté reste
+  borné à `BOB.Cadrage` et `BOBV2`. `ticketing.apps` demeure un corpus d'audit en lecture seule.
+- Aucun `copier update` n'est exécuté pendant la release.

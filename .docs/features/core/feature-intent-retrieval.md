@@ -62,10 +62,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "candidat v1.1.3 : quality gate propre, 61/61 unitaires, smoke et benchmark 922 verts"
+  phase: done
+  step: "correctif c8f8e2a committé ; release v1.1.3 validée et autorisée pour tag local"
   blockers: []
-  resume_hint: "attendre la confirmation explicite du commit ; publication, tag et updates consommateurs restent séparés"
+  resume_hint: "ne pousser ni lancer les updates de BOB.Cadrage / BOBV2 sans confirmation séparée"
   updated: 2026-08-26
 type: feature
 ---

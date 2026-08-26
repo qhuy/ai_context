@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-> **PATCH candidat v1.1.3.** Aucun champ du contrat public
+## [1.1.3] — 2026-08-26
+
+> **PATCH.** Aucun champ du contrat public
 > `.ai/.feature-index.json` n'est ajouté, retiré ou renommé ; `schema_version`
 > reste `"1"`. La sortie JSON de la route de recherche, interne et
 > expérimentale, reçoit seulement des champs explicatifs additionnels.
@@ -52,13 +54,13 @@
   `.docs/features/core/feature-intent-retrieval.worklog.md`, annexe reproductible
   du candidat v1.1.3.
 
-### Migration prévue
+### Migration
 
-- Après publication et confirmation explicite seulement :
+- Après publication du tag et confirmation explicite dans chaque consommateur :
   `copier update --vcs-ref=v1.1.3 --conflict=rej`, puis
   `bash .ai/scripts/build-feature-index.sh --write`, uniquement dans
   `BOB.Cadrage` et `BOBV2`. `ticketing.apps` reste un corpus d'audit en lecture
-  seule. Aucun tag ni update consommateur n'est effectué par ce changement.
+  seule. La release elle-même n'exécute aucun `copier update`.
 
 ## [1.1.2] — 2026-08-25
 
