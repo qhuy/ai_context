@@ -223,3 +223,169 @@
   `[Unreleased]`, `PROJECT_STATE.md` et `docs/upgrading.md` recommandent v1.1.1 comme PATCH.
 - Verdict : GO technique sans commit, conformément à la demande utilisateur. Message proposé :
   `fix(core): fiabiliser la recherche intentionnelle`.
+
+## 2026-08-26 — limites v1.1.2 corrigées
+
+- Fait : le scorer conserve les bonus exacts et ajoute, pour chaque keyword pris séparément, des
+  candidats `title + keyword` et `id + keyword`. Une union n'est admissible que si l'ancre et le
+  keyword augmentent chacun la couverture ; aucun candidat ne contient deux keywords.
+- Fait : une requête mono-terme exige une correspondance ; une requête de `n > 1` termes exige
+  `ceil(n/2)`. La sortie JSON expose `required_matches`, `coverage`, `candidate_sources`,
+  `matched_keyword` et `confidence`.
+- Fait : le reminder sans focus sélectionne ses 20 fiches en round-robin par scope ; le témoin de
+  fraîcheur est checkpointé après une mutation non canonique seulement si le manifeste exact et les
+  gardes de concurrence restent inchangés.
+- Vérifié : tests ciblés recherche, qualité, reminder, fraîcheur, contrat d'index et dérive dogfood
+  passent. Les tests rouges pré-correctif reproduisaient respectivement l'absence d'explication JSON,
+  l'absence du scope `front` et le scan de manifeste répété après worklog.
+- Vérifié : copie isolée en lecture seule du HEAD de `ticketing.apps` — `122` fiches, `922`
+  keywords, `916/922` au rang 1, `922/922` dans le top 5 et `910/910` formulations uniques au rang
+  1. `suppression taux tva déjà utilisé` et `pays suppression bloquée` classent leur cible au rang 1.
+- Vérifié : les termes de requête sont dédupliqués avant scoring et calcul du seuil ; le test
+  `terme terme terme` interdit de contourner la couverture et verrouille la sémantique distincte de
+  `terms`.
+- Vérifié : sept recherches chaudes sur ce corpus donnent une médiane de `0,31 s` en v1.1.2 et
+  `0,32 s` sur le candidat. Après un worklog non canonique, trois lots de 50 gardes passent d'une
+  médiane pré-correctif de `2,27 s` à `0,22 s` sur le candidat.
+- HANDOFF accepté `core -> workflow/pre-turn-reminder` : la limite et le format restent propriétaires
+  du scope workflow ; seul l'algorithme de sélection équilibrée est modifié.
+- Risque restant : le seuil de moitié arrondie est volontairement lexical ; des synonymes absents des
+  fiches nécessitent toujours un keyword métier. Le surcoût médian mesuré est de `0,01 s` et le
+  nombre de candidats croît avec le nombre de keywords de chaque fiche.
+- Next : exécuter le quality gate dans une copie Git propre, puis proposer le commit et la
+  publication v1.1.3 sans créer de tag ni mettre à jour de consommateur.
+
+## 2026-08-26 — annexe reproductible du candidat v1.1.3
+
+### Provenance
+
+- Repo source et lieu d'exécution : `/Users/huy/Documents/Perso/ai_context`.
+- Baseline publiée : commit/tag v1.1.2
+  `7200c8238074c5e44e3279ac5d640a3c0ed94f9c`.
+- Corpus d'audit, lu exclusivement par `git archive HEAD` :
+  `/Users/huy/Documents/dev/ticketing.apps` au commit
+  `501a972033bb7065e5e1a5367ec088adc36b083e`. Aucun fichier de ce dépôt n'a été écrit.
+- Hashes SHA-256 du runtime candidat mesuré : `_lib.sh`
+  `a799345b0eeea10ad23d1703cf72a20f062013d7f9130794c35db72a2b1153f9`,
+  `features-search.sh`
+  `dd2483f07c26a6dd18501dd8cb0d2095215217619eabf3ef661a4867b3b4aaa1`,
+  `pre-turn-reminder.sh`
+  `6b0a84bf4f03c4b66be860e8bf93ffd74ead22c776ea04eae88785075025c2f2`.
+- Hash SHA-256 du benchmark versionné :
+  `ba7c69ed88ffd8962562e27109ebd74a8f9f4c8d3270627097fa925ff29217c8`.
+
+### Benchmark exhaustif des keywords
+
+Commande exacte depuis le repo source :
+
+```bash
+bash tests/bench-features-search-keywords.sh \
+  /Users/huy/Documents/dev/ticketing.apps docs/features
+```
+
+Le script archive le commit du corpus dans un `mktemp`, copie le runtime candidat, construit
+l'index puis appelle le vrai CLI avec `--limit 5` pour chacune des 922 occurrences. Sortie brute :
+
+```text
+INTENT_KEYWORDS_BENCH corpus_commit=501a972033bb7065e5e1a5367ec088adc36b083e features=122 total=922 top1=916/916 top5=922 unique_top1=910/910 duplicate_queries=6 duplicate_occurrences=12 search_failures=0
+```
+
+Le dénominateur top 1 vaut `910` formulations uniques + `6` formulations dupliquées : chaque
+formulation partagée conserve ainsi une de ses fiches propriétaires au rang 1, et ses deux
+propriétaires restent dans le top 5.
+
+### Coût chaud du vrai CLI
+
+Les deux copies temporaires contiennent le même `git archive` du corpus au commit ci-dessus. La
+baseline reçoit les scripts du commit v1.1.2 ; le candidat reçoit les hashes listés plus haut. Dans
+chaque copie, après `build-feature-index.sh --write`, la commande exacte est :
+
+```bash
+AI_CONTEXT_DOCS_ROOT=docs \
+  bash .ai/scripts/features-search.sh --json 'suppression bloquée' >/dev/null
+for run in 1 2 3 4 5 6 7; do
+  /usr/bin/time -p env AI_CONTEXT_DOCS_ROOT=docs \
+    bash .ai/scripts/features-search.sh --json 'suppression bloquée' >/dev/null
+done
+```
+
+Sorties brutes `real`, dans l'ordre :
+
+```text
+v1.1.2    0.31 0.31 0.31 0.31 0.30 0.31 0.31
+candidat  0.33 0.32 0.31 0.32 0.31 0.32 0.33
+```
+
+Médianes : `0,31 s` et `0,32 s`, soit `+0,01 s` (`+3,2 %`) à la résolution de 10 ms.
+
+### Coût de la garde de fraîcheur après un worklog
+
+Deux fixtures séparées sont créées par `git archive 7200c823...` avec `.docs/features`, la
+config, le schéma, `_lib.sh` et `build-feature-index.sh`. Le candidat remplace ensuite ces deux
+scripts par les versions courantes. Dans chaque fixture : build initial, copie d'une fiche vers un
+nouveau nom `*.worklog.md`, puis trois exécutions exactes de :
+
+```bash
+/usr/bin/time -p bash -c '
+  . .ai/scripts/_lib.sh
+  n=0
+  while [ "$n" -lt 50 ]; do
+    feature_index_is_fresh \
+      "$PWD/.docs/features" \
+      "$PWD/.ai/.feature-index.json" \
+      "$PWD/.ai/.feature-index.checked" \
+      "$PWD" || exit 1
+    n=$((n + 1))
+  done
+'
+```
+
+Sorties brutes :
+
+```text
+v1.1.2    real 2.14   real 2.48   real 2.27
+candidat  real 0.26   real 0.21   real 0.22
+```
+
+Les deux index contiennent `71` fiches. Après la mesure, le répertoire de scope reste plus récent
+que le témoin en v1.1.2, mais plus sur le candidat : le checkpoint a donc supprimé les rescans
+répétés sans modifier le manifeste. Médianes : `2,27 s` et `0,22 s` par lot de 50.
+
+### Reminder équilibré
+
+Commande et sortie brutes depuis le repo source :
+
+```text
+$ bash tests/unit/test-pre-turn-reminder-compact.sh
+default_chars=1575 focused_chars=5998
+✅ test-pre-turn-reminder-compact PASS
+```
+
+La fixture impose `32 back / 57 front / 4 product / 7 security` ; les 20 ids globaux se répartissent
+en `6 / 5 / 4 / 5` par sélection round-robin déterministe.
+
+## 2026-08-26 — quality gate final du candidat v1.1.3
+
+- Fait : le delta propre a été appliqué et stagé sous
+  `/tmp/aic-release-final.58DH39/repo`, clone local du HEAD. Les trois changements utilisateur
+  préexistants (`README.md`, `docs/veille/WATCH_PROMPT.md`,
+  `product/readme-positioning.worklog.md`) en sont exclus.
+- Vérifié : fraîcheur staged stricte, shims, parité skills, configurations agents, références,
+  structure et docs strictes, fraîcheur worktree, dogfood, cohérence release et
+  `git diff --cached --check` passent. Couverture : `122/122`, zéro orphelin ; contexte pre-turn
+  du repo source : `1276` caractères.
+- Vérifié : boucle `tests/unit/*.sh` terminée par
+  `UNIT_SUMMARY total=61 failed=0`, dont l'upgrade Copier v0.14 ; `bash tests/smoke-test.sh`
+  termine par `smoke-test PASS`.
+- Vérifié : benchmark exhaustif final `top1=916/916`, `top5=922`,
+  `unique_top1=910/910`, six formulations dupliquées et zéro échec de recherche.
+- Revue indépendante : revue code et revue documentation concluent toutes deux sans constat
+  restant. L'advisory historique `check-touches-breadth` sur les globs partagés reste non
+  bloquant et extérieur à ce lot.
+- Verdict : **GO pour commit du patch candidat**, message proposé
+  `fix(core): fiabiliser la recherche intentionnelle`. Aucun commit, tag, push ou
+  `copier update` n'a été exécuté.
+- Risque restant : le seuil demeure lexical et dépend de keywords métier correctement rédigés ; la
+  latence médiane du vrai CLI augmente de `0,01 s` sur le corpus d'audit.
+- Next : attendre l'autorisation explicite de commit. La publication v1.1.3 puis les updates de
+  `BOB.Cadrage` et `BOBV2` requièrent des confirmations séparées.

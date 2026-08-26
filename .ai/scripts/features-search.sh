@@ -113,7 +113,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
     else 0
     end;
   def kind_bonus($kind):
-    if $kind == "keyword" then 40
+    if $kind == "keyword" or $kind == "title_keyword" or $kind == "id_keyword" then 40
     elif $kind == "title" then 30
     elif $kind == "id" then 20
     else 0
@@ -124,6 +124,51 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
     elif $kind == "id" then 9000
     else 8500
     end;
+  def hit_count($kinds):
+    [$kinds[] | select(. > 0)] | length;
+  def analyze_form($kind; $text; $matched_keyword; $terms; $query_norm):
+    (($text // "") | fold) as $folded
+    | ($folded | words_folded) as $words
+    | ([$terms[] | . as $term | term_kind($folded; $words; $term)]) as $kinds
+    | {
+        kind: $kind,
+        text: ($text // ""),
+        matched_keyword: $matched_keyword,
+        candidate_sources: [$kind],
+        kinds: $kinds,
+        hits: hit_count($kinds),
+        exact_phrase: (($folded | phrase_norm_folded) == $query_norm and $query_norm != "")
+      };
+  # Un candidat compose utilise exactement une ancre structurelle et un seul
+  # keyword. Leur union doit couvrir davantage de termes que chaque partie
+  # prise seule : les recouvrements ne fabriquent donc aucun gain artificiel.
+  def combine_forms($anchor; $keyword; $term_count):
+    ([range(0; $term_count) as $i
+      | ([$anchor.kinds[$i], $keyword.kinds[$i]] | max)
+     ]) as $kinds
+    | (hit_count($kinds)) as $hits
+    | select($hits > $anchor.hits and $hits > $keyword.hits)
+    | {
+        kind: ($anchor.kind + "_keyword"),
+        text: ($anchor.text + " | " + $keyword.text),
+        matched_keyword: $keyword.matched_keyword,
+        candidate_sources: [$anchor.kind, "keyword"],
+        kinds: $kinds,
+        hits: $hits,
+        exact_phrase: false
+      };
+  def score_candidate($candidate; $term_count):
+    ($candidate.kinds | map(select(. == 2)) | length) as $exact_terms
+    | ($candidate.kinds | map(select(. == 1)) | length) as $partial_terms
+    | $candidate + {
+        exact_terms: $exact_terms,
+        score: (
+          (if $candidate.exact_phrase then exact_bonus($candidate.kind) else 0 end)
+          + ($candidate.hits * 100) + ($exact_terms * 20) + $partial_terms
+          + (if $candidate.hits == $term_count and $candidate.hits > 0 then 200 else 0 end)
+          + kind_bonus($candidate.kind)
+        )
+      };
 
   # Mots vides et fragments de mots elides ("j", "d", "le", "sur") matcheraient
   # tout haystack par substring et domineraient le classement. On les ecarte,
@@ -139,10 +184,14 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
   | ($query_folded | words_folded) as $all_terms
   | ($all_terms | map(select(length > 1))) as $usable
   | ($usable | map(select(. as $w | $stop | index($w) | not))) as $meaningful
-  | (if ($meaningful | length) > 0 then $meaningful
-     elif ($usable | length) > 0 then $usable
-     else $all_terms
-     end) as $terms
+  # Une répétition ne représente pas une couverture supplémentaire. Dédupliquer
+  # avant le seuil empêche `foo foo foo x y z` de valider artificiellement 3/6.
+  | ((if ($meaningful | length) > 0 then $meaningful
+      elif ($usable | length) > 0 then $usable
+      else $all_terms
+      end) | unique) as $terms
+  | ($terms | length) as $term_count
+  | (if $term_count <= 1 then 1 else ((($term_count + 1) / 2) | floor) end) as $required_matches
   | ($query_folded | phrase_norm_folded) as $query_norm
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
@@ -152,43 +201,37 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
            then [ .[] | select(type == "string") | select(length > 0) ]
            else []
            end) as $keywords
-      # Chaque formulation est scorée isolément ; seul son meilleur score est
-      # retenu. Un terme répété dans plusieurs keywords ne se cumule donc pas.
+      # Les formulations seules conservent leurs bonus exacts. Pour chaque
+      # keyword pris séparément, titre et id peuvent compléter son signal ;
+      # aucun candidat ne contient deux keywords.
       | ([
-           {kind: "id", text: ($f.id // "")},
-           {kind: "id", text: (($f.id // "") | gsub("-"; "_"))},
-           {kind: "title", text: ($f.title // "")},
-           {kind: "scope", text: ($f.scope // "")}
-         ] + ($keywords | map({kind: "keyword", text: .}))) as $forms
-      | ($forms | map(
-          . as $form
-          | (($form.text // "") | fold) as $text
-          | ($text | words_folded) as $text_words
-          | ([$terms[] | . as $term | term_kind($text; $text_words; $term)]) as $kinds
-          | ($kinds | map(select(. > 0)) | length) as $hits
-          | ($kinds | map(select(. == 2)) | length) as $exact_terms
-          | ($kinds | map(select(. == 1)) | length) as $partial_terms
-          | (($text | phrase_norm_folded) == $query_norm and $query_norm != "") as $exact_phrase
-          | {
-              kind: $form.kind,
-              text: $form.text,
-              hits: $hits,
-              exact_terms: $exact_terms,
-              exact_phrase: $exact_phrase,
-              score: (
-                (if $exact_phrase then exact_bonus($form.kind) else 0 end)
-                + ($hits * 100) + ($exact_terms * 20) + $partial_terms
-                + (if $hits == ($terms | length) and $hits > 0 then 200 else 0 end)
-                + kind_bonus($form.kind)
-              )
-            }
-        ) | sort_by(-.score, -.hits, -.exact_terms, .kind, .text) | .[0]) as $best
-      | select($best.hits > 0)
+           analyze_form("id"; ($f.id // ""); null; $terms; $query_norm),
+           analyze_form("id"; (($f.id // "") | gsub("-"; "_")); null; $terms; $query_norm),
+           analyze_form("title"; ($f.title // ""); null; $terms; $query_norm)
+         ]) as $anchors
+      | (analyze_form("scope"; ($f.scope // ""); null; $terms; $query_norm)) as $scope_form
+      | ($keywords | map(. as $keyword
+          | analyze_form("keyword"; $keyword; $keyword; $terms; $query_norm))) as $keyword_forms
+      | ([$keyword_forms[] as $keyword
+          | $anchors[] as $anchor
+          | combine_forms($anchor; $keyword; $term_count)]) as $combined_forms
+      | (($anchors + [$scope_form] + $keyword_forms + $combined_forms)
+         | map(score_candidate(.; $term_count))
+         | sort_by(-.score, -.hits, -.exact_terms, .kind, .text, (.matched_keyword // ""))
+         | .[0]) as $best
+      | select($best.hits >= $required_matches)
       | {
           id: $f.id, scope: $f.scope, title: $f.title, status: $f.status,
-          path: $f.path, matched: $best.hits, terms: ($terms | length),
+          path: $f.path, matched: $best.hits, terms: $term_count,
+          required_matches: $required_matches,
+          coverage: {matched: $best.hits, required: $required_matches, total: $term_count},
           score: $best.score, exact_terms: $best.exact_terms,
-          match_kind: (if $best.exact_phrase then "exact_" + $best.kind else $best.kind end)
+          match_kind: (if $best.exact_phrase then "exact_" + $best.kind else $best.kind end),
+          candidate_sources: $best.candidate_sources,
+          matched_keyword: $best.matched_keyword,
+          confidence: (if $best.exact_phrase then "exact_phrase"
+                       elif $best.hits == $term_count then "complete_coverage"
+                       else "coverage" end)
         }
     ]
   | sort_by(-.score, -.matched, -.exact_terms, .scope, .id)

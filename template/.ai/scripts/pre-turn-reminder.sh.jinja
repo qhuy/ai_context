@@ -86,7 +86,7 @@ if [[ -d "$features_dir" ]]; then
       fi
     fi
 
-    # Inventaire : group by scope, status visible, éventuellement restreint au focus + 1-hop
+    # Inventaire : round-robin par scope sans focus ; focus éventuel + voisins 1-hop inchangé.
     feature_lines=$(jq -r --argjson v "$visible" --arg focus "$focus" --argjson limit "$inventory_limit" '
       def selected:
         (.features | map(select(.status as $s | $v | index($s)))) as $all
@@ -105,8 +105,16 @@ if [[ -d "$features_dir" ]]; then
                   )
               )
           end;
+      def round_robin($limit):
+        sort_by(.scope, .id)
+        | group_by(.scope) as $groups
+        | ([$groups[] | length] | max // 0) as $max_group_size
+        | [range(0; $max_group_size) as $rank
+           | $groups[]
+           | select(length > $rank)
+           | .[$rank]][0:$limit];
       selected
-      | (if $focus == "" then .[0:$limit] else . end)
+      | (if $focus == "" then round_robin($limit) else . end)
       | group_by(.scope)[]
       | if $focus == "" then
           "  • " + (.[0].scope) + "/ : "

@@ -2,6 +2,64 @@
 
 ## [Unreleased]
 
+> **PATCH candidat v1.1.3.** Aucun champ du contrat public
+> `.ai/.feature-index.json` n'est ajouté, retiré ou renommé ; `schema_version`
+> reste `"1"`. La sortie JSON de la route de recherche, interne et
+> expérimentale, reçoit seulement des champs explicatifs additionnels.
+
+### Corrigé
+
+- **Intentions composées sans cumul entre keywords** : le scorer conserve les
+  bonus exacts de v1.1.2 et évalue, pour chaque keyword séparément, une ancre
+  `title` ou `id` avec ce keyword. Chaque partie doit apporter une couverture
+  distincte et aucun candidat ne contient deux keywords. Les requêtes
+  `suppression taux tva déjà utilisé` et `pays suppression bloquée` retrouvent
+  leur cible au rang 1 ; `suppression bloquée`, `droit COMP` et `BIL_SPORT`
+  restent des correspondances exactes.
+- **Confiance minimale explicable** : une requête mono-terme exige un terme ;
+  au-delà, la meilleure formulation doit couvrir au moins `ceil(n/2)` termes.
+  Les termes significatifs normalisés sont dédupliqués avant ce calcul :
+  répéter un mot ne fabrique pas de couverture et `terms` reflète ce nombre
+  distinct.
+  La sortie JSON détaille `required_matches`, `coverage`, `candidate_sources`,
+  `matched_keyword` et `confidence`, ce qui écarte notamment les résultats à
+  `1/4` sans casser les recherches à un terme.
+- **Reminder équilibré sous la limite globale** : les 20 fiches sans focus sont
+  choisies en round-robin déterministe par scope avant regroupement, au lieu de
+  trancher l'ordre global au profit du premier scope.
+- **Fraîcheur chaude après fichier non canonique** : après comparaison exacte
+  d'un manifeste inchangé, le témoin est checkpointé avec des gardes avant et
+  pendant le scan. Un worklog ne force donc plus la même liste de chemins à
+  être recalculée à chaque recherche, sans affaiblir ajout, suppression,
+  renommage, concurrence ou rebuild fail-closed.
+  La suppression stable du dossier `features` complet produit un index vide ;
+  un changement de présence pendant le scan reste refusé.
+
+### Tests et mesures
+
+- Les non-régressions couvrent keyword exact, composition titre + keyword,
+  absence de cumul entre keywords, couverture insuffisante, formulations
+  dupliquées, terme répété, quatre scopes sous une limite globale, ajout,
+  suppression de fiche ou du root, renommage et échec de rebuild.
+- Sur une copie isolée du HEAD de `ticketing.apps` (`122` fiches, `922`
+  keywords), le candidat conserve `916/922` occurrences au rang 1 et `922/922`
+  dans le top 5 ; les `910/910` keywords uniques sont au rang 1 et les six
+  formulations dupliquées expliquent seules les écarts.
+- Sept recherches chaudes sur ce corpus donnent une médiane de `0,31 s` en
+  v1.1.2 et `0,32 s` sur le candidat (`+0,01 s`). Après ajout d'un worklog dans
+  une fixture de 71 fiches, la médiane de 50 gardes passe de `2,27 s` avant
+  correctif à `0,22 s` après checkpoint. Commandes, hashes et sorties brutes :
+  `.docs/features/core/feature-intent-retrieval.worklog.md`, annexe reproductible
+  du candidat v1.1.3.
+
+### Migration prévue
+
+- Après publication et confirmation explicite seulement :
+  `copier update --vcs-ref=v1.1.3 --conflict=rej`, puis
+  `bash .ai/scripts/build-feature-index.sh --write`, uniquement dans
+  `BOB.Cadrage` et `BOBV2`. `ticketing.apps` reste un corpus d'audit en lecture
+  seule. Aucun tag ni update consommateur n'est effectué par ce changement.
+
 ## [1.1.2] — 2026-08-25
 
 > **PATCH.** Aucun élément du contrat public gelé en v1.0 n'est ajouté, retiré

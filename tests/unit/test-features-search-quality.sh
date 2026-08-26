@@ -33,13 +33,28 @@ touches: []
 ---
 MD
 
+cat > "$tmp/.docs/features/ztarget/countries.md" <<'MD'
+---
+id: countries
+scope: ztarget
+title: Paramétrage des pays
+keywords:
+  - suppression bloquée
+  - blocage suppression pays
+status: done
+type: feature
+depends_on: []
+touches: []
+---
+MD
+
+# Conserver la garantie golden historique distincte de l'exact Countries.
 cat > "$tmp/.docs/features/ztarget/blocked-deletion.md" <<'MD'
 ---
 id: blocked-deletion
 scope: ztarget
 title: Blocage lors de la suppression d'un dossier
 keywords:
-  - suppression bloquée
   - autorisation de suppression sensible
 status: done
 type: feature
@@ -47,6 +62,80 @@ depends_on: []
 touches: []
 ---
 MD
+
+cat > "$tmp/.docs/features/ztarget/vat-rates.md" <<'MD'
+---
+id: vat-rates
+scope: ztarget
+title: API des taux de TVA
+keywords:
+  - suppression refusée si utilisée
+status: done
+type: feature
+depends_on: []
+touches: []
+---
+MD
+
+# Chaque candidat composé peut utiliser une ancre structurelle et un seul
+# keyword. Ces deux formulations indépendantes ne doivent jamais fusionner.
+cat > "$tmp/.docs/features/ztarget/split-keywords.md" <<'MD'
+---
+id: split-keywords
+scope: ztarget
+title: Configuration sans rapport
+keywords:
+  - alpha beta
+  - gamma delta
+status: done
+type: feature
+depends_on: []
+touches: []
+---
+MD
+
+# Une formulation exacte partagée reste une ambiguïté visible et déterministe.
+for duplicate in a b; do
+  cat > "$tmp/.docs/features/ztarget/customer-card-$duplicate.md" <<MD
+---
+id: customer-card-$duplicate
+scope: ztarget
+title: Variante $duplicate de la fiche client
+keywords:
+  - fiche client
+status: done
+type: feature
+depends_on: []
+touches: []
+---
+MD
+done
+
+# Quatre fiches ne couvrant chacune qu'un terme de la requête doivent être
+# filtrées par la règle de confiance multi-termes.
+for sparse in \
+  "a|Sujet alpha|recherche" \
+  "b|Sujet bravo|intentionnelle" \
+  "c|Sujet charlie|feature" \
+  "d|Sujet delta|contexte"; do
+  sparse_id="${sparse%%|*}"
+  sparse_rest="${sparse#*|}"
+  sparse_title="${sparse_rest%%|*}"
+  sparse_keyword="${sparse_rest##*|}"
+  cat > "$tmp/.docs/features/noise/sparse-$sparse_id.md" <<MD
+---
+id: sparse-$sparse_id
+scope: noise
+title: $sparse_title
+keywords:
+  - $sparse_keyword
+status: done
+type: feature
+depends_on: []
+touches: []
+---
+MD
+done
 
 cat > "$tmp/.docs/features/ztarget/bil-sport.md" <<'MD'
 ---
@@ -121,6 +210,9 @@ done
 
   # Invariant exhaustif : chaque keyword déclaré retrouve sa fiche dans le top 5.
   keyword_total=0
+  unique_keyword_total=0
+  unique_keyword_top1=0
+  duplicated_keyword_occurrences=0
   while IFS= read -r encoded; do
     row="$(printf '%s' "$encoded" | base64 --decode 2>/dev/null || printf '%s' "$encoded" | base64 -D)"
     key="$(printf '%s' "$row" | jq -r '.key')"
@@ -130,6 +222,18 @@ done
     printf '%s' "$results" | jq -e --arg key "$key" \
       'map(.scope + "/" + .id) | index($key) != null' >/dev/null \
       || fail "keyword hors top 5 : $keyword ($key)"
+    owner_count="$(jq --arg keyword "$keyword" '
+      [.features[] | select((.keywords // []) | index($keyword) != null)] | length
+    ' .ai/.feature-index.json)"
+    if [[ "$owner_count" -eq 1 ]]; then
+      unique_keyword_total=$((unique_keyword_total + 1))
+      printf '%s' "$results" | jq -e --arg key "$key" \
+        '.[0] | (.scope + "/" + .id) == $key' >/dev/null \
+        || fail "keyword unique hors top 1 : $keyword ($key)"
+      unique_keyword_top1=$((unique_keyword_top1 + 1))
+    else
+      duplicated_keyword_occurrences=$((duplicated_keyword_occurrences + 1))
+    fi
     keyword_total=$((keyword_total + 1))
   done < <(jq -r '.features[] | (.scope + "/" + .id) as $key | .keywords[]? | {key: $key, keyword: .} | @base64' .ai/.feature-index.json)
 
@@ -172,18 +276,78 @@ done
     query_total=$((query_total + 1))
   done < <(jq -r '.[] | @base64' "$golden")
 
-  # Les trois régressions exactes visent le top 1 sans ambiguïté déclarée.
-  for regression in "droit COMP|comp-rights" "suppression bloquée|blocked-deletion" "BIL_SPORT|bil-sport"; do
+  # Les régressions exactes visent le top 1 sans perdre leur nature exacte.
+  for regression in "droit COMP|comp-rights" "suppression bloquée|countries" "BIL_SPORT|bil-sport"; do
     query="${regression%%|*}"
     expected="${regression##*|}"
     results="$(bash .ai/scripts/features-search.sh --json "$query")"
     printf '%s' "$results" | jq -e --arg expected "$expected" \
-      '.[0].id == $expected and .[0].match_kind == "exact_keyword"' >/dev/null \
+      '.[0].id == $expected
+       and .[0].match_kind == "exact_keyword"
+       and .[0].confidence == "exact_phrase"
+       and .[0].coverage.matched == .[0].matched
+       and .[0].coverage.total == .[0].terms' >/dev/null \
       || fail "régression exacte non prioritaire : $query"
   done
 
-  printf 'keywords_top5=%s/%s recall_top1=%s/%s recall_top5=%s/%s ambiguities=%s score_ties=%s forbidden_absent=%s/%s\n' \
-    "$keyword_total" "$keyword_total" "$top1" "$query_total" "$top5" "$query_total" \
+  # Le contexte structurel du titre peut compléter le symptôme d'un keyword.
+  vat_results="$(bash .ai/scripts/features-search.sh --json "suppression taux tva déjà utilisé")"
+  printf '%s' "$vat_results" | jq -e '
+    .[0].id == "vat-rates"
+    and .[0].match_kind == "title_keyword"
+    and .[0].candidate_sources == ["title", "keyword"]
+    and .[0].matched_keyword == "suppression refusée si utilisée"
+    and .[0].matched >= .[0].required_matches
+  ' >/dev/null || fail "intention composée titre + keyword non prioritaire : $vat_results"
+
+  countries_results="$(bash .ai/scripts/features-search.sh --json "pays suppression bloquée")"
+  printf '%s' "$countries_results" | jq -e '
+    .[0].id == "countries"
+    and .[0].match_kind == "title_keyword"
+    and .[0].matched == 3
+  ' >/dev/null || fail "ancre pays + suppression bloquée non prioritaire : $countries_results"
+
+  # Deux keywords ne sont jamais combinés entre eux : le meilleur reste à 2/4.
+  split_results="$(bash .ai/scripts/features-search.sh --json "alpha beta gamma delta")"
+  printf '%s' "$split_results" | jq -e '
+    map(select(.id == "split-keywords"))
+    | length == 1 and .[0].matched == 2 and .[0].terms == 4
+  ' >/dev/null || fail "cumul artificiel entre keywords : $split_results"
+
+  # Une requête multi-termes insuffisamment couverte ne retourne aucun bruit.
+  set +e
+  sparse_results="$(bash .ai/scripts/features-search.sh --json "recherche intentionnelle feature contexte")"
+  sparse_rc=$?
+  set -e
+  [[ "$sparse_rc" -eq 1 ]] || fail "couverture 1/4 acceptée : $sparse_results"
+  printf '%s' "$sparse_results" | jq -e 'length == 0' >/dev/null \
+    || fail "résultats insuffisamment couverts présents : $sparse_results"
+
+  # Répéter un terme ne crée pas plusieurs unités de couverture distinctes.
+  set +e
+  repeated_results="$(bash .ai/scripts/features-search.sh --json \
+    "recherche recherche recherche zxqv blorf quux")"
+  repeated_rc=$?
+  set -e
+  [[ "$repeated_rc" -eq 1 ]] || fail "répétition comptée comme couverture : $repeated_results"
+  printf '%s' "$repeated_results" | jq -e 'length == 0' >/dev/null \
+    || fail "bruit accepté grâce à des termes répétés : $repeated_results"
+
+  # Les formulations dupliquées restent toutes visibles, à score égal, avec
+  # un ordre lexical stable entre deux exécutions.
+  duplicate_results="$(bash .ai/scripts/features-search.sh --json "fiche client")"
+  duplicate_results_again="$(bash .ai/scripts/features-search.sh --json "fiche client")"
+  [[ "$duplicate_results" == "$duplicate_results_again" ]] \
+    || fail "ordre non déterministe sur une formulation dupliquée"
+  printf '%s' "$duplicate_results" | jq -e '
+    [.[0:2][] | .id] == ["customer-card-a", "customer-card-b"]
+    and .[0].score == .[1].score
+    and all(.[0:2][]; .match_kind == "exact_keyword")
+  ' >/dev/null || fail "ambiguïté exacte dupliquée masquée : $duplicate_results"
+
+  printf 'keywords_top5=%s/%s unique_keywords_top1=%s/%s duplicated_keyword_occurrences=%s recall_top1=%s/%s recall_top5=%s/%s ambiguities=%s score_ties=%s forbidden_absent=%s/%s\n' \
+    "$keyword_total" "$keyword_total" "$unique_keyword_top1" "$unique_keyword_total" \
+    "$duplicated_keyword_occurrences" "$top1" "$query_total" "$top5" "$query_total" \
     "$declared_ambiguities" "$score_ties" "$forbidden_absent" "$forbidden_total"
 )
 

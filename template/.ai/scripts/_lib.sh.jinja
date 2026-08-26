@@ -290,6 +290,10 @@ feature_index_is_fresh() {
   local index_file="$2"
   local checked_file="$3"
   local repo_root="$4"
+  local checkpoint_tmp=""
+  local manifest_file="$checked_file"
+  local mesh_root_present_before=0
+  local mesh_root_present_after=0
 
   # La validité JSON est consommée par le jq métier juste après cette garde.
   # Ici, `-s` suffit à distinguer le témoin vide de v1.1.0 sans payer deux
@@ -297,9 +301,61 @@ feature_index_is_fresh() {
   # structure déclenche ci-dessous la validation JSON complète du manifeste.
   [[ -s "$index_file" && -s "$checked_file" ]] || return 1
   if feature_mesh_dirs_newer_than "$features_root" "$checked_file"; then
-    feature_index_paths_match "$features_root" "$checked_file" "$repo_root" || return 1
+    log_debug "feature-index : comparaison du manifeste de chemins"
+    [[ -d "$features_root" ]] && mesh_root_present_before=1
+
+    # Un fichier non canonique (worklog, index de scope...) avance aussi le
+    # mtime du dossier. Préparer une copie AVANT les validations permet, si le
+    # manifeste est inchangé, d'avancer le témoin sans masquer une mutation qui
+    # surviendrait pendant les scans. L'échec de cette optimisation ne change
+    # pas le verdict de fraîcheur : l'ancien témoin restera simplement en place.
+    checkpoint_tmp=$(mktemp "${checked_file}.XXXXXX" 2>/dev/null || true)
+    if [[ -n "$checkpoint_tmp" ]]; then
+      if cp "$checked_file" "$checkpoint_tmp" 2>/dev/null; then
+        manifest_file="$checkpoint_tmp"
+      else
+        rm -f "$checkpoint_tmp"
+        checkpoint_tmp=""
+      fi
+    fi
+
+    if ! feature_index_paths_match "$features_root" "$manifest_file" "$repo_root"; then
+      [[ -z "$checkpoint_tmp" ]] || rm -f "$checkpoint_tmp"
+      return 1
+    fi
   fi
-  feature_docs_newer_than "$features_root" "$checked_file" && return 1
+
+  if feature_docs_newer_than "$features_root" "$checked_file"; then
+    [[ -z "$checkpoint_tmp" ]] || rm -f "$checkpoint_tmp"
+    return 1
+  fi
+
+  if [[ -n "$checkpoint_tmp" ]]; then
+    # Le temporaire date d'avant la comparaison exacte. Une création,
+    # suppression, renommage ou édition canonique intervenue depuis rend donc
+    # ce checkpoint impropre à la publication et conserve le fail-closed.
+    [[ -d "$features_root" ]] && mesh_root_present_after=1
+    if [[ "$mesh_root_present_before" -ne "$mesh_root_present_after" ]]; then
+      rm -f "$checkpoint_tmp"
+      return 1
+    fi
+    if [[ "$mesh_root_present_after" -eq 1 ]] \
+      && feature_mesh_dirs_newer_than "$features_root" "$checkpoint_tmp"; then
+      rm -f "$checkpoint_tmp"
+      return 1
+    fi
+    if feature_docs_newer_than "$features_root" "$checkpoint_tmp"; then
+      rm -f "$checkpoint_tmp"
+      return 1
+    fi
+
+    if mv "$checkpoint_tmp" "$checked_file" 2>/dev/null; then
+      log_debug "feature-index : témoin de fraîcheur checkpointé"
+    else
+      rm -f "$checkpoint_tmp"
+      log_debug "feature-index : checkpoint non publié, optimisation ignorée"
+    fi
+  fi
   return 0
 }
 

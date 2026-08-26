@@ -116,3 +116,12 @@
   intentionnel.
 - La preuve fonctionnelle reste portée par `core/vcs-provider-abstraction` ; ce
   handoff rattache uniquement le parcours downstream à son owner produit.
+
+## 2026-08-26 — HANDOFF upgrade v1.1.3 depuis core/feature-intent-retrieval
+
+- `docs/upgrading.md` prépare le PATCH v1.1.3 sans l'appliquer : schéma public inchangé,
+  reconstruction explicite de l'index et rollback vers v1.1.2.
+- Le processus downstream est borné à `BOB.Cadrage` et `BOBV2`, seulement après publication et
+  confirmation. `ticketing.apps` reste explicitement un corpus d'audit en lecture seule.
+- Aucun tag ni `copier update` n'est lancé par ce handoff ; la preuve fonctionnelle et le benchmark
+  restent portés par `core/feature-intent-retrieval`.

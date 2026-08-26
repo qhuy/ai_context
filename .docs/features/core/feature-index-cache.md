@@ -22,10 +22,10 @@ touches:
   - .docs/features/core/feature-index-cache.worklog.md
 progress:
   phase: done
-  step: ""
+  step: "checkpoint du témoin après mutation non canonique validé"
   blockers: []
-  resume_hint: "feature clôturée le 2026-08-21"
-  updated: 2026-08-21
+  resume_hint: "feature clôturée ; surveiller seulement les garanties de fraîcheur"
+  updated: 2026-08-26
 type: feature
 keywords:
   - verrou mkdir plutôt que flock
@@ -73,6 +73,9 @@ keywords:
   n'est publiable que si les deux états sont identiques ; le build recommence au plus trois fois.
 - `.ai/.feature-index.checked` contient le tableau JSON trié des chemins canoniques capturé avant le
   scan stable. Son mtime précède la lecture : toute édition survenue ensuite reste détectable.
+- Si seul le mtime d'un dossier de scope a avancé, le lecteur compare exactement le manifeste. Si
+  les chemins canoniques sont inchangés et qu'aucune mutation canonique n'intervient pendant la
+  comparaison, il avance atomiquement le témoin ; les recherches chaudes suivantes évitent ce scan.
 
 ## Invariants
 
@@ -82,6 +85,10 @@ keywords:
   depuis un scan dont les états avant/après diffèrent.
 - Ajouts, suppressions et renommages sont détectés par égalité du jeu de chemins, indépendamment des
   mtimes. Une modification pendant le scan force une nouvelle tentative.
+- Avancer le témoin après un manifeste inchangé ne peut masquer ni fiche canonique plus récente que
+  l'ancien témoin, ni mutation de structure ou de contenu survenue pendant la comparaison.
+- Un root `features` absent de façon stable correspond à un manifeste vide valide. Une création ou
+  suppression de ce root pendant la comparaison invalide en revanche le checkpoint.
 - Une fiche au frontmatter invalide est exclue avec warning mais n'arrête jamais le build (cache toujours produit).
 - Un `keywords` bien formé en YAML mais contraire au schéma est normalisé en tableau sûr avec warning ; la fiche reste indexée et les autres consommateurs restent disponibles.
 - Les paths contenant quotes/backslashes sont échappés sûrement (`jq -nc --arg`), jamais concaténés à la main.
@@ -99,6 +106,10 @@ keywords:
   témoin porte aussi le manifeste de chemins, sans ajouter de clé à l'enveloppe publique de l'index.
 - Témoin préparé avant lecture et déplacé après validation plutôt que `touch` final : une fiche
   modifiée après son passage dans le scanner reste plus récente que le témoin publié.
+- Checkpoint lecteur plutôt que scan permanent : une copie temporaire du témoin est datée avant les
+  validations. Elle remplace le témoin seulement si le manifeste reste identique et si aucun dossier
+  ni document canonique n'est plus récent que cette copie. Un échec de création ou de déplacement
+  perd uniquement l'optimisation ; il ne rend jamais frais un index non prouvé.
 
 ## Contrats
 
@@ -113,7 +124,8 @@ keywords:
   appel interactif.
 - Lecture : `feature_index_is_fresh` valide simultanément l'index JSON, le manifeste de chemins et
   l'absence de fiche plus récente que le témoin. Si un rebuild requis échoue, les consommateurs
-  interactifs refusent l'ancien index.
+  interactifs refusent l'ancien index. Un mtime de dossier avancé par un fichier non canonique peut
+  publier un checkpoint seulement après double garde avant/pendant la comparaison exacte.
 - Tolérance : feature au frontmatter invalide → exclue + warning, pas d'arrêt.
 - Tolérance typée : `keywords` invalide → warning + normalisation locale, sans arrêt du build.
 
@@ -122,7 +134,9 @@ keywords:
 - Idempotence : deux `build-feature-index.sh --write` consécutifs laissent le fichier inchangé ; le contrat stdout est stable hors `generated_at` (couvert par `tests/unit/test-build-feature-index-contract.sh`, qui compare aussi le jeu de clés émises à un snapshot couplé à `schema_version`).
 - Fraîcheur sans boucle : après une édition du seul corps d'une fiche, le premier des quatre consommateurs reconstruit et avance le témoin ; les trois suivants ne relancent pas le build. Le mtime du JSON et son `generated_at` restent stables (couvert dans le projet généré par `tests/smoke-test.sh`).
 - Cohérence : `tests/unit/test-feature-index-freshness.sh` couvre ajout antidaté, suppression,
-  renommage, modification concurrente, nouvelle tentative et échec de rebuild avec index antérieur.
+  renommage, modification concurrente, nouvelle tentative, échec de rebuild avec index antérieur et
+  ajout d'un worklog non canonique dont une seule recherche recalcule le manifeste, ainsi que la
+  suppression stable du root `features` vers un index vide.
 - Échappement : une fiche dont un `touches:` contient quote/backslash produit un JSON valide (`jq .` ne lève pas d'erreur).
 - Tolérance : une fiche au frontmatter invalide est exclue avec warning sans faire échouer le build.
 - Parité runtime/gabarit : le smoke-test rejoue `copier copy` puis vérifie que le script généré (`.jinja`) produit le même cache que le runtime dogfoodé.
@@ -134,6 +148,16 @@ keywords:
 - Validation post-build via `cycle-detection`.
 
 ## Historique / décisions
+
+- 2026-08-26 : un worklog ou index de scope avançait le mtime du dossier sans changer le manifeste
+  canonique ; chaque recherche chaude recalculait alors la liste complète des chemins. Le lecteur
+  checkpoint désormais le témoin après comparaison exacte inchangée, avec une copie datée avant le
+  scan et une double garde de mutation. La garantie fail-closed d'ajout, suppression, renommage et
+  édition concurrente reste inchangée.
+- 2026-08-26 : revue du checkpoint — la sentinelle historique « root absent = mutation possible »
+  était réutilisée dans la garde finale et refusait tout index vide après suppression du dossier
+  `features`. La présence du root est maintenant capturée avant/après : absence stable acceptée,
+  changement concurrent refusé.
 
 - 2026-08-25 : le témoin vide de v1.1.0 corrigeait les boucles body-only mais pas les suppressions,
   renommages ni la fenêtre `scan → touch`. Le témoin devient un manifeste de chemins préparé avant

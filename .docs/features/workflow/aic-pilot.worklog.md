@@ -254,3 +254,23 @@
 ## 2026-08-10 10:38 — auto
 - Fichiers modifiés :
   - .docs/pilots/2026-08-07-retour-ux-restitution.md
+
+## 2026-08-26 — pilotage des limites de la recherche intentionnelle
+
+- `.docs/pilots/2026-08-26-recherche-intentionnelle-limites.md` route séparément le score composé,
+  le seuil de couverture, le reminder équilibré, le checkpoint de fraîcheur et la gate de release.
+- Usage du contrat `aic-pilot` uniquement : aucun changement de son format ni de son runtime.
+- HANDOFF depuis `core/feature-intent-retrieval` accepté par la demande transverse ; le registre
+  interdit explicitement tag et update consommateur pendant ce travail.
+- Vérifié : la gate de fraîcheur a identifié cette trace propriétaire avant clôture ; le worklog est
+  maintenant inclus dans le même delta.
+
+## 2026-08-26 — clôture du pilotage des limites de la recherche
+
+- Le registre `.docs/pilots/2026-08-26-recherche-intentionnelle-limites.md` passe à `done` :
+  P1 à P5 sont soldés par tests, benchmark, mesures fraîches, deux reviews indépendantes et quality
+  gate dans un clone propre.
+- Verdict consigné : GO pour proposer le commit, sans l'exécuter. Le tag, la publication et les
+  updates de `BOB.Cadrage` / `BOBV2` restent des décisions séparées ; `ticketing.apps` n'a été
+  utilisé qu'en lecture seule via `git archive HEAD`.
+- Usage du contrat `aic-pilot` uniquement ; aucun changement de son format ou de son runtime.

@@ -21,6 +21,7 @@ touches:
   - tests/unit/test-features-search.sh
   - tests/unit/test-features-search-quality.sh
   - tests/fixtures/features-search-golden.json
+  - tests/bench-features-search-keywords.sh
 touches_shared:
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
@@ -62,10 +63,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "correctifs post-v1.1.0 validés ; GO technique sans commit"
+  step: "candidat v1.1.3 : quality gate propre, 61/61 unitaires, smoke et benchmark 922 verts"
   blockers: []
-  resume_hint: "relire le delta puis préparer la publication du patch v1.1.1"
-  updated: 2026-08-25
+  resume_hint: "attendre la confirmation explicite du commit ; publication, tag et updates consommateurs restent séparés"
+  updated: 2026-08-26
 type: feature
 ---
 
@@ -92,12 +93,15 @@ une déduction d'agent sur la proximité lexicale d'un id.
   optionnel `keywords` dans `.ai/.feature-index.json`.
 - `features-search.sh` : recherche par mots sur id, title et keywords, pendant `intent` de
   `features-for-path.sh`.
-- Classement par formulation individuelle, égalités complètes prioritaires et alias techniques
-  atomiques (`COMP`, `PAN`, `BIL_SPORT`, `TVA1`).
+- Classement par formulation individuelle, égalités complètes prioritaires, alias techniques
+  atomiques (`COMP`, `PAN`, `BIL_SPORT`, `TVA1`) et combinaison bornée d'une ancre structurelle
+  (`title` ou `id`) avec un seul keyword.
+- Seuil de couverture explicite pour les requêtes multi-termes, sans pénaliser les recherches à un
+  seul terme.
 - Fraîcheur cohérente de l'index : manifeste de chemins dans le témoin volatil, snapshot avant/après
   scan et refus explicite d'un ancien index si une reconstruction requise échoue.
-- Inventaire pre-turn compact sans titres, plafonné à 20 fiches sans focus ; un focus explicite
-  réactive les titres détaillés.
+- Inventaire pre-turn compact sans titres, plafonné à 20 fiches et sélectionné en round-robin par
+  scope sans focus ; un focus explicite réactive les titres détaillés.
 - Prescription explicite du point d'entrée intent dans la section *On Demand* de `.ai/index.md`.
 - Nudge de rédaction : le modèle crée `keywords: []` et `check-features.sh` avertit tant que
   l'auteur n'a pas renseigné le vocabulaire métier ou retiré explicitement la clé.
@@ -115,7 +119,9 @@ une déduction d'agent sur la proximité lexicale d'un id.
 ## Comportement attendu
 
 - `bash .ai/scripts/features-search.sh <mots>` évalue séparément l'id, son alias underscore, le
-  titre, le scope et chaque keyword ; la meilleure formulation détermine le score de la fiche.
+  titre, le scope et chaque keyword. Pour chaque keyword pris isolément, il évalue aussi
+  `title + keyword` et `id + keyword` lorsque les deux parties apportent au moins un terme distinct.
+  Aucun candidat ne contient deux keywords : des symptômes indépendants ne se cumulent pas.
 - Une égalité normalisée avec un keyword complet reçoit 10 000 points, avec un titre 9 500, avec
   un id 9 000 et avec un scope 8 500. Hors égalité complète : terme couvert 100 points, token exact
   20, sous-chaîne 1, couverture complète 200 ; bonus de source 40/30/20/0 pour
@@ -123,6 +129,12 @@ une déduction d'agent sur la proximité lexicale d'un id.
 - Les égalités sont départagées par score, nombre de termes couverts, nombre de tokens exacts,
   puis `scope` et `id` en ordre lexical. Deux fiches portant explicitement la même formulation
   restent une ambiguïté assumée et déterministe.
+- Une fiche est retenue si sa meilleure formulation couvre au moins un terme significatif normalisé
+  distinct pour une requête à un terme, sinon `ceil(nombre_de_termes_distincts / 2)`. Ainsi une
+  couverture de `1/4` est rejetée, tandis qu'une recherche légitime mono-terme et les requêtes
+  courtes à deux termes restent possibles.
+- Les termes normalisés sont dédupliqués avant le calcul : répéter un même mot ne peut pas augmenter
+  artificiellement `matched`, `terms` ni satisfaire le seuil de couverture.
 - Tous les statuts sont cherchés par défaut, `done` compris. `--status active,draft` restreint.
 - Les diacritiques latin-1 courants sont repliés : `telechargement` et `téléchargement` matchent
   le même haystack.
@@ -135,9 +147,11 @@ une déduction d'agent sur la proximité lexicale d'un id.
   fautive : les autres fiches restent cherchables.
 - Un `keywords: []` explicite reste valide et produit un warning de décision ; l'absence de la clé
   reste silencieuse pour préserver les fiches existantes.
-- L'inventaire injecté par `pre-turn-reminder.sh` affiche au plus 20 ids sans titre par défaut et
-  pointe vers la recherche intentionnelle pour le reste. Avec `--focus=<scope>` ou
-  `AI_CONTEXT_FOCUS=<scope>`, les titres détaillés sont affichés sur la sélection focalisée.
+- L'inventaire injecté par `pre-turn-reminder.sh` affiche au plus 20 ids sans titre par défaut. Il
+  trie scopes et ids, puis prend une fiche par scope et par tour avant de recommencer ; les petits
+  scopes restent donc représentés sous une limite globale. Le reminder pointe vers la recherche
+  intentionnelle pour le reste. Avec `--focus=<scope>` ou `AI_CONTEXT_FOCUS=<scope>`, les titres
+  détaillés sont affichés sur la sélection focalisée.
 
 ## Invariants
 
@@ -157,19 +171,25 @@ une déduction d'agent sur la proximité lexicale d'un id.
   service de recherche complet.
 - La recherche est lexicale et déterministe : deux exécutions sur le même index donnent le même
   classement.
+- Une combinaison de signaux contient exactement une ancre `title` ou `id` et un seul keyword ;
+  chaque partie doit augmenter la couverture de l'union.
+- Le seuil de confiance est dérivé uniquement du nombre de termes significatifs normalisés
+  distincts : `1` pour une requête mono-terme, sinon `ceil(n/2)`.
 - Tout keyword déclaré doit retrouver sa propre fiche dans le top 5 par défaut. Une égalité exacte
   unique vise le top 1 ; une formulation explicitement partagée expose l'ambiguïté.
 
 ## Contrats
 
 - Les champs `title` et `keywords` ont été ajoutés en v1.1.0 comme évolution MINOR. Le correctif
-  v1.1.1 n'ajoute aucune clé publique : `schema_version` reste `"1"` et le snapshot de
+  candidat v1.1.3 n'ajoute aucune clé publique : `schema_version` reste `"1"` et le snapshot de
   `tests/unit/test-build-feature-index-contract.sh` doit rester inchangé.
 - `features-search.sh` sort en code 0 si au moins une fiche matche, 1 sinon : utilisable en garde
   dans un script appelant.
-- La sortie JSON interne conserve `score`, `matched` et `terms`, et expose désormais
-  `exact_terms` et `match_kind` pour rendre le classement testable. La route restant interne, cet
-  ajout ne modifie pas la surface CLI stable.
+- La sortie JSON interne conserve `score`, `matched`, `terms`, `exact_terms` et `match_kind` ;
+  `terms` compte les termes significatifs normalisés distincts. Elle expose en plus
+  `required_matches`, `coverage`, `candidate_sources`, `matched_keyword` et `confidence` pour
+  expliquer le seuil et le signal gagnant. La route restant interne, ces ajouts ne modifient pas la
+  surface CLI stable.
 - `.ai/.feature-index.checked` reste gitignoré et reconstructible. Son contenu devient un tableau
   JSON trié de chemins canoniques ; ce sidecar interne évite d'ajouter une clé au contrat public
   `.ai/.feature-index.json`, dont `schema_version` reste `"1"`.
@@ -193,6 +213,12 @@ une déduction d'agent sur la proximité lexicale d'un id.
   que l'inventaire pre-turn masque ; les exclure reproduirait le trou que la feature comble.
 - **Rester lexical, pas sémantique.** L'éthos du repo est bash/jq/yq sans dépendance ajoutée ; le
   rappel se paie en rédaction de `keywords`, pas en runtime.
+- **Composer seulement une ancre et un keyword.** Le titre ou l'id apporte le sujet, un keyword
+  apporte le symptôme ; agréger plusieurs keywords recréerait le cumul artificiel corrigé en
+  v1.1.1.
+- **Exiger la moitié arrondie au supérieur.** Le seuil `ceil(n/2)` coupe les résultats à un seul
+  terme sur les requêtes longues tout en conservant le contrat mono-terme et les recherches à deux
+  termes déjà utiles.
 
 ## Validation
 
@@ -202,12 +228,22 @@ une déduction d'agent sur la proximité lexicale d'un id.
   requête mixte, et parité du fallback sans `yq`.
 - `bash tests/unit/test-features-search-quality.sh` — invariant exhaustif de tous les keywords du
   corpus, corpus golden de paraphrases, intentions transverses à résultats multiples,
-  contre-exemples et régressions `droit COMP`, `suppression bloquée`, `BIL_SPORT`. La sortie sépare
-  rappel top 1/top 5, ambiguïtés, égalités de score et résultats interdits absents.
+  correspondance exacte, composition titre + keyword, absence de cumul entre keywords, seuil de
+  couverture, formulations dupliquées et régressions `droit COMP`, `suppression bloquée`,
+  `BIL_SPORT`. La sortie sépare rappel top 1/top 5, ambiguïtés, égalités de score et résultats
+  interdits absents ; une requête répétant trois fois le même terme verrouille la couverture
+  distincte.
 - `bash tests/unit/test-feature-index-freshness.sh` — ajout antidaté, suppression, renommage,
-  modification concurrente avec nouvelle tentative, et échec de rebuild avec index précédent.
-- `bash tests/unit/test-pre-turn-reminder-compact.sh` — 100 fiches actives : inventaire par défaut
-  borné sans titres et titres disponibles avec focus explicite.
+  modification concurrente avec nouvelle tentative, échec de rebuild avec index précédent et
+  checkpoint après ajout d'un worklog non canonique ; la suppression du répertoire `features`
+  complet publie un index vide si cette absence reste stable pendant les contrôles.
+- `bash tests/bench-features-search-keywords.sh <corpus-git> <chemin-features>` — archive le `HEAD`
+  du corpus dans un répertoire temporaire, exerce chaque keyword avec le vrai CLI candidat et échoue
+  si le top 5, le top 1 des formulations uniques ou la présence au rang 1 d'une fiche propriétaire
+  pour chaque formulation dupliquée régresse.
+- `bash tests/unit/test-pre-turn-reminder-compact.sh` — 100 fiches actives réparties sur quatre
+  scopes : limite globale, représentation multi-scope déterministe, inventaire sans titres et
+  titres disponibles avec focus explicite.
 - `bash .ai/scripts/check-features.sh --no-write` — type de `keywords` validé à l'écriture.
 - `bash tests/unit/test-build-feature-index-contract.sh` — snapshot de clés inchangé et
   `schema_version` toujours égal à `"1"`.
@@ -239,15 +275,40 @@ une déduction d'agent sur la proximité lexicale d'un id.
   trois régressions nommées retournent leur cible en premier avec
   `match_kind=exact_keyword`.
 
+### Mesures du candidat du 2026-08-26
+
+- Copie isolée du `HEAD` de `/Users/huy/Documents/dev/ticketing.apps`, obtenue par `git archive`
+  puis indexée et interrogée avec les scripts candidats :
+  `122` fiches et `922` keywords ; `916/922` occurrences au rang 1, `922/922` dans le top 5 et
+  `910/910` keywords uniques au rang 1. Les `12` occurrences non uniques représentent exactement
+  six formulations partagées par deux fiches. La commande, la provenance, les hashes candidats et
+  la sortie brute sont consignés dans
+  [l'annexe reproductible](feature-intent-retrieval.worklog.md#2026-08-26--annexe-reproductible-du-candidat-v113).
+- Sur cette même copie, `suppression taux tva déjà utilisé` classe
+  `back/ticketing-settings-vat-rates-api` au rang 1 avec `match_kind=title_keyword` ;
+  `pays suppression bloquée` classe `product/countries` au rang 1. `suppression bloquée`,
+  `droit COMP` et `BIL_SPORT` conservent `match_kind=exact_keyword`.
+- Recherche chaude sur ce corpus, sept appels du vrai CLI chronométrés avec `/usr/bin/time -p` :
+  médiane `0,31 s` sur le tag v1.1.2 et `0,32 s` sur le candidat, soit `+0,01 s` (`+3,2 %`)
+  à la résolution de `10 ms`.
+- Garde de fraîcheur après ajout d'un worklog non canonique, fixture de `71` fiches et trois lots de
+  `50` appels : avant correctif, médiane `2,27 s` par lot (`45,4 ms/appel`) car le manifeste était
+  rescanné ; après checkpoint, médiane `0,22 s` (`4,4 ms/appel`). Les séries brutes et la commande
+  qui appelle directement `feature_index_is_fresh` sont dans la même annexe.
+- Fixture reminder `32 back / 57 front / 4 product / 7 security` : `20` fiches affichées, réparties
+  en `6 / 5 / 4 / 5`, pour `1575` caractères en mode global. Le focus détaillé reste séparé.
+
 ## Déploiement / rollback
 
-- **Déploiement consommateur** : `copier update --vcs-ref=v1.1.1 --conflict=rej` après publication,
-  puis reconstruction de l'index
+- **Déploiement consommateur** : après publication seulement, appliquer
+  `copier update --vcs-ref=v1.1.3 --conflict=rej` à `BOB.Cadrage` et `BOBV2`, puis reconstruire
+  l'index
   (`bash .ai/scripts/build-feature-index.sh --write`). Aucun champ obligatoire ajouté, donc aucune
-  fiche existante à migrer.
+  fiche existante à migrer. `ticketing.apps` reste un corpus d'audit en lecture seule et n'est pas
+  un consommateur à mettre à jour.
 - **Effet immédiat sans rédaction** : la reconstruction adopte le témoin strict, le classement
   corrigé et l'inventaire compact ; les fiches et leurs `keywords` restent inchangés.
-- **Rollback** : revenir au tag v1.1.0 par Git/Copier, puis reconstruire l'index. Les fiches portant
+- **Rollback** : revenir au tag v1.1.2 par Git/Copier, puis reconstruire l'index. Les fiches portant
   des `keywords:` restent compatibles dans les deux sens.
 
 ## Risques
@@ -265,6 +326,17 @@ une déduction d'agent sur la proximité lexicale d'un id.
   mécanique et explicite, sans rendre le champ obligatoire pour les fiches existantes.
 
 ## Historique / décisions
+
+- 2026-08-26 — limites restantes de v1.1.2 reproduites : la meilleure formulation isolée perdait
+  les intentions titre + symptôme, le filtre `hits > 0` acceptait une couverture `1/4`, la tranche
+  globale du reminder pouvait ne montrer que `back`, et un worklog avançait durablement le mtime du
+  scope. Décision PATCH v1.1.3 : candidats `title|id + un keyword`, seuil `ceil(n/2)`, round-robin
+  par scope et checkpoint sûr du témoin après manifeste canonique inchangé. Le contrat public de
+  l'index reste en schema `"1"`.
+- 2026-08-26 — revue indépendante : les termes répétés contournaient le seuil de couverture et un
+  root `features` supprimé rendait le snapshot vide incohérent. Les termes sont désormais uniques ;
+  le checkpoint compare aussi la présence du root avant/après et accepte seulement son absence
+  stable. Les deux cas ont une non-régression dédiée.
 
 - 2026-08-25 — audit post-v1.1.0 : le principe des keywords est validé sur un consommateur mais
   quatre défauts sont prouvés puis verrouillés par tests discriminants : index silencieusement

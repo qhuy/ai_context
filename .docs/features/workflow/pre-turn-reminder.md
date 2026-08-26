@@ -16,10 +16,10 @@ touches_shared:
   - template/.ai/scripts/features-for-path.sh.jinja
 progress:
   phase: done
-  step: "reminder partagé Claude/Codex ; ancre restitution mesurée à +146 caractères (~37–49 tokens)"
+  step: "inventaire global limité à 20 et équilibré par scope en round-robin"
   blockers: []
-  resume_hint: "aucune action immédiate ; prochaine route validée hors scope : R2 ranking tracker des features jamais touchées"
-  updated: 2026-08-07
+  resume_hint: "feature clôturée ; préserver la borne et la représentation multi-scope"
+  updated: 2026-08-26
 type: feature
 keywords:
   - rappel n'affiche pas une feature
@@ -60,6 +60,8 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - Sortie : bloc texte injecté avant le prompt utilisateur.
 - Filtrage : status `active` par défaut (override : `AI_CONTEXT_SHOW_ALL_STATUS=1`).
 - Focus : `AI_CONTEXT_FOCUS=<scope|id>` réduit l'inventaire (cf. `graph-aware-injection`).
+- Sans focus : les fiches visibles sont triées par scope/id puis sélectionnées en round-robin entre
+  scopes, sous une limite globale de 20. Le rendu final reste regroupé par scope et sans titres.
 - Format : texte ou JSON selon `AI_CONTEXT_OUTPUT` (couvert par smoke-test).
 - i18n : reminder FR/EN selon `commit_language`.
 - Avant écriture Claude : `features-for-path.sh` injecte les fiches directes liées au path + leurs `depends_on`, avec budget borné, sans gonfler le reminder par tour.
@@ -69,6 +71,8 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - L'injection reste read-only : aucun appel réseau, aucune écriture hors rebuild de l'index si absent.
 - Seules les features `active` sont inventoriées par défaut (sauf override `AI_CONTEXT_SHOW_ALL_STATUS=1`).
 - Le coût tokens par prompt reste borné : le `reminder.md` ne grossit pas avec le mesh, les reverse deps ne sont pas injectées à chaque tour, et `features-for-path.sh` respecte un budget plafonné (fiches directes + `depends_on` uniquement).
+- La limite globale sans focus ne peut pas être consommée par le seul premier scope tant qu'un autre
+  scope visible contient au moins une fiche.
 - La langue du `reminder.md` suit `commit_language` (FR/EN), sans divergence entre les deux variantes.
 
 ## Contrats
@@ -89,6 +93,8 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - Les dépendances inverses ne sont plus injectées par défaut dans `UserPromptSubmit` : elles dominaient le coût par tour et sont remplacées par l'injection JIT des fiches directes + `depends_on` dès qu'un path est connu.
 - Le filtrage `active` est le défaut assumé ; voir tout le mesh est un opt-in explicite (`AI_CONTEXT_SHOW_ALL_STATUS`), et le défaut est surchargeable durablement par `context.show_statuses` depuis v1.0.
 - Le focus (`AI_CONTEXT_FOCUS`) délègue la réduction de l'inventaire à `graph-aware-injection` plutôt que de dupliquer la logique de graphe ici.
+- Le round-robin porte sur une liste d'abord triée par scope puis par id : la représentation est
+  équilibrée sans aléa, reproductible et indépendante de l'ordre du JSON d'entrée.
 
 ## Validation
 
@@ -98,12 +104,20 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - i18n : `reminder.md` rendu en FR et EN selon `commit_language`.
 - Rebuild auto : suppression de l'index puis prompt → l'injection reconstruit l'index et fonctionne.
 - Coût : `measure-context-size.sh` doit montrer `reverse_deps chars=0` par défaut.
+- Compacité multi-scope : `tests/unit/test-pre-turn-reminder-compact.sh` construit
+  `32 back / 57 front / 4 product / 7 security`, exige 20 fiches au total, les quatre scopes et la
+  répartition déterministe `6 / 5 / 4 / 5`, puis vérifie le focus détaillé.
 
 ## Cross-refs
 
 Première brique du flux invisible. Complétée par `features-for-path` en `PreToolUse`, puis `auto-worklog` (capture les éditions) et `git-hooks` (valide au commit).
 
 ## Historique / décisions
+
+- 2026-08-26 — la tranche lexicographique globale de v1.1.2 pouvait réserver les 20 places au
+  scope `back`. Elle est remplacée par une sélection round-robin déterministe avant regroupement :
+  une fiche de chaque scope par tour, jusqu'à la limite. Sur la fixture 100 fiches répartie sur
+  quatre scopes, le mode global reste compact à `1575` caractères.
 
 - 2026-08-25 — l'inventaire sans focus est plafonné à 20 ids, groupé par scope et sans titres ;
   `test-pre-turn-reminder-compact.sh` verrouille la borne sur 100 fiches actives et conserve le

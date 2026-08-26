@@ -2,6 +2,37 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
+## v1.1.2 → v1.1.3 — pertinence et coût de la recherche intentionnelle
+
+La v1.1.3 recommandée est un correctif : le schéma public de
+`.ai/.feature-index.json` reste en version `"1"`, aucun frontmatter n'est
+réécrit et aucune configuration n'est ajoutée. La recherche interne sait
+combiner le titre ou l'id avec un seul keyword, applique un seuil de couverture
+aux requêtes multi-termes, équilibre le reminder entre scopes et évite les
+rescans chauds causés par un worklog.
+
+Après publication du tag et confirmation explicite :
+
+```bash
+copier update --vcs-ref=v1.1.3 --conflict=rej
+bash .ai/scripts/build-feature-index.sh --write
+```
+
+Cette mise à jour est prévue uniquement pour `BOB.Cadrage` et `BOBV2`.
+`ticketing.apps` a servi de corpus d'audit en lecture seule et ne doit pas
+recevoir de `copier update` dans ce processus.
+
+Fichiers gérés à accepter en priorité pendant la fusion Copier :
+
+- `.ai/scripts/_lib.sh` ;
+- `.ai/scripts/features-search.sh` ;
+- `.ai/scripts/pre-turn-reminder.sh`.
+
+Avec `--conflict=rej`, relire les éventuels `.rej` avant de reconstruire
+l'index. Rollback : revenir au tag v1.1.2 par Git/Copier puis reconstruire
+l'index ; les fiches et leurs `keywords` restent compatibles dans les deux
+sens.
+
 ## v1.1.1 → v1.1.2 — provider TFVC fail-closed
 
 La v1.1.2 corrige le faux PASS « aucun fichier pending » observé lorsque TEE

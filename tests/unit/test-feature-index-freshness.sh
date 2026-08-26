@@ -50,6 +50,26 @@ MD
   [[ -f .ai/.feature-index.checked ]] \
     || fail "le build écrit ne publie pas de témoin de snapshot"
 
+  # Un worklog n'est pas canonique, mais sa création avance le mtime du dossier
+  # de scope. Le manifeste est comparé une fois puis le témoin est checkpointé :
+  # les recherches chaudes suivantes ne rescannent plus tous les chemins.
+  cat > .docs/features/core/alpha.worklog.md <<'MD'
+# Worklog alpha
+MD
+  find .docs/features -mindepth 0 -maxdepth 1 -type d \
+    -newer .ai/.feature-index.checked -print -quit | grep -q . \
+    || fail "le worklog de test n'a pas avancé le mtime du scope"
+  AI_CONTEXT_DEBUG=1 bash .ai/scripts/features-search.sh --json \
+    "intention alpha unique" >/dev/null 2>"$tmp/worklog-first.err" \
+    || fail "la première recherche après worklog échoue"
+  grep -q 'comparaison du manifeste de chemins' "$tmp/worklog-first.err" \
+    || fail "la première recherche n'a pas comparé les chemins canoniques"
+  AI_CONTEXT_DEBUG=1 bash .ai/scripts/features-search.sh --json \
+    "intention alpha unique" >/dev/null 2>"$tmp/worklog-second.err" \
+    || fail "la seconde recherche après worklog échoue"
+  ! grep -q 'comparaison du manifeste de chemins' "$tmp/worklog-second.err" \
+    || fail "le worklog provoque encore un rescan des chemins à chaque recherche"
+
   # Suppression : aucune fiche restante n'est nécessairement plus récente.
   rm .docs/features/core/alpha.md
   set +e
@@ -142,6 +162,35 @@ MD
   [[ "$stale_rc" -ne 0 ]] || fail "la recherche a réutilisé l'ancien index après échec du rebuild : $stale_out"
   grep -q 'reconstruction.*échoué' "$tmp/rebuild.err" \
     || fail "l'échec du rebuild n'est pas expliqué"
+)
+
+# La suppression du répertoire features complet produit légitimement un index
+# vide. L'absence stable du root doit être distinguée d'une suppression qui se
+# produirait pendant la comparaison du manifeste.
+absent="$tmp/absent-root"
+mkdir -p "$absent/.ai/scripts" "$absent/.ai/schema" "$absent/.docs/features/core"
+for script in _lib.sh build-feature-index.sh features-search.sh; do
+  cp "$repo_root/.ai/scripts/$script" "$absent/.ai/scripts/$script"
+done
+cp "$repo_root/.ai/schema/feature.schema.json" "$absent/.ai/schema/feature.schema.json"
+printf 'docs_root: ".docs"\nproject_id: "absent-root-test"\n' > "$absent/.ai/config.yml"
+cp "$repo_root/.docs/features/core/feature-intent-retrieval.md" \
+  "$absent/.docs/features/core/intent.md"
+(
+  cd "$absent"
+  bash .ai/scripts/build-feature-index.sh --write >/dev/null
+  mv .docs/features "$tmp/features-saved"
+  set +e
+  empty_out="$(bash .ai/scripts/features-search.sh --json "terme absent" 2>"$tmp/absent.err")"
+  empty_rc=$?
+  set -e
+  [[ "$empty_rc" -eq 1 ]] || fail "un mesh absent retourne un code inattendu : $empty_rc"
+  printf '%s' "$empty_out" | jq -e 'length == 0' >/dev/null \
+    || fail "un mesh absent ne retourne pas un tableau vide : $empty_out"
+  jq -e '.features | length == 0' .ai/.feature-index.json >/dev/null \
+    || fail "le rebuild après suppression du root n'a pas publié un index vide"
+  ! grep -q 'snapshot de fraîcheur incohérent' "$tmp/absent.err" \
+    || fail "l'absence stable du root est confondue avec une mutation concurrente"
 )
 
 echo "✅ test-feature-index-freshness PASS"

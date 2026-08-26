@@ -13,7 +13,13 @@
   },
   {
     "query": "suppression bloquée",
-    "acceptable": ["ztarget/blocked-deletion"],
+    "acceptable": ["ztarget/countries"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 1
+  },
+  {
+    "query": "pays suppression bloquée",
+    "acceptable": ["ztarget/countries"],
     "forbidden": ["ztarget/comp-rights"],
     "top_n": 1
   },
@@ -22,6 +28,12 @@
     "acceptable": ["ztarget/blocked-deletion"],
     "forbidden": ["ztarget/comp-rights"],
     "top_n": 5
+  },
+  {
+    "query": "suppression taux tva déjà utilisé",
+    "acceptable": ["ztarget/vat-rates"],
+    "forbidden": ["ztarget/countries"],
+    "top_n": 1
   },
   {
     "query": "BIL_SPORT",
@@ -46,5 +58,11 @@
     "acceptable": ["ztarget/payment-crypto"],
     "forbidden": ["ztarget/comp-rights"],
     "top_n": 3
+  },
+  {
+    "query": "fiche client",
+    "acceptable": ["ztarget/customer-card-a", "ztarget/customer-card-b"],
+    "forbidden": ["ztarget/comp-rights"],
+    "top_n": 2
   }
 ]

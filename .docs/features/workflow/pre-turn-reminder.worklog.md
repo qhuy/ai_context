@@ -100,3 +100,16 @@
   graphe. La taille focalisée peut dépasser le rappel global compact : coût volontaire et local.
 - La fraîcheur utilise le manifeste/snapshot strict et ignore l'ancien index si le rebuild échoue.
 - Validation dédiée : `test-pre-turn-reminder-compact.sh` sur 100 fiches, puis smoke big-mesh.
+
+## 2026-08-26 — HANDOFF core/feature-intent-retrieval : représentation équilibrée
+
+- Fait : sans focus, le reminder trie scope/id, groupe par scope, puis sélectionne une fiche par
+  groupe et par rang jusqu'à la limite globale de 20. Le rendu reste regroupé et compact ; le focus
+  explicite conserve sa sélection graphe et ses titres.
+- Vérifié : fixture `32 back / 57 front / 4 product / 7 security` — exactement 20 ids affichés,
+  répartis `6 / 5 / 4 / 5`, les quatre scopes présents, résultat identique sur deux appels et 80
+  omissions signalées. Taille globale mesurée : `1575` caractères.
+- Risque restant : un scope épuisé cède naturellement ses tours aux scopes plus grands ; le quota
+  n'est donc pas égal à la fin, mais chaque petit scope est intégralement représenté avant cela.
+- Next : conserver cette preuve dans le gate du patch v1.1.3 ; aucun changement consommateur avant
+  publication et confirmation.

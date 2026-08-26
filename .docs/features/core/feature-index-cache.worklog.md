@@ -291,3 +291,20 @@
   feature ne changent pas.
 - Validation portée par `core/vcs-provider-abstraction` :
   `test-pr-report-glob-match` et E2E TFVC PASS.
+
+## 2026-08-26 — checkpoint après mutation non canonique
+
+- Fait : lorsque le mtime d'un scope est plus récent que `.feature-index.checked`, le lecteur copie
+  d'abord le témoin, compare le manifeste canonique, refuse toute fiche plus récente que l'ancien
+  témoin, puis revérifie dossiers et fiches contre la copie avant déplacement atomique.
+- Vérifié : `tests/unit/test-feature-index-freshness.sh` ajoute `alpha.worklog.md`; la première
+  recherche trace la comparaison du manifeste et la seconde ne la retrace pas. Les scénarios ajout,
+  suppression, renommage, concurrence et rebuild en échec passent toujours.
+- Vérifié sur les hashes finaux : fixture 71 fiches, trois lots de 50 appels directs à
+  `feature_index_is_fresh` — séries v1.1.2 `2,14 / 2,48 / 2,27 s` après worklog, puis
+  `0,26 / 0,21 / 0,22 s` sur le candidat ; médianes respectives `2,27 s` et `0,22 s`.
+  Commande, provenance et sorties brutes : annexe du
+  `feature-intent-retrieval.worklog.md` datée du 2026-08-26.
+- Risque restant : si la création ou la publication du temporaire échoue, le verdict reste sûr mais
+  l'optimisation est perdue et le manifeste sera recomparé.
+- Next : aucune évolution de contrat ; valider le delta complet du candidat v1.1.3.
