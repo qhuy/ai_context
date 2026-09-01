@@ -373,3 +373,7 @@
 - Fichiers modifiés :
   - template/.agents/skills/aic-frame/workflow.md.jinja
   - template/.claude/skills/aic-frame/workflow.md.jinja
+
+## 2026-09-01 12:21 — auto
+- Fichiers modifiés :
+  - PROJECT_STATE.md

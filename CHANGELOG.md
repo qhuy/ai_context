@@ -2,6 +2,45 @@
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-09-01
+
+> **MINOR.** Additif : deux clauses contractuelles dans les procédures de
+> création de fiche, veille mainteneur recentrée. Aucun champ du contrat public
+> `.ai/.feature-index.json` ajouté, retiré ou renommé ; aucune action
+> consommateur requise au-delà de `copier update`.
+
+### Ajouté
+
+- **Garde-fou de nommage des ids de fiche** (`workflow/feature-id-naming-guard`) :
+  l'id nomme le périmètre engagé — jamais un aspect non couvert, une cause
+  racine différée ou une piste future — et tout changement d'un élément
+  structurant de la proposition (id, scope, périmètre, touches) après une
+  validation la fait tomber : re-présentation courte obligatoire avant
+  écriture. Clauses portées par `feature-new`, `document-feature`, le template
+  de fiche et les quatre copies du workflow `aic-frame` (Claude + Codex,
+  runtime + template). Origine : incident réel d'un projet consommateur, où un
+  id « corrigé » après le go avait fini par nommer la cause racine
+  explicitement exclue du périmètre.
+
+### Modifié
+
+- **Veille recentrée sur l'écosystème agents** (`workflow/ecosystem-usage-watch`) :
+  la piste « usages IA et fonctions de l'entreprise » sort du prompt
+  `docs/veille/WATCH_PROMPT.md`, recentré sur trois pistes techniques
+  (Claude/Anthropic, Codex/OpenAI, standards transverses). Surface mainteneur
+  source-only, sans impact sur la charge utile Copier.
+- **`native-context-support.tsv` rafraîchi** (runtime + miroir template) : la
+  lecture native d'`AGENTS.md` par Claude Code est fermée sans implémentation
+  (issue #6235) et la doc memory officielle documente l'import `@AGENTS.md` —
+  le shim du template — comme pattern recommandé. Statut `pending` conservé,
+  evidence et note mises à jour ; ligne Cursor re-vérifiée.
+
+### Docs
+
+- Premier rapport de veille réel (`docs/veille/reports/VEILLE-2026-09-01.md`) :
+  fenêtre 2026-08-25 → 2026-09-01, 4 items retenus / 11 écartés motivés,
+  verdict `OPPORTUNITÉ` mineure.
+
 ## [1.1.3] — 2026-08-26
 
 > **PATCH.** Aucun champ du contrat public
