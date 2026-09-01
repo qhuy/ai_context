@@ -14,3 +14,10 @@
 - Décision : insertions tenues à 1-2 lignes par point d'ancrage ; texte strictement identique entre les 4 copies aic-frame
 - Validation : check-dogfood-drift PASS, check-features PASS, check-feature-docs --strict PASS
 - Next : aic-ship (quality gate + commit feat(workflow))
+
+## 2026-09-01 — fix post-review
+- Intent : corriger la réserve [minor] d'aic-review — la fiche promettait la re-présentation pour « id (ou scope/périmètre) », la clause feature-new P2 ne nommait que l'id.
+- Fichiers/surfaces : .ai/workflows/feature-new.md + template/.ai/workflows/feature-new.md.jinja (clause élargie : id, scope, périmètre, touches).
+- Décision : élargissement côté clause (plutôt que resserrage de la fiche) — l'auto-correction agent d'un élément structurant post-go redemande validation.
+- Validation : check-dogfood-drift, check-feature-freshness --staged --strict au commit.
+- Next : push des 3 commits ; acceptance comportementale sur les prochains cadrages réels.

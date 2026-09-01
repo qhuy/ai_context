@@ -148,3 +148,4 @@ Rollback par revert documentaire des fichiers touchés. Downstream : les consomm
 
 2026-09-01 : création après cadrage `aic-frame` (niveau high), déclenchée par un incident réel bob-cadrage — id renommé post-go vers la cause racine explicitement non couverte par le cadrage.
 2026-09-01 : clauses insérées dans les 10 fichiers `touches` (feature-new ×2, FEATURE_TEMPLATE ×2, document-feature ×2, aic-frame ×4) ; `check-dogfood-drift`, `check-features` et `check-feature-docs --strict` verts.
+2026-09-01 : réserve de revue corrigée — la clause post-go de `feature-new` Phase 2 couvre désormais explicitement scope, périmètre et touches, alignée sur la section Contrats.

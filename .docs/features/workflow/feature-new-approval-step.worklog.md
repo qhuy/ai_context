@@ -36,3 +36,6 @@
 
 ## 2026-07-07 — couverture incidente (workflow/intentional-skills, P3)
 - Retrait du wrapper `.agents/skills/aic-feature-new/workflow.md` de `touches` : fichier supprimé (chantier P3), jamais propriétaire du contrat de validation avant écriture — `.ai/workflows/feature-new.md` le porte seul. Prose alignée (skill → procédure). Aucun changement de comportement.
+
+## 2026-09-01 — couverture incidente (workflow/feature-id-naming-guard)
+- La clause post-go de la Phase 2 est élargie aux éléments structurants de la proposition (scope, périmètre, touches). La proposition avant écriture et sa validation explicite restent inchangées.

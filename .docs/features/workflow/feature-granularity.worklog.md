@@ -56,3 +56,6 @@ docs(workflow): formaliser la granularité des fiches feature
   une fiche. Les règles de granularité, de nommage et de split restent inchangées.
 - Freshness uniquement ; aucun comportement workflow ajouté. Retour au scope primaire
   `core/feature-intent-retrieval` après validation stricte.
+
+## 2026-09-01 — couverture incidente (workflow/feature-id-naming-guard)
+- La clause post-go de `feature-new` Phase 2 (propriété `feature-id-naming-guard`) est élargie aux éléments structurants de la proposition (scope, périmètre, touches). La règle anti fourre-tout reste inchangée.
