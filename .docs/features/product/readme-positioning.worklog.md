@@ -92,3 +92,8 @@ docs(product): clôturer le repositionnement README
 - Ajout, dans la section Documentation, des deux routines mainteneur versionnées : audit interne (`docs/audit/REVIEW_PROMPT.md`) et veille externe technique + usages (`docs/veille/WATCH_PROMPT.md`).
 - Le positionnement, la promesse et le quickstart restent inchangés ; `product/readme-positioning` demeure `done` et propriétaire exact de `README.md`.
 - Validation portée conjointement par `workflow/ecosystem-usage-watch` et les checks documentaires du README.
+
+## 2026-09-01 — couverture incidente (workflow/ecosystem-usage-watch)
+
+- Recentrage de la veille : la description de la routine dans la section Documentation perd « et les usages IA métiers » (2 lignes reformulées, liens inchangés).
+- L'entrée du 2026-08-20 ci-dessus reste valide : les deux routines restent référencées. Positionnement, promesse et quickstart inchangés ; `product/readme-positioning` demeure propriétaire de `README.md`.

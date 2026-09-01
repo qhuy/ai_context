@@ -15,7 +15,7 @@ Fiches canoniques de ce scope.
 - [Pilote hooks Codex déterministes](codex-hooks-parity.md) — `codex-hooks-parity` · `done` · `feature`
 - [Auto-progression invisible (+ skill /aic en override)](conversational-skills.md) — `conversational-skills` · `done` · `feature`
 - [Structurer les développements multi-techno](dev-plan-skill.md) — `dev-plan-skill` · `done` · `feature`
-- [Veille écosystème et radar des usages IA](ecosystem-usage-watch.md) — `ecosystem-usage-watch` · `active` · `workflow`
+- [Veille écosystème agents](ecosystem-usage-watch.md) — `ecosystem-usage-watch` · `active` · `workflow`
 - [Discipline de preuve — aucune affirmation sans source ni étiquette](evidence-discipline.md) — `evidence-discipline` · `done` · `contract`
 - [Procédure feature-audit — rétro-doc & re-sync des fiches feature](feature-audit.md) — `feature-audit` · `done` · `feature`
 - [Nudge de consolidation à l'édition d'une fiche](feature-consolidation-nudge.md) — `feature-consolidation-nudge` · `done` · `feature`

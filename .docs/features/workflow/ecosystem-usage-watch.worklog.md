@@ -23,6 +23,13 @@
 - `check-feature-freshness --worktree --strict` et `check-ai-references` : PASS.
 - La feature reste en `review` : la preuve manquante est volontairement un premier rapport réel, sourcé avec accès web, pas un check statique supplémentaire.
 
+## 2026-09-01 — recentrage veille technique
+- Intent : adopter et shipper la passe du 2026-08-25 restée non commitée — retrait de la piste D « Usages IA et fonctions de l'entreprise », prompt recentré sur trois pistes techniques (Claude, Codex, standards).
+- Fichiers/surfaces : docs/veille/WATCH_PROMPT.md (recentrage, −114 lignes nettes sur le delta global), README.md (2 lignes reformulées, couverture incidente journalisée côté product/readme-positioning), fiche mise en cohérence (titre, résumé, périmètre, invariants, décisions, contrats, validation, risques).
+- Décision : pivot confirmé par le mainteneur le 2026-09-01 ; l'entrée append-only du 2026-08-20 supprimée par la passe est restaurée depuis HEAD ; id historique conservé, retrouvabilité par keywords.
+- Validation : check-features, check-feature-docs --strict workflow/ecosystem-usage-watch, check-feature-freshness --staged --strict au commit.
+- Next : première exécution réelle du prompt recentré (critère de sortie de review inchangé).
+
 ## 2026-08-20 — correction après revue applicative
 
 - Finding mineur : le prompt demandait de réparer ses points d'entrée externes déplacés, mais la section Non-goals semblait limiter toute écriture hors rapport au seul registre TSV.

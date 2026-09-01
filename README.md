@@ -399,8 +399,8 @@ Oui. Utilise `docs_root=docs` si nécessaire et crée des scopes adaptés
 
 Routines mainteneur (prompts versionnés, exécutés par un agent) :
 
-- [docs/audit/REVIEW_PROMPT.md](docs/audit/REVIEW_PROMPT.md) - audit interne du dépôt à `HEAD` (qualité, parité, sécurité) ; rapports dans [docs/audit/reports/](docs/audit/reports/)
-- [docs/veille/WATCH_PROMPT.md](docs/veille/WATCH_PROMPT.md) - veille hebdomadaire sur l'écosystème Claude/Codex, les standards agents et les usages IA métiers ; rapports dans [docs/veille/reports/](docs/veille/reports/)
+- [docs/audit/REVIEW_PROMPT.md](docs/audit/REVIEW_PROMPT.md) - audit interne du dépôt (qualité, parité, sécurité) ; rapports dans [docs/audit/reports/](docs/audit/reports/)
+- [docs/veille/WATCH_PROMPT.md](docs/veille/WATCH_PROMPT.md) - veille hebdo écosystème Claude/Codex et standards agents ; rapports dans [docs/veille/reports/](docs/veille/reports/)
 
 ## Contribuer
 

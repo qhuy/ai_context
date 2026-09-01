@@ -1,10 +1,10 @@
 ---
 id: ecosystem-usage-watch
 scope: workflow
-title: Veille écosystème et radar des usages IA
+title: Veille écosystème agents
 status: active
 type: workflow
-description: "Cadre une veille hebdomadaire qui relie évolutions techniques, trous d'usage métiers, preuves et expérimentation mesurable."
+description: "Cadre une veille hebdomadaire technique : delta externe daté (Claude, Codex, standards), traduction en impacts fichier:ligne et triage routé vers frame/pilot."
 depends_on:
   - workflow/aic-pilot
   - workflow/evidence-discipline
@@ -17,14 +17,15 @@ touches_shared:
   - .ai/native-context-support.tsv
 product: {}
 keywords:
-  - matrice de couverture métiers
-  - trous d'usage métier
-  - classes appliquer instrumenter surveiller retirer
-  - expérience falsifiable
-  - angle mort capacité usage
-  - candidat d'usage prouvé
+  - veille hebdomadaire technique
+  - delta externe daté
   - rapport hebdomadaire daté
   - entrée autoritaire WATCH_PROMPT.md
+  - classes appliquer instrumenter surveiller retirer
+  - parité Claude Codex asymétrie hooks
+  - candidat au retrait natif
+  - piste usages métiers retirée
+  - recentrage veille sans radar des usages
 external_refs: {}
 doc:
   level: standard
@@ -37,68 +38,65 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "prompt étendu et documenté ; première exécution réelle à challenger"
+  step: "prompt recentré sur trois pistes techniques ; première exécution réelle à challenger"
   blockers: []
-  resume_hint: "Exécuter WATCH_PROMPT.md avec accès web, puis vérifier la qualité du delta technique, de la matrice métiers et des expériences proposées."
-  updated: 2026-08-20
+  resume_hint: "Exécuter WATCH_PROMPT.md avec accès web, puis vérifier la qualité du delta technique, de l'état de parité Claude/Codex et du triage routé."
+  updated: 2026-09-01
 ---
 
-# Veille écosystème et radar des usages IA
+# Veille écosystème agents
 
 ## Résumé
 
-Cette feature transforme une veille initialement centrée sur Claude, Codex et les standards agents en une routine hebdomadaire à deux regards : suivre les changements techniques externes et détecter les usages IA ou les métiers que le produit sert encore mal. Le rapport doit convertir chaque signal crédible en impact prouvé, limite explicite ou expérience mesurable, sans devenir une revue d'actualité ni une roadmap parallèle.
+Cette feature cadre une veille hebdomadaire strictement technique : produire le delta externe daté depuis le dernier rapport (Claude/Anthropic, Codex/OpenAI, standards transverses), traduire chaque signal crédible en impact ancré sur une surface réelle du dépôt (`fichier:ligne`), puis trier et router vers la machinerie existante (`aic-frame`, `aic-pilot`) sans devenir une revue d'actualité ni une roadmap parallèle. Le radar des usages IA par fonction de l'entreprise, ajouté le 2026-08-20, a été retiré du périmètre le 2026-09-01 (recentrage confirmé par le mainteneur).
 
 ## Objectif
 
-Éviter deux angles morts symétriques : maintenir une architecture techniquement à jour mais déconnectée des tâches réelles, ou accumuler des idées d'usage séduisantes sans preuve, métrique ni surface d'implémentation. La routine doit aider le mainteneur à adapter `ai_context` à l'évolution des agents et des pratiques d'entreprise tout en conservant son noyau générique.
+Éviter qu'`ai_context` devienne techniquement daté : détecter tôt ce qui casse, ce qui déprécie, ce qui change l'économie du contexte, et ce que les agents offrent désormais nativement — donc ce que le dépôt peut supprimer. La routine filtre le hype : une annonce sans conséquence sur une surface nommée du dépôt n'est pas un finding.
 
 ## Périmètre
 
 ### Inclus
 
-- Veille datée sur Claude/Anthropic, Codex/OpenAI et les standards transverses consommés par le dépôt.
-- Radar des tâches, décisions et handoffs dans les principales fonctions de l'entreprise.
-- Matrice de couverture qui rend visibles métiers, populations, niveau de recherche, signaux absents et trous persistants.
-- Balayage hebdomadaire de toutes les fonctions et rotation de deux approfondissements au maximum.
-- Discipline de preuve distincte pour la capacité technique, le workflow réel et le gain mesuré.
-- Fiche courte par candidat d'usage : acteur, contexte, humain dans la boucle, risque, métrique et expérience falsifiable.
-- Routage des constats retenus vers `aic-frame` ou `aic-pilot`.
+- Veille datée sur trois pistes obligatoires : Claude/Anthropic (piste A), Codex/OpenAI (piste B), standards transverses `AGENTS.md`/MCP et agents tiers du TSV (piste C).
+- Carte des surfaces impactables re-vérifiée à HEAD (hooks, skills, output style, shims, scripts d'enforcement, template Copier), jamais recopiée.
+- Filtre de pertinence adversarial au hype et traduction de chaque item retenu en impact `fichier:ligne` + classe (`APPLIQUER`, `INSTRUMENTER`, `SURVEILLER`, `RETIRER`).
+- Mise à jour de `.ai/native-context-support.tsv` (livrable direct de la veille).
+- Axes imposés : ruptures/dépréciations, parité Claude/Codex, standards, économie de contexte, pratiques, sécurité, DX consommateur, candidats au retrait.
+- Routage des constats retenus vers `aic-frame` (intention unique) ou `aic-pilot` (paquet).
 
 ### Hors périmètre
 
+- Radar des usages IA et fonctions de l'entreprise (ancienne piste D) : retiré du périmètre le 2026-09-01 ; si le besoin réapparaît, il renaît comme routine distincte avec sa propre fiche.
 - Auditer le code interne ; cette responsabilité reste à `docs/audit/REVIEW_PROMPT.md`.
 - Implémenter les constats ou créer leurs fiches feature pendant la veille.
-- Garantir une opportunité par métier ou promouvoir un cas d'usage sans signal crédible.
-- Spécialiser le noyau `ai_context` pour une seule fonction de l'entreprise.
-- Produire le premier rapport sans accès web et sans sources datées.
+- Relayer l'actualité IA générique (modèles, benchmarks, levées de fonds, concurrents).
+- Produire un rapport sans accès web et sans sources datées.
 
 ### Granularité / nommage
 
-La fiche couvre le contrat récurrent de veille et son format de sortie. Chaque évolution issue d'un rapport conserve sa propre route et, si nécessaire, sa propre fiche dans le scope qui la possède.
+La fiche couvre le contrat récurrent de veille et son format de sortie. Chaque évolution issue d'un rapport conserve sa propre route et, si nécessaire, sa propre fiche dans le scope qui la possède. L'id historique `ecosystem-usage-watch` est conservé malgré le recentrage (pas de renommage rétroactif) ; la retrouvabilité du vocabulaire « usages » passe par `keywords`.
 
 ## Invariants
 
-- Les quatre pistes Claude, Codex, standards et usages métiers sont toutes parcourues ; `RAS` ou `AUCUN SIGNAL` est une conclusion valide.
-- Toutes les fonctions sont balayées, mais seules deux au maximum sont approfondies par semaine ; le rapport distingue explicitement ces deux niveaux de preuve.
-- Une capacité de modèle ne prouve ni un besoin métier ni un gain de performance.
-- Tout finding technique s'appuie sur une source primaire datée et une surface du dépôt réellement lue.
-- Tout candidat d'usage nomme une tâche ou décision réelle, le contexte requis, le contrôle humain, le risque et une métrique.
-- Le rapport ne crée pas de roadmap parallèle : les actions passent par le routage existant.
+- Les trois pistes A, B et C sont toutes parcourues ; `RAS` ou « vu et écarté » est une conclusion valide.
+- Tout finding s'appuie sur une source primaire datée (URL + date de publication + date de consultation) et une surface du dépôt réellement lue ; « le projet ne fait pas X » se prouve par recherche ciblée.
+- Chaque item retenu est évalué sur les deux agents ; un item qui creuse ou comble l'asymétrie Claude/Codex le dit explicitement.
+- Plafond de douze items retenus ; le rapport ne crée pas de roadmap parallèle : les actions passent par le routage existant.
 - Une semaine calme produit un rapport court au lieu d'items artificiels.
 
 ## Décisions
 
-- Conserver un seul prompt de veille : la piste usages est obligatoire et non un appendice optionnel.
-- Couvrir les fonctions par matrice, sans quota de findings, afin de distinguer recherche effectuée et remplissage artificiel.
-- Faire tourner les approfondissements selon l'ancienneté, le signal ou le risque afin de conserver de la profondeur sans abandonner la largeur.
-- Séparer preuve du workflow et preuve du gain ; une étude de cas fournisseur reste un signal tant que son bénéfice n'est pas mesuré ou corroboré.
-- Exiger une expérience minimale falsifiable avant toute généralisation produit.
+- 2026-09-01 : recentrage — la piste usages sort du prompt ; la veille redevient purement technique (passe rédigée le 2026-08-25, confirmée par le mainteneur).
+- Un seul prompt autoritaire versionné (`WATCH_PROMPT.md`) ; l'améliorer se fait en éditant ce fichier, jamais le rapport produit.
+- Adversarial au hype : sortie de modèle sans changement d'API ni de prix, benchmarks et annonces d'entreprise sont écartés sans discussion.
+- Les retours fournisseurs et billets tiers restent des signaux pour aller chercher la source primaire — jamais des preuves.
+- L'axe « simplification et retraits » est obligatoire : chaque tour cherche un candidat au retrait rendu natif par les agents.
 - Garder la veille non implémentante ; `aic-frame` traite une intention et `aic-pilot` un paquet transverse.
 
 ## Comportement attendu
 
-À chaque exécution hebdomadaire, l'agent lit le dernier rapport, fixe sa fenêtre de recherche, inspecte les quatre pistes, balaie toutes les fonctions puis en approfondit au plus deux. Il produit au plus douze items retenus et montre le delta technique, le radar des usages, la couverture des fonctions et populations, les trous transverses et un top trois actionnable. Un item non prouvé est écarté ou explicitement étiqueté comme hypothèse ; un item applicable reçoit une première action et une route, jamais une implémentation silencieuse.
+À chaque exécution hebdomadaire, l'agent lit le dernier rapport (date de coupe, baseline, « vu et écarté »), fixe sa fenêtre, parcourt les trois pistes, passe chaque item au filtre de pertinence, ancre les items retenus sur des surfaces vérifiées à HEAD et produit au plus douze items. Le rapport livre TL;DR avec verdict (`RUPTURE` / `OPPORTUNITÉ` / `RAS`), tableau du delta classé, top 3 actionnable, ruptures datées, état de parité Claude/Codex, « vu et écarté », delta vs rapport précédent et au plus une question décisionnelle au mainteneur.
 
 ## Contrats
 
@@ -108,25 +106,22 @@ La fiche couvre le contrat récurrent de veille et son format de sortie. Chaque 
 - **Écriture directe supplémentaire** : `.ai/native-context-support.tsv` seulement lorsque la vérification change ou rafraîchit une preuve ; appliquer la parité template si un miroir existe.
 - **Classes** : `APPLIQUER`, `INSTRUMENTER`, `SURVEILLER`, `RETIRER`.
 - **Preuve technique** : URL canonique, date de publication, date de consultation et impact `fichier:ligne` ou absence prouvée par recherche ciblée.
-- **Preuve d'usage** : acteur et population, tâche/décision, déclencheur, entrées, sortie, fréquence, systèmes, mode d'intervention, validation humaine, risque, métrique et expérience minimale.
 - **Routage** : `aic-frame` pour une intention cohérente ; `aic-pilot` pour plusieurs constats ou scopes.
 
 ## Validation
 
-- Le prompt contient les quatre pistes obligatoires et une matrice couvrant toutes les fonctions nommées, avec distinction balayage / approfondissement.
-- Le format distingue le delta technique, le radar d'usages, les trous transverses et le triage.
-- Les règles distinguent explicitement capacité, usage et preuve de gain.
+- Le prompt contient les trois pistes obligatoires, la carte des surfaces impactables, le filtre de pertinence et les huit axes (ruptures → retraits).
+- Le format de rapport distingue delta classé, top 3, parité Claude/Codex, « vu et écarté » et delta vs rapport précédent.
 - `bash .ai/scripts/check-feature-docs.sh --strict workflow/ecosystem-usage-watch` passe.
 - `bash .ai/scripts/check-features.sh --no-write` passe.
 - `bash .ai/scripts/check-feature-coverage.sh --strict` associe `docs/veille/**` à cette fiche.
-- Critère de sortie de `review` : un premier rapport réel, sourcé avec accès web, respecte le contrat et fait l'objet d'une revue critique de sa couverture technique et métier.
+- Critère de sortie de `review` : un premier rapport réel, sourcé avec accès web, respecte le contrat et fait l'objet d'une revue critique de sa couverture.
 
 ## Risques
 
-- La largeur du périmètre peut produire une recherche superficielle ; la matrice et le plafond de douze items rendent ce compromis visible.
-- Les retours fournisseurs peuvent surévaluer les gains ; ils restent des signaux jusqu'à mesure ou corroboration.
-- Une liste de métiers peut devenir décorative ; `AUCUN SIGNAL` est préféré à une hypothèse déguisée.
-- Un usage très spécifique peut gonfler le noyau ; la transférabilité du pattern et la limite produit doivent être explicites.
+- Le retrait de la piste usages recrée l'angle mort qui avait motivé son ajout le 2026-08-20 (idées d'usage non détectées) ; accepté par décision mainteneur — le besoin, s'il revient, prend une routine distincte.
+- Les retours fournisseurs peuvent surévaluer les gains ; ils restent des signaux jusqu'à source primaire.
+- Le plafond de douze items et la section « vu et écarté » rendent visibles les arbitrages de largeur ; un rapport gonflé reste un échec de la veille.
 - Le prompt seul ne prouve pas la qualité de la routine ; la feature reste en `review` jusqu'au premier rapport réel.
 
 ## Cross-refs
@@ -139,3 +134,5 @@ La fiche couvre le contrat récurrent de veille et son format de sortie. Chaque 
 
 - 2026-08-20 — Création après challenge de la veille technique : le cas d'usage « détecter les trous et nouveaux usages IA dans tous les métiers » n'était pas couvert par le prompt initial.
 - 2026-08-20 — Prompt étendu aux fonctions d'entreprise, aux handoffs, à la preuve de gain et aux expériences mesurables. Phase `review` conservée jusqu'à une première exécution réelle.
+- 2026-08-25 — Passe de recentrage rédigée dans le working tree (piste D retirée du prompt, README raccourci) mais restée non commitée et non journalisée pendant une semaine.
+- 2026-09-01 — Pivot confirmé par le mainteneur et shippé : la veille redevient purement technique (trois pistes), titre et fiche mis en cohérence, entrée append-only du 2026-08-20 restaurée dans `product/readme-positioning`. Id historique conservé, retrouvabilité par `keywords`.
