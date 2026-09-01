@@ -83,3 +83,10 @@
 - Surfaces couvertes touchées dans le delta d'audit strict : `.agents/skills/aic-frame/workflow.md`, `.claude/skills/aic-frame/workflow.md` et leurs miroirs template.
 - Rattachement documentaire pour le gate `check-feature-freshness --staged --strict`; aucun nouveau changement du contrat propre de cette fiche.
 - Validation : gate ship relancée avant commit.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .agents/skills/aic-frame/workflow.md
+  - .claude/skills/aic-frame/workflow.md
+  - template/.agents/skills/aic-frame/workflow.md.jinja
+  - template/.claude/skills/aic-frame/workflow.md.jinja

@@ -20,6 +20,7 @@ Fiches canoniques de ce scope.
 - [Procédure feature-audit — rétro-doc & re-sync des fiches feature](feature-audit.md) — `feature-audit` · `done` · `feature`
 - [Nudge de consolidation à l'édition d'une fiche](feature-consolidation-nudge.md) — `feature-consolidation-nudge` · `done` · `feature`
 - [Granularité anti fourre-tout des fiches feature](feature-granularity.md) — `feature-granularity` · `done` · `feature`
+- [Garde-fou de nommage des ids de fiche et re-présentation après go](feature-id-naming-guard.md) — `feature-id-naming-guard` · `active` · `feature`
 - [Validation explicite avant création et développement feature](feature-new-approval-step.md) — `feature-new-approval-step` · `done` · `feature`
 - [Git hooks (commit-msg + post-checkout + pre-commit)](git-hooks.md) — `git-hooks` · `done` · `feature`
 - [Skills intentionnels pour cadrage, documentation, status, review et ship](intentional-skills.md) — `intentional-skills` · `done` · `feature`

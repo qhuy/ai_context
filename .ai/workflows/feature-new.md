@@ -26,6 +26,7 @@
    - Réutiliser une fiche existante seulement si le changement garde le même objectif, le même DONE et les mêmes validations.
    - Créer une nouvelle fiche si le flux, l'acteur, l'API, le contrat, le modèle de données, le risque ou la validation diffère.
    - Éviter les ids génériques ou extensibles (`passage`, `global`, `misc`, `common`). Si une vue globale est utile, créer une doc d'architecture ou d'overview non active hors `.docs/features/<scope>/`.
+   - L'id nomme le périmètre engagé (le livrable couvert) — jamais un aspect non couvert, une cause racine différée ou une piste future. L'exclu va en « Hors périmètre » et, si besoin de retrouvabilité, en `keywords:`.
    - Exemple OK : `passage_partner_polling`, `passage_client_grpc_retrieval`, `passage_webhook_restitution`, `partner_passage_storage_slimming`, `platform_passage_event_detail`.
    - À éviter : `passage`, `global`, `misc`, `common`.
 3. **Check-before-create** : si `.docs/features/<scope>/<id>.md` existe → STOP, demander s'il faut l'éditer (rediriger vers `.ai/workflows/feature-update.md`).
@@ -51,6 +52,7 @@ Réponds `go` / `ok` / `oui` pour créer la fiche, ou corrige le cadrage.
 
 Règles :
 - Si l'utilisateur corrige le scope, l'id, le titre, le périmètre ou les impacts → reprendre la Phase 1 puis reproposer.
+- Si l'id change après une validation — correction utilisateur ou auto-correction de l'agent, même livrée avec un `go` — la validation tombe : re-présenter en une ligne (ancien id → nouvel id + justification par le périmètre engagé) et attendre un nouveau `go` avant d'écrire.
 - Si la demande implique plusieurs livrables distincts → conseiller de splitter en plusieurs fiches avant de créer.
 - Ne pas créer la fiche, ne pas modifier de worklog et ne pas commencer le développement tant que la validation n'est pas explicite.
 

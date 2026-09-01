@@ -176,3 +176,8 @@
 
 - Le snapshot cohérent encadre le scan sans modifier le schéma, les champs requis, l'enum `type`
   ni le parser de frontmatter. Le contrat OKF strict reste identique.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .docs/FEATURE_TEMPLATE.md
+  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja

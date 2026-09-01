@@ -224,3 +224,10 @@
 - Fichiers modifiés :
   - .ai/workflows/evidence-discipline.md
   - template/.ai/workflows/evidence-discipline.md.jinja
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .ai/workflows/document-feature.md
+  - .ai/workflows/feature-new.md
+  - template/.ai/workflows/document-feature.md.jinja
+  - template/.ai/workflows/feature-new.md.jinja

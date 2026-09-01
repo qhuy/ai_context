@@ -21,7 +21,7 @@ Mode par défaut : inférer depuis la demande et les fichiers existants.
 Résoudre depuis la demande utilisateur et le repo :
 
 - `scope` : scope primaire.
-- `id` : identifiant kebab-case.
+- `id` : identifiant kebab-case. Il nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée.
 - `title` : titre humain court.
 - `intent` : ce que la fiche doit documenter.
 - `paths` : fichiers, globs ou surfaces concernées.

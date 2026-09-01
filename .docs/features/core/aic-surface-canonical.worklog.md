@@ -368,3 +368,8 @@
   retirée ou reclassée : le manifeste de surface reste inchangé et la release est un PATCH.
 - Le tag local `v1.1.3` est autorisé sur le commit de release ; le push reste soumis à une
   confirmation séparée.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - template/.agents/skills/aic-frame/workflow.md.jinja
+  - template/.claude/skills/aic-frame/workflow.md.jinja

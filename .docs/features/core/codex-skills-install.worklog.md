@@ -204,3 +204,8 @@ feat(core): installer les skills Codex par défaut
   - .agents/skills/aic-ship/workflow.md
   - template/.agents/skills/aic-review/workflow.md.jinja
   - template/.agents/skills/aic-ship/workflow.md.jinja
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .agents/skills/aic-frame/workflow.md
+  - template/.agents/skills/aic-frame/workflow.md.jinja

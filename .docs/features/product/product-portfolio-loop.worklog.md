@@ -182,3 +182,8 @@
   `product.*`, aucun score et aucun rapport portfolio ne changent.
 - Freshness uniquement, due à la co-propriété historique du starter. Le scope produit n'est pas
   rouvert ; validation et décision restent dans `core/feature-intent-retrieval`.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .docs/FEATURE_TEMPLATE.md
+  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja

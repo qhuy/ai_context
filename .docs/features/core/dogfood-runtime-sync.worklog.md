@@ -655,3 +655,11 @@
   depuis le rendu dogfood.
 - Ownership fonctionnel : `core/feature-index-cache`. Validation attendue : smoke Copier et
   `check-dogfood-drift.sh`.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .agents/skills/aic-frame/workflow.md
+  - .ai/workflows/document-feature.md
+  - .ai/workflows/feature-new.md
+  - .claude/skills/aic-frame/workflow.md
+  - .docs/FEATURE_TEMPLATE.md

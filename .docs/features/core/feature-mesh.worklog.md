@@ -131,3 +131,8 @@
   bloquant ; un type invalide reste bloquant.
 - Validation prévue : test de recherche ciblé, check du mesh, parité dogfood et gate finale.
 - Next : mesurer l'adoption sur les prochaines fiches touchées avant de considérer un gate strict.
+
+## 2026-09-01 09:54 — auto
+- Fichiers modifiés :
+  - .docs/FEATURE_TEMPLATE.md
+  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
