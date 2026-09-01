@@ -304,6 +304,18 @@ feature_index_is_fresh() {
     log_debug "feature-index : comparaison du manifeste de chemins"
     [[ -d "$features_root" ]] && mesh_root_present_before=1
 
+    # Filet de sécurité avant d'en créer un nouveau : un checkpoint abandonné —
+    # processus tué entre le `mktemp` et le `mv` ci-dessous — resterait
+    # indéfiniment à côté du témoin et polluerait `git status`, voire un
+    # `git add -A` distrait. Le balayage ne vise que les résidus d'au moins une
+    # heure : un checkpoint vivant ne dure que le temps de deux scans, jamais
+    # celui d'une session concurrente. Pas de `trap` ici — la fonction est
+    # appelée depuis des scripts qui ont le leur, et un `trap EXIT` posé dans une
+    # bibliothèque écraserait celui de l'appelant.
+    find "$(dirname "$checked_file")" -maxdepth 1 \
+      -name "$(basename "$checked_file").??????" -type f -mmin +60 \
+      -delete 2>/dev/null || true
+
     # Un fichier non canonique (worklog, index de scope...) avance aussi le
     # mtime du dossier. Préparer une copie AVANT les validations permet, si le
     # manifeste est inchangé, d'avancer le témoin sans masquer une mutation qui

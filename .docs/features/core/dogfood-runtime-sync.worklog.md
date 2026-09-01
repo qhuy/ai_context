@@ -671,3 +671,9 @@
 ## 2026-09-01 11:54 — auto
 - Fichiers modifiés :
   - .ai/native-context-support.tsv
+
+## 2026-09-01 — resynchronisation après le correctif du checkpoint
+- Cross-ref sans impact sur cette feature : `dogfood-runtime-lib.sh` a été régénéré par
+  `dogfood-update.sh --apply` pour propager le balayage des checkpoints abandonnés ajouté au
+  template (`core/feature-index-cache`, propriétaire réel du changement).
+- Aucun comportement de synchronisation modifié ; `check-dogfood-drift.sh` vert après application.

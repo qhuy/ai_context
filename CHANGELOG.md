@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Checkpoint du témoin de fraîcheur : balayage des résidus abandonnés**
+  (`_lib.sh`, `feature_index_is_fresh`). Le mécanisme introduit en 1.1.3 crée un
+  `mktemp` à côté du témoin puis le renomme ou le supprime sur chaque branche de
+  sortie. Un processus tué entre les deux laisse pourtant le temporaire en place
+  indéfiniment : constaté le 2026-09-01 sur un dépôt consommateur, six résidus
+  `.ai/.feature-index.checked.XXXXXX` accumulés en une session, tous identiques
+  au témoin, polluant `git status` et exposés à un `git add -A` distrait — le
+  motif n'étant couvert par aucun `.gitignore`.
+  Le chemin de fuite **n'a pas été reproduit** : six exécutions nominales, une
+  mutation concurrente du mesh pendant le scan, un `SIGTERM` et sept `SIGKILL`
+  échelonnés dans la fenêtre `mktemp`→`mv` n'en ont produit aucun, et toutes les
+  branches de sortie de la fonction nettoient bien. Le correctif est donc un
+  filet de sécurité, pas la fermeture d'un chemin identifié : avant de créer un
+  checkpoint, les résidus d'au moins une heure sont balayés. Un checkpoint vivant
+  ne durant que le temps de deux scans, une session concurrente n'est jamais
+  touchée. Pas de `trap` : la fonction est appelée depuis des scripts qui ont le
+  leur, et un `trap EXIT` posé dans une bibliothèque écraserait celui de
+  l'appelant.
+  Les projets déjà à jour peuvent ajouter `.ai/.feature-index.checked.*` à leur
+  `.gitignore` sans attendre cette version — le témoin lui-même est déjà couvert
+  par `.ai/.gitignore`, ses temporaires ne l'étaient pas.
+
 ## [1.2.0] — 2026-09-01
 
 > **MINOR.** Additif : deux clauses contractuelles dans les procédures de

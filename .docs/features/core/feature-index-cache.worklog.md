@@ -308,3 +308,31 @@
 - Risque restant : si la création ou la publication du temporaire échoue, le verdict reste sûr mais
   l'optimisation est perdue et le manifeste sera recomparé.
 - Next : aucune évolution de contrat ; valider le delta complet du candidat v1.1.3.
+
+## 2026-09-01 — filet de sécurité contre les checkpoints abandonnés
+- Signalé depuis un dépôt consommateur (bob-cadrage) : six résidus
+  `.ai/.feature-index.checked.XXXXXX` accumulés en une session, tous identiques au témoin,
+  polluant `git status` et exposés à un `git add -A` distrait — le motif n'étant couvert par
+  aucun `.gitignore` (le témoin, lui, l'est par `.ai/.gitignore`).
+- **Le chemin de fuite n'a pas été reproduit.** Six exécutions nominales de
+  `features-search` + `pre-turn-reminder`, une mutation concurrente du mesh pendant le scan,
+  un `SIGTERM` puis sept `SIGKILL` échelonnés dans la fenêtre `mktemp`→`mv` : zéro résidu.
+  Relecture des 72 lignes de `feature_index_is_fresh` : toutes les branches de sortie font
+  bien un `rm -f` ou un `mv`. Le correctif est donc un filet de sécurité assumé comme tel,
+  pas la fermeture d'un chemin identifié — le libellé du commit et du CHANGELOG le dit.
+- Correctif : avant de créer un checkpoint, balayage des résidus d'au moins une heure
+  (`find … -name "$(basename "$checked_file").??????" -type f -mmin +60 -delete`).
+  Un checkpoint vivant ne dure que le temps de deux scans, donc une session concurrente n'est
+  jamais touchée.
+- **Pas de `trap`** : la fonction est une bibliothèque sourcée par des scripts qui ont le leur ;
+  un `trap EXIT` posé ici écraserait celui de l'appelant. C'est la raison du choix d'un balayage
+  idempotent plutôt que d'un nettoyage à la sortie.
+- Vérifié sur un cas jetable : témoin `.feature-index.checked`, temporaire frais et fichier
+  voisin épargnés ; seul le résidu artificiellement vieilli supprimé.
+- Vérifié aussi que v1.2.0 ne corrigeait pas déjà le sujet (`git diff v1.1.3..v1.2.0` vide sur
+  ce fichier) — mettre à jour n'aurait rien réglé chez les consommateurs.
+- Risque restant : le mécanisme réel de la fuite reste inconnu. Si elle se reproduit à un rythme
+  supérieur à une heure entre deux exécutions, le balayage ne suffira pas et il faudra
+  instrumenter.
+- Next : release à couper pour que le correctif atteigne les projets ; en attendant, ils peuvent
+  ajouter `.ai/.feature-index.checked.*` à leur `.gitignore`.
