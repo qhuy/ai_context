@@ -231,3 +231,8 @@
   - .ai/workflows/feature-new.md
   - template/.ai/workflows/document-feature.md.jinja
   - template/.ai/workflows/feature-new.md.jinja
+
+## 2026-09-01 11:44 — auto
+- Fichiers modifiés :
+  - .ai/workflows/feature-new.md
+  - template/.ai/workflows/feature-new.md.jinja

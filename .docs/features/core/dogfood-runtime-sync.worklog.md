@@ -663,3 +663,11 @@
   - .ai/workflows/feature-new.md
   - .claude/skills/aic-frame/workflow.md
   - .docs/FEATURE_TEMPLATE.md
+
+## 2026-09-01 11:44 — auto
+- Fichiers modifiés :
+  - .ai/workflows/feature-new.md
+
+## 2026-09-01 11:54 — auto
+- Fichiers modifiés :
+  - .ai/native-context-support.tsv

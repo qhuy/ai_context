@@ -23,6 +23,13 @@
 - `check-feature-freshness --worktree --strict` et `check-ai-references` : PASS.
 - La feature reste en `review` : la preuve manquante est volontairement un premier rapport réel, sourcé avec accès web, pas un check statique supplémentaire.
 
+## 2026-09-01 — premier rapport réel
+- Intent : première exécution du prompt recentré (critère de sortie de `review`, moitié 1/2).
+- Fichiers/surfaces : docs/veille/reports/VEILLE-2026-09-01.md (nouveau), .ai/native-context-support.tsv + miroir template (lignes claude/cursor rafraîchies).
+- Résultat : fenêtre 2026-08-25→2026-09-01 (7 jours, pas de baseline), 4 items retenus / 11 écartés motivés, verdict OPPORTUNITÉ mineure. Fait décisif : lecture native AGENTS.md fermée sans implémentation, notre shim = pattern officiel de la doc memory.
+- Validation : sources primaires datées + consultées dans le rapport ; surfaces ancrées prouvées par rg à HEAD (hooks Claude ×4, Codex ×2) ; parité TSV runtime/template par copie (diff vide).
+- Next : revue critique de la couverture du rapport (moitié 2/2 du critère de sortie de review), puis réponse du mainteneur à la question V1 (collapse path).
+
 ## 2026-09-01 — recentrage veille technique
 - Intent : adopter et shipper la passe du 2026-08-25 restée non commitée — retrait de la piste D « Usages IA et fonctions de l'entreprise », prompt recentré sur trois pistes techniques (Claude, Codex, standards).
 - Fichiers/surfaces : docs/veille/WATCH_PROMPT.md (recentrage, −114 lignes nettes sur le delta global), README.md (2 lignes reformulées, couverture incidente journalisée côté product/readme-positioning), fiche mise en cohérence (titre, résumé, périmètre, invariants, décisions, contrats, validation, risques).

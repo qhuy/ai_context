@@ -38,9 +38,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "prompt recentré sur trois pistes techniques ; première exécution réelle à challenger"
+  step: "premier rapport réel produit (VEILLE-2026-09-01) ; revue critique de couverture restante"
   blockers: []
-  resume_hint: "Exécuter WATCH_PROMPT.md avec accès web, puis vérifier la qualité du delta technique, de l'état de parité Claude/Codex et du triage routé."
+  resume_hint: "Relire docs/veille/reports/VEILLE-2026-09-01.md en critique (couverture des trois pistes, qualité des ancrages) pour sortir de review ; question V1 (collapse path) en attente de décision mainteneur."
   updated: 2026-09-01
 ---
 
@@ -136,3 +136,4 @@ La fiche couvre le contrat récurrent de veille et son format de sortie. Chaque 
 - 2026-08-20 — Prompt étendu aux fonctions d'entreprise, aux handoffs, à la preuve de gain et aux expériences mesurables. Phase `review` conservée jusqu'à une première exécution réelle.
 - 2026-08-25 — Passe de recentrage rédigée dans le working tree (piste D retirée du prompt, README raccourci) mais restée non commitée et non journalisée pendant une semaine.
 - 2026-09-01 — Pivot confirmé par le mainteneur et shippé : la veille redevient purement technique (trois pistes), titre et fiche mis en cohérence, entrée append-only du 2026-08-20 restaurée dans `product/readme-positioning`. Id historique conservé, retrouvabilité par `keywords`.
+- 2026-09-01 — Premier rapport réel produit (`VEILLE-2026-09-01.md`) : 4 items retenus, verdict OPPORTUNITÉ mineure ; TSV rafraîchi (claude → evidence doc memory, cursor re-vérifié) avec miroir synchronisé. Reste la revue critique de couverture pour sortir de `review`.

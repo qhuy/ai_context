@@ -100,3 +100,9 @@
 ### Commit suggéré
 
 `docs(core): actualiser le support AGENTS.md de Copilot Code Review`
+
+## 2026-09-01 — couverture incidente (workflow/ecosystem-usage-watch, veille)
+
+- Refresh du TSV par le premier rapport de veille (`docs/veille/reports/VEILLE-2026-09-01.md`, item V1) : issue #6235 fermée **sans implémentation** ; la doc memory officielle (https://code.claude.com/docs/en/memory) écrit « Claude Code reads CLAUDE.md, not AGENTS.md » et documente l'import `@AGENTS.md` / le symlink comme pattern recommandé — notre shim est le pattern officiel.
+- Ligne `claude` : `checked_at=2026-09-01`, evidence → doc memory, note enrichie (`/import` ≥ v2.1.213 = copie one-time, pas une lecture native) ; statut **`pending` conservé** — le kill criterion du retrait de shim reste non atteint. Ligne `cursor` re-vérifiée (`checked_at=2026-09-01`). Miroir `template/.ai/native-context-support.tsv` synchronisé (diff vide).
+- Décision en attente côté mainteneur (question du rapport) : acter ou non le report sine die du collapse path.
