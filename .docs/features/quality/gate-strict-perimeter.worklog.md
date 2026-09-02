@@ -1,0 +1,18 @@
+# Worklog — quality/gate-strict-perimeter
+
+## 2026-09-02 — correctif du périmètre strict de la gate
+
+- Hypothèse vérifiée avant écriture : `template/.github/workflows/ai-context-check.yml.jinja` place les deux `--strict` dans un bloc `{% if adoption_mode == 'strict' %}` (lignes 114-125 du gabarit), alors que `template/.ai/workflows/quality-gate.md.jinja:19-20` les écrivait en dur. Aucun autre fichier de `template/.ai/` n'utilisait de conditionnelle `adoption_mode`.
+- Levier 1 — les deux lignes de Phase 1 rendent `--strict` seulement en `adoption_mode: strict`, avec un commentaire de ligne qui nomme le mode actif ; note ajoutée après le bloc pour dire que ces checks photographient le dépôt, pas la session.
+- Levier 2 — la Phase 3 prend en première étape `check-feature-docs.sh --strict <scope/id>`, bloquant dans tous les modes, formulation déjà employée par `feature-done.md:64,72` et `document-feature.md:217`.
+- Phase 4 : la ligne de rapport repo-wide passe en `✅ / ⚠️` hors mode strict et une ligne dédiée au check ciblé est ajoutée. Une règle non négociable interdit désormais de transformer un constat repo-wide en fail de session.
+- Parité runtime/template tenue à la main puis vérifiée par rendu Copier réel des deux profils : runtime identique au rendu `standard`, rendu `strict` conforme, aucun Jinja non résolu.
+- `.ai/quality/QUALITY_GATE.md` (et son gabarit) : la ligne « Complétude fiche » et la puce fraîcheur distinguent maintenant le ciblé bloquant avant DONE du repo-wide réservé à la CI source et à `adoption_mode: strict`.
+- Nouveau test `tests/unit/test-quality-gate-adoption-mode.sh` : garde statique toujours active, volets rendu et comportement court-circuités proprement si `copier` est absent (la CI ne l'installe pas).
+- Résidu connu : le repo source garde un strict repo-wide inconditionnel dans sa propre CI, donc une session locale ai_context peut désormais rendre GO sur un dépôt que la CI refuserait. Baseline du jour verte (`--strict` repo-wide `✅ PASS`), l'écart est ouvert mais non actif.
+
+## 2026-09-02 — corrections issues de la revue applicative
+
+- Finding major : la prose du rendu non strict promettait « jamais de fail repo-wide », faux pour une fiche `status: done` incomplète — `check-feature-docs.sh:201-202` (sections) et `:241` (placeholders) bloquent une fiche close même en mode par défaut. Reproduit sur le rendu `standard` : `❌ FAIL`, exit 1. Six emplacements précisés (note Phase 1, ligne de rapport Phase 4 en `✅ / ⚠️ / ❌`, règle non négociable, `QUALITY_GATE.md:62`, § Invariants et § Comportement attendu de cette fiche), sur les deux faces du miroir.
+- Test : troisième fixture `status: done` incomplète (`level: brief`, section Historique / décisions absente) — le mode par défaut doit échouer avec elle et repasser sans elle.
+- Finding minor : provenance des chiffres consommateur (19 fiches, 137 sections, 3 placeholders, 18 `draft`) explicitée dans la fiche et le CHANGELOG — mesures rapportées depuis `bobv2-cadrage`, non ré-exécutées depuis le repo source.

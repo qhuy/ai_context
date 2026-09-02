@@ -278,3 +278,7 @@
   de construire leurs listes. Aucune écriture repo-local n'est ajoutée.
 - Validation portée par `core/vcs-provider-abstraction` :
   `test-read-only-checks-contract` PASS.
+
+## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
+
+- `.ai/workflows/quality-gate.md` (+ gabarit) : conditionnement des deux `--strict` repo-wide sur `adoption_mode` et check ciblé en Phase 3. Contrat read-only intact : aucune commande mutante ajoutée, `check-features.sh --no-write` conservé, règle « aucun fix dans cette procédure » inchangée.

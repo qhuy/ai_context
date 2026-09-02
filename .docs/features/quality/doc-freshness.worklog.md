@@ -151,3 +151,7 @@
 - Décision : correction documentaire seulement ; garantie stable git+CI et logique de fraîcheur inchangées.
 - Validation : `check-dogfood-drift`, checks documentaires et smoke complet PASS.
 - Next : aucune action quality immédiate.
+
+## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
+
+- `.ai/quality/QUALITY_GATE.md:10,62` (+ gabarit) : la ligne « Complétude fiche » et la puce fraîcheur distinguent le check ciblé `--strict <scope/id>`, bloquant avant DONE, du run repo-wide `--strict` réservé à la CI source et à `adoption_mode=strict` (exception : les fiches `status: done` restent bloquantes en mode par défaut). Contrat freshness (`--staged`, `--worktree`, `--base/--head`) inchangé.

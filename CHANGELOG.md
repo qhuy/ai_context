@@ -4,6 +4,32 @@
 
 ### Corrigé
 
+- **Quality gate : les deux `--strict` repo-wide suivent `adoption_mode`, et la
+  complétude bloquante porte sur la fiche fermée** (`quality/gate-strict-perimeter`,
+  `.ai/workflows/quality-gate.md`). La Phase 1 de la procédure lançait
+  `check-feature-docs.sh --strict` et `check-feature-coverage.sh --strict` en dur,
+  repo-wide, alors que le gabarit CI place ces deux mêmes `--strict` dans un bloc
+  `adoption_mode == 'strict'` et que `.ai/quality/QUALITY_GATE.md` les rattachait
+  déjà à ce mode. Un dépôt en `adoption_mode: standard` héritait donc d'un
+  `❌ FAIL` de gate produit par l'état documentaire du dépôt, sans lien avec le
+  travail de la session : mesures rapportées le 2026-09-02 depuis un dépôt
+  consommateur, non ré-exécutées depuis le repo source — 19 fiches bloquantes — 137 sections manquantes, 3 placeholders, dont 18 fiches en
+  `status: draft` — quand le mode par défaut rendait `⚠️ PASS, 0 bloquant` sur
+  exactement le même ensemble. Le mode strict ne détectait rien de neuf ; il
+  promouvait en bloquant ce que le mode par défaut signale déjà.
+  Deux corrections appliquées ensemble : les `--strict` repo-wide de la Phase 1
+  sont conditionnés sur `adoption_mode`, et la Phase 3 — celle qui reçoit déjà le
+  `<scope/id>` de la gate — prend en première étape `check-feature-docs.sh
+  --strict <scope/id>`, bloquant dans tous les modes. Le conditionnement seul
+  laissait le symptôme entier en `adoption_mode: strict` ; le ciblage seul
+  laissait vivre la contradiction avec la CI.
+  `check-feature-docs.sh` n'est pas assoupli : il détecte de vrais défauts, qui
+  restent bloquants pour la clôture de leur propre fiche, et une fiche
+  `status: done` incomplète reste bloquante même en mode par défaut (contrat
+  inchangé du script : une fiche close doit être complète). Rien à faire côté
+  consommateur au-delà de `copier update` ; un dépôt en `adoption_mode: strict`
+  garde son strict repo-wide, inchangé.
+
 - **Checkpoint du témoin de fraîcheur : balayage des résidus abandonnés**
   (`_lib.sh`, `feature_index_is_fresh`). Le mécanisme introduit en 1.1.3 crée un
   `mktemp` à côté du témoin puis le renomme ou le supprime sur chaque branche de

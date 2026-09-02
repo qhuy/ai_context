@@ -1,0 +1,125 @@
+---
+id: gate-strict-perimeter
+scope: quality
+title: Périmètre des checks stricts de la quality gate
+keywords:
+  - la gate échoue sur des fiches que je ne touche pas
+  - FAIL hérité du dépôt et non du travail de la session
+  - strict repo-wide sur un projet en adoption standard
+  - bloquer seulement sur la fiche que je ferme
+  - adoption_mode standard mais gate stricte
+  - divergence entre la CI et la procédure locale
+status: active
+type: feature
+description: "Les deux checks stricts repo-wide de la quality gate suivent adoption_mode comme le gabarit CI ; la complétude bloquante porte sur la fiche que la session ferme, pas sur l'état hérité du dépôt."
+depends_on:
+  - quality/ci-guard
+  - quality/read-only-checks-contract
+touches:
+  - .ai/workflows/quality-gate.md
+  - template/.ai/workflows/quality-gate.md.jinja
+  - .ai/quality/QUALITY_GATE.md
+  - template/.ai/quality/QUALITY_GATE.md.jinja
+  - tests/unit/test-quality-gate-adoption-mode.sh
+  - .docs/features/quality/gate-strict-perimeter.md
+  - .docs/features/quality/gate-strict-perimeter.worklog.md
+touches_shared:
+  - CHANGELOG.md
+product: {}
+external_refs: {}
+doc:
+  level: standard
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: false
+    rollout: false
+    observability: false
+progress:
+  phase: review
+  step: "correctif template + test de régression verts ; rendu standard et strict vérifiés par copier"
+  blockers: []
+  resume_hint: "lancer aic-ship : quality gate puis commit fix(quality) ; vérifier ensuite chez le consommateur que la gate rendue ne FAIL plus"
+  updated: 2026-09-02
+---
+
+# Périmètre des checks stricts de la quality gate
+
+## Résumé
+
+La Phase 1 de `.ai/workflows/quality-gate.md` lançait `check-feature-docs.sh --strict` et `check-feature-coverage.sh --strict` en dur, repo-wide, alors que le gabarit CI conditionne ces deux mêmes `--strict` sur `adoption_mode == 'strict'`. Un dépôt consommateur en `adoption_mode: standard` héritait donc d'un `❌ FAIL` de gate produit par l'état documentaire du dépôt, indépendant du travail de la session. Deux corrections : les `--strict` repo-wide de la Phase 1 suivent désormais `adoption_mode`, et la complétude bloquante passe par le check ciblé sur la fiche fermée, déjà connu de la Phase 3.
+
+## Objectif
+
+Une gate doit rendre un verdict sur le travail de la session, pas sur la dette du dépôt. Mesures rapportées le 2026-09-02 par le mainteneur du consommateur `bobv2-cadrage` (`_commit: v1.1.3`, `adoption_mode: standard`), non ré-exécutées depuis le repo source qui n'a pas accès à ce dépôt : `bash .ai/scripts/check-feature-docs.sh --strict` rendait `❌ FAIL` sur 19 fiches bloquantes — 137 sections manquantes et 3 placeholders, dont 18 fiches en `status: draft` — quand le même script en mode par défaut rendait `⚠️ PASS, 0 bloquant` sur exactement le même ensemble. Le mode strict ne détectait rien de neuf : il promouvait en bloquant ce que le mode par défaut signale déjà. Toute session, quel que soit son scope, héritait de ce FAIL.
+
+L'incohérence était interne au rendu : `.github/workflows/ai-context-check.yml` lançait ces deux checks **sans** `--strict` en `standard` (le renfort strict vit dans un bloc `{% if adoption_mode == 'strict' %}` du gabarit), et `.ai/quality/QUALITY_GATE.md` rattachait déjà les deux `--strict` à « `adoption_mode=strict` côté template ». Seul `quality-gate.md` n'était pas conditionné.
+
+## Périmètre
+
+Inclus : la Phase 1, la Phase 3 et le rapport de Phase 4 de la procédure `quality-gate`, sur les deux faces du miroir runtime/template, plus la ligne correspondante de `.ai/quality/QUALITY_GATE.md`.
+
+Hors périmètre :
+- `check-feature-docs.sh` lui-même, dont le mode strict n'est pas assoupli — il détecte de vrais défauts, y compris 3 placeholders chez le consommateur, qui doivent rester bloquants pour la clôture de leur propre fiche ;
+- le gabarit CI, déjà correct et pris comme référence d'alignement ;
+- l'absence de lecture de `type:` par `check-feature-docs.sh` alors que `.ai/schema/feature.schema.json` en fait un champ requis à quatre natures — aucune règle ne prescrit aujourd'hui de sections différenciées par nature, et ce point ne pesait que 2 des 19 fiches bloquantes du consommateur. Sujet distinct, non traité ici.
+
+## Invariants
+
+- Les deux checks stricts repo-wide de la Phase 1 sont conditionnés sur `adoption_mode`, sur la même clause que le gabarit CI. Un mode d'adoption ne se contredit pas d'un fichier à l'autre.
+- La complétude de la fiche fermée reste bloquante dans tous les modes d'adoption : la clause « pas de `status: done` sans check ciblé vert » de `.ai/workflows/feature-done.md` n'est pas affaiblie.
+- Hors `adoption_mode: strict`, un constat repo-wide ne devient un fail que pour une fiche `status: done` incomplète — contrat de `check-feature-docs.sh` (sections et placeholders d'une fiche close toujours bloquants, lignes 201-202 et 241), volontairement non assoupli.
+- Le runtime dogfoodé reste identique au rendu Copier du profil `standard`, condition vérifiée par `check-dogfood-drift.sh`.
+
+## Décisions
+
+Les deux leviers sont appliqués ensemble, et non l'un ou l'autre. Le conditionnement seul faisait disparaître le symptôme en `standard` mais le laissait entier en `strict`, où une session ne pouvait toujours pas fermer sa fiche sans hériter du dépôt. Le ciblage seul laissait vivre la contradiction avec la CI.
+
+Le check ciblé est placé en Phase 3 plutôt que dans le bloc Bash de la Phase 1 : c'est la phase qui reçoit déjà l'argument scope de la gate, et l'invocation ciblée `--strict` y devient la première étape, alignée sur la formulation déjà utilisée par `.ai/workflows/feature-done.md` et `.ai/workflows/document-feature.md`.
+
+Le repo source ai_context garde, lui, un strict repo-wide inconditionnel dans sa propre CI (`.github/workflows/ai-context-check.yml`) : un mainteneur du template n'a pas les mêmes obligations qu'un consommateur, et cette CI reste le filet contre une fiche non conforme committée depuis une session locale devenue non stricte.
+
+## Comportement attendu
+
+- `adoption_mode` autre que `strict` : la Phase 1 lance les deux checks en mode par défaut. Une fiche legacy `draft`/`active` incomplète ou un orphelin hérité y apparaît en `⚠️` et ne fait pas échouer la gate ; une fiche `status: done` incomplète reste `❌` (contrat du script) : compléter la fiche ou la rétrograder.
+- `adoption_mode: strict` : la Phase 1 lance les deux checks en `--strict` repo-wide, contrat assumé de ce mode et identique à celui de la CI.
+- Gate invoquée avec un scope : la Phase 3 lance `check-feature-docs.sh --strict` sur la fiche visée, bloquant quel que soit le mode.
+- Le rapport de Phase 4 distingue la ligne repo-wide (statut `⚠️` hors mode strict, `❌` réservé à une fiche `done` incomplète) de la ligne ciblée sur la fiche fermée (statut `❌` si la fiche est incomplète).
+
+## Contrats
+
+Procédure : `.ai/workflows/quality-gate.md`, Phases 1, 3 et 4.
+
+Commandes rendues en Phase 1 hors mode strict :
+
+```bash
+bash .ai/scripts/check-feature-docs.sh
+bash .ai/scripts/check-feature-coverage.sh
+```
+
+Commande bloquante de Phase 1 en `adoption_mode: strict`, et commande ciblée de Phase 3 dans tous les modes :
+
+```bash
+bash .ai/scripts/check-feature-docs.sh --strict
+bash .ai/scripts/check-feature-docs.sh --strict quality/gate-strict-perimeter
+```
+
+Le paramètre de ciblage est celui documenté par le script lui-même (`.ai/scripts/check-feature-docs.sh:13`, résolution du chemin cible aux lignes 171-183) ; `check-feature-coverage.sh` n'accepte, lui, qu'un mode et reste donc repo-wide par construction.
+
+## Validation
+
+`bash tests/unit/test-quality-gate-adoption-mode.sh` — vert. Trois volets :
+
+1. garde statique sur les deux faces du miroir : aucune ligne `check-feature-docs|coverage.sh --strict` inconditionnelle en Phase 1, présence du check ciblé, présence de la clause `adoption_mode` dans le gabarit ;
+2. rendu Copier des profils `standard` et `strict` : le premier sans `--strict` repo-wide, le second avec, sans Jinja non résolu ;
+3. comportement sur le rendu `standard` porteur d'une fiche `status: draft` incomplète et d'une fiche conforme : la commande de Phase 1 passe, `--strict` repo-wide échoue — le symptôme du consommateur est bien reproduit — le ciblé refuse la fiche incomplète et accepte la complète ; puis, une fiche `status: done` incomplète ajoutée, la même commande de Phase 1 échoue (exit 1), ce qui verrouille l'exception `done` du contrat.
+
+Drift dogfood : rendu Copier `standard` du 2026-09-02 comparé au runtime, `.ai/workflows/quality-gate.md` et `.ai/quality/QUALITY_GATE.md` identiques au rendu.
+
+Baseline repo source au même jour, inchangée par le correctif : `check-feature-docs.sh --strict` `✅ PASS`, `check-feature-coverage.sh --strict` 122 fichiers scannés, 0 orphelin.
+
+## Historique / décisions
+
+- 2026-09-02 — Symptôme remonté depuis `bobv2-cadrage` avec mesures des deux modes du check et relevé de l'incohérence interne au rendu. Hypothèse « gabarit CI conditionné, `quality-gate.md` non conditionné » confirmée par lecture des deux gabarits avant toute écriture. Correctif : conditionnement plus ciblage, test de régression, précision de `.ai/quality/QUALITY_GATE.md` sur la frontière entre bloquant ciblé et repo-wide.
+- 2026-09-02 — Revue applicative (`aic-review`) : la prose promettait « jamais de fail repo-wide hors strict », faux pour une fiche `status: done` incomplète (reproduit sur le rendu `standard` : `❌ FAIL`, exit 1). Six emplacements précisés, exception `done` verrouillée par un troisième fixture du test ; provenance des chiffres consommateur explicitée.

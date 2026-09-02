@@ -131,3 +131,7 @@ Source session : automation veille-techno
   hooks/CI. Aucun format ni contrôle de configuration agent n'est modifié.
 - Validation portée par `core/vcs-provider-abstraction` : E2E TFVC et
   `check-agent-config` PASS.
+
+## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
+
+- `.ai/workflows/quality-gate.md` (+ gabarit) : Phase 1 — `check-feature-docs.sh` et `check-feature-coverage.sh` ne portent `--strict` qu'en `adoption_mode: strict` ; Phase 3 — check ciblé `--strict <scope/id>` en première étape. `check-agent-config.sh` et sa ligne de rapport inchangés.
