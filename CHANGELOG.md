@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Repli lexical documentaire borné après le Feature Mesh**
+  (`core/feature-intent-retrieval`). `docs-search.sh` cherche d'abord dans le
+  corps des fiches, puis dans le reste de `docs_root` et les racines explicites
+  de `context.retrieval.additional_roots`, y compris cachées. Il retourne des
+  extraits avec lignes, les racines parcourues et des états distincts pour
+  résultats, vide complet, erreur et recherche partielle/tronquée. Les
+  consignes communes, `feature-new`, `document-feature` et les quatre workflows
+  `aic-frame` imposent désormais cette séquence avant une lecture de code ou la
+  proposition d'une nouvelle fiche. L'overlay projet peut remplacer la liste
+  générique sans être scaffoldé ni écrasé par Copier.
+
 ### Modifié
 
 - **Réponses adaptées au besoin et questions expliquées une par une**

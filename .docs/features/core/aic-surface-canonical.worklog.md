@@ -378,6 +378,11 @@
 - Fichiers modifiés :
   - PROJECT_STATE.md
 
+## 2026-09-07 — couverture incidente (core/feature-intent-retrieval)
+
+- Le manifeste de surface reconnaît la nouvelle clé effectivement lue `context.retrieval.additional_roots`.
+- Aucun nouveau dispatcher public : `docs-search.sh` reste un outil interne prescrit par `.ai/index.md`.
+
 ## 2026-09-07 — HANDOFF depuis workflow/agent-behavior
 
 - Les messages des workflows publics `aic-*` sont alignés sur la restitution adaptative dans les surfaces Claude/Codex et templates.

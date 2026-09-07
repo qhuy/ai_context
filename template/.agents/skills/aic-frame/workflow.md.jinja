@@ -29,6 +29,15 @@ On-demand seulement :
 
 Ne pas précharger le reste.
 
+Avant de décider s'il faut reprendre ou créer une feature, appliquer la
+recherche progressive définie dans `.ai/index.md` : Feature Mesh par
+`features-search.sh`, corps des fiches par `docs-search.sh --stage features`
+si les candidats sont absents ou insuffisants, puis autres racines configurées
+par `--stage other-docs` si nécessaire. Lire les extraits avant les documents
+complets. Distinguer documentation suffisante, notes partielles et rien trouvé
+dans le périmètre recherché ; une erreur ou une troncature reste une recherche
+incomplète.
+
 ## NIVEAU DE CADRAGE
 
 Choisir automatiquement un niveau `low | standard | high`, sauf choix humain explicite. Le conserver et le justifier dans l'artefact ; l'expliquer en mots courants dans le message seulement s'il aide à décider.
@@ -181,6 +190,7 @@ inapplicable ; ne jamais omettre une preuve ou une décision requise.
 - Pas de code dans ce skill.
 - Pas de liste neutre : prendre position.
 - Pas de création de fiche sans confirmation humaine explicite.
+- Pas de proposition de nouvelle fiche avant la recherche progressive d'une fiche existante à compléter.
 - Si `route=feature`, proposer `scope/id`, titre, `depends_on`, `touches`, puis attendre confirmation avant `.ai/workflows/feature-new.md`.
 - L'id proposé nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée. Si l'id change après la confirmation — correction utilisateur ou auto-correction, même livrée avec un `go` — re-présenter `ancien id → nouvel id` avec justification et attendre une nouvelle confirmation avant création.
 - Si le cadrage révèle un blocage de compréhension, choisir `route=diagnose` et basculer vers le format `aic-diagnose`.

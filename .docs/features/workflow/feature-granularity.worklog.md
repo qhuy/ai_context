@@ -59,3 +59,9 @@ docs(workflow): formaliser la granularité des fiches feature
 
 ## 2026-09-01 — couverture incidente (workflow/feature-id-naming-guard)
 - La clause post-go de `feature-new` Phase 2 (propriété `feature-id-naming-guard`) est élargie aux éléments structurants de la proposition (scope, périmètre, touches). La règle anti fourre-tout reste inchangée.
+
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- `feature-new` remplace la lecture du dossier par une recherche progressive et un contrôle exact du chemin.
+- Décision : compléter une fiche existante lorsque son objectif et son DONE correspondent ; la granularité anti fourre-tout reste inchangée.
+- Validation ciblée : `test-context-retrieval-guidance.sh` PASS. Retour au scope primaire `core` pour la gate complète.

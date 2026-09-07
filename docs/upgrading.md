@@ -2,6 +2,39 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
+## v1.2.0 → prochaine version — repli lexical documentaire
+
+La prochaine mise à jour ajoute un repli ciblé après `features-search.sh`. Il
+retrouve un terme présent seulement dans le corps d'une fiche, puis cherche dans
+les autres documents configurés sans élargir le Pack A ni parcourir la racine du
+dépôt sans borne.
+
+Après publication de la version :
+
+```bash
+copier update --conflict=rej
+bash .ai/scripts/docs-search.sh --json --stage features --term <terme>
+```
+
+Par défaut, aucune racine métier supplémentaire n'est ajoutée. Si un projet
+conserve des release notes, audits ou décisions hors de son `docs_root`, il peut
+créer ou compléter son fichier project-owned `.ai/project/config.yml` :
+
+```yaml
+context:
+  retrieval:
+    additional_roots:
+      - architecture/decisions
+      - .internal/audits
+```
+
+Une clé projet présente remplace entièrement la liste générique ; `[]` la
+désactive. `copier update` préserve `.ai/project/**`. Relire les éventuels
+`.rej`, en particulier pour `.ai/index.md`, `.ai/config.yml`, `feature-new`,
+`document-feature` et les workflows `aic-frame`. Rollback : retirer les racines
+locales devenues inutiles puis revenir à la version précédente par Copier ;
+aucune donnée ni fiche feature n'est migrée.
+
 ## v1.1.2 → v1.1.3 — pertinence et coût de la recherche intentionnelle
 
 La v1.1.3 recommandée est un correctif : le schéma public de

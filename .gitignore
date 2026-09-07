@@ -7,3 +7,4 @@ __pycache__/
 !/docs/benchmarks/runs/.gitkeep
 .claude/scheduled_tasks.lock
 .claude/*.lock
+.claude/worktrees/

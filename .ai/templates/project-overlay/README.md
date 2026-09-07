@@ -82,6 +82,24 @@ Sous-routage intra-scope vers feuilles (charger uniquement sur match de path).
 
 Jamais figer de l'état volatile en prose : il serait périmé au prochain sprint.
 
+### Racines documentaires complémentaires
+
+Un projet dont les notes durables vivent hors de son `docs_root` peut déclarer
+des dossiers supplémentaires dans `.ai/project/config.yml` :
+
+```yaml
+context:
+  retrieval:
+    additional_roots:
+      - architecture/decisions
+      - .internal/audits
+```
+
+Ces chemins sont relatifs à la racine du dépôt. `docs-search.sh` les parcourt
+explicitement après le Feature Mesh et le reste de `docs_root`, y compris s'ils
+sont cachés. La clé projet remplace la liste générique de `.ai/config.yml` ; une
+liste vide la désactive. Le template ne crée pas ce fichier projet.
+
 ## Règles de chargement
 
 - `.ai/project/index.md` est la seule entrée projet.
@@ -89,6 +107,7 @@ Jamais figer de l'état volatile en prose : il serait périmé au prochain sprin
 - Les feuilles internes au scope (`conventions.md`, etc.) ne sont chargées que si l'index scope les pointe explicitement.
 - `.ai/project/**` est project-owned : `copier update` ne doit ni supprimer ni écraser ce dossier.
 - Un repo sans overlay garde le comportement actuel — aucune erreur, aucun bruit.
+- Les racines documentaires déclarées sont bornées à des dossiers réels du dépôt ; la racine du dépôt, les globs et les liens symboliques sont refusés.
 
 ## Migration
 

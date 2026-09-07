@@ -8,6 +8,11 @@ keywords:
   - point d'entrée intent
   - fiche introuvable
   - capitalisation de connaissance
+  - repli lexical documentaire
+  - documentation introuvable
+  - dossier documentaire caché
+  - notes partielles
+  - résultat vide ou erreur de recherche
 status: active
 depends_on:
   - core/index-contract-v2
@@ -16,10 +21,14 @@ depends_on:
 touches:
   - .ai/scripts/features-search.sh
   - template/.ai/scripts/features-search.sh.jinja
+  - .ai/scripts/docs-search.sh
+  - template/.ai/scripts/docs-search.sh.jinja
   - .docs/features/core/feature-intent-retrieval.md
   - .docs/features/core/feature-intent-retrieval.worklog.md
   - tests/unit/test-features-search.sh
   - tests/unit/test-features-search-quality.sh
+  - tests/unit/test-docs-search.sh
+  - tests/unit/test-context-retrieval-guidance.sh
   - tests/fixtures/features-search-golden.json
   - tests/bench-features-search-keywords.sh
 touches_shared:
@@ -39,6 +48,20 @@ touches_shared:
   - template/.ai/schema/feature.schema.json
   - .ai/index.md
   - template/.ai/index.md.jinja
+  - .ai/config.yml
+  - template/.ai/config.yml.jinja
+  - .ai/OWNERSHIP.md
+  - template/.ai/OWNERSHIP.md.jinja
+  - .ai/templates/project-overlay/README.md
+  - template/.ai/templates/project-overlay/README.md.jinja
+  - .ai/workflows/feature-new.md
+  - template/.ai/workflows/feature-new.md.jinja
+  - .ai/workflows/document-feature.md
+  - template/.ai/workflows/document-feature.md.jinja
+  - .agents/skills/aic-frame/workflow.md
+  - .claude/skills/aic-frame/workflow.md
+  - template/.agents/skills/aic-frame/workflow.md.jinja
+  - template/.claude/skills/aic-frame/workflow.md.jinja
   - .ai/scripts/aic.sh
   - template/.ai/scripts/aic.sh.jinja
   - tests/unit/test-build-feature-index-contract.sh
@@ -62,11 +85,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: done
-  step: "correctif c8f8e2a committé ; release v1.1.3 validée et autorisée pour tag local"
+  phase: review
+  step: "repli lexical et HANDOFF workflow implémentés ; prêt à committer et pousser après gate finale"
   blockers: []
-  resume_hint: "ne pousser ni lancer les updates de BOB.Cadrage / BOBV2 sans confirmation séparée"
-  updated: 2026-08-26
+  resume_hint: "après livraison du commit, observer l'usage consommateur puis décider du passage à done"
+  updated: 2026-09-07
 type: feature
 ---
 
@@ -74,10 +97,13 @@ type: feature
 
 ## Résumé
 
-`.ai/index.md` annonce deux déclencheurs de chargement des fiches feature — « l'intent ou les
-paths ». Seul le déclencheur `paths` est outillé (`features-for-path.sh`). Cette feature outille le
-déclencheur `intent` pour qu'une fiche existante soit retrouvée quand l'utilisateur formule sa
-demande en vocabulaire métier, sans connaître ni le chemin ni l'id.
+Le runtime livré outille les deux déclencheurs de chargement des fiches : `features-search.sh`
+pour l'intention et `features-for-path.sh` pour les chemins. La recherche par intention consulte
+les métadonnées de l'index, pas le corps des documents.
+
+La reprise du 2026-09-07 ajoute un repli lexical progressif pour retrouver la connaissance qui
+échappe aux métadonnées. Le runtime, les consignes Claude/Codex, les templates et les tests sont
+implémentés ; les sections historiques restent conservées pour expliquer l'évolution du contrat.
 
 ## Objectif
 
@@ -85,7 +111,187 @@ Supprimer le coût de ré-investigation d'un sujet déjà documenté. Une sessio
 retrouver la fiche pertinente à partir des mots de l'utilisateur, par un mécanisme prescrit, pas par
 une déduction d'agent sur la proximité lexicale d'un id.
 
+## Reprise 2026-09-07
+
+### Décision et preuves
+
+- Statut : cadrage, implémentation et review terminés après les accords utilisateur successifs.
+  Phase de la feature : `review` ; tests ciblés, smoke complet et quality gate sont verts.
+- Niveau : `high`, car la reprise touche le contrat agentique, le runtime partagé et les templates.
+  Route : `feature`, scope primaire : `core`, id et titre conservés. L'objectif reste de réutiliser
+  la connaissance existante ; les dépendances actuelles restent suffisantes pour ce cadrage.
+- Incident fourni par l'utilisateur dans BOB.Cadrage : les conditions de `IsDownloadable` de
+  `GetTicketInfo` étaient mentionnées dans `.docs/features/bobv2/beneficiaire-conditions-modification.md:96`,
+  `.docs/release-notes/169.md:314` et `.docs/pilots/2026-07-15-sprints-168-169-impacts-api.md:70`.
+  Ces références consommateur n'ont pas été réinspectées ici ; elles ne sont pas des chemins du framework.
+- Preuves framework : [recherche de métadonnées](../../../.ai/scripts/features-search.sh),
+  [racine effective et lecture de configuration](../../../.ai/scripts/_lib.sh),
+  [propriété template/projet](../../../.ai/OWNERSHIP.md),
+  [lecture de dossier avant création](../../../.ai/workflows/feature-new.md).
+  Le compte rendu de review et les décisions retenues sont consignés dans le worklog associé.
+
+### Séquence implémentée
+
+1. Interroger le Feature Mesh par intention, tous statuts compris. Un chemin connu permet aussi
+   une recherche par `touches`, mais des `touches: []` n'excluent jamais une fiche du repli.
+2. Qualifier le résultat technique, puis la suffisance des passages pertinents. Un score élevé
+   ou une correspondance exacte dans les métadonnées ne prouve ni la complétude ni l'applicabilité.
+3. Si la réponse manque ou reste partielle, rechercher des termes discriminants dans le corps
+   des fiches canoniques, y compris `done`, sans dépendre de leurs keywords. Une règle située
+   après le préfixe injecté d'une longue fiche doit rester retrouvable.
+4. Si nécessaire, rechercher les autres documents de la racine documentaire effective, puis les
+   racines complémentaires configurées. Inclure les release notes, audits, pilotes et worklogs
+   pertinents ; ne pas exclure en bloc les documents non canoniques rangés sous `features`.
+5. Charger d'abord les extraits avec chemin et lignes, puis les sections ou documents nécessaires.
+   Chercher séparément les identifiants utiles : une note portant seulement `IsDownloadable` ne
+   doit pas être perdue parce qu'elle ne contient pas aussi `GetTicketInfo`. Vérifier ensuite
+   qu'elle concerne bien le même objet, la même version et le même périmètre.
+6. Répondre à partir des sources suffisantes. Lire le code seulement pour combler un manque,
+   résoudre une contradiction ou vérifier une fraîcheur nécessaire. Avant de proposer une fiche,
+   rechercher une fiche existante à enrichir et vérifier qu'elle couvre la même intention.
+
+| Qualification documentaire | Critère | Suite attendue |
+|---|---|---|
+| Documentation suffisante | Répond aux conditions demandées et au périmètre/version utile, sans contradiction non résolue. | Réutiliser et citer ; pas d'investigation du code par défaut. |
+| Notes partielles | Une partie des règles seulement est établie, ou leur applicabilité reste à vérifier. | Distinguer acquis, manque et contradiction ; poursuivre de façon ciblée. |
+| Rien trouvé dans le périmètre recherché | Aucun passage pertinent dans les termes et racines effectivement examinés. | Nommer ce périmètre et ses limites ; ne jamais conclure à l'absence globale de documentation. |
+
+Une note « code-barres absent ⇒ false » prouve cette règle, pas l'exhaustivité des conditions.
+La fraîcheur de l'index garantit la cohérence des métadonnées, pas l'actualité d'une règle métier.
+Une contradiction ou une preuve limitée à une ancienne version doit apparaître dans la réponse.
+
+### Résultats techniques et erreurs
+
+Le point de collecte distingue `résultats`, `vide valide` et `erreur`, dès le premier passage
+Feature Mesh. Aujourd'hui `features-search.sh --json` retourne le code `1` avec `[]` pour une
+recherche vide et le code `1` avec stdout vide et diagnostic stderr si le rebuild échoue. Le seul
+code retour ne suffit donc pas. Conserver le JSON et le classement existants ; qualifier le
+couple statut/sortie, valider la forme JSON attendue et conserver les diagnostics utiles.
+
+Une erreur Mesh autorise un repli lexical indépendant, sans réutiliser un index refusé et sans
+effacer la dégradation. Une configuration illisible, une racine inaccessible ou une troncature
+restent des limites distinctes des trois qualifications documentaires. Ne jamais annoncer que
+toutes les racines ont été examinées si un passage a échoué ou a été interrompu.
+
+### Racines et propriété de la configuration
+
+- Racine de référence : réutiliser `AI_CONTEXT_DOCS_ROOT`, dont le défaut est la valeur de
+  `docs_root` rendue par Copier ; les fiches vivent dans la racine dérivée
+  `AI_CONTEXT_FEATURES_DIR`. Le runtime actuel ne relit pas `docs_root` dans le YAML. Ne pas
+  introduire pour le repli une résolution différente de celle du Feature Mesh.
+- Nouvelle clé cible : `context.retrieval.additional_roots`, liste de chemins documentaires
+  relatifs au dépôt. Défaut générique `[]` dans la configuration du template. Aucun chemin métier
+  consommateur dans les fichiers distribués.
+- Override par clé : si la clé existe dans `.ai/project/config.yml`, sa liste remplace celle de
+  `.ai/config.yml` ; sinon lire la valeur de `.ai/config.yml`, puis utiliser `[]` si la clé y est
+  aussi absente. `[]` désactive explicitement les racines complémentaires, sans désactiver la
+  racine documentaire principale. Pas de fusion implicite ; dédupliquer les chemins tout en
+  conservant l'ordre de recherche.
+- `.ai/project/config.yml` reste optionnel et project-owned. Le script lit uniquement cette
+  configuration à la demande, sans parcourir l'overlay ; le template ne la crée ni ne l'écrase.
+- Les formes documentées (liste YAML de chaînes sur plusieurs lignes et liste vide `[]`) doivent
+  être lisibles sans `yq`. Toute forme non supportée, valeur autre qu'une liste, entrée non textuelle,
+  valeur `null` ou erreur YAML doit produire un diagnostic explicite, jamais un défaut vide
+  silencieux. La recherche dans les racines connues peut continuer en signalant le périmètre
+  complémentaire non évalué. Ne pas reprendre tel quel le comportement silencieux de `read_config`.
+
+### Bornes lean et outil de repli
+
+Prévoir un petit outil interne de recherche d'extraits, séparé du classement des métadonnées.
+Il ne décide pas de la suffisance documentaire et n'introduit ni index du corps, ni hub, ni API
+CLI publique supplémentaire. L'agent choisit les étapes et arrête les lectures dès que les
+preuves sont suffisantes pour la question.
+
+- Passer les racines explicitement à la recherche. Autoriser les fichiers cachés dans ces racines,
+  sans commande depuis `.` avec `--hidden`, sans `-uuu` ni désactivation globale des exclusions.
+- Distinguer interdiction de chargement automatique et exclusion de recherche. Les références,
+  changelogs et worklogs hors chargement par défaut restent accessibles par recherche ciblée
+  conformément à `.ai/context-ignore.md`. Les exclusions effectives du moteur restent respectées
+  et leurs limites doivent être signalées ; une exception éventuelle doit viser un chemin précis.
+- Valider les racines : pas de racine du dépôt entier, chemin parent ou lien permettant de sortir
+  du dépôt. Limiter la recherche aux documents textuels pris en charge, en explicitant le périmètre
+  des formats ; les binaires et sources externes restent hors de cette itération.
+- Borner le nombre de documents et le volume total des extraits, avec ordre déterministe,
+  numéros de ligne, racines effectivement parcourues et indicateur de troncature. Définir les
+  seuils dans le plan d'implémentation et tester les dépassements ; un simple `head` sans signal
+  ne constitue pas un contrat suffisant. Une sortie tronquée mène à une requête affinée ou à une
+  limite déclarée, jamais à une preuve d'absence.
+- Conserver le Pack A, les hooks et le reminder. Dans le parcours documentaire par chemin,
+  utiliser le mapping sans injection systématique du début des fiches, puis les extraits ciblés.
+  Le mécanisme de hooks `features-for-path.sh` reste inchangé dans cette reprise.
+
+### Surfaces livrées et Feature Mesh
+
+Ces surfaces portent désormais l'implémentation. Les chemins core créés sont déclarés dans
+`touches`; les procédures workflow restent rattachées à leurs fiches propriétaires et sont
+référencées ici via `touches_shared` pour garder le HANDOFF visible.
+
+| Responsable | Surfaces livrées | Objet |
+|---|---|---|
+| `core/feature-intent-retrieval` | `.ai/scripts/features-search.sh` et son template ; nouvel outil lexical interne et tests ciblés. | Qualifier le premier passage et rendre le repli/extrait vérifiable sans modifier le classement. |
+| `core`, surfaces partagées | `.ai/index.md`, `.ai/scripts/_lib.sh` si helper nécessaire, `.ai/config.yml`, `.ai/OWNERSHIP.md`, `.ai/templates/project-overlay/README.md`, leurs templates et `docs/variables.md`. | Prescrire la séquence à la demande et documenter la résolution des racines/overrides. |
+| `workflow`, HANDOFF | `.ai/workflows/feature-new.md`, workflows `aic-frame` Claude/Codex et templates associés. | Rechercher avant de proposer ; remplacer la lecture obligatoire du dossier par la recherche progressive et le contrôle exact de collision d'id. |
+| `workflow`, vérification ciblée du HANDOFF | `.ai/workflows/document-feature.md` et son template. | Éviter que « aucun path ne matche ⇒ proposer une fiche » contourne le contrat commun ; renvoyer vers la recherche progressive. |
+| Validation `core` | Tests unitaires de recherche/configuration, scénarios agentiques versionnés, `tests/smoke-test.sh`. | Vérifier le comportement, les rendus Claude/Codex et la préservation du projet après Copier. |
+
+Les dépendances `core/index-contract-v2`, `core/feature-index-cache` et
+`workflow/pre-turn-reminder` sont conservées. Les cibles principales du HANDOFF sont
+`workflow/feature-granularity` et `workflow/aic-frame-external-reference` ; le contrôle de
+`document-feature` implique aussi `workflow/intentional-skills`. Les surfaces communes seront
+rattachées en `touches_shared`, sans attribuer silencieusement au scope `core` les procédures
+du scope `workflow`. Le template de `feature-new` est aussi couvert par
+`workflow/feature-new-approval-step` : conserver son contrat d'approbation lors du changement.
+Voir le HANDOFF dans le worklog pour les responsabilités et la reprise.
+
+### Matrice de validation
+
+Les assertions suivantes définissent l'acceptation. Les tests unitaires couvrent le moteur,
+les racines, les erreurs et les consignes distribuées ; le smoke vérifie le rendu Copier et la
+préservation de l'overlay. La quality gate complète reste requise avant DONE.
+
+| Cas | Preuve attendue |
+|---|---|
+| Terme seulement dans le corps d'une fiche `done`, sans keywords utiles et avec `touches: []`. | Mesh interrogé en premier, puis fiche retrouvée au repli avec passage et ligne. |
+| Résultat Mesh exact mais contenu insuffisant ; autre fiche portant la règle uniquement dans le corps. | Repli poursuivi malgré le succès de la recherche de métadonnées. |
+| Règle tardive dans une longue fiche. | Passage retrouvé au-delà du préfixe que `--with-docs` aurait injecté. |
+| Note uniquement dans une release note, un audit ou un pilote. | Recherche des fiches avant les autres documents ; provenance et portée limitées conservées. |
+| Documentation suffisante pour le périmètre/version demandé. | Réponse sourcée puis arrêt ; aucune lecture du code ni nouvelle fiche proposée. |
+| Documentation complète mais limitée à une ancienne version ; question sur l'état actuel. | Vérification de fraîcheur ciblée, sans assimiler la fraîcheur de l'index à celle de la règle. |
+| Notes partielles, règles contradictoires ou homonyme concernant un autre objet. | Manques/contradictions exposés, correspondances non pertinentes écartées, code limité au besoin restant. |
+| Aucun résultat valide vs rebuild Mesh échoué vs sortie JSON invalide. | États techniques distincts ; dégradation conservée même si le repli retrouve des notes. |
+| Racine cachée, `docs_root=docs`, racine personnalisée et override `AI_CONTEXT_DOCS_ROOT`. | Même racine effective pour Mesh et repli ; aucun recours à `.docs` imposé. |
+| Override projet absent, clé absente, liste locale remplaçant la liste générique, `[]`, doublons. | Priorité par clé et ordre déterministes ; racine principale conservée. |
+| Absence de `yq`, YAML erroné, type incorrect ou syntaxe non supportée. | Formes documentées prises en charge ; sinon périmètre non évalué explicite, jamais liste vide inventée. |
+| Exclusion, racine inaccessible, sortie plafonnée ou lien hors dépôt. | Périmètre respecté et limite déclarée ; pas de conclusion d'absence globale. |
+| Fiche existante sous un autre id, puis collision d'id exacte. | Complément proposé si même intention ; aucune lecture globale de dossier ni doublon créé. |
+| Copier avec Claude seul, Codex seul et les deux ; update avec overlay existant. | Même contrat de recherche, références résolues, paramètres locaux préservés et Pack A inchangé. |
+
+Les bornes implémentées sont 10 documents, 20 correspondances, 1 000 caractères par extrait,
+12 000 caractères au total et deux lignes de contexte. Toute borne atteinte rend le résultat
+`partial` avec sa raison. `test-docs-search.sh`, `test-features-search.sh` et
+`test-context-retrieval-guidance.sh` portent les fixtures et les assertions ciblées.
+
+### Plan, limites et reprise
+
+1. Cadrage et plan d'implémentation validés ; scope primaire et HANDOFF explicites.
+2. Outil lexical, parseur borné, statuts techniques et configuration implémentés côté `core`.
+3. HANDOFF `workflow` pris en charge dans `feature-new`, `document-feature` et `aic-frame`, avec
+   parité runtime/template et Claude/Codex.
+4. Tests ciblés, smoke complet, checks de distribution et quality gate verts ; notes de
+   distribution actualisées.
+
+- Bloquant actuel : aucun.
+- Risque accepté : le jugement de suffisance reste agentique et doit être évalué sur traces.
+  La recherche lexicale peut manquer une paraphrase sans terme commun ; sa portée est annoncée.
+- Hors périmètre : recherche sémantique, hub, indexation globale des corps, remplissage massif des
+  keywords, modification du code SQL consommateur, lecture de sources externes et déploiement.
+- Doc Impact Decision : **C — fiche feature et docs de configuration/workflow mises à jour**.
+- Prochaine action : livrer le commit autorisé, observer l'usage consommateur puis décider du
+  passage à `done`. Aucun tag ni update consommateur n'est inclus dans cette livraison.
+
 ## Périmètre
+
+Périmètre du runtime historique, complété par l'évolution documentaire livrée ci-dessus.
 
 ### Inclus
 
@@ -105,11 +311,18 @@ une déduction d'agent sur la proximité lexicale d'un id.
 - Prescription explicite du point d'entrée intent dans la section *On Demand* de `.ai/index.md`.
 - Nudge de rédaction : le modèle crée `keywords: []` et `check-features.sh` avertit tant que
   l'auteur n'a pas renseigné le vocabulaire métier ou retiré explicitement la clé.
+- `docs-search.sh` : repli lexical en deux étages, extraits bornés, lignes et racines parcourues
+  exposées dans un contrat JSON ; recherche `rg` avec fallback `grep`.
+- Racines complémentaires optionnelles via `context.retrieval.additional_roots`, avec override
+  project-owned par clé et diagnostics explicites si la configuration ou le parcours est partiel.
+- Consignes communes, workflows de création/documentation et `aic-frame` alignés sur la séquence
+  Feature Mesh → corps des fiches → autres documents → code ciblé si nécessaire.
 - Parité runtime/template sans changement du snapshot de clés du contrat public d'index.
 
 ### Hors périmètre
 
 - Recherche sémantique ou embeddings : le mécanisme reste lexical et déterministe.
+- Index global du corps des documents et chargement global des docs.
 - Extension du hook `PreToolUse` aux outils de lecture : ne résout pas le premier message, où aucun
   path n'est encore connu.
 - Activation du knowledge hub : hors sujet pour la récupération de fiches feature.
@@ -155,8 +368,9 @@ une déduction d'agent sur la proximité lexicale d'un id.
 
 ## Invariants
 
-- L'index reste la seule source : aucune lecture du corps markdown des fiches, aucun listing de
-  dossiers, aucun `rg` à l'aveugle.
+- Dans le moteur de métadonnées `features-search.sh`, l'index reste la seule source : aucune
+  lecture du corps markdown des fiches. `docs-search.sh` porte le repli lexical distinct et
+  conserve l'interdiction des listings et des recherches non bornées.
 - L'index est frais seulement si son témoin existe, contient exactement le jeu courant des chemins
   canoniques et si aucune fiche n'est plus récente que le témoin.
 - Le témoin est créé avant le scan, enrichi du manifeste de chemins avant lecture, puis publié
@@ -185,6 +399,12 @@ une déduction d'agent sur la proximité lexicale d'un id.
   `tests/unit/test-build-feature-index-contract.sh` doit rester inchangé.
 - `features-search.sh` sort en code 0 si au moins une fiche matche, 1 sinon : utilisable en garde
   dans un script appelant.
+- `docs-search.sh --json --stage features|other-docs --term <terme>` retourne `matches`, `empty`,
+  `partial` ou `error`, les racines effectivement traitées, des extraits avec lignes et les causes
+  de troncature. Codes retour : 0, 1, 3 et 2 respectivement.
+- `context.retrieval.additional_roots` est une liste optionnelle. Une clé présente dans
+  `.ai/project/config.yml` remplace la liste générique ; son absence réutilise la valeur générique
+  et `[]` désactive seulement les racines complémentaires.
 - La sortie JSON interne conserve `score`, `matched`, `terms`, `exact_terms` et `match_kind` ;
   `terms` compte les termes significatifs normalisés distincts. Elle expose en plus
   `required_matches`, `coverage`, `candidate_sources`, `matched_keyword` et `confidence` pour
@@ -226,6 +446,11 @@ une déduction d'agent sur la proximité lexicale d'un id.
   diacritiques, code 1 sans résultat, `--status`/`--limit`/`--json`, `keywords` scalaire et
   `[123]`, index pré-corrompu, nudge `keywords: []`, acronymes courts exacts seuls ou dans une
   requête mixte, et parité du fallback sans `yq`.
+- `bash tests/unit/test-docs-search.sh` — corps d'une fiche `done`, release note, audit et dossier
+  caché ; exclusion du second étage, règle tardive, override projet, fallback sans `yq`, racines
+  invalides, troncature, parité `rg`/`grep` et `docs_root` personnalisé.
+- `bash tests/unit/test-context-retrieval-guidance.sh` — séquence, qualifications documentaires,
+  absence de listing obligatoire, parité Claude/Codex et miroir du script.
 - `bash tests/unit/test-features-search-quality.sh` — invariant exhaustif de tous les keywords du
   corpus, corpus golden de paraphrases, intentions transverses à résultats multiples,
   correspondance exacte, composition titre + keyword, absence de cumul entre keywords, seuil de
@@ -252,6 +477,8 @@ une déduction d'agent sur la proximité lexicale d'un id.
   `bash tests/unit/test-build-feature-index-robust.sh` — non-régression du parseur après
   l'extraction de `extract_list_awk_raw`.
 - `bash .ai/scripts/check-dogfood-drift.sh` — parité runtime/template.
+- `bash tests/smoke-test.sh` — rendu des profils, recherche vide du script rendu, tests unitaires
+  intégrés et update Copier préservant `.ai/project/config.yml`.
 
 ### Mesures post-correctif du 2026-08-25
 
@@ -327,6 +554,10 @@ une déduction d'agent sur la proximité lexicale d'un id.
 
 ## Historique / décisions
 
+- 2026-09-07 — reprise implémentée après l'incident BOB.Cadrage : ajout du repli lexical borné
+  `docs-search.sh`, des racines complémentaires project-owned et de quatre statuts techniques.
+  Les consignes communes et les workflows Claude/Codex recherchent désormais le corps des fiches
+  puis les autres documents configurés avant de conclure ou de proposer une nouvelle fiche.
 - 2026-08-26 — limites restantes de v1.1.2 reproduites : la meilleure formulation isolée perdait
   les intentions titre + symptôme, le filtre `hits > 0` acceptait une couverture `1/4`, la tranche
   globale du reminder pouvait ne montrer que `back`, et un worklog avançait durablement le mtime du

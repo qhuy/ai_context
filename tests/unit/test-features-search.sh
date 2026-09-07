@@ -13,7 +13,8 @@
 #      normalisés localement et ignorés dans un index déjà corrompu ;
 #   8. un acronyme court, seul ou mêlé à des mots longs, matche un mot entier,
 #      pas un fragment de "guidé" ou "audit" ;
-#   9. le template et le checker nudgent explicitement la décision keywords.
+#   9. le template et le checker nudgent explicitement la décision keywords ;
+#  10. un JSON vide valide reste distinguable d'un échec de reconstruction.
 
 set -euo pipefail
 
@@ -224,6 +225,12 @@ done
   if bash .ai/scripts/features-search.sh "zzzz-terme-absent" >/dev/null; then
     fail "aucun résultat : code de sortie 0 attendu à 1"
   fi
+  set +e
+  empty_json="$(bash .ai/scripts/features-search.sh --json "zzzz-terme-absent" 2>"$tmp/empty.err")"
+  empty_rc=$?
+  set -e
+  [[ "$empty_rc" -eq 1 && "$empty_json" == "[]" && ! -s "$tmp/empty.err" ]] \
+    || fail "aucun résultat JSON : [] propre et code 1 attendus"
 
   # 5 — filtres.
   bash .ai/scripts/features-search.sh --json --status active "téléchargement billet" >/dev/null \
@@ -247,6 +254,20 @@ done
   PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/features-search.sh --json "ui" \
     | jq -e 'length == 1 and .[0].id == "ui-library"' >/dev/null \
     || fail "fallback sans yq : keywords scalaire ou acronyme UI casse la recherche"
+
+  # 10 — un échec technique ne doit jamais ressembler au JSON vide valide.
+  rm -f .ai/.feature-index.json .ai/.feature-index.checked
+  printf '#!/bin/bash\nexit 7\n' > .ai/scripts/build-feature-index.sh
+  chmod +x .ai/scripts/build-feature-index.sh
+  set +e
+  bash .ai/scripts/features-search.sh --json "zzzz-terme-absent" \
+    >"$tmp/build-failure.out" 2>"$tmp/build-failure.err"
+  failure_rc=$?
+  set -e
+  [[ "$failure_rc" -eq 1 ]] || fail "échec de reconstruction : code 1 attendu"
+  [[ ! -s "$tmp/build-failure.out" ]] || fail "échec de reconstruction : stdout ne doit pas contenir []"
+  grep -q "reconstruction de l'index échouée" "$tmp/build-failure.err" \
+    || fail "échec de reconstruction : diagnostic stderr absent"
 )
 
 echo "✅ test-features-search PASS"

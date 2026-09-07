@@ -132,6 +132,14 @@ echo "[0q4/28] manifeste de surface (contrat public v1.0 gelé)"
 bash tests/unit/test-surface-manifest.sh
 echo
 
+echo "[0q5/28] tests unitaires (repli lexical documentaire borné)"
+bash tests/unit/test-docs-search.sh
+echo
+
+echo "[0q6/28] contrat des consignes de récupération documentaire"
+bash tests/unit/test-context-retrieval-guidance.sh
+echo
+
 echo "[0r/28] tests unitaires (ranking features-for-path par pertinence tracker)"
 bash tests/unit/test-features-for-path-relevance-ranking.sh
 echo
@@ -164,6 +172,23 @@ echo "[1/28] copier copy (profil par défaut)"
 copier copy --defaults --trust \
   --data project_name=smoke-project \
   "$SRC" "$OUT"
+
+if [[ ! -f "$OUT/.ai/scripts/docs-search.sh" ]]; then
+  echo "  ✗ docs-search.sh absent du projet rendu"
+  exit 1
+fi
+set +e
+(cd "$OUT" && bash .ai/scripts/docs-search.sh --json --stage other-docs --term smoke-terme-absent) \
+  > "$OUT/docs-search-smoke.json"
+docs_search_smoke_rc=$?
+set -e
+if [[ "$docs_search_smoke_rc" -ne 1 ]] \
+   || ! jq -e '.status == "empty" and .truncated == false' "$OUT/docs-search-smoke.json" >/dev/null; then
+  echo "  ✗ docs-search.sh rendu ne distingue pas une recherche complète vide"
+  cat "$OUT/docs-search-smoke.json" 2>/dev/null || true
+  exit 1
+fi
+rm -f "$OUT/docs-search-smoke.json"
 
 echo
 echo "[2/28] check-shims"
@@ -2130,6 +2155,14 @@ touches: []
 # Legacy project-owned
 FEAT
   legacy_feature_before="$(cksum "$UPD_OUT/.docs/features/back/legacy-owned.md")"
+  mkdir -p "$UPD_OUT/.ai/project"
+  cat > "$UPD_OUT/.ai/project/config.yml" <<'YAML'
+context:
+  retrieval:
+    additional_roots:
+      - .internal/audits
+YAML
+  project_config_before="$(cksum "$UPD_OUT/.ai/project/config.yml")"
 
   # copier update ne fonctionne que dans un sous-projet git-tracké. Certaines
   # versions de Copier ne matérialisent pas l'answers file sur ce scénario local ;
@@ -2206,6 +2239,11 @@ EOF
   fi
   if [[ "$legacy_feature_before" != "$(cksum "$UPD_OUT/.docs/features/back/legacy-owned.md")" ]]; then
     echo "  ✗ copier update a modifié une fiche project-owned"
+    rm -rf "$UPD_OUT"
+    exit 1
+  fi
+  if [[ "$project_config_before" != "$(cksum "$UPD_OUT/.ai/project/config.yml")" ]]; then
+    echo "  ✗ copier update a modifié .ai/project/config.yml"
     rm -rf "$UPD_OUT"
     exit 1
   fi

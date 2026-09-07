@@ -232,3 +232,8 @@
 ### Commit suggéré
 
 `fix(core): sécuriser le provider TFVC en fail-closed`
+
+## 2026-09-07 — couverture incidente de `.ai/config.yml`
+
+- La configuration générique ajoute `context.retrieval.additional_roots: []` pour le repli documentaire.
+- Aucun comportement, ordre de résolution ni contrat du provider VCS n'est modifié ; l'entrée couvre seulement une surface de configuration partagée.

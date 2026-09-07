@@ -504,3 +504,8 @@
 - `copier.yml` et `docs/variables.md` conservent `enable_copilot_shim=false` et son rendu inchangés.
 - L'aide ne présente plus `.github/copilot-instructions.md` comme une compatibilité nécessaire à la review : le coding agent et Code Review lisent `AGENTS.md` nativement ; l'opt-in reste un canal de consignes spécifiques à Copilot.
 - Décision et preuve externe portées par `core/agents-md-native-collapse-path` ; validation du rendu et du cycle Copier incluse dans sa gate.
+
+## 2026-09-07 — rendu du repli lexical documentaire
+
+- `docs/variables.md` documente la nouvelle clé optionnelle `context.retrieval.additional_roots` et le script rendu `docs-search.sh`.
+- Le smoke Copier valide le rendu Claude/Codex, l'exécution du script et la préservation de la configuration projet pendant un update.

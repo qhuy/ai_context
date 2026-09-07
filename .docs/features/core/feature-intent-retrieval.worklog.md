@@ -406,3 +406,102 @@ en `6 / 5 / 4 / 5` par sélection round-robin déterministe.
   `workflow/aic-pilot`.
 - Décision de périmètre : le tag local `v1.1.3` est autorisé ; aucun push et aucun `copier update`
   dans `BOB.Cadrage`, `BOBV2` ou `ticketing.apps` ne le sont par cette décision.
+
+## 2026-09-07 — spec / cadrage du repli documentaire après review
+
+- Intent : corriger les faux constats d'absence de documentation après recherche de métadonnées,
+  à partir de l'incident BOB.Cadrage fourni par l'utilisateur. Reprendre cette feature ; conserver
+  son id, son titre et ses dépendances, avec retour de `progress.phase` à `spec`.
+- Décision humaine : « ok, go » après la review, pour intégrer les corrections au cadrage.
+  Cette étape est documentaire ; aucun outil de repli, consigne runtime ou template n'est modifié.
+- Fichiers modifiés : fiche `core/feature-intent-retrieval` et ce worklog. Le cadrage canonique est
+  dans [Reprise 2026-09-07](feature-intent-retrieval.md#reprise-2026-09-07).
+- Corrections intégrées : override de racines project-owned avec priorité par clé et `[]`
+  explicite ; absence de `yq`/erreur YAML visible ; qualification erreur/vide dès le passage Mesh ;
+  scénarios de résultat positif insuffisant, règle tardive et ancienne version ; remplacement
+  prévu de la lecture obligatoire du dossier dans `feature-new`.
+- Les choix locaux de racines appartiennent à `.ai/project/config.yml`, jamais au template.
+  La racine principale reste celle que `_lib.sh` dérive de `AI_CONTEXT_DOCS_ROOT` avec défaut
+  rendu par Copier. Le repli ne doit pas relire un autre `docs_root` dans le YAML.
+- Les preuves consommateur citées restent attribuées à la demande utilisateur ; aucune nouvelle
+  inspection de BOB.Cadrage n'est revendiquée. Les résultats historiques de tests restent dans
+  leurs entrées datées et ne valent pas validation de la future implémentation.
+- Validation prévue de cette écriture : index reconstruit, structure Feature Mesh, complétude
+  stricte de la fiche, fraîcheur worktree et whitespace. Tests du futur comportement non exécutés.
+- Doc Impact Decision : **C**. Contrat cible documenté, comportement livré identifié séparément.
+- Next : préparer le plan d'implémentation, fixer les bornes et le protocole de validation,
+  puis reprendre le HANDOFF ci-dessous. Aucun commit ni déploiement dans cette étape.
+
+## HANDOFF — core -> workflow (2026-09-07)
+
+- Feature source : `core/feature-intent-retrieval`.
+- Status : **PENDING** — passation documentée, procédures du scope cible non modifiées.
+- Cibles : `workflow/feature-granularity` et `workflow/aic-frame-external-reference` ;
+  vérifier `workflow/intentional-skills` pour le raccourci de création dans `document-feature`
+  et préserver `workflow/feature-new-approval-step`, qui couvre aussi le template de création.
+- What delivered : cadrage corrigé, séquence Mesh → corps des fiches → autres documents,
+  qualification des résultats, contrat des racines, matrice de validation.
+- Fichiers touchés côté source : fiche et worklog uniquement.
+- What next needs : adapter `feature-new`, les workflows `aic-frame` Claude/Codex et leurs
+  templates pour chercher une fiche existante avant toute proposition de création. Remplacer
+  le mandatory read du dossier par la recherche progressive et conserver le contrôle exact
+  d'existence du chemin pour éviter une collision d'id. Vérifier et aligner le raccourci
+  « aucun path ne matche ⇒ proposer une fiche » de `document-feature` et son template.
+- Contrats / décisions : pas de duplication du moteur dans les skills, pas d'élargissement du
+  Pack A, pas de listing ; score lexical distinct de suffisance ; rattachement documentaire
+  dans les fiches propriétaires du scope `workflow` lors de leurs modifications.
+- Risques : une consigne de création résiduelle peut court-circuiter la recherche commune ;
+  une parité textuelle seule ne prouve pas le comportement agentique.
+- Validation attendue : scénarios de fiche existante sous un autre id, collision exacte,
+  résultat positif insuffisant, documentation suffisante sans lecture du code et ancienne
+  version nécessitant une vérification ; parité skills, shims et rendu template.
+- Blockers : aucun pour la passation documentaire. L'implémentation du contrat partagé et le
+  protocole de rejeu restent à préparer côté `core` avant validation de bout en bout.
+- Resume hint : lire la section Reprise 2026-09-07 de la fiche source ; préparer le plan
+  d'implémentation et prendre en charge le HANDOFF explicitement, sans annoncer sa clôture.
+
+## 2026-09-07 — validation du cadrage enregistré
+
+- Relecture indépendante du delta : les quatre corrections sont présentes et le contrat cible
+  est distinct du livré. La priorité a été précisée : clé projet, sinon clé générique, sinon `[]`.
+- `bash .ai/scripts/check-features.sh --no-write` : PASS.
+- `bash .ai/scripts/check-feature-docs.sh --strict core/feature-intent-retrieval` : PASS après
+  reformulation de « fiche existante à compléter », détecté comme placeholder par le checker.
+- `bash .ai/scripts/check-feature-freshness.sh --worktree --strict` : OK.
+- `git diff --check -- .docs/features/core/feature-intent-retrieval.md .docs/features/core/feature-intent-retrieval.worklog.md` : OK.
+- L'index est reconstruit avec `bash .ai/scripts/build-feature-index.sh --write` pour rendre la
+  reprise `spec` et ses keywords retrouvables. Aucun test du repli non implémenté n'est revendiqué.
+- Risque restant : jugement agentique de suffisance ; les traces prévues devront le vérifier.
+  Next : plan d'implémentation, puis prise en charge explicite du HANDOFF `workflow`.
+
+## 2026-09-07 — implémentation du repli lexical documentaire
+
+- Autorisation : le `go` utilisateur qui suit le plan d'implémentation prend en charge le HANDOFF `core -> workflow` documenté ci-dessus.
+- Runtime : ajout de `.ai/scripts/docs-search.sh` et de son template. Deux étages explicites (`features`, `other-docs`), recherche littérale OR, extraits avec lignes, ordre déterministe et bornes configurables.
+- Résultats techniques : `matches`/0, `empty`/1, `error`/2 et `partial`/3. Les racines parcourues, problèmes et causes de troncature sont inclus dans le JSON ; la suffisance documentaire reste un jugement de l'agent.
+- Configuration : `context.retrieval.additional_roots` vaut `[]` par défaut. La clé project-owned remplace la clé générique lorsqu'elle existe ; absence de clé projet, liste vide, forme invalide et absence de `yq` sont distinguées.
+- Bornes retenues : 10 documents, 20 correspondances, 1 000 caractères par extrait, 12 000 caractères au total et deux lignes de contexte.
+- HANDOFF workflow exécuté : `feature-new` ne lit plus le dossier des fiches et recherche avant de proposer ; `document-feature` ne court-circuite plus cette recherche ; les quatre copies `aic-frame` délèguent au contrat commun.
+- Documentation : `.ai/index.md`, configurations, ownership, exemple d'overlay et `docs/variables.md` documentent les racines, les qualifications et la lecture progressive. Le Pack A reste inchangé.
+- Tests ciblés PASS : `test-docs-search.sh`, `test-context-retrieval-guidance.sh`, `test-features-search.sh`, `test-surface-manifest.sh`, `test-template-jinja-raw-braces.sh`, `bash -n`, `shellcheck -S error` et `git diff --check`.
+- Doc Impact Decision : **C**. Fiche core et worklogs propriétaires workflow actualisés. Le smoke complet, les checks de distribution et la quality gate restent à exécuter avant review/DONE.
+- Next : compléter les notes de distribution, lancer smoke + quality gate, traiter toute régression et passer en review si tout est vert. Aucun commit ni update consommateur autorisé.
+
+## 2026-09-07 — review et quality gate
+
+- Revue applicative : **go avec réserves**, puis réserves corrigées. Une coupe d'extrait rend maintenant toute la recherche `partial` avec `max_excerpt_chars`; un document devenu illisible pendant l'extraction produit un diagnostic au lieu d'un extrait vide. Les dépendances CLI manquantes retournent le code fatal `2` annoncé.
+- Relecture finale du contrat « corps des fiches » : les lignes du frontmatter des fiches canoniques sont filtrées et les extraits sont bornés au début du corps. Les worklogs et notes non canoniques sous `features` restent recherchables.
+- `bash tests/unit/test-docs-search.sh`, `test-context-retrieval-guidance.sh` et `test-features-search.sh` : PASS après corrections.
+- `bash tests/smoke-test.sh` : PASS. Le premier run avait échoué dans l'upgrade v0.14.0 à cause de `.claude/worktrees/` ignoré seulement localement ; `.gitignore` rend l'exclusion portable et le test ciblé puis le smoke complet passent sans override.
+- Quality gate : `check-shims`, `check-skills-parity`, `check-agent-config`, `check-ai-references`, `check-features --no-write`, `check-feature-docs`, `check-feature-coverage` (126/126), freshness worktree, touches breadth et mesure du contexte passent. Advisory historique inchangé sur les touches partagées ; rappel mesuré à 1 356 caractères.
+- `check-feature-docs.sh --strict core/feature-intent-retrieval`, `check-release-coherence.sh`, `check-dogfood-drift.sh`, `shellcheck -S error`, `bash -n` et `git diff --check` : PASS.
+- Rerun final de `bash tests/smoke-test.sh` après le filtrage du frontmatter : PASS. Cette preuve couvre donc bien la version finale du moteur, y compris le contrat « terme présent uniquement dans le corps ».
+- Décision : `progress.phase` passe à `review`, sans blocker. Doc Impact Decision **C** satisfaite. Aucun commit, tag, push ou update consommateur exécuté.
+- Next : relire le delta final puis proposer le commit français si l'utilisateur souhaite livrer.
+
+## 2026-09-07 — préparation de livraison
+
+- Autorisation explicite reçue : « commit et push ».
+- La relecture `aic-ship` a détecté des formulations de cadrage restées au futur dans la fiche alors que le frontmatter était déjà en `review`. Le résumé, la séquence, les surfaces et la prochaine action ont été réalignés sur l'implémentation réellement validée.
+- Le commit et le push restent conditionnés à la gate finale sur le staging exact.
+- HANDOFF `core -> product` exécuté dans `product/ai-context-stability-migration` pour la note d'upgrade ; les owners core des surfaces d'overlay, de configuration et de template ont reçu leur entrée de couverture.

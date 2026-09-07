@@ -72,12 +72,19 @@ Ne pas lister toutes les features sauf ambiguïté réelle. Si un path est connu
 bash .ai/scripts/features-for-path.sh <path> --with-docs
 ```
 
+Si l'intention est connue sans path certain, appliquer la séquence progressive
+de `.ai/index.md` : `features-search.sh`, puis `docs-search.sh --stage features`
+si les candidats sont absents ou insuffisants, puis `--stage other-docs` si
+nécessaire. Charger les extraits avant les documents complets.
+
 ## Phase 1 — Resolve
 
 1. Si `scope/id` est fourni, vérifier `.docs/features/<scope>/<id>.md`.
 2. Si seulement des paths sont fournis, lancer `features-for-path.sh`.
-3. Si aucune fiche ne matche, proposer `scope/id/title`.
-4. Si plusieurs fiches matchent, choisir la plus cohérente ou demander confirmation.
+3. Si aucune fiche ne matche par path ou métadonnées, rechercher dans le corps des fiches puis dans les autres racines documentaires configurées.
+4. Qualifier le résultat : documentation suffisante, notes partielles, ou rien trouvé dans le périmètre recherché. Une erreur ou une troncature est un résultat de recherche incomplet.
+5. Si une fiche existante couvre l'intention, la compléter. Proposer `scope/id/title` seulement après cette vérification.
+6. Si plusieurs fiches matchent, choisir la plus cohérente ou demander confirmation.
 
 Avant création, afficher :
 

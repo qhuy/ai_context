@@ -39,3 +39,9 @@
 
 ## 2026-09-01 — couverture incidente (workflow/feature-id-naming-guard)
 - La clause post-go de la Phase 2 est élargie aux éléments structurants de la proposition (scope, périmètre, touches). La proposition avant écriture et sa validation explicite restent inchangées.
+
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- Le check-before-create progressif est placé avant la proposition et conserve le STOP avant écriture.
+- Le contrat d'accord explicite et la re-présentation après changement structurant restent inchangés.
+- Validation ciblée : parité runtime/template et `test-context-retrieval-guidance.sh` PASS.

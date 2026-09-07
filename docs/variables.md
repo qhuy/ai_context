@@ -47,6 +47,32 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 
 Les variables `AI_CONTEXT_DOCS_ROOT`, `AI_CONTEXT_FEATURES_DIR` et `AI_CONTEXT_SCHEMA_FILE` sont initialisées par `_lib.sh` et héritées par les scripts qui le sourcent. Les autres variables sont lues directement par les scripts indiqués.
 
+## Configuration de la recherche documentaire
+
+`context.retrieval.additional_roots` déclare les dossiers documentaires à
+interroger après le Feature Mesh et le reste de `docs_root`. Les chemins sont
+relatifs au dépôt et peuvent viser des dossiers cachés. Ils restent explicites et
+bornés : la racine du dépôt, les globs, les chemins sortants et les liens
+symboliques sont refusés.
+
+La clé est optionnelle et vaut `[]` dans la configuration générique. Si elle est
+présente dans `.ai/project/config.yml`, sa liste remplace entièrement celle de
+`.ai/config.yml` ; une liste vide désactive les racines complémentaires. Si elle
+est absente du fichier projet, la valeur générique s'applique. Une forme invalide
+produit un résultat `partial` visible, sans fallback silencieux.
+
+Le point d'entrée est :
+
+```bash
+bash .ai/scripts/docs-search.sh --json --stage features --term <terme>
+bash .ai/scripts/docs-search.sh --json --stage other-docs --term <terme>
+```
+
+Le script retourne seulement des extraits bornés et le périmètre effectivement
+parcouru dans des fichiers Markdown `.md` et `.mdx`. Codes : `0` avec résultats,
+`1` recherche complète vide, `2` erreur fatale, `3` recherche partielle ou
+tronquée.
+
 ## Profils `scope_profile`
 
 | Profil | Scopes |
@@ -91,7 +117,7 @@ Après `copier update`, un `GEMINI.md` pré-v1.0 est supprimé automatiquement.
 - `.ai/context-ignore.md`
 - `.ai/quality/QUALITY_GATE.md`
 - `.ai/rules/core.md`, `quality.md`, `workflow.md`, `product.md` (scopes minimum)
-- `.ai/scripts/pre-turn-reminder.sh`, `check-shims.sh`, `check-ai-references.sh`, `check-feature-docs.sh`
+- `.ai/scripts/pre-turn-reminder.sh`, `docs-search.sh`, `check-shims.sh`, `check-ai-references.sh`, `check-feature-docs.sh`
 - `.ai/templates/project-overlay/README.md` (exemple, pas un overlay actif)
 - `README_AI_CONTEXT.md`
 - `{{docs_root}}/.gitkeep`

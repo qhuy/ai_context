@@ -251,3 +251,8 @@
 
 ## 2026-07-24 — couverture incidente (v1.0, retrait gemini)
 - `.ai/OWNERSHIP.md` (+ miroir template) : `GEMINI.md` retiré de la liste des shims générés. Aucun changement du contrat d'ownership ni de l'overlay projet.
+
+## 2026-09-07 — préservation des racines documentaires projet
+
+- L'ownership et l'exemple d'overlay documentent la clé project-owned `context.retrieval.additional_roots` sans la scaffolder.
+- Le smoke Copier vérifie qu'un update conserve `.ai/project/config.yml` ; le contrat stable `_skip_if_exists` reste inchangé.

@@ -108,3 +108,8 @@
 
 ## 2026-07-24 — couverture incidente (v1.0, retrait gemini)
 - `template/.ai/OWNERSHIP.md.jinja` : `GEMINI.md` retiré de la liste des shims générés. Aucun changement du registre de scopes.
+
+## 2026-09-07 — couverture retrieval configuré
+
+- `.ai/OWNERSHIP.md`, l'exemple d'overlay et leurs templates précisent que `context.retrieval.additional_roots` appartient au projet et remplace la valeur générique lorsqu'il est déclaré.
+- Le registre de scopes et son chargement restent inchangés ; ce rattachement couvre les surfaces partagées du repli lexical documentaire.

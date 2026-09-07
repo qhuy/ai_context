@@ -90,3 +90,9 @@
   - .claude/skills/aic-frame/workflow.md
   - template/.agents/skills/aic-frame/workflow.md.jinja
   - template/.claude/skills/aic-frame/workflow.md.jinja
+
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- Les quatre workflows `aic-frame` recherchent désormais une fiche existante via la séquence commune avant d'en proposer une nouvelle.
+- La logique reste référencée depuis `.ai/index.md` et les scripts core ; aucune duplication du moteur ni modification du format `execution_ref`.
+- Validation ciblée : parité Claude/Codex et `test-context-retrieval-guidance.sh` PASS.

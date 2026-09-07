@@ -49,6 +49,11 @@ progress:
     spec_to_implement: true
 
 context:
+  retrieval:
+    # Racines documentaires complémentaires au docs_root, recherchées seulement
+    # après le Feature Mesh puis le reste de docs_root. Chemins relatifs au repo.
+    # Une clé présente dans .ai/project/config.yml remplace cette liste ; [] la désactive.
+    additional_roots: []
   # Statuts affichés dans l'inventaire du reminder. "?" = frontmatter sans status
   # (gardé visible pour ne rien masquer par accident). Une liste vide est ignorée
   # (retour au défaut) plutôt que de masquer tout le mesh.

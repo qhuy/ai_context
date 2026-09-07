@@ -342,3 +342,4 @@ Déploiement par mise à jour des workflows runtime et templates. Rollback par r
 - 2026-05-11 : implémentation rédactionnelle runtime/template. `aic-frame` formalise désormais challenge IA, analyse approfondie, impacts, non-couverts, préconisations, routage enum et sortie durable `execution_ref`.
 - 2026-05-11 : clarification du comportement flou : `aic-frame` pose toutes les questions nécessaires au cadrage, groupées entre blocage immédiat et points à valider plus tard.
 - 2026-05-12 : arbitrage AI Debate 0015 validé. Ajout du cadrage adaptatif `low|standard|high`, table d'incertitudes, template `.docs/frames`, `external_refs.frame` sans extension de schéma, et clarification de `aic.sh frame` comme bootstrap.
+- 2026-09-07 : `aic-frame` applique la recherche progressive commune avant de recommander une création de fiche. Les quatre copies Claude/Codex et runtime/template restent alignées ; le format `execution_ref` ne change pas.

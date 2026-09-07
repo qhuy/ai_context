@@ -678,6 +678,11 @@
   template (`core/feature-index-cache`, propriétaire réel du changement).
 - Aucun comportement de synchronisation modifié ; `check-dogfood-drift.sh` vert après application.
 
+## 2026-09-07 — couverture incidente (core/feature-intent-retrieval)
+
+- Les paires runtime/template du script, de la configuration, de l'index et des workflows sont modifiées ensemble pour le repli lexical documentaire.
+- Aucun changement du mécanisme de dogfood ; sa validation reste `check-dogfood-drift.sh` et le rendu Copier du smoke.
+
 ## 2026-09-07 — HANDOFF workflow/agent-behavior : modèles délégués
 
 - Contrats de style/initiative et condensés session mis à jour avec leurs templates pour le choix des modèles délégués et la préconisation après chaque question, selon l'accord utilisateur.

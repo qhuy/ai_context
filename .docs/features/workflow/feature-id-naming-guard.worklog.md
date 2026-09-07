@@ -22,6 +22,12 @@
 - Validation : check-dogfood-drift, check-feature-freshness --staged --strict au commit.
 - Next : push des 3 commits ; acceptance comportementale sur les prochains cadrages réels.
 
+## 2026-09-07 — couverture incidente (core/feature-intent-retrieval)
+
+- Les dix surfaces de création/cadrage sont touchées pour imposer une recherche progressive avant proposition.
+- La direction sémantique de l'id et la re-présentation après changement structurant restent inchangées.
+- Validation ciblée : `test-context-retrieval-guidance.sh` PASS ; cette entrée ne clôt pas la feature active.
+
 ## 2026-09-07 — couverture incidente (workflow/agent-behavior)
 
 - La présentation de `aic-frame` et `document-feature`, sur leurs copies Claude/Codex et templates, devient adaptée au message.

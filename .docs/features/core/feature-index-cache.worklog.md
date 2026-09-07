@@ -336,3 +336,8 @@
   instrumenter.
 - Next : release à couper pour que le correctif atteigne les projets ; en attendant, ils peuvent
   ajouter `.ai/.feature-index.checked.*` à leur `.gitignore`.
+
+## 2026-09-07 — couverture incidente (core/feature-intent-retrieval)
+
+- `tests/smoke-test.sh` vérifie le rendu de `docs-search.sh` et la préservation de `.ai/project/config.yml` lors d'un update Copier.
+- Aucun changement du cache d'index ; `features-search.sh` conserve son rebuild strict et le test distingue désormais `[]` valide d'un échec technique.

@@ -133,3 +133,9 @@
 - Après publication distante et confirmation explicite seulement, le parcours documenté reste
   borné à `BOB.Cadrage` et `BOBV2`. `ticketing.apps` demeure un corpus d'audit en lecture seule.
 - Aucun `copier update` n'est exécuté pendant la release.
+
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- `docs/upgrading.md` documente l'arrivée du repli lexical lors du prochain update Copier : nouvelle clé générique additive à `[]`, overlay projet prioritaire et aucun chargement global des docs.
+- Le smoke vérifie qu'un `.ai/project/config.yml` existant reste intact pendant l'update. Aucune migration de données, de fiche ou d'overlay n'est requise.
+- La preuve fonctionnelle reste portée par `core/feature-intent-retrieval`; ce HANDOFF rattache uniquement le parcours de migration à son owner produit.

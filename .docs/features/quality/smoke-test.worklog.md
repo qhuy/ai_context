@@ -418,3 +418,16 @@
   plafonné. Il exige à la place : rappel sans focus ≤ 5 000 caractères et sans titres ; titres
   présents avec focus explicite.
 - La preuve finale reste le smoke complet après synchronisation runtime/template.
+
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- Le smoke inclut les tests du repli lexical et des consignes, vérifie que `docs-search.sh` est rendu et qu'une recherche complète vide reste identifiable.
+- Le scénario d'update Copier conserve aussi le contenu de `.ai/project/config.yml` et ses racines documentaires locales.
+- Validation finale à consigner après exécution du smoke complet.
+
+## 2026-09-07 — validation du HANDOFF retrieval
+
+- `bash tests/smoke-test.sh` : PASS après ajout de l'exclusion mainteneur `.claude/worktrees/` dans `.gitignore`.
+- Cause du premier échec : cette exclusion vivait seulement dans `.git/info/exclude`; le clone temporaire Copier interprétait alors le worktree imbriqué comme un sous-module sans URL.
+- Le smoke valide le nouveau script rendu, les tests de retrieval et l'update Copier avec config projet préservée.
+- Rerun final après filtrage du frontmatter des fiches canoniques : PASS ; le scénario « terme uniquement dans le corps d'une fiche done » porte sur le moteur final.

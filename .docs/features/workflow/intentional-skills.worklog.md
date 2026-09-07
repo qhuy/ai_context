@@ -237,6 +237,12 @@
   - .ai/workflows/feature-new.md
   - template/.ai/workflows/feature-new.md.jinja
 
+## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
+
+- `document-feature` ne transforme plus directement une absence de match par path en proposition : il applique d'abord la recherche progressive commune.
+- `aic-frame` porte la même règle sur Claude/Codex et runtime/template. Aucun skill public ajouté et Pack A inchangé.
+- Validation ciblée : `test-context-retrieval-guidance.sh` PASS ; gate complète à exécuter dans le scope primaire core.
+
 ## 2026-09-07 — restitution commune, workflow/agent-behavior
 
 - Les formats de message des workflows deviennent des repères adaptatifs ; les champs des plans, fiches et rapports restent disponibles dans les artefacts durables.

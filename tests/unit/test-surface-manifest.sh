@@ -177,14 +177,14 @@ null_keys="$(jq -r '[.features[] | to_entries[] | select(.value == null) | .key]
 expect "aucune clé de feature émise à null" "" "$null_keys"
 
 # ─── 6. Clés .ai/config.yml réellement lues ───
-# Extraites du code : read_config + le lecteur dédié de show_statuses.
+# Extraites du code : read_config + les lecteurs yq dédiés.
 config_keys_read="$(
   { grep -rho "read_config '[^']*'" .ai/scripts/*.sh | sed "s/read_config '\([^']*\)'/\1/"
-    grep -rho "yq -o=json -I=0 '\.context\.[a-z_]*'" .ai/scripts/*.sh | sed "s/.*'\.\(context\.[a-z_]*\)'/\1/"
+    grep -rho "yq -o=json -I=0 '\.context\.[a-z_.]*'" .ai/scripts/*.sh | sed "s/.*'\.\(context\.[a-z_.]*\)'/\1/"
   } | sort -u | tr '\n' ','
 )"
 expect "clés config lues par read_config/yq" \
-  "context.default_focus,context.max_tokens_warn,context.show_statuses,progress.auto_transitions.spec_to_implement,progress.history_max_entries,project_id," \
+  "context.default_focus,context.max_tokens_warn,context.retrieval.additional_roots,context.show_statuses,progress.auto_transitions.spec_to_implement,progress.history_max_entries,project_id," \
   "$config_keys_read"
 
 # ─── 7. Modèle de shims ───
