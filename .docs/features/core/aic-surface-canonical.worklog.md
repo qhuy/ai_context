@@ -387,3 +387,13 @@
 
 - Les messages des workflows publics `aic-*` sont alignés sur la restitution adaptative dans les surfaces Claude/Codex et templates.
 - Aucun nom, route, alias ou niveau de surface publique n'est ajouté, retiré ou reclassé. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-07 — préparation de la release v1.3.0
+
+- `CHANGELOG.md` finalise les quatre commits depuis v1.2.0 sous v1.3.0 ; `PROJECT_STATE.md` reprend les évolutions de recherche, restitution et fiabilité.
+- Décision SemVer : MINOR, avec le nouveau script et la clé optionnelle `context.retrieval.additional_roots` à défaut vide. Aucun changement supplémentaire du runtime ou du contrat dans ce lot de release.
+- Impact documentaire : B — traçabilité dans le worklog et finalisation des documents de version ; les fiches existantes portent déjà les changements fonctionnels.
+- Validation : `bash .ai/scripts/aic-release.sh` PASS (smoke complet, huit profils Copier et cohérence de version) ; gate structurelle, complétude et couverture strictes PASS ; `bash tests/unit/test-quality-gate-adoption-mode.sh` PASS.
+- Vérification downstream sur une copie jetable de `bob-cadrage` : update depuis v1.1.3 sans `.rej`, 146 fichiers d'overlay et de fiches préservés, `check-shims.sh` PASS. Aucun update appliqué au projet source.
+- Informations non bloquantes : un fichier revendiqué par six features et quatre globs larges signalés par `check-touches-breadth` ; comptage des tokens estimé, 1 354 caractères mesurés.
+- Commit, tag et publication non exécutés à ce stade.

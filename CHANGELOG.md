@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-09-07
+
+> **MINOR.** Ajout rétrocompatible du repli lexical documentaire et de la clé
+> optionnelle `context.retrieval.additional_roots`, vide par défaut. Le contrat
+> de restitution évolue et deux correctifs fiabilisent la gate et les
+> checkpoints de fraîcheur. Aucune migration de données, de fiches ou d'overlay
+> n'est requise ; mise à jour via `copier update` (voir `docs/upgrading.md`).
+
 ### Ajouté
 
 - **Repli lexical documentaire borné après le Feature Mesh**

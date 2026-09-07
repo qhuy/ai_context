@@ -139,3 +139,10 @@
 - `docs/upgrading.md` documente l'arrivée du repli lexical lors du prochain update Copier : nouvelle clé générique additive à `[]`, overlay projet prioritaire et aucun chargement global des docs.
 - Le smoke vérifie qu'un `.ai/project/config.yml` existant reste intact pendant l'update. Aucune migration de données, de fiche ou d'overlay n'est requise.
 - La preuve fonctionnelle reste portée par `core/feature-intent-retrieval`; ce HANDOFF rattache uniquement le parcours de migration à son owner produit.
+
+## 2026-09-07 — HANDOFF documentaire de la release v1.3.0 depuis core
+
+- Le parcours déjà documenté dans `docs/upgrading.md` cible désormais v1.3.0, conformément à la montée de version validée.
+- Aucun changement des instructions de migration, de l'overlay ou des données ; aucun update sur un projet consommateur réel dans ce lot.
+- La validation de release reste pilotée dans le scope primaire core ; aucune initiative produit n'est rouverte.
+- Vérification sur une copie jetable de `bob-cadrage` depuis v1.1.3 : update Copier PASS sans `.rej` ; les 146 fichiers présents dans `.ai/project` et `.docs/features` restent identiques, et les shims passent leur contrôle. Le projet consommateur source n'est pas mis à jour.

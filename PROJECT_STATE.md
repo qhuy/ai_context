@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.2.0 — « Garde-fou de nommage des ids de fiche et veille écosystème agents » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.3.0 — « Repli lexical documentaire, restitution adaptée et correctifs de fiabilité » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -24,7 +24,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.2.0)
+## État actuel (v1.3.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -65,18 +65,30 @@ impose une décision de bump explicite.
   couverture, les sources du candidat et la confiance. Sur le corpus d'audit
   `ticketing.apps`, les `910/910` keywords uniques restent au rang 1 et les
   `922/922` occurrences dans le top 5. La route `aic search` reste interne.
+- **Repli lexical documentaire** — si le Feature Mesh ne suffit pas,
+  `docs-search.sh` cherche dans le corps des fiches, puis dans les autres
+  documents configurés, avec extraits et lignes. La clé optionnelle
+  `context.retrieval.additional_roots` vaut `[]` par défaut ; l'overlay projet
+  peut remplacer cette liste. Une recherche partielle ou en erreur ne prouve
+  jamais l'absence de documentation.
 - **Reminder compact et équilibré** — sans focus, la limite globale de 20 fiches
   est distribuée en round-robin déterministe entre scopes avant regroupement.
 - **Restitution multi-agent active** — condensé canonique dans `AGENTS.md`, output
   style Claude et hooks Codex générés par défaut avec opt-out explicite.
+  Réponses adaptées au besoin, une question à la fois avec modèle conseillé ;
+  un accord valide le travail et les réglages annoncés pour la délégation.
+- **Gate adaptée au mode d'adoption** — les contrôles documentaires stricts sur
+  tout le dépôt suivent `adoption_mode` ; la complétude de la fiche fermée reste
+  bloquante dans tous les modes.
 - **Runtime fiabilisé** — injection de fiches dédupliquée par session, fraîcheur
   stricte et fail-closed de l'index, checkpoint chaud après comparaison d'un
   manifeste canonique inchangé, reprise sur index rafraîchi et benchmark
-  auto-suffisant depuis un clone frais.
+  auto-suffisant depuis un clone frais. Les checkpoints temporaires abandonnés
+  depuis au moins une heure sont nettoyés avant la création du suivant.
 - **Nommage des fiches gardé** — l'id nomme le périmètre engagé, jamais le
   non-couvert ; un id modifié après validation redemande un go (clauses portées
   par les procédures canoniques et les deux variantes agent du skill de cadrage).
-- **Tags versionnés** : `v0.7.2` → `v1.2.0`.
+- **Tags versionnés** : `v0.7.2` → `v1.3.0`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

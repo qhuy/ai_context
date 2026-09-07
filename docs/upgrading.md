@@ -2,9 +2,9 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
-## v1.2.0 → prochaine version — repli lexical documentaire
+## v1.2.0 → v1.3.0 — repli lexical documentaire
 
-La prochaine mise à jour ajoute un repli ciblé après `features-search.sh`. Il
+La version v1.3.0 ajoute un repli ciblé après `features-search.sh`. Il
 retrouve un terme présent seulement dans le corps d'une fiche, puis cherche dans
 les autres documents configurés sans élargir le Pack A ni parcourir la racine du
 dépôt sans borne.
