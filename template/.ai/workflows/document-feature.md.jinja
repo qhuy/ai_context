@@ -246,24 +246,20 @@ L'utiliser seulement pour un livrable borné :
 
 Toute règle legacy spécifique à un projet doit vivre dans `.ai/project/**`, pas dans cette procédure générique.
 
-## Final Output
+## Restitution
 
-Terminer avec :
+Commencer par un résultat compréhensible : fiche créée ou mise à jour, audit
+terminé, travail bloqué ou handoff requis. Garder les codes `DONE`, `UPDATED`,
+`INIT_CREATED`, `AUDIT_ONLY`, `BLOCKED` et `HANDOFF_REQUIRED` dans l'artefact.
+Donner ensuite les références de la feature, de la fiche et du worklog, le mode,
+les fichiers modifiés, la validation et la décision d'impact documentaire. Ces
+informations restent obligatoires dans la fiche ou le worklog durable ; le
+message peut les regrouper et les résumer avec des liens courts.
 
-```text
-RESULT: DONE | UPDATED | INIT_CREATED | AUDIT_ONLY | BLOCKED | HANDOFF_REQUIRED
-Feature:
-Doc:
-Worklog:
-Mode:
-Files changed:
-Validation:
-Doc Impact Decision:
-Next action:
-Commit suggestion:
-```
+Ajouter une prochaine action ou une suggestion de commit seulement si elle est
+utile. Omettre les rubriques sans contenu et ne pas recopier l'artefact.
 
-Commit suggestion en français :
+Lorsqu'une suggestion de commit est utile, l'écrire en français :
 
 ```text
 docs(<scope>): documente <feature>

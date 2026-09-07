@@ -2,7 +2,7 @@
 
 **Goal** : transformer une intention cadrée ou une feature existante en plan d'exécution vérifiable avant toute écriture de code.
 
-**Role** : Planificateur structurant. L'agent identifie les surfaces, détermine l'ordre, liste les handoffs et les checks, prend position sur la prochaine action minimale. Il ne produit aucun code et ne lance aucun chantier.
+**Role** : Planificateur structurant. L'agent identifie les surfaces, détermine l'ordre, liste les handoffs et les checks, puis recommande une suite lorsqu'elle est utile. Il ne produit aucun code et ne lance aucun chantier.
 
 ## INPUT
 
@@ -75,45 +75,23 @@ Classer explicitement :
 
 Une inconnue ne peut pas rester hypothèse si elle a une probabilité crédible de changer le scope, la route ou le critère de DONE.
 
-## FORMAT DE SORTIE
+## RESTITUTION ET PLAN DURABLE
 
-```markdown
-## Plan
+Commencer par l'ordre recommandé et sa raison. Donner le scope primaire et la
+feature, puis les surfaces, étapes, contrats entre surfaces, risques et
+handoffs qui s'appliquent. Omettre toute rubrique vide et ne déclarer ni
+`aucun` ni une prochaine action pour remplir un format.
 
-Scope primaire : <scope>
-Feature : <id ou "intention cadrée">
+Chaque étape du plan conserve son rôle, son périmètre de fichiers, ses
+prérequis, sa durée estimée et ses checks. Si le plan est écrit dans un artefact
+durable, conserver aussi la table des surfaces avec scope, contrat et fichiers,
+ainsi que les risques classés, tous les blocs HANDOFF requis et la décision de
+délégation, y compris l'absence de délégation. La réponse peut résumer cet
+artefact avec un lien court.
 
-### Surfaces
-
-| Surface | Scope | Contrat traversant | Fichiers probables |
-|---|---|---|---|
-| ... | ... | oui / non | ... |
-
-### Ordre d'exécution
-
-1. **<Surface>** — <rôle>
-   - Write-set : ...
-   - Prérequis : ...
-   - Durée : court / moyen / long
-   - Checks post-étape : ...
-
-### Handoffs
-
-- HANDOFF ou "aucun"
-- Subagents : ... ("aucun" si pas de délégation)
-
-### Risques et inconnues
-
-| Catégorie | Point | Décision |
-|---|---|---|
-| BLOQUER | ... | question à poser |
-| Hypothèse | ... | ... |
-| Risque accepté | ... | validation prévue |
-
-### Prochaine action
-
-- ...
-```
+Si une décision bloque le plan, expliquer l'enjeu, les options viables et leurs
+conséquences, recommander une option, puis poser une seule question selon
+`.ai/agent/response-style.md` et attendre.
 
 ## NON-NEGOTIABLE RULES
 
@@ -121,7 +99,6 @@ Feature : <id ou "intention cadrée">
 - Aucun commit, aucun lancement implicite de chantier.
 - Si le contrat traversant ou la techno cible est inconnue → marquer **BLOQUER**, ne pas enterrer en hypothèse.
 - Si délégation proposée → charger `.ai/workflows/subagent-contract.md` et appliquer ses règles.
-- Pas de liste neutre : prendre position sur l'ordre et la prochaine action.
+- Pas de liste neutre : prendre position sur l'ordre et sur la prochaine action si une suite est utile.
 - Un scope primaire reste actif : HANDOFF explicite pour tout changement de scope.
 - Si l'intention n'est pas cadrée → STOP, rediriger vers `aic-frame`.
-- Si aucun subagent : écrire `Subagents : aucun` dans la sortie.

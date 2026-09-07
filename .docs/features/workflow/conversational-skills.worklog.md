@@ -103,3 +103,8 @@
 ## 2026-08-07 14:27 — auto
 - Fichiers modifiés :
   - template/AGENTS.md.jinja
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- Le condensé de `AGENTS.md` et de son template impose la restitution adaptée et la question unique avec modèle conseillé.
+- Aucun hook, déclenchement conversationnel, override `/aic` ou mécanisme d'auto-progression ne change. Validation du lot suivie dans `workflow/agent-behavior`.

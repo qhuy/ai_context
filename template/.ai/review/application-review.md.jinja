@@ -44,9 +44,9 @@ déterministes et peu bavards.
      front ;
    - `.ai/review/tech/python.md` pour `.py`.
 
-## Contrat de finding
+## Contrat de constat (`finding`)
 
-Un finding valide contient obligatoirement :
+Un constat valide contient obligatoirement :
 
 - `Sévérité` : `blocker`, `major`, `minor` ou `note`.
 - `Preuve` : fichier et ligne quand disponible, ou section de fiche feature.
@@ -67,42 +67,22 @@ documentée devient une incertitude, pas un bug certain.
 - `go` si aucun risque bloquant et si les checks recommandés sont cohérents avec
   le delta.
 
-## Format de sortie
+## Restitution
 
-```markdown
-## Review applicative
+Commencer par la décision (`go`, `go avec réserves` ou `blocked`) et, s'il
+existe, le risque principal. Présenter ensuite les findings par sévérité, du
+plus grave au moins grave. Chaque constat conserve les cinq champs du contrat :
+sévérité, preuve, impact, correction attendue et validation.
 
-Risque principal :
-- ...
+Ajouter les features vérifiées, incertitudes, notes et checks seulement s'ils
+existent et aident à juger la revue. Omettre toute catégorie vide. Citer un
+rapport ou un artefact détaillé au lieu de le recopier. Donner une prochaine
+action seulement si une correction, une vérification ou une décision reste à
+faire.
 
-Décision :
-- go | go avec réserves | blocked
-
-Features vérifiées :
-- ...
-
-Findings bloquants :
-- [blocker] <titre>
-  Preuve : <fichier:ligne | section feature>
-  Impact : ...
-  Correction attendue : ...
-  Validation : ...
-
-Findings importants :
-- [major] ...
-
-Incertitudes fonctionnelles :
-- ...
-
-Dette / notes :
-- ...
-
-Checks recommandés :
-- ...
-
-Prochaine action minimale :
-- ...
-```
+Si une décision humaine est indispensable, expliquer son enjeu, les options
+viables et leurs conséquences, recommander une option, puis poser une seule
+question selon `.ai/agent/response-style.md` et attendre.
 
 ## Compatibilité Claude / Codex
 

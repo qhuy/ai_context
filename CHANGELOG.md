@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **Réponses adaptées au besoin et questions expliquées une par une**
+  (`workflow/agent-behavior`). Le contrat commun privilégie le vocabulaire
+  courant, les informations utiles et la réutilisation du contexte. Chaque
+  question précise le modèle conseillé ; un accord valide le travail et les
+  réglages annoncés pour la délégation. Les workflows Claude/Codex et les
+  templates suivent ces règles tout en conservant les rapports de preuve.
+
 ### Corrigé
 
 - **Quality gate : les deux `--strict` repo-wide suivent `adoption_mode`, et la

@@ -4,10 +4,10 @@ status: "active"
 source: "Retour UX utilisateur multi-projets (session 2026-08-07)"
 scope_primary: "workflow"
 created_at: "2026-08-07"
-updated_at: "2026-08-07"
+updated_at: "2026-09-07"
 active_item: "R1"
 active_question: "Preuve avant/après R1/R4 (même prompt, Claude + Codex, projet à jour) — dernier item ouvert du pilotage."
-next_hint: "Chantier A livré (a154772/408193a) et corrections post-review intégrées : parité mécanique du condensé, dogfood de l'output style, limites de shims ciblées, métriques exactes et docs cohérentes. Reprise : R3 → aic-diagnose ; en parallèle, comparer le même prompt dans Claude/Codex sur un projet mis à jour et consigner la preuve R1/R4."
+next_hint: "Refonte intégrée et vérifiée le 2026-09-07 ; comparer des échanges réels Claude/Codex pour R1/R4. R3 est clos depuis le 2026-08-08 ; ne pas relancer son diagnostic."
 ---
 
 # Pilot 2026-08-07-retour-ux-restitution — Réactiver le contrat de restitution
@@ -72,11 +72,11 @@ Contraintes : source unique du condensé dans `response-style.md` ; égalité st
 
 Contexte affiché :
 
-- Le chantier A est livré et durci après review ; R3 (suppositions) attend son diagnostic, route `aic-diagnose`.
+- Le chantier A est livré ; R3 est diagnostiqué et corrigé depuis le 2026-08-08. Le retour utilisateur du 2026-09-07 demande désormais des formats par besoin, des questions expliquées une par une, un vocabulaire courant et une attention au coût total de l'échange.
 
 Question à traiter maintenant :
 
-- Lancer le diagnostic R3 ; recueillir en parallèle la preuve avant/après R1/R4 sur le même prompt dans Claude et Codex.
+- La refonte est intégrée et ses contrôles passent. Recueillir la preuve de lisibilité R1/R4 sur des échanges comparables dans Claude et Codex ; aucun nouvel arbitrage de conception n'est requis.
 
 ## Décisions actées
 
@@ -108,7 +108,8 @@ HANDOFF (confirmé par le GO utilisateur du 2026-08-07)
 | Item | Action liée | Owner | Statut | Validation |
 |---|---|---|---|---|
 | R1+R2+R4 | Chantier A — injection 3 étages | agent + utilisateur | implémentation livrée ; R1/R4 en review | avant/après sur même prompt, 2 outils |
-| R3 | aic-diagnose sur l'inefficacité de la règle evidence | agent | item actif | matrice causes → evidence |
+| R3 | Diagnostic de l'inefficacité de la règle de preuve | agent | done depuis le 2026-08-08 | diagnostic et correctifs consignés dans les décisions actées |
+| R1/R4 — septembre | Formats adaptatifs, questions expliquées et sobriété | agent | implémentation intégrée et vérifiée ; observation en usage réel restante | parité, rendu Copier, contrôles documentaires et smoke test PASS ; détails dans le worklog agent-behavior |
 
 ## Validation de clôture
 
@@ -118,4 +119,4 @@ HANDOFF (confirmé par le GO utilisateur du 2026-08-07)
 
 ## Next hint
 
-Reprise : lancer R3 via `aic-diagnose`. En parallèle, mettre à jour un projet consommateur Claude+Codex, vérifier/activer `enable_codex_hooks`, exécuter le même prompt dans les deux outils et consigner la preuve R1/R4 ici.
+Reprise : observer la lisibilité sur des échanges réels Claude/Codex et consigner la preuve R1/R4. La refonte de septembre est intégrée et vérifiée. Le coût réel en tokens et les effets du cache ne sont pas déduits de la seule taille des fichiers de règles.

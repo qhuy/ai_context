@@ -7,28 +7,17 @@
 1. Lire `.ai/index.md`.
 2. Exécuter `bash .ai/scripts/resume-features.sh`.
 3. Si un delta git existe, exécuter `bash .ai/scripts/review-delta.sh --staged` si des fichiers sont staged, sinon `bash .ai/scripts/review-delta.sh`.
-4. Résumer uniquement :
+4. Restituer uniquement les éléments qui existent et aident à reprendre :
    - feature la plus probable à reprendre ;
    - blockers ;
    - fichiers à risque ;
-   - prochaine action minimale.
+   - prochaine action du travail en cours, si elle est utile.
 
-## Format
+## Restitution
 
-```markdown
-## Status
+Commencer par l'état actuel et la reprise recommandée. Ajouter les blocages ou
+fichiers à risque seulement s'ils existent. Ne pas afficher de rubrique vide,
+ne pas détailler les commandes de collecte et ne pas répéter l'historique.
 
-À reprendre :
-- ...
-
-Bloqué / stale :
-- ...
-
-Delta courant :
-- ...
-
-Prochaine action minimale :
-- ...
-```
-
-Lecture seule. Ne pas modifier de fichiers.
+Lecture seule. Ne pas modifier de fichiers. Si une décision humaine est
+nécessaire, poser une seule question selon `.ai/agent/response-style.md`.

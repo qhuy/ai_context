@@ -223,6 +223,7 @@ Déclenchement recommandé :
 
 ## Historique / décisions
 
+- 2026-09-07 — HANDOFF depuis `workflow/agent-behavior` : la restitution de revue devient adaptative, sans rubriques vides ni récap répété. Le contrat de chaque constat (preuve, impact, correction, validation) et les critères de verdict restent inchangés.
 - 2026-06-10 : décision de cadrer une revue applicative métier modulaire plutôt
   qu'un skill de code review fourre-tout.
 - 2026-06-10 : ajout du contrat `.ai/review/application-review.md`, des modules

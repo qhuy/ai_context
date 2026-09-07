@@ -283,3 +283,8 @@
   l'absence de question active.
 - Le push et les updates Copier des consommateurs restent explicitement hors périmètre ;
   `ticketing.apps` reste en lecture seule.
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- Le message de `aic-pilot` montre l'item actif et la carte seulement lorsqu'ils servent la décision ; le registre de restitution conserve statuts, routes et preuves.
+- Aucun changement du mécanisme de pilotage, du routage des items ou des critères `done`/`blocked`. Validation du lot suivie dans `workflow/agent-behavior`.

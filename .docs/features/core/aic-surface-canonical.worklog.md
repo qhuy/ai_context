@@ -377,3 +377,8 @@
 ## 2026-09-01 12:21 — auto
 - Fichiers modifiés :
   - PROJECT_STATE.md
+
+## 2026-09-07 — HANDOFF depuis workflow/agent-behavior
+
+- Les messages des workflows publics `aic-*` sont alignés sur la restitution adaptative dans les surfaces Claude/Codex et templates.
+- Aucun nom, route, alias ou niveau de surface publique n'est ajouté, retiré ou reclassé. Validation du lot suivie dans `workflow/agent-behavior`.

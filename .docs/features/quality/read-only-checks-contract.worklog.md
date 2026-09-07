@@ -282,3 +282,8 @@
 ## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
 
 - `.ai/workflows/quality-gate.md` (+ gabarit) : conditionnement des deux `--strict` repo-wide sur `adoption_mode` et check ciblé en Phase 3. Contrat read-only intact : aucune commande mutante ajoutée, `check-features.sh --no-write` conservé, règle « aucun fix dans cette procédure » inchangée.
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- La présentation de la quality gate change, mais son rapport détaillé reste conservé et accessible.
+- Aucun fix implicite, écriture d'index ou commande mutante n'est ajouté ; le contrat read-only reste intact. Validation du lot suivie dans `workflow/agent-behavior`.

@@ -79,6 +79,8 @@ La procédure cible spécifiquement ce qui n'est *pas* déjà dans le README —
 
 ## Comportement attendu
 
+Si le cadrage manque d'information, poser une seule question expliquée à la fois et attendre la réponse, selon `workflow/agent-behavior`. Les autres questions restent en réserve ; le contrat du fichier produit est inchangé.
+
 ### Surface
 
 | Entrée | Statut | Quand l'utiliser |

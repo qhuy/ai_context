@@ -63,26 +63,17 @@ Challenger avant d'accepter un item :
 
 ### 3. Question active unique
 
-Afficher la carte globale si utile, puis poser une seule question décisionnelle.
-
-Format obligatoire :
-
-```markdown
-## Pilotage
-
-Carte des sujets :
-| ID | Sujet | Statut | Scope probable | Route | Preuve attendue |
-|---|---|---|---|---|---|
-| ... |
-
-Question active :
-- ...
-```
+Afficher la carte globale seulement si elle aide à comprendre la décision
+courante, puis poser une seule question.
 
 Règles :
 
 - Ne pas poser plusieurs questions décisionnelles en même temps.
-- Les autres questions peuvent être visibles dans la carte, mais elles ne sont pas à traiter maintenant.
+- Garder les autres décisions pour les tours suivants. Le registre peut noter
+  les points à traiter sans les formuler comme questions actives.
+- Donner le contexte, l'enjeu, les options viables avec leurs conséquences et
+  la recommandation avant la question ; appliquer la ligne de modèle imposée
+  par `.ai/agent/response-style.md`.
 - Après réponse utilisateur, challenger si elle crée un risque, acter la décision, puis passer à l'item suivant.
 
 ### 4. Registre durable
@@ -110,31 +101,17 @@ Pour chaque item validé :
 - `manual` : formuler la décision humaine exacte.
 - `dropped` : enregistrer la raison d'abandon.
 
-## FORMAT DE SORTIE
+## RESTITUTION ET REGISTRE
 
-```markdown
-## Pilotage
+Le message commence par l'état du pilotage et l'item actif recommandé. Montrer
+la carte, les décisions actées, le registre ou la prochaine action seulement
+s'ils servent le tour courant. Omettre toute rubrique vide et ne pas recopier le
+registre durable.
 
-Statut : active | blocked | done
-Registre : <path | non créé>
-
-Objectif :
-- ...
-
-Carte des sujets :
-| ID | Sujet | Statut | Scope probable | Route | Preuve attendue |
-|---|---|---|---|---|---|
-| ... |
-
-Décisions actées :
-- ...
-
-Question active :
-- ...
-
-Prochaine action minimale :
-- ...
-```
+Le registre conserve sa structure complète : statut, objectif, carte des sujets
+avec `ID`, sujet, statut, scope probable, route et preuve attendue, puis
+décisions actées et reprise utile. La sobriété du message ne retire aucun de ces
+champs à l'artefact.
 
 ## DONE / BLOCKED
 

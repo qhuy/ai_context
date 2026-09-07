@@ -677,3 +677,14 @@
   `dogfood-update.sh --apply` pour propager le balayage des checkpoints abandonnés ajouté au
   template (`core/feature-index-cache`, propriétaire réel du changement).
 - Aucun comportement de synchronisation modifié ; `check-dogfood-drift.sh` vert après application.
+
+## 2026-09-07 — HANDOFF workflow/agent-behavior : modèles délégués
+
+- Contrats de style/initiative et condensés session mis à jour avec leurs templates pour le choix des modèles délégués et la préconisation après chaque question, selon l'accord utilisateur.
+- Aucun comportement de synchronisation modifié. Validation du rendu par `check-dogfood-drift.sh` portée par le lot `workflow/agent-behavior`.
+- Travail préparé sur `codex/reponses-modeles`, puis intégré sans commit au checkout principal après la fin de la tâche concurrente ; son entrée de worklog est préservée.
+
+## 2026-09-07 — HANDOFF workflow/agent-behavior : restitution adaptative
+
+- Contrats, workflows, condensés session et ancre reminder mis à jour avec leurs templates ; aucune consigne de clôture rigide ne doit rester dans les copies.
+- Aucun mécanisme de synchronisation changé. Validation du rendu et de la parité portée par le lot de restitution ; changements préexistants de recherche documentaire préservés.

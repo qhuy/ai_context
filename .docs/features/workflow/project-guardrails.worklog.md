@@ -71,3 +71,8 @@
 - Surfaces couvertes touchées dans le delta d'audit strict : `.ai/index.md` et `template/.ai/index.md.jinja`.
 - Rattachement documentaire pour le gate `check-feature-freshness --staged --strict`; aucun nouveau changement du contrat propre de cette fiche.
 - Validation : gate ship relancée avant commit.
+
+## 2026-09-07 — questions une par une
+
+- Propagation du contrat workflow/agent-behavior : remplacer le questionnaire initial groupé par une question expliquée à la fois, avec attente de réponse.
+- Aucun changement du contrat non-goals/glossaire ou du chargement à la demande. Validation de parité et de rendu portée par la refonte de restitution.

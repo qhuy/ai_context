@@ -113,3 +113,8 @@
   n'est donc pas égal à la fin, mais chaque petit scope est intégralement représenté avant cela.
 - Next : conserver cette preuve dans le gate du patch v1.1.3 ; aucun changement consommateur avant
   publication et confirmation.
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- L'ancre de restitution de `.ai/reminder.md` et de son template rappelle une réponse adaptée, sans clôture ni suite forcées.
+- Le script d'injection, la sélection des features et les limites du reminder ne changent pas. Mesures et rendu suivis dans `workflow/agent-behavior`.

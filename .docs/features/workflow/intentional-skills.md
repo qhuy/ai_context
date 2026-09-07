@@ -94,6 +94,7 @@ Les primitives procédurales vivent sous `.ai/workflows/`. Elles restent disponi
 
 ## Comportement attendu
 
+- Les messages suivent `workflow/agent-behavior` selon leur intention ; une question à la fois avec explication et modèle conseillé. Les champs requis des rapports, fiches et plans sont conservés dans les artefacts, sans imposer leur affichage intégral dans chaque réponse.
 - `/aic-frame` cadre une tâche/feature : objectif, position, spécificités métier, spécificités techniques, plan, validation, points à confirmer.
 - `/aic-status` reprend le contexte : features en cours, blockers, stale, delta courant, prochaine action.
 - `/aic-document-feature` documente une fiche du mesh : init/update/audit/handoff/done-check, sans logique projet spécifique.

@@ -57,3 +57,8 @@
 
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - workflow.md des skills d'analyse (aic-review/diagnose/pilot/frame, Claude+Codex+templates) : une règle non négociable « discipline de preuve » ajoutée — toute affirmation prouvée (source citée) ou étiquetée Hypothèse / À vérifier. Aucun changement du contrat propre de cette fiche. Validation portée par `workflow/evidence-discipline`.
+
+## 2026-09-07 — HANDOFF workflow/agent-behavior : revue lisible
+
+- Présentation conversationnelle adaptative, sans rubriques vides ni récapitulatif répété. Le contrat de chaque constat et les critères de verdict sont préservés ; le rapport détaillé reste accessible si nécessaire.
+- Aucun changement du déclenchement, de la lecture seule, des contrôles ou de la logique de revue. Validation de parité et de rendu portée par la refonte de restitution autorisée.

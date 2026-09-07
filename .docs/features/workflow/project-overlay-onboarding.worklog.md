@@ -34,3 +34,8 @@
 - Preuve locale : worklog du 2026-06-19 indique `phase → done`; la fiche décrit un skill livré et validé.
 - Décision : `status: done`, sans changement de comportement ni de surface.
 - Validation prévue : `check-features --no-write` et `check-feature-docs --strict workflow/project-overlay-onboarding`.
+
+## 2026-09-07 — questions une par une
+
+- Propagation du contrat workflow/agent-behavior : les informations manquantes restent préparées par scope, mais l'utilisateur reçoit une seule question expliquée à la fois.
+- Aucun changement du contrat d'overlay, des modes ou de la confirmation avant écriture. Validation de parité et de rendu portée par la refonte de restitution.

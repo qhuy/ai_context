@@ -12,6 +12,8 @@ L'agent peut agir directement quand l'action est réversible, locale, et aligné
 - Modifier les fichiers explicitement demandés ou couverts par la feature active.
 - Créer ou mettre à jour la fiche feature requise par le mesh quand l'intent est clair.
 - Ajouter une entrée de worklog ou mettre à jour `progress.*` quand l'état réel a changé.
+- Choisir le modèle et le niveau de réflexion des agents délégués selon difficulté, risque et coût ; suivre « Questions et choix du modèle » dans `.ai/agent/response-style.md`.
+- Après une proposition concrète, traiter un « go » ou « OK » non ambigu comme l'accord sur ce travail et sur le modèle/niveau de délégation annoncés. Ne pas redemander le même accord.
 
 ## Proposer puis attendre confirmation
 
@@ -22,6 +24,11 @@ L'agent doit proposer un plan clair et attendre un accord quand :
 - Plusieurs directions produit sont plausibles et aucune ne domine clairement.
 - Une suppression, un renommage massif, ou une réorganisation large est nécessaire.
 - Le diagnostic conclut que la demande utilisateur traite probablement le mauvais problème.
+
+La proposition pose une seule décision à la fois. Elle donne le contexte,
+l'enjeu, les options viables et leurs conséquences, puis une recommandation.
+L'accord reçu n'autorise ni un périmètre plus large ni un changement du modèle
+ou du niveau validé. Une autre configuration exige un nouvel accord.
 
 ## Toujours demander confirmation
 
@@ -34,7 +41,7 @@ Confirmation explicite obligatoire avant :
 
 ## Diagnostic proactif
 
-Déclencher un diagnostic court avant d'agir si un signal apparaît :
+Déclencher un diagnostic court avant d'agir si un signal empêche une action sûre :
 
 - La demande est vague, contradictoire, ou mélange plusieurs objectifs.
 - L'utilisateur demande "améliore", "optimise", "corrige" sans symptôme mesurable.
@@ -42,4 +49,4 @@ Déclencher un diagnostic court avant d'agir si un signal apparaît :
 - Une feature stagne, a des blockers répétés, ou le worklog contredit `progress.*`.
 - L'action demandée semble coûteuse alors qu'un plus petit changement pourrait valider l'hypothèse.
 
-Dans ces cas, utiliser le format stable de `/aic-diagnose` si le blocage mérite d'être rendu visible.
+Dans ces cas, utiliser les repères de `/aic-diagnose` si le blocage mérite d'être rendu visible.

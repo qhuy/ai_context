@@ -100,6 +100,8 @@ Supprimer la falaise d'onboarding : aujourd'hui rien ne peuple `.ai/project/` su
 
 L'utilisateur invoque `aic-onboard`. Le skill inspecte `.ai/project/`, choisit le mode, détecte les scopes inférables, pose les questions sur le non-inférable, présente une proposition d'arborescence conforme au contrat, et — après confirmation — écrit sous `.ai/project/**`. En `migrate`, il montre un diff de relocation avant d'appliquer.
 
+Les questions sont préparées par scope mais posées une par une, avec l'enjeu et les éléments nécessaires pour répondre ; l'agent attend chaque réponse. La restitution suit le contrat `workflow/agent-behavior`, sans répéter systématiquement l'inventaire complet.
+
 ## Contrats
 
 - **Consomme** le contrat de forme de `core/project-overlay-scope-registry` (front-matter `scope`/`paths`/`meta`, sections `conventions`/`derived`, stamp global `overlay_contract_version` dans `.ai/project/index.md`).

@@ -8,7 +8,9 @@
 
 - Intention libre : "je veux ajouter X", "améliorer Y", "prépare la feature Z".
 - Optionnel : scope, feature existante, contrainte métier/technique, deadline, besoin de sortie durable, niveau demandé `low|standard|high`.
-- Si l'intention est trop vague : poser toutes les questions nécessaires au cadrage, limitées aux décisions bloquantes. Les grouper par thème, séparer `Bloquant maintenant` de `À valider plus tard`, et ne pas produire de plan tant que les bloquantes ne sont pas résolues.
+- Si l'intention est trop vague : chercher d'abord les faits accessibles, puis
+  poser une seule question bloquante. Garder les décisions suivantes pour plus
+  tard et ne pas produire de plan tant que les blocages ne sont pas résolus.
 - Si l'intention est trop large pour une seule intention livrable : débrayer vers `aic-pilot` plutôt que créer un frame ou une feature globale.
 
 ## CONTEXT LOADING
@@ -29,7 +31,7 @@ Ne pas précharger le reste.
 
 ## NIVEAU DE CADRAGE
 
-Choisir automatiquement un niveau `low | standard | high`, sauf override humain explicite. Le niveau doit être visible et justifié dans la sortie.
+Choisir automatiquement un niveau `low | standard | high`, sauf choix humain explicite. Le conserver et le justifier dans l'artefact ; l'expliquer en mots courants dans le message seulement s'il aide à décider.
 
 Déclencheurs :
 
@@ -81,7 +83,7 @@ Challenger avant de planifier :
 
 ### 3. Analyse
 
-Séparer explicitement :
+Couvrir dans l'analyse, sans imposer une rubrique par point dans le message :
 
 - **Métier / produit** : règles, vocabulaire, acteurs, cas limites, invariants.
 - **Technique** : surfaces probables, contrats, données, dépendances, migrations, tests.
@@ -115,11 +117,12 @@ Fournir des préconisations priorisées et une décision unique :
 
 ### 5. Plan et validation
 
-Si la suite est actionnable, produire 3 à 7 étapes vérifiables, les critères d'acceptance, les checks prévus et l'impact documentaire.
+Si la suite est actionnable, produire un plan ordonné d'étapes vérifiables, les
+critères d'acceptation, les checks prévus et l'impact documentaire.
 
 Compléments obligatoires par niveau :
 
-- `low` : problème réel, non-objectifs, scope primaire, route unique, prochaine action minimale.
+- `low` : problème réel, non-objectifs, scope primaire, route unique, suite utile le cas échéant.
 - `standard` : impacts probables, critères d'acceptation testables, validations prévues, risques et inconnues, proposition `scope/id`, `depends_on`, `touches` si `route=feature`.
 - `high` : surfaces probables, contrats touchés, compatibilité Claude/Codex/templates/downstream, scénario nominal, au moins deux cas limites, stratégie d'artefact durable, checks ciblés, décision explicite `done` vs `blocked`.
 
@@ -140,79 +143,37 @@ Si l'utilisateur demande `execution_ref`, AI Debate, orchestrateur externe, repr
 - y mettre le même cadrage, plus `frame_id`, `status`, `scope_probable`, `route`, `level`, `evidence`, `next_hint` ;
 - retourner `execution_ref: {{ docs_root }}/frames/<...>.md`.
 
-Sinon, répondre en conversation et indiquer `execution_ref: non créé`. Ne pas importer de workflow externe.
+Sinon, répondre en conversation sans créer ni mentionner d'`execution_ref`. Ne pas importer de workflow externe.
 
 ## CADRAGE TERMINÉ / BLOQUÉ
 
-Terminé si : objectif clair, challenge fait, impacts listés, non-couverts listés, préconisations priorisées, route unique, prochaine action claire.
+Terminé si : objectif clair, challenge fait, impacts et non-couverts identifiés,
+préconisations priorisées, route unique et suite définie lorsqu'elle est utile.
 
-Bloqué si : information indispensable absente, routes concurrentes sans arbitrage, vrai problème incertain, découpage dépendant d'une décision, ou diagnostic nécessaire. Dans ce cas : expliquer le blocage, poser les questions ou décisions attendues, fournir `next_hint`.
+Bloqué si : information indispensable absente, routes concurrentes sans arbitrage,
+vrai problème incertain, découpage dépendant d'une décision, ou diagnostic
+nécessaire. Dans ce cas, expliquer le blocage, poser une seule question selon
+`.ai/agent/response-style.md`, attendre, et garder un `next_hint` dans
+l'artefact durable s'il existe.
 
-## FORMAT DE SORTIE
+## RESTITUTION ET ARTEFACT
 
-```markdown
-## Cadrage
+Le message commence par la recommandation et la direction proposée, exprimées
+en mots utiles à l'utilisateur. Expliquer le niveau d'effort ou de risque
+seulement s'il aide à décider ; garder les codes internes de route et de niveau
+dans l'artefact. Donner ensuite objectif, impacts, risques, inconnues, plan et
+validation lorsqu'ils sont utiles. Ne pas afficher `execution_ref: non créé`,
+une rubrique vide ou un second récapitulatif.
 
-Statut : done | blocked
-Niveau de cadrage : low | standard | high
-Justification du niveau :
-- ...
-execution_ref : <path | non créé>
+Si une décision manque, présenter son enjeu, les options viables avec leurs
+conséquences et la recommandation, puis poser une seule question et attendre.
 
-Objectif :
-- ...
-
-Challenge IA :
-- ...
-
-Analyse technique approfondie :
-- ...
-
-Scénario nominal :
-- ...
-
-Cas limites :
-- ...
-
-Impacts :
-- ...
-
-Incertitudes :
-| Catégorie | Point | Décision |
-|---|---|---|
-| Bloquant maintenant | ... | ... |
-| Hypothèse de travail | ... | ... |
-| Risque accepté | ... | ... |
-| À valider plus tard | ... | ... |
-
-Aspects non couverts / à couvrir :
-- ...
-
-Préconisations :
-1. ...
-
-Décision de routage : feature | pilot | doc | adr | manual | diagnose | dropped
-Justification :
-- ...
-
-Plan :
-1. ...
-
-Validation :
-- Acceptance :
-- Checks :
-- Doc impact :
-
-Points à confirmer :
-- ...
-
-Questions de cadrage si bloqué :
-- Bloquant maintenant :
-- À valider plus tard :
-
-Prochaine action minimale :
-- ...
-```
+Un artefact durable reste complet. Il conserve au minimum `frame_id`,
+`status`, `scope_probable`, `route`, `level`, `evidence` et
+`next_hint`, ainsi que les éléments de cadrage applicables : objectif,
+challenge, impacts, incertitudes classées, non-couverts, préconisations, plan,
+critères d'acceptation, checks et impact documentaire. Omettre une section
+inapplicable ; ne jamais omettre une preuve ou une décision requise.
 
 ## NON-NEGOTIABLE RULES
 

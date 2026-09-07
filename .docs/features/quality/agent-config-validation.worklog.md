@@ -135,3 +135,8 @@ Source session : automation veille-techno
 ## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
 
 - `.ai/workflows/quality-gate.md` (+ gabarit) : Phase 1 — `check-feature-docs.sh` et `check-feature-coverage.sh` ne portent `--strict` qu'en `adoption_mode: strict` ; Phase 3 — check ciblé `--strict <scope/id>` en première étape. `check-agent-config.sh` et sa ligne de rapport inchangés.
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- La gate et son template séparent désormais le rapport complet du message utilisateur synthétique.
+- `check-agent-config.sh`, sa ligne de rapport et ses critères restent inchangés. Validation du lot suivie dans `workflow/agent-behavior`.

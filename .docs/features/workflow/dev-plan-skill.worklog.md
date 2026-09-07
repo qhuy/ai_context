@@ -24,3 +24,8 @@
 ## 2026-06-02 — clôture
 - Evidence : commit 64a1ca1, smoke PASS, dogfood-drift PASS, check-shims PASS, check-ai-references PASS.
 - Status → done, phase → done.
+
+## 2026-09-07 — message adaptatif, plan complet
+
+- Propagation du contrat workflow/agent-behavior : le message de planification se concentre sur les décisions utiles ; les champs du plan durable et les obligations de handoff/validation sont conservés.
+- Les sections vides et la prochaine action artificielle ne sont plus imposées dans le message. Les copies runtime/template sont alignées ; validation portée par la refonte de restitution.

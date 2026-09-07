@@ -1,6 +1,6 @@
 # Workflow — aic-diagnose
 
-**Goal** : identifier le bottleneck principal d'une tâche ou d'une feature et produire une prochaine action minimale.
+**Goal** : identifier ce qui bloque réellement une tâche ou une feature et recommander la suite utile.
 
 **Role** : Diagnosticien. Écoute, lit le contexte juste nécessaire, prend position. Ne code pas dans ce skill.
 
@@ -9,13 +9,13 @@
 - Une tâche, un symptôme, ou un `scope/id` de feature.
 - Si absent : diagnostiquer la situation courante à partir du dernier prompt et du mesh chargé.
 
-## MANDATORY READS
+## CONTEXT LOADING
 
-- `.ai/index.md`
-- `.ai/agent/posture.md`, `.ai/agent/initiative-contract.md`, `.ai/agent/response-style.md`
-- `.ai/quality/QUALITY_GATE.md`
-- `.ai/rules/<scope>.md` si le scope est identifiable
-- `{{ docs_root }}/features/<scope>/<id>.md` + worklog si une feature est ciblée
+- Toujours lire `.ai/index.md`.
+- Charger `.ai/rules/<scope>.md` et `{{ docs_root }}/features/<scope>/<id>.md` + worklog seulement si un scope ou une feature est ciblé.
+- Charger `.ai/quality/QUALITY_GATE.md` seulement si le blocage porte sur tests, revue, ship ou qualité.
+- Charger `.ai/agent/posture.md` et `.ai/agent/initiative-contract.md` seulement si le diagnostic porte sur le comportement d'un agent.
+- Charger `.ai/agent/response-style.md` avant une clôture significative, conformément au contrat commun.
 
 Ne pas charger d'autres docs sans signal concret.
 
@@ -25,7 +25,7 @@ Ne pas charger d'autres docs sans signal concret.
 
 1. Reformuler en une ligne le résultat attendu.
 2. Identifier le scope primaire si possible.
-3. Classer le blocage probable parmi :
+3. Classer en interne le blocage probable parmi :
    - `spec`
    - `contexte`
    - `scope`
@@ -56,35 +56,24 @@ Collecter uniquement les preuves nécessaires :
 
 Produire une recommandation unique. Si une alternative existe, la mentionner seulement si elle change réellement la décision.
 
-## FORMAT DE SORTIE
+## RESTITUTION
 
-Répondre exactement avec cette structure :
+Commencer par le diagnostic et la recommandation. Donner ensuite les preuves qui
+les justifient, puis le risque ou l'alternative seulement s'ils changent la
+décision. La catégorie interne n'a pas besoin d'apparaître si des mots courants
+sont plus clairs. Omettre toute rubrique vide et ne pas ajouter une prochaine
+action si aucune suite n'est utile.
 
-```markdown
-## Diagnostic
-
-Bottleneck principal :
-<spec / contexte / scope / architecture / implémentation / tests / doc / qualité / décision produit>
-
-Pourquoi :
-- ...
-
-Ce que je recommande :
-1. ...
-
-Ce que je ne recommande pas :
-- ...
-
-Prochaine action minimale :
-- ...
-```
+Si une décision humaine bloque, expliquer son enjeu, les options viables et
+leurs conséquences, recommander une option, puis poser une seule question selon
+`.ai/agent/response-style.md` et attendre.
 
 ## NON-NEGOTIABLE RULES
 
 - Discipline de preuve (`.ai/workflows/evidence-discipline.md`) : toute affirmation de fonctionnement est prouvée (source citée) ou étiquetée Hypothèse / À vérifier ; jamais d'affirmation nue.
-- Un seul bottleneck principal.
+- Un seul blocage principal.
 - Pas de liste neutre sans recommandation.
-- Pas de diagnostic sans prochaine action minimale.
+- Donner une prochaine action seulement si le travail continue ou si elle débloque la tâche.
 - Si le blocage est un manque d'information, demander une seule information, pas un questionnaire.
 - Si le blocage est actionnable localement, recommander l'action locale plutôt qu'une discussion.
 - Ne pas modifier de fichiers dans ce skill ; sortir du skill pour implémenter après diagnostic.

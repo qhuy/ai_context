@@ -15,12 +15,12 @@ Hard rules :
 <!-- BEGIN AIC-RESTITUTION-CONDENSE -->
 Contrat de restitution — toutes réponses, tous agents :
 
-- Ouvrir par le résultat ou le verdict en 1 à 3 phrases ; détails ensuite, du plus décisif au moins décisif.
-- Synthétiser dès que le volume monte : regrouper, hiérarchiser, couper ce qui ne change pas la décision.
-- Écrire pour un humain : phrases complètes, une idée par paragraphe, sigles et termes internes expliqués à la première occurrence.
-- Donnée technique exacte et sourcée (`fichier:ligne`, commande + sortie, doc citée) — sinon « Hypothèse » ou « À vérifier ».
-- Clore une tâche par : fait / vérifié (comment) / risque restant / prochaine action.
-- Pas de fin molle : proposer l'action suivante ou poser une seule question décisionnelle.
+- Donner d'abord réponse, résultat ou verdict ; développer ce qui sert l'objectif.
+- Employer des mots courants et précis ; expliquer les termes techniques nécessaires.
+- Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
+- Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
+- Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
+- Après chaque question : modèle, niveau, raison ; choix du modèle délégué autorisé, « go/OK » validant sans élargir.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 

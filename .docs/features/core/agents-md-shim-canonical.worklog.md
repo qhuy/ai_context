@@ -134,3 +134,14 @@
 - Contrat réconcilié : Copilot Code Review lit désormais `AGENTS.md` nativement ; `enable_copilot_shim=false` reste le défaut et le fichier opt-in conserve uniquement sa valeur comme canal de consignes spécifiques à Copilot.
 - Aucun changement de rendu, de défaut ou de logique `check-shims` ; seule la promesse utilisateur est corrigée dans la fiche et les docs de migration.
 - Validation portée par le lot `core/agents-md-native-collapse-path` : registre, aide Copier, rendu opt-in, manifeste et drift.
+
+## 2026-09-07 — HANDOFF workflow/agent-behavior : modèles délégués
+
+- Accord utilisateur : choix autonome du modèle/niveau des agents délégués et préconisation après chaque question.
+- Propagation du condensé canonique dans `AGENTS.md` et `template/AGENTS.md.jinja` ; aucun changement du mécanisme de shim ou de ses limites.
+- Validation portée par le lot `workflow/agent-behavior` : check-shims, test dynamique de parité et rendu Copier. Travail préparé sur `codex/reponses-modeles`, puis intégré sans commit au checkout principal après la fin de la tâche concurrente.
+
+## 2026-09-07 — HANDOFF workflow/agent-behavior : restitution adaptative
+
+- Propagation du condensé commun après refonte autorisée : format selon le besoin, vocabulaire courant, questions expliquées et modèle conseillé, sobriété.
+- Aucun changement du mécanisme de shim ou de ses limites. Parité, taille du condensé et rendu Copier vérifiés dans le lot de restitution.

@@ -11,7 +11,8 @@
 ## PRECONDITION
 
 - Le projet a été scaffoldé par `copier copy` (présence de `.ai/index.md` et `.copier-answers.yml` recommandée mais non obligatoire).
-- L'utilisateur a une idée claire d'au moins 1 non-goal. Sinon → demander 2-3 questions de cadrage avant de commencer la rédaction.
+- L'utilisateur a une idée claire d'au moins 1 non-goal. Sinon, poser une seule
+  question de cadrage, attendre, puis traiter la suivante si nécessaire.
 
 ## MANDATORY READS
 
@@ -25,14 +26,15 @@
 ### Phase 1 — Cadrage
 
 1. **Détection** : `.ai/guardrails.md` existe-t-il ?
-   - **Présent** → afficher son contenu, demander : `update` (modifier interactivement) / `replace` (repartir de zéro) / `cancel`.
+   - **Présent** → le lire, résumer ce qui change, recommander `update` (préserve le contenu) ou `replace` (le remplace), puis poser une seule question et attendre. `cancel` reste possible sans être présenté comme un choix équivalent.
    - **Absent** → mode bootstrap, aller en Phase 2.
 
 2. **Pré-remplissage** : si `.copier-answers.yml` présent, lire `project_name` et `project_description` pour cadrer les questions à venir (« Le projet est *<description>*. Qu'est-ce qui est *explicitement* hors-scope ? »).
 
 ### Phase 2 — Non-goals (obligatoire, ≥1 item)
 
-Dialogue ciblé. Exemples de questions :
+Dialogue ciblé. Chercher d'abord ce que le dépôt permet d'établir, puis poser
+une seule question à la fois. Exemples à utiliser séparément :
 - « Quelles fonctionnalités, types d'utilisateurs ou cas d'usage sont *explicitement* abandonnés ? »
 - « Y a-t-il des architectures / technologies / patterns qu'on a *décidé* de ne pas adopter (avec raison documentée) ? »
 - « Des sujets que tu as déjà refusés à plusieurs reprises ? »
@@ -50,12 +52,14 @@ Reviens quand tu as identifié au moins 1 hors-scope clair, ou édite directemen
 
 ### Phase 3 — Glossaire métier (optionnel)
 
-Question d'ouverture : « Y a-t-il du vocabulaire métier spécifique que l'agent doit utiliser tel quel (acronymes internes, concepts domaine, noms de produits proches qui prêtent à confusion) ? »
+Une fois les non-goals obtenus, demander si du vocabulaire métier doit être
+conservé tel quel. Expliquer l'enjeu, poser cette seule question selon
+`.ai/agent/response-style.md`, puis attendre.
 
 - Si **non** ou liste vide → section omise.
 - Si **oui** → recueillir entrées au format `Terme → définition` (1-ligne).
 
-### Phase 4 — Récapitulatif + confirmation
+### Phase 4 — Proposition + confirmation
 
 Afficher un récap structuré :
 ```
@@ -69,10 +73,14 @@ Glossaire (M entrées) :
   - … : …
   - …
 
-OK pour écrire ? [oui / non / ajuster]
+Recommandation : <écrire | ajuster, avec raison>
+Question unique : <validation>
 ```
 
-Si `ajuster` → revenir à la phase concernée. Si `non` → annuler sans écriture.
+Expliquer la conséquence d'écrire ou d'ajuster, recommander une option, poser
+une seule question avec la ligne de modèle prévue par
+`.ai/agent/response-style.md`, puis attendre. Si `ajuster`, revenir au point
+concerné. Si refus, annuler sans écriture.
 
 ### Phase 5 — Écriture
 
@@ -113,19 +121,17 @@ Vérifier que `.ai/index.md` ne force pas `guardrails.md` dans Pack A.
   - `.ai/guardrails.md` : charger seulement pour cadrage produit, non-goals ou glossaire métier.
   ```
 
-### Phase 7 — Output
+### Phase 7 — Restitution
 
-Afficher :
-```
-✅ .ai/guardrails.md créé/mis à jour (N non-goals, M entrées glossaire)
-✅ guardrails conservé hors Pack A
-
-Prochaine étape : commit `chore(workflow): cadre les guardrails projet (non-goals + glossaire)`
-```
+Commencer par le résultat : fichier créé ou mis à jour, nombre de non-goals et,
+s'il existe, nombre d'entrées du glossaire. Confirmer que le fichier reste hors
+Pack A. Citer le fichier au lieu d'en recopier le contenu. Suggérer un commit
+seulement si l'utilisateur prépare une livraison ; ne pas forcer une prochaine
+étape.
 
 ## NON-NEGOTIABLE RULES
 
-- **Récap obligatoire avant écriture** : pas de `Write` silencieux.
+- **Proposition obligatoire avant écriture** : pas de `Write` silencieux.
 - **Non-goals : ≥1 item** sinon abort (cf. Phase 2).
 - **Glossaire : optionnel** — section omise si vide, pas écrite vide.
 - **Pas de section Vision / Users / Roadmap** dans le fichier généré (intentionnel — éviter doublon avec README).

@@ -37,8 +37,11 @@ Si l'utilisateur passe `<scope/id>` en argument :
 3. Vérifier que `progress.blockers` est vide (sinon no-go).
 4. Vérifier que le worklog a au moins une entrée dans les 14 derniers jours.
 
-### Phase 4 — Rapport structuré
-Format markdown, même structure à chaque fois :
+### Phase 4 — Journal de preuve complet
+
+Conserver le résultat de chaque check dans ce rapport structuré. Cette structure
+est celle du journal ou de l'artefact de preuve ; elle n'impose pas la forme du
+message adressé à l'utilisateur.
 
 ```
 ## Quality gate — <scope/id ou repo>
@@ -65,10 +68,19 @@ GO / NO-GO
 - <bullet point actionnable>
 ```
 
+### Phase 5 — Restitution
+
+Commencer par `GO` ou `NO-GO` et sa cause décisive. Citer tous les échecs et
+avertissements avec une référence courte vers leur preuve. Si le rapport complet
+n'est conservé dans aucun artefact ou journal accessible, inclure son tableau
+dans le message. Omettre les rubriques sans contenu et ne proposer une prochaine
+action qu'en cas de `NO-GO` ou de suite réellement utile.
+
 ## NON-NEGOTIABLE RULES
 
 - **Aucun fix dans cette procédure** — si un check fail, rendre la main à l'utilisateur avec action à faire. Le fix se fait hors gate.
 - GO exige **zéro** ❌ ; les ⚠️ n'empêchent pas GO mais sont listés.
 - **Ne jamais transformer un constat repo-wide en fail de session** : hors `adoption_mode: strict`, bloquent seulement le check ciblé `--strict <scope/id>` de la Phase 3 et les fiches `status: done` incomplètes du dépôt (contrat de `check-feature-docs.sh`). Un ⚠️ hérité d'une fiche `draft`/`active` n'est pas le travail de la session ; un ❌ sur une fiche `done` héritée se corrige, il ne se contourne pas.
-- Ne jamais cacher un fail. Rapport complet même si long.
+- Ne jamais cacher un fail. Conserver le rapport complet ; le message peut le
+  résumer seulement si la preuve détaillée reste accessible.
 - Idempotent : relancer la procédure ne change rien dans le repo. Les rebuilds d'index doivent être lancés explicitement hors gate.

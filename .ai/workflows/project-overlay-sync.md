@@ -2,12 +2,12 @@
 
 **Goal** : peupler, maintenir ou migrer l'overlay projet `.ai/project/**` en tant que registre de scopes, conforme au contrat de forme. Détecter ce qui est inférable, interviewer le non-inférable, scaffolder après confirmation.
 
-**Role** : Scaffolder interactif. Écrit **uniquement** sous `.ai/project/**`. Propose toujours avant d'écrire. Ne devine jamais une règle métier : il l'infère du code ou la demande.
+**Role** : Scaffolder interactif. Écrit **uniquement** sous `.ai/project/**`. Propose avant d'écrire. Ne devine jamais une règle métier : il la prouve dans le code ou demande une décision.
 
 ## INPUT
 
 - Invocation `aic-onboard`, éventuellement avec un focus de scope explicite.
-- Si un état inattendu de `.ai/project/` est rencontré : le décrire et demander avant d'agir.
+- Si un état inattendu de `.ai/project/` est rencontré : le décrire, recommander une conduite et poser une seule question avant d'agir.
 
 ## MANDATORY READS
 
@@ -42,15 +42,20 @@ Annoncer le mode détecté et le justifier en une ligne.
 
 Présenter ces scopes comme **proposition**, jamais comme acquis.
 
-### 2. Interview (non-inférable)
+### 2. Interview (non inférable)
 
-Demander uniquement ce que le code ne révèle pas — le savoir tribal :
+Demander uniquement ce que le code ne révèle pas — les règles connues par
+l'équipe mais absentes du dépôt :
 
 - Conventions durables (ex. « toute modif SQL → script du sprint courant, nommage `NNN_x.sql` »).
 - Éléments volatils à dériver (ex. « le sprint courant = dernier dossier `db/sprints/*` »).
 - Propriétaires / contacts par scope si utile.
 
-Grouper les questions par scope. Ne pas inventer de réponse.
+Traiter un manque à la fois. Pour un fait absent, poser une question directe
+sans inventer d'options. Pour une décision, donner son enjeu, les options
+viables et leurs conséquences, recommander une option, poser une seule question
+selon `.ai/agent/response-style.md`, puis attendre. Garder les points suivants
+pour les tours suivants. Ne pas inventer de réponse.
 
 ### 3. Proposition
 
@@ -59,7 +64,9 @@ Présenter l'arborescence cible conforme au contrat (`.ai/templates/project-over
 - `.ai/project/index.md` (front-matter avec `overlay_contract_version`, routage `path → scope`).
 - un `.ai/project/<scope>/index.md` par scope (front-matter `scope`/`paths`/`meta`, sections `conventions`/`derived`).
 
-Marquer explicitement durable vs volatile. Attendre validation avant toute écriture.
+Marquer explicitement ce qui est durable (stable) ou volatile (à recalculer). Recommander la proposition, poser
+une seule question de validation selon `.ai/agent/response-style.md`, puis
+attendre avant toute écriture.
 
 ### 4. Écriture (après confirmation)
 
@@ -84,9 +91,9 @@ Marquer explicitement durable vs volatile. Attendre validation avant toute écri
 - Respecter le contrat de forme de `.ai/templates/project-overlay/README.md` ; en cas de doute, le relire avant d'écrire.
 - Pas de catalogue : un index de scope est un routeur + manifeste, pas un dump.
 
-## SORTIE
+## RESTITUTION
 
-- Mode appliqué, scopes traités, fichiers écrits sous `.ai/project/**`.
-- Ce qui a été inféré vs demandé.
-- Pour `migrate` : ce qui a été relocalisé, et le diff appliqué.
-- Prochaine action suggérée (ex. relancer `sync` après un nouveau sprint, compléter un scope).
+Commencer par le mode et le résultat. Donner les scopes et fichiers traités, ce
+qui a été prouvé dans le dépôt ou décidé par l'utilisateur et, pour `migrate`,
+les déplacements appliqués. Citer le diff ou l'artefact au lieu de le recopier.
+Omettre toute rubrique vide et proposer une suite seulement si elle est utile.

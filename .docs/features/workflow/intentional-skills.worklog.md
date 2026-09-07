@@ -236,3 +236,9 @@
 - Fichiers modifiés :
   - .ai/workflows/feature-new.md
   - template/.ai/workflows/feature-new.md.jinja
+
+## 2026-09-07 — restitution commune, workflow/agent-behavior
+
+- Les formats de message des workflows deviennent des repères adaptatifs ; les champs des plans, fiches et rapports restent disponibles dans les artefacts durables.
+- Questionnement séquentiel et expliqué, vocabulaire courant, préconisation du modèle et accord go/OK repris du contrat commun. Aucun changement du catalogue public, des conditions de validation ou des permissions.
+- Validation portée par workflow/agent-behavior : parité Claude/Codex, rendu Copier et gate documentaire.

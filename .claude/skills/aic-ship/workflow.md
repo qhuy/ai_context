@@ -17,25 +17,12 @@
 4. Produire un verdict `GO` ou `NO-GO`.
 5. Si `GO`, proposer un message de commit en français. Attendre confirmation avant `git commit` ou `git push`.
 
-## Format
+## Restitution
 
-```markdown
-## Ship
-
-Verdict :
-GO / NO-GO
-
-Evidence :
-- ...
-
-Risques :
-- ...
-
-Commit proposé :
-- ...
-
-Prochaine action minimale :
-- ...
-```
+Commencer par `GO` ou `NO-GO` et sa raison décisive. Citer les checks exécutés,
+tous les échecs et avertissements, puis les risques seulement s'ils existent.
+En cas de `GO`, donner le message de commit proposé et poser une seule question
+d'autorisation selon `.ai/agent/response-style.md`. Ne pas recopier les sorties
+complètes déjà conservées dans le rapport de gate.
 
 Ne jamais commit/push sans confirmation explicite.

@@ -106,7 +106,7 @@ La sortie attendue est directement exploitable par un agent de développement, m
 ## Contrats
 
 - Entrées : intention, feature existante éventuelle, scope primaire, contraintes projet connues, chemins ou technos mentionnés.
-- Sortie : plan structuré avec sections fixes `scope`, `surfaces`, `ordre`, `handoffs`, `subagents`, `checks`, `risques`, `prochaine action`.
+- Artefact durable : plan structuré avec sections `scope`, `surfaces`, `ordre`, `handoffs`, `subagents`, `checks`, `risques`, `prochaine action`. Message utilisateur : synthèse adaptée au besoin selon `workflow/agent-behavior`, sans imposer les rubriques vides du plan.
 - Règle de séquencement : contrat/back d'abord si API, DTO, auth, droits, données ou erreurs changent ; front/mock d'abord seulement si exploration assumée.
 - Règle de délégation : tout subagent proposé doit avoir un rôle, un write-set, les fichiers interdits et les checks attendus.
 - Règle de blocage : si le contrat traversant ou la techno cible est inconnue, le skill doit lister l'inconnue comme bloquante ou hypothèse de travail, pas l'enterrer.
@@ -129,7 +129,7 @@ Non applicable pour les données propres au template. Le skill peut planifier de
 
 ## UX
 
-L'UX du skill est conversationnelle et structurée. La sortie doit rester compacte pour une feature simple, mais fournir une matrice complète quand plusieurs technos ou scopes sont impliqués.
+L'UX du skill est conversationnelle. Le message reste proportionné au besoin de décision ; la matrice complète par surface reste dans le plan durable lorsqu'elle est nécessaire. Les informations bloquantes sont demandées une par une avec explication.
 
 Le skill ne doit pas afficher une longue checklist neutre : il doit prendre position sur l'ordre recommandé et la prochaine action minimale.
 

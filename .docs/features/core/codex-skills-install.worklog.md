@@ -209,3 +209,8 @@ feat(core): installer les skills Codex par défaut
 - Fichiers modifiés :
   - .agents/skills/aic-frame/workflow.md
   - template/.agents/skills/aic-frame/workflow.md.jinja
+
+## 2026-09-07 — HANDOFF depuis workflow/agent-behavior
+
+- Les réponses de `aic-diagnose` et `aic-status` côté Codex suivent la restitution adaptative, avec leurs miroirs template.
+- Aucun changement de l'installation, du catalogue ou du routage des skills Codex. Validation du lot suivie dans `workflow/agent-behavior`.

@@ -16,3 +16,8 @@
 - Finding major : la prose du rendu non strict promettait « jamais de fail repo-wide », faux pour une fiche `status: done` incomplète — `check-feature-docs.sh:201-202` (sections) et `:241` (placeholders) bloquent une fiche close même en mode par défaut. Reproduit sur le rendu `standard` : `❌ FAIL`, exit 1. Six emplacements précisés (note Phase 1, ligne de rapport Phase 4 en `✅ / ⚠️ / ❌`, règle non négociable, `QUALITY_GATE.md:62`, § Invariants et § Comportement attendu de cette fiche), sur les deux faces du miroir.
 - Test : troisième fixture `status: done` incomplète (`level: brief`, section Historique / décisions absente) — le mode par défaut doit échouer avec elle et repasser sans elle.
 - Finding minor : provenance des chiffres consommateur (19 fiches, 137 sections, 3 placeholders, 18 `draft`) explicitée dans la fiche et le CHANGELOG — mesures rapportées depuis `bobv2-cadrage`, non ré-exécutées depuis le repo source.
+
+## 2026-09-07 — couverture incidente (workflow/agent-behavior)
+
+- La gate et son template adaptent uniquement la restitution : verdict d'abord, rapport complet conservé et rubriques vides omises dans le message.
+- Les conditions `adoption_mode`, les checks ciblés et repo-wide, ainsi que les critères `GO`/`NO-GO`, restent inchangés. Validation du lot suivie dans `workflow/agent-behavior`.
