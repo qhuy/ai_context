@@ -397,3 +397,8 @@
 - Vérification downstream sur une copie jetable de `bob-cadrage` : update depuis v1.1.3 sans `.rej`, 146 fichiers d'overlay et de fiches préservés, `check-shims.sh` PASS. Aucun update appliqué au projet source.
 - Informations non bloquantes : un fichier revendiqué par six features et quatre globs larges signalés par `check-touches-breadth` ; comptage des tokens estimé, 1 354 caractères mesurés.
 - Commit, tag et publication non exécutés à ce stade.
+## 2026-09-08 — PROJECT_STATE v1.3.1
+
+- `PROJECT_STATE.md` référence la dernière version et la performance du runtime.
+- La classification des commandes `aic`, leurs alias et le manifeste de surface
+  publique ne changent pas.

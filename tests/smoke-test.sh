@@ -37,6 +37,10 @@ echo "[0a/28] tests unitaires (path_matches_touch)"
 bash tests/unit/test-path-matches-touch.sh
 echo
 
+echo "[0a2/28] tests unitaires (matchers precompiles)"
+bash tests/unit/test-compiled-feature-matchers.sh
+echo
+
 echo "[0b/28] tests unitaires (is_path_within_repo)"
 bash tests/unit/test-is-path-within-repo.sh
 echo

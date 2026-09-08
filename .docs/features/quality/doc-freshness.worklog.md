@@ -155,3 +155,12 @@
 ## 2026-09-02 — couverture incidente (quality/gate-strict-perimeter)
 
 - `.ai/quality/QUALITY_GATE.md:10,62` (+ gabarit) : la ligne « Complétude fiche » et la puce fraîcheur distinguent le check ciblé `--strict <scope/id>`, bloquant avant DONE, du run repo-wide `--strict` réservé à la CI source et à `adoption_mode=strict` (exception : les fiches `status: done` restent bloquantes en mode par défaut). Contrat freshness (`--staged`, `--worktree`, `--base/--head`) inchangé.
+
+## 2026-09-08 — HANDOFF matcher grand volume
+
+- `check-feature-freshness.sh` et son miroir acceptent un index et un plan
+  préconstruits par Stop ; l'exécution standalone garde le même chemin read-only.
+- Le trap de cleanup finit explicitement avec succès, y compris quand aucun
+  temporaire local n'a été créé.
+- Les probes conservent warnings, codes retour et coverers primaires ; la sortie
+  live du gate est identique avant/après.

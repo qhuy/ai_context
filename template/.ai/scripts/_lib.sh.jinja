@@ -683,6 +683,164 @@ _glob_to_regex() {
   printf '^%s$\n' "$result"
 }
 
+# _set_compiled_touch_matcher <touch>
+#   — renseigne _COMPILED_TOUCH_KIND et _COMPILED_TOUCH_VALUE sans sérialiser
+#   le motif, afin de préserver aussi les caractères tabulation/newline.
+_set_compiled_touch_matcher() {
+  local touch="$1"
+  local kind matcher normalized prefix regex_rc
+
+  normalized="${touch%/}"
+  if [[ "$touch" != *[\*\?\[]* && "$touch" != *\\* ]]; then
+    kind="prefix"
+    matcher="$normalized"
+  elif [[ "$touch" == *'/**' ]]; then
+    prefix="${touch%'/**'}"
+    if [[ -n "$prefix" && "$prefix" != *[\*\?\[]* ]]; then
+      kind="prefix"
+      matcher="$prefix"
+    elif _glob_pattern_supported "$touch"; then
+      kind="regex"
+      matcher="$(_glob_to_regex "$touch")"
+    else
+      kind="unsupported"
+      matcher=""
+    fi
+  elif _glob_pattern_supported "$touch"; then
+    kind="regex"
+    matcher="$(_glob_to_regex "$touch")"
+  else
+    kind="unsupported"
+    matcher=""
+  fi
+
+  if [[ "$kind" == "regex" ]]; then
+    if [[ "" =~ $matcher ]]; then
+      regex_rc=0
+    else
+      regex_rc=$?
+    fi
+    if [[ "$regex_rc" -eq 2 ]]; then
+      # La whitelist porte sur la forme glob. Une traduction ERE encore
+      # invalide garde le no-match silencieux du matcher Bash historique.
+      kind="never"
+      matcher=""
+    fi
+  fi
+
+  _COMPILED_TOUCH_KIND="$kind"
+  _COMPILED_TOUCH_VALUE="$matcher"
+}
+
+# _compile_touch_matcher <touch>
+#   — retourne kind<TAB>matcher pour les plans dont les champs sont déjà
+#   échappés par jq @tsv.
+_compile_touch_matcher() {
+  _set_compiled_touch_matcher "$1"
+  printf '%s\t%s\n' "$_COMPILED_TOUCH_KIND" "$_COMPILED_TOUCH_VALUE"
+}
+
+# _path_matches_compiled_touch <path> <touch> <kind> <matcher>
+#   — équivalent sans recompilation de path_matches_touch.
+_path_matches_compiled_touch() {
+  local path="$1"
+  local touch="$2"
+  local kind="$3"
+  local matcher="$4"
+  local policy="${_FEATURES_MATCHING_POLICY:-warn}"
+
+  [[ -z "$path" || -z "$touch" ]] && return 1
+  [[ "$path" == "$touch" ]] && return 0
+
+  case "$kind" in
+    prefix)
+      [[ "$path" == "$matcher" || "$path" == "$matcher"/* ]] && return 0
+      ;;
+    regex)
+      [[ "$path" =~ $matcher ]] && return 0
+      ;;
+    unsupported)
+      case "$policy" in
+        silent) ;;
+        strict) printf '[features-matcher] pattern non supporté : %s\n' "$touch" >&2; return 2 ;;
+        *)      printf '[features-matcher] pattern non supporté : %s\n' "$touch" >&2 ;;
+      esac
+      ;;
+  esac
+  return 1
+}
+
+# _compile_feature_matcher_plan <index_json> <plan_tsv>
+#   — compile une fois les motifs touches:/touches_shared: pour les callers qui
+#   testent plusieurs chemins. Le plan sur disque traverse les sous-shells sans
+#   dépendre des tableaux associatifs absents de Bash 3.2.
+#   Colonnes : relation, scope, id, feature_path, touch, kind, matcher.
+_compile_feature_matcher_plan() {
+  local index_file="$1"
+  local plan_file="$2"
+  local relation scope id feature_path touch kind matcher
+
+  : > "$plan_file"
+  while IFS=$'\t' read -r relation scope id feature_path touch; do
+    [[ -z "$relation" || -z "$scope" || -z "$touch" ]] && continue
+    _set_compiled_touch_matcher "$touch"
+    kind="$_COMPILED_TOUCH_KIND"
+    matcher="$_COMPILED_TOUCH_VALUE"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$relation" "$scope" "$id" "$feature_path" "$touch" "$kind" "$matcher" \
+      >> "$plan_file"
+  done < <(jq -r '
+    .features[] as $f |
+    (
+      (($f.touches // [])[] | ["direct", $f.scope, $f.id, $f.path, .]),
+      (($f.touches_shared // [])[] | ["shared", $f.scope, $f.id, $f.path, .])
+    ) | @tsv
+  ' "$index_file" 2>/dev/null)
+}
+
+# _features_matching_path_from_plan <plan_tsv> <path> <direct|shared> <basic|ranked>
+#   — applique un plan precompile avec la meme semantique et la meme politique
+#   silent/warn/strict que path_matches_touch.
+_features_matching_path_from_plan() {
+  local plan_file="$1"
+  local rel_path="$2"
+  local relation="$3"
+  local output_mode="$4"
+  local policy="${_FEATURES_MATCHING_POLICY:-warn}"
+
+  [[ -z "$rel_path" ]] && return 0
+
+  AIC_MATCH_REL_PATH="$rel_path" awk -F '\t' \
+    -v wanted_relation="$relation" \
+    -v output_mode="$output_mode" \
+    -v policy="$policy" '
+      $1 != wanted_relation { next }
+      {
+        rel_path = ENVIRON["AIC_MATCH_REL_PATH"]
+        matched = 0
+        if (rel_path == $5) {
+          matched = 1
+        } else if ($6 == "prefix") {
+          matched = (rel_path == $7 || index(rel_path, $7 "/") == 1)
+        } else if ($6 == "regex") {
+          matched = (rel_path ~ $7)
+        } else if ($6 == "unsupported") {
+          if (policy != "silent") {
+            printf "[features-matcher] pattern non supporté : %s\n", $5 > "/dev/stderr"
+          }
+          if (policy == "strict") strict_seen = 1
+        }
+
+        if (matched) {
+          if (output_mode == "ranked") row = $2 "\t" $3 "\t" $4 "\t" $5
+          else row = $2 "\t" $3 "\t" $4
+          if (!seen[row]++) print row
+        }
+      }
+      END { if (strict_seen) exit 2 }
+    ' "$plan_file"
+}
+
 # Matching canonique pour les entrées `touches:` (path-aware, whitelist B2).
 # Politique sur pattern non supporté : pilotée par _FEATURES_MATCHING_POLICY
 # (silent | warn | strict). Défaut : warn.
@@ -747,6 +905,14 @@ features_matching_path() {
 
   [[ -f "$index_file" ]] || return 0
 
+  if [[ -n "${_AI_CONTEXT_FEATURE_MATCHER_PLAN:-}" \
+    && -f "$_AI_CONTEXT_FEATURE_MATCHER_PLAN" \
+    && "${_AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE:-}" == "$index_file" ]]; then
+    _features_matching_path_from_plan \
+      "$_AI_CONTEXT_FEATURE_MATCHER_PLAN" "$rel_path" direct basic
+    return $?
+  fi
+
   # Note : while ... done | awk crée un subshell qui ne propage pas strict_seen.
   # On stocke d'abord, puis on dédup.
   # Note : path_matches_touch peut retourner 1 (no-match) ou 2 (strict unsupported).
@@ -781,6 +947,14 @@ features_matching_path_ranked() {
   local raw_output=""
 
   [[ -f "$index_file" ]] || return 0
+
+  if [[ -n "${_AI_CONTEXT_FEATURE_MATCHER_PLAN:-}" \
+    && -f "$_AI_CONTEXT_FEATURE_MATCHER_PLAN" \
+    && "${_AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE:-}" == "$index_file" ]]; then
+    _features_matching_path_from_plan \
+      "$_AI_CONTEXT_FEATURE_MATCHER_PLAN" "$rel_path" direct ranked
+    return $?
+  fi
 
   # Note : path_matches_touch peut retourner 1 (no-match) ou 2 (strict).
   # `|| rc=$?` capture sans déclencher `set -e` chez le caller.

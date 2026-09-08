@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.3.0 — « Repli lexical documentaire, restitution adaptée et correctifs de fiabilité » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.3.1 — « Matchers compilés pour les grands dépôts » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -24,7 +24,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.3.0)
+## État actuel (v1.3.1)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -85,10 +85,15 @@ impose une décision de bump explicite.
   manifeste canonique inchangé, reprise sur index rafraîchi et benchmark
   auto-suffisant depuis un clone frais. Les checkpoints temporaires abandonnés
   depuis au moins une heure sont nettoyés avant la création du suivant.
+- **Matcher grand volume accéléré** — Stop partage un index et un plan de motifs
+  entre fraîcheur et orphelins ; coverage compile les motifs une seule fois en
+  conservant les chemins bruts. Sur un dépôt consommateur de référence, Stop
+  termine en 7,96 s sous le timeout de 20 s et coverage parcourt 3 397 fichiers
+  en 62,61 s.
 - **Nommage des fiches gardé** — l'id nomme le périmètre engagé, jamais le
   non-couvert ; un id modifié après validation redemande un go (clauses portées
   par les procédures canoniques et les deux variantes agent du skill de cadrage).
-- **Tags versionnés** : `v0.7.2` → `v1.3.0`.
+- **Tags versionnés** : `v0.7.2` → `v1.3.1`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

@@ -10,6 +10,7 @@ touches:
   - tests/unit/test-path-matches-touch.sh
   - tests/unit/test-matcher-multi-level.sh
   - tests/unit/test-features-for-path-relevance-ranking.sh
+  - tests/unit/test-compiled-feature-matchers.sh
 touches_shared:
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
@@ -37,10 +38,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "R2 livré : pénalité tracker, matcher et smoke validés"
+  step: "matcher compilé grand volume validé sans changement de sémantique"
   blockers: []
   resume_hint: "aucune action immédiate ; calibrer les seuils seulement après observation réelle du tracker"
-  updated: 2026-07-03
+  updated: 2026-09-08
 type: feature
 ---
 
@@ -253,6 +254,12 @@ Consommateurs directs de `features_matching_path` ou de `features-for-path.sh` q
 
 ## Historique / décisions
 
+- 2026-09-08 : le matcher canonique peut compiler une fois ses motifs dans un
+  plan lié à l'index pour les appels multi-chemins. La sémantique reste celle
+  de `path_matches_touch` sous Bash 3.2, y compris exact avant validation,
+  regex invalides silencieuses, chemins vides et politiques
+  `silent`/`warn`/`strict`. La régression dédiée couvre 565 cas, dont un plan
+  unique de 400 motifs qui exerce le volume observé.
 - 2026-08-21 : couverture incidente du durcissement des identifiants de session. `features-for-path.sh` préfixe uniquement les tokens réservés `.` et `..` avant construction du dossier d'état ; le matcher et le ranking restent inchangés. Tests session-dedup et relevance-ranking PASS, puis smoke complet PASS.
 
 - 2026-05-06 : création en draft suite au cross-check Claude/Codex (4 rounds) sur `workflow/intentional-skills`. Bug bash 3.2 confirmé en local : `_lib.sh:82-84` (`enable_globstar()` no-op sur 3.2) + branche spéciale partielle `_lib.sh:118-121` (couvre `prefix/**` simple, pas multi-niveaux). Choix Option B : un seul livrable cohérent ranking+correctness, acceptance bloque livraison sur matcher correct.

@@ -98,6 +98,9 @@ Rejoué automatiquement par `ci-guard` sur push/PR.
 
 ## Historique / décisions
 
+- 2026-09-08 : `test-compiled-feature-matchers.sh` est exécuté juste après le
+  test canonique `path_matches_touch`. Il verrouille 565 cas de parité et la
+  compilation d'un plan unique de 400 motifs sous Bash 3.2.
 - 2026-08-21 : le scénario `[9/28]` couvre désormais une édition body-only : un seul des quatre consommateurs reconstruit, le témoin avance, puis le mtime JSON et `generated_at` restent stables. Le smoke complet PASS après les remédiations benchmark, session et Copilot.
 
 - 2026-05-03 : ajout des tests unitaires `[0c]` et `[0d]` dans le smoke-test : freshness multi-feature et drift dogfood destination-only.

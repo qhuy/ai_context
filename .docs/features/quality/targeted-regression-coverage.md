@@ -147,4 +147,8 @@ Aucun deploiement progressif n'est requis. Le rollback retirerait uniquement des
 
 ## Historique / décisions
 
+- 2026-09-08 : coverage compile chaque motif une fois, puis utilise le matcher
+  Bash canonique sur les chemins conservés par `find -print0`. Une fixture
+  verrouille tabulations et retours à la ligne ; le corpus de référence termine
+  avec les mêmes 3 397/1 011/2 386 compteurs que le diagnostic indépendant.
 - 2026-05-12 : creation depuis l'item Q4 du plan AI Debate `0013`.

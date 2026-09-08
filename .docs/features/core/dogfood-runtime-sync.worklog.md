@@ -693,3 +693,9 @@
 
 - Contrats, workflows, condensés session et ancre reminder mis à jour avec leurs templates ; aucune consigne de clôture rigide ne doit rester dans les copies.
 - Aucun mécanisme de synchronisation changé. Validation du rendu et de la parité portée par le lot de restitution ; changements préexistants de recherche documentaire préservés.
+
+## 2026-09-08 — HANDOFF quality : runtime matcher v1.3.1
+
+- Les paires runtime/template de `_lib.sh`, freshness, Stop et coverage évoluent
+  ensemble ; aucun mécanisme de dogfood n'est modifié.
+- Validation attendue avant tag : drift dogfood et smoke complet de release.

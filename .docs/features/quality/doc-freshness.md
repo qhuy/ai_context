@@ -107,6 +107,10 @@ Aucune dependance de feature declaree.
 
 ## Historique / décisions
 
+- 2026-09-08 : en appel depuis Stop, la fraîcheur réutilise l'index et le plan
+  de matchers fournis au lieu de les reconstruire. Le mode standalone conserve
+  sa construction temporaire read-only. Le cleanup retourne toujours 0 et les
+  sorties/codes `--staged`, `--worktree` et `--strict` restent inchangés.
 - 2026-05-03 : correction d'une regression multi-feature : un fichier couvert par plusieurs fiches exige maintenant une fiche/worklog stage pour chaque feature candidate. Ajout d'un test unitaire dédié.
 - 2026-05-03 : introduction de `touches_shared` comme surface non bloquante pour la fraîcheur staged. Objectif : réduire le bruit sur les fichiers transverses (`tests/smoke-test.sh`, CHANGELOG, états projet) sans perdre la visibilité dans les rapports.
 - 2026-05-03 : simplification du controle staged. Le script pre-calcule les fiches/worklogs stages au lieu de rescanner tous les fichiers stages pour chaque feature candidate, ce qui evite un crash local silencieux sur gros commits dogfood.

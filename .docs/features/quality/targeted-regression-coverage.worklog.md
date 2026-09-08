@@ -182,3 +182,12 @@
   - .ai/scripts/build-feature-index.sh
   - .ai/scripts/check-commit-features.sh
   - template/.ai/scripts/check-commit-features.sh.jinja
+
+## 2026-09-08 — coverage grand volume
+
+- `check-feature-coverage.sh` et son miroir compilent les `touches:` une fois
+  tout en conservant le flux raw et les tableaux Bash historiques.
+- Le test différentiel couvre chemins contenant newline, touches contenant tab,
+  regex invalides et politiques matcher.
+- Validation live : rc0 en 62,61 s, 3 397 fichiers, 1 011 couverts et 2 386
+  orphelins, concordance exacte avec le diagnostic compilé indépendant.

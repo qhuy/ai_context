@@ -41,9 +41,12 @@ diff_mode=0
 base_ref="HEAD~1"
 head_ref="HEAD"
 index_tmp=""
+matcher_plan=""
 
 cleanup_index_tmp() {
-  [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+  [[ -z "$index_tmp" ]] || rm -f "$index_tmp"
+  [[ -z "$matcher_plan" ]] || rm -f "$matcher_plan"
+  return 0
 }
 trap cleanup_index_tmp EXIT
 
@@ -64,14 +67,31 @@ done
 strict=0
 [[ "$mode" == "--strict" ]] && strict=1
 
-index_tmp=$(mktemp "${TMPDIR:-/tmp}/ai-context-feature-index.XXXXXX")
-if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
-  index_file="$index_tmp"
-elif [[ -f "$index_file" ]]; then
-  echo "  ⚠️  index temporaire impossible à générer, fallback lecture du cache existant" >&2
+if [[ -n "${_AI_CONTEXT_FEATURE_INDEX_FILE:-}" \
+  && -f "$_AI_CONTEXT_FEATURE_INDEX_FILE" ]]; then
+  index_file="$_AI_CONTEXT_FEATURE_INDEX_FILE"
 else
-  echo "  ⚠️  pas d'index feature, rien a verifier" >&2
-  exit 0
+  index_tmp=$(mktemp "${TMPDIR:-/tmp}/ai-context-feature-index.XXXXXX")
+  if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
+    index_file="$index_tmp"
+  elif [[ -f "$index_file" ]]; then
+    echo "  ⚠️  index temporaire impossible à générer, fallback lecture du cache existant" >&2
+  else
+    echo "  ⚠️  pas d'index feature, rien a verifier" >&2
+    exit 0
+  fi
+fi
+
+if [[ -n "${_AI_CONTEXT_FEATURE_MATCHER_PLAN:-}"  \
+  && -f "$_AI_CONTEXT_FEATURE_MATCHER_PLAN" \
+  && "${_AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE:-}" == "$index_file" ]]; then
+  :
+else
+  matcher_plan=$(mktemp "${TMPDIR:-/tmp}/ai-context-feature-matchers.XXXXXX")
+  _compile_feature_matcher_plan "$index_file" "$matcher_plan"
+  _AI_CONTEXT_FEATURE_MATCHER_PLAN="$matcher_plan"
+  _AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE="$index_file"
+  export _AI_CONTEXT_FEATURE_MATCHER_PLAN _AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE
 fi
 
 feature_doc_paths() {

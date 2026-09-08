@@ -228,3 +228,25 @@
 - `test-features-for-path-relevance-ranking.sh` construisait manuellement un index sans les fiches
   ni le témoin désormais exigés par tous les consommateurs. La fixture matérialise ses trois
   chemins et leur manifeste JSON après création ; le ranking et ses assertions restent inchangés.
+
+## 2026-09-08 — correctif matcher grand volume pour v1.3.1
+
+- Intent : supprimer les reconversions répétées des `touches:` sans modifier la
+  sémantique canonique Bash 3.2.
+- Fichiers/surfaces : `_lib.sh` et miroir Jinja,
+  `tests/unit/test-compiled-feature-matchers.sh`, branchement smoke.
+- Décision : plan TSV compilé une fois et lié au chemin exact de son index ; les
+  touches coverage restent raw et sont conservées dans des tableaux Bash. La
+  première version à substitution de processus par motif a été rejetée après un
+  blocage grand volume ; la compilation finale renseigne le processus courant.
+- Validation : 565 cas différentiels sans écart, dont un plan unique de 400
+  motifs ; Bash 3.2 ; quatre rendus Jinja identiques aux runtimes ; syntaxe et
+  diff-check PASS. Mesures Stop et coverage consignées dans le CHANGELOG.
+- Doc Impact Decision : `CHANGELOG.md`, `PROJECT_STATE.md` et les features
+  propriétaires sont mis à jour ; `MIGRATION.md` inchangé car aucun contrat,
+  réglage ni geste post-update ne change.
+- HANDOFF `quality -> workflow` : `workflow/stop-turn-doc-gate` reçoit la
+  réutilisation index/plan et la preuve de respect du timeout.
+- HANDOFF `quality -> core` : `core/feature-index-cache`,
+  `core/template-engine` et `core/dogfood-runtime-sync` reçoivent la preuve que
+  format d'index, rendu Copier et mécanisme de sync restent inchangés.

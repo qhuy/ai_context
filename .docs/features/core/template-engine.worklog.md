@@ -509,3 +509,10 @@
 
 - `docs/variables.md` documente la nouvelle clé optionnelle `context.retrieval.additional_roots` et le script rendu `docs-search.sh`.
 - Le smoke Copier valide le rendu Claude/Codex, l'exécution du script et la préservation de la configuration projet pendant un update.
+
+## 2026-09-08 — HANDOFF quality : miroirs matcher v1.3.1
+
+- Les quatre scripts modifiés (`_lib`, freshness, Stop, coverage) ont leur miroir
+  Jinja synchronisé ; rendu `project_name=ai_context`, `docs_root=.docs`
+  identique octet par octet au runtime dogfoodé.
+- Aucun paramètre Copier, condition de profil ou geste d'upgrade ne change.

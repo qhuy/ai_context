@@ -237,3 +237,10 @@
 
 - La configuration générique ajoute `context.retrieval.additional_roots: []` pour le repli documentaire.
 - Aucun comportement, ordre de résolution ni contrat du provider VCS n'est modifié ; l'entrée couvre seulement une surface de configuration partagée.
+## 2026-09-08 — couverture incidente v1.3.1
+
+- `check-feature-freshness.sh` et `stop-doc-gate.sh` réutilisent un index et un
+  plan temporaires ; les primitives Git/TFVC et la collecte des chemins ne
+  changent pas.
+- La parité de sortie et de code retour du gate Stop est vérifiée ; aucun nouveau
+  format provider n'est introduit.

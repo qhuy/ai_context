@@ -65,19 +65,31 @@ repo_root="$(vcs_root)"
 [[ -z "$repo_root" ]] && exit 0
 cd "$repo_root"
 
-# ─── 1. Fraicheur working-tree (bloquant) ───
-fresh_out="$(bash "$script_dir/check-feature-freshness.sh" --worktree --strict 2>&1)"
-fresh_rc=$?
-
-# ─── 2. Orphelins sur le change set substantiel (warn, non bloquant) ───
+# ─── Index et matchers uniques partages par les deux phases ───
 index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-index.XXXXXX")"
-trap 'rm -f "$index_tmp"' EXIT
+matcher_plan="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-matchers.XXXXXX")"
+trap 'rm -f "$index_tmp" "$matcher_plan"' EXIT
 index_for_orphans=""
 if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
   index_for_orphans="$index_tmp"
 elif [[ -f ".ai/.feature-index.json" ]]; then
   index_for_orphans=".ai/.feature-index.json"
 fi
+
+if [[ -n "$index_for_orphans" ]]; then
+  _compile_feature_matcher_plan "$index_for_orphans" "$matcher_plan"
+  _AI_CONTEXT_FEATURE_INDEX_FILE="$index_for_orphans"
+  _AI_CONTEXT_FEATURE_MATCHER_PLAN="$matcher_plan"
+  _AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE="$index_for_orphans"
+  export _AI_CONTEXT_FEATURE_INDEX_FILE _AI_CONTEXT_FEATURE_MATCHER_PLAN \
+    _AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE
+fi
+
+# ─── 1. Fraicheur working-tree (bloquant) ───
+fresh_out="$(bash "$script_dir/check-feature-freshness.sh" --worktree --strict 2>&1)"
+fresh_rc=$?
+
+# ─── 2. Orphelins sur le change set substantiel (warn, non bloquant) ───
 
 orphans=""
 if [[ -n "$index_for_orphans" ]]; then

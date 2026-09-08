@@ -2,6 +2,58 @@
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-09-08
+
+> **PATCH.** Correction de performance du matcher `touches:` sur les grands
+> dépôts. Les sorties, codes retour et politiques `silent`/`warn`/`strict`
+> restent inchangés. Aucune migration de données, de fiche, d'overlay ou de
+> configuration n'est requise ; mise à jour via `copier update`.
+
+### Corrigé
+
+- **Gate Stop sous son timeout sur un grand mesh**
+  (`quality/features-for-path-ranking-and-matcher-correctness`,
+  `workflow/stop-turn-doc-gate`). Le gate construisait deux fois l'index puis
+  reconvertissait les mêmes globs pour chaque chemin modifié. Il construit
+  désormais un seul index, compile une fois un plan de matchers lié à cet index
+  et le réutilise dans la fraîcheur et la détection des orphelins. La compilation
+  remplit directement les valeurs dans le processus courant afin d'éviter la
+  multiplication des processus sous Bash 3.2.
+- **Coverage complet sans recompilation par fichier**
+  (`quality/targeted-regression-coverage`). Les motifs sont compilés une fois,
+  puis évalués par le matcher Bash canonique. Le parcours conserve
+  `find -print0`, les tableaux Bash et le flux `jq -r` historique : les noms de
+  fichiers contenant un retour à la ligne et les touches contenant une
+  tabulation gardent leur comportement.
+- **Nettoyage des temporaires de fraîcheur** (`quality/doc-freshness`). Le trap
+  de sortie retourne explicitement 0 et ne transforme plus un contrôle réussi
+  en échec lorsque Stop fournit déjà l'index et le plan.
+
+### Tests et mesures
+
+- Nouveau test différentiel de 565 cas sous Bash 3.2 : globs valides et
+  invalides, chemins vides, antislashs, tabulations, retours à la ligne,
+  politiques et codes retour, liaison plan/index, fixture coverage et plan
+  unique de 400 motifs. Le test est branché dans `tests/smoke-test.sh`.
+- Sur le working tree réel d'un dépôt consommateur de référence, le gate Stop passe de
+  `28,27 s` à `7,96 s`. `stdout`, `stderr`, code retour 0 et décision
+  `block` sont identiques avant/après ; les bloqueurs documentaires attendus
+  restent signalés.
+- Sur les sept racines de code du même dépôt, coverage termine en `62,61 s`
+  avec `3 397` fichiers scannés, `1 011` couverts et `2 386` orphelins, soit
+  les mêmes compteurs que le diagnostic indépendant. Le runtime 1.3.0 avait
+  été interrompu après plus de huit minutes.
+- Le smoke complet passe en 179,64 s. Les huit profils Copier critiques se
+  rendent sans erreur. Un `copier update` depuis v1.3.0 sur une copie jetable
+  compare 380 fichiers suivis, ne modifie que les quatre scripts attendus et
+  `.copier-answers.yml`, conserve les personnalisations et ne produit aucun
+  `.rej`.
+
+### Migration
+
+- Aucune action spécifique après `copier update`. Les overlays de couverture,
+  l'`adoption_mode`, les fiches métier et le trust des hooks restent inchangés.
+
 ## [1.3.0] — 2026-09-07
 
 > **MINOR.** Ajout rétrocompatible du repli lexical documentaire et de la clé

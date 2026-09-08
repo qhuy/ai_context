@@ -287,3 +287,11 @@
 
 - La présentation de la quality gate change, mais son rapport détaillé reste conservé et accessible.
 - Aucun fix implicite, écriture d'index ou commande mutante n'est ajouté ; le contrat read-only reste intact. Validation du lot suivie dans `workflow/agent-behavior`.
+## 2026-09-08 — couverture incidente v1.3.1
+
+- Freshness, Stop et coverage conservent leur contrat read-only : index et plans
+  sont temporaires, aucun cache projet n'est écrit implicitement.
+- Le changement porte uniquement sur la réutilisation et la compilation des
+  matchers ; les modes mutants nommés restent inchangés.
+- Validation : probes différentiels, index Git temporaire et mesures live sur
+  copie/lecture seule.

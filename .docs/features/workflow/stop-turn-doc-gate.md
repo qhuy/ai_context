@@ -155,7 +155,9 @@ Preuve de clôture 2026-07-03 :
 
 - **Coverage multi-features de `_lib.sh`** : `_lib.sh` est dans le `touches:` direct de ~8 features. Toute édition déclenche l'obligation de toucher leurs docs (déjà vrai au commit gate ; le gate Stop le rend visible plus tôt). Atténuation : le filtre « substantiel » et l'échappatoire ; reclassement `touches_shared:` à envisager (hors périmètre).
 - **`additionalContext` sur Stop non bloquant** : la prise en compte côté agent n'est pas garantie par tous les runtimes ; le warn orphelin reste émis sur stderr en complément.
-- **Fail-open au timeout** : un mesh très large peut dépasser le timeout (20s) → le tour se termine sans gate. Acceptable (garantie = git/CI), mais surveiller la perf sur gros meshes.
+- **Fail-open au timeout** : le correctif v1.3.1 ramène le dépôt consommateur de
+  référence de 28,27 s à 7,96 s sous la borne de 20 s. La garantie stable reste
+  git/CI ; surveiller encore la croissance des meshes plus grands.
 - **Duplication du parseur `coverage`** entre `check-feature-coverage.sh` et `_lib.sh` : bénigne, à factoriser ultérieurement.
 
 ## Cross-refs
@@ -169,6 +171,10 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-09-08 : Stop construit une seule fois l'index et le plan des matchers,
+  puis les partage avec fraîcheur et détection des orphelins. Sur un dépôt
+  consommateur de référence, le temps passe de 28,27 s à 7,96 s ; sortie, code
+  0 et décision `block` restent strictement identiques.
 - 2026-08-07 : alignement post-review sur le nouveau défaut — `.codex/hooks.json` est généré quand `codex` est sélectionné, sauf opt-out `enable_codex_hooks=false`. Le protocole et le fallback git/CI ne changent pas.
 - 2026-07-06 : requalification — le protocole du gate (`stop_hook_active` + `decision:block`) est partagé Claude/Codex (doc officielle vérifiée) ; `.codex/hooks.json` généré opt-in le branche sur `Stop` côté Codex. Le warn orphelins (`hookSpecificOutput`) reste Claude-only. Livré par `workflow/codex-hooks-parity`.
 

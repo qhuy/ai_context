@@ -108,8 +108,13 @@ if [[ -f "$config_file" ]]; then
 fi
 
 # Génère un index temporaire pour préserver le contrat read-only.
+cleanup_tmp() {
+  [[ -z "${index_tmp:-}" ]] || rm -f "$index_tmp"
+  return 0
+}
+trap cleanup_tmp EXIT
+
 index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-feature-index.XXXXXX")"
-trap '[[ -n "${index_tmp:-}" ]] && rm -f "$index_tmp"' EXIT
 if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
   index_file="$index_tmp"
 elif [[ -f "$index_file" ]]; then
@@ -131,6 +136,17 @@ if [[ ${#touches[@]} -eq 0 ]]; then
   [[ "$mode" == "--strict" ]] && exit 1
   exit 0
 fi
+
+# Compiler les motifs une seule fois. Contrairement au plan feature TSV, cette
+# source reste le flux jq raw historique de coverage afin de ne pas modifier la
+# semantique des backslashes via @tsv.
+matcher_kinds=()
+matcher_values=()
+for touch in "${touches[@]}"; do
+  _set_compiled_touch_matcher "$touch"
+  matcher_kinds+=("$_COMPILED_TOUCH_KIND")
+  matcher_values+=("$_COMPILED_TOUCH_VALUE")
+done
 
 # Construit les prédicats find pour les extensions
 ext_args=()
@@ -160,8 +176,9 @@ for root in "${COVERAGE_ROOTS[@]}"; do
   while IFS= read -r -d '' file; do
     total=$((total + 1))
     covered=0
-    for entry in "${touches[@]}"; do
-      if path_matches_touch "$file" "$entry"; then
+    for ((i = 0; i < ${#touches[@]}; i++)); do
+      if _path_matches_compiled_touch \
+        "$file" "${touches[$i]}" "${matcher_kinds[$i]}" "${matcher_values[$i]}"; then
         covered=1
         break
       fi

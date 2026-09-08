@@ -431,3 +431,10 @@
 - Cause du premier échec : cette exclusion vivait seulement dans `.git/info/exclude`; le clone temporaire Copier interprétait alors le worktree imbriqué comme un sous-module sans URL.
 - Le smoke valide le nouveau script rendu, les tests de retrieval et l'update Copier avec config projet préservée.
 - Rerun final après filtrage du frontmatter des fiches canoniques : PASS ; le scénario « terme uniquement dans le corps d'une fiche done » porte sur le moteur final.
+
+## 2026-09-08 — régression matcher compilé
+
+- Ajout de l'étape `[0a2/28]` après `test-path-matches-touch.sh`.
+- La suite ciblée couvre 565 cas, dont un plan unique de 400 motifs sous Bash
+  3.2, avant les scénarios Copier end-to-end.
+- Validation finale : portée par le smoke complet de la release v1.3.1.

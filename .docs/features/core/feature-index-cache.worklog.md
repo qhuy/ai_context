@@ -341,3 +341,10 @@
 
 - `tests/smoke-test.sh` vérifie le rendu de `docs-search.sh` et la préservation de `.ai/project/config.yml` lors d'un update Copier.
 - Aucun changement du cache d'index ; `features-search.sh` conserve son rebuild strict et le test distingue désormais `[]` valide d'un échec technique.
+
+## 2026-09-08 — HANDOFF quality : plan matcher lié à l'index
+
+- Stop partage le même index temporaire entre freshness et orphelins et lie le
+  plan compilé au chemin exact de cet index.
+- Le format, `schema_version`, build, cache persistant et fraîcheur de l'index
+  ne changent pas ; validation portée par la régression matcher v1.3.1.

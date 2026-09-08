@@ -52,3 +52,13 @@
 - Décision : protocole partagé inchangé ; Claude et Codex sont hookés par défaut sur les nouveaux scaffolds quand leurs agents sont sélectionnés, avec opt-out Codex explicite et fallback git/CI universel.
 - Validation : cohérence croisée avec `workflow/codex-hooks-parity`, quality gate et smoke complet PASS.
 - Next : aucune action immédiate.
+
+## 2026-09-08 — HANDOFF quality : Stop sous le timeout
+
+- Intent : fermer le fail-open observé quand Stop dépasse sa borne de 20 s sur
+  un grand dépôt.
+- Décision : un index et un plan liés sont construits une fois, exportés vers
+  freshness et réutilisés pour les orphelins ; protocole Stop inchangé.
+- Validation live : 28,27 s avant, 7,96 s après ; `stdout`, `stderr`, rc0 et
+  `decision:block` identiques.
+- Risque restant : croissance au-delà du corpus mesuré ; fallback git/CI conservé.
