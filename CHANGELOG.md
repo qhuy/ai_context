@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-09-08
+
+> **PATCH.** Fiabilisation des contrôles documentaires sur les longs contenus.
+> Aucune migration de données, de fiche ou de configuration n'est requise.
+
+### Corrigé
+
+- Le contrôle de contenu et la détection de placeholders lisent leur flux
+  complet. Sous `pipefail`, une fermeture anticipée de `grep -q` pouvait
+  produire un code 141, déclarer vide une section renseignée ou ignorer un
+  vrai placeholder dans une longue fiche. Le runtime et son miroir template
+  appliquent la même correction, sans modifier les exigences documentaires.
+- Le test du repli de `docs-search.sh` masque explicitement `yq` et `rg` au
+  lieu de supposer leur absence dans un PATH système. Il vérifie aussi le YAML
+  inline valide lorsque `yq` est disponible.
+
+### Tests
+
+- Régression sur une longue section valide et sur un placeholder réel suivi
+  d'un long contenu ; reproduction du défaut avant correction.
+
+### Migration
+
+- Mettre à jour via `copier update`. Les règles métier, les overlays et la
+  confiance accordée aux hooks sont conservés.
+
 ## [1.3.1] — 2026-09-08
 
 > **PATCH.** Correction de performance du matcher `touches:` sur les grands

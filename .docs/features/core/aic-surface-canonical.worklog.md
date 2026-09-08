@@ -402,3 +402,9 @@
 - `PROJECT_STATE.md` référence la dernière version et la performance du runtime.
 - La classification des commandes `aic`, leurs alias et le manifeste de surface
   publique ne changent pas.
+
+## 2026-09-08 — HANDOFF de publication v1.3.2
+
+- `PROJECT_STATE.md` annonce le correctif des contrôles documentaires sur longues fiches, en complément du matcher accéléré livré en v1.3.1.
+- Le contrat public reste inchangé ; le PATCH corrige des faux diagnostics sous `pipefail` et fiabilise un test de fallback dépendant de l'environnement.
+- La checklist de `RELEASE.md` est exécutée sur le candidat avant toute publication du tag v1.3.2.

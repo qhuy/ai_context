@@ -127,6 +127,8 @@ section_body() {
 section_has_content() {
   local file="$1"
   local section="$2"
+  # Consommer tout le flux : grep -q peut provoquer SIGPIPE en amont et faire
+  # échouer une section longue pourtant valide avec set -o pipefail.
   section_body "$file" "$section" \
     | sed '/^[[:space:]]*$/d' \
     | sed '/^[[:space:]]*À renseigner si /d' \
@@ -135,7 +137,7 @@ section_has_content() {
     | sed '/^[[:space:]]*Pourquoi cette feature existe/d' \
     | sed '/^[[:space:]]*Description fonctionnelle/d' \
     | sed '/^[[:space:]]*Choix marquants/d' \
-    | grep -q '[[:alnum:]]'
+    | grep '[[:alnum:]]' >/dev/null
 }
 
 has_placeholder() {
@@ -144,7 +146,8 @@ has_placeholder() {
   # `<scope>/<id>`, `Result<T>` ou `brief <path>` n'est PAS un placeholder à remplir.
   # Un vrai placeholder a un libellé collé au `<` (`<Titre court…>`, `<product | …>`) ;
   # une comparaison « x < y … z > n » a un espace juste après `<` → non bloquante.
-  sed 's/`[^`]*`//g' "$file" | grep -qiE 'TODO|TBD|à compléter|a completer|<[^>[:space:]][^>]*>|À renseigner|A renseigner'
+  # Même contrainte de lecture complète pour ne pas masquer un vrai placeholder.
+  sed 's/`[^`]*`//g' "$file" | grep -iE 'TODO|TBD|à compléter|a completer|<[^>[:space:]][^>]*>|À renseigner|A renseigner' >/dev/null
 }
 
 validate_section() {

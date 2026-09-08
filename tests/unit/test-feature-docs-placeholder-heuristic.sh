@@ -85,4 +85,23 @@ mkfeat closed done 'ratio `fix:feat(quality)` < 1:1 et 0 draft gelé > 30 j.'
 [[ "$(run back/closed)" == 0 ]] \
   || { cat "$tmp/out"; fail "fiche done avec comparaison « < … > » ne doit pas bloquer"; }
 
+# Cas 5 : un historique plus grand que les buffers de pipe reste du contenu.
+# grep -q ferme son entrée au premier match : avec pipefail, les sed en amont
+# peuvent alors sortir sur SIGPIPE (141), d'où un faux diagnostic de section vide.
+mkfeat long-history active 'Historique documenté.'
+awk 'BEGIN { for (i = 0; i < 100000; i++) print "- 2026-09-08 : décision documentée et vérifiée." }' \
+  >> "$tmp/.docs/features/back/long-history.md"
+[[ "$(run --strict back/long-history)" == 0 ]] \
+  || { cat "$tmp/out"; fail "une longue section documentée ne doit pas être déclarée vide"; }
+
+# Cas 6 : le même arrêt anticipé ne doit pas masquer un vrai placeholder placé
+# avant un long historique (has_placeholder contient aussi un pipeline).
+mkfeat long-placeholder active 'TODO'
+awk 'BEGIN { for (i = 0; i < 100000; i++) print "- 2026-09-08 : décision documentée et vérifiée." }' \
+  >> "$tmp/.docs/features/back/long-placeholder.md"
+[[ "$(run --strict back/long-placeholder)" == 1 ]] \
+  || { cat "$tmp/out"; fail "un placeholder avant un long historique doit rester bloquant"; }
+grep -q 'contient encore TODO/TBD/placeholder' "$tmp/out" \
+  || { cat "$tmp/out"; fail "le diagnostic doit désigner le vrai placeholder"; }
+
 echo "✅ test-feature-docs-placeholder-heuristic PASS"

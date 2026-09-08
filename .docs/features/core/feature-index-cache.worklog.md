@@ -348,3 +348,8 @@
   plan compilé au chemin exact de cet index.
 - Le format, `schema_version`, build, cache persistant et fraîcheur de l'index
   ne changent pas ; validation portée par la régression matcher v1.3.1.
+
+## 2026-09-08 — HANDOFF du smoke v1.3.2
+
+- La surface partagée `tests/smoke-test.sh` exécute aussi la régression sur longues fiches documentaires. Les assertions existantes concernant l'index et son cache restent dans la même suite.
+- Le correctif du contrôle documentaire est porté par `core/feature-mesh` ; le smoke complet qualifie le candidat avant publication.

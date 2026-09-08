@@ -438,3 +438,9 @@
 - La suite ciblée couvre 565 cas, dont un plan unique de 400 motifs sous Bash
   3.2, avant les scénarios Copier end-to-end.
 - Validation finale : portée par le smoke complet de la release v1.3.1.
+
+## 2026-09-08 — HANDOFF de régression sur longues fiches
+
+- Le smoke exécute désormais `test-feature-docs-placeholder-heuristic.sh`, incluant les sections longues valides et la détection d'un vrai placeholder avant un long historique.
+- Le contrôle documentaire et son miroir sont corrigés dans `core/feature-mesh` ; ce scope assure uniquement leur qualification durable dans le smoke.
+- La suite complète et les huit profils Copier sont exécutés sur le candidat v1.3.2 avant publication.

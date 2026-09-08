@@ -136,3 +136,30 @@
 - Fichiers modifiés :
   - .docs/FEATURE_TEMPLATE.md
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
+
+
+## 2026-09-08 — éviter SIGPIPE dans la validation documentaire
+
+- Cause : `section_has_content` et `has_placeholder` terminaient leurs pipelines par
+  `grep -q`. Après le premier résultat, la fermeture anticipée du pipe peut faire
+  sortir un `sed` amont sur SIGPIPE (141). Avec `pipefail`, une section valide est
+  alors annoncée vide, ou un vrai placeholder échappe au diagnostic.
+- Preuve CI : au commit `9fc798eead40ce53ba2ca427e7c39805cad7122f`, le job Ubuntu
+  [102048489815](https://github.com/qhuy/ai_context/actions/runs/34222438846/job/102048489815)
+  refuse les historiques pourtant renseignés de `core/feature-mesh` et
+  `quality/smoke-test`. Le job macOS 102048490070 passe le même contrôleur. Le code
+  du contrôleur est identique à celui du commit `2dbb6db879115f37f5a2fe3209dc60223ba87574`,
+  antérieur à v1.3.1 ; ses historiques contenaient déjà respectivement 4815 et
+  10539 octets. Les anciennes CI Ubuntu échouaient avant cette étape.
+- Correction : les deux recherches consomment tout le flux et redirigent leur sortie
+  vers `/dev/null`. Motifs de recherche, sections exigées et politiques warning,
+  strict et `status: done` inchangés. Miroir Copier aligné ; aucune réécriture des
+  fiches métier pour contourner le contrôle.
+- Régression durable : `test-feature-docs-placeholder-heuristic.sh` ajoute un
+  historique de 100000 lignes valides (accepté) et un vrai `TODO` suivi du même
+  volume (refusé avec le diagnostic de placeholder). Le premier cas échoue sur le
+  code initial ; les deux fonctions initiales reproduisent séparément rc141 sous
+  Bash 3.2. Les quatre cas existants sur comparaisons et placeholders sont conservés.
+- Validation : test ciblé, syntaxe Bash 3.2, ShellCheck au seuil CI (`-S error`), parité du rendu Jinja,
+  `check-features --no-write`, `check-feature-docs --strict` et fraîcheur stricte du
+  worktree exécutés dans une copie isolée avant transmission du patch.

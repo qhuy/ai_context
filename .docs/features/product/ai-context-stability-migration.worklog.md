@@ -146,3 +146,9 @@
 - Aucun changement des instructions de migration, de l'overlay ou des données ; aucun update sur un projet consommateur réel dans ce lot.
 - La validation de release reste pilotée dans le scope primaire core ; aucune initiative produit n'est rouverte.
 - Vérification sur une copie jetable de `bob-cadrage` depuis v1.1.3 : update Copier PASS sans `.rej` ; les 146 fichiers présents dans `.ai/project` et `.docs/features` restent identiques, et les shims passent leur contrôle. Le projet consommateur source n'est pas mis à jour.
+
+## 2026-09-08 — HANDOFF correctif documentaire v1.3.2
+
+- Le scope runtime transmet la note de mise à jour v1.3.2 : correction des contrôles sur longues fiches, sans migration de données, de schéma, d'overlay ou de configuration.
+- `CHANGELOG.md` conserve v1.3.1 et documente ce PATCH séparé ; le tag existant reste immuable.
+- Les quatre consommateurs autorisés sont mis à jour après publication du nouveau tag ; l'authentification TFVC et la confiance des hooks restent des opérations distinctes.
