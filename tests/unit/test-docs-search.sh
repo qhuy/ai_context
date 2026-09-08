@@ -9,6 +9,19 @@ trap 'rm -rf "$tmp"' EXIT
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
+# Un PATH système peut déjà contenir yq/rg (notamment /usr/bin/yq sur Ubuntu).
+# Masquer leur détection uniquement dans le sous-shell qui exerce le fallback.
+run_without_optional_tools() (
+  command() {
+    if [[ "$#" -eq 2 && "$1" == "-v" && ( "$2" == "yq" || "$2" == "rg" ) ]]; then
+      return 1
+    fi
+    builtin command "$@"
+  }
+  export -f command
+  AI_CONTEXT_DOCS_ROOT=.knowledge bash .ai/scripts/docs-search.sh "$@"
+)
+
 mkdir -p "$tmp/.ai/scripts" "$tmp/.ai/schema" \
   "$tmp/.knowledge/features/core" "$tmp/.knowledge/releases" \
   "$tmp/.audits" "$tmp/.project-notes"
@@ -177,23 +190,30 @@ context:
       - .project-notes
 YAML
 set +e
-(cd "$tmp" && PATH=/usr/bin:/bin AI_CONTEXT_DOCS_ROOT=.knowledge \
-  bash .ai/scripts/docs-search.sh --json --stage other-docs --term ProjectOnlyToken) > "$tmp/fallback.json"
+(cd "$tmp" && run_without_optional_tools \
+  --json --stage other-docs --term ProjectOnlyToken) > "$tmp/fallback.json"
 fallback_rc=$?
 set -e
 [[ "$fallback_rc" -eq 0 ]] || fail "fallback sans yq : code $fallback_rc attendu à 0"
 jq -e '.engine == "grep" and .matches[0].path == ".project-notes/local.md"' "$tmp/fallback.json" >/dev/null \
   || fail "fallback sans yq/rg : résultat différent"
 
-# Une config ciblée invalide ne tombe jamais silencieusement sur la générique.
+# La liste inline est valide avec yq, mais non supportée par le fallback borné.
+# Dans ce dernier cas, ne jamais retomber silencieusement sur la générique.
 cat > "$tmp/.ai/project/config.yml" <<'YAML'
 context:
   retrieval:
     additional_roots: [.project-notes]
 YAML
+if command -v yq >/dev/null 2>&1; then
+  run_search "$tmp/inline-yq.json" --stage other-docs --term ProjectOnlyToken
+  [[ "$search_rc" -eq 0 ]] || fail "liste inline avec yq : code $search_rc attendu à 0"
+  jq -e '.config_source == ".ai/project/config.yml" and .matches[0].path == ".project-notes/local.md"' \
+    "$tmp/inline-yq.json" >/dev/null || fail "liste inline avec yq : résultat incorrect"
+fi
 set +e
-(cd "$tmp" && PATH=/usr/bin:/bin AI_CONTEXT_DOCS_ROOT=.knowledge \
-  bash .ai/scripts/docs-search.sh --json --stage other-docs --term ProjectOnlyToken) > "$tmp/invalid.json"
+(cd "$tmp" && run_without_optional_tools \
+  --json --stage other-docs --term ProjectOnlyToken) > "$tmp/invalid.json"
 invalid_rc=$?
 set -e
 [[ "$invalid_rc" -eq 3 ]] || fail "config invalide : code $invalid_rc attendu à 3"
