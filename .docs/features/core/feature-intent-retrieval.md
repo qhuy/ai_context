@@ -86,10 +86,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "repli lexical et HANDOFF workflow implémentés ; prêt à committer et pousser après gate finale"
+  step: "correctif 1.3.3 de docs-search.sh : racines normalisées, bornes en caractères, aide complète ; prêt à committer après gate finale"
   blockers: []
-  resume_hint: "après livraison du commit, observer l'usage consommateur puis décider du passage à done"
-  updated: 2026-09-07
+  resume_hint: "après livraison du correctif, observer l'usage consommateur puis décider du passage à done"
+  updated: 2026-09-08
 type: feature
 ---
 
@@ -371,6 +371,12 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
 - Dans le moteur de métadonnées `features-search.sh`, l'index reste la seule source : aucune
   lecture du corps markdown des fiches. `docs-search.sh` porte le repli lexical distinct et
   conserve l'interdiction des listings et des recherches non bornées.
+- `docs-search.sh` compare des racines normalisées : `./docs/`, `docs` et `./docs//features`
+  désignent le même dossier. L'exclusion des fiches au second étage et le saut du frontmatter
+  ne dépendent donc pas de la forme donnée à `docs_root`, qui reste sans validateur Copier.
+- Les bornes `max_chars` et `max_excerpt_chars` comptent des points de code via `jq`, quelle
+  que soit la locale du shell appelant : un extrait tronqué ne coupe jamais un caractère
+  multi-octets et le budget ne varie pas entre un terminal UTF-8 et un hook en locale C.
 - L'index est frais seulement si son témoin existe, contient exactement le jeu courant des chemins
   canoniques et si aucune fiche n'est plus récente que le témoin.
 - Le témoin est créé avant le scan, enrichi du manifeste de chemins avant lecture, puis publié
@@ -448,7 +454,8 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   requête mixte, et parité du fallback sans `yq`.
 - `bash tests/unit/test-docs-search.sh` — corps d'une fiche `done`, release note, audit et dossier
   caché ; exclusion du second étage, règle tardive, override projet, fallback sans `yq`, racines
-  invalides, troncature, parité `rg`/`grep` et `docs_root` personnalisé.
+  invalides, troncature, parité `rg`/`grep`, `docs_root` personnalisé ou préfixé `./`, coupe en
+  locale C sur texte accentué, budget global `max_chars` et aide complète.
 - `bash tests/unit/test-context-retrieval-guidance.sh` — séquence, qualifications documentaires,
   absence de listing obligatoire, parité Claude/Codex et miroir du script.
 - `bash tests/unit/test-features-search-quality.sh` — invariant exhaustif de tous les keywords du
@@ -596,3 +603,7 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   conserver `keywords` optionnel et ajouter un nudge mécanique (`keywords: []` dans le starter,
   warning tant que la décision n'est pas prise), puis verrouiller les cas scalaire, `[123]` et index
   déjà corrompu dans le test de recherche.
+- 2026-09-08 — correctif candidat v1.3.3 après l'audit du delta v1.3.0 → v1.3.2 : racines
+  normalisées dans `docs-search.sh` (un `docs_root` préfixé `./` laissait fuir le corps des fiches
+  au second étage), bornes comptées en points de code quelle que soit la locale, `--help` complet.
+  Contrat JSON, codes retour et configuration inchangés.

@@ -514,3 +514,30 @@ en `6 / 5 / 4 / 5` par sélection round-robin déterministe.
 - Correction limitée au test : un sous-shell masque explicitement la détection de `yq` et `rg`, sans supposer leur emplacement. Le même YAML inline est aussi vérifié comme accepté lorsque `yq` est disponible, puis comme partiel lorsque le fallback est imposé. Le runtime, le template, les versions et les politiques de recherche restent inchangés.
 - Reproduction locale : rendre un vrai `yq` visible par une fonction exportée malgré le PATH restreint reproduit l'échec initial. Après correction, `test-docs-search.sh` passe normalement et avec cette fonction exportée sous Bash 3.2.57 ; `bash -n`, `shellcheck -S error` et `git diff --check` passent.
 - Constat distinct pour `quality/ci-guard`, sans modification dans ce delta : les jobs Windows échouent avant les tests (`yq: command not found`, code `127`), déjà sur le commit précédent. Les deux workflows déclarent Windows en `continue-on-error` ; cette dette de setup best-effort reste à traiter séparément. Aucune panne de facturation n'explique ces runs.
+
+## 2026-09-08 — correctif des racines préfixées, des bornes en caractères et de l'aide
+
+- Origine : audit du delta v1.3.0 → v1.3.2 en session Claude. `docs-search.sh` était identique à
+  v1.3.0 ; trois défauts confirmés sur une fixture jetable, aucun sur le cas nominal.
+- Défaut 1 : avec `AI_CONTEXT_DOCS_ROOT=./.docs`, le stage `other-docs` renvoyait la fiche
+  `.docs/features/core/fiche.md` en plus de la note attendue ; sans `./`, seule la note. Cause :
+  `register_root` normalisait le préfixe mais l'exclusion des fiches comparait le chemin brut
+  `$AI_CONTEXT_FEATURES_DIR/*`. Vecteur réel : `docs_root` n'a pas de validateur dans `copier.yml`
+  (question `docs_root`, type `str`) et alimente directement `_lib.sh`.
+- Défaut 2 : en locale C (`LANG` vide, cas mesuré du shell d'agent), `${excerpt:0:12}` sur
+  « Éléphant éméché… » rendait 10 caractères terminés par U+FFFD ; en UTF-8, 12 caractères. Le
+  budget `max_chars` comptait donc des octets ou des caractères selon l'environnement. Le test
+  existant ne le voyait pas : son préfixe tronqué est ASCII.
+- Défaut 3 : `--help` s'arrêtait à la ligne « features » (`sed -n '2,19p'`), sans `other-docs` ni
+  codes retour.
+- Correction runtime : `normalize_rel_dir` (double slash, préfixe `./`, slash final) appliquée une
+  fois aux deux racines et utilisée pour l'enregistrement, l'exclusion et la détection du
+  frontmatter ; `char_length`/`char_prefix` via `jq` (`length`, `.[:$n]`) pour toutes les longueurs
+  et coupes d'extraits ; `usage()` imprime tout le bloc d'en-tête. L'idiome `${p//\/\//\/}` a été
+  écarté : sous Bash 3.2 il insère un antislash littéral. Miroir template régénéré, seules les
+  balises `raw` diffèrent.
+- Validation : `tests/unit/test-docs-search.sh` ajoute `docs_root` préfixé `./` sur les deux étages,
+  coupe en locale C sur texte accentué (12 caractères exacts, sans U+FFFD), budget `max_chars`
+  (un seul extrait de 30 caractères, raison unique) et aide complète. PASS sous Bash 3.2.57 ; le
+  même test échoue sur le script v1.3.2 (« other-docs code 0 attendu à 1 »). `bash -n`,
+  `shellcheck -S error` et `check-dogfood-drift` passent.

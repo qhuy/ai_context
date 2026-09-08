@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.3.2 — « Contrôles documentaires fiables sur les longues fiches » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.3.3 — « Repli lexical robuste aux racines préfixées et aux locales » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -24,7 +24,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.3.2)
+## État actuel (v1.3.3)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -93,10 +93,13 @@ impose une décision de bump explicite.
 - **Longs contenus documentaires fiables** — les contrôles lisent le flux
   complet sous `pipefail` : une section renseignée ne devient plus vide à
   cause d'une fermeture anticipée et les vrais placeholders restent bloquants.
+- **Repli lexical robuste** — `docs-search.sh` normalise ses racines (`./docs/`
+  vaut `docs`), compte ses bornes en points de code quelle que soit la locale du
+  shell et affiche une aide complète ; contrat JSON et codes retour inchangés.
 - **Nommage des fiches gardé** — l'id nomme le périmètre engagé, jamais le
   non-couvert ; un id modifié après validation redemande un go (clauses portées
   par les procédures canoniques et les deux variantes agent du skill de cadrage).
-- **Tags versionnés** : `v0.7.2` → `v1.3.2`.
+- **Tags versionnés** : `v0.7.2` → `v1.3.3`.
 
 Historique complet des versions précédentes (v0.7 → v0.14) : [CHANGELOG.md](CHANGELOG.md).
 

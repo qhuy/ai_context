@@ -14,6 +14,7 @@
 # Bornes ajustables pour les tests et les appels spécialisés :
 #   --max-docs 10 --max-matches 20 --max-chars 12000
 #   --max-excerpt-chars 1000 --context-lines 2
+#   Les bornes en « chars » comptent des caractères, quelle que soit la locale.
 #
 # Stages :
 #   features    Corps des fiches sous AI_CONTEXT_FEATURES_DIR.
@@ -44,7 +45,8 @@ context_lines=2
 terms=()
 
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  # Tout le bloc de commentaires d'en-tête, jusqu'à la première ligne hors commentaire.
+  awk 'NR == 1 { next } !/^#/ { exit } { sub(/^# ?/, ""); print }' "$0"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -102,6 +104,20 @@ repo_root="$(cd "$script_dir/../.." && pwd -P)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-docs-search.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+# Les racines héritées de _lib.sh peuvent porter un préfixe `./`, un slash final
+# ou un double slash (`./docs/` + `/features`). Les chemins relatifs issus de
+# `find` n'en ont jamais : l'exclusion des fiches au second étage et le saut du
+# frontmatter comparent donc des formes normalisées.
+normalize_rel_dir() {
+  local p="$1"
+  while [[ "$p" == *//* ]]; do p="${p%%//*}/${p#*//}"; done
+  while [[ "$p" == ./* ]]; do p="${p#./}"; done
+  while [[ "$p" == */ ]]; do p="${p%/}"; done
+  printf '%s\n' "$p"
+}
+docs_root_rel="$(normalize_rel_dir "$AI_CONTEXT_DOCS_ROOT")"
+features_dir_rel="$(normalize_rel_dir "$AI_CONTEXT_FEATURES_DIR")"
+
 issues_file="$tmp/issues.ndjson"
 raw_file="$tmp/raw.tsv"
 matches_file="$tmp/matches.ndjson"
@@ -114,6 +130,17 @@ add_issue() {
   jq -cn --arg kind "$kind" --arg message "$message" --arg path "$path" \
     '{kind:$kind,message:$message} + (if $path == "" then {} else {path:$path} end)' \
     >> "$issues_file"
+}
+
+# Longueur et préfixe en points de code. `${#…}` et `${…:0:n}` comptent des
+# octets quand la locale du shell n'est pas UTF-8 (hooks d'agents, CI) : la
+# coupe tranchait un caractère accentué et le budget variait selon l'environnement.
+char_length() {
+  printf '%s' "$1" | jq -Rs 'length'
+}
+
+char_prefix() {
+  printf '%s' "$1" | jq -Rrs --argjson n "$2" '.[:$n]'
 }
 
 # Lit uniquement context.retrieval.additional_roots. Sans yq, le fallback
@@ -285,9 +312,9 @@ register_root() {
 }
 
 if [[ "$stage" == "features" ]]; then
-  register_root "$AI_CONTEXT_FEATURES_DIR" "features"
+  register_root "$features_dir_rel" "features"
 else
-  register_root "$AI_CONTEXT_DOCS_ROOT" "docs"
+  register_root "$docs_root_rel" "docs"
   while IFS= read -r root; do
     [[ -n "$root" ]] && register_root "$root" "additional"
   done < <(printf '%s' "$additional_roots" | jq -r '.[]')
@@ -317,11 +344,11 @@ for ((root_index=0; root_index<${#root_paths[@]}; root_index++)); do
   LC_ALL=C sort "$file_list" | while IFS= read -r file; do
     rel="${file#"$repo_root"/}"
     if [[ "$stage" == "other-docs" ]]; then
-      case "$rel" in "$AI_CONTEXT_FEATURES_DIR"/*) continue ;; esac
+      case "$rel" in "$features_dir_rel"/*) continue ;; esac
     fi
     body_start=1
     if [[ "$stage" == "features" ]] \
-       && is_canonical_feature_doc "$rel" "$AI_CONTEXT_FEATURES_DIR" \
+       && is_canonical_feature_doc "$rel" "$features_dir_rel" \
        && [[ "$(sed -n '1p' "$file" 2>/dev/null)" == "---" ]]; then
       frontmatter_end=$(awk 'NR > 1 && $0 == "---" { print NR; exit }' "$file" 2>/dev/null || true)
       if [[ "$frontmatter_end" =~ ^[0-9]+$ ]]; then
@@ -405,9 +432,11 @@ while IFS=$'\t' read -r root_index rel line_no body_start line_text; do
     add_issue "search" "document devenu illisible pendant l'extraction" "$rel"
     continue
   fi
+  excerpt_len=$(char_length "$excerpt")
   excerpt_truncated=false
-  if [[ "${#excerpt}" -gt "$max_excerpt_chars" ]]; then
-    excerpt="${excerpt:0:$max_excerpt_chars}"
+  if [[ "$excerpt_len" -gt "$max_excerpt_chars" ]]; then
+    excerpt=$(char_prefix "$excerpt" "$max_excerpt_chars")
+    excerpt_len=$(char_length "$excerpt")
     excerpt_truncated=true
     truncated=true
     truncate_reasons=$(printf '%s' "$truncate_reasons" | jq -c '. + ["max_excerpt_chars"] | unique')
@@ -418,8 +447,9 @@ while IFS=$'\t' read -r root_index rel line_no body_start line_text; do
     truncate_reasons=$(printf '%s' "$truncate_reasons" | jq -c '. + ["max_chars"] | unique')
     break
   fi
-  if [[ "${#excerpt}" -gt "$remaining" ]]; then
-    excerpt="${excerpt:0:$remaining}"
+  if [[ "$excerpt_len" -gt "$remaining" ]]; then
+    excerpt=$(char_prefix "$excerpt" "$remaining")
+    excerpt_len=$(char_length "$excerpt")
     excerpt_truncated=true
     truncated=true
     stop_collecting=true
@@ -448,7 +478,7 @@ while IFS=$'\t' read -r root_index rel line_no body_start line_text; do
       excerpt:{start_line:$excerpt_start,end_line:$excerpt_end,text:$excerpt,truncated:$excerpt_truncated}}' \
     >> "$matches_file"
   match_count=$((match_count + 1))
-  total_chars=$((total_chars + ${#excerpt}))
+  total_chars=$((total_chars + excerpt_len))
   [[ "$stop_collecting" == "true" ]] && break
 done < "$sorted_file"
 

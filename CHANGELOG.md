@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-09-08
+
+> **PATCH.** Robustesse du repli lexical documentaire. Sorties JSON, codes retour
+> et configuration inchangés ; aucune migration requise, mise à jour via
+> `copier update`.
+
+### Corrigé
+
+- **`docs-search.sh` : racines normalisées** (`core/feature-intent-retrieval`).
+  Un `docs_root` écrit `./docs/` laissait le corps des fiches fuir dans le second
+  étage `other-docs`, donc doublonner les deux étages et remonter des extraits de
+  frontmatter, parce que l'exclusion comparait le chemin brut alors que
+  l'enregistrement des racines le normalisait. Les deux racines sont normalisées
+  une fois (préfixe `./`, slash final, double slash) et servent à l'enregistrement,
+  à l'exclusion et à la détection du frontmatter. `docs_root` reste sans validateur
+  Copier : la robustesse est portée par le script.
+- **Bornes comptées en caractères, pas en octets.** Quand la locale du shell
+  n'est pas UTF-8, cas mesuré des hooks d'agents, la troncature coupait un
+  caractère accentué en deux et le budget `max_chars` variait selon
+  l'environnement. Longueurs et coupes d'extraits passent par `jq`, en points de
+  code, indépendamment de la locale.
+- **`--help` complet.** L'aide s'arrêtait avant le stage `other-docs` et les
+  codes retour ; elle reproduit désormais tout l'en-tête du script.
+
+### Tests
+
+- `tests/unit/test-docs-search.sh` : `docs_root` préfixé `./` sur les deux
+  étages, coupe en locale C sur texte accentué, budget global `max_chars`, aide
+  complète. Le test étendu échoue sur le script v1.3.2 et passe sur le correctif,
+  sous Bash 3.2.
+
+### Migration
+
+- Mettre à jour via `copier update`. Aucune action.
+
 ## [1.3.2] — 2026-09-08
 
 > **PATCH.** Fiabilisation des contrôles documentaires sur les longs contenus.

@@ -408,3 +408,9 @@
 - `PROJECT_STATE.md` annonce le correctif des contrôles documentaires sur longues fiches, en complément du matcher accéléré livré en v1.3.1.
 - Le contrat public reste inchangé ; le PATCH corrige des faux diagnostics sous `pipefail` et fiabilise un test de fallback dépendant de l'environnement.
 - La checklist de `RELEASE.md` est exécutée sur le candidat avant toute publication du tag v1.3.2.
+
+## 2026-09-08 — PROJECT_STATE v1.3.3
+
+- `PROJECT_STATE.md` annonce le correctif de robustesse de `docs-search.sh` : racines normalisées, bornes en points de code, aide complète.
+- La surface publique `aic`, ses alias et le manifeste ne changent pas ; le script corrigé est un point d'entrée interne déjà livré en v1.3.0.
+- Tag et publication non exécutés à ce stade.

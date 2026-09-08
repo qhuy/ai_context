@@ -303,4 +303,65 @@ set -e
 jq -e '.searched_roots[0].path == "docs/features" and .matches[0].path == "docs/features/core/configured.md"' \
   "$tmp/docs-root.json" >/dev/null || fail "docs_root configuré ignoré"
 
+# Un docs_root écrit `./…/` désigne le même dossier : le corps des fiches reste
+# exclu du second étage, le frontmatter reste sauté et les chemins rendus sont
+# normalisés (ni `./`, ni `//`).
+rm -f "$tmp/.ai/project/config.yml"
+set +e
+(cd "$tmp" && AI_CONTEXT_DOCS_ROOT=./.knowledge/ \
+  bash .ai/scripts/docs-search.sh --json --stage other-docs --term IsDownloadable) > "$tmp/dot-other.json"
+dot_other_rc=$?
+(cd "$tmp" && AI_CONTEXT_DOCS_ROOT=./.knowledge/ \
+  bash .ai/scripts/docs-search.sh --json --stage features --term MetadataOnlyToken) > "$tmp/dot-front.json"
+dot_front_rc=$?
+(cd "$tmp" && AI_CONTEXT_DOCS_ROOT=./.knowledge/ \
+  bash .ai/scripts/docs-search.sh --json --stage features --term IsDownloadable) > "$tmp/dot-body.json"
+dot_body_rc=$?
+set -e
+[[ "$dot_other_rc" -eq 1 ]] || fail "docs_root ./ : other-docs code $dot_other_rc attendu à 1"
+jq -e '.status == "empty" and .matches == [] and .searched_roots[0].path == ".knowledge"' \
+  "$tmp/dot-other.json" >/dev/null || fail "docs_root ./ : le corps des fiches fuit au second étage"
+[[ "$dot_front_rc" -eq 1 ]] || fail "docs_root ./ : frontmatter code $dot_front_rc attendu à 1"
+[[ "$dot_body_rc" -eq 0 ]] || fail "docs_root ./ : corps code $dot_body_rc attendu à 0"
+jq -e '.matches[0].path == ".knowledge/features/core/body-only.md" and .searched_roots[0].path == ".knowledge/features"' \
+  "$tmp/dot-body.json" >/dev/null || fail "docs_root ./ : chemins rendus non normalisés"
+
+# Les bornes comptent des caractères : une locale C ne coupe pas un caractère
+# accentué en deux et ne change pas le budget.
+cat > "$tmp/.knowledge/releases/accents.md" <<'MD'
+# Accents
+
+Éléphant éméché : AccentOnlyToken déjà présent ici.
+MD
+set +e
+(cd "$tmp" && LC_ALL=C LANG= AI_CONTEXT_DOCS_ROOT=.knowledge \
+  bash .ai/scripts/docs-search.sh --json --stage other-docs --term AccentOnlyToken \
+  --max-excerpt-chars 12 --context-lines 0) > "$tmp/accents-c.json"
+accents_rc=$?
+set -e
+[[ "$accents_rc" -eq 3 ]] || fail "locale C : code $accents_rc attendu à 3"
+jq -e '
+  .matches[0].excerpt.truncated == true
+  and .matches[0].excerpt.text == "Éléphant émé"
+  and (.matches[0].excerpt.text | length) == 12
+  and (.matches[0].excerpt.text | contains("�") | not)
+' "$tmp/accents-c.json" >/dev/null || fail "locale C : extrait coupé en octets"
+
+# Le budget global se compte aussi en caractères et arrête la collecte proprement.
+run_search "$tmp/budget.json" --stage features --term IsDownloadable --term GetTicketInfo \
+  --max-chars 30 --context-lines 0
+[[ "$search_rc" -eq 3 ]] || fail "budget max_chars : code $search_rc attendu à 3"
+jq -e '
+  .status == "partial"
+  and .truncate_reasons == ["max_chars"]
+  and (.matches | length) == 1
+  and .matches[0].excerpt.text == "La réponse GetTicketInfo porte"
+  and .matches[0].excerpt.truncated == true
+' "$tmp/budget.json" >/dev/null || fail "budget max_chars : contrat incorrect"
+
+# L'aide reproduit tout l'en-tête : les deux stages et les codes retour.
+help_out=$(cd "$tmp" && bash .ai/scripts/docs-search.sh --help) || fail "--help doit sortir en 0"
+printf '%s\n' "$help_out" | grep -q 'other-docs' || fail "--help n'affiche pas le stage other-docs"
+printf '%s\n' "$help_out" | grep -q 'Codes retour' || fail "--help n'affiche pas les codes retour"
+
 echo "✅ test-docs-search PASS"
