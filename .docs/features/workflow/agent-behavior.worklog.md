@@ -100,3 +100,38 @@
 - HANDOFF de documentation incidente vers core, quality et les autres fiches workflow couvrantes : présentation et questions communes, aucun changement des mécanismes d'installation, de routage ou de contrôle.
 - Le contrôle strict du contenu préparé pour le commit exige ces journaux couvrants, même lorsque le contrôle du répertoire de travail passe. Ils sont complétés avant la nouvelle validation.
 - Le premier contrôle de rendu a observé un checkpoint temporaire pendant une vérification parallèle. Ce fichier est nettoyé automatiquement ; le rendu est revérifié seul, sans modification du générateur.
+
+## 2026-09-08 16:16 — review / lot transparence intégré
+
+- Intent : rendre observable ce que l'agent charge, lance et arbitre. Origine : analyse comparée d'un CLAUDE.md tiers (arbres « Rules loaded » / « agents dispatched », conflit de règle annoncé) ; go utilisateur sur le cadrage `aic-frame` (niveau high).
+- Décision de routage : reprise de cette fiche plutôt que nouvelle fiche — règle B0 (`.ai/guardrails.md`), trois fiches workflow en review ; porteur par tour = ligne reminder ; condensé intact ; `.ai/rules/workflow.md` exclu (ex-aequo de fraîcheur) ; renfort dans l'en-tête du hook core différé.
+- Fichiers/surfaces : `.ai/agent/response-style.md` (+ § Transparence, + un point « À éviter »), `.ai/agent/initiative-contract.md` (+ § Conflit entre une règle et une instruction), `.ai/workflows/subagent-contract.md` (+ § Annonce avant lancement), `.ai/reminder.md` (+1 ligne) et leurs quatre miroirs template (FR + EN pour le reminder) ; fiche et ce worklog ; lignes d'historique dans `workflow/subagent-contract`, `workflow/pre-turn-reminder`, `core/dogfood-runtime-sync` ; registre pilot `2026-08-07-retour-ux-restitution` (R6) et worklog `workflow/aic-pilot`.
+- Éditions faites par script (ancres vérifiées), donc sans passage par les hooks Write/Edit : aucune entrée auto-worklog, cette entrée manuelle en tient lieu.
+- Mesures (re-exécutées après la dernière édition, depuis la racine du repo) : `wc -c .ai/reminder.md` 904 → 1099 octets ; ligne FR 194 octets / 186 caractères Unicode, ligne EN 192 ; `measure-context-size.sh` total 1411 → 1606 caractères, statique 903 → 1098, estimation 352–470 → 401–535 tokens/tour (tiktoken absent : fourchette). La taille du texte ne mesure ni la facturation ni les effets du cache.
+- Validation : `check-shims.sh` PASS ; `check-dogfood-drift.sh` PASS (profils minimal, fullstack-cursor, codex-hooks) ; `tests/unit/test-pre-turn-reminder-compact.sh` PASS (default_chars=1829 < 3500) ; `git diff --check` OK. Contrôles documentaires (features, docs strict, fraîcheur worktree et staged) : voir l'entrée suivante ou la sortie de ship.
+- HANDOFF workflow → core (confirmé par l'utilisateur au cadrage) : rendu runtime `.ai/reminder.md` couvert par `core/dogfood-runtime-sync` ; propagation mécanique, aucun mécanisme core modifié. Bloc ci-dessous.
+- Suites hors lot : lots 2 à 4 (délégation parallèle non bloquante, conventions Git dans `aic-ship`, mode autonome) et renfort hook core → section « Hors périmètre » de la fiche.
+- Next : preuve live — deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6) et la lisibilité (R1/R4), à consigner au registre pilot ; puis `aic-ship`. Aucun commit dans ce tour.
+
+```
+HANDOFF
+  from_scope: workflow
+  to_scope: core
+  status: prêt
+  files_touched: [.ai/reminder.md]
+  pending: [aucun — ligne d'historique ajoutée à core/dogfood-runtime-sync dans ce tour]
+  risks: [aucun — texte seul, check-dogfood-drift PASS]
+```
+
+## 2026-09-08 16:18 — review / contrôles documentaires du lot transparence
+
+- Exécutés depuis la racine du repo, codes de sortie capturés un par un (tous 0) : `check-features.sh` PASS ; `check-feature-docs.sh --strict workflow/agent-behavior` PASS ; `check-feature-docs.sh` PASS pour `workflow/subagent-contract`, `workflow/pre-turn-reminder`, `core/dogfood-runtime-sync`, `workflow/aic-pilot` ; `check-feature-freshness.sh --worktree --strict` OK ; prévisualisation `--staged --strict` OK sur l'ensemble du delta (staging temporaire puis `git reset`, index revenu à zéro) ; `check-shims.sh` PASS ; `check-skills-parity.sh` PASS ; `test-pre-turn-reminder-compact.sh` PASS ; `check-dogfood-drift.sh` PASS (minimal, fullstack-cursor, codex-hooks) ; `git diff --check` OK.
+- Non exécuté : `tests/smoke-test.sh` (rendu Copier complet), réservé à `aic-ship`.
+- État : delta non commité, 15 fichiers modifiés. Next inchangé : preuve live R6/R1/R4 puis `aic-ship`.
+
+## 2026-09-08 17:08 — review / aic-ship : quality gate GO
+
+- Gate complète (`.ai/workflows/quality-gate.md`, phases 1 à 3) exécutée depuis la racine, codes de sortie capturés un par un, tous 0 : `check-shims`, `check-skills-parity`, `check-agent-config`, `check-ai-references`, `check-features --no-write`, `check-feature-docs` repo-wide et `--strict workflow/agent-behavior`, `check-feature-coverage` (0 orphelin), `check-feature-freshness --worktree --warn`, `check-touches-breadth` (un avis informatif préexistant sur `.githooks/**`, hors delta), `measure-context-size` (1606 caractères par tour, seuil 5000), `check-feature-freshness --staged --strict` sur les 15 fichiers stagés, `git diff --cached --check`. Phase 3 : phase `review`, `blockers` vide, worklog du jour.
+- Tests ciblés : `bash tests/smoke-test.sh` PASS (exit 0) — rendu Copier du projet de test cohérent avec les quatre gabarits modifiés. Aucun fichier parasite laissé dans le dépôt.
+- Risk ledger : aucun changement breaking, aucune migration, aucun impact sécurité/auth/tenancy, compatibilité arrière conservée (texte ajouté aux contrats et au reminder ; aucun script, schéma ou hook modifié). Doc Impact Decision : C — fiche mise à jour dans le même delta.
+- Verdict : GO. Commit proposé `feat(workflow)`, attente de l'autorisation explicite ; aucun push.

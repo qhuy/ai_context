@@ -288,3 +288,8 @@
 
 - Le message de `aic-pilot` montre l'item actif et la carte seulement lorsqu'ils servent la décision ; le registre de restitution conserve statuts, routes et preuves.
 - Aucun changement du mécanisme de pilotage, du routage des items ou des critères `done`/`blocked`. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-08 — couverture incidente (workflow/agent-behavior, lot transparence)
+
+- Registre `2026-08-07-retour-ux-restitution` : item R6 ajouté (carte, décision actée, suivi d'exécution), question active élargie à la preuve R6, `updated_at` bumpé.
+- Aucun changement du mécanisme de pilotage, du routage des items ou des critères `done`/`blocked`. Validation du lot suivie dans `workflow/agent-behavior`.

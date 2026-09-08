@@ -21,12 +21,14 @@ touches_shared:
   - template/.ai/reminder.md.jinja
   - copier.yml
   - README.md
+  - .ai/workflows/subagent-contract.md
+  - template/.ai/workflows/subagent-contract.md.jinja
 progress:
   phase: review
-  step: "refonte des messages, questions et choix du modèle intégrée et vérifiée ; preuve live R1/R4 restante"
+  step: "lot transparence intégré (contrats agent, contrat subagents, ligne reminder FR/EN, templates) ; preuve live R1/R4/R6 restante"
   blockers: []
-  resume_hint: "observer la lisibilité sur des échanges réels Claude/Codex et consigner la preuve R1/R4"
-  updated: 2026-09-07
+  resume_hint: "consigner deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6) et la lisibilité (R1/R4) au registre pilot 2026-08-07-retour-ux-restitution, puis aic-ship"
+  updated: 2026-09-08
 type: feature
 keywords:
   - contrat de restitution
@@ -41,13 +43,18 @@ keywords:
   - questions une par une avec explication pour décider
   - vocabulaire compréhensible sans jargon
   - réponses adaptées au travail et économie de tokens
+  - annonce du contexte chargé
+  - règles et fiches chargées visibles
+  - sous-agents lancés annoncés
+  - conflit entre une règle et une instruction
+  - arbre rules loaded
 ---
 
 # Couche comportementale agent légère
 
 ## Résumé
 
-Une couche de qualité comportementale (posture, contrat d'initiative, style de réponse) vit sous `.ai/agent/`. Depuis la révision 2026-08-07 (chantier restitution), le **contrat de restitution** opère en trois étages : un **condensé canonique** (~10 lignes, défini dans `response-style.md` entre marqueurs) rendu au niveau session pour tous les agents (output style Claude, bloc AGENTS.md côté shim), une ancre d'une ligne à chaque tour, puis le **contrat complet** chargé on-demand (diagnostic, style) et systématiquement près de la clôture (`aic-ship`, `aic-review`). `posture.md` et `initiative-contract.md` restent purement on-demand.
+Une couche de qualité comportementale (posture, contrat d'initiative, style de réponse) vit sous `.ai/agent/`. Depuis la révision 2026-08-07 (chantier restitution), le **contrat de restitution** opère en trois étages : un **condensé canonique** (~10 lignes, défini dans `response-style.md` entre marqueurs) rendu au niveau session pour tous les agents (output style Claude, bloc AGENTS.md côté shim), une ancre d'une ligne à chaque tour, puis le **contrat complet** chargé on-demand (diagnostic, style) et systématiquement près de la clôture (`aic-ship`, `aic-review`). `posture.md` et `initiative-contract.md` restent purement on-demand. Depuis le 2026-09-08, le contrat porte aussi les **annonces de transparence** — contexte chargé, workflow retenu, délégations, conflit règle/instruction — rappelées par une ligne du reminder à chaque tour.
 
 ## Objectif
 
@@ -63,11 +70,13 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Le **condensé canonique de restitution** : section balisée de `response-style.md` (source unique), et son rendu output style `.claude/output-styles/` (+ miroir template).
 - Le skill Claude `/aic-diagnose` (`SKILL.md.jinja` + `workflow.md.jinja`) et son rendu `.claude/skills/aic-diagnose/*`.
 - La déclaration de la couche dans `.ai/index.md` : condensé au niveau session, complet on-demand.
+- Les **annonces de transparence** (lot 2026-09-08) : section « Transparence du contexte et des délégations » de `response-style.md`, section « Conflit entre une règle et une instruction » d'`initiative-contract.md`, ligne « Transparence » du reminder FR/EN (surface partagée avec `workflow/pre-turn-reminder`), section « Annonce avant lancement » de `.ai/workflows/subagent-contract.md` (surface partagée avec `workflow/subagent-contract`).
 
 ### Hors périmètre
 
 - Les **rendus consommateurs** du condensé portés par d'autres fiches : bloc AGENTS.md (`core/agents-md-shim-canonical`), ancre reminder (`core/dogfood-runtime-sync`), clé `outputStyle` de `.claude/settings.json` et défaut `enable_codex_hooks` (`core/template-engine`) — suivis en `touches_shared`, livrés au lot core du chantier.
 - La logique procédurale des intentions `frame/status/diagnose/review/ship` (`.ai/workflows/`, feature `workflow/claude-skills`) ; le chargement du contrat complet par `aic-ship`/`aic-review` appartient à `workflow/intentional-skills`.
+- Suites identifiées au cadrage du 2026-09-08, volontairement hors de ce lot : exploration parallèle lecture seule en cadrage et en plan avec agent principal non bloquant (contrat subagents, fanout) ; conventions Git portées par `aic-ship` (icône commit fait / commit proposé, URL de création de PR après push, section `Conflicts:` des commits de résolution, ancre `//TODO:` vers un ticket) ; mode autonome déclaré par l'utilisateur avec restitution des choix faits ; directive de relais dans l'en-tête du hook `features-for-path.sh` (scope core, HANDOFF) si la preuve live montre que la ligne reminder ne suffit pas. `.ai/rules/workflow.md` reste inchangé : il renvoie déjà au contrat subagents.
 
 ## Invariants
 
@@ -76,6 +85,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Budget : maintenir le condensé et l'ancre courts ; mesurer leur taille après édition. Les estimations historiques du chantier d'août restent dans le worklog et ne constituent ni une mesure du texte actuel, ni une garantie de coût de session.
 - `posture.md` et `initiative-contract.md` restent hors Pack A, hors shims, hors reminder — on-demand strict.
 - Parité Claude/Codex : même condensé au niveau session des deux côtés (output style / AGENTS.md), même ancre par tour (hook partagé), même contrat complet à la clôture (skills `.claude` et `.agents`).
+- Une annonce de transparence ne cite que des fichiers réellement lus ou injectés par un hook, et n'apparaît que lorsqu'un chargement, un lancement ou un arbitrage nouveau survient dans le tour. Elle ne vaut jamais autorisation : le régime de confirmation d'`initiative-contract.md` reste inchangé.
 
 ## Comportement attendu
 
@@ -89,6 +99,8 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Une question expose l'enjeu, les conséquences des options viables et la recommandation motivée ; l'agent attend la réponse avant la suivante. Une information découvrable n'est pas renvoyée à l'utilisateur, et un fait manquant n'entraîne pas un faux questionnaire à choix multiples.
 - Un accord non ambigu (« go », « OK ») valide le travail proposé et le modèle/niveau annoncés. L'agent les utilise sans redemander et sans élargir le périmètre autorisé. Tout changement de réglage déjà validé, y compris pour indisponibilité, exige de proposer le remplacement et d'attendre un nouvel accord.
 - Les messages omettent les rubriques vides, le récapitulatif répétitif et la prochaine action artificielle. Les limites importantes et les preuves utiles restent visibles ; les rapports détaillés peuvent rester dans un artefact lié.
+- Transparence : à la première lecture d'une fiche, d'une règle, d'un overlay ou d'un workflow dans le tour, l'agent annonce en une ligne le contexte chargé, y compris le cas négatif « aucune fiche ne couvre ce chemin » (signal de `touches:` manquant) et le cas « déjà chargée plus haut » (dédup par session). Au début d'un skill, il nomme le workflow retenu. Avant une délégation, il annonce le nombre d'agents et, pour chacun, rôle, mission et lecture seule ou write-set. Devant un conflit entre une règle et une instruction, il cite les deux, dit l'arbitrage et le trace dans la fiche couvrante, avec un `NOTE:` dans le code si l'écart y vit.
+- Limite de parité connue : Codex n'a pas de hook PreToolUse (`.codex/hooks.json` : UserPromptSubmit et Stop seulement), donc l'annonce des fiches par chemin n'y est garantie que par les lectures explicites de l'agent ; la ligne reminder est identique des deux côtés.
 
 ## Contrats
 
@@ -101,9 +113,11 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Skill Claude : `template/.claude/skills/aic-diagnose/SKILL.md.jinja` + `workflow.md.jinja`.
 - Compatibilité Codex : condensé rendu dans AGENTS.md (fiche `core/agents-md-shim-canonical`) ; ancre par tour via `pre-turn-reminder.sh` (hook UserPromptSubmit Claude et Codex).
 - Mesure contexte : `measure-context-size.sh` compte désormais le condensé et l'ancre — budget acté ci-dessus.
+- Transparence : `template/.ai/agent/response-style.md.jinja` § « Transparence du contexte et des délégations » (hors bloc condensé, donc sans effet sur `check-shims`) ; `template/.ai/agent/initiative-contract.md.jinja` § « Conflit entre une règle et une instruction » ; `template/.ai/workflows/subagent-contract.md.jinja` § « Annonce avant lancement » (fiche propriétaire `workflow/subagent-contract`) ; ligne « Transparence » de `template/.ai/reminder.md.jinja` FR/EN (fiche propriétaire `workflow/pre-turn-reminder`, rendu runtime `core/dogfood-runtime-sync`).
 
 ## Décisions
 
+- **2026-09-08 — Lot transparence** : origine, analyse comparée d'un CLAUDE.md tiers (arbres « Rules loaded » et « agents dispatched », conflit de règle annoncé). Reprise dans cette fiche plutôt que nouvelle fiche : règle B0 du budget méta-process (`.ai/guardrails.md`) avec trois fiches workflow en review, et même objectif/DONE que la preuve live R1/R4 — les annonces rendent le contrat observable dans un transcript. Porteur par tour = une ligne du reminder ; condensé `AIC-RESTITUTION-CONDENSE` intact. `.ai/rules/workflow.md` exclu (cinq propriétaires directs, ex-aequo pour la fraîcheur) ; directive dans l'en-tête du hook `features-for-path.sh` différée (scope core, fiche `core/session-injection-dedup` en review). Registre pilot : item R6.
 - **2026-09-07 — Refonte autorisée** : le « go » utilisateur déclenche l'application de la proposition d'audit, avec vocabulaire courant et sobriété. Implémentation confiée à GPT-5.6 Sol, réflexion High. Les gabarits conversationnels des workflows suivent le contrat commun ; contrôles et schémas d'artefacts inchangés.
 - **2026-09-07 — Modèles délégués** : accord utilisateur sur le choix autonome du modèle et du niveau ; préconisation après chaque question, y compris sans délégation. Ajout ciblé au contrat, sans appliquer encore la refonte complète des formats proposée dans l'audit.
 - Couche éclatée en trois fichiers séparés (posture / initiative / style), inchangé.
@@ -121,6 +135,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - `smoke-test.sh` / `copier copy` : rendu Jinja sans erreur, output style généré quand `claude` est sélectionné.
 - Preuve de bout en bout (registre pilot) : mêmes demandes dans Claude et Codex, réponses adaptées au besoin et questions expliquées une par une, vocabulaire courant et preuves accessibles — consignée au registre avant clôture du chantier.
 - Lot modèles : relire les cas question avec délégation, sans délégation, option conditionnelle et modèle indisponible ; vérifier les copies du condensé, le rendu Copier et la fraîcheur documentaire. Les contrôles structurels ne prouvent pas l'application systématique sur des conversations réelles.
+- Lot transparence : `check-shims.sh` (condensé intact), `check-dogfood-drift.sh` (runtime = template sur les quatre surfaces), `measure-context-size.sh` avant/après (reminder statique 904 → 1099 octets ; injection par tour 1411 → 1606 caractères, estimation 352–470 → 401–535 tokens), `tests/unit/test-pre-turn-reminder-compact.sh`, `check-feature-docs.sh --strict workflow/agent-behavior`, `check-feature-freshness.sh --worktree --strict`. Preuve live du lot : deux transcripts Claude/Codex sur un même prompt montrant les annonces, consignés au registre pilot (R6). DONE du lot = annonces observées + budget re-mesuré + contrôles verts ; les contrôles structurels ne prouvent pas l'application en conversation.
 
 ## Cross-refs
 
@@ -132,6 +147,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 
 ## Historique / décisions
 
+- 2026-09-08 — **Lot transparence** (cadrage `aic-frame` niveau high, go utilisateur) : contrats `response-style.md` et `initiative-contract.md`, contrat subagents et reminder FR/EN étendus avec leurs miroirs ; `touches_shared` += `.ai/workflows/subagent-contract.md` (+ miroir). HANDOFF workflow → core pour le rendu runtime du reminder (`core/dogfood-runtime-sync`), confirmé au cadrage. Mesures et contrôles dans le worklog. Aucun commit dans ce lot ; preuve live R6 à consigner avec R1/R4.
 - 2026-09-07 — Refonte complète appliquée avec GPT-5.6 Sol High : messages adaptés au besoin, vocabulaire courant, questions expliquées une par une, accord lié au modèle annoncé et réutilisation du contexte. Contrats, workflows et templates alignés ; contrôles documentaires, rendu Copier et smoke test complet PASS. La preuve de lisibilité en usage réel reste ouverte ; aucune économie facturée de tokens n'est déduite des mesures de texte.
 - 2026-09-07 — Accord sur le choix des modèles délégués et la ligne de préconisation après chaque question. Contrats de style/initiative et copies session/template alignés ; HANDOFF de propagation vers les surfaces core consigné dans le worklog. Gate documentaire, test de parité et rendu Copier PASS dans le worktree ; aucune clôture du chantier de lisibilité antérieur.
 - 2026-05-03 — Création de la couche comportementale en trois fichiers séparés et d'un skill `/aic-diagnose`. Décision : Pack A référence la couche, le reminder ne l'injecte pas.

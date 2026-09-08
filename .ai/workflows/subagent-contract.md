@@ -17,6 +17,20 @@ Ne pas déléguer :
 - une écriture dans un scope non confirmé ;
 - une correction urgente dont le résultat bloque l'action suivante.
 
+## Annonce avant lancement
+
+Avant de lancer un ou plusieurs subagents, l'agent principal annonce à
+l'utilisateur, en texte simple valable pour Claude et Codex :
+
+- le nombre d'agents lancés ;
+- pour chacun : rôle (`explorer` ou `worker`), mission en une phrase, lecture
+  seule ou write-set.
+
+Un seul agent tient en une ligne ; pas d'arbre pour une délégation unique.
+L'annonce ne dispense pas du contrat de sortie ci-dessous et ne vaut pas
+HANDOFF. Forme détaillée : `.ai/agent/response-style.md`, section
+« Transparence du contexte et des délégations ».
+
 ## Rôles
 
 ### Explorer

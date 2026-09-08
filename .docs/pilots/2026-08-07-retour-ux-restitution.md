@@ -4,9 +4,9 @@ status: "active"
 source: "Retour UX utilisateur multi-projets (session 2026-08-07)"
 scope_primary: "workflow"
 created_at: "2026-08-07"
-updated_at: "2026-09-07"
+updated_at: "2026-09-08"
 active_item: "R1"
-active_question: "Preuve avant/après R1/R4 (même prompt, Claude + Codex, projet à jour) — dernier item ouvert du pilotage."
+active_question: "Preuve live R1/R4/R6 (même prompt, Claude + Codex, projet à jour) : lisibilité et annonces de transparence à consigner ici."
 next_hint: "Refonte intégrée et vérifiée le 2026-09-07 ; comparer des échanges réels Claude/Codex pour R1/R4. R3 est clos depuis le 2026-08-08 ; ne pas relancer son diagnostic."
 ---
 
@@ -47,6 +47,7 @@ persistantes, et divergence de style entre Claude et Codex.
 | R3 | Suppositions persistantes malgré la règle injectée | done | workflow | diagnostiqué + fix livré (§ Chiffres publiés, dogfood `.codex/`) | causes classées avec exhibits ; contrat étendu, checks PASS |
 | R4 | Claude et Codex ne formulent pas pareil | review | workflow | fix livré : même condensé aux 3 étages des deux côtés | avant/après même prompt dans les deux outils, à consigner ici |
 | R5 | Défaut `enable_codex_hooks=false` : Codex tourne sans reminder par tour ni gate Stop | done | workflow | livré (`408193a`) : default true, opt-out conservé | smoke [28d/28] inversé PASS ; manifeste de surface MAJ, bump MINOR acté |
+| R6 | Contexte chargé, délégations et arbitrages invisibles pour l'utilisateur | review | workflow | lot transparence intégré dans `workflow/agent-behavior` (contrats + ligne reminder, 2026-09-08) | annonces observées sur deux transcripts Claude/Codex, même prompt — sert aussi de preuve R1/R4 |
 
 ## Design retenu et livré (chantier A)
 
@@ -90,6 +91,7 @@ Question à traiter maintenant :
 | 2026-08-07 | R1+R2+R4 | **GO utilisateur sur le design 3 étages** | Étage 1 session ; étage 2 mesuré à +146 caractères (~37–49 tokens/tour), débrayable | HANDOFF workflow/core exécuté ; implémentation livrée |
 | 2026-08-07 | R5 | Recommandation agent : générer `.codex/hooks.json` dès que codex est sélectionné (symétrie avec `.claude/settings.json`) | Le consentement réel est le trust prompt Codex au premier lancement ; l'ancien défaut cassait la parité silencieusement | Arbitrage obtenu puis implémenté |
 | 2026-08-07 | R5 | **Validé utilisateur** (« go ») : bascule du défaut actée, question copier conservée pour l'opt-out | Alignement sur la politique hooks Claude | Intégré au cadrage chantier A |
+| 2026-09-08 | R6 | **Lot transparence repris dans `workflow/agent-behavior`**, sans nouvelle fiche (go utilisateur après cadrage `aic-frame`) | Règle B0 (trois fiches workflow en review) ; même objectif/DONE que R1/R4 : rendre le contrat observable ; porteur = ligne reminder, condensé intact | Contrats et reminder livrés sans commit ; preuve live à consigner ici, puis `aic-ship` |
 
 ## Handoffs
 
@@ -110,6 +112,7 @@ HANDOFF (confirmé par le GO utilisateur du 2026-08-07)
 | R1+R2+R4 | Chantier A — injection 3 étages | agent + utilisateur | implémentation livrée ; R1/R4 en review | avant/après sur même prompt, 2 outils |
 | R3 | Diagnostic de l'inefficacité de la règle de preuve | agent | done depuis le 2026-08-08 | diagnostic et correctifs consignés dans les décisions actées |
 | R1/R4 — septembre | Formats adaptatifs, questions expliquées et sobriété | agent | implémentation intégrée et vérifiée ; observation en usage réel restante | parité, rendu Copier, contrôles documentaires et smoke test PASS ; détails dans le worklog agent-behavior |
+| R6 | Annonces de transparence : contexte chargé, workflow retenu, délégations, conflit règle/instruction | agent | contrats et reminder intégrés le 2026-09-08 ; preuve live restante | shims, drift, mesure contexte et test reminder PASS ; deux transcripts à consigner ; détails dans le worklog agent-behavior |
 
 ## Validation de clôture
 
@@ -119,4 +122,4 @@ HANDOFF (confirmé par le GO utilisateur du 2026-08-07)
 
 ## Next hint
 
-Reprise : observer la lisibilité sur des échanges réels Claude/Codex et consigner la preuve R1/R4. La refonte de septembre est intégrée et vérifiée. Le coût réel en tokens et les effets du cache ne sont pas déduits de la seule taille des fichiers de règles.
+Reprise : observer la lisibilité sur des échanges réels Claude/Codex et consigner la preuve R1/R4. Depuis le 2026-09-08, les mêmes transcripts servent de preuve R6 : les annonces de transparence (contexte chargé, délégations, arbitrages) doivent y apparaître. La refonte de septembre est intégrée et vérifiée. Le coût réel en tokens et les effets du cache ne sont pas déduits de la seule taille des fichiers de règles.

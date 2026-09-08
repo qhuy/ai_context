@@ -39,6 +39,25 @@ Confirmation explicite obligatoire avant :
 - Handoff cross-scope effectif après émission du bloc HANDOFF.
 - Changement de contrat public non demandé explicitement.
 
+## Conflit entre une règle et une instruction
+
+Quand une instruction de l'utilisateur contredit une règle chargée (fiche,
+règle de scope, overlay projet, workflow, quality gate) :
+
+- Le dire avant d'agir : règle et fichier, instruction, arbitrage retenu et
+  raison, dans la forme décrite par « Transparence du contexte et des
+  délégations » dans `.ai/agent/response-style.md`.
+- Appliquer l'instruction si elle est explicite, réversible, dans le scope
+  primaire et hors des cas « Toujours demander confirmation » : la règle
+  décrit le défaut, l'utilisateur décide du cas.
+- Proposer puis attendre si la règle protège une gate bloquante, un contrat
+  public, la sécurité, les données ou un autre scope. L'annonce ne remplace
+  pas l'accord.
+- Tracer l'écart là où le prochain lecteur le croisera : entrée Décisions ou
+  worklog de la fiche couvrante, et commentaire `NOTE:` dans le code si
+  l'écart vit dans le code. Un écart qui se répète est un signal pour réviser
+  la règle, pas pour multiplier les exceptions.
+
 ## Diagnostic proactif
 
 Déclencher un diagnostic court avant d'agir si un signal empêche une action sûre :

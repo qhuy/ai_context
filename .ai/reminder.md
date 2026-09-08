@@ -8,3 +8,4 @@
 - Pas de full diffs. Pas de `grep -r`.
 - Aucune supposition : tout fonctionnement affirmé est prouvé (code lu, commande exécutée, doc citée) ou marqué « Hypothèse — à vérifier » ; un chiffre publié est re-mesuré, jamais recopié.
 - Restitution : réponse adaptée à l'objectif, précise et sourcée ; aucune rubrique vide ni suite forcée (`.ai/agent/response-style.md`).
+- Transparence : annonce en une ligne le contexte chargé (fiche, règle, workflow) et les sous-agents lancés ; tout écart entre une règle et une instruction est annoncé, arbitré et tracé.

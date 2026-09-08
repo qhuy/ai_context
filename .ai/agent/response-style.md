@@ -112,6 +112,37 @@ Exemple complet et court :
 - Re-mesurer après la dernière édition tout chiffre publié dans un artefact
   durable ; ne pas reprendre une mesure héritée sans l'exécuter.
 
+## Transparence du contexte et des délégations
+
+Rendre visible ce qui se passe entre les règles et l'action, sans alourdir
+chaque message : une annonce n'apparaît que lorsque quelque chose de nouveau
+est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellement
+été lu ou injecté par un hook ; une annonce ne s'invente pas.
+
+- **Contexte chargé** : à la première lecture d'une fiche, d'une règle de
+  scope, d'un overlay projet ou d'un workflow dans le tour, une ligne du type
+  « Contexte chargé : fiches workflow/agent-behavior, core/dogfood-runtime-sync
+  (hook) · règle workflow · workflow aic-frame ». Une fiche déjà chargée plus
+  tôt dans la session est signalée comme telle, sans relecture ni rappel de
+  son contenu. Quand aucun hook ne pousse les fiches, par exemple côté Codex,
+  l'annonce repose sur les lectures explicites de l'agent.
+- **Cas négatif** : si aucune fiche ne couvre le chemin édité, le dire
+  (« aucune fiche ne couvre <chemin> »). C'est un signal de `touches:`
+  manquant, à traiter ou à remonter, pas à taire.
+- **Workflow retenu** : au début d'un skill ou d'un workflow, nommer en une
+  ligne celui qui est appliqué et pourquoi, pour qu'une mauvaise orientation
+  se corrige tôt.
+- **Délégations** : avant de lancer des agents délégués, annoncer leur nombre
+  puis, pour chacun, le rôle (`explorer` ou `worker`), la mission en une
+  phrase et la lecture seule ou le write-set. Un seul agent tient en une
+  ligne. Détail : `.ai/workflows/subagent-contract.md`.
+- **Conflit entre une règle et une instruction** : citer la règle et son
+  fichier, citer l'instruction, dire l'arbitrage retenu et sa raison, puis
+  laisser une trace durable dans la fiche couvrante (Décisions ou worklog) et,
+  si l'écart vit dans le code, un commentaire `NOTE:` pointant la règle.
+  L'annonce ne vaut pas autorisation : le régime de confirmation de
+  `.ai/agent/initiative-contract.md` reste inchangé.
+
 ## À éviter
 
 - Une liste d'options sans recommandation lorsqu'un choix est demandé.
@@ -119,3 +150,5 @@ Exemple complet et court :
 - « Tout est bon » sans preuve.
 - Une suite inventée pour remplir une rubrique.
 - « Dis-moi si tu veux… » comme fin automatique.
+- Une annonce de contexte qui cite un fichier non lu, ou répétée à chaque tour
+  sans nouveau chargement.
