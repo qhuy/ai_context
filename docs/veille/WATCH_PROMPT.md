@@ -35,7 +35,10 @@ Trois livrables, dans cet ordre :
 
 - Pas d'audit du code interne, pas de chasse aux bugs → `docs/audit/REVIEW_PROMPT.md`.
 - Pas d'implémentation, pas de refactor, pas de commit `feat:`, pas de création de fiche feature.
-  Seule écriture autorisée hors rapport : `.ai/native-context-support.tsv` (voir « Sorties »).
+  Écritures autorisées hors rapport, limitativement : `.ai/native-context-support.tsv`
+  et la section « Échelle de coût des modèles » de `.ai/agent/response-style.md`
+  (+ son miroir `template/.ai/agent/response-style.md.jinja`, parité obligatoire ;
+  ne jamais toucher au bloc `AIC-RESTITUTION-CONDENSE`). Voir « Sorties ».
 - Pas de relais d'actualité IA générique (modèles, benchmarks, levées de fonds, concurrents).
 
 ## PÉRIMÈTRE — trois pistes, les trois obligatoires
@@ -80,6 +83,7 @@ publiées de context engineering et d'enforcement agent.
 | `AGENTS.md` / `CLAUDE.md` | Points d'entrée agent (shim lean + condensé de restitution) | Lecture native d'`AGENTS.md` par Claude ⇒ `CLAUDE.md` devient supprimable |
 | `.ai/index.md` | Politique « Pack A », routage par scope, exclusions | Toute pratique de chargement contredite ou dépassée |
 | `.ai/native-context-support.tsv` | Matrice datée « agent × point d'entrée partagé » avec `status`, `checked_at`, `evidence` | **Livrable direct de la veille** |
+| `.ai/agent/response-style.md` § « Échelle de coût des modèles » | Ordre de préférence des modèles Claude et Codex, du moins cher au plus cher, avec plancher déclaré | **Livrable direct de la veille** — une sortie de modèle ou un changement de tarif peut déplacer, ajouter ou périmer un barreau |
 | `.ai/scripts/**` | Enforcement (reminder par tour, matcher fichier→feature, gates) | Une garantie devenue native rend un script retirable |
 | `.githooks/**` | Enforcement agent-agnostique (dernier filet commun) | Reste le plan B quand un agent n'expose pas le hook voulu |
 | `template/**` (`.claude`, `.codex`, `.agents`, `*.jinja`) + `copier.yml` | Charge utile Copier livrée aux consommateurs | Tout édit runtime exige son miroir (`check-dogfood-drift.sh`) |
@@ -112,9 +116,11 @@ Retiens un item si **au moins un** critère est vrai :
 - il offre **nativement une garantie que nous simulons à la main** (enforcement, validation, traçabilité) ;
 - il **contredit ou périme une pratique** que nous avons écrite dans `.ai/**` ;
 - il **comble l'asymétrie Claude/Codex** ;
-- il **déplace une ligne** de `.ai/native-context-support.tsv`.
+- il **déplace une ligne** de `.ai/native-context-support.tsv` ;
+- il **déplace un barreau** de l'échelle de coût des modèles (`.ai/agent/response-style.md` § « Échelle de coût des modèles ») : nouveau modèle candidat à un rang, changement de tarif qui réordonne deux barreaux, ou retrait d'un modèle cité. Un modèle sous le plancher déclaré se **signale** sans être classé — le plancher est un arbitrage mainteneur, pas une lecture de prix.
 
-Écarte sans discussion : sortie de modèle sans changement d'API ni de prix,
+Écarte sans discussion : sortie de modèle sans changement d'API, sans changement
+de prix et sans effet sur un barreau de l'échelle de coût,
 benchmarks, annonces d'entreprise, produits qui ne lisent aucun de nos fichiers,
 opinions, et fonctionnalités *preview* sans documentation exploitable.
 
@@ -123,7 +129,7 @@ opinions, et fonctionnalités *preview* sans documentation exploitable.
 (a) **Ruptures et dépréciations** — ce qui va casser, avec l'échéance.
 (b) **Parité Claude/Codex** — l'écart s'est-il creusé ou réduit cette semaine ?
 (c) **Standards et interop** — `AGENTS.md`, MCP, formats de skills.
-(d) **Économie de contexte et coût** — ce qui rend le lean context plus ou moins pertinent.
+(d) **Économie de contexte et coût** — ce qui rend le lean context plus ou moins pertinent, et l'état de l'échelle de coût des modèles (barreaux, tarifs, plancher).
 (e) **Pratiques** — context engineering, conception d'agents, enforcement, discipline de preuve.
 (f) **Sécurité** — injection de prompt, périmètre de permissions, secrets, chaîne d'approvisionnement des skills et serveurs MCP.
 (g) **DX consommateur** — expérience `copier copy` / `copier update`, onboarding.
@@ -133,7 +139,8 @@ opinions, et fonctionnalités *preview* sans documentation exploitable.
 
 1. **Le rapport** : `docs/veille/reports/VEILLE-AAAA-MM-JJ.md`, au format ci-dessous.
 2. **`.ai/native-context-support.tsv`** : si une réponse bouge, mets à jour `status`, `checked_at`, `evidence`. Si tu as re-vérifié sans changement, mets à jour `checked_at` seul. Vérifie si ce fichier a un miroir dans `template/` et applique la règle de parité si oui.
-3. **Le routage** : pour chaque item classé `APPLIQUER`, propose la porte d'entrée du projet — `aic-frame` pour une intention unique, `aic-pilot` pour un paquet d'items. **Ne crée pas de fiche feature dans ce tour.**
+3. **L'échelle de coût des modèles** (`.ai/agent/response-style.md` § « Échelle de coût des modèles ») : si un barreau bouge, insère le modèle à son rang de coût **s'il tient le travail**, redate la ligne « Ordre déclaré par le mainteneur », et applique la parité sur `template/.ai/agent/response-style.md.jinja`. Ne touche pas au bloc `AIC-RESTITUTION-CONDENSE` (`check-shims.sh` bloque). Un modèle **sous le plancher déclaré** se signale au mainteneur comme question, il ne s'ajoute pas d'office. Le fichier appartient à la fiche `workflow/agent-behavior` : consigne l'édition dans son worklog.
+4. **Le routage** : pour chaque item classé `APPLIQUER`, propose la porte d'entrée du projet — `aic-frame` pour une intention unique, `aic-pilot` pour un paquet d'items. **Ne crée pas de fiche feature dans ce tour.**
 
 ## FORMAT DE SORTIE (rapport écrit)
 

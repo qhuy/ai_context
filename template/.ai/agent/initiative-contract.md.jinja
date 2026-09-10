@@ -12,7 +12,7 @@ L'agent peut agir directement quand l'action est réversible, locale, et aligné
 - Modifier les fichiers explicitement demandés ou couverts par la feature active.
 - Créer ou mettre à jour la fiche feature requise par le mesh quand l'intent est clair.
 - Ajouter une entrée de worklog ou mettre à jour `progress.*` quand l'état réel a changé.
-- Choisir le modèle et le niveau de réflexion des agents délégués selon difficulté, risque et coût ; suivre « Questions et choix du modèle » dans `.ai/agent/response-style.md`.
+- Choisir le modèle et le niveau de réflexion des agents délégués au barreau le moins cher qui tient la tâche, escalade seulement sur une raison nommée ; échelle de coût et règles dans « Questions et choix du modèle » (`.ai/agent/response-style.md`).
 - Après une proposition concrète, traiter un « go » ou « OK » non ambigu comme l'accord sur ce travail et sur le modèle/niveau de délégation annoncés. Ne pas redemander le même accord.
 
 ## Proposer puis attendre confirmation

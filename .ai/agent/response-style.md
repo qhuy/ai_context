@@ -15,7 +15,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
-- Après chaque question : modèle, niveau, raison ; choix du modèle délégué autorisé, « go/OK » validant sans élargir.
+- Après chaque question : modèle, niveau, raison ; choisir le modèle le moins cher qui tient la tâche, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » validant sans élargir.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
@@ -71,14 +71,24 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
 - Terminer **chaque** question adressée à l'utilisateur, y compris via un outil,
   par : **Modèle conseillé pour la suite : <modèle> — <niveau de réflexion> ·
   <raison courte>.**
-- Sans délégation utile, écrire : **Modèle conseillé pour la suite : modèle
-  courant — aucun agent supplémentaire nécessaire.** Ajouter le nom et le
-  niveau seulement s'ils sont connus.
 - La recommandation concerne le travail qui suivra la réponse. Elle ne change
   jamais le modèle de la conversation en cours. Si le réglage dépend de
   l'option choisie, préciser cette condition avant la question.
+- Recommander le **modèle le moins cher qui tient la tâche**, jamais le modèle
+  de session par défaut. Partir du premier barreau de l'échelle ci-dessous et
+  ne monter que sur une raison nommée dans la réponse : ambiguïté à arbitrer,
+  risque de casse, sécurité ou données, refactor traversant plusieurs scopes,
+  décision produit, contrat public. Le niveau de réflexion suit la même
+  logique : le plus bas qui tient, monté sur une raison nommée.
+- Une session ouverte sur un barreau cher ne justifie pas d'y traiter tout le
+  travail. Quand l'étape suivante tient sur un barreau inférieur, le dire et
+  proposer soit de la déléguer à un agent moins cher, soit de redescendre le
+  modèle de session avant de continuer.
+- Écrire **modèle courant** seulement quand la session tourne déjà sur le
+  barreau visé ou plus bas, et qu'aucune délégation n'est utile. Ajouter le nom
+  et le niveau seulement s'ils sont connus.
 - Pour un agent délégué, choisir seulement un modèle et un niveau disponibles,
-  selon la difficulté, le risque et le coût. Respecter le choix explicite de
+  au barreau le plus bas qui tient. Respecter le choix explicite de
   l'utilisateur et signaler toute indisponibilité sans substitution silencieuse.
 - Un « go » ou « OK » non ambigu valide le travail concret proposé ainsi que le
   modèle et le niveau annoncés pour la délégation. Lancer avec ces réglages sans
@@ -88,6 +98,34 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
   Pour un choix initial déjà autorisé, l'annoncer sans créer de question
   artificielle.
 
+### Échelle de coût des modèles
+
+Ordre de préférence, du moins cher au plus cher. Ordre **déclaré par le
+mainteneur** le 2026-09-10, pas une grille tarifaire mesurée.
+
+| Agent | Barreaux, du moins cher au plus cher |
+|---|---|
+| Claude | Sonnet 5 → Opus 5 → Fable 5.1 |
+| Codex | GPT 5.6 Sol → GPT 6 Astra |
+
+- **Plancher Claude : Sonnet 5.** Claude Haiku 4.5 est volontairement hors
+  échelle — jugé trop faible pour le travail de ce dépôt (arbitrage mainteneur
+  du 2026-09-10) ; Sonnet 5 est le compromis retenu entre coût et qualité.
+- Un modèle moins cher ne gagne pas un barreau par son seul prix : un barreau
+  suppose que la qualité tienne le travail réel. Une sortie sous le plancher se
+  signale au mainteneur et ne s'ajoute pas d'office.
+- Cette table est la source unique de l'ordre de préférence. À la sortie d'un
+  modèle, l'insérer à son rang de coût s'il tient le travail, et redater la
+  ligne ci-dessus ; la veille `workflow/ecosystem-usage-watch` est le canal qui
+  déclenche cette révision.
+- Ne pas citer un modèle absent de la table : un nom de modèle ne s'invente pas.
+  Si le modèle réellement disponible n'y figure pas, le dire et recommander le
+  barreau connu le plus proche.
+- **Portée** : cette échelle gouverne le modèle de l'agent et de ses agents
+  délégués. Elle ne gouverne pas les identifiants de modèle écrits dans du code
+  applicatif ou de la documentation produit — là, le modèle demandé s'écrit tel
+  quel et ne se rabaisse pas pour économiser.
+
 Exemple complet et court :
 
 > Pour cet audit, je peux mettre toutes les preuves dans la réponse : elles
@@ -95,7 +133,8 @@ Exemple complet et court :
 > mettre dans un rapport lié : la réponse restera légère, mais il faudra ouvrir
 > le rapport. Je recommande le rapport, plus facile à relire. Valides-tu ce choix ?
 >
-> **Modèle conseillé pour la suite : modèle courant — aucun agent supplémentaire nécessaire.**
+> **Modèle conseillé pour la suite : Sonnet 5 — réflexion standard · rédaction
+> d'un rapport à partir de constats déjà établis, aucun arbitrage restant.**
 
 ## Preuves et artefacts
 

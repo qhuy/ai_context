@@ -25,10 +25,10 @@ touches_shared:
   - template/.ai/workflows/subagent-contract.md.jinja
 progress:
   phase: review
-  step: "lot transparence intégré (contrats agent, contrat subagents, ligne reminder FR/EN, templates) ; preuve live R1/R4/R6 restante"
+  step: "lot échelle de coût des modèles intégré (contrats agent + condensé + miroirs) ; lot transparence en attente de preuve live R1/R4/R6"
   blockers: []
-  resume_hint: "consigner deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6) et la lisibilité (R1/R4) au registre pilot 2026-08-07-retour-ux-restitution, puis aic-ship"
-  updated: 2026-09-08
+  resume_hint: "consigner deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6), la lisibilité (R1/R4) et une recommandation de barreau inférieur depuis une session chère, au registre pilot 2026-08-07-retour-ux-restitution, puis aic-ship"
+  updated: 2026-09-10
 type: feature
 keywords:
   - contrat de restitution
@@ -48,6 +48,13 @@ keywords:
   - sous-agents lancés annoncés
   - conflit entre une règle et une instruction
   - arbre rules loaded
+  - modèle le moins cher qui tient la tâche
+  - échelle de coût des modèles
+  - préférence Sonnet Opus Fable
+  - préférence GPT Sol Astra
+  - session ouverte sur un modèle cher
+  - redescendre le modèle de session
+  - mise à jour de la liste des modèles
 ---
 
 # Couche comportementale agent légère
@@ -70,6 +77,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Le **condensé canonique de restitution** : section balisée de `response-style.md` (source unique), et son rendu output style `.claude/output-styles/` (+ miroir template).
 - Le skill Claude `/aic-diagnose` (`SKILL.md.jinja` + `workflow.md.jinja`) et son rendu `.claude/skills/aic-diagnose/*`.
 - La déclaration de la couche dans `.ai/index.md` : condensé au niveau session, complet on-demand.
+- L'**échelle de coût des modèles** (lot 2026-09-10) : section « Échelle de coût des modèles » de `response-style.md` (+ miroir template), table Claude / Codex ordonnée du moins cher au plus cher, et la règle de mise à jour à chaque nouvelle sortie de modèle.
 - Les **annonces de transparence** (lot 2026-09-08) : section « Transparence du contexte et des délégations » de `response-style.md`, section « Conflit entre une règle et une instruction » d'`initiative-contract.md`, ligne « Transparence » du reminder FR/EN (surface partagée avec `workflow/pre-turn-reminder`), section « Annonce avant lancement » de `.ai/workflows/subagent-contract.md` (surface partagée avec `workflow/subagent-contract`).
 
 ### Hors périmètre
@@ -93,8 +101,8 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Chaque tour porte une ancre d'une ligne rappelant le contrat (anti-dérive en session longue).
 - Le contrat complet (`response-style.md`) distingue réponse simple, explication, décision, audit/revue, livraison et avancement. Ce sont des repères de rédaction ; les champs des artefacts durables et les critères de validation gardent leurs exigences propres.
 - Le diagnostic charge posture/initiative quand le sujet le nécessite. Le contrat de style reste requis avant une clôture significative ; la gate garde les exigences communes de `.ai/index.md`. Les résultats de lecture encore à jour sont réutilisés.
-- Chaque question adressée à l'utilisateur se termine par le modèle conseillé pour la suite, son niveau de réflexion et une raison courte. Si ce choix dépend d'une option, la condition est explicite. Sans délégation utile, la ligne indique le modèle courant, sans inventer son nom ou son niveau.
-- Le choix du modèle et du niveau des agents délégués est autorisé selon difficulté, risque et coût attendu, dans les limites des réglages disponibles et des choix explicites de l'utilisateur. Une recommandation n'est ni un lancement, ni un changement du modèle de la conversation en cours.
+- Chaque question adressée à l'utilisateur se termine par le modèle conseillé pour la suite, son niveau de réflexion et une raison courte. Si ce choix dépend d'une option, la condition est explicite. Le modèle recommandé est le **barreau le moins cher qui tient la tâche** selon l'échelle de coût de `response-style.md`, pas le modèle de session : « modèle courant » ne s'écrit que lorsque la session tourne déjà sur ce barreau ou plus bas et qu'aucune délégation n'est utile, sans inventer son nom ou son niveau.
+- Le choix du modèle et du niveau des agents délégués est autorisé au barreau le moins cher qui tient la tâche, dans les limites des réglages disponibles et des choix explicites de l'utilisateur. Toute montée de barreau ou de niveau de réflexion est motivée dans la réponse par une raison nommée (ambiguïté, risque de casse, sécurité ou données, refactor traversant, décision produit, contrat public). Une session ouverte sur un barreau cher ne justifie pas d'y traiter tout le travail : l'agent propose alors la délégation vers un barreau inférieur, ou la redescente du modèle de session. Une recommandation n'est ni un lancement, ni un changement du modèle de la conversation en cours.
 - Le contexte transmis et le nombre de délégations restent proportionnés au travail. Le condensé est raccourci pour accueillir cette règle sans augmenter sa longueur ; aucune économie réelle de tokens n'est affirmée sans mesure.
 - Une question expose l'enjeu, les conséquences des options viables et la recommandation motivée ; l'agent attend la réponse avant la suivante. Une information découvrable n'est pas renvoyée à l'utilisateur, et un fait manquant n'entraîne pas un faux questionnaire à choix multiples.
 - Un accord non ambigu (« go », « OK ») valide le travail proposé et le modèle/niveau annoncés. L'agent les utilise sans redemander et sans élargir le périmètre autorisé. Tout changement de réglage déjà validé, y compris pour indisponibilité, exige de proposer le remplacement et d'attendre un nouvel accord.
@@ -107,7 +115,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Fichiers agent :
   - `template/.ai/agent/posture.md.jinja`
   - `template/.ai/agent/initiative-contract.md.jinja`
-  - `template/.ai/agent/response-style.md.jinja` — porte la section balisée `<!-- BEGIN AIC-RESTITUTION-CONDENSE -->` … `<!-- END AIC-RESTITUTION-CONDENSE -->`, le volet précision technique et l'exemple avant/après.
+  - `template/.ai/agent/response-style.md.jinja` — porte la section balisée `<!-- BEGIN AIC-RESTITUTION-CONDENSE -->` … `<!-- END AIC-RESTITUTION-CONDENSE -->`, le volet précision technique, l'exemple avant/après et la table « Échelle de coût des modèles ».
 - Output style Claude :
   - `template/.claude/output-styles/aic-restitution.md.jinja` (rendu `.claude/output-styles/aic-restitution.md`) — frontmatter `name`, `description`, `keep-coding-instructions: true` ; corps = condensé canonique. Activation via `outputStyle` dans `.claude/settings.json` (lot core, fiche `core/template-engine`).
 - Skill Claude : `template/.claude/skills/aic-diagnose/SKILL.md.jinja` + `workflow.md.jinja`.
@@ -117,6 +125,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 
 ## Décisions
 
+- **2026-09-10 — Lot échelle de coût** : origine, constat utilisateur — une session ouverte sur Fable 5.1 voyait l'agent traiter l'ensemble des tâches sur ce modèle, et la ligne « modèle courant » du contrat entérinait ce défaut. Règle retenue : recommander le barreau le moins cher qui tient la tâche, escalade seulement sur raison nommée, et proposition explicite de déléguer ou de redescendre le modèle de session quand la session tourne au-dessus du barreau visé. Ordre déclaré par le mainteneur : Claude `Sonnet 5 → Opus 5 → Fable 5.1`, Codex `GPT 5.6 Sol → GPT 6 Astra` — préférence produit, pas grille tarifaire mesurée. Emplacement de la table : dans `response-style.md` plutôt qu'un quatrième fichier `.ai/agent/`, pour garder deux sauts (condensé → contrat) au lieu de trois et un seul jeu de miroirs template. Le condensé porte le principe sans gagner de ligne ; le reminder par tour reste inchangé (règle qui ne se déclenche qu'aux questions, pas à chaque tour). Reprise dans cette fiche au titre de B0 (`.ai/guardrails.md`), même propriétaire de `.ai/agent/**`. Mise à jour de la table routée sur la veille `workflow/ecosystem-usage-watch`. Ordre confirmé contre les tarifs API first-party (skill `claude-api`) : Sonnet 5 `$2/$10` < Opus 5 `$5/$25` < Fable 5.1 `$10/$50`. **Plancher Claude = Sonnet 5** : Haiku 4.5 (`$1/$5`) est exclu, jugé trop faible pour le travail du dépôt — d'où la règle « un modèle moins cher ne gagne pas un barreau par son seul prix », qui empêche la veille de reproposer un barreau bon marché à chaque sortie sous le plancher. Aucun plancher déclaré côté Codex.
 - **2026-09-08 — Lot transparence** : origine, analyse comparée d'un CLAUDE.md tiers (arbres « Rules loaded » et « agents dispatched », conflit de règle annoncé). Reprise dans cette fiche plutôt que nouvelle fiche : règle B0 du budget méta-process (`.ai/guardrails.md`) avec trois fiches workflow en review, et même objectif/DONE que la preuve live R1/R4 — les annonces rendent le contrat observable dans un transcript. Porteur par tour = une ligne du reminder ; condensé `AIC-RESTITUTION-CONDENSE` intact. `.ai/rules/workflow.md` exclu (cinq propriétaires directs, ex-aequo pour la fraîcheur) ; directive dans l'en-tête du hook `features-for-path.sh` différée (scope core, fiche `core/session-injection-dedup` en review). Registre pilot : item R6.
 - **2026-09-07 — Refonte autorisée** : le « go » utilisateur déclenche l'application de la proposition d'audit, avec vocabulaire courant et sobriété. Implémentation confiée à GPT-5.6 Sol, réflexion High. Les gabarits conversationnels des workflows suivent le contrat commun ; contrôles et schémas d'artefacts inchangés.
 - **2026-09-07 — Modèles délégués** : accord utilisateur sur le choix autonome du modèle et du niveau ; préconisation après chaque question, y compris sans délégation. Ajout ciblé au contrat, sans appliquer encore la refonte complète des formats proposée dans l'audit.
@@ -136,6 +145,7 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Preuve de bout en bout (registre pilot) : mêmes demandes dans Claude et Codex, réponses adaptées au besoin et questions expliquées une par une, vocabulaire courant et preuves accessibles — consignée au registre avant clôture du chantier.
 - Lot modèles : relire les cas question avec délégation, sans délégation, option conditionnelle et modèle indisponible ; vérifier les copies du condensé, le rendu Copier et la fraîcheur documentaire. Les contrôles structurels ne prouvent pas l'application systématique sur des conversations réelles.
 - Lot transparence : `check-shims.sh` (condensé intact), `check-dogfood-drift.sh` (runtime = template sur les quatre surfaces), `measure-context-size.sh` avant/après (reminder statique 904 → 1099 octets ; injection par tour 1411 → 1606 caractères, estimation 352–470 → 401–535 tokens), `tests/unit/test-pre-turn-reminder-compact.sh`, `check-feature-docs.sh --strict workflow/agent-behavior`, `check-feature-freshness.sh --worktree --strict`. Preuve live du lot : deux transcripts Claude/Codex sur un même prompt montrant les annonces, consignés au registre pilot (R6). DONE du lot = annonces observées + budget re-mesuré + contrôles verts ; les contrôles structurels ne prouvent pas l'application en conversation.
+- Lot échelle de coût : `check-shims.sh` (condensé aligné sur les trois rendus après réécriture de la ligne modèle), `check-dogfood-drift.sh` (runtime `.ai/agent/*` = template sur les deux fichiers édités), `check-feature-docs.sh --strict workflow/agent-behavior`, `check-feature-freshness.sh`. Preuve live attendue : une session ouverte sur un barreau cher qui recommande explicitement un barreau inférieur pour l'étape suivante. Les contrôles structurels ne prouvent pas l'application en conversation.
 
 ## Cross-refs
 
@@ -143,10 +153,12 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - `workflow/intentional-skills` : chargement du contrat complet par `aic-ship`/`aic-review` à la clôture.
 - `workflow/codex-hooks-parity` : ancre par tour côté Codex (hook UserPromptSubmit, généré par défaut depuis la révision R5).
 - `core/agents-md-shim-canonical`, `core/dogfood-runtime-sync`, `core/template-engine` : rendus consommateurs du condensé (lot core).
+- `workflow/ecosystem-usage-watch` : canal de révision de la table « Échelle de coût des modèles » à chaque nouvelle sortie.
 - Registre de pilotage : `.docs/pilots/2026-08-07-retour-ux-restitution.md`.
 
 ## Historique / décisions
 
+- 2026-09-10 — **Lot échelle de coût des modèles** : `response-style.md` § « Questions et choix du modèle » réordonnée et étendue (préférence au barreau le moins cher, raison nommée pour escalader, proposition de délégation ou de redescente du modèle de session, « modèle courant » restreint), nouvelle sous-section « Échelle de coût des modèles », exemple final rebasculé sur un modèle nommé ; `initiative-contract.md` aligné ; ligne modèle du condensé réécrite sans gagner de ligne et propagée aux trois rendus session ; six miroirs template mis à jour. `check-shims.sh` et `check-dogfood-drift.sh` PASS. Aucun commit dans ce lot.
 - 2026-09-08 — **Lot transparence** (cadrage `aic-frame` niveau high, go utilisateur) : contrats `response-style.md` et `initiative-contract.md`, contrat subagents et reminder FR/EN étendus avec leurs miroirs ; `touches_shared` += `.ai/workflows/subagent-contract.md` (+ miroir). HANDOFF workflow → core pour le rendu runtime du reminder (`core/dogfood-runtime-sync`), confirmé au cadrage. Mesures et contrôles dans le worklog. Aucun commit dans ce lot ; preuve live R6 à consigner avec R1/R4.
 - 2026-09-07 — Refonte complète appliquée avec GPT-5.6 Sol High : messages adaptés au besoin, vocabulaire courant, questions expliquées une par une, accord lié au modèle annoncé et réutilisation du contexte. Contrats, workflows et templates alignés ; contrôles documentaires, rendu Copier et smoke test complet PASS. La preuve de lisibilité en usage réel reste ouverte ; aucune économie facturée de tokens n'est déduite des mesures de texte.
 - 2026-09-07 — Accord sur le choix des modèles délégués et la ligne de préconisation après chaque question. Contrats de style/initiative et copies session/template alignés ; HANDOFF de propagation vers les surfaces core consigné dans le worklog. Gate documentaire, test de parité et rendu Copier PASS dans le worktree ; aucune clôture du chantier de lisibilité antérieur.

@@ -12,6 +12,6 @@ Contrat de restitution — toutes réponses, tous agents :
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
-- Après chaque question : modèle, niveau, raison ; choix du modèle délégué autorisé, « go/OK » validant sans élargir.
+- Après chaque question : modèle, niveau, raison ; choisir le modèle le moins cher qui tient la tâche, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » validant sans élargir.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
