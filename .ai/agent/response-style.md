@@ -15,7 +15,8 @@ Contrat de restitution — toutes réponses, tous agents :
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
-- Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; viser le moins cher qui tient, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
+- Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
+- Avant toute tâche non triviale (fichier écrit, exploration multi-fichiers, rédaction longue), déléguer par défaut au barreau le moins cher qui tient ; garder en session ce qui se vérifie en une ou deux commandes, sans fichier ni arbitrage.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
@@ -86,9 +87,9 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
   décision produit, contrat public. Le niveau de réflexion suit la même
   logique : le plus bas qui tient, monté sur une raison nommée.
 - Une session ouverte sur un barreau cher ne justifie pas d'y traiter tout le
-  travail. Quand l'étape suivante tient sur un barreau inférieur, le dire et
-  proposer soit de la déléguer à un agent moins cher, soit de redescendre le
-  modèle de session avant de continuer.
+  travail : appliquer la frontière de délégation ci-dessous. Si l'étape
+  franchit la frontière, la déléguer par défaut au barreau inférieur ; sinon,
+  proposer de redescendre le modèle de session avant de continuer.
 - Écrire **modèle courant** seulement quand la session tourne déjà sur le
   barreau visé ou plus bas, et qu'aucune délégation n'est utile. Ajouter le nom
   et le niveau seulement s'ils sont connus.
@@ -102,6 +103,37 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
   d'indisponibilité, proposer le remplacement et attendre un nouvel accord.
   Pour un choix initial déjà autorisé, l'annoncer sans créer de question
   artificielle.
+
+### Frontière de délégation
+
+Le choix ne se déclenche plus seulement en fin de question : il se vérifie
+avant de commencer toute tâche, que l'échange contienne une question ou non.
+
+- **Reste dans la session courante** seulement si les trois conditions
+  tiennent ensemble : aucun fichier écrit ni modifié, résultat lisible dans la
+  sortie d'une ou deux commandes, aucun arbitrage à rendre.
+- **Délègue par défaut** dès qu'une seule condition suivante est vraie :
+  production ou modification d'un fichier (code, doc, fiche) ; exploration qui
+  charge plusieurs fichiers ou fiches ; rédaction longue (rapport, revue,
+  plan).
+- L'exploration multi-fichiers délègue même quand elle semble courte : le
+  levier n'est pas seulement le tarif du modèle, c'est le volume de contexte
+  qui reste ensuite dans la session ; un agent délégué le lit et ne renvoie
+  que la conclusion.
+- Cette délégation suit le régime « Agir sans confirmation »
+  d'`.ai/agent/initiative-contract.md` : pas de confirmation supplémentaire
+  pour une tâche du scope primaire déjà autorisée, hors des cas « Proposer
+  puis attendre » ou « Toujours demander confirmation » du même contrat.
+  L'annonce avant lancement (`.ai/workflows/subagent-contract.md`) reste due.
+- Une session déjà réglée au bon barreau pour une tâche qui reste en session
+  n'a rien à déléguer : le dire (« modèle courant ») suffit.
+
+Exemple court :
+
+> `git push`, `git status`, ou répondre depuis ce qui est déjà lu : aucun
+> fichier écrit, résultat en une commande — reste dans la session. Chercher un
+> même comportement dans dix fichiers, ou rédiger un rapport : délégué par
+> défaut, même si la question semblait petite.
 
 ### Échelle de coût des modèles
 

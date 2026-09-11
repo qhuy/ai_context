@@ -20,7 +20,8 @@ Contrat de restitution — toutes réponses, tous agents :
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
-- Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; viser le moins cher qui tient, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
+- Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
+- Avant toute tâche non triviale (fichier écrit, exploration multi-fichiers, rédaction longue), déléguer par défaut au barreau le moins cher qui tient ; garder en session ce qui se vérifie en une ou deux commandes, sans fichier ni arbitrage.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
