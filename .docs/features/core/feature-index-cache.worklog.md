@@ -353,3 +353,12 @@
 
 - La surface partagée `tests/smoke-test.sh` exécute aussi la régression sur longues fiches documentaires. Les assertions existantes concernant l'index et son cache restent dans la même suite.
 - Le correctif du contrôle documentaire est porté par `core/feature-mesh` ; le smoke complet qualifie le candidat avant publication.
+
+## 2026-09-11 — fix mineur : .gitignore ne couvrait pas les témoins suffixés
+
+- Constat en session : des fichiers `.ai/.feature-index.checked.KnDRJs` / `.U9TDga`, débris d'un process d'arrière-plan tué en cours de route (mktemp non renommé faute d'avoir atteint le `mv` final de `write_index()`), faisaient échouer `check-dogfood-drift.sh` (« extra-runtime ») et `tests/unit/test-dogfood-drift-extra.sh` tant qu'ils traînaient dans l'arbre.
+- Lecture de `build-feature-index.sh:442-446,546` : `witness_tmp=$(mktemp "${checked_file}.XXXXXX")` — nom temporaire du motif écriture-atomique-puis-renommage, jamais un nom de témoin voulu à long terme ; il ne fuit que sur interruption entre la création et le `mv "$witness_tmp" "$checked_file"`.
+- Édit : `.ai/.gitignore` et `template/.ai/.gitignore` — `.feature-index.checked` (exact) devient `.feature-index.checked*` (wildcard), avec commentaire expliquant la provenance du suffixe. Byte-identiques vérifié par `diff`.
+- Vérifié : `git check-ignore -v` confirme `.feature-index.checked` ET `.feature-index.checked.KnDRJs` tous deux ignorés. `check-shims.sh` PASS, `check-dogfood-drift.sh` PASS.
+- Gap parallèle noté dans la fiche, non traité (hors périmètre de cette demande) : `.feature-index.json` a le même motif `mktemp "${index_file}.XXXXXX"` sans wildcard correspondant au `.gitignore`.
+- État : delta prêt, en attente de gate complète (smoke test) et autorisation de commit `fix(core)`.

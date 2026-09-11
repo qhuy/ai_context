@@ -1,6 +1,11 @@
 # Cache du maillage feature — régénéré par build-feature-index.sh
 .feature-index.json
-.feature-index.checked
+# .feature-index.checked* (wildcard) : le témoin canonique ET ses variantes
+# temporaires suffixées aléatoirement (mktemp "${checked_file}.XXXXXX" dans
+# build-feature-index.sh), qui peuvent rester sur disque, non renommées vers
+# le nom canonique, si le process est interrompu entre leur création et le
+# `mv` final de write_index().
+.feature-index.checked*
 
 # Log volatile des éditions de la session Claude — flushé à chaque Stop hook
 .session-edits.log
