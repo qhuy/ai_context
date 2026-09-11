@@ -295,3 +295,11 @@
   matchers ; les modes mutants nommés restent inchangés.
 - Validation : probes différentiels, index Git temporaire et mesures live sur
   copie/lecture seule.
+
+## 2026-09-11 11:26 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-11 11:34 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh

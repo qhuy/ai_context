@@ -244,3 +244,11 @@
   changent pas.
 - La parité de sortie et de code retour du gate Stop est vérifiée ; aucun nouveau
   format provider n'est introduit.
+
+## 2026-09-11 11:26 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-11 11:34 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh

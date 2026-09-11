@@ -699,3 +699,15 @@
 - Les paires runtime/template de `_lib.sh`, freshness, Stop et coverage évoluent
   ensemble ; aucun mécanisme de dogfood n'est modifié.
 - Validation attendue avant tag : drift dogfood et smoke complet de release.
+
+## 2026-09-11 11:16 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-11 11:26 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-11 11:34 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-feature-freshness.sh

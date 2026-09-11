@@ -123,16 +123,32 @@ staged_has_doc_for_feature() {
   return 1
 }
 
-# blocking_coverers <rel> — contrat (a') : parmi les coverers DIRECTS (touches:)
+# blocking_coverers <rel> — contrat (a'') : parmi les coverers DIRECTS (touches:)
 # d'un fichier, seul le rang de spécificité le plus élevé est BLOQUANT.
-#   - primaire unique (plus spécifique) → lui seul doit être documenté ;
-#   - tie de rang (ex-aequo, ex. plusieurs revendications exactes) → tous les
-#     ex-aequo (bloque tant que non documentés ou reclassés en touches_shared) ;
-#   - coverers moins spécifiques (glob large) → advisory, NON bloquants ;
+#   - primaire unique (tier 3 exact, tier 2 dossier, OU tier 1 glob sans
+#     concurrent à son rang) → lui seul doit être documenté. Un glob qui gagne
+#     seul (aucun autre coverer à la même spécificité) préserve le moat :
+#     0 doc sur un fichier couvert par une seule fiche, même via glob, bloque
+#     toujours (cf. `core/sample` dans `test-stop-turn-doc-gate.sh`) ;
+#   - tie de rang (ex-aequo, ≥2 coverers à la spécificité maximale, quel que
+#     soit le tier) :
+#       * tier 2 ou 3 → tous les ex-aequo bloquent (bloque tant que non
+#         documentés ou reclassés en touches_shared) — comportement inchangé ;
+#       * tier 1 (plusieurs globs strictement identiques en spécificité,
+#         aucun coverer plus précis) → advisory, aucun ne bloque. Avant ce
+#         correctif, ce cas faisait des globs larges ex-aequo tous bloquants
+#         d'un coup (constat consommateur `fxp.accesscontrol` : plusieurs
+#         fiches déclarant le même glob d'infra partagée, `dix-sept fiches
+#         sans rapport` sur deux fichiers ; cf. `quality/gate-strict-perimeter`).
+#         Le contournement « revendiquer le fichier en `touches:` exact »
+#         reste disponible pour qui veut créer volontairement un coverer
+#         bloquant unique ;
 #   - 0 coverer direct → rien (orphelin traité ailleurs).
-# Tue la cascade sur l'infra partagée sans rendre muet le vrai co-ownership
+# Tue la cascade sur l'infra partagée sans rendre muet le vrai co-ownership,
+# ET sans désarmer le moat du cas courant (un seul glob, un seul propriétaire)
 # (audit D + arbitrage Codex). Spécificité = _score_touch_pattern (tier,
-# prefix_len, wildcards). Émet scope\tid\tfeature_path du rang max.
+# prefix_len, wildcards). Émet scope\tid\tfeature_path du rang max (rien si ce
+# rang max est tier 1 ET qu'il y a ≥2 ex-aequo à ce rang).
 blocking_coverers() {
   local rel="$1"
   local stderr_tmp
@@ -148,7 +164,11 @@ blocking_coverers() {
     | awk -F'\t' '
         { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
           if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
-        END { for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+        END { cnt=0
+              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
+              if (bt+0 == 1 && cnt > 1) { exit }
+              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
                 if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
       '
     # Re-print stderr (ex: "pattern non supporté") pour ne pas l'avaler
@@ -166,7 +186,11 @@ blocking_coverers() {
     | awk -F'\t' '
         { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
           if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
-        END { for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+        END { cnt=0
+              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
+              if (bt+0 == 1 && cnt > 1) { exit }
+              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
                 if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
       '
   fi
@@ -221,6 +245,11 @@ run_staged_check() {
   sort -u "$failures" | while IFS=$'\t' read -r file feature feature_path; do
     echo "    - $feature ($feature_path) ← $file"
   done
+  echo
+  echo "  Remède : documenter (fiche ou worklog) une des features listées pour"
+  echo "  chaque fichier, OU si aucune ne te couvre exactement, revendiquer le"
+  echo "  fichier en touches: (pas touches_shared:) exact sur ta propre fiche —"
+  echo "  touches_shared: exempte ta fiche mais ne désarme pas les autres."
 
   if [[ "$strict" -eq 1 ]]; then
     echo

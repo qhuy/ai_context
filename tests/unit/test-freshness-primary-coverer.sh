@@ -1,13 +1,21 @@
 #!/bin/bash
 # test-freshness-primary-coverer.sh — quality/doc-freshness.
 #
-# Contrat (a') de la gate de fraîcheur (audit D + arbitrage Codex) : parmi les
-# coverers DIRECTS (touches:) d'un fichier, seul le rang de spécificité le plus
-# élevé est BLOQUANT.
+# Contrat (a'') de la gate de fraîcheur (audit D + arbitrage Codex, révisé
+# piste A / constat consommateur `fxp.accesscontrol`) : parmi les coverers
+# DIRECTS (touches:) d'un fichier, seul le rang de spécificité le plus élevé
+# est BLOQUANT.
 #   - exact-primaire unique documenté → PASS (glob secondaire = advisory) ;
 #   - 0 coverer documenté → BLOCK (moat préservé) ;
 #   - tie exact 1/N documenté → BLOCK ; N/N documenté → PASS ;
 #   - dispatcher reclassé (secondaires en touches_shared) → seul l'owner exact bloque ;
+#   - glob SEUL (aucun concurrent à son rang), 0 doc → BLOCK (moat préservé
+#     même pour un tier 1 : un fichier couvert par une seule fiche, même via
+#     glob, doit bloquer — piste A ne désarme pas ce cas) ;
+#   - PLUSIEURS globs strictement ex-aequo (même tier, même prefix_len, même
+#     wildcards — ex. deux fiches déclarant littéralement le même glob
+#     d'infra partagée), aucun coverer plus précis, 0 doc → PASS (advisory,
+#     rien ne bloque) ;
 #   - --worktree : même comportement que --staged, sans écrire l'index.
 
 set -euo pipefail
@@ -73,6 +81,32 @@ mkfeat owner '[src/shared.ts]'; mkfeat tieval '[]' '[src/shared.ts]'
 git add -A; git commit -qm seed3
 printf 'edit4\n' > src/shared.ts; docedit owner; git add src/shared.ts .docs/features/back/owner.worklog.md
 [[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "dispatcher reclassé : owner exact seul devrait suffire"; }
+
+# Cas glob SEUL, sans concurrent à son rang : le moat doit tenir même à ce
+# tier — régression réelle observée pendant le développement de piste A
+# (`test-stop-turn-doc-gate.sh` / cas `core/sample`, touches: [src/**] seul).
+git reset -q; git checkout -q -- . 2>/dev/null
+rm -f .docs/features/back/owner.md .docs/features/back/owner.worklog.md \
+      .docs/features/back/tieval.md .docs/features/back/tieval.worklog.md
+mkfeat lone-glob '[src/**]'
+git add -A; git commit -qm seed5
+printf 'edit6\n' > src/shared.ts; git add src/shared.ts
+[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "glob seul sans concurrent, 0 doc, devrait bloquer (moat tier 1)"; }
+rm -f .docs/features/back/lone-glob.md .docs/features/back/lone-glob.worklog.md
+
+# Cas PLUSIEURS globs strictement ex-aequo (même touches: littéral, donc même
+# tier/prefix_len/wildcards), aucun coverer plus précis : advisory, ne bloque
+# jamais — même à 0 doc. Piste A, constat consommateur `fxp.accesscontrol` :
+# avant ce correctif, le rang max devenait celui des globs et les rendait
+# tous ex-aequo bloquants d'un coup (plusieurs fiches déclarant le même glob
+# d'infra partagée).
+git reset -q; git checkout -q -- . 2>/dev/null
+mkfeat glob-a '[src/**]'; mkfeat glob-b '[src/**]'
+git add -A; git commit -qm seed6
+printf 'edit7\n' > src/shared.ts; git add src/shared.ts
+[[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "globs ex-aequo sans coverer plus précis, 0 doc, ne devraient pas bloquer"; }
+rm -f .docs/features/back/glob-a.md .docs/features/back/glob-a.worklog.md \
+      .docs/features/back/glob-b.md .docs/features/back/glob-b.worklog.md
 
 # Cas --worktree : même comportement (tie non documenté → BLOCK) + n'écrit pas l'index.
 git reset -q; git checkout -q -- . 2>/dev/null

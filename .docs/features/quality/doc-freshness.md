@@ -18,11 +18,11 @@ touches:
   - template/.ai/quality/QUALITY_GATE.md.jinja
   - template/.github/workflows/ai-context-check.yml.jinja
 progress:
-  phase: done
-  step: "freshness livré : staged/worktree strict, coverer primaire, warn historique et gate Pack A lean validés"
+  phase: review
+  step: "commentaire et message d'erreur corrigés ; piste A livrée et corrigée (moat préservé pour un glob seul, advisory uniquement sur tie glob ex-aequo ≥2) ; reste ouvert : la portée du --staged --strict inconditionnel dans check-commit-features.sh"
   blockers: []
-  resume_hint: "aucune action immédiate ; traiter les warnings historiques au cas par cas quand les fiches concernées sont rouvertes"
-  updated: 2026-08-07
+  resume_hint: "si le tie glob ex-aequo (≥2 fiches, même glob littéral) s'avère encore trop permissif en usage réel, réévaluer l'agrégat partagé projet (piste B) ; sinon prochaine étape = arbitrer la portée du --staged --strict inconditionnel (tous types de commit, pas seulement feat:)"
+  updated: 2026-09-11
 type: feature
 keywords:
   - coverer primaire par spécificité de touches
@@ -107,6 +107,9 @@ Aucune dependance de feature declaree.
 
 ## Historique / décisions
 
+- 2026-09-11 (Réouverture, constat remonté par un mainteneur consommateur `fxp.accesscontrol`, overlay v1.3.3) : un commit `feat:` touchant deux agrégats partagés (`TicketsServiceCollectionExtensions.cs`, `AdminPlatformEndpointExtensions.cs`) a été refusé avec dix-sept fiches sans rapport listées comme non documentées, du seul fait que ces fichiers n'avaient **aucun** coverer exact — le rang de spécificité maximal devenait alors celui des globs larges, rendant tous les globs ex-aequo et bloquants d'un coup. Le commentaire de `blocking_coverers` annonçait ces globs « advisory, NON bloquants » sans cette réserve : corrigé, avec renvoi vers le contournement (revendiquer le fichier en `touches:` exact). Le message d'erreur `--strict` (`run_staged_check`) ne nommait aucun remède : il liste désormais les deux options (documenter une des fiches candidates, ou revendiquer le fichier en `touches:` exact si aucune ne couvre). Constat vérifié : `touches_shared` exempte la fiche qui le déclare mais ne dégrade pas le rang des autres coverers, donc il n'aide pas ce cas. `tests/unit/test-freshness-primary-coverer.sh` et `test-check-feature-freshness.sh` PASS (changement additif, aucune assertion de comportement modifiée). Le comportement en cascade lui-même (faut-il exclure les globs larges seuls du rang bloquant, ou introduire un agrégat partagé projet) reste un arbitrage ouvert, non tranché dans ce lot ; de même pour la portée du `check-feature-freshness.sh --staged --strict` final de `check-commit-features.sh`, inconditionnel pour tous les types de commit alors que le hook pre-commit lui-même est non bloquant.
+- 2026-09-11 (arbitrage tranché) : piste A retenue — un glob (tier 1) reste advisory même seul, si aucun coverer tier ≥2 (exact ou dossier) n'existe pour le fichier ; `blocking_coverers` n'émet plus rien quand le rang max atteint est tier 1. Compromis assumé : un fichier significatif couvert seulement par un glob large ne bloque plus jamais rien tant qu'aucune fiche ne le revendique plus précisément — accepté comme prolongement du `--warn` déjà en vigueur pour ces cas. Nouveau scénario de régression dans `test-freshness-primary-coverer.sh` (deux globs sans coverer exact, 0 doc → PASS), vérifié discriminant contre l'ancien comportement (`git show 600a419:...` bloque, le nouveau passe). Piste B (agrégat partagé projet) et C (statu quo) écartées ; `resume_hint` documente le signal de réouverture si A s'avère trop permissif en usage réel.
+- 2026-09-11 (correction post-implémentation, même jour) : **la piste A ci-dessus était trop large.** `tests/unit/test-stop-turn-doc-gate.sh` (cas `core/sample`, une seule fiche, `touches: [src/**]`, 0 doc) a viré rouge au smoke test complet — un fichier couvert par UNE SEULE fiche via glob doit bloquer (moat), ce que « rang max = tier 1 → rien ne bloque » désarmait pour tout owner glob unique, pas seulement pour le vrai cas de cascade (plusieurs fiches ex-aequo). Règle corrigée dans `blocking_coverers` : le rang max tier 1 n'est exempté que s'il y a **au moins 2 coverers ex-aequo à ce rang** (même tier, même prefix_len, même wildcards — ex. deux fiches déclarant littéralement le même glob d'infra partagée) ; un glob seul, sans concurrent, reste bloquant comme avant. Le scénario de régression précédent (`broad-a '[src/**]'` / `broad-b '[src/sub/**]'`, préfixes différents) ne testait en réalité PAS un tie — corrigé en deux scénarios distincts : glob seul → BLOCK (nouveau, garde la régression `core/sample`), globs strictement identiques ex-aequo → PASS. Les deux vérifiés discriminants contre l'ancien script. `test-stop-turn-doc-gate.sh` et toute la suite `check-feature-freshness`/`check-commit-features` re-passées PASS.
 - 2026-09-08 : en appel depuis Stop, la fraîcheur réutilise l'index et le plan
   de matchers fournis au lieu de les reconstruire. Le mode standalone conserve
   sa construction temporaire read-only. Le cleanup retourne toujours 0 et les
