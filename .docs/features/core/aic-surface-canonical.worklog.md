@@ -414,3 +414,7 @@
 - `PROJECT_STATE.md` annonce le correctif de robustesse de `docs-search.sh` : racines normalisées, bornes en points de code, aide complète.
 - La surface publique `aic`, ses alias et le manifeste ne changent pas ; le script corrigé est un point d'entrée interne déjà livré en v1.3.0.
 - Tag et publication non exécutés à ce stade.
+
+## 2026-09-11 18:04 — auto
+- Fichiers modifiés :
+  - PROJECT_STATE.md

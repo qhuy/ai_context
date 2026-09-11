@@ -2,6 +2,70 @@
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-09-11
+
+> **MINOR.** Ajout rétrocompatible d'une frontière de délégation décorrélée des
+> questions, d'une échelle de coût des modèles et des annonces de transparence
+> au contrat de restitution partagé par tous les agents. Trois correctifs
+> fiabilisent la gate de fraîcheur et le cache de fiches. Aucune migration de
+> données, de fiches ou d'overlay n'est requise ; mise à jour via `copier
+> update`.
+
+### Ajouté
+
+- **Annonces de transparence du contexte et des délégations**
+  (`workflow/agent-behavior`). Le contrat de restitution annonce en une ligne
+  le contexte chargé (fiche, règle, overlay, workflow) dès sa première lecture
+  dans le tour, y compris le cas négatif (« aucune fiche ne couvre ce
+  chemin ») ; le contrat d'initiative arbitre et trace tout conflit entre une
+  règle et une instruction ; le contrat subagents annonce le nombre d'agents
+  délégués, leur rôle et leur write-set avant lancement ; le reminder par tour
+  porte une ligne « Transparence » (FR/EN). Condensé de session inchangé.
+
+- **Échelle de coût des modèles et recommandation au barreau le moins cher**
+  (`workflow/agent-behavior`). Le contrat de restitution ordonne les modèles
+  disponibles (Claude `Sonnet 5 → Opus 5 → Fable 5.1`, Codex `GPT 5.6 Sol → GPT
+  6 Astra`, plancher Claude = Sonnet 5) et recommande par défaut le barreau le
+  moins cher qui tient la tâche, escalade seulement sur raison nommée. Une
+  session ouverte sur un barreau cher se voit proposer une délégation ou une
+  redescente explicite plutôt que d'y traiter tout le travail par défaut.
+
+- **Frontière de délégation, décorrélée des questions**
+  (`workflow/agent-behavior`). La vérification du barreau de modèle ne dépend
+  plus de la présence d'une question : elle se fait avant toute tâche non
+  triviale. Rester en session exige trois conditions cumulatives (aucun
+  fichier écrit, résultat lisible en une ou deux commandes, aucun arbitrage) ;
+  sinon, délégation par défaut au barreau le moins cher qui tient, y compris
+  pour l'exploration multi-fichiers même courte.
+
+### Corrigé
+
+- **Modèle conseillé : formule imposée et clause de non-changement restaurées
+  dans le condensé** (`workflow/agent-behavior`). La ligne modèle du condensé,
+  réécrite par le lot échelle de coût, ne portait plus la formule « Modèle
+  conseillé pour la suite : … » ni la clause « ne change jamais le modèle de
+  la conversation en cours » — un mainteneur consommateur a vu l'agent traiter
+  la recommandation comme un changement du modèle de session après un « go ».
+  Les deux éléments sont restaurés ; une règle explicite impose désormais de
+  les conserver mot pour mot dans toute condensation future.
+
+- **Gate de fraîcheur : un fichier sans coverer exact ne bloque plus en
+  cascade tous les globs qui le matchent** (`quality/doc-freshness`). Un
+  fichier revendiqué par plusieurs `touches:` en glob, sans qu'aucune fiche ne
+  le couvre en chemin exact, mettait tous les globs concurrents au même rang
+  de spécificité maximal — donc tous bloquants d'un coup. Un commit légitime
+  touchant deux agrégats partagés pouvait être refusé avec des fiches sans
+  rapport listées. Le cas ex-aequo (plusieurs fiches au même rang, aucun
+  coverer plus précis) devient un avis non bloquant ; un glob réellement seul
+  à son rang reste bloquant.
+
+- **`.gitignore` : témoins `.feature-index.checked` suffixés désormais
+  couverts** (`core/feature-index-cache`). L'écriture atomique du témoin de
+  cache (mktemp puis renommage) pouvait laisser un fichier suffixé
+  aléatoirement sur disque si le process était interrompu entre les deux
+  étapes — jamais ignoré par le nom canonique exact. `.ai/.gitignore` (et son
+  miroir template) couvre maintenant `.feature-index.checked*`.
+
 ## [1.3.3] — 2026-09-08
 
 > **PATCH.** Robustesse du repli lexical documentaire. Sorties JSON, codes retour
