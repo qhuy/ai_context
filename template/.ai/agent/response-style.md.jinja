@@ -15,7 +15,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
-- Après chaque question : modèle, niveau, raison ; choisir le modèle le moins cher qui tient la tâche, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » validant sans élargir.
+- Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; viser le moins cher qui tient, déléguer plutôt que tout faire sur le modèle de session ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
@@ -74,6 +74,11 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
 - La recommandation concerne le travail qui suivra la réponse. Elle ne change
   jamais le modèle de la conversation en cours. Si le réglage dépend de
   l'option choisie, préciser cette condition avant la question.
+- Si cette section est condensée ailleurs (shim de session, output style), le
+  condensé doit conserver mot pour mot la formule imposée ci-dessus et la
+  clause « ne change jamais le modèle de la conversation en cours » : ce sont
+  les deux éléments qui lèvent l'ambiguïté entre modèle recommandé et modèle
+  de session ; le reste de cette section peut être résumé.
 - Recommander le **modèle le moins cher qui tient la tâche**, jamais le modèle
   de session par défaut. Partir du premier barreau de l'échelle ci-dessous et
   ne monter que sur une raison nommée dans la réponse : ambiguïté à arbitrer,
