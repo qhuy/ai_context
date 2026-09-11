@@ -196,3 +196,10 @@
 - Contrôles rejoués, tous PASS : `test-freshness-primary-coverer.sh`, `test-check-feature-freshness.sh`, `test-freshness-unsupported-pattern-warning.sh`, `test-review-delta-shared.sh`, `test-stop-turn-doc-gate.sh` (la régression elle-même), `check-feature-freshness --staged --strict`, `check-shims.sh`, `check-dogfood-drift.sh`.
 - Leçon retenue pour la suite de la session : vérifier qu'un scénario de test discrimine réellement (bloque sur l'ancien code, passe sur le nouveau) AVANT de le considérer comme preuve — deux faux-négatifs silencieux se sont produits ici (IDs invalides, puis prefix_len différent) sans qu'aucun des deux ne fasse échouer le test.
 - État : delta non commité, gate complète à rejouer (smoke test) avant proposition de commit `fix(quality)`.
+
+## 2026-09-11 (clôture) — arbitrage point 8 : portée du --strict inconditionnel
+
+- Arbitrage mainteneur : **option A retenue (statu quo)**. Le `check-feature-freshness.sh --staged --strict` final de `check-commit-features.sh` reste inconditionnel pour tous les types de commit (`feat:`, `fix:`, `chore:`, `docs:`...), pas seulement `feat:`. Options B (restreindre à `feat:`/`fix:`) et C (warn au lieu de strict sur `chore:`/`docs:`) écartées, sans motif donné au-delà du choix lui-même.
+- Aucun changement de code : `check-commit-features.sh` et son miroir ne sont pas modifiés.
+- Ce point clôt les quatre volets ouverts par le retour consommateur `fxp.accesscontrol` (2026-09-10) : commentaire `blocking_coverers`, message d'erreur `--strict`, comportement en cascade (piste A + correction), portée du `--strict` inconditionnel.
+- Phase passée à `done`.
