@@ -743,3 +743,7 @@
 - Fichiers modifiés :
   - .ai/scripts/check-commit-perimeter.sh
   - .githooks/pre-commit
+
+## 2026-09-12 09:58 — auto
+- Fichiers modifiés :
+  - .ai/scripts/codex-usage.sh
