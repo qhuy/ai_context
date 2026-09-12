@@ -1,0 +1,172 @@
+---
+pilot_id: "2026-09-12-cout-execution-agents"
+status: "active"
+source: "Demande mainteneur (session 2026-09-12) : optimiser le coût d'exécution des agents sans perdre qualité, contrôles ni traçabilité. Cas concret : migration Bobv3 « Paramétrage > Séances »."
+scope_primary: "workflow"
+created_at: "2026-09-12"
+updated_at: "2026-09-12"
+active_item: "C1"
+active_question: "C1 livré et à valider en usage réel ; prochaine décision : C2 (échelle d'effort) ou C6 (mesure par lot, rouvre product/agent-efficacy-benchmark)."
+next_hint: "C1 est écrit dans .ai/agent/response-style.md et propagé. Preuve manquante : une session réelle où la frontière évite une délégation inutile ET une où elle en déclenche une. Les items B* vivent dans bob-cadrage / ticketing.apps, pas ici."
+---
+
+# Pilot 2026-09-12-cout-execution-agents — Coût d'exécution des agents
+
+## Intention
+
+Réduire la consommation de tokens des agents pilotés par ai_context sans diminuer
+la qualité fonctionnelle, les contrôles de sécurité ni la traçabilité. L'audit part
+d'un cas réel — la migration Bobv3 « Paramétrage > Séances » — et sépare ce qui
+relève du framework générique de ce qui relève des skills de migration Bobv3.
+
+## Résultat attendu
+
+- Les règles du framework qui décident à chaque tâche (délégation, modèle, effort,
+  contrat de sous-agent) sont fondées sur des grandeurs mesurées, pas déclarées.
+- Le coût d'un lot est mesurable de façon reproductible, pour Claude et pour Codex,
+  avec les deux conventions de comptage réconciliées.
+- Aucune économie n'est annoncée en pourcentage sans avant/après à résultat et
+  contrôles équivalents.
+
+## Périmètre mesuré et réconcilié
+
+**Lot Codex « Séances »** — `cwd=bob-cadrage`, 2026-08-25 → 2026-09-12, 94 rollouts
+sélectionnés par correspondance de contenu, classés par `thread_source` :
+
+| catégorie | rollouts | appels | entrée totale | dont cache | hors cache | sorties |
+|---|---:|---:|---:|---:|---:|---:|
+| `user` | 4 | 3 918 | 540 815 564 | 97,9 % | 11 566 412 | 1 355 346 |
+| `subagent` | 28 | 4 666 | 631 866 661 | 98,0 % | 12 422 821 | 2 612 469 |
+| `guardian_review` | 62 | 1 037 | 128 558 589 | 82,5 % | 22 458 109 | 143 227 |
+| **total** | **94** | **9 621** | **1 301 240 814** | 96,4 % | **46 447 342** | **4 111 042** |
+
+**Lot Claude** — session Desktop `34781297` (bob-cadrage, 2026-08-21 → 08-24,
+47 tours, 36 subagents) : coordinateur `claude-fable-5` effort `max` (183 requêtes,
+63 666 376 tokens de cache lu, 1 192 975 écrits, 226 023 sorties) ; délégués
+`claude-sonnet-5` effort `max` (495 requêtes, 60 207 027 lus, 8 773 596 écrits,
+2 251 927 sorties). Cette session **n'est pas** la migration : elle porte sur la
+recherche par intention d'ai_context et ne fait que mentionner « Séances ».
+Elle sert de lot de référence Claude, pas de mesure du chantier Bobv3.
+
+### Pièges de comptage (vérifiés)
+
+- **Claude** : le transcript écrit une ligne par bloc de contenu — 2 061 lignes
+  pour 683 requêtes (**×3,02**). Et les lignes intermédiaires portent un
+  `output_tokens` partiel : garder la première ligne sous-compte les sorties
+  déléguées d'un facteur **8,4**. Dédup par `requestId` en gardant le **maximum**.
+- **Codex** : somme des `usage` par appel = `thread_token_usage` cumulé, écart
+  **+0,00 %**, zéro `response_id` dupliqué. Aucune dédup nécessaire.
+- **Conventions incompatibles** : chez OpenAI `input_tokens` **inclut**
+  `cached_input_tokens` ; chez Anthropic `cache_read_input_tokens` est un champ
+  séparé. Additionner sans normaliser produit un chiffre faux.
+- **Aucune conversion monétaire** : les tarifs `gpt-6-astra` / `gpt-5.6-sol` /
+  `codex-auto-review` ne sont pas connus de l'agent et ne sont pas inventés.
+
+### Mécanismes de coût identifiés
+
+- **M1 — threads courts à cache froid.** Les 62 `guardian_review` (évaluateurs
+  automatiques d'actions) tiennent 82,5 % de cache contre 98 % ailleurs :
+  **48 % des entrées hors cache pour 11 % des appels**, soit 21 657 tokens hors
+  cache par appel contre ~2 800 ailleurs. Propriétaire : harnais Codex. Aucun
+  équivalent observé côté Claude.
+- **M2 — contexte gonflé par les sorties d'outils.** Les 4 coordinateurs Codex ont
+  ingéré 25,4 M caractères de sorties (`exec` 56 %, `js` navigateur 43 %) ;
+  113 compactions. Côté Claude, `Bash` rend 881 caractères par appel et `Read`
+  2 257 — 6 à 10× moins.
+- **M3 — réglages hauts par défaut.** `~/.codex/config.toml` : `gpt-6-astra` /
+  `high` global ; `ultra` sur 54 tours ; 37 tours de délégués sur le barreau cher.
+  Côté Claude, coordinateur **et** 36 délégués à effort `max`.
+- **M4 — coordination plus chère que le résultat.** Sur le lot Claude, les
+  briefings de délégation pèsent 147 625 caractères écrits pour 39 636 rendus
+  (**3,7:1**), et chaque délégué réécrit **22 936 tokens** de contexte de départ
+  avant de travailler.
+
+### Ce que la mesure infirme
+
+- La délégation n'est pas le poste principal : les délégués tiennent 98 % de cache,
+  167 appels chacun côté Codex, et portent l'essentiel du travail.
+- La duplication d'instructions n'est pas un levier : le condensé chargé deux fois
+  coûte ~0,06 $ sur le lot Claude ; l'ensemble de ce qu'ai_context injecte d'office
+  pèse ~2 % du préfixe fixe Claude et ~8 % du prompt froid d'un guardian.
+- La réutilisation des résultats de checks n'est pas un levier dans ce dépôt :
+  `aic ship` prend 23 s et rend 2 738 caractères.
+
+## Carte des sujets
+
+| ID | Sujet | Statut | Scope probable | Route | Preuve attendue |
+|---|---|---|---|---|---|
+| C1 | Frontière de délégation fondée sur matière absorbée × appels restants × coût de coordination ; regrouper plutôt que fragmenter | review | workflow | fix (`workflow/agent-behavior`) | règle écrite et propagée ; session réelle où la frontière évite une délégation inutile et une où elle en déclenche une |
+| C2 | Échelle d'effort à côté de l'échelle de modèle (Claude `low…max`, Codex `low…ultra`) ; délégués bas par défaut | triage | workflow | fix (`workflow/agent-behavior`) | table présente ; `ecosystem-usage-watch` produit un item « effort » |
+| C3 | Borner les sorties de commande avant lecture ; l'agent qui tient une sortie volumineuse la résume | triage | workflow | fix | caractères par appel `exec`/`Bash` sur un lot suivant |
+| C4 | Mode autonome : classes d'actions pré-autorisées, points de contrôle, budget d'appels (lot 4 déjà en « Hors périmètre » d'`agent-behavior`) | triage | workflow | reprise de lot, pas de nouvelle fiche (B0) | nombre d'évaluations automatiques pour 100 actions |
+| C5 | Contrat sous-agent : briefing par pointeurs, pas de recopie ; pas de relecture de contrôle sauf preuve manquante ou check rouge | triage | workflow | fix (`subagent-contract`) | ratio briefing/résultat < 1 sur un lot suivant |
+| C6 | Mesure par lot : `usage-report.sh` (Claude) + `codex-usage.sh` (Codex) + normalisation, exposés par un verbe `aic` | triage | product | feature-update de `product/agent-efficacy-benchmark` (done, *leading indicator* « coût de contexte en tokens par tâche ») | tableau reproduit sur les deux lots déjà mesurés |
+| C7 | Invalidation explicite des preuves : `executed-and-verified` reste valable tant que le delta couvert n'a pas bougé | triage | workflow | docs (`evidence-discipline`) | clause présente ; reprise par B3 |
+| C8 | Dédoublonner le condensé entre `AGENTS.md` et l'output style | dropped | — | dropped | mesuré à ~0,06 $ par lot : hygiène, pas levier |
+| C9 | Cache des résultats de checks dans `aic ship` | dropped | — | dropped | 23 s / 2 738 caractères : coût négligeable |
+| B1 | Sortir le navigateur du coordinateur (`bobv3-migrate-menu` § navigateur partagé) | triage | hors ai_context | handoff bob-cadrage | caractères `js` dans le thread coordinateur |
+| B2 | Réduire le chargement à froid par sous-agent : `AGENTS.md` 1,8 k + `.ai/index.md` 6,5 k + skill canonique 20,1 k + `browser-parity.md` 9,7 k ≈ 10 k tokens × 28 agents | triage | hors ai_context | handoff ticketing.apps | préfixe froid du premier appel d'un sous-agent |
+| B3 | Remplacer la re-vérification systématique du coordinateur par C7 | triage | hors ai_context | handoff bob-cadrage | appels `exec` du coordinateur par page migrée |
+| B4 | Réglages modèle/effort : barreau bas pour les délégués, `ultra`/`max` réservés | triage | hors ai_context | manual | distribution modèle/effort d'un lot suivant |
+| B5 | Politique d'approbation du mode autonome (M1) | triage | hors ai_context | manual + C4 | évaluations automatiques pour 100 actions |
+
+Statuts : `inbox`, `triage`, `validated`, `blocked`, `handoff`, `doing`, `review`, `done`, `dropped`.
+
+Routes : `feature`, `fix`, `docs`, `refactor`, `chore`, `diagnose`, `handoff`, `manual`, `dropped`.
+
+## Question active
+
+Contexte affiché :
+
+- C2 à C7 restent ouverts côté framework ; B1 à B5 vivent dans les dépôts consommateurs.
+- B0 (`.ai/guardrails.md` § Budget méta-process) gèle les nouvelles fiches `workflow/*` :
+  tout item C doit reprendre une fiche existante, jamais en créer une.
+
+Question à traiter maintenant :
+
+- Après validation de C1 en usage réel : ouvrir C2 (échelle d'effort, même fiche) ou
+  C6 (mesure par lot, rouvre `product/agent-efficacy-benchmark`) ?
+
+## Décisions actées
+
+| Date | Item | Décision | Raison | Suite |
+|---|---|---|---|---|
+| 2026-09-12 | périmètre | Le lot mesuré d'abord (`34781297`) n'est pas la migration Bobv3 ; il reste comme lot de référence Claude | Session Claude Desktop portant sur la recherche par intention, mentionnant « Séances » sans être le chantier | Lot Codex mesuré séparément et classé par `thread_source` |
+| 2026-09-12 | C8, C9 | Abandonnés | Mesurés comme négligeables (~0,06 $ ; 23 s) | Ne pas rouvrir sans mesure contraire |
+| 2026-09-12 | C1 | Réécrire la frontière de délégation sur trois variables mesurées, sans supprimer le déclenchement avant chaque tâche acquis le 2026-09-11 | La règle livrée déclenchait sur « un fichier est écrit » — critère qui ignore les deux variables qui décident du coût | Livré dans `workflow/agent-behavior` |
+| 2026-09-12 | skills | Aucun nouveau skill | B0 gèle le méta-process ; les items sont des règles ou de l'outillage, pas des points d'entrée conversationnels | Réexaminer seulement si C4/B5 devient un protocole rejoué |
+
+## Handoffs
+
+```text
+HANDOFF
+  from_scope: workflow
+  to_scope: hors ai_context (bob-cadrage, ticketing.apps)
+  status: proposé, non confirmé
+  files_touched: []
+  pending: [B1, B2, B3, B4, B5]
+  risks: ["M1 et M2 portent le poids le plus lourd du lot Codex et ne sont pas gouvernés par le framework"]
+```
+
+## Suivi d'exécution
+
+| Item | Action liée | Owner | Statut | Validation |
+|---|---|---|---|---|
+| C1 | `.ai/agent/response-style.md` § Frontière de délégation + condensé propagé + miroirs template | workflow/agent-behavior | review | `check-shims`, `check-dogfood-drift` |
+
+## Validation de clôture
+
+- Tous les items sont `done`, `dropped`, `handoff` ou explicitement reportés.
+- Aucun pourcentage d'économie n'est publié sans avant/après à résultat et contrôles
+  équivalents, mesuré par l'outillage de C6.
+- Les items B ont été transmis aux dépôts consommateurs ou explicitement abandonnés.
+
+## Next hint
+
+C1 est écrit et propagé ; la preuve live manque. Observer deux sessions réelles :
+une où la frontière évite une délégation que l'ancienne règle aurait déclenchée
+(petit fichier écrit depuis ce qui est déjà lu), une où elle en déclenche une
+(exploration large tôt dans la session). Consigner dans le worklog d'`agent-behavior`.
+Le protocole d'avant/après Codex (même page migrée deux fois, à résultat
+`executed-and-verified` égal) reste à lancer et coûte de l'argent réel : demander
+l'accord avant.

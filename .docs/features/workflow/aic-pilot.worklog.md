@@ -293,3 +293,7 @@
 
 - Registre `2026-08-07-retour-ux-restitution` : item R6 ajouté (carte, décision actée, suivi d'exécution), question active élargie à la preuve R6, `updated_at` bumpé.
 - Aucun changement du mécanisme de pilotage, du routage des items ou des critères `done`/`blocked`. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-12 — couverture incidente (workflow/agent-behavior)
+
+- Nouveau registre `.docs/pilots/2026-09-12-cout-execution-agents.md` créé au format du template (carte de 16 items, décisions actées, HANDOFF vers les dépôts consommateurs). Aucun changement du skill, de sa procédure ou du template de registre ; le pilotage est suivi dans `workflow/agent-behavior` pour l'item actif C1.

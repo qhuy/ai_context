@@ -711,3 +711,7 @@
 ## 2026-09-11 11:34 — auto
 - Fichiers modifiés :
   - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-12 — couverture incidente (workflow/agent-behavior)
+
+- Propagation mécanique du condensé après refonte de la frontière de délégation sur trois grandeurs mesurées : une ligne remplacée, 12 lignes inchangées. Aucun contrat de shim, mécanisme dogfood ou déclenchement conversationnel modifié ; validation suivie dans `workflow/agent-behavior`.

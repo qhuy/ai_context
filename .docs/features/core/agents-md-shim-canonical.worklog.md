@@ -145,3 +145,7 @@
 
 - Propagation du condensé commun après refonte autorisée : format selon le besoin, vocabulaire courant, questions expliquées et modèle conseillé, sobriété.
 - Aucun changement du mécanisme de shim ou de ses limites. Parité, taille du condensé et rendu Copier vérifiés dans le lot de restitution.
+
+## 2026-09-12 — couverture incidente (workflow/agent-behavior)
+
+- Propagation mécanique du condensé après refonte de la frontière de délégation sur trois grandeurs mesurées : une ligne remplacée, 12 lignes inchangées. Aucun contrat de shim, mécanisme dogfood ou déclenchement conversationnel modifié ; validation suivie dans `workflow/agent-behavior`.

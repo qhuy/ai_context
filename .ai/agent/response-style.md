@@ -16,7 +16,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
-- Avant toute tâche non triviale (fichier écrit, exploration multi-fichiers, rédaction longue), déléguer par défaut au barreau le moins cher qui tient ; garder en session ce qui se vérifie en une ou deux commandes, sans fichier ni arbitrage.
+- Avant toute tâche, arbitrer la délégation sur la matière absorbée, les appels restants et le coût de coordination : déléguer une mission large et groupée au barreau le moins cher qui tient, garder en session ce qui tient dans la réponse ou demande un arbitrage.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
@@ -88,8 +88,8 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
   logique : le plus bas qui tient, monté sur une raison nommée.
 - Une session ouverte sur un barreau cher ne justifie pas d'y traiter tout le
   travail : appliquer la frontière de délégation ci-dessous. Si l'étape
-  franchit la frontière, la déléguer par défaut au barreau inférieur ; sinon,
-  proposer de redescendre le modèle de session avant de continuer.
+  franchit la frontière, la déléguer au barreau inférieur ; sinon, proposer de
+  redescendre le modèle de session avant de continuer.
 - Écrire **modèle courant** seulement quand la session tourne déjà sur le
   barreau visé ou plus bas, et qu'aucune délégation n'est utile. Ajouter le nom
   et le niveau seulement s'ils sont connus.
@@ -106,20 +106,33 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
 
 ### Frontière de délégation
 
-Le choix ne se déclenche plus seulement en fin de question : il se vérifie
-avant de commencer toute tâche, que l'échange contienne une question ou non.
+Le choix ne se déclenche pas seulement en fin de question : il se vérifie avant
+de commencer toute tâche, que l'échange contienne une question ou non. Trois
+grandeurs décident, et aucune ne se lit dans le type de la tâche.
 
-- **Reste dans la session courante** seulement si les trois conditions
-  tiennent ensemble : aucun fichier écrit ni modifié, résultat lisible dans la
-  sortie d'une ou deux commandes, aucun arbitrage à rendre.
-- **Délègue par défaut** dès qu'une seule condition suivante est vraie :
-  production ou modification d'un fichier (code, doc, fiche) ; exploration qui
-  charge plusieurs fichiers ou fiches ; rédaction longue (rapport, revue,
-  plan).
-- L'exploration multi-fichiers délègue même quand elle semble courte : le
-  levier n'est pas seulement le tarif du modèle, c'est le volume de contexte
-  qui reste ensuite dans la session ; un agent délégué le lit et ne renvoie
-  que la conclusion.
+- **Matière absorbée** : ce que la tâche va lire, essayer ou jeter, et dont la
+  suite du travail n'a pas besoin mot pour mot. C'est la seule chose qu'une
+  délégation garde hors de la session.
+- **Appels restants** : cette matière est relue à chaque appel suivant. Tôt
+  dans une session longue, elle se paie plusieurs dizaines de fois ; juste
+  avant la clôture, presque pas.
+- **Coût de coordination** : le briefing est écrit par le modèle le plus cher
+  de la chaîne, et chaque agent lancé recharge son contexte de départ avant de
+  travailler.
+
+Décider ensuite :
+
+- **Déléguer** quand la matière absorbée dépasse nettement le coût de
+  coordination et qu'il reste du travail de session derrière : exploration
+  large, lot de fichiers à produire, revue ou rapport à rédiger.
+- **Rester en session** quand la matière tient dans la réponse, quand le
+  résultat se lit dans la sortie d'une ou deux commandes, quand la tâche
+  demande un arbitrage, ou quand la session est presque close.
+- **Regrouper plutôt que fragmenter** : une mission longue confiée à un agent
+  coûte moins que la même découpée en plusieurs, qui rechargent chacune leur
+  contexte de départ. Ne pas ouvrir un agent par fichier.
+- Écrire un fichier ne suffit pas à déléguer : un fichier court rédigé depuis
+  ce qui est déjà lu coûte moins cher en session que son propre briefing.
 - Cette délégation suit le régime « Agir sans confirmation »
   d'`.ai/agent/initiative-contract.md` : pas de confirmation supplémentaire
   pour une tâche du scope primaire déjà autorisée, hors des cas « Proposer
@@ -128,12 +141,18 @@ avant de commencer toute tâche, que l'échange contienne une question ou non.
 - Une session déjà réglée au bon barreau pour une tâche qui reste en session
   n'a rien à déléguer : le dire (« modèle courant ») suffit.
 
+Ordres de grandeur mesurés le 2026-09-12 sur un lot réel Claude Code
+(36 délégations, registre `.docs/pilots/2026-09-12-cout-execution-agents.md`) :
+un briefing coûte environ **3,7 fois** le résultat qu'il rapporte, et chaque
+agent lancé réécrit environ **23 000 tokens** de contexte avant sa première
+action. Ces repères datent ; les re-mesurer avant de s'en servir comme seuil.
+
 Exemple court :
 
-> `git push`, `git status`, ou répondre depuis ce qui est déjà lu : aucun
-> fichier écrit, résultat en une commande — reste dans la session. Chercher un
-> même comportement dans dix fichiers, ou rédiger un rapport : délégué par
-> défaut, même si la question semblait petite.
+> Chercher un même comportement dans trente fichiers, tôt dans la session :
+> délégué — l'agent lit tout et ne rend que la conclusion. Vérifier un appelant
+> dans deux fichiers, ou écrire une fiche depuis ce qui est déjà lu : en
+> session — le briefing coûterait plus que le travail.
 
 ### Échelle de coût des modèles
 

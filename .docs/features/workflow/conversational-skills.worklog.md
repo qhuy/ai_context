@@ -108,3 +108,7 @@
 
 - Le condensé de `AGENTS.md` et de son template impose la restitution adaptée et la question unique avec modèle conseillé.
 - Aucun hook, déclenchement conversationnel, override `/aic` ou mécanisme d'auto-progression ne change. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-12 — couverture incidente (workflow/agent-behavior)
+
+- Propagation mécanique du condensé après refonte de la frontière de délégation sur trois grandeurs mesurées : une ligne remplacée, 12 lignes inchangées. Aucun contrat de shim, mécanisme dogfood ou déclenchement conversationnel modifié ; validation suivie dans `workflow/agent-behavior`.
