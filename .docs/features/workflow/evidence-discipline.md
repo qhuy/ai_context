@@ -13,6 +13,8 @@ touches:
   - template/.ai/workflows/evidence-discipline.md.jinja
   - .docs/features/workflow/evidence-discipline.md
   - .docs/features/workflow/evidence-discipline.worklog.md
+  - .ai/workflows/feature-resume.md
+  - template/.ai/workflows/feature-resume.md.jinja
 touches_shared:
   - .ai/reminder.md
   - template/.ai/reminder.md.jinja
@@ -156,6 +158,8 @@ explicites. Un agent sans injection par tour (Gemini) reçoit la règle via
 - `workflow/intentional-skills` : possède les skills d'analyse dont les règles non négociables sont étendues.
 
 ## Historique / décisions
+
+- 2026-09-12 — **Registre de reprise et nature de la preuve** : Registre de reprise (emplacement, dix champs, repère pas preuve) et nature de la preuve (quatre sources) ajoutés à partir de la rétro Stade menée dans bob-cadrage : duplication du stade 16 réussie en base malgré un crash React (`ticketing.apps/docs/reference/migration/ticketing-settings-stadiums/runtime-admin-sts-alignment-20260911.md:65-76`) ; reprise Stade reconstruite depuis trois JSON de fixtures dispersés. `feature-resume` lit le registre avant le worklog.
 
 - 2026-09-12 — **Réutilisation d'une preuve** : `.ai/workflows/evidence-discipline.md` gagne un § « Réutilisation d'une preuve » (table à trois exigences) entre « Chiffres publiés » et « Application », 44 → 63 lignes avec son miroir template. La règle de provenance est explicitement maintenue pour une preuve héritée. Ni le reminder ni `AGENTS.md` ne changent : la réutilisation est une règle de contrat, pas une hard rule par tour. `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS.
 

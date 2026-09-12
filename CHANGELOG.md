@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **evidence-discipline : registre de reprise (`<docs_root>/features/<scope>/<id>/checkpoint.md`) et nature de la preuve (quatre sources)** (`workflow/evidence-discipline`).
+- **feature-resume : lit le registre de reprise avant le worklog quand il existe** (`workflow/evidence-discipline`).
+
 ## [1.4.0] — 2026-09-11
 
 > **MINOR.** Ajout rétrocompatible d'une frontière de délégation décorrélée des

@@ -24,7 +24,7 @@ Output attendu : 4 buckets (EN COURS / BLOQUÉES / STALE / À FAIRE).
 ### Phase 3 — Chargement du contexte
 Pour la feature choisie (`<scope>/<id>`) :
 1. Lire `.docs/features/<scope>/<id>.md` **en entier** (frontmatter + corps).
-2. Lire `.docs/features/<scope>/<id>.worklog.md` **en entier** (last-in, last-out : la fin décrit l'état actuel).
+2. Si `.docs/features/<scope>/<id>/checkpoint.md` existe, le lire d'abord (registre de reprise, `.ai/workflows/evidence-discipline.md` § Réutilisation d'une preuve) puis seulement la fin du worklog ; sinon lire `.docs/features/<scope>/<id>.worklog.md` **en entier** (last-in, last-out : la fin décrit l'état actuel). Vérifier l'état réel (`git status --short`, fichiers modifiés depuis chaque preuve) avant de réutiliser une ligne du registre.
 3. Lire `.ai/rules/<scope>.md` si pas déjà chargé ce tour.
 4. Résumer à l'utilisateur en 3-5 lignes :
    - Où on en est (`progress.phase` + `progress.step`)
