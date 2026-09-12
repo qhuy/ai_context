@@ -28,6 +28,21 @@ Un chiffre écrit dans un artefact durable (CHANGELOG, fiche, worklog, message d
 
 Corollaire : « mesure reproductible » n'est pas une formule de style, c'est un engagement — si la commande n'est pas dans le texte, le chiffre n'est pas reproductible.
 
+## Réutilisation d'une preuve
+
+Une preuve d'exécution (test vert, parcours vérifié, check passé) reste valable
+tant que le delta qu'elle couvre n'a pas bougé. La rejouer par principe coûte
+autant que la première fois et n'apporte rien de plus.
+
+| Exigence | Règle |
+|---|---|
+| **Périmètre nommé** | réutiliser une preuve suppose de dire ce qu'elle couvre : chemins, commit ou périmètre exact. Une preuve sans périmètre ne se réutilise pas. |
+| **Invalidation explicite** | dès qu'un de ces chemins change, la preuve est périmée et se rejoue. Le doute sur le périmètre vaut invalidation. |
+| **Pas pour un DONE** | la quality gate se rejoue avant DONE, même si rien n'a bougé depuis le dernier passage. |
+
+Une preuve héritée d'un autre agent se réutilise aux mêmes conditions, avec sa
+date et sa commande : la règle de provenance ci-dessus ne change pas.
+
 ## Application
 
 - Le niveau de preuve suit l'enjeu : une exploration tolère des hypothèses étiquetées ; une décision d'architecture, un contrat ou un DONE exigent du **Prouvé**.

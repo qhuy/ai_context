@@ -719,3 +719,9 @@
 ## 2026-09-12 — couverture incidente (workflow/agent-behavior, C2)
 
 - Propagation mécanique du condensé après ajout de l'échelle des niveaux de réflexion : la ligne de délégation porte le niveau à côté du barreau, 12 lignes inchangées. Aucun contrat, mécanisme dogfood, déclenchement conversationnel ou template de registre modifié ; validation suivie dans `workflow/agent-behavior`.
+
+## 2026-09-12 — HANDOFF workflow → core : bornage des sorties (C3)
+
+- Item C3 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`, au strict nécessaire documentaire : `.ai/reminder.md` et `.ai/index.md` (invariants Pack A) gagnent la consigne de borner une sortie de commande avant de la lire, avec leurs miroirs template. Aucun mécanisme dogfood, script ou contrat de parité modifié.
+- Coût re-mesuré après édition : injection par tour 1606 → 1739 caractères (`measure-context-size.sh`), soit +133 caractères par appel — amorti dès le premier dump non borné évité. Plafond du smoke (5000) respecté.
+- `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS, codes capturés séparément.

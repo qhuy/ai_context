@@ -17,7 +17,7 @@ Lire uniquement ceci au démarrage :
 
 Invariants :
 - Un scope primaire par tâche. Cross-scope ⇒ `HANDOFF` explicite + confirmation.
-- Ne charger que le contexte nécessaire. Pas de docs/catalog/index/cache/logs/full diff par défaut.
+- Ne charger que le contexte nécessaire. Pas de docs/catalog/index/cache/logs/full diff par défaut, ni sortie de commande non bornée : filtrer ou compter avant de lire.
 - Avant `feat:` : une fiche `.docs/features/<scope>/<id>.md` doit être créée ou mise à jour.
 - Avant DONE : exécuter la delivery gate et mettre à jour les docs impactées.
 - Commits en français.

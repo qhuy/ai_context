@@ -31,6 +31,18 @@ L'annonce ne dispense pas du contrat de sortie ci-dessous et ne vaut pas
 HANDOFF. Forme détaillée : `.ai/agent/response-style.md`, section
 « Transparence du contexte et des délégations ».
 
+## Briefing
+
+Le briefing est écrit par le modèle le plus cher de la chaîne et reste ensuite
+dans le contexte du coordinateur. Mesuré le 2026-09-12 sur un lot de 36
+délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
+
+- Donner des pointeurs, pas du contexte recopié : chemins, question précise,
+  write-set, forme de sortie attendue. L'agent lit lui-même ce qu'il lui faut.
+- Ne pas recopier un extrait déjà lisible depuis un chemin cité.
+- Grouper les missions voisines : chaque agent lancé recharge son contexte de
+  départ avant d'agir.
+
 ## Rôles
 
 ### Explorer
@@ -68,6 +80,13 @@ Risks:
 Checks:
 Next:
 ```
+
+## Relecture après délégation
+
+Le coordinateur ne relit pas le write-set d'un délégué pour contrôler son
+travail : le contrat de sortie ci-dessus porte déjà les fichiers modifiés, les
+décisions et les checks. Il relit seulement quand une preuve annoncée manque,
+quand un check est rouge, ou quand il doit lui-même éditer ces fichiers.
 
 ## Cross-scope
 

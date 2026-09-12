@@ -36,3 +36,12 @@
 - Validation : `check-shims`, `check-dogfood-drift`, `check-agent-config`, `check-features`, `test-dogfood-drift-extra`, `test-agents-md-self-sufficient`, `check-feature-docs --strict` (×3 fiches), freshness worktree — PASS ; smoke complet PASS.
 - Limite inchangée : enforcement comportemental, aucun gate de véracité possible (hooks LLM-juges interdits par `workflow/codex-hooks-parity`).
 - Next : observer si la classe « chiffre faux » réapparaît ; le cas échéant, envisager un nudge à l'écriture des artefacts durables (précédent : `fiche-consolidation-nudge`).
+
+## 2026-09-12 — C7 : réutilisation d'une preuve
+
+- Origine : item C7 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`. Le contrat exigeait de produire et de re-mesurer une preuve, jamais de savoir quand une preuve déjà obtenue reste valable — d'où des vérifications rejouées par principe, à coût plein.
+- Édit runtime : `.ai/workflows/evidence-discipline.md` — § « Réutilisation d'une preuve » inséré entre « Chiffres publiés » et « Application », sous forme de table à trois exigences (périmètre nommé ; invalidation explicite dès qu'un chemin couvert change, le doute valant invalidation ; jamais pour un DONE, où la quality gate se rejoue). La règle de provenance reste explicitement applicable à une preuve héritée d'un autre agent. 44 → 63 lignes.
+- Miroir template : `template/.ai/workflows/evidence-discipline.md.jinja`, même patch.
+- Ni `.ai/reminder.md` ni `AGENTS.md` ne changent pour cet item : la réutilisation est une règle de contrat, pas une hard rule par tour.
+- Écarté et tracé : un cache mécanique de résultats de checks — mesuré sans intérêt dans ce dépôt (`aic ship` : 23 s, 2 738 caractères de sortie), et un cache faux est plus dangereux qu'une re-exécution lente.
+- Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`.

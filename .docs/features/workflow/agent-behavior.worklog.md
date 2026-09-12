@@ -220,3 +220,10 @@ HANDOFF
 - Écarté et tracé : un niveau imposé par type de tâche — le même travail change de niveau selon le risque, pas selon sa forme ; une table par modèle — l'échelle sert à choisir, pas à cataloguer.
 - Reste ouvert : preuve live d'une délégation lancée un cran sous le niveau du coordinateur ; C3, C5, C7 côté workflow ; C6 exige un HANDOFF workflow → core + product, non engagé.
 - État : delta non commité. Next : gate documentaire puis proposition de commit `feat(workflow)`, en attente d'autorisation explicite.
+
+## 2026-09-12 — pilotage / C3, C5, C7 livrés hors de cette fiche
+
+- Suite du registre `.docs/pilots/2026-09-12-cout-execution-agents.md` après C1 et C2. Les trois items portent le même mécanisme : limiter ce qui entre dans le contexte du coordinateur, et ne pas repayer ce qui est déjà prouvé.
+- C3 → `core/dogfood-runtime-sync` (HANDOFF documentaire : `.ai/reminder.md`, `.ai/index.md` et miroirs). C5 → `workflow/subagent-contract` (sections Briefing et Relecture). C7 → `workflow/evidence-discipline` (§ Réutilisation d'une preuve). Aucune nouvelle fiche : B0 respecté.
+- Cette fiche reste le porteur du pilotage ; son contrat (`response-style.md`, condensé, output style) n'est pas touché par ce lot.
+- Reste ouvert : C6 (mesure par lot) exige un HANDOFF workflow → core + product non engagé ; preuves live de C1, C2, C3, C5 et C7 ; items B1–B5 hors ai_context.

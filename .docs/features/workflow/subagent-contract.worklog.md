@@ -44,3 +44,13 @@ Source session : automation veille-techno
 - Fichiers modifiés :
   - .ai/rules/workflow.md
   - template/.ai/rules/workflow.md.jinja
+
+## 2026-09-12 — C5 : briefing et relecture après délégation
+
+- Origine : item C5 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`. Le contrat encadrait la sortie d'un subagent mais pas son entrée.
+- Mesure qui fonde la règle (exécutée dans la session, jq/awk sur les transcripts) : 36 briefings de délégation pèsent 147 625 caractères écrits pour 39 636 caractères de résultats rendus, soit **3,7:1** — le briefing est produit en sortie par le modèle le plus cher de la chaîne, puis relu à chaque appel suivant du coordinateur.
+- Édits runtime : `.ai/workflows/subagent-contract.md` — section « Briefing » insérée avant « Rôles » (pointeurs plutôt que contexte recopié, pas d'extrait déjà lisible depuis un chemin cité, missions voisines groupées parce que chaque agent recharge son contexte de départ) ; section « Relecture après délégation » insérée avant « Cross-scope » (le coordinateur ne relit pas le write-set d'un délégué pour contrôler son travail ; il relit sur preuve manquante, check rouge, ou édition propre). 85 → 104 lignes.
+- Miroir template : `template/.ai/workflows/subagent-contract.md.jinja`, même patch.
+- Écarté et tracé : un plafond chiffré de briefing — la bonne taille dépend de la mission, et un plafond pousserait à découper en plusieurs agents, ce que la règle de groupement décourage précisément.
+- Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`.
+- Fiche laissée en `done` (patron du 2026-08-08 sur `workflow/evidence-discipline`) : le lot est livré et vérifié, seule la preuve live reste, notée au `resume_hint`.

@@ -301,3 +301,7 @@
 ## 2026-09-12 — couverture incidente (workflow/agent-behavior, C2)
 
 - Propagation mécanique du condensé après ajout de l'échelle des niveaux de réflexion : la ligne de délégation porte le niveau à côté du barreau, 12 lignes inchangées. Aucun contrat, mécanisme dogfood, déclenchement conversationnel ou template de registre modifié ; validation suivie dans `workflow/agent-behavior`.
+
+## 2026-09-12 — couverture incidente (registre coût d'exécution, C3/C5/C7)
+
+- Mise à jour du registre `.docs/pilots/2026-09-12-cout-execution-agents.md` : C3, C5 et C7 passent en `review` avec leur scope propriétaire, décision actée et suivi d'exécution complétés. Aucun changement du skill, de sa procédure ou du template de registre.

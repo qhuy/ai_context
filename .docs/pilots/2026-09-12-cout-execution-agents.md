@@ -5,8 +5,8 @@ source: "Demande mainteneur (session 2026-09-12) : optimiser le coût d'exécuti
 scope_primary: "workflow"
 created_at: "2026-09-12"
 updated_at: "2026-09-12"
-active_item: "C1, C2"
-active_question: "C1 et C2 livrés, à valider en usage réel ; prochaine décision : ouvrir C6 (mesure par lot) exige un HANDOFF workflow → core + product, à confirmer."
+active_item: "C1, C2, C3, C5, C7"
+active_question: "C1, C2, C3, C5 et C7 livrés, tous en attente de preuve live ; seul C6 reste, et il exige un HANDOFF workflow → core + product à confirmer."
 next_hint: "C1 est écrit dans .ai/agent/response-style.md et propagé. Preuve manquante : une session réelle où la frontière évite une délégation inutile ET une où elle en déclenche une. Les items B* vivent dans bob-cadrage / ticketing.apps, pas ici."
 ---
 
@@ -97,11 +97,11 @@ Elle sert de lot de référence Claude, pas de mesure du chantier Bobv3.
 |---|---|---|---|---|---|
 | C1 | Frontière de délégation fondée sur matière absorbée × appels restants × coût de coordination ; regrouper plutôt que fragmenter | review | workflow | fix (`workflow/agent-behavior`) | règle écrite et propagée ; session réelle où la frontière évite une délégation inutile et une où elle en déclenche une |
 | C2 | Échelle d'effort à côté de l'échelle de modèle (Claude `low…max`, Codex `low…ultra`) ; délégués un cran sous le coordinateur | review | workflow | fix (`workflow/agent-behavior`) | table présente ; une délégation réelle lancée sous le niveau du coordinateur ; `ecosystem-usage-watch` produit un item « effort » |
-| C3 | Borner les sorties de commande avant lecture ; l'agent qui tient une sortie volumineuse la résume | triage | workflow | fix | caractères par appel `exec`/`Bash` sur un lot suivant |
+| C3 | Borner les sorties de commande avant lecture ; l'agent qui tient une sortie volumineuse la résume | review | core (`dogfood-runtime-sync`, HANDOFF documentaire) | fix | caractères par appel `exec`/`Bash` sur un lot suivant |
 | C4 | Mode autonome : classes d'actions pré-autorisées, points de contrôle, budget d'appels (lot 4 déjà en « Hors périmètre » d'`agent-behavior`) | triage | workflow | reprise de lot, pas de nouvelle fiche (B0) | nombre d'évaluations automatiques pour 100 actions |
-| C5 | Contrat sous-agent : briefing par pointeurs, pas de recopie ; pas de relecture de contrôle sauf preuve manquante ou check rouge | triage | workflow | fix (`subagent-contract`) | ratio briefing/résultat < 1 sur un lot suivant |
+| C5 | Contrat sous-agent : briefing par pointeurs, pas de recopie ; pas de relecture de contrôle sauf preuve manquante ou check rouge | review | workflow | fix (`subagent-contract`) | ratio briefing/résultat < 1 sur un lot suivant |
 | C6 | Mesure par lot : `usage-report.sh` (Claude) + `codex-usage.sh` (Codex) + normalisation, exposés par un verbe `aic` | triage | product | feature-update de `product/agent-efficacy-benchmark` (done, *leading indicator* « coût de contexte en tokens par tâche ») | tableau reproduit sur les deux lots déjà mesurés |
-| C7 | Invalidation explicite des preuves : `executed-and-verified` reste valable tant que le delta couvert n'a pas bougé | triage | workflow | docs (`evidence-discipline`) | clause présente ; reprise par B3 |
+| C7 | Invalidation explicite des preuves : `executed-and-verified` reste valable tant que le delta couvert n'a pas bougé | review | workflow | docs (`evidence-discipline`) | clause présente ; reprise par B3 |
 | C8 | Dédoublonner le condensé entre `AGENTS.md` et l'output style | dropped | — | dropped | mesuré à ~0,06 $ par lot : hygiène, pas levier |
 | C9 | Cache des résultats de checks dans `aic ship` | dropped | — | dropped | 23 s / 2 738 caractères : coût négligeable |
 | B1 | Sortir le navigateur du coordinateur (`bobv3-migrate-menu` § navigateur partagé) | triage | hors ai_context | handoff bob-cadrage | caractères `js` dans le thread coordinateur |
@@ -135,6 +135,7 @@ Question à traiter maintenant :
 | 2026-09-12 | C8, C9 | Abandonnés | Mesurés comme négligeables (~0,06 $ ; 23 s) | Ne pas rouvrir sans mesure contraire |
 | 2026-09-12 | C1 | Réécrire la frontière de délégation sur trois variables mesurées, sans supprimer le déclenchement avant chaque tâche acquis le 2026-09-11 | La règle livrée déclenchait sur « un fichier est écrit » — critère qui ignore les deux variables qui décident du coût | Livré dans `workflow/agent-behavior` |
 | 2026-09-12 | C2 | Deux tables (modèle, niveau), délégué un cran sous le coordinateur, `max`/`ultra` réservés | Réglage haut partout : coordinateur et 36 délégués à `max` côté Claude, `high` global + `ultra` sur 54 tours côté Codex ; rien n'arbitrait le niveau | Livré dans `workflow/agent-behavior` ; révision routée sur `ecosystem-usage-watch` |
+| 2026-09-12 | C3, C5, C7 | Bornage des sorties dans le Pack A et le reminder ; sections Briefing et Relecture dans `subagent-contract` ; § Réutilisation d'une preuve dans `evidence-discipline` | Trois faces du même mécanisme : limiter ce qui entre dans le contexte du coordinateur et ne pas repayer ce qui est déjà prouvé | Livrés ; C3 coûte +133 caractères par tour (1606 → 1739), amorti au premier dump évité |
 | 2026-09-12 | skills | Aucun nouveau skill | B0 gèle le méta-process ; les items sont des règles ou de l'outillage, pas des points d'entrée conversationnels | Réexaminer seulement si C4/B5 devient un protocole rejoué |
 
 ## Handoffs
@@ -155,6 +156,9 @@ HANDOFF
 |---|---|---|---|---|
 | C1 | `.ai/agent/response-style.md` § Frontière de délégation + condensé propagé + miroirs template | workflow/agent-behavior | review | `check-shims`, `check-dogfood-drift` |
 | C2 | `.ai/agent/response-style.md` § Échelle de coût : seconde table des niveaux + règles + condensé | workflow/agent-behavior | review | `check-shims`, `check-dogfood-drift` |
+| C3 | `.ai/reminder.md` + `.ai/index.md` (Pack A) : borner une sortie avant de la lire | core/dogfood-runtime-sync | review | `measure-context-size` 1606 → 1739 caractères |
+| C5 | `.ai/workflows/subagent-contract.md` : sections Briefing et Relecture après délégation | workflow/subagent-contract | review | `check-ai-references`, `check-dogfood-drift` |
+| C7 | `.ai/workflows/evidence-discipline.md` : § Réutilisation d'une preuve | workflow/evidence-discipline | review | `check-ai-references`, `check-dogfood-drift` |
 
 ## Validation de clôture
 

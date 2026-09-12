@@ -118,3 +118,8 @@
 
 - L'ancre de restitution de `.ai/reminder.md` et de son template rappelle une réponse adaptée, sans clôture ni suite forcées.
 - Le script d'injection, la sélection des features et les limites du reminder ne changent pas. Mesures et rendu suivis dans `workflow/agent-behavior`.
+
+## 2026-09-12 — couverture incidente (item C3, registre coût d'exécution)
+
+- La hard rule « Pas de full diffs. Pas de `grep -r`. » est étendue au bornage des sorties de commande avant lecture, runtime et miroir template. Le canal d'injection, son format et ses hooks sont inchangés.
+- Coût re-mesuré après édition : 1606 → 1739 caractères par tour (`measure-context-size.sh`), plafond du smoke (5000) respecté.

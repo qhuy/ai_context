@@ -37,10 +37,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "contrat subagents multi-agent documenté, on-demand et validé"
+  step: "contrat subagents multi-agent documenté, on-demand et validé ; sections Briefing et Relecture après délégation ajoutées le 2026-09-12"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat de délégation, le fanout ou les règles cross-scope changent"
-  updated: 2026-07-03
+  resume_hint: "aucune action immédiate ; preuve live attendue d'un briefing par pointeurs et d'une délégation sans relecture de contrôle (registre pilot 2026-09-12-cout-execution-agents, item C5)"
+  updated: 2026-09-12
 type: feature
 ---
 
@@ -84,6 +84,8 @@ Cette fiche couvre le contrat de délégation multi-agent. Les hooks Codex et la
 
 ## Décisions
 
+- **2026-09-12 — Briefing et relecture (item C5 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`)** : le contrat encadrait la sortie d'un subagent mais pas son entrée. Mesuré sur un lot Claude Code de 36 délégations : les briefings pèsent 147 625 caractères écrits pour 39 636 rendus, soit **3,7 fois le résultat qu'ils rapportent** — et ils sont produits en sortie par le modèle le plus cher de la chaîne, puis relus à chaque appel suivant du coordinateur. Deux sections ajoutées : « Briefing » (pointeurs plutôt que contexte recopié, pas d'extrait déjà lisible depuis un chemin cité, missions voisines groupées) et « Relecture après délégation » (le coordinateur ne relit pas le write-set d'un délégué pour contrôler son travail ; il relit sur preuve manquante, check rouge, ou édition propre). Écarté : un plafond chiffré de briefing — la bonne taille dépend de la mission, et un plafond pousserait à découper en plusieurs agents, ce que la règle de groupement décourage précisément.
+
 - Le contrat est agent-agnostique : il décrit les responsabilités, pas les APIs runtime.
 - Les limites de fanout doivent privilégier la réduction de risque plutôt que le débit maximal.
 - Les agents délégués ne peuvent pas remplacer la feature doc, le worklog ou les checks.
@@ -125,6 +127,8 @@ Preuve de clôture 2026-07-03 :
 `workflow/intentional-skills` fournit la surface utilisateur commune. Cette feature ajoute le contrat d'exécution quand cette surface déclenche un travail délégué.
 
 ## Historique / décisions
+
+- 2026-09-12 — **Briefing et relecture** : `.ai/workflows/subagent-contract.md` passe de 85 à 104 lignes (+ miroir template) avec deux sections encadrant l'entrée de la délégation, jusque-là non couverte. Les règles de fanout, de rôles et de cross-scope sont inchangées. `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS, codes capturés séparément.
 
 - 2026-05-12 : création suite à la veille officielle Claude Code / OpenAI Codex sur subagents.
 - 2026-07-03 : DONE. Contrat de délégation multi-agent maintenu on-demand, sans impact Pack A.

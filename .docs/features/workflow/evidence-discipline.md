@@ -57,10 +57,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "discipline de preuve livrée : contrat (dont § Chiffres publiés) + hard rule Pack A (FR/EN) + wiring des 4 skills d'analyse"
+  step: "discipline de preuve livrée : contrat (dont § Chiffres publiés et § Réutilisation d'une preuve) + hard rule Pack A (FR/EN) + wiring des 4 skills d'analyse"
   blockers: []
-  resume_hint: "aucune action immédiate ; phase 2 éventuelle = evidence des analyses dans QUALITY_GATE.md"
-  updated: 2026-08-08
+  resume_hint: "aucune action immédiate ; phase 2 éventuelle = evidence des analyses dans QUALITY_GATE.md ; preuve live attendue d'une preuve réutilisée avec son périmètre puis invalidée par un changement (registre pilot 2026-09-12-cout-execution-agents, item C7)"
+  updated: 2026-09-12
 ---
 
 # Discipline de preuve — aucune affirmation sans source ni étiquette
@@ -110,6 +110,8 @@ restent portés par les fiches des skills (`workflow/intentional-skills`,
 
 ## Décisions
 
+- **2026-09-12 — Réutilisation d'une preuve (item C7 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`)** : le contrat exigeait de produire et de re-mesurer une preuve, jamais de savoir quand une preuve déjà obtenue reste valable — d'où des vérifications rejouées par principe, à coût plein. Règle ajoutée : une preuve d'exécution reste valable tant que le delta qu'elle couvre n'a pas bougé, sous trois conditions — périmètre nommé (chemins, commit), invalidation explicite dès qu'un de ces chemins change (le doute vaut invalidation), et exclusion du DONE où la quality gate se rejoue toujours. Écarté : un cache mécanique de résultats de checks — mesuré sans intérêt dans ce dépôt (`aic ship` : 23 s, 2 738 caractères de sortie), et un cache faux est plus dangereux qu'une re-exécution lente.
+
 - La règle vit dans les hard rules (reminder + AGENTS.md), pas dans `.ai/agent/posture.md` : une règle on-demand ne changerait pas le comportement par défaut, or c'est précisément le comportement par défaut qui est en cause.
 - `AGENTS.md` reste à 15 lignes en condensant le paragraphe « Shim lean » (2 lignes → 1) plutôt qu'en montant la limite `MAX_LINES` de `check-shims` — le contrat lean est préservé.
 - Trois étiquettes seulement (Prouvé / Hypothèse / À vérifier), calquées sur le précédent FAIT/INTERPRÉTATION/OPINION d'ANALYSE.md mais orientées action.
@@ -154,6 +156,8 @@ explicites. Un agent sans injection par tour (Gemini) reçoit la règle via
 - `workflow/intentional-skills` : possède les skills d'analyse dont les règles non négociables sont étendues.
 
 ## Historique / décisions
+
+- 2026-09-12 — **Réutilisation d'une preuve** : `.ai/workflows/evidence-discipline.md` gagne un § « Réutilisation d'une preuve » (table à trois exigences) entre « Chiffres publiés » et « Application », 44 → 63 lignes avec son miroir template. La règle de provenance est explicitement maintenue pour une preuve héritée. Ni le reminder ni `AGENTS.md` ne changent : la réutilisation est une règle de contrat, pas une hard rule par tour. `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS.
 
 - 2026-07-06 (clôture) : livré en 4 commits — contrat, hard rule Pack A (AGENTS.md maintenu à 15 lignes par condensation, reminder 560 chars mesurés), wiring des 4 skills (16 fichiers, parité Claude/Codex vérifiée par diff), docs. Preuves : check-shims PASS, test-agents-md-self-sufficient PASS, check-feature-docs --strict PASS, check-dogfood-drift PASS, smoke complet PASS (étapes [3/28] et i18n [23/28] incluses), measure-context-size exécuté.
 
