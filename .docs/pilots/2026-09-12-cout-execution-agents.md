@@ -104,10 +104,10 @@ Elle sert de lot de référence Claude, pas de mesure du chantier Bobv3.
 | C7 | Invalidation explicite des preuves : `executed-and-verified` reste valable tant que le delta couvert n'a pas bougé | review | workflow | docs (`evidence-discipline`) | clause présente ; reprise par B3 |
 | C8 | Dédoublonner le condensé entre `AGENTS.md` et l'output style | dropped | — | dropped | mesuré à ~0,06 $ par lot : hygiène, pas levier |
 | C9 | Cache des résultats de checks dans `aic ship` | dropped | — | dropped | 23 s / 2 738 caractères : coût négligeable |
-| B1 | Sortir le navigateur du coordinateur (`bobv3-migrate-menu` § navigateur partagé) | triage | hors ai_context | handoff bob-cadrage | caractères `js` dans le thread coordinateur |
+| B1 | Sortir le navigateur du coordinateur (`bobv3-migrate-menu` § navigateur partagé) | handoff | hors ai_context | handoff bob-cadrage | caractères `js` dans le thread coordinateur |
 | B2 | Réduire le chargement à froid par sous-agent : `AGENTS.md` 1,8 k + `.ai/index.md` 6,5 k + skill canonique 20,1 k + `browser-parity.md` 9,7 k ≈ 10 k tokens × 28 agents | triage | hors ai_context | handoff ticketing.apps | préfixe froid du premier appel d'un sous-agent |
-| B3 | Remplacer la re-vérification systématique du coordinateur par C7 | triage | hors ai_context | handoff bob-cadrage | appels `exec` du coordinateur par page migrée |
-| B4 | Réglages modèle/effort : barreau bas pour les délégués, `ultra`/`max` réservés | triage | hors ai_context | manual | distribution modèle/effort d'un lot suivant |
+| B3 | Remplacer la re-vérification systématique du coordinateur par C7 | handoff | hors ai_context | handoff bob-cadrage | appels `exec` du coordinateur par page migrée |
+| B4 | Réglages modèle/effort : barreau bas pour les délégués, `ultra`/`max` réservés | handoff | hors ai_context | manual | distribution modèle/effort d'un lot suivant |
 | B5 | Politique d'approbation du mode autonome (M1) | triage | hors ai_context | manual + C4 | évaluations automatiques pour 100 actions |
 
 Statuts : `inbox`, `triage`, `validated`, `blocked`, `handoff`, `doing`, `review`, `done`, `dropped`.
@@ -137,6 +137,7 @@ Question à traiter maintenant :
 | 2026-09-12 | C2 | Deux tables (modèle, niveau), délégué un cran sous le coordinateur, `max`/`ultra` réservés | Réglage haut partout : coordinateur et 36 délégués à `max` côté Claude, `high` global + `ultra` sur 54 tours côté Codex ; rien n'arbitrait le niveau | Livré dans `workflow/agent-behavior` ; révision routée sur `ecosystem-usage-watch` |
 | 2026-09-12 | C6 | Scripts promus sous `.ai/scripts/` + miroirs template, routés `aic usage-claude`/`usage-codex` (niveau interne) | Outil déjà écrit et vérifié dans le scratchpad de session, disparaissait à sa fermeture ; c'est exactement le leading indicator de `product/agent-efficacy-benchmark` | Livré ; distinction tracée entre l'outil de mesure générique et le protocole avec/sans ai_context de `tests/bench/`, non livré |
 | 2026-09-12 | C3, C5, C7 | Bornage des sorties dans le Pack A et le reminder ; sections Briefing et Relecture dans `subagent-contract` ; § Réutilisation d'une preuve dans `evidence-discipline` | Trois faces du même mécanisme : limiter ce qui entre dans le contexte du coordinateur et ne pas repayer ce qui est déjà prouvé | Livrés ; C3 coûte +133 caractères par tour (1606 → 1739), amorti au premier dump évité |
+| 2026-09-12 | B1, B3, B4 | Transmis à bob-cadrage | Rétro Stade côté consommateur : navigateur tenu par un worker dédié, re-vérification remplacée par l'invalidation sélective (C7), délégués un cran sous le coordinateur ; règles écrites dans le skill, preuve live attendue sur la prochaine migration | B2 reste à transmettre à ticketing.apps ; B5 attend C4 |
 | 2026-09-12 | skills | Aucun nouveau skill | B0 gèle le méta-process ; les items sont des règles ou de l'outillage, pas des points d'entrée conversationnels | Réexaminer seulement si C4/B5 devient un protocole rejoué |
 
 ## Handoffs
@@ -145,9 +146,9 @@ Question à traiter maintenant :
 HANDOFF
   from_scope: workflow
   to_scope: hors ai_context (bob-cadrage, ticketing.apps)
-  status: proposé, non confirmé
+  status: B1, B3, B4 transmis à bob-cadrage le 2026-09-12 (fiche workflow/bobv3-migration-browser-parity, skill bobv3-migrate-feature, règles écrites non mesurées) ; B2 à transmettre à ticketing.apps ; B5 en triage
   files_touched: []
-  pending: [B1, B2, B3, B4, B5]
+  pending: [B2, B5]
   risks: ["M1 et M2 portent le poids le plus lourd du lot Codex et ne sont pas gouvernés par le framework"]
 ```
 

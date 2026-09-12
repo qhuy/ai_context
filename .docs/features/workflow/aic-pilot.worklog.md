@@ -315,3 +315,8 @@
 - Rétrospective Stade (ticketing.apps) : `features-search.sh "audit rétrospective post-mortem incident"` ne renvoyait aucune fiche, et aucun skill ne nommait la distinction règle absente / existante non appliquée / appliquée mais insuffisante / cause non démontrée. `aic-pilot` couvre déjà l'audit général et le registre durable ; un skill `aic-retro` séparé est refusé (B0, décision « aucun nouveau skill » du registre `2026-09-12-cout-execution-agents`).
 - Édit des quatre copies du workflow : signal « rétrospective ou post-mortem d'une tâche terminée » (reconstruire depuis les preuves, ne pas modifier le produit audité) ; grille de classification à quatre classes dans « Challenger » ; chiffres de consommation seulement avec la télémétrie (`aic usage-claude` / `usage-codex`), sinon compter des événements.
 - Fiche : `keywords:` rétrospective / post-mortem / cause non démontrée ajoutés pour la retrouvabilité par intention. Template de registre inchangé (la colonne « Preuve attendue » porte la classe).
+
+## 2026-09-12 — pilote coût d'exécution : B1, B3, B4 transmis
+
+- Registre `2026-09-12-cout-execution-agents` : B1, B3, B4 passent de `triage` à `handoff`, bloc HANDOFF et décision actée mis à jour. Absorbés côté bob-cadrage dans le skill `bobv3-migrate-feature` (navigateur tenu par un worker dédié, invalidation sélective à la place de la re-vérification, délégué un cran sous le coordinateur) — règles écrites, preuve live attendue sur la prochaine migration. B2 reste à transmettre à ticketing.apps ; B5 attend C4.
+- Une première application de cette mise à jour a été perdue entre deux sessions concurrentes sur ce checkout (commit `d4cb38d` sans le pilote) ; réappliquée après relecture de `git status`.
