@@ -99,15 +99,20 @@ if [[ "$group" -eq 0 ]]; then
   exit 0
 fi
 
-declare -A bucket_files
+# Regroupement sans tableau associatif : bash 3.2 (macOS par défaut) n'a pas
+# `declare -A`. Paires "source<TAB>fichier", puis un passage par source triée.
+pairs=""
 for f in "${files[@]}"; do
   src=$(head -1 "$f" 2>/dev/null | jq -r '.payload.thread_source // "inconnu"' 2>/dev/null)
-  bucket_files["$src"]+="$f"$'\n'
+  pairs+="${src:-inconnu}"$'\t'"$f"$'\n'
 done
-for src in "${!bucket_files[@]}"; do
+while IFS= read -r src; do
+  [[ -z "$src" ]] && continue
   echo "=== thread_source=$src"
-  # shellcheck disable=SC2206
-  bfiles=(${bucket_files[$src]})
+  bfiles=()
+  while IFS=$'\t' read -r s f; do
+    [[ "$s" == "$src" ]] && bfiles+=("$f")
+  done <<< "$pairs"
   one_bucket "${bfiles[@]}"
   echo
-done
+done <<< "$(printf '%s' "$pairs" | cut -f1 | sort -u)"

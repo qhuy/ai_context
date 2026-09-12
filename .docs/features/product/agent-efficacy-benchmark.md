@@ -15,6 +15,7 @@ touches:
   - .ai/scripts/codex-usage.sh
   - template/.ai/scripts/usage-report.sh.jinja
   - template/.ai/scripts/codex-usage.sh.jinja
+  - tests/unit/test-codex-usage-group-by-source.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md

@@ -216,3 +216,13 @@
 - Pas de bump de version : convention du dépôt (`project-versioning-model`), aucun bump automatique après un `feat:` — la version est un geste de release séparé.
 - Fiche laissée en `done`, patron du 2026-08-08 sur `evidence-discipline` : l'outil est livré et vérifié, seule sa mise en œuvre dans `tests/bench/` (protocole avec/sans ai_context) resterait à faire si un run est relancé — notée au `resume_hint`, hors périmètre de ce lot.
 - Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `tests/unit/test-surface-manifest.sh`.
+
+## 2026-09-12 — fix : `codex-usage.sh --group-by-source` portable bash 3.2
+
+- HANDOFF `workflow → product` exécuté sur autorisation globale de l'utilisateur (« vas jusqu'au bout, ne demande plus de validation »), pendant la rétrospective de la migration Stade.
+- Constat : `bash .ai/scripts/codex-usage.sh --group-by-source <30 rollouts>` échouait sous le bash par défaut de macOS (3.2.57) — `line 102: declare: -A: invalid option` puis `user: unbound variable`. Le script promu le matin même (`577b74c`) n'avait été vérifié que dans un shell disposant des tableaux associatifs ; aucun test unitaire ne le couvrait.
+- Édit runtime + miroir template : regroupement par paires `source<TAB>fichier` et boucle par source triée, sans `declare -A` ; un seul `${#…}` reste échappé en `{% raw %}` dans le miroir (inchangé).
+- Test : `tests/unit/test-codex-usage-group-by-source.sh` — trois rollouts synthétiques (1 `user`, 2 `subagent`), buckets et compteurs exacts, exécuté sous le bash du système.
+- Vérification réelle : rejeu sur les 30 rollouts Codex de la session Stade, résultats à rapprocher du calcul `jq` direct de la rétrospective.
+- Rapprochement fait : le calcul `jq` direct de la rétrospective (dernier `event_msg/token_count.total_token_usage` par rollout) donnait 51,09 M d'entrée pour le coordinateur ; `codex-usage.sh` (somme des `token_usage_record`, dédup `response_id`) donne 367,74 M, égal au `thread_token_usage` final du rollout (écart +0,00 %). `token_count.total_token_usage` ne se remet pas à zéro à la compaction (10 708 070 avant et après la première) : il ne représente pas le cumul du thread et ne doit pas servir de mesure. Seule la méthode du script fait foi.
+- Limite affichée : la ligne « ecart somme/cumul » n'a de sens que pour un bucket à un seul rollout (le cumul est le max d'un rollout, la somme porte sur tous) ; sur les buckets `subagent`/`guardian_review` multi-rollouts elle affiche +200 à +280 %.
