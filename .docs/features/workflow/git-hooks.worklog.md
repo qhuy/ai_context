@@ -58,3 +58,14 @@
 - Tests : `tests/unit/test-pre-commit-worklog-stage.sh` étendu (fiche résiduelle non re-stagée, annonces stderr) ; `tests/unit/test-check-commit-perimeter.sh` créé. Les deux PASS.
 - Câblage : étape 6 d'`aic-ship` (4 copies) — capturer `git diff --cached --name-only` avant le commit, lancer le contrôle après.
 - Next : preuve live sur un commit réel ; retour à `done` après `aic-ship`.
+
+## 2026-09-12 13:15 — preuve live + DONE
+
+- Preuve live exécutée en worktree isolée (branch test/git-hooks-proof, commit 66a912a).
+- Scénario : fichier `scripts/proof/test-perimeter-extra.sh` entrant dans un commit sans être déclaré en `touches:` de sa fiche (`touches_shared:` seulement).
+- Résultat :
+  - Commit réussi (hook pre-commit ne bloque jamais, exit 0 garanti).
+  - `check-commit-perimeter.sh --expected <liste-strict> --commit HEAD` détecte et signale exactement le fichier out-of-scope avec `❌ hors périmètre prévu (1)`.
+  - Similaire au cas réel Stade 140bb779c (webhook-ticket-*.json scope:back entrés dans un commit scope:front).
+- Usage : `aic-ship` étape 6 capture le périmètre avant commit, lance le contrôle après. Non bloquant (exit 1 = fichier trouvé, exit 0 = OK).
+- Statut : **fiche passée à DONE**. Preuve live suffisante ; règle appliquée et insuffisance documentée (détecteur checkout-partagé reste À-faire, hors périmètre).

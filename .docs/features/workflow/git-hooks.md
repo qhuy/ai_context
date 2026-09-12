@@ -18,11 +18,11 @@ touches:
 touches_shared:
   - template/.ai/scripts/check-commit-features.sh.jinja
 progress:
-  phase: review
-  step: "pre-commit borné aux features du commit et annonce ses re-stages ; check-commit-perimeter.sh livré avec test ; étape post-commit câblée dans aic-ship"
+  phase: done
+  step: "preuve live 2026-09-12 : commit 66a912a en worktree test/git-hooks-proof démontre que check-commit-perimeter.sh détecte un fichier entré hors touches: déclarés ; comportement de passe-partout du hook pré-commit confirmé"
   blockers: []
-  resume_hint: "preuve live attendue : un commit réel où l'annonce stderr ou check-commit-perimeter révèle un fichier entré hors intention (cas Stade 140bb779c) ; puis aic-ship et retour à done"
-  updated: 2026-09-12
+  resume_hint: "DONE : fiche clôturée après preuve. Limites restantes : détecteur checkout-partagé (hors périmètre), items B1–B5 du registre pilot (attente transmission)"
+  updated: 2026-09-12T13:15Z
 type: feature
 keywords:
   - activer via core.hooksPath
