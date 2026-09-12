@@ -2,7 +2,7 @@
 id: git-hooks
 scope: workflow
 title: Git hooks (commit-msg + post-checkout + pre-commit)
-status: active
+status: done
 depends_on:
   - core/feature-mesh
   - core/feature-index-cache
