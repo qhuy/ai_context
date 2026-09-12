@@ -309,3 +309,9 @@
 ## 2026-09-12 — couverture incidente (registre coût d'exécution, C6 clôture)
 
 - Registre `.docs/pilots/2026-09-12-cout-execution-agents.md` : item C6 passé en `review`, HANDOFF workflow → core + product marqué exécuté et confirmé. Les sept items du framework (C1 à C7) sont désormais tous livrés ; seule la preuve live en usage réel reste ouverte pour chacun. Aucun changement du skill, de sa procédure ou du template de registre.
+
+## 2026-09-12 — mode rétrospective
+
+- Rétrospective Stade (ticketing.apps) : `features-search.sh "audit rétrospective post-mortem incident"` ne renvoyait aucune fiche, et aucun skill ne nommait la distinction règle absente / existante non appliquée / appliquée mais insuffisante / cause non démontrée. `aic-pilot` couvre déjà l'audit général et le registre durable ; un skill `aic-retro` séparé est refusé (B0, décision « aucun nouveau skill » du registre `2026-09-12-cout-execution-agents`).
+- Édit des quatre copies du workflow : signal « rétrospective ou post-mortem d'une tâche terminée » (reconstruire depuis les preuves, ne pas modifier le produit audité) ; grille de classification à quatre classes dans « Challenger » ; chiffres de consommation seulement avec la télémétrie (`aic usage-claude` / `usage-codex`), sinon compter des événements.
+- Fiche : `keywords:` rétrospective / post-mortem / cause non démontrée ajoutés pour la retrouvabilité par intention. Template de registre inchangé (la colonne « Preuve attendue » porte la classe).

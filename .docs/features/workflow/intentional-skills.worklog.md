@@ -248,3 +248,9 @@
 - Les formats de message des workflows deviennent des repères adaptatifs ; les champs des plans, fiches et rapports restent disponibles dans les artefacts durables.
 - Questionnement séquentiel et expliqué, vocabulaire courant, préconisation du modèle et accord go/OK repris du contrat commun. Aucun changement du catalogue public, des conditions de validation ou des permissions.
 - Validation portée par workflow/agent-behavior : parité Claude/Codex, rendu Copier et gate documentaire.
+
+## 2026-09-12 — aic-ship : contrôle du périmètre réel après commit
+
+- Rétrospective Stade (ticketing.apps `140bb779c` → `969cce35c`) : le skill s'arrêtait à la proposition de commit ; rien ne comparait ensuite le périmètre stagé avant le commit et le périmètre commité après les hooks.
+- Édit : étape 6 ajoutée aux quatre copies (`.claude/skills/aic-ship/workflow.md`, `.agents/skills/aic-ship/workflow.md`, miroirs `template/**/workflow.md.jinja`) — capture `git diff --cached --name-only` juste avant `git commit`, puis `bash .ai/scripts/check-commit-perimeter.sh --expected <liste> --commit HEAD` ; tout écart hors intention se corrige avant push, jamais en silence.
+- Surface publique inchangée (aucun skill ajouté) ; script et test portés par `workflow/git-hooks`.

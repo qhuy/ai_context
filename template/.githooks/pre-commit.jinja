@@ -13,8 +13,8 @@
 #      auto-progress.sh (seulement si le trace est vide/absent — on ne
 #      clobbe pas un trace Claude déjà consommé).
 #   3. Invoque `auto-progress.sh`.
-#   4. Re-stage les fiches modifiées ; un worklog n'est re-stagé que si sa
-#      feature est couverte par un fichier stagé dans ce commit.
+#   4. Re-stage fiche et worklog des seules features couvertes par un fichier
+#      stagé dans ce commit, et annonce chaque re-stage sur stderr.
 #
 # Non bloquant : toute erreur → exit 0 (on ne casse jamais un commit humain).
 
@@ -73,20 +73,28 @@ features_touched=$(jq -rs 'group_by(.feature) | .[] | .[0].feature' "$trace_file
 # Invoque le script partagé (snapshot + awk patch frontmatter + append worklog + rebuild index + vide trace)
 bash "$progress_script" >/dev/null 2>&1 || true
 
-# Re-stage les fiches modifiées. Un worklog n'est re-stagé que si sa feature
-# est couverte par un fichier stagé dans CE commit (évite d'embarquer un
-# historique hors intention issu d'un trace résiduel d'une session interrompue).
+# Re-stage fiche et worklog uniquement pour les features couvertes par un fichier
+# stagé dans CE commit. Une trace résiduelle d'une session interrompue peut faire
+# basculer une fiche dans le working tree, mais n'entre pas dans un commit qui ne
+# la concerne pas. Chaque re-stage est annoncé sur stderr : le commit n'embarque
+# jamais un fichier en silence.
+restage() {
+  local path="$1" why="$2" st
+  [[ -f "$path" ]] || return 0
+  st=$(git status --porcelain --untracked-files=all -- "$path" 2>/dev/null | cut -c1-2)
+  [[ -z "$st" || "${st:1:1}" == " " ]] && return 0
+  git add -- "$path" 2>/dev/null || return 0
+  echo "ai_context pre-commit : re-stage $path ($why)" >&2
+}
+
 while IFS= read -r key; do
   [[ -z "$key" ]] && continue
-  scope="${key%%/*}"
+  printf '%s\n' "$current_features" | grep -Fx -- "$key" >/dev/null 2>&1 || continue
   id="${key##*/}"
   fiche_path=$(jq -r --arg k "$key" '.features[] | select(.scope + "/" + .id == $k) | .path' "$index_file" 2>/dev/null)
   [[ -z "$fiche_path" ]] && continue
-  worklog_path="$(dirname "$fiche_path")/$id.worklog.md"
-  git add -- "$fiche_path" 2>/dev/null || true
-  if printf '%s\n' "$current_features" | grep -Fx -- "$key" >/dev/null 2>&1; then
-    git add -- "$worklog_path" 2>/dev/null || true
-  fi
+  restage "$fiche_path" "$key"
+  restage "$(dirname "$fiche_path")/$id.worklog.md" "$key"
 done <<< "$features_touched"
 
 exit 0

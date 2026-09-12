@@ -57,7 +57,7 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "discipline de preuve livrée : contrat (dont § Chiffres publiés et § Réutilisation d'une preuve) + hard rule Pack A (FR/EN) + wiring des 4 skills d'analyse"
+  step: "discipline de preuve livrée : contrat (dont § Chiffres publiés et § Réutilisation d'une preuve, précisé le 2026-09-12 : gate rejouée, preuves d'exécution réutilisables au DONE, registre à trois champs) + hard rule Pack A (FR/EN) + wiring des 4 skills d'analyse"
   blockers: []
   resume_hint: "aucune action immédiate ; phase 2 éventuelle = evidence des analyses dans QUALITY_GATE.md ; preuve live attendue d'une preuve réutilisée avec son périmètre puis invalidée par un changement (registre pilot 2026-09-12-cout-execution-agents, item C7)"
   updated: 2026-09-12

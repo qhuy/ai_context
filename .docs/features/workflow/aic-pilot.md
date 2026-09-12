@@ -42,6 +42,11 @@ keywords:
   - débrayage depuis aic-frame
   - statuts inbox triage doing
   - backlog fourre-tout à éviter
+  - rétrospective d'une tâche terminée
+  - post-mortem d'une session longue
+  - cause non démontrée
+  - règle absente ou règle non appliquée
+  - reconstruire une tâche depuis ses preuves
 external_refs: {}
 doc:
   level: full
@@ -54,10 +59,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "skill aic-pilot, débrayage aic-frame et registres pilots livrés et validés"
+  step: "skill aic-pilot, débrayage aic-frame et registres pilots livrés ; mode rétrospective (signal + grille à quatre classes) ajouté le 2026-09-12"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat de pilotage transverse ou le format des registres pilots change"
-  updated: 2026-07-03
+  resume_hint: "aucune action immédiate ; preuve live attendue d'une rétrospective classant ses constats avec la grille ; rouvrir si le contrat de pilotage ou le format des registres change"
+  updated: 2026-09-12
 ---
 
 # Skill aic-pilot pour pilotage transverse et suivi d'audit

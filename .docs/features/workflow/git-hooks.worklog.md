@@ -48,3 +48,13 @@
 ## 2026-07-16 — HANDOFF gate commit
 - Le template `check-commit-features.sh.jinja` devient une dépendance partagée ; son propriétaire direct reste `quality/doc-freshness`.
 - Le contrat des hooks Git reste inchangé : le commit-msg exécute toujours le même checker et la freshness stricte.
+
+## 2026-09-12 — réouverture : re-stage borné et annoncé, contrôle du périmètre commité
+
+- Origine : rétrospective de la migration Stade (ticketing.apps). Le commit initial `140bb779c` embarquait `docs/features/back/webhook-ticket-food-beverage-mirror-reception.{md,worklog.md}` (2 fichiers, 318 insertions, hors périmètre) ; réécrit en `969cce35c` trois minutes plus tard. Cause non démontrée : la trace `.ai/.session-edits.flushed` est vidée par `auto-progress.sh` (ligne 167), il ne reste aucune preuve de ce que le hook a re-stagé.
+- Lecture du hook avant correctif : `git add -- "$fiche_path"` s'appliquait à toute feature de la trace (résiduelle comprise), sans annonce ; seul le worklog était borné à `current_features`. Le hook seul n'explique pas l'entrée du worklog webhook (aucun fichier stagé ne matchait ses `touches:`).
+- Édits : `.githooks/pre-commit` + `template/.githooks/pre-commit.jinja` — fonction `restage` : re-stage fiche et worklog des seules features de `current_features`, annonce `ai_context pre-commit : re-stage <chemin> (<scope/id>)` sur stderr quand le worktree diffère de l'index.
+- Nouveau `.ai/scripts/check-commit-perimeter.sh` (+ miroir `.sh.jinja` identique, aucun `${#`) : `--expected FILE|-` (chemins/globs, sémantique `path_matches_touch`), `--staged` ou `--commit REV` ; hors liste → exit 1.
+- Tests : `tests/unit/test-pre-commit-worklog-stage.sh` étendu (fiche résiduelle non re-stagée, annonces stderr) ; `tests/unit/test-check-commit-perimeter.sh` créé. Les deux PASS.
+- Câblage : étape 6 d'`aic-ship` (4 copies) — capturer `git diff --cached --name-only` avant le commit, lancer le contrôle après.
+- Next : preuve live sur un commit réel ; retour à `done` après `aic-ship`.

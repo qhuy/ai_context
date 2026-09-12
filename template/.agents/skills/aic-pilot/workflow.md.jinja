@@ -36,6 +36,7 @@ Basculer vers `aic-pilot` quand au moins un signal fort est présent :
 - demande cross-scope ou risque de créer une fiche feature globale ;
 - besoin explicite de ne rien oublier, de suivre les validations, ou de jouer un rôle chef de projet ;
 - `aic-frame` détecte que le cadrage ne peut pas tenir dans une seule intention livrable.
+- rétrospective ou post-mortem d'une tâche terminée : reconstruire ce qui s'est passé depuis les preuves (fiche, worklog, commits, rapports de gate, transcripts) et en tirer des améliorations du framework ou du process, sans modifier le produit audité.
 
 ## PHASES
 
@@ -60,6 +61,15 @@ Challenger avant d'accepter un item :
 - Quelle preuve permet de dire "fait" ?
 - Faut-il refuser, fusionner, reporter ou splitter ?
 - Le coût de suivi dépasse-t-il la valeur ?
+
+En rétrospective, chaque constat porte l'une de ces quatre classes, jamais un mélange :
+
+- **règle absente** : aucune règle ni outil ne couvrait le cas ;
+- **règle existante non appliquée** : la règle existait au moment des faits (vérifier sa date et la version consommée) et n'a pas été suivie ;
+- **règle appliquée mais insuffisante** : suivie, sans empêcher le constat ;
+- **incident sans cause démontrée** : écrire « Cause non démontrée » ; une capacité qui *aurait pu* produire l'incident n'est pas sa cause.
+
+Un chiffre de consommation ne se publie qu'avec la télémétrie de la session (`aic usage-claude`, `aic usage-codex`) ; sinon compter des événements (appels, relectures, compactions), pas des tokens.
 
 ### 3. Question active unique
 

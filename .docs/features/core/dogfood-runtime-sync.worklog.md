@@ -735,3 +735,11 @@
 ## 2026-09-12 08:50 — auto
 - Fichiers modifiés :
   - .ai/scripts/aic.sh
+
+## 2026-09-12 — cross-ref sans impact sur cette feature (rétrospective Stade)
+- Surfaces dogfoodées éditées par `workflow/git-hooks`, `workflow/intentional-skills`, `workflow/aic-pilot` et `workflow/evidence-discipline` : `.githooks/pre-commit`, `.ai/scripts/check-commit-perimeter.sh` (nouveau), skills `aic-ship` et `aic-pilot`, `.ai/workflows/evidence-discipline.md`, chacun avec son miroir template identique. Aucun changement du contrat dogfood-update / check-dogfood-drift.
+
+## 2026-09-12 09:38 — auto
+- Fichiers modifiés :
+  - .ai/scripts/check-commit-perimeter.sh
+  - .githooks/pre-commit

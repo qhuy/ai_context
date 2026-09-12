@@ -45,3 +45,9 @@
 - Ni `.ai/reminder.md` ni `AGENTS.md` ne changent pour cet item : la réutilisation est une règle de contrat, pas une hard rule par tour.
 - Écarté et tracé : un cache mécanique de résultats de checks — mesuré sans intérêt dans ce dépôt (`aic ship` : 23 s, 2 738 caractères de sortie), et un cache faux est plus dangereux qu'une re-exécution lente.
 - Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`.
+
+## 2026-09-12 — réutilisation au DONE précisée, registre à trois champs
+
+- Rétrospective Stade : le gate final (`quality-r31-final-20260912.md`, 08:25) a réutilisé build et tests R27/R28 pour un DONE, en mode économe demandé par l'utilisateur ; la ligne « Pas pour un DONE : la quality gate se rejoue » (08:38, absente de la copie v1.4.0 du consommateur) pouvait se lire comme l'interdiction de cette pratique.
+- Édit runtime + template : la ligne distingue les checks déterministes de la gate (toujours rejoués) des preuves d'exécution antérieures (réutilisables au DONE si périmètre nommé et non invalidé, citées avec périmètre, date, commande). Ajout : une preuve réutilisée se consigne avec trois champs — ce qu'elle prouve, le périmètre couvert, ce qui l'invalide — et se relit après reprise ou compaction plutôt que d'être rejouée par principe.
+- Aucune nouvelle hard rule par tour ; contrat seulement.

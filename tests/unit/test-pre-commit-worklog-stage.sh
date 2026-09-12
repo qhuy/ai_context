@@ -5,8 +5,8 @@
 # bascule de phase ; son worklog (créé ou complété par auto-progress.sh) DOIT
 # être re-stagé, sinon la bascule ne serait jamais committée automatiquement.
 # Cas résiduel : une trace laissée par une session interrompue (feature dont
-# AUCUN fichier n'est stagé dans ce commit) ne doit pas embarquer son worklog
-# hors intention.
+# AUCUN fichier n'est stagé dans ce commit) ne doit embarquer ni sa fiche ni son
+# worklog hors intention. Chaque re-stage effectif est annoncé sur stderr.
 
 set -euo pipefail
 
@@ -87,7 +87,7 @@ printf 'seed\n' > "$tmp/src/other.ts"
   jq -nc --arg feature "back/otherfeat" --arg file "src/other.ts" --arg ts "2026-07-01T00:00:00Z" \
     '{feature: $feature, file: $file, ts: $ts}' > .ai/.session-edits.flushed
 
-  .githooks/pre-commit
+  hook_err="$(.githooks/pre-commit 2>&1 >/dev/null)"
 
   git diff --cached --name-only | grep -Fx 'src/app.ts' >/dev/null \
     || fail "src/app.ts doit rester staged"
@@ -98,6 +98,18 @@ printf 'seed\n' > "$tmp/src/other.ts"
 
   if git diff --cached --name-only | grep -Fx '.docs/features/back/otherfeat.worklog.md' >/dev/null; then
     fail "le worklog d'une trace résiduelle (feature non touchée par ce commit) ne doit pas être embarqué hors intention"
+  fi
+  if git diff --cached --name-only | grep -Fx '.docs/features/back/otherfeat.md' >/dev/null; then
+    fail "la fiche d'une trace résiduelle (feature non touchée par ce commit) ne doit pas être embarquée hors intention"
+  fi
+
+  # Chaque re-stage est annoncé : un commit n'embarque jamais un fichier en silence.
+  grep -F 're-stage .docs/features/back/specfeat.md (back/specfeat)' <<< "$hook_err" >/dev/null \
+    || fail "le re-stage de la fiche doit être annoncé sur stderr : $hook_err"
+  grep -F 're-stage .docs/features/back/specfeat.worklog.md' <<< "$hook_err" >/dev/null \
+    || fail "le re-stage du worklog doit être annoncé sur stderr : $hook_err"
+  if grep -F 'otherfeat' <<< "$hook_err" >/dev/null; then
+    fail "aucune annonce pour la feature résiduelle non re-stagée : $hook_err"
   fi
 )
 

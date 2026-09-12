@@ -16,6 +16,7 @@
 3. Exécuter les tests ciblés pertinents si l'utilisateur ne les a pas déjà fournis.
 4. Produire un verdict `GO` ou `NO-GO`.
 5. Si `GO`, proposer un message de commit en français. Attendre confirmation avant `git commit` ou `git push`.
+6. Juste avant le `git commit` confirmé, capturer le périmètre prévu : `git diff --cached --name-only > <liste>`. Après le commit, comparer au périmètre réel : `bash .ai/scripts/check-commit-perimeter.sh --expected <liste> --commit HEAD`. Tout fichier entré hors liste (re-stage d'un hook, fichier d'une autre tâche sur un checkout partagé) est annoncé ; s'il est hors intention, le retirer par un nouveau commit ou un amend avant tout push, jamais en silence.
 
 ## Restitution
 

@@ -38,10 +38,15 @@ autant que la première fois et n'apporte rien de plus.
 |---|---|
 | **Périmètre nommé** | réutiliser une preuve suppose de dire ce qu'elle couvre : chemins, commit ou périmètre exact. Une preuve sans périmètre ne se réutilise pas. |
 | **Invalidation explicite** | dès qu'un de ces chemins change, la preuve est périmée et se rejoue. Le doute sur le périmètre vaut invalidation. |
-| **Pas pour un DONE** | la quality gate se rejoue avant DONE, même si rien n'a bougé depuis le dernier passage. |
+| **Pas pour la gate d'un DONE** | les checks déterministes de la quality gate (`.ai/workflows/quality-gate.md`) se rejouent avant DONE, même si rien n'a bougé. Une preuve d'exécution antérieure (build, tests, parcours) reste réutilisable au DONE aux deux conditions ci-dessus, citée avec son périmètre, sa date et sa commande. |
 
 Une preuve héritée d'un autre agent se réutilise aux mêmes conditions, avec sa
 date et sa commande : la règle de provenance ci-dessus ne change pas.
+
+Une preuve réutilisée se consigne avec trois champs : ce qu'elle prouve, le
+périmètre qu'elle couvre (chemins ou commit) et ce qui l'invalide. Une preuve
+sans ces trois champs se rejoue. Après une reprise ou une compaction de
+contexte, relire ce registre plutôt que de rejouer par principe.
 
 ## Application
 

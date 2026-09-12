@@ -2,7 +2,7 @@
 id: git-hooks
 scope: workflow
 title: Git hooks (commit-msg + post-checkout + pre-commit)
-status: done
+status: active
 depends_on:
   - core/feature-mesh
   - core/feature-index-cache
@@ -10,16 +10,19 @@ depends_on:
 touches:
   - template/.githooks/**
   - .githooks/**
+  - .ai/scripts/check-commit-perimeter.sh
+  - template/.ai/scripts/check-commit-perimeter.sh.jinja
   - tests/unit/test-check-commit-features-relevance.sh
   - tests/unit/test-pre-commit-worklog-stage.sh
+  - tests/unit/test-check-commit-perimeter.sh
 touches_shared:
   - template/.ai/scripts/check-commit-features.sh.jinja
 progress:
-  phase: done
-  step: "hooks commit-msg/post-checkout/pre-commit livrés ; assertion pre-commit spec->implement couverte par le smoke"
+  phase: review
+  step: "pre-commit borné aux features du commit et annonce ses re-stages ; check-commit-perimeter.sh livré avec test ; étape post-commit câblée dans aic-ship"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat des hooks Git ou la convergence pre-commit change"
-  updated: 2026-07-03
+  resume_hint: "preuve live attendue : un commit réel où l'annonce stderr ou check-commit-perimeter révèle un fichier entré hors intention (cas Stade 140bb779c) ; puis aic-ship et retour à done"
+  updated: 2026-09-12
 type: feature
 keywords:
   - activer via core.hooksPath
@@ -30,6 +33,11 @@ keywords:
   - ne bloque jamais le commit
   - contournement --no-verify
   - features_matching_path mutualisé
+  - fichier ajouté au commit sans le dire
+  - le hook a re-stagé une fiche d'une autre tâche
+  - comparer fichiers prévus stagés et commités
+  - contrôle du périmètre réel après commit
+  - checkout partagé entre plusieurs tâches
 ---
 
 # Git hooks
@@ -68,7 +76,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 
 - `commit-msg` : valide Conventional Commits ; si type `feat:`, exige qu'au moins un fichier `<docs_root>/features/**` soit touché par le commit.
 - `post-checkout` : rebuild de `.feature-index.json` (le mesh peut diverger entre branches).
-- `pre-commit` : **auto-progression universelle**. Dérive les features couvertes par les fichiers stagés, matérialise `.ai/.session-edits.flushed`, invoque `auto-progress.sh`, re-stage les fiches modifiées et ne re-stage un worklog que si sa feature est couverte par un fichier stagé dans ce commit (évite d'embarquer un historique hors intention issu d'un trace résiduel d'une session interrompue). Non bloquant (exit 0 garanti).
+- `pre-commit` : **auto-progression universelle**. Dérive les features couvertes par les fichiers stagés, matérialise `.ai/.session-edits.flushed`, invoque `auto-progress.sh`, puis re-stage fiche **et** worklog des seules features couvertes par un fichier stagé dans ce commit. Une trace résiduelle d'une session interrompue peut faire basculer une fiche dans le working tree, mais n'entre pas dans un commit qui ne la concerne pas. Chaque re-stage effectif est annoncé sur stderr (`ai_context pre-commit : re-stage <chemin> (<scope/id>)`). Non bloquant (exit 0 garanti).
+- `check-commit-perimeter.sh` : compare une liste de chemins prévus (un chemin ou glob par ligne, sémantique `touches:`) au périmètre réellement stagé (`--staged`) ou commité (`--commit REV`, défaut `HEAD`). Fichier présent hors liste → ❌ exit 1 ; chemin exact attendu absent → ⚠️ informatif. Lecture seule. `aic-ship` capture `git diff --cached --name-only` juste avant le commit et lance ce contrôle juste après.
 - Activation : `git config core.hooksPath .githooks && chmod +x .githooks/*` (étape 2 du `_message_after_copy`).
 
 ## Contrats
@@ -78,6 +87,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `pre-commit` **ne bloque jamais** un commit : toute erreur interne (absence d'index, jq manquant, pattern non résolu) → exit 0 silencieux.
 - Langue du message imposée par `commit_language` (fr/en).
 - Idempotence : si le hook Claude `Stop` a déjà auto-progressé dans le même tour, `.session-edits.flushed` est vide ou les phases sont déjà basculées → `pre-commit` est un no-op.
+- `pre-commit` n'ajoute jamais un fichier au commit en silence : tout re-stage est annoncé sur stderr, et seul un fichier d'une feature couverte par un fichier stagé dans ce commit peut être re-stagé.
+- `check-commit-perimeter.sh` est en lecture seule et n'a d'autorité que sur la liste qu'on lui passe : il n'infère pas le périmètre depuis les fiches.
 
 ## Décisions
 
@@ -85,6 +96,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `pre-commit` **non bloquant par construction** : il améliore l'état du mesh sans jamais empêcher un commit, donc une défaillance d'outillage ne casse pas le flux de l'utilisateur.
 - Garde `feat:` **bloquante** mais types `chore`/`docs`/`fix` **non bloquants** (simple warning hors Conventional) : on force la doc là où elle est due sans freiner le travail courant.
 - Sémantique de matching factorisée dans `_lib.sh` plutôt que dupliquée : une seule source de vérité partagée avec les hooks Claude évite les divergences.
+- **2026-09-12** — Re-stage borné et annoncé plutôt qu'un journal d'état : `auto-progress.sh` vide la trace après usage (idempotence), donc aucune preuve ne subsiste après le commit de ce que le hook a ajouté. Une ligne stderr au moment du commit et un contrôle post-commit sur la liste prévue rendent l'écart visible sans nouveau fichier d'état ni règle par tour. La restriction du re-stage aux features du commit étend au fichier fiche la règle déjà posée pour le worklog (même raison : historique hors intention).
+- **2026-09-12** — Pas de hook `post-commit` : il ne pourrait pas connaître l'intention (la liste prévue) et ne s'exécute pas chez les agents sans `core.hooksPath`. Le contrôle vit dans `aic-ship`, qui tient la liste avant/après.
 
 ## Validation
 
@@ -92,6 +105,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - Smoke-test `pre-commit` : des fichiers stagés couvrant une feature en phase `spec` déclenchent la bascule `spec→implement` au `git commit`, fiche ET worklog re-stagés. Test unitaire : le worklog d'une feature touchée par un fichier stagé dans le commit est re-stagé ; le worklog d'une trace résiduelle (feature non touchée par ce commit) ne l'est pas.
 - Non-blocage `pre-commit` : un environnement sans `jq` ou sans `.feature-index.json` doit aboutir à exit 0 sans bloquer le commit.
 - Idempotence : un second `git commit` immédiat (phases déjà basculées) est un no-op.
+- `tests/unit/test-pre-commit-worklog-stage.sh` : la fiche d'une trace résiduelle n'est pas re-stagée ; chaque re-stage effectif est annoncé sur stderr ; aucune annonce pour la feature résiduelle.
+- `tests/unit/test-check-commit-perimeter.sh` : fichier hors liste → exit 1 et listé ; glob couvrant → exit 0 ; attendu absent → ⚠️ sans échec ; mode `--staged` avec liste sur stdin.
 
 Preuve de clôture 2026-07-03 :
 
@@ -115,3 +130,4 @@ Preuve de clôture 2026-07-03 :
 - 2026-05-03 : freshness documentaire rafraîchie après dogfood ; les contrats `commit-msg`, `post-checkout` et `pre-commit` restent inchangés.
 - **2026-06-28** — **dogfooding de l'enforcement** (Phase 0 / A2 du frame `2026-06-28-audit-strategique-remediation`). Le repo source avait `core.hooksPath=/dev/null` (moat désactivé chez lui) — incohérent avec la promesse « convergence universelle au commit » qu'il vend. Réactivation : `git config core.hooksPath .githooks` sur le clone mainteneur (config git locale, non versionnable). Décision : `doctor` signale déjà l'absence (warn + action explicite) ; **pas** de hard-fail en `--strict` car les clones CI n'ont jamais `core.hooksPath` défini → faux positif garanti. La garantie en CI reste portée par `quality/ci-guard` (rejoue `check-features`), pas par les hooks locaux. L'activation reste donc un geste local documenté (`_message_after_copy` étape 2 + README).
 - 2026-07-03 : DONE. Le smoke couvre la bascule pre-commit `spec -> implement`, snapshot history et idempotence.
+- **2026-09-12** — Réouverture (phase=review) après la rétrospective de la migration Stade (ticketing.apps, commit `140bb779c` réécrit en `969cce35c`) : deux documents d'une autre feature sont entrés dans le commit initial, cause non démontrée. Lecture du hook : il pouvait re-stager la fiche de toute feature présente dans la trace, résiduelle comprise, sans rien afficher. Correctif générique : re-stage borné aux features du commit + annonce stderr ; `check-commit-perimeter.sh` pour comparer prévu / stagé / commité ; étape post-commit dans `aic-ship`.
