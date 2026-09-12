@@ -201,3 +201,18 @@
   `test -f docs/benchmarks/runs/.gitkeep`,
   `bash tests/bench/run-bench.sh --self-check` et
   `bash tests/smoke-test.sh` terminent tous avec exit 0 (`smoke-test PASS`).
+
+## 2026-09-12 — C6 : outillage de mesure promu hors session
+
+- Origine : dernier item ouvert du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`, seul à exiger un HANDOFF (workflow → core + product) confirmé explicitement par l'utilisateur avant édition.
+- Deux scripts déjà écrits et validés dans la session (compteurs vérifiés contre les chiffres publiés au registre) promus depuis le scratchpad : `.ai/scripts/usage-report.sh` (Claude Code) et `.ai/scripts/codex-usage.sh` (Codex).
+- `usage-report.sh` : dédup par `requestId` en gardant le MAXIMUM des compteurs par requête — une même requête API écrit 2 à 3 lignes dans le transcript, et les lignes intermédiaires portent un `output_tokens` partiel (garder la première ligne sous-compte les sorties déléguées d'un facteur mesuré à 8,4). Reproduit à l'identique les chiffres du lot Claude déjà publiés : 683 requêtes réelles, facteur de sur-comptage ×3,02.
+- `codex-usage.sh` : convention OpenAI où `input_tokens` inclut `cached_input_tokens` (contraire de la convention Claude) — aucune dédup nécessaire, écart somme/cumul vérifié à +0,00 % sur un rollout réel. Option `--group-by-source` ajoutée pour isoler par `payload.thread_source` (utilisateur / sous-agent / évaluation automatique), reproduisant le classement qui a révélé le mécanisme M1 du registre (threads d'évaluation à cache froid).
+- Aucun tarif codé en dur dans les deux scripts : `--prices` prend un TSV fourni par l'appelant, absent par défaut (compteurs seuls).
+- Constat en cours de vérification, tracé et non corrigé silencieusement (evidence-discipline § Chiffres publiés, fraîcheur) : le rollout Codex re-testé pour valider `codex-usage.sh` (session `01a09067`) a grossi depuis sa première mesure dans cette session — 1614 → 2012 appels, 214 097 120 → 276 101 538 tokens d'entrée — parce qu'il s'agit d'une session Codex ouverte, non close, dont le fichier continue de s'écrire. Ce n'est pas un défaut du script (l'écart somme/cumul reste à +0,00 % dans les deux mesures) mais un rappel concret de la règle C7 : une preuve datée sur un fichier vivant se périme.
+- Miroirs template : `template/.ai/scripts/usage-report.sh.jinja`, `template/.ai/scripts/codex-usage.sh.jinja` — diff limité aux deux occurrences de `${#...}` échappées en `{% raw %}` (patron `runtime-template-parity-discipline`), vérifié après écriture.
+- Routage `aic.sh` : verbes `usage-claude` et `usage-codex` ajoutés au dispatch et à l'aide sous `── interne ──` (dépendent d'un format de transcript externe, non contractuel — même statut que `search`). Miroir `template/.ai/scripts/aic.sh.jinja` identique.
+- `core/aic-surface-canonical` (gouvernance du contrat public gelé) touché : `tests/unit/test-surface-manifest.sh` mis à jour, expectation « routes interne » étendue de `reminder,search,` à `reminder,search,usage-claude,usage-codex,` — ajout additif rétro-compatible au sens de la politique du manifeste (pas de retrait, pas de resserrement).
+- Pas de bump de version : convention du dépôt (`project-versioning-model`), aucun bump automatique après un `feat:` — la version est un geste de release séparé.
+- Fiche laissée en `done`, patron du 2026-08-08 sur `evidence-discipline` : l'outil est livré et vérifié, seule sa mise en œuvre dans `tests/bench/` (protocole avec/sans ai_context) resterait à faire si un run est relancé — notée au `resume_hint`, hors périmètre de ce lot.
+- Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `tests/unit/test-surface-manifest.sh`.

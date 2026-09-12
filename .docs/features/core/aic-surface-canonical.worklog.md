@@ -418,3 +418,16 @@
 ## 2026-09-11 18:04 — auto
 - Fichiers modifiés :
   - PROJECT_STATE.md
+
+## 2026-09-12 — ajout additif : usage-claude / usage-codex (interne)
+
+- Item C6 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`, suivi principal dans `product/agent-efficacy-benchmark`. Deux routes ajoutées au dispatch et à l'aide de `aic.sh`, niveau **interne** : `usage-claude` (`usage-report.sh`) et `usage-codex` (`codex-usage.sh`), classées avec `search` — dépendent d'un format de transcript externe non contractuel.
+- `tests/unit/test-surface-manifest.sh` mis à jour : expectation « routes interne » étendue de `reminder,search,` à `reminder,search,usage-claude,usage-codex,`. Ajout rétro-compatible au sens de la politique du manifeste (ni retrait, ni resserrement) : pas de bump MAJOR ni de section MIGRATION.md requis.
+- Miroir `template/.ai/scripts/aic.sh.jinja` identique (dispatch + aide).
+- `tests/unit/test-surface-manifest.sh` PASS (routes stable/deprecated/interne, aucune route du dispatch absente de l'aide).
+
+## 2026-09-12 08:50 — auto
+- Fichiers modifiés :
+  - .ai/scripts/aic.sh
+  - template/.ai/scripts/aic.sh.jinja
+  - tests/unit/test-surface-manifest.sh

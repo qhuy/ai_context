@@ -73,7 +73,7 @@ expect "routes deprecated" \
   "$(routes_in_level '── deprecated ──' '── interne ──')"
 
 expect "routes interne" \
-  "reminder,search," \
+  "reminder,search,usage-claude,usage-codex," \
   "$(routes_in_level '── interne ──')"
 
 # Toute route du dispatch doit être listée dans l'aide (aucune route fantôme).

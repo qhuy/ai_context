@@ -725,3 +725,13 @@
 - Item C3 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`, au strict nécessaire documentaire : `.ai/reminder.md` et `.ai/index.md` (invariants Pack A) gagnent la consigne de borner une sortie de commande avant de la lire, avec leurs miroirs template. Aucun mécanisme dogfood, script ou contrat de parité modifié.
 - Coût re-mesuré après édition : injection par tour 1606 → 1739 caractères (`measure-context-size.sh`), soit +133 caractères par appel — amorti dès le premier dump non borné évité. Plafond du smoke (5000) respecté.
 - `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS, codes capturés séparément.
+
+## 2026-09-12 — HANDOFF workflow → core + product : outillage de mesure (C6)
+
+- Deux scripts diagnostiques ajoutés sous `.ai/scripts/` avec miroirs `template/` : `usage-report.sh` (Claude), `codex-usage.sh` (Codex). Suivi principal dans `product/agent-efficacy-benchmark` (le leading indicator qu'ils implémentent).
+- Wiring `aic.sh` (dispatch + aide `── interne ──`) et son miroir template, propriété de `core/aic-surface-canonical` (manifeste de surface mis à jour séparément).
+- Aucun mécanisme dogfood existant modifié ; parité runtime/template vérifiée par `check-dogfood-drift.sh`.
+
+## 2026-09-12 08:50 — auto
+- Fichiers modifiés :
+  - .ai/scripts/aic.sh

@@ -305,3 +305,7 @@
 ## 2026-09-12 — couverture incidente (registre coût d'exécution, C3/C5/C7)
 
 - Mise à jour du registre `.docs/pilots/2026-09-12-cout-execution-agents.md` : C3, C5 et C7 passent en `review` avec leur scope propriétaire, décision actée et suivi d'exécution complétés. Aucun changement du skill, de sa procédure ou du template de registre.
+
+## 2026-09-12 — couverture incidente (registre coût d'exécution, C6 clôture)
+
+- Registre `.docs/pilots/2026-09-12-cout-execution-agents.md` : item C6 passé en `review`, HANDOFF workflow → core + product marqué exécuté et confirmé. Les sept items du framework (C1 à C7) sont désormais tous livrés ; seule la preuve live en usage réel reste ouverte pour chacun. Aucun changement du skill, de sa procédure ou du template de registre.

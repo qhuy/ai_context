@@ -110,6 +110,12 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                route expérimentale vers features-search.sh ; non contractuelle
                tant que le rappel sur corpus consommateur n'est pas mesuré
   reminder     pre-turn-reminder.sh (sortie text ou json) — invoqué par les hooks
+  usage-claude --lot <session.jsonl>|--project <slug> [--prices FILE]
+               mesure tokens par lot depuis les transcripts Claude Code ; non
+               contractuelle, dépend du format de transcript externe
+  usage-codex --rollout <fichier.jsonl>... [--group-by-source] [--prices FILE]
+               mesure tokens par lot depuis les rollouts Codex ; non
+               contractuelle, dépend du format de rollout externe
 
 Help : --help, -h, help
 HELP
@@ -956,6 +962,8 @@ EOF
   repair-copier-metadata) run_repair_copier_metadata "$@" ;;
   template-diff) run_template_diff "$@" ;;
   ship)       run_ship "$@" ;;
+  usage-claude) exec bash "$script_dir/usage-report.sh" "$@" ;;
+  usage-codex) exec bash "$script_dir/codex-usage.sh" "$@" ;;
   knowledge)  exec bash "$script_dir/knowledge.sh" "$@" ;;
   product-status) exec bash "$script_dir/product-status.sh" "$@" ;;
   product-portfolio) exec bash "$script_dir/product-portfolio.sh" "$@" ;;
