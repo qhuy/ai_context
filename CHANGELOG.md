@@ -2,10 +2,117 @@
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-09-12
+
+> **MINOR.** Ajout rétrocompatible d'une échelle de niveaux de réflexion à côté
+> des barreaux de modèle, d'un bornage des sorties de commande et des
+> briefings de sous-agents, d'un registre de reprise et d'une classification
+> de la preuve, d'un outillage de mesure du coût de contexte promu hors
+> scratchpad (`usage-report.sh`, `codex-usage.sh`), et d'un contrôle du
+> périmètre committé au pre-commit avec mode rétrospective. Deux correctifs
+> refondent la frontière de délégation livrée en v1.4.0 sur des grandeurs
+> mesurées plutôt que sur le type de tâche, et fiabilisent la mesure de coût
+> Codex sous bash 3.2. Aucune migration de données, de fiches ou d'overlay
+> n'est requise ; mise à jour via `copier update`.
+
 ### Ajouté
 
-- **evidence-discipline : registre de reprise (`<docs_root>/features/<scope>/<id>/checkpoint.md`) et nature de la preuve (quatre sources)** (`workflow/evidence-discipline`).
-- **feature-resume : lit le registre de reprise avant le worklog quand il existe** (`workflow/evidence-discipline`).
+- **Échelle des niveaux de réflexion, à côté des barreaux de modèle**
+  (`workflow/agent-behavior`). Une seconde table s'ajoute à l'échelle de coût
+  des modèles : Claude `low/medium/high/xhigh/max`, Codex
+  `low/medium/high/xhigh/ultra`. Quatre règles la gouvernent : le niveau le
+  plus bas qui tient la tâche ; un agent délégué part un cran sous son
+  coordinateur et ne dépasse pas `high` sans raison nommée ; `max`/`ultra`
+  restent réservés aux cas où la correction compte plus que le coût. Le
+  condensé de restitution passe de « au barreau le moins cher qui tient » à
+  « au barreau et au niveau les moins chers qui tiennent », propagé à
+  l'identique sur les six rendus (Claude et Codex).
+
+- **Bornage des sorties de commande, briefing de sous-agent par pointeurs,
+  réutilisation des preuves** (`workflow/subagent-contract`,
+  `workflow/evidence-discipline`, invariant Pack A de `.ai/index.md`). Toute
+  sortie de commande doit être bornée avant lecture — l'invariant Pack A
+  exclut désormais la sortie non bornée, dans la continuité de la hard rule
+  « pas de full diffs, pas de `grep -r` ». Le contrat subagent encadre
+  symétriquement l'entrée : un briefing privilégie les pointeurs (fichier,
+  ligne, commande) à la matière recopiée, et regroupe les missions voisines
+  plutôt que de fragmenter en agents séparés. `evidence-discipline` précise
+  quand une preuve produite reste valable : un périmètre nommé, invalidé dès
+  qu'un chemin couvert change ; au DONE, les checks déterministes de la
+  quality gate se rejouent toujours, une preuve d'exécution antérieure reste
+  réutilisable si son périmètre est nommé et non invalidé.
+
+- **Outillage de mesure du coût de contexte, promu hors scratchpad**
+  (`product/agent-efficacy-benchmark`, `core/aic-surface-canonical`).
+  `usage-report.sh` (transcripts Claude) et `codex-usage.sh` (rollouts Codex)
+  deviennent des scripts versionnés du dépôt, exposés par `aic.sh
+  usage-claude` / `aic.sh usage-codex` sous le niveau `interne` de la surface
+  CLI (ils dépendent d'un format de transcript externe, non contractuel).
+  Aucun tarif n'est codé en dur : `--prices` prend un TSV fourni par
+  l'appelant. Le manifeste de surface canonique (`core/aic-surface-canonical`,
+  gardé par `test-surface-manifest.sh`) est mis à jour pour cet ajout additif
+  — pas de bump MAJOR, pas de `MIGRATION.md` requis par sa propre politique.
+  Ces scripts implémentent l'indicateur de coût de contexte du benchmark
+  d'efficacité produit, mais mesurent une session ou un rollout réel donné —
+  pas le protocole comparatif avec/sans `ai_context` de `tests/bench/`, qui
+  n'est pas livré ici.
+
+- **Pre-commit borné, contrôle du périmètre committé, mode rétrospective**
+  (`workflow/git-hooks`, `workflow/aic-pilot`, `workflow/evidence-discipline`).
+  Le hook `pre-commit` re-stage désormais la fiche et le worklog des seules
+  features couvertes par un fichier déjà stagé dans le commit en cours (au
+  lieu de tout ce qui matche `touches:`), et annonce chaque re-stage sur
+  stderr. `.ai/scripts/check-commit-perimeter.sh` compare une liste de
+  fichiers prévue au périmètre réellement stagé ou committé (sémantique
+  `touches:`) ; câblé en étape 6 d'`aic-ship`. `evidence-discipline` gagne une
+  gate déterministe rejouée au passage à DONE, avec preuve d'exécution
+  réutilisable si le périmètre est nommé. `aic-pilot` reconnaît désormais un
+  signal de rétrospective, classé sur une grille à quatre classes, avec
+  télémétrie exigée.
+
+- **Registre de reprise et nature de la preuve** (`workflow/evidence-discipline`).
+  Un registre de reprise (`<docs_root>/features/<scope>/<id>/checkpoint.md`,
+  dix champs) sépare le repère de la preuve ; une classification en quatre
+  sources (interface observée / réponse d'API / état persisté / code lu)
+  impose qu'une écriture se prouve par au moins deux sources dont l'état
+  persisté. `feature-resume` lit le registre de reprise avant le worklog
+  quand il existe.
+
+### Corrigé
+
+- **Frontière de délégation : refondée sur la matière absorbée et le coût de
+  coordination, plus sur le type de tâche** (`workflow/agent-behavior`). Le
+  critère livré en v1.4.0 (« un fichier est écrit », « plusieurs fichiers
+  lus ») ignorait les deux grandeurs qui décident du coût réel d'une
+  délégation. La sous-section porte désormais trois grandeurs — matière
+  absorbée, appels restants, coût de coordination — puis quatre règles de
+  décision, dont « regrouper plutôt que fragmenter » ; écrire un fichier ne
+  suffit plus à déclencher une délégation. Conservés du lot précédent : la
+  vérification avant toute tâche non triviale et le régime de confirmation
+  de l'initiative-contract.
+
+- **`codex-usage.sh --group-by-source` : rendu portable bash 3.2**
+  (`product/agent-efficacy-benchmark`). Le regroupement par `thread_source`
+  reposait sur `declare -A`, absent du bash par défaut de macOS. Remplacé par
+  des paires source/fichier et une boucle par source triée ; couvert par un
+  test unitaire dédié sur des rollouts synthétiques.
+
+### Tests
+
+- **`workflow/git-hooks` : preuve live du contrôle de périmètre committé.**
+  `check-commit-perimeter.sh` exécuté en worktree isolée détecte un fichier
+  entré hors des `touches:` déclarés, cas reproduisant l'incident réel ayant
+  motivé le script (deux documents d'une autre feature entrés dans un commit
+  de migration `ticketing.apps`). La fiche passe de `review` à `done` ;
+  l'incohérence `status`/`phase` relevée en clôturant est corrigée dans la
+  foulée.
+
+### Migration
+
+- Mettre à jour via `copier update`. Aucune action requise : tous les ajouts
+  sont additifs (nouveaux scripts, nouvelles règles de workflow), sans
+  changement de contrat public ni de comportement par défaut pour un
+  consommateur existant.
 
 ## [1.4.0] — 2026-09-11
 

@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.4.0 — « Frontière de délégation et échelle de coût des modèles » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.5.0 — « Niveaux de réflexion, bornage des délégations et registre de reprise » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -12,6 +12,7 @@
 - 2026-05-07 : ce repo a servi de cible distincte pour un run supervisé depuis `ai_debate`, avec chargement prouvé de ses règles locales.
 - 2026-06-29 : audit stratégique (multi-agents) + remédiation. Backlog tracé dans [`.docs/frames/2026-06-28-audit-strategique-remediation.md`](.docs/frames/2026-06-28-audit-strategique-remediation.md).
 - 2026-07-24 : pilotage autopilot (`.docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md`) — release v0.14.0, dégraissage de ce fichier (P5 : suppression de la section Architecture redondante avec le code, collapse des rappels de version au profit d'un pointeur CHANGELOG).
+- 2026-09-12 : pilotage coût d'exécution des agents (`.docs/pilots/2026-09-12-cout-execution-agents.md`) — sept items framework (C1-C7) livrés en v1.5.0, restent en review dans l'attente de preuve live sur sessions réelles. Cinq items hors ai_context (B1-B5) vivent côté consommateurs : B1/B3/B4 transmis à `bob-cadrage` (absorbés dans le skill `bobv3-migrate-feature`) ; B2 reste à transmettre à `ticketing.apps` ; B5 attend C4 (non livré).
 
 ## Comment reprendre le dev
 
@@ -24,13 +25,36 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.4.0)
+## État actuel (v1.5.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Niveaux de réflexion à côté des barreaux de modèle** — table par agent
+  (Claude `low → max`, Codex `low → ultra`), le plus bas qui tient la tâche,
+  un délégué un cran sous son coordinateur, `max`/`ultra` réservés à une
+  raison nommée (`workflow/agent-behavior`).
+- **Frontière de délégation refondée sur la matière et le coût de
+  coordination** — matière absorbée, appels restants, coût de coordination,
+  plutôt que le type de tâche ; regrouper plutôt que fragmenter
+  (`workflow/agent-behavior`).
+- **Bornage des sorties de commande et des briefings de sous-agent** —
+  invariant Pack A étendu à toute sortie non bornée, briefing par pointeurs,
+  preuve réutilisable si le périmètre nommé est inchangé
+  (`workflow/subagent-contract`, `workflow/evidence-discipline`).
+- **Outillage de mesure du coût de contexte promu hors scratchpad** —
+  `usage-report.sh` (Claude) et `codex-usage.sh` (Codex, portable bash 3.2),
+  exposés par `aic.sh usage-claude`/`usage-codex` sous le niveau interne
+  (`product/agent-efficacy-benchmark`, `core/aic-surface-canonical`).
+- **Pre-commit borné et périmètre committé contrôlé** —
+  `check-commit-perimeter.sh` câblé en étape 6 d'`aic-ship`, re-stage limité
+  aux features couvertes par le commit, mode rétrospective d'`aic-pilot`
+  (`workflow/git-hooks`, `workflow/aic-pilot`).
+- **Registre de reprise et nature de la preuve** — `checkpoint.md` (dix
+  champs), quatre sources de preuve, `feature-resume` lit le registre avant
+  le worklog (`workflow/evidence-discipline`).
 - **Contrat public en 8 éléments** — questions Copier (identifiants, types,
   `multiselect`, choix, défauts, `when`, validateurs), cycle d'update
   (`_skip_if_exists`, `_migrations` read-only, `.copier-answers.yml`), surface CLI

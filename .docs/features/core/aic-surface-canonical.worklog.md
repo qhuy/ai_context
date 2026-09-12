@@ -431,3 +431,6 @@
   - .ai/scripts/aic.sh
   - template/.ai/scripts/aic.sh.jinja
   - tests/unit/test-surface-manifest.sh
+
+## 2026-09-12 — release v1.5.0
+- `PROJECT_STATE.md` et `CHANGELOG.md` basculés vers v1.5.0 ; voir la ligne Historique de la fiche.
