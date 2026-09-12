@@ -16,7 +16,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
-- Avant toute tâche, arbitrer la délégation sur la matière absorbée, les appels restants et le coût de coordination : déléguer une mission large et groupée au barreau le moins cher qui tient, garder en session ce qui tient dans la réponse ou demande un arbitrage.
+- Avant toute tâche, arbitrer la délégation sur la matière absorbée, les appels restants et le coût de coordination : déléguer une mission large et groupée au barreau et au niveau les moins chers qui tiennent, garder en session ce qui tient dans la réponse ou demande un arbitrage.
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
@@ -164,13 +164,34 @@ mainteneur** le 2026-09-10, pas une grille tarifaire mesurée.
 | Claude | Sonnet 5 → Opus 5 → Fable 5.1 |
 | Codex | GPT 5.6 Sol → GPT 6 Astra |
 
+Le **niveau de réflexion** est le second réglage, indépendant du barreau et
+choisi de la même façon : le plus bas qui tient, monté sur une raison nommée.
+
+| Agent | Niveaux, du moins cher au plus cher |
+|---|---|
+| Claude | `low` → `medium` → `high` → `xhigh` → `max` |
+| Codex | `low` → `medium` → `high` → `xhigh` → `ultra` |
+
+- Valeurs relevées en usage réel dans les transcripts des deux agents
+  (2026-09-12) ; l'ordre suit celui des noms. Un niveau absent ne s'invente pas.
+- **Un agent délégué part un cran plus bas que le coordinateur** et ne dépasse
+  pas `high` sans raison nommée : sa mission est bornée par le briefing,
+  l'arbitrage reste au coordinateur.
+- `max` et `ultra` se justifient quand la correction compte plus que le coût —
+  sécurité, données, contrat public, décision difficile à rattraper — jamais
+  comme réglage par défaut d'une session.
+- Le raisonnement est facturé en sortie : sur le lot Codex du 2026-09-12,
+  884 583 tokens de raisonnement pour 4 111 042 de sortie avec `high` partout ;
+  sur le lot Claude, 36 délégués à `max` rendent 2 251 927 tokens de sortie
+  contre 226 023 au coordinateur. Repères datés, à re-mesurer.
+
 - **Plancher Claude : Sonnet 5.** Claude Haiku 4.5 est volontairement hors
   échelle — jugé trop faible pour le travail de ce dépôt (arbitrage mainteneur
   du 2026-09-10) ; Sonnet 5 est le compromis retenu entre coût et qualité.
 - Un modèle moins cher ne gagne pas un barreau par son seul prix : un barreau
   suppose que la qualité tienne le travail réel. Une sortie sous le plancher se
   signale au mainteneur et ne s'ajoute pas d'office.
-- Cette table est la source unique de l'ordre de préférence. À la sortie d'un
+- Ces deux tables sont la source unique de l'ordre de préférence. À la sortie d'un
   modèle, l'insérer à son rang de coût s'il tient le travail, et redater la
   ligne ci-dessus ; la veille `workflow/ecosystem-usage-watch` est le canal qui
   déclenche cette révision.

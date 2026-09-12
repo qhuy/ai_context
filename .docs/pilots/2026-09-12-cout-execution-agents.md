@@ -5,8 +5,8 @@ source: "Demande mainteneur (session 2026-09-12) : optimiser le coût d'exécuti
 scope_primary: "workflow"
 created_at: "2026-09-12"
 updated_at: "2026-09-12"
-active_item: "C1"
-active_question: "C1 livré et à valider en usage réel ; prochaine décision : C2 (échelle d'effort) ou C6 (mesure par lot, rouvre product/agent-efficacy-benchmark)."
+active_item: "C1, C2"
+active_question: "C1 et C2 livrés, à valider en usage réel ; prochaine décision : ouvrir C6 (mesure par lot) exige un HANDOFF workflow → core + product, à confirmer."
 next_hint: "C1 est écrit dans .ai/agent/response-style.md et propagé. Preuve manquante : une session réelle où la frontière évite une délégation inutile ET une où elle en déclenche une. Les items B* vivent dans bob-cadrage / ticketing.apps, pas ici."
 ---
 
@@ -96,7 +96,7 @@ Elle sert de lot de référence Claude, pas de mesure du chantier Bobv3.
 | ID | Sujet | Statut | Scope probable | Route | Preuve attendue |
 |---|---|---|---|---|---|
 | C1 | Frontière de délégation fondée sur matière absorbée × appels restants × coût de coordination ; regrouper plutôt que fragmenter | review | workflow | fix (`workflow/agent-behavior`) | règle écrite et propagée ; session réelle où la frontière évite une délégation inutile et une où elle en déclenche une |
-| C2 | Échelle d'effort à côté de l'échelle de modèle (Claude `low…max`, Codex `low…ultra`) ; délégués bas par défaut | triage | workflow | fix (`workflow/agent-behavior`) | table présente ; `ecosystem-usage-watch` produit un item « effort » |
+| C2 | Échelle d'effort à côté de l'échelle de modèle (Claude `low…max`, Codex `low…ultra`) ; délégués un cran sous le coordinateur | review | workflow | fix (`workflow/agent-behavior`) | table présente ; une délégation réelle lancée sous le niveau du coordinateur ; `ecosystem-usage-watch` produit un item « effort » |
 | C3 | Borner les sorties de commande avant lecture ; l'agent qui tient une sortie volumineuse la résume | triage | workflow | fix | caractères par appel `exec`/`Bash` sur un lot suivant |
 | C4 | Mode autonome : classes d'actions pré-autorisées, points de contrôle, budget d'appels (lot 4 déjà en « Hors périmètre » d'`agent-behavior`) | triage | workflow | reprise de lot, pas de nouvelle fiche (B0) | nombre d'évaluations automatiques pour 100 actions |
 | C5 | Contrat sous-agent : briefing par pointeurs, pas de recopie ; pas de relecture de contrôle sauf preuve manquante ou check rouge | triage | workflow | fix (`subagent-contract`) | ratio briefing/résultat < 1 sur un lot suivant |
@@ -134,6 +134,7 @@ Question à traiter maintenant :
 | 2026-09-12 | périmètre | Le lot mesuré d'abord (`34781297`) n'est pas la migration Bobv3 ; il reste comme lot de référence Claude | Session Claude Desktop portant sur la recherche par intention, mentionnant « Séances » sans être le chantier | Lot Codex mesuré séparément et classé par `thread_source` |
 | 2026-09-12 | C8, C9 | Abandonnés | Mesurés comme négligeables (~0,06 $ ; 23 s) | Ne pas rouvrir sans mesure contraire |
 | 2026-09-12 | C1 | Réécrire la frontière de délégation sur trois variables mesurées, sans supprimer le déclenchement avant chaque tâche acquis le 2026-09-11 | La règle livrée déclenchait sur « un fichier est écrit » — critère qui ignore les deux variables qui décident du coût | Livré dans `workflow/agent-behavior` |
+| 2026-09-12 | C2 | Deux tables (modèle, niveau), délégué un cran sous le coordinateur, `max`/`ultra` réservés | Réglage haut partout : coordinateur et 36 délégués à `max` côté Claude, `high` global + `ultra` sur 54 tours côté Codex ; rien n'arbitrait le niveau | Livré dans `workflow/agent-behavior` ; révision routée sur `ecosystem-usage-watch` |
 | 2026-09-12 | skills | Aucun nouveau skill | B0 gèle le méta-process ; les items sont des règles ou de l'outillage, pas des points d'entrée conversationnels | Réexaminer seulement si C4/B5 devient un protocole rejoué |
 
 ## Handoffs
@@ -153,6 +154,7 @@ HANDOFF
 | Item | Action liée | Owner | Statut | Validation |
 |---|---|---|---|---|
 | C1 | `.ai/agent/response-style.md` § Frontière de délégation + condensé propagé + miroirs template | workflow/agent-behavior | review | `check-shims`, `check-dogfood-drift` |
+| C2 | `.ai/agent/response-style.md` § Échelle de coût : seconde table des niveaux + règles + condensé | workflow/agent-behavior | review | `check-shims`, `check-dogfood-drift` |
 
 ## Validation de clôture
 

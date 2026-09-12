@@ -297,3 +297,7 @@
 ## 2026-09-12 — couverture incidente (workflow/agent-behavior)
 
 - Nouveau registre `.docs/pilots/2026-09-12-cout-execution-agents.md` créé au format du template (carte de 16 items, décisions actées, HANDOFF vers les dépôts consommateurs). Aucun changement du skill, de sa procédure ou du template de registre ; le pilotage est suivi dans `workflow/agent-behavior` pour l'item actif C1.
+
+## 2026-09-12 — couverture incidente (workflow/agent-behavior, C2)
+
+- Propagation mécanique du condensé après ajout de l'échelle des niveaux de réflexion : la ligne de délégation porte le niveau à côté du barreau, 12 lignes inchangées. Aucun contrat, mécanisme dogfood, déclenchement conversationnel ou template de registre modifié ; validation suivie dans `workflow/agent-behavior`.
