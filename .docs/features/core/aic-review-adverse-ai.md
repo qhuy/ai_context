@@ -12,7 +12,7 @@ keywords:
   - codex exec review depuis Claude
   - claude -p depuis Codex
   - opt-out revue croisée
-status: draft
+status: done
 type: feature
 description: "aic-review délègue la revue à l'IA opposée à celle qui a produit le delta, et retombe explicitement sur la revue en session quand l'adverse est indisponible."
 depends_on:
@@ -43,10 +43,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: implement
-  step: "support TFVC ajoute : perimetre et integrite via _vcs.sh, 49 assertions dont 9 scenarios TFVC"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "reste avant done : faire relire ce delta TFVC par IA adverse, puis aic-ship. Limite assumee : pas de validation sur un vrai client tf de organisation, seulement un faux tf au format TEE."
+  resume_hint: "feature cloturee le 2026-09-15. Rouvrir si un provider VCS est ajoute, si une CLI adverse change ses options dinvocation, ou pour consigner la premiere execution sur un vrai workspace TFVC."
   updated: 2026-09-15
 ---
 

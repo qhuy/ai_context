@@ -109,3 +109,24 @@ Revue adverse du delta (`reviewer=codex`, `integrite=intacte`) → **blocked**, 
 Limite assumée et écrite dans la fiche : la validation TFVC repose sur un faux `tf` au format TEE, pas sur le client réel de l'organisation — même écart que `tests/unit/test-tfvc-e2e.sh`, qui le documente déjà comme gate mainteneur hors CI.
 
 Validation : `tests/unit/test-adverse-review.sh` PASS, 49 assertions dont 9 scénarios TFVC.
+
+## 2026-09-15 — DONE
+
+### Evidence
+- Tests : `bash tests/unit/test-adverse-review.sh` ✅ (49 assertions, dont 9 scénarios TFVC)
+- Tests : `bash tests/unit/test-tfvc-e2e.sh` ✅ (non-régression du provider TFVC)
+- Tests : `bash tests/smoke-test.sh` ✅ (surface template modifiée)
+- Gate : `check-features`, `check-feature-coverage`, `check-shims`, `check-ai-references`, `check-skills-parity`, `check-dogfood-drift`, `check-feature-docs --strict core/aic-review-adverse-ai` ✅
+- Doc impact : fiche à jour (Périmètre, Invariants, Décisions, Comportement attendu, Contrats, Validation, Risques) ; contrat `.ai/review/application-review.md` et son miroir ; 4 wrappers `aic-review` et leurs miroirs ; `README_AI_CONTEXT.md` et son miroir.
+
+### Résumé livré
+- `aic-review` demande la revue à l'IA opposée à celle qui tient la session (Claude → Codex, Codex → Claude). L'agent hôte vérifie chaque constat avant de l'endosser et garde la responsabilité du verdict.
+- Douze raisons de repli nommées : une IA adverse absente, non authentifiée, en échec, trop lente ou sans périmètre exploitable ne bloque jamais la revue, qui se fait alors en session avec sa raison annoncée. Opt-out `AI_CONTEXT_ADVERSE_REVIEW=0`.
+- Git et TFVC couverts via `_vcs.sh`. La garantie de lecture seule est le sandbox du reviewer ; le relevé d'intégrité (`integrite=intacte|modifiee|inconnue`) est un avertissement porté à l'utilisateur, jamais un motif de jeter une revue valide.
+- Les deux directions sont prouvées en conditions réelles. La feature s'est relue elle-même sur six tours : 23 constats endossés, dont la récursion de délégation, la neutralisation incomplète des hooks Claude, la condition `--adverse=self` inversée et l'absence de `--skip-git-repo-check`.
+
+### Limite assumée à la clôture
+La validation TFVC repose sur un faux `tf` au format TEE, pas sur le client réel de l'organisation — même écart que `tests/unit/test-tfvc-e2e.sh`, documenté comme gate mainteneur hors CI. La première exécution sur un vrai workspace TFVC reste à consigner ; elle ne conditionne pas la clôture, le comportement hors Git étant couvert par 9 scénarios et fail-closed par construction.
+
+### Commit suggéré
+chore(core): clôture de la revue par l'IA adverse
