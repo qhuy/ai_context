@@ -1,0 +1,259 @@
+---
+id: aic-review-adverse-ai
+scope: core
+title: Revue par l'IA adverse avec repli
+keywords:
+  - review par l'autre IA
+  - Claude fait le dev Codex review
+  - Codex fait le dev Claude review
+  - challenge croisé entre agents
+  - reviewer adverse indisponible
+  - repli revue classique
+  - codex exec review depuis Claude
+  - claude -p depuis Codex
+  - opt-out revue croisée
+status: draft
+type: feature
+description: "aic-review délègue la revue à l'IA opposée à celle qui a produit le delta, et retombe explicitement sur la revue en session quand l'adverse est indisponible."
+depends_on:
+  - core/aic-review-application-skill
+  - workflow/intentional-skills
+touches:
+  - .ai/scripts/adverse-review.sh
+  - template/.ai/scripts/adverse-review.sh.jinja
+  - tests/unit/test-adverse-review.sh
+touches_shared:
+  - .ai/review/application-review.md
+  - template/.ai/review/application-review.md.jinja
+  - .claude/skills/aic-review/**
+  - .agents/skills/aic-review/**
+  - template/.claude/skills/aic-review/**
+  - template/.agents/skills/aic-review/**
+  - tests/smoke-test.sh
+  - README_AI_CONTEXT.md
+product: {}
+external_refs: {}
+doc:
+  level: standard
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: false
+    rollout: false
+    observability: false
+progress:
+  phase: implement
+  step: "script, test (38 assertions), contrat et 4 wrappers livrés ; deux directions prouvées live et cinq tours de revue adverse endossés"
+  blockers: []
+  resume_hint: "code, tests, docs et gate complets ; les deux directions sont prouvees live et cinq tours de revue adverse endosses. Prochaine etape : aic-ship pour le commit et le passage en done."
+  updated: 2026-09-15
+---
+
+# Revue par l'IA adverse avec repli
+
+## Résumé
+
+`aic-review` ne relit plus seulement le delta en session : l'agent qui le lance
+demande la revue à l'IA opposée (Claude → Codex, Codex → Claude), vérifie les
+constats rendus et garde la responsabilité du verdict. Quand l'IA adverse est
+indisponible, la revue actuelle reprend la main, avec la raison du repli
+annoncée.
+
+## Objectif
+
+Un agent qui relit son propre travail partage les angles morts qui ont produit
+le code. Faire porter la revue par un autre fournisseur casse cette corrélation :
+le reviewer n'a ni le raisonnement, ni les raccourcis, ni les hypothèses de
+l'auteur, et lit le delta comme un tiers.
+
+Le projet est déjà bi-agent — surfaces jumelles `.claude/skills/**` et
+`.agents/skills/**` alignées sur le même contrat
+(`core/aic-review-application-skill`), review adversariale déjà pratiquée
+manuellement (`.docs/features/workflow/codex-hooks-parity.worklog.md:62`). Cette
+feature outille ce qui était une pratique manuelle, sans jamais la rendre
+obligatoire : un projet consommateur sans seconde CLI garde le comportement
+actuel.
+
+## Périmètre
+
+### Inclus
+
+- Un script runtime unique `.ai/scripts/adverse-review.sh` portant la détection
+  de disponibilité, l'invocation de l'IA adverse, le mode lecture seule, le
+  timeout, la récupération de sortie et le code de repli.
+- Une étape « reviewer adverse » ajoutée aux quatre wrappers `aic-review` et
+  une section dédiée dans le contrat `.ai/review/application-review.md`.
+- La convention de direction : le wrapper `.claude/skills/**` délègue à Codex,
+  le wrapper `.agents/skills/**` délègue à Claude.
+- Une option `--adverse=codex|claude|self` pour corriger la convention quand
+  l'auteur réel du delta n'est pas l'agent en session.
+- Le repli annoncé : binaire absent, authentification KO, code retour non nul,
+  timeout ou sortie vide ⇒ revue en session, raison nommée en une ligne.
+- Un opt-out `AI_CONTEXT_ADVERSE_REVIEW=0`.
+- La parité runtime/template des surfaces touchées.
+
+### Hors périmètre
+
+- Le débat multi-tours entre agents : un aller-retour unique, pas de
+  négociation. Un désaccord est tranché par l'agent hôte, ou remonté à
+  l'utilisateur.
+- La revue double fusionnée (adverse + hôte produisant chacun une revue
+  complète) : écartée pour le coût, reconsidérable si la revue simple manque
+  des constats.
+- Toute correction automatique : `aic-review` reste en lecture seule des deux
+  côtés.
+- Le déclenchement depuis le hook `Stop` : inchangé, toujours interdit.
+- La modification du contrat de finding (sévérité, preuve, impact, correction,
+  validation) : porté par `core/aic-review-application-skill`.
+- La route `bash .ai/scripts/aic.sh review` et son interface.
+- Le portage de la même mécanique vers `aic-ship`, `aic-frame` ou un autre
+  skill.
+
+### Granularité / nommage
+
+L'id nomme le livrable engagé : la délégation de revue à l'IA adverse, avec son
+repli. L'enrichissement du contenu de la revue (modules, contrat de finding)
+reste porté par `core/aic-review-application-skill`. L'extension de la mécanique
+à d'autres skills serait une fiche distincte.
+
+## Invariants
+
+- `aic-review` reste en lecture seule, des deux côtés de la délégation. La
+  garantie première est le sandbox du reviewer adverse (`-s read-only` côté
+  Codex, `--permission-mode plan` et `--allowedTools` restreint côté Claude),
+  pas un contrôle a posteriori. Le relevé d'intégrité compare le contenu du
+  worktree et de l'index (`git status --short`, `git diff HEAD`,
+  `git diff --cached`, hash des fichiers non suivis), car `git status` seul ne
+  détecte ni une réécriture d'un fichier déjà modifié, ni un changement de
+  contenu d'un fichier non suivi, ni une modification de la seule version
+  indexée. Ce relevé voit le dépôt mais pas l'auteur du changement : il est
+  rapporté comme avertissement (`integrite=modifiee`), jamais comme motif de
+  rejet de la revue — mesuré, une session hôte écrit via ses propres hooks
+  pendant la revue, ce qui produirait un rejet systématique.
+- L'agent hôte garde la responsabilité du verdict `go`, `go avec réserves` ou
+  `blocked`. Il n'endosse pas un constat adverse qu'il n'a pas vérifié.
+- Le contrat de finding est le même quel que soit le reviewer : sévérité,
+  preuve, impact, correction attendue, validation.
+- Le repli n'est jamais silencieux : la restitution nomme le reviewer effectif
+  et, en cas de repli, sa raison.
+- Une sortie adverse vide, tronquée ou en erreur ne vaut jamais `go`.
+- Une IA adverse absente ne bloque jamais la revue : `aic-review` reste
+  utilisable sur un poste où une seule CLI est installée.
+- Les quatre wrappers et leurs miroirs template restent alignés.
+
+## Décisions
+
+- **Direction par wrapper, pas par détection d'auteur.** Le wrapper exécuté
+  identifie l'agent en session ; l'auteur du delta n'est pas déductible de façon
+  fiable (pas de trailer sur un delta non commité, worklogs sans identité
+  d'agent). L'option `--adverse` couvre les cas où la convention se trompe,
+  `self` forçant la revue en session.
+- **L'adverse produit la revue, l'hôte la vérifie.** L'hôte ne refait pas une
+  revue complète en parallèle : il contrôle chaque constat contre le delta puis
+  rend le verdict. Conforme à `.ai/rules/workflow.md`, section Subagents :
+  l'agent principal intègre les retours et reste responsable.
+- **Un script, pas quatre prompts.** La logique d'invocation vit dans
+  `.ai/scripts/adverse-review.sh` ; les wrappers ne portent qu'une étape. Évite
+  quatre implémentations divergentes.
+- **Le repli est un succès, pas une erreur.** Le script rend 0 avec un marqueur
+  de repli et sa raison. Un code non nul serait interprété comme un échec de
+  revue par les wrappers.
+- **Opt-out plutôt qu'opt-in.** La valeur de la revue croisée est le défaut
+  recherché ; `AI_CONTEXT_ADVERSE_REVIEW=0` couvre les projets qui refusent
+  l'envoi du delta à un second fournisseur.
+
+## Comportement attendu
+
+Quand l'utilisateur lance `aic-review` depuis Claude sur un delta non commité,
+l'agent prépare le contexte de revue comme aujourd'hui, puis appelle Codex en
+lecture seule avec le contrat de revue applicative et le périmètre du delta.
+Codex rend ses constats ; Claude les vérifie contre le code, écarte ceux qui ne
+tiennent pas, conserve les autres avec leur preuve, ajoute ce qu'il constate
+lui-même et rend le verdict. La restitution indique que la revue a été portée
+par Codex.
+
+Depuis Codex, la direction s'inverse : l'adverse est Claude.
+
+Si l'IA adverse n'est pas installée, n'est pas authentifiée, échoue, dépasse le
+timeout ou rend une sortie vide, l'agent annonce le repli en une ligne avec sa
+raison et produit la revue en session, exactement comme avant cette feature.
+
+## Contrats
+
+- Contrat du script `.ai/scripts/adverse-review.sh` :
+  - entrées : direction de délégation (`--adverse=codex|claude|self`), périmètre
+    du delta (staged, non commité, ou base/head), chemin de sortie ;
+  - mode d'exécution : lecture seule côté adverse, timeout borné ;
+  - sortie : revue de l'adverse dans le fichier de sortie, ou marqueur de repli
+    avec raison ;
+  - code retour : `0` en cas de revue obtenue **et** en cas de repli ; non nul
+    réservé à une erreur d'usage du script.
+- Contrat de restitution :
+  - le reviewer effectif est nommé ;
+  - en repli, la raison est nommée ;
+  - chaque constat retenu porte sa preuve, vérifiée par l'hôte.
+- Contrat de compatibilité agent :
+  - les quatre wrappers `aic-review` appellent le même script et le même
+    contrat `.ai/review/application-review.md` ;
+  - les miroirs `template/**` rendent les mêmes fichiers.
+
+## Validation
+
+- Avec IA adverse disponible : la restitution nomme la provenance de la revue et
+  chaque constat retenu porte une preuve `fichier:ligne` vérifiée par l'hôte.
+- Sans binaire adverse (PATH nettoyé) : revue classique produite, ligne de repli
+  présente, code retour 0.
+- Timeout atteint : même comportement, raison nommée.
+- Lecture seule : empreinte du worktree (`git status --short`, `git diff HEAD`,
+  hash des fichiers non suivis) identique avant et après l'appel adverse. Cas
+  limite à couvrir explicitement : un reviewer simulé qui réécrit un fichier
+  déjà modifié, puis un fichier non suivi, doit faire échouer le contrôle.
+- `AI_CONTEXT_ADVERSE_REVIEW=0` : aucune invocation adverse.
+- Parité : les quatre wrappers et les quatre miroirs jinja portent la même
+  étape.
+- Checks attendus :
+  - `bash tests/unit/test-adverse-review.sh`
+  - `bash .ai/scripts/check-features.sh`
+  - `bash .ai/scripts/check-feature-docs.sh core/aic-review-adverse-ai`
+  - `bash .ai/scripts/check-feature-coverage.sh`
+  - `bash .ai/scripts/check-dogfood-drift.sh`
+  - `bash tests/smoke-test.sh` si la surface template est modifiée.
+- Preuve live attendue avant DONE : une revue Claude → Codex sur un delta réel,
+  consignée au worklog avec la provenance et le verdict rendu.
+
+## Risques
+
+- **Imbrication `claude -p` non vérifiée.** Lancer Claude Code depuis une
+  session Claude Code peut être refusé ou se comporter différemment. À trancher
+  par spike avant implémentation. Si KO, la direction Codex → Claude reste
+  documentée en repli permanent, sans changer le scope.
+- **Coût et latence.** Deux abonnements consommés, plusieurs minutes d'attente.
+  Mitigé par le timeout borné et l'opt-out.
+- **Transit du delta vers un second fournisseur.** Assumé dans ce projet
+  bi-agent ; l'opt-out couvre les consommateurs qui le refusent.
+- **Chargement de contexte côté adverse non garanti.** Que Codex lise bien
+  `AGENTS.md` → `.ai/index.md` et suive le contrat pointé est une hypothèse à
+  vérifier au spike.
+- **Qualité de la revue adverse non mesurée.** Rien ne prouve a priori qu'une
+  revue croisée trouve plus qu'une revue en session ; la preuve live sert aussi
+  à ce jugement.
+
+## Cross-refs
+
+- `core/aic-review-application-skill` : propriétaire du contrat de revue
+  applicative, des modules `.ai/review/**` et des wrappers. Cette fiche ajoute
+  qui porte la revue, sans toucher à ce qu'elle contient — d'où le classement
+  de ces surfaces en `touches_shared`.
+- `workflow/intentional-skills` : porte la surface intentionnelle Claude/Codex
+  que la nouvelle étape doit préserver.
+
+## Historique / décisions
+
+- 2026-09-15 : cadrage `aic-frame` niveau `high`. Cinq positions validées par
+  l'utilisateur : convention de direction par wrapper complétée d'un
+  `--adverse`, l'adverse produit / l'hôte vérifie, script runtime unique, repli
+  toujours annoncé, non-objectifs fixés (pas de débat multi-tours, pas de revue
+  double fusionnée, pas de correction automatique). Faisabilité outillage
+  prouvée : `codex exec review --uncommitted|--base|--commit` avec `-o` et `-s`,
+  `claude -p` avec `--output-format`/`--permission-mode`/`--allowedTools`.

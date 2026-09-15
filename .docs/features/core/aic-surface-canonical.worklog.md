@@ -434,3 +434,7 @@
 
 ## 2026-09-12 — release v1.5.0
 - `PROJECT_STATE.md` et `CHANGELOG.md` basculés vers v1.5.0 ; voir la ligne Historique de la fiche.
+
+## 2026-09-15 11:49 — auto
+- Fichiers modifiés :
+  - README_AI_CONTEXT.md

@@ -18,9 +18,25 @@ une revue applicative métier quand le delta touche du code produit.
    explicite de rétro-doc/resync, lire `.ai/workflows/feature-audit.md` pour
    router la suite. Rester en lecture seule : pas de `--apply`, pas de création
    de fiche depuis `aic-review`.
-8. Charger seulement les modules `.ai/review/*` pertinents selon
+8. Demander la revue à l'IA adverse : celle qui n'a pas produit le delta.
+   - Session Claude : `bash .ai/scripts/adverse-review.sh --adverse=codex`
+   - Session Codex : `bash .ai/scripts/adverse-review.sh --adverse=claude`
+   Ajouter `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu.
+   Si le delta a été écrit par l'autre IA (l'agent en session n'en est pas
+   l'auteur), la relecture est déjà croisée : passer `--adverse=self` pour la
+   garder en session plutôt que de la renvoyer à l'auteur du code.
+   - `ADVERSE_REVIEW: ok` : lire la revue dans le fichier `out`, puis vérifier
+     chaque constat contre le code avant de l'endosser. Le verdict reste celui
+     de cette session. Si la ligne porte `integrite=modifiee`, signaler à
+     l'utilisateur que le dépôt a changé pendant la revue.
+   - `ADVERSE_REVIEW: fallback` : faire la revue en session et annoncer le repli
+     en une ligne avec sa raison.
+   Détail du contrat : section « Reviewer adverse » de
    `.ai/review/application-review.md`.
-9. Produire un verdict `go`, `go avec réserves` ou `blocked`.
+9. Charger seulement les modules `.ai/review/*` pertinents selon
+   `.ai/review/application-review.md`.
+10. Produire un verdict `go`, `go avec réserves` ou `blocked`, en nommant le
+    reviewer effectif.
 
 ## Déclenchement autonome
 

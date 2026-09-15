@@ -747,3 +747,9 @@
 ## 2026-09-12 09:58 — auto
 - Fichiers modifiés :
   - .ai/scripts/codex-usage.sh
+
+## 2026-09-15 11:49 — auto
+- Fichiers modifiés :
+  - .ai/review/application-review.md
+  - .ai/scripts/adverse-review.sh
+  - .claude/skills/aic-review/workflow.md

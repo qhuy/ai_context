@@ -1,0 +1,350 @@
+#!/bin/bash
+# adverse-review.sh — Fait relire le delta courant par l'IA adverse.
+#
+# L'agent qui a produit le delta délègue la revue à l'autre fournisseur :
+# Claude demande à Codex, Codex demande à Claude. Quand l'adverse est
+# indisponible, le script rend un statut de repli et l'appelant fait la revue
+# en session (comportement historique de `aic-review`).
+#
+# Usage :
+#   bash .ai/scripts/adverse-review.sh --adverse=codex|claude|self \
+#        [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
+#
+# Sortie : première ligne de stdout, machine-lisible.
+#   ADVERSE_REVIEW: ok reviewer=<codex|claude> verdict=<…> integrite=<…> out=<fichier>
+#   ADVERSE_REVIEW: fallback reason=<raison> reviewer=none
+#
+# Le repli est un succès : code retour 0 dans les deux cas. Un code non nul est
+# réservé à une erreur d'usage (2) — l'appelant ne doit jamais interpréter un
+# repli comme un échec de revue.
+#
+# Raisons de repli possibles :
+#   opt-out             AI_CONTEXT_ADVERSE_REVIEW=0
+#   demande-explicite   --adverse=self
+#   host-inconnu        agent hôte indéterminable et --adverse absent
+#   binaire-absent      la CLI adverse n'est pas installée
+#   delta-vide          rien à relire
+#   provider-non-supporte  provider VCS autre que git (TFVC…)
+#   depot-git-absent    aucun dépôt git détecté
+#   timeout             la borne de temps a été atteinte
+#   erreur-appel        code retour non nul de la CLI adverse
+#   sortie-vide         la CLI a rendu 0 mais aucune revue exploitable
+#   sortie-incomplete   texte sans verdict : ce n'est pas une revue
+#   sortie-en-erreur    la sortie contient un marqueur d'erreur API
+#
+# `integrite=` sur la ligne `ok` vaut `intacte` ou `modifiee`. `modifiee`
+# signale que le dépôt a changé pendant la revue — reviewer, hooks de la
+# session hôte ou édition concurrente : le relevé ne peut pas les distinguer.
+# L'hôte doit le remonter à l'utilisateur et vérifier l'état du dépôt.
+#
+# Opt-out : AI_CONTEXT_ADVERSE_REVIEW=0
+# Debug   : AI_CONTEXT_DEBUG=1
+
+set -euo pipefail
+
+ADVERSE=""
+SCOPE_MODE="uncommitted"
+BASE=""
+HEAD_REF=""
+OUT=""
+TIMEOUT="${AI_CONTEXT_ADVERSE_TIMEOUT:-420}"
+
+usage() {
+  grep '^# ' "$0" | sed 's/^# \{0,1\}//' | head -20
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --adverse=*) ADVERSE="${arg#*=}" ;;
+    --staged)    SCOPE_MODE="staged" ;;
+    --base=*)    BASE="${arg#*=}"; SCOPE_MODE="range" ;;
+    --head=*)    HEAD_REF="${arg#*=}"; SCOPE_MODE="range" ;;
+    --out=*)     OUT="${arg#*=}" ;;
+    --timeout=*) TIMEOUT="${arg#*=}" ;;
+    -h|--help)   usage; exit 0 ;;
+    *) echo "adverse-review.sh : argument inconnu '$arg'" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+# Les arguments sont validés dès le parsing : une erreur d'usage doit être
+# signalée même quand le contexte mènerait de toute façon à un repli.
+case "$TIMEOUT" in
+  ''|*[!0-9]*) echo "adverse-review.sh : --timeout doit être un entier de secondes." >&2; exit 2 ;;
+esac
+[ "$TIMEOUT" -gt 0 ] || { echo "adverse-review.sh : --timeout doit être strictement positif." >&2; exit 2; }
+
+case "$ADVERSE" in
+  ''|codex|claude|self) ;;
+  *) echo "adverse-review.sh : --adverse doit valoir codex, claude ou self." >&2; exit 2 ;;
+esac
+
+fallback() {
+  echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none"
+  [ -n "${2:-}" ] && echo "$2" >&2
+  exit 0
+}
+
+debug() { [ "${AI_CONTEXT_DEBUG:-0}" = "1" ] && echo "[adverse-review] $*" >&2 || true; }
+
+[ "${AI_CONTEXT_ADVERSE_REVIEW:-1}" = "0" ] && fallback "opt-out"
+
+# --- Direction de la délégation -------------------------------------------
+# L'appelant la fournit (convention par wrapper : le wrapper Claude passe
+# --adverse=codex, le wrapper Codex passe --adverse=claude). À défaut, on
+# déduit l'hôte de son marqueur d'environnement.
+if [ -z "$ADVERSE" ]; then
+  if [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ]; then
+    ADVERSE="codex"
+  elif [ -n "${CODEX_SANDBOX:-}${CODEX_HOME:-}" ]; then
+    ADVERSE="claude"
+  else
+    fallback "host-inconnu" "Impossible de déduire l'agent hôte : passer --adverse=codex|claude|self."
+  fi
+  debug "adverse déduit de l'environnement : $ADVERSE"
+fi
+
+case "$ADVERSE" in
+  codex)  BIN="codex" ;;
+  claude) BIN="claude" ;;
+  self)   fallback "demande-explicite" "Revue en session demandée (--adverse=self)." ;;
+esac
+
+command -v "$BIN" >/dev/null 2>&1 || fallback "binaire-absent" "CLI '$BIN' introuvable dans le PATH."
+
+# --- Provider VCS -----------------------------------------------------------
+# Le périmètre et le relevé d'intégrité s'appuient sur des primitives Git.
+# `core/vcs-provider-abstraction` garantit que les checks fonctionnent dans un
+# workspace TFVC sans dépôt Git : sous `set -e`, un appel Git y sortirait en
+# erreur avant tout marqueur ADVERSE_REVIEW. On replie explicitement.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+[ -f "$SCRIPT_DIR/_vcs.sh" ] && . "$SCRIPT_DIR/_vcs.sh"
+
+PROVIDER="git"
+if command -v vcs_provider >/dev/null 2>&1; then
+  PROVIDER="$(vcs_provider 2>/dev/null || echo git)"
+fi
+[ "$PROVIDER" = "git" ] || fallback "provider-non-supporte" \
+  "Provider VCS '$PROVIDER' : la revue adverse s'appuie sur des primitives Git pour le périmètre et le relevé d'intégrité."
+
+git rev-parse --git-dir >/dev/null 2>&1 || fallback "depot-git-absent" \
+  "Aucun dépôt Git détecté : périmètre et relevé d'intégrité indisponibles."
+
+# --- Périmètre du delta ----------------------------------------------------
+case "$SCOPE_MODE" in
+  staged)
+    CHANGED="$(git diff --cached --name-only)"
+    SCOPE_DESC="les fichiers indexés (git diff --cached)"
+    ;;
+  range)
+    [ -n "$BASE" ] && [ -n "$HEAD_REF" ] || { echo "adverse-review.sh : --base et --head vont ensemble." >&2; exit 2; }
+    CHANGED="$(git diff --name-only "$BASE...$HEAD_REF")"
+    SCOPE_DESC="les changements entre $BASE et $HEAD_REF (git diff $BASE...$HEAD_REF)"
+    ;;
+  *)
+    CHANGED="$(git status --short | sed 's/^...//')"
+    SCOPE_DESC="le delta non commité : fichiers modifiés (git diff HEAD) et fichiers non suivis, lus directement"
+    ;;
+esac
+
+[ -n "$CHANGED" ] || fallback "delta-vide" "Aucun fichier dans le périmètre demandé."
+
+# --- Empreinte worktree + index --------------------------------------------
+# Le sandbox du reviewer est la garantie ; ceci est le filet de contrôle.
+# `git status` seul ne suffit pas : réécrire un fichier déjà modifié, changer le
+# contenu d'un fichier non suivi, ou ne modifier que la version indexée d'un
+# fichier déjà `MM` le laisse identique.
+worktree_fingerprint() {
+  {
+    git status --short
+    git diff HEAD 2>/dev/null || true
+    git diff --cached 2>/dev/null || true
+    git ls-files --others --exclude-standard 2>/dev/null | while IFS= read -r f; do
+      [ -f "$f" ] && shasum "$f" 2>/dev/null || true
+    done
+  } | shasum | awk '{print $1}'
+}
+
+FP_BEFORE="$(worktree_fingerprint)"
+
+# --- Sortie ----------------------------------------------------------------
+# Les artefacts naissent hors du dépôt : écrits directement à une destination
+# interne au worktree, ils deviendraient des fichiers non suivis et fausseraient
+# le relevé d'intégrité. Copie vers `--out` seulement après ce relevé.
+# Modèle explicite avec XXXXXX : `mktemp -t prefix` est accepté par BSD/macOS
+# mais refusé par GNU coreutils, qui exige au moins trois X.
+# TMPDIR peut pointer dans le worktree : les artefacts deviendraient alors des
+# fichiers non suivis et fausseraient le relevé d'intégrité à chaque appel.
+ART_DIR="${TMPDIR:-/tmp}"
+case "$(cd "$ART_DIR" 2>/dev/null && pwd -P || echo "")" in
+  "$(git rev-parse --show-toplevel 2>/dev/null)"*) ART_DIR="/tmp" ;;
+esac
+WORK_OUT="$(mktemp "${ART_DIR%/}/adverse-review.XXXXXX")"
+LOG="$(mktemp "${ART_DIR%/}/adverse-review-log.XXXXXX")"
+# Pas de suppression automatique : plusieurs replis renvoient l'hôte vers ces
+# fichiers comme preuve. Ils vivent dans le répertoire temporaire du système.
+
+CONTRACT=".ai/review/application-review.md"
+PROMPT="Tu es reviewer adverse sur ce dépôt : tu relis un delta que tu n'as pas écrit.
+
+Périmètre : ${SCOPE_DESC}.
+
+Lis d'abord ${CONTRACT} puis .ai/review/common.md, et applique ce contrat. Charge les modules .ai/review/*.md utiles aux technologies réellement touchées, rien de plus.
+
+Chaque constat porte : sévérité (blocker|major|minor|note), preuve fichier:ligne, impact, correction attendue, validation. Une remarque sans preuve exploitable n'est pas un constat — ne la produis pas. Si la documentation feature ne permet pas de vérifier un comportement, écris explicitement 'non vérifiable depuis la doc feature' au lieu d'inventer une règle métier.
+
+Termine ta réponse par une dernière ligne strictement de la forme :
+VERDICT: go
+ou VERDICT: go avec réserves
+ou VERDICT: blocked
+Rien après cette ligne.
+
+Tu es le reviewer délégué, pas l'agent hôte : la section « Reviewer adverse » de ce contrat ne s'applique pas à toi. Produis la revue toi-même. Ne lance aucune autre IA, n'appelle pas adverse-review.sh, ne délègue rien.
+
+Lecture seule : n'écris, ne corrige et ne commite rien. Réponds en français, sans préambule."
+
+# --- Borne de temps --------------------------------------------------------
+# Ni `timeout` ni `gtimeout` ne sont garantis (absents de macOS par défaut).
+# Un appel non borné contredirait le contrat : sans temporisateur, on replie.
+# Supervision maison plutôt que `timeout`/`perl` : `perl -e 'alarm N; exec'` ne
+# vise que le processus remplacé, et les CLI adverses lancent un enfant qui ne
+# reçoit pas le signal — le script annoncerait un repli pendant que le reviewer
+# continue de travailler. On arrête donc tout l'arbre, sans dépendre d'un
+# temporisateur externe absent de macOS.
+# SIGTERM puis, après un délai de grâce, SIGKILL : un descendant qui ignore
+# SIGTERM survivrait au repli et continuerait à travailler pendant le contrôle
+# d'intégrité.
+collect_tree() {
+  local parent="$1" child
+  for child in $(pgrep -P "$parent" 2>/dev/null); do collect_tree "$child"; done
+  printf '%s\n' "$parent"
+}
+
+kill_tree() {
+  local pids grace=0 p alive
+  pids="$(collect_tree "$1")"
+  for p in $pids; do kill -TERM "$p" 2>/dev/null || true; done
+  while [ "$grace" -lt "${KILL_GRACE:-5}" ]; do
+    alive=0
+    for p in $pids; do kill -0 "$p" 2>/dev/null && alive=1; done
+    [ "$alive" -eq 0 ] && return 0
+    sleep 1
+    grace=$((grace + 1))
+  done
+  for p in $pids; do kill -KILL "$p" 2>/dev/null || true; done
+  sleep 1
+}
+
+run_supervised() {
+  local pid waited=0 rc=0
+  "$@" &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$TIMEOUT" ]; then
+      kill_tree "$pid"
+      wait "$pid" 2>/dev/null || true
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid" || rc=$?
+  return "$rc"
+}
+
+# stdin fermé : sans cela `codex exec` attend une entrée et bloque jusqu'au
+# timeout, même quand le prompt est passé en argument.
+# AI_CONTEXT_ADVERSE_REVIEW=0 dans l'enfant : garde anti-récursion, si le
+# reviewer délégué tentait malgré tout de déléguer à son tour.
+invoke_adverse() {
+  case "$ADVERSE" in
+    codex)
+      # `codex exec`, pas la sous-commande `review` : celle-ci refuse un prompt
+      # custom en même temps que --uncommitted, donc interdit d'imposer le
+      # contrat du dépôt.
+      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec -s read-only -o "$WORK_OUT" "$PROMPT" \
+        </dev/null >"$LOG" 2>&1
+      ;;
+    claude)
+      # `disableAllHooks` et non `{"hooks":{}}` : les hooks hérités du projet
+      # sont fusionnés, pas remplacés. Mesuré sur un hook témoin — avec
+      # `{"hooks":{}}` le hook `Stop` s'exécute quand même et écrit dans
+      # .docs/features/** pendant la revue ; avec `disableAllHooks` il ne
+      # s'exécute pas.
+      AI_CONTEXT_ADVERSE_REVIEW=0 claude -p "$PROMPT" --permission-mode plan \
+        --settings '{"disableAllHooks":true}' \
+        --allowedTools "Read Grep Glob Bash(git diff:*) Bash(git status:*)" \
+        </dev/null >"$WORK_OUT" 2>"$LOG"
+      ;;
+  esac
+}
+
+RC=0
+run_supervised invoke_adverse || RC=$?
+
+debug "code retour $BIN : $RC"
+
+# --- Intégrité --------------------------------------------------------------
+# Relevée immédiatement après l'invocation, quelle que soit son issue.
+#
+# Ce relevé ne peut pas attribuer le changement : il voit le dépôt, pas son
+# auteur. Mesuré dans ce projet — une session hôte Codex flushe ses worklogs
+# via ses propres hooks pendant que la revue tourne, et l'agent hôte peut
+# éditer en parallèle. Jeter une revue valide sur ce signal produirait un rejet
+# systématique. La garantie de lecture seule reste donc le sandbox du reviewer
+# (`-s read-only` côté Codex, `--permission-mode plan` et hooks neutralisés
+# côté Claude) ; ce relevé est un avertissement porté jusqu'à l'utilisateur.
+INTEGRITE="intacte"
+if [ "$(worktree_fingerprint)" != "$FP_BEFORE" ]; then
+  INTEGRITE="modifiee"
+  echo "Le dépôt a changé pendant la revue : écriture du reviewer malgré son sandbox, hooks de la session hôte, ou édition concurrente. Vérifier l'état du dépôt avant d'agir sur cette revue." >&2
+fi
+
+# --- Qualification du résultat ---------------------------------------------
+# Le code retour seul ne suffit pas : une erreur API peut sortir sur le log
+# sans faire échouer le processus.
+if [ "$RC" -eq 124 ] || [ "$RC" -eq 142 ]; then
+  fallback "timeout" "La revue adverse a dépassé ${TIMEOUT}s."
+fi
+
+[ "$RC" -eq 0 ] || fallback "erreur-appel" "$BIN a rendu le code $RC. Voir $LOG."
+
+[ -s "$WORK_OUT" ] || fallback "sortie-vide" "$BIN n'a produit aucune revue exploitable. Voir $LOG."
+
+if grep -qE '^ERROR: \{"type":"error"' "$LOG" 2>/dev/null; then
+  fallback "sortie-en-erreur" "$BIN a rapporté une erreur API. Voir $LOG."
+fi
+
+# Une sortie non vide n'est pas une revue. Le prompt impose une ligne finale
+# `VERDICT: …` : on la cherche parmi les dernières lignes non vides, pour ne pas
+# confondre un verdict avec une phrase qui contient le mot (« je ne peux pas
+# rendre de verdict »). Sans elle, la réponse est tronquée, en échec ou hors
+# sujet — elle ne doit pas passer pour une revue obtenue.
+# `|| true` : sans lui, une sortie entièrement blanche fait rendre 1 à grep et
+# `set -e` tuerait le script avant le repli, sans marqueur ADVERSE_REVIEW.
+# La dernière ligne non vide doit être exactement le verdict : un message
+# d'erreur ajouté après lui signale une réponse hors contrat.
+LAST_LINE="$(grep -v '^[[:space:]]*$' "$WORK_OUT" 2>/dev/null | tail -1 || true)"
+VERDICT="$(printf '%s\n' "$LAST_LINE" \
+  | sed -nE 's/^[*_[:space:]]*VERDICT[[:space:]]*:[[:space:]]*(go avec réserves|go|blocked)[*_[:space:]]*$/\1/p')"
+
+if [ -z "$VERDICT" ]; then
+  fallback "sortie-incomplete" "$BIN a rendu un texte sans ligne de verdict exploitable. Voir $WORK_OUT."
+fi
+
+# Copie vers la destination demandée seulement maintenant : avant le contrôle
+# d'intégrité, un `--out` interne au dépôt aurait produit un faux positif.
+if [ -n "$OUT" ]; then
+  # Garde explicite : sous `set -e`, un `--out` inaccessible tuerait le script
+  # avant la ligne ADVERSE_REVIEW, laissant l'appelant sans marqueur.
+  cp "$WORK_OUT" "$OUT" || {
+    echo "adverse-review.sh : destination --out inaccessible ($OUT). Revue disponible dans $WORK_OUT." >&2
+    exit 2
+  }
+  cp "$LOG" "${OUT}.log" 2>/dev/null || true
+else
+  OUT="$WORK_OUT"
+  trap - EXIT
+fi
+
+echo "ADVERSE_REVIEW: ok reviewer=$ADVERSE verdict=$VERDICT integrite=$INTEGRITE out=$OUT"

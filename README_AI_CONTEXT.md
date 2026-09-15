@@ -89,6 +89,8 @@ bash .ai/scripts/aic.sh template-diff
 
 - Contenu du reminder : `.ai/reminder.md` (éditable librement).
 
+- Revue par l'IA adverse : `aic-review` demande la revue à l'autre CLI (depuis Claude → `codex`, depuis Codex → `claude`), puis vérifie chaque constat avant de rendre son verdict. Si la seconde CLI est absente, non authentifiée, en échec ou trop lente, la revue se fait en session et le repli est annoncé avec sa raison. Désactiver avec `AI_CONTEXT_ADVERSE_REVIEW=0` ; borne de temps via `AI_CONTEXT_ADVERSE_TIMEOUT` (secondes, défaut 420). Le delta relu est envoyé au second fournisseur : c'est le motif principal d'opt-out.
+
 ## Workflow quotidien
 
 | Intention | Commande |

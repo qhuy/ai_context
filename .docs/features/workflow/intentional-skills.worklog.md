@@ -254,3 +254,7 @@
 - Rétrospective Stade (ticketing.apps `140bb779c` → `969cce35c`) : le skill s'arrêtait à la proposition de commit ; rien ne comparait ensuite le périmètre stagé avant le commit et le périmètre commité après les hooks.
 - Édit : étape 6 ajoutée aux quatre copies (`.claude/skills/aic-ship/workflow.md`, `.agents/skills/aic-ship/workflow.md`, miroirs `template/**/workflow.md.jinja`) — capture `git diff --cached --name-only` juste avant `git commit`, puis `bash .ai/scripts/check-commit-perimeter.sh --expected <liste> --commit HEAD` ; tout écart hors intention se corrige avant push, jamais en silence.
 - Surface publique inchangée (aucun skill ajouté) ; script et test portés par `workflow/git-hooks`.
+
+## 2026-09-15 11:49 — auto
+- Fichiers modifiés :
+  - .claude/skills/aic-review/workflow.md

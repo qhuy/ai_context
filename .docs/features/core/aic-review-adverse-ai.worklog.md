@@ -1,0 +1,96 @@
+# Worklog — core/aic-review-adverse-ai
+
+## 2026-09-15 — création
+- Feature créée via `.ai/workflows/feature-new.md`
+- Scope : core
+- Intent initial : Revue par l'IA adverse avec repli
+- Cadrage `aic-frame` niveau `high` validé par l'utilisateur (`go`) : convention de direction par wrapper + option `--adverse`, l'adverse produit / l'hôte vérifie, script runtime unique `.ai/scripts/adverse-review.sh`, repli toujours annoncé, opt-out `AI_CONTEXT_ADVERSE_REVIEW=0`.
+- Faisabilité outillage prouvée avant écriture : `codex exec review --uncommitted|--base <b>|--commit <sha>` avec `-o <fichier>` et `-s <sandbox>` (sortie `codex exec review --help`, binaire `/opt/homebrew/bin/codex`) ; `claude -p` avec `--output-format`, `--permission-mode`, `--allowedTools`, `--model` (sortie `claude --help`, binaire `/opt/homebrew/bin/claude`).
+- Parité de départ vérifiée : les 4 wrappers `aic-review` sont identiques deux à deux et alignés sur leurs miroirs jinja (`diff -q` PASS).
+- Recherche progressive avant création : `features-search.sh --json "revue IA adverse repli"` → `[]` ; aucune fiche existante ne couvre la délégation de revue à une autre IA. Précédent manuel uniquement : `.docs/features/workflow/codex-hooks-parity.worklog.md:62`.
+- Next : spike bloquant — `codex exec review --uncommitted -s read-only -o <fichier>` depuis cette session Claude, puis `claude -p` imbriqué. Trancher la direction Codex → Claude avant d'écrire le script.
+
+## 2026-09-15 — spike d'invocation croisée
+
+Incertitude « imbrication » du cadrage : **levée pour Claude, bloquée côté Codex par l'environnement**.
+
+- **Codex → Claude : prouvé.** `claude -p "…" --model claude-haiku-4-5-20251001 --allowedTools "" --permission-mode plan < /dev/null` lancé depuis une session Claude Code : `RC=0`, sortie `PONG` propre, sans balisage parasite. L'imbrication n'est pas refusée.
+- **Claude → Codex : mécanique OK, modèle KO.** `codex exec -s read-only --skip-git-repo-check` s'exécute sans interaction, auth ChatGPT acceptée, sandbox `read-only` appliqué. Mais aucun modèle ne passe avec la CLI locale `v0.149.0` : `gpt-6-astra` (config `~/.codex/config.toml`) → 400 « requires a newer version of Codex » ; `gpt-5.1-codex`, `gpt-5.1-codex-max`, `gpt-5-codex`, `gpt-5.1` → 400 « not supported when using Codex with a ChatGPT account ». Blocage environnemental (CLI à mettre à jour), pas un défaut de conception.
+
+Contraintes d'implémentation découvertes, à porter dans `adverse-review.sh` :
+
+1. **Fermer stdin** (`< /dev/null`) : sans cela `codex exec` affiche « Reading additional input from stdin… » et bloque jusqu'au timeout, même quand le prompt est passé en argument.
+2. **Code retour fiable une fois stdin fermé** : `RC=1` observé sur erreur 400. Le `RC=0` du premier essai était un artefact de mesure (zsh : `${PIPESTATUS[0]}` vide, le `$?` capturé était celui de `tail`) — cf. mémoire projet sur `PIPESTATUS`.
+3. **Ni `timeout` ni `gtimeout` sur ce poste** (`command -v` vide) : la borne doit être maison. `perl -e 'alarm N; exec @ARGV' <cmd>` fonctionne et rend `RC=142` (128+SIGALRM) au dépassement — utilisable comme signal de timeout.
+4. La détection d'indisponibilité ne peut donc pas reposer sur le seul code retour côté nominal : croiser `RC`, sortie vide et présence d'un marqueur `ERROR:` dans le log.
+
+## 2026-09-15 — CLI Codex mise à jour, direction Claude → Codex prouvée live
+
+- **Mise à jour CLI.** `brew upgrade codex` est un faux ami : le cask `codex` (0.154.0) n'était pas installé, et le binaire `/opt/homebrew/bin/codex` est un lien vers un paquet **npm global** (`@openai/codex`). La mise à jour effective est `npm install -g @openai/codex@latest` : `0.149.0` → `0.154.0`.
+- **`gpt-6-astra` passe avec la CLI à jour** : `codex exec -s read-only --skip-git-repo-check "…" < /dev/null` → `RC=0`, réponse propre. Le blocage 400 était bien la version de CLI, pas le compte.
+- **Preuve live Claude → Codex faite** sur le delta de cette fiche : `codex exec -s read-only -o <fichier> "<instructions pointant .ai/review/application-review.md>"` → `RC=0`, 2 636 octets, revue conforme au contrat (sévérité, preuve `fichier:ligne`, impact, correction, validation, verdict). Empreinte `git status --short` identique avant/après.
+
+Deux contraintes d'API découvertes, décisives pour le script :
+
+5. **`codex exec review --uncommitted` est exclusif avec un PROMPT custom** (`error: the argument '--uncommitted' cannot be used with '[PROMPT]'`). Impossible de combiner le cadrage natif du delta et le contrat de revue du dépôt. ⇒ La voie retenue est `codex exec` (pas la sous-commande `review`), avec le périmètre décrit dans le prompt.
+6. **`codex exec review` n'accepte pas `-s/--sandbox`** (`error: unexpected argument '-s' found`), seulement `-c sandbox_mode=…`. `codex exec`, lui, accepte `-s read-only` — argument supplémentaire pour la voie retenue.
+
+## 2026-09-15 — correction post-review adverse (3 constats endossés)
+
+La revue Codex ci-dessus portait sur le cadrage lui-même et a produit trois constats, tous vérifiés puis corrigés. C'est la première application réelle de la feature qu'elle documente.
+
+- `major` — **invariant lecture seule insuffisant.** `git status` identique ne prouve rien : réécrire un fichier déjà `M`, ou changer le contenu d'un fichier non suivi, laisse la sortie inchangée. Invariant et Validation de la fiche réécrits : la garantie première est le sandbox du reviewer (`-s read-only` côté Codex, `--permission-mode plan` + `--allowedTools` restreint côté Claude) ; le contrôle a posteriori compare désormais `git status --short`, `git diff HEAD` et le hash des fichiers non suivis. Cas limite ajouté à la Validation.
+- `major` — **preuve « Codex → Claude » surqualifiée.** L'entrée du spike affirmait « Codex → Claude : prouvé » alors que `claude -p` avait été lancé **depuis Claude Code** : cela prouve l'imbrication Claude → Claude, pas l'invocation depuis Codex. Rectification : l'imbrication `claude -p` est validée (`RC=0`, sortie propre), ce qui lève le risque technique d'imbrication ; la direction Codex → Claude (session Codex appelant Claude, produisant une revue conforme) reste **à vérifier** et conditionne le DONE.
+- `minor` — **balises `</content>` / `</invoke>` résiduelles** en fin de fiche et de worklog, qui faisaient échouer `check-feature-docs.sh --strict` (code 1, « contient encore TODO/TBD/placeholder »). Supprimées.
+
+## 2026-09-15 — implémentation et seconde revue adverse (7 constats endossés)
+
+Livré : `.ai/scripts/adverse-review.sh` + miroir jinja, `tests/unit/test-adverse-review.sh`, section « Reviewer adverse » de `.ai/review/application-review.md` + miroir, étape 8 des 4 wrappers `aic-review` (direction inversée côté `.agents/`).
+
+La première version du script a été soumise à `adverse-review.sh --adverse=codex` — la feature s'est relue elle-même. Verdict rendu : **blocked**, 7 constats, tous vérifiés contre le code puis corrigés.
+
+- `blocker` — **récursion de délégation.** Le prompt faisait lire au reviewer le contrat qui contient désormais l'ordre de déléguer : le délégué pouvait relancer l'autre IA au lieu de produire sa revue. Corrigé sur deux niveaux : le prompt dit explicitement au reviewer qu'il est le délégué et que cette section ne le concerne pas, et le script pose `AI_CONTEXT_ADVERSE_REVIEW=0` dans l'environnement de l'enfant — une tentative de délégation retomberait immédiatement en repli `opt-out`.
+- `major` — **l'intégrité n'était pas contrôlée sur les chemins d'erreur.** Les replis timeout / erreur-appel / sortie-vide sortaient avant le contrôle d'empreinte : un reviewer qui écrivait puis échouait se fondait dans un repli ordinaire. Le contrôle d'intégrité est remonté juste après l'invocation, avant toute qualification.
+- `major` — **faux positif quand `--out` vise le dépôt.** L'empreinte était calculée avant la création du rapport et du journal ; une destination interne au worktree les rendait non suivis et faisait rejeter une revue pourtant conforme. Les artefacts naissent maintenant hors dépôt (`mktemp`) et ne sont copiés vers `--out` qu'après le contrôle. Observé en vrai pendant la session : le premier appel nominal a rendu `worktree-modifie` alors que la cause était une édition concurrente de ma part.
+- `major` — **l'index n'était pas couvert** alors que la fiche le promettait : `git diff --cached` ajouté à l'empreinte. Un fichier `MM` dont seule la version indexée change est désormais détecté.
+- `major` — **une sortie sans revue passait pour une revue.** Seule la non-vacuité était vérifiée. Nouveau repli `sortie-incomplete` : la sortie doit porter un verdict (`verdict`, `blocked` ou `go avec`), conformément à ce que le prompt exige.
+- `major` — **borne de temps non garantie.** Sans `timeout`/`gtimeout`/`perl`, l'appel partait non borné, et `--timeout=0` désactivait l'alarme. Le timeout est validé au parsing (entier strictement positif, sinon code 2) et l'absence de temporisateur produit le repli `timeout-indisponible`.
+- `minor` — **test dépendant de la présence de Claude.** Le scénario « delta vide » s'exécutait avant l'installation du faux binaire ; sur un poste sans CLI adverse il obtenait `binaire-absent`. Le faux binaire est désormais posé avant tout scénario.
+
+Deux de mes propres assertions de test étaient fausses et ont été corrigées : le scénario « index seul modifié » ajoutait le fichier au lieu de ne toucher que sa version indexée (contenu du worktree restauré derrière), et la validation d'arguments arrivait après les replis — elle a été remontée au parsing, ce qui était le vrai défaut.
+
+Validation : `tests/unit/test-adverse-review.sh` PASS, 23 assertions dont les 7 scénarios issus de la revue. `check-features.sh`, `check-feature-docs.sh --strict core/aic-review-adverse-ai`, `check-feature-coverage.sh`, `check-dogfood-drift.sh` PASS.
+
+## 2026-09-15 — preuve live des deux directions et 3e/4e tour de revue
+
+**Direction Claude → Codex : prouvée.** `bash .ai/scripts/adverse-review.sh --adverse=codex` depuis cette session → `ADVERSE_REVIEW: ok reviewer=codex verdict=blocked`, revue conforme au contrat (sévérité, preuve `fichier:ligne`, impact, correction, validation).
+
+**Direction Codex → Claude : prouvée.** Depuis une vraie session Codex (`codex exec -s workspace-write` dans une copie isolée du dépôt), Codex a exécuté le script qui a appelé Claude → `ADVERSE_REVIEW: ok reviewer=claude verdict=go avec réserves integrite=modifiee`. Les deux directions du contrat sont donc exercées bout en bout. La preuve manquante relevée au tour 3 est levée.
+
+**Arbitrage majeur révisé — l'intégrité avertit, elle ne rejette plus.** Les deux premières tentatives Codex → Claude ont rendu `worktree-modifie`. Cause identifiée : trois worklogs (`dogfood-runtime-sync`, `claude-skills`, `intentional-skills`) modifiés pendant la revue, intacts dans le dépôt source — ce sont les **hooks de la session hôte Codex** qui les flushent, pas le reviewer. Le relevé voit le dépôt, jamais l'auteur du changement ; le conserver comme motif de rejet produisait un échec systématique de la direction Codex → Claude. Désormais : la garantie de lecture seule est le sandbox du reviewer (`-s read-only` côté Codex ; `--permission-mode plan`, `--allowedTools` restreint et `--settings '{"hooks":{}}'` côté Claude), et le relevé devient `integrite=intacte|modifiee` sur la ligne `ok`, remonté à l'utilisateur.
+
+Tour 3 (Codex sur le script corrigé) — 3 constats techniques endossés :
+- `major` — `kill_tree` n'envoyait que `SIGTERM` : un descendant qui l'ignore survivait au repli. Ajout d'un délai de grâce (`KILL_GRACE`, 5 s) puis `SIGKILL`.
+- `major` — sortie entièrement blanche : `grep -v` rend 1 et `set -e` tuait le script **avant** le repli, sans marqueur `ADVERSE_REVIEW`. Ajout de `|| true`.
+- `major` — le verdict était cherché dans les 3 dernières lignes : `VERDICT: go` suivi d'un message d'erreur passait. Ancré sur la dernière ligne non vide.
+
+Tour 4 (Claude, depuis Codex, sur le résultat) — 4 constats endossés :
+- `minor` — `timeout-indisponible` documenté aux 3 endroits mais plus jamais produit depuis le passage à la supervision bash maison. Retiré de la doc vivante.
+- `minor` — la Validation de la fiche prescrivait `tests/test-adverse-review.sh`, chemin inexistant (le test vit sous `tests/unit/`). Corrigé.
+- `minor` — `cp "$WORK_OUT" "$OUT"` sans garde sous `set -e` : un `--out` inaccessible tuait le script sans marqueur. Garde ajoutée, code 2 explicite.
+- `note` — `TMPDIR` pointant dans le worktree rendait les artefacts non suivis et faussait le relevé à chaque appel. Repli sur `/tmp` quand `TMPDIR` est sous la racine du dépôt.
+
+**Contrat de parité respecté.** Première version : les wrappers Claude et Codex portaient chacun leur direction en dur — `check-skills-parity.sh` l'a refusé (les skills `aic-*` doivent être identiques des deux côtés, contrat P8 du 2026-07-24). L'étape 8 est désormais un texte unique et symétrique : l'agent en session choisit sa branche.
+
+Validation finale : `tests/unit/test-adverse-review.sh` PASS (36 assertions), `check-features`, `check-feature-coverage`, `check-shims`, `check-feature-docs --strict`, `check-skills-parity`, `check-dogfood-drift` et `tests/smoke-test.sh` PASS. README_AI_CONTEXT.md et son miroir jinja documentent l'opt-out et la borne de temps.
+
+## 2026-09-15 — `/aic-review` joué en conditions réelles (4 constats endossés)
+
+Premier usage du skill par l'utilisateur sur le delta de la feature : étape 8 exécutée, `ADVERSE_REVIEW: ok reviewer=codex verdict=blocked integrite=intacte`. Le repli n'a pas été sollicité ; `integrite=intacte` confirme qu'aucune écriture n'a eu lieu pendant la revue quand l'hôte ne touche à rien.
+
+- `blocker` — **les hooks Claude n'étaient pas neutralisés.** Le script passait `--settings '{"hooks":{}}'`, or les hooks hérités du projet sont **fusionnés**, pas remplacés. Vérifié par la mesure et non sur la foi de la doc citée : hook témoin `Stop` (`touch temoin-hook-execute.txt`) dans un dépôt jetable → avec `{"hooks":{}}` le témoin est créé, avec `{"disableAllHooks":true}` il ne l'est pas. Corrigé en `--settings '{"disableAllHooks":true}'`. Conséquence : le reviewer Claude pouvait écrire dans `.docs/features/**` via `stop-sequence.sh` (`.claude/settings.json:60`) malgré `--permission-mode plan`. Cela réattribue aussi en partie le `worktree-modifie` observé au tour précédent, que j'avais mis au seul compte des hooks Codex hôtes.
+- `major` — **condition `--adverse=self` inversée dans les 4 wrappers.** Ils prescrivaient `self` quand l'agent en session est l'auteur du delta — soit exactement l'auto-revue que la feature existe pour éviter ; le contrat (`.ai/review/application-review.md:117`) prescrit l'inverse. Wrappers alignés sur le contrat : `self` quand la relecture est déjà croisée.
+- `major` — **dépendance Git obligatoire réintroduite.** Le périmètre et le relevé d'intégrité appelaient `git` directement sous `set -euo pipefail`, alors que `core/vcs-provider-abstraction` (done) garantit la revue de delta en workspace TFVC sans dépôt Git — le script y serait sorti en erreur **avant** tout marqueur `ADVERSE_REVIEW`, privant l'appelant du repli. Ajout de la résolution `vcs_provider` via `_vcs.sh` et de deux replis nommés : `provider-non-supporte` et `depot-git-absent`. Le support TFVC complet (périmètre via `tf status`, relevé d'intégrité équivalent) reste hors périmètre de cette fiche.
+- `minor` — **opt-out invisible en mode `lite` et en TFVC.** La ligne README avait été insérée dans le bloc `{% if vcs_provider == 'git' and adoption_mode != 'lite' %}`. Sortie de toute condition, dans les deux README.
+
+Validation : `tests/unit/test-adverse-review.sh` PASS (38 assertions, dont le repli provider non git), `check-features`, `check-feature-coverage`, `check-shims`, `check-skills-parity`, `check-dogfood-drift`, `check-feature-docs --strict` et `tests/smoke-test.sh` PASS.

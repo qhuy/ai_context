@@ -84,6 +84,52 @@ Si une décision humaine est indispensable, expliquer son enjeu, les options
 viables et leurs conséquences, recommander une option, puis poser une seule
 question selon `.ai/agent/response-style.md` et attendre.
 
+## Reviewer adverse
+
+Par défaut, la revue est portée par l'IA opposée à celle qui tient la session :
+depuis Claude l'adverse est Codex, depuis Codex l'adverse est Claude. Un agent
+qui relit son propre travail partage les angles morts qui l'ont produit.
+
+Appel, avant de charger les modules de revue :
+
+```
+bash .ai/scripts/adverse-review.sh --adverse=<codex|claude> [--staged | --base=<ref> --head=<ref>]
+```
+
+Le script écrit sur sa première ligne
+`ADVERSE_REVIEW: ok reviewer=… verdict=… integrite=… out=…` ou
+`ADVERSE_REVIEW: fallback reason=… reviewer=none`. Il rend toujours 0 quand il
+a fait son travail : un repli n'est pas un échec de revue.
+
+- `ok` : lire la revue dans le fichier `out`. Elle suit le même contrat de
+  constat que ci-dessus. **Vérifier chaque constat contre le code avant de
+  l'endosser** : écarter ceux qui ne tiennent pas, garder les autres avec leur
+  preuve, ajouter ce que la relecture propre révèle. Le verdict reste celui de
+  l'agent hôte, jamais celui de l'adverse.
+- `fallback` : faire la revue en session, exactement comme sans cette étape, et
+  annoncer le repli en une ligne avec sa raison (`opt-out`,
+  `demande-explicite`, `host-inconnu`, `binaire-absent`, `delta-vide`,
+  `timeout`, `erreur-appel`, `sortie-vide`,
+  `sortie-incomplete`, `sortie-en-erreur`).
+
+Cas particuliers :
+
+- L'utilisateur relit depuis Claude du code écrit par Codex (ou l'inverse) :
+  passer `--adverse=self` pour garder la revue en session.
+- `integrite=modifiee` sur la ligne `ok` : le dépôt a changé pendant la revue.
+  Le relevé voit le dépôt, pas l'auteur du changement — reviewer malgré son
+  sandbox, hooks de la session hôte, ou édition concurrente. La revue reste
+  exploitable, mais le signaler à l'utilisateur et vérifier l'état du dépôt
+  avant d'agir. La garantie de lecture seule est le sandbox du reviewer, pas ce
+  relevé.
+- Le reviewer délégué ne délègue jamais à son tour : la présente section ne
+  s'applique qu'à l'agent hôte. Le script pose `AI_CONTEXT_ADVERSE_REVIEW=0`
+  dans l'environnement de l'adverse pour garantir l'aller-retour unique.
+- Une sortie adverse vide, tronquée ou en erreur ne vaut jamais `go`.
+- Opt-out projet : `AI_CONTEXT_ADVERSE_REVIEW=0`.
+
+La restitution nomme toujours le reviewer effectif.
+
 ## Compatibilité Claude / Codex
 
 - Les wrappers `.claude/skills/aic-review/**` et `.agents/skills/aic-review/**`

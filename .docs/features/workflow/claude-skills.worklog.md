@@ -97,3 +97,7 @@
 
 - Présentation des réponses et questions alignée dans les workflows Claude/Codex et leurs templates. Le catalogue, le routage et les procédures internes restent inchangés.
 - Validation portée par workflow/agent-behavior : check-shims, check-skills-parity, rendu Copier et gate documentaire.
+
+## 2026-09-15 11:49 — auto
+- Fichiers modifiés :
+  - .claude/skills/aic-review/workflow.md
