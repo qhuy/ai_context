@@ -110,7 +110,8 @@ a fait son travail : un repli n'est pas un échec de revue.
   annoncer le repli en une ligne avec sa raison (`opt-out`,
   `demande-explicite`, `host-inconnu`, `binaire-absent`, `delta-vide`,
   `timeout`, `erreur-appel`, `sortie-vide`,
-  `sortie-incomplete`, `sortie-en-erreur`).
+  `sortie-incomplete`, `sortie-en-erreur`, `provider-non-supporte`,
+  `depot-git-absent`, `perimetre-indisponible`, `mode-non-supporte`).
 
 Cas particuliers :
 
@@ -126,6 +127,10 @@ Cas particuliers :
   s'applique qu'à l'agent hôte. Le script pose `AI_CONTEXT_ADVERSE_REVIEW=0`
   dans l'environnement de l'adverse pour garantir l'aller-retour unique.
 - Une sortie adverse vide, tronquée ou en erreur ne vaut jamais `go`.
+- Providers VCS : périmètre et relevé d'intégrité passent par `_vcs.sh`, donc
+  Git et TFVC. En TFVC le périmètre est celui des pending changes et
+  `--base/--head` n'existe pas (`mode-non-supporte`). Un `tf status` en échec
+  produit `perimetre-indisponible` : jamais une revue sur un périmètre vide.
 - Opt-out projet : `AI_CONTEXT_ADVERSE_REVIEW=0`.
 
 La restitution nomme toujours le reviewer effectif.

@@ -62,3 +62,9 @@
 
 - Présentation conversationnelle adaptative, sans rubriques vides ni récapitulatif répété. Le contrat de chaque constat et les critères de verdict sont préservés ; le rapport détaillé reste accessible si nécessaire.
 - Aucun changement du déclenchement, de la lecture seule, des contrôles ou de la logique de revue. Validation de parité et de rendu portée par la refonte de restitution autorisée.
+
+## 2026-09-15 — HANDOFF core/aic-review-adverse-ai : providers VCS dans la section « Reviewer adverse »
+
+- La section « Reviewer adverse » du contrat précise désormais les providers couverts : périmètre et relevé d'intégrité passent par `_vcs.sh`, donc Git et TFVC. En TFVC le périmètre est celui des pending changes, `--base/--head` n'existe pas (`mode-non-supporte`) et un `tf status` en échec produit `perimetre-indisponible` plutôt qu'une revue sur périmètre vide.
+- Quatre raisons de repli ajoutées à la liste du contrat : `provider-non-supporte`, `depot-git-absent`, `perimetre-indisponible`, `mode-non-supporte`. `integrite=` peut désormais valoir `inconnue` quand le relevé est impossible.
+- Aucun changement du contrat de constat, des critères de verdict, du déclenchement ni de la lecture seule : seules les conditions d'exécution du reviewer adverse sont précisées.

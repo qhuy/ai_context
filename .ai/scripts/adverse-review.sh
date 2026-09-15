@@ -24,15 +24,18 @@
 #   host-inconnu        agent hôte indéterminable et --adverse absent
 #   binaire-absent      la CLI adverse n'est pas installée
 #   delta-vide          rien à relire
-#   provider-non-supporte  provider VCS autre que git (TFVC…)
-#   depot-git-absent    aucun dépôt git détecté
+#   provider-non-supporte  provider VCS sans périmètre exploitable
+#   depot-git-absent    provider git annoncé mais aucun dépôt git
+#   perimetre-indisponible le provider n'a pas pu lister le delta (tf status KO)
+#   mode-non-supporte   --base/--head demandé sur un provider sans comparaison de refs
 #   timeout             la borne de temps a été atteinte
 #   erreur-appel        code retour non nul de la CLI adverse
 #   sortie-vide         la CLI a rendu 0 mais aucune revue exploitable
 #   sortie-incomplete   texte sans verdict : ce n'est pas une revue
 #   sortie-en-erreur    la sortie contient un marqueur d'erreur API
 #
-# `integrite=` sur la ligne `ok` vaut `intacte` ou `modifiee`. `modifiee`
+# `integrite=` sur la ligne `ok` vaut `intacte`, `modifiee` ou `inconnue`
+# (relevé impossible — ne jamais lire comme « rien n'a bougé »). `modifiee`
 # signale que le dépôt a changé pendant la revue — reviewer, hooks de la
 # session hôte ou édition concurrente : le relevé ne peut pas les distinguer.
 # L'hôte doit le remonter à l'utilisateur et vérifier l'état du dépôt.
@@ -124,26 +127,41 @@ PROVIDER="git"
 if command -v vcs_provider >/dev/null 2>&1; then
   PROVIDER="$(vcs_provider 2>/dev/null || echo git)"
 fi
-[ "$PROVIDER" = "git" ] || fallback "provider-non-supporte" \
-  "Provider VCS '$PROVIDER' : la revue adverse s'appuie sur des primitives Git pour le périmètre et le relevé d'intégrité."
 
-git rev-parse --git-dir >/dev/null 2>&1 || fallback "depot-git-absent" \
-  "Aucun dépôt Git détecté : périmètre et relevé d'intégrité indisponibles."
+case "$PROVIDER" in
+  git)
+    git rev-parse --git-dir >/dev/null 2>&1 || fallback "depot-git-absent" \
+      "Provider git annoncé mais aucun dépôt Git détecté : périmètre et relevé d'intégrité indisponibles."
+    ;;
+  tfvc) ;;
+  *)
+    fallback "provider-non-supporte" \
+      "Provider VCS '$PROVIDER' : ni périmètre ni relevé d'intégrité disponibles pour la revue adverse."
+    ;;
+esac
 
 # --- Périmètre du delta ----------------------------------------------------
+# Passe par les primitives `_vcs.sh` : en TFVC il n'y a pas d'index distinct,
+# `--staged` désigne les pending changes (`core/vcs-provider-abstraction`).
+# `vcs_pending_paths` est fail-closed : un `tf status` en échec rend 1, ce qui
+# doit produire un repli et non une revue sur un périmètre vide.
 case "$SCOPE_MODE" in
   staged)
-    CHANGED="$(git diff --cached --name-only)"
-    SCOPE_DESC="les fichiers indexés (git diff --cached)"
+    CHANGED="$(vcs_staged_paths)" || fallback "perimetre-indisponible" \
+      "Le provider '$PROVIDER' n'a pas pu lister les fichiers de $(vcs_staged_label 2>/dev/null || echo 'la zone indexée')."
+    SCOPE_DESC="les fichiers de $(vcs_staged_label 2>/dev/null || echo 'la zone indexée')"
     ;;
   range)
     [ -n "$BASE" ] && [ -n "$HEAD_REF" ] || { echo "adverse-review.sh : --base et --head vont ensemble." >&2; exit 2; }
-    CHANGED="$(git diff --name-only "$BASE...$HEAD_REF")"
-    SCOPE_DESC="les changements entre $BASE et $HEAD_REF (git diff $BASE...$HEAD_REF)"
+    [ "$PROVIDER" = "git" ] || fallback "mode-non-supporte" \
+      "Le provider '$PROVIDER' n'expose pas de comparaison entre deux références : relancer sans --base/--head."
+    CHANGED="$(vcs_diff_paths "$BASE" "$HEAD_REF")"
+    SCOPE_DESC="les changements entre $BASE et $HEAD_REF"
     ;;
   *)
-    CHANGED="$(git status --short | sed 's/^...//')"
-    SCOPE_DESC="le delta non commité : fichiers modifiés (git diff HEAD) et fichiers non suivis, lus directement"
+    CHANGED="$(vcs_pending_paths)" || fallback "perimetre-indisponible" \
+      "Le provider '$PROVIDER' n'a pas pu lister $(vcs_changes_label 2>/dev/null || echo 'les changements en cours')."
+    SCOPE_DESC="$(vcs_changes_label 2>/dev/null || echo 'le delta non commité') : fichiers modifiés et non suivis, lus directement"
     ;;
 esac
 
@@ -154,18 +172,40 @@ esac
 # `git status` seul ne suffit pas : réécrire un fichier déjà modifié, changer le
 # contenu d'un fichier non suivi, ou ne modifier que la version indexée d'un
 # fichier déjà `MM` le laisse identique.
+# Rend 1 quand le provider ne peut pas décrire l'état : un relevé raté ne doit
+# jamais être confondu avec un dépôt modifié, ni tuer le script sous `set -e`.
 worktree_fingerprint() {
-  {
-    git status --short
-    git diff HEAD 2>/dev/null || true
-    git diff --cached 2>/dev/null || true
-    git ls-files --others --exclude-standard 2>/dev/null | while IFS= read -r f; do
-      [ -f "$f" ] && shasum "$f" 2>/dev/null || true
-    done
-  } | shasum | awk '{print $1}'
+  local raw pending f
+  case "$PROVIDER" in
+    git)
+      raw="$(
+        git status --short
+        git diff HEAD 2>/dev/null || true
+        git diff --cached 2>/dev/null || true
+        git ls-files --others --exclude-standard 2>/dev/null | while IFS= read -r f; do
+          [ -f "$f" ] && shasum "$f" 2>/dev/null || true
+        done
+      )" || return 1
+      ;;
+    *)
+      # Hors Git : la liste des changements en cours détecte l'apparition d'un
+      # fichier, le hash de chacun détecte une réécriture. Limite — un fichier
+      # modifié sans être déclaré au provider reste invisible.
+      pending="$(vcs_pending_paths)" || return 1
+      raw="$(
+        printf '%s\n' "$pending" | sort | while IFS= read -r f; do
+          [ -n "$f" ] || continue
+          printf '%s\n' "$f"
+          [ -f "$f" ] && shasum "$f" 2>/dev/null || true
+        done
+      )" || return 1
+      ;;
+  esac
+  printf '%s' "$raw" | shasum | awk '{print $1}'
 }
 
-FP_BEFORE="$(worktree_fingerprint)"
+FP_BEFORE="$(worktree_fingerprint)" || fallback "perimetre-indisponible" \
+  "Le provider '$PROVIDER' n'a pas pu relever l'état du dépôt avant la revue."
 
 # --- Sortie ----------------------------------------------------------------
 # Les artefacts naissent hors du dépôt : écrits directement à une destination
@@ -262,7 +302,10 @@ invoke_adverse() {
       # `codex exec`, pas la sous-commande `review` : celle-ci refuse un prompt
       # custom en même temps que --uncommitted, donc interdit d'imposer le
       # contrat du dépôt.
-      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec -s read-only -o "$WORK_OUT" "$PROMPT" \
+      # `--skip-git-repo-check` : sans lui `codex exec` refuse de démarrer hors
+      # d'un dépôt Git, ce qui rendrait le support TFVC purement cosmétique.
+      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec -s read-only --skip-git-repo-check \
+        -o "$WORK_OUT" "$PROMPT" \
         </dev/null >"$LOG" 2>&1
       ;;
     claude)
@@ -295,7 +338,12 @@ debug "code retour $BIN : $RC"
 # (`-s read-only` côté Codex, `--permission-mode plan` et hooks neutralisés
 # côté Claude) ; ce relevé est un avertissement porté jusqu'à l'utilisateur.
 INTEGRITE="intacte"
-if [ "$(worktree_fingerprint)" != "$FP_BEFORE" ]; then
+FP_AFTER=""
+if ! FP_AFTER="$(worktree_fingerprint)"; then
+  # Un relevé impossible n'est pas une modification : le dire tel quel.
+  INTEGRITE="inconnue"
+  echo "L'état du dépôt n'a pas pu être relevé après la revue (provider '$PROVIDER') : impossible de confirmer qu'aucune écriture n'a eu lieu." >&2
+elif [ "$FP_AFTER" != "$FP_BEFORE" ]; then
   INTEGRITE="modifiee"
   echo "Le dépôt a changé pendant la revue : écriture du reviewer malgré son sandbox, hooks de la session hôte, ou édition concurrente. Vérifier l'état du dépôt avant d'agir sur cette revue." >&2
 fi

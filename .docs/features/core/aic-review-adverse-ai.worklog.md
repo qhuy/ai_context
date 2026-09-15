@@ -94,3 +94,18 @@ Premier usage du skill par l'utilisateur sur le delta de la feature : étape 8 e
 - `minor` — **opt-out invisible en mode `lite` et en TFVC.** La ligne README avait été insérée dans le bloc `{% if vcs_provider == 'git' and adoption_mode != 'lite' %}`. Sortie de toute condition, dans les deux README.
 
 Validation : `tests/unit/test-adverse-review.sh` PASS (38 assertions, dont le repli provider non git), `check-features`, `check-feature-coverage`, `check-shims`, `check-skills-parity`, `check-dogfood-drift`, `check-feature-docs --strict` et `tests/smoke-test.sh` PASS.
+
+## 2026-09-15 — support TFVC (2 constats adverses endossés)
+
+Le « Hors périmètre » de cette fiche excluait le support TFVC ; l'utilisateur l'a demandé. Périmètre étendu sur cette fiche plutôt que dans une fiche nouvelle : même objectif, même DONE, la fiche n'était pas clôturée — seules les validations s'ajoutent.
+
+Livré : périmètre et relevé d'intégrité passent par `_vcs.sh` (`vcs_pending_paths`, `vcs_staged_paths`, `vcs_diff_paths`) au lieu d'appeler `git` en dur. Quatre replis nommés ajoutés : `provider-non-supporte`, `depot-git-absent`, `perimetre-indisponible`, `mode-non-supporte`. En TFVC l'empreinte est la liste des pending changes plus le hash de leur contenu — l'apparition d'un fichier comme la réécriture d'un fichier déjà pending sont détectées.
+
+Revue adverse du delta (`reviewer=codex`, `integrite=intacte`) → **blocked**, 2 constats, tous deux vérifiés puis corrigés :
+
+- `blocker` — **`codex exec` sans `--skip-git-repo-check`.** Le script acceptait TFVC mais Codex refuse de démarrer hors dépôt Git : dans un vrai workspace TFVC la direction Claude → Codex aurait rendu `erreur-appel`, rendant le support purement cosmétique. Option ajoutée, runtime et miroir. Test dédié : un faux Codex sort en erreur si l'argument manque.
+- `major` — **le relevé d'intégrité pouvait échouer en silence.** `vcs_pending_paths` était appelé sans traitement d'échec : un `tf status` cassant après la sélection du périmètre tuait le script sous `set -e` sans marqueur, ou faisait passer une erreur de lecture pour une modification du dépôt. `worktree_fingerprint` rend désormais 1 en cas d'échec ; le relevé initial replie en `perimetre-indisponible`, le relevé final produit `integrite=inconnue` — jamais `modifiee`.
+
+Limite assumée et écrite dans la fiche : la validation TFVC repose sur un faux `tf` au format TEE, pas sur le client réel de l'organisation — même écart que `tests/unit/test-tfvc-e2e.sh`, qui le documente déjà comme gate mainteneur hors CI.
+
+Validation : `tests/unit/test-adverse-review.sh` PASS, 49 assertions dont 9 scénarios TFVC.

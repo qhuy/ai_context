@@ -22,6 +22,8 @@ check() {
 }
 
 reason_of() { echo "$1" | sed -n 's/.*reason=\([a-z-]*\).*/\1/p'; }
+integrite_of() { echo "$1" | sed -n 's/.*integrite=\([a-z]*\).*/\1/p'; }
+verdict_of_early() { echo "$1" | sed -n 's/.*verdict=\(.*\) integrite=.*/\1/p'; }
 
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
@@ -65,7 +67,8 @@ git commit -qm "init"
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/claude" <<'FAUX'
 #!/bin/bash
-[ -n "${FAUX_ECRIT:-}" ] && printf 'reecrit par le reviewer\n' > "$FAUX_ECRIT"
+# Contenu unique par appel : une réécriture à l'identique ne prouverait rien.
+[ -n "${FAUX_ECRIT:-}" ] && printf 'reecrit par le reviewer %s\n' "$$" > "$FAUX_ECRIT"
 # Modifie la seule version indexée : contenu du worktree restauré derrière,
 # donc ni `git status --short` ni `git diff HEAD` ne bougent.
 if [ -n "${FAUX_STAGE:-}" ]; then
@@ -106,7 +109,6 @@ printf 'non suivi avant la revue\n' > non-suivi.txt
 # identique, seule l'empreinte de contenu détecte l'altération.
 status_before="$(git status --short)"
 out="$(FAUX_ECRIT=suivi.txt bash "$SCRIPT" --adverse=claude --out="$tmp/rev.md" 2>/dev/null)"; rc=$?
-integrite_of() { echo "$1" | sed -n 's/.*integrite=\([a-z]*\).*/\1/p'; }
 check "reviewer qui écrit : code retour 0" "0" "$rc"
 check "reviewer qui écrit : intégrité signalée" "modifiee" "$(integrite_of "$out")"
 check "reviewer qui écrit : git status seul ne voit rien" "$status_before" "$(git status --short)"
@@ -155,10 +157,96 @@ out="$(FAUX_SORTIE="$(printf ' \n\t\n ')" bash "$SCRIPT" --adverse=claude 2>/dev
 check "sortie blanche : code retour 0" "0" "$rc"
 check "sortie blanche : repli nommé" "sortie-incomplete" "$(reason_of "$out")"
 
-# Provider VCS non git : repli nommé, jamais une sortie en erreur nue.
+# Provider sans périmètre exploitable : repli nommé, jamais d'erreur nue.
+out="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
+check "provider non supporté : code retour 0" "0" "$rc"
+check "provider non supporté : repli nommé" "provider-non-supporte" "$(reason_of "$out")"
+
+# TFVC sans client `tf` exploitable : fail-closed, jamais un périmètre vide
+# silencieux qui ferait relire « rien » comme si tout allait bien.
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc PATH=/usr/bin:/bin:"$tmp/bin" bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
+check "TFVC sans client tf : code retour 0" "0" "$rc"
+check "TFVC sans client tf : repli nommé" "perimetre-indisponible" "$(reason_of "$out")"
+
+# TFVC nominal : périmètre pris sur les pending changes, revue obtenue.
+# `vcs_root` en TFVC remonte chercher `.ai/index.md` : un vrai workspace en a un.
+mkdir -p .ai && printf 'racine de test\n' > .ai/index.md
+pending_list="$tmp/pending.txt"
+cat > "$tmp/bin/tf" <<'FAKE_TF'
+#!/bin/sh
+case "$1" in
+  status)
+    list="$AI_CONTEXT_FAKE_TFVC_PENDING"
+    root="$AI_CONTEXT_FAKE_TFVC_ROOT"
+    [ -f "$list" ] || exit 0
+    while IFS= read -r rel; do
+      [ -n "$rel" ] || continue
+      printf '  Server item: $/Project/%s\n' "$rel"
+      printf '  Change: edit\n'
+      printf '  Local item: [MACHINE] %s/%s\n\n' "$root" "$rel"
+    done < "$list"
+    ;;
+  *) exit 1 ;;
+esac
+FAKE_TF
+chmod +x "$tmp/bin/tf"
+printf 'suivi.txt\n' > "$pending_list"
+export AI_CONTEXT_FAKE_TFVC_PENDING="$pending_list"
+export AI_CONTEXT_FAKE_TFVC_ROOT="$PWD"
+
 out="$(AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
-check "provider non git : code retour 0" "0" "$rc"
-check "provider non git : repli nommé" "provider-non-supporte" "$(reason_of "$out")"
+check "TFVC nominal : code retour 0" "0" "$rc"
+check "TFVC nominal : revue obtenue" "go" "$(verdict_of_early "$out")"
+check "TFVC nominal : intégrité relevée" "intacte" "$(integrite_of "$out")"
+
+# TFVC : un reviewer qui réécrit un fichier pending doit être détecté sans Git.
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc FAUX_ECRIT=suivi.txt bash "$SCRIPT" --adverse=claude 2>/dev/null)"
+check "TFVC : écriture du reviewer détectée" "modifiee" "$(integrite_of "$out")"
+
+# TFVC : --base/--head n'existe pas hors Git.
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --adverse=claude --base=a --head=b 2>/dev/null)"; rc=$?
+check "TFVC + --base/--head : code retour 0" "0" "$rc"
+check "TFVC + --base/--head : repli nommé" "mode-non-supporte" "$(reason_of "$out")"
+
+# TFVC : Codex doit être invoqué avec --skip-git-repo-check, sinon il refuse de
+# démarrer hors dépôt Git et le support TFVC serait cosmétique.
+cat > "$tmp/bin/codex" <<'FAUX_CODEX'
+#!/bin/bash
+printf '%s\n' "$@" | grep -q -- '--skip-git-repo-check' || exit 3
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf 'Revue.\nVERDICT: go\n' > "$out"
+FAUX_CODEX
+chmod +x "$tmp/bin/codex"
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --adverse=codex 2>/dev/null)"
+check "TFVC : Codex reçoit --skip-git-repo-check" "go" "$(verdict_of_early "$out")"
+rm -f "$tmp/bin/codex"
+
+# TFVC : `tf status` qui casse APRÈS la sélection du périmètre ne doit pas
+# passer pour une modification du dépôt.
+cat > "$tmp/bin/tf" <<'TF_FLAKY'
+#!/bin/sh
+compteur="$AI_CONTEXT_FAKE_TFVC_PENDING.count"
+n=$(cat "$compteur" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$compteur"
+[ "$n" -ge 2 ] && { echo "tf status en echec" >&2; exit 42; }
+printf '  Server item: $/Project/suivi.txt
+'
+printf '  Change: edit
+'
+printf '  Local item: [MACHINE] %s/suivi.txt
+
+' "$AI_CONTEXT_FAKE_TFVC_ROOT"
+TF_FLAKY
+chmod +x "$tmp/bin/tf"
+rm -f "$pending_list.count"
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
+check "TFVC relevé initial KO : code retour 0" "0" "$rc"
+check "TFVC relevé initial KO : repli nommé" "perimetre-indisponible" "$(reason_of "$out")"
+
+unset AI_CONTEXT_FAKE_TFVC_PENDING AI_CONTEXT_FAKE_TFVC_ROOT
+rm -f "$tmp/bin/tf" "$pending_list.count"
 
 # TMPDIR interne au worktree : les artefacts ne doivent pas fausser le relevé.
 mkdir -p "$PWD/tmp-interne"

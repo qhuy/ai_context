@@ -44,9 +44,9 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "script, test (38 assertions), contrat et 4 wrappers livrés ; deux directions prouvées live et cinq tours de revue adverse endossés"
+  step: "support TFVC ajoute : perimetre et integrite via _vcs.sh, 49 assertions dont 9 scenarios TFVC"
   blockers: []
-  resume_hint: "code, tests, docs et gate complets ; les deux directions sont prouvees live et cinq tours de revue adverse endosses. Prochaine etape : aic-ship pour le commit et le passage en done."
+  resume_hint: "reste avant done : faire relire ce delta TFVC par IA adverse, puis aic-ship. Limite assumee : pas de validation sur un vrai client tf de organisation, seulement un faux tf au format TEE."
   updated: 2026-09-15
 ---
 
@@ -91,6 +91,9 @@ actuel.
 - Le repli annoncé : binaire absent, authentification KO, code retour non nul,
   timeout ou sortie vide ⇒ revue en session, raison nommée en une ligne.
 - Un opt-out `AI_CONTEXT_ADVERSE_REVIEW=0`.
+- Le support des providers VCS du projet : périmètre et relevé d'intégrité
+  passent par `_vcs.sh`, donc Git et TFVC. Un provider sans périmètre
+  exploitable replie au lieu d'échouer.
 - La parité runtime/template des surfaces touchées.
 
 ### Hors périmètre
@@ -107,6 +110,10 @@ actuel.
 - La modification du contrat de finding (sévérité, preuve, impact, correction,
   validation) : porté par `core/aic-review-application-skill`.
 - La route `bash .ai/scripts/aic.sh review` et son interface.
+- La comparaison entre deux références (`--base/--head`) hors Git : TFVC ne
+  l'expose pas (`vcs_diff_paths` ne couvre que Git), ce mode replie.
+- La détection, en TFVC, d'un fichier modifié sans être déclaré au provider :
+  le relevé d'intégrité s'appuie sur les pending changes.
 - Le portage de la même mécanique vers `aic-ship`, `aic-frame` ou un autre
   skill.
 
@@ -121,7 +128,9 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
 
 - `aic-review` reste en lecture seule, des deux côtés de la délégation. La
   garantie première est le sandbox du reviewer adverse (`-s read-only` côté
-  Codex, `--permission-mode plan` et `--allowedTools` restreint côté Claude),
+  Codex ; `--permission-mode plan`, `--allowedTools` restreint et
+  `--settings '{"disableAllHooks":true}'` côté Claude — mesuré : `{"hooks":{}}`
+  ne neutralise pas les hooks hérités, qui sont fusionnés),
   pas un contrôle a posteriori. Le relevé d'intégrité compare le contenu du
   worktree et de l'index (`git status --short`, `git diff HEAD`,
   `git diff --cached`, hash des fichiers non suivis), car `git status` seul ne
@@ -212,6 +221,10 @@ raison et produit la revue en session, exactement comme avant cette feature.
 - `AI_CONTEXT_ADVERSE_REVIEW=0` : aucune invocation adverse.
 - Parité : les quatre wrappers et les quatre miroirs jinja portent la même
   étape.
+- Provider TFVC : périmètre pris sur les pending changes, relevé d'intégrité
+  basé sur la liste des pending et le hash de leur contenu ; `tf status` en
+  échec produit `perimetre-indisponible`, jamais un périmètre vide silencieux ;
+  `--base/--head` replie en `mode-non-supporte`.
 - Checks attendus :
   - `bash tests/unit/test-adverse-review.sh`
   - `bash .ai/scripts/check-features.sh`
