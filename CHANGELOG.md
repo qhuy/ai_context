@@ -2,6 +2,76 @@
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-09-17
+
+> **MINOR.** Les capacités techniques deviennent recherchables dans le Feature
+> Mesh avant d'être réécrites : un champ `capabilities` optionnel sur une fiche
+> `type: contract`, une racine canonique par environnement définie localement, et
+> une procédure de recherche opposable chargée par Claude comme par Codex.
+> Additif de bout en bout : `schema_version` reste à `1`, le champ vaut `[]` par
+> défaut, et un projet sans configuration ni capacité déclarée voit le contrôle
+> passer en no-op. Aucune migration de fiches, de données ou d'overlay n'est
+> requise ; mise à jour via `copier update`. L'adoption est volontaire et
+> progressive — voir [MIGRATION.md](MIGRATION.md).
+
+### Ajouté
+
+- **Registre des capacités techniques dans le Feature Mesh**
+  (`workflow/utility-capability-reuse`). Une fiche `type: contract` peut déclarer
+  `capabilities: [environnement/nom]` — clés en kebab-case, un seul fournisseur
+  actif par clé. Aucun catalogue séparé n'est créé : le mesh reste le registre
+  unique, et `features-search.sh` indexe ces clés, donc chercher `xlsx-export`
+  remonte le fournisseur même quand le titre et les `keywords` de la fiche n'en
+  parlent pas, y compris pour une fiche `status: done`.
+- **Racine canonique par environnement**, project-owned dans
+  `.ai/project/utility-roots.json`. Un environnement est un ensemble pouvant
+  partager une dépendance sans cycle ni incompatibilité d'exécution ; il possède
+  une seule racine. Le fichier n'est pas livré par le template et est préservé
+  par Copier (`_skip_if_exists` sur `.ai/project/**`).
+- **Contrat commun `.ai/rules/utility-reuse.md`**, chargé depuis `.ai/index.md`
+  et donc partagé Claude / Codex : décrire la capacité, chercher dans le mesh
+  puis dans le code, écrire la décision réutiliser / étendre / créer dans la
+  section Décisions de la fiche. Une panne d'outil de recherche n'autorise pas
+  une création aveugle. Relayé dans `.ai/workflows/dev-plan.md` (planification),
+  `.ai/review/common.md` (revue) et `.ai/quality/QUALITY_GATE.md` (gate).
+- **`check-utility-capabilities.sh`**, appelé par `check-features.sh --no-write`
+  en CI et dans les deux quality gates. Contrôle structurel : fournisseur unique
+  par clé, environnement déclaré, `type: contract`, `keywords` et `touches`
+  présents, un seul environnement par fiche, implémentation existante et
+  contenue dans la racine — vérification lexicale **et** physique, globs et
+  liens symboliques refusés.
+
+### Modifié
+
+- `feature.schema.json` : propriété `capabilities` optionnelle, tableau de clés
+  `environnement/nom` uniques. L'index JSON gagne la clé `capabilities` (valeur
+  `[]` par défaut) ; `schema_version` reste `1`, conformément à la politique
+  SemVer du contrat d'index (ajout compatible → MINOR sans bump).
+- `build-feature-index.sh` assemble désormais l'enveloppe de l'index en passant
+  le tableau des fiches sur stdin plutôt qu'en `--argjson`. Le JSON produit est
+  identique ; cela lève la limite de longueur de ligne de commande atteinte sous
+  Windows sur un mesh volumineux.
+- `features-search.sh` normalise `keywords` avant de le concaténer aux
+  `capabilities` : une fiche au `keywords` malformé ne casse plus la recherche.
+
+### Corrigé
+
+- `check-features.sh` : le contrôle des capacités est désormais gardé comme la
+  détection de cycles (`-f "$cycle_idx"` et `command -v jq`). Sans ces gardes, un
+  index absent — cas toléré par construction en mode write, où l'échec du build
+  est absorbé par `|| true` — ou un `jq` manquant faisait sortir le script en
+  code 1 **sans** émettre `❌ FAIL`, et sans atteindre le contrôle des index
+  progressifs. L'échec réel passe maintenant par `ko` puis `❌ FAIL`, comme tous
+  les autres chemins d'échec du script.
+- `check-utility-capabilities.sh` : les fournisseurs `archived` / `deprecated`
+  sont exclus du décompte comme ils l'étaient déjà de la validation. Un dépôt
+  dont seules des fiches retirées déclarent des capacités ne réclame plus de
+  configuration de racines et n'est plus sur-compté dans le message de sortie.
+- `check-utility-capabilities.sh` : deux capacités d'environnements différents
+  sur une même fiche sont refusées par un message dédié. Ce cas était déjà
+  impossible — chaque `touches` est confronté à la racine de chaque capacité —
+  mais échouait sur un message d'emplacement trompeur.
+
 ## [1.5.0] — 2026-09-12
 
 > **MINOR.** Ajout rétrocompatible d'une échelle de niveaux de réflexion à côté
