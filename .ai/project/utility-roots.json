@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "environment": "aic-shell",
+      "root": ".ai/scripts"
+    }
+  ]
+}

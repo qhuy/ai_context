@@ -32,3 +32,10 @@
 
 - La présentation de `aic-frame` et `document-feature`, sur leurs copies Claude/Codex et templates, devient adaptée au message.
 - Les règles de nommage, de re-présentation après changement d'id et de confirmation avant création restent inchangées. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.docs/FEATURE_TEMPLATE.md`, `template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

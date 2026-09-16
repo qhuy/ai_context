@@ -187,3 +187,10 @@
 - Fichiers modifiés :
   - .docs/FEATURE_TEMPLATE.md
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.docs/FEATURE_TEMPLATE.md`, `template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

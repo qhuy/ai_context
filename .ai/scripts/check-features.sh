@@ -175,6 +175,40 @@ for f in "${files[@]}"; do
     fi
   fi
 
+
+  # Metadata opt-in, strict when present, including the no-yq fallback.
+  if printf '%s\n' "$fm" | grep -q '^capabilities:'; then
+    capability_valid=1
+    if command -v yq >/dev/null 2>&1; then
+      printf '%s\n' "$fm" | yq -o=json '.' | jq -e '
+        .capabilities | type == "array" and
+        all(.[]; type == "string" and test("^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"))
+      ' >/dev/null || capability_valid=0
+    else
+      capability_inline=$(printf '%s\n' "$fm" | sed -n 's/^capabilities:[[:space:]]*//p' | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//')
+      capability_values=$(fm_list "$f" capabilities)
+      # Empty string elements must not disappear through the historical list parser.
+      if printf '%s\n' "$fm" | awk '
+        /^capabilities:/ { inside=1; print; next }
+        inside && /^[^[:space:]]/ { inside=0 }
+        inside { print }
+      ' | grep -Eq "[\"'][\"']"; then
+        capability_valid=0
+      fi
+      if [[ -n "$capability_inline" && "$capability_inline" != '[]' && ! "$capability_inline" =~ ^\[.*\]$ ]]; then
+        capability_valid=0
+      elif [[ -z "$capability_values" && "$capability_inline" != '[]' ]]; then
+        capability_valid=0
+      elif [[ -n "$capability_values" ]] && printf '%s\n' "$capability_values" | grep -qEv '^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$'; then
+        capability_valid=0
+      fi
+    fi
+    if [[ "$capability_valid" -ne 1 ]]; then
+      ko "$f : capabilities invalide (tableau environnement/nom attendu)"
+      file_fail=1
+    fi
+  fi
+
   for key in $REQUIRED_FIELDS; do
     if ! echo "$fm" | grep -qE "^$key:"; then
       if [[ "$key" == "type" ]]; then
@@ -312,6 +346,21 @@ if [[ "$fail" -eq 0 ]]; then
       exit 1
     fi
     cycle_idx="$index_tmp"
+  fi
+
+  # Same read-only capability gate for CI and both agent quality gates.
+  # Mêmes gardes que la détection de cycles ci-dessous : en mode write l'échec du
+  # build d'index est toléré (`|| true`), donc `$cycle_idx` peut manquer — absence
+  # d'index et absence de jq sont des environnements dégradés, pas des maillages
+  # invalides. Sans ces gardes, `check-features.sh` sortait 1 sans `❌ FAIL`.
+  if [[ -f "$script_dir/check-utility-capabilities.sh" && -f "$cycle_idx" ]] \
+    && command -v jq >/dev/null 2>&1; then
+    if ! bash "$script_dir/check-utility-capabilities.sh" --index "$cycle_idx"; then
+      ko "capacités techniques : déclarations invalides (détail ci-dessus)"
+      [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+      echo "❌ FAIL"
+      exit 1
+    fi
   fi
 
   # Détection des cycles dans depends_on (via l'index JSON)

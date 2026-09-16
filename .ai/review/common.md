@@ -42,3 +42,15 @@ Charger pour toute revue applicative.
   régression métier et intégration externe si concernée.
 - Une absence de test est un finding seulement si le delta modifie un contrat, un
   invariant ou une surface à risque.
+
+## Réutilisation des capacités techniques
+
+- Appliquer `.ai/rules/utility-reuse.md` aux utilitaires ajoutés ou étendus,
+  y compris les fonctions privées dans les features : preuve de recherche mesh
+  et code, candidats examinés, choix réutiliser/étendre/créer justifié.
+- Vérifier la racine canonique, la fiche de capacité et les liens depends_on.
+- Une nouvelle mécanique générique hors racine, une copie locale ou une
+  création sans recherche documentée est bloquante. Ne pas confondre les
+  transformations métier propres à une feature avec la mécanique technique.
+- Le contrôle structurel du mesh complète cette revue, sans prouver l'absence
+  de doublons non déclarés.

@@ -159,6 +159,93 @@ la mise à jour Copier reste indépendante.
 
 ---
 
+## Capacités techniques — reprise après `copier update` (v1.6+)
+
+v1.6.0 ajoute le registre des capacités techniques. **Aucune action n'est requise
+pour que ton projet continue de fonctionner**, et c'est le point important de cette
+section : l'adoption est volontaire, capacité par capacité.
+
+### Ce que l'update apporte, et ce qu'il ne fait pas
+
+Arrivent avec `copier update` : `.ai/rules/utility-reuse.md`,
+`.ai/scripts/check-utility-capabilities.sh`, une section « Capacités techniques »
+dans `.ai/index.md`, des rappels dans `.ai/workflows/dev-plan.md`,
+`.ai/review/common.md` et `.ai/quality/QUALITY_GATE.md`, la propriété
+`capabilities` dans `.ai/schema/feature.schema.json`, et une ligne commentée dans
+`FEATURE_TEMPLATE.md`.
+
+N'arrivent **pas** : `.ai/project/utility-roots.json` et `.ai/project/index.md`.
+Le template ne les livre pas et `_skip_if_exists` protège `.ai/project/**`. Tant
+qu'aucune fiche ne déclare `capabilities`, `check-utility-capabilities.sh` affiche
+`no declared capabilities (legacy adoption pending)` et rend 0. Ta CI et tes hooks
+ne changent pas de verdict.
+
+Ton cache `.ai/.feature-index.json` d'avant l'update reste lisible : la clé
+`capabilities` y est absente, et les scripts la traitent comme une liste vide. Le
+prochain `check-features.sh` le régénère de toute façon.
+
+Seul point de friction possible : si tu as modifié `check-features.sh`,
+`build-feature-index.sh` ou `features-search.sh` en local, `copier update
+--conflict=rej` produira des `.rej` sur ces trois fichiers. Ils portent chacun un
+ajout réellement additif — relis le `.rej` plutôt que de l'écraser.
+
+### Adopter, quand tu le décides
+
+1. **Nommer les environnements.** Un environnement est un ensemble qui peut
+   partager une dépendance sans cycle ni incompatibilité d'exécution, et il a
+   **une** racine. Une famille `Common.*` sous `Common Libraries` pour .NET ; un
+   `lib/` partagé pour un front navigateur. Ne pas créer un environnement par
+   feature : c'est l'échappatoire que la règle ferme.
+
+2. **Créer `.ai/project/utility-roots.json`.** Le format est volontairement
+   minimal, et JSON plutôt que YAML parce que le contrôle le lit sous
+   `require_cmd jq` : un fichier illisible fait échouer la gate au lieu de la
+   rendre muette.
+
+   ```json
+   {"version":1,"roots":[{"environment":"dotnet","root":"Common Libraries"}]}
+   ```
+
+3. **Déclarer une capacité à la fois.** Sur une fiche `type: contract` :
+
+   ```yaml
+   type: contract
+   capabilities: [dotnet/xlsx-export]
+   keywords: [export Excel, classeur, xlsx]
+   touches: [Common Libraries/Common.ExcelGenerator/ExcelGenerator.cs]
+   ```
+
+   Trois pièges qui font échouer la gate au premier essai, tous volontaires :
+   les `touches` d'une capacité doivent **nommer des fichiers**, pas des globs
+   (`src/**` est refusé — il masquerait qui possède quoi) ; ces fichiers doivent
+   exister **sous la racine** déclarée ; et une fiche ne porte qu'**un seul**
+   environnement. Tests, miroirs et consommateurs se relient par `touches_shared`
+   ou `depends_on`, pas par `touches`.
+
+4. **Vérifier** : `bash .ai/scripts/check-features.sh --no-write`.
+
+5. **Relier les consommateurs** par `depends_on` vers la fiche de capacité, au
+   fil des tâches qui les touchent. Pas de chantier de masse.
+
+### Ce que l'adoption ne doit pas être
+
+Ne déclare pas canonique un utilitaire historique dispersé pour faire passer le
+contrôle, et ne déplace pas les copies existantes en masse. Elles restent une
+dette documentée dans la fiche pertinente. Le registre protège les **nouvelles**
+créations ; c'est là qu'il paie, et c'est la seule promesse qu'il tient.
+
+Le contrôle est structurel : il ne détecte ni une copie non déclarée, ni deux
+noms pour la même chose. La recherche documentée avant écriture et la revue du
+delta restent les vraies garanties.
+
+### Rollback
+
+Retirer `capabilities` des fiches, ou supprimer `.ai/project/utility-roots.json` :
+le contrôle redevient un no-op. Aucune donnée, aucune fiche et aucun index ne sont
+migrés par cette version, donc rien n'est à défaire ailleurs.
+
+---
+
 ## Cockpit de migrations post-Copier (v0.14+)
 
 Depuis v0.14.0, `okf-type` et `okf-indexes` ci-dessus peuvent être orchestrées en un

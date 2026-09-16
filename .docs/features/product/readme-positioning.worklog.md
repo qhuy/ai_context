@@ -97,3 +97,10 @@ docs(product): clôturer le repositionnement README
 
 - Recentrage de la veille : la description de la routine dans la section Documentation perd « et les usages IA métiers » (2 lignes reformulées, liens inchangés).
 - L'entrée du 2026-08-20 ci-dessus reste valide : les deux routines restent référencées. Positionnement, promesse et quickstart inchangés ; `product/readme-positioning` demeure propriétaire de `README.md`.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `README.md`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

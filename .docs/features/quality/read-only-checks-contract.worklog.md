@@ -303,3 +303,12 @@
 ## 2026-09-11 11:34 — auto
 - Fichiers modifiés :
   - .ai/scripts/check-feature-freshness.sh
+
+## 2026-09-17 — Ajout de check-utility-capabilities au périmètre
+
+`check-utility-capabilities.sh` rejoint la liste des scripts copiés dans le
+sandbox du test. Sans lui, la garde `-f` de `check-features.sh` sautait le
+contrôle des capacités en silence : le contrat read-only passait sans jamais
+l'exercer, et la propriété « ne crée pas `.ai/.feature-index.json` » n'était pas
+vérifiée pour ce script. Constat issu de la revue croisée de
+`workflow/utility-capability-reuse`.

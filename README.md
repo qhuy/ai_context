@@ -423,6 +423,16 @@ Voir aussi :
 - [SECURITY.md](SECURITY.md)
 - [RELEASE.md](RELEASE.md)
 
+## Réutilisation des utilitaires
+
+Le Feature Mesh porte les capacités via `capabilities: [environnement/nom]` sur
+une fiche `type: contract`. Les racines communes sont project-owned dans
+`.ai/project/utility-roots.json`, absent d'un rendu neuf : tant qu'aucune capacité
+n'est déclarée, le contrôle est un no-op. Contrat :
+[.ai/rules/utility-reuse.md](.ai/rules/utility-reuse.md).
+`bash .ai/scripts/check-utility-capabilities.sh` vérifie les déclarations ; il est
+aussi appelé par `check-features.sh` dans la CI et la quality gate.
+
 ## Licence
 
 MIT - voir [LICENSE](LICENSE).

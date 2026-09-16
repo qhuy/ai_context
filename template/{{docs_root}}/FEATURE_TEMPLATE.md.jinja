@@ -5,6 +5,9 @@ title: <Titre court de la feature>
 # Optionnel : formulations métier utilisées pour retrouver la fiche par intention.
 # Renseigner la liste, ou retirer la clé si id/title couvrent déjà les requêtes.
 keywords: []
+# Optionnel, seulement pour une capacité technique canonique (type: contract).
+# Lire .ai/rules/utility-reuse.md ; clés environnement/nom, implémentations dans touches.
+# capabilities: [dotnet/xlsx-export]
 status: draft
 # Profil strict OKF (core/okf-strict-profile) : nature de l'asset documenté.
 # feature | contract | workflow | reference. REQUIS depuis v1.0.
@@ -85,6 +88,10 @@ Pourquoi cette feature existe. Problème qu'elle résout.
 - Comportements à ne pas casser.
 
 ## Décisions
+
+Si un utilitaire est créé ou étendu : recherches mesh/code, candidats examinés,
+choix réutiliser/étendre/créer justifié, racine canonique et fiche de capacité.
+La réutilisation relie le consommateur par depends_on.
 
 - Décisions fonctionnelles validées.
 - Décisions techniques non évidentes.

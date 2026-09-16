@@ -203,3 +203,10 @@
 - Aucun changement de code : `check-commit-features.sh` et son miroir ne sont pas modifiés.
 - Ce point clôt les quatre volets ouverts par le retour consommateur `fxp.accesscontrol` (2026-09-10) : commentaire `blocking_coverers`, message d'erreur `--strict`, comportement en cascade (piste A + correction), portée du `--strict` inconditionnel.
 - Phase passée à `done`.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/quality/QUALITY_GATE.md`, `template/.ai/quality/QUALITY_GATE.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

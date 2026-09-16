@@ -753,3 +753,10 @@
   - .ai/review/application-review.md
   - .ai/scripts/adverse-review.sh
   - .claude/skills/aic-review/workflow.md
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/index.md`, `.docs/FEATURE_TEMPLATE.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/review/common.md`, `.ai/rules/utility-reuse.md`, `.ai/schema/feature.schema.json`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

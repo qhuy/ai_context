@@ -29,3 +29,10 @@
 
 - Propagation du contrat workflow/agent-behavior : le message de planification se concentre sur les décisions utiles ; les champs du plan durable et les obligations de handoff/validation sont conservés.
 - Les sections vides et la prochaine action artificielle ne sont plus imposées dans le message. Les copies runtime/template sont alignées ; validation portée par la refonte de restitution.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/workflows/dev-plan.md`, `template/.ai/workflows/dev-plan.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

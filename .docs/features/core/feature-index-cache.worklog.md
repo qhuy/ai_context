@@ -362,3 +362,7 @@
 - Vérifié : `git check-ignore -v` confirme `.feature-index.checked` ET `.feature-index.checked.KnDRJs` tous deux ignorés. `check-shims.sh` PASS, `check-dogfood-drift.sh` PASS.
 - Gap parallèle noté dans la fiche, non traité (hors périmètre de cette demande) : `.feature-index.json` a le même motif `mktemp "${index_file}.XXXXXX"` sans wildcard correspondant au `.gitignore`.
 - État : delta prêt, en attente de gate complète (smoke test) et autorisation de commit `fix(core)`.
+
+## 2026-09-17 — Capacités techniques
+
+L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le tableau des fiches est transmis à jq via stdin pour respecter la limite Windows des arguments, sans changer l’enveloppe ni schema_version=1. Voir workflow/utility-capability-reuse pour les preuves.

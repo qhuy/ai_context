@@ -68,3 +68,10 @@
 - La section « Reviewer adverse » du contrat précise désormais les providers couverts : périmètre et relevé d'intégrité passent par `_vcs.sh`, donc Git et TFVC. En TFVC le périmètre est celui des pending changes, `--base/--head` n'existe pas (`mode-non-supporte`) et un `tf status` en échec produit `perimetre-indisponible` plutôt qu'une revue sur périmètre vide.
 - Quatre raisons de repli ajoutées à la liste du contrat : `provider-non-supporte`, `depot-git-absent`, `perimetre-indisponible`, `mode-non-supporte`. `integrite=` peut désormais valoir `inconnue` quand le relevé est impossible.
 - Aucun changement du contrat de constat, des critères de verdict, du déclenchement ni de la lecture seule : seules les conditions d'exécution du reviewer adverse sont précisées.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/review/common.md`, `template/.ai/review/common.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

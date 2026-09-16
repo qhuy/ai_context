@@ -33,4 +33,5 @@ Fiches canoniques de ce scope.
 - [Rendre le hook Stop idempotent sur tour sans édit structurel](stop-hook-idempotence.md) — `stop-hook-idempotence` · `done` · `feature`
 - [Forcer la fraîcheur documentaire en fin de tour (gate Stop)](stop-turn-doc-gate.md) — `stop-turn-doc-gate` · `done` · `feature`
 - [Contrat subagents multi-agent](subagent-contract.md) — `subagent-contract` · `done` · `feature`
+- [Réutilisation et emplacement canonique des capacités techniques](utility-capability-reuse.md) — `utility-capability-reuse` · `active` · `workflow`
 - [Isolation worktree des tâches d'agent concurrentes](worktree-isolation.md) — `worktree-isolation` · `done` · `feature`

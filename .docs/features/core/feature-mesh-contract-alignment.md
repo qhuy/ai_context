@@ -163,3 +163,7 @@ La preuve attendue est le test unitaire forçant le fallback.
 - 2026-05-14 : création après la tranche P0 read-only/index ; le prochain écart fiable identifié est la divergence `yq` vs fallback sur `product.portfolio`.
 - 2026-05-14 : implémentation du parser fallback ciblé pour `product.portfolio.*` et test unitaire forçant l'absence de `yq`.
 - 2026-07-03 : fiche clôturée en `done`. Décision `kill_criteria` : ne pas l'ajouter au fallback tant qu'aucun rapport/check ne le consomme ; le fallback reste borné aux champs explicitement utiles au scoring `product-portfolio`. Doc Impact Decision : C — fiche feature et worklog mis à jour.
+
+### 2026-09-17 — Capacités techniques
+
+Le parseur de listes existant est réutilisé pour capabilities ; validation des clés environnement/nom et des types, y compris le fallback sans yq, par check-features.

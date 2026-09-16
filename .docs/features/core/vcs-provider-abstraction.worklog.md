@@ -256,3 +256,10 @@
 ## 2026-09-15 11:49 — auto
 - Fichiers modifiés :
   - README_AI_CONTEXT.md
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `tests/unit/test-build-feature-index-contract.sh`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

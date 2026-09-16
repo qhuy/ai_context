@@ -125,3 +125,7 @@ Inclus : contrat frontmatter, structure documentaire, dépendances cross-scope, 
 - 2026-08-21 : `keywords` est enfin énuméré dans le starter et prérempli à `[]`. Ce tableau vide
   reste valide mais produit un warning de décision ; retirer la clé signifie explicitement que
   l'id et le titre suffisent au rappel.
+
+### 2026-09-17 — Capacités techniques
+
+Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse.

@@ -541,3 +541,10 @@ en `6 / 5 / 4 / 5` par sélection round-robin déterministe.
   (un seul extrait de 30 caractères, raison unique) et aide complète. PASS sous Bash 3.2.57 ; le
   même test échoue sur le script v1.3.2 (« other-docs code 0 attendu à 1 »). `bash -n`,
   `shellcheck -S error` et `check-dogfood-drift` passent.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/scripts/features-search.sh`, `template/.ai/scripts/features-search.sh.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

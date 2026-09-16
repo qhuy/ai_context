@@ -65,3 +65,10 @@ docs(workflow): formaliser la granularité des fiches feature
 - `feature-new` remplace la lecture du dossier par une recherche progressive et un contrôle exact du chemin.
 - Décision : compléter une fiche existante lorsque son objectif et son DONE correspondent ; la granularité anti fourre-tout reste inchangée.
 - Validation ciblée : `test-context-retrieval-guidance.sh` PASS. Retour au scope primaire `core` pour la gate complète.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.docs/FEATURE_TEMPLATE.md`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

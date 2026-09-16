@@ -13,6 +13,15 @@ Critères **BLOQUANTS** avant de déclarer une tâche DONE. À lire avec `.ai/in
 | Evidence build/tests | Commandes lancées localement et rapportées | Choisir les checks pertinents au delta |
 | Risk ledger / doc impact | Non mécanisé | Déclarer les risques et la décision doc impact |
 
+## Utilitaires et capacités techniques
+
+- Appliquer `.ai/rules/utility-reuse.md` : preuve de recherche, décision justifiée,
+  emplacement canonique et fiche de capacité ; vérifier aussi les helpers locaux.
+- `check-features.sh --no-write` inclut le contrôle structurel des capacités.
+- NO-GO de revue si une nouvelle mécanique générique contourne la racine commune
+  ou si sa création ne porte aucune recherche documentée. Les doublons de sens
+  non déclarés restent à détecter en revue, pas par le seul contrôle du mesh.
+
 ## Evidence (obligatoire)
 
 Avant DONE, fournir :

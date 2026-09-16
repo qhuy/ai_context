@@ -33,7 +33,8 @@ rsync -a --delete \
   "$REPO/" "$SRC/"
 
 echo
-echo "[0a/28] tests unitaires (path_matches_touch)"
+echo "[0a/28] tests unitaires (path_matches_touch, capacités techniques)"
+bash tests/unit/test-utility-capabilities.sh
 bash tests/unit/test-path-matches-touch.sh
 echo
 

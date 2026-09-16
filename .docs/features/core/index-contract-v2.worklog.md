@@ -137,3 +137,10 @@
   `.ai/.feature-index.json` restent inchangés.
 - `test-build-feature-index-contract` et `test-surface-manifest` passent sans évolution de snapshot :
   classification PATCH confirmée pour ce volet.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/schema/feature.schema.json`, `.ai/scripts/build-feature-index.sh`, `template/.ai/schema/feature.schema.json`, `template/.ai/scripts/build-feature-index.sh.jinja`, `tests/unit/test-build-feature-index-contract.sh`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

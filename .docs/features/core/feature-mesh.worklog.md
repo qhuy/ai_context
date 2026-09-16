@@ -163,3 +163,7 @@
 - Validation : test ciblé, syntaxe Bash 3.2, ShellCheck au seuil CI (`-S error`), parité du rendu Jinja,
   `check-features --no-write`, `check-feature-docs --strict` et fraîcheur stricte du
   worktree exécutés dans une copie isolée avant transmission du patch.
+
+## 2026-09-17 — Capacités techniques
+
+Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse. Voir workflow/utility-capability-reuse pour les preuves.

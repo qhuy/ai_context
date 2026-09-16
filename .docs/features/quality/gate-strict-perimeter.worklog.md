@@ -21,3 +21,10 @@
 
 - La gate et son template adaptent uniquement la restitution : verdict d'abord, rapport complet conservé et rubriques vides omises dans le message.
 - Les conditions `adoption_mode`, les checks ciblés et repo-wide, ainsi que les critères `GO`/`NO-GO`, restent inchangés. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/quality/QUALITY_GATE.md`, `template/.ai/quality/QUALITY_GATE.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

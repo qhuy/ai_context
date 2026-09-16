@@ -104,3 +104,7 @@
 - `build-feature-index.sh` compare désormais le mesh avant/après le parsing ; l'extraction yq/awk,
   les champs `product.portfolio` et les types de l'index restent inchangés.
 - Non-régression prévue : tests fallback, contrat index et recherche sans `yq`.
+
+## 2026-09-17 — Capacités techniques
+
+Le parseur de listes existant est réutilisé pour capabilities ; validation des clés environnement/nom et des types, y compris le fallback sans yq, par check-features. Voir workflow/utility-capability-reuse pour les preuves.

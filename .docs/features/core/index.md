@@ -6,6 +6,7 @@ Fiches canoniques de ce scope.
 
 - [Chemin de collapse — AGENTS.md auto-suffisant, indirection .ai/index.md optionnelle](agents-md-native-collapse-path.md) — `agents-md-native-collapse-path` · `done` · `feature`
 - [Shims dérivés d'AGENTS.md (base canonique + imports)](agents-md-shim-canonical.md) — `agents-md-shim-canonical` · `done` · `feature`
+- [Revue par l'IA adverse avec repli](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `done` · `feature`
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `done` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`

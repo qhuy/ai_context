@@ -444,3 +444,10 @@
 - Le smoke exécute désormais `test-feature-docs-placeholder-heuristic.sh`, incluant les sections longues valides et la détection d'un vrai placeholder avant un long historique.
 - Le contrôle documentaire et son miroir sont corrigés dans `core/feature-mesh` ; ce scope assure uniquement leur qualification durable dans le smoke.
 - La suite complète et les huit profils Copier sont exécutés sur le candidat v1.3.2 avant publication.
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `tests/smoke-test.sh`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

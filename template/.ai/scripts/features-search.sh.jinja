@@ -196,7 +196,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
       | . as $f
-      | (($f.keywords // [])
+      | (((if ($f.keywords | type) == "array" then $f.keywords else [] end) + (if ($f.capabilities | type) == "array" then $f.capabilities else [] end))
          | if type == "array"
            then [ .[] | select(type == "string") | select(length > 0) ]
            else []

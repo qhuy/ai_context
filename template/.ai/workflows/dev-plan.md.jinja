@@ -36,6 +36,12 @@ Identifier toutes les surfaces impliquées par la feature :
 
 Par surface, préciser : scope probable, fichiers ou patterns probables, et si un **contrat traversant** existe (API, DTO, auth, droits, données ou erreurs entre deux surfaces ou deux agents).
 
+### Réutilisation technique
+
+Si une étape crée ou étend une mécanique générique, appliquer
+`.ai/rules/utility-reuse.md` avant l'implémentation : candidats du mesh et du code,
+décision réutiliser/étendre/créer, environnement et racine canonique.
+
 ### 2. Ordre d'exécution
 
 Appliquer les règles de séquencement :

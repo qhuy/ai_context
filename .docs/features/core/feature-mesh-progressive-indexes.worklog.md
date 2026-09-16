@@ -103,3 +103,8 @@ feat(core): ajouter les index Markdown progressifs
 
 ### Commit suggéré
 feat(core): ajouter les index Markdown progressifs
+
+## 2026-09-17 — Index rafraîchis
+
+Index Markdown régénérés après l’ajout de workflow/utility-capability-reuse.
+Les fiches demeurent la source ; aucune modification manuelle des index.

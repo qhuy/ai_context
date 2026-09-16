@@ -161,7 +161,7 @@ feature_to_json() {
   folder_scope=$(basename "$(dirname "$file")")
 
   local id scope status type touches_json touches_shared_json deps_json external_refs_json
-  local title="" keywords_json="[]"
+  local title="" keywords_json="[]" capabilities_json="[]"
   local phase="" step="" blockers_json="[]" resume_hint="" updated=""
   local product_json="{}"
   external_refs_json="{}"
@@ -189,6 +189,7 @@ feature_to_json() {
         "touches_shared": (.touches_shared // []),
         "depends_on": (.depends_on // []),
         "keywords": (.keywords // []),
+        "capabilities": (.capabilities // []),
         "product": (.product // {}),
         "external_refs": (.external_refs // {}),
         "blockers": (.progress.blockers // [])
@@ -241,6 +242,7 @@ feature_to_json() {
     # Les blobs JSON restent des forks jq séparés, mais sur $combined déjà
     # parsé par yq (pas sur le YAML brut) : simple et correct, sans risque de
     # découpage fragile sur du contenu structuré imbriqué.
+    capabilities_json=$(printf '%s' "$combined" | jq -c '.capabilities')
     touches_json=$(printf '%s' "$combined" | jq -c '.touches')
     touches_shared_json=$(printf '%s' "$combined" | jq -c '.touches_shared')
     deps_json=$(printf '%s' "$combined" | jq -c '.depends_on')
@@ -262,6 +264,7 @@ feature_to_json() {
     touches_json=$(extract_list_awk "$file" "touches" | jq -R . | jq -s .)
     touches_shared_json=$(extract_list_awk "$file" "touches_shared" | jq -R . | jq -s .)
     deps_json=$(extract_list_awk "$file" "depends_on" | jq -R . | jq -s .)
+    capabilities_json=$(extract_list_awk "$file" "capabilities" | jq -R . | jq -s .)
     keywords_inline=$(extract_text_scalar_awk "$file" "keywords")
     if [[ -n "$keywords_inline" && ! "$keywords_inline" =~ ^\[.*\]$ ]] \
       || printf '%s' "$keywords_inline" \
@@ -389,6 +392,7 @@ feature_to_json() {
     --argjson touches_shared "$touches_shared_json" \
     --argjson depends_on "$deps_json" \
     --argjson keywords "$keywords_json" \
+    --argjson capabilities "$capabilities_json" \
     --argjson product "$product_json" \
     --argjson external_refs "$external_refs_json" \
     --arg phase "$phase" \
@@ -399,7 +403,7 @@ feature_to_json() {
     '{
       id: $id, scope: $scope, title: $title, status: $status, type: $type, path: $path,
       touches: $touches, touches_shared: $touches_shared, depends_on: $depends_on,
-      keywords: $keywords,
+      keywords: $keywords, capabilities: $capabilities,
       product: $product, external_refs: $external_refs,
       progress: {
         phase: $phase, step: $step, blockers: $blockers,
@@ -513,12 +517,11 @@ project_id="$(read_config 'project_id' "$(basename "$repo_root")" "$config_file"
 # Le snapshot de clés de tests/unit/test-build-feature-index-contract.sh applique
 # cette politique : il échoue sur tout changement de clés pour forcer la décision,
 # sans présumer laquelle des deux branches s'applique.
-output=$(jq -n \
+output=$(printf '%s\n' "$features_json" | jq \
   --arg schema_version "1" \
   --arg project_id "$project_id" \
   --arg generated_at "$generated_at" \
-  --argjson features "$features_json" \
-  '{schema_version: $schema_version, project_id: $project_id, generated_at: $generated_at, features: $features}')
+  '{schema_version: $schema_version, project_id: $project_id, generated_at: $generated_at, features: .}')
 
 log_debug "features scannées : $count"
 

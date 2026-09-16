@@ -20,6 +20,15 @@
       "type": "string",
       "minLength": 1
     },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Capacités techniques canoniques fournies par cette fiche contract : environnement/nom. Le registre est le Feature Mesh ; emplacements dans .ai/project/utility-roots.json.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+    },
     "keywords": {
       "type": "array",
       "description": "Mots-clés métier optionnels servant la récupération par intention (features-search.sh). Complètent le titre quand la fiche est nommée d'après le code.",

@@ -258,3 +258,10 @@
 ## 2026-09-15 11:49 — auto
 - Fichiers modifiés :
   - .claude/skills/aic-review/workflow.md
+
+## 2026-09-17 — Contrat de réutilisation technique
+
+Surface liée : `.ai/workflows/dev-plan.md`, `template/.ai/workflows/dev-plan.md.jinja`.
+Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
+des racines/fournisseurs et le contrat de revue commun. Détails et validations :
+`workflow/utility-capability-reuse`. Aucun changement de logique métier.

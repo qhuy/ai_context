@@ -8,3 +8,4 @@ __pycache__/
 .claude/scheduled_tasks.lock
 .claude/*.lock
 .claude/worktrees/
+.claude/settings.local.json
