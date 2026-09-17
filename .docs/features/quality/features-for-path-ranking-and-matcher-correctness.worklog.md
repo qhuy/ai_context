@@ -250,3 +250,43 @@
 - HANDOFF `quality -> core` : `core/feature-index-cache`,
   `core/template-engine` et `core/dogfood-runtime-sync` reçoivent la preuve que
   format d'index, rendu Copier et mécanisme de sync restent inchangés.
+
+## 2026-09-17 — Portabilité Git Bash du matcher compilé
+
+Constat : `tests/unit/test-compiled-feature-matchers.sh` échouait sur 121 cas
+sous Windows + Git Bash, à l'identique sur HEAD et sur le working tree (donc
+pas une régression de la v1.6.0). Deux causes distinctes, toutes deux liées à
+un `jq` natif Windows :
+
+- `jq -r … | while read` : jq ouvre stdout en mode texte et termine chaque
+  ligne par CRLF ; le `\r` restait collé au motif et le plan compilé ne
+  matchait plus rien (sortie vide, code retour 0).
+- `_compile_feature_matcher_plan <(jq -n …)` : le test passe une substitution
+  de processus comme fichier ; un binaire natif ne sait pas ouvrir
+  `/dev/fd/N` (`jq: error: Could not open file /proc/…/fd/63`). Le plan était
+  vide avant même la première comparaison.
+
+Correctif dans `.ai/scripts/_lib.sh` et son miroir `template/.ai/scripts/_lib.sh.jinja` :
+
+- wrapper `jq() { command jq -b "$@"; }` posé uniquement si `$OSTYPE` vaut
+  `msys*`/`cygwin*` et si le binaire existe (pour que `require_cmd jq` garde
+  son diagnostic). Rien ne change sous Linux, macOS ou WSL.
+- les quatre lectures d'index `jq … "$index_file"` deviennent
+  `jq … < "$index_file"` : Bash ouvre le chemin, jq lit stdin. Même
+  sémantique pour un fichier ordinaire.
+
+Décision utilitaire (règle `utility-reuse`) : recherche Feature Mesh par
+intention (« windows crlf portabilité fins de ligne ») sans candidat, aucun
+traitement `$OSTYPE`/`uname` existant dans `.ai/scripts`. Choix **créer**, à la
+racine canonique des helpers partagés (`_lib.sh`, cf. `.ai/project/index.md`).
+Pas de fiche de capacité : shim d'environnement interne au runtime, sans
+contrat destiné aux projets consommateurs.
+
+Validation locale (poste Windows 11, Git Bash, jq 1.8.2) :
+`bash tests/unit/test-compiled-feature-matchers.sh` → 565 cas, 0 échec ;
+`test-path-matches-touch`, `test-matcher-multi-level`,
+`test-features-for-path-relevance-ranking` → PASS ; `shellcheck -S error` OK.
+Limite connue : les scripts qui appellent `jq` sans sourcer `_lib.sh`
+(`aic.sh`, `doctor.sh`, `check-agent-config.sh`, `auto-worklog-flush.sh`,
+`context-relevance-log.sh`, `context-relevance-report.sh`) ne bénéficient pas
+du wrapper ; hors périmètre de cette correction.

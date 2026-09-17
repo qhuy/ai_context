@@ -41,6 +41,20 @@ AI_CONTEXT_DOCS_ROOT="${AI_CONTEXT_DOCS_ROOT:-.docs}"
 AI_CONTEXT_FEATURES_DIR="$AI_CONTEXT_DOCS_ROOT/features"
 AI_CONTEXT_SCHEMA_FILE="${AI_CONTEXT_SCHEMA_FILE:-.ai/schema/feature.schema.json}"
 
+# jq natif Windows (Git Bash, MSYS2, Cygwin) ouvre stdout en mode texte et
+# termine chaque ligne par CRLF : les boucles `read` de ces scripts prendraient
+# le retour chariot pour du contenu (plan de matchers vide, chemin jamais
+# reconnu). `-b` rétablit le mode binaire. Le wrapper est limité à ces
+# environnements pour ne rien changer ailleurs, et posé seulement si le binaire
+# existe afin que `require_cmd jq` garde son diagnostic quand il manque.
+case "${OSTYPE:-}" in
+  msys*|cygwin*)
+    if command -v jq >/dev/null 2>&1; then
+      jq() { command jq -b "$@"; }
+    fi
+    ;;
+esac
+
 _ai_context_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "$_ai_context_lib_dir/_vcs.sh" ]]; then
   # shellcheck source=_vcs.sh
@@ -775,6 +789,8 @@ _path_matches_compiled_touch() {
 #   testent plusieurs chemins. Le plan sur disque traverse les sous-shells sans
 #   dépendre des tableaux associatifs absents de Bash 3.2.
 #   Colonnes : relation, scope, id, feature_path, touch, kind, matcher.
+#   L'index est lu via stdin : un chemin /dev/fd/N (substitution de processus)
+#   est ouvert par Bash, pas par un jq natif Windows qui ne le connaît pas.
 _compile_feature_matcher_plan() {
   local index_file="$1"
   local plan_file="$2"
@@ -795,7 +811,7 @@ _compile_feature_matcher_plan() {
       (($f.touches // [])[] | ["direct", $f.scope, $f.id, $f.path, .]),
       (($f.touches_shared // [])[] | ["shared", $f.scope, $f.id, $f.path, .])
     ) | @tsv
-  ' "$index_file" 2>/dev/null)
+  ' < "$index_file" 2>/dev/null)
 }
 
 # _features_matching_path_from_plan <plan_tsv> <path> <direct|shared> <basic|ranked>
@@ -926,7 +942,7 @@ features_matching_path() {
       2) strict_seen=1 ;;  # pattern unsupported en mode strict, propager après
       *) ;;
     esac
-  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' "$index_file" 2>/dev/null)
+  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
 
   printf '%s' "$raw_output" | awk '!seen[$0]++'
 
@@ -967,7 +983,7 @@ features_matching_path_ranked() {
       2) strict_seen=1 ;;
       *) ;;
     esac
-  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' "$index_file" 2>/dev/null)
+  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
 
   printf '%s' "$raw_output" | awk '!seen[$0]++'
 
@@ -1026,7 +1042,7 @@ features_matching_shared_path() {
     if path_matches_touch "$rel_path" "$touch"; then
       printf '%s\t%s\t%s\n' "$scope" "$id" "$feature_path"
     fi
-  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' "$index_file" 2>/dev/null) \
+  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null) \
     | awk '!seen[$0]++'
 }
 

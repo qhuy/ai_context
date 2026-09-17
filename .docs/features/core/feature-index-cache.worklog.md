@@ -366,3 +366,11 @@
 ## 2026-09-17 — Capacités techniques
 
 L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le tableau des fiches est transmis à jq via stdin pour respecter la limite Windows des arguments, sans changer l’enveloppe ni schema_version=1. Voir workflow/utility-capability-reuse pour les preuves.
+
+## 2026-09-17 — jq en mode binaire sous Git Bash
+
+`_lib.sh` (et son miroir jinja) pose un wrapper `jq -b` quand `$OSTYPE` est
+`msys*`/`cygwin*` : le jq natif Windows émettait des CRLF que les boucles
+`read` des scripts prenaient pour du contenu. Aucun changement du format
+d'index ni de `schema_version`. Détail et validation :
+`quality/features-for-path-ranking-and-matcher-correctness` (worklog du jour).
