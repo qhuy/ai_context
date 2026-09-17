@@ -239,8 +239,16 @@ done
     | jq -e 'length == 1' >/dev/null || fail "--limit 1 : plus d'un résultat renvoyé"
 
   # 6 — title/keywords indexés aussi sans yq (parseur fallback awk).
+  # Masquer yq par surcharge de `command -v` (même technique que
+  # test-utility-capabilities.sh) plutôt qu'en réduisant PATH : sous Git Bash,
+  # /usr/bin est l'arborescence Git et un PATH réduit perd aussi jq.
+  command() {
+    if [[ "${1:-} ${2:-}" == '-v yq' ]]; then return 1; fi
+    builtin command "$@"
+  }
+  export -f command
   rm -f .ai/.feature-index.json
-  PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/build-feature-index.sh 2>"$tmp/fallback-build.err" \
+  bash .ai/scripts/build-feature-index.sh 2>"$tmp/fallback-build.err" \
     | jq -e '
         .features[] | select(.id == "getticketinfo-isdownloadable")
         | (.title == "Conditions d'"'"'exposition du flag isDownloadable")
@@ -251,9 +259,10 @@ done
   grep -q "keywords invalide.*bad-keywords-array.md" "$tmp/fallback-build.err" \
     || fail "fallback sans yq : warning du keywords [123] absent"
   rm -f .ai/.feature-index.json
-  PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/features-search.sh --json "ui" \
+  bash .ai/scripts/features-search.sh --json "ui" \
     | jq -e 'length == 1 and .[0].id == "ui-library"' >/dev/null \
     || fail "fallback sans yq : keywords scalaire ou acronyme UI casse la recherche"
+  unset -f command
 
   # 10 — un échec technique ne doit jamais ressembler au JSON vide valide.
   rm -f .ai/.feature-index.json .ai/.feature-index.checked

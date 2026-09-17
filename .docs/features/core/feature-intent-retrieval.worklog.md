@@ -548,3 +548,15 @@ Surface liée : `.ai/scripts/features-search.sh`, `template/.ai/scripts/features
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-17 — Cas 6 du test : masquer yq sans réduire le PATH
+
+`tests/unit/test-features-search.sh` simulait l'absence de `yq` en forçant
+`PATH="/usr/bin:/bin:/usr/sbin:/sbin"`. Sous Git Bash, `/usr/bin` est
+l'arborescence de Git for Windows : `yq` disparaissait mais `jq` aussi, et le
+cas échouait pour une mauvaise raison. Le test surcharge désormais la fonction
+`command` (retour 1 sur `-v yq`, délégation à `builtin command` sinon) puis
+`export -f command`, technique déjà employée par
+`tests/unit/test-utility-capabilities.sh`, et la retire (`unset -f`) à la fin
+du cas. Le fallback awk est exercé de la même façon ; le test passe sur
+Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
