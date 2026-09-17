@@ -118,7 +118,10 @@ compare_file() {
   if [[ ! -e "$dst" ]]; then
     echo "missing-runtime: $label ($dst)"
     diff_found=1
-  elif ! diff -q "$src" "$dst" >/dev/null 2>&1; then
+  # Comparaison insensible aux fins de ligne : sous Windows, core.autocrlf=true
+  # rend le working tree en CRLF alors que Copier/Jinja rend en LF. Ce n'est pas
+  # un drift de contenu ; sans cette normalisation, tout fichier remonte en drift.
+  elif ! cmp -s <(tr -d '\r' < "$src") <(tr -d '\r' < "$dst"); then
     echo "drift: $label"
     diff_found=1
   fi

@@ -760,3 +760,28 @@ Surface liée : `.ai/index.md`, `.docs/FEATURE_TEMPLATE.md`, `.ai/quality/QUALIT
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-17 — Drift dogfood insensible aux fins de ligne (Windows)
+
+Constat : sur un poste Windows + Git Bash, `check-dogfood-drift.sh` remontait
+141 drifts sur HEAD (133 sur le working tree de la v1.6.0), y compris sur des
+fichiers jamais modifiés. Cause établie : `core.autocrlf=true` (défaut de Git
+for Windows) rend le working tree en CRLF (`git ls-files --eol` → `w/crlf`)
+alors que Copier/Jinja rend en LF. Mesure sur `.ai/` : 90 fichiers différents
+octet à octet, 0 après suppression des `CR`.
+
+Correctif : `compare_file` compare `cmp -s <(tr -d CR < src) <(tr -d CR < dst)`
+au lieu de `diff -q`. Script source-only, pas de miroir template, aucun effet
+sur les projets consommateurs. `dogfood-update.sh` n'est pas touché : `rsync`
+recopie le rendu tel quel et Git renormalise à l'index.
+
+Validation locale, poste sans `rsync` : un shim `rsync` minimal hors dépôt
+(copie récursive avec `--exclude`/`--delete`, jamais commité) a permis
+d'exécuter `check-dogfood-drift.sh` → ✅ aligné (les trois profils rendus),
+`tests/unit/test-dogfood-drift-extra.sh` → PASS et
+`tests/unit/test-dogfood-update-preserves-frames.sh` → PASS, sur HEAD comme
+sur le working tree. L'échec « --apply a échoué » observé par le mainteneur
+n'a donc pas été rejoué : sa cause tient probablement au `rsync` alors
+utilisé (Hypothèse) et reste **À vérifier** en CI. Limite assumée et
+documentée dans `docs/getting-started.md` : sans `rsync`, le smoke test complet
+ne s'exécute qu'en CI.
