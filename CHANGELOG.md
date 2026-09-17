@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Portabilité Windows + Git Bash du runtime shell.** `.ai/scripts/_lib.sh` (et
+  son miroir template) appelle `jq` avec `-b` quand `$OSTYPE` est `msys`/`cygwin` :
+  le jq natif Windows terminait chaque ligne par CRLF et les boucles `read`
+  gardaient le retour chariot (plan de matchers vide, chemin jamais couvert).
+  Les lectures d'index passent par stdin (`jq … < "$index_file"`) pour qu'une
+  substitution de processus reste lisible par un binaire natif. Rien ne change
+  sous Linux, macOS ou WSL. `tests/unit/test-compiled-feature-matchers.sh`
+  passe désormais ses 565 cas sous Git Bash.
+- **`check-dogfood-drift.sh` insensible aux fins de ligne.** Avec
+  `core.autocrlf=true`, tout fichier runtime remontait en drift face au rendu
+  Copier en LF ; la comparaison ignore maintenant les retours chariot (CR). Outillage source-only,
+  sans effet sur les projets consommateurs.
+- **`tests/unit/test-features-search.sh` (cas 6)** masque `yq` en surchargeant
+  `command -v` (comme `test-utility-capabilities.sh`) au lieu de réduire `PATH`,
+  ce qui faisait aussi disparaître `jq` sous Git Bash.
+- Doc : limites connues sous Windows + Git Bash (CRLF, `rsync` requis par
+  l'outillage dogfood et le smoke test) dans `docs/getting-started.md`.
+
 ## [1.6.0] — 2026-09-17
 
 > **MINOR.** Les capacités techniques deviennent recherchables dans le Feature

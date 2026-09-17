@@ -31,6 +31,20 @@ choco install jq yq
 
 Puis ouvrir Git Bash dans le projet et lancer les commandes habituelles.
 
+Limites connues sous Windows + Git Bash (constatées le 2026-09-17, poste Windows 11) :
+
+- `jq` natif Windows écrit des fins de ligne CRLF : les scripts qui sourcent
+  `.ai/scripts/_lib.sh` l'appellent automatiquement avec `-b` (mode binaire).
+  Pour tes propres pipelines sous Git Bash, ajoute `-b` toi-même.
+- `core.autocrlf=true` (défaut de Git for Windows) rend le working tree en CRLF
+  alors que Copier rend en LF : `check-dogfood-drift.sh` compare sans tenir
+  compte des fins de ligne, ce n'est pas un drift.
+- L'outillage dogfood du dépôt source (`dogfood-update.sh`,
+  `check-dogfood-drift.sh`, `tests/smoke-test.sh` et les tests `dogfood-*`)
+  dépend de `rsync`, absent de Git for Windows. Sans lui, la seule exécution
+  complète du smoke test est la CI (`ubuntu-latest`, `macos-latest` ;
+  `windows-latest` reste best-effort).
+
 ## Scaffold
 
 ```bash
