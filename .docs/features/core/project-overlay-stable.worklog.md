@@ -256,3 +256,7 @@
 
 - L'ownership et l'exemple d'overlay documentent la clé project-owned `context.retrieval.additional_roots` sans la scaffolder.
 - Le smoke Copier vérifie qu'un update conserve `.ai/project/config.yml` ; le contrat stable `_skip_if_exists` reste inchangé.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`.ai/project/config.yml` gagne une clé lue par les checks, au même titre que `coverage.*` : `features.vcs_tracked`. Précédence inchangée (projet prioritaire sur `.ai/config.yml`), lecture sans dépendance à `yq`.

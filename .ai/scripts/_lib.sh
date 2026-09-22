@@ -1136,3 +1136,106 @@ with_index_lock() {
   trap - EXIT INT TERM
   return $rc
 }
+
+# ─── Mode « fiches hors VCS » (core/features-out-of-vcs) ───
+# Certains dépôts installent ai_context sans jamais le versionner : `.ai/`,
+# `.docs/`, les shims et les hooks y sont exclus via `.git/info/exclude`. Les
+# gates de fraîcheur, qui cherchent la fiche dans le delta git, y échouent
+# toujours — une fiche exclue n'est ni « staged » ni « pending ».
+# La clé project-owned `features.vcs_tracked: false` bascule ces gates sur une
+# lecture disque + une baseline de hachage locale. Clé absente ou `true` =
+# comportement historique à l'octet près.
+
+# _read_yaml_scalar <section> <key> [config_file] — lit une scalaire YAML de
+# premier niveau sous `<section>:`. Même esprit que _read_coverage_list : pas de
+# dépendance à yq (absent chez plusieurs consommateurs, et read_config
+# retomberait alors silencieusement sur le fallback).
+_read_yaml_scalar() {
+  local section="$1"
+  local key="$2"
+  local config_file="${3:-$(_coverage_config_file)}"
+  [[ -f "$config_file" ]] || return 0
+  awk -v section="$section" -v key="$key" '
+    $0 ~ ("^" section ":[[:space:]]*$") { in_sec=1; next }
+    in_sec && /^[^[:space:]#]/ { in_sec=0 }
+    in_sec && $0 ~ ("^[[:space:]]+" key ":") {
+      line=$0
+      sub("^[[:space:]]+" key ":[[:space:]]*", "", line)
+      sub(/[[:space:]]*#.*$/, "", line)
+      gsub(/[[:space:]]+$/, "", line)
+      gsub(/^["'\'']|["'\'']$/, "", line)
+      if (length(line) > 0) { print line; exit }
+    }
+  ' "$config_file"
+}
+
+# features_vcs_tracked — 0 si les fiches sont versionnées (défaut historique),
+# 1 si le dépôt est en mode « fiches hors VCS ».
+# Précédence : .ai/project/config.yml (project-owned) > .ai/config.yml.
+# Override d'environnement pour les tests : AI_CONTEXT_FEATURES_VCS_TRACKED.
+features_vcs_tracked() {
+  local value="${AI_CONTEXT_FEATURES_VCS_TRACKED:-}"
+  if [[ -z "$value" && -f ".ai/project/config.yml" ]]; then
+    value="$(_read_yaml_scalar features vcs_tracked ".ai/project/config.yml")"
+  fi
+  if [[ -z "$value" ]]; then
+    value="$(_read_yaml_scalar features vcs_tracked ".ai/config.yml")"
+  fi
+  case "$value" in
+    false|False|FALSE|no|No|0) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+AI_CONTEXT_DOCS_BASELINE_FILE="${AI_CONTEXT_DOCS_BASELINE_FILE:-.ai/.docs-baseline.json}"
+
+# _file_sha256 <path> — hachage portable (macOS, Linux, Git Bash). Vide si le
+# fichier est illisible ou si aucun outil n'est disponible.
+_file_sha256() {
+  local path="$1"
+  [[ -f "$path" ]] || return 0
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$path" 2>/dev/null | awk '{print $1; exit}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$path" 2>/dev/null | awk '{print $1; exit}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 "$path" 2>/dev/null | awk '{print $NF; exit}'
+  else
+    return 0
+  fi
+}
+
+# feature_docs_on_disk — énumère fiches et worklogs depuis le disque (jamais
+# via git). Un chemin relatif par ligne, trié.
+feature_docs_on_disk() {
+  [[ -d "$AI_CONTEXT_FEATURES_DIR" ]] || return 0
+  find "$AI_CONTEXT_FEATURES_DIR" -type f -name '*.md' 2>/dev/null \
+    | sed 's|^\./||' | LC_ALL=C sort
+}
+
+# docs_changed_since_baseline — émet les docs feature dont le contenu diffère de
+# `.ai/.docs-baseline.json` (ou qui en sont absentes : doc créée depuis le
+# dernier commit). Baseline absente => aucune sortie : le gate reste mordant
+# plutôt que muet, et le remède est affiché par l'appelant.
+docs_changed_since_baseline() {
+  local baseline="${1:-$AI_CONTEXT_DOCS_BASELINE_FILE}"
+  [[ -f "$baseline" ]] || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  local path recorded actual
+  while IFS= read -r path; do
+    [[ -z "$path" ]] && continue
+    recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null || true)"
+    if [[ -z "$recorded" ]]; then
+      printf '%s\n' "$path"
+      continue
+    fi
+    actual="$(_file_sha256 "$path")"
+    [[ "$actual" == "$recorded" ]] || printf '%s\n' "$path"
+  done < <(feature_docs_on_disk)
+}
+
+# docs_baseline_missing_hint — message de remède commun aux gates.
+docs_baseline_missing_hint() {
+  echo "  ⚠️  mode « fiches hors VCS » actif mais baseline absente ($AI_CONTEXT_DOCS_BASELINE_FILE)." >&2
+  echo "     Remède : bash .ai/scripts/docs-baseline.sh --write (puis git config core.hooksPath .githooks)." >&2
+}

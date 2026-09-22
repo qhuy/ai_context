@@ -1,0 +1,149 @@
+---
+id: features-out-of-vcs
+scope: core
+title: Mode « fiches hors VCS »
+status: active
+depends_on: []
+touches:
+  - .ai/scripts/docs-baseline.sh
+  - .ai/scripts/check-feature-freshness.sh
+  - .ai/scripts/check-commit-features.sh
+  - .ai/scripts/check-shims.sh
+  - .ai/scripts/doctor.sh
+  - .githooks/post-commit
+  - template/.ai/scripts/docs-baseline.sh.jinja
+  - template/.ai/scripts/check-feature-freshness.sh.jinja
+  - template/.ai/scripts/check-commit-features.sh.jinja
+  - template/.ai/scripts/check-shims.sh.jinja
+  - template/.ai/scripts/doctor.sh.jinja
+  - template/.githooks/post-commit.jinja
+  - tests/unit/test-features-out-of-vcs.sh
+  - tests/unit/test-docs-baseline.sh
+touches_shared:
+  - .ai/scripts/_lib.sh
+  - template/.ai/scripts/_lib.sh.jinja
+  - .ai/config.yml
+  - template/.ai/config.yml.jinja
+  - .ai/.gitignore
+  - template/.ai/.gitignore
+product: {}
+external_refs: {}
+doc:
+  level: standard
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: false
+    rollout: true
+    observability: false
+progress:
+  phase: implement
+  step: "conception tranchée (baseline de hash), implémentation en cours"
+  blockers: []
+  resume_hint: "voir worklog"
+  updated: 2026-09-22
+type: feature
+keywords:
+  - installer ai_context sans versionner l'outillage
+  - dépôt client où .ai et .docs sont exclus
+  - fiche feature invisible du delta git
+  - freshness staged qui échoue alors que la fiche existe
+  - commit feat sans fiche stagée
+  - baseline de hachage des docs
+  - git info exclude plutôt que gitignore
+---
+
+# Mode « fiches hors VCS »
+
+## Résumé
+
+Mode opt-in, project-owned, qui permet d'utiliser ai_context dans un dépôt où
+l'outillage (`.ai/`, `.docs/`, `.claude/`, shims) ne doit **jamais** être
+versionné — typiquement un dépôt client exclu via `.git/info/exclude`. Les
+gates de fraîcheur documentaire cessent alors de lire les fiches par `git` et
+les lisent sur disque, avec une baseline de hachage locale pour savoir ce qui a
+bougé depuis le dernier commit.
+
+## Objectif
+
+Sans ce mode, trois contrôles échouent systématiquement dans un dépôt où les
+fiches sont exclues de git : une fiche exclue n'est ni « staged » ni
+« pending », donc invisible des deltas. Constat reproduit le 2026-09-22 sur
+`fan-xp/sdk` (ai_context v1.6.0) :
+
+- `check-feature-freshness.sh --worktree --strict` → FAIL alors que fiche et
+  worklog viennent d'être écrits ;
+- `check-feature-freshness.sh --staged --strict` → FAIL, même cause ;
+- `check-commit-features.sh` sur un `feat:` → « sans fichier feature dans le
+  delta staged ».
+
+## Périmètre
+
+### Inclus
+
+- Clé project-owned `features.vcs_tracked` (défaut `true`).
+- Baseline de hachage `.ai/.docs-baseline.json` + script `docs-baseline.sh`.
+- Adaptation de `check-feature-freshness.sh` (`--staged`, `--worktree`,
+  `--base/--head`) et de `check-commit-features.sh`.
+- Hook `post-commit` de resynchronisation de la baseline.
+- Correction du faux positif `check-shims.sh` sur un dossier de skills
+  project-owned dont l'agent n'est pas sélectionné.
+- Affichage du mode dans `doctor.sh`.
+
+### Hors périmètre
+
+- Provider `tfvc` : le mode n'est pas supporté, mais ne casse rien (la clé est
+  simplement sans effet utile, les checks TFVC gardent leur comportement).
+- Versionner les fiches ailleurs (dépôt de docs séparé, synchronisation).
+- Modification de `.gitignore` du dépôt hôte : le mode suppose
+  `.git/info/exclude`, qui ne révèle pas l'outillage.
+
+## Invariants
+
+- Clé absente ou `true` ⇒ comportement identique à l'octet près. Aucun test
+  existant n'est modifié.
+- Aucun check en lecture ne réécrit la baseline (contrat
+  `quality/read-only-checks-contract`).
+- Aucun script ne fait `git add` sur une doc exclue.
+
+## Comportement attendu
+
+Quand `features.vcs_tracked: false` :
+
+1. Les fiches et worklogs sont énumérés depuis le disque (déjà le cas :
+   `build-feature-index.sh` utilise `find`).
+2. `check-commit-features.sh`, sur un `feat:`, exige qu'au moins une fiche de
+   l'index **couvre** (`touches:`) un fichier non-doc stagé, au lieu d'exiger
+   une fiche stagée.
+3. `check-feature-freshness.sh` remplace « doc présente dans le delta git » par
+   « doc modifiée depuis le dernier commit », calculé par comparaison de hash
+   avec `.ai/.docs-baseline.json`.
+4. `doctor.sh` affiche « fiches hors VCS : actif ».
+
+## Contrats
+
+- `features_vcs_tracked()` (dans `_lib.sh`) : code retour `0` si les fiches
+  sont versionnées (défaut), `1` sinon. Lit `.ai/project/config.yml` en
+  priorité, sinon `.ai/config.yml`, sans dépendance à `yq`.
+- `docs-baseline.sh --write` : écrit `.ai/.docs-baseline.json`
+  (`{"<path>": "<sha256>"}`).
+- `docs-baseline.sh --changed` : émet un chemin par ligne pour chaque doc dont
+  le hash diffère de la baseline ou qui en est absent.
+
+## Décisions
+
+- **Critère « modifié » = baseline de hachage, pas mtime.** Voir le worklog
+  pour l'arbitrage complet.
+
+## Validation
+
+- `tests/unit/test-features-out-of-vcs.sh` (7 scénarios d'acceptation).
+- `tests/unit/test-docs-baseline.sh`.
+- `bash tests/smoke-test.sh`.
+
+## Cross-refs
+
+- `quality/doc-freshness`
+- `core/vcs-provider-abstraction`
+- `core/agents-md-shim-canonical`

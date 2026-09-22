@@ -516,3 +516,7 @@
   Jinja synchronisé ; rendu `project_name=ai_context`, `docs_root=.docs`
   identique octet par octet au runtime dogfoodé.
 - Aucun paramètre Copier, condition de profil ou geste d'upgrade ne change.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`docs/variables.md` documente `features.vcs_tracked`, `AI_CONTEXT_FEATURES_VCS_TRACKED` et `AI_CONTEXT_DOCS_BASELINE_FILE`, plus les limites connues (tfvc hors périmètre ; profils `lite`/`tfvc` sans `.githooks/` donc sans `post-commit`).

@@ -1,0 +1,86 @@
+#!/bin/bash
+# docs-baseline.sh — Baseline de hachage des fiches et worklogs feature.
+#
+# Sert le mode « fiches hors VCS » (core/features-out-of-vcs) : quand les fiches
+# ne sont pas versionnées, git ne peut pas dire ce qui a bougé depuis le dernier
+# commit. Ce script enregistre l'empreinte de chaque doc au moment du commit ;
+# les gates de fraîcheur comparent ensuite l'empreinte courante à la baseline.
+#
+# Format : objet JSON { "<chemin relatif>": "<sha256>" }.
+# Fichier local, jamais versionné (cf. .ai/.gitignore).
+#
+# Usage :
+#   bash .ai/scripts/docs-baseline.sh --write     # (re)génère la baseline
+#   bash .ai/scripts/docs-baseline.sh --changed   # docs modifiées depuis
+#   bash .ai/scripts/docs-baseline.sh --status    # résumé lisible
+#
+# Sans argument : --status.
+
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh"
+
+repo_root="$(vcs_root)"
+cd "$repo_root"
+
+baseline="$AI_CONTEXT_DOCS_BASELINE_FILE"
+action="--status"
+
+for arg in "$@"; do
+  case "$arg" in
+    --write|--changed|--status) action="$arg" ;;
+    *)
+      echo "Usage: bash .ai/scripts/docs-baseline.sh [--write|--changed|--status]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+write_baseline() {
+  command -v jq >/dev/null 2>&1 || {
+    echo "docs-baseline: jq requis" >&2
+    return 1
+  }
+  local tmp path hash
+  tmp="$(mktemp "${TMPDIR:-/tmp}/aic-docs-baseline.XXXXXX")"
+  # Un enregistrement TSV par doc, converti en objet JSON en une passe jq.
+  while IFS= read -r path; do
+    [[ -z "$path" ]] && continue
+    hash="$(_file_sha256 "$path")"
+    [[ -z "$hash" ]] && continue
+    printf '%s\t%s\n' "$path" "$hash"
+  done < <(feature_docs_on_disk) \
+    | jq -R -s 'split("\n") | map(select(length > 0) | split("\t"))
+                | map({ (.[0]): .[1] }) | add // {}' > "$tmp"
+  mkdir -p "$(dirname "$baseline")"
+  mv "$tmp" "$baseline"
+}
+
+case "$action" in
+  --write)
+    write_baseline
+    echo "baseline écrite : $baseline ($(feature_docs_on_disk | grep -c . || true) doc(s))"
+    ;;
+  --changed)
+    docs_changed_since_baseline "$baseline"
+    ;;
+  --status)
+    if features_vcs_tracked; then
+      echo "features.vcs_tracked: true — fiches versionnées (mode historique)"
+    else
+      echo "features.vcs_tracked: false — mode « fiches hors VCS » actif"
+    fi
+    if [[ -f "$baseline" ]]; then
+      echo "baseline : $baseline"
+      changed="$(docs_changed_since_baseline "$baseline" | grep -c . || true)"
+      echo "docs modifiées depuis le dernier commit : $changed"
+    else
+      echo "baseline : absente ($baseline)"
+      echo "remède : bash .ai/scripts/docs-baseline.sh --write"
+    fi
+    ;;
+esac
+
+exit 0

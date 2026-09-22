@@ -25,3 +25,7 @@
 
 # Marqueurs volatils de dédup d'injection de fiches (une session = un dossier)
 .session-injected-docs/
+
+# Baseline de hachage des docs feature — mode « fiches hors VCS »
+# (core/features-out-of-vcs). Local, resynchronisée par le hook post-commit.
+.docs-baseline.json

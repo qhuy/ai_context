@@ -140,3 +140,7 @@ Source session : automation veille-techno
 
 - La gate et son template séparent désormais le rapport complet du message utilisateur synthétique.
 - `check-agent-config.sh`, sa ligne de rapport et ses critères restent inchangés. Validation du lot suivie dans `workflow/agent-behavior`.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`doctor.sh` source désormais `_lib.sh` en plus de `_vcs.sh` (nécessaire à `features_vcs_tracked`). Aucun changement sur la validation de configuration agent.

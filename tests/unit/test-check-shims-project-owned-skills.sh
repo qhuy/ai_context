@@ -112,4 +112,40 @@ set -e
 echo "$out" | grep -q "workflow.md manquant" \
   || { echo "$out"; fail "message workflow.md manquant attendu"; }
 
+# --- Cas 5 : .agents/ appartient au projet hôte, agent codex non sélectionné ---
+# ai_context installé sans être versionné dans un dépôt qui possède déjà ses
+# propres skills sous .agents/skills : ce n'est pas un résidu de désélection.
+# (core/features-out-of-vcs, point e du cadrage.)
+rm -rf "$d/.agents/skills"
+mkdir -p "$d/.agents/skills/tiers-outil"
+printf '# tiers\n' > "$d/.agents/skills/tiers-outil/SKILL.md"
+cat > "$d/.copier-answers.yml" <<'YAML'
+_src_path: gh:qhuy/ai_context
+agents:
+  - claude
+YAML
+for root in .claude/skills; do
+  mkdir -p "$d/$root/aic-review"
+  printf '# aic-review\n' > "$d/$root/aic-review/SKILL.md"
+  printf 'Voir .ai/workflows/feature-new.md\n' > "$d/$root/aic-review/workflow.md"
+done
+set +e
+out="$(run_check)"
+rc=$?
+set -e
+[[ "$rc" -eq 0 ]] || { echo "$out"; fail "un dossier de skills tiers ne doit pas faire échouer check-shims"; }
+echo "$out" | grep -q "dossier tiers ignoré" \
+  || { echo "$out"; fail "l'information « dossier tiers ignoré » est attendue"; }
+
+# --- Cas 6 : un skill du template dans ce même dossier reste bloquant ---
+mkdir -p "$d/.agents/skills/aic-status"
+printf '# aic-status\n' > "$d/.agents/skills/aic-status/SKILL.md"
+set +e
+out="$(run_check)"
+rc=$?
+set -e
+[[ "$rc" -ne 0 ]] || { echo "$out"; fail "un skill aic-* sous un agent non sélectionné doit rester bloquant"; }
+echo "$out" | grep -q "résidu de désélection" \
+  || { echo "$out"; fail "message « résidu de désélection » attendu"; }
+
 echo "✅ test-check-shims-project-owned-skills PASS"

@@ -188,3 +188,7 @@ Surface liée : `.docs/FEATURE_TEMPLATE.md`, `.ai/schema/feature.schema.json`, `
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`MIGRATION.md` : ajout d'une section de version, sans changement du profil OKF ni du schéma de fiche.

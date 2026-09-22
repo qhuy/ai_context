@@ -13,6 +13,8 @@ chmod +x .githooks/*
   - Valide Conventional Commits (feat/fix/refactor/chore/test/docs/style/perf/ci/build/revert)
   - Bloque `feat:` si aucun fichier `.docs/features/**/*.md` n'est touché
 - `post-checkout` → rebuild `.ai/.feature-index.json` après un switch de branche.
+- `post-commit` → resynchronise `.ai/.docs-baseline.json` quand le mode « fiches
+  hors VCS » est actif (`features.vcs_tracked: false`). No-op sinon.
 - `pre-commit` → auto-progression universelle (agent-agnostic) :
   - Dérive les features touchées depuis les fichiers stagés.
   - Invoque `.ai/scripts/auto-progress.sh` (même logique que le hook Claude `Stop`).

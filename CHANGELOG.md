@@ -2,7 +2,38 @@
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-09-22
+
+### Ajouté
+
+- **Mode « fiches hors VCS » (opt-in, project-owned).** Nouvelle clé
+  `features.vcs_tracked` (défaut `true`) dans `.ai/project/config.yml`
+  (prioritaire) ou `.ai/config.yml`. À `false`, ai_context devient utilisable
+  dans un dépôt où `.ai/`, `.docs/`, les shims et les hooks sont exclus par
+  `.git/info/exclude` : les gates de fraîcheur cessent de chercher la fiche dans
+  le delta git — une fiche exclue n'y est ni « staged » ni « pending » — et
+  lisent les fiches sur disque.
+  - `check-commit-features.sh` sur un `feat:` exige qu'une fiche **couvre**
+    (`touches:`) un fichier non-doc stagé, au lieu d'exiger une fiche stagée.
+  - `check-feature-freshness.sh` (`--staged`, `--worktree`, `--base/--head`) et
+    donc `stop-doc-gate.sh` remplacent « doc présente dans le delta » par « doc
+    dont l'empreinte diffère de `.ai/.docs-baseline.json` ».
+  - `doctor.sh` affiche le mode et signale une baseline absente.
+  - Clé absente ou `true` : comportement identique, aucun test existant modifié.
+- **`.ai/scripts/docs-baseline.sh`** (`--write` / `--changed` / `--status`) et
+  hook **`.githooks/post-commit`** qui resynchronise la baseline après chaque
+  commit. `.ai/.docs-baseline.json` est local et gitignoré.
+- Recette « Installer ai_context dans un dépôt externe sans l'exposer » dans
+  `docs/getting-started.md`, et section dédiée dans `docs/variables.md`.
+
 ### Corrigé
+
+- **Faux positif `check-shims.sh` sur un dossier de skills tiers.** Un
+  `.agents/skills` (ou `.claude/skills`) appartenant au projet hôte alors que
+  l'agent n'est pas sélectionné était signalé « résidu de désélection ». Ce
+  n'est désormais une erreur que si le dossier contient au moins un skill du
+  template (namespace `aic` / `aic-*`) ; sinon PASS avec l'information
+  « dossier tiers ignoré ».
 
 - **Portabilité Windows + Git Bash du runtime shell.** `.ai/scripts/_lib.sh` (et
   son miroir template) appelle `jq` avec `-b` quand `$OSTYPE` est `msys`/`cygwin` :

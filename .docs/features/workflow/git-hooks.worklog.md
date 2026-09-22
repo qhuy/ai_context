@@ -69,3 +69,7 @@
   - Similaire au cas réel Stade 140bb779c (webhook-ticket-*.json scope:back entrés dans un commit scope:front).
 - Usage : `aic-ship` étape 6 capture le périmètre avant commit, lance le contrôle après. Non bloquant (exit 1 = fichier trouvé, exit 0 = OK).
 - Statut : **fiche passée à DONE**. Preuve live suffisante ; règle appliquée et insuffisance documentée (détecteur checkout-partagé reste À-faire, hors périmètre).
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+Nouveau hook `.githooks/post-commit` : resynchronise `.ai/.docs-baseline.json` après chaque commit quand `features.vcs_tracked: false`. No-op immédiat sinon, non bloquant par construction (toute erreur → exit 0). Absent des profils `lite` et `tfvc`, qui ne rendent pas `.githooks/`.

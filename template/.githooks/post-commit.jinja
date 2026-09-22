@@ -1,0 +1,31 @@
+#!/bin/bash
+# post-commit git hook — resynchronise la baseline de hachage des docs feature.
+#
+# Sert le mode « fiches hors VCS » (core/features-out-of-vcs) : quand les fiches
+# ne sont pas versionnées, git ne peut pas dire ce qui a bougé depuis le dernier
+# commit. La baseline enregistre l'empreinte des docs à chaque commit ; les
+# gates de fraîcheur comparent l'empreinte courante à cette référence.
+#
+# Sans le mode (features.vcs_tracked absent ou true) : no-op immédiat.
+# Activation : git config core.hooksPath .githooks
+#
+# Non bloquant : toute erreur → exit 0 (un post-commit ne casse jamais rien).
+
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+lib_script="$repo_root/.ai/scripts/_lib.sh"
+baseline_script="$repo_root/.ai/scripts/docs-baseline.sh"
+
+[[ -f "$lib_script" ]] || exit 0
+[[ -f "$baseline_script" ]] || exit 0
+
+cd "$repo_root" || exit 0
+# shellcheck source=.ai/scripts/_lib.sh
+. "$lib_script" 2>/dev/null || exit 0
+
+# Fiches versionnées → le delta git suffit, pas de baseline à tenir.
+features_vcs_tracked && exit 0
+
+bash "$baseline_script" --write >/dev/null 2>&1 || true
+exit 0

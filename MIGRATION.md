@@ -14,6 +14,19 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.6 → v1.7 (mode « fiches hors VCS »)
+
+Aucune migration. La v1.7 ajoute une clé **opt-in** `features.vcs_tracked`
+(défaut `true`) : absente ou à `true`, tout se comporte exactement comme en
+v1.6. Un `copier update` suffit.
+
+La clé n'intéresse que les dépôts où ai_context est installé **sans être
+versionné** (outillage exclu via `.git/info/exclude`). Procédure d'activation :
+`docs/getting-started.md`, section « Installer ai_context dans un dépôt externe
+sans l'exposer ».
+
+---
+
 ## v0.14 → v1.0 (gel du contrat public)
 
 v1.0 gèle le contrat public (surface CLI, schéma fiche, questions Copier, index

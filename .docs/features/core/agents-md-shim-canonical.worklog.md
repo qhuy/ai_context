@@ -153,3 +153,7 @@
 ## 2026-09-12 — couverture incidente (workflow/agent-behavior, C2)
 
 - Propagation mécanique du condensé après ajout de l'échelle des niveaux de réflexion : la ligne de délégation porte le niveau à côté du barreau, 12 lignes inchangées. Aucun contrat, mécanisme dogfood, déclenchement conversationnel ou template de registre modifié ; validation suivie dans `workflow/agent-behavior`.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`check-shims.sh` [5/5] ne traite plus un dossier de skills d'agent non sélectionné comme un résidu de désélection par défaut : ce n'est bloquant que s'il contient au moins un skill du namespace template (`aic` / `aic-*`). Sinon PASS avec « dossier tiers ignoré ». Cas réel : `.agents/skills` appartenant au projet hôte. Couvert par les cas 5 et 6 de `tests/unit/test-check-shims-project-owned-skills.sh`.

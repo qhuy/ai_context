@@ -312,3 +312,7 @@ contrôle des capacités en silence : le contrat read-only passait sans jamais
 l'exercer, et la propriété « ne crée pas `.ai/.feature-index.json` » n'était pas
 vérifiée pour ce script. Constat issu de la revue croisée de
 `workflow/utility-capability-reuse`.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh` et `doctor.sh` **lisent** `.ai/.docs-baseline.json` sans jamais l'écrire. L'écriture est réservée à `docs-baseline.sh --write` et au hook `post-commit`. Baseline absente : avertissement + remède, jamais de réécriture implicite.

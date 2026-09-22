@@ -59,3 +59,7 @@
   inchangés.
 - Validation portée par `core/vcs-provider-abstraction` : scénario doctor de
   `test-tfvc-e2e.sh` PASS.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`doctor.sh` affiche l'état du mode « fiches hors VCS » et, quand il est actif, signale une baseline absente en `ko` avec l'action `docs-baseline.sh --write` — le mode change le critère des gates de fraîcheur, il doit être visible d'un coup d'œil.

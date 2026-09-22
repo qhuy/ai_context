@@ -374,3 +374,7 @@ L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le t
 `read` des scripts prenaient pour du contenu. Aucun changement du format
 d'index ni de `schema_version`. Détail et validation :
 `quality/features-for-path-ranking-and-matcher-correctness` (worklog du jour).
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`_lib.sh` gagne `features_vcs_tracked`, `_read_yaml_scalar`, `_file_sha256`, `feature_docs_on_disk` et `docs_changed_since_baseline` (mode « fiches hors VCS », opt-in). Aucun impact sur le cache d'index : les nouvelles fonctions n'écrivent rien et ne touchent pas `.ai/.feature-index.json`.

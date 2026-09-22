@@ -113,3 +113,7 @@
 
 - `.ai/OWNERSHIP.md`, l'exemple d'overlay et leurs templates précisent que `context.retrieval.additional_roots` appartient au projet et remplace la valeur générique lorsqu'il est déclaré.
 - Le registre de scopes et son chargement restent inchangés ; ce rattachement couvre les surfaces partagées du repli lexical documentaire.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+Nouvel override project-owned documenté dans `.ai/OWNERSHIP.md` et `.ai/templates/project-overlay/README.md` : `features.vcs_tracked` (défaut `true`). À `false`, les gates de fraîcheur lisent les fiches sur disque et non dans le delta VCS.

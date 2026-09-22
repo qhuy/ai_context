@@ -785,3 +785,10 @@ n'a donc pas été rejoué : sa cause tient probablement au `rsync` alors
 utilisé (Hypothèse) et reste **À vérifier** en CI. Limite assumée et
 documentée dans `docs/getting-started.md` : sans `rsync`, le smoke test complet
 ne s'exécute qu'en CI.
+
+
+## 2026-09-22 14:21 — auto
+- Fichiers modifiés :
+  - .ai/review/application-review.md
+  - .ai/review/smells.md
+  - .ai/scripts/adverse-review.sh

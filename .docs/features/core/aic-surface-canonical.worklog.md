@@ -445,3 +445,7 @@ Surface liée : `tests/unit/test-surface-manifest.sh`.
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`PROJECT_STATE.md` passe à v1.7.0 et `MIGRATION.md` gagne une section « v1.6 → v1.7 » : aucune migration, la clé `features.vcs_tracked` est opt-in et vaut `true` par défaut.

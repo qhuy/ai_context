@@ -263,3 +263,7 @@ Surface liée : `tests/unit/test-build-feature-index-contract.sh`.
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont exclus par `.git/info/exclude`. `vcs_staged_paths`/`vcs_pending_paths` restent la source du delta de **code** ; seule la détection des **docs** bascule sur la baseline d'empreintes. Provider `tfvc` hors périmètre du mode, comportement inchangé.

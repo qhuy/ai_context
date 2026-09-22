@@ -100,6 +100,26 @@ explicitement après le Feature Mesh et le reste de `docs_root`, y compris s'ils
 sont cachés. La clé projet remplace la liste générique de `.ai/config.yml` ; une
 liste vide la désactive. Le template ne crée pas ce fichier projet.
 
+### Fiches hors VCS
+
+Un projet où ai_context est installé **sans être versionné** (`.ai/`, `.docs/`,
+shims et hooks exclus via `.git/info/exclude`) déclare :
+
+```yaml
+features:
+  vcs_tracked: false
+```
+
+Les gates de fraîcheur cessent alors de chercher la fiche dans le delta git —
+une fiche exclue n'y est ni « staged » ni « pending » — et lisent les fiches sur
+disque. « Modifiée depuis le dernier commit » se calcule par comparaison
+d'empreinte avec `.ai/.docs-baseline.json`, resynchronisée par le hook
+`post-commit` (donc `git config core.hooksPath .githooks` est requis).
+
+Clé absente ou `true` : comportement historique inchangé. Voir
+`docs/getting-started.md`, section « Installer ai_context dans un dépôt externe
+sans l'exposer ».
+
 ## Règles de chargement
 
 - `.ai/project/index.md` est la seule entrée projet.

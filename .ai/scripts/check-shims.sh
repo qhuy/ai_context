@@ -393,7 +393,23 @@ else
     # encore sur disque (copier update ne supprime pas les fichiers retirés du
     # rendu) mais son agent n'est plus sélectionné — ne pas le valider comme pairé.
     if ! agent_selected "$root_agent"; then
-      ko "$skill_root présent mais agent '$root_agent' non sélectionné (résidu de désélection)"
+      # Un dossier de skills peut appartenir au projet hôte (ai_context installé
+      # sans être versionné, agents=["claude"] alors que .agents/ préexiste au
+      # dépôt). Ce n'est un résidu de désélection que s'il contient au moins un
+      # skill du template (namespace aic/aic-*) ; sinon c'est un dossier tiers.
+      template_skill_found=0
+      for skill_dir in "$skill_root"/*; do
+        [[ -d "$skill_dir" ]] || continue
+        if is_template_skill "$(basename "$skill_dir")"; then
+          template_skill_found=1
+          break
+        fi
+      done
+      if [[ "$template_skill_found" -eq 1 ]]; then
+        ko "$skill_root présent mais agent '$root_agent' non sélectionné (résidu de désélection)"
+      else
+        ok "$skill_root appartient au projet (aucun skill du template) — dossier tiers ignoré"
+      fi
       continue
     fi
     for skill_dir in "$skill_root"/*; do

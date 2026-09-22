@@ -14,6 +14,8 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=_vcs.sh
 . "$script_dir/_vcs.sh"
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh"
 repo_root="$(cd "$script_dir/../.." && pwd)"
 cd "$repo_root"
 
@@ -112,6 +114,20 @@ if [[ -f ".ai/.feature-index.json" ]]; then
 else
   warn "feature index missing (.ai/.feature-index.json)"
   add_action "lancer bash .ai/scripts/build-feature-index.sh --write"
+fi
+
+# Mode « fiches hors VCS » (core/features-out-of-vcs) : visible d'un coup d'œil,
+# parce qu'il change le critère des gates de fraîcheur.
+if features_vcs_tracked; then
+  ok "fiches hors VCS : inactif (features.vcs_tracked: true)"
+else
+  ok "fiches hors VCS : actif (features.vcs_tracked: false)"
+  if [[ -f "$AI_CONTEXT_DOCS_BASELINE_FILE" ]]; then
+    ok "baseline docs présente ($AI_CONTEXT_DOCS_BASELINE_FILE)"
+  else
+    ko "baseline docs absente ($AI_CONTEXT_DOCS_BASELINE_FILE) — les gates de fraîcheur ne verront aucune doc modifiée"
+    add_action "lancer bash .ai/scripts/docs-baseline.sh --write"
+  fi
 fi
 
 if [[ "$vcs" == "git" && "$inside_git" -eq 1 ]]; then

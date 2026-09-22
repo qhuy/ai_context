@@ -109,6 +109,28 @@ is_feature_doc_path() {
   [[ "$path" == "$AI_CONTEXT_FEATURES_DIR"/*".md" ]]
 }
 
+# _docs_modified_set — en mode « fiches hors VCS », la liste des docs qui
+# comptent comme « touchées » ne peut plus venir de git (une fiche exclue n'est
+# ni staged ni pending). Elle vient alors de la baseline de hachage : une doc
+# dont l'empreinte diffère de `.ai/.docs-baseline.json` (ou qui en est absente)
+# a été écrite depuis le dernier commit. Union avec le delta git : une
+# installation partiellement versionnée reste correctement vue.
+# Calculé une seule fois par run (le hachage coûte un fork par doc).
+_AI_CONTEXT_OUT_OF_VCS_DOCS=""
+_AI_CONTEXT_OUT_OF_VCS_DOCS_READY=0
+_docs_modified_set() {
+  if [[ "$_AI_CONTEXT_OUT_OF_VCS_DOCS_READY" -eq 1 ]]; then
+    printf '%s\n' "$_AI_CONTEXT_OUT_OF_VCS_DOCS"
+    return 0
+  fi
+  if [[ ! -f "$AI_CONTEXT_DOCS_BASELINE_FILE" ]]; then
+    docs_baseline_missing_hint
+  fi
+  _AI_CONTEXT_OUT_OF_VCS_DOCS="$(docs_changed_since_baseline)"
+  _AI_CONTEXT_OUT_OF_VCS_DOCS_READY=1
+  printf '%s\n' "$_AI_CONTEXT_OUT_OF_VCS_DOCS"
+}
+
 staged_has_doc_for_feature() {
   local staged_docs="$1"
   local feature_path="$2"
@@ -120,6 +142,13 @@ staged_has_doc_for_feature() {
 
   printf '%s\n' "$staged_docs" | grep -Fxq "$feature_path" && return 0
   printf '%s\n' "$staged_docs" | grep -Fxq "$worklog_path" && return 0
+
+  if ! features_vcs_tracked; then
+    local modified
+    modified="$(_docs_modified_set)"
+    printf '%s\n' "$modified" | grep -Fxq "$feature_path" && return 0
+    printf '%s\n' "$modified" | grep -Fxq "$worklog_path" && return 0
+  fi
   return 1
 }
 

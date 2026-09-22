@@ -73,6 +73,54 @@ parcouru dans des fichiers Markdown `.md` et `.mdx`. Codes : `0` avec résultats
 `1` recherche complète vide, `2` erreur fatale, `3` recherche partielle ou
 tronquée.
 
+## Mode « fiches hors VCS » — `features.vcs_tracked`
+
+| Clé | Défaut | Fichier | Rôle |
+|---|---|---|---|
+| `features.vcs_tracked` | `true` | `.ai/project/config.yml` (prioritaire) sinon `.ai/config.yml` | `false` : les gates de fraîcheur lisent les fiches sur disque et non dans le delta VCS. |
+| `AI_CONTEXT_FEATURES_VCS_TRACKED` | *(vide)* | `_lib.sh` | Override d'environnement de la clé ci-dessus (tests, diagnostic). |
+| `AI_CONTEXT_DOCS_BASELINE_FILE` | `.ai/.docs-baseline.json` | `_lib.sh`, `docs-baseline.sh` | Emplacement de la baseline d'empreintes des docs feature. |
+
+À `false`, ai_context est utilisable dans un dépôt où `.ai/`, `.docs/`, les shims
+et les hooks sont exclus par `.git/info/exclude` — jamais par `.gitignore`, qui
+révélerait l'outillage au dépôt distant. Une fiche exclue n'étant ni « staged »
+ni « pending », le critère « fiche présente dans le delta git » est remplacé par
+« empreinte différente de `.ai/.docs-baseline.json` ».
+
+Ce que le mode change, précisément :
+
+- `check-commit-features.sh` sur un `feat:` exige qu'une fiche présente sur
+  disque **couvre** (`touches:`) un fichier non-doc stagé, au lieu d'exiger une
+  fiche stagée ;
+- `check-feature-freshness.sh` (`--staged`, `--worktree`, `--base/--head`) et
+  donc `stop-doc-gate.sh` utilisent la baseline ;
+- `doctor.sh` affiche le mode et signale une baseline absente.
+
+Entretien de la baseline :
+
+```bash
+bash .ai/scripts/docs-baseline.sh --write     # (re)génère
+bash .ai/scripts/docs-baseline.sh --changed   # docs modifiées depuis
+bash .ai/scripts/docs-baseline.sh --status    # résumé
+```
+
+Le hook `post-commit` la resynchronise automatiquement : `git config
+core.hooksPath .githooks` est donc requis pour que le mode se tienne à jour.
+Baseline absente : les gates considèrent qu'aucune doc n'a bougé — ils restent
+mordants plutôt que muets — et affichent le remède.
+
+Limites connues :
+
+- Provider `tfvc` : hors périmètre. La clé n'y a pas d'usage prévu et ne change
+  pas le comportement des checks TFVC.
+- Profils `adoption_mode=lite` et `vcs_provider=tfvc` : le rendu Copier ne
+  contient pas `.githooks/`, donc pas de `post-commit`. La baseline doit y être
+  resynchronisée par un autre biais (`docs-baseline.sh --write` après commit,
+  ou un hook propre au projet).
+- `review-delta.sh`, `pr-report.sh` et `adverse-review.sh` listent le delta de
+  code via le provider VCS : en mode hors VCS, les fiches n'apparaissent pas
+  dans leurs rapports. Ce sont des rapports, pas des gates — rien n'est bloqué.
+
 ## Profils `scope_profile`
 
 | Profil | Scopes |

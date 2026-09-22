@@ -56,6 +56,58 @@ git init && git add -A && git commit -m "chore: installer ai_context"
 Le message affiché après le scaffold (`_message_after_copy`) résume déjà les
 prochaines étapes pour le mode d'adoption choisi — cette page les détaille.
 
+## Installer ai_context dans un dépôt externe sans l'exposer
+
+Cas d'usage : un dépôt client où l'outillage IA ne doit **jamais** apparaître
+dans l'historique ni dans une merge request.
+
+Poser l'exclusion **avant** `copier copy` — `.git/info/exclude` est local au
+clone et n'est pas poussé, contrairement à `.gitignore` qui révélerait
+l'outillage à toute personne lisant le dépôt :
+
+```bash
+cat >> .git/info/exclude <<'EOF'
+/.ai/
+/.claude/
+/.githooks/
+/.docs/
+/.copier-answers.yml
+/AGENTS.md
+/CLAUDE.md
+/GLOSSARY.md
+/README_AI_CONTEXT.md
+EOF
+```
+
+Puis scaffolder avec des réponses adaptées à un dépôt hôte :
+
+```bash
+copier copy gh:qhuy/ai_context .
+```
+
+- `agents` : `["claude"]` seul si `.agents/` appartient déjà au projet hôte —
+  sinon le dossier tiers coexiste, mais autant ne pas en générer un second ;
+- `enable_ci_guard` : `false`, la CI du dépôt hôte ne doit pas voir ai_context ;
+- `commit_language` : celle du dépôt hôte, pas la tienne.
+
+Activer enfin le mode « fiches hors VCS », sans lequel les gates de fraîcheur
+échouent systématiquement (une fiche exclue n'est ni « staged » ni « pending ») :
+
+```bash
+mkdir -p .ai/project
+cat >> .ai/project/config.yml <<'EOF'
+features:
+  vcs_tracked: false
+EOF
+git config core.hooksPath .githooks
+bash .ai/scripts/docs-baseline.sh --write
+bash .ai/scripts/doctor.sh   # → « fiches hors VCS : actif »
+```
+
+`core.hooksPath` n'est pas optionnel ici : le hook `post-commit` resynchronise
+`.ai/.docs-baseline.json` après chaque commit, et c'est cette baseline qui dit
+aux gates ce qui a bougé depuis. Détail des clés : `docs/variables.md`.
+
 ## Vérifier l'installation
 
 ```bash

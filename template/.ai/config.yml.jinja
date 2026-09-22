@@ -5,6 +5,17 @@ vcs:
   # auto | git | tfvc | none
   provider: "{{ vcs_provider }}"
 
+features:
+  # Mode « fiches hors VCS » (core/features-out-of-vcs).
+  # true (défaut) : les fiches et worklogs sont versionnés ; les gates de
+  # fraîcheur lisent le delta VCS, comportement historique.
+  # false : ai_context est installé sans être versionné (`.ai/`, `.docs/`, shims
+  # exclus via .git/info/exclude). Les fiches sont lues sur disque et « modifié
+  # depuis le dernier commit » se calcule via `.ai/.docs-baseline.json`
+  # (cf. .ai/scripts/docs-baseline.sh et le hook post-commit).
+  # À poser plutôt dans .ai/project/config.yml (project-owned, prioritaire).
+  vcs_tracked: true
+
 coverage:
   roots:
     - src

@@ -25,7 +25,7 @@ Ces fichiers viennent du template et peuvent évoluer lors de `copier update` :
 Ces fichiers appartiennent au repo consommateur :
 
 - `.ai/project/**`
-- `.ai/project/config.yml` si présent : override project-owned lu par les checks pour `coverage.roots`, `coverage.extensions`, `coverage.exclude_dirs` et autres paramètres locaux. Pour `context.retrieval.additional_roots`, une clé projet présente remplace entièrement la liste générique ; `[]` désactive les racines complémentaires.
+- `.ai/project/config.yml` si présent : override project-owned lu par les checks pour `coverage.roots`, `coverage.extensions`, `coverage.exclude_dirs` et autres paramètres locaux. Inclut `features.vcs_tracked` (défaut `true`) : à `false`, les gates de fraîcheur lisent les fiches sur disque et non dans le delta VCS (mode « fiches hors VCS »). Pour `context.retrieval.additional_roots`, une clé projet présente remplace entièrement la liste générique ; `[]` désactive les racines complémentaires.
 - `AGENTS.md` si le projet choisit volontairement de diverger du shim généré
 - Documentation métier du repo : specs, ADR, docs produit, docs architecture et guides internes hors runtime template
 - Fiches feature et worklogs sous `{{ docs_root }}/features/**`

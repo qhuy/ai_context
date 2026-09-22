@@ -210,3 +210,7 @@ Surface liée : `.ai/quality/QUALITY_GATE.md`, `template/.ai/quality/QUALITY_GAT
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
+
+`check-feature-freshness.sh` et `check-commit-features.sh` acceptent un second critère quand `features.vcs_tracked: false` : la doc compte comme touchée si son empreinte diffère de `.ai/.docs-baseline.json`, et un `feat:` exige une fiche qui *couvre* un fichier stagé plutôt qu'une fiche stagée. Clé absente ou `true` : comportement inchangé, tous les tests existants passent sans modification.

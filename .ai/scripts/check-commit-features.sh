@@ -126,7 +126,14 @@ if [[ "$type" == "feat" ]]; then
       staged_non_feature="${staged_non_feature}${staged_path}"$'\n'
     fi
   done <<< "$staged"
-  if [[ -z "$staged_feature_docs" ]]; then
+  # Mode « fiches hors VCS » (core/features-out-of-vcs) : les fiches ne sont
+  # jamais dans le delta git, donc « fiche stagée » n'est pas un critère
+  # utilisable. On exige à la place qu'une fiche présente sur disque COUVRE
+  # (touches:) un des fichiers non-doc stagés.
+  features_tracked=1
+  features_vcs_tracked || features_tracked=0
+
+  if [[ "$features_tracked" -eq 1 && -z "$staged_feature_docs" ]]; then
     echo "❌ Commit 'feat:' sans fichier feature dans le delta $(vcs_staged_label) ($FEATURES_DIR/)" >&2
     echo "   Toute nouvelle feature DOIT avoir son fichier dans $FEATURES_DIR/<scope>/<id>.md" >&2
     echo "   Utiliser $FEATURE_TEMPLATE comme squelette." >&2
@@ -149,6 +156,15 @@ if [[ "$type" == "feat" ]]; then
       while IFS=$'\t' read -r scope id feature_path; do
         [[ -z "$scope" || -z "$id" || -z "$feature_path" ]] && continue
         worklog_path="$(dirname "$feature_path")/$id.worklog.md"
+        if [[ "$features_tracked" -eq 0 ]]; then
+          # Hors VCS : la seule preuve disponible est la présence sur disque
+          # d'une fiche dont touches: couvre ce fichier.
+          if [[ -f "$feature_path" ]]; then
+            relevant_doc=1
+            break 2
+          fi
+          continue
+        fi
         if printf '%s\n' "$staged_feature_docs" | grep -Fxq "$feature_path" \
           || printf '%s\n' "$staged_feature_docs" | grep -Fxq "$worklog_path"; then
           relevant_doc=1
@@ -158,9 +174,15 @@ if [[ "$type" == "feat" ]]; then
     done <<< "$staged_non_feature"
 
     if [[ "$relevant_doc" -ne 1 ]]; then
-      echo "❌ Commit 'feat:' avec fiche feature $(vcs_staged_label), mais aucune ne couvre les fichiers non-doc du commit." >&2
-      echo "   Mets à jour la fiche dont touches: couvre le fichier modifié, ou corrige touches:." >&2
-      echo "   Si le changement est purement documentaire, utiliser docs: plutôt que feat:." >&2
+      if [[ "$features_tracked" -eq 0 ]]; then
+        echo "❌ Commit 'feat:' : aucune fiche ne couvre les fichiers stagés ($FEATURES_DIR/, mode « fiches hors VCS »)." >&2
+        echo "   Crée ou complète la fiche dont touches: couvre le fichier modifié." >&2
+        echo "   Si le changement est purement documentaire, utiliser docs: plutôt que feat:." >&2
+      else
+        echo "❌ Commit 'feat:' avec fiche feature $(vcs_staged_label), mais aucune ne couvre les fichiers non-doc du commit." >&2
+        echo "   Mets à jour la fiche dont touches: couvre le fichier modifié, ou corrige touches:." >&2
+        echo "   Si le changement est purement documentaire, utiliser docs: plutôt que feat:." >&2
+      fi
       exit 1
     fi
   fi
