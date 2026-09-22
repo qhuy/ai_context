@@ -263,6 +263,7 @@ raison et produit la revue en session, exactement comme avant cette feature.
 
 ## Historique / décisions
 
+- 2026-09-22 (lot `core/aic-review-application-skill`, frame `2026-09-22-revue-smells-axes`) : prompt adverse (`adverse-review.sh:232` + miroir jinja) nomme `common.md` et `smells.md` comme toujours chargés, `business.md` et `documentation.md` selon leurs conditions, `tech/*.md` par technologie réellement touchée ; bloc `VERDICT:` et contrat de repli inchangés. Ligne dans la fiche et non dans le worklog, scellé (`feature-done.md` § NON-NEGOTIABLE).
 - 2026-09-15 : cadrage `aic-frame` niveau `high`. Cinq positions validées par
   l'utilisateur : convention de direction par wrapper complétée d'un
   `--adverse`, l'adverse produit / l'hôte vérifie, script runtime unique, repli

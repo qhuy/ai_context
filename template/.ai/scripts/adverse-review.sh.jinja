@@ -229,7 +229,7 @@ PROMPT="Tu es reviewer adverse sur ce dépôt : tu relis un delta que tu n'as pa
 
 Périmètre : ${SCOPE_DESC}.
 
-Lis d'abord ${CONTRACT} puis .ai/review/common.md, et applique ce contrat. Charge les modules .ai/review/*.md utiles aux technologies réellement touchées, rien de plus.
+Lis d'abord ${CONTRACT}, puis .ai/review/common.md et .ai/review/smells.md, toujours chargés, et applique ce contrat. Charge .ai/review/business.md si une feature ou un comportement utilisateur est touché, .ai/review/documentation.md si un contrat, une API, une règle métier, une migration, une configuration ou l'exploitation changent, et seulement les modules .ai/review/tech/*.md des technologies réellement touchées, rien de plus.
 
 Chaque constat porte : sévérité (blocker|major|minor|note), preuve fichier:ligne, impact, correction attendue, validation. Une remarque sans preuve exploitable n'est pas un constat — ne la produis pas. Si la documentation feature ne permet pas de vérifier un comportement, écris explicitement 'non vérifiable depuis la doc feature' au lieu d'inventer une règle métier.
 

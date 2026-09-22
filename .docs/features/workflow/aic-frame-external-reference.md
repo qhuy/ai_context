@@ -338,6 +338,7 @@ Déploiement par mise à jour des workflows runtime et templates. Rollback par r
 
 ## Historique / décisions
 
+- 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot `core/aic-review-application-skill`) : frame `2026-09-22-revue-smells-axes` produite par `aic-frame` (niveau `high`, route `feature`, scope `core`) puis rafraîchie après implémentation (`status: done`, evidence et `next_hint` alignés). Ligne dans la fiche, worklog scellé.
 - 2026-05-11 : création de la fiche pour rendre `aic-frame` durable, référençable et exploitable par un orchestrateur externe sans importer ses workflows.
 - 2026-05-11 : implémentation rédactionnelle runtime/template. `aic-frame` formalise désormais challenge IA, analyse approfondie, impacts, non-couverts, préconisations, routage enum et sortie durable `execution_ref`.
 - 2026-05-11 : clarification du comportement flou : `aic-frame` pose toutes les questions nécessaires au cadrage, groupées entre blocage immédiat et points à valider plus tard.

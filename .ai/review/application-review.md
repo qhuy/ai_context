@@ -35,6 +35,7 @@ déterministes et peu bavards.
    les fiches feature directes.
 6. Charger seulement les modules pertinents :
    - `.ai/review/common.md` toujours ;
+   - `.ai/review/smells.md` toujours, comme `common.md` ;
    - `.ai/review/business.md` si une feature ou un comportement utilisateur est
      touché ;
    - `.ai/review/documentation.md` si contrat, API, règle métier, migration,
@@ -69,9 +70,26 @@ documentée devient une incertitude, pas un bug certain.
 
 ## Restitution
 
-Commencer par la décision (`go`, `go avec réserves` ou `blocked`) et, s'il
-existe, le risque principal. Présenter ensuite les findings par sévérité, du
-plus grave au moins grave. Chaque constat conserve les cinq champs du contrat :
+Commencer par la décision (`go`, `go avec réserves` ou `blocked`) — une seule
+décision globale, calculée sur l'union de tous les constats — et, s'il existe,
+le risque principal.
+
+Présenter ensuite les constats par axe, sans jamais reclasser un constat d'un
+axe vers l'autre :
+
+- **Métier** : constats produits par `.ai/review/business.md`.
+- **Standards** : constats produits par `.ai/review/common.md`,
+  `.ai/review/documentation.md`, `.ai/review/tech/*.md` et
+  `.ai/review/smells.md`.
+
+L'axe d'un constat est celui du module qui l'a produit, et un constat n'a
+qu'un seul module d'origine : quand un même défaut relève de plusieurs modules
+(un cas refusé décrit par la fiche est couvert par `common.md` comme par
+`business.md`), la conformité à la fiche feature va en **Métier**, le risque
+technique transversal (contrat d'API, compatibilité, robustesse) en
+**Standards**, sans doublon. Trier chaque axe par
+sévérité, du plus grave au moins grave. Omettre tout axe vide plutôt que de
+l'afficher sans contenu. Chaque constat conserve les cinq champs du contrat :
 sévérité, preuve, impact, correction attendue et validation.
 
 Ajouter les features vérifiées, incertitudes, notes et checks seulement s'ils

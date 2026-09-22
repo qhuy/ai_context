@@ -132,6 +132,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 
 ## Historique / décisions
 
+- 2026-09-22 (lot `core/aic-review-application-skill`, frame `2026-09-22-revue-smells-axes`) : miroirs `template/.ai/review/smells.md.jinja` (création), `template/.ai/review/application-review.md.jinja` et `template/.ai/scripts/adverse-review.sh.jinja` alignés octet pour octet sur le runtime ; `check-dogfood-drift.sh` OK. Ligne dans la fiche, worklog scellé.
 - 2026-08-21 : HANDOFF du lot Copilot. Le registre natif runtime et son miroir sont synchronisés sur la preuve Code Review du 2026-06-18 ; aucun script dogfood ni prédicat de rendu n'est modifié.
 
 - 2026-08-21 : HANDOFF du lot de confinement des sessions. `features-for-path.sh` et son miroir préfixent les seuls composants réservés `.` et `..` ; le rendu dogfood reste identique pour tous les identifiants ordinaires et les tests ciblés sont verts.

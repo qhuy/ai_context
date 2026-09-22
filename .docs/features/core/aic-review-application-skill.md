@@ -37,10 +37,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "contrat review applicative, modules, wrappers et routage feature-audit alignés"
+  step: "contrat review applicative, modules, wrappers, routage feature-audit et module smells agnostique avec restitution par axes alignés ; réouverture puis re-clôture du 2026-09-22 documentées dans le worklog"
   blockers: []
   resume_hint: "aucune action core immédiate ; l'intégration stricte dans aic-ship/feature-done reste portée par le HANDOFF workflow/intentional-skills"
-  updated: 2026-07-03
+  updated: 2026-09-22
 type: feature
 ---
 
@@ -150,7 +150,11 @@ Déclenchement recommandé :
   - impact : conséquence métier, fonctionnelle, technique, sécurité,
     performance ou maintenance ;
   - correction attendue : changement concret attendu ;
-  - validation : test, check, doc ou inspection nécessaire.
+  - validation : test, check, doc ou inspection nécessaire ;
+  - un constat issu du module smells (`.ai/review/smells.md`) est plafonné
+    `minor`/`note` ; si un standard documenté du projet est violé, le constat
+    quitte le module smells et redevient un constat de standard à sévérité
+    libre.
 - Contrat de synthèse :
   - risque principal ;
   - findings bloquants ;
@@ -158,7 +162,14 @@ Déclenchement recommandé :
   - incertitudes fonctionnelles ;
   - dette ou remarques secondaires ;
   - checks recommandés ;
-  - décision `go`, `go avec réserves` ou `blocked`.
+  - décision `go`, `go avec réserves` ou `blocked` ;
+  - restitution en deux axes non reclassables : `Métier` (constats issus de
+    `business.md`) et `Standards` (constats issus de `common.md`,
+    `documentation.md`, `tech/*` et `smells.md`) ; l'axe est celui du module
+    qui a produit le constat et chaque constat n'a qu'un seul module d'origine
+    (conformité à la fiche → `Métier`, risque technique transversal →
+    `Standards`, sans doublon) ; un axe sans constat est omis ; **une seule**
+    décision globale, calculée sur l'union des deux axes.
 - Contrat fonctionnel :
   - comparer le delta avec `Objectif`, `Périmètre`, `Invariants`,
     `Comportement attendu`, `Contrats` et `Validation` des fiches feature ;
@@ -167,6 +178,8 @@ Déclenchement recommandé :
   - ne pas transformer une hypothèse métier en finding certain.
 - Contrat de chargement :
   - charger le socle commun pour toute revue applicative ;
+  - charger le module smells (`.ai/review/smells.md`), agnostique au langage,
+    systématiquement, comme le socle commun ;
   - charger métier/fonctionnel seulement si une feature ou un comportement
     utilisateur est touché ;
   - charger documentation seulement si contrat, règle métier, migration,
@@ -193,12 +206,21 @@ Déclenchement recommandé :
   validation.
 - Les recommandations "best practices" génériques sans preuve sont absentes de
   la section findings.
+- Le module `.ai/review/smells.md` est chargé systématiquement (≤ 30 lignes) ;
+  ses constats restent plafonnés `minor`/`note` sauf standard documenté violé.
+- La restitution sépare les axes `Métier` et `Standards` sans jamais reclasser
+  un constat d'un axe vers l'autre, omet tout axe vide et ne produit qu'une
+  seule décision globale.
 - Checks attendus :
   - `bash .ai/scripts/check-features.sh`
   - `bash .ai/scripts/check-feature-docs.sh core/aic-review-application-skill`
   - `bash .ai/scripts/check-feature-coverage.sh`
   - `bash .ai/scripts/measure-context-size.sh`
   - smoke test si la surface template est modifiée.
+  - `bash .ai/scripts/check-dogfood-drift.sh` pour les miroirs
+    `template/.ai/review/**` (`smells.md`, `application-review.md`) ;
+    `check-runtime-template-mirror.sh` ne couvre que `.ai/scripts` et
+    `.ai/workflows`, donc seulement la paire `adverse-review.sh`.
 
 ## Risques
 
@@ -223,6 +245,18 @@ Déclenchement recommandé :
 
 ## Historique / décisions
 
+- 2026-09-22 (frame `2026-09-22-revue-smells-axes`) : ajout du module
+  agnostique `.ai/review/smells.md` (12 smells de Fowler, sévérité plafonnée
+  `minor`/`note`, standard documenté prioritaire), chargé systématiquement
+  comme `common.md`. La restitution sépare désormais les constats en deux axes
+  non reclassables, `Métier` (`business.md`) et `Standards` (`common.md`,
+  `documentation.md`, `tech/*`, `smells.md`), un axe vide étant omis et une
+  seule décision globale restant produite. Contrat de chargement et contrat de
+  synthèse mis à jour en conséquence ; aucun wrapper `aic-review` modifié.
+  Fiche rouverte puis re-clôturée dans le même lot (`feature-done.md`
+  § NON-NEGOTIABLE : worklog scellé ⇒ réouverture documentée), evidence des
+  gates et de la revue adverse Codex consignée dans le worklog ; un constat n'a
+  qu'un seul module d'origine (conformité à la fiche → `Métier`).
 - 2026-09-07 — HANDOFF depuis `workflow/agent-behavior` : la restitution de revue devient adaptative, sans rubriques vides ni récap répété. Le contrat de chaque constat (preuve, impact, correction, validation) et les critères de verdict restent inchangés.
 - 2026-06-10 : décision de cadrer une revue applicative métier modulaire plutôt
   qu'un skill de code review fourre-tout.

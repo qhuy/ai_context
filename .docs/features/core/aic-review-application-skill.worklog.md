@@ -75,3 +75,15 @@ Surface liée : `.ai/review/common.md`, `template/.ai/review/common.md.jinja`.
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-22 — Réouverture (`status: active`, phase `review`) pour le lot smells / axes (frame `2026-09-22-revue-smells-axes`)
+
+Réouverture explicite au titre de `.ai/workflows/feature-done.md` § NON-NEGOTIABLE (worklog scellé : toute reprise repasse la fiche en `status: active` avec une nouvelle phase, documentée ici). Re-clôture en fin de lot : voir l'entrée « Clôture » ci-dessous.
+
+## 2026-09-22 — Module smells agnostique et restitution par axes
+
+Ajout de `.ai/review/smells.md` (+ miroir jinja) toujours chargé comme `common.md`, contrat de chargement et contrat de synthèse mis à jour dans `application-review.md` (+ miroir) pour une restitution en deux axes non reclassables `Métier`/`Standards` avec une seule décision globale ; fiche gardée `status: done`, aucun wrapper `aic-review` touché.
+
+## 2026-09-22 — Clôture (retour `status: done`, phase `done`)
+
+Evidence re-mesurée en session après les corrections issues de la revue adverse : `check-feature-docs.sh --strict core/aic-review-application-skill` PASS, `check-feature-freshness.sh --staged --strict` OK, `check-dogfood-drift.sh` OK, `check-runtime-template-mirror.sh` OK, `check-skills-parity.sh` PASS, `check-shims.sh` PASS, `check-ai-references.sh` PASS, `check-feature-coverage.sh` OK (0 orphelin), `tests/unit/test-adverse-review.sh` PASS ; `tests/smoke-test.sh` PASS (exécuté par le sous-agent d'implémentation). Revue adverse Codex (`adverse-review.sh --adverse=codex --staged`, gpt-5.6-sol) : verdict `blocked`, cinq constats vérifiés contre le code et traités — axe unique par constat (priorité fiche → Métier), réouverture documentée au lieu d'une fiche `done` modifiée en silence, prompt adverse rétabli pour `business.md`/`documentation.md`, validation du miroir attribuée au bon check, frame rafraîchie. Miroirs jinja identiques octet pour octet. Lignes documentaires posées dans les fiches `.md` de `core/aic-review-adverse-ai`, `core/dogfood-runtime-sync` et `workflow/aic-frame-external-reference`, leurs worklogs scellés laissés intacts.
