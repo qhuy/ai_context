@@ -2,7 +2,7 @@
 id: features-out-of-vcs
 scope: core
 title: Mode « fiches hors VCS »
-status: active
+status: done
 depends_on: []
 touches:
   - .ai/scripts/docs-baseline.sh
@@ -41,7 +41,7 @@ progress:
   phase: implement
   step: "conception tranchée (baseline de hash), implémentation en cours"
   blockers: []
-  resume_hint: "voir worklog"
+  resume_hint: "déploiement sdk : copier update, hook PreToolUse, clé, core.hooksPath — voir worklog"
   updated: 2026-09-22
 type: feature
 keywords:
