@@ -70,3 +70,12 @@
   et la déduplication par session restent inchangés.
 - La fixture écrit le nouveau manifeste de chemins dans `.feature-index.checked` afin d'éviter un
   rebuild hors sujet ; `test-features-for-path-session-dedup.sh` PASS.
+
+## 2026-09-22 — re-mesure multi-chemins (échéance de relecture du 2026-09-03)
+
+- Protocole : 12 éditions simulées via le hook `PreToolUse` (payload JSON sur stdin, `session_id` dédié) sur 9 chemins distincts de `.ai/` (`features-for-path.sh`, `build-feature-index.sh`, `index.md`, `check-features.sh`, `pre-turn-reminder.sh`, `quality-gate.sh`, `features-search.sh`, trois chemins répétés), défaut vs `AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0`.
+- Résultat : OFF 132 192 caractères cumulés (~33 k tokens), ON 66 938 (~16,7 k) → **−49,4 %**. Par appel (ON) : 11157 11170 10882 4758 8147 2230 1578 1578 5865 5702 2230 1641.
+- Lecture : le −82,7 % d'origine ne vaut que par appel sur un chemin répété. Les trois premiers appels paient plein tarif parce que le budget libéré par un rappel court est aussitôt rempli par les fiches suivantes de la clôture `depends_on` ; sur la clôture de `features-for-path.sh`, 63 % des caractères (83 750 / 133 402) sont des fiches `status: done`. Régime stable ≈ 1 600–2 200 caractères par édition.
+- Compaction : 2 sessions sur 35 dans ce dépôt (9/157 côté bob-cadrage) atteignent l'auto-compact ; le transcript ne rétrécit pas, la compaction est appendue (`compact_boundary`) et des hooks natifs `PreCompact`/`PostCompact` existent. Aucun cas de gêne remonté ; la décision « pas de TTL » tient.
+- Non traité : aplatir la rampe (pointeur plutôt que corps pour les `depends_on` en `done`) — gain limité aux trois premiers appels, hors périmètre sauf cas réel.
+- HANDOFF core → workflow : cross-ref et historique de `workflow/agent-behavior` alignés sur la re-mesure ; ligne « Contexte affiché » du registre `2026-09-12-cout-execution-agents` réalignée sur son `active_question`.

@@ -4,7 +4,7 @@ status: "active"
 source: "Demande mainteneur (session 2026-09-12) : optimiser le coût d'exécution des agents sans perdre qualité, contrôles ni traçabilité. Cas concret : migration Bobv3 « Paramétrage > Séances »."
 scope_primary: "workflow"
 created_at: "2026-09-12"
-updated_at: "2026-09-12"
+updated_at: "2026-09-22"
 active_item: "C1, C2, C3, C5, C6, C7"
 active_question: "Les sept items du framework (C1 à C7) sont livrés. Tous restent en review, en attente de preuve live à observer sur des sessions réelles à venir. Les items B1 à B5, hors ai_context, n'ont pas été transmis aux dépôts consommateurs."
 next_hint: "C1 est écrit dans .ai/agent/response-style.md et propagé. Preuve manquante : une session réelle où la frontière évite une délégation inutile ET une où elle en déclenche une. Les items B* vivent dans bob-cadrage / ticketing.apps, pas ici."
@@ -118,7 +118,7 @@ Routes : `feature`, `fix`, `docs`, `refactor`, `chore`, `diagnose`, `handoff`, `
 
 Contexte affiché :
 
-- C2 à C7 restent ouverts côté framework ; B1 à B5 vivent dans les dépôts consommateurs.
+- C1 à C7 sont livrés côté framework et restent en review, en attente de preuve live (voir `active_question`) ; B1 à B5 vivent dans les dépôts consommateurs. Réaligné le 2026-09-22 : « restent ouverts » avait été lu comme des items à instruire, ce qui a produit une proposition redondante (cf. `workflow/agent-behavior`, historique 2026-09-22).
 - B0 (`.ai/guardrails.md` § Budget méta-process) gèle les nouvelles fiches `workflow/*` :
   tout item C doit reprendre une fiche existante, jamais en créer une.
 

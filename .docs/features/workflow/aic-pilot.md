@@ -13,9 +13,9 @@ touches:
   - .claude/skills/aic-pilot/**
   - template/.agents/skills/aic-pilot/**
   - template/.claude/skills/aic-pilot/**
-  - .docs/pilots/**
   - template/{{docs_root}}/pilots/**
 touches_shared:
+  - .docs/pilots/**
   - .agents/skills/aic-frame/**
   - .claude/skills/aic-frame/**
   - template/.agents/skills/aic-frame/**
@@ -192,6 +192,7 @@ Déploiement via template Copier et dogfood runtime. Rollback : retirer le skill
 
 ## Historique / décisions
 
+- 2026-09-22 : `.docs/pilots/**` passe de `touches` à `touches_shared`. Les registres sont la donnée produite par la skill, pas son mécanisme : chaque mise à jour de registre déclenchait la fraîcheur de cette fiche sans qu'elle change (sur-couverture, gate strict). Le gabarit `template/{{docs_root}}/pilots/**` reste en `touches`. Déclencheur : réalignement du registre 2026-09-12 (ligne « Contexte affiché »).
 - 2026-08-21 : le pilot transverse `2026-08-21-remediation-pre-tag-v1-1-0` suit les cinq constats de l'audit sans créer de feature globale ; aucun changement du workflow ou du skill `aic-pilot`. Sa validation finale est portée par la quality gate du lot.
 
 - 2026-06-29 — Création. Origine : besoin d'un copilote produit/tech pour audits larges, avec suivi des points validés sans créer une fiche feature globale.
