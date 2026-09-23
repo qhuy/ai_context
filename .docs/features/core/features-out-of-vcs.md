@@ -38,11 +38,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: implement
-  step: "conception tranchée (baseline de hash), implémentation en cours"
+  phase: done
+  step: "livré en v1.7.0"
   blockers: []
   resume_hint: "déploiement sdk : copier update, hook PreToolUse, clé, core.hooksPath — voir worklog"
-  updated: 2026-09-22
+  updated: 2026-09-23
 type: feature
 keywords:
   - installer ai_context sans versionner l'outillage
