@@ -142,8 +142,49 @@ Quand `features.vcs_tracked: false` :
 - `tests/unit/test-docs-baseline.sh`.
 - `bash tests/smoke-test.sh`.
 
+## Déploiement / rollback
+
+- Feature flag : clé `features.vcs_tracked`, opt-in, défaut `true`. Lue dans
+  `.ai/project/config.yml` en priorité, sinon `.ai/config.yml`.
+- Migration progressive : livrée en v1.7.0 (commit `8182728`), les projets
+  consommateurs la reçoivent par `copier update`. Vérifié v1.6.0 → v1.7.0 sur
+  un projet jetable : 0 fichier `.rej`, mode « inactif » par défaut (worklog,
+  « Release v1.7.0 » §3). Activation sur un dépôt hôte : poser la clé à
+  `false`, `git config core.hooksPath .githooks`, puis
+  `bash .ai/scripts/docs-baseline.sh --write`. Profils `lite` et `tfvc` : pas de
+  `.githooks/` dans le rendu, donc pas de `post-commit` ; la baseline s'y
+  resynchronise à la main avec `docs-baseline.sh --write`.
+- Plan de rollback : retirer la clé ou la remettre à `true`. La baseline n'est
+  alors plus lue (`check-feature-freshness.sh:146` ne l'interroge que si
+  `features_vcs_tracked` échoue) et `post-commit` sort tout de suite
+  (`.githooks/post-commit:28`). `.ai/.docs-baseline.json` est gitignoré
+  (`.ai/.gitignore:31`) et peut être supprimé sans effet. Retour à une version
+  antérieure du template : `copier update --vcs-ref=v1.6.0` — Hypothèse, non
+  exécuté.
+- Vérifications post-déploiement : `doctor.sh` affiche le mode et signale une
+  baseline absente ; `docs-baseline.sh --changed` doit être vide juste après un
+  commit (vérifié lors du cycle complet, worklog « Release v1.7.0 »).
+
 ## Cross-refs
 
 - `quality/doc-freshness`
 - `core/vcs-provider-abstraction`
 - `core/agents-md-shim-canonical`
+
+## Historique / décisions
+
+- 2026-09-22 — Cadrage à partir de la sonde `fan-xp/sdk` (v1.6.0) : les trois
+  gates échouent parce qu'ils cherchent la doc dans un delta produit par `git`.
+- 2026-09-22 — Critère « doc modifiée » : baseline de hachage retenue, mtime
+  écarté (le gate deviendrait muet dès le deuxième tour). Baseline absente ⇒
+  docs considérées non modifiées, avec un avertissement qui nomme le remède.
+- 2026-09-22 — Lecture de la clé par un parseur awk plutôt que
+  `read_config`/`yq` : sans `yq`, le repli silencieux sur `true` ignorerait le
+  mode sans le dire.
+- 2026-09-22 — Limite connue assumée : `review-delta.sh`, `pr-report.sh` et
+  `adverse-review.sh` ne listent pas les fiches hors VCS (rapports, pas gates).
+- 2026-09-22 — Release v1.7.0 (commit `8182728`, tag `v1.7.0`), puis clôture
+  `status: done` (commit `a6bcf09`).
+- 2026-09-23 — Ajout des sections « Déploiement / rollback » et « Historique /
+  décisions », exigées par `check-feature-docs.sh` pour une fiche `done` avec
+  `doc.requires.rollout: true`.
