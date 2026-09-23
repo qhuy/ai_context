@@ -45,3 +45,16 @@ premiers fournisseurs naturels sont `_vcs.sh` (fiche `core/vcs-provider-abstract
 aujourd'hui `type: feature`) et les helpers de `_lib.sh`. Les déclarer suppose de
 passer ces fiches en `type: contract`, ce qui est un changement de contrat sur des
 fiches `done` d'un autre scope. À traiter dans une tâche `core` dédiée.
+
+## 2026-09-23 15:02 — DONE
+
+### Evidence
+- Tests : `bash tests/unit/test-utility-capabilities.sh` ✅ (doublon, racine incorrecte, collision de préfixe, traversée, fichier absent, environnement inconnu, mauvais type, recherche done, métadonnées invalides, compatibilité historique, parseur sans yq)
+- Preuve d'usage réel : premier fournisseur déclaré et contrôlé le 2026-09-22 — `core/aic-shell-frontmatter-scalar` (`aic-shell/feature-frontmatter-scalar`, racine `.ai/scripts`), `check-features.sh --no-write` → « utility-capabilities: 1 provider documents checked » ✅ ; trois consommateurs reliés par `depends_on`, graphe acyclique.
+- Structure : `bash .ai/scripts/check-feature-docs.sh --strict workflow/utility-capability-reuse` ✅ ; smoke ✅ (2026-09-23).
+
+### Résumé livré
+- Registre des capacités techniques dans le Feature Mesh (fiches `type: contract`, `capabilities`, racines `.ai/project/utility-roots.json`), contrôle `check-utility-capabilities.sh` intégré à `check-features`, règle `.ai/rules/utility-reuse.md` exercée sur un cas réel.
+
+### Commit suggéré
+`docs(workflow): clore la fiche utility-capability-reuse`

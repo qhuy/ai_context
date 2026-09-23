@@ -3,7 +3,7 @@ id: utility-capability-reuse
 scope: workflow
 title: Réutilisation et emplacement canonique des capacités techniques
 keywords: [utilitaire, helper, capacité technique, factorisation, export CSV, export Excel, réutilisation]
-status: active
+status: done
 type: workflow
 depends_on: [core/feature-mesh, core/feature-index-cache]
 touches:
@@ -28,10 +28,11 @@ touches_shared:
 doc:
   level: standard
 progress:
-  phase: review
-  step: revue croisée appliquée ; suites ciblées et smoke vertes ; prêt à livrer
+  phase: done
+  step: ""
   blockers: []
-  updated: 2026-09-17
+  resume_hint: "feature clôturée le 2026-09-23"
+  updated: 2026-09-23
 ---
 
 # Réutilisation des capacités techniques
