@@ -13,7 +13,7 @@ keywords:
   - dossier documentaire caché
   - notes partielles
   - résultat vide ou erreur de recherche
-status: active
+status: done
 depends_on:
   - core/index-contract-v2
   - core/feature-index-cache
@@ -85,11 +85,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "correctif 1.3.3 de docs-search.sh : racines normalisées, bornes en caractères, aide complète ; prêt à committer après gate finale"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "après livraison du correctif, observer l'usage consommateur puis décider du passage à done"
-  updated: 2026-09-08
+  resume_hint: "feature clôturée le 2026-09-23"
+  updated: 2026-09-23
 type: feature
 ---
 

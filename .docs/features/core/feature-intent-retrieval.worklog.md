@@ -560,3 +560,16 @@ cas échouait pour une mauvaise raison. Le test surcharge désormais la fonction
 `tests/unit/test-utility-capabilities.sh`, et la retire (`unset -f`) à la fin
 du cas. Le fallback awk est exercé de la même façon ; le test passe sur
 Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
+
+## 2026-09-23 15:02 — DONE
+
+### Evidence
+- Tests : `bash tests/unit/test-features-search.sh` ✅ ; `bash tests/unit/test-docs-search.sh` ✅ ; `bash tests/unit/test-context-retrieval-guidance.sh` ✅ ; `bash tests/unit/test-features-search-quality.sh` ✅ (rejoués le 2026-09-23)
+- Usage réel observé les 2026-09-22/23 : `features-search.sh` a retrouvé par intention la fiche `core/aic-shell-frontmatter-scalar` (4/4 termes) juste après sa création, et neuf recherches mesh ont cadré le lot revue/smells sans listing de dossiers.
+- Structure : `bash .ai/scripts/check-feature-docs.sh --strict core/feature-intent-retrieval` ✅
+
+### Résumé livré
+- Récupération de contexte par intention (`features-search.sh`, `docs-search.sh` à deux étages, qualification de la preuve documentaire) livrée, correctif 1.3.3 de `docs-search.sh` inclus (racines normalisées, bornes en caractères, aide complète).
+
+### Commit suggéré
+`docs(core): clore la fiche feature-intent-retrieval`
