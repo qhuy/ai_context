@@ -147,6 +147,7 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot piste 4 de `workflow/project-overlay-onboarding`) : `aic-onboard/SKILL.md` (Claude + jinja) porte `disable-model-invocation: true` ; les autres skills `aic-*` restent invocables par intention. Ligne dans la fiche, worklog scellé.
 - v0.5 : 6 skills figés. Renoncement à un skill `/aic-feature-archive` (couvert par `/aic-feature-done` + édition manuelle status).
 - v0.8 : reminders côté pre-turn i18n FR/EN. Skills restent en anglais (dette tracée).
 - **2026-04-24** — Réouverture (phase=implement). Catalogue refondu : passage de 6 skills exposés à **3 exposés + 4 internes**. Origine : `workflow/conversational-skills` v3 (auto-progression invisible via hook Stop + pre-commit). Les skills internes ne disparaissent pas — ils restent au même emplacement, juste cachés de la surface utilisateur (`_message_after_copy`, `AGENTS.md → .ai/index.md`). Le nouveau skill `/aic` (override) rejoint le catalogue comme point d'entrée conversationnel unique quand l'auto-progression doit être corrigée. Aucune suppression de fichier ; uniquement redéclaration du rôle.

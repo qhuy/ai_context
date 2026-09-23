@@ -76,3 +76,23 @@
 
 - Propagation du contrat workflow/agent-behavior : remplacer le questionnaire initial groupé par une question expliquée à la fois, avec attente de réponse.
 - Aucun changement du contrat non-goals/glossaire ou du chargement à la demande. Validation de parité et de rendu portée par la refonte de restitution.
+
+## 2026-09-23 — Réouverture (status: active, phase review) : anti-synonymes du glossaire
+- Raison : piste 2 de l'analyse des skills `fxp/sdk` ; un glossaire sans synonymes proscrits décrit mais n'oriente pas. Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE.
+
+## 2026-09-23 — Travaux
+- `.ai/workflows/project-guardrails.md` (+ jinja, édition ciblée identique) : Phase 3 demande les synonymes à proscrire, Phase 4 les affiche, le gabarit porte `_Éviter_`. `.ai/guardrails.md` (dogfood, source-only) : `_Éviter_` sur Feature mesh, Frame, Worklog.
+
+## 2026-09-23 — Revue adverse Codex
+- Contrat précisé : ligne `_Éviter_` obligatoire dès qu'un synonyme trompeur existe, omise sinon ; exemple dogfood complété sur les six termes (Scope, Pack A, Dogfood drift ajoutés).
+
+## 2026-09-23 15:07 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; `bash .ai/scripts/check-feature-docs.sh --strict workflow/project-guardrails` ✅ ; `diff` des passages ajoutés runtime/jinja identiques.
+
+### Résumé livré
+- Glossaire métier avec anti-synonymes, du recueil au gabarit.
+
+### Commit suggéré
+`feat(workflow): anti-synonymes (_Éviter_) dans le glossaire métier des guardrails`

@@ -39,3 +39,6 @@ Surface liée : `.docs/FEATURE_TEMPLATE.md`, `template/{{docs_root}}/FEATURE_TEM
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-23 — Édition coordonnée du workflow aic-frame (lot pistes 2-3)
+- `.claude/skills/aic-frame/workflow.md` et ses trois copies, déclarés en `touches:` de cette fiche, reçoivent trois clauses portées par `workflow/aic-frame-external-reference` (challenge lexical, explorer avant de demander, critères `adr`). Aucune clause de nommage d'id modifiée ; la re-présentation après `go` reste inchangée. Acceptation comportementale de cette fiche toujours à observer.

@@ -57,7 +57,7 @@ conservé tel quel. Expliquer l'enjeu, poser cette seule question selon
 `.ai/agent/response-style.md`, puis attendre.
 
 - Si **non** ou liste vide → section omise.
-- Si **oui** → recueillir entrées au format `Terme → définition` (1-ligne).
+- Si **oui** → recueillir entrées au format `Terme → définition` (1-ligne), puis, pour chaque terme, les synonymes à proscrire (« Éviter : … ») — ligne obligatoire dès qu'un synonyme trompeur existe, omise sinon. C'est la ligne « Éviter » qui empêche l'agent de dériver vers `client` ou `compte` quand le projet dit `Customer` : sans elle, le glossaire ne fait que décrire.
 
 ### Phase 4 — Proposition + confirmation
 
@@ -70,7 +70,7 @@ Non-goals (N items) :
   - …
 
 Glossaire (M entrées) :
-  - … : …
+  - … : … — Éviter : …
   - …
 
 Recommandation : <écrire | ajuster, avec raison>
@@ -103,7 +103,9 @@ L'agent ne doit *pas* proposer ou implémenter :
 
 Vocabulaire à utiliser tel quel :
 - **<terme>** : <définition>
+  _Éviter_ : <synonymes proscrits, séparés par des virgules>
 - **<acronyme>** : <développé> — <définition>
+  _Éviter_ : <formes à ne pas employer>
 
 ---
 *Généré/mis à jour via `/aic-frame` le YYYY-MM-DD.*

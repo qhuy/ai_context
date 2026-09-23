@@ -43,10 +43,10 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "arbitrage AI Debate 0015 livré : niveaux low/standard/high, incertitudes, template frames, external_refs.frame et wrapper frame bootstrap"
+  step: "cadrage durable référençable livré ; 2026-09-23 : challenge lexical, explorer avant de demander et critères de la route adr ajoutés au workflow (quatre copies), acceptation comportementale à observer"
   blockers: []
   resume_hint: "Feature clôturée ; reprendre seulement pour itération post-usage."
-  updated: 2026-06-25
+  updated: 2026-09-23
 type: feature
 ---
 
@@ -283,6 +283,10 @@ Un cadrage bloqué doit produire une raison, toutes les questions ou décisions 
 
 ## Contrats
 
+- Challenge lexical (2026-09-23) : `aic-frame` charge systématiquement la seule section « Glossaire métier » de `.ai/guardrails.md` (extraction bornée, quelques lignes ; le fichier entier n'est jamais chargé) — un alias proscrit ne peut pas être reconnu sans elle — et signale tout conflit de vocabulaire (terme défini autrement, ou présent dans une ligne « Éviter ») avant de poursuivre ; la sortie emploie le terme canonique.
+- Explorer avant de demander (2026-09-23) : une question que le dépôt peut trancher (`features-search.sh`, `features-for-path.sh`, `docs-search.sh`, `rg` borné) est tranchée et sourcée, jamais posée à l'utilisateur.
+- Route `adr` (2026-09-23) : trois conditions cumulatives (difficile à inverser, surprenante sans contexte, vrai compromis) ; forme = frame `route: adr` d'une à trois phrases, sans dossier ADR séparé ; une condition manquante ⇒ ligne § Historique / décisions de la fiche si elle existe, sinon décision consignée dans la frame courante.
+
 - `aic-frame` ne modifie pas AI Debate.
 - `aic-frame` ne lit pas les workflows AI Debate.
 - `aic-frame` peut produire un artefact durable repo-local référençable par `execution_ref`.
@@ -295,6 +299,8 @@ Un cadrage bloqué doit produire une raison, toutes les questions ou décisions 
 - La création de feature passe toujours par confirmation humaine et workflow `feature-new`.
 
 ## Validation
+
+- 2026-09-23 : les trois clauses (challenge lexical, explorer avant de demander, critères `adr`) sont présentes à l'identique dans les quatre copies du workflow (`.claude`, `.agents`, leurs jinja) — `check-skills-parity.sh` PASS, `check-dogfood-drift.sh` PASS ; acceptation comportementale à observer sur les prochains cadrages réels (un conflit de vocabulaire signalé, une question tranchée par le dépôt, un ADR refusé faute de compromis).
 
 - `bash .ai/scripts/build-feature-index.sh --write`
 - `bash .ai/scripts/check-features.sh`
@@ -338,6 +344,7 @@ Déploiement par mise à jour des workflows runtime et templates. Rollback par r
 
 ## Historique / décisions
 
+- 2026-09-23 : **reprise (réouverture puis re-clôture)** — pistes 2 et 3 issues de l'analyse des skills `mattpocock/skills` installés dans `fxp/sdk` (`codebase-design`, `domain-modeling`, `grilling`) : challenge lexical contre le glossaire métier avec anti-synonymes (chargement borné à la section Glossaire, sur signal lexical seulement, pour rester lean), règle « explorer le code avant de poser la question », critères cumulatifs d'ADR sur la route `adr` avec forme minimale portée par une frame. Écarté : dossier `.docs/adr/` (troisième registre de décisions, contraire à B0) ; chargement de `.ai/guardrails.md` entier (coût de contexte) — la seule section Glossaire est chargée systématiquement après revue adverse Codex (un déclenchement « sur terme métier » était circulaire : reconnaître l'alias exige le glossaire) ; le repli hors ADR distingue fiche existante et frame courante. Édition coordonnée avec `workflow/feature-id-naming-guard`, copropriétaire actif du même fichier (entrée dans son worklog).
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot `core/aic-review-application-skill`) : frame `2026-09-22-revue-smells-axes` produite par `aic-frame` (niveau `high`, route `feature`, scope `core`) puis rafraîchie après implémentation (`status: done`, evidence et `next_hint` alignés). Ligne dans la fiche, worklog scellé.
 - 2026-05-11 : création de la fiche pour rendre `aic-frame` durable, référençable et exploitable par un orchestrateur externe sans importer ses workflows.
 - 2026-05-11 : implémentation rédactionnelle runtime/template. `aic-frame` formalise désormais challenge IA, analyse approfondie, impacts, non-couverts, préconisations, routage enum et sortie durable `execution_ref`.

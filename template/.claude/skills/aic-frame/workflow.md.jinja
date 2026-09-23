@@ -25,6 +25,7 @@ On-demand seulement :
 
 - `.ai/quality/QUALITY_GATE.md` si `progress.phase` ∈ {review, done}, ou intention nommée ship/done/review/quality-gate, ou changement contrat/sécurité/CI/doc canonique.
 - `.ai/workflows/project-guardrails.md` seulement si la demande porte explicitement sur non-goals, glossaire métier ou `.ai/guardrails.md`.
+- La seule section « Glossaire métier » de `.ai/guardrails.md` (pas le fichier entier), systématiquement si le fichier existe : quelques lignes, indispensables pour reconnaître un alias proscrit (« catalogue » pour « Feature mesh ») que l'intention seule ne permet pas d'identifier. Extraction bornée : `sed -n '/^## Glossaire métier/,/^## /p' .ai/guardrails.md`.
 - `.ai/agent/posture.md`, `.ai/agent/initiative-contract.md`, `.ai/agent/response-style.md` seulement si la demande porte explicitement sur posture, diagnostic ou style.
 
 Ne pas précharger le reste.
@@ -85,6 +86,8 @@ Identifier le problème réel, l'objectif, l'utilisateur/système concerné, les
 Challenger avant de planifier :
 
 - Le problème déclaré est-il le vrai problème ?
+- **Conflit de vocabulaire** : un terme de l'intention est-il défini autrement dans le glossaire métier (`.ai/guardrails.md` § Glossaire métier), ou figure-t-il dans une ligne « Éviter » ? Le signaler avant de poursuivre (« le glossaire définit X ainsi, vous semblez vouloir dire Y : lequel ? ») et employer le terme canonique dans toute la sortie.
+- **Explorer avant de demander** : si une question peut être tranchée en lisant le dépôt (`features-search.sh`, `features-for-path.sh`, `docs-search.sh`, `rg` borné), la trancher et citer la preuve au lieu de la poser ; ne poser à l'utilisateur que ce que le dépôt ne peut pas trancher.
 - Faut-il reprendre une feature existante ?
 - L'intention doit-elle être découpée en plusieurs features ou étapes ?
 - Une doc, une ADR, une décision humaine ou `aic-diagnose` est-elle plus adaptée ?
@@ -119,7 +122,7 @@ Fournir des préconisations priorisées et une décision unique :
 - `feature` : créer/reprendre une feature après confirmation humaine ;
 - `pilot` : basculer vers `aic-pilot` pour piloter plusieurs items sans fausse feature globale ;
 - `doc` : produire ou mettre à jour une doc ;
-- `adr` : formaliser une décision d'architecture ;
+- `adr` : formaliser une décision d'architecture, seulement si les trois conditions tiennent ensemble : **difficile à inverser** (revenir coûte réellement), **surprenante sans contexte** (un lecteur futur se demanderait « pourquoi ainsi ? ») et **issue d'un vrai compromis** (des alternatives sérieuses existaient). Une condition manquante ⇒ pas d'ADR : la décision va dans le § Historique / décisions de la fiche concernée si elle existe, sinon elle reste dans la section Décisions de la frame courante, sans artefact supplémentaire. Forme : une frame `{{ docs_root }}/frames/<YYYY-MM-DD>-<slug>.md` avec `route: adr`, un titre court et une à trois phrases (contexte, décision, raison) ; `Options écartées` et `Conséquences` seulement si elles apportent quelque chose ; pas de dossier ADR séparé ;
 - `manual` : décision humaine requise ;
 - `diagnose` : basculer vers `aic-diagnose` ;
 - `dropped` : abandon recommandé.

@@ -96,3 +96,24 @@
 - Les quatre workflows `aic-frame` recherchent désormais une fiche existante via la séquence commune avant d'en proposer une nouvelle.
 - La logique reste référencée depuis `.ai/index.md` et les scripts core ; aucune duplication du moteur ni modification du format `execution_ref`.
 - Validation ciblée : parité Claude/Codex et `test-context-retrieval-guidance.sh` PASS.
+
+## 2026-09-23 — Réouverture (status: active, phase review) : pistes 2-3 de l'analyse des skills fxp/sdk
+- Raison : reprise du workflow `aic-frame` pour trois idées retenues de `mattpocock/skills` (anti-synonymes du glossaire, « explorer avant de demander », critères d'ADR). Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE ; `workflow/feature-id-naming-guard` (actif) déclare le même fichier en `touches:`, entrée posée dans son worklog.
+
+## 2026-09-23 — Travaux
+- Quatre copies du workflow (`.claude`, `.agents`, jinja ×2) : CONTEXT LOADING (section Glossaire seule, sur signal lexical), Phase 2 (conflit de vocabulaire, explorer avant de demander), route `adr` (trois conditions cumulatives, forme frame `route: adr`, pas de dossier séparé). Les jinja gardent `{{ docs_root }}/frames`.
+
+## 2026-09-23 — Revue adverse Codex (pistes 2-3-4, une passe)
+- Deux constats fondés corrigés : le chargement du glossaire « sur terme métier » était circulaire (on ne reconnaît pas un alias sans le glossaire) → section Glossaire chargée systématiquement, seule et bornée ; le repli hors ADR supposait une fiche existante → sinon la décision reste dans la frame courante. Quatre constats « Standards » écartés : artefacts d'un instantané antérieur au commit des correctifs core (`4edddf3`).
+
+## 2026-09-23 15:07 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- `bash .ai/scripts/check-skills-parity.sh` ✅ ; `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; `bash .ai/scripts/check-shims.sh` ✅ ; `bash .ai/scripts/check-feature-docs.sh --strict workflow/aic-frame-external-reference` ✅ ; les trois clauses présentes dans les quatre copies (`rg -c`).
+- Non prouvé ici : acceptation comportementale (à observer sur les prochains cadrages réels, comme pour `feature-id-naming-guard`).
+
+### Résumé livré
+- `aic-frame` challenge le vocabulaire contre le glossaire métier, tranche par le dépôt ce qui peut l'être, et n'ouvre un ADR que sur trois conditions cumulatives.
+
+### Commit suggéré
+`feat(workflow): challenge lexical, exploration avant question et critères d'ADR dans aic-frame`

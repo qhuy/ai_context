@@ -23,12 +23,18 @@ ai_context **ne** vise **pas** à :
 
 - **Feature mesh** : ensemble des fiches `.docs/features/<scope>/<id>.md` reliées par
   `depends_on` / `touches`, compilées en `.ai/.feature-index.json`.
+  _Éviter_ : catalogue, registre de features, index (l'index est le cache compilé, pas le mesh).
 - **Scope** : domaine primaire d'une tâche (`core` / `quality` / `workflow` / `product`).
   Un scope par tour ; cross-scope ⇒ HANDOFF explicite.
+  _Éviter_ : domaine, module, périmètre (le périmètre est ce qu'une fiche couvre, le scope est la famille qui la range).
 - **Pack A** : contexte minimal chargé au démarrage (requête + `.ai/index.md` + `git status` + `rg` ciblé).
+  _Éviter_ : bootstrap, préambule, contexte par défaut (tout le reste se charge à la demande).
 - **Frame** : artefact de cadrage durable sous `.docs/frames/`.
+  _Éviter_ : ADR (une frame peut porter une décision via `route: adr`, l'inverse n'est pas vrai), cadrage informel, plan.
 - **Worklog** : journal d'avancement append-only par fiche (`*.worklog.md`).
+  _Éviter_ : changelog, historique (le § Historique / décisions de la fiche porte les décisions, le worklog le déroulé).
 - **Dogfood drift** : vérification que le runtime `.ai/` égale le rendu Copier minimal.
+  _Éviter_ : désynchronisation, écart template (le drift est le constat mesuré par `check-dogfood-drift.sh`, pas un état vague).
 
 ## Gouvernance du backlog
 

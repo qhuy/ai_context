@@ -18,10 +18,10 @@ touches_shared:
   - tests/smoke-test.sh
 progress:
   phase: done
-  step: "guardrails non-goals/glossaire conservés on-demand, hors Pack A et validés"
+  step: "guardrails non-goals/glossaire on-demand livrés ; 2026-09-23 : anti-synonymes (_Éviter_) par terme dans la procédure, le récap, le gabarit et l exemple dogfood"
   blockers: []
   resume_hint: "aucune action immédiate ; rouvrir seulement si guardrails.md entre dans Pack A ou si le contrat non-goals/glossaire change"
-  updated: 2026-07-03
+  updated: 2026-09-23
 type: feature
 keywords:
   - interdire une proposition hors-scope
@@ -106,6 +106,8 @@ Si le cadrage manque d'information, poser une seule question expliquée à la fo
 
 ## Contrats
 
+- Format du glossaire métier (2026-09-23) : chaque terme porte une ligne `_Éviter_ : <synonymes proscrits>` dès qu'un synonyme trompeur existe (omise sinon) ; la procédure la demande explicitement en Phase 3 et le récap de Phase 4 l'affiche. `.ai/guardrails.md` du dépôt sert d'exemple (six entrées).
+
 - La procédure est conservée sous `.ai/workflows/`. La surface utilisateur recommandée est `/aic-frame`.
 - Non référencé dans Pack A. `.ai/guardrails.md` se charge seulement pour cadrage, non-goals ou glossaire métier.
 - Pas d'injection runtime dans `pre-turn-reminder.sh` → coût tokens nul par défaut.
@@ -114,6 +116,8 @@ Si le cadrage manque d'information, poser une seule question expliquée à la fo
 - Vision / Users / Roadmap **explicitement absents** du fichier généré (délégué au README).
 
 ## Validation
+
+- 2026-09-23 : `.ai/workflows/project-guardrails.md` et son jinja portent la demande d'anti-synonymes (Phase 3), le récap (Phase 4) et le gabarit (`_Éviter_`) ; `check-dogfood-drift.sh` PASS ; les six entrées du glossaire dogfood portent une ligne `_Éviter_`.
 
 - `.ai/index.md` ne référence pas `.ai/guardrails.md` dans Pack A : vérifié par la procédure et par `tests/smoke-test.sh`.
 - Le rendu Copier du template (`.jinja`) produit `.ai/workflows/project-guardrails.md` sans erreur Jinja (smoke-test).
@@ -136,6 +140,7 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-09-23 : **reprise (réouverture puis re-clôture)** — piste 2 de l'analyse des skills `fxp/sdk` (`domain-modeling` / `CONTEXT-FORMAT.md` de mattpocock : « _Avoid_ » par terme). Le glossaire métier gagne une ligne `_Éviter_` par terme, demandée en Phase 3, affichée en Phase 4, présente dans le gabarit ; exemple dogfood dans `.ai/guardrails.md`. `GLOSSARY.md` (vocabulaire du framework) volontairement non modifié : hors périmètre de cette procédure et sans fiche propriétaire.
 - **2026-04-28** — Création. Première itération envisageait un skill 4-sections (Vision + Users + Non-goals + Glossaire) sous le nom `/aic-project-bootstrap`. Audit honnête : Vision et Users sont redondants avec README et `project_description`. Resserrage aux **Non-goals + Glossaire** seuls (la valeur unique non couverte ailleurs), renommage en `/aic-project-guardrails` (intent : orienter l'agent, éviter la dérive — distinct d'un README marketing). Le fichier produit vit sous `.ai/` (orientation agent) et non sous `{{ docs_root }}/` (doc métier).
 - **2026-05-03** — Dogfooding appliqué au repo source : le skill rendu `.claude/skills/aic-project-guardrails/*`, la référence Pack A dans `.ai/index.md` et l'étape recommandée dans `README_AI_CONTEXT.md` sont synchronisés.
 - **2026-05-03** — `tests/smoke-test.sh` intègre les tests unitaires de régression review. Aucun changement sur le skill guardrails, mais le smoke partagé de cette feature reste aligné.
