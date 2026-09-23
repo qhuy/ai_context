@@ -19,6 +19,7 @@ touches:
   - tests/unit/test-build-feature-index-fallback-frontmatter.sh
   - tests/unit/test-feature-index-freshness.sh
   - tests/unit/test-feature-frontmatter-scalar.sh
+  - tests/unit/test-build-feature-index-witness-cleanup.sh
   - .docs/features/core/feature-index-cache.md
   - .docs/features/core/feature-index-cache.worklog.md
 progress:
@@ -150,6 +151,7 @@ keywords:
 
 ## Historique / décisions
 
+- 2026-09-23 (fix, suite des revues adverses du lot garde de scellement) : `build-feature-index.sh` (+ jinja) n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` — `trap` de nettoyage sur EXIT et gestionnaires INT/TERM/HUP qui nettoient puis terminent (130/143/129 : bash ne reprend pas le build après le signal, aucune publication tardive) et balayage au démarrage des témoins suffixés de plus de 10 minutes (processus tué par SIGKILL) ; le témoin canonique n'est jamais touché. Cause reproduite : un build interrompu pendant sa fenêtre de stabilisation. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh` (balayage, SIGTERM, témoin canonique conservé). Ligne dans la fiche, worklog scellé.
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement », complément post-revue adverse D-H3) : `.ai/scripts/_lib.sh` (+ `template/.ai/scripts/_lib.sh.jinja`, édition ciblée identique) — nouveau helper `feature_frontmatter_scalar` lisant le statut depuis le frontmatter de la fiche (source de vérité) plutôt que depuis l'index (cache, potentiellement périmé) ; check-dogfood-drift.sh vert. Ligne dans la fiche, worklog scellé. Capacité déclarée par la fiche contrat `core/aic-shell-frontmatter-scalar` (`aic-shell/feature-frontmatter-scalar`), qui la référence sans en dépendre (`depends_on: []`, graphe acyclique : `core/feature-mesh` dépend de la capacité). Le test unitaire du helper, `tests/unit/test-feature-frontmatter-scalar.sh`, est rattaché ici en `touches:` (hors racine canonique de la fiche contrat).
 - 2026-08-26 : un worklog ou index de scope avançait le mtime du dossier sans changer le manifeste
   canonique ; chaque recherche chaude recalculait alors la liste complète des chemins. Le lecteur

@@ -92,13 +92,42 @@ fi
 tmp=$(mktemp "${abs_path}.XXXXXX")
 awk -v fp="$from_phase" -v fs="$from_status" '
   BEGIN{in_fm=0; in_prog=0; c=0; status_done=0; phase_done=0}
-  /^---$/{c++; print; if(c==2) in_fm=0; else in_fm=1; next}
+  /^---$/{c++; print; if(c==1) in_fm=1; else {in_fm=0; in_prog=0}; next}
   in_fm && /^status:/ && status_done==0 {print "status: " fs; status_done=1; next}
   in_fm && /^progress:/{in_prog=1; print; next}
   in_fm && in_prog && /^  phase:/ && phase_done==0 {print "  phase: " fp; phase_done=1; next}
   in_fm && in_prog && /^[^[:space:]]/{in_prog=0}
   {print}
-' "$abs_path" > "$tmp" && mv "$tmp" "$abs_path"
+' "$abs_path" > "$tmp"
+awk_rc=$?
+# Intégrité du temporaire avant remplacement : awk réussi, fichier non vide, même
+# nombre de lignes (le patch remplace ligne à ligne) — sinon on n'écrase pas la fiche.
+if [[ "$awk_rc" -ne 0 ]] || [[ ! -s "$tmp" ]] \
+   || [[ "$(wc -l < "$tmp" | tr -d ' ')" != "$(wc -l < "$abs_path" | tr -d ' ')" ]]; then
+  rm -f "$tmp"
+  echo "❌ Restauration abandonnée : génération du frontmatter invalide (awk rc=$awk_rc ou taille divergente) ; fiche laissée intacte." >&2
+  exit 1
+fi
+# Restauration EFFECTIVE vérifiée sur le temporaire (par la capacité aic-shell/
+# feature-frontmatter-scalar, bornée au frontmatter) : `status` et `progress.phase`
+# doivent exister une seule fois et valoir exactement les valeurs du snapshot. Une
+# fiche sans phase, dupliquée ou au frontmatter non refermé n'est ni remplacée ni
+# consommée : sinon /aic undo annoncerait un succès partiel et perdrait l'unique
+# possibilité d'annulation.
+restored_status=""; st=0; feature_frontmatter_key_state "$tmp" status || st=$?
+[[ "$st" -eq 0 ]] && restored_status="$(feature_frontmatter_scalar "$tmp" status)"
+restored_phase=""; sp=0; feature_frontmatter_key_state "$tmp" progress.phase || sp=$?
+[[ "$sp" -eq 0 ]] && restored_phase="$(feature_frontmatter_scalar "$tmp" progress.phase)"
+if [[ "$st" -ne 0 || "$sp" -ne 0 || "$restored_status" != "$from_status" || "$restored_phase" != "$from_phase" ]]; then
+  rm -f "$tmp"
+  echo "❌ Restauration abandonnée : status/phase non restaurés sur la fiche (états $st/$sp, lus '$restored_status'/'$restored_phase', attendus '$from_status'/'$from_phase') ; fiche, worklog et historique laissés intacts." >&2
+  exit 1
+fi
+if ! mv "$tmp" "$abs_path"; then
+  rm -f "$tmp"
+  echo "❌ Restauration abandonnée : écriture de la fiche impossible." >&2
+  exit 1
+fi
 
 # 2. Append au worklog (best-effort — pas d'erreur si worklog absent)
 id="${feature##*/}"

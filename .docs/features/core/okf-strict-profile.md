@@ -209,6 +209,7 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 
 ## Historique / décisions
 
+- 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot correctifs post-revues, propriétaire de `build-feature-index.sh`) : le builder n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` (`trap` de nettoyage sur EXIT, gestionnaires INT/TERM/HUP qui nettoient puis terminent avec leur statut, balayage des témoins suffixés de plus de 10 minutes) ; aucun changement du contrat de l'index ni du témoin canonique. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh`. Ligne dans la fiche, worklog scellé.
 - 2026-08-21 : couverture incidente de `MIGRATION.md` pour reformuler le support Copilot Code Review. Aucun schéma, champ `type` ni comportement du profil OKF strict ne change ; manifeste de surface et smoke complet PASS.
 
 - 2026-08-21 : couverture incidente du lot de fraîcheur d'index. Le témoin ajouté à `build-feature-index.sh` ne change ni le schéma OKF, ni le champ `type`, ni le profil strict. Tests de schéma et smoke complet PASS.

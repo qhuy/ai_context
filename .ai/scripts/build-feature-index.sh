@@ -441,9 +441,27 @@ witness_tmp=""
 features_json="[]"
 count=0
 
+# Nettoyage du témoin sur sortie anormale (échec sous set -e, SIGTERM d'un hook Stop
+# arrivé à son délai, Ctrl-C) : sans cela un `.feature-index.checked.XXXXXX` orphelin
+# reste dans .ai/ et fait échouer check-dogfood-drift (extra-runtime). Après le `mv`
+# final, witness_tmp est vidé : le trap ne touche jamais au témoin canonique.
+cleanup_witness_tmp() { [[ -n "${witness_tmp:-}" && -f "${witness_tmp:-}" ]] && rm -f "$witness_tmp"; return 0; }
+# Un gestionnaire de signal qui se contente de « retourner » laisse bash REPRENDRE le
+# script après le signal : le build continuerait et publierait après que l'appelant
+# le croit arrêté. Les signaux nettoient puis terminent avec leur statut conventionnel
+# (128 + numéro) ; EXIT garde le seul nettoyage.
+trap cleanup_witness_tmp EXIT
+trap 'cleanup_witness_tmp; exit 130' INT
+trap 'cleanup_witness_tmp; exit 143' TERM
+trap 'cleanup_witness_tmp; exit 129' HUP
+
 while [[ $attempt -le $max_attempts ]]; do
   if [[ $write -eq 1 ]]; then
     mkdir -p "$(dirname "$checked_file")"
+    # Balayage des témoins orphelins laissés par un processus tué avant son trap
+    # (SIGKILL) : un témoin vivant a quelques secondes, au-delà de 10 minutes c'est
+    # un résidu. Le témoin canonique (sans suffixe) n'est jamais concerné.
+    find "$(dirname "$checked_file")" -maxdepth 1 -name "$(basename "$checked_file").??????" -mmin +10 -delete 2>/dev/null || true
     witness_tmp=$(mktemp "${checked_file}.XXXXXX")
   else
     witness_tmp=$(mktemp "${TMPDIR:-/tmp}/aic-feature-index.checked.XXXXXX")

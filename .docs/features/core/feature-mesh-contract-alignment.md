@@ -160,6 +160,7 @@ La preuve attendue est le test unitaire forçant le fallback.
 
 ## Historique / décisions
 
+- 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot correctifs post-revues, propriétaire de `build-feature-index.sh`) : le builder n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` (`trap` de nettoyage sur EXIT, gestionnaires INT/TERM/HUP qui nettoient puis terminent avec leur statut, balayage des témoins suffixés de plus de 10 minutes) ; aucun changement du contrat de l'index ni du témoin canonique. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh`. Ligne dans la fiche, worklog scellé.
 - 2026-05-14 : création après la tranche P0 read-only/index ; le prochain écart fiable identifié est la divergence `yq` vs fallback sur `product.portfolio`.
 - 2026-05-14 : implémentation du parser fallback ciblé pour `product.portfolio.*` et test unitaire forçant l'absence de `yq`.
 - 2026-07-03 : fiche clôturée en `done`. Décision `kill_criteria` : ne pas l'ajouter au fallback tant qu'aucun rapport/check ne le consomme ; le fallback reste borné aux champs explicitement utiles au scoring `product-portfolio`. Doc Impact Decision : C — fiche feature et worklog mis à jour.

@@ -309,8 +309,11 @@ for f in "${files[@]}"; do
       file_fail=1
     else
       # Warn si current feature active/draft dépend d'une feature deprecated/archived
-      dep_fm=$(awk '/^---$/{c++;next} c==1' "$target")
-      dep_status=$(echo "$dep_fm" | grep -E '^status:' | sed -E 's/^status:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+      # Statut de la dépendance lu par la capacité aic-shell/feature-frontmatter-scalar
+      # (état 0 seulement ; une fiche cible indéterminable ou dupliquée est déjà
+      # signalée quand elle est elle-même contrôlée).
+      dep_state=0; feature_frontmatter_key_state "$target" status || dep_state=$?
+      dep_status=""; [[ "$dep_state" -eq 0 ]] && dep_status=$(feature_frontmatter_scalar "$target" status)
       if [[ "$dep_status" == "deprecated" || "$dep_status" == "archived" ]]; then
         if [[ "$declared_status" == "active" || "$declared_status" == "draft" || -z "$declared_status" ]]; then
           warn "$f : depends_on '$dep' est '$dep_status' (envisager de migrer)"

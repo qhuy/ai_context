@@ -9,6 +9,9 @@ touches:
   - .ai/scripts/auto-progress.sh
   - template/.ai/scripts/auto-progress.sh.jinja
   - tests/unit/test-auto-progress-filter.sh
+  - .ai/scripts/aic-undo.sh
+  - template/.ai/scripts/aic-undo.sh.jinja
+  - tests/unit/test-aic-undo-frontmatter-bound.sh
 touches_shared:
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
@@ -36,7 +39,7 @@ doc:
     observability: false
 progress:
   phase: done
-  step: "filtre structurel + garde de scellement (état des clés par code retour) + phase réelle lue dans la fiche + patch borné au premier bloc --- + intégrité du temporaire (rc awk, taille) + signature cksum prise avant toute lecture ; 45 cas tests PASS, code retour vérifié"
+  step: "filtre structurel + garde de scellement (état des clés par code retour) + phase réelle lue dans la fiche + patch borné au premier bloc --- + intégrité du temporaire + signature cksum ; aic-undo.sh rattaché et borné de la même façon ; 45 + 2 cas tests PASS"
   blockers: []
   resume_hint: "aucune action immédiate ; workflow/stop-hook-idempotence peut consommer le helper dans un tour dédié"
   updated: 2026-09-23
@@ -137,6 +140,7 @@ Refactor dans `_lib.sh` pour partage avec Phase 2 #5 (`stop-hook-idempotence`) s
 - Garde de scellement : une fiche dont `status` ∉ {`draft`, `active`} n'est jamais patchée ni journalisée (`.ai/workflows/feature-done.md` § NON-NEGOTIABLE), quel que soit son `progress.phase` (le schéma les laisse indépendants).
 - Source de vérité : statut et phase servant à l'éligibilité et au snapshot sont lus dans la fiche ; l'index n'est qu'un repli. Aucun historique ni worklog n'est écrit sans preuve, bornée au frontmatter, que `spec` a été remplacé. Une clé présente mais vide (`status:`, `  phase:`) n'est jamais repliée sur l'index : statut hors énumération ⇒ scellé, phase vide ⇒ jamais éligible.
 - Intégrité du temporaire : le patch n'est inspecté puis déplacé que si `awk` a réussi, si le temporaire est non vide et s'il a le même nombre de lignes que la fiche (remplacement ligne à ligne) ; sinon il est supprimé et la transition abandonnée.
+- `aic-undo.sh` (annulation `/aic undo`) obéit aux mêmes règles : restauration de `status` et `progress.phase` bornée au premier bloc `---` (un exemple YAML dans le corps n'est jamais modifié), même contrôle d'intégrité du temporaire avant remplacement, puis vérification que `status` et `progress.phase` du temporaire valent exactement les valeurs du snapshot (capacité `aic-shell/feature-frontmatter-scalar`, états 0 requis) ; sinon sortie 1 et fiche, worklog, historique intacts — jamais de succès partiel.
 - Atomicité : la fiche est signée (`cksum`) à la lecture et l'écriture est refusée si elle a changé entre-temps ; sans verrou inter-processus, la garantie vaut par session (limite documentée, pas de test de course).
 - Trace : si `AI_CONTEXT_DEBUG=1`, logger la décision bump/no-bump avec le motif (« 0/3 fichiers structurels » par exemple).
 
@@ -156,6 +160,7 @@ Plus :
 - `bash tests/unit/test-auto-progress-filter.sh` PASS : 45 cas, dont helper isolé et E2E `auto-progress.sh` (source direct → bump, fiche seule → no-bump, trace stale → no-bump, mix fiche+source → bump) et, depuis 2026-09-22, E2E F (`status: archived` + `phase: spec` → fiche byte-identique, aucun worklog), G (index périmé `spec` mais fiche `review` → rien), H (index périmé `done` mais fiche `active`/`spec` → bump, snapshot `active/active`), I (`phase: "spec"` quoté → bump), J (« phase: implement » dans le corps, fiche `review` → rien), K (`spec # commentaire` → bump), L (`phase: "spec # TODO"` mal formée → rien), M (`status: "active" junk` avec index périmé `active` → rien), N (`status: ""` + index périmé `active` → rien), O (`  phase:` vide + index périmé `spec` → rien), P (second bloc `---` dans le corps → seul le frontmatter patché), Q (`status` dupliqué `active`/`done` → état 3, rien), R (`phase` dupliquée `spec`/`review` → état 3, rien), S (deux blocs `progress:` dont un seul porte `phase` → état 3, rien), T (fiche sans frontmatter, index périmé active/spec → état 2, rien), U (frontmatter jamais refermé → état 2, rien), V (`awk` du patch défaillant injecté par PATH → fiche byte-identique, aucun temporaire, aucun snapshot ni worklog) ; chaque invocation E2E vérifie aussi le code retour 0 (contrat).
 - `bash .ai/scripts/check-dogfood-drift.sh` PASS après intégration runtime/template.
 - Non-régression : édit fichier source légitime continue de bumper.
+- `bash tests/unit/test-aic-undo-frontmatter-bound.sh` PASS : restauration bornée au frontmatter (bloc exemple du corps intact, worklog appendu, history consommé) ; `awk` défaillant injecté → sortie 1, fiche byte-identique, aucun temporaire ; phase absente, `status` dupliqué et frontmatter non refermé → refus, fiche/worklog/history intacts.
 
 ## Risques
 
@@ -174,6 +179,7 @@ Plus :
 
 ## Historique / décisions
 
+- 2026-09-23 : **reprise (réouverture puis re-clôture) — `aic-undo.sh` rattaché à cette fiche** (`touches:` + miroir + test). Le script d'annulation portait le même bug d'awk que celui corrigé dans `auto-progress.sh` (réactivation du mode frontmatter au troisième `---`) et remplaçait la fiche sans contrôler la génération : borné au premier bloc, intégrité du temporaire (rc awk, non-vacuité, nombre de lignes) avant `mv`, sortie 1 et fiche intacte sinon. Propriétaire choisi parce qu'il annule les transitions produites par `auto-progress.sh` ; aucun autre fiche ne le déclarait en `touches:`.
 - 2026-09-22 : **reprise (réouverture puis re-clôture)** — garde de scellement et source de vérité dans `auto-progress.sh`. Origine : revues adverses Codex n°1 à n°3 du lot `workflow/auto-worklog` (HANDOFF core → workflow). D-H2 : garde `status` ∉ {`draft`, `active`} avant le test de phase (le schéma laisse `status`/`phase` indépendants). D-H4 : phase et statut lus dans la fiche (capacité `aic-shell/feature-frontmatter-scalar`), snapshot `/aic undo` sur l'état réel, historique et worklog écrits seulement après vérification, bornée au frontmatter du fichier temporaire, que `spec` (nu, quoté ou commenté) a été remplacé, puis `mv` contrôlé. Tests : E2E F à V, suite à 45 cas. Contrat porté par cette fiche (propriétaire direct du script), `workflow/auto-worklog` renvoie ici. Revue n°4 (2026-09-23) : normalisation sensible aux guillemets côté capacité (E2E L : `phase: "spec # TODO"` → rien), signature `cksum` de la fiche vérifiée avant `mv`, limite concurrente documentée. Revue n°5 : E2E M (`status: "active" junk` reste brut, rien n'est écrit), code retour compté dans chaque cas E2E. Revue n°6 : clé `status`/`phase` présente mais vide jamais repliée sur l'index (E2E N/O), `updated` aligné sur la date du DONE. Revue n°7 : l'awk du patch ne repasse plus en mode frontmatter au troisième `---` (bug préexistant, même motif à corriger dans `aic-undo.sh:95`, hors lot) ; signature `cksum` prise avant les lectures de statut et de phase (E2E P). Revue n°8 : clé `status` ou `phase` dupliquée ⇒ `!ambiguous`, jamais éligible (E2E Q/R). Revue n°9 : bloc `progress:` dupliqué compté même si `phase` n'apparaît qu'une fois (E2E S). Revue n°10 : état des clés par code retour, fiche illisible ou sans frontmatter jamais repliée sur l'index (E2E T), plus de sentinelle dans la valeur. Revue n°11 : graphie non canonique ou frontmatter non refermé ⇒ état 2, jamais éligible (E2E U). Revue n°13 : code retour d'`awk`, non-vacuité et égalité du nombre de lignes du temporaire vérifiés avant toute inspection et tout `mv` (E2E V).
 - 2026-05-06 : création en draft suite au cross-check Claude/Codex (4 rounds) sur `workflow/intentional-skills`. Bug de signal identifié : `progress.phase` devient bruyant car bumpé sur n'importe quelle édition. Fix : filtre déterministe par `touches:` direct + extension structurelle. Indépendant des autres fiches Phase 2 (peut être livré sans #1, #2, #3) mais devient calibré après matcher correct.
 - 2026-07-03 : DONE documentaire. L'implémentation déjà présente dans `_lib.sh`/`auto-progress.sh` est validée : helper `is_structural_feature_edit`, revalidation `touches:` direct contre l'index courant, 26 cas tests PASS. `workflow/stop-hook-idempotence` reste le prochain consommateur possible du helper, hors scope de cette fiche.

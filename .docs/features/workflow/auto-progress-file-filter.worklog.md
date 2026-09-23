@@ -122,3 +122,22 @@
 
 ### Commit suggéré
 `feat(workflow): garde de scellement des worklogs done dans les hooks auto-worklog et auto-progress`
+
+## 2026-09-23 — Réouverture (status: active, phase review) : rattachement et correction d'`aic-undo.sh`
+- Raison : dette notée lors des revues adverses du lot garde de scellement — `aic-undo.sh:95` portait le motif awk `if(c==2) in_fm=0; else in_fm=1` (un `---` dans le corps réactive le mode frontmatter) et faisait `awk … > tmp && mv` sans contrôle d'intégrité. Aucune fiche ne déclarait le script en `touches:` (seul `core/dogfood-runtime-sync` le couvre via le miroir). Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE.
+
+## 2026-09-23 — Travaux
+- `aic-undo.sh` (+ jinja par `cp`) : awk borné au premier bloc (`if(c==1) in_fm=1; else {in_fm=0; in_prog=0}`), contrôle rc/non-vacuité/nombre de lignes du temporaire, vérification de la restauration effective de `status` et `progress.phase` sur le temporaire (revue adverse : les indicateurs `status_done`/`phase_done` n'étaient jamais lus), `mv` contrôlé, sortie 1 et fiche/worklog/history intacts sinon. `touches:` étendus au script, à son miroir et au test `tests/unit/test-aic-undo-frontmatter-bound.sh` (restauration bornée, bloc exemple du corps intact, worklog appendu, history consommé, `awk` défaillant injecté par PATH).
+
+## 2026-09-23 14:55 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- Syntaxe : `bash -n .ai/scripts/aic-undo.sh` ✅ ; miroir identique (`diff -q`) ✅
+- Tests : `bash tests/unit/test-aic-undo-frontmatter-bound.sh` ✅ (restauration bornée, awk défaillant, phase absente, status dupliqué, frontmatter non refermé) ; `bash tests/unit/test-auto-progress-filter.sh` ✅ (45 cas, inchangé)
+- Doc et structure : `check-feature-docs.sh --strict workflow/auto-progress-file-filter` ✅ ; `check-features.sh --no-write` ✅ ; `check-dogfood-drift.sh` ✅
+
+### Résumé livré
+- `aic-undo.sh` rattaché à cette fiche et aligné sur les garanties d'`auto-progress.sh` : frontmatter seul, intégrité avant remplacement.
+
+### Commit suggéré
+`fix(workflow): aic-undo borné au frontmatter avec contrôle d'intégrité du temporaire`

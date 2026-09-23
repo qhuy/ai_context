@@ -193,6 +193,7 @@ Les signaux utiles sont les tests, warnings explicites et messages d'erreur du s
 
 ## Historique / décisions
 
+- 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot correctifs post-revues, propriétaire de `build-feature-index.sh`) : le builder n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` (`trap` de nettoyage sur EXIT, gestionnaires INT/TERM/HUP qui nettoient puis terminent avec leur statut, balayage des témoins suffixés de plus de 10 minutes) ; aucun changement du contrat de l'index ni du témoin canonique. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh`. Ligne dans la fiche, worklog scellé.
 - 2026-08-25 : le durcissement post-v1.1.0 conserve exactement l'enveloppe et les types de
   `.ai/.feature-index.json`. Le manifeste de chemins et le témoin pré-scan restent dans le sidecar
   interne `.ai/.feature-index.checked` ; tests de snapshot et manifeste de surface inchangés.
