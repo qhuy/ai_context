@@ -28,3 +28,16 @@ Surface liée : `.ai/quality/QUALITY_GATE.md`, `template/.ai/quality/QUALITY_GAT
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-09-23 15:02 — DONE
+
+### Evidence
+- Tests : `bash tests/unit/test-quality-gate-adoption-mode.sh` ✅ (garde statique des deux faces du miroir, rendus Copier standard/strict, comportement sur fiche draft incomplète)
+- Structure : `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; `bash .ai/scripts/check-feature-docs.sh --strict quality/gate-strict-perimeter` ✅
+- Non bloquant, à observer : confirmation chez un consommateur que la gate rendue ne FAIL plus (le correctif est commité et couvert par le test de rendu).
+
+### Résumé livré
+- La quality gate ne bloque plus, hors `adoption_mode: strict`, sur des constats repo-wide hérités : seul le check ciblé de la Phase 3 et les fiches `done` incomplètes bloquent ; rendu Copier standard et strict cohérents.
+
+### Commit suggéré
+`docs(quality): clore la fiche gate-strict-perimeter`

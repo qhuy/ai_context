@@ -9,7 +9,7 @@ keywords:
   - bloquer seulement sur la fiche que je ferme
   - adoption_mode standard mais gate stricte
   - divergence entre la CI et la procédure locale
-status: active
+status: done
 type: feature
 description: "Les deux checks stricts repo-wide de la quality gate suivent adoption_mode comme le gabarit CI ; la complétude bloquante porte sur la fiche que la session ferme, pas sur l'état hérité du dépôt."
 depends_on:
@@ -37,11 +37,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "correctif template + test de régression verts ; rendu standard et strict vérifiés par copier"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "lancer aic-ship : quality gate puis commit fix(quality) ; vérifier ensuite chez le consommateur que la gate rendue ne FAIL plus"
-  updated: 2026-09-02
+  resume_hint: "feature clôturée le 2026-09-23"
+  updated: 2026-09-23
 ---
 
 # Périmètre des checks stricts de la quality gate
