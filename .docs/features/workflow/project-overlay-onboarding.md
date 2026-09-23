@@ -39,10 +39,10 @@ doc:
 type: feature
 progress:
   phase: done
-  step: "skill aic-onboard livré (Claude + Codex), procédure canonique, smoke-test étendu, drift vert ; statut aligné done"
+  step: "skill aic-onboard livré (Claude + Codex), procédure canonique, smoke-test étendu, drift vert ; 2026-09-23 : invocation réservée à l utilisateur côté Claude (disable-model-invocation), exception de parité documentée"
   blockers: []
   resume_hint: "DONE côté implémentation. Validation end-to-end naturelle : exercer aic-onboard sur un vrai consumer multi-app. Décision migrate-legacy déjà couverte par la procédure."
-  updated: 2026-07-07
+  updated: 2026-09-23
 ---
 
 # Skill aic-onboard — init/sync/migrate de l'overlay projet
@@ -104,6 +104,8 @@ Les questions sont préparées par scope mais posées une par une, avec l'enjeu 
 
 ## Contrats
 
+- Invocation (2026-09-23) : `aic-onboard` est réservé à l'invocation explicite par l'utilisateur (`/aic-onboard`) — `disable-model-invocation: true` dans le frontmatter Claude ; le modèle ne peut pas le déclencher par simple intention, parce que le skill écrit des fichiers sous `.ai/project/**`. Côté Codex, aucun équivalent : la copie `.agents/skills/aic-onboard/SKILL.md` reste sans le champ, `check-skills-parity.sh` retire ce champ avant comparaison pour ces deux seuls fichiers (`aic/SKILL.md`, `aic-onboard/SKILL.md`) ; sur tout autre skill le marqueur est une divergence bloquante (test : `aic-foo` échoue).
+
 - **Consomme** le contrat de forme de `core/project-overlay-scope-registry` (front-matter `scope`/`paths`/`meta`, sections `conventions`/`derived`, stamp global `overlay_contract_version` dans `.ai/project/index.md`).
 - **Surfaces prévues** (à figer en `aic-dev-plan`) :
   - `.claude/skills/aic-onboard/{SKILL.md,workflow.md}` + jinjas template.
@@ -113,6 +115,8 @@ Les questions sont préparées par scope mais posées une par une, avec l'enjeu 
 - **Modes** : `init` | `sync` | `migrate`, auto-détectés ; override explicite possible.
 
 ## Validation
+
+- 2026-09-23 : `rg -c 'disable-model-invocation: true' .claude/skills/aic-onboard/SKILL.md template/.claude/skills/aic-onboard/SKILL.md.jinja` → 1 et 1 ; copies Codex sans le champ ; `check-skills-parity.sh` PASS, exception bornée aux deux fichiers (test : `aic`/`aic-onboard` passent, `aic-foo` diverge) ; `check-shims.sh` PASS ; `check-dogfood-drift.sh` PASS.
 
 - `init` sur un repo sans overlay → arborescence conforme au contrat, écrite seulement sous `.ai/project/**`, après confirmation.
 - `migrate` sur un overlay plat → relocation sans perte ; idempotent (no-op si stamp à jour).
@@ -136,4 +140,5 @@ Les questions sont préparées par scope mais posées une par une, avec l'enjeu 
 
 ## Historique / décisions
 
+- 2026-09-23 : **reprise (réouverture puis re-clôture)** — piste 4 de l'analyse des skills `fxp/sdk` (`disable-model-invocation: true` sur les points d'entrée réservés à l'utilisateur chez mattpocock). Appliqué au seul `aic-onboard`, qui scaffolde des fichiers ; refusé pour `aic-ship`, `aic-status`, `aic-review` et les autres : leur déclenchement par intention est le cœur de `workflow/intentional-skills` et `aic-ship` ne commit jamais sans confirmation. Codex n'a pas d'équivalent : parité conservée par l'exception du check.
 - 2026-06-19 — Feature créée après HANDOFF `core → workflow` confirmé, une fois le contrat `core/project-overlay-scope-registry` livré et committé (0b6e685). Issue du cadrage `aic-frame` du 2026-06-19. Prochaine étape : `aic-dev-plan`.

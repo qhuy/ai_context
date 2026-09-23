@@ -36,9 +36,21 @@ mkdir -p "$tmp/.agents/skills/aic-foo"
 cp "$tmp/.claude/skills/aic-foo/SKILL.md" "$tmp/.agents/skills/aic-foo/SKILL.md"
 run_check >/dev/null 2>&1 || fail "deux arbres identiques devraient passer"
 
-# --- Cas 3 : exception documentée (disable-model-invocation) → PASS ---
+# --- Cas 3 : exception documentée (disable-model-invocation) → PASS, mais SEULEMENT pour
+#     `aic/SKILL.md` et `aic-onboard/SKILL.md` ; sur tout autre skill c'est une divergence ---
+for allowed in aic aic-onboard; do
+  mkdir -p "$tmp/.claude/skills/$allowed" "$tmp/.agents/skills/$allowed"
+  printf '# %s\ndisable-model-invocation: true\ndescription: x\n' "$allowed" > "$tmp/.claude/skills/$allowed/SKILL.md"
+  printf '# %s\ndescription: x\n' "$allowed" > "$tmp/.agents/skills/$allowed/SKILL.md"
+  run_check >/dev/null 2>&1 || fail "l'exception disable-model-invocation devrait être tolérée pour $allowed/SKILL.md"
+done
 printf '# Foo\ndisable-model-invocation: true\n' > "$tmp/.claude/skills/aic-foo/SKILL.md"
-run_check >/dev/null 2>&1 || fail "l'exception disable-model-invocation devrait être tolérée"
+set +e
+out="$(run_check 2>&1)"
+rc=$?
+set -e
+[[ "$rc" -ne 0 ]] || { echo "$out"; fail "le marqueur disable-model-invocation sur aic-foo doit être une divergence"; }
+echo "$out" | grep -q "aic-foo/SKILL.md diverge" || { echo "$out"; fail "aic-foo/SKILL.md devrait être signalé comme divergent"; }
 
 # --- Cas 4 : divergence réelle → FAIL ---
 printf '# Foo\nrogue line\n' > "$tmp/.claude/skills/aic-foo/SKILL.md"

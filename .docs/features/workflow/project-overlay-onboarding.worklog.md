@@ -39,3 +39,23 @@
 
 - Propagation du contrat workflow/agent-behavior : les informations manquantes restent préparées par scope, mais l'utilisateur reçoit une seule question expliquée à la fois.
 - Aucun changement du contrat d'overlay, des modes ou de la confirmation avant écriture. Validation de parité et de rendu portée par la refonte de restitution.
+
+## 2026-09-23 — Réouverture (status: active, phase review) : invocation réservée à l'utilisateur
+- Raison : piste 4 de l'analyse des skills `fxp/sdk` ; `aic-onboard` écrit sous `.ai/project/**`, une auto-invocation par le modèle sur une intention voisine (« configure le projet ») serait un effet non voulu. Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE.
+
+## 2026-09-23 — Travaux
+- `disable-model-invocation: true` dans `.claude/skills/aic-onboard/SKILL.md` et son jinja ; copies Codex inchangées ; en-tête de `check-skills-parity.sh` (+ jinja) documente l'exception pour `aic` et `aic-onboard` et rappelle que les autres `aic-*` restent invocables par intention.
+
+## 2026-09-23 — Revue adverse Codex
+- Constat fondé : la normalisation retirait le marqueur pour tout skill, une désactivation accidentelle d'un skill intentionnel aurait passé la CI → exception bornée à `aic/SKILL.md` et `aic-onboard/SKILL.md` dans `check-skills-parity.sh` (+ jinja), test : les deux passent, `aic-foo` diverge.
+
+## 2026-09-23 15:08 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- `rg -c 'disable-model-invocation: true'` → 1 dans la copie Claude et son jinja, 0 dans les copies Codex ; `bash .ai/scripts/check-skills-parity.sh` ✅ ; `bash .ai/scripts/check-shims.sh` ✅ ; `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; `bash tests/unit/test-check-skills-parity.sh` ✅ (cas 3 : exception tolérée) ; `check-feature-docs.sh --strict workflow/project-overlay-onboarding` ✅.
+
+### Résumé livré
+- `aic-onboard` ne se déclenche plus que sur `/aic-onboard` côté Claude ; parité Claude/Codex conservée.
+
+### Commit suggéré
+`feat(workflow): réserver aic-onboard à l'invocation explicite (disable-model-invocation)`

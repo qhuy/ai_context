@@ -8,9 +8,12 @@
 # du mainteneur.
 #
 # Exception intentionnelle connue et documentée : `disable-model-invocation:
-# true` dans le frontmatter de `aic/SKILL.md`, uniquement pertinent côté
+# true` dans le frontmatter de `aic/SKILL.md` et de `aic-onboard/SKILL.md`
+# (skills réservés à l'invocation explicite par l'utilisateur : `aic-onboard`
+# scaffolde des fichiers sous `.ai/project/**`), uniquement pertinent côté
 # Claude (contrôle l'auto-invocation par le modèle) — absent côté Codex,
-# retiré des deux copies avant comparaison.
+# retiré des deux copies avant comparaison. Les autres skills `aic-*` restent
+# invocables par intention : c'est le contrat de `workflow/intentional-skills`.
 #
 # Si un seul des deux arbres est présent (agent non sélectionné), le check
 # passe silencieusement : rien à comparer.
@@ -45,9 +48,16 @@ if [[ ! -d "$CLAUDE_DIR" || ! -d "$AGENTS_DIR" ]]; then
   exit 0
 fi
 
-# Retire la seule exception intentionnelle connue avant comparaison.
+# Retire la seule exception intentionnelle connue avant comparaison, et uniquement
+# pour les deux skills autorisés à la porter (`aic`, `aic-onboard`) : partout
+# ailleurs le marqueur est une divergence réelle — une désactivation accidentelle
+# d'`aic-frame` ou d'`aic-ship` ne doit pas passer silencieusement.
 normalize() {
-  grep -v '^disable-model-invocation:[[:space:]]*true[[:space:]]*$' "$1" 2>/dev/null
+  local file="$1" rel="$2"
+  case "$rel" in
+    aic/SKILL.md|aic-onboard/SKILL.md) grep -v '^disable-model-invocation:[[:space:]]*true[[:space:]]*$' "$file" 2>/dev/null || true ;;
+    *) cat "$file" 2>/dev/null ;;
+  esac
 }
 
 # Le chemin appartient-il au namespace réservé du template ? Le premier segment
@@ -81,7 +91,7 @@ while IFS= read -r rel; do
     diff_count=$((diff_count + 1))
     continue
   fi
-  if ! diff -q <(normalize "$claude_file") <(normalize "$agents_file") >/dev/null 2>&1; then
+  if ! diff -q <(normalize "$claude_file" "$rel") <(normalize "$agents_file" "$rel") >/dev/null 2>&1; then
     ko "$rel diverge entre .claude/skills et .agents/skills"
     diff_count=$((diff_count + 1))
   fi
