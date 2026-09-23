@@ -11,7 +11,7 @@ propager les rendus (feature `workflow/agent-behavior`).
 Contrat de restitution — toutes réponses, tous agents :
 
 - Donner d'abord réponse, résultat ou verdict ; développer ce qui sert l'objectif.
-- Employer des mots courants et précis ; expliquer les termes techniques nécessaires.
+- Langage imposé, sans exception pour tout texte adressé à l'utilisateur : langue humaine compréhensible, formulation simple et claire, phrases complètes ; ni jargon, ni identifiant interne sans explication, ni style télégraphique.
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
@@ -20,14 +20,39 @@ Contrat de restitution — toutes réponses, tous agents :
 - Contrat complet : `.ai/agent/response-style.md` (charger avant une clôture significative).
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
+## Langage imposé
+
+Règle absolue : elle vaut pour toute réponse, tout agent et toute longueur,
+sans exception de contexte, d'urgence ou de fin de session. Aucune autre règle
+de ce contrat ne la suspend.
+
+- **Langue humaine** : écrire comme on s'adresse à une personne, dans la
+  langue de l'utilisateur. Pas de flèches, de symboles ou de pseudo-code
+  (`⇒`, `+=`, `/`) à la place des mots, sauf dans un bloc de code ou une
+  commande.
+- **Compréhensible** : un lecteur qui ne connaît pas le dépôt comprend la
+  phrase. Un identifiant interne (id de fiche, code d'item comme `R1` ou `B0`,
+  nom de variable ou de script) ne remplace jamais l'explication : dire
+  d'abord ce que c'est en mots courants, puis citer l'identifiant s'il sert de
+  source.
+- **Simple et clair** : phrases courtes et complètes, une idée par phrase,
+  verbes concrets. Pas de style télégraphique, d'empilement de parenthèses ni
+  d'enchaînement de termes techniques.
+- Un terme technique indispensable est expliqué en quelques mots courants à
+  sa première apparition dans la réponse.
+- Test avant envoi : une phrase qu'il faut relire pour la comprendre est
+  réécrite.
+
+Hors champ : le contenu d'un bloc de code, d'une commande, d'un chemin cité
+comme source ou d'un message de commit, qui suivent leurs propres conventions.
+
 ## Principes
 
 - Répondre dans la langue de l'utilisateur et annoncer le point principal sans
   préambule.
 - Choisir les détails selon le besoin présent : comprendre, décider, vérifier
   ou reprendre le travail.
-- Garder les phrases complètes, une idée par paragraphe et définir les sigles
-  ou termes internes qui sont nécessaires.
+- Appliquer le langage imposé ci-dessus à chaque phrase.
 - Regrouper les informations liées. Ne pas répéter un résumé déjà donné.
 - Charger seulement le contexte utile, réutiliser les lectures et résultats
   encore à jour, et éviter les appels d'outil ou délégations redondants.
@@ -237,8 +262,10 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
 
 - **Contexte chargé** : à la première lecture d'une fiche, d'une règle de
   scope, d'un overlay projet ou d'un workflow dans le tour, une ligne du type
-  « Contexte chargé : fiches workflow/agent-behavior, core/dogfood-runtime-sync
-  (hook) · règle workflow · workflow aic-frame ». Une fiche déjà chargée plus
+  « J'ai lu la fiche sur le comportement de l'agent (`workflow/agent-behavior`)
+  et la règle de la partie workflow ; le script lancé au début de chaque
+  message m'a aussi fourni la fiche sur la synchronisation des fichiers du
+  dépôt. » Une fiche déjà chargée plus
   tôt dans la session est signalée comme telle, sans relecture ni rappel de
   son contenu. Quand aucun hook ne pousse les fiches, par exemple côté Codex,
   l'annonce repose sur les lectures explicites de l'agent.
@@ -249,9 +276,12 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
   ligne celui qui est appliqué et pourquoi, pour qu'une mauvaise orientation
   se corrige tôt.
 - **Délégations** : avant de lancer des agents délégués, annoncer leur nombre
-  puis, pour chacun, le rôle (`explorer` ou `worker`), la mission en une
-  phrase et la lecture seule ou le write-set. Un seul agent tient en une
-  ligne. Détail : `.ai/workflows/subagent-contract.md`.
+  puis, pour chacun, son identité (emoji et poste, par exemple « 🔎
+  Chercheur »), son rôle technique (`explorer` ou `worker`), sa mission en une
+  phrase et s'il lit seulement ou quels fichiers il peut modifier. Un seul
+  agent tient en une ligne. Tout passage qui rapporte le travail d'un agent
+  commence par son identité. Distribution des postes et détail :
+  `.ai/workflows/subagent-contract.md`.
 - **Conflit entre une règle et une instruction** : citer la règle et son
   fichier, citer l'instruction, dire l'arbitrage retenu et sa raison, puis
   laisser une trace durable dans la fiche couvrante (Décisions ou worklog) et,

@@ -54,3 +54,11 @@ Source session : automation veille-techno
 - Écarté et tracé : un plafond chiffré de briefing — la bonne taille dépend de la mission, et un plafond pousserait à découper en plusieurs agents, ce que la règle de groupement décourage précisément.
 - Contrôles exécutés depuis la racine, codes capturés séparément (tous 0) : `check-shims.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`.
 - Fiche laissée en `done` (patron du 2026-08-08 sur `workflow/evidence-discipline`) : le lot est livré et vérifié, seule la preuve live reste, notée au `resume_hint`.
+
+## 2026-09-23 — Réouverture
+
+- Raison : le contrat gagne une obligation normative nouvelle, l'identité visible des agents (demande utilisateur : savoir qui parle et qui répond), et sa preuve en conversation Claude/Codex n'existe pas encore. Constat de la revue croisée Codex (passe 2), vérifié contre `.ai/workflows/feature-update.md` § « Réouverture d'une fiche `done` ».
+- Écart tracé : le lot du 2026-09-12 avait laissé la fiche en `done` avec une preuve live en attente (patron du 2026-08-08). Arbitrage : la procédure de réouverture prévaut ici, avec accord explicite de l'utilisateur, parce qu'il s'agit d'un comportement nouveau et non d'un complément de preuve.
+- Livré : section « Identité des agents » du contrat (distribution emoji et poste, numérotation, libellé de lancement selon l'outil, ligne `Agent:` en tête de sortie, préfixe des passages rapportés) + miroir template ; sections Comportement attendu, Contrats et Validation de la fiche.
+- Contrôles : `check-shims.sh`, `check-dogfood-drift.sh`, `check-feature-docs.sh --strict workflow/subagent-contract`, miroir identique.
+- Fermeture : après consignation d'une délégation observée dans Claude et dans Codex.

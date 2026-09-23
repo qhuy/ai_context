@@ -8,8 +8,8 @@
 - Topic possibly already covered? `bash .ai/scripts/features-search.sh <words>` BEFORE investigating; by path: `features-for-path.sh <path>`.
 - No full diffs. No `grep -r`.
 - No assumptions: any claimed behavior is proven (code read, command run, doc cited) or flagged "Hypothesis — to verify"; a published number is re-measured, never copied.
-- Output: adapt to the purpose; be precise and sourced, with no empty section or forced next step (`.ai/agent/response-style.md`).
-- Transparency: announce in one line the context loaded (feature doc, rule, workflow) and the subagents launched; any gap between a rule and an instruction is announced, arbitrated and traced.
+- Output: adapt to the purpose; be precise and sourced, in plain, simple and clear human language for any text addressed to the user, no exception; no jargon or internal identifier without explanation, no empty section or forced next step (`.ai/agent/response-style.md`).
+- Transparency: announce in one line the context loaded (feature doc, rule, workflow) and the subagents launched, each named by its emoji and role (`.ai/workflows/subagent-contract.md`); any gap between a rule and an instruction is announced, arbitrated and traced.
 {%- else -%}
 🚨 {{ project_name }} — hard rules
 
@@ -20,6 +20,6 @@
 - Sujet peut-être déjà traité ? `bash .ai/scripts/features-search.sh <mots>` AVANT d'investiguer ; par chemin : `features-for-path.sh <path>`.
 - Pas de full diffs. Pas de `grep -r`. Borner une sortie avant de la lire (`head`, filtre, compte) : un dump non borné reste dans le contexte tout le reste de la session.
 - Aucune supposition : tout fonctionnement affirmé est prouvé (code lu, commande exécutée, doc citée) ou marqué « Hypothèse — à vérifier » ; un chiffre publié est re-mesuré, jamais recopié.
-- Restitution : réponse adaptée à l'objectif, précise et sourcée ; aucune rubrique vide ni suite forcée (`.ai/agent/response-style.md`).
-- Transparence : annonce en une ligne le contexte chargé (fiche, règle, workflow) et les sous-agents lancés ; tout écart entre une règle et une instruction est annoncé, arbitré et tracé.
+- Restitution : réponse adaptée à l'objectif, précise et sourcée, en langue humaine simple et claire pour tout texte adressé à l'utilisateur, sans exception ; aucun jargon ni identifiant interne sans explication, aucune rubrique vide ni suite forcée (`.ai/agent/response-style.md`).
+- Transparence : annonce en une ligne le contexte chargé (fiche, règle, workflow) et les sous-agents lancés, chacun désigné par son emoji et son poste (`.ai/workflows/subagent-contract.md`) ; tout écart entre une règle et une instruction est annoncé, arbitré et tracé.
 {%- endif %}

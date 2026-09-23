@@ -227,3 +227,34 @@ HANDOFF
 - C3 → `core/dogfood-runtime-sync` (HANDOFF documentaire : `.ai/reminder.md`, `.ai/index.md` et miroirs). C5 → `workflow/subagent-contract` (sections Briefing et Relecture). C7 → `workflow/evidence-discipline` (§ Réutilisation d'une preuve). Aucune nouvelle fiche : B0 respecté.
 - Cette fiche reste le porteur du pilotage ; son contrat (`response-style.md`, condensé, output style) n'est pas touché par ce lot.
 - Reste ouvert : C6 (mesure par lot) exige un HANDOFF workflow → core + product non engagé ; preuves live de C1, C2, C3, C5 et C7 ; items B1–B5 hors ai_context.
+
+## 2026-09-23 — langage imposé, règle absolue
+
+- Demande utilisateur : imposer le langage de l'IA — langue humaine, compréhensible, formulation simple et claire — en règle absolue.
+- Édits runtime : condensé de `.ai/agent/response-style.md` (ligne « mots courants et précis » remplacée par une règle sans exception), nouvelle section « Langage imposé » dans le contrat complet, puce « Principes » redondante remplacée par un renvoi ; `.ai/reminder.md` gagne une ligne FR (fusionnée ensuite dans la ligne Restitution, voir l'entrée « correctifs de la passe 2 »).
+- Rendus alignés : `AGENTS.md`, `.claude/output-styles/aic-restitution.md` ; miroirs `template/.ai/agent/response-style.md.jinja`, `template/AGENTS.md.jinja`, `template/.claude/output-styles/aic-restitution.md.jinja`, `template/.ai/reminder.md.jinja` (branches FR et EN).
+- Budget mesuré à ce stade en octets (`wc -c` ; la commande `wc -m` publiée à l'origine comptait des octets sous la locale C du shell) : condensé 1216 → 1325 octets, 10 lignes inchangées ; rappel par tour 1232 → 1403 octets ; contrat complet 295 lignes. Mesures finales dans l'entrée « correctifs de la passe 2 ».
+- Contrôles : `check-shims.sh` PASS, `check-dogfood-drift.sh` PASS.
+- Reste ouvert : trace chez `core/dogfood-runtime-sync` et `core/agents-md-shim-canonical` (HANDOFF workflow → core, confirmation demandée) ; preuve live que les réponses suivent la règle ; delta non commité.
+
+## 2026-09-23 — identité des sous-agents (emoji et poste)
+
+- Demande utilisateur : attribuer à chaque sous-agent un emoji et un poste, pour savoir qui parle et qui répond. Règle portée par `workflow/subagent-contract` (fiche close, ligne d'historique ajoutée) ; cette fiche porte ses rendus.
+- Édits : `.ai/agent/response-style.md` § « Transparence », puce « Délégations » (identité annoncée, passages rapportés préfixés) ; `.ai/reminder.md`, ligne « Transparence » (identité citée, renvoi au contrat). Miroirs template alignés, branche EN du rappel comprise.
+- Budget mesuré à ce stade : rappel par tour 1403 → 1487 octets (`wc -c`, voir la correction d'unité plus haut).
+- Contrôles : `check-shims.sh` rc 0, `check-dogfood-drift.sh` PASS, miroir `subagent-contract.md` identique.
+
+## 2026-09-23 — corrections après revue croisée (Codex, verdict blocked)
+
+- Revue Codex vérifiée en session. Corrigé : renvoi « ci-dessous » devenu « ci-dessus » (`response-style.md`, section Principes) ; exemple d'annonce du contexte réécrit en mots courants (il contredisait la règle de langage) ; « sans exception » précisé en « sans exception pour tout texte adressé à l'utilisateur » dans le condensé, ses copies et le rappel FR/EN ; libellé de lancement rendu conditionnel à l'outil (nom technique sans emoji côté Codex) ; identité des agents inscrite dans les sections normatives de `workflow/subagent-contract`.
+- Écarté : le constat « traces de lots absents dans la sélection » — la fiche citée n'était pas dans la sélection isolée ; ces lignes appartenaient à l'autre session, commitées depuis.
+- HANDOFF workflow → core confirmé par l'utilisateur (« go ») : lignes d'historique dans `core/dogfood-runtime-sync` et `core/agents-md-shim-canonical` ; traces aussi dans `workflow/pre-turn-reminder`, `workflow/intentional-skills`, `workflow/conversational-skills`.
+- Reste ouvert : preuve en conversation (Claude et Codex) de la règle de langage et de l'identité des agents.
+
+## 2026-09-23 — correctifs de la passe 2 de revue croisée (Codex, verdict blocked)
+
+- Ancre par tour ramenée à une ligne, comme l'exige l'invariant de la fiche : la règle de langage est fusionnée dans la ligne « Restitution » de `.ai/reminder.md` et de `template/.ai/reminder.md.jinja` (FR et EN) ; le rappel revient à 9 puces.
+- Unité des mesures corrigée : le shell de session tourne en locale C, où `wc -m` compte des octets. Mesures finales, HEAD → arbre de travail, en octets (`wc -c`) / caractères (`wc -m`, locale UTF-8) : rappel par tour 1232/1185 → 1464/1413 ; condensé 1216/1166 → 1367/1312.
+- Exemple d'annonce du contexte (`response-style.md`, section Transparence) débarrassé de « hook » et « runtime ».
+- `workflow/subagent-contract` rouvert (constat 1 de la passe 2), voir son worklog.
+- Règle d'arrêt validée par l'utilisateur : pas de troisième passe Codex si les corrections restent du texte déjà relu ; contrôles relancés en session.

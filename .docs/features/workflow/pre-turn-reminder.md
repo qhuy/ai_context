@@ -114,6 +114,7 @@ Première brique du flux invisible. Complétée par `features-for-path` en `PreT
 
 ## Historique / décisions
 
+- 2026-09-23 — Rappel par tour : la ligne « Restitution » intègre la règle de langage imposé (langue humaine simple et claire, sans exception) et la ligne « Transparence » s'étend à l'identité des sous-agents (emoji et poste), en français et en anglais dans `template/.ai/reminder.md.jinja` ; toujours 9 puces ; 1232 → 1464 octets (`wc -c`), 1185 → 1413 caractères (`wc -m` en locale UTF-8), `test-pre-turn-reminder-compact.sh` rc 0. Fond porté par `workflow/agent-behavior` et `workflow/subagent-contract`.
 - 2026-08-26 — la tranche lexicographique globale de v1.1.2 pouvait réserver les 20 places au
   scope `back`. Elle est remplacée par une sélection round-robin déterministe avant regroupement :
   une fiche de chaque scope par tour, jusqu'à la limite. Sur la fixture 100 fiches répartie sur

@@ -222,6 +222,7 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-09-23 — `template/AGENTS.md.jinja` : la ligne de langage du condensé de restitution devient une règle sans exception pour tout texte adressé à l'utilisateur ; aucun changement des skills conversationnels. Fond porté par `workflow/agent-behavior`.
 - **2026-04-24** — 3 itérations de spec dans la même séance dog-fooding :
   - **v1** : wrapper additif `/aic` au-dessus des 6 skills (commit 18f4c91)
   - **v2** : remplacement des 6 skills par 1 conversationnel `/aic` (rejeté par l'utilisateur — toujours trop manuel)

@@ -16,7 +16,7 @@ Hard rules :
 Contrat de restitution — toutes réponses, tous agents :
 
 - Donner d'abord réponse, résultat ou verdict ; développer ce qui sert l'objectif.
-- Employer des mots courants et précis ; expliquer les termes techniques nécessaires.
+- Langage imposé, sans exception pour tout texte adressé à l'utilisateur : langue humaine compréhensible, formulation simple et claire, phrases complètes ; ni jargon, ni identifiant interne sans explication, ni style télégraphique.
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
