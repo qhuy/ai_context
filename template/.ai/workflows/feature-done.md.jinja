@@ -71,5 +71,5 @@ Afficher à l'utilisateur la commande `git commit` prête, **sans l'exécuter** 
 - Pas de `status: done` sans evidence build+tests. Jamais.
 - Pas de `status: done` sans `check-feature-docs.sh --strict <scope>/<id>` vert. Jamais.
 - Une feature `done` ne doit plus apparaître dans `.ai/workflows/feature-resume.md` (c'est le but du filtre par status v0.6).
-- Le worklog est **scellé** : aucune entrée ultérieure dans ce worklog. Si la feature doit repartir → `.ai/workflows/feature-update.md` la repasse en `status: active` + nouvelle phase (cas rare, à documenter explicitement dans le worklog).
+- Le worklog est **scellé** : aucune entrée ultérieure dans ce worklog. Si la feature doit repartir → `.ai/workflows/feature-update.md` la repasse en `status: active` + nouvelle phase (cas rare, à documenter explicitement dans le worklog). Les hooks `auto-worklog` ne journalisent pas une fiche `done` ; procédure de réouverture : `feature-update.md` § Réouverture.
 - Commit suggéré, **jamais exécuté** par la procédure lui-même.

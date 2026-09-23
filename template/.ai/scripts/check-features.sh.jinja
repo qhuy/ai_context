@@ -241,25 +241,39 @@ for f in "${files[@]}"; do
   fi
 
   # status enum (bloquant)
-  declared_status=$(echo "$fm" | grep -E '^status:' | sed -E 's/^status:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
-  if [[ -n "$declared_status" ]] && ! is_valid_status "$declared_status"; then
+  # Extraction par la capacité aic-shell/feature-frontmatter-scalar : espaces internes et
+  # formes mal formées conservés (`"act ive"` reste `act ive`, donc hors enum).
+  # L'état de la clé passe par le code retour (0 unique, 1 absente, 2 frontmatter
+  # illisible/absent, 3 dupliquée) ; une clé présente mais vide est hors enum.
+  status_state=0; feature_frontmatter_key_state "$f" status || status_state=$?
+  declared_status=""
+  case "$status_state" in
+    0) declared_status=$(feature_frontmatter_scalar "$f" status) ;;
+    1) : ;;
+    2) ko "$f : frontmatter illisible, absent, non refermé ou graphie non canonique de 'status:' (indéterminable)"; file_fail=1 ;;
+    3) ko "$f : clé 'status:' dupliquée dans le frontmatter (deux états concurrents, hors enum $STATUS_ENUM)"; file_fail=1 ;;
+    *) ko "$f : état inattendu ($status_state) pour 'status' — traité comme bloquant"; file_fail=1 ;;
+  esac
+  if [[ "$status_state" -eq 0 ]] && ! is_valid_status "$declared_status"; then
     ko "$f : status='$declared_status' hors enum ($STATUS_ENUM)"
     file_fail=1
   fi
 
   # progress.phase enum (warn, pas fail) — aligné avec .ai/schema/feature.schema.json
-  declared_phase=$(awk '
-    /^progress:[[:space:]]*$/ { in_progress=1; next }
-    in_progress && /^[^[:space:]]/ { in_progress=0 }
-    in_progress && /^[[:space:]]*phase:[[:space:]]*/ {
-      line=$0
-      sub(/^[[:space:]]*phase:[[:space:]]*/, "", line)
-      gsub(/["'\''[:space:]]/, "", line)
-      print line
-      exit
-    }
-  ' "$f")
-  if [[ -n "$declared_phase" ]] && ! is_valid_phase "$declared_phase"; then
+  # Extraction par la capacité aic-shell/feature-frontmatter-scalar : un `phase:` dupliqué ou
+  # un bloc `progress:` dupliqué (état 3) et une graphie indéterminable (état 2 : `progress :`,
+  # `phase` mal indentée, frontmatter non refermé) sont bloquants — le runtime les scelle, le
+  # gate doit les rejeter ; une valeur présente (même vide) mais hors enum reste un warning.
+  phase_state=0; feature_frontmatter_key_state "$f" progress.phase || phase_state=$?
+  declared_phase=""
+  case "$phase_state" in
+    0) declared_phase=$(feature_frontmatter_scalar "$f" progress.phase) ;;
+    1) : ;;
+    2) ko "$f : 'progress.phase' indéterminable (graphie non canonique de 'progress:'/'phase:', frontmatter illisible ou non refermé)"; file_fail=1 ;;
+    3) ko "$f : clé 'progress.phase' ou bloc 'progress:' dupliqué dans le frontmatter (deux états concurrents)"; file_fail=1 ;;
+    *) ko "$f : état inattendu ($phase_state) pour 'progress.phase' — traité comme bloquant"; file_fail=1 ;;
+  esac
+  if [[ "$phase_state" -eq 0 ]] && ! is_valid_phase "$declared_phase"; then
     warn "$f : progress.phase='$declared_phase' hors enum ($PHASE_ENUM)"
   fi
 

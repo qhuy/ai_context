@@ -67,6 +67,39 @@ while IFS= read -r key; do
   )"
   [[ -z "$feature_path" || ! -f "$repo_root/$feature_path" ]] && continue
 
+  # Signature de la fiche AVANT toute lecture : statut, phase et contenu patché
+  # dérivent d'un état que l'on re-vérifie juste avant l'écriture (`cksum`) ; si un
+  # autre processus a modifié la fiche entre-temps (clôture concurrente), l'écriture
+  # est refusée. Limite résiduelle : pas de verrou inter-processus.
+  feature_sig="$(cksum < "$repo_root/$feature_path" 2>/dev/null)"
+
+  # Worklog scellé (status hors draft/active) : ne jamais patcher le frontmatter
+  # ni appender le worklog (cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE).
+  # Statut lu en priorité dans la fiche (source de vérité, cf.
+  # core/feature-index-cache) ; repli sur l'index seulement si la clé est ABSENTE
+  # (état 1) ; présente mais vide ⇒ hors énumération ; fiche illisible ou clé
+  # dupliquée ⇒ scellée (fail-closed), jamais de repli.
+  st=0; feature_frontmatter_key_state "$repo_root/$feature_path" status || st=$?
+  case "$st" in
+    0) status="$(feature_frontmatter_scalar "$repo_root/$feature_path" status)" ;;   # présente : fait foi, même vide
+    1) status="$current_status" ;;                                                    # absente : repli index
+    *) status="<indeterminable:$st>" ;;                                               # illisible / dupliquée : scellée
+  esac
+  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+    log_debug "auto-progress skip $key : worklog scellé (status=${status:-vide})"
+    continue
+  fi
+
+  # Phase lue dans la fiche (source de vérité), repli index seulement si la clé est absente : l'éligibilité
+  # et le snapshot reposent sur l'état réel, pas sur le cache (cf. core/feature-index-cache).
+  st=0; feature_frontmatter_key_state "$repo_root/$feature_path" progress.phase || st=$?
+  case "$st" in
+    0) current_phase="$(feature_frontmatter_scalar "$repo_root/$feature_path" progress.phase)" ;;   # présente : fait foi, même vide
+    1) : ;;                                                                                          # absente : phase de l'index
+    *) current_phase="<indeterminable:$st>" ;;                                                       # illisible / dupliquée : jamais éligible
+  esac
+  current_status="$status"
+
   # Heuristique V1 : applique uniquement spec → implement
   [[ "$current_phase" != "spec" ]] && continue
 
@@ -110,7 +143,53 @@ while IFS= read -r key; do
     continue
   fi
 
-  # Snapshot AVANT modification (pour undo futur)
+  # Patch frontmatter : phase: spec → implement, updated: today
+  feature_md="$repo_root/$feature_path"
+  tmp=$(mktemp "${feature_md}.XXXXXX")
+  # `spec` accepté nu, quoté ou suivi d'un commentaire inline : mêmes formes que
+  # celles que normalise feature_frontmatter_scalar (sinon la fiche resterait en
+  # `spec` alors que la garde a lu `spec`).
+  spec_re='^  phase:[[:space:]]*["'"'"']?spec["'"'"']?[[:space:]]*(#.*)?$'
+  awk -v today="$today" -v spec_re="$spec_re" '
+    BEGIN{in_fm=0; in_prog=0; c=0}
+    /^---$/{c++; print; if(c==1) in_fm=1; else {in_fm=0; in_prog=0}; next}
+    in_fm && /^progress:/{in_prog=1; print; next}
+    in_fm && in_prog && $0 ~ spec_re {print "  phase: implement"; next}
+    in_fm && in_prog && /^  updated:/{print "  updated: " today; next}
+    in_fm && in_prog && /^[^[:space:]]/{in_prog=0}
+    {print}
+  ' "$feature_md" > "$tmp"
+  awk_rc=$?
+  # Intégrité du temporaire AVANT toute inspection : awk doit avoir réussi et le
+  # patch remplace des lignes une pour une, donc le nombre de lignes doit être
+  # identique — sinon un fichier partiel pourrait remplacer la fiche (tronquée).
+  if [[ "$awk_rc" -ne 0 ]] || [[ ! -s "$tmp" ]] \
+     || [[ "$(wc -l < "$tmp" | tr -d ' ')" != "$(wc -l < "$feature_md" | tr -d ' ')" ]]; then
+    rm -f "$tmp"
+    log_debug "auto-progress no-bump $key : génération du temporaire invalide (awk rc=$awk_rc ou taille divergente)"
+    continue
+  fi
+  # N'écrire historique et worklog qu'après un remplacement réel de `spec` : la
+  # fiche est la source de vérité, un cache périmé ne fabrique pas de transition.
+  # Preuve bornée au frontmatter et normalisée (le corps markdown peut contenir
+  # « phase: implement » sans que la fiche ait changé).
+  if [[ "$(feature_frontmatter_scalar "$tmp" progress.phase)" != "implement" ]]; then
+    rm -f "$tmp"
+    log_debug "auto-progress no-bump $key : phase réelle non remplacée (spec absente du frontmatter)"
+    continue
+  fi
+  if [[ "$(cksum < "$feature_md" 2>/dev/null)" != "$feature_sig" ]]; then
+    rm -f "$tmp"
+    log_debug "auto-progress no-bump $key : fiche modifiée par un autre processus entre lecture et écriture"
+    continue
+  fi
+  if ! mv "$tmp" "$feature_md" 2>/dev/null; then
+    rm -f "$tmp"
+    log_debug "auto-progress no-bump $key : écriture de la fiche impossible"
+    continue
+  fi
+
+  # Snapshot de la transition (valeurs from = état réel lu dans la fiche avant patch), pour undo
   snapshot=$(jq -nc \
     --arg ts "$ts" \
     --arg feature "$key" \
@@ -134,18 +213,6 @@ while IFS= read -r key; do
     tail -n "$history_max" "$history_file" > "$tmp" && mv "$tmp" "$history_file"
   fi
 
-  # Patch frontmatter : phase: spec → implement, updated: today
-  feature_md="$repo_root/$feature_path"
-  tmp=$(mktemp "${feature_md}.XXXXXX")
-  awk -v today="$today" '
-    BEGIN{in_fm=0; in_prog=0; c=0}
-    /^---$/{c++; print; if(c==2) in_fm=0; else in_fm=1; next}
-    in_fm && /^progress:/{in_prog=1; print; next}
-    in_fm && in_prog && /^  phase: spec[[:space:]]*$/{print "  phase: implement"; next}
-    in_fm && in_prog && /^  updated:/{print "  updated: " today; next}
-    in_fm && in_prog && /^[^[:space:]]/{in_prog=0}
-    {print}
-  ' "$feature_md" > "$tmp" && mv "$tmp" "$feature_md"
 
   # Append au worklog une ligne d'auto-progression (séparée des edits factuels).
   # Crée le worklog s'il n'existe pas (cas des agents non-Claude qui passent par

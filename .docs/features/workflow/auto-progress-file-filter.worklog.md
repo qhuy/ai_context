@@ -69,3 +69,56 @@
 - Intent : fermer SCR-5 et tracer les changements partagés `_lib.sh`.
 - Changement : `auto-progress.sh` lit les champs jq TSV avec `IFS=$'\t'`, afin de préserver les chemins/ids contenant des espaces ; test E2E ajouté dans `test-auto-progress-filter`.
 - Validation ciblée : `bash tests/unit/test-auto-progress-filter.sh` PASS.
+
+## 2026-09-22 — Réouverture (status: active, phase review)
+- Raison : HANDOFF core → workflow ; revues adverses Codex du lot `workflow/auto-worklog` (garde de scellement) : `auto-progress.sh`, propriété directe de cette fiche, pouvait patcher et journaliser une fiche scellée (`status: archived` + `phase: spec`, D-H2), lisait phase et statut dans le cache d'index (D-H4) et acceptait une transition non appliquée (revue n°3). Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE.
+
+## 2026-09-22 — Travaux D-H2 / D-H4
+- Garde de scellement avant le test de phase ; statut et phase lus dans la fiche via `_lib.sh::feature_frontmatter_scalar` (capacité `aic-shell/feature-frontmatter-scalar`, fiche `core/aic-shell-frontmatter-scalar`), repli index, fail-closed.
+- Patch `spec → implement` tolérant (`spec`, `"spec"`, `spec # …`) ; preuve post-patch par la capacité sur le fichier temporaire (bornée au frontmatter) ; `mv` contrôlé ; snapshot et worklog écrits ensuite seulement, `from` = état réel.
+- `depends_on` : `core/aic-shell-frontmatter-scalar`. Contrats et Validation de cette fiche mis à jour ; `workflow/auto-worklog` n'en garde qu'un renvoi.
+
+## 2026-09-23 — Travaux revue adverse Codex n°4
+- Normalisation sensible aux guillemets côté capacité : `phase: "spec # TODO"` est lue `spec # TODO`, donc jamais éligible (E2E L). Signature `cksum` de la fiche à la lecture, écriture refusée si elle a changé (clôture concurrente) ; limite résiduelle documentée dans Contrats.
+
+## 2026-09-23 — Travaux revue adverse Codex n°5
+- E2E M : `status: "active" junk` avec index périmé `active` → valeur brute, scellée, rien écrit. Les douze invocations E2E capturent désormais le code retour d'`auto-progress.sh` et comptent tout rc ≠ 0 comme échec (contrat : 0 toujours).
+
+## 2026-09-23 — Travaux revue adverse Codex n°6
+- `feature_frontmatter_has_key` : une clé `status` ou `progress.phase` présente mais vide n'est plus repliée sur l'index (statut ⇒ scellé, phase ⇒ jamais éligible). E2E N (`status: ""` + index `active`) et O (`  phase:` vide + index `spec`) → rien écrit.
+
+## 2026-09-23 — Travaux revue adverse Codex n°7
+- Patch awk borné au premier bloc `---` (un exemple YAML dans le corps n'est plus modifié, E2E P) ; signature `cksum` prise avant les lectures de statut et de phase. Dette notée : même motif awk dans `aic-undo.sh:95`, hors lot.
+
+## 2026-09-23 — Travaux revue adverse Codex n°8
+- Clé `status` ou `progress.phase` dupliquée ⇒ `!ambiguous` par la capacité : jamais éligible, rien écrit (E2E Q/R).
+
+## 2026-09-23 — Travaux revue adverse Codex n°9
+- Bloc `progress:` dupliqué ⇒ `!ambiguous` même si `phase` n'apparaît qu'une fois (E2E S).
+
+## 2026-09-23 — Travaux revue adverse Codex n°10
+- État des clés par code retour : fiche illisible (2) ou clé dupliquée (3) ⇒ jamais éligible, sans repli sur l'index (E2E T) ; plus de sentinelle dans la valeur.
+
+## 2026-09-23 — Travaux revue adverse Codex n°11
+- Graphie non canonique d'une clé ou frontmatter non refermé ⇒ état 2, jamais éligible (E2E U).
+
+## 2026-09-23 — Travaux revue adverse Codex n°12
+- Aucun changement de code côté `auto-progress.sh` : la capacité ignore désormais les homonymes imbriqués (une fiche valide avec `progress.history.phase` n'est plus indéterminable) ; suite rejouée verte.
+
+## 2026-09-23 — Travaux revue adverse Codex n°13
+- Intégrité du temporaire avant toute inspection et tout `mv` : code retour d'`awk`, non-vacuité, égalité du nombre de lignes ; sinon suppression et abandon (E2E V avec `awk` défaillant injecté par PATH).
+
+## 2026-09-23 14:21 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- Syntaxe : `bash -n .ai/scripts/auto-progress.sh` et jinja ✅ ; miroir identique (`diff -q`) ✅
+- Tests : `bash tests/unit/test-auto-progress-filter.sh` ✅ (45 cas, dont E2E F-V, code retour vérifié) ; `bash tests/unit/test-feature-frontmatter-scalar.sh` ✅ (47 cas)
+- Doc et structure : `check-feature-docs.sh --strict workflow/auto-progress-file-filter` ✅ ; `check-dogfood-drift.sh` ✅ ; `check-features.sh --no-write` ✅
+- Non testé : échec forcé du `mv` et course inter-processus (injection de faute non déterministe ; `mktemp` dans le même dossier échouerait avant le `mv`).
+
+### Résumé livré
+- Garde de scellement avant le test de phase ; statut et phase lus dans la fiche (capacité `aic-shell/feature-frontmatter-scalar`), repli index seulement si la clé est absente.
+- Patch `spec → implement` tolérant, preuve bornée au frontmatter du temporaire, `cksum` puis `mv` contrôlés, snapshot et worklog écrits ensuite seulement.
+
+### Commit suggéré
+`feat(workflow): garde de scellement des worklogs done dans les hooks auto-worklog et auto-progress`

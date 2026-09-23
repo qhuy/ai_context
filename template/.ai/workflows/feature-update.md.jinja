@@ -49,7 +49,7 @@ progress:
   updated: <YYYY-MM-DD d'aujourd'hui>
 ```
 
-Le reste du frontmatter (`id, scope, title, status, depends_on, touches`) ne change pas ici.
+Le reste du frontmatter (`id, scope, title, status, depends_on, touches`) ne change pas ici, **sauf `status`** lors d'une réouverture (§ Réouverture d'une fiche `done`, ci-dessous), seule procédure autorisée à repasser une fiche `done` en `active`.
 
 ### Phase 3 — Append worklog
 Ajouter une entrée **au bas** de `<id>.worklog.md` :
@@ -71,6 +71,16 @@ bash .ai/scripts/build-feature-index.sh --write
 
 ### Phase 5 — Confirmation
 1 ligne : "✅ progress sauvé : <scope>/<id> phase=<X> step=<Y>".
+
+## Réouverture d'une fiche `done`
+
+Procédure référencée par `.ai/workflows/feature-done.md` § NON-NEGOTIABLE quand une fiche `done` doit repartir (cas rare) :
+
+1. Frontmatter : `status: active`, `progress.phase: review` (ou `implement` si du code reste à écrire), `progress.updated: <date du jour>`.
+2. Worklog : entrée `## <date> — Réouverture` nommant la raison et la frame ou le lot qui la déclenche.
+3. Flux normal (Phases 1-5 ci-dessus), puis re-clôture par `.ai/workflows/feature-done.md` avec evidence et entrée finale `## <date HH:MM> — DONE` (format canonique de `feature-done.md` § Phase 5).
+
+Un changement **collatéral** sur une fiche `done` (fichier `touches:` édité hors réouverture explicite) ne se documente jamais dans le worklog scellé : une ligne dans la fiche `.md` § Historique / décisions, ou un reclassement du chemin en `touches_shared`. Les hooks `auto-worklog` ne journalisent pas une fiche `done` (ni `deprecated`/`archived`).
 
 ## NON-NEGOTIABLE RULES
 

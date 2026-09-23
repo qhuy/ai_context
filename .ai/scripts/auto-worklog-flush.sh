@@ -10,11 +10,19 @@
 # quality/doc-freshness U4). Ne touche JAMAIS phase / step / blockers / resume_hint / status.
 # Pour ces champs : auto-progress.sh (transition de phase) ou .ai/workflows/feature-update.md.
 #
+# Une feature au worklog scellé (status hors draft/active) n'est jamais journalisée
+# (cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE ; réouverture via feature-update.md).
+# Statut lu dans la fiche (source de vérité), repli sur l'index si absent,
+# scellé par défaut (fail-closed) si les deux sont illisibles.
+#
 # Silencieux et best-effort.
 
 set -uo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh"
+
 repo_root="$(cd "$script_dir/../.." && pwd)"
 log_file="$repo_root/.ai/.session-edits.log"
 index_file="$repo_root/.ai/.feature-index.json"
@@ -52,8 +60,39 @@ while IFS= read -r key; do
   feature_path=$(jq -r --arg k "$key" '.features[] | select(.scope + "/" + .id == $k) | .path' "$index_file" 2>/dev/null)
   [[ -z "$feature_path" || ! -f "$repo_root/$feature_path" ]] && continue
 
+  # Worklog scellé (status hors draft/active) : ne pas journaliser (cf.
+  # .ai/workflows/feature-done.md § NON-NEGOTIABLE ; réouverture via feature-update.md).
+  # Statut lu en priorité dans la fiche (source de vérité, cf.
+  # core/feature-index-cache) ; repli sur l'index (cache, potentiellement
+  # périmé) seulement si la clé est ABSENTE (état 1) ; clé présente mais vide (état 0)
+  # ⇒ hors énumération ; fiche illisible (2) ou clé dupliquée (3) ⇒ scellée (fail-closed).
+  st=0; feature_frontmatter_key_state "$repo_root/$feature_path" status || st=$?
+  case "$st" in
+    0) status="$(feature_frontmatter_scalar "$repo_root/$feature_path" status)" ;;   # présente : sa valeur fait foi, même vide
+    1) status=$(jq -r --arg k "$key" '.features[] | select(.scope + "/" + .id == $k) | .status' "$index_file" 2>/dev/null) ;;   # absente : repli cache
+    *) status="<indeterminable:$st>" ;;                                                # illisible (2) ou dupliquée (3) : scellée
+  esac
+  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+    log_debug "auto-worklog-flush skip $key : worklog scellé (status=${status:-vide})"
+    continue
+  fi
+
   id="${key##*/}"
   worklog="$repo_root/$(dirname "$feature_path")/$id.worklog.md"
+
+  # Re-lecture du statut juste avant l'écriture : réduit la fenêtre avec une
+  # clôture concurrente (autre processus). Limite résiduelle documentée dans la
+  # fiche : pas de verrou inter-processus, la garantie vaut par session.
+  st=0; feature_frontmatter_key_state "$repo_root/$feature_path" status || st=$?
+  case "$st" in
+    0) status="$(feature_frontmatter_scalar "$repo_root/$feature_path" status)" ;;
+    1) : ;;                                    # absente : la valeur déjà résolue reste valable
+    *) status="<indeterminable:$st>" ;;        # illisible ou dupliquée entre-temps : scellée
+  esac
+  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+    log_debug "auto-worklog-flush skip $key : fiche scellée entre lecture et écriture (status=$status)"
+    continue
+  fi
 
   # Append au worklog (créé si absent)
   if [[ ! -f "$worklog" ]]; then

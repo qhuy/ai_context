@@ -540,6 +540,107 @@ is_valid_status() {
   return 1
 }
 
+# feature_frontmatter_key_state <fiche> <clé> — état d'une clé du frontmatter,
+# transporté par le CODE RETOUR (jamais par la valeur) :
+#   0 = présente une seule fois (valeur lisible, éventuellement vide)
+#   1 = absente (l'appelant peut replier sur un cache)
+#   2 = indéterminable : fiche illisible, frontmatter absent, non refermé ou ne commençant
+#       pas en ligne 1, ou graphie
+#       YAML non canonique de la clé (`status : x`, `"status": x`, `status:x`) — fail-closed
+#   3 = dupliquée : clé répétée, ou bloc parent répété (deux états concurrents)
+# `clé` est de premier niveau (`status`) ou pointée sur un bloc (`progress.phase`).
+feature_frontmatter_key_state() {
+  local f="$1" key="$2" parent="" child=""
+  [[ -n "$key" ]] || return 2
+  [[ -f "$f" && -r "$f" ]] || return 2
+  if [[ "$key" == *.* ]]; then parent="${key%%.*}"; child="${key#*.}"; fi
+  # Graphie canonique exigée : `clé:` en colonne 0 suivi d'un espace ou de la fin de
+  # ligne ; enfant direct du bloc parent indenté d'exactement deux espaces. Analyse
+  # sensible à la profondeur : seule la clé RACINE (colonne 0) ou l'ENFANT DIRECT du
+  # parent ciblé (première indentation rencontrée dans le bloc) compte ; un homonyme
+  # plus profond (`external_refs.ci.status`, `progress.history.phase`, contenu d'un
+  # bloc scalaire) est ignoré. Une graphie équivalente non canonique de la clé cible
+  # (`status : x`, `"status": x`, `status:x`, tabulation, enfant indenté autrement
+  # que deux espaces) rend la clé indéterminable (état 2) : `yq` la lirait, une garde
+  # par grep ne la verrait pas — on refuse plutôt que de diverger.
+  awk -v top="$key" -v parent="$parent" -v child="$child" -v dq='"' -v sq="'" '
+    BEGIN {
+      q = "[" dq sq "]?"
+      re_top = "^" top ":( |$)";      re_top_nc = "^" q top q "[[:space:]]*:"
+      re_par = "^" parent ":( |$)";   re_par_nc = "^" q parent q "[[:space:]]*:"
+      re_chi_can = "^" child ":( |$)"; re_chi_any = "^" q child q "[[:space:]]*:"
+      cind = -1
+    }
+    NR == 1 && $0 != "---" { exit 2 }
+    /^---$/ { fence++; next }
+    fence >= 2 { exit }
+    fence != 1 { next }
+    /^[^[:space:]]/ { inblk = 0 }
+    parent == "" {
+      if ($0 ~ re_top) { n++; next }
+      if ($0 ~ re_top_nc) { nc++; next }
+      next
+    }
+    $0 ~ re_par { pc++; inblk = 1; cind = -1; next }
+    $0 ~ re_par_nc { nc++; next }
+    inblk && /^[[:space:]]/ {
+      if ($0 ~ /^\t/) { nc++; next }
+      match($0, /^ +/); ind = RLENGTH
+      if (cind < 0) cind = ind
+      if (ind > cind) next
+      body = substr($0, ind + 1)
+      if (body ~ re_chi_any) { if (ind == cind && cind == 2 && body ~ re_chi_can) n++; else nc++ }
+      next
+    }
+    END { if (fence < 2 || nc > 0) exit 2; if (n > 1 || pc > 1) exit 3; if (n == 1) exit 0; exit 1 }
+  ' "$f"
+}
+
+# feature_frontmatter_scalar <fiche> <clé> — valeur d'une clé du frontmatter d'une
+# fiche feature, lue dans le fichier (source de vérité ; `.ai/.feature-index.json`
+# n'est qu'un cache, cf. core/feature-index-cache). Renvoie le code retour de
+# feature_frontmatter_key_state et n'imprime une valeur qu'en état 0. Bornée au
+# premier bloc `---`…`---`, jamais le corps markdown. Un scalaire quoté n'est
+# reconnu que s'il occupe toute la valeur ; une valeur nue perd son commentaire
+# inline ; toute autre forme (mal formée) ressort brute, donc hors énumération.
+# Aucune valeur sentinelle : l'ambiguïté et l'illisibilité passent par le code retour.
+feature_frontmatter_scalar() {
+  local f="$1" key="$2" parent="" child="" raw re_dq re_sq sq="'" st
+  st=0; feature_frontmatter_key_state "$f" "$key" || st=$?
+  [[ "$st" -eq 0 ]] || return "$st"
+  if [[ "$key" == *.* ]]; then parent="${key%%.*}"; child="${key#*.}"; fi
+  raw=$(awk -v top="$key" -v parent="$parent" -v child="$child" '
+    BEGIN { re_top = "^" top ":( |$)"; re_par = "^" parent ":( |$)"; re_chi = "^  " child ":( |$)" }
+    NR == 1 && $0 != "---" { exit }
+    /^---$/ { fence++; next }
+    fence >= 2 { exit }
+    fence != 1 { next }
+    parent == "" && $0 ~ re_top { sub("^" top ":", ""); print; exit }
+    parent != "" && $0 ~ re_par { inblk = 1; next }
+    parent != "" && inblk && /^[^[:space:]]/ { inblk = 0 }
+    parent != "" && inblk && $0 ~ re_chi { sub("^  " child ":", ""); print; exit }
+  ' "$f")
+  # Normalisation stricte : un scalaire quoté n'est reconnu que s'il occupe TOUTE
+  # la valeur (guillemet ouvrant, contenu, guillemet fermant, puis au plus des
+  # espaces et un commentaire) ; les apostrophes doublées d'un scalaire simple
+  # sont dépliées. Une valeur nue perd seulement son commentaire inline. Tout
+  # le reste (`"active" junk`, `act"ive`, `"active""`) est restitué brut : hors
+  # énumération pour les gardes, donc scellé (fail-closed côté appelant).
+  raw="${raw#"${raw%%[![:space:]]*}"}"
+  raw="${raw%"${raw##*[![:space:]]}"}"
+  re_dq='^"([^"]*)"[[:space:]]*(#.*)?$'
+  re_sq="^'((''|[^'])*)'[[:space:]]*(#.*)?\$"
+  if [[ "$raw" =~ $re_dq ]]; then
+    raw="${BASH_REMATCH[1]}"
+  elif [[ "$raw" =~ $re_sq ]]; then
+    raw="${BASH_REMATCH[1]}"; raw="${raw//$sq$sq/$sq}"
+  elif [[ "$raw" != \"* && "$raw" != \'* ]]; then
+    raw="${raw%%[[:space:]]#*}"
+    raw="${raw%"${raw##*[![:space:]]}"}"
+  fi
+  printf '%s\n' "$raw"
+}
+
 is_valid_phase() {
   local p="$1"
   for valid in $PHASE_ENUM; do

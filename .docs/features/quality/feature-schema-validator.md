@@ -159,6 +159,7 @@ Non requis (`doc.requires.observability: false`). Preuves = sorties `check-featu
 
 ## Historique / décisions
 
+- 2026-09-23 (HANDOFF workflow → quality au strict nécessaire documentaire, lot `workflow/auto-worklog` « garde de scellement ») : `tests/unit/test-check-features-status-enum-strict.sh` gagne un cas « statut présent mais vide » (`status: ""`) qui doit faire échouer `check-features.sh` avec le message « hors enum ». Ligne dans la fiche, worklog scellé.
 - 2026-06-30 : création via pilotage `aic-pilot` (pilot `2026-06-30-ze-solution`, item P3),
   après HANDOFF product→quality. Objet : débloquer C2a par un vrai validateur JSON-Schema
   avec fallback bash. Décisions : validateur réel + fallback (pas de remplacement brutal) ;

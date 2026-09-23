@@ -160,6 +160,7 @@ Preuve de clôture 2026-07-07 (P3, retrait des 6 wrappers) :
 
 ## Historique / décisions
 
+- 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement ») : `.ai/workflows/feature-update.md` (+jinja) et `.ai/workflows/feature-done.md` (+jinja) ; `check-ai-references.sh` vert. Ligne dans la fiche, worklog scellé.
 - 2026-05-03 : création des skills intentionnels `/aic-frame`, `/aic-status`, `/aic-review`, `/aic-ship`. Décision initiale : ne plus présenter les primitives procédurales comme UX recommandée.
 - 2026-05-03 : retrait des primitives procédurales de `.claude/skills/` et déplacement sous `.ai/workflows/` pour préserver la logique interne tout en gardant la parité Claude/Codex.
 - 2026-05-03 : `README_AI_CONTEXT.md` et son template ajoutent un workflow quotidien orienté intention : `status`, chargement du contexte pour un chemin, `review`, `doctor/check`. Objectif : rendre l'UX Codex explicite sans ajouter de skill procédural.

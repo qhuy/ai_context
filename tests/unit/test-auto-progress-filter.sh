@@ -154,7 +154,8 @@ cat > "$tmp_a/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
 EOF
 printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_a/.ai/.session-edits.flushed"
-(cd "$tmp_a" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1) || true
+(cd "$tmp_a" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_a=$?
+if [[ $rc_a -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E A : auto-progress.sh a rendu rc=$rc_a (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_a/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
@@ -189,7 +190,8 @@ cat > "$tmp_b/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh",".docs/features/test/feat.md"],"progress":{"phase":"spec"}}]}
 EOF
 printf '{"feature":"test/feat","file":".docs/features/test/feat.md","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_b/.ai/.session-edits.flushed"
-(cd "$tmp_b" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1) || true
+(cd "$tmp_b" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_b=$?
+if [[ $rc_b -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E B : auto-progress.sh a rendu rc=$rc_b (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_b/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "spec" ]]; then
   pass=$((pass + 1))
@@ -225,7 +227,8 @@ cat > "$tmp_c/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
 EOF
 printf '{"feature":"test/feat","file":"src/stale.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_c/.ai/.session-edits.flushed"
-(cd "$tmp_c" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1) || true
+(cd "$tmp_c" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_c=$?
+if [[ $rc_c -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E C : auto-progress.sh a rendu rc=$rc_c (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_c/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "spec" ]]; then
   pass=$((pass + 1))
@@ -259,7 +262,8 @@ cat > "$tmp_d/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh",".docs/features/test/feat.md"],"progress":{"phase":"spec"}}]}
 EOF
 printf '{"feature":"test/feat","file":".docs/features/test/feat.md","ts":"2026-05-07T00:00:00Z"}\n{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:01Z"}\n' > "$tmp_d/.ai/.session-edits.flushed"
-(cd "$tmp_d" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1) || true
+(cd "$tmp_d" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_d=$?
+if [[ $rc_d -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E D : auto-progress.sh a rendu rc=$rc_d (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_d/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
@@ -292,7 +296,8 @@ cat > "$tmp_e/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat space","path":".docs/features/test/feat space.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
 EOF
 printf '{"feature":"test/feat space","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_e/.ai/.session-edits.flushed"
-(cd "$tmp_e" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1) || true
+(cd "$tmp_e" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_e=$?
+if [[ $rc_e -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E E : auto-progress.sh a rendu rc=$rc_e (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_e/.docs/features/test/feat space.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
@@ -303,7 +308,634 @@ else
 fi
 rm -rf "$tmp_e"
 
+# Cas E2E F : fiche status: archived + phase: spec → jamais de bump (D-H2,
+# garde de scellement — cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE).
+# Le témoin actif/spec (cas E2E A) continue de transitionner normalement.
+tmp_f=$(setup_tmp_repo_e2e)
+cat > "$tmp_f/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: archived
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_f/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"archived","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_f/.ai/.session-edits.flushed"
+cp "$tmp_f/.docs/features/test/feat.md" "$tmp_f/.docs/features/test/feat.md.before"
+(cd "$tmp_f" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_f=$?
+if [[ $rc_f -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E F : auto-progress.sh a rendu rc=$rc_f (contrat : 0 toujours)"); fi
+if diff -q "$tmp_f/.docs/features/test/feat.md" "$tmp_f/.docs/features/test/feat.md.before" >/dev/null 2>&1; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E F status archived + phase spec → fiche byte-identique (garde scellement)"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E F : la fiche status:archived a été modifiée par auto-progress.sh")
+fi
+if [[ -f "$tmp_f/.docs/features/test/feat.worklog.md" ]]; then
+  fail=$((fail + 1))
+  failures+=("cas E2E F : un worklog a été créé pour une feature status:archived")
+else
+  pass=$((pass + 1))
+  echo "PASS: cas E2E F aucun worklog créé (garde scellement)"
+fi
+rm -rf "$tmp_f"
+
 # ─── Rapport ───
+# Cas E2E G : index périmé (phase cachée spec) mais fiche réelle en phase review
+# → aucun bump, aucun worklog, aucun snapshot (D-H4 : la fiche est la source de vérité).
+tmp_g=$(setup_tmp_repo_e2e)
+cat > "$tmp_g/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: review
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_g/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_g/.ai/.session-edits.flushed"
+cp "$tmp_g/.docs/features/test/feat.md" "$tmp_g/.docs/features/test/feat.md.before"
+(cd "$tmp_g" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_g=$?
+if [[ $rc_g -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E G : auto-progress.sh a rendu rc=$rc_g (contrat : 0 toujours)"); fi
+if diff -q "$tmp_g/.docs/features/test/feat.md" "$tmp_g/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_g/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_g/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E G index périmé (phase spec) vs fiche review → aucun bump, aucun worklog, aucun snapshot"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E G : un cache périmé a fabriqué une transition (fiche modifiée, worklog ou snapshot créé)")
+fi
+rm -rf "$tmp_g"
+
+# Cas E2E H : index périmé (statut caché done) mais fiche réelle active/spec
+# → la transition a lieu et le snapshot mémorise le statut réel (active), pas
+# le cache — sinon /aic undo rescellerait la fiche (D-H4).
+tmp_h=$(setup_tmp_repo_e2e)
+cat > "$tmp_h/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_h/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"done","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_h/.ai/.session-edits.flushed"
+(cd "$tmp_h" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_h=$?
+if [[ $rc_h -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E H : auto-progress.sh a rendu rc=$rc_h (contrat : 0 toujours)"); fi
+phase_h=$(grep '^  phase:' "$tmp_h/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+snap_status_h=$(tail -n 1 "$tmp_h/.ai/.progress-history.jsonl" 2>/dev/null | jq -r '.from.status + "/" + .to.status' 2>/dev/null)
+if [[ "$phase_h" == "implement" && "$snap_status_h" == "active/active" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E H index périmé (status done) vs fiche active/spec → bump et snapshot from/to status=active"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E H : phase=$phase_h (attendu implement), snapshot status=$snap_status_h (attendu active/active)")
+fi
+rm -rf "$tmp_h"
+
+# Cas E2E I : `phase: "spec"` (quoté) → le patch doit remplacer la forme quotée, sinon
+# la garde (qui normalise) accepterait une transition non appliquée (revue adverse n°3).
+tmp_i=$(setup_tmp_repo_e2e)
+cat > "$tmp_i/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: "spec"
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_i/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_i/.ai/.session-edits.flushed"
+(cd "$tmp_i" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_i=$?
+if [[ $rc_i -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E I : auto-progress.sh a rendu rc=$rc_i (contrat : 0 toujours)"); fi
+phase_i=$(grep '^  phase:' "$tmp_i/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+if [[ "$phase_i" == "implement" ]] && [[ -f "$tmp_i/.docs/features/test/feat.worklog.md" ]] && [[ -s "$tmp_i/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E I phase quotée \"spec\" → implement, worklog et snapshot écrits"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E I : phase=$phase_i (attendu implement), worklog/snapshot manquants")
+fi
+rm -rf "$tmp_i"
+
+# Cas E2E J : fiche réellement en `review`, mais le CORPS markdown contient « phase: implement »
+# et l'index périmé dit `spec` → la preuve post-patch doit rester bornée au frontmatter :
+# aucune modification, aucun worklog, aucun snapshot.
+tmp_j=$(setup_tmp_repo_e2e)
+cat > "$tmp_j/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: review
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+
+Exemple de frontmatter cible :
+
+  phase: implement
+
+EOF
+cat > "$tmp_j/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_j/.ai/.session-edits.flushed"
+cp "$tmp_j/.docs/features/test/feat.md" "$tmp_j/.docs/features/test/feat.md.before"
+(cd "$tmp_j" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_j=$?
+if [[ $rc_j -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E J : auto-progress.sh a rendu rc=$rc_j (contrat : 0 toujours)"); fi
+if diff -q "$tmp_j/.docs/features/test/feat.md" "$tmp_j/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_j/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_j/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E J « phase: implement » dans le corps + fiche review → aucune transition fabriquée"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E J : une transition a été enregistrée alors que le frontmatter reste en review")
+fi
+rm -rf "$tmp_j"
+
+# Cas E2E K : `phase: spec # à confirmer` (commentaire inline) → remplacé comme un `spec` nu.
+tmp_k=$(setup_tmp_repo_e2e)
+cat > "$tmp_k/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec # à confirmer
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_k/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_k/.ai/.session-edits.flushed"
+(cd "$tmp_k" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_k=$?
+if [[ $rc_k -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E K : auto-progress.sh a rendu rc=$rc_k (contrat : 0 toujours)"); fi
+phase_k=$(grep '^  phase:' "$tmp_k/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+if [[ "$phase_k" == "implement" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E K phase spec avec commentaire inline → implement"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E K : phase=$phase_k (attendu implement)")
+fi
+rm -rf "$tmp_k"
+
+# Cas E2E L : `phase: "spec # TODO"` (commentaire DANS les guillemets) → la valeur lue est
+# « spec # TODO », pas `spec` : aucune transition, aucun worklog, aucun snapshot (revue n°4).
+tmp_l=$(setup_tmp_repo_e2e)
+cat > "$tmp_l/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: "spec # TODO"
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_l/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_l/.ai/.session-edits.flushed"
+cp "$tmp_l/.docs/features/test/feat.md" "$tmp_l/.docs/features/test/feat.md.before"
+(cd "$tmp_l" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_l=$?
+if [[ $rc_l -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E L : auto-progress.sh a rendu rc=$rc_l (contrat : 0 toujours)"); fi
+if diff -q "$tmp_l/.docs/features/test/feat.md" "$tmp_l/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_l/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_l/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E L phase \"spec # TODO\" → valeur mal formée, aucune transition"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E L : une transition a été appliquée sur une phase mal formée")
+fi
+rm -rf "$tmp_l"
+
+# Cas E2E M : `status: "active" junk` (guillemets suivis de bruit) avec index périmé `active`
+# et phase spec → valeur brute hors énumération ⇒ scellée : rien n'est écrit (revue n°5).
+tmp_m=$(setup_tmp_repo_e2e)
+cat > "$tmp_m/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: "active" junk
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_m/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_m/.ai/.session-edits.flushed"
+cp "$tmp_m/.docs/features/test/feat.md" "$tmp_m/.docs/features/test/feat.md.before"
+(cd "$tmp_m" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_m=$?
+if [[ $rc_m -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E M : auto-progress.sh a rendu rc=$rc_m (contrat : 0 toujours)"); fi
+if diff -q "$tmp_m/.docs/features/test/feat.md" "$tmp_m/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_m/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_m/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E M status \"active\" junk + index périmé active → brut, scellé, rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E M : une valeur mal formée a été réparée en active (fiche, worklog ou snapshot modifiés)")
+fi
+rm -rf "$tmp_m"
+
+# Cas E2E N : status vide (clé présente) + index périmé active (revue adverse n°6).
+tmp_n=$(setup_tmp_repo_e2e)
+cat > "$tmp_n/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: ""
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_n/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_n/.ai/.session-edits.flushed"
+cp "$tmp_n/.docs/features/test/feat.md" "$tmp_n/.docs/features/test/feat.md.before"
+(cd "$tmp_n" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_n=$?
+if [[ $rc_n -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E N : auto-progress.sh a rendu rc=$rc_n (contrat : 0 toujours)"); fi
+if diff -q "$tmp_n/.docs/features/test/feat.md" "$tmp_n/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_n/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_n/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E N status vide (clé présente) + index périmé active → rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E N : un statut vide a été replié sur l index active et a écrit")
+fi
+rm -rf "$tmp_n"
+
+# Cas E2E O : phase vide (clé présente) + index périmé spec (revue adverse n°6).
+tmp_o=$(setup_tmp_repo_e2e)
+cat > "$tmp_o/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase:
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_o/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_o/.ai/.session-edits.flushed"
+cp "$tmp_o/.docs/features/test/feat.md" "$tmp_o/.docs/features/test/feat.md.before"
+(cd "$tmp_o" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_o=$?
+if [[ $rc_o -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E O : auto-progress.sh a rendu rc=$rc_o (contrat : 0 toujours)"); fi
+if diff -q "$tmp_o/.docs/features/test/feat.md" "$tmp_o/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_o/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_o/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E O phase vide (clé présente) + index périmé spec → rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E O : une phase vide a été repliée sur l index spec et a transitionné")
+fi
+rm -rf "$tmp_o"
+
+# Cas E2E P : le corps markdown contient un second bloc `---` avec `progress:` / `phase: spec` /
+# `updated:` → seul le frontmatter (premier bloc) est patché, le corps reste intact (revue n°7).
+tmp_p=$(setup_tmp_repo_e2e)
+cat > "$tmp_p/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+
+Exemple de frontmatter cible, à ne jamais modifier :
+
+---
+progress:
+  phase: spec
+  updated: 2020-01-01
+---
+EOF
+cat > "$tmp_p/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_p/.ai/.session-edits.flushed"
+(cd "$tmp_p" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_p=$?
+if [[ $rc_p -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E P : auto-progress.sh a rendu rc=$rc_p (contrat : 0 toujours)"); fi
+first_phase_p=$(grep -m1 '^  phase:' "$tmp_p/.docs/features/test/feat.md" | sed 's/^  phase:[[:space:]]*//')
+spec_count_p=$(grep -c '^  phase: spec$' "$tmp_p/.docs/features/test/feat.md")
+if [[ "$first_phase_p" == "implement" && "$spec_count_p" -eq 1 ]] && grep -q '^  updated: 2020-01-01$' "$tmp_p/.docs/features/test/feat.md"; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E P second bloc --- dans le corps → seul le frontmatter est patché"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E P : corps modifié ou frontmatter non patché (phase1=$first_phase_p, specs=$spec_count_p)")
+fi
+rm -rf "$tmp_p"
+
+# Cas E2E Q : status dupliqué (active puis done) → !ambiguous, scellé (revue adverse n°8).
+tmp_q=$(setup_tmp_repo_e2e)
+cat > "$tmp_q/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+status: done
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_q/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_q/.ai/.session-edits.flushed"
+cp "$tmp_q/.docs/features/test/feat.md" "$tmp_q/.docs/features/test/feat.md.before"
+(cd "$tmp_q" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_q=$?
+if [[ $rc_q -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E Q : auto-progress.sh a rendu rc=$rc_q (contrat : 0 toujours)"); fi
+if diff -q "$tmp_q/.docs/features/test/feat.md" "$tmp_q/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_q/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_q/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E Q status dupliqué (active puis done) → !ambiguous, scellé → rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E Q : un status dupliqué a été traité comme active")
+fi
+rm -rf "$tmp_q"
+
+# Cas E2E R : phase dupliquée (spec puis review) → !ambiguous, jamais éligible (revue adverse n°8).
+tmp_r=$(setup_tmp_repo_e2e)
+cat > "$tmp_r/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  phase: review
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_r/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_r/.ai/.session-edits.flushed"
+cp "$tmp_r/.docs/features/test/feat.md" "$tmp_r/.docs/features/test/feat.md.before"
+(cd "$tmp_r" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_r=$?
+if [[ $rc_r -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E R : auto-progress.sh a rendu rc=$rc_r (contrat : 0 toujours)"); fi
+if diff -q "$tmp_r/.docs/features/test/feat.md" "$tmp_r/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_r/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_r/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E R phase dupliquée (spec puis review) → !ambiguous, jamais éligible → rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E R : une phase dupliquée a déclenché une transition")
+fi
+rm -rf "$tmp_r"
+
+# Cas E2E S : deux blocs `progress:` dont un seul porte `phase: spec` → `!ambiguous`, rien (revue n°9).
+tmp_s=$(setup_tmp_repo_e2e)
+cat > "$tmp_s/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+type: feature
+progress:
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+EOF
+cat > "$tmp_s/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_s/.ai/.session-edits.flushed"
+cp "$tmp_s/.docs/features/test/feat.md" "$tmp_s/.docs/features/test/feat.md.before"
+(cd "$tmp_s" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_s=$?
+if [[ $rc_s -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E S : auto-progress.sh a rendu rc=$rc_s (contrat : 0 toujours)"); fi
+if diff -q "$tmp_s/.docs/features/test/feat.md" "$tmp_s/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_s/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_s/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E S deux blocs progress (phase dans un seul) → !ambiguous, rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E S : un bloc progress dupliqué a déclenché une transition")
+fi
+rm -rf "$tmp_s"
+
+# Cas E2E T : fiche sans frontmatter (illisible, état 2) avec index périmé active/spec → rien (revue n°10).
+tmp_t=$(setup_tmp_repo_e2e)
+printf '# fiche sans frontmatter\n\nstatus: active\n  phase: spec\n' > "$tmp_t/.docs/features/test/feat.md"
+cat > "$tmp_t/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_t/.ai/.session-edits.flushed"
+cp "$tmp_t/.docs/features/test/feat.md" "$tmp_t/.docs/features/test/feat.md.before"
+(cd "$tmp_t" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_t=$?
+if [[ $rc_t -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E T : auto-progress.sh a rendu rc=$rc_t (contrat : 0 toujours)"); fi
+if diff -q "$tmp_t/.docs/features/test/feat.md" "$tmp_t/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_t/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_t/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E T fiche sans frontmatter + index périmé → scellée, rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E T : une fiche illisible a été repliée sur l index et modifiée")
+fi
+rm -rf "$tmp_t"
+
+# Cas E2E U : frontmatter jamais refermé (un seul `---`) avec index périmé active/spec → état 2, rien (revue n°11).
+tmp_u=$(setup_tmp_repo_e2e)
+printf -- '---\nid: feat\nscope: test\ntitle: Test\nstatus: active\ntouches:\n  - src/foo.sh\nprogress:\n  phase: spec\n  updated: 2026-05-07\n# Test sans fermeture de frontmatter\n' > "$tmp_u/.docs/features/test/feat.md"
+cat > "$tmp_u/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_u/.ai/.session-edits.flushed"
+cp "$tmp_u/.docs/features/test/feat.md" "$tmp_u/.docs/features/test/feat.md.before"
+(cd "$tmp_u" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_u=$?
+if [[ $rc_u -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E U : auto-progress.sh a rendu rc=$rc_u (contrat : 0 toujours)"); fi
+if diff -q "$tmp_u/.docs/features/test/feat.md" "$tmp_u/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_u/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_u/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E U frontmatter non refermé → indéterminable, rien écrit"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E U : un frontmatter non refermé a été accepté et modifié")
+fi
+rm -rf "$tmp_u"
+
+# Cas E2E V : `awk` du patch défaillant (écrit un frontmatter complet puis rend 1) → la fiche reste
+# byte-identique, aucun snapshot, aucun worklog (revue n°13 : intégrité du temporaire avant tout mv).
+# Injection : un faux `awk` en tête de PATH qui n'échoue QUE pour l'invocation du patch (`-v today=`).
+tmp_v=$(setup_tmp_repo_e2e)
+real_awk="$(command -v awk)"
+mkdir -p "$tmp_v/bin"
+cat > "$tmp_v/bin/awk" <<EOF
+#!/bin/bash
+for a in "\$@"; do
+  if [[ "\$a" == today=* ]]; then "$real_awk" "\$@"; exit 1; fi
+done
+exec "$real_awk" "\$@"
+EOF
+chmod +x "$tmp_v/bin/awk"
+cat > "$tmp_v/.docs/features/test/feat.md" <<'EOF'
+---
+id: feat
+scope: test
+title: Test
+status: active
+touches:
+  - src/foo.sh
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+
+Corps à préserver.
+EOF
+cat > "$tmp_v/.ai/.feature-index.json" <<EOF
+{"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
+EOF
+printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_v/.ai/.session-edits.flushed"
+cp "$tmp_v/.docs/features/test/feat.md" "$tmp_v/.docs/features/test/feat.md.before"
+(cd "$tmp_v" && PATH="$tmp_v/bin:$PATH" bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_v=$?
+if [[ $rc_v -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E V : auto-progress.sh a rendu rc=$rc_v (contrat : 0 toujours)"); fi
+if diff -q "$tmp_v/.docs/features/test/feat.md" "$tmp_v/.docs/features/test/feat.md.before" >/dev/null 2>&1 \
+   && [[ ! -f "$tmp_v/.docs/features/test/feat.worklog.md" ]] && [[ ! -s "$tmp_v/.ai/.progress-history.jsonl" ]] \
+   && [[ -z "$(ls "$tmp_v/.docs/features/test/" | grep -v -e '^feat.md$' -e '^feat.md.before$')" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E V awk défaillant → fiche intacte, aucun temporaire résiduel, aucun snapshot ni worklog"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E V : un awk défaillant a modifié la fiche, laissé un temporaire ou enregistré une transition")
+fi
+rm -rf "$tmp_v"
+
 total=$((pass + fail))
 echo "═══ test-auto-progress-filter ═══"
 echo "Total : $total | OK : $pass | KO : $fail"
