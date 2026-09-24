@@ -70,3 +70,10 @@ Source session : automation veille-techno
 - Rendu aligné : `.ai/agent/response-style.md` § Transparence, puce « Délégations » (+ miroir).
 - Écarté à la revue : reconnaissance à plusieurs agents imposée (contredit « 0 ou 1 par défaut ») ; deux emojis par identité ; blocage de toute action jusqu'au dernier ✅ ; préfixe 💭 sur chaque remarque du coordinateur ; « relancer » de zéro par défaut (recharge tout le contexte).
 - Hypothèses à vérifier : côté Codex, notification de fin d'agent et possibilité de continuer un agent ouvert.
+
+## 2026-09-24 — précisions après revue croisée (Codex, go avec réserves)
+
+- Constats vérifiés en session et corrigés : identité contradictoire (modèle et niveau obligatoires dans le format de sortie mais facultatifs dans la règle ; briefing resté à « emoji et poste ») ; consigne de reprise limitée à l'identité ; nom technique non défini pour un sujet accentué ou en deux mots. Ajouts de la relecture en session : le verdict du coordinateur prime sur la ligne `RESULT:` de l'agent ; fermeture d'un agent seulement après son ✅ (ligne « Limites de fanout »).
+- Écarté : « date de mise à jour restée au 2026-09-23 » — elle était déjà au 2026-09-24.
+- Règle d'arrêt reconduite : pas de nouvelle passe Codex pour ces précisions de texte ; contrôles relancés en session.
+- Reste ouvert : preuve en conversation Claude et Codex, dont la notification de fin et la continuation d'un agent ouvert côté Codex.

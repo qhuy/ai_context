@@ -276,8 +276,8 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
   ligne celui qui est appliqué et pourquoi, pour qu'une mauvaise orientation
   se corrige tôt.
 - **Délégations** : avant de lancer des agents délégués, annoncer leur nombre
-  puis, pour chacun, son identité (emoji, poste, sujet, modèle et niveau, par
-  exemple « 🔎 Chercheur (pages, Sonnet 5, niveau moyen) »), son rôle
+  puis, pour chacun, son identité (emoji, poste, sujet, puis modèle et niveau
+  s'ils sont connus, par exemple « 🔎 Chercheur (pages, Sonnet 5, niveau moyen) »), son rôle
   technique (`explorer` ou `worker`), sa mission en une phrase et s'il lit
   seulement ou quels fichiers il peut modifier. Un seul agent tient en une
   ligne. Tout passage qui rapporte le travail d'un agent commence par son

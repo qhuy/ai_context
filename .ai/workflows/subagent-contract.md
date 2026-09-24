@@ -43,8 +43,10 @@ poste d'une session à l'autre.
   Le sujet, en un ou deux mots, dit sur quoi l'agent travaille et distingue
   deux agents au même poste. Un numéro ne s'ajoute que si deux agents
   partagent aussi le sujet.
-- Le modèle et le niveau sont ceux réellement demandés au lancement. S'ils ne
-  sont pas connus, les omettre plutôt que les deviner.
+- Le sujet est obligatoire. Le modèle et le niveau sont ceux réellement
+  demandés au lancement ; chacun s'écrit seulement s'il est connu, sans être
+  deviné. Exemple quand le niveau n'a pas été choisi : « 🔎 Chercheur (pages,
+  Sonnet 5) ».
 - L'identité complète figure dans l'annonce et dans le premier retour de
   l'agent ; ensuite, la forme courte « 🔎 Chercheur (pages) » suffit.
 - Une mission sans poste adapté reçoit un poste parlant et un emoji absent de
@@ -53,9 +55,11 @@ poste d'une session à l'autre.
   (ligne `Agent:` du contrat de sortie). Quand l'outil de lancement accepte un
   libellé libre (description courte côté Claude), ce libellé commence aussi par
   l'emoji et le poste. Quand il n'accepte qu'un nom technique (lettres
-  minuscules, chiffres, soulignés), le nom reprend le poste sans emoji
-  (`chercheur_pages`) et l'identité complète apparaît dans l'annonce et les
-  messages.
+  minuscules, chiffres, soulignés), le nom reprend le poste et le sujet sans
+  emoji, en minuscules sans accents, les espaces remplacés par des soulignés
+  (`chercheur_pages`, `chercheur_export_video`). Si deux agents auraient le
+  même nom, ajouter `_2`, `_3` ; un nom donné reste le même toute la session.
+  L'identité complète apparaît alors dans l'annonce et les messages.
 - Quand le Tech lead rapporte le travail d'un agent, chaque passage rapporté
   commence par l'identité de cet agent (« 🔎 Chercheur (pages) : … »). Dans un
   message qui mêle plusieurs voix, les phrases propres au Tech lead commencent
@@ -69,8 +73,8 @@ Avant de lancer un ou plusieurs subagents, l'agent principal annonce à
 l'utilisateur, en texte simple valable pour Claude et Codex :
 
 - le nombre d'agents lancés ;
-- pour chacun : son identité complète (emoji, poste, sujet, modèle et niveau,
-  voir « Identité des agents »), son rôle technique (`explorer` ou `worker`), sa mission en une phrase, et
+- pour chacun : son identité complète (emoji, poste, sujet, puis modèle et
+  niveau s'ils sont connus, voir « Identité des agents »), son rôle technique (`explorer` ou `worker`), sa mission en une phrase, et
   s'il lit seulement ou quels fichiers il peut modifier.
 
 Un seul agent tient en une ligne ; pas d'arbre pour une délégation unique.
@@ -84,8 +88,9 @@ Le briefing est écrit par le modèle le plus cher de la chaîne et reste ensuit
 dans le contexte du coordinateur. Mesuré le 2026-09-12 sur un lot de 36
 délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
 
-- Donner à l'agent son identité (emoji et poste) ; il ouvre sa sortie par
-  elle.
+- Donner à l'agent son identité complète (voir « Identité des agents ») ; il
+  ouvre sa sortie par elle, sans y ajouter un modèle ou un niveau qu'il ne
+  connaît pas.
 - Donner des pointeurs, pas du contexte recopié : chemins, question précise,
   write-set, forme de sortie attendue. L'agent lit lui-même ce qu'il lui faut.
 - Ne pas recopier un extrait déjà lisible depuis un chemin cité.
@@ -113,14 +118,15 @@ délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
 - Par défaut : 0 ou 1 subagent.
 - Plusieurs subagents seulement si les write-sets sont disjoints ou si tous sont lecture seule.
 - Ne pas dupliquer le même travail entre agent principal et subagent.
-- Fermer les subagents inutiles dès que leurs résultats sont intégrés.
+- Fermer un subagent dès que son résultat est intégré et jugé ✅ suffisant
+  (voir « Retour et tri ») ; un agent en 🔁 reste ouvert pour être continué.
 
 ## Contrat de sortie
 
 Chaque subagent doit produire :
 
 ```text
-Agent: <emoji> <poste> (<sujet>, <modèle>, <niveau>)
+Agent: <emoji> <poste> (<sujet>[, <modèle>][, <niveau>])
 RESULT: DONE | BLOCKED | PARTIAL
 Scope:
 Files read:
@@ -130,6 +136,8 @@ Risks:
 Checks:
 Next:
 ```
+
+Les crochets marquent les champs à omettre quand ils ne sont pas connus.
 
 ## Retour et tri
 
@@ -146,6 +154,9 @@ Next:
     de la suite.
   - ⛔ **bloqué** : l'agent ne peut pas conclure ; dire ce qui manque. Si c'est
     une décision ou un accès, le demander à l'utilisateur.
+- **Le verdict du coordinateur décide de la suite**, même quand il diffère de
+  l'état annoncé par l'agent (ligne `RESULT:`) : un agent qui se dit terminé
+  peut être 🔁 à continuer, et un agent partiel peut suffire.
 - **Agir sujet par sujet** : n'agir sur un sujet qu'après son ✅. Les sujets
   déjà ✅ et la réflexion du coordinateur avancent pendant qu'un autre sujet
   est en 🔁.

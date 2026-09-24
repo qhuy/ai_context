@@ -262,3 +262,7 @@ HANDOFF
 ## 2026-09-24 — rendu du tri des retours d'agents
 
 - `.ai/agent/response-style.md` § Transparence, puce « Délégations » (+ miroir) : identité complète (emoji, poste, sujet, modèle, niveau) et mention du tri de chaque retour (suffisant, à continuer, bloqué). Fond porté par `workflow/subagent-contract`, voir son worklog du jour.
+
+## 2026-09-24 — précision du rendu « Délégations »
+
+- `.ai/agent/response-style.md` § Transparence (+ miroir) : modèle et niveau de l'identité d'un agent écrits seulement s'ils sont connus. Fond porté par `workflow/subagent-contract` (précisions après revue croisée).
