@@ -62,3 +62,11 @@ Source session : automation veille-techno
 - Livré : section « Identité des agents » du contrat (distribution emoji et poste, numérotation, libellé de lancement selon l'outil, ligne `Agent:` en tête de sortie, préfixe des passages rapportés) + miroir template ; sections Comportement attendu, Contrats et Validation de la fiche.
 - Contrôles : `check-shims.sh`, `check-dogfood-drift.sh`, `check-feature-docs.sh --strict workflow/subagent-contract`, miroir identique.
 - Fermeture : après consignation d'une délégation observée dans Claude et dans Codex.
+
+## 2026-09-24 — tri des retours et identité enrichie
+
+- Origine : l'utilisateur partage le système de « scouting » d'agents d'un ami (capture d'écran) ; proposition d'adaptation faite en session, revue en session (Fable 5.1), corrigée, puis validée (« go »).
+- Livré dans `.ai/workflows/subagent-contract.md` (+ miroir template) : section « Retour et tri » (retour au fil de l'eau avec le nombre d'agents restants ; verdict ✅ suffisant / 🔁 à continuer / ⛔ bloqué par retour, en une ligne, sans résumé ; action sujet par sujet ; continuer l'agent existant avant d'en relancer un) ; identité « <emoji> <poste> (<sujet>, <modèle>, <niveau>) », le sujet remplaçant le numéro ; forme courte après le premier retour ; ligne `Agent:` du contrat de sortie alignée.
+- Rendu aligné : `.ai/agent/response-style.md` § Transparence, puce « Délégations » (+ miroir).
+- Écarté à la revue : reconnaissance à plusieurs agents imposée (contredit « 0 ou 1 par défaut ») ; deux emojis par identité ; blocage de toute action jusqu'au dernier ✅ ; préfixe 💭 sur chaque remarque du coordinateur ; « relancer » de zéro par défaut (recharge tout le contexte).
+- Hypothèses à vérifier : côté Codex, notification de fin d'agent et possibilité de continuer un agent ouvert.

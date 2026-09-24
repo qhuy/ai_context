@@ -160,6 +160,7 @@ Preuve de clôture 2026-07-07 (P3, retrait des 6 wrappers) :
 
 ## Historique / décisions
 
+- 2026-09-24 — `.ai/workflows/subagent-contract.md` (+ miroir) gagne la section « Retour et tri » (verdict par retour d'agent, continuer avant de relancer) et une identité enrichie (sujet, modèle, niveau) ; aucun changement des skills eux-mêmes. Fond porté par `workflow/subagent-contract`.
 - 2026-09-23 — `.ai/workflows/subagent-contract.md` (+ miroir) gagne la section « Identité des agents » (emoji et poste fixes, numérotation, ligne `Agent:` en tête de sortie) ; aucun changement des skills eux-mêmes. Fond porté par `workflow/subagent-contract`.
 - 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot piste 4) : politique d'invocation précisée — seuls `aic` et `aic-onboard` sont réservés à l'utilisateur (`disable-model-invocation: true`, effets d'écriture) ; `aic-frame`, `aic-review`, `aic-status`, `aic-ship`, `aic-document-feature`, `aic-diagnose`, `aic-pilot`, `aic-dev-plan` restent déclenchables par intention, c'est le contrat de cette fiche ; `check-skills-parity.sh` ne tolère le marqueur que sur ces deux fichiers. Ligne dans la fiche, worklog scellé.
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement ») : `.ai/workflows/feature-update.md` (+jinja) et `.ai/workflows/feature-done.md` (+jinja) ; `check-ai-references.sh` vert. Ligne dans la fiche, worklog scellé.

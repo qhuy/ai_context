@@ -258,3 +258,7 @@ HANDOFF
 - Exemple d'annonce du contexte (`response-style.md`, section Transparence) débarrassé de « hook » et « runtime ».
 - `workflow/subagent-contract` rouvert (constat 1 de la passe 2), voir son worklog.
 - Règle d'arrêt validée par l'utilisateur : pas de troisième passe Codex si les corrections restent du texte déjà relu ; contrôles relancés en session.
+
+## 2026-09-24 — rendu du tri des retours d'agents
+
+- `.ai/agent/response-style.md` § Transparence, puce « Délégations » (+ miroir) : identité complète (emoji, poste, sujet, modèle, niveau) et mention du tri de chaque retour (suffisant, à continuer, bloqué). Fond porté par `workflow/subagent-contract`, voir son worklog du jour.

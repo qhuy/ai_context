@@ -276,12 +276,14 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
   ligne celui qui est appliqué et pourquoi, pour qu'une mauvaise orientation
   se corrige tôt.
 - **Délégations** : avant de lancer des agents délégués, annoncer leur nombre
-  puis, pour chacun, son identité (emoji et poste, par exemple « 🔎
-  Chercheur »), son rôle technique (`explorer` ou `worker`), sa mission en une
-  phrase et s'il lit seulement ou quels fichiers il peut modifier. Un seul
-  agent tient en une ligne. Tout passage qui rapporte le travail d'un agent
-  commence par son identité. Distribution des postes et détail :
-  `.ai/workflows/subagent-contract.md`.
+  puis, pour chacun, son identité (emoji, poste, sujet, modèle et niveau, par
+  exemple « 🔎 Chercheur (pages, Sonnet 5, niveau moyen) »), son rôle
+  technique (`explorer` ou `worker`), sa mission en une phrase et s'il lit
+  seulement ou quels fichiers il peut modifier. Un seul agent tient en une
+  ligne. Tout passage qui rapporte le travail d'un agent commence par son
+  identité. Chaque retour est rapporté dès qu'il arrive, puis trié en une
+  ligne : suffisant, à continuer ou bloqué. Distribution des postes, tri et
+  détail : `.ai/workflows/subagent-contract.md`.
 - **Conflit entre une règle et une instruction** : citer la règle et son
   fichier, citer l'instruction, dire l'arbitrage retenu et sa raison, puis
   laisser une trace durable dans la fiche couvrante (Décisions ou worklog) et,

@@ -38,9 +38,15 @@ poste d'une session à l'autre.
 - La mission décide du poste, pas le type d'agent proposé par l'outil. Un
   agent qui lit seulement prend un poste `explorer` ; un agent qui écrit prend
   un poste `worker` (voir « Rôles »).
-- Plusieurs agents au même poste sont numérotés : « 🔎 Chercheur 1 »,
-  « 🔎 Chercheur 2 ». Un numéro donné reste attaché au même agent toute la
-  session.
+- L'identité complète s'écrit « <emoji> <poste> (<sujet>, <modèle>,
+  <niveau>) », par exemple « 🔎 Chercheur (pages, Sonnet 5, niveau moyen) ».
+  Le sujet, en un ou deux mots, dit sur quoi l'agent travaille et distingue
+  deux agents au même poste. Un numéro ne s'ajoute que si deux agents
+  partagent aussi le sujet.
+- Le modèle et le niveau sont ceux réellement demandés au lancement. S'ils ne
+  sont pas connus, les omettre plutôt que les deviner.
+- L'identité complète figure dans l'annonce et dans le premier retour de
+  l'agent ; ensuite, la forme courte « 🔎 Chercheur (pages) » suffit.
 - Une mission sans poste adapté reçoit un poste parlant et un emoji absent de
   la table, annoncés avant le lancement.
 - L'identité figure dans le briefing ; l'agent ouvre sa sortie par elle
@@ -48,10 +54,10 @@ poste d'une session à l'autre.
   libellé libre (description courte côté Claude), ce libellé commence aussi par
   l'emoji et le poste. Quand il n'accepte qu'un nom technique (lettres
   minuscules, chiffres, soulignés), le nom reprend le poste sans emoji
-  (`chercheur_1`) et l'identité complète apparaît dans l'annonce et les
+  (`chercheur_pages`) et l'identité complète apparaît dans l'annonce et les
   messages.
 - Quand le Tech lead rapporte le travail d'un agent, chaque passage rapporté
-  commence par l'identité de cet agent (« 🔎 Chercheur 1 : … »). Dans un
+  commence par l'identité de cet agent (« 🔎 Chercheur (pages) : … »). Dans un
   message qui mêle plusieurs voix, les phrases propres au Tech lead commencent
   par « 🧭 Tech lead : ». Un message sans agent délégué ne porte aucun préfixe.
 - Même identité côté Claude et côté Codex dans l'annonce, le briefing, la
@@ -63,8 +69,8 @@ Avant de lancer un ou plusieurs subagents, l'agent principal annonce à
 l'utilisateur, en texte simple valable pour Claude et Codex :
 
 - le nombre d'agents lancés ;
-- pour chacun : son identité (emoji et poste, voir « Identité des agents »),
-  son rôle technique (`explorer` ou `worker`), sa mission en une phrase, et
+- pour chacun : son identité complète (emoji, poste, sujet, modèle et niveau,
+  voir « Identité des agents »), son rôle technique (`explorer` ou `worker`), sa mission en une phrase, et
   s'il lit seulement ou quels fichiers il peut modifier.
 
 Un seul agent tient en une ligne ; pas d'arbre pour une délégation unique.
@@ -114,7 +120,7 @@ délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
 Chaque subagent doit produire :
 
 ```text
-Agent: <emoji> <poste> [numéro]
+Agent: <emoji> <poste> (<sujet>, <modèle>, <niveau>)
 RESULT: DONE | BLOCKED | PARTIAL
 Scope:
 Files read:
@@ -124,6 +130,34 @@ Risks:
 Checks:
 Next:
 ```
+
+## Retour et tri
+
+- **Retour au fil de l'eau** : dès que l'outil prévient le coordinateur qu'un
+  agent a terminé, le coordinateur rapporte ce retour sans attendre les
+  autres, et dit combien d'agents restent en cours. Si l'outil ne prévient
+  pas, rapporter chaque retour au moment où il est récupéré.
+- **Tri de chaque retour**, même pour un agent unique : une ligne par agent,
+  avec un verdict et sa raison. Le verdict ne résume pas le retour déjà
+  rapporté.
+  - ✅ **suffisant** : la réponse permet d'avancer ; dire pourquoi en quelques
+    mots.
+  - 🔁 **à continuer** : il manque quelque chose ; nommer les cibles précises
+    de la suite.
+  - ⛔ **bloqué** : l'agent ne peut pas conclure ; dire ce qui manque. Si c'est
+    une décision ou un accès, le demander à l'utilisateur.
+- **Agir sujet par sujet** : n'agir sur un sujet qu'après son ✅. Les sujets
+  déjà ✅ et la réflexion du coordinateur avancent pendant qu'un autre sujet
+  est en 🔁.
+- **Continuer avant de relancer** : un 🔁 s'adresse à l'agent existant quand
+  l'outil le permet (côté Claude, un message à un agent encore ouvert). Il
+  garde ce qu'il a déjà lu, alors qu'un nouvel agent recharge tout son
+  contexte de départ. Lancer un nouvel agent seulement si le premier est
+  fermé ou si l'outil ne permet pas de le continuer ; lui donner alors des
+  pointeurs vers le premier retour, pas son contenu recopié.
+- Le tri ne change pas le nombre d'agents : « Limites de fanout » reste la
+  règle. Il juge la réponse de l'agent, pas ses fichiers : « Relecture après
+  délégation » reste valable.
 
 ## Relecture après délégation
 

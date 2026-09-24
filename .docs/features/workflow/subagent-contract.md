@@ -26,6 +26,10 @@ keywords:
   - savoir quel agent parle
   - emoji et poste de chaque sous-agent
   - tech lead chercheur développeur testeur
+  - tri après retour des agents
+  - suffisant à continuer bloqué
+  - continuer un agent plutôt que le relancer
+  - retour des agents au fil de l'eau
 external_refs:
   claude_code_subagents: "https://code.claude.com/docs/en/sub-agents"
   codex_subagents: "https://developers.openai.com/codex/subagents"
@@ -40,10 +44,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "identité des agents (emoji et poste fixes) ajoutée au contrat le 2026-09-23 ; fiche rouverte en attente de la preuve en conversation"
+  step: "identité des agents (emoji, poste, sujet, modèle, niveau) et tri de chaque retour ajoutés au contrat les 2026-09-23 et 2026-09-24 ; fiche rouverte en attente de la preuve en conversation"
   blockers: []
   resume_hint: "dans une session Claude puis une session Codex, observer une délégation : annonce avec emoji et poste, première ligne Agent: de la sortie, préfixe des passages rapportés ; consigner les deux échanges au worklog puis refermer via aic-ship. Reste aussi la preuve live de l'item C5 (briefing par pointeurs, registre pilot 2026-09-12-cout-execution-agents)"
-  updated: 2026-09-23
+  updated: 2026-09-24
 type: feature
 ---
 
@@ -97,13 +101,16 @@ Cette fiche couvre le contrat de délégation multi-agent. Les hooks Codex et la
 
 Avant de déléguer, l'agent principal identifie le scope, le résultat attendu, les fichiers autorisés et les risques. Après délégation, il intègre les résultats, ferme les agents inutiles et documente les décisions dans la fiche concernée.
 
-Chaque agent porte une identité visible (emoji et poste) tirée d'une distribution fixe : 🧭 Tech lead pour la session principale ; 🔎 Chercheur, 🏛️ Architecte, 🧐 Relecteur, 🛡️ Expert sécurité, 📊 Analyste pour les agents qui lisent seulement ; 🛠️ Développeur, 🧪 Testeur, ✍️ Rédacteur pour ceux qui écrivent. Deux agents au même poste sont numérotés, et un numéro reste attaché au même agent toute la session. L'identité est annoncée avant le lancement, donnée dans le briefing, placée en tête de la sortie de l'agent, et chaque passage qui rapporte son travail commence par elle ; dans un message qui mêle plusieurs voix, les phrases du Tech lead portent « 🧭 Tech lead : ». L'utilisateur sait ainsi toujours qui parle.
+Chaque agent porte une identité visible (emoji et poste) tirée d'une distribution fixe : 🧭 Tech lead pour la session principale ; 🔎 Chercheur, 🏛️ Architecte, 🧐 Relecteur, 🛡️ Expert sécurité, 📊 Analyste pour les agents qui lisent seulement ; 🛠️ Développeur, 🧪 Testeur, ✍️ Rédacteur pour ceux qui écrivent. L'identité complète ajoute le sujet, le modèle et le niveau réellement demandés (« 🔎 Chercheur (pages, Sonnet 5, niveau moyen) ») ; le sujet distingue deux agents au même poste, un numéro ne s'ajoute que si le sujet est aussi partagé. L'identité est annoncée avant le lancement, donnée dans le briefing, placée en tête de la sortie de l'agent, et chaque passage qui rapporte son travail commence par elle ; dans un message qui mêle plusieurs voix, les phrases du Tech lead portent « 🧭 Tech lead : ». L'utilisateur sait ainsi toujours qui parle.
+
+Chaque retour d'agent est rapporté dès que l'outil prévient le coordinateur, avec le nombre d'agents encore en cours, puis trié en une ligne : ✅ suffisant (avec la raison), 🔁 à continuer (avec les cibles), ⛔ bloqué (avec ce qui manque). Le coordinateur n'agit sur un sujet qu'après son ✅ et continue un agent existant plutôt que d'en relancer un nouveau. Le tri s'applique même à un agent unique et ne change pas le nombre d'agents autorisé.
 
 ## Contrats
 
 - Entrée worker : objectif borné, paths autorisés, fichiers interdits, checks attendus.
 - Entrée explorer : question précise, lecture seule, aucune mutation.
-- Identité : chaque briefing donne l'emoji et le poste ; chaque sortie commence par `Agent: <emoji> <poste> [numéro]`. Libellé de lancement : libre avec emoji quand l'outil l'accepte (Claude), sinon nom technique du poste sans emoji (`chercheur_1`, cas Codex signalé en revue, à vérifier sur son schéma).
+- Identité : chaque briefing donne l'identité complète ; chaque sortie commence par `Agent: <emoji> <poste> (<sujet>, <modèle>, <niveau>)`. Libellé de lancement : libre avec emoji quand l'outil l'accepte (Claude), sinon nom technique du poste sans emoji (`chercheur_pages`, cas Codex signalé en revue, à vérifier sur son schéma).
+- Tri : une ligne de verdict par retour (✅ suffisant, 🔁 à continuer, ⛔ bloqué) avec sa raison, sans résumé du retour ; un 🔁 continue l'agent existant quand l'outil le permet.
 - Sortie minimale : résumé, fichiers lus/modifiés, risques, checks lancés ou non lancés, next step.
 - Cross-scope : bloc HANDOFF obligatoire avant toute écriture dans le scope cible.
 
@@ -113,7 +120,7 @@ Chaque agent porte une identité visible (emoji et poste) tirée d'une distribut
 - `bash .ai/scripts/check-features.sh`
 - `bash .ai/scripts/check-feature-docs.sh --strict workflow/subagent-contract`
 - `bash .ai/scripts/measure-context-size.sh`
-- Identité des agents : dans une session Claude et une session Codex, observer l'annonce avant lancement, la première ligne `Agent:` de la sortie et le préfixe des passages rapportés (preuve en conversation, pas encore consignée au 2026-09-23).
+- Identité des agents : dans une session Claude et une session Codex, observer l'annonce avant lancement, la première ligne `Agent:` de la sortie, le préfixe des passages rapportés, le retour au fil de l'eau et le tri de chaque retour, dont un 🔁 qui continue l'agent existant (preuve en conversation, pas encore consignée au 2026-09-23).
 
 Preuve de clôture 2026-07-03 :
 
@@ -135,6 +142,7 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-09-24 — **Tri des retours et identité enrichie** (inspiré d'un système de « scouting » d'agents partagé par l'utilisateur, proposition revue puis corrigée en session) : nouvelle section « Retour et tri » du contrat (retour au fil de l'eau, verdict ✅/🔁/⛔ par retour, action sujet par sujet, continuer avant de relancer) ; identité complétée par le sujet, le modèle et le niveau, le sujet remplaçant le numéro. Écarté : phase de reconnaissance à plusieurs agents imposée (contredit « 0 ou 1 par défaut »), deux emojis par identité, blocage de toute action jusqu'au dernier ✅, préfixe 💭 sur chaque remarque du coordinateur.
 - 2026-09-23 — **Identité des agents** (demande utilisateur : savoir qui parle et qui répond) : section « Identité des agents » ajoutée au contrat, avec une distribution fixe emoji + poste (🧭 Tech lead pour la session principale ; 🔎 Chercheur, 🏛️ Architecte, 🧐 Relecteur, 🛡️ Expert sécurité, 📊 Analyste en lecture seule ; 🛠️ Développeur, 🧪 Testeur, ✍️ Rédacteur en écriture), numérotation des doublons, identité dans le briefing, ligne `Agent:` en tête du contrat de sortie, préfixe sur chaque passage rapporté. L'annonce avant lancement et la section « Transparence » de `response-style.md` citent l'identité ; le rappel par tour aussi (rendus portés par `workflow/agent-behavior`). Miroir template aligné.
 - 2026-09-12 — **Briefing et relecture** : `.ai/workflows/subagent-contract.md` passe de 85 à 104 lignes (+ miroir template) avec deux sections encadrant l'entrée de la délégation, jusque-là non couverte. Les règles de fanout, de rôles et de cross-scope sont inchangées. `check-shims.sh`, `check-dogfood-drift.sh` et `check-ai-references.sh` PASS, codes capturés séparément.
 
