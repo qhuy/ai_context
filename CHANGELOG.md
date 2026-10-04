@@ -7,6 +7,18 @@
 - **Contrôle de dérive du dépôt template (core/dogfood-runtime-sync).** La mémoire locale
   `.ai/.baseline-results` de `check-baseline-regression.sh --reuse` n'est plus signalée comme fichier en
   trop : le smoke du dépôt template échouait dès qu'une non-régression y avait tourné.
+- **Empreinte du delta en mode « fiches hors VCS » (quality/review-evidence-gate).** Quand tout
+  `<docs_root>/` est ignoré par git, `delta-fingerprint.sh` rendait `DELTA: error
+  reason=git-add-en-echec` sur tout delta non commité : `git add` refuse un motif d'exclusion dont le
+  préfixe littéral est un dossier ignoré. Pour un `docs_root` canonique, l'ajout sur l'index temporaire
+  écrit désormais le premier caractère du dossier en classe (`[.]docs/…`) : mêmes fichiers exclus, preuves
+  et worklogs ne passent toujours pas par les filtres git, et le diff qui calcule l'empreinte est
+  inchangé. `review-level.sh` retrouve un niveau au lieu de `error reason=delta-illisible`. Réserve : un
+  `docs_root` non canonique (`./docs`, `.docs/`) ou contenant `:` (chemin absolu Windows `C:/…`) et ignoré
+  garde l'erreur ; l'écrire sous forme relative canonique.
+- **Non-régression : pas de mémorisation quand les fiches sont ignorées.** `check-baseline-regression.sh
+  --reuse` rejoue toujours la suite dans ce mode : les fiches sont hors empreinte, une suite qui les lit
+  ne serait jamais invalidée.
 
 ## [1.9.0] — 2026-10-04
 

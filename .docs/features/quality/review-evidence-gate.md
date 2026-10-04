@@ -118,6 +118,10 @@ entre un rouge introduit et un rouge préexistant.
   présentée comme verte.
 - Les scripts sont en lecture seule sur le code (hors worktree temporaire de base supprimé en fin).
 - Bash 3.2, shellcheck `-S error`, aucun Jinja résiduel.
+- Les exclusions des preuves et des worklogs s'appliquent dès l'ajout sur l'index temporaire : ces
+  fichiers ne passent jamais par les filtres git, quel que soit le mode (fiches suivies ou hors VCS).
+- Quand le dossier des fiches est ignoré par git, `check-baseline-regression.sh` ne construit pas de clé :
+  ni mémorisation ni `--reuse`, car une suite qui lit les fiches ne serait jamais invalidée par l'empreinte.
 
 ## Décisions
 
@@ -210,6 +214,13 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
 
 ## Historique / décisions
 
+- 2026-10-04 : mode « fiches hors VCS » (constaté au déploiement v1.9.0 sur un dépôt client) : l'ajout
+  sur l'index temporaire écrit le premier caractère du dossier en classe (`[.]docs/…`) pour un
+  `docs_root` canonique, sinon garde le motif du diff ; mémorisation de la non-régression coupée quand les
+  fiches sont ignorées. Réserve : un `docs_root` non canonique (`./docs`, `.docs/`) ou contenant `:` (chemin
+  absolu Windows `C:/…`) **et** ignoré reste en `DELTA: error reason=git-add-en-echec`, comme avant ;
+  l'écrire sous forme relative canonique. Revu par débats AI Debate
+  successifs (0032 à 0035) ; la garde du cache lit la règle d'ignore seule (`git check-ignore --no-index`).
 - 2026-10-04 : implémentation en worktree `feat/review-evidence-gate` (non commitée) : trois scripts
   (template + rendu dogfood), champ `delta=` et en-tête de preuve dans `adverse-review.sh`,
   `aic.sh ship`, `aic-ship` et `aic-review` (deux miroirs chacun), `feature-done`, `quality-gate`,

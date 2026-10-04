@@ -221,7 +221,7 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
 - **Bash** : extraits précisés « sous bash » (l'agent peut être sous zsh).
 - **Outils** : `check-baseline-regression.sh --reuse` (résultat mémorisé par empreinte du delta, commande, HEAD et
   base, dans `.ai/.baseline-results`, ignoré par git ; non écrit si le fichier n'est pas ignoré, car il entrerait
-  dans le delta) utilisé par `dev.md` et `aic-ship` après la première exécution ; message de remède de
+  dans le delta, ni quand le dossier des fiches est ignoré, car les fiches seraient hors empreinte) utilisé par `dev.md` et `aic-ship` après la première exécution ; message de remède de
   `check-feature-freshness.sh` : chaque fiche listée doit être tracée.
 
 ## Contrats

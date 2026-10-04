@@ -103,6 +103,11 @@ cache_key=""
 key_tmp="$(mktemp "${TMPDIR:-/tmp}/baseline-key.XXXXXX" 2>/dev/null || true)"
 if [[ -n "$key_tmp" ]]; then
   fp_line="$(bash "$script_dir/delta-fingerprint.sh" 2>/dev/null || true)"
+  # Fiches hors VCS (dossier des fiches ignoré par git) : elles n'entrent pas dans
+  # l'empreinte, une suite qui les lit ne serait jamais invalidée. Pas de clé, donc
+  # ni mémorisation ni réutilisation. `--no-index` : la règle d'ignore seule, même
+  # quand des fiches y sont suivies (ajout forcé), sinon git répond « non ignoré ».
+  if git check-ignore --no-index -q -- "$AI_CONTEXT_FEATURES_DIR/" 2>/dev/null; then fp_line=""; fi
   case "$fp_line" in
     sha256:*|"DELTA: empty")
       printf '%s\n%s\n%s\n%s\n' "$fp_line" "$cmd" "$(git rev-parse HEAD 2>/dev/null)" "$base_sha" > "$key_tmp"

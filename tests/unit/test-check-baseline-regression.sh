@@ -224,6 +224,35 @@ run
 run --reuse
 check "mémoire non ignorée par git : la suite est rejouée, jamais mémorisée" "2" "$(runs)"
 check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+# Fiches hors VCS (dossier des fiches ignoré) : pas de clé, ni mémorisation ni réutilisation.
+# Sinon une suite qui lit les fiches resterait verte après leur modification (hors empreinte).
+printf '.ai/.baseline-results\n/.docs/\n' > .gitignore
+git add .gitignore; git commit -qm "fiches hors VCS"
+: > "$COUNT"
+run
+run --reuse
+check "fiches hors VCS : --reuse rejoue la suite" "2" "$(runs)"
+check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+export AI_CONTEXT_FULL_TEST_CMD='test ! -f .docs/casse.txt'
+run
+check "fiches hors VCS : suite verte" "ok" "$(word "$OUT")"
+mkdir -p .docs; printf 'x\n' > .docs/casse.txt
+run --reuse
+check "fiches hors VCS : fiche modifiée, --reuse ne rend pas le vert d'avant" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "  la suite rejouée voit la fiche" "regression" "$(word "$OUT")"
+rm -rf .docs
+# Cas mixte : une fiche suivie (ajout forcé) sous le dossier ignoré ; la garde ne dépend pas du suivi.
+mkdir -p .docs/features/s
+printf 'fiche\n' > .docs/features/s/i.md
+git add -f .docs/features/s/i.md; git commit -qm "fiche suivie sous dossier ignoré"
+export AI_CONTEXT_FULL_TEST_CMD='test ! -f .docs/features/s/casse.md'
+run
+check "fiches suivies sous dossier ignoré : suite verte" "ok" "$(word "$OUT")"
+printf 'x\n' > .docs/features/s/casse.md
+run --reuse
+check "fiches suivies sous dossier ignoré : nouvel enfant ignoré, pas de reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "  la suite rejouée voit le fichier" "regression" "$(word "$OUT")"
+rm -f .docs/features/s/casse.md
 unset COUNT AI_CONTEXT_FULL_TEST_CMD
 
 cd - >/dev/null
