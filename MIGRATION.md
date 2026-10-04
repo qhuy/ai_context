@@ -14,6 +14,30 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.7 → v1.8 (aic-dev et plancher qualité commun)
+
+Aucune migration de données. Un `copier update` suffit ; les fichiers upstream-managed modifiés
+(`aic-ship`, `feature-done`, `quality-gate`, `QUALITY_GATE`, `initiative-contract`, reminder,
+`adverse-review.sh`, `_lib.sh`) arrivent par la mise à jour — à relire en cas de `.rej` si vous les
+aviez personnalisés.
+
+Changement de comportement à connaître : **`aic-ship` rend `NO-GO` sans preuve de revue** déposée
+dans `<docs_root>/features/<scope>/<id>/review/` et rattachée à l'empreinte du delta courant. La
+preuve vient d'`aic-review` (`adverse-review.sh --out=…`) ou d'un run `aic-dev` ; une revue faite
+en session se dépose à la main avec le même en-tête.
+
+Optionnel, dans `.ai/project/config.yml` :
+
+- `quality.full_test_cmd: '<commande>'` (entre apostrophes ; la commande doit restaurer ses
+  dépendances) pour activer la non-régression base/branche ; sans elle, le contrôle est `skipped`.
+- Pour le développement autonome : `debate.cockpit_path` (chemin absolu d'un cockpit AI Debate au
+  contrat 1), au besoin `debate.codex_args` / `debate.claude_args` (par exemple un modèle accepté par
+  le compte), `debate.max_turns`, et `delivery.pr_create_cmd` (commande d'ouverture de PR, reçoit
+  `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE`, `AIC_PR_BODY_FILE`). Sans cockpit, `aic-dev`
+  propose l'exécution en session.
+
+---
+
 ## v1.6 → v1.7 (mode « fiches hors VCS »)
 
 Aucune migration. La v1.7 ajoute une clé **opt-in** `features.vcs_tracked`

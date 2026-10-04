@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-10-04
+
+> **MINOR.** Développement autonome d'une fiche cadrée jusqu'à la PR (skill `aic-dev`, 11e skill)
+> et plancher qualité commun : `aic-ship` refuse `GO` sans preuve de revue rattachée au delta exact.
+> Aucune migration obligatoire.
+
+### Ajouté
+
+- **Skill `aic-dev` (workflow/aic-dev-skill).** Un `go` sur une proposition de lot portant
+  `Exécution : aic-dev` lance, sans arrêt humain : préconditions (fiche stricte, scope unique,
+  cockpit AI Debate au contrat `ai-debate-contract 1`, sonde des deux agents), worktree et branche
+  `aic/<scope>-<id>` sur une base figée, `dev-plan`, implémentation, gate et non-régression, revue
+  par débat arbitrée par la grille du cockpit, export de la preuve, `aic-ship`, commit, push et PR
+  par `delivery.pr_create_cmd`. Jamais de merge. Cas D (issue non `consensus_auto`, secret dans le
+  delta, diff trop volumineux, verdict contradictoire) : rien n'est commité ni poussé, dossier
+  `decision-requise.md` dans le dossier de la fiche, reprise par `/aic-dev --resume`. Route
+  `aic.sh dev`, clés `debate.*` et `delivery.pr_create_cmd`, variables `AI_CONTEXT_DEBATE_*`.
+- **Plancher qualité commun (quality/review-evidence-gate).** `delta-fingerprint.sh` (empreinte
+  SHA-256 du delta, erreurs propagées), `check-review-evidence.sh` (preuve à six champs dans
+  `<docs_root>/features/<scope>/<id>/review/`, verdicts du corps contrôlés, `--require-delta`) et
+  `check-baseline-regression.sh` (suite complète `quality.full_test_cmd` sur la branche puis la
+  base : `ok | preexisting | regression | inconclusive | skipped`). `aic-ship` vérifie la preuve
+  avant et après la suite complète et juste avant le commit ; `feature-done` vérifie le delta
+  complet avant de sceller le worklog. Solde le HANDOFF de `core/aic-review-application-skill`.
+- **Module de smells agnostique (core).** `.ai/review/smells.md` (12 smells, sévérité plafonnée) ;
+  restitution de revue en deux axes, Métier et Standards.
+- **`aic-frame`** : challenge lexical contre le glossaire métier, exploration avant question,
+  critères d'ADR.
+- **Sous-agents** : langage imposé, identité visible (emoji, poste, sujet, modèle), tri des retours
+  (verdict en une ligne, continuation plutôt que relance).
+
+### Modifié
+
+- `adverse-review.sh` : champ `delta=` avant `out=`, en-tête de preuve dans le fichier `--out`.
+- `aic.sh ship` affiche l'état de la preuve de revue et de la non-régression (rend toujours 0).
+- `initiative-contract` : ligne `Exécution : aic-dev | en session` obligatoire dans toute
+  proposition de lot ; un `go` dessus vaut commit, push et PR de ce run, jamais merge.
+- Reminder : une ligne de rappel quand un cockpit AI Debate est configuré.
+- `aic-onboard` réservé à l'invocation explicite ; exception de parité bornée.
+- Surface : 11 skills et 11 routes stables.
+
+### Corrigé
+
+- `_read_yaml_scalar` : une valeur entre guillemets est lue jusqu'au guillemet fermant (un `#` cité
+  ne tronque plus la valeur).
+- Garde de scellement des worklogs `done` dans `auto-worklog-flush.sh` et `auto-progress.sh`.
+- Témoins d'index orphelins nettoyés sur signal, statut des dépendances lu par la capacité,
+  `aic-undo` borné et vérifié.
+- Identité et tri des sous-agents précisés.
+
 ## [1.7.0] — 2026-09-22
 
 ### Ajouté

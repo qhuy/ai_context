@@ -8,14 +8,16 @@ Fiches canoniques de ce scope.
 - [Shims dérivés d'AGENTS.md (base canonique + imports)](agents-md-shim-canonical.md) — `agents-md-shim-canonical` · `done` · `feature`
 - [Revue par l'IA adverse avec repli](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `done` · `feature`
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
+- [Lire un scalaire du frontmatter d'une fiche (capacité aic-shell)](aic-shell-frontmatter-scalar.md) — `aic-shell-frontmatter-scalar` · `done` · `contract`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `done` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
 - [Synchronisation dogfooding du runtime ai_context](dogfood-runtime-sync.md) — `dogfood-runtime-sync` · `done` · `feature`
 - [Cache JSON déterministe du feature mesh](feature-index-cache.md) — `feature-index-cache` · `done` · `feature`
-- [Récupération des fiches par intention](feature-intent-retrieval.md) — `feature-intent-retrieval` · `active` · `feature`
+- [Récupération des fiches par intention](feature-intent-retrieval.md) — `feature-intent-retrieval` · `done` · `feature`
 - [Feature mesh markdown (frontmatter + dépendances cross-scope)](feature-mesh.md) — `feature-mesh` · `done` · `feature`
 - [Alignement schema et parser du feature mesh](feature-mesh-contract-alignment.md) — `feature-mesh-contract-alignment` · `done` · `feature`
 - [Index Markdown progressifs du feature mesh](feature-mesh-progressive-indexes.md) — `feature-mesh-progressive-indexes` · `done` · `feature`
+- [Mode « fiches hors VCS »](features-out-of-vcs.md) — `features-out-of-vcs` · `done` · `feature`
 - [Injection contextuelle filtrée par graphe (AI_CONTEXT_FOCUS)](graph-aware-injection.md) — `graph-aware-injection` · `done` · `feature`
 - [Contrat v2 de l'index feature](index-contract-v2.md) — `index-contract-v2` · `done` · `feature`
 - [Contrat knowledge source](knowledge-source-contract.md) — `knowledge-source-contract` · `done` · `contract`

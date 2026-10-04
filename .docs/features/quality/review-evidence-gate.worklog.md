@@ -43,3 +43,13 @@ Deux blockers restants, corrigés dans le même worktree (template d'abord, puis
   peut régénérer ou indexer un fichier déjà relu, puis donnait `GO`. Corrigé en session dans les deux
   miroirs du workflow `aic-ship` : revérification de la preuve après la suite (nouvelle étape 6) et une
   dernière fois juste avant le commit (étape 9) ; rendu par `dogfood-update.sh --apply`.
+
+## 2026-10-04 — DONE
+
+### Evidence
+- Tests : `bash tests/smoke-test.sh` ✅ ; `for t in tests/unit/*.sh` ✅ (79) ; shellcheck `-S error` ✅
+- CI GitHub PR #4 : check et smoke-test verts sur ubuntu et macos (Windows : `yq` absent du runner, non bloquant)
+- Revue croisée Codex en trois passes, 13 constats fermés (`review-evidence-gate/revues-croisees/`)
+
+### Livraison
+- Commit `c9e4e84`, PR qhuy/ai_context#4 mergée (`19ca55d`) ; publiée en v1.8.0.

@@ -12,11 +12,12 @@ Fiches canoniques de ce scope.
 - [Diagnostic d'installation non destructif (doctor)](doctor.md) — `doctor` · `done` · `feature`
 - [Validation des fiches feature pilotée par le schéma](feature-schema-validator.md) — `feature-schema-validator` · `done` · `feature`
 - [Ranker features-for-path et corriger le matcher globstar bash 3.2](features-for-path-ranking-and-matcher-correctness.md) — `features-for-path-ranking-and-matcher-correctness` · `done` · `feature`
-- [Périmètre des checks stricts de la quality gate](gate-strict-perimeter.md) — `gate-strict-perimeter` · `active` · `feature`
+- [Périmètre des checks stricts de la quality gate](gate-strict-perimeter.md) — `gate-strict-perimeter` · `done` · `feature`
 - [Corriger le contrat de lock de l'index feature](index-lock-contract.md) — `index-lock-contract` · `done` · `feature`
 - [Rapport PR markdown (features impactées + warnings)](pr-report.md) — `pr-report` · `done` · `feature`
 - [Contrat read-only des checks et diagnostics](read-only-checks-contract.md) — `read-only-checks-contract` · `done` · `feature`
 - [Couvrir le delta uncommitted dans review-delta.sh](review-delta-uncommitted-coverage.md) — `review-delta-uncommitted-coverage` · `done` · `feature`
+- [Plancher qualité commun — revue liée au delta et non-régression hors cadrage](review-evidence-gate.md) — `review-evidence-gate` · `done` · `feature`
 - [Smoke-test end-to-end (28 assertions)](smoke-test.md) — `smoke-test` · `done` · `feature`
 - [Couverture ciblee des regressions critiques](targeted-regression-coverage.md) — `targeted-regression-coverage` · `done` · `feature`
 - [Garde-fou advisory contre la sur-couverture touches:](touches-breadth-guard.md) — `touches-breadth-guard` · `done` · `feature`

@@ -5,6 +5,7 @@
 Fiches canoniques de ce scope.
 
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
+- [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `done` · `workflow`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`
 - [Parcours guidé post-scaffold (aic init)](aic-init.md) — `aic-init` · `done` · `feature`
 - [Skill aic-pilot pour pilotage transverse et suivi d'audit](aic-pilot.md) — `aic-pilot` · `done` · `feature`
@@ -32,6 +33,6 @@ Fiches canoniques de ce scope.
 - [Reprise alignée sur la source du feature mesh](resume-index-freshness.md) — `resume-index-freshness` · `done` · `feature`
 - [Rendre le hook Stop idempotent sur tour sans édit structurel](stop-hook-idempotence.md) — `stop-hook-idempotence` · `done` · `feature`
 - [Forcer la fraîcheur documentaire en fin de tour (gate Stop)](stop-turn-doc-gate.md) — `stop-turn-doc-gate` · `done` · `feature`
-- [Contrat subagents multi-agent](subagent-contract.md) — `subagent-contract` · `done` · `feature`
-- [Réutilisation et emplacement canonique des capacités techniques](utility-capability-reuse.md) — `utility-capability-reuse` · `active` · `workflow`
+- [Contrat subagents multi-agent](subagent-contract.md) — `subagent-contract` · `active` · `feature`
+- [Réutilisation et emplacement canonique des capacités techniques](utility-capability-reuse.md) — `utility-capability-reuse` · `done` · `workflow`
 - [Isolation worktree des tâches d'agent concurrentes](worktree-isolation.md) — `worktree-isolation` · `done` · `feature`

@@ -2,7 +2,7 @@
 id: aic-dev-skill
 scope: workflow
 title: Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat
-status: draft
+status: done
 type: workflow
 description: "Un go sur une proposition de lot dont la ligne Exécution vaut aic-dev lance, sans arrêt humain, plan, implémentation, gate, revue par débat AI Debate arbitrée par grille, et ouverture de PR ; une liste fermée de cas rend la main sans commit ni push, par un dossier de décision conservé avec le travail dans le worktree."
 depends_on:
@@ -61,10 +61,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "deux passes de revue croisée Codex (blocked, puis dernier constat corrigé en session), smoke et 79 tests unitaires verts ; PR vers main"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "PR mergée en autopilote ; release v1.8.0 puis dogfood (premier run réel d aic-dev) ; revues sous aic-dev-skill/revues-croisees/"
+  resume_hint: "feature clôturée le 2026-10-04, livrée en v1.8.0"
   updated: 2026-10-04
 ---
 

@@ -63,3 +63,14 @@ Vérifications rejouées : voir le rapport de fin de session (smoke seul, boucle
   de tout `delta.diff`, puis de `question.md` et `context.md` en entier, sans filtre de préfixe ; test
   « ligne de contexte » passé de `miss` à `hit`, cas « sortie de gate » ajouté. Revues archivées sous
   `aic-dev-skill/revues-croisees/`.
+
+## 2026-10-04 — DONE
+
+### Evidence
+- Tests : `bash tests/smoke-test.sh` ✅ ; `for t in tests/unit/*.sh` ✅ (79) ; shellcheck `-S error` ✅
+- CI GitHub PR #5 : check et smoke-test verts sur ubuntu et macos après le correctif `243a272` (course SIGPIPE de `adverse-review.sh usage`)
+- Revue croisée Codex en deux passes, sept constats fermés (`aic-dev-skill/revues-croisees/`)
+- Démonstration : `aic.sh dev` contre le cockpit réel lit `ai-debate-contract 1`
+
+### Livraison
+- Commits `fdf7fbd`, `243a272`, PR qhuy/ai_context#5 mergée (`0fe8ae4`) ; publiée en v1.8.0. Premier run réel d'`aic-dev` : dogfood à suivre.

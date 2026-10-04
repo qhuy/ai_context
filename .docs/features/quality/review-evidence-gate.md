@@ -2,7 +2,7 @@
 id: review-evidence-gate
 scope: quality
 title: Plancher qualité commun — revue liée au delta et non-régression hors cadrage
-status: active
+status: done
 type: feature
 description: "aic-ship refuse GO sans une preuve de revue rattachée à l'empreinte exacte du delta, et la quality gate cherche les régressions hors cadrage (suite complète base/branche, surfaces partagées) ; même plancher en conversation et en développement autonome."
 depends_on:
@@ -55,10 +55,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "trois passes de revue croisée Codex (blocked, blocked, puis dernier constat majeur corrigé en session), smoke et 79 tests unitaires verts ; PR vers main"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "PR mergée en autopilote ; release dans v1.8.0 avec workflow/aic-dev-skill ; revues sous review-evidence-gate/revues-croisees/"
+  resume_hint: "feature clôturée le 2026-10-04, livrée en v1.8.0"
   updated: 2026-10-04
 ---
 

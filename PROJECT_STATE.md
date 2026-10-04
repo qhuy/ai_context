@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.7.0 — « Mode fiches hors VCS » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.8.0 — « aic-dev et plancher qualité commun » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,7 +25,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.5.0)
+## État actuel (v1.8.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -61,7 +61,7 @@ impose une décision de bump explicite.
   classée en 4 niveaux, schéma fiche (requis + 11 enums + 5 patterns), enveloppe
   typée de l'index JSON, clés `.ai/config.yml` réellement lues, modèle de shims,
   matrice de capacités par profil.
-- **Surface CLI classée** — `stable` (10 intentions), `stable-maintenance` (17),
+- **Surface CLI classée** — `stable` (11 intentions), `stable-maintenance` (17),
   `deprecated` (`frame-bootstrap`, `frame-context`, `knowledge`), `interne`
   (`search`, `reminder`). Voir `bash .ai/scripts/aic.sh --help`.
 - **`aic init`** — parcours guidé post-scaffold (successeur du `first-run` retiré
