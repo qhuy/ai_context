@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Contrôle de dérive du dépôt template (core/dogfood-runtime-sync).** La mémoire locale
+  `.ai/.baseline-results` de `check-baseline-regression.sh --reuse` n'est plus signalée comme fichier en
+  trop : le smoke du dépôt template échouait dès qu'une non-régression y avait tourné.
+
 ## [1.9.0] — 2026-10-04
 
 > **MINOR.** La revue devient proportionnée au risque (le débat AI Debate n'est exigé que pour les
