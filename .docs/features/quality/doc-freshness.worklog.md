@@ -214,3 +214,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `check-feature-freshness.sh` et `check-commit-features.sh` acceptent un second critère quand `features.vcs_tracked: false` : la doc compte comme touchée si son empreinte diffère de `.ai/.docs-baseline.json`, et un `feat:` exige une fiche qui *couvre* un fichier stagé plutôt qu'une fiche stagée. Clé absente ou `true` : comportement inchangé, tous les tests existants passent sans modification.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`QUALITY_GATE.md` : ligne « Profondeur de la revue » (`review-level.sh`, `insufficient`) dans le tableau auto/humain et NO-GO `insufficient` dans l'evidence. Aucun changement de la règle de fraîcheur.

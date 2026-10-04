@@ -53,3 +53,7 @@ Deux blockers restants, corrigés dans le même worktree (template d'abord, puis
 
 ### Livraison
 - Commit `c9e4e84`, PR qhuy/ai_context#4 mergée (`19ca55d`) ; publiée en v1.8.0.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+Extension par `quality/review-depth-by-risk` : `delta-fingerprint.sh --list` (même lecture du delta, un fichier par ligne avec son volume, sortie par défaut inchangée) ; `check-review-evidence.sh` exige une `source` admise et un `level:` couvrant le niveau de `review-level.sh` (issue `insufficient`, `--min-level`, `error reason=niveau-indisponible`, `invalid reason=level-invalide` ; les autres issues et la ligne `ok` sont inchangées). Les preuves de la v1.8.0 sans `level:` valent `trivial`. Tests : `test-delta-fingerprint.sh`, `test-check-review-evidence.sh` étendus.

@@ -86,6 +86,16 @@ if echo "$out" | grep -q "review/a"; then
   exit 1
 fi
 
+if ! echo "$out" | grep -q "tracer (fiche ou worklog) CHAQUE feature listée"; then
+  echo "✗ le remède doit dire que chaque feature listée est à tracer"
+  echo "$out"
+  exit 1
+fi
+if echo "$out" | grep -q "une des features"; then
+  echo "✗ le remède ne doit plus suggérer qu'une seule feature suffit"
+  exit 1
+fi
+
 printf '\n- documented b too\n' >> .docs/features/review/b.md
 git add .docs/features/review/b.md >/dev/null
 

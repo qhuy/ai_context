@@ -35,10 +35,10 @@ ou du niveau validé. Une autre configuration exige un nouvel accord.
 Toute proposition de lancement d'un lot (fiche ou lot de fiches cadrés) porte, outre la cible, le dépôt, la branche et la sortie attendue, une ligne obligatoire :
 
 ```text
-Exécution : aic-dev (autonome → PR par fiche)   |   en session (raison : …)
+Exécution : aic-dev (autonome → PR par fiche), revue <niveau> (raisons)   |   en session (raison : …)
 ```
 
-- `aic-dev` (procédure `.ai/workflows/dev.md`, skill `aic-dev`) est proposé quand les préconditions de cette procédure tiennent : `bash .ai/scripts/aic.sh dev` les liste et affiche la configuration lue. Sinon la ligne dit `en session` avec la raison nommée (fiche non prête, cockpit non configuré ou injoignable, sonde des agents rouge, VCS sans PR). La conversation reste le mode par défaut hors lot cadré.
+- `aic-dev` (procédure `.ai/workflows/dev.md`, skill `aic-dev`) est proposé quand les préconditions de cette procédure tiennent : `bash .ai/scripts/aic.sh dev` les liste et affiche la configuration lue. Sinon la ligne dit `en session` avec la raison nommée (fiche non prête, cockpit non configuré ou injoignable, sonde des agents rouge, VCS sans PR). La conversation reste le mode par défaut hors lot cadré. `revue <niveau> (raisons)` annonce la profondeur de revue (`trivial`, `standard` ou `risky`, voir « NIVEAU DE REVUE » de `dev.md`) : estimée depuis les `touches` de la fiche avant tout delta, calculée par `bash .ai/scripts/review-level.sh` ensuite, jamais abaissée.
 - Un `go` ou `OK` non ambigu sur une proposition `Exécution : aic-dev` vaut accord pour le déroulé complet de la procédure, **commit, push de la branche `aic/<scope>-<id>` et ouverture de la PR de ce run compris**. Il ne vaut jamais accord pour un merge, un push sur la branche d'intégration, un autre run ou un périmètre plus large. `go en session` ou `go autonome` renversent le défaut proposé.
 - Le `go` n'est jamais détecté lexicalement (ni hook, ni script) : il valide la proposition qui le précède, mode d'exécution compris. Sans proposition préalable portant la ligne `Exécution`, aucun `go` ne lance `aic-dev`.
 

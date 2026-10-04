@@ -524,3 +524,7 @@
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `copier.yml` : le message de fin liste `/aic-dev` et `dev` parmi les skills générés ; `docs/variables.md` documente les clés optionnelles `debate.*` et `delivery.pr_create_cmd` et les variables `AI_CONTEXT_DEBATE_*`. Aucune question Copier, aucun défaut ni aucune condition de rendu ne change (le manifeste de surface le confirme). Détail : `workflow/aic-dev-skill`.
+
+## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
+
+`docs/variables.md` documente `debate.timeout_seconds`, `debate.grid_version` et `AI_CONTEXT_DEBATE_TIMEOUT` / `AI_CONTEXT_DEBATE_GRID_VERSION` ; aucune question Copier ajoutée, `copier.yml` inchangé.

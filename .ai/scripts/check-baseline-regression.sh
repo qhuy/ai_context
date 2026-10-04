@@ -16,14 +16,24 @@
 #   rien : le verdict est `inconclusive`, jamais `preexisting`.
 #
 # Usage :
-#   bash .ai/scripts/check-baseline-regression.sh [--base=<ref>] [--plan]
+#   bash .ai/scripts/check-baseline-regression.sh [--base=<ref>] [--plan] [--reuse]
 #
 # --base=<ref> : base de comparaison (défaut : origin/HEAD, origin/main, main,
 #                origin/master, master). La suite tourne sur le merge-base.
 # --plan       : n'exécute rien ; dit seulement si le contrôle est configuré.
+# --reuse      : rend le résultat mémorisé (ok, preexisting ou regression) si l'empreinte
+#                du delta (`delta-fingerprint.sh`), la commande de suite, HEAD et la base
+#                sont identiques à ceux de la dernière exécution ; sinon la suite tourne.
+#                La suite complète coûte cher : la rejouer sur un delta identique ne
+#                prouve rien de plus. Sortie : la ligne d'origine suivie de
+#                `reused=<horodatage UTC de l'exécution mémorisée>`.
+#
+# Mémoire : `.ai/.baseline-results` (ignoré par git ; non écrit s'il ne l'est pas, car
+# il entrerait dans le delta). Chaque exécution aboutie y inscrit son résultat ;
+# `inconclusive` et `skipped` ne sont jamais mémorisés.
 #
 # Sortie : première ligne de stdout, machine-lisible.
-#   BASELINE: ok reason=suite-verte
+#   BASELINE: ok reason=suite-verte [reused=<horodatage>]
 #   BASELINE: preexisting reason=rouge-sur-base-et-branche base=<sha>
 #   BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=<sha>
 #   BASELINE: inconclusive reason=<…>   (bloquant : rien n'est prouvé)
@@ -43,11 +53,13 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 base_ref=""
 plan=0
+reuse=0
 for arg in "$@"; do
   case "$arg" in
     --base=*)  base_ref="${arg#*=}" ;;
     --plan)    plan=1 ;;
-    -h|--help) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --reuse)   reuse=1 ;;
+    -h|--help) sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "check-baseline-regression.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -82,6 +94,46 @@ base_sha="$(git merge-base "$base_ref" HEAD 2>/dev/null || git rev-parse "$base_
 if [[ "$plan" -eq 1 ]]; then
   echo "BASELINE: planned base=$base_sha"
   exit 0
+fi
+
+# --- Mémoire des résultats (par empreinte du delta, commande, HEAD et base) -------------
+cache_file=".ai/.baseline-results"
+tab=$'\t'
+cache_key=""
+key_tmp="$(mktemp "${TMPDIR:-/tmp}/baseline-key.XXXXXX" 2>/dev/null || true)"
+if [[ -n "$key_tmp" ]]; then
+  fp_line="$(bash "$script_dir/delta-fingerprint.sh" 2>/dev/null || true)"
+  case "$fp_line" in
+    sha256:*|"DELTA: empty")
+      printf '%s\n%s\n%s\n%s\n' "$fp_line" "$cmd" "$(git rev-parse HEAD 2>/dev/null)" "$base_sha" > "$key_tmp"
+      cache_key="$(_file_sha256 "$key_tmp")"
+      ;;
+  esac
+  rm -f "$key_tmp"
+fi
+
+# remember <code> <ligne BASELINE> : une entrée par clé, les dix dernières gardées.
+remember() {
+  [[ -n "$cache_key" ]] || return 0
+  if ! git check-ignore -q "$cache_file" 2>/dev/null; then
+    echo "check-baseline-regression.sh : $cache_file n'est pas ignoré par git, résultat non mémorisé." >&2
+    return 0
+  fi
+  local out="$cache_file.tmp.$$"
+  {
+    { grep -v "^$cache_key$tab" "$cache_file" 2>/dev/null || true; } | tail -n 9
+    printf '%s\t%s\t%s\t%s\n' "$cache_key" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2"
+  } > "$out" 2>/dev/null && mv "$out" "$cache_file" 2>/dev/null || rm -f "$out"
+  return 0
+}
+
+if [[ "$reuse" -eq 1 && -n "$cache_key" && -f "$cache_file" ]]; then
+  entry="$(grep "^$cache_key$tab" "$cache_file" 2>/dev/null | tail -n 1 || true)"
+  if [[ -n "$entry" ]]; then
+    IFS=$'\t' read -r _ stored_at stored_rc stored_line <<< "$entry"
+    echo "$stored_line reused=$stored_at"
+    exit "$stored_rc"
+  fi
 fi
 
 # Suite en arrière-plan + `wait` : bash 3.2 ne joue un piège de signal qu'après la
@@ -137,6 +189,7 @@ branch_log="$tmp/branch.log"
 run_suite "$PWD" "$branch_log"
 branch_rc=$?
 if [[ $branch_rc -eq 0 ]]; then
+  remember 0 "BASELINE: ok reason=suite-verte"
   echo "BASELINE: ok reason=suite-verte"
   echo "branch_log=$branch_log"
   exit 0
@@ -172,11 +225,13 @@ if not_executed "$base_rc"; then
   exit 1
 fi
 if [[ $base_rc -eq 0 ]]; then
+  remember 1 "BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=$base_sha"
   echo "BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=$base_sha"
   echo "branch_log=$branch_log"
   echo "base_log=$base_log"
   exit 1
 fi
+remember 0 "BASELINE: preexisting reason=rouge-sur-base-et-branche base=$base_sha"
 echo "BASELINE: preexisting reason=rouge-sur-base-et-branche base=$base_sha"
 echo "branch_log=$branch_log"
 echo "base_log=$base_log"

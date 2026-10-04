@@ -173,9 +173,10 @@ echo "[0s3/28] tests unitaires (index Markdown progressifs + migration)"
 bash tests/unit/test-feature-markdown-indexes.sh
 echo
 
-echo "[0s4/28] tests unitaires (plancher qualité : empreinte du delta, preuve de revue, non-régression, lecture YAML)"
+echo "[0s4/28] tests unitaires (plancher qualité : empreinte du delta, preuve de revue, niveau de revue, non-régression, lecture YAML)"
 bash tests/unit/test-delta-fingerprint.sh
 bash tests/unit/test-check-review-evidence.sh
+bash tests/unit/test-review-level.sh
 bash tests/unit/test-check-baseline-regression.sh
 bash tests/unit/test-read-yaml-scalar.sh
 bash tests/unit/test-adverse-review.sh
@@ -440,7 +441,7 @@ if ! printf '%s' "$dev_out" | grep -q "^- cockpit AI Debate : non configuré"; t
   echo "  ✗ aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf"
   exit 1
 fi
-for s in delta-fingerprint check-review-evidence check-baseline-regression; do
+for s in delta-fingerprint review-level check-review-evidence check-baseline-regression; do
   if [[ ! -x "$OUT/.ai/scripts/$s.sh" ]]; then
     echo "  ✗ $s.sh absent ou non exécutable dans le scaffold"
     exit 1

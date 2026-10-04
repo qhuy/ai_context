@@ -18,7 +18,8 @@ une revue applicative métier quand le delta touche du code produit.
    explicite de rétro-doc/resync, lire `.ai/workflows/feature-audit.md` pour
    router la suite. Rester en lecture seule : pas de `--apply`, pas de création
    de fiche depuis `aic-review`.
-8. Demander la revue à l'IA adverse : celle qui n'a pas produit le delta.
+8. Calculer le niveau de revue exigé : `bash .ai/scripts/review-level.sh` (avec `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu) rend `REVIEW_LEVEL: trivial|standard|risky reasons=…`, jamais abaissé. Le nommer dans la restitution. `risky` : seul un débat AI Debate arbitré (procédure `aic-dev`, étape 5) vaut preuve ; la passe adverse ci-dessous reste une revue utile mais `aic-ship` la refusera. `standard` : la passe adverse déposée avec `--out` suffit. `trivial` : une relecture en session déposée (`source: session`, `level: trivial`) suffit.
+9. Demander la revue à l'IA adverse : celle qui n'a pas produit le delta.
    - Session Claude : `bash .ai/scripts/adverse-review.sh --adverse=codex`
    - Session Codex : `bash .ai/scripts/adverse-review.sh --adverse=claude`
    Ajouter `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu.
@@ -30,26 +31,29 @@ une revue applicative métier quand le delta touche du code produit.
      de cette session. Si la ligne porte `integrite=modifiee`, signaler à
      l'utilisateur que le dépôt a changé pendant la revue.
    - `ADVERSE_REVIEW: fallback` : faire la revue en session et annoncer le repli
-     en une ligne avec sa raison.
+     en une ligne avec sa raison (une revue en session ne vaut preuve que pour un
+     delta `trivial`).
    Pour que la revue vaille preuve auprès d'`aic-ship`, la déposer dans le
    dossier de la fiche : créer `{{ docs_root }}/features/<scope>/<id>/review/` puis
    ajouter `--out={{ docs_root }}/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 premiers
    caractères de l'empreinte>.md`, l'empreinte étant celle que rend
    `bash .ai/scripts/delta-fingerprint.sh [--staged]`. La ligne `ok` porte
-   `delta=` ; `aic-ship` refuse `GO` si la preuve ne correspond plus au delta.
+   `delta=` ; l'en-tête de la preuve porte le `level:` calculé ; `aic-ship` refuse
+   `GO` si la preuve ne correspond plus au delta ou ne couvre pas le niveau exigé.
    Détail du contrat : section « Reviewer adverse » de
    `.ai/review/application-review.md`.
-9. Charger seulement les modules `.ai/review/*` pertinents selon
+10. Charger seulement les modules `.ai/review/*` pertinents selon
    `.ai/review/application-review.md`.
-10. Produire un verdict `go`, `go avec réserves` ou `blocked`, en nommant le
-    reviewer effectif.
+11. Produire un verdict `go`, `go avec réserves` ou `blocked`, en nommant le
+    niveau de revue et le reviewer effectif.
 
 ## Déclenchement autonome
 
 - L'agent peut lancer `aic-review` quand un delta applicatif est prêt à passer en
   `review` ou touche une surface risquée.
 - Avant `aic-ship`, une revue du delta exact est exigée : `aic-ship` refuse `GO`
-  sans preuve déposée pour l'empreinte courante (`check-review-evidence.sh`).
+  sans preuve déposée pour l'empreinte courante et au niveau exigé
+  (`check-review-evidence.sh`).
 - Ne jamais déclencher cette revue depuis le hook `Stop`.
 
 ## Format

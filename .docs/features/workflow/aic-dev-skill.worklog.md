@@ -74,3 +74,15 @@ Vérifications rejouées : voir le rapport de fin de session (smoke seul, boucle
 
 ### Livraison
 - Commits `fdf7fbd`, `243a272`, PR qhuy/ai_context#5 mergée (`0fe8ae4`) ; publiée en v1.8.0. Premier run réel d'`aic-dev` : dogfood à suivre.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`dev.md` : revue proportionnée au risque. Nouvelle section « NIVEAU DE REVUE » et étape 5 « Niveau puis revue » : `risky` garde le débat inchangé (sous-étapes renumérotées 1 à 4, preuve avec `level: risky`), `standard` fait une passe `adverse-review.sh` sans débat, `trivial` une relecture en session déposée ; cas D ajoutés (`REVIEW_LEVEL: error`, repli adverse en `standard`, cockpit injoignable en `risky`) ; le cockpit n'est exigé que pour un delta `risky`.
+
+## 2026-10-04 — correctifs du dogfood
+
+Correctifs des 29 écarts du premier run réel (fiche témoin `quality/ci-windows-yq-install`, PR qhuy/ai_context#6) ; décisions du lead détaillées dans « Correctifs du dogfood » (Décisions) et les Contrats. Livré : `dev.md` (délai par tour `debate.timeout_seconds`, `debate.grid_version`, `agent_unavailable` en cas D, cas D hors du dépôt dans `<worktree>.run.d/`, reprise `--next`/`arbitrate`, plan avec `features-for-path`, index OKF avant empreinte, préconditions en worktree jetable, `--no-track`, gate `--staged`, contexte du débat avec sorties jointes au format « Sortie jointe par l'orchestrateur », ronde de preuve, en-tête de preuve à sept champs, export de la discussion, URL de PR consignée par un commit worklog seul, cases « À vérifier avant merge », extraits sous bash) ; `_lib.sh` (`debate_timeout_seconds`, `debate_grid_version`) ; `aic.sh dev` (affichage) ; `check-baseline-regression.sh --reuse` ; message de remède de `check-feature-freshness.sh` ; `docs/variables.md`. Tests : `test-debate-config.sh`, `test-check-baseline-regression.sh`, `test-check-feature-freshness.sh`, `test-check-review-evidence.sh` étendus.
+
+## 2026-10-04 — corrections après revue croisée
+
+`dev.md` : la preuve (tous niveaux) et la discussion s'écrivent et se scannent hors du dépôt (`$TMP/export/`) avant toute copie dans le dossier des preuves ; une correspondance ne copie rien et mène au cas D ; le cas D n'exécute plus aucun `git add`. Détail des autres corrections (calcul du niveau) dans la fiche `quality/review-depth-by-risk`.

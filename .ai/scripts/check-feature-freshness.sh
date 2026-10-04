@@ -275,10 +275,10 @@ run_staged_check() {
     echo "    - $feature ($feature_path) ← $file"
   done
   echo
-  echo "  Remède : documenter (fiche ou worklog) une des features listées pour"
-  echo "  chaque fichier, OU si aucune ne te couvre exactement, revendiquer le"
-  echo "  fichier en touches: (pas touches_shared:) exact sur ta propre fiche —"
-  echo "  touches_shared: exempte ta fiche mais ne désarme pas les autres."
+  echo "  Remède : tracer (fiche ou worklog) CHAQUE feature listée, pas une seule"
+  echo "  par fichier ; OU, si une feature listée ne te couvre pas exactement,"
+  echo "  revendiquer le fichier en touches: (pas touches_shared:) exact sur ta"
+  echo "  propre fiche — touches_shared: exempte ta fiche mais ne désarme pas les autres."
 
   if [[ "$strict" -eq 1 ]]; then
     echo

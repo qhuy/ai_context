@@ -449,3 +449,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `PROJECT_STATE.md` passe à v1.7.0 et `MIGRATION.md` gagne une section « v1.6 → v1.7 » : aucune migration, la clé `features.vcs_tracked` est opt-in et vaut `true` par défaut.
+
+## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
+
+`aic.sh dev` affiche deux lignes de plus (`debate.timeout_seconds`, `debate.grid_version`) et rappelle que la sonde ne mesure pas un vrai tour. Aucune route ajoutée ou modifiée ; manifeste de surface inchangé.

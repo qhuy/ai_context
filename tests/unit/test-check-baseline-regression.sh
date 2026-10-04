@@ -169,6 +169,63 @@ rm -f marque.txt
 check "worktree de base supprimé" "1" "$(git worktree list | wc -l | tr -d ' ')"
 check "aucune branche ou worktree résiduel" "1" "$(git worktree list --porcelain | grep -c '^worktree ')"
 
+# --- --reuse : résultat mémorisé par empreinte du delta et commande --------------------------------------
+cd "$tmp"
+git init -q repo-reuse
+cd repo-reuse
+git config user.email test@example.com
+git config user.name test
+git checkout -q -b main 2>/dev/null || true
+printf '.ai/.baseline-results\n' > .gitignore
+mkdir -p .ai
+printf 'sain\n' > code.txt
+git add -A; git commit -qm init
+git checkout -q -b feature
+export COUNT="$tmp/reuse-count"
+: > "$COUNT"
+runs() { wc -l < "$COUNT" | tr -d ' '; }
+export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; true'
+printf 'travail\n' > travail.txt
+run
+check "--reuse : première exécution, ok" "ok" "$(word "$OUT")"
+check "  la suite a tourné une fois" "1" "$(runs)"
+check "  résultat mémorisé dans un fichier ignoré par git" "0" "$(git status --porcelain | grep -c baseline-results | tr -d ' ')"
+run --reuse
+check "--reuse, même delta et même commande : ok" "ok" "$(word "$OUT")"
+check "  ligne rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -cE '^BASELINE: ok reason=suite-verte reused=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z$' | tr -d ' ')"
+check "  la suite n'a pas été rejouée" "1" "$(runs)"
+check "  code 0" "0" "$RC"
+printf 'autre\n' >> travail.txt
+run --reuse
+check "--reuse, delta modifié : la suite tourne" "2" "$(runs)"
+check "  pas de reused= quand elle tourne" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+run --reuse
+check "--reuse sur le nouveau delta : mémorisé" "2" "$(runs)"
+export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; true # autre commande'
+run --reuse
+check "--reuse, commande modifiée : la suite tourne" "3" "$(runs)"
+run
+check "sans --reuse : la suite tourne toujours" "4" "$(runs)"
+# Une régression est mémorisée avec son code.
+export AI_CONTEXT_FULL_TEST_CMD='test ! -f casse.txt'
+printf 'x\n' > casse.txt
+run
+check "régression : exécutée" "regression" "$(word "$OUT")"
+run --reuse
+check "régression mémorisée : rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -cE '^BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=[0-9a-f]{40} reused=' | tr -d ' ')"
+check "  code 1 conservé" "1" "$RC"
+check "  pas de journaux (rien n'a été rejoué)" "0" "$(printf '%s\n' "$OUT" | grep -c '_log=' | tr -d ' ')"
+rm -f casse.txt
+# Fichier de mémoire non ignoré : rien n'est mémorisé (il entrerait dans le delta).
+export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; true'
+: > "$COUNT"
+git rm -q --cached .gitignore; rm -f .gitignore .ai/.baseline-results
+run
+run --reuse
+check "mémoire non ignorée par git : la suite est rejouée, jamais mémorisée" "2" "$(runs)"
+check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+unset COUNT AI_CONTEXT_FULL_TEST_CMD
+
 cd - >/dev/null
 echo
 if [ "$fails" -eq 0 ]; then

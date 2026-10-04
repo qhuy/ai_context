@@ -1,6 +1,7 @@
 #!/bin/bash
 # Contrat delta-fingerprint.sh : empreinte stable, sensible à un octet, par mode
 # (non commité, staged, plage, TFVC) ; les preuves de revue n'y entrent pas.
+# `--list` : la même lecture du delta, un fichier par ligne avec son volume.
 
 set -euo pipefail
 
@@ -213,6 +214,39 @@ rc=0; PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --base=a
 check "TFVC : plage refusée (code 2)" "2" "$rc"
 : > "$tmp/pending.txt"
 check "TFVC : aucun pending : delta vide" "DELTA: empty" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+check "TFVC --list, aucun pending : delta vide" "DELTA: empty" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --list 2>/dev/null)"
+printf 'suivi.txt\n' > "$tmp/pending.txt"
+check "TFVC --list : compte illisible, jamais 0" "$(printf '?\t?\tsuivi.txt')" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --list 2>/dev/null)"
+
+# --- --list : même lecture, fichier par fichier -------------------------------------
+cd "$tmp"
+git init -q repo-list
+cd repo-list
+git config user.email test@example.com
+git config user.name test
+printf '1\n2\n3\n' > a.txt
+git add a.txt; git commit -qm base
+printf '1\n2x\n3\n4\n5\n' > a.txt
+printf 'u\nv\n' > c.txt
+printf '\000\001\002\n' > d.bin
+mkdir -p .docs/features/s/i/review
+printf 'journal\n' > .docs/features/s/i.worklog.md
+printf '%s\n' '---' 'delta: x' '---' 'revue' > .docs/features/s/i/review/2026-10-04-abcd1234.md
+printf 'a.txt\n' > "$tmp/ref-paths.txt"
+lst="$(bash "$SCRIPT" --list 2>/dev/null)"
+check "--list : fichier modifié, nouveau et binaire (preuve et worklog exclus)" \
+  "$(printf '3\t1\ta.txt\n2\t0\tc.txt\n?\t?\td.bin')" "$lst"
+case "$(fp)" in sha256:*) echo "  ✓ --list n'altère pas la sortie par défaut" ;; *) echo "  ✗ sortie par défaut modifiée"; fails=$((fails + 1)) ;; esac
+check "--list --staged, rien d'indexé : delta vide" "DELTA: empty" "$(bash "$SCRIPT" --list --staged 2>/dev/null)"
+git add a.txt c.txt
+check "--list --staged : seulement l'index" "$(printf '3\t1\ta.txt\n2\t0\tc.txt')" "$(bash "$SCRIPT" --list --staged 2>/dev/null)"
+git commit -qm second
+check "--list --base/--head : la plage" "$(printf '3\t1\ta.txt\n2\t0\tc.txt')" "$(bash "$SCRIPT" --list --base=HEAD~1 --head=HEAD 2>/dev/null)"
+rc=0; out="$(bash "$SCRIPT" --list --base=inexistante --head=HEAD 2>/dev/null)" || rc=$?
+check "--list : référence inexistante, code 1" "1" "$rc"
+check "--list : référence inexistante, DELTA: error (jamais un delta vide)" "1" "$(printf '%s\n' "$out" | head -1 | grep -c '^DELTA: error')"
+rc=0; bash "$SCRIPT" --list --base=a >/dev/null 2>&1 || rc=$?
+check "--list --base sans --head : erreur d'usage" "2" "$rc"
 
 cd - >/dev/null
 echo

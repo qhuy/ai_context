@@ -461,29 +461,51 @@ _coverage_config_file() {
   fi
 }
 
-# _read_coverage_list <key> [config_file] — émet une entrée par ligne pour une
-# liste YAML sous coverage: (roots|extensions|exclude_dirs). Vide si absente.
-# Même parseur awk que check-feature-coverage.sh (pas de dépendance yq).
-_read_coverage_list() {
-  local key="$1"
-  local config_file="${2:-$(_coverage_config_file)}"
+# _read_yaml_list <section> <key> [config_file] — émet une entrée par ligne pour
+# une liste YAML en style bloc (`- item`) sous `<section>:`/`<key>:`. Vide si la
+# section, la clé ou le fichier sont absents. Pas de dépendance à yq ; le style
+# flux (`key: [a, b]`) n'est pas lu. Sert à `coverage.*` (via _read_coverage_list)
+# et à `review.risky_paths` (project_config_list).
+_read_yaml_list() {
+  local section="$1"
+  local key="$2"
+  local config_file="${3:-$(_coverage_config_file)}"
   [[ -f "$config_file" ]] || return 0
-  awk -v key="$key" '
-    /^coverage:[[:space:]]*$/ { in_cov=1; next }
-    in_cov && /^[^[:space:]]/ { in_cov=0; in_list=0 }
-    in_cov && $0 ~ ("^[[:space:]]*" key ":[[:space:]]*$") { in_list=1; next }
+  # Un commentaire (`# …`) n'est retiré qu'après un espace, hors guillemets ; une
+  # ligne de commentaire seule ne termine pas la liste.
+  awk -v section="$section" -v key="$key" -v sq="'" -v dq='"' '
+    $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
+    in_sec && /^[^[:space:]#]/ { in_sec=0; in_list=0 }
+    in_sec && $0 ~ ("^[[:space:]]*" key ":[[:space:]]*(#.*)?$") { in_list=1; next }
     in_list {
+      if ($0 ~ /^[[:space:]]*#/) next
       if ($0 ~ /^[[:space:]]*-[[:space:]]*/) {
-        sub(/^[[:space:]]*-[[:space:]]*/, "", $0)
-        gsub(/[[:space:]]+$/, "", $0)
-        gsub(/^["'\'']|["'\'']$/, "", $0)
-        if (length($0) > 0) print $0
+        line=$0
+        sub(/^[[:space:]]*-[[:space:]]*/, "", line)
+        q=substr(line, 1, 1)
+        if (q == sq || q == dq) {
+          rest=substr(line, 2)
+          k=index(rest, q)
+          line=(k > 0) ? substr(rest, 1, k - 1) : rest
+        } else {
+          if (line ~ /^#/) line=""
+          sub(/[[:space:]]+#.*$/, "", line)
+          gsub(/[[:space:]]+$/, "", line)
+        }
+        if (length(line) > 0) print line
         next
       }
       if ($0 ~ /^[[:space:]]*$/) next
       in_list=0
     }
   ' "$config_file"
+}
+
+# _read_coverage_list <key> [config_file] — émet une entrée par ligne pour une
+# liste YAML sous coverage: (roots|extensions|exclude_dirs). Vide si absente.
+# Même parseur que check-feature-coverage.sh (pas de dépendance yq).
+_read_coverage_list() {
+  _read_yaml_list coverage "$1" "${2:-$(_coverage_config_file)}"
 }
 
 # path_in_coverage_scope <rel_path> [config_file] — 0 si le chemin est
@@ -639,6 +661,46 @@ feature_frontmatter_scalar() {
     raw="${raw%"${raw##*[![:space:]]}"}"
   fi
   printf '%s\n' "$raw"
+}
+
+# feature_doc_requires <fiche> <flag> — valeur de `doc.requires.<flag>` du
+# frontmatter d'une fiche (`true`/`false`), vide si absente. Bornée au premier
+# bloc `---`…`---`. Source unique pour check-feature-docs.sh (sections requises)
+# et review-level.sh (signaux de risque d'une fiche couvrante).
+feature_doc_requires() {
+  local file="$1"
+  local flag="$2"
+  # Valeur lue sans son commentaire (`# …` après un espace, hors guillemets) :
+  # `true # note` vaut `true`. Clé absente : vide. Clé présente sans valeur ou
+  # guillemets non fermés : `?` (illisible, jamais assimilé à `false`).
+  awk -v flag="$flag" -v sq="'" -v dq='"' '
+    /^---$/ { fence++; next }
+    fence == 2 { exit }
+    # Formes en ligne (doc: {...}, requires: {...}) : non lues, donc signalees illisibles (?)
+    # au lieu d etre prises pour une cle absente ; un contrat ecrit ainsi ne disparait jamais.
+    fence == 1 && /^doc:[[:space:]]*[^[:space:]#]/ { print "?"; exit }
+    fence == 1 && /^doc:[[:space:]]*(#.*)?$/ { in_doc=1; next }
+    in_doc && /^[^[:space:]#]/ { in_doc=0; in_requires=0 }
+    in_doc && /^[[:space:]]*requires:[[:space:]]*[^[:space:]#]/ { print "?"; exit }
+    in_doc && /^[[:space:]]*requires:[[:space:]]*(#.*)?$/ { in_requires=1; next }
+    in_requires && /^[[:space:]]{2}[A-Za-z0-9_-]+:/ { in_requires=0 }
+    in_requires && $0 ~ "^[[:space:]]*" flag ":" {
+      line=$0
+      sub("^[[:space:]]*" flag ":[[:space:]]*", "", line)
+      q=substr(line, 1, 1)
+      if (q == sq || q == dq) {
+        rest=substr(line, 2)
+        k=index(rest, q)
+        line=(k > 0) ? substr(rest, 1, k - 1) : "?"
+      } else {
+        if (line ~ /^#/) line=""
+        sub(/[[:space:]]+#.*$/, "", line)
+        gsub(/[[:space:]]+$/, "", line)
+      }
+      print (length(line) > 0) ? line : "?"
+      exit
+    }
+  ' "$file"
 }
 
 is_valid_phase() {
@@ -1261,7 +1323,7 @@ _read_yaml_scalar() {
   local config_file="${3:-$(_coverage_config_file)}"
   [[ -f "$config_file" ]] || return 0
   awk -v section="$section" -v key="$key" -v sq="'" -v dq='"' '
-    $0 ~ ("^" section ":[[:space:]]*$") { in_sec=1; next }
+    $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
     in_sec && /^[^[:space:]#]/ { in_sec=0 }
     in_sec && $0 ~ ("^[[:space:]]+" key ":") {
       line=$0
@@ -1298,7 +1360,7 @@ _read_yaml_scalar() {
 _config_file_has_key() {
   [[ -f "$1" ]] || return 1
   awk -v section="$2" -v key="$3" '
-    $0 ~ ("^" section ":[[:space:]]*$") { in_sec=1; next }
+    $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
     in_sec && /^[^[:space:]#]/ { in_sec=0 }
     in_sec && $0 ~ ("^[[:space:]]+" key ":") { found=1; exit }
     END { exit found ? 0 : 1 }
@@ -1343,6 +1405,23 @@ project_config_scalar() {
   printf '%s\n' "$value"
 }
 
+# project_config_list <section> <key> [root] — éléments d'une liste YAML en style
+# bloc d'une clé project-owned, un par ligne. Même précédence de fichiers que
+# project_config_scalar (`.ai/project/config.yml`, puis `.ai/config.yml`) : le
+# premier fichier qui déclare la clé l'emporte, y compris avec une liste vide
+# (`key:` sans élément = aucune entrée, pas de repli sur le suivant). Sert à
+# `review.risky_paths` (quality/review-depth-by-risk).
+project_config_list() {
+  local section="$1" key="$2" root="${3:-.}" file
+  for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
+    if _config_file_has_key "$file" "$section" "$key"; then
+      _read_yaml_list "$section" "$key" "$file"
+      return 0
+    fi
+  done
+  return 0
+}
+
 # debate_max_turns [root] — budget de tours du débat d'aic-dev : `debate.max_turns`
 # (entier strictement positif), sinon 10.
 debate_max_turns() {
@@ -1350,6 +1429,31 @@ debate_max_turns() {
   value="$(project_config_scalar debate max_turns "" "${1:-.}")"
   case "$value" in
     ''|*[!0-9]*|0|00*) printf '10\n' ;;
+    *) printf '%s\n' "$value" ;;
+  esac
+}
+
+# debate_timeout_seconds [root] — délai par tour du débat d'aic-dev (`run
+# --timeout-seconds`) : `debate.timeout_seconds` ou AI_CONTEXT_DEBATE_TIMEOUT (entier
+# strictement positif), sinon 900. La sonde du cockpit ne mesure pas un vrai tour :
+# le délai par défaut du cockpit (120 s) est trop court pour un tour de revue réel.
+debate_timeout_seconds() {
+  local value
+  value="$(project_config_scalar debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT "${1:-.}")"
+  case "$value" in
+    ''|*[!0-9]*|0|00*) printf '900\n' ;;
+    *) printf '%s\n' "$value" ;;
+  esac
+}
+
+# debate_grid_version [root] — version de la grille de décision du débat d'aic-dev
+# (`new --grid`) : `debate.grid_version` ou AI_CONTEXT_DEBATE_GRID_VERSION (entier
+# strictement positif), sinon 2.
+debate_grid_version() {
+  local value
+  value="$(project_config_scalar debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION "${1:-.}")"
+  case "$value" in
+    ''|*[!0-9]*|0|00*) printf '2\n' ;;
     *) printf '%s\n' "$value" ;;
   esac
 }

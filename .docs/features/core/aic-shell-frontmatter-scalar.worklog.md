@@ -51,3 +51,7 @@
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `_lib.sh` gagne `project_config_scalar` et `debate_max_turns` (lecture de clés project-owned avec surcharge d'environnement), à côté de `_read_yaml_scalar`. Le lecteur de frontmatter (`feature_frontmatter_scalar`, `feature_frontmatter_key_state`) et ses invariants ne changent pas. Détail : `workflow/aic-dev-skill`.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`_lib.sh` gagne `feature_doc_requires` (lecture de `doc.requires.<flag>`, extraite de `check-feature-docs.sh`, comportement identique) et `project_config_list` ; `feature_frontmatter_scalar` est lu par `review-level.sh` pour `type:`. Aucun changement de contrat de `feature_frontmatter_scalar`.

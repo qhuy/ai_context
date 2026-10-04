@@ -10,20 +10,35 @@
 #   reviewer: codex|claude|debate
 #   verdict: go|go avec réserves|blocked
 #   source: adverse-review | ai-debate <id> | session
-# suivi du texte de la revue (non vide) ; une ligne `VERDICT:` du corps ne doit
-# pas contredire l'en-tête : chaque ligne du corps qui commence par `VERDICT:` est
-# analysée (`invalid reason=verdict-contradictoire|verdict-illisible`).
+# et, en option, `level: trivial|standard|risky` (niveau de revue que la preuve
+# déclare ; absent = `trivial`, donc une preuve de la v1.8.0 ne vaut que pour un
+# delta trivial). L'en-tête est suivi du texte de la revue (non vide) ; une ligne
+# `VERDICT:` du corps ne doit pas contredire l'en-tête : chaque ligne du corps qui
+# commence par `VERDICT:` est analysée
+# (`invalid reason=verdict-contradictoire|verdict-illisible`).
 # adverse-review.sh --out l'écrit ainsi.
+# Niveau exigé : review-level.sh calcule le niveau du delta (trivial, standard,
+# risky ; `--min-level` et `review.min_level` ne font que le relever). La preuve qui
+# décide doit déclarer un `level:` au moins égal ET une `source` admise pour ce
+# niveau :
+#   trivial   session | adverse-review | ai-debate
+#   standard  adverse-review | ai-debate
+#   risky     ai-debate
+# Sinon `insufficient`. Le niveau est calculé seulement quand une preuve valide
+# porte l'empreinte courante.
 # Une preuve ne vaut que pour l'empreinte exacte qu'elle porte : tout changement
 # du delta la périme. Le script vérifie l'existence, l'empreinte et le verdict,
 # jamais la justesse des constats.
 #
 # Usage :
-#   bash .ai/scripts/check-review-evidence.sh [<scope/id>] [--staged | --base=<ref> --head=<ref>] [--require-delta] [--warn]
+#   bash .ai/scripts/check-review-evidence.sh [<scope/id>] [--staged | --base=<ref> --head=<ref>] [--require-delta] [--min-level=<niveau>] [--warn]
 #
 # --require-delta : un delta vide n'est plus `ok` mais `missing reason=delta-vide-interdit`
 # (code 1). À utiliser quand l'appelant sait qu'un changement existe (clôture,
 # ship) : un index vide après une modification non indexée ne doit pas passer.
+#
+# --min-level=<niveau> : relève le niveau exigé (trivial, standard ou risky) ; jamais
+# ne l'abaisse.
 #
 # Sans <scope/id> : toutes les preuves du dépôt sont examinées.
 # Sans option de périmètre : delta non commité (comme delta-fingerprint.sh).
@@ -35,8 +50,10 @@
 #   REVIEW_EVIDENCE: missing reason=delta-vide-interdit   (--require-delta, delta vide)
 #   REVIEW_EVIDENCE: stale latest=<fichier>
 #   REVIEW_EVIDENCE: blocked file=<fichier>
-#   REVIEW_EVIDENCE: invalid file=<fichier> reason=<champ-absent:<clé>|reviewer-invalide|verdict-invalide|revue-vide|verdict-contradictoire|verdict-illisible>
+#   REVIEW_EVIDENCE: insufficient level=<niveau exigé> source=<source de la preuve> proof_level=<niveau déclaré> file=<fichier>
+#   REVIEW_EVIDENCE: invalid file=<fichier> reason=<champ-absent:<clé>|reviewer-invalide|verdict-invalide|level-invalide|revue-vide|verdict-contradictoire|verdict-illisible>
 #   REVIEW_EVIDENCE: error reason=empreinte-indisponible   (l'empreinte n'a pas pu être calculée)
+#   REVIEW_EVIDENCE: error reason=niveau-indisponible      (review-level.sh n'a pas rendu de niveau)
 # La preuve la plus récente portant l'empreinte courante décide : si elle est
 # mal formée, c'est `invalid`, jamais un repli sur une preuve plus ancienne.
 # Hors `ok`, une seconde ligne `ACTION: …` nomme la suite.
@@ -52,15 +69,17 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scope_id=""
 warn=0
 require_delta=0
+min_level=""
 fp_args=()
 mode="uncommitted"
 for arg in "$@"; do
   case "$arg" in
     --warn)    warn=1 ;;
     --require-delta) require_delta=1 ;;
+    --min-level=*) min_level="${arg#*=}" ;;
     --staged)  fp_args+=("$arg"); mode="staged" ;;
     --base=*|--head=*) fp_args+=("$arg"); mode="range" ;;
-    -h|--help) sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,61p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)        echo "check-review-evidence.sh : argument inconnu '$arg'" >&2; exit 2 ;;
     *)
       [[ -z "$scope_id" ]] || { echo "check-review-evidence.sh : un seul <scope/id> attendu." >&2; exit 2; }
@@ -68,6 +87,11 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+case "$min_level" in
+  ''|trivial|standard|risky) ;;
+  *) echo "check-review-evidence.sh : --min-level doit valoir trivial, standard ou risky." >&2; exit 2 ;;
+esac
 
 if [[ -n "$scope_id" ]]; then
   case "$scope_id" in
@@ -126,6 +150,19 @@ body_verdicts() {
           *) printf '?\n' ;;
         esac
       done
+}
+
+level_rank() {
+  case "$1" in trivial) echo 0 ;; standard) echo 1 ;; risky) echo 2 ;; *) echo -1 ;; esac
+}
+
+# Sources de preuve admises par niveau (premier mot du champ `source`).
+sources_for_level() {
+  case "$1" in
+    trivial)  echo "session adverse-review ai-debate" ;;
+    standard) echo "adverse-review ai-debate" ;;
+    risky)    echo "ai-debate" ;;
+  esac
 }
 
 # Nombre de lignes non blanches après l'en-tête : une revue vide n'est pas une preuve.
@@ -201,6 +238,12 @@ if [[ -n "$decider" ]]; then
     case "$verdict" in go|"go avec réserves"|blocked) ;; *) invalid="verdict-invalide" ;; esac
   fi
   [[ -n "$invalid" || -n "$source_field" ]] || invalid="champ-absent:source"
+  # `level:` absent vaut `trivial` (preuve de la v1.8.0) ; présent, il doit être lisible.
+  proof_level="trivial"
+  if header_has "$f" level; then
+    proof_level="$(header_field "$f" level)"
+    [[ -n "$invalid" ]] || [[ "$(level_rank "$proof_level")" -ge 0 ]] || invalid="level-invalide"
+  fi
   [[ -n "$invalid" ]] || [[ "$(body_lines "$f")" -gt 0 ]] || invalid="revue-vide"
   if [[ -z "$invalid" ]]; then
     # Chaque déclaration du corps doit être lisible et identique à l'en-tête.
@@ -215,6 +258,23 @@ if [[ -n "$decider" ]]; then
   fi
   if [[ "$verdict" == "blocked" ]]; then
     finish 1 "blocked file=$f" "la revue du delta courant rend blocked : corriger puis relancer aic-review"
+  fi
+  # Niveau exigé par le delta : la preuve doit le couvrir (niveau déclaré et source).
+  level_args=()
+  [[ -z "$min_level" ]] || level_args=("--min-level=$min_level")
+  level_rc=0
+  level_out="$(bash "$script_dir/review-level.sh" ${fp_args[@]+"${fp_args[@]}"} ${level_args[@]+"${level_args[@]}"} 2>/dev/null)" || level_rc=$?
+  required="$(printf '%s\n' "$level_out" | sed -nE '1s/^REVIEW_LEVEL: (trivial|standard|risky)( .*)?$/\1/p')"
+  if [[ "$level_rc" -ne 0 || -z "$required" ]]; then
+    finish 1 "error reason=niveau-indisponible" "le niveau de revue du delta n'a pas pu être calculé (${level_out:-review-level.sh code $level_rc}) ; corriger la cause puis relancer"
+  fi
+  source_word="${source_field%% *}"
+  source_ok=0
+  for allowed in $(sources_for_level "$required"); do
+    [[ "$source_word" == "$allowed" ]] && source_ok=1
+  done
+  if [[ "$source_ok" -eq 0 || "$(level_rank "$proof_level")" -lt "$(level_rank "$required")" ]]; then
+    finish 1 "insufficient level=$required source=$source_word proof_level=$proof_level file=$f" "le delta exige une revue de niveau $required (preuve déclarée $proof_level) ; sources admises : $(sources_for_level "$required") ; relancer la revue au bon niveau (risky : débat ai-debate ; standard : adverse-review.sh ; une relecture en session ne vaut que pour trivial)"
   fi
   finish 0 "ok file=$f reviewer=$reviewer verdict=$verdict"
 fi

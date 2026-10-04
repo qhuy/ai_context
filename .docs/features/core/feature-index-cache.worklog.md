@@ -382,3 +382,7 @@ d'index ni de `schema_version`. Détail et validation :
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `_lib.sh` gagne `project_config_scalar` et `debate_max_turns` ; `tests/smoke-test.sh` ajoute `aic-dev` à la liste des skills, `dev` à celle des workflows et une assertion sur `aic.sh dev`. Aucun impact sur le cache d'index, sa fraîcheur ni son enveloppe. Détail : `workflow/aic-dev-skill`.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`_lib.sh` : `_read_yaml_list` généralise `_read_coverage_list` (qui y délègue, sortie identique) et `project_config_list` lit une liste de `.ai/project/config.yml` puis `.ai/config.yml`. `tests/smoke-test.sh` déclare `test-review-level.sh`. Le cache d'index n'est ni lu ni écrit par `review-level.sh` (index temporaire).

@@ -167,3 +167,7 @@
 ## 2026-09-17 — Capacités techniques
 
 Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse. Voir workflow/utility-capability-reuse pour les preuves.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`check-feature-docs.sh` : `doc_requires` délègue à `feature_doc_requires` de `_lib.sh` (extraction, comportement identique, testé par les tests de complétude existants). Aucune règle de complétude modifiée.
