@@ -123,3 +123,7 @@
 
 - La hard rule « Pas de full diffs. Pas de `grep -r`. » est étendue au bornage des sorties de commande avant lecture, runtime et miroir template. Le canal d'injection, son format et ses hooks sont inchangés.
 - Coût re-mesuré après édition : 1606 → 1739 caractères par tour (`measure-context-size.sh`), plafond du smoke (5000) respecté.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+Le reminder gagne une ligne de nudge `aic-dev`, émise seulement quand `debate.cockpit_path` (ou `AI_CONTEXT_DEBATE_COCKPIT`) est configuré : lecture de config par `project_config_scalar`, aucun appel `vcs_*`, aucune lecture de stdin, erreur de lecture ignorée. L'inventaire, le focus et le plafond de 20 fiches ne changent pas ; budget tenu (`test-pre-turn-reminder-compact.sh` mesure le reminder avec le nudge, < 3500 caractères). Détail : `workflow/aic-dev-skill`.

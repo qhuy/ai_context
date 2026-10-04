@@ -267,3 +267,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont exclus par `.git/info/exclude`. `vcs_staged_paths`/`vcs_pending_paths` restent la source du delta de **code** ; seule la détection des **docs** bascule sur la baseline d'empreintes. Provider `tfvc` hors périmètre du mode, comportement inchangé.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`README_AI_CONTEXT.md` (et son miroir template) et `copier.yml` : mention de la surface `aic-dev`, qui exige le provider `git` (branche et PR) et se replie en session sur TFVC et `none`. L'abstraction VCS, ses providers et leurs contrats ne changent pas. Détail : `workflow/aic-dev-skill`.

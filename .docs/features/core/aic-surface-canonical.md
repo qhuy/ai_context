@@ -120,16 +120,17 @@ utilisateur.
 ## Contrats
 
 - **Classification en 4 niveaux (contrat v1.0)**, matérialisée dans `aic.sh --help` :
-  - `stable` (10 routes) : `init`, `onboard`, `frame`, `pilot`, `dev-plan`, `status`, `diagnose`, `document-feature`, `review`, `ship` — retrait/renommage = MAJOR ;
+  - `stable` (11 routes) : `init`, `onboard`, `frame`, `pilot`, `dev-plan`, `dev`, `status`, `diagnose`, `document-feature`, `review`, `ship` — retrait/renommage = MAJOR ;
   - `stable-maintenance` (17 routes) : `doctor`, `migrate`, `repair`, `repair-copier-metadata`, `template-diff`, `resume`, `audit`, `check`, `check-docs`, `coverage`, `shims`, `index`, `pr-report`, `measure`, `product-status`, `product-portfolio`, `product-review` — publiques et documentées (`_message_after_update` pour `migrate`, RELEASE.md §7 pour `doctor`, README_AI_CONTEXT pour `repair-copier-metadata`/`template-diff`) : nom, rôle et code de retour gelés, la forme exacte de la sortie texte ne l'est pas ;
   - `deprecated` (3 routes) : `frame-bootstrap`, `frame-context` (alias historiques de `frame`), `knowledge` (initiative `cut`, code conservé) — fonctionnent, retrait possible en v2 ;
   - `interne` (1 route) : `reminder` — plomberie hooks, non contractuelle, peut changer en MINOR.
-- Surface publique canonique (10 intentions) :
+- Surface publique canonique (11 intentions) :
   - `aic`
   - `aic-onboard`
   - `aic-frame`
   - `aic-pilot`
   - `aic-dev-plan`
+  - `aic-dev`
   - `aic-status`
   - `aic-diagnose`
   - `aic-document-feature`
@@ -138,7 +139,9 @@ utilisateur.
 - Route CLI `aic.sh <verbe>` = nom du skill sans le prefixe `aic-`, pour toute
   intention scriptable. Pour les intentions purement conversationnelles
   (`pilot`, `dev-plan`, `onboard`), la route existe mais pointe vers un message
-  d'orientation vers le skill, jamais vers une logique dupliquee.
+  d'orientation vers le skill, jamais vers une logique dupliquee. `dev` est une
+  route d'orientation en lecture seule (préconditions et configuration du cockpit
+  AI Debate lues, rien n'est lancé, code 0) ; le run part du skill `aic-dev`.
 - Les workflows internes `.ai/workflows/*` restent la source procedurale
   partagee.
 
@@ -183,3 +186,4 @@ Aucune dependance frontmatter.
 - 2026-09-11 (release v1.4.0) : `PROJECT_STATE.md` bascule le pointeur « Dernière version publiée » et le titre de section « État actuel » vers v1.4.0 (lot `workflow/agent-behavior` : frontière de délégation, échelle de coût des modèles, annonces de transparence ; voir `CHANGELOG.md`). Aucun changement de la surface `aic` elle-même.
 - 2026-09-12 (release v1.5.0) : `PROJECT_STATE.md` bascule le pointeur « Dernière version publiée » et le titre de section « État actuel » vers v1.5.0 (échelle des niveaux, bornage des sorties, registre de reprise et nature de la preuve, outillage de mesure du coût `usage-claude`/`usage-codex`, pre-commit borné et `check-commit-perimeter.sh` ; voir `CHANGELOG.md`). Surface `aic` : ajout additif déjà consigné le 2026-09-12 (C6), aucun autre changement.
 - 2026-10-04 (traversée par `quality/review-evidence-gate`) : `aic.sh ship [<scope/id>]` affiche deux lignes d'état (« revue du delta » via `check-review-evidence.sh --warn`, « non-régression » via `check-baseline-regression.sh --plan`) et rend toujours 0 ; aucune nouvelle commande ni option du contrat public. Ligne dans la fiche, worklog scellé.
+- 2026-10-04 (traversée par `workflow/aic-dev-skill`, additive-only, MINOR) : 11e intention `aic-dev` (skill miroir Claude/Codex, procédure `.ai/workflows/dev.md`) et route `aic.sh dev` classée `stable` (11 routes). `dev` affiche les préconditions du run autonome et la configuration lue (cockpit AI Debate, version de contrat si joignable, arguments d'agent, commande de PR), rend 0 et ne lance rien ; le manifeste `test-surface-manifest.sh` et la liste des skills du smoke sont mis à jour. Comptes « 10 » portés à 11 dans la documentation active (GLOSSARY, getting-started, upgrading, WATCH_PROMPT, README, README_AI_CONTEXT, `copier.yml`).

@@ -60,6 +60,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                Ne remplace pas le skill aic-frame pour un cadrage critique.
   pilot        skill-only : utiliser aic-pilot pour audit général ou suivi transverse
   dev-plan     skill-only : utiliser aic-dev-plan pour structurer l'exécution multi-étapes
+  dev          préconditions et configuration d'aic-dev (développement autonome jusqu'à la PR) ;
+               ne lance rien : le run part du skill aic-dev après un go sur « Exécution : aic-dev »
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -768,6 +770,124 @@ Prochaine action minimale :
 EOF
 }
 
+# _dev_config_source <section> <key> [ENV_VAR] — d'où vient la valeur lue par
+# project_config_scalar (même précédence), pour l'afficher sans la recopier.
+_dev_config_source() {
+  local section="$1" key="$2" env_name="${3:-}"
+  if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
+    printf 'variable %s' "$env_name"
+  elif _config_file_has_key ".ai/project/config.yml" "$section" "$key"; then
+    printf '.ai/project/config.yml'
+  elif _config_file_has_key ".ai/config.yml" "$section" "$key"; then
+    printf '.ai/config.yml'
+  else
+    printf 'non configuré'
+  fi
+}
+
+# _dev_args_label <valeur> <section> <clé> <VAR> — « — » si absent, texte dédié si
+# explicitement vide (le cockpit n'applique alors pas ses variables AI_DEBATE_*_ARGS).
+_dev_args_label() {
+  if [[ -n "$1" ]]; then
+    printf '%s' "$1"
+  elif project_config_has "$2" "$3" "$4" "$repo_root"; then
+    printf '(vide explicite : le cockpit ignore ses variables AI_DEBATE_*_ARGS)'
+  else
+    printf '—'
+  fi
+}
+
+# run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
+# Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
+# cockpit est joignable ; rend toujours 0 (comme `ship`, pour le smoke).
+run_dev() (
+  cd "$repo_root"
+  # shellcheck source=_lib.sh
+  . "$script_dir/_lib.sh"
+  local cockpit codex_args claude_args max_turns pr_cmd provider cockpit_dir=""
+  local contract="" contract_line cockpit_line pr_line vcs_line verdict reason=""
+  cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$repo_root")"
+  codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$repo_root")"
+  claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$repo_root")"
+  max_turns="$(debate_max_turns "$repo_root")"
+  pr_cmd="$(project_config_scalar delivery pr_create_cmd "" "$repo_root")"
+  provider="$(vcs_provider)"
+
+  if [[ -n "$cockpit" ]]; then
+    case "$cockpit" in
+      "~"|"~/"*) cockpit_dir="$HOME${cockpit#\~}" ;;
+      /*)        cockpit_dir="$cockpit" ;;
+      *)         cockpit_dir="$repo_root/$cockpit" ;;
+    esac
+  fi
+
+  if [[ "$provider" == "git" ]]; then
+    vcs_line="git — OK"
+  else
+    vcs_line="$provider — ATTENTION : aic-dev exige git (branche et PR)"
+    reason="VCS $provider sans branche ni PR"
+  fi
+
+  if [[ -z "$cockpit" ]]; then
+    cockpit_line="non configuré (debate.cockpit_path ou AI_CONTEXT_DEBATE_COCKPIT)"
+    contract_line="non vérifié (cockpit non configuré)"
+    reason="${reason:-cockpit AI Debate non configuré}"
+  elif [[ ! -x "$cockpit_dir/bin/ai-debate" ]]; then
+    cockpit_line="ATTENTION : $cockpit_dir/bin/ai-debate introuvable ou non exécutable"
+    contract_line="non vérifié (cockpit injoignable)"
+    reason="${reason:-cockpit AI Debate injoignable}"
+  else
+    cockpit_line="OK ($cockpit_dir)"
+    contract="$(cd "$cockpit_dir" && "$cockpit_dir/bin/ai-debate" contract-version 2>/dev/null | head -1 || true)"
+    if [[ "$contract" == "ai-debate-contract 1" ]]; then
+      contract_line="OK ($contract)"
+    else
+      contract_line="ATTENTION : lu « ${contract:-rien} », attendu « ai-debate-contract 1 »"
+      reason="${reason:-contrat du cockpit incompatible}"
+    fi
+  fi
+
+  if [[ -n "$pr_cmd" ]]; then
+    pr_line="delivery.pr_create_cmd configuré : la PR est ouverte par cette commande"
+  else
+    pr_line="aucune commande configurée : branche poussée, fichier de description de PR prêt, ouverture par un humain"
+  fi
+
+  if [[ -z "$reason" ]]; then
+    verdict="Préconditions locales OK : \`Exécution : aic-dev\` proposable si la fiche est prête."
+  else
+    verdict="Préconditions locales non réunies : \`Exécution : en session (raison : $reason)\`."
+  fi
+
+  cat <<EOF
+## AIC Dev
+
+\`dev\` ne lance rien. Le run autonome part du skill \`aic-dev\` (procédure
+\`.ai/workflows/dev.md\`), après un \`go\` sur une proposition portant
+\`Exécution : aic-dev\`.
+
+Préconditions vérifiables ici :
+- VCS : $vcs_line
+- cockpit AI Debate : $cockpit_line
+- contrat du cockpit : $contract_line
+- ouverture de la PR : $pr_line
+
+Contrôlées par le skill au moment du run (rien n'est exécuté ici) :
+- fiche : \`check-feature-docs.sh --strict <scope/id>\` vert, phase spec ou implement, un seul scope, fiche présente dans la base d'intégration
+- sonde des agents : \`ai-debate run 0000 --probe-only --allow-real-agents\` avec les arguments d'agent ci-dessous, verte pour claude et codex
+
+Configuration lue :
+- debate.cockpit_path : ${cockpit:-—} ($(_dev_config_source debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT))
+- debate.codex_args : $(_dev_args_label "$codex_args" debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS) ($(_dev_config_source debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS))
+- debate.claude_args : $(_dev_args_label "$claude_args" debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS) ($(_dev_config_source debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS))
+- debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10)
+- delivery.pr_create_cmd : ${pr_cmd:-—}
+
+$verdict
+EOF
+  return 0
+)
+
 run_repair_copier_metadata() {
   cd "$repo_root"
   local apply="no"
@@ -968,6 +1088,7 @@ vérifiable : surfaces touchées, ordre des étapes, handoffs, contrats traversa
 checks par étape. Plan-only — aucun code, aucun commit.
 EOF
     ;;
+  dev)        run_dev "$@" ;;
   status)     run_status "$@" ;;
   diagnose)   run_diagnose "$@" ;;
   document-feature) run_document_feature "$@" ;;

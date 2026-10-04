@@ -30,11 +30,23 @@ l'enjeu, les options viables et leurs conséquences, puis une recommandation.
 L'accord reçu n'autorise ni un périmètre plus large ni un changement du modèle
 ou du niveau validé. Une autre configuration exige un nouvel accord.
 
+## Proposer un lot : la ligne `Exécution`
+
+Toute proposition de lancement d'un lot (fiche ou lot de fiches cadrés) porte, outre la cible, le dépôt, la branche et la sortie attendue, une ligne obligatoire :
+
+```text
+Exécution : aic-dev (autonome → PR par fiche)   |   en session (raison : …)
+```
+
+- `aic-dev` (procédure `.ai/workflows/dev.md`, skill `aic-dev`) est proposé quand les préconditions de cette procédure tiennent : `bash .ai/scripts/aic.sh dev` les liste et affiche la configuration lue. Sinon la ligne dit `en session` avec la raison nommée (fiche non prête, cockpit non configuré ou injoignable, sonde des agents rouge, VCS sans PR). La conversation reste le mode par défaut hors lot cadré.
+- Un `go` ou `OK` non ambigu sur une proposition `Exécution : aic-dev` vaut accord pour le déroulé complet de la procédure, **commit, push de la branche `aic/<scope>-<id>` et ouverture de la PR de ce run compris**. Il ne vaut jamais accord pour un merge, un push sur la branche d'intégration, un autre run ou un périmètre plus large. `go en session` ou `go autonome` renversent le défaut proposé.
+- Le `go` n'est jamais détecté lexicalement (ni hook, ni script) : il valide la proposition qui le précède, mode d'exécution compris. Sans proposition préalable portant la ligne `Exécution`, aucun `go` ne lance `aic-dev`.
+
 ## Toujours demander confirmation
 
 Confirmation explicite obligatoire avant :
 
-- `git commit`, `git push`, publication, release, merge.
+- `git commit`, `git push`, publication, release, merge. Seule exception : le `go` donné sur une proposition portant `Exécution : aic-dev` (section suivante) vaut accord pour le commit, le push de la branche du run et la PR de ce run ; jamais pour un merge.
 - Suppression destructive, reset, rewrite d'historique, migration de données.
 - Handoff cross-scope effectif après émission du bloc HANDOFF.
 - Changement de contrat public non demandé explicitement.

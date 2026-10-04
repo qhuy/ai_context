@@ -107,9 +107,9 @@ lui-même.
 ## Mots apparentés (renvoi rapide)
 
 - **`aic` / skills `aic-*`** : la surface utilisateur canonique (voir
-  README_AI_CONTEXT.md § Workflow quotidien) — dix intentions (`frame`,
+  README_AI_CONTEXT.md § Workflow quotidien) — onze intentions (`frame`,
   `pilot`, `status`, `diagnose`, `document-feature`, `review`, `ship`,
-  `dev-plan`, `onboard`) plus l'override conversationnel `aic`.
+  `dev-plan`, `dev`, `onboard`) plus l'override conversationnel `aic`.
 - **Workflow** (`.ai/workflows/*.md`) : une procédure interne partagée par
   Claude et Codex, jamais exposée directement à l'utilisateur — les skills
   `aic-*` la suivent en interne.

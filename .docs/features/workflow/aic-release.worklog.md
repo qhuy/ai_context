@@ -42,3 +42,7 @@
 - Intent : supprimer le faux placeholder détecté par `check-feature-docs --strict` dans une fiche `done`.
 - Correction : l'exemple inline `copier update <chemin>` est remis sur une seule ligne ; le check retire désormais correctement le code entre backticks avant de chercher les placeholders.
 - Validation : `check-feature-docs.sh --strict workflow/aic-release` PASS ; aucun changement runtime.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`copier.yml` : le message de fin liste le onzième skill `aic-dev`. Le processus de release, `aic-release.sh` et `RELEASE.md` ne changent pas ; les lignes CHANGELOG et MIGRATION de `aic-dev` sont proposées dans le worklog de `workflow/aic-dev-skill` pour la release v1.8.0.

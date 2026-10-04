@@ -266,3 +266,7 @@ HANDOFF
 ## 2026-09-24 — précision du rendu « Délégations »
 
 - `.ai/agent/response-style.md` § Transparence (+ miroir) : modèle et niveau de l'identité d'un agent écrits seulement s'ils sont connus. Fond porté par `workflow/subagent-contract` (précisions après revue croisée).
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`initiative-contract` (runtime et miroir template) gagne la section « Proposer un lot : la ligne `Exécution` » : toute proposition de lancement de lot porte `Exécution : aic-dev (…) | en session (raison : …)` ; un `go` sur `Exécution : aic-dev` vaut accord pour le commit, le push de la branche du run et la PR de ce run, jamais pour un merge ; le `go` n'est jamais détecté lexicalement. La liste « Toujours demander confirmation » renvoie à cette exception unique. Les autres règles (agir, proposer puis attendre, conflit règle/instruction) ne changent pas. Détail : `workflow/aic-dev-skill`.

@@ -154,13 +154,14 @@ modifier le workspace.
 | Une intention précise, avant d'écrire du code | `aic-frame` |
 | Un audit, plusieurs constats/bugs/décisions à ne pas oublier | `aic-pilot` |
 | Cadrage déjà posé, besoin de structurer l'exécution multi-étapes | `aic-dev-plan` |
+| Fiche cadrée à mener seule jusqu'à la PR, revue par débat (cockpit AI Debate configuré) | `aic-dev` |
 | La demande ou la tâche est floue, bloquée, contradictoire | `aic-diagnose` |
 | Où en est le travail (en cours, bloqué, stale) ? | `aic-status` |
 | Documenter, auditer ou clôturer une fiche feature | `aic-document-feature` |
 | Relire les risques du delta courant avant review/PR | `aic-review` |
 | Est-ce prêt à commit/PR ? | `aic-ship` |
 
-Détail des dix intentions et de leur surface CLI équivalente (Codex, agents
+Détail des onze intentions et de leur surface CLI équivalente (Codex, agents
 non hookés) : `README_AI_CONTEXT.md` § Workflow quotidien.
 
 `aic.sh frame-bootstrap` / `aic.sh frame-context` sont des alias historiques

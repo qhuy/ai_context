@@ -80,6 +80,16 @@ done
 
   printf '%s' "$focused_out" | grep -q 'Titre très détaillé' \
     || fail "un focus explicite n'affiche pas les titres utiles"
+
+  # Nudge aic-dev (workflow/aic-dev-skill) : une ligne, cockpit configuré, budget tenu.
+  nudge_out="$(AI_CONTEXT_DEBATE_COCKPIT=/cockpit-de-test bash .ai/scripts/pre-turn-reminder.sh)"
+  printf '%s' "$nudge_out" | grep -q 'Exécution : aic-dev' \
+    || fail "le nudge aic-dev est absent alors que le cockpit est configuré"
+  [[ "${#nudge_out}" -lt 3500 ]] \
+    || fail "le nudge aic-dev fait dépasser le budget du reminder : ${#nudge_out} caractères"
+  if printf '%s' "$default_out" | grep -q 'Exécution : aic-dev'; then
+    fail "le nudge aic-dev apparaît sans cockpit configuré"
+  fi
 )
 
 echo "✅ test-pre-turn-reminder-compact PASS"

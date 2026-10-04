@@ -152,3 +152,7 @@
 - Le scope runtime transmet la note de mise à jour v1.3.2 : correction des contrôles sur longues fiches, sans migration de données, de schéma, d'overlay ou de configuration.
 - `CHANGELOG.md` conserve v1.3.1 et documente ce PATCH séparé ; le tag existant reste immuable.
 - Les quatre consommateurs autorisés sont mis à jour après publication du nouveau tag ; l'authentification TFVC et la confiance des hooks restent des opérations distinctes.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`docs/upgrading.md` : le décompte des skills du namespace réservé passe de 10 à 11 (`aic-dev`). Le contrat de migration et de stabilité ne change pas : ajout rétro-compatible (MINOR), aucune action de migration pour les consommateurs.

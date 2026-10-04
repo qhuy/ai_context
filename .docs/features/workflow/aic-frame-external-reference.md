@@ -103,7 +103,7 @@ Cette fiche couvre le contrat de cadrage durable de `aic-frame`. Elle ne couvre 
 - Le cadrage peut recommander de ne pas créer de feature.
 - Si l'intention est vague, `aic-frame` doit poser toutes les questions nécessaires au cadrage, pas une seule question arbitraire.
 - Aucune feature n'est créée sans confirmation humaine explicite.
-- AI Debate reste externe : `ai_context` expose une sortie durable, il ne connaît pas ni n'importe les plans AI Debate.
+- AI Debate reste externe : `ai_context` expose une sortie durable, `aic-frame` ne connaît pas ni n'importe les plans AI Debate (depuis le 2026-10-04, `aic-dev` pilote le CLI versionné du cockpit comme dépendance optionnelle : voir Historique).
 - Le résultat durable doit être lisible par un humain sans contexte conversationnel complet.
 
 ## Décisions
@@ -344,6 +344,7 @@ Déploiement par mise à jour des workflows runtime et templates. Rollback par r
 
 ## Historique / décisions
 
+- 2026-10-04 : **décision qui inverse l'invariant « ai_context ne connaît pas AI Debate »** (Invariants, « AI Debate reste externe »). `workflow/aic-dev-skill` utilise désormais AI Debate comme **dépendance optionnelle**, par sa seule surface CLI versionnée (`ai-debate contract-version` = `ai-debate-contract 1`, `new`, `run`, `status --json`), désignée par `debate.cockpit_path` ; absente ou incompatible, la procédure `aic-dev` replie en session. Ce qui ne change pas : `aic-frame` n'importe ni les plans ni les workflows AI Debate, `execution_ref` garde son format, et aucune synchronisation automatique n'est introduite. L'invariant ne vaut plus que pour `aic-frame`.
 - 2026-09-23 : **reprise (réouverture puis re-clôture)** — pistes 2 et 3 issues de l'analyse des skills `mattpocock/skills` installés dans `fxp/sdk` (`codebase-design`, `domain-modeling`, `grilling`) : challenge lexical contre le glossaire métier avec anti-synonymes (chargement borné à la section Glossaire, sur signal lexical seulement, pour rester lean), règle « explorer le code avant de poser la question », critères cumulatifs d'ADR sur la route `adr` avec forme minimale portée par une frame. Écarté : dossier `.docs/adr/` (troisième registre de décisions, contraire à B0) ; chargement de `.ai/guardrails.md` entier (coût de contexte) — la seule section Glossaire est chargée systématiquement après revue adverse Codex (un déclenchement « sur terme métier » était circulaire : reconnaître l'alias exige le glossaire) ; le repli hors ADR distingue fiche existante et frame courante. Édition coordonnée avec `workflow/feature-id-naming-guard`, copropriétaire actif du même fichier (entrée dans son worklog).
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot `core/aic-review-application-skill`) : frame `2026-09-22-revue-smells-axes` produite par `aic-frame` (niveau `high`, route `feature`, scope `core`) puis rafraîchie après implémentation (`status: done`, evidence et `next_hint` alignés). Ligne dans la fiche, worklog scellé.
 - 2026-05-11 : création de la fiche pour rendre `aic-frame` durable, référençable et exploitable par un orchestrateur externe sans importer ses workflows.

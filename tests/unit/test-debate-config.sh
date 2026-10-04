@@ -1,0 +1,288 @@
+#!/bin/bash
+# test-debate-config.sh — configuration d'aic-dev (workflow/aic-dev-skill) :
+#   - project_config_scalar : précédence variable > .ai/project/config.yml > .ai/config.yml,
+#     variable vide = clé désactivée, valeurs entre guillemets ;
+#   - absent / explicitement vide : project_config_has, affichage de `aic.sh dev` ;
+#   - motif de secrets du diff (extrait de .ai/workflows/dev.md) ;
+#   - debate_max_turns : défaut 10, valeur invalide repliée ;
+#   - nudge du reminder : une ligne, seulement si le cockpit est configuré, robuste
+#     sans VCS ni stdin ;
+#   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version` ;
+#   - aucun chemin /Users/ dans les fichiers livrés par le template.
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-debate-config.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+failures="$tmp/failures"
+: > "$failures"
+fail_mark() { echo x >> "$failures"; }
+check() {
+  local label="$1" expected="$2" actual="$3"
+  if [[ "$actual" == "$expected" ]]; then
+    echo "  ✓ $label"
+  else
+    echo "  ✗ $label"
+    echo "      attendu : $expected"
+    echo "      obtenu  : $actual"
+    fail_mark
+  fi
+}
+contains() {
+  local label="$1" needle="$2" haystack="$3"
+  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+    echo "  ✓ $label"
+  else
+    echo "  ✗ $label (absent : $needle)"
+    fail_mark
+  fi
+}
+lacks() {
+  local label="$1" needle="$2" haystack="$3"
+  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+    echo "  ✗ $label (présent : $needle)"
+    fail_mark
+  else
+    echo "  ✓ $label"
+  fi
+}
+
+# ─── 1. project_config_scalar et debate_max_turns ───
+echo "[1/5] lecture de la configuration"
+fx="$tmp/cfg"
+mkdir -p "$fx/.ai/project"
+cat > "$fx/.ai/config.yml" <<'YAML'
+docs_root: ".docs"
+debate:
+  cockpit_path: "/base/cockpit"
+  codex_args: "-m base-model"
+  max_turns: 4
+YAML
+cat > "$fx/.ai/project/config.yml" <<'YAML'
+debate:
+  cockpit_path: "/projet/cockpit"
+  claude_args: "--model sonnet # pas un commentaire"
+  max_turns: 7
+delivery:
+  pr_create_cmd: 'gh pr create --title "$AIC_PR_TITLE"'
+YAML
+(
+  cd "$fx"
+  # shellcheck source=/dev/null
+  . "$source_root/.ai/scripts/_lib.sh"
+  unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS 2>/dev/null || true
+
+  check "le projet prime sur la config de base" "/projet/cockpit" \
+    "$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT .)"
+  check "repli sur .ai/config.yml quand le projet ne dit rien" "-m base-model" \
+    "$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS .)"
+  check "guillemets : # interne préservé" "--model sonnet # pas un commentaire" \
+    "$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS .)"
+  check "commande de PR entre guillemets simples" 'gh pr create --title "$AIC_PR_TITLE"' \
+    "$(project_config_scalar delivery pr_create_cmd "" .)"
+  check "clé absente : vide" "" "$(project_config_scalar delivery absent "" .)"
+  check "budget de tours lu (projet)" "7" "$(debate_max_turns .)"
+
+  export AI_CONTEXT_DEBATE_COCKPIT="/env/cockpit"
+  check "la variable prime sur les deux fichiers" "/env/cockpit" \
+    "$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT .)"
+  export AI_CONTEXT_DEBATE_COCKPIT=""
+  check "variable définie mais vide : clé désactivée" "" \
+    "$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT .)"
+  unset AI_CONTEXT_DEBATE_COCKPIT
+
+  # Absent ≠ explicitement vide.
+  project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS . \
+    && echo "  ✓ clé déclarée : définie" || { echo "  ✗ clé déclarée vue absente"; fail_mark; }
+  project_config_has debate absent_key AI_CONTEXT_DEBATE_ABSENT . \
+    && { echo "  ✗ clé absente vue définie"; fail_mark; } || echo "  ✓ clé absente : non définie"
+  export AI_CONTEXT_DEBATE_CODEX_ARGS=""
+  project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS . \
+    && echo "  ✓ variable définie mais vide : définie" || { echo "  ✗ variable vide vue absente"; fail_mark; }
+  unset AI_CONTEXT_DEBATE_CODEX_ARGS
+  mkdir -p "$fx/empty/.ai/project"
+  cp "$fx/.ai/config.yml" "$fx/empty/.ai/config.yml"
+  printf 'debate:\n  codex_args: ""\n' > "$fx/empty/.ai/project/config.yml"
+  project_config_has debate codex_args "" "$fx/empty" \
+    && echo "  ✓ clé vide dans le projet : définie" || { echo "  ✗ clé vide du projet vue absente"; fail_mark; }
+  check "clé vide du projet : pas de repli sur la valeur de base" "" \
+    "$(project_config_scalar debate codex_args "" "$fx/empty")"
+  check "la valeur de base reste lue quand le projet ne déclare pas la clé" "-m base-model" \
+    "$(project_config_scalar debate codex_args "" "$fx")"
+
+  cd "$tmp"
+  check "racine passée en argument, indépendante du répertoire courant" "/projet/cockpit" \
+    "$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$fx")"
+) || fail_mark
+
+for case_value in "|10" "abc|10" "0|10" "-3|10" "12|12"; do
+  value="${case_value%%|*}"
+  expected="${case_value##*|}"
+  d="$tmp/turns"
+  rm -rf "$d"; mkdir -p "$d/.ai"
+  [[ -z "$value" ]] || printf 'debate:\n  max_turns: %s\n' "$value" > "$d/.ai/config.yml"
+  actual="$(. "$source_root/.ai/scripts/_lib.sh"; debate_max_turns "$d")"
+  check "max_turns '${value:-absent}' => $expected" "$expected" "$actual"
+done
+
+# ─── 2. nudge du reminder ───
+echo "[2/5] nudge du reminder"
+rm="$tmp/reminder"
+mkdir -p "$rm/.ai/scripts" "$rm/.docs/features/back" "$rm/.ai/project"
+for script in _lib.sh build-feature-index.sh pre-turn-reminder.sh; do
+  cp "$source_root/.ai/scripts/$script" "$rm/.ai/scripts/$script"
+done
+cp "$source_root/.ai/reminder.md" "$rm/.ai/reminder.md"
+printf 'docs_root: ".docs"\nproject_id: "debate-nudge-test"\ncontext:\n  max_tokens_warn: 0\n' > "$rm/.ai/config.yml"
+cat > "$rm/.docs/features/back/une-fiche.md" <<'MD'
+---
+id: une-fiche
+scope: back
+title: Une fiche
+keywords: []
+status: active
+type: feature
+depends_on: []
+touches: []
+---
+MD
+(
+  cd "$rm"
+  bash .ai/scripts/build-feature-index.sh --write >/dev/null
+  out_none="$(bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
+  lacks "sans cockpit : pas de nudge" "Exécution : aic-dev" "$out_none"
+
+  printf 'debate:\n  cockpit_path: "/quelque/part"\n' > .ai/project/config.yml
+  out_cfg="$(bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
+  contains "cockpit configuré : nudge présent" "Exécution : aic-dev" "$out_cfg"
+  nudge_lines="$(printf '%s\n' "$out_cfg" | grep -c 'Exécution : aic-dev' || true)"
+  check "une seule ligne de nudge" "1" "$nudge_lines"
+  contains "le nudge apparaît aussi en JSON" "Exécution : aic-dev" \
+    "$(bash .ai/scripts/pre-turn-reminder.sh --format=json </dev/null)"
+  lacks "le reminder de base n'a pas changé (inventaire intact)" "aic-dev (…) | en session" "$out_none"
+
+  out_off="$(AI_CONTEXT_DEBATE_COCKPIT="" bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
+  lacks "variable vide : nudge désactivé malgré la config" "Exécution : aic-dev" "$out_off"
+  out_env="$(rm -f .ai/project/config.yml; AI_CONTEXT_DEBATE_COCKPIT="/env" bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
+  contains "variable seule : nudge présent" "Exécution : aic-dev" "$out_env"
+
+  # Robustesse : config illisible ou VCS absent ne cassent jamais le reminder.
+  printf 'debate: [pas du yaml\n\x01\n' > .ai/project/config.yml
+  bash .ai/scripts/pre-turn-reminder.sh </dev/null >/dev/null 2>&1 \
+    && echo "  ✓ config malformée : le reminder rend 0" \
+    || { echo "  ✗ config malformée : le reminder échoue"; exit 1; }
+  grep -q 'vcs_' .ai/scripts/pre-turn-reminder.sh \
+    && { echo "  ✗ le reminder appelle vcs_*"; exit 1; } \
+    || echo "  ✓ le reminder n'appelle aucune fonction vcs_*"
+) || fail_mark
+
+# ─── 3. route aic.sh dev ───
+echo "[3/5] route aic.sh dev"
+dv="$tmp/dev"
+mkdir -p "$dv/.ai/scripts" "$dv/.ai/project" "$tmp/cockpit/bin"
+for script in _lib.sh _vcs.sh aic.sh; do
+  cp "$source_root/.ai/scripts/$script" "$dv/.ai/scripts/$script"
+done
+printf 'docs_root: ".docs"\n' > "$dv/.ai/config.yml"
+git -C "$dv" init -q 2>/dev/null
+fake="$tmp/cockpit/bin/ai-debate"
+cat > "$fake" <<'SH'
+#!/bin/bash
+printf '%s\n' "$*" >> "$(dirname "$0")/calls.log"
+if [ "${1:-}" = "contract-version" ]; then
+  printf '%s\n' "${FAKE_CONTRACT:-ai-debate-contract 1}"
+  exit 0
+fi
+exit 99
+SH
+chmod +x "$fake"
+
+run_dev() { ( cd "$dv" && bash .ai/scripts/aic.sh dev "$@" ); }
+
+rc=0; out="$(run_dev)" || rc=$?
+check "sans cockpit : code 0" "0" "$rc"
+contains "sans cockpit : titre" "## AIC Dev" "$out"
+contains "sans cockpit : déclaré non configuré" "- cockpit AI Debate : non configuré" "$out"
+contains "sans cockpit : repli en session" "en session (raison : cockpit AI Debate non configuré)" "$out"
+contains "commande de PR absente : humain" "aucune commande configurée" "$out"
+
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m mon-modele"\n  max_turns: 6\ndelivery:\n  pr_create_cmd: "mon-outil pr"\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
+rm -f "$tmp/cockpit/bin/calls.log"
+rc=0; out="$(run_dev)" || rc=$?
+check "cockpit configuré : code 0" "0" "$rc"
+contains "contrat compatible lu" "- contrat du cockpit : OK (ai-debate-contract 1)" "$out"
+contains "cockpit joignable" "- cockpit AI Debate : OK ($tmp/cockpit)" "$out"
+contains "proposable" "proposable si la fiche est prête" "$out"
+contains "arguments d'agent affichés" "- debate.codex_args : -m mon-modele (.ai/project/config.yml)" "$out"
+contains "budget affiché" "- debate.max_turns : 6" "$out"
+contains "commande de PR affichée" "- delivery.pr_create_cmd : mon-outil pr" "$out"
+check "seul contract-version a été lancé" "contract-version" "$(cat "$tmp/cockpit/bin/calls.log")"
+
+rc=0; out="$(FAKE_CONTRACT='ai-debate-contract 2' run_dev)" || rc=$?
+check "contrat incompatible : code 0" "0" "$rc"
+contains "contrat incompatible signalé" "ATTENTION : lu « ai-debate-contract 2 »" "$out"
+contains "contrat incompatible : repli en session" "en session (raison : contrat du cockpit incompatible)" "$out"
+
+chmod -x "$fake"
+rc=0; out="$(run_dev)" || rc=$?
+check "cockpit injoignable : code 0" "0" "$rc"
+contains "cockpit injoignable signalé" "introuvable ou non exécutable" "$out"
+chmod +x "$fake"
+
+out="$(AI_CONTEXT_DEBATE_COCKPIT="" run_dev)"
+contains "variable vide : cockpit désactivé" "- cockpit AI Debate : non configuré" "$out"
+
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: ""\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
+out="$(run_dev)"
+contains "arguments explicitement vides signalés" "- debate.codex_args : (vide explicite" "$out"
+contains "arguments absents : tiret" "- debate.claude_args : — (non configuré)" "$out"
+
+help_out="$(cd "$dv" && bash .ai/scripts/aic.sh --help)"
+contains "aide : route dev listée" "  dev          préconditions" "$help_out"
+
+# ─── 4. motif de secrets de la procédure ───
+echo "[4/5] motif de secrets du diff (dev.md)"
+secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev.md" | head -1)"
+if [[ -z "$secret_re" ]]; then
+  echo "  ✗ SECRET_RE introuvable dans .ai/workflows/dev.md"; fail_mark
+else
+  scan() { printf '%s\n' "$1" | grep -EiI -e "$secret_re" >/dev/null; }
+  hit() { if scan "$2"; then echo "  ✓ détecté : $1"; else echo "  ✗ non détecté : $1"; fail_mark; fi; }
+  miss() { if scan "$2"; then echo "  ✗ faux positif : $1"; fail_mark; else echo "  ✓ ignoré : $1"; fi; }
+  hit "Bearer ajouté" '+curl -H "Authorization: Bearer abcdef0123456789abcdef"'
+  hit "Bearer supprimé" '-  headers = "Bearer abcdef0123456789abcdef"'
+  hit "sk-" '+key = sk-abcdefgh12345678'
+  hit "ghp_" '+GH=ghp_abcdefghijklmnopqrstuvwxyz0123'
+  hit "JWT" '+t = eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4'
+  hit "password: valeur" '+password: hunter2'
+  hit "token JSON" '+  "token": "abc123"'
+  hit "api_key=" '-api_key=zzz'
+  miss "prose Basic" '+Basic configuration of the page'
+  miss "task-based" '+a task-based approach'
+  miss "token sans valeur" '+token:'
+  miss "en-tête de diff" '+++ b/token-file.txt'
+  hit "ligne de contexte (transmise avec le diff)" ' password: hunter2'
+  hit "sortie de gate jointe au contexte" 'BASELINE: ok cmd=deploy --token=abc123secret'
+fi
+
+# ─── 5. aucun chemin local dans le template ───
+echo "[5/5] pas de chemin /Users/ dans les fichiers livrés"
+leaks=""
+for f in template/.ai/workflows/dev.md.jinja template/.ai/scripts/aic.sh.jinja \
+         template/.ai/scripts/_lib.sh.jinja template/.ai/scripts/pre-turn-reminder.sh.jinja \
+         template/.ai/agent/initiative-contract.md.jinja \
+         template/.claude/skills/aic-dev/SKILL.md.jinja template/.agents/skills/aic-dev/SKILL.md.jinja; do
+  if grep -q '/Users/' "$source_root/$f" 2>/dev/null; then leaks="$leaks $f"; fi
+done
+check "aucun /Users/ dans les fichiers du template" "" "$leaks"
+
+echo
+fails="$(wc -l < "$failures" | tr -d '[:space:]')"
+if [[ "$fails" -ne 0 ]]; then
+  echo "❌ test-debate-config : $fails échec(s)"
+  exit 1
+fi
+echo "✅ test-debate-config PASS"
