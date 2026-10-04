@@ -2,6 +2,42 @@
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-10-04
+
+> **MINOR.** La revue devient proportionnée au risque (le débat AI Debate n'est exigé que pour les
+> changements risqués) et `aic-dev` intègre les correctifs de son premier run réel. Migration légère :
+> voir MIGRATION.
+
+### Ajouté
+
+- **Revue proportionnée au risque (quality/review-depth-by-risk).** `review-level.sh` calcule
+  `trivial | standard | risky` depuis le delta, avec ses raisons : `risky` dès qu'un changement touche
+  une gate, un hook, l'outillage qui décide d'un `GO` ou d'un push, l'authentification, les droits, le
+  chiffrement, les secrets, une migration, un contrat déclaré par une fiche couvrante ou un chemin de
+  `review.risky_paths` ; les consignes d'agent sont au moins `standard`. Toute lecture impossible ou
+  ambiguë donne `REVIEW_LEVEL: error`, jamais un niveau par défaut. `check-review-evidence.sh` exige une
+  preuve du bon niveau (`insufficient` sinon, `--min-level` pour relever) ; `aic-dev`, `aic-ship` et
+  `aic-review` choisissent débat (risqué), passe adverse unique (standard) ou relecture en session
+  (trivial).
+- `check-baseline-regression.sh --reuse` : le résultat de la suite complète est mémorisé par empreinte
+  du delta et commande (`.ai/.baseline-results`, ignoré par git) au lieu d'être rejoué à chaque étape.
+- `aic-dev` : clés `debate.timeout_seconds` (défaut 900) et `debate.grid_version` (défaut 2).
+
+### Modifié
+
+- **`aic-dev` après son premier run réel (29 écarts relevés).** Arrêt pour décision humaine écrit hors du
+  dépôt (`<worktree>.run.d/decision-requise.md`), sans toucher au changement relu : la reprise continue
+  le même débat ; reprises par `--next` (agent indisponible) et `arbitrate` (décision humaine) ; gate
+  rejouée en `--staged` comme le commit ; sorties de gate et de suite jointes au débat dans un format
+  imposé (preuves reconnues par la grille v2 du cockpit) ; ronde de preuve ; scan de secrets hors du
+  dépôt avant tout export ; discussion exportée avec la preuve ; URL de la PR consignée après ouverture ;
+  réserves du juge en cases à cocher ; branche créée sans suivi d'amont ; extraits à exécuter sous bash.
+- `adverse-review.sh` écrit `level:` dans l'en-tête de preuve ; `delta-fingerprint.sh --list`.
+- `check-feature-freshness.sh` : le remède demande de tracer **chaque** fiche listée.
+- `_lib.sh` : lecteurs YAML qui retirent un commentaire seulement après un espace hors guillemets ;
+  formes en ligne de `doc.requires` signalées illisibles ; nouveaux `project_config_list`,
+  `_read_yaml_list`, `feature_doc_requires`.
+
 ## [1.8.0] — 2026-10-04
 
 > **MINOR.** Développement autonome d'une fiche cadrée jusqu'à la PR (skill `aic-dev`, 11e skill)
