@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.9.1] — 2026-10-04
+
+> **PATCH.** L'empreinte du delta et le niveau de revue fonctionnent quand les fiches sont gardées hors
+> du suivi git ; la non-régression ne réutilise plus de résultat dans ce mode. Aucune migration : voir
+> MIGRATION.
+
 ### Corrigé
 
 - **Contrôle de dérive du dépôt template (core/dogfood-runtime-sync).** La mémoire locale

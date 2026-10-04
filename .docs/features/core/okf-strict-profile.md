@@ -220,3 +220,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-07-03 — Clôture DONE de la Phase 0 core : `type` reste optionnel en warn-only, `migrate okf-type` est validé, le drift dogfood est propre et l'enforce vN+1 reste une suite dédiée.
 - 2026-10-04 (release v1.8.0) : section MIGRATION `v1.7 → v1.8` ajoutée (aucune migration de données ; `aic-ship` exige une preuve de revue, clés optionnelles `quality.full_test_cmd`, `debate.*`, `delivery.pr_create_cmd`).
 - 2026-10-04 (release v1.9.0) : section MIGRATION `v1.8 → v1.9` ajoutée (preuves sans `level:` = trivial ; `source: session` réservée au trivial ; `doc.requires` en ligne illisible).
+- 2026-10-04 (release v1.9.1) : section MIGRATION `v1.9 → v1.9.1` ajoutée (aucune migration ; `docs_root` non canonique et ignoré reste en erreur explicite).
