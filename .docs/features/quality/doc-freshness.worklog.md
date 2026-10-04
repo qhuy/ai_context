@@ -218,3 +218,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `QUALITY_GATE.md` : ligne « Profondeur de la revue » (`review-level.sh`, `insufficient`) dans le tableau auto/humain et NO-GO `insufficient` dans l'evidence. Aucun changement de la règle de fraîcheur.
+
+## 2026-10-04 — ai-context-check.yml : installation Windows de yq (quality/ci-windows-yq-install)
+
+- Seule la branche Windows de l’étape « install dependencies » change : `yq_windows_amd64.exe` (v4.44.3) est téléchargé, vérifié par empreinte SHA-256 épinglée, puis ajouté au `PATH` et à `GITHUB_PATH`. Sans effet sur cette fiche : les étapes `check-feature-freshness` (historique et diff PR strict) sont inchangées ; sur Windows, `yq` désormais présent permet à `build-feature-index.sh` d'utiliser son parseur `yq` au lieu du repli. Lecteurs vérifiés au tour 4 de la discussion ai-debate 0031.
