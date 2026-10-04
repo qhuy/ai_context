@@ -280,3 +280,4 @@ Déclenchement recommandé :
   restitution de la revue suit le contrat de restitution (synthèse d'abord,
   constats sourcés, clôture nette). Appliqué aux 4 surfaces review ; le contrat
   est porté par `workflow/agent-behavior`.
+- 2026-10-04 (traversée par `quality/review-evidence-gate`) : l'étape « reviewer adverse » du workflow `aic-review` (4 surfaces) indique où déposer la revue (`--out=<docs_root>/features/<scope>/<id>/review/…`) et la section « Déclenchement autonome » dit que `aic-ship` refuse `GO` sans preuve pour l'empreinte courante. Solde le HANDOFF « intégrer l'evidence de revue dans `aic-ship` et `feature-done` ». Ligne dans la fiche, worklog scellé.

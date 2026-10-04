@@ -173,6 +173,14 @@ echo "[0s3/28] tests unitaires (index Markdown progressifs + migration)"
 bash tests/unit/test-feature-markdown-indexes.sh
 echo
 
+echo "[0s4/28] tests unitaires (plancher qualité : empreinte du delta, preuve de revue, non-régression, lecture YAML)"
+bash tests/unit/test-delta-fingerprint.sh
+bash tests/unit/test-check-review-evidence.sh
+bash tests/unit/test-check-baseline-regression.sh
+bash tests/unit/test-read-yaml-scalar.sh
+bash tests/unit/test-adverse-review.sh
+echo
+
 echo "[0t/28] self-check benchmark agent (plumbing, sans agent)"
 bash tests/bench/run-bench.sh --self-check
 echo
@@ -415,6 +423,20 @@ if ! printf '%s' "$ship_out" | grep -q "## AIC Ship"; then
   echo "  ✗ aic.sh ship ne produit pas de rapport"
   exit 1
 fi
+if ! printf '%s' "$ship_out" | grep -q "^- revue du delta: REVIEW_EVIDENCE: "; then
+  echo "  ✗ aic.sh ship n'affiche pas l'état de la preuve de revue"
+  exit 1
+fi
+if ! printf '%s' "$ship_out" | grep -q "^- non-régression: BASELINE: skipped reason=quality.full_test_cmd-absent"; then
+  echo "  ✗ aic.sh ship n'affiche pas l'état de la non-régression (clé absente => skipped)"
+  exit 1
+fi
+for s in delta-fingerprint check-review-evidence check-baseline-regression; do
+  if [[ ! -x "$OUT/.ai/scripts/$s.sh" ]]; then
+    echo "  ✗ $s.sh absent ou non exécutable dans le scaffold"
+    exit 1
+  fi
+done
 product_status_empty=$( cd "$OUT" && bash .ai/scripts/aic.sh product-status )
 if ! printf '%s' "$product_status_empty" | grep -q "## Product Status"; then
   echo "  ✗ aic.sh product-status ne produit pas de rapport"

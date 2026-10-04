@@ -1,0 +1,183 @@
+#!/bin/bash
+# check-baseline-regression.sh — Distingue un rouge introduit d'un rouge préexistant.
+#
+# Rejoue la suite complète du projet sur la branche (worktree courant) puis, si
+# elle est rouge, sur la base (git worktree temporaire, supprimé en fin, y compris
+# sur SIGINT/SIGTERM/SIGHUP). La comparaison porte sur le résultat global de la
+# suite, pas test par test.
+#
+# La commande de suite complète est project-owned, jamais devinée :
+#   quality.full_test_cmd dans .ai/project/config.yml (prioritaire) ou .ai/config.yml,
+#   surchargée par AI_CONTEXT_FULL_TEST_CMD. La mettre entre guillemets dans le
+#   YAML : `full_test_cmd: 'dotnet test --no-restore'`. Elle doit se suffire à
+#   elle-même et restaurer ses dépendances : la base est un checkout neuf, sans
+#   fichiers ignorés ni dépendances installées. Une base qui n'a pas pu exécuter
+#   la suite (commande introuvable, worktree non créé, interruption) ne prouve
+#   rien : le verdict est `inconclusive`, jamais `preexisting`.
+#
+# Usage :
+#   bash .ai/scripts/check-baseline-regression.sh [--base=<ref>] [--plan]
+#
+# --base=<ref> : base de comparaison (défaut : origin/HEAD, origin/main, main,
+#                origin/master, master). La suite tourne sur le merge-base.
+# --plan       : n'exécute rien ; dit seulement si le contrôle est configuré.
+#
+# Sortie : première ligne de stdout, machine-lisible.
+#   BASELINE: ok reason=suite-verte
+#   BASELINE: preexisting reason=rouge-sur-base-et-branche base=<sha>
+#   BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=<sha>
+#   BASELINE: inconclusive reason=<…>   (bloquant : rien n'est prouvé)
+#   BASELINE: skipped reason=<quality.full_test_cmd-absent|provider-non-git|base-introuvable>
+#   BASELINE: planned base=<sha>        (--plan, contrôle configuré)
+# `inconclusive` : commande-introuvable-branche, base-non-creee, tmp-indisponible,
+# commande-introuvable-base, suite-interrompue-branche, suite-interrompue-base.
+# Les chemins des journaux de suite suivent (`branch_log=`, `base_log=`).
+# Code 1 pour `regression` et `inconclusive` ; 2 pour une erreur d'usage.
+# Sans commande configurée : `skipped`, jamais présenté comme vert.
+
+set -uo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh"
+
+base_ref=""
+plan=0
+for arg in "$@"; do
+  case "$arg" in
+    --base=*)  base_ref="${arg#*=}" ;;
+    --plan)    plan=1 ;;
+    -h|--help) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "check-baseline-regression.sh : argument inconnu '$arg'" >&2; exit 2 ;;
+  esac
+done
+
+skip() { echo "BASELINE: skipped reason=$1"; [[ -z "${2:-}" ]] || echo "$2" >&2; exit 0; }
+inconclusive() { echo "BASELINE: inconclusive reason=$1"; [[ -z "${2:-}" ]] || echo "$2" >&2; exit 1; }
+
+cmd="${AI_CONTEXT_FULL_TEST_CMD:-}"
+if [[ -z "$cmd" && -f ".ai/project/config.yml" ]]; then
+  cmd="$(_read_yaml_scalar quality full_test_cmd ".ai/project/config.yml")"
+fi
+if [[ -z "$cmd" ]]; then
+  cmd="$(_read_yaml_scalar quality full_test_cmd ".ai/config.yml")"
+fi
+[[ -n "$cmd" ]] || skip "quality.full_test_cmd-absent" \
+  "Poser quality.full_test_cmd dans .ai/project/config.yml pour activer le contrôle de non-régression."
+
+[[ "$(vcs_provider)" == "git" ]] || skip "provider-non-git" \
+  "Le contrôle compare deux états git ; provider '$(vcs_provider)'."
+
+if [[ -z "$base_ref" ]]; then
+  for candidate in "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main main origin/master master; do
+    [[ -n "$candidate" ]] || continue
+    if git rev-parse --verify -q "$candidate^{commit}" >/dev/null 2>&1; then base_ref="$candidate"; break; fi
+  done
+fi
+[[ -n "$base_ref" ]] && git rev-parse --verify -q "$base_ref^{commit}" >/dev/null 2>&1 \
+  || skip "base-introuvable" "Aucune base de comparaison : passer --base=<ref>."
+
+base_sha="$(git merge-base "$base_ref" HEAD 2>/dev/null || git rev-parse "$base_ref^{commit}")"
+
+if [[ "$plan" -eq 1 ]]; then
+  echo "BASELINE: planned base=$base_sha"
+  exit 0
+fi
+
+# Suite en arrière-plan + `wait` : bash 3.2 ne joue un piège de signal qu'après la
+# fin d'une commande au premier plan, ce qui laisserait le worktree en place.
+suite_pid=""
+tmp=""
+wt=""
+
+collect_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do collect_tree "$child"; done
+  printf '%s\n' "$1"
+}
+kill_suite() {
+  [[ -n "$suite_pid" ]] || return 0
+  local p
+  for p in $(collect_tree "$suite_pid"); do kill -TERM "$p" 2>/dev/null || true; done
+  wait "$suite_pid" 2>/dev/null || true
+  suite_pid=""
+}
+
+# Seul le worktree de base est supprimé ; les journaux survivent au script.
+cleanup() {
+  kill_suite
+  [[ -n "$wt" && -e "$wt" ]] || return 0
+  git worktree remove --force "$wt" >/dev/null 2>&1 || true
+  rm -rf "$wt"
+  git worktree prune >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'cleanup; trap - EXIT; exit 130' INT
+trap 'cleanup; trap - EXIT; exit 143' TERM
+trap 'cleanup; trap - EXIT; exit 129' HUP
+
+# run_suite <dossier> <journal> : code de sortie de la suite.
+run_suite() {
+  bash -c 'cd "$1" && exec bash -c "$2"' _ "$1" "$cmd" >"$2" 2>&1 </dev/null &
+  suite_pid=$!
+  local rc=0
+  wait "$suite_pid" || rc=$?
+  suite_pid=""
+  return "$rc"
+}
+# 126 (non exécutable), 127 (introuvable) et > 128 (tuée par un signal) : la
+# suite n'a pas réellement tourné jusqu'à un verdict.
+not_executed() { [[ "$1" -eq 126 || "$1" -eq 127 || "$1" -gt 128 ]]; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/baseline-regression.XXXXXX")" \
+  || inconclusive "tmp-indisponible" "mktemp a échoué."
+wt="$tmp/base"
+
+branch_log="$tmp/branch.log"
+run_suite "$PWD" "$branch_log"
+branch_rc=$?
+if [[ $branch_rc -eq 0 ]]; then
+  echo "BASELINE: ok reason=suite-verte"
+  echo "branch_log=$branch_log"
+  exit 0
+fi
+if not_executed "$branch_rc"; then
+  if [[ $branch_rc -eq 126 || $branch_rc -eq 127 ]]; then reason="commande-introuvable-branche"; else reason="suite-interrompue-branche"; fi
+  echo "BASELINE: inconclusive reason=$reason"
+  echo "branch_log=$branch_log"
+  tail -n 15 "$branch_log" >&2
+  exit 1
+fi
+
+# Sans hooks : le checkout temporaire ne doit pas déclencher post-checkout.
+if ! git -c core.hooksPath=/dev/null worktree add --detach "$wt" "$base_sha" >/dev/null 2>&1; then
+  echo "BASELINE: inconclusive reason=base-non-creee"
+  echo "branch_log=$branch_log"
+  echo "git worktree add a échoué pour $base_sha : la base n'a pas pu être rejouée." >&2
+  exit 1
+fi
+
+base_log="$tmp/base.log"
+run_suite "$wt" "$base_log"
+base_rc=$?
+
+echo "--- fin du journal branche (code $branch_rc) ---" >&2
+tail -n 15 "$branch_log" >&2
+# L'appelant cite les journaux dans la PR.
+if not_executed "$base_rc"; then
+  if [[ $base_rc -eq 126 || $base_rc -eq 127 ]]; then reason="commande-introuvable-base"; else reason="suite-interrompue-base"; fi
+  echo "BASELINE: inconclusive reason=$reason base=$base_sha"
+  echo "branch_log=$branch_log"
+  echo "base_log=$base_log"
+  exit 1
+fi
+if [[ $base_rc -eq 0 ]]; then
+  echo "BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=$base_sha"
+  echo "branch_log=$branch_log"
+  echo "base_log=$base_log"
+  exit 1
+fi
+echo "BASELINE: preexisting reason=rouge-sur-base-et-branche base=$base_sha"
+echo "branch_log=$branch_log"
+echo "base_log=$base_log"
+exit 0

@@ -271,3 +271,4 @@ raison et produit la revue en session, exactement comme avant cette feature.
   double fusionnée, pas de correction automatique). Faisabilité outillage
   prouvée : `codex exec review --uncommitted|--base|--commit` avec `-o` et `-s`,
   `claude -p` avec `--output-format`/`--permission-mode`/`--allowedTools`.
+- 2026-10-04 (traversée par `quality/review-evidence-gate`) : `adverse-review.sh` (+ miroir jinja) ajoute le champ `delta=` (empreinte du delta relu) entre `integrite=` et `out=`, et écrit un en-tête de preuve (`---` … `---`) en tête du fichier `--out` ; deux replis supplémentaires (`perimetre-indisponible`, `delta-vide`) si l'empreinte échoue ou ne porte que sur des preuves de revue. `test-adverse-review.sh` étendu sans affaiblir ses assertions. Ligne dans la fiche, worklog scellé.

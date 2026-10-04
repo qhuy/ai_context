@@ -11,7 +11,7 @@
 #        [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
 #
 # Sortie : première ligne de stdout, machine-lisible.
-#   ADVERSE_REVIEW: ok reviewer=<codex|claude> verdict=<…> integrite=<…> out=<fichier>
+#   ADVERSE_REVIEW: ok reviewer=<codex|claude> verdict=<…> integrite=<…> delta=<sha256:…> out=<fichier>
 #   ADVERSE_REVIEW: fallback reason=<raison> reviewer=none
 #
 # Le repli est un succès : code retour 0 dans les deux cas. Un code non nul est
@@ -39,6 +39,14 @@
 # signale que le dépôt a changé pendant la revue — reviewer, hooks de la
 # session hôte ou édition concurrente : le relevé ne peut pas les distinguer.
 # L'hôte doit le remonter à l'utilisateur et vérifier l'état du dépôt.
+#
+# `delta=` est l'empreinte du delta relu (delta-fingerprint.sh), calculée avant
+# la revue ; `inconnue` si le script d'empreinte est absent. Avec `--out`, le
+# fichier commence par un en-tête de preuve (`---`, delta/base/head/reviewer/
+# verdict/source/mode, `---`) puis la revue : c'est la preuve que lit
+# check-review-evidence.sh. Pour qu'elle vive avec sa fiche, viser
+# `<docs_root>/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 car. de l'empreinte>.md`
+# (dossier à créer par l'appelant).
 #
 # Opt-out : AI_CONTEXT_ADVERSE_REVIEW=0
 # Debug   : AI_CONTEXT_DEBUG=1
@@ -166,6 +174,29 @@ case "$SCOPE_MODE" in
 esac
 
 [ -n "$CHANGED" ] || fallback "delta-vide" "Aucun fichier dans le périmètre demandé."
+
+# --- Empreinte du delta relu -------------------------------------------------
+# Calculée avant la revue : si le delta bouge pendant qu'elle tourne, la preuve
+# porte l'empreinte relue et sera jugée périmée, jamais l'inverse.
+delta_fingerprint() {
+  case "$SCOPE_MODE" in
+    staged) bash "$SCRIPT_DIR/delta-fingerprint.sh" --staged ;;
+    range)  bash "$SCRIPT_DIR/delta-fingerprint.sh" "--base=$BASE" "--head=$HEAD_REF" ;;
+    *)      bash "$SCRIPT_DIR/delta-fingerprint.sh" ;;
+  esac
+}
+
+DELTA="inconnue"
+if [ -f "$SCRIPT_DIR/delta-fingerprint.sh" ]; then
+  DELTA="$(delta_fingerprint 2>/dev/null)" || fallback "perimetre-indisponible" \
+    "L'empreinte du delta n'a pas pu être calculée avec le provider '$PROVIDER'."
+  [ "$DELTA" != "DELTA: empty" ] || fallback "delta-vide" \
+    "Le périmètre ne contient que des preuves de revue : rien à relire."
+  case "$DELTA" in
+    sha256:*) ;;
+    *) fallback "perimetre-indisponible" "Sortie inattendue de delta-fingerprint.sh : $DELTA" ;;
+  esac
+fi
 
 # --- Empreinte worktree + index --------------------------------------------
 # Le sandbox du reviewer est la garantie ; ceci est le filet de contrôle.
@@ -385,14 +416,31 @@ fi
 if [ -n "$OUT" ]; then
   # Garde explicite : sous `set -e`, un `--out` inaccessible tuerait le script
   # avant la ligne ADVERSE_REVIEW, laissant l'appelant sans marqueur.
-  cp "$WORK_OUT" "$OUT" || {
+  # Le fichier est une preuve de revue : en-tête machine, puis la revue.
+  {
+    printf -- '---\n'
+    printf 'delta: %s\n' "$DELTA"
+    printf 'base: %s\n' "$BASE"
+    printf 'head: %s\n' "$HEAD_REF"
+    printf 'reviewer: %s\n' "$ADVERSE"
+    printf 'verdict: %s\n' "$VERDICT"
+    printf 'source: adverse-review\n'
+    printf 'mode: %s\n' "$SCOPE_MODE"
+    printf -- '---\n'
+    cat "$WORK_OUT"
+  } > "$OUT" 2>/dev/null || {
     echo "adverse-review.sh : destination --out inaccessible ($OUT). Revue disponible dans $WORK_OUT." >&2
     exit 2
   }
-  cp "$LOG" "${OUT}.log" 2>/dev/null || true
+  # Pas de journal à côté d'une preuve de revue (`…/review/<nom>.md`) : il entrerait
+  # dans le delta et périmerait la revue qu'il accompagne.
+  case "$OUT" in
+    */review/*.md) ;;
+    *) cp "$LOG" "${OUT}.log" 2>/dev/null || true ;;
+  esac
 else
   OUT="$WORK_OUT"
   trap - EXIT
 fi
 
-echo "ADVERSE_REVIEW: ok reviewer=$ADVERSE verdict=$VERDICT integrite=$INTEGRITE out=$OUT"
+echo "ADVERSE_REVIEW: ok reviewer=$ADVERSE verdict=$VERDICT integrite=$INTEGRITE delta=$DELTA out=$OUT"

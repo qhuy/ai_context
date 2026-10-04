@@ -186,3 +186,4 @@ keywords:
 ### 2026-09-17 — Capacités techniques
 
 L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le tableau des fiches est transmis à jq via stdin pour respecter la limite Windows des arguments, sans changer l’enveloppe ni schema_version=1.
+- 2026-10-04 (traversée par `quality/review-evidence-gate`) : `tests/smoke-test.sh` gagne le bloc [0s4/28] et des assertions sur le rapport `aic.sh ship` ; aucun changement de l'index de features ni de son cache. Ligne dans la fiche, worklog scellé.

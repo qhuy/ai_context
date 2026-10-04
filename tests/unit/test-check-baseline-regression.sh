@@ -1,0 +1,179 @@
+#!/bin/bash
+# Contrat check-baseline-regression.sh : rouge introduit (regression, bloquant),
+# rouge hérité (preexisting), vert (ok), non configuré (skipped, jamais vert) ;
+# le worktree temporaire de la base est supprimé en fin de course.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+SCRIPT="$PWD/.ai/scripts/check-baseline-regression.sh"
+
+fails=0
+check() {
+  local label="$1" expected="$2" actual="$3"
+  if [ "$actual" = "$expected" ]; then
+    echo "  ✓ $label"
+  else
+    echo "  ✗ $label"
+    echo "      attendu : $expected"
+    echo "      obtenu  : $actual"
+    fails=$((fails + 1))
+  fi
+}
+word() { printf '%s\n' "$1" | head -1 | sed -n 's/^BASELINE: \([a-z]*\).*/\1/p'; }
+reason() { printf '%s\n' "$1" | head -1 | sed -n 's/.*reason=\([^ ]*\).*/\1/p'; }
+run() { RC=0; OUT="$(bash "$SCRIPT" "$@" 2>/dev/null)" || RC=$?; }
+
+tmp="$(mktemp -d /tmp/aic-baseline-XXXXXX)"
+trap 'rm -rf "$tmp"' EXIT
+
+git init -q "$tmp/repo"
+cd "$tmp/repo"
+git config user.email test@example.com
+git config user.name test
+git checkout -q -b main 2>/dev/null || true
+printf 'sain\n' > code.txt
+git add code.txt
+git commit -qm init
+git checkout -q -b feature
+
+unset AI_CONTEXT_FULL_TEST_CMD
+
+# --- Non configuré -------------------------------------------------------------
+run
+check "sans commande : skipped" "skipped" "$(word "$OUT")"
+check "sans commande : raison nommée" "quality.full_test_cmd-absent" "$(reason "$OUT")"
+check "sans commande : code 0 (jamais présenté comme vert)" "0" "$RC"
+
+# --- Provider / base ---------------------------------------------------------------
+export AI_CONTEXT_FULL_TEST_CMD='true'
+RC=0; OUT="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" 2>/dev/null)" || RC=$?
+check "hors git : skipped provider-non-git" "provider-non-git" "$(reason "$OUT")"
+run --base=inexistante
+check "base inconnue : skipped base-introuvable" "base-introuvable" "$(reason "$OUT")"
+rc=0; bash "$SCRIPT" --inconnu >/dev/null 2>&1 || rc=$?
+check "option inconnue : code 2" "2" "$rc"
+
+# --- Vert -------------------------------------------------------------------------
+run
+check "suite verte : ok" "ok" "$(word "$OUT")"
+check "suite verte : code 0" "0" "$RC"
+
+# --- Plan : rien n'est exécuté -----------------------------------------------------------
+export AI_CONTEXT_FULL_TEST_CMD='touch a-tourne'
+run --plan
+check "--plan : planned" "planned" "$(word "$OUT")"
+check "--plan : n'exécute pas la suite" "absent" "$([ -e a-tourne ] && echo present || echo absent)"
+unset AI_CONTEXT_FULL_TEST_CMD
+
+# --- Commande lue dans la config project-owned, prioritaire ----------------------------------
+mkdir -p .ai/project
+printf 'quality:\n  full_test_cmd: '"'"'false'"'"'\n' > .ai/project/config.yml
+printf 'quality:\n  full_test_cmd: true\n' > .ai/config.yml
+run
+check "config projet prioritaire : suite rouge des deux côtés = preexisting" "preexisting" "$(word "$OUT")"
+rm .ai/project/config.yml
+run
+check "config de base utilisée en l'absence d'override" "ok" "$(word "$OUT")"
+rm -rf .ai
+
+# --- Régression : vert sur la base, rouge sur la branche -----------------------------------------
+export AI_CONTEXT_FULL_TEST_CMD='test ! -f casse.txt'
+printf 'regression\n' > casse.txt
+run
+check "rouge seulement sur la branche (non suivi) : regression" "regression" "$(word "$OUT")"
+check "regression : code 1" "1" "$RC"
+check "regression : base nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'base=[0-9a-f]\{40\}')"
+check "regression : journaux rendus" "2" "$(printf '%s\n' "$OUT" | grep -c '^\(branch\|base\)_log=')"
+git add casse.txt; git commit -qm "casse"
+run
+check "rouge commité sur la branche : regression" "regression" "$(word "$OUT")"
+run --base=main
+check "--base explicite : regression" "regression" "$(word "$OUT")"
+
+# --- Rouge hérité ---------------------------------------------------------------------------------
+git checkout -q main
+printf 'herite\n' > casse.txt; git add casse.txt; git commit -qm "rouge sur main"
+git checkout -q feature
+git reset -q --hard main
+printf 'travail de la branche\n' > travail.txt; git add travail.txt; git commit -qm "travail"
+run
+check "rouge sur la base et la branche : preexisting" "preexisting" "$(word "$OUT")"
+check "preexisting : code 0" "0" "$RC"
+
+# --- Base non rejouable : inconclusive, jamais preexisting ------------------------------------------
+printf 'regression\n' > marque.txt
+export AI_CONTEXT_FULL_TEST_CMD='if [ -f marque.txt ]; then exit 1; else exit 127; fi'
+run
+check "commande introuvable sur la base : inconclusive" "inconclusive" "$(word "$OUT")"
+check "inconclusive base : raison nommée" "commande-introuvable-base" "$(reason "$OUT")"
+check "inconclusive base : bloquant (code 1)" "1" "$RC"
+export AI_CONTEXT_FULL_TEST_CMD='commande-qui-n-existe-pas-xyz'
+run
+check "commande introuvable sur la branche : inconclusive" "commande-introuvable-branche" "$(reason "$OUT")"
+check "inconclusive branche : code 1" "1" "$RC"
+export AI_CONTEXT_FULL_TEST_CMD='if [ -f marque.txt ]; then exit 1; else kill -9 $$; fi'
+run
+check "suite tuée par un signal sur la base : inconclusive" "suite-interrompue-base" "$(reason "$OUT")"
+export AI_CONTEXT_FULL_TEST_CMD='test ! -f marque.txt'
+run
+check "suite bien exécutée des deux côtés : regression (contrôle)" "regression" "$(word "$OUT")"
+
+# worktree de base impossible à créer (faux git qui refuse `worktree add`)
+vrai_git="$(command -v git)"
+mkdir -p "$tmp/fauxgit"
+cat > "$tmp/fauxgit/git" <<FAUXGIT
+#!/bin/bash
+case "\$*" in *"worktree add"*) exit 1 ;; esac
+exec "$vrai_git" "\$@"
+FAUXGIT
+chmod +x "$tmp/fauxgit/git"
+RC=0; OUT="$(PATH="$tmp/fauxgit:$PATH" bash "$SCRIPT" 2>/dev/null)" || RC=$?
+check "worktree de base non créé : inconclusive" "base-non-creee" "$(reason "$OUT")"
+check "worktree de base non créé : code 1" "1" "$RC"
+rm -rf "$tmp/fauxgit"
+RC=0; OUT="$(TMPDIR=/repertoire/inexistant bash "$SCRIPT" 2>/dev/null)" || RC=$?
+check "répertoire temporaire indisponible : inconclusive" "tmp-indisponible" "$(reason "$OUT")"
+check "répertoire temporaire indisponible : code 1" "1" "$RC"
+
+# --- Aucun hook git sur le checkout temporaire ------------------------------------------------------------
+printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$tmp" > .git/hooks/post-checkout
+chmod +x .git/hooks/post-checkout
+rm -f "$tmp/hook-ran"
+run
+check "post-checkout non déclenché par le worktree de base" "absent" "$([ -e "$tmp/hook-ran" ] && echo present || echo absent)"
+rm -f .git/hooks/post-checkout
+
+# --- Signal pendant la suite de base : worktree et suite nettoyés -------------------------------------------
+export AI_CONTEXT_FULL_TEST_CMD='if [ -f marque.txt ]; then exit 1; fi; echo $$ > "'"$tmp"'/suite.pid"; sleep 60'
+for sig in TERM INT; do
+  rm -f "$tmp/suite.pid"
+  bash "$SCRIPT" >/dev/null 2>&1 &
+  script_pid=$!
+  tries=0
+  while [ ! -s "$tmp/suite.pid" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
+  check "SIG$sig : la suite de base tourne" "oui" "$([ -s "$tmp/suite.pid" ] && echo oui || echo non)"
+  kill -"$sig" "$script_pid" 2>/dev/null || true
+  wait "$script_pid" 2>/dev/null || true
+  suite_pid="$(cat "$tmp/suite.pid" 2>/dev/null || true)"
+  [ -n "$suite_pid" ] || suite_pid=999999999
+  check "SIG$sig : worktree de base supprimé" "1" "$(git worktree list | wc -l | tr -d ' ')"
+  check "SIG$sig : suite de base arrêtée" "mort" "$(kill -0 "$suite_pid" 2>/dev/null && echo vivant || echo mort)"
+  kill -KILL "$suite_pid" 2>/dev/null || true
+done
+git worktree prune
+unset AI_CONTEXT_FULL_TEST_CMD
+rm -f marque.txt
+
+# --- Nettoyage du worktree de base ---------------------------------------------------------------------
+check "worktree de base supprimé" "1" "$(git worktree list | wc -l | tr -d ' ')"
+check "aucune branche ou worktree résiduel" "1" "$(git worktree list --porcelain | grep -c '^worktree ')"
+
+cd - >/dev/null
+echo
+if [ "$fails" -eq 0 ]; then
+  echo "✅ test-check-baseline-regression : PASS"
+else
+  echo "❌ test-check-baseline-regression : $fails assertion(s) en échec"
+  exit 1
+fi

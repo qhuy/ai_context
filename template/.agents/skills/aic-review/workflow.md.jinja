@@ -31,6 +31,12 @@ une revue applicative métier quand le delta touche du code produit.
      l'utilisateur que le dépôt a changé pendant la revue.
    - `ADVERSE_REVIEW: fallback` : faire la revue en session et annoncer le repli
      en une ligne avec sa raison.
+   Pour que la revue vaille preuve auprès d'`aic-ship`, la déposer dans le
+   dossier de la fiche : créer `{{ docs_root }}/features/<scope>/<id>/review/` puis
+   ajouter `--out={{ docs_root }}/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 premiers
+   caractères de l'empreinte>.md`, l'empreinte étant celle que rend
+   `bash .ai/scripts/delta-fingerprint.sh [--staged]`. La ligne `ok` porte
+   `delta=` ; `aic-ship` refuse `GO` si la preuve ne correspond plus au delta.
    Détail du contrat : section « Reviewer adverse » de
    `.ai/review/application-review.md`.
 9. Charger seulement les modules `.ai/review/*` pertinents selon
@@ -42,8 +48,8 @@ une revue applicative métier quand le delta touche du code produit.
 
 - L'agent peut lancer `aic-review` quand un delta applicatif est prêt à passer en
   `review` ou touche une surface risquée.
-- Avant `aic-ship`, une revue applicative récente est attendue pour tout
-  changement applicatif non trivial.
+- Avant `aic-ship`, une revue du delta exact est exigée : `aic-ship` refuse `GO`
+  sans preuve déposée pour l'empreinte courante (`check-review-evidence.sh`).
 - Ne jamais déclencher cette revue depuis le hook `Stop`.
 
 ## Format

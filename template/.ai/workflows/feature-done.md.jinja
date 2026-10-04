@@ -18,13 +18,14 @@
 3. Lire la fiche et le worklog en entier.
 
 ### Phase 2 — Quality gate
-Appliquer `.ai/workflows/quality-gate.md` avec `<scope/id>`. Verdict NO-GO → STOP, transférer les actions à l'utilisateur.
+Appliquer `.ai/workflows/quality-gate.md` avec `<scope/id>`, **sauf** le contrôle de la preuve de revue (Phase 3 bis du gate), reporté à la Phase 5 ci-dessous : la Phase 4 change le frontmatter, donc le delta, et périmerait une preuve vérifiée trop tôt. Verdict NO-GO → STOP, transférer les actions à l'utilisateur.
 
 ### Phase 3 — Evidence
 Demander à l'utilisateur (ou lire depuis le worklog récent) :
 - Build : commande + résultat (✅ pass)
 - Tests : commande + résultat (✅ pass)
 - Doc impact : fiche à jour, sections `Contrats` et `Comportement attendu` remplies
+- Non-régression : `bash .ai/scripts/check-baseline-regression.sh` → `ok`, `preexisting` (rouge hérité, à nommer) ou `skipped` (raison à citer : suite non configurée). `regression` ou `inconclusive` → STOP.
 
 Si une evidence manque → STOP.
 
@@ -39,7 +40,15 @@ progress:
   updated: <YYYY-MM-DD>
 ```
 
-### Phase 5 — Scellage worklog
+### Phase 5 — Preuve de revue du delta
+Après la Phase 4 (le delta contient désormais le frontmatter `done`) et **avant** le scellage :
+```bash
+bash .ai/scripts/check-review-evidence.sh <scope/id> --require-delta
+```
+Delta non commité complet (mode par défaut, **sans** `--staged`) : la Phase 4 a modifié la fiche sans l'indexer, et un index vide donnerait un faux `ok`. `--require-delta` transforme un delta vide en `missing reason=delta-vide-interdit`.
+`REVIEW_EVIDENCE: ok` (revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`) → continuer. `missing` (dont `delta-vide-interdit`), `stale`, `blocked`, `invalid` ou `error` → STOP, action : relancer `aic-review` sur le delta courant (frontmatter `done` compris), déposer la preuve, puis relancer ce contrôle. Les worklogs sont exclus de l'empreinte : le scellage de la Phase 6 ne la périme pas, et `aic-ship` reste valide ensuite.
+
+### Phase 6 — Scellage worklog
 Ajouter l'entrée **finale** :
 ```
 ## <YYYY-MM-DD HH:MM> — DONE
@@ -47,6 +56,8 @@ Ajouter l'entrée **finale** :
 ### Evidence
 - Build : <command> ✅
 - Tests : <command> ✅ (<N> passed)
+- Revue du delta : <fichier de preuve cité par check-review-evidence.sh> (<reviewer>, <verdict>)
+- Non-régression : <ok | preexisting | skipped + raison>
 
 ### Résumé livré
 - <2-4 bullets du scope final>
@@ -57,7 +68,7 @@ feat(<scope>): <titre court>
 (Respecte Conventional Commits — {{ 'fr' if commit_language == 'fr' else 'en' }}.)
 ```
 
-### Phase 6 — Rebuild + suggestion commit
+### Phase 7 — Rebuild + suggestion commit
 ```bash
 bash .ai/scripts/build-feature-index.sh --write
 bash .ai/scripts/check-features.sh
@@ -69,6 +80,7 @@ Afficher à l'utilisateur la commande `git commit` prête, **sans l'exécuter** 
 ## NON-NEGOTIABLE RULES
 
 - Pas de `status: done` sans evidence build+tests. Jamais.
+- Pas de `status: done` sans preuve de revue valide pour le delta courant (`check-review-evidence.sh`). Jamais.
 - Pas de `status: done` sans `check-feature-docs.sh --strict <scope>/<id>` vert. Jamais.
 - Une feature `done` ne doit plus apparaître dans `.ai/workflows/feature-resume.md` (c'est le but du filtre par status v0.6).
 - Le worklog est **scellé** : aucune entrée ultérieure dans ce worklog. Si la feature doit repartir → `.ai/workflows/feature-update.md` la repasse en `status: active` + nouvelle phase (cas rare, à documenter explicitement dans le worklog). Les hooks `auto-worklog` ne journalisent pas une fiche `done` ; procédure de réouverture : `feature-update.md` § Réouverture.

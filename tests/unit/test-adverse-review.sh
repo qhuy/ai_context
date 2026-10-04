@@ -282,6 +282,23 @@ if [ -f "$pidfile2" ]; then
   kill -KILL "$sourd" 2>/dev/null || true
 fi
 
+# Empreinte du delta relu et en-tête de preuve (quality/review-evidence-gate) :
+# `delta=` s'insère avant `out=`, qui reste le dernier champ ; le fichier --out
+# commence par l'en-tête machine puis la revue.
+fp_avant="$(bash "$(dirname "$SCRIPT")/delta-fingerprint.sh")"
+out="$(bash "$SCRIPT" --adverse=claude --out="$tmp/preuve.md" 2>/dev/null)"
+check "delta= : empreinte du delta relu" "delta=$fp_avant" "$(echo "$out" | sed -n 's/.* \(delta=[^ ]*\) out=.*/\1/p')"
+check "out= reste le dernier champ" "out=$tmp/preuve.md" "$(echo "$out" | awk '{print $NF}')"
+check "preuve : délimiteur d'ouverture" "---" "$(sed -n '1p' "$tmp/preuve.md")"
+check "preuve : empreinte" "delta: $fp_avant" "$(sed -n '2p' "$tmp/preuve.md")"
+check "preuve : reviewer" "reviewer: claude" "$(grep -m1 '^reviewer:' "$tmp/preuve.md")"
+check "preuve : verdict" "verdict: go" "$(grep -m1 '^verdict:' "$tmp/preuve.md")"
+check "preuve : source" "source: adverse-review" "$(grep -m1 '^source:' "$tmp/preuve.md")"
+check "preuve : la revue suit l'en-tête" "VERDICT: go" "$(tail -1 "$tmp/preuve.md")"
+out="$(bash "$SCRIPT" --adverse=claude 2>/dev/null)"
+check "sans --out : la revue brute n'a pas d'en-tête" "1" "$(head -1 "$(echo "$out" | awk '{print $NF}' | sed 's/^out=//')" | grep -vc '^---$')"
+check "sans --out : delta= présent" "1" "$(echo "$out" | grep -c ' delta=sha256:[0-9a-f]\{64\} out=')"
+
 # Destination interne au dépôt : ne doit pas déclencher de faux positif.
 out="$(bash "$SCRIPT" --adverse=claude --out="rapport-revue.md" 2>/dev/null)"
 check "sortie dans le dépôt : acceptée" "" "$(reason_of "$out")"

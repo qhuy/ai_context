@@ -1,0 +1,224 @@
+#!/bin/bash
+# Contrat delta-fingerprint.sh : empreinte stable, sensible à un octet, par mode
+# (non commité, staged, plage, TFVC) ; les preuves de revue n'y entrent pas.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+SCRIPT="$PWD/.ai/scripts/delta-fingerprint.sh"
+
+fails=0
+check() {
+  local label="$1" expected="$2" actual="$3"
+  if [ "$actual" = "$expected" ]; then
+    echo "  ✓ $label"
+  else
+    echo "  ✗ $label"
+    echo "      attendu : $expected"
+    echo "      obtenu  : $actual"
+    fails=$((fails + 1))
+  fi
+}
+differ() {
+  local label="$1" a="$2" b="$3"
+  if [ "$a" != "$b" ]; then
+    echo "  ✓ $label"
+  else
+    echo "  ✗ $label (empreintes identiques : $a)"
+    fails=$((fails + 1))
+  fi
+}
+fp() { bash "$SCRIPT" "$@" 2>/dev/null; }
+
+tmp="$(mktemp -d /tmp/aic-delta-fp-XXXXXX)"
+trap 'rm -rf "$tmp"' EXIT
+
+# --- Usage -------------------------------------------------------------------
+rc=0; bash "$SCRIPT" --inconnu >/dev/null 2>&1 || rc=$?
+check "argument inconnu : erreur d'usage" "2" "$rc"
+rc=0; bash "$SCRIPT" --base=a >/dev/null 2>&1 || rc=$?
+check "--base sans --head : erreur d'usage" "2" "$rc"
+
+# --- Dépôt sans commit : non suivi seulement ---------------------------------
+git init -q "$tmp/repo"
+cd "$tmp/repo"
+git config user.email test@example.com
+git config user.name test
+check "dépôt vierge sans fichier : delta vide" "DELTA: empty" "$(fp)"
+printf 'a\n' > nouveau.txt
+sans_head="$(fp)"
+case "$sans_head" in sha256:*) echo "  ✓ dépôt sans commit : empreinte rendue" ;; *) echo "  ✗ dépôt sans commit : $sans_head"; fails=$((fails + 1)) ;; esac
+rm nouveau.txt
+
+# --- Modification à taille égale dans la même seconde (racy git) ---------------
+# Un index temporaire copié sans son horodatage rendrait ce delta invisible.
+for i in 1 2 3 4 5; do
+  printf 'aaaa%s\n' "$i" > racy.txt
+  git add racy.txt; git commit -qm "racy $i"
+  printf 'bbbb%s\n' "$i" > racy.txt
+  racy="$(fp)"
+  case "$racy" in sha256:*) ;; *) echo "  ✗ racy git (tour $i) : delta vu vide ($racy)"; fails=$((fails + 1)) ;; esac
+done
+echo "  ✓ racy git : cinq modifications à taille égale toutes vues"
+git rm -qf racy.txt; git commit -qm "fin racy"
+
+# --- Delta non commité --------------------------------------------------------
+printf 'contenu initial\n' > suivi.txt
+git add suivi.txt
+git commit -qm init
+check "arbre propre : delta vide" "DELTA: empty" "$(fp)"
+check "arbre propre --staged : delta vide" "DELTA: empty" "$(fp --staged)"
+
+printf 'modifie\n' > suivi.txt
+f1="$(fp)"
+case "$f1" in sha256:????????????????????????????????????????????????????????????????) echo "  ✓ format sha256:<64 hex>" ;; *) echo "  ✗ format inattendu : $f1"; fails=$((fails + 1)) ;; esac
+check "empreinte stable d'un appel à l'autre" "$f1" "$(fp)"
+printf 'modifiE\n' > suivi.txt
+differ "un octet modifié change l'empreinte" "$f1" "$(fp)"
+
+printf 'modifie\n' > suivi.txt
+printf 'non suivi\n' > extra.txt
+f2="$(fp)"
+differ "un fichier non suivi change l'empreinte" "$f1" "$f2"
+printf 'non suiv1\n' > extra.txt
+differ "le contenu d'un fichier non suivi compte" "$f2" "$(fp)"
+printf 'non suivi\n' > extra.txt
+
+# Mode-indépendance : tout stagé, la même matière donne la même empreinte.
+git add -A
+check "tout stagé : --staged = non commité" "$f2" "$(fp --staged)"
+check "tout stagé : non commité inchangé" "$f2" "$(fp)"
+
+# --- Preuves de revue exclues ---------------------------------------------------
+mkdir -p .docs/features/quality/exemple/review
+printf -- '---\ndelta: x\n---\nrevue\n' > .docs/features/quality/exemple/review/2026-10-04-abcd1234.md
+check "preuve non suivie : empreinte inchangée" "$f2" "$(fp)"
+git add .docs
+check "preuve stagée : empreinte inchangée" "$f2" "$(fp --staged)"
+printf 'autre doc\n' > .docs/features/quality/exemple.md
+git add .docs/features/quality/exemple.md
+differ "un document feature voisin, lui, compte" "$f2" "$(fp --staged)"
+git rm -q --cached .docs/features/quality/exemple.md 2>/dev/null || true
+rm -f .docs/features/quality/exemple.md
+
+# --- Plage ----------------------------------------------------------------------
+git commit -qm "delta"
+r1="$(fp --base=HEAD~1 --head=HEAD)"
+case "$r1" in sha256:*) echo "  ✓ plage : empreinte rendue" ;; *) echo "  ✗ plage : $r1"; fails=$((fails + 1)) ;; esac
+check "plage : stable" "$r1" "$(fp --base=HEAD~1 --head=HEAD)"
+check "plage : arbre commité sans delta local" "DELTA: empty" "$(fp)"
+check "plage identique au delta relu avant commit" "$f2" "$r1"
+printf 'suite\n' >> suivi.txt; git commit -qam "suite"
+differ "plage différente, empreinte différente" "$r1" "$(fp --base=HEAD~1 --head=HEAD)"
+check "plage vide : delta vide" "DELTA: empty" "$(fp --base=HEAD --head=HEAD)"
+
+# --- Insensible à la config locale de git -----------------------------------------
+printf 'x\n' > suivi.txt
+c1="$(fp)"
+git config core.abbrev 4
+git config diff.noprefix true
+check "config diff locale sans effet" "$c1" "$(fp)"
+git config --unset core.abbrev; git config --unset diff.noprefix
+git checkout -q -- suivi.txt
+
+# --- Une erreur n'est jamais un delta vide ---------------------------------------------
+rc=0; err_out="$(bash "$SCRIPT" --base=inexistante --head=HEAD 2>/dev/null)" || rc=$?
+check "ref inexistante : DELTA: error" "1" "$(printf '%s\n' "$err_out" | head -1 | grep -c '^DELTA: error reason=ref-introuvable$')"
+check "ref inexistante : code 1" "1" "$rc"
+rc=0; err_out="$(bash "$SCRIPT" --base=HEAD --head=inexistante 2>/dev/null)" || rc=$?
+check "head inexistante : code 1" "1" "$rc"
+check "head inexistante : jamais DELTA: empty" "0" "$(printf '%s\n' "$err_out" | grep -c 'empty')"
+# Index illisible : `git add` sur l'index temporaire échoue.
+printf 'corrompu' > "$tmp/mauvais-index"
+rc=0; err_out="$(GIT_INDEX_FILE="$tmp/mauvais-index" bash "$SCRIPT" --staged 2>/dev/null)" || rc=$?
+check "index corrompu (--staged) : code 1" "1" "$rc"
+check "index corrompu : DELTA: error" "1" "$(printf '%s\n' "$err_out" | head -1 | grep -c '^DELTA: error')"
+
+# --- Exclusions à profondeur exacte ------------------------------------------------------------
+printf 'v\n' > suivi.txt
+git add -A; git commit -qm "base exclusions" 2>/dev/null || true
+printf 'w\n' > suivi.txt
+base_fp="$(fp)"
+mkdir -p .docs/features/quality/exemple/review/sous .docs/features/quality/exemple
+printf 'preuve\n' > .docs/features/quality/exemple/review/2026-10-04-abcd1234.md
+check "preuve exacte exclue" "$base_fp" "$(fp)"
+printf 'journal\n' > .docs/features/quality/exemple.worklog.md
+check "worklog exclu" "$base_fp" "$(fp)"
+mkdir -p .docs/features/quality/sous
+printf 'journal\n' > .docs/features/quality/sous/profond.worklog.md
+check "worklog en sous-dossier exclu" "$base_fp" "$(fp)"
+printf 'echo cache\n' > .docs/features/quality/exemple/review/cache.sh
+differ "du code sous review/ compte" "$base_fp" "$(fp)"
+rm .docs/features/quality/exemple/review/cache.sh
+printf 'x\n' > .docs/features/quality/exemple/review/sous/profond.md
+differ "un .md sous review/<sous-dossier> compte" "$base_fp" "$(fp)"
+rm .docs/features/quality/exemple/review/sous/profond.md
+printf 'x\n' > .docs/features/quality/exemple/review/2026-10-04-abcd1234.md.log
+differ "un .log à côté de la preuve compte" "$base_fp" "$(fp)"
+rm .docs/features/quality/exemple/review/2026-10-04-abcd1234.md.log
+mkdir -p .docs/features/quality/review; printf 'x\n' > .docs/features/quality/review/note.md
+differ "review/ sans <id> (profondeur 2) compte" "$base_fp" "$(fp)"
+rm .docs/features/quality/review/note.md
+rm -rf .docs
+
+# --- Aucun hook git déclenché ------------------------------------------------------------------
+mkdir -p .git/hooks
+printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$tmp" > .git/hooks/post-index-change
+chmod +x .git/hooks/post-index-change
+printf 'hook\n' > hook-probe.txt
+git add hook-probe.txt
+check "sonde : le hook post-index-change se déclenche sur un git add réel" "present" "$([ -e "$tmp/hook-ran" ] && echo present || echo absent)"
+rm -f "$tmp/hook-ran"
+printf 'hook2\n' > hook-probe2.txt
+fp >/dev/null
+check "empreinte non commitée : aucun hook déclenché" "absent" "$([ -e "$tmp/hook-ran" ] && echo present || echo absent)"
+rm -f .git/hooks/post-index-change
+git rm -qf --cached hook-probe.txt; rm -f hook-probe.txt hook-probe2.txt
+
+# --- Provider sans périmètre ---------------------------------------------------
+rc=0; none_out="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" 2>/dev/null)" || rc=$?
+check "provider none : périmètre indisponible (code 1)" "1" "$rc"
+check "provider none : DELTA: error" "1" "$(printf '%s\n' "$none_out" | head -1 | grep -c '^DELTA: error reason=provider-sans-perimetre$')"
+
+# --- TFVC (faux client tf) -------------------------------------------------------
+mkdir -p .ai bin
+printf 'racine\n' > .ai/index.md
+cat > bin/tf <<'FAKE_TF'
+#!/bin/sh
+case "$1" in
+  status)
+    while IFS= read -r rel; do
+      [ -n "$rel" ] || continue
+      printf '  Server item: $/Project/%s\n  Change: edit\n  Local item: [MACHINE] %s/%s\n\n' "$rel" "$FAKE_ROOT" "$rel"
+    done < "$FAKE_LIST"
+    ;;
+  *) exit 1 ;;
+esac
+FAKE_TF
+chmod +x bin/tf
+printf 'suivi.txt\n' > "$tmp/pending.txt"
+export FAKE_LIST="$tmp/pending.txt" FAKE_ROOT="$PWD"
+printf 'v1\n' > suivi.txt
+t1="$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+case "$t1" in sha256:*) echo "  ✓ TFVC : empreinte rendue" ;; *) echo "  ✗ TFVC : $t1"; fails=$((fails + 1)) ;; esac
+check "TFVC : stable" "$t1" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+printf 'v2\n' > suivi.txt
+differ "TFVC : un octet modifié change l'empreinte" "$t1" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+printf '#!/bin/sh\nexit 1\n' > bin/tf-ko
+mkdir -p bin-ko; cp bin/tf-ko bin-ko/tf; chmod +x bin-ko/tf
+rc=0; tf_out="$(PATH="$PWD/bin-ko:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" 2>/dev/null)" || rc=$?
+check "TFVC : tf status en échec, code 1" "1" "$rc"
+check "TFVC : tf status en échec, DELTA: error" "1" "$(printf '%s\n' "$tf_out" | head -1 | grep -c '^DELTA: error')"
+rc=0; PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --base=a --head=b >/dev/null 2>&1 || rc=$?
+check "TFVC : plage refusée (code 2)" "2" "$rc"
+: > "$tmp/pending.txt"
+check "TFVC : aucun pending : delta vide" "DELTA: empty" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+
+cd - >/dev/null
+echo
+if [ "$fails" -eq 0 ]; then
+  echo "✅ test-delta-fingerprint : PASS"
+else
+  echo "❌ test-delta-fingerprint : $fails assertion(s) en échec"
+  exit 1
+fi
