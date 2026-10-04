@@ -508,6 +508,12 @@ _read_coverage_list() {
   _read_yaml_list coverage "$1" "${2:-$(_coverage_config_file)}"
 }
 
+# Défauts du périmètre coverage quand la config n'en déclare pas (alignés sur
+# check-feature-coverage.sh) ; partagés par path_in_coverage_scope et repo_code_presence.
+_COVERAGE_DEFAULT_ROOTS=$'src\napp\nlib'
+_COVERAGE_DEFAULT_EXTENSIONS=$'cs\ncshtml\nts\ntsx\njs\njsx\npy\nrb\ngo\nrs\njava\nkt\nswift\nphp'
+_COVERAGE_DEFAULT_EXCLUDES=$'bin\nobj\nnode_modules\ndist\nbuild\n.next\nwwwroot\ncoverage\nTestResults'
+
 # path_in_coverage_scope <rel_path> [config_file] — 0 si le chemin est
 # "substantiel" (sous une racine coverage, extension de code, hors dossier
 # exclu), 1 sinon. Défauts identiques à check-feature-coverage.sh.
@@ -518,9 +524,9 @@ path_in_coverage_scope() {
   roots="$(_read_coverage_list roots "$config_file")"
   exts="$(_read_coverage_list extensions "$config_file")"
   excludes="$(_read_coverage_list exclude_dirs "$config_file")"
-  [[ -z "$roots" ]] && roots=$'src\napp\nlib'
-  [[ -z "$exts" ]] && exts=$'cs\ncshtml\nts\ntsx\njs\njsx\npy\nrb\ngo\nrs\njava\nkt\nswift\nphp'
-  [[ -z "$excludes" ]] && excludes=$'bin\nobj\nnode_modules\ndist\nbuild\n.next\nwwwroot\ncoverage\nTestResults'
+  [[ -z "$roots" ]] && roots="$_COVERAGE_DEFAULT_ROOTS"
+  [[ -z "$exts" ]] && exts="$_COVERAGE_DEFAULT_EXTENSIONS"
+  [[ -z "$excludes" ]] && excludes="$_COVERAGE_DEFAULT_EXCLUDES"
 
   local under_root=1 root
   while IFS= read -r root; do
@@ -552,6 +558,76 @@ path_in_coverage_scope() {
   done <<< "$excludes"
 
   return 0
+}
+
+# repo_code_presence [root] — le dépôt contient-il du code ? Rend `present`, `absent`
+# ou `unknown` sur stdout (code retour 0). Sert à aic-dev : sur un dépôt qui contient
+# du code, une non-régression non vérifiable (`BASELINE: skipped`) n'est jamais tolérée.
+# `present` : au moins un fichier versionné (`git ls-files`) est dans le périmètre
+# coverage (même lecture que path_in_coverage_scope : racines, extensions, dossiers
+# exclus), ou porte une extension de code du périmètre hors des dossiers exclus, des
+# dossiers cachés de premier niveau (outillage d'agent et de CI : .ai, .claude,
+# .agents, .github…) et de la racine documentaire. Les racines par défaut (src, app,
+# lib) ne disent pas où vit le code d'un dépôt qui ne les a pas configurées : mesuré
+# sur ticketing.apps (2 493 fichiers .cs sous Apps/ et Services/, aucun sous src/).
+# `unknown` (provider non git, liste illisible) : l'appelant le traite comme `present`.
+# Une seule passe awk sur la liste : path_in_coverage_scope relit la config à chaque
+# appel, trop lent sur des dizaines de milliers de fichiers. Liste lue en `-z` : sans
+# lui git entoure de guillemets et échappe tout chemin non ASCII (`core.quotePath`),
+# et un code rangé sous un dossier accentué passerait pour absent. awk lit tout (pas
+# de sortie anticipée) : une fin prématurée ferait échouer git en SIGPIPE. Un chemin
+# qui contient un saut de ligne ne se découpe pas sans ambiguïté : `unknown`.
+repo_code_presence() {
+  local root="${1:-.}"
+  (
+    cd "$root" 2>/dev/null || { echo unknown; exit 0; }
+    [[ "$(vcs_provider 2>/dev/null)" == "git" ]] || { echo unknown; exit 0; }
+    local config_file roots exts excludes verdict
+    git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo unknown; exit 0; }
+    local newlines
+    newlines="$(set -o pipefail; git ls-files -z 2>/dev/null | tr -cd '\n' | wc -c)" || { echo unknown; exit 0; }
+    [[ "${newlines//[[:space:]]/}" == "0" ]] || { echo unknown; exit 0; }
+    config_file="$(_coverage_config_file)"
+    roots="$(_read_coverage_list roots "$config_file")"
+    exts="$(_read_coverage_list extensions "$config_file")"
+    excludes="$(_read_coverage_list exclude_dirs "$config_file")"
+    [[ -z "$roots" ]] && roots="$_COVERAGE_DEFAULT_ROOTS"
+    [[ -z "$exts" ]] && exts="$_COVERAGE_DEFAULT_EXTENSIONS"
+    [[ -z "$excludes" ]] && excludes="$_COVERAGE_DEFAULT_EXCLUDES"
+    verdict="$(set -o pipefail; git ls-files -z 2>/dev/null | tr '\0' '\n' \
+      | COV_ROOTS="$roots" COV_EXTS="$exts" COV_EXCLUDES="$excludes" \
+      COV_DOCS_ROOT="${AI_CONTEXT_DOCS_ROOT#./}" awk '
+      BEGIN {
+        nr = split(ENVIRON["COV_ROOTS"], roots, "\n")
+        ne = split(ENVIRON["COV_EXTS"], exts, "\n")
+        nx = split(ENVIRON["COV_EXCLUDES"], excl, "\n")
+        docs = ENVIRON["COV_DOCS_ROOT"]; sub(/\/+$/, "", docs)
+      }
+      {
+        if (found) next
+        p = $0; sub(/^\.\//, "", p)
+        if (p == "") next
+        q = "/" p "/"
+        for (i = 1; i <= nx; i++) if (excl[i] != "" && index(q, "/" excl[i] "/") > 0) next
+        code = 0
+        for (i = 1; i <= ne; i++) {
+          if (exts[i] == "") continue
+          s = "." exts[i]
+          if (length(p) >= length(s) && substr(p, length(p) - length(s) + 1) == s) { code = 1; break }
+        }
+        if (!code) next
+        for (i = 1; i <= nr; i++) {
+          r = roots[i]; sub(/\/+$/, "", r)
+          if (r != "" && (p == r || index(p, r "/") == 1)) { found = 1; next }
+        }
+        # Sous un dossier caché de premier niveau (outillage) : pas un fichier caché à la racine.
+        if (substr(p, 1, 1) == "." && index(p, "/") > 0) next
+        if (docs != "" && (p == docs || index(p, docs "/") == 1)) next
+        found = 1
+      }
+      END { print (found ? "present" : "absent") }')" || { echo unknown; exit 0; }
+    printf '%s\n' "$verdict"
+  )
 }
 
 is_valid_status() {
@@ -1448,12 +1524,12 @@ debate_timeout_seconds() {
 
 # debate_grid_version [root] — version de la grille de décision du débat d'aic-dev
 # (`new --grid`) : `debate.grid_version` ou AI_CONTEXT_DEBATE_GRID_VERSION (entier
-# strictement positif), sinon 2.
+# strictement positif), sinon 3 (grille du cockpit qui porte la liste D de dev.md).
 debate_grid_version() {
   local value
   value="$(project_config_scalar debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION "${1:-.}")"
   case "$value" in
-    ''|*[!0-9]*|0|00*) printf '2\n' ;;
+    ''|*[!0-9]*|0|00*) printf '3\n' ;;
     *) printf '%s\n' "$value" ;;
   esac
 }

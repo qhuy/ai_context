@@ -187,7 +187,10 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
   code 0 si ok, 1 sinon, toujours 0 avec `--warn`, 2 sur usage.
 - `check-baseline-regression.sh [--base=<ref>] [--plan]` : première ligne `BASELINE:
   ok|preexisting|regression|inconclusive|skipped reason=…` (`planned base=…` avec `--plan`), puis les
-  chemins des journaux `branch_log=` / `base_log=` ; code 1 pour `regression` et `inconclusive`.
+  chemins des journaux `branch_log=` / `base_log=` ; code 1 pour `regression` et `inconclusive`. Une
+  ligne `skipped` se termine par `code=present|absent|unknown` (le dépôt contient-il du code ?
+  `repo_code_presence`, ajouté pour `aic-dev`, `workflow/aic-dev-skill`) ; les lecteurs existants qui
+  lisent `reason=` par préfixe ne changent pas.
 - `quality.full_test_cmd` : clé project-owned (`.ai/project/config.yml` prioritaire, puis
   `.ai/config.yml`), surcharge `AI_CONTEXT_FULL_TEST_CMD`.
 

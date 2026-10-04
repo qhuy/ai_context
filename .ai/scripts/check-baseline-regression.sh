@@ -37,13 +37,16 @@
 #   BASELINE: preexisting reason=rouge-sur-base-et-branche base=<sha>
 #   BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=<sha>
 #   BASELINE: inconclusive reason=<…>   (bloquant : rien n'est prouvé)
-#   BASELINE: skipped reason=<quality.full_test_cmd-absent|provider-non-git|base-introuvable>
+#   BASELINE: skipped reason=<quality.full_test_cmd-absent|provider-non-git|base-introuvable> code=<present|absent|unknown>
 #   BASELINE: planned base=<sha>        (--plan, contrôle configuré)
 # `inconclusive` : commande-introuvable-branche, base-non-creee, tmp-indisponible,
 # commande-introuvable-base, suite-interrompue-branche, suite-interrompue-base.
 # Les chemins des journaux de suite suivent (`branch_log=`, `base_log=`).
 # Code 1 pour `regression` et `inconclusive` ; 2 pour une erreur d'usage.
 # Sans commande configurée : `skipped`, jamais présenté comme vert.
+# `code=` (repo_code_presence de _lib.sh) dit si le dépôt contient du code : aic-dev
+# tolère un `skipped` sur un dépôt documentaire (`code=absent`), jamais ailleurs
+# (`present`, ou `unknown` qui vaut `present`).
 
 set -uo pipefail
 
@@ -64,7 +67,7 @@ for arg in "$@"; do
   esac
 done
 
-skip() { echo "BASELINE: skipped reason=$1"; [[ -z "${2:-}" ]] || echo "$2" >&2; exit 0; }
+skip() { echo "BASELINE: skipped reason=$1 code=$(repo_code_presence .)"; [[ -z "${2:-}" ]] || echo "$2" >&2; exit 0; }
 inconclusive() { echo "BASELINE: inconclusive reason=$1"; [[ -z "${2:-}" ]] || echo "$2" >&2; exit 1; }
 
 cmd="${AI_CONTEXT_FULL_TEST_CMD:-}"

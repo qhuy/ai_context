@@ -2,7 +2,7 @@
 id: aic-dev-skill
 scope: workflow
 title: Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat
-status: done
+status: active
 type: workflow
 description: "Un go sur une proposition de lot dont la ligne Exécution vaut aic-dev lance, sans arrêt humain, plan, implémentation, gate, revue par débat AI Debate arbitrée par grille, et ouverture de PR ; une liste fermée de cas rend la main sans commit ni push, par un dossier de décision conservé avec le travail dans le worktree."
 depends_on:
@@ -11,6 +11,7 @@ depends_on:
   - quality/review-evidence-gate
   - core/aic-review-adverse-ai
   - workflow/agent-behavior
+  - core/aic-shell-repo-code-presence
 touches:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -19,6 +20,7 @@ touches:
   - template/.claude/skills/aic-dev/**
   - template/.agents/skills/aic-dev/**
   - tests/unit/test-debate-config.sh
+  - tests/unit/test-aic-dev-workflow-contract.sh
   - docs/variables.md
 touches_shared:
   - .ai/scripts/check-baseline-regression.sh
@@ -70,10 +72,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: done
-  step: ""
+  phase: review
+  step: "révision du 2026-10-04 (soir) : précondition non-régression sur dépôt de code, deux cas D, référentiel de conventions, tests dérivés de la fiche, grille v3 par défaut ; PR brouillon"
   blockers: []
-  resume_hint: "feature clôturée le 2026-10-04, livrée en v1.8.0"
+  resume_hint: "relire la PR brouillon feat/aic-dev-preconditions-et-conventions ; merger après la PR ai_debate feat/budget-par-discussion (grille v3) ; adoption du plafond par discussion et du dépôt add-context dans dev.md : décision ouverte"
   updated: 2026-10-04
 ---
 
@@ -142,8 +144,8 @@ avec son contexte et ses preuves à un seul endroit.
   `quality/review-evidence-gate` (`reviewer: debate`, `source: ai-debate <id>`), puis `aic-ship` décide.
 - **Confirmations amendées pour ce mode seulement** : un `go` sur `Exécution : aic-dev` vaut accord pour
   commit, push et PR **de ce run** ; jamais pour un merge ; tout autre usage garde la confirmation.
-- **Grille et liste D** : portées par le cockpit (`.ai-debate/grids/v<N>.md`, `debate.grid_version`, défaut 2
-  depuis le dogfood) ; la procédure les cite, ne les recopie pas.
+- **Grille et liste D** : portées par le cockpit (`.ai-debate/grids/v<N>.md`, `debate.grid_version`, défaut 3
+  depuis la révision du 2026-10-04 ; 2 depuis le dogfood auparavant) ; la procédure les cite, ne les recopie pas.
 
 - **Configuration project-owned, primitive commune** : `project_config_scalar <section> <clé> [VAR] [racine]` dans `_lib.sh` (variable d'environnement si définie, même vide ; puis `.ai/project/config.yml` ; puis `.ai/config.yml`) et `debate_max_turns` (défaut 10). Une variable **définie mais vide** désactive la clé : opt-out de session du cockpit et du nudge, sans éditer de fichier. Les clés `debate.cockpit_path`, `debate.codex_args`, `debate.claude_args`, `debate.max_turns` et `delivery.pr_create_cmd` sont lues par cette primitive ; aucun chemin `/Users/...` dans le template. *Recherche de réutilisation* (`.ai/rules/utility-reuse.md`) : `features-search.sh` (« lire une clé de configuration project-owned avec surcharge par variable d'environnement », « ouvrir une pull request hébergeur commande ») sans candidat ; lecture de `_lib.sh` (`_read_yaml_scalar`, `read_config` qui exige `yq`) et de `check-baseline-regression.sh` (précédence `quality.full_test_cmd`, recopiée en ligne). **Réutilisé** : `_read_yaml_scalar`. **Créé** : la chaîne de précédence en un seul point (trois appelants : `aic.sh dev`, le reminder, la procédure) ; `check-baseline-regression.sh` garde sa copie locale (hors périmètre, à rapprocher plus tard).
 - **Revue sur l'index, pas sur une plage** : le delta relu est l'index du worktree (`delta-fingerprint.sh --staged`), car `aic-ship` vérifie la preuve sur `--staged` et le commit vient après la revue. Les agents du cockpit lisent sans `git` : le diff complet (plafonné à 120 000 octets) est donc joint dans `--context-file`, `--base`/`--head` ne décrivant que les commits déjà faits sur la branche.
@@ -158,6 +160,31 @@ avec son contexte et ses preuves à un seul endroit.
 - **Route `aic.sh dev`** : classée `stable` (11 routes), lecture seule, code 0 ; seule commande externe lancée : `ai-debate contract-version`. Elle ne vérifie ni la fiche ni la sonde (propres à chaque run).
 
 ## Comportement attendu
+
+### Révision du 2026-10-04 (soir) — préconditions, cas D, conventions, tests dérivés
+
+Décisions 13 à 17 du cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat` :
+
+- **Non-régression configurée ou pas d'autonomie.** Sur un dépôt qui contient du code, sans
+  `quality.full_test_cmd`, la proposition dit `Exécution : en session (raison : commande de suite
+  complète absente)` (précondition 8, vérifiée par `check-baseline-regression.sh --plan` et affichée par
+  `aic.sh dev`, ligne « non-régression ») ; en cours de run, `BASELINE: skipped` y est un cas D. Un dépôt
+  documentaire garde le comportement antérieur (`skipped` noté dans la PR).
+- **Deux cas D** : dépendance ou paquet nouveau que la fiche ne prévoit pas ; ronde de correction
+  épuisée ou échecs répétés (une seule ronde de correction par run, gate encore rouge après correction).
+  La liste D nomme aussi la non-régression non vérifiable sur un dépôt de code.
+- **Référentiel de conventions** : au plan, les règles techno présentes (`.ai/rules/back.md`, `front.md`,
+  `architecture.md`, `security.md`, `tech-*.md`, `stack-*.md`) sont lues et leur liste notée
+  (`conventions=` du fichier d'état) ; `question.md` la nomme et demande au producteur, au reviewer et au
+  juge de lire ces mêmes fichiers (B9). Des chemins seulement, rien n'est recopié.
+- **Tests dérivés de la fiche avant le code** : à l'étape 3, `Comportement attendu` et `Validation`
+  deviennent des tests, rouges avant l'implémentation quand la techno le permet ; la table de couverture
+  (comportement → test, ou « non couvert : raison ») est jointe à `context.md` comme déclaration du
+  producteur, sur laquelle s'appuie A6.2.
+- **Capacité** : la détection du code est `repo_code_presence` (`core/aic-shell-repo-code-presence`,
+  recherche de réutilisation consignée là).
+- **Grille v3 par défaut** (`debate.grid_version`) : la grille du cockpit qui porte cette liste D et le
+  plafond d'itérations par discussion au lieu de « cinq tours ».
 
 Proposition de lancement :
 
@@ -239,8 +266,20 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   travail restagé, empreinte recalculée sur le changement complet ; empreinte identique ⇒ même discussion,
   `--next` = l'agent indisponible (`agent_unavailable`) ou `arbitrate --decision … --next` (`human_required`),
   `--timeout-seconds` et budget `--max-turns` neuf ; delta modifié ⇒ nouvelle discussion.
-- Configuration du débat : `debate.timeout_seconds` (défaut 900), `debate.grid_version` (défaut 2),
+- Configuration du débat : `debate.timeout_seconds` (défaut 900), `debate.grid_version` (défaut 3),
   `debate.max_turns` (défaut 10, par run).
+- Précondition 8 : `check-baseline-regression.sh --plan --base=origin/<base>` (base de la proposition) ; `planned`, ou `skipped … code=absent` (dépôt
+  documentaire) : tenue ; `skipped` avec `code=present|unknown` : session, raison
+  `commande de suite complète absente` pour `reason=quality.full_test_cmd-absent`,
+  `non-régression non vérifiable, <raison>` sinon. `aic.sh dev` affiche le même contrôle pour la base par défaut (orientation ; la précondition lancée avec `--base` fait foi).
+- `aic.sh dev` vérifie aussi que la grille choisie existe dans le cockpit (`.ai-debate/grids/v<N>.md`) ;
+  absente : `en session (raison : grille v<N> absente du cockpit)`.
+- `check-baseline-regression.sh` : toute ligne `BASELINE: skipped reason=<…>` porte `code=present|absent|unknown`
+  (`repo_code_presence` de `_lib.sh`). Dépôt qui contient du code : un fichier versionné dans le périmètre
+  `coverage`, ou une extension de code de ce périmètre hors des dossiers exclus, des dossiers cachés de
+  premier niveau et de la racine documentaire ; `unknown` (provider non git) vaut `present`.
+- Fichier d'état du run : clé `conventions` (chemins des règles techno lues au plan). `question.md` nomme
+  cette liste ; `context.md` porte en (4) la déclaration de couverture du producteur.
 - `check-baseline-regression.sh --reuse` : sortie `BASELINE: <issue> … reused=<horodatage UTC>` quand l'empreinte
   du delta, la commande, HEAD et la base sont identiques à ceux d'une exécution mémorisée (ok, preexisting ou
   regression ; jamais inconclusive ni skipped) ; mémoire `.ai/.baseline-results` (dix entrées au plus).
@@ -256,6 +295,12 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
 - Smoke : skill présent dans les deux arbres, `name: aic-dev`, workflow `dev.md` listé, route `aic.sh dev`
   (manifeste de surface) ; parité ; drift ; budget du reminder.
 - Tests unitaires du nudge et de la lecture de configuration du cockpit.
+- Révision du 2026-10-04 : `test-check-baseline-regression.sh` (champ `code=` : dépôt documentaire,
+  code sous `src/`, code hors des racines par défaut, outillage d'agent et racine documentaire seuls,
+  dossiers exclus, périmètre du projet, provider non git, base introuvable) ; `test-debate-config.sh`
+  (`aic.sh dev` : dépôt documentaire toléré, dépôt de code sans suite ⇒ session, avec suite ⇒ proposable ;
+  grille v3 par défaut) ; `test-aic-dev-workflow-contract.sh` (précondition 8, étape 4, liste D, conventions
+  par pointeurs, tests dérivés avant le code, miroir template identique).
 - Dogfood : un run réel d'`aic-dev` sur une fiche témoin d'`ai_debate`, jusqu'à la PR.
 
 ## Droits / accès
@@ -285,6 +330,11 @@ Discussion et sidecar du cockpit, preuve exportée dans le dossier de la fiche, 
 v1.8.0 ; activation par configuration du cockpit dans `.ai/project/config.yml` ; sans elle le skill
 propose la session. Rollback : rester en v1.7.0.
 
+Révision du 2026-10-04 : à publier après le merge de la PR ai_debate `feat/budget-par-discussion`, qui
+apporte `grids/v3.md` ; avant, la précondition 4 tombe (grille absente) et toute revue `risky` part en
+session, sans autre effet. Un dépôt de code sans `quality.full_test_cmd` perd la proposition autonome :
+poser la commande (`.ai/project/config.yml`) avant de diffuser la version.
+
 ## Risques
 
 Consensus de complaisance ; angle mort partagé des deux modèles ; fiche sous-cadrée ; coût du débat ;
@@ -292,6 +342,9 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 
 ## Historique / décisions
 
+- 2026-10-04 (soir) : révision (cadrage bob-cadrage, décisions 13 à 17) : précondition 8 et cas D de
+  non-régression sur un dépôt de code (`repo_code_presence`, champ `code=`), deux cas D, référentiel de
+  conventions, tests dérivés de la fiche, grille v3 par défaut. Fiche rouverte (`active`, phase `review`).
 - 2026-10-04 : implémentation en worktree `feat/aic-dev-skill` (non commitée) : procédure `dev.md`, skills `aic-dev` (deux miroirs), route `aic.sh dev`, configuration `debate.*` / `delivery.pr_create_cmd`, ligne `Exécution` de l'`initiative-contract`, nudge du reminder, comptes portés à 11 ; décision écrite inversant le contrat de `workflow/aic-frame-external-reference`. Détail en Décisions et dans le worklog.
 - 2026-10-04 : corrections après revue croisée Codex (six constats endossés) : cas D sans commit ni PR brouillon (`decision-requise.md`), reprise sur base figée, décision automatique jamais réécrite, scan de secrets et plafond de taille du diff, vide explicite des arguments d'agent. Détail en Décisions et dans le worklog.
 - 2026-10-04 : créée en autopilote depuis le cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat`.

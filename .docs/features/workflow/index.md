@@ -5,7 +5,7 @@
 Fiches canoniques de ce scope.
 
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
-- [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `done` · `workflow`
+- [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`
 - [Parcours guidé post-scaffold (aic init)](aic-init.md) — `aic-init` · `done` · `feature`
 - [Skill aic-pilot pour pilotage transverse et suivi d'audit](aic-pilot.md) — `aic-pilot` · `done` · `feature`

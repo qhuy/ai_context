@@ -80,3 +80,6 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 - [x] L'ignore partiel des fiches reste une limite préexistante du cache. (réserve acceptée : antérieure au delta)
 - [x] Le test `C:` ne valide pas Windows réel et n'asserte pas son code retour. (réserve acceptée : CI Windows indisponible, facturation GitHub)
 - [ ] La documentation de `--reuse` omet encore l'exception des fiches ignorées dans l'aide du script, son miroir, `dev.md` et `aic-ship`. (suite à traiter dans un lot du scope `workflow` ; comportement fail-safe, la suite est rejouée)
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `check-baseline-regression.sh` (et miroir template) : toute ligne `BASELINE: skipped` porte `code=present|absent|unknown` (`repo_code_presence`) ; contrat de la fiche mis à jour ; tests ajoutés à `test-check-baseline-regression.sh` (9 cas, rouges avant).

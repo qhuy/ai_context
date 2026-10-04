@@ -386,3 +386,6 @@ d'index ni de `schema_version`. Détail et validation :
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `_lib.sh` : `_read_yaml_list` généralise `_read_coverage_list` (qui y délègue, sortie identique) et `project_config_list` lit une liste de `.ai/project/config.yml` puis `.ai/config.yml`. `tests/smoke-test.sh` déclare `test-review-level.sh`. Le cache d'index n'est ni lu ni écrit par `review-level.sh` (index temporaire).
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `_lib.sh` (et miroir template) : `path_in_coverage_scope` lit ses défauts dans des constantes partagées avec `repo_code_presence` (valeurs identiques) ; index et cache inchangés (`test-check-feature-freshness.sh` vert).

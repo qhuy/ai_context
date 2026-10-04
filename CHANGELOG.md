@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **aic-dev, révision du 2026-10-04 (workflow/aic-dev-skill).** Sur un dépôt qui contient du code,
+  `quality.full_test_cmd` absent fait proposer la session (« commande de suite complète absente ») et un
+  `BASELINE: skipped` en cours de run est un cas D, plus une note dans la PR ; un dépôt documentaire garde
+  le comportement antérieur. Toute ligne `BASELINE: skipped` de `check-baseline-regression.sh` porte
+  désormais `code=present|absent|unknown` (`repo_code_presence` dans `_lib.sh`) ; `aic.sh dev` affiche une
+  ligne « non-régression ». Liste D : dépendance ou paquet nouveau non prévu par la fiche, ronde de
+  correction épuisée ou échecs répétés. Le plan charge les règles techno du dépôt (`.ai/rules/back.md`,
+  `front.md`, `architecture.md`, `security.md`, `tech-*.md`, `stack-*.md`), nommées au débat pour le
+  producteur et le juge ; les tests dérivés de la fiche sont écrits avant le code et leur couverture est
+  déclarée au débat. `debate.grid_version` vaut 3 par défaut (grille v3 du cockpit : exige la PR ai_debate
+  `feat/budget-par-discussion`).
+
 ## [1.9.1] — 2026-10-04
 
 > **PATCH.** L'empreinte du delta et le niveau de revue fonctionnent quand les fiches sont gardées hors

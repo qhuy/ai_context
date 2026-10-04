@@ -55,3 +55,6 @@
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `_lib.sh` gagne `feature_doc_requires` (lecture de `doc.requires.<flag>`, extraite de `check-feature-docs.sh`, comportement identique) et `project_config_list` ; `feature_frontmatter_scalar` est lu par `review-level.sh` pour `type:`. Aucun changement de contrat de `feature_frontmatter_scalar`.
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `_lib.sh` : ajout de `repo_code_presence` et des défauts partagés du périmètre coverage (`_COVERAGE_DEFAULT_*`) ; `debate_grid_version` passe à 3 par défaut. Lecture de frontmatter inchangée.

@@ -92,3 +92,45 @@ Correctifs des 29 écarts du premier run réel (fiche témoin `quality/ci-window
 Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rien quand le dossier des fiches est ignoré par git (fiches hors empreinte). Porté par `quality/review-evidence-gate` (débat AI Debate 0033).
 
 Écart documentaire consigné (débat 0035, point 5) : `.ai/workflows/dev.md` décrit `--reuse` sans nommer l'exception « fiches ignorées par git ⇒ aucune réutilisation, la suite est rejouée ». Comportement fail-safe (plus de travail, jamais un faux vert) ; la précision dans `dev.md` reste à faire dans un lot du scope `workflow`.
+
+## 2026-10-04 (soir) — révision : préconditions, cas D, conventions, tests dérivés
+- Demande : révision du cadrage bob-cadrage (décisions 13 à 17), partie ai_context, après la partie
+  ai_debate (branche `feat/budget-par-discussion` : plafond d'itérations par discussion, grille v3).
+- Critère « dépôt qui contient du code » mesuré avant d'écrire : le périmètre `coverage` seul classait
+  ticketing.apps sans code (racines par défaut `src/app/lib`, code sous `Apps/` et `Services/`), l'extension
+  seule classait bob-cadrage avec code (scripts `.py` de skills et de `.docs/`). Critère retenu (union :
+  périmètre coverage, ou extension de code hors dossiers exclus, dossiers cachés de premier niveau et racine
+  documentaire) : bob-cadrage `absent`, ticketing.apps, fxp.accesscontrol, ai_context et ai_debate
+  `present`. Implémenté par `repo_code_presence` (une passe awk ; défauts du périmètre factorisés avec
+  `path_in_coverage_scope`) et exposé par le champ `code=` de `BASELINE: skipped`.
+- `aic.sh dev` : ligne « non-régression » par `check-baseline-regression.sh --plan` (n'exécute rien).
+- `dev.md` (et miroir template) : précondition 8, étape 4 (`skipped` toléré seulement avec `code=absent`,
+  gate rouge après correction = « échecs répétés »), étape 3 (tests dérivés avant le code, table de
+  couverture, dépendance nouvelle = cas D), étape 2 (référentiel de conventions, `conventions=`), étape 5
+  (liste nommée dans `question.md`, déclaration de couverture en (4) de `context.md`), liste D (trois
+  ajouts), grille v3 par défaut. `initiative-contract.md` : raison de session ajoutée.
+- Tests rouges d'abord : `test-check-baseline-regression.sh` (9 échecs), `test-debate-config.sh`
+  (10 échecs), `test-aic-dev-workflow-contract.sh` (32 échecs sur origin/main) ; verts après.
+- Hors périmètre, décision ouverte : faire passer à `aic-dev` `new --max-iterations` et `add-context`
+  (ronde de correction dans la même discussion) une fois la PR ai_debate tranchée.
+- Passe adverse Codex (`adverse-review.sh --staged`, verdict `blocked`, un constat prouvé) : `git ls-files`
+  sans `-z` échappe les chemins non ASCII (`core.quotePath`) ; un code rangé sous un dossier accentué
+  passait pour absent, donc `aic-dev` restait proposable sans suite complète. Correction : lecture en
+  `-z` (awk sans sortie anticipée, pour ne pas faire échouer git en SIGPIPE sous `pipefail`) ; tests
+  « dossier accentué » et « guillemet et espace » ; version indexée : `absent`, corrigée : `present`.
+- Seconde passe adverse Codex (`blocked`, deux constats prouvés) : chemin avec saut de ligne classé
+  documentaire ⇒ `unknown` (test ajouté, version indexée `absent`, corrigée `unknown`) ; trace de
+  réutilisation manquante ⇒ fiche de capacité `core/aic-shell-repo-code-presence` (type contract,
+  `aic-shell/repo-code-presence`), `depends_on` ajouté ici.
+- Troisième passe adverse Codex (`blocked`, un constat prouvé) : un fichier caché à la racine
+  (`.application.py`) était traité comme un dossier d'outillage. L'exclusion porte désormais sur les
+  chemins sous un dossier caché de premier niveau seulement ; test ajouté.
+- Quatrième passe adverse Codex (`go avec réserves`, deux constats majeurs corrigés) : la précondition 8
+  et l'étape 4 passent la base annoncée (`--base=origin/<base>`) au lieu de la deviner (une base
+  `develop` donnait `base-introuvable`) ; `aic.sh dev` vérifie que la grille choisie existe dans le
+  cockpit (raison « grille v3 absente du cockpit ») ; tests ajoutés.
+- Cinquième passe adverse Codex (`go avec réserves`, un constat majeur) : l'appel de livraison
+  (`aic-ship`, `--reuse`) passe aussi `--base=origin/<base>` ; `aic.sh dev`, qui ne connaît pas la base de
+  la proposition, est documenté comme une orientation sur la base par défaut (la précondition lancée
+  avec `--base` fait foi). Pas d'option `--base` ajoutée à la route (surface inchangée). Aucune passe
+  adverse après cette correction documentaire.

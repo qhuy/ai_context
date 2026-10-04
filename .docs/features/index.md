@@ -6,7 +6,7 @@ Navigation progressive du feature mesh.
 
 ## Scopes
 
-- [`core`](core/index.md) — 25 features
+- [`core`](core/index.md) — 26 features
 - [`product`](product/index.md) — 5 features
 - [`quality`](quality/index.md) — 19 features
 - [`workflow`](workflow/index.md) — 32 features

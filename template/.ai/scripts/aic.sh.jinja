@@ -806,6 +806,7 @@ run_dev() (
   . "$script_dir/_lib.sh"
   local cockpit codex_args claude_args max_turns timeout_seconds grid_version pr_cmd provider cockpit_dir=""
   local contract="" contract_line cockpit_line pr_line vcs_line verdict reason=""
+  local baseline_out baseline_line baseline_reason baseline_code
   cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$repo_root")"
   codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$repo_root")"
   claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$repo_root")"
@@ -843,10 +844,44 @@ run_dev() (
     contract="$(cd "$cockpit_dir" && "$cockpit_dir/bin/ai-debate" contract-version 2>/dev/null | head -1 || true)"
     if [[ "$contract" == "ai-debate-contract 1" ]]; then
       contract_line="OK ($contract)"
+      # Précondition 4 de dev.md : la grille choisie (défaut 3) doit exister dans le cockpit.
+      if [[ ! -f "$cockpit_dir/.ai-debate/grids/v$grid_version.md" ]]; then
+        contract_line="$contract_line ; ATTENTION : grille .ai-debate/grids/v$grid_version.md absente"
+        reason="${reason:-grille v$grid_version absente du cockpit}"
+      fi
     else
       contract_line="ATTENTION : lu « ${contract:-rien} », attendu « ai-debate-contract 1 »"
       reason="${reason:-contrat du cockpit incompatible}"
     fi
+  fi
+
+  # Non-régression (précondition 8 de dev.md) : sur un dépôt qui contient du code, une
+  # suite complète non configurée ou non jouable interdit la proposition autonome.
+  if [[ -f "$script_dir/check-baseline-regression.sh" ]]; then
+    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | head -1 || true)"
+    case "$baseline_out" in
+      "BASELINE: planned"*)
+        baseline_line="OK ($baseline_out)" ;;
+      "BASELINE: skipped"*)
+        baseline_reason="$(printf '%s\n' "$baseline_out" | sed -n 's/.*reason=\([^ ]*\).*/\1/p')"
+        baseline_code="$(printf '%s\n' "$baseline_out" | sed -n 's/.* code=\([^ ]*\).*/\1/p')"
+        if [[ "$baseline_code" == "absent" ]]; then
+          baseline_line="non vérifiée, dépôt documentaire ($baseline_out)"
+        else
+          baseline_line="ATTENTION : $baseline_out (dépôt qui contient du code)"
+          if [[ "$baseline_reason" == "quality.full_test_cmd-absent" ]]; then
+            reason="${reason:-commande de suite complète absente}"
+          else
+            reason="${reason:-non-régression non vérifiable, ${baseline_reason:-raison inconnue}}"
+          fi
+        fi ;;
+      *)
+        baseline_line="ATTENTION : lu « ${baseline_out:-rien} »"
+        reason="${reason:-non-régression non vérifiable, sortie illisible}" ;;
+    esac
+  else
+    baseline_line="ATTENTION : check-baseline-regression.sh introuvable"
+    reason="${reason:-non-régression non vérifiable, script absent}"
   fi
 
   if [[ -n "$pr_cmd" ]]; then
@@ -873,6 +908,7 @@ Préconditions vérifiables ici :
 - cockpit AI Debate : $cockpit_line
 - contrat du cockpit : $contract_line
 - ouverture de la PR : $pr_line
+- non-régression : $baseline_line
 
 Contrôlées par le skill au moment du run (rien n'est exécuté ici) :
 - fiche : \`check-feature-docs.sh --strict <scope/id>\` vert, phase spec ou implement, un seul scope, fiche présente dans la base d'intégration
@@ -884,7 +920,7 @@ Configuration lue :
 - debate.claude_args : $(_dev_args_label "$claude_args" debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS) ($(_dev_config_source debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS))
 - debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10, budget par run)
 - debate.timeout_seconds : $timeout_seconds ($(_dev_config_source debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT), défaut 900, délai par tour)
-- debate.grid_version : $grid_version ($(_dev_config_source debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION), défaut 2)
+- debate.grid_version : $grid_version ($(_dev_config_source debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION), défaut 3)
 - delivery.pr_create_cmd : ${pr_cmd:-—}
 
 $verdict

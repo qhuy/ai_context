@@ -1,6 +1,7 @@
 #!/bin/bash
 # Contrat check-baseline-regression.sh : rouge introduit (regression, bloquant),
 # rouge hérité (preexisting), vert (ok), non configuré (skipped, jamais vert) ;
+# toute ligne skipped dit si le dépôt contient du code (code=present|absent|unknown) ;
 # le worktree temporaire de la base est supprimé en fin de course.
 
 set -euo pipefail
@@ -254,6 +255,77 @@ check "fiches suivies sous dossier ignoré : nouvel enfant ignoré, pas de reuse
 check "  la suite rejouée voit le fichier" "regression" "$(word "$OUT")"
 rm -f .docs/features/s/casse.md
 unset COUNT AI_CONTEXT_FULL_TEST_CMD
+
+# --- Dépôt qui contient du code : champ code= de toute ligne skipped (aic-dev) ----------
+# Sans commande de suite, `skipped` reste toléré sur un dépôt documentaire (code=absent),
+# jamais sur un dépôt de code (present, ou unknown qui vaut present).
+code_field() { printf '%s\n' "$1" | head -1 | sed -n 's/.* code=\([^ ]*\).*/\1/p'; }
+code_repo() {
+  rm -rf "$tmp/code"; git init -q "$tmp/code"
+  git -C "$tmp/code" config user.email test@example.com
+  git -C "$tmp/code" config user.name test
+  local f
+  for f in "$@"; do mkdir -p "$tmp/code/$(dirname "$f")"; printf 'x\n' > "$tmp/code/$f"; done
+  git -C "$tmp/code" add -A >/dev/null 2>&1 || true
+  git -C "$tmp/code" commit -qm init >/dev/null 2>&1 || true
+}
+run_code() { RC=0; OUT="$(cd "$tmp/code" && bash "$SCRIPT" "$@" 2>/dev/null)" || RC=$?; }
+
+code_repo README.md docs/guide.md
+run_code
+check "dépôt documentaire : skipped" "skipped" "$(word "$OUT")"
+check "dépôt documentaire : raison inchangée" "quality.full_test_cmd-absent" "$(reason "$OUT")"
+check "dépôt documentaire : code=absent" "absent" "$(code_field "$OUT")"
+
+code_repo README.md src/app.ts
+run_code
+check "code sous une racine coverage par défaut (src/) : code=present" "present" "$(code_field "$OUT")"
+run_code --plan
+check "--plan sans commande : même verdict de code" "present" "$(code_field "$OUT")"
+
+code_repo README.md Apps/Billetterie/Service.cs
+run_code
+check "code hors des racines par défaut (Apps/*.cs) : code=present" "present" "$(code_field "$OUT")"
+
+code_repo README.md "Applis/Données/Création.cs"
+run_code
+check "code sous un dossier accentué (chemin échappé par git sans -z) : code=present" "present" "$(code_field "$OUT")"
+
+code_repo README.md 'src/guil"lemet et espace.ts'
+run_code
+check "chemin avec guillemet et espace : code=present" "present" "$(code_field "$OUT")"
+
+code_repo README.md
+mkdir -p "$tmp/code/src/partie"$'\n'".docs"
+printf 'x\n' > "$tmp/code/src/partie"$'\n'".docs/Service.cs"
+git -C "$tmp/code" add -A >/dev/null 2>&1
+run_code
+check "chemin avec saut de ligne : jamais absent (unknown)" "unknown" "$(code_field "$OUT")"
+
+code_repo README.md .claude/skills/x/outil.py .agents/skills/x/outil.py .ai/project/scripts/a.py .docs/notes/mapping.py
+run_code
+check "scripts d'outillage d'agent et de la racine documentaire seuls : code=absent" "absent" "$(code_field "$OUT")"
+
+code_repo README.md .application.py
+run_code
+check "fichier de code caché à la racine (pas un dossier d'outillage) : code=present" "present" "$(code_field "$OUT")"
+
+code_repo README.md src/node_modules/lib/index.js build/gen.cs
+run_code
+check "fichiers de code sous des dossiers exclus seulement : code=absent" "absent" "$(code_field "$OUT")"
+
+code_repo README.md outils/verifier.sh
+mkdir -p "$tmp/code/.ai/project"
+printf 'coverage:\n  roots:\n    - outils\n  extensions:\n    - sh\n' > "$tmp/code/.ai/project/config.yml"
+run_code
+check "périmètre coverage du projet (racine et extension déclarées) : code=present" "present" "$(code_field "$OUT")"
+
+RC=0; OUT="$(cd "$tmp/code" && AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" 2>/dev/null)" || RC=$?
+check "provider non git : code=unknown (vaut present pour aic-dev)" "unknown" "$(code_field "$OUT")"
+
+code_repo README.md src/app.ts
+RC=0; OUT="$(cd "$tmp/code" && AI_CONTEXT_FULL_TEST_CMD='true' bash "$SCRIPT" --base=inexistante 2>/dev/null)" || RC=$?
+check "base introuvable sur un dépôt de code : code=present" "present" "$(code_field "$OUT")"
 
 cd - >/dev/null
 echo
