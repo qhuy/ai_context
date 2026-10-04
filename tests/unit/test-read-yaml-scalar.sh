@@ -98,6 +98,19 @@ check "features_vcs_tracked lit une valeur entre guillemets avec commentaire" "h
 printf "quality:\n  full_test_cmd: 'true x#y; false'\n" > "$tmp/c.yml"
 check "quality.full_test_cmd avec # interne" "true x#y; false" "$(_read_yaml_scalar quality full_test_cmd "$tmp/c.yml")"
 
+# Section et clé suivies d'un commentaire ; liste et fiche avec commentaires.
+printf 'review: # politique\n  trivial_max_lines: 12 # lignes\n  risky_paths: # globs\n    # note seule\n    - "a/**" # a\n    - b.sh # b\n    - '"'"'c d # reste'"'"'\nautre:\n  x: 1\n' > "$tmp/r.yml"
+check "section commentée : valeur lue sans son commentaire" "12" "$(_read_yaml_scalar review trivial_max_lines "$tmp/r.yml")"
+check "section commentée : clé détectée" "oui" "$(_config_file_has_key "$tmp/r.yml" review trivial_max_lines && echo oui || echo non)"
+check "liste commentée : éléments sans commentaire, commentaire seul ignoré" "a/**|b.sh|c d # reste" "$(_read_yaml_list review risky_paths "$tmp/r.yml" | paste -sd'|' -)"
+printf -- '---\nid: f\ndoc:\n  requires:\n    api_contract: true # c\n    auth: "false" # c\n    data: maybe\n    rollout: true#x\n    ux:\n---\n# t\n' > "$tmp/f.md"
+check "doc.requires : true # commentaire" "true" "$(feature_doc_requires "$tmp/f.md" api_contract)"
+check "doc.requires : guillemets et commentaire" "false" "$(feature_doc_requires "$tmp/f.md" auth)"
+check "doc.requires : valeur non reconnue rendue telle quelle" "maybe" "$(feature_doc_requires "$tmp/f.md" data)"
+check "doc.requires : commentaire collé non retiré" "true#x" "$(feature_doc_requires "$tmp/f.md" rollout)"
+check "doc.requires : présent sans valeur" "?" "$(feature_doc_requires "$tmp/f.md" ux)"
+check "doc.requires : absent" "" "$(feature_doc_requires "$tmp/f.md" observability)"
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "✅ test-read-yaml-scalar : PASS"

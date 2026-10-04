@@ -316,3 +316,7 @@ vérifiée pour ce script. Constat issu de la revue croisée de
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh` et `doctor.sh` **lisent** `.ai/.docs-baseline.json` sans jamais l'écrire. L'écriture est réservée à `docs-baseline.sh --write` et au hook `post-commit`. Baseline absente : avertissement + remède, jamais de réécriture implicite.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`quality-gate.md` : la Phase 3 bis cite `review-level.sh`, lecture seule comme les autres contrôles (index temporaire du maillage, index de git temporaire pour le non commité, aucune écriture dans le dépôt ; vérifié par `test-review-level.sh`).

@@ -21,6 +21,15 @@ touches:
   - tests/unit/test-debate-config.sh
   - docs/variables.md
 touches_shared:
+  - .ai/scripts/check-baseline-regression.sh
+  - template/.ai/scripts/check-baseline-regression.sh.jinja
+  - .ai/scripts/check-feature-freshness.sh
+  - template/.ai/scripts/check-feature-freshness.sh.jinja
+  - .ai/.gitignore
+  - template/.ai/.gitignore
+  - tests/unit/test-check-baseline-regression.sh
+  - tests/unit/test-check-feature-freshness.sh
+  - tests/unit/test-check-review-evidence.sh
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
   - tests/unit/test-pre-turn-reminder-compact.sh
@@ -115,7 +124,9 @@ avec son contexte et ses preuves à un seul endroit.
 - La gate et le plancher commun sont les mêmes qu'en conversation ; `aic-ship` reste la porte du GO.
 - L'issue du débat se lit par `ai-debate status <id> --json` (`outcome`), jamais par le code de retour.
 - Les décisions de la liste D ne sont jamais prises par un agent.
-- En cas D, rien n'est commité ni poussé et aucune PR n'est ouverte : le travail reste dans le worktree.
+- En cas D, rien n'est commité ni poussé, aucune PR n'est ouverte et aucun fichier suivi du dépôt n'est modifié
+  par l'arrêt : le travail reste dans le worktree, le dossier de décision et l'état de blocage vivent hors du
+  dépôt (`<worktree>.run.d/`).
 
 ## Décisions
 
@@ -131,8 +142,8 @@ avec son contexte et ses preuves à un seul endroit.
   `quality/review-evidence-gate` (`reviewer: debate`, `source: ai-debate <id>`), puis `aic-ship` décide.
 - **Confirmations amendées pour ce mode seulement** : un `go` sur `Exécution : aic-dev` vaut accord pour
   commit, push et PR **de ce run** ; jamais pour un merge ; tout autre usage garde la confirmation.
-- **Grille et liste D** : version 1 portée par le cockpit (`.ai-debate/grids/v1.md`) ; la procédure la
-  cite, ne la recopie pas.
+- **Grille et liste D** : portées par le cockpit (`.ai-debate/grids/v<N>.md`, `debate.grid_version`, défaut 2
+  depuis le dogfood) ; la procédure les cite, ne les recopie pas.
 
 - **Configuration project-owned, primitive commune** : `project_config_scalar <section> <clé> [VAR] [racine]` dans `_lib.sh` (variable d'environnement si définie, même vide ; puis `.ai/project/config.yml` ; puis `.ai/config.yml`) et `debate_max_turns` (défaut 10). Une variable **définie mais vide** désactive la clé : opt-out de session du cockpit et du nudge, sans éditer de fichier. Les clés `debate.cockpit_path`, `debate.codex_args`, `debate.claude_args`, `debate.max_turns` et `delivery.pr_create_cmd` sont lues par cette primitive ; aucun chemin `/Users/...` dans le template. *Recherche de réutilisation* (`.ai/rules/utility-reuse.md`) : `features-search.sh` (« lire une clé de configuration project-owned avec surcharge par variable d'environnement », « ouvrir une pull request hébergeur commande ») sans candidat ; lecture de `_lib.sh` (`_read_yaml_scalar`, `read_config` qui exige `yq`) et de `check-baseline-regression.sh` (précédence `quality.full_test_cmd`, recopiée en ligne). **Réutilisé** : `_read_yaml_scalar`. **Créé** : la chaîne de précédence en un seul point (trois appelants : `aic.sh dev`, le reminder, la procédure) ; `check-baseline-regression.sh` garde sa copie locale (hors périmètre, à rapprocher plus tard).
 - **Revue sur l'index, pas sur une plage** : le delta relu est l'index du worktree (`delta-fingerprint.sh --staged`), car `aic-ship` vérifie la preuve sur `--staged` et le commit vient après la revue. Les agents du cockpit lisent sans `git` : le diff complet (plafonné à 120 000 octets) est donc joint dans `--context-file`, `--base`/`--head` ne décrivant que les commits déjà faits sur la branche.
@@ -173,23 +184,72 @@ de résumé de repli) ; une correspondance de secret (lignes ajoutées et suppri
 delta », rien n'est transmis au cockpit. Un verdict contradictoire entre l'issue et le texte de la décision
 automatique est un cas D : le texte n'est jamais réécrit.
 
+### Correctifs du dogfood (2026-10-04, 29 écarts du premier run réel)
+
+Décisions du lead, appliquées à `dev.md` et à l'outillage :
+
+- **Délai par tour** : `debate.timeout_seconds` (défaut 900, `AI_CONTEXT_DEBATE_TIMEOUT`) passé à tout `run`
+  (`--timeout-seconds`) ; la sonde ne mesure pas un vrai tour (le défaut du cockpit, 120 s, a été dépassé quatre
+  fois par Codex). `debate.max_turns` est un budget **par run** ; la règle des cinq itérations du cockpit
+  s'applique en plus. `debate_timeout_seconds` et `debate_grid_version` (défaut 2, `AI_CONTEXT_DEBATE_GRID_VERSION`)
+  dans `_lib.sh`, affichés par `aic.sh dev`.
+- **`agent_unavailable` = cas D** (reprises du cockpit épuisées) : table de l'étape 6 et liste du cas D alignées.
+- **Cas D hors du dépôt** : le dossier `decision-requise.md` et l'état de blocage s'écrivent dans
+  `<worktree>.run.d/` ; la fiche n'est pas modifiée ; l'empreinte reste identique et la reprise continue la même
+  discussion. Remplace `progress.blockers`/`resume_hint` et l'entrée de worklog du cas D. Contrepartie : `aic-status`
+  ne voit pas le blocage (dit dans le rapport de fin de run).
+- **Reprise** : après `agent_unavailable`, `--next` = l'agent indisponible ; après `human_required`,
+  `ai-debate arbitrate <id> --decision … --next <agent>` (garde les tours) plutôt qu'une nouvelle discussion.
+- **Plan et préparation** : `features-for-path.sh <chemin> --with-docs` sur chaque chemin des `touches` et lecture
+  des Invariants des fiches voisines ; index OKF régénérés avant l'empreinte si une fiche change de statut ;
+  préconditions de fiche vérifiées dans un worktree jetable depuis `origin/<base>` ; `--no-track` à la création de
+  la branche ; texte de la précondition `--strict` corrigé (sections selon `doc.level`).
+- **Gate** : stager puis `check-feature-freshness.sh --staged --strict` (comme le commit) ; gate rejouée quand la
+  fiche change ; une correction qui ne touche que des worklogs s'applique sans nouvelle revue.
+- **Contexte du débat** : l'orchestrateur joint toujours la sortie brute de la gate et le résultat de
+  `check-baseline-regression.sh` (base rejouée seulement si la branche est rouge), dans le format imposé « Sortie
+  jointe par l'orchestrateur » (commande, code de sortie, sortie brute) que la grille v2 reconnaît comme
+  « Prouvé » ; la question dit aux relecteurs de ne pas les rejouer.
+- **Ronde de preuve** : une preuve que l'auteur peut produire sans toucher au delta est produite, jointe
+  (`arbitrate`) et le `run` relancé une fois ; ensuite seulement cas D.
+- **Preuve** : en-tête aligné sur `check-review-evidence.sh` (six champs + `level:`, `mode:` toléré non prescrit) ;
+  la discussion complète est aussi exportée dans `review/discussion-<id>.md` (`.md` à profondeur exacte :
+  exclue de l'empreinte, sans champ `delta:` donc jamais prise pour une preuve — vérifié par test), après le
+  scan de secrets.
+- **Après la PR** : URL consignée dans le worklog, commit `docs` du worklog seul poussé sur la même branche (la
+  preuve reste valide) ; réserves du juge en cases « À vérifier avant merge » dans la PR et le worklog.
+- **Bash** : extraits précisés « sous bash » (l'agent peut être sous zsh).
+- **Outils** : `check-baseline-regression.sh --reuse` (résultat mémorisé par empreinte du delta, commande, HEAD et
+  base, dans `.ai/.baseline-results`, ignoré par git ; non écrit si le fichier n'est pas ignoré, car il entrerait
+  dans le delta) utilisé par `dev.md` et `aic-ship` après la première exécution ; message de remède de
+  `check-feature-freshness.sh` : chaque fiche listée doit être tracée.
+
 ## Contrats
 
 - Préconditions de `Exécution : aic-dev` : fiche `check-feature-docs --strict` verte, phase `spec` ou
   `implement`, un seul scope, VCS git avec PR possible, `ai-debate contract-version` = 1, sonde
   `run --probe-only` verte, aucun cas D connu.
-- Dossier de décision (cas D) : fichier `<docs_root>/features/<scope>/<id>/decision-requise.md` portant la date, l'étape
-  et le motif, la base figée (SHA de la branche d'intégration au départ), l'enjeu, les options et leurs
-  conséquences, une recommandation, **une seule question**, les liens (discussion du cockpit, lignes
-  `BASELINE` et `REVIEW_EVIDENCE`). Fiche : `progress.blockers` et `resume_hint` ; worklog : entrée
-  « aic-dev : arrêt (cas D) ». Ni commit, ni push, ni PR en cas D.
-- Reprise (`/aic-dev --resume`) : `HEAD` du worktree = base figée (sinon cas D « reprise impossible »),
-  `decision-requise.md` supprimé, tout le travail restagé, empreinte recalculée sur le changement complet ;
-  toute nouvelle revue porte sur ce delta complet.
+- Dossier de décision (cas D) : fichier `<repo>.worktrees/aic-<scope>-<id>.run.d/decision-requise.md` (hors du
+  dépôt) portant la date, l'étape et le motif, la base figée (SHA de la branche d'intégration au départ), l'enjeu,
+  les options et leurs conséquences, une recommandation, **une seule question**, les liens (discussion du
+  cockpit, lignes `BASELINE` et `REVIEW_EVIDENCE`) ; état de blocage `.run.d/blocked` (`clé=valeur`). Ni la
+  fiche ni son worklog ne sont modifiés. Ni commit, ni push, ni PR en cas D ; le rapport de fin de run nomme le
+  chemin.
+- Reprise (`/aic-dev --resume`) : `HEAD` du worktree = base figée (sinon cas D « reprise impossible »), tout le
+  travail restagé, empreinte recalculée sur le changement complet ; empreinte identique ⇒ même discussion,
+  `--next` = l'agent indisponible (`agent_unavailable`) ou `arbitrate --decision … --next` (`human_required`),
+  `--timeout-seconds` et budget `--max-turns` neuf ; delta modifié ⇒ nouvelle discussion.
+- Configuration du débat : `debate.timeout_seconds` (défaut 900), `debate.grid_version` (défaut 2),
+  `debate.max_turns` (défaut 10, par run).
+- `check-baseline-regression.sh --reuse` : sortie `BASELINE: <issue> … reused=<horodatage UTC>` quand l'empreinte
+  du delta, la commande, HEAD et la base sont identiques à ceux d'une exécution mémorisée (ok, preexisting ou
+  regression ; jamais inconclusive ni skipped) ; mémoire `.ai/.baseline-results` (dix entrées au plus).
+- Preuve exportée : en-tête `delta`, `base`, `head`, `reviewer`, `verdict`, `source`, `level` ; discussion
+  complète dans `review/discussion-<id>.md`.
 - Arguments d'agent : absent ⇒ rien n'est transmis (le cockpit applique ses variables) ; défini mais vide ⇒
   `--codex-args ""` / `--claude-args ""` transmis (le cockpit désactive ses variables).
-- Contrat de PR : lien de la discussion, scores et version de grille, risk ledger, preuves (commandes),
-  section « Régressions hors cadrage ».
+- Contrat de PR : lien de la discussion (et de son export versionné), scores et version de grille, risk ledger,
+  preuves (commandes), section « À vérifier avant merge » (cases à cocher), section « Régressions hors cadrage ».
 
 ## Validation
 

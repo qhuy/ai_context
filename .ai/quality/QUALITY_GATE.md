@@ -12,6 +12,7 @@ Critères **BLOQUANTS** avant de déclarer une tâche DONE. À lire avec `.ai/in
 | Fraîcheur doc | `check-feature-freshness.sh --staged --strict`, `--worktree --strict`, et `--base/--head --strict` sur PR | Décider si une doc absente est acceptable uniquement avec justification explicite |
 | Evidence build/tests | Commandes lancées localement et rapportées | Choisir les checks pertinents au delta |
 | Revue du delta exact | `check-review-evidence.sh [<scope/id>] [--staged]` : preuve déposée pour l'empreinte courante (`delta-fingerprint.sh`) ; `aic-ship` refuse `GO` sans elle | Vérifier chaque constat de la revue avant de l'endosser ; le script ne juge pas la justesse |
+| Profondeur de la revue | `review-level.sh [--staged]` calcule `trivial`, `standard` ou `risky` depuis le delta ; `check-review-evidence.sh` refuse (`insufficient`) une preuve dont la `source` ou le `level:` ne couvre pas ce niveau (`trivial` : `session`, `adverse-review`, `ai-debate` ; `standard` : `adverse-review`, `ai-debate` ; `risky` : `ai-debate`) | Relever le niveau si le risque le justifie (`--min-level`, `review.min_level`) ; jamais l'abaisser |
 | Non-régression hors cadrage | `check-baseline-regression.sh` : suite complète (`quality.full_test_cmd`) sur la branche puis, si rouge, sur la base ; `regression` et `inconclusive` (base non rejouable) bloquent, `skipped` est dit, jamais présenté comme vert | Nommer un rouge préexistant dans la PR ; décider quoi faire d'un `skipped` |
 | Risk ledger / doc impact | Non mécanisé | Déclarer les risques et la décision doc impact |
 
@@ -32,7 +33,7 @@ Avant DONE, fournir :
 2. **Build** vert (commande locale + nom).
 3. **Tests** passés sur le périmètre touché (commande + résultat).
 4. **Lint / format** OK si le projet en a.
-5. **Preuve de revue** : une revue (adverse ou en session) déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `invalid` ou `error` est un NO-GO.
+5. **Preuve de revue** : une revue déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant et d'un niveau qui couvre le risque du delta (`review-level.sh` : débat pour `risky`, passe adverse pour `standard`, relecture en session pour `trivial`) ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `insufficient`, `invalid` ou `error` est un NO-GO.
 6. **Non-régression** : `check-baseline-regression.sh` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).
 
 ## Risk Ledger (par tâche non triviale)

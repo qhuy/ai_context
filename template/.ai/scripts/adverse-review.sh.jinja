@@ -43,10 +43,12 @@
 # `delta=` est l'empreinte du delta relu (delta-fingerprint.sh), calculée avant
 # la revue ; `inconnue` si le script d'empreinte est absent. Avec `--out`, le
 # fichier commence par un en-tête de preuve (`---`, delta/base/head/reviewer/
-# verdict/source/mode, `---`) puis la revue : c'est la preuve que lit
+# verdict/source/level/mode, `---`) puis la revue : c'est la preuve que lit
 # check-review-evidence.sh. Pour qu'elle vive avec sa fiche, viser
 # `<docs_root>/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 car. de l'empreinte>.md`
-# (dossier à créer par l'appelant).
+# (dossier à créer par l'appelant). `level:` est le niveau de revue du delta calculé
+# par review-level.sh au moment de la revue ; s'il n'a pas pu l'être, la ligne est
+# omise et la preuve vaut `trivial` (check-review-evidence.sh), jamais plus.
 #
 # Opt-out : AI_CONTEXT_ADVERSE_REVIEW=0
 # Debug   : AI_CONTEXT_DEBUG=1
@@ -198,6 +200,24 @@ if [ -f "$SCRIPT_DIR/delta-fingerprint.sh" ]; then
     sha256:*) ;;
     *) fallback "perimetre-indisponible" "Sortie inattendue de delta-fingerprint.sh : $DELTA" ;;
   esac
+fi
+
+# --- Niveau de revue du delta ------------------------------------------------
+# Calculé avec l'empreinte, avant la revue (review-level.sh, même périmètre). Un
+# calcul impossible n'invente pas de niveau : la ligne `level:` est omise.
+review_level() {
+  case "$SCOPE_MODE" in
+    staged) bash "$SCRIPT_DIR/review-level.sh" --staged ;;
+    range)  bash "$SCRIPT_DIR/review-level.sh" "--base=$BASE" "--head=$HEAD_REF" ;;
+    *)      bash "$SCRIPT_DIR/review-level.sh" ;;
+  esac
+}
+
+LEVEL=""
+if [ -f "$SCRIPT_DIR/review-level.sh" ]; then
+  LEVEL_OUT="$(review_level 2>/dev/null)" || LEVEL_OUT=""
+  LEVEL="$(printf '%s\n' "$LEVEL_OUT" | sed -nE '1s/^REVIEW_LEVEL: (trivial|standard|risky)( .*)?$/\1/p')"
+  [ -n "$LEVEL" ] || debug "niveau de revue indisponible : la preuve ne portera pas de level:"
 fi
 
 # --- Empreinte worktree + index --------------------------------------------
@@ -427,6 +447,7 @@ if [ -n "$OUT" ]; then
     printf 'reviewer: %s\n' "$ADVERSE"
     printf 'verdict: %s\n' "$VERDICT"
     printf 'source: adverse-review\n'
+    [ -z "$LEVEL" ] || printf 'level: %s\n' "$LEVEL"
     printf 'mode: %s\n' "$SCOPE_MODE"
     printf -- '---\n'
     cat "$WORK_OUT"

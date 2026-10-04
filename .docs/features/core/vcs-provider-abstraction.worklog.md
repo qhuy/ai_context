@@ -271,3 +271,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `README_AI_CONTEXT.md` (et son miroir template) et `copier.yml` : mention de la surface `aic-dev`, qui exige le provider `git` (branche et PR) et se replie en session sur TFVC et `none`. L'abstraction VCS, ses providers et leurs contrats ne changent pas. Détail : `workflow/aic-dev-skill`.
+
+## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
+
+`check-feature-freshness.sh` : seul le texte du message de remède change. Aucun changement de la couche provider.

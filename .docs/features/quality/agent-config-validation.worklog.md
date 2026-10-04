@@ -144,3 +144,7 @@ Source session : automation veille-techno
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `doctor.sh` source désormais `_lib.sh` en plus de `_vcs.sh` (nécessaire à `features_vcs_tracked`). Aucun changement sur la validation de configuration agent.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`quality-gate.md` : la Phase 3 bis décrit le niveau de revue exigé et l'issue `insufficient` ; le tableau de preuve gagne la ligne `review-level`. Aucune référence de script cassée (`check-agent-config.sh` inchangé).

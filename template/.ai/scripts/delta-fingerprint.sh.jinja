@@ -6,13 +6,17 @@
 # check-review-evidence.sh, adverse-review.sh).
 #
 # Usage :
-#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>]
+#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>] [--list]
 #
 # Sans option : delta non commité (index + worktree + fichiers non suivis).
 # --staged    : la zone indexée (TFVC : pending changes).
 # --base/--head : changements entre deux références (git uniquement).
+# --list      : au lieu de l'empreinte, une ligne par fichier du périmètre,
+#               `<ajoutées><TAB><supprimées><TAB><chemin>` (`?` quand le compte est
+#               illisible : fichier binaire, TFVC). Même lecture, mêmes exclusions,
+#               mêmes erreurs : c'est la lecture de delta de review-level.sh.
 #
-# Sortie : une ligne sur stdout.
+# Sortie : une ligne sur stdout (avec --list : une ligne par fichier).
 #   sha256:<hex>              empreinte du delta
 #   DELTA: empty              rien à relire (code 0)
 #   DELTA: error reason=<…>   empreinte impossible : ref inexistante, git ou
@@ -45,12 +49,14 @@ err() {
 mode="uncommitted"
 base=""
 head_ref=""
+list=0
 for arg in "$@"; do
   case "$arg" in
     --staged)  mode="staged" ;;
+    --list)    list=1 ;;
     --base=*)  base="${arg#*=}"; mode="range" ;;
     --head=*)  head_ref="${arg#*=}"; mode="range" ;;
-    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "delta-fingerprint.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -141,6 +147,36 @@ done < <(printf '%s\n' "$raw_paths" | LC_ALL=C sort -u)
 
 if [[ -z "$paths" ]]; then
   echo "DELTA: empty"
+  exit 0
+fi
+
+if [[ "$list" -eq 1 ]]; then
+  # Compte de lignes par fichier, depuis le même diff (même index temporaire,
+  # mêmes options figées, mêmes exclusions) que l'empreinte. Un fichier binaire
+  # ou un provider sans diff (TFVC) rend `?`, jamais 0.
+  if [[ "$provider" == "git" ]]; then
+    gd --numstat "$@" -- . "$ex_evidence" "$ex_worklog" > "$tmp" || err "diff-en-echec" "git diff --numstat a échoué."
+  else
+    : > "$tmp"
+  fi
+  # Jointure par getline : un fichier de comptes vide (TFVC) ne doit pas être pris
+  # pour le premier fichier d'une jointure FNR == NR.
+  printf '%s' "$paths" | awk -v stat_file="$tmp" '
+    BEGIN {
+      FS = "\t"
+      while ((getline line < stat_file) > 0) {
+        split(line, f, "\t")
+        stat[f[3]] = f[1] "\t" f[2]
+      }
+      close(stat_file)
+    }
+    $0 != "" {
+      split(($0 in stat) ? stat[$0] : "?\t?", n, "\t")
+      a = (n[1] ~ /^[0-9]+$/) ? n[1] : "?"
+      d = (n[2] ~ /^[0-9]+$/) ? n[2] : "?"
+      printf "%s\t%s\t%s\n", a, d, $0
+    }
+  '
   exit 0
 fi
 

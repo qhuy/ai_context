@@ -265,3 +265,7 @@ Surface liée : `.ai/workflows/dev-plan.md`, `template/.ai/workflows/dev-plan.md
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`aic-ship`, `aic-review` et `feature-done.md` : le niveau de revue (`review-level.sh`) borne la preuve admise ; issue `insufficient` ajoutée aux NO-GO ; une relecture en session ne vaut preuve que pour un delta `trivial`. Aucun skill ajouté, aucune commande modifiée.

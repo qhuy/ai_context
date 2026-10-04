@@ -52,6 +52,10 @@ check "hôte indéterminé : raison nommée" "host-inconnu" "$(reason_of "$out")
 # --- Dépôt jetable : delta vide et reviewer qui écrit ----------------------
 tmp="$(mktemp -d /tmp/aic-adverse-review-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
+# Le dépôt jetable n'a pas de maillage : les scripts, eux, viennent du dépôt source.
+# Un maillage vide évite de lire les fiches du dépôt source depuis un autre dépôt.
+printf '{"schema_version":"1","features":[]}\n' > "$tmp/index.json"
+export _AI_CONTEXT_FEATURE_INDEX_FILE="$tmp/index.json"
 
 git init -q "$tmp/repo"
 cd "$tmp/repo"
@@ -294,6 +298,9 @@ check "preuve : empreinte" "delta: $fp_avant" "$(sed -n '2p' "$tmp/preuve.md")"
 check "preuve : reviewer" "reviewer: claude" "$(grep -m1 '^reviewer:' "$tmp/preuve.md")"
 check "preuve : verdict" "verdict: go" "$(grep -m1 '^verdict:' "$tmp/preuve.md")"
 check "preuve : source" "source: adverse-review" "$(grep -m1 '^source:' "$tmp/preuve.md")"
+lvl_calcule="$(bash "$(dirname "$SCRIPT")/review-level.sh" 2>/dev/null | sed -nE '1s/^REVIEW_LEVEL: (trivial|standard|risky) .*/\1/p')"
+check "preuve : level calculé par review-level.sh" "level: $lvl_calcule" "$(grep -m1 '^level:' "$tmp/preuve.md")"
+check "preuve : level est un niveau lisible" "1" "$(grep -cE '^level: (trivial|standard|risky)$' "$tmp/preuve.md" | tr -d ' ')"
 check "preuve : la revue suit l'en-tête" "VERDICT: go" "$(tail -1 "$tmp/preuve.md")"
 out="$(bash "$SCRIPT" --adverse=claude 2>/dev/null)"
 check "sans --out : la revue brute n'a pas d'en-tête" "1" "$(head -1 "$(echo "$out" | awk '{print $NF}' | sed 's/^out=//')" | grep -vc '^---$')"
