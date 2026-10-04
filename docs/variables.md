@@ -30,6 +30,9 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 |---|---|---|---|
 | `AI_CONTEXT_AUTO_PROGRESS_FILTER_EXT` | vide | `.ai/scripts/_lib.sh` | Ajoute des extensions à exclure du filtre d'auto-progression structurelle, au format liste séparée par virgules, par exemple `.md,.txt`. |
 | `AI_CONTEXT_CONFIG_FILE` | `.ai/config.yml` | `.ai/scripts/_lib.sh` | Force le fichier de configuration lu par `read_config`. |
+| `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | vide | `.ai/scripts/_lib.sh`, `aic.sh dev` | Surcharge `debate.claude_args` (arguments passés à `claude` par la revue par débat d'`aic-dev`). Définie mais vide : `--claude-args ""` est transmis et le cockpit ignore alors `AI_DEBATE_CLAUDE_ARGS`. |
+| `AI_CONTEXT_DEBATE_CODEX_ARGS` | vide | `.ai/scripts/_lib.sh`, `aic.sh dev` | Surcharge `debate.codex_args`. Définie mais vide : `--codex-args ""` est transmis et le cockpit ignore alors `AI_DEBATE_CODEX_ARGS`. |
+| `AI_CONTEXT_DEBATE_COCKPIT` | vide | `.ai/scripts/_lib.sh`, `aic.sh dev`, `pre-turn-reminder.sh` | Surcharge `debate.cockpit_path` (racine du dépôt AI Debate). Définie mais vide : pas de revue autonome et pas de nudge `aic-dev` dans le reminder. |
 | `AI_CONTEXT_DEBUG` | `0` | `_lib.sh`, `features-for-path.sh`, `features-search.sh`, `pre-turn-reminder.sh`, `build-feature-index.sh`, `resume-features.sh` | Active les logs debug des scripts qui l'exposent. |
 | `AI_CONTEXT_DOCS_ROOT` | valeur rendue de `docs_root` (`.docs` par défaut) | `.ai/scripts/_lib.sh`, `check-commit-features.sh` | Override runtime du dossier racine documentaire. Sert notamment à dériver `AI_CONTEXT_FEATURES_DIR`. |
 | `AI_CONTEXT_FEATURES_DIR` | `${AI_CONTEXT_DOCS_ROOT}/features` | scripts feature mesh | Override runtime du dossier contenant les fiches features. Utilisé par les checks, l'index, l'audit, la reprise et les rapports. |
@@ -46,6 +49,31 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 | `AI_CONTEXT_SHOW_ALL_STATUS` | `0` | `_lib.sh`, `pre-turn-reminder.sh`, `measure-context-size.sh` | Affiche ou mesure aussi les features `done`, `deprecated` et `archived`. |
 
 Les variables `AI_CONTEXT_DOCS_ROOT`, `AI_CONTEXT_FEATURES_DIR` et `AI_CONTEXT_SCHEMA_FILE` sont initialisées par `_lib.sh` et héritées par les scripts qui le sourcent. Les autres variables sont lues directement par les scripts indiqués.
+
+## Configuration du développement autonome (`aic-dev`)
+
+Le skill `aic-dev` (`.ai/workflows/dev.md`) pilote un cockpit AI Debate externe pour la revue du delta. Tout est project-owned et optionnel : sans `debate.cockpit_path`, le skill propose la session. Clés lues dans `.ai/project/config.yml` (prioritaire) puis `.ai/config.yml`, par la même primitive que `quality.full_test_cmd` (`project_config_scalar` dans `_lib.sh`) ; une variable d'environnement définie l'emporte sur les deux fichiers.
+
+| Clé | Défaut | Variable | Effet |
+|---|---|---|---|
+| `debate.cockpit_path` | absent | `AI_CONTEXT_DEBATE_COCKPIT` | Racine du dépôt AI Debate (le script `bin/ai-debate` doit y être exécutable). Chemin absolu recommandé ; `~` développé ; un chemin relatif se lit depuis la racine du dépôt. Le contrat attendu est `ai-debate-contract 1` (`ai-debate contract-version`). |
+| `debate.codex_args` | absent | `AI_CONTEXT_DEBATE_CODEX_ARGS` | Arguments opaques insérés dans la commande `codex exec` du cockpit, découpés comme par un shell, par exemple un modèle accepté par le compte. **Absent** : rien n'est transmis et le cockpit applique sa propre variable `AI_DEBATE_CODEX_ARGS`. **Défini mais vide** (`codex_args: ""` ou variable vide) : `--codex-args ""` est transmis, ce qui désactive cette variable du cockpit. |
+| `debate.claude_args` | absent | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | Idem pour `claude` (variable du cockpit : `AI_DEBATE_CLAUDE_ARGS`). |
+| `debate.max_turns` | `10` | — | Budget de tours d'un débat (`run --max-turns`). Valeur non numérique ou nulle : 10. |
+| `delivery.pr_create_cmd` | absent | — | Commande qui ouvre la PR, exécutée par `bash -c` depuis le worktree du run avec `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE` et `AIC_PR_BODY_FILE`. Le template ne suppose aucun hébergeur : sans cette clé, la branche est poussée, le fichier de description est préparé et l'ouverture reste humaine. |
+
+Exemple pour GitHub, à poser dans `.ai/project/config.yml` (entre guillemets simples) :
+
+```yaml
+debate:
+  cockpit_path: "/chemin/absolu/vers/ai_debate"
+  codex_args: "-m <modèle>"
+  max_turns: 10
+delivery:
+  pr_create_cmd: 'gh pr create --base "$AIC_PR_BASE" --head "$AIC_PR_BRANCH" --title "$AIC_PR_TITLE" --body-file "$AIC_PR_BODY_FILE"'
+```
+
+`bash .ai/scripts/aic.sh dev` affiche ces valeurs et leur origine, lit la version de contrat du cockpit, et ne lance rien d'autre.
 
 ## Configuration de la recherche documentaire
 

@@ -205,7 +205,16 @@ if [[ -d "$features_dir" ]]; then
   fi
 fi
 
-full_reminder="${reminder}${feature_section}"
+# Nudge aic-dev (workflow/aic-dev-skill) : une seule ligne, uniquement quand le
+# cockpit AI Debate est configuré (debate.cockpit_path ou AI_CONTEXT_DEBATE_COCKPIT).
+# Aucune lecture de stdin ni de VCS ; une erreur de lecture de config ne bloque jamais.
+nudge_section=""
+debate_cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$repo_root" 2>/dev/null || true)"
+if [[ -n "$debate_cockpit" ]]; then
+  nudge_section=$'\n── Lot cadré (fiche stricte, un scope) : proposer « Exécution : aic-dev (…) | en session (raison : …) » ; le go vaut accord pour ce choix. ──\n'
+fi
+
+full_reminder="${reminder}${feature_section}${nudge_section}"
 
 log_debug "reminder length : ${#full_reminder}"
 

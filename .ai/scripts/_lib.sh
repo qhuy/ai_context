@@ -1293,6 +1293,67 @@ _read_yaml_scalar() {
   ' "$config_file"
 }
 
+# _config_file_has_key <fichier> <section> <clé> — 0 si le fichier déclare la clé
+# sous `<section>:`, même avec une valeur vide (`key: ""`).
+_config_file_has_key() {
+  [[ -f "$1" ]] || return 1
+  awk -v section="$2" -v key="$3" '
+    $0 ~ ("^" section ":[[:space:]]*$") { in_sec=1; next }
+    in_sec && /^[^[:space:]#]/ { in_sec=0 }
+    in_sec && $0 ~ ("^[[:space:]]+" key ":") { found=1; exit }
+    END { exit found ? 0 : 1 }
+  ' "$1"
+}
+
+# project_config_has <section> <key> [ENV_VAR] [root] — 0 si la clé est DÉFINIE
+# (même vide), 1 si elle est absente. Distingue « absent » de « explicitement
+# vide » : une valeur vide posée volontairement (variable d'environnement définie,
+# `key: ""` dans un fichier) est un opt-out, pas un oubli. Même précédence que
+# project_config_scalar : variable, `.ai/project/config.yml`, `.ai/config.yml`.
+project_config_has() {
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}"
+  if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
+    return 0
+  fi
+  _config_file_has_key "$root/.ai/project/config.yml" "$section" "$key" && return 0
+  _config_file_has_key "$root/.ai/config.yml" "$section" "$key" && return 0
+  return 1
+}
+
+# project_config_scalar <section> <key> [ENV_VAR] [root] — valeur d'une clé
+# project-owned, par précédence : variable d'environnement ENV_VAR si elle est
+# définie (même vide : opt-out explicite), puis `.ai/project/config.yml`, puis
+# `.ai/config.yml`. Le premier fichier qui déclare la clé l'emporte, y compris
+# avec une valeur vide (vide explicite, pas de repli sur le suivant). `root` vaut
+# `.` par défaut ; les hooks passent la racine du dépôt, sans dépendre du
+# répertoire courant. Sert aux clés `debate.*` et `delivery.pr_create_cmd`
+# (workflow/aic-dev-skill).
+project_config_scalar() {
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file value=""
+  if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
+    printf '%s\n' "${!env_name}"
+    return 0
+  fi
+  for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
+    if _config_file_has_key "$file" "$section" "$key"; then
+      value="$(_read_yaml_scalar "$section" "$key" "$file")"
+      break
+    fi
+  done
+  printf '%s\n' "$value"
+}
+
+# debate_max_turns [root] — budget de tours du débat d'aic-dev : `debate.max_turns`
+# (entier strictement positif), sinon 10.
+debate_max_turns() {
+  local value
+  value="$(project_config_scalar debate max_turns "" "${1:-.}")"
+  case "$value" in
+    ''|*[!0-9]*|0|00*) printf '10\n' ;;
+    *) printf '%s\n' "$value" ;;
+  esac
+}
+
 # features_vcs_tracked — 0 si les fiches sont versionnées (défaut historique),
 # 1 si le dépôt est en mode « fiches hors VCS ».
 # Précédence : .ai/project/config.yml (project-owned) > .ai/config.yml.

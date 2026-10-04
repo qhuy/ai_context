@@ -106,6 +106,7 @@ La surface utilisateur canonique est `aic`.
 | Initialiser ou migrer l'overlay projet | `/aic-onboard` | skill local `aic-onboard` |
 | Piloter un audit ou suivi transverse | `/aic-pilot` | skill local `aic-pilot` |
 | Structurer le développement | `/aic-dev-plan` | skill local `aic-dev-plan` |
+| Mener une fiche cadrée jusqu'à la PR | `/aic-dev` | skill local `aic-dev` ; `bash .ai/scripts/aic.sh dev` pour les préconditions |
 | Savoir où reprendre | `/aic-status` | `bash .ai/scripts/aic.sh status` |
 | Diagnostiquer un blocage | `/aic-diagnose` | `bash .ai/scripts/aic.sh diagnose "<symptôme>"` |
 | Charger le contexte d'un fichier | `/aic-document-feature` | `bash .ai/scripts/aic.sh document-feature <path>` |

@@ -61,7 +61,9 @@ OUT=""
 TIMEOUT="${AI_CONTEXT_ADVERSE_TIMEOUT:-420}"
 
 usage() {
-  grep '^# ' "$0" | sed 's/^# \{0,1\}//' | head -20
+  # awk lit le fichier lui-même et s'arrête seul : pas de tuyau fermé tôt (`head`), donc pas
+  # de SIGPIPE qui, sous `pipefail`, ferait sortir en 141 au lieu du code d'usage attendu.
+  awk '/^# /{ sub(/^# ?/, ""); print; if (++n == 20) exit }' "$0"
 }
 
 for arg in "$@"; do

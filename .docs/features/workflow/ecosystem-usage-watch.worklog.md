@@ -53,3 +53,7 @@
 - Fiche : `touches_shared` += `.ai/agent/response-style.md` et son miroir template ; échelle déclarée second livrable direct ; carve-out inscrit en Hors périmètre pour lever la contradiction avec « pas de relais d'actualité IA générique (modèles…) » ; ligne Décisions « adversarial au hype » alignée sur le nouveau texte du prompt.
 - `docs/veille/**` n'a pas de miroir sous `template/` (`ls template/docs/veille` : absent) : aucune parité à appliquer sur ce fichier.
 - État : delta non commité. Next inchangé pour cette fiche : revue critique de couverture du rapport VEILLE-2026-09-01 pour sortir de `review`.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`docs/veille/WATCH_PROMPT.md` : le décompte des skills `aic-*` surveillés passe de 10 à 11. Le périmètre de la veille, ses sources et son format ne changent pas.

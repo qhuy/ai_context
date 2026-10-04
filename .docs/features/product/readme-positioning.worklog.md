@@ -104,3 +104,7 @@ Surface liée : `README.md`.
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`README.md` : une ligne de la table des commandes pour `/aic-dev` (mener une fiche cadrée jusqu'à la PR). Positionnement, promesse et structure inchangés.

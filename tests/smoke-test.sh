@@ -431,6 +431,15 @@ if ! printf '%s' "$ship_out" | grep -q "^- non-régression: BASELINE: skipped re
   echo "  ✗ aic.sh ship n'affiche pas l'état de la non-régression (clé absente => skipped)"
   exit 1
 fi
+dev_out=$( cd "$OUT" && bash .ai/scripts/aic.sh dev )
+if ! printf '%s' "$dev_out" | grep -q "## AIC Dev"; then
+  echo "  ✗ aic.sh dev ne produit pas de rapport"
+  exit 1
+fi
+if ! printf '%s' "$dev_out" | grep -q "^- cockpit AI Debate : non configuré"; then
+  echo "  ✗ aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf"
+  exit 1
+fi
 for s in delta-fingerprint check-review-evidence check-baseline-regression; do
   if [[ ! -x "$OUT/.ai/scripts/$s.sh" ]]; then
     echo "  ✗ $s.sh absent ou non exécutable dans le scaffold"
@@ -1494,7 +1503,7 @@ rm -rf "$OUT/.git" "$OUT/.docs/features/back/specfeat.md" "$OUT/.docs/features/b
 
 echo
 echo "[19/28] skills publics + workflows internes présents"
-for s in aic aic-onboard aic-frame aic-pilot aic-dev-plan aic-status aic-diagnose aic-document-feature aic-review aic-ship; do
+for s in aic aic-onboard aic-frame aic-pilot aic-dev-plan aic-dev aic-status aic-diagnose aic-document-feature aic-review aic-ship; do
   if [[ ! -f "$OUT/.claude/skills/$s/SKILL.md" ]]; then
     echo "  ✗ $s/SKILL.md absent"
     exit 1
@@ -1520,7 +1529,7 @@ for s in aic aic-onboard aic-frame aic-pilot aic-dev-plan aic-status aic-diagnos
     exit 1
   fi
 done
-for s in feature-new feature-resume feature-update feature-handoff feature-audit document-feature dev-plan quality-gate feature-done project-guardrails project-overlay-sync; do
+for s in feature-new feature-resume feature-update feature-handoff feature-audit document-feature dev-plan dev quality-gate feature-done project-guardrails project-overlay-sync; do
   if [[ ! -f "$OUT/.ai/workflows/$s.md" ]]; then
     echo "  ✗ .ai/workflows/$s.md absent"
     exit 1
@@ -1538,7 +1547,7 @@ for s in aic-quality-gate aic-project-guardrails; do
     exit 1
   fi
 done
-echo "  ✓ skills Claude publics + skills Codex intentionnels (wrappers internes retirés) + 11 workflows internes présents"
+echo "  ✓ skills Claude publics + skills Codex intentionnels (wrappers internes retirés) + 12 workflows internes présents"
 
 if [[ ! -f "$OUT/.docs/frames/0000-template.md" ]]; then
   echo "  ✗ template de cadrage durable absent"

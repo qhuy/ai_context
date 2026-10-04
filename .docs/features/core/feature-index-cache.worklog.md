@@ -378,3 +378,7 @@ d'index ni de `schema_version`. Détail et validation :
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `_lib.sh` gagne `features_vcs_tracked`, `_read_yaml_scalar`, `_file_sha256`, `feature_docs_on_disk` et `docs_changed_since_baseline` (mode « fiches hors VCS », opt-in). Aucun impact sur le cache d'index : les nouvelles fonctions n'écrivent rien et ne touchent pas `.ai/.feature-index.json`.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`_lib.sh` gagne `project_config_scalar` et `debate_max_turns` ; `tests/smoke-test.sh` ajoute `aic-dev` à la liste des skills, `dev` à celle des workflows et une assertion sur `aic.sh dev`. Aucun impact sur le cache d'index, sa fraîcheur ni son enveloppe. Détail : `workflow/aic-dev-skill`.

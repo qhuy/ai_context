@@ -106,6 +106,7 @@ _message_after_copy: |
     /aic-frame              → cadrage avant implémentation : plan + métier + technique + validation
     /aic-pilot              → audit général / suivi transverse : carte, challenge, item actif, question unique
     /aic-dev-plan           → structurer l'exécution multi-techno avant code
+    /aic-dev                → mener une fiche cadrée jusqu'à la PR, revue par débat AI Debate (cockpit configuré)
     /aic-status             → où en est-on ? features en cours, blockers, stale, delta
     /aic-diagnose           → pourquoi ça bloque ? bottleneck principal + prochaine action
     /aic-document-feature   → documenter, auditer ou préparer une fiche feature
@@ -113,7 +114,7 @@ _message_after_copy: |
     /aic-ship               → est-ce prêt à commit/PR ? gate + freshness + commit proposé
 
   Si Codex est sélectionné, les skills intentionnels sont générés sous .agents/skills/ :
-  frame, pilot, status, diagnose, document-feature, review, ship, onboard, dev-plan —
+  frame, pilot, status, diagnose, document-feature, review, ship, onboard, dev-plan, dev —
   identiques à la surface Claude. Les primitives procédurales (création, reprise,
   update, handoff, quality gate, done) restent canoniques sous .ai/workflows/ ; ces
   skills intentionnels les suivent déjà en interne. Elles ne sont plus exposées

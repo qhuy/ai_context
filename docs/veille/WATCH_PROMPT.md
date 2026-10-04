@@ -78,7 +78,7 @@ publiées de context engineering et d'enforcement agent.
 |---|---|---|
 | `.claude/settings.json` | Registre des hooks Claude (`UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`) + `outputStyle` | Renommage/ajout d'événement, changement de schéma, nouveau matcher d'outil |
 | `.codex/hooks.json` | Hooks Codex (`UserPromptSubmit`, `Stop`) | Tout nouvel événement Codex comble une asymétrie (voir ci-dessous) |
-| `.claude/skills/**` et `.agents/skills/**` | 10 skills `aic-*` de chaque côté | Changement de format/frontmatter, découverte, invocation |
+| `.claude/skills/**` et `.agents/skills/**` | 11 skills `aic-*` de chaque côté | Changement de format/frontmatter, découverte, invocation |
 | `.claude/output-styles/aic-restitution.md` | Contrat de restitution, surface **Claude-only** | Un équivalent natif côté Codex ferait tomber la duplication |
 | `AGENTS.md` / `CLAUDE.md` | Points d'entrée agent (shim lean + condensé de restitution) | Lecture native d'`AGENTS.md` par Claude ⇒ `CLAUDE.md` devient supprimable |
 | `.ai/index.md` | Politique « Pack A », routage par scope, exclusions | Toute pratique de chargement contredite ou dépassée |

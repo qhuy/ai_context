@@ -65,7 +65,7 @@ routes_in_level() {
 }
 
 expect "routes stable" \
-  "dev-plan,diagnose,document-feature,frame,init,onboard,pilot,review,ship,status," \
+  "dev,dev-plan,diagnose,document-feature,frame,init,onboard,pilot,review,ship,status," \
   "$(routes_in_level '── stable ──' '── stable-maintenance ──')"
 
 expect "routes deprecated" \

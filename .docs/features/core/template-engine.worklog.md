@@ -520,3 +520,7 @@
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `docs/variables.md` documente `features.vcs_tracked`, `AI_CONTEXT_FEATURES_VCS_TRACKED` et `AI_CONTEXT_DOCS_BASELINE_FILE`, plus les limites connues (tfvc hors périmètre ; profils `lite`/`tfvc` sans `.githooks/` donc sans `post-commit`).
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`copier.yml` : le message de fin liste `/aic-dev` et `dev` parmi les skills générés ; `docs/variables.md` documente les clés optionnelles `debate.*` et `delivery.pr_create_cmd` et les variables `AI_CONTEXT_DEBATE_*`. Aucune question Copier, aucun défaut ni aucune condition de rendu ne change (le manifeste de surface le confirme). Détail : `workflow/aic-dev-skill`.

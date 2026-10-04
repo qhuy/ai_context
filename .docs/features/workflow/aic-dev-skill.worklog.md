@@ -1,0 +1,65 @@
+# Worklog — workflow/aic-dev-skill
+
+## 2026-10-04 — création
+- Feature créée via `.ai/workflows/feature-new.md` en autopilote (mandat de Huy sur le chantier aic-dev).
+- Scope : workflow
+- Intent initial : skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat AI Debate arbitrée par grille.
+- Branche empilée sur `feat/review-evidence-gate` (plancher qualité, dont dépend la preuve de revue exportée du débat).
+- Cockpit : `ai_debate` main `679db01`, `ai-debate-contract 1` (new, status --json, contract-version, --codex-args).
+
+## 2026-10-04 — implémentation
+
+Worktree `feat/aic-dev-skill` (empilée sur `feat/review-evidence-gate`, HEAD `c9e4e84`), rien de commité.
+
+### Livré
+- Procédure `template/.ai/workflows/dev.md.jinja` (rendue `.ai/workflows/dev.md`) : préconditions, configuration, huit étapes (worktree `aic/<scope>-<id>`, `dev-plan`, implémentation, gate et `check-baseline-regression.sh`, débat, lecture de l'issue par `outcome`, preuve puis `aic-ship`, commit, push et PR, cas D), lot, reprise `/aic-dev --resume`, règles non négociables. La grille est citée (`.ai-debate/grids/v1.md` du cockpit), jamais recopiée.
+- Skills `aic-dev` : `{template/,}.{claude,agents}/skills/aic-dev/{SKILL,workflow}.md[.jinja]` (wrapper mince, modèle `aic-dev-plan`, sans `disable-model-invocation`, `description` sans « : »), parité vérifiée.
+- Route `aic.sh dev` (stable, 11 routes) : préconditions locales et configuration lues, version de contrat si le cockpit est joignable, code 0, ne lance que `ai-debate contract-version` ; aide, second `case`, manifeste de surface, fiche `core/aic-surface-canonical`.
+- Configuration : `project_config_scalar` et `debate_max_turns` dans `_lib.sh` (variable > `.ai/project/config.yml` > `.ai/config.yml`) ; clés `debate.cockpit_path|codex_args|claude_args|max_turns` (défaut 10) et `delivery.pr_create_cmd` ; variables `AI_CONTEXT_DEBATE_COCKPIT|CODEX_ARGS|CLAUDE_ARGS` ; documentées dans `docs/variables.md`.
+- `initiative-contract` : section « Proposer un lot : la ligne `Exécution` » et exception du `go` (commit, push, PR de ce run ; jamais un merge ; jamais détecté lexicalement).
+- Nudge du reminder : une ligne quand le cockpit est configuré, sans `vcs_*` ni stdin.
+- Comptes 10 → 11 : GLOSSARY (+ miroir), getting-started, upgrading, WATCH_PROMPT, README, README_AI_CONTEXT (+ miroir), `copier.yml`, `core/aic-surface-canonical`, smoke (skills et 12 workflows).
+- Tests : `tests/unit/test-debate-config.sh` (configuration, nudge, route `dev` avec faux cockpit, absence de `/Users/`), `test-pre-turn-reminder-compact.sh` étendu (budget avec nudge), smoke (`aic.sh dev`).
+- Décision d'inversion écrite dans `workflow/aic-frame-external-reference` (done) : ligne d'historique et invariant nuancé.
+
+### Écarts et décisions d'implémentation (détail dans la fiche)
+- Revue sur l'**index** du worktree (`--staged`), diff joint dans le contexte (les agents du cockpit n'ont pas `git`) ; `--base`/`--head` ne décrivent que les commits déjà faits.
+- **Une ronde de correction** par run, non prévue par le cadrage : à confirmer au dogfood.
+- Précondition ajoutée : fiche présente dans la base d'intégration. Pas de `--degraded-review`.
+- `awaiting_judge`, `not_started`, `human_arbitrated` et toute valeur inconnue traités comme cas D (hors table du brief).
+- Calling convention de `delivery.pr_create_cmd` par variables d'environnement `AIC_PR_*`, choisie ici (le cadrage ne la fixait pas).
+- `status: draft` conservé sur la fiche.
+
+### Fiches couvrantes tracées (fraîcheur `--worktree` et `--staged` simulé)
+`core/aic-shell-frontmatter-scalar`, `core/feature-index-cache`, `workflow/pre-turn-reminder`, `quality/smoke-test`, `workflow/agent-behavior`, `product/readme-positioning`, `core/vcs-provider-abstraction`, `core/template-engine`, `workflow/aic-release`, `product/ai-context-stability-migration`, `workflow/ecosystem-usage-watch` (worklogs) ; `workflow/intentional-skills`, `core/aic-surface-canonical`, `workflow/aic-frame-external-reference` (historique).
+
+### Lignes proposées pour la release v1.8.0 (non écrites : CHANGELOG, MIGRATION, PROJECT_STATE)
+- CHANGELOG, Ajouté : « **workflow/aic-dev-skill** — skill `aic-dev` (11e) : développement autonome d'une fiche cadrée jusqu'à la PR (plan, implémentation, gate, revue par débat AI Debate arbitrée par grille, commit, push, PR ; liste fermée de cas D rendue par une PR brouillon ; jamais de merge). Route `aic.sh dev`, clés `debate.*` et `delivery.pr_create_cmd`, variables `AI_CONTEXT_DEBATE_*`. »
+- CHANGELOG, Modifié : « **workflow/aic-dev-skill** — `initiative-contract` : ligne `Exécution : aic-dev | en session` dans toute proposition de lot, `go` valant accord pour commit, push et PR de ce run ; reminder : nudge d'une ligne quand `debate.cockpit_path` est configuré ; `_lib.sh` : `project_config_scalar`, `debate_max_turns`. »
+- MIGRATION `## v1.7 → v1.8` : « Aucune migration obligatoire. `copier update` ajoute le skill `aic-dev`, le workflow `dev` et la route `aic.sh dev` (ajout MINOR de la surface gelée : 11 skills, 11 routes stables). Pour activer le run autonome, poser dans `.ai/project/config.yml` `debate.cockpit_path` (chemin absolu du dépôt AI Debate, contrat `ai-debate-contract 1`), si besoin `debate.codex_args` / `debate.claude_args`, et `delivery.pr_create_cmd` ; sans eux le skill propose la session. »
+- PROJECT_STATE : ligne 64 « `stable` (10 intentions) » → 11 ; version et comptes de skills au tag.
+
+### Vérifications
+Smoke vert ; 79 tests unitaires verts (boucle complète) ; shellcheck `-S error` propre ; drift, parité, shims, miroir verts ; `check-features --no-write`, `check-feature-docs --strict` (repo-wide et fiche), `check-feature-coverage --strict`, fraîcheur `--worktree --strict` et simulation `--staged --strict` (index temporaire) verts. Démonstration `aic.sh dev` dans un scaffold temporaire, avec et sans cockpit.
+Limite : le checkout local `ai_debate` (`main` 855d889) est en retard sur `origin/main` (679db01) et n'a pas `contract-version` : `aic.sh dev` le déclare « contrat incompatible ». Le contrat 1 se lit dans le worktree `ai_debate.worktrees/contrat-cli`.
+
+## 2026-10-04 — corrections après revue croisée
+
+Revue croisée Codex : `blocked`, six constats vérifiés et endossés. Corrigés dans le même worktree (template puis `dogfood-update --apply`), rien de commité.
+
+1. **Cas D sans commit ni PR brouillon** : `dev.md` étape 8 réécrite. Le travail reste dans le worktree (index conservé), le dossier est écrit dans `<docs_root>/features/<scope>/<id>/decision-requise.md` (date, étape et motif, base figée, enjeu, options et conséquences, recommandation, une question, liens), la fiche passe en `progress.blockers` + `resume_hint`, le rapport de fin de run nomme le fichier. `AIC_PR_DRAFT` retiré (procédure, `docs/variables.md`, fiche). Un push refusé après commit se défait par `git reset --soft "$BASE_SHA"`. Fiche : Comportement attendu, Contrats, Invariants, UX, Décisions mis à jour.
+2. **Reprise sur base figée** : le SHA de la branche d'intégration est noté au départ (état du run, worklog, `decision-requise.md`). `--resume` vérifie que `HEAD` vaut la base (sinon cas D « reprise impossible »), supprime `decision-requise.md`, restage tout et recalcule l'empreinte sur l'ensemble du changement ; une nouvelle revue porte sur ce delta complet. Aucun commit avant l'étape 7.
+3. **Décision automatique jamais réécrite** : plus de reformulation de la copie ; contradiction entre l'issue et le texte, ou `invalid` de `check-review-evidence.sh`, ⇒ cas D « verdict contradictoire ».
+4. **Secrets** : avant `ai-debate new`, scan des lignes ajoutées et supprimées du diff (et de `question.md` / `context.md`) par une commande `grep -E` donnée dans la procédure (`SECRET_RE`, même famille que le cockpit, `Bearer`/`Basic` limités à 16 caractères pour épargner la prose). Correspondance ⇒ cas D « secret dans le delta », rien n'est transmis, jamais de contenu recopié. Le motif est extrait de `dev.md` et testé (8 positifs, 5 négatifs).
+5. **Plafond de taille** : plus de résumé de repli ; au-delà de 120 000 octets de diff ⇒ cas D « lot trop volumineux pour une revue autonome, découper la fiche ».
+6. **Opt-out des arguments** : `project_config_has` (nouveau, `_lib.sh`) distingue absent et explicitement vide ; `project_config_scalar` fait gagner le premier fichier qui déclare la clé, vide compris. La procédure transmet `--codex-args ""` / `--claude-args ""` quand la clé ou la variable est définie vide, rien quand elle est absente. `aic.sh dev` affiche « vide explicite ». Tests dans `test-debate-config.sh`, `docs/variables.md` aligné.
+
+Vérifications rejouées : voir le rapport de fin de session (smoke seul, boucle unitaire, shellcheck, drift et parité, checks de fiches, démonstration, `git status`).
+
+## 2026-10-04 — seconde passe de revue croisée
+- Codex (seconde passe, effort medium) : les six constats de la première passe sont fermés ; un nouveau
+  constat élevé — le scan de secrets ne retenait que les lignes `+`/`-` du diff alors que le diff entier
+  (lignes de contexte comprises) et la sortie de gate sont transmis au cockpit. Corrigé en session : scan
+  de tout `delta.diff`, puis de `question.md` et `context.md` en entier, sans filtre de préfixe ; test
+  « ligne de contexte » passé de `miss` à `hit`, cas « sortie de gate » ajouté. Revues archivées sous
+  `aic-dev-skill/revues-croisees/`.

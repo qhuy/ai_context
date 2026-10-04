@@ -398,7 +398,7 @@ bash .ai/scripts/check-agent-native-context.sh --require-confirmed claude
 
 ## Tes propres skills Claude (namespace projet)
 
-Le template livre 10 skills dans le namespace réservé **`aic` / `aic-*`**, en
+Le template livre 11 skills dans le namespace réservé **`aic` / `aic-*`**, en
 double : `.claude/skills/` (Claude) et `.agents/skills/` (Codex). `check-shims`
 et `check-skills-parity` exigent que ces deux arbres restent identiques **sur ce
 namespace uniquement**.

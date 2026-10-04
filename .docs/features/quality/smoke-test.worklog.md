@@ -451,3 +451,7 @@ Surface liée : `tests/smoke-test.sh`.
 Le changement étend le mesh avec capabilities et la recherche, ajoute le contrôle
 des racines/fournisseurs et le contrat de revue commun. Détails et validations :
 `workflow/utility-capability-reuse`. Aucun changement de logique métier.
+
+## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
+
+`tests/smoke-test.sh` : `aic-dev` ajouté à la liste des skills publics (étape 19) et `dev` à celle des workflows internes (12 au lieu de 11) ; nouvelle assertion sur `aic.sh dev` (rapport `## AIC Dev`, cockpit déclaré non configuré dans un scaffold neuf). Aucun changement de logique de l'étape.
