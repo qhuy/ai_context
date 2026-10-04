@@ -11,6 +11,8 @@ Critères **BLOQUANTS** avant de déclarer une tâche DONE. À lire avec `.ai/in
 | Couverture code→feature | `check-feature-coverage.sh --strict` en CI source ; `adoption_mode=strict` côté template | Créer/rattacher une fiche si le fichier orphelin est légitime |
 | Fraîcheur doc | `check-feature-freshness.sh --staged --strict`, `--worktree --strict`, et `--base/--head --strict` sur PR | Décider si une doc absente est acceptable uniquement avec justification explicite |
 | Evidence build/tests | Commandes lancées localement et rapportées | Choisir les checks pertinents au delta |
+| Revue du delta exact | `check-review-evidence.sh [<scope/id>] [--staged]` : preuve déposée pour l'empreinte courante (`delta-fingerprint.sh`) ; `aic-ship` refuse `GO` sans elle | Vérifier chaque constat de la revue avant de l'endosser ; le script ne juge pas la justesse |
+| Non-régression hors cadrage | `check-baseline-regression.sh` : suite complète (`quality.full_test_cmd`) sur la branche puis, si rouge, sur la base ; `regression` et `inconclusive` (base non rejouable) bloquent, `skipped` est dit, jamais présenté comme vert | Nommer un rouge préexistant dans la PR ; décider quoi faire d'un `skipped` |
 | Risk ledger / doc impact | Non mécanisé | Déclarer les risques et la décision doc impact |
 
 ## Utilitaires et capacités techniques
@@ -30,6 +32,8 @@ Avant DONE, fournir :
 2. **Build** vert (commande locale + nom).
 3. **Tests** passés sur le périmètre touché (commande + résultat).
 4. **Lint / format** OK si le projet en a.
+5. **Preuve de revue** : une revue (adverse ou en session) déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `invalid` ou `error` est un NO-GO.
+6. **Non-régression** : `check-baseline-regression.sh` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).
 
 ## Risk Ledger (par tâche non triviale)
 

@@ -67,7 +67,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                sans path : docs/features à vérifier depuis le delta courant ;
                avec path : contexte feature juste-à-temps pour ce fichier
   review       synthèse review-friendly du delta courant
-  ship         rapport de sortie : delta, docs, checks, commit proposé
+  ship         rapport de sortie : delta, docs, checks, preuve de revue, commit proposé
 
 ── stable-maintenance ──
   doctor       diagnostic non destructif (dépendances, hooks, index, checks)
@@ -687,6 +687,8 @@ EOF
 run_ship() {
   cd "$repo_root"
   local check_features check_shims check_product coverage freshness measure_total staged modified commit_hint staged_paths staged_label
+  local scope_id="${1:-}" evidence_line baseline_line
+  local evidence_args=()
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
   modified=$(modified_count)
@@ -698,6 +700,14 @@ run_ship() {
   if [[ "$staged" -gt 0 ]]; then
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
   fi
+  # Preuves du plancher qualité (quality/review-evidence-gate) : état seulement.
+  # Le refus de GO est porté par le workflow aic-ship ; ce rapport rend toujours 0
+  # et ne rejoue jamais la suite complète (`--plan` ne lance rien).
+  [[ "$staged" -gt 0 ]] && evidence_args+=(--staged)
+  evidence_line="$(bash "$script_dir/check-review-evidence.sh" ${scope_id:+"$scope_id"} ${evidence_args[@]+"${evidence_args[@]}"} --warn 2>/dev/null | head -1 || true)"
+  [[ -n "$evidence_line" ]] || evidence_line="REVIEW_EVIDENCE: indisponible"
+  baseline_line="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | head -1 || true)"
+  [[ -n "$baseline_line" ]] || baseline_line="BASELINE: indisponible"
   measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | head -1)
   [[ -n "$measure_total" ]] || measure_total="n/a"
 
@@ -721,6 +731,10 @@ Checks :
 - product links: $check_product
 - coverage: $coverage
 - freshness $staged_label: $freshness
+
+Preuves (bloquantes pour GO dans aic-ship) :
+- revue du delta: $evidence_line
+- non-régression: $baseline_line
 
 Fichiers :
 EOF

@@ -1251,20 +1251,43 @@ with_index_lock() {
 # premier niveau sous `<section>:`. Même esprit que _read_coverage_list : pas de
 # dépendance à yq (absent chez plusieurs consommateurs, et read_config
 # retomberait alors silencieusement sur le fallback).
+# Valeur entre guillemets simples ou doubles : lue jusqu'au guillemet fermant
+# (`#` et espaces internes préservés ; `''` dans une valeur simple et `\"`, `\\`
+# dans une valeur double sont déséchappés). Valeur nue : le commentaire n'est
+# retiré qu'à partir d'un `#` précédé d'un espace, ou si la valeur commence par `#`.
 _read_yaml_scalar() {
   local section="$1"
   local key="$2"
   local config_file="${3:-$(_coverage_config_file)}"
   [[ -f "$config_file" ]] || return 0
-  awk -v section="$section" -v key="$key" '
+  awk -v section="$section" -v key="$key" -v sq="'" -v dq='"' '
     $0 ~ ("^" section ":[[:space:]]*$") { in_sec=1; next }
     in_sec && /^[^[:space:]#]/ { in_sec=0 }
     in_sec && $0 ~ ("^[[:space:]]+" key ":") {
       line=$0
       sub("^[[:space:]]+" key ":[[:space:]]*", "", line)
-      sub(/[[:space:]]*#.*$/, "", line)
-      gsub(/[[:space:]]+$/, "", line)
-      gsub(/^["'\'']|["'\'']$/, "", line)
+      q=substr(line, 1, 1)
+      if (q == sq || q == dq) {
+        out=""
+        n=length(line)
+        for (i=2; i<=n; i++) {
+          c=substr(line, i, 1)
+          if (q == dq && c == "\\") {
+            nx=substr(line, i+1, 1)
+            if (nx == dq || nx == "\\") { out=out nx; i++; continue }
+          }
+          if (c == q) {
+            if (q == sq && substr(line, i+1, 1) == sq) { out=out sq; i++; continue }
+            break
+          }
+          out=out c
+        }
+        line=out
+      } else {
+        if (q == "#") { line="" }
+        else { sub(/[[:space:]]+#.*$/, "", line) }
+        gsub(/[[:space:]]+$/, "", line)
+      }
       if (length(line) > 0) { print line; exit }
     }
   ' "$config_file"

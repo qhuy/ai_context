@@ -1,0 +1,45 @@
+# Worklog — quality/review-evidence-gate
+
+## 2026-10-04 — création
+- Feature créée via `.ai/workflows/feature-new.md` en autopilote (mandat de Huy sur le chantier aic-dev).
+- Scope : quality
+- Intent initial : plancher qualité commun — revue liée au delta et non-régression hors cadrage.
+- Solde le HANDOFF de `core/aic-review-application-skill` (intégration bloquante de la revue dans `aic-ship` et `feature-done`).
+- `touches` laissé vide en phase spec : les scripts n'existent pas encore (`check-features` exige des globs résolus) ; à remplir à leur création.
+
+## 2026-10-04 — implémentation
+- Scripts créés (source `template/.ai/scripts/*.sh.jinja`, rendu par `dogfood-update.sh --apply`) : `delta-fingerprint.sh`, `check-review-evidence.sh`, `check-baseline-regression.sh`.
+- `adverse-review.sh` : `delta=` inséré entre `integrite=` et `out=` ; avec `--out`, en-tête de preuve (`---` … `---`) puis la revue ; replis `perimetre-indisponible` / `delta-vide` si l'empreinte échoue ou ne porte que sur des preuves.
+- `aic.sh ship [<scope/id>]` : lignes « revue du delta » et « non-régression » (`--plan`, jamais de rejeu), code retour toujours 0.
+- Textes : `aic-ship` (étapes 4 et 5 bloquantes, deux miroirs), `aic-review` (dépôt de la preuve, deux miroirs), `feature-done` (Phase 3 + règle), `quality-gate` (Phase 3 bis + tableau), `QUALITY_GATE` (tableau auto/humain + evidence 5 et 6). Aucun `--strict` repo-wide ajouté (`test-quality-gate-adoption-mode.sh` vert).
+- Tests : `test-delta-fingerprint.sh`, `test-check-review-evidence.sh`, `test-check-baseline-regression.sh` (nommés dans `touches`), `test-adverse-review.sh` étendu (`delta=`, en-tête, `out=` dernier champ), smoke : bloc `[0s4/28]` et assertions du rapport `ship`.
+- Piège rencontré : un premier jet d'empreinte distinguait fichiers non suivis et fichiers stagés (la même matière donnait deux empreintes, donc `git add` périmait la revue) ; remplacé par l'index temporaire. Les preuves de revue sont exclues de l'empreinte, sinon les stager la périmerait.
+- Traces dans les fiches couvrantes (toutes `done`, donc ligne d'historique dans la fiche, worklog scellé) : `core/aic-review-adverse-ai`, `core/aic-review-application-skill`, `core/aic-surface-canonical`, `workflow/intentional-skills`, `quality/gate-strict-perimeter`, `quality/doc-freshness`, `quality/agent-config-validation`, `quality/read-only-checks-contract`, `quality/smoke-test`, `core/feature-index-cache` (contrôle `check-feature-freshness.sh --staged --strict` simulé par index temporaire : exige toutes les fiches couvrantes, pas une par fichier).
+- Non fait volontairement : CHANGELOG, MIGRATION, PROJECT_STATE (release v1.8.0 = étape séparée). Propositions :
+  - CHANGELOG, section Ajouté : « **quality/review-evidence-gate** — `aic-ship` refuse `GO` sans preuve de revue rattachée à l'empreinte exacte du delta (`delta-fingerprint.sh`, `check-review-evidence.sh`) et la quality gate rejoue la suite complète sur la base et la branche (`check-baseline-regression.sh`, clé optionnelle `quality.full_test_cmd`). » ; section Modifié : « `adverse-review.sh` : champ `delta=` avant `out=` et en-tête de preuve dans le fichier `--out`. `aic.sh ship` affiche l'état de la preuve de revue et de la non-régression. »
+  - MIGRATION `## v1.7 → v1.8` : « Aucune migration de données. Pour activer la non-régression, poser `quality.full_test_cmd: '<commande de la suite complète>'` dans `.ai/project/config.yml` (entre apostrophes ; la commande doit restaurer ses dépendances). Sans cette clé, le contrôle est `skipped`. Sans preuve de revue déposée dans `<docs_root>/features/<scope>/<id>/review/`, `aic-ship` rend `NO-GO`. »
+
+## 2026-10-04 — corrections après revue croisée
+Revue croisée Codex : `blocked`, huit constats vérifiés et endossés ; corrigés dans le même worktree (template d'abord, puis `dogfood-update.sh --apply`).
+- BLOCKER 1 — `delta-fingerprint.sh` : toute commande git en échec (réf inexistante, `git diff`, `git add`, copie d'index), `tf status` en échec ou provider sans périmètre rend `DELTA: error reason=…` (code 1), jamais `DELTA: empty`. `check-review-evidence.sh` répond `REVIEW_EVIDENCE: error reason=empreinte-indisponible` (code 1 ; 0 avec `--warn`).
+- BLOCKER 2 — exclusion limitée à `<docs_root>/features/<scope>/<id>/review/<nom>.md` à profondeur exacte (pathspec `:(exclude,glob)` côté git, découpage en segments côté bash). Du code, un `.md` plus profond ou un `.log` sous `review/` compte. `adverse-review.sh` n'écrit plus de `.log` à côté d'une preuve (il serait entré dans le delta).
+- BLOCKER 3 — `_read_yaml_scalar` corrigé à la racine (`_lib.sh` + miroir) : valeur entre guillemets lue jusqu'au guillemet fermant, commentaire retiré seulement après un espace hors guillemets. Nouveau `tests/unit/test-read-yaml-scalar.sh` (17 valeurs de lecteurs existants comparées à l'ancienne implémentation figée). Trace dans `core/aic-shell-frontmatter-scalar`.
+- MAJOR 4 — `check-baseline-regression.sh` : verdict `inconclusive` (code 1) si la suite n'a pas réellement tourné (126/127, signal, worktree de base non créé, tmp indisponible) ; `preexisting` seulement si les deux côtés ont exécuté et échoué. `aic-ship`, `quality-gate`, `QUALITY_GATE` et `feature-done` traitent `inconclusive` en NO-GO ; la commande doit restaurer ses dépendances.
+- MAJOR 5 — preuve : six champs exigés (`base`/`head` vides mais présents), verdict ∈ {go, go avec réserves, blocked}, source non vide, corps non vide ; `invalid file=… reason=…` si le corps contient une ligne `VERDICT:` contradictoire. La preuve la plus récente portant l'empreinte courante décide, sans repli sur une plus ancienne.
+- MAJOR 6 — worklogs `<docs_root>/features/**/*.worklog.md` exclus de l'empreinte. `feature-done` : Phase 4 frontmatter, Phase 5 preuve de revue (la Phase 3 bis du gate lui est reportée), Phase 6 scellage citant le fichier de preuve. `aic-ship` reste valide après le scellement.
+- MAJOR 7 — `git -c core.hooksPath=/dev/null` pour le `git add -A` de l'index temporaire et pour le `git worktree add` de la base. Test : un hook `post-index-change` / `post-checkout` de sonde ne se déclenche pas (et se déclenche bien sur un `git add` réel).
+- MAJOR 8 — suite lancée en arrière-plan sous `wait`, `trap … INT TERM HUP` : arbre de la suite tué, worktree supprimé, sortie 130/143/129. Test : SIGTERM et SIGINT pendant la suite de base, worktree et processus absents ensuite.
+- Tests mis à jour ou ajoutés pour chaque point (`test-delta-fingerprint`, `test-check-review-evidence`, `test-check-baseline-regression`, `test-read-yaml-scalar`) ; smoke : le nouveau test rejoint le bloc `[0s4/28]`.
+
+## 2026-10-04 — corrections après revue croisée (seconde passe)
+Deux blockers restants, corrigés dans le même worktree (template d'abord, puis `dogfood-update.sh --apply`).
+- Verdict du corps : `check-review-evidence.sh` analyse chaque ligne qui commence par `VERDICT:` (casse et espaces tolérés, `*`, `_`, `>` devant) ; jeton lu avant ` —`, ` -`, `:` ou `(`, normalisé. Déclaration divergente ⇒ `invalid reason=verdict-contradictoire` ; inconnue, vide ou `go-ish` ⇒ `verdict-illisible`. La première version ne retenait que la dernière déclaration et ignorait `VERDICT: blocked — raison`.
+- `--require-delta` : delta vide ⇒ `missing reason=delta-vide-interdit` (code 1, 0 avec `--warn`). `feature-done` Phase 5 : `check-review-evidence.sh <scope/id> --require-delta` en mode par défaut, sans `--staged` ; `aic-ship` : `--staged --require-delta` ; `quality-gate` Phase 3 bis mentionne l'option. Miroirs Copier rendus.
+- Tests ajoutés dans `test-check-review-evidence.sh` : `VERDICT: blocked — raison`, `(raison)`, ` - raison`, deux déclarations (dernière `go`, première `go`), `**VERDICT: go avec réserves**` (accepté et refusé selon l'en-tête), citation `>`, casse, verdict inconnu / vide / `go-ish`, « Verdict global : … » ignoré ; clôture sans fichier indexé, même matière indexée, fiche modifiée après indexation, delta vide avec `--require-delta`.
+
+## 2026-10-04 — troisième passe de revue croisée
+- Codex (troisième passe, effort medium) : verdicts contradictoires et index vide fermés ; un dernier
+  constat majeur — `aic-ship` vérifiait la preuve avant la suite complète, qui tourne dans le dépôt et
+  peut régénérer ou indexer un fichier déjà relu, puis donnait `GO`. Corrigé en session dans les deux
+  miroirs du workflow `aic-ship` : revérification de la preuve après la suite (nouvelle étape 6) et une
+  dernière fois juste avant le commit (étape 9) ; rendu par `dogfood-update.sh --apply`.
