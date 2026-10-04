@@ -77,6 +77,8 @@ mkdir -p .docs/frames
 mkdir -p .docs/pilots
 printf '# Local frame\n' > .docs/frames/2026-05-14-local-frame.md
 printf '# Local pilot\n' > .docs/pilots/2026-05-14-local-pilot.md
+# Mémoire locale de check-baseline-regression.sh --reuse (ignorée par git) : jamais une dérive.
+printf 'cle\t2026-10-04T00:00:00Z\t0\tBASELINE: ok reason=suite-verte\n' > .ai/.baseline-results
 
 if ! bash .ai/scripts/check-dogfood-drift.sh >/dev/null; then
   echo "✗ check-dogfood-drift should ignore local dated frames/pilots after removing the extra runtime file"

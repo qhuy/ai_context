@@ -792,3 +792,15 @@ ne s'exécute qu'en CI.
   - .ai/review/application-review.md
   - .ai/review/smells.md
   - .ai/scripts/adverse-review.sh
+
+## 2026-10-04 — mémoire de non-régression tolérée
+
+`.ai/.baseline-results` (mémoire locale de `check-baseline-regression.sh --reuse`, ignorée par git, arrivée en v1.9.0) était signalée `extra-runtime` par `check-dogfood-drift.sh` : le smoke échouait dès qu'une non-régression avait tourné dans le dépôt (constaté le 2026-10-04 en préparant le correctif hors VCS). Ajoutée à la liste des fichiers locaux tolérés de `dogfood-runtime-lib.sh` ; cas ajouté à `test-dogfood-drift-extra.sh` (rouge sans la correction).
+
+Passe adverse Codex (niveau standard, `go avec réserves`) : la synchronisation `dogfood-update.sh --apply` (rsync `--delete`) effaçait encore la mémoire, contraire à l'invariant « exclusions communes ». `.baseline-results` ajouté aussi à `DOGFOOD_VOLATILE_AI_FILES` ; contrôle ajouté à `test-dogfood-update-preserves-frames.sh`, rouge sans l'ajout.
+
+## 2026-10-04 — aic-dev : PR ouverte (correctif mémoire de non-régression)
+
+Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et le test), passe adverse Codex : `go`, preuve `review/2026-10-04-d2fc2d7c.md`. Validation locale (CI GitHub bloquée par la facturation) : suite unitaire 80/80, smoke, shellcheck `-S error`, non-régression `ok`, contrôle de dérive vert avec `.ai/.baseline-results` présent.
+
+À vérifier avant merge : aucune.
