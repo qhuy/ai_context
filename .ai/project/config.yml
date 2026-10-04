@@ -14,3 +14,13 @@ coverage:
     - sh
   exclude_dirs:
     - node_modules
+
+# Développement autonome (aic-dev, v1.8.0) — dogfood sur ce dépôt.
+debate:
+  cockpit_path: /Users/huy/Documents/Perso/ai_debate
+  codex_args: '-m gpt-6-astra'
+  max_turns: 10
+delivery:
+  pr_create_cmd: 'bash .ai/project/scripts/github-pr-create.sh'
+quality:
+  full_test_cmd: 'for t in tests/unit/*.sh; do bash "$t" >/dev/null 2>&1 || exit 1; done'

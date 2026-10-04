@@ -8,5 +8,5 @@ Navigation progressive du feature mesh.
 
 - [`core`](core/index.md) — 25 features
 - [`product`](product/index.md) — 5 features
-- [`quality`](quality/index.md) — 17 features
+- [`quality`](quality/index.md) — 18 features
 - [`workflow`](workflow/index.md) — 32 features
