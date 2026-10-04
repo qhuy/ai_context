@@ -81,9 +81,18 @@ jobs:
             sudo chmod +x /usr/local/bin/yq
             python3 -m pip install --user --break-system-packages 'copier>=9' || python3 -m pip install --user 'copier>=9'
           else
-            # Windows : jq + yq préinstallés sur les runners GitHub. shellcheck via choco.
+            # Windows : jq préinstallé sur les runners GitHub, yq non (« yq: command not found »).
+            # yq est téléchargé et vérifié comme sur Linux et macOS ; shellcheck via choco.
             choco install --no-progress -y shellcheck || true
             python -m pip install --user 'copier>=9'
+            yq_dir="$(cygpath -u "$RUNNER_TEMP")/yq-bin"
+            mkdir -p "$yq_dir"
+            curl -sSfL -o "$yq_dir/yq.exe" "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_windows_amd64.exe"
+            # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
+            echo "d509d51e6db30ebb7c9363b7ca8714224f93a456a421d7a7819ab564b868acc7  $yq_dir/yq.exe" | sha256sum -c -
+            # Étapes suivantes : GITHUB_PATH attend un chemin Windows ; étape courante : PATH bash.
+            cygpath -w "$yq_dir" >> "$GITHUB_PATH"
+            export PATH="$yq_dir:$PATH"
             jq --version
             yq --version
           fi

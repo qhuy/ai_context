@@ -6,7 +6,7 @@ Fiches canoniques de ce scope.
 
 - [Validation non destructive des configs agents](agent-config-validation.md) — `agent-config-validation` · `done` · `feature`
 - [Workflow GitHub Actions (check-shims + check-features)](ci-guard.md) — `ci-guard` · `done` · `feature`
-- [CI Windows — installer yq au lieu de le supposer préinstallé](ci-windows-yq-install.md) — `ci-windows-yq-install` · `draft` · `feature`
+- [CI Windows — installer yq au lieu de le supposer préinstallé](ci-windows-yq-install.md) — `ci-windows-yq-install` · `active` · `feature`
 - [Tracker minimal de pertinence du contexte injecté (sans MCP)](context-relevance-tracker.md) — `context-relevance-tracker` · `done` · `feature`
 - [Détection de cycles dans depends_on (tri topologique jq)](cycle-detection.md) — `cycle-detection` · `done` · `feature`
 - [Fraicheur documentaire des features](doc-freshness.md) — `doc-freshness` · `done` · `feature`

@@ -316,3 +316,7 @@ vérifiée pour ce script. Constat issu de la revue croisée de
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh` et `doctor.sh` **lisent** `.ai/.docs-baseline.json` sans jamais l'écrire. L'écriture est réservée à `docs-baseline.sh --write` et au hook `post-commit`. Baseline absente : avertissement + remède, jamais de réécriture implicite.
+
+## 2026-10-04 — ai-context-check.yml : installation Windows de yq (quality/ci-windows-yq-install)
+
+- Seule la branche Windows de l’étape « install dependencies » change : `yq_windows_amd64.exe` (v4.44.3) est téléchargé, vérifié par empreinte SHA-256 épinglée, puis ajouté au `PATH` et à `GITHUB_PATH`. Sans effet sur cette fiche : aucune étape de contrôle n'est ajoutée, retirée ni modifiée ; les contrôles restent en lecture seule. Lecteurs vérifiés au tour 4 de la discussion ai-debate 0031.

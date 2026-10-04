@@ -82,3 +82,8 @@
 - Constat CI pré-release : sur le runner macOS, `python3 -m pip install --user` a installé `copier` sous le répertoire utilisateur de Python 3.14, absent du `PATH`; l'étape dogfood échouait avant même le smoke. Le chemin codé en dur dans l'étape suivante ne couvrait que Python 3.12/3.9 et arrivait trop tard.
 - Correction : après installation, le workflow calcule le répertoire `scripts` du schéma utilisateur de l'interpréteur réellement employé et l'ajoute à `GITHUB_PATH`. Toutes les étapes suivantes, y compris dogfood, utilisent ainsi le même binaire sur Linux, macOS et Windows best-effort.
 - Le `PATH` statique de l'étape smoke est supprimé. Validation attendue : YAML chargé localement puis matrice GitHub Actions Linux/macOS verte.
+
+## 2026-10-04 — Windows : yq installé et vérifié (fiche quality/ci-windows-yq-install)
+
+- Les branches Windows de `ai-context-check.yml` et `template-smoke-test.yml` téléchargent maintenant `yq_windows_amd64.exe` en `YQ_VERSION` (v4.44.3) et vérifient son empreinte SHA-256 épinglée avant de l'ajouter au `PATH` et à `GITHUB_PATH` ; Linux et macOS inchangés, Windows reste `continue-on-error`.
+- Divergence intentionnelle avec la CI générée : `template/.github/workflows/ai-context-check.yml.jinja` suppose toujours `yq` préinstallé sur Windows. Elle est nommée dans les `Décisions` de `quality/ci-windows-yq-install` (invariant « aucune divergence non intentionnelle » de cette fiche) ; l'alignement du template reste à cadrer séparément.
