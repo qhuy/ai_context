@@ -86,3 +86,9 @@ Correctifs des 29 écarts du premier run réel (fiche témoin `quality/ci-window
 ## 2026-10-04 — corrections après revue croisée
 
 `dev.md` : la preuve (tous niveaux) et la discussion s'écrivent et se scannent hors du dépôt (`$TMP/export/`) avant toute copie dans le dossier des preuves ; une correspondance ne copie rien et mène au cas D ; le cas D n'exécute plus aucun `git add`. Détail des autres corrections (calcul du niveau) dans la fiche `quality/review-depth-by-risk`.
+
+## 2026-10-04 — `--reuse` coupé quand les fiches sont ignorées
+
+Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rien quand le dossier des fiches est ignoré par git (fiches hors empreinte). Porté par `quality/review-evidence-gate` (débat AI Debate 0033).
+
+Écart documentaire consigné (débat 0035, point 5) : `.ai/workflows/dev.md` décrit `--reuse` sans nommer l'exception « fiches ignorées par git ⇒ aucune réutilisation, la suite est rejouée ». Comportement fail-safe (plus de travail, jamais un faux vert) ; la précision dans `dev.md` reste à faire dans un lot du scope `workflow`.

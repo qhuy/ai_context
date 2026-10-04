@@ -93,6 +93,28 @@ is_excluded_path() { is_evidence_path "$1" || is_worklog_path "$1"; }
 # Mêmes exclusions côté git (`glob` : `*` ne traverse pas les niveaux).
 ex_evidence=":(exclude,glob)$features_dir/*/*/review/*.md"
 ex_worklog=":(exclude,glob)$features_dir/**/*.worklog.md"
+# Variante pour `git add` : mêmes fichiers exclus, premier caractère du dossier
+# en classe (`[.]docs/...`). Quand tout `<docs_root>/` est ignoré (mode « fiches
+# hors VCS »), un motif d'exclusion au préfixe littéral ignoré fait sortir
+# `git add` en erreur (« paths are ignored ») ; sans préfixe littéral, non.
+# Seulement pour un chemin canonique : relatif, sans `:`, sans segment vide, `.` ou `..`,
+# premier caractère dans une liste explicite (pas d'intervalle : il suivrait la
+# collation de la locale). Toute autre écriture garde le motif du diff, octet pour
+# octet (un `docs_root` non canonique et ignoré reste en `git-add-en-echec`).
+add_ex_evidence="$ex_evidence"
+add_ex_worklog="$ex_worklog"
+case "/$features_dir/" in
+  //*|*//*|*/./*|*/../*|*:*) ;;
+  *)
+    case "${features_dir:0:1}" in
+      [abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-])
+        add_dir="[${features_dir:0:1}]${features_dir:1}"
+        add_ex_evidence=":(exclude,glob)$add_dir/*/*/review/*.md"
+        add_ex_worklog=":(exclude,glob)$add_dir/**/*.worklog.md"
+        ;;
+    esac
+    ;;
+esac
 
 # Git : chemins et contenu viennent du même diff, avec des options figées
 # (l'abréviation des index, les préfixes et les renommages dépendent de la
@@ -118,7 +140,7 @@ if [[ "$provider" == "git" ]]; then
       export GIT_INDEX_FILE="$tmp_index"
       # Sans hooks : `git add` déclenche post-index-change, qui ne doit pas
       # s'exécuter pour un contrôle en lecture seule.
-      git -c core.hooksPath=/dev/null add -A -- . "$ex_evidence" "$ex_worklog" >/dev/null 2>&1 \
+      git -c core.hooksPath=/dev/null add -A -- . "$add_ex_evidence" "$add_ex_worklog" >/dev/null 2>&1 \
         || err "git-add-en-echec" "git add -A sur l'index temporaire a échoué."
       set -- --cached
       ;;
