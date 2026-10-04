@@ -130,3 +130,7 @@ La validation TFVC repose sur un faux `tf` au format TEE, pas sur le client rée
 
 ### Commit suggéré
 chore(core): clôture de la revue par l'IA adverse
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`adverse-review.sh --out` écrit `level:` (niveau calculé par `review-level.sh` avant la revue) dans l'en-tête de preuve, après `source:` ; omis si le niveau n'a pas pu être calculé. La ligne `ADVERSE_REVIEW:` et l'ordre de ses champs sont inchangés. `test-adverse-review.sh` vérifie la ligne `level:`.

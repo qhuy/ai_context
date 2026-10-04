@@ -455,3 +455,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `tests/smoke-test.sh` : `aic-dev` ajouté à la liste des skills publics (étape 19) et `dev` à celle des workflows internes (12 au lieu de 11) ; nouvelle assertion sur `aic.sh dev` (rapport `## AIC Dev`, cockpit déclaré non configuré dans un scaffold neuf). Aucun changement de logique de l'étape.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`tests/smoke-test.sh` : appelle `tests/unit/test-review-level.sh` (section plancher qualité) et vérifie la présence de `review-level.sh` dans le scaffold (`quality/review-depth-by-risk`).

@@ -26,6 +26,11 @@
 # Marqueurs volatils de dédup d'injection de fiches (une session = un dossier)
 .session-injected-docs/
 
+# Résultats mémorisés de check-baseline-regression.sh (par empreinte du delta et
+# commande) — local, jamais versionné : un fichier non ignoré entrerait dans le
+# delta et changerait l'empreinte qu'il mémorise.
+.baseline-results
+
 # Baseline de hachage des docs feature — mode « fiches hors VCS »
 # (core/features-out-of-vcs). Local, resynchronisée par le hook post-commit.
 .docs-baseline.json

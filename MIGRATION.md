@@ -14,6 +14,36 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.9 → v1.9.1 (empreinte en mode « fiches hors VCS »)
+
+Aucune migration. Un `copier update` met à jour `delta-fingerprint.sh` et `check-baseline-regression.sh`.
+En mode « fiches hors VCS », `review-level.sh` et l'empreinte de revue fonctionnent à nouveau, et
+`check-baseline-regression.sh --reuse` rejoue toujours la suite (les fiches sont hors empreinte). Un
+`docs_root` écrit sous une forme non canonique (`./docs`, `.docs/`, chemin contenant `:`) **et** ignoré
+reste en erreur explicite : l'écrire sous forme relative canonique (`.docs`, `docs`).
+
+---
+
+## v1.8 → v1.9 (revue proportionnée au risque)
+
+Aucune migration de données. Un `copier update` suffit ; il ajoute `.baseline-results` à
+`.ai/.gitignore` (si vous personnalisez ce fichier, ajoutez la ligne, sinon `--reuse` n'écrit rien).
+
+Changements de comportement à connaître :
+
+- Une preuve de revue porte désormais un niveau (`level:`). Les preuves déposées en v1.8 sans ce champ
+  valent `trivial` : elles restent valables pour un changement de documentation, mais sont refusées
+  (`insufficient`) pour un changement `standard` ou `risky` — relancer `aic-review`.
+- Une relecture en session (`source: session`) ne vaut plus que pour un changement `trivial`.
+- Une fiche qui écrit `doc.requires` en ligne (`requires: {…}`) rend le niveau de revue illisible
+  (`REVIEW_LEVEL: error`) : la réécrire en bloc.
+
+Optionnel, dans `.ai/project/config.yml` : `review.risky_paths` (globs), `review.trivial_max_lines`
+(défaut 40), `review.min_level` ; pour `aic-dev`, `debate.timeout_seconds` et `debate.grid_version`
+(la grille 2 exige un cockpit AI Debate qui la fournit).
+
+---
+
 ## v1.7 → v1.8 (aic-dev et plancher qualité commun)
 
 Aucune migration de données. Un `copier update` suffit ; les fichiers upstream-managed modifiés

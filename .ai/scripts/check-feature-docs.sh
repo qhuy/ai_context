@@ -88,24 +88,9 @@ doc_level() {
   ' "$file"
 }
 
+# Lecture de `doc.requires.<flag>` : helper partagé de _lib.sh (feature_doc_requires).
 doc_requires() {
-  local file="$1"
-  local flag="$2"
-  awk -v flag="$flag" '
-    /^---$/ { fence++; next }
-    fence == 2 { exit }
-    fence == 1 && /^doc:[[:space:]]*$/ { in_doc=1; next }
-    in_doc && /^[^[:space:]]/ { in_doc=0; in_requires=0 }
-    in_doc && /^[[:space:]]*requires:[[:space:]]*$/ { in_requires=1; next }
-    in_requires && /^[[:space:]]{2}[A-Za-z0-9_-]+:/ { in_requires=0 }
-    in_requires && $0 ~ "^[[:space:]]*" flag ":[[:space:]]*" {
-      line=$0
-      sub("^[[:space:]]*" flag ":[[:space:]]*", "", line)
-      gsub(/["'\''[:space:]]/, "", line)
-      print line
-      exit
-    }
-  ' "$file"
+  feature_doc_requires "$1" "$2"
 }
 
 has_section() {

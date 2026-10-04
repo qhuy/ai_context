@@ -41,3 +41,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 
 ### Commit suggéré
 `docs(quality): clore la fiche gate-strict-perimeter`
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+`QUALITY_GATE.md` et `quality-gate.md` : ligne « Profondeur de la revue », issue `insufficient` et ligne `review-level` du rapport. Le périmètre `--strict` (ciblé `<scope/id>` bloquant, repo-wide selon `adoption_mode`) est inchangé.

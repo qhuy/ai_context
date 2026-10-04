@@ -804,12 +804,14 @@ run_dev() (
   cd "$repo_root"
   # shellcheck source=_lib.sh
   . "$script_dir/_lib.sh"
-  local cockpit codex_args claude_args max_turns pr_cmd provider cockpit_dir=""
+  local cockpit codex_args claude_args max_turns timeout_seconds grid_version pr_cmd provider cockpit_dir=""
   local contract="" contract_line cockpit_line pr_line vcs_line verdict reason=""
   cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$repo_root")"
   codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$repo_root")"
   claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$repo_root")"
   max_turns="$(debate_max_turns "$repo_root")"
+  timeout_seconds="$(debate_timeout_seconds "$repo_root")"
+  grid_version="$(debate_grid_version "$repo_root")"
   pr_cmd="$(project_config_scalar delivery pr_create_cmd "" "$repo_root")"
   provider="$(vcs_provider)"
 
@@ -874,13 +876,15 @@ Préconditions vérifiables ici :
 
 Contrôlées par le skill au moment du run (rien n'est exécuté ici) :
 - fiche : \`check-feature-docs.sh --strict <scope/id>\` vert, phase spec ou implement, un seul scope, fiche présente dans la base d'intégration
-- sonde des agents : \`ai-debate run 0000 --probe-only --allow-real-agents\` avec les arguments d'agent ci-dessous, verte pour claude et codex
+- sonde des agents : \`ai-debate run 0000 --probe-only --allow-real-agents\` avec les arguments d'agent ci-dessous, verte pour claude et codex (la sonde ne mesure pas un vrai tour : le délai par tour est \`debate.timeout_seconds\`)
 
 Configuration lue :
 - debate.cockpit_path : ${cockpit:-—} ($(_dev_config_source debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT))
 - debate.codex_args : $(_dev_args_label "$codex_args" debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS) ($(_dev_config_source debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS))
 - debate.claude_args : $(_dev_args_label "$claude_args" debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS) ($(_dev_config_source debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS))
-- debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10)
+- debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10, budget par run)
+- debate.timeout_seconds : $timeout_seconds ($(_dev_config_source debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT), défaut 900, délai par tour)
+- debate.grid_version : $grid_version ($(_dev_config_source debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION), défaut 2)
 - delivery.pr_create_cmd : ${pr_cmd:-—}
 
 $verdict

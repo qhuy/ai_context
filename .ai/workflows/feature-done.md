@@ -46,7 +46,7 @@ Après la Phase 4 (le delta contient désormais le frontmatter `done`) et **avan
 bash .ai/scripts/check-review-evidence.sh <scope/id> --require-delta
 ```
 Delta non commité complet (mode par défaut, **sans** `--staged`) : la Phase 4 a modifié la fiche sans l'indexer, et un index vide donnerait un faux `ok`. `--require-delta` transforme un delta vide en `missing reason=delta-vide-interdit`.
-`REVIEW_EVIDENCE: ok` (revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`) → continuer. `missing` (dont `delta-vide-interdit`), `stale`, `blocked`, `invalid` ou `error` → STOP, action : relancer `aic-review` sur le delta courant (frontmatter `done` compris), déposer la preuve, puis relancer ce contrôle. Les worklogs sont exclus de l'empreinte : le scellage de la Phase 6 ne la périme pas, et `aic-ship` reste valide ensuite.
+`REVIEW_EVIDENCE: ok` (revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`) → continuer. `missing` (dont `delta-vide-interdit`), `stale`, `blocked`, `insufficient` (preuve plus légère que le niveau exigé par `review-level.sh`), `invalid` ou `error` → STOP, action : relancer `aic-review` sur le delta courant, au niveau exigé (frontmatter `done` compris), déposer la preuve, puis relancer ce contrôle. Les worklogs sont exclus de l'empreinte : le scellage de la Phase 6 ne la périme pas, et `aic-ship` reste valide ensuite.
 
 ### Phase 6 — Scellage worklog
 Ajouter l'entrée **finale** :

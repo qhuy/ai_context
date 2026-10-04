@@ -128,6 +128,29 @@ for case_value in "|10" "abc|10" "0|10" "-3|10" "12|12"; do
   check "max_turns '${value:-absent}' => $expected" "$expected" "$actual"
 done
 
+for case_value in "|900" "abc|900" "0|900" "-3|900" "1200|1200"; do
+  value="${case_value%%|*}"
+  expected="${case_value##*|}"
+  d="$tmp/timeout"
+  rm -rf "$d"; mkdir -p "$d/.ai"
+  [[ -z "$value" ]] || printf 'debate:\n  timeout_seconds: %s\n' "$value" > "$d/.ai/config.yml"
+  actual="$(. "$source_root/.ai/scripts/_lib.sh"; debate_timeout_seconds "$d")"
+  check "timeout_seconds '${value:-absent}' => $expected" "$expected" "$actual"
+done
+check "AI_CONTEXT_DEBATE_TIMEOUT l'emporte sur le fichier" "300" \
+  "$(AI_CONTEXT_DEBATE_TIMEOUT=300 bash -c '. "$1/.ai/scripts/_lib.sh"; debate_timeout_seconds "$2"' _ "$source_root" "$tmp/timeout")"
+for case_value in "|2" "abc|2" "0|2" "3|3"; do
+  value="${case_value%%|*}"
+  expected="${case_value##*|}"
+  d="$tmp/grid"
+  rm -rf "$d"; mkdir -p "$d/.ai"
+  [[ -z "$value" ]] || printf 'debate:\n  grid_version: %s\n' "$value" > "$d/.ai/config.yml"
+  actual="$(. "$source_root/.ai/scripts/_lib.sh"; debate_grid_version "$d")"
+  check "grid_version '${value:-absent}' => $expected" "$expected" "$actual"
+done
+check "AI_CONTEXT_DEBATE_GRID_VERSION l'emporte sur le fichier" "5" \
+  "$(AI_CONTEXT_DEBATE_GRID_VERSION=5 bash -c '. "$1/.ai/scripts/_lib.sh"; debate_grid_version "$2"' _ "$source_root" "$tmp/grid")"
+
 # ─── 2. nudge du reminder ───
 echo "[2/5] nudge du reminder"
 rm="$tmp/reminder"
@@ -218,6 +241,8 @@ contains "cockpit joignable" "- cockpit AI Debate : OK ($tmp/cockpit)" "$out"
 contains "proposable" "proposable si la fiche est prête" "$out"
 contains "arguments d'agent affichés" "- debate.codex_args : -m mon-modele (.ai/project/config.yml)" "$out"
 contains "budget affiché" "- debate.max_turns : 6" "$out"
+contains "délai par tour affiché (défaut 900)" "- debate.timeout_seconds : 900 (non configuré, défaut 900, délai par tour)" "$out"
+contains "version de grille affichée (défaut 2)" "- debate.grid_version : 2 (non configuré, défaut 2)" "$out"
 contains "commande de PR affichée" "- delivery.pr_create_cmd : mon-outil pr" "$out"
 check "seul contract-version a été lancé" "contract-version" "$(cat "$tmp/cockpit/bin/calls.log")"
 

@@ -270,3 +270,7 @@ HANDOFF
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `initiative-contract` (runtime et miroir template) gagne la section « Proposer un lot : la ligne `Exécution` » : toute proposition de lancement de lot porte `Exécution : aic-dev (…) | en session (raison : …)` ; un `go` sur `Exécution : aic-dev` vaut accord pour le commit, le push de la branche du run et la PR de ce run, jamais pour un merge ; le `go` n'est jamais détecté lexicalement. La liste « Toujours demander confirmation » renvoie à cette exception unique. Les autres règles (agir, proposer puis attendre, conflit règle/instruction) ne changent pas. Détail : `workflow/aic-dev-skill`.
+
+## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
+
+Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `revue <niveau> (raisons)` (estimée avant delta, calculée ensuite par `review-level.sh`, jamais abaissée). Le préfixe `Exécution : aic-dev (autonome → PR par fiche)` du nudge est inchangé.

@@ -42,7 +42,7 @@ Si l'utilisateur passe `<scope/id>` en argument :
 bash .ai/scripts/check-review-evidence.sh [<scope/id>] [--staged]
 bash .ai/scripts/check-baseline-regression.sh
 ```
-1. `REVIEW_EVIDENCE` : `ok` attendu (une revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`). `missing`, `stale`, `invalid` (preuve hors contrat) ou `error` (empreinte impossible) → ❌, action « relancer `aic-review` sur le delta courant » (« corriger puis relancer » pour `blocked`). Ne pas ajouter `--warn` : le mode informatif est réservé au rapport `aic.sh ship`. Sans fichier stagé, ne pas passer `--staged` ; ajouter `--require-delta` quand un changement est attendu (un delta vide ne doit pas passer pour `ok`).
+1. `REVIEW_EVIDENCE` : `ok` attendu (une revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`, au niveau exigé par `review-level.sh` : `trivial`, `standard` ou `risky`). `missing`, `stale`, `invalid` (preuve hors contrat) ou `error` (empreinte ou niveau impossible) → ❌, action « relancer `aic-review` sur le delta courant » (« corriger puis relancer » pour `blocked` ; `insufficient` : la preuve ne couvre pas le niveau exigé, action « refaire la revue au niveau exigé » : `risky` ⇒ débat AI Debate, `standard` ⇒ `adverse-review.sh --out`, `trivial` ⇒ relecture en session déposée). Le niveau est calculé, jamais abaissé. Ne pas ajouter `--warn` : le mode informatif est réservé au rapport `aic.sh ship`. Sans fichier stagé, ne pas passer `--staged` ; ajouter `--require-delta` quand un changement est attendu (un delta vide ne doit pas passer pour `ok`).
 2. `BASELINE` : `ok` ou `preexisting` (rouge présent sur la base, à nommer) → ✅ ; `skipped` → ⚠️ « non-régression non vérifiée » avec sa raison (`quality.full_test_cmd` absent) ; `regression` → ❌, action « corriger la régression introduite » ; `inconclusive` → ❌, action « rendre la suite exécutable sur la base et sur la branche » (la commande doit restaurer ses dépendances).
 
 Ces deux contrôles ne sont pas repo-wide : ils portent sur le delta courant et s'appliquent dans tous les modes d'adoption.
@@ -70,7 +70,8 @@ message adressé à l'utilisateur.
 | check-touches-breadth | ✅ / ℹ️ | <fichiers infra partagés en touches: direct, candidats touches_shared> |
 | measure-context-size | ℹ️ | <chars total> |
 | feature.progress | ✅ / ❌ | phase=<X>, blockers=<N> |
-| check-review-evidence | ✅ / ❌ | <ok file=… reviewer=… verdict=… ; ou missing / stale / blocked / invalid / error> |
+| check-review-evidence | ✅ / ❌ | <ok file=… reviewer=… verdict=… ; ou missing / stale / blocked / insufficient level=… / invalid / error> |
+| review-level | ℹ️ | <REVIEW_LEVEL: trivial / standard / risky reasons=…> |
 | check-baseline-regression | ✅ / ⚠️ / ❌ | <ok / preexisting / skipped reason=… / regression / inconclusive reason=…> |
 
 ### Verdict

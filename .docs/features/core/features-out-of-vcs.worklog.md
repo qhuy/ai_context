@@ -95,3 +95,7 @@ Reste à faire côté sdk : `copier update` via le skill `ai-context-update`,
 rétablir le hook PreToolUse `check-commit-features.sh` dans
 `.claude/settings.json`, poser la clé dans `.ai/project/config.yml`,
 `git config core.hooksPath .githooks`, puis `docs-baseline.sh --write`.
+
+## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
+
+`check-feature-freshness.sh` : seul le texte du message de remède (mode `--staged`) change (chaque feature listée doit être tracée). Aucun changement du mode « fiches hors VCS ».

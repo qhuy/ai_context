@@ -6,13 +6,17 @@
 # check-review-evidence.sh, adverse-review.sh).
 #
 # Usage :
-#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>]
+#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>] [--list]
 #
 # Sans option : delta non commité (index + worktree + fichiers non suivis).
 # --staged    : la zone indexée (TFVC : pending changes).
 # --base/--head : changements entre deux références (git uniquement).
+# --list      : au lieu de l'empreinte, une ligne par fichier du périmètre,
+#               `<ajoutées><TAB><supprimées><TAB><chemin>` (`?` quand le compte est
+#               illisible : fichier binaire, TFVC). Même lecture, mêmes exclusions,
+#               mêmes erreurs : c'est la lecture de delta de review-level.sh.
 #
-# Sortie : une ligne sur stdout.
+# Sortie : une ligne sur stdout (avec --list : une ligne par fichier).
 #   sha256:<hex>              empreinte du delta
 #   DELTA: empty              rien à relire (code 0)
 #   DELTA: error reason=<…>   empreinte impossible : ref inexistante, git ou
@@ -45,12 +49,14 @@ err() {
 mode="uncommitted"
 base=""
 head_ref=""
+list=0
 for arg in "$@"; do
   case "$arg" in
     --staged)  mode="staged" ;;
+    --list)    list=1 ;;
     --base=*)  base="${arg#*=}"; mode="range" ;;
     --head=*)  head_ref="${arg#*=}"; mode="range" ;;
-    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "delta-fingerprint.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -87,6 +93,28 @@ is_excluded_path() { is_evidence_path "$1" || is_worklog_path "$1"; }
 # Mêmes exclusions côté git (`glob` : `*` ne traverse pas les niveaux).
 ex_evidence=":(exclude,glob)$features_dir/*/*/review/*.md"
 ex_worklog=":(exclude,glob)$features_dir/**/*.worklog.md"
+# Variante pour `git add` : mêmes fichiers exclus, premier caractère du dossier
+# en classe (`[.]docs/...`). Quand tout `<docs_root>/` est ignoré (mode « fiches
+# hors VCS »), un motif d'exclusion au préfixe littéral ignoré fait sortir
+# `git add` en erreur (« paths are ignored ») ; sans préfixe littéral, non.
+# Seulement pour un chemin canonique : relatif, sans `:`, sans segment vide, `.` ou `..`,
+# premier caractère dans une liste explicite (pas d'intervalle : il suivrait la
+# collation de la locale). Toute autre écriture garde le motif du diff, octet pour
+# octet (un `docs_root` non canonique et ignoré reste en `git-add-en-echec`).
+add_ex_evidence="$ex_evidence"
+add_ex_worklog="$ex_worklog"
+case "/$features_dir/" in
+  //*|*//*|*/./*|*/../*|*:*) ;;
+  *)
+    case "${features_dir:0:1}" in
+      [abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-])
+        add_dir="[${features_dir:0:1}]${features_dir:1}"
+        add_ex_evidence=":(exclude,glob)$add_dir/*/*/review/*.md"
+        add_ex_worklog=":(exclude,glob)$add_dir/**/*.worklog.md"
+        ;;
+    esac
+    ;;
+esac
 
 # Git : chemins et contenu viennent du même diff, avec des options figées
 # (l'abréviation des index, les préfixes et les renommages dépendent de la
@@ -112,7 +140,7 @@ if [[ "$provider" == "git" ]]; then
       export GIT_INDEX_FILE="$tmp_index"
       # Sans hooks : `git add` déclenche post-index-change, qui ne doit pas
       # s'exécuter pour un contrôle en lecture seule.
-      git -c core.hooksPath=/dev/null add -A -- . "$ex_evidence" "$ex_worklog" >/dev/null 2>&1 \
+      git -c core.hooksPath=/dev/null add -A -- . "$add_ex_evidence" "$add_ex_worklog" >/dev/null 2>&1 \
         || err "git-add-en-echec" "git add -A sur l'index temporaire a échoué."
       set -- --cached
       ;;
@@ -141,6 +169,36 @@ done < <(printf '%s\n' "$raw_paths" | LC_ALL=C sort -u)
 
 if [[ -z "$paths" ]]; then
   echo "DELTA: empty"
+  exit 0
+fi
+
+if [[ "$list" -eq 1 ]]; then
+  # Compte de lignes par fichier, depuis le même diff (même index temporaire,
+  # mêmes options figées, mêmes exclusions) que l'empreinte. Un fichier binaire
+  # ou un provider sans diff (TFVC) rend `?`, jamais 0.
+  if [[ "$provider" == "git" ]]; then
+    gd --numstat "$@" -- . "$ex_evidence" "$ex_worklog" > "$tmp" || err "diff-en-echec" "git diff --numstat a échoué."
+  else
+    : > "$tmp"
+  fi
+  # Jointure par getline : un fichier de comptes vide (TFVC) ne doit pas être pris
+  # pour le premier fichier d'une jointure FNR == NR.
+  printf '%s' "$paths" | awk -v stat_file="$tmp" '
+    BEGIN {
+      FS = "\t"
+      while ((getline line < stat_file) > 0) {
+        split(line, f, "\t")
+        stat[f[3]] = f[1] "\t" f[2]
+      }
+      close(stat_file)
+    }
+    $0 != "" {
+      split(($0 in stat) ? stat[$0] : "?\t?", n, "\t")
+      a = (n[1] ~ /^[0-9]+$/) ? n[1] : "?"
+      d = (n[2] ~ /^[0-9]+$/) ? n[2] : "?"
+      printf "%s\t%s\t%s\n", a, d, $0
+    }
+  '
   exit 0
 fi
 

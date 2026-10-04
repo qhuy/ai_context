@@ -2,6 +2,66 @@
 
 ## [Unreleased]
 
+## [1.9.1] — 2026-10-04
+
+> **PATCH.** L'empreinte du delta et le niveau de revue fonctionnent quand les fiches sont gardées hors
+> du suivi git ; la non-régression ne réutilise plus de résultat dans ce mode. Aucune migration : voir
+> MIGRATION.
+
+### Corrigé
+
+- **Contrôle de dérive du dépôt template (core/dogfood-runtime-sync).** La mémoire locale
+  `.ai/.baseline-results` de `check-baseline-regression.sh --reuse` n'est plus signalée comme fichier en
+  trop : le smoke du dépôt template échouait dès qu'une non-régression y avait tourné.
+- **Empreinte du delta en mode « fiches hors VCS » (quality/review-evidence-gate).** Quand tout
+  `<docs_root>/` est ignoré par git, `delta-fingerprint.sh` rendait `DELTA: error
+  reason=git-add-en-echec` sur tout delta non commité : `git add` refuse un motif d'exclusion dont le
+  préfixe littéral est un dossier ignoré. Pour un `docs_root` canonique, l'ajout sur l'index temporaire
+  écrit désormais le premier caractère du dossier en classe (`[.]docs/…`) : mêmes fichiers exclus, preuves
+  et worklogs ne passent toujours pas par les filtres git, et le diff qui calcule l'empreinte est
+  inchangé. `review-level.sh` retrouve un niveau au lieu de `error reason=delta-illisible`. Réserve : un
+  `docs_root` non canonique (`./docs`, `.docs/`) ou contenant `:` (chemin absolu Windows `C:/…`) et ignoré
+  garde l'erreur ; l'écrire sous forme relative canonique.
+- **Non-régression : pas de mémorisation quand les fiches sont ignorées.** `check-baseline-regression.sh
+  --reuse` rejoue toujours la suite dans ce mode : les fiches sont hors empreinte, une suite qui les lit
+  ne serait jamais invalidée.
+
+## [1.9.0] — 2026-10-04
+
+> **MINOR.** La revue devient proportionnée au risque (le débat AI Debate n'est exigé que pour les
+> changements risqués) et `aic-dev` intègre les correctifs de son premier run réel. Migration légère :
+> voir MIGRATION.
+
+### Ajouté
+
+- **Revue proportionnée au risque (quality/review-depth-by-risk).** `review-level.sh` calcule
+  `trivial | standard | risky` depuis le delta, avec ses raisons : `risky` dès qu'un changement touche
+  une gate, un hook, l'outillage qui décide d'un `GO` ou d'un push, l'authentification, les droits, le
+  chiffrement, les secrets, une migration, un contrat déclaré par une fiche couvrante ou un chemin de
+  `review.risky_paths` ; les consignes d'agent sont au moins `standard`. Toute lecture impossible ou
+  ambiguë donne `REVIEW_LEVEL: error`, jamais un niveau par défaut. `check-review-evidence.sh` exige une
+  preuve du bon niveau (`insufficient` sinon, `--min-level` pour relever) ; `aic-dev`, `aic-ship` et
+  `aic-review` choisissent débat (risqué), passe adverse unique (standard) ou relecture en session
+  (trivial).
+- `check-baseline-regression.sh --reuse` : le résultat de la suite complète est mémorisé par empreinte
+  du delta et commande (`.ai/.baseline-results`, ignoré par git) au lieu d'être rejoué à chaque étape.
+- `aic-dev` : clés `debate.timeout_seconds` (défaut 900) et `debate.grid_version` (défaut 2).
+
+### Modifié
+
+- **`aic-dev` après son premier run réel (29 écarts relevés).** Arrêt pour décision humaine écrit hors du
+  dépôt (`<worktree>.run.d/decision-requise.md`), sans toucher au changement relu : la reprise continue
+  le même débat ; reprises par `--next` (agent indisponible) et `arbitrate` (décision humaine) ; gate
+  rejouée en `--staged` comme le commit ; sorties de gate et de suite jointes au débat dans un format
+  imposé (preuves reconnues par la grille v2 du cockpit) ; ronde de preuve ; scan de secrets hors du
+  dépôt avant tout export ; discussion exportée avec la preuve ; URL de la PR consignée après ouverture ;
+  réserves du juge en cases à cocher ; branche créée sans suivi d'amont ; extraits à exécuter sous bash.
+- `adverse-review.sh` écrit `level:` dans l'en-tête de preuve ; `delta-fingerprint.sh --list`.
+- `check-feature-freshness.sh` : le remède demande de tracer **chaque** fiche listée.
+- `_lib.sh` : lecteurs YAML qui retirent un commentaire seulement après un espace hors guillemets ;
+  formes en ligne de `doc.requires` signalées illisibles ; nouveaux `project_config_list`,
+  `_read_yaml_list`, `feature_doc_requires`.
+
 ## [1.8.0] — 2026-10-04
 
 > **MINOR.** Développement autonome d'une fiche cadrée jusqu'à la PR (skill `aic-dev`, 11e skill)

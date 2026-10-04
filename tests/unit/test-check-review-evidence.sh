@@ -1,7 +1,9 @@
 #!/bin/bash
 # Contrat check-review-evidence.sh : une revue ne vaut que pour l'empreinte
 # exacte qu'elle porte ; missing / stale / blocked ne valent jamais preuve ;
-# le fichier écrit par adverse-review.sh --out est directement lisible.
+# le fichier écrit par adverse-review.sh --out est directement lisible ;
+# le niveau de revue exigé par le delta (review-level.sh) borne les sources et le
+# niveau déclaré de la preuve (`insufficient`).
 
 set -euo pipefail
 
@@ -28,6 +30,10 @@ run() { local rc=0; OUT="$(bash "$CHECK" "$@" 2>/dev/null)" || rc=$?; RC=$rc; }
 
 tmp="$(mktemp -d /tmp/aic-review-evidence-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
+# Maillage vide : le niveau ne dépend ici que des chemins du delta (et le calcul
+# n'a pas à reconstruire l'index du dépôt source à chaque appel).
+printf '{"schema_version":"1","features":[]}\n' > "$tmp/index.json"
+export _AI_CONTEXT_FEATURE_INDEX_FILE="$tmp/index.json"
 
 git init -q "$tmp/repo"
 cd "$tmp/repo"
@@ -40,10 +46,21 @@ git commit -qm init
 REV=.docs/features/quality/exemple/review
 proof() {
   # proof <fichier> <delta> <reviewer> <verdict> [corps]
+  # Preuve de plein niveau (débat, niveau risky) : valable pour tout delta, ce qui
+  # garde ces assertions indépendantes du niveau ; le niveau a ses propres cas plus bas.
   mkdir -p "$(dirname "$1")"
   {
-    printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: %s\nverdict: %s\nsource: session\n---\n' "$2" "$3" "$4"
+    printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: %s\nverdict: %s\nsource: ai-debate T-1\nlevel: risky\n---\n' "$2" "$3" "$4"
     printf '%s\n' "${5-Revue : rien de bloquant.}"
+  } > "$1"
+}
+proof_at() {
+  # proof_at <fichier> <delta> <verdict> <source> <niveau déclaré, ou - pour aucun>
+  mkdir -p "$(dirname "$1")"
+  {
+    printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: claude\nverdict: %s\nsource: %s\n' "$2" "$3" "$4"
+    [ "$5" = "-" ] || printf 'level: %s\n' "$5"
+    printf -- '---\nRevue : rien de bloquant.\n'
   } > "$1"
 }
 
@@ -244,6 +261,7 @@ out="$(bash "$ADVERSE" --adverse=claude --staged --out="$REV/2026-10-09-ffffffff
 check "adverse-review : ligne ok avec delta=" "1" "$(printf '%s\n' "$out" | grep -c "^ADVERSE_REVIEW: ok .* integrite=intacte delta=$D2 out=$REV/2026-10-09-ffffffff.md$")"
 check "adverse-review : en-tête de preuve écrit" "---" "$(head -1 "$REV/2026-10-09-ffffffff.md")"
 check "adverse-review : empreinte dans l'en-tête" "delta: $D2" "$(sed -n '2p' "$REV/2026-10-09-ffffffff.md")"
+check "adverse-review : niveau calculé dans l'en-tête (code de feuille = standard)" "level: standard" "$(grep -m1 '^level:' "$REV/2026-10-09-ffffffff.md")"
 check "adverse-review : pas de journal à côté de la preuve" "0" "$(ls "$REV" | grep -c '\.log$')"
 run quality/exemple --staged
 check "preuve écrite par adverse-review : ok" "ok" "$(first_word "$OUT")"
@@ -299,7 +317,143 @@ check "fiche modifiée après indexation : stale" "stale" "$(first_word "$OUT")"
 run quality/exemple --staged --require-delta
 check "fiche modifiée après indexation, --staged (index ancien) : ok pour l'index seul" "ok" "$(first_word "$OUT")"
 
-cd - >/dev/null
+# --- Discussion exportée à côté de la preuve : hors empreinte, jamais une preuve ----------------------
+cd "$tmp"
+git init -q repo-disc
+cd repo-disc
+git config user.email test@example.com
+git config user.name test
+printf 'initial\n' > code.txt
+git add -A; git commit -qm init
+printf 'modifie\n' > code.txt
+DD="$(bash "$FP")"
+proof_at ".docs/features/quality/niveau/review/2026-10-04-abcd1234.md" "$DD" go "ai-debate T-9" risky
+printf -- '---\ntitle: Discussion 0031\nstatus: closed\n---\n# Discussion\nVERDICT: blocked (citation d un relecteur)\n' > .docs/features/quality/niveau/review/discussion-0031.md
+check "discussion exportée sous review/ : l'empreinte ne change pas" "$DD" "$(bash "$FP")"
+run quality/niveau
+check "discussion exportée : ne décide pas, la preuve reste ok" "ok" "$(first_word "$OUT")"
+check "  la preuve nommée est la preuve, pas la discussion" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'file=.*2026-10-04-abcd1234.md')"
+
+# --- Niveau de revue exigé : sources admises et niveau déclaré ----------------------------------------
+cd "$tmp"
+git init -q repo3
+cd repo3
+git config user.email test@example.com
+git config user.name test
+printf 'initial\n' > code.txt
+printf 'notes\n' > NOTES.md
+git add -A
+git commit -qm init
+L=.docs/features/quality/niveau/review
+level_of() { printf '%s\n' "$OUT" | head -1 | sed -nE 's/.*insufficient level=([a-z]*) .*/\1/p'; }
+fresh() { rm -rf .docs; git reset -q --hard; git clean -fdq; }
+
+# Delta standard : un fichier de code.
+printf 'modifie\n' > code.txt
+DS="$(bash "$FP")"
+proof_at "$L/a.md" "$DS" go session trivial
+run quality/niveau
+check "standard, preuve session/trivial : insufficient" "insufficient" "$(first_word "$OUT")"
+check "  insufficient : code 1" "1" "$RC"
+check "  insufficient : niveau exigé et source nommés" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c '^REVIEW_EVIDENCE: insufficient level=standard source=session proof_level=trivial file=')"
+check "  insufficient : action nommée" "1" "$(printf '%s\n' "$OUT" | grep -c '^ACTION: .*niveau standard')"
+run quality/niveau --warn
+check "  --warn : code 0, ligne inchangée" "insufficient" "$(first_word "$OUT")"
+check "  --warn : code" "0" "$RC"
+proof_at "$L/a.md" "$DS" go session standard
+run quality/niveau
+check "standard, source session même déclarée standard : insufficient" "insufficient" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DS" go adverse-review -
+run quality/niveau
+check "standard, preuve sans level: (format v1.8.0) : insufficient" "insufficient" "$(first_word "$OUT")"
+check "  preuve sans level: lue comme trivial" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'proof_level=trivial')"
+proof_at "$L/a.md" "$DS" go adverse-review trivial
+run quality/niveau
+check "standard, adverse-review déclarée trivial : insufficient" "insufficient" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DS" go adverse-review standard
+run quality/niveau
+check "standard, adverse-review/standard : ok" "ok" "$(first_word "$OUT")"
+check "  ok : code 0" "0" "$RC"
+proof_at "$L/a.md" "$DS" go "ai-debate T-42" standard
+run quality/niveau
+check "standard, ai-debate/standard : ok" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DS" "go avec réserves" adverse-review risky
+run quality/niveau
+check "standard, preuve de niveau supérieur (risky) : ok" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DS" go adverse-review standard
+sed -i.bak 's/^level: standard/level: tres-haut/' "$L/a.md" && rm -f "$L/a.md.bak"
+run quality/niveau
+check "level: illisible : invalid" "invalid" "$(first_word "$OUT")"
+check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=level-invalide')"
+proof_at "$L/a.md" "$DS" go inconnue standard
+run quality/niveau
+check "source inconnue : insufficient (jamais admise)" "insufficient" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DS" blocked session trivial
+run quality/niveau
+check "blocked prime sur le niveau insuffisant" "blocked" "$(first_word "$OUT")"
+
+# Delta risky : un hook git.
+fresh
+mkdir -p .githooks; printf '#!/bin/sh\nexit 0\n' > .githooks/pre-commit
+DR="$(bash "$FP")"
+proof_at "$L/a.md" "$DR" go adverse-review risky
+run quality/niveau
+check "risky, adverse-review même déclarée risky : insufficient" "insufficient" "$(first_word "$OUT")"
+check "  niveau exigé risky, source adverse-review" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky source=adverse-review')"
+proof_at "$L/a.md" "$DR" go "ai-debate T-7" standard
+run quality/niveau
+check "risky, ai-debate déclaré standard : insufficient" "insufficient" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DR" go "ai-debate T-7" risky
+run quality/niveau
+check "risky, ai-debate/risky : ok" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DR" go session trivial
+run quality/niveau
+check "risky, relecture en session : insufficient" "insufficient" "$(first_word "$OUT")"
+
+# Delta trivial : cinq lignes de documentation.
+fresh
+printf 'a\nb\nc\nd\ne\n' >> NOTES.md
+DT="$(bash "$FP")"
+proof_at "$L/a.md" "$DT" go session -
+run quality/niveau
+check "trivial, session sans level: : ok" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DT" go session trivial
+run quality/niveau
+check "trivial, session/trivial : ok" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DT" go adverse-review standard
+run quality/niveau
+check "trivial, adverse-review : ok (admise à tout niveau)" "ok" "$(first_word "$OUT")"
+proof_at "$L/a.md" "$DT" go session trivial
+run quality/niveau --min-level=standard
+check "--min-level=standard sur un delta trivial : insufficient" "insufficient" "$(first_word "$OUT")"
+check "  niveau exigé relevé à standard" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=standard')"
+run quality/niveau --min-level=risky
+check "--min-level=risky : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky')"
+run quality/niveau --min-level=trivial
+check "--min-level=trivial : n'abaisse rien, ok" "ok" "$(first_word "$OUT")"
+run quality/niveau --min-level=extreme
+check "--min-level invalide : code 2" "2" "$RC"
+# Configuration project-owned : commitée avant le delta (elle y entrerait sinon).
+fresh
+mkdir -p .ai/project
+printf 'review:\n  min_level: risky\n' > .ai/project/config.yml
+git add -A; git commit -qm "config min_level"
+printf 'a\nb\n' >> NOTES.md
+DC="$(bash "$FP")"
+proof_at "$L/a.md" "$DC" go session trivial
+run quality/niveau
+check "review.min_level: risky (config) : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky')"
+fresh
+printf 'review:\n  trivial_max_lines: beaucoup\n' > .ai/project/config.yml
+git add -A; git commit -qm "config illisible"
+printf 'a\nb\n' >> NOTES.md
+DC="$(bash "$FP")"
+proof_at "$L/a.md" "$DC" go session trivial
+run quality/niveau
+check "config illisible : le niveau n'a pas de défaut, error" "error" "$(first_word "$OUT")"
+check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=niveau-indisponible')"
+check "  code 1" "1" "$RC"
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "✅ test-check-review-evidence : PASS"
