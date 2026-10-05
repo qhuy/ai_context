@@ -67,6 +67,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 ## Invariants
 
 - `commit-msg` bloque un commit `feat:` tant qu'aucun fichier `<docs_root>/features/**` n'est touché.
+- `commit-msg` bloque aussi tout message qui omet un préfixe déclaré dans `delivery.required_commit_trailers` ; configuration absente ou vide = aucun contrôle supplémentaire.
 - `pre-commit` **ne bloque jamais** : toute erreur interne (index absent, jq manquant, pattern non résolu) se résout en exit 0 silencieux.
 - `pre-commit` est idempotent : si le hook Claude `Stop` a déjà auto-progressé dans le tour, `.session-edits.flushed` est vide ou les phases sont déjà basculées → no-op.
 - Le matching stagé ↔ `touches:` partage exactement la sémantique des hooks Claude (même `_lib.sh`), sans logique `jq startswith/endswith` dupliquée.
@@ -74,7 +75,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 
 ## Comportement attendu
 
-- `commit-msg` : valide Conventional Commits ; si type `feat:`, exige qu'au moins un fichier `<docs_root>/features/**` soit touché par le commit.
+- `commit-msg` : valide Conventional Commits ; si type `feat:`, exige qu'au moins un fichier `<docs_root>/features/**` soit touché par le commit ; si `delivery.required_commit_trailers` est renseigné, exige une ligne commençant par chacun des préfixes configurés.
 - `post-checkout` : rebuild de `.feature-index.json` (le mesh peut diverger entre branches).
 - `pre-commit` : **auto-progression universelle**. Dérive les features couvertes par les fichiers stagés, matérialise `.ai/.session-edits.flushed`, invoque `auto-progress.sh`, puis re-stage fiche **et** worklog des seules features couvertes par un fichier stagé dans ce commit. Une trace résiduelle d'une session interrompue peut faire basculer une fiche dans le working tree, mais n'entre pas dans un commit qui ne la concerne pas. Chaque re-stage effectif est annoncé sur stderr (`ai_context pre-commit : re-stage <chemin> (<scope/id>)`). Non bloquant (exit 0 garanti).
 - `check-commit-perimeter.sh` : compare une liste de chemins prévus (un chemin ou glob par ligne, sémantique `touches:`) au périmètre réellement stagé (`--staged`) ou commité (`--commit REV`, défaut `HEAD`). Fichier présent hors liste → ❌ exit 1 ; chemin exact attendu absent → ⚠️ informatif. Lecture seule. `aic-ship` capture `git diff --cached --name-only` juste avant le commit et lance ce contrôle juste après.
@@ -83,6 +84,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 ## Contrats
 
 - Bloquant pour `feat:` sans feature touchée.
+- Bloquant pour une ligne contractuelle configurée et absente du message complet ; absent ou liste vide reste un no-op.
 - Non bloquant pour `chore`, `docs`, `fix` (warning si message hors Conventional).
 - `pre-commit` **ne bloque jamais** un commit : toute erreur interne (absence d'index, jq manquant, pattern non résolu) → exit 0 silencieux.
 - Langue du message imposée par `commit_language` (fr/en).
@@ -102,6 +104,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 ## Validation
 
 - Smoke-test : un commit `feat:` sans fiche `features/**` stagée doit être rejeté par `commit-msg` ; avec fiche stagée, il passe.
+- `tests/unit/test-required-commit-trailers.sh` : clé absente, liste vide et préfixes satisfaits passent ; un préfixe manquant bloque et est nommé.
 - Smoke-test `pre-commit` : des fichiers stagés couvrant une feature en phase `spec` déclenchent la bascule `spec→implement` au `git commit`, fiche ET worklog re-stagés. Test unitaire : le worklog d'une feature touchée par un fichier stagé dans le commit est re-stagé ; le worklog d'une trace résiduelle (feature non touchée par ce commit) ne l'est pas.
 - Non-blocage `pre-commit` : un environnement sans `jq` ou sans `.feature-index.json` doit aboutir à exit 0 sans bloquer le commit.
 - Idempotence : un second `git commit` immédiat (phases déjà basculées) est un no-op.

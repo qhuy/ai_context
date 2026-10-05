@@ -1,5 +1,10 @@
 # Worklog — core/template-engine
 
+## 2026-10-05 — documentation de `delivery.required_commit_trailers`
+
+- `docs/variables.md` documente la nouvelle liste project-owned et son format YAML bloc.
+- Le script rendu est synchronisé dans `template/.ai/scripts/check-commit-features.sh.jinja`.
+
 ## 2026-05-05 — freshness
 - Impact template : ajout de `_skip_if_exists` pour `.ai/project/**`, de l'ownership template et de l'exemple `.ai/templates/project-overlay/README.md`.
 - Validation associée : smoke-test et `check-dogfood-drift.sh` PASS.

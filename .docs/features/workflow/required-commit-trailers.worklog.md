@@ -1,0 +1,25 @@
+# Worklog — workflow/required-commit-trailers
+
+## 2026-10-05 — cadrage et test rouge
+
+- Périmètre : contrôle optionnel des préfixes de lignes dans le message complet reçu par `commit-msg`.
+- Réutilisation : `project_config_list delivery required_commit_trailers`, déjà fourni par `.ai/scripts/_lib.sh` ; aucun nouveau helper.
+- Test ajouté : absence, liste vide, liste satisfaite et préfixe manquant avec message de refus attendu.
+- Prochaine étape : constater le rouge du cas manquant, puis implémenter et synchroniser le miroir Jinja.
+
+## 2026-10-05 — implémentation
+
+- Rouge constaté : `test-required-commit-trailers.sh` sortait en code 1 sur « un préfixe requis manquant doit être refusé ».
+- Implémentation : lecture de `delivery.required_commit_trailers` par `project_config_list`, comparaison littérale au début de chaque ligne du fichier de message et refus détaillant les préfixes absents.
+- Compatibilité : le nouveau contrôle ne s'exécute que lorsque le vrai hook fournit un fichier complet ; les modes agent et variable d'environnement gardent leur comportement.
+- Tests ciblés verts : `test-required-commit-trailers.sh`, `test-check-commit-features-relevance.sh`, `test-features-out-of-vcs.sh`, puis `shellcheck -S error` sur le script et son test.
+
+## 2026-10-05 — gate et auto-relecture
+
+- Suite unitaire complète : 83/83 tests verts en 70 s avec 8 tâches (`unit-tests.log`). Un premier run sandboxé avait produit 2 faux rouges parce que le worktree hors racines inscriptibles empêchait la création de `.ai/.feature-index.checked`; le replay avec les droits adaptés est entièrement vert, sans correction hors périmètre.
+- Smoke : PASS (`smoke-test.log`). Non-régression : `BASELINE: ok reason=suite-verte` (`baseline-regression.log`), avec `TMPDIR=/Users/huy/Documents/Perso/ai_context.worktrees`.
+- Contrôles déterministes : `check-skills-parity`, `check-shims`, `check-dogfood-drift`, `check-features --no-write`, `check-feature-docs --strict workflow/required-commit-trailers` et `check-feature-freshness --staged --strict` verts.
+- Shellcheck CI : 160 fichiers contrôlés avec `-S error`, aucun constat (`shellcheck.log`).
+- Auto-relecture selon `.ai/review/common.md` : aucun constat. Contrat opt-in et rétrocompatible ; refus explicite ; comparaison littérale sans interprétation d'entrée ; coût borné au nombre de préfixes et aux lignes du message ; nominal, vide et erreur couverts.
+- Risques : aucun changement cassant, aucune migration, aucun impact sécurité/auth/tenancy, compatibilité arrière préservée par le no-op absent/vide.
+- Décision documentation : **C — fiche feature mise à jour**, avec contrat `workflow/git-hooks`, référence de variable et worklogs couvrants.

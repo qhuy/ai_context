@@ -78,6 +78,21 @@ historique par dates de commits ne change pas.
 « Fiches co-propriétaires non tracées, à confirmer ». Si aucune ligne n'est
 émise, aucune rubrique ni mention vide n'est écrite.
 
+## Configuration des contrôles de livraison
+
+Les clés suivantes sont optionnelles et se lisent dans `.ai/project/config.yml` en priorité, puis dans `.ai/config.yml`.
+
+| Clé | Défaut | Effet |
+|---|---|---|
+| `delivery.required_commit_trailers` | liste vide | Préfixes littéraux qui doivent chacun commencer une ligne du message complet reçu par le hook Git `commit-msg`. Une clé absente ou une liste vide ne change rien. Un préfixe contenant `:` doit être mis entre guillemets YAML, par exemple `'Co-Authored-By:'`. |
+
+```yaml
+delivery:
+  required_commit_trailers:
+    - 'Co-Authored-By:'
+    - 'Ticket:'
+```
+
 ## Configuration du développement autonome (`aic-dev`)
 
 Le skill `aic-dev` (`.ai/workflows/dev.md`) pilote un cockpit AI Debate externe pour la revue du delta. Tout est project-owned et optionnel : sans `debate.cockpit_path`, le skill propose la session. Clés lues dans `.ai/project/config.yml` (prioritaire) puis `.ai/config.yml`, par la même primitive que `quality.full_test_cmd` (`project_config_scalar` dans `_lib.sh`) ; une variable d'environnement définie l'emporte sur les deux fichiers.
