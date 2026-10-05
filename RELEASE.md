@@ -7,14 +7,15 @@ Checklist pour préparer une release du template. À suivre intégralement avant
 - Working tree propre (`git status` vide).
 - Branche à jour avec `main`.
 - Toutes les PRs prévues pour la version sont mergées.
-- `bash tests/smoke-test.sh` PASS en local sur ta machine.
+- `bash tests/run-unit-tests.sh` et `bash tests/smoke-test.sh` PASS en local sur ta machine.
 
 ## Checklist version
 
 ### 1. Tests
 
 ```bash
-bash tests/smoke-test.sh
+bash tests/run-unit-tests.sh   # suite unitaire complète, en parallèle
+bash tests/smoke-test.sh       # rendu Copier de bout en bout (ne rejoue pas la suite unitaire)
 ```
 
 Toutes les étapes ✅. Si une est rouge, **stop** : ne pas tagger.

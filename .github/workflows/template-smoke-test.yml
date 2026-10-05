@@ -13,6 +13,7 @@ on:
       - 'README_AI_CONTEXT.md'
       - 'template/**'
       - 'tests/smoke-test.sh'
+      - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
@@ -28,6 +29,7 @@ on:
       - 'README_AI_CONTEXT.md'
       - 'template/**'
       - 'tests/smoke-test.sh'
+      - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
@@ -122,6 +124,11 @@ jobs:
 
       - name: dogfood drift
         run: bash .ai/scripts/check-dogfood-drift.sh
+
+      # Le smoke ne rejoue plus les tests unitaires : la suite complète les joue
+      # ici, avec copier installé (les tests Copier ne se court-circuitent pas).
+      - name: tests unitaires (suite complète, avec copier)
+        run: bash tests/run-unit-tests.sh
 
       - name: smoke-test template
         run: bash tests/smoke-test.sh

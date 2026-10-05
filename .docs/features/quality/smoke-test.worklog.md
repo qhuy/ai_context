@@ -459,3 +459,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `tests/smoke-test.sh` : appelle `tests/unit/test-review-level.sh` (section plancher qualité) et vérifie la présence de `review-level.sh` dans le scaffold (`quality/review-depth-by-risk`).
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) sont retirés : la suite complète les joue (`check-baseline-regression.sh` en local, CI `template-smoke-test` avant le smoke, `aic-release.sh`). Smoke mesuré à 310 s avant, 60 s après. Décision ajoutée dans la fiche.

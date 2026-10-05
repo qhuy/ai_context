@@ -804,3 +804,7 @@ Passe adverse Codex (niveau standard, `go avec réserves`) : la synchronisation 
 Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et le test), passe adverse Codex : `go`, preuve `review/2026-10-04-d2fc2d7c.md`. Validation locale (CI GitHub bloquée par la facturation) : suite unitaire 80/80, smoke, shellcheck `-S error`, non-régression `ok`, contrôle de dérive vert avec `.ai/.baseline-results` présent.
 
 À vérifier avant merge : aucune.
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`.ai/project/config.yml` : `quality.full_test_cmd` passe de la boucle séquentielle muette à `bash tests/run-unit-tests.sh` (suite parallèle, une sortie par test, ligne `UNIT_TESTS:`). Fichier project-owned, hors drift runtime/template ; aucun changement de logique de synchronisation.

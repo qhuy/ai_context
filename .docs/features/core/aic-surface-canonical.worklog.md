@@ -457,3 +457,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
 - `workflow/aic-dev-skill` : `aic.sh` (et miroir template) : la route `dev` affiche une ligne « non-régression » (`check-baseline-regression.sh --plan`, n'exécute rien) et la grille par défaut 3 ; surface des routes inchangée.
 - `workflow/aic-dev-skill` : la route `dev` vérifie aussi la présence de la grille choisie dans le cockpit (`grids/v<N>.md`).
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`CONTRIBUTING.md` : la commande de la suite unitaire (`bash tests/run-unit-tests.sh`) est ajoutée à côté du smoke, qui ne la rejoue plus ; `test-surface-manifest.sh` est dit lancé par la suite complète. Aucun changement de surface publique.

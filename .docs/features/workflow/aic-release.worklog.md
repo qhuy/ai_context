@@ -46,3 +46,7 @@
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `copier.yml` : le message de fin liste le onzième skill `aic-dev`. Le processus de release, `aic-release.sh` et `RELEASE.md` ne changent pas ; les lignes CHANGELOG et MIGRATION de `aic-dev` sont proposées dans le worklog de `workflow/aic-dev-skill` pour la release v1.8.0.
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`aic-release.sh` §1 : la suite unitaire complète (`tests/run-unit-tests.sh`) tourne avant le smoke, qui ne la rejoue plus ; en échec, journal conservé et lignes `FAIL` affichées, la checklist échoue. `--skip-smoke` ne saute que le smoke.

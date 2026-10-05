@@ -1,0 +1,225 @@
+#!/bin/bash
+# run-unit-tests.sh — Suite unitaire complète (tests/unit/*.sh), en parallèle.
+#
+# Chaque script tourne dans son propre processus `bash`, avec sa sortie complète
+# (stdout + stderr) dans un fichier par test. Un seul test en échec suffit à rendre
+# la suite rouge. Les tests jugés non parallélisables (liste SERIAL_TESTS) tournent
+# ensuite, un par un.
+#
+# Usage :
+#   bash tests/run-unit-tests.sh [--jobs=N] [--logs=<dossier>] [--quiet] [<test.sh>...]
+#
+# --jobs=N    : nombre de tests simultanés, de 1 à 256 (défaut : AI_CONTEXT_TEST_JOBS,
+#               sinon le nombre de cœurs ; 1 rejoue la suite en séquentiel).
+# --logs=DIR  : dossier des sorties par test, neuf ou vide (défaut : dossier temporaire
+#               neuf, conservé). Un dossier non vide est refusé (code 126).
+# --quiet     : n'affiche ni la ligne par test ni les journaux en échec.
+# <test.sh>   : sous-ensemble à jouer (défaut : tous les tests/unit/*.sh). La suite
+#               complète, celle que `quality.full_test_cmd` configure, se lance sans argument.
+#
+# Sortie (stdout) : une ligne par test (`PASS|FAIL <nom> <durée>s`), le journal complet
+# de chaque test en échec, puis la ligne finale machine-lisible :
+#   UNIT_TESTS: <ok|fail> total=<n> passed=<n> failed=<n> jobs=<n> duration=<s>s logs=<dossier>
+# Code de sortie : 0 si tous les tests passent, 1 si un test échoue, 126 quand la suite
+# n'a pas pu être lancée (argument ou --jobs invalide, test introuvable, tests homonymes,
+# dossier de journaux inutilisable) : check-baseline-regression.sh lit 126 comme une suite
+# non exécutée (`inconclusive`), jamais comme un rouge comparable à la base. Un test sans code de retour enregistré (tué, interrompu)
+# compte comme un échec. Interrompu (INT, TERM, HUP), le lanceur arrête tous ses
+# descendants, écrit `UNIT_TESTS: fail reason=interrompu` et sort en 130, 143 ou 129.
+# Limite : lancé en arrière-plan par un shell non interactif, bash démarre avec SIGINT
+# ignoré et ne peut plus le piéger ; TERM et HUP restent pris en compte (c'est TERM
+# qu'envoie check-baseline-regression.sh).
+
+set -uo pipefail
+
+# Les chemins passés (--logs, tests) sont relatifs au répertoire de l'appelant : ils sont
+# rendus absolus avant le `cd` à la racine du dépôt, d'où les tests sont lancés.
+repo="$(cd "$(dirname "$0")/.." && pwd)" || exit 126
+
+# Tests qui ne doivent pas tourner en même temps que les autres : ils écrivent dans le
+# dépôt lui-même, que d'autres tests lisent ou recopient. Les autres travaillent dans
+# leur propre dossier temporaire (mktemp) ou lisent le dépôt sans l'écrire.
+#   test-context-relevance.sh : déplace, écrit puis supprime .ai/.context-relevance.jsonl
+#   du dépôt et reconstruit son index (cas 9 et 10, features-for-path sur le dépôt réel).
+#   test-matcher-multi-level.sh : reconstruit l'index du dépôt (features-for-path sur le
+#   dépôt réel) ; le fichier temporaire .ai/.feature-index.json.XXXXXX, recopié par un test
+#   qui duplique le dépôt (test-project-overlay.sh), y fait échouer check-dogfood-drift.
+# Relevé : chaque test lancé seul, index du dépôt supprimé avant, `git status --ignored` et
+# `find -newer` comparés avant/après ; seuls ces deux tests écrivent dans le dépôt.
+SERIAL_TESTS=(test-context-relevance.sh test-matcher-multi-level.sh)
+
+jobs="${AI_CONTEXT_TEST_JOBS:-}"
+logs=""
+quiet=0
+selected=()
+for arg in "$@"; do
+  case "$arg" in
+    --jobs=*) jobs="${arg#*=}" ;;
+    --logs=*) logs="${arg#*=}" ;;
+    --quiet)  quiet=1 ;;
+    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "run-unit-tests.sh : argument inconnu '$arg'" >&2; exit 126 ;;
+    *) selected+=("$arg") ;;
+  esac
+done
+
+if [[ -z "$jobs" ]]; then
+  jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-4}")"
+fi
+if ! [[ "$jobs" =~ ^[1-9][0-9]{0,2}$ ]] || [[ "$jobs" -gt 256 ]]; then
+  echo "run-unit-tests.sh : --jobs attend un entier de 1 à 256 (reçu '$jobs')" >&2
+  exit 126
+fi
+command -v xargs >/dev/null 2>&1 || { echo "run-unit-tests.sh : xargs introuvable" >&2; exit 126; }
+
+if [[ ${#selected[@]} -eq 0 ]]; then
+  for t in "$repo"/tests/unit/*.sh; do [[ -f "$t" ]] && selected+=("$t"); done
+fi
+if [[ ${#selected[@]} -eq 0 ]]; then
+  echo "run-unit-tests.sh : aucun test à jouer" >&2
+  exit 126
+fi
+for t in "${selected[@]}"; do
+  [[ -f "$t" ]] || { echo "run-unit-tests.sh : test introuvable '$t'" >&2; exit 126; }
+done
+for i in "${!selected[@]}"; do
+  t="${selected[$i]}"
+  selected[i]="$(cd "$(dirname "$t")" && pwd)/$(basename "$t")"
+done
+# Journaux nommés d'après le nom de fichier : deux tests homonymes partageraient leur
+# résultat (le second écraserait le premier). Refus avant tout lancement.
+dup="$(for t in "${selected[@]}"; do basename "$t" .sh; done | sort | uniq -d | head -n 1)"
+if [[ -n "$dup" ]]; then
+  echo "run-unit-tests.sh : deux tests portent le même nom '$dup' (journaux en collision)" >&2
+  exit 126
+fi
+
+# Dossier des journaux neuf ou vide : aucun résultat d'une exécution antérieure ne peut
+# être relu comme celui de cette exécution.
+if [[ -z "$logs" ]]; then
+  logs="$(mktemp -d "${TMPDIR:-/tmp}/unit-tests.XXXXXX")" || { echo "run-unit-tests.sh : mktemp a échoué" >&2; exit 126; }
+else
+  if [[ -e "$logs" && -n "$(ls -A "$logs" 2>/dev/null)" ]]; then
+    echo "run-unit-tests.sh : --logs doit désigner un dossier neuf ou vide ('$logs')" >&2
+    exit 126
+  fi
+  mkdir -p "$logs" || { echo "run-unit-tests.sh : impossible de créer '$logs'" >&2; exit 126; }
+fi
+if ! : > "$logs/.probe" 2>/dev/null; then
+  echo "run-unit-tests.sh : dossier des journaux non inscriptible ('$logs')" >&2
+  exit 126
+fi
+rm -f "$logs/.probe"
+# Chemin absolu : les tests changent de répertoire, un chemin relatif (verrou, journaux)
+# désignerait alors un autre endroit.
+logs="$(cd "$logs" && pwd)" || exit 126
+cd "$repo" || exit 126
+
+is_serial() {
+  local name="$1" s
+  for s in "${SERIAL_TESTS[@]+"${SERIAL_TESTS[@]}"}"; do [[ "$s" == "$name" ]] && return 0; done
+  return 1
+}
+
+parallel=()
+serial=()
+for t in "${selected[@]}"; do
+  if is_serial "$(basename "$t")"; then serial+=("$t"); else parallel+=("$t"); fi
+done
+
+# Verrou d'index propre à chaque test : par défaut `with_index_lock` (_lib.sh) prend un
+# verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index-lock, délai de 3 s), partagé
+# par tous les tests et par tout autre dépôt du poste ; en parallèle, un test pourrait
+# attendre le verrou d'un autre jusqu'au délai et échouer. Un test qui pose lui-même
+# AI_CONTEXT_LOCK_DIR garde le sien.
+mkdir -p "$logs/.locks" || { echo "run-unit-tests.sh : impossible de créer '$logs/.locks'" >&2; exit 126; }
+
+# Lanceur d'un test (arguments : <dossier des journaux> <test>, xargs ajoutant le test
+# en dernier) : sortie complète dans <nom>.log, puis « <code> <durée> » dans <nom>.rc.
+# Le .rc n'est écrit qu'à la fin : son absence signale un test interrompu.
+# shellcheck disable=SC2016 # développé par le bash enfant, pas ici
+run_one='logs="$1"; t="$2"; n="$(basename "$t" .sh)"; s=$(date +%s)
+AI_CONTEXT_LOCK_DIR="$logs/.locks/$n" bash "$t" >"$logs/$n.log" 2>&1 </dev/null; rc=$?
+printf "%s %s\n" "$rc" "$(( $(date +%s) - s ))" >"$logs/$n.rc"
+exit 0'
+
+# Interruption : arrêter tous les descendants (xargs, lanceurs, tests) avant de sortir.
+# `set -m` place chaque tâche lancée en arrière-plan dans son propre groupe de processus
+# (identifiant = PID de la tâche) : un `kill` sur le groupe atteint toute la descendance
+# sans parcourir l'arbre, et un Ctrl-C au terminal n'atteint que le lanceur, qui arrête
+# alors le groupe lui-même. SIGTERM, deux secondes de grâce, puis SIGKILL pour un
+# descendant qui ignorerait SIGTERM. Lancements en arrière-plan + `wait` : bash ne joue
+# un piège qu'entre deux commandes au premier plan, le `wait` le rend immédiat.
+set -m
+child_pid=""
+stop_children() {
+  [[ -n "$child_pid" ]] || return 0
+  kill -TERM -- "-$child_pid" 2>/dev/null || kill -TERM "$child_pid" 2>/dev/null || true
+  local i=0
+  while [[ $i -lt 20 ]] && kill -0 -- "-$child_pid" 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
+  kill -KILL -- "-$child_pid" 2>/dev/null || true
+  wait "$child_pid" 2>/dev/null || true
+  child_pid=""
+}
+trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 130' INT
+trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 143' TERM
+trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 129' HUP
+
+start=$(date +%s)
+if [[ ${#parallel[@]} -gt 0 ]]; then
+  # File d'attente dans un fichier plutôt qu'un tube : xargs est alors seul dans sa tâche,
+  # et `$!` est bien l'identifiant du groupe.
+  printf '%s\0' "${parallel[@]}" > "$logs/.queue"
+  xargs -0 -n 1 -P "$jobs" bash -c "$run_one" _run_one_ "$logs" < "$logs/.queue" >/dev/null 2>"$logs/.xargs.err" &
+  child_pid=$!
+  xargs_rc=0
+  wait "$child_pid" || xargs_rc=$?
+  child_pid=""
+  rm -f "$logs/.queue"
+  # xargs en échec sans qu'aucun test n'ait démarré (aucun journal : le lanceur de test le
+  # crée avant d'exécuter le test) : la suite n'a pas démarré (-P refusé…). Jamais un rouge
+  # ordinaire, comparable à la base : 126. Un test démarré puis interrompu reste un rouge (1).
+  if [[ "$xargs_rc" -ne 0 ]] && ! ls "$logs"/*.log >/dev/null 2>&1; then
+    echo "run-unit-tests.sh : la suite n'a pas démarré (xargs code $xargs_rc)" >&2
+    cat "$logs/.xargs.err" >&2 2>/dev/null || true
+    echo "UNIT_TESTS: fail reason=non-lancee logs=$logs"
+    exit 126
+  fi
+fi
+for t in "${serial[@]+"${serial[@]}"}"; do
+  bash -c "$run_one" _run_one_ "$logs" "$t" >/dev/null 2>&1 &
+  child_pid=$!
+  wait "$child_pid" || true
+  child_pid=""
+done
+duration=$(( $(date +%s) - start ))
+
+total=0 passed=0 failed=0
+failed_names=()
+for t in "${selected[@]}"; do
+  n="$(basename "$t" .sh)"
+  total=$((total + 1))
+  rc="" dur="?"
+  [[ -f "$logs/$n.rc" ]] && read -r rc dur < "$logs/$n.rc"
+  if [[ "$rc" == "0" ]]; then
+    passed=$((passed + 1))
+    [[ "$quiet" -eq 1 ]] || echo "PASS $n ${dur}s"
+  else
+    failed=$((failed + 1))
+    failed_names+=("$n")
+    [[ "$quiet" -eq 1 ]] || echo "FAIL $n ${dur}s rc=${rc:-absent}"
+  fi
+done
+
+if [[ "$quiet" -eq 0 ]]; then
+  for n in "${failed_names[@]+"${failed_names[@]}"}"; do
+    # Journal complet : en CI, les fichiers du dossier des journaux ne sont pas publiés.
+    echo "--- journal de $n ($logs/$n.log) ---"
+    cat "$logs/$n.log" 2>/dev/null || echo "(journal absent)"
+  done
+fi
+
+status=ok
+[[ "$failed" -eq 0 ]] || status=fail
+echo "UNIT_TESTS: $status total=$total passed=$passed failed=$failed jobs=$jobs duration=${duration}s logs=$logs"
+[[ "$failed" -eq 0 ]]
