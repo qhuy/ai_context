@@ -86,9 +86,17 @@ done
 echo "[7/8] exception de réutilisation de non-régression"
 reuse="Exception « fiches ignorées »"
 contains "workflow nominal" "$reuse" "$dev"
+for file in "$dev" "$jinja"; do
+  contains "PR : titre des co-propriétaires" 'Fiches co-propriétaires non tracées, à confirmer' "$file"
+  contains "PR : reprise des lignes stables" 'CO-OWNER-UNTRACED:' "$file"
+  contains "PR : aucune rubrique vide" 'Si aucune ligne' "$file"
+done
 for ship in .claude/skills/aic-ship/workflow.md .agents/skills/aic-ship/workflow.md \
             template/.claude/skills/aic-ship/workflow.md.jinja template/.agents/skills/aic-ship/workflow.md.jinja; do
   contains "aic-ship $ship" "$reuse" "$source_root/$ship"
+  contains "ship : titre des co-propriétaires $ship" 'Fiches co-propriétaires non tracées, à confirmer' "$source_root/$ship"
+  contains "ship : lignes stables $ship" 'CO-OWNER-UNTRACED:' "$source_root/$ship"
+  contains "ship : aucune rubrique vide $ship" 'Si aucune ligne' "$source_root/$ship"
 done
 contains "aide check-baseline" "$reuse" "$source_root/.ai/scripts/check-baseline-regression.sh"
 

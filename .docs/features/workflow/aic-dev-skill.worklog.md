@@ -195,3 +195,14 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
 - Parité des skills, shims, rendu dogfood des trois profils, structure du mesh sans écriture, fiches A1/A2 strictes et fraîcheur staged : verts. Journaux complets conservés dans le dossier sibling `gate-logs-aic-dev-allege`.
 - Auto-relecture contre `.ai/review/common.md` : les tests gardent les cas de secrets, le scan de l’export est identique à celui de l’annexe, et les collisions de destination refusent avant copie/indexation. Aucun constat restant après ces corrections. Le classement de fraîcheur conserve le propriétaire unique obligatoire ; la trace d’un fichier partagé doit rester juste, ce que la présence documentaire seule ne prouve pas.
 - Publication en attente : aucune revue adverse ni débat, conformément à la mission sans Claude ; PR à ouvrir en brouillon avec « Revue adverse à faire par Claude avant merge ». Run témoin et pilote hors mission.
+
+## 2026-10-05 — Complément A1 : co-propriétaires dans la description de PR
+
+- HANDOFF depuis `quality/doc-freshness`, explicitement demandé : l'étape 7 de
+  `dev.md` et son miroir reprennent les lignes `CO-OWNER-UNTRACED:` du dernier
+  contrôle du delta livré sous « Fiches co-propriétaires non tracées, à confirmer ».
+- Aucune rubrique vide ; capture de stdout/stderr par `aic-ship` sans perte du
+  code retour. Le script d'export ne construit pas la description et reste inchangé.
+- Test dérivé : `test-aic-dev-workflow-contract.sh`, rouge avant (18 assertions),
+  résultat après et restriction de la copie `.agents` dans le rapport de
+  `quality/doc-freshness`. Aucun commit ni push, conformément à la demande.

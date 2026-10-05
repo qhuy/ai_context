@@ -100,6 +100,10 @@ Les primitives procédurales vivent sous `.ai/workflows/`. Elles restent disponi
 - `/aic-document-feature` documente une fiche du mesh : init/update/audit/handoff/done-check, sans logique projet spécifique.
 - `/aic-review` analyse le delta : risques, features directes/liées, doc/freshness, checks.
 - `/aic-ship` prépare la sortie : quality gate, freshness staged, evidence, risques, commit proposé.
+- Son verdict et la description de PR reprennent les lignes
+  `CO-OWNER-UNTRACED:` sous « Fiches co-propriétaires non tracées, à confirmer »
+  avec la consigne de vérifier les comportements concernés. Ce signal de
+  fraîcheur reste non bloquant. Sans ligne, aucune rubrique ni mention vide.
 - `.ai/workflows/*` porte les procédures internes : création/reprise/update/handoff/audit/gate/done/guardrails.
 
 ## Invariants
@@ -118,6 +122,12 @@ Les primitives procédurales vivent sous `.ai/workflows/`. Elles restent disponi
 - Claude et Codex s'appuient sur les mêmes procédures internes `.ai/workflows/`, sans dupliquer de logique dans les shims.
 
 ## Décisions
+
+- **2026-10-05, HANDOFF quality/doc-freshness autorisé par la demande** : capture
+  de stdout/stderr et du code de retour, puis reprise littérale du signal dans
+  les contrats de livraison. Les miroirs Claude/Codex distribuent la même règle.
+  La copie runtime `.agents` est protégée en lecture seule dans cette session :
+  patch préparé, parité réelle signalée rouge tant qu'il n'est pas appliqué.
 
 - **2026-07-07 (P3)** : retirer les 6 wrappers Codex procéduraux (`aic-feature-new`, `aic-feature-done`, `aic-feature-handoff`, `aic-feature-resume`, `aic-feature-update`, `aic-quality-gate`). Ils ne faisaient que citer leur workflow canonique et rediriger (garde-fou STOP+redirect) — aucun canal ne les invoquait en dehors d'eux-mêmes, et les 14 workflows de `.ai/workflows/` restent la source de vérité, déjà consommés en interne par les skills intentionnels. Zéro perte de capacité : les procédures restent disponibles pour Claude et Codex via lecture directe des workflows.
 - Aligner `/aic done` sur `.ai/workflows/feature-done.md` au lieu de patcher `status: done` directement.

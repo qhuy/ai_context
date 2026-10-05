@@ -350,8 +350,21 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   `--codex-args ""` / `--claude-args ""` transmis (le cockpit désactive ses variables).
 - Contrat de PR : lien de la discussion (et de son export versionné), scores et version de grille, risk ledger,
   preuves (commandes), section « À vérifier avant merge » (cases à cocher), section « Régressions hors cadrage ».
+- Complément A1 : reprendre les lignes `CO-OWNER-UNTRACED:` du dernier contrôle
+  de fraîcheur du delta livré sous « Fiches co-propriétaires non tracées, à
+  confirmer », avec la consigne de vérifier les comportements de ces fiches.
+  Conserver stdout, stderr et le code de retour ; sans ligne, aucune rubrique
+  ni mention vide. L'étape 7 assemble la description ; le script d'export
+  conserve sa responsabilité de copie/indexation des preuves.
 
 ## Validation
+
+- `test-aic-dev-workflow-contract.sh` vérifie la reprise des lignes stables,
+  le titre de confirmation et l'absence de rubrique vide dans `dev.md`, son
+  miroir et les quatre workflows d'`aic-ship`. Limite locale du complément :
+  `.agents/skills/aic-ship/workflow.md` protégé en lecture seule ; patch préparé
+  dans `quality/doc-freshness/aic-ship-agents.patch`, validation réelle signalée
+  rouge jusqu'à application par le mainteneur.
 
 - Smoke : skill présent dans les deux arbres, `name: aic-dev`, workflow `dev.md` listé, route `aic.sh dev`
   (manifeste de surface) ; parité ; drift ; budget du reminder.

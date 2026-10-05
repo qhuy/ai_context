@@ -66,6 +66,8 @@ done
 
 strict=0
 [[ "$mode" == "--strict" ]] && strict=1
+# Valider même sans delta ni index : une clé invalide ne doit jamais passer.
+shared_exact_policy="$(freshness_shared_exact_policy "$repo_root")" || exit 1
 
 if [[ -n "${_AI_CONTEXT_FEATURE_INDEX_FILE:-}" \
   && -f "$_AI_CONTEXT_FEATURE_INDEX_FILE" ]]; then
@@ -158,7 +160,9 @@ staged_has_doc_for_feature() {
 # rang primaire suffit : les métadonnées ne disent pas quelle portion du fichier
 # partagé a changé. Une doc secondaire ou touches_shared ne satisfait pas ce rang.
 # Sans argument docs, émet tous les candidats primaires (scope, id, chemin).
-# Avec docs, émet les candidats seulement si aucun primaire n'est documenté.
+# Avec docs et primary, émet les candidats seulement si aucun primaire n'est
+# documenté ; sinon avertit sur stderr pour chacun des autres propriétaires.
+# Avec all, chaque candidat reste obligatoire, sans cet avertissement.
 blocking_coverers() {
   local rel="$1"
   local stderr_tmp
@@ -207,14 +211,26 @@ blocking_coverers() {
         '
     fi
   )
-  if [[ $# -ge 2 ]]; then
-    local scope id feature_path
+  if [[ $# -ge 2 && "$shared_exact_policy" == primary ]]; then
+    local scope id feature_path feature documented=0 untraced=""
     while IFS=$'\t' read -r scope id feature_path; do
       [[ -n "$scope" && -n "$id" && -n "$feature_path" ]] || continue
       if staged_has_doc_for_feature "$2" "$feature_path" "$scope" "$id"; then
-        return 0
+        documented=1
+      else
+        untraced+="$scope/$id"$'\n'
       fi
     done <<< "$candidates"
+    if [[ "$documented" -eq 1 ]]; then
+      if [[ -n "$untraced" ]]; then
+        printf '  ⚠️  %s : fiches co-propriétaires non tracées ; vérifie que ton changement ne touche pas le comportement de ces fiches.\n' "$rel" >&2
+        while IFS= read -r feature; do
+          [[ -n "$feature" ]] || continue
+          printf 'CO-OWNER-UNTRACED: %s %s\n' "$rel" "$feature" >&2
+        done <<< "$untraced"
+      fi
+      return 0
+    fi
   fi
   printf '%s\n' "$candidates"
 }
@@ -222,8 +238,8 @@ blocking_coverers() {
 run_staged_check() {
   local staged
   staged=$(vcs_staged_paths)
+  echo "═══ check-feature-freshness (staged) ═══"
   if [[ -z "$staged" ]]; then
-    echo "═══ check-feature-freshness (staged) ═══"
     echo "  aucun fichier $(vcs_staged_label)"
     echo
     echo "✅ OK"
@@ -255,8 +271,6 @@ run_staged_check() {
     done < <(blocking_coverers "$rel" "$staged_docs")
   done <<< "$staged"
 
-  echo "═══ check-feature-freshness (staged) ═══"
-
   if [[ ! -s "$failures" ]]; then
     echo "  fichiers $(vcs_staged_label) couverts : OK"
     echo
@@ -269,8 +283,13 @@ run_staged_check() {
     echo "    - $feature ($feature_path) ← $file"
   done
   echo
-  echo "  Remède : pour CHAQUE fichier, tracer une fiche/worklog parmi les"
-  echo "  candidates du rang primaire listées ; OU reclasser une revendication"
+  if [[ "$shared_exact_policy" == all ]]; then
+    echo "  Remède : pour CHAQUE fichier, tracer CHAQUE fiche/worklog du rang primaire"
+    echo "  listée (freshness.shared_exact_policy=all) ; OU reclasser une revendication"
+  else
+    echo "  Remède : pour CHAQUE fichier, tracer une fiche/worklog parmi les"
+    echo "  candidates du rang primaire listées ; OU reclasser une revendication"
+  fi
   echo "  non propriétaire en touches_shared:. Une doc secondaire ne suffit pas."
 
   if [[ "$strict" -eq 1 ]]; then

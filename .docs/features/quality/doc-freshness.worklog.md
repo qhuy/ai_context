@@ -232,3 +232,29 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - Le classement direct reste inchangé. Une fiche primaire documentée satisfait désormais un fichier partagé par des ex æquo exacts ou dossiers. Le propriétaire unique reste obligatoire, même par glob.
 - Les modes staged, worktree, diff et hors VCS réutilisent le même contrôle ; le runtime et le miroir sont alignés.
 - Validation : tests de fraîcheur et gate complète du lot, preuves dans quality/doc-freshness/aic-dev-allege-diagnostic.md. Entrée demandée par la mission malgré le statut clos de certaines fiches.
+
+## 2026-10-05 — Complément A1 : visibilité, politique configurable et livraison
+
+- Demande exécutée dans `refactor/aic-dev-allege`, sans commit ni push. HANDOFF
+  explicitement autorisé vers `_lib.sh` et les contrats des skills de livraison.
+- Défaut `primary` conservé : une trace primaire suffit, les autres propriétaires
+  exacts ou dossiers non tracés sont avertis par fichier avec la ligne stable
+  `CO-OWNER-UNTRACED:`. `all` rétablit l'obligation de toutes les fiches ; valeur
+  illisible en erreur. Configuration, migration et fiches de livraison mises à jour.
+- Réutilisation de `project_config_has`/`project_config_scalar`, extension du helper
+  de fraîcheur ; script d'export inchangé car il n'assemble pas la description de PR.
+- Tests dérivés rouges avant : assertion `all` dans le test primaire ; 91 assertions
+  du nouveau test de politique ; 18 assertions de reprise dans les workflows.
+  Tests de fraîcheur verts après ; contrat de livraison vert sur copie jetable
+  corrigée, trois assertions encore rouges dans le worktree réel (copie protégée).
+- Sonde du vrai hook : `_lib.sh` et seul worklog `core/feature-index-cache` indexés
+  dans un dépôt jetable ; code 0, deux lignes stables pour les autres propriétaires.
+- Gate : suite 82/86, smoke/shims/mesh/doc ciblée/ShellCheck verts ; parité et
+  contrôle des miroirs rouges. Trois tests sont corrigés par le patch `.agents`
+  dans une copie jetable ; le quatrième (`test-adverse-review`, deux assertions
+  d'arrêt de processus) échoue aussi sur `feed9cd` sans ce complément.
+- Limite : `.agents/skills/aic-ship/workflow.md` en lecture seule dans l'environnement,
+  erreur `Operation not permitted`. Patch exact préparé, aucun contournement.
+  Fiche rouverte en phase `review`, NO-GO de livraison tant que la copie manque.
+- Preuves, table par comportement, commandes, sortie exacte de la sonde et fichiers :
+  [rapport de validation](doc-freshness/a1-complement-validation.md).

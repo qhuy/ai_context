@@ -72,11 +72,18 @@ mkfeat owner '[src/shared.ts]'; mkfeat tieval '[src/shared.ts]'
 git add -A; git commit -qm seed2
 printf 'edit3\n' > src/shared.ts; docedit owner; git add src/shared.ts .docs/features/back/owner.worklog.md
 [[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer"; }
+mkdir -p .ai/project
+printf 'freshness:\n  shared_exact_policy: all\n' > .ai/project/config.yml
+[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "politique all : tie exact 1/2 documenté devrait bloquer"; }
+rm .ai/project/config.yml
 [[ "$(run --worktree --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer en worktree"; }
 git commit -qm "fix: documenter une fiche primaire"
 [[ "$(run --base=HEAD~1 --head=HEAD --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer en diff"; }
-docedit tieval; git add .docs/features/back/tieval.worklog.md
+printf 'edit3-both\n' > src/shared.ts
+docedit owner; docedit tieval
+git add src/shared.ts .docs/features/back/owner.worklog.md .docs/features/back/tieval.worklog.md
 [[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 2/2 documenté devrait passer"; }
+if grep -qF 'CO-OWNER-UNTRACED:' "$tmp/out"; then fail "tie exact 2/2 ne devrait signaler aucune fiche"; fi
 
 # Cas dossier partagé : une fiche au rang maximal suffit ; aucune bloque.
 git reset -q; git checkout -q -- .

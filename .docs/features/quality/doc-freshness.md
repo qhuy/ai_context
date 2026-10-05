@@ -2,13 +2,14 @@
 id: doc-freshness
 scope: quality
 title: Fraicheur documentaire des features
-status: done
+status: active
 depends_on: []
 touches:
   - .ai/scripts/check-feature-freshness.sh
   - .ai/scripts/check-commit-features.sh
   - tests/unit/test-check-feature-freshness.sh
   - tests/unit/test-freshness-primary-coverer.sh
+  - tests/unit/test-freshness-shared-policy.sh
   - tests/unit/test-freshness-unsupported-pattern-warning.sh
   - tests/unit/test-review-delta-shared.sh
   - .ai/quality/QUALITY_GATE.md
@@ -18,10 +19,11 @@ touches:
   - template/.ai/quality/QUALITY_GATE.md.jinja
   - template/.github/workflows/ai-context-check.yml.jinja
 progress:
-  phase: done
-  step: "égalité exacte/dossier : une fiche primaire documentée par fichier suffit ; propriétaire unique et globs inchangés ; diagnostic historique et tests avant/après conservés"
-  blockers: []
-  resume_hint: "relecture adverse à faire avant merge ; diagnostic et rejeu PR 10 à 12 dans doc-freshness/aic-dev-allege-diagnostic.md"
+  phase: review
+  step: "complément A1 : avertissements par co-propriétaire, politique primary/all et reprise en livraison ; validation et limite d'écriture de la copie Codex consignées au worklog"
+  blockers:
+    - "Copie .agents/skills/aic-ship/workflow.md protégée en lecture seule ; patch prêt, parité et gate incomplètes"
+  resume_hint: "appliquer doc-freshness/aic-ship-agents.patch avec un accès en écriture, puis rejouer la gate et relire le delta non commité ; rapport a1-complement-validation.md"
   updated: 2026-10-05
 type: feature
 keywords:
@@ -65,6 +67,12 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 - Le contrôle bloquant reste fondé sur `touches:` uniquement ; `touches_shared:` ne déclenche jamais l'obligation de fiche/worklog staged.
 - Un fichier couvert par une fiche unique exige sa fiche/worklog, même avec un glob. Sans trace de cette fiche, les modes staged, worktree et diff bloquent.
 - Seul le rang direct le plus précis compte. En cas d’égalité exacte ou dossier, une fiche/worklog de ce rang suffit par fichier ; une fiche moins précise ou liée par `touches_shared` ne suffit pas. Sans document primaire, toutes les candidates du rang apparaissent dans le refus.
+- Cette règle est le défaut `freshness.shared_exact_policy: primary`. Chaque
+  autre fiche du rang non tracée est signalée par fichier, sans bloquer même en
+  `--strict`, avec une consigne humaine et la ligne stderr stable
+  `CO-OWNER-UNTRACED: <fichier> <scope/id>`. Si toutes sont tracées, aucun
+  avertissement n'est émis. `all` exige toutes les fiches ex æquo exactes ou
+  dossiers. Une clé déclarée mais illisible est une erreur, même sans delta.
 - Plusieurs globs strictement ex æquo sans propriétaire plus précis restent non bloquants, comme avant ce lot.
 - Le hook `commit-msg` appelle le mode staged strict **après** la validation Conventional Commits, jamais avant.
 - La quality gate `QUALITY_GATE.md` reste bloquante avant DONE sans imposer son chargement initial (cohérence Pack A lean).
@@ -83,8 +91,35 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
   - `--warn` rapporte les features potentiellement stale sans bloquer.
   - `--strict` bloque sur les features stale detectees dans l'historique Git.
 - Le hook `commit-msg` appelle le mode staged strict apres validation Conventional Commits.
+- `freshness_shared_exact_policy [racine]` dans `_lib.sh` réutilise
+  `project_config_has` et `project_config_scalar` : configuration projet avant
+  configuration de base, défaut `primary` seulement si la clé est absente.
+- Les avertissements de co-propriété sont identiques dans les contrôles staged,
+  worktree, base/head et fiches hors VCS. Le rapport historique par dates reste
+  indépendant de cette politique. Les consommateurs capturent stdout et stderr
+  sans perdre le code de retour du contrôle.
+- La restitution d'`aic-ship` et la PR d'`aic-dev` copient les lignes du dernier
+  delta contrôlé sous « Fiches co-propriétaires non tracées, à confirmer ».
+  Sans ligne, aucune rubrique ni mention vide. Le signal n'impose pas de refus
+  de livraison. Limite d'installation de ce lot : copie `.agents` en lecture
+  seule dans l'environnement d'exécution, patch livré avec le rapport.
 
 ## Décisions
+
+- **Complément A1, 2026-10-05** : conserver le déblocage avec `primary` tout en
+  rendant visibles les autres comportements propriétaires ; `all` restitue
+  l'ancienne obligation sur tous les ex æquo exacts ou dossiers. Propriétaire
+  unique et globs multiples inchangés. La migration explique le choix client.
+- Réutilisation : recherche `features-search.sh 'doc freshness'`, propriétaires
+  de `_lib.sh`, lecture de `project_config_has`, `project_config_scalar`,
+  `debate_max_iterations`, `blocking_coverers` et `staged_has_doc_for_feature`.
+  **Étendre** le helper de fraîcheur et **réutiliser** les primitives de
+  configuration sous `.ai/scripts` ; distribuer leurs miroirs, sans registre
+  supplémentaire. Le script d'export ne construit pas la description de PR.
+- **HANDOFF autorisé par la demande** : scope primaire `quality/doc-freshness` ;
+  traversée `core` limitée au lecteur de politique dans `_lib.sh` et son miroir,
+  traversée `workflow` limitée aux copies d'`aic-ship`, à l'étape 7 d'`aic-dev`,
+  à leur test de contrat et à leurs fiches/worklogs. Aucun commit ni push.
 
 - Contrôle bloquant restreint à `touches:` ; `touches_shared:` n'alimente que reporting/review pour réduire le bruit sur les fichiers transverses (`tests/smoke-test.sh`, CHANGELOG, états projet).
 - Pré-calcul des fiches/worklogs stages au lieu de rescanner tous les fichiers stages par feature candidate : évite un crash local silencieux sur les gros commits dogfood.
@@ -95,6 +130,14 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 - Les données seules sont insuffisantes : les capacités `aic-shell/feature-frontmatter-scalar` et `aic-shell/repo-code-presence` sont des propriétaires légitimes de portions de `_lib.sh` ; `check-utility-capabilities.sh` exige leur fichier d’implémentation en `touches`. Les métadonnées ne désignent pas de fonction ou de portion du fichier. Reclasser l’une comme simple consommatrice serait inexact ; extraire les implémentations élargirait le lot. Le diagnostic avant toute édition et le rejeu sont conservés dans [le rapport du lot](doc-freshness/aic-dev-allege-diagnostic.md).
 
 ## Validation
+
+- `tests/unit/test-freshness-shared-policy.sh` vérifie le signal par fichier et
+  par fiche (plusieurs propriétaires, chemin avec espace), les quatre modes,
+  les dossiers, l'absence de signal quand tous sont tracés, `all`, la priorité
+  de configuration, les erreurs et le propriétaire unique exact ou glob.
+- `tests/unit/test-freshness-primary-coverer.sh` rétablit l'assertion « une sur
+  deux bloque » sous `all`. `test-aic-dev-workflow-contract.sh` contrôle la
+  reprise littérale du signal et l'absence de rubrique vide dans les livrables.
 
 - `tests/unit/test-check-feature-freshness.sh` couvre le staged strict, le multi-feature et la non-régression du crash gros commit.
 - `tests/unit/test-review-delta-shared.sh` vérifie que `touches_shared:` reste non bloquant pour la fraîcheur staged.

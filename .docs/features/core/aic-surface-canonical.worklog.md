@@ -464,3 +464,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : `aic.sh dev` affiche `debate.max_iterations` (valeur et origine, ou ATTENTION si illisible, qui fait proposer la session). Aucune route ajoutée ni retirée, surface inchangée.
+
+## 2026-10-05 — MIGRATION.md : clé freshness.shared_exact_policy
+
+- Section ajoutée pour la nouvelle clé de fraîcheur (`primary` par défaut, `all` pour garder l'ancienne garantie). Surface publique inchangée : aucune commande ni script exposé ajouté.
