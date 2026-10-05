@@ -43,11 +43,12 @@ Vérifier en un script que la chaîne complète tient : `copier copy` → check-
 
 ### Inclus
 
-- Le script orchestrateur `tests/smoke-test.sh` et ses 28 assertions end-to-end, plus les tests ciblés sur le matching `touches:` (`path_matches_touch` dans `_lib.sh`) et le rendu `docs_root=docs`.
-- Le lint Jinja raw (`tests/unit/test-template-jinja-raw-braces.sh`, étape `[0s/28]`) : empêche les expansions Bash `${#...}` non protégées dans les templates.
-- Le test AGENTS.md auto-suffisant (`tests/unit/test-agents-md-self-sufficient.sh`, étape `[0h1/28]`) : bloque la régression où `AGENTS.md` redeviendrait un simple pointeur sans hard rules inline.
-- Le test check-shims agents dynamiques (`tests/unit/test-check-shims-dynamic-agents.sh`, étape `[0h2/28]`) : vérifie que `.copier-answers.yml` pilote les shims requis, qu'un shim activé manquant échoue, que seule la borne d'`AGENTS.md` monte à 30 lignes et que le condensé reste identique entre source canonique, AGENTS et output style.
-- Le test support AGENTS.md natif par agent (`tests/unit/test-agent-native-context.sh`, étape `[0h3/28]`) : vérifie le registre de kill criterion et le blocage `--require-confirmed claude` tant que le statut est `pending`.
+- Le script orchestrateur `tests/smoke-test.sh` et ses 28 assertions end-to-end, dont le rendu `docs_root=docs`.
+- Les tests unitaires que le smoke appelait jusqu'au 2026-10-05 (étapes `[0a/28]` à `[0s4/28]`) restent des tests de non-régression de ce périmètre, mais c'est la suite complète (`tests/run-unit-tests.sh`, fiche `quality/gate-rapide`) qui les joue, et non plus le smoke. Les quatre suivants y figuraient à ce titre :
+- Le lint Jinja raw (`tests/unit/test-template-jinja-raw-braces.sh`) : empêche les expansions Bash `${#...}` non protégées dans les templates.
+- Le test AGENTS.md auto-suffisant (`tests/unit/test-agents-md-self-sufficient.sh`) : bloque la régression où `AGENTS.md` redeviendrait un simple pointeur sans hard rules inline.
+- Le test check-shims agents dynamiques (`tests/unit/test-check-shims-dynamic-agents.sh`) : vérifie que `.copier-answers.yml` pilote les shims requis, qu'un shim activé manquant échoue, que seule la borne d'`AGENTS.md` monte à 30 lignes et que le condensé reste identique entre source canonique, AGENTS et output style.
+- Le test support AGENTS.md natif par agent (`tests/unit/test-agent-native-context.sh`) : vérifie le registre de kill criterion et le blocage `--require-confirmed claude` tant que le statut est `pending`.
 - Le self-check du harnais benchmark (`tests/bench/run-bench.sh --self-check`, étape `[0t/28]`) : plumbing seulement, aucun agent invoqué ; la logique du runner reste portée par `product/agent-efficacy-benchmark`.
 - L'enchaînement réel des scripts générés sur un scaffold jetable dans `/tmp` : shims, mesh, reminder text+json, commit-msg, features-for-path, cycles, coverage, focus graph, i18n, auto-worklog.
 - La couverture des variantes de rendu Copier : profils `tech_profile` (`dotnet-clean-cqrs`, `react-next`, `fullstack-dotnet-react`), `adoption_mode` (`lite`/`strict`), squelettes DS et budget Pack A lean.
@@ -82,13 +83,14 @@ Vérifier en un script que la chaîne complète tient : `copier copy` → check-
 - Un **script monolithique** plutôt qu'une suite éclatée : une seule commande figeant toute la chaîne, exit à la première casse pour un diagnostic CI clair.
 - Le scaffold se fait sur une **copie temporaire du workspace courant** dans `/tmp` : on teste le template réellement rendu par Copier, pas une fixture figée qui dériverait.
 - Les **modules conditionnels** (`tech_profile`, `adoption_mode`, squelettes DS, Pack A lean) sont couverts par des assertions dédiées dans `[28/28]` et `[19/28]` plutôt que par des fiches isolées, pour fixer en un point les rendus générés/exclus.
+- **Pas de tests unitaires dans le smoke** (2026-10-05, décision 18 du cadrage `aic-dev`) : la gate jouait 42 des 81 tests unitaires deux fois, une fois par la suite complète et une fois par le smoke. La suite complète (`tests/run-unit-tests.sh`) les joue seule ; la CI la lance avant le smoke dans `template-smoke-test` (avec copier installé, donc sans court-circuit des tests Copier) et `aic-release.sh` avant le smoke. Le smoke garde le rendu Copier de bout en bout.
 - L'assertion `check-feature-docs.sh` couvre le **gradient warning → strict** : warning non bloquant sur legacy, `--strict` bloquant sur section manquante, puis PASS strict sur le noyau minimal — pour verrouiller le contrat de cette CLI sans casser les projets existants.
 
 ## Validation
 
 - `bash tests/smoke-test.sh` en local : les 28 étapes passent, et un second lancement confirme l'idempotence.
 - Rejeu automatique en CI via `quality/ci-guard` (repo template uniquement) sur `push`/`pull_request`.
-- Tests ciblés inclus dans le script : `path_matches_touch` (matching exact, dossier, glob `**`, faux positifs proches) et rendu `docs_root=docs` (`check-features`, `features-for-path`, index JSON).
+- Rendu `docs_root=docs` vérifié dans le script (`check-features`, `features-for-path`, index JSON) ; `path_matches_touch` (matching exact, dossier, glob `**`, faux positifs proches) est vérifié par son test unitaire, joué par la suite complète.
 - Garde de compatibilité Bash 3.2 vérifiée sur les scripts générés (ex. absence de `mapfile` dans `pr-report.sh`).
 - Clôture 2026-07-03 : `bash tests/smoke-test.sh` PASS deux fois consécutives, dont validation des pré-étapes `[0h1]`, `[0h2]`, `[0h3]`, `[0s2]`, `[0t]`, et du bonus big-mesh.
 

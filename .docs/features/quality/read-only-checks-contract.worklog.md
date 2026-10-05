@@ -324,3 +324,7 @@ Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh`
 ## 2026-10-04 — ai-context-check.yml : installation Windows de yq (quality/ci-windows-yq-install)
 
 - Seule la branche Windows de l’étape « install dependencies » change : `yq_windows_amd64.exe` (v4.44.3) est téléchargé, vérifié par empreinte SHA-256 épinglée, puis ajouté au `PATH` et à `GITHUB_PATH`. Sans effet sur cette fiche : aucune étape de contrôle n'est ajoutée, retirée ni modifiée ; les contrôles restent en lecture seule. Lecteurs vérifiés au tour 4 de la discussion ai-debate 0031.
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`ai-context-check.yml` : seule l'étape de suite unitaire change (lanceur parallèle) ; les contrôles en lecture seule sont inchangés.

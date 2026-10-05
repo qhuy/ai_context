@@ -44,3 +44,7 @@
 - Étape 7. Discussion ai-debate `0031` (reprise de `0030`), `outcome=consensus_auto`, grille v1, A1 à A6 et C16 à C20 `ok` ; verdict « go avec réserves » (R1 : preuve runtime Windows avant merge ; R2 : template `.jinja` à cadrer séparément ; R3 : empreinte non recalculée par un relecteur).
 - Empreinte inchangée après le débat : `sha256:487c455b16ef26f3eff97d0570ae121c45721c10ba5ccbb9c49300815b42bba1`.
 - Preuve : `ci-windows-yq-install/review/2026-10-04-487c455b.md` (`REVIEW_EVIDENCE: ok`).
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+Workflows touchés hors de l'installation de `yq` : étape de suite unitaire (lanceur parallèle) et nouvelle étape de suite avant le smoke. Le lanceur utilise `xargs -P` (GNU findutils de Git for Windows) ; nombre de cœurs lu par `getconf`, `nproc` ou `NUMBER_OF_PROCESSORS`.

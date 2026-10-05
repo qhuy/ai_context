@@ -23,4 +23,5 @@ debate:
 delivery:
   pr_create_cmd: 'bash .ai/project/scripts/github-pr-create.sh'
 quality:
-  full_test_cmd: 'for t in tests/unit/*.sh; do bash "$t" >/dev/null 2>&1 || exit 1; done'
+  # Suite unitaire complète en parallèle, une sortie par test (tests/run-unit-tests.sh).
+  full_test_cmd: 'bash tests/run-unit-tests.sh'

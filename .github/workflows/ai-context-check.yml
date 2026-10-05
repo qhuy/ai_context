@@ -105,17 +105,15 @@ jobs:
           fi
           shellcheck -S error "${files[@]}"
 
-      # Exécute toute la suite tests/unit/*.sh (boucle = pas de liste manuelle à
-      # maintenir, tout nouveau test est couvert automatiquement). Les tests qui
-      # dépendent de copier (test-dogfood-drift-extra, test-project-overlay,
+      # Exécute toute la suite tests/unit/*.sh en parallèle (glob = pas de liste
+      # manuelle à maintenir, tout nouveau test est couvert automatiquement ; une
+      # sortie par test, rouge si un seul test échoue). Les tests qui dépendent de
+      # copier (test-dogfood-drift-extra, test-project-overlay,
       # test-targeted-regressions) se court-circuitent proprement quand copier
-      # est absent — ce workflow ne l'installe pas (couverture complète : smoke).
+      # est absent — ce workflow ne l'installe pas (couverture complète :
+      # template-smoke-test, qui joue la même suite avec copier).
       - name: tests unitaires (suite complète)
-        run: |
-          for t in tests/unit/*.sh; do
-            echo "── $(basename "$t")"
-            bash "$t"
-          done
+        run: bash tests/run-unit-tests.sh
 
       - name: check-shims
         run: bash .ai/scripts/check-shims.sh

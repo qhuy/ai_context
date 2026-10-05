@@ -60,6 +60,16 @@ fi
 echo
 
 echo "── 1. Tests (RELEASE.md §1) ──"
+# Suite unitaire complète : le smoke ne la rejoue plus.
+unit_log="$(mktemp "${TMPDIR:-/tmp}/aic-release-unit.XXXXXX.log")"
+if bash "$repo_root/tests/run-unit-tests.sh" >"$unit_log" 2>&1; then
+  echo "  ✓ tests unitaires PASS ($(tail -n 1 "$unit_log" | sed 's/^UNIT_TESTS: //'))"
+  rm -f "$unit_log"
+else
+  echo "  ❌ tests unitaires FAIL — log complet : $unit_log"
+  grep -E '^(FAIL|UNIT_TESTS:) ' "$unit_log"
+  fail=1
+fi
 if [[ "$skip_smoke" -eq 1 ]]; then
   echo "  ⏭  ignoré (--skip-smoke)"
 else

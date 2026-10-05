@@ -152,3 +152,7 @@ Source session : automation veille-techno
 ## 2026-10-04 — ai-context-check.yml : installation Windows de yq (quality/ci-windows-yq-install)
 
 - Seule la branche Windows de l’étape « install dependencies » change : `yq_windows_amd64.exe` (v4.44.3) est téléchargé, vérifié par empreinte SHA-256 épinglée, puis ajouté au `PATH` et à `GITHUB_PATH`. Sans effet sur cette fiche : l'étape `check-agent-config` et ses entrées sont inchangées (le script valide avec `jq`, sans dépendance à `yq`). Lecteurs vérifiés au tour 4 de la discussion ai-debate 0031.
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`.github/workflows/ai-context-check.yml` : seule l'étape « tests unitaires (suite complète) » change (lanceur parallèle `tests/run-unit-tests.sh` à la place de la boucle) ; l'étape `check-agent-config` est inchangée.

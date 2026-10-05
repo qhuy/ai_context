@@ -87,3 +87,7 @@
 
 - Les branches Windows de `ai-context-check.yml` et `template-smoke-test.yml` téléchargent maintenant `yq_windows_amd64.exe` en `YQ_VERSION` (v4.44.3) et vérifient son empreinte SHA-256 épinglée avant de l'ajouter au `PATH` et à `GITHUB_PATH` ; Linux et macOS inchangés, Windows reste `continue-on-error`.
 - Divergence intentionnelle avec la CI générée : `template/.github/workflows/ai-context-check.yml.jinja` suppose toujours `yq` préinstallé sur Windows. Elle est nommée dans les `Décisions` de `quality/ci-windows-yq-install` (invariant « aucune divergence non intentionnelle » de cette fiche) ; l'alignement du template reste à cadrer séparément.
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`ai-context-check.yml` : la suite unitaire passe par `tests/run-unit-tests.sh` (parallèle, rouge si un test échoue). `template-smoke-test.yml` : nouvelle étape « tests unitaires (suite complète, avec copier) » avant le smoke, qui ne rejoue plus les tests unitaires ; la couverture Copier des tests unitaires en CI passe de 42 à tous les tests.

@@ -147,15 +147,32 @@ rm -f .git/hooks/post-checkout
 
 # --- Signal pendant la suite de base : worktree et suite nettoyés -------------------------------------------
 export AI_CONTEXT_FULL_TEST_CMD='if [ -f marque.txt ]; then exit 1; fi; echo $$ > "'"$tmp"'/suite.pid"; sleep 60'
-for sig in TERM INT; do
+# Bash lance une commande asynchrone avec SIGINT ignoré, et un SIGINT ignoré à l'entrée
+# d'un shell ne peut plus être piégé (y compris quand ce test tourne lui-même sous un
+# lanceur en arrière-plan) : sans remise à la disposition par défaut, le script ne
+# recevrait jamais le SIGINT et finirait seul après le `sleep 60`. perl rétablit la
+# disposition par défaut puis exécute le script (même PID : `kill` vise bien le script).
+if command -v perl >/dev/null 2>&1; then
+  # shellcheck disable=SC2016 # code perl, pas une expansion shell
+  launch=(perl -e '$SIG{INT}="DEFAULT"; $SIG{TERM}="DEFAULT"; exec @ARGV or die' bash "$SCRIPT")
+  signals="TERM INT"
+else
+  launch=(bash "$SCRIPT")
+  signals="TERM"
+  echo "  ⚠ perl absent : cas SIGINT non vérifiable (SIGINT ignoré par une commande asynchrone)"
+fi
+for sig in $signals; do
   rm -f "$tmp/suite.pid"
-  bash "$SCRIPT" >/dev/null 2>&1 &
+  "${launch[@]}" >/dev/null 2>&1 &
   script_pid=$!
   tries=0
   while [ ! -s "$tmp/suite.pid" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
   check "SIG$sig : la suite de base tourne" "oui" "$([ -s "$tmp/suite.pid" ] && echo oui || echo non)"
   kill -"$sig" "$script_pid" 2>/dev/null || true
-  wait "$script_pid" 2>/dev/null || true
+  script_rc=0
+  wait "$script_pid" 2>/dev/null || script_rc=$?
+  if [ "$sig" = TERM ]; then expected_rc=143; else expected_rc=130; fi
+  check "SIG$sig : le script s'arrête sur le signal" "$expected_rc" "$script_rc"
   suite_pid="$(cat "$tmp/suite.pid" 2>/dev/null || true)"
   [ -n "$suite_pid" ] || suite_pid=999999999
   check "SIG$sig : worktree de base supprimé" "1" "$(git worktree list | wc -l | tr -d ' ')"

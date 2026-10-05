@@ -20,7 +20,10 @@ brew install jq yq shellcheck             # macOS
 # Copier (pour rendre le template)
 pip install --user 'copier>=9'
 
-# Lancer le smoke-test (28+ étapes)
+# Lancer la suite unitaire complète (parallèle, une sortie par test)
+bash tests/run-unit-tests.sh
+
+# Lancer le smoke-test (28+ étapes ; ne rejoue pas la suite unitaire)
 bash tests/smoke-test.sh
 ```
 
@@ -80,8 +83,8 @@ pas de réécriture. Mais la croissance doit être **gelée** :
 
 À partir de v1.0, le **contrat public est gelé**. Contrairement au moratoire bash
 ci-dessus, celui-ci est **gaté automatiquement** : les surfaces sont énumérables,
-donc snapshotées dans `tests/unit/test-surface-manifest.sh` (lancé en CI et dans
-le smoke). Ce qui est gelé :
+donc snapshotées dans `tests/unit/test-surface-manifest.sh` (lancé en CI et par la
+suite unitaire complète). Ce qui est gelé :
 
 1. **Questions Copier** — identifiants, ordre, types, `multiselect`, valeurs de
    choix, défauts, conditions `when`, validateurs, et leurs effets de rendu.
@@ -182,6 +185,7 @@ Tu as raté un fichier ? Ajoute-le ici, pour la prochaine fois.
 Voir [`RELEASE.md`](RELEASE.md) pour la checklist complète. En résumé :
 
 ```bash
+bash tests/run-unit-tests.sh
 bash tests/smoke-test.sh
 # Tester les rendus Copier sur les profils critiques (lite/strict/docs/en/codex)
 # Mettre à jour CHANGELOG.md (Unreleased → vX.Y.Z)

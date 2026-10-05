@@ -389,3 +389,7 @@ d'index ni de `schema_version`. Détail et validation :
 
 ## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
 - `workflow/aic-dev-skill` : `_lib.sh` (et miroir template) : `path_in_coverage_scope` lit ses défauts dans des constantes partagées avec `repo_code_presence` (valeurs identiques) ; index et cache inchangés (`test-check-feature-freshness.sh` vert).
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`tests/smoke-test.sh` : les 42 appels unitaires du prélude sont retirés (joués par la suite complète) ; les étapes `[8/28]`, `[9/28]` et `[9b/28]` du cache d'index sont inchangées.

@@ -83,3 +83,7 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 
 ## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
 - `workflow/aic-dev-skill` : `check-baseline-regression.sh` (et miroir template) : toute ligne `BASELINE: skipped` porte `code=present|absent|unknown` (`repo_code_presence`) ; contrat de la fiche mis à jour ; tests ajoutés à `test-check-baseline-regression.sh` (9 cas, rouges avant).
+
+## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
+
+`tests/unit/test-check-baseline-regression.sh` : le cas SIGINT était vide (bash lance une commande asynchrone avec SIGINT ignoré : le script finissait seul après `sleep 60`). Le script est lancé par `perl` qui rétablit la disposition par défaut (même PID), et une assertion exige l'arrêt sur le signal (143 / 130). Le test passe de 69 s à 9 s ; `check-baseline-regression.sh` et le contrat `BASELINE:` sont inchangés. Le journal de branche montre désormais les tests exécutés (`full_test_cmd` du dépôt : `tests/run-unit-tests.sh`).

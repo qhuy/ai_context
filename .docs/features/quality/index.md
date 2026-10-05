@@ -13,6 +13,7 @@ Fiches canoniques de ce scope.
 - [Diagnostic d'installation non destructif (doctor)](doctor.md) — `doctor` · `done` · `feature`
 - [Validation des fiches feature pilotée par le schéma](feature-schema-validator.md) — `feature-schema-validator` · `done` · `feature`
 - [Ranker features-for-path et corriger le matcher globstar bash 3.2](features-for-path-ranking-and-matcher-correctness.md) — `features-for-path-ranking-and-matcher-correctness` · `done` · `feature`
+- [Gate rapide — suite unitaire parallèle et smoke sans doublon](gate-rapide.md) — `gate-rapide` · `active` · `feature`
 - [Périmètre des checks stricts de la quality gate](gate-strict-perimeter.md) — `gate-strict-perimeter` · `done` · `feature`
 - [Corriger le contrat de lock de l'index feature](index-lock-contract.md) — `index-lock-contract` · `done` · `feature`
 - [Rapport PR markdown (features impactées + warnings)](pr-report.md) — `pr-report` · `done` · `feature`
