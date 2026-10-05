@@ -21,6 +21,9 @@ Cette page porte le parcours nominal. Charger [l'annexe](dev-annexe.md) seulemen
 | `debate.cockpit_path` | `AI_CONTEXT_DEBATE_COCKPIT` | racine du cockpit ; absent ou vide : pas de débat |
 | `debate.codex_args` | `AI_CONTEXT_DEBATE_CODEX_ARGS` | arguments opaques de Codex ; vide explicite désactive la variable du cockpit |
 | `debate.claude_args` | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | arguments opaques de Claude ; même règle |
+| `debate.review_trivial` | — | candidats `agent|modèle|effort` ordonnés ; défaut `codex|gpt-5.4-mini|low`, puis `claude|haiku|low` |
+| `debate.review_standard` | — | défaut `codex|gpt-5.6-sol|medium`, puis `claude|sonnet|medium` |
+| `debate.review_risky` | — | défaut `claude|opus|high`, puis `codex|gpt-6-astra|high` |
 | `debate.max_turns` | — | budget par run, défaut 10 |
 | `debate.max_iterations` | — | plafond par discussion, défaut 8, entier de 5 à 9999 ; illisible : erreur, jamais le défaut |
 | `debate.timeout_seconds` | `AI_CONTEXT_DEBATE_TIMEOUT` | délai de chaque tour, défaut 900 |
@@ -38,7 +41,7 @@ Une seule précondition fausse produit `Exécution : en session (raison : <préc
 2. `bash .ai/scripts/check-feature-docs.sh --strict <scope/id>` vert, phase `spec` ou `implement`, un seul scope primaire.
 3. Fiche présente dans `origin/<base>` (`git cat-file -e origin/<base>:{{ docs_root }}/features/<scope>/<id>.md`). Vérifier 2 et 3 dans un worktree jetable créé depuis la base, jamais dans le checkout principal.
 4. Pour une revue `risky` : cockpit exécutable, `contract-version` exactement `ai-debate-contract 1`, grille `v$GRID.md` présente, `debate_max_iterations .` lisible. Le contrat 1 couvre `new --max-iterations`, `status --json` et `add-context`.
-5. `bash .ai/scripts/aic-dev-probe.sh` rend 0 et affiche `PROBE claude: ok` et `PROBE codex: ok`. La sonde reprend les arguments configurés ; `command -v` ne prouve pas une authentification valide. Le code 40 porte la remédiation à relayer.
+5. `bash .ai/scripts/aic-dev-probe.sh --level=<niveau estimé> --author="$AUTHOR"` rend 0 dès qu'un candidat répond et affiche le modèle retenu, le reviewer et la cause des refus précédents. Un second fournisseur est un bonus. Le code 40 signifie qu'aucun agent n'est disponible : cas D avec les remédiations exactes de la sonde. Quand la table du niveau est absente mais que `debate.codex_args` ou `debate.claude_args` existe, la sonde conserve ces arguments historiques et un seul agent suffit.
 6. Aucun cas D connu d'avance ; charger la liste de l'annexe si un signal existe.
 7. La branche `aic/<scope>-<id>` n'existe pas ; sinon reprendre.
 8. `bash .ai/scripts/check-baseline-regression.sh --plan --base=origin/<base>` rend `planned`, ou `skipped … code=absent` pour un dépôt documentaire. `skipped` avec `code=present|unknown` interdit l'autonomie : raison « commande de suite complète absente » si `quality.full_test_cmd-absent`, sinon « non-régression non vérifiable ». `repo_code_presence` définit le code depuis `coverage` et les fichiers suivis ; `unknown` ne vaut jamais documentaire.
@@ -51,13 +54,13 @@ Une seule précondition fausse produit `Exécution : en session (raison : <préc
 |---|---|---|
 | `trivial` | petite documentation, aucun signal de risque | relecture `session`, adverse ou débat |
 | `standard` | reste sans signal de risque, dont consignes d'agent | `adverse-review` ou débat |
-| `risky` | gate/GO/push, sécurité, données, contrat, chemin configuré | débat AI Debate |
+| `risky` | gate/GO/push, sécurité, données, contrat, chemin configuré | débat AI Debate si deux fournisseurs répondent ; sinon adverse même agent, marquée non croisée |
 
 La proposition annonce une estimation et ses raisons. Le calcul sur le delta fait foi, peut monter et ne redescend jamais ; après correction, passer `--min-level=<niveau déjà exigé>`. `check-review-evidence.sh` refuse toute source ou tout niveau insuffisant ; une preuve sans `level:` vaut `trivial`.
 
 ## DÉROULÉ
 
-Une étape inachevée n'est jamais sautée. Mettre `step` à jour après chaque étape. `AUTHOR` vaut `claude` ou `codex` selon l'exécutant ; le reviewer est l'autre.
+Une étape inachevée n'est jamais sautée. Mettre `step` à jour après chaque étape. `AUTHOR` vaut `claude` ou `codex` selon l'exécutant. Le reviewer est l'autre fournisseur s'il répond ; sinon `AUTHOR` est rappelé dans un processus neuf, sans son historique, et la preuve/PR portent « revue non croisée ».
 
 ### 1. Worktree et branche
 
@@ -84,18 +87,18 @@ Exécuter `dev-plan`. Pour chaque `touches`, lancer `features-for-path.sh <chemi
 
 Restager après contrôle de `git status`, calculer `FP` par `delta-fingerprint.sh --staged` et le niveau par `review-level.sh --staged`. `empty`, `error` ou niveau incalculable : cas D.
 
-- `trivial` : relecture du delta indexé par `AUTHOR`, preuve non vide sous `$TMP/export/proof.md` avec les sept champs `delta`, `base`, `head`, `reviewer`, `verdict`, `source: session`, `level: trivial`. `blocked` passe par l'unique ronde de correction.
-- `standard` : `adverse-review.sh --adverse=<autre agent> --staged --out="$TMP/export/proof.md"`. `ok` avec `go|go avec réserves` continue après vérification des constats ; `blocked` passe par l'unique ronde ; `fallback`, intégrité modifiée ou delta changé : cas D.
-- `risky` : charger « Débat risqué » dans l'annexe. Créer question et contexte complets, contrôler taille et secrets, ouvrir la discussion avec `--max-iterations`, puis appeler `aic-dev-debate-loop.sh`. Seul `.outcome` de `status --json` décide ; jamais le code de retour de `run`.
+- Rejouer `aic-dev-probe.sh --level="$LEVEL" --author="$AUTHOR"` sur le niveau réel. Transmettre le `reviewer=<agent:modèle:effort>` annoncé à `adverse-review.sh --author="$AUTHOR" --adverse=<agent> --model=<modèle> --effort=<effort>` ; `legacy` conserve les arguments historiques sans options modèle/effort.
+- `trivial|standard` : lancer cette revue dans un contexte neuf avec `--staged --out="$TMP/export/proof.md"`. `ok` avec `go|go avec réserves` continue ; `blocked` passe par l'unique ronde. Si `crossed=no`, reprendre littéralement « revue non croisée » dans la PR. `fallback`, intégrité modifiée ou delta changé : cas D ; sortie vide, tronquée ou en erreur ne vaut jamais `go`.
+- `risky` : si `available=` contient Claude et Codex, charger « Débat risqué » dans l'annexe et transmettre leurs modèles/efforts à `aic-dev-debate-loop.sh`. Sinon lancer la même revue adverse en contexte neuf au niveau `risky` ; la preuve porte `review_note: revue non croisée` et la PR la même mention. L'absence du second agent n'est jamais un arrêt.
 
 ### 6. Lire l'issue `risky`
 
-`consensus_auto` continue après validation de `contract=1`, `arbitration=auto`, grille et scores non vides, aucune escalade/erreur, tous les scores A à `ok`, puis lecture littérale de `## Décision automatique`. `human_required` par plafond, `blocked`, `agent_unavailable`, `error`, `pending_rebase`, `not_started`, `human_arbitrated` ou valeur inconnue : cas D. `in_progress|awaiting_judge` avec `renvoi=1` ouvre l'unique ronde de correction ; sinon budget épuisé. Une demande de preuve sans changement de delta suit la ronde de preuve de l'annexe. Désaccord A ou correction acceptée non faite : cas D ou ronde selon l'annexe.
+`consensus_auto` continue après validation de `contract=1`, `arbitration=auto`, grille et scores non vides, aucune escalade/erreur, tous les scores A à `ok`, puis lecture littérale de `## Décision automatique`. `agent_unavailable` déclenche une sonde : un agent restant fait la revue adverse en contexte neuf, marquée « revue non croisée » ; aucun agent disponible devient le cas D avec sa remédiation exacte. `human_required` par plafond, `blocked`, `error`, `pending_rebase`, `not_started`, `human_arbitrated` ou valeur inconnue restent des cas D. `in_progress|awaiting_judge` avec `renvoi=1` ouvre l'unique ronde de correction ; sinon budget épuisé.
 
 ### 7. Preuve, ship, commit, push, PR
 
 1. Recalculer l'empreinte staged et exiger `FP`.
-2. Préparer toute preuve hors dépôt. Pour `risky`, son en-tête porte `reviewer: debate`, `verdict: go|go avec réserves`, `source: ai-debate <DID>`, `level: risky`; le corps copie grille, scores, arrêt, `## Décision automatique`, identifiant, chemin et éventuelle ligne `CONTEXT:` sans reformulation. Appeler `aic-dev-export-evidence.sh --scope=<scope> --id=<id> --fingerprint="$FP" --proof="$TMP/export/proof.md"` et ajouter, pour `risky`, `--discussion=<fichier> --discussion-id="$DID"`. Le script scanne les secrets, copie dans `review/` et indexe ; tout scan positif ou impossible est un cas D avant copie.
+2. Préparer toute preuve hors dépôt. Un débat `risky` porte `reviewer: debate`, `source: ai-debate <DID>` et `level: risky`. Une revue à agent unique porte `reviewer: <agent>`, `source: adverse-review`, `level: <niveau>` et `review_note: revue non croisée`. Toute sortie vide, tronquée, en erreur ou sans verdict final est refusée. Appeler l'exporteur et joindre la discussion seulement quand elle existe.
 3. Worklog « aic-dev : PR ouverte » : étape, niveau et raisons, discussion/revue, preuve, puis « À vérifier avant merge » avec une case littérale par réserve, ou « aucune » ; pas encore d'URL.
 4. Appliquer `aic-ship` étapes 1 à 7, dont `check-review-evidence --staged --require-delta` et la non-régression `--reuse` sur la même base. Son étape 8 est satisfaite par le `go`; son étape 9 reste obligatoire. `NO-GO` corrige une fois ou devient cas D.
 5. Écrire le message français dans un fichier, commiter avec `git commit -F`, vérifier le périmètre, HEAD et branche, puis fetch. Recoupement entre base avancée et delta : cas D, sans rebase automatique. Pousser uniquement `aic/<scope>-<id>`, sans `--force`. Commit refusé : cas D sans contournement. Push refusé : cas D et `reset --soft "$BASE_SHA"` pour rendre le delta reprenable.
@@ -112,7 +115,7 @@ Charger « Cas D » dans l'annexe : liste fermée, conservation sans commit/push
 
 - Jamais merge, auto-complete, push sur la base, `--force` ou `--no-verify`. Seul commit post-PR : URL dans le worklog.
 - Le `go` valide la proposition et les commit/push/PR de ce run seulement.
-- Aucun mode dégradé à un agent. Un delta `risky` exige cockpit compatible et deux sondes vertes ; `standard|trivial` n'en ont pas besoin.
+- Un agent est le cas général ; deux agents sont un luxe. Aucun workflow ne dépend du second fournisseur. Seul « aucun agent disponible » arrête le run, avec remédiation exacte.
 - Niveau jamais abaissé ; preuve liée à l'empreinte exacte ; delta modifié = gate et revue refaites, une seule ronde.
 - Aucun agent ne tranche un cas D ; un scope primaire, cross-scope = HANDOFF et cas D.
 - `aic-dev-plan`, `aic-review`, `aic-ship` restent invocables seuls. Aucun secret ni donnée client dans discussion, preuve ou PR.

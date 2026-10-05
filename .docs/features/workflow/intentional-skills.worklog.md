@@ -1,5 +1,10 @@
 # Worklog — workflow/intentional-skills
 
+## 2026-10-06 — contrats aic-review et aic-ship à un agent
+
+- Les workflows des skills expliquent qu'une revue `risky` préfère deux fournisseurs mais accepte une passe adverse du même fournisseur, en contexte neuf et marquée « revue non croisée ».
+- Les gabarits Claude et Codex sont alignés ; les deux copies runtime Codex restent bloquées par les permissions du worktree.
+
 ## 2026-05-04 — freshness
 - Impact direct : la surface intentionnelle `aic-frame/status/diagnose/review/ship` est aussi générée sous `.agents/skills/` pour Codex.
 - Les workflows canoniques restent sous `.ai/workflows/`.

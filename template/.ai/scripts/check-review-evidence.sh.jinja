@@ -12,7 +12,8 @@
 #   source: adverse-review | ai-debate <id> | session
 # et, en option, `level: trivial|standard|risky` (niveau de revue que la preuve
 # déclare ; absent = `trivial`, donc une preuve de la v1.8.0 ne vaut que pour un
-# delta trivial). L'en-tête est suivi du texte de la revue (non vide) ; une ligne
+# delta trivial) et `review_note: revue non croisée …` quand un seul fournisseur
+# a pu relire dans un contexte neuf. L'en-tête est suivi du texte de la revue (non vide) ; une ligne
 # `VERDICT:` du corps ne doit pas contredire l'en-tête : chaque ligne du corps qui
 # commence par `VERDICT:` est analysée
 # (`invalid reason=verdict-contradictoire|verdict-illisible`).
@@ -23,7 +24,7 @@
 # niveau :
 #   trivial   session | adverse-review | ai-debate
 #   standard  adverse-review | ai-debate
-#   risky     ai-debate
+#   risky     ai-debate, ou adverse-review explicitement non croisée
 # Sinon `insufficient`. Le niveau est calculé seulement quand une preuve valide
 # porte l'empreinte courante.
 # Une preuve ne vaut que pour l'empreinte exacte qu'elle porte : tout changement
@@ -161,7 +162,7 @@ sources_for_level() {
   case "$1" in
     trivial)  echo "session adverse-review ai-debate" ;;
     standard) echo "adverse-review ai-debate" ;;
-    risky)    echo "ai-debate" ;;
+    risky)    echo "ai-debate adverse-review(non-croisée)" ;;
   esac
 }
 
@@ -231,6 +232,7 @@ if [[ -n "$decider" ]]; then
   reviewer="$(header_field "$f" reviewer)"
   verdict="$(header_field "$f" verdict)"
   source_field="$(header_field "$f" source)"
+  review_note="$(header_field "$f" review_note)"
   if [[ -z "$invalid" ]]; then
     case "$reviewer" in codex|claude|debate) ;; *) invalid="reviewer-invalide" ;; esac
   fi
@@ -271,10 +273,13 @@ if [[ -n "$decider" ]]; then
   source_word="${source_field%% *}"
   source_ok=0
   for allowed in $(sources_for_level "$required"); do
-    [[ "$source_word" == "$allowed" ]] && source_ok=1
+    [[ "$source_word" == "${allowed%%(*}" ]] && source_ok=1
   done
+  if [[ "$required" == risky && "$source_word" == adverse-review ]]; then
+    case "$review_note" in "revue non croisée"*) source_ok=1 ;; *) source_ok=0 ;; esac
+  fi
   if [[ "$source_ok" -eq 0 || "$(level_rank "$proof_level")" -lt "$(level_rank "$required")" ]]; then
-    finish 1 "insufficient level=$required source=$source_word proof_level=$proof_level file=$f" "le delta exige une revue de niveau $required (preuve déclarée $proof_level) ; sources admises : $(sources_for_level "$required") ; relancer la revue au bon niveau (risky : débat ai-debate ; standard : adverse-review.sh ; une relecture en session ne vaut que pour trivial)"
+    finish 1 "insufficient level=$required source=$source_word proof_level=$proof_level file=$f" "le delta exige une revue de niveau $required (preuve déclarée $proof_level) ; sources admises : $(sources_for_level "$required") ; relancer la revue au bon niveau (risky : débat ai-debate si deux fournisseurs répondent, sinon adverse-review.sh en contexte neuf avec la mention revue non croisée ; standard : adverse-review.sh ; une relecture en session ne vaut que pour trivial)"
   fi
   finish 0 "ok file=$f reviewer=$reviewer verdict=$verdict"
 fi

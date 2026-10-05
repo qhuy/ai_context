@@ -1,5 +1,9 @@
 # Worklog — quality/doc-freshness
 
+## 2026-10-06 — fraîcheur de QUALITY_GATE
+
+- `QUALITY_GATE.md` accepte pour un delta `risky` une preuve `adverse-review` uniquement quand elle porte la mention « revue non croisée » ; le contrôle de fraîcheur documentaire lui-même reste inchangé.
+
 ## 2026-10-05 — contrôle de commit avant fraîcheur
 
 - Surface partagée : `check-commit-features.sh` vérifie les lignes contractuelles configurées avant d'appeler la fraîcheur staged.

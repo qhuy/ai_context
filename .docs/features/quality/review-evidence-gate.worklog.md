@@ -1,5 +1,12 @@
 # Worklog — quality/review-evidence-gate
 
+## 2026-10-06 — preuve risky non croisée
+
+- Intent : aligner le plancher sur la décision 19 de bob-cadrage, sans rendre le niveau `risky` dépendant de deux fournisseurs.
+- Fichiers/surfaces : `check-review-evidence.sh`, `QUALITY_GATE.md`, workflows `aic-ship`, tests et miroirs.
+- Décision : une preuve `source: adverse-review`, `level: risky` est admise uniquement avec `review_note: revue non croisée`; les autres preuves adverse `risky` restent `insufficient`.
+- Validation : cas positif/négatif dans `test-check-review-evidence.sh`, suite complète et smoke prévus.
+
 ## 2026-10-04 — création
 - Feature créée via `.ai/workflows/feature-new.md` en autopilote (mandat de Huy sur le chantier aic-dev).
 - Scope : quality

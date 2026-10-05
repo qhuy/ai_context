@@ -26,10 +26,12 @@ chmod +x "$tmp/cockpit/bin/ai-debate"
 printf 'debate:\n  cockpit_path: "%s"\n  max_turns: 5\n  timeout_seconds: 77\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
 printf 'step=review\n' > "$tmp/state"
 
-out="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-debate-loop.sh" --discussion=0042 --author=claude --state-file="$tmp/state")"
+out="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-debate-loop.sh" --discussion=0042 --author=claude --state-file="$tmp/state" \
+  --codex-model=gpt-6-astra --codex-effort=high --claude-model=opus --claude-effort=high)"
 grep -qF 'DEBATE_LOOP: outcome=in_progress next_agent=claude played=2 renvoi=1' <<<"$out"
 grep -qF 'run 0042 --next claude --max-turns 1 --timeout-seconds 77 --context-mode read-only --allow-real-agents' "$tmp/cockpit/calls.log"
 grep -qF 'run 0042 --next codex --max-turns 1 --timeout-seconds 77 --context-mode read-only --allow-real-agents' "$tmp/cockpit/calls.log"
+grep -qF -- '--codex-args -m gpt-6-astra -c model_reasoning_effort=high --claude-args --model opus --effort high' "$tmp/cockpit/calls.log"
 grep -qF 'prev_outcome=awaiting_judge' "$tmp/state"
 
 rm -f "$tmp/cockpit/count"

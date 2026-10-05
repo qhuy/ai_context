@@ -1,5 +1,9 @@
 # Worklog — quality/agent-config-validation
 
+## 2026-10-06 — fraîcheur du workflow de gate
+
+- Le workflow de gate décrit la preuve risquée non croisée quand un seul fournisseur répond ; la validation des configurations d'agent reste inchangée.
+
 ## 2026-05-12 — création
 - Feature créée via `.ai/workflows/document-feature.md`.
 - Scope : quality.

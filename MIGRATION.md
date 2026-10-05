@@ -4,6 +4,17 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## Après v1.11.0 — aic-dev à un agent (non publié)
+
+Le développement autonome ne dépend plus de deux fournisseurs. Ajouter, si
+besoin, des listes `debate.review_trivial`, `debate.review_standard` et
+`debate.review_risky` au format `agent|modèle|effort` ; un utilisateur mono-
+fournisseur ne garde que ses lignes. Sans liste, les anciennes clés
+`debate.codex_args` / `debate.claude_args` restent compatibles et une seule
+réponse suffit. `--degraded-review=allow` n'est plus nécessaire et n'est pas
+accepté : retirer cette option des wrappers locaux. Le repli à un seul agent
+est désormais le comportement normal, signalé « revue non croisée ».
+
 ## Prérequis
 
 - `jq` installé (obligatoire). `yq` v4 recommandé.

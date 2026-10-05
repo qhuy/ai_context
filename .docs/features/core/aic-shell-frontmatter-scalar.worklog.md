@@ -1,5 +1,10 @@
 # Worklog — core/aic-shell-frontmatter-scalar
 
+## 2026-10-06 — fraîcheur de la bibliothèque shell partagée
+
+- `_lib.sh` reçoit les lecteurs de candidats de revue par niveau pour `workflow/aic-dev-skill` ; les helpers de frontmatter existants restent inchangés.
+- Validation portée par `test-debate-config.sh` et la suite unitaire complète.
+
 ## 2026-09-22 — Création (revue adverse Codex n°3, lot garde de scellement)
 
 - Helper `feature_frontmatter_scalar` déjà livré dans `_lib.sh` ; cette fiche déclare la capacité `aic-shell/feature-frontmatter-scalar` (fournisseur unique, racine `.ai/scripts`) et relie les consommateurs `workflow/auto-worklog` et `workflow/auto-progress-file-filter` par `depends_on`.

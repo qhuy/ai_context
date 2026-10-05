@@ -1,5 +1,11 @@
 # Worklog — quality/review-depth-by-risk
 
+## 2026-10-06 — source risky à un fournisseur
+
+- `check-review-evidence.sh` admet désormais `adverse-review` au niveau `risky` uniquement avec `review_note: revue non croisée` ; le niveau calculé reste inchangé et ne descend jamais.
+- Motif : décision 19 du cadrage bob-cadrage, un agent suffit ; le débat à deux devient un bonus.
+- Tests : cas sans mention toujours `insufficient`, cas marqué `ok` dans `test-check-review-evidence.sh`.
+
 ## 2026-10-04 — création
 - Fiche créée sur décision de Huy (revue proportionnée au risque), en autopilote.
 - Correctifs du dogfood d'aic-dev (v1.8.0) livrés dans la même version v1.9.0, par la fiche `workflow/aic-dev-skill` (worklog) une fois la reprise du dogfood terminée.

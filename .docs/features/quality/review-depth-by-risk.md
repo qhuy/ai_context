@@ -214,8 +214,10 @@ Principe : toute lecture impossible, partielle ou ambiguë donne `error`, jamais
 
 `bash .ai/scripts/review-level.sh --staged` rend `REVIEW_LEVEL: standard reasons=…`. Un delta qui touche
 `.githooks/pre-commit` rend `risky reasons=gate:.githooks/pre-commit`. `check-review-evidence.sh` refuse
-une preuve `source: adverse-review` pour un delta `risky`. `aic-dev` saute le débat pour un delta
-`standard` (une passe `adverse-review.sh`) et `trivial` (relecture en session déposée comme preuve).
+une preuve `source: adverse-review` pour un delta `risky`, sauf si elle porte
+`review_note: revue non croisée`, preuve du repli explicite à un seul
+fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
+`risky`, mais l'absence du second fournisseur ne bloque jamais.
 
 ## Contrats
 

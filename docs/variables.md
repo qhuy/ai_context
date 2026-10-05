@@ -102,6 +102,9 @@ Le skill `aic-dev` (`.ai/workflows/dev.md`) pilote un cockpit AI Debate externe 
 | `debate.cockpit_path` | absent | `AI_CONTEXT_DEBATE_COCKPIT` | Racine du dépôt AI Debate (le script `bin/ai-debate` doit y être exécutable). Chemin absolu recommandé ; `~` développé ; un chemin relatif se lit depuis la racine du dépôt. Le contrat attendu est `ai-debate-contract 1` (`ai-debate contract-version`). |
 | `debate.codex_args` | absent | `AI_CONTEXT_DEBATE_CODEX_ARGS` | Arguments opaques insérés dans la commande `codex exec` du cockpit, découpés comme par un shell, par exemple un modèle accepté par le compte. **Absent** : rien n'est transmis et le cockpit applique sa propre variable `AI_DEBATE_CODEX_ARGS`. **Défini mais vide** (`codex_args: ""` ou variable vide) : `--codex-args ""` est transmis, ce qui désactive cette variable du cockpit. |
 | `debate.claude_args` | absent | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | Idem pour `claude` (variable du cockpit : `AI_DEBATE_CLAUDE_ARGS`). |
+| `debate.review_trivial` | voir ci-dessous | — | Liste YAML ordonnée de candidats `agent|modèle|effort`. Défaut : `codex|gpt-5.4-mini|low`, puis `claude|haiku|low`. |
+| `debate.review_standard` | voir ci-dessous | — | Défaut : `codex|gpt-5.6-sol|medium`, puis `claude|sonnet|medium`. |
+| `debate.review_risky` | voir ci-dessous | — | Défaut : `claude|opus|high`, puis `codex|gpt-6-astra|high`. Une liste ne contient que les fournisseurs disponibles pour l'utilisateur. |
 | `debate.max_turns` | `10` | — | Budget de tours **par run** (nombre de tours joués un par un par `run --max-turns 1`, étape 5.3 de `dev.md`) ; chaque reprise repart d'un budget plein. Valeur non numérique ou nulle : 10. |
 | `debate.max_iterations` | `8` | — | Plafond d'itérations **par discussion** (`new --max-iterations`) : parcours nominal de cinq tours plus une ronde de correction de trois tours, qui reste ainsi dans la même discussion (`add-context`). Entier de 5 à 9999. Valeur illisible (non entière, inférieure à 5, zéro initial, vide) : **erreur, jamais le défaut** ; `aic.sh dev` fait alors proposer la session. Plafond atteint sans consensus : cas D « budget de tours épuisé ». |
 | `debate.timeout_seconds` | `900` | `AI_CONTEXT_DEBATE_TIMEOUT` | Délai par tour (`run --timeout-seconds`), passé à tout `run`, reprises comprises. Le délai par défaut du cockpit (120 s) est trop court pour un vrai tour de revue, et la sonde ne le mesure pas. Valeur non numérique ou nulle : 900. |
@@ -113,7 +116,15 @@ Exemple pour GitHub, à poser dans `.ai/project/config.yml` (entre guillemets si
 ```yaml
 debate:
   cockpit_path: "/chemin/absolu/vers/ai_debate"
-  codex_args: "-m <modèle>"
+  review_trivial:
+    - codex|gpt-5.4-mini|low
+    - claude|haiku|low
+  review_standard:
+    - codex|gpt-5.6-sol|medium
+    - claude|sonnet|medium
+  review_risky:
+    - claude|opus|high
+    - codex|gpt-6-astra|high
   max_turns: 10
   max_iterations: 8
   timeout_seconds: 900
@@ -123,6 +134,15 @@ delivery:
 ```
 
 `bash .ai/scripts/aic.sh dev` affiche ces valeurs et leur origine, lit la version de contrat du cockpit, et ne lance rien d'autre.
+
+La sonde appelle réellement les candidats dans l'ordre et retient le premier
+qui répond ; elle annonce aussi les refus précédents. Un seul agent suffit. Si
+le second fournisseur ne répond pas, la relecture rappelle le premier dans un
+contexte neuf et la preuve comme la PR portent « revue non croisée ». Seul
+« aucun agent disponible » arrête le run avec les remédiations de la sonde.
+Quand la liste d'un niveau est absente mais que `debate.codex_args` ou
+`debate.claude_args` est posé, ces clés historiques gardent leur comportement :
+elles sont transmises au cockpit, mais une seule réponse suffit désormais.
 
 Sur un dépôt qui contient du code (champ `code=present` des lignes `BASELINE: skipped`), `aic-dev` exige aussi `quality.full_test_cmd` : sans elle, la proposition dit `en session (raison : commande de suite complète absente)` et `aic.sh dev` le signale (ligne `- non-régression`, déterminée par `check-baseline-regression.sh --plan`, qui n'exécute rien). Un dépôt documentaire garde le comportement antérieur.
 

@@ -1,5 +1,10 @@
 # Worklog — core/aic-shell-repo-code-presence
 
+## 2026-10-06 — fraîcheur de la bibliothèque shell partagée
+
+- `_lib.sh` reçoit les lecteurs de candidats de revue par niveau pour `workflow/aic-dev-skill` ; la détection de code du dépôt reste inchangée.
+- Validation portée par `test-debate-config.sh` et la suite unitaire complète.
+
 ## 2026-10-04 — création
 - Capacité créée pour `workflow/aic-dev-skill` (précondition 8, cas D de non-régression) ; recherche de
   réutilisation et critère mesuré consignés dans la fiche (Décisions).

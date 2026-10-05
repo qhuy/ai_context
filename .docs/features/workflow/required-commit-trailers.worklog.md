@@ -1,5 +1,9 @@
 # Worklog — workflow/required-commit-trailers
 
+## 2026-10-06 — fraîcheur de docs/variables.md
+
+- La documentation des variables reçoit les tables de modèles de revue ; les lignes contractuelles au commit restent inchangées.
+
 ## 2026-10-05 — cadrage et test rouge
 
 - Périmètre : contrôle optionnel des préfixes de lignes dans le message complet reçu par `commit-msg`.

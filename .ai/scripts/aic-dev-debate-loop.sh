@@ -1,6 +1,6 @@
 #!/bin/bash
 # aic-dev-debate-loop.sh — Joue un débat tour par tour et s'arrête au renvoi du juge.
-# Usage : bash .ai/scripts/aic-dev-debate-loop.sh --discussion=<id> --author=<claude|codex> --state-file=<fichier> [--first-agent=<agent>] [--first-prev=<issue>] [--status-file=<fichier>] [--root=<dépôt>]
+# Usage : bash .ai/scripts/aic-dev-debate-loop.sh --discussion=<id> --author=<claude|codex> --state-file=<fichier> [--first-agent=<agent>] [--first-prev=<issue>] [--codex-model=<m>] [--codex-effort=<n>] [--claude-model=<m>] [--claude-effort=<n>] [--status-file=<fichier>] [--root=<dépôt>]
 
 set -uo pipefail
 
@@ -9,6 +9,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$script_dir/_lib.sh"
 
 discussion="" author="" state_file="" first_agent="" first_prev="" status_file="" root="."
+codex_model="" codex_effort="none" claude_model="" claude_effort="none"
 for arg in "$@"; do
   case "$arg" in
     --discussion=*) discussion="${arg#*=}" ;;
@@ -16,6 +17,10 @@ for arg in "$@"; do
     --state-file=*) state_file="${arg#*=}" ;;
     --first-agent=*) first_agent="${arg#*=}" ;;
     --first-prev=*) first_prev="${arg#*=}" ;;
+    --codex-model=*) codex_model="${arg#*=}" ;;
+    --codex-effort=*) codex_effort="${arg#*=}" ;;
+    --claude-model=*) claude_model="${arg#*=}" ;;
+    --claude-effort=*) claude_effort="${arg#*=}" ;;
     --status-file=*) status_file="${arg#*=}" ;;
     --root=*) root="${arg#*=}" ;;
     -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -27,6 +32,9 @@ done
 }
 [[ -z "$first_agent" || "$first_agent" =~ ^(claude|codex)$ ]] || { echo "aic-dev-debate-loop.sh : --first-agent invalide" >&2; exit 2; }
 [[ -z "$first_prev" || "$first_prev" =~ ^(in_progress|awaiting_judge)$ ]] || { echo "aic-dev-debate-loop.sh : --first-prev invalide" >&2; exit 2; }
+for effort in "$codex_effort" "$claude_effort"; do
+  [[ "$effort" =~ ^(none|low|medium|high|xhigh|max|ultra)$ ]] || { echo "aic-dev-debate-loop.sh : effort invalide '$effort'" >&2; exit 2; }
+done
 root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-debate-loop.sh : dépôt introuvable '$root'" >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "aic-dev-debate-loop.sh : jq est requis" >&2; exit 2; }
 
@@ -35,9 +43,11 @@ case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit=
 [[ -x "$cockpit/bin/ai-debate" ]] || { echo "aic-dev-debate-loop.sh : cockpit injoignable" >&2; exit 2; }
 codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root")"
 claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root")"
+[[ -z "$codex_model" ]] || codex_args="$(debate_candidate_args codex "$codex_model" "$codex_effort")"
+[[ -z "$claude_model" ]] || claude_args="$(debate_candidate_args claude "$claude_model" "$claude_effort")"
 agent_args=()
-if project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root"; then agent_args+=(--codex-args "$codex_args"); fi
-if project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root"; then agent_args+=(--claude-args "$claude_args"); fi
+if [[ -n "$codex_model" ]] || project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root"; then agent_args+=(--codex-args "$codex_args"); fi
+if [[ -n "$claude_model" ]] || project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root"; then agent_args+=(--claude-args "$claude_args"); fi
 max_turns="$(debate_max_turns "$root")"
 timeout="$(debate_timeout_seconds "$root")"
 

@@ -1,5 +1,9 @@
 # Worklog — quality/gate-strict-perimeter
 
+## 2026-10-06 — fraîcheur de QUALITY_GATE
+
+- Le contrat de preuve de revue accepte le repli à un seul fournisseur explicitement marqué ; le périmètre strict et ses règles restent inchangés.
+
 ## 2026-09-02 — correctif du périmètre strict de la gate
 
 - Hypothèse vérifiée avant écriture : `template/.github/workflows/ai-context-check.yml.jinja` place les deux `--strict` dans un bloc `{% if adoption_mode == 'strict' %}` (lignes 114-125 du gabarit), alors que `template/.ai/workflows/quality-gate.md.jinja:19-20` les écrivait en dur. Aucun autre fichier de `template/.ai/` n'utilisait de conditionnelle `adoption_mode`.

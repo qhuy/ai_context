@@ -1,5 +1,10 @@
 # Worklog — core/dogfood-runtime-sync
 
+## 2026-10-06 — synchronisation de la décision 19
+
+- Les scripts, workflows et skills modifiés pour `workflow/aic-dev-skill` ont été reportés dans leurs gabarits distribués.
+- Écart d'environnement restant : les copies runtime `.agents/skills/aic-review` et `aic-ship` sont en lecture seule dans ce worktree ; leurs gabarits sont à jour.
+
 ## 2026-05-04 — freshness
 - Impact documentaire : `.ai/workflows/feature-new.md` et `.docs/FEATURE_TEMPLATE.md` restent compatibles avec le runtime dogfood.
 - Changement porté par `workflow/feature-granularity`.

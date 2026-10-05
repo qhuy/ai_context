@@ -1,5 +1,9 @@
 # Worklog — core/okf-strict-profile
 
+## 2026-10-06 — fraîcheur de MIGRATION.md
+
+- La note de migration documente la disparition de l'ancien opt-in de revue dégradée ; le profil OKF strict reste inchangé.
+
 ## 2026-06-25 — création
 - Feature créée via `.ai/workflows/feature-new.md`
 - Scope : core

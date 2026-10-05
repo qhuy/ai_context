@@ -1,5 +1,9 @@
 # Worklog — workflow/claude-skills
 
+## 2026-10-06 — contrats de revue à un fournisseur
+
+- Les workflows Claude `aic-review` et `aic-ship` acceptent une revue risquée du même fournisseur dans un contexte neuf, explicitement marquée « revue non croisée ».
+
 
 ## 2026-04-24 16:37 — auto
 - Fichiers modifiés :

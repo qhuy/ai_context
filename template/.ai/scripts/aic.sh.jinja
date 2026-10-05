@@ -797,6 +797,20 @@ _dev_args_label() {
   fi
 }
 
+_dev_review_candidates_label() {
+  local level="$1" key="review_$1" rows
+  if ! project_config_has debate "$key" "" "$repo_root" && {
+    project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$repo_root" ||
+    project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$repo_root";
+  }; then
+    printf 'compatibilité : debate.codex_args / debate.claude_args'
+    return 0
+  fi
+  rows="$(debate_review_candidates "$level" "$repo_root")"
+  if [[ -z "$rows" ]]; then printf '(liste vide : aucun candidat)'
+  else printf '%s\n' "$rows" | awk 'BEGIN{first=1} { if (!first) printf " → "; printf "%s", $0; first=0 }'; fi
+}
+
 # run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
 # Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
 # cockpit est joignable ; rend toujours 0 (comme `ship`, pour le smoke).
@@ -923,12 +937,15 @@ Préconditions vérifiables ici :
 
 Contrôlées par le skill au moment du run (rien n'est exécuté ici) :
 - fiche : \`check-feature-docs.sh --strict <scope/id>\` vert, phase spec ou implement, un seul scope, fiche présente dans la base d'intégration
-- sonde des agents : \`ai-debate run 0000 --probe-only --allow-real-agents\` avec les arguments d'agent ci-dessous, verte pour claude et codex (la sonde ne mesure pas un vrai tour : le délai par tour est \`debate.timeout_seconds\`)
+- sonde des candidats : \`aic-dev-probe.sh --level=<niveau> --author=<agent>\` ; un seul répondant suffit, aucun répondant est un cas D avec remédiation exacte
 
 Configuration lue :
 - debate.cockpit_path : ${cockpit:-—} ($(_dev_config_source debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT))
 - debate.codex_args : $(_dev_args_label "$codex_args" debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS) ($(_dev_config_source debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS))
 - debate.claude_args : $(_dev_args_label "$claude_args" debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS) ($(_dev_config_source debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS))
+- debate.review_trivial : $(_dev_review_candidates_label trivial)
+- debate.review_standard : $(_dev_review_candidates_label standard)
+- debate.review_risky : $(_dev_review_candidates_label risky)
 - debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10, budget par run)
 - debate.max_iterations : $max_iterations_line
 - debate.timeout_seconds : $timeout_seconds ($(_dev_config_source debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT), défaut 900, délai par tour)

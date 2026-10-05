@@ -55,11 +55,12 @@ proof() {
   } > "$1"
 }
 proof_at() {
-  # proof_at <fichier> <delta> <verdict> <source> <niveau déclaré, ou - pour aucun>
+  # proof_at <fichier> <delta> <verdict> <source> <niveau déclaré, ou - pour aucun> [note]
   mkdir -p "$(dirname "$1")"
   {
     printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: claude\nverdict: %s\nsource: %s\n' "$2" "$3" "$4"
     [ "$5" = "-" ] || printf 'level: %s\n' "$5"
+    [ -z "${6:-}" ] || printf 'review_note: %s\n' "$6"
     printf -- '---\nRevue : rien de bloquant.\n'
   } > "$1"
 }
@@ -400,6 +401,9 @@ proof_at "$L/a.md" "$DR" go adverse-review risky
 run quality/niveau
 check "risky, adverse-review même déclarée risky : insufficient" "insufficient" "$(first_word "$OUT")"
 check "  niveau exigé risky, source adverse-review" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky source=adverse-review')"
+proof_at "$L/a.md" "$DR" go adverse-review risky "revue non croisée — second fournisseur indisponible"
+run quality/niveau
+check "risky, adverse-review non croisée explicitement marquée : ok" "ok" "$(first_word "$OUT")"
 proof_at "$L/a.md" "$DR" go "ai-debate T-7" standard
 run quality/niveau
 check "risky, ai-debate déclaré standard : insufficient" "insufficient" "$(first_word "$OUT")"
