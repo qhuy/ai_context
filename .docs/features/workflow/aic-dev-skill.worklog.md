@@ -168,3 +168,30 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
   repris passait inaperçu ⇒ `FIRST_AGENT` = `.next_agent`, `FIRST_PREV` = `.outcome` lus juste avant la
   relance ; assertion ajoutée ; boucle jouée contre le faux cockpit (`FIRST_PREV=awaiting_judge` :
   `RENVOI=1` au premier tour). Pas de troisième passe adverse après cette correction documentaire.
+
+## 2026-10-05 — A2 : workflow aic-dev allégé
+
+- Périmètre : lot A2 du cadrage `workflow/dev-autonome-revue-par-debat`, décisions 13 à 18, sans exécuter `aic-dev`, AI Debate ni passe adverse.
+- Recherche de réutilisation : trois recherches Feature Mesh sans candidat (`sonde agents ai-debate probe-only bash`, `boucle débat tour par tour status json`, `export preuve revue discussion ai-debate`) ; recherche documentaire bornée : cette fiche/worklog seulement pour sonde/boucle, rien pour export ; recherche de code ciblée : aucune commande existante. Racine canonique confirmée : `.ai/scripts` (`aic-shell`). Réutilisation de `_lib.sh`; création des trois commandes seulement.
+- Mesure avant : `.ai/workflows/dev.md` = 341 lignes, 57 752 octets ; miroir = 341 lignes, 57 792 octets (`wc -l -c`).
+- Tests dérivés rouges : `test-aic-dev-probe.sh`, `test-aic-dev-debate-loop.sh`, `test-aic-dev-export-evidence.sh` échouent tous en code 127, scripts absents (`/tmp/a2-derived-red`).
+- Implémentation : `aic-dev-probe.sh` exécute la vraie sonde configurée ; `aic-dev-debate-loop.sh` encapsule `run --max-turns 1` + `status --json`, détecte le renvoi et garde `prev_outcome`; `aic-dev-export-evidence.sh` scanne, copie et indexe les preuves. Chaque commande a son miroir Jinja et son test avec chemin nominal et erreur/arrêt.
+- Structure : `dev.md` porte le nominal ; `dev-annexe.md` est chargé seulement pour débat risqué, ronde, cas D, lot ou reprise. La table de l'annexe relie chaque obligation ancienne, conservée ou déplacée, à son emplacement.
+- Table de couverture : sonde configurée et propagation d'échec → `tests/unit/test-aic-dev-probe.sh`; boucle tour par tour, délai, renvoi, état et status invalide → `tests/unit/test-aic-dev-debate-loop.sh`; export/indexation, blocage secret, arguments couplés → `tests/unit/test-aic-dev-export-evidence.sh`; parité, décisions 13–17, annexe et limite de taille → `tests/unit/test-aic-dev-workflow-contract.sh`; décision 18 → non couverte ici, déjà livrée et validée par le lot performance antérieur selon le cadrage.
+- Mesure après auto-relecture : `.ai/workflows/dev.md` = 122 lignes, 13 221 octets ; annexe = 191 lignes, 18 931 octets ; table durable = 85 règles. La cible de moins de 200 lignes porte bien sur le parcours nominal.
+- Auto-relecture contre `.ai/review/common.md` : exactitude renforcée par la restitution de `git fetch`, de la raison `--no-track`, de la clé complète de réutilisation de la non-régression, de l'expression exacte de scan et de la matrice exhaustive des issues ; robustesse renforcée par validation de l'identifiant de discussion et des états de reprise, remise à zéro du code de tour, refus d'une empreinte de preuve divergente et refus d'écraser une preuve différente ; aucun constat restant après correction. Aucun vrai agent n'a été lancé, conformément à la mission.
+- Tests ciblés finaux : 4/4 verts (`/tmp/a2-targeted-final-2`) ; `shellcheck -S error`, fiche stricte, fraîcheur worktree, parité des skills, shims, maillage des fiches et rendu dogfood des trois profils verts. La gate complète est laissée au coordinateur pour exécution séquentielle dans le worktree partagé.
+
+## 2026-10-05 — validation complète du lot A2
+
+- La suite globale a détecté une assertion textuelle restée sur l’ancien emplacement du motif de secrets. `test-debate-config.sh` lit désormais l’annexe, vérifie le même motif dans le script d’export et contrôle aussi les nouveaux miroirs contre les chemins locaux.
+- Le test conserve tous ses cas de détection et de faux positifs ; aucune assertion comportementale n’est retirée. Rejeu de la suite complète et des validations demandé avant le commit.
+
+- Auto-relecture d’intégration : une collision de discussion pouvait refuser après copie/indexation d’une nouvelle preuve. Cas rouge reproduit, puis contrôle des deux destinations placé avant toute mutation ; le test exige aussi l’absence de nouvelle preuve et un index inchangé. Cette correction est incluse dans A2 et son miroir.
+
+## 2026-10-05 — gate finale A1/A2 et auto-relecture
+
+- Delta définitif : suite complète 85/85 en 48 s ; smoke PASS en 61 s ; non-régression `BASELINE: ok reason=suite-verte` en 49 s. ShellCheck comme la CI : 165 fichiers, code 0.
+- Parité des skills, shims, rendu dogfood des trois profils, structure du mesh sans écriture, fiches A1/A2 strictes et fraîcheur staged : verts. Journaux complets conservés dans le dossier sibling `gate-logs-aic-dev-allege`.
+- Auto-relecture contre `.ai/review/common.md` : les tests gardent les cas de secrets, le scan de l’export est identique à celui de l’annexe, et les collisions de destination refusent avant copie/indexation. Aucun constat restant après ces corrections. Le classement de fraîcheur conserve le propriétaire unique obligatoire ; la trace d’un fichier partagé doit rester juste, ce que la présence documentaire seule ne prouve pas.
+- Publication en attente : aucune revue adverse ni débat, conformément à la mission sans Claude ; PR à ouvrir en brouillon avec « Revue adverse à faire par Claude avant merge ». Run témoin et pilote hors mission.

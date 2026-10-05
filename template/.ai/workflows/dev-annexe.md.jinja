@@ -1,0 +1,191 @@
+# Annexe conditionnelle — aic-dev
+
+Lire cette annexe seulement quand `dev.md` route ici : débat `risky`, ronde de preuve ou de correction, cas D, lot ou reprise. Le parcours nominal reste dans `dev.md`.
+
+## État du run
+
+Le fichier `<repo>.worktrees/aic-<scope>-<id>.run`, hors dépôt, porte une ligne `clé=valeur` : `step`, `round` (`0`, puis `1` dès que la ronde est engagée), `discussion`, `deposit_before_turn`, `fingerprint` (delta déjà déposé), `pending_fingerprint` (delta corrigé pas encore déposé), `prev_outcome` (issue avant le dernier tour), `base`, `level`, `conventions`. Le dossier voisin `.run.d/` reçoit `decision-requise.md` et `blocked`; le worklog garde seulement les étapes abouties.
+
+Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Une clé d'arguments absente laisse le cockpit appliquer `AI_DEBATE_*_ARGS`; une clé explicitement vide transmet l'option vide et désactive cette variable. La sonde ne mesure pas un vrai tour ; `debate.timeout_seconds` s'applique à chaque vrai `run`.
+
+## Débat `risky`
+
+### Question et contexte
+
+Créer hors du worktree :
+
+- `question.md` : fiche, index relu, `FP`, `BASE_SHA...HEAD`, grille et version ; consigne A6 (« changements hors fiche, structures partagées, lecteurs vérifiés ») ; delta figé pendant un tour ; interdiction des secrets ; chemins de `conventions=` et lecture identique par producteur/reviewer/juge sans recopie ; phrase indiquant que gate et non-régression sont des preuves jointes que les agents ne rejouent pas.
+- `context.md` : quatre blocs complets : sorties brutes des phases 1 à 3 et de la fraîcheur staged ; sortie de non-régression avec règle « une base n'est rejouée que si la branche est rouge » et sens de `reused=` ; liste, stat et diff staged complet ; table de couverture de la fiche et sortie rouge des tests dérivés si disponible. Les agents n'ont ni commande ni écriture.
+
+Chaque contrôle joint suit exactement : titre `### Sortie jointe par l'orchestrateur — <contrôle>`, commande exacte, code de sortie lu lors de l'exécution, puis sortie brute non tronquée dans un bloc `text`. Un bloc absent, tronqué ou sans code ne prouve rien.
+
+Produire `delta.diff` par `git -C "$WT" diff --cached` et lire son code. Refuser plus de 120 000 octets, sans résumé de repli. Scanner tout le diff, puis `question.md` et `context.md` entiers, avec la même expression que l'export :
+
+```bash
+SECRET_RE='(bearer|basic)[[:space:]]+[A-Za-z0-9._~+/=-]{16,}|(^|[^[:alnum:]])(sk|pk|rk)-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization)[^[:alnum:][:space:]:=]?[[:space:]]*[:=][[:space:]]*[^[:space:]]'
+grep -EiI -e "$SECRET_RE" "$TMP/delta.diff" > "$TMP/secrets.txt"; rc=$?
+```
+
+Le code 0 indique une correspondance ; 1 autorise la suite ; 2 ou plus rend le scan impossible. Correspondance ou erreur : cas D avant transmission. Ne jamais afficher `secrets.txt`; rapporter seulement nombre et fichiers. Un faux positif exige décision humaine à la reprise.
+
+### Création et boucle
+
+Créer la discussion avec `bin/ai-debate new --title "aic-dev <scope>/<id> — revue du delta" --question-file "$TMP/question.md" --context-file "$TMP/context.md" --source-path "$WT" --base "$BASE_SHA" --head HEAD --arbitration auto --grid "$GRID" --max-iterations "$MAX_ITERATIONS" --type quality`, depuis le cockpit. `MAX_ITERATIONS` vide, code 2 ou sortie sans `NEW: id=<DID> path=<chemin>` : cas D `error`. La plage de commits est vide avant commit ; le vrai delta est joint depuis l'index.
+
+Lancer :
+
+```bash
+bash .ai/scripts/aic-dev-debate-loop.sh \
+  --discussion="$DID" --author="$AUTHOR" --state-file="$RUN_STATE" \
+  --status-file="$TMP/status.json"
+```
+
+Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Le script lit configuration et arguments d'agent, joue `run --max-turns 1` avec délai et lecture seule, lit `status --json` après chaque tour, écrit `prev_outcome`, et rend `DEBATE_LOOP: outcome=… next_agent=… played=… renvoi=…`. Il démarre sur `FIRST_AGENT` s'il existe, jamais automatiquement sur l'auteur. Le code de `run` ne décide rien ; un status ou outcome illisible est une erreur. `debate.max_turns` est par run, `max_iterations` par discussion.
+
+Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
+
+| Issue | Règle |
+|---|---|
+| `consensus_auto` | exiger `arbitration=auto`, grille/scores non vides, escalade/erreur vides, scores A tous `ok`, puis copier littéralement `## Décision automatique` |
+| `human_required` | si `iteration == max_iterations`, budget épuisé ; sinon ronde de preuve seulement pour une preuve sans delta, avec `.question` et `.escalation` |
+| `blocked` | cas D, lire `.escalation` ou `.stop_reason` |
+| `agent_unavailable` | cas D, conserver `.unavailable.agent|cause|kind|remediation` pour la reprise |
+| `in_progress`, `awaiting_judge` | `renvoi=1` ouvre la correction ; sinon budget du run épuisé |
+| `error` | cas D, lire `.error_reason` |
+| `pending_rebase` | cas D, conflit de hash à traiter humainement |
+| `not_started`, `human_arbitrated`, inconnue | cas D, jamais consensus |
+
+Toute contradiction de verdict ou tout désaccord A est un cas D.
+
+## Ronde de preuve
+
+Seulement si `human_required` ou « non vérifiable » réclame une preuve que l'auteur peut produire sans modifier le delta : produire la sortie de lecture, la scanner, puis `ai-debate arbitrate "$DID" --decision "<preuve jointe>" --next <agent>` et relancer une seule fois la boucle. Si la demande persiste, modifie le delta ou requiert une décision produit : cas D ou ronde de correction. Une preuve ne remplace jamais une décision humaine.
+
+## Ronde de correction
+
+Un défaut est corrigeable sans humain seulement s'il est prouvé, dans le périmètre, sans choix produit ni contrat nouveau. Une seule ronde par run ; noter `round=1` avant la correction. Une demande sans modification du delta relance la boucle avec l'auteur sans consommer la ronde.
+
+Après un renvoi du juge `risky`, conserver la même discussion : corriger, rejouer gate et non-régression, restager, recalculer `FP` avec `--min-level=risky`, écrire `pending_fingerprint`. Construire `context-ronde-2.md` avec empreinte et plage en tête, puis les quatre blocs rejoués, liste/stat/diff et couverture à jour ; refaire taille et scans.
+
+Déposer par `bin/ai-debate add-context "$DID" --context-file "$TMP/context-ronde-2.md"`. Seulement après `CONTEXT: id=<DID> before_turn=<k> path=…`, écrire `deposit_before_turn=<k>`, transférer `pending_fingerprint` vers `fingerprint`, puis relancer la boucle avec `FIRST_AGENT="$AUTHOR"` et un budget neuf. Code 2 ou dépôt refusé : cas D `error`, jamais nouvelle discussion de contournement. Second renvoi : « ronde de correction épuisée ». Plafond atteint : « budget de tours épuisé ».
+
+Après discussion close (`consensus_auto`), `NO-GO` d'aic-ship ou régression tardive, le cockpit refuse le dépôt : reprendre gate et revue ; `risky` ouvre une nouvelle discussion citant l'ancienne, `standard|trivial` rejoue sa revue. Ces chemins consomment aussi l'unique ronde et ne descendent jamais le niveau.
+
+## Cas D
+
+Liste fermée :
+
+- risk ledger : breaking change, migration, sécurité/auth/tenancy, compatibilité arrière ;
+- contrat partagé/public hors fiche, cross-scope, ou choix produit sans option dominante ;
+- critère A rouge après ronde, budget `max_turns|max_iterations` épuisé, issue autre que `consensus_auto`, verdict contradictoire, `BASELINE regression|inconclusive` non levé ;
+- `BASELINE skipped code=present|unknown` ; dépendance/paquet non prévu ; seconde correction ou gate encore rouge après correction ;
+- secret potentiel, scan impossible, diff supérieur à 120 000 octets ;
+- `REVIEW_LEVEL: error`, `ADVERSE_REVIEW: fallback`, cockpit indisponible pour `risky` ;
+- agent structurellement indisponible, conflit potentiel avec base avancée, commit/push refusé, reprise impossible ;
+- merge, push vers la base ou publication : toujours interdits.
+
+Arrêt : ne rien commiter, pousser, ouvrir, indexer, copier dans le dépôt ni modifier dans fiche/worklog. Conserver index et fichiers tels quels. Écrire hors dépôt `.run.d/decision-requise.md` : date, étape/cas, `BASE_SHA`, branche/worktree, enjeu, options et conséquences, recommandation, une question, discussion, `BASELINE`, `REVIEW_EVIDENCE`, preuves ; aucun secret. Écrire `.run.d/blocked` avec `date`, `case`, `step`, `outcome`, `discussion`, `fingerprint`, `base`, `question`, et mettre `step` à jour dans l'état du run. Garer la discussion. Restituer arrêt, travail conservé, chemin, même question et modèle conseillé ; aucun délai ne tranche.
+
+## Lot
+
+Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition tabulaire et un `go`. Parallèle seulement en worktrees distincts avec write-sets disjoints. Un cas D n'arrête que la fiche et ses dépendantes.
+
+## Reprise
+
+1. Retrouver worktree, `.run.d/`, état et dernier worklog. Worktree absent : reprise impossible.
+2. Exiger `HEAD == BASE_SHA`; tout commit depuis la base rend la reprise impossible.
+3. Exiger la réponse humaine. Sans réponse, arrêt. Les faux positifs de secret doivent être nommés ; sinon retirer le secret.
+4. Appliquer la décision. Archiver `decision-requise.md`; inscrire la trace durable dans le worklog.
+5. Restager tout et recalculer l'empreinte complète. `pending_fingerprint` : finir gate, contrôles et dépôt avant tout tour. Delta identique : repasser la sonde et relancer la même discussion avec budget neuf ; conserver `round`. Après `agent_unavailable`, rejouer l'agent indisponible avec `FIRST_PREV=prev_outcome`. Après décision humaine, utiliser `arbitrate --decision --next`, puis le même premier agent ; relever `max_iterations` dans le frontmatter exige l'humain, sinon nouvelle discussion. Après budget du run, le nombre de tours vient de l'humain, `FIRST_AGENT=.next_agent`, `FIRST_PREV=.outcome` du status courant. Delta modifié/autre cause : gate et nouvelle revue ; échec de gate/commit/push : reprendre cette étape.
+
+## Table de conservation et de déplacement des règles
+
+Cette table est la preuve durable qu'aucune règle du `dev.md` de 341 lignes n'a disparu. Elle couvre les règles conservées dans le parcours nominal et les règles déplacées. Une ligne correspond à une obligation atomique ou à un groupe indissociable exécuté par la même commande.
+
+| Ancien emplacement / règle | Nouvel emplacement |
+|---|---|
+| Goal : fiche `spec|implement` menée jusqu'à PR, revue proportionnée | `dev.md` Goal |
+| Role : autonomie bornée, workflows composés, aucun merge/base push | `dev.md` Role et règles non négociables |
+| Cadrage : grille A–D dans le cockpit, jamais recopiée | `dev.md` Role |
+| Input : scope/id, lot et `--resume` | `dev.md` Input ; annexe « Lot » et « Reprise » |
+| Déclenchement : `go` sur proposition seulement, sinon `aic-frame` | `dev.md` Input |
+| Configuration : précédence environnement, projet, défaut | `dev.md` Configuration ; primitives `_lib.sh` réutilisées par les scripts |
+| Configuration : `cockpit_path`, arguments, budgets, délai, grille | `dev.md` table Configuration |
+| Configuration : suite complète et commande de PR | `dev.md` table Configuration |
+| Configuration revue : chemins risqués, seuil trivial, niveau minimal | `dev.md` Configuration et Niveau de revue |
+| Tous les extraits sont bash, jamais collés dans zsh | `dev.md` Configuration |
+| Précondition 1 : git et mécanisme de PR | `dev.md` précondition 1 |
+| Préconditions 2–3 : fiche stricte/phase/scope/base, worktree jetable | `dev.md` préconditions 2–3 |
+| Précondition 4 : cockpit, contrat 1, grille et plafond lisible | `dev.md` précondition 4 |
+| Précondition 6 : aucun cas D connu | `dev.md` précondition 6 ; annexe « Cas D » |
+| Précondition 7 : branche neuve sinon reprise | `dev.md` précondition 7 |
+| Précondition 8 : baseline planifiée, dépôt documentaire seul toléré | `dev.md` précondition 8 |
+| Définition dépôt de code et `unknown` prudent | `dev.md` précondition 8 |
+| Niveaux trivial/standard/risky et sources de preuve | `dev.md` Niveau de revue |
+| Annonce estimée, calcul réel et interdiction d'abaisser | `dev.md` Niveau de revue |
+| Preuve exacte contrôlée, absence de `level` = trivial | `dev.md` Niveau de revue |
+| Déroulé : aucune étape sautée, `step`, auteur/reviewer | `dev.md` Déroulé |
+| Étape 1 : branche/worktree dédié, base figée, aucun commit avant 7 | `dev.md` étape 1 |
+| Étape 2 : dev-plan, maillage par chemin, invariants voisins | `dev.md` étape 2 |
+| Étape 2 : six familles de conventions, chemins consignés sans recopie | `dev.md` étape 2 |
+| Étape 2 : worklog plan et arrêts BLOQUER/HANDOFF/contrat inconnu | `dev.md` étape 2 |
+| Étape 3 : tests dérivés avant code, rouge puis vert | `dev.md` étape 3 |
+| Étape 3 : table de couverture ou non-couverture motivée | `dev.md` étape 3 |
+| Étape 3 : fiche/contrats/non-goals, réutilisation, aucune dépendance surprise | `dev.md` étape 3 |
+| Étape 3 : doc avant empreinte, contrôles stricts, index si statut change | `dev.md` étape 3 |
+| Étape 3 : aucun commit et signaux de cas D | `dev.md` étape 3 |
+| Étape 4 : staging, gate phases 1–3, fraîcheur staged, missing normal | `dev.md` étape 4.1 |
+| Étape 4 : rejouer après changement fiche, worklog exclu | `dev.md` étape 4.1 |
+| Étape 4 : baseline, reuse, préexistant, skipped documentaire | `dev.md` étape 4.2 |
+| Étape 4 : skipped code, regression/inconclusive et exception fiches ignorées | `dev.md` étape 4.2 |
+| Étape 4 : une correction de gate puis échecs répétés | `dev.md` étape 4.3 |
+| Étape 5 : status contrôlé, empreinte et niveau staged | `dev.md` étape 5 |
+| Étape 5 trivial : relecture et sept champs de preuve | `dev.md` étape 5 |
+| Étape 5 standard : adverse, verdicts, fallback/intégrité bloquants | `dev.md` étape 5 |
+| Étape 6 : contrôles consensus, issues bloquantes et renvoi | `dev.md` étape 6 ; annexe « Création et boucle » |
+| Étape 7.1 : empreinte inchangée | `dev.md` étape 7.1 |
+| Étape 7.3 : worklog, réserves littérales, pas d'URL prématurée | `dev.md` étape 7.3 |
+| Étape 7.4 : aic-ship 1–7, preuve/baseline, go vaut confirmation | `dev.md` étape 7.4 |
+| Étape 7.5 : message par fichier, commit, périmètre, base avancée | `dev.md` étape 7.5 |
+| Étape 7.5 : push branche seule, aucun force, reset soft si refus | `dev.md` étape 7.5 |
+| Étape 7.6 : contrat complet de description de PR et limite hébergeur | `dev.md` étape 7.6 |
+| Étape 7.7 : variables `AIC_PR_*`, aucun `gh` supposé | `dev.md` étape 7.7 |
+| Étape 7.8 : URL réelle, commit worklog seul, échec rapporté | `dev.md` étape 7.8 |
+| Étape 7.9 : rapport URL/fiche/discussion/scores/preuves/réserves | `dev.md` étape 7.9 |
+| Règles finales : aucun merge/force/no-verify, go borné | `dev.md` règles non négociables |
+| Règles finales : aucun mode dégradé, niveau/empreinte/ronde | `dev.md` règles non négociables |
+| Règles finales : cas D non arbitré, scope unique/HANDOFF | `dev.md` règles non négociables |
+| Règles finales : autres skills inchangés, aucun secret | `dev.md` règles non négociables |
+| Restitution : résultat d'abord et contrat de style | `dev.md` Restitution |
+| Configuration : lecture du cockpit et expansion absolue/relative/`~` | `aic-dev-probe.sh`, `aic-dev-debate-loop.sh` |
+| Configuration : distinction arguments absents / vides | `aic-dev-probe.sh`, `aic-dev-debate-loop.sh`, annexe « État » |
+| Configuration : budget, délai et arguments rechargés entre shells | `aic-dev-debate-loop.sh` |
+| Configuration : contrat complet du fichier `.run` et `.run.d/` | annexe « État du run » |
+| Précondition 5 : vraie sonde des deux agents, code 40 et remédiation | `aic-dev-probe.sh`, `dev.md` précondition 5 |
+| Étape 5.1 : contenu de `question.md`, A6, conventions, delta figé | annexe « Question et contexte » |
+| Étape 5.1 : quatre blocs obligatoires de `context.md` | annexe « Question et contexte » |
+| Étape 5.1 : format commande/code/sortie brute non tronquée | annexe « Question et contexte » |
+| Étape 5.1 : diff complet, plafond 120 000, aucun résumé | annexe « Question et contexte » |
+| Étape 5.1 : scan secrets diff puis fichiers entiers, aucun affichage | annexe « Question et contexte » |
+| Étape 5.2 : `new`, contrat 1, `--max-iterations`, erreur code 2 | annexe « Création et boucle » |
+| Étape 5.3 : tour unique, status après chaque tour, arrêt au renvoi | `aic-dev-debate-loop.sh` |
+| Étape 5.3 : premier agent/reprise, issue précédente et état durable | `aic-dev-debate-loop.sh`, annexe « Création et boucle » |
+| Étape 5.3 : timeout partout, budget par run, plafond par discussion | `aic-dev-debate-loop.sh`, annexe « Création et boucle » |
+| Étape 5.4 / 6 : issue lue par `.outcome`, jamais code de `run` | `dev.md` étapes 5-6, annexe « Création et boucle » |
+| Étape 6 : matrice exhaustive des issues et contrôles du consensus | `dev.md` étape 6, annexe « Création et boucle » |
+| Étape 6 : décision automatique littérale, désaccord A bloquant | annexe « Création et boucle » |
+| Ronde de preuve : preuve sans delta, scan, `arbitrate`, un rejeu | annexe « Ronde de preuve » |
+| Ronde de correction : admissibilité, une seule ronde, `round=1` | annexe « Ronde de correction » |
+| Ronde de correction : gate, empreinte pending, quatre blocs rejoués | annexe « Ronde de correction » |
+| Ronde de correction : `add-context`, `CONTEXT`, aucun tour avant dépôt | annexe « Ronde de correction » |
+| Ronde de correction : refus, second renvoi, plafond | annexe « Ronde de correction » |
+| Correction après clôture : nouvelle discussion/passe, niveau plancher | annexe « Ronde de correction » |
+| Étape 7.2 : preuve d'abord hors dépôt, champs et corps littéral | `dev.md` étape 7.2 |
+| Étape 7.2 : scan, copie nommée, discussion complète et indexation | `aic-dev-export-evidence.sh` |
+| Étape 8 : liste fermée des cas D | annexe « Cas D » |
+| Étape 8 : aucun changement dépôt, dossier et blocked hors dépôt | annexe « Cas D » |
+| Étape 8 : contenu de décision, une question, discussion garée | annexe « Cas D » |
+| Lot : ordre, isolation, dépendantes | annexe « Lot » |
+| Reprise : contexte, base figée, réponse obligatoire, archivage | annexe « Reprise » points 1-4 |
+| Reprise : restage complet et branchement par cause | annexe « Reprise » point 5 |
+| Reprise : agent indisponible, arbitrage, budget, delta modifié | annexe « Reprise » point 5 |
