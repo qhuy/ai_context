@@ -1,0 +1,11 @@
+# Worklog — core/aic-shell-repo-code-presence
+
+## 2026-10-04 — création
+- Capacité créée pour `workflow/aic-dev-skill` (précondition 8, cas D de non-régression) ; recherche de
+  réutilisation et critère mesuré consignés dans la fiche (Décisions).
+- Passe adverse Codex 1 : chemins non ASCII échappés par `git ls-files` sans `-z` ⇒ lecture en `-z`.
+- Passe adverse Codex 2 : chemin contenant un saut de ligne découpé ⇒ `unknown` ; trace de réutilisation
+  exigée par `.ai/review/common.md` ⇒ cette fiche de capacité.
+- Troisième passe adverse Codex (`blocked`, un constat prouvé) : un fichier caché à la racine
+  (`.application.py`) était traité comme un dossier d'outillage. L'exclusion porte désormais sur les
+  chemins sous un dossier caché de premier niveau seulement ; test ajouté.

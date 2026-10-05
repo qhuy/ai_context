@@ -528,3 +528,6 @@
 ## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
 
 `docs/variables.md` documente `debate.timeout_seconds`, `debate.grid_version` et `AI_CONTEXT_DEBATE_TIMEOUT` / `AI_CONTEXT_DEBATE_GRID_VERSION` ; aucune question Copier ajoutée, `copier.yml` inchangé.
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `docs/variables.md` : `debate.grid_version` par défaut 3, note sur `quality.full_test_cmd` exigée par `aic-dev` sur un dépôt de code.

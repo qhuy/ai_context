@@ -9,6 +9,7 @@ Fiches canoniques de ce scope.
 - [Revue par l'IA adverse avec repli](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `done` · `feature`
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
 - [Lire un scalaire du frontmatter d'une fiche (capacité aic-shell)](aic-shell-frontmatter-scalar.md) — `aic-shell-frontmatter-scalar` · `done` · `contract`
+- [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `active` · `contract`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `done` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
 - [Synchronisation dogfooding du runtime ai_context](dogfood-runtime-sync.md) — `dogfood-runtime-sync` · `done` · `feature`

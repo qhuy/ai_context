@@ -61,7 +61,7 @@ Le skill `aic-dev` (`.ai/workflows/dev.md`) pilote un cockpit AI Debate externe 
 | `debate.claude_args` | absent | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | Idem pour `claude` (variable du cockpit : `AI_DEBATE_CLAUDE_ARGS`). |
 | `debate.max_turns` | `10` | — | Budget de tours **par run** (`run --max-turns`) ; chaque reprise repart d'un budget plein. Valeur non numérique ou nulle : 10. |
 | `debate.timeout_seconds` | `900` | `AI_CONTEXT_DEBATE_TIMEOUT` | Délai par tour (`run --timeout-seconds`), passé à tout `run`, reprises comprises. Le délai par défaut du cockpit (120 s) est trop court pour un vrai tour de revue, et la sonde ne le mesure pas. Valeur non numérique ou nulle : 900. |
-| `debate.grid_version` | `2` | `AI_CONTEXT_DEBATE_GRID_VERSION` | Version de la grille de décision du cockpit (`new --grid`). Valeur non numérique ou nulle : 2. |
+| `debate.grid_version` | `3` | `AI_CONTEXT_DEBATE_GRID_VERSION` | Version de la grille de décision du cockpit (`new --grid`). Valeur non numérique ou nulle : 3. La v3 du cockpit porte la liste D de `dev.md` ; un cockpit sans `grids/v3.md` fait proposer la session. |
 | `delivery.pr_create_cmd` | absent | — | Commande qui ouvre la PR, exécutée par `bash -c` depuis le worktree du run avec `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE` et `AIC_PR_BODY_FILE`. Le template ne suppose aucun hébergeur : sans cette clé, la branche est poussée, le fichier de description est préparé et l'ouverture reste humaine. |
 
 Exemple pour GitHub, à poser dans `.ai/project/config.yml` (entre guillemets simples) :
@@ -72,12 +72,14 @@ debate:
   codex_args: "-m <modèle>"
   max_turns: 10
   timeout_seconds: 900
-  grid_version: 2
+  grid_version: 3
 delivery:
   pr_create_cmd: 'gh pr create --base "$AIC_PR_BASE" --head "$AIC_PR_BRANCH" --title "$AIC_PR_TITLE" --body-file "$AIC_PR_BODY_FILE"'
 ```
 
 `bash .ai/scripts/aic.sh dev` affiche ces valeurs et leur origine, lit la version de contrat du cockpit, et ne lance rien d'autre.
+
+Sur un dépôt qui contient du code (champ `code=present` des lignes `BASELINE: skipped`), `aic-dev` exige aussi `quality.full_test_cmd` : sans elle, la proposition dit `en session (raison : commande de suite complète absente)` et `aic.sh dev` le signale (ligne `- non-régression`, déterminée par `check-baseline-regression.sh --plan`, qui n'exécute rien). Un dépôt documentaire garde le comportement antérieur.
 
 ## Configuration de la recherche documentaire
 

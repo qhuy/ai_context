@@ -274,3 +274,6 @@ HANDOFF
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `revue <niveau> (raisons)` (estimée avant delta, calculée ensuite par `review-level.sh`, jamais abaissée). Le préfixe `Exécution : aic-dev (autonome → PR par fiche)` du nudge est inchangé.
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `.ai/agent/initiative-contract.md` (et miroir template) : raison de session ajoutée à la ligne `Exécution` — « commande de suite complète absente » sur un dépôt qui contient du code (précondition 8 de `dev.md`).

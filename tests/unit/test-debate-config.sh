@@ -139,7 +139,7 @@ for case_value in "|900" "abc|900" "0|900" "-3|900" "1200|1200"; do
 done
 check "AI_CONTEXT_DEBATE_TIMEOUT l'emporte sur le fichier" "300" \
   "$(AI_CONTEXT_DEBATE_TIMEOUT=300 bash -c '. "$1/.ai/scripts/_lib.sh"; debate_timeout_seconds "$2"' _ "$source_root" "$tmp/timeout")"
-for case_value in "|2" "abc|2" "0|2" "3|3"; do
+for case_value in "|3" "abc|3" "0|3" "2|2"; do
   value="${case_value%%|*}"
   expected="${case_value##*|}"
   d="$tmp/grid"
@@ -206,7 +206,7 @@ MD
 echo "[3/5] route aic.sh dev"
 dv="$tmp/dev"
 mkdir -p "$dv/.ai/scripts" "$dv/.ai/project" "$tmp/cockpit/bin"
-for script in _lib.sh _vcs.sh aic.sh; do
+for script in _lib.sh _vcs.sh aic.sh check-baseline-regression.sh; do
   cp "$source_root/.ai/scripts/$script" "$dv/.ai/scripts/$script"
 done
 printf 'docs_root: ".docs"\n' > "$dv/.ai/config.yml"
@@ -222,8 +222,11 @@ fi
 exit 99
 SH
 chmod +x "$fake"
+mkdir -p "$tmp/cockpit/.ai-debate/grids"
+printf '# Grille v3\n' > "$tmp/cockpit/.ai-debate/grids/v3.md"
 
 run_dev() { ( cd "$dv" && bash .ai/scripts/aic.sh dev "$@" ); }
+unset AI_CONTEXT_FULL_TEST_CMD
 
 rc=0; out="$(run_dev)" || rc=$?
 check "sans cockpit : code 0" "0" "$rc"
@@ -242,9 +245,31 @@ contains "proposable" "proposable si la fiche est prête" "$out"
 contains "arguments d'agent affichés" "- debate.codex_args : -m mon-modele (.ai/project/config.yml)" "$out"
 contains "budget affiché" "- debate.max_turns : 6" "$out"
 contains "délai par tour affiché (défaut 900)" "- debate.timeout_seconds : 900 (non configuré, défaut 900, délai par tour)" "$out"
-contains "version de grille affichée (défaut 2)" "- debate.grid_version : 2 (non configuré, défaut 2)" "$out"
+contains "version de grille affichée (défaut 3)" "- debate.grid_version : 3 (non configuré, défaut 3)" "$out"
 contains "commande de PR affichée" "- delivery.pr_create_cmd : mon-outil pr" "$out"
 check "seul contract-version a été lancé" "contract-version" "$(cat "$tmp/cockpit/bin/calls.log")"
+mv "$tmp/cockpit/.ai-debate/grids/v3.md" "$tmp/cockpit/.ai-debate/grids/v3.md.off"
+out="$(run_dev)"
+contains "grille par défaut absente du cockpit : en session" "en session (raison : grille v3 absente du cockpit)" "$out"
+contains "grille par défaut absente du cockpit : signalée" "ATTENTION : grille .ai-debate/grids/v3.md absente" "$out"
+mv "$tmp/cockpit/.ai-debate/grids/v3.md.off" "$tmp/cockpit/.ai-debate/grids/v3.md"
+out="$(run_dev)"
+contains "non-régression : dépôt documentaire sans suite, toléré" "- non-régression : non vérifiée, dépôt documentaire (BASELINE: skipped reason=quality.full_test_cmd-absent code=absent)" "$out"
+
+# Précondition 8 de dev.md : dépôt qui contient du code sans suite complète => session.
+mkdir -p "$dv/src"; printf 'export const x = 1;\n' > "$dv/src/x.ts"
+git -C "$dv" add src/x.ts
+git -C "$dv" -c user.email=t@example.com -c user.name=t commit -qm code
+out="$(run_dev)"
+contains "dépôt de code sans suite complète : en session" "en session (raison : commande de suite complète absente)" "$out"
+contains "dépôt de code sans suite complète : signalé" "- non-régression : ATTENTION : BASELINE: skipped reason=quality.full_test_cmd-absent code=present (dépôt qui contient du code)" "$out"
+lacks "dépôt de code sans suite complète : pas proposable" "proposable si la fiche est prête" "$out"
+out="$(AI_CONTEXT_FULL_TEST_CMD='true' run_dev)"
+contains "dépôt de code avec suite complète : non-régression planifiée" "- non-régression : OK (BASELINE: planned base=" "$out"
+contains "dépôt de code avec suite complète : proposable" "proposable si la fiche est prête" "$out"
+git -C "$dv" rm -q --cached src/x.ts; rm -rf "$dv/src"
+out="$(run_dev)"
+contains "code retiré de l'index : de nouveau documentaire" "code=absent" "$out"
 
 rc=0; out="$(FAKE_CONTRACT='ai-debate-contract 2' run_dev)" || rc=$?
 check "contrat incompatible : code 0" "0" "$rc"

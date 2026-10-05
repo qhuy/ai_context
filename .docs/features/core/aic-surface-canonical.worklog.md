@@ -453,3 +453,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
 
 `aic.sh dev` affiche deux lignes de plus (`debate.timeout_seconds`, `debate.grid_version`) et rappelle que la sonde ne mesure pas un vrai tour. Aucune route ajoutée ou modifiée ; manifeste de surface inchangé.
+
+## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
+- `workflow/aic-dev-skill` : `aic.sh` (et miroir template) : la route `dev` affiche une ligne « non-régression » (`check-baseline-regression.sh --plan`, n'exécute rien) et la grille par défaut 3 ; surface des routes inchangée.
+- `workflow/aic-dev-skill` : la route `dev` vérifie aussi la présence de la grille choisie dans le cockpit (`grids/v<N>.md`).
