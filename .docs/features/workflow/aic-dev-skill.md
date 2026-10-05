@@ -15,12 +15,23 @@ depends_on:
 touches:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
+  - .ai/workflows/dev-annexe.md
+  - template/.ai/workflows/dev-annexe.md.jinja
+  - .ai/scripts/aic-dev-probe.sh
+  - template/.ai/scripts/aic-dev-probe.sh.jinja
+  - .ai/scripts/aic-dev-debate-loop.sh
+  - template/.ai/scripts/aic-dev-debate-loop.sh.jinja
+  - .ai/scripts/aic-dev-export-evidence.sh
+  - template/.ai/scripts/aic-dev-export-evidence.sh.jinja
   - .claude/skills/aic-dev/**
   - .agents/skills/aic-dev/**
   - template/.claude/skills/aic-dev/**
   - template/.agents/skills/aic-dev/**
   - tests/unit/test-debate-config.sh
   - tests/unit/test-aic-dev-workflow-contract.sh
+  - tests/unit/test-aic-dev-probe.sh
+  - tests/unit/test-aic-dev-debate-loop.sh
+  - tests/unit/test-aic-dev-export-evidence.sh
   - docs/variables.md
 touches_shared:
   - .ai/scripts/check-baseline-regression.sh
@@ -73,9 +84,9 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "révision du 2026-10-05 : plafond par discussion (debate.max_iterations, new --max-iterations) et ronde de correction dans la même discussion (add-context) ; exception « fiches ignorées » de --reuse nommée ; PR ouverte"
+  step: "allègement A2 du 2026-10-05 : parcours nominal sous 200 lignes, annexe conditionnelle, sonde/boucle/export extraits et testés ; gate finale à exécuter"
   blockers: []
-  resume_hint: "relire la PR feat/ronde-de-correction-meme-discussion ; la mesurer au prochain run réel d'aic-dev (une ronde de correction attendue dans une seule discussion)"
+  resume_hint: "rejouer la gate complète, puis mesurer le prochain run réel d'aic-dev avec les trois scripts extraits"
   updated: 2026-10-05
 ---
 
@@ -158,6 +169,8 @@ avec son contexte et ses preuves à un seul endroit.
 - **Absent ≠ explicitement vide** : `project_config_has` distingue clé absente et clé définie vide ; vide explicite ⇒ option passée vide au cockpit (opt-out de ses variables `AI_DEBATE_*_ARGS`). Le premier fichier de config qui déclare une clé l'emporte, vide compris.
 - **Précondition ajoutée** : la fiche doit exister dans la base d'intégration (`git cat-file -e`), sans quoi le worktree ne la contiendrait pas. **Pas de mode dégradé** à un seul agent dans cette version (le cadrage de référence prévoyait `--degraded-review=allow`, hors périmètre ici).
 - **Route `aic.sh dev`** : classée `stable` (11 routes), lecture seule, code 0 ; seule commande externe lancée : `ai-debate contract-version`. Elle ne vérifie ni la fiche ni la sonde (propres à chaque run).
+- **Allègement du workflow sans perte de règle** : `dev.md` conserve le parcours nominal et route les chemins conditionnels vers `dev-annexe.md`. L'annexe porte une table atomique de conservation et de déplacement de toutes les règles de l'ancienne version. La sonde, la boucle tour par tour et l'export des preuves deviennent trois commandes testables ; le workflow ne recopie plus leurs blocs bash.
+- **Recherche de réutilisation pour les trois scripts** (`.ai/rules/utility-reuse.md`) : `features-search.sh` sur « sonde agents ai-debate probe-only bash », « boucle débat tour par tour status json » et « export preuve revue discussion ai-debate » n'a trouvé aucun fournisseur ; `docs-search.sh` n'a trouvé que cette fiche et son worklog pour la sonde et la boucle, rien pour l'export ; `rg` ciblé dans `.ai/scripts`, `template/.ai/scripts` et `tests/unit` n'a trouvé aucune implémentation réutilisable. Choix **créer** sous la racine canonique `aic-shell` (`.ai/project/utility-roots.json` → `.ai/scripts`) tout en réutilisant `project_config_scalar`, `project_config_has`, `debate_max_turns`, `debate_timeout_seconds` et `AI_CONTEXT_FEATURES_DIR` de `_lib.sh`. Les miroirs Jinja restent de distribution, jamais une seconde implémentation.
 
 ## Comportement attendu
 
@@ -337,8 +350,21 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   `--codex-args ""` / `--claude-args ""` transmis (le cockpit désactive ses variables).
 - Contrat de PR : lien de la discussion (et de son export versionné), scores et version de grille, risk ledger,
   preuves (commandes), section « À vérifier avant merge » (cases à cocher), section « Régressions hors cadrage ».
+- Complément A1 : reprendre les lignes `CO-OWNER-UNTRACED:` du dernier contrôle
+  de fraîcheur du delta livré sous « Fiches co-propriétaires non tracées, à
+  confirmer », avec la consigne de vérifier les comportements de ces fiches.
+  Conserver stdout, stderr et le code de retour ; sans ligne, aucune rubrique
+  ni mention vide. L'étape 7 assemble la description ; le script d'export
+  conserve sa responsabilité de copie/indexation des preuves.
 
 ## Validation
+
+- `test-aic-dev-workflow-contract.sh` vérifie la reprise des lignes stables,
+  le titre de confirmation et l'absence de rubrique vide dans `dev.md`, son
+  miroir et les quatre workflows d'`aic-ship`. Limite locale du complément :
+  `.agents/skills/aic-ship/workflow.md` protégé en lecture seule ; patch préparé
+  dans `quality/doc-freshness/aic-ship-agents.patch`, validation réelle signalée
+  rouge jusqu'à application par le mainteneur.
 
 - Smoke : skill présent dans les deux arbres, `name: aic-dev`, workflow `dev.md` listé, route `aic.sh dev`
   (manifeste de surface) ; parité ; drift ; budget du reminder.
@@ -355,6 +381,7 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   arrêt au renvoi du juge, `add-context` dans la ronde de correction, plafond = cas D « budget de tours
   épuisé », `round=` à la reprise, exception « fiches ignorées » dans dev.md, les quatre workflows
   `aic-ship` et l'aide du script).
+- Allègement A2 du 2026-10-05 : `test-aic-dev-probe.sh` vérifie arguments présents/vides, propagation du code 40 et refus sans cockpit ; `test-aic-dev-debate-loop.sh` vérifie deux tours, renvoi du juge, délai, état `prev_outcome` et status illisible ; `test-aic-dev-export-evidence.sh` vérifie copie/indexation, secret bloquant avant copie et paire discussion/id obligatoire ; `test-aic-dev-workflow-contract.sh` vérifie la limite de 200 lignes, le routage, les décisions 13 à 17, les miroirs et la table complète de conservation/déplacement.
 - Dogfood : un run réel d'`aic-dev` sur une fiche témoin d'`ai_debate`, jusqu'à la PR.
 
 ## Droits / accès
@@ -396,6 +423,7 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 
 ## Historique / décisions
 
+- 2026-10-05 : allègement A2 de `dev.md` (341 lignes, 57 752 octets avant) : procédure nominale courte, annexe chargée à la demande, trois blocs bash extraits en scripts et tests dédiés ; aucun changement de règle attendu.
 - 2026-10-05 : révision (cadrage bob-cadrage, décision 16) : `debate.max_iterations` et `new
   --max-iterations`, débat tour par tour arrêté au renvoi du juge, ronde de correction dans la même
   discussion par `add-context`, exception « fiches ignorées » de `--reuse` nommée.

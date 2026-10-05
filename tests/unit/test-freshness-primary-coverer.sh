@@ -7,7 +7,7 @@
 # est BLOQUANT.
 #   - exact-primaire unique documenté → PASS (glob secondaire = advisory) ;
 #   - 0 coverer documenté → BLOCK (moat préservé) ;
-#   - tie exact 1/N documenté → BLOCK ; N/N documenté → PASS ;
+#   - tie exact 1/N documenté → PASS ; 0/N documenté → BLOCK ;
 #   - dispatcher reclassé (secondaires en touches_shared) → seul l'owner exact bloque ;
 #   - glob SEUL (aucun concurrent à son rang), 0 doc → BLOCK (moat préservé
 #     même pour un tier 1 : un fichier couvert par une seule fiche, même via
@@ -66,14 +66,41 @@ printf 'edit\n' > src/shared.ts; docedit owner; git add src/shared.ts .docs/feat
 git reset -q; git checkout -q -- .; printf 'edit2\n' > src/shared.ts; git add src/shared.ts
 [[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "code couvert sans aucune doc devrait bloquer (moat)"; }
 
-# Cas tie exact : 1/2 documenté → BLOCK ; 2/2 → PASS.
+# Cas tie exact : 1/2 documenté suffit au rang primaire ; 0/2 bloque.
 git reset -q; git checkout -q -- . 2>/dev/null; rm -f .docs/features/back/broad.md .docs/features/back/broad.worklog.md
 mkfeat owner '[src/shared.ts]'; mkfeat tieval '[src/shared.ts]'
 git add -A; git commit -qm seed2
 printf 'edit3\n' > src/shared.ts; docedit owner; git add src/shared.ts .docs/features/back/owner.worklog.md
-[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait bloquer"; }
-docedit tieval; git add .docs/features/back/tieval.worklog.md
+[[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer"; }
+mkdir -p .ai/project
+printf 'freshness:\n  shared_exact_policy: all\n' > .ai/project/config.yml
+[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "politique all : tie exact 1/2 documenté devrait bloquer"; }
+rm .ai/project/config.yml
+[[ "$(run --worktree --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer en worktree"; }
+git commit -qm "fix: documenter une fiche primaire"
+[[ "$(run --base=HEAD~1 --head=HEAD --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 1/2 documenté devrait passer en diff"; }
+printf 'edit3-both\n' > src/shared.ts
+docedit owner; docedit tieval
+git add src/shared.ts .docs/features/back/owner.worklog.md .docs/features/back/tieval.worklog.md
 [[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie exact 2/2 documenté devrait passer"; }
+if grep -qF 'CO-OWNER-UNTRACED:' "$tmp/out"; then fail "tie exact 2/2 ne devrait signaler aucune fiche"; fi
+
+# Cas dossier partagé : une fiche au rang maximal suffit ; aucune bloque.
+git reset -q; git checkout -q -- .
+mkfeat owner '[src/]'; mkfeat tieval '[src/]'
+git add -A; git commit -qm seed-directory
+printf 'directory-edit\n' > src/shared.ts; git add src/shared.ts
+[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "tie dossier 0/2 devrait bloquer"; }
+docedit owner; git add .docs/features/back/owner.worklog.md
+[[ "$(run --staged --strict)" == 0 ]] || { cat "$tmp/out"; fail "tie dossier 1/2 devrait passer"; }
+
+# Une doc secondaire ne satisfait pas le rang primaire exact.
+git reset -q; git checkout -q -- .
+mkfeat owner '[src/shared.ts]'; mkfeat tieval '[src/]'
+git add -A; git commit -qm seed-secondary
+printf 'secondary-edit\n' > src/shared.ts; docedit tieval
+git add src/shared.ts .docs/features/back/tieval.worklog.md
+[[ "$(run --staged --strict)" == 1 ]] || { cat "$tmp/out"; fail "doc secondaire seule ne devrait pas satisfaire le primaire"; }
 
 # Cas dispatcher reclassé : tieval en touches_shared → seul owner exact bloque.
 git reset -q; git checkout -q -- . 2>/dev/null

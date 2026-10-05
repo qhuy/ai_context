@@ -1,0 +1,27 @@
+═══ check-feature-freshness (staged) ═══
+  Features couvertes par du code staged sans fiche/worklog staged :
+    - workflow/intentional-skills (.docs/features/workflow/intentional-skills.md) ← .agents/skills/aic-ship/workflow.md
+    - core/aic-shell-frontmatter-scalar (.docs/features/core/aic-shell-frontmatter-scalar.md) ← .ai/scripts/_lib.sh
+    - core/aic-shell-repo-code-presence (.docs/features/core/aic-shell-repo-code-presence.md) ← .ai/scripts/_lib.sh
+    - core/feature-index-cache (.docs/features/core/feature-index-cache.md) ← .ai/scripts/_lib.sh
+    - core/aic-surface-canonical (.docs/features/core/aic-surface-canonical.md) ← .ai/scripts/aic.sh
+    - quality/review-evidence-gate (.docs/features/quality/review-evidence-gate.md) ← .ai/scripts/check-baseline-regression.sh
+    - workflow/aic-dev-skill (.docs/features/workflow/aic-dev-skill.md) ← .ai/workflows/dev.md
+    - workflow/intentional-skills (.docs/features/workflow/intentional-skills.md) ← .claude/skills/aic-ship/workflow.md
+    - core/template-engine (.docs/features/core/template-engine.md) ← docs/variables.md
+    - workflow/aic-dev-skill (.docs/features/workflow/aic-dev-skill.md) ← docs/variables.md
+    - workflow/intentional-skills (.docs/features/workflow/intentional-skills.md) ← template/.agents/skills/aic-ship/workflow.md.jinja
+    - core/feature-index-cache (.docs/features/core/feature-index-cache.md) ← template/.ai/scripts/_lib.sh.jinja
+    - core/aic-surface-canonical (.docs/features/core/aic-surface-canonical.md) ← template/.ai/scripts/aic.sh.jinja
+    - quality/review-evidence-gate (.docs/features/quality/review-evidence-gate.md) ← template/.ai/scripts/check-baseline-regression.sh.jinja
+    - workflow/aic-dev-skill (.docs/features/workflow/aic-dev-skill.md) ← template/.ai/workflows/dev.md.jinja
+    - workflow/intentional-skills (.docs/features/workflow/intentional-skills.md) ← template/.claude/skills/aic-ship/workflow.md.jinja
+    - workflow/aic-dev-skill (.docs/features/workflow/aic-dev-skill.md) ← tests/unit/test-aic-dev-workflow-contract.sh
+    - workflow/aic-dev-skill (.docs/features/workflow/aic-dev-skill.md) ← tests/unit/test-debate-config.sh
+
+  Remède : tracer (fiche ou worklog) CHAQUE feature listée, pas une seule
+  par fichier ; OU, si une feature listée ne te couvre pas exactement,
+  revendiquer le fichier en touches: (pas touches_shared:) exact sur ta
+  propre fiche — touches_shared: exempte ta fiche mais ne désarme pas les autres.
+
+❌ FAIL (--strict)

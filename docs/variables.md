@@ -50,6 +50,34 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 
 Les variables `AI_CONTEXT_DOCS_ROOT`, `AI_CONTEXT_FEATURES_DIR` et `AI_CONTEXT_SCHEMA_FILE` sont initialisées par `_lib.sh` et héritées par les scripts qui le sourcent. Les autres variables sont lues directement par les scripts indiqués.
 
+## Configuration de la fraîcheur documentaire
+
+`freshness.shared_exact_policy` est lue par `freshness_shared_exact_policy`
+dans `_lib.sh`, via `project_config_has` et `project_config_scalar` :
+`.ai/project/config.yml` est prioritaire sur `.ai/config.yml`.
+
+| Clé | Défaut | Valeurs et effet |
+|---|---|---|
+| `freshness.shared_exact_policy` | `primary` | `primary` : pour des propriétaires exacts ou dossiers ex æquo au rang le plus précis, une fiche ou un worklog tracé suffit par fichier. Chaque autre fiche est signalée sans bloquer, même en `--strict`. `all` : chaque fiche de ce rang doit être tracée ; le cas « une sur deux » bloque en `--strict`. Une valeur déclarée mais illisible, y compris vide, est une erreur explicite, jamais un repli sur le défaut. |
+
+Un dépôt client qui veut garder l'ancienne garantie pose `all` :
+
+```yaml
+freshness:
+  shared_exact_policy: all
+```
+
+En `primary`, le contrôle écrit sur stderr une consigne humaine et une ligne
+stable `CO-OWNER-UNTRACED: <fichier> <scope/id>` par fiche non tracée et par fichier.
+Les modes staged, worktree, base/head et fiches hors VCS partagent cette règle.
+Une fiche unique reste obligatoire, même par glob, dans les deux politiques ;
+les globs multiples strictement ex æquo restent non bloquants. Le contrôle
+historique par dates de commits ne change pas.
+
+`aic-ship` et la description de PR d'`aic-dev` reprennent ces lignes sous
+« Fiches co-propriétaires non tracées, à confirmer ». Si aucune ligne n'est
+émise, aucune rubrique ni mention vide n'est écrite.
+
 ## Configuration des contrôles de livraison
 
 Les clés suivantes sont optionnelles et se lisent dans `.ai/project/config.yml` en priorité, puis dans `.ai/config.yml`.

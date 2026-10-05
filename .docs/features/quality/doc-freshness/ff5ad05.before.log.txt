@@ -1,0 +1,24 @@
+═══ check-feature-freshness (staged) ═══
+  Features couvertes par du code staged sans fiche/worklog staged :
+    - core/dogfood-runtime-sync (.docs/features/core/dogfood-runtime-sync.md) ← .ai/project/config.yml
+    - workflow/aic-release (.docs/features/workflow/aic-release.md) ← .ai/scripts/aic-release.sh
+    - quality/agent-config-validation (.docs/features/quality/agent-config-validation.md) ← .github/workflows/ai-context-check.yml
+    - quality/ci-guard (.docs/features/quality/ci-guard.md) ← .github/workflows/ai-context-check.yml
+    - quality/ci-windows-yq-install (.docs/features/quality/ci-windows-yq-install.md) ← .github/workflows/ai-context-check.yml
+    - quality/doc-freshness (.docs/features/quality/doc-freshness.md) ← .github/workflows/ai-context-check.yml
+    - quality/read-only-checks-contract (.docs/features/quality/read-only-checks-contract.md) ← .github/workflows/ai-context-check.yml
+    - quality/ci-guard (.docs/features/quality/ci-guard.md) ← .github/workflows/template-smoke-test.yml
+    - quality/ci-windows-yq-install (.docs/features/quality/ci-windows-yq-install.md) ← .github/workflows/template-smoke-test.yml
+    - core/aic-surface-canonical (.docs/features/core/aic-surface-canonical.md) ← CONTRIBUTING.md
+    - quality/gate-rapide (.docs/features/quality/gate-rapide.md) ← tests/run-unit-tests.sh
+    - core/feature-index-cache (.docs/features/core/feature-index-cache.md) ← tests/smoke-test.sh
+    - quality/smoke-test (.docs/features/quality/smoke-test.md) ← tests/smoke-test.sh
+    - quality/review-evidence-gate (.docs/features/quality/review-evidence-gate.md) ← tests/unit/test-check-baseline-regression.sh
+    - quality/gate-rapide (.docs/features/quality/gate-rapide.md) ← tests/unit/test-run-unit-tests.sh
+
+  Remède : tracer (fiche ou worklog) CHAQUE feature listée, pas une seule
+  par fichier ; OU, si une feature listée ne te couvre pas exactement,
+  revendiquer le fichier en touches: (pas touches_shared:) exact sur ta
+  propre fiche — touches_shared: exempte ta fiche mais ne désarme pas les autres.
+
+❌ FAIL (--strict)

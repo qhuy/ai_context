@@ -272,3 +272,15 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : workflow d'`aic-ship` (étape 5, quatre copies) : exception « fiches ignorées » de `--reuse` nommée. Contrat du skill inchangé.
+
+## 2026-10-05 — Complément A1 : signal de co-propriété dans aic-ship
+
+- HANDOFF depuis `quality/doc-freshness`, explicitement demandé : les lignes
+  `CO-OWNER-UNTRACED:` sont conservées dans le verdict et la description de PR
+  sous « Fiches co-propriétaires non tracées, à confirmer », sans rubrique vide.
+- L'avertissement reste non bloquant, même en strict. Toute modification du
+  delta exige une nouvelle capture, sans masquer le code retour du contrôle.
+- Copie Claude et deux miroirs template modifiés. La copie runtime `.agents`
+  est protégée en lecture seule ; son patch exact est livré dans
+  `quality/doc-freshness/aic-ship-agents.patch`. Gate réelle et limite consignées
+  dans le rapport de ce complément ; aucune validation verte fabriquée.

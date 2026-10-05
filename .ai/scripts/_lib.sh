@@ -1498,6 +1498,23 @@ project_config_list() {
   return 0
 }
 
+# freshness_shared_exact_policy [root] — politique des propriétaires exacts ou
+# dossiers ex æquo. Absente : primary ; déclarée mais illisible : erreur explicite.
+freshness_shared_exact_policy() {
+  local root="${1:-.}" value
+  if ! project_config_has freshness shared_exact_policy "" "$root"; then
+    printf 'primary\n'
+    return 0
+  fi
+  value="$(project_config_scalar freshness shared_exact_policy "" "$root")"
+  case "$value" in
+    primary|all) printf '%s\n' "$value" ;;
+    *)
+      printf 'freshness.shared_exact_policy illisible : « %s » (primary ou all attendu)\n' "$value" >&2
+      return 1 ;;
+  esac
+}
+
 # debate_max_turns [root] — budget de tours du débat d'aic-dev : `debate.max_turns`
 # (entier strictement positif), sinon 10.
 debate_max_turns() {

@@ -66,6 +66,8 @@ done
 
 strict=0
 [[ "$mode" == "--strict" ]] && strict=1
+# Valider même sans delta ni index : une clé invalide ne doit jamais passer.
+shared_exact_policy="$(freshness_shared_exact_policy "$repo_root")" || exit 1
 
 if [[ -n "${_AI_CONTEXT_FEATURE_INDEX_FILE:-}" \
   && -f "$_AI_CONTEXT_FEATURE_INDEX_FILE" ]]; then
@@ -152,84 +154,92 @@ staged_has_doc_for_feature() {
   return 1
 }
 
-# blocking_coverers <rel> — contrat (a'') : parmi les coverers DIRECTS (touches:)
-# d'un fichier, seul le rang de spécificité le plus élevé est BLOQUANT.
-#   - primaire unique (tier 3 exact, tier 2 dossier, OU tier 1 glob sans
-#     concurrent à son rang) → lui seul doit être documenté. Un glob qui gagne
-#     seul (aucun autre coverer à la même spécificité) préserve le moat :
-#     0 doc sur un fichier couvert par une seule fiche, même via glob, bloque
-#     toujours (cf. `core/sample` dans `test-stop-turn-doc-gate.sh`) ;
-#   - tie de rang (ex-aequo, ≥2 coverers à la spécificité maximale, quel que
-#     soit le tier) :
-#       * tier 2 ou 3 → tous les ex-aequo bloquent (bloque tant que non
-#         documentés ou reclassés en touches_shared) — comportement inchangé ;
-#       * tier 1 (plusieurs globs strictement identiques en spécificité,
-#         aucun coverer plus précis) → advisory, aucun ne bloque. Avant ce
-#         correctif, ce cas faisait des globs larges ex-aequo tous bloquants
-#         d'un coup (constat consommateur `fxp.accesscontrol` : plusieurs
-#         fiches déclarant le même glob d'infra partagée, `dix-sept fiches
-#         sans rapport` sur deux fichiers ; cf. `quality/gate-strict-perimeter`).
-#         Le contournement « revendiquer le fichier en `touches:` exact »
-#         reste disponible pour qui veut créer volontairement un coverer
-#         bloquant unique ;
-#   - 0 coverer direct → rien (orphelin traité ailleurs).
-# Tue la cascade sur l'infra partagée sans rendre muet le vrai co-ownership,
-# ET sans désarmer le moat du cas courant (un seul glob, un seul propriétaire)
-# (audit D + arbitrage Codex). Spécificité = _score_touch_pattern (tier,
-# prefix_len, wildcards). Émet scope\tid\tfeature_path du rang max (rien si ce
-# rang max est tier 1 ET qu'il y a ≥2 ex-aequo à ce rang).
+# blocking_coverers <rel> [docs] — seul le rang direct le plus précis compte.
+# Un propriétaire unique exige sa doc, même via glob. Plusieurs globs ex-aequo
+# restent advisory. Pour des ex-aequo exacts ou dossiers, une fiche/worklog du
+# rang primaire suffit : les métadonnées ne disent pas quelle portion du fichier
+# partagé a changé. Une doc secondaire ou touches_shared ne satisfait pas ce rang.
+# Sans argument docs, émet tous les candidats primaires (scope, id, chemin).
+# Avec docs et primary, émet les candidats seulement si aucun primaire n'est
+# documenté ; sinon avertit sur stderr pour chacun des autres propriétaires.
+# Avec all, chaque candidat reste obligatoire, sans cet avertissement.
 blocking_coverers() {
   local rel="$1"
   local stderr_tmp
   stderr_tmp=$(mktemp 2>/dev/null || echo "")
-  if [[ -n "$stderr_tmp" ]]; then
-    features_matching_path_ranked "$index_file" "$rel" 2>"$stderr_tmp" \
-    | while IFS=$'\t' read -r scope id fpath touch; do
-        [[ -z "$scope" ]] && continue
-        local tier plen wc
-        IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
-      done \
-    | awk -F'\t' '
-        { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
-          if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
-        END { cnt=0
-              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
-                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
-              if (bt+0 == 1 && cnt > 1) { exit }
-              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
-                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
-      '
-    # Re-print stderr (ex: "pattern non supporté") pour ne pas l'avaler
-    # silencieusement — ce gate tourne inconditionnellement au hook commit-msg.
-    cat "$stderr_tmp" >&2 2>/dev/null || true
-    rm -f "$stderr_tmp"
-  else
-    features_matching_path_ranked "$index_file" "$rel" 2>/dev/null \
-    | while IFS=$'\t' read -r scope id fpath touch; do
-        [[ -z "$scope" ]] && continue
-        local tier plen wc
-        IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
-      done \
-    | awk -F'\t' '
-        { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
-          if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
-        END { cnt=0
-              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
-                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
-              if (bt+0 == 1 && cnt > 1) { exit }
-              for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
-                if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
-      '
+  local candidates
+  candidates=$(
+    if [[ -n "$stderr_tmp" ]]; then
+      features_matching_path_ranked "$index_file" "$rel" 2>"$stderr_tmp" \
+      | while IFS=$'\t' read -r scope id fpath touch; do
+          [[ -z "$scope" ]] && continue
+          local tier plen wc
+          IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
+          printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
+        done \
+      | awk -F'\t' '
+          { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
+            if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
+          END { cnt=0
+                for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                  if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
+                if (bt+0 == 1 && cnt > 1) { exit }
+                for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                  if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
+        '
+      # Re-print stderr (ex: "pattern non supporté") pour ne pas l'avaler
+      # silencieusement — ce gate tourne inconditionnellement au hook commit-msg.
+      cat "$stderr_tmp" >&2 2>/dev/null || true
+      rm -f "$stderr_tmp"
+    else
+      features_matching_path_ranked "$index_file" "$rel" 2>/dev/null \
+      | while IFS=$'\t' read -r scope id fpath touch; do
+          [[ -z "$scope" ]] && continue
+          local tier plen wc
+          IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
+          printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
+        done \
+      | awk -F'\t' '
+          { rows[NR]=$0; t=$1+0; p=$2+0; w=$3+0
+            if (NR==1 || t>bt || (t==bt && p>bp) || (t==bt && p==bp && w<bw)) { bt=t; bp=p; bw=w } }
+          END { cnt=0
+                for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                  if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) cnt++ }
+                if (bt+0 == 1 && cnt > 1) { exit }
+                for (i=1;i<=NR;i++){ split(rows[i],f,"\t")
+                  if (f[1]+0==bt && f[2]+0==bp && f[3]+0==bw) print f[4]"\t"f[5]"\t"f[6] } }
+        '
+    fi
+  )
+  if [[ $# -ge 2 && "$shared_exact_policy" == primary ]]; then
+    local scope id feature_path feature documented=0 untraced=""
+    while IFS=$'\t' read -r scope id feature_path; do
+      [[ -n "$scope" && -n "$id" && -n "$feature_path" ]] || continue
+      if staged_has_doc_for_feature "$2" "$feature_path" "$scope" "$id"; then
+        documented=1
+      else
+        untraced+="$scope/$id"$'\n'
+      fi
+    done <<< "$candidates"
+    if [[ "$documented" -eq 1 ]]; then
+      if [[ -n "$untraced" ]]; then
+        printf '  ⚠️  %s : fiches co-propriétaires non tracées ; vérifie que ton changement ne touche pas le comportement de ces fiches.\n' "$rel" >&2
+        while IFS= read -r feature; do
+          [[ -n "$feature" ]] || continue
+          printf 'CO-OWNER-UNTRACED: %s %s\n' "$rel" "$feature" >&2
+        done <<< "$untraced"
+      fi
+      return 0
+    fi
   fi
+  printf '%s\n' "$candidates"
 }
 
 run_staged_check() {
   local staged
   staged=$(vcs_staged_paths)
+  echo "═══ check-feature-freshness (staged) ═══"
   if [[ -z "$staged" ]]; then
-    echo "═══ check-feature-freshness (staged) ═══"
     echo "  aucun fichier $(vcs_staged_label)"
     echo
     echo "✅ OK"
@@ -258,10 +268,8 @@ run_staged_check() {
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
 
-    done < <(blocking_coverers "$rel")
+    done < <(blocking_coverers "$rel" "$staged_docs")
   done <<< "$staged"
-
-  echo "═══ check-feature-freshness (staged) ═══"
 
   if [[ ! -s "$failures" ]]; then
     echo "  fichiers $(vcs_staged_label) couverts : OK"
@@ -275,10 +283,14 @@ run_staged_check() {
     echo "    - $feature ($feature_path) ← $file"
   done
   echo
-  echo "  Remède : tracer (fiche ou worklog) CHAQUE feature listée, pas une seule"
-  echo "  par fichier ; OU, si une feature listée ne te couvre pas exactement,"
-  echo "  revendiquer le fichier en touches: (pas touches_shared:) exact sur ta"
-  echo "  propre fiche — touches_shared: exempte ta fiche mais ne désarme pas les autres."
+  if [[ "$shared_exact_policy" == all ]]; then
+    echo "  Remède : pour CHAQUE fichier, tracer CHAQUE fiche/worklog du rang primaire"
+    echo "  listée (freshness.shared_exact_policy=all) ; OU reclasser une revendication"
+  else
+    echo "  Remède : pour CHAQUE fichier, tracer une fiche/worklog parmi les"
+    echo "  candidates du rang primaire listées ; OU reclasser une revendication"
+  fi
+  echo "  non propriétaire en touches_shared:. Une doc secondaire ne suffit pas."
 
   if [[ "$strict" -eq 1 ]]; then
     echo
@@ -329,7 +341,7 @@ run_worktree_check() {
       if ! staged_has_doc_for_feature "$changed_docs" "$feature_path" "$scope" "$id"; then
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
-    done < <(blocking_coverers "$rel")
+    done < <(blocking_coverers "$rel" "$changed_docs")
   done <<< "$changed"
 
   if [[ ! -s "$failures" ]]; then
@@ -390,7 +402,7 @@ run_diff_check() {
       if ! staged_has_doc_for_feature "$changed_docs" "$feature_path" "$scope" "$id"; then
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
-    done < <(blocking_coverers "$rel")
+    done < <(blocking_coverers "$rel" "$changed_docs")
   done <<< "$changed"
 
   if [[ ! -s "$failures" ]]; then

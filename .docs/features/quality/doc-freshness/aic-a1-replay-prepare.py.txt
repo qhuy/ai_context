@@ -1,0 +1,20 @@
+import pathlib,json,itertools,subprocess,re
+r=pathlib.Path('/private/tmp/aic-a1-diagnostic');data=json.loads((r/'blockers.json').read_text());root=pathlib.Path.cwd()
+for rev,rows in data.items():
+    groups={tuple(x['ties']) for x in rows}
+    features=sorted({x['feature'] for x in rows})
+    choice=None
+    for count in range(1,len(features)+1):
+        for subset in itertools.combinations(features,count):
+            if all(set(subset)&set(g) for g in groups):choice=subset;break
+        if choice:break
+    docs=['.docs/features/'+f+'.worklog.md' for f in choice]
+    paths=(r/(rev+'.paths')).read_text()
+    (r/(rev+'.selected-paths')).write_text(paths+'\n'.join(docs)+'\n')
+    (r/(rev+'.selected-docs')).write_text('\n'.join(docs)+'\n')
+    for variant in ['before','after']:
+        text=subprocess.check_output(['git','show',rev+':.ai/scripts/check-feature-freshness.sh'],text=True) if variant=='before' else (root/'.ai/scripts/check-feature-freshness.sh').read_text()
+        text=re.sub(r'^script_dir=.*$', 'script_dir="'+str(root/'.ai/scripts')+'"',text,count=1,flags=re.M)
+        text=text.replace('require_cmd jq','vcs_staged_paths() { cat "$A1_PATHS_FILE"; }\nrequire_cmd jq',1)
+        (r/(rev+'.'+variant+'.sh')).write_text(text)
+    print(rev, 'minimum avant='+str(len(features)), 'minimum après='+str(len(choice)), 'choix='+', '.join(choice))

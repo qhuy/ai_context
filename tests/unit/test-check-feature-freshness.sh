@@ -1,5 +1,5 @@
 #!/bin/bash
-# Non-regression: a staged file matching multiple features must stage doc for each feature.
+# Non-régression : une fiche du rang primaire suffit pour un fichier partagé.
 
 set -euo pipefail
 
@@ -72,35 +72,26 @@ printf 'changed\n' > .ai/scripts/shared.sh
 printf '\n- documented a only\n' >> .docs/features/review/a.md
 git add .ai/scripts/shared.sh .docs/features/review/a.md >/dev/null
 
+if ! bash .ai/scripts/check-feature-freshness.sh --staged --strict > "$tmp/out" 2>&1; then
+  cat "$tmp/out"
+  echo "✗ une fiche primaire documentée doit suffire"
+  exit 1
+fi
+
+# Sans document primaire, le refus présente les candidates et le remède.
+git reset -q .docs/features/review/a.md
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1 || true)"
-
-if ! echo "$out" | grep -q "review/b"; then
-  echo "✗ freshness check should require docs for every matching feature"
-  echo "$out"
-  exit 1
-fi
-
-if echo "$out" | grep -q "review/a"; then
-  echo "✗ freshness check should not report the feature whose doc is staged"
-  echo "$out"
-  exit 1
-fi
-
-if ! echo "$out" | grep -q "tracer (fiche ou worklog) CHAQUE feature listée"; then
-  echo "✗ le remède doit dire que chaque feature listée est à tracer"
-  echo "$out"
-  exit 1
-fi
-if echo "$out" | grep -q "une des features"; then
-  echo "✗ le remède ne doit plus suggérer qu'une seule feature suffit"
-  exit 1
-fi
+for candidate in review/a review/b; do
+  echo "$out" | grep -q "$candidate" || { echo "✗ candidate absente : $candidate"; exit 1; }
+done
+echo "$out" | grep -q 'pour CHAQUE fichier' || { echo "✗ remède par fichier absent"; exit 1; }
+git add .docs/features/review/a.md
 
 printf '\n- documented b too\n' >> .docs/features/review/b.md
 git add .docs/features/review/b.md >/dev/null
 
 if ! bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null; then
-  echo "✗ freshness check should pass once every matching feature has staged docs"
+  echo "✗ freshness check should pass with all matching features documented"
   exit 1
 fi
 
@@ -112,15 +103,9 @@ printf '\n- documented a in pr only\n' >> .docs/features/review/a.md
 git add .ai/scripts/shared.sh .docs/features/review/a.md >/dev/null
 git commit -q -m "feat: partial freshness in diff"
 
-out="$(bash .ai/scripts/check-feature-freshness.sh --base="$base_ref" --head=HEAD --strict 2>&1 || true)"
-if ! echo "$out" | grep -q "review/b"; then
-  echo "✗ diff freshness check should require docs for every matching feature"
-  echo "$out"
-  exit 1
-fi
-if echo "$out" | grep -q "review/a"; then
-  echo "✗ diff freshness check should not report the feature whose doc is in the diff"
-  echo "$out"
+if ! bash .ai/scripts/check-feature-freshness.sh --base="$base_ref" --head=HEAD --strict > "$tmp/out" 2>&1; then
+  cat "$tmp/out"
+  echo "✗ une fiche primaire documentée doit suffire dans le diff"
   exit 1
 fi
 

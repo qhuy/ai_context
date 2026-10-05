@@ -14,6 +14,35 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## [Unreleased] — visibilité des fiches co-propriétaires
+
+Aucune migration de données. Un `copier update` met à jour `_lib.sh`, le contrôle
+de fraîcheur, les workflows d'`aic-ship` et le contrat de PR d'`aic-dev`.
+
+- `freshness.shared_exact_policy` vaut `primary` par défaut : pour des fiches
+  propriétaires exactes ou dossiers ex æquo au rang le plus précis, une seule
+  trace documentaire suffit par fichier. Chaque fiche non tracée est signalée
+  par un avertissement non bloquant, même en `--strict`, et par une ligne
+  `CO-OWNER-UNTRACED: <fichier> <scope/id>`. Vérifier que le changement ne touche
+  pas le comportement de ces fiches.
+- Un dépôt client qui veut garder l'ancienne garantie pose `all` dans
+  `.ai/project/config.yml` (prioritaire) ou `.ai/config.yml` : toutes les fiches
+  ex æquo exactes ou dossiers doivent alors être tracées ; « une sur deux »
+  bloque en `--strict`. Une valeur déclarée mais illisible, y compris vide,
+  provoque une erreur explicite, jamais un défaut silencieux.
+- Le propriétaire unique reste obligatoire, même par glob. Les globs multiples
+  strictement ex æquo et le contrôle historique par dates restent inchangés.
+- La livraison et la description de PR reprennent les lignes sous
+  « Fiches co-propriétaires non tracées, à confirmer » ; sans avertissement,
+  aucune rubrique ni mention vide n'est ajoutée.
+
+```yaml
+freshness:
+  shared_exact_policy: all
+```
+
+---
+
 ## v1.9.1 → v1.10.0 (aic-dev : ronde de correction, préconditions, suite parallèle)
 
 Aucune migration de données. Un `copier update` met à jour `_lib.sh`, `aic.sh`,
