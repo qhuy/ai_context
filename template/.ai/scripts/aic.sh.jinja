@@ -805,6 +805,7 @@ run_dev() (
   # shellcheck source=_lib.sh
   . "$script_dir/_lib.sh"
   local cockpit codex_args claude_args max_turns timeout_seconds grid_version pr_cmd provider cockpit_dir=""
+  local max_iterations max_iterations_line
   local contract="" contract_line cockpit_line pr_line vcs_line verdict reason=""
   local baseline_out baseline_line baseline_reason baseline_code
   cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$repo_root")"
@@ -813,6 +814,12 @@ run_dev() (
   max_turns="$(debate_max_turns "$repo_root")"
   timeout_seconds="$(debate_timeout_seconds "$repo_root")"
   grid_version="$(debate_grid_version "$repo_root")"
+  # Plafond par discussion : une valeur illisible n'est jamais remplacée par le défaut.
+  if max_iterations="$(debate_max_iterations "$repo_root" 2>/dev/null)"; then
+    max_iterations_line="$max_iterations ($(_dev_config_source debate max_iterations), défaut 8, plafond par discussion, minimum 5)"
+  else
+    max_iterations_line="ATTENTION : « $(project_config_scalar debate max_iterations "" "$repo_root") » illisible (entier au moins égal à 5 attendu)"
+  fi
   pr_cmd="$(project_config_scalar delivery pr_create_cmd "" "$repo_root")"
   provider="$(vcs_provider)"
 
@@ -884,6 +891,10 @@ run_dev() (
     reason="${reason:-non-régression non vérifiable, script absent}"
   fi
 
+  if [[ "$max_iterations_line" == ATTENTION* ]]; then
+    reason="${reason:-debate.max_iterations illisible}"
+  fi
+
   if [[ -n "$pr_cmd" ]]; then
     pr_line="delivery.pr_create_cmd configuré : la PR est ouverte par cette commande"
   else
@@ -919,6 +930,7 @@ Configuration lue :
 - debate.codex_args : $(_dev_args_label "$codex_args" debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS) ($(_dev_config_source debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS))
 - debate.claude_args : $(_dev_args_label "$claude_args" debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS) ($(_dev_config_source debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS))
 - debate.max_turns : $max_turns ($(_dev_config_source debate max_turns), défaut 10, budget par run)
+- debate.max_iterations : $max_iterations_line
 - debate.timeout_seconds : $timeout_seconds ($(_dev_config_source debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT), défaut 900, délai par tour)
 - debate.grid_version : $grid_version ($(_dev_config_source debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION), défaut 3)
 - delivery.pr_create_cmd : ${pr_cmd:-—}

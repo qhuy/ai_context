@@ -134,3 +134,37 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
   la proposition, est documenté comme une orientation sur la base par défaut (la précondition lancée
   avec `--base` fait foi). Pas d'option `--base` ajoutée à la route (surface inchangée). Aucune passe
   adverse après cette correction documentaire.
+
+## 2026-10-05 — ronde de correction dans la même discussion (décision 16)
+
+- Contrat du cockpit lu, pas deviné : `bin/ai-debate new --help` (`--max-iterations`, entier ≥ 5,
+  `--arbitration auto` requis), `add-context --help` (`--context-file`), `status --help` (`--json`) ;
+  `.ai-debate/workflow.md` (« Dépôt complémentaire », « Issue lisible », `iteration` / `max_iterations`) ;
+  `tests/test_iteration_budget.py` et `tests/test_deposit.py` (renvoi du juge au tour 5, dépôt
+  `before_turn=6`, huit tours dans une discussion, refus = code 2). `lib/ai_debate/runtime.py`
+  (`execute_run`) ne s'arrête pas au renvoi du juge : d'où la boucle tour par tour de l'étape 5.3.
+- `dev.md` (et miroir) : clé `debate.max_iterations` (table, lecture, précondition 4), `new
+  --max-iterations`, boucle `run --max-turns 1` + `status --json` arrêtée au renvoi du juge, ronde de
+  correction par `add-context` (refus = cas D `error`), plafond atteint = cas D « budget de tours épuisé »,
+  fichier d'état (`round`, `deposit_before_turn`, `fingerprint`), reprise sur la même discussion, export de
+  la discussion après dépôt.
+- `_lib.sh` : `debate_max_iterations` (défaut 8, illisible ⇒ code 1, jamais le défaut) ; `aic.sh dev`
+  l'affiche et fait proposer la session si illisible ; `docs/variables.md`, `MIGRATION.md`.
+- Exception « fiches ignorées » de `--reuse` nommée dans `dev.md`, les quatre workflows `aic-ship` et l'aide
+  de `check-baseline-regression.sh` (aide affichée jusqu'à la fin de l'en-tête au lieu de la ligne 50).
+- Tests rouges d'abord : `test-debate-config.sh` (15 échecs), `test-aic-dev-workflow-contract.sh`
+  (20 échecs) ; verts après.
+- Passe adverse Codex (`adverse-review.sh --staged`, modèle forcé `gpt-6-astra` par adaptateur, verdict
+  `blocked`, deux constats prouvés) : (1) l'empreinte corrigée était notée avant le dépôt, une reprise après
+  un arrêt entre les deux relançait le débat sans les preuves du delta corrigé ⇒ `pending_fingerprint`
+  jusqu'à la ligne `CONTEXT:`, reprise qui termine le dépôt avant tout tour ; (2) la boucle forçait
+  `NEXT="$AUTHOR"`, alors que le cockpit refuse tout autre agent que l'indisponible
+  (`lib/ai_debate/prompts.py`) ⇒ `FIRST_AGENT` / `FIRST_PREV` posés par la reprise, `prev_outcome` noté
+  après chaque tour. Assertions ajoutées à `test-aic-dev-workflow-contract.sh` (rouges sur l'ancien
+  `dev.md`, vertes après) ; boucle extraite de `dev.md` jouée contre un faux cockpit : renvoi du juge
+  détecté au tour 5, reprise par le reviewer, consensus sans renvoi.
+- Seconde passe adverse Codex (`go avec réserves`, intégrité intacte, un constat majeur prouvé) : la reprise
+  après budget épuisé ne restaurait ni l'agent ni l'issue précédente, un renvoi du juge au premier tour
+  repris passait inaperçu ⇒ `FIRST_AGENT` = `.next_agent`, `FIRST_PREV` = `.outcome` lus juste avant la
+  relance ; assertion ajoutée ; boucle jouée contre le faux cockpit (`FIRST_PREV=awaiting_judge` :
+  `RENVOI=1` au premier tour). Pas de troisième passe adverse après cette correction documentaire.

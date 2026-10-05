@@ -58,3 +58,6 @@
 
 ## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
 - `workflow/aic-dev-skill` : `_lib.sh` : ajout de `repo_code_presence` et des défauts partagés du périmètre coverage (`_COVERAGE_DEFAULT_*`) ; `debate_grid_version` passe à 3 par défaut. Lecture de frontmatter inchangée.
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` (plafond par discussion, défaut 8, illisible ⇒ code 1). Lecture de frontmatter inchangée.

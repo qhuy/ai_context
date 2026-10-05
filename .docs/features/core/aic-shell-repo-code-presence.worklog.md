@@ -9,3 +9,6 @@
 - Troisième passe adverse Codex (`blocked`, un constat prouvé) : un fichier caché à la racine
   (`.application.py`) était traité comme un dossier d'outillage. L'exclusion porte désormais sur les
   chemins sous un dossier caché de premier niveau seulement ; test ajouté.
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` à côté des lectures `debate_*`. `repo_code_presence` inchangé.
