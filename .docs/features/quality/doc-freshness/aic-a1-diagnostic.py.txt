@@ -1,0 +1,18 @@
+import subprocess, pathlib, yaml, json, re
+root=pathlib.Path('/private/tmp/aic-a1-diagnostic');root.mkdir(exist_ok=True)
+revs=['c5b9d18','ff5ad05','30250cb']
+def git(*args):return subprocess.check_output(['git',*args],text=True)
+for rev in revs:
+    features=[]
+    for path in git('ls-tree','-r','--name-only',rev,'.docs/features/').splitlines():
+        if not path.endswith('.md') or path.endswith('.worklog.md'):continue
+        raw=git('show',rev+':'+path)
+        if not raw.startswith('---\n'):continue
+        data=yaml.safe_load(re.split(r'^---\s*$',raw,maxsplit=2,flags=re.MULTILINE)[1])
+        if not isinstance(data,dict) or not data.get('id') or not data.get('scope'):continue
+        features.append(dict(data,path=path))
+    (root/(rev+'.json')).write_text(json.dumps({'features':features},default=str))
+    changed=git('diff','--name-only',rev+'^1',rev).splitlines()
+    (root/(rev+'.paths')).write_text('\n'.join(p for p in changed if not p.startswith('.docs/features/'))+'\n')
+    (root/(rev+'.worklogs')).write_text('\n'.join(p for p in changed if p.endswith('.worklog.md'))+'\n')
+print('Indices historiques et deltas produits pour les trois PR, sans modifier le dépôt.')

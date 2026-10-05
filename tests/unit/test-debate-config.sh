@@ -3,7 +3,7 @@
 #   - project_config_scalar : précédence variable > .ai/project/config.yml > .ai/config.yml,
 #     variable vide = clé désactivée, valeurs entre guillemets ;
 #   - absent / explicitement vide : project_config_has, affichage de `aic.sh dev` ;
-#   - motif de secrets du diff (extrait de .ai/workflows/dev.md) ;
+#   - motif de secrets du diff (extrait de .ai/workflows/dev-annexe.md) ;
 #   - debate_max_turns : défaut 10, valeur invalide repliée ;
 #   - debate_max_iterations : plafond par discussion, défaut 8, minimum 5, valeur
 #     illisible = erreur (jamais le défaut), affichée par `aic.sh dev` qui fait
@@ -330,11 +330,13 @@ help_out="$(cd "$dv" && bash .ai/scripts/aic.sh --help)"
 contains "aide : route dev listée" "  dev          préconditions" "$help_out"
 
 # ─── 4. motif de secrets de la procédure ───
-echo "[4/5] motif de secrets du diff (dev.md)"
-secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev.md" | head -1)"
+echo "[4/5] motif de secrets du diff (dev-annexe.md)"
+secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev-annexe.md" | head -1)"
 if [[ -z "$secret_re" ]]; then
-  echo "  ✗ SECRET_RE introuvable dans .ai/workflows/dev.md"; fail_mark
+  echo "  ✗ SECRET_RE introuvable dans .ai/workflows/dev-annexe.md"; fail_mark
 else
+  export_secret_re="$(sed -n "s/^[[:space:]]*secret_re='\(.*\)'\$/\1/p" "$source_root/.ai/scripts/aic-dev-export-evidence.sh" | head -1)"
+  check "motif identique dans l'annexe et le script d'export" "$secret_re" "$export_secret_re"
   scan() { printf '%s\n' "$1" | grep -EiI -e "$secret_re" >/dev/null; }
   hit() { if scan "$2"; then echo "  ✓ détecté : $1"; else echo "  ✗ non détecté : $1"; fail_mark; fi; }
   miss() { if scan "$2"; then echo "  ✗ faux positif : $1"; fail_mark; else echo "  ✓ ignoré : $1"; fi; }
@@ -357,7 +359,9 @@ fi
 # ─── 5. aucun chemin local dans le template ───
 echo "[5/5] pas de chemin /Users/ dans les fichiers livrés"
 leaks=""
-for f in template/.ai/workflows/dev.md.jinja template/.ai/scripts/aic.sh.jinja \
+for f in template/.ai/workflows/dev.md.jinja template/.ai/workflows/dev-annexe.md.jinja \
+         template/.ai/scripts/aic-dev-probe.sh.jinja template/.ai/scripts/aic-dev-debate-loop.sh.jinja \
+         template/.ai/scripts/aic-dev-export-evidence.sh.jinja template/.ai/scripts/aic.sh.jinja \
          template/.ai/scripts/_lib.sh.jinja template/.ai/scripts/pre-turn-reminder.sh.jinja \
          template/.ai/agent/initiative-contract.md.jinja \
          template/.claude/skills/aic-dev/SKILL.md.jinja template/.agents/skills/aic-dev/SKILL.md.jinja; do

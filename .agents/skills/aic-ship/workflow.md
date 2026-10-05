@@ -13,6 +13,14 @@
    bash .ai/scripts/check-features.sh
    bash .ai/scripts/measure-context-size.sh
    ```
+   Conserver la sortie complète du contrôle de fraîcheur (stdout et stderr), avec
+   son code de retour. Reprendre chaque ligne préfixée `CO-OWNER-UNTRACED:` telle
+   quelle dans le verdict et la description de PR, sous « Fiches co-propriétaires non tracées, à confirmer » : vérifier que le changement ne touche pas le
+   comportement de ces fiches. Cet avertissement ne transforme pas un succès
+   en `NO-GO`, même en `--strict`. Si aucune ligne n'est émise, ne rien écrire
+   (ni rubrique vide, ni mention « aucune »). Utiliser le dernier contrôle du
+   delta livré ; après modification du delta, refaire le contrôle et remplacer
+   cette liste. La capture ne doit pas masquer un code de retour non nul.
 3. Exécuter les tests ciblés pertinents si l'utilisateur ne les a pas déjà fournis.
 4. **Preuve de revue du delta (bloquante)**. Son niveau dépend du risque du delta : `bash .ai/scripts/review-level.sh --staged` (sans `--staged` quand rien n'est stagé) rend `REVIEW_LEVEL: trivial|standard|risky reasons=…`. Source de preuve admise : `trivial` : `session`, `adverse-review` ou `ai-debate` ; `standard` : `adverse-review` ou `ai-debate` ; `risky` : `ai-debate` seul. Le niveau ne s'abaisse jamais (relevable par `--min-level` ou `review.min_level`) et figure dans le verdict.
    ```bash

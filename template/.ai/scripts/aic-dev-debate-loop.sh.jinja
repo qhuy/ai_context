@@ -1,0 +1,77 @@
+#!/bin/bash
+# aic-dev-debate-loop.sh — Joue un débat tour par tour et s'arrête au renvoi du juge.
+# Usage : bash .ai/scripts/aic-dev-debate-loop.sh --discussion=<id> --author=<claude|codex> --state-file=<fichier> [--first-agent=<agent>] [--first-prev=<issue>] [--status-file=<fichier>] [--root=<dépôt>]
+
+set -uo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh"
+
+discussion="" author="" state_file="" first_agent="" first_prev="" status_file="" root="."
+for arg in "$@"; do
+  case "$arg" in
+    --discussion=*) discussion="${arg#*=}" ;;
+    --author=*) author="${arg#*=}" ;;
+    --state-file=*) state_file="${arg#*=}" ;;
+    --first-agent=*) first_agent="${arg#*=}" ;;
+    --first-prev=*) first_prev="${arg#*=}" ;;
+    --status-file=*) status_file="${arg#*=}" ;;
+    --root=*) root="${arg#*=}" ;;
+    -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "aic-dev-debate-loop.sh : argument inconnu '$arg'" >&2; exit 2 ;;
+  esac
+done
+[[ "$discussion" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ && "$author" =~ ^(claude|codex)$ && -n "$state_file" ]] || {
+  echo "aic-dev-debate-loop.sh : --discussion, --author et --state-file sont requis" >&2; exit 2;
+}
+[[ -z "$first_agent" || "$first_agent" =~ ^(claude|codex)$ ]] || { echo "aic-dev-debate-loop.sh : --first-agent invalide" >&2; exit 2; }
+[[ -z "$first_prev" || "$first_prev" =~ ^(in_progress|awaiting_judge)$ ]] || { echo "aic-dev-debate-loop.sh : --first-prev invalide" >&2; exit 2; }
+root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-debate-loop.sh : dépôt introuvable '$root'" >&2; exit 2; }
+command -v jq >/dev/null 2>&1 || { echo "aic-dev-debate-loop.sh : jq est requis" >&2; exit 2; }
+
+cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
+case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
+[[ -x "$cockpit/bin/ai-debate" ]] || { echo "aic-dev-debate-loop.sh : cockpit injoignable" >&2; exit 2; }
+codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root")"
+claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root")"
+agent_args=()
+if project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root"; then agent_args+=(--codex-args "$codex_args"); fi
+if project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root"; then agent_args+=(--claude-args "$claude_args"); fi
+max_turns="$(debate_max_turns "$root")"
+timeout="$(debate_timeout_seconds "$root")"
+
+tmp_status=0
+if [[ -z "$status_file" ]]; then status_file="$(mktemp "${TMPDIR:-/tmp}/aic-dev-status.XXXXXX")" || exit 2; tmp_status=1; fi
+cleanup() { [[ "$tmp_status" -eq 0 ]] || rm -f "$status_file"; }
+trap cleanup EXIT
+
+state_set() {
+  local key="$1" value="$2" tmp
+  tmp="$(mktemp "${state_file}.XXXXXX")" || return 1
+  awk -F= -v key="$key" '$1 != key { print }' "$state_file" 2>/dev/null > "$tmp"
+  printf '%s=%s\n' "$key" "$value" >> "$tmp"
+  mv "$tmp" "$state_file"
+}
+
+next="${first_agent:-$author}"; prev="$first_prev"; played=0; renvoi=0; outcome=""; run_rc=0
+while [[ "$played" -lt "$max_turns" ]]; do
+  [[ -z "$prev" ]] || state_set prev_outcome "$prev"
+  run_rc=0
+  (cd "$cockpit" && bin/ai-debate run "$discussion" --next "$next" --max-turns 1 \
+    --timeout-seconds "$timeout" --context-mode read-only --allow-real-agents \
+    "${agent_args[@]+"${agent_args[@]}"}") || run_rc=$?
+  played=$((played + 1))
+  if ! (cd "$cockpit" && bin/ai-debate status "$discussion" --json) > "$status_file"; then
+    echo "DEBATE_LOOP: error reason=status-illisible played=$played run_rc=$run_rc"; exit 1
+  fi
+  outcome="$(jq -er '.outcome | strings' "$status_file" 2>/dev/null)" || {
+    echo "DEBATE_LOOP: error reason=outcome-illisible played=$played run_rc=$run_rc"; exit 1;
+  }
+  next="$(jq -er '.next_agent | strings' "$status_file" 2>/dev/null)" || next=""
+  if [[ "$prev" == awaiting_judge && "$outcome" == in_progress && "$next" == "$author" ]]; then renvoi=1; break; fi
+  case "$outcome" in in_progress|awaiting_judge) prev="$outcome" ;; *) break ;; esac
+done
+[[ -z "$prev" ]] || state_set prev_outcome "$prev"
+printf 'DEBATE_LOOP: outcome=%s next_agent=%s played=%s renvoi=%s run_rc=%s status=%s\n' \
+  "$outcome" "${next:--}" "$played" "$renvoi" "$run_rc" "$status_file"

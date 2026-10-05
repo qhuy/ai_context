@@ -396,3 +396,14 @@ d'index ni de `schema_version`. Détail et validation :
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` (configuration d'aic-dev). Index et cache inchangés.
+
+## 2026-10-05 — Complément A1 : lecture de la politique de fraîcheur
+
+- HANDOFF depuis `quality/doc-freshness`, demandé avec réutilisation de `_lib.sh` :
+  ajout de `freshness_shared_exact_policy`, construit sur `project_config_has`
+  et `project_config_scalar`. Valeurs `primary` et `all`, défaut seulement si
+  absente, valeur déclarée illisible en erreur explicite.
+- Extension bornée du fichier partagé et de son miroir ; les fonctions de cache,
+  de lecture du frontmatter et de détection du code ne sont pas modifiées.
+- Validation : `test-freshness-shared-policy.sh` ; gate complète et sonde de
+  co-propriété dans le rapport `quality/doc-freshness/a1-complement-validation.md`.

@@ -2,13 +2,14 @@
 id: doc-freshness
 scope: quality
 title: Fraicheur documentaire des features
-status: done
+status: active
 depends_on: []
 touches:
   - .ai/scripts/check-feature-freshness.sh
   - .ai/scripts/check-commit-features.sh
   - tests/unit/test-check-feature-freshness.sh
   - tests/unit/test-freshness-primary-coverer.sh
+  - tests/unit/test-freshness-shared-policy.sh
   - tests/unit/test-freshness-unsupported-pattern-warning.sh
   - tests/unit/test-review-delta-shared.sh
   - .ai/quality/QUALITY_GATE.md
@@ -18,11 +19,12 @@ touches:
   - template/.ai/quality/QUALITY_GATE.md.jinja
   - template/.github/workflows/ai-context-check.yml.jinja
 progress:
-  phase: done
-  step: "clos : commentaire et message d'erreur corrigés, piste A livrée et corrigée (moat préservé pour un glob seul, advisory uniquement sur tie glob ex-aequo ≥2), portée --staged --strict inconditionnelle confirmée par le mainteneur (option A, statu quo)"
-  blockers: []
-  resume_hint: "si le tie glob ex-aequo (≥2 fiches, même glob littéral) s'avère encore trop permissif en usage réel, réévaluer l'agrégat partagé projet (piste B) ; sinon aucune action immédiate"
-  updated: 2026-09-11
+  phase: review
+  step: "complément A1 : avertissements par co-propriétaire, politique primary/all et reprise en livraison ; validation et limite d'écriture de la copie Codex consignées au worklog"
+  blockers:
+    - "Copie .agents/skills/aic-ship/workflow.md protégée en lecture seule ; patch prêt, parité et gate incomplètes"
+  resume_hint: "appliquer doc-freshness/aic-ship-agents.patch avec un accès en écriture, puis rejouer la gate et relire le delta non commité ; rapport a1-complement-validation.md"
+  updated: 2026-10-05
 type: feature
 keywords:
   - coverer primaire par spécificité de touches
@@ -63,8 +65,15 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 ## Invariants
 
 - Le contrôle bloquant reste fondé sur `touches:` uniquement ; `touches_shared:` ne déclenche jamais l'obligation de fiche/worklog staged.
-- Un fichier stagé couvert par plusieurs fiches exige le worklog/fiche du **coverer primaire** (rang de spécificité `touches:` le plus élevé) ; en cas d'**égalité de rang** (revendications exactes multiples), tous les ex-aequo sont requis. Les coverers moins spécifiques (glob large) sont advisory, non bloquants. Contrat (a') — audit D / arbitrage Codex : tue la cascade sur l'infra partagée sans rendre muet le vrai co-ownership.
-- En staged strict, un fichier couvert sans doc ni worklog stage bloque le commit ; aucune feature couverte ne peut passer silencieusement.
+- Un fichier couvert par une fiche unique exige sa fiche/worklog, même avec un glob. Sans trace de cette fiche, les modes staged, worktree et diff bloquent.
+- Seul le rang direct le plus précis compte. En cas d’égalité exacte ou dossier, une fiche/worklog de ce rang suffit par fichier ; une fiche moins précise ou liée par `touches_shared` ne suffit pas. Sans document primaire, toutes les candidates du rang apparaissent dans le refus.
+- Cette règle est le défaut `freshness.shared_exact_policy: primary`. Chaque
+  autre fiche du rang non tracée est signalée par fichier, sans bloquer même en
+  `--strict`, avec une consigne humaine et la ligne stderr stable
+  `CO-OWNER-UNTRACED: <fichier> <scope/id>`. Si toutes sont tracées, aucun
+  avertissement n'est émis. `all` exige toutes les fiches ex æquo exactes ou
+  dossiers. Une clé déclarée mais illisible est une erreur, même sans delta.
+- Plusieurs globs strictement ex æquo sans propriétaire plus précis restent non bloquants, comme avant ce lot.
 - Le hook `commit-msg` appelle le mode staged strict **après** la validation Conventional Commits, jamais avant.
 - La quality gate `QUALITY_GATE.md` reste bloquante avant DONE sans imposer son chargement initial (cohérence Pack A lean).
 
@@ -82,20 +91,57 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
   - `--warn` rapporte les features potentiellement stale sans bloquer.
   - `--strict` bloque sur les features stale detectees dans l'historique Git.
 - Le hook `commit-msg` appelle le mode staged strict apres validation Conventional Commits.
+- `freshness_shared_exact_policy [racine]` dans `_lib.sh` réutilise
+  `project_config_has` et `project_config_scalar` : configuration projet avant
+  configuration de base, défaut `primary` seulement si la clé est absente.
+- Les avertissements de co-propriété sont identiques dans les contrôles staged,
+  worktree, base/head et fiches hors VCS. Le rapport historique par dates reste
+  indépendant de cette politique. Les consommateurs capturent stdout et stderr
+  sans perdre le code de retour du contrôle.
+- La restitution d'`aic-ship` et la PR d'`aic-dev` copient les lignes du dernier
+  delta contrôlé sous « Fiches co-propriétaires non tracées, à confirmer ».
+  Sans ligne, aucune rubrique ni mention vide. Le signal n'impose pas de refus
+  de livraison. Limite d'installation de ce lot : copie `.agents` en lecture
+  seule dans l'environnement d'exécution, patch livré avec le rapport.
 
 ## Décisions
+
+- **Complément A1, 2026-10-05** : conserver le déblocage avec `primary` tout en
+  rendant visibles les autres comportements propriétaires ; `all` restitue
+  l'ancienne obligation sur tous les ex æquo exacts ou dossiers. Propriétaire
+  unique et globs multiples inchangés. La migration explique le choix client.
+- Réutilisation : recherche `features-search.sh 'doc freshness'`, propriétaires
+  de `_lib.sh`, lecture de `project_config_has`, `project_config_scalar`,
+  `debate_max_iterations`, `blocking_coverers` et `staged_has_doc_for_feature`.
+  **Étendre** le helper de fraîcheur et **réutiliser** les primitives de
+  configuration sous `.ai/scripts` ; distribuer leurs miroirs, sans registre
+  supplémentaire. Le script d'export ne construit pas la description de PR.
+- **HANDOFF autorisé par la demande** : scope primaire `quality/doc-freshness` ;
+  traversée `core` limitée au lecteur de politique dans `_lib.sh` et son miroir,
+  traversée `workflow` limitée aux copies d'`aic-ship`, à l'étape 7 d'`aic-dev`,
+  à leur test de contrat et à leurs fiches/worklogs. Aucun commit ni push.
 
 - Contrôle bloquant restreint à `touches:` ; `touches_shared:` n'alimente que reporting/review pour réduire le bruit sur les fichiers transverses (`tests/smoke-test.sh`, CHANGELOG, états projet).
 - Pré-calcul des fiches/worklogs stages au lieu de rescanner tous les fichiers stages par feature candidate : évite un crash local silencieux sur les gros commits dogfood.
 - `check-feature-docs.sh` complète `check-feature-freshness.sh` : la fraîcheur garantit qu'on touche la doc, le docs check garantit que la fiche reste structurée.
 - Sévérité graduée : `--warn` par défaut (ne casse pas le legacy), `--strict` avant DONE et en CI bloquante.
-- **Obligation par coverer primaire, pas par tous (contrat a')** : parmi les coverers `touches:` directs, seul le rang de spécificité le plus élevé bloque (helper `blocking_coverers` ; spécificité via `_score_touch_pattern`). Égalité de rang ⇒ tous les ex-aequo (force la documentation ou la reclassification en `touches_shared`). Rejette l'auto-classification par fan-out (b), qui rendrait silencieux le co-ownership légitime. Le moat est préservé : 0 coverer documenté reste bloquant.
+- **Trace par fichier partagé, au rang primaire** : la recherche de précision reste inchangée ; `blocking_coverers` reçoit les documents du delta et cesse de réclamer les autres ex æquo dès qu’un primaire est documenté. Le propriétaire unique reste obligatoire. Les modes staged, worktree, diff et les fiches hors VCS appliquent le même helper.
+- Recherche de réutilisation : `features-search.sh freshness`, `features-for-path.sh .ai/scripts/check-feature-freshness.sh`, lecture de `_score_touch_pattern`, `features_matching_path_ranked`, `staged_has_doc_for_feature` et du contrat des capacités. **Étendre** `blocking_coverers` sous la racine canonique `.ai/scripts` ; aucune nouvelle capacité ni nouveau registre. Le miroir distribue la même implémentation.
+- Les données seules sont insuffisantes : les capacités `aic-shell/feature-frontmatter-scalar` et `aic-shell/repo-code-presence` sont des propriétaires légitimes de portions de `_lib.sh` ; `check-utility-capabilities.sh` exige leur fichier d’implémentation en `touches`. Les métadonnées ne désignent pas de fonction ou de portion du fichier. Reclasser l’une comme simple consommatrice serait inexact ; extraire les implémentations élargirait le lot. Le diagnostic avant toute édition et le rejeu sont conservés dans [le rapport du lot](doc-freshness/aic-dev-allege-diagnostic.md).
 
 ## Validation
 
+- `tests/unit/test-freshness-shared-policy.sh` vérifie le signal par fichier et
+  par fiche (plusieurs propriétaires, chemin avec espace), les quatre modes,
+  les dossiers, l'absence de signal quand tous sont tracés, `all`, la priorité
+  de configuration, les erreurs et le propriétaire unique exact ou glob.
+- `tests/unit/test-freshness-primary-coverer.sh` rétablit l'assertion « une sur
+  deux bloque » sous `all`. `test-aic-dev-workflow-contract.sh` contrôle la
+  reprise littérale du signal et l'absence de rubrique vide dans les livrables.
+
 - `tests/unit/test-check-feature-freshness.sh` couvre le staged strict, le multi-feature et la non-régression du crash gros commit.
 - `tests/unit/test-review-delta-shared.sh` vérifie que `touches_shared:` reste non bloquant pour la fraîcheur staged.
-- `tests/unit/test-freshness-primary-coverer.sh` verrouille le contrat (a') : exact-primaire documenté passe, 0 doc bloque, tie 1/N bloque, tie N/N passe, dispatcher reclassé → owner seul, `--worktree` idem `--staged` sans écrire l'index.
+- `tests/unit/test-freshness-primary-coverer.sh` verrouille le contrat (a') : exact-primaire documenté passe, 0 doc bloque, tie exact/dossier 1/N passe, tie 0/N bloque, doc secondaire seule bloque, dispatcher reclassé → owner seul, `--worktree` idem `--staged` sans écrire l'index.
 - `tests/unit/test-freshness-unsupported-pattern-warning.sh` verrouille que `blocking_coverers()` ne strippe plus le warning matcher (`2>/dev/null`) : un `touches:` avec pattern non supporté (ex. classe glob contenant `/`) reste visible sur stderr au lieu d'être avalé silencieusement.
 - Au commit local : `check-feature-freshness.sh --staged --strict` via le hook `commit-msg` (un fichier couvert sans doc/worklog stage bloque).
 - En CI : `check-feature-freshness.sh --warn` puis `--strict` selon le contexte ; `check-feature-docs.sh` en warning sur les projets legacy.
@@ -107,6 +153,8 @@ Aucune dependance de feature declaree.
 
 ## Historique / décisions
 
+- 2026-10-05 : lot A1 de la mission aic-dev. Tests rouges avant le changement, puis verts ; une trace parmi les ex æquo exacts ou dossiers suffit par fichier. Propriétaire unique, glob unique, rang secondaire et warnings du matcher inchangés. Rejeu historique : minimum de worklogs exigés 8 → 5 (PR 10), 12 → 7 (PR 11), 8 → 5 (PR 12), sans changer les métadonnées des fiches.
+
 - 2026-09-11 (Réouverture, constat remonté par un mainteneur consommateur `fxp.accesscontrol`, overlay v1.3.3) : un commit `feat:` touchant deux agrégats partagés (`TicketsServiceCollectionExtensions.cs`, `AdminPlatformEndpointExtensions.cs`) a été refusé avec dix-sept fiches sans rapport listées comme non documentées, du seul fait que ces fichiers n'avaient **aucun** coverer exact — le rang de spécificité maximal devenait alors celui des globs larges, rendant tous les globs ex-aequo et bloquants d'un coup. Le commentaire de `blocking_coverers` annonçait ces globs « advisory, NON bloquants » sans cette réserve : corrigé, avec renvoi vers le contournement (revendiquer le fichier en `touches:` exact). Le message d'erreur `--strict` (`run_staged_check`) ne nommait aucun remède : il liste désormais les deux options (documenter une des fiches candidates, ou revendiquer le fichier en `touches:` exact si aucune ne couvre). Constat vérifié : `touches_shared` exempte la fiche qui le déclare mais ne dégrade pas le rang des autres coverers, donc il n'aide pas ce cas. `tests/unit/test-freshness-primary-coverer.sh` et `test-check-feature-freshness.sh` PASS (changement additif, aucune assertion de comportement modifiée). Le comportement en cascade lui-même (faut-il exclure les globs larges seuls du rang bloquant, ou introduire un agrégat partagé projet) reste un arbitrage ouvert, non tranché dans ce lot ; de même pour la portée du `check-feature-freshness.sh --staged --strict` final de `check-commit-features.sh`, inconditionnel pour tous les types de commit alors que le hook pre-commit lui-même est non bloquant.
 - 2026-09-11 (arbitrage tranché) : piste A retenue — un glob (tier 1) reste advisory même seul, si aucun coverer tier ≥2 (exact ou dossier) n'existe pour le fichier ; `blocking_coverers` n'émet plus rien quand le rang max atteint est tier 1. Compromis assumé : un fichier significatif couvert seulement par un glob large ne bloque plus jamais rien tant qu'aucune fiche ne le revendique plus précisément — accepté comme prolongement du `--warn` déjà en vigueur pour ces cas. Nouveau scénario de régression dans `test-freshness-primary-coverer.sh` (deux globs sans coverer exact, 0 doc → PASS), vérifié discriminant contre l'ancien comportement (`git show 600a419:...` bloque, le nouveau passe). Piste B (agrégat partagé projet) et C (statu quo) écartées ; `resume_hint` documente le signal de réouverture si A s'avère trop permissif en usage réel.
 - 2026-09-11 (correction post-implémentation, même jour) : **la piste A ci-dessus était trop large.** `tests/unit/test-stop-turn-doc-gate.sh` (cas `core/sample`, une seule fiche, `touches: [src/**]`, 0 doc) a viré rouge au smoke test complet — un fichier couvert par UNE SEULE fiche via glob doit bloquer (moat), ce que « rang max = tier 1 → rien ne bloque » désarmait pour tout owner glob unique, pas seulement pour le vrai cas de cascade (plusieurs fiches ex-aequo). Règle corrigée dans `blocking_coverers` : le rang max tier 1 n'est exempté que s'il y a **au moins 2 coverers ex-aequo à ce rang** (même tier, même prefix_len, même wildcards — ex. deux fiches déclarant littéralement le même glob d'infra partagée) ; un glob seul, sans concurrent, reste bloquant comme avant. Le scénario de régression précédent (`broad-a '[src/**]'` / `broad-b '[src/sub/**]'`, préfixes différents) ne testait en réalité PAS un tie — corrigé en deux scénarios distincts : glob seul → BLOCK (nouveau, garde la régression `core/sample`), globs strictement identiques ex-aequo → PASS. Les deux vérifiés discriminants contre l'ancien script. `test-stop-turn-doc-gate.sh` et toute la suite `check-feature-freshness`/`check-commit-features` re-passées PASS.
@@ -115,7 +163,7 @@ Aucune dependance de feature declaree.
   de matchers fournis au lieu de les reconstruire. Le mode standalone conserve
   sa construction temporaire read-only. Le cleanup retourne toujours 0 et les
   sorties/codes `--staged`, `--worktree` et `--strict` restent inchangés.
-- 2026-05-03 : correction d'une regression multi-feature : un fichier couvert par plusieurs fiches exige maintenant une fiche/worklog stage pour chaque feature candidate. Ajout d'un test unitaire dédié.
+- 2026-05-03 : correction d'une regression multi-feature : un fichier couvert par plusieurs fiches exige alors une fiche/worklog stage pour chaque feature candidate (règle remplacée le 2026-10-05 par une trace primaire par fichier). Ajout d'un test unitaire dédié.
 - 2026-05-03 : introduction de `touches_shared` comme surface non bloquante pour la fraîcheur staged. Objectif : réduire le bruit sur les fichiers transverses (`tests/smoke-test.sh`, CHANGELOG, états projet) sans perdre la visibilité dans les rapports.
 - 2026-05-03 : simplification du controle staged. Le script pre-calcule les fiches/worklogs stages au lieu de rescanner tous les fichiers stages pour chaque feature candidate, ce qui evite un crash local silencieux sur gros commits dogfood.
 - 2026-04-29 : creation du filet de securite doc/code freshness pour completer `check-features.sh`, qui valide la structure mais pas la maintenance semantique.

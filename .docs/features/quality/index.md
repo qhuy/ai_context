@@ -9,7 +9,7 @@ Fiches canoniques de ce scope.
 - [CI Windows — installer yq au lieu de le supposer préinstallé](ci-windows-yq-install.md) — `ci-windows-yq-install` · `active` · `feature`
 - [Tracker minimal de pertinence du contexte injecté (sans MCP)](context-relevance-tracker.md) — `context-relevance-tracker` · `done` · `feature`
 - [Détection de cycles dans depends_on (tri topologique jq)](cycle-detection.md) — `cycle-detection` · `done` · `feature`
-- [Fraicheur documentaire des features](doc-freshness.md) — `doc-freshness` · `done` · `feature`
+- [Fraicheur documentaire des features](doc-freshness.md) — `doc-freshness` · `active` · `feature`
 - [Diagnostic d'installation non destructif (doctor)](doctor.md) — `doctor` · `done` · `feature`
 - [Validation des fiches feature pilotée par le schéma](feature-schema-validator.md) — `feature-schema-validator` · `done` · `feature`
 - [Ranker features-for-path et corriger le matcher globstar bash 3.2](features-for-path-ranking-and-matcher-correctness.md) — `features-for-path-ranking-and-matcher-correctness` · `done` · `feature`
