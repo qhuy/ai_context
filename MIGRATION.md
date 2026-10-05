@@ -14,10 +14,11 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## [Unreleased] — visibilité des fiches co-propriétaires
+## v1.10.0 → v1.11.0 (fraîcheur des fichiers partagés, aic-dev allégé)
 
 Aucune migration de données. Un `copier update` met à jour `_lib.sh`, le contrôle
-de fraîcheur, les workflows d'`aic-ship` et le contrat de PR d'`aic-dev`.
+de fraîcheur, le contrôle des messages de commit, les workflows d'`aic-ship`, le
+workflow d'`aic-dev` et son annexe, et ajoute trois scripts `aic-dev-*.sh`.
 
 - `freshness.shared_exact_policy` vaut `primary` par défaut : pour des fiches
   propriétaires exactes ou dossiers ex æquo au rang le plus précis, une seule
@@ -40,6 +41,9 @@ de fraîcheur, les workflows d'`aic-ship` et le contrat de PR d'`aic-dev`.
 freshness:
   shared_exact_policy: all
 ```
+
+- Nouvelle clé optionnelle `delivery.required_commit_trailers` (liste de préfixes
+  exigés en début de ligne du message de commit) ; absente, rien ne change.
 
 ---
 

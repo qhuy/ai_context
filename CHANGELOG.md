@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-10-05
+
+> **MINOR.** La règle de fraîcheur cesse d'exiger un worklog de chaque fiche ex æquo sur un fichier partagé
+> et signale à la place les fiches non tracées ; le workflow d'`aic-dev` est allégé en scripts testés ; une
+> clé optionnelle exige des lignes contractuelles au commit. Aucune migration de données.
+
+### Modifié
+
+- **Fraîcheur des fichiers partagés (PR #13, quality/doc-freshness).** Pour des fiches propriétaires exactes
+  ou dossiers ex æquo au rang le plus précis, une seule trace documentaire suffit par fichier ; chaque fiche
+  non tracée est signalée (avertissement non bloquant, ligne `CO-OWNER-UNTRACED: <fichier> <scope/id>`),
+  reprise par `aic-ship` et la description de PR d'`aic-dev`. Nouvelle clé `freshness.shared_exact_policy` :
+  `primary` (défaut) ou `all` (ancien comportement, toutes les fiches ex æquo bloquent). Mesure sur les PR
+  #10 à #12 : worklogs exigés 8/12/8 → 5/7/5. Le propriétaire unique, même par glob, bloque toujours.
+- **Workflow aic-dev allégé (PR #13, workflow/aic-dev-skill).** `.ai/workflows/dev.md` passe de 341 à 122
+  lignes : sonde des agents, boucle de débat tour par tour et export des preuves deviennent
+  `aic-dev-probe.sh`, `aic-dev-debate-loop.sh` et `aic-dev-export-evidence.sh`, testés ; reprise et cas
+  rares dans `.ai/workflows/dev-annexe.md`, lu seulement quand il sert.
+
+### Ajouté
+
+- **Lignes contractuelles au commit (PR #14).** Clé optionnelle `delivery.required_commit_trailers` : liste
+  de préfixes qui doivent chacun commencer une ligne du message, vérifiée par le hook `commit-msg`. Absente
+  ou vide : aucun contrôle.
+
 ## [1.10.0] — 2026-10-05
 
 > **MINOR.** `aic-dev` gagne un plafond d'itérations par discussion (`debate.max_iterations`), une
