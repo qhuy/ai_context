@@ -1,0 +1,105 @@
+---
+id: required-commit-trailers
+scope: workflow
+title: Lignes contractuelles requises dans les commits
+status: done
+type: feature
+description: "Permettre à un projet d'exiger des préfixes de lignes dans chaque message de commit via le hook commit-msg."
+depends_on:
+  - workflow/git-hooks
+touches:
+  - .ai/scripts/check-commit-features.sh
+  - template/.ai/scripts/check-commit-features.sh.jinja
+  - tests/unit/test-required-commit-trailers.sh
+  - docs/variables.md
+keywords:
+  - exiger une ligne Co-Authored-By dans chaque commit
+  - vérifier mécaniquement l'attribution d'un commit
+  - refuser un commit sans trailer contractuel
+doc:
+  level: standard
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: true
+    rollout: false
+    observability: false
+progress:
+  phase: done
+  step: "contrôle optionnel livré, gate complète verte"
+  blockers: []
+  resume_hint: "aucune action ; configurer la clé project-owned dans les dépôts qui exigent des lignes contractuelles"
+  updated: 2026-10-05
+---
+
+# Lignes contractuelles requises dans les commits
+
+## Résumé
+
+Un dépôt peut déclarer les préfixes de lignes qui doivent figurer dans chaque message de commit. Le hook `commit-msg` refuse explicitement un message incomplet ; un dépôt sans configuration garde le comportement actuel.
+
+## Objectif
+
+Rendre mécaniquement vérifiables les consignes d'attribution ou de traçabilité portées par les lignes finales d'un commit.
+
+## Périmètre
+
+### Inclus
+
+- La clé optionnelle `delivery.required_commit_trailers`, liste YAML de préfixes littéraux.
+- La lecture par `project_config_list` depuis `.ai/project/config.yml`, puis `.ai/config.yml`.
+- Le contrôle du message complet reçu par le vrai hook Git `commit-msg`.
+- Un refus qui nomme chaque préfixe absent.
+
+### Hors périmètre
+
+- L'ajout automatique d'une ligne dans le message.
+- La validation de la valeur située après le préfixe.
+- La vérification anticipée du hook agent, qui ne dispose pas toujours du message final complet.
+
+## Invariants
+
+- Clé absente ou liste vide : aucun contrôle supplémentaire.
+- Chaque préfixe configuré doit commencer une ligne distincte du message complet.
+- La validation Conventional Commits, la règle `feat:` et la fraîcheur documentaire gardent leur ordre et leur comportement.
+
+## Décisions
+
+- Recherche effectuée avec `features-search.sh` sur « commit message trailers attribution delivery hook », `docs-search.sh` sur `commit-msg`, puis recherche ciblée dans `.ai/scripts/_lib.sh` et les tests. Le helper `project_config_list` existe déjà : choix **réutiliser**, sans nouvelle capacité ni nouveau helper. La racine canonique reste `.ai/scripts` selon `.ai/project/utility-roots.json`.
+- Le contrôle est exécuté seulement quand le script reçoit un fichier de message, contrat du vrai hook `commit-msg`. L'extraction best-effort du hook agent ne représente pas forcément le message final et ne peut donc pas prouver l'absence d'une ligne.
+- Le préfixe est comparé littéralement au début d'une ligne. Le projet reste libre d'exiger `Co-Authored-By:` ou un préfixe plus précis.
+
+## Comportement attendu
+
+Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le message complet contient une ligne commençant par `Co-Authored-By:` passe les contrôles existants. Sans cette ligne, le hook refuse le commit et affiche le préfixe manquant. Sans clé, ou avec une liste vide, aucun nouveau refus n'apparaît.
+
+## Contrats
+
+- Entrée : liste YAML bloc `delivery.required_commit_trailers` dans la configuration projet prioritaire ou la configuration commune.
+- Sortie en succès : aucun texte supplémentaire, code 0 si les autres contrôles passent.
+- Sortie en échec : code 1, message explicite et liste des préfixes absents.
+- La comparaison est sensible à la casse et porte sur le début exact d'une ligne.
+
+## Validation
+
+- Clé absente : message valide accepté.
+- Liste vide : message valide accepté.
+- Liste présente et tous les préfixes satisfaits : message accepté.
+- Liste présente et un préfixe manquant : message refusé, préfixe nommé.
+- Parité stricte entre le script dogfood et son miroir Jinja.
+
+## Risques
+
+- Un préfixe mal orthographié dans la configuration bloque tous les commits ; le message de refus donne la correction attendue.
+- Une analyse anticipée de commande ne voit pas toujours le corps final ; elle est volontairement exclue du nouveau contrôle.
+
+## Cross-refs
+
+- `workflow/git-hooks` fournit le hook Git qui délègue au script contrôlé ici.
+
+## Historique / décisions
+
+- 2026-10-05 : contrat initial issu du lot B du chantier d'amélioration `aic-dev`.
+- 2026-10-05 : implémentation dans `check-commit-features.sh`, miroir Jinja et référence de configuration ajoutés ; tests ciblés verts.
+- 2026-10-05 : clôture après suite unitaire, smoke, non-régression, parités, contrôles structurels, fraîcheur staged et shellcheck complets verts.

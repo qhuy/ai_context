@@ -1,5 +1,10 @@
 # Worklog — workflow/aic-dev-skill
 
+## 2026-10-05 — clé delivery voisine documentée
+
+- `docs/variables.md` sépare désormais les contrôles généraux de livraison de la configuration propre à `aic-dev`.
+- `delivery.pr_create_cmd` et le comportement du workflow autonome restent inchangés.
+
 ## 2026-10-04 — création
 - Feature créée via `.ai/workflows/feature-new.md` en autopilote (mandat de Huy sur le chantier aic-dev).
 - Scope : workflow

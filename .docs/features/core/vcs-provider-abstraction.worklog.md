@@ -1,5 +1,10 @@
 # Worklog — core/vcs-provider-abstraction
 
+## 2026-10-05 — test du message commit-msg étendu
+
+- `tests/unit/test-check-commit-features-relevance.sh`, surface de compatibilité VCS, reste vert après l'ajout du contrôle optionnel des lignes contractuelles.
+- Aucun changement de primitive VCS ni du comportement TFVC.
+
 ## 2026-07-03 — création
 - Feature créée via `.ai/workflows/feature-new.md`
 - Scope : core

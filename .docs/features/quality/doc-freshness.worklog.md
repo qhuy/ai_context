@@ -1,5 +1,11 @@
 # Worklog — quality/doc-freshness
 
+## 2026-10-05 — contrôle de commit avant fraîcheur
+
+- Surface partagée : `check-commit-features.sh` vérifie les lignes contractuelles configurées avant d'appeler la fraîcheur staged.
+- L'ordre existant reste stable : Conventional Commits, lignes requises, règle `feat:`, puis fraîcheur documentaire.
+- Régression ciblée : `tests/unit/test-check-commit-features-relevance.sh` passe.
+
 ## 2026-07-07 — fix P2 : warning matcher avalé dans blocking_coverers()
 
 - Constat (second audit du delta SCR-2 non commité) : `blocking_coverers()` appelait `features_matching_path_ranked ... 2>/dev/null`, avalant le warning "pattern non supporté" — seul point de matching réellement branché sur le hook `commit-msg` (via `check-commit-features.sh --staged --strict`, inconditionnel pour tout type de commit). Un `touches:` malformé perdait silencieusement sa couverture freshness.

@@ -25,6 +25,7 @@ FEATURE_TEMPLATE="$AI_CONTEXT_DOCS_ROOT/FEATURE_TEMPLATE.md"
 
 # ─── Extraction du message ───
 msg=""
+commit_message_path=""
 
 read_commit_message_file() {
   local message_file="$1"
@@ -33,7 +34,8 @@ read_commit_message_file() {
 }
 
 if [[ -n "${1:-}" && -f "$1" ]]; then
-  msg=$(head -n1 "$1")
+  read_commit_message_file "$1"
+  commit_message_path="$1"
 elif [[ -n "${CLAUDE_COMMIT_MSG:-}" ]]; then
   msg=$(echo "$CLAUDE_COMMIT_MSG" | head -n1)
 elif [[ ! -t 0 ]]; then
@@ -105,6 +107,32 @@ if ! echo "$msg" | grep -qE "$valid_types"; then
   echo "   Types autorisés : feat, fix, refactor, chore, test, docs, style, perf, ci, build, revert" >&2
   echo "   Reçu : $msg" >&2
   exit 1
+fi
+
+# ─── Lignes contractuelles du vrai message commit-msg ───
+# Le hook agent extrait seulement une approximation de la commande `git commit` :
+# il ne peut pas prouver que le message final omet une ligne. Le contrôle reste
+# donc borné au mode hook Git, qui fournit le fichier complet du message.
+if [[ -n "$commit_message_path" ]]; then
+  missing_trailers=""
+  while IFS= read -r required_prefix; do
+    [[ -n "$required_prefix" ]] || continue
+    if ! awk -v prefix="$required_prefix" '
+      index($0, prefix) == 1 { found=1; exit }
+      END { exit found ? 0 : 1 }
+    ' "$commit_message_path"; then
+      missing_trailers="${missing_trailers}${required_prefix}"$'\n'
+    fi
+  done < <(project_config_list delivery required_commit_trailers "$repo_root")
+
+  if [[ -n "$missing_trailers" ]]; then
+    echo "❌ Message de commit incomplet : ligne contractuelle requise absente." >&2
+    while IFS= read -r missing_prefix; do
+      [[ -n "$missing_prefix" ]] && echo "   Préfixe attendu : $missing_prefix" >&2
+    done <<< "$missing_trailers"
+    echo "   Ajoute chaque ligne demandée au message complet puis relance le commit." >&2
+    exit 1
+  fi
 fi
 
 # ─── feat: → fiche feature obligatoire ET pertinente ───

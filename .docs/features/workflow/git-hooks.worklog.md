@@ -1,5 +1,11 @@
 # Worklog — workflow/git-hooks
 
+## 2026-10-05 — lignes contractuelles optionnelles au commit
+
+- `commit-msg` peut désormais exiger les préfixes listés dans `delivery.required_commit_trailers`.
+- Le contrôle lit seulement le fichier complet fourni par Git, sans extrapoler depuis l'extraction best-effort d'une commande agent.
+- Couverture : `tests/unit/test-required-commit-trailers.sh` vérifie clé absente, liste vide, satisfaction et refus explicite.
+
 
 ## 2026-04-24 11:57 — auto
 - Fichiers modifiés :

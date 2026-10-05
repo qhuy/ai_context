@@ -1,5 +1,10 @@
 # Worklog — core/features-out-of-vcs
 
+## 2026-10-05 — compatibilité avec les lignes contractuelles de commit
+
+- Surface partagée : `check-commit-features.sh` gagne un contrôle optionnel du message complet.
+- Le mode `features.vcs_tracked: false` reste inchangé ; `tests/unit/test-features-out-of-vcs.sh` passe après l'évolution.
+
 ## 2026-09-22 — Cadrage et arbitrage du critère « modifié »
 
 Constat d'entrée : sonde du 2026-09-22 sur `fan-xp/sdk` (v1.6.0), fiche
