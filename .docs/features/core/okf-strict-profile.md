@@ -221,3 +221,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-10-04 (release v1.8.0) : section MIGRATION `v1.7 → v1.8` ajoutée (aucune migration de données ; `aic-ship` exige une preuve de revue, clés optionnelles `quality.full_test_cmd`, `debate.*`, `delivery.pr_create_cmd`).
 - 2026-10-04 (release v1.9.0) : section MIGRATION `v1.8 → v1.9` ajoutée (preuves sans `level:` = trivial ; `source: session` réservée au trivial ; `doc.requires` en ligne illisible).
 - 2026-10-04 (release v1.9.1) : section MIGRATION `v1.9 → v1.9.1` ajoutée (aucune migration ; `docs_root` non canonique et ignoré reste en erreur explicite).
+- 2026-10-05 (release v1.10.0) : section MIGRATION `v1.9.1 → v1.10.0` ajoutée (aucune migration de données ; clé `debate.max_iterations`, grille v3 par défaut, `quality.full_test_cmd` absent fait proposer la session d'aic-dev).

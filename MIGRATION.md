@@ -14,6 +14,26 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.9.1 → v1.10.0 (aic-dev : ronde de correction, préconditions, suite parallèle)
+
+Aucune migration de données. Un `copier update` met à jour `_lib.sh`, `aic.sh`,
+`check-baseline-regression.sh`, `.ai/workflows/dev.md` et le workflow d'`aic-ship`.
+
+Changements de comportement à connaître :
+
+- Nouvelle clé `debate.max_iterations` (défaut 8, au moins 5) dans `.ai/config.yml`. Une valeur illisible
+  est une erreur, jamais le défaut : `aic.sh dev` fait alors proposer la session. La ronde de correction
+  d'`aic-dev` redépose les sorties de gate dans la même discussion AI Debate (`add-context`) ; plafond
+  atteint, cas D « budget de tours épuisé ».
+- `debate.grid_version` vaut 3 par défaut. Un cockpit AI Debate sans `grids/v3.md` fait proposer la
+  session ; la ronde de correction exige en plus `--max-iterations` et `add-context`. Mettre `ai_debate`
+  à jour, ou fixer `debate.grid_version` à l'ancienne valeur dans `.ai/config.yml`.
+- Sur un dépôt qui contient du code, `quality.full_test_cmd` absent fait proposer la session de
+  `aic-dev` (« commande de suite complète absente ») ; un dépôt documentaire garde son comportement.
+  Les lignes `BASELINE: skipped` portent `code=present|absent|unknown`.
+
+---
+
 ## v1.9 → v1.9.1 (empreinte en mode « fiches hors VCS »)
 
 Aucune migration. Un `copier update` met à jour `delta-fingerprint.sh` et `check-baseline-regression.sh`.

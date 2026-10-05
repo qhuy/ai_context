@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.10.0] — 2026-10-05
+
+> **MINOR.** `aic-dev` gagne un plafond d'itérations par discussion (`debate.max_iterations`), une
+> précondition de non-régression et deux cas D ; la suite unitaire du template tourne en parallèle. Un
+> `copier update` suffit ; la grille v3 et la ronde de correction exigent un cockpit AI Debate à jour :
+> voir MIGRATION.
+
 ### Modifié
 
 - **aic-dev, ronde de correction dans la même discussion (workflow/aic-dev-skill, 2026-10-05).** Nouvelle
@@ -24,6 +31,21 @@
   producteur et le juge ; les tests dérivés de la fiche sont écrits avant le code et leur couverture est
   déclarée au débat. `debate.grid_version` vaut 3 par défaut (grille v3 du cockpit : exige la PR ai_debate
   `feat/budget-par-discussion`).
+- **Suite unitaire du template en parallèle (quality/gate-rapide).** Nouveau lanceur
+  `tests/run-unit-tests.sh` : les `tests/unit/*.sh` tournent en parallèle, un journal par test et une ligne
+  finale `UNIT_TESTS:` ; rouge si un seul test échoue ou manque, code 126 si la suite n'a pas démarré (lu
+  comme non concluant par la non-régression). `quality.full_test_cmd`, la CI (`ai-context-check`,
+  `template-smoke-test`) et `aic-release.sh` passent par ce lanceur ; le smoke ne rejoue plus la suite
+  unitaire. Gate complète mesurée de ~690 s à ~138 s. Outillage du dépôt template, non rendu aux
+  projets consommateurs.
+
+### Corrigé
+
+- **CI Windows : `yq` installé et vérifié (quality/ci-windows-yq-install).** Les runners Windows ne
+  préinstallent pas `yq` (`yq: command not found`) ; il est téléchargé avec un sha256 épinglé, comme sur
+  Linux et macOS.
+- **Test du signal SIGINT de `check-baseline-regression.sh`.** Le cas était vide (SIGINT ignoré par une
+  commande asynchrone, 60 s perdues) ; il est réparé et une assertion est ajoutée.
 
 ## [1.9.1] — 2026-10-04
 
