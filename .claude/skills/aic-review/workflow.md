@@ -18,21 +18,19 @@ une revue applicative métier quand le delta touche du code produit.
    explicite de rétro-doc/resync, lire `.ai/workflows/feature-audit.md` pour
    router la suite. Rester en lecture seule : pas de `--apply`, pas de création
    de fiche depuis `aic-review`.
-8. Calculer le niveau de revue exigé : `bash .ai/scripts/review-level.sh` (avec `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu) rend `REVIEW_LEVEL: trivial|standard|risky reasons=…`, jamais abaissé. Le nommer dans la restitution. `risky` : seul un débat AI Debate arbitré (procédure `aic-dev`, étape 5) vaut preuve ; la passe adverse ci-dessous reste une revue utile mais `aic-ship` la refusera. `standard` : la passe adverse déposée avec `--out` suffit. `trivial` : une relecture en session déposée (`source: session`, `level: trivial`) suffit.
-9. Demander la revue à l'IA adverse : celle qui n'a pas produit le delta.
-   - Session Claude : `bash .ai/scripts/adverse-review.sh --adverse=codex`
-   - Session Codex : `bash .ai/scripts/adverse-review.sh --adverse=claude`
+8. Calculer le niveau de revue exigé. `risky` préfère un débat à deux ; si un seul fournisseur répond, une passe adverse du même agent dans un contexte neuf vaut preuve avec `review_note: revue non croisée`. `standard|trivial` utilisent la même passe, croisée si possible.
+9. Demander la revue à l'autre fournisseur, avec repli automatique sur l'auteur.
+   - Auteur Claude : `bash .ai/scripts/adverse-review.sh --author=claude --adverse=codex`
+   - Auteur Codex : `bash .ai/scripts/adverse-review.sh --author=codex --adverse=claude`
    Ajouter `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu.
-   Si le delta a été écrit par l'autre IA (l'agent en session n'en est pas
-   l'auteur), la relecture est déjà croisée : passer `--adverse=self` pour la
-   garder en session plutôt que de la renvoyer à l'auteur du code.
+   `--adverse=self --author=<agent>` force un nouvel appel du même fournisseur,
+   sans historique ; il est marqué « revue non croisée ».
    - `ADVERSE_REVIEW: ok` : lire la revue dans le fichier `out`, puis vérifier
      chaque constat contre le code avant de l'endosser. Le verdict reste celui
      de cette session. Si la ligne porte `integrite=modifiee`, signaler à
      l'utilisateur que le dépôt a changé pendant la revue.
-   - `ADVERSE_REVIEW: fallback` : faire la revue en session et annoncer le repli
-     en une ligne avec sa raison (une revue en session ne vaut preuve que pour un
-     delta `trivial`).
+   - `ADVERSE_REVIEW: fallback` : aucune revue exploitable ; ne jamais rendre
+     `go` depuis une sortie vide, tronquée ou en erreur.
    Pour que la revue vaille preuve auprès d'`aic-ship`, la déposer dans le
    dossier de la fiche : créer `.docs/features/<scope>/<id>/review/` puis
    ajouter `--out=.docs/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 premiers

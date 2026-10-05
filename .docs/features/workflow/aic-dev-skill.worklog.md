@@ -1,5 +1,15 @@
 # Worklog — workflow/aic-dev-skill
 
+## 2026-10-06 — décision 19 : un agent suffit
+
+- Intent : appliquer la décision 19 de `bob-cadrage/.docs/features/workflow/dev-autonome-revue-par-debat.md` (« un agent est le cas général, deux agents un luxe »).
+- Surfaces : sonde et boucle `aic-dev`, workflow/annexe, sélection de configuration, revue adverse, preuve de revue, contrats `aic-review`/`aic-ship`, documentation de variables et migration, miroirs Jinja, tests ciblés.
+- Décision : trois listes `debate.review_trivial|standard|risky` ordonnent `agent|modèle|effort`; le premier candidat qui répond est retenu, l'autre fournisseur est utilisé s'il répond, sinon le même agent relit dans un processus neuf et preuve/PR portent « revue non croisée ». Seul aucun agent disponible reste un cas D avec les remédiations exactes. `debate.codex_args` / `debate.claude_args` restent compatibles quand la liste du niveau manque.
+- Réutilisation : recherche Feature Mesh « aic dev agent unique sonde revue débat », lecture ciblée de `_lib.sh` et des scripts existants. Choix **étendre** `project_config_list`, `project_config_has` et le cockpit `run --probe-only`; aucune nouvelle racine ni dépendance. Helpers ajoutés sous la racine canonique `aic-shell` pour les défauts et la conversion modèle/effort.
+- Validation : tests ciblés verts ; `tests/run-unit-tests.sh` rend 85/87, les deux échecs étant les contrôles de dérive qui voient les copies runtime Codex non modifiables ; `tests/smoke-test.sh` passe ses 28 étapes. Fraîcheur stricte et fiche ciblée passent. Le contrôle de dérive ne liste que `aic-review` et `aic-ship` sous `.agents`.
+- Blocage d'environnement : `.agents/**` et `.git/**` sont en lecture seule dans la session. L'écriture directe sous `.agents` rend `operation not permitted`, et l'empreinte non commitée ne peut pas créer les objets Git temporaires.
+- Next : avec accès en écriture à `.agents`, lancer `bash .ai/scripts/dogfood-update.sh --apply`, vérifier que seules les deux copies sont mises à jour, puis relancer `tests/run-unit-tests.sh` et `check-dogfood-drift.sh`.
+
 ## 2026-10-05 — clé delivery voisine documentée
 
 - `docs/variables.md` sépare désormais les contrôles généraux de livraison de la configuration propre à `aic-dev`.

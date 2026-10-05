@@ -1,5 +1,12 @@
 # Worklog — core/aic-review-adverse-ai
 
+## 2026-10-06 — repli au même fournisseur en contexte neuf
+
+- Intent : appliquer la décision 19 du cadrage `workflow/dev-autonome-revue-par-debat` sans dépendre d'un second fournisseur.
+- Fichiers/surfaces : `adverse-review.sh`, son miroir, contrat applicatif, wrappers `aic-review`, tests.
+- Décision : `--author` distingue l'auteur ; si l'adverse manque ou échoue, le script rappelle l'auteur dans un nouveau processus, marque `crossed=no` et `review_note: revue non croisée`. Une sortie vide, tronquée ou en erreur ne vaut jamais `go`.
+- Validation : `tests/unit/test-adverse-review.sh`, suite complète et smoke prévus.
+
 ## 2026-09-15 — création
 - Feature créée via `.ai/workflows/feature-new.md`
 - Scope : core

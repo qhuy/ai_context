@@ -8,6 +8,7 @@
 #   - debate_max_iterations : plafond par discussion, défaut 8, minimum 5, valeur
 #     illisible = erreur (jamais le défaut), affichée par `aic.sh dev` qui fait
 #     proposer la session ;
+#   - tables de candidats par niveau et conversion modèle/effort en arguments ;
 #   - nudge du reminder : une ligne, seulement si le cockpit est configuré, robuste
 #     sans VCS ni stdin ;
 #   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version` ;
@@ -179,6 +180,18 @@ printf 'debate:\n  max_iterations: 10\n' > "$tmp/iterations-proj/.ai/project/con
 check "max_iterations : le projet prime sur la config de base" "10" \
   "$(. "$source_root/.ai/scripts/_lib.sh"; debate_max_iterations "$tmp/iterations-proj")"
 
+check "candidats standard par défaut, tous fournisseurs ordonnés" \
+  $'codex|gpt-5.6-sol|medium\nclaude|sonnet|medium' \
+  "$(. "$source_root/.ai/scripts/_lib.sh"; debate_review_candidates standard "$tmp/turns")"
+check "arguments Codex modèle + effort" "-m gpt-5.6-sol -c model_reasoning_effort=medium" \
+  "$(. "$source_root/.ai/scripts/_lib.sh"; debate_candidate_args codex gpt-5.6-sol medium)"
+check "arguments Claude modèle + effort" "--model opus --effort high" \
+  "$(. "$source_root/.ai/scripts/_lib.sh"; debate_candidate_args claude opus high)"
+mkdir -p "$tmp/candidates/.ai/project"
+printf 'debate:\n  review_standard:\n    - claude|sonnet|medium\n' > "$tmp/candidates/.ai/project/config.yml"
+check "configuration mono-fournisseur" "claude|sonnet|medium" \
+  "$(. "$source_root/.ai/scripts/_lib.sh"; debate_review_candidates standard "$tmp/candidates")"
+
 # ─── 2. nudge du reminder ───
 echo "[2/5] nudge du reminder"
 rm="$tmp/reminder"
@@ -271,6 +284,7 @@ contains "contrat compatible lu" "- contrat du cockpit : OK (ai-debate-contract 
 contains "cockpit joignable" "- cockpit AI Debate : OK ($tmp/cockpit)" "$out"
 contains "proposable" "proposable si la fiche est prête" "$out"
 contains "arguments d'agent affichés" "- debate.codex_args : -m mon-modele (.ai/project/config.yml)" "$out"
+contains "table absente : compatibilité arguments historiques" "- debate.review_standard : compatibilité : debate.codex_args / debate.claude_args" "$out"
 contains "budget affiché" "- debate.max_turns : 6" "$out"
 contains "délai par tour affiché (défaut 900)" "- debate.timeout_seconds : 900 (non configuré, défaut 900, délai par tour)" "$out"
 contains "version de grille affichée (défaut 3)" "- debate.grid_version : 3 (non configuré, défaut 3)" "$out"
@@ -325,6 +339,10 @@ printf 'debate:\n  cockpit_path: "%s"\n  codex_args: ""\n' "$tmp/cockpit" > "$dv
 out="$(run_dev)"
 contains "arguments explicitement vides signalés" "- debate.codex_args : (vide explicite" "$out"
 contains "arguments absents : tiret" "- debate.claude_args : — (non configuré)" "$out"
+
+printf 'debate:\n  cockpit_path: "%s"\n  review_standard:\n    - codex|gpt-5.6-sol|medium\n    - claude|sonnet|medium\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
+out="$(run_dev)"
+contains "table standard affichée dans l'ordre" "- debate.review_standard : codex|gpt-5.6-sol|medium → claude|sonnet|medium" "$out"
 
 help_out="$(cd "$dv" && bash .ai/scripts/aic.sh --help)"
 contains "aide : route dev listée" "  dev          préconditions" "$help_out"

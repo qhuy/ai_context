@@ -1,5 +1,10 @@
 # Worklog — core/aic-surface-canonical
 
+## 2026-10-06 — annonce aic-dev à un agent
+
+- `aic.sh dev` affiche les candidats ordonnés par niveau et précise qu'un seul agent répondant suffit ; `MIGRATION.md` retire l'ancien opt-in de revue dégradée.
+- La surface et les routes publiques restent inchangées.
+
 ## 2026-05-06 — création
 - Feature créée via `.ai/workflows/feature-new.md`
 - Scope : core

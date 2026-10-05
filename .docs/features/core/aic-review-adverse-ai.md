@@ -1,7 +1,7 @@
 ---
 id: aic-review-adverse-ai
 scope: core
-title: Revue par l'IA adverse avec repli
+title: Revue adverse croisée ou en contexte neuf
 keywords:
   - review par l'autre IA
   - Claude fait le dev Codex review
@@ -14,7 +14,7 @@ keywords:
   - opt-out revue croisée
 status: done
 type: feature
-description: "aic-review délègue la revue à l'IA opposée à celle qui a produit le delta, et retombe explicitement sur la revue en session quand l'adverse est indisponible."
+description: "aic-review délègue à l'autre fournisseur s'il répond, sinon rappelle l'auteur dans un processus neuf et marque la preuve revue non croisée."
 depends_on:
   - core/aic-review-application-skill
   - workflow/intentional-skills
@@ -50,15 +50,13 @@ progress:
   updated: 2026-09-15
 ---
 
-# Revue par l'IA adverse avec repli
+# Revue adverse croisée ou en contexte neuf
 
 ## Résumé
 
-`aic-review` ne relit plus seulement le delta en session : l'agent qui le lance
-demande la revue à l'IA opposée (Claude → Codex, Codex → Claude), vérifie les
-constats rendus et garde la responsabilité du verdict. Quand l'IA adverse est
-indisponible, la revue actuelle reprend la main, avec la raison du repli
-annoncée.
+`aic-review` demande d'abord la revue à l'autre fournisseur. S'il ne répond
+pas, l'auteur est rappelé dans un nouveau processus sans son historique. Cette
+preuve porte « revue non croisée » ; une sortie inexploitable ne vaut jamais go.
 
 ## Objectif
 
@@ -144,11 +142,11 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   `blocked`. Il n'endosse pas un constat adverse qu'il n'a pas vérifié.
 - Le contrat de finding est le même quel que soit le reviewer : sévérité,
   preuve, impact, correction attendue, validation.
-- Le repli n'est jamais silencieux : la restitution nomme le reviewer effectif
-  et, en cas de repli, sa raison.
+- Le repli n'est jamais silencieux : la restitution nomme le reviewer effectif,
+  `crossed=yes|no` et la raison du passage au même fournisseur.
 - Une sortie adverse vide, tronquée ou en erreur ne vaut jamais `go`.
-- Une IA adverse absente ne bloque jamais la revue : `aic-review` reste
-  utilisable sur un poste où une seule CLI est installée.
+- Une IA adverse absente ne bloque jamais : le fournisseur auteur relit dans
+  un contexte neuf. Aucun fournisseur ou aucune sortie valide interdit `go`.
 - Les quatre wrappers et leurs miroirs template restent alignés.
 
 ## Décisions
@@ -157,7 +155,10 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   identifie l'agent en session ; l'auteur du delta n'est pas déductible de façon
   fiable (pas de trailer sur un delta non commité, worklogs sans identité
   d'agent). L'option `--adverse` couvre les cas où la convention se trompe,
-  `self` forçant la revue en session.
+  `self` forçant un nouvel appel du fournisseur auteur, jamais la session courante.
+- **Décision 19 bob-cadrage.** La revue croisée est un bonus. Le script essaie
+  l'auteur après absence, erreur, délai, sortie vide ou tronquée de l'adverse,
+  et écrit `review_note: revue non croisée` dans la preuve obtenue.
 - **L'adverse produit la revue, l'hôte la vérifie.** L'hôte ne refait pas une
   revue complète en parallèle : il contrôle chaque constat contre le delta puis
   rend le verdict. Conforme à `.ai/rules/workflow.md`, section Subagents :
@@ -184,14 +185,14 @@ par Codex.
 
 Depuis Codex, la direction s'inverse : l'adverse est Claude.
 
-Si l'IA adverse n'est pas installée, n'est pas authentifiée, échoue, dépasse le
-timeout ou rend une sortie vide, l'agent annonce le repli en une ligne avec sa
-raison et produit la revue en session, exactement comme avant cette feature.
+Si l'IA adverse est indisponible ou rend une sortie inexploitable, le script
+relance l'auteur dans un contexte neuf. Une sortie vide, tronquée ou en erreur
+du dernier agent produit `fallback`, jamais `go`.
 
 ## Contrats
 
 - Contrat du script `.ai/scripts/adverse-review.sh` :
-  - entrées : direction de délégation (`--adverse=codex|claude|self`), périmètre
+  - entrées : auteur, direction (`--author`, `--adverse`), modèle/effort, périmètre
     du delta (staged, non commité, ou base/head), chemin de sortie ;
   - mode d'exécution : lecture seule côté adverse, timeout borné ;
   - sortie : revue de l'adverse dans le fichier de sortie, ou marqueur de repli
@@ -263,6 +264,8 @@ raison et produit la revue en session, exactement comme avant cette feature.
 
 ## Historique / décisions
 
+- 2026-10-06 : décision 19 de bob-cadrage — autre fournisseur si disponible,
+  sinon même fournisseur dans un processus neuf ; preuve « revue non croisée ».
 - 2026-09-22 (lot `core/aic-review-application-skill`, frame `2026-09-22-revue-smells-axes`) : prompt adverse (`adverse-review.sh:232` + miroir jinja) nomme `common.md` et `smells.md` comme toujours chargés, `business.md` et `documentation.md` selon leurs conditions, `tech/*.md` par technologie réellement touchée ; bloc `VERDICT:` et contrat de repli inchangés. Ligne dans la fiche et non dans le worklog, scellé (`feature-done.md` § NON-NEGOTIABLE).
 - 2026-09-15 : cadrage `aic-frame` niveau `high`. Cinq positions validées par
   l'utilisateur : convention de direction par wrapper complétée d'un

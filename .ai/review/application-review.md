@@ -104,18 +104,18 @@ question selon `.ai/agent/response-style.md` et attendre.
 
 ## Reviewer adverse
 
-Par défaut, la revue est portée par l'IA opposée à celle qui tient la session :
-depuis Claude l'adverse est Codex, depuis Codex l'adverse est Claude. Un agent
-qui relit son propre travail partage les angles morts qui l'ont produit.
+Par défaut, la revue est portée par l'autre fournisseur s'il répond. Sinon le
+fournisseur auteur est rappelé dans un nouveau processus, sans l'historique de
+production. La preuve et la restitution portent alors « revue non croisée ».
 
 Appel, avant de charger les modules de revue :
 
 ```
-bash .ai/scripts/adverse-review.sh --adverse=<codex|claude> [--staged | --base=<ref> --head=<ref>]
+bash .ai/scripts/adverse-review.sh --author=<codex|claude> --adverse=<codex|claude|self> [--staged | --base=<ref> --head=<ref>]
 ```
 
 Le script écrit sur sa première ligne
-`ADVERSE_REVIEW: ok reviewer=… verdict=… integrite=… out=…` ou
+`ADVERSE_REVIEW: ok reviewer=… crossed=yes|no verdict=… integrite=… out=…` ou
 `ADVERSE_REVIEW: fallback reason=… reviewer=none`. Il rend toujours 0 quand il
 a fait son travail : un repli n'est pas un échec de revue.
 
@@ -124,8 +124,8 @@ a fait son travail : un repli n'est pas un échec de revue.
   l'endosser** : écarter ceux qui ne tiennent pas, garder les autres avec leur
   preuve, ajouter ce que la relecture propre révèle. Le verdict reste celui de
   l'agent hôte, jamais celui de l'adverse.
-- `fallback` : faire la revue en session, exactement comme sans cette étape, et
-  annoncer le repli en une ligne avec sa raison (`opt-out`,
+- `fallback` : aucune revue déléguée exploitable n'a été obtenue, même après le
+  repli possible sur l'auteur. Ne jamais en déduire `go`; annoncer la raison (`opt-out`,
   `demande-explicite`, `host-inconnu`, `binaire-absent`, `delta-vide`,
   `timeout`, `erreur-appel`, `sortie-vide`,
   `sortie-incomplete`, `sortie-en-erreur`, `provider-non-supporte`,
@@ -133,8 +133,10 @@ a fait son travail : un repli n'est pas un échec de revue.
 
 Cas particuliers :
 
-- L'utilisateur relit depuis Claude du code écrit par Codex (ou l'inverse) :
-  passer `--adverse=self` pour garder la revue en session.
+- `--adverse=self --author=<agent>` lance ce même fournisseur dans un contexte
+  neuf ; ce n'est pas la session courante et la preuve est non croisée.
+- `crossed=no` ajoute `review_note: revue non croisée` à la preuve. Cette preuve
+  est admise au niveau `risky` quand aucun second fournisseur ne répond.
 - `integrite=modifiee` sur la ligne `ok` : le dépôt a changé pendant la revue.
   Le relevé voit le dépôt, pas l'auteur du changement — reviewer malgré son
   sandbox, hooks de la session hôte, ou édition concurrente. La revue reste

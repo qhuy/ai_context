@@ -22,7 +22,7 @@
    delta livré ; après modification du delta, refaire le contrôle et remplacer
    cette liste. La capture ne doit pas masquer un code de retour non nul.
 3. Exécuter les tests ciblés pertinents si l'utilisateur ne les a pas déjà fournis.
-4. **Preuve de revue du delta (bloquante)**. Son niveau dépend du risque du delta : `bash .ai/scripts/review-level.sh --staged` (sans `--staged` quand rien n'est stagé) rend `REVIEW_LEVEL: trivial|standard|risky reasons=…`. Source de preuve admise : `trivial` : `session`, `adverse-review` ou `ai-debate` ; `standard` : `adverse-review` ou `ai-debate` ; `risky` : `ai-debate` seul. Le niveau ne s'abaisse jamais (relevable par `--min-level` ou `review.min_level`) et figure dans le verdict.
+4. **Preuve de revue du delta (bloquante)**. `trivial` admet `session`, `adverse-review` ou `ai-debate`; `standard` admet `adverse-review` ou `ai-debate`; `risky` admet `ai-debate` ou `adverse-review` seulement avec `review_note: revue non croisée`, repli à un fournisseur dans un contexte neuf. Le niveau ne s'abaisse jamais.
    ```bash
    bash .ai/scripts/check-review-evidence.sh <scope/id> --staged --require-delta
    ```
@@ -30,8 +30,8 @@
    - `REVIEW_EVIDENCE: ok` : continuer. `error` (empreinte ou niveau impossible à calculer) ou `invalid` (preuve hors contrat) : `NO-GO`, jamais un « ok » par défaut.
    - `missing` ou `stale` : `NO-GO`, action « relancer `aic-review` sur le delta courant ». Toute modification du delta après la revue (fiche comprise ; les worklogs, journaux append-only, sont exclus de l'empreinte) la périme : mettre la doc à jour d'abord, relire ensuite.
    - `blocked` : `NO-GO`, action « corriger les constats bloquants puis relancer `aic-review` ».
-   - `insufficient` : `NO-GO`, la preuve ne couvre pas le niveau exigé (sa `source` n'est pas admise ou son `level:` est inférieur ; une preuve sans `level:` vaut `trivial`). Action « refaire la revue au niveau exigé » : `risky` ⇒ débat AI Debate arbitré (procédure `aic-dev`, étape 5) ; `standard` ⇒ `adverse-review.sh --out` ; `trivial` ⇒ relecture en session déposée.
-   Un `ADVERSE_REVIEW: fallback` n'est pas une preuve. Une relecture en session ne vaut preuve que pour un delta `trivial` : la déposer à la main dans `{{ docs_root }}/features/<scope>/<id>/review/` avec le même en-tête que celui d'`adverse-review.sh --out` (`reviewer: claude|codex`, `source: session`, `level: trivial`, empreinte lue par `bash .ai/scripts/delta-fingerprint.sh --staged`). Pour un delta `standard` ou `risky`, un repli (adverse indisponible) ne produit pas de preuve : `NO-GO`, relancer plus tard ou passer au niveau supérieur. La preuve se commite avec la fiche.
+   - `insufficient` : `NO-GO`, refaire la revue au niveau exigé. Pour `risky`, tenter le débat à deux puis, si un seul fournisseur répond, `adverse-review.sh --author=<agent> --adverse=self --out=…`; la preuve doit porter « revue non croisée ».
+   Un `ADVERSE_REVIEW: fallback` n'est pas une preuve et une sortie vide, tronquée ou en erreur ne vaut jamais `go`. Une relecture dans la session courante ne vaut preuve que pour `trivial`. La preuve se commite avec la fiche.
 5. **Non-régression hors cadrage (bloquante)** :
    ```bash
    bash .ai/scripts/check-baseline-regression.sh --reuse

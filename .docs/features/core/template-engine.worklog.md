@@ -1,5 +1,9 @@
 # Worklog — core/template-engine
 
+## 2026-10-06 — nouvelles variables documentées
+
+- `docs/variables.md` décrit les tables ordonnées `debate.review_trivial|standard|risky` et leurs défauts ; le moteur de rendu reste inchangé.
+
 ## 2026-10-05 — documentation de `delivery.required_commit_trailers`
 
 - `docs/variables.md` documente la nouvelle liste project-owned et son format YAML bloc.

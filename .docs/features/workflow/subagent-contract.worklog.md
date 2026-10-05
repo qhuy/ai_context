@@ -1,5 +1,9 @@
 # Worklog — workflow/subagent-contract
 
+## 2026-10-06 — invariant d'indépendance au second fournisseur
+
+- Le contrat précise que l'indisponibilité d'un second fournisseur n'empêche ni l'exécution ni la relecture : le même agent est rappelé sans historique et la preuve est marquée « revue non croisée ».
+
 ## 2026-05-12 — création
 - Feature créée via `.ai/workflows/document-feature.md`.
 - Scope : workflow.

@@ -1,5 +1,10 @@
 # Worklog — core/feature-index-cache
 
+## 2026-10-06 — fraîcheur de la bibliothèque shell partagée
+
+- `_lib.sh` reçoit les lecteurs de candidats de revue par niveau pour `workflow/aic-dev-skill` ; le cache d'index des fiches reste inchangé.
+- Validation portée par `test-debate-config.sh` et la suite unitaire complète.
+
 ## 2026-07-07 — fix P2 : couverture test insuffisante sur la troncature quote+# (N1)
 
 - HANDOFF depuis workflow (second audit du delta N1 non commité) : le fix "fallback awk conserve les commentaires inline" (extract_scalar_awk/extract_list_awk) strippe `#...` sans respecter les guillemets — une valeur comme `"src/a #1.ts"` est tronquée à `src/a` sans erreur. Aucun test existant ne l'exerçait.

@@ -1,5 +1,10 @@
 # Worklog — core/codex-skills-install
 
+## 2026-10-06 — fraîcheur des skills Codex distribués
+
+- Les gabarits `aic-review` et `aic-ship` décrivent le repli à un fournisseur en contexte neuf ; le mécanisme d'installation reste inchangé.
+- Les copies runtime `.agents` n'ont pas pu être régénérées : le profil d'écriture du worktree les refuse.
+
 ## 2026-05-04 — création
 - Feature créée par /aic-feature-new
 - Scope : core

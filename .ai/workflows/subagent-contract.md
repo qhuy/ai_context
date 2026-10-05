@@ -116,6 +116,9 @@ délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
 ## Limites de fanout
 
 - Par défaut : 0 ou 1 subagent.
+- Un agent est le cas général ; un second agent améliore éventuellement la
+  contre-vérification mais son absence ne bloque jamais un workflow. Toute
+  procédure multi-agent définit un repli à un agent et le rend visible.
 - Plusieurs subagents seulement si les write-sets sont disjoints ou si tous sont lecture seule.
 - Ne pas dupliquer le même travail entre agent principal et subagent.
 - Fermer un subagent dès que son résultat est intégré et jugé ✅ suffisant

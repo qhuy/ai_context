@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **aic-dev à un agent (workflow/aic-dev-skill, décision 19).** La sonde choisit
+  le premier couple fournisseur/modèle/effort disponible selon le niveau de
+  revue. Un seul agent suffit ; le second permet une revue croisée ou un débat
+  à deux mais son absence ne bloque plus. Le repli rappelle le même fournisseur
+  dans un contexte neuf et marque preuve et PR « revue non croisée ». Seul
+  « aucun agent disponible » reste un cas D. Les anciennes clés
+  `debate.codex_args` / `debate.claude_args` restent compatibles.
+
 ## [1.11.0] — 2026-10-05
 
 > **MINOR.** La règle de fraîcheur cesse d'exiger un worklog de chaque fiche ex æquo sur un fichier partagé

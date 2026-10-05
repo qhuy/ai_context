@@ -1,7 +1,7 @@
 #!/bin/bash
-# Contrat adverse-review.sh : le repli est toujours un succès (code 0) et nommé,
-# le verdict de la revue est vérifiable, et toute modification du dépôt pendant
-# la revue est signalée sur la ligne de statut.
+# Contrat adverse-review.sh : un adverse indisponible replie sur l'auteur dans
+# un contexte neuf, marqué « revue non croisée » ; une sortie inexploitable ne
+# vaut jamais go et les replis restants restent nommés.
 
 set -euo pipefail
 
@@ -24,6 +24,16 @@ check() {
 reason_of() { echo "$1" | sed -n 's/.*reason=\([a-z-]*\).*/\1/p'; }
 integrite_of() { echo "$1" | sed -n 's/.*integrite=\([a-z]*\).*/\1/p'; }
 verdict_of_early() { echo "$1" | sed -n 's/.*verdict=\(.*\) integrite=.*/\1/p'; }
+crossed_of() { echo "$1" | sed -n 's/.*crossed=\([^ ]*\).*/\1/p'; }
+process_alive() {
+  local stat
+  stat="$(ps -o stat= -p "$1" 2>/dev/null | tr -d '[:space:]')"
+  [[ -n "$stat" && "$stat" != Z* ]]
+}
+
+# Les scénarios historiques passent explicitement leur cible sans hôte. Cela
+# évite qu'un marqueur de la session de test déclenche le nouveau repli auteur.
+unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME
 
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
@@ -31,8 +41,8 @@ check "opt-out : code retour 0" "0" "$rc"
 check "opt-out : raison nommée" "opt-out" "$(reason_of "$out")"
 
 out="$(bash "$SCRIPT" --adverse=self 2>/dev/null)"; rc=$?
-check "--adverse=self : code retour 0" "0" "$rc"
-check "--adverse=self : raison nommée" "demande-explicite" "$(reason_of "$out")"
+check "--adverse=self sans auteur : code retour 0" "0" "$rc"
+check "--adverse=self sans auteur : raison nommée" "host-inconnu" "$(reason_of "$out")"
 
 out="$(PATH=/usr/bin:/bin bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
 check "binaire absent : code retour 0" "0" "$rc"
@@ -161,6 +171,35 @@ out="$(FAUX_SORTIE="$(printf ' \n\t\n ')" bash "$SCRIPT" --adverse=claude 2>/dev
 check "sortie blanche : code retour 0" "0" "$rc"
 check "sortie blanche : repli nommé" "sortie-incomplete" "$(reason_of "$out")"
 
+# Adverse indisponible : nouvel appel du fournisseur auteur, sans historique,
+# preuve et statut explicitement non croisés.
+cat > "$tmp/bin/codex" <<'FAUX_CODEX_REPLI'
+#!/bin/bash
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf '%s\n' "${FAUX_CODEX_SORTIE:-Revue de repli.
+VERDICT: go}" > "$out"
+exit "${FAUX_CODEX_RC:-0}"
+FAUX_CODEX_REPLI
+chmod +x "$tmp/bin/codex"
+out="$(FAUX_RC=1 bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/non-croisee.md" 2>/dev/null)"
+check "adverse en panne : reviewer auteur" "codex" "$(echo "$out" | sed -n 's/.*reviewer=\([^ ]*\).*/\1/p')"
+check "adverse en panne : statut non croisé" "no" "$(crossed_of "$out")"
+check "adverse en panne : preuve marquée" "review_note: revue non croisée — claude indisponible : erreur-appel" \
+  "$(grep -m1 '^review_note:' "$tmp/non-croisee.md")"
+
+out="$(bash "$SCRIPT" --adverse=self --author=codex --out="$tmp/self.md" 2>/dev/null)"
+check "même agent, contexte neuf : go" "go" "$(verdict_of_early "$out")"
+check "même agent, contexte neuf : preuve marquée" "review_note: revue non croisée" \
+  "$(grep -m1 '^review_note:' "$tmp/self.md")"
+
+out="$(FAUX_CODEX_SORTIE="$(printf ' \n\t\n ')" bash "$SCRIPT" --adverse=self --author=codex 2>/dev/null)"
+check "même agent, sortie vide : jamais go" "sortie-incomplete" "$(reason_of "$out")"
+check "même agent, sortie vide : aucun statut ok" "0" "$(printf '%s\n' "$out" | grep -c '^ADVERSE_REVIEW: ok' || true)"
+rm -f "$tmp/bin/codex"
+
 # Provider sans périmètre exploitable : repli nommé, jamais d'erreur nue.
 out="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "provider non supporté : code retour 0" "0" "$rc"
@@ -270,7 +309,7 @@ sleep 1
 if [ -f "$pidfile" ]; then
   enfant="$(cat "$pidfile")"
   check "timeout : enfant du reviewer arrêté" "mort" \
-    "$(kill -0 "$enfant" 2>/dev/null && echo vivant || echo mort)"
+    "$(process_alive "$enfant" && echo vivant || echo mort)"
   kill "$enfant" 2>/dev/null || true
 fi
 
@@ -282,7 +321,7 @@ check "timeout : raison nommée (enfant sourd)" "timeout" "$(reason_of "$out")"
 if [ -f "$pidfile2" ]; then
   sourd="$(cat "$pidfile2")"
   check "timeout : enfant sourd à SIGTERM tué" "mort" \
-    "$(kill -0 "$sourd" 2>/dev/null && echo vivant || echo mort)"
+    "$(process_alive "$sourd" && echo vivant || echo mort)"
   kill -KILL "$sourd" 2>/dev/null || true
 fi
 

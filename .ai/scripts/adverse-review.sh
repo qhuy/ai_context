@@ -1,17 +1,16 @@
 #!/bin/bash
 # adverse-review.sh — Fait relire le delta courant par l'IA adverse.
 #
-# L'agent qui a produit le delta délègue la revue à l'autre fournisseur :
-# Claude demande à Codex, Codex demande à Claude. Quand l'adverse est
-# indisponible, le script rend un statut de repli et l'appelant fait la revue
-# en session (comportement historique de `aic-review`).
+# L'agent qui a produit le delta délègue la revue à l'autre fournisseur quand
+# il répond. Sinon le même fournisseur relit dans un nouveau processus, sans
+# historique de l'auteur, et la preuve porte « revue non croisée ».
 #
 # Usage :
-#   bash .ai/scripts/adverse-review.sh --adverse=codex|claude|self \
-#        [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
+#   bash .ai/scripts/adverse-review.sh --adverse=codex|claude|self [--author=codex|claude] \
+#        [--model=<modèle>] [--effort=<niveau>] [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
 #
 # Sortie : première ligne de stdout, machine-lisible.
-#   ADVERSE_REVIEW: ok reviewer=<codex|claude> verdict=<…> integrite=<…> delta=<sha256:…> out=<fichier>
+#   ADVERSE_REVIEW: ok reviewer=<codex|claude> crossed=<yes|no|unknown> verdict=<…> integrite=<…> delta=<sha256:…> out=<fichier>
 #   ADVERSE_REVIEW: fallback reason=<raison> reviewer=none
 #
 # Le repli est un succès : code retour 0 dans les deux cas. Un code non nul est
@@ -20,7 +19,6 @@
 #
 # Raisons de repli possibles :
 #   opt-out             AI_CONTEXT_ADVERSE_REVIEW=0
-#   demande-explicite   --adverse=self
 #   host-inconnu        agent hôte indéterminable et --adverse absent
 #   binaire-absent      la CLI adverse n'est pas installée
 #   delta-vide          rien à relire
@@ -56,6 +54,11 @@
 set -euo pipefail
 
 ADVERSE=""
+AUTHOR=""
+MODEL=""
+EFFORT="none"
+CROSSED="unknown"
+REVIEW_NOTE=""
 SCOPE_MODE="uncommitted"
 BASE=""
 HEAD_REF=""
@@ -71,6 +74,9 @@ usage() {
 for arg in "$@"; do
   case "$arg" in
     --adverse=*) ADVERSE="${arg#*=}" ;;
+    --author=*)  AUTHOR="${arg#*=}" ;;
+    --model=*)   MODEL="${arg#*=}" ;;
+    --effort=*)  EFFORT="${arg#*=}" ;;
     --staged)    SCOPE_MODE="staged" ;;
     --base=*)    BASE="${arg#*=}"; SCOPE_MODE="range" ;;
     --head=*)    HEAD_REF="${arg#*=}"; SCOPE_MODE="range" ;;
@@ -92,6 +98,14 @@ case "$ADVERSE" in
   ''|codex|claude|self) ;;
   *) echo "adverse-review.sh : --adverse doit valoir codex, claude ou self." >&2; exit 2 ;;
 esac
+case "$AUTHOR" in
+  ''|codex|claude) ;;
+  *) echo "adverse-review.sh : --author doit valoir codex ou claude." >&2; exit 2 ;;
+esac
+case "$EFFORT" in
+  none|low|medium|high|xhigh|max|ultra) ;;
+  *) echo "adverse-review.sh : --effort invalide." >&2; exit 2 ;;
+esac
 
 fallback() {
   echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none"
@@ -107,24 +121,40 @@ debug() { [ "${AI_CONTEXT_DEBUG:-0}" = "1" ] && echo "[adverse-review] $*" >&2 |
 # L'appelant la fournit (convention par wrapper : le wrapper Claude passe
 # --adverse=codex, le wrapper Codex passe --adverse=claude). À défaut, on
 # déduit l'hôte de son marqueur d'environnement.
-if [ -z "$ADVERSE" ]; then
+if [ -z "$AUTHOR" ]; then
   if [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ]; then
-    ADVERSE="codex"
+    AUTHOR="claude"
   elif [ -n "${CODEX_SANDBOX:-}${CODEX_HOME:-}" ]; then
-    ADVERSE="claude"
-  else
-    fallback "host-inconnu" "Impossible de déduire l'agent hôte : passer --adverse=codex|claude|self."
+    AUTHOR="codex"
   fi
+fi
+if [ -z "$ADVERSE" ]; then
+  case "$AUTHOR" in claude) ADVERSE="codex" ;; codex) ADVERSE="claude" ;;
+    *) fallback "host-inconnu" "Impossible de déduire l'agent hôte : passer --author=codex|claude." ;;
+  esac
   debug "adverse déduit de l'environnement : $ADVERSE"
+fi
+if [ "$ADVERSE" = self ]; then
+  [ -n "$AUTHOR" ] || fallback "host-inconnu" "--adverse=self exige --author=codex|claude ou un hôte détectable."
+  ADVERSE="$AUTHOR"
 fi
 
 case "$ADVERSE" in
   codex)  BIN="codex" ;;
   claude) BIN="claude" ;;
-  self)   fallback "demande-explicite" "Revue en session demandée (--adverse=self)." ;;
 esac
+if [ -n "$AUTHOR" ]; then
+  if [ "$ADVERSE" = "$AUTHOR" ]; then CROSSED="no"; REVIEW_NOTE="revue non croisée"; else CROSSED="yes"; fi
+fi
 
-command -v "$BIN" >/dev/null 2>&1 || fallback "binaire-absent" "CLI '$BIN' introuvable dans le PATH."
+if ! command -v "$BIN" >/dev/null 2>&1; then
+  if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
+    REVIEW_NOTE="revue non croisée — $ADVERSE indisponible : binaire-absent"
+    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; MODEL=""; EFFORT="none"
+  else
+    fallback "binaire-absent" "CLI '$BIN' introuvable dans le PATH."
+  fi
+fi
 
 # --- Provider VCS -----------------------------------------------------------
 # Le périmètre et le relevé d'intégrité s'appuient sur des primitives Git.
@@ -350,6 +380,7 @@ run_supervised() {
 # AI_CONTEXT_ADVERSE_REVIEW=0 dans l'enfant : garde anti-récursion, si le
 # reviewer délégué tentait malgré tout de déléguer à son tour.
 invoke_adverse() {
+  local -a model_args=()
   case "$ADVERSE" in
     codex)
       # `codex exec`, pas la sous-commande `review` : celle-ci refuse un prompt
@@ -357,7 +388,9 @@ invoke_adverse() {
       # contrat du dépôt.
       # `--skip-git-repo-check` : sans lui `codex exec` refuse de démarrer hors
       # d'un dépôt Git, ce qui rendrait le support TFVC purement cosmétique.
-      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec -s read-only --skip-git-repo-check \
+      [ -z "$MODEL" ] || model_args+=(-m "$MODEL")
+      [ "$EFFORT" = none ] || model_args+=(-c "model_reasoning_effort=$EFFORT")
+      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec "${model_args[@]+"${model_args[@]}"}" -s read-only --skip-git-repo-check \
         -o "$WORK_OUT" "$PROMPT" \
         </dev/null >"$LOG" 2>&1
       ;;
@@ -367,7 +400,9 @@ invoke_adverse() {
       # `{"hooks":{}}` le hook `Stop` s'exécute quand même et écrit dans
       # .docs/features/** pendant la revue ; avec `disableAllHooks` il ne
       # s'exécute pas.
-      AI_CONTEXT_ADVERSE_REVIEW=0 claude -p "$PROMPT" --permission-mode plan \
+      [ -z "$MODEL" ] || model_args+=(--model "$MODEL")
+      [ "$EFFORT" = none ] || model_args+=(--effort "$EFFORT")
+      AI_CONTEXT_ADVERSE_REVIEW=0 claude "${model_args[@]+"${model_args[@]}"}" -p "$PROMPT" --permission-mode plan \
         --settings '{"disableAllHooks":true}' \
         --allowedTools "Read Grep Glob Bash(git diff:*) Bash(git status:*)" \
         </dev/null >"$WORK_OUT" 2>"$LOG"
@@ -375,10 +410,32 @@ invoke_adverse() {
   esac
 }
 
-RC=0
-run_supervised invoke_adverse || RC=$?
+run_review_attempt() {
+  RC=0; VERDICT=""; ATTEMPT_REASON=""
+  : > "$WORK_OUT"; : > "$LOG"
+  run_supervised invoke_adverse || RC=$?
+  debug "code retour $BIN : $RC"
+  if [ "$RC" -eq 124 ] || [ "$RC" -eq 142 ]; then ATTEMPT_REASON="timeout"; return 1; fi
+  if [ "$RC" -ne 0 ]; then ATTEMPT_REASON="erreur-appel"; return 1; fi
+  if [ ! -s "$WORK_OUT" ]; then ATTEMPT_REASON="sortie-vide"; return 1; fi
+  if grep -qE '^ERROR: \{"type":"error"' "$LOG" 2>/dev/null; then ATTEMPT_REASON="sortie-en-erreur"; return 1; fi
+  LAST_LINE="$(grep -v '^[[:space:]]*$' "$WORK_OUT" 2>/dev/null | tail -1 || true)"
+  VERDICT="$(printf '%s\n' "$LAST_LINE" \
+    | sed -nE 's/^[*_[:space:]]*VERDICT[[:space:]]*:[[:space:]]*(go avec réserves|go|blocked)[*_[:space:]]*$/\1/p')"
+  if [ -z "$VERDICT" ]; then ATTEMPT_REASON="sortie-incomplete"; return 1; fi
+  return 0
+}
 
-debug "code retour $BIN : $RC"
+if ! run_review_attempt; then
+  first_agent="$ADVERSE"; first_reason="$ATTEMPT_REASON"
+  if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
+    REVIEW_NOTE="revue non croisée — $first_agent indisponible : $first_reason"
+    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; MODEL=""; EFFORT="none"
+    run_review_attempt || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
+  else
+    fallback "$first_reason" "$BIN n'a pas produit de revue exploitable. Voir $LOG."
+  fi
+fi
 
 # --- Intégrité --------------------------------------------------------------
 # Relevée immédiatement après l'invocation, quelle que soit son issue.
@@ -401,38 +458,6 @@ elif [ "$FP_AFTER" != "$FP_BEFORE" ]; then
   echo "Le dépôt a changé pendant la revue : écriture du reviewer malgré son sandbox, hooks de la session hôte, ou édition concurrente. Vérifier l'état du dépôt avant d'agir sur cette revue." >&2
 fi
 
-# --- Qualification du résultat ---------------------------------------------
-# Le code retour seul ne suffit pas : une erreur API peut sortir sur le log
-# sans faire échouer le processus.
-if [ "$RC" -eq 124 ] || [ "$RC" -eq 142 ]; then
-  fallback "timeout" "La revue adverse a dépassé ${TIMEOUT}s."
-fi
-
-[ "$RC" -eq 0 ] || fallback "erreur-appel" "$BIN a rendu le code $RC. Voir $LOG."
-
-[ -s "$WORK_OUT" ] || fallback "sortie-vide" "$BIN n'a produit aucune revue exploitable. Voir $LOG."
-
-if grep -qE '^ERROR: \{"type":"error"' "$LOG" 2>/dev/null; then
-  fallback "sortie-en-erreur" "$BIN a rapporté une erreur API. Voir $LOG."
-fi
-
-# Une sortie non vide n'est pas une revue. Le prompt impose une ligne finale
-# `VERDICT: …` : on la cherche parmi les dernières lignes non vides, pour ne pas
-# confondre un verdict avec une phrase qui contient le mot (« je ne peux pas
-# rendre de verdict »). Sans elle, la réponse est tronquée, en échec ou hors
-# sujet — elle ne doit pas passer pour une revue obtenue.
-# `|| true` : sans lui, une sortie entièrement blanche fait rendre 1 à grep et
-# `set -e` tuerait le script avant le repli, sans marqueur ADVERSE_REVIEW.
-# La dernière ligne non vide doit être exactement le verdict : un message
-# d'erreur ajouté après lui signale une réponse hors contrat.
-LAST_LINE="$(grep -v '^[[:space:]]*$' "$WORK_OUT" 2>/dev/null | tail -1 || true)"
-VERDICT="$(printf '%s\n' "$LAST_LINE" \
-  | sed -nE 's/^[*_[:space:]]*VERDICT[[:space:]]*:[[:space:]]*(go avec réserves|go|blocked)[*_[:space:]]*$/\1/p')"
-
-if [ -z "$VERDICT" ]; then
-  fallback "sortie-incomplete" "$BIN a rendu un texte sans ligne de verdict exploitable. Voir $WORK_OUT."
-fi
-
 # Copie vers la destination demandée seulement maintenant : avant le contrôle
 # d'intégrité, un `--out` interne au dépôt aurait produit un faux positif.
 if [ -n "$OUT" ]; then
@@ -449,6 +474,7 @@ if [ -n "$OUT" ]; then
     printf 'source: adverse-review\n'
     [ -z "$LEVEL" ] || printf 'level: %s\n' "$LEVEL"
     printf 'mode: %s\n' "$SCOPE_MODE"
+    [ -z "$REVIEW_NOTE" ] || printf 'review_note: %s\n' "$REVIEW_NOTE"
     printf -- '---\n'
     cat "$WORK_OUT"
   } > "$OUT" 2>/dev/null || {
@@ -466,4 +492,4 @@ else
   trap - EXIT
 fi
 
-echo "ADVERSE_REVIEW: ok reviewer=$ADVERSE verdict=$VERDICT integrite=$INTEGRITE delta=$DELTA out=$OUT"
+echo "ADVERSE_REVIEW: ok reviewer=$ADVERSE crossed=$CROSSED verdict=$VERDICT integrite=$INTEGRITE delta=$DELTA out=$OUT"

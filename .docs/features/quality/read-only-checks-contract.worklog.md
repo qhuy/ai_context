@@ -1,5 +1,9 @@
 # Worklog — quality/read-only-checks-contract
 
+## 2026-10-06 — fraîcheur gate et migration
+
+- La gate et la migration intègrent le repli de revue à un fournisseur ; les contrôles en lecture seule restent inchangés.
+
 ## 2026-05-14 — création
 
 - Feature créée comme chantier technique P0 lié à `product/ai-context-stability-migration`.

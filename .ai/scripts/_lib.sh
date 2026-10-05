@@ -1498,6 +1498,47 @@ project_config_list() {
   return 0
 }
 
+# debate_review_candidates <trivial|standard|risky> [root] — candidats de
+# revue ordonnés sous `debate.review_<niveau>`, au format
+# `agent|modele|effort`. Une liste
+# explicitement vide reste vide. Les défauts ne s'appliquent que lorsque la clé
+# du niveau est absente ; aic-dev-probe.sh conserve séparément la compatibilité
+# des anciennes clés `debate.codex_args` / `debate.claude_args`.
+debate_review_candidates() {
+  local level="$1" root="${2:-.}" key="review_$1"
+  case "$level" in
+    trivial|standard|risky) ;;
+    *) printf 'niveau de revue invalide : %s\n' "$level" >&2; return 2 ;;
+  esac
+  if project_config_has debate "$key" "" "$root"; then
+    project_config_list debate "$key" "$root"
+    return 0
+  fi
+  case "$level" in
+    trivial)
+      printf '%s\n' 'codex|gpt-5.4-mini|low' 'claude|haiku|low' ;;
+    standard)
+      printf '%s\n' 'codex|gpt-5.6-sol|medium' 'claude|sonnet|medium' ;;
+    risky)
+      printf '%s\n' 'claude|opus|high' 'codex|gpt-6-astra|high' ;;
+  esac
+}
+
+# debate_candidate_args <agent> <modele> <effort> — arguments opaques compris
+# par le cockpit. `none` omet l'effort sans omettre le modèle.
+debate_candidate_args() {
+  local agent="$1" model="$2" effort="$3"
+  case "$agent" in
+    codex)
+      if [[ "$effort" == "none" ]]; then printf '%s\n' "-m $model"
+      else printf '%s\n' "-m $model -c model_reasoning_effort=$effort"; fi ;;
+    claude)
+      if [[ "$effort" == "none" ]]; then printf '%s\n' "--model $model"
+      else printf '%s\n' "--model $model --effort $effort"; fi ;;
+    *) printf 'agent de revue invalide : %s\n' "$agent" >&2; return 2 ;;
+  esac
+}
+
 # freshness_shared_exact_policy [root] — politique des propriétaires exacts ou
 # dossiers ex æquo. Absente : primary ; déclarée mais illisible : erreur explicite.
 freshness_shared_exact_policy() {

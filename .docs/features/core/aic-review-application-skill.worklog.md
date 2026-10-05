@@ -1,5 +1,10 @@
 # Worklog — core/aic-review-application-skill
 
+## 2026-10-06 — relecture non croisée explicite
+
+- Le contrat `aic-review` demande l'autre fournisseur s'il répond, sinon rappelle l'auteur dans un contexte neuf et marque la preuve « revue non croisée ».
+- Une sortie vide, tronquée ou en erreur reste impropre à un verdict `go`.
+
 ## 2026-06-10 — création
 
 - Feature créée via `.ai/workflows/feature-new.md`

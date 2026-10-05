@@ -6,7 +6,7 @@ Lire cette annexe seulement quand `dev.md` route ici : débat `risky`, ronde de 
 
 Le fichier `<repo>.worktrees/aic-<scope>-<id>.run`, hors dépôt, porte une ligne `clé=valeur` : `step`, `round` (`0`, puis `1` dès que la ronde est engagée), `discussion`, `deposit_before_turn`, `fingerprint` (delta déjà déposé), `pending_fingerprint` (delta corrigé pas encore déposé), `prev_outcome` (issue avant le dernier tour), `base`, `level`, `conventions`. Le dossier voisin `.run.d/` reçoit `decision-requise.md` et `blocked`; le worklog garde seulement les étapes abouties.
 
-Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Une clé d'arguments absente laisse le cockpit appliquer `AI_DEBATE_*_ARGS`; une clé explicitement vide transmet l'option vide et désactive cette variable. La sonde ne mesure pas un vrai tour ; `debate.timeout_seconds` s'applique à chaque vrai `run`.
+Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Les tables `debate.review_<niveau>` ordonnent `agent|modèle|effort`. Si la table du niveau manque et que les arguments historiques existent, ils restent utilisés. La sonde choisit le premier candidat qui répond, conserve la cause des refus et inventorie le premier modèle disponible de chaque fournisseur. Un seul suffit ; le second ne conditionne jamais le run.
 
 ## Débat `risky`
 
@@ -32,7 +32,7 @@ Le code 0 indique une correspondance ; 1 autorise la suite ; 2 ou plus rend le s
 
 Créer la discussion avec `bin/ai-debate new --title "aic-dev <scope>/<id> — revue du delta" --question-file "$TMP/question.md" --context-file "$TMP/context.md" --source-path "$WT" --base "$BASE_SHA" --head HEAD --arbitration auto --grid "$GRID" --max-iterations "$MAX_ITERATIONS" --type quality`, depuis le cockpit. `MAX_ITERATIONS` vide, code 2 ou sortie sans `NEW: id=<DID> path=<chemin>` : cas D `error`. La plage de commits est vide avant commit ; le vrai delta est joint depuis l'index.
 
-Lancer :
+Lancer seulement quand les deux fournisseurs sondés répondent :
 
 ```bash
 bash .ai/scripts/aic-dev-debate-loop.sh \
@@ -40,7 +40,7 @@ bash .ai/scripts/aic-dev-debate-loop.sh \
   --status-file="$TMP/status.json"
 ```
 
-Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Le script lit configuration et arguments d'agent, joue `run --max-turns 1` avec délai et lecture seule, lit `status --json` après chaque tour, écrit `prev_outcome`, et rend `DEBATE_LOOP: outcome=… next_agent=… played=… renvoi=…`. Il démarre sur `FIRST_AGENT` s'il existe, jamais automatiquement sur l'auteur. Le code de `run` ne décide rien ; un status ou outcome illisible est une erreur. `debate.max_turns` est par run, `max_iterations` par discussion.
+Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script joue un tour, lit le statut et ne déduit jamais l'issue du code de retour. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf ; preuve et PR portent « revue non croisée ».
 
 Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
 
@@ -49,7 +49,7 @@ Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
 | `consensus_auto` | exiger `arbitration=auto`, grille/scores non vides, escalade/erreur vides, scores A tous `ok`, puis copier littéralement `## Décision automatique` |
 | `human_required` | si `iteration == max_iterations`, budget épuisé ; sinon ronde de preuve seulement pour une preuve sans delta, avec `.question` et `.escalation` |
 | `blocked` | cas D, lire `.escalation` ou `.stop_reason` |
-| `agent_unavailable` | cas D, conserver `.unavailable.agent|cause|kind|remediation` pour la reprise |
+| `agent_unavailable` | sonder de nouveau ; un agent restant relit seul, « revue non croisée » ; aucun agent : cas D avec `.unavailable.*` et remédiation exacte |
 | `in_progress`, `awaiting_judge` | `renvoi=1` ouvre la correction ; sinon budget du run épuisé |
 | `error` | cas D, lire `.error_reason` |
 | `pending_rebase` | cas D, conflit de hash à traiter humainement |
@@ -80,8 +80,8 @@ Liste fermée :
 - critère A rouge après ronde, budget `max_turns|max_iterations` épuisé, issue autre que `consensus_auto`, verdict contradictoire, `BASELINE regression|inconclusive` non levé ;
 - `BASELINE skipped code=present|unknown` ; dépendance/paquet non prévu ; seconde correction ou gate encore rouge après correction ;
 - secret potentiel, scan impossible, diff supérieur à 120 000 octets ;
-- `REVIEW_LEVEL: error`, `ADVERSE_REVIEW: fallback`, cockpit indisponible pour `risky` ;
-- agent structurellement indisponible, conflit potentiel avec base avancée, commit/push refusé, reprise impossible ;
+- `REVIEW_LEVEL: error`, `ADVERSE_REVIEW: fallback` après tentative du fournisseur disponible ;
+- aucun agent disponible (toutes les remédiations exactes sont conservées), conflit potentiel avec base avancée, commit/push refusé, reprise impossible ;
 - merge, push vers la base ou publication : toujours interdits.
 
 Arrêt : ne rien commiter, pousser, ouvrir, indexer, copier dans le dépôt ni modifier dans fiche/worklog. Conserver index et fichiers tels quels. Écrire hors dépôt `.run.d/decision-requise.md` : date, étape/cas, `BASE_SHA`, branche/worktree, enjeu, options et conséquences, recommandation, une question, discussion, `BASELINE`, `REVIEW_EVIDENCE`, preuves ; aucun secret. Écrire `.run.d/blocked` avec `date`, `case`, `step`, `outcome`, `discussion`, `fingerprint`, `base`, `question`, et mettre `step` à jour dans l'état du run. Garer la discussion. Restituer arrêt, travail conservé, chemin, même question et modèle conseillé ; aucun délai ne tranche.
@@ -96,7 +96,7 @@ Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition t
 2. Exiger `HEAD == BASE_SHA`; tout commit depuis la base rend la reprise impossible.
 3. Exiger la réponse humaine. Sans réponse, arrêt. Les faux positifs de secret doivent être nommés ; sinon retirer le secret.
 4. Appliquer la décision. Archiver `decision-requise.md`; inscrire la trace durable dans le worklog.
-5. Restager tout et recalculer l'empreinte complète. `pending_fingerprint` : finir gate, contrôles et dépôt avant tout tour. Delta identique : repasser la sonde et relancer la même discussion avec budget neuf ; conserver `round`. Après `agent_unavailable`, rejouer l'agent indisponible avec `FIRST_PREV=prev_outcome`. Après décision humaine, utiliser `arbitrate --decision --next`, puis le même premier agent ; relever `max_iterations` dans le frontmatter exige l'humain, sinon nouvelle discussion. Après budget du run, le nombre de tours vient de l'humain, `FIRST_AGENT=.next_agent`, `FIRST_PREV=.outcome` du status courant. Delta modifié/autre cause : gate et nouvelle revue ; échec de gate/commit/push : reprendre cette étape.
+5. Restager tout et recalculer l'empreinte complète. `pending_fingerprint` : finir gate, contrôles et dépôt avant tout tour. Delta identique : repasser la sonde. Deux fournisseurs disponibles peuvent reprendre la discussion avec budget neuf (`FIRST_AGENT=.next_agent`, `FIRST_PREV=.outcome`) ; un seul déclenche une revue adverse neuve marquée « revue non croisée » ; aucun conserve le cas D et ses remédiations. Après décision humaine, utiliser `arbitrate --decision --next`. Delta modifié/autre cause : gate et nouvelle revue.
 
 ## Table de conservation et de déplacement des règles
 
@@ -153,7 +153,7 @@ Cette table est la preuve durable qu'aucune règle du `dev.md` de 341 lignes n'a
 | Étape 7.8 : URL réelle, commit worklog seul, échec rapporté | `dev.md` étape 7.8 |
 | Étape 7.9 : rapport URL/fiche/discussion/scores/preuves/réserves | `dev.md` étape 7.9 |
 | Règles finales : aucun merge/force/no-verify, go borné | `dev.md` règles non négociables |
-| Règles finales : aucun mode dégradé, niveau/empreinte/ronde | `dev.md` règles non négociables |
+| Règles finales : relecture croisée si possible, sinon revue non croisée ; niveau/empreinte/ronde | `dev.md` règles non négociables |
 | Règles finales : cas D non arbitré, scope unique/HANDOFF | `dev.md` règles non négociables |
 | Règles finales : autres skills inchangés, aucun secret | `dev.md` règles non négociables |
 | Restitution : résultat d'abord et contrat de style | `dev.md` Restitution |
@@ -161,7 +161,7 @@ Cette table est la preuve durable qu'aucune règle du `dev.md` de 341 lignes n'a
 | Configuration : distinction arguments absents / vides | `aic-dev-probe.sh`, `aic-dev-debate-loop.sh`, annexe « État » |
 | Configuration : budget, délai et arguments rechargés entre shells | `aic-dev-debate-loop.sh` |
 | Configuration : contrat complet du fichier `.run` et `.run.d/` | annexe « État du run » |
-| Précondition 5 : vraie sonde des deux agents, code 40 et remédiation | `aic-dev-probe.sh`, `dev.md` précondition 5 |
+| Précondition 5 : vraie sonde ordonnée, un répondant suffit, aucun = code 40 et remédiation | `aic-dev-probe.sh`, `dev.md` précondition 5 |
 | Étape 5.1 : contenu de `question.md`, A6, conventions, delta figé | annexe « Question et contexte » |
 | Étape 5.1 : quatre blocs obligatoires de `context.md` | annexe « Question et contexte » |
 | Étape 5.1 : format commande/code/sortie brute non tronquée | annexe « Question et contexte » |
