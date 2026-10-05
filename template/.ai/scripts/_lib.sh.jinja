@@ -1509,6 +1509,31 @@ debate_max_turns() {
   esac
 }
 
+# debate_max_iterations [root] — plafond d'itérations **par discussion** du débat
+# d'aic-dev (`ai-debate new --max-iterations`) : `debate.max_iterations`, entier au
+# moins égal à 5 (le parcours minimal d'une discussion `arbitration: auto`), sinon 8
+# (parcours nominal de cinq tours plus une ronde de correction de trois tours).
+# Contrairement aux autres clés du débat, une valeur déclarée mais illisible (non
+# entière, hors de 5 à 9999, zéro initial, vide) n'est jamais remplacée par le défaut :
+# rien sur stdout, la raison sur stderr, code 1.
+debate_max_iterations() {
+  local root="${1:-.}" value
+  if ! project_config_has debate max_iterations "" "$root"; then
+    printf '8\n'
+    return 0
+  fi
+  value="$(project_config_scalar debate max_iterations "" "$root")"
+  case "$value" in
+    [1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9])
+      if [[ "$value" -ge 5 ]]; then
+        printf '%s\n' "$value"
+        return 0
+      fi ;;
+  esac
+  printf 'debate.max_iterations illisible : « %s » (entier au moins égal à 5 attendu)\n' "$value" >&2
+  return 1
+}
+
 # debate_timeout_seconds [root] — délai par tour du débat d'aic-dev (`run
 # --timeout-seconds`) : `debate.timeout_seconds` ou AI_CONTEXT_DEBATE_TIMEOUT (entier
 # strictement positif), sinon 900. La sonde du cockpit ne mesure pas un vrai tour :

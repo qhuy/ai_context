@@ -5,6 +5,9 @@
 #   - absent / explicitement vide : project_config_has, affichage de `aic.sh dev` ;
 #   - motif de secrets du diff (extrait de .ai/workflows/dev.md) ;
 #   - debate_max_turns : défaut 10, valeur invalide repliée ;
+#   - debate_max_iterations : plafond par discussion, défaut 8, minimum 5, valeur
+#     illisible = erreur (jamais le défaut), affichée par `aic.sh dev` qui fait
+#     proposer la session ;
 #   - nudge du reminder : une ligne, seulement si le cockpit est configuré, robuste
 #     sans VCS ni stdin ;
 #   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version` ;
@@ -151,6 +154,31 @@ done
 check "AI_CONTEXT_DEBATE_GRID_VERSION l'emporte sur le fichier" "5" \
   "$(AI_CONTEXT_DEBATE_GRID_VERSION=5 bash -c '. "$1/.ai/scripts/_lib.sh"; debate_grid_version "$2"' _ "$source_root" "$tmp/grid")"
 
+# debate_max_iterations : `new --max-iterations` ; illisible => code non nul, rien sur stdout.
+for case_value in "absent|8|0" "5|5|0" "8|8|0" "12|12|0" "4|err|1" "0|err|1" "abc|err|1" "-3|err|1" "08|err|1" "vide|err|1"; do
+  IFS='|' read -r value expected want_rc <<< "$case_value"
+  d="$tmp/iterations"
+  rm -rf "$d"; mkdir -p "$d/.ai"
+  case "$value" in
+    absent) ;;
+    vide) printf 'debate:\n  max_iterations: ""\n' > "$d/.ai/config.yml" ;;
+    *) printf 'debate:\n  max_iterations: %s\n' "$value" > "$d/.ai/config.yml" ;;
+  esac
+  rc=0
+  actual="$(. "$source_root/.ai/scripts/_lib.sh"; debate_max_iterations "$d" 2>"$tmp/iter.err")" || rc=$?
+  if [[ "$want_rc" -eq 0 ]]; then
+    check "max_iterations '$value' => $expected" "$expected|0" "$actual|$rc"
+  else
+    check "max_iterations '$value' => erreur, jamais le défaut" "|nonzero" "$actual|$([[ "$rc" -ne 0 ]] && echo nonzero || echo zero)"
+    contains "max_iterations '$value' : raison sur stderr" "debate.max_iterations" "$(cat "$tmp/iter.err")"
+  fi
+done
+mkdir -p "$tmp/iterations-proj/.ai/project"
+printf 'debate:\n  max_iterations: 6\n' > "$tmp/iterations-proj/.ai/config.yml"
+printf 'debate:\n  max_iterations: 10\n' > "$tmp/iterations-proj/.ai/project/config.yml"
+check "max_iterations : le projet prime sur la config de base" "10" \
+  "$(. "$source_root/.ai/scripts/_lib.sh"; debate_max_iterations "$tmp/iterations-proj")"
+
 # ─── 2. nudge du reminder ───
 echo "[2/5] nudge du reminder"
 rm="$tmp/reminder"
@@ -246,8 +274,16 @@ contains "arguments d'agent affichés" "- debate.codex_args : -m mon-modele (.ai
 contains "budget affiché" "- debate.max_turns : 6" "$out"
 contains "délai par tour affiché (défaut 900)" "- debate.timeout_seconds : 900 (non configuré, défaut 900, délai par tour)" "$out"
 contains "version de grille affichée (défaut 3)" "- debate.grid_version : 3 (non configuré, défaut 3)" "$out"
+contains "plafond par discussion affiché (défaut 8)" "- debate.max_iterations : 8 (non configuré, défaut 8, plafond par discussion, minimum 5)" "$out"
 contains "commande de PR affichée" "- delivery.pr_create_cmd : mon-outil pr" "$out"
 check "seul contract-version a été lancé" "contract-version" "$(cat "$tmp/cockpit/bin/calls.log")"
+printf 'debate:\n  cockpit_path: "%s"\n  max_iterations: 4\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
+rc=0; out="$(run_dev)" || rc=$?
+check "plafond illisible : code 0 (affichage)" "0" "$rc"
+contains "plafond illisible signalé" "- debate.max_iterations : ATTENTION : « 4 » illisible (entier au moins égal à 5 attendu)" "$out"
+contains "plafond illisible : en session" "en session (raison : debate.max_iterations illisible)" "$out"
+lacks "plafond illisible : pas proposable" "proposable si la fiche est prête" "$out"
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m mon-modele"\n  max_turns: 6\ndelivery:\n  pr_create_cmd: "mon-outil pr"\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
 mv "$tmp/cockpit/.ai-debate/grids/v3.md" "$tmp/cockpit/.ai-debate/grids/v3.md.off"
 out="$(run_dev)"
 contains "grille par défaut absente du cockpit : en session" "en session (raison : grille v3 absente du cockpit)" "$out"

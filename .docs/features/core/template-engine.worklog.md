@@ -531,3 +531,6 @@
 
 ## 2026-10-04 — révision aic-dev : préconditions et non-régression (feature voisine)
 - `workflow/aic-dev-skill` : `docs/variables.md` : `debate.grid_version` par défaut 3, note sur `quality.full_test_cmd` exigée par `aic-dev` sur un dépôt de code.
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `docs/variables.md` : clé `debate.max_iterations` (défaut 8) et exemple YAML ; aucune question Copier, `copier.yml` inchangé.

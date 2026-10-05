@@ -87,3 +87,6 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `tests/unit/test-check-baseline-regression.sh` : le cas SIGINT était vide (bash lance une commande asynchrone avec SIGINT ignoré : le script finissait seul après `sleep 60`). Le script est lancé par `perl` qui rétablit la disposition par défaut (même PID), et une assertion exige l'arrêt sur le signal (143 / 130). Le test passe de 69 s à 9 s ; `check-baseline-regression.sh` et le contrat `BASELINE:` sont inchangés. Le journal de branche montre désormais les tests exécutés (`full_test_cmd` du dépôt : `tests/run-unit-tests.sh`).
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `check-baseline-regression.sh` : l'aide nomme l'exception « fiches ignorées » de `--reuse` (dossier des fiches ignoré par git ⇒ ni mémorisation ni réutilisation, jamais de `reused=`) et s'affiche jusqu'à la fin de l'en-tête (coupée à la ligne 50 auparavant). Comportement du script inchangé ; `check-review-evidence.sh` inchangé (la discussion exportée après `add-context` n'a pas de `delta:` d'en-tête, elle reste ignorée).

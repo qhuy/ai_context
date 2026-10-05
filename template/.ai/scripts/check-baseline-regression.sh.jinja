@@ -27,6 +27,12 @@
 #                La suite complète coûte cher : la rejouer sur un delta identique ne
 #                prouve rien de plus. Sortie : la ligne d'origine suivie de
 #                `reused=<horodatage UTC de l'exécution mémorisée>`.
+#                Exception « fiches ignorées » : quand le dossier des fiches
+#                (`AI_CONTEXT_FEATURES_DIR`) est ignoré par git (fiches hors VCS ; la
+#                règle d'ignore seule compte, même si des fiches y sont suivies par
+#                ajout forcé), les fiches n'entrent pas dans l'empreinte : aucune clé,
+#                donc rien n'est mémorisé ni réutilisé ; la suite complète tourne à
+#                chaque appel et la ligne ne porte jamais `reused=`.
 #
 # Mémoire : `.ai/.baseline-results` (ignoré par git ; non écrit s'il ne l'est pas, car
 # il entrerait dans le delta). Chaque exécution aboutie y inscrit son résultat ;
@@ -62,7 +68,7 @@ for arg in "$@"; do
     --base=*)  base_ref="${arg#*=}" ;;
     --plan)    plan=1 ;;
     --reuse)   reuse=1 ;;
-    -h|--help) sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     *) echo "check-baseline-regression.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done

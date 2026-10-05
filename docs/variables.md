@@ -59,7 +59,8 @@ Le skill `aic-dev` (`.ai/workflows/dev.md`) pilote un cockpit AI Debate externe 
 | `debate.cockpit_path` | absent | `AI_CONTEXT_DEBATE_COCKPIT` | Racine du dépôt AI Debate (le script `bin/ai-debate` doit y être exécutable). Chemin absolu recommandé ; `~` développé ; un chemin relatif se lit depuis la racine du dépôt. Le contrat attendu est `ai-debate-contract 1` (`ai-debate contract-version`). |
 | `debate.codex_args` | absent | `AI_CONTEXT_DEBATE_CODEX_ARGS` | Arguments opaques insérés dans la commande `codex exec` du cockpit, découpés comme par un shell, par exemple un modèle accepté par le compte. **Absent** : rien n'est transmis et le cockpit applique sa propre variable `AI_DEBATE_CODEX_ARGS`. **Défini mais vide** (`codex_args: ""` ou variable vide) : `--codex-args ""` est transmis, ce qui désactive cette variable du cockpit. |
 | `debate.claude_args` | absent | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | Idem pour `claude` (variable du cockpit : `AI_DEBATE_CLAUDE_ARGS`). |
-| `debate.max_turns` | `10` | — | Budget de tours **par run** (`run --max-turns`) ; chaque reprise repart d'un budget plein. Valeur non numérique ou nulle : 10. |
+| `debate.max_turns` | `10` | — | Budget de tours **par run** (nombre de tours joués un par un par `run --max-turns 1`, étape 5.3 de `dev.md`) ; chaque reprise repart d'un budget plein. Valeur non numérique ou nulle : 10. |
+| `debate.max_iterations` | `8` | — | Plafond d'itérations **par discussion** (`new --max-iterations`) : parcours nominal de cinq tours plus une ronde de correction de trois tours, qui reste ainsi dans la même discussion (`add-context`). Entier de 5 à 9999. Valeur illisible (non entière, inférieure à 5, zéro initial, vide) : **erreur, jamais le défaut** ; `aic.sh dev` fait alors proposer la session. Plafond atteint sans consensus : cas D « budget de tours épuisé ». |
 | `debate.timeout_seconds` | `900` | `AI_CONTEXT_DEBATE_TIMEOUT` | Délai par tour (`run --timeout-seconds`), passé à tout `run`, reprises comprises. Le délai par défaut du cockpit (120 s) est trop court pour un vrai tour de revue, et la sonde ne le mesure pas. Valeur non numérique ou nulle : 900. |
 | `debate.grid_version` | `3` | `AI_CONTEXT_DEBATE_GRID_VERSION` | Version de la grille de décision du cockpit (`new --grid`). Valeur non numérique ou nulle : 3. La v3 du cockpit porte la liste D de `dev.md` ; un cockpit sans `grids/v3.md` fait proposer la session. |
 | `delivery.pr_create_cmd` | absent | — | Commande qui ouvre la PR, exécutée par `bash -c` depuis le worktree du run avec `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE` et `AIC_PR_BODY_FILE`. Le template ne suppose aucun hébergeur : sans cette clé, la branche est poussée, le fichier de description est préparé et l'ouverture reste humaine. |
@@ -71,6 +72,7 @@ debate:
   cockpit_path: "/chemin/absolu/vers/ai_debate"
   codex_args: "-m <modèle>"
   max_turns: 10
+  max_iterations: 8
   timeout_seconds: 900
   grid_version: 3
 delivery:

@@ -393,3 +393,6 @@ d'index ni de `schema_version`. Détail et validation :
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `tests/smoke-test.sh` : les 42 appels unitaires du prélude sont retirés (joués par la suite complète) ; les étapes `[8/28]`, `[9/28]` et `[9b/28]` du cache d'index sont inchangées.
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` (configuration d'aic-dev). Index et cache inchangés.

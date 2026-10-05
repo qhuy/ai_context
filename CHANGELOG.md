@@ -4,6 +4,15 @@
 
 ### Modifié
 
+- **aic-dev, ronde de correction dans la même discussion (workflow/aic-dev-skill, 2026-10-05).** Nouvelle
+  clé `debate.max_iterations` (plafond d'itérations par discussion, défaut 8, au moins 5 ; une valeur
+  illisible est une erreur, jamais le défaut, et `aic.sh dev` fait proposer la session), passée à
+  `ai-debate new --max-iterations`. Le débat se joue tour par tour (`run --max-turns 1`, `status --json`)
+  et s'arrête au renvoi du juge ; la ronde de correction redépose alors les sorties de gate rejouées par
+  `ai-debate add-context` dans la même discussion au lieu d'en ouvrir une nouvelle. Plafond atteint : cas D
+  « budget de tours épuisé ». L'exception « fiches ignorées » de `check-baseline-regression.sh --reuse`
+  est nommée dans `dev.md`, le workflow d'`aic-ship` et l'aide du script. Exige le cockpit AI Debate de
+  la PR qhuy/ai_debate#7 (`--max-iterations`, `add-context`).
 - **aic-dev, révision du 2026-10-04 (workflow/aic-dev-skill).** Sur un dépôt qui contient du code,
   `quality.full_test_cmd` absent fait proposer la session (« commande de suite complète absente ») et un
   `BASELINE: skipped` en cours de run est un cas D, plus une note dans la PR ; un dépôt documentaire garde

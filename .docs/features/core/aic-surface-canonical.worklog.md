@@ -461,3 +461,6 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `CONTRIBUTING.md` : la commande de la suite unitaire (`bash tests/run-unit-tests.sh`) est ajoutée à côté du smoke, qui ne la rejoue plus ; `test-surface-manifest.sh` est dit lancé par la suite complète. Aucun changement de surface publique.
+
+## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
+- `workflow/aic-dev-skill` : `aic.sh dev` affiche `debate.max_iterations` (valeur et origine, ou ATTENTION si illisible, qui fait proposer la session). Aucune route ajoutée ni retirée, surface inchangée.

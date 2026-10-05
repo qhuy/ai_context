@@ -73,10 +73,10 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "révision du 2026-10-04 (soir) : précondition non-régression sur dépôt de code, deux cas D, référentiel de conventions, tests dérivés de la fiche, grille v3 par défaut ; PR brouillon"
+  step: "révision du 2026-10-05 : plafond par discussion (debate.max_iterations, new --max-iterations) et ronde de correction dans la même discussion (add-context) ; exception « fiches ignorées » de --reuse nommée ; PR ouverte"
   blockers: []
-  resume_hint: "relire la PR brouillon feat/aic-dev-preconditions-et-conventions ; merger après la PR ai_debate feat/budget-par-discussion (grille v3) ; adoption du plafond par discussion et du dépôt add-context dans dev.md : décision ouverte"
-  updated: 2026-10-04
+  resume_hint: "relire la PR feat/ronde-de-correction-meme-discussion ; la mesurer au prochain run réel d'aic-dev (une ronde de correction attendue dans une seule discussion)"
+  updated: 2026-10-05
 ---
 
 # Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR
@@ -149,7 +149,7 @@ avec son contexte et ses preuves à un seul endroit.
 
 - **Configuration project-owned, primitive commune** : `project_config_scalar <section> <clé> [VAR] [racine]` dans `_lib.sh` (variable d'environnement si définie, même vide ; puis `.ai/project/config.yml` ; puis `.ai/config.yml`) et `debate_max_turns` (défaut 10). Une variable **définie mais vide** désactive la clé : opt-out de session du cockpit et du nudge, sans éditer de fichier. Les clés `debate.cockpit_path`, `debate.codex_args`, `debate.claude_args`, `debate.max_turns` et `delivery.pr_create_cmd` sont lues par cette primitive ; aucun chemin `/Users/...` dans le template. *Recherche de réutilisation* (`.ai/rules/utility-reuse.md`) : `features-search.sh` (« lire une clé de configuration project-owned avec surcharge par variable d'environnement », « ouvrir une pull request hébergeur commande ») sans candidat ; lecture de `_lib.sh` (`_read_yaml_scalar`, `read_config` qui exige `yq`) et de `check-baseline-regression.sh` (précédence `quality.full_test_cmd`, recopiée en ligne). **Réutilisé** : `_read_yaml_scalar`. **Créé** : la chaîne de précédence en un seul point (trois appelants : `aic.sh dev`, le reminder, la procédure) ; `check-baseline-regression.sh` garde sa copie locale (hors périmètre, à rapprocher plus tard).
 - **Revue sur l'index, pas sur une plage** : le delta relu est l'index du worktree (`delta-fingerprint.sh --staged`), car `aic-ship` vérifie la preuve sur `--staged` et le commit vient après la revue. Les agents du cockpit lisent sans `git` : le diff complet (plafonné à 120 000 octets) est donc joint dans `--context-file`, `--base`/`--head` ne décrivant que les commits déjà faits sur la branche.
-- **Une ronde de correction par run** (décision d'implémentation, à confirmer au dogfood) : un défaut de code prouvé, dans le périmètre de la fiche, sans choix produit ni contrat à changer, se corrige puis ouvre une nouvelle discussion (nouvelle empreinte) ; une seconde correction demandée est un cas D. La fiche cadrée ne disait pas comment traiter un constat accepté qui oblige à modifier le delta relu.
+- **Une ronde de correction par run** (décision d'implémentation, à confirmer au dogfood) : un défaut de code prouvé, dans le périmètre de la fiche, sans choix produit ni contrat à changer, se corrige ; une seconde correction demandée est un cas D. La fiche cadrée ne disait pas comment traiter un constat accepté qui oblige à modifier le delta relu. **Révisé le 2026-10-05** (décision 16 du cadrage bob-cadrage) : après un renvoi du juge, la ronde reste dans la même discussion (voir « Révision du 2026-10-05 ») ; une nouvelle discussion ne reste que pour une correction demandée après la clôture du débat.
 - **Issues du débat** : `consensus_auto` seul mène à la preuve ; `human_required`, `blocked`, `agent_unavailable`, `in_progress`, `awaiting_judge`, `error`, `pending_rebase`, `not_started`, `human_arbitrated` et toute valeur inconnue sont des cas D. Le code de retour de `run` ne décide rien. Contrôles supplémentaires avant de croire un `consensus_auto` : `contract` = 1, `arbitration` = `auto`, grille et scores non vides, `escalation` vide, aucun score `A…` hors `ok`.
 - **Ouverture de PR** : variables d'environnement `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE`, `AIC_PR_BODY_FILE` passées à `delivery.pr_create_cmd` (jamais de substitution dans la commande, donc pas d'injection par un titre). Sans commande : branche poussée, fichier de description `<repo>.worktrees/aic-<scope>-<id>.pr.md`, action humaine nommée ; `gh` n'est jamais supposé.
 - **Cas D sans commit ni PR brouillon** (décision du lead après revue croisée, 2026-10-04) : le cadrage de référence prévoyait une PR brouillon ; elle est remplacée par `decision-requise.md` dans le dossier de support de la fiche, travail conservé dans le worktree (index conservé). Motif : un commit de sauvegarde ferait un delta déjà commité que la reprise ne saurait pas relire en entier. La base est figée au départ ; `--resume` refuse (cas D « reprise impossible ») tout commit fait depuis, restage tout et recalcule l'empreinte sur l'ensemble du changement.
@@ -160,6 +160,50 @@ avec son contexte et ses preuves à un seul endroit.
 - **Route `aic.sh dev`** : classée `stable` (11 routes), lecture seule, code 0 ; seule commande externe lancée : `ai-debate contract-version`. Elle ne vérifie ni la fiche ni la sonde (propres à chaque run).
 
 ## Comportement attendu
+
+### Révision du 2026-10-05 — plafond par discussion, ronde de correction dans la même discussion
+
+Décision 16 du cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat` (« budget de tours par
+discussion, pas par correction ») : un correctif de trois lignes classé `risky` avait coûté cinq débats, le
+plafond fixe de cinq itérations forçant une nouvelle discussion à chaque ronde. Contrat du cockpit lu dans
+`ai_debate` (`.ai-debate/workflow.md`, `bin/ai-debate new|add-context|status --help`,
+`tests/test_iteration_budget.py`, `tests/test_deposit.py`, PR qhuy/ai_debate#7) :
+
+- **Plafond par discussion.** Clé `debate.max_iterations` (défaut 8 : parcours nominal de cinq tours plus
+  une ronde de correction de trois tours), lue par `debate_max_iterations` (`_lib.sh`) et passée à
+  `ai-debate new --max-iterations`. Entier de 5 à 9999 ; une valeur illisible (non entière, inférieure à 5,
+  zéro initial, vide) est une erreur, jamais le défaut : code 1 et raison sur stderr, `aic.sh dev`
+  l'affiche (« ATTENTION ») et fait proposer la session (`debate.max_iterations illisible`), le run s'arrête
+  en cas D `error` avant `new`.
+- **Débat tour par tour.** `run` ne s'arrête pas de lui-même au renvoi du juge (`lib/ai_debate/runtime.py`,
+  boucle d'`execute_run`) : il lancerait le tour producteur, en lecture seule, incapable de corriger. L'étape
+  5.3 joue donc un tour par `run --max-turns 1`, lit `status --json` après chacun et s'arrête au renvoi du
+  juge (tour joué sous `awaiting_judge`, issue suivante `in_progress` avec `next_agent` = l'auteur).
+  `debate.max_turns` reste le budget par run de cette boucle.
+- **Ronde de correction dans la même discussion.** Au renvoi du juge : correction dans le worktree, gate et
+  non-régression rejouées, nouvelle empreinte, puis
+  `ai-debate add-context <id> --context-file context-ronde-2.md` (quatre blocs de `context.md` rejoués sur le delta corrigé, empreinte en tête, mêmes
+  contrôles de taille et de secrets), sortie `CONTEXT: id=<id> before_turn=<k> path=…`, et relance de la
+  boucle avec l'auteur. Un refus du dépôt (code 2) est un cas D `error`, jamais une nouvelle discussion. Une
+  seconde ronde reste le cas D « ronde de correction épuisée ». Une correction demandée après la clôture
+  (`consensus_auto`, `NO-GO` d'`aic-ship`) ouvre toujours une nouvelle discussion (dépôt refusé sur une
+  discussion close).
+- **Plafond atteint** (`status --json` : `iteration` égal à `max_iterations`, issue `human_required` avec
+  `stop_reason` « plafond d'iterations atteint ») : cas D « budget de tours épuisé ».
+- **Fichier d'état et reprise.** `round` (0 puis 1), `discussion` inchangée pendant la ronde,
+  `deposit_before_turn`, `fingerprint` du delta corrigé écrit seulement après un dépôt réussi
+  (`pending_fingerprint` entre-temps), `prev_outcome` ; la reprise relance la boucle sur la même discussion,
+  `round=` conservé, avec le premier agent qu'elle désigne (`FIRST_AGENT`, jamais remplacé par l'auteur) ;
+  un `pending_fingerprint` présent fait terminer le dépôt avant tout tour.
+- **Preuve exportée après `add-context`.** La discussion exportée porte les deux dépôts dans sa section
+  `## Contexte` ; son frontmatter (écrit par `new`) n'a pas de champ `delta:`, donc `check-review-evidence.sh`
+  l'ignore (`header_field` ne lit que l'en-tête) ; seule `proof.md` lie la revue à l'empreinte du delta
+  corrigé, et cite la ligne `CONTEXT:` du dépôt.
+- **Exception « fiches ignorées » de `--reuse` nommée** dans `dev.md` (étape 4), le workflow d'`aic-ship`
+  (étape 5) et l'aide de `check-baseline-regression.sh` : dossier des fiches ignoré par git ⇒ ni
+  mémorisation ni réutilisation, la suite tourne à chaque appel, jamais de `reused=` (comportement livré en
+  v1.9.1, testé par `test-check-baseline-regression.sh`). L'aide du script s'affiche désormais jusqu'à la fin
+  de l'en-tête (elle était coupée à la ligne 50).
 
 ### Révision du 2026-10-04 (soir) — préconditions, cas D, conventions, tests dérivés
 
@@ -267,7 +311,11 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   `--next` = l'agent indisponible (`agent_unavailable`) ou `arbitrate --decision … --next` (`human_required`),
   `--timeout-seconds` et budget `--max-turns` neuf ; delta modifié ⇒ nouvelle discussion.
 - Configuration du débat : `debate.timeout_seconds` (défaut 900), `debate.grid_version` (défaut 3),
-  `debate.max_turns` (défaut 10, par run).
+  `debate.max_turns` (défaut 10, par run), `debate.max_iterations` (défaut 8, par discussion, au moins 5 ;
+  illisible ⇒ erreur, jamais le défaut).
+- Cockpit utilisé : `new … --max-iterations N`, `run --max-turns 1` en boucle, `status --json` (`iteration`,
+  `max_iterations`), `add-context <id> --context-file <f>` (sortie `CONTEXT: id= before_turn= path=`, refus
+  en code 2).
 - Précondition 8 : `check-baseline-regression.sh --plan --base=origin/<base>` (base de la proposition) ; `planned`, ou `skipped … code=absent` (dépôt
   documentaire) : tenue ; `skipped` avec `code=present|unknown` : session, raison
   `commande de suite complète absente` pour `reason=quality.full_test_cmd-absent`,
@@ -301,6 +349,12 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   (`aic.sh dev` : dépôt documentaire toléré, dépôt de code sans suite ⇒ session, avec suite ⇒ proposable ;
   grille v3 par défaut) ; `test-aic-dev-workflow-contract.sh` (précondition 8, étape 4, liste D, conventions
   par pointeurs, tests dérivés avant le code, miroir template identique).
+- Révision du 2026-10-05 : `test-debate-config.sh` (`debate_max_iterations` : défaut 8, 5, 8, 12 lus ; 4, 0,
+  abc, -3, 08 et vide en erreur avec raison ; précédence projet ; affichage `aic.sh dev` et session si
+  illisible) ; `test-aic-dev-workflow-contract.sh` (table et lecture de la clé, `--max-iterations` à `new`,
+  arrêt au renvoi du juge, `add-context` dans la ronde de correction, plafond = cas D « budget de tours
+  épuisé », `round=` à la reprise, exception « fiches ignorées » dans dev.md, les quatre workflows
+  `aic-ship` et l'aide du script).
 - Dogfood : un run réel d'`aic-dev` sur une fiche témoin d'`ai_debate`, jusqu'à la PR.
 
 ## Droits / accès
@@ -342,6 +396,9 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 
 ## Historique / décisions
 
+- 2026-10-05 : révision (cadrage bob-cadrage, décision 16) : `debate.max_iterations` et `new
+  --max-iterations`, débat tour par tour arrêté au renvoi du juge, ronde de correction dans la même
+  discussion par `add-context`, exception « fiches ignorées » de `--reuse` nommée.
 - 2026-10-04 (soir) : révision (cadrage bob-cadrage, décisions 13 à 17) : précondition 8 et cas D de
   non-régression sur un dépôt de code (`repo_code_presence`, champ `code=`), deux cas D, référentiel de
   conventions, tests dérivés de la fiche, grille v3 par défaut. Fiche rouverte (`active`, phase `review`).
