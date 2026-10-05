@@ -99,3 +99,9 @@ rétablir le hook PreToolUse `check-commit-features.sh` dans
 ## 2026-10-04 — correctifs du dogfood d'aic-dev (`workflow/aic-dev-skill`)
 
 `check-feature-freshness.sh` : seul le texte du message de remède (mode `--staged`) change (chaque feature listée doit être tracée). Aucun changement du mode « fiches hors VCS ».
+
+## 2026-10-05 — fraîcheur des fichiers partagés (lot A1)
+
+- Le classement direct reste inchangé. Une fiche primaire documentée satisfait désormais un fichier partagé par des ex æquo exacts ou dossiers. Le propriétaire unique reste obligatoire, même par glob.
+- Les modes staged, worktree, diff et hors VCS réutilisent le même contrôle ; le runtime et le miroir sont alignés.
+- Validation : tests de fraîcheur et gate complète du lot, preuves dans quality/doc-freshness/aic-dev-allege-diagnostic.md. Entrée demandée par la mission malgré le statut clos de certaines fiches.

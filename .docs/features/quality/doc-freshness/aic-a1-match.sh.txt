@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+. .ai/scripts/_lib.sh
+for rev in c5b9d18 ff5ad05 30250cb; do
+  index_file="/private/tmp/aic-a1-diagnostic/$rev.json"
+  plan="/private/tmp/aic-a1-diagnostic/$rev.plan"
+  _compile_feature_matcher_plan "$index_file" "$plan"
+  export _AI_CONTEXT_FEATURE_MATCHER_PLAN="$plan" _AI_CONTEXT_FEATURE_MATCHER_INDEX_FILE="$index_file"
+  while IFS= read -r rel; do
+    while IFS=$'\t' read -r scope id path touch; do
+      [[ -n "$scope" ]] || continue
+      score="$(_score_touch_pattern "$touch")"
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rel" "$scope" "$id" "$path" "$touch" "$score"
+    done < <(features_matching_path_ranked "$index_file" "$rel")
+  done < "/private/tmp/aic-a1-diagnostic/$rev.paths" > "/private/tmp/aic-a1-diagnostic/$rev.matches"
+done

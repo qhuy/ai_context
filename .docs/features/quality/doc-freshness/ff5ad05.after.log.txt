@@ -1,0 +1,4 @@
+═══ check-feature-freshness (staged) ═══
+  fichiers staged couverts : OK
+
+✅ OK

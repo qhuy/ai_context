@@ -1,0 +1,26 @@
+import pathlib,json,collections
+r=pathlib.Path('/private/tmp/aic-a1-diagnostic')
+report=['# Diagnostic des exigences documentaires des PR 10, 11 et 12','', 'Mesure du 2026-10-05. Les frontmatters sont lus aux commits fusionnés, le delta est celui du premier parent. Les correspondances et scores viennent des fonctions du runtime `_lib.sh` ; seules les fiches au rang maximal bloquent, sauf égalité entre plusieurs globs. « Aucun » signifie que le worklog modifié ne découle pas du rang bloquant de ce delta.','']
+all_data={}
+for rev,pr in [('c5b9d18',10),('ff5ad05',11),('30250cb',12)]:
+    grouped=collections.defaultdict(list)
+    for line in (r/(rev+'.matches')).read_text().splitlines():
+        p,s,i,f,t,tier,plen,wild=line.split('\t');grouped[p].append(dict(path=p,feature=s+'/'+i,doc=f,touch=t,tier=int(tier),prefix=int(plen),wild=int(wild)))
+    blockers=[]
+    for path,rows in grouped.items():
+        best=max((x['tier'],x['prefix'],-x['wild']) for x in rows)
+        top=[x for x in rows if (x['tier'],x['prefix'],-x['wild'])==best]
+        if best[0]==1 and len(top)>1:continue
+        for row in top: blockers.append(dict(row,ties=sorted({x['feature'] for x in top})))
+    all_data[rev]=blockers
+    report+=['## PR '+str(pr)+' — '+rev,'','| Worklog modifié | Fichiers qui l’exigent et motif | Rang | Ex æquo bloquants |','|---|---|---|---|']
+    for w in (r/(rev+'.worklogs')).read_text().splitlines():
+        feature=w.removeprefix('.docs/features/').removesuffix('.worklog.md');rows=[x for x in blockers if x['feature']==feature]
+        paths='<br>'.join('`'+x['path']+'` (`'+x['touch']+'`)' for x in rows) or 'Aucun : trace du lot ou lien partagé, sans obligation au rang primaire.'
+        rank='<br>'.join(sorted(set({1:'glob',2:'dossier',3:'exact'}[x['tier']]+f" ({x['prefix']}, {x['wild']})" for x in rows))) or 'Aucun'
+        ties='<br>'.join(sorted(set(', '.join(x['ties']) for x in rows if len(x['ties'])>1))) or 'Aucun'
+        report.append(f'| `{feature}` | {paths} | {rank} | {ties} |')
+    report+=['',f"Fiches exigées par le hook sur le delta sans les documents : **{len(set(x['feature'] for x in blockers))}**. Worklogs modifiés : **{len((r/(rev+'.worklogs')).read_text().splitlines())}**.",'']
+(r/'blockers.json').write_text(json.dumps(all_data,indent=2))
+(r/'diagnostic.md').write_text('\n'.join(report)+'\n')
+print('\n'.join(report))

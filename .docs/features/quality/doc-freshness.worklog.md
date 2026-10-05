@@ -226,3 +226,9 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `ai-context-check.yml` : seule l'étape de suite unitaire change (lanceur parallèle) ; les étapes `check-feature-freshness` sont inchangées.
+
+## 2026-10-05 — fraîcheur des fichiers partagés (lot A1)
+
+- Le classement direct reste inchangé. Une fiche primaire documentée satisfait désormais un fichier partagé par des ex æquo exacts ou dossiers. Le propriétaire unique reste obligatoire, même par glob.
+- Les modes staged, worktree, diff et hors VCS réutilisent le même contrôle ; le runtime et le miroir sont alignés.
+- Validation : tests de fraîcheur et gate complète du lot, preuves dans quality/doc-freshness/aic-dev-allege-diagnostic.md. Entrée demandée par la mission malgré le statut clos de certaines fiches.

@@ -1,0 +1,11 @@
+═══ check-feature-freshness (staged) ═══
+  Features couvertes par du code staged sans fiche/worklog staged :
+    - back/tieval (.docs/features/back/tieval.md) ← src/shared.ts
+
+  Remède : tracer (fiche ou worklog) CHAQUE feature listée, pas une seule
+  par fichier ; OU, si une feature listée ne te couvre pas exactement,
+  revendiquer le fichier en touches: (pas touches_shared:) exact sur ta
+  propre fiche — touches_shared: exempte ta fiche mais ne désarme pas les autres.
+
+❌ FAIL (--strict)
+✗ tie exact 1/2 documenté devrait passer
