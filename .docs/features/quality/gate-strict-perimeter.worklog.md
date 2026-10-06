@@ -49,3 +49,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `QUALITY_GATE.md` et `quality-gate.md` : ligne « Profondeur de la revue », issue `insufficient` et ligne `review-level` du rapport. Le périmètre `--strict` (ciblé `<scope/id>` bloquant, repo-wide selon `adoption_mode`) est inchangé.
+
+## 2026-10-06 — aic-dev sans cockpit AI Debate (surface traversée)
+
+- Mention de la revue `risky` sans cockpit (revue adverse, croisée si possible, sinon « revue non croisée ») ajoutée à ce fichier partagé ; cette fiche n'évolue pas. Référence : [workflow/aic-dev-skill](../workflow/aic-dev-skill.md).

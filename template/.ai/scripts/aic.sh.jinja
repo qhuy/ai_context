@@ -818,7 +818,7 @@ run_dev() (
   cd "$repo_root"
   # shellcheck source=_lib.sh
   . "$script_dir/_lib.sh"
-  local cockpit codex_args claude_args max_turns timeout_seconds grid_version pr_cmd provider cockpit_dir=""
+  local cockpit codex_args claude_args max_turns timeout_seconds grid_version pr_cmd provider cockpit_dir="" cockpit_executable=0
   local max_iterations max_iterations_line
   local contract="" contract_line cockpit_line pr_line vcs_line verdict reason=""
   local baseline_out baseline_line baseline_reason baseline_code
@@ -853,14 +853,13 @@ run_dev() (
   fi
 
   if [[ -z "$cockpit" ]]; then
-    cockpit_line="non configuré (debate.cockpit_path ou AI_CONTEXT_DEBATE_COCKPIT)"
-    contract_line="non vérifié (cockpit non configuré)"
-    reason="${reason:-cockpit AI Debate non configuré}"
+    cockpit_line="non configuré — sonde directe des CLI"
+    contract_line="sans objet (revue adverse, sans débat)"
   elif [[ ! -x "$cockpit_dir/bin/ai-debate" ]]; then
-    cockpit_line="ATTENTION : $cockpit_dir/bin/ai-debate introuvable ou non exécutable"
-    contract_line="non vérifié (cockpit injoignable)"
-    reason="${reason:-cockpit AI Debate injoignable}"
+    cockpit_line="ATTENTION : $cockpit_dir/bin/ai-debate introuvable ou non exécutable — sonde directe des CLI"
+    contract_line="sans objet (revue adverse, sans débat)"
   else
+    cockpit_executable=1
     cockpit_line="OK ($cockpit_dir)"
     contract="$(cd "$cockpit_dir" && "$cockpit_dir/bin/ai-debate" contract-version 2>/dev/null | head -1 || true)"
     if [[ "$contract" == "ai-debate-contract 1" ]]; then
@@ -905,7 +904,7 @@ run_dev() (
     reason="${reason:-non-régression non vérifiable, script absent}"
   fi
 
-  if [[ "$max_iterations_line" == ATTENTION* ]]; then
+  if [[ "$cockpit_executable" -eq 1 && "$max_iterations_line" == ATTENTION* ]]; then
     reason="${reason:-debate.max_iterations illisible}"
   fi
 

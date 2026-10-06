@@ -106,7 +106,7 @@ _message_after_copy: |
     /aic-frame              → cadrage avant implémentation : plan + métier + technique + validation
     /aic-pilot              → audit général / suivi transverse : carte, challenge, item actif, question unique
     /aic-dev-plan           → structurer l'exécution multi-techno avant code
-    /aic-dev                → mener une fiche cadrée jusqu'à la PR, revue par débat AI Debate (cockpit configuré)
+    /aic-dev                → mener une fiche cadrée jusqu'à la PR, revue adverse ou débat AI Debate si disponible
     /aic-status             → où en est-on ? features en cours, blockers, stale, delta
     /aic-diagnose           → pourquoi ça bloque ? bottleneck principal + prochaine action
     /aic-document-feature   → documenter, auditer ou préparer une fiche feature

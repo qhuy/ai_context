@@ -1539,6 +1539,79 @@ debate_candidate_args() {
   esac
 }
 
+# invoke_readonly_agent <codex|claude> <prompt> <modèle> <effort> <sortie> <journal>
+# — appel CLI commun à la revue adverse et à la sonde directe d'aic-dev.
+# La sortie utile va dans <sortie>, les diagnostics dans <journal>, stdin reste
+# fermé et les permissions sont limitées à la lecture. Un modèle vide laisse la
+# CLI choisir son défaut ; `none` omet l'effort.
+invoke_readonly_agent() {
+  local agent="$1" prompt="$2" model="$3" effort="$4" output="$5" log="$6"
+  local -a model_args=()
+  case "$agent" in
+    codex)
+      [[ -z "$model" ]] || model_args+=(-m "$model")
+      [[ "$effort" == none ]] || model_args+=(-c "model_reasoning_effort=$effort")
+      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec "${model_args[@]+"${model_args[@]}"}" \
+        -s read-only --skip-git-repo-check -o "$output" "$prompt" \
+        </dev/null >"$log" 2>&1
+      ;;
+    claude)
+      [[ -z "$model" ]] || model_args+=(--model "$model")
+      [[ "$effort" == none ]] || model_args+=(--effort "$effort")
+      AI_CONTEXT_ADVERSE_REVIEW=0 claude "${model_args[@]+"${model_args[@]}"}" \
+        -p "$prompt" \
+        --permission-mode plan --settings '{"disableAllHooks":true}' \
+        --allowedTools "Read Grep Glob Bash(git diff:*) Bash(git status:*)" \
+        </dev/null >"$output" 2>"$log"
+      ;;
+    *)
+      printf 'agent de revue invalide : %s\n' "$agent" >&2
+      return 2
+      ;;
+  esac
+}
+
+_aic_process_tree() {
+  local parent="$1" child
+  for child in $(pgrep -P "$parent" 2>/dev/null); do _aic_process_tree "$child"; done
+  printf '%s\n' "$parent"
+}
+
+_aic_kill_process_tree() {
+  local root_pid="$1" pids grace=0 p alive
+  pids="$(_aic_process_tree "$root_pid")"
+  for p in $pids; do kill -TERM "$p" 2>/dev/null || true; done
+  while [[ "$grace" -lt "${KILL_GRACE:-5}" ]]; do
+    alive=0
+    for p in $pids; do kill -0 "$p" 2>/dev/null && alive=1; done
+    [[ "$alive" -eq 0 ]] && return 0
+    sleep 1
+    grace=$((grace + 1))
+  done
+  for p in $pids; do kill -KILL "$p" 2>/dev/null || true; done
+  sleep 1
+}
+
+# run_supervised <délai secondes> <commande...> — exécute une commande avec
+# arrêt de tout son arbre au dépassement. Retourne 124 sur délai dépassé.
+run_supervised() {
+  local timeout="$1" pid waited=0 rc=0
+  shift
+  "$@" &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if [[ "$waited" -ge "$timeout" ]]; then
+      _aic_kill_process_tree "$pid"
+      wait "$pid" 2>/dev/null || true
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid" || rc=$?
+  return "$rc"
+}
+
 # freshness_shared_exact_policy [root] — politique des propriétaires exacts ou
 # dossiers ex æquo. Absente : primary ; déclarée mais illisible : erreur explicite.
 freshness_shared_exact_policy() {

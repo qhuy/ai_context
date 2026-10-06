@@ -1,5 +1,13 @@
 # Worklog — workflow/aic-dev-skill
 
+## 2026-10-06 — sonde et revue risky sans cockpit
+
+- Intention : permettre `aic-dev` sans installation d'AI Debate, y compris pour un delta `risky`, tout en conservant exactement le chemin cockpit lorsqu'il est exécutable.
+- Surfaces : sonde, primitive partagée d'appel CLI et de délai, revue adverse, contrôle de preuve, route et rappel `aic-dev`, workflow, variables, migration, changelog, miroirs Jinja et tests.
+- Recherche de réutilisation : `features-search.sh sonde cockpit aic-dev risky` sans candidat ; `features-for-path.sh` sur la sonde, la revue adverse et le contrôle de preuve ; lecture ciblée de `_lib.sh`. Choix **étendre** la racine canonique `.ai/scripts` avec `invoke_readonly_agent` et `run_supervised`, utilisés par la sonde et `adverse-review.sh`, plutôt que recopier leurs arguments et leur supervision.
+- Tests dérivés constatés rouges avant le code : sonde sans cockpit, preuve `risky` adverse croisée, contrat du workflow, route et rappel sans cockpit.
+- Validation finale : avant l'alignement du descriptif de skill, `tests/run-unit-tests.sh` rendait `87/87` en 54 s. Dans l'état livré, il rend `85/87` en 54 s : les deux seuls échecs (`test-dogfood-drift-extra`, `test-project-overlay`) signalent la copie protégée `.agents/skills/aic-dev/SKILL.md`, dont le gabarit est prêt. `tests/smoke-test.sh` rend `28/28`. ShellCheck ciblé, syntaxe Bash, diff-check, fiche stricte, structure du mesh, couverture `163/163` et fraîcheur worktree sont verts ; le contrôle de dérive nomme uniquement cette copie `.agents`. La preuve de revue liée à l'empreinte n'est pas générée : la mission interdit tout vrai CLI et le bac à sable refuse l'index Git temporaire (`git-add-en-echec`). Aucun commit, push ou changement de branche.
+
 ## 2026-10-06 — décision 19 : un agent suffit
 
 - Intent : appliquer la décision 19 de `bob-cadrage/.docs/features/workflow/dev-autonome-revue-par-debat.md` (« un agent est le cas général, deux agents un luxe »).

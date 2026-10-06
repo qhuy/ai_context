@@ -4,6 +4,21 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.12.0 → prochaine version — aic-dev sans cockpit
+
+`debate.cockpit_path` devient optionnel pour tous les niveaux de revue. Aucune
+migration de configuration n'est requise : si le cockpit est absent ou si
+`bin/ai-debate` est introuvable, `aic-dev` sonde directement les candidats
+`agent|modèle|effort` avec leur CLI. Une revue `risky` passe alors par
+`adverse-review.sh` : croisée si l'autre fournisseur répond, sinon par le même
+fournisseur dans un contexte neuf avec la mention « revue non croisée ».
+
+Les projets qui configurent un cockpit compatible gardent le débat AI Debate
+pour `risky` quand Claude et Codex répondent. Les anciennes clés
+`debate.codex_args` et `debate.claude_args` restent réservées au chemin cockpit ;
+sans cockpit, les listes `debate.review_<niveau>` ou leurs valeurs par défaut
+pilotent l'appel direct.
+
 ## v1.11.0 → v1.12.0 — aic-dev à un agent
 
 Le développement autonome ne dépend plus de deux fournisseurs. Ajouter, si

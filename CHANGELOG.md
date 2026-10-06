@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **aic-dev sans cockpit (workflow/aic-dev-skill).** `debate.cockpit_path`
+  devient optionnel à tous les niveaux : la sonde appelle directement `codex
+  exec` ou `claude -p` quand le cockpit est absent ou introuvable. Une revue
+  `risky` utilise alors `adverse-review.sh`, croisée quand l'autre fournisseur
+  répond, sinon marquée « revue non croisée ». Aucun candidat disponible reste
+  le seul arrêt de disponibilité, en code 40 avec remédiation.
+
 ## [1.12.0] — 2026-10-06
 
 > **MINOR.** `aic-dev` ne dépend plus de deux agents : un seul suffit, le modèle est choisi par la difficulté

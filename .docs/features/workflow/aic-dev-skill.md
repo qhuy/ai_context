@@ -4,7 +4,7 @@ scope: workflow
 title: Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat
 status: active
 type: workflow
-description: "Un go sur une proposition de lot dont la ligne Exécution vaut aic-dev lance, sans arrêt humain, plan, implémentation, gate, revue par débat AI Debate arbitrée par grille, et ouverture de PR ; une liste fermée de cas rend la main sans commit ni push, par un dossier de décision conservé avec le travail dans le worktree."
+description: "Un go sur une proposition de lot dont la ligne Exécution vaut aic-dev lance, sans arrêt humain, plan, implémentation, gate, revue adverse ou débat AI Debate si le cockpit est disponible, et ouverture de PR ; une liste fermée de cas rend la main sans commit ni push, par un dossier de décision conservé avec le travail dans le worktree."
 depends_on:
   - workflow/dev-plan-skill
   - workflow/intentional-skills
@@ -33,6 +33,8 @@ touches:
   - tests/unit/test-aic-dev-debate-loop.sh
   - tests/unit/test-aic-dev-export-evidence.sh
   - docs/variables.md
+  - MIGRATION.md
+  - CHANGELOG.md
 touches_shared:
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
@@ -40,6 +42,10 @@ touches_shared:
   - template/.ai/scripts/check-review-evidence.sh.jinja
   - tests/unit/test-adverse-review.sh
   - tests/unit/test-check-review-evidence.sh
+  - .ai/quality/QUALITY_GATE.md
+  - template/.ai/quality/QUALITY_GATE.md.jinja
+  - .ai/workflows/quality-gate.md
+  - template/.ai/workflows/quality-gate.md.jinja
   - .ai/review/application-review.md
   - template/.ai/review/application-review.md.jinja
   - .ai/workflows/subagent-contract.md
@@ -94,10 +100,11 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "décision 19 implémentée et testée ; alignement de deux copies runtime Codex bloqué par les permissions du worktree"
+  step: "sonde CLI directe et revue risky sans cockpit implémentées ; suite unitaire 87/87 et smoke 28/28 verts"
   blockers:
-    - "écriture refusée sous .agents/skills/aic-review et aic-ship ; leurs gabarits distribués sont à jour"
-  resume_hint: "avec accès en écriture à .agents, appliquer dogfood-update, puis relancer la suite unitaire et le contrôle de dérive"
+    - "preuve de revue liée à l'empreinte non générée : tâche limitée aux stubs et index Git non inscriptible dans le bac à sable"
+    - "copie runtime .agents/skills/aic-dev/SKILL.md non modifiable dans le bac à sable ; gabarit Jinja prêt"
+  resume_hint: "recopier le skill .agents, puis avant commit indexer le delta dans un environnement autorisé et produire la preuve de revue risky"
   updated: 2026-10-06
 ---
 
@@ -106,8 +113,8 @@ progress:
 ## Résumé
 
 `aic-dev` enchaîne, sans arrêt humain, les procédures qui existent déjà : `dev-plan`, implémentation,
-quality gate (avec le plancher `quality/review-evidence-gate`), revue par débat AI Debate arbitrée par
-la grille de décision, puis commit, push et ouverture de PR sur une branche dédiée. Il se déclenche par
+quality gate (avec le plancher `quality/review-evidence-gate`), revue adverse ou débat AI Debate arbitrée
+par la grille de décision quand un cockpit est disponible, puis commit, push et ouverture de PR sur une branche dédiée. Il se déclenche par
 un `go` sur une proposition de lot dont la ligne `Exécution :` vaut `aic-dev`. Une liste fermée de cas
 (D) arrête le run proprement : ni commit, ni push, ni PR ; le travail reste dans le worktree, un
 dossier de décision est écrit dans `decision-requise.md`, fiche en `progress.blockers`. Jamais de merge. La conversation libre reste le mode par défaut hors lot cadré.
@@ -182,6 +189,7 @@ avec son contexte et ses preuves à un seul endroit.
 - **Précondition ajoutée** : la fiche doit exister dans la base d'intégration (`git cat-file -e`). Le repli à un agent est maintenant le défaut ; l'ancien `--degraded-review=allow` n'a plus de raison d'être et reste non accepté.
 
 - **Décision 19 du cadrage bob-cadrage (2026-10-05)** : un agent est le cas général, deux agents un luxe. `debate.review_trivial|standard|risky` ordonne des triples `agent|modèle|effort`; la sonde appelle chaque candidat et retient le premier qui répond, tout en gardant le premier modèle disponible de l'autre fournisseur pour une revue croisée. Sans second fournisseur, le même agent est rappelé sans historique et preuve/PR portent « revue non croisée ». Les anciennes clés `debate.codex_args` / `debate.claude_args` restent actives quand la table du niveau est absente. Seul aucun agent disponible est un cas D.
+- **Sonde sans cockpit (2026-10-06)** : un cockpit absent ou dont `bin/ai-debate` est introuvable n'est plus une précondition fausse. La sonde réutilise la primitive CLI en lecture seule d'`adverse-review.sh` (`codex exec` avec stdin fermé, sandbox lecture seule, modèle et effort ; `claude -p` avec modèle, effort, mode plan et hooks neutralisés), attend une réponse minimale pendant au plus 120 secondes et refuse erreur, vide, `not supported` ou 401. Pour `risky`, le débat reste prioritaire quand le cockpit et les deux fournisseurs répondent ; sans cockpit, la preuve adverse porte `crossed: yes` ou « revue non croisée ». **Recherche de réutilisation** : la recherche Feature Mesh par intention n'a donné aucun candidat ; `features-for-path.sh` rattache la sonde à cette fiche et l'appel CLI à `core/aic-review-adverse-ai`. Choix **étendre** `_lib.sh` avec `invoke_readonly_agent` et `run_supervised`, puis les réutiliser dans les deux scripts, sans nouvelle racine ni dépendance.
 - **Route `aic.sh dev`** : classée `stable` (11 routes), lecture seule, code 0 ; seule commande externe lancée : `ai-debate contract-version`. Elle ne vérifie ni la fiche ni la sonde (propres à chaque run).
 - **Allègement du workflow sans perte de règle** : `dev.md` conserve le parcours nominal et route les chemins conditionnels vers `dev-annexe.md`. L'annexe porte une table atomique de conservation et de déplacement de toutes les règles de l'ancienne version. La sonde, la boucle tour par tour et l'export des preuves deviennent trois commandes testables ; le workflow ne recopie plus leurs blocs bash.
 - **Recherche de réutilisation pour les trois scripts** (`.ai/rules/utility-reuse.md`) : `features-search.sh` sur « sonde agents ai-debate probe-only bash », « boucle débat tour par tour status json » et « export preuve revue discussion ai-debate » n'a trouvé aucun fournisseur ; `docs-search.sh` n'a trouvé que cette fiche et son worklog pour la sonde et la boucle, rien pour l'export ; `rg` ciblé dans `.ai/scripts`, `template/.ai/scripts` et `tests/unit` n'a trouvé aucune implémentation réutilisable. Choix **créer** sous la racine canonique `aic-shell` (`.ai/project/utility-roots.json` → `.ai/scripts`) tout en réutilisant `project_config_scalar`, `project_config_has`, `debate_max_turns`, `debate_timeout_seconds` et `AI_CONTEXT_FEATURES_DIR` de `_lib.sh`. Les miroirs Jinja restent de distribution, jamais une seconde implémentation.
@@ -394,8 +402,9 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
   arrêt au renvoi du juge, `add-context` dans la ronde de correction, plafond = cas D « budget de tours
   épuisé », `round=` à la reprise, exception « fiches ignorées » dans dev.md, les quatre workflows
   `aic-ship` et l'aide du script).
-- Allègement A2 du 2026-10-05 : `test-aic-dev-probe.sh` vérifie arguments présents/vides, propagation du code 40 et refus sans cockpit ; `test-aic-dev-debate-loop.sh` vérifie deux tours, renvoi du juge, délai, état `prev_outcome` et status illisible ; `test-aic-dev-export-evidence.sh` vérifie copie/indexation, secret bloquant avant copie et paire discussion/id obligatoire ; `test-aic-dev-workflow-contract.sh` vérifie la limite de 200 lignes, le routage, les décisions 13 à 17, les miroirs et la table complète de conservation/déplacement.
+- Allègement A2 du 2026-10-05 : `test-aic-dev-probe.sh` vérifie arguments présents/vides et propagation du code 40 par le cockpit ; `test-aic-dev-debate-loop.sh` vérifie deux tours, renvoi du juge, délai, état `prev_outcome` et status illisible ; `test-aic-dev-export-evidence.sh` vérifie copie/indexation, secret bloquant avant copie et paire discussion/id obligatoire ; `test-aic-dev-workflow-contract.sh` vérifie la limite de 200 lignes, le routage, les décisions 13 à 17, les miroirs et la table complète de conservation/déplacement.
 - Décision 19 : `test-aic-dev-probe.sh` couvre un seul agent, aucun agent et premier modèle refusé puis second retenu ; `test-adverse-review.sh` couvre le rappel du même fournisseur, la mention « revue non croisée » et la sortie vide jamais `go`; `test-check-review-evidence.sh` réserve l'acceptation `risky` à cette mention.
+- Sonde sans cockpit : `test-aic-dev-probe.sh` couvre Codex direct, un premier modèle `not supported`, le second candidat retenu et aucun candidat en code 40 ; `test-debate-config.sh` couvre la proposition et le rappel sans cockpit ; `test-check-review-evidence.sh` accepte une preuve `risky` adverse seulement avec `crossed: yes` ou la mention « revue non croisée ».
 - Dogfood : un run réel d'`aic-dev` sur une fiche témoin d'`ai_debate`, jusqu'à la PR.
 
 ## Droits / accès
@@ -422,8 +431,9 @@ Discussion et sidecar du cockpit, preuve exportée dans le dossier de la fiche, 
 
 ## Déploiement / rollback
 
-v1.8.0 ; activation par configuration du cockpit dans `.ai/project/config.yml` ; sans elle le skill
-propose la session. Rollback : rester en v1.7.0.
+Depuis la prochaine version après v1.12.0, le cockpit est optionnel : sans lui,
+la sonde et la revue utilisent directement les CLI. Rollback : configurer un
+cockpit compatible pour retrouver le chemin de débat historique.
 
 Révision du 2026-10-04 : à publier après le merge de la PR ai_debate `feat/budget-par-discussion`, qui
 apporte `grids/v3.md` ; avant, la précondition 4 tombe (grille absente) et toute revue `risky` part en
@@ -440,6 +450,7 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-06 : décision 19 du cadrage bob-cadrage appliquée : un répondant
   suffit, sélection modèle/effort par niveau, second fournisseur facultatif,
   revue du même agent en contexte neuf marquée « revue non croisée ».
+- 2026-10-06 : cockpit rendu optionnel pour tous les niveaux ; sonde CLI directe et preuve `risky` adverse croisée ou explicitement non croisée.
 - 2026-10-05 : allègement A2 de `dev.md` (341 lignes, 57 752 octets avant) : procédure nominale courte, annexe chargée à la demande, trois blocs bash extraits en scripts et tests dédiés ; aucun changement de règle attendu.
 - 2026-10-05 : révision (cadrage bob-cadrage, décision 16) : `debate.max_iterations` et `new
   --max-iterations`, débat tour par tour arrêté au renvoi du juge, ronde de correction dans la même

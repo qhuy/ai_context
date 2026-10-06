@@ -137,6 +137,8 @@ Cas particuliers :
   neuf ; ce n'est pas la session courante et la preuve est non croisée.
 - `crossed=no` ajoute `review_note: revue non croisée` à la preuve. Cette preuve
   est admise au niveau `risky` quand aucun second fournisseur ne répond.
+- `crossed=yes` ajoute ce champ à la preuve. Cette preuve adverse croisée est
+  admise au niveau `risky`, notamment quand aucun cockpit AI Debate n'est disponible.
 - `integrite=modifiee` sur la ligne `ok` : le dépôt a changé pendant la revue.
   Le relevé voit le dépôt, pas l'auteur du changement — reviewer malgré son
   sandbox, hooks de la session hôte, ou édition concurrente. La revue reste

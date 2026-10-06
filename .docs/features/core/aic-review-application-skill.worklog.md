@@ -96,3 +96,7 @@ Evidence re-mesurée en session après les corrections issues de la revue advers
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 Le workflow `aic-review` (Claude et Codex) calcule d'abord le niveau de revue exigé (`review-level.sh`, jamais abaissé) et l'écrit dans la restitution ; `risky` exige un débat, `standard` une passe adverse déposée, `trivial` une relecture en session déposée. Contrat de revue inchangé.
+
+## 2026-10-06 — aic-dev sans cockpit AI Debate (surface traversée)
+
+- Mention de la revue `risky` sans cockpit (revue adverse, croisée si possible, sinon « revue non croisée ») ajoutée à ce fichier partagé ; cette fiche n'évolue pas. Référence : [workflow/aic-dev-skill](../workflow/aic-dev-skill.md).

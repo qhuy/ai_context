@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-probe.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/project/.ai/project" "$tmp/cockpit/bin"
+mkdir -p "$tmp/project/.ai/project" "$tmp/cockpit/bin" "$tmp/bin"
 cat > "$tmp/cockpit/bin/ai-debate" <<'FAKE'
 #!/bin/bash
 printf '%s\n' "$*" >> "$(dirname "$0")/../call.log"
@@ -31,6 +31,43 @@ case "$* ${FAKE_MODE:-}" in
 esac
 FAKE
 chmod +x "$tmp/cockpit/bin/ai-debate"
+
+# Faux CLI directs : aucune sonde ne doit appeler un vrai fournisseur. Les
+# modèles pilotent les réponses afin de couvrir sélection, refus et remède.
+cat > "$tmp/bin/codex" <<'FAKE_CODEX'
+#!/bin/bash
+printf 'codex %s\n' "$*" >> "$AIC_TEST_DIRECT_LOG"
+out="" model=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    -m) model="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+case "$model" in
+  unsupported) printf 'model not supported\n' > "$out" ;;
+  unauthorized) printf 'HTTP 401 unauthorized\n' > "$out"; exit 1 ;;
+  *) printf 'OK\n' > "$out" ;;
+esac
+FAKE_CODEX
+cat > "$tmp/bin/claude" <<'FAKE_CLAUDE'
+#!/bin/bash
+printf 'claude %s\n' "$*" >> "$AIC_TEST_DIRECT_LOG"
+model=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --model) model="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+case "$model" in
+  unauthorized) printf 'HTTP 401 unauthorized\n' >&2; exit 1 ;;
+  *) printf 'OK\n' ;;
+esac
+FAKE_CLAUDE
+chmod +x "$tmp/bin/codex" "$tmp/bin/claude"
+export AIC_TEST_DIRECT_LOG="$tmp/direct-call.log"
 
 # Compatibilité : sans table, les arguments historiques sont transmis et un
 # seul agent qui répond suffit malgré le code 40 du cockpit.
@@ -67,8 +104,35 @@ out="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-probe.sh" 2>/
 [[ "$rc" -eq 40 ]]
 grep -qF 'configurer au moins un candidat debate.review_standard' <<<"$out"
 
-mv "$tmp/project/.ai/project/config.yml" "$tmp/project/.ai/project/config.yml.off"
+# Sans cockpit, la sonde appelle directement le premier candidat avec les
+# mêmes options de lecture seule que la revue adverse.
+printf 'debate:\n  review_standard:\n    - codex|direct-ok|medium\n' > "$tmp/project/.ai/project/config.yml"
+out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex)"
+grep -qF 'PROBE_CANDIDATE codex direct-ok medium: ok' <<<"$out"
+grep -qF 'selected=codex:direct-ok:medium' <<<"$out"
+grep -qF 'crossed=no' <<<"$out"
+grep -qF 'codex exec -m direct-ok -c model_reasoning_effort=medium -s read-only --skip-git-repo-check ' "$AIC_TEST_DIRECT_LOG"
+
+# Un modèle refusé par la CLI n'empêche pas d'essayer le candidat suivant.
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  review_standard:\n    - codex|unsupported|medium\n    - claude|sonnet|medium\n' > "$tmp/project/.ai/project/config.yml"
+out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex)"
+grep -qF 'PROBE_CANDIDATE codex unsupported medium: refused' <<<"$out"
+grep -qF 'not supported' <<<"$out"
+grep -qF 'PROBE_CANDIDATE claude sonnet medium: ok' <<<"$out"
+grep -qF 'selected=claude:sonnet:medium' <<<"$out"
+grep -qF 'claude --model sonnet --effort medium -p Réponds uniquement par OK.' "$AIC_TEST_DIRECT_LOG"
+
+# Un chemin de cockpit configuré mais introuvable utilise le même repli direct.
+printf 'debate:\n  cockpit_path: "%s"\n  review_standard:\n    - codex|direct-ok|medium\n' "$tmp/cockpit-absent" > "$tmp/project/.ai/project/config.yml"
+out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex)"
+grep -qF 'selected=codex:direct-ok:medium' <<<"$out"
+
+# Sans aucun candidat exploitable : même code 40 et remédiation détaillée.
+printf 'debate:\n  review_standard:\n    - codex|unauthorized|medium\n    - claude|unauthorized|medium\n' > "$tmp/project/.ai/project/config.yml"
 rc=0
-(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-probe.sh" >/dev/null 2>&1) || rc=$?
-[[ "$rc" -eq 2 ]]
+out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard 2>/dev/null)" || rc=$?
+[[ "$rc" -eq 40 ]]
+grep -qF 'AIC_DEV_PROBE: unavailable level=standard remediation=' <<<"$out"
+grep -qF '401' <<<"$out"
 echo "PASS: aic-dev-probe"
