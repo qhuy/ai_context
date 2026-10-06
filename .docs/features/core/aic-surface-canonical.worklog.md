@@ -1,5 +1,11 @@
 # Worklog — core/aic-surface-canonical
 
+## 2026-10-06 — route aic-dev sans cockpit
+
+- `aic.sh dev` ne classe plus un cockpit absent ou introuvable comme précondition fausse ; il annonce la sonde directe des CLI.
+- La route publique reste inchangée et n'appelle aucun agent.
+- Validation portée par `test-debate-config.sh`.
+
 ## 2026-10-06 — annonce aic-dev à un agent
 
 - `aic.sh dev` affiche les candidats ordonnés par niveau et précise qu'un seul agent répondant suffit ; `MIGRATION.md` retire l'ancien opt-in de revue dégradée.

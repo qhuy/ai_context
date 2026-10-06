@@ -1,5 +1,10 @@
 # Worklog — core/aic-shell-repo-code-presence
 
+## 2026-10-06 — appel CLI partagé pour aic-dev
+
+- `_lib.sh` factorise l'appel en lecture seule et la supervision bornée utilisés par la sonde directe et la revue adverse ; la détection de code du dépôt reste inchangée.
+- Couverture portée par `workflow/aic-dev-skill` et les tests de sonde/revue.
+
 ## 2026-10-06 — fraîcheur de la bibliothèque shell partagée
 
 - `_lib.sh` reçoit les lecteurs de candidats de revue par niveau pour `workflow/aic-dev-skill` ; la détection de code du dépôt reste inchangée.

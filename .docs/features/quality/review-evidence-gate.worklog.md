@@ -1,5 +1,11 @@
 # Worklog — quality/review-evidence-gate
 
+## 2026-10-06 — preuve risky adverse croisée
+
+- `check-review-evidence.sh` accepte une preuve `source: adverse-review`, `level: risky` uniquement si `crossed: yes` ou si `review_note` commence par « revue non croisée » ; une preuve sans les deux reste `insufficient`.
+- Les contrats de revue et de gate, ainsi que leurs miroirs, décrivent les deux cas.
+- Validation positive et négative portée par `test-check-review-evidence.sh`.
+
 ## 2026-10-06 — preuve risky non croisée
 
 - Intent : aligner le plancher sur la décision 19 de bob-cadrage, sans rendre le niveau `risky` dépendant de deux fournisseurs.

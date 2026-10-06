@@ -23,9 +23,11 @@ case "$author" in ''|claude|codex) ;; *) echo "aic-dev-probe.sh : auteur invalid
 root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-probe.sh : dépôt introuvable '$root'" >&2; exit 2; }
 
 cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
-[[ -n "$cockpit" ]] || { echo "aic-dev-probe.sh : cockpit non configuré" >&2; exit 2; }
-case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
-[[ -x "$cockpit/bin/ai-debate" ]] || { echo "aic-dev-probe.sh : $cockpit/bin/ai-debate introuvable ou non exécutable" >&2; exit 2; }
+cockpit_available=0
+if [[ -n "$cockpit" ]]; then
+  case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
+  [[ -x "$cockpit/bin/ai-debate" ]] && cockpit_available=1
+fi
 
 legacy_codex="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root")"
 legacy_claude="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root")"
@@ -49,11 +51,83 @@ probe_call() {
   return "$rc"
 }
 
+probe_tmp=""
+if [[ "$cockpit_available" -eq 0 ]]; then
+  probe_tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-probe-direct.XXXXXX")" || {
+    echo "aic-dev-probe.sh : impossible de créer le dossier temporaire de sonde" >&2
+    exit 2
+  }
+  trap 'rm -rf "$probe_tmp"' EXIT
+fi
+
+probe_first_detail() {
+  awk '
+    /[^[:space:]]/ {
+      gsub(/[[:space:]]+/, " ")
+      sub(/^ /, ""); sub(/ $/, "")
+      print substr($0, 1, 240)
+      exit
+    }
+  ' "$@"
+}
+
+probe_rejection_marker() {
+  awk '
+    {
+      low = tolower($0)
+      if (low ~ /not supported/ || $0 ~ /(^|[^0-9])401([^0-9]|$)/) {
+        gsub(/[[:space:]]+/, " ")
+        sub(/^ /, ""); sub(/ $/, "")
+        print substr($0, 1, 240)
+        exit
+      }
+    }
+  ' "$@"
+}
+
+probe_cli_in_root() {
+  local candidate_agent="$1" model="$2" effort="$3" out="$4" log="$5"
+  cd "$root" && invoke_readonly_agent "$candidate_agent" \
+    "Réponds uniquement par OK." "$model" "$effort" "$out" "$log"
+}
+
+# Sonde directe quand le cockpit est absent ou introuvable. La commande est la
+# même primitive en lecture seule que celle d'adverse-review.sh.
+probe_agent_cli() {
+  local candidate_agent="$1" model="$2" effort="$3" out log rc=0 marker detail
+  out="$probe_tmp/response"; log="$probe_tmp/log"
+  : > "$out"; : > "$log"
+  if ! command -v "$candidate_agent" >/dev/null 2>&1; then
+    printf 'binaire absent : %s introuvable dans le PATH\n' "$candidate_agent"
+    return 1
+  fi
+  run_supervised 120 probe_cli_in_root "$candidate_agent" "$model" "$effort" "$out" "$log" || rc=$?
+  marker="$(probe_rejection_marker "$out" "$log")"
+  if [[ -n "$marker" ]]; then
+    printf '%s\n' "$marker"
+    return 1
+  fi
+  if [[ "$rc" -eq 124 || "$rc" -eq 142 ]]; then
+    printf 'délai dépassé (120 s)\n'
+    return 1
+  fi
+  if [[ "$rc" -ne 0 ]]; then
+    detail="$(probe_first_detail "$log" "$out")"
+    printf 'appel en échec (code %s)%s\n' "$rc" "${detail:+ — $detail}"
+    return 1
+  fi
+  if ! grep -q '[^[:space:]]' "$out" 2>/dev/null; then
+    printf 'sortie vide\n'
+    return 1
+  fi
+  printf 'ok\n'
+}
+
 selected_agent="" selected_model="" selected_effort="" failures="" selection_failures=""
 ok_claude_model="" ok_claude_effort="" ok_codex_model="" ok_codex_effort=""
 key="review_$level"
 legacy=0
-if ! project_config_has debate "$key" "" "$root" && {
+if [[ "$cockpit_available" -eq 1 ]] && ! project_config_has debate "$key" "" "$root" && {
   project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root" ||
   project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root";
 }; then legacy=1; fi
@@ -91,10 +165,16 @@ else
       echo "aic-dev-probe.sh : candidat invalide '$candidate' (agent|modèle|effort attendu)" >&2
       exit 2
     fi
-    args="$(debate_candidate_args "$agent" "$model" "$effort")" || exit $?
     probe_out=""; probe_rc=0
-    probe_out="$(probe_call "$agent" "$args")" || probe_rc=$?
-    line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | head -1)"
+    if [[ "$cockpit_available" -eq 1 ]]; then
+      args="$(debate_candidate_args "$agent" "$model" "$effort")" || exit $?
+      probe_out="$(probe_call "$agent" "$args")" || probe_rc=$?
+      line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | head -1)"
+    else
+      detail="$(probe_agent_cli "$agent" "$model" "$effort")" || probe_rc=$?
+      if [[ "$probe_rc" -eq 0 ]]; then line="PROBE $agent: ok"
+      else line="PROBE $agent: $detail"; fi
+    fi
     if [[ "$line" == "PROBE $agent: ok"* ]]; then
       echo "PROBE_CANDIDATE $agent $model $effort: ok"
       if [[ -z "$selected_agent" ]]; then

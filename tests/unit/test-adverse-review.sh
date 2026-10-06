@@ -184,6 +184,10 @@ VERDICT: go}" > "$out"
 exit "${FAUX_CODEX_RC:-0}"
 FAUX_CODEX_REPLI
 chmod +x "$tmp/bin/codex"
+out="$(bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/croisee.md" 2>/dev/null)"
+check "adverse disponible : statut croisé" "yes" "$(crossed_of "$out")"
+check "adverse disponible : preuve croisée" "crossed: yes" \
+  "$(grep -m1 '^crossed:' "$tmp/croisee.md")"
 out="$(FAUX_RC=1 bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/non-croisee.md" 2>/dev/null)"
 check "adverse en panne : reviewer auteur" "codex" "$(echo "$out" | sed -n 's/.*reviewer=\([^ ]*\).*/\1/p')"
 check "adverse en panne : statut non croisé" "no" "$(crossed_of "$out")"

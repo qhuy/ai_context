@@ -1,4 +1,9 @@
 
+## 2026-10-06 — proposition aic-dev sans cockpit
+
+- Le rappel propose désormais `aic-dev` même sans `debate.cockpit_path`, puisque la sonde directe remplace cette dépendance.
+- Le budget et l'unicité de la ligne restent couverts par `test-pre-turn-reminder-compact.sh` et `test-debate-config.sh`.
+
 ## 2026-05-07 — freshness
 - Impact indirect : `template/.ai/scripts/features-for-path.sh.jinja` étendu (ranking
   top-K + matcher path-aware). Le hook PreToolUse Claude bénéficie du ranking sans

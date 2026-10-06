@@ -1,5 +1,11 @@
 # Worklog — core/aic-review-adverse-ai
 
+## 2026-10-06 — revue risky sans cockpit
+
+- `adverse-review.sh` réutilise l'appel CLI et la supervision de `_lib.sh`, puis écrit `crossed: yes|no|unknown` dans la preuve.
+- Une preuve croisée devient vérifiable au niveau `risky` sans débat ; le repli au même fournisseur conserve `review_note: revue non croisée`.
+- Validation portée par `test-adverse-review.sh` et `test-check-review-evidence.sh`.
+
 ## 2026-10-06 — repli au même fournisseur en contexte neuf
 
 - Intent : appliquer la décision 19 du cadrage `workflow/dev-autonome-revue-par-debat` sans dépendre d'un second fournisseur.

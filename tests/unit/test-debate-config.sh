@@ -9,7 +9,7 @@
 #     illisible = erreur (jamais le défaut), affichée par `aic.sh dev` qui fait
 #     proposer la session ;
 #   - tables de candidats par niveau et conversion modèle/effort en arguments ;
-#   - nudge du reminder : une ligne, seulement si le cockpit est configuré, robuste
+#   - nudge du reminder : une ligne même sans cockpit, robuste
 #     sans VCS ni stdin ;
 #   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version` ;
 #   - aucun chemin /Users/ dans les fichiers livrés par le template.
@@ -217,7 +217,7 @@ MD
   cd "$rm"
   bash .ai/scripts/build-feature-index.sh --write >/dev/null
   out_none="$(bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
-  lacks "sans cockpit : pas de nudge" "Exécution : aic-dev" "$out_none"
+  contains "sans cockpit : nudge direct présent" "Exécution : aic-dev" "$out_none"
 
   printf 'debate:\n  cockpit_path: "/quelque/part"\n' > .ai/project/config.yml
   out_cfg="$(bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
@@ -226,10 +226,10 @@ MD
   check "une seule ligne de nudge" "1" "$nudge_lines"
   contains "le nudge apparaît aussi en JSON" "Exécution : aic-dev" \
     "$(bash .ai/scripts/pre-turn-reminder.sh --format=json </dev/null)"
-  lacks "le reminder de base n'a pas changé (inventaire intact)" "aic-dev (…) | en session" "$out_none"
+  contains "le reminder de base propose le mode autonome" "aic-dev (…) | en session" "$out_none"
 
   out_off="$(AI_CONTEXT_DEBATE_COCKPIT="" bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
-  lacks "variable vide : nudge désactivé malgré la config" "Exécution : aic-dev" "$out_off"
+  contains "variable vide : sonde directe proposée" "Exécution : aic-dev" "$out_off"
   out_env="$(rm -f .ai/project/config.yml; AI_CONTEXT_DEBATE_COCKPIT="/env" bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
   contains "variable seule : nudge présent" "Exécution : aic-dev" "$out_env"
 
@@ -273,7 +273,8 @@ rc=0; out="$(run_dev)" || rc=$?
 check "sans cockpit : code 0" "0" "$rc"
 contains "sans cockpit : titre" "## AIC Dev" "$out"
 contains "sans cockpit : déclaré non configuré" "- cockpit AI Debate : non configuré" "$out"
-contains "sans cockpit : repli en session" "en session (raison : cockpit AI Debate non configuré)" "$out"
+contains "sans cockpit : sonde directe annoncée" "sonde directe des CLI" "$out"
+contains "sans cockpit : proposable" "proposable si la fiche est prête" "$out"
 contains "commande de PR absente : humain" "aucune commande configurée" "$out"
 
 printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m mon-modele"\n  max_turns: 6\ndelivery:\n  pr_create_cmd: "mon-outil pr"\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
@@ -330,10 +331,13 @@ chmod -x "$fake"
 rc=0; out="$(run_dev)" || rc=$?
 check "cockpit injoignable : code 0" "0" "$rc"
 contains "cockpit injoignable signalé" "introuvable ou non exécutable" "$out"
+contains "cockpit injoignable : sonde directe annoncée" "sonde directe des CLI" "$out"
+contains "cockpit injoignable : proposable" "proposable si la fiche est prête" "$out"
 chmod +x "$fake"
 
 out="$(AI_CONTEXT_DEBATE_COCKPIT="" run_dev)"
 contains "variable vide : cockpit désactivé" "- cockpit AI Debate : non configuré" "$out"
+contains "variable vide : aic-dev reste proposable" "proposable si la fiche est prête" "$out"
 
 printf 'debate:\n  cockpit_path: "%s"\n  codex_args: ""\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
 out="$(run_dev)"

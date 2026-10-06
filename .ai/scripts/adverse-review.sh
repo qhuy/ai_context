@@ -53,6 +53,10 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=_lib.sh
+. "$SCRIPT_DIR/_lib.sh"
+
 ADVERSE=""
 AUTHOR=""
 MODEL=""
@@ -161,7 +165,6 @@ fi
 # `core/vcs-provider-abstraction` garantit que les checks fonctionnent dans un
 # workspace TFVC sans dépôt Git : sous `set -e`, un appel Git y sortirait en
 # erreur avant tout marqueur ADVERSE_REVIEW. On replie explicitement.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 [ -f "$SCRIPT_DIR/_vcs.sh" ] && . "$SCRIPT_DIR/_vcs.sh"
 
@@ -337,83 +340,18 @@ Lecture seule : n'écris, ne corrige et ne commite rien. Réponds en français, 
 # SIGTERM puis, après un délai de grâce, SIGKILL : un descendant qui ignore
 # SIGTERM survivrait au repli et continuerait à travailler pendant le contrôle
 # d'intégrité.
-collect_tree() {
-  local parent="$1" child
-  for child in $(pgrep -P "$parent" 2>/dev/null); do collect_tree "$child"; done
-  printf '%s\n' "$parent"
-}
-
-kill_tree() {
-  local pids grace=0 p alive
-  pids="$(collect_tree "$1")"
-  for p in $pids; do kill -TERM "$p" 2>/dev/null || true; done
-  while [ "$grace" -lt "${KILL_GRACE:-5}" ]; do
-    alive=0
-    for p in $pids; do kill -0 "$p" 2>/dev/null && alive=1; done
-    [ "$alive" -eq 0 ] && return 0
-    sleep 1
-    grace=$((grace + 1))
-  done
-  for p in $pids; do kill -KILL "$p" 2>/dev/null || true; done
-  sleep 1
-}
-
-run_supervised() {
-  local pid waited=0 rc=0
-  "$@" &
-  pid=$!
-  while kill -0 "$pid" 2>/dev/null; do
-    if [ "$waited" -ge "$TIMEOUT" ]; then
-      kill_tree "$pid"
-      wait "$pid" 2>/dev/null || true
-      return 124
-    fi
-    sleep 1
-    waited=$((waited + 1))
-  done
-  wait "$pid" || rc=$?
-  return "$rc"
-}
-
 # stdin fermé : sans cela `codex exec` attend une entrée et bloque jusqu'au
 # timeout, même quand le prompt est passé en argument.
 # AI_CONTEXT_ADVERSE_REVIEW=0 dans l'enfant : garde anti-récursion, si le
 # reviewer délégué tentait malgré tout de déléguer à son tour.
 invoke_adverse() {
-  local -a model_args=()
-  case "$ADVERSE" in
-    codex)
-      # `codex exec`, pas la sous-commande `review` : celle-ci refuse un prompt
-      # custom en même temps que --uncommitted, donc interdit d'imposer le
-      # contrat du dépôt.
-      # `--skip-git-repo-check` : sans lui `codex exec` refuse de démarrer hors
-      # d'un dépôt Git, ce qui rendrait le support TFVC purement cosmétique.
-      [ -z "$MODEL" ] || model_args+=(-m "$MODEL")
-      [ "$EFFORT" = none ] || model_args+=(-c "model_reasoning_effort=$EFFORT")
-      AI_CONTEXT_ADVERSE_REVIEW=0 codex exec "${model_args[@]+"${model_args[@]}"}" -s read-only --skip-git-repo-check \
-        -o "$WORK_OUT" "$PROMPT" \
-        </dev/null >"$LOG" 2>&1
-      ;;
-    claude)
-      # `disableAllHooks` et non `{"hooks":{}}` : les hooks hérités du projet
-      # sont fusionnés, pas remplacés. Mesuré sur un hook témoin — avec
-      # `{"hooks":{}}` le hook `Stop` s'exécute quand même et écrit dans
-      # .docs/features/** pendant la revue ; avec `disableAllHooks` il ne
-      # s'exécute pas.
-      [ -z "$MODEL" ] || model_args+=(--model "$MODEL")
-      [ "$EFFORT" = none ] || model_args+=(--effort "$EFFORT")
-      AI_CONTEXT_ADVERSE_REVIEW=0 claude "${model_args[@]+"${model_args[@]}"}" -p "$PROMPT" --permission-mode plan \
-        --settings '{"disableAllHooks":true}' \
-        --allowedTools "Read Grep Glob Bash(git diff:*) Bash(git status:*)" \
-        </dev/null >"$WORK_OUT" 2>"$LOG"
-      ;;
-  esac
+  invoke_readonly_agent "$ADVERSE" "$PROMPT" "$MODEL" "$EFFORT" "$WORK_OUT" "$LOG"
 }
 
 run_review_attempt() {
   RC=0; VERDICT=""; ATTEMPT_REASON=""
   : > "$WORK_OUT"; : > "$LOG"
-  run_supervised invoke_adverse || RC=$?
+  run_supervised "$TIMEOUT" invoke_adverse || RC=$?
   debug "code retour $BIN : $RC"
   if [ "$RC" -eq 124 ] || [ "$RC" -eq 142 ]; then ATTEMPT_REASON="timeout"; return 1; fi
   if [ "$RC" -ne 0 ]; then ATTEMPT_REASON="erreur-appel"; return 1; fi
@@ -474,6 +412,7 @@ if [ -n "$OUT" ]; then
     printf 'source: adverse-review\n'
     [ -z "$LEVEL" ] || printf 'level: %s\n' "$LEVEL"
     printf 'mode: %s\n' "$SCOPE_MODE"
+    printf 'crossed: %s\n' "$CROSSED"
     [ -z "$REVIEW_NOTE" ] || printf 'review_note: %s\n' "$REVIEW_NOTE"
     printf -- '---\n'
     cat "$WORK_OUT"
