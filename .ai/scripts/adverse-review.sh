@@ -7,7 +7,8 @@
 #
 # Usage :
 #   bash .ai/scripts/adverse-review.sh --adverse=codex|claude|self [--author=codex|claude] \
-#        [--model=<modèle>] [--effort=<niveau>] [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
+#        [--model=<modèle>] [--effort=<niveau>] [--author-model=<modèle>] [--author-effort=<niveau>] \
+#        [--staged | --base=<ref> --head=<ref>] [--out=<fichier>] [--timeout=<s>]
 #
 # Sortie : première ligne de stdout, machine-lisible.
 #   ADVERSE_REVIEW: ok reviewer=<codex|claude> crossed=<yes|no|unknown> verdict=<…> integrite=<…> delta=<sha256:…> out=<fichier>
@@ -61,6 +62,9 @@ ADVERSE=""
 AUTHOR=""
 MODEL=""
 EFFORT="none"
+AUTHOR_MODEL=""
+AUTHOR_EFFORT="none"
+AUTHOR_CANDIDATE_SET=0
 CROSSED="unknown"
 REVIEW_NOTE=""
 SCOPE_MODE="uncommitted"
@@ -81,6 +85,8 @@ for arg in "$@"; do
     --author=*)  AUTHOR="${arg#*=}" ;;
     --model=*)   MODEL="${arg#*=}" ;;
     --effort=*)  EFFORT="${arg#*=}" ;;
+    --author-model=*) AUTHOR_MODEL="${arg#*=}"; AUTHOR_CANDIDATE_SET=1 ;;
+    --author-effort=*) AUTHOR_EFFORT="${arg#*=}"; AUTHOR_CANDIDATE_SET=1 ;;
     --staged)    SCOPE_MODE="staged" ;;
     --base=*)    BASE="${arg#*=}"; SCOPE_MODE="range" ;;
     --head=*)    HEAD_REF="${arg#*=}"; SCOPE_MODE="range" ;;
@@ -110,6 +116,18 @@ case "$EFFORT" in
   none|low|medium|high|xhigh|max|ultra) ;;
   *) echo "adverse-review.sh : --effort invalide." >&2; exit 2 ;;
 esac
+case "$AUTHOR_EFFORT" in
+  none|low|medium|high|xhigh|max|ultra) ;;
+  *) echo "adverse-review.sh : --author-effort invalide." >&2; exit 2 ;;
+esac
+
+# Le triple auteur vient de la sonde du même fournisseur. En repli, l'absence
+# des nouvelles options conserve le comportement historique (modèle par défaut,
+# effort omis) ; les options du reviewer adverse ne traversent jamais.
+select_author_candidate() {
+  MODEL="$AUTHOR_MODEL"
+  EFFORT="$AUTHOR_EFFORT"
+}
 
 fallback() {
   echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none"
@@ -141,6 +159,7 @@ fi
 if [ "$ADVERSE" = self ]; then
   [ -n "$AUTHOR" ] || fallback "host-inconnu" "--adverse=self exige --author=codex|claude ou un hôte détectable."
   ADVERSE="$AUTHOR"
+  [ "$AUTHOR_CANDIDATE_SET" -eq 0 ] || select_author_candidate
 fi
 
 case "$ADVERSE" in
@@ -148,13 +167,16 @@ case "$ADVERSE" in
   claude) BIN="claude" ;;
 esac
 if [ -n "$AUTHOR" ]; then
-  if [ "$ADVERSE" = "$AUTHOR" ]; then CROSSED="no"; REVIEW_NOTE="revue non croisée"; else CROSSED="yes"; fi
+  if [ "$ADVERSE" = "$AUTHOR" ]; then
+    CROSSED="no"; REVIEW_NOTE="revue non croisée"
+    [ "$AUTHOR_CANDIDATE_SET" -eq 0 ] || select_author_candidate
+  else CROSSED="yes"; fi
 fi
 
 if ! command -v "$BIN" >/dev/null 2>&1; then
   if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
     REVIEW_NOTE="revue non croisée — $ADVERSE indisponible : binaire-absent"
-    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; MODEL=""; EFFORT="none"
+    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; select_author_candidate
   else
     fallback "binaire-absent" "CLI '$BIN' introuvable dans le PATH."
   fi
@@ -368,7 +390,7 @@ if ! run_review_attempt; then
   first_agent="$ADVERSE"; first_reason="$ATTEMPT_REASON"
   if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
     REVIEW_NOTE="revue non croisée — $first_agent indisponible : $first_reason"
-    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; MODEL=""; EFFORT="none"
+    ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; select_author_candidate
     run_review_attempt || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
   else
     fallback "$first_reason" "$BIN n'a pas produit de revue exploitable. Voir $LOG."

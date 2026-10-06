@@ -147,3 +147,17 @@ chore(core): clôture de la revue par l'IA adverse
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `adverse-review.sh --out` écrit `level:` (niveau calculé par `review-level.sh` avant la revue) dans l'en-tête de preuve, après `source:` ; omis si le niveau n'a pas pu être calculé. La ligne `ADVERSE_REVIEW:` et l'ordre de ses champs sont inchangés. `test-adverse-review.sh` vérifie la ligne `level:`.
+
+## 2026-10-06 — Réouverture : rappel auteur qualifié
+
+- Raison : HANDOFF autorisé depuis `workflow/aic-dev-skill` après un P1 de revue. Lorsqu'un reviewer adverse échouait, le script effaçait `MODEL` et `EFFORT` malgré le triple auteur validé dans `available=` par la sonde.
+- Extension compatible : `--author-model` et `--author-effort` décrivent uniquement le fournisseur auteur. Tous les rappels auteur les sélectionnent, que l'adverse soit absent avant invocation ou échoue après invocation. `--adverse=self` les applique quand elles sont fournies. Sans ces options, le contrat historique est conservé : un repli repart avec le modèle par défaut et sans effort forcé ; un appel historique `self` garde ses options `--model/--effort`.
+- Isolation : `--model/--effort` restent attachés au reviewer initial et ne traversent jamais vers un autre fournisseur. La preuve obtenue après rappel conserve `crossed: no` et `review_note: revue non croisée`, y compris au niveau `risky`.
+- Rouge puis vert : avant extension, les nouveaux appels rendaient 2 et aucun argument auteur n'atteignait le faux Codex. Après extension, `test-adverse-review.sh` passe les scénarios reviewer initial, adverse absent, panne après invocation, preuve `risky` non croisée et appels historiques sans options.
+- Clôture différée : l'intégrateur doit encore produire la gate complète et la revue indépendante de ce delta avant de repasser la fiche en `done`.
+
+## 2026-10-06 — validation intégrateur du correctif P1
+
+- Delta relu : `sha256:468d55760c342422a92724be55eb7fb4bf94b2693fa0d1259a40d24c763af2f4`. Relecture Codex indépendante du producteur : `go avec réserves`, aucun nouveau blocage sur les deux P1. Rapport de session dans `workflow/aic-dev-skill/review/2026-10-06-468d5576.md` ; aucune invocation adverse ou débat réelle.
+- Gate demandée par la mission : suite complète 87/87 (71 s rapportées), smoke PASS, baseline `ok reason=suite-verte`, parité skills/shims/dogfood, fiches strictes, fraîcheur staged et ShellCheck scope CI (167 fichiers) verts. Les 15 contrôles structurels sont verts ; métadonnées finales revérifiées ensuite.
+- Réserves : les quatre P2 précédents restent hors lot. Selon la mission utilisateur, livraison en PR brouillon avec « Revue adverse à faire par Claude avant merge ». La preuve de session ne revendique pas satisfaire le niveau mécanique `risky` ; les fiches restent en `review`.

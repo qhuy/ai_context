@@ -40,7 +40,7 @@ bash .ai/scripts/aic-dev-debate-loop.sh \
   --status-file="$TMP/status.json"
 ```
 
-Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script joue un tour, lit le statut et ne déduit jamais l'issue du code de retour. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf ; preuve et PR portent « revue non croisée ».
+Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script relève le statut avant et après `run` : un tour n'a progressé que si `iteration` augmente **et** si `last_turn_id` change ; un seul marqueur ne suffit pas. Une issue non terminale sans cette double preuve est une erreur, jamais un renvoi. L'issue terminale vient toujours du statut, même si `run` rend un code non nul. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf en lui passant son propre `--author-model/--author-effort` issu de `available=` ; preuve et PR portent « revue non croisée ».
 
 Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
 

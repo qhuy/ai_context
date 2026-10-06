@@ -12,7 +12,7 @@ keywords:
   - codex exec review depuis Claude
   - claude -p depuis Codex
   - opt-out revue croisée
-status: done
+status: active
 type: feature
 description: "aic-review délègue à l'autre fournisseur s'il répond, sinon rappelle l'auteur dans un processus neuf et marque la preuve revue non croisée."
 depends_on:
@@ -43,11 +43,12 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: done
-  step: ""
-  blockers: []
-  resume_hint: "feature cloturee le 2026-09-15. Rouvrir si un provider VCS est ajoute, si une CLI adverse change ses options dinvocation, ou pour consigner la premiere execution sur un vrai workspace TFVC."
-  updated: 2026-09-15
+  phase: review
+  step: "rappel auteur qualifié corrigé ; suite complète 87/87, smoke, baseline et parité verts ; revue indépendante du delta avant commit"
+  blockers:
+    - "revue Claude à faire avant merge"
+  resume_hint: "finaliser la revue indépendante et sa preuve, puis faire relire par Claude avant merge et clôturer de nouveau la fiche"
+  updated: 2026-10-06
 ---
 
 # Revue adverse croisée ou en contexte neuf
@@ -159,6 +160,7 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
 - **Décision 19 bob-cadrage.** La revue croisée est un bonus. Le script essaie
   l'auteur après absence, erreur, délai, sortie vide ou tronquée de l'adverse,
   et écrit `review_note: revue non croisée` dans la preuve obtenue.
+- **Rappel auteur qualifié, HANDOFF depuis `workflow/aic-dev-skill` (2026-10-06).** Les options compatibles `--author-model` et `--author-effort` portent le triple déjà validé par la sonde pour le fournisseur auteur. Elles s'appliquent si l'adverse est absent dès la sélection, s'il échoue après invocation, ou si `self` désigne directement l'auteur. En leur absence, le comportement historique reste modèle par défaut/effort omis sur un repli. Les options `--model/--effort` du reviewer initial ne traversent jamais vers un autre fournisseur.
 - **L'adverse produit la revue, l'hôte la vérifie.** L'hôte ne refait pas une
   revue complète en parallèle : il contrôle chaque constat contre le delta puis
   rend le verdict. Conforme à `.ai/rules/workflow.md`, section Subagents :
@@ -192,7 +194,7 @@ du dernier agent produit `fallback`, jamais `go`.
 ## Contrats
 
 - Contrat du script `.ai/scripts/adverse-review.sh` :
-  - entrées : auteur, direction (`--author`, `--adverse`), modèle/effort, périmètre
+  - entrées : auteur, direction (`--author`, `--adverse`), modèle/effort du reviewer et modèle/effort auteur optionnels, périmètre
     du delta (staged, non commité, ou base/head), chemin de sortie ;
   - mode d'exécution : lecture seule côté adverse, timeout borné ;
   - sortie : revue de l'adverse dans le fichier de sortie, ou marqueur de repli
@@ -215,6 +217,7 @@ du dernier agent produit `fallback`, jamais `go`.
 - Sans binaire adverse (PATH nettoyé) : revue classique produite, ligne de repli
   présente, code retour 0.
 - Timeout atteint : même comportement, raison nommée.
+- Rappel auteur qualifié : reviewer initial avec son triple, adverse absent puis adverse en panne avec le triple auteur, aucune option modèle adverse dans l'appel auteur ; sans options auteur, appels historiques inchangés. Une preuve `risky` issue du rappel porte `crossed: no` et « revue non croisée ».
 - Lecture seule : empreinte du worktree (`git status --short`, `git diff HEAD`,
   hash des fichiers non suivis) identique avant et après l'appel adverse. Cas
   limite à couvrir explicitement : un reviewer simulé qui réécrit un fichier
@@ -264,6 +267,7 @@ du dernier agent produit `fallback`, jamais `go`.
 
 ## Historique / décisions
 
+- 2026-10-06 : fiche rouverte par HANDOFF autorisé depuis `workflow/aic-dev-skill` pour corriger le rappel auteur : modèle/effort auteur séparés de ceux du reviewer, appliqués sur absence initiale et panne après invocation ; options absentes compatibles.
 - 2026-10-06 : décision 19 de bob-cadrage — autre fournisseur si disponible,
   sinon même fournisseur dans un processus neuf ; preuve « revue non croisée ».
 - 2026-09-22 (lot `core/aic-review-application-skill`, frame `2026-09-22-revue-smells-axes`) : prompt adverse (`adverse-review.sh:232` + miroir jinja) nomme `common.md` et `smells.md` comme toujours chargés, `business.md` et `documentation.md` selon leurs conditions, `tech/*.md` par technologie réellement touchée ; bloc `VERDICT:` et contrat de repli inchangés. Ligne dans la fiche et non dans le worklog, scellé (`feature-done.md` § NON-NEGOTIABLE).

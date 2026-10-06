@@ -230,6 +230,22 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
   résultat après et restriction de la copie `.agents` dans le rapport de
   `quality/doc-freshness`. Aucun commit ni push, conformément à la demande.
 
+## 2026-10-06 — correction P1 des replis qualifiés et des faux renvois
+
+- Mission : corriger uniquement les deux P1 de la revue de cohérence, sans traiter les quatre P2, sans lancer de vraie CLI IA ni de débat. Scope primaire `workflow/aic-dev-skill` ; HANDOFF explicite et autorisé vers `core/aic-review-adverse-ai` pour l'extension compatible du script partagé.
+- Réutilisation recherchée avant extension : `features-search.sh` sur le rappel auteur qualifié et la progression d'un tour, puis `docs-search.sh` et `rg` ciblé. Aucun fournisseur Feature Mesh supplémentaire ; réutilisation retenue de `available=` produit par `aic-dev-probe.sh`, de `invoke_readonly_agent` dans `_lib.sh` et du script existant `aic-dev-debate-loop.sh`. Aucune nouvelle racine ni dépendance.
+- Contrat cockpit vérifié dans le dépôt `ai_debate` après lecture de son `.ai/index.md` : `status --json` expose `iteration` via `played_iterations` et `last_turn_id` via le dernier événement de tour agent. Un événement `agent_unavailable` n'est pas un tour ; l'issue terminale reste néanmoins lisible dans le statut.
+- Rouge conservé hors dépôt : `red-debate-loop.txt` prouve l'ancien faux positif exact, `run_rc=23`, statut inchangé, `played=1 renvoi=1`, code final 0. `red-adverse-review.txt` montre les options auteur refusées en code 2, aucun triple auteur transmis et aucune preuve `risky` non croisée produite.
+- Correction : le workflow extrait le triple du fournisseur auteur depuis `available=` et le transmet séparément. La boucle relève le statut avant/après chaque `run` ; un renvoi exige à la fois une hausse d'`iteration` et un changement de `last_turn_id`. Compteur seul, identifiant seul ou statut inchangé rendent `tour-non-progresse`. Une issue terminale valide reste acceptée même si `run` est non nul.
+- Couverture : `test-adverse-review.sh` couvre reviewer initial, binaire adverse absent, panne après invocation, séparation stricte des triples, compatibilité sans options et preuve `risky`/`crossed: no`. `test-aic-dev-debate-loop.sh` couvre les trois absences de double progression et un `consensus_auto` après `run_rc=23`. `test-aic-dev-workflow-contract.sh` couvre le câblage, la règle des deux marqueurs et les miroirs.
+- Validation ciblée individuelle : les trois tests sont verts. La gate complète et la revue indépendante sont laissées à l'intégrateur ; aucune preuve de gate/revue globale n'est revendiquée ici.
+
 ## 2026-10-06 — release v1.12.1
 
 - Entrée CHANGELOG `[1.12.1]` (PATCH) : cockpit AI Debate optionnel à tous les niveaux, sonde directe des CLI, revue `risky` par revue adverse sans cockpit. PR #16.
+
+## 2026-10-06 — validation intégrateur du correctif P1
+
+- Delta relu : `sha256:468d55760c342422a92724be55eb7fb4bf94b2693fa0d1259a40d24c763af2f4`. Relecture Codex indépendante du producteur : `go avec réserves`, aucun nouveau blocage sur les deux P1. Rapport de session dans `workflow/aic-dev-skill/review/2026-10-06-468d5576.md` ; aucune invocation adverse ou débat réelle.
+- Gate demandée par la mission : suite complète 87/87 (71 s rapportées), smoke PASS, baseline `ok reason=suite-verte`, parité skills/shims/dogfood, fiches strictes, fraîcheur staged et ShellCheck scope CI (167 fichiers) verts. Les 15 contrôles structurels sont verts ; métadonnées finales revérifiées ensuite.
+- Réserves : les quatre P2 précédents restent hors lot. Selon la mission utilisateur, livraison en PR brouillon avec « Revue adverse à faire par Claude avant merge ». La preuve de session ne revendique pas satisfaire le niveau mécanique `risky` ; les fiches restent en `review`.

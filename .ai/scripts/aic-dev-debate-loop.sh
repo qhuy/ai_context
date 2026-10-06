@@ -53,7 +53,8 @@ timeout="$(debate_timeout_seconds "$root")"
 
 tmp_status=0
 if [[ -z "$status_file" ]]; then status_file="$(mktemp "${TMPDIR:-/tmp}/aic-dev-status.XXXXXX")" || exit 2; tmp_status=1; fi
-cleanup() { [[ "$tmp_status" -eq 0 ]] || rm -f "$status_file"; }
+before_status="$(mktemp "${TMPDIR:-/tmp}/aic-dev-status-before.XXXXXX")" || exit 2
+cleanup() { rm -f "$before_status"; [[ "$tmp_status" -eq 0 ]] || rm -f "$status_file"; }
 trap cleanup EXIT
 
 state_set() {
@@ -67,6 +68,15 @@ state_set() {
 next="${first_agent:-$author}"; prev="$first_prev"; played=0; renvoi=0; outcome=""; run_rc=0
 while [[ "$played" -lt "$max_turns" ]]; do
   [[ -z "$prev" ]] || state_set prev_outcome "$prev"
+  if ! (cd "$cockpit" && bin/ai-debate status "$discussion" --json) > "$before_status"; then
+    echo "DEBATE_LOOP: error reason=status-initial-illisible played=$played run_rc=0"; exit 1
+  fi
+  before_iteration="$(jq -er '.iteration | if type == "number" and . >= 0 and floor == . then . else empty end' "$before_status" 2>/dev/null)" || {
+    echo "DEBATE_LOOP: error reason=progression-illisible played=$played run_rc=0"; exit 1;
+  }
+  before_turn="$(jq -er '.last_turn_id | strings' "$before_status" 2>/dev/null)" || {
+    echo "DEBATE_LOOP: error reason=progression-illisible played=$played run_rc=0"; exit 1;
+  }
   run_rc=0
   (cd "$cockpit" && bin/ai-debate run "$discussion" --next "$next" --max-turns 1 \
     --timeout-seconds "$timeout" --context-mode read-only --allow-real-agents \
@@ -79,8 +89,22 @@ while [[ "$played" -lt "$max_turns" ]]; do
     echo "DEBATE_LOOP: error reason=outcome-illisible played=$played run_rc=$run_rc"; exit 1;
   }
   next="$(jq -er '.next_agent | strings' "$status_file" 2>/dev/null)" || next=""
-  if [[ "$prev" == awaiting_judge && "$outcome" == in_progress && "$next" == "$author" ]]; then renvoi=1; break; fi
-  case "$outcome" in in_progress|awaiting_judge) prev="$outcome" ;; *) break ;; esac
+  after_iteration="$(jq -er '.iteration | if type == "number" and . >= 0 and floor == . then . else empty end' "$status_file" 2>/dev/null)" || {
+    echo "DEBATE_LOOP: error reason=progression-illisible played=$played run_rc=$run_rc"; exit 1;
+  }
+  after_turn="$(jq -er '.last_turn_id | strings' "$status_file" 2>/dev/null)" || {
+    echo "DEBATE_LOOP: error reason=progression-illisible played=$played run_rc=$run_rc"; exit 1;
+  }
+  case "$outcome" in
+    in_progress|awaiting_judge)
+      if [[ "$after_iteration" -le "$before_iteration" || -z "$after_turn" || "$after_turn" == "$before_turn" ]]; then
+        echo "DEBATE_LOOP: error reason=tour-non-progresse played=$played run_rc=$run_rc"; exit 1
+      fi
+      if [[ "$prev" == awaiting_judge && "$outcome" == in_progress && "$next" == "$author" ]]; then renvoi=1; break; fi
+      prev="$outcome"
+      ;;
+    *) break ;;
+  esac
 done
 [[ -z "$prev" ]] || state_set prev_outcome "$prev"
 printf 'DEBATE_LOOP: outcome=%s next_agent=%s played=%s renvoi=%s run_rc=%s status=%s\n' \
