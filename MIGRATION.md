@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## Après v1.11.0 — aic-dev à un agent (non publié)
+## v1.11.0 → v1.12.0 — aic-dev à un agent
 
 Le développement autonome ne dépend plus de deux fournisseurs. Ajouter, si
 besoin, des listes `debate.review_trivial`, `debate.review_standard` et

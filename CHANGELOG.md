@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-10-06
+
+> **MINOR.** `aic-dev` ne dépend plus de deux agents : un seul suffit, le modèle est choisi par la difficulté
+> parmi des candidats tous fournisseurs confondus, et une relecture par le même agent est acceptée et marquée
+> « revue non croisée ». Nouvelles clés optionnelles `debate.review_trivial|standard|risky` ; les anciennes
+> restent comprises. Aucune migration de données.
+
 ### Modifié
 
 - **aic-dev à un agent (workflow/aic-dev-skill, décision 19).** La sonde choisit
