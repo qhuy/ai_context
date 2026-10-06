@@ -479,3 +479,17 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-05 — MIGRATION.md : clé freshness.shared_exact_policy
 
 - Section ajoutée pour la nouvelle clé de fraîcheur (`primary` par défaut, `all` pour garder l'ancienne garantie). Surface publique inchangée : aucune commande ni script exposé ajouté.
+
+## 2026-10-06 — HANDOFF aic-dev : orientation indépendante du cockpit
+
+- Fiche rouverte avant cette entrée (`status: active`, phase `review`). HANDOFF autorisé depuis `workflow/aic-dev-skill` par le go utilisateur sur le constat P2 d'orientation.
+- La route stable `aic.sh dev` conserve le diagnostic du cockpit, mais un contrat incompatible, une grille absente ou un plafond illisible ne bloque plus la proposition autonome. Ces contrôles deviennent contraignants seulement si le run retient effectivement le débat `risky`.
+- Aucun nom, classement, argument ni code de retour de route n'est modifié. La sortie ajoute la règle de différé ; `test-debate-config.sh` couvre cockpit absent, inaccessible, incompatible, grille absente et plafond illisible.
+- Validation ciblée : `test-debate-config.sh` vert dans la suite de cinq tests `p2/green-targeted-final`. Contrôles complets et revue indépendante laissés à l'intégrateur.
+
+## 2026-10-06 — validation intégrateur des corrections secondaires
+
+- Empreinte relue : `sha256:f362346e0d0a08642c12072dbfaddc2e818ce6ebc111d577f886ebb4b513b53f`. Verdict Codex indépendant : go, aucun constat bloquant restant. Rapport de session : `workflow/aic-dev-skill/review/2026-10-06-f362346e.md`.
+- Suite complète sur runtime final : 87/87, 100 s rapportées ; smoke PASS ; baseline `ok reason=suite-verte` ; 16 contrôles structurels verts, fraîcheur staged et fiches strictes revérifiées. Ajustements finaux des tests de citation et permissions rejoués avec succès, sans changement du runtime.
+- Avertissement documentaire informatif : index Markdown core/global/workflow périmés. La preuve `source: session` reste insuffisante pour la gate mécanique risquée, conformément à l'exception explicite de la mission (auto-relecture, aucun vrai débat ou CLI IA, PR brouillon).
+- Les corrections de cohérence sont achevées ; revue Claude et contrôles GitHub restent à confirmer avant fusion. Aucun merge ni déploiement consommateur.

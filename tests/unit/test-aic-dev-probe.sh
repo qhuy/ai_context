@@ -9,6 +9,10 @@ mkdir -p "$tmp/project/.ai/project" "$tmp/cockpit/bin" "$tmp/bin"
 cat > "$tmp/cockpit/bin/ai-debate" <<'FAKE'
 #!/bin/bash
 printf '%s\n' "$*" >> "$(dirname "$0")/../call.log"
+if [[ "${1:-}" == "contract-version" ]]; then
+  printf '%s\n' "${FAKE_CONTRACT:-ai-debate-contract 1}"
+  exit 0
+fi
 case "$* ${FAKE_MODE:-}" in
   *gpt-5.6-sol*)
     printf 'PROBE claude: structural unavailable - remediation: installer claude\n'
@@ -103,6 +107,39 @@ rc=0
 out="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-probe.sh" 2>/dev/null)" || rc=$?
 [[ "$rc" -eq 40 ]]
 grep -qF 'configurer au moins un candidat debate.review_standard' <<<"$out"
+
+# Un cockpit exécutable mais incompatible ne reçoit jamais la sonde : le
+# candidat est appelé directement avec les mêmes garanties de lecture seule.
+: > "$tmp/cockpit/call.log"
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  review_standard:\n    - codex|direct-ok|medium\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex)"
+grep -qF 'selected=codex:direct-ok:medium' <<<"$out" || { echo 'FAIL: cockpit incompatible sans repli direct' >&2; exit 1; }
+grep -qF 'contract-version' "$tmp/cockpit/call.log" || { echo 'FAIL: contrat cockpit non lu' >&2; exit 1; }
+! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: cockpit incompatible appelé' >&2; exit 1; }
+grep -qF 'codex exec -m direct-ok -c model_reasoning_effort=medium -s read-only --skip-git-repo-check ' "$AIC_TEST_DIRECT_LOG" || { echo 'FAIL: CLI directe non appelée' >&2; exit 1; }
+
+# Sans table, les arguments historiques restent opaques et exigent un cockpit
+# compatible. Ils ne sont ni interprétés ni remplacés par les candidats par défaut.
+: > "$tmp/cockpit/call.log"
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom -c model_reasoning_effort=xhigh"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+rc=0
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex 2>/dev/null)" || rc=$?
+[[ "$rc" -eq 40 ]] || { echo "FAIL: historique opaque substitué (rc=$rc)" >&2; exit 1; }
+grep -qF 'configurer debate.review_standard' <<<"$out" || { echo 'FAIL: remédiation vers la table standard absente' >&2; exit 1; }
+[[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: arguments historiques exécutés directement' >&2; exit 1; }
+! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: cockpit incompatible appelé avec historique' >&2; exit 1; }
+
+# Une forme historique non reconnue est refusée avec remédiation ; elle n'est
+# ni évaluée ni remplacée silencieusement par un modèle par défaut.
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "--profile equipe"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+rc=0
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard 2>/dev/null)" || rc=$?
+[[ "$rc" -eq 40 ]] || { echo "FAIL: arguments historiques ambigus acceptés (rc=$rc)" >&2; exit 1; }
+grep -qF 'configurer debate.review_standard' <<<"$out" || { echo 'FAIL: remédiation historique absente' >&2; exit 1; }
+[[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: substitution silencieuse vers CLI directe' >&2; exit 1; }
 
 # Sans cockpit, la sonde appelle directement le premier candidat avec les
 # mêmes options de lecture seule que la revue adverse.

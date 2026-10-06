@@ -23,10 +23,13 @@ case "$author" in ''|claude|codex) ;; *) echo "aic-dev-probe.sh : auteur invalid
 root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-probe.sh : dépôt introuvable '$root'" >&2; exit 2; }
 
 cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
-cockpit_available=0
+cockpit_available=0 cockpit_contract=""
 if [[ -n "$cockpit" ]]; then
   case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
-  [[ -x "$cockpit/bin/ai-debate" ]] && cockpit_available=1
+  if [[ -x "$cockpit/bin/ai-debate" ]]; then
+    cockpit_contract="$(cd "$cockpit" && bin/ai-debate contract-version 2>/dev/null | head -1 || true)"
+    [[ "$cockpit_contract" == "ai-debate-contract 1" ]] && cockpit_available=1
+  fi
 fi
 
 legacy_codex="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root")"
@@ -126,11 +129,16 @@ probe_agent_cli() {
 selected_agent="" selected_model="" selected_effort="" failures="" selection_failures=""
 ok_claude_model="" ok_claude_effort="" ok_codex_model="" ok_codex_effort=""
 key="review_$level"
-legacy=0
-if [[ "$cockpit_available" -eq 1 ]] && ! project_config_has debate "$key" "" "$root" && {
+legacy=0 legacy_configured=0
+if ! project_config_has debate "$key" "" "$root" && {
   project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root" ||
   project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root";
-}; then legacy=1; fi
+}; then legacy_configured=1; fi
+if [[ "$legacy_configured" -eq 1 && "$cockpit_available" -eq 0 ]]; then
+  echo "AIC_DEV_PROBE: unavailable level=$level remediation=arguments historiques opaques sans cockpit compatible ; configurer debate.$key"
+  exit 40
+fi
+[[ "$legacy_configured" -eq 0 ]] || legacy=1
 
 if [[ "$legacy" -eq 1 ]]; then
   legacy_args=()

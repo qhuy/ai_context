@@ -38,6 +38,11 @@ done
 root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-debate-loop.sh : dépôt introuvable '$root'" >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "aic-dev-debate-loop.sh : jq est requis" >&2; exit 2; }
 
+state_parent="$(dirname "$state_file")"
+[[ -d "$state_parent" ]] || { echo "DEBATE_LOOP: error reason=state-parent-absent played=0 run_rc=0"; exit 1; }
+[[ -f "$state_file" && -r "$state_file" ]] || { echo "DEBATE_LOOP: error reason=state-illisible played=0 run_rc=0"; exit 1; }
+[[ -w "$state_file" && -w "$state_parent" ]] || { echo "DEBATE_LOOP: error reason=state-non-inscriptible played=0 run_rc=0"; exit 1; }
+
 cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
 case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
 [[ -x "$cockpit/bin/ai-debate" ]] || { echo "aic-dev-debate-loop.sh : cockpit injoignable" >&2; exit 2; }
@@ -60,14 +65,22 @@ trap cleanup EXIT
 state_set() {
   local key="$1" value="$2" tmp
   tmp="$(mktemp "${state_file}.XXXXXX")" || return 1
-  awk -F= -v key="$key" '$1 != key { print }' "$state_file" 2>/dev/null > "$tmp"
-  printf '%s=%s\n' "$key" "$value" >> "$tmp"
-  mv "$tmp" "$state_file"
+  if ! awk -F= -v key="$key" '$1 != key { print }' "$state_file" 2>/dev/null > "$tmp" ||
+     ! printf '%s=%s\n' "$key" "$value" >> "$tmp" ||
+     ! mv "$tmp" "$state_file"; then
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+state_write_error() {
+  echo "DEBATE_LOOP: error reason=state-ecriture played=$played run_rc=$run_rc"
+  exit 1
 }
 
 next="${first_agent:-$author}"; prev="$first_prev"; played=0; renvoi=0; outcome=""; run_rc=0
 while [[ "$played" -lt "$max_turns" ]]; do
-  [[ -z "$prev" ]] || state_set prev_outcome "$prev"
+  if [[ -n "$prev" ]] && ! state_set prev_outcome "$prev"; then state_write_error; fi
   if ! (cd "$cockpit" && bin/ai-debate status "$discussion" --json) > "$before_status"; then
     echo "DEBATE_LOOP: error reason=status-initial-illisible played=$played run_rc=0"; exit 1
   fi
@@ -106,6 +119,6 @@ while [[ "$played" -lt "$max_turns" ]]; do
     *) break ;;
   esac
 done
-[[ -z "$prev" ]] || state_set prev_outcome "$prev"
+if [[ -n "$prev" ]] && ! state_set prev_outcome "$prev"; then state_write_error; fi
 printf 'DEBATE_LOOP: outcome=%s next_agent=%s played=%s renvoi=%s run_rc=%s status=%s\n' \
   "$outcome" "${next:--}" "$played" "$renvoi" "$run_rc" "$status_file"

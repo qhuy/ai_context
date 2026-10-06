@@ -867,11 +867,9 @@ run_dev() (
       # Précondition 4 de dev.md : la grille choisie (défaut 3) doit exister dans le cockpit.
       if [[ ! -f "$cockpit_dir/.ai-debate/grids/v$grid_version.md" ]]; then
         contract_line="$contract_line ; ATTENTION : grille .ai-debate/grids/v$grid_version.md absente"
-        reason="${reason:-grille v$grid_version absente du cockpit}"
       fi
     else
       contract_line="ATTENTION : lu « ${contract:-rien} », attendu « ai-debate-contract 1 »"
-      reason="${reason:-contrat du cockpit incompatible}"
     fi
   fi
 
@@ -904,10 +902,6 @@ run_dev() (
     reason="${reason:-non-régression non vérifiable, script absent}"
   fi
 
-  if [[ "$cockpit_executable" -eq 1 && "$max_iterations_line" == ATTENTION* ]]; then
-    reason="${reason:-debate.max_iterations illisible}"
-  fi
-
   if [[ -n "$pr_cmd" ]]; then
     pr_line="delivery.pr_create_cmd configuré : la PR est ouverte par cette commande"
   else
@@ -931,6 +925,7 @@ Préconditions vérifiables ici :
 - VCS : $vcs_line
 - cockpit AI Debate : $cockpit_line
 - contrat du cockpit : $contract_line
+- usage du cockpit : contrôles du cockpit différés jusqu'au choix effectif du débat risky
 - ouverture de la PR : $pr_line
 - non-régression : $baseline_line
 

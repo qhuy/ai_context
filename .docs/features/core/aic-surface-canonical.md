@@ -2,7 +2,7 @@
 id: aic-surface-canonical
 scope: core
 title: Surface utilisateur canonique aic
-status: done
+status: active
 depends_on: []
 touches:
   - README_AI_CONTEXT.md
@@ -47,11 +47,12 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: done
-  step: "surface aic canonique complète : 10/10 intentions ont une route aic.sh (onboard + dev-plan ajoutées, additive-only)"
-  blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir si une nouvelle commande publique aic ou un alias legacy est ajouté"
-  updated: 2026-07-24
+  phase: review
+  step: "route dev corrigée et testée : santé du cockpit informative à l'orientation ; suite complète et contrôles structurels verts"
+  blockers:
+    - "revue Claude et contrôles GitHub à confirmer avant merge"
+  resume_hint: "faire relire la PR et obtenir les contrôles GitHub avant merge, puis refermer la fiche"
+  updated: 2026-10-06
 type: feature
 ---
 
@@ -109,6 +110,7 @@ P0/P1 de la roadmap.
   Aucun alias legacy n'est rendu dans le scaffold.
 - Les anciens noms ne sont conserves que comme references historiques ou table de
   migration explicite, pas comme surface active.
+- La route stable `aic.sh dev` oriente selon les préconditions générales du dépôt. Elle affiche la santé du cockpit, mais réserve le refus d'un contrat, d'une grille ou d'un plafond invalides au chemin de débat `risky` réellement choisi ; les parcours standard et adverse restent proposables.
 
 ## Comportement attendu
 
@@ -151,6 +153,7 @@ utilisateur.
 - `bash .ai/scripts/check-features.sh`
 - `bash .ai/scripts/check-feature-docs.sh core/aic-surface-canonical`
 - `bash tests/smoke-test.sh`
+- `bash tests/unit/test-debate-config.sh` (cockpit absent, incompatible, grille absente et plafond illisible sans blocage de l'orientation)
 - `bash .ai/scripts/check-ai-references.sh`
 - `bash .ai/scripts/check-feature-coverage.sh`
 - `bash .ai/scripts/measure-context-size.sh`
@@ -170,6 +173,7 @@ Aucune dependance frontmatter.
 
 ## Historique / décisions
 
+- 2026-10-06 (HANDOFF depuis `workflow/aic-dev-skill`, go utilisateur) : la route `aic.sh dev` garde le cockpit comme diagnostic et ne bloque plus l'orientation sur son contrat, sa grille ou son plafond. Ces contrôles sont différés au débat `risky` effectivement choisi. Aucun nom, niveau ni code de retour de route ne change.
 - 2026-08-21 : couverture incidente de `MIGRATION.md` pour corriger la description du support `AGENTS.md` par Copilot Code Review. Aucune route `aic`, signature CLI ou règle de surface n'est modifiée ; manifeste de surface et smoke complet PASS.
 
 - 2026-07-24 (v1.0, chantiers C12+C13 du gel P16) : **manifeste de surface livré et gaté en CI.** `tests/unit/test-surface-manifest.sh` snapshote les 8 éléments du contrat public (routes par niveau, questions Copier avec `multiselect`/`when`/validateurs/choix, cycle d'update `_skip_if_exists`/`_migrations`/`_answers_file`, requis + 11 enums + 5 patterns du schéma, enveloppe et clés TYPÉES de l'index avec vérification qu'aucune clé n'est émise à `null`, clés `config.yml` réellement lues extraites du code, modèle de shims dont les agents dépréciés, prédicats de la matrice de capacités). Parsing par `yq`/`jq` uniquement, dans `tests/` — aucune logique ajoutée au moteur bash, donc hors moratoire. Deux invariants forts encodés au-delà du snapshot : aucune migration native ne contient `--apply` (Copier ne doit jamais écrire dans le mesh) et aucune route du dispatch n'est absente de l'aide. **Vérifié discriminant sur 4 dérives réelles** : ajout d'une valeur de choix, migration native passée en écriture, retrait d'un champ requis du schéma, renommage d'une route stable — chacune fait échouer le manifeste. Câblé dans la CI (`ai-context-check.yml`) et le smoke (`[0q4/28]`). C13 : section CONTRIBUTING « Moratoire de surface (v1.0+) » — contrairement au moratoire bash, celui-ci EST gaté automatiquement (les surfaces sont énumérables) ; table SemVer explicite, et le piège de la valeur de choix Copier documenté (retirer une valeur réinitialise la réponse entière — d'où le niveau `deprecated`).
