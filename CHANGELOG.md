@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.12.1] — 2026-10-06
+
+> **PATCH.** `aic-dev` ne dépend plus du cockpit AI Debate : sans lui, la sonde appelle directement les CLI et la
+> revue `risky` passe par la revue adverse. Aucune migration.
+
 ### Modifié
 
 - **aic-dev sans cockpit (workflow/aic-dev-skill).** `debate.cockpit_path`

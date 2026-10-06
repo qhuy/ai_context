@@ -229,3 +229,7 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
 - Test dérivé : `test-aic-dev-workflow-contract.sh`, rouge avant (18 assertions),
   résultat après et restriction de la copie `.agents` dans le rapport de
   `quality/doc-freshness`. Aucun commit ni push, conformément à la demande.
+
+## 2026-10-06 — release v1.12.1
+
+- Entrée CHANGELOG `[1.12.1]` (PATCH) : cockpit AI Debate optionnel à tous les niveaux, sonde directe des CLI, revue `risky` par revue adverse sans cockpit. PR #16.

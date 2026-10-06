@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v1.12.0 → prochaine version — aic-dev sans cockpit
+## v1.12.0 → v1.12.1 — aic-dev sans cockpit
 
 `debate.cockpit_path` devient optionnel pour tous les niveaux de revue. Aucune
 migration de configuration n'est requise : si le cockpit est absent ou si
