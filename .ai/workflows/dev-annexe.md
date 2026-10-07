@@ -6,7 +6,7 @@ Lire cette annexe seulement quand `dev.md` route ici : débat `risky`, ronde de 
 
 Le fichier `<repo>.worktrees/aic-<scope>-<id>.run`, hors dépôt, porte une ligne `clé=valeur` : `step`, `round` (`0`, puis `1` dès que la ronde est engagée), `discussion`, `deposit_before_turn`, `fingerprint` (delta déjà déposé), `pending_fingerprint` (delta corrigé pas encore déposé), `prev_outcome` (issue avant le dernier tour), `base`, `level`, `conventions`. Le dossier voisin `.run.d/` reçoit `decision-requise.md` et `blocked`; le worklog garde seulement les étapes abouties.
 
-Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Les tables `debate.review_<niveau>` ordonnent `agent|modèle|effort`. Si la table du niveau manque et que les arguments historiques existent, ils restent utilisés. La sonde choisit le premier candidat qui répond, conserve la cause des refus et inventorie le premier modèle disponible de chaque fournisseur. Un seul suffit ; le second ne conditionne jamais le run.
+Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Les tables `debate.review_<niveau>` ordonnent `agent|modèle|effort`. Si la table du niveau manque et que les arguments historiques existent, seul un cockpit compatible peut les utiliser. Sans lui, la sonde refuse en code 40 et demande `debate.review_<niveau>` : ces arguments opaques ne sont jamais interprétés ni remplacés par les défauts. Avant toute revue adverse, une sélection `legacy` est resondée avec `aic-dev-probe.sh --for-adverse` : cette option exige la table explicite du niveau, rend 40 avec sa remédiation si elle manque et interdit la substitution par le modèle par défaut. Cela couvre grille ou plafond invalides et perte d’un fournisseur après un débat. La sonde choisit le premier candidat qui répond, conserve la cause des refus et inventorie le premier modèle disponible de chaque fournisseur. Un seul suffit ; le second ne conditionne jamais le run.
 
 ## Débat `risky`
 
@@ -40,7 +40,7 @@ bash .ai/scripts/aic-dev-debate-loop.sh \
   --status-file="$TMP/status.json"
 ```
 
-Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script joue un tour, lit le statut et ne déduit jamais l'issue du code de retour. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf ; preuve et PR portent « revue non croisée ».
+Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script relève le statut avant et après `run` : un tour n'a progressé que si `iteration` augmente **et** si `last_turn_id` change ; un seul marqueur ne suffit pas. Une issue non terminale sans cette double preuve est une erreur, jamais un renvoi. L'issue terminale vient toujours du statut, même si `run` rend un code non nul. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf en lui passant son propre `--author-model/--author-effort` issu de `available=` ; preuve et PR portent « revue non croisée ».
 
 Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
 
@@ -65,11 +65,13 @@ Seulement si `human_required` ou « non vérifiable » réclame une preuve que l
 
 Un défaut est corrigeable sans humain seulement s'il est prouvé, dans le périmètre, sans choix produit ni contrat nouveau. Une seule ronde par run ; noter `round=1` avant la correction. Une demande sans modification du delta relance la boucle avec l'auteur sans consommer la ronde.
 
-Après un renvoi du juge `risky`, conserver la même discussion : corriger, rejouer gate et non-régression, restager, recalculer `FP` avec `--min-level=risky`, écrire `pending_fingerprint`. Construire `context-ronde-2.md` avec empreinte et plage en tête, puis les quatre blocs rejoués, liste/stat/diff et couverture à jour ; refaire taille et scans.
+Après une revue adverse `risky` avec verdict `blocked`, corriger, rejouer gate et non-régression, restager, recalculer `FP` par `delta-fingerprint.sh --staged`, puis recalculer le niveau par `review-level.sh --staged --min-level=risky`, repasser la sonde puis relancer une revue adverse neuve. Cette ronde ne crée ni discussion ni `add-context`; un second `blocked`, un `fallback`, une intégrité modifiée ou un delta à nouveau changé devient un cas D.
+
+Après un renvoi du juge `risky`, conserver la même discussion : corriger, rejouer gate et non-régression, restager, recalculer `FP` par `delta-fingerprint.sh --staged`, puis recalculer le niveau par `review-level.sh --staged --min-level=risky` et écrire `pending_fingerprint`. Construire `context-ronde-2.md` avec empreinte et plage en tête, puis les quatre blocs rejoués, liste/stat/diff et couverture à jour ; refaire taille et scans.
 
 Déposer par `bin/ai-debate add-context "$DID" --context-file "$TMP/context-ronde-2.md"`. Seulement après `CONTEXT: id=<DID> before_turn=<k> path=…`, écrire `deposit_before_turn=<k>`, transférer `pending_fingerprint` vers `fingerprint`, puis relancer la boucle avec `FIRST_AGENT="$AUTHOR"` et un budget neuf. Code 2 ou dépôt refusé : cas D `error`, jamais nouvelle discussion de contournement. Second renvoi : « ronde de correction épuisée ». Plafond atteint : « budget de tours épuisé ».
 
-Après discussion close (`consensus_auto`), `NO-GO` d'aic-ship ou régression tardive, le cockpit refuse le dépôt : reprendre gate et revue ; `risky` ouvre une nouvelle discussion citant l'ancienne, `standard|trivial` rejoue sa revue. Ces chemins consomment aussi l'unique ronde et ne descendent jamais le niveau.
+Après `NO-GO` d'aic-ship ou régression tardive, reprendre gate et revue. Si le chemin initial était un débat clos (`consensus_auto`), le cockpit refuse le dépôt et `risky` ouvre une nouvelle discussion citant l'ancienne. Si le chemin initial était une revue adverse, relancer une revue adverse neuve sans discussion. `standard|trivial` rejoue sa revue. Ces chemins consomment aussi l'unique ronde et ne descendent jamais le niveau.
 
 ## Cas D
 
@@ -77,7 +79,7 @@ Liste fermée :
 
 - risk ledger : breaking change, migration, sécurité/auth/tenancy, compatibilité arrière ;
 - contrat partagé/public hors fiche, cross-scope, ou choix produit sans option dominante ;
-- critère A rouge après ronde, budget `max_turns|max_iterations` épuisé, issue autre que `consensus_auto`, verdict contradictoire, `BASELINE regression|inconclusive` non levé ;
+- critère A rouge après ronde, budget `max_turns|max_iterations` épuisé, pour un débat, issue autre que `consensus_auto`, verdict contradictoire, `BASELINE regression|inconclusive` non levé ;
 - `BASELINE skipped code=present|unknown` ; dépendance/paquet non prévu ; seconde correction ou gate encore rouge après correction ;
 - secret potentiel, scan impossible, diff supérieur à 120 000 octets ;
 - `REVIEW_LEVEL: error`, `ADVERSE_REVIEW: fallback` après tentative du fournisseur disponible ;
@@ -181,7 +183,7 @@ Cette table est la preuve durable qu'aucune règle du `dev.md` de 341 lignes n'a
 | Ronde de correction : refus, second renvoi, plafond | annexe « Ronde de correction » |
 | Correction après clôture : nouvelle discussion/passe, niveau plancher | annexe « Ronde de correction » |
 | Étape 7.2 : preuve d'abord hors dépôt, champs et corps littéral | `dev.md` étape 7.2 |
-| Étape 7.2 : scan, copie nommée, discussion complète et indexation | `aic-dev-export-evidence.sh` |
+| Étape 7.2 : scan, copie nommée et indexation ; discussion complète seulement après débat | `aic-dev-export-evidence.sh` |
 | Étape 8 : liste fermée des cas D | annexe « Cas D » |
 | Étape 8 : aucun changement dépôt, dossier et blocked hors dépôt | annexe « Cas D » |
 | Étape 8 : contenu de décision, une question, discussion garée | annexe « Cas D » |

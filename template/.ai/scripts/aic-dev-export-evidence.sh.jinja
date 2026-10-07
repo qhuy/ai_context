@@ -50,22 +50,79 @@ scan "$proof" || exit 1
 review_dir="$AI_CONTEXT_FEATURES_DIR/$scope/$feature_id/review"
 proof_dest="$review_dir/$(date +%F)-${fingerprint:0:8}.md"
 discussion_dest=""
-# Valider les deux destinations avant toute copie ou indexation.
-if [[ -e "$proof_dest" ]] && ! cmp -s "$proof" "$proof_dest"; then
-  echo "aic-dev-export-evidence.sh : preuve déjà présente avec un contenu différent" >&2; exit 1
-fi
-if [[ -n "$discussion" ]]; then
-  discussion_dest="$review_dir/discussion-$discussion_id.md"
-  if [[ -e "$discussion_dest" ]] && ! cmp -s "$discussion" "$discussion_dest"; then
-    echo "aic-dev-export-evidence.sh : discussion déjà présente avec un contenu différent" >&2; exit 1
+if [[ -n "$discussion" ]]; then discussion_dest="$review_dir/discussion-$discussion_id.md"; fi
+
+# Refuser avant mutation toute collision, destination ignorée ou entrée déjà
+# possédée par l'index alors que son fichier de travail est absent.
+validate_destination() {
+  local source="$1" destination="$2" label="$3" ignore_rc=0
+  if [[ -e "$destination" ]] && ! cmp -s "$source" "$destination"; then
+    echo "aic-dev-export-evidence.sh : $label déjà présente avec un contenu différent" >&2
+    return 1
   fi
+  if [[ ! -e "$destination" ]] && git ls-files --error-unmatch -- "$destination" >/dev/null 2>&1; then
+    echo "aic-dev-export-evidence.sh : $label absente du worktree mais déjà présente dans l'index" >&2
+    return 1
+  fi
+  git check-ignore -q -- "$destination" >/dev/null 2>&1 || ignore_rc=$?
+  case "$ignore_rc" in
+    0) echo "aic-dev-export-evidence.sh : destination de $label ignorée par git" >&2; return 1 ;;
+    1) return 0 ;;
+    *) echo "aic-dev-export-evidence.sh : impossible de vérifier la destination de $label" >&2; return 1 ;;
+  esac
+}
+validate_destination "$proof" "$proof_dest" preuve || exit 1
+[[ -z "$discussion" ]] || validate_destination "$discussion" "$discussion_dest" discussion || exit 1
+
+transaction_tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-export.XXXXXX")" || exit 1
+trap 'rm -rf "$transaction_tmp"' EXIT
+git ls-files --stage -- "$proof_dest" > "$transaction_tmp/proof.index" || exit 1
+if [[ -n "$discussion_dest" ]]; then
+  git ls-files --stage -- "$discussion_dest" > "$transaction_tmp/discussion.index" || exit 1
+else
+  : > "$transaction_tmp/discussion.index"
 fi
+proof_created=0 discussion_created=0 review_dir_created=0
+[[ -d "$review_dir" ]] || review_dir_created=1
+
+restore_index_path() {
+  local destination="$1" snapshot="$2"
+  git update-index --force-remove -- "$destination" >/dev/null 2>&1 || return 1
+  [[ ! -s "$snapshot" ]] || git update-index --index-info < "$snapshot" >/dev/null 2>&1
+}
+rollback_export() {
+  local rollback_rc=0
+  restore_index_path "$proof_dest" "$transaction_tmp/proof.index" || rollback_rc=1
+  if [[ -n "$discussion_dest" ]]; then
+    restore_index_path "$discussion_dest" "$transaction_tmp/discussion.index" || rollback_rc=1
+  fi
+  [[ "$discussion_created" -eq 0 ]] || rm -f "$discussion_dest" || rollback_rc=1
+  [[ "$proof_created" -eq 0 ]] || rm -f "$proof_dest" || rollback_rc=1
+  if [[ "$review_dir_created" -eq 1 ]]; then rmdir "$review_dir" 2>/dev/null || true; fi
+  return "$rollback_rc"
+}
+export_failed() {
+  local message="$1"
+  if ! rollback_export; then
+    echo "aic-dev-export-evidence.sh : $message ; restauration locale incomplète" >&2
+  else
+    echo "aic-dev-export-evidence.sh : $message ; index et fichiers antérieurs restaurés" >&2
+  fi
+  exit 1
+}
+
 mkdir -p "$review_dir" || exit 1
-[[ -e "$proof_dest" ]] || cp "$proof" "$proof_dest" || exit 1
-git add -- "$proof_dest" || exit 1
-if [[ -n "$discussion" ]]; then
-  [[ -e "$discussion_dest" ]] || cp "$discussion" "$discussion_dest" || exit 1
-  git add -- "$discussion_dest" || exit 1
+if [[ ! -e "$proof_dest" ]]; then
+  proof_created=1
+  cp "$proof" "$proof_dest" || export_failed "copie de la preuve impossible"
+fi
+if [[ -n "$discussion" && ! -e "$discussion_dest" ]]; then
+  discussion_created=1
+  cp "$discussion" "$discussion_dest" || export_failed "copie de la discussion impossible"
+fi
+git add -- "$proof_dest" || export_failed "indexation de la preuve impossible"
+if [[ -n "$discussion_dest" ]]; then
+  git add -- "$discussion_dest" || export_failed "indexation de la discussion impossible"
 fi
 printf 'EVIDENCE_EXPORT: proof=%s' "$proof_dest"
 [[ -z "$discussion_dest" ]] || printf ' discussion=%s' "$discussion_dest"

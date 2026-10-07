@@ -9,6 +9,10 @@ mkdir -p "$tmp/project/.ai/project" "$tmp/cockpit/bin" "$tmp/bin"
 cat > "$tmp/cockpit/bin/ai-debate" <<'FAKE'
 #!/bin/bash
 printf '%s\n' "$*" >> "$(dirname "$0")/../call.log"
+if [[ "${1:-}" == "contract-version" ]]; then
+  printf '%s\n' "${FAKE_CONTRACT:-ai-debate-contract 1}"
+  exit 0
+fi
 case "$* ${FAKE_MODE:-}" in
   *gpt-5.6-sol*)
     printf 'PROBE claude: structural unavailable - remediation: installer claude\n'
@@ -80,6 +84,46 @@ out="$(cd "$tmp/project" && FAKE_MODE=codex-only bash "$source_root/.ai/scripts/
 grep -qF 'selected=codex:legacy:legacy' <<<"$out"
 grep -qF 'crossed=no' <<<"$out"
 
+# Une revue adverse doit disposer de triples qualifiés. Les arguments opaques
+# peuvent être sondés par le cockpit, mais ne sont jamais substitués par les
+# valeurs par défaut lors du repli (grille absente ou plafond invalide).
+mkdir -p "$tmp/cockpit/.ai-debate/grids"
+for broken_cockpit in missing-grid invalid-budget; do
+  if [[ "$broken_cockpit" == missing-grid ]]; then
+    rm -f "$tmp/cockpit/.ai-debate/grids/v3.md"
+    budget=8
+  else
+    printf 'grille simulée\n' > "$tmp/cockpit/.ai-debate/grids/v3.md"
+    budget=2
+  fi
+  printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom -c model_reasoning_effort=xhigh"\n  claude_args: "--model legacy-claude --effort high"\n  max_iterations: %s\n' "$tmp/cockpit" "$budget" > "$tmp/project/.ai/project/config.yml"
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex)"
+  grep -qF 'available=claude:legacy:legacy,codex:legacy:legacy' <<<"$out"
+  : > "$tmp/cockpit/call.log"
+  : > "$AIC_TEST_DIRECT_LOG"
+  rc=0
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex --for-adverse 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 40 ]] || { echo "FAIL: garde du repli historique absent ou inefficace ($broken_cockpit, rc=$rc)" >&2; exit 1; }
+  grep -qF 'configurer debate.review_risky' <<<"$out"
+  [[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: revue directe lancée sans modèle qualifié' >&2; exit 1; }
+  ! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: arguments historiques resondés pour la revue directe' >&2; exit 1; }
+  # Une table explicite permet la reprise avec le même modèle annoncé et sondé.
+  printf '  review_risky:\n    - codex|approved-adverse|high\n' >> "$tmp/project/.ai/project/config.yml"
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex --for-adverse)"
+  grep -qF 'selected=codex:approved-adverse:high' <<<"$out"
+  grep -qF -- '-m approved-adverse -c model_reasoning_effort=high' "$tmp/cockpit/call.log"
+done
+# Le garde s'applique aussi aux revues standard/trivial utilisant ces paramètres.
+for adverse_level in standard trivial; do
+  printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+  rc=0
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level="$adverse_level" --for-adverse 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 40 ]]
+  grep -qF "configurer debate.review_$adverse_level" <<<"$out"
+done
+# Restaurer la configuration pour le scénario historique suivant.
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m test"\n  claude_args: ""\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+
 # Aucun agent : arrêt 40 et remédiations exactes du cockpit conservées.
 rc=0
 out="$(cd "$tmp/project" && FAKE_MODE=none bash "$source_root/.ai/scripts/aic-dev-probe.sh" 2>/dev/null)" || rc=$?
@@ -103,6 +147,39 @@ rc=0
 out="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-probe.sh" 2>/dev/null)" || rc=$?
 [[ "$rc" -eq 40 ]]
 grep -qF 'configurer au moins un candidat debate.review_standard' <<<"$out"
+
+# Un cockpit exécutable mais incompatible ne reçoit jamais la sonde : le
+# candidat est appelé directement avec les mêmes garanties de lecture seule.
+: > "$tmp/cockpit/call.log"
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  review_standard:\n    - codex|direct-ok|medium\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex)"
+grep -qF 'selected=codex:direct-ok:medium' <<<"$out" || { echo 'FAIL: cockpit incompatible sans repli direct' >&2; exit 1; }
+grep -qF 'contract-version' "$tmp/cockpit/call.log" || { echo 'FAIL: contrat cockpit non lu' >&2; exit 1; }
+! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: cockpit incompatible appelé' >&2; exit 1; }
+grep -qF 'codex exec -m direct-ok -c model_reasoning_effort=medium -s read-only --skip-git-repo-check ' "$AIC_TEST_DIRECT_LOG" || { echo 'FAIL: CLI directe non appelée' >&2; exit 1; }
+
+# Sans table, les arguments historiques restent opaques et exigent un cockpit
+# compatible. Ils ne sont ni interprétés ni remplacés par les candidats par défaut.
+: > "$tmp/cockpit/call.log"
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom -c model_reasoning_effort=xhigh"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+rc=0
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard --author=codex 2>/dev/null)" || rc=$?
+[[ "$rc" -eq 40 ]] || { echo "FAIL: historique opaque substitué (rc=$rc)" >&2; exit 1; }
+grep -qF 'configurer debate.review_standard' <<<"$out" || { echo 'FAIL: remédiation vers la table standard absente' >&2; exit 1; }
+[[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: arguments historiques exécutés directement' >&2; exit 1; }
+! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: cockpit incompatible appelé avec historique' >&2; exit 1; }
+
+# Une forme historique non reconnue est refusée avec remédiation ; elle n'est
+# ni évaluée ni remplacée silencieusement par un modèle par défaut.
+: > "$AIC_TEST_DIRECT_LOG"
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "--profile equipe"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+rc=0
+out="$(cd "$tmp/project" && FAKE_CONTRACT='ai-debate-contract 2' PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=standard 2>/dev/null)" || rc=$?
+[[ "$rc" -eq 40 ]] || { echo "FAIL: arguments historiques ambigus acceptés (rc=$rc)" >&2; exit 1; }
+grep -qF 'configurer debate.review_standard' <<<"$out" || { echo 'FAIL: remédiation historique absente' >&2; exit 1; }
+[[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: substitution silencieuse vers CLI directe' >&2; exit 1; }
 
 # Sans cockpit, la sonde appelle directement le premier candidat avec les
 # mêmes options de lecture seule que la revue adverse.

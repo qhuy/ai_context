@@ -296,13 +296,13 @@ printf 'debate:\n  cockpit_path: "%s"\n  max_iterations: 4\n' "$tmp/cockpit" > "
 rc=0; out="$(run_dev)" || rc=$?
 check "plafond illisible : code 0 (affichage)" "0" "$rc"
 contains "plafond illisible signalé" "- debate.max_iterations : ATTENTION : « 4 » illisible (entier au moins égal à 5 attendu)" "$out"
-contains "plafond illisible : en session" "en session (raison : debate.max_iterations illisible)" "$out"
-lacks "plafond illisible : pas proposable" "proposable si la fiche est prête" "$out"
+contains "plafond illisible : orientation encore proposable" "proposable si la fiche est prête" "$out"
+contains "plafond illisible : contrôle différé au débat" "contrôles du cockpit différés" "$out"
 printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m mon-modele"\n  max_turns: 6\ndelivery:\n  pr_create_cmd: "mon-outil pr"\n' "$tmp/cockpit" > "$dv/.ai/project/config.yml"
 mv "$tmp/cockpit/.ai-debate/grids/v3.md" "$tmp/cockpit/.ai-debate/grids/v3.md.off"
 out="$(run_dev)"
-contains "grille par défaut absente du cockpit : en session" "en session (raison : grille v3 absente du cockpit)" "$out"
 contains "grille par défaut absente du cockpit : signalée" "ATTENTION : grille .ai-debate/grids/v3.md absente" "$out"
+contains "grille absente : orientation encore proposable" "proposable si la fiche est prête" "$out"
 mv "$tmp/cockpit/.ai-debate/grids/v3.md.off" "$tmp/cockpit/.ai-debate/grids/v3.md"
 out="$(run_dev)"
 contains "non-régression : dépôt documentaire sans suite, toléré" "- non-régression : non vérifiée, dépôt documentaire (BASELINE: skipped reason=quality.full_test_cmd-absent code=absent)" "$out"
@@ -325,7 +325,8 @@ contains "code retiré de l'index : de nouveau documentaire" "code=absent" "$out
 rc=0; out="$(FAKE_CONTRACT='ai-debate-contract 2' run_dev)" || rc=$?
 check "contrat incompatible : code 0" "0" "$rc"
 contains "contrat incompatible signalé" "ATTENTION : lu « ai-debate-contract 2 »" "$out"
-contains "contrat incompatible : repli en session" "en session (raison : contrat du cockpit incompatible)" "$out"
+contains "contrat incompatible : orientation encore proposable" "proposable si la fiche est prête" "$out"
+contains "contrat incompatible : contrôle différé au débat" "contrôles du cockpit différés" "$out"
 
 chmod -x "$fake"
 rc=0; out="$(run_dev)" || rc=$?

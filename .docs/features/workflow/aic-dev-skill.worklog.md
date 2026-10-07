@@ -230,6 +230,105 @@ Ligne « Outils » complétée : `check-baseline-regression.sh` ne mémorise rie
   résultat après et restriction de la copie `.agents` dans le rapport de
   `quality/doc-freshness`. Aucun commit ni push, conformément à la demande.
 
+## 2026-10-06 — correction P1 des replis qualifiés et des faux renvois
+
+- Mission : corriger uniquement les deux P1 de la revue de cohérence, sans traiter les quatre P2, sans lancer de vraie CLI IA ni de débat. Scope primaire `workflow/aic-dev-skill` ; HANDOFF explicite et autorisé vers `core/aic-review-adverse-ai` pour l'extension compatible du script partagé.
+- Réutilisation recherchée avant extension : `features-search.sh` sur le rappel auteur qualifié et la progression d'un tour, puis `docs-search.sh` et `rg` ciblé. Aucun fournisseur Feature Mesh supplémentaire ; réutilisation retenue de `available=` produit par `aic-dev-probe.sh`, de `invoke_readonly_agent` dans `_lib.sh` et du script existant `aic-dev-debate-loop.sh`. Aucune nouvelle racine ni dépendance.
+- Contrat cockpit vérifié dans le dépôt `ai_debate` après lecture de son `.ai/index.md` : `status --json` expose `iteration` via `played_iterations` et `last_turn_id` via le dernier événement de tour agent. Un événement `agent_unavailable` n'est pas un tour ; l'issue terminale reste néanmoins lisible dans le statut.
+- Rouge conservé hors dépôt : `red-debate-loop.txt` prouve l'ancien faux positif exact, `run_rc=23`, statut inchangé, `played=1 renvoi=1`, code final 0. `red-adverse-review.txt` montre les options auteur refusées en code 2, aucun triple auteur transmis et aucune preuve `risky` non croisée produite.
+- Correction : le workflow extrait le triple du fournisseur auteur depuis `available=` et le transmet séparément. La boucle relève le statut avant/après chaque `run` ; un renvoi exige à la fois une hausse d'`iteration` et un changement de `last_turn_id`. Compteur seul, identifiant seul ou statut inchangé rendent `tour-non-progresse`. Une issue terminale valide reste acceptée même si `run` est non nul.
+- Couverture : `test-adverse-review.sh` couvre reviewer initial, binaire adverse absent, panne après invocation, séparation stricte des triples, compatibilité sans options et preuve `risky`/`crossed: no`. `test-aic-dev-debate-loop.sh` couvre les trois absences de double progression et un `consensus_auto` après `run_rc=23`. `test-aic-dev-workflow-contract.sh` couvre le câblage, la règle des deux marqueurs et les miroirs.
+- Validation ciblée individuelle : les trois tests sont verts. La gate complète et la revue indépendante sont laissées à l'intégrateur ; aucune preuve de gate/revue globale n'est revendiquée ici.
+
 ## 2026-10-06 — release v1.12.1
 
 - Entrée CHANGELOG `[1.12.1]` (PATCH) : cockpit AI Debate optionnel à tous les niveaux, sonde directe des CLI, revue `risky` par revue adverse sans cockpit. PR #16.
+
+## 2026-10-06 — validation intégrateur du correctif P1
+
+- Delta relu : `sha256:468d55760c342422a92724be55eb7fb4bf94b2693fa0d1259a40d24c763af2f4`. Relecture Codex indépendante du producteur : `go avec réserves`, aucun nouveau blocage sur les deux P1. Rapport de session dans `workflow/aic-dev-skill/review/2026-10-06-468d5576.md` ; aucune invocation adverse ou débat réelle.
+- Gate demandée par la mission : suite complète 87/87 (71 s rapportées), smoke PASS, baseline `ok reason=suite-verte`, parité skills/shims/dogfood, fiches strictes, fraîcheur staged et ShellCheck scope CI (167 fichiers) verts. Les 15 contrôles structurels sont verts ; métadonnées finales revérifiées ensuite.
+- Réserves : les quatre P2 précédents restent hors lot. Selon la mission utilisateur, livraison en PR brouillon avec « Revue adverse à faire par Claude avant merge ». La preuve de session ne revendique pas satisfaire le niveau mécanique `risky` ; les fiches restent en `review`.
+
+## 2026-10-06 — reprise autorisée des corrections secondaires
+
+Le go utilisateur après la proposition de poursuivre les remarques secondaires autorise leur correction sur la branche de la PR 17. Exécution en session : la mission exclut les CLI IA et débats réels ; validations par doublures locales, auto-relecture et PR brouillon.
+
+HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extension documentaire vers `core/aic-surface-canonical` pour l'orientation de `aic.sh dev`, incluse dans les remarques validées par ce go. Fichiers : `.ai/scripts/aic.sh`, son miroir, test de surface et fiche/worklog core. Objectif : réserver la validation du cockpit au débat effectivement choisi, sans modifier les autres routes. Risque : rendre admissible un débat incompatible ; les préconditions du chemin risqué restent à contrôler au moment de son choix. La fiche core doit être rouverte avant modification de son worklog scellé.
+
+## 2026-10-06 — correction des quatre P2 de cohérence
+
+- Scope primaire `workflow/aic-dev-skill`. HANDOFF autorisé vers `core/aic-surface-canonical` pour l'orientation de la route publique. Aucune CLI IA, revue adverse réelle ni discussion AI Debate lancée.
+- Recherche de réutilisation avant extension : Feature Mesh sans candidat pour la persistance atomique de l'état et l'export transactionnel ; recherche documentaire sans utilitaire dédié ; recherche ciblée dans `.ai/scripts` sans rollback réutilisable. Choix : étendre les trois scripts existants sous la racine canonique `.ai/scripts`, réutiliser `project_config_scalar`, les primitives de sonde directe de `_lib.sh` et le stockage natif de l'index par `git ls-files --stage` / `git update-index --index-info`. Aucune nouvelle racine ni dépendance.
+- Boucle : parent, lisibilité et capacité d'écriture du fichier d'état sont validés avant le premier tour ; chaque mise à jour est atomique et son échec est propagé avec `played`. Les codes non nuls de `run` restent distincts de la progression et des issues terminales.
+- Export : les deux destinations sont prévalidées avant mutation, y compris chemins ignorés et entrées présentes seulement dans l'index. En cas d'échec de copie ou d'indexation, seules les deux entrées d'index sont restaurées et seuls les fichiers créés par l'export sont supprimés. Les marqueurs de création sont armés avant `cp`, donc un fragment écrit avant code non nul est aussi retiré.
+- Cockpit : la sonde n'appelle `run 0000` qu'après `contract-version` égal à `ai-debate-contract 1`; sinon elle emploie les CLI directes en lecture seule. `aic.sh dev` affiche la santé sans bloquer l'orientation. Le workflow valide contrat, grille et plafond seulement quand deux fournisseurs et le niveau `risky` conduisent réellement au débat.
+- Sorties `risky` : le statut et `consensus_auto` ne concernent que le débat lancé. Une revue adverse en `go|go avec réserves` exporte sa preuve seule. Un `blocked` rejoue gate, non-régression, staging, empreinte, niveau avec plancher `risky`, sonde et revue adverse neuve, sans discussion ni `add-context` ; une seule ronde reste admise.
+- Rouge initial : les cinq tests ciblés échouent dans `p2/red-targeted-2` sur état non validé, export partiel, orientation bloquée, contrat incomplet et cockpit incompatible. Rouge complémentaire : `p2/red-export-partial-output.txt` prouve qu'un fragment de discussion survivait à un `cp` partiel.
+- Vert final : `p2/green-targeted-final-output.txt`, cinq tests sur cinq ; clarification empreinte/niveau dans `p2/green-contract-clarification-output.txt`, un test sur un. Les assertions comparent le statut complet, toutes les entrées d'index et le diff indexé d'un ajout utilisateur sans rapport.
+- Table de couverture : état avant tour, refus d'écriture et échec après tour → `test-aic-dev-debate-loop.sh`; ignore, index-only, copie partielle et second `git add` → `test-aic-dev-export-evidence.sh`; cockpit incompatible sans appel au cockpit → `test-aic-dev-probe.sh`; orientation standard et diagnostics → `test-debate-config.sh`; séquences débat/adverse jusqu'à l'export et plancher `risky` → `test-aic-dev-workflow-contract.sh`.
+- Les contrôles complets, la revue indépendante et la revue Claude avant merge restent à produire par l'intégrateur ; aucune gate globale n'est revendiquée ici.
+- Relecture ciblée R6 : la liste générale des cas D qualifie désormais « pour un débat, issue autre que `consensus_auto` » ; le verdict `go` d'une revue adverse n'est pas une issue de cockpit. Rouge puis vert conservés dans `p2/red-contract-casd-output.txt` et `p2/green-contract-casd-output.txt`.
+- Auto-relecture contre `.ai/review/common.md` : préconditions et erreurs sont explicites ; les mutations partielles de fichiers et d'index ont un rollback ciblé testé ; aucun secret ni nouvelle dépendance ; la compatibilité des appels sans cockpit et des routes reste couverte. Contrôles ciblés finaux : syntaxe bash, ShellCheck niveau erreur, deux fiches strictes, parité des skills, manifeste de surface, rendu dogfood et `git diff --check` verts (`p2/final-checks-summary.txt`).
+- Refix R5 après relecture : `debate.codex_args` et `debate.claude_args` sont opaques et découpés par le cockpit ; aucun parseur partiel n'est ajouté. Sans table `review_<niveau>`, ils restent compatibles seulement avec un cockpit au contrat 1. Cockpit absent ou incompatible : code 40 et remédiation `configurer debate.review_<niveau>`, sans appel direct ni remplacement par les défauts. Une table explicite garde la priorité et permet le repli direct. Le rouge de substitution est dans `p2/red-probe-legacy-output.txt`; le vert final des cinq tests est dans `p2/green-targeted-legacy-final-output.txt`.
+- Harmonisation normative : la fiche, `dev.md`, l'annexe et `docs/variables.md` décrivent les deux chemins de sonde, l'orientation informative, le refus du legacy opaque hors cockpit compatible, le repli adverse pour grille ou plafond invalides et l'export de discussion réservé au débat. Les formulations historiques datées restent comme trace de leur époque.
+
+## 2026-10-06 — validation intégrateur des corrections secondaires
+
+- Empreinte relue : `sha256:f362346e0d0a08642c12072dbfaddc2e818ce6ebc111d577f886ebb4b513b53f`. Verdict Codex indépendant : go, aucun constat bloquant restant. Rapport de session : `workflow/aic-dev-skill/review/2026-10-06-f362346e.md`.
+- Suite complète sur runtime final : 87/87, 100 s rapportées ; smoke PASS ; baseline `ok reason=suite-verte` ; 16 contrôles structurels verts, fraîcheur staged et fiches strictes revérifiées. Ajustements finaux des tests de citation et permissions rejoués avec succès, sans changement du runtime.
+- Avertissement documentaire informatif : index Markdown core/global/workflow périmés. La preuve `source: session` reste insuffisante pour la gate mécanique risquée, conformément à l'exception explicite de la mission (auto-relecture, aucun vrai débat ou CLI IA, PR brouillon).
+- Les corrections de cohérence sont achevées ; revue Claude et contrôles GitHub restent à confirmer avant fusion. Aucun merge ni déploiement consommateur.
+
+
+## 2026-10-07 — remplacement de la condition Claude autorisé
+
+- L'utilisateur a signalé l'épuisement de son quota Claude puis validé la proposition précise : revue formelle Codex dans un contexte neuf, avec GPT-6 Astra au niveau high, et mise à jour de la PR #17. Cet accord remplace la condition « Revue adverse à faire par Claude avant merge » de la mission initiale ; aucun débat ni appel Claude n'est requis pour cette reprise.
+- Scope primaire : workflow/aic-dev-skill. Les HANDOFF déjà autorisés vers core/aic-review-adverse-ai et core/aic-surface-canonical sont maintenus pour synchroniser uniquement le suivi de livraison. Aucun comportement ni contrat runtime n'est modifié par cette entrée.
+- La revue doit couvrir toute la PR depuis origin/main et produire une preuve adverse-review portant « revue non croisée ». Les preuves de session du 2026-10-06 sont conservées comme historique et ne sont pas rebaptisées.
+- Les contrôles GitHub restent à confirmer avant fusion. La PR reste en brouillon ; aucune fusion, publication de version ou mise à jour des dépôts consommateurs n'est autorisée par cet accord.
+
+
+## 2026-10-07 — réserve de la revue formelle corrigée
+
+- Premier appel réel : Codex GPT-6 Astra high, processus neuf, lecture seule, aucune invocation Claude. Empreinte globale `sha256:519744e0ea944a26737699913a34f9c17431f42a0051356b0416cde145c88096`, intégrité intacte, verdict « go avec réserves ». La réserve sur le repli historique est vérifiée contre `dev.md`, la sonde et `invoke_readonly_agent` : un marqueur legacy ne transporte aucun modèle à la CLI adverse. Le rapport initial reste conservé dans `review/2026-10-07-519744e0.md`.
+- Extension minimale de la sonde existante : `--for-adverse` refuse les paramètres historiques opaques sans table explicite avant toute sonde d’agent, avec code 40 et remédiation du niveau. Les appels sans cette option gardent la compatibilité cockpit. Procédure, annexe, fiche, variables et miroirs sont alignés. Aucun parseur opaque ni nouvelle dépendance n’est créé.
+- Rouge : `legacy-red.log`, le garde demandé n’existait pas. Vert ciblé : `legacy-green.log` et `contract-green.log`. Les scénarios utilisent exclusivement des CLI simulées ; ils couvrent deux fournisseurs historiques, grille absente, plafond invalide, absence d’appel direct ou de resonde historique, puis reprise avec le modèle explicite annoncé. Le garde s’applique aussi aux niveaux standard/trivial.
+- Recherche documentaire « legacy » partielle : aucune absence de documentation n’est déduite. Les candidats directs du Feature Mesh et le code de la sonde et de `_lib.sh` ont suffi à justifier l’extension, consignée dans la fiche.
+- Une nouvelle revue formelle portera sur l’ensemble du delta de la PR, avec cette correction. Une copie Git temporaire, sans déplacement de branche ni publication, figera les fichiers indexés pour permettre cette revue avant le commit ordinaire soumis aux hooks. Seuls la preuve et les journaux, exclus de l’empreinte par le contrat existant, seront ensuite ajoutés.
+
+
+## 2026-10-07 — nouvelle revue formelle validée
+
+- 🧐 Relecteur (scripts, Codex GPT-6 Astra, high) : go, aucun constat étayé restant. Processus neuf en lecture seule, intégrité intacte, revue non croisée. Preuve brute sans modification : `review/2026-10-07-c474495a.md`, source adverse-review, niveau risky, empreinte `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
+- La copie de revue `3f93956e04aebc0865e10743a5fa04a03b2a0840`, issue du travail préparé sur `f6cedb6`, a figé les fichiers indexés sans déplacer ni publier la branche. La revue porte sur toute la PR depuis `8f30ada`. Le contrôle de preuve est effectué sur cette copie puis sur le commit ordinaire réel ; toute différence d’empreinte interdit la publication. Seuls preuves et worklogs, exclus par le contrat existant, sont ajoutés ensuite.
+- Validation intégrateur après correction : `UNIT_TESTS: ok total=87 passed=87 failed=0 jobs=16 duration=57s logs=/Users/huy/Documents/Perso/ai_context.worktrees/fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007/unit-logs.etbvPM`. BASELINE ok, suite verte, cache revalidé sur le delta inchangé. Distribution : smoke-test PASS. Le journal temporaire précédent a été nettoyé ; la suite complète a été rejouée et ses journaux sont cette fois conservés dans le dossier de preuves. Le relecteur vérifie syntaxe, ShellCheck, diff et miroirs et précise la limite d’écriture de son propre bac à sable.
+- Journaux détaillés : dossier local `fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007`, avec `final-unit-suite.log`, `final-baseline-reuse.log`, `final-smoke.log` et les contrôles dans `final-gate`.
+- Contrôles structurels mesurés :
+  - `CHECK: name=shims exit=0 duration=0s`
+  - `CHECK: name=skills-parity exit=0 duration=1s`
+  - `CHECK: name=agent-config exit=0 duration=0s`
+  - `CHECK: name=ai-references exit=0 duration=0s`
+  - `CHECK: name=features exit=0 duration=20s`
+  - `CHECK: name=feature-docs-all exit=0 duration=16s`
+  - `CHECK: name=coverage exit=0 duration=6s`
+  - `CHECK: name=freshness-worktree exit=0 duration=5s`
+  - `CHECK: name=touches-breadth exit=0 duration=3s`
+  - `CHECK: name=context-size exit=0 duration=1s`
+  - `CHECK: name=feature-docs-workflow exit=0 duration=0s`
+  - `CHECK: name=feature-docs-core exit=0 duration=0s`
+  - `CHECK: name=feature-docs-surface exit=0 duration=0s`
+  - `CHECK: name=dogfood-drift exit=0 duration=3s`
+  - `CHECK: name=shellcheck exit=0 duration=20s`
+  - `CHECK: name=diff-check exit=0 duration=0s`
+
+- Avertissements conservés : index Markdown core, global et workflow périmés ; deux fiches co-propriétaires de `docs/variables.md` à confirmer. Les contrôles correspondants passent ; ces avertissements ne sont pas masqués.
+- Le préalable Claude est remplacé conformément à l’accord utilisateur. Les contrôles GitHub restent à confirmer avant fusion ; la PR demeure en brouillon. Aucune fusion, version ni mise à jour de consommateur.
+
+
+## 2026-10-07 — fusion et publication demandées par l’utilisateur
+
+- Instruction explicite : « merge et push », après information sur la revue formelle Codex validée et les contrôles GitHub refusés pour paiement échoué ou plafond de dépenses. L’utilisateur autorise la fusion de la PR #17 dans main malgré cette indisponibilité de la CI. Cette décision remplace la restriction de fusion de la mission initiale et le préalable de contrôles GitHub avant fusion pour cette PR ; elle ne déclare pas ces contrôles verts.
+- Scope primaire workflow conservé. Impact documentaire B : journal seulement ; aucun code, contrat ni modèle distribué ne change. La preuve formelle reste celle de l’empreinte globale `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
+- Avant intégration : base distante `8f30ada`, code publié `bffcb39`, dossier propre. Les checks de livraison et de non-régression sont revalidés sur le commit de décision avant la fusion. Le commit réel de fusion et son état seront vérifiés sur GitHub et origin/main.
+- La fusion suit le mécanisme normal de GitHub, sans changement de protection, sans statut de contrôle fabriqué, sans force. Aucun tag, aucune version ni mise à jour de dépôt consommateur n’est demandé par cette instruction. Le contrôle GitHub indisponible demeure une limite de validation consignée, sans empêcher l’intégration explicitement arbitrée.

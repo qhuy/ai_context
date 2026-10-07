@@ -71,8 +71,10 @@ git init -q "$tmp/repo"
 cd "$tmp/repo"
 git config user.email test@example.com
 git config user.name test
+mkdir -p .ai/project
+printf 'review:\n  min_level: risky\n' > .ai/project/config.yml
 printf 'contenu initial\n' > suivi.txt
-git add suivi.txt
+git add suivi.txt .ai/project/config.yml
 git commit -qm "init"
 
 # Faux reviewer paramétrable, posé AVANT tout scénario : le script vérifie la
@@ -81,6 +83,7 @@ git commit -qm "init"
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/claude" <<'FAUX'
 #!/bin/bash
+[ -z "${FAUX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_ARGS"
 # Contenu unique par appel : une réécriture à l'identique ne prouverait rien.
 [ -n "${FAUX_ECRIT:-}" ] && printf 'reecrit par le reviewer %s\n' "$$" > "$FAUX_ECRIT"
 # Modifie la seule version indexée : contenu du worktree restauré derrière,
@@ -175,6 +178,7 @@ check "sortie blanche : repli nommé" "sortie-incomplete" "$(reason_of "$out")"
 # preuve et statut explicitement non croisés.
 cat > "$tmp/bin/codex" <<'FAUX_CODEX_REPLI'
 #!/bin/bash
+[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
 out=""
 while [ $# -gt 0 ]; do
   case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
@@ -184,6 +188,28 @@ VERDICT: go}" > "$out"
 exit "${FAUX_CODEX_RC:-0}"
 FAUX_CODEX_REPLI
 chmod +x "$tmp/bin/codex"
+
+# Binaire adverse absent dès la sélection : le rappel auteur reçoit lui aussi
+# son triple qualifié, sans hériter des options destinées à l'adverse.
+jq_bin="$(command -v jq)"
+ln -sf "$jq_bin" "$tmp/bin/jq"
+mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
+: > "$tmp/codex.args"
+rc=0
+out="$(PATH="$tmp/bin:/usr/bin:/bin" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
+  --adverse=claude --author=codex \
+  --model=claude-review --effort=high \
+  --author-model=codex-author --author-effort=xhigh \
+  --out="$tmp/binaire-absent-repli.md" 2>/dev/null)" || rc=$?
+mv "$tmp/bin/claude.absent" "$tmp/bin/claude"
+check "adverse absent : rappel qualifié accepté" "0" "$rc"
+check "adverse absent : modèle auteur" "1" \
+  "$(grep -cF -- '-m codex-author -c model_reasoning_effort=xhigh' "$tmp/codex.args" 2>/dev/null || true)"
+check "adverse absent : modèle adverse non croisé" "0" \
+  "$(grep -cF -- 'claude-review' "$tmp/codex.args" 2>/dev/null || true)"
+check "adverse absent : preuve non croisée" "crossed: no" \
+  "$(grep -m1 '^crossed:' "$tmp/binaire-absent-repli.md" 2>/dev/null || true)"
+
 out="$(bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/croisee.md" 2>/dev/null)"
 check "adverse disponible : statut croisé" "yes" "$(crossed_of "$out")"
 check "adverse disponible : preuve croisée" "crossed: yes" \
@@ -193,6 +219,38 @@ check "adverse en panne : reviewer auteur" "codex" "$(echo "$out" | sed -n 's/.*
 check "adverse en panne : statut non croisé" "no" "$(crossed_of "$out")"
 check "adverse en panne : preuve marquée" "review_note: revue non croisée — claude indisponible : erreur-appel" \
   "$(grep -m1 '^review_note:' "$tmp/non-croisee.md")"
+
+# Les deux fournisseurs gardent leur propre modèle/effort. Le modèle adverse
+# ne doit jamais traverser le repli vers l'auteur.
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+rc=0
+out="$(FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex \
+  --model=claude-review --effort=high \
+  --author-model=codex-author --author-effort=xhigh \
+  --out="$tmp/modeles-croises.md" 2>/dev/null)" || rc=$?
+check "options auteur : acceptées" "0" "$rc"
+check "reviewer initial : modèle qualifié" "1" \
+  "$(grep -cF -- '--model claude-review --effort high' "$tmp/claude.args" 2>/dev/null || true)"
+check "reviewer initial : aucun appel auteur" "0" \
+  "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
+
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+rc=0
+out="$(FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex \
+  --model=claude-review --effort=high \
+  --author-model=codex-author --author-effort=xhigh \
+  --out="$tmp/modeles-repli.md" 2>/dev/null)" || rc=$?
+check "repli qualifié : code retour 0" "0" "$rc"
+check "repli qualifié : modèle auteur" "1" \
+  "$(grep -cF -- '-m codex-author -c model_reasoning_effort=xhigh' "$tmp/codex.args" 2>/dev/null || true)"
+check "repli qualifié : modèle adverse non croisé" "0" \
+  "$(grep -cF -- 'claude-review' "$tmp/codex.args" 2>/dev/null || true)"
+check "repli qualifié : preuve risky" "level: risky" \
+  "$(grep -m1 '^level:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
+check "repli qualifié : preuve non croisée" "crossed: no" \
+  "$(grep -m1 '^crossed:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
 
 out="$(bash "$SCRIPT" --adverse=self --author=codex --out="$tmp/self.md" 2>/dev/null)"
 check "même agent, contexte neuf : go" "go" "$(verdict_of_early "$out")"
