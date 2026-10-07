@@ -44,11 +44,11 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "rappel auteur qualifié corrigé ; suite complète 87/87, smoke, baseline et parité verts ; revue indépendante du delta avant commit"
+  step: "rappel auteur qualifié corrigé et testé ; revue Codex en contexte neuf autorisée le 2026-10-07 en remplacement de Claude"
   blockers:
-    - "revue Claude à faire avant merge"
-  resume_hint: "finaliser la revue indépendante et sa preuve, puis faire relire par Claude avant merge et clôturer de nouveau la fiche"
-  updated: 2026-10-06
+    - "contrôles GitHub à confirmer avant fusion"
+  resume_hint: "confirmer la preuve Codex en contexte neuf et les contrôles GitHub avant fusion, puis clôturer de nouveau la fiche"
+  updated: 2026-10-07
 ---
 
 # Revue adverse croisée ou en contexte neuf

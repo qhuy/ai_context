@@ -50,9 +50,9 @@ progress:
   phase: review
   step: "route dev corrigée et testée : santé du cockpit informative à l'orientation ; suite complète et contrôles structurels verts"
   blockers:
-    - "revue Claude et contrôles GitHub à confirmer avant merge"
-  resume_hint: "faire relire la PR et obtenir les contrôles GitHub avant merge, puis refermer la fiche"
-  updated: 2026-10-06
+    - "contrôles GitHub à confirmer avant fusion"
+  resume_hint: "confirmer la preuve Codex en contexte neuf et obtenir les contrôles GitHub avant fusion, puis refermer la fiche"
+  updated: 2026-10-07
 type: feature
 ---
 

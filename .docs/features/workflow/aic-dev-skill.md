@@ -100,12 +100,11 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "correctifs de cohérence testés : suite complète 87/87, smoke, baseline et contrôles structurels verts ; attente de revue Claude et des contrôles GitHub avant merge"
+  step: "correctifs de cohérence testés ; revue Codex en contexte neuf autorisée le 2026-10-07 en remplacement de Claude"
   blockers:
-    - "revue Claude à faire avant merge"
     - "contrôles GitHub à confirmer avant merge"
-  resume_hint: "faire relire par Claude et obtenir les contrôles GitHub avant merge ; les constats de cohérence P1 et P2 sont corrigés"
-  updated: 2026-10-06
+  resume_hint: "confirmer la preuve Codex en contexte neuf et obtenir les contrôles GitHub avant fusion ; les constats de cohérence sont corrigés"
+  updated: 2026-10-07
 ---
 
 # Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR

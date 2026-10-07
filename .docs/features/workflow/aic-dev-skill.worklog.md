@@ -279,3 +279,11 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Suite complète sur runtime final : 87/87, 100 s rapportées ; smoke PASS ; baseline `ok reason=suite-verte` ; 16 contrôles structurels verts, fraîcheur staged et fiches strictes revérifiées. Ajustements finaux des tests de citation et permissions rejoués avec succès, sans changement du runtime.
 - Avertissement documentaire informatif : index Markdown core/global/workflow périmés. La preuve `source: session` reste insuffisante pour la gate mécanique risquée, conformément à l'exception explicite de la mission (auto-relecture, aucun vrai débat ou CLI IA, PR brouillon).
 - Les corrections de cohérence sont achevées ; revue Claude et contrôles GitHub restent à confirmer avant fusion. Aucun merge ni déploiement consommateur.
+
+
+## 2026-10-07 — remplacement de la condition Claude autorisé
+
+- L'utilisateur a signalé l'épuisement de son quota Claude puis validé la proposition précise : revue formelle Codex dans un contexte neuf, avec GPT-6 Astra au niveau high, et mise à jour de la PR #17. Cet accord remplace la condition « Revue adverse à faire par Claude avant merge » de la mission initiale ; aucun débat ni appel Claude n'est requis pour cette reprise.
+- Scope primaire : workflow/aic-dev-skill. Les HANDOFF déjà autorisés vers core/aic-review-adverse-ai et core/aic-surface-canonical sont maintenus pour synchroniser uniquement le suivi de livraison. Aucun comportement ni contrat runtime n'est modifié par cette entrée.
+- La revue doit couvrir toute la PR depuis origin/main et produire une preuve adverse-review portant « revue non croisée ». Les preuves de session du 2026-10-06 sont conservées comme historique et ne sont pas rebaptisées.
+- Les contrôles GitHub restent à confirmer avant fusion. La PR reste en brouillon ; aucune fusion, publication de version ou mise à jour des dépôts consommateurs n'est autorisée par cet accord.
