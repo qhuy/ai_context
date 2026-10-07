@@ -324,3 +324,11 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 
 - Avertissements conservés : index Markdown core, global et workflow périmés ; deux fiches co-propriétaires de `docs/variables.md` à confirmer. Les contrôles correspondants passent ; ces avertissements ne sont pas masqués.
 - Le préalable Claude est remplacé conformément à l’accord utilisateur. Les contrôles GitHub restent à confirmer avant fusion ; la PR demeure en brouillon. Aucune fusion, version ni mise à jour de consommateur.
+
+
+## 2026-10-07 — fusion et publication demandées par l’utilisateur
+
+- Instruction explicite : « merge et push », après information sur la revue formelle Codex validée et les contrôles GitHub refusés pour paiement échoué ou plafond de dépenses. L’utilisateur autorise la fusion de la PR #17 dans main malgré cette indisponibilité de la CI. Cette décision remplace la restriction de fusion de la mission initiale et le préalable de contrôles GitHub avant fusion pour cette PR ; elle ne déclare pas ces contrôles verts.
+- Scope primaire workflow conservé. Impact documentaire B : journal seulement ; aucun code, contrat ni modèle distribué ne change. La preuve formelle reste celle de l’empreinte globale `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
+- Avant intégration : base distante `8f30ada`, code publié `bffcb39`, dossier propre. Les checks de livraison et de non-régression sont revalidés sur le commit de décision avant la fusion. Le commit réel de fusion et son état seront vérifiés sur GitHub et origin/main.
+- La fusion suit le mécanisme normal de GitHub, sans changement de protection, sans statut de contrôle fabriqué, sans force. Aucun tag, aucune version ni mise à jour de dépôt consommateur n’est demandé par cette instruction. Le contrôle GitHub indisponible demeure une limite de validation consignée, sans empêcher l’intégration explicitement arbitrée.
