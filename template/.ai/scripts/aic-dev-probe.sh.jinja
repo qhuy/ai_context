@@ -1,6 +1,6 @@
 #!/bin/bash
 # aic-dev-probe.sh — Sélectionne un agent/modèle de revue par appel réel.
-# Usage : bash .ai/scripts/aic-dev-probe.sh [--level=trivial|standard|risky] [--author=claude|codex] [--root=<dépôt>]
+# Usage : bash .ai/scripts/aic-dev-probe.sh [--level=trivial|standard|risky] [--author=claude|codex] [--root=<dépôt>] [--for-adverse]
 
 set -uo pipefail
 
@@ -8,12 +8,13 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_lib.sh
 . "$script_dir/_lib.sh"
 
-root="." level="standard" author=""
+root="." level="standard" author="" for_adverse=0
 for arg in "$@"; do
   case "$arg" in
     --root=*) root="${arg#*=}" ;;
     --level=*) level="${arg#*=}" ;;
     --author=*) author="${arg#*=}" ;;
+    --for-adverse) for_adverse=1 ;;
     -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "aic-dev-probe.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
@@ -134,6 +135,12 @@ if ! project_config_has debate "$key" "" "$root" && {
   project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root" ||
   project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root";
 }; then legacy_configured=1; fi
+# Le cockpit peut sonder des arguments opaques ; la revue adverse reçoit des
+# triples explicites. Ne jamais remplacer un modèle sondé par le défaut de la CLI.
+if [[ "$legacy_configured" -eq 1 && "$for_adverse" -eq 1 ]]; then
+  echo "AIC_DEV_PROBE: unavailable level=$level remediation=arguments historiques opaques sans modèle qualifié pour la revue adverse ; configurer debate.$key"
+  exit 40
+fi
 if [[ "$legacy_configured" -eq 1 && "$cockpit_available" -eq 0 ]]; then
   echo "AIC_DEV_PROBE: unavailable level=$level remediation=arguments historiques opaques sans cockpit compatible ; configurer debate.$key"
   exit 40

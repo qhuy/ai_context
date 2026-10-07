@@ -287,3 +287,40 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Scope primaire : workflow/aic-dev-skill. Les HANDOFF déjà autorisés vers core/aic-review-adverse-ai et core/aic-surface-canonical sont maintenus pour synchroniser uniquement le suivi de livraison. Aucun comportement ni contrat runtime n'est modifié par cette entrée.
 - La revue doit couvrir toute la PR depuis origin/main et produire une preuve adverse-review portant « revue non croisée ». Les preuves de session du 2026-10-06 sont conservées comme historique et ne sont pas rebaptisées.
 - Les contrôles GitHub restent à confirmer avant fusion. La PR reste en brouillon ; aucune fusion, publication de version ou mise à jour des dépôts consommateurs n'est autorisée par cet accord.
+
+
+## 2026-10-07 — réserve de la revue formelle corrigée
+
+- Premier appel réel : Codex GPT-6 Astra high, processus neuf, lecture seule, aucune invocation Claude. Empreinte globale `sha256:519744e0ea944a26737699913a34f9c17431f42a0051356b0416cde145c88096`, intégrité intacte, verdict « go avec réserves ». La réserve sur le repli historique est vérifiée contre `dev.md`, la sonde et `invoke_readonly_agent` : un marqueur legacy ne transporte aucun modèle à la CLI adverse. Le rapport initial reste conservé dans `review/2026-10-07-519744e0.md`.
+- Extension minimale de la sonde existante : `--for-adverse` refuse les paramètres historiques opaques sans table explicite avant toute sonde d’agent, avec code 40 et remédiation du niveau. Les appels sans cette option gardent la compatibilité cockpit. Procédure, annexe, fiche, variables et miroirs sont alignés. Aucun parseur opaque ni nouvelle dépendance n’est créé.
+- Rouge : `legacy-red.log`, le garde demandé n’existait pas. Vert ciblé : `legacy-green.log` et `contract-green.log`. Les scénarios utilisent exclusivement des CLI simulées ; ils couvrent deux fournisseurs historiques, grille absente, plafond invalide, absence d’appel direct ou de resonde historique, puis reprise avec le modèle explicite annoncé. Le garde s’applique aussi aux niveaux standard/trivial.
+- Recherche documentaire « legacy » partielle : aucune absence de documentation n’est déduite. Les candidats directs du Feature Mesh et le code de la sonde et de `_lib.sh` ont suffi à justifier l’extension, consignée dans la fiche.
+- Une nouvelle revue formelle portera sur l’ensemble du delta de la PR, avec cette correction. Une copie Git temporaire, sans déplacement de branche ni publication, figera les fichiers indexés pour permettre cette revue avant le commit ordinaire soumis aux hooks. Seuls la preuve et les journaux, exclus de l’empreinte par le contrat existant, seront ensuite ajoutés.
+
+
+## 2026-10-07 — nouvelle revue formelle validée
+
+- 🧐 Relecteur (scripts, Codex GPT-6 Astra, high) : go, aucun constat étayé restant. Processus neuf en lecture seule, intégrité intacte, revue non croisée. Preuve brute sans modification : `review/2026-10-07-c474495a.md`, source adverse-review, niveau risky, empreinte `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
+- La copie de revue `3f93956e04aebc0865e10743a5fa04a03b2a0840`, issue du travail préparé sur `f6cedb6`, a figé les fichiers indexés sans déplacer ni publier la branche. La revue porte sur toute la PR depuis `8f30ada`. Le contrôle de preuve est effectué sur cette copie puis sur le commit ordinaire réel ; toute différence d’empreinte interdit la publication. Seuls preuves et worklogs, exclus par le contrat existant, sont ajoutés ensuite.
+- Validation intégrateur après correction : `UNIT_TESTS: ok total=87 passed=87 failed=0 jobs=16 duration=57s logs=/Users/huy/Documents/Perso/ai_context.worktrees/fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007/unit-logs.etbvPM`. BASELINE ok, suite verte, cache revalidé sur le delta inchangé. Distribution : smoke-test PASS. Le journal temporaire précédent a été nettoyé ; la suite complète a été rejouée et ses journaux sont cette fois conservés dans le dossier de preuves. Le relecteur vérifie syntaxe, ShellCheck, diff et miroirs et précise la limite d’écriture de son propre bac à sable.
+- Journaux détaillés : dossier local `fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007`, avec `final-unit-suite.log`, `final-baseline-reuse.log`, `final-smoke.log` et les contrôles dans `final-gate`.
+- Contrôles structurels mesurés :
+  - `CHECK: name=shims exit=0 duration=0s`
+  - `CHECK: name=skills-parity exit=0 duration=1s`
+  - `CHECK: name=agent-config exit=0 duration=0s`
+  - `CHECK: name=ai-references exit=0 duration=0s`
+  - `CHECK: name=features exit=0 duration=20s`
+  - `CHECK: name=feature-docs-all exit=0 duration=16s`
+  - `CHECK: name=coverage exit=0 duration=6s`
+  - `CHECK: name=freshness-worktree exit=0 duration=5s`
+  - `CHECK: name=touches-breadth exit=0 duration=3s`
+  - `CHECK: name=context-size exit=0 duration=1s`
+  - `CHECK: name=feature-docs-workflow exit=0 duration=0s`
+  - `CHECK: name=feature-docs-core exit=0 duration=0s`
+  - `CHECK: name=feature-docs-surface exit=0 duration=0s`
+  - `CHECK: name=dogfood-drift exit=0 duration=3s`
+  - `CHECK: name=shellcheck exit=0 duration=20s`
+  - `CHECK: name=diff-check exit=0 duration=0s`
+
+- Avertissements conservés : index Markdown core, global et workflow périmés ; deux fiches co-propriétaires de `docs/variables.md` à confirmer. Les contrôles correspondants passent ; ces avertissements ne sont pas masqués.
+- Le préalable Claude est remplacé conformément à l’accord utilisateur. Les contrôles GitHub restent à confirmer avant fusion ; la PR demeure en brouillon. Aucune fusion, version ni mise à jour de consommateur.

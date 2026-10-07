@@ -199,6 +199,12 @@ avec son contexte et ses preuves à un seul endroit.
 
 ## Comportement attendu
 
+### Correctif du 2026-10-07 — qualification du repli historique
+
+Une sélection `legacy` ne qualifie pas un modèle utilisable par la revue adverse : ses arguments opaques appartiennent au cockpit. Avant tout appel adverse, y compris grille/plafond invalides, un seul fournisseur et perte d’un fournisseur après débat, resonder avec `aic-dev-probe.sh --for-adverse`. Sans table explicite `debate.review_<niveau>`, cette option refuse en code 40 avec remédiation et ne lance aucune sonde d’agent. Après configuration, elle sonde les triples explicites et la revue transmet les mêmes modèles/efforts. Une configuration modifiant le delta impose de reprendre empreinte et gate. Les appels historiques sans cette option restent compatibles avec le débat dans un cockpit valide.
+
+Recherche de réutilisation : Feature Mesh « aic-dev sonde » et « sonde candidats explicites arguments historiques revue adverse », puis recherche documentaire de « legacy ». Lecture de `.ai/scripts/aic-dev-probe.sh`, des primitives `project_config_has`, `debate_review_candidates` et `invoke_readonly_agent` dans `_lib.sh`. Choix : **étendre** la sonde existante dans la racine canonique `.ai/scripts`, sans helper ni parseur d’arguments opaques. Le miroir de distribution reste identique. Validation : cockpit au contrat 1 et deux fournisseurs sondés, puis grille absente ou plafond invalide ; refus explicite sans appel CLI ni nouvelle sonde historique, puis reprise avec un modèle déclaré. Les niveaux standard/trivial sont aussi couverts.
+
 ### Révision du 2026-10-05 — plafond par discussion, ronde de correction dans la même discussion
 
 Décision 16 du cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat` (« budget de tours par
@@ -212,7 +218,7 @@ plafond fixe de cinq itérations forçant une nouvelle discussion à chaque rond
   `ai-debate new --max-iterations`. Entier de 5 à 9999 ; une valeur illisible (non entière, inférieure à 5,
   zéro initial, vide) est une erreur, jamais le défaut : code 1 et raison sur stderr, `aic.sh dev`
   l'affiche (« ATTENTION ») sans bloquer l'orientation. Si le chemin débat `risky` est ensuite choisi, le run
-  se replie sur la revue adverse ; aucune commande `new` n'est lancée avec un plafond illisible.
+  se replie sur la revue adverse avec des triples qualifiés ; une sélection `legacy` exige d’abord la table explicite du niveau via `--for-adverse`. Aucune commande `new` n'est lancée avec un plafond illisible.
 - **Débat tour par tour.** `run` ne s'arrête pas de lui-même au renvoi du juge (`lib/ai_debate/runtime.py`,
   boucle d'`execute_run`) : il lancerait le tour producteur, en lecture seule, incapable de corriger. L'étape
   5.3 joue donc un tour par `run --max-turns 1`, lit `status --json` après chacun et s'arrête au renvoi du

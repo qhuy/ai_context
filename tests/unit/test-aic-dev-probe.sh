@@ -84,6 +84,46 @@ out="$(cd "$tmp/project" && FAKE_MODE=codex-only bash "$source_root/.ai/scripts/
 grep -qF 'selected=codex:legacy:legacy' <<<"$out"
 grep -qF 'crossed=no' <<<"$out"
 
+# Une revue adverse doit disposer de triples qualifiés. Les arguments opaques
+# peuvent être sondés par le cockpit, mais ne sont jamais substitués par les
+# valeurs par défaut lors du repli (grille absente ou plafond invalide).
+mkdir -p "$tmp/cockpit/.ai-debate/grids"
+for broken_cockpit in missing-grid invalid-budget; do
+  if [[ "$broken_cockpit" == missing-grid ]]; then
+    rm -f "$tmp/cockpit/.ai-debate/grids/v3.md"
+    budget=8
+  else
+    printf 'grille simulée\n' > "$tmp/cockpit/.ai-debate/grids/v3.md"
+    budget=2
+  fi
+  printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom -c model_reasoning_effort=xhigh"\n  claude_args: "--model legacy-claude --effort high"\n  max_iterations: %s\n' "$tmp/cockpit" "$budget" > "$tmp/project/.ai/project/config.yml"
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex)"
+  grep -qF 'available=claude:legacy:legacy,codex:legacy:legacy' <<<"$out"
+  : > "$tmp/cockpit/call.log"
+  : > "$AIC_TEST_DIRECT_LOG"
+  rc=0
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex --for-adverse 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 40 ]] || { echo "FAIL: garde du repli historique absent ou inefficace ($broken_cockpit, rc=$rc)" >&2; exit 1; }
+  grep -qF 'configurer debate.review_risky' <<<"$out"
+  [[ ! -s "$AIC_TEST_DIRECT_LOG" ]] || { echo 'FAIL: revue directe lancée sans modèle qualifié' >&2; exit 1; }
+  ! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: arguments historiques resondés pour la revue directe' >&2; exit 1; }
+  # Une table explicite permet la reprise avec le même modèle annoncé et sondé.
+  printf '  review_risky:\n    - codex|approved-adverse|high\n' >> "$tmp/project/.ai/project/config.yml"
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level=risky --author=codex --for-adverse)"
+  grep -qF 'selected=codex:approved-adverse:high' <<<"$out"
+  grep -qF -- '-m approved-adverse -c model_reasoning_effort=high' "$tmp/cockpit/call.log"
+done
+# Le garde s'applique aussi aux revues standard/trivial utilisant ces paramètres.
+for adverse_level in standard trivial; do
+  printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m legacy-custom"\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+  rc=0
+  out="$(cd "$tmp/project" && PATH="$tmp/bin:/usr/bin:/bin" bash "$source_root/.ai/scripts/aic-dev-probe.sh" --level="$adverse_level" --for-adverse 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 40 ]]
+  grep -qF "configurer debate.review_$adverse_level" <<<"$out"
+done
+# Restaurer la configuration pour le scénario historique suivant.
+printf 'debate:\n  cockpit_path: "%s"\n  codex_args: "-m test"\n  claude_args: ""\n' "$tmp/cockpit" > "$tmp/project/.ai/project/config.yml"
+
 # Aucun agent : arrêt 40 et remédiations exactes du cockpit conservées.
 rc=0
 out="$(cd "$tmp/project" && FAKE_MODE=none bash "$source_root/.ai/scripts/aic-dev-probe.sh" 2>/dev/null)" || rc=$?
