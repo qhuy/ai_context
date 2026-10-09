@@ -1,6 +1,6 @@
 #!/bin/bash
 # aic-dev-export-evidence.sh — Valide, copie et indexe les preuves de revue d'aic-dev.
-# Usage : bash .ai/scripts/aic-dev-export-evidence.sh --scope=<scope> --id=<id> --fingerprint=<empreinte> --proof=<fichier> [--discussion=<fichier> --discussion-id=<id>]
+# Usage : bash .ai/scripts/aic-dev-export-evidence.sh --scope=<scope> --id=<id> --fingerprint=<sha256:hex> --proof=<fichier> [--discussion=<fichier> --discussion-id=<id>]
 
 set -uo pipefail
 
@@ -21,16 +21,28 @@ for arg in "$@"; do
     *) echo "aic-dev-export-evidence.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done
-[[ "$scope" =~ ^[a-z0-9][a-z0-9_-]*$ && "$feature_id" =~ ^[a-z0-9][a-z0-9_-]*$ && "$fingerprint" =~ ^[0-9a-fA-F]{8,}$ && -f "$proof" ]] || {
-  echo "aic-dev-export-evidence.sh : scope, id, empreinte et preuve valides sont requis" >&2; exit 2;
+# L'empreinte attendue est celle de delta-fingerprint.sh (`sha256:<hex>`), telle
+# que l'écrit l'en-tête `delta:` d'adverse-review.sh. Un hexadécimal nu est
+# accepté et normalisé avec le même préfixe des deux côtés avant comparaison.
+normalize_fingerprint() {
+  local value="$1"
+  value="${value#sha256:}"
+  [[ "$value" =~ ^[0-9a-fA-F]{8,}$ ]] || return 1
+  printf 'sha256:%s\n' "$(printf '%s' "$value" | tr 'A-F' 'a-f')"
+}
+fingerprint="$(normalize_fingerprint "$fingerprint")" || fingerprint=""
+[[ "$scope" =~ ^[a-z0-9][a-z0-9_-]*$ && "$feature_id" =~ ^[a-z0-9][a-z0-9_-]*$ && -n "$fingerprint" && -f "$proof" ]] || {
+  echo "aic-dev-export-evidence.sh : scope, id, empreinte (sha256:<hex>) et preuve valides sont requis" >&2; exit 2;
 }
 if [[ -n "$discussion" || -n "$discussion_id" ]]; then
   [[ -f "$discussion" && "$discussion_id" =~ ^[0-9A-Za-z._-]+$ ]] || {
     echo "aic-dev-export-evidence.sh : discussion et discussion-id doivent être fournis ensemble" >&2; exit 2;
   }
 fi
-proof_fingerprint="$(awk -F': *' '$1 == "delta" { print $2; exit }' "$proof")"
-[[ "$proof_fingerprint" == "$fingerprint" ]] || {
+# Toute la valeur après `delta:` : `sha256:<hex>` contient lui-même un deux-points.
+proof_fingerprint="$(awk '/^delta:/ { sub(/^delta:[[:space:]]*/, ""); sub(/[[:space:]]+$/, ""); print; exit }' "$proof")"
+proof_fingerprint="$(normalize_fingerprint "$proof_fingerprint")" || proof_fingerprint=""
+[[ -n "$proof_fingerprint" && "$proof_fingerprint" == "$fingerprint" ]] || {
   echo "aic-dev-export-evidence.sh : l'empreinte de la preuve ne correspond pas" >&2; exit 1;
 }
 
@@ -48,7 +60,8 @@ scan "$proof" || exit 1
 [[ -z "$discussion" ]] || scan "$discussion" || exit 1
 
 review_dir="$AI_CONTEXT_FEATURES_DIR/$scope/$feature_id/review"
-proof_dest="$review_dir/$(date +%F)-${fingerprint:0:8}.md"
+fingerprint_hex="${fingerprint#sha256:}"
+proof_dest="$review_dir/$(date +%F)-${fingerprint_hex:0:8}.md"
 discussion_dest=""
 if [[ -n "$discussion" ]]; then discussion_dest="$review_dir/discussion-$discussion_id.md"; fi
 

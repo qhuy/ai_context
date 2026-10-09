@@ -1,5 +1,11 @@
 # Worklog — core/aic-review-adverse-ai
 
+## 2026-10-09 — repli auteur sans modèle qualifié arrêté (traversée par workflow/aic-dev-skill)
+
+- `adverse-review.sh` (+ miroir jinja) : en mode qualifié (`--model` fourni), un repli vers l'auteur sans `--author-model` s'arrête en `ADVERSE_REVIEW: fallback reason=modele-auteur-absent` (code 0, contrat des replis), sans appel ni preuve, au lieu de partir sur le modèle par défaut de la CLI. L'usage historique sans `--model` (`application-review.md`) est inchangé.
+- En-tête de preuve : `model:` (`cli-default` si aucun) et `effort:` effectivement utilisés.
+- Test rouge→vert : `tests/unit/test-adverse-review.sh` (arrêt sur panne et sur binaire absent, en-tête du repli qualifié et du reviewer croisé). Détail : worklog `workflow/aic-dev-skill` du 2026-10-09.
+
 ## 2026-10-06 — revue risky sans cockpit
 
 - `adverse-review.sh` réutilise l'appel CLI et la supervision de `_lib.sh`, puis écrit `crossed: yes|no|unknown` dans la preuve.

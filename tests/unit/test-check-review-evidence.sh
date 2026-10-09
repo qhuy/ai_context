@@ -93,6 +93,13 @@ check "preuve valide : code 0" "0" "$RC"
 check "preuve valide : fichier nommé" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c "file=$REV/2026-10-04-abcd1234.md reviewer=claude verdict=go")"
 run quality/exemple --staged
 check "preuve d'un autre périmètre (rien de stagé) : delta vide" "ok" "$(first_word "$OUT")"
+# En-tête produit par adverse-review.sh depuis 2026-10-09 : modèle et effort
+# effectivement utilisés. Champs informatifs, tolérés par le contrôle.
+mkdir -p "$REV"
+printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: codex\nverdict: go\nsource: adverse-review\nlevel: risky\nmode: uncommitted\ncrossed: yes\nmodel: gpt-6-astra\neffort: high\n---\nRevue : rien de bloquant.\nVERDICT: go\n' "$D1" > "$REV/2026-10-04-abcd1235.md"
+run quality/exemple
+check "en-tête avec model/effort : ok" "ok" "$(first_word "$OUT")"
+rm -f "$REV/2026-10-04-abcd1235.md"
 
 printf 'modifiE\n' > code.txt
 run quality/exemple

@@ -32,6 +32,9 @@
 #   sortie-vide         la CLI a rendu 0 mais aucune revue exploitable
 #   sortie-incomplete   texte sans verdict : ce n'est pas une revue
 #   sortie-en-erreur    la sortie contient un marqueur d'erreur API
+#   modele-auteur-absent  mode qualifié (--model fourni) : le repli vers l'auteur
+#                       exige --author-model, sinon sa CLI partirait sur son modèle
+#                       par défaut ; arrêt sans appel ni preuve
 #
 # `integrite=` sur la ligne `ok` vaut `intacte`, `modifiee` ou `inconnue`
 # (relevé impossible — ne jamais lire comme « rien n'a bougé »). `modifiee`
@@ -42,7 +45,7 @@
 # `delta=` est l'empreinte du delta relu (delta-fingerprint.sh), calculée avant
 # la revue ; `inconnue` si le script d'empreinte est absent. Avec `--out`, le
 # fichier commence par un en-tête de preuve (`---`, delta/base/head/reviewer/
-# verdict/source/level/mode, `---`) puis la revue : c'est la preuve que lit
+# verdict/source/level/mode/crossed/model/effort, `---`) puis la revue : c'est la preuve que lit
 # check-review-evidence.sh. Pour qu'elle vive avec sa fiche, viser
 # `<docs_root>/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 car. de l'empreinte>.md`
 # (dossier à créer par l'appelant). `level:` est le niveau de revue du delta calculé
@@ -121,10 +124,18 @@ case "$AUTHOR_EFFORT" in
   *) echo "adverse-review.sh : --author-effort invalide." >&2; exit 2 ;;
 esac
 
-# Le triple auteur vient de la sonde du même fournisseur. En repli, l'absence
-# des nouvelles options conserve le comportement historique (modèle par défaut,
-# effort omis) ; les options du reviewer adverse ne traversent jamais.
+# Le triple auteur vient de la sonde du même fournisseur ; les options du
+# reviewer adverse ne traversent jamais. Mode qualifié (--model fourni, cas
+# d'aic-dev) : sans --author-model, le repli vers l'auteur partirait sur le
+# modèle par défaut de sa CLI, ce qui est interdit — arrêt nommé, sans appel.
+# Usage historique (aucun --model, ex. application-review.md) : le repli garde
+# le modèle par défaut de la CLI, comme avant.
+QUALIFIED_MODE=0
+[ -z "$MODEL" ] || QUALIFIED_MODE=1
 select_author_candidate() {
+  if [ "$QUALIFIED_MODE" -eq 1 ] && [ "$AUTHOR_CANDIDATE_SET" -eq 0 ]; then
+    fallback "modele-auteur-absent" "Repli vers $AUTHOR refusé (${REVIEW_NOTE:-revue non croisée}) : --model est fourni mais pas --author-model ; la CLI $AUTHOR partirait sur son modèle par défaut. Passer --author-model/--author-effort issus de la sonde du même fournisseur."
+  fi
   MODEL="$AUTHOR_MODEL"
   EFFORT="$AUTHOR_EFFORT"
 }
@@ -435,6 +446,8 @@ if [ -n "$OUT" ]; then
     [ -z "$LEVEL" ] || printf 'level: %s\n' "$LEVEL"
     printf 'mode: %s\n' "$SCOPE_MODE"
     printf 'crossed: %s\n' "$CROSSED"
+    printf 'model: %s\n' "${MODEL:-cli-default}"
+    printf 'effort: %s\n' "$EFFORT"
     [ -z "$REVIEW_NOTE" ] || printf 'review_note: %s\n' "$REVIEW_NOTE"
     printf -- '---\n'
     cat "$WORK_OUT"

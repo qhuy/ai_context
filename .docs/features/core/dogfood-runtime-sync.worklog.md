@@ -1,5 +1,9 @@
 # Worklog — core/dogfood-runtime-sync
 
+## 2026-10-09 — tables de revue du dépôt dogfood
+
+- `.ai/project/config.yml` reçoit `debate.review_trivial|standard|risky` (codex `gpt-5.5`, `gpt-5.6-sol`, `gpt-6-astra` ; alias claude `haiku`, `sonnet`, `opus`), requis depuis le refus des anciennes clés seules par `aic-dev-probe.sh` (workflow/aic-dev-skill, 2026-10-09). `check-dogfood-drift.sh` reste vert (`.ai/project/` hors drift).
+
 ## 2026-10-06 — synchronisation de la décision 19
 
 - Les scripts, workflows et skills modifiés pour `workflow/aic-dev-skill` ont été reportés dans leurs gabarits distribués.

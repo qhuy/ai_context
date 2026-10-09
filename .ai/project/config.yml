@@ -19,6 +19,18 @@ coverage:
 debate:
   cockpit_path: /Users/huy/Documents/Perso/ai_debate
   codex_args: '-m gpt-6-astra'
+  # Candidats qualifiés par niveau (agent|modèle|effort), obligatoires depuis le
+  # refus des anciennes clés seules. Modèles codex acceptés par le compte
+  # (ni gpt-5.4-mini ni gpt-6.1-sol) ; alias claude de la CLI.
+  review_trivial:
+    - codex|gpt-5.5|low
+    - claude|haiku|low
+  review_standard:
+    - codex|gpt-5.6-sol|medium
+    - claude|sonnet|medium
+  review_risky:
+    - claude|opus|high
+    - codex|gpt-6-astra|high
   max_turns: 10
 delivery:
   pr_create_cmd: 'bash .ai/project/scripts/github-pr-create.sh'

@@ -251,6 +251,35 @@ check "repli qualifié : preuve risky" "level: risky" \
   "$(grep -m1 '^level:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
 check "repli qualifié : preuve non croisée" "crossed: no" \
   "$(grep -m1 '^crossed:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
+check "repli qualifié : en-tête porte le modèle auteur" "model: codex-author" \
+  "$(grep -m1 '^model:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
+check "repli qualifié : en-tête porte l'effort auteur" "effort: xhigh" \
+  "$(grep -m1 '^effort:' "$tmp/modeles-repli.md" 2>/dev/null || true)"
+check "reviewer croisé : en-tête porte son modèle" "model: claude-review" \
+  "$(grep -m1 '^model:' "$tmp/modeles-croises.md" 2>/dev/null || true)"
+
+# Mode qualifié (--model fourni) sans --author-model : le repli vers l'auteur
+# partirait sur le modèle par défaut de sa CLI. Arrêt propre et nommé, aucun
+# appel auteur, aucune preuve écrite (adverse en panne puis binaire absent).
+: > "$tmp/claude.args"; : > "$tmp/codex.args"; rm -f "$tmp/repli-sans-modele.md"
+rc=0
+out="$(FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex --model=claude-review --effort=high \
+  --out="$tmp/repli-sans-modele.md" 2>/dev/null)" || rc=$?
+check "repli sans modèle auteur : code retour 0 (repli nommé)" "0" "$rc"
+check "repli sans modèle auteur : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
+check "repli sans modèle auteur : aucun appel auteur" "0" \
+  "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
+check "repli sans modèle auteur : aucune preuve" "absente" \
+  "$([ -e "$tmp/repli-sans-modele.md" ] && echo presente || echo absente)"
+mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
+: > "$tmp/codex.args"
+out="$(PATH="$tmp/bin:/usr/bin:/bin" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
+  --adverse=claude --author=codex --model=claude-review --effort=high 2>/dev/null)" || true
+mv "$tmp/bin/claude.absent" "$tmp/bin/claude"
+check "binaire absent sans modèle auteur : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
+check "binaire absent sans modèle auteur : aucun appel auteur" "0" \
+  "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
 
 out="$(bash "$SCRIPT" --adverse=self --author=codex --out="$tmp/self.md" 2>/dev/null)"
 check "même agent, contexte neuf : go" "go" "$(verdict_of_early "$out")"

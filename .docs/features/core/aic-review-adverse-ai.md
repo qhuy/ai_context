@@ -160,7 +160,7 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
 - **Décision 19 bob-cadrage.** La revue croisée est un bonus. Le script essaie
   l'auteur après absence, erreur, délai, sortie vide ou tronquée de l'adverse,
   et écrit `review_note: revue non croisée` dans la preuve obtenue.
-- **Rappel auteur qualifié, HANDOFF depuis `workflow/aic-dev-skill` (2026-10-06).** Les options compatibles `--author-model` et `--author-effort` portent le triple déjà validé par la sonde pour le fournisseur auteur. Elles s'appliquent si l'adverse est absent dès la sélection, s'il échoue après invocation, ou si `self` désigne directement l'auteur. En leur absence, le comportement historique reste modèle par défaut/effort omis sur un repli. Les options `--model/--effort` du reviewer initial ne traversent jamais vers un autre fournisseur.
+- **Rappel auteur qualifié, HANDOFF depuis `workflow/aic-dev-skill` (2026-10-06).** Les options compatibles `--author-model` et `--author-effort` portent le triple déjà validé par la sonde pour le fournisseur auteur. Elles s'appliquent si l'adverse est absent dès la sélection, s'il échoue après invocation, ou si `self` désigne directement l'auteur. En leur absence, le comportement historique reste modèle par défaut/effort omis sur un repli, sauf en mode qualifié (`--model` fourni, cas d'aic-dev) : depuis le 2026-10-09, ce repli s'arrête en `fallback reason=modele-auteur-absent`, sans appel ni preuve. La preuve porte aussi `model:` (`cli-default` si aucun) et `effort:` effectivement utilisés. Les options `--model/--effort` du reviewer initial ne traversent jamais vers un autre fournisseur.
 - **L'adverse produit la revue, l'hôte la vérifie.** L'hôte ne refait pas une
   revue complète en parallèle : il contrôle chaque constat contre le delta puis
   rend le verdict. Conforme à `.ai/rules/workflow.md`, section Subagents :
@@ -217,7 +217,7 @@ du dernier agent produit `fallback`, jamais `go`.
 - Sans binaire adverse (PATH nettoyé) : revue classique produite, ligne de repli
   présente, code retour 0.
 - Timeout atteint : même comportement, raison nommée.
-- Rappel auteur qualifié : reviewer initial avec son triple, adverse absent puis adverse en panne avec le triple auteur, aucune option modèle adverse dans l'appel auteur ; sans options auteur, appels historiques inchangés. Une preuve `risky` issue du rappel porte `crossed: no` et « revue non croisée ».
+- Rappel auteur qualifié : reviewer initial avec son triple, adverse absent puis adverse en panne avec le triple auteur, aucune option modèle adverse dans l'appel auteur ; sans options auteur, appels historiques inchangés ; avec `--model` mais sans options auteur, arrêt `modele-auteur-absent` (panne et binaire absent) ; en-tête `model:`/`effort:` du reviewer effectif. Une preuve `risky` issue du rappel porte `crossed: no` et « revue non croisée ».
 - Lecture seule : empreinte du worktree (`git status --short`, `git diff HEAD`,
   hash des fichiers non suivis) identique avant et après l'appel adverse. Cas
   limite à couvrir explicitement : un reviewer simulé qui réécrit un fichier

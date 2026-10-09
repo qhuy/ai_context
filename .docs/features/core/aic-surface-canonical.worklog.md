@@ -1,5 +1,10 @@
 # Worklog — core/aic-surface-canonical
 
+## 2026-10-09 — aic.sh dev refuse les anciennes clés seules (traversée par workflow/aic-dev-skill)
+
+- `aic.sh dev` (+ miroir jinja) : quand `debate.codex_args`/`claude_args` sont posées sans `debate.review_<niveau>`, la ligne du niveau affiche « ATTENTION : anciennes clés seules, refusées par la sonde (code 40) » et le verdict devient `en session` en nommant les tables manquantes, au lieu d'annoncer une compatibilité que la revue adverse ne tenait pas.
+- Test rouge→vert : `tests/unit/test-debate-config.sh`. Détail : worklog `workflow/aic-dev-skill` du 2026-10-09.
+
 ## 2026-10-06 — route aic-dev sans cockpit
 
 - `aic.sh dev` ne classe plus un cockpit absent ou introuvable comme précondition fausse ; il annonce la sonde directe des CLI.

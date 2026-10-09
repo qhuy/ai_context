@@ -1,5 +1,10 @@
 # Worklog — quality/review-evidence-gate
 
+## 2026-10-09 — champs model et effort tolérés (traversée par workflow/aic-dev-skill)
+
+- `adverse-review.sh` écrit désormais `model:` et `effort:` dans l'en-tête de preuve. `check-review-evidence.sh` les tolérait déjà (lecture par clé) : aucun changement du contrôle.
+- `tests/unit/test-check-review-evidence.sh` ajoute un cas de garde : preuve avec `crossed`, `model`, `effort` → `ok`.
+
 ## 2026-10-06 — preuve risky adverse croisée
 
 - `check-review-evidence.sh` accepte une preuve `source: adverse-review`, `level: risky` uniquement si `crossed: yes` ou si `review_note` commence par « revue non croisée » ; une preuve sans les deux reste `insufficient`.

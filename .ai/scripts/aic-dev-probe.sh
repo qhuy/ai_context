@@ -130,83 +130,60 @@ probe_agent_cli() {
 selected_agent="" selected_model="" selected_effort="" failures="" selection_failures=""
 ok_claude_model="" ok_claude_effort="" ok_codex_model="" ok_codex_effort=""
 key="review_$level"
-legacy=0 legacy_configured=0
+# Anciennes clés seules (debate.codex_args / debate.claude_args sans
+# debate.review_<niveau>) : arguments opaques, sans modèle qualifié. La revue
+# adverse, étape obligatoire de tout run, ne peut pas les utiliser sans retomber
+# sur le modèle par défaut d'une CLI. Refus dès la précondition, avec ou sans
+# --for-adverse (conservé pour compatibilité, désormais équivalent), plutôt
+# qu'un cas D après l'implémentation.
 if ! project_config_has debate "$key" "" "$root" && {
   project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root" ||
   project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root";
-}; then legacy_configured=1; fi
-# Le cockpit peut sonder des arguments opaques ; la revue adverse reçoit des
-# triples explicites. Ne jamais remplacer un modèle sondé par le défaut de la CLI.
-if [[ "$legacy_configured" -eq 1 && "$for_adverse" -eq 1 ]]; then
-  echo "AIC_DEV_PROBE: unavailable level=$level remediation=arguments historiques opaques sans modèle qualifié pour la revue adverse ; configurer debate.$key"
+}; then
+  echo "AIC_DEV_PROBE: unavailable level=$level remediation=anciennes clés debate.codex_args/claude_args sans modèle qualifié pour la revue adverse ; configurer debate.$key (agent|modèle|effort)"
   exit 40
 fi
-if [[ "$legacy_configured" -eq 1 && "$cockpit_available" -eq 0 ]]; then
-  echo "AIC_DEV_PROBE: unavailable level=$level remediation=arguments historiques opaques sans cockpit compatible ; configurer debate.$key"
-  exit 40
-fi
-[[ "$legacy_configured" -eq 0 ]] || legacy=1
+# --for-adverse reste accepté (appelants existants) ; le refus ci-dessus le couvre.
+: "$for_adverse"
 
-if [[ "$legacy" -eq 1 ]]; then
-  legacy_args=()
-  if project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root"; then legacy_args+=(--codex-args "$legacy_codex"); fi
-  if project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root"; then legacy_args+=(--claude-args "$legacy_claude"); fi
-  probe_out=""; probe_rc=0
-  probe_out="$(cd "$cockpit" && bin/ai-debate run 0000 --probe-only --allow-real-agents \
-    "${legacy_args[@]+"${legacy_args[@]}"}")" || probe_rc=$?
-  printf '%s\n' "$probe_out"
-  claude_line="$(printf '%s\n' "$probe_out" | sed -n '/^PROBE claude:/p' | head -1)"
-  codex_line="$(printf '%s\n' "$probe_out" | sed -n '/^PROBE codex:/p' | head -1)"
-  if [[ "$claude_line" == "PROBE claude: ok"* ]]; then ok_claude_model="legacy"; ok_claude_effort="legacy"; fi
-  if [[ "$codex_line" == "PROBE codex: ok"* ]]; then ok_codex_model="legacy"; ok_codex_effort="legacy"; fi
-  if [[ -n "$ok_claude_model" ]]; then selected_agent="claude"; selected_model="legacy"; selected_effort="legacy"
-  elif [[ -n "$ok_codex_model" ]]; then selected_agent="codex"; selected_model="legacy"; selected_effort="legacy"; fi
-  [[ "$claude_line" == "PROBE claude: ok"* || -z "$claude_line" ]] || failures="${claude_line#PROBE claude: }"
-  if [[ "$codex_line" != "PROBE codex: ok"* && -n "$codex_line" ]]; then
-    [[ -z "$failures" ]] || failures+=" ; "
-    failures+="${codex_line#PROBE codex: }"
+candidates="$(debate_review_candidates "$level" "$root")" || exit $?
+[[ -n "$candidates" ]] || {
+  echo "AIC_DEV_PROBE: unavailable level=$level remediation=configurer au moins un candidat debate.$key"
+  exit 40
+}
+while IFS= read -r candidate; do
+  [[ -n "$candidate" ]] || continue
+  IFS='|' read -r agent model effort extra <<< "$candidate"
+  if [[ -n "${extra:-}" || ! "$agent" =~ ^(claude|codex)$ || ! "$model" =~ ^[A-Za-z0-9._:-]+$ || ! "$effort" =~ ^(none|low|medium|high|xhigh|max|ultra)$ ]]; then
+    echo "aic-dev-probe.sh : candidat invalide '$candidate' (agent|modèle|effort attendu)" >&2
+    exit 2
   fi
-  selection_failures="$failures"
-else
-  candidates="$(debate_review_candidates "$level" "$root")" || exit $?
-  [[ -n "$candidates" ]] || {
-    echo "AIC_DEV_PROBE: unavailable level=$level remediation=configurer au moins un candidat debate.$key"
-    exit 40
-  }
-  while IFS= read -r candidate; do
-    [[ -n "$candidate" ]] || continue
-    IFS='|' read -r agent model effort extra <<< "$candidate"
-    if [[ -n "${extra:-}" || ! "$agent" =~ ^(claude|codex)$ || ! "$model" =~ ^[A-Za-z0-9._:-]+$ || ! "$effort" =~ ^(none|low|medium|high|xhigh|max|ultra)$ ]]; then
-      echo "aic-dev-probe.sh : candidat invalide '$candidate' (agent|modèle|effort attendu)" >&2
-      exit 2
+  probe_out=""; probe_rc=0
+  if [[ "$cockpit_available" -eq 1 ]]; then
+    args="$(debate_candidate_args "$agent" "$model" "$effort")" || exit $?
+    probe_out="$(probe_call "$agent" "$args")" || probe_rc=$?
+    line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | head -1)"
+  else
+    detail="$(probe_agent_cli "$agent" "$model" "$effort")" || probe_rc=$?
+    if [[ "$probe_rc" -eq 0 ]]; then line="PROBE $agent: ok"
+    else line="PROBE $agent: $detail"; fi
+  fi
+  if [[ "$line" == "PROBE $agent: ok"* ]]; then
+    echo "PROBE_CANDIDATE $agent $model $effort: ok"
+    if [[ -z "$selected_agent" ]]; then
+      selected_agent="$agent"; selected_model="$model"; selected_effort="$effort"
+      selection_failures="$failures"
     fi
-    probe_out=""; probe_rc=0
-    if [[ "$cockpit_available" -eq 1 ]]; then
-      args="$(debate_candidate_args "$agent" "$model" "$effort")" || exit $?
-      probe_out="$(probe_call "$agent" "$args")" || probe_rc=$?
-      line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | head -1)"
-    else
-      detail="$(probe_agent_cli "$agent" "$model" "$effort")" || probe_rc=$?
-      if [[ "$probe_rc" -eq 0 ]]; then line="PROBE $agent: ok"
-      else line="PROBE $agent: $detail"; fi
-    fi
-    if [[ "$line" == "PROBE $agent: ok"* ]]; then
-      echo "PROBE_CANDIDATE $agent $model $effort: ok"
-      if [[ -z "$selected_agent" ]]; then
-        selected_agent="$agent"; selected_model="$model"; selected_effort="$effort"
-        selection_failures="$failures"
-      fi
-      if [[ "$agent" == claude && -z "$ok_claude_model" ]]; then ok_claude_model="$model"; ok_claude_effort="$effort"; fi
-      if [[ "$agent" == codex && -z "$ok_codex_model" ]]; then ok_codex_model="$model"; ok_codex_effort="$effort"; fi
-    else
-      detail="${line#PROBE $agent: }"
-      [[ -n "$detail" ]] || detail="appel en échec (code $probe_rc)"
-      echo "PROBE_CANDIDATE $agent $model $effort: refused — $detail"
-      if [[ -n "$failures" ]]; then failures="$failures ; "; fi
-      failures+="$agent $model refusé : $detail"
-    fi
-  done <<< "$candidates"
-fi
+    if [[ "$agent" == claude && -z "$ok_claude_model" ]]; then ok_claude_model="$model"; ok_claude_effort="$effort"; fi
+    if [[ "$agent" == codex && -z "$ok_codex_model" ]]; then ok_codex_model="$model"; ok_codex_effort="$effort"; fi
+  else
+    detail="${line#PROBE $agent: }"
+    [[ -n "$detail" ]] || detail="appel en échec (code $probe_rc)"
+    echo "PROBE_CANDIDATE $agent $model $effort: refused — $detail"
+    if [[ -n "$failures" ]]; then failures="$failures ; "; fi
+    failures+="$agent $model refusé : $detail"
+  fi
+done <<< "$candidates"
 
 if [[ -z "$selected_agent" ]]; then
   echo "AIC_DEV_PROBE: unavailable level=$level remediation=${failures:-aucun agent disponible ; vérifier les CLI, modèles et authentifications}"
