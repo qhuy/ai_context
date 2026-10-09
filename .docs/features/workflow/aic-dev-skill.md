@@ -100,11 +100,10 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "correctifs de cohérence testés ; revue Codex en contexte neuf autorisée le 2026-10-07 en remplacement de Claude"
-  blockers:
-    - "contrôles GitHub à confirmer avant merge"
-  resume_hint: "confirmer la preuve Codex en contexte neuf et obtenir les contrôles GitHub avant fusion ; les constats de cohérence sont corrigés"
-  updated: 2026-10-07
+  step: "correctif du 2026-10-09 testé (export sha256, anciennes clés refusées tôt, repli auteur qualifié) ; PR ouverte, merge humain"
+  blockers: []
+  resume_hint: "relire la PR fix/aic-dev-export-legacy-repli puis fusionner ; suites ouvertes listées au worklog du 2026-10-09"
+  updated: 2026-10-09
 ---
 
 # Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR
@@ -199,7 +198,13 @@ avec son contexte et ses preuves à un seul endroit.
 
 ## Comportement attendu
 
-### Correctif du 2026-10-07 — qualification du repli historique
+### Correctif du 2026-10-09 — export réel, anciennes clés refusées tôt, repli auteur qualifié
+
+- **Export de preuve.** `aic-dev-export-evidence.sh --fingerprint` attend la sortie de `delta-fingerprint.sh` telle quelle (`sha256:<hex>`, valeur de l'en-tête `delta:` écrit par `adverse-review.sh`). Un hexadécimal nu est normalisé en `sha256:<hex>` des deux côtés avant comparaison ; tout autre préfixe est une erreur d'usage (code 2). La valeur `delta:` est lue en entier (le séparateur `: ` ne coupe plus au deux-points de `sha256:`) et la destination est nommée par les 8 premiers caractères hexadécimaux.
+- **Anciennes clés seules.** `debate.codex_args` / `debate.claude_args` sans `debate.review_<niveau>` ne qualifient aucun modèle pour la revue adverse. La sonde les refuse en code 40 dès la précondition, avec ou sans cockpit et avec ou sans `--for-adverse` (conservé, désormais équivalent), remédiation « `configurer debate.review_<niveau>` ». `aic.sh dev` nomme les tables manquantes et propose `en session`. Il n'existe plus de sélection `legacy` ; `aic-dev-debate-loop.sh` refuse `legacy` en modèle comme en effort (code 2), avant tout appel au cockpit. Remplace le correctif du 2026-10-07 ci-dessous, qui ne refusait qu'au moment de la revue adverse, après l'implémentation.
+- **Repli auteur qualifié.** `adverse-review.sh` appelé avec `--model` (mode qualifié d'aic-dev) refuse de replier vers l'auteur sans `--author-model` : `ADVERSE_REVIEW: fallback reason=modele-auteur-absent`, aucun appel, aucune preuve, cas D côté aic-dev. L'usage historique sans `--model` (`application-review.md`) garde le modèle par défaut de la CLI. La preuve porte `model:` (`cli-default` si aucun) et `effort:` effectivement utilisés ; `check-review-evidence.sh` les tolère.
+
+### Correctif du 2026-10-07 — qualification du repli historique (remplacé le 2026-10-09)
 
 Une sélection `legacy` ne qualifie pas un modèle utilisable par la revue adverse : ses arguments opaques appartiennent au cockpit. Avant tout appel adverse, y compris grille/plafond invalides, un seul fournisseur et perte d’un fournisseur après débat, resonder avec `aic-dev-probe.sh --for-adverse`. Sans table explicite `debate.review_<niveau>`, cette option refuse en code 40 avec remédiation et ne lance aucune sonde d’agent. Après configuration, elle sonde les triples explicites et la revue transmet les mêmes modèles/efforts. Une configuration modifiant le delta impose de reprendre empreinte et gate. Les appels historiques sans cette option restent compatibles avec le débat dans un cockpit valide.
 
@@ -218,7 +223,7 @@ plafond fixe de cinq itérations forçant une nouvelle discussion à chaque rond
   `ai-debate new --max-iterations`. Entier de 5 à 9999 ; une valeur illisible (non entière, inférieure à 5,
   zéro initial, vide) est une erreur, jamais le défaut : code 1 et raison sur stderr, `aic.sh dev`
   l'affiche (« ATTENTION ») sans bloquer l'orientation. Si le chemin débat `risky` est ensuite choisi, le run
-  se replie sur la revue adverse avec des triples qualifiés ; une sélection `legacy` exige d’abord la table explicite du niveau via `--for-adverse`. Aucune commande `new` n'est lancée avec un plafond illisible.
+  se replie sur la revue adverse avec des triples qualifiés ; des anciennes clés sans table explicite sont refusées dès la sonde (2026-10-09). Aucune commande `new` n'est lancée avec un plafond illisible.
 - **Débat tour par tour.** `run` ne s'arrête pas de lui-même au renvoi du juge (`lib/ai_debate/runtime.py`,
   boucle d'`execute_run`) : il lancerait le tour producteur, en lecture seule, incapable de corriger. L'étape
   5.3 joue donc un tour par `run --max-turns 1`, lit `status --json` après chacun et s'arrête au renvoi du
@@ -338,7 +343,7 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
 
 ## Contrats
 
-- Préconditions de `Exécution : aic-dev` : fiche stricte, un seul scope, VCS git avec PR possible et au moins un candidat vert. Avec cockpit compatible et clés historiques, la sonde utilise `run --probe-only`; sinon elle appelle directement les candidats de `debate.review_<niveau>` en lecture seule. Aucun candidat, ou arguments historiques opaques sans cockpit compatible ni table explicite, donne le cas D avec remédiation.
+- Préconditions de `Exécution : aic-dev` : fiche stricte, un seul scope, VCS git avec PR possible et au moins un candidat vert. Avec cockpit compatible, la sonde utilise `run --probe-only` sur les candidats de `debate.review_<niveau>` ; sinon elle les appelle directement en lecture seule. Aucun candidat, ou anciennes clés opaques sans table explicite (avec ou sans cockpit, depuis le 2026-10-09), donne le code 40 avec remédiation dès la précondition.
 - Dossier de décision (cas D) : fichier `<repo>.worktrees/aic-<scope>-<id>.run.d/decision-requise.md` (hors du
   dépôt) portant la date, l'étape et le motif, la base figée (SHA de la branche d'intégration au départ), l'enjeu,
   les options et leurs conséquences, une recommandation, **une seule question**, les liens (discussion du
@@ -410,6 +415,7 @@ Décisions du lead, appliquées à `dev.md` et à l'outillage :
 - Correctifs P1 du 2026-10-06 : `test-adverse-review.sh` couvre reviewer initial, adverse absent, panne après invocation, rappel auteur avec son modèle/effort et preuve `risky` non croisée ; `test-aic-dev-debate-loop.sh` refuse statut inchangé, compteur seul et identifiant seul, mais accepte une issue terminale valide après un code `run` non nul.
 - Correctifs P2 du 2026-10-06 : `test-aic-dev-debate-loop.sh` couvre parent d'état absent, refus d'écriture avant tour et échec d'écriture après tour ; `test-aic-dev-export-evidence.sh` couvre destination ignorée, entrée présente seulement dans l'index et échec du second `git add` avec statut et index complets restaurés ; `test-aic-dev-probe.sh` prouve qu'un cockpit incompatible ne reçoit pas `run 0000` et que la CLI directe doublée est utilisée ; `test-debate-config.sh` garde l'orientation proposable ; `test-aic-dev-workflow-contract.sh` couvre les deux sorties `risky` jusqu'à l'export.
 - Sonde sans cockpit : `test-aic-dev-probe.sh` couvre Codex direct, un premier modèle `not supported`, le second candidat retenu et aucun candidat en code 40 ; `test-debate-config.sh` couvre la proposition et le rappel sans cockpit ; `test-check-review-evidence.sh` accepte une preuve `risky` adverse seulement avec `crossed: yes` ou la mention « revue non croisée ».
+- Correctif du 2026-10-09 : `test-aic-dev-export-evidence.sh` exporte une preuve produite par `adverse-review.sh` avec l'empreinte réelle de `delta-fingerprint.sh --staged`, accepte l'hexadécimal nu et refuse un autre préfixe ; `test-aic-dev-probe.sh` refuse les anciennes clés aux trois niveaux avec et sans `--for-adverse`, et vérifie bout en bout précondition puis `--for-adverse` ; `test-aic-dev-debate-loop.sh` refuse `legacy` sur les quatre options ; `test-debate-config.sh` couvre le refus et les tables manquantes nommées par `aic.sh dev` ; `test-adverse-review.sh` couvre l'arrêt `modele-auteur-absent` (panne et binaire absent) et l'en-tête `model:`/`effort:` ; `test-check-review-evidence.sh` tolère ces champs.
 - Dogfood : un run réel d'`aic-dev` sur une fiche témoin d'`ai_debate`, jusqu'à la PR.
 
 ## Droits / accès
@@ -452,6 +458,7 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 
 ## Historique / décisions
 
+- 2026-10-09 : trois défauts de revue corrigés : empreinte `sha256:<hex>` acceptée à l'export, anciennes clés refusées dès la précondition (sélection `legacy` supprimée, MIGRATION mise à jour), repli auteur sans modèle qualifié arrêté et modèle/effort portés par la preuve. Dépôt dogfood configuré avec `debate.review_<niveau>`.
 - 2026-10-06 : correction des quatre P2 de cohérence : état de boucle vérifié et erreurs propagées, export preuve/discussion atomique vis-à-vis des fichiers et de l'index, orientation indépendante du cockpit, sorties et ronde `risky` distinguées entre débat et revue adverse. HANDOFF vers `core/aic-surface-canonical` autorisé par le go utilisateur.
 - 2026-10-06 : correction des deux P1 de cohérence post-revue : options auteur séparées pour tous les replis et double preuve `iteration` + `last_turn_id` avant tout renvoi. HANDOFF vers `core/aic-review-adverse-ai` autorisé par le go utilisateur.
 - 2026-10-06 : décision 19 du cadrage bob-cadrage appliquée : un répondant

@@ -6,7 +6,7 @@ Lire cette annexe seulement quand `dev.md` route ici : débat `risky`, ronde de 
 
 Le fichier `<repo>.worktrees/aic-<scope>-<id>.run`, hors dépôt, porte une ligne `clé=valeur` : `step`, `round` (`0`, puis `1` dès que la ronde est engagée), `discussion`, `deposit_before_turn`, `fingerprint` (delta déjà déposé), `pending_fingerprint` (delta corrigé pas encore déposé), `prev_outcome` (issue avant le dernier tour), `base`, `level`, `conventions`. Le dossier voisin `.run.d/` reçoit `decision-requise.md` et `blocked`; le worklog garde seulement les étapes abouties.
 
-Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Les tables `debate.review_<niveau>` ordonnent `agent|modèle|effort`. Si la table du niveau manque et que les arguments historiques existent, seul un cockpit compatible peut les utiliser. Sans lui, la sonde refuse en code 40 et demande `debate.review_<niveau>` : ces arguments opaques ne sont jamais interprétés ni remplacés par les défauts. Avant toute revue adverse, une sélection `legacy` est resondée avec `aic-dev-probe.sh --for-adverse` : cette option exige la table explicite du niveau, rend 40 avec sa remédiation si elle manque et interdit la substitution par le modèle par défaut. Cela couvre grille ou plafond invalides et perte d’un fournisseur après un débat. La sonde choisit le premier candidat qui répond, conserve la cause des refus et inventorie le premier modèle disponible de chaque fournisseur. Un seul suffit ; le second ne conditionne jamais le run.
+Le cockpit s'exécute depuis sa propre racine. Un chemin configuré relatif part de la racine du dépôt ; `~` est développé. Les tables `debate.review_<niveau>` ordonnent `agent|modèle|effort`. Si la table du niveau manque et que les arguments historiques existent, la sonde refuse en code 40 dès la précondition, avec ou sans cockpit, et demande `debate.review_<niveau>` : ces arguments opaques ne qualifient aucun modèle pour la revue adverse et ne sont jamais interprétés ni remplacés par les défauts. `--for-adverse` reste accepté et équivaut ; il n'existe plus de sélection `legacy`. Cela couvre grille ou plafond invalides et perte d’un fournisseur après un débat. La sonde choisit le premier candidat qui répond, conserve la cause des refus et inventorie le premier modèle disponible de chaque fournisseur. Un seul suffit ; le second ne conditionne jamais le run.
 
 ## Débat `risky`
 
@@ -40,7 +40,7 @@ bash .ai/scripts/aic-dev-debate-loop.sh \
   --status-file="$TMP/status.json"
 ```
 
-Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde. Le script relève le statut avant et après `run` : un tour n'a progressé que si `iteration` augmente **et** si `last_turn_id` change ; un seul marqueur ne suffit pas. Une issue non terminale sans cette double preuve est une erreur, jamais un renvoi. L'issue terminale vient toujours du statut, même si `run` rend un code non nul. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf en lui passant son propre `--author-model/--author-effort` issu de `available=` ; preuve et PR portent « revue non croisée ».
+Pour une reprise ou une ronde, ajouter `--first-agent="$FIRST_AGENT" --first-prev="$FIRST_PREV"`. Passer aussi les `--codex-model/--codex-effort` et `--claude-model/--claude-effort` annoncés par la sonde ; ce sont toujours des valeurs qualifiées, et la boucle refuse `legacy` en code 2. Le script relève le statut avant et après `run` : un tour n'a progressé que si `iteration` augmente **et** si `last_turn_id` change ; un seul marqueur ne suffit pas. Une issue non terminale sans cette double preuve est une erreur, jamais un renvoi. L'issue terminale vient toujours du statut, même si `run` rend un code non nul. Si un seul fournisseur reste disponible avant ou pendant le débat, arrêter la discussion et lancer `adverse-review.sh` avec cet agent dans un contexte neuf en lui passant son propre `--author-model/--author-effort` issu de `available=` ; preuve et PR portent « revue non croisée ».
 
 Après la boucle, exiger `.contract == 1` et lire seulement `.outcome` :
 
@@ -183,7 +183,7 @@ Cette table est la preuve durable qu'aucune règle du `dev.md` de 341 lignes n'a
 | Ronde de correction : refus, second renvoi, plafond | annexe « Ronde de correction » |
 | Correction après clôture : nouvelle discussion/passe, niveau plancher | annexe « Ronde de correction » |
 | Étape 7.2 : preuve d'abord hors dépôt, champs et corps littéral | `dev.md` étape 7.2 |
-| Étape 7.2 : scan, copie nommée et indexation ; discussion complète seulement après débat | `aic-dev-export-evidence.sh` |
+| Étape 7.2 : scan, copie nommée et indexation ; discussion complète seulement après débat ; `--fingerprint` = sortie de `delta-fingerprint.sh` (`sha256:<hex>`) | `aic-dev-export-evidence.sh` |
 | Étape 8 : liste fermée des cas D | annexe « Cas D » |
 | Étape 8 : aucun changement dépôt, dossier et blocked hors dépôt | annexe « Cas D » |
 | Étape 8 : contenu de décision, une question, discussion garée | annexe « Cas D » |

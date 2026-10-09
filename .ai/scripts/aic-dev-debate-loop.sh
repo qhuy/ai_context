@@ -32,6 +32,14 @@ done
 }
 [[ -z "$first_agent" || "$first_agent" =~ ^(claude|codex)$ ]] || { echo "aic-dev-debate-loop.sh : --first-agent invalide" >&2; exit 2; }
 [[ -z "$first_prev" || "$first_prev" =~ ^(in_progress|awaiting_judge)$ ]] || { echo "aic-dev-debate-loop.sh : --first-prev invalide" >&2; exit 2; }
+# `legacy` désignait les anciennes clés opaques ; la sonde ne l'annonce plus
+# (refus en code 40 sans debate.review_<niveau>). Le modèle et l'effort sont
+# refusés de la même façon, avant tout appel : jamais `-m legacy`.
+for value in "$codex_model" "$codex_effort" "$claude_model" "$claude_effort"; do
+  [[ "$value" != legacy ]] || {
+    echo "aic-dev-debate-loop.sh : valeur legacy refusée ; configurer debate.review_<niveau> et transmettre le triple qualifié annoncé par aic-dev-probe.sh" >&2; exit 2;
+  }
+done
 for effort in "$codex_effort" "$claude_effort"; do
   [[ "$effort" =~ ^(none|low|medium|high|xhigh|max|ultra)$ ]] || { echo "aic-dev-debate-loop.sh : effort invalide '$effort'" >&2; exit 2; }
 done

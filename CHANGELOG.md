@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **aic-dev : export de preuve, anciennes clés, repli auteur (workflow/aic-dev-skill).**
+  `aic-dev-export-evidence.sh` accepte l'empreinte réelle `sha256:<hex>` de
+  `delta-fingerprint.sh` (hexadécimal nu normalisé) et lit toute la valeur
+  `delta:` de la preuve. Les anciennes clés `debate.codex_args/claude_args` sans
+  `debate.review_<niveau>` sont refusées dès la sonde (code 40) et signalées par
+  `aic.sh dev`, au lieu d'un cas D après l'implémentation ; la boucle de débat
+  refuse toute valeur `legacy`. `adverse-review.sh` appelé avec `--model` refuse
+  de replier vers l'auteur sans `--author-model` (`reason=modele-auteur-absent`)
+  et la preuve porte `model:` et `effort:`. Action requise : voir MIGRATION.md.
+
 ## [1.12.1] — 2026-10-06
 
 > **PATCH.** `aic-dev` ne dépend plus du cockpit AI Debate : sans lui, la sonde appelle directement les CLI et la

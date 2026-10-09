@@ -4,6 +4,34 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## Prochaine version (non publiée) — anciennes clés de débat refusées par aic-dev
+
+**Action requise** si ton `.ai/project/config.yml` ne pose que
+`debate.codex_args` et/ou `debate.claude_args` : ces arguments opaques ne
+qualifient aucun modèle pour la revue adverse, étape obligatoire de tout run.
+`aic-dev-probe.sh` refuse désormais ces niveaux en code 40 dès la précondition
+(avant, la précondition passait et le run s'arrêtait en cas D après
+l'implémentation), et `aic.sh dev` propose `en session` en nommant les tables
+manquantes. Ajoute, pour chaque niveau, une liste `agent|modèle|effort` avec des
+modèles acceptés par ton compte :
+
+```yaml
+debate:
+  review_trivial:
+    - codex|<modèle>|low
+  review_standard:
+    - codex|<modèle>|medium
+  review_risky:
+    - codex|<modèle>|high
+```
+
+Les anciennes clés peuvent rester : le cockpit les reçoit toujours pour un
+fournisseur sans modèle qualifié. `aic-dev-debate-loop.sh` refuse toute valeur
+`legacy` (code 2) et `adverse-review.sh`, appelé avec `--model`, refuse de
+replier vers l'auteur sans `--author-model` (`reason=modele-auteur-absent`) ;
+l'appel historique sans `--model` est inchangé. Les preuves de revue adverse
+portent deux champs de plus, `model:` et `effort:`.
+
 ## v1.12.0 → v1.12.1 — aic-dev sans cockpit
 
 `debate.cockpit_path` devient optionnel pour tous les niveaux de revue. Aucune
@@ -14,19 +42,19 @@ migration de configuration n'est requise : si le cockpit est absent ou si
 fournisseur dans un contexte neuf avec la mention « revue non croisée ».
 
 Les projets qui configurent un cockpit compatible gardent le débat AI Debate
-pour `risky` quand Claude et Codex répondent. Les anciennes clés
-`debate.codex_args` et `debate.claude_args` restent réservées au chemin cockpit ;
-sans cockpit, les listes `debate.review_<niveau>` ou leurs valeurs par défaut
-pilotent l'appel direct.
+pour `risky` quand Claude et Codex répondent. Sans cockpit, les listes
+`debate.review_<niveau>` ou leurs valeurs par défaut pilotent l'appel direct.
+Les anciennes clés `debate.codex_args` et `debate.claude_args` seules ne
+suffisent plus à aic-dev : voir la section précédente.
 
 ## v1.11.0 → v1.12.0 — aic-dev à un agent
 
 Le développement autonome ne dépend plus de deux fournisseurs. Ajouter, si
 besoin, des listes `debate.review_trivial`, `debate.review_standard` et
 `debate.review_risky` au format `agent|modèle|effort` ; un utilisateur mono-
-fournisseur ne garde que ses lignes. Sans liste, les anciennes clés
-`debate.codex_args` / `debate.claude_args` restent compatibles et une seule
-réponse suffit. `--degraded-review=allow` n'est plus nécessaire et n'est pas
+fournisseur ne garde que ses lignes. Une seule réponse suffit. Les anciennes
+clés `debate.codex_args` / `debate.claude_args` sans liste ne sont plus
+acceptées par aic-dev (voir la première section). `--degraded-review=allow` n'est plus nécessaire et n'est pas
 accepté : retirer cette option des wrappers locaux. Le repli à un seul agent
 est désormais le comportement normal, signalé « revue non croisée ».
 

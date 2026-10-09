@@ -797,13 +797,19 @@ _dev_args_label() {
   fi
 }
 
-_dev_review_candidates_label() {
-  local level="$1" key="review_$1" rows
-  if ! project_config_has debate "$key" "" "$repo_root" && {
+# Anciennes clés seules pour ce niveau : aic-dev-probe.sh les refuse en code 40
+# (aucun modèle qualifié pour la revue adverse).
+_dev_review_level_legacy_only() {
+  ! project_config_has debate "review_$1" "" "$repo_root" && {
     project_config_has debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$repo_root" ||
     project_config_has debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$repo_root";
-  }; then
-    printf 'compatibilité : debate.codex_args / debate.claude_args'
+  }
+}
+
+_dev_review_candidates_label() {
+  local level="$1" key="review_$1" rows
+  if _dev_review_level_legacy_only "$level"; then
+    printf 'ATTENTION : anciennes clés seules, refusées par la sonde (code 40) ; configurer debate.%s' "$key"
     return 0
   fi
   rows="$(debate_review_candidates "$level" "$repo_root")"
@@ -900,6 +906,18 @@ run_dev() (
   else
     baseline_line="ATTENTION : check-baseline-regression.sh introuvable"
     reason="${reason:-non-régression non vérifiable, script absent}"
+  fi
+
+  # Anciennes clés sans liste explicite : la sonde refuserait ces niveaux, et la
+  # revue adverse n'aurait aucun modèle qualifié. Le dire avant toute proposition.
+  local legacy_missing="" legacy_level
+  for legacy_level in trivial standard risky; do
+    if _dev_review_level_legacy_only "$legacy_level"; then
+      legacy_missing="${legacy_missing:+$legacy_missing }debate.review_$legacy_level"
+    fi
+  done
+  if [[ -n "$legacy_missing" ]]; then
+    reason="${reason:-anciennes clés debate.codex_args/claude_args sans debate.review_<niveau> : configurer $legacy_missing}"
   fi
 
   if [[ -n "$pr_cmd" ]]; then

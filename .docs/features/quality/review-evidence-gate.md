@@ -179,7 +179,8 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
 - En-tête de preuve (en tête du fichier, entre deux lignes `---`, une clé par ligne) :
   `delta: sha256:…`, `base: <ref ou vide>`, `head: <ref ou vide>`, `reviewer: codex|claude|debate`,
   `verdict: go|go avec réserves|blocked`, `source: adverse-review|ai-debate <id>|session`,
-  `mode: uncommitted|staged|range` (informatif). Les six premiers champs sont exigés.
+  `mode: uncommitted|staged|range` (informatif). Les six premiers champs sont exigés. `crossed:`, `model:` et
+  `effort:` (écrits par `adverse-review.sh`, les deux derniers depuis le 2026-10-09) sont informatifs et tolérés.
 - `check-review-evidence.sh [<scope/id>] [--staged | --base=<ref> --head=<ref>] [--require-delta] [--warn]` : première
   ligne `REVIEW_EVIDENCE: ok file=… reviewer=… verdict=…` | `ok reason=delta-vide` |
   `missing reason=aucune-preuve|delta-vide-interdit` | `stale latest=…` | `blocked file=…` |

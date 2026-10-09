@@ -143,4 +143,17 @@ rc=0
 rc=0
 (cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-debate-loop.sh" --discussion=--option --author=claude --state-file="$tmp/state" >/dev/null 2>&1) || rc=$?
 [[ "$rc" -eq 2 ]]
+
+# `legacy` n'est jamais un modèle ni un effort transmissible : la sonde ne
+# l'annonce plus et la boucle le refuse de la même façon pour le modèle et
+# l'effort, avant tout appel au cockpit (jamais `-m legacy`).
+for legacy_arg in --codex-model=legacy --codex-effort=legacy --claude-model=legacy --claude-effort=legacy; do
+  : > "$tmp/cockpit/calls.log"
+  rc=0
+  err="$(cd "$tmp/project" && bash "$source_root/.ai/scripts/aic-dev-debate-loop.sh" --discussion=0042 --author=claude \
+    --state-file="$tmp/state" "$legacy_arg" 2>&1 >/dev/null)" || rc=$?
+  [[ "$rc" -eq 2 ]] || { echo "FAIL: $legacy_arg accepté (rc=$rc)" >&2; exit 1; }
+  grep -qF 'configurer debate.review_' <<<"$err" || { echo "FAIL: $legacy_arg sans remédiation : $err" >&2; exit 1; }
+  [[ ! -s "$tmp/cockpit/calls.log" ]] || { echo "FAIL: cockpit appelé avec $legacy_arg" >&2; exit 1; }
+done
 echo "PASS: aic-dev-debate-loop"
