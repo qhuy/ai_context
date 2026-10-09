@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-10-09
+
+> **MINOR.** `aic-dev` refuse dès la précondition une configuration qui ne pose que les anciennes clés
+> `debate.codex_args` / `debate.claude_args`, exporte enfin les preuves au format réel et n'appelle plus le modèle
+> par défaut d'une CLI en repli. **Action requise** pour ces configurations : voir MIGRATION.md.
+
 ### Corrigé
 
+- **aic-dev : reprise, export et replis fiabilisés (PR #17, workflow/aic-dev-skill).** Un cockpit au contrat
+  incompatible n'est plus utilisé ; `aic.sh dev` ne refuse plus un run pour un cockpit facultatif mal configuré ;
+  `adverse-review.sh` accepte `--author-model` / `--author-effort` pour le repli vers l'auteur ; la boucle de débat
+  signale ses erreurs d'écriture d'état et s'arrête sur un tour qui n'avance pas ; l'export de preuve refuse une
+  collision de fichier et une destination ignorée par git.
 - **aic-dev : export de preuve, anciennes clés, repli auteur (workflow/aic-dev-skill).**
   `aic-dev-export-evidence.sh` accepte l'empreinte réelle `sha256:<hex>` de
   `delta-fingerprint.sh` (hexadécimal nu normalisé) et lit toute la valeur

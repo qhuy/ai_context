@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## Prochaine version (non publiée) — anciennes clés de débat refusées par aic-dev
+## v1.12.1 → v1.13.0 — anciennes clés de débat refusées par aic-dev
 
 **Action requise** si ton `.ai/project/config.yml` ne pose que
 `debate.codex_args` et/ou `debate.claude_args` : ces arguments opaques ne

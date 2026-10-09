@@ -342,3 +342,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Scope primaire workflow conservé. Impact documentaire B : journal seulement ; aucun code, contrat ni modèle distribué ne change. La preuve formelle reste celle de l’empreinte globale `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
 - Avant intégration : base distante `8f30ada`, code publié `bffcb39`, dossier propre. Les checks de livraison et de non-régression sont revalidés sur le commit de décision avant la fusion. Le commit réel de fusion et son état seront vérifiés sur GitHub et origin/main.
 - La fusion suit le mécanisme normal de GitHub, sans changement de protection, sans statut de contrôle fabriqué, sans force. Aucun tag, aucune version ni mise à jour de dépôt consommateur n’est demandé par cette instruction. Le contrôle GitHub indisponible demeure une limite de validation consignée, sans empêcher l’intégration explicitement arbitrée.
+
+## 2026-10-09 — release v1.13.0
+
+- Entrée CHANGELOG `[1.13.0]` (MINOR) : PR #17 (reprise, export et replis fiabilisés) et PR #18 (empreinte `sha256:` à l'export, anciennes clés refusées dès la précondition, repli auteur sans modèle par défaut). Action requise documentée dans MIGRATION.md `v1.12.1 → v1.13.0`. Fusion de la PR #18 sur instruction explicite de Huy (« go »), CI GitHub indisponible (facturation), suite locale verte.
