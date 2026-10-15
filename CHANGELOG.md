@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-10-15
+
+> **MINOR.** L'auto-progression ne fait plus passer une fiche de `spec` à `implement` sur un commit de documentation
+> seule, quel que soit `docs_root`. Nouvelle option `progress.auto_transitions.docs_count_as_edit` pour revenir à
+> l'ancien comportement. Aucune action requise ; voir MIGRATION.md.
+
 ### Modifié
 
 - **Auto-progression : la documentation ne fait plus passer une fiche en `implement` par défaut

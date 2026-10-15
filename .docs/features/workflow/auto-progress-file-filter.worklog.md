@@ -152,3 +152,17 @@
 - next : revue de la PR, puis re-clôture par `feature-done.md` avec preuve de revue.
 - Revue adverse Codex n°1 (base main) : verdict go, un constat mineur — le CHANGELOG ne disait pas qu'avec `docs_root: docs` les fichiers du dossier des fiches ne sont plus journalisés. Corrigé : phrase au CHANGELOG et ligne d'historique dans `workflow/auto-worklog`.
 - Revue adverse n°2 (Codex indisponible, repli Claude non croisé) : verdict go, deux constats mineurs corrigés — fiche alignée sur le nouveau critère (Périmètre, Comportement attendu étape 2, Validation à 61 cas avec cas 12 et E2E W/X) ; appel unique à `read_config` dans `is_implementation_edit`.
+- Entrée « Modifié » ajoutée au CHANGELOG à la demande de Huy (en plus de « Corrigé ») ; revue adverse n°4 : go, preuve `review/2026-10-15-9b49a76a.md`. PR #19 fusionnée dans `main` (avance rapide, 96e89b3).
+
+## 2026-10-15 — DONE (re-clôture, retour status: done)
+
+### Evidence
+- Tests : `bash tests/unit/test-auto-progress-filter.sh` ✅ (61 cas) ; `bash tests/run-unit-tests.sh` ✅ (87/87) ; `bash .ai/scripts/aic-release.sh` ✅
+- Doc et structure : `check-feature-docs.sh --strict workflow/auto-progress-file-filter` ✅ ; `check-dogfood-drift.sh` ✅ ; `check-features.sh --no-write` ✅
+- Revue : `check-review-evidence.sh workflow/auto-progress-file-filter --base=main --head=HEAD` ✅ avant fusion (Codex go au premier tour, puis Claude non croisé, go)
+
+### Résumé livré
+- Dossier des fiches lu depuis `docs_root` ; documentation sous `docs_root` exclue de la transition `spec → implement`, opt-out `progress.auto_transitions.docs_count_as_edit`. Livré en v1.14.0.
+
+### Commit suggéré
+`chore(release): v1.14.0`

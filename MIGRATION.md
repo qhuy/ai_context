@@ -4,6 +4,25 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.13.0 → v1.14.0 — la documentation seule ne fait plus avancer une fiche
+
+Aucune action requise. Après la mise à jour, modifier un fichier sous
+`docs_root` (par exemple `docs/reference/…` ou `.docs/reference/…`) ne fait plus
+passer une fiche de `spec` à `implement`, ni au commit ni en fin de tour. Les
+fichiers du dossier des fiches (`<docs_root>/features/**` : fiches, worklogs,
+checkpoints, annexes) sont ignorés quel que soit `docs_root` ; avant, seul
+`.docs/features/**` l'était. Si un document sous `docs_root` est le vrai
+livrable d'une fiche dans ton dépôt, rétablis l'ancien comportement dans
+`.ai/config.yml` :
+
+```yaml
+progress:
+  auto_transitions:
+    docs_count_as_edit: true
+```
+
+Contournement pour une version antérieure : `AI_CONTEXT_AUTO_PROGRESS_FILTER_EXT=".md" git commit …`.
+
 ## v1.12.1 → v1.13.0 — anciennes clés de débat refusées par aic-dev
 
 **Action requise** si ton `.ai/project/config.yml` ne pose que

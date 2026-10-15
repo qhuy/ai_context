@@ -2,7 +2,7 @@
 id: auto-progress-file-filter
 scope: workflow
 title: Filtrer la transition spec→implement par type de fichier édité
-status: active
+status: done
 depends_on:
   - core/aic-shell-frontmatter-scalar
 touches:
@@ -40,10 +40,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "réouverture 2026-10-15 : dossier des fiches lu depuis docs_root + documentation sous docs_root exclue de la transition (is_implementation_edit, opt-out docs_count_as_edit) ; 61 cas tests PASS"
+  phase: done
+  step: "dossier des fiches lu depuis docs_root + documentation sous docs_root exclue de la transition (is_implementation_edit, opt-out docs_count_as_edit) ; 61 cas tests PASS ; livré en v1.14.0 (PR #19)"
   blockers: []
-  resume_hint: "revue de la PR, puis re-clôture par feature-done.md avec preuve de revue du delta"
+  resume_hint: "aucune action immédiate"
   updated: 2026-10-15
 type: feature
 ---
@@ -183,7 +183,7 @@ Plus :
 
 ## Historique / décisions
 
-- 2026-10-15 : **reprise (réouverture)** — deux défauts relevés sur ticketing.apps (`docs_root: docs`) : deux commits de documentation seule ont fait passer une fiche de `spec` à `implement`. (1) Bogue : l'exclusion du dossier des fiches était codée en dur sur `.docs/features/*`, donc un checkpoint sous `docs/features/<scope>/<id>/` comptait comme du code ; corrigé dans `is_structural_feature_edit` via `AI_CONTEXT_FEATURES_DIR`. (2) Conception : la documentation sous `docs_root` comptait comme un début d'implémentation ; exclue de la transition par `is_implementation_edit`, opt-out `progress.auto_transitions.docs_count_as_edit`. Tests : cas 12 (helpers, `docs_root=docs`, opt-out) et E2E W/X ; suite à 61 cas.
+- 2026-10-15 : **reprise (réouverture puis re-clôture, v1.14.0, PR #19)** — deux défauts relevés sur ticketing.apps (`docs_root: docs`) : deux commits de documentation seule ont fait passer une fiche de `spec` à `implement`. (1) Bogue : l'exclusion du dossier des fiches était codée en dur sur `.docs/features/*`, donc un checkpoint sous `docs/features/<scope>/<id>/` comptait comme du code ; corrigé dans `is_structural_feature_edit` via `AI_CONTEXT_FEATURES_DIR`. (2) Conception : la documentation sous `docs_root` comptait comme un début d'implémentation ; exclue de la transition par `is_implementation_edit`, opt-out `progress.auto_transitions.docs_count_as_edit`. Tests : cas 12 (helpers, `docs_root=docs`, opt-out) et E2E W/X ; suite à 61 cas.
 - 2026-09-23 : **reprise (réouverture puis re-clôture) — `aic-undo.sh` rattaché à cette fiche** (`touches:` + miroir + test). Le script d'annulation portait le même bug d'awk que celui corrigé dans `auto-progress.sh` (réactivation du mode frontmatter au troisième `---`) et remplaçait la fiche sans contrôler la génération : borné au premier bloc, intégrité du temporaire (rc awk, non-vacuité, nombre de lignes) avant `mv`, sortie 1 et fiche intacte sinon. Propriétaire choisi parce qu'il annule les transitions produites par `auto-progress.sh` ; aucun autre fiche ne le déclarait en `touches:`.
 - 2026-09-22 : **reprise (réouverture puis re-clôture)** — garde de scellement et source de vérité dans `auto-progress.sh`. Origine : revues adverses Codex n°1 à n°3 du lot `workflow/auto-worklog` (HANDOFF core → workflow). D-H2 : garde `status` ∉ {`draft`, `active`} avant le test de phase (le schéma laisse `status`/`phase` indépendants). D-H4 : phase et statut lus dans la fiche (capacité `aic-shell/feature-frontmatter-scalar`), snapshot `/aic undo` sur l'état réel, historique et worklog écrits seulement après vérification, bornée au frontmatter du fichier temporaire, que `spec` (nu, quoté ou commenté) a été remplacé, puis `mv` contrôlé. Tests : E2E F à V, suite à 45 cas. Contrat porté par cette fiche (propriétaire direct du script), `workflow/auto-worklog` renvoie ici. Revue n°4 (2026-09-23) : normalisation sensible aux guillemets côté capacité (E2E L : `phase: "spec # TODO"` → rien), signature `cksum` de la fiche vérifiée avant `mv`, limite concurrente documentée. Revue n°5 : E2E M (`status: "active" junk` reste brut, rien n'est écrit), code retour compté dans chaque cas E2E. Revue n°6 : clé `status`/`phase` présente mais vide jamais repliée sur l'index (E2E N/O), `updated` aligné sur la date du DONE. Revue n°7 : l'awk du patch ne repasse plus en mode frontmatter au troisième `---` (bug préexistant, même motif à corriger dans `aic-undo.sh:95`, hors lot) ; signature `cksum` prise avant les lectures de statut et de phase (E2E P). Revue n°8 : clé `status` ou `phase` dupliquée ⇒ `!ambiguous`, jamais éligible (E2E Q/R). Revue n°9 : bloc `progress:` dupliqué compté même si `phase` n'apparaît qu'une fois (E2E S). Revue n°10 : état des clés par code retour, fiche illisible ou sans frontmatter jamais repliée sur l'index (E2E T), plus de sentinelle dans la valeur. Revue n°11 : graphie non canonique ou frontmatter non refermé ⇒ état 2, jamais éligible (E2E U). Revue n°13 : code retour d'`awk`, non-vacuité et égalité du nombre de lignes du temporaire vérifiés avant toute inspection et tout `mv` (E2E V).
 - 2026-05-06 : création en draft suite au cross-check Claude/Codex (4 rounds) sur `workflow/intentional-skills`. Bug de signal identifié : `progress.phase` devient bruyant car bumpé sur n'importe quelle édition. Fix : filtre déterministe par `touches:` direct + extension structurelle. Indépendant des autres fiches Phase 2 (peut être livré sans #1, #2, #3) mais devient calibré après matcher correct.
