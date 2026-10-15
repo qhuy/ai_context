@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **Auto-progression : la documentation ne fait plus passer une fiche en `implement` par défaut
+  (workflow/auto-progress-file-filter).** Dans tous les dépôts, y compris ceux dont la documentation est sous `.docs`,
+  modifier un fichier sous `docs_root` ne fait plus passer une fiche de `spec` à `implement`. Pour retrouver l'ancien
+  comportement, par exemple quand un document est le livrable de la fiche, ajouter
+  `progress.auto_transitions.docs_count_as_edit: true` dans `.ai/config.yml`.
+
 ### Corrigé
 
 - **Auto-progression : la documentation seule ne fait plus passer une fiche en `implement`
