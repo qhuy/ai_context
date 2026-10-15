@@ -13,6 +13,9 @@
 #   5. touches_shared: seul → no-bump (helper agnostique : caller filtre)
 #   6. feature sans touches: → no-bump (en pratique, pas dans trace)
 #   7. override env d'extensions exclues
+#   8. docs_root=docs : dossier des fiches (checkpoint inclus) et
+#      documentation sous docs_root ne font pas passer en implement ;
+#      opt-out progress.auto_transitions.docs_count_as_edit (E2E W/X)
 #
 # Plus : tests directs sur is_structural_feature_edit isolément.
 
@@ -111,6 +114,64 @@ assert_not_structural ".docs avec ./ prefix exclu" "$FEAT" "./.docs/features/x.m
 # ─── Cas 11 : entrées vides → non-structurel (best-effort) ───
 assert_not_structural "feature_path vide" "" "src/foo.sh"
 assert_not_structural "file_path vide" "$FEAT" ""
+
+# ─── Cas 12 : docs_root ≠ .docs (dépôt généré avec docs_root=docs) ───
+# Régression ticketing.apps : le dossier des fiches était codé en dur sur
+# .docs/features, et la documentation sous docs_root comptait comme un début
+# d'implémentation.
+assert_implementation() {
+  local desc="$1" feat="$2" file="$3" cfg="${4:-}"
+  if is_implementation_edit "$feat" "$file" "$cfg"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    failures+=("IMPLÉMENTATION attendue : $desc — file='$file'")
+  fi
+}
+
+assert_not_implementation() {
+  local desc="$1" feat="$2" file="$3" cfg="${4:-}"
+  if is_implementation_edit "$feat" "$file" "$cfg"; then
+    fail=$((fail + 1))
+    failures+=("NON-IMPLÉMENTATION attendue : $desc — file='$file'")
+  else
+    pass=$((pass + 1))
+  fi
+}
+
+saved_docs_root="$AI_CONTEXT_DOCS_ROOT"
+saved_features_dir="$AI_CONTEXT_FEATURES_DIR"
+AI_CONTEXT_DOCS_ROOT="docs"
+AI_CONTEXT_FEATURES_DIR="docs/features"
+FEAT_DOCS="docs/features/front/order-entry.md"
+cfg_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'apf-cfg')
+printf 'progress:\n  auto_transitions:\n    docs_count_as_edit: false\n' > "$cfg_dir/off.yml"
+printf 'progress:\n  auto_transitions:\n    docs_count_as_edit: true\n' > "$cfg_dir/on.yml"
+
+assert_not_structural "docs_root=docs : fiche exclue" "$FEAT_DOCS" "docs/features/front/order-entry.md"
+assert_not_structural "docs_root=docs : checkpoint de fiche exclu" "$FEAT_DOCS" "docs/features/front/order-entry/checkpoint.md"
+assert_not_structural "docs_root=docs : .docs/features reste exclu (compat)" "$FEAT_DOCS" ".docs/features/front/x.md"
+assert_structural "docs_root=docs : référence sous docs_root reste tracée par le journal" "$FEAT_DOCS" "docs/reference/migration/order-entry.md"
+assert_not_implementation "docs_root=docs : checkpoint ne fait pas passer en implement" "$FEAT_DOCS" "docs/features/front/order-entry/checkpoint.md" "$cfg_dir/off.yml"
+assert_not_implementation "docs_root=docs : référence sous docs_root ne fait pas passer en implement" "$FEAT_DOCS" "docs/reference/migration/order-entry.md" "$cfg_dir/off.yml"
+assert_not_implementation "docs_root=docs : référence sans config (défaut false)" "$FEAT_DOCS" "./docs/reference/migration/order-entry.md" "$cfg_dir/absent.yml"
+assert_implementation "docs_root=docs : source = implémentation" "$FEAT_DOCS" "src/order-entry/page.ts" "$cfg_dir/off.yml"
+assert_implementation "docs_root=docs : docs hors docs_root/ (préfixe seul) = implémentation" "$FEAT_DOCS" "docsite/index.md" "$cfg_dir/off.yml"
+if command -v yq >/dev/null 2>&1; then
+  assert_implementation "opt-out docs_count_as_edit=true : référence redevient implémentation" "$FEAT_DOCS" "docs/reference/migration/order-entry.md" "$cfg_dir/on.yml"
+  assert_not_implementation "opt-out docs_count_as_edit=true : checkpoint reste exclu" "$FEAT_DOCS" "docs/features/front/order-entry/checkpoint.md" "$cfg_dir/on.yml"
+else
+  echo "SKIP: opt-out docs_count_as_edit (yq absent, read_config retombe sur le défaut)"
+fi
+
+AI_CONTEXT_DOCS_ROOT="$saved_docs_root"
+AI_CONTEXT_FEATURES_DIR="$saved_features_dir"
+
+# docs_root par défaut (.docs) : même règle, référence hors fiches exclue de la transition.
+assert_structural ".docs/reference reste tracé par le journal" "$FEAT" ".docs/reference/x.md"
+assert_not_implementation ".docs/reference ne fait pas passer en implement" "$FEAT" ".docs/reference/x.md" "$cfg_dir/off.yml"
+assert_implementation "README.md hors docs_root = implémentation" "$FEAT" "README.md" "$cfg_dir/off.yml"
+rm -rf "$cfg_dir"
 
 # ─── E2E : auto-progress.sh complet (Finding 2 Codex post-77d6d16) ───
 # Setup : tmp repo avec mini structure .ai/, fiche feature spec + index
@@ -935,6 +996,72 @@ else
   failures+=("cas E2E V : un awk défaillant a modifié la fiche, laissé un temporaire ou enregistré une transition")
 fi
 rm -rf "$tmp_v"
+
+# Cas E2E W/X : dépôt docs_root=docs, trace = checkpoint de fiche + référence
+# sous docs_root (régression ticketing.apps). W : défaut → aucune transition.
+# X : opt-out docs_count_as_edit=true → transition (yq requis).
+setup_docs_root_e2e() {
+  local d
+  d=$(setup_tmp_repo_e2e)
+  mkdir -p "$d/docs/features/front"
+  cat > "$d/docs/features/front/feat.md" <<'FEAT'
+---
+id: feat
+scope: front
+title: Test
+status: active
+touches:
+  - docs/reference/migration/feat.md
+  - docs/features/front/feat/checkpoint.md
+progress:
+  phase: spec
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: 2026-05-07
+---
+# Test
+FEAT
+  cat > "$d/.ai/.feature-index.json" <<'IDX'
+{"features":[{"scope":"front","id":"feat","path":"docs/features/front/feat.md","status":"active","touches":["docs/reference/migration/feat.md","docs/features/front/feat/checkpoint.md"],"progress":{"phase":"spec"}}]}
+IDX
+  {
+    printf '{"feature":"front/feat","file":"docs/reference/migration/feat.md","ts":"2026-05-07T00:00:00Z"}\n'
+    printf '{"feature":"front/feat","file":"docs/features/front/feat/checkpoint.md","ts":"2026-05-07T00:00:00Z"}\n'
+  } > "$d/.ai/.session-edits.flushed"
+  echo "$d"
+}
+
+tmp_w=$(setup_docs_root_e2e)
+(cd "$tmp_w" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_w=$?
+if [[ $rc_w -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E W : auto-progress.sh a rendu rc=$rc_w (contrat : 0 toujours)"); fi
+phase_after=$(grep '^  phase:' "$tmp_w/docs/features/front/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+if [[ "$phase_after" == "spec" && ! -s "$tmp_w/.ai/.progress-history.jsonl" ]]; then
+  pass=$((pass + 1))
+  echo "PASS: cas E2E W docs_root=docs, documentation seule → no-bump"
+else
+  fail=$((fail + 1))
+  failures+=("cas E2E W : documentation seule sous docs_root=docs, phase attendue=spec, obtenue=$phase_after")
+fi
+rm -rf "$tmp_w"
+
+if command -v yq >/dev/null 2>&1; then
+  tmp_x=$(setup_docs_root_e2e)
+  printf 'progress:\n  auto_transitions:\n    spec_to_implement: true\n    docs_count_as_edit: true\n' > "$tmp_x/.ai/config.yml"
+  (cd "$tmp_x" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_x=$?
+  if [[ $rc_x -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E X : auto-progress.sh a rendu rc=$rc_x (contrat : 0 toujours)"); fi
+  phase_after=$(grep '^  phase:' "$tmp_x/docs/features/front/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+  if [[ "$phase_after" == "implement" ]]; then
+    pass=$((pass + 1))
+    echo "PASS: cas E2E X opt-out docs_count_as_edit=true → référence sous docs_root fait passer en implement"
+  else
+    fail=$((fail + 1))
+    failures+=("cas E2E X : opt-out actif, phase attendue=implement, obtenue=$phase_after")
+  fi
+  rm -rf "$tmp_x"
+else
+  echo "SKIP: cas E2E X (yq absent)"
+fi
 
 total=$((pass + fail))
 echo "═══ test-auto-progress-filter ═══"

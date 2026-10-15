@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Auto-progression : la documentation seule ne fait plus passer une fiche en `implement`
+  (workflow/auto-progress-file-filter).** Dans un dépôt généré avec `docs_root: docs`, le filtre n'écartait que
+  `.docs/features/**` : un checkpoint ou une annexe sous `docs/features/<scope>/<id>/` comptait comme du code. Le
+  dossier des fiches est désormais lu depuis `docs_root` (`.docs/features/**` reste exclu par compatibilité). Toute
+  documentation sous `docs_root` est aussi écartée de la transition `spec → implement`, mais reste tracée dans le
+  worklog ; un dépôt dont la documentation est le livrable peut revenir à l'ancien comportement avec
+  `progress.auto_transitions.docs_count_as_edit: true` dans `.ai/config.yml`.
+
 ## [1.13.0] — 2026-10-09
 
 > **MINOR.** `aic-dev` refuse dès la précondition une configuration qui ne pose que les anciennes clés

@@ -7,8 +7,10 @@
 # V1 — heuristique conservatrice : SEULE la transition `spec → implement` est
 # appliquée. Critère :
 #   - feature en `progress.phase: spec`
-#   - au moins 1 fichier matché (hors la fiche feature elle-même et son worklog)
-#     a été édité dans la session
+#   - au moins 1 fichier matché a été édité dans la session, hors dossier des
+#     fiches (<docs_root>/features : fiche, worklog, checkpoint, annexes) et
+#     hors documentation sous docs_root (opt-out :
+#     progress.auto_transitions.docs_count_as_edit), cf. is_implementation_edit
 #
 # `implement → review` et `review → done` restent manuels (override via /aic),
 # pour éviter les faux positifs (le hook Stop ne sait pas si les tests ont été
@@ -103,8 +105,9 @@ while IFS= read -r key; do
   # Heuristique V1 : applique uniquement spec → implement
   [[ "$current_phase" != "spec" ]] && continue
 
-  # Vérifie qu'au moins 1 fichier édité est "structurel" pour la feature
-  # (filtre metadata/noise via is_structural_feature_edit, cf. workflow/
+  # Vérifie qu'au moins 1 fichier édité prouve un début d'implémentation
+  # (filtre metadata/noise via is_structural_feature_edit, puis documentation
+  # sous docs_root via is_implementation_edit, cf. workflow/
   # auto-progress-file-filter Phase 2 #4).
   scope="${key%%/*}"
   id="${key##*/}"
@@ -117,7 +120,7 @@ while IFS= read -r key; do
 
     # Revalidation Finding 1 Codex post-77d6d16 : la trace peut être stale
     # (index regénéré entre-temps, feature qui a perdu ce touches:). Avant
-    # d'appliquer is_structural_feature_edit, on revérifie via l'index
+    # d'appliquer is_implementation_edit, on revérifie via l'index
     # courant que edited_file matche encore un touches: direct de $key.
     matches_direct=0
     while IFS=$'\t' read -r m_scope m_id _; do
@@ -133,7 +136,7 @@ while IFS= read -r key; do
       continue
     fi
 
-    if is_structural_feature_edit "$feature_path" "$edited_file"; then
+    if is_implementation_edit "$feature_path" "$edited_file" "$config_file"; then
       has_real_edit=$((has_real_edit + 1))
     fi
   done < <(jq -rs --arg k "$key" '[.[] | select(.feature == $k) | .file] | unique | .[]' "$trace_file" 2>/dev/null)

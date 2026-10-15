@@ -55,9 +55,15 @@ progress:
   history_max_entries: 50
   auto_transitions:
     # spec → implement : déclenchée par auto-progress.sh quand ≥1 fichier
-    # hors la fiche/worklog est édité dans le tour. Repassez à false pour
-    # désactiver complètement l'auto-progression.
+    # couvert par `touches:` est édité dans le tour, hors dossier des fiches
+    # (<docs_root>/features) et hors documentation sous docs_root. Repassez à
+    # false pour désactiver complètement l'auto-progression.
     spec_to_implement: true
+    # Documentation sous docs_root (hors dossier des fiches) : par défaut, son
+    # édition ne fait pas passer une fiche en implement (un cadrage qui écrit
+    # sa référence n'a pas commencé le code). Passez à true si, dans ce dépôt,
+    # un document sous docs_root est le livrable d'implémentation.
+    docs_count_as_edit: false
 
 context:
   retrieval:

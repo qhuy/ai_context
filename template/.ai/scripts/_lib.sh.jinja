@@ -392,8 +392,10 @@ feature_index_is_fresh() {
 #   le caller doit avoir déjà filtré via features_matching_path (touches: direct).
 #
 #   Exclusions (édits non-structurels) :
-#     - tout fichier sous .docs/features/** (fiches feature, leurs worklogs)
-#     - tout *.worklog.md (worklog hors .docs aussi)
+#     - tout fichier sous le dossier des fiches, <docs_root>/features/**
+#       (AI_CONTEXT_FEATURES_DIR : fiches, worklogs, checkpoints et annexes),
+#       ainsi que .docs/features/** quel que soit docs_root (compatibilité)
+#     - tout *.worklog.md (worklog hors du dossier des fiches aussi)
 #     - .lock partout
 #     - .ai/.* fichiers cachés (logs/cache auto : .session-edits.log,
 #       .progress-history.jsonl, .context-relevance.jsonl, etc.)
@@ -403,7 +405,10 @@ feature_index_is_fresh() {
 #   liste de base ci-dessus (qui reste exclue par défaut).
 #
 #   Ne pas exclure .md globalement en v1 : un .md peut être le livrable
-#   réel d'une feature documentaire (cf. décision Codex round 1 #4).
+#   réel d'une feature documentaire (cf. décision Codex round 1 #4). Le reste
+#   de docs_root est écarté seulement pour la transition de phase, par
+#   is_implementation_edit ci-dessous : le journal automatique continue de
+#   tracer ces documents.
 is_structural_feature_edit() {
   local feature_path="$1"
   local file_path="$2"
@@ -420,6 +425,11 @@ is_structural_feature_edit() {
     .ai/.[!.]*|.ai/*/.[!.]*) return 1 ;;
   esac
 
+  # Dossier des fiches réellement configuré (docs_root peut valoir `docs`).
+  local features_dir="${AI_CONTEXT_FEATURES_DIR#./}"
+  features_dir="${features_dir%/}"
+  [[ -n "$features_dir" && "$file_path" == "$features_dir"/* ]] && return 1
+
   # Override env : extensions exclues additionnelles.
   if [[ -n "${AI_CONTEXT_AUTO_PROGRESS_FILTER_EXT:-}" ]]; then
     local IFS=','
@@ -433,6 +443,37 @@ is_structural_feature_edit() {
     done
   fi
 
+  return 0
+}
+
+# is_implementation_edit <feature_path> <file_path> [config_file]
+#   — retourne 0 si l'édit prouve un début d'implémentation, 1 sinon.
+#
+#   Critère de la transition spec → implement (auto-progress.sh) :
+#   is_structural_feature_edit, puis exclusion de tout fichier sous docs_root
+#   (AI_CONTEXT_DOCS_ROOT) : un cadrage qui écrit sa documentation de référence
+#   ne commence pas l'implémentation.
+#
+#   Opt-out : progress.auto_transitions.docs_count_as_edit: true dans
+#   .ai/config.yml (défaut false ; yq absent ⇒ défaut, sens sûr).
+is_implementation_edit() {
+  local feature_path="$1"
+  local file_path="$2"
+  local config_file="${3:-}"
+  is_structural_feature_edit "$feature_path" "$file_path" || return 1
+
+  file_path="${file_path#./}"
+  local docs_root="${AI_CONTEXT_DOCS_ROOT#./}"
+  docs_root="${docs_root%/}"
+  if [[ -n "$docs_root" && "$docs_root" != "." && "$file_path" == "$docs_root"/* ]]; then
+    local docs_count
+    if [[ -n "$config_file" ]]; then
+      docs_count="$(read_config 'progress.auto_transitions.docs_count_as_edit' 'false' "$config_file")"
+    else
+      docs_count="$(read_config 'progress.auto_transitions.docs_count_as_edit' 'false')"
+    fi
+    [[ "$docs_count" == "true" ]] || return 1
+  fi
   return 0
 }
 

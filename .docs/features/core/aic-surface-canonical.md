@@ -173,6 +173,7 @@ Aucune dependance frontmatter.
 
 ## Historique / décisions
 
+- 2026-10-15 (collatéral, `workflow/auto-progress-file-filter`) : `tests/unit/test-surface-manifest.sh` liste la nouvelle clé lue `progress.auto_transitions.docs_count_as_edit`. Aucune route `aic` ni signature CLI modifiée.
 - 2026-10-06 (HANDOFF depuis `workflow/aic-dev-skill`, go utilisateur) : la route `aic.sh dev` garde le cockpit comme diagnostic et ne bloque plus l'orientation sur son contrat, sa grille ou son plafond. Ces contrôles sont différés au débat `risky` effectivement choisi. Aucun nom, niveau ni code de retour de route ne change.
 - 2026-08-21 : couverture incidente de `MIGRATION.md` pour corriger la description du support `AGENTS.md` par Copilot Code Review. Aucune route `aic`, signature CLI ou règle de surface n'est modifiée ; manifeste de surface et smoke complet PASS.
 

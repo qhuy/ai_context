@@ -141,3 +141,12 @@
 
 ### Commit suggéré
 `fix(workflow): aic-undo borné au frontmatter avec contrôle d'intégrité du temporaire`
+
+## 2026-10-15 — Réouverture (status: active, phase review) : documentation seule fait passer en implement
+- Raison : HANDOFF depuis ticketing.apps (`docs_root: docs`) — les commits de documentation seule 7dc18db29 et 17bb3942b ont fait passer `front/ticketing-sales-order-entry` de `spec` à `implement`. `is_structural_feature_edit` n'écartait que `.docs/features/*` (codé en dur) et comptait toute documentation sous `docs_root` comme un édit réel. Réouverture au titre de `feature-done.md` § NON-NEGOTIABLE.
+
+## 2026-10-15 — Travaux
+- `_lib.sh` (+ jinja) : `is_structural_feature_edit` exclut aussi `AI_CONTEXT_FEATURES_DIR/**` ; nouveau `is_implementation_edit` qui écarte en plus `docs_root/**` de la transition, sauf `progress.auto_transitions.docs_count_as_edit: true`. Écart avec le transfert, qui plaçait cette seconde exclusion dans `is_structural_feature_edit` : ce helper alimente aussi `auto-worklog-log.sh`, qui aurait cessé de tracer les documents de référence dans le worklog.
+- `auto-progress.sh` (+ jinja) appelle `is_implementation_edit` avec son `.ai/config.yml` ; en-tête corrigé. `config.yml` (+ jinja) : clé `docs_count_as_edit: false` commentée. `test-surface-manifest.sh` : clé ajoutée à la liste des clés lues.
+- Tests : `test-auto-progress-filter.sh` cas 12 et E2E W/X, 61 cas PASS ; les nouveaux chemins sont classés structurels par l'ancien `_lib.sh` (régression reproduite).
+- next : revue de la PR, puis re-clôture par `feature-done.md` avec preuve de revue.
