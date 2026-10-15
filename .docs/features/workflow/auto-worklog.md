@@ -106,6 +106,7 @@ Trigger amont : `claude-skills` (les skills déclenchent des éditions). Source 
 
 ## Historique / décisions
 
+- 2026-10-15 (collatéral, `workflow/auto-progress-file-filter`) : le filtre partagé `is_structural_feature_edit` exclut désormais le dossier des fiches réellement configuré (`<docs_root>/features/**`). Avec `docs_root: docs`, checkpoints et annexes de fiche ne sont plus journalisés, comme avec `.docs`. Le reste de la documentation sous `docs_root` reste journalisé. Ligne dans la fiche, worklog scellé.
 - v0.6 : introduction.
 - v0.7.2 : escaping JSON corrigé.
 - 2026-04-24 : `auto-worklog-flush.sh` ne **vide** plus `.session-edits.log`, il le **déplace** vers `.session-edits.flushed`. Permet à `auto-progress.sh` (nouveau script Stop chaîné) de consommer la trace post-flush sans race condition. Comportement vis-à-vis du worklog inchangé (toujours auto-update factuel uniquement : `progress.updated` + ligne `Fichiers modifiés`).

@@ -10,7 +10,9 @@
   dossier des fiches est désormais lu depuis `docs_root` (`.docs/features/**` reste exclu par compatibilité). Toute
   documentation sous `docs_root` est aussi écartée de la transition `spec → implement`, mais reste tracée dans le
   worklog ; un dépôt dont la documentation est le livrable peut revenir à l'ancien comportement avec
-  `progress.auto_transitions.docs_count_as_edit: true` dans `.ai/config.yml`.
+  `progress.auto_transitions.docs_count_as_edit: true` dans `.ai/config.yml`. Effet sur le journal automatique : avec
+  `docs_root: docs`, les fichiers du dossier des fiches (checkpoints, annexes) ne sont plus inscrits dans la ligne
+  « Fichiers modifiés » du worklog, comme c'était déjà le cas avec `.docs`.
 
 ## [1.13.0] — 2026-10-09
 
