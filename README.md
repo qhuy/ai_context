@@ -436,4 +436,5 @@ aussi appelé par `check-features.sh` dans la CI et la quality gate.
 
 ## Licence
 
-MIT - voir [LICENSE](LICENSE).
+PolyForm Noncommercial 1.0.0 - voir [LICENSE](LICENSE). Toute utilisation
+commerciale exige l'accord écrit préalable de l'auteur.
