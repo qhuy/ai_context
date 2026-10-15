@@ -151,3 +151,4 @@
 - Tests : `test-auto-progress-filter.sh` cas 12 et E2E W/X, 61 cas PASS ; les nouveaux chemins sont classés structurels par l'ancien `_lib.sh` (régression reproduite).
 - next : revue de la PR, puis re-clôture par `feature-done.md` avec preuve de revue.
 - Revue adverse Codex n°1 (base main) : verdict go, un constat mineur — le CHANGELOG ne disait pas qu'avec `docs_root: docs` les fichiers du dossier des fiches ne sont plus journalisés. Corrigé : phrase au CHANGELOG et ligne d'historique dans `workflow/auto-worklog`.
+- Revue adverse n°2 (Codex indisponible, repli Claude non croisé) : verdict go, deux constats mineurs corrigés — fiche alignée sur le nouveau critère (Périmètre, Comportement attendu étape 2, Validation à 61 cas avec cas 12 et E2E W/X) ; appel unique à `read_config` dans `is_implementation_edit`.

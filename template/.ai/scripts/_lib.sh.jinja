@@ -466,13 +466,8 @@ is_implementation_edit() {
   local docs_root="${AI_CONTEXT_DOCS_ROOT#./}"
   docs_root="${docs_root%/}"
   if [[ -n "$docs_root" && "$docs_root" != "." && "$file_path" == "$docs_root"/* ]]; then
-    local docs_count
-    if [[ -n "$config_file" ]]; then
-      docs_count="$(read_config 'progress.auto_transitions.docs_count_as_edit' 'false' "$config_file")"
-    else
-      docs_count="$(read_config 'progress.auto_transitions.docs_count_as_edit' 'false')"
-    fi
-    [[ "$docs_count" == "true" ]] || return 1
+    # config_file vide : read_config retombe sur AI_CONTEXT_CONFIG_FILE puis .ai/config.yml.
+    [[ "$(read_config 'progress.auto_transitions.docs_count_as_edit' 'false' "$config_file")" == "true" ]] || return 1
   fi
   return 0
 }
