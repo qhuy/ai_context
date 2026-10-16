@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "runtime": "codex-cli",
+  "arguments": ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "workspace-write", "-m", "MODEL_TO_SET", "-c", "model_reasoning_effort=medium", "-"],
+  "reasoning_effort": "medium",
+  "permissions": "workspace-write",
+  "tools": ["terminal"],
+  "network": "TO_SET: describe the enforced network policy",
+  "memory": "TO_SET: describe profile and memory reset between cells",
+  "budgets": {"max_calls": null, "max_seconds": 300, "max_input_tokens": null, "max_output_tokens": null}
+}

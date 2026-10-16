@@ -226,3 +226,61 @@
 - Vérification réelle : rejeu sur les 30 rollouts Codex de la session Stade, résultats à rapprocher du calcul `jq` direct de la rétrospective.
 - Rapprochement fait : le calcul `jq` direct de la rétrospective (dernier `event_msg/token_count.total_token_usage` par rollout) donnait 51,09 M d'entrée pour le coordinateur ; `codex-usage.sh` (somme des `token_usage_record`, dédup `response_id`) donne 367,74 M, égal au `thread_token_usage` final du rollout (écart +0,00 %). `token_count.total_token_usage` ne se remet pas à zéro à la compaction (10 708 070 avant et après la première) : il ne représente pas le cumul du thread et ne doit pas servir de mesure. Seule la méthode du script fait foi.
 - Limite affichée : la ligne « ecart somme/cumul » n'a de sens que pour un bucket à un seul rollout (le cumul est le max d'un rollout, la somme porte sur tous) ; sur les buckets `subagent`/`guardian_review` multi-rollouts elle affiche +200 à +280 %.
+
+## 2026-10-16 — Renforcement des évaluations, préparation du pilote
+
+- Accord « go » après proposition d'un pilote de quatre scénarios × deux dépôts × deux conditions × trois répétitions. Le lot est une évolution du benchmark, après l'audit initial en lecture seule ; aucun runtime agent, template, commit ou PR modifié/créé, aucune campagne réelle lancée.
+- Réutilisation du runner et des sorties historiques ; quatre cas portables avec sources documentaires identiques dans les deux conditions, contrôles fonctionnels, citation et comparaison de périmètre. Les cas injectés sont des fixtures de validation du dispositif, pas une preuve de validité externe sur les applications des dépôts. `PILOT.md` borne les conclusions et les scénarios qui restent à construire.
+- Module Python spécifique au benchmark pour les empreintes et preuves, sans dépendance tierce ; pas d'extension du moteur runtime Bash. Entrées de tâche/support archivées, snapshots source figés, préparation privée, identification modèle/runtime/configuration non secrète et traitement explicite des compteurs absents.
+- Une simulation locale de la matrice de 48 cellules a passé avec un faux agent et le bundle a été vérifié. Cette simulation n'a invoqué aucun modèle et n'entre pas dans les chiffres d'efficacité publiés. Les tests des graders incluent des réponses erronées, règles périmées, citations fausses, corrections absentes et modifications hors périmètre.
+- Revue indépendante en contexte neuf, même fournisseur (GPT-5.6 Sol, réflexion moyenne) : le wrapper CLI `adverse-review.sh` a été tenté et a échoué en initialisation app-server sur système de fichiers en lecture seule. Le repli est une revue native déléguée explicitement identifiée, sans prétendre au succès de la CLI. La première passe a détecté priorité d'invalidation, arrêt des processus, exécution des copies figées, échec de scellement et statut des rapports ; corrections et tests de non-régression ciblés réalisés dans ce lot.
+- Contrat des métriques : compteur legacy `tokens used` partiel, jamais assimilé au coût complet ; tarifs, sous-appels, interventions et entretien restent à mesurer avant conclusion économique. Aucun gain AI_Context/Hermes nouveau n'est revendiqué.
+- Risques : format des sorties mainteneur étendu, mais colonnes TSV conservées ; stamp existant refusé intentionnellement ; aucun changement d'authentification/tenancy/migration de données. Le bundle local ne signe pas son producteur et le runner ne fournit pas de sandbox OS. Décision doc impact C : fiche, protocole, guide et README mis à jour.
+
+### Validation finale du lot de préparation
+
+- Revue indépendante native finale : `go`, après correction de tous les constats ; preuve standard non croisée déposée pour l'empreinte exacte du delta. La compatibilité POSIX a été explicitée : exécution Linux/macOS/WSL avec killpg ; Windows natif refusé avant appel agent, suite d'intégration marquée SKIP sur capacité absente. Aucune exécution Windows/macOS revendiquée.
+- `test-bench-pilot.sh` : 17 tests réussis, dont configurations d'invocation différentes, refus de credentials dans plusieurs champs, réponses invalides et garde du périmètre.
+- `test-bench-evidence.sh` : PASS, y compris immutabilité, mutation d'entrées, arrêt des descendants, stabilité du manifeste, statut invalide et refus de publication si scellement impossible.
+
+- Matrice simulée : 48/48 cellules, aucun agent réel dans cette simulation ; vérification d'intégrité du bundle réussie. Les compteurs du faux agent sont fictifs et ne doivent pas être analysés comme coût de modèle. Les preuves machine sont conservées hors checkout ; aucun nouveau résultat d'efficacité publié.
+- Suite complète avec outils activés : 87/89 scripts réussis ; base au même commit initial : 85/87. Les deux échecs sont présents des deux côtés : `test-compiled-feature-matchers` (Unicode Bash/awk) et `test-run-unit-tests` (contrôles d'arrêt/existence de processus). Verdict du contrôle de non-régression : `preexisting`. Les nouveaux tests du benchmark passent. La suite globale n'est pas annoncée entièrement verte.
+
+| Contrôle | Résultat |
+|---|---|
+| Syntaxe Bash et ShellCheck erreurs sur fichiers modifiés | PASS |
+| Runner `--self-check` | PASS, aucun agent invoqué |
+| Shims, parité skills, configuration agents et références | PASS |
+| Feature mesh `--no-write` | PASS au rejeu final ; diagnostic transitoire initial sur champ présent, cause non établie |
+| Complétude docs repo et fiche ciblée stricte | PASS |
+| Couverture et fraîcheur worktree stricte | PASS |
+| Largeur des touches et mesure du contexte | PASS / informatif |
+| Intégrité des preuves du pilote simulé | PASS |
+| Revue indépendante | GO, contexte neuf, fournisseur non croisé |
+| Non-régression globale | `preexisting`, deux échecs hérités explicités ci-dessus |
+| `git diff --check` | PASS |
+
+- Les index Markdown de fiches restent signalés absents/périmés en avertissement hérité ; aucune migration documentaire hors périmètre appliquée. Le prochain travail expérimental est le choix des dépôts propres, du modèle/configuration, de l'isolation et du budget, puis l'exécution réelle. Compaction, apprentissage et transfert interprojets restent hors du pilote livré.
+
+## 2026-10-16 — Correction des cinq défauts de la nouvelle revue
+
+- Accord utilisateur « go » sur les corrections, leurs tests, une nouvelle simulation de 48 cellules et une revue du delta corrigé. Le rapport bloquant précédent reste conservé hors checkout sous `/workspace/audit-output/review-benchmark-2026-10-16/review.md` ; il remplace le feu vert initial et motive ce lot.
+- Oracles du pilote explicites, y compris dans les sondes, actifs sous `PYTHONOPTIMIZE=1` et `python -O`. Les réponses vides et programmes incorrects restent refusés ; les bonnes solutions restent acceptées.
+- Le périmètre observe contenu, liens et droits d'exécution. Un `chmod` hors périmètre fait échouer le cas.
+- Supervision existante du runner étendue dans `tests/bench/process_supervisor.py`, réutilisée pour préparation, agent, notation et sondes. Le budget est partagé entre phases ; leurs groupes sont arrêtés avant les contrôles finaux. Les dépassements de préparation/notation invalident la campagne, et les descendants retardés ou ignorant `TERM` sont testés.
+- Les empreintes déclarées des tâches/supports et leurs droits d'exécution sont rapprochés des archives avant et après les phases, au scellement complet et dans `verify`. Le contrôleur d'intégrité est copié hors du répertoire de supports exposé aux tâches. Une mutation par le préparateur ou le grader invalide le run ; un inventaire recalculé ne masque plus une déclaration contradictoire. La création d'un dossier de cellule existant échoue avant toute troncature des journaux.
+- Tests du pilote : 24/24 en mode normal, sous `PYTHONOPTIMIZE=1` et sous `python -O`. Suite de preuves : PASS après ajout des régressions de mutation, droits, budgets et processus. Self-check, syntaxe Python, ShellCheck de niveau erreur et `git diff --check` : PASS.
+- Nouvelle simulation : 48/48 cellules réussies, 48 dossiers distincts, manifeste `complete`, vérification de 367 fichiers réussie. Plan, journaux, résumé et archive sous `/workspace/audit-output/benchmark-fixes-2026-10-16/`. Aucun appel à un modèle ; ces scores valident uniquement le harnais.
+- Impact documentaire C : fiche, protocole, guide pilote et README actualisés. Linux validé ; absence de groupes POSIX signalée par SKIP dans les deux suites d'intégration. Aucun commit ni campagne réelle lancé.
+- La contre-revue a reproduit une mutation de `task.class` non détectée, avec classe déclarée différente de celle des cellules suivantes. Ce fichier optionnel est désormais empreinté et contrôlé lui aussi ; une régression vérifie l'invalidation avant appel agent et le refus du bundle incohérent.
+- La relecture hôte a reproduit une sortie prématurée `sys.exit(0)` qui empêchait l'exécution des sondes tout en réussissant la notation. Le validateur exige désormais un marqueur de fin de sondes, capturé dans un fichier temporaire supervisé. Les sorties prématurées `sys.exit(0)` et `os._exit(0)` sont refusées par une régression dédiée.
+
+### Résultats finaux après contre-revue
+
+- Pilote : 25/25 tests réussis en mode normal, sous `PYTHONOPTIMIZE=1` et sous `python -O`. Le test du descendant bloqué attend sa préparation et n'autorise l'écriture qu'après le retour du validateur ; son délai de démarrage n'est plus fixé à 300 ms. La vérification d'arrêt est bornée et un échec ne laisse pas de processus actif.
+- Suite de preuves : PASS. Simulation finale `mock48-corrected-221145` : 48/48 cellules, 48 dossiers, manifeste `complete`, vérification des 367 fichiers réussie. Le dernier changement de la fiche est documentaire seulement ; les sept empreintes de code/tests sont inchangées depuis cette simulation.
+- Revue native indépendante GPT-5.6 Sol, réflexion élevée, contexte neuf, non croisée : GO sur `sha256:a769ee449eeff8cac79aa7573f7c8bc1427fd413bd6ff8b7c6e203b0ee386aaf`. Preuve déposée dans `agent-efficacy-benchmark/review/2026-10-16-a769ee44.md` et acceptée par `check-review-evidence.sh`. Le reviewer a confirmé la dernière modification de `progress.step` sans rejouer les tests d'un code inchangé.
+- Dernière suite générale à quatre jobs : branche 86/89, base 85/87 ; les deux tests du benchmark passent. Les deux échecs permanents restent `test-compiled-feature-matchers` (Unicode Bash/mawk) et `test-run-unit-tests` (arrêt/existence des processus). La branche rencontre aussi `test-cycle-detection-diamond`, avec `Broken pipe` et faux champ manquant ; la même défaillance est reproduite sur la base au même commit dans le passage précédent (84/87). Ses scripts et dépendances sont inchangés. Verdict mécanisé `BASELINE: preexisting` ; aucune suite globale entièrement verte n'est revendiquée. Journaux comparatifs conservés dans `/workspace/audit-output/benchmark-fixes-2026-10-16/`.
+- Les premiers passages sous charge ont révélé le test de timeout trop court, corrigé et rejoué dans la suite finale ; un échec intermittent de migration inchangée a également disparu au dernier passage. Ces sorties intermédiaires ne sont pas utilisées pour annoncer le résultat final.
+- Contrôles finaux : syntaxe/compilation Python, ShellCheck niveau erreur, self-check, fiche stricte, structure, couverture, fraîcheur worktree, revue exacte et `git diff --check` : PASS. Les index Markdown périmés restent un avertissement hérité.
+- Risques et compatibilité : le budget couvre maintenant toute la cellule, ce qui peut demander de reconfigurer une ancienne campagne longue ; les nouvelles colonnes d'empreinte sont additives et les anciens bundles v1 restent lisibles. Aucune migration de données, aucun nouveau droit système, aucun changement du runtime distribué ou du template. Le harnais reste sans sandbox OS. Aucun commit, push ni appel à un modèle réel.

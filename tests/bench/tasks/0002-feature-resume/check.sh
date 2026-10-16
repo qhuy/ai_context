@@ -3,7 +3,7 @@
 # Exit 0 = succès, ≠0 = échec.
 set -euo pipefail
 
-source_repo="${BENCH_SOURCE_REPO:-}"
+source_repo="${BENCH_SOURCE_SNAPSHOT:-${BENCH_SOURCE_REPO:-}}"
 [[ -n "$source_repo" && -d "$source_repo/.docs/features" ]] || {
   echo "source feature mesh absent : BENCH_SOURCE_REPO=$source_repo" >&2
   exit 1

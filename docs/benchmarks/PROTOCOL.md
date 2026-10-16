@@ -1,8 +1,20 @@
 # Protocole — Benchmark d'efficacité agent (ai_context)
 
 > Initiative `product/agent-efficacy-benchmark` (pilot `2026-06-30-ze-solution`, P1).
-> **But** : prouver, de façon reproductible, qu'un agent travaille plus fiablement
-> AVEC la couche `ai_context` que sur un repo nu. **v1 maintainer-only.**
+> **But** : mesurer, de façon reproductible, dans quelles conditions un agent
+> travaille plus fiablement avec `ai_context` et à quel coût. **Maintainer-only.**
+
+## Évaluation renforcée (16 octobre 2026)
+
+Le [pilote de 48 cellules](PILOT.md) ajoute quatre cas portables et une préparation
+à information équivalente. Il est distinct des résultats historiques et n'a pas
+encore été exécuté avec un modèle. Ses tests locaux ne sont pas des résultats
+comparatifs d'agents.
+
+Deux questions doivent rester séparées : récupération avec les mêmes faits dans
+les deux conditions, et bénéfice système de la conservation d'informations dans
+le temps. Les tâches historiques `0002`/`0005`, dont le témoin perd une partie
+de la mémoire, ne suffisent pas à établir un avantage à information égale.
 
 ## Métrique
 
@@ -23,21 +35,31 @@ Pour chaque repo de référence et chaque tâche :
 | `with` | copie du repo **avec** `ai_context` (`.ai/`, `AGENTS.md`, `CLAUDE.md`, `.docs/`) |
 | `without` | même copie **dépouillée** de la couche ai_context |
 
-Seule la présence d'ai_context varie. Même modèle, même tâche, même prompt de
-départ. Le repo nu n'est **pas** sciemment handicapé (invariant d'honnêteté).
+Pour une comparaison contrôlée, conserver modèle exact, version de runtime, outils,
+permissions, budgets et prompt. Déclarer `BENCH_EXPERIMENT_KIND=system` pour
+le protocole historique ou `equal-information` pour les cas à faits égaux.
+Cette déclaration ne vérifie pas à elle seule l'égalité des informations. Le repo nu n'est **pas** sciemment handicapé (invariant d'honnêteté).
 Le harnais lui-même (`tests/bench/`) et les artefacts de runs précédents
 (`docs/benchmarks/reports`, `docs/benchmarks/runs`) sont exclus de toutes les
 copies de travail pour éviter que l'agent lise les tâches, graders ou résultats.
 La condition `without` retire aussi les skills repo-locales (`.agents`,
 `.claude/skills`), pas seulement les shims.
-Chaque cellule est bornée par `BENCH_TIMEOUT_SECONDS` ; un timeout est compté comme
-échec de tâche (`agent_exit=124`) et reste visible dans les logs.
+Chaque cellule partage `BENCH_TIMEOUT_SECONDS` entre préparation, agent et notation,
+à partir du début de la préparation. La copie initiale précède ce délai ; les
+contrôles d'entrées entre phases consomment le temps restant. La production des
+rapports intervient ensuite, hors de ce budget. L'arrêt des groupes de processus ajoute
+au plus une seconde de grâce par phase à l'échéance ; aucun descendant du groupe
+ne doit continuer à écrire après cet arrêt. Un timeout agent est un échec de tâche
+(`agent_exit=124`) ; le grader est alors omis (`check_exit=125`). Un timeout de
+préparation (`prepare_timeout`) ou de notation (`check_timeout`) invalide la
+campagne, car il ne mesure pas la performance de l'agent. Les journaux sont gardés.
 Les résultats et logs sont écrits dans un répertoire temporaire pendant l'exécution,
-puis publiés vers `docs/benchmarks/reports` et `docs/benchmarks/runs` seulement une
-fois la matrice terminée, afin d'éviter de conserver des artefacts partiels.
-Le répertoire de logs publié est remplacé uniquement s'il reste sous
+puis conservés dans un bundle identifié. Les sorties partielles sont gardées en
+cas d'interruption ou d'erreur ; leur statut interdit de les présenter comme
+une campagne complète.
+Le répertoire de logs publié doit rester sous
 `docs/benchmarks/runs` ou sous le répertoire temporaire, et si son basename correspond
-au `BENCH_STAMP`, pour éviter qu'une configuration invalide déclenche une suppression large.
+au `BENCH_STAMP`. Un stamp existant est refusé pour éviter d'écraser les preuves.
 
 ## Design expérimental
 
@@ -118,7 +140,29 @@ reproductible et versionné sans secret.
 - **Résultat négatif = résultat valide** → publié tel quel (kill_criterion de la
   fiche : aucun Δ significatif après itération ⇒ réévaluer l'initiative).
 
+## Limites d'isolation et de mesure
+
+Les copies et le retrait des variables `BENCH_*` ne constituent pas une isolation
+OS. Un agent exécuté avec le même compte peut avoir accès à d'autres chemins,
+profils ou mémoires et hérite de l'environnement hors variables du benchmark.
+L'isolation effective, la politique réseau, la réinitialisation des mémoires et
+le contrôle des secrets relèvent de l'environnement de campagne.
+
+Un compteur absent reste `NA`/`null`, jamais zéro ; afficher sa complétude. Le
+compteur `tokens used` est partiel s'il omet les appels auxiliaires, l'entrée,
+la sortie ou les caches. Ne pas annoncer un coût monétaire complet sans tarifs
+datés et compteurs complets. Les intervalles historiques sont descriptifs et ne
+corrigent pas les dépendances entre tâches/dépôts.
+
 ## Reproductibilité
+
+Pour les nouvelles campagnes, conserver aussi une configuration d'invocation non
+secrète (`BENCH_RUNNER_CONFIG`) : options, effort, outils, permissions, réseau,
+mémoire et limites. Le pilote impose sa présence par
+`BENCH_REQUIRE_REPRODUCIBLE=1`. Les anciennes invocations sans ces données restent
+signalées comme incomplètes. La correspondance à la commande effective est une
+vérification mainteneur explicite ; ne jamais journaliser une clé pour l'obtenir.
+
 
 Tout ce qui influe sur le résultat est versionné (tâches, prompts, graders,
 liste de repos, `N`) ou loggé (modèle, date, seed d'ordre). Un tiers doit pouvoir
@@ -154,9 +198,12 @@ relancer et retrouver le même Δ (aux intervalles près).
   `with` PASS, `without` échoue sans déclencher la garde (aucune fuite détectée).
 - ✅ Run agent réel `N=3` ciblé `0005` publié : global `with` 6/6 vs `without`
   2/6, `task_invalid=0`, signal fort sur `ai_debate` et partiel sur `ai_context`.
-- ⏳ À venir : lecture produit des runs 0002/0005 pour la décision du 2026-07-15,
-  puis décider si les tâches handoff deviennent portables pour repos externes ou
-  restent repo-spécifiques.
+- La lecture produit historique a conduit à « commit avec réserves » le
+  2026-07-03 (voir fiche `product/agent-efficacy-benchmark`). Le pilote préparé
+  le 2026-10-16 est distinct : aucune nouvelle mesure de modèle n'est publiée.
+- Le pilote à faits égaux, ses critères et la conservation vérifiable des preuves
+  sont décrits dans [PILOT.md](PILOT.md) ; les scénarios de compaction et
+  d'apprentissage restent à concevoir et exécuter séparément.
 - Le runner tourne en `--self-check` (valide le plumbing sans invoquer d'agent).
   Les **runs agents réels** restent une action mainteneur (clés + coût +
   non-déterminisme).
