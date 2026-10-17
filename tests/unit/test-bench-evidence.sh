@@ -6,6 +6,21 @@ export PYTHONDONTWRITEBYTECODE=1
 # Assertion explicite : un `[[ … ]]` nu en échec quitterait en silence sous
 # `set -e` (le piège ERR ne s'y déclenche pas avec Bash 3.2).
 assert_line() { echo "✗ test-bench-evidence : assertion en échec ligne $1" >&2; exit 1; }
+# Toute autre commande en échec sous `set -e`, fonctions comprises (`set -E`) :
+# le piège ERR se contente de noter la commande, et la sortie ne l'affiche que si
+# le script échoue ; les échecs attendus (gardés ou en sous-shell) restent muets.
+set -E
+last_err=""
+tmp=""
+trap 'last_err="ligne $LINENO (code $?) : $BASH_COMMAND"' ERR
+on_exit() {
+  local rc=$?
+  [[ -z "$tmp" ]] || rm -rf "$tmp"
+  if [[ $rc -ne 0 && -n "$last_err" ]]; then
+    echo "✗ test-bench-evidence : commande en échec $last_err" >&2
+  fi
+}
+trap on_exit EXIT
 
 # Le runner réel utilisait déjà /bin/bash et des groupes POSIX. Cette suite
 # d'intégration ne prétend pas valider leur équivalent sous Windows natif.
@@ -24,7 +39,6 @@ cd "$(dirname "$0")/../.."
 runner="$PWD/tests/bench/run-bench.sh"
 evidence="$PWD/tests/bench/evidence.py"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/bench-evidence.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/repo" "$tmp/tasks/case" "$tmp/bin" "$tmp/runs" "$tmp/reports"
 printf '%s\n' '{' \
   '  "schema_version": 1,' \
