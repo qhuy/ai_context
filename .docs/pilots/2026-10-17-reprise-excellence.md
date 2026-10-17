@@ -42,6 +42,23 @@ d'ajout simples à résoudre.
 | O5 | Mesure par tâche de l'usage réel | Conclusion robuste, outil non livrable | `claude/mesure-par-tache-wip` (**locale**) | bloquée après six passes (commandes composées) |
 | O6 | Cadrage du benchmark de valeur propre | Conditions emboîtées M0, M1, P1, C2, N ; plan statistique pré-enregistré | `claude/benchmark-valeur-propre` (**locale**) | bloquée après six passes (plan de confirmation), corrections appliquées ensuite |
 
+## Après la fusion dans `main` (autorisée par le mainteneur, sans PR)
+
+Les sept lots ci-dessus sont fusionnés dans `main` (`864f416`). Lots ajoutés ensuite
+directement sur `main`, chacun avec sa revue croisée Codex :
+
+| Lot | Objet | Commit | Revue |
+|---|---|---|---|
+| Résidus | Aide complète de `review-level.sh`, test de l'absence du champ d'intégrité avant tentative, message des écritures automatiques sans `jq` | `4d2a9e8` | go |
+| Déduplication | Fondée sur le contenu : fiche modifiée ou raccourcie réinjectée, fiche seulement touchée non ; décision sous verrou par fiche ; latence inchangée (331/460 ms contre 340/475 ms) | `bf89d16` | go avec réserves, quatre passes |
+| Banc | Tests du banc stabilisés sous charge : synchronisation par marqueur, 44 assertions rendues explicites | `d6a036d` | go avec réserves |
+| Dérive | Points de contrôle temporaires de l'index ignorés par la dérive et préservés par `--apply` | `67202cd` | go |
+
+Instabilités encore connues : `test-cycle-detection-diamond` échoue parfois sous la
+suite parallèle (**Hypothèse** : course sur la fraîcheur du cache d'index, à instruire) ;
+le test du banc garde une attente fixe après libération de l'enfant (risque de faux
+succès sous très forte charge, pas de faux échec).
+
 ## Mesures qui orientent
 
 - Pilote d'octobre : ni découverte ni mémoire mesurées ; échecs causés par les
@@ -53,7 +70,7 @@ d'ajout simples à résoudre.
 
 ## Décisions qui reviennent au mainteneur
 
-1. Fusionner les PR, dans l'ordre : O2, A0, puis les lots empilés.
+1. ~~Fusionner les PR~~ : fait le 2026-10-17 par fusion directe dans `main`.
 2. Phase B (alléger la validation des modifications) : seulement avec une
    vérification de revue exécutée sur toute PR, bloquante et exigée avant fusion.
 3. Budget du benchmark de valeur propre (environ 2,5 à 8,1 millions de tokens
