@@ -88,6 +88,13 @@ if [[ -n "$system_msg" ]] && command -v jq >/dev/null 2>&1; then
     [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out" >&2
     jq -nc --arg m "$system_msg" '{systemMessage: $m}'
   fi
+elif [[ -n "$system_msg" ]]; then
+  # Sans jq : message JSON construit à la main (antislash et guillemet
+  # échappés, caractères de contrôle retirés) ; un avertissement du gate,
+  # qui exige déjà jq pour être produit, est alors relayé sur la sortie d'erreur.
+  escaped_msg="$(printf '%s' "$system_msg" | LC_ALL=C tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+  [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out" >&2
+  printf '{"systemMessage":"%s"}\n' "$escaped_msg"
 else
   [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out"
 fi

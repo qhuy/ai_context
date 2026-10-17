@@ -83,7 +83,7 @@ for arg in "$@"; do
     --base=*) fp_args+=("$arg"); scope_mode="range"; base_arg="${arg#*=}" ;;
     --head=*) fp_args+=("$arg"); scope_mode="range"; head_arg="${arg#*=}" ;;
     --min-level=*) cli_min="${arg#*=}" ;;
-    -h|--help) sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     *) echo "review-level.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done

@@ -511,6 +511,12 @@ git commit -qm "hook"
 run --base=HEAD~1 --head=HEAD; expect "--base/--head : la plage" risky "gate:.githooks/pre-commit"
 run --base=HEAD --head=HEAD; check "--base/--head identiques : delta vide" "REVIEW_LEVEL: trivial reasons=delta-vide" "$OUT"
 
+help_out="$(bash "$SCRIPT" --help 2>&1)"
+case "$help_out" in
+  *"entier de 1 à 9999, min_level"*) check "--help : en-tête complet jusqu'au contrat de configuration" ok ok ;;
+  *) check "--help : en-tête complet jusqu'au contrat de configuration" ok tronque ;;
+esac
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "✅ test-review-level : PASS"

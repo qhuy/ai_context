@@ -98,4 +98,17 @@ printf '%s' "$out" | jq -e '.systemMessage | contains(".docs/features/core/demo.
   || fail "changement de phase non signalé : $out"
 echo "  ✓ changement de phase (fichier temporaire puis mv) listé sans attente"
 
+# 9. Sans jq : la liste reste visible, message JSON construit à la main.
+nojq="$tmp/nojq-bin"
+mkdir -p "$nojq"
+for tool in bash sh find cksum sort comm sed tr paste head cat dirname mktemp rm mv touch wc grep cut ls basename env; do
+  src="$(command -v "$tool" 2>/dev/null || true)"
+  [[ -n "$src" && "$src" == /* ]] && ln -sf "$src" "$nojq/$tool"
+done
+setup "$tmp/h" "" yes
+out="$(cd "$tmp/h" && printf '{}' | PATH="$nojq" bash .ai/scripts/stop-sequence.sh 2>/dev/null)"
+printf '%s' "$out" | jq -e '.systemMessage | contains(".docs/features/core/demo.worklog.md")' >/dev/null \
+  || fail "sans jq : écriture automatique non signalée : $out"
+echo "  ✓ sans jq : liste des écritures toujours visible (JSON valide)"
+
 echo "✅ test-stop-sequence-visible-writes PASS"

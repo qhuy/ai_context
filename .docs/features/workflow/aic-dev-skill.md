@@ -480,3 +480,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-17 (lot C0, porteur `core/vcs-provider-abstraction`) : `CHANGELOG.md` — section Corrigé du lot cœur ; contrat de cette fiche inchangé.
 - 2026-10-17 (lot W0, porteur `workflow/knowledge-publish-search-link`) : `CHANGELOG.md` — section Sécurité de la publication de connaissances ; contrat de cette fiche inchangé.
 - 2026-10-17 (objectif O4, porteur `workflow/stop-turn-doc-gate`) : `CHANGELOG.md` — entrée des écritures automatiques visibles en fin de tour ; contrat de cette fiche inchangé.
+- 2026-10-17 (lot des résidus de revue, après fusion dans main) : `CHANGELOG.md` — entrées des résidus de revue et ligne vide manquante avant « Sécurité » ; contrat de cette fiche inchangé.

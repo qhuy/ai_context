@@ -28,6 +28,10 @@
 - **Recherche par intention** : `features-search.sh -- <mots>` accepte une requête qui commence par `--`.
 - **Intégrité de la revue adverse** : relevée après chaque tentative, repli compris ; un état inconnu n'est jamais
   présenté comme intact.
+- **Fin de tour sans `jq`** : la liste des fichiers de fiches écrits automatiquement reste affichée ; le message
+  est construit sans `jq`.
+- **Aide de `review-level.sh`** : `--help` affiche tout l'en-tête, contrat de configuration compris.
+
 ### Sécurité
 
 - **Publication de connaissances confinée** (`workflow/knowledge-publish-search-link`) : identifiants kebab-case exigés,

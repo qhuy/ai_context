@@ -42,14 +42,17 @@ unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME \
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
 check "opt-out : code retour 0" "0" "$rc"
 check "opt-out : raison nommée" "opt-out" "$(reason_of "$out")"
+check "opt-out : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
 
 out="$(bash "$SCRIPT" --adverse=self 2>/dev/null)"; rc=$?
 check "--adverse=self sans auteur : code retour 0" "0" "$rc"
 check "--adverse=self sans auteur : raison nommée" "host-inconnu" "$(reason_of "$out")"
+check "host-inconnu : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
 
 out="$(PATH=/usr/bin:/bin bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
 check "binaire absent : code retour 0" "0" "$rc"
 check "binaire absent : raison nommée" "binaire-absent" "$(reason_of "$out")"
+check "binaire absent : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
 
 rc=0; bash "$SCRIPT" --argument-inconnu >/dev/null 2>&1 || rc=$?
 check "argument inconnu : erreur d'usage" "2" "$rc"
@@ -135,6 +138,7 @@ export PATH="$tmp/bin:/usr/bin:/bin"
 out="$(bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "delta vide : code retour 0" "0" "$rc"
 check "delta vide : raison nommée" "delta-vide" "$(reason_of "$out")"
+check "delta vide : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
 
 rc=0; bash "$SCRIPT" --adverse=claude --timeout=0 >/dev/null 2>&1 || rc=$?
 check "timeout nul : erreur d'usage" "2" "$rc"
