@@ -18,6 +18,7 @@
 #   features-search.sh --json <mots...>         # JSON pour consommation outillée
 #   features-search.sh --status active,draft <mots...>
 #   features-search.sh --limit 5 <mots...>
+#   features-search.sh [options] [--] <mots...>  # `--` autorise une requête commençant par `--`
 #
 # Sortie : code 0 si au moins une fiche matche, 1 sinon (utilisable en garde).
 #
@@ -35,9 +36,16 @@ json=0
 limit=5
 status_filter=""
 query=""
+end_options=0
 
 while [[ $# -gt 0 ]]; do
+  if [[ "$end_options" -eq 1 ]]; then
+    if [[ -z "$query" ]]; then query="$1"; else query="$query $1"; fi
+    shift
+    continue
+  fi
   case "$1" in
+    --) end_options=1; shift ;;
     --json) json=1; shift ;;
     --limit) limit="${2:?--limit requiert un entier}"; shift 2 ;;
     --limit=*) limit="${1#--limit=}"; shift ;;
@@ -49,7 +57,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --*)
       echo "Argument inconnu : $1" >&2
-      echo "Usage : $0 [--json] [--limit N] [--status a,b] <mots...>" >&2
+      echo "Usage : $0 [--json] [--limit N] [--status a,b] [--] <mots...>" >&2
       exit 2
       ;;
     *)
@@ -60,7 +68,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$query" ]]; then
-  echo "Usage : $0 [--json] [--limit N] [--status a,b] <mots...>" >&2
+  echo "Usage : $0 [--json] [--limit N] [--status a,b] [--] <mots...>" >&2
   exit 2
 fi
 

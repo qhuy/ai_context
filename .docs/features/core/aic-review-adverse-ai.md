@@ -150,6 +150,8 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   un contexte neuf. Aucun fournisseur ou aucune sortie valide interdit `go`.
 - Les quatre wrappers et leurs miroirs template restent alignés.
 
+- Intégrité (depuis le 2026-10-17) : relevée après chaque tentative de revue, repli compris, en comparant au relevé précédent ; trois états `intacte`, `inconnue`, `modifiee`, avec la priorité `modifiee` > `inconnue` > `intacte` ; un état inconnu n'est jamais présenté comme intact.
+
 ## Décisions
 
 - **Direction par wrapper, pas par détection d'auteur.** Le wrapper exécuté
@@ -210,6 +212,8 @@ du dernier agent produit `fallback`, jamais `go`.
     contrat `.ai/review/application-review.md` ;
   - les miroirs `template/**` rendent les mêmes fichiers.
 
+- `integrite=` figure sur toute ligne `ok`, et sur une ligne `fallback` dès qu'une tentative de revue a été lancée ; il est absent d'un repli survenu avant toute tentative (opt-out, binaire absent, delta vide…).
+
 ## Validation
 
 - Avec IA adverse disponible : la restitution nomme la provenance de la revue et
@@ -238,6 +242,8 @@ du dernier agent produit `fallback`, jamais `go`.
   - `bash tests/smoke-test.sh` si la surface template est modifiée.
 - Preuve live attendue avant DONE : une revue Claude → Codex sur un delta réel,
   consignée au worklog avec la provenance et le verdict rendu.
+
+- `tests/unit/test-adverse-review.sh` : écriture d'un premier reviewer restaurée par le second toujours signalée `modifiee`, relevé impossible signalé `inconnue`, champ présent sur un repli après tentative (lignes 153-234). L'absence du champ avant toute tentative n'est pas couverte par un test.
 
 ## Risques
 
@@ -280,3 +286,4 @@ du dernier agent produit `fallback`, jamais `go`.
   `claude -p` avec `--output-format`/`--permission-mode`/`--allowedTools`.
 - 2026-10-04 (traversée par `quality/review-evidence-gate`) : `adverse-review.sh` (+ miroir jinja) ajoute le champ `delta=` (empreinte du delta relu) entre `integrite=` et `out=`, et écrit un en-tête de preuve (`---` … `---`) en tête du fichier `--out` ; deux replis supplémentaires (`perimetre-indisponible`, `delta-vide`) si l'empreinte échoue ou ne porte que sur des preuves de revue. `test-adverse-review.sh` étendu sans affaiblir ses assertions. Ligne dans la fiche, worklog scellé.
 - 2026-10-04 : `usage()` réécrit en `awk` (lecture directe, arrêt à 20 lignes) : l'ancien `grep | sed | head -20` sous `pipefail` sortait parfois en 141 (SIGPIPE) au lieu de 2 sur une erreur d'usage — échec intermittent de `test-adverse-review.sh` en CI ubuntu (PR #5).
+- 2026-10-17 (lot C0, reprise par Claude du travail Codex) : intégrité relevée après chaque tentative de revue, repli compris : une écriture du premier reviewer restaurée par le second reste signalée (`modifiee` > `inconnue` > `intacte`) ; la ligne de repli porte `integrite=` dès qu'une tentative a été lancée. Procédures de revue, de livraison et de développement alignées : un état inconnu ne vaut jamais intact.

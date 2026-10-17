@@ -12,7 +12,7 @@
 #
 # Sortie : première ligne de stdout, machine-lisible.
 #   ADVERSE_REVIEW: ok reviewer=<codex|claude> crossed=<yes|no|unknown> verdict=<…> integrite=<…> delta=<sha256:…> out=<fichier>
-#   ADVERSE_REVIEW: fallback reason=<raison> reviewer=none
+#   ADVERSE_REVIEW: fallback reason=<raison> reviewer=none [integrite=<…>]
 #
 # Le repli est un succès : code retour 0 dans les deux cas. Un code non nul est
 # réservé à une erreur d'usage (2) — l'appelant ne doit jamais interpréter un
@@ -36,7 +36,8 @@
 #                       exige --author-model, sinon sa CLI partirait sur son modèle
 #                       par défaut ; arrêt sans appel ni preuve
 #
-# `integrite=` sur la ligne `ok` vaut `intacte`, `modifiee` ou `inconnue`
+# `integrite=` sur la ligne `ok`, et sur tout repli après une tentative lancée,
+# vaut `intacte`, `modifiee` ou `inconnue`
 # (relevé impossible — ne jamais lire comme « rien n'a bougé »). `modifiee`
 # signale que le dépôt a changé pendant la revue — reviewer, hooks de la
 # session hôte ou édition concurrente : le relevé ne peut pas les distinguer.
@@ -75,6 +76,8 @@ BASE=""
 HEAD_REF=""
 OUT=""
 TIMEOUT="${AI_CONTEXT_ADVERSE_TIMEOUT:-420}"
+ATTEMPT_STARTED=0
+INTEGRITE=""
 
 usage() {
   # awk lit le fichier lui-même et s'arrête seul : pas de tuyau fermé tôt (`head`), donc pas
@@ -141,7 +144,11 @@ select_author_candidate() {
 }
 
 fallback() {
-  echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none"
+  if [ "$ATTEMPT_STARTED" -eq 1 ]; then
+    echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none integrite=${INTEGRITE:-inconnue}"
+  else
+    echo "ADVERSE_REVIEW: fallback reason=$1 reviewer=none"
+  fi
   [ -n "${2:-}" ] && echo "$2" >&2
   exit 0
 }
@@ -325,6 +332,26 @@ worktree_fingerprint() {
 
 FP_BEFORE="$(worktree_fingerprint)" || fallback "perimetre-indisponible" \
   "Le provider '$PROVIDER' n'a pas pu relever l'état du dépôt avant la revue."
+FP_LAST="$FP_BEFORE"
+INTEGRITE="intacte"
+
+# Agrège le résultat après CHAQUE tentative. La comparaison porte sur le relevé
+# précédent, pas seulement sur l'état initial : si un premier reviewer modifie
+# un fichier puis que le candidat de repli le restaure, la modification reste
+# signalée. Priorité : modifiée > inconnue > intacte.
+record_attempt_integrity() {
+  local fp_after=""
+  if ! fp_after="$(worktree_fingerprint)"; then
+    if [ "$INTEGRITE" != "modifiee" ]; then INTEGRITE="inconnue"; fi
+    echo "L'état du dépôt n'a pas pu être relevé après la revue (provider '$PROVIDER') : impossible de confirmer qu'aucune écriture n'a eu lieu." >&2
+    return 0
+  fi
+  if [ "$fp_after" != "$FP_LAST" ]; then
+    INTEGRITE="modifiee"
+    echo "Le dépôt a changé pendant la revue : écriture du reviewer malgré son sandbox, hooks de la session hôte, ou édition concurrente. Vérifier l'état du dépôt avant d'agir sur cette revue." >&2
+  fi
+  FP_LAST="$fp_after"
+}
 
 # --- Sortie ----------------------------------------------------------------
 # Les artefacts naissent hors du dépôt : écrits directement à une destination
@@ -397,19 +424,27 @@ run_review_attempt() {
   return 0
 }
 
-if ! run_review_attempt; then
+run_review_attempt_checked() {
+  local attempt_rc=0
+  ATTEMPT_STARTED=1
+  run_review_attempt || attempt_rc=$?
+  record_attempt_integrity
+  return "$attempt_rc"
+}
+
+if ! run_review_attempt_checked; then
   first_agent="$ADVERSE"; first_reason="$ATTEMPT_REASON"
   if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
     REVIEW_NOTE="revue non croisée — $first_agent indisponible : $first_reason"
     ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; select_author_candidate
-    run_review_attempt || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
+    run_review_attempt_checked || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
   else
     fallback "$first_reason" "$BIN n'a pas produit de revue exploitable. Voir $LOG."
   fi
 fi
 
 # --- Intégrité --------------------------------------------------------------
-# Relevée immédiatement après l'invocation, quelle que soit son issue.
+# Relevée immédiatement après chaque invocation, quelle que soit son issue.
 #
 # Ce relevé ne peut pas attribuer le changement : il voit le dépôt, pas son
 # auteur. Mesuré dans ce projet — une session hôte Codex flushe ses worklogs
@@ -418,17 +453,6 @@ fi
 # systématique. La garantie de lecture seule reste donc le sandbox du reviewer
 # (`-s read-only` côté Codex, `--permission-mode plan` et hooks neutralisés
 # côté Claude) ; ce relevé est un avertissement porté jusqu'à l'utilisateur.
-INTEGRITE="intacte"
-FP_AFTER=""
-if ! FP_AFTER="$(worktree_fingerprint)"; then
-  # Un relevé impossible n'est pas une modification : le dire tel quel.
-  INTEGRITE="inconnue"
-  echo "L'état du dépôt n'a pas pu être relevé après la revue (provider '$PROVIDER') : impossible de confirmer qu'aucune écriture n'a eu lieu." >&2
-elif [ "$FP_AFTER" != "$FP_BEFORE" ]; then
-  INTEGRITE="modifiee"
-  echo "Le dépôt a changé pendant la revue : écriture du reviewer malgré son sandbox, hooks de la session hôte, ou édition concurrente. Vérifier l'état du dépôt avant d'agir sur cette revue." >&2
-fi
-
 # Copie vers la destination demandée seulement maintenant : avant le contrôle
 # d'intégrité, un `--out` interne au dépôt aurait produit un faux positif.
 if [ -n "$OUT" ]; then

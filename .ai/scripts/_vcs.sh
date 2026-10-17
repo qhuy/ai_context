@@ -104,7 +104,14 @@ _vcs_normalize_path() {
   # insère un backslash littéral au lieu de collapser (vérifié empiriquement —
   # `/a/b//c` devenait `/a/b\/c`), ce qui faisait échouer la relativisation et
   # rendait le gate de fraîcheur TFVC PASSANT au lieu de bloquant (fail-open).
-  path="$(printf '%s' "$path" | tr '\\' '/' | sed 's#//*#/#g')"
+  path="$(printf '%s' "$path" | tr '\\' '/')"
+  # Chemin réseau Windows (UNC, `\\Serveur\Partage\…`) : conserver le double
+  # séparateur initial, puis réduire les séparateurs répétés du reste.
+  local unc=""
+  case "$path" in
+    //[!/]*) unc="//"; path="${path#//}" ;;
+  esac
+  path="$unc$(printf '%s' "$path" | sed 's#//*#/#g')"
   path="${path#./}"
   printf '%s\n' "$path"
 }
@@ -119,13 +126,39 @@ _vcs_trim() {
 _vcs_relativize_path() {
   local root="$1"
   local path="$2"
-  local root_norm path_norm
+  local root_norm path_norm prefix_len root_prefix
   root_norm="$(_vcs_normalize_path "$root")"
   path_norm="$(_vcs_normalize_path "$path")"
-  case "$path_norm" in
-    "$root_norm"/*) printf '%s\n' "${path_norm#"$root_norm"/}" ;;
-    *) printf '%s\n' "${path_norm#./}" ;;
+  # Préfixe de comparaison terminé par un seul séparateur, que la racine soit
+  # saisie avec ou sans séparateur final (`C:\Work\Repo\`, `/a/b/`) ou soit la
+  # racine d'un lecteur (`C:\`) ou du système (`/`).
+  case "$root_norm" in
+    */) root_prefix="$root_norm" ;;
+    *) root_prefix="$root_norm/" ;;
   esac
+
+  # Les chemins Windows sont insensibles à la casse. nocasematch suit la locale
+  # active, y compris pour Unicode sous une locale UTF-8, sans modifier le
+  # suffixe rendu par TFVC. Le slash ajouté protège Repo de Repo2.
+  # Lecteur (`C:/…`) ou chemin réseau (`//serveur/…`) : comparaison Windows.
+  case "$root_norm|$path_norm" in
+    [A-Za-z]:/*\|[A-Za-z]:/*|//*\|//*)
+      # Sous-shell : nocasematch reste borné à cette comparaison.
+      if (shopt -s nocasematch; [[ "$path_norm" == "$root_prefix"* ]]); then
+        prefix_len=${#root_prefix}
+        printf '%s\n' "${path_norm:$prefix_len}"
+      else
+        printf '%s\n' "${path_norm#./}"
+      fi
+      return 0
+      ;;
+  esac
+  # Comparaison POSIX sensible à la casse, même si l'appelant a activé nocasematch.
+  if (shopt -u nocasematch; [[ "$path_norm" == "$root_prefix"* ]]); then
+    printf '%s\n' "${path_norm#"$root_prefix"}"
+  else
+    printf '%s\n' "${path_norm#./}"
+  fi
 }
 
 vcs_provider() {

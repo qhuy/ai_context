@@ -211,6 +211,98 @@ else
   fail "faux positif : '$(run_pending)' ne devrait rien produire"
 fi
 
+# Windows/TFVC compare la racine sans sensibilité à la casse, tout en gardant
+# le suffixe tel que le client l'a rendu et en respectant la frontière dossier.
+make_fake_tf "  Local item: c:\\work\\repo\\src\\App.cs
+  Local item: c:\\work\\Repo2\\src\\Ignored.cs"
+windows_pending="$(
+  cd "$loc_ws" || exit 1
+  PATH="$loc_tf:/usr/bin:/bin" AI_CONTEXT_REPO_ROOT='C:\Work\Repo' \
+    AI_CONTEXT_VCS_PROVIDER=tfvc bash -c ". '$repo_root/.ai/scripts/_vcs.sh'; vcs_pending_paths"
+)"
+if [[ "$windows_pending" == "src/App.cs" ]]; then
+  pass "tf status Windows relativisé sans sensibilité à la casse"
+else
+  fail "tf status Windows : attendu src/App.cs seul, obtenu '$windows_pending'"
+fi
+
+# La comparaison Windows doit aussi suivre la casse Unicode quand Bash dispose
+# d'une locale UTF-8. Le choix reprend le motif déjà utilisé par le test du
+# compteur de contexte ; aucune locale particulière n'est supposée installée.
+utf8_locale=$(locale -a 2>/dev/null \
+  | awk 'tolower($0) ~ /^(c[._]|en_us[._])utf-?8$/ && !found {print; found=1}')
+if [[ -n "$utf8_locale" ]]; then
+  unicode_result_file="$tmp_dir/unicode-result"
+  saved_lc_all_set="${LC_ALL+x}"
+  saved_lc_all="${LC_ALL-}"
+  LC_ALL="$utf8_locale"
+  export LC_ALL
+
+  shopt -u nocasematch
+  _vcs_relativize_path \
+    'C:/Travail/Équipe' 'c:/travail/équipe/SRC/Äpp.cs' > "$unicode_result_file"
+  unicode_result=$(cat "$unicode_result_file")
+  if [[ "$unicode_result" == 'SRC/Äpp.cs' ]]; then
+    pass "chemin Windows Unicode relativisé avec suffixe original"
+  else
+    fail "chemin Windows Unicode : attendu SRC/Äpp.cs, obtenu '$unicode_result'"
+  fi
+  if shopt -q nocasematch; then
+    fail "relativize a activé nocasematch dans le shell parent"
+  else
+    pass "nocasematch désactivé reste désactivé après relativize"
+  fi
+
+  _vcs_relativize_path \
+    'C:/Travail/Équipe' 'c:/travail/équipe2/src/App.cs' > "$unicode_result_file"
+  unicode_result=$(cat "$unicode_result_file")
+  if [[ "$unicode_result" == 'c:/travail/équipe2/src/App.cs' ]]; then
+    pass "frontière du dossier Windows Unicode préservée"
+  else
+    fail "frontière Windows Unicode : chemin voisin relativisé à tort en '$unicode_result'"
+  fi
+
+  shopt -s nocasematch
+  _vcs_relativize_path \
+    '/Travail/Équipe' '/travail/équipe/src/App.cs' > "$unicode_result_file"
+  unicode_result=$(cat "$unicode_result_file")
+  if [[ "$unicode_result" == '/travail/équipe/src/App.cs' ]]; then
+    pass "chemin POSIX reste sensible à la casse avec nocasematch parent actif"
+  else
+    fail "chemin POSIX relativisé à tort avec nocasematch parent actif : '$unicode_result'"
+  fi
+  if shopt -q nocasematch; then
+    pass "nocasematch activé reste activé après relativize"
+  else
+    fail "relativize a désactivé nocasematch dans le shell parent"
+  fi
+  shopt -u nocasematch
+
+  make_fake_tf "  Local item: c:\\travail\\équipe\\SRC\\Äpp.cs
+  Local item: c:\\travail\\équipe2\\src\\Ignored.cs"
+  windows_utf8_pending="$(
+    cd "$loc_ws" || exit 1
+    LC_ALL="$utf8_locale" PATH="$loc_tf:/usr/bin:/bin" \
+      AI_CONTEXT_REPO_ROOT='C:\Travail\Équipe' \
+      AI_CONTEXT_VCS_PROVIDER=tfvc \
+      bash -c ". '$repo_root/.ai/scripts/_vcs.sh'; vcs_pending_paths"
+  )"
+  if [[ "$windows_utf8_pending" == 'SRC/Äpp.cs' ]]; then
+    pass "tf status Windows Unicode relativisé sans perdre le suffixe"
+  else
+    fail "tf status Windows Unicode : attendu SRC/Äpp.cs seul, obtenu '$windows_utf8_pending'"
+  fi
+
+  if [[ -n "$saved_lc_all_set" ]]; then
+    LC_ALL="$saved_lc_all"
+    export LC_ALL
+  else
+    unset LC_ALL
+  fi
+else
+  pass "comparaison Windows Unicode ignorée : aucune locale UTF-8 disponible"
+fi
+
 # ─── Régression : normalisation des chemins (fail-open TFVC, trouvé par l'E2E) ───
 # `_vcs_normalize_path` collapsait les slashes répétés via une substitution bash
 # qui INSÉRAIT un backslash littéral (`/a/b//c` -> `/a/b\/c`). Conséquence : la
@@ -223,6 +315,14 @@ norm_cases="
 /a/b/proj|/a/b///proj/src/x.cs|src/x.cs
 /a/b/proj|\\a\\b\\proj\\src\\x.cs|src/x.cs
 /a/b/proj|/a/b/proj/src/x.cs|src/x.cs
+C:\Work\Repo|c:\work\repo\src\App.cs|src/App.cs
+C:\Work\Repo|c:\work\Repo2\src\App.cs|c:/work/Repo2/src/App.cs
+/Work/Repo|/work/repo/src/App.cs|/work/repo/src/App.cs
+C:\Work\Repo\|c:\work\repo\src\App.cs|src/App.cs
+/a/b/proj/|/a/b/proj/src/x.cs|src/x.cs
+C:\|c:\src\App.cs|src/App.cs
+\\\\Server\Share\Repo|\\\\server\share\repo\src\App.cs|src/App.cs
+\\\\Server\Share\Repo|\\\\server\share\Repo2\src\App.cs|//server/share/Repo2/src/App.cs
 "
 # NB : process substitution et non pipe — un `... | while` tourne dans un
 # sous-shell et perdrait les incréments de $failures (le test afficherait FAIL
@@ -237,7 +337,14 @@ while IFS='|' read -r nroot npath nexp; do
   fi
   case "$ngot" in
     *'\\'*) fail "relativize a produit un backslash littéral : $ngot" ;;
-    /*) fail "relativize a renvoyé un chemin absolu ($ngot) : aucun touches: ne matcherait" ;;
+  esac
+  case "$nexp" in
+    /*|[A-Za-z]:/*) ;;
+    *)
+      case "$ngot" in
+        /*|[A-Za-z]:/*) fail "relativize a renvoyé un chemin absolu ($ngot) : aucun touches: ne matcherait" ;;
+      esac
+      ;;
   esac
 done < <(printf '%s\n' "$norm_cases")
 

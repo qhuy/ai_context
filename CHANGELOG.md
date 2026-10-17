@@ -17,6 +17,15 @@
   `.github/workflows/review-evidence.yml`, sans filtre de chemins, qui vérifie la preuve de revue de chaque PR en mode
   intervalle ; généré seulement pour `vcs_provider: git` avec CI active (`enable_ci_guard` ou `adoption_mode: strict`).
 
+### Corrigé
+
+- **TFVC sous Windows** (`core/vcs-provider-abstraction`) : les chemins dont la casse diffère de la racine, les racines
+  terminées par un séparateur ou réduites à un lecteur, et les chemins réseau (UNC) sont relativisés ; avant, aucun
+  `touches:` ne les reconnaissait et le contrôle de fraîcheur ne voyait rien.
+- **Recherche par intention** : `features-search.sh -- <mots>` accepte une requête qui commence par `--`.
+- **Intégrité de la revue adverse** : relevée après chaque tentative, repli compris ; un état inconnu n'est jamais
+  présenté comme intact.
+
 ## [1.14.0] — 2026-10-15
 
 > **MINOR.** L'auto-progression ne fait plus passer une fiche de `spec` à `implement` sur un commit de documentation

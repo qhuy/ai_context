@@ -116,8 +116,8 @@ bash .ai/scripts/adverse-review.sh --author=<codex|claude> --adverse=<codex|clau
 
 Le script écrit sur sa première ligne
 `ADVERSE_REVIEW: ok reviewer=… crossed=yes|no verdict=… integrite=… out=…` ou
-`ADVERSE_REVIEW: fallback reason=… reviewer=none`. Il rend toujours 0 quand il
-a fait son travail : un repli n'est pas un échec de revue.
+`ADVERSE_REVIEW: fallback reason=… reviewer=none [integrite=…]`. Il rend toujours 0 quand il
+a fait son travail : un repli n’est pas un échec de commande et ne vaut pas revue.
 
 - `ok` : lire la revue dans le fichier `out`. Elle suit le même contrat de
   constat que ci-dessus. **Vérifier chaque constat contre le code avant de
@@ -139,12 +139,17 @@ Cas particuliers :
   est admise au niveau `risky` quand aucun second fournisseur ne répond.
 - `crossed=yes` ajoute ce champ à la preuve. Cette preuve adverse croisée est
   admise au niveau `risky`, notamment quand aucun cockpit AI Debate n'est disponible.
-- `integrite=modifiee` sur la ligne `ok` : le dépôt a changé pendant la revue.
+- `integrite=modifiee` sur toute ligne `ok` ou `fallback` : le dépôt a changé pendant la revue.
   Le relevé voit le dépôt, pas l'auteur du changement — reviewer malgré son
-  sandbox, hooks de la session hôte, ou édition concurrente. La revue reste
-  exploitable, mais le signaler à l'utilisateur et vérifier l'état du dépôt
-  avant d'agir. La garantie de lecture seule est le sandbox du reviewer, pas ce
-  relevé.
+  sandbox, hooks de la session hôte, ou édition concurrente. Une ligne `ok`
+  conserve une revue exploitable ; un `fallback` ne fournit aucune revue.
+  Dans les deux cas, signaler le changement à l’utilisateur et vérifier
+  l’état du dépôt avant d’agir. La garantie de lecture seule est le sandbox
+  du reviewer, pas ce relevé.
+- `integrite=inconnue` sur toute ligne `ok` ou `fallback` : signaler à
+  l’utilisateur que le relevé est incomplet ; vérifier l’état du dépôt avant
+  d’agir. Ne jamais présenter cet état comme intact. Le champ est absent
+  lorsqu’aucune tentative de revue n’a été lancée.
 - Le reviewer délégué ne délègue jamais à son tour : la présente section ne
   s'applique qu'à l'agent hôte. Le script pose `AI_CONTEXT_ADVERSE_REVIEW=0`
   dans l'environnement de l'adverse pour garantir l'aller-retour unique.

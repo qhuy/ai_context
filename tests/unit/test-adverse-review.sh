@@ -33,7 +33,10 @@ process_alive() {
 
 # Les scénarios historiques passent explicitement leur cible sans hôte. Cela
 # évite qu'un marqueur de la session de test déclenche le nouveau repli auteur.
-unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME
+# L'opt-out adverse du shell appelant ne doit pas court-circuiter toute la
+# suite ; son scénario dédié le réactive explicitement sur sa seule commande.
+unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME \
+  AI_CONTEXT_ADVERSE_REVIEW
 
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
@@ -86,6 +89,7 @@ cat > "$tmp/bin/claude" <<'FAUX'
 [ -z "${FAUX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_ARGS"
 # Contenu unique par appel : une réécriture à l'identique ne prouverait rien.
 [ -n "${FAUX_ECRIT:-}" ] && printf 'reecrit par le reviewer %s\n' "$$" > "$FAUX_ECRIT"
+[ -n "${FAUX_TF_BREAK:-}" ] && : > "$FAUX_TF_BREAK"
 # Modifie la seule version indexée : contenu du worktree restauré derrière,
 # donc ni `git status --short` ni `git diff HEAD` ne bougent.
 if [ -n "${FAUX_STAGE:-}" ]; then
@@ -107,7 +111,26 @@ fi
 exit "${FAUX_RC:-0}"
 FAUX
 chmod +x "$tmp/bin/claude"
-export PATH="$tmp/bin:$PATH"
+
+# Les deux fournisseurs sont simulés avant tout scénario. Le PATH reste borné
+# aux faux binaires et aux outils système : une CLI Codex/Claude réelle de la
+# machine hôte ne doit jamais pouvoir être sélectionnée par un repli.
+cat > "$tmp/bin/codex" <<'FAUX_CODEX_REPLI'
+#!/bin/bash
+[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
+[ -z "${FAUX_CODEX_RESTORE:-}" ] || cp "$FAUX_CODEX_RESTORE" "$FAUX_CODEX_RESTORE_TARGET"
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf '%s\n' "${FAUX_CODEX_SORTIE:-Revue de repli.
+VERDICT: go}" > "$out"
+exit "${FAUX_CODEX_RC:-0}"
+FAUX_CODEX_REPLI
+chmod +x "$tmp/bin/codex"
+jq_bin="$(command -v jq)"
+ln -sf "$jq_bin" "$tmp/bin/jq"
+export PATH="$tmp/bin:/usr/bin:/bin"
 
 out="$(bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "delta vide : code retour 0" "0" "$rc"
@@ -146,10 +169,12 @@ git add suivi.txt 2>/dev/null || true
 # ordinaire, sinon l'écriture passe inaperçue.
 out="$(FAUX_ECRIT=suivi.txt FAUX_RC=1 bash "$SCRIPT" --adverse=claude 2>/dev/null)"
 check "écriture puis échec : repli sur l'échec" "erreur-appel" "$(reason_of "$out")"
+check "écriture puis échec : intégrité signalée" "modifiee" "$(integrite_of "$out")"
 
 # Sortie non vide mais sans ligne de verdict : ce n'est pas une revue.
 out="$(FAUX_SORTIE="Je n ai pas pu analyser le depot." bash "$SCRIPT" --adverse=claude 2>/dev/null)"
 check "sortie sans verdict : rejetée" "sortie-incomplete" "$(reason_of "$out")"
+check "sortie sans verdict : intégrité contrôlée" "intacte" "$(integrite_of "$out")"
 
 # Une phrase contenant le mot « verdict » n'est pas un verdict.
 out="$(FAUX_SORTIE="Je ne peux pas rendre de verdict." bash "$SCRIPT" --adverse=claude 2>/dev/null)"
@@ -173,26 +198,12 @@ check "texte après le verdict : rejeté" "sortie-incomplete" "$(reason_of "$out
 out="$(FAUX_SORTIE="$(printf ' \n\t\n ')" bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "sortie blanche : code retour 0" "0" "$rc"
 check "sortie blanche : repli nommé" "sortie-incomplete" "$(reason_of "$out")"
+check "sortie blanche : intégrité contrôlée" "intacte" "$(integrite_of "$out")"
 
 # Adverse indisponible : nouvel appel du fournisseur auteur, sans historique,
 # preuve et statut explicitement non croisés.
-cat > "$tmp/bin/codex" <<'FAUX_CODEX_REPLI'
-#!/bin/bash
-[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
-out=""
-while [ $# -gt 0 ]; do
-  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
-done
-[ -n "$out" ] && printf '%s\n' "${FAUX_CODEX_SORTIE:-Revue de repli.
-VERDICT: go}" > "$out"
-exit "${FAUX_CODEX_RC:-0}"
-FAUX_CODEX_REPLI
-chmod +x "$tmp/bin/codex"
-
 # Binaire adverse absent dès la sélection : le rappel auteur reçoit lui aussi
 # son triple qualifié, sans hériter des options destinées à l'adverse.
-jq_bin="$(command -v jq)"
-ln -sf "$jq_bin" "$tmp/bin/jq"
 mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
 : > "$tmp/codex.args"
 rc=0
@@ -214,9 +225,13 @@ out="$(bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/croisee.md" 2>
 check "adverse disponible : statut croisé" "yes" "$(crossed_of "$out")"
 check "adverse disponible : preuve croisée" "crossed: yes" \
   "$(grep -m1 '^crossed:' "$tmp/croisee.md")"
-out="$(FAUX_RC=1 bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/non-croisee.md" 2>/dev/null)"
+cp suivi.txt "$tmp/suivi-avant-repli"
+out="$(FAUX_ECRIT=suivi.txt FAUX_RC=1 \
+  FAUX_CODEX_RESTORE="$tmp/suivi-avant-repli" FAUX_CODEX_RESTORE_TARGET=suivi.txt \
+  bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/non-croisee.md" 2>/dev/null)"
 check "adverse en panne : reviewer auteur" "codex" "$(echo "$out" | sed -n 's/.*reviewer=\([^ ]*\).*/\1/p')"
 check "adverse en panne : statut non croisé" "no" "$(crossed_of "$out")"
+check "adverse en panne : mutation antérieure conservée" "modifiee" "$(integrite_of "$out")"
 check "adverse en panne : preuve marquée" "review_note: revue non croisée — claude indisponible : erreur-appel" \
   "$(grep -m1 '^review_note:' "$tmp/non-croisee.md")"
 
@@ -263,11 +278,12 @@ check "reviewer croisé : en-tête porte son modèle" "model: claude-review" \
 # appel auteur, aucune preuve écrite (adverse en panne puis binaire absent).
 : > "$tmp/claude.args"; : > "$tmp/codex.args"; rm -f "$tmp/repli-sans-modele.md"
 rc=0
-out="$(FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+out="$(FAUX_ECRIT=suivi.txt FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
   bash "$SCRIPT" --adverse=claude --author=codex --model=claude-review --effort=high \
   --out="$tmp/repli-sans-modele.md" 2>/dev/null)" || rc=$?
 check "repli sans modèle auteur : code retour 0 (repli nommé)" "0" "$rc"
 check "repli sans modèle auteur : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
+check "repli sans modèle auteur : intégrité contrôlée" "modifiee" "$(integrite_of "$out")"
 check "repli sans modèle auteur : aucun appel auteur" "0" \
   "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
 check "repli sans modèle auteur : aucune preuve" "absente" \
@@ -379,6 +395,23 @@ out="$(AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --adverse=claude 2>/dev/null)
 check "TFVC relevé initial KO : code retour 0" "0" "$rc"
 check "TFVC relevé initial KO : repli nommé" "perimetre-indisponible" "$(reason_of "$out")"
 
+# TFVC : un relevé qui devient impossible seulement APRÈS l'appel du reviewer
+# doit produire `integrite=inconnue`, y compris sur une tentative en échec.
+tf_break="$tmp/tf-break"
+cat > "$tmp/bin/tf" <<'TF_AFTER_ATTEMPT'
+#!/bin/sh
+[ "$1" = status ] || exit 1
+[ ! -e "$AI_CONTEXT_FAKE_TFVC_BREAK" ] || exit 42
+printf '  Local item: [MACHINE] %s/suivi.txt\n' "$AI_CONTEXT_FAKE_TFVC_ROOT"
+TF_AFTER_ATTEMPT
+chmod +x "$tmp/bin/tf"
+rm -f "$tf_break"
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc AI_CONTEXT_FAKE_TFVC_BREAK="$tf_break" \
+  FAUX_TF_BREAK="$tf_break" FAUX_RC=1 bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
+check "TFVC relevé final KO : code retour 0" "0" "$rc"
+check "TFVC relevé final KO : repli nommé" "erreur-appel" "$(reason_of "$out")"
+check "TFVC relevé final KO : intégrité inconnue" "inconnue" "$(integrite_of "$out")"
+
 unset AI_CONTEXT_FAKE_TFVC_PENDING AI_CONTEXT_FAKE_TFVC_ROOT
 rm -f "$tmp/bin/tf" "$pending_list.count"
 
@@ -394,8 +427,9 @@ check "--out inaccessible : erreur d'usage" "2" "$rc"
 
 # Timeout : l'enfant lancé par le reviewer ne doit pas survivre à la borne.
 pidfile="$tmp/enfant.pid"
-out="$(FAUX_ENFANT="$pidfile" bash "$SCRIPT" --adverse=claude --timeout=2 2>/dev/null)"
+out="$(FAUX_ECRIT=suivi.txt FAUX_ENFANT="$pidfile" bash "$SCRIPT" --adverse=claude --timeout=2 2>/dev/null)"
 check "timeout : raison nommée" "timeout" "$(reason_of "$out")"
+check "timeout : mutation signalée" "modifiee" "$(integrite_of "$out")"
 sleep 1
 if [ -f "$pidfile" ]; then
   enfant="$(cat "$pidfile")"
