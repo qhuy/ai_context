@@ -53,11 +53,15 @@ directement sur `main`, chacun avec sa revue croisée Codex :
 | Déduplication | Fondée sur le contenu : fiche modifiée ou raccourcie réinjectée, fiche seulement touchée non ; décision sous verrou par fiche ; latence inchangée (331/460 ms contre 340/475 ms) | `bf89d16` | go avec réserves, quatre passes |
 | Banc | Tests du banc stabilisés sous charge : synchronisation par marqueur, 44 assertions rendues explicites | `d6a036d` | go avec réserves |
 | Dérive | Points de contrôle temporaires de l'index ignorés par la dérive et préservés par `--apply` | `67202cd` | go |
+| Banc (preuves) | Les tests d'enfant tardif exigent la preuve de son démarrage (marqueur publié atomiquement) et vérifient sa disparition ; un échec inattendu du test des preuves affiche sa commande, sans message sur les échecs attendus | `435bda8`, `f2de801` | go avec réserves, trois passes ; réserve de formulation corrigée en relecture |
+| Cycles | Message explicite si `jq` échoue pendant la détection des cycles ; diagnostic du test diamant. **Pas une correction** : l'échec intermittent reste inexpliqué, la fiche `quality/cycle-detection` reste ouverte avec sa prochaine étape | `c03e13e` | go avec réserves, cinq passes |
+| Déduplication (concurrence) | Test concurrent à budgets différents renforcé ; cas déterministe « verrou tenu » qui échoue à chaque fois si le verrou n'est plus respecté ; fiche alignée sur la mémoire validée par le contenu | `ade703f` | go avec réserves, trois passes (aucun constat restant) |
 
-Instabilités encore connues : `test-cycle-detection-diamond` échoue parfois sous la
-suite parallèle (**Hypothèse** : course sur la fraîcheur du cache d'index, à instruire) ;
-le test du banc garde une attente fixe après libération de l'enfant (risque de faux
-succès sous très forte charge, pas de faux échec).
+Instabilité encore connue : `test-cycle-detection-diamond` a échoué une fois sous la
+suite parallèle (un cycle non rejeté), sans reproduction depuis. L'hypothèse d'un cache
+d'index périmé est écartée (`--no-write` reconstruit l'index) ; prochaine étape consignée
+dans la fiche : conserver l'index exact de l'exécution fautive. Le test du banc n'attend
+plus de délai fixe : il exige la preuve du démarrage de l'enfant puis de sa disparition.
 
 ## Mesures qui orientent
 
@@ -75,5 +79,8 @@ succès sous très forte charge, pas de faux échec).
    vérification de revue exécutée sur toute PR, bloquante et exigée avant fusion.
 3. Budget du benchmark de valeur propre (environ 2,5 à 8,1 millions de tokens
    pour 192 cellules en phase 1), et choix d'un dépôt externe.
-4. Questionnaire aux développeurs (cinq questions), pour sélectionner les vraies
-   tâches et mesurer la maîtrise.
+4. Questionnaire aux développeurs : brouillon prêt à envoyer dans
+   [2026-10-17-questionnaire-developpeurs.md](2026-10-17-questionnaire-developpeurs.md)
+   (cinq questions, usage prévu de chaque réponse) ; l'envoi revient au mainteneur.
+5. Branches locales `claude/mesure-par-tache-wip` (mesure par tâche) et
+   `claude/benchmark-valeur-propre` (cadrage) : reprendre, intégrer ou abandonner.
