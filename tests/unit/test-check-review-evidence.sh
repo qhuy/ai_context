@@ -7,6 +7,9 @@
 
 set -euo pipefail
 
+# Les opt-out du shell hôte ne doivent pas désactiver les faux reviewers du test.
+unset AI_CONTEXT_ADVERSE_REVIEW
+
 cd "$(dirname "$0")/../.."
 SCRIPTS="$PWD/.ai/scripts"
 CHECK="$SCRIPTS/check-review-evidence.sh"

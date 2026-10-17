@@ -21,7 +21,7 @@
 
 set -uo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 repo_root=$(pwd)
 
 # shellcheck source=../../.ai/scripts/_lib.sh
@@ -144,7 +144,11 @@ saved_features_dir="$AI_CONTEXT_FEATURES_DIR"
 AI_CONTEXT_DOCS_ROOT="docs"
 AI_CONTEXT_FEATURES_DIR="docs/features"
 FEAT_DOCS="docs/features/front/order-entry.md"
-cfg_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'apf-cfg')
+cfg_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'apf-cfg') || {
+  echo "FAIL: impossible de créer la fixture de configuration" >&2
+  exit 1
+}
+[[ -n "$cfg_dir" && -d "$cfg_dir" ]] || exit 1
 printf 'progress:\n  auto_transitions:\n    docs_count_as_edit: false\n' > "$cfg_dir/off.yml"
 printf 'progress:\n  auto_transitions:\n    docs_count_as_edit: true\n' > "$cfg_dir/on.yml"
 
@@ -179,21 +183,22 @@ rm -rf "$cfg_dir"
 
 setup_tmp_repo_e2e() {
   local d
-  d=$(mktemp -d 2>/dev/null || mktemp -d -t 'apf-e2e')
-  mkdir -p "$d/.ai/scripts" "$d/.docs/features/test"
-  cp "$repo_root/.ai/scripts/_lib.sh" "$d/.ai/scripts/_lib.sh"
-  cp "$repo_root/.ai/scripts/auto-progress.sh" "$d/.ai/scripts/auto-progress.sh"
-  cp "$repo_root/.ai/scripts/build-feature-index.sh" "$d/.ai/scripts/build-feature-index.sh"
+  d=$(mktemp -d 2>/dev/null || mktemp -d -t 'apf-e2e') || return 1
+  [[ -n "$d" && -d "$d" ]] || return 1
+  mkdir -p "$d/.ai/scripts" "$d/.docs/features/test" || return 1
+  cp "$repo_root/.ai/scripts/_lib.sh" "$d/.ai/scripts/_lib.sh" || return 1
+  cp "$repo_root/.ai/scripts/auto-progress.sh" "$d/.ai/scripts/auto-progress.sh" || return 1
+  cp "$repo_root/.ai/scripts/build-feature-index.sh" "$d/.ai/scripts/build-feature-index.sh" || return 1
   # Mini config schema
-  mkdir -p "$d/.ai/schema"
+  mkdir -p "$d/.ai/schema" || return 1
   cat > "$d/.ai/schema/feature.schema.json" <<'EOF'
 {"$schema":"https://json-schema.org/draft-07/schema#","type":"object","required":["id","scope","title","status"]}
 EOF
-  echo "$d"
+  printf '%s\n' "$d"
 }
 
 # Cas E2E A : trace source direct → phase devient implement
-tmp_a=$(setup_tmp_repo_e2e)
+tmp_a=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_a/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -228,7 +233,7 @@ fi
 rm -rf "$tmp_a"
 
 # Cas E2E B : trace .docs/features/** seule → no-bump
-tmp_b=$(setup_tmp_repo_e2e)
+tmp_b=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_b/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -265,7 +270,7 @@ rm -rf "$tmp_b"
 
 # Cas E2E C : trace stale (fichier sans touches direct dans index) → no-bump
 # (Finding 1 Codex post-77d6d16 : revalidation index courant.)
-tmp_c=$(setup_tmp_repo_e2e)
+tmp_c=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_c/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -301,7 +306,7 @@ fi
 rm -rf "$tmp_c"
 
 # Cas E2E D : trace mix structurel + non-structurel matchant touches: → bump
-tmp_d=$(setup_tmp_repo_e2e)
+tmp_d=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_d/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -336,7 +341,7 @@ fi
 rm -rf "$tmp_d"
 
 # Cas E2E E : chemin de fiche contenant un espace → TSV parse sur tab uniquement
-tmp_e=$(setup_tmp_repo_e2e)
+tmp_e=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_e/.docs/features/test/feat space.md" <<'EOF'
 ---
 id: feat space
@@ -372,7 +377,7 @@ rm -rf "$tmp_e"
 # Cas E2E F : fiche status: archived + phase: spec → jamais de bump (D-H2,
 # garde de scellement — cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE).
 # Le témoin actif/spec (cas E2E A) continue de transitionner normalement.
-tmp_f=$(setup_tmp_repo_e2e)
+tmp_f=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_f/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -416,7 +421,7 @@ rm -rf "$tmp_f"
 # ─── Rapport ───
 # Cas E2E G : index périmé (phase cachée spec) mais fiche réelle en phase review
 # → aucun bump, aucun worklog, aucun snapshot (D-H4 : la fiche est la source de vérité).
-tmp_g=$(setup_tmp_repo_e2e)
+tmp_g=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_g/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -454,7 +459,7 @@ rm -rf "$tmp_g"
 # Cas E2E H : index périmé (statut caché done) mais fiche réelle active/spec
 # → la transition a lieu et le snapshot mémorise le statut réel (active), pas
 # le cache — sinon /aic undo rescellerait la fiche (D-H4).
-tmp_h=$(setup_tmp_repo_e2e)
+tmp_h=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_h/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -491,7 +496,7 @@ rm -rf "$tmp_h"
 
 # Cas E2E I : `phase: "spec"` (quoté) → le patch doit remplacer la forme quotée, sinon
 # la garde (qui normalise) accepterait une transition non appliquée (revue adverse n°3).
-tmp_i=$(setup_tmp_repo_e2e)
+tmp_i=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_i/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -528,7 +533,7 @@ rm -rf "$tmp_i"
 # Cas E2E J : fiche réellement en `review`, mais le CORPS markdown contient « phase: implement »
 # et l'index périmé dit `spec` → la preuve post-patch doit rester bornée au frontmatter :
 # aucune modification, aucun worklog, aucun snapshot.
-tmp_j=$(setup_tmp_repo_e2e)
+tmp_j=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_j/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -569,7 +574,7 @@ fi
 rm -rf "$tmp_j"
 
 # Cas E2E K : `phase: spec # à confirmer` (commentaire inline) → remplacé comme un `spec` nu.
-tmp_k=$(setup_tmp_repo_e2e)
+tmp_k=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_k/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -605,7 +610,7 @@ rm -rf "$tmp_k"
 
 # Cas E2E L : `phase: "spec # TODO"` (commentaire DANS les guillemets) → la valeur lue est
 # « spec # TODO », pas `spec` : aucune transition, aucun worklog, aucun snapshot (revue n°4).
-tmp_l=$(setup_tmp_repo_e2e)
+tmp_l=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_l/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -642,7 +647,7 @@ rm -rf "$tmp_l"
 
 # Cas E2E M : `status: "active" junk` (guillemets suivis de bruit) avec index périmé `active`
 # et phase spec → valeur brute hors énumération ⇒ scellée : rien n'est écrit (revue n°5).
-tmp_m=$(setup_tmp_repo_e2e)
+tmp_m=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_m/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -678,7 +683,7 @@ fi
 rm -rf "$tmp_m"
 
 # Cas E2E N : status vide (clé présente) + index périmé active (revue adverse n°6).
-tmp_n=$(setup_tmp_repo_e2e)
+tmp_n=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_n/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -714,7 +719,7 @@ fi
 rm -rf "$tmp_n"
 
 # Cas E2E O : phase vide (clé présente) + index périmé spec (revue adverse n°6).
-tmp_o=$(setup_tmp_repo_e2e)
+tmp_o=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_o/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -751,7 +756,7 @@ rm -rf "$tmp_o"
 
 # Cas E2E P : le corps markdown contient un second bloc `---` avec `progress:` / `phase: spec` /
 # `updated:` → seul le frontmatter (premier bloc) est patché, le corps reste intact (revue n°7).
-tmp_p=$(setup_tmp_repo_e2e)
+tmp_p=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_p/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -795,7 +800,7 @@ fi
 rm -rf "$tmp_p"
 
 # Cas E2E Q : status dupliqué (active puis done) → !ambiguous, scellé (revue adverse n°8).
-tmp_q=$(setup_tmp_repo_e2e)
+tmp_q=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_q/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -832,7 +837,7 @@ fi
 rm -rf "$tmp_q"
 
 # Cas E2E R : phase dupliquée (spec puis review) → !ambiguous, jamais éligible (revue adverse n°8).
-tmp_r=$(setup_tmp_repo_e2e)
+tmp_r=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_r/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -869,7 +874,7 @@ fi
 rm -rf "$tmp_r"
 
 # Cas E2E S : deux blocs `progress:` dont un seul porte `phase: spec` → `!ambiguous`, rien (revue n°9).
-tmp_s=$(setup_tmp_repo_e2e)
+tmp_s=$(setup_tmp_repo_e2e) || exit 1
 cat > "$tmp_s/.docs/features/test/feat.md" <<'EOF'
 ---
 id: feat
@@ -907,7 +912,7 @@ fi
 rm -rf "$tmp_s"
 
 # Cas E2E T : fiche sans frontmatter (illisible, état 2) avec index périmé active/spec → rien (revue n°10).
-tmp_t=$(setup_tmp_repo_e2e)
+tmp_t=$(setup_tmp_repo_e2e) || exit 1
 printf '# fiche sans frontmatter\n\nstatus: active\n  phase: spec\n' > "$tmp_t/.docs/features/test/feat.md"
 cat > "$tmp_t/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
@@ -927,7 +932,7 @@ fi
 rm -rf "$tmp_t"
 
 # Cas E2E U : frontmatter jamais refermé (un seul `---`) avec index périmé active/spec → état 2, rien (revue n°11).
-tmp_u=$(setup_tmp_repo_e2e)
+tmp_u=$(setup_tmp_repo_e2e) || exit 1
 printf -- '---\nid: feat\nscope: test\ntitle: Test\nstatus: active\ntouches:\n  - src/foo.sh\nprogress:\n  phase: spec\n  updated: 2026-05-07\n# Test sans fermeture de frontmatter\n' > "$tmp_u/.docs/features/test/feat.md"
 cat > "$tmp_u/.ai/.feature-index.json" <<EOF
 {"features":[{"scope":"test","id":"feat","path":".docs/features/test/feat.md","status":"active","touches":["src/foo.sh"],"progress":{"phase":"spec"}}]}
@@ -949,7 +954,7 @@ rm -rf "$tmp_u"
 # Cas E2E V : `awk` du patch défaillant (écrit un frontmatter complet puis rend 1) → la fiche reste
 # byte-identique, aucun snapshot, aucun worklog (revue n°13 : intégrité du temporaire avant tout mv).
 # Injection : un faux `awk` en tête de PATH qui n'échoue QUE pour l'invocation du patch (`-v today=`).
-tmp_v=$(setup_tmp_repo_e2e)
+tmp_v=$(setup_tmp_repo_e2e) || exit 1
 real_awk="$(command -v awk)"
 mkdir -p "$tmp_v/bin"
 cat > "$tmp_v/bin/awk" <<EOF
@@ -1002,8 +1007,9 @@ rm -rf "$tmp_v"
 # X : opt-out docs_count_as_edit=true → transition (yq requis).
 setup_docs_root_e2e() {
   local d
-  d=$(setup_tmp_repo_e2e)
-  mkdir -p "$d/docs/features/front"
+  d=$(setup_tmp_repo_e2e) || return 1
+  [[ -n "$d" && -d "$d" ]] || return 1
+  mkdir -p "$d/docs/features/front" || return 1
   cat > "$d/docs/features/front/feat.md" <<'FEAT'
 ---
 id: feat
@@ -1029,10 +1035,10 @@ IDX
     printf '{"feature":"front/feat","file":"docs/reference/migration/feat.md","ts":"2026-05-07T00:00:00Z"}\n'
     printf '{"feature":"front/feat","file":"docs/features/front/feat/checkpoint.md","ts":"2026-05-07T00:00:00Z"}\n'
   } > "$d/.ai/.session-edits.flushed"
-  echo "$d"
+  printf '%s\n' "$d"
 }
 
-tmp_w=$(setup_docs_root_e2e)
+tmp_w=$(setup_docs_root_e2e) || exit 1
 (cd "$tmp_w" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_w=$?
 if [[ $rc_w -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E W : auto-progress.sh a rendu rc=$rc_w (contrat : 0 toujours)"); fi
 phase_after=$(grep '^  phase:' "$tmp_w/docs/features/front/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
@@ -1046,7 +1052,7 @@ fi
 rm -rf "$tmp_w"
 
 if command -v yq >/dev/null 2>&1; then
-  tmp_x=$(setup_docs_root_e2e)
+  tmp_x=$(setup_docs_root_e2e) || exit 1
   printf 'progress:\n  auto_transitions:\n    spec_to_implement: true\n    docs_count_as_edit: true\n' > "$tmp_x/.ai/config.yml"
   (cd "$tmp_x" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_x=$?
   if [[ $rc_x -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E X : auto-progress.sh a rendu rc=$rc_x (contrat : 0 toujours)"); fi

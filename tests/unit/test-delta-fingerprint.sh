@@ -1,6 +1,7 @@
 #!/bin/bash
 # Contrat delta-fingerprint.sh : empreinte stable, sensible à un octet, par mode
-# (non commité, staged, plage, TFVC) ; les preuves de revue n'y entrent pas.
+# (non commité, staged, plage, TFVC) ; les preuves de revue n'y entrent pas par
+# défaut, mais le mode interne de non-régression les inclut avec les worklogs.
 # `--list` : la même lecture du delta, un fichier par ligne avec son volume.
 
 set -euo pipefail
@@ -33,6 +34,16 @@ fp() { bash "$SCRIPT" "$@" 2>/dev/null; }
 
 tmp="$(mktemp -d /tmp/aic-delta-fp-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
+
+# Version HEAD et dépendances : la nouvelle option ne doit changer aucun octet
+# de l'empreinte de revue historique quand elle n'est pas demandée.
+head_script_dir="$tmp/head-scripts"
+mkdir -p "$head_script_dir"
+git show HEAD:.ai/scripts/delta-fingerprint.sh > "$head_script_dir/delta-fingerprint.sh"
+git show HEAD:.ai/scripts/_lib.sh > "$head_script_dir/_lib.sh"
+git show HEAD:.ai/scripts/_vcs.sh > "$head_script_dir/_vcs.sh"
+HEAD_SCRIPT="$head_script_dir/delta-fingerprint.sh"
+head_fp() { bash "$HEAD_SCRIPT" "$@" 2>/dev/null; }
 
 # --- Usage -------------------------------------------------------------------
 rc=0; bash "$SCRIPT" --inconnu >/dev/null 2>&1 || rc=$?
@@ -140,14 +151,21 @@ printf 'v\n' > suivi.txt
 git add -A; git commit -qm "base exclusions" 2>/dev/null || true
 printf 'w\n' > suivi.txt
 base_fp="$(fp)"
+regression_base_fp="$(fp --include-review-artifacts)"
+check "mode non-régression sans artefact : même matière" "$base_fp" "$regression_base_fp"
 mkdir -p .docs/features/quality/exemple/review/sous .docs/features/quality/exemple
 printf 'preuve\n' > .docs/features/quality/exemple/review/2026-10-04-abcd1234.md
 check "preuve exacte exclue" "$base_fp" "$(fp)"
+regression_proof_fp="$(fp --include-review-artifacts)"
+differ "mode non-régression : preuve non suivie incluse" "$regression_base_fp" "$regression_proof_fp"
 printf 'journal\n' > .docs/features/quality/exemple.worklog.md
 check "worklog exclu" "$base_fp" "$(fp)"
+regression_worklog_fp="$(fp --include-review-artifacts)"
+differ "mode non-régression : worklog non suivi inclus" "$regression_proof_fp" "$regression_worklog_fp"
 mkdir -p .docs/features/quality/sous
 printf 'journal\n' > .docs/features/quality/sous/profond.worklog.md
 check "worklog en sous-dossier exclu" "$base_fp" "$(fp)"
+differ "mode non-régression : worklog profond inclus" "$regression_worklog_fp" "$(fp --include-review-artifacts)"
 printf 'echo cache\n' > .docs/features/quality/exemple/review/cache.sh
 differ "du code sous review/ compte" "$base_fp" "$(fp)"
 rm .docs/features/quality/exemple/review/cache.sh
@@ -161,6 +179,36 @@ mkdir -p .docs/features/quality/review; printf 'x\n' > .docs/features/quality/re
 differ "review/ sans <id> (profondeur 2) compte" "$base_fp" "$(fp)"
 rm .docs/features/quality/review/note.md
 rm -rf .docs
+
+# --- Compatibilité exacte avec HEAD et combinaisons du mode de non-régression -------
+cd "$tmp"
+git init -q repo-head-parity
+cd repo-head-parity
+git config user.email test@example.com
+git config user.name test
+mkdir -p .docs/features/quality/exemple/review
+printf 'v1\n' > code.txt
+printf 'journal v1\n' > .docs/features/quality/exemple.worklog.md
+printf 'revue v1\n' > .docs/features/quality/exemple/review/2026-10-17-abcd1234.md
+git add -A; git commit -qm base
+printf 'v2\n' > code.txt
+printf 'journal v2\n' > .docs/features/quality/exemple.worklog.md
+printf 'revue v2\n' > .docs/features/quality/exemple/review/2026-10-17-abcd1234.md
+head_review_fp="$(head_fp)"
+check "empreinte de revue : identique à HEAD avec worklog et preuve modifiés" "$head_review_fp" "$(fp)"
+head_review_list="$(head_fp --list)"
+check "liste de revue : identique à HEAD avec worklog et preuve modifiés" "$head_review_list" "$(fp --list)"
+regression_fp="$(fp --include-review-artifacts)"
+differ "mode non-régression : empreinte distincte de la revue" "$head_review_fp" "$regression_fp"
+regression_list="$(printf '1\t1\t.docs/features/quality/exemple.worklog.md\n1\t1\t.docs/features/quality/exemple/review/2026-10-17-abcd1234.md\n1\t1\tcode.txt')"
+check "--list --include-review-artifacts : combinaison supportée" "$regression_list" \
+  "$(fp --list --include-review-artifacts)"
+git add -A
+check "--staged --include-review-artifacts : combinaison supportée" "$regression_fp" \
+  "$(fp --staged --include-review-artifacts)"
+check "--staged --list --include-review-artifacts : combinaison supportée" "$regression_list" \
+  "$(fp --staged --list --include-review-artifacts)"
+cd "$tmp/repo"
 
 # --- Aucun hook git déclenché ------------------------------------------------------------------
 mkdir -p .git/hooks
@@ -203,6 +251,14 @@ printf 'v1\n' > suivi.txt
 t1="$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
 case "$t1" in sha256:*) echo "  ✓ TFVC : empreinte rendue" ;; *) echo "  ✗ TFVC : $t1"; fails=$((fails + 1)) ;; esac
 check "TFVC : stable" "$t1" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+mkdir -p .docs/features/s/i/review
+printf 'journal\n' > .docs/features/s/i.worklog.md
+printf 'revue\n' > .docs/features/s/i/review/2026-10-04-abcd1234.md
+printf 'suivi.txt\n.docs/features/s/i.worklog.md\n.docs/features/s/i/review/2026-10-04-abcd1234.md\n' > "$tmp/pending.txt"
+check "TFVC : artefacts de revue exclus par défaut" "$t1" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
+differ "TFVC : mode non-régression inclut les artefacts de revue" "$t1" \
+  "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp --include-review-artifacts)"
+printf 'suivi.txt\n' > "$tmp/pending.txt"
 printf 'v2\n' > suivi.txt
 differ "TFVC : un octet modifié change l'empreinte" "$t1" "$(PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc fp)"
 printf '#!/bin/sh\nexit 1\n' > bin/tf-ko
@@ -301,6 +357,9 @@ printf 'v2\n' > code.txt
 fl="$(fp)" || true
 case "$fl" in sha256:*) echo "  ✓ filtre en échec sur des fichiers exclus : empreinte rendue" ;; *) echo "  ✗ filtre sur fichiers exclus : $fl"; fails=$((fails + 1)) ;; esac
 check "filtre en échec sur des fichiers exclus : --list" "$(printf '1\t1\tcode.txt')" "$(bash "$SCRIPT" --list 2>/dev/null)"
+rc=0; out="$(bash "$SCRIPT" --include-review-artifacts 2>/dev/null)" || rc=$?
+check "empreinte de non-régression impossible : code 1" "1" "$rc"
+check "empreinte de non-régression impossible : erreur explicite, jamais vide" "DELTA: error reason=git-add-en-echec" "$out"
 # Écritures non canoniques de docs_root : motif d'ajout identique à celui du diff, mêmes exclusions.
 for root in ./.docs .//.docs .docs/; do
   r="$(AI_CONTEXT_DOCS_ROOT="$root" bash "$SCRIPT" 2>/dev/null)" || true

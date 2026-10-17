@@ -26,6 +26,7 @@ touches:
   - tests/unit/test-review-evidence-ci.sh
   - tests/unit/test-commit-review-warning.sh
   - tests/unit/test-task-completion-states.sh
+  - tests/unit/test-temp-fixtures-fail-closed.sh
 touches_shared:
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
@@ -218,6 +219,11 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   ligne `skipped` se termine par `code=present|absent|unknown` (le dépôt contient-il du code ?
   `repo_code_presence`, ajouté pour `aic-dev`, `workflow/aic-dev-skill`) ; les lecteurs existants qui
   lisent `reason=` par préfixe ne changent pas.
+- `delta-fingerprint.sh --include-review-artifacts` (lot Q0) : réintègre preuves de revue et journaux ;
+  mode interne de la clé de non-régression, le périmètre de revue par défaut est inchangé.
+- Cache de `check-baseline-regression.sh --reuse` (lot Q0) : clé `baseline-cache-v2-review-artifacts`
+  qui couvre preuves et journaux ; aucune clé, donc aucun réemploi, si le dossier des fiches est ignoré,
+  contient un fichier ignoré ou ne peut pas être inspecté (motif sur stderr).
 - `quality.full_test_cmd` : clé project-owned (`.ai/project/config.yml` prioritaire, puis
   `.ai/config.yml`), surcharge `AI_CONTEXT_FULL_TEST_CMD`.
 - `commit-msg` (phase A) : code de `check-commit-features.sh` inchangé en cas de refus ; sinon 0,
@@ -275,3 +281,4 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   bob-cadrage `workflow/dev-autonome-revue-par-debat` ; solde le HANDOFF de
   `core/aic-review-application-skill`.
 - 2026-10-17 (réouverture, phase A, Claude reprend le lot A0 de Codex) : trois états de fin de tâche — **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, modification), **Modification vérifiée** (validation complète actuelle, même sans commit), **Prêt à livrer** (même validation, seul état livrable, après accord humain). La définition de Codex (comparer le contenu au début et à la fin) est remplacée par l'absence de modification durable du dépôt (caches et temporaires des lectures exclus), moins coûteuse, le doute renvoyant à la validation complète. Avertissements non bloquants : `commit-msg` après les refus historiques, workflow `review-evidence.yml` sans filtre de chemins sur chaque PR, généré seulement pour git avec CI. Aucune protection retirée ; aucun allègement des modifications (phase B hors lot).
+- 2026-10-17 (lot Q0, reprise par Claude du travail Codex) : preuves de non-régression fiables. Le cache `--reuse` ignorait les preuves de revue et les journaux, et pouvait rendre un vert mémorisé alors qu'une suite les lit : la clé les inclut désormais (`--include-review-artifacts`) et le cache se désactive en présence de fichiers ignorés sous les fiches. Les tests qui créent un dossier temporaire s'arrêtent si sa création échoue, au lieu d'écrire dans le dossier courant (cause du premier échec du pilote d'octobre) ; `test-temp-fixtures-fail-closed.sh` le vérifie sur neuf suites.

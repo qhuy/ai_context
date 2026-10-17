@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 # shellcheck source=../../.ai/scripts/_lib.sh
 . .ai/scripts/_lib.sh
 
@@ -153,7 +153,11 @@ fi
 
 # ─── Propagation strict via features_matching_path(_ranked) ───
 # Crée un index temporaire avec une feature au touches: cassé.
-tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'strict-test')
+tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'strict-test') || {
+  echo "FAIL: impossible de créer la fixture temporaire" >&2
+  exit 1
+}
+[[ -n "$tmp_dir" && -d "$tmp_dir" ]] || exit 1
 cat > "$tmp_dir/index.json" <<'JSONEOF'
 {"features":[{"scope":"foo","id":"bar","path":"foo.md","touches":["foo**bar"],"depends_on":[],"touches_shared":[]}]}
 JSONEOF

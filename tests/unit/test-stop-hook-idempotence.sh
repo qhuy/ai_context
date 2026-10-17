@@ -17,7 +17,7 @@
 
 set -uo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 repo_root=$(pwd)
 
 pass=0
@@ -26,26 +26,27 @@ failures=()
 
 setup_tmp_e2e() {
   local d
-  d=$(mktemp -d 2>/dev/null || mktemp -d -t 'shi-e2e')
-  mkdir -p "$d/.ai/scripts" "$d/.docs/features/test"
-  cp "$repo_root/.ai/scripts/_lib.sh" "$d/.ai/scripts/_lib.sh"
-  cp "$repo_root/.ai/scripts/auto-worklog-log.sh" "$d/.ai/scripts/auto-worklog-log.sh"
+  d=$(mktemp -d 2>/dev/null || mktemp -d -t 'shi-e2e') || return 1
+  [[ -n "$d" && -d "$d" ]] || return 1
+  mkdir -p "$d/.ai/scripts" "$d/.docs/features/test" || return 1
+  cp "$repo_root/.ai/scripts/_lib.sh" "$d/.ai/scripts/_lib.sh" || return 1
+  cp "$repo_root/.ai/scripts/auto-worklog-log.sh" "$d/.ai/scripts/auto-worklog-log.sh" || return 1
   # Stub context-relevance-log.sh : le test ne valide pas son comportement,
   # juste qu'il ne casse pas auto-worklog-log.
   cat > "$d/.ai/scripts/context-relevance-log.sh" <<'EOF'
 #!/bin/bash
 exit 0
 EOF
-  chmod +x "$d/.ai/scripts/context-relevance-log.sh"
-  echo "$d"
+  chmod +x "$d/.ai/scripts/context-relevance-log.sh" || return 1
+  printf '%s\n' "$d"
 }
 
 run_log() {
   local d="$1" file_path="$2"
-  cd "$d"
+  cd "$d" || return 1
   printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$file_path" \
     | bash .ai/scripts/auto-worklog-log.sh 2>/dev/null || true
-  cd "$repo_root"
+  cd "$repo_root" || return 1
 }
 
 count_log_lines() {
@@ -91,25 +92,29 @@ EOF
 }
 
 # ─── Cas 1 : édit fiche feature seule → log vide ───
-d1=$(setup_tmp_e2e); make_index "$d1"
+d1=$(setup_tmp_e2e) || exit 1
+make_index "$d1"
 run_log "$d1" ".docs/features/test/feat.md"
 assert_log_lines "cas 1 fiche feature seule" "$d1" 0
 rm -rf "$d1"
 
 # ─── Cas 2 : édit worklog seul → log vide ───
-d2=$(setup_tmp_e2e); make_index "$d2"
+d2=$(setup_tmp_e2e) || exit 1
+make_index "$d2"
 run_log "$d2" ".docs/features/test/feat.worklog.md"
 assert_log_lines "cas 2 worklog seul" "$d2" 0
 rm -rf "$d2"
 
 # ─── Cas 3 : édit .lock → log vide ───
-d3=$(setup_tmp_e2e); make_index "$d3"
+d3=$(setup_tmp_e2e) || exit 1
+make_index "$d3"
 run_log "$d3" "feat.lock"
 assert_log_lines "cas 3 .lock" "$d3" 0
 rm -rf "$d3"
 
 # ─── Cas 4 : édit source structurel → log alimenté ───
-d4=$(setup_tmp_e2e); make_index "$d4"
+d4=$(setup_tmp_e2e) || exit 1
+make_index "$d4"
 run_log "$d4" "src/foo.sh"
 assert_log_lines "cas 4 source structurel" "$d4" 1
 # Vérifie le contenu
@@ -124,19 +129,22 @@ rm -rf "$d4"
 
 # ─── Cas 5 : édit .md normal (livrable doc) matchant touches: → log alimenté ───
 # README.md est dans touches: mais hors .docs/features/** et n'est pas un worklog.
-d5=$(setup_tmp_e2e); make_index "$d5"
+d5=$(setup_tmp_e2e) || exit 1
+make_index "$d5"
 run_log "$d5" "README.md"
 assert_log_lines "cas 5 .md normal livrable doc" "$d5" 1
 rm -rf "$d5"
 
 # ─── Cas 6 : édit hors touches: direct → log vide (non-régression) ───
-d6=$(setup_tmp_e2e); make_index "$d6"
+d6=$(setup_tmp_e2e) || exit 1
+make_index "$d6"
 run_log "$d6" "outside/random.ts"
 assert_log_lines "cas 6 hors touches: direct" "$d6" 0
 rm -rf "$d6"
 
 # ─── Cas 7 : édits successifs mix → log alimenté uniquement pour structurel ───
-d7=$(setup_tmp_e2e); make_index "$d7"
+d7=$(setup_tmp_e2e) || exit 1
+make_index "$d7"
 run_log "$d7" ".docs/features/test/feat.md"
 run_log "$d7" "src/foo.sh"
 run_log "$d7" "feat.lock"
