@@ -34,11 +34,16 @@ Une preuve d'exécution (test vert, parcours vérifié, check passé) reste vala
 tant que le delta qu'elle couvre n'a pas bougé. La rejouer par principe coûte
 autant que la première fois et n'apporte rien de plus.
 
+Les états de fin de tâche restent distincts. « Lecture terminée » signifie que
+la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. « Modification vérifiée »
+exige la validation complète actuelle après toute modification, y compris sans
+commit. « Prêt à livrer » conserve cette validation complète sans allègement.
+
 | Exigence | Règle |
 |---|---|
 | **Périmètre nommé** | réutiliser une preuve suppose de dire ce qu'elle couvre : chemins, commit ou périmètre exact. Une preuve sans périmètre ne se réutilise pas. |
 | **Invalidation explicite** | dès qu'un de ces chemins change, la preuve est périmée et se rejoue. Le doute sur le périmètre vaut invalidation. |
-| **Pas pour la gate d'un DONE** | les checks déterministes de la quality gate (`.ai/workflows/quality-gate.md`) se rejouent avant DONE, même si rien n'a bougé. Une preuve d'exécution antérieure (build, tests, parcours) reste réutilisable au DONE aux deux conditions ci-dessus, citée avec son périmètre, sa date et sa commande. |
+| **Validation complète à rejouer** | les checks déterministes de la quality gate (`.ai/workflows/quality-gate.md`) se rejouent avant d'annoncer « Modification vérifiée » et restent requis pour « Prêt à livrer », même si rien n'a bougé. Une preuve d'exécution antérieure (build, tests, parcours) reste réutilisable pour ces états aux deux conditions ci-dessus, citée avec son périmètre, sa date et sa commande. |
 
 Une preuve héritée d'un autre agent se réutilise aux mêmes conditions, avec sa
 date et sa commande : la règle de provenance ci-dessus ne change pas.
@@ -52,7 +57,7 @@ contexte, relire ce registre plutôt que de rejouer par principe.
 
 Le registre des preuves réutilisables a un emplacement : `.docs/features/<scope>/<id>/checkpoint.md`, document de support à rédacteur unique (l'agent principal), une page. Il porte : scope et lot actif ; dernière référence de comparaison (baseline, révision, date) ; preuves avec périmètre couvert, date, fichiers modifiés depuis, état valide/invalidée ; services et URL réellement utilisés ; tenant et profil ; fixtures possédées et leur preuve de nettoyage ; blocages réels ; prochaine action exacte. Il se met à jour aux frontières de lot et avant chaque fin de session.
 
-Le registre est un repère, jamais une preuve : « fichiers modifiés depuis » se calcule (`git diff --name-only <rev-preuve> -- <chemins couverts>` plus les fichiers non suivis), il ne s'estime pas ; une fixture sans preuve de nettoyage empêche le DONE. `feature-resume` le lit avant le worklog quand il existe.
+Le registre est un repère, jamais une preuve : « fichiers modifiés depuis » se calcule (`git diff --name-only <rev-preuve> -- <chemins couverts>` plus les fichiers non suivis), il ne s'estime pas ; une fixture sans preuve de nettoyage empêche « Modification vérifiée » et « Prêt à livrer ». `feature-resume` le lit avant le worklog quand il existe.
 
 ## Nature de la preuve
 
@@ -69,7 +74,7 @@ Une écriture se prouve par au moins deux sources dont l'état persisté ; un é
 
 ## Application
 
-- Le niveau de preuve suit l'enjeu : une exploration tolère des hypothèses étiquetées ; une décision d'architecture, un contrat ou un DONE exigent du **Prouvé**.
+- Le niveau de preuve suit l'enjeu : une exploration tolère des hypothèses étiquetées ; une décision d'architecture, un contrat, « Modification vérifiée » ou « Prêt à livrer » exigent du **Prouvé**.
 - Une hypothèse ne peut pas rester une hypothèse si elle a une probabilité crédible de changer le scope, la route, le DONE ou la validation (règle d'`aic-frame`, généralisée ici).
 - Vérifier coûte moins cher que corriger : lire le fichier, lancer la commande, fetcher la doc AVANT d'affirmer.
 - Les artefacts durables portent leurs preuves : section Validation des fiches (sorties de commandes datées), colonne `evidence` des registres, `evidence` des frames.
@@ -78,7 +83,7 @@ Une écriture se prouve par au moins deux sources dont l'état persisté ; un é
 
 - `aic-frame` : table des incertitudes (Bloquant maintenant / Hypothèse de travail / Risque accepté / À valider plus tard).
 - Registre natif `.ai/native-context-support.tsv` : statut `confirmed` impossible sans colonne `evidence`.
-- Quality gate : evidence (build/tests) exigée avant DONE.
+- Quality gate : evidence (build/tests) exigée avant « Modification vérifiée » et conservée pour « Prêt à livrer ».
 
 ## Enforcement
 

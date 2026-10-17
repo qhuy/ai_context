@@ -19,5 +19,6 @@ explicite ou par recherche ciblée liée à la tâche.
 
 - Commencer par la requête utilisateur, `.ai/index.md`, `git status --short`, puis `rg` ciblé.
 - Charger une seule règle de scope sauf HANDOFF confirmé.
-- Charger `.ai/quality/QUALITY_GATE.md` près de DONE, ou tôt seulement si la tâche est risquée.
+- Charger `.ai/quality/QUALITY_GATE.md` près de la fin d'une modification ou
+  d'une livraison, ou tôt seulement si la tâche est risquée.
 - Charger les règles legacy/locales uniquement si leur glob ou leur chemin matche les fichiers touchés.

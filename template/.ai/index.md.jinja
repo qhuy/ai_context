@@ -19,7 +19,7 @@ Invariants :
 - Un scope primaire par tâche. Cross-scope ⇒ `HANDOFF` explicite + confirmation.
 - Ne charger que le contexte nécessaire. Pas de docs/catalog/index/cache/logs/full diff par défaut, ni sortie de commande non bornée : filtrer ou compter avant de lire.
 - Avant `feat:` : une fiche `{{ docs_root }}/features/<scope>/<id>.md` doit être créée ou mise à jour.
-- Avant DONE : exécuter la delivery gate et mettre à jour les docs impactées.
+- Fin de tâche, trois états. **Lecture terminée** : la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. **Modification vérifiée** : après toute modification, même sans commit, validation complète actuelle et docs impactées. **Prêt à livrer** : la même validation complète est passée ; seul état qui autorise commit, PR ou `feature-done`, toujours après accord humain.
 - Commits en {{ 'français' if commit_language == 'fr' else 'English' }}.
 
 ## Commit & Doc Level
@@ -59,7 +59,7 @@ Si le scope est incertain, utiliser cette table puis charger **un seul** fichier
 {% elif scope == 'handoff' -%}
 | `handoff` | Passage explicite entre scopes |
 {% elif scope == 'quality' -%}
-| `quality` | Règles qualité spécifiques au projet, près de DONE |
+| `quality` | Règles qualité spécifiques au projet, près de la fin d'une modification ou d'une livraison |
 {% elif scope == 'workflow' -%}
 | `workflow` | Routage ou procédure si le flux est ambigu |
 {% else -%}
@@ -101,7 +101,7 @@ Le périmètre d'édition ne limite pas la recherche de réutilisation.
 - Réutiliser une documentation suffisante. Consulter le code seulement pour combler un manque, résoudre une contradiction ou vérifier la fraîcheur nécessaire. Avant de proposer une nouvelle fiche, effectuer ces recherches pour identifier une fiche existante à compléter.
 - Fiche rédigée, sujet destiné à être redemandé en vocabulaire métier : renseigner `keywords:` dans le frontmatter. Le titre et l'id ne suffisent pas quand la fiche est nommée d'après le code.
 - `depends_on` : suivre seulement les dépendances nécessaires à la décision ou à l'édition.
-- Quality gate : charger `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de DONE, ou tôt pour tâches risquées (contrat, doc canonique, sécurité, DB).
+- Quality gate : charger `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de la fin d'une modification ou d'une livraison, ou tôt pour tâches risquées (contrat, doc canonique, sécurité, DB).
 - Agent guidance : `.ai/agent/*` est optionnel, jamais Pack A.
 - Guardrails projet : charger `.ai/guardrails.md` seulement pour cadrage produit, non-goals ou glossaire métier.
 - Knowledge hub : utiliser `bash .ai/scripts/aic.sh knowledge <publish|search|link|import|freshness>` seulement si l'intent porte sur publication, recherche, lien ou import de connaissance durable.

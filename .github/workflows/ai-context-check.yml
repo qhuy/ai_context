@@ -14,6 +14,7 @@ on:
       - 'PROJECT_STATE.md'
       - 'copier.yml'
       - 'docs/variables.md'
+      - '.github/workflows/review-evidence.yml'
   pull_request:
     paths:
       - '.ai/**'
@@ -27,6 +28,7 @@ on:
       - 'PROJECT_STATE.md'
       - 'copier.yml'
       - 'docs/variables.md'
+      - '.github/workflows/review-evidence.yml'
 
 jobs:
   check:

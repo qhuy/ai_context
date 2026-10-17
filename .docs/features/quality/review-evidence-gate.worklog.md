@@ -108,3 +108,10 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : `check-baseline-regression.sh` : l'aide nomme l'exception « fiches ignorées » de `--reuse` (dossier des fiches ignoré par git ⇒ ni mémorisation ni réutilisation, jamais de `reused=`) et s'affiche jusqu'à la fin de l'en-tête (coupée à la ligne 50 auparavant). Comportement du script inchangé ; `check-review-evidence.sh` inchangé (la discussion exportée après `add-context` n'a pas de `delta:` d'en-tête, elle reste ignorée).
+
+## 2026-10-17 — Réouverture : phase A des états de fin de tâche
+
+- Contexte : le pilote d'octobre montre des contrôles de livraison lancés hors livraison (deux échecs après une réponse correcte) ; la consigne « Avant DONE » ne distinguait ni lecture, ni modification, ni livraison. Mandat validé par le mainteneur, deux relectures adverses Codex intégrées : un avertissement ne vaut pas protection, donc les modifications gardent la validation complète.
+- Reprise par Claude du lot A0 depuis la sauvegarde locale `sauvegarde/codex-fiabilite-2026-10-17`, sur une branche neuve depuis main ; les changements des autres lots (séparateur `--` de la recherche, intégrité de la revue dans `dev.md`) sont exclus.
+- Écart assumé par rapport à Codex : « Lecture terminée » se définit par l'absence d'écriture (édition ou commande, tests et scripts compris), pas par une comparaison du contenu au début et à la fin ; le doute renvoie à la validation complète. Rappel et consignes d'entrée raccourcis : le rappel est injecté à chaque message.
+- Seconde revue (e82624a4, bloquée) traitée : phase A inscrite dans les sections de contrat de la fiche et dans `workflow/git-hooks` ; « Lecture terminée » redéfinie par l'absence de modification durable du dépôt (caches et temporaires des commandes de lecture exclus), sinon une lecture qui reconstruit un cache serait classée modification ; espaces terminaux des champs vides des preuves retirés. Constat « preuve du delta courant absente » écarté : la passe suivante la produit.

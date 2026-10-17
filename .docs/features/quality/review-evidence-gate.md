@@ -2,7 +2,7 @@
 id: review-evidence-gate
 scope: quality
 title: Plancher qualité commun — revue liée au delta et non-régression hors cadrage
-status: done
+status: active
 type: feature
 description: "aic-ship refuse GO sans une preuve de revue rattachée à l'empreinte exacte du delta, et la quality gate cherche les régressions hors cadrage (suite complète base/branche, surfaces partagées) ; même plancher en conversation et en développement autonome."
 depends_on:
@@ -21,6 +21,11 @@ touches:
   - tests/unit/test-check-review-evidence.sh
   - tests/unit/test-check-baseline-regression.sh
   - tests/unit/test-read-yaml-scalar.sh
+  - .github/workflows/review-evidence.yml
+  - template/.github/workflows/review-evidence.yml.jinja
+  - tests/unit/test-review-evidence-ci.sh
+  - tests/unit/test-commit-review-warning.sh
+  - tests/unit/test-task-completion-states.sh
 touches_shared:
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
@@ -55,11 +60,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: done
-  step: ""
+  phase: review
+  step: "phase A : trois états de fin de tâche, avertissements de revue au commit et sur chaque PR git avec CI ; modifications toujours soumises à la validation complète"
   blockers: []
-  resume_hint: "feature clôturée le 2026-10-04, livrée en v1.8.0"
-  updated: 2026-10-04
+  resume_hint: "Rouverte le 2026-10-17 pour la phase A (reprise par Claude du travail Codex, lot A0). Activer un allègement des modifications (phase B) exige une décision humaine distincte et une protection effective : vérification exécutée sur toute PR, bloquante et exigée avant fusion. Les essais réels (question en lecture, commit à la main) restent à faire."
+  updated: 2026-10-17
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -86,6 +91,9 @@ Rendre non sautables les trois étapes dont l'absence a causé les incidents ré
 croisée du delta exact, la recherche des régressions hors du périmètre demandé, et la distinction
 entre un rouge introduit et un rouge préexistant.
 
+Phase A (2026-10-17) : réserver ces étapes aux tâches qui modifient ou livrent, en distinguant
+trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans preuve de revue.
+
 ## Périmètre
 
 ### Inclus
@@ -98,6 +106,9 @@ entre un rouge introduit et un rouge préexistant.
   non-régression), `QUALITY_GATE.md` (tableau auto/humain, evidence).
 - `aic.sh ship [<scope/id>]` affiche l'état de la preuve de revue et de la non-régression dans son rapport (sans changer son code retour).
 - `aic-review` (étape « reviewer adverse », deux miroirs) : indique où déposer la revue (`--out=…/review/…`) ; seule retouche des skills hors liste initiale, nécessaire pour que la preuve existe.
+- Phase A : les trois états de fin de tâche dans `AGENTS.md`, `.ai/index.md`, le rappel, la quality
+  gate, la discipline de preuve et les consignes Copilot (avec miroirs) ; l'avertissement de
+  `commit-msg` ; le workflow `review-evidence.yml` ; leurs tests.
 
 ### Hors périmètre
 
@@ -106,6 +117,9 @@ entre un rouge introduit et un rouge préexistant.
   le verdict, pas la justesse des constats.
 - La comparaison test par test : le contrôle de non-régression compare le résultat global de la suite
   (vert/rouge) sur base et branche ; le détail reste au lecteur.
+- Phase B : alléger la validation des modifications. Elle exige une décision humaine distincte et
+  une protection effective (vérification exécutée sur toute PR, bloquante et exigée avant fusion).
+- Rendre la vérification de revue bloquante en CI ou configurer la protection de branche.
 
 ## Invariants
 
@@ -169,6 +183,18 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
 « relancer aic-review sur le delta courant ». `check-baseline-regression.sh` rend `ok`, `preexisting`,
 `regression` ou `skipped` ; `regression` ⇒ `NO-GO`.
 
+Fin de tâche (phase A). **Lecture terminée** : aucune modification durable du dépôt, par édition
+ou commande (tests compris) ; caches et temporaires internes des commandes de lecture exclus ;
+aucune validation de livraison ; en cas de doute, la tâche est une modification. **Modification
+vérifiée** : validation complète actuelle, inchangée, même sans commit. **Prêt à livrer** : même
+validation ; seul état qui autorise commit, PR ou `feature-done`, après accord humain.
+
+Avertissements (phase A, jamais bloquants). Au commit, après les refus historiques de
+`check-commit-features.sh`, `commit-msg` lance `check-review-evidence.sh --staged --warn` et écrit
+`AIC_REVIEW_WARNING:` sur stderr si la preuve n'est pas `ok`, puis rend 0. Sur chaque PR d'un dépôt
+git avec CI, `review-evidence.yml` lance la vérification en mode intervalle avec `--warn`
+(base et tête de la PR) et émet une annotation `::warning::` si la preuve manque ; le job ne peut pas échouer.
+
 ## Contrats
 
 - `delta-fingerprint.sh` : stdout une ligne `sha256:<hex>` ; code 0 ; `DELTA: empty` et code 0 si rien
@@ -194,6 +220,11 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
   lisent `reason=` par préfixe ne changent pas.
 - `quality.full_test_cmd` : clé project-owned (`.ai/project/config.yml` prioritaire, puis
   `.ai/config.yml`), surcharge `AI_CONTEXT_FULL_TEST_CMD`.
+- `commit-msg` (phase A) : code de `check-commit-features.sh` inchangé en cas de refus ; sinon 0,
+  avec `AIC_REVIEW_WARNING:` sur stderr quand la preuve du changement indexé n'est pas `ok`.
+- `review-evidence.yml` (phase A) : déclencheur `pull_request` sans filtre de chemins, droits en
+  lecture, `continue-on-error`, généré seulement pour `vcs_provider: git` avec CI active ; surveillé
+  par les filtres de `ai-context-check.yml` et `template-smoke-test.yml`.
 
 ## Validation
 
@@ -206,6 +237,12 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
 - Smoke : scaffold où `aic.sh ship` affiche la ligne de preuve ; parité et drift ; `for t in
   tests/unit/*.sh` ; shellcheck `-S error`.
 - `check-features`, `check-feature-docs --strict`, fraîcheur `--staged --strict` au commit.
+- Phase A : `test-task-completion-states.sh` (trois états présents partout, plus de « Avant DONE »
+  ambigu, validation complète des modifications conservée), `test-commit-review-warning.sh`
+  (avertissement sans refus, refus historiques intacts), `test-review-evidence-ci.sh` (rendu git,
+  strict, lite, TFVC ; absence de filtre de chemins ; surveillance par les CI), `test-surface-manifest.sh`.
+  Non vérifié en conditions réelles : comportement d'un agent sur une question en lecture et
+  exécution du workflow sur une vraie PR GitHub.
 
 ## Déploiement / rollback
 
@@ -237,3 +274,4 @@ Après un `aic-review` croisé, `adverse-review.sh --out=<docs_root>/features/<s
 - 2026-10-04 : créée en autopilote (mandat de Huy sur le chantier `aic-dev`) depuis le cadrage
   bob-cadrage `workflow/dev-autonome-revue-par-debat` ; solde le HANDOFF de
   `core/aic-review-application-skill`.
+- 2026-10-17 (réouverture, phase A, Claude reprend le lot A0 de Codex) : trois états de fin de tâche — **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, modification), **Modification vérifiée** (validation complète actuelle, même sans commit), **Prêt à livrer** (même validation, seul état livrable, après accord humain). La définition de Codex (comparer le contenu au début et à la fin) est remplacée par l'absence de modification durable du dépôt (caches et temporaires des lectures exclus), moins coûteuse, le doute renvoyant à la validation complète. Avertissements non bloquants : `commit-msg` après les refus historiques, workflow `review-evidence.yml` sans filtre de chemins sur chaque PR, généré seulement pour git avec CI. Aucune protection retirée ; aucun allègement des modifications (phase B hors lot).

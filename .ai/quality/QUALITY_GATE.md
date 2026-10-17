@@ -1,10 +1,13 @@
 # Quality Gate — ai_context
 
-Critères **BLOQUANTS** avant de déclarer une tâche DONE. À lire avec `.ai/index.md`.
+Cette validation complète est **BLOQUANTE** après toute modification avant
+d'annoncer « Modification vérifiée », y compris sans commit. Elle reste
+inchangée pour « Prêt à livrer ». « Lecture terminée » ne l'exige pas :
+la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification. À lire avec `.ai/index.md`.
 
 ## Frontière auto / humain
 
-| Critère | Gate automatisé | Décision humaine avant DONE |
+| Critère | Gate automatisé | Décision humaine avant la fin d'une modification |
 |---|---|---|
 | Structure feature mesh | `check-features.sh --no-write` en CI | Vérifier que le scope/id choisi reste cohérent |
 | Complétude fiche | `check-feature-docs.sh --strict <scope/id>` sur la fiche fermée avant DONE (tous modes d'adoption) ; run repo-wide `--strict` en CI source et en `adoption_mode=strict` côté template | Confirmer que la fiche raconte le vrai contrat |
@@ -27,7 +30,7 @@ Critères **BLOQUANTS** avant de déclarer une tâche DONE. À lire avec `.ai/in
 
 ## Evidence (obligatoire)
 
-Avant DONE, fournir :
+Avant d'annoncer « Modification vérifiée » ou « Prêt à livrer », fournir :
 
 1. **Diff ciblé** des fichiers touchés (pas de `git diff` complet).
 2. **Build** vert (commande locale + nom).
@@ -49,7 +52,7 @@ Si une case est cochée → confirmation utilisateur avant merge.
 
 ## Doc Impact Decision (obligatoire)
 
-Avant DONE, déclarer l'une des décisions suivantes :
+Avant d'annoncer « Modification vérifiée » ou « Prêt à livrer », déclarer l'une des décisions suivantes :
 
 - **A — Aucun impact doc** : changement interne sans effet comportemental, justifié en une ligne.
 - **B — Worklog seulement** : avancement, fix mineur ou décision locale sans changement de contrat.

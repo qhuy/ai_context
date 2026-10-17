@@ -81,6 +81,10 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `check-commit-perimeter.sh` : compare une liste de chemins prévus (un chemin ou glob par ligne, sémantique `touches:`) au périmètre réellement stagé (`--staged`) ou commité (`--commit REV`, défaut `HEAD`). Fichier présent hors liste → ❌ exit 1 ; chemin exact attendu absent → ⚠️ informatif. Lecture seule. `aic-ship` capture `git diff --cached --name-only` juste avant le commit et lance ce contrôle juste après.
 - Activation : `git config core.hooksPath .githooks && chmod +x .githooks/*` (étape 2 du `_message_after_copy`).
 
+- `commit-msg` (depuis le 2026-10-17, phase A de `quality/review-evidence-gate`) : après succès des
+  refus historiques de `check-commit-features.sh`, avertissement non bloquant `AIC_REVIEW_WARNING:`
+  si la preuve de revue du changement indexé n'est pas validée ; un commit qui passait passe toujours.
+
 ## Contrats
 
 - Bloquant pour `feat:` sans feature touchée.
@@ -134,3 +138,4 @@ Preuve de clôture 2026-07-03 :
 - **2026-06-28** — **dogfooding de l'enforcement** (Phase 0 / A2 du frame `2026-06-28-audit-strategique-remediation`). Le repo source avait `core.hooksPath=/dev/null` (moat désactivé chez lui) — incohérent avec la promesse « convergence universelle au commit » qu'il vend. Réactivation : `git config core.hooksPath .githooks` sur le clone mainteneur (config git locale, non versionnable). Décision : `doctor` signale déjà l'absence (warn + action explicite) ; **pas** de hard-fail en `--strict` car les clones CI n'ont jamais `core.hooksPath` défini → faux positif garanti. La garantie en CI reste portée par `quality/ci-guard` (rejoue `check-features`), pas par les hooks locaux. L'activation reste donc un geste local documenté (`_message_after_copy` étape 2 + README).
 - 2026-07-03 : DONE. Le smoke couvre la bascule pre-commit `spec -> implement`, snapshot history et idempotence.
 - **2026-09-12** — Réouverture (phase=review) après la rétrospective de la migration Stade (ticketing.apps, commit `140bb779c` réécrit en `969cce35c`) : deux documents d'une autre feature sont entrés dans le commit initial, cause non démontrée. Lecture du hook : il pouvait re-stager la fiche de toute feature présente dans la trace, résiduelle comprise, sans rien afficher. Correctif générique : re-stage borné aux features du commit + annonce stderr ; `check-commit-perimeter.sh` pour comparer prévu / stagé / commité ; étape post-commit dans `aic-ship`.
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.githooks/commit-msg` et son README (et miroirs) : après succès des refus historiques, avertissement non bloquant `AIC_REVIEW_WARNING:` si la preuve de revue du changement indexé n'est pas validée ; aucun commit qui passe aujourd'hui n'est refusé.

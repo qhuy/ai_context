@@ -52,6 +52,7 @@ _exclude:
   - "{% if 'product' not in scopes %}{{ docs_root }}/features/product{% endif %}"
   # CI opt-in
   - "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}"
+  - "{% if vcs_provider != 'git' %}.github/workflows/review-evidence.yml{% endif %}"
   # Mode d'adoption / provider VCS
   - "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}"
 

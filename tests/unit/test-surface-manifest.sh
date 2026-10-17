@@ -199,10 +199,16 @@ else
 fi
 
 # ─── 8. Matrice de capacités : prédicats de rendu ───
-expect "nombre de règles _exclude" "29" "$(yq -r '._exclude | length' copier.yml)"
+# Phase A (2026-10-17, quality/review-evidence-gate) : nouveau workflow
+# d’avertissement compatible, sans refus supplémentaire. Décision SemVer :
+# MINOR à la prochaine publication ; aucune release créée dans ce lot.
+expect "nombre de règles _exclude" "30" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
-  "$(yq -r '._exclude[] | select(test("github/workflows"))' copier.yml)"
+  "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"
+expect "prédicat du workflow de revue (Git seulement)" \
+  "{% if vcs_provider != 'git' %}.github/workflows/review-evidence.yml{% endif %}" \
+  "$(yq -r '._exclude[] | select(contains("review-evidence.yml"))' copier.yml)"
 expect "prédicat git hooks (ni lite, ni hors git)" \
   "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}" \
   "$(yq -r '._exclude[] | select(test("githooks"))' copier.yml)"

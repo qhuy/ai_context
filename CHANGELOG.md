@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **Fin de tâche en trois états** (`quality/review-evidence-gate`). La consigne « Avant DONE » est remplacée partout
+  (`AGENTS.md`, `.ai/index.md`, rappel, quality gate, discipline de preuve, consignes Copilot) par **Lecture terminée**
+  (aucune modification durable du dépôt ; aucune validation de livraison ; en cas de doute, c'est une modification), **Modification
+  vérifiée** (validation complète actuelle, même sans commit) et **Prêt à livrer** (même validation, seul état livrable,
+  après accord humain). Les modifications gardent exactement la validation d'avant.
+
+### Ajouté
+
+- **Avertissements de revue, jamais bloquants.** `commit-msg` signale `AIC_REVIEW_WARNING:` quand la preuve de revue
+  du changement indexé n'est pas validée, après les refus historiques inchangés. Nouveau workflow
+  `.github/workflows/review-evidence.yml`, sans filtre de chemins, qui vérifie la preuve de revue de chaque PR en mode
+  intervalle ; généré seulement pour `vcs_provider: git` avec CI active (`enable_ci_guard` ou `adoption_mode: strict`).
+
 ## [1.14.0] — 2026-10-15
 
 > **MINOR.** L'auto-progression ne fait plus passer une fiche de `spec` à `implement` sur un commit de documentation

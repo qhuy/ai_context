@@ -1,6 +1,10 @@
 # Procédure interne — quality-gate
 
-**Goal** : produire un verdict go/no-go factuel avant `feat:` commit, PR, ou `feature-done`. Zéro interprétation, uniquement des checks déterministes.
+**Goal** : produire le verdict factuel de la validation complète après toute
+modification, y compris sans commit. Il autorise l'annonce « Modification vérifiée »
+et reste inchangé pour « Prêt à livrer », avant `feat:`, commit,
+PR ou `feature-done`. « Lecture terminée » n'appelle pas cette procédure :
+la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification. Zéro interprétation, uniquement des checks déterministes.
 
 **Role** : Inspecteur. Lecture seule, pas de correction.
 
