@@ -197,7 +197,7 @@ lancent systématiquement les contrôles de fiches, sans commiter.
    (un contexte relu à chaque tour) ; la colonne « hors lecture de cache »
    est plus parlante. Hypothèse — à vérifier : ces valeurs ne sont pas
    comparables au compteur de la CLI du pilote (42 474 contre 13 333 tokens en
-   moyenne, rapport d'audit ligne 93), dont la définition n'a pas été relue
+   moyenne, section « Résultats vérifiés » du rapport d'audit), dont la définition n'a pas été relue
    ici ; ne comparer que des mesures produites par le même script. Une session reprise (`--resume`) recopie l'historique dans un
    nouveau fichier : ses requêtes peuvent être comptées deux fois entre
    fichiers (déduplication par session seulement).
