@@ -129,9 +129,9 @@ add_feature_key() {
 
 # ─── Dédup d'injection par session ───
 # En hook, chaque édition d'un path couvert réinjecte le corps entier des mêmes
-# fiches. On pose un marqueur par (session, fiche, mtime) : le corps part une
-# seule fois par session, les appels suivants n'ont qu'un rappel court.
-# Clé mtime incluse ⇒ une fiche modifiée est réinjectée.
+# fiches. On mémorise par (session, fiche) le dernier extrait injecté : le corps
+# part une seule fois par session ; tant que le fichier commence par cet extrait
+# et que l'extrait demandé en est un préfixe, seul un rappel court est émis.
 # Hook uniquement (session_id requis) : le mode CLI garde le corps complet.
 dedup_session_dir=""
 
@@ -161,9 +161,42 @@ init_doc_dedup_state() {
   dedup_session_dir="$dir"
 }
 
-feature_doc_marker_path() {
-  local key="$1" mtime="$2"
-  printf '%s/%s.%s' "$dedup_session_dir" "$(sanitize_state_token "$key")" "$(sanitize_state_token "$mtime")"
+# Mémoire par (session, fiche) : le dernier extrait réellement injecté.
+# Verrou par répertoire (mkdir atomique) : lecture, décision et écriture ne
+# s'entrelacent pas entre deux appels simultanés. Sans verrou obtenu, la mémoire
+# n'est pas modifiée : au pire une réinjection, jamais un contenu masqué.
+feature_seen_lock() {
+  local lock="$1" tries=0 lock_mtime now
+  while ! mkdir "$lock" 2>/dev/null; do
+    # Verrou orphelin (processus interrompu) : repris au-delà de 10 secondes,
+    # bien plus que la durée d'un appel normal.
+    lock_mtime=$(stat -c %Y "$lock" 2>/dev/null || stat -f %m "$lock" 2>/dev/null || echo "")
+    now=$(date +%s)
+    # On ne recommence aussitôt que si la reprise réussit : un verrou ancien
+    # impossible à retirer (fichier, dossier non vide) épuise les essais.
+    if [[ -n "$lock_mtime" && $((now - lock_mtime)) -gt 10 ]] && rmdir "$lock" 2>/dev/null; then
+      continue
+    fi
+    tries=$((tries + 1))
+    [[ "$tries" -ge 25 ]] && return 1
+    sleep 0.02
+  done
+  return 0
+}
+
+# Vrai si la mémoire `$1` couvre l'extrait `$3` de la fiche `$2` : le fichier
+# commence toujours exactement par l'extrait mémorisé (relu sur sa longueur, une
+# modification ou une troncature dans cette partie invalide la mémoire) et
+# l'extrait demandé en est un préfixe.
+feature_seen_matches() {
+  local seen_file="$1" doc="$2" wanted="$3" seen seen_len head_now
+  seen="$(cat "$seen_file" 2>/dev/null; printf x)"
+  seen="${seen%x}"
+  [[ -n "$seen" ]] || return 1
+  seen_len=$(LC_ALL=C wc -c < "$seen_file" | tr -d ' ')
+  head_now="$(LC_ALL=C head -c "$seen_len" "$doc" 2>/dev/null; printf x)"
+  head_now="${head_now%x}"
+  [[ "$head_now" == "$seen" && "$seen" == "$wanted"* ]]
 }
 
 load_feature_context() {
@@ -179,7 +212,7 @@ load_feature_context() {
   init_doc_dedup_state
 
   local key path abs_path header excerpt remaining doc_budget excerpt_len current_len
-  local doc_mtime marker
+  local excerpt_raw seen_file seen_tmp seen_locked
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
     current_len=$(printf '%s' "$feature_context" | wc -c | tr -d ' ')
@@ -201,31 +234,55 @@ load_feature_context() {
     abs_path="$repo_root/$path"
     [[ -f "$abs_path" ]] || continue
 
-    # Corps déjà injecté dans cette session (et fiche inchangée) ⇒ rappel court.
-    marker=""
-    if [[ -n "$dedup_session_dir" ]]; then
-      doc_mtime=$(stat -c %Y "$abs_path" 2>/dev/null || stat -f %m "$abs_path" 2>/dev/null || echo 0)
-      marker="$(feature_doc_marker_path "$key" "$doc_mtime")"
-      if [[ -f "$marker" ]]; then
-        feature_context+=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
-        continue
-      fi
-    fi
-
     header=$'\n''--- '"$key"' ('"$path"$') ---\n'
     doc_budget="$feature_doc_per_doc_chars"
     if [[ "$doc_budget" -gt "$remaining" ]]; then
       doc_budget="$remaining"
     fi
-    excerpt=$(LC_ALL=C head -c "$doc_budget" "$abs_path" 2>/dev/null || true)
+    # Extrait brut (retours à la ligne finaux conservés) pour la mémoire ; la
+    # version affichée les retire comme auparavant.
+    excerpt_raw="$(LC_ALL=C head -c "$doc_budget" "$abs_path" 2>/dev/null; printf x)"
+    excerpt_raw="${excerpt_raw%x}"
+    excerpt="${excerpt_raw%"${excerpt_raw##*[!$'\n']}"}"
     excerpt_len=$(printf '%s' "$excerpt" | wc -c | tr -d ' ')
-    if [[ -n "$excerpt" ]]; then
-      feature_context+="$header$excerpt"$'\n'
-      [[ -n "$marker" ]] && { : > "$marker" 2>/dev/null || true; }
-      if [[ "$excerpt_len" -ge "$doc_budget" ]]; then
-        feature_context+=$'[... extrait tronqué ...]\n'
-        feature_context_truncated=1
+    [[ -n "$excerpt" ]] || continue
+
+    # Déjà vu si (1) le fichier commence toujours exactement par l'extrait
+    # mémorisé — une fiche modifiée ou raccourcie dans cette partie est
+    # réinjectée, quelle que soit sa date — et (2) l'extrait courant est un
+    # préfixe de cet extrait mémorisé (budget égal ou plus petit).
+    seen_file=""
+    seen_locked=0
+    if [[ -n "$dedup_session_dir" ]]; then
+      seen_file="$dedup_session_dir/$(sanitize_state_token "$key").seen"
+      # Décision prise sous verrou : de deux appels simultanés, un seul injecte
+      # le corps, l'autre émet le rappel. Sans verrou, injection complète sans
+      # toucher à la mémoire (au pire un doublon, jamais un contenu masqué).
+      if feature_seen_lock "$seen_file.lock"; then
+        seen_locked=1
+        if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$abs_path" "$excerpt_raw"; then
+          rmdir "$seen_file.lock" 2>/dev/null || true
+          feature_context+=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
+          continue
+        fi
       fi
+    fi
+
+    feature_context+="$header$excerpt"$'\n'
+    if [[ "$seen_locked" -eq 1 ]]; then
+      seen_tmp="$(mktemp "$dedup_session_dir/.seen.XXXXXX" 2>/dev/null || true)"
+      if [[ -n "$seen_tmp" ]]; then
+        if printf '%s' "$excerpt_raw" > "$seen_tmp" 2>/dev/null; then
+          mv -f "$seen_tmp" "$seen_file" 2>/dev/null || rm -f "$seen_tmp"
+        else
+          rm -f "$seen_tmp"
+        fi
+      fi
+      rmdir "$seen_file.lock" 2>/dev/null || true
+    fi
+    if [[ "$excerpt_len" -ge "$doc_budget" ]]; then
+      feature_context+=$'[... extrait tronqué ...]\n'
+      feature_context_truncated=1
     fi
   done <<< "$feature_keys"
 

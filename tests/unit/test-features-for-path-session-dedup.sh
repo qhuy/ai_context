@@ -104,11 +104,11 @@ assert_reminder_only "second appel de la meme session n'injecte qu'un rappel" "$
 # 3. Isolation : une autre session repart d'un etat vierge.
 assert_body "une session differente reinjecte le corps" "$(hook_ctx sess-B env)"
 
-# 4. Invalidation par mtime : fiche modifiee => corps reinjecte dans la meme session.
+# 4. Date seule changee, contenu identique : simple rappel (aucune injection inutile).
 sleep 1
 touch "$tmp/.docs/features/quality/solo.md"
 printf '[".docs/features/quality/solo.md"]\n' > "$tmp/.ai/.feature-index.checked"
-assert_body "fiche modifiee (mtime) reinjecte le corps dans la meme session" "$(hook_ctx sess-A env)"
+assert_reminder_only "date seule changee, contenu identique : rappel court" "$(hook_ctx sess-A env)"
 assert_reminder_only "apres reinjection, le nouveau marqueur redevient un rappel" "$(hook_ctx sess-A env)"
 
 # 5. Opt-out explicite : la borne existante reste pilotable.
@@ -139,5 +139,91 @@ assert_reminder_only "session point-point se deduplique dans son sous-dossier" "
   || { echo "FAIL: sous-dossier attendu pour la session .. absent" >&2; exit 1; }
 assert_no_marker "aucun marqueur a la racine de session-injected-docs" "$tmp/.ai/.session-injected-docs"
 assert_no_marker "aucun marqueur remonte dans .ai" "$tmp/.ai"
+
+# 9. Mémoire par contenu : budgets variables, modification à date égale,
+# fiche raccourcie, appels simultanés.
+doc="$tmp/.docs/features/quality/solo.md"
+{
+  printf -- '---\nid: solo\nscope: quality\ntitle: Fiche temoin\nstatus: active\ntouches:\n  - src/foo.ts\n---\n\n# Fiche temoin\n\nCORPS_SENTINELLE_UNIQUE\n'
+  i=0
+  while [[ "$i" -lt 40 ]]; do printf 'REMPLISSAGE_%02d_abcdefghijklmnopqrstuvwxyz\n' "$i"; i=$((i + 1)); done
+} > "$doc"
+printf '[".docs/features/quality/solo.md"]\n' > "$tmp/.ai/.feature-index.checked"
+short=(env AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS=200)
+not_seen() {
+  if printf '%s' "$2" | grep -q 'déjà injectée'; then echo "FAIL: $1 -- declare deja vu" >&2; exit 1; fi
+  printf '%s' "$2" | grep -q "$3" || { echo "FAIL: $1 -- contenu attendu absent : $3" >&2; exit 1; }
+  echo "PASS: $1"
+}
+
+assert_body "budget complet : corps injecte" "$(hook_ctx sess-D env)"
+assert_reminder_only "extrait plus court, fichier inchange : deja vu" "$(hook_ctx sess-D "${short[@]}")"
+[[ "$(wc -c < "$tmp/.ai/.session-injected-docs/sess-D/quality_solo.seen" | tr -d ' ')" -gt 200 ]] \
+  || { echo "FAIL: memoire du plus long extrait remplacee par plus court" >&2; exit 1; }
+echo "PASS: memoire du plus long extrait conservee"
+
+assert_body "budget court : corps injecte" "$(hook_ctx sess-E "${short[@]}")"
+not_seen "extrait plus long que la memoire : reinjecte" "$(hook_ctx sess-E env)" "REMPLISSAGE_39"
+assert_reminder_only "budget court apres extrait long : deja vu" "$(hook_ctx sess-E "${short[@]}")"
+
+assert_body "session F : corps injecte" "$(hook_ctx sess-F env)"
+cp -p "$doc" "$tmp/ref"
+sed 's/CORPS_SENTINELLE_UNIQUE/CORPS_SENTINELLE_MODIFIE/' "$tmp/ref" > "$doc"
+touch -r "$tmp/ref" "$doc"
+not_seen "contenu modifie a date et taille egales : reinjecte" "$(hook_ctx sess-F env)" "CORPS_SENTINELLE_MODIFIE"
+
+cp -p "$tmp/ref" "$doc"
+assert_body "session G : corps injecte" "$(hook_ctx sess-G env)"
+head -n 12 "$doc" > "$tmp/court" && cp "$tmp/court" "$doc" && touch -r "$tmp/ref" "$doc"
+not_seen "fiche raccourcie : reinjectee" "$(hook_ctx sess-G "${short[@]}")" "CORPS_SENTINELLE_UNIQUE"
+
+cp -p "$tmp/ref" "$doc"
+for n in 1 2 3 4 5; do
+  hook_ctx sess-H env >/dev/null &
+  hook_ctx sess-H "${short[@]}" >/dev/null &
+  wait
+done
+full_len=$(LC_ALL=C head -c 3000 "$doc" | wc -c | tr -d ' ')
+seen_len=$(wc -c < "$tmp/.ai/.session-injected-docs/sess-H/quality_solo.seen" | tr -d ' ')
+[[ "$seen_len" -ge $((full_len - 2)) ]] \
+  || { echo "FAIL: appels simultanes : memoire raccourcie ($seen_len < $full_len)" >&2; exit 1; }
+echo "PASS: appels simultanes : la memoire garde le plus long extrait"
+[[ ! -d "$tmp/.ai/.session-injected-docs/sess-H/quality_solo.seen.lock" ]] \
+  || { echo "FAIL: verrou residuel" >&2; exit 1; }
+echo "PASS: aucun verrou residuel"
+
+# Deux appels simultanes de meme budget dans une session neuve : un seul corps.
+for n in 1 2 3 4 5; do
+  hook_ctx "sess-I$n" env > "$tmp/par-a" & pid_a=$!
+  hook_ctx "sess-I$n" env > "$tmp/par-b" & pid_b=$!
+  rc_a=0; wait "$pid_a" || rc_a=$?
+  rc_b=0; wait "$pid_b" || rc_b=$?
+  [[ "$rc_a" -eq 0 && "$rc_b" -eq 0 ]] || { echo "FAIL: appels simultanes : code retour $rc_a/$rc_b" >&2; exit 1; }
+  body_a=0; grep -q 'CORPS_SENTINELLE_UNIQUE' "$tmp/par-a" && body_a=1
+  body_b=0; grep -q 'CORPS_SENTINELLE_UNIQUE' "$tmp/par-b" && body_b=1
+  [[ $((body_a + body_b)) -eq 1 ]] || { echo "FAIL: appels simultanes : $((body_a + body_b)) corps (attendu 1)" >&2; exit 1; }
+  other="$tmp/par-a"; [[ "$body_a" -eq 1 ]] && other="$tmp/par-b"
+  grep -q 'déjà injectée' "$other" && grep -q 'quality/solo' "$other" \
+    || { echo "FAIL: appels simultanes : l'autre sortie n'a pas le rappel" >&2; exit 1; }
+done
+echo "PASS: appels simultanes de meme budget : un corps, un rappel, deux succes"
+
+# Verrou orphelin ancien : repris, injection et memoire normales.
+mkdir -p "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock"
+touch -t 202001010000 "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock"
+assert_body "verrou orphelin : corps injecte" "$(hook_ctx sess-J env)"
+[[ -f "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen" && ! -d "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock" ]] \
+  || { echo "FAIL: verrou orphelin non repris" >&2; exit 1; }
+assert_reminder_only "verrou orphelin repris : deja vu ensuite" "$(hook_ctx sess-J env)"
+
+# Verrou ancien impossible a retirer (fichier) : sortie bornee, injection complete.
+printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock" 2>/dev/null \
+  || { mkdir -p "$tmp/.ai/.session-injected-docs/sess-K"; printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"; }
+touch -t 202001010000 "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"
+start_s=$(date +%s)
+out_k="$(hook_ctx sess-K env)"
+elapsed=$(( $(date +%s) - start_s ))
+[[ "$elapsed" -le 3 ]] || { echo "FAIL: verrou bloque : appel trop long (${elapsed}s)" >&2; exit 1; }
+assert_body "verrou impossible a retirer : injection complete, sortie bornee" "$out_k"
 
 echo "✅ test-features-for-path-session-dedup PASS"

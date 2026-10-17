@@ -80,3 +80,12 @@
 - Non traité : aplatir la rampe (pointeur plutôt que corps pour les `depends_on` en `done`) — gain limité aux trois premiers appels, hors périmètre sauf cas réel.
 - HANDOFF core → workflow : cross-ref et historique de `workflow/agent-behavior` alignés sur la re-mesure ; ligne « Contexte affiché » du registre `2026-09-12-cout-execution-agents` réalignée sur son `active_question`.
 - Portée de la mesure de compaction : **Claude Code uniquement**. Côté Codex (`~/.codex/sessions`, 647 sessions) : 339 (52 %) contiennent au moins une compaction (`type: compacted`, `replacement_history`), 490 au total, max 14 dans une session — là, c'est le régime, pas la queue. Codex n'a pas d'injection `PreToolUse`, donc aucun marqueur de dédup à réconcilier après compaction ; son levier est le prompt de compaction (`compact_prompt` / `experimental_compact_prompt_file`, override complet), hors de cette fiche.
+
+## 2026-10-17 — Déduplication fondée sur le contenu
+
+- Constat : la clé `mtime` ne voyait pas une modification dans la même seconde, tenait pour vu en entier un extrait tronqué par le budget, et réinjectait une fiche seulement touchée.
+- Changement : mémoire du dernier extrait brut par fiche et par session ; comparaison du début du fichier sur la longueur de la mémoire ; verrou par répertoire et écriture atomique.
+- Validation : `test-features-for-path-session-dedup.sh` (32 cas, trois répétitions vertes).
+- Revue 7305c4b8 (go avec réserves) traitée : décision prise sous verrou (un seul corps pour deux appels simultanés), reprise d'un verrou de plus de 10 secondes, réinjections vérifiées par leur contenu, latence re-mesurée (331/460 ms contre 340/475 ms).
+- Revue a1377b47 (bloquée) traitée : recherche de réutilisation du verrou consignée en Décisions (verrou commun écarté : il efface le piège `EXIT` du crochet et attend jusqu'à la limite de 3 s) ; test des appels simultanés vérifiant codes retour, un corps et un rappel ; ancienne décision « fichier marqueur » marquée remplacée.
+- Revue 43842d12 (go avec réserves) traitée : un verrou ancien impossible à retirer n'entraîne plus de boucle infinie (les essais sont épuisés, injection complète) ; test dédié ; état de reprise de la fiche actualisé.

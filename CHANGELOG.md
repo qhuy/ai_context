@@ -31,6 +31,9 @@
 - **Fin de tour sans `jq`** : la liste des fichiers de fiches écrits automatiquement reste affichée ; le message
   est construit sans `jq`.
 - **Aide de `review-level.sh`** : `--help` affiche tout l'en-tête, contrat de configuration compris.
+- **Déduplication des fiches injectées** (`core/session-injection-dedup`) : fondée sur le contenu et non plus sur la
+  date ; une fiche modifiée ou raccourcie dans sa partie déjà injectée est réinjectée, une fiche seulement touchée ne
+  l'est plus.
 
 ### Sécurité
 
