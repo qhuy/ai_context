@@ -356,8 +356,10 @@ Après update, vérifier que Pack A ne charge plus au démarrage :
 
 Les anciens fichiers locaux ou legacy restent possibles, mais doivent devenir des
 pointeurs concis chargés seulement si leurs globs matchent les fichiers touchés.
-La quality gate reste bloquante avant DONE ; elle est simplement déplacée du
-démarrage vers la sortie de tâche.
+La quality gate reste bloquante pour toute modification, même sans commit
+(« Modification vérifiée »), et avant toute livraison (« Prêt à livrer ») ; une
+tâche qui n'a modifié durablement aucun fichier (« Lecture terminée ») ne la lance
+pas. Elle est déplacée du démarrage vers la sortie de tâche.
 
 Check recommandé :
 
