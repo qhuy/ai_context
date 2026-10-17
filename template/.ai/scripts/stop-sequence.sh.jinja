@@ -17,6 +17,10 @@
 #
 # Best-effort : aucune erreur d'archivage ne bloque la fin de tour. Le gate reste
 # la seule source de blocage ; l'archivage est non bloquant.
+#
+# Visibilite : les fichiers de fiches ecrits par l'archivage (journaux, phases),
+# reperes par comparaison d'empreintes avant/apres, sont listes dans un systemMessage, pour que le developpeur sache ce qui a ete
+# ecrit sans le lui avoir demande. Rien n'est affiche s'il n'y a pas d'ecriture.
 
 set -uo pipefail
 
@@ -37,11 +41,55 @@ if printf '%s' "$gate_out" | grep -q '"decision":"block"'; then
 fi
 
 # ─── 2. Pas de blocage : archivage best-effort, sequentiel ───
+repo_root="$(cd "$script_dir/../.." && pwd)"
+# Dossier des fiches : source canonique `_lib.sh` (docs_root rendu par Copier).
+# shellcheck source=_lib.sh
+. "$script_dir/_lib.sh" 2>/dev/null || AI_CONTEXT_FEATURES_DIR=".docs/features"
+features_root="$AI_CONTEXT_FEATURES_DIR"
+[[ "$features_root" == /* ]] || features_root="$repo_root/$features_root"
+
+# Empreinte (CRC, taille, chemin) de chaque fichier du dossier des fiches :
+# la comparaison avant/après ne dépend ni de l'horloge ni de la précision des
+# dates du système de fichiers, et couvre les remplacements par fichier
+# temporaire puis `mv`.
+features_snapshot() {
+  [[ -d "$features_root" ]] || return 0
+  find "$features_root" -type f -exec cksum {} + 2>/dev/null | LC_ALL=C sort
+}
+snapshot_before="$(features_snapshot)"
+
 bash "$script_dir/auto-worklog-flush.sh" >/dev/null 2>&1 || true
 bash "$script_dir/auto-progress.sh" >/dev/null 2>&1 || true
 bash "$script_dir/context-relevance-log.sh" summary >/dev/null 2>&1 || true
 
-# Relaie l'eventuel warn (additionalContext orphelins) du gate.
-[[ -n "$gate_out" ]] && printf '%s\n' "$gate_out"
+# Fichiers apparus ou modifiés pendant l'archivage : lignes d'empreinte
+# absentes de l'état initial. Préfixe retiré par expansion shell : le chemin du
+# dépôt n'est jamais interprété comme une expression régulière.
+snapshot_after="$(features_snapshot)"
+auto_written="$(LC_ALL=C comm -13 <(printf '%s\n' "$snapshot_before") <(printf '%s\n' "$snapshot_after") \
+  | while read -r _crc _size written_path; do
+      [[ -n "$written_path" ]] && printf '%s\n' "${written_path#"$repo_root/"}"
+    done | LC_ALL=C sort -u | head -20)"
+
+system_msg=""
+if [[ -n "$auto_written" ]]; then
+  # Différence globale du dossier des fiches pendant l'archivage : attribution
+  # probable, pas certaine (une écriture concurrente dans cet intervalle serait
+  # aussi listée).
+  system_msg="Fichiers de fiches modifiés pendant l'archivage de fin de tour (journaux, phases) : $(printf '%s' "$auto_written" | paste -sd ',' - | sed 's/,/, /g')"
+fi
+
+# Relaie l'eventuel warn (additionalContext orphelins) du gate, avec la liste
+# des ecritures automatiques quand il y en a.
+if [[ -n "$system_msg" ]] && command -v jq >/dev/null 2>&1; then
+  if [[ -n "$gate_out" ]] && printf '%s' "$gate_out" | jq -e . >/dev/null 2>&1; then
+    printf '%s' "$gate_out" | jq -c --arg m "$system_msg" '. + {systemMessage: $m}'
+  else
+    [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out" >&2
+    jq -nc --arg m "$system_msg" '{systemMessage: $m}'
+  fi
+else
+  [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out"
+fi
 
 exit 0

@@ -479,3 +479,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-17 (lot C0, reprise par Claude du travail Codex) : `dev.md` : sur toute issue `ok` ou `fallback`, signaler `integrite=modifiee` ou `inconnue` et vérifier le dépôt ; une intégrité inconnue relève du cas D comme une intégrité modifiée.
 - 2026-10-17 (lot C0, porteur `core/vcs-provider-abstraction`) : `CHANGELOG.md` — section Corrigé du lot cœur ; contrat de cette fiche inchangé.
 - 2026-10-17 (lot W0, porteur `workflow/knowledge-publish-search-link`) : `CHANGELOG.md` — section Sécurité de la publication de connaissances ; contrat de cette fiche inchangé.
+- 2026-10-17 (objectif O4, porteur `workflow/stop-turn-doc-gate`) : `CHANGELOG.md` — entrée des écritures automatiques visibles en fin de tour ; contrat de cette fiche inchangé.

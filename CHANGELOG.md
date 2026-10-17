@@ -16,6 +16,9 @@
   du changement indexé n'est pas validée, après les refus historiques inchangés. Nouveau workflow
   `.github/workflows/review-evidence.yml`, sans filtre de chemins, qui vérifie la preuve de revue de chaque PR en mode
   intervalle ; généré seulement pour `vcs_provider: git` avec CI active (`enable_ci_guard` ou `adoption_mode: strict`).
+- **Écritures automatiques visibles en fin de tour** (`workflow/stop-turn-doc-gate`). Côté Claude Code, le crochet
+  de fin de tour liste dans un message les fichiers de fiches qu'il vient d'écrire automatiquement (journaux,
+  phases) ; rien n'est affiché sans écriture, et le contrôle de fin de tour garde son comportement.
 
 ### Corrigé
 
