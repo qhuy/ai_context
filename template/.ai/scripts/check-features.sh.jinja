@@ -388,7 +388,9 @@ if [[ "$fail" -eq 0 ]]; then
     # itérativement tout nœud dont toutes les deps sont déjà résolues ; le reste
     # est impliqué dans un cycle. Arête pendante ignorée (filtrée aux nœuds
     # existants) : ce n'est pas un cycle (contrat cycle-detection).
-    cycle=$(jq -r '
+    # Fermeture en cas d'erreur : un jq en échec (index illisible, processus
+    # interrompu) ne doit jamais se lire comme « aucun cycle ».
+    if ! cycle=$(jq -r '
       (.features | map({key: (.scope + "/" + .id), value: (.depends_on // [])}) | from_entries) as $graph
       | ($graph | keys) as $nodes
       | ($graph | map_values(map(select(. as $d | $nodes | index($d))))) as $g
@@ -402,7 +404,12 @@ if [[ "$fail" -eq 0 ]]; then
          | .resolved) as $resolved
       | [ $nodes[] | select((. as $n | $resolved | index($n)) | not) ]
       | if (length > 0) then (sort | join(", ")) else empty end
-    ' "$cycle_idx" 2>/dev/null)
+    ' "$cycle_idx" 2>/dev/null); then
+      ko "détection des cycles impossible : jq a échoué sur l'index"
+      [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+      echo "❌ FAIL"
+      exit 1
+    fi
     if [[ -n "$cycle" ]]; then
       ko "cycle détecté dans depends_on (features impliquées) : $cycle"
       [[ -n "$index_tmp" ]] && rm -f "$index_tmp"

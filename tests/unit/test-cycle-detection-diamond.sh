@@ -64,8 +64,33 @@ grep -qi "cycle" "$tmp/out" && { cat "$tmp/out"; fail "aucun cycle ne doit être
 #    en revanche a$K -> a0 referme la boucle → cycle.
 emit "a$K" "a0"
 if ( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write ) >"$tmp/out2" 2>&1; then
-  cat "$tmp/out2"; fail "le cycle (arête retour a\$K -> a0) aurait dû être rejeté"
+  cat "$tmp/out2"
+  # Diagnostic d'une instabilité observée une fois sous la suite parallèle :
+  # dépendances réellement lues par l'index pour la fiche qui ferme le cycle.
+  ( cd "$tmp" && bash .ai/scripts/build-feature-index.sh 2>&1 \
+      | jq -c --arg id "a$K" '.features[] | select(.id == $id) | {id, depends_on}' ) >&2 || true
+  head -12 "$tmp/.docs/features/t/a$K.md" >&2
+  fail "le cycle (arête retour a\$K -> a0) aurait dû être rejeté"
 fi
 grep -qi "cycle détecté" "$tmp/out2" || { cat "$tmp/out2"; fail "message 'cycle détecté' attendu"; }
+
+# 4. Fermeture en cas d'erreur : si jq échoue pendant la détection des cycles,
+#    le contrôle doit échouer, jamais conclure « aucun cycle ».
+emit "a$K"
+real_jq="$(command -v jq)"
+mkdir -p "$tmp/fakebin"
+cat > "$tmp/fakebin/jq" <<EOF
+#!/bin/bash
+for arg in "\$@"; do
+  case "\$arg" in *"until(.changed == false"*) exit 5 ;; esac
+done
+exec "$real_jq" "\$@"
+EOF
+chmod +x "$tmp/fakebin/jq"
+if ( cd "$tmp" && PATH="$tmp/fakebin:$PATH" bash .ai/scripts/check-features.sh --no-write ) >"$tmp/out4" 2>&1; then
+  cat "$tmp/out4"; fail "jq en échec pendant la détection des cycles : le contrôle aurait dû échouer"
+fi
+grep -q "détection des cycles impossible" "$tmp/out4" \
+  || { cat "$tmp/out4"; fail "message d'échec de la détection des cycles absent"; }
 
 echo "✅ test-cycle-detection-diamond PASS"

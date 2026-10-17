@@ -2,20 +2,21 @@
 id: cycle-detection
 scope: quality
 title: Détection de cycles dans depends_on (tri topologique jq)
-status: done
+status: active
 depends_on:
   - core/feature-mesh
   - core/feature-index-cache
 touches:
   - tests/unit/test-cycle-detection-diamond.sh
 touches_shared:
+  - .ai/scripts/check-features.sh
   - template/.ai/scripts/check-features.sh.jinja
 progress:
-  phase: done
-  step: "détection de cycles Kahn O(V+E) livrée et garde diamant validée"
+  phase: review
+  step: "incident non expliqué : le cas 2 du test diamant (cycle à rejeter) a échoué une fois sous la suite parallèle ; diagnostic ajouté, aucune correction"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le graphe depends_on ou check-features change"
-  updated: 2026-07-03
+  resume_hint: "à la prochaine occurrence, lire le diagnostic du test (dépendances lues par l'index pour a$K) et corriger la cause ; reclôturer seulement ensuite"
+  updated: 2026-10-17
 type: feature
 keywords:
   - boucle infinie à l'injection contextuelle
@@ -55,8 +56,9 @@ Refuser tout mesh qui contient un cycle dans le graphe `depends_on` (A → B →
 
 - Aucun mesh contenant un cycle `depends_on` ne passe : présence d'un cycle ⇒ exit non-zéro.
 - Une arête vers une feature inexistante ne compte jamais comme un cycle (warning séparé, pas un échec de cette garde).
-- La DFS reste pure `jq` : aucune dépendance runtime supplémentaire (Python/Node) n'est introduite.
+- La détection reste pure `jq` : aucune dépendance runtime supplémentaire (Python/Node) n'est introduite.
 - La complexité reste linéaire O(V+E), soutenable jusqu'à ~10⁴ features.
+- Quand `jq` est présent mais termine en erreur pendant la détection, le contrôle s'arrête en échec (message explicite, exit non-zéro). Sans `jq`, la détection est sautée comme le reste des contrôles qui en dépendent (comportement existant, hors de ce durcissement).
 
 ## Comportement attendu
 
@@ -80,6 +82,7 @@ Refuser tout mesh qui contient un cycle dans le graphe `depends_on` (A → B →
 - Tests de contrat du mesh rejoués par `feature-mesh`, `smoke-test` et `ci-guard`.
 - Un mesh portant un cycle `depends_on` fait sortir `check-features.sh` en non-zéro (liste des cycles affichée).
 - Un mesh sain (sans cycle) passe `check-features.sh --no-write`, y compris en présence d'arêtes `touches_shared`.
+- Un `jq` qui échoue pendant la détection fait sortir `check-features.sh` en non-zéro avec « détection des cycles impossible » (cas 4 de `tests/unit/test-cycle-detection-diamond.sh`).
 - Clôture 2026-07-03 : `bash tests/unit/test-cycle-detection-diamond.sh` PASS et `bash .ai/scripts/check-features.sh --no-write` PASS.
 
 ## Cross-refs
@@ -92,3 +95,4 @@ Validation côté `feature-mesh` ; rejoué par `smoke-test` et `ci-guard`.
 - 2026-05-03 : `check-features.sh` valide aussi les chemins optionnels `touches_shared`. Aucun changement sur la détection de cycles, mais le fichier script partagé reste couvert par cette fiche.
 - 2026-06-29 : **DFS récursive → tri topologique de Kahn** (audit A13). L'ancienne DFS threadait `$visited` par chemin (pas de mémoïsation globale) → ré-exploration exponentielle sur un DAG en diamant (mesuré : k=20 ≈ 76s, k≥22 timeout). L'invariant « O(V+E) » de cette fiche était donc **faux**. Kahn (point fixe : on résout itérativement tout nœud dont les deps sont déjà résolues ; le reste est cyclique) le rend **vrai** : diamant k=24 instantané. Message d'erreur : liste des features impliquées au lieu d'un chemin `A → B → A` (le smoke ne vérifiait que l'exit non-zéro). Garde de non-régression : `tests/unit/test-cycle-detection-diamond.sh`. Code dans `check-features.sh` (commit `fix(core)`), HANDOFF appliqué ici.
 - 2026-07-03 : DONE documentaire. La garde Kahn est livrée, testée par `test-cycle-detection-diamond`, et le fichier runtime partagé reste en `touches_shared` pour éviter la sur-couverture.
+- 2026-10-17 (instabilité observée une fois sous la suite parallèle : cycle non rejeté, non reproduite lors d'un essai borné en parallèle, non consigné) : durcissement du diagnostic, **pas une correction** : message explicite si `jq` échoue pendant la détection (le script s'arrêtait déjà sous `set -e`, mais sans message), cas de test qui simule cet échec, et diagnostic qui affiche les dépendances réellement lues par l'index pour la fiche fautive. Cause de l'instabilité non établie, fiche rouverte tant qu'elle ne l'est pas ; l'hypothèse d'un cache d'index périmé est écartée, puisque `--no-write` reconstruit l'index depuis les fiches.
