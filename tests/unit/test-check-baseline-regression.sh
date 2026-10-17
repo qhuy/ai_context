@@ -8,6 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 SCRIPT="$PWD/.ai/scripts/check-baseline-regression.sh"
+FP_SCRIPT="$PWD/.ai/scripts/delta-fingerprint.sh"
 
 fails=0
 check() {
@@ -24,6 +25,13 @@ check() {
 word() { printf '%s\n' "$1" | head -1 | sed -n 's/^BASELINE: \([a-z]*\).*/\1/p'; }
 reason() { printf '%s\n' "$1" | head -1 | sed -n 's/.*reason=\([^ ]*\).*/\1/p'; }
 run() { RC=0; OUT="$(bash "$SCRIPT" "$@" 2>/dev/null)" || RC=$?; }
+run_with_err() {
+  local err_file="$tmp/baseline-stderr.$$"
+  RC=0
+  OUT="$(bash "$SCRIPT" "$@" 2>"$err_file")" || RC=$?
+  ERR="$(cat "$err_file")"
+  rm -f "$err_file"
+}
 
 tmp="$(mktemp -d /tmp/aic-baseline-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
@@ -247,9 +255,12 @@ check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-result
 printf '.ai/.baseline-results\n/.docs/\n' > .gitignore
 git add .gitignore; git commit -qm "fiches hors VCS"
 : > "$COUNT"
-run
-run --reuse
+run_with_err
+run_with_err --reuse
 check "fiches hors VCS : --reuse rejoue la suite" "2" "$(runs)"
+check "fiches hors VCS : raison de désactivation visible" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=dossier-fiches-ignore$' | tr -d ' ')"
+check "fiches hors VCS : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
 check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
 export AI_CONTEXT_FULL_TEST_CMD='test ! -f .docs/casse.txt'
 run
@@ -271,6 +282,165 @@ run --reuse
 check "fiches suivies sous dossier ignoré : nouvel enfant ignoré, pas de reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
 check "  la suite rejouée voit le fichier" "regression" "$(word "$OUT")"
 rm -f .docs/features/s/casse.md
+unset COUNT AI_CONTEXT_FULL_TEST_CMD
+
+# --- --reuse : worklogs et preuves lus par la suite invalident le cache --------------------------
+cd "$tmp"
+git init -q repo-reuse-review-artifacts
+cd repo-reuse-review-artifacts
+git config user.email test@example.com
+git config user.name test
+git checkout -q -b main 2>/dev/null || true
+printf '.ai/.baseline-results\n' > .gitignore
+mkdir -p .ai .docs/features/s/i/review
+printf 'sain\n' > code.txt
+git add -A; git commit -qm init
+git checkout -q -b feature
+printf 'travail\n' > travail.txt
+printf 'sain\n' > .docs/features/s/i.worklog.md
+printf 'sain\n' > .docs/features/s/i/review/2026-10-17-abcd1234.md
+export COUNT="$tmp/reuse-review-artifacts-count"
+: > "$COUNT"
+runs() { wc -l < "$COUNT" | tr -d ' '; }
+export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; if grep -q casse .docs/features/s/i.worklog.md 2>/dev/null || grep -q casse .docs/features/s/i/review/2026-10-17-abcd1234.md 2>/dev/null; then exit 1; fi'
+
+# Une entrée au format historique (empreinte de revue, sans marqueur de schéma)
+# ne doit jamais être acceptée par la nouvelle clé de non-régression.
+old_fp="$(bash "$FP_SCRIPT")"
+old_key_input="$tmp/old-baseline-key"
+printf '%s\n%s\n%s\n%s\n' "$old_fp" "$AI_CONTEXT_FULL_TEST_CMD" \
+  "$(git rev-parse HEAD)" "$(git merge-base main HEAD)" > "$old_key_input"
+if command -v shasum >/dev/null 2>&1; then
+  old_key="$(shasum -a 256 "$old_key_input" | awk '{print $1}')"
+else
+  old_key="$(sha256sum "$old_key_input" | awk '{print $1}')"
+fi
+printf '%s\t2026-10-17T00:00:00Z\t0\tBASELINE: ok reason=suite-verte\n' "$old_key" > .ai/.baseline-results
+run --reuse
+check "ancienne clé : résultat historique invalidé" "1" "$(runs)"
+check "ancienne clé : aucun reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+run --reuse
+check "clé de non-régression inchangée : réutilisation réelle" "1" "$(runs)"
+check "clé de non-régression inchangée : reused= rendu" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+
+printf 'casse\n' > .docs/features/s/i.worklog.md
+run --reuse
+check "worklog lu par la suite : cache invalidé" "3" "$(runs)"
+check "worklog lu par la suite : régression vue" "regression" "$(word "$OUT")"
+printf 'sain\n' > .docs/features/s/i.worklog.md
+run
+check "retour au vert exécuté sans --reuse" "4" "$(runs)"
+printf 'casse\n' > .docs/features/s/i/review/2026-10-17-abcd1234.md
+run --reuse
+check "preuve lue par la suite : cache invalidé" "6" "$(runs)"
+check "preuve lue par la suite : régression vue" "regression" "$(word "$OUT")"
+unset COUNT AI_CONTEXT_FULL_TEST_CMD
+
+# --- --reuse : un artefact ignoré ou une inspection impossible désactive le cache ---------------
+cd "$tmp"
+git init -q repo-reuse-ignored-review-artifacts
+cd repo-reuse-ignored-review-artifacts
+git config user.email test@example.com
+git config user.name test
+git checkout -q -b main 2>/dev/null || true
+printf '.ai/.baseline-results\n*.worklog.md\n' > .gitignore
+mkdir -p .ai .docs/features/s/i/review
+printf 'sain\n' > code.txt
+git add -A; git commit -qm init
+git checkout -q -b feature
+printf 'travail\n' > travail.txt
+export COUNT="$tmp/reuse-ignored-review-artifacts-count"
+: > "$COUNT"
+runs() { wc -l < "$COUNT" | tr -d ' '; }
+export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; true'
+
+printf 'journal ignoré\n' > .docs/features/s/i.worklog.md
+run_with_err
+run_with_err --reuse
+check "worklog ignoré : --reuse rejoue toujours la suite" "2" "$(runs)"
+check "worklog ignoré : raison de désactivation visible" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=fichier-ignore-sous-fiches premier_chemin=' | tr -d ' ')"
+check "worklog ignoré : chemin indiqué" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/i.worklog.md$' | tr -d ' ')"
+check "worklog ignoré : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "worklog ignoré : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+
+rm -f .docs/features/s/i.worklog.md .ai/.baseline-results
+printf '.ai/.baseline-results\n**/review/*.md\n' > .gitignore
+: > "$COUNT"
+printf 'preuve ignorée\n' > .docs/features/s/i/review/2026-10-17-abcd1234.md
+run_with_err
+run_with_err --reuse
+check "preuve ignorée : --reuse rejoue toujours la suite" "2" "$(runs)"
+check "preuve ignorée : raison de désactivation visible" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=fichier-ignore-sous-fiches premier_chemin=' | tr -d ' ')"
+check "preuve ignorée : chemin indiqué" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/i/review/2026-10-17-abcd1234.md$' | tr -d ' ')"
+check "preuve ignorée : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "preuve ignorée : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+
+# Un fichier d’éditeur ignoré par la configuration globale coupe aussi le cache.
+rm -f .docs/features/s/i/review/2026-10-17-abcd1234.md .ai/.baseline-results
+printf '.ai/.baseline-results\n' > .gitignore
+printf '.DS_Store\n' > "$tmp/excludes-globaux"
+git config core.excludesFile "$tmp/excludes-globaux"
+printf 'métadonnées locales\n' > .docs/features/s/.DS_Store
+: > "$COUNT"
+run_with_err
+run_with_err --reuse
+check "ignore global : suite toujours rejouée" "2" "$(runs)"
+check "ignore global : premier chemin indiqué" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/.DS_Store$' | tr -d ' ')"
+check "ignore global : stdout BASELINE conservé" "BASELINE: ok reason=suite-verte" "$(printf '%s\n' "$OUT" | head -1)"
+check "ignore global : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
+rm -f .docs/features/s/.DS_Store
+: > "$COUNT"
+run_with_err
+run_with_err --reuse
+check "fichier déplacé : cache réactivé" "1" "$(runs)"
+check "fichier déplacé : reused retrouvé" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "fichier déplacé : diagnostic disparu" "" "$ERR"
+git config --unset core.excludesFile
+
+# Une erreur de l'inspection des fichiers ignorés ne doit jamais autoriser une clé.
+rm -f .docs/features/s/i/review/2026-10-17-abcd1234.md .ai/.baseline-results
+printf '.ai/.baseline-results\n' > .gitignore
+: > "$COUNT"
+vrai_git="$(command -v git)"
+mkdir -p "$tmp/fauxgit-ignore"
+cat > "$tmp/fauxgit-ignore/git" <<FAUXGITIGNORE
+#!/bin/bash
+if [[ "\$*" == "ls-files -o -i --exclude-standard -- .docs/features" ]]; then exit 1; fi
+exec "$vrai_git" "\$@"
+FAUXGITIGNORE
+chmod +x "$tmp/fauxgit-ignore/git"
+err_file="$tmp/baseline-stderr-fauxgit"
+RC=0; OUT="$(PATH="$tmp/fauxgit-ignore:$PATH" bash "$SCRIPT" --reuse 2>"$err_file")" || RC=$?
+RC=0; OUT="$(PATH="$tmp/fauxgit-ignore:$PATH" bash "$SCRIPT" --reuse 2>"$err_file")" || RC=$?
+ERR="$(cat "$err_file")"
+check "inspection ls-files en erreur : --reuse rejoue toujours la suite" "2" "$(runs)"
+check "inspection ls-files en erreur : raison visible" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=inspection-fichiers-ignores-en-echec$' | tr -d ' ')"
+check "inspection ls-files en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+
+# Même garantie si `ls-files` réussit mais que la vérification du dossier échoue.
+rm -f .ai/.baseline-results
+: > "$COUNT"
+mkdir -p "$tmp/fauxgit-check-ignore"
+cat > "$tmp/fauxgit-check-ignore/git" <<FAUXGITCHECKIGNORE
+#!/bin/bash
+if [[ "\$*" == "check-ignore --no-index -q -- .docs/features/" ]]; then exit 128; fi
+exec "$vrai_git" "\$@"
+FAUXGITCHECKIGNORE
+chmod +x "$tmp/fauxgit-check-ignore/git"
+err_file="$tmp/baseline-stderr-check-ignore"
+RC=0; OUT="$(PATH="$tmp/fauxgit-check-ignore:$PATH" bash "$SCRIPT" --reuse 2>"$err_file")" || RC=$?
+RC=0; OUT="$(PATH="$tmp/fauxgit-check-ignore:$PATH" bash "$SCRIPT" --reuse 2>"$err_file")" || RC=$?
+ERR="$(cat "$err_file")"
+check "inspection check-ignore en erreur : --reuse rejoue toujours la suite" "2" "$(runs)"
+check "inspection check-ignore en erreur : raison visible" "1" \
+  "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=inspection-fichiers-ignores-en-echec$' | tr -d ' ')"
+check "inspection check-ignore en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
 unset COUNT AI_CONTEXT_FULL_TEST_CMD
 
 # --- Dépôt qui contient du code : champ code= de toute ligne skipped (aic-dev) ----------

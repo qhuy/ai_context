@@ -25,9 +25,11 @@
 # tests/unit/test-review-level.sh) :
 #   risky    un seul signal suffit :
 #              gate:<chemin>      outillage d'un GO ou d'un push : scripts check-*,
-#                                 delta-fingerprint, review-level, adverse-review, hooks
-#                                 git, procédures quality-gate et dev, skills aic-ship
-#                                 et aic-dev (sources template/ comprises)
+#                                 delta-fingerprint, review-level, adverse-review, gates
+#                                 d'arrêt et leur câblage agent, configuration de gate,
+#                                 hooks git, procédures quality-gate et dev, workflows
+#                                 GitHub, consignes sensibles, skills aic-ship et aic-dev
+#                                 (sources template/ comprises)
 #              auth:<chemin>      authentification, droits, chiffrement, secrets
 #              data:<chemin>      migration ou schéma de données
 #              contract:<id>      fiche couvrante (touches) qui déclare un contrat :
@@ -143,15 +145,29 @@ is_doc_path() {
 }
 
 # Outillage qui décide d'un GO ou d'un push, et leurs sources sous template/ :
-# scripts de gate (check-*, empreinte, niveau de revue, revue adverse), hooks git,
-# procédures quality-gate et dev, skills aic-ship et aic-dev (Claude et Codex).
+# scripts de gate (check-*, empreinte, niveau de revue, revue adverse, gates
+# d'arrêt et leur câblage agent), configuration de gate, hooks git, contrat et
+# procédures de quality gate, workflows GitHub, consignes sensibles, skills
+# aic-ship et aic-dev (Claude et Codex).
 is_gate_path() {
   case "$1" in
     .ai/scripts/check-*|template/.ai/scripts/check-*) return 0 ;;
     .ai/scripts/delta-fingerprint.sh|template/.ai/scripts/delta-fingerprint.sh.jinja) return 0 ;;
     .ai/scripts/review-level.sh|template/.ai/scripts/review-level.sh.jinja) return 0 ;;
     .ai/scripts/adverse-review.sh|template/.ai/scripts/adverse-review.sh.jinja) return 0 ;;
+    .ai/scripts/stop-doc-gate.sh|template/.ai/scripts/stop-doc-gate.sh.jinja) return 0 ;;
+    .ai/scripts/stop-sequence.sh|template/.ai/scripts/stop-sequence.sh.jinja) return 0 ;;
+    .claude/settings.json|template/.claude/settings.json.jinja) return 0 ;;
+    .codex/hooks.json|template/.codex/hooks.json.jinja) return 0 ;;
+    .ai/config.yml|template/.ai/config.yml.jinja) return 0 ;;
+    .ai/project/config.yml) return 0 ;;
     .githooks/*|template/.githooks/*) return 0 ;;
+    .github/workflows/*.yml|.github/workflows/*.yaml) return 0 ;;
+    template/.github/workflows/*.yml.jinja|template/.github/workflows/*.yaml.jinja) return 0 ;;
+    .github/copilot-instructions.md|template/.github/copilot-instructions.md.jinja) return 0 ;;
+    AGENTS.md|CLAUDE.md|.ai/index.md|.ai/reminder.md) return 0 ;;
+    template/AGENTS.md.jinja|template/CLAUDE.md.jinja|template/.ai/index.md.jinja|template/.ai/reminder.md.jinja) return 0 ;;
+    .ai/quality/QUALITY_GATE.md|template/.ai/quality/QUALITY_GATE.md.jinja) return 0 ;;
     .ai/workflows/quality-gate.md|template/.ai/workflows/quality-gate.md.jinja) return 0 ;;
     .ai/workflows/dev.md|template/.ai/workflows/dev.md.jinja) return 0 ;;
     .claude/skills/aic-ship/*|.agents/skills/aic-ship/*) return 0 ;;

@@ -3,19 +3,23 @@
 
 set -uo pipefail
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
-repo_root="$(cd "$script_dir/../.." && pwd)"
+script_dir="$(cd "$(dirname "$0")" && pwd)" || exit 1
+repo_root="$(cd "$script_dir/../.." && pwd)" || exit 1
 
 # shellcheck source=../../.ai/scripts/_vcs.sh
 . "$repo_root/.ai/scripts/_vcs.sh"
 
-tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'vcs-provider-test')
-cleanup() { rm -rf "$tmp_dir"; }
+tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'vcs-provider-test') || {
+  echo "FAIL: impossible de créer le workspace temporaire" >&2
+  exit 1
+}
+[[ -n "$tmp_dir" && -d "$tmp_dir" ]] || exit 1
+cleanup() { [[ -n "$tmp_dir" ]] && rm -rf "$tmp_dir"; }
 trap cleanup EXIT
 
 workspace="$tmp_dir/workspace"
 fake_bin="$tmp_dir/bin"
-mkdir -p "$workspace/.ai" "$workspace/src" "$workspace/docs" "$fake_bin"
+mkdir -p "$workspace/.ai" "$workspace/src" "$workspace/docs" "$fake_bin" || exit 1
 printf '# test index\n' > "$workspace/.ai/index.md"
 printf 'content\n' > "$workspace/src/app.cs"
 printf 'content\n' > "$workspace/docs/feature spec.md"

@@ -21,18 +21,19 @@
 # --base=<ref> : base de comparaison (défaut : origin/HEAD, origin/main, main,
 #                origin/master, master). La suite tourne sur le merge-base.
 # --plan       : n'exécute rien ; dit seulement si le contrôle est configuré.
-# --reuse      : rend le résultat mémorisé (ok, preexisting ou regression) si l'empreinte
-#                du delta (`delta-fingerprint.sh`), la commande de suite, HEAD et la base
-#                sont identiques à ceux de la dernière exécution ; sinon la suite tourne.
+# --reuse      : rend le résultat mémorisé (ok, preexisting ou regression) si le
+#                contenu suivi ou non ignoré par Git, la commande de suite, HEAD et
+#                la base sont identiques à ceux de la dernière exécution ; sinon la
+#                suite tourne. La clé ne couvre ni l'environnement, ni les versions
+#                d'outils, ni l'instabilité éventuelle de la suite.
 #                La suite complète coûte cher : la rejouer sur un delta identique ne
 #                prouve rien de plus. Sortie : la ligne d'origine suivie de
 #                `reused=<horodatage UTC de l'exécution mémorisée>`.
 #                Exception « fiches ignorées » : quand le dossier des fiches
-#                (`AI_CONTEXT_FEATURES_DIR`) est ignoré par git (fiches hors VCS ; la
-#                règle d'ignore seule compte, même si des fiches y sont suivies par
-#                ajout forcé), les fiches n'entrent pas dans l'empreinte : aucune clé,
-#                donc rien n'est mémorisé ni réutilisé ; la suite complète tourne à
-#                chaque appel et la ligne ne porte jamais `reused=`.
+#                (`AI_CONTEXT_FEATURES_DIR`) est ignoré par Git, ou qu'il contient au
+#                moins un fichier ignoré, aucune clé n'est construite. Une suite peut
+#                lire ce contenu invisible à l'empreinte ; elle tourne donc à chaque
+#                appel et la ligne ne porte jamais `reused=`.
 #
 # Mémoire : `.ai/.baseline-results` (ignoré par git ; non écrit s'il ne l'est pas, car
 # il entrerait dans le delta). Chaque exécution aboutie y inscrit son résultat ;
@@ -107,19 +108,45 @@ fi
 
 # --- Mémoire des résultats (par empreinte du delta, commande, HEAD et base) -------------
 cache_file=".ai/.baseline-results"
+cache_schema="baseline-cache-v2-review-artifacts"
 tab=$'\t'
 cache_key=""
 key_tmp="$(mktemp "${TMPDIR:-/tmp}/baseline-key.XXXXXX" 2>/dev/null || true)"
 if [[ -n "$key_tmp" ]]; then
-  fp_line="$(bash "$script_dir/delta-fingerprint.sh" 2>/dev/null || true)"
-  # Fiches hors VCS (dossier des fiches ignoré par git) : elles n'entrent pas dans
-  # l'empreinte, une suite qui les lit ne serait jamais invalidée. Pas de clé, donc
-  # ni mémorisation ni réutilisation. `--no-index` : la règle d'ignore seule, même
-  # quand des fiches y sont suivies (ajout forcé), sinon git répond « non ignoré ».
-  if git check-ignore --no-index -q -- "$AI_CONTEXT_FEATURES_DIR/" 2>/dev/null; then fp_line=""; fi
+  fp_line="$(bash "$script_dir/delta-fingerprint.sh" --include-review-artifacts 2>/dev/null || true)"
+  # Un fichier ignoré n'entre pas dans l'index temporaire de l'empreinte. La
+  # présence d'un seul de ces fichiers sous les fiches, ou l'impossibilité de
+  # l'inspecter, interdit donc le cache. `--no-index` conserve aussi la garde du
+  # dossier entièrement ignoré, même s'il contient des fiches ajoutées de force.
+  ignored_feature_paths=""
+  ignored_feature_scan_rc=0
+  ignored_feature_paths="$(git ls-files -o -i --exclude-standard -- "$AI_CONTEXT_FEATURES_DIR" 2>/dev/null)" \
+    || ignored_feature_scan_rc=$?
+  features_dir_ignore_rc=0
+  git check-ignore --no-index -q -- "$AI_CONTEXT_FEATURES_DIR/" 2>/dev/null \
+    || features_dir_ignore_rc=$?
+  cache_disabled_reason=""
+  if [[ "$features_dir_ignore_rc" -eq 0 ]]; then
+    cache_disabled_reason="dossier-fiches-ignore"
+  elif [[ "$ignored_feature_scan_rc" -ne 0 || "$features_dir_ignore_rc" -gt 1 ]]; then
+    cache_disabled_reason="inspection-fichiers-ignores-en-echec"
+  elif [[ -n "$ignored_feature_paths" ]]; then
+    cache_disabled_reason="fichier-ignore-sous-fiches"
+  fi
+  if [[ -n "$cache_disabled_reason" ]]; then
+    fp_line=""
+    if [[ "$cache_disabled_reason" == "fichier-ignore-sous-fiches" ]]; then
+      first_ignored_feature_path="${ignored_feature_paths%%$'\n'*}"
+      printf 'check-baseline-regression.sh : cache désactivé reason=%s premier_chemin=%s\n' \
+        "$cache_disabled_reason" "$first_ignored_feature_path" >&2
+    else
+      echo "check-baseline-regression.sh : cache désactivé reason=$cache_disabled_reason" >&2
+    fi
+  fi
   case "$fp_line" in
     sha256:*|"DELTA: empty")
-      printf '%s\n%s\n%s\n%s\n' "$fp_line" "$cmd" "$(git rev-parse HEAD 2>/dev/null)" "$base_sha" > "$key_tmp"
+      printf '%s\n%s\n%s\n%s\n%s\n' "$cache_schema" "$fp_line" "$cmd" \
+        "$(git rev-parse HEAD 2>/dev/null)" "$base_sha" > "$key_tmp"
       cache_key="$(_file_sha256 "$key_tmp")"
       ;;
   esac

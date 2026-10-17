@@ -6,7 +6,7 @@
 # check-review-evidence.sh, adverse-review.sh).
 #
 # Usage :
-#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>] [--list]
+#   bash .ai/scripts/delta-fingerprint.sh [--staged | --base=<ref> --head=<ref>] [--list] [--include-review-artifacts]
 #
 # Sans option : delta non commité (index + worktree + fichiers non suivis).
 # --staged    : la zone indexée (TFVC : pending changes).
@@ -15,6 +15,10 @@
 #               `<ajoutées><TAB><supprimées><TAB><chemin>` (`?` quand le compte est
 #               illisible : fichier binaire, TFVC). Même lecture, mêmes exclusions,
 #               mêmes erreurs : c'est la lecture de delta de review-level.sh.
+# --include-review-artifacts : inclut les preuves de revue et les worklogs suivis
+#               ou non ignorés par Git, ou déclarés pending par TFVC. Mode interne
+#               pour la clé de non-régression ; sans cette option, le périmètre de
+#               revue et ses exclusions restent inchangés.
 #
 # Sortie : une ligne sur stdout (avec --list : une ligne par fichier).
 #   sha256:<hex>              empreinte du delta
@@ -25,12 +29,13 @@
 # Codes : 0 empreinte ou delta vide ; 1 erreur ; 2 erreur d'usage.
 #
 # L'empreinte couvre la liste triée des chemins et le diff binaire (git) ou le
-# hash de chaque fichier (TFVC). Deux familles de fichiers sont exclues, à
-# profondeur exacte : les preuves de revue
+# hash de chaque fichier (TFVC). Par défaut, deux familles de fichiers sont
+# exclues, à profondeur exacte : les preuves de revue
 # `<docs_root>/features/<scope>/<id>/review/<nom>.md` (les déposer ne doit pas
 # périmer la revue qu'elles attestent) et les worklogs
 # `<docs_root>/features/**/*.worklog.md` (journaux append-only, sans effet de
-# comportement). Tout autre fichier, même sous `review/`, compte.
+# comportement). `--include-review-artifacts` les réintègre toutes deux. Tout
+# autre fichier, même sous `review/`, compte dans les deux modes.
 # Lecture seule sur le dépôt : le non commité passe par un index temporaire, sans
 # hooks git.
 
@@ -50,13 +55,15 @@ mode="uncommitted"
 base=""
 head_ref=""
 list=0
+include_review_artifacts=0
 for arg in "$@"; do
   case "$arg" in
     --staged)  mode="staged" ;;
     --list)    list=1 ;;
+    --include-review-artifacts) include_review_artifacts=1 ;;
     --base=*)  base="${arg#*=}"; mode="range" ;;
     --head=*)  head_ref="${arg#*=}"; mode="range" ;;
-    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     *) echo "delta-fingerprint.sh : argument inconnu '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -88,7 +95,10 @@ is_evidence_path() {
 is_worklog_path() {
   case "$1" in "$features_dir"/*.worklog.md) return 0 ;; *) return 1 ;; esac
 }
-is_excluded_path() { is_evidence_path "$1" || is_worklog_path "$1"; }
+is_excluded_path() {
+  [[ "$include_review_artifacts" -eq 0 ]] || return 1
+  is_evidence_path "$1" || is_worklog_path "$1"
+}
 
 # Mêmes exclusions côté git (`glob` : `*` ne traverse pas les niveaux).
 ex_evidence=":(exclude,glob)$features_dir/*/*/review/*.md"
@@ -116,6 +126,13 @@ case "/$features_dir/" in
     ;;
 esac
 
+diff_pathspec=(.)
+add_pathspec=(.)
+if [[ "$include_review_artifacts" -eq 0 ]]; then
+  diff_pathspec+=("$ex_evidence" "$ex_worklog")
+  add_pathspec+=("$add_ex_evidence" "$add_ex_worklog")
+fi
+
 # Git : chemins et contenu viennent du même diff, avec des options figées
 # (l'abréviation des index, les préfixes et les renommages dépendent de la
 # config locale et de la taille du dépôt, pas du delta). Le mode n'entre pas
@@ -140,7 +157,7 @@ if [[ "$provider" == "git" ]]; then
       export GIT_INDEX_FILE="$tmp_index"
       # Sans hooks : `git add` déclenche post-index-change, qui ne doit pas
       # s'exécuter pour un contrôle en lecture seule.
-      git -c core.hooksPath=/dev/null add -A -- . "$add_ex_evidence" "$add_ex_worklog" >/dev/null 2>&1 \
+      git -c core.hooksPath=/dev/null add -A -- "${add_pathspec[@]}" >/dev/null 2>&1 \
         || err "git-add-en-echec" "git add -A sur l'index temporaire a échoué."
       set -- --cached
       ;;
@@ -155,7 +172,7 @@ if [[ "$provider" == "git" ]]; then
       fi
       ;;
   esac
-  raw_paths="$(gd --name-only "$@" -- . "$ex_evidence" "$ex_worklog")" || err "diff-en-echec" "git diff --name-only a échoué."
+  raw_paths="$(gd --name-only "$@" -- "${diff_pathspec[@]}")" || err "diff-en-echec" "git diff --name-only a échoué."
 else
   raw_paths="$(vcs_pending_paths)" || err "tf-status-en-echec" "tf status a échoué."
 fi
@@ -177,7 +194,7 @@ if [[ "$list" -eq 1 ]]; then
   # mêmes options figées, mêmes exclusions) que l'empreinte. Un fichier binaire
   # ou un provider sans diff (TFVC) rend `?`, jamais 0.
   if [[ "$provider" == "git" ]]; then
-    gd --numstat "$@" -- . "$ex_evidence" "$ex_worklog" > "$tmp" || err "diff-en-echec" "git diff --numstat a échoué."
+    gd --numstat "$@" -- "${diff_pathspec[@]}" > "$tmp" || err "diff-en-echec" "git diff --numstat a échoué."
   else
     : > "$tmp"
   fi
@@ -209,7 +226,7 @@ fi
 } > "$tmp"
 
 if [[ "$provider" == "git" ]]; then
-  gd --binary "$@" -- . "$ex_evidence" "$ex_worklog" >> "$tmp" || err "diff-en-echec" "git diff --binary a échoué."
+  gd --binary "$@" -- "${diff_pathspec[@]}" >> "$tmp" || err "diff-en-echec" "git diff --binary a échoué."
 else
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue

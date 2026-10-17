@@ -255,3 +255,4 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 
 - 2026-10-04 : créée sur décision de Huy après mesure du coût et du rendement du débat systématique
   (cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat`, décision 12).
+- 2026-10-17 (lot Q0, porteur `quality/review-evidence-gate`) : `review-level.sh` classe aussi en `gate:` les gates d'arrêt et leur câblage agent (`stop-doc-gate.sh`, `stop-sequence.sh`, `.claude/settings.json`, `.codex/hooks.json`), la configuration (`.ai/config.yml`, `.ai/project/config.yml`), les workflows GitHub, les consignes d'entrée (`AGENTS.md`, `CLAUDE.md`, `.ai/index.md`, `.ai/reminder.md`, consignes Copilot) et `QUALITY_GATE.md` : un changement de ces fichiers modifie ce qui décide d'un GO. Effet : davantage de deltas `risky`, donc des revues plus exigeantes sur ces surfaces.

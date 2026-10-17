@@ -113,15 +113,14 @@ run; expect "skill en markdown : pas de la doc, standard" standard "non-doc:.cla
 fresh
 
 # --- Consignes d'agent : jamais de la documentation (standard au minimum) -----------------------------
-for f in .ai/rules/core.md .ai/agent/initiative-contract.md .ai/index.md .ai/reminder.md AGENTS.md CLAUDE.md \
-         template/.ai/rules/core.md.jinja template/.ai/agent/response-style.md.jinja template/.ai/index.md.jinja \
-         template/.ai/reminder.md.jinja template/AGENTS.md.jinja template/CLAUDE.md.jinja; do
+for f in .ai/rules/core.md .ai/agent/initiative-contract.md \
+         template/.ai/rules/core.md.jinja template/.ai/agent/response-style.md.jinja; do
   mkdir -p "$(dirname "$f")"; printf 'x\n' > "$f"
   run; expect "consigne d'agent $f : standard, jamais trivial" standard "agent-instructions:$f"
   fresh
 done
-printf 'x\n' > AGENTS.md; printf 'y\n' > NOTES.md
-run; expect "consigne d'agent mêlée à de la doc : standard" standard "agent-instructions:AGENTS.md"
+mkdir -p .ai/rules; printf 'x\n' > .ai/rules/core.md; printf 'y\n' > NOTES.md
+run; expect "consigne d'agent mêlée à de la doc : standard" standard "agent-instructions:.ai/rules/core.md"
 fresh
 mkdir -p .ai/rules; printf 'x\n' > .ai/rules/core.md
 run --min-level=trivial; expect "consigne d'agent : jamais abaissé sous standard" standard
@@ -147,12 +146,67 @@ fresh
 mkdir -p .ai/workflows; printf 'gate\n' > .ai/workflows/quality-gate.md
 run; expect "procédure quality-gate : risky" risky "gate:.ai/workflows/quality-gate.md"
 fresh
-# Outillage d'un GO ou d'un push (runtime et sources template/).
-for f in .ai/scripts/delta-fingerprint.sh .ai/scripts/review-level.sh .ai/scripts/adverse-review.sh .ai/workflows/dev.md \
+for f in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
+  mkdir -p "$(dirname "$f")"; printf 'gate\n' > "$f"
+  run; expect "contrat canonique de quality gate $f : risky" risky "gate:$f"
+  fresh
+done
+# Les workflows GitHub exécutent les validations et contrôles de livraison. Les
+# deux extensions admises par GitHub et leurs sources template sont couvertes.
+for f in .github/workflows/check.yml .github/workflows/check.yaml \
+         template/.github/workflows/check.yml.jinja template/.github/workflows/check.yaml.jinja; do
+  mkdir -p "$(dirname "$f")"; printf 'name: check\n' > "$f"
+  run; expect "workflow GitHub $f : risky" risky "gate:$f"
+  fresh
+done
+# Ces deux configurations câblent directement les gates d'arrêt des agents.
+for f in .claude/settings.json .codex/hooks.json \
+         template/.claude/settings.json.jinja template/.codex/hooks.json.jinja; do
+  mkdir -p "$(dirname "$f")"; printf '{}\n' > "$f"
+  run; expect "câblage de gate agent $f : risky" risky "gate:$f"
+  fresh
+done
+# Ces configurations pilotent le plancher de revue, les chemins risqués et la
+# commande de non-régression. Le dossier project-owned n'a pas de gabarit.
+for f in .ai/config.yml .ai/project/config.yml template/.ai/config.yml.jinja; do
+  mkdir -p "$(dirname "$f")"
+  printf 'review:\n  min_level: trivial\nquality:\n  full_test_cmd: "true"\n' > "$f"
+  run; expect "configuration de gate $f : risky" risky "gate:$f"
+  fresh
+done
+# Les consignes centrales et leur copie Copilot peuvent modifier la validation.
+for f in .github/copilot-instructions.md template/.github/copilot-instructions.md.jinja \
+         AGENTS.md CLAUDE.md .ai/index.md .ai/reminder.md \
+         template/AGENTS.md.jinja template/CLAUDE.md.jinja \
+         template/.ai/index.md.jinja template/.ai/reminder.md.jinja; do
+  mkdir -p "$(dirname "$f")"; printf 'instruction\n' > "$f"
+  run; expect "consigne d'agent sensible $f : risky" risky "gate:$f"
+  fresh
+done
+# Les configurations et documentations ordinaires restent hors des signaux de gate.
+mkdir -p .github; printf 'updates: []\n' > .github/dependabot.yml
+run; expect "configuration GitHub hors workflows : standard" standard "non-doc:.github/dependabot.yml"
+fresh
+mkdir -p config; printf 'mode: test\n' > config/app.yml
+run; expect "configuration ordinaire : standard" standard "non-doc:config/app.yml"
+fresh
+mkdir -p .ai/quality; printf 'conseil\n' > .ai/quality/README.md
+run; expect "documentation qualité hors contrat de gate : trivial" trivial "docs-only"
+fresh
+printf 'présentation\n' > README.md
+run; expect "README ordinaire : trivial" trivial "docs-only"
+fresh
+mkdir -p .docs; printf 'guide\n' > .docs/guide.md
+run; expect "documentation ordinaire sous .docs : trivial" trivial "docs-only"
+fresh
+# Outillage d'un GO, d'un push ou d'un blocage de fin de tour (runtime et sources template/).
+for f in .ai/scripts/delta-fingerprint.sh .ai/scripts/review-level.sh .ai/scripts/adverse-review.sh \
+         .ai/scripts/stop-doc-gate.sh .ai/scripts/stop-sequence.sh .ai/workflows/dev.md \
          .claude/skills/aic-ship/workflow.md .agents/skills/aic-ship/SKILL.md \
          .claude/skills/aic-dev/workflow.md .agents/skills/aic-dev/SKILL.md \
          template/.ai/scripts/delta-fingerprint.sh.jinja template/.ai/scripts/review-level.sh.jinja \
-         template/.ai/scripts/adverse-review.sh.jinja template/.ai/workflows/dev.md.jinja \
+         template/.ai/scripts/adverse-review.sh.jinja template/.ai/scripts/stop-doc-gate.sh.jinja \
+         template/.ai/scripts/stop-sequence.sh.jinja template/.ai/workflows/dev.md.jinja \
          template/.claude/skills/aic-ship/workflow.md.jinja template/.agents/skills/aic-ship/SKILL.md.jinja \
          template/.claude/skills/aic-dev/workflow.md.jinja template/.agents/skills/aic-dev/SKILL.md.jinja; do
   mkdir -p "$(dirname "$f")"; printf 'x\n' > "$f"
@@ -161,6 +215,9 @@ for f in .ai/scripts/delta-fingerprint.sh .ai/scripts/review-level.sh .ai/script
 done
 mkdir -p .ai/scripts; printf 'x\n' > .ai/scripts/doctor.sh
 run; expect "script hors outillage de GO (doctor.sh) : standard" standard
+fresh
+mkdir -p .ai/scripts; printf 'x\n' > .ai/scripts/measure-context-size.sh
+run; expect "mesure informative hors décision de gate : standard" standard
 fresh
 mkdir -p template/.githooks template/.ai/scripts template/.ai/workflows
 printf 'x\n' > template/.githooks/pre-commit.jinja

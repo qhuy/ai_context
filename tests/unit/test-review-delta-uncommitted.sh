@@ -11,18 +11,22 @@
 
 set -uo pipefail
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
-repo_root="$(cd "$script_dir/../.." && pwd)"
+script_dir="$(cd "$(dirname "$0")" && pwd)" || exit 1
+repo_root="$(cd "$script_dir/../.." && pwd)" || exit 1
 
 # shellcheck source=../../.ai/scripts/_lib.sh
 . "$repo_root/.ai/scripts/_lib.sh"
 
 # Setup tmp git repo
-tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'review-delta-test')
-cleanup() { rm -rf "$tmp_dir"; }
+tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t 'review-delta-test') || {
+  echo "FAIL: impossible de créer le dépôt temporaire" >&2
+  exit 1
+}
+[[ -n "$tmp_dir" && -d "$tmp_dir" ]] || exit 1
+cleanup() { [[ -n "$tmp_dir" ]] && rm -rf "$tmp_dir"; }
 trap cleanup EXIT
 
-cd "$tmp_dir"
+cd "$tmp_dir" || exit 1
 git init -q
 git config user.email test@test.test
 git config user.name test
@@ -108,7 +112,7 @@ fi
 # Cas 7 : --committed-only de review-delta.sh n'affiche pas la section uncommitted
 # E2E sur le repo source. Capture du code retour pour éviter le faux positif
 # si le script échoue (Codex finding 3).
-cd "$repo_root"
+cd "$repo_root" || exit 1
 if ! output=$(bash .ai/scripts/review-delta.sh --committed-only 2>&1); then
   fail "cas 7: review-delta.sh --committed-only a échoué (exit ≠ 0). Sortie : $output"
 elif printf '%s' "$output" | grep -Fq "Delta uncommitted"; then
