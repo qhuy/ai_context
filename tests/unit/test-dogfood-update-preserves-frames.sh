@@ -37,6 +37,7 @@ printf '# Pilot de test à préserver\n' > "$pilot"
 printf '# Guardrails source-only à préserver\n' > .ai/guardrails.md
 printf 'core/sample\n' > .ai/.session-docs.log
 printf 'cle\t2026-10-04T00:00:00Z\t0\tBASELINE: ok reason=suite-verte\n' > .ai/.baseline-results
+printf '[]\n' > .ai/.feature-index.checked.AbC123
 
 if ! bash .ai/scripts/dogfood-update.sh --apply >/dev/null 2>&1; then
   echo "✗ dogfood-update.sh --apply a échoué"
@@ -57,6 +58,10 @@ if ! grep -q 'Guardrails source-only' .ai/guardrails.md; then
 fi
 if [[ ! -s .ai/.baseline-results ]]; then
   echo "✗ dogfood-update.sh --apply a supprimé la mémoire de non-régression .ai/.baseline-results"
+  exit 1
+fi
+if [[ ! -s .ai/.feature-index.checked.AbC123 ]]; then
+  echo "✗ dogfood-update.sh --apply a supprimé un point de contrôle temporaire de l'index"
   exit 1
 fi
 if [[ ! -f .ai/.session-docs.log ]]; then

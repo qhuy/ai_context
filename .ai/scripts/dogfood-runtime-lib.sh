@@ -17,12 +17,16 @@ DOGFOOD_VOLATILE_AI_FILES=(
   ".session-injected-docs"
 )
 
+# Points de contrôle temporaires de l'index (mktemp), état volatil comme l'index.
+DOGFOOD_INDEX_CHECKPOINT_GLOB=".feature-index.checked.??????"
+
 DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES=(
   --exclude=".git"
 )
 for dogfood_rel in "${DOGFOOD_VOLATILE_AI_FILES[@]}"; do
   DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES+=(--exclude=".ai/$dogfood_rel")
 done
+DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES+=(--exclude=".ai/$DOGFOOD_INDEX_CHECKPOINT_GLOB")
 unset dogfood_rel
 
 DOGFOOD_AI_RUNTIME_RSYNC_EXCLUDES=()
@@ -31,6 +35,7 @@ for dogfood_rel in "${DOGFOOD_VOLATILE_AI_FILES[@]}"; do
 done
 unset dogfood_rel
 DOGFOOD_AI_RUNTIME_RSYNC_EXCLUDES+=(
+  --exclude="$DOGFOOD_INDEX_CHECKPOINT_GLOB"
   --exclude="guardrails.md"
   --exclude="project"
   --exclude="scripts/dogfood-update.sh"
@@ -58,6 +63,12 @@ dogfood_is_dated_project_doc() {
 dogfood_is_ai_runtime_extra_ignored() {
   local rel="$1"
   case "$rel" in
+    # Points de contrôle temporaires de l'index (mktemp `.feature-index.checked.XXXXXX`) :
+    # laissés par un processus interrompu, ils ne sont nettoyés qu'après 10 minutes
+    # (`build-feature-index.sh`) ou 60 minutes (`_lib.sh`) et ne sont jamais une dérive.
+    .feature-index.checked.??????)
+      return 0
+      ;;
     .feature-index.json|.feature-index.checked|.progress-history.jsonl|.session-edits.log|.session-edits.flushed|.session-docs.log|.context-relevance.jsonl|.context-relevance.jsonl.old|.baseline-results|.session-injected-docs|.session-injected-docs/*|guardrails.md|project|project/*|scripts/dogfood-update.sh|scripts/check-dogfood-drift.sh|scripts/dogfood-runtime-lib.sh|scripts/check-release-coherence.sh|scripts/check-runtime-template-mirror.sh|scripts/aic-release.sh)
       return 0
       ;;
