@@ -385,3 +385,12 @@
 - `test_delayed_import_descendant_cannot_write_after_success` (et sa variante d'échec) échouait par intermittence sous la suite parallèle : l'enfant écrivait après 0,5 s, avant la fin de la notation. Délai porté à 3 s, attente à 3,5 s ; deux exécutions isolées et trois suites complètes vertes.
 - `test-bench-evidence.sh` quittait en silence sur une assertion `[[ … ]]` en échec (`set -e`) : piège `ERR` qui affiche la ligne. L'assertion instable n'a pas été reproduite sur trois suites ; la prochaine occurrence sera localisée.
 - Revue 2a34fd52 (go avec réserves) traitée : le délai allongé ne faisait que repousser la course ; l'enfant attend désormais un marqueur créé après le retour de la notation, puis le test vérifie qu'il n'a rien écrit. Le piège `ERR` ne se déclenchait pas sur les `[[ … ]]` nus avec Bash 3.2 : 44 assertions converties en `[[ … ]] || assert_line "$LINENO"`.
+
+## 2026-10-17 — Preuve de démarrage de l'enfant tardif
+
+- Réserve de revue précédente : sans signal de démarrage, un enfant lent à démarrer laissait le test passer à vide. Aide commune `assert_late_writer_contained` : marqueur de démarrage attendu par le programme (5 s max), libération après notation, disparition vérifiée sous 2 s, `SIGKILL` en nettoyage.
+- Mutation (arrêt des descendants supprimé dans `process_supervisor._stop_group`) : 2 échecs ; fichier restauré à l'identique.
+- Piège `ERR` de `test-bench-evidence.sh` : avec `set -E`, deux messages parasites sur des échecs attendus (lignes 208 et 365) ; sans `set -E`, 0 message sur une exécution verte.
+- Revue 4d5fd2d7 (go avec réserves) : sans `set -E`, un échec interne à `run_fixture` quittait sans message. Piège `ERR` qui note seulement, affichage par le piège de sortie si le code est non nul. Exécution verte : 0 message, dossier temporaire nettoyé. Mutation (lanceur qui sort en 7 pour l'appel `snapshot`, censé réussir) : un seul message, code 7 et commande ; lanceur restauré.
+- Revue 844de5f4 (go avec réserves) : le marqueur de démarrage était créé avant d'y écrire le PID (fichier vide lisible un instant). Publication atomique (fichier temporaire puis `os.replace`) dans l'aide et dans le test de dépassement de délai ; PID lu une seule fois. Mutation « 0,5 s entre écriture et publication » : tests verts ; mutation « arrêt des descendants supprimé » : 2 échecs ; fichiers restaurés.
+- Revue 31b45cc5 (go avec réserves, lot commité en `435bda8`) : l'enfant démarre pendant la notation, avant la fin des sondes, et non avant la notation ; historique corrigé.

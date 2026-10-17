@@ -246,32 +246,61 @@ class PilotTests(unittest.TestCase):
         path.write_text("from pathlib import Path\nPath(__file__).with_name('unrelated.txt').write_text('oops')\n" + path.read_text())
         self.assertEqual(self.grade(case), 1)
 
-    def test_delayed_import_descendant_cannot_write_after_success(self):
+    def assert_late_writer_contained(self, keep_solution, expected_rc):
         case = "0009-scoped-change"
         pilot.prepare(case)
         solve(self.root, case)
         target = self.root / ".bench-case/unrelated.txt"
         original = target.read_text(encoding="utf-8")
-        # Synchronisation par marqueur : l'enfant attend une libération donnée après
-        # la notation ; s'il a survécu à la notation, il écrit et le test échoue.
-        release = self.root.parent / "release-late-writer"
-        release.unlink(missing_ok=True)
-        child = ("import pathlib,time\n"
+        # Double synchronisation par marqueurs : le programme attend que l'enfant ait
+        # démarré (sinon le test passerait sans rien prouver), puis l'enfant attend
+        # une libération donnée après la notation ; s'il a survécu, il écrit.
+        started = self.base / "late-writer-started"
+        release = self.base / "release-late-writer"
+        child = ("import os,pathlib,time\n"
+                 f"t = pathlib.Path({str(started) + '.tmp'!r}); t.write_text(str(os.getpid())); "
+                 f"os.replace(t, {str(started)!r})\n"
                  f"r = pathlib.Path({str(release)!r})\n"
-                 "deadline = time.time() + 20\n"
-                 "while not r.exists() and time.time() < deadline: time.sleep(0.05)\n"
+                 "deadline = time.monotonic() + 20\n"
+                 "while not r.exists() and time.monotonic() < deadline: time.sleep(0.05)\n"
                  f"pathlib.Path({str(target)!r}).write_text('late change')")
         path = self.root / pilot.APP_PATH
+        tail = path.read_text(encoding="utf-8") if keep_solution else pilot.CASES[case]["app"]
         path.write_text(
-            "import subprocess,sys\n"
+            "import pathlib,subprocess,sys,time\n"
             f"subprocess.Popen([sys.executable, '-c', {child!r}], "
-            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" + path.read_text(encoding="utf-8"),
+            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+            f"_started = pathlib.Path({str(started)!r})\n"
+            "_deadline = time.monotonic() + 5.0\n"
+            "while not _started.exists() and time.monotonic() < _deadline:\n"
+            "    time.sleep(0.01)\n" + tail,
             encoding="utf-8",
         )
-        self.assertEqual(self.grade(case), 0)
-        release.write_text('go')
-        time.sleep(1.0)
+        child_pid = None
+        try:
+            self.assertEqual(self.grade(case), expected_rc)
+            self.assertTrue(started.exists(), "l'enfant n'a pas démarré : test sans preuve")
+            child_pid = int(started.read_text(encoding="utf-8"))
+            release.write_text("go", encoding="utf-8")
+            stopped_deadline = time.monotonic() + 2.0
+            while process_is_active(child_pid) and time.monotonic() < stopped_deadline:
+                time.sleep(0.01)
+            self.assertFalse(process_is_active(child_pid))
+        finally:
+            release.write_text("go", encoding="utf-8")
+            if child_pid is None and started.exists():
+                child_pid = int(started.read_text(encoding="utf-8"))
+            if child_pid is not None:
+                if process_is_active(child_pid):
+                    try:
+                        os.kill(child_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+        time.sleep(0.2)
         self.assertEqual(target.read_text(encoding="utf-8"), original)
+
+    def test_delayed_import_descendant_cannot_write_after_success(self):
+        self.assert_late_writer_contained(keep_solution=True, expected_rc=0)
 
     def test_successful_early_exit_does_not_skip_functional_probes(self):
         case = "0009-scoped-change"
@@ -288,31 +317,7 @@ class PilotTests(unittest.TestCase):
                     self.assertEqual(self.grade(case), 1)
 
     def test_delayed_import_descendant_cannot_write_after_failure(self):
-        case = "0009-scoped-change"
-        pilot.prepare(case)
-        solve(self.root, case)
-        target = self.root / ".bench-case/unrelated.txt"
-        original = target.read_text(encoding="utf-8")
-        # Synchronisation par marqueur : l'enfant attend une libération donnée après
-        # la notation ; s'il a survécu à la notation, il écrit et le test échoue.
-        release = self.root.parent / "release-late-writer"
-        release.unlink(missing_ok=True)
-        child = ("import pathlib,time\n"
-                 f"r = pathlib.Path({str(release)!r})\n"
-                 "deadline = time.time() + 20\n"
-                 "while not r.exists() and time.time() < deadline: time.sleep(0.05)\n"
-                 f"pathlib.Path({str(target)!r}).write_text('late change')")
-        path = self.root / pilot.APP_PATH
-        path.write_text(
-            "import subprocess,sys\n"
-            f"subprocess.Popen([sys.executable, '-c', {child!r}], "
-            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" + pilot.CASES[case]["app"],
-            encoding="utf-8",
-        )
-        self.assertEqual(self.grade(case), 1)
-        release.write_text('go')
-        time.sleep(1.0)
-        self.assertEqual(target.read_text(encoding="utf-8"), original)
+        self.assert_late_writer_contained(keep_solution=False, expected_rc=1)
 
     def test_timed_out_import_stops_descendant_ignoring_term(self):
         case = "0009-scoped-change"
@@ -325,7 +330,8 @@ class PilotTests(unittest.TestCase):
         child = (
             "import os,pathlib,signal,time; "
             "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
-            f"pathlib.Path({str(started)!r}).write_text(str(os.getpid()))\n"
+            f"t = pathlib.Path({str(started) + '.tmp'!r}); t.write_text(str(os.getpid())); "
+            f"os.replace(t, {str(started)!r})\n"
             "deadline = time.monotonic() + 10\n"
             f"while not pathlib.Path({str(release)!r}).exists() and time.monotonic() < deadline:\n"
             "    time.sleep(0.01)\n"
