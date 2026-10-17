@@ -3,6 +3,9 @@
 
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+# Assertion explicite : un `[[ … ]]` nu en échec quitterait en silence sous
+# `set -e` (le piège ERR ne s'y déclenche pas avec Bash 3.2).
+assert_line() { echo "✗ test-bench-evidence : assertion en échec ligne $1" >&2; exit 1; }
 
 # Le runner réel utilisait déjà /bin/bash et des groupes POSIX. Cette suite
 # d'intégration ne prétend pas valider leur équivalent sous Windows natif.
@@ -68,8 +71,8 @@ printf '%s\n' '#!/bin/sh' 'exit 1' > "$tmp/no-posix/python3"
 chmod +x "$tmp/no-posix/python3"
 rc=0
 PATH="$tmp/no-posix:$PATH" run_fixture no-posix "$tmp/bin/agent-ok" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
-[[ ! -e "$tmp/runs/no-posix" ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/runs/no-posix" ]] || assert_line "$LINENO"
 
 # Simuler seulement la sonde de version ; les autres commandes utilisent
 # l'interpréteur réel. Le refus doit précéder réservation et appel d'agent.
@@ -89,8 +92,8 @@ rc=0
 BENCH_TEST_PYTHON="$real_bench_python" BENCH_TEST_VERSION=3.9.6 \
   BENCH_TEST_AGENT_MARKER="$tmp/version-agent-called" PATH="$tmp/python-version:$PATH" \
   run_fixture macos-old-python "$tmp/bin/agent-mark" >"$tmp/version-refusal.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
-[[ ! -e "$tmp/runs/macos-old-python" && ! -e "$tmp/version-agent-called" ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/runs/macos-old-python" && ! -e "$tmp/version-agent-called" ]] || assert_line "$LINENO"
 grep -q 'macOS requiert Python 3.10' "$tmp/version-refusal.log"
 
 # La même sonde autorise Python 3.10 ; la fixture complète passe ensuite.
@@ -125,12 +128,12 @@ printf '#!/bin/bash\nexit 0\n' > "$changed_bundle/inputs/tasks/case/check.sh"
 rm "$changed_bundle/manifest.json"
 rc=0
 python3 "$evidence" manifest --bundle "$changed_bundle" --status complete --exit-code 0 > "$tmp/seal-mismatch.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]]
+[[ "$rc" -ne 0 ]] || assert_line "$LINENO"
 grep -q 'input hash mismatch' "$tmp/seal-mismatch.log"
 python3 "$evidence" manifest --bundle "$changed_bundle" --status invalid --exit-code 2
 rc=0
 python3 "$evidence" verify "$changed_bundle" > "$tmp/verify-mismatch.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -q 'input hash mismatch' "$tmp/verify-mismatch.log"
 
 # Les droits d'exécution sont vérifiés même après réinventaire des fichiers.
@@ -139,28 +142,28 @@ changed_bundle="$tmp/mode-mismatch"
 chmod -x "$changed_bundle/inputs/tasks/case/check.sh"
 rc=0
 python3 "$evidence" verify "$changed_bundle" > "$tmp/verify-mode.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -q 'executable mode' "$tmp/verify-mode.log"
 rm "$changed_bundle/manifest.json"
 python3 "$evidence" manifest --bundle "$changed_bundle" --status invalid --exit-code 2
 rc=0
 python3 "$evidence" verify "$changed_bundle" > "$tmp/verify-mode-resealed.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -q 'input executable mode mismatch' "$tmp/verify-mode-resealed.log"
 
 # Un stamp publié est immuable, y compris ses résultats hors bundle.
 manifest_before="$(python3 "$evidence" hash "$bundle/manifest.json")"
 rc=0
 run_fixture complete "$tmp/bin/agent-ok" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
-[[ "$(python3 "$evidence" hash "$bundle/manifest.json")" == "$manifest_before" ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
+[[ "$(python3 "$evidence" hash "$bundle/manifest.json")" == "$manifest_before" ]] || assert_line "$LINENO"
 
 # Le mode reproductible refuse un checkout sale avant de réserver le bundle.
 printf 'dirty\n' > "$tmp/repo/untracked.txt"
 rc=0
 BENCH_REQUIRE_REPRODUCIBLE=1 run_fixture dirty-source "$tmp/bin/agent-ok" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
-[[ ! -e "$tmp/runs/dirty-source" ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/runs/dirty-source" ]] || assert_line "$LINENO"
 rm "$tmp/repo/untracked.txt"
 
 # Le repo et la tâche sont figés avant la matrice : une mutation concurrente
@@ -178,8 +181,8 @@ chmod +x "$tmp/bin/agent-mutate-source"
 OBSERVED_INPUTS="$tmp/observed-inputs" OBSERVED_PROMPTS="$tmp/observed-prompts" \
   MUTABLE_SOURCE="$tmp/repo" MUTABLE_TASK_DIR="$tmp/tasks/case" \
   run_fixture snapshot "$tmp/bin/agent-mutate-source" >/dev/null
-[[ "$(cat "$tmp/observed-inputs")" == $'source\nsource' ]]
-[[ "$(cat "$tmp/observed-prompts")" == $'Produce the requested local fixture.\nProduce the requested local fixture.' ]]
+[[ "$(cat "$tmp/observed-inputs")" == $'source\nsource' ]] || assert_line "$LINENO"
+[[ "$(cat "$tmp/observed-prompts")" == $'Produce the requested local fixture.\nProduce the requested local fixture.' ]] || assert_line "$LINENO"
 printf 'source\n' > "$tmp/repo/input.txt"
 cp "$tmp/task.saved" "$tmp/tasks/case/task.md"
 cp "$tmp/check.snapshot.saved" "$apply_check"
@@ -189,18 +192,18 @@ stdout_log="$(find "$bundle/cells" -name agent.stdout.log | head -1)"
 cp "$stdout_log" "$tmp/stdout.saved"
 printf 'tamper\n' >> "$stdout_log"
 rc=0; python3 "$evidence" verify "$bundle" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 cp "$tmp/stdout.saved" "$stdout_log"
 rm "$stdout_log"
 rc=0; python3 "$evidence" verify "$bundle" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 mkdir "$tmp/external-task-input"
 mv "$bundle/inputs/tasks/case"/* "$tmp/external-task-input/"
 rmdir "$bundle/inputs/tasks/case"
 ln -s "$tmp/external-task-input" "$bundle/inputs/tasks/case"
 rc=0
 verify_error="$(python3 "$evidence" verify "$bundle" 2>&1)" || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -Eq 'unsafe file path|symlink forbidden' <<< "$verify_error"
 
 # Un prepare en échec invalide le run avant toute invocation de l'agent.
@@ -210,8 +213,8 @@ printf '%s\n' '#!/bin/bash' 'touch "$FAKE_AGENT_MARKER"' > "$tmp/bin/agent-marke
 chmod +x "$tmp/bin/agent-marker"
 rc=0
 FAKE_AGENT_MARKER="$tmp/agent-invoked" run_fixture prepare-fail "$tmp/bin/agent-marker" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
-[[ ! -e "$tmp/agent-invoked" ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/agent-invoked" ]] || assert_line "$LINENO"
 grep -q $'\tprepare_error\t125\t125\t' "$tmp/runs/prepare-fail/results.tsv"
 grep -q '"status": "invalid"' "$tmp/runs/prepare-fail/manifest.json"
 grep -q 'PREUVE INVALIDE — diagnostic uniquement' "$tmp/runs/prepare-fail"/reports/*.md
@@ -225,13 +228,13 @@ printf '%s\n' '#!/bin/bash' \
 chmod +x "$tmp/tasks/case/prepare.sh"
 rc=0
 FAKE_AGENT_MARKER="$tmp/mutated-input-agent" run_fixture mutated-input "$tmp/bin/agent-marker" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
-[[ ! -e "$tmp/mutated-input-agent" ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/mutated-input-agent" ]] || assert_line "$LINENO"
 grep -q $'\tinput_mismatch\t125\t125\t' "$tmp/runs/mutated-input/results.tsv"
 grep -q '"status": "invalid"' "$tmp/runs/mutated-input/manifest.json"
 rc=0
 python3 "$evidence" verify "$tmp/runs/mutated-input" > "$tmp/mutated-input.verify.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -q 'input hash mismatch' "$tmp/mutated-input.verify.log"
 rm "$tmp/tasks/case/prepare.sh"
 
@@ -241,12 +244,12 @@ printf '%s\n' '#!/bin/bash' \
 chmod +x "$tmp/tasks/case/prepare.sh"
 rc=0
 FAKE_AGENT_MARKER="$tmp/mutated-class-agent" run_fixture mutated-class "$tmp/bin/agent-marker" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
-[[ ! -e "$tmp/mutated-class-agent" ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/mutated-class-agent" ]] || assert_line "$LINENO"
 grep -q $'\tinput_mismatch\t125\t125\t' "$tmp/runs/mutated-class/results.tsv"
 rc=0
 python3 "$evidence" verify "$tmp/runs/mutated-class" > "$tmp/mutated-class.verify.log" 2>&1 || rc=$?
-[[ "$rc" -eq 1 ]]
+[[ "$rc" -eq 1 ]] || assert_line "$LINENO"
 grep -q 'input hash mismatch: inputs/tasks/case/task.class' "$tmp/mutated-class.verify.log"
 rm "$tmp/tasks/case/prepare.sh"
 
@@ -256,8 +259,8 @@ printf '%s\n' '#!/bin/bash' \
 chmod +x "$tmp/tasks/case/prepare.sh"
 rc=0
 FAKE_AGENT_MARKER="$tmp/mutated-support-agent" run_fixture mutated-support "$tmp/bin/agent-marker" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
-[[ ! -e "$tmp/mutated-support-agent" ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/mutated-support-agent" ]] || assert_line "$LINENO"
 grep -q $'\tinput_mismatch\t125\t125\t' "$tmp/runs/mutated-support/results.tsv"
 grep -q '"status": "invalid"' "$tmp/runs/mutated-support/manifest.json"
 rm "$tmp/tasks/case/prepare.sh"
@@ -269,7 +272,7 @@ printf '%s\n' '#!/bin/bash' \
   'exit 0' > "$apply_check"
 rc=0
 run_fixture grader-mutated-input "$tmp/bin/agent-ok" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
 awk -F '\t' 'NR > 1 && $7 != 0 { exit 1 }' "$tmp/runs/grader-mutated-input/results.tsv"
 grep -q $'\tinput_mismatch\t0\t3\t' "$tmp/runs/grader-mutated-input/results.tsv"
 cp "$tmp/check.before-mutation.saved" "$apply_check"
@@ -283,8 +286,8 @@ chmod +x "$tmp/tasks/case/prepare.sh"
 rc=0
 PREP_CHILD_PID="$tmp/prepare-child.pid" FAKE_AGENT_MARKER="$tmp/prepare-timeout-agent" \
   run_fixture prepare-timeout "$tmp/bin/agent-marker" 1 >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
-[[ ! -e "$tmp/prepare-timeout-agent" ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/prepare-timeout-agent" ]] || assert_line "$LINENO"
 grep -q $'\tprepare_timeout\t125\t125\t' "$tmp/runs/prepare-timeout/results.tsv"
 python3 - "$tmp/prepare-child.pid" <<'PY'
 from pathlib import Path
@@ -305,7 +308,7 @@ python3 "$evidence" verify "$tmp/runs/prepare-timeout" >/dev/null
 prepare_log="$(find "$tmp/runs/prepare-timeout/cells" -name prepare.log | head -1)"
 prepare_hash="$(python3 "$evidence" hash "$prepare_log")"
 sleep 0.3
-[[ "$(python3 "$evidence" hash "$prepare_log")" == "$prepare_hash" ]]
+[[ "$(python3 "$evidence" hash "$prepare_log")" == "$prepare_hash" ]] || assert_line "$LINENO"
 rm "$tmp/tasks/case/prepare.sh"
 
 # Le grader partage le même budget ; son dépassement invalide la mesure.
@@ -313,7 +316,7 @@ cp "$apply_check" "$tmp/check.budget.saved"
 printf '#!/bin/bash\nsleep 3\n' > "$apply_check"
 rc=0
 run_fixture check-timeout "$tmp/bin/agent-ok" 1 >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
 grep -q $'\tcheck_timeout\t0\t124\t' "$tmp/runs/check-timeout/results.tsv"
 grep -q '"status": "invalid"' "$tmp/runs/check-timeout/manifest.json"
 python3 "$evidence" verify "$tmp/runs/check-timeout" >/dev/null
@@ -336,7 +339,7 @@ printf '%s\n' '#!/bin/bash' 'exit 1' > "$tmp/bin/agent-fail"
 chmod +x "$tmp/bin/agent-fail"
 rc=0
 run_fixture invalid-and-agent-fail "$tmp/bin/agent-fail" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
 grep -q $'\ttask_invalid\t1\t3\t' "$tmp/runs/invalid-and-agent-fail/results.tsv"
 grep -q '"status": "invalid"' "$tmp/runs/invalid-and-agent-fail/manifest.json"
 grep -q 'PREUVE INVALIDE — diagnostic uniquement' "$tmp/runs/invalid-and-agent-fail"/reports/*.md
@@ -347,7 +350,7 @@ printf '%s\n' '#!/bin/bash' 'printf "quota exceeded\n" >&2' 'exit 1' > "$tmp/bin
 chmod +x "$tmp/bin/agent-infra"
 rc=0
 run_fixture infra-invalid "$tmp/bin/agent-infra" >/dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]]
+[[ "$rc" -eq 2 ]] || assert_line "$LINENO"
 grep -q $'\tagent_infra_error\t1\t1\t' "$tmp/runs/infra-invalid/results.tsv"
 grep -q 'PREUVE INVALIDE — diagnostic uniquement' "$tmp/runs/infra-invalid"/reports/*.md
 
@@ -357,9 +360,9 @@ printf '%s\n' '#!/bin/bash' \
   '[[ -f generated.out ]]' > "$apply_check"
 rc=0
 seal_output="$(run_fixture seal-fail "$tmp/bin/agent-ok" 2>&1)" || rc=$?
-[[ "$rc" -eq 3 ]]
-[[ ! -e "$tmp/runs/seal-fail/manifest.json" ]]
-[[ ! -e "$tmp/reports/seal-fail-results.tsv" ]]
+[[ "$rc" -eq 3 ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/runs/seal-fail/manifest.json" ]] || assert_line "$LINENO"
+[[ ! -e "$tmp/reports/seal-fail-results.tsv" ]] || assert_line "$LINENO"
 grep -q 'publication refusée' <<< "$seal_output"
 if grep -q 'preuve complète' <<< "$seal_output"; then
   echo "FAIL: un scellement en échec est annoncé complet" >&2
@@ -387,21 +390,21 @@ for _ in $(seq 1 100); do
   [[ -e "$tmp/interrupt-ready" ]] && break
   sleep 0.02
 done
-[[ -e "$tmp/interrupt-ready" ]]
+[[ -e "$tmp/interrupt-ready" ]] || assert_line "$LINENO"
 kill -TERM "$runner_pid"
 rc=0; wait "$runner_pid" || rc=$?
-[[ "$rc" -ne 0 ]]
-[[ -f "$tmp/runs/interrupted/manifest.json" ]]
+[[ "$rc" -ne 0 ]] || assert_line "$LINENO"
+[[ -f "$tmp/runs/interrupted/manifest.json" ]] || assert_line "$LINENO"
 grep -q '"status": "interrupted"' "$tmp/runs/interrupted/manifest.json"
 find "$tmp/runs/interrupted/cells" -name prompt.md -type f | grep -q .
 interrupted_stderr="$(find "$tmp/runs/interrupted/cells" -name agent.stderr.log -type f | head -1)"
-[[ -f "$interrupted_stderr" ]]
+[[ -f "$interrupted_stderr" ]] || assert_line "$LINENO"
 python3 "$evidence" verify "$tmp/runs/interrupted" >/dev/null
 stderr_size="$(wc -c < "$interrupted_stderr")"
 manifest_hash="$(python3 "$evidence" hash "$tmp/runs/interrupted/manifest.json")"
 sleep 0.3
-[[ "$(wc -c < "$interrupted_stderr")" == "$stderr_size" ]]
-[[ "$(python3 "$evidence" hash "$tmp/runs/interrupted/manifest.json")" == "$manifest_hash" ]]
+[[ "$(wc -c < "$interrupted_stderr")" == "$stderr_size" ]] || assert_line "$LINENO"
+[[ "$(python3 "$evidence" hash "$tmp/runs/interrupted/manifest.json")" == "$manifest_hash" ]] || assert_line "$LINENO"
 python3 "$evidence" verify "$tmp/runs/interrupted" >/dev/null
 
 # Le même arrêt de groupe vaut au timeout : aucun descendant ignorant TERM ne
@@ -416,7 +419,7 @@ TMPDIR="$tmp" BENCH_STAMP=timed-out BENCH_RUN_DIR="$tmp/runs/timed-out" \
 python3 "$evidence" verify "$tmp/runs/timed-out" >/dev/null
 timeout_manifest_hash="$(python3 "$evidence" hash "$tmp/runs/timed-out/manifest.json")"
 sleep 0.3
-[[ "$(python3 "$evidence" hash "$tmp/runs/timed-out/manifest.json")" == "$timeout_manifest_hash" ]]
+[[ "$(python3 "$evidence" hash "$tmp/runs/timed-out/manifest.json")" == "$timeout_manifest_hash" ]] || assert_line "$LINENO"
 python3 "$evidence" verify "$tmp/runs/timed-out" >/dev/null
 
 echo "✅ test-bench-evidence : PASS"

@@ -252,7 +252,14 @@ class PilotTests(unittest.TestCase):
         solve(self.root, case)
         target = self.root / ".bench-case/unrelated.txt"
         original = target.read_text(encoding="utf-8")
-        child = ("import pathlib,time; time.sleep(0.5); "
+        # Synchronisation par marqueur : l'enfant attend une libération donnée après
+        # la notation ; s'il a survécu à la notation, il écrit et le test échoue.
+        release = self.root.parent / "release-late-writer"
+        release.unlink(missing_ok=True)
+        child = ("import pathlib,time\n"
+                 f"r = pathlib.Path({str(release)!r})\n"
+                 "deadline = time.time() + 20\n"
+                 "while not r.exists() and time.time() < deadline: time.sleep(0.05)\n"
                  f"pathlib.Path({str(target)!r}).write_text('late change')")
         path = self.root / pilot.APP_PATH
         path.write_text(
@@ -262,7 +269,8 @@ class PilotTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertEqual(self.grade(case), 0)
-        time.sleep(0.8)
+        release.write_text('go')
+        time.sleep(1.0)
         self.assertEqual(target.read_text(encoding="utf-8"), original)
 
     def test_successful_early_exit_does_not_skip_functional_probes(self):
@@ -285,7 +293,14 @@ class PilotTests(unittest.TestCase):
         solve(self.root, case)
         target = self.root / ".bench-case/unrelated.txt"
         original = target.read_text(encoding="utf-8")
-        child = ("import pathlib,time; time.sleep(0.5); "
+        # Synchronisation par marqueur : l'enfant attend une libération donnée après
+        # la notation ; s'il a survécu à la notation, il écrit et le test échoue.
+        release = self.root.parent / "release-late-writer"
+        release.unlink(missing_ok=True)
+        child = ("import pathlib,time\n"
+                 f"r = pathlib.Path({str(release)!r})\n"
+                 "deadline = time.time() + 20\n"
+                 "while not r.exists() and time.time() < deadline: time.sleep(0.05)\n"
                  f"pathlib.Path({str(target)!r}).write_text('late change')")
         path = self.root / pilot.APP_PATH
         path.write_text(
@@ -295,7 +310,8 @@ class PilotTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertEqual(self.grade(case), 1)
-        time.sleep(0.8)
+        release.write_text('go')
+        time.sleep(1.0)
         self.assertEqual(target.read_text(encoding="utf-8"), original)
 
     def test_timed_out_import_stops_descendant_ignoring_term(self):
