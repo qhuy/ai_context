@@ -120,8 +120,11 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 
 ## Invariants
 
-- La comparaison doit être **honnête** : même modèle, mêmes tâches, seule la présence
-  d'ai_context varie ; le repo nu n'est pas sciemment handicapé.
+- La comparaison doit être **honnête** : même modèle, mêmes tâches, et chaque comparaison
+  ne diffère que par le facteur qu'elle déclare (présence d'ai_context dans les pilotes
+  historiques ; mémoire pour M1 − M0, consignes et procédures pour P1 − M1, allègement des
+  lectures pour C2 − P1 dans le cadrage de valeur propre) ; aucun témoin n'est sciemment
+  handicapé.
 - Le protocole doit être **rejouable par un tiers** (données, prompts, graders versionnés).
 - Au moins un repo de référence doit être **externe** (non taillé pour ai_context) pour
   la validité externe.
@@ -163,6 +166,12 @@ et l'intervalle de confiance. Le
 verdict alimente directement la décision de positionnement et le tri du backlog
 (P2–P7).
 
+- Benchmark de valeur propre (cadrage du 2026-10-17, non exécuté) : conditions M0 et M1 à consigne
+  neutre commune (M1 − M0 = effet propre de la mémoire), P1 AI Context actuel (P1 − M1 = effet des
+  consignes et procédures), C2 = P1 plus les seules règles du lot A0 (C2 − P1 sur les tâches de
+  lecture), N référence nue sans attribution. Phase 1 exploratoire (192 cellules, Codex), phase 2 de
+  confirmation dimensionnée sur la variance de la phase 1.
+
 ## Contrats
 
 - **Entrée** : suite de tâches versionnée (prompt + critère de succès objectif par tâche)
@@ -172,11 +181,19 @@ verdict alimente directement la décision de positionnement et le tri du backlog
   `task_class` et logs de run.
 - **Reproductibilité** : tout ce qui influe sur le résultat est versionné ou loggé.
 
+- Cadrage de valeur propre : `docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md` fixe
+  familles F1 à F5, conditions, critères (signal de valeur, surcoût acceptable, allègement des lectures,
+  alerte, arrêt) et préparation ; un dépôt externe est exigé pour que la campagne serve aux critères
+  d'arrêt de l'initiative.
+
 ## Validation
 
 - Le harnais produit un rapport rejouable sur >=2 repos, conditions avec/sans.
 - Le grader est objectif (contrôles explicites, actifs sous optimisation Python) ou cadré (critères LLM-judge explicites + échantillon vérifié à la main).
 - DONE = un premier rapport publié montrant le Δ de succès (positif, nul ou négatif) avec son intervalle de confiance, et un protocole qu'un tiers peut relancer.
+
+- Avant lancement du benchmark de valeur propre : essai à blanc avec l'agent simulé, une cellule réelle
+  par famille pour mesurer coût et durée, budget validé par le mainteneur.
 
 ## Droits / accès
 
@@ -369,3 +386,4 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - 2026-07-24 (pilotage P3, hygiène repo) : `docs/benchmarks/runs/` (15 Mo, 246 fichiers — traces brutes `agent.stderr.log`/`agent.stdout.log`/`check.log` des runs passés) retiré du contrôle de version (`git rm -r --cached` + entrée `.gitignore`) ; conservé intact sur disque, non supprimé. `docs/benchmarks/reports/` (200 Ko, synthèses exploitables) et `PROTOCOL.md` restent versionnés à l'identique. Aucun changement du protocole, du runner ni de la logique de grading.
 - 2026-07-24 (pilotage P17, arbitrage utilisateur) : validation par repo tiers indépendant actée en mode **opportuniste** — pas de chantier dédié ; le benchmark sera rejoué le jour où un vrai projet externe (non-mainteneur) se présente. `next_decision_date` re-datée 2026-07-15 → 2026-10-01 (elle était échue de 9 jours sans décision tracée — dette de discipline du product loop, pas un choix) : à cette date, soit un repo tiers s'est présenté et le run a eu lieu, soit on re-date à nouveau explicitement. La réserve « pas de scale public avant preuve indépendante » du 2026-07-03 reste inchangée.
 - 2026-10-17 (recadrage de la conclusion, Claude en pilotage) : le rapport d'audit et le résumé précisent la portée du pilote — exercices guidés qui donnent l'emplacement des faits, donc ni découverte ni mémoire mesurées ; échecs causés par les contrôles de fin de travail hors livraison ; rappel du signal de juillet et de sa limite (garde par chaînes exactes, retour adverse Codex). Rapport d'usage réel joint : `docs/benchmarks/preparations/2026-10-17-baseline-usage-reel.md` (215 sessions interactives d'une machine, 94 % des contrôles dans les sessions qui livrent, classement par session). Priorité mainteneur : excellence d'AI Context avant Hermes ; prochaine étape = benchmark de valeur propre.
+- 2026-10-17 (cadrage du benchmark de valeur propre) : `docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md` — familles retrouver, reprendre, garder vrai, coût et vraies tâches ; égalité d'information sous forme naturelle (faits présents dans les deux conditions, indexés seulement avec AI Context) ; trois conditions dont une allégée ; 192 cellules en première phase (environ 2,5 à 8,1 millions de tokens) ; critères de décision fixés avant exécution ; lancement soumis au budget du mainteneur.
