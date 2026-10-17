@@ -118,5 +118,6 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 
 ## 2026-10-17 — Lot Q0 : preuves de non-régression fiables
 
-- Repris de la sauvegarde Codex après relecture : cache de non-régression étendu aux preuves et journaux, désactivé si des fichiers ignorés sous les fiches échappent à l'empreinte ; niveau de revue étendu aux fichiers qui pilotent un GO (gates d'arrêt, configuration, workflows GitHub, consignes d'entrée) ; neuf suites de tests rendues sûres si `mktemp` échoue.
+- Repris de la sauvegarde Codex après relecture : cache de non-régression étendu aux preuves et journaux, désactivé si des fichiers ignorés sous les fiches échappent à l'empreinte ; niveau de revue étendu aux fichiers qui pilotent un GO (gates d'arrêt, configuration, workflows GitHub, consignes d'entrée) ; six suites de tests rendues sûres si `mktemp` échoue (contrôlées par le test dédié).
 - Écarté vers le lot cœur : les cas TFVC Windows de `test-vcs-provider.sh`, qui exigent la correction de `_vcs.sh` (insensibilité à la casse).
+- Constat mineur de la revue cb56677f traité : six suites sont contrôlées par `test-temp-fixtures-fail-closed.sh`, pas neuf. Reste ouvert (mineur) : l'aide de `review-level.sh` s'arrête à la ligne 52 et omet la fin du contrat de configuration.
