@@ -272,6 +272,20 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
 - **Cas négatif** : si aucune fiche ne couvre le chemin édité, le dire
   (« aucune fiche ne couvre <chemin> »). C'est un signal de `touches:`
   manquant, à traiter ou à remonter, pas à taire.
+- **Sources de la réponse** : une réponse qui s'appuie sur la connaissance du
+  projet (réponse à une question, résultat d'investigation, cadrage, verdict)
+  comporte une ligne « Sources : » qui distingue ce qui a réellement servi :
+  fiches (`scope/id`, la mémoire du projet), code ou fichiers lus (`chemin:ligne`),
+  commandes exécutées. Exemple : « Sources : fiche `billing/invoice-export`
+  (règle d'arrondi) ; code `src/export.ts:42`, conforme à la fiche. » Elle dit
+  aussi quand aucune fiche ne couvrait le sujet, et quand le code contredit une
+  fiche : c'est une fiche à mettre à jour, à signaler et non à taire. Elle ne
+  cite que ce qui a été lu dans le tour ou plus haut dans la session ; elle ne
+  s'ajoute pas à un échange sans connaissance du projet, et ne répète pas
+  l'annonce du contexte chargé, qui dit ce qui a été lu, alors que cette ligne
+  dit ce qui a servi. Elle se place en fin de réponse, sauf quand un format
+  impose sa propre fin (ligne `VERDICT:` d'une revue, message de commit, sortie
+  lue par un script) : elle se place alors juste avant cette fin, jamais après.
 - **Workflow retenu** : au début d'un skill ou d'un workflow, nommer en une
   ligne celui qui est appliqué et pourquoi, pour qu'une mauvaise orientation
   se corrige tôt.

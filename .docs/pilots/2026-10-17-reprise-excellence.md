@@ -57,6 +57,14 @@ directement sur `main`, chacun avec sa revue croisée Codex :
 | Cycles | Message explicite si `jq` échoue pendant la détection des cycles ; diagnostic du test diamant. **Pas une correction** : l'échec intermittent reste inexpliqué, la fiche `quality/cycle-detection` reste ouverte avec sa prochaine étape | `c03e13e` | go avec réserves, cinq passes |
 | Déduplication (concurrence) | Test concurrent à budgets différents renforcé ; cas déterministe « verrou tenu » qui échoue à chaque fois si le verrou n'est plus respecté ; fiche alignée sur la mémoire validée par le contenu | `ade703f` | go avec réserves, trois passes (aucun constat restant) |
 
+Lots du 18 octobre, après les réponses du mainteneur au questionnaire (cap : la maîtrise
+prime sur le coût, aucune protection retirée pour économiser des tokens) :
+
+| Lot | Objet | Branche | État |
+|---|---|---|---|
+| A1 | Ligne « Sources : » dans les réponses fondées sur le projet (fiches, code, commandes), en fin de réponse ou juste avant une fin imposée ; forme courte dans le rappel par tour (+182 octets) | `claude/a1-sources-reponses` | en revue ; preuve en usage réel Claude et Codex consignée dans le journal de `workflow/agent-behavior` |
+| A2 | Entrées automatiques de journal : **conservées**, elles satisfont le contrôle de fraîcheur pour des propriétaires secondaires (7 commits sur 150) ; constat consigné dans `workflow/auto-worklog` | `claude/a2-constat-auto-worklog` | relu en session |
+
 Instabilité encore connue : `test-cycle-detection-diamond` a échoué une fois sous la
 suite parallèle (un cycle non rejeté), sans reproduction depuis. L'hypothèse d'un cache
 d'index périmé est écartée (`--no-write` reconstruit l'index) ; prochaine étape consignée
