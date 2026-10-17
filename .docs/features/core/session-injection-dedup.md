@@ -60,7 +60,7 @@ Mesure sur la session `670708a8` (2529 tours) : 248 injections de fiches pour se
 
 - Un état volatile par session sous `.ai/.session-injected-docs/<session_id>/`, un fichier par fiche contenant le dernier extrait réellement injecté (avant le 2026-10-17 : un marqueur vide par `(fiche, mtime)`).
 - La lecture de `session_id` depuis le JSON stdin du hook `PreToolUse`.
-- Le remplacement du corps par un rappel court (`clé`, chemin, « déjà injectée plus haut dans cette session ») quand le marqueur existe.
+- Le remplacement du corps par un rappel court (`clé`, chemin, « déjà injectée plus haut dans cette session ») quand la mémoire de la session est validée par le contenu : le fichier commence toujours par l'extrait mémorisé et l'extrait courant en est un préfixe ; la simple existence du fichier d'état ne suffit pas.
 - La réinjection automatique quand le contenu déjà injecté change : le fichier ne commence plus exactement par l'extrait mémorisé (modification ou troncature, quelle que soit la date), ou l'extrait demandé est plus long que la mémoire.
 - La purge best-effort des dossiers de sessions mortes (> 2 jours), au premier appel de chaque session.
 - L'opt-out `AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0`.
@@ -101,7 +101,7 @@ Mesure sur la session `670708a8` (2529 tours) : 248 injections de fiches pour se
 
 Dans une session Claude, à chaque `Write`/`Edit`/`MultiEdit` sur un path couvert par des `touches:` :
 
-- Premier appel touchant une fiche : corps injecté (borné comme avant), marqueur posé.
+- Premier appel touchant une fiche : corps injecté (borné comme avant), extrait mémorisé pour la session.
 - Appels suivants : `--- <scope>/<id> (<chemin>) — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---`.
 - Après modification de la fiche : corps réinjecté une fois, puis rappel court à nouveau.
 - Nouvelle session : état vierge, corps réinjecté.
@@ -124,7 +124,11 @@ Couvert par `tests/unit/test-features-for-path-session-dedup.sh` :
 - `AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0` = injection complète ;
 - mode CLI `--with-docs` = jamais dédupliqué, stable sur deux appels ;
 - état non inscriptible = fallback injection complète, sans erreur.
-- sessions littérales `.` et `..` = états distincts confinés sous `.session-injected-docs`, sans marqueur à sa racine ni dans `.ai/`.
+- sessions littérales `.` et `..` = états distincts confinés sous `.session-injected-docs`, sans état à sa racine ni dans `.ai/`.
+- appels simultanés de même budget dans une session neuve = un seul corps, un rappel, deux succès ;
+- appels simultanés de budgets différents, une session neuve par course = l'appel complet injecte tout, l'appel court donne son corps ou un rappel, la mémoire finit égale à l'extrait complet, aucun verrou résiduel ;
+- verrou orphelin ancien = repris, injection et mémoire normales ; verrou impossible à retirer = injection complète en temps borné.
+- verrou récent tenu par un autre appel = injection complète, mémoire non écrite, verrou laissé à son détenteur (cas déterministe : il échoue à chaque exécution si le verrou n'est plus respecté).
 
 Gain mesuré sur `.ai/scripts/features-for-path.sh` (7 fiches dans la clôture `depends_on`), taille du `additionalContext` du hook :
 
@@ -143,7 +147,7 @@ Re-mesure du 2026-10-17 après passage à la comparaison par contenu, sur ce dé
 
 ## Risques
 
-- **Compaction de contexte** : si le contexte est compacté après l'injection du corps, le marqueur survit alors que le corps a disparu ; l'agent ne reçoit plus qu'un rappel. Mitigé par un rappel actionnable (chemin + consigne de relecture), pas supprimé. Le hook ne reçoit aucun signal de compaction.
+- **Compaction de contexte** : si le contexte est compacté après l'injection du corps, la mémoire de session survit alors que le corps a disparu ; l'agent ne reçoit plus qu'un rappel. Mitigé par un rappel actionnable (chemin + consigne de relecture), pas supprimé. Le hook ne reçoit aucun signal de compaction.
 - **Transitoire de 3 appels** : le budget libéré est d'abord consommé par les fiches `depends_on` profondes avant que la sortie ne s'effondre. Comportement mesuré et borné, pas un état permanent.
 - **Sémantique du tracker de pertinence** : une fiche « injectée » peut désormais n'être qu'un rappel. Les évènements `inject` sont volontairement inchangés pour ne pas déplacer le ranking ; à revoir si les pénalités deviennent bruitées.
 - À revalider sur une vraie session longue : le gain publié ici est mesuré sur des appels répétés sur un seul path. Sur une session multi-paths, chaque nouveau path apporte ses propres fiches de tête, donc la convergence sera plus lente que les 3 appels mesurés.
@@ -170,3 +174,4 @@ Re-mesure du 2026-10-17 après passage à la comparaison par contenu, sur ce dé
 - 2026-08-21 : durcissement du composant de chemin après audit pré-tag. La whitelist autorisait littéralement `.` et `..` ; le second résolvait le dossier de session vers `.ai/`. Les deux valeurs réservées sont désormais préfixées par `_`, sans changer les tokens ordinaires ni le format des marqueurs existants.
 - 2026-08-20 : création. Mesure d'origine : 46,3 % du coût de la session `670708a8` en reminders/hooks, dont ~404 500 tokens de pur doublon d'injection de fiches (87 % de duplication sur 248 injections). Dédup par `(session_id, fiche, mtime)` livrée, gain re-mesuré −82,7 % par appel en régime stable.
 - 2026-10-17 (lot dédié, après la reprise du travail Codex) : déduplication fondée sur le contenu. Une première version par empreinte (Codex) puis par préfixe (Claude) n'avait pas convergé en revue : fiche raccourcie tenue pour vue, appels simultanés. Règle retenue : déjà vu si le fichier commence toujours exactement par l'extrait mémorisé et si l'extrait demandé en est un préfixe ; écriture sous verrou, jamais d'extrait plus court qui remplacerait une mémoire encore valide. Test étendu : budgets variables, modification à date et taille égales, fiche raccourcie, cinq paires d'appels simultanés.
+- 2026-10-17 (réserves de la revue `181198ae`) : test concurrent à budgets différents renforcé (session neuve par course, codes retour et sorties vérifiés séparément, mémoire comparée octet par octet à l'extrait complet) ; une mutation qui retire le verrou le fait échouer 5 fois sur 6 ; un cas déterministe « verrou tenu » échoue à chaque exécution sous cette mutation (6 sur 6, cas isolé), réserve de la revue `c9d5c6b0` ; sa sortie est capturée sur sa propre ligne pour qu'un code retour non nul arrête le test (mutation « code 3 sans verrou » détectée, cas isolé), réserve de la revue `2b9b487e`. Contrat et validation alignés : la mémoire est validée par le contenu, plus de « marqueur ».

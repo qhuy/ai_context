@@ -177,20 +177,28 @@ assert_body "session G : corps injecte" "$(hook_ctx sess-G env)"
 head -n 12 "$doc" > "$tmp/court" && cp "$tmp/court" "$doc" && touch -r "$tmp/ref" "$doc"
 not_seen "fiche raccourcie : reinjectee" "$(hook_ctx sess-G "${short[@]}")" "CORPS_SENTINELLE_UNIQUE"
 
+# Appels simultanes de budgets differents, chacun dans une session neuve : l'appel
+# complet injecte toujours tout, l'appel court donne son corps ou un rappel, et la
+# memoire finit egale a l'extrait complet, quel que soit l'ordre d'arrivee.
 cp -p "$tmp/ref" "$doc"
+LC_ALL=C head -c 3000 "$doc" > "$tmp/extrait-long"
 for n in 1 2 3 4 5; do
-  hook_ctx sess-H env >/dev/null &
-  hook_ctx sess-H "${short[@]}" >/dev/null &
-  wait
+  hook_ctx "sess-H$n" env > "$tmp/par-long" & pid_l=$!
+  hook_ctx "sess-H$n" "${short[@]}" > "$tmp/par-court" & pid_c=$!
+  rc_l=0; wait "$pid_l" || rc_l=$?
+  rc_c=0; wait "$pid_c" || rc_c=$?
+  [[ "$rc_l" -eq 0 && "$rc_c" -eq 0 ]] \
+    || { echo "FAIL: budgets differents : code retour $rc_l/$rc_c (iteration $n)" >&2; exit 1; }
+  grep -q 'REMPLISSAGE_39' "$tmp/par-long" \
+    || { echo "FAIL: budgets differents : l'appel complet n'a pas injecte tout le corps (iteration $n)" >&2; exit 1; }
+  grep -q 'CORPS_SENTINELLE_UNIQUE' "$tmp/par-court" || grep -q 'déjà injectée' "$tmp/par-court" \
+    || { echo "FAIL: budgets differents : l'appel court n'a ni corps ni rappel (iteration $n)" >&2; exit 1; }
+  cmp -s "$tmp/extrait-long" "$tmp/.ai/.session-injected-docs/sess-H$n/quality_solo.seen" \
+    || { echo "FAIL: budgets differents : memoire differente de l'extrait complet (iteration $n)" >&2; exit 1; }
+  [[ ! -e "$tmp/.ai/.session-injected-docs/sess-H$n/quality_solo.seen.lock" ]] \
+    || { echo "FAIL: verrou residuel (iteration $n)" >&2; exit 1; }
 done
-full_len=$(LC_ALL=C head -c 3000 "$doc" | wc -c | tr -d ' ')
-seen_len=$(wc -c < "$tmp/.ai/.session-injected-docs/sess-H/quality_solo.seen" | tr -d ' ')
-[[ "$seen_len" -ge $((full_len - 2)) ]] \
-  || { echo "FAIL: appels simultanes : memoire raccourcie ($seen_len < $full_len)" >&2; exit 1; }
-echo "PASS: appels simultanes : la memoire garde le plus long extrait"
-[[ ! -d "$tmp/.ai/.session-injected-docs/sess-H/quality_solo.seen.lock" ]] \
-  || { echo "FAIL: verrou residuel" >&2; exit 1; }
-echo "PASS: aucun verrou residuel"
+echo "PASS: appels simultanes de budgets differents : extrait complet injecte et memorise, aucun verrou residuel"
 
 # Deux appels simultanes de meme budget dans une session neuve : un seul corps.
 for n in 1 2 3 4 5; do
@@ -225,5 +233,19 @@ out_k="$(hook_ctx sess-K env)"
 elapsed=$(( $(date +%s) - start_s ))
 [[ "$elapsed" -le 3 ]] || { echo "FAIL: verrou bloque : appel trop long (${elapsed}s)" >&2; exit 1; }
 assert_body "verrou impossible a retirer : injection complete, sortie bornee" "$out_k"
+
+# Verrou recent tenu par un autre appel (cas deterministe de la concurrence) :
+# l'appel injecte tout le corps sans ecrire la memoire et sans prendre le verrou.
+# Sans respect du verrou, la memoire serait ecrite : echec a chaque execution.
+mkdir -p "$tmp/.ai/.session-injected-docs/sess-L/quality_solo.seen.lock"
+# Capture sur sa propre ligne : sous `set -e` et `pipefail`, un code non nul
+# du hook arrete le test (masque s'il etait passe directement a assert_body).
+out_l="$(hook_ctx sess-L env)"
+assert_body "verrou tenu : injection complete, code retour nul" "$out_l"
+[[ ! -e "$tmp/.ai/.session-injected-docs/sess-L/quality_solo.seen" ]] \
+  || { echo "FAIL: verrou tenu : memoire ecrite malgre le verrou" >&2; exit 1; }
+[[ -d "$tmp/.ai/.session-injected-docs/sess-L/quality_solo.seen.lock" ]] \
+  || { echo "FAIL: verrou tenu : verrou recent retire par l'appel" >&2; exit 1; }
+echo "PASS: verrou tenu : memoire intacte, verrou laisse a son detenteur"
 
 echo "✅ test-features-for-path-session-dedup PASS"
