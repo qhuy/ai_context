@@ -379,3 +379,9 @@
 - Rapport d'audit et résumé de la fiche recadrés sur la portée réelle. Priorité mainteneur actée : excellence d'AI Context dans son domaine, Hermes mis de côté.
 - Revue du delta 590f6172 (Claude en contexte neuf, revue non croisée : la CLI Codex a échoué car son modèle par défaut `gpt-6.1-sol` est refusé avec un compte ChatGPT ; `-m gpt-5.6-sol` fonctionne) : go avec réserves, quatre constats traités. Suite test-bench-evidence sautée explicitement sur macOS avec Python < 3.10 ; « vérifiées localement (journaux bruts hors Git) » ajouté à PILOT, PROTOCOL et au README du banc ; chemins absolus remplacés ; `next_decision_date` reportée au 2026-11-14 (cadrage et budget du benchmark de valeur propre).
 - Constat mineur de la revue b2f36f2a traité dans un commit séparé : la référence « ligne 93 » du rapport d'usage réel renvoie désormais à la section stable « Résultats vérifiés » du rapport d'audit.
+
+## 2026-10-17 — Stabilisation des tests du banc
+
+- `test_delayed_import_descendant_cannot_write_after_success` (et sa variante d'échec) échouait par intermittence sous la suite parallèle : l'enfant écrivait après 0,5 s, avant la fin de la notation. Délai porté à 3 s, attente à 3,5 s ; deux exécutions isolées et trois suites complètes vertes.
+- `test-bench-evidence.sh` quittait en silence sur une assertion `[[ … ]]` en échec (`set -e`) : piège `ERR` qui affiche la ligne. L'assertion instable n'a pas été reproduite sur trois suites ; la prochaine occurrence sera localisée.
+- Revue 2a34fd52 (go avec réserves) traitée : le délai allongé ne faisait que repousser la course ; l'enfant attend désormais un marqueur créé après le retour de la notation, puis le test vérifie qu'il n'a rien écrit. Le piège `ERR` ne se déclenchait pas sur les `[[ … ]]` nus avec Bash 3.2 : 44 assertions converties en `[[ … ]] || assert_line "$LINENO"`.
