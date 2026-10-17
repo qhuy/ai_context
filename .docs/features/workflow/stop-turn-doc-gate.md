@@ -2,7 +2,7 @@
 id: stop-turn-doc-gate
 scope: workflow
 title: Forcer la fraîcheur documentaire en fin de tour (gate Stop)
-status: done
+status: active
 type: feature
 description: "Hook Stop bloquant qui force la mise à jour de la fiche feature impactée avant de clore un tour, pas seulement au commit."
 depends_on:
@@ -20,6 +20,7 @@ touches:
   - .claude/settings.json
   - template/.claude/settings.json.jinja
   - tests/unit/test-stop-turn-doc-gate.sh
+  - tests/unit/test-stop-sequence-visible-writes.sh
 touches_shared:
   - .ai/scripts/check-feature-freshness.sh
   - template/.ai/scripts/check-feature-freshness.sh.jinja
@@ -53,11 +54,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: done
-  step: "gate Stop livré côté Claude/Codex ; Codex généré par défaut avec opt-out depuis le 2026-08-07"
+  phase: review
+  step: "fin de tour Claude : les fichiers de fiches écrits automatiquement (journaux, phases) sont listés dans un systemMessage ; rien sans écriture ; blocage et avertissement du gate inchangés"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat Stop, la fraîcheur --worktree ou l'ordre gate->archivage change"
-  updated: 2026-08-07
+  resume_hint: "Rouverte le 2026-10-17 (objectif O4, écritures automatiques visibles). Vérifier en conditions réelles l'affichage du systemMessage dans Claude Code ; Codex n'exécute pas l'archivage en fin de tour, donc rien à afficher côté Codex."
+  updated: 2026-10-17
 ---
 
 # Forcer la fraîcheur documentaire en fin de tour (gate Stop)
@@ -110,6 +111,8 @@ Surface = wiring `Stop` + orchestrateur. Scope primaire `workflow` (famille `sto
 - **Échappatoire** : `AIC_DOC_GATE=off` (WIP multi-tour, refactor pur), tracée et documentée.
 - **Parité runtime** : Claude et Codex réutilisent `stop-doc-gate.sh` et son protocole `decision:block`; Claude l'orchestre dans `stop-sequence.sh`, Codex l'appelle depuis `.codex/hooks.json`. Pour tout agent sans hooks ou en opt-out, l'événement universel reste le commit couvert par `.githooks/commit-msg`.
 
+- 2026-10-17 — écritures automatiques visibles, recherche de réutilisation (`.ai/rules/utility-reuse.md`). Requêtes : `features-search.sh` « fichiers modifiés depuis un marqueur », « écritures automatiques visibles fin de tour » (aucune fiche) ; code : `rg -- -newer .ai/scripts/*.sh`. Candidats examinés : `feature_docs_newer_than` et `feature_mesh_dirs_newer_than` (`.ai/scripts/_lib.sh:234-296`, `core/feature-index-cache`). Choix : **réutiliser** la définition canonique du dossier des fiches (`AI_CONTEXT_FEATURES_DIR` de `_lib.sh`, `docs_root` rendu par Copier) ; **comparaison locale** d'empreintes dans `stop-sequence.sh`, car les deux candidats comparent des dates (précision du système de fichiers, horloge), rendent un booléen, se limitent aux fiches canoniques de profondeur 2 ou aux dossiers et n'énumèrent ni journaux ni annexes ; un seul appelant, donc pas de nouvelle capacité commune.
+
 ## Comportement attendu
 
 1. Fin de tour Claude → `stop-sequence.sh` (hook `Stop` unique).
@@ -117,6 +120,15 @@ Surface = wiring `Stop` + orchestrateur. Scope primaire `workflow` (famille `sto
 3. `AIC_DOC_GATE=off` → relâche.
 4. Lance `stop-doc-gate.sh` (read-only) : `check-feature-freshness.sh --worktree --strict` sur les chemins substantiels. Si un chemin couvert a changé sans fiche/worklog dans le change set → `decision:block` avec le motif (features + fichiers + action + échappatoire + orphelins éventuels). Le tour ne peut pas se clore.
 5. Sinon : exécute l'archivage (flush → progress → relevance) puis relaie l'éventuel avertissement orphelin (`additionalContext`).
+
+- Écritures automatiques visibles (2026-10-17) : après l'archivage de fin de tour, `stop-sequence.sh`
+  liste les fichiers du dossier des fiches apparus ou modifiés pendant cet archivage (au plus 20),
+  repérés par comparaison d'empreintes `cksum` avant et après, dans un `systemMessage` affiché au
+  développeur. Coût mesuré : environ 30 ms par empreinte sur 224 fichiers (2,8 Mo), deux par fin de tour.
+  Le message décrit une différence observée pendant l'archivage, sans attribution certaine : une
+  écriture concurrente dans cet intervalle (une fraction de seconde, tour de l'agent terminé) serait
+  aussi listée. Sans écriture, aucune sortie supplémentaire ; un
+  avertissement du gate est conservé et complété ; un blocage reste relayé tel quel, sans archivage.
 
 ## Contrats
 
@@ -151,6 +163,10 @@ Preuve de clôture 2026-07-03 :
 - `bash .ai/scripts/check-dogfood-drift.sh` PASS.
 - `bash tests/smoke-test.sh` PASS.
 
+- `tests/unit/test-stop-sequence-visible-writes.sh` : écriture listée sans attente, aucune sortie sans
+  écriture, avertissement conservé avec ou sans écriture, blocage relayé sans archivage, dossier `docs`
+  personnalisé, chemin de dépôt contenant `#` et `[`, changement de phase par fichier temporaire puis `mv`.
+
 ## Risques
 
 - **Coverage multi-features de `_lib.sh`** : `_lib.sh` est dans le `touches:` direct de ~8 features. Toute édition déclenche l'obligation de toucher leurs docs (déjà vrai au commit gate ; le gate Stop le rend visible plus tôt). Atténuation : le filtre « substantiel » et l'échappatoire ; reclassement `touches_shared:` à envisager (hors périmètre).
@@ -180,3 +196,4 @@ Preuve de clôture 2026-07-03 :
 
 - 2026-06-26 : création. Cause racine corrigée (working-tree vs historique). Découverte du parallélisme des hooks Stop → design sequencer (confirmé avec l'utilisateur). 3 décisions de cadrage tranchées : cross-scope workflow+quality, blocage jusqu'à résolution, anti-bruit via `coverage`.
 - 2026-07-03 : DONE. Gate Stop livré et validé par tests ciblés, contrat read-only, dogfood drift et smoke complet.
+- 2026-10-17 (réouverture, objectif O4 « écritures automatiques visibles ») : la mesure par tâche et l'incident d'une entrée de journal ajoutée sans demande montrent que le développeur ne voit pas ce que la fin de tour écrit. `stop-sequence.sh` liste désormais ces fichiers dans un `systemMessage`. Repérage par comparaison d'empreintes avant/après (indépendante de l'horloge et de la précision des dates, couvre les remplacements par `mv`) ; aucun changement du gate ni de l'ordre gate puis archivage.

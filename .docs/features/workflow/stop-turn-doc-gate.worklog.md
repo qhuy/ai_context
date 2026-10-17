@@ -62,3 +62,13 @@
 - Validation live : 28,27 s avant, 7,96 s après ; `stdout`, `stderr`, rc0 et
   `decision:block` identiques.
 - Risque restant : croissance au-delà du corpus mesuré ; fallback git/CI conservé.
+
+## 2026-10-17 — Réouverture : écritures automatiques visibles
+
+- Constat : une entrée « auto » a été ajoutée au journal d'une fiche pendant une session sans que personne ne la voie ; le développeur n'a aucune trace de ce que la fin de tour écrit.
+- Changement : marqueur posé avant l'archivage, puis liste des fichiers du dossier des fiches plus récents que lui, affichée dans un `systemMessage` (fusionné avec l'avertissement du gate s'il existe). Miroir du modèle identique.
+- Test dédié de cinq cas ; Codex n'archive pas en fin de tour (son crochet Stop ne lance que le gate), rien ne change pour lui.
+- Revue croisée 7371183e (bloquée, preuve restée hors dépôt faute de dossier `review/`) traitée : recherche de réutilisation consignée en Décisions ; dossier des fiches lu dans `_lib.sh` (le modèle rend `docs_root`) ; préfixe du dépôt retiré par expansion shell. Test porté à sept cas (dossier `docs`, chemin contenant `#` et `[`).
+- Revue b2df049f (go avec réserves, constat majeur) traitée : la détection par horodatage pouvait manquer une écriture faite dans la même unité de temps ou échouer silencieusement sans marqueur ; remplacée par une comparaison d'empreintes `cksum` avant/après (environ 30 ms par empreinte sur 224 fichiers). Test porté à huit cas, dont un changement de phase par fichier temporaire puis `mv`, sans aucune attente.
+- Revue d3b81c7a (bloquée) : message reformulé en « fichiers de fiches modifiés pendant l'archivage », sans attribution certaine ; un manifeste écrit par chaque traitement d'archivage serait plus exact mais toucherait trois scripts d'autres fiches, écarté pour ce lot. Constat « preuve du delta courant absente » écarté (circulaire). Espaces terminaux des preuves retirés.
+- Revue bf636430 : go avec réserves. Résidu noté, non traité dans ce lot : sans `jq`, le message n'est pas émis ; `jq` est un prérequis d'installation d'AI Context et l'archivage lui-même en dépend.

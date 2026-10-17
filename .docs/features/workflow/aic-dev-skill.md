@@ -476,3 +476,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-04 : corrections après revue croisée Codex (six constats endossés) : cas D sans commit ni PR brouillon (`decision-requise.md`), reprise sur base figée, décision automatique jamais réécrite, scan de secrets et plafond de taille du diff, vide explicite des arguments d'agent. Détail en Décisions et dans le worklog.
 - 2026-10-04 : créée en autopilote depuis le cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat`.
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `CHANGELOG.md` — entrée [Unreleased] des trois états de fin de tâche et des avertissements de revue ; contrat de cette fiche inchangé.
+- 2026-10-17 (objectif O4, porteur `workflow/stop-turn-doc-gate`) : `CHANGELOG.md` — entrée des écritures automatiques visibles en fin de tour ; contrat de cette fiche inchangé.
