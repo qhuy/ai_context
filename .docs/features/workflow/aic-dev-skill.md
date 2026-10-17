@@ -478,3 +478,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `CHANGELOG.md` — entrée [Unreleased] des trois états de fin de tâche et des avertissements de revue ; contrat de cette fiche inchangé.
 - 2026-10-17 (lot C0, reprise par Claude du travail Codex) : `dev.md` : sur toute issue `ok` ou `fallback`, signaler `integrite=modifiee` ou `inconnue` et vérifier le dépôt ; une intégrité inconnue relève du cas D comme une intégrité modifiée.
 - 2026-10-17 (lot C0, porteur `core/vcs-provider-abstraction`) : `CHANGELOG.md` — section Corrigé du lot cœur ; contrat de cette fiche inchangé.
+- 2026-10-17 (lot W0, porteur `workflow/knowledge-publish-search-link`) : `CHANGELOG.md` — section Sécurité de la publication de connaissances ; contrat de cette fiche inchangé.

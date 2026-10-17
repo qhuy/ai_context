@@ -129,6 +129,12 @@ Cadre cette feature, crée la fiche si nécessaire, implémente, teste, puis pr�
 L'agent doit garder un scope primaire. Si le travail sort du scope, il produit un
 handoff explicite au lieu de mélanger les responsabilités.
 
+Les commandes `bash .ai/scripts/aic.sh knowledge` publient ou consultent des
+connaissances durables. Une publication exige des identifiants kebab-case et
+reste dans le hub choisi, y compris pour son index. Une connaissance retirée
+(`retracted`) reste auditable par `freshness`, mais la recherche, le lien et
+l’import refusent sa réutilisation. Les droits restent ceux du hub local.
+
 ## Ce que le template génère
 
 Selon les agents, scopes et modes choisis :

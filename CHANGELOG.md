@@ -25,6 +25,11 @@
 - **Recherche par intention** : `features-search.sh -- <mots>` accepte une requête qui commence par `--`.
 - **Intégrité de la revue adverse** : relevée après chaque tentative, repli compris ; un état inconnu n'est jamais
   présenté comme intact.
+### Sécurité
+
+- **Publication de connaissances confinée** (`workflow/knowledge-publish-search-link`) : identifiants kebab-case exigés,
+  liens symboliques refusés pour les destinations d'écriture et `index.json` ; une connaissance retirée n'est plus
+  proposée par la recherche, le lien ni l'import (elle reste visible pour `freshness`).
 
 ## [1.14.0] — 2026-10-15
 

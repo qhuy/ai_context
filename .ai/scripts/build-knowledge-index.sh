@@ -141,6 +141,18 @@ if [[ "$write" -eq 0 ]]; then
 fi
 
 output="$hub_root/index.json"
+# Le hub racine peut être un lien (résolu plus haut), mais sa destination
+# index.json doit être un fichier régulier ou absente. Refuser avant tout
+# temporaire/génération évite de suivre un lien, remplacer un lien cassé ou
+# tenter de déplacer le résultat sur un dossier/périphérique.
+if [[ -L "$output" ]]; then
+  echo "❌ index refusé : index.json ne doit pas être un lien symbolique" >&2
+  exit 1
+fi
+if [[ -e "$output" && ! -f "$output" ]]; then
+  echo "❌ index refusé : index.json existe mais n'est pas un fichier régulier" >&2
+  exit 1
+fi
 tmp_output="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-index.XXXXXX")"
 trap 'rm -f "$tmp_output"' EXIT
 generate_index > "$tmp_output"

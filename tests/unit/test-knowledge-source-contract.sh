@@ -80,6 +80,53 @@ MD
   bash .ai/scripts/check-knowledge.sh hub >/dev/null \
     || fail "hub avec index synchronisé rejeté"
 
+  # Le point d'entrée core refuse tout index non régulier avant génération :
+  # aucun lien (interne, externe ou cassé) ni dossier ne doit être suivi,
+  # remplacé ou peuplé. Tous les chemins restent confinés au tmp du test.
+  mkdir -p guarded-hub outside
+  printf 'cible externe intacte\n' > outside/external-index.json
+  ln -s ../outside/external-index.json guarded-hub/index.json
+  if bash .ai/scripts/build-knowledge-index.sh --write guarded-hub >/dev/null 2>&1; then
+    fail "index symlink externe aurait dû être refusé"
+  fi
+  [[ "$(cat outside/external-index.json)" == "cible externe intacte" ]] \
+    || fail "la cible externe du lien a été modifiée"
+
+  rm guarded-hub/index.json
+  printf 'cible interne intacte\n' > guarded-hub/real-index.json
+  ln -s real-index.json guarded-hub/index.json
+  if bash .ai/scripts/build-knowledge-index.sh --write guarded-hub >/dev/null 2>&1; then
+    fail "index symlink interne aurait dû être refusé"
+  fi
+  [[ "$(cat guarded-hub/real-index.json)" == "cible interne intacte" ]] \
+    || fail "la cible interne du lien a été modifiée"
+
+  rm guarded-hub/index.json
+  ln -s ../outside/missing-index.json guarded-hub/index.json
+  if bash .ai/scripts/build-knowledge-index.sh --write guarded-hub >/dev/null 2>&1; then
+    fail "index symlink cassé aurait dû être refusé"
+  fi
+  [[ ! -e outside/missing-index.json ]] \
+    || fail "la cible absente du lien cassé a été créée"
+
+  rm guarded-hub/index.json
+  mkdir guarded-hub/index.json
+  printf 'marqueur intact\n' > guarded-hub/index.json/marker
+  if bash .ai/scripts/build-knowledge-index.sh --write guarded-hub >/dev/null 2>&1; then
+    fail "index réel dossier aurait dû être refusé"
+  fi
+  [[ "$(cat guarded-hub/index.json/marker)" == "marqueur intact" ]] \
+    || fail "le dossier index existant a été modifié"
+
+  # Le hub racine peut lui-même être un lien : seule la destination index.json
+  # est contrainte. Un index régulier identique conserve toujours sa mtime.
+  ln -s hub hub-link
+  before_mtime="$(mtime hub/index.json)"
+  bash .ai/scripts/build-knowledge-index.sh --write hub-link >/dev/null \
+    || fail "hub racine symlink valide rejeté"
+  [[ "$before_mtime" == "$(mtime hub/index.json)" ]] \
+    || fail "hub symlink a réécrit un index régulier inchangé"
+
   mkdir -p invalid/knowledge/legacy-erp invalid/knowledge/product-crm
   cp hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md invalid/knowledge/product-crm/legacy-billing-invoice-rules.md
   set +e

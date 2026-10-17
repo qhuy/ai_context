@@ -41,10 +41,10 @@ doc:
     observability: true
 progress:
   phase: done
-  step: "commandes aic knowledge livrées ; temporaires publish confinés sur Bash 3.2/5"
+  step: ""
   blockers: []
-  resume_hint: "aucune action workflow immediate ; prochaine suite possible : quality/knowledge-freshness-checks ou vue non-tech dediee"
-  updated: 2026-08-21
+  resume_hint: "Fiche clôturée localement le 2026-10-17 ; conserver les limites et observations documentées, sans publication."
+  updated: 2026-10-17
 ---
 
 # Flux knowledge publish/search/link/import
@@ -90,6 +90,16 @@ d'une future feature `quality/knowledge-freshness-checks`.
 
 ## Invariants
 
+- Les identifiants de publication respectent le format kebab-case du schéma
+  core avant toute construction de chemin ou allocation de candidat.
+- Toute destination d’une publication, y compris l’index dérivé, reste dans le
+  hub résolu physiquement ; le refus d’un chemin dangereux précède la création
+  d’une fiche ou d’un index.
+- Une entrée `retracted` n’est pas proposée par `search` et ne peut être liée
+  ni importée. `freshness` la conserve pour l’audit. Les autres statuts gardent
+  leur comportement existant ; les copies déjà collées ne sont pas effacées.
+
+
 - Publication humaine explicite : pas de creation de fiche knowledge sans
   `publish --apply`.
 - Le hub Git/Markdown reste canonique ; les commandes workflow ne creent pas de
@@ -101,6 +111,18 @@ d'une future feature `quality/knowledge-freshness-checks`.
 
 ## Décisions
 
+### Fiabilisation du 2026-10-17
+
+Recherche de réutilisation : Feature Mesh sur « confinement chemins liens
+symboliques publication connaissance » sans candidat, repli documentaire sur
+`pwd -P` complet et vide. Lecture ciblée : format déjà défini dans
+`_knowledge.sh` et le schéma core ; résolutions physiques déjà employées par
+`check-utility-capabilities.sh`. Réutiliser la règle du schéma et les primitives
+shell ; la garde est propre aux quatre destinations de publication, aucun
+nouvel utilitaire générique ou registre parallèle. Le hub est canonisé ; tous
+les liens internes sur ces destinations sont refusés pour une politique simple.
+
+
 - Ajouter un script dedie `knowledge.sh` plutot que grossir `aic.sh`; `aic.sh`
   route seulement la commande.
 - `publish` fonctionne en dry-run par defaut et exige `--apply` pour ecrire.
@@ -111,6 +133,12 @@ d'une future feature `quality/knowledge-freshness-checks`.
 
 ## Comportement attendu
 
+Les publications successives restent valides : après déplacement d’une nouvelle
+fiche validée, l’index est reconstruit avant le contrôle final de cohérence.
+Le contrôle préalable du hub reste exécuté avant toute création. Cela évite
+que le contrôle final compare les nouvelles fiches avec l’ancien index.
+
+
 Un mainteneur lance `aic knowledge publish ...` pour previsualiser une fiche.
 Avec `--apply`, la fiche est ecrite dans `knowledge/SOURCE_PROJECT/KNOWLEDGE_ID.md`,
 le hub est valide par `check-knowledge.sh` et `index.json` est regenere.
@@ -118,6 +146,29 @@ Un consommateur lance `search`, puis `link` pour obtenir le snippet a coller dan
 une fiche locale, ou `import` pour obtenir une synthese citee.
 
 ## Contrats
+
+### Correctifs du 2026-10-17 (non publiés)
+
+En aperçu, le candidat est validé sans écriture du hub ; le contrôle des
+destinations mutables concerne `--apply`.
+
+`id` et `source_project` doivent correspondre à
+`^[a-z0-9]+(-[a-z0-9]+)*$`, comme le schéma knowledge. Les traversées, slashes,
+points et valeurs hors format sont refusés avant la préparation du candidat.
+Le hub choisi peut être un lien résolu. Les liens symboliques sur
+`knowledge/`, le dossier source, la fiche cible et `index.json` sont refusés,
+même s’ils pointent à l’intérieur du hub ; les dossiers ou fichiers ordinaires
+restent les destinations admises. La cible déjà présente ou le lien
+cassé ne sont pas écrasés. L’index est vérifié avant création de la fiche.
+
+La recherche masque seulement les entrées retirées. `link` et `import`, en
+texte comme en JSON, rendent une erreur explicite pour une telle référence.
+Pour un retrait avec `--json`, stdout reste vide et stderr contient un objet
+avec `error: knowledge_retracted`, `status: retracted` et l’URI. Le code de
+sortie est non nul. Le contrôle de fraîcheur conserve ces entrées ; leur
+provenance reste dans le hub. Aucun droit d’usage n’est déduit automatiquement de `sensitivity` ou
+`usable_by`, et les extraits déjà copiés ne sont pas révoqués à distance.
+
 
 Commande publique :
 
@@ -138,6 +189,15 @@ Reference knowledge acceptee :
 - `KNOWLEDGE_ID` si non ambigu dans le hub.
 
 ## Validation
+
+- Slugs traversants et hors format : échec avant toute allocation ou écriture.
+- Liens de `knowledge/`, du projet source, de la cible et de `index.json` vers
+  l’extérieur : échec sans nouvelle fiche, index modifié ni fichier externe.
+- Hub canonisé par lien : comportement documenté et testé ; publication
+  ordinaire et aperçu restent valides.
+- Statut retiré absent de la recherche ; lien et import refusés, fraîcheur
+  toujours visible ; témoins non retirés et références ambiguës préservés.
+
 
 - `publish` dry-run ne modifie pas le hub.
 - `publish --apply` cree une fiche valide et regenere `index.json`.
@@ -183,12 +243,32 @@ Reference knowledge acceptee :
 
 ## Déploiement / rollback
 
+- Correctif non publié : mettre à jour ensemble script et gabarit. Pas de
+  migration de schéma. Les identifiants invalides et destinations détournées
+  sont désormais refusés ; réorganiser le hub dans sa racine plutôt que
+  contourner ce contrôle. Les statuts restent inchangés dans les fichiers.
+- Le refus de réutiliser une connaissance retirée concerne les nouveaux appels,
+  sans suppression de données ou de copies chez les consommateurs.
+
+
 - Deploiement : script runtime + template + routage `aic.sh`.
 - Rollback : supprimer la commande workflow ; les fiches knowledge deja ecrites
   restent lisibles par le contrat core.
 - Compatibilite : projets sans hub `knowledge/` continuent a fonctionner.
 
 ## Risques
+
+- Le contrôle préalable des destinations n’est pas une transaction entre la
+  fiche et son index dérivé. Une erreur d’entrée/sortie après création de la
+  fiche peut nécessiter de reconstruire l’index ; le Markdown reste canonique.
+
+
+- La vérification des chemins est une protection contre les destinations
+  détournées déjà présentes ; elle ne remplace pas un confinement système
+  contre un processus malveillant qui échange les liens en concurrence.
+- Retirer une connaissance ne purge pas un contexte ou une mémoire extérieure
+  déjà alimentés ; cette opération relève de leur propre système.
+
 
 - Surpromesse de `link` si l'utilisateur attend une edition automatique ; le MVP
   documente que `link` produit un snippet.
@@ -203,6 +283,19 @@ Reference knowledge acceptee :
 
 ## Historique / décisions
 
+- 2026-10-17 : publication d’une deuxième fiche réparée : ancien script,
+  code 1 avec index désynchronisé après écriture ; nouveau script, code 0 et
+  deux entrées. Le contrôle final reste présent, après reconstruction de
+  l’index ; tests de publications successives intégrés au scénario normal.
+
+
+- 2026-10-17 : réouverture autorisée par le mandat autonome et HANDOFF quality
+  vers workflow. Traversée de chemin par id/source_project, liens de dossiers
+  et lien index.json vers l’extérieur reproduits dans des fixtures isolées.
+  Les connaissances retirées doivent rester auditables mais cesser d’être
+  proposées, liées ou importées. Pas de nouvelle infrastructure ni ACL fictive.
+
+
 - 2026-08-21 : correction pré-release Linux — les temporaires de `publish` utilisaient deux `trap RETURN` imbriqués. Sous Bash 5, le trap interne survivait avec une variable locale hors scope et faisait échouer le dry-run (`tmp_hub: unbound variable`). `validate_candidate_file` et `run_publish` sont désormais confinés en sous-shell avec nettoyage `EXIT`, sans changer la CLI ni les fichiers produits.
 - 2026-07-03 : creation depuis le HANDOFF `product -> workflow` de
   `product/knowledge-federation`, apres livraison du contrat core.
@@ -210,3 +303,6 @@ Reference knowledge acceptee :
   template et test unitaire cible. Cross-scope core trace dans les worklogs
   `core/aic-surface-canonical` et `core/vcs-provider-abstraction` pour le routage
   public `aic.sh`.
+
+- 2026-10-17 : correctif local repris et re-clôturé avec suite complète 92/92 et smoke verts ; les métadonnées finales font partie du delta soumis à la revue exacte. Les réserves documentées restent applicables et aucun acte de livraison n’est réalisé.
+- 2026-10-17 (lot W0, reprise par Claude du travail Codex) : publication confinée (identifiants kebab-case, liens symboliques refusés pour `knowledge/`, la source, la cible et `index.json`) et connaissances retirées exclues de la recherche, du lien et de l'import, toujours auditables par `freshness`. Repris tel quel depuis la sauvegarde Codex après relecture ; tests `test-knowledge-workflow.sh` et `test-knowledge-source-contract.sh` verts.
