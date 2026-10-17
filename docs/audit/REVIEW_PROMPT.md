@@ -61,7 +61,7 @@ Invariants/contrats transverses (à challenger) :
 2. **Un scope primaire par tâche** ; cross-scope ⇒ bloc **HANDOFF** explicite + confirmation.
 3. **Fiche-avant-`feat:`** : tout changement comportemental exige une fiche + worklog ; `commit-msg` bloque un `feat:` sans fiche stagée.
 4. **Schéma frontmatter** : `id, scope, title, status, depends_on, touches` requis ; `touches:` doit passer `is_path_within_repo` (pas de `..`, absolu, `~`).
-5. **Quality gate avant DONE** (bloquant) : evidence build/tests + risk ledger + décision doc-impact + freshness + Conventional Commits (FR).
+5. **Quality gate pour « Modification vérifiée » et « Prêt à livrer »** (bloquant ; une « Lecture terminée », sans modification durable, ne la lance pas) : evidence build/tests + risk ledger + décision doc-impact + freshness + Conventional Commits (FR).
 6. **Parité Claude/Codex** : Claude = hooks live ; Codex = skills + git hooks (vérifier l'existence d'un `.codex/`). Le pre-commit git serait le seul point de garantie agent-agnostique.
 
 > ⚠️ Cette carte peut être partiellement périmée. **Vérifie chaque élément contre le code à HEAD.**
