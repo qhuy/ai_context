@@ -79,7 +79,7 @@ plus de délai fixe : il exige la preuve du démarrage de l'enfant puis de sa di
    vérification de revue exécutée sur toute PR, bloquante et exigée avant fusion.
 3. Budget du benchmark de valeur propre (environ 2,5 à 8,1 millions de tokens
    pour 192 cellules en phase 1), et choix d'un dépôt externe.
-4. Questionnaire aux développeurs : brouillon prêt à envoyer dans
+4. Questionnaire aux développeurs : brouillon prêt à valider dans
    [2026-10-17-questionnaire-developpeurs.md](2026-10-17-questionnaire-developpeurs.md)
    (cinq questions, usage prévu de chaque réponse) ; l'envoi revient au mainteneur.
 5. Branches locales `claude/mesure-par-tache-wip` (mesure par tâche) et

@@ -58,3 +58,12 @@ développeurs, ni de leur maîtrise de ce que fait l'agent.
 - **Aucune donnée nominative** : le questionnaire ne demande ni nom, ni dépôt, ni
   date ; le choix des tâches à rejouer dans le benchmark se fait à part, avec le
   mainteneur, hors de ce questionnaire.
+
+## À décider avant envoi
+
+- **Canal** : un formulaire qui n'enregistre pas l'identité, ou un envoi nominatif
+  (courriel, messagerie). Dans le second cas, les réponses ne sont pas anonymes et
+  le texte ne doit plus le promettre.
+- **Notice aux répondants** : ajouter au texte envoyé qui lit les réponses (le
+  mainteneur seul), la date de clôture, et la date de suppression des réponses
+  brutes (au plus tard un mois après la clôture).
