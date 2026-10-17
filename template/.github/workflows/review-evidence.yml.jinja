@@ -1,0 +1,34 @@
+name: review-evidence
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  review-evidence:
+    name: review evidence (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: checkout exact pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: check review evidence (advisory)
+        env:
+          BASE_SHA: {% raw %}${{ github.event.pull_request.base.sha }}{% endraw %}
+          HEAD_SHA: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}
+        run: |
+          set +e
+          review_output="$(bash .ai/scripts/check-review-evidence.sh --base="$BASE_SHA" --head="$HEAD_SHA" --warn 2>&1)"
+          review_status=$?
+          printf '%s\n' "$review_output"
+          if [[ "$review_status" -ne 0 ]] || ! grep -q '^REVIEW_EVIDENCE: ok' <<<"$review_output"; then
+            echo "::warning::La preuve de revue du delta de cette pull request est absente, périmée ou invalide. Consultez le diagnostic REVIEW_EVIDENCE ci-dessus."
+          fi
+          exit 0

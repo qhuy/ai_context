@@ -1,6 +1,7 @@
 # Rules — quality
 
-À charger seulement près de DONE ou pour une tâche à risque.
+À charger seulement près de la fin d'une modification ou d'une livraison, ou
+pour une tâche à risque.
 
 Source bloquante : [`.ai/quality/QUALITY_GATE.md`](../quality/QUALITY_GATE.md).
 

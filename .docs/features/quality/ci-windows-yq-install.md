@@ -71,3 +71,4 @@ des checksums officiels) que sur Linux et macOS, dans les deux workflows.
 
 - 2026-10-04 : fiche créée comme témoin du premier run réel d'`aic-dev` (dogfood de la v1.8.0).
 - 2026-10-04 : installation Windows de yq implémentée par le run aic-dev (branche `aic/quality-ci-windows-yq-install`).
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.github/workflows/template-smoke-test.yml` et les filtres de `ai-context-check.yml` (dépôt et modèle) surveillent désormais `.github/workflows/review-evidence.yml`, pour qu'une modification de ce workflow lance ses tests ; contrat de cette fiche inchangé.

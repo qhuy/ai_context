@@ -114,3 +114,4 @@ Filet de sécurité au-dessus de `git-hooks` (qui peuvent être contournés loca
   les scripts `tests/**/*.sh`, via `find` portable Linux/macOS plutôt que
   `globstar`.
 - 2026-07-03 : DONE documentaire après revalidation locale : shellcheck A6 (90 fichiers), YAML source, dogfood drift et docs stricts PASS.
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.github/workflows/template-smoke-test.yml` et les filtres de `ai-context-check.yml` (dépôt et modèle) surveillent désormais `.github/workflows/review-evidence.yml`, pour qu'une modification de ce workflow lance ses tests ; contrat de cette fiche inchangé.

@@ -64,7 +64,8 @@ Charger à la demande :
 - `.docs/features/<scope>/<id>.worklog.md` avant append.
 - `.ai/project/index.md` seulement s'il existe.
 - `.ai/rules/<scope>.md` seulement si le scope est clair et utile.
-- `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de DONE ou pour une doc risquée.
+- `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de la
+  fin d'une modification ou d'une livraison, ou pour une doc risquée.
 
 Ne pas lister toutes les features sauf ambiguïté réelle. Si un path est connu, préférer :
 
@@ -217,7 +218,7 @@ Ne pas continuer silencieusement dans l'autre scope.
 
 ## Phase 6 — DONE-CHECK
 
-Avant DONE :
+Avant de déclarer la fiche prête pour `feature-done` :
 
 ```bash
 bash .ai/scripts/check-features.sh
@@ -226,7 +227,7 @@ bash .ai/scripts/check-feature-freshness.sh --warn
 bash .ai/scripts/check-ai-references.sh
 ```
 
-DONE exige :
+Le passage de la fiche à `done` exige :
 
 - fiche complète ;
 - worklog à jour ;

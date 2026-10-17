@@ -4,6 +4,21 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.14.0 → version suivante — fin de tâche en trois états
+
+Aucune action requise. Les agents distinguent désormais **Lecture terminée** (aucune modification durable du dépôt : pas de
+contrôles de livraison), **Modification vérifiée** (validation complète, comme avant) et **Prêt à livrer**. Deux
+avertissements apparaissent, sans jamais bloquer :
+
+- au commit, `AIC_REVIEW_WARNING:` si aucune preuve de revue valide ne couvre le changement indexé ;
+- sur chaque PR d'un dépôt git avec CI, une annotation si la preuve de revue de la PR manque ou est périmée.
+
+L'avertissement au commit exige des hooks Git générés et activés (`git config core.hooksPath .githooks`) ; le
+workflow exige un dépôt git avec CI active (`enable_ci_guard` ou `adoption_mode: strict`). Le mode `lite`, qui ne
+génère ni hooks ni workflows, ne reçoit aucun des deux avertissements ; les dépôts TFVC ne reçoivent pas le
+workflow. Rendre cette vérification bloquante (protection de branche, vérification exigée) reste une décision de
+l'équipe ; le modèle ne l'active pas.
+
 ## v1.13.0 → v1.14.0 — la documentation seule ne fait plus avancer une fiche
 
 Aucune action requise. Après la mise à jour, modifier un fichier sous

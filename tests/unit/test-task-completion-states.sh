@@ -1,0 +1,89 @@
+#!/bin/bash
+# test-task-completion-states.sh — Les consignes distinguent lecture,
+# modification vérifiée et livraison sans alléger la validation d'un delta.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+fail() {
+  echo "✗ $*" >&2
+  exit 1
+}
+
+assert_contains() {
+  local file="$1"
+  local pattern="$2"
+  local message="$3"
+  grep -qF "$pattern" "$file" || fail "$file : $message"
+}
+
+contract_files=(
+  .ai/index.md
+  template/.ai/index.md.jinja
+  AGENTS.md
+  template/AGENTS.md.jinja
+  template/.github/copilot-instructions.md.jinja
+  .ai/reminder.md
+  template/.ai/reminder.md.jinja
+  .ai/quality/QUALITY_GATE.md
+  template/.ai/quality/QUALITY_GATE.md.jinja
+  .ai/workflows/quality-gate.md
+  template/.ai/workflows/quality-gate.md.jinja
+  .ai/workflows/evidence-discipline.md
+  template/.ai/workflows/evidence-discipline.md.jinja
+)
+
+for file in "${contract_files[@]}"; do
+  [[ -f "$file" ]] || fail "$file absent"
+  assert_contains "$file" "Lecture terminée" "état de lecture absent"
+  assert_contains "$file" "Modification vérifiée" "état de modification absent"
+  assert_contains "$file" "Prêt à livrer" "état de livraison absent"
+  assert_contains "$file" "validation complète" "validation complète des modifications non conservée"
+done
+
+for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja; do
+  assert_contains "$file" "durable" "la lecture n'est pas définie par l'absence de modification durable"
+  assert_contains "$file" "doute" "le doute ne renvoie pas vers la validation d'une modification"
+  assert_contains "$file" "sans commit" "les modifications sans commit ne sont pas couvertes"
+  assert_contains "$file" "seul état" "l'état qui autorise une livraison n'est pas exclusif"
+  assert_contains "$file" "accord humain" "l'accord humain pour commit ou PR n'est pas rappelé"
+done
+
+assert_contains template/.ai/reminder.md.jinja "no lasting change" "rappel anglais : lecture non définie"
+assert_contains template/.ai/reminder.md.jinja "when in doubt" "rappel anglais : doute non traité"
+
+for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja; do
+  assert_contains "$file" "check-review-evidence.sh" "preuve de revue retirée de la validation"
+  assert_contains "$file" "check-baseline-regression.sh" "contrôle de non-régression retiré de la validation"
+done
+
+for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja .ai/workflows/document-feature.md template/.ai/workflows/document-feature.md.jinja; do
+  if grep -qE 'Avant DONE|Before DONE|avant de déclarer une tâche DONE|before declaring a task DONE' "$file"; then
+    fail "$file : ancienne formulation générale ambiguë autour de DONE"
+  fi
+done
+
+for file in .ai/rules/quality.md template/.ai/rules/quality.md.jinja .ai/rules/workflow.md template/.ai/rules/workflow.md.jinja .ai/context-ignore.md template/.ai/context-ignore.md.jinja .ai/workflows/document-feature.md template/.ai/workflows/document-feature.md.jinja; do
+  if grep -qi 'près de DONE' "$file"; then
+    fail "$file : le chargement de la gate reste lié au mot DONE ambigu"
+  fi
+done
+
+for file in .ai/workflows/evidence-discipline.md template/.ai/workflows/evidence-discipline.md.jinja; do
+  if grep -qE "gate d'un DONE|avant DONE|empêche le DONE|ou un DONE|exigée avant DONE" "$file"; then
+    fail "$file : la discipline de preuve conserve un DONE général ambigu"
+  fi
+done
+
+# Les DONE internes au cycle de vie d'une fiche et aux contrats de sortie restent.
+assert_contains .ai/workflows/document-feature.md 'Garder les codes `DONE`' "contrat de sortie documentaire altéré"
+assert_contains template/.ai/workflows/document-feature.md.jinja 'Garder les codes `DONE`' "miroir du contrat de sortie altéré"
+assert_contains .ai/workflows/document-feature.md 'Pas de DONE sans evidence.' "invariant feature-done altéré"
+assert_contains template/.ai/workflows/document-feature.md.jinja 'Pas de DONE sans evidence.' "miroir de l'invariant feature-done altéré"
+
+assert_contains .ai/reminder.md 'Conventional Commits (fr)' "format et langue des commits retirés du rappel"
+assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (fr)' "rappel français du gabarit incomplet"
+assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (en)' "rappel anglais du gabarit incomplet"
+
+echo "✅ test-task-completion-states PASS"

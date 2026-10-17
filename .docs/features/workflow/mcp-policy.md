@@ -125,3 +125,4 @@ Preuve de clôture 2026-07-03 :
 
 - 2026-05-12 : création suite à la veille officielle Claude Code / OpenAI Codex sur MCP.
 - 2026-07-03 : DONE. Politique MCP maintenue opt-in, sans serveur par défaut ni chargement Pack A.
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.ai/rules/workflow.md` (et miroirs du modèle) reformulés — la consigne ambiguë « Avant DONE » devient trois états de fin de tâche (Lecture terminée, Modification vérifiée, Prêt à livrer) ; contrat propre à cette fiche inchangé.

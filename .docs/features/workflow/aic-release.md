@@ -239,3 +239,4 @@ nommés explicitement en cas d'échec (`aic-release-smoke.XXXXXX.log`, etc.).
   dépend) sont eux-mêmes source-only — un consommateur ne peut pas exécuter une
   checklist de release du template qu'il ne possède pas. Corrigé : script
   source-only, non câblé dans `aic.sh`, ajouté à l'ignore-list dogfood.
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : exclusion du workflow d'avertissement `review-evidence.yml` hors git, à annoncer au CHANGELOG de la prochaine version ; procédure de release inchangée.

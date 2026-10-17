@@ -222,3 +222,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-10-04 (release v1.9.0) : section MIGRATION `v1.8 → v1.9` ajoutée (preuves sans `level:` = trivial ; `source: session` réservée au trivial ; `doc.requires` en ligne illisible).
 - 2026-10-04 (release v1.9.1) : section MIGRATION `v1.9 → v1.9.1` ajoutée (aucune migration ; `docs_root` non canonique et ignoré reste en erreur explicite).
 - 2026-10-05 (release v1.10.0) : section MIGRATION `v1.9.1 → v1.10.0` ajoutée (aucune migration de données ; clé `debate.max_iterations`, grille v3 par défaut, `quality.full_test_cmd` absent fait proposer la session d'aic-dev).
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `MIGRATION.md` — section des trois états de fin de tâche et des avertissements de revue ; profil OKF strict inchangé.

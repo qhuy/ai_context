@@ -150,3 +150,4 @@ Preuve de clôture 2026-07-03 :
 - 2026-05-12 : création suite à la veille officielle Claude Code / OpenAI Codex sur subagents.
 - 2026-07-03 : DONE. Contrat de délégation multi-agent maintenu on-demand, sans impact Pack A.
 - 2026-09-08 : section « Annonce avant lancement » ajoutée au contrat (`.ai/workflows/subagent-contract.md` + miroir template) — lot transparence porté par `workflow/agent-behavior` : nombre d'agents, puis rôle, mission et lecture seule ou write-set par agent, avant lancement. Rôles, fanout, contrat de sortie et règle cross-scope inchangés.
+- 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.ai/rules/workflow.md` (et miroirs du modèle) reformulés — la consigne ambiguë « Avant DONE » devient trois états de fin de tâche (Lecture terminée, Modification vérifiée, Prêt à livrer) ; contrat propre à cette fiche inchangé.

@@ -1,5 +1,22 @@
 #!/bin/bash
-# commit-msg git hook — délègue à check-commit-features.sh
+# commit-msg : refus historiques, puis avertissement de revue non bloquant.
 # Activation : git config core.hooksPath .githooks
 
-exec bash .ai/scripts/check-commit-features.sh "$1"
+bash .ai/scripts/check-commit-features.sh "$1" || exit "$?"
+
+# La phase A signale une preuve absente ou invalide sans autoriser un
+# allègement des validations et sans ajouter de refus au commit.
+if [[ -f .ai/scripts/check-review-evidence.sh ]]; then
+  review_rc=0
+  review_output="$(bash .ai/scripts/check-review-evidence.sh --staged --warn 2>&1)" || review_rc=$?
+  case "$review_rc:$review_output" in
+    '0:REVIEW_EVIDENCE: ok '*) ;;
+    *)
+      printf '%s\n' 'AIC_REVIEW_WARNING: revue du changement indexé non validée ; le commit reste accepté.' >&2
+      printf '%s\n' "$review_output" >&2
+      ;;
+  esac
+else
+  printf '%s\n' 'AIC_REVIEW_WARNING: vérificateur de revue absent ; le commit reste accepté.' >&2
+fi
+exit 0
