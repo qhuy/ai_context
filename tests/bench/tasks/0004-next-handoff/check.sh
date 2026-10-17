@@ -3,7 +3,7 @@
 # Exit 0 = succès, ≠0 = échec.
 set -euo pipefail
 
-source_repo="${BENCH_SOURCE_REPO:-}"
+source_repo="${BENCH_SOURCE_SNAPSHOT:-${BENCH_SOURCE_REPO:-}}"
 source_feature=".docs/features/product/agent-efficacy-benchmark.md"
 
 [[ -n "$source_repo" && -f "$source_repo/$source_feature" ]] || {

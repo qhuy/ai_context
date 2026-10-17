@@ -18,29 +18,41 @@
 #   BENCH_N            — runs par (repo × tâche × condition), défaut 3
 #   BENCH_TASKS        — dossier des tâches, défaut tests/bench/tasks
 #   BENCH_AGENT_LABEL  — libellé consigné dans les rapports (évite de logger des secrets)
+#   BENCH_MODEL        — identifiant explicite du modèle (legacy : non renseigné)
+#   BENCH_RUNTIME_VERSION — version explicite du runtime/CLI (legacy : non renseignée)
+#   BENCH_EXPERIMENT_KIND — system (défaut) ou equal-information
 #   BENCH_REPORT_DIR   — dossier des rapports, défaut docs/benchmarks/reports
 #   BENCH_RUN_DIR      — dossier des logs, défaut docs/benchmarks/runs/<stamp>
 #                        si personnalisé, son basename doit rester BENCH_STAMP
 #   BENCH_SEED         — seed de randomisation de la matrice, défaut epoch seconds
 #   BENCH_KEEP_WORKDIR — 1 pour conserver les copies de travail temporaires
-#   BENCH_TIMEOUT_SECONDS — timeout par cellule agent, défaut 300
+#   BENCH_TIMEOUT_SECONDS — budget partagé préparation/agent/notation, défaut 300
 
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
+evidence_script="$script_dir/evidence.py"
+supervisor_script="$script_dir/process_supervisor.py"
 
 BENCH_N="${BENCH_N:-3}"
 BENCH_TASKS="${BENCH_TASKS:-$script_dir/tasks}"
 BENCH_SEED="${BENCH_SEED:-$(date +%s)}"
 BENCH_STAMP="${BENCH_STAMP:-$(date +%Y-%m-%d-%H%M%S)}"
 BENCH_AGENT_LABEL="${BENCH_AGENT_LABEL:-non renseigne}"
+BENCH_MODEL="${BENCH_MODEL:-}"
+BENCH_RUNTIME_VERSION="${BENCH_RUNTIME_VERSION:-}"
+BENCH_EXPERIMENT_KIND="${BENCH_EXPERIMENT_KIND:-system}"
 BENCH_REPORT_DIR="${BENCH_REPORT_DIR:-$repo_root/docs/benchmarks/reports}"
 BENCH_RUN_DIR="${BENCH_RUN_DIR:-$repo_root/docs/benchmarks/runs/$BENCH_STAMP}"
 BENCH_KEEP_WORKDIR="${BENCH_KEEP_WORKDIR:-0}"
 BENCH_TIMEOUT_SECONDS="${BENCH_TIMEOUT_SECONDS:-300}"
 mode="run"
 [[ "${1:-}" == "--self-check" ]] && mode="self-check"
+if [[ "${1:-}" == "--verify-evidence" ]]; then
+  [[ -n "${2:-}" ]] || { echo "usage: $0 --verify-evidence <bundle-ou-manifest>" >&2; exit 2; }
+  exec python3 "$evidence_script" verify "$2"
+fi
 [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]] && { sed -n '1,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 fail=0
@@ -177,6 +189,9 @@ validate_tasks() {
     else
       ko "tâche $id : check.sh (grader objectif) manquant"
     fi
+    if [[ -f "$t/prepare.sh" ]]; then
+      [[ -x "$t/prepare.sh" ]] || ko "tâche $id : prepare.sh non exécutable (chmod +x)"
+    fi
   done
 }
 
@@ -190,6 +205,11 @@ validate_timeout() {
 
 validate_stamp() {
   [[ "$BENCH_STAMP" =~ ^[A-Za-z0-9._-]+$ ]] || ko "BENCH_STAMP doit rester un nom de dossier simple (reçu : $BENCH_STAMP)"
+}
+
+validate_experiment_kind() {
+  [[ "$BENCH_EXPERIMENT_KIND" == "system" || "$BENCH_EXPERIMENT_KIND" == "equal-information" ]] \
+    || ko "BENCH_EXPERIMENT_KIND doit valoir system ou equal-information (reçu : $BENCH_EXPERIMENT_KIND)"
 }
 
 validate_run_dir() {
@@ -209,57 +229,31 @@ randomize_matrix() {
     | matrix_sort_with_tiebreak
 }
 
+run_supervised() {
+  python3 "$supervisor_script" "$@" &
+  active_phase_supervisor=$!
+  local supervisor_exit=0
+  wait "$active_phase_supervisor" || supervisor_exit=$?
+  active_phase_supervisor=""
+  return "$supervisor_exit"
+}
+
 run_agent_command() {
-  local workdir="$1" prompt_file="$2" stdout_log="$3" stderr_log="$4" task_id="$5" timeout_seconds="$6" agent_cmd="$7"
-  python3 - "$workdir" "$prompt_file" "$stdout_log" "$stderr_log" "$task_id" "$timeout_seconds" "$agent_cmd" <<'PY'
-import os
-import pathlib
-import signal
-import subprocess
-import sys
+  local workdir="$1" prompt_file="$2" stdout_log="$3" stderr_log="$4" task_id="$5" deadline="$6" agent_cmd="$7"
+  run_supervised agent --deadline "$deadline" --workdir "$workdir" \
+    --prompt "$prompt_file" --stdout "$stdout_log" --stderr "$stderr_log" --task-id "$task_id" "$agent_cmd"
+}
 
-workdir, prompt_file, stdout_log, stderr_log, task_id, timeout_seconds, agent_cmd = sys.argv[1:]
-timeout_seconds = int(timeout_seconds)
-
-env = dict(os.environ)
-for key in list(env):
-    if key.startswith("BENCH_") or key == "AGENT_CMD":
-        env.pop(key, None)
-env["BENCH_TASK_ID"] = task_id
-env["BENCH_WORKDIR"] = workdir
-
-with open(prompt_file, "rb") as stdin, open(stdout_log, "wb") as stdout, open(stderr_log, "ab") as stderr:
-    proc = subprocess.Popen(
-        agent_cmd,
-        shell=True,
-        executable="/bin/bash",
-        cwd=workdir,
-        stdin=stdin,
-        stdout=stdout,
-        stderr=stderr,
-        env=env,
-        start_new_session=True,
-    )
-    try:
-        proc.wait(timeout=timeout_seconds)
-        raise SystemExit(proc.returncode)
-    except subprocess.TimeoutExpired:
-        stderr.write(f"\nBENCH_TIMEOUT after {timeout_seconds}s\n".encode("utf-8"))
-        stderr.flush()
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            proc.wait()
-        raise SystemExit(124)
-PY
+run_task_command() {
+  local phase="$1" log="$2"
+  BENCH_PROMPT_FILE="$prompt_copy" BENCH_TASK_DIR="$task_path" \
+    BENCH_TASK_ID="$task_id" BENCH_TASK_CLASS="$task_class" \
+    BENCH_CONDITION="$condition" BENCH_RUN_INDEX="$run_index" \
+    BENCH_REPO_NAME="$repo_name" BENCH_SOURCE_REPO="$repo_path" \
+    BENCH_SOURCE_SNAPSHOT="$work_root/sources/$repo_slug" BENCH_WORKDIR="$workdir" \
+    BENCH_EVIDENCE_DIR="$logdir" BENCH_SUPPORT_DIR="$evidence_bundle/inputs/support" \
+    run_supervised task --deadline "$cell_deadline" --workdir "$workdir" \
+      --stdout "$log" --stderr "$log" "$task_path/$phase.sh"
 }
 
 extract_tokens_used() {
@@ -416,17 +410,23 @@ is_agent_infra_error() {
 }
 
 failure_kind_for() {
-  local agent_exit="$1" check_exit="$2" stderr_log="$3"
-  if [[ "$agent_exit" -eq 0 && "$check_exit" -eq 0 ]]; then
+  local agent_exit="$1" check_exit="$2" stderr_log="$3" prepare_exit="${4:-0}"
+  if [[ "$prepare_exit" -ne 0 ]]; then
+    if [[ "$prepare_exit" -eq 124 ]]; then printf "prepare_timeout"; else printf "prepare_error"; fi
+  elif [[ "$agent_exit" -eq 0 && "$check_exit" -eq 0 ]]; then
     printf "none"
+  elif [[ "$check_exit" -eq 3 ]]; then
+    # Une vérité terrain invalide ne devient pas un échec de tâche lorsque
+    # l'agent échoue lui aussi : aucune cellule de ce type ne constitue preuve.
+    printf "task_invalid"
   elif [[ "$agent_exit" -eq 124 ]]; then
     printf "timeout"
+  elif [[ "$check_exit" -eq 124 ]]; then
+    printf "check_timeout"
   elif [[ "$agent_exit" -ne 0 ]] && is_agent_infra_error "$stderr_log"; then
     printf "agent_infra_error"
   elif [[ "$agent_exit" -ne 0 ]]; then
     printf "agent_error"
-  elif [[ "$check_exit" -eq 3 ]]; then
-    printf "task_invalid"
   elif [[ "$check_exit" -ne 0 ]]; then
     printf "task_fail"
   else
@@ -447,6 +447,7 @@ validate_n
 validate_timeout
 validate_stamp
 validate_run_dir
+validate_experiment_kind
 
 if [[ "$mode" == "self-check" ]]; then
   # Repos : présence seulement (optionnels en self-check).
@@ -543,6 +544,14 @@ if [[ "$mode" == "self-check" ]]; then
 fi
 
 # --- Run réel ---
+# La supervision de groupes POSIX est requise pour arrêter tous les écrivains
+# avant scellement. Windows natif doit utiliser un environnement POSIX (ex. WSL).
+python3 -c 'import os, sys; sys.exit(0 if hasattr(os, "killpg") else 1)' \
+  || { ko "exécution requiert les groupes de processus POSIX (Linux/macOS/WSL)"; exit 1; }
+# Le budget partagé compare time.monotonic() entre processus ; sur macOS,
+# cette origine n'est commune que depuis Python 3.10.
+python3 -c 'import sys; sys.exit(1 if sys.platform == "darwin" and sys.version_info < (3, 10) else 0)' \
+  || { ko "macOS requiert Python 3.10 ou supérieur pour le budget partagé"; exit 1; }
 [[ -n "${AGENT_CMD:-}" ]]   || { ko "AGENT_CMD requis pour un run réel"; }
 [[ -n "${BENCH_REPOS:-}" ]] || { ko "BENCH_REPOS requis pour un run réel"; }
 [[ "$fail" -eq 0 ]] || { echo "❌ run impossible (config incomplète) — voir --self-check"; exit 1; }
@@ -551,13 +560,34 @@ fi
 repos=( ${BENCH_REPOS} )
 for r in "${repos[@]}"; do
   [[ -d "$r" ]] && ok "repo présent : $r" || ko "repo introuvable : $r"
+  if [[ "${BENCH_REQUIRE_REPRODUCIBLE:-0}" == "1" && -d "$r" ]]; then
+    git -C "$r" rev-parse --verify HEAD >/dev/null 2>&1 \
+      || ko "mode reproductible : HEAD Git illisible pour $r"
+    [[ -z "$(git -C "$r" status --porcelain 2>/dev/null)" ]] \
+      || ko "mode reproductible : checkout source sale refusé pour $r"
+  fi
 done
 [[ "$fail" -eq 0 ]] || { echo "❌ run impossible (config incomplète) — voir --self-check"; exit 1; }
 
-mkdir -p "$BENCH_REPORT_DIR" "$BENCH_RUN_DIR"
+final_results_tsv="$BENCH_REPORT_DIR/$BENCH_STAMP-results.tsv"
+final_results_jsonl="$BENCH_REPORT_DIR/$BENCH_STAMP-results.jsonl"
+if [[ -e "$BENCH_RUN_DIR" || -e "$final_results_tsv" || -e "$final_results_jsonl" ]] \
+  || compgen -G "$BENCH_REPORT_DIR/$BENCH_STAMP-*.md" >/dev/null; then
+  ko "stamp déjà publié : refus d'écraser les preuves $BENCH_STAMP"
+  exit 1
+fi
+
+mkdir -p "$BENCH_REPORT_DIR" "$(dirname "$BENCH_RUN_DIR")"
+if ! mkdir "$BENCH_RUN_DIR"; then
+  ko "impossible de réserver atomiquement le bundle $BENCH_RUN_DIR"
+  exit 1
+fi
+mkdir -p "$BENCH_RUN_DIR/cells" "$BENCH_RUN_DIR/reports"
+mkdir -p "$BENCH_RUN_DIR/inputs/support" "$BENCH_RUN_DIR/inputs/tasks"
+evidence_bundle="$(cd "$BENCH_RUN_DIR" && pwd)"
 work_root="$(mktemp -d "${TMPDIR:-/tmp}/ai-context-bench.XXXXXX")"
-run_log_root="$work_root/logs"
-mkdir -p "$run_log_root"
+run_status="partial"
+active_phase_supervisor=""
 cleanup() {
   if [[ "$BENCH_KEEP_WORKDIR" == "1" ]]; then
     warn "copies de travail conservées : $work_root"
@@ -565,15 +595,102 @@ cleanup() {
     safe_rm_rf "$work_root" "work_root" "${TMPDIR:-/tmp}"
   fi
 }
-trap cleanup EXIT
+finish_run() {
+  local exit_code="$1" manifest_status="$run_status" seal_exit=0
+  trap - EXIT INT TERM
+  if [[ "$manifest_status" == "complete" && "$exit_code" -ne 0 ]]; then manifest_status="invalid"; fi
+  if [[ -f "$BENCH_RUN_DIR/run-metadata.json" && ! -e "$BENCH_RUN_DIR/manifest.json" ]]; then
+    python3 "$evidence_script" manifest \
+      --bundle "$BENCH_RUN_DIR" --status "$manifest_status" --exit-code "$exit_code" \
+      || seal_exit=$?
+  fi
+  if [[ "$seal_exit" -ne 0 ]]; then
+    warn "manifeste de preuve non scellé (code $seal_exit)"
+    [[ "$exit_code" -ne 0 ]] || exit_code=3
+  fi
+  cleanup
+  exit "$exit_code"
+}
+interrupt_run() {
+  local signal_name="$1" exit_code="$2"
+  run_status="interrupted"
+  trap - INT TERM
+  if [[ -n "$active_phase_supervisor" ]]; then
+    kill -s "$signal_name" "$active_phase_supervisor" 2>/dev/null || true
+    wait "$active_phase_supervisor" 2>/dev/null || true
+    active_phase_supervisor=""
+  fi
+  exit "$exit_code"
+}
+trap 'finish_run $?' EXIT
+trap 'interrupt_run INT 130' INT
+trap 'interrupt_run TERM 143' TERM
 
-results_tsv="$work_root/results.tsv"
-results_jsonl="$work_root/results.jsonl"
-final_results_tsv="$BENCH_REPORT_DIR/$BENCH_STAMP-results.tsv"
-final_results_jsonl="$BENCH_REPORT_DIR/$BENCH_STAMP-results.jsonl"
-matrix_file="$run_log_root/matrix.tsv"
+results_tsv="$BENCH_RUN_DIR/results.tsv"
+results_jsonl="$BENCH_RUN_DIR/results.jsonl"
+matrix_file="$BENCH_RUN_DIR/matrix.tsv"
+execution_matrix="$work_root/execution-matrix.tsv"
 : > "$results_jsonl"
 printf "repo_slug\trepo_name\trepo_ref\ttask_id\tcondition\trun_index\tsuccess\tfailure_kind\tagent_exit\tcheck_exit\tduration_seconds\ttokens_used\tworkdir\tstdout_log\tstderr_log\tcheck_log\ttask_class\n" > "$results_tsv"
+printf "repo_slug\trepo_name\trepo_ref\tgit_sha\tcontent_sha256\n" > "$BENCH_RUN_DIR/sources.tsv"
+printf "task_id\ttask_class\tprompt_sha256\tcheck_sha256\tprepare_sha256\tcheck_executable\tprepare_executable\tclass_sha256\n" > "$BENCH_RUN_DIR/tasks.tsv"
+printf "path\tsha256\texecutable\n" > "$BENCH_RUN_DIR/support.tsv"
+
+python3 "$evidence_script" metadata \
+  --output "$BENCH_RUN_DIR/run-metadata.json" \
+  --stamp "$BENCH_STAMP" --experiment-kind "$BENCH_EXPERIMENT_KIND" \
+  --agent-label "$BENCH_AGENT_LABEL" --model "$BENCH_MODEL" \
+  --runtime-version "$BENCH_RUNTIME_VERSION" --n "$BENCH_N" \
+  --seed "$BENCH_SEED" --timeout-seconds "$BENCH_TIMEOUT_SECONDS" \
+  --runner "$script_dir/run-bench.sh"
+[[ -n "$BENCH_MODEL" ]] || warn "BENCH_MODEL non défini : run legacy, modèle non rapporté"
+[[ -n "$BENCH_RUNTIME_VERSION" ]] || warn "BENCH_RUNTIME_VERSION non défini : run legacy, runtime non rapporté"
+
+while IFS= read -r support_file; do
+  executable=0; [[ ! -x "$support_file" ]] || executable=1
+  printf "%s\t%s\t%s\n" "$(basename "$support_file")" "$(python3 "$evidence_script" hash "$support_file")" "$executable" \
+    >> "$BENCH_RUN_DIR/support.tsv"
+  cp "$support_file" "$BENCH_RUN_DIR/inputs/support/$(basename "$support_file")"
+done < <(find "$script_dir" -maxdepth 1 -type f \( -name '*.py' -o -name 'run-bench.sh' \) \
+  ! -name 'test_*.py' | sort)
+# Keep the checker independent from the mutable support path exposed to tasks.
+cp "$evidence_bundle/inputs/support/evidence.py" "$work_root/evidence.py"
+evidence_script="$work_root/evidence.py"
+supervisor_script="$evidence_bundle/inputs/support/process_supervisor.py"
+
+for t in "${tasks[@]}"; do
+  task_id="$(basename "$t")"
+  task_class="$(task_class_for "$t" "$task_id")"
+  prompt_hash="$(python3 "$evidence_script" hash "$t/task.md")"
+  check_hash="$(python3 "$evidence_script" hash "$t/check.sh")"
+  prepare_hash=""
+  prepare_executable=""
+  class_hash=""
+  [[ ! -f "$t/prepare.sh" ]] || prepare_hash="$(python3 "$evidence_script" hash "$t/prepare.sh")"
+  [[ ! -f "$t/prepare.sh" ]] || prepare_executable=1
+  [[ ! -f "$t/task.class" ]] || class_hash="$(python3 "$evidence_script" hash "$t/task.class")"
+  printf "%s\t%s\t%s\t%s\t%s\t1\t%s\t%s\n" "$task_id" "$task_class" "$prompt_hash" "$check_hash" "$prepare_hash" "$prepare_executable" "$class_hash" \
+    >> "$BENCH_RUN_DIR/tasks.tsv"
+  mkdir -p "$BENCH_RUN_DIR/inputs/tasks/$task_id"
+  cp "$t/task.md" "$t/check.sh" "$BENCH_RUN_DIR/inputs/tasks/$task_id/"
+  [[ ! -f "$t/task.class" ]] || cp "$t/task.class" "$BENCH_RUN_DIR/inputs/tasks/$task_id/task.class"
+  [[ ! -f "$t/prepare.sh" ]] || cp "$t/prepare.sh" "$BENCH_RUN_DIR/inputs/tasks/$task_id/prepare.sh"
+done
+
+# Figer chaque entrée une seule fois : toutes les cellules d'un repo partent des
+# mêmes octets, même si le checkout source change pendant une longue campagne.
+mkdir -p "$work_root/sources"
+for r in "${repos[@]}"; do
+  repo_name="$(basename "$r")"
+  repo_slug="$(repo_slug_for "$r" "$repo_name")"
+  repo_ref="$(repo_ref_for "$r")"
+  source_snapshot="$work_root/sources/$repo_slug"
+  copy_repo "$r" "$source_snapshot"
+  source_sha="$(git -C "$r" rev-parse HEAD 2>/dev/null || printf 'NO_GIT_HEAD')"
+  source_fingerprint="$(python3 "$evidence_script" hash "$source_snapshot")"
+  printf "%s\t%s\t%s\t%s\t%s\n" "$repo_slug" "$repo_name" "$repo_ref" "$source_sha" "$source_fingerprint" \
+    >> "$BENCH_RUN_DIR/sources.tsv"
+done
 
 for r in "${repos[@]}"; do
   for t in "${tasks[@]}"; do
@@ -587,65 +704,96 @@ for r in "${repos[@]}"; do
     done
   done
 done \
-  | randomize_matrix "$BENCH_SEED" > "$matrix_file"
+  | randomize_matrix "$BENCH_SEED" > "$execution_matrix"
+
+printf "repo_slug\trepo_name\trepo_ref\ttask_id\tcondition\trun_index\tcell_slug\n" > "$matrix_file"
+while IFS=$'\t' read -r repo_path task_path condition run_index; do
+  repo_name="$(basename "$repo_path")"
+  repo_slug="$(repo_slug_for "$repo_path" "$repo_name")"
+  task_id="$(basename "$task_path")"
+  cell_slug="$(slugify "$repo_slug-$task_id-$condition-$run_index")"
+  printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n" \
+    "$repo_slug" "$repo_name" "$(repo_ref_for "$repo_path")" "$task_id" "$condition" "$run_index" "$cell_slug" \
+    >> "$matrix_file"
+done < "$execution_matrix"
 
 echo "  run réel : ${#repos[@]} repo(s) × ${#tasks[@]} tâche(s) × 2 conditions × N=$BENCH_N"
 echo "  seed : $BENCH_SEED"
 echo "  agent : $BENCH_AGENT_LABEL"
+echo "  modèle : ${BENCH_MODEL:-non rapporté}"
+echo "  runtime : ${BENCH_RUNTIME_VERSION:-non rapporté}"
+echo "  expérience : $BENCH_EXPERIMENT_KIND"
 echo "  timeout : ${BENCH_TIMEOUT_SECONDS}s"
 echo "  rapports : $BENCH_REPORT_DIR"
 echo "  logs : $BENCH_RUN_DIR"
 
+abort_requested=0
 while IFS=$'\t' read -r repo_path task_path condition run_index; do
   repo_name="$(basename "$repo_path")"
   repo_slug="$(repo_slug_for "$repo_path" "$repo_name")"
   repo_ref="$(repo_ref_for "$repo_path")"
   task_id="$(basename "$task_path")"
+  task_path="$evidence_bundle/inputs/tasks/$task_id"
   task_class="$(task_class_for "$task_path" "$task_id")"
   cell_slug="$(slugify "$repo_slug-$task_id-$condition-$run_index")"
   workdir="$work_root/$cell_slug/work"
-  logdir="$run_log_root/$cell_slug"
-  final_logdir="$BENCH_RUN_DIR/$cell_slug"
+  logdir="$evidence_bundle/cells/$cell_slug"
   stdout_log="$logdir/agent.stdout.log"
   stderr_log="$logdir/agent.stderr.log"
   check_log="$logdir/check.log"
-  final_stdout_log="$final_logdir/agent.stdout.log"
-  final_stderr_log="$final_logdir/agent.stderr.log"
-  final_check_log="$final_logdir/check.log"
+  prepare_log="$logdir/prepare.log"
+  prompt_copy="$logdir/prompt.md"
   workdir_ref="$(display_path "$workdir")"
-  stdout_log_ref="$(display_path "$final_stdout_log")"
-  stderr_log_ref="$(display_path "$final_stderr_log")"
-  check_log_ref="$(display_path "$final_check_log")"
-  mkdir -p "$logdir"
+  stdout_log_ref="$(display_path "$stdout_log")"
+  stderr_log_ref="$(display_path "$stderr_log")"
+  check_log_ref="$(display_path "$check_log")"
+  mkdir "$logdir"
+  cp "$task_path/task.md" "$prompt_copy"
+  : > "$stdout_log"; : > "$stderr_log"; : > "$check_log"; : > "$prepare_log"
 
   printf "  ▶ %s / %s / %s / run %s\n" "$repo_name" "$task_id" "$condition" "$run_index"
-  copy_repo "$repo_path" "$workdir"
+  copy_repo "$work_root/sources/$repo_slug" "$workdir"
   [[ "$condition" == "without" ]] && strip_ai_context "$workdir"
 
   start_ts="$(date +%s)"
+  cell_deadline="$(python3 "$supervisor_script" deadline "$BENCH_TIMEOUT_SECONDS")"
+  prepare_exit=0
+  input_mismatch=0
   set +e
-  run_agent_command "$workdir" "$task_path/task.md" "$stdout_log" "$stderr_log" "$task_id" "$BENCH_TIMEOUT_SECONDS" "$AGENT_CMD"
-  agent_exit=$?
+  python3 "$evidence_script" check-inputs "$evidence_bundle" >> "$prepare_log" 2>&1 || input_mismatch=1
+  if [[ "$input_mismatch" -eq 0 && -f "$task_path/prepare.sh" ]]; then
+    run_task_command prepare "$prepare_log"
+    prepare_exit=$?
+  fi
+  python3 "$evidence_script" check-inputs "$evidence_bundle" >> "$prepare_log" 2>&1 || input_mismatch=1
+  [[ "$input_mismatch" -eq 0 ]] || prepare_exit=3
 
-  (
-    cd "$workdir" || exit 127
-    BENCH_PROMPT_FILE="$task_path/task.md" \
-    BENCH_TASK_DIR="$task_path" \
-    BENCH_TASK_ID="$task_id" \
-    BENCH_TASK_CLASS="$task_class" \
-    BENCH_CONDITION="$condition" \
-    BENCH_RUN_INDEX="$run_index" \
-    BENCH_REPO_NAME="$repo_name" \
-    BENCH_SOURCE_REPO="$repo_path" \
-    BENCH_WORKDIR="$workdir" \
-      "$task_path/check.sh"
-  ) > "$check_log" 2>&1
-  check_exit=$?
+  if [[ "$prepare_exit" -eq 0 ]]; then
+    run_agent_command "$workdir" "$prompt_copy" "$stdout_log" "$stderr_log" "$task_id" "$cell_deadline" "$AGENT_CMD"
+    agent_exit=$?
+    python3 "$evidence_script" check-inputs "$evidence_bundle" >> "$check_log" 2>&1 || input_mismatch=1
+    if [[ "$input_mismatch" -ne 0 ]]; then
+      check_exit=3
+    elif [[ "$agent_exit" -eq 124 ]]; then
+      check_exit=125
+      printf "Agent deadline exceeded; grader skipped\n" >> "$check_log"
+    else
+      run_task_command check "$check_log"
+      check_exit=$?
+    fi
+    python3 "$evidence_script" check-inputs "$evidence_bundle" >> "$check_log" 2>&1 || input_mismatch=1
+    [[ "$input_mismatch" -eq 0 ]] || check_exit=3
+  else
+    agent_exit=125
+    check_exit=125
+    printf "prepare.sh failed with exit %s; agent and grader were not invoked\n" "$prepare_exit" >> "$check_log"
+  fi
   set -e
   end_ts="$(date +%s)"
   duration=$((end_ts - start_ts))
   tokens_used="$(extract_tokens_used "$stderr_log")"
-  failure_kind="$(failure_kind_for "$agent_exit" "$check_exit" "$stderr_log")"
+  failure_kind="$(failure_kind_for "$agent_exit" "$check_exit" "$stderr_log" "$prepare_exit")"
+  [[ "$input_mismatch" -eq 0 ]] || failure_kind="input_mismatch"
 
   success=0
   if [[ "$agent_exit" -eq 0 && "$check_exit" -eq 0 ]]; then
@@ -670,31 +818,56 @@ while IFS=$'\t' read -r repo_path task_path condition run_index; do
     "$(json_escape "$task_id")" "$(json_escape "$task_class")" "$(json_escape "$condition")" "$run_index" "$success" "$(json_escape "$failure_kind")" "$agent_exit" "$check_exit" "$duration" \
     "$tokens_json" "$(json_escape "$stdout_log_ref")" "$(json_escape "$stderr_log_ref")" "$(json_escape "$check_log_ref")" \
     >> "$results_jsonl"
-done < "$matrix_file"
+  if [[ "$prepare_exit" -ne 0 ]]; then
+    warn "run invalidé : prepare.sh a échoué ; matrice interrompue avant invocation agent"
+    abort_requested=1
+    break
+  fi
+done < "$execution_matrix"
 
-safe_rm_rf "$BENCH_RUN_DIR" "BENCH_RUN_DIR" "$(dirname "$BENCH_RUN_DIR")" "$BENCH_STAMP"
-mkdir -p "$BENCH_RUN_DIR" "$BENCH_REPORT_DIR"
-if command -v rsync >/dev/null 2>&1; then
-  rsync -a "$run_log_root"/ "$BENCH_RUN_DIR"/
+infra_errors="$(awk -F '\t' 'NR > 1 && $8 == "agent_infra_error" { count += 1 } END { print count + 0 }' "$results_tsv")"
+invalid_cells="$(awk -F '\t' 'NR > 1 && ($8 == "task_invalid" || $8 == "check_timeout" || $8 == "input_mismatch") { count += 1 } END { print count + 0 }' "$results_tsv")"
+run_exit=0
+invalid_reason=""
+if [[ "$abort_requested" -ne 0 ]]; then
+  run_status="invalid"
+  run_exit=2
+  invalid_reason="préparation de cellule en échec"
+elif [[ "$infra_errors" -gt 0 ]]; then
+  run_status="invalid"
+  run_exit=2
+  invalid_reason="$infra_errors erreur(s) infra agent détectée(s)"
+elif [[ "$invalid_cells" -gt 0 ]]; then
+  run_status="invalid"
+  run_exit=2
+  invalid_reason="$invalid_cells cellule(s) task_invalid"
 else
-  ( cd "$run_log_root" && tar -cf - . ) | ( cd "$BENCH_RUN_DIR" && tar -xf - )
+  run_status="complete"
 fi
-cp "$results_tsv" "$final_results_tsv"
-cp "$results_jsonl" "$final_results_jsonl"
 
 report_files=()
 while IFS= read -r repo_slug; do
   [[ -n "$repo_slug" ]] || continue
-  report="$BENCH_REPORT_DIR/$BENCH_STAMP-$repo_slug.md"
+  report="$BENCH_RUN_DIR/reports/$BENCH_STAMP-$repo_slug.md"
+  published_report="$BENCH_REPORT_DIR/$BENCH_STAMP-$repo_slug.md"
   repo_name="$(awk -F '\t' -v repo="$repo_slug" 'NR > 1 && $1 == repo { print $2; exit }' "$results_tsv")"
   repo_ref="$(awk -F '\t' -v repo="$repo_slug" 'NR > 1 && $1 == repo { print $3; exit }' "$results_tsv")"
 
   {
     echo "# Benchmark agent — $repo_name"
     echo
+    if [[ "$run_status" == "invalid" ]]; then
+      echo "> **PREUVE INVALIDE — diagnostic uniquement** : $invalid_reason."
+    else
+      echo "> Statut de preuve : **complet**."
+    fi
+    echo
     echo "- Date : $BENCH_STAMP"
     echo "- Repo : \`$repo_ref\`"
     echo "- Agent : $BENCH_AGENT_LABEL"
+    echo "- Modèle : ${BENCH_MODEL:-non rapporté (legacy)}"
+    echo "- Runtime : ${BENCH_RUNTIME_VERSION:-non rapporté (legacy)}"
+    echo "- Type d'expérience : $BENCH_EXPERIMENT_KIND"
     echo "- N : $BENCH_N"
     echo "- Seed : $BENCH_SEED"
     echo "- Timeout : ${BENCH_TIMEOUT_SECONDS}s"
@@ -707,19 +880,21 @@ while IFS= read -r repo_slug; do
     echo
     emit_success_delta_line "$results_tsv" "$repo_slug"
     echo
-    echo "## Coût tokens"
+    echo "## Mesure tokens (partielle si incomplète)"
     echo
-    echo "| Condition | Runs avec mesure | Total tokens | Moyenne tokens/run |"
+    echo "| Condition | Complétude | Total tokens mesurés | Moyenne des runs mesurés |"
     echo "|---|---:|---:|---:|"
     for condition in with without; do
       awk -F '\t' -v repo="$repo_slug" -v condition="$condition" '
+        NR > 1 && $1 == repo && $5 == condition { expected += 1 }
         NR > 1 && $1 == repo && $5 == condition && $12 ~ /^[0-9]+$/ {
           count += 1
           total += $12
         }
         END {
-          mean = count ? total / count : 0
-          printf "| `%s` | %d | %d | %.0f |\n", condition, count, total, mean
+          total_s = count ? sprintf("%d", total) : "NA"
+          mean_s = count ? sprintf("%.0f", total / count) : "NA"
+          printf "| `%s` | %d/%d | %s | %s |\n", condition, count, expected, total_s, mean_s
         }
       ' "$results_tsv"
     done
@@ -743,25 +918,42 @@ while IFS= read -r repo_slug; do
     echo
     echo "- \`AGENT_CMD\` n'est pas écrit dans le rapport pour éviter de consigner des secrets ; utiliser \`BENCH_AGENT_LABEL\` pour tracer le modèle/runner."
     echo "- Les échecs de tâche sont des données de benchmark : le runner termine et les agrège au lieu de s'arrêter au premier échec."
+    echo "- Les tokens absents restent \`NA\`/\`null\`. Les totaux affichés additionnent uniquement les runs mesurés et sont donc partiels si la complétude n'est pas totale. Aucun coût monétaire total n'est déduit sans données de facturation complètes."
     echo "- \`failure_kind=agent_infra_error\` signale une erreur d'environnement agent (quota, auth, provider) : le run est alors invalide comme preuve benchmark."
     echo "- \`failure_kind=task_invalid\` (check exit 3) signale que la vérité terrain de la tâche est reconstructible dans la copie \`without\` (fuite hors mesh) : la cellule ne prouve rien et le run sort en non-zéro."
   } > "$report"
-  report_files+=("$report")
+  report_files+=("$published_report")
 done < <(awk -F '\t' 'NR > 1 { print $1 }' "$results_tsv" | sort -u)
 
-infra_errors="$(awk -F '\t' 'NR > 1 && $8 == "agent_infra_error" { count += 1 } END { print count + 0 }' "$results_tsv")"
-invalid_cells="$(awk -F '\t' 'NR > 1 && $8 == "task_invalid" { count += 1 } END { print count + 0 }' "$results_tsv")"
+# Sceller le bundle avant toute publication externe. Le trap reste le repli pour
+# interruptions et erreurs antérieures à ce point.
+seal_exit=0
+python3 "$evidence_script" manifest \
+  --bundle "$BENCH_RUN_DIR" --status "$run_status" --exit-code "$run_exit" \
+  || seal_exit=$?
+if [[ "$seal_exit" -ne 0 ]]; then
+  run_status="invalid"
+  warn "publication refusée : manifeste de preuve non scellé (code $seal_exit)"
+  exit 3
+fi
+
+cp -n "$results_tsv" "$final_results_tsv"
+cp -n "$results_jsonl" "$final_results_jsonl"
+for report in "$BENCH_RUN_DIR"/reports/*.md; do
+  [[ -f "$report" ]] || continue
+  cp -n "$report" "$BENCH_REPORT_DIR/$(basename "$report")"
+done
 
 echo
-echo "✅ run terminé"
+if [[ "$run_status" == "invalid" ]]; then
+  echo "⚠ run terminé — preuve invalide (diagnostic uniquement)"
+else
+  echo "✅ run terminé — preuve complète"
+fi
 printf "  rapport : %s\n" "${report_files[@]}"
 echo "  résultats : $final_results_tsv"
 echo "  jsonl : $final_results_jsonl"
-if [[ "$infra_errors" -gt 0 ]]; then
-  warn "run invalide pour benchmark : $infra_errors erreur(s) infra agent détectée(s)"
-  exit 2
+if [[ "$run_exit" -ne 0 ]]; then
+  warn "run invalide pour benchmark : $invalid_reason"
 fi
-if [[ "$invalid_cells" -gt 0 ]]; then
-  warn "run invalide pour benchmark : $invalid_cells cellule(s) task_invalid (vérité terrain reconstructible hors mesh)"
-  exit 2
-fi
+exit "$run_exit"

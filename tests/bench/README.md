@@ -1,10 +1,38 @@
 # tests/bench — Benchmark d'efficacité agent (maintainer-only)
 
-Harnais pour prouver que `ai_context` améliore le **taux de succès de tâche**
-d'un agent vs un repo nu. Protocole complet : [../../docs/benchmarks/PROTOCOL.md](../../docs/benchmarks/PROTOCOL.md).
+Harnais pour mesurer le **taux de succès de tâche** et le coût d'un agent avec
+et sans `ai_context`, y compris les résultats négatifs. Protocole complet : [../../docs/benchmarks/PROTOCOL.md](../../docs/benchmarks/PROTOCOL.md).
 
 > **v1 maintainer-only** : non rendu dans le template (comme les scripts de
 > dogfooding). Les projets consommateurs ne reçoivent pas ce dossier.
+
+## Pilote renforcé
+
+Le [rapport du 17 octobre 2026](../../docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md)
+restitue les 48 cellules réelles terminées et vérifiées localement (journaux bruts hors Git) : aucun gain démontré sur
+ces exercices, avec 22 réussites sur 24 avec AI Context et 24 sur 24 sans.
+
+Sur macOS, le runner et ses phases exigent Python 3.10 ou supérieur pour
+partager la même horloge entre processus ; voir les
+[préconditions du pilote](../../docs/benchmarks/PILOT.md#préparer-le-plan-sans-appel-dagent).
+
+Le [pilote de 48 cellules](../../docs/benchmarks/PILOT.md) prépare quatre scénarios
+à information égale : décision ancienne reformulée, régression, connaissance
+périmée et modification dans un périmètre défini. Ses fixtures servent à valider
+le protocole, sans prétendre prouver une efficacité générale sur les applications
+réelles. Aucun run d'agent n'est lancé par le préparateur :
+
+```bash
+python3 tests/bench/plan-pilot.py --help
+bash tests/unit/test-bench-pilot.sh
+bash tests/unit/test-bench-evidence.sh
+```
+
+`pilot-tasks/` est séparé de `tasks/` pour préserver la suite historique.
+`prepare.sh`, optionnel par tâche, s'exécute dans la copie après retrait éventuel
+d'ai_context ; il reçoit le répertoire privé des preuves, comme le grader.
+L'agent ne reçoit pas ces variables privées. Les graders du pilote conservent
+les empreintes de périmètre et leurs métriques dans ce répertoire.
 
 ## Structure
 
@@ -35,7 +63,12 @@ aucun agent.
 export AGENT_CMD='claude -p --output-format json'   # ou codex, ou runner maison
 export BENCH_REPOS='/chemin/repo-a /chemin/repo-b'   # ≥2, dont ≥1 externe
 export BENCH_N=5                                     # runs par cellule
-export BENCH_AGENT_LABEL='claude-sonnet-...'
+export BENCH_AGENT_LABEL='libelle-non-secret'
+export BENCH_MODEL='identifiant-exact-du-modele'
+export BENCH_RUNTIME_VERSION='version-exacte-de-la-cli'
+export BENCH_EXPERIMENT_KIND=system  # equal-information pour le pilote
+export BENCH_RUNNER_CONFIG='/chemin/configuration-non-secrete.json'
+# BENCH_REQUIRE_REPRODUCIBLE=1 exige modèle, version et cette configuration.
 export BENCH_TIMEOUT_SECONDS=300                     # timeout par cellule agent
 bash tests/bench/run-bench.sh
 ```
@@ -46,7 +79,7 @@ Les artefacts publiés référencent les repos par nom/slug et les logs par chem
 relatifs au repo ; les copies de travail temporaires sont notées `<tmp>/...`.
 Si `BENCH_RUN_DIR` est personnalisé, il doit rester sous `docs/benchmarks/runs`
 ou sous le répertoire temporaire, et son nom de dossier doit être égal à
-`BENCH_STAMP`, car le runner remplace ce répertoire en fin de matrice.
+`BENCH_STAMP`. Un stamp déjà utilisé est refusé : les preuves ne sont pas remplacées.
 Quand le log agent contient un bloc `tokens used`, le runner renseigne aussi
 `tokens_used` dans les TSV/JSONL et les rapports Markdown. Chaque tâche peut
 déclarer une classe via `task.class` ; le runner écrit alors `task_class` dans
@@ -55,13 +88,21 @@ les TSV/JSONL et ajoute au rapport un tableau de Δ tokens/run par classe
 nature différente. La synthèse succès expose aussi un IC Wilson 95% par condition
 et un IC approximatif Newcombe pour le Δ `with` - `without`.
 Le champ `failure_kind` distingue `task_fail`, `timeout`, `agent_error`,
-`agent_infra_error` et `task_invalid` (check exit 3 : vérité terrain
-reconstructible hors mesh dans la copie `without` — la cellule ne prouve rien
+`agent_infra_error` et `task_invalid` (check exit 3 : fixture ou vérité terrain invalide ; par exemple
+une fuite hors mesh dans la tâche historique 0005 — la cellule ne prouve rien
 et le run sort en non-zéro). Une erreur infra agent (quota, auth, provider) invalide le
 run comme preuve benchmark ; le runner publie les artefacts de diagnostic puis
 sort en non-zéro. La classification `agent_infra_error` requiert une commande
 agent sortie non-zéro : un contenu de repo qui mentionne du rate limiting ne doit
 pas invalider un run agent réussi.
+
+`prepare_timeout`, `prepare_error`, `check_timeout` et `input_mismatch` invalident
+également la campagne. Le budget `BENCH_TIMEOUT_SECONDS` est partagé entre
+préparation, agent et notation, plus une grâce d'arrêt bornée d'une seconde par
+phase. Un timeout agent omet le grader (`check_exit=125`). Les entrées archivées
+sont comparées aux empreintes déclarées avant/après les phases et lors du
+scellement complet ; la vérification les rapproche à nouveau, droits d'exécution
+compris. Un bundle incohérent reste un diagnostic dont la vérification échoue.
 
 Le runner :
 
@@ -76,13 +117,16 @@ Le runner :
 - expose au grader `BENCH_PROMPT_FILE`, `BENCH_TASK_DIR`, `BENCH_TASK_ID`,
   `BENCH_TASK_CLASS`, `BENCH_CONDITION`, `BENCH_RUN_INDEX`, `BENCH_REPO_NAME`,
   `BENCH_SOURCE_REPO`, `BENCH_WORKDIR` ;
-- marque une cellule en échec si `$AGENT_CMD` dépasse `BENCH_TIMEOUT_SECONDS`
+- marque une cellule en échec si `$AGENT_CMD` épuise le temps restant de la cellule
   (`agent_exit=124`) ;
 - marque une erreur quota/auth/provider sur commande agent échouée comme
   `agent_infra_error`, sans la compter comme un échec métier exploitable ;
 - refuse les suppressions dangereuses avant de nettoyer les répertoires de run ;
-- agrège Markdown + TSV + JSONL et ne publie les artefacts dans
-  `docs/benchmarks/` qu'une fois la matrice terminée.
+- agrège Markdown + TSV + JSONL ; conserve aussi les preuves partielles en cas
+  d'interruption et distingue leur statut d'une campagne complète ;
+- conserve prompts, entrées du harnais et empreintes dans `BENCH_RUN_DIR` ;
+  `bash tests/bench/run-bench.sh --verify-evidence <bundle>` vérifie les fichiers
+  présents et leur intégrité, sans attester la validité scientifique du run.
 
 Exemple Codex CLI, prompt lu depuis `stdin` et travail dans le `cwd` de la copie :
 

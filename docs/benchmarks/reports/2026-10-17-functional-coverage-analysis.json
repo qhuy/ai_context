@@ -1,0 +1,168 @@
+{
+  "date": "2026-10-17",
+  "model_calls": 0,
+  "runtime_changed": false,
+  "keyword_retrieval": {
+    "ai_context": {
+      "corpus_commit": "ed852fcc875fcb564397047ce62dcd5545f8f4c5",
+      "features": 84,
+      "total": 646,
+      "top1": "642/645",
+      "top5": 643,
+      "unique_top1": "641/644",
+      "duplicate_queries": 1,
+      "duplicate_occurrences": 2,
+      "search_failures": 3,
+      "top5_fraction": 0.9953560371517027,
+      "source_log_sha256": "7f149ca98f01412ddf5f132398a3a55260f46054b3d5ee5d55ac1ac350cce2c7"
+    },
+    "bob-cadrage": {
+      "corpus_commit": "6e09f9e0ed71b94e7d79806de8ccfdf4519e38d4",
+      "features": 123,
+      "total": 1100,
+      "top1": "989/990",
+      "top5": 1098,
+      "unique_top1": "906/907",
+      "duplicate_queries": 83,
+      "duplicate_occurrences": 193,
+      "search_failures": 0,
+      "top5_fraction": 0.9981818181818182,
+      "source_log_sha256": "784a21780cbb8f3e7897be44daa3833c2f29a7d5939b18f6db9e33bc3b716ca8"
+    }
+  },
+  "limits": [
+    "Authored keywords test index consistency, not independent user recall.",
+    "No Hermes agent/provider run or longitudinal learning test."
+  ],
+  "bob_ambiguity_diagnostic": {
+    "plan": {
+      "method": "existing benchmark preparation prefix, unchanged runtime; inspect queries whose normalized aliases have several owning features",
+      "candidate_queries": 85,
+      "not_a_full_replay": true
+    },
+    "top5_missing_cases": [
+      {
+        "query": "GetCustomerInformations",
+        "expected": [
+          "bobv2/banking-information-api",
+          "bobv2/ciam-customer-api-resilience",
+          "bobv2/revente-controle-fiscal",
+          "workitems/wi-27815",
+          "workitems/wi-27843",
+          "workitems/wi-27874",
+          "workitems/wi-27916"
+        ],
+        "actual": [
+          "bobv2/banking-information-api",
+          "bobv2/ciam-customer-api-resilience",
+          "bobv2/revente-controle-fiscal",
+          "workitems/wi-27815",
+          "workitems/wi-27843"
+        ],
+        "normalized_alias_owners": [
+          "bobv2/banking-information-api",
+          "bobv2/ciam-customer-api-resilience",
+          "bobv2/revente-controle-fiscal",
+          "workitems/wi-27815",
+          "workitems/wi-27843",
+          "workitems/wi-27874",
+          "workitems/wi-27916"
+        ],
+        "missing": [
+          "workitems/wi-27874",
+          "workitems/wi-27916"
+        ]
+      }
+    ],
+    "unique_not_first": [
+      {
+        "query": "Sage",
+        "expected": [
+          "workitems/wi-27940"
+        ],
+        "actual": [
+          "bobv2/export-comptable-ventilation",
+          "workitems/wi-27940",
+          "bobv2/cac-skidata-file-bloquee-miroir-desynchronise",
+          "bobv3/date-timezone-contract",
+          "bobv3/workers-concurrent-job-execution"
+        ],
+        "normalized_alias_owners": [
+          "bobv2/export-comptable-ventilation",
+          "workitems/wi-27940"
+        ],
+        "missing": []
+      }
+    ],
+    "builder_warnings": "⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : .docs/features/bobv2/revente-controle-fiscal.md\n⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : .docs/features/workitems/wi-27895.md\n"
+  },
+  "context_measurement": {
+    "default": {
+      "exit": 0,
+      "stdout": "═══ measure-context-size ═══\n  (tiktoken non installé → estimation fourchette seulement ; pip install tiktoken pour exact)\n\n[UserPromptSubmit → pre-turn-reminder.sh]\n  total          chars=2259   tokens~=(564..753)\n    static       chars=1412   tokens~=(353..470)\n    inventory    chars=847    tokens~=(211..282)\n    reverse_deps chars=0      tokens~=(0..0)\n\nOverride : AI_CONTEXT_SHOW_ALL_STATUS=1 bash .ai/scripts/measure-context-size.sh   # voir le coût avec tous les status\n",
+      "stderr": ""
+    },
+    "all-statuses": {
+      "exit": 0,
+      "stdout": "═══ measure-context-size ═══\n  (tiktoken non installé → estimation fourchette seulement ; pip install tiktoken pour exact)\n\n[UserPromptSubmit → pre-turn-reminder.sh]\n  total          chars=2453   tokens~=(613..817)\n    static       chars=1412   tokens~=(353..470)\n    inventory    chars=1041   tokens~=(260..347)\n    reverse_deps chars=0      tokens~=(0..0)\n\nOverride : AI_CONTEXT_SHOW_ALL_STATUS=1 bash .ai/scripts/measure-context-size.sh   # voir le coût avec tous les status\n",
+      "stderr": ""
+    },
+    "exact-wiring": {
+      "exit": 1,
+      "stdout": "═══ measure-context-size ═══\n\n[UserPromptSubmit → pre-turn-reminder.sh]\n",
+      "stderr": ".ai/scripts/measure-context-size.sh: line 44: $1: unbound variable\n",
+      "synthetic_module": true,
+      "real_tokens_measured": false
+    },
+    "script_sha256": "78ad7244097ffa58dfeee2ca8313ca98610fa040dc3eedc4ef8c01fc9f1e56a6"
+  },
+  "hermes_offline_probe": {
+    "exit": 0,
+    "method": "installed prompt_builder with existing dependency environment; explicit project cwd; empty isolated Hermes home; skip_soul; read-only/network-denial audit hook; no CLI startup, credential copy or provider",
+    "result": {
+      "status": "executed",
+      "agents_header": true,
+      "source_in_context": true,
+      "blocked_context": false,
+      "context_chars": 2079,
+      "agents_chars": 1968,
+      "source_sha256": "b8f106a4b883a885b0bd7f4cce8b249f3005b7a45c8e1461e2b60401c509131e",
+      "blocked_operations": [
+        "os.mkdir",
+        "os.mkdir",
+        "os.mkdir",
+        "os.mkdir",
+        "subprocess.Popen",
+        "sensitive-read",
+        "os.mkdir",
+        "os.mkdir",
+        "os.mkdir",
+        "os.mkdir"
+      ],
+      "model_calls": 0,
+      "personal_memory_loaded": false
+    }
+  },
+  "hermes_installed": {
+    "version": "0.22.2",
+    "commit": "d923a5eb487a17c0a68801bba9ef0f56c81040a8",
+    "source": "read-only installed source/config inspection; no CLI startup",
+    "config_effective": {
+      "skills.project_discovery": true,
+      "skills.trusted_project_dirs": [],
+      "memory.memory_enabled": true,
+      "memory.user_profile_enabled": true,
+      "memory.write_approval": false,
+      "skills.write_approval": false,
+      "background_review.enabled": true
+    },
+    "config_changed": false
+  },
+  "source_hashes": {
+    ".ai/scripts/features-search.sh": "afc655288582733a04959c0e371dacb3995144bc45d0afc827bea4f0040b26cd",
+    ".ai/scripts/resume-features.sh": "3db43abcc29009eb7fb1d0187c4823b037a79c367e0f9f3dc52670b77d31c938",
+    ".ai/scripts/measure-context-size.sh": "78ad7244097ffa58dfeee2ca8313ca98610fa040dc3eedc4ef8c01fc9f1e56a6",
+    "tests/bench-features-search-keywords.sh": "ba7c69ed88ffd8962562e27109ebd74a8f9f4c8d3270627097fa925ff29217c8",
+    "tests/fixtures/features-search-golden.json": "d1baf44094d7ffbbd383d0c5ea4556165f1fc813efa6dec4c6691373d45d1c13"
+  }
+}

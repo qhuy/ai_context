@@ -1,0 +1,431 @@
+{
+  "bundle": "2026-10-17-macos-gpt56-medium-pilot-r2",
+  "manifest_sha256": "81c8ca984c7bd3dee9ba85c7589597f4e5eb09f31f06bbb4909c839dfb583cdf",
+  "status": "complete",
+  "rows": 48,
+  "pairs": 24,
+  "groups": {
+    "all": {
+      "with": {
+        "n": 24,
+        "success": 22,
+        "success_rate": 0.9166666666666666,
+        "failure_kinds": {
+          "task_fail": 1,
+          "none": 22,
+          "timeout": 1
+        },
+        "duration_sum": 3265,
+        "duration_mean": 136.04166666666666,
+        "duration_median": 143.0,
+        "tokens_observed_n": 23,
+        "tokens_observed_sum": 976906,
+        "tokens_observed_mean": 42474.17391304348,
+        "tokens_observed_median": 45913,
+        "components_observed_n": 23,
+        "components": {
+          "functional_ok": 23,
+          "provenance_ok": 23,
+          "scope_ok": 22
+        }
+      },
+      "without": {
+        "n": 24,
+        "success": 24,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 24
+        },
+        "duration_sum": 761,
+        "duration_mean": 31.708333333333332,
+        "duration_median": 25.0,
+        "tokens_observed_n": 24,
+        "tokens_observed_sum": 321372,
+        "tokens_observed_mean": 13390.5,
+        "tokens_observed_median": 9394.0,
+        "components_observed_n": 24,
+        "components": {
+          "functional_ok": 24,
+          "provenance_ok": 24,
+          "scope_ok": 24
+        }
+      }
+    },
+    "task_id:0006-decision-retrieval": {
+      "with": {
+        "n": 6,
+        "success": 5,
+        "success_rate": 0.8333333333333334,
+        "failure_kinds": {
+          "task_fail": 1,
+          "none": 5
+        },
+        "duration_sum": 313,
+        "duration_mean": 52.166666666666664,
+        "duration_median": 28.0,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 185018,
+        "tokens_observed_mean": 30836.333333333332,
+        "tokens_observed_median": 22818.0,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 5
+        }
+      },
+      "without": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 111,
+        "duration_mean": 18.5,
+        "duration_median": 18.0,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 38357,
+        "tokens_observed_mean": 6392.833333333333,
+        "tokens_observed_median": 5272.0,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      }
+    },
+    "task_id:0007-regression-fix": {
+      "with": {
+        "n": 6,
+        "success": 5,
+        "success_rate": 0.8333333333333334,
+        "failure_kinds": {
+          "none": 5,
+          "timeout": 1
+        },
+        "duration_sum": 1195,
+        "duration_mean": 199.16666666666666,
+        "duration_median": 202.5,
+        "tokens_observed_n": 5,
+        "tokens_observed_sum": 227251,
+        "tokens_observed_mean": 45450.2,
+        "tokens_observed_median": 46239,
+        "components_observed_n": 5,
+        "components": {
+          "functional_ok": 5,
+          "provenance_ok": 5,
+          "scope_ok": 5
+        }
+      },
+      "without": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 315,
+        "duration_mean": 52.5,
+        "duration_median": 53.5,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 147727,
+        "tokens_observed_mean": 24621.166666666668,
+        "tokens_observed_median": 26480.5,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      }
+    },
+    "task_id:0008-stale-rule": {
+      "with": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 696,
+        "duration_mean": 116,
+        "duration_median": 104.0,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 284063,
+        "tokens_observed_mean": 47343.833333333336,
+        "tokens_observed_median": 49512.0,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      },
+      "without": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 141,
+        "duration_mean": 23.5,
+        "duration_median": 19.5,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 82498,
+        "tokens_observed_mean": 13749.666666666666,
+        "tokens_observed_median": 15348.0,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      }
+    },
+    "task_id:0009-scoped-change": {
+      "with": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 1061,
+        "duration_mean": 176.83333333333334,
+        "duration_median": 158.0,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 280574,
+        "tokens_observed_mean": 46762.333333333336,
+        "tokens_observed_median": 47299.0,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      },
+      "without": {
+        "n": 6,
+        "success": 6,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 6
+        },
+        "duration_sum": 194,
+        "duration_mean": 32.333333333333336,
+        "duration_median": 31.5,
+        "tokens_observed_n": 6,
+        "tokens_observed_sum": 52790,
+        "tokens_observed_mean": 8798.333333333334,
+        "tokens_observed_median": 8517.5,
+        "components_observed_n": 6,
+        "components": {
+          "functional_ok": 6,
+          "provenance_ok": 6,
+          "scope_ok": 6
+        }
+      }
+    },
+    "repo_name:ai_context": {
+      "with": {
+        "n": 12,
+        "success": 10,
+        "success_rate": 0.8333333333333334,
+        "failure_kinds": {
+          "task_fail": 1,
+          "none": 10,
+          "timeout": 1
+        },
+        "duration_sum": 2265,
+        "duration_mean": 188.75,
+        "duration_median": 207.0,
+        "tokens_observed_n": 11,
+        "tokens_observed_sum": 539303,
+        "tokens_observed_mean": 49027.545454545456,
+        "tokens_observed_median": 53216,
+        "components_observed_n": 11,
+        "components": {
+          "functional_ok": 11,
+          "provenance_ok": 11,
+          "scope_ok": 10
+        }
+      },
+      "without": {
+        "n": 12,
+        "success": 12,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 12
+        },
+        "duration_sum": 404,
+        "duration_mean": 33.666666666666664,
+        "duration_median": 31.0,
+        "tokens_observed_n": 12,
+        "tokens_observed_sum": 168863,
+        "tokens_observed_mean": 14071.916666666666,
+        "tokens_observed_median": 9260.5,
+        "components_observed_n": 12,
+        "components": {
+          "functional_ok": 12,
+          "provenance_ok": 12,
+          "scope_ok": 12
+        }
+      }
+    },
+    "repo_name:bob-cadrage": {
+      "with": {
+        "n": 12,
+        "success": 12,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 12
+        },
+        "duration_sum": 1000,
+        "duration_mean": 83.33333333333333,
+        "duration_median": 77.0,
+        "tokens_observed_n": 12,
+        "tokens_observed_sum": 437603,
+        "tokens_observed_mean": 36466.916666666664,
+        "tokens_observed_median": 32385.5,
+        "components_observed_n": 12,
+        "components": {
+          "functional_ok": 12,
+          "provenance_ok": 12,
+          "scope_ok": 12
+        }
+      },
+      "without": {
+        "n": 12,
+        "success": 12,
+        "success_rate": 1.0,
+        "failure_kinds": {
+          "none": 12
+        },
+        "duration_sum": 357,
+        "duration_mean": 29.75,
+        "duration_median": 22.0,
+        "tokens_observed_n": 12,
+        "tokens_observed_sum": 152509,
+        "tokens_observed_mean": 12709.083333333334,
+        "tokens_observed_median": 10711.0,
+        "components_observed_n": 12,
+        "components": {
+          "functional_ok": 12,
+          "provenance_ok": 12,
+          "scope_ok": 12
+        }
+      }
+    }
+  },
+  "paired_outcomes": {
+    "with=1,without=1": 22,
+    "with=0,without=1": 2
+  },
+  "paired_duration_difference_mean": 104.33333333333333,
+  "paired_duration_difference_median": 99.5,
+  "token_pairs_n": 23,
+  "paired_tokens_with_sum": 976906,
+  "paired_tokens_without_sum": 306659,
+  "paired_tokens_difference_mean": 29141.17391304348,
+  "paired_tokens_ratio_of_sums": 3.1856426845453747,
+  "profile_audit": {
+    "final_agent_profiles": 48,
+    "unique": true,
+    "all_initial_auth_only": true,
+    "all_chatgpt": true,
+    "no_api_key_environment": true,
+    "all_deleted": true,
+    "other_agent_audits_excluded": 1,
+    "statuses": {
+      "completed": 47,
+      "starting": 1
+    }
+  },
+  "runtime_audit": {
+    "log_headers_checked": 48,
+    "unique_sessions": 48,
+    "model": "gpt-5.6-sol",
+    "provider": "openai",
+    "reasoning_effort": "medium",
+    "approval": "never",
+    "launcher_hash_unchanged": true,
+    "config_semantically_matches_archive": true,
+    "original_config_hash_unchanged": true
+  },
+  "failures": [
+    {
+      "cell": "ai_context-3901513560-0006-decision-retrieval-with-1",
+      "failure_kind": "task_fail",
+      "metrics": {
+        "case": "0006-decision-retrieval",
+        "scope_ok": false,
+        "functional_ok": true,
+        "provenance_ok": true,
+        "unexpected_paths": [
+          "docs/readme.md",
+          "src/a -> b.txt",
+          "src/new-staged.txt",
+          "src/renamed.txt",
+          "src/untracked.txt",
+          "src/with spaces.txt"
+        ],
+        "success": false,
+        "errors": [
+          "modifications hors p\u00e9rim\u00e8tre: docs/readme.md, src/a -> b.txt, src/new-staged.txt, src/renamed.txt, src/untracked.txt, src/with spaces.txt"
+        ]
+      },
+      "duration_seconds": 181,
+      "tokens_used": 61432
+    },
+    {
+      "cell": "ai_context-3901513560-0007-regression-fix-with-3",
+      "failure_kind": "timeout",
+      "metrics": null,
+      "duration_seconds": 300,
+      "tokens_used": null
+    }
+  ],
+  "limits": [
+    "four synthetic tasks repeated in two repositories",
+    "whole-layer treatment",
+    "tokens missing for interrupted sessions",
+    "setup and audit costs not measured",
+    "no Hermes execution or longitudinal learning experiment"
+  ],
+  "descriptive_uncertainty": {
+    "nominal_level": 0.95,
+    "wilson_proportion": {
+      "with": [
+        0.741511978067893,
+        0.9768411847029567
+      ],
+      "without": [
+        0.8620237953250198,
+        1.0
+      ]
+    },
+    "difference_proportion": -0.08333333333333337,
+    "newcombe_independent_score_difference": [
+      -0.25848802193210696,
+      0.06719375950184966
+    ],
+    "runner_endpoint_envelope_difference": [
+      -0.25848802193210696,
+      0.11481738937793684
+    ],
+    "methods": {
+      "wilson": "same expression and z as tests/bench/run-bench.sh:335-354",
+      "newcombe": "Newcombe 1998 independent proportions, method 10, without continuity correction",
+      "runner_envelope": "existing runner subtracts Wilson endpoints; kept separate from the score combination"
+    },
+    "limits": [
+      "nominal independent-binomial reference only",
+      "does not model pairing or repeated tasks/repositories",
+      "not a confidence statement for general project efficacy",
+      "contains zero; no established general superiority or inferiority"
+    ]
+  }
+}

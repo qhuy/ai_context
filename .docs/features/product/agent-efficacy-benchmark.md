@@ -2,7 +2,7 @@
 id: agent-efficacy-benchmark
 scope: product
 title: Benchmark d'efficacité agent — preuve de valeur ai_context
-status: done
+status: active
 type: feature
 description: "Initiative produit : prouver de façon reproductible qu'ai_context améliore le taux de succès des tâches d'un agent vs un repo nu, pour transformer le claim de valeur en preuve."
 depends_on: []
@@ -16,6 +16,8 @@ touches:
   - template/.ai/scripts/usage-report.sh.jinja
   - template/.ai/scripts/codex-usage.sh.jinja
   - tests/unit/test-codex-usage-group-by-source.sh
+  - tests/unit/test-bench-evidence.sh
+  - tests/unit/test-bench-pilot.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -26,14 +28,14 @@ product:
   success_metric: "Δ taux de succès de tâche (% de tâches d'une suite figée complétées correctement, jugé objectivement) entre un agent AVEC ai_context et le même agent sur repo NU, sur >=2 repos de référence et N runs pour absorber la stochasticité."
   leading_indicator: "Δ coût de contexte (tokens chargés par tâche) avec vs sans ai_context — disponible avant le grader complet, valide tôt la direction."
   decision_state: commit
-  next_decision_date: 2026-10-01
+  next_decision_date: 2026-11-14
   kill_criteria:
     - "Aucun Δ de succès significatif après itération du protocole sur >=2 repos réels."
     - "Le gain ne tient qu'à un repo artificiel taillé pour ai_context (pas de validité externe)."
     - "Le protocole n'est pas rejouable par un tiers (résultats non reproductibles)."
   portfolio:
     appetite: medium
-    confidence: medium
+    confidence: low
     expected_impact: high
     urgency: high
     strategic_fit: high
@@ -47,6 +49,9 @@ keywords:
   - repo de référence externe indépendant
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
+  audit: "docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md"
+  audit_registry: ".docs/pilots/2026-10-17-ai-context-hermes.md"
+  coverage_audit: "docs/benchmarks/reports/2026-10-17-functional-coverage-audit.md"
 doc:
   level: full
   requires:
@@ -57,11 +62,11 @@ doc:
     rollout: false
     observability: true
 progress:
-  phase: done
-  step: "décision produit avancée au 2026-07-03 : commit avec réserves, pas scale public ; outillage de mesure du coût de contexte livré le 2026-09-12 (usage-report.sh, codex-usage.sh)"
+  phase: review
+  step: "pilote de 48 cellules terminé et vérifié : 22 réussites sur 24 avec AI Context, 24 sur 24 sans ; audit de décision consigné"
   blockers: []
-  resume_hint: "Initiative close côté décision produit. Suite éventuelle hors R4/P1 : cadrer une preuve indépendante avant scale public (repo vraiment externe, N plus grand ou second modèle). L'outillage de mesure vit désormais hors du scratchpad ; le câbler dans tests/bench/ reste à faire si un run avec/sans ai_context est relancé."
-  updated: 2026-09-12
+  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé."
+  updated: 2026-10-17
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -69,11 +74,16 @@ progress:
 ## Résumé
 
 `ai_context` repose sur un pari : un agent travaille plus fiablement quand le repo
-porte la couche de contexte (mesh, worklogs, règles, gates). Ce pari est aujourd'hui
-**affirmé mais jamais mesuré**. Cette initiative produit un **benchmark reproductible**
-qui compare un agent AVEC ai_context au même agent sur repo NU, et mesure le Δ de
-**taux de succès de tâche**. C'est la pièce manquante qui transforme « solution de
-référence » d'une conviction en preuve.
+porte la couche de contexte (mesh, worklogs, règles, gates). Les mesures de juillet
+2026 donnent un signal sur des tâches de reprise ; elles n'établissent pas une
+supériorité générale. Le pilote du 17 octobre a exécuté les 48 cellules à faits égaux et vérifié leurs
+preuves. Il ne montre aucun gain : 22 réussites sur 24 avec la couche, contre
+24 sur 24 sans, pour une durée moyenne 4,29 fois plus élevée. Le rapport
+d’audit distingue ces exercices des applications réelles, de Hermes et de
+l’apprentissage. Ces exercices donnaient l'emplacement des faits : ils ne
+mesurent ni la découverte ni la mémoire de projet, et leurs deux échecs viennent
+des contrôles de fin de travail lancés hors livraison. Le succès de tâche reste
+la métrique principale ; la valeur propre reste à mesurer.
 
 ## Objectif
 
@@ -119,6 +129,16 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 
 ## Décisions
 
+- **2026-10-17 — Sécuriser les futures campagnes macOS** : le contrôle préalable refuse Python antérieur à 3.10 sur macOS avant réservation et appel d'agent ; le délai interprocessus l'exige. Test de refus 3.9 sans appel d'agent et d'acceptation 3.10 par sonde simulée ; les autres étapes utilisent le véritable interpréteur de test. Le pilote figé exécuté sous 3.12 n'est pas modifié. Cette correction reste dans le harnais mainteneur du périmètre produit.
+
+- **2026-10-17 — Pilote local terminé et décision d’audit établie** : 48 cellules sur la connexion ChatGPT existante, sans achat ni clé API ; observation locale avec intégrité de 367 fichiers vérifiée ici, mais bundle brut non versionné et non vérifiable depuis un clone seul. Avec AI Context : 22 réussites sur 24, contre 24 sur 24 sans ; durée moyenne 136,0 contre 31,7 secondes. Dans les 23 paires avec compteur CLI, celui-ci est 3,19 fois plus élevé avec AI Context ; coût total inconnu. Les deux échecs restent comptés. Aucun gain général, Hermes ou apprentissage ne découle de ces exercices synthétiques. Le rapport recommande un noyau documentaire allégé et des procédures proportionnées ; aucune intégration Hermes n’est réalisée. L’initiative reste ouverte pour l’évaluation sur des tâches réelles inédites.
+
+- **2026-10-16 — Corriger les faux positifs avant campagne** : le nouvel accord utilisateur autorise les cinq corrections relevées par la revue bloquante. Les contrôles de notation restent actifs sous optimisation Python ; l'observation du périmètre inclut le droit d'exécution. Le délai d'une cellule est partagé entre préparation, agent et notation, avec arrêt de leurs groupes de processus avant l'observation finale et le scellement. Les empreintes déclarées des tâches/supports sont comparées aux fichiers exécutés avant et après chaque phase, au scellement complet et lors de la vérification du bundle. Une mutation invalide le run ; les diagnostics sont conservés sans devenir une preuve complète.
+- **Réutilisation de la supervision du benchmark** : recherche `features-search.sh 'supervision processus timeout benchmark'` sans candidat, puis `docs-search.sh --stage features --term killpg` et recherche ciblée dans `.ai/scripts` et `tests/bench`. La seule supervision par groupes trouvée est celle de `run_agent_command` dans `tests/bench/run-bench.sh`. Elle est étendue et extraite dans `tests/bench/process_supervisor.py` pour les trois phases et les sondes du pilote. Ce module reste une mécanique du harnais mainteneur ; aucun utilitaire du runtime distribué sous `.ai/scripts` ou du template n'est créé. La racine canonique `aic-shell` reste inchangée. Les mécanismes de preuve existants de `tests/bench/evidence.py` sont étendus plutôt que recopiés.
+- **2026-10-16 — Renforcer les évaluations avant une nouvelle campagne** : accord utilisateur « go » sur quatre scénarios, deux dépôts, deux conditions et trois répétitions (48 cellules). Le présent lot prépare le protocole, les critères déterministes et la conservation vérifiable des preuves ; il ne lance aucun agent payant et ne modifie pas les runtimes. Réutilisation/extension de `tests/bench/run-bench.sh`, du contrat de tâches et des sorties existantes après recherche `features-search.sh benchmark` et lecture du protocole, des graders et des fonctions de copie/classification. Les opérations de preuve spécifiques au benchmark sont regroupées dans `tests/bench/evidence.py` plutôt que d'étendre le moteur runtime Bash ou de dupliquer les compteurs `.ai/scripts/{usage-report,codex-usage}.sh`. Ce module mainteneur ne crée pas une capacité générique distribuée. Les compteurs historiques restent partiels et identifiés comme tels.
+- **Pilote à information équivalente** : les quatre tâches ajoutées fournissent les mêmes faits explicites dans les deux conditions ; le Feature Mesh ajoute un routage vers ces faits, sans retirer la réponse au témoin. Les petits cas injectés testent la validité du dispositif et ne sont pas une preuve d'efficacité sur les applications réelles. Le protocole distingue ce pilote, une comparaison système complète et les scénarios ultérieurs de compaction/apprentissage.
+- **Périmètre et autorisation** : l'audit initial était en lecture seule ; le « go » ultérieur autorise ce lot d'amélioration du benchmark. Aucun commit, push, installation de Hermes ni campagne d'agents n'est inclus. Le scope primaire reste `product/agent-efficacy-benchmark` ; aucun changement des scripts runtime ou du template.
+
 - **2026-09-12 — Outillage de mesure promu hors session (item C6 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`)** : les deux scripts qui ont produit les compteurs de cet audit (`usage-report.sh` pour Claude Code, `codex-usage.sh` pour Codex) vivaient dans le scratchpad d'une session et disparaissaient à sa fermeture. Ils implémentent directement le *leading indicator* de cette fiche — coût de contexte en tokens par tâche — mais mesurent une session ou un rollout réel quelconque, pas le protocole avec/sans ai_context de `tests/bench/`. Distinction assumée et tracée ici pour ne pas laisser croire que le harnais du benchmark est livré : cette fiche gagne l'outil de mesure générique, pas le protocole comparatif lui-même. Promus sous `.ai/scripts/` + miroirs `template/`, routés `aic usage-claude` / `aic usage-codex` (niveau **interne** de `core/aic-surface-canonical` : dépendent d'un format de transcript externe, non contractuel).
 
 - **Métrique primaire = taux de succès de tâche** (tranché 2026-06-30, pilot ze-solution).
@@ -155,7 +175,7 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 ## Validation
 
 - Le harnais produit un rapport rejouable sur >=2 repos, conditions avec/sans.
-- Le grader est objectif (assertions) ou cadré (critères LLM-judge explicites + échantillon vérifié à la main).
+- Le grader est objectif (contrôles explicites, actifs sous optimisation Python) ou cadré (critères LLM-judge explicites + échantillon vérifié à la main).
 - DONE = un premier rapport publié montrant le Δ de succès (positif, nul ou négatif) avec son intervalle de confiance, et un protocole qu'un tiers peut relancer.
 
 ## Droits / accès
@@ -204,6 +224,8 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - Reprend la piste P3 « Benchmarks publics » de `PROJECT_STATE.md` (roadmap), désormais priorisée.
 
 ## Historique / décisions
+
+- 2026-10-16 : correction des cinq défauts confirmés par la nouvelle revue : contrôles de notation explicites, droits d'exécution dans le périmètre, supervision des sondes et des phases préparateur/validateur, budget de cellule partagé et vérification des empreintes déclarées contre les entrées archivées. Le précédent verdict favorable est remplacé par la revue du delta corrigé ; les résultats de simulation restent des preuves du harnais seulement.
 
 - 2026-09-12 — **Outillage de mesure promu** : `.ai/scripts/usage-report.sh` (Claude, dédup par `requestId` en gardant le maximum — la première ligne sous-compte les sorties déléguées d'un facteur mesuré à 8,4) et `.ai/scripts/codex-usage.sh` (Codex, convention `input_tokens` incluant le cache — pas de dédup nécessaire, écart somme/cumul vérifié à +0,00 % ; option `--group-by-source` pour isoler les threads d'évaluation automatique à cache froid). Aucun tarif codé en dur : `--prices` prend un TSV fourni par l'appelant. Miroirs `template/.ai/scripts/{usage-report,codex-usage}.sh.jinja` (échappement `${#...}` en `{% raw %}`, patron `runtime-template-parity-discipline`). Routés dans `aic.sh` sous `── interne ──` avec `usage-claude`/`usage-codex` ; `tests/unit/test-surface-manifest.sh` mis à jour (ajout additif rétro-compatible, patron de la fiche `core/aic-surface-canonical`). `check-shims.sh`, `check-dogfood-drift.sh`, `test-surface-manifest.sh` PASS.
 
@@ -346,3 +368,4 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
   condition `without` reconstruit aussi la réponse ; ne pas rerun tel quel.
 - 2026-07-24 (pilotage P3, hygiène repo) : `docs/benchmarks/runs/` (15 Mo, 246 fichiers — traces brutes `agent.stderr.log`/`agent.stdout.log`/`check.log` des runs passés) retiré du contrôle de version (`git rm -r --cached` + entrée `.gitignore`) ; conservé intact sur disque, non supprimé. `docs/benchmarks/reports/` (200 Ko, synthèses exploitables) et `PROTOCOL.md` restent versionnés à l'identique. Aucun changement du protocole, du runner ni de la logique de grading.
 - 2026-07-24 (pilotage P17, arbitrage utilisateur) : validation par repo tiers indépendant actée en mode **opportuniste** — pas de chantier dédié ; le benchmark sera rejoué le jour où un vrai projet externe (non-mainteneur) se présente. `next_decision_date` re-datée 2026-07-15 → 2026-10-01 (elle était échue de 9 jours sans décision tracée — dette de discipline du product loop, pas un choix) : à cette date, soit un repo tiers s'est présenté et le run a eu lieu, soit on re-date à nouveau explicitement. La réserve « pas de scale public avant preuve indépendante » du 2026-07-03 reste inchangée.
+- 2026-10-17 (recadrage de la conclusion, Claude en pilotage) : le rapport d'audit et le résumé précisent la portée du pilote — exercices guidés qui donnent l'emplacement des faits, donc ni découverte ni mémoire mesurées ; échecs causés par les contrôles de fin de travail hors livraison ; rappel du signal de juillet et de sa limite (garde par chaînes exactes, retour adverse Codex). Rapport d'usage réel joint : `docs/benchmarks/preparations/2026-10-17-baseline-usage-reel.md` (215 sessions interactives d'une machine, 94 % des contrôles dans les sessions qui livrent, classement par session). Priorité mainteneur : excellence d'AI Context avant Hermes ; prochaine étape = benchmark de valeur propre.
