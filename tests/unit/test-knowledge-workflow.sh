@@ -6,6 +6,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-workflow.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/tmp"
+export TMPDIR="$tmp/tmp"
 
 fail() {
   echo "✗ $*" >&2
@@ -59,6 +61,33 @@ MD
   git commit -qm "chore: seed"
   rm -f .ai/.feature-index.json
 
+  publish_fixture() {
+    local fixture_hub="$1"
+    local fixture_id="$2"
+    local fixture_source="$3"
+    local fixture_status="${4:-draft}"
+    bash .ai/scripts/aic.sh knowledge publish \
+      --hub "$fixture_hub" \
+      --apply \
+      --id "$fixture_id" \
+      --type domain_knowledge \
+      --title "Knowledge $fixture_id" \
+      --summary "visibility-marker $fixture_status" \
+      --source-project "$fixture_source" \
+      --owner workflow-test \
+      --confidence high \
+      --sensitivity internal \
+      --source-ref "$fixture_source:/source" \
+      --usable-by workflow-test \
+      --status "$fixture_status"
+  }
+
+  tree_state() {
+    local root="$1"
+    find "$root" -print | LC_ALL=C sort
+    find "$root" -type f -exec shasum {} \; | LC_ALL=C sort
+  }
+
   dry_run="$(bash .ai/scripts/aic.sh knowledge publish \
     --hub hub \
     --id legacy-billing-invoice-rules \
@@ -96,6 +125,155 @@ MD
   jq -e '.knowledge[0].uri == "knowledge://legacy-erp/legacy-billing-invoice-rules"' hub/index.json >/dev/null \
     || fail "index knowledge invalide"
 
+  # Les identifiants sont refusés avant toute création de temporaire ou de chemin.
+  hub_before="$(tree_state hub)"
+  tmp_before="$(find "$TMPDIR" -mindepth 1 -maxdepth 1 -print | LC_ALL=C sort)"
+  set +e
+  invalid_id_out="$(publish_fixture hub ../../../outside-id safe-source 2>&1)"
+  invalid_id_rc=$?
+  set -e
+  [[ "$invalid_id_rc" -ne 0 ]] || fail "publish accepte un id traversant"
+  echo "$invalid_id_out" | grep -q "id=.*kebab-case" \
+    || fail "publish ne nomme pas l'id kebab-case invalide"
+  [[ ! -e "$tmp/outside-id.md" && ! -e "$TMPDIR/outside-id.md" ]] \
+    || fail "un id traversant a ecrit hors du hub"
+  [[ "$(tree_state hub)" == "$hub_before" ]] || fail "un id invalide a modifie le hub"
+  [[ "$(find "$TMPDIR" -mindepth 1 -maxdepth 1 -print | LC_ALL=C sort)" == "$tmp_before" ]] \
+    || fail "un id invalide a cree un temporaire"
+
+  set +e
+  invalid_source_out="$(publish_fixture hub safe-id ../../outside-source 2>&1)"
+  invalid_source_rc=$?
+  set -e
+  [[ "$invalid_source_rc" -ne 0 ]] || fail "publish accepte un source_project traversant"
+  echo "$invalid_source_out" | grep -q "source_project=.*kebab-case" \
+    || fail "publish ne nomme pas le source_project kebab-case invalide"
+  [[ ! -e "$tmp/outside-source" && ! -e "$TMPDIR/outside-source" ]] \
+    || fail "un source_project traversant a ecrit hors du hub"
+  [[ "$(tree_state hub)" == "$hub_before" ]] || fail "un source_project invalide a modifie le hub"
+  [[ "$(find "$TMPDIR" -mindepth 1 -maxdepth 1 -print | LC_ALL=C sort)" == "$tmp_before" ]] \
+    || fail "un source_project invalide a cree un temporaire"
+
+  # Le hub lui-même peut être un lien : il est canonisé avant de construire les cibles.
+  mkdir -p "$tmp/hub-physical"
+  ln -s "$tmp/hub-physical" "$tmp/hub-link"
+  publish_fixture "$tmp/hub-link" through-hub-link linked-project >/dev/null
+  [[ -f "$tmp/hub-physical/knowledge/linked-project/through-hub-link.md" ]] \
+    || fail "publish via un hub lie n'ecrit pas dans le hub canonique"
+  [[ -f "$tmp/hub-physical/index.json" ]] || fail "publish via un hub lie n'indexe pas le hub canonique"
+
+  # Politique sobre : tout lien symbolique sous les destinations mutables est refusé,
+  # même interne au hub. Cela couvre aussi les liens externes et cassés.
+  mkdir -p "$tmp/outside-knowledge" "$tmp/hub-knowledge-external"
+  ln -s "$tmp/outside-knowledge" "$tmp/hub-knowledge-external/knowledge"
+  set +e
+  symlink_out="$(publish_fixture "$tmp/hub-knowledge-external" blocked external-project 2>&1)"
+  symlink_rc=$?
+  set -e
+  [[ "$symlink_rc" -ne 0 ]] || fail "publish suit un lien knowledge/ externe"
+  [[ -z "$(find "$tmp/outside-knowledge" -mindepth 1 -print -quit)" ]] \
+    || fail "le lien knowledge/ externe a recu une fiche"
+  [[ ! -e "$tmp/hub-knowledge-external/index.json" ]] \
+    || fail "le refus du lien knowledge/ a cree un index"
+
+  mkdir -p "$tmp/hub-knowledge-broken"
+  ln -s "$tmp/missing-knowledge" "$tmp/hub-knowledge-broken/knowledge"
+  set +e
+  broken_out="$(publish_fixture "$tmp/hub-knowledge-broken" blocked broken-project 2>&1)"
+  broken_rc=$?
+  set -e
+  [[ "$broken_rc" -ne 0 ]] || fail "publish accepte un lien knowledge/ casse"
+  [[ ! -e "$tmp/hub-knowledge-broken/index.json" ]] \
+    || fail "le refus du lien knowledge/ casse a cree un index"
+
+  mkdir -p "$tmp/hub-knowledge-internal/storage"
+  ln -s storage "$tmp/hub-knowledge-internal/knowledge"
+  set +e
+  internal_out="$(publish_fixture "$tmp/hub-knowledge-internal" blocked internal-project 2>&1)"
+  internal_rc=$?
+  set -e
+  [[ "$internal_rc" -ne 0 ]] || fail "publish accepte un lien knowledge/ interne"
+  [[ -z "$(find "$tmp/hub-knowledge-internal/storage" -mindepth 1 -print -quit)" ]] \
+    || fail "le lien knowledge/ interne a recu une fiche"
+
+  mkdir -p "$tmp/hub-source-link/knowledge" "$tmp/outside-source-link"
+  ln -s "$tmp/outside-source-link" "$tmp/hub-source-link/knowledge/linked-source"
+  set +e
+  source_link_out="$(publish_fixture "$tmp/hub-source-link" blocked linked-source 2>&1)"
+  source_link_rc=$?
+  set -e
+  [[ "$source_link_rc" -ne 0 ]] || fail "publish suit un dossier source lie"
+  [[ -z "$(find "$tmp/outside-source-link" -mindepth 1 -print -quit)" ]] \
+    || fail "le dossier source externe a recu une fiche"
+  [[ ! -e "$tmp/hub-source-link/index.json" ]] || fail "le refus du dossier source a cree un index"
+
+  mkdir -p "$tmp/hub-source-broken/knowledge"
+  ln -s "$tmp/missing-source" "$tmp/hub-source-broken/knowledge/broken-source"
+  set +e
+  broken_source_out="$(publish_fixture "$tmp/hub-source-broken" blocked broken-source 2>&1)"
+  broken_source_rc=$?
+  set -e
+  [[ "$broken_source_rc" -ne 0 ]] || fail "publish accepte un dossier source lie casse"
+  [[ ! -e "$tmp/hub-source-broken/index.json" ]] \
+    || fail "le refus du dossier source lie casse a cree un index"
+
+  mkdir -p "$tmp/hub-target-link/knowledge/target-project" "$tmp/outside-target"
+  printf 'sentinelle\n' > "$tmp/outside-target/blocked.md"
+  ln -s "$tmp/outside-target/blocked.md" "$tmp/hub-target-link/knowledge/target-project/blocked.md"
+  target_before="$(shasum "$tmp/outside-target/blocked.md")"
+  set +e
+  target_link_out="$(publish_fixture "$tmp/hub-target-link" blocked target-project 2>&1)"
+  target_link_rc=$?
+  set -e
+  [[ "$target_link_rc" -ne 0 ]] || fail "publish accepte une fiche cible liee"
+  [[ "$(shasum "$tmp/outside-target/blocked.md")" == "$target_before" ]] \
+    || fail "publish a remplace la cible externe liee"
+  [[ ! -e "$tmp/hub-target-link/index.json" ]] || fail "le refus de la cible liee a cree un index"
+
+  mkdir -p "$tmp/hub-target-broken/knowledge/target-project"
+  ln -s "$tmp/missing-target.md" "$tmp/hub-target-broken/knowledge/target-project/blocked.md"
+  set +e
+  broken_target_out="$(publish_fixture "$tmp/hub-target-broken" blocked target-project 2>&1)"
+  broken_target_rc=$?
+  set -e
+  [[ "$broken_target_rc" -ne 0 ]] || fail "publish accepte une fiche cible liee cassee"
+  [[ ! -e "$tmp/hub-target-broken/index.json" ]] \
+    || fail "le refus de la cible liee cassee a cree un index"
+
+  mkdir -p "$tmp/hub-target-directory/knowledge/target-project/blocked.md"
+  set +e
+  target_dir_out="$(publish_fixture "$tmp/hub-target-directory" blocked target-project 2>&1)"
+  target_dir_rc=$?
+  set -e
+  [[ "$target_dir_rc" -ne 0 ]] || fail "publish accepte un dossier comme fiche cible"
+  [[ -d "$tmp/hub-target-directory/knowledge/target-project/blocked.md" ]] \
+    || fail "publish a remplace le dossier cible"
+  [[ ! -e "$tmp/hub-target-directory/index.json" ]] || fail "le refus du dossier cible a cree un index"
+
+  mkdir -p "$tmp/hub-index-link" "$tmp/outside-index-directory"
+  ln -s "$tmp/outside-index-directory" "$tmp/hub-index-link/index.json"
+  set +e
+  index_link_out="$(publish_fixture "$tmp/hub-index-link" blocked index-project 2>&1)"
+  index_link_rc=$?
+  set -e
+  [[ "$index_link_rc" -ne 0 ]] || fail "publish accepte index.json lie vers un dossier externe"
+  [[ -z "$(find "$tmp/outside-index-directory" -mindepth 1 -print -quit)" ]] \
+    || fail "publish a ecrit via index.json dans le dossier externe"
+  [[ ! -e "$tmp/hub-index-link/knowledge/index-project/blocked.md" ]] \
+    || fail "le refus d'index.json a laisse une fiche partielle"
+  [[ -L "$tmp/hub-index-link/index.json" ]] || fail "le refus d'index.json a modifie le hub"
+
+  mkdir -p "$tmp/hub-index-directory/index.json"
+  set +e
+  index_dir_out="$(publish_fixture "$tmp/hub-index-directory" blocked index-project 2>&1)"
+  index_dir_rc=$?
+  set -e
+  [[ "$index_dir_rc" -ne 0 ]] || fail "publish accepte un dossier reel index.json"
+  [[ -z "$(find "$tmp/hub-index-directory/index.json" -mindepth 1 -print -quit)" ]] \
+    || fail "publish a ecrit dans le dossier index.json"
+  [[ ! -e "$tmp/hub-index-directory/knowledge/index-project/blocked.md" ]] \
+    || fail "le refus du dossier index.json a laisse une fiche partielle"
+
   search_out="$(bash .ai/scripts/aic.sh knowledge search --hub hub billing)"
   echo "$search_out" | grep -q "knowledge://legacy-erp/legacy-billing-invoice-rules" \
     || fail "search ne retrouve pas la connaissance"
@@ -119,6 +297,97 @@ MD
   json_out="$(bash .ai/scripts/aic.sh knowledge search --hub hub --json legacy)"
   echo "$json_out" | jq -e 'length == 1 and .[0].owner == "finance"' >/dev/null \
     || fail "search --json invalide"
+
+  # Une seconde publication valide doit reconstruire l'index avant le contrôle final.
+  mkdir -p "$tmp/repeat-hub"
+  publish_fixture "$tmp/repeat-hub" first-entry repeat-project >/dev/null
+  publish_fixture "$tmp/repeat-hub" second-entry repeat-project >/dev/null
+  jq -e '.knowledge | length == 2' "$tmp/repeat-hub/index.json" >/dev/null \
+    || fail "deux publications successives ne produisent pas un index synchronise"
+
+  publish_fixture hub draft-entry status-project draft >/dev/null
+  publish_fixture hub published-entry status-project published >/dev/null
+  publish_fixture hub deprecated-entry status-project deprecated >/dev/null
+  publish_fixture hub retracted-entry status-project retracted >/dev/null
+
+  visibility_out="$(bash .ai/scripts/aic.sh knowledge search --hub hub --json visibility-marker)"
+  echo "$visibility_out" | jq -e '
+    length == 3
+    and ([.[].status] | sort) == ["deprecated", "draft", "published"]
+    and all(.[]; .status != "retracted")
+  ' >/dev/null || fail "search ne filtre pas seulement les connaissances retirees"
+  [[ "$(echo "$visibility_out" | jq '[.[] | select(.id == "retracted-entry")] | length')" -eq 0 ]] \
+    || fail "search propose encore une connaissance retiree"
+
+  deprecated_link="$(bash .ai/scripts/aic.sh knowledge link --hub hub status-project/deprecated-entry)"
+  echo "$deprecated_link" | grep -q 'knowledge://status-project/deprecated-entry' \
+    || fail "link refuse une connaissance deprecated encore reutilisable"
+  published_import="$(bash .ai/scripts/aic.sh knowledge import --hub hub published-entry)"
+  echo "$published_import" | grep -q 'knowledge://status-project/published-entry' \
+    || fail "import refuse une connaissance published"
+
+  freshness_json="$(bash .ai/scripts/aic.sh knowledge freshness --hub hub --json)"
+  echo "$freshness_json" | jq -e '
+    [.[] | select(.uri | startswith("knowledge://status-project/"))] as $status_entries
+    | ($status_entries | length) == 4
+      and any($status_entries[]; .status == "retracted" and .uri == "knowledge://status-project/retracted-entry")
+  ' >/dev/null || fail "freshness masque la connaissance retiree"
+
+  set +e
+  retracted_link_text="$(bash .ai/scripts/aic.sh knowledge link --hub hub retracted-entry 2>&1)"
+  retracted_link_text_rc=$?
+  set -e
+  [[ "$retracted_link_text_rc" -ne 0 ]] || fail "link accepte l'alias d'une connaissance retiree"
+  echo "$retracted_link_text" | grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' \
+    || fail "link texte ne nomme pas explicitement la connaissance retiree"
+
+  set +e
+  retracted_import_text="$(bash .ai/scripts/aic.sh knowledge import --hub hub status-project/retracted-entry 2>&1)"
+  retracted_import_text_rc=$?
+  set -e
+  [[ "$retracted_import_text_rc" -ne 0 ]] || fail "import accepte la reference d'une connaissance retiree"
+  echo "$retracted_import_text" | grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' \
+    || fail "import texte ne nomme pas explicitement la connaissance retiree"
+
+  set +e
+  bash .ai/scripts/aic.sh knowledge link --hub hub --json knowledge://status-project/retracted-entry \
+    >"$tmp/retracted-link-json.stdout" 2>"$tmp/retracted-link-json.stderr"
+  retracted_link_json_rc=$?
+  set -e
+  [[ "$retracted_link_json_rc" -ne 0 ]] || fail "link --json accepte l'URI d'une connaissance retiree"
+  [[ ! -s "$tmp/retracted-link-json.stdout" ]] \
+    || fail "link --json ecrit une erreur de retrait sur stdout"
+  jq -e '
+    .error == "knowledge_retracted"
+    and .status == "retracted"
+    and .uri == "knowledge://status-project/retracted-entry"
+  ' "$tmp/retracted-link-json.stderr" >/dev/null \
+    || fail "link --json ne rend pas l'erreur retiree explicite sur stderr"
+
+  set +e
+  bash .ai/scripts/aic.sh knowledge import --hub hub --json knowledge://status-project/retracted-entry \
+    >"$tmp/retracted-import-json.stdout" 2>"$tmp/retracted-import-json.stderr"
+  retracted_import_json_rc=$?
+  set -e
+  [[ "$retracted_import_json_rc" -ne 0 ]] || fail "import --json accepte l'URI d'une connaissance retiree"
+  [[ ! -s "$tmp/retracted-import-json.stdout" ]] \
+    || fail "import --json ecrit une erreur de retrait sur stdout"
+  jq -e '
+    .error == "knowledge_retracted"
+    and .status == "retracted"
+    and .uri == "knowledge://status-project/retracted-entry"
+  ' "$tmp/retracted-import-json.stderr" >/dev/null \
+    || fail "import --json ne rend pas l'erreur retiree explicite sur stderr"
+
+  publish_fixture hub shared-id first-project draft >/dev/null
+  publish_fixture hub shared-id second-project published >/dev/null
+  set +e
+  ambiguous_out="$(bash .ai/scripts/aic.sh knowledge link --hub hub shared-id 2>&1)"
+  ambiguous_rc=$?
+  set -e
+  [[ "$ambiguous_rc" -ne 0 ]] || fail "link accepte encore une reference ambigue"
+  echo "$ambiguous_out" | grep -q "reference ambigue" \
+    || fail "le diagnostic de reference ambigue a change"
 
   set +e
   dup_out="$(bash .ai/scripts/aic.sh knowledge publish \

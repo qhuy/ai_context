@@ -7,6 +7,7 @@ type: feature
 description: "Empêche aic-resume d'afficher une phase périmée lorsque les fiches sont plus récentes que le cache JSON."
 depends_on:
   - core/feature-index-cache
+  - core/feature-intent-retrieval
 touches:
   - .ai/scripts/resume-features.sh
   - template/.ai/scripts/resume-features.sh.jinja
@@ -23,7 +24,7 @@ keywords:
   - resume_hint et step obsolètes
   - rebuild automatique avant lecture
   - fiche plus récente que l'index
-  - feature_docs_newer_than réutilisé
+  - ancien index refusé si reconstruction échoue
 external_refs: {}
 doc:
   level: brief
@@ -39,7 +40,7 @@ progress:
   step: ""
   blockers: []
   resume_hint: "feature clôturée le 2026-08-20"
-  updated: 2026-08-20
+  updated: 2026-10-17
 ---
 
 # Reprise alignée sur la source du feature mesh
@@ -66,7 +67,7 @@ Faire de la fiche Markdown la source réellement autoritaire du tableau de repri
 - Modifier le schéma ou le contenu de `.ai/.feature-index.json`.
 - Changer les buckets, le seuil stale ou le format de sortie de `resume-features`.
 - Centraliser tous les blocs `ensure_index` dans un nouveau helper.
-- Rendre le rebuild strict : le comportement résilient existant est conservé si le builder échoue.
+- Assouplir le refus actuel d’un index périmé : le contrat strict plus récent reste applicable.
 
 ## Invariants
 
@@ -78,19 +79,19 @@ Faire de la fiche Markdown la source réellement autoritaire du tableau de repri
 
 ## Décisions
 
-- Réutiliser `feature_docs_newer_than` au lieu d'introduire un second détecteur de fraîcheur.
+- Réutiliser `feature_index_is_fresh` ; il tient compte du témoin, du jeu de chemins et des dates des fiches.
 - Corriger uniquement le consommateur fautif : le cache et son builder respectaient déjà leur contrat.
-- Garder le `best effort` historique (`|| true`) ; si aucun index exploitable n'existe ensuite, l'erreur explicite existante reste inchangée.
+- La décision initiale de reconstruction tolérante du 2026-08-20 est remplacée depuis le HANDOFF du 2026-08-25 : si un rebuild requis échoue, l’ancien index est refusé. Le contrat courant figure dans `core/feature-intent-retrieval` et dans le journal de cette fiche.
 
 ## Comportement attendu
 
-Quand l'index manque ou qu'au moins une fiche canonique a un mtime plus récent, `resume-features` tente un rebuild avant toute lecture `jq`. Le tableau et la sortie JSON reflètent alors la phase, le step, la date et le `resume_hint` courants de la fiche.
+Quand l’index ou son témoin manque, que le jeu de chemins diffère, ou qu’une fiche canonique est plus récente, `resume-features` reconstruit avant lecture. Si le rebuild échoue ou si le nouveau snapshot reste incohérent, la commande échoue explicitement ; elle ne rend pas une ancienne reprise comme actuelle.
 
 ## Contrats
 
 - Entrées, options, buckets et sortie restent inchangés.
-- La politique de fraîcheur devient : index absent **ou** fiche canonique plus récente ⇒ tentative de rebuild.
-- Le détecteur ignore les worklogs et les index réservés via `feature_docs_newer_than`.
+- Fraîcheur : index et témoin présents, même jeu de chemins canoniques et aucune fiche plus récente que le témoin. Sinon rebuild requis, puis refus si échec ou snapshot incohérent.
+- Le détecteur ignore les worklogs et index réservés selon le contrat canonique du cache.
 
 ## Validation
 
@@ -107,10 +108,17 @@ Quand l'index manque ou qu'au moins une fiche canonique a un mtime plus récent,
 
 ## Cross-refs
 
-- `core/feature-index-cache` fournit le cache et le helper de fraîcheur sans changement de contrat.
+- `core/feature-index-cache` fournit le cache et le helper de fraîcheur.
+- `core/feature-intent-retrieval` décrit la politique courante de refus d’un ancien index.
 - `workflow/conversational-skills` porte historiquement le mode lecture `/aic-resume`; cette correction en isole la garantie de fraîcheur.
 
 ## Historique / décisions
+
+- 2026-10-17 : entretien documentaire W1, mandat autonome. Les paragraphes de
+  décision restés sur le mode tolérant initial sont alignés sur le HANDOFF du
+  2026-08-25 et le code actuel. Aucun changement runtime ni affaiblissement du
+  refus de cache périmé ; les anciennes entrées restent datées dans l’historique.
+
 
 - 2026-08-20 — Bug observé sur le dépôt : la fiche `core/feature-intent-retrieval` était en `review`, tandis que `resume-features` affichait encore `implement` depuis un index présent mais périmé.
 - 2026-08-20 — Ownership corrigé après lecture : le cache est sain et sa fiche exclut ses consommateurs ; le correctif appartient au workflow de reprise.

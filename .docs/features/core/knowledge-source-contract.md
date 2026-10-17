@@ -45,10 +45,10 @@ doc:
     observability: true
 progress:
   phase: done
-  step: "schema, validation frontmatter, index knowledge et miroir template livres"
+  step: ""
   blockers: []
-  resume_hint: "aucune action core immediate ; prochain scope attendu : workflow/knowledge-publish-search-link pour publish/search/link/import"
-  updated: 2026-07-03
+  resume_hint: "Fiche clôturée localement le 2026-10-17 ; conserver les limites et observations documentées, sans publication."
+  updated: 2026-10-17
 ---
 
 # Contrat knowledge source
@@ -120,6 +120,17 @@ copie deja equivalente hors `generated_at`.
 
 ## Contrats
 
+### Destination de l’index (correctif du 2026-10-17)
+
+En `--write`, `index.json` doit être absent ou être un fichier ordinaire.
+Un lien symbolique, même interne ou cassé, et un dossier sont refusés avant
+écriture ; aucun index ne doit être déplacé dans un dossier extérieur. La
+racine du hub elle-même peut être un lien choisi par l’appelant. Le mode JSON
+sur stdout reste une lecture, et l’index régulier inchangé conserve son
+comportement sans réécriture. La garde du générateur complète celle de
+`knowledge publish` ; la commande directe est protégée elle aussi.
+
+
 Fichier knowledge canonique :
 
 ```text
@@ -165,6 +176,11 @@ Sortie index :
 ```
 
 ## Validation
+
+- Appel direct `--write` face à un index lié ou non fichier : code non nul,
+  destination et dossier extérieur intacts ; hub racine lié admis, index normal
+  et absence de réécriture inchangée. Fixtures possédées sous le temporaire.
+
 
 - `check-knowledge.sh` passe sur un hub vide et sur une fiche valide.
 - `check-knowledge.sh` echoue sur champ obligatoire manquant, enum invalide ou
@@ -212,6 +228,10 @@ Sortie index :
 
 ## Risques
 
+- Le contrôle porte sur l’état des chemins observé ; il ne remplace pas un
+  confinement système contre leur remplacement par un acteur concurrent.
+
+
 - Parser YAML maison trop ambitieux : le MVP accepte un frontmatter simple et documente.
 - Survalidation prematuree : les champs metier extensibles restent libres hors enums
   strictement necessaires.
@@ -224,8 +244,12 @@ Sortie index :
 
 ## Historique / décisions
 
+- 2026-10-17 : reprise technique C0 autorisée par le mandat autonome et HANDOFF workflow vers core ; correction bornée dans cette fiche existante. Les réserves de livraison antérieures et les journaux scellés restent conservés. Tests, miroirs et revue Claude avant validation du lot, sans commit/push/PR.
+
 - 2026-07-03 : creation depuis le HANDOFF `product -> core` de
   `product/knowledge-federation`.
 - 2026-07-03 : contrat livre — schema `knowledge.schema.json`, helpers
   `_knowledge.sh`, validation `check-knowledge.sh`, index
   `build-knowledge-index.sh`, miroir template et test unitaire cible.
+
+- 2026-10-17 : correctif local repris et re-clôturé avec suite complète 92/92 et smoke verts ; les métadonnées finales font partie du delta soumis à la revue exacte. Les réserves documentées restent applicables et aucun acte de livraison n’est réalisé.

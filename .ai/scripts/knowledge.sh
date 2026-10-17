@@ -52,7 +52,52 @@ default_hub_root() {
 resolve_hub_root() {
   local hub="$1"
   [[ -d "$hub" ]] || die "hub introuvable: $hub"
-  (cd "$hub" && pwd)
+  (cd "$hub" && pwd -P)
+}
+
+# Politique d'écriture : le hub racine peut être un lien, déjà canonisé par
+# resolve_hub_root. Sous cette racine, les destinations mutables doivent être
+# des chemins réels : aucun lien symbolique n'est suivi, même s'il reste dans le
+# hub. Ce contrôle décrit l'état observé ; il ne protège pas d'un processus
+# concurrent qui remplacerait un chemin après la vérification.
+guard_publish_destinations() {
+  local hub_root="$1"
+  local source_project="$2"
+  local knowledge_id="$3"
+  local hub_prefix="${hub_root%/}/"
+  local knowledge_dir="${hub_prefix}knowledge"
+  local source_dir="$knowledge_dir/$source_project"
+  local target="$source_dir/$knowledge_id.md"
+  local index_file="${hub_prefix}index.json"
+  local physical
+
+  [[ ! -L "$knowledge_dir" ]] || die "destination knowledge/ refusee: lien symbolique"
+  if [[ -e "$knowledge_dir" ]]; then
+    [[ -d "$knowledge_dir" ]] || die "destination knowledge/ invalide: dossier attendu"
+    physical="$(cd "$knowledge_dir" && pwd -P)"
+    [[ "$physical" == "$hub_root" || "$physical" == "$hub_prefix"* ]] \
+      || die "destination knowledge/ hors du hub canonique"
+  fi
+
+  [[ ! -L "$source_dir" ]] || die "destination source refusee: lien symbolique ($source_project)"
+  if [[ -e "$source_dir" ]]; then
+    [[ -d "$source_dir" ]] || die "destination source invalide: dossier attendu ($source_project)"
+    physical="$(cd "$source_dir" && pwd -P)"
+    [[ "$physical" == "$hub_root" || "$physical" == "$hub_prefix"* ]] \
+      || die "destination source hors du hub canonique: $source_project"
+  fi
+
+  if [[ -e "$target" || -L "$target" ]]; then
+    if [[ -f "$target" && ! -L "$target" ]]; then
+      die "la connaissance existe deja: ${target#"$hub_prefix"}"
+    fi
+    die "destination de connaissance refusee: lien ou dossier existant (${target#"$hub_prefix"})"
+  fi
+
+  [[ ! -L "$index_file" ]] || die "destination index.json refusee: lien symbolique"
+  if [[ -e "$index_file" && ! -f "$index_file" ]]; then
+    die "destination index.json invalide: fichier attendu"
+  fi
 }
 
 yaml_quote() {
@@ -105,7 +150,8 @@ entry_matches_json() {
 require_entry_json() {
   local hub_root="$1"
   local ref="$2"
-  local matches count
+  local json="${3:-0}"
+  local matches count entry status uri
   matches="$(entry_matches_json "$hub_root" "$ref")"
   count="$(printf '%s\n' "$matches" | jq 'length')"
   if [[ "$count" -eq 0 ]]; then
@@ -115,7 +161,18 @@ require_entry_json() {
     printf '%s\n' "$matches" | jq -r '.[] | "- " + .uri' >&2
     die "reference ambigue: $ref"
   fi
-  printf '%s\n' "$matches" | jq '.[0]'
+  entry="$(printf '%s\n' "$matches" | jq '.[0]')"
+  status="$(printf '%s\n' "$entry" | jq -r '.status')"
+  if [[ "$status" == "retracted" ]]; then
+    uri="$(printf '%s\n' "$entry" | jq -r '.uri')"
+    if [[ "$json" -eq 1 ]]; then
+      jq -nc --arg uri "$uri" '{error: "knowledge_retracted", status: "retracted", uri: $uri}' >&2
+    else
+      echo "knowledge: connaissance retiree: $uri" >&2
+    fi
+    return 1
+  fi
+  printf '%s\n' "$entry"
 }
 
 run_search() {
@@ -148,6 +205,7 @@ run_search() {
   results="$(printf '%s\n' "$index" | jq --arg q "$query" '
     [
       .knowledge[]
+      | select(.status != "retracted")
       | select(
           ([.id, .uri, .type, .title, .summary, .source_project, .owner, .status] | map(. // "") | join(" ") | ascii_downcase)
           | contains($q)
@@ -207,7 +265,7 @@ validate_candidate_file() (
 )
 
 run_publish() (
-  local hub apply candidate target
+  local hub hub_prefix apply candidate target
   hub="$(default_hub_root)"
   apply=0
   publish_id=""
@@ -271,29 +329,37 @@ HELP
   done
   [[ -n "$publish_source_refs" ]] || die "publish requiert au moins un --source-ref"
   [[ -n "$publish_usable_by" ]] || die "publish requiert au moins un --usable-by"
+  [[ "$publish_id" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+    || die "id='$publish_id' invalide (kebab-case attendu)"
+  [[ "$publish_source_project" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+    || die "source_project='$publish_source_project' invalide (kebab-case attendu)"
 
   hub="$(resolve_hub_root "$hub")"
+  hub_prefix="${hub%/}/"
+  target="${hub_prefix}knowledge/$publish_source_project/$publish_id.md"
+  if [[ "$apply" -eq 1 ]]; then
+    guard_publish_destinations "$hub" "$publish_source_project" "$publish_id"
+  fi
   candidate="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-candidate.XXXXXX")"
   trap 'rm -f "$candidate"' EXIT
   emit_candidate_markdown > "$candidate"
   validate_candidate_file "$candidate" || die "candidate invalide"
 
-  target="$hub/knowledge/$publish_source_project/$publish_id.md"
   if [[ "$apply" -eq 0 ]]; then
     echo "Mode: dry-run (ajoute --apply pour ecrire)"
-    echo "Path: ${target#$hub/}"
+    echo "Path: ${target#"$hub_prefix"}"
     echo
     sed -n '1,220p' "$candidate"
     return 0
   fi
 
   bash "$script_dir/check-knowledge.sh" "$hub" >/dev/null || die "hub existant invalide"
-  [[ ! -e "$target" ]] || die "la connaissance existe deja: ${target#$hub/}"
+  guard_publish_destinations "$hub" "$publish_source_project" "$publish_id"
   mkdir -p "$(dirname "$target")"
   mv "$candidate" "$target"
-  echo "knowledge ecrite: ${target#$hub/}"
-  bash "$script_dir/check-knowledge.sh" "$hub"
+  echo "knowledge ecrite: ${target#"$hub_prefix"}"
   bash "$script_dir/build-knowledge-index.sh" --write "$hub"
+  bash "$script_dir/check-knowledge.sh" "$hub"
 )
 
 feature_path_for_ref() {
@@ -327,7 +393,7 @@ run_link() {
   done
   [[ -n "$ref" ]] || die "link requiert une reference knowledge"
   hub="$(resolve_hub_root "$hub")"
-  entry="$(require_entry_json "$hub" "$ref")"
+  entry="$(require_entry_json "$hub" "$ref" "$json")"
   uri="$(printf '%s\n' "$entry" | jq -r '.uri')"
   feature_path=""
   if [[ -n "$feature" ]]; then
@@ -372,7 +438,7 @@ run_import() {
   done
   [[ -n "$ref" ]] || die "import requiert une reference knowledge"
   hub="$(resolve_hub_root "$hub")"
-  entry="$(require_entry_json "$hub" "$ref")"
+  entry="$(require_entry_json "$hub" "$ref" "$json")"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$entry"
     return 0

@@ -17,6 +17,12 @@
   `.github/workflows/review-evidence.yml`, sans filtre de chemins, qui vérifie la preuve de revue de chaque PR en mode
   intervalle ; généré seulement pour `vcs_provider: git` avec CI active (`enable_ci_guard` ou `adoption_mode: strict`).
 
+### Sécurité
+
+- **Publication de connaissances confinée** (`workflow/knowledge-publish-search-link`) : identifiants kebab-case exigés,
+  liens symboliques refusés pour les destinations d'écriture et `index.json` ; une connaissance retirée n'est plus
+  proposée par la recherche, le lien ni l'import (elle reste visible pour `freshness`).
+
 ## [1.14.0] — 2026-10-15
 
 > **MINOR.** L'auto-progression ne fait plus passer une fiche de `spec` à `implement` sur un commit de documentation
