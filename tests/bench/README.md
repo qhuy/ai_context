@@ -8,6 +8,14 @@ et sans `ai_context`, y compris les résultats négatifs. Protocole complet : [.
 
 ## Pilote renforcé
 
+Le [rapport du 17 octobre 2026](../../docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md)
+restitue les 48 cellules réelles terminées et vérifiées localement (journaux bruts hors Git) : aucun gain démontré sur
+ces exercices, avec 22 réussites sur 24 avec AI Context et 24 sur 24 sans.
+
+Sur macOS, le runner et ses phases exigent Python 3.10 ou supérieur pour
+partager la même horloge entre processus ; voir les
+[préconditions du pilote](../../docs/benchmarks/PILOT.md#préparer-le-plan-sans-appel-dagent).
+
 Le [pilote de 48 cellules](../../docs/benchmarks/PILOT.md) prépare quatre scénarios
 à information égale : décision ancienne reformulée, régression, connaissance
 périmée et modification dans un périmètre défini. Ses fixtures servent à valider

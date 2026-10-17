@@ -10,6 +10,12 @@ if ! python3 -c 'import os, sys; sys.exit(0 if hasattr(os, "killpg") else 1)'; t
   echo "SKIP test-bench-evidence: groupes POSIX requis ; utiliser Linux/macOS/WSL"
   exit 0
 fi
+# Le runner refuse macOS avec Python < 3.10 (budget partagé) : la suite n'a
+# alors rien à prouver sur les autres refus, elle s'annonce sautée.
+if ! python3 -c 'import sys; sys.exit(1 if sys.platform == "darwin" and sys.version_info < (3, 10) else 0)'; then
+  echo "SKIP test-bench-evidence: macOS requiert Python 3.10 ou supérieur dans PATH"
+  exit 0
+fi
 
 cd "$(dirname "$0")/../.."
 runner="$PWD/tests/bench/run-bench.sh"
@@ -65,7 +71,31 @@ PATH="$tmp/no-posix:$PATH" run_fixture no-posix "$tmp/bin/agent-ok" >/dev/null 2
 [[ "$rc" -eq 1 ]]
 [[ ! -e "$tmp/runs/no-posix" ]]
 
-run_fixture complete "$tmp/bin/agent-ok" >/dev/null
+# Simuler seulement la sonde de version ; les autres commandes utilisent
+# l'interpréteur réel. Le refus doit précéder réservation et appel d'agent.
+real_bench_python="$(command -v python3)"
+mkdir -p "$tmp/python-version"
+cat > "$tmp/python-version/python3" <<'PYTHON_WRAPPER'
+#!/bin/bash
+if [[ "${1:-}" == -c && "${2:-}" == *sys.version_info* ]]; then
+  exec "$BENCH_TEST_PYTHON" -c 'import os, sys; sys.platform = "darwin"; sys.version_info = tuple(map(int, os.environ["BENCH_TEST_VERSION"].split("."))); exec(sys.argv[1])' "$2"
+fi
+exec "$BENCH_TEST_PYTHON" "$@"
+PYTHON_WRAPPER
+chmod +x "$tmp/python-version/python3"
+printf '%s\n' '#!/bin/bash' 'touch "$BENCH_TEST_AGENT_MARKER"' > "$tmp/bin/agent-mark"
+chmod +x "$tmp/bin/agent-mark"
+rc=0
+BENCH_TEST_PYTHON="$real_bench_python" BENCH_TEST_VERSION=3.9.6 \
+  BENCH_TEST_AGENT_MARKER="$tmp/version-agent-called" PATH="$tmp/python-version:$PATH" \
+  run_fixture macos-old-python "$tmp/bin/agent-mark" >"$tmp/version-refusal.log" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]]
+[[ ! -e "$tmp/runs/macos-old-python" && ! -e "$tmp/version-agent-called" ]]
+grep -q 'macOS requiert Python 3.10' "$tmp/version-refusal.log"
+
+# La même sonde autorise Python 3.10 ; la fixture complète passe ensuite.
+BENCH_TEST_PYTHON="$real_bench_python" BENCH_TEST_VERSION=3.10.0 \
+  PATH="$tmp/python-version:$PATH" run_fixture complete "$tmp/bin/agent-ok" >/dev/null
 bundle="$tmp/runs/complete"
 python3 "$evidence" verify "$bundle" >/dev/null
 grep -q '"status": "complete"' "$bundle/manifest.json"
@@ -247,7 +277,7 @@ cp "$tmp/check.before-mutation.saved" "$apply_check"
 # Le délai de préparation arrête aussi un descendant ignorant TERM. Les sleeps
 # restent finis pour que la reproduction ancienne ne bloque pas les tests.
 printf '%s\n' '#!/bin/bash' \
-  '( trap "" TERM; echo "$BASHPID" > "$PREP_CHILD_PID"; sleep 5; printf "late\n" ) &' \
+  '( trap "" TERM; python3 -c "import os; print(os.getppid())" > "$PREP_CHILD_PID"; sleep 5; printf "late\n" ) &' \
   'sleep 5' > "$tmp/tasks/case/prepare.sh"
 chmod +x "$tmp/tasks/case/prepare.sh"
 rc=0

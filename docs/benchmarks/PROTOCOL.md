@@ -7,9 +7,11 @@
 ## Évaluation renforcée (16 octobre 2026)
 
 Le [pilote de 48 cellules](PILOT.md) ajoute quatre cas portables et une préparation
-à information équivalente. Il est distinct des résultats historiques et n'a pas
-encore été exécuté avec un modèle. Ses tests locaux ne sont pas des résultats
-comparatifs d'agents.
+à information équivalente. La [campagne du 17 octobre](reports/2026-10-17-ai-context-hermes-audit.md)
+est complète et vérifiée localement (journaux bruts hors Git) : 22 réussites sur 24 avec AI Context, contre 24 sur 24
+sans. Elle reste distincte des résultats historiques. Ses tests locaux simulés
+ne sont pas des résultats comparatifs d'agents ; les 48 cellules réelles le sont,
+dans les limites de ces exercices synthétiques et du profil d'exécution retenu.
 
 Deux questions doivent rester séparées : récupération avec les mêmes faits dans
 les deux conditions, et bénéfice système de la conservation d'informations dans

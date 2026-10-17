@@ -548,6 +548,10 @@ fi
 # avant scellement. Windows natif doit utiliser un environnement POSIX (ex. WSL).
 python3 -c 'import os, sys; sys.exit(0 if hasattr(os, "killpg") else 1)' \
   || { ko "exécution requiert les groupes de processus POSIX (Linux/macOS/WSL)"; exit 1; }
+# Le budget partagé compare time.monotonic() entre processus ; sur macOS,
+# cette origine n'est commune que depuis Python 3.10.
+python3 -c 'import sys; sys.exit(1 if sys.platform == "darwin" and sys.version_info < (3, 10) else 0)' \
+  || { ko "macOS requiert Python 3.10 ou supérieur pour le budget partagé"; exit 1; }
 [[ -n "${AGENT_CMD:-}" ]]   || { ko "AGENT_CMD requis pour un run réel"; }
 [[ -n "${BENCH_REPOS:-}" ]] || { ko "BENCH_REPOS requis pour un run réel"; }
 [[ "$fail" -eq 0 ]] || { echo "❌ run impossible (config incomplète) — voir --self-check"; exit 1; }

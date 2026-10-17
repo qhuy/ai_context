@@ -5,6 +5,12 @@ Il ne mesure aucun gain tant que les agents réels n'ont pas été exécutés et
 preuves contrôlées. Les tests locaux utilisent un agent simulé et ne sont jamais
 publiés comme résultats d'efficacité.
 
+La [campagne réelle du 17 octobre 2026](reports/2026-10-17-ai-context-hermes-audit.md)
+est terminée et ses 48 cellules sont vérifiées localement (journaux bruts hors Git). Elle donne 22 réussites sur 24
+avec AI Context et 24 sur 24 sans, sur ces exercices synthétiques. Le rapport
+conserve les échecs, les coûts observés et les limites ; il n'établit aucun gain
+général ni comparaison exécutée avec Hermes.
+
 ## Question et portée
 
 Le pilote vérifie si le contexte de projet aide à retrouver une connaissance
@@ -49,9 +55,22 @@ compte système ; les chemins privés ne sont pas un sandbox.
 Le runner réel requiert un environnement POSIX disposant des groupes de processus
 Python (`os.killpg`) et de Bash, par exemple Linux, macOS ou WSL. Windows natif
 est refusé avant appel agent ; la suite d'intégration correspondante y annonce
-explicitement SKIP. La validation de ce lot a été exécutée sous Linux uniquement.
+explicitement SKIP. Le lot initial a été validé sous Linux ; le 17 octobre,
+la suite locale et la campagne réelle ont aussi tourné sur macOS avec Python 3.12.14.
 La préparation du plan et la vérification d'un bundle restent des opérations
 Python sans appel de modèle.
+
+Sur macOS, utiliser **Python 3.10 ou supérieur** pour le runner et ses phases.
+Le contrôle préalable refuse désormais une version plus ancienne avant
+réservation de campagne et avant appel d'agent.
+L'échéance partagée utilise `time.monotonic()` entre plusieurs processus ;
+son origine n'est commune à tous les processus macOS que depuis Python 3.10
+([documentation Python](https://docs.python.org/3/library/time.html#time.monotonic)).
+Le Python système 3.9.6 du Mac inspecté le 17 octobre laisse ainsi passer les
+deux phases de la sonde du budget partagé. Sélectionner l'interpréteur compatible
+dans `PATH` avant les tests et la campagne, pas seulement pour le préparateur.
+La [préparation locale du 17 octobre](preparations/2026-10-17-local.md) consigne
+les chemins, versions, copies propres et conditions d'isolation relevés.
 
 Depuis la racine du dépôt :
 
@@ -173,7 +192,9 @@ hors périmètre, modification du contrat, droit d'exécution changé et effet d
 lors d'un import. Les processus retardés ou bloqués, les dépassements du budget
 partagé et les entrées archivées incohérentes ont des tests de non-régression.
 Les suites pilote et preuve signalent `SKIP` sans groupes POSIX (Windows natif) ;
-elles s'exécutent sous Linux/macOS/WSL, avec validation locale Linux seulement.
+elles s'exécutent sous Linux/macOS/WSL. La préparation initiale a été validée
+sous Linux ; les suites et la campagne réelle ont ensuite été exécutées
+sous macOS le 17 octobre 2026. WSL n'a pas été exécuté dans cette campagne.
 Ils comparent les octets des faits et du code entre conditions. Le simulateur
 d'agent de `test_pilot.py` est réservé aux tests de plomberie ; il connaît les
 réponses et ne produit aucune preuve d'efficacité d'un modèle.
