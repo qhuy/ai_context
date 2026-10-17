@@ -132,3 +132,4 @@ Inclus : contrat frontmatter, structure documentaire, dépendances cross-scope, 
 ### 2026-09-17 — Capacités techniques
 
 Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse.
+- 2026-10-17 (porteur `quality/cycle-detection`) : `check-features.sh` échoue avec un message explicite (« détection des cycles impossible ») si `jq` échoue pendant la détection des cycles, au lieu d'un arrêt silencieux ; contrat de cette fiche inchangé.
