@@ -366,6 +366,8 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   intentionnelle pour le reste. Avec `--focus=<scope>` ou `AI_CONTEXT_FOCUS=<scope>`, les titres
   détaillés sont affichés sur la sélection focalisée.
 
+- Séparateur de fin d'options (2026-10-17) : `features-search.sh [--json] [--limit N] [--status a,b] [--] <mots…>`. Après `--`, chaque argument appartient à la requête, y compris ceux qui commencent par `--` ; avant `--`, une option inconnue reste refusée.
+
 ## Invariants
 
 - Dans le moteur de métadonnées `features-search.sh`, l'index reste la seule source : aucune
@@ -426,6 +428,8 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
 - La route `aic search` reste classée `interne` et non contractuelle jusqu'à mesure du rappel sur un
   corpus consommateur. Le point d'entrée prescrit et stable pendant l'expérimentation est le script
   `bash .ai/scripts/features-search.sh <mots>`.
+
+- `--` : fin des options ; codes de sortie inchangés : 0 si au moins une fiche correspond, 1 si aucune, 2 sur option inconnue ou requête vide.
 
 ## Décisions
 
@@ -532,6 +536,8 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
 - Fixture reminder `32 back / 57 front / 4 product / 7 security` : `20` fiches affichées, réparties
   en `6 / 5 / 4 / 5`, pour `1575` caractères en mode global. Le focus détaillé reste séparé.
 
+- `tests/unit/test-features-search.sh` couvre `-- --committed-only`, une requête après `--` combinée à `--json` et `--limit`, et le refus d'une option inconnue sans `--`.
+
 ## Déploiement / rollback
 
 - **Déploiement consommateur** : après publication seulement, appliquer
@@ -607,3 +613,4 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   normalisées dans `docs-search.sh` (un `docs_root` préfixé `./` laissait fuir le corps des fiches
   au second étage), bornes comptées en points de code quelle que soit la locale, `--help` complet.
   Contrat JSON, codes retour et configuration inchangés.
+- 2026-10-17 (lot C0, reprise par Claude du travail Codex) : `features-search.sh` accepte `--` pour une requête qui commence par `--` (trois mots-clés de procédure étaient refusés comme options inconnues, audit fonctionnel du 17 octobre) ; les consignes et le rappel l'emploient.

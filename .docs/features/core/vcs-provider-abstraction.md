@@ -128,9 +128,13 @@ Permettre a un projet sous TFVC d'utiliser les fiches feature, la freshness docu
 - Garder `tf` résolu par le `PATH` standard ; documenter l'ajout de
   `~/.local/bin` dans l'environnement des hooks/CI et diagnostiquer son absence.
 
+- 2026-10-17 — insensibilité à la casse des chemins Windows, recherche de réutilisation (`.ai/rules/utility-reuse.md`). Requêtes : `features-search.sh` « chemin Windows casse », « relativiser chemin TFVC » ; code : `rg -n 'nocasematch|_vcs_relativize_path|_vcs_normalize_path' .ai/scripts`. Candidats : `_vcs_normalize_path` et `_vcs_relativize_path` (`.ai/scripts/_vcs.sh`), seuls points de relativisation du fournisseur VCS. Recherche documentaire : `docs-search.sh --json --stage features --term nocasematch` sans résultat utile. Choix : **étendre** `_vcs_relativize_path` lui-même, sans nouvel utilitaire : la comparaison est faite en ligne dans un sous-shell qui borne `nocasematch` ; aucune capacité commune ne compare des chemins sans tenir compte de la casse, et un seul appelant en a besoin.
+
 ## Comportement attendu
 
 Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC peut lancer les checks `aic`, freshness et review depuis la racine du workspace ; les fichiers pending changes remplacent le staged index Git. Les sorties TEE `[machine] /chemin` et `[machine] C:\chemin` sont relativisées sous la racine, tandis qu'un échec du client bloque la freshness, `review-delta` et `pr-report` au lieu d'annoncer zéro pending change.
+
+- Relativisation des chemins (`_vcs_relativize_path`, depuis le 2026-10-17) : les séparateurs `\` deviennent `/` et les séparateurs répétés sont réduits, sauf le double séparateur initial d'un chemin réseau UNC (`//serveur/partage/…`). La racine sert de préfixe terminé par un seul séparateur, qu'elle soit saisie avec ou sans séparateur final, réduite à un lecteur (`C:/`) ou à `/`. Lecteurs Windows et chemins UNC : comparaison insensible à la casse ; chemins POSIX : sensible à la casse. Le préfixe se termine par un séparateur, donc `Repo` ne couvre pas `Repo2`. Le suffixe rendu conserve sa casse d'origine ; un chemin hors racine est rendu tel quel (normalisé).
 
 ## Contrats
 
@@ -142,6 +146,8 @@ Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC pe
 - `vcs_staged_paths` retourne l'index Git pour `git`, et les pending changes pour `tfvc`.
 - `vcs_diff_paths BASE HEAD` retourne les chemins changes entre deux refs quand le provider le supporte.
 - `vcs_has_staging_area` vaut vrai uniquement pour les providers avec index distinct.
+
+- `_vcs_relativize_path <racine> <chemin>` : chemin relatif à la racine si le chemin est dessous (règles ci-dessus), sinon le chemin normalisé inchangé ; jamais un chemin absolu pour un fichier situé sous la racine.
 
 ## Validation
 
@@ -155,6 +161,8 @@ Un utilisateur Git ne voit pas de changement de commande. Un utilisateur TFVC pe
 - `check-feature-freshness --worktree --strict` fonctionne via le provider commun.
 - `doctor` signale correctement Git, TFVC ou absence de VCS.
 - Smoke test complet sans regression.
+
+- `tests/unit/test-vcs-provider.sh` : casse différente sur lecteur Windows, Unicode, `Repo`/`Repo2`, racine terminée par un séparateur, racine de lecteur, chemins UNC (dessous et voisin), chemin POSIX de casse différente laissé absolu ; `test-tfvc-e2e.sh`.
 
 ## Droits / accès
 
@@ -226,3 +234,6 @@ Aucune dependance feature declaree.
 - 2026-09-11 (HANDOFF quality → core, fix `quality/doc-freshness` — cascade sans coverer exact) : `check-feature-freshness.sh` (+ miroir) touché uniquement par un commentaire corrigé sur `blocking_coverers` et un message d'erreur `--strict` rendu prescriptif. Aucun changement à l'abstraction VCS ni au provider TFVC/Git ; entrée de fraîcheur au strict nécessaire (tie exact de rang avec `quality/doc-freshness` et `quality/read-only-checks-contract` sur ce fichier).
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : le workflow d'avertissement `review-evidence.yml` n'est généré que pour git, le mode intervalle de la preuve de revue n'existant pas en TFVC ; abstraction VCS inchangée.
 - 2026-10-17 (lot Q0, porteur `quality/review-evidence-gate`) : tests de cette fiche rendus sûrs — arrêt immédiat si le dossier temporaire ne peut pas être créé, aucune écriture dans le dossier courant ; comportement testé inchangé.
+- 2026-10-17 (lot C0, reprise par Claude du travail Codex) : `_vcs.sh` compare les chemins Windows sans tenir compte de la casse (racine `C:\Work\Repo`, chemin `c:\work\repo\…`), y compris en Unicode ; avant, un chemin TFVC de casse différente restait absolu et aucun `touches:` ne le reconnaissait (contrôle de fraîcheur contourné sans bruit). Le slash ajouté protège `Repo` de `Repo2`. Cas couverts par `test-vcs-provider.sh`.
+- 2026-10-17 (lot C0, deuxième revue) : une racine terminée par un séparateur (`C:\\Work\\Repo\\`, `/a/b/`) ou une racine de lecteur (`C:\\`) empêchait la relativisation (défaut antérieur au lot) ; comparaison désormais faite sur un préfixe terminé par un seul séparateur, trois cas ajoutés au test.
+- 2026-10-17 (lot C0, quatrième revue) : chemins réseau Windows (UNC, `\\Serveur\Partage\…`) conservés lors de la normalisation et comparés sans tenir compte de la casse, avec la même frontière de dossier ; deux cas ajoutés au test.

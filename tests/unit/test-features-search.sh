@@ -25,7 +25,8 @@ trap 'rm -rf "$tmp"' EXIT
 fail() { echo "✗ $*" >&2; exit 1; }
 
 mkdir -p "$tmp/.ai/scripts" "$tmp/.ai/schema" "$tmp/.docs/features/back" "$tmp/.docs/features/core" \
-  "$tmp/src/legacy" "$tmp/src/crypto" "$tmp/src/ui" "$tmp/src/noise" "$tmp/src/bad" "$tmp/src/empty"
+  "$tmp/src/legacy" "$tmp/src/crypto" "$tmp/src/ui" "$tmp/src/noise" "$tmp/src/bad" "$tmp/src/empty" \
+  "$tmp/src/dash"
 for s in features-search.sh build-feature-index.sh check-features.sh _lib.sh; do
   cp "$repo_root/.ai/scripts/$s" "$tmp/.ai/scripts/$s"
 done
@@ -145,6 +146,25 @@ touches:
 # Décision de vocabulaire à prendre
 MD
 
+cat > "$tmp/.docs/features/core/dash-query.md" <<'MD'
+---
+id: dash-query
+scope: core
+title: Requêtes ressemblant à des options
+keywords:
+  - --no-write preview
+  - --committed-only records
+  - --include-docs path
+status: done
+type: feature
+depends_on: []
+touches:
+  - src/dash/**
+---
+
+# Requêtes ressemblant à des options
+MD
+
 # 9 — le starter rend la décision visible ; le checker porte le nudge.
 for feature_template in \
   "$repo_root/.docs/FEATURE_TEMPLATE.md" \
@@ -237,6 +257,42 @@ done
     && fail "--status active : la fiche done ne devrait pas matcher"
   bash .ai/scripts/features-search.sh --json --limit 1 "billet chiffrement" \
     | jq -e 'length == 1' >/dev/null || fail "--limit 1 : plus d'un résultat renvoyé"
+
+  # Le séparateur standard permet une intention qui commence comme une option.
+  # Les vraies options restent reconnues avant `--`, puis tous les mots suivants
+  # appartiennent à la requête, y compris `--help` et `--status`.
+  bash .ai/scripts/features-search.sh --json --limit 1 --status "done" -- --no-write preview \
+    | jq -e 'length == 1 and .[0].id == "dash-query"' >/dev/null \
+    || fail "séparateur -- : requête --no-write non retrouvée"
+  bash .ai/scripts/features-search.sh --json -- --committed-only records \
+    | jq -e 'length == 1 and .[0].id == "dash-query"' >/dev/null \
+    || fail "séparateur -- : requête --committed-only non retrouvée"
+  bash .ai/scripts/features-search.sh --json -- --include-docs path \
+    | jq -e 'length == 1 and .[0].id == "dash-query"' >/dev/null \
+    || fail "séparateur -- : requête --include-docs non retrouvée"
+
+  set +e
+  bash .ai/scripts/features-search.sh --json -- --help > "$tmp/query-help.out" 2> "$tmp/query-help.err"
+  query_help_rc=$?
+  set -e
+  [[ "$query_help_rc" -eq 1 && "$(cat "$tmp/query-help.out")" == "[]" && ! -s "$tmp/query-help.err" ]] \
+    || fail "après --, --help doit rester un mot de requête"
+
+  for unknown_option in --no-write --committed-only --include-docs; do
+    set +e
+    bash .ai/scripts/features-search.sh --json "$unknown_option" preview \
+      > "$tmp/unknown.out" 2> "$tmp/unknown.err"
+    unknown_rc=$?
+    set -e
+    [[ "$unknown_rc" -eq 2 ]] || fail "$unknown_option avant -- : code 2 attendu"
+    grep -q "Argument inconnu : $unknown_option" "$tmp/unknown.err" \
+      || fail "$unknown_option avant -- : diagnostic d'option inconnue absent"
+  done
+
+  help_out="$(bash .ai/scripts/features-search.sh --help)" \
+    || fail "--help avant le séparateur doit sortir en 0"
+  printf '%s\n' "$help_out" | grep -q '\[--\]' \
+    || fail "l'aide n'annonce pas le séparateur --"
 
   # 6 — title/keywords indexés aussi sans yq (parseur fallback awk).
   # Masquer yq par surcharge de `command -v` (même technique que

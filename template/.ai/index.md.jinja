@@ -93,7 +93,7 @@ Le périmètre d'édition ne limite pas la recherche de réutilisation.
 ## On Demand
 
 - Feature docs : charger seulement si l'intent ou les paths matchent une feature. Deux points d'entrée, jamais de listing de dossiers ni de `rg` à l'aveugle sur les fiches :
-  - par intention, quand le sujet est formulé en mots et qu'aucun chemin n'est connu : `bash .ai/scripts/features-search.sh <mots>` ;
+  - par intention, quand le sujet est formulé en mots et qu'aucun chemin n'est connu : `bash .ai/scripts/features-search.sh -- <mots>` ;
   - par chemin, dès qu'un fichier est identifié : `bash .ai/scripts/features-for-path.sh <path> --with-docs`.
 - Avant d'investiguer un sujet susceptible d'être déjà documenté (diagnostic, cadrage, revue, question métier), lancer la recherche Feature Mesh par intention : les fiches `done` portent la connaissance capitalisée et sont masquées de l'inventaire pre-turn. Un JSON vide valide signifie « aucun candidat par métadonnées » ; une erreur technique de recherche ne prouve rien sur la documentation disponible.
 - Si les candidats sont absents ou ne suffisent pas, chercher les termes précis dans le corps des fiches avec `bash .ai/scripts/docs-search.sh --json --stage features --term <terme>`, puis seulement dans le reste des racines documentaires configurées avec `--stage other-docs`. Le script parcourt explicitement les dossiers cachés configurés ; ne pas remplacer ce repli par un `rg` non borné depuis la racine.

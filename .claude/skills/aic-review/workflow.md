@@ -27,10 +27,13 @@ une revue applicative métier quand le delta touche du code produit.
    sans historique ; il est marqué « revue non croisée ».
    - `ADVERSE_REVIEW: ok` : lire la revue dans le fichier `out`, puis vérifier
      chaque constat contre le code avant de l'endosser. Le verdict reste celui
-     de cette session. Si la ligne porte `integrite=modifiee`, signaler à
-     l'utilisateur que le dépôt a changé pendant la revue.
+     de cette session.
    - `ADVERSE_REVIEW: fallback` : aucune revue exploitable ; ne jamais rendre
      `go` depuis une sortie vide, tronquée ou en erreur.
+   Sur toute ligne `ok` ou `fallback`, si `integrite=modifiee` ou
+   `integrite=inconnue`, prévenir l’utilisateur du changement observé ou du
+   relevé incomplet, puis vérifier l’état du dépôt avant d’agir. Un relevé
+   inconnu ne vaut jamais une intégrité intacte.
    Pour que la revue vaille preuve auprès d'`aic-ship`, la déposer dans le
    dossier de la fiche : créer `.docs/features/<scope>/<id>/review/` puis
    ajouter `--out=.docs/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 premiers
