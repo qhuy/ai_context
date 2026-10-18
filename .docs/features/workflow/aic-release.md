@@ -11,6 +11,7 @@ touches:
   - .ai/scripts/aic-release.sh
   - .ai/scripts/aic-fleet-status.sh
   - tests/unit/test-aic-fleet-status.sh
+  - tests/unit/test-aic-release-fleet-cmd.sh
   - copier.yml
 touches_shared:
   - .ai/scripts/dogfood-runtime-lib.sh
@@ -62,8 +63,8 @@ Trois livrables couplés : les deux premiers issus du même item de pilotage (P1
    consommateur qui traverse cette borne de version via `copier update`.
 3. `.ai/scripts/aic-fleet-status.sh` — état du parc, source-only et en lecture
    seule : version d'AI Context installée dans chaque projet du mainteneur, écart
-   avec la dernière version publiée et commande de mise à jour quand elle est sûre ;
-   appelé en fin d'`aic-release.sh`.
+   avec la version visée et commande de mise à jour quand elle est sûre ;
+   lancé après la publication, `aic-release.sh` n'affichant que la commande à exécuter.
 
 ## Objectif
 
@@ -90,8 +91,8 @@ publication (branches principales en v1.13.0, v1.11.0 et v1.7.0 pour v1.14.0).
 - Correction du bug `--data agents=codex` dans `RELEASE.md` §2 lui-même.
 - Une entrée `_migrations` dans `copier.yml`, `version: v0.14.0`, stage `after`
   (défaut), commande `bash .ai/scripts/aic.sh migrate plan || true`.
-- `aic-fleet-status.sh` (état du parc) et son appel informatif, section 8
-  d'`aic-release.sh` ; test `tests/unit/test-aic-fleet-status.sh`.
+- `aic-fleet-status.sh` (état du parc) et la commande post-publication affichée en
+  section 8 d'`aic-release.sh`, sans exécution avant le tag ; test `tests/unit/test-aic-fleet-status.sh`.
 
 ### Hors périmètre
 
@@ -153,6 +154,7 @@ et les fiches d'origine de chaque migrateur.
   Copier, via une porte dérobée, le droit d'écriture silencieuse que
   `migration-orchestrator` interdit explicitement dans son Objectif.
 - **État du parc — réutiliser, étendre ou créer** (2026-10-18, `.ai/rules/utility-reuse.md`). Capacités : lire une clé de premier niveau de `.copier-answers.yml` depuis un **contenu** obtenu par `git show` (jamais depuis le disque, pour rester sans écriture) ; choisir la branche principale distante d'un dépôt tiers. Recherches : `features-search.sh` (« version installée », « copier update », « mise à jour », « version copier réponses ») ; recherche ciblée dans la racine `aic-shell` (`.ai/project/utility-roots.json` : `.ai/scripts`) sur `_commit`, `copier-answers`, `yaml`, `origin/HEAD`, `symbolic-ref`. Candidats examinés : `_read_yaml_scalar` (`.ai/scripts/_lib.sh:1432`, clé sous une section, entrée fichier), `feature_frontmatter_scalar` (`_lib.sh:741`, entête `---` de fiche), `project_config_scalar` (`_lib.sh:1505`, `config.yml`), `yaml_scalar` (`.ai/scripts/aic.sh:145`, privé à `aic.sh`, entrée fichier : l'utiliser imposerait un fichier temporaire, contraire au contrat), détection de branche de `check-baseline-regression.sh:94` (boucle en ligne pour le dépôt courant, qui accepte aussi les branches locales : autre besoin). Choix : **créer** deux fonctions locales au script (`yaml_field`, `read_branch`), sans fiche de capacité, car l'outil est source-only et aucun candidat n'accepte un contenu ni ne vise un dépôt tiers ; extraction vers `_vcs.sh` à envisager au troisième usage de la détection de branche. **Écart arbitré** (revue Codex 4) : `.ai/rules/utility-reuse.md` demande une fiche de capacité `type: contract` même pour une fonction privée ; non créée ici, car l'outil est source-only, non distribué, et les deux fonctions font quelques lignes : une fiche de contrat de plus alourdirait le Feature Mesh sans protéger quoi que ce soit. Écart annoncé au mainteneur le 2026-10-18 ; à reprendre si une de ces fonctions sert ailleurs.
+- **Branche et version visées — réutiliser, étendre ou créer** (2026-10-18). Capacités : découper une variable en liste sans expansion des motifs ; rendre une valeur collable dans un shell. Recherches dans `.ai/scripts` (fonctions dont le nom évoque liste, découpage, échappement ; usages de `printf '%q'`). Candidats examinés : `_read_yaml_list`, `_read_coverage_list`, `project_config_list` (`_lib.sh`), `extract_list_awk` (`build-feature-index.sh`), `knowledge_fm_list` (`_knowledge.sh`) : tous lisent une liste YAML dans un fichier, aucun ne découpe une variable. Choix : **créer** `split_list`, locale à `aic-fleet-status.sh` (source-only) ; pour l'échappement, **aucune fonction** : `printf '%q'` direct, qui laisse inchangée une valeur simple.
 
 ## Comportement attendu
 
@@ -162,15 +164,17 @@ bash .ai/scripts/aic-release.sh
 ```
 Il obtient un rapport section par section (§1 à §8), avec PASS/FAIL explicite sur
 les étapes automatisables, un rappel imprimé pour les étapes humaines et, en §8,
-l'état du parc (informatif, sans effet sur le code retour). Un
+la commande d'état du parc à lancer après avoir poussé le tag (rien n'est exécuté
+avant le tag, sans effet sur le code retour). Un
 consommateur qui traverse la borne v0.14.0 via `copier update` voit, dans la
 sortie de la commande elle-même, le plan `aic migrate plan` s'afficher
 automatiquement — sans qu'aucun fichier ne soit modifié par cet affichage.
-- **État du parc** (2026-10-18) : `aic-fleet-status.sh --root <dossier>` (ou `AIC_FLEET_ROOT`, plusieurs dossiers séparés par `:`) liste, pour chaque sous-dossier direct dont `.copier-answers.yml` pointe vers AI Context (`_src_path` contenant `ai_context`, modifiable par `--match`), la version installée lue sur la branche principale distante (`origin/HEAD`, puis `origin/main`, `origin/master`, `origin/develop`, sinon branche locale), l'écart avec le dernier tag `v*` du modèle, l'état de la copie de travail et la date du dernier `fetch`, puis la commande `copier update` à lancer. Un dossier non Git qui pointe vers AI Context est signalé « non lisible ». `aic-release.sh` l'appelle en fin de parcours (section 8, informative) quand `AIC_FLEET_ROOT` est défini.
+- **État du parc** (2026-10-18) : `aic-fleet-status.sh --root <dossier>` (ou `AIC_FLEET_ROOT`, plusieurs dossiers séparés par `:`) liste, pour chaque sous-dossier direct dont `.copier-answers.yml` pointe vers AI Context (`_src_path` contenant `ai_context`, modifiable par `--match`), la version installée lue sur la branche principale distante (`origin/HEAD`, puis `origin/main`, `origin/master`, `origin/develop`, sinon branche locale), l'écart avec le dernier tag `v*` du modèle, l'état de la copie de travail et la date du dernier `fetch`, puis la commande `copier update` à lancer. Un dossier non Git qui pointe vers AI Context est signalé « non lisible ». `aic-release.sh` ne l'exécute pas : depuis le 2026-10-18, sa section 8 affiche la commande à lancer après le tag (voir ci-dessous).
+- **État du parc, branche et version visées** (2026-10-18) : `--branch <projet>=<branche>` (répétable) ou `AIC_FLEET_BRANCHES=projet=branche,…` impose la branche d'intégration d'un projet (ex. `ticketing.apps=source`), l'option l'emportant sur la variable ; une branche imposée introuvable est signalée, sans repli silencieux ni commande. `--target <tag>` vise une version précise (tag `v*` existant). `aic-release.sh` n'exécute plus l'état du parc avant le tag : sa section 8 (et le rappel de la section 7) affiche la commande à lancer après avoir poussé le tag, avec `--target` et les variables définies ; la version visée vient de la première section numérotée de `CHANGELOG.md` seulement si son tag n'existe pas encore, sinon le marqueur `<vX.Y.Z>` est affiché (`--print-fleet-cmd` affiche seulement cette commande). Les noms de branche passent par `git check-ref-format --branch` ; `origin/…`, `@{` ou un tiret initial sont refusés (code 2). La détection du dépôt Git du script utilise `git rev-parse --is-inside-work-tree` (fonctionne dans un worktree).
 
 ## Contrats
 
-- `aic-release.sh [--skip-smoke] [--skip-renders]` : exit 0 si toutes les étapes
+- `aic-release.sh [--skip-smoke] [--skip-renders] [--print-fleet-cmd]` : exit 0 si toutes les étapes
   automatisables passent (ou sont explicitement skippées), exit 1 sinon.
 - `aic-release.sh` n'exécute jamais `git commit`/`git tag`/`git push`.
 - La migration native `_migrations` de `copier.yml` : `version: v0.14.0`, se
@@ -178,6 +182,7 @@ automatiquement — sans qu'aucun fichier ne soit modifié par cet affichage.
   to`), commande toujours terminée par `|| true` (exit 0 quel que soit le
   verdict du plan).
 - `aic-fleet-status.sh` : lecture seule stricte (jamais de `fetch`, `pull`, `checkout`, `copier` ni écriture ; `git status --no-optional-locks` pour ne pas réécrire l'index ; aucun document temporaire shell, `<<` interdit et vérifié par le test) ; un sous-dossier n'est un projet que s'il est la racine de son propre dépôt (`rev-parse --show-toplevel` égal au dossier en forme physique), pas un dossier d'un dépôt parent ; les commandes d'aide échappent chemin et version avec `printf '%q'` et restent collables telles quelles ; une commande `copier update` n'est proposée que si la branche courante suit la branche distante lue et pointe sur le même commit qu'elle (en avance, en retard ou divergente : ligne d'information demandant de synchroniser) (sinon une ligne d'information dit sur quelle branche se placer, HEAD détaché compris) et si l'état de la copie de travail a pu être lu (« état inconnu » sinon) ; le format `tsv` porte huit colonnes, la dernière étant la branche courante ; exit 0 dans tous les cas utiles, 2 pour un usage invalide (aucun dossier, argument ou format inconnu) ; format `tsv` stable pour les tests. Outillage source-only : exclu du runtime distribué (`dogfood-runtime-lib.sh`). La section 8 d'`aic-release.sh` ne modifie jamais son code retour.
+- `aic-fleet-status.sh` : `--branch` ou `AIC_FLEET_BRANCHES` mal formé et `--target` inexistant donnent le code 2 ; découpage de `AIC_FLEET_ROOT` et `AIC_FLEET_BRANCHES` sans expansion des motifs (`set -f`, état restauré).
 
 ## Validation
 
@@ -197,6 +202,7 @@ automatiquement — sans qu'aucun fichier ne soit modifié par cet affichage.
 - `bash .ai/scripts/check-dogfood-drift.sh`, `check-runtime-template-mirror.sh`,
   smoke-test complet : PASS après correction du faux pas template.
 - État du parc (2026-10-18) : `bash tests/unit/test-aic-fleet-status.sh` PASS (dépôts factices : retard, à jour avec copie non propre, branche `master`, branche locale sans remote, dossier non Git, projets ignorés ; codes de sortie ; lecture seule par empreinte ; racine de parc elle-même dans un dépôt Git ; chemin avec espace, apostrophe, point-virgule et `$(…)` réévalué sans exécution ; exécution avec `TMPDIR` inexistant ; branche de travail, HEAD détaché, branche sans amont, `git status` en échec). Exécution réelle sur `~/Documents/dev` : sept projets lus, aucun modifié (commit, état et date de l'index identiques avant et après) ; `mcp` en v1.7.0, `ticketing.apps` en v1.11.0, les autres en v1.13.0, pour v1.14.0 publiée. `check-dogfood-drift.sh` vert ; `shellcheck` sans avertissement sur les nouveaux fichiers.
+- Branche et version visées (2026-10-18) : `tests/unit/test-aic-fleet-status.sh` PASS (projet lu sur master sans option et sur `origin/source` avec `--branch` ou la variable, priorité de l'option, branche imposée introuvable sans commande, formats invalides, dossier racine contenant `*` pris littéralement, `--target` visé et inexistant). Exécution réelle avec `--branch ticketing.apps=source` : sept projets à jour en v1.15.0, `ticketing.apps` lu sur `origin/source`.
 
 ## Droits / accès
 
@@ -261,3 +267,4 @@ nommés explicitement en cas d'échec (`aic-release-smoke.XXXXXX.log`, etc.).
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : exclusion du workflow d'avertissement `review-evidence.yml` hors git, à annoncer au CHANGELOG de la prochaine version ; procédure de release inchangée.
 - 2026-10-18 : **état du parc** (proposition 2 de l'essai 1 du moteur auto-évolutif, acceptée par le mainteneur) : `aic-fleet-status.sh`, source-only, appelé en fin d'`aic-release.sh`. Générique (dossier en paramètre), non distribué dans un premier temps : seul le mainteneur met à jour ses projets (toutes les mises à jour de `.copier-answers.yml` des quatre projets sont de lui), et les sources `_src_path` (copie locale, dépôt privé) seraient injoignables chez les développeurs. Écriture déléguée à Sonnet, vérifications refaites en session.
 - 2026-10-18 (HANDOFF depuis `core/aic-surface-canonical`, release v1.15.0) : le périmètre annonce désormais 8 profils Copier rendus en §2 (le profil `fullstack` / `fullstack-dotnet-react` était exécuté par `aic-release.sh:134` sans être compté) ; aucun changement de code.
+- 2026-10-18 (après la publication v1.15.0) : branche d'intégration par projet (`--branch`, `AIC_FLEET_BRANCHES`), version visée (`--target`), état du parc déplacé après le tag dans `aic-release.sh`, détection Git compatible worktree, découpage des listes sans expansion des motifs. Résorbe les réserves « glob dans `AIC_FLEET_ROOT` » et « état du parc avant le tag ». Écriture déléguée à Sonnet, vérifications refaites en session.

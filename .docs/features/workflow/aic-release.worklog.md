@@ -66,3 +66,15 @@
 - Revue du delta : `.docs/features/workflow/aic-release/review/2026-10-18-b9e6426b.md` (codex, go avec réserves)
 - Non-régression : ok
 - Lecture seule prouvée sur le parc réel (commit, état et date d'index identiques avant et après).
+
+## 2026-10-18 — Réouverture
+- Raison : la mise à jour du parc en v1.15.0 a montré que `ticketing.apps` intègre sur `source` (l'état du parc lisait `master`, d'où une mise à jour partie de la mauvaise branche et 8 conflits) et que l'état du parc avant le tag compare à la version précédente. Autopilote confié par le mainteneur (point 3).
+- Revue Codex 1 (blocked) : contrat de la fiche encore décrit comme une exécution automatique (corrigé), version visée pouvant être un tag déjà publié (corrigé : CHANGELOG retenu seulement si son tag n'existe pas, sinon marqueur ; test `test-aic-release-fleet-cmd.sh`), branche passée telle quelle à Git (corrigé : `git check-ref-format --branch`). Suite complète : un premier passage a refusé de démarrer (`--jobs` reçu à 0, cause non établie), le second est vert (95 sur 95).
+- Revue Codex 2 (blocked) : recherche de réutilisation consignée (`split_list` créée et justifiée, `shell_quote` supprimée au profit de `printf '%q'`) ; `--print-fleet-cmd` ajouté à l'aide, au contrat et testé.
+- Revue Codex 3 (go avec réserves, `2026-10-18-c5e5a5b6`) : boucle arrêtée. Réserves connues : `--print-fleet-cmd` sans racine affiche une commande sans `AIC_FLEET_ROOT` (marqueur à ajouter) ; `split_list` reste une fonction locale sans fiche de capacité (même arbitrage que pour `yaml_field` et `read_branch`, à trancher par le mainteneur) ; `--print-fleet-cmd` agit au moment de sa lecture dans la boucle d'arguments ; la fiche est restée `done` pendant la correction, réouverture et clôture tracées ici.
+
+## 2026-10-18 — DONE
+
+### Evidence
+- Tests : `test-aic-fleet-status.sh` et `test-aic-release-fleet-cmd.sh` ✅ ; suite complète `check-baseline-regression.sh` → `BASELINE: ok reason=suite-verte` (95 sur 95, second passage ; le premier a refusé de démarrer, `--jobs` reçu à 0, cause non établie)
+- Revue du delta : `.docs/features/workflow/aic-release/review/2026-10-18-c5e5a5b6.md` (codex, go avec réserves)
