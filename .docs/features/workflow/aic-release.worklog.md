@@ -50,3 +50,19 @@
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `aic-release.sh` §1 : la suite unitaire complète (`tests/run-unit-tests.sh`) tourne avant le smoke, qui ne la rejoue plus ; en échec, journal conservé et lignes `FAIL` affichées, la checklist échoue. `--skip-smoke` ne saute que le smoke.
+
+## 2026-10-18 — Réouverture
+- Raison : proposition 2 de l'essai 1 du moteur auto-évolutif (dossier hors Git `docs/benchmarks/runs/2026-10-18-essai-evolution/`), acceptée par le mainteneur : rendre visible le retard de version d'AI Context dans ses projets (branches principales en v1.13.0, v1.13.0, v1.11.0, v1.7.0 pour v1.14.0 publiée). Toutes les mises à jour sont faites par le mainteneur : la vue lui est destinée, d'où une commande source-only appelée en fin d'`aic-release.sh`, générique (dossier en paramètre, aucun chemin personnel), non distribuée dans un premier temps.
+- Revue Codex 1 (blocked) : trace de réutilisation absente (consignée en Décisions), sous-dossier d'un dépôt parent pris pour un projet, commandes d'aide non échappées, documents temporaires shell malgré le contrat de lecture seule. Trois corrections de code déléguées à Sonnet avec tests de non-régression (vérifiés en session : test vert, aucune occurrence de `<<`, exécution avec `TMPDIR` inexistant rc=0).
+- Revue Codex 2 (go avec réserves) : commande proposée sur une branche autre que celle analysée, échec de `git status` lu comme « propre », troisième livrable absent du résumé et du périmètre. Corrigés (code délégué à Sonnet, fiche en session) ; sur le parc réel, quatre projets sur sept, placés sur une branche de travail, ne reçoivent plus de commande mais une ligne d'information.
+- Revue Codex 3 (go avec réserves) : commande proposée sur une branche suivie mais en avance, en retard ou divergente ; §8 non annoncé dans la fiche. Corrigés : commande seulement si HEAD égale la référence lue, sinon ligne demandant de synchroniser. Parc réel après correction : aucun des sept projets n'est directement à jour-able (trois à synchroniser, quatre sur une branche de travail).
+- Revue Codex 4 (go avec réserves) : motif `--match` vide accepté (corrigé, code 2, test), mots-clés de recherche ajoutés ; fiche de capacité pour deux fonctions privées non créée, écart arbitré et consigné en Décisions.
+- Revue Codex 5 (go avec réserves, 2026-10-18-b9e6426b.md) : boucle arrêtée, le seul constat majeur répète l'écart arbitré (fiche de capacité). Réserves mineures connues, non traitées dans ce lot : `AIC_FLEET_ROOT` découpé avec expansion des motifs (un dossier contenant `*`, `?` ou `[` peut être élargi ; `--root` n'est pas concerné) ; section Déploiement / rollback à compléter (retrait atomique : appel §8, script, trois déclarations source-only).
+
+## 2026-10-18 — DONE
+
+### Evidence
+- Tests : `bash tests/unit/test-aic-fleet-status.sh` ✅ ; suite complète `check-baseline-regression.sh` → `BASELINE: ok reason=suite-verte`
+- Revue du delta : `.docs/features/workflow/aic-release/review/2026-10-18-b9e6426b.md` (codex, go avec réserves)
+- Non-régression : ok
+- Lecture seule prouvée sur le parc réel (commit, état et date d'index identiques avant et après).
