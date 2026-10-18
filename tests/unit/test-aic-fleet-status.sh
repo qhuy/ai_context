@@ -280,6 +280,156 @@ fail_text="$(PATH="$TMP/fakebin:$PATH" bash "$SCRIPT" --source "$SOURCE" --root 
 [[ -z "$(printf '%s\n' "$fail_text" | awk '/vcs-ref/')" ]] || fail "état inconnu : aucune commande attendue" "$LINENO"
 [[ "$fail_text" == *"état de la copie de travail inconnu"* ]] || fail "état inconnu : ligne d'information absente" "$LINENO"
 
+# ── Branche par projet : --branch et AIC_FLEET_BRANCHES ─────────────────────
+# deux_branches <nom> <version master> <version source> <racine> [branche à extraire] :
+# origin/HEAD pointe sur master ; origin/source porte une autre version.
+deux_branches() {
+  local name="$1" vm="$2" vs="$3" dest="$4" checkout="${5:-}" id
+  id="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_')"
+  git init -q --bare -b master "$TMP/bare-$id.git"
+  git init -q -b master "$TMP/seed-$id"
+  answers "$vm" "$SRC_PATH" "$TMP/seed-$id/.copier-answers.yml"
+  g -C "$TMP/seed-$id" add .copier-answers.yml
+  g -C "$TMP/seed-$id" commit -q -m "init"
+  g -C "$TMP/seed-$id" push -q "$TMP/bare-$id.git" master
+  g -C "$TMP/seed-$id" checkout -q -b source
+  answers "$vs" "$SRC_PATH" "$TMP/seed-$id/.copier-answers.yml"
+  g -C "$TMP/seed-$id" commit -q -am "source $vs"
+  g -C "$TMP/seed-$id" push -q "$TMP/bare-$id.git" source
+  git clone -q "$TMP/bare-$id.git" "$dest/$name"
+  if [[ -n "$checkout" ]]; then
+    git -C "$dest/$name" checkout -q "$checkout"
+  fi
+}
+
+MB="$TMP/parc-multi"
+mkdir -p "$MB"
+deux_branches multi v1.1.0 v1.3.0 "$MB"
+deux_branches suiv v1.3.0 v1.1.0 "$MB" source
+
+tsv_col() { # <tsv> <projet> <colonne> : champ d'une ligne
+  printf '%s\n' "$1" | awk -F '\t' -v n="$2" -v c="$3" '$1 == n { print $c }'
+}
+
+# Sans indication : lu sur origin/master (origin/HEAD), en retard.
+mb_sans="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB")"
+[[ "$(tsv_col "$mb_sans" multi 2)" == "origin/master" ]] || fail "multi sans option : branche lue inattendue" "$LINENO"
+[[ "$(tsv_col "$mb_sans" multi 5)" == "2 version(s) de retard" ]] || fail "multi sans option : écart inattendu" "$LINENO"
+
+# --branch : lu sur origin/source, à jour.
+mb_opt="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch multi=source)"
+[[ "$(tsv_col "$mb_opt" multi 2)" == "origin/source" ]] || fail "multi --branch : branche lue inattendue" "$LINENO"
+[[ "$(tsv_col "$mb_opt" multi 3)" == "v1.3.0" ]] || fail "multi --branch : version installée inattendue" "$LINENO"
+[[ "$(tsv_col "$mb_opt" multi 5)" == "à jour" ]] || fail "multi --branch : écart inattendu" "$LINENO"
+[[ "$(tsv_col "$mb_opt" suiv 2)" == "origin/master" ]] || fail "suiv : la branche d'un autre projet ne doit pas changer" "$LINENO"
+
+# AIC_FLEET_BRANCHES : même résultat (le projet inconnu de la liste est sans effet).
+mb_env="$(AIC_FLEET_BRANCHES="autre=develop,multi=source" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB")"
+[[ "$mb_env" == "$mb_opt" ]] || fail "AIC_FLEET_BRANCHES : sortie différente de --branch" "$LINENO"
+
+# L'option l'emporte sur la variable (dans les deux sens).
+mb_prio="$(AIC_FLEET_BRANCHES="multi=master" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch multi=source)"
+[[ "$mb_prio" == "$mb_opt" ]] || fail "l'option --branch doit l'emporter sur AIC_FLEET_BRANCHES" "$LINENO"
+mb_prio2="$(AIC_FLEET_BRANCHES="multi=source" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch multi=master)"
+[[ "$(tsv_col "$mb_prio2" multi 2)" == "origin/master" ]] || fail "--branch multi=master doit l'emporter sur la variable" "$LINENO"
+
+# Règles de sûreté inchangées : suiv est sur source (suit origin/source, même commit) => commande ;
+# multi est sur master, pas sur origin/source => information, pas de commande.
+mb_text="$(bash "$SCRIPT" --source "$SOURCE" --root "$MB" --branch suiv=source --branch multi=source)"
+[[ -n "$(printf '%s\n' "$mb_text" | awk '/vcs-ref=v1.3.0/ && index($0, "/suiv ")')" ]] || fail "suiv sur la branche lue : commande attendue" "$LINENO"
+[[ -z "$(printf '%s\n' "$mb_text" | awk '/vcs-ref/ && index($0, "/multi ")')" ]] || fail "multi à jour sur source : aucune commande attendue" "$LINENO"
+
+# Branche indiquée inexistante : état explicite, aucune commande, aucun repli.
+rc=0
+mb_none="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch multi=nope)" || rc=$?
+[[ "$rc" -eq 0 ]] || fail "branche inexistante : code $rc au lieu de 0" "$LINENO"
+[[ "$(tsv_col "$mb_none" multi 2)" == "origin/nope" ]] || fail "branche inexistante : colonne branche lue inattendue" "$LINENO"
+[[ "$(tsv_col "$mb_none" multi 5)" == "branche origin/nope introuvable" ]] || fail "branche inexistante : état inattendu : [$(tsv_col "$mb_none" multi 5)]" "$LINENO"
+[[ "$(tsv_col "$mb_none" multi 3)" == "-" ]] || fail "branche inexistante : aucune version ne doit être lue" "$LINENO"
+mb_none_text="$(bash "$SCRIPT" --source "$SOURCE" --root "$MB" --branch multi=nope)"
+[[ -z "$(printf '%s\n' "$mb_none_text" | awk '/vcs-ref/ && index($0, "/multi ")')" ]] || fail "branche inexistante : aucune commande attendue pour multi" "$LINENO"
+[[ "$mb_none_text" == *"multi : branche origin/nope introuvable"* ]] || fail "branche inexistante : ligne d'information absente" "$LINENO"
+
+# --branch mal formé : code 2, sans sortie de tableau.
+for bad in "multi" "multi=" "=source" "=" "multi=main~1" "multi=main^{commit}" "multi=origin/source" "multi=@{-1}" "multi=-x"; do
+  rc=0
+  bad_out="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch "$bad" 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 2 ]] || fail "--branch « $bad » : code $rc au lieu de 2" "$LINENO"
+  [[ -z "$bad_out" ]] || fail "--branch « $bad » : sortie inattendue" "$LINENO"
+done
+# Même refus par la variable d'environnement.
+for bad in "multi=main~1" "multi=main^{commit}" "multi=origin/source"; do
+  rc=0
+  bad_out="$(AIC_FLEET_BRANCHES="$bad" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" 2>/dev/null)" || rc=$?
+  [[ "$rc" -eq 2 ]] || fail "AIC_FLEET_BRANCHES « $bad » : code $rc au lieu de 2" "$LINENO"
+  [[ -z "$bad_out" ]] || fail "AIC_FLEET_BRANCHES « $bad » : sortie inattendue" "$LINENO"
+done
+
+# Branche valide contenant « / » : acceptée et lue.
+id="rel"
+git init -q --bare -b master "$TMP/bare-$id.git"
+git init -q -b master "$TMP/seed-$id"
+answers v1.1.0 "$SRC_PATH" "$TMP/seed-$id/.copier-answers.yml"
+g -C "$TMP/seed-$id" add .copier-answers.yml
+g -C "$TMP/seed-$id" commit -q -m "init"
+g -C "$TMP/seed-$id" push -q "$TMP/bare-$id.git" master
+g -C "$TMP/seed-$id" checkout -q -b release/2026
+answers v1.3.0 "$SRC_PATH" "$TMP/seed-$id/.copier-answers.yml"
+g -C "$TMP/seed-$id" commit -q -am "release"
+g -C "$TMP/seed-$id" push -q "$TMP/bare-$id.git" release/2026
+git clone -q "$TMP/bare-$id.git" "$MB/rel"
+rel_env="$(AIC_FLEET_BRANCHES="rel=release/2026" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB")"
+[[ "$(tsv_col "$rel_env" rel 2)" == "origin/release/2026" ]] || fail "branche release/2026 : branche lue inattendue [$(tsv_col "$rel_env" rel 2)]" "$LINENO"
+[[ "$(tsv_col "$rel_env" rel 5)" == "à jour" ]] || fail "branche release/2026 : écart inattendu" "$LINENO"
+rel_opt="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$MB" --branch rel=release/2026)"
+[[ "$(tsv_col "$rel_opt" rel 2)" == "origin/release/2026" ]] || fail "--branch rel=release/2026 : branche lue inattendue" "$LINENO"
+
+rc=0
+bash "$SCRIPT" --root "$MB" --branch >/dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "--branch sans valeur : code $rc au lieu de 2" "$LINENO"
+rc=0
+AIC_FLEET_BRANCHES="multi=source,mauvais" bash "$SCRIPT" --root "$MB" --source "$SOURCE" >/dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "AIC_FLEET_BRANCHES mal formé : code $rc au lieu de 2" "$LINENO"
+rc=0
+AIC_FLEET_BRANCHES="multi=" bash "$SCRIPT" --root "$MB" --source "$SOURCE" >/dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "AIC_FLEET_BRANCHES branche vide : code $rc au lieu de 2" "$LINENO"
+
+# ── AIC_FLEET_ROOT : un « * » dans un nom de dossier reste littéral ─────────
+GLOBROOT="$TMP/glob*"
+GLOBSIB="$TMP/globber"
+mkdir -p "$GLOBROOT" "$GLOBSIB"
+clone_project litteral main v1.1.0 "$GLOBROOT"
+clone_project voisin main v1.1.0 "$GLOBSIB"
+glob_ref="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$GLOBROOT")"
+glob_env="$(AIC_FLEET_ROOT="$GLOBROOT" bash "$SCRIPT" --format tsv --source "$SOURCE")"
+[[ "$glob_env" == "$glob_ref" ]] || fail "AIC_FLEET_ROOT avec « * » : sortie différente de --root" "$LINENO"
+[[ -n "$(tsv_col "$glob_env" litteral 1)" ]] || fail "AIC_FLEET_ROOT avec « * » : dossier littéral non lu" "$LINENO"
+[[ -z "$(tsv_col "$glob_env" voisin 1)" ]] || fail "AIC_FLEET_ROOT avec « * » : motif élargi au dossier voisin" "$LINENO"
+
+# ── Version visée : --target ────────────────────────────────────────────────
+rc=0
+tg_tsv="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$ROOT" --target v1.2.0)" || rc=$?
+[[ "$rc" -eq 0 ]] || fail "--target v1.2.0 : code $rc au lieu de 0" "$LINENO"
+for p in alpha beta zeta; do
+  [[ "$(tsv_col "$tg_tsv" "$p" 4)" == "v1.2.0" ]] || fail "--target : dernière version de $p inattendue" "$LINENO"
+done
+[[ "$(tsv_col "$tg_tsv" alpha 5)" == "1 version(s) de retard" ]] || fail "--target : écart alpha attendu 1, obtenu [$(tsv_col "$tg_tsv" alpha 5)]" "$LINENO"
+[[ "$(tsv_col "$tg_tsv" zeta 5)" == "à jour" ]] || fail "--target : zeta (v1.2.0) doit être à jour" "$LINENO"
+[[ "$(tsv_col "$tg_tsv" beta 5)" == "en avance sur la version visée" ]] || fail "--target : beta (v1.3.0) doit être en avance sur la cible" "$LINENO"
+tg_text="$(bash "$SCRIPT" --source "$SOURCE" --root "$ROOT" --target v1.2.0)"
+[[ "$(printf '%s\n' "$tg_text" | awk '/vcs-ref/ && /alpha/')" == *"copier update --trust --vcs-ref=v1.2.0" ]] || fail "--target : commande alpha doit viser v1.2.0" "$LINENO"
+[[ "$tg_text" != *"vcs-ref=v1.3.0"* ]] || fail "--target v1.2.0 : aucune commande ne doit viser v1.3.0" "$LINENO"
+[[ "$tg_text" == *"version visée : v1.2.0"* ]] || fail "--target : titre sans la version visée" "$LINENO"
+
+rc=0
+tg_bad="$(bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$ROOT" --target v9.9.9 2>"$TMP/tg-err.txt")" || rc=$?
+[[ "$rc" -eq 2 ]] || fail "--target inexistant : code $rc au lieu de 2" "$LINENO"
+[[ -z "$tg_bad" ]] || fail "--target inexistant : sortie inattendue" "$LINENO"
+grep -q 'v9.9.9' "$TMP/tg-err.txt" || fail "--target inexistant : message sans le tag" "$LINENO"
+rc=0
+bash "$SCRIPT" --root "$ROOT" --source "$SOURCE" --target >/dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "--target sans valeur : code $rc au lieu de 2" "$LINENO"
+
 # ── Sans écriture temporaire : TMPDIR inexistant ────────────────────────────
 rc=0
 TMPDIR="$TMP/inexistant" bash "$SCRIPT" --format tsv --source "$SOURCE" --root "$ROOT" >/dev/null 2>"$TMP/err.txt" || rc=$?

@@ -11,10 +11,14 @@
 #   - §5 choix SemVer (décision humaine) ;
 #   - §6 commit + tag + push (irréversible, jamais automatisé) ;
 #   - §7 sanity post-tag (le tag n'existe pas encore à ce stade).
-# Informatif (jamais bloquant) : état du parc (§8), via aic-fleet-status.sh, si
-# AIC_FLEET_ROOT est défini — version d'AI Context installée dans chaque projet.
+# Informatif (jamais bloquant) : la commande d'état du parc (§8, rappelée en §7),
+# à lancer APRÈS avoir poussé le tag — aic-fleet-status.sh --target vX.Y.Z, qui
+# compare la version d'AI Context installée dans chaque projet à ce tag (AIC_FLEET_ROOT
+# et AIC_FLEET_BRANCHES propagés s'ils sont définis). Rien n'est lancé ici : avant
+# le tag, le parc serait comparé à la version précédente, donc trompeur.
 #
-# Usage : bash .ai/scripts/aic-release.sh [--skip-smoke] [--skip-renders]
+# Usage : bash .ai/scripts/aic-release.sh [--skip-smoke] [--skip-renders] [--print-fleet-cmd]
+#   --print-fleet-cmd : affiche seulement la commande d'état du parc (§8), puis sort.
 
 set -uo pipefail
 
@@ -26,12 +30,41 @@ cd "$repo_root"
 
 skip_smoke=0
 skip_renders=0
+
+# Commande d'état du parc (§7 et §8) : version en préparation lue dans CHANGELOG.md
+# (première section « ## [x.y.z] » hors Unreleased) UNIQUEMENT si son tag n'existe pas
+# encore dans le dépôt. Juste après une publication, cette première section est la
+# version déjà publiée : la prendre ferait déclarer le parc « à jour » à tort. Sinon
+# (tag existant, dépôt illisible, CHANGELOG absent) : marqueur à remplacer.
+release_version="$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' "$repo_root/CHANGELOG.md" 2>/dev/null | sed -n '1p')"
+release_tag="<vX.Y.Z>"
+release_note="version à préciser : remplacer <vX.Y.Z> par la version publiée"
+if [[ -n "$release_version" ]] \
+  && [[ "$(git -C "$repo_root" rev-parse --is-inside-work-tree 2>/dev/null || true)" == "true" ]] \
+  && ! git -C "$repo_root" rev-parse -q --verify "refs/tags/v$release_version" >/dev/null 2>&1; then
+  release_tag="v$release_version"
+  release_note="version issue de CHANGELOG.md (tag non encore créé), à vérifier"
+fi
+fleet_cmd=""
+if [[ -n "${AIC_FLEET_ROOT:-}" ]]; then
+  fleet_cmd="$fleet_cmd AIC_FLEET_ROOT=$(printf '%q' "$AIC_FLEET_ROOT")"
+fi
+if [[ -n "${AIC_FLEET_BRANCHES:-}" ]]; then
+  fleet_cmd="$fleet_cmd AIC_FLEET_BRANCHES=$(printf '%q' "$AIC_FLEET_BRANCHES")"
+fi
+fleet_cmd="${fleet_cmd# }"
+fleet_cmd="${fleet_cmd:+$fleet_cmd }bash .ai/scripts/aic-fleet-status.sh --target $release_tag"
 for arg in "$@"; do
   case "$arg" in
+    --print-fleet-cmd)
+      # Affiche seulement la commande d'état du parc (§8) puis sort : sert au test.
+      echo "$fleet_cmd"
+      exit 0
+      ;;
     --skip-smoke) skip_smoke=1 ;;
     --skip-renders) skip_renders=1 ;;
     -h|--help)
-      echo "Usage: bash .ai/scripts/aic-release.sh [--skip-smoke] [--skip-renders]"
+      echo "Usage: bash .ai/scripts/aic-release.sh [--skip-smoke] [--skip-renders] [--print-fleet-cmd]"
       exit 0
       ;;
     *)
@@ -47,7 +80,8 @@ echo "═══ aic release — checklist RELEASE.md ═══"
 echo
 
 echo "── Pré-requis ──"
-if command -v git >/dev/null 2>&1 && [[ -d .git ]]; then
+# `.git` est un fichier (pas un dossier) dans un worktree : interroger Git plutôt que tester `.git`.
+if command -v git >/dev/null 2>&1 && [[ "$(git rev-parse --is-inside-work-tree 2>/dev/null || true)" == "true" ]]; then
   branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "?")"
   dirty_count="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
   echo "  branche courante : $branch"
@@ -182,16 +216,14 @@ cat <<'EOF'
      bash /tmp/ai-context-released/.ai/scripts/check-shims.sh
      bash /tmp/ai-context-released/.ai/scripts/doctor.sh
 EOF
+echo "     $fleet_cmd   # état du parc (voir §8)"
 
 echo
-echo "── 8. État du parc (informatif) ──"
-# Informatif : ne modifie JAMAIS $fail (lecture seule, échec toléré).
-if [[ -n "${AIC_FLEET_ROOT:-}" ]]; then
-  bash "$script_dir/aic-fleet-status.sh" || true
-else
-  echo "  ℹ️  Pour voir l'état du parc (version installée dans chaque projet) :"
-  echo "     AIC_FLEET_ROOT=<dossier des projets> bash .ai/scripts/aic-release.sh"
-fi
+echo "── 8. État du parc (informatif, à lancer APRÈS avoir poussé le tag) ──"
+# Informatif : aucune exécution ici et $fail n'est JAMAIS modifié. Avant le tag, le
+# parc serait comparé à la version précédente (trompeur) ; --target vise la nouvelle.
+echo "  ℹ️  Une fois le tag poussé ($release_note) :"
+echo "     $fleet_cmd"
 
 echo
 if [[ "$fail" -eq 0 ]]; then

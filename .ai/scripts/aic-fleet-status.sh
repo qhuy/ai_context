@@ -8,6 +8,7 @@
 #
 # Usage :
 #   bash .ai/scripts/aic-fleet-status.sh [--root <dossier>]... [--source <dépôt du modèle>]
+#                                        [--branch <projet>=<branche>]... [--target <tag>]
 #                                        [--match <motif>] [--format text|tsv] [--help]
 #
 # Options :
@@ -17,6 +18,16 @@
 #   --source   Dépôt Git du modèle d'où lire la dernière version (premier tag
 #              `v*` par ordre de version décroissant). Défaut : racine Git du
 #              dépôt qui contient ce script. Sans tag : « inconnue ».
+#   --branch   <projet>=<branche> : branche distante à lire pour ce projet, sans le
+#              préfixe `origin/`, refusé s'il est présent, et nom de branche valide
+#              (ex. ticketing.apps=source ; `main~1` refusé). Répétable. À défaut :
+#              variable AIC_FLEET_BRANCHES (liste `projet=branche` séparée par des
+#              virgules), lue pour les projets sans option ; l'option l'emporte.
+#              Sans indication, la branche est devinée (voir Contrat). Branche
+#              indiquée introuvable : état explicite, aucune commande, aucun repli.
+#              Valeur vide ou format invalide : code 2.
+#   --target   Version visée : tag `v*` du dépôt source qui remplace « dernière
+#              version » (écart et commandes visent ce tag). Tag absent : code 2.
 #   --match    Motif cherché dans `_src_path` de `.copier-answers.yml` pour
 #              reconnaître un projet AI Context. Défaut : ai_context.
 #   --format   text (défaut, tableau lisible + lignes d'aide) ou tsv (en-tête puis
@@ -26,7 +37,8 @@
 # Contrat :
 #   - LECTURE SEULE stricte : jamais de fetch, pull, checkout, copier ni écriture
 #     de fichier. La version installée est lue par `git show <branche>:.copier-answers.yml`
-#     (jamais depuis la copie de travail). Branche lue : cible de
+#     (jamais depuis la copie de travail). Branche lue : celle indiquée pour le
+#     projet (--branch, sinon AIC_FLEET_BRANCHES), sinon cible de
 #     refs/remotes/origin/HEAD, sinon origin/main, origin/master, origin/develop,
 #     sinon HEAD (« branche locale »). Le « dernier fetch » indique la fraîcheur
 #     de cette lecture : sans fetch récent, la version lue peut être périmée.
@@ -46,7 +58,10 @@
 #     remplace la commande. Le tsv porte la branche
 #     courante en dernière colonne et « état inconnu » si git status échoue.
 #   - Codes de sortie : 0 dans tous les cas (un projet illisible n'est jamais
-#     bloquant), sauf 2 pour un usage invalide (aucun dossier, argument inconnu).
+#     bloquant), sauf 2 pour un usage invalide (aucun dossier, argument inconnu,
+#     --branch mal formé, --target introuvable).
+#   - Les listes AIC_FLEET_ROOT et AIC_FLEET_BRANCHES sont découpées avec
+#     l'expansion des motifs désactivée : `*`, `?` et `[` restent littéraux.
 #   - Compatible Bash 3.2 (macOS) : pas de tableau associatif, pas de mapfile.
 
 set -euo pipefail
@@ -55,9 +70,12 @@ set -euo pipefail
 # here-document, ce qui contredit le contrat « aucune écriture ».
 usage() {
   echo "Usage : bash .ai/scripts/aic-fleet-status.sh [--root <dossier>]... [--source <dépôt du modèle>]"
+  echo "                                             [--branch <projet>=<branche>]... [--target <tag>]"
   echo "                                             [--match <motif>] [--format text|tsv] [--help]"
   echo "  --root    dossier contenant les projets (répétable) ; défaut : AIC_FLEET_ROOT (séparateur « : »)"
   echo "  --source  dépôt Git du modèle (défaut : dépôt de ce script) ; dernière version = premier tag v*"
+  echo "  --branch  projet=branche à lire (sans origin/, répétable) ; défaut : AIC_FLEET_BRANCHES (virgules)"
+  echo "  --target  version visée (tag v* du dépôt source) à la place de la dernière"
   echo "  --match   motif cherché dans _src_path de .copier-answers.yml (défaut : ai_context)"
   echo "  --format  text (défaut) ou tsv"
   echo "Lecture seule : aucun fetch, aucune écriture."
@@ -67,12 +85,79 @@ roots=""
 source_repo=""
 match="ai_context"
 format="text"
+target_opt=""
+branch_opts=""
+branch_env=""
 
 add_root() {
   if [[ -z "$roots" ]]; then
     roots="$1"
   else
     roots="$roots"$'\n'"$1"
+  fi
+}
+
+# split_list <séparateur> <liste> <fonction> : appelle la fonction pour chaque
+# élément non vide. L'expansion des motifs est désactivée pendant le découpage
+# (un `*` dans un nom resterait sinon élargi), puis l'état précédent est rétabli.
+split_list() {
+  local sep="$1" list="$2" cb="$3" old_ifs="$IFS" had_f=0 item
+  case "$-" in *f*) had_f=1 ;; esac
+  set -f
+  IFS="$sep"
+  # shellcheck disable=SC2086 # découpage volontaire sur le séparateur
+  set -- $list
+  IFS="$old_ifs"
+  [[ "$had_f" -eq 1 ]] || set +f
+  for item in "$@"; do
+    if [[ -n "$item" ]]; then
+      "$cb" "$item"
+    fi
+  done
+  return 0
+}
+
+# check_branch_spec <valeur> <origine> : sort avec le code 2 si la valeur n'est
+# pas de la forme « projet=branche » (projet et branche non vides), si la branche
+# commence par `origin/` (le préfixe est ajouté ici) ou n'est pas un nom de branche
+# valide (`main~1`, `main^{commit}`, `@{-1}` désignent un commit, pas une branche).
+check_branch_spec() {
+  local spec="$1" origin="$2" branch why=""
+  case "$spec" in
+    ?*=?*)
+      branch="${spec#*=}"
+      case "$branch" in
+        origin/*) why="la branche s'écrit sans le préfixe origin/" ;;
+        *"@{"*|-*) why="nom de branche invalide" ;;
+        *) git check-ref-format --branch "$branch" >/dev/null 2>&1 || why="nom de branche invalide" ;;
+      esac
+      [[ -z "$why" ]] && return 0
+      echo "$origin : $why (« $spec »)" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  echo "$origin attend projet=branche (projet et branche non vides) : « $spec »" >&2
+  usage >&2
+  exit 2
+}
+
+add_branch_opt() {
+  check_branch_spec "$1" "--branch"
+  if [[ -z "$branch_opts" ]]; then
+    branch_opts="$1"
+  else
+    branch_opts="$branch_opts"$'\n'"$1"
+  fi
+}
+
+# shellcheck disable=SC2329 # appelée indirectement par split_list
+add_branch_env() {
+  check_branch_spec "$1" "AIC_FLEET_BRANCHES"
+  if [[ -z "$branch_env" ]]; then
+    branch_env="$1"
+  else
+    branch_env="$branch_env"$'\n'"$1"
   fi
 }
 
@@ -84,6 +169,13 @@ while [[ $# -gt 0 ]]; do
     --source)
       [[ $# -ge 2 ]] || { echo "--source attend un dépôt" >&2; usage >&2; exit 2; }
       source_repo="$2"; shift 2 ;;
+    --branch)
+      [[ $# -ge 2 ]] || { echo "--branch attend projet=branche" >&2; usage >&2; exit 2; }
+      add_branch_opt "$2"; shift 2 ;;
+    --target)
+      [[ $# -ge 2 ]] || { echo "--target attend un tag" >&2; usage >&2; exit 2; }
+      [[ -n "$2" ]] || { echo "--target attend un tag non vide" >&2; usage >&2; exit 2; }
+      target_opt="$2"; shift 2 ;;
     --match)
       [[ $# -ge 2 ]] || { echo "--match attend un motif" >&2; usage >&2; exit 2; }
       # Un motif vide reconnaîtrait tout projet Copier, quel que soit son modèle.
@@ -107,14 +199,11 @@ case "$format" in
 esac
 
 if [[ -z "$roots" && -n "${AIC_FLEET_ROOT:-}" ]]; then
-  old_ifs="$IFS"
-  IFS=':'
-  # shellcheck disable=SC2086 # découpage volontaire sur « : »
-  set -- $AIC_FLEET_ROOT
-  IFS="$old_ifs"
-  for r in "$@"; do
-    [[ -n "$r" ]] && add_root "$r"
-  done
+  split_list ':' "$AIC_FLEET_ROOT" add_root
+fi
+
+if [[ -n "${AIC_FLEET_BRANCHES:-}" ]]; then
+  split_list ',' "$AIC_FLEET_BRANCHES" add_branch_env
 fi
 
 if [[ -z "$roots" ]]; then
@@ -135,6 +224,16 @@ if [[ -n "$source_repo" ]]; then
   tags_asc="$(git -C "$source_repo" tag --list 'v*' --sort=v:refname 2>/dev/null || true)"
 fi
 latest="$(printf '%s\n' "$tags_desc" | sed -n '1p')"
+all_tags_asc="$tags_asc"
+if [[ -n "$target_opt" ]]; then
+  if ! printf '%s\n' "$tags_asc" | grep -qxF -- "$target_opt"; then
+    echo "Version visée introuvable : tag « $target_opt » absent des tags v* du dépôt source (${source_repo:-aucun dépôt source})." >&2
+    exit 2
+  fi
+  latest="$target_opt"
+  # Les versions postérieures à la cible ne comptent pas dans l'écart.
+  tags_asc="$(printf '%s\n' "$tags_asc" | awk -v t="$target_opt" '{ print } $0 == t { exit }')"
+fi
 latest_label="${latest:-inconnue}"
 
 # ── Utilitaires ─────────────────────────────────────────────────────────────
@@ -206,6 +305,26 @@ read_branch() {
   printf '%s\t%s\n' "HEAD" "branche locale"
 }
 
+# lookup_branch <projet> : branche indiquée (--branch, sinon AIC_FLEET_BRANCHES) ;
+# échoue sans rien afficher si aucune. À liste égale, la dernière entrée l'emporte.
+lookup_branch() {
+  local name="$1" list line found="" hit=1
+  for list in "$branch_opts" "$branch_env"; do
+    [[ -n "$list" ]] || continue
+    while IFS= read -r line; do
+      if [[ "${line%%=*}" == "$name" ]]; then
+        found="${line#*=}"
+        hit=0
+      fi
+    done < <(printf '%s\n' "$list")
+    if [[ "$hit" -eq 0 ]]; then
+      printf '%s\n' "$found"
+      return 0
+    fi
+  done
+  return 1
+}
+
 rows=""
 help_lines=""
 
@@ -229,33 +348,59 @@ add_help() {
 
 # process_project <chemin absolu du projet>
 process_project() {
-  local d="$1" name answers branch_info ref label installed gap newer dirty work fetch_path fetch_date qd qt st_out st_rc cur upstream target blocker counts ahead behind
+  local d="$1" name answers branch_info ref label override missing installed gap newer dirty work fetch_path fetch_date qd qt st_out st_rc cur upstream target blocker counts ahead behind
   name="$(basename "$d")"
 
   if is_standalone_repo "$d"; then
-    branch_info="$(read_branch "$d")"
-    ref="${branch_info%%$'\t'*}"
-    label="${branch_info#*$'\t'}"
-
-    answers="$(git -C "$d" show "$ref:.copier-answers.yml" 2>/dev/null || true)"
-    [[ -n "$answers" ]] || return 0
-    is_aic_answers "$answers" || return 0
-
-    installed="$(yaml_field "$answers" "_commit")"
-
-    if [[ -z "$installed" ]]; then
-      gap="version inconnue du modèle"
-      installed="inconnue"
-      newer=""
-    elif [[ -n "$latest" && "$installed" == "$latest" ]]; then
-      gap="à jour"
-      newer=""
-    elif printf '%s\n' "$tags_asc" | grep -qxF -- "$installed"; then
-      newer="$(printf '%s\n' "$tags_asc" | awk -v v="$installed" 'f { n++ } $0 == v { f = 1 } END { print n + 0 }')"
-      gap="$newer version(s) de retard"
+    override="$(lookup_branch "$name" || true)"
+    missing=0
+    if [[ -n "$override" ]]; then
+      # Branche imposée : jamais de repli sur une autre branche si elle manque.
+      ref="origin/$override"
+      label="$ref"
+      if ! git -C "$d" rev-parse --verify -q "$ref^{commit}" >/dev/null 2>&1; then
+        missing=1
+      fi
     else
-      gap="version inconnue du modèle"
+      branch_info="$(read_branch "$d")"
+      ref="${branch_info%%$'\t'*}"
+      label="${branch_info#*$'\t'}"
+    fi
+
+    if [[ "$missing" -eq 1 ]]; then
+      # Branche absente : le projet est reconnu par la branche devinée, à défaut
+      # par le fichier de la copie de travail (reconnaissance seule, aucune version lue).
+      branch_info="$(read_branch "$d")"
+      answers="$(git -C "$d" show "${branch_info%%$'\t'*}:.copier-answers.yml" 2>/dev/null || true)"
+      [[ -n "$answers" ]] || answers="$(cat "$d/.copier-answers.yml" 2>/dev/null || true)"
+      is_aic_answers "$answers" || return 0
+      installed="-"
+      gap="branche $ref introuvable"
       newer=""
+    else
+      answers="$(git -C "$d" show "$ref:.copier-answers.yml" 2>/dev/null || true)"
+      [[ -n "$answers" ]] || return 0
+      is_aic_answers "$answers" || return 0
+
+      installed="$(yaml_field "$answers" "_commit")"
+
+      if [[ -z "$installed" ]]; then
+        gap="version inconnue du modèle"
+        installed="inconnue"
+        newer=""
+      elif [[ -n "$latest" && "$installed" == "$latest" ]]; then
+        gap="à jour"
+        newer=""
+      elif printf '%s\n' "$tags_asc" | grep -qxF -- "$installed"; then
+        newer="$(printf '%s\n' "$tags_asc" | awk -v v="$installed" 'f { n++ } $0 == v { f = 1 } END { print n + 0 }')"
+        gap="$newer version(s) de retard"
+      elif [[ -n "$target_opt" ]] && printf '%s\n' "$all_tags_asc" | grep -qxF -- "$installed"; then
+        gap="en avance sur la version visée"
+        newer=""
+      else
+        gap="version inconnue du modèle"
+        newer=""
+      fi
     fi
 
     # État de la copie : sortie ET code retour de git status capturés ; un échec
@@ -293,6 +438,10 @@ process_project() {
     fi
 
     add_row "$name" "$label" "$installed" "$latest_label" "$gap" "$work" "$fetch_date" "${cur:-HEAD détaché}"
+
+    if [[ "$missing" -eq 1 ]]; then
+      add_help "  $name : branche $ref introuvable — vérifier le nom de la branche ou lancer un fetch ; aucune commande proposée"
+    fi
 
     if [[ -n "$newer" && -n "$latest" ]]; then
       # Une commande n'est proposée que si elle agit bien sur ce qui a été lu :
@@ -374,7 +523,11 @@ if [[ "$format" == "tsv" ]]; then
   exit 0
 fi
 
-echo "═══ État du parc AI Context — dernière version publiée : $latest_label ═══"
+if [[ -n "$target_opt" ]]; then
+  echo "═══ État du parc AI Context — version visée : $latest_label ═══"
+else
+  echo "═══ État du parc AI Context — dernière version publiée : $latest_label ═══"
+fi
 echo
 if [[ -z "$rows" ]]; then
   echo "Aucun projet AI Context trouvé (motif « $match » dans _src_path)."
