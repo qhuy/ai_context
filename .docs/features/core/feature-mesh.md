@@ -133,3 +133,4 @@ Inclus : contrat frontmatter, structure documentaire, dépendances cross-scope, 
 
 Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse.
 - 2026-10-17 (porteur `quality/cycle-detection`) : `check-features.sh` échoue avec un message explicite (« détection des cycles impossible ») si `jq` échoue pendant la détection des cycles, au lieu d'un arrêt silencieux ; contrat de cette fiche inchangé.
+- 2026-10-18 (HANDOFF depuis `quality/cycle-detection`, autopilote du mainteneur) : `check-features.sh` (et miroir) regroupe la suppression de l'index temporaire dans `discard_index_tmp`, qui en conserve une copie si `AI_CONTEXT_KEEP_FEATURE_INDEX` est défini (diagnostic de l'incident du test diamant) ; aucun changement du contrôle du mesh.

@@ -349,6 +349,17 @@ for f in "${files[@]}"; do
 done
 
 echo
+# Diagnostic : AI_CONTEXT_KEEP_FEATURE_INDEX=<fichier> conserve une copie de l'index
+# temporaire réellement contrôlé, pour enquêter sur un échec intermittent de la
+# détection des cycles sans reconstruire un autre index ; sans la variable, rien ne change.
+discard_index_tmp() {
+  [[ -n "$index_tmp" ]] || return 0
+  if [[ -n "${AI_CONTEXT_KEEP_FEATURE_INDEX:-}" ]]; then
+    cp "$index_tmp" "$AI_CONTEXT_KEEP_FEATURE_INDEX" 2>/dev/null || true
+  fi
+  rm -f "$index_tmp"
+}
+
 if [[ "$fail" -eq 0 ]]; then
   index_tmp=""
   if [[ "$write_index" -eq 1 ]]; then
@@ -357,7 +368,7 @@ if [[ "$fail" -eq 0 ]]; then
   else
     index_tmp=$(mktemp "${TMPDIR:-/tmp}/ai-context-feature-index.XXXXXX")
     if ! bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
-      rm -f "$index_tmp"
+      discard_index_tmp
       ko "index temporaire impossible à générer"
       echo "❌ FAIL"
       exit 1
@@ -374,7 +385,7 @@ if [[ "$fail" -eq 0 ]]; then
     && command -v jq >/dev/null 2>&1; then
     if ! bash "$script_dir/check-utility-capabilities.sh" --index "$cycle_idx"; then
       ko "capacités techniques : déclarations invalides (détail ci-dessus)"
-      [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+      discard_index_tmp
       echo "❌ FAIL"
       exit 1
     fi
@@ -406,18 +417,18 @@ if [[ "$fail" -eq 0 ]]; then
       | if (length > 0) then (sort | join(", ")) else empty end
     ' "$cycle_idx" 2>/dev/null); then
       ko "détection des cycles impossible : jq a échoué sur l'index"
-      [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+      discard_index_tmp
       echo "❌ FAIL"
       exit 1
     fi
     if [[ -n "$cycle" ]]; then
       ko "cycle détecté dans depends_on (features impliquées) : $cycle"
-      [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+      discard_index_tmp
       echo "❌ FAIL"
       exit 1
     fi
   fi
-  [[ -n "$index_tmp" ]] && rm -f "$index_tmp"
+  discard_index_tmp
 
   check_progressive_indexes
   echo "✅ PASS"
