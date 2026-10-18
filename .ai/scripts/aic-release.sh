@@ -11,6 +11,8 @@
 #   - §5 choix SemVer (décision humaine) ;
 #   - §6 commit + tag + push (irréversible, jamais automatisé) ;
 #   - §7 sanity post-tag (le tag n'existe pas encore à ce stade).
+# Informatif (jamais bloquant) : état du parc (§8), via aic-fleet-status.sh, si
+# AIC_FLEET_ROOT est défini — version d'AI Context installée dans chaque projet.
 #
 # Usage : bash .ai/scripts/aic-release.sh [--skip-smoke] [--skip-renders]
 
@@ -180,6 +182,16 @@ cat <<'EOF'
      bash /tmp/ai-context-released/.ai/scripts/check-shims.sh
      bash /tmp/ai-context-released/.ai/scripts/doctor.sh
 EOF
+
+echo
+echo "── 8. État du parc (informatif) ──"
+# Informatif : ne modifie JAMAIS $fail (lecture seule, échec toléré).
+if [[ -n "${AIC_FLEET_ROOT:-}" ]]; then
+  bash "$script_dir/aic-fleet-status.sh" || true
+else
+  echo "  ℹ️  Pour voir l'état du parc (version installée dans chaque projet) :"
+  echo "     AIC_FLEET_ROOT=<dossier des projets> bash .ai/scripts/aic-release.sh"
+fi
 
 echo
 if [[ "$fail" -eq 0 ]]; then
