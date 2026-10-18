@@ -65,9 +65,12 @@ doc:
 progress:
   phase: review
   step: "pilote de 48 cellules terminé et vérifié : 22 réussites sur 24 avec AI Context, 24 sur 24 sans ; audit de décision consigné"
-  blockers: []
-  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé."
-  updated: 2026-10-17
+  blockers:
+    - "benchmark de valeur propre : manifeste versionné des fichiers et sections de M0, M1 et P1 (M1 sans les procédures de P1, amorçage identique à M0)"
+    - "benchmark de valeur propre : algorithme complet de dimensionnement et de décision (graine, unité rééchantillonnée, grille, égalités, échec, règle unique)"
+    - "benchmark de valeur propre : rôle de C2 limité à F1 et F3 (168 cellules) ou hypothèse et critère explicites pour F2 et F4"
+  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé. Benchmark de valeur propre : cadrage en brouillon non validé (docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md), protocole provisoire tant que les trois blocages ne sont pas levés ; lire d'abord la mesure des lignes Sources."
+  updated: 2026-10-18
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -122,8 +125,11 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 
 ## Invariants
 
-- La comparaison doit être **honnête** : même modèle, mêmes tâches, seule la présence
-  d'ai_context varie ; le repo nu n'est pas sciemment handicapé.
+- La comparaison doit être **honnête** : même modèle, mêmes tâches, et chaque comparaison
+  ne diffère que par le facteur qu'elle déclare (présence d'ai_context dans les pilotes
+  historiques ; mémoire pour M1 − M0, consignes et procédures pour P1 − M1, allègement des
+  lectures pour C2 − P1 dans le cadrage de valeur propre) ; aucun témoin n'est sciemment
+  handicapé.
 - Le protocole doit être **rejouable par un tiers** (données, prompts, graders versionnés).
 - Au moins un repo de référence doit être **externe** (non taillé pour ai_context) pour
   la validité externe.
@@ -167,6 +173,12 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 (P2–P7).
 - Mesure des sources : une réponse est le dernier bloc texte d'un tour d'assistant (Claude : entre deux vrais messages utilisateur ; Codex : entre deux `task_started`, dernier message hors `commentary`). La ligne « Sources : » retenue doit terminer le texte : après elle, seules ses lignes de continuation, des lignes vides et les fins imposées par un format (`VERDICT:` d'une revue, « Modèle conseillé pour la suite » exigée par le contrat de restitution), chacune au plus une fois ; tout autre texte la fait ignorer. Catégories : au moins une fiche (chemin `docs/features/…` ou `scope/id` d'un scope connu, sans autre extension que `.md`), du code ou un fichier, une commande, seulement du code, « aucune fiche ». Par défaut, seules les sessions de développeurs comptent ; sous-agents (Claude : transcripts `subagents/` et lignes `isSidechain` ; Codex : `thread_source` autre que `user`), évaluateurs et exécutions non interactives (Claude : `entrypoint` `sdk-…` ; Codex : `originator` `codex_exec`) sont publiés à part. « Seulement du code » exclut aussi les réponses qui citent une commande.
 
+- Benchmark de valeur propre (cadrage du 2026-10-17, non exécuté) : conditions M0 et M1 à consigne
+  neutre commune (M1 − M0 = effet propre de la mémoire), P1 AI Context actuel (P1 − M1 = effet des
+  consignes et procédures), C2 = P1 plus les seules règles du lot A0 (C2 − P1 sur les tâches de
+  lecture), N référence nue sans attribution. Phase 1 exploratoire (192 cellules, Codex), phase 2 de
+  confirmation dimensionnée sur la variance de la phase 1.
+
 ## Contrats
 
 - **Entrée** : suite de tâches versionnée (prompt + critère de succès objectif par tâche)
@@ -177,12 +189,21 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 - **Reproductibilité** : tout ce qui influe sur le résultat est versionné ou loggé.
 - `sources_usage.py [--since AAAA-MM-JJ] [--project motif] [--scope a,b] [--all-sources] [--format text|json]` (`--all-sources` ajoute une section « Ensemble » qui additionne les deux populations, sans remplacer leur séparation) : lecture seule, aucune écriture, code 0 même sans données ; sortie en agrégats uniquement (aucun texte de réponse ni extrait), noms de dossiers de projet compris ; ligne illisible comptée comme ignorée, jamais d'échec ; `--since` doit être une date réelle (code 2 sinon), un horodatage de réponse absent ou invalide exclut la réponse et est compté (`ignored_timestamps`) ; sans dossier de travail connu, le projet est publié comme `inconnu`, jamais sous le nom du dossier Claude qui encode le chemin local.
 
+- Cadrage de valeur propre : `docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md` fixe
+  familles F1 à F5, conditions, critères (signal de valeur, surcoût acceptable, allègement des lectures,
+  alerte, arrêt) et préparation ; un dépôt externe est exigé pour que la campagne serve aux critères
+  d'arrêt de l'initiative.
+
 ## Validation
 
 - Le harnais produit un rapport rejouable sur >=2 repos, conditions avec/sans.
 - Le grader est objectif (contrôles explicites, actifs sous optimisation Python) ou cadré (critères LLM-judge explicites + échantillon vérifié à la main).
 - DONE = un premier rapport publié montrant le Δ de succès (positif, nul ou négatif) avec son intervalle de confiance, et un protocole qu'un tiers peut relancer.
 - Mesure des sources : `bash tests/unit/test-sources-usage.sh` (transcripts factices : avec et sans Sources, Sources avant `VERDICT:`, fiche, code, commande, « aucune fiche », JSON invalide, tour interrompu, date, filtre de projet, scopes ajoutés, séparation des sessions non utilisateur, et preuve qu'aucun mot des textes factices ne sort).
+
+- Avant lancement du benchmark de valeur propre : essai à blanc avec l'agent simulé, une cellule réelle
+  par famille pour mesurer coût et durée, budget validé par le mainteneur.
+- Benchmark de valeur propre : protocole **provisoire**. Avant tout lancement, lever les trois blocages listés dans `progress.blockers` (manifeste des conditions, algorithme de dimensionnement, rôle de C2) et obtenir une revue croisée non bloquante du cadrage.
 
 ## Droits / accès
 
@@ -379,3 +400,4 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - 2026-10-17 (stabilisation des tests du banc) : `tests/bench/test_pilot.py` synchronise le processus enfant tardif par un marqueur libéré après la notation, au lieu d'un délai de 0,5 s qui échouait sous la charge de seize tests parallèles ; `tests/unit/test-bench-evidence.sh` remplace ses 44 assertions `[[ … ]]` nues par des assertions explicites qui affichent leur ligne (le piège `ERR` ne s'y déclenche pas avec Bash 3.2).
 - 2026-10-17 (preuve de démarrage de l'enfant tardif) : les deux tests d'enfant tardif de `tests/bench/test_pilot.py` partagent une aide qui exige que l'enfant ait démarré pendant la notation, avant la fin des sondes (marqueur publié atomiquement) (sinon ils passaient sans rien prouver), vérifie sa disparition après libération et le tue en nettoyage ; une mutation qui supprime l'arrêt des descendants fait échouer les deux tests. `tests/unit/test-bench-evidence.sh` note la dernière commande en échec, fonctions comprises (`set -E`), et ne l'affiche à la sortie que si le script échoue : les échecs attendus restent muets, un échec du lanceur sur un appel censé réussir donne un seul message avec code et commande (vérifié par mutation).
 - 2026-10-18 (mesure gratuite de la valeur réelle) : `tests/bench/sources_usage.py`, source-only et en lecture seule, compte dans les transcripts Claude Code et les rollouts Codex de la machine les réponses qui portent une ligne « Sources : », et parmi elles celles qui citent une fiche, du code, une commande ou seulement du code. Sortie en agrégats uniquement (aucun contenu de transcript). Les relevés figurent au journal, sessions de développeurs et exécutions automatiques séparées (revue Codex : les revues adverses automatisées gonflaient le compte Codex). Test `tests/unit/test-sources-usage.sh`. Écriture déléguée à Sonnet, vérifications refaites en session.
+- 2026-10-17 (cadrage du benchmark de valeur propre) : `docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md` — familles retrouver, reprendre, garder vrai, coût et vraies tâches ; égalité d'information sous forme naturelle (faits présents dans les deux conditions, indexés seulement avec AI Context) ; trois conditions dont une allégée ; 192 cellules en première phase (environ 2,5 à 8,1 millions de tokens) ; critères de décision fixés avant exécution ; lancement soumis au budget du mainteneur.
