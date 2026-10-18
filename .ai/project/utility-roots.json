@@ -4,6 +4,10 @@
     {
       "environment": "aic-shell",
       "root": ".ai/scripts"
+    },
+    {
+      "environment": "bench-python",
+      "root": "tests/bench"
     }
   ]
 }

@@ -18,6 +18,7 @@ touches:
   - tests/unit/test-codex-usage-group-by-source.sh
   - tests/unit/test-bench-evidence.sh
   - tests/unit/test-bench-pilot.sh
+  - tests/unit/test-sources-usage.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -117,6 +118,7 @@ qu'un argument d'autorité.
 Initiative produit unique. Les livrables exécutables seront des features distinctes si
 besoin (ex. `quality/bench-task-suite`, `workflow/bench-runner`), pas une feature
 fourre-tout. Ne pas confondre avec un test de non-régression du template (`smoke-test`).
+- **Mesure des lignes « Sources : »** (2026-10-18) : `tests/bench/sources_usage.py`, source-only, lit les transcripts Claude Code (`~/.claude/projects/*/*.jsonl`) et les rollouts Codex (`~/.codex/sessions/**/*.jsonl`) de la machine pour compter les réponses fondées sur le projet qui citent leurs sources. Hors périmètre : toute publication de contenu de session, toute attribution d'une réponse à une personne.
 
 ## Invariants
 
@@ -152,6 +154,7 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
   signal contextuel (`0002` + `0005`) suffit pour orienter le backlog et le
   positionnement maintainer ; il ne suffit pas encore pour un `scale` public sans
   repo vraiment indépendant, N plus grand ou second modèle.
+- **Mesure des sources — réutiliser, étendre ou créer** (2026-10-18, `.ai/rules/utility-reuse.md`). Capacité : lire les transcripts Claude Code et les rollouts Codex locaux pour classer le contenu des lignes « Sources : » et n'en publier que des agrégats. Recherches : `features-search.sh` (« transcripts », « usage », « tokens ») et code de la racine `aic-shell`. Candidats examinés : `.ai/scripts/usage-report.sh` (`aic usage-claude`) et `.ai/scripts/codex-usage.sh` (`aic usage-codex`) : ils lisent les mêmes fichiers mais ne mesurent que des tokens, sont distribués aux projets consommateurs, et leur ajouter la lecture du texte des réponses ferait entrer du contenu personnel dans un outil distribué ; `.ai/scripts/context-relevance-log.sh` mesure l'injection des fiches, pas les réponses. Choix : **créer** `tests/bench/sources_usage.py`, source-only, dans la racine `bench-python` (`tests/bench`, déclarée dans `.ai/project/utility-roots.json` avec ce lot, où vivent déjà `evidence.py`, `pilot_case.py` et `plan-pilot.py`) ; fiche de capacité : cette fiche, en application de l'exception de `.ai/rules/utility-reuse.md` pour l'outillage de maintenance non distribué (décision du mainteneur du 2026-10-18).
 
 ## Comportement attendu
 
@@ -162,6 +165,7 @@ publiable devra aussi documenter le coût tokens global, le Δ tokens par classe
 et l'intervalle de confiance. Le
 verdict alimente directement la décision de positionnement et le tri du backlog
 (P2–P7).
+- Mesure des sources : une réponse est le dernier bloc texte d'un tour d'assistant (Claude : entre deux vrais messages utilisateur ; Codex : entre deux `task_started`, dernier message hors `commentary`). La ligne « Sources : » retenue doit terminer le texte : après elle, seules ses lignes de continuation, des lignes vides et les fins imposées par un format (`VERDICT:` d'une revue, « Modèle conseillé pour la suite » exigée par le contrat de restitution), chacune au plus une fois ; tout autre texte la fait ignorer. Catégories : au moins une fiche (chemin `docs/features/…` ou `scope/id` d'un scope connu, sans autre extension que `.md`), du code ou un fichier, une commande, seulement du code, « aucune fiche ». Par défaut, seules les sessions de développeurs comptent ; sous-agents (Claude : transcripts `subagents/` et lignes `isSidechain` ; Codex : `thread_source` autre que `user`), évaluateurs et exécutions non interactives (Claude : `entrypoint` `sdk-…` ; Codex : `originator` `codex_exec`) sont publiés à part. « Seulement du code » exclut aussi les réponses qui citent une commande.
 
 ## Contrats
 
@@ -171,12 +175,14 @@ verdict alimente directement la décision de positionnement et le tri du backlog
   exposant succès, IC Wilson/Newcombe, Δ observé, conditions exactes, `tokens_used`,
   `task_class` et logs de run.
 - **Reproductibilité** : tout ce qui influe sur le résultat est versionné ou loggé.
+- `sources_usage.py [--since AAAA-MM-JJ] [--project motif] [--scope a,b] [--all-sources] [--format text|json]` (`--all-sources` ajoute une section « Ensemble » qui additionne les deux populations, sans remplacer leur séparation) : lecture seule, aucune écriture, code 0 même sans données ; sortie en agrégats uniquement (aucun texte de réponse ni extrait), noms de dossiers de projet compris ; ligne illisible comptée comme ignorée, jamais d'échec ; `--since` doit être une date réelle (code 2 sinon), un horodatage de réponse absent ou invalide exclut la réponse et est compté (`ignored_timestamps`) ; sans dossier de travail connu, le projet est publié comme `inconnu`, jamais sous le nom du dossier Claude qui encode le chemin local.
 
 ## Validation
 
 - Le harnais produit un rapport rejouable sur >=2 repos, conditions avec/sans.
 - Le grader est objectif (contrôles explicites, actifs sous optimisation Python) ou cadré (critères LLM-judge explicites + échantillon vérifié à la main).
 - DONE = un premier rapport publié montrant le Δ de succès (positif, nul ou négatif) avec son intervalle de confiance, et un protocole qu'un tiers peut relancer.
+- Mesure des sources : `bash tests/unit/test-sources-usage.sh` (transcripts factices : avec et sans Sources, Sources avant `VERDICT:`, fiche, code, commande, « aucune fiche », JSON invalide, tour interrompu, date, filtre de projet, scopes ajoutés, séparation des sessions non utilisateur, et preuve qu'aucun mot des textes factices ne sort).
 
 ## Droits / accès
 
@@ -189,6 +195,7 @@ restent hors repo (env), jamais commitées.
 Non requis (`doc.requires.data: false`). « Données » = prompts de tâches, repos de
 référence et journaux de runs, tous versionnés ou loggés pour la reproductibilité ;
 aucune donnée personnelle.
+- Mesure des sources : transcripts personnels lus localement ; seuls des comptes agrégés par outil et par projet sont affichés. Les noms de dossiers de projet sont des identifiants, à relire avant toute publication.
 
 ## UX
 
@@ -371,3 +378,4 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - 2026-10-17 (recadrage de la conclusion, Claude en pilotage) : le rapport d'audit et le résumé précisent la portée du pilote — exercices guidés qui donnent l'emplacement des faits, donc ni découverte ni mémoire mesurées ; échecs causés par les contrôles de fin de travail hors livraison ; rappel du signal de juillet et de sa limite (garde par chaînes exactes, retour adverse Codex). Rapport d'usage réel joint : `docs/benchmarks/preparations/2026-10-17-baseline-usage-reel.md` (215 sessions interactives d'une machine, 94 % des contrôles dans les sessions qui livrent, classement par session). Priorité mainteneur : excellence d'AI Context avant Hermes ; prochaine étape = benchmark de valeur propre.
 - 2026-10-17 (stabilisation des tests du banc) : `tests/bench/test_pilot.py` synchronise le processus enfant tardif par un marqueur libéré après la notation, au lieu d'un délai de 0,5 s qui échouait sous la charge de seize tests parallèles ; `tests/unit/test-bench-evidence.sh` remplace ses 44 assertions `[[ … ]]` nues par des assertions explicites qui affichent leur ligne (le piège `ERR` ne s'y déclenche pas avec Bash 3.2).
 - 2026-10-17 (preuve de démarrage de l'enfant tardif) : les deux tests d'enfant tardif de `tests/bench/test_pilot.py` partagent une aide qui exige que l'enfant ait démarré pendant la notation, avant la fin des sondes (marqueur publié atomiquement) (sinon ils passaient sans rien prouver), vérifie sa disparition après libération et le tue en nettoyage ; une mutation qui supprime l'arrêt des descendants fait échouer les deux tests. `tests/unit/test-bench-evidence.sh` note la dernière commande en échec, fonctions comprises (`set -E`), et ne l'affiche à la sortie que si le script échoue : les échecs attendus restent muets, un échec du lanceur sur un appel censé réussir donne un seul message avec code et commande (vérifié par mutation).
+- 2026-10-18 (mesure gratuite de la valeur réelle) : `tests/bench/sources_usage.py`, source-only et en lecture seule, compte dans les transcripts Claude Code et les rollouts Codex de la machine les réponses qui portent une ligne « Sources : », et parmi elles celles qui citent une fiche, du code, une commande ou seulement du code. Sortie en agrégats uniquement (aucun contenu de transcript). Les relevés figurent au journal, sessions de développeurs et exécutions automatiques séparées (revue Codex : les revues adverses automatisées gonflaient le compte Codex). Test `tests/unit/test-sources-usage.sh`. Écriture déléguée à Sonnet, vérifications refaites en session.
