@@ -60,6 +60,7 @@ exhaustive des copies de code ; installation des hooks/CI chez tous les consomma
   uniquement la configuration des emplacements par environnement.
 - Un fournisseur non archivé/non déprécié par clé environnement/nom.
 - Pas de nouveau helper générique hors racine, même privé dans une feature.
+- Exception bornée (décision du mainteneur, 2026-10-18) : un outil de maintenance propre au dépôt, ni distribué (exclu du modèle ou du produit livré) ni appelé par un autre composant (les lanceurs de tests et de validation ne comptent pas comme appelants), n'exige pas de fiche `type: contract` ; la décision consignée dans sa fiche porteuse (requêtes, candidats, choix, racine) en tient lieu, jusqu'au second usage ou à la distribution. Il reste sous une racine déclarée.
 - Les règles métier restent dans leur module et les génériques n'en dépendent pas.
 
 ## Décisions
@@ -105,6 +106,7 @@ Fournisseurs type contract, keywords utiles, touches de fichiers précis dans la
 racine déclarée. Tests et consommateurs utilisent touches_shared/depends_on.
 utility-roots.json : version 1, roots [{environment, root}], chemins relatifs.
 check-utility-capabilities.sh : 0 conforme, 1 invalide, 2 usage invalide.
+Le contrôle ne valide que les capacités déclarées : un outil exempté, porté par une fiche sans `capabilities`, ne le fait pas échouer (cas couvert par `tests/unit/test-utility-capabilities.sh`).
 check-features --no-write réutilise son index temporaire sans créer de cache.
 
 ## Validation
@@ -129,3 +131,5 @@ Pas de migration de données métier, auth, secrets ou API applicative.
   `.ai/project/config.yml` non examiné — plus quatre `minor`. Reprise consommateur
   documentée dans `MIGRATION.md` et prouvée sur un rendu Copier réel. Livré en
   v1.6.0.
+- 2026-10-18 (HANDOFF depuis `product/agent-efficacy-benchmark`, autopilote du mainteneur) : `.ai/project/utility-roots.json` du dépôt source déclare la racine `bench-python` (`tests/bench`), où vivent les outils Python source-only du banc ; aucun changement de la règle.
+- 2026-10-18 (décision du mainteneur) : exception inscrite dans la règle pour un outil de maintenance propre au dépôt, ni distribué ni appelé par un autre composant (ex. outillage source-only d'un modèle Copier) : la décision consignée dans la fiche porteuse vaut fiche de capacité ; la fiche `type: contract` redevient obligatoire au second usage ou à la distribution. Origine : revues Codex de l'état du parc et de la mesure des sources, qui exigeaient une fiche de capacité pour des fonctions internes.

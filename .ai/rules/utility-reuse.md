@@ -65,6 +65,14 @@ limites, erreurs, dépendances autorisées et validation. Une fiche `draft` peut
 décrire une extraction future sans `capabilities` avant que ses fichiers existent.
 Les fiches obsolètes restent consultables mais ne sont pas des fournisseurs actifs.
 
+Exception, outil de maintenance propre au dépôt : un outil qui n'est ni distribué
+(exclu du modèle ou du produit livré) ni appelé par un autre composant, par
+exemple l'outillage source-only d'un modèle Copier, n'exige pas de fiche
+`type: contract`. La décision consignée dans la fiche qui le porte suffit
+(requêtes, candidats, choix, racine) et vaut fiche de capacité. Dès qu'un second
+usage apparaît ou que l'outil est distribué, la fiche de capacité redevient
+obligatoire.
+
 La configuration suivante ne contient AUCUN catalogue de capacités : seulement
 les racines propres au projet, dans `.ai/project/utility-roots.json`, conservées
 par Copier (`_skip_if_exists` sur `.ai/project/**`). Le template ne la livre pas :

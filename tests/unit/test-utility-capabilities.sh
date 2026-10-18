@@ -51,6 +51,14 @@ gate retired.json
 grep -q '1 provider documents checked' <(gate retired.json) \
   || { echo 'FAIL: retired provider counted as active'; exit 1; }
 echo 'PASS: retired provider excluded from the count'
+
+# Exception « outillage de maintenance non distribué » : un outil sous une racine
+# déclarée, porté par une fiche ordinaire sans capacité, ne fait pas échouer le
+# contrôle, qui ne valide que les capacités déclarées.
+printf 'tool\n' > 'Common Files/maintenance-tool.cs'
+jq '.features += [{"id":"maintenance","scope":"core","title":"Maintenance","status":"active","type":"feature","keywords":["outil interne"],"depends_on":[],"touches":["Common Files/maintenance-tool.cs"]}]' original.json > exempt.json
+gate exempt.json > /dev/null || { echo 'FAIL: internal maintenance tool without capability rejected'; exit 1; }
+echo 'PASS: internal maintenance tool without capability accepted'
 # Two environments on one document: touches are matched against every root, so
 # the document can never validate. Say it explicitly instead of blaming a root.
 jq '.features[0].capabilities = ["dotnet/xlsx-export","browser/csv-export"]' original.json > multi.json
