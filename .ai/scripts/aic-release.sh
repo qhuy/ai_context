@@ -35,10 +35,13 @@ skip_renders=0
 # (première section « ## [x.y.z] » hors Unreleased) UNIQUEMENT si son tag n'existe pas
 # encore dans le dépôt. Juste après une publication, cette première section est la
 # version déjà publiée : la prendre ferait déclarer le parc « à jour » à tort. Sinon
-# (tag existant, dépôt illisible, CHANGELOG absent) : marqueur à remplacer.
+# (tag existant, dépôt illisible, CHANGELOG absent) : marqueur à remplacer. Le marqueur
+# reste un mot simple : collé tel quel, `<vX.Y.Z>` serait lu comme une redirection par
+# le shell ; `vX.Y.Z` laisse aic-fleet-status.sh refuser lui-même (code 2) : « tag
+# introuvable » si un dossier de projets est connu, sinon « Aucun dossier de projets ».
 release_version="$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' "$repo_root/CHANGELOG.md" 2>/dev/null | sed -n '1p')"
-release_tag="<vX.Y.Z>"
-release_note="version à préciser : remplacer <vX.Y.Z> par la version publiée"
+release_tag="vX.Y.Z"
+release_note="version à préciser : remplacer vX.Y.Z par la version publiée"
 if [[ -n "$release_version" ]] \
   && [[ "$(git -C "$repo_root" rev-parse --is-inside-work-tree 2>/dev/null || true)" == "true" ]] \
   && ! git -C "$repo_root" rev-parse -q --verify "refs/tags/v$release_version" >/dev/null 2>&1; then
