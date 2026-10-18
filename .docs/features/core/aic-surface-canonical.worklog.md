@@ -506,3 +506,17 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - Scope primaire : workflow/aic-dev-skill. Les HANDOFF déjà autorisés vers core/aic-review-adverse-ai et core/aic-surface-canonical sont maintenus pour synchroniser uniquement le suivi de livraison. Aucun comportement ni contrat runtime n'est modifié par cette entrée.
 - La revue doit couvrir toute la PR depuis origin/main et produire une preuve adverse-review portant « revue non croisée ». Les preuves de session du 2026-10-06 sont conservées comme historique et ne sont pas rebaptisées.
 - Les contrôles GitHub restent à confirmer avant fusion. La PR reste en brouillon ; aucune fusion, publication de version ou mise à jour des dépôts consommateurs n'est autorisée par cet accord.
+
+## 2026-10-18 — release v1.15.0
+
+- Reprise d'excellence du 17-18 octobre (registre `.docs/pilots/2026-10-17-reprise-excellence.md`). CHANGELOG
+  `[1.15.0]`, MIGRATION `v1.14.0 → v1.15.0` (aucune action requise), PROJECT_STATE passe à v1.15.0. Checklist :
+  `aic-release.sh` → étapes automatisables PASS (95 tests unitaires sur 95, smoke-test PASS, 8 rendus Copier,
+  `check-release-coherence` OK).
+- Scope primaire de la release : `core/aic-surface-canonical` (surface publique : CHANGELOG, MIGRATION, PROJECT_STATE).
+  HANDOFF, sur le go du mainteneur du 2026-10-18 pour préparer v1.15.0 (tag et publication soumis à son accord) :
+  `workflow/aic-dev-skill` (trace de copropriété de `CHANGELOG.md` et `MIGRATION.md`, aucun comportement modifié) ;
+  `workflow/aic-release` (périmètre corrigé à 8 profils Copier, aucun code modifié) ; journal racine
+  `.docs/features/.worklog.md` (entrée de release, comme pour v1.14.0).
+- Revues Codex de la préparation : six passes ; corrections de la sixième (migration conditionnelle dès le titre, commandes internes de PROJECT_STATE, correctif de dérive au journal des changements) puis septième passe, accordée comme pour C0.
+- Septième revue (go avec réserves, `2026-10-18-a092d6bd`) : boucle arrêtée. Réserves connues : l'état du parc de `aic-release.sh` §8 tourne avant le tag et compare donc à la version précédente (à relancer après le tag ; suite : le déplacer après la publication) ; écart arbitré déjà consigné dans `workflow/aic-release` (pas de fiche de capacité pour deux fonctions privées).

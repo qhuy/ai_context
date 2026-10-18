@@ -346,3 +346,6 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 ## 2026-10-09 — release v1.13.0
 
 - Entrée CHANGELOG `[1.13.0]` (MINOR) : PR #17 (reprise, export et replis fiabilisés) et PR #18 (empreinte `sha256:` à l'export, anciennes clés refusées dès la précondition, repli auteur sans modèle par défaut). Action requise documentée dans MIGRATION.md `v1.12.1 → v1.13.0`. Fusion de la PR #18 sur instruction explicite de Huy (« go »), CI GitHub indisponible (facturation), suite locale verte.
+
+## 2026-10-18 — release v1.15.0 (trace de copropriété)
+- `CHANGELOG.md` consolidé sous `[1.15.0]` et `MIGRATION.md` titré `v1.14.0 → v1.15.0` ; aucune entrée ni comportement d'aic-dev modifié.

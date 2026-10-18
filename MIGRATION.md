@@ -4,9 +4,10 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v1.14.0 → version suivante — fin de tâche en trois états
+## v1.14.0 → v1.15.0 — fin de tâche en trois états et sources des réponses
 
-Aucune action requise. Les agents distinguent désormais **Lecture terminée** (aucune modification durable du dépôt : pas de
+Aucune action requise pour les dépôts qui n'utilisent pas `knowledge.sh` (les autres : voir « Action conditionnelle »
+ci-dessous). Les agents distinguent désormais **Lecture terminée** (aucune modification durable du dépôt : pas de
 contrôles de livraison), **Modification vérifiée** (validation complète, comme avant) et **Prêt à livrer**. Deux
 avertissements apparaissent, sans jamais bloquer :
 
@@ -18,6 +19,24 @@ workflow exige un dépôt git avec CI active (`enable_ci_guard` ou `adoption_mod
 génère ni hooks ni workflows, ne reçoit aucun des deux avertissements ; les dépôts TFVC ne reçoivent pas le
 workflow. Rendre cette vérification bloquante (protection de branche, vérification exigée) reste une décision de
 l'équipe ; le modèle ne l'active pas.
+
+Les réponses des agents fondées sur le projet portent aussi une ligne « Sources : » (fiches, code, commandes
+réellement utilisés), en fin de réponse ou juste avant une ligne finale imposée par un format (par exemple `VERDICT:`
+d'une revue). C'est une consigne de rédaction : rien n'est bloqué si elle manque.
+
+### Action conditionnelle — publication de connaissances (`knowledge.sh`)
+
+Seuls les dépôts qui publient ou réutilisent des connaissances avec `.ai/scripts/knowledge.sh` sont concernés. La
+publication est désormais confinée au hub :
+
+- **Liens symboliques refusés** pour le dossier `knowledge/` du hub, les dossiers et fichiers de destination et
+  `index.json`. Pour les repérer depuis la racine du hub : `find knowledge -type l` (et vérifier `index.json`).
+  Remplacer chaque lien par un vrai dossier ou fichier situé dans la racine du hub ; ne pas contourner le contrôle.
+- **Identifiants en kebab-case exigés** (minuscules, chiffres et tirets) : renommer une connaissance dont
+  l'identifiant ne respecte pas ce format avant de la republier.
+- **Connaissance retirée** : la recherche ne la propose plus, et `link` comme `import` échouent avec un code non nul.
+  Une automatisation qui réutilise une connaissance retirée doit pointer vers sa remplaçante. Les copies déjà
+  importées chez les consommateurs ne sont ni supprimées ni modifiées, et `freshness` affiche toujours son statut.
 
 ## v1.13.0 → v1.14.0 — la documentation seule ne fait plus avancer une fiche
 

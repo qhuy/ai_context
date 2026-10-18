@@ -83,7 +83,7 @@ publication (branches principales en v1.13.0, v1.11.0 et v1.7.0 pour v1.14.0).
 ### Inclus
 
 - `aic-release.sh` : Pré-requis (branche + propreté working tree, informatif),
-  §1 tests (smoke-test complet), §2 rendus des 7 profils Copier critiques
+  §1 tests (smoke-test complet), §2 rendus des 8 profils Copier critiques
   (miroir exact de `RELEASE.md` §2, avec le bug `agents=codex` corrigé en
   `agents=[codex]`), §4 `check-release-coherence.sh`. §3/§5/§6/§7 restent
   imprimés comme rappels, jamais exécutés (voir Invariants).
@@ -260,3 +260,4 @@ nommés explicitement en cas d'échec (`aic-release-smoke.XXXXXX.log`, etc.).
   source-only, non câblé dans `aic.sh`, ajouté à l'ignore-list dogfood.
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : exclusion du workflow d'avertissement `review-evidence.yml` hors git, à annoncer au CHANGELOG de la prochaine version ; procédure de release inchangée.
 - 2026-10-18 : **état du parc** (proposition 2 de l'essai 1 du moteur auto-évolutif, acceptée par le mainteneur) : `aic-fleet-status.sh`, source-only, appelé en fin d'`aic-release.sh`. Générique (dossier en paramètre), non distribué dans un premier temps : seul le mainteneur met à jour ses projets (toutes les mises à jour de `.copier-answers.yml` des quatre projets sont de lui), et les sources `_src_path` (copie locale, dépôt privé) seraient injoignables chez les développeurs. Écriture déléguée à Sonnet, vérifications refaites en session.
+- 2026-10-18 (HANDOFF depuis `core/aic-surface-canonical`, release v1.15.0) : le périmètre annonce désormais 8 profils Copier rendus en §2 (le profil `fullstack` / `fullstack-dotnet-react` était exécuté par `aic-release.sh:134` sans être compté) ; aucun changement de code.

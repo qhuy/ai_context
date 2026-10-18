@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.14.0 — « la documentation seule ne fait plus avancer une fiche en implement » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.15.0 — « fin de tâche en trois états, sources des réponses et écritures automatiques signalées » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,7 +25,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.14.0)
+## État actuel (v1.15.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -63,7 +63,7 @@ impose une décision de bump explicite.
   matrice de capacités par profil.
 - **Surface CLI classée** — `stable` (11 intentions), `stable-maintenance` (17),
   `deprecated` (`frame-bootstrap`, `frame-context`, `knowledge`), `interne`
-  (`search`, `reminder`). Voir `bash .ai/scripts/aic.sh --help`.
+  (`search`, `reminder`, et les mesures de tokens `usage-claude`, `usage-codex`). Voir `bash .ai/scripts/aic.sh --help`.
 - **`aic init`** — parcours guidé post-scaffold (successeur du `first-run` retiré
   en v0.13) : diagnostic, activation idempotente des git hooks, prochaine étape.
 - **Champ `type` requis** — rollout `warn → fail` tenu (warn v0.14, fail v1.0) ;

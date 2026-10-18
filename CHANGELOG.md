@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-10-18
+
+> **MINOR.** Fin de tâche en trois états (une lecture ne lance plus les contrôles de livraison, les modifications
+> gardent la validation complète), ligne « Sources : » dans les réponses fondées sur le projet, écritures automatiques
+> signalées en fin de tour et avertissements de revue jamais bloquants. Aucune action requise, **sauf** si vous
+> publiez des connaissances avec `knowledge.sh` depuis un hub qui utilise des liens symboliques, des identifiants
+> hors kebab-case ou des connaissances retirées : voir MIGRATION.md.
+
 ### Modifié
 
 - **Fin de tâche en trois états** (`quality/review-evidence-gate`). La consigne « Avant DONE » est remplacée partout
@@ -12,16 +20,42 @@
 
 ### Ajouté
 
+- **Sources de chaque réponse** (`workflow/agent-behavior`). Une réponse fondée sur la connaissance du projet porte
+  une ligne « Sources : » qui distingue fiches, code et commandes réellement utilisés, en fin de réponse ou juste
+  avant une fin imposée par un format (ligne `VERDICT:` d'une revue). Le développeur voit si la réponse vient de la
+  mémoire du projet ou du code. Consigne de rédaction, aucun contrôle ajouté ; le rappel injecté à chaque message
+  gagne 182 octets. Vérifiée sur une session réelle Claude (trace des outils) et une session Codex, la même question
+  posée aux deux (journal de `workflow/agent-behavior`, 2026-10-18) ; son application systématique reste à confirmer
+  à l'usage, rien ne la vérifie automatiquement.
+- **État du parc après une publication** (`workflow/aic-release`, dépôt source uniquement, non distribué).
+  `aic-fleet-status.sh --root <dossier>` liste, pour chaque projet dont l'installation pointe vers AI Context, la
+  version installée sur la branche principale distante, l'écart avec la dernière version publiée, l'état de la copie
+  de travail et la commande de mise à jour quand elle est sûre (branche synchronisée, copie lisible). Lecture seule.
+  `aic-release.sh` l'appelle en section 8 quand `AIC_FLEET_ROOT` est défini, sans effet sur son code retour.
 - **Avertissements de revue, jamais bloquants.** `commit-msg` signale `AIC_REVIEW_WARNING:` quand la preuve de revue
   du changement indexé n'est pas validée, après les refus historiques inchangés. Nouveau workflow
   `.github/workflows/review-evidence.yml`, sans filtre de chemins, qui vérifie la preuve de revue de chaque PR en mode
   intervalle ; généré seulement pour `vcs_provider: git` avec CI active (`enable_ci_guard` ou `adoption_mode: strict`).
-- **Écritures automatiques visibles en fin de tour** (`workflow/stop-turn-doc-gate`). Côté Claude Code, le crochet
-  de fin de tour liste dans un message les fichiers de fiches qu'il vient d'écrire automatiquement (journaux,
-  phases) ; rien n'est affiché sans écriture, et le contrôle de fin de tour garde son comportement.
+- **Écritures automatiques signalées en fin de tour** (`workflow/stop-turn-doc-gate`). Côté Claude Code, le crochet
+  de fin de tour émet un message qui liste les fichiers de fiches apparus ou modifiés pendant son archivage
+  automatique (journaux, phases), sans attribution certaine : une écriture concurrente serait aussi listée ; rien n'est émis sans écriture, et le contrôle de fin de tour garde son comportement. L'émission du message
+  est testée ; son affichage réel dans l'interface de Claude Code reste à confirmer en session.
+- **Banc de mesure reproductible** (`product/agent-efficacy-benchmark`, dépôt source uniquement, non distribué).
+  Pilote local de 48 cellules à faits égaux, preuves vérifiées : **aucun gain mesuré**, 22 réussites sur 24 avec
+  AI Context contre 24 sur 24 sans, pour une durée moyenne 4,29 fois plus élevée ; les deux échecs viennent des
+  contrôles de fin de tâche lancés hors livraison. Ce pilote ne mesurait ni la découverte ni la mémoire (rapport
+  `docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md`).
 
 ### Corrigé
 
+- **Preuves de non-régression fiables** (`quality/review-evidence-gate`). Le cache de `check-baseline-regression.sh`
+  ne peut plus rendre un faux résultat vert ; les tests s'arrêtent si leur dossier temporaire ne peut pas être créé,
+  au lieu d'écrire dans le dossier courant ; le niveau de revue couvre davantage de chemins sensibles.
+- **Détection des cycles** (`quality/cycle-detection`) : un `jq` présent qui échoue pendant la détection donne
+  désormais un message explicite (le contrôle s'arrêtait déjà, sans dire pourquoi).
+- **Fausse dérive après une reconstruction d'index interrompue** (`core/dogfood-runtime-sync`, dépôt source) : les
+  points de contrôle temporaires `.ai/.feature-index.checked.XXXXXX` sont ignorés par la vérification de dérive et
+  préservés par la synchronisation, qui ne les supprime plus en pleine reconstruction.
 - **TFVC sous Windows** (`core/vcs-provider-abstraction`) : les chemins dont la casse diffère de la racine, les racines
   terminées par un séparateur ou réduites à un lecteur, et les chemins réseau (UNC) sont relativisés ; avant, aucun
   `touches:` ne les reconnaissait et le contrôle de fraîcheur ne voyait rien.
