@@ -139,3 +139,7 @@
 - Fix : `.ai/.gitignore` et `template/.ai/.gitignore` déplacés de `touches:` vers `touches_shared:`. Ils restent visibles dans les rapports et `review-delta`, mais ne déclenchent plus l'obligation fiche/worklog. Le contrat du tracker (logger, report, hooks, rotation) est inchangé.
 - Même reclassement appliqué à `core/session-injection-dedup` pour ne pas rejouer le blocage à la prochaine feature qui ajoute un état volatile.
 - Validation : `bash .ai/scripts/check-features.sh --no-write` ✅, `bash tests/unit/test-context-relevance.sh` PASS, `bash .ai/scripts/check-feature-freshness.sh --staged` ✅.
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ajoutée sans toucher aux entrées du suivi de pertinence ; aucun effet sur ce suivi. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

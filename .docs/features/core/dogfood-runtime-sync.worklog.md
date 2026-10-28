@@ -817,3 +817,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `.ai/project/config.yml` : `quality.full_test_cmd` passe de la boucle séquentielle muette à `bash tests/run-unit-tests.sh` (suite parallèle, une sortie par test, ligne `UNIT_TESTS:`). Fichier project-owned, hors drift runtime/template ; aucun changement de logique de synchronisation.
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `.claude/settings.json` : entrée `PreToolUse` à matcher `Agent` (garde-fou du modèle des sous-agents) ajoutée des deux côtés (dogfood et modèle) avec le script `agent-model-guard.sh` ; `check-dogfood-drift.sh` reste aligné. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
