@@ -520,3 +520,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
   `.docs/features/.worklog.md` (entrée de release, comme pour v1.14.0).
 - Revues Codex de la préparation : six passes ; corrections de la sixième (migration conditionnelle dès le titre, commandes internes de PROJECT_STATE, correctif de dérive au journal des changements) puis septième passe, accordée comme pour C0.
 - Septième revue (go avec réserves, `2026-10-18-a092d6bd`) : boucle arrêtée. Réserves connues : l'état du parc de `aic-release.sh` §8 tourne avant le tag et compare donc à la version précédente (à relancer après le tag ; suite : le déplacer après la publication) ; écart arbitré déjà consigné dans `workflow/aic-release` (pas de fiche de capacité pour deux fonctions privées).
+
+## 2026-10-28 — release v1.16.0 (surface traversée)
+
+- `MIGRATION.md` et `PROJECT_STATE.md` : section et état v1.16.0 ; la surface `aic` ne change pas (le hook n'est pas une commande `aic`). Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

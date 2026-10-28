@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.15.0 — « fin de tâche en trois états, sources des réponses et écritures automatiques signalées » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.16.0 — « garde-fou du modèle des sous-agents (Claude Code) » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,18 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.15.0)
+## État actuel (v1.16.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Garde-fou du modèle des sous-agents (Claude Code)** — hook `PreToolUse`
+  sur l'outil `Agent` qui refuse une délégation sans paramètre `model` (un fork
+  est exempté), pour que le sous-agent n'hérite pas par omission du modèle de la
+  session ; opt-out `AIC_AGENT_MODEL_GUARD=off` ; pas d'équivalent Codex
+  (`workflow/agent-model-guard`).
 - **Niveaux de réflexion à côté des barreaux de modèle** — table par agent
   (Claude `low → max`, Codex `low → ultra`), le plus bas qui tient la tâche,
   un délégué un cran sous son coordinateur, `max`/`ultra` réservés à une
