@@ -89,7 +89,7 @@ _message_after_copy: |
     7. (optionnel) couverture  : bash .ai/scripts/check-feature-coverage.sh
     8. (optionnel) coût tokens : bash .ai/scripts/measure-context-size.sh
     9. (optionnel) reprise     : bash .ai/scripts/resume-features.sh
-    10. {% if 'claude' in agents %}(Claude) /hooks → activer ce que tu veux : UserPromptSubmit (reminder), PreToolUse (features-for-path + commit guard), PostToolUse + Stop (auto-worklog/auto-progress).{% if adoption_mode == 'lite' %} En mode lite, les git hooks sont absents, mais les hooks Claude restent activables.{% endif %}{% else %}(pas de Claude sélectionné — .claude/settings.json non généré){% endif %}
+    10. {% if 'claude' in agents %}(Claude) /hooks → activer ce que tu veux : UserPromptSubmit (reminder), PreToolUse (features-for-path + commit guard + garde-fou du modèle des sous-agents), PostToolUse + Stop (auto-worklog/auto-progress).{% if adoption_mode == 'lite' %} En mode lite, les git hooks sont absents, mais les hooks Claude restent activables.{% endif %}{% else %}(pas de Claude sélectionné — .claude/settings.json non généré){% endif %}
 
   UX par défaut : ZÉRO skill à invoquer.
     Prompte en langage naturel. L'agent code, teste, commit ; les transitions

@@ -78,3 +78,7 @@
 ### Evidence
 - Tests : `test-aic-fleet-status.sh` et `test-aic-release-fleet-cmd.sh` ✅ ; suite complète `check-baseline-regression.sh` → `BASELINE: ok reason=suite-verte` (95 sur 95, second passage ; le premier a refusé de démarrer, `--jobs` reçu à 0, cause non établie)
 - Revue du delta : `.docs/features/workflow/aic-release/review/2026-10-18-c5e5a5b6.md` (codex, go avec réserves)
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `copier.yml` : seul le texte du message de fin d'installation change ; préparation de la release v1.16.0 (CHANGELOG, MIGRATION, PROJECT_STATE) selon `RELEASE.md`. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

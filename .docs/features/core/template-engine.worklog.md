@@ -547,3 +547,7 @@
 ## 2026-10-06 — aic-dev sans cockpit AI Debate (surface traversée)
 
 - Mention de la revue `risky` sans cockpit (revue adverse, croisée si possible, sinon « revue non croisée ») ajoutée à ce fichier partagé ; cette fiche n'évolue pas. Référence : [workflow/aic-dev-skill](../workflow/aic-dev-skill.md).
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `copier.yml` : seul le texte du message de fin d'installation change (le garde-fou du modèle des sous-agents est ajouté à la liste des hooks `PreToolUse`) ; aucune question Copier ni exclusion modifiée. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

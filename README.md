@@ -199,6 +199,7 @@ Tous les agents ne reçoivent pas le même niveau d'automatisation.
 | Injection automatique au début du tour | Oui | Oui par défaut (opt-out `enable_codex_hooks=false`) | Non | Non |
 | Injection feature avant édition | Oui | Manuel via `aic.sh document-feature` | Partiel via `.mdc` scopés (back/front) | Non |
 | Gate de fraîcheur doc en fin de tour | Oui | Oui par défaut (opt-out `enable_codex_hooks=false`) | Non | Non |
+| Garde-fou du modèle des sous-agents (refus d'une délégation sans `model`) | Oui | Non | Non | Non |
 | Auto-worklog en fin de tour | Oui | Non | Non | Non |
 | Auto-progression `spec -> implement` au commit | Oui | Oui | Oui | Oui |
 
@@ -208,7 +209,7 @@ Conclusion pragmatique :
 - Codex s'en rapproche par défaut : reminder injecté à chaque tour et gate de
   fraîcheur en fin de turn via `.codex/hooks.json`, généré dès que `codex` est
   sélectionné (opt-out `enable_codex_hooks=false` ; trust de la couche projet
-  demandé au premier lancement). L'auto-worklog reste Claude-only. Sans hooks :
+  demandé au premier lancement). L'auto-worklog et le garde-fou du modèle des sous-agents restent Claude-only. Sans hooks :
   skills locaux, `.ai/index.md` et `aic.sh`.
 - Cursor et Copilot lisent `AGENTS.md` nativement : leurs shims dédiés ne sont
   plus générés par défaut (registre `.ai/native-context-support.tsv`) ; Cursor
@@ -353,6 +354,7 @@ Guide complet : [docs/upgrading.md](docs/upgrading.md).
 | `AI_CONTEXT_FOCUS=<scope>` | réduit l'inventaire au scope + voisins 1-hop |
 | `AI_CONTEXT_DOCS_ROOT=<dir>` | override du dossier de docs métier |
 | `AIC_DOC_GATE=off` | échappatoire tracée du gate Stop de fraîcheur (WIP explicite) |
+| `AIC_AGENT_MODEL_GUARD=off` | désactive le garde-fou Claude Code qui refuse une délégation à un sous-agent sans paramètre `model` |
 
 ## FAQ
 

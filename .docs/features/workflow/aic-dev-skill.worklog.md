@@ -349,3 +349,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 
 ## 2026-10-18 — release v1.15.0 (trace de copropriété)
 - `CHANGELOG.md` consolidé sous `[1.15.0]` et `MIGRATION.md` titré `v1.14.0 → v1.15.0` ; aucune entrée ni comportement d'aic-dev modifié.
+
+## 2026-10-28 — release v1.16.0 (surface traversée)
+
+- `CHANGELOG.md` et `MIGRATION.md` : section v1.16.0 (garde-fou du modèle des sous-agents) ajoutée ; le workflow `aic-dev` ne change pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

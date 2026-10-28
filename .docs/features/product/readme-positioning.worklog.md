@@ -108,3 +108,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `README.md` : une ligne de la table des commandes pour `/aic-dev` (mener une fiche cadrée jusqu'à la PR). Positionnement, promesse et structure inchangés.
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `README.md` : variable `AIC_AGENT_MODEL_GUARD=off`, ligne « Garde-fou du modèle des sous-agents » du tableau Honnêteté runtime et mention Claude-only ; positionnement inchangé. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

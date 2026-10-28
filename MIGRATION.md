@@ -4,6 +4,23 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.15.0 → v1.16.0 — garde-fou du modèle des sous-agents (Claude Code)
+
+Aucune action requise. Dans les projets où Claude est sélectionné, `copier update` ajoute le script
+`.ai/scripts/agent-model-guard.sh` et une entrée `PreToolUse` à matcher `Agent` dans `.claude/settings.json`. Après la
+mise à jour, quand Claude Code délègue une tâche avec l'outil `Agent` sans préciser `model`, l'appel est refusé avec un
+message qui demande de le relancer avec un modèle explicite (sonnet par défaut, opus sur une raison nommée). Un fork et
+un appel qui précise `model` ne sont pas concernés. Si `jq` est absent, le garde-fou laisse tout passer.
+
+Si ton `.claude/settings.json` est personnalisé, `copier update` peut signaler un conflit sur le bloc `PreToolUse` :
+conserve tes entrées et ajoute celle du garde-fou (matcher `Agent`, commande `bash .ai/scripts/agent-model-guard.sh`,
+timeout 5).
+
+Pour désactiver le garde-fou sans toucher à la configuration : `export AIC_AGENT_MODEL_GUARD=off` (ou `0`, `false`,
+`no`) dans l'environnement qui lance Claude Code. Codex n'a pas d'équivalent de ce hook.
+
+---
+
 ## v1.14.0 → v1.15.0 — fin de tâche en trois états et sources des réponses
 
 Aucune action requise pour les dépôts qui n'utilisent pas `knowledge.sh` (les autres : voir « Action conditionnelle »

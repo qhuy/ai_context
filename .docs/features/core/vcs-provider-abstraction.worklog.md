@@ -286,3 +286,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 - Le classement direct reste inchangé. Une fiche primaire documentée satisfait désormais un fichier partagé par des ex æquo exacts ou dossiers. Le propriétaire unique reste obligatoire, même par glob.
 - Les modes staged, worktree, diff et hors VCS réutilisent le même contrôle ; le runtime et le miroir sont alignés.
 - Validation : tests de fraîcheur et gate complète du lot, preuves dans quality/doc-freshness/aic-dev-allege-diagnostic.md. Entrée demandée par la mission malgré le statut clos de certaines fiches.
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `copier.yml` : seul le texte du message de fin d'installation change (liste des hooks `PreToolUse` Claude) ; aucun effet sur le fournisseur VCS. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

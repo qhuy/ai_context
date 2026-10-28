@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-10-28
+
+> **MINOR.** Nouveau garde-fou Claude Code : une délégation à un sous-agent lancée sans paramètre `model` est
+> refusée, au lieu de laisser le sous-agent hériter du modèle de la session. Aucune action requise ; opt-out par
+> `AIC_AGENT_MODEL_GUARD=off`.
+
+### Nouveau
+
+- **Garde-fou du modèle des sous-agents** (`workflow/agent-model-guard`, Claude Code uniquement). Quand l'outil
+  `Agent` est appelé sans paramètre `model`, le sous-agent hérite du modèle de la session, souvent le plus cher.
+  Mesuré le 2026-10-27 sur un projet consommateur : quatre délégations d'implémentation lancées ainsi par oubli ont
+  pesé environ 30 % de la consommation de la journée. Le nouveau hook `PreToolUse` à matcher `Agent`
+  (`.ai/scripts/agent-model-guard.sh`) refuse l'appel et demande de le relancer avec un `model` explicite : sonnet par
+  défaut (lot cadré, recherche, rédaction), opus seulement sur une raison nommée, modèle et raison annoncés ; règle
+  dans `.ai/agent/response-style.md`. Passent sans sortie : un fork (il hérite toujours du modèle parent), un appel
+  dont `model` est renseigné, un autre outil, `AIC_AGENT_MODEL_GUARD=off` (ou `0`, `false`, `no`) et l'absence de
+  `jq` (le hook ne bloque jamais faute d'outil). Déclaré dans `.claude/settings.json`, donc rendu seulement quand
+  Claude est sélectionné. Codex n'a pas d'équivalent de ce hook : la règle reste portée par
+  `.ai/agent/response-style.md`. Le test vérifie la forme de la décision de refus ; son effet dans l'interface
+  de Claude Code reste à confirmer en session.
+
+### Tests
+
+- `tests/unit/test-agent-model-guard.sh` : sans `model`, `model` vide ou blanc, `model` renseigné, fork, autre outil,
+  échappatoire `off`, entrée invalide et `jq` absent.
+
+### Migration
+
+- Aucune action requise. Pour désactiver le garde-fou : `export AIC_AGENT_MODEL_GUARD=off` dans l'environnement qui
+  lance Claude Code. Voir `MIGRATION.md`.
+
 ## [1.15.0] — 2026-10-18
 
 > **MINOR.** Fin de tâche en trois états (une lecture ne lance plus les contrôles de livraison, les modifications

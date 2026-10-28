@@ -338,3 +338,7 @@ Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh`
 - Le classement direct reste inchangé. Une fiche primaire documentée satisfait désormais un fichier partagé par des ex æquo exacts ou dossiers. Le propriétaire unique reste obligatoire, même par glob.
 - Les modes staged, worktree, diff et hors VCS réutilisent le même contrôle ; le runtime et le miroir sont alignés.
 - Validation : tests de fraîcheur et gate complète du lot, preuves dans quality/doc-freshness/aic-dev-allege-diagnostic.md. Entrée demandée par la mission malgré le statut clos de certaines fiches.
+
+## 2026-10-28 — release v1.16.0 (surface traversée)
+
+- `MIGRATION.md` : section v1.16.0 ajoutée ; le nouveau hook est en lecture seule, le contrat ne change pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

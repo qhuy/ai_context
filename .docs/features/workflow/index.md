@@ -4,6 +4,7 @@
 
 Fiches canoniques de ce scope.
 
+- [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
 - [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`

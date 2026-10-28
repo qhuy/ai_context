@@ -73,3 +73,7 @@
 - Revue d3b81c7a (bloquée) : message reformulé en « fichiers de fiches modifiés pendant l'archivage », sans attribution certaine ; un manifeste écrit par chaque traitement d'archivage serait plus exact mais toucherait trois scripts d'autres fiches, écarté pour ce lot. Constat « preuve du delta courant absente » écarté (circulaire). Espaces terminaux des preuves retirés.
 - Revue bf636430 : go avec réserves. Résidu noté, non traité dans ce lot : sans `jq`, le message n'est pas émis ; `jq` est un prérequis d'installation d'AI Context et l'archivage lui-même en dépend.
 - Lot des résidus de revue : repli sans `jq` (message JSON construit à la main), test avec un dossier d'outils sans `jq`.
+
+## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
+
+- `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ; le hook `Stop` et son ordre ne changent pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

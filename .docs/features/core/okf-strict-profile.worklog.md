@@ -196,3 +196,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `MIGRATION.md` : ajout d'une section de version, sans changement du profil OKF ni du schéma de fiche.
+
+## 2026-10-28 — release v1.16.0 (surface traversée)
+
+- `MIGRATION.md` : section v1.16.0 ajoutée ; le profil strict ne change pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
