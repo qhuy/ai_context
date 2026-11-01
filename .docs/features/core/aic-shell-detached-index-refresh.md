@@ -96,3 +96,4 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 ## Historique / décisions
 
 - 2026-11-01 : création comme fiche `type: contract` à la demande de la revue adverse Codex (capacité technique distribuée sans fournisseur déclaré).
+- 2026-11-01 : `feature_index_is_usable` ajouté (index JSON valide mais hors schéma jamais servi ni jugé frais), suite à la relecture ciblée.

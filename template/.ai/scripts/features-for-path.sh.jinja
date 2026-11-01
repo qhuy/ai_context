@@ -368,7 +368,7 @@ log_debug "mode=$mode rel_path=$rel_path"
 
 start_ts=$(date +%s 2>/dev/null || echo 0)
 ensure_index
-if [[ "$mode" == "hook" ]] && ! jq -e '.features | type == "array"' "$index_file" >/dev/null 2>&1; then
+if [[ "$mode" == "hook" ]] && ! feature_index_is_usable "$index_file"; then
   # Aucun index et reconstruction détachée en cours : état explicite plutôt qu'une
   # réponse vide qui laisserait croire qu'aucune fiche ne couvre ce fichier.
   jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:"⚠️ Index des fiches en cours de construction (premier lancement) : fiches associées indisponibles pour cette édition. Relis la fiche concernée avec `bash .ai/scripts/features-for-path.sh <chemin>` (reconstruction synchrone) avant d écrire."}}'

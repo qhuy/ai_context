@@ -318,7 +318,7 @@ feature_index_is_fresh() {
   # structure déclenche ci-dessous la validation JSON complète du manifeste.
   [[ -s "$index_file" && -s "$checked_file" ]] || return 1
   # Cache non vide mais corrompu : jamais « frais » (sinon les contrôles en voient zéro couverture).
-  jq -e '.features | type == "array"' "$index_file" >/dev/null 2>&1 || return 1
+  feature_index_is_usable "$index_file" || return 1
   if feature_mesh_dirs_newer_than "$features_root" "$checked_file"; then
     log_debug "feature-index : comparaison du manifeste de chemins"
     [[ -d "$features_root" ]] && mesh_root_present_before=1
@@ -391,6 +391,17 @@ feature_index_is_fresh() {
     fi
   fi
   return 0
+}
+
+# feature_index_is_usable <index_file> — l'index est un JSON dont l'enveloppe et
+# les champs réellement consommés par les hooks ont le bon type (features[] avec
+# id/scope/path en chaîne, touches en tableau). Un JSON valide mais hors schéma
+# ferait taire silencieusement l'injection des fiches : il n'est jamais « frais ».
+feature_index_is_usable() {
+  jq -e '.features | type == "array" and all(.[];
+    (.id | type == "string") and (.scope | type == "string")
+    and (.path | type == "string") and (.touches | type == "array"))' \
+    "$1" >/dev/null 2>&1
 }
 
 # _detach_background <commande...> — lance la commande dans sa propre session,

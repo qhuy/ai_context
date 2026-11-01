@@ -124,3 +124,4 @@ et `.docs/notes/mapping.py` : `absent`. Hors git : `unknown`.
 - 2026-10-04 : créée pour la révision d'`aic-dev` (`workflow/aic-dev-skill`) ; deux passes adverses
   Codex ont fait corriger la lecture des chemins (échappement non ASCII, saut de ligne).
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `_lib.sh` (+ jinja) gagne `_detach_background` et `feature_index_refresh_bounded` ; la détection de présence de code n'est pas touchée. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, relecture ciblée) : `_lib.sh` (+ jinja) gagne `feature_index_is_usable` (validation de l'index) ; cette capacité n'est pas touchée. Contrôles : `test-hook-index-bounded-refresh.sh`.

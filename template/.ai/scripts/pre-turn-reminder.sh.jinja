@@ -66,7 +66,7 @@ reminder=$(cat "$reminder_file")
 ensure_index() {
   feature_index_refresh_bounded "$features_dir" "$index_file" "$checked_file" "$repo_root" "$script_dir" || true
   # Ancien index servi seulement s'il reste un JSON exploitable.
-  jq -e '.features | type == "array"' "$index_file" >/dev/null 2>&1
+  feature_index_is_usable "$index_file"
 }
 
 # ─── Inventaire dynamique ───

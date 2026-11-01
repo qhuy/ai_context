@@ -213,4 +213,20 @@ mkdir -p src; echo x > src/alpha.sh; git add src/alpha.sh
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1 || true)"
 printf '%s' "$out" | grep -q 'core/alpha' || fail "cache corrompu : la couverture de alpha doit rester visible"
 
+# 13. Cache JSON valide mais hors schéma (touches non tableau) : jamais servi ;
+#     les deux hooks rendent l'état explicite, puis le build détaché republie.
+bad_schema='{"schema_version":"1","features":[{"id":"alpha","scope":"core","path":"x.md","touches":"oops"}]}'
+printf '%s' "$bad_schema" > .ai/.feature-index.json
+t0="$(now)"
+out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3 bash .ai/scripts/features-for-path.sh)" \
+  || fail "hook features-for-path (hors schéma) doit réussir"
+t1="$(now)"
+elapsed_lt "$t0" "$t1" 2.9 || fail "features-for-path (hors schéma) trop lent"
+printf '%s' "$out" | grep -q 'en cours de construction' || fail "features-for-path (hors schéma) : état explicite attendu"
+wait_published || fail "hors schéma : le build détaché n'a pas publié"
+printf '%s' "$bad_schema" > .ai/.feature-index.json
+out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (hors schéma) doit réussir"
+printf '%s' "$out" | grep -q 'en cours de construction' || fail "pre-turn (hors schéma) : état explicite attendu"
+wait_published || fail "pre-turn hors schéma : le build détaché n'a pas publié"
+
 echo "✓ hooks : reconstruction d'index bornée, détachée et réutilisée"
