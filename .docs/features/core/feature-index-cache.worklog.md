@@ -473,4 +473,3 @@ Reproductibilité des mesures (2026-11-01, copie jetable de `~/Documents/dev/bob
 Relecture ciblée (huitième passe, delta des derniers correctifs) : verdict `blocked` sur un cache JSON valide mais hors schéma (ex. `touches` non tableau), qui faisait taire l'injection des fiches. Corrigé (commit `1628d03`) : `feature_index_is_usable` (`_lib.sh`) vérifie enveloppe et champs consommés (`id`, `scope`, `path` en chaîne, `touches` en tableau) ; utilisé par `feature_index_is_fresh` et par les deux hooks ; test « hors schéma » pour les deux hooks (état explicite sous 2,9 s puis republication).
 
 Incident de manipulation (même commit) : ce worklog a été vidé par erreur par une commande ponctuelle de la session (`open(p,'w').write(open(p).read()…)` tronque le fichier avant la lecture), restauré ici depuis `1628d03~1`. Aucun script du modèle n'est en cause.
-
