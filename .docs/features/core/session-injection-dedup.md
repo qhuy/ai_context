@@ -13,6 +13,7 @@ description: "Le corps d'une fiche n'est injecté qu'une fois par session ; les 
 depends_on:
   - core/feature-mesh
   - core/feature-index-cache
+  - core/aic-shell-detached-index-refresh
 touches:
   - .ai/scripts/features-for-path.sh
   - template/.ai/scripts/features-for-path.sh.jinja
@@ -175,3 +176,4 @@ Re-mesure du 2026-10-17 après passage à la comparaison par contenu, sur ce dé
 - 2026-08-20 : création. Mesure d'origine : 46,3 % du coût de la session `670708a8` en reminders/hooks, dont ~404 500 tokens de pur doublon d'injection de fiches (87 % de duplication sur 248 injections). Dédup par `(session_id, fiche, mtime)` livrée, gain re-mesuré −82,7 % par appel en régime stable.
 - 2026-10-17 (lot dédié, après la reprise du travail Codex) : déduplication fondée sur le contenu. Une première version par empreinte (Codex) puis par préfixe (Claude) n'avait pas convergé en revue : fiche raccourcie tenue pour vue, appels simultanés. Règle retenue : déjà vu si le fichier commence toujours exactement par l'extrait mémorisé et si l'extrait demandé en est un préfixe ; écriture sous verrou, jamais d'extrait plus court qui remplacerait une mémoire encore valide. Test étendu : budgets variables, modification à date et taille égales, fiche raccourcie, cinq paires d'appels simultanés.
 - 2026-10-17 (réserves de la revue `181198ae`) : test concurrent à budgets différents renforcé (session neuve par course, codes retour et sorties vérifiés séparément, mémoire comparée octet par octet à l'extrait complet) ; une mutation qui retire le verrou le fait échouer 5 fois sur 6 ; un cas déterministe « verrou tenu » échoue à chaque exécution sous cette mutation (6 sur 6, cas isolé), réserve de la revue `c9d5c6b0` ; sa sortie est capturée sur sa propre ligne pour qu'un code retour non nul arrête le test (mutation « code 3 sans verrou » détectée, cas isolé), réserve de la revue `2b9b487e`. Contrat et validation alignés : la mémoire est validée par le contenu, plus de « marqueur ».
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `features-for-path.sh` (+ jinja) : reconstruction d'index détachée et bornée à 1 s ; logique de déduplication inchangée. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

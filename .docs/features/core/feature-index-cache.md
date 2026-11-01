@@ -5,6 +5,7 @@ title: Cache JSON déterministe du feature mesh
 status: done
 depends_on:
   - core/feature-mesh
+  - core/aic-shell-detached-index-refresh
 touches:
   - .ai/scripts/build-feature-index.sh
   - template/.ai/scripts/build-feature-index.sh.jinja
@@ -20,14 +21,15 @@ touches:
   - tests/unit/test-feature-index-freshness.sh
   - tests/unit/test-feature-frontmatter-scalar.sh
   - tests/unit/test-build-feature-index-witness-cleanup.sh
+  - tests/unit/test-hook-index-bounded-refresh.sh
   - .docs/features/core/feature-index-cache.md
   - .docs/features/core/feature-index-cache.worklog.md
 progress:
   phase: done
-  step: "fix mineur : .gitignore couvre .feature-index.checked* (wildcard), plus seulement le nom canonique exact"
+  step: "réouverture ponctuelle 2026-11-01 close : reconstruction d'index détachée dans les hooks à délai court, cache frais réutilisé par les contrôles ; .gitignore couvre .feature-index.json*"
   blockers: []
-  resume_hint: "feature clôturée ; surveiller seulement les garanties de fraîcheur ; gap parallèle noté mais non traité : .feature-index.json (index lui-même) a le même mktemp \"${index_file}.XXXXXX\" sans wildcard au .gitignore"
-  updated: 2026-09-11
+  resume_hint: "feature clôturée ; surveiller les garanties de fraîcheur et, chez les consommateurs, le nombre de délais dépassés des hooks après mise à jour du modèle"
+  updated: 2026-11-01
 type: feature
 keywords:
   - verrou mkdir plutôt que flock
@@ -113,6 +115,9 @@ keywords:
   ni document canonique n'est plus récent que cette copie. Un échec de création ou de déplacement
   perd uniquement l'optimisation ; il ne rend jamais frais un index non prouvé.
 
+- 2026-11-01 — recherche de réutilisation (`_detach_background`, `feature_index_refresh_bounded`). Requêtes : `features-search.sh` (« processus arrière-plan détaché reconstruction index » : aucun résultat ; « verrou mkdir marqueur lock »), `docs-search.sh --stage other-docs --term setsid` (vide), recherche de code `setsid|nohup|disown` dans `.ai/scripts/`. Candidats examinés : `with_index_lock` (`_lib.sh`, fiche `quality/index-lock-contract`) — verrou court autour de l'écriture, ne détache rien et ne borne pas l'attente ; `check-baseline-regression.sh` — lance des commandes en arrière-plan mais pour sa propre mesure, non réutilisable. Choix : **créer** deux petits helpers dans la racine canonique `_lib.sh` (seul fichier source partagé par tous les hooks), en réutilisant `feature_index_is_fresh` et `build-feature-index.sh --write` ; le marqueur mkdir reprend le patron de `with_index_lock`. Aucun candidat ne détache un processus d'un hook.
+- 2026-11-01 — `feature_index_is_fresh` gagne un 5ᵉ argument `readonly` (vérification pure, sans balayage ni checkpoint du témoin), utilisé par `check-feature-freshness.sh`, `stop-doc-gate.sh` et `check-commit-features.sh` pour respecter `quality/read-only-checks-contract`.
+
 ## Contrats
 
 - Sortie : enveloppe JSON typée
@@ -126,7 +131,12 @@ keywords:
   appel interactif.
 - Lecture : `feature_index_is_fresh` valide simultanément l'index JSON, le manifeste de chemins et
   l'absence de fiche plus récente que le témoin. Si un rebuild requis échoue, les consommateurs
-  interactifs refusent l'ancien index. Un mtime de dossier avancé par un fichier non canonique peut
+  interactifs (ligne de commande, `features-search.sh`, `resume-features.sh`) refusent l'ancien index.
+  Exception bornée aux seuls hooks à délai court (`features-for-path.sh` en mode hook,
+  `pre-turn-reminder.sh`) : si l'index existe mais est périmé, la reconstruction part détachée
+  (`feature_index_refresh_bounded`, attente ≤ 1 s) et l'ancien index répond le temps qu'elle aboutisse ;
+  si l'index est absent ou vide, même reconstruction détachée, puis un état explicite « index en cours de construction » (jamais une réponse vide muette, jamais de reconstruction synchrone dans un hook court). L'attente repose sur des sondes légères suivies d'une seule vérification complète, donc bornée à ≈ 1 s + une vérification.
+  Les contrôles « lecture seule » vérifient la fraîcheur en mode `readonly` (aucune écriture). Un mtime de dossier avancé par un fichier non canonique peut
   publier un checkpoint seulement après double garde avant/pendant la comparaison exacte.
 - Tolérance : feature au frontmatter invalide → exclue + warning, pas d'arrêt.
 - Tolérance typée : `keywords` invalide → warning + normalisation locale, sans arrêt du build.
@@ -151,6 +161,7 @@ keywords:
 
 ## Historique / décisions
 
+- 2026-11-01 (fix, hooks qui dépassent leur délai ; mesuré sur une copie de bob-cadrage, ~300 fiches) : une fiche modifiée rendait l'index périmé et chaque hook court (`features-for-path.sh` 3 s, `pre-turn-reminder.sh` 5 s) le reconstruisait en ~6,7 s ; tué avant publication, il laissait l'index périmé et le hook suivant recommençait. Correctif : `feature_index_refresh_bounded` (`_lib.sh` + jinja) lance la reconstruction détachée de la session du hook, derrière un marqueur par dépôt (une seule reconstruction pour N sessions parallèles), attend au plus 1 s (`AI_CONTEXT_INDEX_WAIT_DS`) et répond avec l'ancien index. `check-feature-freshness.sh`, `stop-doc-gate.sh` et `check-commit-features.sh` réutilisent le cache frais au lieu de reconstruire un index temporaire à chaque appel. `build-feature-index.sh` passe de 6,7 s à 3,3 s (un seul `cksum` pour tout le mesh, un seul `jq` par fiche au lieu de huit) et balaie les temporaires `.feature-index.json.XXXXXX` orphelins ; `.ai/.gitignore` couvre `.feature-index.json*` (gap noté le 2026-09-11). Délais inchangés. Test : `test-hook-index-bounded-refresh.sh` (échoue sur l'ancien code).
 - 2026-10-15 (collatéral, HANDOFF ticketing.apps porté par `workflow/auto-progress-file-filter`) : `.ai/scripts/_lib.sh` (+ jinja, édition identique) — `is_structural_feature_edit` lit le dossier des fiches depuis `AI_CONTEXT_FEATURES_DIR` et nouveau helper `is_implementation_edit` pour la transition `spec → implement`. Aucun changement de l'index ni de son cache. Ligne dans la fiche, worklog scellé.
 - 2026-09-23 (fix, suite des revues adverses du lot garde de scellement) : `build-feature-index.sh` (+ jinja) n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` — `trap` de nettoyage sur EXIT et gestionnaires INT/TERM/HUP qui nettoient puis terminent (130/143/129 : bash ne reprend pas le build après le signal, aucune publication tardive) et balayage au démarrage des témoins suffixés de plus de 10 minutes (processus tué par SIGKILL) ; le témoin canonique n'est jamais touché. Cause reproduite : un build interrompu pendant sa fenêtre de stabilisation. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh` (balayage, SIGTERM, témoin canonique conservé). Ligne dans la fiche, worklog scellé.
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement », complément post-revue adverse D-H3) : `.ai/scripts/_lib.sh` (+ `template/.ai/scripts/_lib.sh.jinja`, édition ciblée identique) — nouveau helper `feature_frontmatter_scalar` lisant le statut depuis le frontmatter de la fiche (source de vérité) plutôt que depuis l'index (cache, potentiellement périmé) ; check-dogfood-drift.sh vert. Ligne dans la fiche, worklog scellé. Capacité déclarée par la fiche contrat `core/aic-shell-frontmatter-scalar` (`aic-shell/feature-frontmatter-scalar`), qui la référence sans en dépendre (`depends_on: []`, graphe acyclique : `core/feature-mesh` dépend de la capacité). Le test unitaire du helper, `tests/unit/test-feature-frontmatter-scalar.sh`, est rattaché ici en `touches:` (hors racine canonique de la fiche contrat).

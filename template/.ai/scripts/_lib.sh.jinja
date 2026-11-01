@@ -304,6 +304,9 @@ feature_index_is_fresh() {
   local index_file="$2"
   local checked_file="$3"
   local repo_root="$4"
+  # $5 = "readonly" : vérification pure, aucune écriture (ni balayage, ni
+  # checkpoint du témoin) — pour les contrôles au contrat « lecture seule ».
+  local read_only="${5:-}"
   local checkpoint_tmp=""
   local manifest_file="$checked_file"
   local mesh_root_present_before=0
@@ -314,6 +317,8 @@ feature_index_is_fresh() {
   # parseurs jq supplémentaires sur chaque recherche à chaud. Une mutation de
   # structure déclenche ci-dessous la validation JSON complète du manifeste.
   [[ -s "$index_file" && -s "$checked_file" ]] || return 1
+  # Cache non vide mais corrompu : jamais « frais » (sinon les contrôles en voient zéro couverture).
+  jq -e '.features | type == "array"' "$index_file" >/dev/null 2>&1 || return 1
   if feature_mesh_dirs_newer_than "$features_root" "$checked_file"; then
     log_debug "feature-index : comparaison du manifeste de chemins"
     [[ -d "$features_root" ]] && mesh_root_present_before=1
@@ -326,16 +331,19 @@ feature_index_is_fresh() {
     # celui d'une session concurrente. Pas de `trap` ici — la fonction est
     # appelée depuis des scripts qui ont le leur, et un `trap EXIT` posé dans une
     # bibliothèque écraserait celui de l'appelant.
-    find "$(dirname "$checked_file")" -maxdepth 1 \
-      -name "$(basename "$checked_file").??????" -type f -mmin +60 \
-      -delete 2>/dev/null || true
+    if [[ "$read_only" != "readonly" ]]; then
+      find "$(dirname "$checked_file")" -maxdepth 1 \
+        -name "$(basename "$checked_file").??????" -type f -mmin +60 \
+        -delete 2>/dev/null || true
+    fi
 
     # Un fichier non canonique (worklog, index de scope...) avance aussi le
     # mtime du dossier. Préparer une copie AVANT les validations permet, si le
     # manifeste est inchangé, d'avancer le témoin sans masquer une mutation qui
     # surviendrait pendant les scans. L'échec de cette optimisation ne change
     # pas le verdict de fraîcheur : l'ancien témoin restera simplement en place.
-    checkpoint_tmp=$(mktemp "${checked_file}.XXXXXX" 2>/dev/null || true)
+    [[ "$read_only" == "readonly" ]] \
+      || checkpoint_tmp=$(mktemp "${checked_file}.XXXXXX" 2>/dev/null || true)
     if [[ -n "$checkpoint_tmp" ]]; then
       if cp "$checked_file" "$checkpoint_tmp" 2>/dev/null; then
         manifest_file="$checkpoint_tmp"
@@ -383,6 +391,67 @@ feature_index_is_fresh() {
     fi
   fi
   return 0
+}
+
+# _detach_background <commande...> — lance la commande dans sa propre session,
+# sans attendre. Un hook tué à son délai (SIGTERM sur son groupe de processus)
+# n'emporte alors pas le travail détaché. Repli : perl (setsid). Sans l'un ni
+# l'autre, retourne 1 SANS lancer : `nohup` n'isole pas du groupe de processus
+# et reproduirait la boucle de délais dépassés ; l'appelant garde l'ancien index.
+_detach_background() {
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$@" </dev/null >/dev/null 2>&1 &
+  elif command -v perl >/dev/null 2>&1; then
+    perl -e 'use POSIX qw(setsid); setsid(); exec @ARGV' -- "$@" </dev/null >/dev/null 2>&1 &
+  else
+    return 1
+  fi
+  return 0
+}
+
+# feature_index_refresh_bounded <features_root> <index_file> <checked_file> <repo_root> <script_dir>
+#
+# Réservée aux hooks, qui ont un délai court (3 à 5 s) : une reconstruction
+# synchrone de l'index dépasse ce délai sur un mesh de plusieurs centaines de
+# fiches. Le hook est alors tué AVANT la publication de l'index, qui reste
+# périmé, et chaque hook suivant recommence — et échoue — à l'identique.
+#
+# Ici la reconstruction part en arrière-plan, détachée du hook (elle survit à
+# son arrêt), derrière un marqueur qui évite qu'une dizaine de sessions
+# parallèles lancent chacune la leur. Le hook attend au plus
+# AI_CONTEXT_INDEX_WAIT_DS dixièmes de seconde (défaut 10) puis rend la main :
+#   0 = index frais ; 1 = index encore périmé (l'appelant décide du repli).
+feature_index_refresh_bounded() {
+  local features_root="$1" index_file="$2" checked_file="$3" repo_root="$4" script_dir="$5"
+  local budget_ds="${AI_CONTEXT_INDEX_WAIT_DS:-10}" waited=0 marker key
+  # Valeur invalide (texte, négative, décimale) → défaut ; plafond 10 (1 s),
+  # compatible avec le plus court des hooks (3 s).
+  [[ "$budget_ds" =~ ^[0-9]+$ ]] || budget_ds=10
+  [[ "$budget_ds" -le 10 ]] || budget_ds=10
+
+  feature_index_is_fresh "$features_root" "$index_file" "$checked_file" "$repo_root" && return 0
+
+  key=$(printf '%s' "$repo_root" | cksum | cut -d' ' -f1)
+  marker="${TMPDIR:-/tmp}/.ai-context-$(id -u 2>/dev/null || echo user)-index-building-$key"
+  # Marqueur orphelin (builder tué par SIGKILL) : repris au bout de 2 minutes.
+  find "$marker" -maxdepth 0 -type d -mmin +2 -exec rmdir {} \; 2>/dev/null || true
+  if mkdir "$marker" 2>/dev/null; then
+    log_debug "index périmé : reconstruction détachée"
+    _detach_background bash -c \
+      'trap '\''rmdir "$1" 2>/dev/null'\'' EXIT; bash "$2" --write >/dev/null 2>&1' \
+      _ "$marker" "$script_dir/build-feature-index.sh" \
+      || { rmdir "$marker" 2>/dev/null || true; log_debug "détachement impossible (ni setsid ni perl)"; return 1; }
+  fi
+
+  # Attente bornée par des sondes LÉGÈRES (le builder retire son marqueur en
+  # sortant) ; une seule vérification complète de fraîcheur à la fin, pour que
+  # la durée totale reste ≈ budget + une vérification, jamais budget × scans.
+  while [[ "$waited" -lt "$budget_ds" && -d "$marker" ]]; do
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  feature_index_is_fresh "$features_root" "$index_file" "$checked_file" "$repo_root" && return 0
+  return 1
 }
 
 # is_structural_feature_edit <feature_path> <file_path>

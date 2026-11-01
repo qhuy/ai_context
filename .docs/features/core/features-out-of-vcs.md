@@ -188,3 +188,4 @@ Quand `features.vcs_tracked: false` :
 - 2026-09-23 — Ajout des sections « Déploiement / rollback » et « Historique /
   décisions », exigées par `check-feature-docs.sh` pour une fiche `done` avec
   `doc.requires.rollout: true`.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `check-commit-features.sh` et `check-feature-freshness.sh` (+ jinja) réutilisent l'index en cache s'il est frais ; le mode « fiches hors VCS » est inchangé. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

@@ -223,3 +223,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-10-04 (release v1.9.1) : section MIGRATION `v1.9 → v1.9.1` ajoutée (aucune migration ; `docs_root` non canonique et ignoré reste en erreur explicite).
 - 2026-10-05 (release v1.10.0) : section MIGRATION `v1.9.1 → v1.10.0` ajoutée (aucune migration de données ; clé `debate.max_iterations`, grille v3 par défaut, `quality.full_test_cmd` absent fait proposer la session d'aic-dev).
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `MIGRATION.md` — section des trois états de fin de tâche et des avertissements de revue ; profil OKF strict inchangé.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `build-feature-index.sh` (+ jinja) : optimisation mécanique du build ; profil OKF et valeurs par défaut inchangés. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

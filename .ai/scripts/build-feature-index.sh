@@ -222,6 +222,13 @@ feature_to_json() {
         7) updated="$_line" ;;
         8) title="$_line" ;;
         9) keywords_projection="$_line" ;;
+        10) capabilities_json="$_line" ;;
+        11) touches_json="$_line" ;;
+        12) touches_shared_json="$_line" ;;
+        13) deps_json="$_line" ;;
+        14) product_json="$_line" ;;
+        15) external_refs_json="$_line" ;;
+        16) blockers_json="$_line" ;;
       esac
       _lineno=$((_lineno + 1))
     done < <(printf '%s' "$combined" | jq -jr '
@@ -237,24 +244,20 @@ feature_to_json() {
          else []
          end
        ) | tojson)
-       end), "\u001e"
+       end), "\u001e",
+      (.capabilities | tojson), "\u001e", (.touches | tojson), "\u001e",
+      (.touches_shared | tojson), "\u001e", (.depends_on | tojson), "\u001e",
+      (.product | tojson), "\u001e", (.external_refs | tojson), "\u001e",
+      (.blockers | tojson), "\u001e"
     ')
-    # Les blobs JSON restent des forks jq séparés, mais sur $combined déjà
-    # parsé par yq (pas sur le YAML brut) : simple et correct, sans risque de
-    # découpage fragile sur du contenu structuré imbriqué.
-    capabilities_json=$(printf '%s' "$combined" | jq -c '.capabilities')
-    touches_json=$(printf '%s' "$combined" | jq -c '.touches')
-    touches_shared_json=$(printf '%s' "$combined" | jq -c '.touches_shared')
-    deps_json=$(printf '%s' "$combined" | jq -c '.depends_on')
-    # Le premier caractère porte la validité, le reste le tableau JSON.
-    # La projection partage le jq des scalaires : aucun fork par fiche ajouté.
+    # Les 7 blobs JSON sortent du même jq que les scalaires (un fork par
+    # fiche au lieu de huit) et sont relus dans l'ordre ci-dessous.
+    # Le premier caractère de keywords_projection porte la validité, le reste
+    # le tableau JSON.
     if [[ "${keywords_projection:0:1}" != "1" ]]; then
       echo "⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : $rel" >&2
     fi
     keywords_json="${keywords_projection:1}"
-    product_json=$(printf '%s' "$combined" | jq -c '.product')
-    external_refs_json=$(printf '%s' "$combined" | jq -c '.external_refs')
-    blockers_json=$(printf '%s' "$combined" | jq -c '.blockers')
   else
     id=$(extract_scalar_awk "$file" "id")
     scope=$(extract_scalar_awk "$file" "scope")
@@ -418,20 +421,36 @@ feature_to_json() {
 # intégralement recommencé. Trois tentatives bornent un mesh continuellement
 # modifié sans jamais publier un mélange silencieux.
 mesh_snapshot() {
-  local file_path rel checksum
+  local file_path
+  local -a snap_files=()
   while IFS= read -r file_path; do
     [[ -f "$file_path" ]] || return 1
-    rel="${file_path#"$repo_root/"}"
-    checksum=$(cksum < "$file_path") || return 1
-    # Le checksum est placé avant le chemin : l'extraction du témoin retire
-    # uniquement le premier champ et conserve d'éventuelles tabulations dans
-    # le nom. Les retours ligne restent explicitement hors contrat.
-    printf '%s\t%s\n' "$checksum" "$rel"
+    snap_files+=("$file_path")
   done < <(
     while IFS= read -r -d '' file_path; do
       printf '%s\n' "$file_path"
     done < <(find_feature_docs "$features_dir") | LC_ALL=C sort
   )
+  [[ ${#snap_files[@]} -gt 0 ]] || return 0
+  # Un seul `cksum` pour tout le mesh (au lieu d'un fork par fiche, soit
+  # ~600 forks par build sur 300 fiches). Sortie « crc taille chemin » ; le
+  # checksum « crc taille » est replacé avant le chemin : l'extraction du
+  # témoin retire uniquement le premier champ et conserve d'éventuelles
+  # tabulations dans le nom. Les retours ligne restent hors contrat.
+  # xargs découpe en lots si la liste dépasse la limite d'arguments, ordre conservé.
+  # La chaîne est capturée AVANT l'awk : un échec de cksum/xargs (fichier
+  # disparu, droit manquant) doit invalider le snapshot, pas produire un
+  # snapshot partiel identique avant et après.
+  local raw_sums
+  raw_sums=$(printf '%s\0' "${snap_files[@]}" | xargs -0 cksum) || return 1
+  printf '%s\n' "$raw_sums" | awk -v root="$repo_root/" '
+    {
+      crc = $1; size = $2
+      path = $0
+      sub(/^[^ ]+ [^ ]+ /, "", path)
+      if (index(path, root) == 1) path = substr(path, length(root) + 1)
+      printf "%s %s\t%s\n", crc, size, path
+    }'
 }
 
 max_attempts=3
@@ -557,6 +576,10 @@ write_index() {
   fi
   if [[ $needs_write -eq 1 ]]; then
     local tmp
+    # Balayage des temporaires d'index orphelins (processus tué entre le mktemp
+    # et le mv ; `with_index_lock` remplace nos traps pendant cette section).
+    find "$(dirname "$index_file")" -maxdepth 1 -name "$(basename "$index_file").??????" \
+      -type f -mmin +10 -delete 2>/dev/null || true
     tmp=$(mktemp "${index_file}.XXXXXX")
     printf '%s\n' "$output" > "$tmp"
     mv "$tmp" "$index_file"

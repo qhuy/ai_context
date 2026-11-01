@@ -268,3 +268,4 @@ Consommateurs directs de `features_matching_path` ou de `features-for-path.sh` q
 - 2026-07-03 : clôture DONE après validation ciblée du ranking tracker, du matcher multi-niveau, du path matching, de la parité dogfood et du smoke déjà vert.
 - 2026-10-17 (lot Q0, porteur `quality/review-evidence-gate`) : tests de cette fiche rendus sûrs — arrêt immédiat si le dossier temporaire ne peut pas être créé, aucune écriture dans le dossier courant ; comportement testé inchangé.
 - 2026-10-17 (porteur `core/session-injection-dedup`) : déduplication des extraits injectés fondée sur le contenu ; classement et correspondance inchangés.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `features-for-path.sh` (+ jinja) : reconstruction d'index détachée et bornée à 1 s ; classement et appariement inchangés. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

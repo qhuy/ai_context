@@ -72,6 +72,11 @@ shared_exact_policy="$(freshness_shared_exact_policy "$repo_root")" || exit 1
 if [[ -n "${_AI_CONTEXT_FEATURE_INDEX_FILE:-}" \
   && -f "$_AI_CONTEXT_FEATURE_INDEX_FILE" ]]; then
   index_file="$_AI_CONTEXT_FEATURE_INDEX_FILE"
+elif feature_index_is_fresh "$repo_root/$AI_CONTEXT_FEATURES_DIR" "$repo_root/$index_file" \
+  "$repo_root/.ai/.feature-index.checked" "$repo_root" readonly; then
+  # Cache frais (même fiches, même mtimes que le disque) : inutile de payer une
+  # reconstruction complète (plusieurs secondes sur un grand mesh) à chaque appel.
+  index_file="$repo_root/$index_file"
 else
   index_tmp=$(mktemp "${TMPDIR:-/tmp}/ai-context-feature-index.XXXXXX")
   if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then

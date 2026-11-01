@@ -168,3 +168,4 @@ La preuve attendue est le test unitaire forçant le fallback.
 ### 2026-09-17 — Capacités techniques
 
 Le parseur de listes existant est réutilisé pour capabilities ; validation des clés environnement/nom et des types, y compris le fallback sans yq, par check-features.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `build-feature-index.sh` (+ jinja) : un seul `cksum` et un seul `jq` par fiche ; sortie de l'index strictement identique. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

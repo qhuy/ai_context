@@ -417,3 +417,55 @@ d'index ni de `schema_version`. Détail et validation :
   de lecture du frontmatter et de détection du code ne sont pas modifiées.
 - Validation : `test-freshness-shared-policy.sh` ; gate complète et sonde de
   co-propriété dans le rapport `quality/doc-freshness/a1-complement-validation.md`.
+
+## 2026-11-01 — Réouverture ponctuelle puis clôture : hooks qui dépassent leur délai
+
+Réouverture (fix, sans changement de contrat d'index) : le diagnostic `/doctor` de bob-cadrage
+montrait des centaines de délais dépassés (`PreToolUse:Edit` 616, `UserPromptSubmit` 332, `PreToolUse:Write` 144,
+`PreToolUse:Bash` 53 sur 30 jours).
+
+- Cause prouvée (copie jetable de bob-cadrage, 296 fiches) : `build-feature-index.sh` met 6,7 s ;
+  `features-for-path.sh` (délai 3 s) et `pre-turn-reminder.sh` (5 s) le lançaient en synchrone dès qu'une
+  fiche était plus récente que le témoin. Hook tué à 3,01 s avant publication ⇒ index toujours périmé ⇒
+  chaque hook suivant recommençait. Avec 12 hooks parallèles et un index périmé : tous à 9,8–10,4 s.
+- Deuxième cause : `check-feature-freshness.sh` reconstruisait un index temporaire à CHAQUE appel même avec un
+  cache frais : `check-commit-features.sh` à 6,5–6,8 s pour un délai de 5 s (même pour un `fix:`), `stop-sequence`
+  à 10 s.
+- Correctif : reconstruction détachée + marqueur par dépôt + attente bornée à 1 s ; réutilisation du cache frais
+  dans les trois contrôles ; build 2× plus rapide ; balayage des temporaires d'index orphelins ;
+  `.gitignore` en `.feature-index.json*`. Délais inchangés (aucune mesure ne justifie de les allonger).
+- Mesures après (même copie) : `features-for-path` 0,20 s, `pre-turn` 0,08 s, `check-commit-features` 0,17 s,
+  build 3,3 s ; index périmé : 1,85 s au lieu de « tué à 3 s » ; 12 hooks parallèles ≤ 2,3 s au lieu de ~10 s.
+  Reste : fin de tour ≈ 3,3 s avec 98 fichiers modifiés (délai 20 s).
+- Hypothèse non prouvée : le lien entre pics de délais et nombre de sessions parallèles ; l'origine exacte du
+  fichier `.feature-index.json.Ku9tc9` (tué entre `mktemp` et `mv` — cohérent, non reproduit).
+
+Clôture : `tests/unit/test-hook-index-bounded-refresh.sh` (échoue sur l'ancien code, passe sur le nouveau) ;
+miroirs `template/` synchronisés (`dogfood-update.sh --apply`, `check-dogfood-drift.sh` vert).
+
+Suite à la revue adverse Codex (verdict `blocked`, 5 constats, tous corrigés) :
+- contrôles « lecture seule » : `feature_index_is_fresh … readonly` n'écrit plus rien (test : témoin inchangé, aucun temporaire) ;
+- `features-for-path.sh` en ligne de commande : reconstruction synchrone comme avant, la reconstruction détachée est réservée au mode hook ;
+- `mesh_snapshot` : échec de `cksum`/`xargs` ⇒ snapshot invalide, rien de publié (test avec faux `cksum`) ;
+- recherche de réutilisation consignée dans la fiche (§ Décisions) ;
+- nettoyage du test limité au marqueur de son propre dépôt.
+
+Seconde revue Codex (`blocked`, 4 constats, corrigés) : index absent ⇒ (décision finale après aller-retour entre revues) reconstruction détachée aussi, avec un état explicite « en cours de construction » plutôt qu'une réponse vide ou un hook tué ;
+`_detach_background` sans `setsid` ni perl ⇒ ne lance rien et garde l'ancien index (le repli `nohup` n'isolait pas du groupe) ;
+sections contractuelles de la fiche réconciliées (hooks courts vs consommateurs interactifs) ; le test couvre maintenant
+`pre-turn-reminder.sh` (index frais, périmé et absent) et `stop-doc-gate.sh` (cas lecture seule avec cache frais), sans `|| true`.
+
+Troisième à cinquième passes de revue : attente bornée par sondes légères (marqueur du builder) + une seule vérification complète ;
+test « index absent + build lent de 3 s » : le hook rend la main sous 2,5 s avec l'état explicite, le build détaché publie seul.
+
+Sixième passe de revue : un cache non vide mais corrompu n'est plus jamais jugé frais (`jq -e` dans `feature_index_is_fresh`, test avec cache corrompu) ;
+`AI_CONTEXT_INDEX_WAIT_DS` validé (entier, défaut 10, plafond 10) ; capacité déclarée dans la nouvelle fiche contrat `core/aic-shell-detached-index-refresh` ;
+fiche `workflow/pre-turn-reminder` alignée sur le premier tour « en cours de construction ».
+
+Reproductibilité des mesures (2026-11-01, copie jetable de `~/Documents/dev/bob-cadrage` faite à 00:21 — 296 fiches, 98 fichiers modifiés — dans le scratchpad de la session ; scripts « avant » = `git show HEAD:.ai/scripts/*`, scripts « après » = ceux de la branche) :
+- build : `time bash .ai/scripts/build-feature-index.sh >/dev/null` (6,72 s avant, 3,29–3,35 s après) ;
+- hooks au repos : chaque script lancé avec un JSON d'entrée minimal sur stdin (`{"session_id":..,"tool_name":"Edit","tool_input":{"file_path":"<fiche>"}}` pour `features-for-path.sh` ; `{"session_id":..,"prompt":"x"}` pour `pre-turn-reminder.sh --format=json` ; une commande `git commit -m "fix: x"` pour `check-commit-features.sh` ; `{"session_id":..}` pour `stop-sequence.sh`), chronométrés avec `perl -MTime::HiRes` ;
+- hook tué : `touch` d'une fiche puis `echo <JSON> | perl -e 'alarm 3; exec @ARGV' bash .ai/scripts/features-for-path.sh` (rc 142 à 3,01 s avant ; 1,85 s rc 0 après) ;
+- charge : 12 instances de `features-for-path.sh` lancées en parallèle après `touch` d'une fiche (~10 s chacune avant ; ≤ 2,3 s après) ;
+- délais dépassés réels : comptes fournis par la session d'origine à partir des journaux Claude Code (30 jours), non re-mesurés ici ; machine très chargée pendant la fin des tests (charge système > 100), ce qui rend les chronométrages de cette période non comparables.
+- Résidu connu (revue 7, non corrigé) : un marqueur de reconstruction plus vieux que 2 minutes est repris sans vérifier que son constructeur est mort ; un build durant plus de 2 minutes pourrait voir un second démarrer (aucune corruption : publication atomique sous verrou).

@@ -1,5 +1,7 @@
 # Cache du maillage feature — régénéré par build-feature-index.sh
-.feature-index.json
+# .feature-index.json* (wildcard) : l'index ET ses temporaires `mktemp "${index_file}.XXXXXX"`
+# laissés par un process tué entre le mktemp et le mv de write_index().
+.feature-index.json*
 # .feature-index.checked* (wildcard) : le témoin canonique ET ses variantes
 # temporaires suffixées aléatoirement (mktemp "${checked_file}.XXXXXX" dans
 # build-feature-index.sh), qui peuvent rester sur disque, non renommées vers
