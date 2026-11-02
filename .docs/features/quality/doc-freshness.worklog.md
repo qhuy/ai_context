@@ -1,5 +1,24 @@
 # Worklog — quality/doc-freshness
 
+## 2026-11-02 — gros commit sous bash 3.2 (macOS)
+
+- Constat : dans ticketing.apps, un commit d'environ 819 fichiers indexés est tué deux fois par « Abort trap: 6 »
+  (`___BUG_IN_CLIENT_OF_LIBMALLOC_POINTER_BEING_FREED_WAS_NOT_ALLOCATED`, `/bin/bash` 3.2.57), lancé par le hook
+  `commit-msg` via `check-commit-features.sh` puis `check-feature-freshness.sh --staged --strict`.
+- Cause mesurée : sous bash 3.2, une substitution de processus `done < <(cmd)` écrite dans une fonction garde son tube
+  ouvert jusqu'au retour de cette fonction (compteur `ls /dev/fd` : +1 par tour). `run_staged_check`,
+  `run_worktree_check` et `run_diff_check` en ouvraient une par fichier (`blocking_coverers`). Hors fonction (niveau
+  script), bash 3.2 referme le tube à chaque tour : `check-commit-features.sh` et `auto-progress.sh` ne sont pas touchés.
+- Effets selon la limite de descripteurs du processus : 256 (valeur macOS par défaut) → « cannot duplicate fd: Too many
+  open files », boucle interrompue, `✅ OK` code 0 sans avoir contrôlé la fin de liste (faux vert) ; ~1024 et plus →
+  « Bus error: 10 » dans un processus enfant, parent bloqué. L'« Abort trap » exact du constat n'a pas été reproduit
+  (autre signature de corruption mémoire, même famille : plantage côté enfant juste après `fork`).
+- Correctif : `x="$(cmd)" || true` puis `done <<< "$x"` dans les trois boucles ; `_score_touch_pattern` lu sans
+  substitution de processus. Le `|| true` conserve le comportement d'avant (le code de sortie d'une substitution de
+  processus était ignoré). Pas de relance sous un bash plus récent : l'équipe n'a pas tous Homebrew bash.
+- Preuves : voir `tests/unit/test-freshness-large-staged-list.sh` (rouge avant, vert après) ; 1 120 fichiers stagés,
+  limite 1024 : plantage avant, 17 s et `✅ OK` après.
+
 ## 2026-10-06 — fraîcheur de QUALITY_GATE
 
 - `QUALITY_GATE.md` accepte pour un delta `risky` une preuve `adverse-review` uniquement quand elle porte la mention « revue non croisée » ; le contrôle de fraîcheur documentaire lui-même reste inchangé.

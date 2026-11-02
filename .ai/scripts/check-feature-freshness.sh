@@ -173,8 +173,9 @@ blocking_coverers() {
       features_matching_path_ranked "$index_file" "$rel" 2>"$stderr_tmp" \
       | while IFS=$'\t' read -r scope id fpath touch; do
           [[ -z "$scope" ]] && continue
-          local tier plen wc
-          IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
+          local tier plen wc scored
+          scored="$(_score_touch_pattern "$touch")"
+          IFS=$'\t' read -r tier plen wc <<< "$scored"
           printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
         done \
       | awk -F'\t' '
@@ -195,8 +196,9 @@ blocking_coverers() {
       features_matching_path_ranked "$index_file" "$rel" 2>/dev/null \
       | while IFS=$'\t' read -r scope id fpath touch; do
           [[ -z "$scope" ]] && continue
-          local tier plen wc
-          IFS=$'\t' read -r tier plen wc < <(_score_touch_pattern "$touch")
+          local tier plen wc scored
+          scored="$(_score_touch_pattern "$touch")"
+          IFS=$'\t' read -r tier plen wc <<< "$scored"
           printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tier" "$plen" "$wc" "$scope" "$id" "$fpath"
         done \
       | awk -F'\t' '
@@ -235,6 +237,12 @@ blocking_coverers() {
   printf '%s\n' "$candidates"
 }
 
+# Bash 3.2 (macOS) : `done < <(cmd)` garde son tube ouvert jusqu'à la fin de la
+# fonction. Une boucle « une substitution de processus par fichier » épuise donc
+# les descripteurs sur un gros delta : plantage du bash (Bus error / Abort trap)
+# ou, sous la limite macOS par défaut (256), « cannot duplicate fd » puis faux
+# « OK ». Dans les boucles par fichier, capturer la sortie (`x="$(cmd)"`) puis la
+# lire par here-string : `done <<< "$x"`. Cf. tests/unit/test-freshness-large-staged-list.sh.
 run_staged_check() {
   local staged
   staged=$(vcs_staged_paths)
@@ -257,18 +265,19 @@ run_staged_check() {
     fi
   done)
 
-  local rel scope id feature_path
+  local rel scope id feature_path coverers
   while IFS= read -r rel; do
     [[ -z "$rel" ]] && continue
     is_feature_doc_path "$rel" && continue
 
+    coverers="$(blocking_coverers "$rel" "$staged_docs")" || true
     while IFS=$'\t' read -r scope id feature_path; do
       [[ -z "$scope" || -z "$id" || -z "$feature_path" ]] && continue
       if ! staged_has_doc_for_feature "$staged_docs" "$feature_path" "$scope" "$id"; then
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
 
-    done < <(blocking_coverers "$rel" "$staged_docs")
+    done <<< "$coverers"
   done <<< "$staged"
 
   if [[ ! -s "$failures" ]]; then
@@ -328,7 +337,7 @@ run_worktree_check() {
     fi
   done)
 
-  local rel scope id feature_path
+  local rel scope id feature_path coverers
   while IFS= read -r rel; do
     [[ -z "$rel" ]] && continue
     is_feature_doc_path "$rel" && continue
@@ -336,12 +345,13 @@ run_worktree_check() {
     # declenchent l'obligation. Evite de bloquer sur config/doc/non-code.
     path_in_coverage_scope "$rel" || continue
 
+    coverers="$(blocking_coverers "$rel" "$changed_docs")" || true
     while IFS=$'\t' read -r scope id feature_path; do
       [[ -z "$scope" || -z "$id" || -z "$feature_path" ]] && continue
       if ! staged_has_doc_for_feature "$changed_docs" "$feature_path" "$scope" "$id"; then
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
-    done < <(blocking_coverers "$rel" "$changed_docs")
+    done <<< "$coverers"
   done <<< "$changed"
 
   if [[ ! -s "$failures" ]]; then
@@ -391,18 +401,19 @@ run_diff_check() {
     fi
   done)
 
-  local rel scope id feature_path
+  local rel scope id feature_path coverers
   while IFS= read -r rel; do
     [[ -z "$rel" ]] && continue
     is_feature_doc_path "$rel" && continue
     path_in_coverage_scope "$rel" || continue
 
+    coverers="$(blocking_coverers "$rel" "$changed_docs")" || true
     while IFS=$'\t' read -r scope id feature_path; do
       [[ -z "$scope" || -z "$id" || -z "$feature_path" ]] && continue
       if ! staged_has_doc_for_feature "$changed_docs" "$feature_path" "$scope" "$id"; then
         printf '%s\t%s/%s\t%s\n' "$rel" "$scope" "$id" "$feature_path" >> "$failures"
       fi
-    done < <(blocking_coverers "$rel" "$changed_docs")
+    done <<< "$coverers"
   done <<< "$changed"
 
   if [[ ! -s "$failures" ]]; then

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Contrôle de fraîcheur des fiches sur un gros commit, bash 3.2 de macOS** (`quality/doc-freshness`). Dans une
+  fonction, le bash 3.2 de macOS garde ouvert le tube de chaque `done < <(commande)` jusqu'au retour de la fonction ;
+  `check-feature-freshness.sh` en ouvrait un par fichier. Constat : un commit d'environ 819 fichiers était tué par
+  « Abort trap: 6 » dans le hook `commit-msg`. Sous la limite macOS par défaut (256 descripteurs), le contrôle
+  s'arrêtait en silence une fois la limite atteinte et affichait « ✅ OK » : un fichier couvert par une fiche non mise à jour
+  pouvait passer. Les boucles par fichier des modes `--staged`, `--worktree` et `--base/--head` lisent maintenant une
+  sortie capturée, sans tube ouvert. Aucune action requise ; `copier update` suffit.
+
 ## [1.16.0] — 2026-10-28
 
 > **MINOR.** Nouveau garde-fou Claude Code : une délégation à un sous-agent lancée sans paramètre `model` est

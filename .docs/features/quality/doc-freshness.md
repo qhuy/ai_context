@@ -11,6 +11,7 @@ touches:
   - tests/unit/test-freshness-primary-coverer.sh
   - tests/unit/test-freshness-shared-policy.sh
   - tests/unit/test-freshness-unsupported-pattern-warning.sh
+  - tests/unit/test-freshness-large-staged-list.sh
   - tests/unit/test-review-delta-shared.sh
   - .ai/quality/QUALITY_GATE.md
   - .github/workflows/ai-context-check.yml
@@ -24,7 +25,7 @@ progress:
   blockers:
     - "Copie .agents/skills/aic-ship/workflow.md protégée en lecture seule ; patch prêt, parité et gate incomplètes"
   resume_hint: "appliquer doc-freshness/aic-ship-agents.patch avec un accès en écriture, puis rejouer la gate et relire le delta non commité ; rapport a1-complement-validation.md"
-  updated: 2026-10-05
+  updated: 2026-11-02
 type: feature
 keywords:
   - coverer primaire par spécificité de touches
@@ -32,6 +33,8 @@ keywords:
   - touches_shared jamais bloquant au commit
   - hook commit-msg après Conventional Commits
   - crash silencieux sur un gros commit dogfood
+  - bash 3.2 macOS Abort trap Bus error gros commit descripteurs de fichiers
+  - substitution de processus dans une boucle par fichier
   - pattern glob non supporté visible sur stderr
   - mode worktree sans écrire l'index
   - sévérité graduée warn puis strict
@@ -153,6 +156,7 @@ Aucune dependance de feature declaree.
 
 ## Historique / décisions
 
+- 2026-11-02 : correction du plantage du bash 3.2 de macOS sur un gros commit (constat : ~819 fichiers indexés, hook `commit-msg`, « Abort trap: 6 »). Cause : dans une fonction, `done < <(cmd)` garde son tube ouvert jusqu'au retour de la fonction ; `run_staged_check` en ouvrait un par fichier. Les boucles par fichier capturent maintenant la sortie puis la lisent par here-string. Sous la limite macOS par défaut (256 descripteurs), l'ancien code affichait « cannot duplicate fd » puis un faux « ✅ OK » sans contrôler la fin de liste. Test : `tests/unit/test-freshness-large-staged-list.sh`. Détail au worklog.
 - 2026-10-05 : lot A1 de la mission aic-dev. Tests rouges avant le changement, puis verts ; une trace parmi les ex æquo exacts ou dossiers suffit par fichier. Propriétaire unique, glob unique, rang secondaire et warnings du matcher inchangés. Rejeu historique : minimum de worklogs exigés 8 → 5 (PR 10), 12 → 7 (PR 11), 8 → 5 (PR 12), sans changer les métadonnées des fiches.
 
 - 2026-09-11 (Réouverture, constat remonté par un mainteneur consommateur `fxp.accesscontrol`, overlay v1.3.3) : un commit `feat:` touchant deux agrégats partagés (`TicketsServiceCollectionExtensions.cs`, `AdminPlatformEndpointExtensions.cs`) a été refusé avec dix-sept fiches sans rapport listées comme non documentées, du seul fait que ces fichiers n'avaient **aucun** coverer exact — le rang de spécificité maximal devenait alors celui des globs larges, rendant tous les globs ex-aequo et bloquants d'un coup. Le commentaire de `blocking_coverers` annonçait ces globs « advisory, NON bloquants » sans cette réserve : corrigé, avec renvoi vers le contournement (revendiquer le fichier en `touches:` exact). Le message d'erreur `--strict` (`run_staged_check`) ne nommait aucun remède : il liste désormais les deux options (documenter une des fiches candidates, ou revendiquer le fichier en `touches:` exact si aucune ne couvre). Constat vérifié : `touches_shared` exempte la fiche qui le déclare mais ne dégrade pas le rang des autres coverers, donc il n'aide pas ce cas. `tests/unit/test-freshness-primary-coverer.sh` et `test-check-feature-freshness.sh` PASS (changement additif, aucune assertion de comportement modifiée). Le comportement en cascade lui-même (faut-il exclure les globs larges seuls du rang bloquant, ou introduire un agrégat partagé projet) reste un arbitrage ouvert, non tranché dans ce lot ; de même pour la portée du `check-feature-freshness.sh --staged --strict` final de `check-commit-features.sh`, inconditionnel pour tous les types de commit alors que le hook pre-commit lui-même est non bloquant.
