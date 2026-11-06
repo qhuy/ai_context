@@ -92,3 +92,4 @@ Source session : automation veille-techno
 - Seconde revue croisée Codex : go avec réserves, preuve `review/2026-11-06-90688643.md`. Livré sans troisième revue, comme le prévoit la règle « Revue bornée ». À vérifier avant merge :
   - [ ] « Revue bornée » ouvre une ronde après tout `blocked`, alors qu'un débat `blocked` est un arrêt humain dans `aic-dev` (`.ai/workflows/dev.md`, étape 6) : distinguer le verdict d'une revue adverse des états du débat.
   - [ ] La fiche (« Comportement attendu ») parle encore d'« une revue adverse » par lot : écrire « une revue au moyen qu'exige son niveau ».
+- PR ouverte : https://github.com/qhuy/ai_context/pull/21 (fusion à décider par le mainteneur).
