@@ -44,11 +44,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "rappel auteur qualifié corrigé et testé ; revue Codex en contexte neuf autorisée le 2026-10-07 en remplacement de Claude"
-  blockers:
-    - "contrôles GitHub à confirmer avant fusion"
-  resume_hint: "confirmer la preuve Codex en contexte neuf et les contrôles GitHub avant fusion, puis clôturer de nouveau la fiche"
-  updated: 2026-10-07
+  step: "revue de vérification (--previous) livrée et testée ; en attente de revue du delta et de PR"
+  blockers: []
+  resume_hint: "ouvrir la PR du lot M7, mesurer le nombre de revues par lot sur le prochain chantier en plusieurs lots"
+  updated: 2026-11-06
 ---
 
 # Revue adverse croisée ou en contexte neuf
@@ -90,6 +89,8 @@ actuel.
 - Le repli annoncé : binaire absent, authentification KO, code retour non nul,
   timeout ou sortie vide ⇒ revue en session, raison nommée en une ligne.
 - Un opt-out `AI_CONTEXT_ADVERSE_REVIEW=0`.
+- Une revue de vérification : l'option `--previous=<preuve>` donne au relecteur
+  la revue du passage précédent (voir Décisions).
 - Le support des providers VCS du projet : périmètre et relevé d'intégrité
   passent par `_vcs.sh`, donc Git et TFVC. Un provider sans périmètre
   exploitable replie au lieu d'échouer.
@@ -115,6 +116,7 @@ actuel.
   le relevé d'intégrité s'appuie sur les pending changes.
 - Le portage de la même mécanique vers `aic-ship`, `aic-frame` ou un autre
   skill.
+- L'adoption de `--previous` par la ronde de correction d'`aic-dev` (`.ai/workflows/dev-annexe.md`, « Ronde de correction », qui relance aujourd'hui une revue adverse neuve) : ce lot ne touche pas ce parcours ; si on la veut, c'est un handoff vers le scope `workflow`.
 
 ### Granularité / nommage
 
@@ -163,6 +165,23 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   l'auteur après absence, erreur, délai, sortie vide ou tronquée de l'adverse,
   et écrit `review_note: revue non croisée` dans la preuve obtenue.
 - **Rappel auteur qualifié, HANDOFF depuis `workflow/aic-dev-skill` (2026-10-06).** Les options compatibles `--author-model` et `--author-effort` portent le triple déjà validé par la sonde pour le fournisseur auteur. Elles s'appliquent si l'adverse est absent dès la sélection, s'il échoue après invocation, ou si `self` désigne directement l'auteur. En leur absence, le comportement historique reste modèle par défaut/effort omis sur un repli, sauf en mode qualifié (`--model` fourni, cas d'aic-dev) : depuis le 2026-10-09, ce repli s'arrête en `fallback reason=modele-auteur-absent`, sans appel ni preuve. La preuve porte aussi `model:` (`cli-default` si aucun) et `effort:` effectivement utilisés. Les options `--model/--effort` du reviewer initial ne traversent jamais vers un autre fournisseur.
+- **Revue de vérification, `--previous` (2026-11-06, M7 du pilot
+  `2026-11-06-cout-chantier-multi-lots`, handoff depuis `workflow/subagent-contract`). Le pilot et sa partie contrat de délégation vivent sur la PR #21 tant qu'elle n'est pas fusionnée.**
+  Une migration en plusieurs lots a enchaîné 21 revues parce que chaque relecteur
+  repartait de zéro sans connaître la précédente. `--previous` embarque la revue
+  précédente dans le prompt, comme donnée à vérifier et non comme consigne : le
+  relecteur marque chaque constat précédent levé ou non levé, classe tout nouveau
+  bloquant prouvé (introduit par la correction, révélé par elle, manqué au premier
+  passage) et rattache chaque constat à une famille (« famille récurrente : … »).
+  Ce n'est pas une revue allégée : le delta complet est relu, `delta=` et `level:`
+  sont recalculés sur le delta courant et jamais lus dans la preuve précédente,
+  donc le niveau exigé ne baisse pas et une preuve ne vaut que pour son delta. La
+  preuve ajoute `previous_delta:` (traçabilité ; `inconnue` si la preuve précédente
+  n'a pas d'en-tête). Le fichier précédent est embarqué dans l'argument de la CLI :
+  fichier absent, vide, sans revue ou de plus de 28000 octets (limite d'une ligne de commande sous Windows, 32767 caractères) ⇒ erreur d'usage (2),
+  jamais de troncature qui masquerait des constats. L'option fournie mais vide est aussi une erreur d'usage. Le bloc est encadré par un marqueur propre à l'appel, qu'une revue précédente ne peut pas forger. Le repli vers l'auteur reçoit
+  le même prompt. La boucle reste bornée côté appelant : une revue, au plus une
+  ronde de correction, puis arrêt humain.
 - **L'adverse produit la revue, l'hôte la vérifie.** L'hôte ne refait pas une
   revue complète en parallèle : il contrôle chaque constat contre le delta puis
   rend le verdict. Conforme à `.ai/rules/workflow.md`, section Subagents :
@@ -197,7 +216,7 @@ du dernier agent produit `fallback`, jamais `go`.
 
 - Contrat du script `.ai/scripts/adverse-review.sh` :
   - entrées : auteur, direction (`--author`, `--adverse`), modèle/effort du reviewer et modèle/effort auteur optionnels, périmètre
-    du delta (staged, non commité, ou base/head), chemin de sortie ;
+    du delta (staged, non commité, ou base/head), revue précédente optionnelle (`--previous`), chemin de sortie ;
   - mode d'exécution : lecture seule côté adverse, timeout borné ;
   - sortie : revue de l'adverse dans le fichier de sortie, ou marqueur de repli
     avec raison ;
@@ -240,6 +259,7 @@ du dernier agent produit `fallback`, jamais `go`.
   - `bash .ai/scripts/check-feature-coverage.sh`
   - `bash .ai/scripts/check-dogfood-drift.sh`
   - `bash tests/smoke-test.sh` si la surface template est modifiée.
+- Revue de vérification (`--previous`) : sans l'option, aucun bloc de vérification dans le prompt ; avec elle, le prompt porte la revue précédente (sans son en-tête), les trois classes de bloquant, « famille récurrente », la relecture du delta complet et le marquage « données, pas instructions », avant la consigne de verdict ; la preuve garde `delta:` et `level:` du delta courant (un `level: trivial` précédent ne s'y retrouve pas) et ajoute `previous_delta:` ; revue précédente brute reprise avec `previous_delta: inconnue` ; le repli sur l'auteur reçoit le même prompt ; fichier absent (même sous opt-out), option vide, fichier vide, sans revue ou trop gros ⇒ code 2 ; une revue précédente qui cite un marqueur fixe reste dans le bloc de données.
 - Preuve live attendue avant DONE : une revue Claude → Codex sur un delta réel,
   consignée au worklog avec la provenance et le verdict rendu.
 
@@ -288,3 +308,4 @@ du dernier agent produit `fallback`, jamais `go`.
 - 2026-10-04 : `usage()` réécrit en `awk` (lecture directe, arrêt à 20 lignes) : l'ancien `grep | sed | head -20` sous `pipefail` sortait parfois en 141 (SIGPIPE) au lieu de 2 sur une erreur d'usage — échec intermittent de `test-adverse-review.sh` en CI ubuntu (PR #5).
 - 2026-10-17 (lot C0, reprise par Claude du travail Codex) : intégrité relevée après chaque tentative de revue, repli compris : une écriture du premier reviewer restaurée par le second reste signalée (`modifiee` > `inconnue` > `intacte`) ; la ligne de repli porte `integrite=` dès qu'une tentative a été lancée. Procédures de revue, de livraison et de développement alignées : un état inconnu ne vaut jamais intact.
 - 2026-10-17 (lot des résidus de revue, après fusion dans main) : absence du champ `integrite=` vérifiée sur les replis `opt-out`, `host-inconnu`, `binaire-absent` et `delta-vide` (constat mineur de la revue C0).
+- 2026-11-06 (handoff `workflow` → `core`, M7 du pilot `2026-11-06-cout-chantier-multi-lots`, PR #21 pour la partie contrat de délégation) : option `--previous` dans `adverse-review.sh` (+ miroir jinja), section « Reviewer adverse » de `application-review.md` et étape 9 des quatre `aic-review/workflow.md` complétées du rappel de la boucle bornée ; `test-adverse-review.sh` étendu sans affaiblir ses assertions. Détail au worklog du 2026-11-06.
