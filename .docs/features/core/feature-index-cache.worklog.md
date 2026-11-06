@@ -473,3 +473,36 @@ Reproductibilité des mesures (2026-11-01, copie jetable de `~/Documents/dev/bob
 Relecture ciblée (huitième passe, delta des derniers correctifs) : verdict `blocked` sur un cache JSON valide mais hors schéma (ex. `touches` non tableau), qui faisait taire l'injection des fiches. Corrigé (commit `1628d03`) : `feature_index_is_usable` (`_lib.sh`) vérifie enveloppe et champs consommés (`id`, `scope`, `path` en chaîne, `touches` en tableau) ; utilisé par `feature_index_is_fresh` et par les deux hooks ; test « hors schéma » pour les deux hooks (état explicite sous 2,9 s puis republication).
 
 Incident de manipulation (même commit) : ce worklog a été vidé par erreur par une commande ponctuelle de la session (`open(p,'w').write(open(p).read()…)` tronque le fichier avant la lecture), restauré ici depuis `1628d03~1`. Aucun script du modèle n'est en cause.
+
+## 2026-11-06 — Préparation de la livraison : contre-mesure et journal des versions
+
+- Contre-mesure indépendante sur un clone de `bob-cadrage` à son dernier commit (190 fiches, sans les fichiers non
+  commités de la copie du 2026-11-01), scripts `main` contre scripts de la branche, copiés dans deux clones :
+  - reconstruction `build-feature-index.sh --write` : 6,08 et 6,67 s avec `main`, 3,26 et 3,04 s avec la branche ;
+  - contenu identique à la date de génération près : `jq -S` des deux `.feature-index.json`, sans `generated_at`, puis `cmp` ;
+  - hook `features-for-path.sh` arrêté avec tout son groupe de processus à 3 s, après modification d'une fiche :
+    avec `main`, trois appels tués sans sortie ; avec la branche, 1,31 s, 1,29 s puis 0,21 s, avec les fiches ;
+  - `check-commit-features.sh` arrêté de même à 5 s, commit `fix:` avec du code couvert et sans fiche indexée :
+    avec `main`, tué à 5,02 s sans verdict ; avec la branche, blocage attendu en 2,72 s ;
+  - même mesure sur ce dépôt (88 fiches) : reconstruction 3,37 s avec `main`, 1,80 s avec la branche.
+- `CHANGELOG.md` : entrée [Unreleased] « Corrigé ». Elle cite les mesures durables du 2026-11-01 (environ 300 fiches)
+  et distingue les hooks interactifs (ancien index servi) des contrôles (index frais ou reconstruction exacte), après
+  revue adverse croisée de Codex (go avec réserves, deux constats sur les notes de version, corrigés).
+- Nouveau test `test-hook-index-bounded-refresh.sh` laissé en l'état : 97 s, car il attend une dizaine de fois une
+  reconstruction simulée de 6 s. Le raccourcir réduirait la marge de ses seuils de durée, alors que la suite est déjà
+  sensible à la charge de la machine. Coût signalé pour `quality/gate-rapide`.
+- Seconde revue croisée de Codex : `blocked` sur l'entrée du journal des versions, qui promettait que les contrôles
+  ne servent « jamais » un index périmé. Faux en cas d'échec de la reconstruction : `check-feature-freshness.sh` et
+  `stop-doc-gate.sh` relisent alors l'index existant, repli déjà présent sur `main` et non introduit par la branche.
+  Décision humaine du 2026-11-06 : corriger la phrase, garder ce repli. Le rendre strict relève de `quality/doc-freshness`.
+- Passe suivante de Codex sur le même delta : `blocked`, car le refus du commit en cas d'échec de reconstruction ne vaut
+  que pour `feat:` (`check-commit-features.sh:139`) ; les autres types passent par `check-feature-freshness.sh`, qui
+  retombe sur l'index existant. Décision humaine du 2026-11-06 : l'entrée du journal des versions ne décrit plus le cas
+  d'échec (« comportement inchangé »). Preuve `blocked` de ce delta non livré retirée ; suites pour
+  `quality/doc-freshness` : repli sur l'index périmé, et phrase « exigent un index exact » de
+  `core/aic-shell-detached-index-refresh` (lignes 59-61) à corriger.
+- Dernière passe de Codex (delta `6e1012fc`, preuve `workflow/aic-dev-skill/review/2026-11-06-6e1012fc.md`) :
+  `go avec réserves`, livrable. Réserves laissées en suite, sans nouvelle ronde : (1) fiche
+  `core/aic-shell-detached-index-refresh`, ligne 61, à aligner sur les replis réels (refus pour `feat:`, repli sur
+  l'index existant ailleurs) ; (2) sans `setsid` ni `perl`, aucune reconstruction détachée n'est lancée et l'ancien
+  index reste servi : documenter cette dépendance ou la reconstruction manuelle.
