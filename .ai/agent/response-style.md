@@ -156,6 +156,10 @@ Décider ensuite :
 - **Regrouper plutôt que fragmenter** : une mission longue confiée à un agent
   coûte moins que la même découpée en plusieurs, qui rechargent chacune leur
   contexte de départ. Ne pas ouvrir un agent par fichier.
+- **Réévaluer à chaque étape d'un chantier long** : fusion, gate, recette et
+  PR arrivent une à une après le premier message ; chacune repasse par cette
+  frontière. Rôle du coordinateur, reprise d'agent et boucle de revue d'un
+  chantier en plusieurs lots : `.ai/workflows/subagent-contract.md`.
 - Écrire un fichier ne suffit pas à déléguer : un fichier court rédigé depuis
   ce qui est déjà lu coûte moins cher en session que son propre briefing.
 - Cette délégation suit le régime « Agir sans confirmation »
