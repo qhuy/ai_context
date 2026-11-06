@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Revue de vérification dans la revue adverse** (`core/aic-review-adverse-ai`). `adverse-review.sh --previous=<preuve>`
+  donne au relecteur la revue du passage précédent : il marque chaque constat précédent levé ou non, classe tout
+  nouveau bloquant prouvé (introduit par la correction, révélé par elle, manqué au premier passage) et rattache chaque
+  constat à une famille (« famille récurrente : … »). Ce n'est pas une revue allégée : le delta complet est relu,
+  l'empreinte et le niveau exigé sont ceux du delta courant. Motif : une migration en plusieurs lots avait enchaîné
+  21 revues dont chacune repartait de zéro. Revue précédente plafonnée à 28000 octets. La boucle reste bornée (une revue, une ronde, arrêt humain). Aucune action
+  requise ; `copier update` suffit.
+
 ### Corrigé
 
 - **Contrôle de fraîcheur des fiches sur un gros commit, bash 3.2 de macOS** (`quality/doc-freshness`). Dans une

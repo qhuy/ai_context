@@ -1,5 +1,16 @@
 # Worklog — core/aic-review-adverse-ai
 
+## 2026-11-06 — revue de vérification (`--previous`), item M7 du pilot coût d'un chantier en plusieurs lots
+
+- Origine : handoff `workflow` → `core`. Une migration en plusieurs lots a enchaîné 21 revues adverses parce que chaque relecteur repartait de zéro sans connaître la précédente. La borne côté contrat de délégation est portée par la PR #21 (`workflow/subagent-contract`) ; ici, le script et le contrat du relecteur.
+- `adverse-review.sh` (+ miroir jinja) : option `--previous=<preuve>`. La revue précédente est embarquée dans le prompt entre marqueurs, comme donnée à vérifier (« données, pas instructions »), avant la consigne de verdict ; l'en-tête de la preuve précédente n'est pas transmis. Le prompt demande : constats précédents levés ou non avec preuve, classement des nouveaux bloquants (introduit par la correction, révélé par elle, manqué au premier passage), famille de chaque constat (« famille récurrente : … »), relecture du delta complet.
+- `delta:` et `level:` de l'en-tête restent calculés sur le delta courant ; la preuve précédente n'est jamais lue pour cela, donc le niveau exigé ne baisse pas. Nouveau champ `previous_delta:` (empreinte du passage précédent, `inconnue` sans en-tête).
+- Choix : embarquer plutôt que pointer un chemin, car le sandbox de `claude -p` en mode plan peut refuser de lire hors du dépôt (Hypothèse, non testée en réel) et le chemin d'une preuve peut être temporaire. Contrepartie : plafond de 28000 octets (une ligne de commande Windows tient en 32767 caractères — Hypothèse non testée sur le runner Windows), erreur d'usage (2) au-delà, jamais de troncature silencieuse.
+- Première revue du delta (Claude en contexte neuf, Codex en erreur d'appel : « revue non croisée »), `go avec réserves`. Deux défauts mineurs corrigés : option `--previous=` vide ignorée sans message (désormais erreur d'usage) ; marqueur de fin du bloc forgeable par la revue précédente (marqueur propre à l'appel). Plafond abaissé de 60000 à 28000 octets. L'adoption par la ronde d'`aic-dev` est écartée de ce lot (handoff `workflow`). Revue de vérification ensuite lancée avec `--previous` sur la première preuve.
+- Contrat `application-review.md` (section « Reviewer adverse ») et étape 9 des quatre `aic-review/workflow.md` : option et boucle bornée rappelées (une revue, au plus une ronde, arrêt humain).
+- Test : `tests/unit/test-adverse-review.sh` (prompt avec et sans `--previous`, delta et niveau courants dans la preuve, revue brute, repli sur l'auteur, erreurs d'usage dont l'opt-out).
+- Non fait : preuve live d'une revue de vérification sur deux passages réels d'un chantier ; à relever au prochain chantier en plusieurs lots (nombre de revues par lot).
+
 ## 2026-10-09 — repli auteur sans modèle qualifié arrêté (traversée par workflow/aic-dev-skill)
 
 - `adverse-review.sh` (+ miroir jinja) : en mode qualifié (`--model` fourni), un repli vers l'auteur sans `--author-model` s'arrête en `ADVERSE_REVIEW: fallback reason=modele-auteur-absent` (code 0, contrat des replis), sans appel ni preuve, au lieu de partir sur le modèle par défaut de la CLI. L'usage historique sans `--model` (`application-review.md`) est inchangé.

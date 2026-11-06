@@ -25,6 +25,12 @@ une revue applicative métier quand le delta touche du code produit.
    Ajouter `--staged` ou `--base=<ref> --head=<ref>` selon le périmètre relu.
    `--adverse=self --author=<agent>` force un nouvel appel du même fournisseur,
    sans historique ; il est marqué « revue non croisée ».
+   Revue de vérification : après une correction, ajouter
+   `--previous=<preuve précédente>`. Le relecteur vérifie chaque constat précédent,
+   classe tout nouveau bloquant (introduit par la correction, révélé par elle,
+   manqué au premier passage) et rattache chaque constat à une famille ; le delta
+   complet est relu et le niveau exigé ne baisse jamais. Boucle bornée : une
+   revue, au plus une ronde de correction, puis arrêt humain (second `blocked`).
    - `ADVERSE_REVIEW: ok` : lire la revue dans le fichier `out`, puis vérifier
      chaque constat contre le code avant de l'endosser. Le verdict reste celui
      de cette session.
