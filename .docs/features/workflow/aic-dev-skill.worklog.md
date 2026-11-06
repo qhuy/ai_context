@@ -359,3 +359,12 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Intention : quatre lots parallèles d'une migration réelle ont recopié le même mécanisme faute de capacité commune extraite d'avance, puis ont accumulé des revues sur la même famille de constats (pilot `.docs/pilots/2026-11-06-cout-chantier-multi-lots.md`, D3 et D4).
 - Surface : `.ai/workflows/dev-annexe.md` § Lot (+ miroir template) : parallèle seulement avec des besoins disjoints, lot de tête pour un besoin partagé, famille récurrente traitée par sa cause commune, renvoi vers `subagent-contract` pour le reste du chantier. Parcours nominal `dev.md` inchangé.
 - Porteur principal : `workflow/subagent-contract`.
+
+## 2026-11-07 — release v1.17.0 (surface traversée)
+
+- `CHANGELOG.md` et `MIGRATION.md` : sections v1.17.0 (hooks et index, revue de vérification, chantier en plusieurs lots) ; le workflow `aic-dev` garde sa propre ronde de revue (`dev-annexe.md`). Références : [core/aic-review-adverse-ai](../core/aic-review-adverse-ai.md), [workflow/subagent-contract](subagent-contract.md) ; cette fiche n'évolue pas.
+
+## 2026-11-07 00:15 — auto
+- Fichiers modifiés :
+  - CHANGELOG.md
+  - MIGRATION.md

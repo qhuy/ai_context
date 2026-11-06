@@ -524,3 +524,12 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-28 — release v1.16.0 (surface traversée)
 
 - `MIGRATION.md` et `PROJECT_STATE.md` : section et état v1.16.0 ; la surface `aic` ne change pas (le hook n'est pas une commande `aic`). Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-07 — release v1.17.0 (surface traversée)
+
+- `MIGRATION.md` et `PROJECT_STATE.md` : section et état v1.17.0 ; la surface `aic` ne change pas (ni commande ni skill ajouté). Références : [core/aic-shell-detached-index-refresh](aic-shell-detached-index-refresh.md), [core/aic-review-adverse-ai](aic-review-adverse-ai.md), [workflow/subagent-contract](../workflow/subagent-contract.md) ; cette fiche n'évolue pas.
+
+## 2026-11-07 00:15 — auto
+- Fichiers modifiés :
+  - MIGRATION.md
+  - PROJECT_STATE.md

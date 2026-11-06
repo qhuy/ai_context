@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-11-07
+
+> **MINOR.** Les hooks d'injection des fiches (`features-for-path.sh`, `pre-turn-reminder.sh`) ne reconstruisent
+> plus l'index eux-mêmes et ne sont plus tués en boucle sur les gros projets ; les contrôles réutilisent un index frais,
+> sinon le reconstruisent en synchrone, deux fois plus vite qu'avant. La revue adverse accepte une revue de vérification (`--previous`) et le contrat de
+> délégation encadre la reprise d'un agent et les chantiers en plusieurs lots. Aucune action requise.
+
 ### Nouveau
 
 - **Revue de vérification dans la revue adverse** (`core/aic-review-adverse-ai`). `adverse-review.sh --previous=<preuve>`
@@ -11,6 +18,19 @@
   l'empreinte et le niveau exigé sont ceux du delta courant. Motif : une migration en plusieurs lots avait enchaîné
   21 revues dont chacune repartait de zéro. Revue précédente plafonnée à 28000 octets. La boucle reste bornée (une revue, une ronde, arrêt humain). Aucune action
   requise ; `copier update` suffit.
+
+### Changé
+
+- **Reprise d'un agent et chantier en plusieurs lots** (`workflow/subagent-contract`). La règle « continuer avant de
+  relancer » n'avait aucune limite, alors qu'un agent continué relit tout son historique à chaque appel. Un agent
+  n'est plus continué que juste après son retour, pour compléter sa propre mission, et au plus deux fois ; une
+  correction de revue ou une longue attente part dans un agent neuf avec un brief court. Nouvelle section
+  « Chantier en plusieurs lots » dans `.ai/workflows/subagent-contract.md` : chaque lot porte sa boucle et rend un
+  retour court, un lot de tête précède le parallèle quand plusieurs lots partagent un mécanisme, la revue est bornée
+  (renvoi aux parcours de revue d'`aic-dev`), une famille de constats récurrente est traitée par sa cause commune et
+  le lot lance la suite complète avant de rendre la main. Rappels dans `.ai/rules/workflow.md`,
+  `.ai/agent/response-style.md` et l'annexe d'`aic-dev`. Motif : un chantier réel en quatre lots ; l'économie
+  estimée n'est pas encore mesurée. Le contrat passe de 9,6 à 15,1 Ko. Aucune action requise.
 
 ### Corrigé
 

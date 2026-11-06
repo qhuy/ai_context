@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.16.0 — « garde-fou du modèle des sous-agents (Claude Code) » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.17.0 — « hooks qui ne reconstruisent plus l'index, revue de vérification, chantiers en plusieurs lots » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,25 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.16.0)
+## État actuel (v1.17.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Index des fiches reconstruit hors des hooks courts** — `features-for-path.sh`
+  et `pre-turn-reminder.sh` lancent la reconstruction en arrière-plan, détachée
+  du hook, et attendent au plus 1 s (ancien index servi, ou état « en cours de
+  construction ») ; les contrôles réutilisent un index frais ; reconstruction
+  deux fois plus rapide (`core/aic-shell-detached-index-refresh`,
+  `core/feature-index-cache`).
+- **Revue de vérification** — `adverse-review.sh --previous=<preuve>` : le
+  relecteur vérifie chaque constat de la revue précédente et range les nouveaux
+  par famille ; boucle bornée (`core/aic-review-adverse-ai`).
+- **Reprise d'un agent et chantier en plusieurs lots** — agent continué au plus
+  deux fois juste après son retour, sinon agent neuf avec brief court ; lot
+  porteur de sa boucle, lot de tête, revue bornée (`workflow/subagent-contract`).
 - **Garde-fou du modèle des sous-agents (Claude Code)** — hook `PreToolUse`
   sur l'outil `Agent` qui refuse une délégation sans paramètre `model` (un fork
   est exempté), pour que le sous-agent n'hérite pas par omission du modèle de la

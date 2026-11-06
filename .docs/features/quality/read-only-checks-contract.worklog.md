@@ -342,3 +342,7 @@ Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh`
 ## 2026-10-28 — release v1.16.0 (surface traversée)
 
 - `MIGRATION.md` : section v1.16.0 ajoutée ; le nouveau hook est en lecture seule, le contrat ne change pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-07 — release v1.17.0 (surface traversée)
+
+- `MIGRATION.md` : section v1.17.0 ajoutée ; les contrôles réutilisent un index frais en mode lecture seule (`feature_index_is_fresh … readonly`, sans témoin réécrit ni temporaire), ce qui respecte ce contrat. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.

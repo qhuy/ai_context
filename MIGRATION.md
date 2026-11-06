@@ -4,6 +4,15 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.16.0 → v1.17.0 — hooks, revue de vérification, chantiers en plusieurs lots
+
+Aucune action requise ; `copier update` suffit. Après la mise à jour, une fiche modifiée ne fait plus dépasser leur
+délai aux hooks `features-for-path.sh` et `pre-turn-reminder.sh` : l'index des fiches est reconstruit en arrière-plan,
+et le hook peut annoncer une fois « index en cours de construction ». Cette reconstruction en arrière-plan a besoin de
+`setsid` ou de `perl` (présents sur macOS et Linux) ; sans eux, les hooks servent l'ancien index, à reconstruire à la
+main avec `bash .ai/scripts/build-feature-index.sh --write`. Le fichier `.ai/.gitignore` ignore désormais aussi les
+temporaires `.feature-index.json*`.
+
 ## v1.15.0 → v1.16.0 — garde-fou du modèle des sous-agents (Claude Code)
 
 Aucune action requise. Dans les projets où Claude est sélectionné, `copier update` ajoute le script
