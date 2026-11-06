@@ -227,12 +227,25 @@ livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
 - **Revue bornée.** Une revue par lot, sur son delta complet, avant la PR,
   par le moyen qu'exige son niveau (`review-level.sh` ; débat pour `risky`
   quand il est disponible, sinon revue adverse). La règle borne le nombre de
-  revues et de rondes, jamais le moyen. `go` ou `go avec réserves` : livrer ; les réserves vont dans la PR
-  (« À vérifier avant merge ») ou dans le lot suivant. `blocked` : une seule
-  ronde de correction par un agent neuf (voir ci-dessus), puis une seule
-  nouvelle revue, du même moyen. Un second `blocked` rend la main à l'humain avec les
-  constats restants. Même règle que la ronde unique d'`aic-dev`
-  (`.ai/workflows/dev.md`, étape 5).
+  revues et de rondes, jamais le moyen, et ne change pas les conditions
+  d'arrêt propres à chaque moyen.
+  - `go` ou `go avec réserves` d'une revue adverse, ou consensus d'un débat :
+    livrer ; les réserves vont dans la PR (« À vérifier avant merge ») ou
+    dans le lot suivant.
+  - `blocked` d'une revue adverse : une seule ronde de correction par un
+    agent neuf (voir ci-dessus), puis une seule nouvelle revue adverse. Un
+    second `blocked` rend la main à l'humain avec les constats restants. Un
+    refus de livraison ou une régression tardive consomme cette même ronde
+    (`.ai/workflows/dev-annexe.md`, « Ronde de correction »).
+  - Débat : appliquer tels quels ses propres parcours, sans les résumer :
+    issues et repli sur l'agent restant (`.ai/workflows/dev.md`, étape 6),
+    ronde de correction et reprise après contrôle de livraison
+    (`.ai/workflows/dev-annexe.md`, « Ronde de correction »). Toujours une
+    seule ronde ; une issue qui n'y ouvre pas de correction rend la main à
+    l'humain.
+  - Ce sont les règles d'`aic-dev` (`.ai/workflows/dev.md`, étapes 5 et 6 ;
+    `.ai/workflows/dev-annexe.md`, « Ronde de correction »), appliquées à
+    tout lot, avec ou sans `aic-dev`.
 - **Famille récurrente.** Quand des constats de même nature reviennent dans
   deux revues, du même lot ou de deux lots, ne plus corriger les cas un par
   un : une correction unique extrait la cause commune en capacité partagée,
