@@ -43,7 +43,19 @@ cleanup_index_snapshot() {
 
 trap cleanup_index_snapshot EXIT
 
+# Hook PreToolUse (délai 3 s) : jamais de reconstruction synchrone d'un index
+# périmé. Elle part en arrière-plan et on répond avec l'ancien index plutôt que
+# d'être tué avant publication, tour après tour. Index absent : même mécanique,
+# puis état explicite « en cours de construction » (jamais une réponse vide muette). En ligne de commande (humain, revue,
+# script) il n'y a pas de délai à tenir : reconstruction synchrone, fermée en
+# cas d'échec, pour ne jamais répondre sur un maillage périmé.
 ensure_index() {
+  if [[ "$mode" == "hook" ]]; then
+    if ! feature_index_refresh_bounded "$features_dir" "$index_file" "$checked_file" "$repo_root" "$script_dir"; then
+      log_debug "index périmé, reconstruction en cours ; ancien index utilisé"
+    fi
+    return 0
+  fi
   if feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
     return 0
   fi
@@ -356,6 +368,12 @@ log_debug "mode=$mode rel_path=$rel_path"
 
 start_ts=$(date +%s 2>/dev/null || echo 0)
 ensure_index
+if [[ "$mode" == "hook" ]] && ! feature_index_is_usable "$index_file"; then
+  # Aucun index et reconstruction détachée en cours : état explicite plutôt qu'une
+  # réponse vide qui laisserait croire qu'aucune fiche ne couvre ce fichier.
+  jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:"⚠️ Index des fiches en cours de construction (premier lancement) : fiches associées indisponibles pour cette édition. Relis la fiche concernée avec `bash .ai/scripts/features-for-path.sh <chemin>` (reconstruction synchrone) avant d écrire."}}'
+  exit 0
+fi
 snapshot_index
 
 # ─── Lookup dans l'index avec ranking par spécificité ───

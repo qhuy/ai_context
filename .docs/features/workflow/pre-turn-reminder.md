@@ -6,6 +6,7 @@ status: done
 depends_on:
   - core/feature-index-cache
   - core/graph-aware-injection
+  - core/aic-shell-detached-index-refresh
 touches:
   - .ai/scripts/pre-turn-reminder.sh
   - template/.ai/scripts/pre-turn-reminder.sh.jinja
@@ -68,7 +69,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 
 ## Invariants
 
-- L'injection reste read-only : aucun appel réseau, aucune écriture hors rebuild de l'index si absent.
+- L'injection reste read-only : aucun appel réseau, aucune écriture hors rebuild de l'index (détaché) si absent ou périmé.
 - Seules les features `active` sont inventoriées par défaut (sauf override `AI_CONTEXT_SHOW_ALL_STATUS=1`).
 - Le coût tokens par prompt reste borné : le `reminder.md` ne grossit pas avec le mesh, les reverse deps ne sont pas injectées à chaque tour, et `features-for-path.sh` respecte un budget plafonné (fiches directes + `depends_on` uniquement).
 - La limite globale sans focus ne peut pas être consommée par le seul premier scope tant qu'un autre
@@ -78,7 +79,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 ## Contrats
 
 - Latence cible : < 200 ms sur mesh < 100 features.
-- Si index manquant : rebuild auto puis injection.
+- Si index manquant : reconstruction détachée du hook (délai 5 s, jamais de build synchrone), état explicite « index en cours de construction » pour ce tour, inventaire injecté dès le tour suivant. Si l'index existe mais est périmé : ancien index utilisé pendant la reconstruction détachée.
 - Aucun appel réseau.
 - **Configuration `context.*` (contrat v1.0)** — précédence explicite, du plus fort au plus faible :
   - statuts visibles : `AI_CONTEXT_SHOW_ALL_STATUS=1` > `.ai/config.yml` `context.show_statuses` > défaut `[active, draft, "?"]`. Une liste vide est ignorée (retour au défaut) : la config ne peut pas masquer tout le mesh par accident.
@@ -102,7 +103,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - Vérification manuelle du filtrage status (`active` par défaut vs `AI_CONTEXT_SHOW_ALL_STATUS=1`) et du focus (`AI_CONTEXT_FOCUS=<scope|id>`).
 - Contrôle que `features-for-path.sh` injecte bien les fiches directes du path + leurs `depends_on` en `PreToolUse`, sans dépasser le budget.
 - i18n : `reminder.md` rendu en FR et EN selon `commit_language`.
-- Rebuild auto : suppression de l'index puis prompt → l'injection reconstruit l'index et fonctionne.
+- Rebuild auto : suppression de l'index puis prompt → état explicite « en cours de construction » sous le délai du hook ; la reconstruction détachée publie l'index ; le prompt suivant injecte l'inventaire (`tests/unit/test-hook-index-bounded-refresh.sh`).
 - Coût : `measure-context-size.sh` doit montrer `reverse_deps chars=0` par défaut.
 - Compacité multi-scope : `tests/unit/test-pre-turn-reminder-compact.sh` construit
   `32 back / 57 front / 4 product / 7 security`, exige 20 fiches au total, les quatre scopes et la
@@ -138,3 +139,5 @@ Première brique du flux invisible. Complétée par `features-for-path` en `PreT
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.ai/reminder.md` (et miroirs du modèle) reformulés — la consigne ambiguë « Avant DONE » devient trois états de fin de tâche (Lecture terminée, Modification vérifiée, Prêt à livrer) ; contrat propre à cette fiche inchangé.
 - 2026-10-17 (lot C0, reprise par Claude du travail Codex) : la ligne « Retrouver une fiche masquée » et le rappel du modèle emploient `features-search.sh -- <mots>`.
 - 2026-10-18 (lot sources des réponses, `workflow/agent-behavior`) : la ligne « Transparence » (FR + EN dans le miroir) ajoute qu'une réponse fondée sur le projet porte une ligne « Sources : » (fiches, code, commandes réellement utilisés), en fin de réponse ou juste avant une fin imposée comme `VERDICT:` ; injection par tour 2 763 → 2 945 octets (+174 caractères UTF-8 sur `reminder.md`).
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `pre-turn-reminder.sh` (+ jinja) : reconstruction d'index détachée et bornée à 1 s, ancien index utilisé en attendant ; contenu du rappel inchangé. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.
+- 2026-11-01 (HANDOFF core → `core/feature-index-cache`, relecture ciblée) : le hook n'utilise l'ancien index que s'il passe `feature_index_is_usable` (JSON conforme) ; sinon état « en cours de construction ». Logique de ce périmètre inchangée. Test : `test-hook-index-bounded-refresh.sh`.

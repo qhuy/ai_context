@@ -70,7 +70,12 @@ index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-index.XXXXXX")"
 matcher_plan="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-matchers.XXXXXX")"
 trap 'rm -f "$index_tmp" "$matcher_plan"' EXIT
 index_for_orphans=""
-if bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
+cached_index="$repo_root/.ai/.feature-index.json"
+if feature_index_is_fresh "$repo_root/$AI_CONTEXT_FEATURES_DIR" "$cached_index" \
+    "$repo_root/.ai/.feature-index.checked" "$repo_root" readonly; then
+  # Cache frais : relu directement, sans reconstruction complète à chaque fin de tour.
+  index_for_orphans="$cached_index"
+elif bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
   index_for_orphans="$index_tmp"
 elif [[ -f ".ai/.feature-index.json" ]]; then
   index_for_orphans=".ai/.feature-index.json"

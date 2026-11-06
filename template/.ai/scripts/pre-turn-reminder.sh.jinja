@@ -60,15 +60,13 @@ fi
 
 reminder=$(cat "$reminder_file")
 
+# Hook UserPromptSubmit (délai 5 s) : reconstruction détachée si l'index est
+# périmé, ancien index utilisé le temps qu'elle aboutisse (inventaire légèrement
+# en retard plutôt qu'un hook tué avant publication, tour après tour).
 ensure_index() {
-  if feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
-    return 0
-  fi
-  if ! bash "$script_dir/build-feature-index.sh" --write >/dev/null; then
-    echo "⚠️  pre-turn-reminder : reconstruction de l'index échouée ; ancien index ignoré" >&2
-    return 1
-  fi
-  feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"
+  feature_index_refresh_bounded "$features_dir" "$index_file" "$checked_file" "$repo_root" "$script_dir" || true
+  # Ancien index servi seulement s'il reste un JSON exploitable.
+  feature_index_is_usable "$index_file"
 }
 
 # ─── Inventaire dynamique ───
@@ -202,6 +200,10 @@ if [[ -d "$features_dir" ]]; then
       feature_section=$'\n\n── Features actives ──\n  (aucune feature documentée — la 1ère tâche DOIT en créer une)\n'
     fi
 
+  else
+    # Premier lancement / cache supprimé : la reconstruction tourne en arrière-plan
+    # (jamais dans ce hook, tué à 5 s). État explicite, pas un inventaire vide muet.
+    feature_section=$'\n\n── Features actives ──\n  ⚠️ Index des fiches en cours de construction (premier lancement) : inventaire indisponible pour ce tour ; utilise `bash .ai/scripts/features-search.sh -- <mots>` (reconstruction synchrone) au besoin.\n'
   fi
 fi
 

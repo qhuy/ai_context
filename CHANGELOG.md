@@ -12,6 +12,30 @@
   pouvait passer. Les boucles par fichier des modes `--staged`, `--worktree` et `--base/--head` lisent maintenant une
   sortie capturée, sans tube ouvert. Aucune action requise ; `copier update` suffit.
 
+- **Hooks tués à leur délai pendant la reconstruction de l'index des fiches** (`core/feature-index-cache`,
+  `core/aic-shell-detached-index-refresh`). Une fiche modifiée rend l'index périmé, et les hooks à délai court le
+  reconstruisaient eux-mêmes. Mesuré sur une copie d'un projet consommateur d'environ 300 fiches : 6,7 s, au-delà
+  des délais de `features-for-path.sh` (3 s), `pre-turn-reminder.sh` (5 s) et `check-commit-features.sh` (5 s, mesuré
+  à 6,5–6,8 s). Le hook était tué avant de publier l'index et chaque hook suivant recommençait : aucune fiche n'était
+  plus injectée, et le contrôle de commit côté agent sautait sans rien dire (le hook git, s'il est installé, restait
+  actif).
+  - `features-for-path.sh` et `pre-turn-reminder.sh` ne reconstruisent plus l'index eux-mêmes : la reconstruction
+    part en arrière-plan, détachée du hook, derrière un marqueur par dépôt ; le hook attend au plus 1 s, puis sert
+    l'ancien index ou annonce « index en cours de construction ».
+  - `check-commit-features.sh`, `check-feature-freshness.sh` et `stop-doc-gate.sh` réutilisent désormais un index
+    frais sans rien écrire ; sinon ils reconstruisent un index temporaire comme avant. Leur comportement en cas
+    d'échec de cette reconstruction est inchangé.
+  - Un index illisible ou hors schéma n'est jamais considéré comme frais. La reconstruction elle-même passe de
+    6,7 s à 3,3 s sur le même projet. Son contenu est identique à la date de génération près (vérifié sur une
+    autre copie, de 190 fiches).
+
+  Aucune action requise ; `copier update` suffit.
+
+### Tests
+
+- `tests/unit/test-hook-index-bounded-refresh.sh` : index frais, périmé, absent, illisible et hors schéma ; arrêt
+  brutal du hook ; budget d'attente invalide ; contrôles en lecture seule ; échec de `cksum`.
+
 ## [1.16.0] — 2026-10-28
 
 > **MINOR.** Nouveau garde-fou Claude Code : une délégation à un sous-agent lancée sans paramètre `model` est

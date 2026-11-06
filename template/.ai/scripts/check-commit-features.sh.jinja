@@ -172,7 +172,12 @@ if [[ "$type" == "feat" ]]; then
   if [[ -n "$staged_non_feature" ]]; then
     index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-commit-features.XXXXXX")"
     trap 'rm -f "$index_tmp"' EXIT
-    if ! bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
+    cached_index="$(vcs_root)/.ai/.feature-index.json"
+    if feature_index_is_fresh "$(vcs_root)/$FEATURES_DIR" "$cached_index" \
+        "$(vcs_root)/.ai/.feature-index.checked" "$(vcs_root)" readonly \
+      && cp "$cached_index" "$index_tmp" 2>/dev/null; then
+      :  # cache frais réutilisé : pas de reconstruction complète dans un hook à 5 s
+    elif ! bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
       echo "❌ Commit 'feat:' : impossible de générer l'index temporaire pour vérifier la fiche liée." >&2
       echo "   Corrige les fiches feature puis relance le commit." >&2
       exit 1
