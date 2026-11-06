@@ -353,3 +353,9 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 ## 2026-10-28 — release v1.16.0 (surface traversée)
 
 - `CHANGELOG.md` et `MIGRATION.md` : section v1.16.0 (garde-fou du modèle des sous-agents) ajoutée ; le workflow `aic-dev` ne change pas. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-06 — lot de tête et famille de constats récurrente
+
+- Intention : quatre lots parallèles d'une migration réelle ont recopié le même mécanisme faute de capacité commune extraite d'avance, puis ont accumulé des revues sur la même famille de constats (pilot `.docs/pilots/2026-11-06-cout-chantier-multi-lots.md`, D3 et D4).
+- Surface : `.ai/workflows/dev-annexe.md` § Lot (+ miroir template) : parallèle seulement avec des besoins disjoints, lot de tête pour un besoin partagé, famille récurrente traitée par sa cause commune, renvoi vers `subagent-contract` pour le reste du chantier. Parcours nominal `dev.md` inchangé.
+- Porteur principal : `workflow/subagent-contract`.

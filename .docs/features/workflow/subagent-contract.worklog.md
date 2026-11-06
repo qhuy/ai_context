@@ -81,3 +81,14 @@ Source session : automation veille-techno
 - Écarté : « date de mise à jour restée au 2026-09-23 » — elle était déjà au 2026-09-24.
 - Règle d'arrêt reconduite : pas de nouvelle passe Codex pour ces précisions de texte ; contrôles relancés en session.
 - Reste ouvert : preuve en conversation Claude et Codex, dont la notification de fin et la continuation d'un agent ouvert côté Codex.
+
+## 2026-11-06 — reprise d'agent et chantier en plusieurs lots
+
+- Intention : corriger à la source la surconsommation d'une migration réelle en quatre lots (environ 3,2 millions de jetons rapportés pour les agents de code, 21 revues adverses), sans perdre de contrôle qualité. Diagnostic cause par cause dans `.docs/pilots/2026-11-06-cout-chantier-multi-lots.md`.
+- Surfaces : `.ai/workflows/subagent-contract.md` (+ miroir template) : « Continuer avant de relancer » remplacé par « Reprendre ou relancer un agent », nouvelle section « Chantier en plusieurs lots », limite de fanout sur les besoins partagés ; `.ai/rules/workflow.md` (+ miroir) : deux rappels.
+- Fiche reprise plutôt que créée : B0 (`.ai/guardrails.md`) gèle les nouvelles fiches `workflow/*`.
+- HANDOFF `workflow` → `core` (revue de vérification dans `adverse-review.sh`, contrat du relecteur, skill `aic-review`) et vers bob-cadrage (règle « même session pour les correctifs » du skill de migration) : consignés dans le pilot, rien de modifié hors scope.
+- Revue croisée Codex (`gpt-6-astra`, `high`, niveau `risky`) : go avec réserves, preuve `review/2026-11-06-a2d3a13e.md`. Trois constats corrigés : la revue bornée garde le moyen exigé par le niveau (débat `risky` quand il est disponible) et ne borne que le nombre de revues et de rondes ; le handoff M7 n'autorise plus à taire un bloquant prouvé manqué au premier passage ; le rappel de `rules/workflow.md` et la fiche reprennent la distinction « complément de mission » / « autre étape après DONE ». Une seule nouvelle revue sur le delta corrigé, conformément à la règle livrée.
+- Seconde revue croisée Codex : go avec réserves, preuve `review/2026-11-06-90688643.md`. Livré sans troisième revue, comme le prévoit la règle « Revue bornée ». À vérifier avant merge :
+  - [ ] « Revue bornée » ouvre une ronde après tout `blocked`, alors qu'un débat `blocked` est un arrêt humain dans `aic-dev` (`.ai/workflows/dev.md`, étape 6) : distinguer le verdict d'une revue adverse des états du débat.
+  - [ ] La fiche (« Comportement attendu ») parle encore d'« une revue adverse » par lot : écrire « une revue au moyen qu'exige son niveau ».

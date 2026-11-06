@@ -120,6 +120,9 @@ délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
   contre-vérification mais son absence ne bloque jamais un workflow. Toute
   procédure multi-agent définit un repli à un agent et le rend visible.
 - Plusieurs subagents seulement si les write-sets sont disjoints ou si tous sont lecture seule.
+- Des lots en parallèle seulement si leurs besoins sont aussi disjoints ; un
+  besoin partagé passe d'abord par un lot de tête (voir « Chantier en
+  plusieurs lots »).
 - Ne pas dupliquer le même travail entre agent principal et subagent.
 - Fermer un subagent dès que son résultat est intégré et jugé ✅ suffisant
   (voir « Retour et tri ») ; un agent en 🔁 reste ouvert pour être continué.
@@ -163,15 +166,88 @@ Les crochets marquent les champs à omettre quand ils ne sont pas connus.
 - **Agir sujet par sujet** : n'agir sur un sujet qu'après son ✅. Les sujets
   déjà ✅ et la réflexion du coordinateur avancent pendant qu'un autre sujet
   est en 🔁.
-- **Continuer avant de relancer** : un 🔁 s'adresse à l'agent existant quand
-  l'outil le permet (côté Claude, un message à un agent encore ouvert). Il
-  garde ce qu'il a déjà lu, alors qu'un nouvel agent recharge tout son
-  contexte de départ. Lancer un nouvel agent seulement si le premier est
-  fermé ou si l'outil ne permet pas de le continuer ; lui donner alors des
-  pointeurs vers le premier retour, pas son contenu recopié.
+- **Continuer ou relancer** : un 🔁 s'adresse à l'agent existant quand il
+  remplit les conditions de « Reprendre ou relancer un agent » ci-dessous ;
+  sinon, un agent neuf reçoit un brief court.
 - Le tri ne change pas le nombre d'agents : « Limites de fanout » reste la
   règle. Il juge la réponse de l'agent, pas ses fichiers : « Relecture après
   délégation » reste valable.
+
+## Reprendre ou relancer un agent
+
+Continuer un agent lui fait relire tout son historique à chaque appel. C'est
+rentable juste après son retour, quand la suite vise ce qu'il vient de lire ;
+c'est coûteux quand son historique est long ou que son cache a expiré.
+
+- **Continuer l'agent existant** quand l'outil le permet (côté Claude, un
+  message à un agent encore ouvert) et que toutes ces conditions tiennent : la
+  suite complète sa propre mission (🔁 sur un manque nommé), elle porte sur
+  des fichiers qu'il a déjà lus, elle arrive juste après son retour, et
+  l'agent n'a pas encore été continué deux fois.
+- **Lancer un agent neuf** dans tous les autres cas, notamment :
+  - l'agent a rendu `DONE` et la suite est une autre étape, par exemple la
+    correction de constats de revue ;
+  - l'agent a déjà été continué deux fois ;
+  - la suite arrive après une longue attente (revue adverse, suite de tests,
+    réponse humaine) : son cache a probablement expiré et son historique se
+    repaie en entier (Hypothèse sur la durée du cache, à vérifier par la
+    mesure).
+- **Brief court de l'agent neuf** : worktree et branche, fichier de revue ou
+  retour précédent par son chemin, constats à traiter par leur numéro,
+  write-set, checks attendus. Le code du worktree porte l'état du travail ;
+  l'historique de l'agent précédent ne se recopie pas.
+- Une règle de projet qui impose « la même session corrige ses constats » doit
+  céder à celle-ci, sauf raison nommée dans le skill ; la signaler au
+  mainteneur du skill.
+
+## Chantier en plusieurs lots
+
+S'applique dès que le coordinateur répartit un chantier en plusieurs lots
+livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
+étape mécanique du chantier repasse par la frontière de délégation
+(`.ai/agent/response-style.md`), pas seulement le premier message.
+
+- **Le lot porte sa boucle.** L'agent ou la session du lot enchaîne code,
+  tests ciblés, suite complète, revue, au plus une ronde de correction, puis
+  PR prête ou branche poussée. Il rend un retour court : verdict, branche ou
+  PR, une ligne par famille de constats, réserves. Le coordinateur ne relaie
+  pas chaque revue.
+- **Le coordinateur arbitre.** Il garde l'ordre des lots, les causes communes,
+  les conflits de conception entre lots et le `go`. Il confie à un worker du
+  barreau le plus bas qui tient : fusion sans conflit, application d'une
+  résolution qu'il a décidée, lancement des gates, recette API ou SQL,
+  création des PR. De ces étapes, il ne lit que les lignes de verdict
+  (`BASELINE:`, `REVIEW_EVIDENCE:`, `ADVERSE_REVIEW:`, résultat de recette).
+- **Lot de tête avant le parallèle.** Quand plusieurs lots partagent un besoin
+  qui n'existe pas encore (même mécanisme, même composant, même règle), un
+  premier lot le construit en capacité commune
+  (`.ai/rules/utility-reuse.md`) et passe sa revue ; les autres lots partent
+  ensuite en parallèle et la réutilisent. Des write-sets disjoints ne suffisent
+  pas : le besoin aussi doit l'être.
+- **Revue bornée.** Une revue par lot, sur son delta complet, avant la PR,
+  par le moyen qu'exige son niveau (`review-level.sh` ; débat pour `risky`
+  quand il est disponible, sinon revue adverse). La règle borne le nombre de
+  revues et de rondes, jamais le moyen. `go` ou `go avec réserves` : livrer ; les réserves vont dans la PR
+  (« À vérifier avant merge ») ou dans le lot suivant. `blocked` : une seule
+  ronde de correction par un agent neuf (voir ci-dessus), puis une seule
+  nouvelle revue, du même moyen. Un second `blocked` rend la main à l'humain avec les
+  constats restants. Même règle que la ronde unique d'`aic-dev`
+  (`.ai/workflows/dev.md`, étape 5).
+- **Famille récurrente.** Quand des constats de même nature reviennent dans
+  deux revues, du même lot ou de deux lots, ne plus corriger les cas un par
+  un : une correction unique extrait la cause commune en capacité partagée,
+  et le coordinateur prévient les lots encore en cours avant qu'ils ne la
+  recopient.
+- **Suite complète avant `DONE`.** Un worker qui écrit du code lance, après
+  ses tests ciblés, `bash .ai/scripts/check-baseline-regression.sh` et
+  recopie sa ligne `BASELINE:` dans `Checks:`. Elle coûte du temps, pas du
+  contexte, et évite un cycle rouvert à l'intégration. Si elle rend
+  `skipped`, l'écrire avec sa raison ; le coordinateur la lance alors une
+  fois à l'intégration.
+- **Sessions séparées.** Quand l'outil permet d'ouvrir un lot dans une session
+  que l'humain peut suivre et piloter, un lot long peut y partir au lieu d'un
+  sous-agent. Les règles ci-dessus restent les mêmes ; le gain vient du retour
+  court, pas du type d'outil.
 
 ## Relecture après délégation
 
