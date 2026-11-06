@@ -58,7 +58,11 @@ Un hook court (3 à 5 s) ne doit jamais reconstruire l'index en synchrone : sur 
 
 ### Hors périmètre
 
-- Les contrôles qui exigent un index exact (`check-feature-freshness.sh`, `stop-doc-gate.sh`, `check-commit-features.sh`) : ils réutilisent un cache frais ou en reconstruisent un temporaire, sans passer par cette capacité.
+- Les contrôles (`check-feature-freshness.sh`, `stop-doc-gate.sh`, `check-commit-features.sh`) : ils réutilisent un cache frais sans rien écrire, sinon en reconstruisent un temporaire en synchrone, sans passer par cette capacité. Si cette reconstruction échoue, ils ne sont pas tous exacts :
+  - `check-commit-features.sh` refuse un commit `feat:` ; pour les autres types, il délègue au contrôle de fraîcheur ci-dessous ;
+  - `check-feature-freshness.sh` relit l'index existant, même périmé, avec un avertissement (sans index du tout : rien à vérifier, succès) ;
+  - `stop-doc-gate.sh` relit l'index existant, même périmé, sans avertissement.
+  Ce repli date d'avant cette capacité ; le rendre strict relève de `quality/doc-freshness`.
 
 ## Invariants
 
@@ -87,7 +91,7 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 
 ## Risques
 
-- Environnement sans `setsid` ni `perl` : pas de reconstruction automatique depuis les hooks ; `features-search.sh` ou un build manuel reste possible.
+- Environnement sans `setsid` ni `perl` : pas de reconstruction automatique depuis les hooks, qui servent l'ancien index ; la reconstruire à la main avec `bash .ai/scripts/build-feature-index.sh --write`.
 
 ## Cross-refs
 
@@ -97,3 +101,4 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 
 - 2026-11-01 : création comme fiche `type: contract` à la demande de la revue adverse Codex (capacité technique distribuée sans fournisseur déclaré).
 - 2026-11-01 : `feature_index_is_usable` ajouté (index JSON valide mais hors schéma jamais servi ni jugé frais), suite à la relecture ciblée.
+- 2026-11-07 : périmètre corrigé après revue Codex de la livraison — les contrôles ne sont pas tous exacts quand leur reconstruction temporaire échoue (refus des commits `feat:`, repli sur l'index existant pour la fraîcheur et la fin de tour) ; reconstruction manuelle documentée dans les risques.
