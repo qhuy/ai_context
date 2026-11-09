@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Hook commit-msg du kit : refuse le commit si une fiche couvrante n'a pas bougé.
+ROOT="$(git rev-parse --show-toplevel)"
+bash "$ROOT/scripts/aic.sh" check-freshness || {
+  echo "Commit refusé par le hook de fraîcheur (voir message ci-dessus)." >&2
+  exit 1
+}
