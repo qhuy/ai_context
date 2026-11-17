@@ -170,6 +170,8 @@ Preuve de clôture 2026-07-07 (P3, retrait des 6 wrappers) :
 
 ## Historique / décisions
 
+- 2026-11-17 : la section « Relais de session longue » de `feature-handoff.md` exige un prompt de reprise autonome dès l'alerte de taille (sans changement des skills).
+- 2026-11-17 : `feature-handoff.md` gagne la section « Relais de session longue » (procédure d'alerte de taille de session) ; contrat des skills inchangé.
 - 2026-10-04 — onzième skill intentionnel `aic-dev` (wrapper mince vers `.ai/workflows/dev.md`, deux miroirs Claude/Codex, modèle `aic-dev-plan`) et nouveau workflow interne `dev`. Il reste déclenchable par intention (pas de `disable-model-invocation` : le `go` sur une proposition `Exécution : aic-dev` doit pouvoir le lancer ; l'exception de parité reste réservée à `aic` et `aic-onboard`). Cadrage et contrat : `workflow/aic-dev-skill`.
 - 2026-09-24 — `.ai/workflows/subagent-contract.md` (+ miroir) gagne la section « Retour et tri » (verdict par retour d'agent, continuer avant de relancer) et une identité enrichie (sujet, modèle, niveau) ; aucun changement des skills eux-mêmes. Fond porté par `workflow/subagent-contract`.
 - 2026-09-23 — `.ai/workflows/subagent-contract.md` (+ miroir) gagne la section « Identité des agents » (emoji et poste fixes, numérotation, ligne `Agent:` en tête de sortie) ; aucun changement des skills eux-mêmes. Fond porté par `workflow/subagent-contract`.

@@ -4,6 +4,14 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.17.0 → v1.18.0 — reviewer Claude allégé, garde-fou de taille de session
+
+Aucune action requise ; `copier update` suffit. Le hook de rappel ajoute une ligne d'alerte quand le contexte d'une
+session dépasse 250 000 jetons (`context.session_warn_tokens`, 0 pour désactiver). La dédup du rappel par message est
+désactivée par défaut ; l'activer avec `context.reminder_session_dedup: true` dans `.ai/project/config.yml`.
+
+---
+
 ## v1.16.0 → v1.17.0 — hooks, revue de vérification, chantiers en plusieurs lots
 
 Aucune action requise ; `copier update` suffit. Après la mise à jour, une fiche modifiée ne fait plus dépasser leur

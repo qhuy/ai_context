@@ -186,3 +186,9 @@ chore(core): clôture de la revue par l'IA adverse
 - Scope primaire : workflow/aic-dev-skill. Les HANDOFF déjà autorisés vers core/aic-review-adverse-ai et core/aic-surface-canonical sont maintenus pour synchroniser uniquement le suivi de livraison. Aucun comportement ni contrat runtime n'est modifié par cette entrée.
 - La revue doit couvrir toute la PR depuis origin/main et produire une preuve adverse-review portant « revue non croisée ». Les preuves de session du 2026-10-06 sont conservées comme historique et ne sont pas rebaptisées.
 - Les contrôles GitHub restent à confirmer avant fusion. La PR reste en brouillon ; aucune fusion, publication de version ou mise à jour des dépôts consommateurs n'est autorisée par cet accord.
+
+## 2026-11-17 — Allègement du démarrage du reviewer Claude
+
+- Changement : `invoke_readonly_agent` (branche `claude`) ajoute `--strict-mcp-config --disable-slash-commands --tools "Read,Grep,Glob,Bash"` ; lecture seule inchangée.
+- Mesure avant : démarrage médian 61 709 jetons (38 revues Claude, bob-cadrage). Mesure en direct après : 46 749 → 16 106 jetons à la première requête (−65,5 %, sonnet, 2026-11-17 14:34).
+- Constat : 18 des 49 preuves de bob-cadrage sont des replis « codex indisponible : erreur-appel » (configuration personnelle).

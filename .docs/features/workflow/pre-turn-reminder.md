@@ -13,6 +13,7 @@ touches:
   - template/.ai/reminder.md.jinja
   - tests/unit/test-context-config-keys.sh
   - tests/unit/test-pre-turn-reminder-compact.sh
+  - tests/unit/test-pre-turn-reminder-session.sh
 touches_shared:
   - template/.ai/scripts/features-for-path.sh.jinja
 progress:
@@ -115,6 +116,8 @@ Première brique du flux invisible. Complétée par `features-for-path` en `PreT
 
 ## Historique / décisions
 
+- 2026-11-17 (correction demandée par Huy) : l'alerte de taille ne renvoie plus à un « point d'arrêt naturel » ; elle demande de finir la réponse par un prompt de reprise autonome dans un bloc à copier (contenu dans `feature-handoff.md`, § Relais de session longue), renouvelé aux paliers suivants ; ouverture d'une session neuve seulement sur accord. Test : `tests/unit/test-pre-turn-reminder-session.sh`.
+- 2026-11-17 : allègement du coût de session (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`). Le hook lit désormais `session_id` et `transcript_path` : (1) garde-fou de taille, une ligne d'alerte quand le contexte dépasse `context.session_warn_tokens` (250 000), puis par palier de 50 000 ; (2) dédup du rappel par tour, opt-in (`context.reminder_session_dedup`, défaut `false`) : texte complet au 1er tour puis tous les 10 tours, ligne courte entre-temps. Mesure : 2 947 → 290 caractères par tour court (−90 %), −81 % sur 140 tours. Test : `tests/unit/test-pre-turn-reminder-session.sh`. Défaut de la dédup à arbitrer par l'humain (retire un rappel répété, mission « maîtrise avant coût »).
 - 2026-09-23 — Rappel par tour : la ligne « Restitution » intègre la règle de langage imposé (langue humaine simple et claire, sans exception) et la ligne « Transparence » s'étend à l'identité des sous-agents (emoji et poste), en français et en anglais dans `template/.ai/reminder.md.jinja` ; toujours 9 puces ; 1232 → 1464 octets (`wc -c`), 1185 → 1413 caractères (`wc -m` en locale UTF-8), `test-pre-turn-reminder-compact.sh` rc 0. Fond porté par `workflow/agent-behavior` et `workflow/subagent-contract`.
 - 2026-08-26 — la tranche lexicographique globale de v1.1.2 pouvait réserver les 20 places au
   scope `back`. Elle est remplacée par une sélection round-robin déterministe avant regroupement :

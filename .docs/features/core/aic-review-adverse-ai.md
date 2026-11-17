@@ -293,6 +293,7 @@ du dernier agent produit `fallback`, jamais `go`.
 
 ## Historique / décisions
 
+- 2026-11-17 : le processus `claude -p` du reviewer ne charge plus les connecteurs MCP, les skills ni les outils hors lecture (`--strict-mcp-config --disable-slash-commands --tools Read,Grep,Glob,Bash` dans `invoke_readonly_agent`, `_lib.sh`). Garantie de lecture seule inchangée (`--permission-mode plan`, liste `--allowedTools` identique). Mesure avant : démarrage médian 61 709 jetons sur 38 revues Claude de bob-cadrage ; mesure en direct le 2026-11-17 (sonnet, première requête) : 46 749 → 16 106 jetons, −65,5 % (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`).
 - 2026-10-06 : fiche rouverte par HANDOFF autorisé depuis `workflow/aic-dev-skill` pour corriger le rappel auteur : modèle/effort auteur séparés de ceux du reviewer, appliqués sur absence initiale et panne après invocation ; options absentes compatibles.
 - 2026-10-06 : décision 19 de bob-cadrage — autre fournisseur si disponible,
   sinon même fournisseur dans un processus neuf ; preuve « revue non croisée ».

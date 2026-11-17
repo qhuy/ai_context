@@ -99,6 +99,7 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 
 ## Historique / décisions
 
+- 2026-11-17 : `_lib.sh` gagne `sanitize_state_token` (déplacée depuis `features-for-path.sh`), `session_state_dir` et `session_context_tokens` (état de session du hook de rappel) et un jeu d'options plus strict pour le reviewer `claude -p` ; aucun changement de comportement de cette fiche.
 - 2026-11-01 : création comme fiche `type: contract` à la demande de la revue adverse Codex (capacité technique distribuée sans fournisseur déclaré).
 - 2026-11-01 : `feature_index_is_usable` ajouté (index JSON valide mais hors schéma jamais servi ni jugé frais), suite à la relecture ciblée.
 - 2026-11-07 : périmètre corrigé après revue Codex de la livraison — les contrôles ne sont pas tous exacts quand leur reconstruction temporaire échoue (refus des commits `feat:`, repli sur l'index existant pour la fraîcheur et la fin de tour) ; reconstruction manuelle documentée dans les risques.

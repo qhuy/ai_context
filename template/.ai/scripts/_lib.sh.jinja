@@ -1458,6 +1458,46 @@ read_config() {
   fi
 }
 
+sanitize_state_token() {
+  local token
+  token=$(printf '%s' "$1" | tr -c '[:alnum:]._-' '_' | LC_ALL=C cut -c1-120)
+  case "$token" in
+    .|..) token="_$token" ;;
+  esac
+  printf '%s' "$token"
+}
+
+# ─── État de session des hooks (rappel par tour, garde-fou de taille) ───
+# Dossier par session sous .ai/.session-injected-docs/ (même racine que la dédup
+# des fiches) ; purge best-effort des sessions mortes au premier appel.
+# Usage : session_state_dir <repo_root> <session_id> ; imprime le dossier, ou rien.
+session_state_dir() {
+  local repo="$1" sid="$2" base dir
+  [[ -n "$sid" ]] || return 0
+  base="$repo/.ai/.session-injected-docs"
+  dir="$base/$(sanitize_state_token "$sid")"
+  if [[ ! -d "$dir" ]]; then
+    mkdir -p "$dir" 2>/dev/null || return 0
+    find "$base" -mindepth 1 -maxdepth 1 -type d -mtime +2 -exec rm -rf {} + 2>/dev/null || true
+  fi
+  [[ -w "$dir" ]] && printf '%s' "$dir"
+  return 0
+}
+
+# session_context_tokens <transcript> — taille du contexte à la dernière requête
+# de l'assistant (entrée + cache lu + cache écrit), 0 si illisible. Borné aux
+# 300 dernières lignes : coût constant quelle que soit la longueur de la session.
+session_context_tokens() {
+  local transcript="$1" out
+  [[ -n "$transcript" && -r "$transcript" ]] || { printf '0'; return 0; }
+  out=$(tail -n 300 "$transcript" 2>/dev/null | jq -Rn '
+    [inputs | fromjson? | select(.type == "assistant" and (.message.usage // null) != null)]
+    | last | (.message.usage // {})
+    | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)
+  ' 2>/dev/null || true)
+  [[ "$out" =~ ^[0-9]+$ ]] && printf '%s' "$out" || printf '0'
+}
+
 # Lock basé sur mkdir (atomique, portable — pas de flock sur macOS par défaut).
 # Usage : with_index_lock bash build-feature-index.sh --write
 with_index_lock() {
@@ -1677,6 +1717,7 @@ invoke_readonly_agent() {
       AI_CONTEXT_ADVERSE_REVIEW=0 claude "${model_args[@]+"${model_args[@]}"}" \
         -p "$prompt" \
         --permission-mode plan --settings '{"disableAllHooks":true}' \
+        --strict-mcp-config --disable-slash-commands --tools "Read,Grep,Glob,Bash" \
         --allowedTools "Read Grep Glob Bash(git diff:*) Bash(git status:*)" \
         </dev/null >"$output" 2>"$log"
       ;;

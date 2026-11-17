@@ -458,6 +458,8 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 
 ## Historique / décisions
 
+- 2026-11-17 : CHANGELOG 1.18.0 : l'alerte de taille de session demande un prompt de reprise autonome (aucun changement du skill aic-dev).
+- 2026-11-17 : v1.18.0 — CHANGELOG et `docs/variables.md` documentent les clés `context.*` et le reviewer allégé ; le contrat d'`aic-dev` est inchangé.
 - 2026-10-09 : trois défauts de revue corrigés : empreinte `sha256:<hex>` acceptée à l'export, anciennes clés refusées dès la précondition (sélection `legacy` supprimée, MIGRATION mise à jour), repli auteur sans modèle qualifié arrêté et modèle/effort portés par la preuve. Dépôt dogfood configuré avec `debate.review_<niveau>`.
 - 2026-10-06 : correction des quatre P2 de cohérence : état de boucle vérifié et erreurs propagées, export preuve/discussion atomique vis-à-vis des fichiers et de l'index, orientation indépendante du cockpit, sorties et ronde `risky` distinguées entre débat et revue adverse. HANDOFF vers `core/aic-surface-canonical` autorisé par le go utilisateur.
 - 2026-10-06 : correction des deux P1 de cohérence post-revue : options auteur séparées pour tous les replis et double preuve `iteration` + `last_turn_id` avant tout renvoi. HANDOFF vers `core/aic-review-adverse-ai` autorisé par le go utilisateur.

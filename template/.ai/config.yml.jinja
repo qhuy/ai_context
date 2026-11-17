@@ -83,3 +83,12 @@ context:
   # null = pas de focus. Priorité : --focus=<scope> > AI_CONTEXT_FOCUS > cette clé.
   default_focus: null
   max_tokens_warn: 6000
+  # Garde-fou de taille de session (hook UserPromptSubmit) : au-delà de ce nombre
+  # de jetons de contexte, le rappel ajoute une ligne invitant à passer le relais
+  # à une session neuve (puis à chaque palier de 50000). 0 = désactivé.
+  session_warn_tokens: 250000
+  # Dédup du rappel par tour (opt-in) : true = texte complet au premier tour, puis
+  # une ligne courte, texte complet réinjecté tous les reminder_full_every tours
+  # ou dès qu'il change. Env : AI_CONTEXT_REMINDER_SESSION_DEDUP=0|1.
+  reminder_session_dedup: false
+  reminder_full_every: 10

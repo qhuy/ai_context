@@ -116,6 +116,7 @@ Donner aux hooks et scripts une lecture fiable de l'état réel d'une fiche au m
 
 ## Historique / décisions
 
+- 2026-11-17 : `_lib.sh` gagne `sanitize_state_token` (déplacée depuis `features-for-path.sh`), `session_state_dir` et `session_context_tokens` (état de session du hook de rappel) et un jeu d'options plus strict pour le reviewer `claude -p` ; aucun changement de comportement de cette fiche.
 - 2026-09-22 : création comme fiche `type: contract` à la demande de la revue adverse Codex n°3 du lot « garde de scellement » (`workflow/auto-worklog`) : le helper existait dans `_lib.sh` sans fournisseur déclaré, donc ni recherchable ni contrôlé pour l'unicité. Déclaration de la capacité, `depends_on` posés chez les deux consommateurs. Décision B0 : fiche `core` de capacité runtime livrée aux consommateurs du template, pas un outillage de process.
 - 2026-09-23 : revue adverse Codex n°4 — la normalisation héritée d'`extract_scalar_awk` retirait tous les guillemets et convertissait `"active # TODO"` ou `act"ive` en `active` ; rendue sensible aux guillemets englobants, une valeur mal formée ressort telle quelle. Test unitaire dédié (14 cas). Entrée DONE du worklog ajoutée au format `feature-done.md` § Phase 5.
 - 2026-09-23 : revue adverse Codex n°5 — `"active" junk` était encore réparé en `active` (coupure au second guillemet) : un scalaire quoté n'est reconnu que s'il occupe toute la valeur, apostrophes doublées dépliées, tout le reste brut ; 19 cas directs, E2E M.

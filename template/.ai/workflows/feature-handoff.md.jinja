@@ -64,3 +64,14 @@ Afficher à l'utilisateur :
 - Jamais de HANDOFF sans `what_next_needs` (vide = pas un handoff, juste un update).
 - Le status `PENDING → IN PROGRESS → DONE` est mis à jour par la session cible (pas par la procédure source).
 - Un HANDOFF est **append**, jamais remplacé. Plusieurs handoffs peuvent coexister si la feature passe par plusieurs scopes.
+
+## Relais de session longue
+
+Une session dont le contexte grossit relit tout son historique à chaque requête : au-delà d'environ 250 000 jetons, chaque tour coûte plusieurs fois celui d'une session neuve.
+
+- Le hook de rappel ajoute une ligne d'alerte quand le contexte franchit `context.session_warn_tokens` (250 000 par défaut, 0 = désactivé), puis à chaque palier de 50 000. Il ne bloque rien.
+- À l'alerte, finir l'étape en cours si elle tient dans la même réponse, puis terminer cette réponse par un **prompt de reprise complet dans un bloc à copier**. Pas de report à un point d'arrêt ultérieur.
+- Le prompt est autonome, lisible par une session qui ne sait rien : objectif ; décisions déjà prises avec leur preuve ; branche et fichiers modifiés (`git status --short`) ; fichiers à lire en premier ; prochaine action concrète ; ce qu'il ne faut pas refaire ; point ouvert. Pas de copie de sortie de commande ni de diff.
+- Quand l'outil le permet (application de bureau), proposer en plus d'ouvrir soi-même la nouvelle session avec ce prompt, et ne le faire qu'avec l'accord de l'utilisateur. Ne jamais changer de session sans son accord.
+- Aux paliers suivants (tous les 50 000), mettre le prompt à jour avec ce qui a changé depuis, au lieu de le répéter à l'identique.
+- La compaction automatique reste un réglage personnel de l'outil (modèle, taille de fenêtre) : cette règle ne le remplace pas.

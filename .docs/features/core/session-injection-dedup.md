@@ -170,6 +170,7 @@ Re-mesure du 2026-10-17 après passage à la comparaison par contenu, sur ce dé
 
 ## Historique / décisions
 
+- 2026-11-17 : `sanitize_state_token` déplacée de `features-for-path.sh` vers `_lib.sh` (réutilisée par `session_state_dir` pour le rappel par tour, voir `workflow/pre-turn-reminder`) ; comportement inchangé, 32 cas du test de dédup verts.
 - 2026-09-22 : re-mesure multi-chemins à l'échéance de relecture — −49,4 % (12 éditions, 9 chemins), contre −82,7 % par appel sur chemin répété ; rampe des trois premiers appels expliquée par la clôture `depends_on` (63 % de fiches `done`) ; 2/35 sessions atteignent l'auto-compact, aucun cas de gêne remonté, décision « pas de TTL » maintenue. Détail dans le worklog.
 - 2026-08-21 : correction pré-release Linux — GNU `stat -f %m` réussissait en renvoyant un rapport de système de fichiers, donc le marqueur de dédup ne changeait pas après édition d'une fiche et empêchait sa réinjection. Les deux lectures d'horodatage essaient désormais la forme GNU `stat -c %Y` avant le fallback BSD/macOS ; le miroir Copier est aligné.
 - 2026-08-21 : durcissement du composant de chemin après audit pré-tag. La whitelist autorisait littéralement `.` et `..` ; le second résolvait le dossier de session vers `.ai/`. Les deux valeurs réservées sont désormais préfixées par `_`, sans changer les tokens ordinaires ni le format des marqueurs existants.

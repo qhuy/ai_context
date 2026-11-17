@@ -89,3 +89,8 @@
 - Revue 7305c4b8 (go avec réserves) traitée : décision prise sous verrou (un seul corps pour deux appels simultanés), reprise d'un verrou de plus de 10 secondes, réinjections vérifiées par leur contenu, latence re-mesurée (331/460 ms contre 340/475 ms).
 - Revue a1377b47 (bloquée) traitée : recherche de réutilisation du verrou consignée en Décisions (verrou commun écarté : il efface le piège `EXIT` du crochet et attend jusqu'à la limite de 3 s) ; test des appels simultanés vérifiant codes retour, un corps et un rappel ; ancienne décision « fichier marqueur » marquée remplacée.
 - Revue 43842d12 (go avec réserves) traitée : un verrou ancien impossible à retirer n'entraîne plus de boucle infinie (les essais sont épuisés, injection complète) ; test dédié ; état de reprise de la fiche actualisé.
+
+## 2026-11-17 — Allègement du coût de contexte
+
+- Réutilisation : `sanitize_state_token` déplacée dans `_lib.sh` pour servir aussi le rappel par tour ; comportement de la dédup des fiches inchangé.
+- Cadrage : `.docs/frames/2026-11-17-allegement-cout-contexte.md`.

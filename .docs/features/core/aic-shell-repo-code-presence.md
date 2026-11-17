@@ -121,6 +121,7 @@ et `.docs/notes/mapping.py` : `absent`. Hors git : `unknown`.
 
 ## Historique / décisions
 
+- 2026-11-17 : `_lib.sh` gagne `sanitize_state_token` (déplacée depuis `features-for-path.sh`), `session_state_dir` et `session_context_tokens` (état de session du hook de rappel) et un jeu d'options plus strict pour le reviewer `claude -p` ; aucun changement de comportement de cette fiche.
 - 2026-10-04 : créée pour la révision d'`aic-dev` (`workflow/aic-dev-skill`) ; deux passes adverses
   Codex ont fait corriger la lecture des chemins (échappement non ASCII, saut de ligne).
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `_lib.sh` (+ jinja) gagne `_detach_background` et `feature_index_refresh_bounded` ; la détection de présence de code n'est pas touchée. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.

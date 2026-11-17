@@ -100,6 +100,7 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 
 ## Historique / décisions
 
+- 2026-11-17 : `docs/variables.md` étendu (clés `context.*`) ; règles de trailers inchangées.
 - 2026-10-05 : contrat initial issu du lot B du chantier d'amélioration `aic-dev`.
 - 2026-10-05 : implémentation dans `check-commit-features.sh`, miroir Jinja et référence de configuration ajoutés ; tests ciblés verts.
 - 2026-10-05 : clôture après suite unitaire, smoke, non-régression, parités, contrôles structurels, fraîcheur staged et shellcheck complets verts.

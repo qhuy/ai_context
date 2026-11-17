@@ -184,7 +184,7 @@ config_keys_read="$(
   } | sort -u | tr '\n' ','
 )"
 expect "clés config lues par read_config/yq" \
-  "context.default_focus,context.max_tokens_warn,context.retrieval.additional_roots,context.show_statuses,progress.auto_transitions.docs_count_as_edit,progress.auto_transitions.spec_to_implement,progress.history_max_entries,project_id," \
+  "context.default_focus,context.max_tokens_warn,context.reminder_full_every,context.reminder_session_dedup,context.retrieval.additional_roots,context.session_warn_tokens,context.show_statuses,progress.auto_transitions.docs_count_as_edit,progress.auto_transitions.spec_to_implement,progress.history_max_entries,project_id," \
   "$config_keys_read"
 
 # ─── 7. Modèle de shims ───

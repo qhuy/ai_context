@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.17.0 — « hooks d'injection qui ne reconstruisent plus l'index, revue de vérification, chantiers en plusieurs lots » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.18.0 — « reviewer Claude allégé, garde-fou de taille de session » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,16 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.17.0)
+## État actuel (v1.18.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Coût de contexte maîtrisé** — le reviewer `claude -p` démarre sans connecteurs ni skills
+  (46 749 → 16 106 jetons) ; le hook de rappel alerte au-delà de `context.session_warn_tokens` et peut dédupliquer
+  le rappel par message (opt-in) (`core/aic-review-adverse-ai`, `workflow/pre-turn-reminder`).
 - **Index des fiches reconstruit hors des hooks d'injection** — `features-for-path.sh`
   et `pre-turn-reminder.sh` lancent la reconstruction en arrière-plan, détachée
   du hook, et attendent au plus 1 s (ancien index servi, ou état « en cours de

@@ -254,6 +254,7 @@ Consommateurs directs de `features_matching_path` ou de `features-for-path.sh` q
 
 ## Historique / décisions
 
+- 2026-11-17 : `sanitize_state_token` déplacée vers `_lib.sh` (reprise par le hook de rappel) ; ranking et matcher inchangés.
 - 2026-09-08 : le matcher canonique peut compiler une fois ses motifs dans un
   plan lié à l'index pour les appels multi-chemins. La sémantique reste celle
   de `path_matches_touch` sous Bash 3.2, y compris exact avant validation,

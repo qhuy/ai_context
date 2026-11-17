@@ -227,9 +227,64 @@ if [[ "$max_tokens_warn" =~ ^[0-9]+$ ]] && [[ "$max_tokens_warn" -gt 0 ]]; then
   fi
 fi
 
+# ─── Hook : identité de session, dédup du rappel, garde-fou de taille ───
+# Lecture du JSON du hook (session_id, transcript_path) seulement en --format=json
+# et hors terminal. `read -t` borne l'attente : un stdin ouvert mais muet ne bloque pas.
+hook_session_id=""
+hook_transcript=""
+if [[ "$format" == "json" && ! -t 0 ]]; then
+  hook_payload=""
+  IFS= read -r -t 1 -d '' hook_payload || true
+  if [[ -n "$hook_payload" ]]; then
+    hook_session_id=$(printf '%s' "$hook_payload" | jq -r '.session_id // ""' 2>/dev/null || true)
+    hook_transcript=$(printf '%s' "$hook_payload" | jq -r '.transcript_path // ""' 2>/dev/null || true)
+  fi
+fi
+session_dir=""
+[[ -z "$hook_session_id" ]] || session_dir="$(session_state_dir "$repo_root" "$hook_session_id")"
+
+emitted_reminder="$full_reminder"
+
+# Dédup du rappel (opt-in) : le texte complet part au premier tour puis tous les
+# N tours, ou dès qu'il change ; entre-temps une ligne de rappel. Priorité :
+# AI_CONTEXT_REMINDER_SESSION_DEDUP > context.reminder_session_dedup > false.
+dedup_on="${AI_CONTEXT_REMINDER_SESSION_DEDUP:-$(read_config 'context.reminder_session_dedup' 'false' "$repo_root/.ai/config.yml")}"
+if [[ "$dedup_on" == "true" || "$dedup_on" == "1" ]] && [[ -n "$session_dir" ]]; then
+  full_every="$(read_config 'context.reminder_full_every' '10' "$repo_root/.ai/config.yml")"
+  [[ "$full_every" =~ ^[0-9]+$ && "$full_every" -ge 1 ]] || full_every=10
+  reminder_hash="$(printf '%s' "$full_reminder" | cksum | cut -d' ' -f1)"
+  state_file="$session_dir/pre-turn.state"
+  prev_hash=""; prev_count=0
+  [[ -f "$state_file" ]] && read -r prev_hash prev_count < "$state_file" || true
+  [[ "$prev_count" =~ ^[0-9]+$ ]] || prev_count=0
+  if [[ "$prev_hash" == "$reminder_hash" && $((prev_count + 1)) -lt "$full_every" ]]; then
+    emitted_reminder="🚨 ai_context — règles dures et inventaire inchangés depuis l'injection complète de cette session (rappel court, texte entier tous les ${full_every} tours) : lire .ai/index.md avant d'agir, un scope par tour, preuves avant affirmations, restitution en langue simple. Détail : .ai/reminder.md."
+    printf '%s %s\n' "$reminder_hash" $((prev_count + 1)) > "$state_file" 2>/dev/null || true
+  else
+    printf '%s 0\n' "$reminder_hash" > "$state_file" 2>/dev/null || true
+  fi
+fi
+
+# Garde-fou de taille de session : une ligne quand le contexte dépasse le seuil,
+# puis seulement à chaque palier suivant. Aucun coût sous le seuil.
+# context.session_warn_tokens (0 = désactivé, défaut 250000) ; palier 50000.
+warn_at="$(read_config 'context.session_warn_tokens' '250000' "$repo_root/.ai/config.yml")"
+if [[ "$warn_at" =~ ^[0-9]+$ && "$warn_at" -gt 0 && -n "$hook_transcript" ]]; then
+  ctx_tokens="$(session_context_tokens "$hook_transcript")"
+  if [[ "$ctx_tokens" -ge "$warn_at" ]]; then
+    band=$((ctx_tokens / 50000)); last_band=0
+    [[ -z "$session_dir" || ! -f "$session_dir/ctx-band" ]] || read -r last_band < "$session_dir/ctx-band" || true
+    [[ "$last_band" =~ ^[0-9]+$ ]] || last_band=0
+    if [[ "$band" -gt "$last_band" ]]; then
+      emitted_reminder+=$'\n'"⚠️ Contexte de session ≈ $((ctx_tokens / 1000)) k jetons (seuil $((warn_at / 1000)) k) : chaque requête relit tout cet historique. Termine l'étape en cours, puis finis cette réponse par un prompt de reprise autonome dans un bloc à copier, pour continuer dans une session neuve (contenu et règles : .ai/workflows/feature-handoff.md, section « Relais de session longue »). Ne change jamais de session sans accord."
+      [[ -z "$session_dir" ]] || printf '%s\n' "$band" > "$session_dir/ctx-band" 2>/dev/null || true
+    fi
+  fi
+fi
+
 case "$format" in
   json)
-    jq -n --arg ctx "$full_reminder" '{
+    jq -n --arg ctx "$emitted_reminder" '{
       hookSpecificOutput: {
         hookEventName: "UserPromptSubmit",
         additionalContext: $ctx
@@ -237,7 +292,7 @@ case "$format" in
     }'
     ;;
   text)
-    echo "$full_reminder"
+    echo "$emitted_reminder"
     ;;
   *)
     echo "Format inconnu : $format" >&2

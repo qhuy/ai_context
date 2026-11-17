@@ -210,6 +210,7 @@ Aucune dependance feature declaree.
 
 ## Historique / décisions
 
+- 2026-11-17 : `.ai/config.yml` gagne trois clés `context.*` (taille de session, dédup du rappel) ; aucun effet sur l'abstraction du fournisseur VCS.
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement », complément post-revue adverse D-H2) : `tests/unit/test-auto-progress-filter.sh` (cas E2E F ajouté : status archived + phase spec → fiche byte-identique, aucun worklog) ; suite verte. Ligne dans la fiche, worklog scellé.
 - 2026-08-25 (correctif proposé v1.1.2) : **provider TFVC rendu fail-closed sur
   la sortie TEE réelle.** Un `.ai/project/config.yml` limité à `coverage:`

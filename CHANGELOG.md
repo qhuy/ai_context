@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-11-17
+
+> **MINOR.** La revue adverse lancée par Claude démarre à environ un tiers de son poids (46 749 → 16 106 jetons à la
+> première requête, −65,5 %), et le hook de rappel gagne un garde-fou de taille de session. Aucune action requise ;
+> `copier update` suffit. La réduction du rappel par message est optionnelle et désactivée par défaut.
+
+### Changé
+
+- **Reviewer Claude allégé** (`core/aic-review-adverse-ai`). `invoke_readonly_agent` lance `claude -p` avec
+  `--strict-mcp-config --disable-slash-commands --tools "Read,Grep,Glob,Bash"` : plus de connecteurs, de skills ni
+  d'outils hors lecture dans le processus du relecteur. Lecture seule inchangée (`--permission-mode plan`, mêmes
+  `--allowedTools`). Aucun module de revue ni niveau de revue touché.
+
+### Nouveau
+
+- **Garde-fou de taille de session** (`workflow/pre-turn-reminder`). Au-delà de `context.session_warn_tokens`
+  (250 000 par défaut, 0 = désactivé), le rappel ajoute une ligne demandant de finir la réponse par un prompt de reprise
+  autonome dans un bloc à copier (session neuve, jamais ouverte sans accord), puis la renouvelle à chaque palier de 50 000 jetons. Procédure : « Relais de session longue » dans `.ai/workflows/feature-handoff.md`.
+- **Rappel par message dédupliqué, optionnel** (`context.reminder_session_dedup`, défaut `false` ;
+  `context.reminder_full_every`, 10 ; env `AI_CONTEXT_REMINDER_SESSION_DEDUP`). Texte complet au premier message puis
+  tous les 10, ligne courte entre-temps (2 947 → 290 caractères, −81 % sur 140 messages).
+
+### Tests
+
+- `tests/unit/test-pre-turn-reminder-session.sh` ; manifeste de surface : trois clés `context.*` ajoutées.
+
+### Migration
+
+- Aucune action requise. Pour activer la dédup du rappel : `context.reminder_session_dedup: true` dans
+  `.ai/project/config.yml`.
+
 ## [1.17.0] — 2026-11-07
 
 > **MINOR.** Les hooks d'injection des fiches (`features-for-path.sh`, `pre-turn-reminder.sh`) ne reconstruisent

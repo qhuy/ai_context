@@ -537,3 +537,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-07 — release v1.17.0, résumé précisé
 
 - `PROJECT_STATE.md` : « hooks » remplacé par « hooks d'injection » dans la ligne de version et le titre de l'état actuel, réserve P1 de la revue de vérification Codex (`workflow/aic-dev-skill/review/2026-11-07-98b167bd.md`) ; cette fiche n'évolue pas.
+
+## 2026-11-17 — état projet v1.18.0
+
+- PROJECT_STATE.md passe à v1.18.0 (reviewer Claude allégé, garde-fou de taille de session) ; trois clés `context.*` ajoutées au manifeste de surface, ajout compatible (MINOR).

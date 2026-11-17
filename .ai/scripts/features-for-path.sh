@@ -147,15 +147,6 @@ add_feature_key() {
 # Hook uniquement (session_id requis) : le mode CLI garde le corps complet.
 dedup_session_dir=""
 
-sanitize_state_token() {
-  local token
-  token=$(printf '%s' "$1" | tr -c '[:alnum:]._-' '_' | LC_ALL=C cut -c1-120)
-  case "$token" in
-    .|..) token="_$token" ;;
-  esac
-  printf '%s' "$token"
-}
-
 init_doc_dedup_state() {
   dedup_session_dir=""
   [[ "${AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP:-1}" == "0" ]] && return 0
