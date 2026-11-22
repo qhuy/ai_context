@@ -21,7 +21,7 @@
 ## 2026-10-05 — gate et auto-relecture
 
 - Suite unitaire complète : 83/83 tests verts en 70 s avec 8 tâches (`unit-tests.log`). Un premier run sandboxé avait produit 2 faux rouges parce que le worktree hors racines inscriptibles empêchait la création de `.ai/.feature-index.checked`; le replay avec les droits adaptés est entièrement vert, sans correction hors périmètre.
-- Smoke : PASS (`smoke-test.log`). Non-régression : `BASELINE: ok reason=suite-verte` (`baseline-regression.log`), avec `TMPDIR=/Users/huy/Documents/Perso/ai_context.worktrees`.
+- Smoke : PASS (`smoke-test.log`). Non-régression : `BASELINE: ok reason=suite-verte` (`baseline-regression.log`), avec `TMPDIR={dépôt}/.worktrees`.
 - Contrôles déterministes : `check-skills-parity`, `check-shims`, `check-dogfood-drift`, `check-features --no-write`, `check-feature-docs --strict workflow/required-commit-trailers` et `check-feature-freshness --staged --strict` verts.
 - Shellcheck CI : 160 fichiers contrôlés avec `-S error`, aucun constat (`shellcheck.log`).
 - Auto-relecture selon `.ai/review/common.md` : aucun constat. Contrat opt-in et rétrocompatible ; refus explicite ; comparaison littérale sans interprétation d'entrée ; coût borné au nombre de préfixes et aux lignes du message ; nominal, vide et erreur couverts.

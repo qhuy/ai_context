@@ -19,7 +19,7 @@ keywords:
   - double affectation et ligne morte supprimées
   - rollback qui recréerait une écriture non protégée
 external_refs:
-  ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q1"
+  ai_debate: "ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q1"
 doc:
   level: standard
   requires:
@@ -132,7 +132,7 @@ Aucun deploiement progressif n'est requis. Le rollback consiste a restaurer le c
 
 ## Cross-refs
 
-- Discussion source : `/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md`, item Q1.
+- Discussion source : `ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md`, item Q1.
 
 ## Historique / décisions
 

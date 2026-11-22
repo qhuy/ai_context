@@ -18,13 +18,13 @@ Risque principal : le contrôle peut encore rendre `ok` pour une revue contradic
 Deux défauts résiduels sont démontrés dans les corrections :
 
 **1. Sévérité : blocker — une contradiction peut produire `ok`.**  
-**Preuve :** [check-review-evidence.sh:106](/Users/huy/Documents/Perso/ai_context.worktrees/review-evidence-gate/.ai/scripts/check-review-evidence.sh:106) ignore un verdict suivi d’une explication et ne conserve que le dernier verdict reconnu. Avec un en-tête `verdict: go`, les corps `VERDICT: blocked — Risque principal : régression.` et `VERDICT: blocked` suivi de `VERDICT: go` donnent tous deux `REVIEW_EVIDENCE: ok`, code 0, lors du rejeu en mémoire.  
+**Preuve :** `.ai/scripts/check-review-evidence.sh:106` ignore un verdict suivi d’une explication et ne conserve que le dernier verdict reconnu. Avec un en-tête `verdict: go`, les corps `VERDICT: blocked — Risque principal : régression.` et `VERDICT: blocked` suivi de `VERDICT: go` donnent tous deux `REVIEW_EVIDENCE: ok`, code 0, lors du rejeu en mémoire.  
 **Impact :** une preuve contradictoire franchit le contrôle.  
 **Correction attendue :** détecter chaque déclaration de verdict et refuser toute contradiction ou forme ambiguë.  
 **Validation :** ajouter ces deux cas ; attendre `invalid`, code 1.
 
 **2. Sévérité : blocker — la clôture peut vérifier un index vide ou ancien.**  
-**Preuve :** [feature-done.md:46](/Users/huy/Documents/Perso/ai_context.worktrees/review-evidence-gate/.ai/workflows/feature-done.md:46) impose `--staged` après modification du frontmatter, sans étape d’indexation. Un delta indexé vide donne directement `ok` ([check-review-evidence.sh:123](/Users/huy/Documents/Perso/ai_context.worktrees/review-evidence-gate/.ai/scripts/check-review-evidence.sh:123)).  
+**Preuve :** `.ai/workflows/feature-done.md:46` impose `--staged` après modification du frontmatter, sans étape d’indexation. Un delta indexé vide donne directement `ok` (`.ai/scripts/check-review-evidence.sh:123`).  
 **Impact :** la clôture peut continuer sans revue de la fiche finale ; son indexation ultérieure périme alors la preuve précédente.  
 **Correction attendue :** contrôler le delta complet après modification, ou exiger explicitement un index contenant tout le delta final.  
 **Validation :** couvrir une clôture sans fichier indexé et une fiche modifiée après indexation ; aucune ne doit passer avec une preuve absente ou ancienne.

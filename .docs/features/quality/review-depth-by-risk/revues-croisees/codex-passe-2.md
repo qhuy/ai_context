@@ -13,7 +13,7 @@ Les six constats précédents, sur leurs cas précis :
 
 **Nouveau constat — Sévérité : élevée.**
 
-- **Preuve** : avec `doc:` puis `  requires: {api_contract: true}`, `feature_doc_requires` retourne une valeur vide et le code 0. Reproduction exécutée sans écriture ; la forme en bloc retourne bien `true`. Le lecteur exige `requires:` seul sur sa ligne ([`_lib.sh:681`](/Users/huy/Documents/Perso/ai_context.worktrees/review-depth/.ai/scripts/_lib.sh:681)), puis le calcul assimile le résultat vide à une absence de signal ([`review-level.sh:275`](/Users/huy/Documents/Perso/ai_context.worktrees/review-depth/.ai/scripts/review-level.sh:275)).
+- **Preuve** : avec `doc:` puis `  requires: {api_contract: true}`, `feature_doc_requires` retourne une valeur vide et le code 0. Reproduction exécutée sans écriture ; la forme en bloc retourne bien `true`. Le lecteur exige `requires:` seul sur sa ligne (`.ai/scripts/_lib.sh:681`), puis le calcul assimile le résultat vide à une absence de signal (`.ai/scripts/review-level.sh:275`).
 - **Impact** : si la fiche couvrante utilise cette forme dans la base et le périmètre, un changement de code sans autre signal reste `standard`. Une preuve `adverse-review`, insuffisante pour ce contrat, devient admissible.
 - **Correction attendue** : lire cette forme YAML ou la refuser explicitement avec `REVIEW_LEVEL: error`.
 - **Validation** : ajouter un cas complet avec cette fiche couvrant `src/app.sh` ; exiger `risky` ou `error`, puis vérifier le refus d’une preuve `standard`.

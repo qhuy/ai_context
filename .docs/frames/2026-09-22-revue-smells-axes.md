@@ -15,7 +15,7 @@ updated_at: "2026-09-22"
 ## Intention
 
 Enrichir `aic-review` en s'inspirant du skill `code-review` de mattpocock
-(`/Users/huy/Documents/dev/fxp/sdk/.agents/skills/code-review/SKILL.md:38-56` pour
+(`{dépôt consommateur}/.agents/skills/code-review/SKILL.md:38-56` pour
 la ligne de base des smells, `:78-89` pour la séparation en deux axes) :
 
 - (a) un module de revue **agnostique au langage** portant les 12 code smells de

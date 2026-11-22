@@ -29,7 +29,7 @@ keywords:
   - diagnostic plus rapide qu'un smoke test global sur un cas isolé
   - audit 0013 Q4 des risques qualité identifiés
 external_refs:
-  ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q4"
+  ai_debate: "ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md#q4"
 doc:
   level: standard
   requires:
@@ -143,7 +143,7 @@ Aucun deploiement progressif n'est requis. Le rollback retirerait uniquement des
 ## Cross-refs
 
 - `quality/index-lock-contract` : Q1 a deja corrige le contrat de lock ; Q4 doit consolider la couverture autour de ce risque et des autres points d'audit.
-- Discussion source : `/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md`, item Q4.
+- Discussion source : `ai_debate/.ai-debate/discussions/0013-qualite-code-ai-context.md`, item Q4.
 
 ## Historique / décisions
 
