@@ -829,3 +829,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-11-22 — couverture incidente (`workflow/pre-turn-reminder`)
 
 `.ai/scripts/measure-context-size.sh` (et son gabarit) appelle `pre-turn-reminder.sh` avec `</dev/null`, et `.ai/config.yml` passe `context.reminder_session_dedup` à `true`, des deux côtés (dogfood et modèle). Détail et décision : worklog de `workflow/pre-turn-reminder`.
+
+## 2026-11-22 — couverture incidente (`quality/ci-guard`)
+
+`.ai/scripts/dogfood-runtime-lib.sh` : `check-text-hygiene.sh` rejoint les trois listes de l'outillage source-only (exclusion rsync, filtre du `case`, note « source-only ignored »). Le script n'est pas livré par le gabarit : il vise le dépôt public, pas les projets consommateurs. `check-dogfood-drift.sh` reste vert ; contrat de cette fiche inchangé.

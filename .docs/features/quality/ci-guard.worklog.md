@@ -91,3 +91,11 @@
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `ai-context-check.yml` : la suite unitaire passe par `tests/run-unit-tests.sh` (parallèle, rouge si un test échoue). `template-smoke-test.yml` : nouvelle étape « tests unitaires (suite complète, avec copier) » avant le smoke, qui ne rejoue plus les tests unitaires ; la couverture Copier des tests unitaires en CI passe de 42 à tous les tests.
+
+## 2026-11-22 — hygiène du texte publié : caractères invisibles et chemins personnels
+
+- Besoin : le dépôt est public. La CI doit échouer sur un caractère invisible ou trompeur (largeur nulle, direction, espace insécable inattendue ; `.jinja` compris ; emoji autorisés) et sur un chemin `/Users/<nom>/` ou `/home/<nom>/` dans un fichier suivi.
+- Recherche de réutilisation (`.ai/rules/utility-reuse.md`) : aucune fiche par `features-search.sh` ; seul contrôle proche, la section 5 de `tests/unit/test-debate-config.sh` (onze fichiers fixes, `/Users/` seulement). Choix : créer `.ai/scripts/check-text-hygiene.sh`, source-only, raisons dans les Décisions de la fiche.
+- Mesure avant correction : 3 défauts sur 921 fichiers suivis, 0 chemin personnel (les mentions existantes sont des repères `/Users/...` ou la racine seule). Corrigés : `docs/archive/AUDIT.md` (deux U+202E en clair remplacés par leur notation), `tests/bench/run-bench.sh:471` (U+202F écrit en `\342\200\257` ; `run-bench.sh --self-check` garde « parseur tokens » vert).
+- Branchements : étape CI avant les tests unitaires, déclencheurs élargis ; suite locale via le test unitaire, qui rejoue le contrôle sur le dépôt réel ; trois listes source-only de `dogfood-runtime-lib.sh` (`check-dogfood-drift.sh` vert).
+- Relecture Codex (`go avec réserves`), deux réserves traitées : `.gitignore` et `LICENSE` ajoutés aux déclencheurs, et le test vérifie désormais que chaque racine suivie en a un (retirer `LICENSE` fait échouer le cas) ; un fichier suivi illisible fait sortir le contrôle en 2 au lieu d'un succès. Les filtres de chemins sont gardés plutôt que supprimés : `tests/unit/test-review-evidence-ci.sh:27` en fait un contrat.
