@@ -541,3 +541,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-17 — état projet v1.18.0
 
 - PROJECT_STATE.md passe à v1.18.0 (reviewer Claude allégé, garde-fou de taille de session) ; trois clés `context.*` ajoutées au manifeste de surface, ajout compatible (MINOR).
+
+## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
+
+- `MIGRATION.md` : section de la version suivante (rappel court après `copier update`, repli `context.reminder_session_dedup: false`) ; aucune clé de surface ajoutée ni retirée, seul le défaut d'une clé existante change. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.

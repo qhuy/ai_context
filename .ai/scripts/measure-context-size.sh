@@ -82,7 +82,7 @@ static=""
 [[ -f "$reminder_file" ]] && static=$(cat "$reminder_file")
 
 # Reminder complet (dynamique)
-full=$(bash "$script_dir/pre-turn-reminder.sh" --format=text 2>/dev/null || echo "")
+full=$(bash "$script_dir/pre-turn-reminder.sh" --format=text </dev/null 2>/dev/null || echo "")
 
 # Sections dynamiques : on soustrait
 inventory_and_reverse=""

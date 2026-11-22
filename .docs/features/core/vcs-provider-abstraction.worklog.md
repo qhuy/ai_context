@@ -290,3 +290,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `copier.yml` : seul le texte du message de fin d'installation change (liste des hooks `PreToolUse` Claude) ; aucun effet sur le fournisseur VCS. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
+
+- `.ai/config.yml` et `template/.ai/config.yml.jinja` : `context.reminder_session_dedup` passe à `true` et son commentaire suit ; aucun effet sur le fournisseur VCS. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.

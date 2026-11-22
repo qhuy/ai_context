@@ -506,3 +506,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
   `core/aic-shell-detached-index-refresh`, ligne 61, à aligner sur les replis réels (refus pour `feat:`, repli sur
   l'index existant ailleurs) ; (2) sans `setsid` ni `perl`, aucune reconstruction détachée n'est lancée et l'ancien
   index reste servi : documenter cette dépendance ou la reconstruction manuelle.
+
+## 2026-11-22 — couverture incidente (`workflow/pre-turn-reminder`)
+
+`tests/unit/test-hook-index-bounded-refresh.sh`, cas 11 : `pt()` passe `AI_CONTEXT_REMINDER_SESSION_DEDUP=0`. Le cas appelle trois fois le rappel avec la même session et attend l'inventaire complet à chaque fois ; la dédup du rappel, désormais active par défaut, rendait la ligne courte dès le 2e appel (« ancien index attendu » en échec). Comportement de l'index inchangé.

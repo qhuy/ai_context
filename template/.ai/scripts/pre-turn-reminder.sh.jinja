@@ -228,11 +228,14 @@ if [[ "$max_tokens_warn" =~ ^[0-9]+$ ]] && [[ "$max_tokens_warn" -gt 0 ]]; then
 fi
 
 # ─── Hook : identité de session, dédup du rappel, garde-fou de taille ───
-# Lecture du JSON du hook (session_id, transcript_path) seulement en --format=json
-# et hors terminal. `read -t` borne l'attente : un stdin ouvert mais muet ne bloque pas.
+# Lecture du JSON du hook (session_id, transcript_path) hors terminal, dans les deux
+# formats : Claude (--format=json) et Codex (--format=text) passent tous deux ce JSON
+# sur stdin (Codex 0.154 : session_id et transcript_path requis dans
+# user-prompt-submit.command.input). `read -t` borne l'attente : un stdin ouvert mais
+# muet ne bloque pas.
 hook_session_id=""
 hook_transcript=""
-if [[ "$format" == "json" && ! -t 0 ]]; then
+if [[ ! -t 0 ]]; then
   hook_payload=""
   IFS= read -r -t 1 -d '' hook_payload || true
   if [[ -n "$hook_payload" ]]; then
@@ -245,10 +248,10 @@ session_dir=""
 
 emitted_reminder="$full_reminder"
 
-# Dédup du rappel (opt-in) : le texte complet part au premier tour puis tous les
+# Dédup du rappel (active par défaut) : le texte complet part au premier tour puis tous les
 # N tours, ou dès qu'il change ; entre-temps une ligne de rappel. Priorité :
-# AI_CONTEXT_REMINDER_SESSION_DEDUP > context.reminder_session_dedup > false.
-dedup_on="${AI_CONTEXT_REMINDER_SESSION_DEDUP:-$(read_config 'context.reminder_session_dedup' 'false' "$repo_root/.ai/config.yml")}"
+# AI_CONTEXT_REMINDER_SESSION_DEDUP > context.reminder_session_dedup > true.
+dedup_on="${AI_CONTEXT_REMINDER_SESSION_DEDUP:-$(read_config 'context.reminder_session_dedup' 'true' "$repo_root/.ai/config.yml")}"
 if [[ "$dedup_on" == "true" || "$dedup_on" == "1" ]] && [[ -n "$session_dir" ]]; then
   full_every="$(read_config 'context.reminder_full_every' '10' "$repo_root/.ai/config.yml")"
   [[ "$full_every" =~ ^[0-9]+$ && "$full_every" -ge 1 ]] || full_every=10

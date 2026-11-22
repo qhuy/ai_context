@@ -67,10 +67,12 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - Format : texte ou JSON selon `AI_CONTEXT_OUTPUT` (couvert par smoke-test).
 - i18n : reminder FR/EN selon `commit_language`.
 - Avant écriture Claude : `features-for-path.sh` injecte les fiches directes liées au path + leurs `depends_on`, avec budget borné, sans gonfler le reminder par tour.
+- Dédup par session (Claude et Codex) : le texte complet part au premier tour d'une session, puis une ligne courte de rappel ; texte complet à nouveau tous les `context.reminder_full_every` tours (10) ou dès qu'il change. L'identité de session vient du JSON reçu sur stdin, en `--format=json` (Claude) comme en `--format=text` (Codex). Sans identité (appel CLI, stdin terminal ou vide) : texte complet.
+- Garde-fou de taille (`context.session_warn_tokens`) : actif sous Claude ; inerte sous Codex, dont le journal n'a pas le format lu (`session_context_tokens` rend 0).
 
 ## Invariants
 
-- L'injection reste read-only : aucun appel réseau, aucune écriture hors rebuild de l'index (détaché) si absent ou périmé.
+- L'injection reste read-only : aucun appel réseau, aucune écriture hors rebuild de l'index (détaché) si absent ou périmé et hors état local de session sous `.ai/.session-injected-docs/<session>/` (`pre-turn.state` pour la dédup, `ctx-band` pour le garde-fou de taille), écrit seulement quand une identité de session est reçue ; ces écritures échouent en silence sans bloquer le rappel.
 - Seules les features `active` sont inventoriées par défaut (sauf override `AI_CONTEXT_SHOW_ALL_STATUS=1`).
 - Le coût tokens par prompt reste borné : le `reminder.md` ne grossit pas avec le mesh, les reverse deps ne sont pas injectées à chaque tour, et `features-for-path.sh` respecte un budget plafonné (fiches directes + `depends_on` uniquement).
 - La limite globale sans focus ne peut pas être consommée par le seul premier scope tant qu'un autre
@@ -86,6 +88,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
   - statuts visibles : `AI_CONTEXT_SHOW_ALL_STATUS=1` > `.ai/config.yml` `context.show_statuses` > défaut `[active, draft, "?"]`. Une liste vide est ignorée (retour au défaut) : la config ne peut pas masquer tout le mesh par accident.
   - focus : `--focus=<scope>` > `AI_CONTEXT_FOCUS` > `context.default_focus` > aucun focus.
   - seuil de warning : `context.max_tokens_warn` (0 = désactivé).
+  - dédup du rappel : `AI_CONTEXT_REMINDER_SESSION_DEDUP` (0|1) > `.ai/config.yml` `context.reminder_session_dedup` > défaut `true` (depuis le 2026-11-22 ; `false` auparavant).
   Lecture via `yq` uniquement : sans `yq` ou sans clé, retour silencieux au défaut — aucun parseur YAML supplémentaire n'est introduit.
 
 ## Décisions
@@ -94,6 +97,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - `features-for-path.sh` est passé d'un simple **rappel de liste** à une **injection juste-à-temps bornée** des fiches concernées et de leurs dépendances, pour rester aligné sur la règle "contexte juste-à-temps" sans gonfler le reminder.
 - Les dépendances inverses ne sont plus injectées par défaut dans `UserPromptSubmit` : elles dominaient le coût par tour et sont remplacées par l'injection JIT des fiches directes + `depends_on` dès qu'un path est connu.
 - Le filtrage `active` est le défaut assumé ; voir tout le mesh est un opt-in explicite (`AI_CONTEXT_SHOW_ALL_STATUS`), et le défaut est surchargeable durablement par `context.show_statuses` depuis v1.0.
+- Dédup du rappel active par défaut (arbitrage de Huy, 2026-11-22) : le rappel répété coûtait 2 947 caractères par tour court contre 290 en dédup (−81 % sur 140 tours, mesure du 2026-11-17) ; le texte complet revient tous les 10 tours et à chaque changement, ce qui garde les règles dures présentes.
 - Le focus (`AI_CONTEXT_FOCUS`) délègue la réduction de l'inventaire à `graph-aware-injection` plutôt que de dupliquer la logique de graphe ici.
 - Le round-robin porte sur une liste d'abord triée par scope puis par id : la représentation est
   équilibrée sans aléa, reproductible et indépendante de l'ordre du JSON d'entrée.
@@ -106,6 +110,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - i18n : `reminder.md` rendu en FR et EN selon `commit_language`.
 - Rebuild auto : suppression de l'index puis prompt → état explicite « en cours de construction » sous le délai du hook ; la reconstruction détachée publie l'index ; le prompt suivant injecte l'inventaire (`tests/unit/test-hook-index-bounded-refresh.sh`).
 - Coût : `measure-context-size.sh` doit montrer `reverse_deps chars=0` par défaut.
+- Dédup : `tests/unit/test-pre-turn-reminder-session.sh` couvre complet/court/complet, isolation des sessions, coupure par variable et par `context.reminder_session_dedup: false`, mode CLI, format texte de Codex et défaut actif.
 - Compacité multi-scope : `tests/unit/test-pre-turn-reminder-compact.sh` construit
   `32 back / 57 front / 4 product / 7 security`, exige 20 fiches au total, les quatre scopes et la
   répartition déterministe `6 / 5 / 4 / 5`, puis vérifie le focus détaillé.
@@ -116,6 +121,7 @@ Première brique du flux invisible. Complétée par `features-for-path` en `PreT
 
 ## Historique / décisions
 
+- 2026-11-22 : dédup du rappel active par défaut et étendue à Codex (`--format=text` lit aussi le JSON du hook ; codex-cli 0.154.0 exige `session_id` et `transcript_path` dans `user-prompt-submit.command.input`). Détail : worklog.
 - 2026-11-17 (correction demandée par Huy) : l'alerte de taille ne renvoie plus à un « point d'arrêt naturel » ; elle demande de finir la réponse par un prompt de reprise autonome dans un bloc à copier (contenu dans `feature-handoff.md`, § Relais de session longue), renouvelé aux paliers suivants ; ouverture d'une session neuve seulement sur accord. Test : `tests/unit/test-pre-turn-reminder-session.sh`.
 - 2026-11-17 : allègement du coût de session (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`). Le hook lit désormais `session_id` et `transcript_path` : (1) garde-fou de taille, une ligne d'alerte quand le contexte dépasse `context.session_warn_tokens` (250 000), puis par palier de 50 000 ; (2) dédup du rappel par tour, opt-in (`context.reminder_session_dedup`, défaut `false`) : texte complet au 1er tour puis tous les 10 tours, ligne courte entre-temps. Mesure : 2 947 → 290 caractères par tour court (−90 %), −81 % sur 140 tours. Test : `tests/unit/test-pre-turn-reminder-session.sh`. Défaut de la dédup à arbitrer par l'humain (retire un rappel répété, mission « maîtrise avant coût »).
 - 2026-09-23 — Rappel par tour : la ligne « Restitution » intègre la règle de langage imposé (langue humaine simple et claire, sans exception) et la ligne « Transparence » s'étend à l'identité des sous-agents (emoji et poste), en français et en anglais dans `template/.ai/reminder.md.jinja` ; toujours 9 puces ; 1232 → 1464 octets (`wc -c`), 1185 → 1413 caractères (`wc -m` en locale UTF-8), `test-pre-turn-reminder-compact.sh` rc 0. Fond porté par `workflow/agent-behavior` et `workflow/subagent-contract`.

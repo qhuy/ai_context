@@ -551,3 +551,7 @@
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `copier.yml` : seul le texte du message de fin d'installation change (le garde-fou du modèle des sous-agents est ajouté à la liste des hooks `PreToolUse`) ; aucune question Copier ni exclusion modifiée. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
+
+- `docs/variables.md` : défauts de `AI_CONTEXT_REMINDER_SESSION_DEDUP` (`1`) et `context.reminder_session_dedup` (`true`) mis à jour ; aucune question Copier ni exclusion modifiée. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.

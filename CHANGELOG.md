@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changé
+
+- **Rappel par message dédupliqué par défaut, aussi sous Codex** (`workflow/pre-turn-reminder`).
+  `context.reminder_session_dedup` passe à `true` : texte complet au premier message, puis une ligne courte, texte
+  complet tous les `context.reminder_full_every` messages (10) ou dès qu'il change. Le hook lit désormais
+  l'identité de session dans le JSON reçu sur stdin en `--format=text` comme en `--format=json` : Codex 0.154 la
+  fournit (`session_id`, `transcript_path` requis), la dédup fonctionne donc des deux côtés. Pour revenir au texte
+  complet à chaque message : `context.reminder_session_dedup: false` dans `.ai/config.yml`.
+
 ## [1.18.0] — 2026-11-17
 
 > **MINOR.** La revue adverse lancée par Claude démarre à environ un tiers de son poids (46 749 → 16 106 jetons à la
@@ -31,7 +40,7 @@
 ### Migration
 
 - Aucune action requise. Pour activer la dédup du rappel : `context.reminder_session_dedup: true` dans
-  `.ai/project/config.yml`.
+  `.ai/config.yml`.
 
 ## [1.17.0] — 2026-11-07
 
