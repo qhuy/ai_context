@@ -6,6 +6,12 @@
 
 set -euo pipefail
 
+# Variables du cockpit AI Debate effacées : définies sur un poste (par exemple dans
+# ~/.zshenv), elles priment sur la configuration du scaffold généré, et le cas
+# « cockpit non configuré dans un scaffold neuf » échoue. Même convention que les
+# tests unitaires test-debate-config.sh, test-aic-dev-probe.sh et test-aic-dev-debate-loop.sh.
+unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
+
 cd "$(dirname "$0")/.."
 REPO="$PWD"
 SRC="/tmp/ai-context-smoke-src-$$"

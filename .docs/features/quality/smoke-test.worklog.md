@@ -463,3 +463,8 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) sont retirés : la suite complète les joue (`check-baseline-regression.sh` en local, CI `template-smoke-test` avant le smoke, `aic-release.sh`). Smoke mesuré à 310 s avant, 60 s après. Décision ajoutée dans la fiche.
+
+## 2026-11-22 — isolement des variables du cockpit
+
+`tests/smoke-test.sh` efface en tête `AI_CONTEXT_DEBATE_COCKPIT`, `AI_CONTEXT_DEBATE_CODEX_ARGS` et `AI_CONTEXT_DEBATE_CLAUDE_ARGS`. Constat : avec `AI_CONTEXT_DEBATE_COCKPIT` définie sur le poste (`~/.zshenv`), la variable primait sur la configuration du scaffold généré, et le cas « aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf » échouait. Après correction, avec la variable toujours définie sur le poste : `smoke-test PASS`, 206 vérifications. Même convention que `test-debate-config.sh`, `test-aic-dev-probe.sh` et `test-aic-dev-debate-loop.sh`.
+- Relecture croisée Codex (`review/2026-11-22-5f355b99.md`) : go avec réserves, aucun défaut ; réserve = smoke-test non rejouable dans son bac à sable, rejoué ici (PASS, 206 vérifications, variable du poste définie).

@@ -528,3 +528,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - Décision : option B (cache par fiche) non engagée, la cible « fin de tour < 1 s au 95e percentile » est tenue sur le maillage le plus lourd. Mesure intermédiaire utile : la lecture groupée seule laissait 1,13 s sur 178 fiches ; l'arrêt de l'awk au frontmatter (le corps des fiches de bob-cadrage est long) et la liste réutilisée ont fait passer sous la seconde.
 - Piège de mesure : une copie de maillage non commitée fausse la fin de tour (le contrôle examine tout le delta git : 7,4 s même index à jour).
 - Relecture croisée Codex (`review/2026-11-22-97c8c91e.md`) : go avec réserves, aucun défaut de code ; réserve = tests non rejouables dans son bac à sable. Rejoués ici : `UNIT_TESTS: ok total=102 passed=102 failed=0` ; `tests/smoke-test.sh` PASS (206 vérifications) une fois `AI_CONTEXT_DEBATE_COCKPIT` retirée de l'environnement. Avec la variable du poste, le cas « aic.sh dev ne déclare pas le cockpit non configuré » échoue : défaut d'isolement du smoke-test déjà présent sur main, hors de ce lot.
+
+## 2026-11-22 — isolement du smoke-test (surface traversée)
+
+- `tests/smoke-test.sh` : effacement des variables du cockpit AI Debate en tête ; aucun effet sur l'index. Référence : [quality/smoke-test](../quality/smoke-test.md) ; cette fiche n'évolue pas.
