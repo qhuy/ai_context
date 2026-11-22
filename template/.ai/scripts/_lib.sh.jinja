@@ -220,6 +220,8 @@ is_canonical_feature_doc() {
 
 # Sortie NUL pour conserver les espaces et caractères spéciaux usuels.
 # Les retours ligne dans les noms restent hors contrat, comme pour l'index JSON.
+# Préfiltre find : journaux, index.md et log.md sont réservés (is_reserved_feature_doc) ;
+# les écarter dès find divise par deux les appels de fonction par fichier, même résultat.
 find_feature_docs() {
   local features_root="${1:-$AI_CONTEXT_FEATURES_DIR}"
   local file_path
@@ -228,7 +230,8 @@ find_feature_docs() {
     if is_canonical_feature_doc "$file_path" "$features_root"; then
       printf '%s\0' "$file_path"
     fi
-  done < <(find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' -print0 2>/dev/null)
+  done < <(find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' \
+    ! -name '*.worklog.md' ! -name 'index.md' ! -name 'log.md' -print0 2>/dev/null)
 }
 
 feature_docs_newer_than() {

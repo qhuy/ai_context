@@ -376,3 +376,8 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `CHANGELOG.md` (entrée « Changé » sous [Unreleased], chemin de configuration corrigé en `.ai/config.yml`), `MIGRATION.md` (section de la version suivante, chemin corrigé) et `docs/variables.md` (défauts de `AI_CONTEXT_REMINDER_SESSION_DEDUP` et `context.reminder_session_dedup`) : le rappel par message est dédupliqué par défaut, sous Claude et Codex ; aucun effet sur aic-dev. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — lecture groupée de l'index (surface traversée)
+
+- `docs/variables.md` : ligne `AI_CONTEXT_INDEX_BATCH` ajoutée ; aucun effet sur aic-dev. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.
+- `CHANGELOG.md` : entrée « Performance » sous [Unreleased] pour la lecture groupée de l'index ; aucun effet sur aic-dev.

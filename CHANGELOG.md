@@ -11,6 +11,14 @@
   fournit (`session_id`, `transcript_path` requis), la dédup fonctionne donc des deux côtés. Pour revenir au texte
   complet à chaque message : `context.reminder_session_dedup: false` dans `.ai/config.yml`.
 
+### Performance
+
+- **Fin de tour sous la seconde quand l'index des fiches est périmé** (`core/feature-index-cache`). La
+  reconstruction de l'index lit tous les frontmatters en un seul passage (un awk, un yq, deux jq pour tout le
+  mesh) au lieu de six programmes par fiche ; le traitement par fiche reste le repli. Fin de tour complète, 95e
+  percentile avec index périmé : 2,13 s → 0,66 s sur 86 fiches, 3,90 s → 0,80 s sur 178 fiches. Index produit
+  identique. `AI_CONTEXT_INDEX_BATCH=0` force l'ancien traitement.
+
 ## [1.18.0] — 2026-11-17
 
 > **MINOR.** La revue adverse lancée par Claude démarre à environ un tiers de son poids (46 749 → 16 106 jetons à la

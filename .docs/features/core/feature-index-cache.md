@@ -22,14 +22,15 @@ touches:
   - tests/unit/test-feature-frontmatter-scalar.sh
   - tests/unit/test-build-feature-index-witness-cleanup.sh
   - tests/unit/test-hook-index-bounded-refresh.sh
+  - tests/unit/test-build-feature-index-batch.sh
   - .docs/features/core/feature-index-cache.md
   - .docs/features/core/feature-index-cache.worklog.md
 progress:
   phase: done
-  step: "réouverture ponctuelle 2026-11-01 close : reconstruction d'index détachée dans les hooks à délai court, cache frais réutilisé par les contrôles ; .gitignore couvre .feature-index.json*"
+  step: "réouverture ponctuelle 2026-11-22 close : lecture groupée des frontmatters (un awk, un yq, deux jq pour tout le mesh), traitement par fiche gardé en repli"
   blockers: []
   resume_hint: "feature clôturée ; surveiller les garanties de fraîcheur et, chez les consommateurs, le nombre de délais dépassés des hooks après mise à jour du modèle"
-  updated: 2026-11-01
+  updated: 2026-11-22
 type: feature
 keywords:
   - verrou mkdir plutôt que flock
@@ -71,6 +72,16 @@ keywords:
 
 - Trigger : `post-checkout` git hook + `pre-turn-reminder` (rebuild si manquant).
 - Lecture YAML via `yq v4` si dispo, sinon fallback awk/sed (bash 3.2 compatible).
+- Avec `yq`, lecture groupée : un awk extrait tous les frontmatters, un seul yq les lit, un jq trie
+  ce qui peut partir en lot, bash applique défauts, contrôles et avertissements, un dernier jq
+  assemble les entrées. Le traitement par fiche (`feature_to_json`) reste le repli : par fiche pour
+  un frontmatter sans ligne de contenu, plusieurs documents YAML, ou un champ texte qui n'est pas une
+  chaîne ; pour tout le mesh si yq ou jq échoue (un frontmatter illisible suffit).
+  `AI_CONTEXT_INDEX_BATCH=0` force le traitement par fiche.
+- Une construction ne parcourt le mesh que deux fois (photographies avant et après) : la liste de
+  la photographie « avant » sert aussi à la lecture des fiches. `find_feature_docs` écarte dès `find`
+  les journaux, `index.md` et `log.md`, que `is_reserved_feature_doc` rejetait ensuite : même liste,
+  deux fois moins d'appels de fonction.
 - Échappement JSON sûr (paths avec quotes/backslashes via `jq -nc --arg`).
 - Lock atomique `mkdir` (pas `flock`, portable macOS).
 - Chaque tentative capture chemins et checksums avant lecture, puis les recalcule après. Le résultat
@@ -94,6 +105,9 @@ keywords:
 - Un root `features` absent de façon stable correspond à un manifeste vide valide. Une création ou
   suppression de ce root pendant la comparaison invalide en revanche le checkpoint.
 - Une fiche au frontmatter invalide est exclue avec warning mais n'arrête jamais le build (cache toujours produit).
+- Lecture groupée et traitement par fiche produisent le même tableau `features` et les mêmes
+  avertissements, dans le même ordre ; en cas de repli global, les avertissements déjà calculés par
+  la lecture groupée sont jetés, jamais affichés deux fois.
 - Un `keywords` bien formé en YAML mais contraire au schéma est normalisé en tableau sûr avec warning ; la fiche reste indexée et les autres consommateurs restent disponibles.
 - Les paths contenant quotes/backslashes sont échappés sûrement (`jq -nc --arg`), jamais concaténés à la main.
 - Le cache et son témoin restent gitignorés et reconstructibles : aucune source de vérité ne vit dans `.feature-index.json` ni `.feature-index.checked`.
@@ -104,6 +118,14 @@ keywords:
 - Cache pré-agrégé plutôt que reparsing à chaque hook : le coût markdown est payé une fois au `post-checkout`.
 - Verrou `mkdir` plutôt que `flock` : portable sur macOS où `flock` est absent.
 - `yq v4` privilégié quand présent, fallback awk/sed pour rester exécutable sous bash 3.2 (macOS système).
+- 2026-11-22 — lecture groupée (option A) plutôt qu'un cache par fiche (option B) : la reconstruction
+  coûtait environ six programmes lancés par fiche ; la lecture groupée en lance un nombre fixe, sans
+  nouvel état sur disque à invalider. Option B écartée tant que A tient la cible (fin de tour sous 1 s
+  au 95e percentile) ; mesures dans le worklog. Chaque frontmatter est écrit dans son propre fichier
+  temporaire, sans retour ligne final (comme `$(...)` côté traitement par fiche), et lu par yq en
+  mode fichier : le rattachement passe par `filename`, jamais par l'ordre des documents. Un fichier
+  vide se lit différemment en mode fichier (aucun document) et sur l'entrée standard (un document
+  vide) : ces fiches partent au traitement par fiche.
 - Matching `touches:` direct volontairement séparé de `touches_shared` : `features_matching_path` reste limité aux touches directs pour préserver la sémantique bloquante.
 - Objets `product` et `external_refs` optionnels et inertes par défaut : les scripts read-only les exploitent sans imposer de reparsing spécifique.
 - Témoin séparé plutôt que `touch` du JSON : le contrat d'idempotence du fichier reste vrai. Le
@@ -151,6 +173,11 @@ keywords:
   suppression stable du root `features` vers un index vide.
 - Échappement : une fiche dont un `touches:` contient quote/backslash produit un JSON valide (`jq .` ne lève pas d'erreur).
 - Tolérance : une fiche au frontmatter invalide est exclue avec warning sans faire échouer le build.
+- Lecture groupée : `tests/unit/test-build-feature-index-batch.sh` compare les deux modes (features
+  hors `generated_at`, avertissements à l'octet) sur un mesh piégé (sans frontmatter, frontmatter vide
+  ou commentaire, `---` avant le frontmatter, id numérique, en majuscules ou accentué, keywords
+  invalide, status hors enum, titre avec séparateur ou bloc littéral final, nombres dans `product`),
+  un YAML illisible, une ligne `--- x`, puis fiche ajoutée, supprimée et renommée.
 - Parité runtime/gabarit : le smoke-test rejoue `copier copy` puis vérifie que le script généré (`.jinja`) produit le même cache que le runtime dogfoodé.
 - Validation post-build du mesh déléguée à `cycle-detection`.
 
