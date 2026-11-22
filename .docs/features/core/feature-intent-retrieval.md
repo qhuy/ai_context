@@ -507,7 +507,7 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   intentionnelle'` : médiane `0,06 s` en v1.1.0 et `0,08 s` sur le candidat.
   Le surcoût absolu de `0,02 s` paie le scoring séparé ; le contrôle de fraîcheur
   seul est mesuré à `0,02 s`.
-- Copie isolée de `/Users/huy/Documents/dev/ticketing.apps` sous `/tmp`, indexée
+- Copie isolée de `{dépôt consommateur}/` sous `/tmp`, indexée
   avec les scripts candidats : `122` fiches, `922` keywords ; chaque keyword a
   exercé le vrai CLI, avec `916/922` cibles en top 1 et `922/922` en top 5. Les
   trois régressions nommées retournent leur cible en premier avec
@@ -515,7 +515,7 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
 
 ### Mesures du candidat du 2026-08-26
 
-- Copie isolée du `HEAD` de `/Users/huy/Documents/dev/ticketing.apps`, obtenue par `git archive`
+- Copie isolée du `HEAD` de `{dépôt consommateur}/`, obtenue par `git archive`
   puis indexée et interrogée avec les scripts candidats :
   `122` fiches et `922` keywords ; `916/922` occurrences au rang 1, `922/922` dans le top 5 et
   `910/910` keywords uniques au rang 1. Les `12` occurrences non uniques représentent exactement

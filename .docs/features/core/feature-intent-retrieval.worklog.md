@@ -259,11 +259,11 @@
 
 ### Provenance
 
-- Repo source et lieu d'exécution : `/Users/huy/Documents/Perso/ai_context`.
+- Repo source et lieu d'exécution : `{dépôt}/`.
 - Baseline publiée : commit/tag v1.1.2
   `7200c8238074c5e44e3279ac5d640a3c0ed94f9c`.
 - Corpus d'audit, lu exclusivement par `git archive HEAD` :
-  `/Users/huy/Documents/dev/ticketing.apps` au commit
+  `{dépôt consommateur}/` au commit
   `501a972033bb7065e5e1a5367ec088adc36b083e`. Aucun fichier de ce dépôt n'a été écrit.
 - Hashes SHA-256 du runtime candidat mesuré : `_lib.sh`
   `a799345b0eeea10ad23d1703cf72a20f062013d7f9130794c35db72a2b1153f9`,
@@ -280,7 +280,7 @@ Commande exacte depuis le repo source :
 
 ```bash
 bash tests/bench-features-search-keywords.sh \
-  /Users/huy/Documents/dev/ticketing.apps docs/features
+  {dépôt consommateur}/ docs/features
 ```
 
 Le script archive le commit du corpus dans un `mktemp`, copie le runtime candidat, construit

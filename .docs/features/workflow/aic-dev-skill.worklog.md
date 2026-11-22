@@ -312,7 +312,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 
 - 🧐 Relecteur (scripts, Codex GPT-6 Astra, high) : go, aucun constat étayé restant. Processus neuf en lecture seule, intégrité intacte, revue non croisée. Preuve brute sans modification : `review/2026-10-07-c474495a.md`, source adverse-review, niveau risky, empreinte `sha256:c474495aa50a269467d63ec539d03caeded1f3c3574957662fdc409ee6898fcc`.
 - La copie de revue `3f93956e04aebc0865e10743a5fa04a03b2a0840`, issue du travail préparé sur `f6cedb6`, a figé les fichiers indexés sans déplacer ni publier la branche. La revue porte sur toute la PR depuis `8f30ada`. Le contrôle de preuve est effectué sur cette copie puis sur le commit ordinaire réel ; toute différence d’empreinte interdit la publication. Seuls preuves et worklogs, exclus par le contrat existant, sont ajoutés ensuite.
-- Validation intégrateur après correction : `UNIT_TESTS: ok total=87 passed=87 failed=0 jobs=16 duration=57s logs=/Users/huy/Documents/Perso/ai_context.worktrees/fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007/unit-logs.etbvPM`. BASELINE ok, suite verte, cache revalidé sur le delta inchangé. Distribution : smoke-test PASS. Le journal temporaire précédent a été nettoyé ; la suite complète a été rejouée et ses journaux sont cette fois conservés dans le dossier de preuves. Le relecteur vérifie syntaxe, ShellCheck, diff et miroirs et précise la limite d’écriture de son propre bac à sable.
+- Validation intégrateur après correction : `UNIT_TESTS: ok total=87 passed=87 failed=0 jobs=16 duration=57s logs={worktree}/codex-review-20261007/unit-logs.etbvPM`. BASELINE ok, suite verte, cache revalidé sur le delta inchangé. Distribution : smoke-test PASS. Le journal temporaire précédent a été nettoyé ; la suite complète a été rejouée et ses journaux sont cette fois conservés dans le dossier de preuves. Le relecteur vérifie syntaxe, ShellCheck, diff et miroirs et précise la limite d’écriture de son propre bac à sable.
 - Journaux détaillés : dossier local `fix-aic-dev-replis-tours-20261006-evidence/codex-review-20261007`, avec `final-unit-suite.log`, `final-baseline-reuse.log`, `final-smoke.log` et les contrôles dans `final-gate`.
 - Contrôles structurels mesurés :
   - `CHECK: name=shims exit=0 duration=0s`
@@ -368,3 +368,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Fichiers modifiés :
   - CHANGELOG.md
   - MIGRATION.md
+
+## 2026-11-22 — tests isolés des variables du cockpit
+
+`tests/unit/test-debate-config.sh`, `test-aic-dev-probe.sh` et `test-aic-dev-debate-loop.sh` effacent en tête `AI_CONTEXT_DEBATE_COCKPIT`, `AI_CONTEXT_DEBATE_CODEX_ARGS` et `AI_CONTEXT_DEBATE_CLAUDE_ARGS`. Constat : avec `AI_CONTEXT_DEBATE_COCKPIT` définie sur le poste (nécessaire depuis que `debate.cockpit_path` est vide dans le dépôt public), la variable primait sur la configuration écrite par chaque cas de test, et ces trois tests échouaient (`UNIT_TESTS: fail total=101 passed=98 failed=3`). Même convention que `test-check-review-evidence.sh` ou `test-check-baseline-regression.sh`.

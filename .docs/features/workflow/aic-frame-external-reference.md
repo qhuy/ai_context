@@ -31,7 +31,7 @@ keywords:
   - routage vers doc ou ADR
   - preuve minimale du cadrage
 external_refs:
-  ai_debate: "/Users/huy/Documents/Perso/ai_debate/.ai-debate/discussions/0015-amelioration-cadrage-technique-aic-frame.md"
+  ai_debate: "ai_debate/.ai-debate/discussions/0015-amelioration-cadrage-technique-aic-frame.md"
 doc:
   level: full
   requires:

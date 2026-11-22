@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# Isolation : une variable du cockpit définie sur le poste primerait sur la configuration des cas de test.
+unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
