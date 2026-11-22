@@ -19,6 +19,7 @@ touches:
   - tests/unit/test-bench-evidence.sh
   - tests/unit/test-bench-pilot.sh
   - tests/unit/test-sources-usage.sh
+  - tests/unit/test-bench-ablation.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -48,6 +49,8 @@ keywords:
   - coût de contexte en tokens par tâche
   - significativité statistique du nombre de runs
   - repo de référence externe indépendant
+  - retirer un composant pour mesurer son apport
+  - témoin placebo de même taille
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
   audit: "docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md"
@@ -161,6 +164,7 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
   positionnement maintainer ; il ne suffit pas encore pour un `scale` public sans
   repo vraiment indépendant, N plus grand ou second modèle.
 - **Mesure des sources — réutiliser, étendre ou créer** (2026-10-18, `.ai/rules/utility-reuse.md`). Capacité : lire les transcripts Claude Code et les rollouts Codex locaux pour classer le contenu des lignes « Sources : » et n'en publier que des agrégats. Recherches : `features-search.sh` (« transcripts », « usage », « tokens ») et code de la racine `aic-shell`. Candidats examinés : `.ai/scripts/usage-report.sh` (`aic usage-claude`) et `.ai/scripts/codex-usage.sh` (`aic usage-codex`) : ils lisent les mêmes fichiers mais ne mesurent que des tokens, sont distribués aux projets consommateurs, et leur ajouter la lecture du texte des réponses ferait entrer du contenu personnel dans un outil distribué ; `.ai/scripts/context-relevance-log.sh` mesure l'injection des fiches, pas les réponses. Choix : **créer** `tests/bench/sources_usage.py`, source-only, dans la racine `bench-python` (`tests/bench`, déclarée dans `.ai/project/utility-roots.json` avec ce lot, où vivent déjà `evidence.py`, `pilot_case.py` et `plan-pilot.py`) ; fiche de capacité : cette fiche, en application de l'exception de `.ai/rules/utility-reuse.md` pour l'outillage de maintenance non distribué (décision du mainteneur du 2026-10-18).
+- **Retrait d'un composant et placebo — créer** (2026-11-22, `.ai/rules/utility-reuse.md`). Recherche : `features-search.sh` (« benchmark retrait composant placebo ablation ») sans fiche ; `git grep` de `placebo`, `ablation` et `retrait d'un composant` : seule mention, les « ablations Hermes » de `docs/benchmarks/PILOT.md:174`, non outillées ; candidat proche, `strip_ai_context` de `tests/bench/run-bench.sh`, qui retire toute la couche d'un bloc et reste inchangé (la condition `without` historique ne bouge pas). Créé : `tests/bench/ablation.py` (racine `tests/bench`, environnement `bench-python` de `.ai/project/utility-roots.json`), manifeste versionné de cinq composants (`shims`, `rules`, `mesh`, `skills`, `hooks`) scellé dans le bundle avec les autres entrées. Le placebo garde chemins et tailles, avec un pseudo-latin sans information ni consigne ; les hooks y restent déclarés mais inertes (`true`). Le socle `.ai/scripts` n'est jamais un composant retirable : les hooks l'appellent, et une cellule sans lui mesurerait une panne. Avance partielle sur le premier blocage (manifeste versionné) : ce manifeste couvre les fichiers et les hooks, pas les consignes d'amorçage de M0, M1 et P1 ; le blocage reste ouvert. Aucune campagne lancée : son budget relève du mainteneur.
 
 ## Comportement attendu
 
@@ -204,6 +208,7 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 - Avant lancement du benchmark de valeur propre : essai à blanc avec l'agent simulé, une cellule réelle
   par famille pour mesurer coût et durée, budget validé par le mainteneur.
 - Benchmark de valeur propre : protocole **provisoire**. Avant tout lancement, lever les trois blocages listés dans `progress.blockers` (manifeste des conditions, algorithme de dimensionnement, rôle de C2) et obtenir une revue croisée non bloquante du cadrage.
+- Retrait d'un composant et placebo (2026-11-22) : `tests/unit/test-bench-ablation.sh` joue le contrat du module (`tests/bench/test_ablation.py` : retrait exact, placebo de même taille sans le texte d'origine, `SKILL.md` encore listé, hooks retirés ou inertes, câblage vérifié, manifeste sans recouvrement) puis, avec Python 3.10 ou plus, une campagne factice : matrice par défaut à deux conditions et une ligne d'écart, matrice d'ablation `mesh,hooks` à six cellules, état vu par le faux agent dans chaque condition, écarts `with` - `placebo-<c>` et `placebo-<c>` - `minus-<c>` au rapport, bundle vérifiable.
 
 ## Droits / accès
 
@@ -252,6 +257,8 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - Reprend la piste P3 « Benchmarks publics » de `PROJECT_STATE.md` (roadmap), désormais priorisée.
 
 ## Historique / décisions
+
+- 2026-11-22 : conditions `minus-<c>` et `placebo-<c>` ajoutées au harnais par `BENCH_ABLATE` (manifeste `tests/bench/ablation.py`, protocole dans `docs/benchmarks/PROTOCOL.md`). Sans `BENCH_ABLATE`, la matrice et les rapports restent ceux du protocole historique. Aucun agent invoqué.
 
 - 2026-10-16 : correction des cinq défauts confirmés par la nouvelle revue : contrôles de notation explicites, droits d'exécution dans le périmètre, supervision des sondes et des phases préparateur/validateur, budget de cellule partagé et vérification des empreintes déclarées contre les entrées archivées. Le précédent verdict favorable est remplacé par la revue du delta corrigé ; les résultats de simulation restent des preuves du harnais seulement.
 

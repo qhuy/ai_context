@@ -63,6 +63,59 @@ Le répertoire de logs publié doit rester sous
 `docs/benchmarks/runs` ou sous le répertoire temporaire, et si son basename correspond
 au `BENCH_STAMP`. Un stamp existant est refusé pour éviter d'écraser les preuves.
 
+## Retrait d'un composant et placebo (22 novembre 2026)
+
+`with` contre `without` compare la couche entière à son absence. Pour savoir ce
+que chaque morceau apporte, `BENCH_ABLATE` ajoute, pour chaque composant nommé,
+deux conditions partant de la couche complète :
+
+| Condition | Copie de travail |
+|---|---|
+| `minus-<c>` | couche complète **moins** le composant `c` |
+| `placebo-<c>` | couche complète, `c` remplacé par un **témoin inerte** : mêmes chemins, même taille en octets |
+
+Les composants et leurs chemins sont fixés dans le manifeste versionné de
+`tests/bench/ablation.py`, scellé dans chaque bundle comme les autres entrées du
+harnais :
+
+| Composant | Contenu | Retrait | Placebo |
+|---|---|---|---|
+| `shims` | `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md` | fichiers supprimés | texte de remplissage de même taille |
+| `rules` | `.ai/index.md`, `.ai/rules`, `.ai/agent`, `.ai/workflows`, `.ai/quality`, `.ai/guardrails.md` | idem | idem |
+| `mesh` | `.docs` (fiches, journaux, cadrages) | idem, et caches dérivés supprimés (index des fiches, historique, traces de session sous `.ai/.`) | idem, mêmes caches supprimés ; la fiche de route créée par les tâches pilotes devient un témoin de même taille |
+| `skills` | `.claude/skills`, `.agents/skills` | idem | idem ; chaque `SKILL.md` garde tout son en-tête (nom, restrictions d'invocation, outils) sauf la description, pour garder la même visibilité |
+| `hooks` | déclarations de `.claude/settings.json` et `.codex/hooks.json` | clé `hooks` retirée, autres réglages gardés | mêmes déclarations, chaque commande remplacée par `true`, taille du fichier complétée par des blancs JSON |
+
+Le socle (`.ai/scripts`, `.ai/config.yml`, `.ai/schema`, `.ai/project`) n'est
+jamais retiré seul : hooks et procédures l'appellent. Après chaque retrait ou
+placebo, le harnais vérifie qu'aucun hook encore déclaré n'appelle un script
+absent ; sinon la campagne s'arrête, car la cellule mesurerait une panne et non
+le composant. Elle s'arrête aussi si un chemin à retirer ou à remplacer mène,
+par un lien symbolique, hors de la copie de travail, si un placebo rencontre
+un lien symbolique dans le composant (le témoin perdrait taille ou chemins), ou
+si le placebo des hooks ne peut pas garder la taille d'origine, ou si l'en-tête
+d'un `SKILL.md` ne peut pas être préservé (fins de ligne Windows, en-tête non fermé). Le manifeste refuse qu'un chemin
+appartienne à deux composants, ou recouvre le harnais, les preuves antérieures
+ou le socle.
+
+Lecture des écarts, publiés avec leur intervalle comme `with` - `without` :
+
+- `with` - `placebo-<c>` : effet du **contenu** de `c`, présence et volume égaux ;
+- `placebo-<c>` - `minus-<c>` : effet de la seule **présence** (chemins cités qui
+  existent, volume lu), sans information.
+
+Le texte de remplissage est un pseudo-latin sans information sur le projet ni
+consigne : il ne trompe pas l'agent et ne le pousse vers aucune action
+(invariant d'honnêteté). Il ne masque pas non plus l'expérience : un agent
+attentif peut reconnaître un témoin. Les graders qui gardent la vérité terrain
+traitent `minus-mesh` et `placebo-mesh` comme `without` (mémoire illisible).
+
+Sans `BENCH_ABLATE`, la matrice, les rapports et les écarts restent ceux du
+protocole historique. Taille d'une campagne : dépôts × tâches × (2 + 2 × K) × N,
+pour K composants ; avec 2 dépôts, 4 tâches, les 5 composants et N = 3, 288
+cellules, contre 48 au pilote du 17 octobre (durée moyenne d'une cellule avec la
+couche : 136 s, `reports/2026-10-17-ai-context-hermes-audit.md`).
+
 ## Design expérimental
 
 - **≥ 2 repos de référence**, dont **≥ 1 externe** (non taillé pour ai_context)
@@ -193,6 +246,10 @@ relancer et retrouver le même Δ (aux intervalles près).
 - ✅ Run agent réel `N=3` publié : `with` 12/12 vs `without` 9/12 ; signal fort
   sur `ai_debate/0002` (`with` 3/3, `without` 0/3), mais `ai_context/0002`
   reste trop facile sans contexte (`without` 3/3).
+- ✅ Retrait d'un composant et placebo (`BENCH_ABLATE`, manifeste de
+  `tests/bench/ablation.py`) : conditions `minus-<c>` et `placebo-<c>`, écarts
+  `with` - `placebo-<c>` et `placebo-<c>` - `minus-<c>` au rapport ; couvert par
+  `tests/unit/test-bench-ablation.sh` sans agent ; aucune campagne lancée.
 - ✅ Probe `0004-next-handoff` exécuté sur `ai_context` : `with` 2/3 vs `without`
   2/3, donc non discriminant malgré un coût tokens plus bas avec contexte.
 - ✅ Tâche `0005-resume-hors-traces` : vérité terrain gardée par une détection

@@ -110,6 +110,10 @@ Le runner :
   `tests/bench/` et les anciens rapports/logs `docs/benchmarks/{reports,runs}` ;
 - applique la condition `without` en retirant `.ai/`, `.docs/`, les shims agents
   et les skills repo-locales (`.agents`, `.claude/skills`) ;
+- avec `BENCH_ABLATE=<composants>` (ou `all`), ajoute pour chaque composant du
+  manifeste de `ablation.py` les conditions `minus-<c>` (composant retiré) et
+  `placebo-<c>` (témoin inerte de même taille), puis vérifie qu'aucun hook
+  déclaré n'appelle un script absent ; voir `docs/benchmarks/PROTOCOL.md` ;
 - envoie `task.md` sur `stdin` de `$AGENT_CMD` ;
 - expose à l'agent uniquement `BENCH_TASK_ID` et `BENCH_WORKDIR` pour éviter de
   fuiter le chemin du repo source dans la condition `without` ;
