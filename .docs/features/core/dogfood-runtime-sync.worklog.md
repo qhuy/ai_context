@@ -825,3 +825,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-11-22 — chemin du cockpit hors du dépôt public
 
 `.ai/project/config.yml` : `debate.cockpit_path` passe d'un chemin absolu du poste à une valeur vide. La racine du cockpit vient désormais de la variable `AI_CONTEXT_DEBATE_COCKPIT`, définie sur le poste et lue avant la clé (`project_config_scalar`, `.ai/scripts/_lib.sh`). Sans la variable, le développement autonome sonde directement les CLI et ne lance pas de débat (`template/.ai/workflows/dev.md.jinja`, table Configuration).
+
+## 2026-11-22 — couverture incidente (`workflow/pre-turn-reminder`)
+
+`.ai/scripts/measure-context-size.sh` (et son gabarit) appelle `pre-turn-reminder.sh` avec `</dev/null`, et `.ai/config.yml` passe `context.reminder_session_dedup` à `true`, des deux côtés (dogfood et modèle). Détail et décision : worklog de `workflow/pre-turn-reminder`.

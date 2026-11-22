@@ -27,3 +27,7 @@
 - Auto-relecture selon `.ai/review/common.md` : aucun constat. Contrat opt-in et rétrocompatible ; refus explicite ; comparaison littérale sans interprétation d'entrée ; coût borné au nombre de préfixes et aux lignes du message ; nominal, vide et erreur couverts.
 - Risques : aucun changement cassant, aucune migration, aucun impact sécurité/auth/tenancy, compatibilité arrière préservée par le no-op absent/vide.
 - Décision documentation : **C — fiche feature mise à jour**, avec contrat `workflow/git-hooks`, référence de variable et worklogs couvrants.
+
+## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
+
+- `docs/variables.md` : seules les lignes de la dédup du rappel changent ; aucune variable de trailers touchée. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.

@@ -4,11 +4,21 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## Version suivante (non publiée) — rappel par message dédupliqué par défaut
+
+Aucune action requise ; `copier update` suffit. Après la mise à jour, le rappel injecté à chaque message devient court :
+le texte complet part au premier message d'une session, puis une ligne de rappel, et le texte complet revient tous les
+10 messages (`context.reminder_full_every`) ou dès qu'il change. Cela vaut pour Claude et pour Codex. Le hook écrit un
+petit état par session sous `.ai/.session-injected-docs/` (déjà ignoré par git). Pour garder le texte complet à chaque
+message : `context.reminder_session_dedup: false` dans `.ai/config.yml`, ou `AI_CONTEXT_REMINDER_SESSION_DEDUP=0`.
+
+---
+
 ## v1.17.0 → v1.18.0 — reviewer Claude allégé, garde-fou de taille de session
 
 Aucune action requise ; `copier update` suffit. Le hook de rappel ajoute une ligne d'alerte quand le contexte d'une
 session dépasse 250 000 jetons (`context.session_warn_tokens`, 0 pour désactiver). La dédup du rappel par message est
-désactivée par défaut ; l'activer avec `context.reminder_session_dedup: true` dans `.ai/project/config.yml`.
+désactivée par défaut ; l'activer avec `context.reminder_session_dedup: true` dans `.ai/config.yml`.
 
 ---
 

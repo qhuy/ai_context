@@ -1,7 +1,7 @@
 #!/bin/bash
 # test-pre-turn-reminder-session.sh — core/session-injection-dedup.
 #
-# Verrouille : (1) dédup du rappel par tour (opt-in) : complet au 1er tour, court
+# Verrouille : (1) dédup du rappel par tour (active par défaut, Claude et Codex) : complet au 1er tour, court
 # ensuite, complet à nouveau tous les N tours ; (2) garde-fou de taille de session :
 # une ligne au franchissement du seuil, silence sous le seuil, puis seulement au
 # palier suivant ; (3) sans session_id (CLI) ou dédup coupée : texte complet.
@@ -50,6 +50,36 @@ off1="$(run_hook 0 s3)"; off2="$(run_hook 0 s3)"
 cli="$(cd "$tmp" && bash .ai/scripts/pre-turn-reminder.sh </dev/null)"
 [[ "${#cli}" -gt 1500 ]] || fail "mode CLI sans session : texte complet"
 echo "  ✓ sessions isolées, dédup coupée et mode CLI inchangés"
+
+# Codex appelle le hook en --format=text avec le même JSON sur stdin.
+run_text() { # $1 = session_id
+  printf '{"session_id":"%s","transcript_path":"%s","hook_event_name":"UserPromptSubmit"}' "$1" "$transcript" \
+    | (cd "$tmp" && AI_CONTEXT_REMINDER_SESSION_DEDUP=1 bash .ai/scripts/pre-turn-reminder.sh --format=text)
+}
+tfull="$(run_text c1)"; tshort="$(run_text c1)"
+[[ "${#tfull}" -gt 1500 ]] || fail "Codex, tour 1 : texte complet attendu (${#tfull})"
+[[ "${#tshort}" -lt 600 && "$tshort" == *"inchangés"* ]] || fail "Codex, tour 2 : rappel court attendu (${#tshort})"
+echo "  ✓ dédup du rappel côté Codex (--format=text) : complet puis court"
+
+# Sans variable ni clé de configuration, la dédup est active par défaut.
+dflt() { printf '{"session_id":"d1","transcript_path":"%s"}' "$transcript" \
+  | (cd "$tmp" && env -u AI_CONTEXT_REMINDER_SESSION_DEDUP bash .ai/scripts/pre-turn-reminder.sh --format=json) \
+  | jq -r '.hookSpecificOutput.additionalContext'; }
+d1="$(dflt)"; d2="$(dflt)"
+[[ "${#d1}" -gt 1500 && "${#d2}" -lt 600 ]] || fail "défaut : dédup active attendue (${#d1} puis ${#d2})"
+echo "  ✓ dédup active par défaut"
+
+# Désactivation par la configuration (.ai/config.yml), sans variable d'environnement.
+if command -v yq >/dev/null 2>&1; then
+  cp "$tmp/.ai/config.yml" "$tmp/config.bak"
+  printf '  reminder_session_dedup: false\n' >> "$tmp/.ai/config.yml"
+  c1="$(dflt)"; c2="$(dflt)"
+  [[ "${#c1}" -gt 1500 && "${#c2}" -gt 1500 ]] || fail "context.reminder_session_dedup: false : texte complet attendu deux fois (${#c1}, ${#c2})"
+  mv "$tmp/config.bak" "$tmp/.ai/config.yml"
+  echo "  ✓ context.reminder_session_dedup: false coupe la dédup"
+else
+  echo "  ⏭️  désactivation par configuration non testée (yq absent)"
+fi
 
 set_context 100000
 under="$(run_hook 0 w1)"

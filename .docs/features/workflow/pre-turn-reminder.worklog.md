@@ -132,3 +132,17 @@
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 Le reminder gagne une ligne de nudge `aic-dev`, émise seulement quand `debate.cockpit_path` (ou `AI_CONTEXT_DEBATE_COCKPIT`) est configuré : lecture de config par `project_config_scalar`, aucun appel `vcs_*`, aucune lecture de stdin, erreur de lecture ignorée. L'inventaire, le focus et le plafond de 20 fiches ne changent pas ; budget tenu (`test-pre-turn-reminder-compact.sh` mesure le reminder avec le nudge, < 3500 caractères). Détail : `workflow/aic-dev-skill`.
+
+## 2026-11-22 — dédup du rappel active par défaut, Claude et Codex
+
+- Décision (arbitrage humain) : `context.reminder_session_dedup` passe à `true`. Le défaut `false` attendait l'arbitrage de Huy (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`, point 1 des décisions) ; le plan de reprise d'ecc validé par Huy le 2026-11-22 (« go en autopilot ») tranche pour `true`. Repli : `false` dans `.ai/config.yml` (clé lue par `read_config` dans ce fichier seulement) ou `AI_CONTEXT_REMINDER_SESSION_DEDUP=0`.
+- Codex : le hook lisait `session_id` seulement en `--format=json`, donc jamais sous Codex (`.codex/hooks.json` appelle `--format=text`). Preuve que Codex fournit l'identité : schéma `user-prompt-submit.command.input` embarqué dans codex-cli 0.154.0, `session_id` et `transcript_path` dans `required`. Lecture désormais faite hors terminal dans les deux formats.
+- Garde-fou de taille sous Codex : inerte. `session_context_tokens` attend le format de journal Claude ; sur un journal Codex réel (`rollout-*.jsonl`), il rend 0, donc aucune alerte, ni vraie ni fausse.
+- `measure-context-size.sh` appelle le rappel avec `</dev/null` : la mesure ne consomme plus un stdin hérité.
+- Mesures : latence du hook en `--format=text` avec JSON ≈ 0,1 s (3 essais) ; tests `test-pre-turn-reminder-session.sh` (deux cas ajoutés : Codex en texte, défaut actif), `test-pre-turn-reminder-compact.sh`, `test-context-config-keys.sh`, `test-surface-manifest.sh` verts.
+
+## 2026-11-22 — invariant de lecture seule et migration
+
+- Invariant corrigé : le hook écrit aussi l'état local de session sous `.ai/.session-injected-docs/<session>/` (`pre-turn.state`, `ctx-band`), en silence et seulement avec une identité de session (réserve N2 de la 3e relecture Codex).
+- `MIGRATION.md` : section de la version suivante (rappel court après `copier update`, repli `context.reminder_session_dedup: false` dans `.ai/config.yml`).
+- 4e relecture Codex (`review/2026-11-22-12144fd5.md`) : go avec réserves ; les quatre constats précédents sont levés. Réserve N3 traitée : espaces de fin de ligne retirés des deux preuves (`base:`, `head:`). Tests : `UNIT_TESTS: ok total=101 passed=101 failed=0`.

@@ -204,3 +204,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-07 — release v1.17.0 (surface traversée)
 
 - `MIGRATION.md` : section v1.17.0 ajoutée ; le profil strict ne change pas. Référence : [core/aic-shell-detached-index-refresh](aic-shell-detached-index-refresh.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
+
+- `MIGRATION.md` : section de la version suivante ajoutée ; le profil strict ne change pas. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.

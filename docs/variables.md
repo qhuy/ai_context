@@ -43,7 +43,7 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 | `AI_CONTEXT_FOCUS` | vide | `pre-turn-reminder.sh` | Limite l'inventaire du reminder à un scope et ses voisins, équivalent à `--focus=<scope>`. |
 | `AI_CONTEXT_INJECT_FEATURE_DOCS` | `1` | `features-for-path.sh` | Mettre à `0` pour désactiver l'injection des extraits de fiches, même avec un hook qui demande les docs. |
 | `AI_CONTEXT_LOCK_DIR` | `/tmp/.ai-context-<uid>-index-lock` | `.ai/scripts/_lib.sh` | Override du répertoire de lock utilisé par `with_index_lock`. |
-| `AI_CONTEXT_REMINDER_SESSION_DEDUP` | `0` | `pre-turn-reminder.sh` | `1` : le rappel par tour part en entier au premier tour de la session puis tous les `context.reminder_full_every` tours (10 par défaut), une ligne courte entre-temps. Surcharge `context.reminder_session_dedup`. |
+| `AI_CONTEXT_REMINDER_SESSION_DEDUP` | `1` | `pre-turn-reminder.sh` | `1` (défaut) : le rappel par tour part en entier au premier tour de la session puis tous les `context.reminder_full_every` tours (10 par défaut), une ligne courte entre-temps ; `0` : texte complet à chaque tour. Vaut pour Claude et Codex (identité de session lue dans le JSON du hook). Surcharge `context.reminder_session_dedup`. |
 | `AI_CONTEXT_RELEVANCE_DISABLED` | `0` | `context-relevance-log.sh` | Mettre à `1` pour désactiver le logging de pertinence contexte. |
 | `AI_CONTEXT_RELEVANCE_ROTATION_MB` | `10` | `context-relevance-log.sh` | Taille de rotation du fichier de logs de pertinence, en Mo. |
 | `AI_CONTEXT_SCHEMA_FILE` | `.ai/schema/feature.schema.json` | `.ai/scripts/_lib.sh` | Override du schéma utilisé pour lire les enums de validation. |
@@ -280,5 +280,5 @@ Lues par `pre-turn-reminder.sh` (hook `UserPromptSubmit`), dans `.ai/config.yml`
 | Clé | Défaut | Effet |
 |---|---|---|
 | `context.session_warn_tokens` | `250000` | Taille de contexte au-delà de laquelle le rappel ajoute une ligne invitant à passer le relais à une session neuve, puis à chaque palier de 50 000 jetons. `0` désactive. Lecture bornée aux 300 dernières lignes du journal de session. |
-| `context.reminder_session_dedup` | `false` | Dédup du rappel par tour (voir `AI_CONTEXT_REMINDER_SESSION_DEDUP`). Désactivée par défaut : décision de produit en attente. |
+| `context.reminder_session_dedup` | `true` | Dédup du rappel par tour (voir `AI_CONTEXT_REMINDER_SESSION_DEDUP`). Active par défaut depuis l'arbitrage du 2026-11-22 ; `false` rétablit le texte complet à chaque tour. |
 | `context.reminder_full_every` | `10` | Période de réinjection du texte complet quand la dédup est active. |

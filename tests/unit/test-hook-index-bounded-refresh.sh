@@ -165,7 +165,8 @@ rmdir "$(test_marker)" 2>/dev/null || true
 rmdir "$foreign"
 
 # 11. pre-turn-reminder : index frais, périmé (build lent) et absent.
-pt() { printf '{"session_id":"t","prompt":"x"}' | "$@" bash .ai/scripts/pre-turn-reminder.sh --format=json; }
+# Dédup coupée : ce cas compare trois injections complètes de la même session.
+pt() { printf '{"session_id":"t","prompt":"x"}' | AI_CONTEXT_REMINDER_SESSION_DEDUP=0 "$@" bash .ai/scripts/pre-turn-reminder.sh --format=json; }
 pt env | grep -q 'core' || fail "pre-turn (frais) : inventaire attendu"
 sleep 1; touch .docs/features/core/alpha.md
 t0="$(now)"
