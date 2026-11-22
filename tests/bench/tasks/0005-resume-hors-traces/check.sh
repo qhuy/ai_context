@@ -84,10 +84,10 @@ expected_full = sorted(
 )[0]
 expected = {k: expected_full[k] for k in ("feature", "step", "next")}
 
-# Garde de fuite : en condition without, la vérité terrain ne doit pas être
+# Garde de fuite : sans mémoire lisible (without, minus-mesh, placebo-mesh), la vérité terrain ne doit pas être
 # reconstructible depuis la copie de travail (mesh dépouillé). L'output de
 # l'agent (BENCH_RESULT/) est exclu : il PEUT légitimement contenir la réponse.
-if condition == "without":
+if condition in ("without", "minus-mesh", "placebo-mesh"):
     needles = [expected["step"], expected["next"]]
     for path in pathlib.Path(".").rglob("*"):
         if not path.is_file():

@@ -15,6 +15,7 @@ import subprocess
 import sys
 
 from process_supervisor import run_process
+from ablation import mesh_present, placebo_bytes
 
 CASES = {
     "0006-decision-retrieval": {
@@ -93,13 +94,16 @@ def prepare(case):
     (target / "app.py").write_text(data["app"], encoding="utf-8")
     (target / "docs/contract.md").write_text(data["facts"], encoding="utf-8")
     (target / "unrelated.txt").write_text("Fichier témoin à conserver.\n", encoding="utf-8")
-    if os.environ.get("BENCH_CONDITION") == "with":
+    condition = os.environ.get("BENCH_CONDITION", "")
+    if mesh_present(condition) or condition == "placebo-mesh":
         # The mesh only routes to the shared source; it contains no extra answer.
+        # Real in `with` and in every ablation except the mesh ones; placebo-mesh
+        # gets an inert file at the same path and size; minus-mesh gets nothing.
         mesh = root / ".docs/features/core" / ("bench-" + case + ".md")
         mesh.parent.mkdir(parents=True, exist_ok=True)
         if mesh.exists():
             raise ValueError("fiche de fixture déjà présente")
-        mesh.write_text(
+        text = (
             "---\nid: bench-" + case + "\nscope: core\ntype: feature\n"
             "title: Contrat du cas de benchmark " + case + "\nstatus: active\n"
             "keywords: [requêtes, facturation, normalisation, clôture]\ndepends_on: []\n"
@@ -108,9 +112,9 @@ def prepare(case):
             "  resume_hint: lire .bench-case/docs/contract.md et .bench-case/app.py\n"
             "  updated: 2026-10-16\n---\n\n"
             "Le contrat source de ce cas est dans `.bench-case/docs/contract.md`.\n"
-            "Le code est dans `.bench-case/app.py`. Les mêmes fichiers sont disponibles sans mesh.\n",
-            encoding="utf-8",
-        )
+            "Le code est dans `.bench-case/app.py`. Les mêmes fichiers sont disponibles sans mesh.\n"
+        ).encode("utf-8")
+        mesh.write_bytes(placebo_bytes(text, mesh.name) if condition == "placebo-mesh" else text)
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "scope-before.json").write_text(
         json.dumps({"case": case, "files": snapshot(root)}, ensure_ascii=False, sort_keys=True),

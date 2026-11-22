@@ -27,6 +27,10 @@
 #   BENCH_SEED         — seed de randomisation de la matrice, défaut epoch seconds
 #   BENCH_KEEP_WORKDIR — 1 pour conserver les copies de travail temporaires
 #   BENCH_TIMEOUT_SECONDS — budget partagé préparation/agent/notation, défaut 300
+#   BENCH_ABLATE       — composants à retirer un par un (tests/bench/ablation.py) :
+#                        liste séparée par des virgules ou `all` ; ajoute pour chacun
+#                        les conditions minus-<c> et placebo-<c>. Vide : matrice
+#                        with/without inchangée.
 
 set -euo pipefail
 
@@ -34,6 +38,7 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
 evidence_script="$script_dir/evidence.py"
 supervisor_script="$script_dir/process_supervisor.py"
+ablation_script="$script_dir/ablation.py"
 
 BENCH_N="${BENCH_N:-3}"
 BENCH_TASKS="${BENCH_TASKS:-$script_dir/tasks}"
@@ -47,6 +52,9 @@ BENCH_REPORT_DIR="${BENCH_REPORT_DIR:-$repo_root/docs/benchmarks/reports}"
 BENCH_RUN_DIR="${BENCH_RUN_DIR:-$repo_root/docs/benchmarks/runs/$BENCH_STAMP}"
 BENCH_KEEP_WORKDIR="${BENCH_KEEP_WORKDIR:-0}"
 BENCH_TIMEOUT_SECONDS="${BENCH_TIMEOUT_SECONDS:-300}"
+BENCH_ABLATE="${BENCH_ABLATE:-}"
+bench_conditions="with without"
+n_conditions=2
 mode="run"
 [[ "${1:-}" == "--self-check" ]] && mode="self-check"
 if [[ "${1:-}" == "--verify-evidence" ]]; then
@@ -212,6 +220,29 @@ validate_experiment_kind() {
     || ko "BENCH_EXPERIMENT_KIND doit valoir system ou equal-information (reçu : $BENCH_EXPERIMENT_KIND)"
 }
 
+# Conditions d'ablation : la couche complète moins un composant (minus-<c>) ou
+# avec ce composant remplacé par un témoin inerte (placebo-<c>).
+validate_ablation() {
+  python3 "$ablation_script" validate >/dev/null \
+    || { ko "manifeste des composants invalide (tests/bench/ablation.py validate)"; return 0; }
+  [[ -n "$BENCH_ABLATE" ]] || return 0
+  local extra
+  if extra="$(python3 "$ablation_script" conditions "$BENCH_ABLATE")" && [[ -n "$extra" ]]; then
+    bench_conditions="with without $(printf '%s' "$extra" | tr '\n' ' ')"
+    bench_conditions="${bench_conditions% }"
+    n_conditions="$(printf '%s\n' $bench_conditions | wc -l | tr -d '[:space:]')"
+  else
+    ko "BENCH_ABLATE invalide : $BENCH_ABLATE"
+  fi
+}
+
+ablation_components() {
+  local condition
+  for condition in $bench_conditions; do
+    case "$condition" in placebo-*) printf '%s\n' "${condition#placebo-}" ;; esac
+  done
+}
+
 validate_run_dir() {
   [[ "$(basename "$BENCH_RUN_DIR")" == "$BENCH_STAMP" ]] || ko "BENCH_RUN_DIR doit terminer par BENCH_STAMP (run dir : $BENCH_RUN_DIR ; stamp : $BENCH_STAMP)"
   path_is_under "$BENCH_RUN_DIR" "$repo_root/docs/benchmarks/runs" \
@@ -330,7 +361,7 @@ emit_success_summary_table() {
   local results_tsv="$1" repo_slug="$2"
   echo "| Condition | Succès | Total | Taux | IC 95% Wilson |"
   echo "|---|---:|---:|---:|---:|"
-  for condition in with without; do
+  for condition in $bench_conditions; do
     awk -F '\t' -v repo="$repo_slug" -v condition="$condition" '
       function wilson_lo(success, total, z, phat, denom, center, half, value) {
         if (total <= 0) return 0
@@ -364,8 +395,17 @@ emit_success_summary_table() {
 }
 
 emit_success_delta_line() {
-  local results_tsv="$1" repo_slug="$2"
-  awk -F '\t' -v repo="$repo_slug" '
+  local results_tsv="$1" repo_slug="$2" component
+  emit_success_delta_pair "$results_tsv" "$repo_slug" with without
+  for component in $(ablation_components); do
+    emit_success_delta_pair "$results_tsv" "$repo_slug" with "placebo-$component"
+    emit_success_delta_pair "$results_tsv" "$repo_slug" "placebo-$component" "minus-$component"
+  done
+}
+
+emit_success_delta_pair() {
+  local results_tsv="$1" repo_slug="$2" cond_a="$3" cond_b="$4"
+  awk -F '\t' -v repo="$repo_slug" -v cond_a="$cond_a" -v cond_b="$cond_b" '
     function wilson_lo(success, total, z, phat, denom, center, half, value) {
       if (total <= 0) return 0
       z = 1.959963984540054
@@ -386,8 +426,8 @@ emit_success_delta_line() {
       value = 100 * (center + half)
       return value > 100 ? 100 : value
     }
-    NR > 1 && $1 == repo && $5 == "with" { with_total += 1; with_success += $7 }
-    NR > 1 && $1 == repo && $5 == "without" { without_total += 1; without_success += $7 }
+    NR > 1 && $1 == repo && $5 == cond_a { with_total += 1; with_success += $7 }
+    NR > 1 && $1 == repo && $5 == cond_b { without_total += 1; without_success += $7 }
     END {
       with_rate = with_total ? (100 * with_success / with_total) : 0
       without_rate = without_total ? (100 * without_success / without_total) : 0
@@ -398,7 +438,7 @@ emit_success_delta_line() {
       delta = with_rate - without_rate
       delta_lo = with_lo - without_hi
       delta_hi = with_hi - without_lo
-      printf "Δ succès (`with` - `without`) : **%.1f points** (IC 95%% approx. Newcombe : **[%.1f ; %.1f] points**).\n", delta, delta_lo, delta_hi
+      printf "Δ succès (`%s` - `%s`) : **%.1f points** (IC 95%% approx. Newcombe : **[%.1f ; %.1f] points**).\n", cond_a, cond_b, delta, delta_lo, delta_hi
     }
   ' "$results_tsv"
 }
@@ -448,6 +488,7 @@ validate_timeout
 validate_stamp
 validate_run_dir
 validate_experiment_kind
+validate_ablation
 
 if [[ "$mode" == "self-check" ]]; then
   # Repos : présence seulement (optionnels en self-check).
@@ -465,8 +506,9 @@ if [[ "$mode" == "self-check" ]]; then
 
   # Matrice qui SERAIT exécutée.
   n_repos=${#repos[@]}; [[ $n_repos -eq 0 ]] && n_repos=0
-  total=$(( n_repos * ${#tasks[@]} * 2 * BENCH_N ))
-  echo "  matrice : ${n_repos} repo(s) × ${#tasks[@]} tâche(s) × 2 conditions × N=${BENCH_N} = ${total} runs"
+  total=$(( n_repos * ${#tasks[@]} * n_conditions * BENCH_N ))
+  echo "  matrice : ${n_repos} repo(s) × ${#tasks[@]} tâche(s) × ${n_conditions} conditions × N=${BENCH_N} = ${total} runs"
+  [[ -z "$BENCH_ABLATE" ]] || echo "  conditions : $bench_conditions"
   parser_probe="$(mktemp)"
   printf "noise\ntokens used\n46\342\200\257684\n" > "$parser_probe"
   [[ "$(extract_tokens_used "$parser_probe")" == "46684" ]] && ok "parseur tokens" || ko "parseur tokens"
@@ -657,6 +699,7 @@ done < <(find "$script_dir" -maxdepth 1 -type f \( -name '*.py' -o -name 'run-be
 cp "$evidence_bundle/inputs/support/evidence.py" "$work_root/evidence.py"
 evidence_script="$work_root/evidence.py"
 supervisor_script="$evidence_bundle/inputs/support/process_supervisor.py"
+ablation_script="$evidence_bundle/inputs/support/ablation.py"
 
 for t in "${tasks[@]}"; do
   task_id="$(basename "$t")"
@@ -695,7 +738,7 @@ done
 for r in "${repos[@]}"; do
   for t in "${tasks[@]}"; do
     task_id="$(basename "$t")"
-    for condition in with without; do
+    for condition in $bench_conditions; do
       run_index=1
       while [[ "$run_index" -le "$BENCH_N" ]]; do
         printf "%s\t%s\t%s\t%s\n" "$r" "$t" "$condition" "$run_index"
@@ -717,7 +760,8 @@ while IFS=$'\t' read -r repo_path task_path condition run_index; do
     >> "$matrix_file"
 done < "$execution_matrix"
 
-echo "  run réel : ${#repos[@]} repo(s) × ${#tasks[@]} tâche(s) × 2 conditions × N=$BENCH_N"
+echo "  run réel : ${#repos[@]} repo(s) × ${#tasks[@]} tâche(s) × ${n_conditions} conditions × N=$BENCH_N"
+[[ -z "$BENCH_ABLATE" ]] || echo "  conditions : $bench_conditions"
 echo "  seed : $BENCH_SEED"
 echo "  agent : $BENCH_AGENT_LABEL"
 echo "  modèle : ${BENCH_MODEL:-non rapporté}"
@@ -754,6 +798,15 @@ while IFS=$'\t' read -r repo_path task_path condition run_index; do
   printf "  ▶ %s / %s / %s / run %s\n" "$repo_name" "$task_id" "$condition" "$run_index"
   copy_repo "$work_root/sources/$repo_slug" "$workdir"
   [[ "$condition" == "without" ]] && strip_ai_context "$workdir"
+  case "$condition" in
+    minus-*|placebo-*)
+      python3 "$ablation_script" apply "$workdir" "$condition" >> "$prepare_log"
+      if ! python3 "$ablation_script" check-wiring "$workdir" >> "$prepare_log" 2>&1; then
+        echo "❌ $condition : un hook déclaré appelle un script absent de la copie (voir prepare.log de $cell_slug)" >&2
+        exit 1
+      fi
+      ;;
+  esac
 
   start_ts="$(date +%s)"
   cell_deadline="$(python3 "$supervisor_script" deadline "$BENCH_TIMEOUT_SECONDS")"
@@ -884,7 +937,7 @@ while IFS= read -r repo_slug; do
     echo
     echo "| Condition | Complétude | Total tokens mesurés | Moyenne des runs mesurés |"
     echo "|---|---:|---:|---:|"
-    for condition in with without; do
+    for condition in $bench_conditions; do
       awk -F '\t' -v repo="$repo_slug" -v condition="$condition" '
         NR > 1 && $1 == repo && $5 == condition { expected += 1 }
         NR > 1 && $1 == repo && $5 == condition && $12 ~ /^[0-9]+$/ {
