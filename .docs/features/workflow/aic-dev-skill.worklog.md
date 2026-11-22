@@ -368,3 +368,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 - Fichiers modifiés :
   - CHANGELOG.md
   - MIGRATION.md
+
+## 2026-11-22 — tests isolés des variables du cockpit
+
+`tests/unit/test-debate-config.sh`, `test-aic-dev-probe.sh` et `test-aic-dev-debate-loop.sh` effacent en tête `AI_CONTEXT_DEBATE_COCKPIT`, `AI_CONTEXT_DEBATE_CODEX_ARGS` et `AI_CONTEXT_DEBATE_CLAUDE_ARGS`. Constat : avec `AI_CONTEXT_DEBATE_COCKPIT` définie sur le poste (nécessaire depuis que `debate.cockpit_path` est vide dans le dépôt public), la variable primait sur la configuration écrite par chaque cas de test, et ces trois tests échouaient (`UNIT_TESTS: fail total=101 passed=98 failed=3`). Même convention que `test-check-review-evidence.sh` ou `test-check-baseline-regression.sh`.

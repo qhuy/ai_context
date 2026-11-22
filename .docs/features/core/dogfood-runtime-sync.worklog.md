@@ -821,3 +821,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `.claude/settings.json` : entrée `PreToolUse` à matcher `Agent` (garde-fou du modèle des sous-agents) ajoutée des deux côtés (dogfood et modèle) avec le script `agent-model-guard.sh` ; `check-dogfood-drift.sh` reste aligné. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — chemin du cockpit hors du dépôt public
+
+`.ai/project/config.yml` : `debate.cockpit_path` passe d'un chemin absolu du poste à une valeur vide. La racine du cockpit vient désormais de la variable `AI_CONTEXT_DEBATE_COCKPIT`, définie sur le poste et lue avant la clé (`project_config_scalar`, `.ai/scripts/_lib.sh`). Sans la variable, le développement autonome sonde directement les CLI et ne lance pas de débat (`template/.ai/workflows/dev.md.jinja`, table Configuration).

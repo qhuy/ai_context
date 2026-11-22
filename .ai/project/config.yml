@@ -17,7 +17,9 @@ coverage:
 
 # Développement autonome (aic-dev, v1.8.0) — dogfood sur ce dépôt.
 debate:
-  cockpit_path: /Users/huy/Documents/Perso/ai_debate
+  # Racine du cockpit : variable AI_CONTEXT_DEBATE_COCKPIT sur le poste (prioritaire,
+  # _lib.sh project_config_scalar) ; jamais de chemin absolu dans ce dépôt public.
+  cockpit_path: ""
   codex_args: '-m gpt-6-astra'
   # Candidats qualifiés par niveau (agent|modèle|effort), obligatoires depuis le
   # refus des anciennes clés seules. Modèles codex acceptés par le compte
