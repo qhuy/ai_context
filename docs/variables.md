@@ -42,6 +42,7 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 | `AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS` | `3000` | `features-for-path.sh` | Budget maximal par fiche injectée avec `--with-docs`. |
 | `AI_CONTEXT_FOCUS` | vide | `pre-turn-reminder.sh` | Limite l'inventaire du reminder à un scope et ses voisins, équivalent à `--focus=<scope>`. |
 | `AI_CONTEXT_INJECT_FEATURE_DOCS` | `1` | `features-for-path.sh` | Mettre à `0` pour désactiver l'injection des extraits de fiches, même avec un hook qui demande les docs. |
+| `AI_CONTEXT_INDEX_BATCH` | `1` | `build-feature-index.sh` | `0` : force le traitement fiche par fiche au lieu de la lecture groupée des frontmatters (yq présent). Sert aux tests d'équivalence ; la sortie est identique. |
 | `AI_CONTEXT_LOCK_DIR` | `/tmp/.ai-context-<uid>-index-lock` | `.ai/scripts/_lib.sh` | Override du répertoire de lock utilisé par `with_index_lock`. |
 | `AI_CONTEXT_REMINDER_SESSION_DEDUP` | `1` | `pre-turn-reminder.sh` | `1` (défaut) : le rappel par tour part en entier au premier tour de la session puis tous les `context.reminder_full_every` tours (10 par défaut), une ligne courte entre-temps ; `0` : texte complet à chaque tour. Vaut pour Claude et Codex (identité de session lue dans le JSON du hook). Surcharge `context.reminder_session_dedup`. |
 | `AI_CONTEXT_RELEVANCE_DISABLED` | `0` | `context-relevance-log.sh` | Mettre à `1` pour désactiver le logging de pertinence contexte. |

@@ -510,3 +510,21 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-11-22 — couverture incidente (`workflow/pre-turn-reminder`)
 
 `tests/unit/test-hook-index-bounded-refresh.sh`, cas 11 : `pt()` passe `AI_CONTEXT_REMINDER_SESSION_DEDUP=0`. Le cas appelle trois fois le rappel avec la même session et attend l'inventaire complet à chaque fois ; la dédup du rappel, désormais active par défaut, rendait la ligne courte dès le 2e appel (« ancien index attendu » en échec). Comportement de l'index inchangé.
+
+## 2026-11-22 — fin de tour sous 1 s : lecture groupée de l'index (option A)
+
+- Constat : la reconstruction lançait 546 programmes pour 89 fiches (un awk, un yq, deux jq, un basename, un dirname par fiche), 1,78 s ; c'était l'essentiel de la fin de tour avec index périmé.
+- Changement : `build-feature-index.sh` lit tous les frontmatters en un passage (un awk qui s'arrête au 2e `---`, un yq en mode fichier rattaché par `filename`, deux jq), bash garde défauts, contrôles et avertissements ; `feature_to_json` reste le repli par fiche ou global. Liste de la photographie « avant » réutilisée pour la lecture ; témoin écrit par un seul jq ; `find_feature_docs` (`_lib.sh`) préfiltre journaux et index dans `find`. Après : 36 programmes, 0,375 s sur 86 fiches.
+- Équivalence : tableau `features` (hors `generated_at`) et avertissements identiques à l'octet entre l'ancien script de main et le nouveau, et entre lecture groupée et `AI_CONTEXT_INDEX_BATCH=0`, sous bash 5 et bash 3.2 : maillage d'ai_context (86 fiches), copie en lecture seule du maillage de bob-cadrage (178 fiches), mesh piégé avec et sans yq. Test durable : `tests/unit/test-build-feature-index-batch.sh`.
+- Mesure (`stop-sequence.sh` complet, 20 essais par cas, worktrees jetables commités pour que git ne voie aucun delta ; index périmé obtenu en datant une fiche dans le futur, date d'origine restaurée ensuite) :
+
+| Maillage | Index | Avant (médiane / p95) | Après (médiane / p95) |
+| --- | --- | --- | --- |
+| ai_context, 86 fiches | à jour | 0,391 / 0,418 s | 0,390 / 0,407 s |
+| ai_context, 86 fiches | périmé | 2,100 / 2,131 s | 0,648 / 0,663 s |
+| copie bob-cadrage, 178 fiches | à jour | 0,337 / 0,346 s | 0,340 / 0,356 s |
+| copie bob-cadrage, 178 fiches | périmé | 3,838 / 3,901 s | 0,785 / 0,796 s |
+
+- Décision : option B (cache par fiche) non engagée, la cible « fin de tour < 1 s au 95e percentile » est tenue sur le maillage le plus lourd. Mesure intermédiaire utile : la lecture groupée seule laissait 1,13 s sur 178 fiches ; l'arrêt de l'awk au frontmatter (le corps des fiches de bob-cadrage est long) et la liste réutilisée ont fait passer sous la seconde.
+- Piège de mesure : une copie de maillage non commitée fausse la fin de tour (le contrôle examine tout le delta git : 7,4 s même index à jour).
+- Relecture croisée Codex (`review/2026-11-22-97c8c91e.md`) : go avec réserves, aucun défaut de code ; réserve = tests non rejouables dans son bac à sable. Rejoués ici : `UNIT_TESTS: ok total=102 passed=102 failed=0` ; `tests/smoke-test.sh` PASS (206 vérifications) une fois `AI_CONTEXT_DEBATE_COCKPIT` retirée de l'environnement. Avec la variable du poste, le cas « aic.sh dev ne déclare pas le cockpit non configuré » échoue : défaut d'isolement du smoke-test déjà présent sur main, hors de ce lot.

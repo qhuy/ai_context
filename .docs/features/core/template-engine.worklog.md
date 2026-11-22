@@ -555,3 +555,7 @@
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `docs/variables.md` : défauts de `AI_CONTEXT_REMINDER_SESSION_DEDUP` (`1`) et `context.reminder_session_dedup` (`true`) mis à jour ; aucune question Copier ni exclusion modifiée. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — lecture groupée de l'index (surface traversée)
+
+- `docs/variables.md` : ligne `AI_CONTEXT_INDEX_BATCH` ajoutée (variable de test de `build-feature-index.sh`) ; aucune question Copier ni exclusion modifiée. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.

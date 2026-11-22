@@ -31,3 +31,7 @@
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `docs/variables.md` : seules les lignes de la dédup du rappel changent ; aucune variable de trailers touchée. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-22 — lecture groupée de l'index (surface traversée)
+
+- `docs/variables.md` : seule la ligne `AI_CONTEXT_INDEX_BATCH` est ajoutée ; aucune variable de trailers touchée. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.

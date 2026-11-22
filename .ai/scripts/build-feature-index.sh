@@ -39,6 +39,28 @@ if command -v yq >/dev/null 2>&1; then
 fi
 log_debug "yq v4 disponible : $has_yq"
 
+# Projection yq du frontmatter : la même chaîne sert au traitement par fiche et à la
+# lecture groupée, pour que les deux chemins lisent exactement les mêmes champs.
+yq_projection='{
+      "id": (.id // ""),
+      "scope": (.scope // ""),
+      "title": (.title // ""),
+      "status": (.status // ""),
+      "type": (.type // ""),
+      "phase": (.progress.phase // ""),
+      "step": (.progress.step // ""),
+      "resume_hint": (.progress.resume_hint // ""),
+      "updated": (.progress.updated // ""),
+      "touches": (.touches // []),
+      "touches_shared": (.touches_shared // []),
+      "depends_on": (.depends_on // []),
+      "keywords": (.keywords // []),
+      "capabilities": (.capabilities // []),
+      "product": (.product // {}),
+      "external_refs": (.external_refs // {}),
+      "blockers": (.progress.blockers // [])
+    }'
+
 # Extrait le frontmatter YAML (entre la 1ère et la 2ème ligne ---)
 extract_frontmatter() {
   awk '/^---$/{c++; next} c==1' "$1"
@@ -157,8 +179,9 @@ extract_product_portfolio_scalar_awk() {
 feature_to_json() {
   local file="$1"
   local rel="${file#"$repo_root/"}"
-  local folder_scope
-  folder_scope=$(basename "$(dirname "$file")")
+  # Expansions de paramètres plutôt que basename/dirname : deux programmes de moins par fiche.
+  local folder_scope="${file%/*}"
+  folder_scope="${folder_scope##*/}"
 
   local id scope status type touches_json touches_shared_json deps_json external_refs_json
   local title="" keywords_json="[]" capabilities_json="[]"
@@ -175,25 +198,7 @@ feature_to_json() {
     # YAML : une fiche malformée est ignorée (warn + return 1) plutôt que de
     # faire planter tout l'index — et en cascade tous les hooks qui l'appellent.
     local combined
-    if ! combined=$(printf '%s' "$fm" | yq -o=json -I=0 '{
-        "id": (.id // ""),
-        "scope": (.scope // ""),
-        "title": (.title // ""),
-        "status": (.status // ""),
-        "type": (.type // ""),
-        "phase": (.progress.phase // ""),
-        "step": (.progress.step // ""),
-        "resume_hint": (.progress.resume_hint // ""),
-        "updated": (.progress.updated // ""),
-        "touches": (.touches // []),
-        "touches_shared": (.touches_shared // []),
-        "depends_on": (.depends_on // []),
-        "keywords": (.keywords // []),
-        "capabilities": (.capabilities // []),
-        "product": (.product // {}),
-        "external_refs": (.external_refs // {}),
-        "blockers": (.progress.blockers // [])
-      }' 2>/dev/null); then
+    if ! combined=$(printf '%s' "$fm" | yq -o=json -I=0 "$yq_projection" 2>/dev/null); then
       echo "⚠️  build-feature-index : frontmatter YAML illisible, fiche ignorée : $rel" >&2
       return 1
     fi
@@ -363,7 +368,10 @@ feature_to_json() {
     fi
   fi
 
-  [[ -z "$id" ]] && id=$(basename "$file" .md)
+  if [[ -z "$id" ]]; then
+    id="${file##*/}"
+    [[ "$id" == ".md" ]] || id="${id%.md}"
+  fi
   [[ -z "$scope" ]] && scope="$folder_scope"
   [[ -z "$status" ]] && status="?"
 
@@ -415,23 +423,195 @@ feature_to_json() {
     }'
 }
 
+# ─── Lecture groupée des fiches (yq présent) ───
+# Le traitement par fiche lance environ six programmes par fiche (awk, yq, deux jq,
+# basename, dirname) : 1,8 s pour 89 fiches, mesuré le 2026-11-22. La lecture
+# groupée en lance un nombre fixe pour tout le mesh : un awk, un yq, deux jq.
+# Contrat : features[] et messages d'avertissement identiques au traitement par
+# fiche (feature_to_json), qui reste le repli :
+#   - par fiche : frontmatter sans ligne de contenu ou illisible, plusieurs
+#     documents YAML, champ texte (id, scope, status, type, title, progress.*)
+#     qui n'est pas une chaîne ou qui contient un séparateur 0x1e ou 0x00 ;
+#   - pour tout le mesh : échec de yq (un frontmatter YAML illisible suffit) ou
+#     de jq ; les avertissements déjà calculés sont alors jetés, jamais doublés.
+# AI_CONTEXT_INDEX_BATCH=0 force le traitement par fiche (tests d'équivalence).
+# Remplit batch_entries[] et batch_count ; code non nul = repli global.
+batch_tmp=""
+batch_entries=()
+batch_count=0
+batch_feature_entries() {
+  local -a sorted=("$@")
+  local n=${#sorted[@]} i f rel name folder skipped yq_out="" stage1 stage2
+  local mark id scope status type kw entry k json sep
+  local -a skip_flag=() yml_files=() dec_args=() fb_entry=() fb_set=() ok_entry=() ok_set=()
+  sep=$(printf '\036')
+  batch_entries=()
+  batch_count=0
+  batch_tmp=$(mktemp -d "${TMPDIR:-/tmp}/aic-feature-index.batch.XXXXXX") || return 1
+
+  # 1. Frontmatters : même règle qu'extract_frontmatter (lignes entre le 1er et le
+  #    2e `---`), retours ligne finaux retirés comme le fait $(...) dans
+  #    feature_to_json. Sortie : indices des fiches renvoyées au traitement par fiche.
+  skipped=$(printf '%s\n' "${sorted[@]}" | awk -v dir="$batch_tmp" '
+    {
+      f = $0; c = 0; buf = ""; content = 0
+      while ((r = (getline line < f)) > 0) {
+        # Après le 2e `---`, plus aucune ligne ne compte : inutile de lire le corps.
+        if (line ~ /^---$/) { if (++c >= 2) break; continue }
+        if (c == 1) { buf = buf line "\n"; if (line ~ /^[^#[:space:]]/) content = 1 }
+      }
+      close(f)
+      if (r < 0 || !content) { print NR - 1; next }
+      sub(/\n+$/, "", buf)
+      out = dir "/" (NR - 1) ".yml"
+      printf "%s", buf > out
+      close(out)
+    }') || return 1
+  for i in $skipped; do skip_flag[i]=1; done
+  for ((i = 0; i < n; i++)); do
+    [[ -n "${skip_flag[i]:-}" ]] || yml_files+=("$batch_tmp/$i.yml")
+  done
+
+  # 2. Un seul yq, même projection que feature_to_json, chaque document marqué
+  #    par son fichier et son rang dans le fichier.
+  if [[ ${#yml_files[@]} -gt 0 ]]; then
+    yq_out=$(yq -o=json -I=0 "(filename) as \$aic_f | (documentIndex) as \$aic_d | $yq_projection | . + {\"__aic_f\": \$aic_f, \"__aic_d\": \$aic_d}" "${yml_files[@]}" 2>/dev/null) || return 1
+  fi
+
+  # 3. Un jq : pour chaque fiche, B + id, scope, status, type, validité de keywords,
+  #    ou F (repli par fiche). Six champs terminés par 0x1e par fiche.
+  stage1=$(printf '%s\n' "$yq_out" | jq -nj --argjson n "$n" '
+    def key: .__aic_f | split("/") | last | rtrimstr(".yml");
+    (reduce inputs as $x ({}; .[$x | key] += [$x])) as $by
+    | range(0; $n) as $i
+    | ($by[$i | tostring] // []) as $docs
+    | if ($docs | length) == 1 and $docs[0].__aic_d == 0
+         and ([$docs[0] | .id, .scope, .status, .type, .title, .phase, .step, .resume_hint, .updated]
+              | all(type == "string" and (test("[\u001e\u0000]") | not)))
+      then $docs[0]
+        | "B", "\u001e", .id, "\u001e", .scope, "\u001e", .status, "\u001e", .type, "\u001e",
+          (if ((.keywords | type) == "array"
+               and all(.keywords[]; if type == "string" then length > 0 else false end))
+           then "1" else "0" end), "\u001e"
+      else "F\u001e\u001e\u001e\u001e\u001e\u001e"
+      end
+  ') || return 1
+
+  # 4. Défauts, contrôles et avertissements : même code et même ordre que
+  #    feature_to_json. Les avertissements sont gardés jusqu'au succès complet.
+  : > "$batch_tmp/err"
+  for ((i = 0; i < n; i++)); do
+    IFS= read -r -d "$sep" mark || return 1
+    IFS= read -r -d "$sep" id || return 1
+    IFS= read -r -d "$sep" scope || return 1
+    IFS= read -r -d "$sep" status || return 1
+    IFS= read -r -d "$sep" type || return 1
+    IFS= read -r -d "$sep" kw || return 1
+    f="${sorted[i]}"
+    if [[ "$mark" != "B" ]]; then
+      if entry="$(feature_to_json "$f" 2>>"$batch_tmp/err")"; then
+        fb_entry[i]="$entry"; fb_set[i]=1
+        batch_count=$((batch_count + 1))
+      fi
+      continue
+    fi
+    rel="${f#"$repo_root/"}"
+    if [[ "$kw" != "1" ]]; then
+      echo "⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : $rel" >> "$batch_tmp/err"
+    fi
+    folder="${f%/*}"; folder="${folder##*/}"
+    if [[ -z "$id" ]]; then
+      name="${f##*/}"
+      [[ "$name" == ".md" ]] || name="${name%.md}"
+      id="$name"
+    fi
+    [[ -z "$scope" ]] && scope="$folder"
+    [[ -z "$status" ]] && status="?"
+    # Une fiche exclue compte comme dans le traitement par fiche (entrée vide).
+    batch_count=$((batch_count + 1))
+    if [[ ! "$id" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+      echo "⚠️  $rel : id='$id' invalide, fiche exclue de l'index" >> "$batch_tmp/err"
+      continue
+    fi
+    if [[ ! "$scope" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+      echo "⚠️  $rel : scope='$scope' invalide, fiche exclue de l'index" >> "$batch_tmp/err"
+      continue
+    fi
+    if [[ "$status" != "?" ]] && ! is_valid_status "$status"; then
+      echo "⚠️  $rel : status='$status' hors enum ($STATUS_ENUM)" >> "$batch_tmp/err"
+    fi
+    [[ -z "$type" ]] && type="feature"
+    dec_args+=("$i" "$id" "$scope" "$status" "$type" "$rel")
+  done <<< "$stage1"
+
+  # 5. Un jq assemble les entrées retenues, champs et ordre des clés de feature_to_json.
+  if [[ ${#dec_args[@]} -gt 0 ]]; then
+    stage2=$(printf '%s\n' "$yq_out" | jq -nrc '
+      def key: .__aic_f | split("/") | last | rtrimstr(".yml");
+      (reduce inputs as $x ({}; .[$x | key] = $x)) as $by
+      | $ARGS.positional as $a
+      | range(0; $a | length; 6) as $k
+      | $by[$a[$k]] as $d
+      | $a[$k] + "\t" + ({
+          id: $a[$k + 1], scope: $a[$k + 2], title: $d.title, status: $a[$k + 3],
+          type: $a[$k + 4], path: $a[$k + 5],
+          touches: $d.touches, touches_shared: $d.touches_shared, depends_on: $d.depends_on,
+          keywords: ($d | if ((.keywords | type) == "array"
+                              and all(.keywords[]; if type == "string" then length > 0 else false end))
+                          then .keywords
+                          elif (.keywords | type) == "array"
+                          then [ .keywords[] | select(type == "string") | select(length > 0) ]
+                          else [] end),
+          capabilities: $d.capabilities,
+          product: $d.product, external_refs: $d.external_refs,
+          progress: {
+            phase: $d.phase, step: $d.step, blockers: $d.blockers,
+            resume_hint: $d.resume_hint, updated: $d.updated
+          }
+        } | tojson)
+    ' --args "${dec_args[@]}") || return 1
+    while IFS=$'\t' read -r k json; do
+      [[ -n "$k" ]] || continue
+      ok_entry[k]="$json"; ok_set[k]=1
+    done <<< "$stage2"
+  fi
+
+  for ((i = 0; i < n; i++)); do
+    if [[ -n "${fb_set[i]:-}" ]]; then
+      batch_entries+=("${fb_entry[i]}")
+    elif [[ -n "${ok_set[i]:-}" ]]; then
+      batch_entries+=("${ok_entry[i]}")
+    fi
+  done
+  [[ -s "$batch_tmp/err" ]] && cat "$batch_tmp/err" >&2
+  return 0
+}
+
+cleanup_batch_tmp() { [[ -n "${batch_tmp:-}" && -d "${batch_tmp:-}" ]] && rm -rf "$batch_tmp"; batch_tmp=""; return 0; }
+
 # ─── Construction cohérente de l'index ───
 # Un snapshot porte chemins + checksum POSIX de chaque fiche. Le scan n'est
 # publié que si le même état est observé avant et après lecture ; sinon il est
 # intégralement recommencé. Trois tentatives bornent un mesh continuellement
 # modifié sans jamais publier un mélange silencieux.
-mesh_snapshot() {
+# La liste triée est dressée dans le shell courant (snapshot_files) puis relue par
+# mesh_snapshot, appelé dans $(...) : la même liste sert ensuite à la lecture des
+# fiches, sans second parcours du mesh (un parcours coûte ~0,05 s sur 178 fiches).
+snapshot_files=()
+mesh_list_files() {
   local file_path
-  local -a snap_files=()
+  snapshot_files=()
   while IFS= read -r file_path; do
     [[ -f "$file_path" ]] || return 1
-    snap_files+=("$file_path")
+    snapshot_files+=("$file_path")
   done < <(
     while IFS= read -r -d '' file_path; do
       printf '%s\n' "$file_path"
     done < <(find_feature_docs "$features_dir") | LC_ALL=C sort
   )
-  [[ ${#snap_files[@]} -gt 0 ]] || return 0
+}
+mesh_snapshot() {
+  [[ ${#snapshot_files[@]} -gt 0 ]] || return 0
   # Un seul `cksum` pour tout le mesh (au lieu d'un fork par fiche, soit
   # ~600 forks par build sur 300 fiches). Sortie « crc taille chemin » ; le
   # checksum « crc taille » est replacé avant le chemin : l'extraction du
@@ -442,7 +622,7 @@ mesh_snapshot() {
   # disparu, droit manquant) doit invalider le snapshot, pas produire un
   # snapshot partiel identique avant et après.
   local raw_sums
-  raw_sums=$(printf '%s\0' "${snap_files[@]}" | xargs -0 cksum) || return 1
+  raw_sums=$(printf '%s\0' "${snapshot_files[@]}" | xargs -0 cksum) || return 1
   printf '%s\n' "$raw_sums" | awk -v root="$repo_root/" '
     {
       crc = $1; size = $2
@@ -464,7 +644,7 @@ count=0
 # arrivé à son délai, Ctrl-C) : sans cela un `.feature-index.checked.XXXXXX` orphelin
 # reste dans .ai/ et fait échouer check-dogfood-drift (extra-runtime). Après le `mv`
 # final, witness_tmp est vidé : le trap ne touche jamais au témoin canonique.
-cleanup_witness_tmp() { [[ -n "${witness_tmp:-}" && -f "${witness_tmp:-}" ]] && rm -f "$witness_tmp"; return 0; }
+cleanup_witness_tmp() { [[ -n "${witness_tmp:-}" && -f "${witness_tmp:-}" ]] && rm -f "$witness_tmp"; cleanup_batch_tmp; return 0; }
 # Un gestionnaire de signal qui se contente de « retourner » laisse bash REPRENDRE le
 # script après le signal : le build continuerait et publierait après que l'appelant
 # le croit arrêté. Les signaux nettoient puis terminent avec leur statut conventionnel
@@ -486,33 +666,46 @@ while [[ $attempt -le $max_attempts ]]; do
     witness_tmp=$(mktemp "${TMPDIR:-/tmp}/aic-feature-index.checked.XXXXXX")
   fi
 
-  before_state="$(mesh_snapshot)" || before_state="__snapshot_error_before__"
+  before_state="__snapshot_error_before__"
+  if mesh_list_files; then
+    before_state="$(mesh_snapshot)" || before_state="__snapshot_error_before__"
+  fi
   if [[ "$before_state" != __snapshot_error_* ]]; then
     printf '%s\n' "$before_state" \
       | awk 'index($0, "\t") { sub(/^[^\t]*\t/, ""); print }' \
-      | jq -R . | jq -s . > "$witness_tmp"
+      | jq -Rn '[inputs]' > "$witness_tmp"
   fi
   features_json="[]"
   count=0
-  files=()
   entries=()
 
   if [[ -d "$features_dir" ]]; then
-    # find -print0 pour supporter les noms avec espaces/caractères spéciaux.
-    while IFS= read -r -d '' f; do
-      files+=("$f")
-    done < <(find_feature_docs "$features_dir")
-
-    # Ordre contractuel stable. Les retours ligne dans les noms restent hors
-    # contrat, comme pour l'index historique.
-    if [[ ${#files[@]} -gt 0 ]]; then
-      while IFS= read -r f; do
-        # Isolation par fiche : une fiche illisible est ignorée dans features[].
-        if entry="$(feature_to_json "$f")"; then
-          entries+=("$entry")
-          count=$((count + 1))
+    # Liste de la photographie « avant » : find -print0 (espaces et caractères
+    # spéciaux), ordre contractuel stable `LC_ALL=C sort`. Si elle est incomplète
+    # (fiche disparue), la tentative est de toute façon rejouée. Les retours ligne
+    # dans les noms restent hors contrat, comme pour l'index historique.
+    if [[ ${#snapshot_files[@]} -gt 0 ]]; then
+      sorted_files=("${snapshot_files[@]}")
+      if [[ $has_yq -eq 1 && "${AI_CONTEXT_INDEX_BATCH:-1}" != "0" ]] \
+        && batch_feature_entries "${sorted_files[@]}"; then
+        entries=()
+        if [[ ${#batch_entries[@]} -gt 0 ]]; then
+          entries=("${batch_entries[@]}")
         fi
-      done < <(printf '%s\n' "${files[@]}" | LC_ALL=C sort)
+        count=$batch_count
+        log_debug "lecture groupée : $count fiche(s)"
+      else
+        [[ $has_yq -eq 1 && "${AI_CONTEXT_INDEX_BATCH:-1}" != "0" ]] \
+          && log_debug "lecture groupée en échec : traitement par fiche"
+        for f in "${sorted_files[@]}"; do
+          # Isolation par fiche : une fiche illisible est ignorée dans features[].
+          if entry="$(feature_to_json "$f")"; then
+            entries+=("$entry")
+            count=$((count + 1))
+          fi
+        done
+      fi
+      cleanup_batch_tmp
     fi
 
     if [[ ${#entries[@]} -gt 0 ]]; then
@@ -524,7 +717,10 @@ while [[ $attempt -le $max_attempts ]]; do
   if [[ $attempt -eq 1 && -n "${AI_CONTEXT_INDEX_BUILD_TEST_DELAY:-}" ]]; then
     sleep "$AI_CONTEXT_INDEX_BUILD_TEST_DELAY"
   fi
-  after_state="$(mesh_snapshot)" || after_state="__snapshot_error_after__"
+  after_state="__snapshot_error_after__"
+  if mesh_list_files; then
+    after_state="$(mesh_snapshot)" || after_state="__snapshot_error_after__"
+  fi
 
   if [[ "$before_state" == "$after_state" && "$before_state" != __snapshot_error_* ]]; then
     stable=1
