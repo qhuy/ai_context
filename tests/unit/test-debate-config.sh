@@ -11,8 +11,9 @@
 #   - tables de candidats par niveau et conversion modèle/effort en arguments ;
 #   - nudge du reminder : une ligne même sans cockpit, robuste
 #     sans VCS ni stdin ;
-#   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version` ;
-#   - aucun chemin /Users/ dans les fichiers livrés par le template.
+#   - route `aic.sh dev` : lecture seule, code 0, ne lance que `contract-version`.
+# L'absence de chemin personnel dans le template est garantie pour tout le dépôt
+# par .ai/scripts/check-text-hygiene.sh (quality/ci-guard).
 
 set -euo pipefail
 # Isolation : une variable du cockpit définie sur le poste primerait sur la configuration des cas de test.
@@ -57,7 +58,7 @@ lacks() {
 }
 
 # ─── 1. project_config_scalar et debate_max_turns ───
-echo "[1/5] lecture de la configuration"
+echo "[1/4] lecture de la configuration"
 fx="$tmp/cfg"
 mkdir -p "$fx/.ai/project"
 cat > "$fx/.ai/config.yml" <<'YAML'
@@ -195,7 +196,7 @@ check "configuration mono-fournisseur" "claude|sonnet|medium" \
   "$(. "$source_root/.ai/scripts/_lib.sh"; debate_review_candidates standard "$tmp/candidates")"
 
 # ─── 2. nudge du reminder ───
-echo "[2/5] nudge du reminder"
+echo "[2/4] nudge du reminder"
 rm="$tmp/reminder"
 mkdir -p "$rm/.ai/scripts" "$rm/.docs/features/back" "$rm/.ai/project"
 for script in _lib.sh build-feature-index.sh pre-turn-reminder.sh; do
@@ -246,7 +247,7 @@ MD
 ) || fail_mark
 
 # ─── 3. route aic.sh dev ───
-echo "[3/5] route aic.sh dev"
+echo "[3/4] route aic.sh dev"
 dv="$tmp/dev"
 mkdir -p "$dv/.ai/scripts" "$dv/.ai/project" "$tmp/cockpit/bin"
 for script in _lib.sh _vcs.sh aic.sh check-baseline-regression.sh; do
@@ -362,7 +363,7 @@ help_out="$(cd "$dv" && bash .ai/scripts/aic.sh --help)"
 contains "aide : route dev listée" "  dev          préconditions" "$help_out"
 
 # ─── 4. motif de secrets de la procédure ───
-echo "[4/5] motif de secrets du diff (dev-annexe.md)"
+echo "[4/4] motif de secrets du diff (dev-annexe.md)"
 secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev-annexe.md" | head -1)"
 if [[ -z "$secret_re" ]]; then
   echo "  ✗ SECRET_RE introuvable dans .ai/workflows/dev-annexe.md"; fail_mark
@@ -387,19 +388,6 @@ else
   hit "ligne de contexte (transmise avec le diff)" ' password: hunter2'
   hit "sortie de gate jointe au contexte" 'BASELINE: ok cmd=deploy --token=abc123secret'
 fi
-
-# ─── 5. aucun chemin local dans le template ───
-echo "[5/5] pas de chemin /Users/ dans les fichiers livrés"
-leaks=""
-for f in template/.ai/workflows/dev.md.jinja template/.ai/workflows/dev-annexe.md.jinja \
-         template/.ai/scripts/aic-dev-probe.sh.jinja template/.ai/scripts/aic-dev-debate-loop.sh.jinja \
-         template/.ai/scripts/aic-dev-export-evidence.sh.jinja template/.ai/scripts/aic.sh.jinja \
-         template/.ai/scripts/_lib.sh.jinja template/.ai/scripts/pre-turn-reminder.sh.jinja \
-         template/.ai/agent/initiative-contract.md.jinja \
-         template/.claude/skills/aic-dev/SKILL.md.jinja template/.agents/skills/aic-dev/SKILL.md.jinja; do
-  if grep -q '/Users/' "$source_root/$f" 2>/dev/null; then leaks="$leaks $f"; fi
-done
-check "aucun /Users/ dans les fichiers du template" "" "$leaks"
 
 echo
 fails="$(wc -l < "$failures" | tr -d '[:space:]')"
