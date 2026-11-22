@@ -381,3 +381,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 
 - `docs/variables.md` : ligne `AI_CONTEXT_INDEX_BATCH` ajoutée ; aucun effet sur aic-dev. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.
 - `CHANGELOG.md` : entrée « Performance » sous [Unreleased] pour la lecture groupée de l'index ; aucun effet sur aic-dev.
+
+## 2026-11-22 — retrait de la section 5 de `test-debate-config.sh`
+
+La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait doublon avec `check-text-hygiene.sh` (`quality/ci-guard`), qui lit tous les fichiers suivis, `.jinja` compris, et refuse `/Users/<nom>/` comme `/home/<nom>/` en CI et dans la suite locale. Différence assumée : une mention neutre comme `/Users/...` ou la racine seule n'est plus refusée, seul un vrai chemin personnel l'est. Le test passe de cinq à quatre sections ; le contrat de cette fiche est inchangé.
