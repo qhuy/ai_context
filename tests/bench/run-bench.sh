@@ -468,7 +468,7 @@ if [[ "$mode" == "self-check" ]]; then
   total=$(( n_repos * ${#tasks[@]} * 2 * BENCH_N ))
   echo "  matrice : ${n_repos} repo(s) × ${#tasks[@]} tâche(s) × 2 conditions × N=${BENCH_N} = ${total} runs"
   parser_probe="$(mktemp)"
-  printf "noise\ntokens used\n46 684\n" > "$parser_probe"
+  printf "noise\ntokens used\n46\342\200\257684\n" > "$parser_probe"
   [[ "$(extract_tokens_used "$parser_probe")" == "46684" ]] && ok "parseur tokens" || ko "parseur tokens"
   printf "tokens used\n1\nnoise\ntokens used\n46,684\n" > "$parser_probe"
   [[ "$(extract_tokens_used "$parser_probe")" == "46684" ]] && ok "parseur tokens dernier bloc" || ko "parseur tokens dernier bloc"

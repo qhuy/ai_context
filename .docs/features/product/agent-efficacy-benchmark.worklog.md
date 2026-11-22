@@ -423,3 +423,7 @@
 - Revue Codex de l'intégration (blocked) : trois points bloquants de protocole (manifeste des conditions, algorithme de dimensionnement, rôle de C2) ; non traités, campagne non financée. Le document est intégré comme **brouillon non validé**, ces points inscrits en tête comme préalables à tout lancement ; `progress.updated` au 2026-10-18.
 - Revue 2 de l'intégration (blocked) : les trois préalables doivent figurer dans la fiche, pas seulement dans le document ; reportés dans `progress.blockers`, le résumé de reprise et la Validation.
 - Revue 3 de l'intégration (go avec réserves, `2026-10-18-1cef241a`) : réserves connues du brouillon, à lever avec les trois préalables : la ligne sur l'appariement (vers la ligne 126) doit parler du couple tâche-dépôt après agrégation des répétitions ; « trois conditions » doit devenir « quatre conditions expérimentales », la référence N à part.
+
+## 2026-11-22 — couverture incidente (`quality/ci-guard`)
+
+`tests/bench/run-bench.sh:471` : la sonde du parseur de jetons contenait une espace fine insécable (U+202F) écrite en clair, que le nouveau contrôle `check-text-hygiene.sh` refuse. Elle est désormais produite par les échappes octales `\342\200\257` du `printf` : mêmes octets, même cas testé ; `bash tests/bench/run-bench.sh --self-check` garde « parseur tokens » vert. Contrat de cette fiche inchangé.

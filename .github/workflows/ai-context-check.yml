@@ -15,6 +15,22 @@ on:
       - 'copier.yml'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
+      # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une
+      # fuite de chemin personnel ou un caractère invisible ajouté seulement au
+      # gabarit, à la doc ou aux skills ne déclencherait pas la CI.
+      # test-check-text-hygiene.sh vérifie que chaque racine suivie est listée.
+      - '.docs/**'
+      - 'template/**'
+      - 'docs/**'
+      - 'examples/**'
+      - '.claude/**'
+      - '.agents/**'
+      - '.codex/**'
+      - '.githooks/**'
+      - '.github/**'
+      - '*.md'
+      - '.gitignore'
+      - 'LICENSE'
   pull_request:
     paths:
       - '.ai/**'
@@ -29,6 +45,22 @@ on:
       - 'copier.yml'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
+      # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une
+      # fuite de chemin personnel ou un caractère invisible ajouté seulement au
+      # gabarit, à la doc ou aux skills ne déclencherait pas la CI.
+      # test-check-text-hygiene.sh vérifie que chaque racine suivie est listée.
+      - '.docs/**'
+      - 'template/**'
+      - 'docs/**'
+      - 'examples/**'
+      - '.claude/**'
+      - '.agents/**'
+      - '.codex/**'
+      - '.githooks/**'
+      - '.github/**'
+      - '*.md'
+      - '.gitignore'
+      - 'LICENSE'
 
 jobs:
   check:
@@ -106,6 +138,12 @@ jobs:
             done < <(find tests -type f -name "*.sh" -print)
           fi
           shellcheck -S error "${files[@]}"
+
+      # Caractères invisibles ou trompeurs et chemins personnels dans tous les
+      # fichiers suivis (.jinja compris) : dépôt public. Source-only, non mirroré
+      # dans le gabarit (un consommateur garde ses propres règles).
+      - name: check-text-hygiene (caractères invisibles, chemins personnels)
+        run: bash .ai/scripts/check-text-hygiene.sh
 
       # Exécute toute la suite tests/unit/*.sh en parallèle (glob = pas de liste
       # manuelle à maintenir, tout nouveau test est couvert automatiquement ; une
