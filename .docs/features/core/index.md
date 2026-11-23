@@ -6,11 +6,12 @@ Fiches canoniques de ce scope.
 
 - [Chemin de collapse — AGENTS.md auto-suffisant, indirection .ai/index.md optionnelle](agents-md-native-collapse-path.md) — `agents-md-native-collapse-path` · `done` · `feature`
 - [Shims dérivés d'AGENTS.md (base canonique + imports)](agents-md-shim-canonical.md) — `agents-md-shim-canonical` · `done` · `feature`
-- [Revue par l'IA adverse avec repli](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `done` · `feature`
+- [Revue adverse croisée ou en contexte neuf](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `active` · `feature`
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
+- [Reconstruire l'index des fiches hors d'un hook à délai court (capacité aic-shell)](aic-shell-detached-index-refresh.md) — `aic-shell-detached-index-refresh` · `done` · `contract`
 - [Lire un scalaire du frontmatter d'une fiche (capacité aic-shell)](aic-shell-frontmatter-scalar.md) — `aic-shell-frontmatter-scalar` · `done` · `contract`
 - [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `active` · `contract`
-- [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `done` · `feature`
+- [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `active` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
 - [Synchronisation dogfooding du runtime ai_context](dogfood-runtime-sync.md) — `dogfood-runtime-sync` · `done` · `feature`
 - [Cache JSON déterministe du feature mesh](feature-index-cache.md) — `feature-index-cache` · `done` · `feature`

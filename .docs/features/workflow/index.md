@@ -4,8 +4,8 @@
 
 Fiches canoniques de ce scope.
 
-- [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
+- [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
 - [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`
 - [Parcours guidé post-scaffold (aic init)](aic-init.md) — `aic-init` · `done` · `feature`
@@ -31,9 +31,10 @@ Fiches canoniques de ce scope.
 - [Injection contextuelle au début de chaque tour Claude/Codex](pre-turn-reminder.md) — `pre-turn-reminder` · `done` · `feature`
 - [Procédure project-guardrails — non-goals + glossaire métier pour orienter l'agent](project-guardrails.md) — `project-guardrails` · `done` · `feature`
 - [Skill aic-onboard — init/sync/migrate de l'overlay projet](project-overlay-onboarding.md) — `project-overlay-onboarding` · `done` · `feature`
+- [Lignes contractuelles requises dans les commits](required-commit-trailers.md) — `required-commit-trailers` · `done` · `feature`
 - [Reprise alignée sur la source du feature mesh](resume-index-freshness.md) — `resume-index-freshness` · `done` · `feature`
 - [Rendre le hook Stop idempotent sur tour sans édit structurel](stop-hook-idempotence.md) — `stop-hook-idempotence` · `done` · `feature`
-- [Forcer la fraîcheur documentaire en fin de tour (gate Stop)](stop-turn-doc-gate.md) — `stop-turn-doc-gate` · `done` · `feature`
+- [Forcer la fraîcheur documentaire en fin de tour (gate Stop)](stop-turn-doc-gate.md) — `stop-turn-doc-gate` · `active` · `feature`
 - [Contrat subagents multi-agent](subagent-contract.md) — `subagent-contract` · `active` · `feature`
 - [Réutilisation et emplacement canonique des capacités techniques](utility-capability-reuse.md) — `utility-capability-reuse` · `done` · `workflow`
 - [Isolation worktree des tâches d'agent concurrentes](worktree-isolation.md) — `worktree-isolation` · `done` · `feature`
