@@ -56,6 +56,7 @@ external_refs:
   audit: "docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md"
   audit_registry: ".docs/pilots/2026-10-17-ai-context-hermes.md"
   coverage_audit: "docs/benchmarks/reports/2026-10-17-functional-coverage-audit.md"
+  ablation_report: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
 doc:
   level: full
   requires:
@@ -67,13 +68,13 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "pilote de 48 cellules terminé et vérifié : 22 réussites sur 24 avec AI Context, 24 sur 24 sans ; audit de décision consigné"
+  step: "campagne de retrait mesh,rules (144 essais, 2026-11-23) terminée, diagnostic non probant (refus du fournisseur mal classé par le runner) : aucun écart de réussite détecté, coût en durée porté par le contenu des règles et la présence de la mémoire ; pilote de 48 cellules d'octobre consigné"
   blockers:
     - "benchmark de valeur propre : manifeste versionné des fichiers et sections de M0, M1 et P1 (M1 sans les procédures de P1, amorçage identique à M0)"
     - "benchmark de valeur propre : algorithme complet de dimensionnement et de décision (graine, unité rééchantillonnée, grille, égalités, échec, règle unique)"
     - "benchmark de valeur propre : rôle de C2 limité à F1 et F3 (168 cellules) ou hypothèse et critère explicites pour F2 et F4"
   resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé. Benchmark de valeur propre : cadrage en brouillon non validé (docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md), protocole provisoire tant que les trois blocages ne sont pas levés ; lire d'abord la mesure des lignes Sources."
-  updated: 2026-10-18
+  updated: 2026-11-23
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -91,6 +92,15 @@ l’apprentissage. Ces exercices donnaient l'emplacement des faits : ils ne
 mesurent ni la découverte ni la mémoire de projet, et leurs deux échecs viennent
 des contrôles de fin de travail lancés hors livraison. Le succès de tâche reste
 la métrique principale ; la valeur propre reste à mesurer.
+
+La campagne de retrait du 23 novembre (mémoire et règles, 144 essais) est un
+diagnostic non probant : un refus du fournisseur, mal classé par le runner,
+l'invalide selon le protocole. Elle ne détecte aucun écart de réussite : tous
+les intervalles contiennent zéro, et seuls des écarts d'environ 21 à 29 points,
+selon le taux de référence, auraient pu se voir. Les autres échecs sont tous des dépassements de temps. Le coût est
+net en durée : le contenu des règles ajoute environ deux minutes par essai, la
+présence de la mémoire s'accompagne d'environ une minute, et aucun effet de son
+contenu sur la durée n'est détecté ([rapport](../../../docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md)).
 
 ## Objectif
 
@@ -258,6 +268,8 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - Reprend la piste P3 « Benchmarks publics » de `PROJECT_STATE.md` (roadmap), désormais priorisée.
 
 ## Historique / décisions
+
+- 2026-11-23 : première campagne réelle de retrait (`BENCH_ABLATE=mesh,rules`, 144 essais, `gpt-5.6-sol` en `medium`, mêmes exercices et lanceur qu'en octobre), **diagnostic non probant** : un essai refusé par le fournisseur (« Selected model is at capacity ») est une erreur d'infrastructure, que le runner a classée `agent_error` ; la règle des garde-fous du protocole invalide donc le run. Réussite : `with` 21/24, `placebo-mesh` 22/24, `minus-mesh` 22/24, `placebo-rules` 23/24, `minus-rules` 24/24, `without` 24/24 ; aucun écart détecté. Durée : contenu des règles +124 s, présence de la mémoire +67 s, contenu de la mémoire −3 s (intervalle −29 à +22, aucun effet détecté). Rapport : `docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md`.
 
 - 2026-11-23 : changement de protocole, la condition `without` retire aussi les déclarations de hooks (clé `hooks` de `.claude/settings.json` et `.codex/hooks.json`, comme `minus-hooks`) et passe par le contrôle du câblage. Motif : sans `.ai/`, ces hooks appelaient des scripts absents et la copie nue mesurait une panne au lieu d'une absence. Les campagnes publiées avant cette date gardaient ces déclarations ; leur effet sur les scores n'est pas mesuré. Écart connu restant : le style de sortie (`outputStyle`, `.claude/output-styles/`) reste dans `without`.
 
