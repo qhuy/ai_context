@@ -90,11 +90,17 @@ et un IC approximatif Newcombe pour le Δ `with` - `without`.
 Le champ `failure_kind` distingue `task_fail`, `timeout`, `agent_error`,
 `agent_infra_error` et `task_invalid` (check exit 3 : fixture ou vérité terrain invalide ; par exemple
 une fuite hors mesh dans la tâche historique 0005 — la cellule ne prouve rien
-et le run sort en non-zéro). Une erreur infra agent (quota, auth, provider) invalide le
+et le run sort en non-zéro). Une erreur infra agent (quota, auth, saturation du modèle,
+provider) invalide le
 run comme preuve benchmark ; le runner publie les artefacts de diagnostic puis
 sort en non-zéro. La classification `agent_infra_error` requiert une commande
 agent sortie non-zéro : un contenu de repo qui mentionne du rate limiting ne doit
-pas invalider un run agent réussi.
+pas invalider un run agent réussi. La saturation du fournisseur n'est reconnue que sur
+des messages cités par une source (Codex `Selected model is at capacity`, OpenAI
+`server_is_overloaded` / `model is temporarily overloaded`, Anthropic `overloaded_error`
+/ `API is temporarily overloaded`) : ni « capacity », ni « overloaded », ni « high
+demand », ni les codes 503 ou 529 seuls, car le journal
+d'erreur recopie la consigne et le contenu du dépôt.
 
 `prepare_timeout`, `prepare_error`, `check_timeout` et `input_mismatch` invalident
 également la campagne. Le budget `BENCH_TIMEOUT_SECONDS` est partagé entre
@@ -125,7 +131,7 @@ Le runner :
   `BENCH_SOURCE_REPO`, `BENCH_WORKDIR` ;
 - marque une cellule en échec si `$AGENT_CMD` épuise le temps restant de la cellule
   (`agent_exit=124`) ;
-- marque une erreur quota/auth/provider sur commande agent échouée comme
+- marque une erreur quota/auth/saturation/provider sur commande agent échouée comme
   `agent_infra_error`, sans la compter comme un échec métier exploitable ;
 - refuse les suppressions dangereuses avant de nettoyer les répertoires de run ;
 - agrège Markdown + TSV + JSONL ; conserve aussi les preuves partielles en cas

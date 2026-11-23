@@ -173,7 +173,8 @@ couche : 136 s, `reports/2026-10-17-ai-context-hermes-audit.md`).
   relatif au repo, afin d'éviter de versionner des chemins absolus locaux.
   Les logs sont des sorties brutes d'agent : les relire avant publication externe
   et ne jamais versionner un run qui contient un secret brut.
-  Un run contenant `failure_kind=agent_infra_error` (quota, auth, provider, etc.)
+  Un run contenant `failure_kind=agent_infra_error` (quota, auth, saturation du
+  modèle chez le fournisseur, provider, etc.)
   est invalide comme preuve benchmark, même si les artefacts restent utiles au diagnostic.
   Cette classification ne s'applique qu'à une commande agent sortie non-zéro ; un
   contenu de repo ou un warning dans un run agent réussi reste un échec de tâche

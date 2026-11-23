@@ -446,7 +446,27 @@ emit_success_delta_pair() {
 is_agent_infra_error() {
   local log="$1"
   [[ -f "$log" ]] || return 1
-  grep -Eiq "usage limit|purchase more credits|try again at|quota exceeded|too many requests|(^|[^[:digit:]])429([^[:digit:]]|$)|rate limit (exceeded|reached|hit)|rate-limited|rate limited|authentication failed|invalid api key|provider error|server error|service unavailable" "$log"
+  grep -Eiq "usage limit|purchase more credits|try again at|quota exceeded|too many requests|(^|[^[:digit:]])429([^[:digit:]]|$)|rate limit (exceeded|reached|hit)|rate-limited|rate limited|authentication failed|invalid api key|provider error|server error|service unavailable" "$log" \
+    || is_agent_capacity_error "$log"
+}
+
+# Saturation du fournisseur : refus emis avant tout travail de l'agent.
+# Chaque motif reprend un texte source, jamais un mot isole : le journal
+# d'erreur recopie la consigne et un depot de billetterie parle de capacite.
+# - "selected model is at capacity" : Codex CLI (ServerOverloaded,
+#   codex-rs/protocol/src/error.rs), observe le 2026-11-23 ;
+# - "flex capacity unavailable", "policy-restricted capacity" : autres
+#   variantes du meme fichier Codex ;
+# - "server_is_overloaded", "model is temporarily overloaded" : OpenAI, 503
+#   (guides/error-codes) ; "overloaded_error", "api is temporarily
+#   overloaded" : Anthropic, 529 (api/errors).
+# Ecartes : les codes 503 et 529 seuls, et "experiencing high demand" (texte
+# Codex d'une erreur serveur generique), qu'une consigne de billetterie peut
+# contenir mot pour mot.
+is_agent_capacity_error() {
+  local log="$1"
+  [[ -f "$log" ]] || return 1
+  grep -Eiq "selected model is at capacity|flex capacity unavailable|policy-restricted capacity|server_is_overloaded|(model|api) is temporarily overloaded|overloaded_error" "$log"
 }
 
 failure_kind_for() {
@@ -559,8 +579,30 @@ if [[ "$mode" == "self-check" ]]; then
   printf "ERROR: You've hit your usage limit. Visit https://chatgpt.com/codex/settings/usage to purchase more credits.\n" > "$parser_probe"
   is_agent_infra_error "$parser_probe" && ok "classification erreur infra agent" || ko "classification erreur infra agent"
   [[ "$(failure_kind_for 1 1 "$parser_probe")" == "agent_infra_error" ]] && ok "failure_kind infra agent" || ko "failure_kind infra agent"
+  printf "ERROR: Selected model is at capacity. Please try a different model.\nERROR: Selected model is at capacity. Please try a different model.\n" > "$parser_probe"
+  is_agent_infra_error "$parser_probe" && ok "classification saturation modèle (Codex)" || ko "classification saturation modèle (Codex)"
+  [[ "$(failure_kind_for 1 1 "$parser_probe")" == "agent_infra_error" ]] && ok "failure_kind saturation modèle" || ko "failure_kind saturation modèle"
+  for capacity_line in \
+    'Flex capacity unavailable.' \
+    'Policy-restricted capacity is unavailable. Please try again later.' \
+    'The API is temporarily overloaded.' \
+    '{"error":{"message":"The requested model is temporarily overloaded.","type":"service_unavailable_error","code":"server_is_overloaded"}}' \
+    'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'; do
+    printf "%s\n" "$capacity_line" > "$parser_probe"
+    is_agent_infra_error "$parser_probe" && ok "classification saturation : ${capacity_line:0:32}" || ko "classification saturation : ${capacity_line:0:32}"
+  done
   printf "contenu repo: auth, secrets, rate limiting et provisioning\n" > "$parser_probe"
   [[ "$(failure_kind_for 0 1 "$parser_probe")" == "task_fail" ]] && ok "failure_kind task_fail malgré contenu infra" || ko "failure_kind task_fail malgré contenu infra"
+  # Contenu de dépôt recopié dans le journal d'un agent en échec : ni la capacité
+  # d'une tribune, ni une surcharge de méthode, ni un nombre 503/529 ne sont une
+  # saturation du fournisseur.
+  printf "%s\n" "consigne: la tribune nord est at capacity, capacity of the venue = 529 places" \
+    "le stade a 503 places, the venue was overloaded, overloaded method resolution" \
+    "user: Update the booking page text: We are experiencing high demand for tickets." \
+    "the ticketing server is temporarily overloaded during sales" \
+    "contenu repo: auth, secrets, rate limiting et provisioning" > "$parser_probe"
+  is_agent_infra_error "$parser_probe" && ko "pas de saturation sur contenu métier" || ok "pas de saturation sur contenu métier"
+  [[ "$(failure_kind_for 1 1 "$parser_probe")" == "agent_error" ]] && ok "failure_kind agent_error malgré contenu capacité" || ko "failure_kind agent_error malgré contenu capacité"
   [[ "$(failure_kind_for 0 3 "$parser_probe")" == "task_invalid" ]] && ok "failure_kind task_invalid (check exit 3)" || ko "failure_kind task_invalid (check exit 3)"
   rm -f "$parser_probe"
   rm_target_is_safe "" && ko "garde rm -rf cible vide" || ok "garde rm -rf cible vide"
@@ -978,7 +1020,7 @@ while IFS= read -r repo_slug; do
     echo "- \`AGENT_CMD\` n'est pas écrit dans le rapport pour éviter de consigner des secrets ; utiliser \`BENCH_AGENT_LABEL\` pour tracer le modèle/runner."
     echo "- Les échecs de tâche sont des données de benchmark : le runner termine et les agrège au lieu de s'arrêter au premier échec."
     echo "- Les tokens absents restent \`NA\`/\`null\`. Les totaux affichés additionnent uniquement les runs mesurés et sont donc partiels si la complétude n'est pas totale. Aucun coût monétaire total n'est déduit sans données de facturation complètes."
-    echo "- \`failure_kind=agent_infra_error\` signale une erreur d'environnement agent (quota, auth, provider) : le run est alors invalide comme preuve benchmark."
+    echo "- \`failure_kind=agent_infra_error\` signale une erreur d'environnement agent (quota, auth, saturation du modèle, provider) : le run est alors invalide comme preuve benchmark."
     echo "- \`failure_kind=task_invalid\` (check exit 3) signale que la vérité terrain de la tâche est reconstructible dans la copie \`without\` (fuite hors mesh) : la cellule ne prouve rien et le run sort en non-zéro."
   } > "$report"
   report_files+=("$published_report")
