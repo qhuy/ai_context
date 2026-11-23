@@ -161,3 +161,7 @@
 ## 2026-11-23 — déclencheur du contrat de restitution (surface traversée)
 
 - `AGENTS.md` et `template/AGENTS.md.jinja` : la dernière ligne du condensé balisé `AIC-RESTITUTION-CONDENSE` dit maintenant quand charger le contrat complet (question, lancement de sous-agent, décision, revue) au lieu de « avant une clôture significative ». Copie à l'identique de la source `response-style.md`, `check-shims.sh` vert ; structure du shim inchangée. Référence : [workflow/agent-behavior](../workflow/agent-behavior.md) (décision du 2026-11-23) ; cette fiche n'évolue pas.
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `AGENTS.md`, `template/AGENTS.md.jinja` et `template/.github/copilot-instructions.md.jinja` : la ligne « Fin de tâche » dit maintenant « Modification vérifiée » = quality gate sans suite complète + docs impactées, « Prêt à livrer » = validation complète, suite complète comprise. Ancres conservées (durable, doute, sans commit, seul état, accord humain) ; condensé balisé inchangé, `check-shims.sh` vert. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

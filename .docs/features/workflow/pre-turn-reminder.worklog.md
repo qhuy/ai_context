@@ -146,3 +146,7 @@ Le reminder gagne une ligne de nudge `aic-dev`, émise seulement quand `debate.c
 - Invariant corrigé : le hook écrit aussi l'état local de session sous `.ai/.session-injected-docs/<session>/` (`pre-turn.state`, `ctx-band`), en silence et seulement avec une identité de session (réserve N2 de la 3e relecture Codex).
 - `MIGRATION.md` : section de la version suivante (rappel court après `copier update`, repli `context.reminder_session_dedup: false` dans `.ai/config.yml`).
 - 4e relecture Codex (`review/2026-11-22-12144fd5.md`) : go avec réserves ; les quatre constats précédents sont levés. Réserve N3 traitée : espaces de fin de ligne retirés des deux preuves (`base:`, `head:`). Tests : `UNIT_TESTS: ok total=101 passed=101 failed=0`.
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `.ai/reminder.md` et `template/.ai/reminder.md.jinja` (français et anglais) : « Modification vérifiée » = gate sans suite complète ; « Prêt à livrer » = validation complète, suite complète comprise. Rappel rendu : 1 973 → 2 035 octets (`wc -c`). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

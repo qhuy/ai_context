@@ -837,3 +837,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-11-23 — couverture incidente (`quality/allegement-regles-fin-de-tache`, lot 2)
 
 `.ai/index.md` et son gabarit : la ligne des trois états de fin de tâche devient un résumé avec renvoi à `.ai/workflows/quality-gate.md` ; runtime et gabarit modifiés ensemble, `check-dogfood-drift.sh` vert. Cette fiche n'évolue pas.
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+`AGENTS.md`, `.ai/index.md`, `.ai/reminder.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/workflows/quality-gate.md`, `.ai/workflows/evidence-discipline.md` et leurs gabarits modifiés ensemble ; `check-dogfood-drift.sh` vert. La gate lance désormais `check-dogfood-drift.sh` en Phase 1, gardé par l'existence du script (il n'existe que dans le dépôt source). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

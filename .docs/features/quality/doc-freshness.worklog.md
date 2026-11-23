@@ -287,3 +287,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
   Fiche rouverte en phase `review`, NO-GO de livraison tant que la copie manque.
 - Preuves, table par comportement, commandes, sortie exacte de la sonde et fichiers :
   [rapport de validation](doc-freshness/a1-complement-validation.md).
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `.ai/quality/QUALITY_GATE.md` et son gabarit : en-tête et point 6 de l'Evidence réservent la non-régression à « Prêt à livrer ». La fraîcheur documentaire reste une protection obligatoire dès « Modification vérifiée », **à sa force actuelle** (avertissement `--worktree --warn` dans la gate, décision d'impact doc). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

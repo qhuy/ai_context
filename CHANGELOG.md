@@ -28,6 +28,15 @@
   Mesure en lecture seule : sans question, Codex lisait le contrat complet (19 683 octets) dans 2 essais sur 2 avant,
   0 sur 2 après ; avec une question, il le lit toujours et finit par « Modèle conseillé pour la suite ». Le condensé
   grossit de 116 octets. Effet visible à la prochaine mise à jour des dépôts outillés.
+- **Expérience : « Modification vérifiée » ne lance plus la suite complète de tests**
+  (`quality/allegement-regles-fin-de-tache`, lot 4, accord explicite du mainteneur ; remplace la décision du
+  2026-10-17 de `quality/review-evidence-gate`). La non-régression (`check-baseline-regression.sh`, commande
+  `quality.full_test_cmd`) est réservée à « Prêt à livrer », qui reste le seul état autorisant commit ou PR et garde
+  la validation complète. La gate liste les protections toujours obligatoires dès « Modification vérifiée » : preuve
+  de relecture liée au delta exact, contrats de fiche, gabarits et dérive, fraîcheur documentaire, hygiène du texte ;
+  les tests du périmètre touché restent exigés. Dans le dépôt source seulement, la gate lance aussi
+  `check-dogfood-drift.sh` et `check-text-hygiene.sh`. `AGENTS.md`, Copilot et le rappel de tour le disent.
+  Pour revenir à l'ancienne règle : procédure dans la fiche (section Lot 4). Mesure sur le banc d'essai à venir.
 
 ### Performance
 

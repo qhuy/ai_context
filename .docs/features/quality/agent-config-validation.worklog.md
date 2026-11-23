@@ -160,3 +160,7 @@ Source session : automation veille-techno
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 `.github/workflows/ai-context-check.yml` : seule l'étape « tests unitaires (suite complète) » change (lanceur parallèle `tests/run-unit-tests.sh` à la place de la boucle) ; l'étape `check-agent-config` est inchangée.
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `.ai/workflows/quality-gate.md` et son gabarit : nouveau paragraphe « Gate proportionnée » et deux contrôles du dépôt source en Phase 1 (`check-dogfood-drift.sh`, `check-text-hygiene.sh`, gardés par l'existence du script). `check-agent-config.sh` reste en Phase 1 et fait partie des protections « gabarits et dérive ». Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

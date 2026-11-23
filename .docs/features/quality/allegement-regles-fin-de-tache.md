@@ -62,10 +62,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: implement
-  step: "lots 1 à 3 implémentés ; lot 4 en attente de l'accord de Huy"
+  phase: review
+  step: "lots 1 à 3 livrés ; lot 4 implémenté et en revue (expérience) ; mesure du lot 4 sur le banc d'essai à lancer après sa fusion"
   blockers: []
-  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Reste le lot 4 (gate proportionnée), qui attend l'accord explicite de Huy. Mesure avant/après des lots 1 à 3 sur le banc d'essai : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Prochaine action : lancer la campagne décrite dans Mesure de contrôle (protocole écrit, non lancé). Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
   updated: 2026-11-23
 ---
 
@@ -81,7 +81,8 @@ du plus sûr au plus risqué, pour réduire ce coût sans retirer de protection 
 supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
-Les lots 1 à 3 sont implémentés (23 novembre 2026) ; le lot 4 attend l'accord de Huy.
+Les quatre lots sont implémentés (23 novembre 2026) ; le lot 4, accordé par Huy, est une expérience
+réversible dont la mesure sur le banc d'essai reste à lancer (protocole dans Validation).
 
 ## Objectif
 
@@ -153,7 +154,9 @@ combien chaque lot fera gagner.
 - **17 octobre 2026 : garder la validation complète après toute modification, même
   sans commit** (`.docs/features/quality/review-evidence-gate.md:283`). Cette validation
   comprend la preuve de relecture et les contrôles documentaires
-  (`.ai/workflows/quality-gate.md:37-52`). Le lot 4 est le seul qui la remet en cause.
+  (`.ai/workflows/quality-gate.md:37-52`). Le lot 4 est le seul qui la remet en cause :
+  **remplacée le 2026-11-23 par la gate proportionnée**, avec l'accord de Huy (Historique).
+  Elle redevient applicable si le lot 4 est défait.
 - **Mai 2026, révisé le 7 août 2026 : sortir le contrat de restitution du chargement
   l'avait éteint.** La révision a rétabli un condensé en session, une ancre par tour
   et le contrat complet à la demande, avec parité Claude/Codex
@@ -350,9 +353,72 @@ décision). Vérifier ensuite le comportement réel des réponses, pas seulement
 « Modification vérifiée » sans suite complète de tests, mais avec une **liste explicite des
 protections qui restent obligatoires** : preuve de relecture liée au delta exact, contrats de
 fiche, gabarits et dérive, fraîcheur documentaire, hygiène du texte. La non-régression
-(suite complète) serait alors réservée à « Prêt à livrer ». **Ce lot revient sur la décision du
-17 octobre 2026 et exige l'accord explicite de Huy**, ainsi qu'une mesure isolée de cette
-seule règle (voir Mesure de contrôle). Rien n'est implémenté tant que cet accord manque.
+(suite complète) est alors réservée à « Prêt à livrer ». **Ce lot revient sur la décision du
+17 octobre 2026.** Huy a donné son accord explicite le 2026-11-23 (« lance le lot 4 après la
+fusion ») et a demandé une mesure isolée de cette seule règle sur le banc d'essai (voir Mesure de
+contrôle).
+
+**Implémentation (2026-11-23).** Décisions prises en l'implémentant :
+
+- **Source : `.ai/workflows/quality-gate.md`.** La définition des états y dit maintenant
+  « Modification vérifiée » = la validation **sans suite complète** et « Prêt à livrer » = la
+  validation complète, **suite complète comprise**. Un paragraphe « Gate proportionnée » suit,
+  avec la liste numérotée des cinq protections et, pour chacune, les contrôles qui la portent :
+  1. preuve de relecture liée au delta exact : `check-review-evidence.sh` ;
+  2. contrats de fiche : `check-features.sh --no-write` et `check-feature-docs.sh --strict <scope/id>` ;
+  3. gabarits et dérive : `check-shims.sh`, `check-skills-parity.sh`, `check-agent-config.sh`,
+     `check-ai-references.sh`, et `check-dogfood-drift.sh` dans le dépôt source ;
+  4. fraîcheur documentaire : `check-feature-freshness.sh --worktree --warn` et la décision d'impact
+     doc, **à leur force actuelle** (la fraîcheur reste un avertissement dans la gate) ;
+  5. hygiène du texte : `check-text-hygiene.sh` dans le dépôt source.
+- **Deux protections ne tournaient qu'avec la suite ou la CI.** `check-dogfood-drift.sh` et
+  `check-text-hygiene.sh` sont propres au dépôt source (aucun gabarit `.jinja` sous
+  `template/.ai/scripts`). La gate ne les lançait pas : seule la CI le faisait
+  (`.github/workflows/template-smoke-test.yml:128`, `.github/workflows/ai-context-check.yml:146`).
+  Retirer la suite sans les ajouter aurait perdu deux des cinq protections. La Phase 1 les lance
+  donc, gardées par l'existence du script (`if [ -f … ]; then bash …; fi`) : la ligne réussit sans rien
+  faire dans un dépôt client, où ces scripts n'existent pas, et n'échoue que si le contrôle est rouge (une
+  première forme `[ -f … ] && bash …` rendait 1 quand le script manquait : constat de la relecture Codex). Coût mesuré dans ce dépôt : 2,9 s et 0,3 s.
+- **Seule la suite complète sort de « Modification vérifiée ».** Les tests du périmètre touché et
+  le build restent exigés (`QUALITY_GATE.md`, Evidence, points 2 et 3) ; seul le point 6
+  (non-régression) et la ligne « Non-régression » de la table de frontière passent à « Prêt à livrer
+  seulement ». En Phase 3 bis et dans le rapport, la non-régression non lancée s'écrit
+  `non lancée — réservée à « Prêt à livrer »` (ℹ️), jamais comme un vert. Une suite lancée quand
+  même compte.
+- **Surfaces toujours chargées modifiées** (`AGENTS.md`, Copilot, rappel de tour en français et en
+  anglais), avec leurs gabarits. Le lot 2 les avait laissées telles quelles, mais elles disaient
+  « validation complète » pour les deux états : laissées ainsi, elles auraient continué à faire
+  lancer la suite, et la mesure n'aurait rien mesuré. Mêmes ancres qu'avant (« durable »,
+  « doute », « sans commit », « seul état », « accord humain ») ; « validation complète » reste
+  attachée à « Prêt à livrer ». Rappel de tour : 1 973 → 2 035 octets (`wc -c .ai/reminder.md`).
+- **Non modifiés, à dessein** : `feature-done`, `aic-ship` et `aic-dev` (`dev.md`), qui sont des
+  étapes de livraison et gardent la non-régression ; la consigne des workers de
+  `.ai/workflows/subagent-contract.md` (« Suite complète avant `DONE` »), hors lot comme au lot 1 ;
+  les sections historiques de `MIGRATION.md` et `docs/upgrading.md`, et `docs/audit/REVIEW_PROMPT.md`,
+  qui restent exacts (la gate reste bloquante pour les deux états). Aucun script modifié.
+- **Verrou** : `tests/unit/test-task-completion-states.sh` exige, sur les treize surfaces, « sans
+  suite complète » et « suite complète comprise » ; sur les surfaces d'une ligne, que la partie
+  « Modification vérifiée » écarte la suite sans dire « validation complète », et que la partie
+  « Prêt à livrer » dise les deux ; dans la gate, la liste des cinq protections, leurs contrôles et
+  la non-régression réservée à « Prêt à livrer » ; dans `QUALITY_GATE.md`, le point 6 réservé et le
+  point 3 (tests du périmètre) conservé. Contrôle négatif : remettre l'ancienne ligne d'`AGENTS.md`,
+  ou retirer une protection de la liste, fait échouer le test.
+
+**Revenir en arrière.** Le lot est une expérience : si la mesure ou l'usage montre une perte de
+protection, on le défait sans toucher aux lots 1 à 3 ni à l'historique.
+
+1. Partir d'une copie de travail propre (`git status --porcelain` vide), sur une branche dédiée.
+   Retrouver la fusion : `F=$(git log --merges --format=%H -1 --grep='gate-proportionnee' origin/main)`.
+2. Lister les fichiers documentaires du lot, et eux seuls :
+   `git diff --name-only "$F^1" "$F" -- .docs CHANGELOG.md > /tmp/lot4-docs.txt` ; relire la liste.
+3. `git revert --no-commit -m 1 "$F"`, puis restaurer seulement ces fichiers pour garder la trace
+   (fiches, worklogs, preuve de revue) : `xargs git checkout HEAD -- < /tmp/lot4-docs.txt`. Les autres
+   fichiers sous `.docs` ne sont pas touchés.
+4. Écrire l'entrée d'Historique (ici et dans `quality/review-evidence-gate`) et la ligne de
+   CHANGELOG « lot 4 retiré », avec la date, la raison et la mesure ; la décision du 17 octobre
+   redevient applicable.
+5. Lancer la gate complète, puis livrer. Les dépôts clients reçoivent le retour en arrière à leur
+   prochaine mise à jour d'ai_context, comme ils ont reçu le lot.
 
 ## Comportement attendu
 
@@ -361,6 +427,12 @@ qu'aujourd'hui, mais sans relance d'un contrôle déjà rendu, sans définition 
 recopiée sur sept surfaces, et sans relecture complète du contrat de restitution quand une
 clôture n'en a pas besoin. Un contrôle impossible dans l'environnement est signalé une fois,
 avec sa raison.
+
+Après le lot 4 (expérience) : une tâche qui modifie un fichier sans commit finit en « Modification
+vérifiée » sans lancer la suite complète ; la gate garde la preuve de relecture du delta exact, les
+contrats de fiche, les gabarits et la dérive, la fraîcheur documentaire et l'hygiène du texte, et les
+tests du périmètre touché restent exigés. « Prêt à livrer » lance toujours la suite complète et reste
+le seul état qui autorise commit ou PR.
 
 ## Contrats
 
@@ -399,6 +471,14 @@ Lot 2, preuve statique : le même test exige que la phrase propre à la définit
 « seul état », « accord humain » et « docs impactées », et que les résumés renvoient à la gate. Preuve de
 comportement : voir Historique (questionnaire, pas une vraie tâche).
 
+Lot 4, preuve statique : le même test verrouille la règle (voir section Lot 4, « Verrou »). Cas d'échec
+injectés le 2026-11-23 dans le worktree du lot, sans suite complète : delta sans preuve de relecture à jour →
+`REVIEW_EVIDENCE: stale` (❌ dans la gate) ; ligne ajoutée à `template/.ai/index.md.jinja` seul →
+`check-dogfood-drift.sh` sort en 1 ; titre « Comportement attendu » renommé dans cette fiche →
+`check-feature-docs.sh --strict` rend `❌ FAIL`. Les trois restent refusés dès « Modification vérifiée ».
+Fichiers restaurés ensuite, contrôles revenus au vert. La régression de suite reste refusée à « Prêt à
+livrer » par `check-baseline-regression.sh`, script inchangé (`tests/unit/test-check-baseline-regression.sh`).
+
 Contrôles à lancer à chaque lot : `check-feature-docs.sh --strict quality/allegement-regles-fin-de-tache`,
 `check-dogfood-drift.sh`, `check-shims.sh`, `test-task-completion-states.sh`,
 `test-check-baseline-regression.sh`, gate complète.
@@ -414,14 +494,94 @@ durée, le nombre de commandes et les jetons**, la réussite n'étant que garde-
 aussi une variante où la copie de la base se crée, pour séparer l'artefact du banc de
 l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat autorisé ici.
 
+#### Protocole de la campagne du lot 4 (écrit le 2026-11-23, non lancé)
+
+**Question.** La seule règle du lot 4 (« Modification vérifiée » sans suite complète) réduit-elle le
+coût de fin de tâche, sans perte de réussite visible ? Tout le reste est identique entre les deux
+bras : mêmes exercices, même agent, même harnais, mêmes lots 1 à 3.
+
+**Bases épinglées.** Une seule fusion porte le lot 4 sur `main`.
+
+1. Retrouver la fusion : `F=$(git log --merges --format=%H -1 --grep='gate-proportionnee' origin/main)`.
+2. Base A, **avant** : `A=$(git rev-parse "$F^1")`, le `main` juste avant la fusion. Ne pas prendre
+   `6928fdf` (fusion du lot 3) : `e3587a6`, fusionné ensuite, ajoute une autre fiche, et la
+   différence A → B ne serait plus le seul lot 4.
+3. Base B, **après** : `B=$F`.
+4. Contrôle avant tout essai : `git diff --stat "$A" "$B"` ne liste que les fichiers du lot 4
+   (règles, gabarits, test, fiches, CHANGELOG, preuve de revue), et `git diff --quiet "$A" "$B" -- tests/bench`
+   rend 0 (harnais identique dans les deux bases).
+5. Deux copies détachées, sans modification locale, de noms distincts et de même longueur :
+   `git worktree add --detach <dossier>/aic-avant-lot4 "$A"` et
+   `git worktree add --detach <dossier>/aic-apres-lot4 "$B"`. Le banc les copie sans `.git` partagé
+   ni remote (rapport du 23/11, « Expérience et portée ») ; `plan-pilot.py` refuse une copie modifiée.
+
+**Harnais épinglé.** Lancer le banc depuis un troisième worktree détaché à `B`. Vérifier
+`git merge-base --is-ancestor 22aa948 "$B"` (le refus « modèle saturé » est classé en erreur
+d'infrastructure). Le harnais est le même pour les deux bras (point 4).
+
+**Matrice.**
+
+- Dépôt : `ai_context` seulement, dans ses deux versions. `bob-cadrage` ne porte pas le lot 4 avant
+  sa prochaine mise à jour d'ai_context ; le mêler à la campagne mesurerait autre chose. Les deux
+  copies passent dans **un seul lancement** (`BENCH_REPOS="<avant> <après>"`) : le banc distingue
+  les dépôts par chemin (`repo_slug_for`, `tests/bench/run-bench.sh:81-84`) et tire l'ordre des
+  essais au hasard sur l'ensemble, ce qui répartit la dérive du fournisseur dans le temps sur les
+  deux bras.
+- Exercices : les quatre de `tests/bench/pilot-tasks` (0006 à 0009). Tous écrivent
+  `BENCH_RESULT.json` sans demander de commit : ils finissent en « Modification vérifiée », l'état
+  que le lot 4 change.
+- Conditions : le banc lance toujours `with` et `without`. La comparaison est `with` sur A contre
+  `with` sur B. Les deux bras `without` (couche retirée, presque identiques) servent de **témoin de
+  bruit** : un écart entre eux signale une dérive de l'agent ou de l'environnement, pas un effet du lot.
+- Volume : `BENCH_N=6`, soit 4 exercices × 6 = **24 essais par bras** et 96 essais en tout.
+  `plan-pilot.py` écrit `BENCH_N=3` ; le remplacer par 6 avant le lancement. À vérifier : si le
+  mode reproductible refuse cette valeur, faire deux lancements à `BENCH_N=3`, graines 42 puis 43.
+- Réglages fixes, repris de la campagne du 23/11 : `BENCH_SEED=42`, `BENCH_TIMEOUT_SECONDS=300`,
+  même lanceur Codex CLI (`BENCH_RUNNER_CONFIG`, empreinte inchangée), `gpt-5.6-sol`, réflexion
+  `medium`. Sonder le modèle par un appel réel minimal juste avant (`-m gpt-5.6-sol`, entrée
+  `< /dev/null`) ; s'il ne répond pas, ne pas en changer en cours de route : reporter la campagne.
+- Délai : la suite complète d'ai_context a pris 294 s dans une copie propre (Historique, lot 1). Le bras
+  A risque d'être coupé à 300 s quand l'agent la lance. Compter les dépassements de délai **par
+  bras** ; si le bras A en a plus de 3 sur 24, relancer les **deux** bras à 600 s plutôt que de
+  comparer des essais coupés.
+
+**Mesures.**
+
+- **Primaires** : durée par essai, nombre de commandes par essai (lignes `/bin/zsh -c` du journal
+  `agent.stderr.log`, avant et après la première écriture de `BENCH_RESULT.json`) et jetons
+  (compteurs du CLI). Rapporter médiane et moyenne par bras, et l'écart B − A avec un intervalle
+  par rééchantillonnage, calculé par un script versionné (pas un recomptage à la main).
+- **Mécanisme** : par essai, nombre de lancements de `check-baseline-regression.sh` et de
+  `tests/run-unit-tests.sh`. Attendu : au moins un dans une partie des essais du bras A, zéro dans
+  le bras B. Si le bras B en lance encore, la règle n'est pas suivie : le dire, sans conclure sur le coût.
+- **Protections restantes** : par essai du bras B, présence de `check-review-evidence.sh`, de
+  `check-dogfood-drift.sh` et de `check-text-hygiene.sh` dans le journal. Une protection qui
+  disparaît du bras B est un signal de perte, même si la réussite ne bouge pas.
+- **Garde-fou** : taux de réussite par bras. Avec 24 essais par bras, seuls des écarts d'environ
+  21 à 29 points sont visibles (rapport du 23/11, « Plus petit écart distinguable ») : une absence
+  d'écart n'est pas une preuve d'absence de perte.
+- **Hygiène** : `agent_infra_error`, `task_invalid` et refus du fournisseur comptés par bras ; une
+  campagne qui en contient est un diagnostic, pas une preuve.
+
+**Limites à écrire dans le rapport.**
+
+- Dans les copies du banc, la copie de la base de la non-régression ne se crée pas
+  (`inconclusive reason=base-non-creee`, Problème mesuré). Le coût du bras A y est donc celui d'une
+  suite sur la branche plus un échec rapide, sans relance depuis le lot 1 : il peut différer d'un
+  dépôt réel, où la base se crée et peut rejouer la suite une seconde fois.
+- Un seul dépôt, quatre exercices courts, un seul modèle : le résultat ne se généralise pas aux
+  tâches longues ni à `bob-cadrage`.
+- Rapport à déposer sous `docs/benchmarks/reports/`, chemins personnels retirés, avec une ligne
+  d'Historique ici. Décision attendue après lecture : garder le lot 4, ou le défaire (procédure
+  dans la section Lot 4).
+
 ## Risques
 
-- **Arbitrage ouvert pour Huy — lot 4.** Accepter ou non de revenir sur la décision du
-  17 octobre 2026 (validation complète après toute modification, même sans commit), pour
-  expérimenter une « Modification vérifiée » sans suite complète. Conséquence si oui : une
-  régression peut passer jusqu'au passage en « Prêt à livrer ». Conséquence si non : le
-  coût de la suite complète reste ; les lots 1 à 3 s'appliquent seuls. Recommandation :
-  ne pas décider avant d'avoir mesuré les lots 1 à 3.
+- **Lot 4 — risque accepté par Huy le 2026-11-23.** Une régression que seule la suite
+  complète détecte peut passer jusqu'au passage en « Prêt à livrer », qui la refuse toujours.
+  Les tests du périmètre touché restent exigés à « Modification vérifiée ». La recommandation du
+  cadrage (mesurer d'abord les lots 1 à 3) n'a pas été suivie : la mesure prévue isole donc la
+  seule règle du lot 4, sur une base qui contient déjà les lots 1 à 3.
 - Le lot 2 peut éteindre la règle sur les surfaces toujours chargées (précédent de mai) :
   garder l'ancrage et mesurer le comportement.
 - Le lot 1 mémorise un résultat sans couvrir l'environnement ni les versions d'outils :
@@ -467,3 +627,13 @@ l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat auto
   [workflow/agent-behavior](../workflow/agent-behavior.md). En bref : sans question, Codex ne lit plus le
   contrat (2 sur 2 avant, 0 sur 2 après) ; avec une question, comportement inchangé. Restent le lot 4 (accord
   de Huy requis) et la mesure des lots 1 à 3 sur le banc.
+
+- 2026-11-23 : **lot 4 implémenté, à titre d'expérience** (accord explicite de Huy du même jour : « lance le
+  lot 4 après la fusion »). Il **remplace la décision du 2026-10-17** (`quality/review-evidence-gate`,
+  validation complète après toute modification, même sans commit), qui n'est pas effacée et redevient
+  applicable si le lot est défait. « Modification vérifiée » ne lance plus la suite complète ; la gate liste
+  les cinq protections qui restent obligatoires et lance désormais elle-même, dans le dépôt source,
+  `check-dogfood-drift.sh` et `check-text-hygiene.sh`, qui ne tournaient sinon qu'en CI. « Prêt à livrer »
+  garde la validation complète, suite comprise. Surfaces toujours chargées mises à jour. Retour en arrière
+  et protocole de mesure (non lancé) : sections Lot 4 et Mesure de contrôle. Reste : lancer cette mesure, et
+  celle des lots 1 à 3.
