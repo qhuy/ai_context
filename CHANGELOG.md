@@ -10,6 +10,12 @@
   l'identité de session dans le JSON reçu sur stdin en `--format=text` comme en `--format=json` : Codex 0.154 la
   fournit (`session_id`, `transcript_path` requis), la dédup fonctionne donc des deux côtés. Pour revenir au texte
   complet à chaque message : `context.reminder_session_dedup: false` dans `.ai/config.yml`.
+- **Fin de tâche : la non-régression n'est plus relancée inutilement** (`quality/allegement-regles-fin-de-tache`,
+  lot 1). La gate et `feature-done` lancent `check-baseline-regression.sh --reuse`, comme `aic-ship` et `aic-dev` :
+  un delta identique rend le résultat déjà obtenu (`reused=`) au lieu de rejouer la suite complète. Limites écrites
+  dans la gate : la mémoire ne couvre ni l'environnement ni les versions d'outils, et `inconclusive` / `skipped` ne
+  sont jamais mémorisés. Un `inconclusive reason=base-non-creee` (copie de la base impossible à créer) se signale une
+  fois et ne se relance pas tant que rien n'a changé ; il reste bloquant. Aucun script modifié.
 
 ### Performance
 

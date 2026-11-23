@@ -37,7 +37,7 @@ Avant d'annoncer « Modification vérifiée » ou « Prêt à livrer », fournir
 3. **Tests** passés sur le périmètre touché (commande + résultat).
 4. **Lint / format** OK si le projet en a.
 5. **Preuve de revue** : une revue déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant et d'un niveau qui couvre le risque du delta (`review-level.sh` : débat pour `risky` avec cockpit et deux fournisseurs ; sinon passe adverse croisée avec `crossed: yes`, ou même fournisseur en contexte neuf avec `review_note: revue non croisée` ; passe adverse pour `standard`, relecture en session pour `trivial`) ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `insufficient`, `invalid` ou `error` est un NO-GO.
-6. **Non-régression** : `check-baseline-regression.sh` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).
+6. **Non-régression** : `check-baseline-regression.sh --reuse` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. `inconclusive reason=base-non-creee` (copie de la base impossible à créer) reste NO-GO : le dire une fois et ne pas relancer tant que ni le delta ni l'environnement n'ont changé. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).
 
 ## Risk Ledger (par tâche non triviale)
 

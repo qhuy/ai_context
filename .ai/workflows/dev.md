@@ -80,7 +80,7 @@ Exécuter `dev-plan`. Pour chaque `touches`, lancer `features-for-path.sh <chemi
 ### 4. Gate et non-régression
 
 1. Indexer le travail, appliquer `quality-gate.md` phases 1 à 3 et `check-feature-freshness.sh --staged --strict`. `REVIEW_EVIDENCE: missing` est normal ici. Rejouer si la fiche hors worklog change ; un worklog seul ne périme pas la revue.
-2. Lancer `check-baseline-regression.sh --base=origin/<base>`, puis `--reuse` quand empreinte, commande de suite, HEAD et base sont identiques. `ok|preexisting` continuent, en nommant le rouge hérité. `skipped code=absent` continue avec note de PR ; `skipped code=present|unknown` est le cas D « non-régression non vérifiable sur un dépôt qui contient du code ». `regression|inconclusive` exige correction puis rejeu. Exception « fiches ignorées » : aucun résultat n'est mémorisé ni réutilisé.
+2. Lancer `check-baseline-regression.sh --base=origin/<base>`, puis `--reuse` quand empreinte, commande de suite, HEAD et base sont identiques. `ok|preexisting` continuent, en nommant le rouge hérité. `skipped code=absent` continue avec note de PR ; `skipped code=present|unknown` est le cas D « non-régression non vérifiable sur un dépôt qui contient du code ». `regression|inconclusive` exige correction puis rejeu ; `inconclusive reason=base-non-creee` est un NO-GO dit une fois : ne pas relancer tant que ni le delta ni l'environnement n'ont changé, sinon cas D. Exception « fiches ignorées » : aucun résultat n'est mémorisé ni réutilisé.
 3. Une gate rouge peut être corrigée une fois ; encore rouge : cas D « échecs répétés ». Conserver commandes, codes et sorties complètes.
 
 ### 5. Niveau puis revue

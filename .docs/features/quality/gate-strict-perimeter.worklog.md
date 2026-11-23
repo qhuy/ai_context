@@ -53,3 +53,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-10-06 — aic-dev sans cockpit AI Debate (surface traversée)
 
 - Mention de la revue `risky` sans cockpit (revue adverse, croisée si possible, sinon « revue non croisée ») ajoutée à ce fichier partagé ; cette fiche n'évolue pas. Référence : [workflow/aic-dev-skill](../workflow/aic-dev-skill.md).
+
+## 2026-11-23 — non-régression de la gate en `--reuse`, non-relance de `base-non-creee`
+
+- `quality-gate.md` (Phase 3 bis) lance `check-baseline-regression.sh --reuse` et écrit ses limites ; `QUALITY_GATE.md` (point 6 de la preuve) cite `--reuse` et la non-relance de `inconclusive reason=base-non-creee`, qui reste NO-GO. Le périmètre de la gate ne change pas : ces deux contrôles restent bloquants dans tous les modes. Origine : lot 1 de [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).

@@ -2,7 +2,7 @@
 id: allegement-regles-fin-de-tache
 scope: quality
 title: Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections
-status: draft
+status: active
 type: feature
 description: "Réduire le coût des règles à la clôture d'une tâche (relances inutiles de la non-régression, états de fin de tâche répétés, contrat de restitution relu, gate proportionnée) en quatre lots ordonnés, sans retirer de protection sans accord explicite du mainteneur."
 depends_on:
@@ -28,6 +28,12 @@ touches_shared:
   - template/.github/copilot-instructions.md.jinja
   - .ai/workflows/feature-done.md
   - template/.ai/workflows/feature-done.md.jinja
+  - .ai/workflows/dev.md
+  - template/.ai/workflows/dev.md.jinja
+  - .agents/skills/aic-ship/workflow.md
+  - template/.agents/skills/aic-ship/workflow.md.jinja
+  - .claude/skills/aic-ship/workflow.md
+  - template/.claude/skills/aic-ship/workflow.md.jinja
   - .ai/scripts/check-baseline-regression.sh
   - template/.ai/scripts/check-baseline-regression.sh.jinja
   - .ai/agent/response-style.md
@@ -56,10 +62,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: spec
-  step: "cadrage rédigé, relu par Codex ; aucun lot implémenté"
+  phase: implement
+  step: "lot 1 implémenté (gate en --reuse, non-relance de base-non-creee) ; lots 2 à 4 à faire"
   blockers: []
-  resume_hint: "Fiche de cadrage seule : aucun fichier de règle ni de code n'a été modifié. Ordre des lots : 1, 2, 3, puis 4. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  resume_hint: "Lot 1 livré le 2026-11-23 (voir Historique). Restent, dans l'ordre : lot 2 (états de fin de tâche dits une fois), lot 3 (contrat de restitution, HANDOFF workflow/agent-behavior), lot 4 (gate proportionnée, en attente de l'accord de Huy). Mesure avant/après du lot 1 sur le banc : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
   updated: 2026-11-23
 ---
 
@@ -75,7 +81,7 @@ du plus sûr au plus risqué, pour réduire ce coût sans retirer de protection 
 supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
-La fiche ne change aucune règle ni aucun code : elle prépare les décisions.
+Le lot 1 est implémenté (23 novembre 2026) ; les lots 2 à 4 restent à faire.
 
 ## Objectif
 
@@ -172,8 +178,8 @@ un « no-go » sur un premier classement) :
 - Idées refusées par Huy, à ne pas reproposer : catalogue par langage, garde-fou
   obligatoire « faits d'abord », apprentissage automatique des instincts, multi-modèle
   par outil externe, profils de hooks, lint bloquant des descriptions.
-- Modifier le banc d'essai, les scripts de contrôle ou les gabarits dans cette fiche :
-  elle ne cadre que des lots futurs.
+- Modifier le banc d'essai ou les scripts de contrôle : les lots changent des consignes
+  (et leurs gabarits), pas `check-baseline-regression.sh`.
 - **À investiguer, sans correction décidée : la lecture de `.ai/workflows/dev.md`
   (17 139 octets).** Question : pourquoi un agent à qui on demande une correction
   simple lit-il la procédure du skill `aic-dev` dans un tiers des essais `ai_context` ?
@@ -230,8 +236,12 @@ Ce sont deux correctifs distincts, qu'il ne faut pas confondre.
    les règles : la clé ne couvre ni l'environnement ni les versions d'outils ; un résultat
    `inconclusive` ou `skipped` n'est jamais mémorisé ; si le dossier des fiches est ignoré par
    git, ou contient un fichier ignoré, aucune clé n'est construite et `--reuse` ne sert à rien
-   (`.ai/scripts/check-baseline-regression.sh:30-33`). **À vérifier** : dans `ai_context` même,
-   ce dernier cas se produit-il ? Si oui, le gain de ce correctif y est nul.
+   (`.ai/scripts/check-baseline-regression.sh:30-33`). **Vérifié le 2026-11-23** : dans `ai_context`,
+   ce cas ne se produit pas. `git check-ignore --no-index -q -- .docs/features/` rend 1 (dossier non
+   ignoré) et `git ls-files -o -i --exclude-standard -- .docs/features` ne liste aucun fichier, dans la
+   copie principale comme dans une copie neuve ; la mémoire `.ai/.baseline-results` est bien ignorée
+   (`.ai/.gitignore:34`). Le gain n'est donc pas nul ici ; il le redeviendrait dès qu'un fichier ignoré
+   (par exemple un `.DS_Store` du Finder, s'il est ignoré par la configuration globale) apparaît sous les fiches.
 2. **Ne pas relancer un contrôle qui ne peut pas aboutir ici.** `--reuse` ne règle pas
    le cas du banc, puisque `inconclusive` n'est pas mémorisé. Règle à écrire : quand la
    sortie est `inconclusive reason=base-non-creee`, l'agent le dit **une fois**, avec la
@@ -246,6 +256,33 @@ Ce sont deux correctifs distincts, qu'il ne faut pas confondre.
    (invariant) : ce qui change, c'est la consigne de ne pas boucler.
 
 Gain attendu : hypothèse. Dans le journal cité, une seule exécution du contrôle prend 92,8 s.
+
+**Implémentation (2026-11-23).** Décisions prises en l'implémentant :
+
+- `--reuse` devient la commande de la gate (`.ai/workflows/quality-gate.md`, Phase 3 bis) et
+  de `feature-done` (`.ai/workflows/feature-done.md`), qui s'enchaîne juste après la gate sur
+  le même delta et relançait donc la suite à l'identique. `aic-ship` et `aic-dev` l'utilisaient
+  déjà. La gate écrit les limites en une phrase : clé sans environnement ni versions d'outils
+  (relancer sans `--reuse` après un changement d'outil), `inconclusive` et `skipped` jamais
+  mémorisés, aucune réutilisation quand le dossier des fiches est ignoré ou contient un
+  fichier ignoré. `QUALITY_GATE.md` ne porte pas la commande complète : il cite `--reuse` au
+  point 6 de la preuve.
+- La consigne de non-relance tient compte d'un fait que le cadrage ne disait pas : le script
+  ne crée la copie de la base que si la suite est **rouge sur la branche**
+  (`.ai/scripts/check-baseline-regression.sh:229-251`). `base-non-creee` veut donc dire
+  « la branche est rouge et on ne sait pas si ce rouge est hérité ». La consigne : le dire une
+  fois, avec la raison et le journal `branch_log=` (comparer ses échecs aux rouges connus), et
+  ne pas relancer tant que ni le delta ni l'environnement n'ont changé. Le contrôle reste ❌
+  (gate), NO-GO (`QUALITY_GATE.md`, `aic-ship`, `aic-dev`) ou STOP (`feature-done`).
+- La même exception est écrite dans `aic-ship` (étape 5) et `aic-dev` (`dev.md` étape 4.2),
+  qui demandaient « rendre la suite exécutable » ou « correction puis rejeu » pour tout
+  `inconclusive` : laissées telles quelles, ces deux consignes auraient contredit la règle.
+  Dans `aic-dev`, un `base-non-creee` qui persiste devient le cas D (dossier de décision).
+- `skipped reason=base-introuvable` est nommé à part dans la gate (passer `--base=<ref>`) ; les
+  autres `inconclusive` gardent « rendre la suite exécutable », puis relancer.
+- Hors lot : les workers de `subagent-contract.md` lancent toujours la suite sans `--reuse`,
+  sur des deltas qui changent ; non modifié.
+- Ligne de worklog écrite ici et dans les fiches propriétaires des surfaces touchées.
 
 ### Lot 2 — Dédoublonner les trois états de fin de tâche
 
@@ -327,6 +364,12 @@ Critères de réussite par lot, à mesurer **avant et après** sur le même type
 et rejouable, pour que les chiffres de cette fiche soient vérifiables sans le bundle privé
 (ou les marquer « local »).
 
+Lot 1, preuve statique : `tests/unit/test-task-completion-states.sh` exige `check-baseline-regression.sh --reuse`
+dans la gate, `feature-done` et `aic-ship` (surfaces et gabarits), les limites de `--reuse` dans la gate, et,
+sur chaque surface qui traite `inconclusive`, une ligne qui associe `base-non-creee`, « ne pas relancer » et un
+blocage (❌, NO-GO ou STOP), sans ✅ ni ⚠️. Preuve d'usage de `--reuse` dans `ai_context` : voir Historique.
+La mesure comportementale (nombre de lancements par tâche, sur le banc) reste à faire.
+
 Contrôles à lancer à chaque lot : `check-feature-docs.sh --strict quality/allegement-regles-fin-de-tache`,
 `check-dogfood-drift.sh`, `check-shims.sh`, `test-task-completion-states.sh`,
 `test-check-baseline-regression.sh`, gate complète.
@@ -372,3 +415,10 @@ l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat auto
 - 2026-11-23 : cadrage écrit en autopilote après la campagne de diagnostic
   du même jour ; ordre des lots issu d'une première relecture Codex (« no-go » sur un
   classement antérieur). Aucun lot implémenté.
+- 2026-11-23 : **lot 1 implémenté** (accord de Huy du même jour : « Oui, lancer le lot 1 »). La gate et
+  `feature-done` lancent `check-baseline-regression.sh --reuse` ; `base-non-creee` est dit une fois et n'est
+  plus relancé, sans cesser de bloquer (même exception dans `aic-ship` et `aic-dev`) ; test étendu. Preuve
+  d'usage dans une copie propre de `ai_context` au commit `88d7b53` : première exécution
+  `BASELINE: preexisting reason=rouge-sur-base-et-branche` en 294 s, second appel avec `--reuse` : même
+  ligne suffixée `reused=2026-11-23T15:39:54Z`, en 0,32 s, sans « cache désactivé ». Restent les lots 2, 3
+  et 4 (le lot 4 attend l'accord de Huy), et la mesure du lot 1 sur le banc.

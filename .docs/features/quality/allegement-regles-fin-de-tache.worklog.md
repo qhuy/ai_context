@@ -24,3 +24,12 @@
 ## 2026-11-23 — validation complète
 
 - Gate : `check-baseline-regression.sh --base=origin/main` rend `preexisting` (rouge identique sur la base et la branche : `test-compiled-feature-matchers` et `test-bench-evidence`, sans lien avec cette fiche). `check-dogfood-drift.sh`, `check-shims.sh`, `check-feature-freshness.sh --staged --strict`, `check-feature-docs.sh --strict`, `check-text-hygiene.sh` et `check-review-evidence.sh --staged --require-delta` : verts.
+
+## 2026-11-23 — lot 1 implémenté
+
+- Accord de Huy : « Oui, lancer le lot 1 ». Point « À vérifier » tranché : aucun fichier ignoré sous `.docs/features` (`git ls-files -o -i --exclude-standard -- .docs/features` vide, `git check-ignore --no-index` rend 1), donc `--reuse` sert dans `ai_context`.
+- Preuve d'usage, copie propre détachée sur `88d7b53` : `check-baseline-regression.sh` rend `preexisting` en 294 s ; `--reuse` rend la même ligne avec `reused=` en 0,32 s. Une première tentative lancée dans le worktree de travail a été arrêtée : les éditions en cours auraient changé l'empreinte entre les deux appels.
+- Consignes modifiées (surfaces et gabarits) : gate, `QUALITY_GATE.md`, `feature-done.md`, `dev.md` étape 4.2, `aic-ship` étape 5 (deux copies). Test : `tests/unit/test-task-completion-states.sh`, vu rouge avant les consignes, vert après. Entrée CHANGELOG sous [Unreleased].
+- Fait appris : `base-non-creee` n'arrive que si la branche est rouge (le script ne crée la base qu'à ce moment) ; la consigne demande donc de lire `branch_log=` une fois.
+- Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique. Preuve : `allegement-regles-fin-de-tache/review/2026-11-23-94a93a7a.md` (chemins personnels retirés).
+- Validation : `tests/run-unit-tests.sh` 103/104 (seul échec `test-compiled-feature-matchers`, rouge connu sur la base ; `test-bench-evidence`, annoncé rouge, passe ici), `tests/smoke-test.sh` PASS, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-shims.sh`, `check-feature-docs.sh --strict`, `check-text-hygiene.sh`, `check-feature-freshness.sh --staged --strict` verts. Ligne de worklog ajoutée à `quality/gate-strict-perimeter` à la demande du contrôle de fraîcheur.
