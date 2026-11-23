@@ -5,7 +5,7 @@
 Fiches canoniques de ce scope.
 
 - [Validation non destructive des configs agents](agent-config-validation.md) — `agent-config-validation` · `done` · `feature`
-- [Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections](allegement-regles-fin-de-tache.md) — `allegement-regles-fin-de-tache` · `draft` · `feature`
+- [Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections](allegement-regles-fin-de-tache.md) — `allegement-regles-fin-de-tache` · `active` · `feature`
 - [Workflow GitHub Actions (check-shims + check-features)](ci-guard.md) — `ci-guard` · `done` · `feature`
 - [CI Windows — installer yq au lieu de le supposer préinstallé](ci-windows-yq-install.md) — `ci-windows-yq-install` · `active` · `feature`
 - [Tracker minimal de pertinence du contexte injecté (sans MCP)](context-relevance-tracker.md) — `context-relevance-tracker` · `done` · `feature`

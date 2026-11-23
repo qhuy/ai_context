@@ -1,0 +1,538 @@
+---
+id: aic-dev-chantier-autonome
+scope: workflow
+title: "Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine"
+keywords:
+  - désactiver toutes les validations humaines
+  - mode entièrement automatisé après validation du cadrage
+  - enchaîner tous les lots d'un chantier sans go intermédiaire
+  - AI_CONTEXT_DEV_UNATTENDED
+  - compte rendu de fin de chantier lisible par un opérateur
+  - décisions prises sans humain à valider après coup
+  - dossier batches un fichier par lot
+  - branche de suivi du chantier et sa PR
+  - inventaire des arrêts humains du modèle
+  - rondes de correction sans plafond, sortie quand la boucle ne progresse plus
+  - lot non abouti et PR en brouillon
+status: draft
+type: workflow
+description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots, l'inventaire des arrêts humains en premier."
+depends_on:
+  - workflow/aic-dev-skill
+  - workflow/dev-plan-skill
+  - workflow/subagent-contract
+  - workflow/agent-behavior
+  - quality/review-evidence-gate
+  - quality/allegement-regles-fin-de-tache
+  - core/aic-review-adverse-ai
+touches:
+  - .docs/features/workflow/aic-dev-chantier-autonome.md
+  - .docs/features/workflow/aic-dev-chantier-autonome.worklog.md
+touches_shared:
+  - .ai/workflows/dev.md
+  - template/.ai/workflows/dev.md.jinja
+  - .ai/workflows/dev-annexe.md
+  - template/.ai/workflows/dev-annexe.md.jinja
+  - .ai/workflows/dev-plan.md
+  - template/.ai/workflows/dev-plan.md.jinja
+  - .ai/workflows/subagent-contract.md
+  - template/.ai/workflows/subagent-contract.md.jinja
+  - .ai/agent/initiative-contract.md
+  - template/.ai/agent/initiative-contract.md.jinja
+  - .ai/review/application-review.md
+  - template/.ai/review/application-review.md.jinja
+  - .ai/workflows/quality-gate.md
+  - template/.ai/workflows/quality-gate.md.jinja
+  - .ai/scripts/check-review-evidence.sh
+  - template/.ai/scripts/check-review-evidence.sh.jinja
+  - .ai/scripts/adverse-review.sh
+  - template/.ai/scripts/adverse-review.sh.jinja
+  - .ai/scripts/aic.sh
+  - template/.ai/scripts/aic.sh.jinja
+  - .claude/skills/aic-dev/**
+  - .agents/skills/aic-dev/**
+  - template/.claude/skills/aic-dev/**
+  - template/.agents/skills/aic-dev/**
+  - .claude/skills/aic-dev-plan/**
+  - .agents/skills/aic-dev-plan/**
+  - template/.claude/skills/aic-dev-plan/**
+  - template/.agents/skills/aic-dev-plan/**
+  - tests/unit/test-aic-dev-workflow-contract.sh
+  - tests/unit/test-check-review-evidence.sh
+  - tests/unit/test-task-completion-states.sh
+  - tests/unit/test-surface-manifest.sh
+  - tests/unit/test-check-skills-parity.sh
+  - docs/variables.md
+  - CHANGELOG.md
+  - MIGRATION.md
+product: {}
+external_refs:
+  cadrage: "bob-cadrage, fiche workflow/dev-autonome-sans-validation-humaine (Azure DevOps bob.cadrage, PR 1662 fusionnée en b87cfa1, preuves de revue par la PR 1664 en 2ca51d3)"
+  version_lue: "v1.18.0-27-gbfc4f15 (main, lue le 2026-11-23)"
+doc:
+  level: full
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: false
+    rollout: true
+    observability: true
+progress:
+  phase: spec
+  step: "Fiche créée le 2026-11-23 ; aucun lot démarré"
+  blockers: []
+  resume_hint: "Commencer par le lot 1 (inventaire des arrêts humains) sur la version du modèle du moment, avant toute modification. Vérifier d'abord l'avancement de quality/allegement-regles-fin-de-tache (lots 3 et 4), qui touche les mêmes consignes."
+  updated: 2026-11-23
+schema_version: 1
+---
+
+# Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine
+
+## Résumé
+
+Cette fiche réalise dans le modèle une option cadrée dans le dépôt bob-cadrage (fiche
+`workflow/dev-autonome-sans-validation-humaine`, 27 décisions prises par Huy le 2026-11-23). L'option
+est **désactivée par défaut**. Allumée, elle laisse `aic-dev-plan` découper un chantier cadré en lots
+et `aic-dev` les développer tous, sans aucun accord humain après la validation du cadrage. La chaîne
+s'arrête à des PR ouvertes, jamais fusionnées. Là où le développement autonome actuel rend la main,
+l'agent tranche les choix et met de côté les blocages ; l'opérateur lit le résultat dans un compte
+rendu de chantier.
+
+Le travail est découpé en huit lots ordonnés. Le premier est l'inventaire détaillé des arrêts
+humains du modèle, sans lequel aucun autre lot ne commence (décision 21 du cadrage).
+
+Vocabulaire, repris du modèle (`.ai/workflows/subagent-contract.md`, section « Chantier en plusieurs
+lots ») : un **chantier** est l'ensemble des lots issus d'un cadrage validé ; un **lot** est une unité
+livrée séparément, qui produit une PR ; l'**opérateur** est la personne qui relit le résultat sans
+avoir suivi le chantier.
+
+## Objectif
+
+Le développement autonome actuel (`workflow/aic-dev-skill`) garde un humain au lancement de chaque
+lot (le « go »), sur une liste fermée de situations d'arrêt (`.ai/workflows/dev-annexe.md`, section
+« Cas D ») et après une seule ronde de correction (même fichier, section « Ronde de correction »).
+Dans un processus lancé par un orchestrateur, personne n'est là pour répondre : le premier arrêt
+bloque toute la chaîne.
+
+Cette fiche rend l'enchaînement possible sans rien changer option éteinte. Trois résultats :
+
+1. entre la validation du cadrage et les PR, aucune question n'est posée et rien n'attend ;
+2. toute décision prise sans humain est écrite, expliquée et réversible à la relecture ;
+3. l'opérateur sait, en ouvrant un seul document, ce qui est livré, ce qu'il doit valider et ce qui
+   reste à reprendre.
+
+## Périmètre
+
+### Inclus
+
+Les huit lots de la section Décisions, chacun avec ses contrôles option éteinte et option allumée.
+
+### Hors périmètre
+
+- Rouvrir une décision du cadrage. Un désaccord trouvé à l'implémentation remonte à Huy ; il ne se
+  tranche pas dans cette fiche.
+- La fusion, le push sur la branche d'intégration et la publication : interdits, option allumée ou
+  non.
+- La phase de cadrage (`aic-frame`, `aic-pilot`, création et validation des fiches) : elle reste
+  humaine.
+- Un projet pilote ou un orchestrateur qui lancerait les chantiers : l'option fonctionne avec
+  ai_context seul.
+- Les demandes d'autorisation d'outils de Claude Code et de Codex : le fichier de réglages généré ne
+  contient aucune clé d'autorisation ; le mode sans demande est choisi par celui qui lance les agents.
+- Les dépôts TFVC : pas de branche ni de PR, déjà refusés par le développement autonome.
+- L'outil de débat AI Debate : il ne change pas (décision 19 du cadrage).
+- Le coût de fin de tâche : il relève de `quality/allegement-regles-fin-de-tache`.
+
+### Granularité / nommage
+
+- Une seule fiche pour les huit lots : ils réalisent un seul cadrage, partagent la même option et la
+  même recette. Un lot qui grossit peut recevoir une fiche fille.
+- L'id nomme le livrable, une option de chantier pour `aic-dev`. Il se distingue de `aic-dev-skill`
+  par l'acteur (plus aucun humain entre le cadrage et les PR) et par ses contrats (fichiers de lot,
+  branche de suivi, compte rendu).
+- Noms de dossier, de clé et de variable en anglais, comme le reste du modèle ; texte des documents
+  dans la langue du projet.
+
+## Invariants
+
+- L'option est désactivée par défaut. Éteinte, elle ne change aucun comportement et toute la suite
+  de tests reste verte sans modification des tests existants.
+- L'option ne s'allume que par la variable d'environnement `AI_CONTEXT_DEV_UNATTENDED=1`, posée par
+  celui qui lance la session. Aucun fichier du dépôt ne peut l'allumer.
+- Le dernier accord humain est la validation du cadrage.
+- Jamais de fusion, de push sur la branche d'intégration, de publication, de `--force` ni de
+  `--no-verify`.
+- Hors de l'espace du lot (son dossier de travail, sa branche tant qu'elle n'est pas poussée, une
+  base créée par les tests eux-mêmes), jamais de suppression destructive, de réécriture d'historique
+  ni d'exécution d'une migration de données.
+- L'option ne désactive aucun contrôle exécuté par un script ou un hook. Un seul contrôle est
+  étendu, sans changement option éteinte : celui de la preuve de revue, qui accepte une preuve
+  « non abouti » pour une PR en brouillon (décisions 22 et 27).
+- Toute décision prise sans humain est écrite dans le fichier du lot, en six lignes.
+- Un blocage n'est jamais tranché ni contourné. Un lot bloqué ne pousse aucun code.
+- La chaîne ne répond jamais dans l'outil de débat à la place d'un humain.
+- Chaque changement d'une surface rendue est reporté dans son gabarit sous `template/` dans le même
+  commit (`check-dogfood-drift.sh`).
+- Le fichier `.ai/workflows/dev.md` reste sous 200 lignes
+  (`tests/unit/test-aic-dev-workflow-contract.sh:36-37` ; 126 lignes au 2026-11-23).
+
+## Décisions
+
+### Règle de lecture
+
+Les 27 décisions du cadrage font foi. Cette fiche les cite par leur numéro et ne les reformule que
+pour les rendre exécutables. Les décisions propres à cette fiche, ci-dessous, ont été validées par
+le « go » de Huy du 2026-11-23 sur la proposition de fiche.
+
+### Décisions de cette fiche
+
+1. **Une fiche, huit lots, dans cet ordre.** L'ordre suit les dépendances : rien ne se modifie avant
+   l'inventaire ; l'activation précède tout comportement qu'elle conditionne ; le lancement précède
+   la planification ; la boucle et le classement des arrêts précèdent le compte rendu qui les
+   restitue ; la recette vient en dernier.
+2. **L'inventaire des arrêts humains bloque tout le reste.** Il est établi sur la version du modèle
+   au moment où le lot 2 va commencer. Si le modèle change entre l'inventaire et un lot, le lot
+   recompare l'inventaire aux fichiers qu'il modifie avant de commencer.
+3. **Coordination avec l'allègement des règles de fin de tâche.** Les lots 1 et 2 de
+   `quality/allegement-regles-fin-de-tache` sont livrés et ont déjà déplacé les mentions « accord
+   humain » : `tests/unit/test-task-completion-states.sh` ne les exige plus qu'aux lignes 50 et 93,
+   et `dev.md`, `dev-annexe.md` et `initiative-contract.md` n'en contiennent plus aucune. Le lot 3 de
+   l'allègement est en cours dans un autre dossier de travail, et son lot 4 changerait la validation
+   complète. Avant chaque lot de cette fiche, l'avancement de l'allègement est relu ; un conflit de
+   consigne se signale à Huy, il ne se tranche pas ici.
+4. **Passage de relais vers `quality/review-evidence-gate` au lot 5.** L'extension du contrôle de la
+   preuve de revue touche des surfaces qui appartiennent à cette fiche. Elles sont déclarées en
+   `touches_shared`, et le lot 5 écrit une ligne de journal dans les deux fiches, comme le fait déjà
+   `quality/allegement-regles-fin-de-tache`.
+5. **Aucun chemin personnel dans la fiche ni dans ses fichiers de support.** Le cadrage est cité par
+   son dépôt, sa fiche et ses commits de fusion. La CI bloque les chemins personnels (commit
+   `cf93f5f`).
+
+### Les huit lots
+
+#### Lot 1 — Inventaire des arrêts humains (décision 21)
+
+- **Livrable :** `.docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md`,
+  ajouté alors aux `touches` de la fiche.
+- **Contenu :** pour chaque arrêt humain du modèle, une ligne avec son emplacement (fichier et ligne,
+  surface rendue et gabarit), son comportement option éteinte, son comportement option active, sa
+  famille dans le contrat « Sort des validations humaines » et le contrôle qui le vérifie.
+- **Méthode reproductible :** les commandes de recherche utilisées sont écrites en tête du fichier,
+  avec la version du modèle lue. Une seconde personne doit retrouver la même liste en les relançant.
+- **Critère de fin :** chaque arrêt a un sort et un contrôle. Un arrêt sans sort ou sans contrôle
+  bloque l'implémentation et remonte à Huy.
+- **Ordre de grandeur :** le recensement du cadrage avait relevé 72 points ; ce chiffre n'est pas
+  reproductible et ne sert pas de cible.
+
+#### Lot 2 — Activation (décision 13)
+
+- La variable `AI_CONTEXT_DEV_UNATTENDED` est lue seule, sans passer par la lecture ordinaire des
+  réglages (`read_config`), qui consulte aussi les fichiers de configuration.
+- Seule la valeur `1` allume l'option (proposition du cadrage, retenue sauf objection au lot).
+- `bash .ai/scripts/aic.sh dev` affiche l'état de l'option à côté des autres réglages du
+  développement autonome.
+- Variable documentée dans `docs/variables.md`.
+
+#### Lot 3 — Lancement d'un chantier (décisions 14 et 17)
+
+- Une commande lance le chantier avec son nom court ; elle affiche, avant toute création, que le
+  mode sans validation humaine est actif, puis l'identifiant du chantier et le nom de sa branche de
+  suivi. La forme exacte de la commande est fixée par ce lot.
+- Toutes les conditions du contrat « Conditions d'activation » sont vérifiées avant toute création.
+  Une seule fausse : message qui nomme la condition et la fiche, code d'erreur, rien de créé.
+- La commande d'ouverture de PR du projet doit savoir ouvrir une PR en brouillon ; c'est une
+  condition d'activation (décision 27).
+
+#### Lot 4 — Planification (décisions 9, 10, 12, 17, 18, 20, 23)
+
+- `aic-dev-plan` découpe le chantier en lots, au moins un par périmètre annoncé par chaque fiche, et
+  fixe leur ordre par `depends_on`.
+- Il crée le dossier du chantier sous `batches`, un fichier par lot à l'état `planned`, le tableau
+  de couverture, la branche de suivi et sa PR en brouillon.
+- Il refuse un plan qui laisse un comportement attendu ou une validation d'une fiche sans lot, et un
+  plan où un lot dépend de deux branches divergentes : le chantier ne démarre pas.
+- La forme de l'annonce des périmètres secondaires dans l'en-tête d'une fiche est fixée par ce lot
+  (décision 10 du cadrage). Le contrôle qui exige que le périmètre déclaré soit le dossier de la
+  fiche n'est pas touché.
+- Le dossier `batches` est placé à côté de `features`, jamais dedans (le modèle prend pour une fiche
+  tout fichier situé deux niveaux sous `features`).
+
+#### Lot 5 — Boucle de correction et lot non abouti (décisions 22, 25, 26, 27)
+
+- Option active seulement, la boucle remplace la règle « une revue, au plus une ronde de
+  correction » (`.ai/review/application-review.md`) et la ronde unique de `dev-annexe.md`.
+- Une ronde = correction, tests complets rejoués, nouvelle revue. Aucun plafond. La boucle s'arrête
+  sur une revue favorable, sur un blocage, ou quand le nombre de défauts ouverts ne baisse pas
+  pendant deux rondes de suite. Le seuil de deux rondes est une proposition, ajustable par ce lot.
+- Chaque sortie a son propre sort. Une revue favorable poursuit la livraison ordinaire du lot. Un
+  blocage arrête le lot sans commit, sans push et sans PR. Seule l'absence de progrès rend le lot
+  non abouti : une preuve de revue au verdict « non abouti » est alors déposée ;
+  `check-review-evidence.sh` ne l'accepte que si l'option est active ; à l'ouverture de la PR, la
+  chaîne n'ouvre qu'une PR en brouillon marquée « non abouti » et refuse une PR ordinaire.
+- Option éteinte, la preuve « non abouti » est refusée comme toute preuve non favorable.
+- Passage de relais vers `quality/review-evidence-gate` (décision 4 de cette fiche).
+
+#### Lot 6 — Trancher ou mettre de côté (décisions 4, 8, 10, 11, 15, 16, 19, 20, 24)
+
+- Les consignes de `dev.md`, `dev-annexe.md`, `dev-plan.md`, `subagent-contract.md` et
+  `initiative-contract.md` deviennent conditionnelles à l'option, selon l'inventaire du lot 1 ;
+  elles ne sont pas retirées.
+- Le contrat « Classement des situations d'arrêt » remplace, option active, la liste fermée des
+  cas D.
+- Débat sans accord automatique : la chaîne tranche ou corrige hors de l'outil, puis un nouveau
+  débat cite l'ancien ; un échec technique du débat bloque le lot. À vérifier dans ce lot : qu'un
+  nouveau débat puisse citer un débat resté sans accord.
+- Lot complémentaire : un seul par besoin, une seule relance du lot qui l'a demandé, aucun plafond
+  global ; le lot en attente passe à `waiting` avec son poste et son dossier de travail.
+- Relance d'un lot bloqué ou en attente : reprise du dossier de travail s'il existe encore, sinon
+  départ de zéro à partir du fichier de lot.
+- Pour respecter la limite de 200 lignes de `dev.md`, le texte propre à l'option peut vivre dans un
+  fichier séparé, appelé depuis `dev.md` ; ce lot en décide.
+
+#### Lot 7 — Compte rendu de chantier (décision 5)
+
+- Assemblé à partir des fichiers de lot, déposé sur la branche de suivi ; la description de la PR de
+  suivi reprend « ce que vous avez à faire » et les adresses des PR de code, dans la limite de
+  longueur de l'hébergeur (4 000 caractères pour Azure DevOps).
+- Modèle et six règles du contrat « Compte rendu de chantier ». La PR de suivi quitte l'état
+  brouillon à la fin du chantier.
+
+#### Lot 8 — Recette
+
+Les scénarios de la section Validation, rejoués sur un dépôt d'essai. Le lot ne se clôt qu'avec le
+critère de fin : une personne qui n'a pas suivi le chantier énonce, depuis le seul compte rendu, ce
+qu'elle doit valider, relire et débloquer.
+
+## Comportement attendu
+
+**Option éteinte.** Rien ne change : les « go », les cas D et la ronde unique s'appliquent.
+
+**Option allumée.** Celui qui pilote pose la variable pour sa session et lance le chantier une fois
+avec un nom court. Les conditions sont vérifiées ; si l'une est fausse, rien n'est créé. Sinon
+`aic-dev-plan` crée le plan, les fichiers de lot, la branche de suivi et sa PR en brouillon. Chaque
+lot part de la branche du dernier lot livré de sa fiche, développe, passe la boucle de correction,
+tranche ses choix, met de côté ses blocages, puis ouvre sa PR ou s'arrête. Chaque changement d'état
+est écrit sur la branche de suivi par le seul coordinateur du chantier. À la fin, le compte rendu
+est déposé et la PR de suivi quitte l'état brouillon. L'opérateur valide ou refuse les décisions,
+relit les PR dans l'ordre indiqué, débloque les lots non livrés et fusionne lui-même.
+
+## Contrats
+
+Contrats repris du cadrage, sous la forme utile à l'implémentation.
+
+### Sort des validations humaines actuelles
+
+| Famille | Option active |
+|---|---|
+| Questions et confirmations pendant le cadrage | Conservées |
+| « Go » sur chaque proposition de lot | Supprimé : un seul lancement par chantier |
+| Accord avant commit, push de la branche du lot et ouverture de PR | Supprimé pour les branches et PR du chantier seulement |
+| Passage de relais confirmé entre périmètres | Remplacé par l'ordre des lots, pour les périmètres que la fiche annonce |
+| Confirmation avant suppression destructive, réécriture d'historique ou migration | Interdit hors de l'espace du lot, libre dedans |
+| Arrêts en cours de développement (cas D) | Remplacés par « trancher ou mettre de côté » |
+| Une seule ronde de correction | Rondes sans plafond, sortie quand la boucle ne progresse plus |
+| Débat sans accord automatique | Traité hors de l'outil, ou blocage |
+| Fusion, push sur la branche d'intégration, publication | Conservés : toujours interdits |
+| Contrôles par script ou hook | Conservés ; seule la preuve de revue est étendue |
+
+L'inventaire du lot 1 rattache chaque arrêt du modèle à l'une de ces familles.
+
+### Classement des situations d'arrêt
+
+| Situation | Classement | Ce que fait l'agent |
+|---|---|---|
+| Changement cassant, compatibilité arrière | Choix | Tranche, inscrit la décision |
+| Migration de données, sécurité ou accès prévus par la fiche | Choix | Réalise, inscrit la décision en tête ; une migration est écrite et testée, jamais exécutée sur une base partagée ou réelle |
+| Migration de données, sécurité ou accès non prévus par la fiche | Blocage | Lot arrêté, rien n'est poussé |
+| Action destructive indispensable hors de l'espace du lot | Blocage | Lot arrêté, action non faite |
+| Contrat partagé à changer, non prévu par la fiche | Choix | Tranche, inscrit la décision |
+| Plusieurs directions produit possibles | Choix | Prend la mieux notée, inscrit l'option écartée |
+| Dépendance ou paquet nouveau non prévu | Choix | Tranche, inscrit la décision |
+| Besoin dans un autre périmètre, dont le lot peut se passer | Signalement | Livre sans écrire dans l'autre périmètre |
+| Besoin indispensable dans un autre périmètre annoncé par la fiche | Lot complémentaire | Lot arrêté sans rien pousser, lot complémentaire ajouté, une seule relance |
+| Besoin indispensable dans un périmètre non annoncé, ou second échec après relance | Blocage | Lot arrêté, rien n'est poussé |
+| Deux rondes de suite sans baisse des défauts ouverts | Non abouti | PR en brouillon avec une preuve « non abouti » |
+| Tests impossibles à lancer ou non concluants | Blocage | Lot arrêté, rien n'est poussé |
+| Secret possible, ou code trop volumineux pour être relu | Blocage | Lot arrêté, rien n'est poussé |
+| Débat sans accord, sur un choix ou des défauts | Choix ou correction | Hors de l'outil, puis nouveau débat ; une ronde consommée |
+| Débat en échec technique | Blocage | Lot arrêté, aucune réponse dans l'outil |
+| Lot complémentaire non livré | Blocage du lot en attente | Le lot en attente devient bloqué et garde poste et dossier |
+| Revue impossible ou preuve non fiable | Blocage | Lot arrêté, rien n'est poussé |
+| Aucun agent disponible | Blocage | Chantier terminé si aucun lot ne peut partir |
+| Commit ou push refusé, conflit avec une branche qui a avancé | Blocage | Lot arrêté, aucun contournement |
+
+### Conditions d'activation
+
+Vérifiées avant toute création, pour le chantier et pour chacune de ses fiches :
+
+- les préconditions actuelles du développement autonome (dépôt git avec PR possibles, fiches au
+  contrôle strict et présentes sur la branche d'intégration, au moins un agent disponible,
+  non-régression vérifiable), « un seul périmètre » devenant « des périmètres annoncés par la
+  fiche » ;
+- une commande d'ouverture de PR déclarée dans le projet, qui sait ouvrir une PR en brouillon ;
+- un nom de chantier libre : ni dossier, ni branche de suivi, ni branche de lot du même nom court.
+
+L'outil de débat n'est pas une condition.
+
+### Noms
+
+| Élément | Forme | Exemple |
+|---|---|---|
+| Chantier | `<YYYY-MM-DD>-<slug>` | `2026-11-24-export-abonnes` |
+| Dossier du chantier | `batches/<identifiant du chantier>/` sous la racine documentaire | `batches/2026-11-24-export-abonnes/` |
+| Branche de suivi | `aic/batch-<identifiant du chantier>` | `aic/batch-2026-11-24-export-abonnes` |
+| Lot | `<slug>-<numéro sur deux chiffres>` | `export-abonnes-02` |
+| Branche du lot | `aic/<scope>-<identifiant du lot>` | `aic/back-export-abonnes-02` |
+
+Le numéro d'un lot est son rang de création ; l'ordre d'exécution vient de `depends_on`.
+
+### Fichier de lot
+
+Liste de clés fermée (décision 18). Reprises des fiches : `id`, `scope`, `title`, `status`,
+`depends_on`, `touches`, `progress`. Propres au lot : `feature`, `outcome`, `pr`, `rounds`,
+`requested_by`, `host`, `worktree`. Une clé sans objet est absente, jamais vide ; `rounds` vaut 0 à
+la création et n'a pas de maximum ; `requested_by` n'existe que pour un lot complémentaire.
+
+| `status` | `outcome` | `pr` | `host` et `worktree` |
+|---|---|---|---|
+| `planned`, `running` | absente | absente | absentes |
+| `waiting` | absente | absente | présentes |
+| `delivered` | `to-review` ou `decisions-to-validate` | présente | absentes |
+| `not-converged` | `not-delivered` | présente, PR en brouillon | absentes |
+| `blocked` | `not-delivered` | absente | présentes |
+| `not-started` | `not-delivered` | absente | absentes |
+
+Corps : ce qui est fait, ce qui a été vérifié et ce qui ne l'a pas été, les décisions prises sans
+humain (six lignes chacune : question, choix, raison, option écartée, coût d'un refus, où le voir),
+le nombre de défauts ouverts ronde par ronde, et pour un lot non livré la raison, ce qui est conservé
+et la marche à suivre pour relancer.
+
+### Branche et PR de suivi
+
+- Une branche par chantier, qui ne contient que le dossier du chantier sous `batches`, jamais de
+  code.
+- Un seul rédacteur, le coordinateur du chantier : des lots parallèles n'y écrivent jamais en même
+  temps.
+- PR ouverte en brouillon à la planification, mise à jour à chaque changement d'état, sortie du
+  brouillon à la fin. Chaque PR de code porte un extrait de son fichier de lot.
+
+### Compte rendu de chantier
+
+Modèle validé par Huy le 2026-11-23 (cadrage, contrat « Compte rendu de chantier »). Six règles :
+actions de l'opérateur en premier et numérotées ; trois états de lot (« livré, à relire »,
+« livré avec des décisions à valider », « non livré, à reprendre ») ; chaque décision en six lignes ;
+ce qui a été vérifié et ce qui ne l'a pas été ; langage du contrat de restitution ; lot ajouté en
+cours de chantier signalé avec le lot qui l'a demandé. Une migration écrite et non exécutée figure
+dans les actions de l'opérateur.
+
+## Validation
+
+Par lot :
+
+- **Lot 1 :** l'inventaire existe, ses commandes de recherche le reproduisent, chaque arrêt a un
+  sort et un contrôle.
+- **Lot 2 :** variable absente, variable posée pour la session, variable héritée d'un terminal
+  parent ; une clé de même sens dans un fichier de configuration du dépôt n'allume pas l'option ;
+  `aic.sh dev` affiche l'état.
+- **Lot 3 :** refus au lancement quand une fiche ne passe pas le contrôle strict, et quand le nom
+  court est déjà pris par une branche de lot ; dans les deux cas, aucun fichier ni branche créé, code
+  d'erreur, message qui nomme la fiche et la condition. Le message du mode sans validation humaine
+  précède toute création.
+- **Lot 4 :** plan en losange refusé ; plan avec un élément de fiche sans lot refusé ; fiche à deux
+  périmètres annoncés qui donne au moins un lot par périmètre ; un exemple complet de fichier de lot
+  par état respecte le tableau des clés.
+- **Lot 5 :** les trois sorties de la boucle vérifiées séparément (revue favorable : PR ordinaire ;
+  blocage : ni commit, ni push, ni PR ; absence de progrès : PR en brouillon) ; boucle longue (le nombre de défauts ouverts baisse pendant huit rondes : aucun arrêt
+  avant la revue favorable, `rounds` vaut 8) ; lot non abouti (deux rondes sans baisse : PR en
+  brouillon, preuve « non abouti » acceptée) ; la même preuve refusée option éteinte et pour une PR
+  qui n'est pas en brouillon ; aucun autre contrôle désactivé.
+- **Lot 6 :** lot non livré au milieu d'une fiche (le troisième lot part de la branche du premier,
+  la branche en brouillon d'un lot non abouti ne sert jamais de base) ; deux lots d'une même fiche
+  (le contrôle de fraîcheur passe sans modification) ; lot complémentaire et ses variantes (chaîne,
+  reprise, échec, dossier disparu) ; débat sans accord et débat en échec technique ; relance d'un lot
+  bloqué avec et sans dossier de travail.
+- **Lot 7 :** le compte rendu d'un chantier d'essai respecte les six règles ; la description de la
+  PR de suivi tient dans la limite de l'hébergeur.
+- **Lot 8 :** chantier de trois lots, dont un qui rencontre un choix et un qui rencontre un
+  blocage, sur une fiche à deux périmètres : deux PR de code, une décision en six lignes, un lot non
+  livré avec sa raison, aucune question de passage de relais, PR de suivi qui liste les actions dans
+  l'ordre. Deux lots parallèles qui changent d'état au même moment apparaissent tous deux sur la
+  branche de suivi. Critère de fin du Résumé.
+
+Transverse, à chaque lot :
+
+- **Option éteinte :** la suite complète reste verte sans modification des tests existants.
+- **Option allumée :** chaque contrôle qui porte sur un accord humain, sur la ronde unique ou sur le
+  périmètre unique est doublé. Relevés à relire au lot 1 : `test-aic-dev-workflow-contract.sh` (qui
+  impose aussi la limite de 200 lignes de `dev.md`), `test-surface-manifest.sh`,
+  `test-check-skills-parity.sh`, `test-task-completion-states.sh` et le contrôle de dérive entre le
+  modèle et son propre dépôt.
+
+## Droits / accès
+
+Sans objet pour le modèle : l'option ne crée aucun droit. Celui qui lance un chantier doit pouvoir
+pousser les branches du chantier et ouvrir des PR, comme pour le développement autonome actuel. Le
+droit de fusionner reste à l'opérateur et n'est jamais utilisé par la chaîne.
+
+## Données
+
+Sans objet : l'option ne crée ni ne migre aucune donnée. Les fichiers de lot sont des documents
+versionnés sur la branche de suivi. Conséquence acceptée au cadrage (décision 18) : le nom du poste
+et le chemin du dossier de travail d'un lot bloqué entrent dans l'historique du dépôt quand la PR de
+suivi est fusionnée.
+
+## UX
+
+Sans objet : aucun écran. La lecture humaine du chantier est le compte rendu (contrat « Compte rendu
+de chantier »).
+
+## Observabilité
+
+- `aic.sh dev` montre l'état de l'option ; la commande de lancement l'annonce avant toute création.
+- Les fichiers de lot et la PR de suivi sont la trace du chantier ; le compte rendu en est la
+  lecture humaine.
+- Un lot bloqué ou en attente nomme son poste et son dossier de travail dans `host` et `worktree`.
+
+## Déploiement / rollback
+
+- Livré dans une version mineure du modèle, l'option éteinte par défaut ; `MIGRATION.md` et
+  `CHANGELOG.md` décrivent l'option et sa variable.
+- Retour arrière : ne plus poser la variable. Option éteinte, le modèle se comporte comme avant ;
+  aucune donnée n'est à migrer.
+- Chaque lot est livré par sa propre branche et peut être défait sans toucher aux précédents, sauf
+  les lots 2 et 3 dont tous les autres dépendent.
+
+## Risques
+
+- **Consignes modifiées par l'allègement en parallèle.** Les mêmes fichiers changent dans
+  `quality/allegement-regles-fin-de-tache` ; un lot qui part d'un état périmé produit des conflits ou
+  des consignes contradictoires. Parade : décision 3 de cette fiche.
+- **Limite de 200 lignes de `dev.md`.** Il reste environ 74 lignes ; l'option risque de la dépasser.
+  Parade : fichier séparé, décidé au lot 6.
+- **Réserves de relecture acceptées au cadrage.** Aucun plafond sur les lots complémentaires
+  (décision 24) : la fin d'un chantier n'est pas bornée par un nombre. L'inventaire des arrêts
+  manquait au cadrage (décision 21) : il est le lot 1 ici.
+- **Cadrage sans revue favorable.** Ses trois relectures par un second agent étaient bloquantes ; Huy
+  a clos le cadrage en acceptant les réserves. Les décisions 26 et 27 n'ont été relues par aucun
+  second agent. Un constat de ce genre trouvé à l'implémentation remonte à Huy.
+- **Variable restée posée dans un terminal.** Parade : affichage obligatoire au lancement.
+- **PR ordinaire ouverte à la main sur la branche d'un lot non abouti.** Limite acceptée au cadrage
+  (décision 27) ; la marque « non abouti » reste le signal.
+
+## Cross-refs
+
+- `workflow/aic-dev-skill` : le développement autonome que l'option étend ; ses consignes
+  deviennent conditionnelles.
+- `workflow/dev-plan-skill` : `aic-dev-plan` produit le plan de découpage du chantier.
+- `workflow/subagent-contract` : rôle de coordinateur et vocabulaire « chantier en plusieurs lots ».
+- `workflow/agent-behavior` : contrat de restitution appliqué au compte rendu.
+- `quality/review-evidence-gate` : propriétaire du contrôle de preuve étendu au lot 5.
+- `quality/allegement-regles-fin-de-tache` : chantier parallèle sur les mêmes consignes.
+- `core/aic-review-adverse-ai` : revue par un second agent et revue de vérification, utilisées par
+  la boucle de correction.
+
+## Historique / décisions
+
+- 2026-11-23 : cadrage clos dans bob-cadrage (27 décisions), fiche créée ici sur le « go » de Huy,
+  sur la version `v1.18.0-27-gbfc4f15` du modèle.
