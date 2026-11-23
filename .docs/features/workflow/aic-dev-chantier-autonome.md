@@ -14,7 +14,7 @@ keywords:
   - inventaire des arrêts humains du modèle
   - rondes de correction sans plafond, sortie quand la boucle ne progresse plus
   - lot non abouti et PR en brouillon
-status: draft
+status: active
 type: workflow
 description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots, l'inventaire des arrêts humains en premier."
 depends_on:
@@ -30,6 +30,7 @@ touches:
   - .docs/features/workflow/aic-dev-chantier-autonome.worklog.md
   - .docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md
   - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
+  - tests/unit/test-dev-unattended.sh
 touches_shared:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -81,10 +82,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: spec
-  step: "Lot 1 : inventaire des arrêts humains écrit sur v1.18.0-31-ge3587a6 (50 lignes), rapprochement complet (aucun candidat non classé) ; onzième famille et sort du seuil de contexte tranchés par Huy"
+  phase: implement
+  step: "Lot 2 : AI_CONTEXT_DEV_UNATTENDED lue seule dans l'environnement, seule la valeur 1 allume l'option, état affiché par aic.sh dev ; aucun arrêt levé ; inventaire recalé (rapprochement 516 candidats, aucun non couvert)"
   blockers: []
-  resume_hint: "Lot 1 terminé : chaque arrêt a une famille, un sort et un contrôle. Après l'accord de Huy sur le commit, commencer le lot 2. Avant chaque lot, relire l'avancement de quality/allegement-regles-fin-de-tache (lot 4 en attente de l'accord de Huy) et recomparer l'inventaire aux fichiers modifiés."
+  resume_hint: "Lots 1 et 2 terminés (lot 2 livré si sa fusion feat/chantier-autonome-activation est sur main). Prochaine action : lot 3, lancement d'un chantier (décisions 14 et 17). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. La ligne d'état de aic.sh dev dit « aucun arrêt n'est encore levé » : la modifier dès qu'un lot donne un effet à l'option."
   updated: 2026-11-23
 schema_version: 1
 ---
@@ -235,6 +236,16 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
 - `bash .ai/scripts/aic.sh dev` affiche l'état de l'option à côté des autres réglages du
   développement autonome.
 - Variable documentée dans `docs/variables.md`.
+- **Réalisé le 2026-11-23.** Fonction `_dev_unattended_label` dans `.ai/scripts/aic.sh` (et son
+  gabarit), seul endroit qui lit la variable ; `aic.sh dev` affiche une ligne sous « Option de
+  chantier autonome » : éteinte (variable absente), allumée (valeur `1`), ou éteinte avec la valeur
+  ignorée. Aucune autre ligne de la sortie ne change. Tests : `tests/unit/test-dev-unattended.sh`.
+- **Réutilisation (`.ai/rules/utility-reuse.md`).** Candidats examinés : `read_config` et
+  `project_config_scalar` (`.ai/scripts/_lib.sh`), `_dev_config_source` (`aic.sh`). Écartés tous
+  les trois : chacun consulte aussi `.ai/project/config.yml` ou `.ai/config.yml`, ce que la
+  décision 13 interdit. Choix : créer une fonction locale à `aic.sh`, seul lecteur à ce lot ; elle
+  rejoindra `_lib.sh` quand un second script devra lire la variable (lot 5, contrôle de la preuve
+  de revue).
 
 #### Lot 3 — Lancement d'un chantier (décisions 14 et 17)
 
@@ -554,3 +565,6 @@ de chantier »).
 - 2026-11-23 : rappel de taille de contexte rattaché aux contrôles par script ou hook (I-50), sur la
   réponse de Huy « option 1 » : conservé, il n'arrête rien option active ; parade ajoutée au lot 4,
   contrôle au lot 8.
+- 2026-11-23 : lot 2 (activation) réalisé : variable lue seule dans l'environnement, valeur `1`
+  seule, état affiché par `aic.sh dev`, test dédié. Numéros de ligne de l'inventaire recalés sur
+  `24824ca` (lot 4 de l'allègement et `aic.sh`), sans changement de sort.

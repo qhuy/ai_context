@@ -817,6 +817,21 @@ _dev_review_candidates_label() {
   else printf '%s\n' "$rows" | awk 'BEGIN{first=1} { if (!first) printf " → "; printf "%s", $0; first=0 }'; fi
 }
 
+# _dev_unattended_label — état de l'option de chantier autonome
+# (workflow/aic-dev-chantier-autonome). La variable est lue seule, dans
+# l'environnement : ni read_config ni project_config_scalar, qui consultent
+# aussi les fichiers de configuration du dépôt. Seule la valeur exacte 1
+# allume l'option ; aucun fichier ne peut l'allumer.
+_dev_unattended_label() {
+  if [[ -z "${AI_CONTEXT_DEV_UNATTENDED+x}" ]]; then
+    printf 'éteinte (variable absente, défaut)'
+  elif [[ "$AI_CONTEXT_DEV_UNATTENDED" == "1" ]]; then
+    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; aucun arrêt n'est encore levé par l'option"
+  else
+    printf "éteinte (valeur « %s » ignorée : seule la valeur 1 allume l'option)" "$AI_CONTEXT_DEV_UNATTENDED"
+  fi
+}
+
 # run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
 # Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
 # cockpit est joignable ; rend toujours 0 (comme `ship`, pour le smoke).
@@ -963,6 +978,9 @@ Configuration lue :
 - debate.timeout_seconds : $timeout_seconds ($(_dev_config_source debate timeout_seconds AI_CONTEXT_DEBATE_TIMEOUT), défaut 900, délai par tour)
 - debate.grid_version : $grid_version ($(_dev_config_source debate grid_version AI_CONTEXT_DEBATE_GRID_VERSION), défaut 3)
 - delivery.pr_create_cmd : ${pr_cmd:-—}
+
+Option de chantier autonome (variable d'environnement seule, jamais un fichier) :
+- AI_CONTEXT_DEV_UNATTENDED : $(_dev_unattended_label)
 
 $verdict
 EOF

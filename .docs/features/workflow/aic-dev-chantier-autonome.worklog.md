@@ -101,3 +101,39 @@
 - Passe Codex courte avant commit (accord de Huy « oui, passe courte puis commit ») : « go avec
   réserves », la précision I-42 levée ; un constat mineur : I-18 et I-22 inversaient
   `initiative-contract.md:24` (choix produit) et `:25` (suppression). Corrigé, preuve refaite.
+
+## 2026-11-23 — lot 2, activation
+
+- Exécution en session (accord de Huy transmis par la session de coordination), dans le dossier de
+  travail `wt/aic-lot2-activation`, branche `feat/chantier-autonome-activation` partie de `24824ca`.
+- Décision 3 : `quality/allegement-regles-fin-de-tache` n'a rien de nouveau depuis son lot 4
+  (`80d03ea`, fusion `9d3c31c`) ; `git log` sur sa fiche et son worklog s'arrête là. Aucun conflit de
+  consigne.
+- Décision 2 : rapprochement relancé sur `24824ca` avant toute modification :
+  `non_couverts=15`, tous dans `.ai/quality/QUALITY_GATE.md` (+2 lignes après la ligne 6) et
+  `.ai/workflows/quality-gate.md` (+9 après la ligne 6, +3 après la 25, +2 après la 74), décalés
+  par le lot 4 de l'allègement. Références recalées une par une, sans changement de famille, de sort
+  ni de contrôle ; aucun nouveau candidat. Après la modification d'`aic.sh` (+15 lignes après la 819,
+  +3 après la 966), `non_couverts=5` : références d'I-05, I-14, I-29 et I-46, et une ligne de l'annexe des écartés, recalées.
+  Résultat final : `candidats=516 retenus=250 controles=30 huy=0 ecartes=236 non_couverts=0
+  doubles=0`, et 541 candidats côté gabarit, comme au lot 1. La nouvelle ligne d'état ne contient
+  aucun mot du motif de recherche.
+- Implémentation : `_dev_unattended_label` dans `aic.sh` et son gabarit (copie identique,
+  `check-dogfood-drift.sh` vert). La variable n'est lue que là, par `${AI_CONTEXT_DEV_UNATTENDED+x}` ;
+  seule la valeur exacte `1` allume. Sortie d'`aic.sh dev` inchangée hors de la nouvelle ligne.
+- Tests : `tests/unit/test-dev-unattended.sh` (24 vérifications) : absente, posée pour la commande,
+  héritée d'un parent qui l'exporte (et non héritée sans export), neuf autres valeurs, clés de même
+  sens dans `.ai/project/config.yml`, `.ai/config.yml` et un fichier forcé par
+  `AI_CONTEXT_CONFIG_FILE`, sortie identique hors ligne d'état, lecture limitée à la fonction.
+  Vérifié contre deux copies faussées du script : accepter « true » (1 échec) et lire la clé
+  `dev.unattended` dans les fichiers (3 échecs).
+- Documentation : `docs/variables.md` (ligne `AI_CONTEXT_DEV_UNATTENDED`), `CHANGELOG.md`
+  (section « Nouveau » sous [Unreleased]). `MIGRATION.md` inchangé : rien à faire pour un projet.
+- Fait relevé : ce dépôt déclare une commande d'ouverture de PR (`.ai/project/config.yml:38`,
+  `delivery.pr_create_cmd`) ; l'exécution en session reste le choix de Huy.
+- Relecture Codex croisée (`gpt-6-astra`, `high`, niveau `risky` calculé par `review-level.sh`,
+  delta `sha256:94048fb8…`) : « go avec réserves », aucun défaut. Réserve unique : le bac à sable du
+  relecteur interdisait le dossier temporaire, il n'a donc pas exécuté le test. Levée par la suite
+  complète lancée en session : `UNIT_TESTS: ok total=106 passed=106 failed=0`, dont
+  `PASS test-dev-unattended`, et `BASELINE: ok reason=suite-verte`. Chemins absolus retirés des
+  liens de la preuve (hygiène du texte).

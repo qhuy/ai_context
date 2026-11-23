@@ -549,3 +549,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — déclencheur du contrat de restitution dans aic-diagnose (surface traversée)
 
 - `aic-diagnose/workflow.md` (copies `.claude` et `.agents` et leurs gabarits) : la consigne de chargement du contrat de restitution reprend le nouveau déclencheur du condensé. Aucune surface ajoutée ni retirée ; parité des skills verte. Référence : [workflow/agent-behavior](../workflow/agent-behavior.md) (décision du 2026-11-23) ; cette fiche n'évolue pas.
+
+## 2026-11-23 — `aic.sh dev` affiche l'option de chantier autonome (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : nouvelle ligne d'état `AI_CONTEXT_DEV_UNATTENDED` dans la sortie de la route `dev` (fonction `_dev_unattended_label`). Aucune route ajoutée ni retirée, aide inchangée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.

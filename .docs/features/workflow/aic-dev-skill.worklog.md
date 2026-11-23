@@ -401,3 +401,7 @@ La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait
 ## 2026-11-23 — CHANGELOG traversé (`quality/allegement-regles-fin-de-tache`, lot 4)
 
 - Entrée CHANGELOG du lot 4 (gate proportionnée) ajoutée sous [Unreleased] > « Changé ». `aic-dev` (`.ai/workflows/dev.md`) n'est pas modifié : c'est une procédure de livraison, qui garde la non-régression comme « Prêt à livrer ».
+
+## 2026-11-23 — variable `AI_CONTEXT_DEV_UNATTENDED` (surface traversée)
+
+- `docs/variables.md` : ligne de la variable qui allume l'option de chantier autonome ; `CHANGELOG.md` : entrée sous [Unreleased] > « Nouveau ». `aic.sh dev` affiche l'état de l'option ; option éteinte, aic-dev se comporte comme avant. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.

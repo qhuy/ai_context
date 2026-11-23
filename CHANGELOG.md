@@ -46,6 +46,14 @@
   percentile avec index périmé : 2,13 s → 0,66 s sur 86 fiches, 3,90 s → 0,80 s sur 178 fiches. Index produit
   identique. `AI_CONTEXT_INDEX_BATCH=0` force l'ancien traitement.
 
+### Nouveau
+
+- **Option de chantier autonome : activation et affichage** (`workflow/aic-dev-chantier-autonome`, lot 2).
+  `AI_CONTEXT_DEV_UNATTENDED=1`, posée par celui qui lance la session, allume l'option ; toute autre valeur et
+  l'absence de variable la laissent éteinte, et aucun fichier de configuration ne peut l'allumer.
+  `bash .ai/scripts/aic.sh dev` affiche son état. Pour l'instant l'option ne change aucun comportement : les lots
+  suivants de la fiche lui donneront ses effets.
+
 ## [1.18.0] — 2026-11-17
 
 > **MINOR.** La revue adverse lancée par Claude démarre à environ un tiers de son poids (46 749 → 16 106 jetons à la
