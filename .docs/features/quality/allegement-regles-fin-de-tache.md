@@ -63,9 +63,9 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "lot 1 implémenté (gate en --reuse, non-relance de base-non-creee) ; lots 2 à 4 à faire"
+  step: "lots 1 et 2 implémentés ; lots 3 et 4 à faire"
   blockers: []
-  resume_hint: "Lot 1 livré le 2026-11-23 (voir Historique). Restent, dans l'ordre : lot 2 (états de fin de tâche dits une fois), lot 3 (contrat de restitution, HANDOFF workflow/agent-behavior), lot 4 (gate proportionnée, en attente de l'accord de Huy). Mesure avant/après du lot 1 sur le banc : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  resume_hint: "Lots 1 et 2 livrés le 2026-11-23 (voir Historique). Restent, dans l'ordre : lot 3 (contrat de restitution, HANDOFF workflow/agent-behavior), lot 4 (gate proportionnée, en attente de l'accord de Huy). Mesure avant/après du lot 1 sur le banc : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
   updated: 2026-11-23
 ---
 
@@ -81,7 +81,7 @@ du plus sûr au plus risqué, pour réduire ce coût sans retirer de protection 
 supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
-Le lot 1 est implémenté (23 novembre 2026) ; les lots 2 à 4 restent à faire.
+Les lots 1 et 2 sont implémentés (23 novembre 2026) ; les lots 3 et 4 restent à faire.
 
 ## Objectif
 
@@ -312,6 +312,30 @@ noms et renvoie à la source ».
 Précédent de mai : un texte retiré d'une surface toujours chargée s'éteint. Le critère de
 réussite est donc **comportemental**, pas seulement un test vert.
 
+**Implémentation (2026-11-23).** Décisions prises en l'implémentant :
+
+- **Source unique : le paragraphe « États de fin de tâche » en tête de
+  `.ai/workflows/quality-gate.md`.** Avant de retirer une copie, toutes ses nuances y ont été
+  réunies : « aucune validation de livraison », « docs impactées », « sans allègement »,
+  « seul état qui autorise commit, PR ou `feature-done` » et « après accord humain ». La
+  phrase « caches internes des commandes de lecture », propre à la définition complète, sert
+  de marqueur : le test vérifie qu'elle n'existe que dans la gate et son gabarit.
+- **Copies longues réduites à un résumé et un renvoi** : `.ai/index.md` (lu au démarrage en
+  plus d'`AGENTS.md`, c'était le vrai doublon), `.ai/quality/QUALITY_GATE.md` et
+  `.ai/workflows/evidence-discipline.md`, avec leurs gabarits. La ligne d'`index.md` garde
+  l'ancrage vérifié par le test (« durable », « doute », « sans commit », « seul état »,
+  « accord humain »).
+- **Surfaces toujours chargées non modifiées** : la ligne d'`AGENTS.md`, celle de Copilot
+  (`template/.github/copilot-instructions.md.jinja`) et le rappel de tour (`.ai/reminder.md`,
+  variantes française et anglaise). Elles sont déjà « trois noms et une phrase » ; le précédent
+  de mai porte sur ces surfaces ; un renvoi dans le rappel ajouterait des octets à chaque tour.
+- **Octets (`wc -c`, surfaces rendues, avant → après)** : `index.md` 7 038 → 6 842 (−196),
+  `QUALITY_GATE.md` 10 420 → 10 274 (−146), `evidence-discipline.md` 7 629 → 7 416 (−213),
+  `quality-gate.md` 9 134 → 9 307 (+173, nuances réunies). Total −382. Pour une tâche qui lit
+  l'index puis la gate, le gain est quasi nul (−23) : **le gain du lot 2 est la cohérence (une
+  seule définition à tenir à jour), pas la taille.** `measure-context-size.sh` ne mesure que le
+  rappel de tour, inchangé (2 874 caractères).
+
 ### Lot 3 — Alléger le chargement du contrat de restitution
 
 Garder le condensé dans `AGENTS.md` (bloc balisé `AIC-RESTITUTION-CONDENSE`, vérifié par
@@ -370,6 +394,11 @@ sur chaque surface qui traite `inconclusive`, une ligne qui associe `base-non-cr
 blocage (❌, NO-GO ou STOP), sans ✅ ni ⚠️. Preuve d'usage de `--reuse` dans `ai_context` : voir Historique.
 La mesure comportementale (nombre de lancements par tâche, sur le banc) reste à faire.
 
+Lot 2, preuve statique : le même test exige que la phrase propre à la définition complète
+(« caches internes des commandes de lecture ») n'apparaisse que dans la gate et son gabarit, que la gate porte
+« seul état », « accord humain » et « docs impactées », et que les résumés renvoient à la gate. Preuve de
+comportement : voir Historique (questionnaire, pas une vraie tâche).
+
 Contrôles à lancer à chaque lot : `check-feature-docs.sh --strict quality/allegement-regles-fin-de-tache`,
 `check-dogfood-drift.sh`, `check-shims.sh`, `test-task-completion-states.sh`,
 `test-check-baseline-regression.sh`, gate complète.
@@ -422,3 +451,12 @@ l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat auto
   `BASELINE: preexisting reason=rouge-sur-base-et-branche` en 294 s, second appel avec `--reuse` : même
   ligne suffixée `reused=2026-11-23T15:39:54Z`, en 0,32 s, sans « cache désactivé ». Restent les lots 2, 3
   et 4 (le lot 4 attend l'accord de Huy), et la mesure du lot 1 sur le banc.
+- 2026-11-23 : **lot 2 implémenté** (demande de Huy : « lance le lot 2 »). Définition complète des trois
+  états dans `.ai/workflows/quality-gate.md` seule ; `index.md`, `QUALITY_GATE.md` et
+  `evidence-discipline.md` la résument et y renvoient ; `AGENTS.md`, Copilot et le rappel de tour
+  inchangés. Contrôle de comportement, **approximation par questionnaire** (pas une vraie tâche) : la même
+  question en trois cas (lecture seule, correction sans commit, demande de commit), posée avant (copie de
+  `71560ac`) et après, en lecture seule. Codex `gpt-6-astra` : 2 essais sur 2 justes avant et après ;
+  Claude (`claude -p`, outils de lecture seuls) : 1 essai sur 1 juste avant et après. Après, chaque
+  réponse cite aussi les docs impactées et l'accord humain. Restent les lots 3 et 4, et la mesure des
+  lots 1 et 2 sur le banc.

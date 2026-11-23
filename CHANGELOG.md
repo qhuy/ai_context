@@ -16,6 +16,10 @@
   dans la gate : la mémoire ne couvre ni l'environnement ni les versions d'outils, et `inconclusive` / `skipped` ne
   sont jamais mémorisés. Un `inconclusive reason=base-non-creee` (copie de la base impossible à créer) se signale une
   fois et ne se relance pas tant que rien n'a changé ; il reste bloquant. Aucun script modifié.
+- **États de fin de tâche définis une seule fois** (`quality/allegement-regles-fin-de-tache`, lot 2). La définition
+  complète de « Lecture terminée », « Modification vérifiée » et « Prêt à livrer » est en tête de
+  `.ai/workflows/quality-gate.md` ; `.ai/index.md`, `QUALITY_GATE.md` et `evidence-discipline.md` la résument et y
+  renvoient. `AGENTS.md`, Copilot et le rappel de tour ne changent pas. Règles inchangées.
 
 ### Performance
 
