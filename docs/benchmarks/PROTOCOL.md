@@ -261,7 +261,12 @@ relancer et retrouver le même Δ (aux intervalles près).
 - ✅ Retrait d'un composant et placebo (`BENCH_ABLATE`, manifeste de
   `tests/bench/ablation.py`) : conditions `minus-<c>` et `placebo-<c>`, écarts
   `with` - `placebo-<c>` et `placebo-<c>` - `minus-<c>` au rapport ; couvert par
-  `tests/unit/test-bench-ablation.sh` sans agent ; aucune campagne lancée.
+  `tests/unit/test-bench-ablation.sh` sans agent. Première campagne réelle le
+  2026-11-23 (`mesh,rules`, 144 essais), diagnostic non probant (un refus du
+  fournisseur classé `agent_error` au lieu d'erreur infra) : aucun écart de
+  réussite détecté, coût en durée porté par le contenu des règles et la présence
+  de la mémoire
+  ([rapport](reports/2026-11-23-retrait-mesh-rules.md)).
 - ✅ Probe `0004-next-handoff` exécuté sur `ai_context` : `with` 2/3 vs `without`
   2/3, donc non discriminant malgré un coût tokens plus bas avec contexte.
 - ✅ Tâche `0005-resume-hors-traces` : vérité terrain gardée par une détection

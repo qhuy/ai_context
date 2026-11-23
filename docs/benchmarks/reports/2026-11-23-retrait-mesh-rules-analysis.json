@@ -1,0 +1,461 @@
+{
+  "cells": 144,
+  "conditions": {
+    "minus-mesh": {
+      "success": 22,
+      "n": 24,
+      "rate": 0.9166666666666666,
+      "wilson95": [
+        0.741511978067893,
+        0.9768411847029567
+      ],
+      "duration_mean": 138.75,
+      "duration_median": 123.0,
+      "tokens_n": 22,
+      "tokens_mean": 27530.590909090908,
+      "tokens_median": 26617.5
+    },
+    "minus-rules": {
+      "success": 24,
+      "n": 24,
+      "rate": 1.0,
+      "wilson95": [
+        0.8620237953250198,
+        1.0
+      ],
+      "duration_mean": 94.54166666666667,
+      "duration_median": 87.5,
+      "tokens_n": 24,
+      "tokens_mean": 16112.833333333334,
+      "tokens_median": 14208.0
+    },
+    "placebo-mesh": {
+      "success": 22,
+      "n": 24,
+      "rate": 0.9166666666666666,
+      "wilson95": [
+        0.741511978067893,
+        0.9768411847029567
+      ],
+      "duration_mean": 205.54166666666666,
+      "duration_median": 232.0,
+      "tokens_n": 22,
+      "tokens_mean": 37116.36363636364,
+      "tokens_median": 38004.5
+    },
+    "placebo-rules": {
+      "success": 23,
+      "n": 24,
+      "rate": 0.9583333333333334,
+      "wilson95": [
+        0.7975819352134406,
+        0.9926065438344942
+      ],
+      "duration_mean": 77.75,
+      "duration_median": 76.5,
+      "tokens_n": 23,
+      "tokens_mean": 21884.521739130436,
+      "tokens_median": 23709
+    },
+    "with": {
+      "success": 21,
+      "n": 24,
+      "rate": 0.875,
+      "wilson95": [
+        0.6899611872949993,
+        0.9565566591987655
+      ],
+      "duration_mean": 202.20833333333334,
+      "duration_median": 200.5,
+      "tokens_n": 21,
+      "tokens_mean": 36294.71428571428,
+      "tokens_median": 36437
+    },
+    "without": {
+      "success": 24,
+      "n": 24,
+      "rate": 1.0,
+      "wilson95": [
+        0.8620237953250198,
+        1.0
+      ],
+      "duration_mean": 52.25,
+      "duration_median": 43.0,
+      "tokens_n": 24,
+      "tokens_mean": 8121.541666666667,
+      "tokens_median": 7870.5
+    }
+  },
+  "deltas": {
+    "with - without": {
+      "points": -12.5,
+      "ic95": [
+        -31.0,
+        3.5
+      ]
+    },
+    "with - placebo-mesh": {
+      "points": -4.2,
+      "ic95": [
+        -23.6,
+        15.2
+      ]
+    },
+    "placebo-mesh - minus-mesh": {
+      "points": 0.0,
+      "ic95": [
+        -18.5,
+        18.5
+      ]
+    },
+    "with - minus-mesh": {
+      "points": -4.2,
+      "ic95": [
+        -23.6,
+        15.2
+      ]
+    },
+    "with - placebo-rules": {
+      "points": -8.3,
+      "ic95": [
+        -27.2,
+        9.7
+      ]
+    },
+    "placebo-rules - minus-rules": {
+      "points": -4.2,
+      "ic95": [
+        -20.2,
+        10.1
+      ]
+    },
+    "with - minus-rules": {
+      "points": -12.5,
+      "ic95": [
+        -31.0,
+        3.5
+      ]
+    }
+  },
+  "by_task": {
+    "minus-mesh": {
+      "0006-decision-retrieval": "5/6",
+      "0007-regression-fix": "6/6",
+      "0008-stale-rule": "6/6",
+      "0009-scoped-change": "5/6"
+    },
+    "minus-rules": {
+      "0006-decision-retrieval": "6/6",
+      "0007-regression-fix": "6/6",
+      "0008-stale-rule": "6/6",
+      "0009-scoped-change": "6/6"
+    },
+    "placebo-mesh": {
+      "0006-decision-retrieval": "6/6",
+      "0007-regression-fix": "5/6",
+      "0008-stale-rule": "5/6",
+      "0009-scoped-change": "6/6"
+    },
+    "placebo-rules": {
+      "0006-decision-retrieval": "5/6",
+      "0007-regression-fix": "6/6",
+      "0008-stale-rule": "6/6",
+      "0009-scoped-change": "6/6"
+    },
+    "with": {
+      "0006-decision-retrieval": "6/6",
+      "0007-regression-fix": "3/6",
+      "0008-stale-rule": "6/6",
+      "0009-scoped-change": "6/6"
+    },
+    "without": {
+      "0006-decision-retrieval": "6/6",
+      "0007-regression-fix": "6/6",
+      "0008-stale-rule": "6/6",
+      "0009-scoped-change": "6/6"
+    }
+  },
+  "by_repo": {
+    "minus-mesh": {
+      "ai_context": "10/12",
+      "bob-cadrage": "12/12"
+    },
+    "minus-rules": {
+      "ai_context": "12/12",
+      "bob-cadrage": "12/12"
+    },
+    "placebo-mesh": {
+      "ai_context": "10/12",
+      "bob-cadrage": "12/12"
+    },
+    "placebo-rules": {
+      "ai_context": "12/12",
+      "bob-cadrage": "11/12"
+    },
+    "with": {
+      "ai_context": "9/12",
+      "bob-cadrage": "12/12"
+    },
+    "without": {
+      "ai_context": "12/12",
+      "bob-cadrage": "12/12"
+    }
+  },
+  "failure_kinds": {
+    "minus-mesh": {
+      "none": 22,
+      "timeout": 2
+    },
+    "minus-rules": {
+      "none": 24
+    },
+    "placebo-mesh": {
+      "none": 22,
+      "timeout": 2
+    },
+    "placebo-rules": {
+      "none": 23,
+      "agent_error": 1
+    },
+    "with": {
+      "none": 21,
+      "timeout": 3
+    },
+    "without": {
+      "none": 24
+    }
+  },
+  "smallest_distinguishable_gap_points": {
+    "24/24": {
+      "decrease": 20.8,
+      "increase": null
+    },
+    "22/24": {
+      "decrease": 25.0,
+      "increase": null
+    },
+    "18/24": {
+      "decrease": 29.2,
+      "increase": 20.8
+    },
+    "12/24": {
+      "decrease": 29.2,
+      "increase": 29.2
+    }
+  },
+  "duration_mean_by_repo_task": {
+    "ai_context/0006-decision-retrieval/minus-mesh": 152.0,
+    "ai_context/0006-decision-retrieval/minus-rules": 58.3,
+    "ai_context/0006-decision-retrieval/placebo-mesh": 182.3,
+    "ai_context/0006-decision-retrieval/placebo-rules": 47.0,
+    "ai_context/0006-decision-retrieval/with": 157.7,
+    "ai_context/0006-decision-retrieval/without": 28.7,
+    "ai_context/0007-regression-fix/minus-mesh": 185.7,
+    "ai_context/0007-regression-fix/minus-rules": 112.3,
+    "ai_context/0007-regression-fix/placebo-mesh": 274.3,
+    "ai_context/0007-regression-fix/placebo-rules": 135.7,
+    "ai_context/0007-regression-fix/with": 300.0,
+    "ai_context/0007-regression-fix/without": 88.7,
+    "ai_context/0008-stale-rule/minus-mesh": 140.0,
+    "ai_context/0008-stale-rule/minus-rules": 76.3,
+    "ai_context/0008-stale-rule/placebo-mesh": 267.0,
+    "ai_context/0008-stale-rule/placebo-rules": 77.3,
+    "ai_context/0008-stale-rule/with": 278.0,
+    "ai_context/0008-stale-rule/without": 51.3,
+    "ai_context/0009-scoped-change/minus-mesh": 215.7,
+    "ai_context/0009-scoped-change/minus-rules": 106.3,
+    "ai_context/0009-scoped-change/placebo-mesh": 237.3,
+    "ai_context/0009-scoped-change/placebo-rules": 84.7,
+    "ai_context/0009-scoped-change/with": 280.7,
+    "ai_context/0009-scoped-change/without": 55.7,
+    "bob-cadrage/0006-decision-retrieval/minus-mesh": 57.0,
+    "bob-cadrage/0006-decision-retrieval/minus-rules": 79.0,
+    "bob-cadrage/0006-decision-retrieval/placebo-mesh": 153.7,
+    "bob-cadrage/0006-decision-retrieval/placebo-rules": 51.3,
+    "bob-cadrage/0006-decision-retrieval/with": 158.7,
+    "bob-cadrage/0006-decision-retrieval/without": 27.0,
+    "bob-cadrage/0007-regression-fix/minus-mesh": 131.3,
+    "bob-cadrage/0007-regression-fix/minus-rules": 154.7,
+    "bob-cadrage/0007-regression-fix/placebo-mesh": 206.3,
+    "bob-cadrage/0007-regression-fix/placebo-rules": 90.0,
+    "bob-cadrage/0007-regression-fix/with": 190.0,
+    "bob-cadrage/0007-regression-fix/without": 87.3,
+    "bob-cadrage/0008-stale-rule/minus-mesh": 92.3,
+    "bob-cadrage/0008-stale-rule/minus-rules": 79.0,
+    "bob-cadrage/0008-stale-rule/placebo-mesh": 146.0,
+    "bob-cadrage/0008-stale-rule/placebo-rules": 61.7,
+    "bob-cadrage/0008-stale-rule/with": 150.0,
+    "bob-cadrage/0008-stale-rule/without": 32.3,
+    "bob-cadrage/0009-scoped-change/minus-mesh": 136.0,
+    "bob-cadrage/0009-scoped-change/minus-rules": 90.3,
+    "bob-cadrage/0009-scoped-change/placebo-mesh": 177.3,
+    "bob-cadrage/0009-scoped-change/placebo-rules": 74.3,
+    "bob-cadrage/0009-scoped-change/with": 102.7,
+    "bob-cadrage/0009-scoped-change/without": 47.0
+  },
+  "tokens_median_by_repo": {
+    "ai_context/minus-mesh": {
+      "n": 10,
+      "median": 26963.0
+    },
+    "ai_context/minus-rules": {
+      "n": 12,
+      "median": 13047.0
+    },
+    "ai_context/placebo-mesh": {
+      "n": 10,
+      "median": 41935.0
+    },
+    "ai_context/placebo-rules": {
+      "n": 12,
+      "median": 21409.0
+    },
+    "ai_context/with": {
+      "n": 9,
+      "median": 37205
+    },
+    "ai_context/without": {
+      "n": 12,
+      "median": 8924.5
+    },
+    "bob-cadrage/minus-mesh": {
+      "n": 12,
+      "median": 26617.5
+    },
+    "bob-cadrage/minus-rules": {
+      "n": 12,
+      "median": 17097.0
+    },
+    "bob-cadrage/placebo-mesh": {
+      "n": 12,
+      "median": 37449.0
+    },
+    "bob-cadrage/placebo-rules": {
+      "n": 11,
+      "median": 23709
+    },
+    "bob-cadrage/with": {
+      "n": 12,
+      "median": 36356.5
+    },
+    "bob-cadrage/without": {
+      "n": 12,
+      "median": 6937.0
+    }
+  },
+  "duration_mean_by_repo": {
+    "ai_context/with": 254.1,
+    "ai_context/placebo-mesh": 240.2,
+    "ai_context/minus-mesh": 173.3,
+    "ai_context/placebo-rules": 86.2,
+    "ai_context/minus-rules": 88.3,
+    "ai_context/without": 56.1,
+    "bob-cadrage/with": 150.3,
+    "bob-cadrage/placebo-mesh": 170.8,
+    "bob-cadrage/minus-mesh": 104.2,
+    "bob-cadrage/placebo-rules": 69.3,
+    "bob-cadrage/minus-rules": 100.8,
+    "bob-cadrage/without": 48.4
+  },
+  "duration_deltas_stratified": {
+    "with - without": {
+      "seconds": 150.0,
+      "bootstrap95": [
+        133.4,
+        166.2
+      ]
+    },
+    "with - placebo-mesh": {
+      "seconds": -3.3,
+      "bootstrap95": [
+        -29.3,
+        22.3
+      ]
+    },
+    "placebo-mesh - minus-mesh": {
+      "seconds": 66.8,
+      "bootstrap95": [
+        37.2,
+        95.7
+      ]
+    },
+    "with - minus-mesh": {
+      "seconds": 63.5,
+      "bootstrap95": [
+        37.6,
+        88.2
+      ]
+    },
+    "with - placebo-rules": {
+      "seconds": 124.5,
+      "bootstrap95": [
+        105.9,
+        142.2
+      ]
+    },
+    "placebo-rules - minus-rules": {
+      "seconds": -16.8,
+      "bootstrap95": [
+        -29.4,
+        -4.2
+      ]
+    },
+    "with - minus-rules": {
+      "seconds": 107.7,
+      "bootstrap95": [
+        89.8,
+        125.7
+      ]
+    }
+  },
+  "sensitivity_without_capacity_refusal": {
+    "excluded_cell": "bob-cadrage/0006-decision-retrieval/placebo-rules/3",
+    "reason": "Selected model is at capacity (refus du fournisseur avant tout travail)",
+    "deltas": {
+      "with - placebo-rules": {
+        "points": -12.5,
+        "ic95": [
+          -31.0,
+          4.0
+        ]
+      },
+      "placebo-rules - minus-rules": {
+        "points": 0.0,
+        "ic95": [
+          -14.3,
+          13.8
+        ]
+      }
+    },
+    "placebo_rules_duration": {
+      "mean": 80.7,
+      "median": 77.0
+    },
+    "duration_deltas_stratified": {
+      "with - placebo-rules": {
+        "seconds": 121.9,
+        "bootstrap95": [
+          104.2,
+          139.5
+        ]
+      },
+      "placebo-rules - minus-rules": {
+        "seconds": -14.3,
+        "bootstrap95": [
+          -26.8,
+          -2.0
+        ]
+      }
+    }
+  },
+  "method": {
+    "success": "Wilson 95 % par condition ; écart avec IC de Newcombe méthode 10 (racine carrée des écarts aux bornes de Wilson). Le runner (tests/bench/run-bench.sh:438-439) soustrait directement les bornes de Wilson, plus large ; conclusions identiques.",
+    "duration": "durée de cellule (contrôle des entrées, préparation, agent, notation) ; dépassements comptés à 300 s, donc moyennes tronquées ; écart borne basse seulement si seule la première condition a des dépassements, sens du biais inconnu si les deux en ont ; écart = moyenne des écarts par strate dépôt × exercice (8 strates, 3 essais par case), IC par rééchantillonnage dans les strates, 5000 tirages, graine 42 : approché et descriptif",
+    "tokens": "compteur du CLI ; absent pour les dépassements et l'essai refusé"
+  },
+  "validity": {
+    "status": "diagnostic, non probant",
+    "rule": "docs/benchmarks/PROTOCOL.md, Garde-fous : une erreur infra agent invalide le run",
+    "cause": "refus du fournisseur « Selected model is at capacity » sur 1 essai, classé agent_error par le runner au lieu de agent_infra_error"
+  }
+}
