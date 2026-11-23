@@ -82,6 +82,26 @@ assert_contains template/.ai/workflows/document-feature.md.jinja 'Garder les cod
 assert_contains .ai/workflows/document-feature.md 'Pas de DONE sans evidence.' "invariant feature-done altéré"
 assert_contains template/.ai/workflows/document-feature.md.jinja 'Pas de DONE sans evidence.' "miroir de l'invariant feature-done altéré"
 
+# Lot 2 de quality/allegement-regles-fin-de-tache : la définition complète des
+# trois états n'est écrite qu'une fois, dans la gate ; les autres copies longues
+# la résument et y renvoient. Les surfaces toujours chargées gardent leur phrase.
+state_source_marker="caches internes des commandes de lecture"
+state_source_files=(.ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja)
+for file in "${state_source_files[@]}"; do
+  assert_contains "$file" "$state_source_marker" "définition de référence des états absente"
+  assert_contains "$file" "seul état" "la source ne dit pas quel état autorise la livraison"
+  assert_contains "$file" "accord humain" "la source ne rappelle pas l'accord humain"
+  assert_contains "$file" "docs impactées" "la source n'exige pas les docs impactées"
+done
+state_copies="$(git grep -l -F "$state_source_marker" -- .ai template AGENTS.md CLAUDE.md .agents .claude 2>/dev/null | sort | tr '\n' ' ')"
+[[ "$state_copies" == ".ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja " ]] \
+  || fail "définition complète des états recopiée hors de la gate : $state_copies"
+for file in .ai/index.md template/.ai/index.md.jinja \
+  .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja \
+  .ai/workflows/evidence-discipline.md template/.ai/workflows/evidence-discipline.md.jinja; do
+  assert_contains "$file" ".ai/workflows/quality-gate.md" "le résumé des états ne renvoie pas à la définition de référence"
+done
+
 # Lot 1 de quality/allegement-regles-fin-de-tache : la gate et feature-done
 # réutilisent un résultat déjà rendu, et un contrôle impossible n'est pas relancé.
 for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja \

@@ -389,3 +389,7 @@ La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait
 ## 2026-11-23 — `dev.md` étape 4.2 : non-relance de `base-non-creee`
 
 - `inconclusive reason=base-non-creee` (branche rouge, copie de la base impossible à créer) n'exige plus « correction puis rejeu » : NO-GO dit une fois, pas de relance tant que ni le delta ni l'environnement n'ont changé, sinon cas D. Les autres `inconclusive` sont inchangés. Origine : lot 1 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — `CHANGELOG.md` : entrée du lot 2 (surface traversée)
+
+- Entrée « États de fin de tâche définis une seule fois » sous [Unreleased] ; aucun effet sur aic-dev. Référence : [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md) ; cette fiche n'évolue pas.

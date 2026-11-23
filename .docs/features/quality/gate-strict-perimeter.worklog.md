@@ -57,3 +57,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — non-régression de la gate en `--reuse`, non-relance de `base-non-creee`
 
 - `quality-gate.md` (Phase 3 bis) lance `check-baseline-regression.sh --reuse` et écrit ses limites ; `QUALITY_GATE.md` (point 6 de la preuve) cite `--reuse` et la non-relance de `inconclusive reason=base-non-creee`, qui reste NO-GO. Le périmètre de la gate ne change pas : ces deux contrôles restent bloquants dans tous les modes. Origine : lot 1 de [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — définition de référence des états de fin de tâche dans la gate
+
+- En-tête de `quality-gate.md` : le « Goal » est raccourci et suivi de la définition de référence des trois états ; `QUALITY_GATE.md` la résume et y renvoie. Aucune exigence de la gate ne change. Origine : lot 2 de [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).

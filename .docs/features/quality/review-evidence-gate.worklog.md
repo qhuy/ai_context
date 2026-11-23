@@ -127,3 +127,7 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 - La gate (`quality-gate.md`, Phase 3 bis) et `feature-done.md` lancent `check-baseline-regression.sh --reuse` ; la gate écrit les limites de `--reuse` (clé sans environnement ni versions d'outils, `inconclusive` et `skipped` jamais mémorisés, exception « fiches ignorées »). Le script n'est pas modifié.
 - `inconclusive reason=base-non-creee` : dit une fois avec `branch_log=`, pas de relance tant que ni le delta ni l'environnement n'ont changé ; reste ❌ / NO-GO / STOP. Même exception dans `QUALITY_GATE.md`, `aic-ship` (étape 5) et `dev.md` (étape 4.2). `skipped reason=base-introuvable` nommé à part dans la gate.
 - `tests/unit/test-task-completion-states.sh` étendu pour verrouiller ces consignes sur les surfaces et leurs gabarits. Détail et décisions : [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — Lot 2 de quality/allegement-regles-fin-de-tache : définition unique des états
+
+- `tests/unit/test-task-completion-states.sh` vérifie désormais que la définition complète des trois états n'existe que dans `quality-gate.md` (et son gabarit), qu'elle porte « seul état », « accord humain » et « docs impactées », et que `index.md`, `QUALITY_GATE.md` et `evidence-discipline.md` y renvoient. Les ancrages des surfaces toujours chargées restent vérifiés. Détail : [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).

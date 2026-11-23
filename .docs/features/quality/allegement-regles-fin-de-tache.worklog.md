@@ -33,3 +33,12 @@
 - Fait appris : `base-non-creee` n'arrive que si la branche est rouge (le script ne crée la base qu'à ce moment) ; la consigne demande donc de lire `branch_log=` une fois.
 - Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique. Preuve : `allegement-regles-fin-de-tache/review/2026-11-23-94a93a7a.md` (chemins personnels retirés).
 - Validation : `tests/run-unit-tests.sh` 103/104 (seul échec `test-compiled-feature-matchers`, rouge connu sur la base ; `test-bench-evidence`, annoncé rouge, passe ici), `tests/smoke-test.sh` PASS, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-shims.sh`, `check-feature-docs.sh --strict`, `check-text-hygiene.sh`, `check-feature-freshness.sh --staged --strict` verts. Ligne de worklog ajoutée à `quality/gate-strict-perimeter` à la demande du contrôle de fraîcheur.
+
+## 2026-11-23 — lot 2 implémenté
+
+- Demande de Huy : « lance le lot 2 ». Définition complète des trois états réunie en tête de `.ai/workflows/quality-gate.md` (nuances des autres copies ajoutées d'abord : docs impactées, seul état, accord humain, sans allègement) ; `index.md`, `QUALITY_GATE.md`, `evidence-discipline.md` et leurs gabarits réduits à un résumé et un renvoi. `AGENTS.md`, Copilot et le rappel de tour inchangés (précédent de mai).
+- Octets : −196 (`index.md`), −146 (`QUALITY_GATE.md`), −213 (`evidence-discipline.md`), +173 (gate) ; gain de taille quasi nul pour une tâche qui lit l'index et la gate. Une première version de la gate ajoutait +374 : resserrée.
+- Test `test-task-completion-states.sh` : vu rouge avant les réécritures, vert après.
+- Questionnaire de comportement avant/après (approximation) : Codex 2/2 juste des deux côtés, Claude 1/1 des deux côtés. Sondes « avant » sur une copie détachée de `71560ac`, supprimée ensuite ; sondes « après » dans le worktree, sans édition pendant leur exécution.
+- Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique ; réserve notée par Codex et déjà écrite dans la fiche : le questionnaire n'est pas une tâche réelle. Preuve : `allegement-regles-fin-de-tache/review/2026-11-23-03a52606.md` (chemins personnels retirés).
+- Validation : `tests/run-unit-tests.sh` 102/104 (échecs `test-compiled-feature-matchers`, rouge connu, et `test-bench-evidence`, rouge connu sur la base, qui attend un fichier 2 s sous charge, ligne 454) ; `tests/smoke-test.sh` PASS ; dérive, parité, shims, `check-feature-docs --strict`, hygiène du texte, fraîcheur stagée stricte verts.

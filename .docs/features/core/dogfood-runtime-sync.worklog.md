@@ -833,3 +833,7 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-11-22 — couverture incidente (`quality/ci-guard`)
 
 `.ai/scripts/dogfood-runtime-lib.sh` : `check-text-hygiene.sh` rejoint les trois listes de l'outillage source-only (exclusion rsync, filtre du `case`, note « source-only ignored »). Le script n'est pas livré par le gabarit : il vise le dépôt public, pas les projets consommateurs. `check-dogfood-drift.sh` reste vert ; contrat de cette fiche inchangé.
+
+## 2026-11-23 — couverture incidente (`quality/allegement-regles-fin-de-tache`, lot 2)
+
+`.ai/index.md` et son gabarit : la ligne des trois états de fin de tâche devient un résumé avec renvoi à `.ai/workflows/quality-gate.md` ; runtime et gabarit modifiés ensemble, `check-dogfood-drift.sh` vert. Cette fiche n'évolue pas.

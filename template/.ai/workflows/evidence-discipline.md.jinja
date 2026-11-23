@@ -34,10 +34,11 @@ Une preuve d'exécution (test vert, parcours vérifié, check passé) reste vala
 tant que le delta qu'elle couvre n'a pas bougé. La rejouer par principe coûte
 autant que la première fois et n'apporte rien de plus.
 
-Les états de fin de tâche restent distincts. « Lecture terminée » signifie que
-la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. « Modification vérifiée »
-exige la validation complète actuelle après toute modification, y compris sans
-commit. « Prêt à livrer » conserve cette validation complète sans allègement.
+Les états de fin de tâche restent distincts (définition de référence :
+`.ai/workflows/quality-gate.md`). « Lecture terminée » n'appelle aucune validation
+de livraison ; « Modification vérifiée » exige la validation complète actuelle
+après toute modification, y compris sans commit ; « Prêt à livrer » la conserve
+sans allègement.
 
 | Exigence | Règle |
 |---|---|

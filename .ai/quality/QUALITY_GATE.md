@@ -2,8 +2,9 @@
 
 Cette validation complète est **BLOQUANTE** après toute modification avant
 d'annoncer « Modification vérifiée », y compris sans commit. Elle reste
-inchangée pour « Prêt à livrer ». « Lecture terminée » ne l'exige pas :
-la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification. À lire avec `.ai/index.md`.
+inchangée pour « Prêt à livrer ». « Lecture terminée » (aucune modification
+durable du dépôt) ne l'exige pas. Définition des trois états :
+`.ai/workflows/quality-gate.md`. À lire avec `.ai/index.md`.
 
 ## Frontière auto / humain
 

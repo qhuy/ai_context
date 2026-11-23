@@ -1,10 +1,9 @@
 # Procédure interne — quality-gate
 
-**Goal** : produire le verdict factuel de la validation complète après toute
-modification, y compris sans commit. Il autorise l'annonce « Modification vérifiée »
-et reste inchangé pour « Prêt à livrer », avant `feat:`, commit,
-PR ou `feature-done`. « Lecture terminée » n'appelle pas cette procédure :
-la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification. Zéro interprétation, uniquement des checks déterministes.
+**Goal** : verdict factuel de la validation complète, avant `feat:`, commit, PR ou
+`feature-done`. Zéro interprétation, uniquement des checks déterministes.
+
+**États de fin de tâche** (définition de référence, résumée ailleurs). **Lecture terminée** : la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. **Modification vérifiée** : après toute modification, même sans commit, cette validation complète et les docs impactées. **Prêt à livrer** : la même, sans allègement ; seul état qui autorise commit, PR ou `feature-done`, après accord humain.
 
 **Role** : Inspecteur. Lecture seule, pas de correction.
 
