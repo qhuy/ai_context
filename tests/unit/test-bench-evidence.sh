@@ -337,14 +337,61 @@ python3 "$evidence" verify "$tmp/runs/check-timeout" >/dev/null
 cp "$tmp/check.budget.saved" "$apply_check"
 
 # Deux phases sous le seuil individuel dépassent tout de même le budget partagé.
-printf '#!/bin/bash\nsleep 0.7\n' > "$tmp/tasks/case/prepare.sh"
+# Marges asymétriques : la préparation (1 s) garde 2 s de marge sur le budget de
+# 3 s, contrôles d'entrées et démarrages compris ; l'agent (2,5 s) le dépasse d'au
+# moins 0,5 s, et tout surcoût ne fait qu'augmenter ce dépassement.
+printf '#!/bin/bash\nsleep 1\n' > "$tmp/tasks/case/prepare.sh"
 chmod +x "$tmp/tasks/case/prepare.sh"
-printf '#!/bin/bash\nsleep 0.7\nprintf "generated\n" > generated.out\n' > "$tmp/bin/agent-slow"
+printf '#!/bin/bash\nsleep 2.5\nprintf "generated\n" > generated.out\n' > "$tmp/bin/agent-slow"
 chmod +x "$tmp/bin/agent-slow"
-run_fixture shared-budget "$tmp/bin/agent-slow" 1 >/dev/null 2>&1
+run_fixture shared-budget "$tmp/bin/agent-slow" 3 >/dev/null 2>&1
 grep -q $'\ttimeout\t124\t125\t' "$tmp/runs/shared-budget/results.tsv"
 python3 "$evidence" verify "$tmp/runs/shared-budget" >/dev/null
 rm "$tmp/tasks/case/prepare.sh"
+
+# Sous macOS, signaler un groupe dont il ne reste que des zombies non récoltés
+# lève EPERM : l'arrêt doit récolter le meneur, pas planter (sinon un
+# dépassement d'échéance sortait en code 1 au lieu de 124).
+python3 - "$PWD/tests/bench" <<'PY'
+import errno
+import sys
+from unittest import mock
+
+sys.path.insert(0, sys.argv[1])
+import process_supervisor as sup
+
+
+class Leader:
+    pid = 424242
+
+    def __init__(self):
+        self.reaped = False
+
+    def wait(self, timeout=None):
+        self.reaped = True
+
+
+def killpg_for(leader):
+    def killpg(pgid, signum):
+        if leader.reaped:
+            raise ProcessLookupError(errno.ESRCH, "no such group")
+        raise PermissionError(errno.EPERM, "zombie group")
+    return killpg
+
+
+# Refus tant que le meneur n'est pas récolté, puis groupe disparu.
+leader = Leader()
+with mock.patch.object(sup.os, "killpg", side_effect=killpg_for(leader)):
+    sup._stop_group(leader, 0.5)
+assert leader.reaped, "leader not reaped"
+
+# Refus jusqu'au bout, SIGKILL compris : l'arrêt se termine quand même.
+leader = Leader()
+with mock.patch.object(sup.os, "killpg",
+                       side_effect=PermissionError(errno.EPERM, "zombie group")):
+    sup._stop_group(leader, 0.05)
+assert leader.reaped, "leader not reaped after refused SIGKILL"
+PY
 
 # Un grader invalide prime même si la commande agent échoue aussi.
 cp "$apply_check" "$tmp/check.saved"

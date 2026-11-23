@@ -18,14 +18,24 @@ def _group_exists(pgid):
         return True
     except ProcessLookupError:
         return False
+    except PermissionError:
+        # macOS refuses to signal a group whose members are all unreaped
+        # zombies: the group still exists until our wait() reaps the leader.
+        return True
+
+
+def _signal_group(pgid, signum):
+    try:
+        os.killpg(pgid, signum)
+    except (ProcessLookupError, PermissionError):
+        # Gone, or (macOS EPERM) only zombies left or a member we may not
+        # signal: retrying would fail the same way, wait() still reaps ours.
+        pass
 
 
 def _stop_group(proc, grace):
     """Stop descendants even when the leader already exited; reap our child."""
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
+    _signal_group(proc.pid, signal.SIGTERM)
     deadline = time.monotonic() + grace
     while _group_exists(proc.pid) and time.monotonic() < deadline:
         try:
@@ -34,10 +44,7 @@ def _stop_group(proc, grace):
             pass
         time.sleep(0.01)
     if _group_exists(proc.pid):
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        _signal_group(proc.pid, signal.SIGKILL)
     proc.wait()
 
 
