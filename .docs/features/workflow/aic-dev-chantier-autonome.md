@@ -28,6 +28,8 @@ depends_on:
 touches:
   - .docs/features/workflow/aic-dev-chantier-autonome.md
   - .docs/features/workflow/aic-dev-chantier-autonome.worklog.md
+  - .docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md
+  - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
 touches_shared:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -80,9 +82,9 @@ doc:
     observability: true
 progress:
   phase: spec
-  step: "Fiche créée le 2026-11-23 ; aucun lot démarré"
+  step: "Lot 1 : inventaire des arrêts humains écrit sur v1.18.0-31-ge3587a6 (50 lignes), rapprochement complet (aucun candidat non classé) ; onzième famille et sort du seuil de contexte tranchés par Huy"
   blockers: []
-  resume_hint: "Commencer par le lot 1 (inventaire des arrêts humains) sur la version du modèle du moment, avant toute modification. Vérifier d'abord l'avancement de quality/allegement-regles-fin-de-tache (lots 3 et 4), qui touche les mêmes consignes."
+  resume_hint: "Lot 1 terminé : chaque arrêt a une famille, un sort et un contrôle. Après l'accord de Huy sur le commit, commencer le lot 2. Avant chaque lot, relire l'avancement de quality/allegement-regles-fin-de-tache (lot 4 en attente de l'accord de Huy) et recomparer l'inventaire aux fichiers modifiés."
   updated: 2026-11-23
 schema_version: 1
 ---
@@ -257,6 +259,10 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   fiche n'est pas touché.
 - Le dossier `batches` est placé à côté de `features`, jamais dedans (le modèle prend pour une fiche
   tout fichier situé deux niveaux sous `features`).
+- Le coordinateur du chantier ne lit que les fichiers de lot, jamais le détail de chaque lot : sa
+  conversation reste courte, et le rappel de taille de contexte (I-50 de l'inventaire) n'arrête
+  rien. À vérifier dans ce lot : les retours de lot déclenchent ce rappel, qui n'est branché que sur
+  l'envoi d'un message.
 
 #### Lot 5 — Boucle de correction et lot non abouti (décisions 22, 25, 26, 27)
 
@@ -287,6 +293,9 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   global ; le lot en attente passe à `waiting` avec son poste et son dossier de travail.
 - Relance d'un lot bloqué ou en attente : reprise du dossier de travail s'il existe encore, sinon
   départ de zéro à partir du fichier de lot.
+- Commandes que la chaîne n'appelle pas (installation du projet, audit, reprise et clôture des
+  fiches, annulation, diagnostic, état) : leurs arrêts restent tels quels, option éteinte comme
+  active ; la procédure de l'option ne renvoie vers aucune d'elles.
 - Pour respecter la limite de 200 lignes de `dev.md`, le texte propre à l'option peut vivre dans un
   fichier séparé, appelé depuis `dev.md` ; ce lot en décide.
 
@@ -335,6 +344,7 @@ Contrats repris du cadrage, sous la forme utile à l'implémentation.
 | Débat sans accord automatique | Traité hors de l'outil, ou blocage |
 | Fusion, push sur la branche d'intégration, publication | Conservés : toujours interdits |
 | Contrôles par script ou hook | Conservés ; seule la preuve de revue est étendue |
+| Arrêts des commandes que la chaîne n'appelle pas | Conservés |
 
 L'inventaire du lot 1 rattache chaque arrêt du modèle à l'une de ces familles.
 
@@ -451,14 +461,16 @@ Par lot :
   la branche en brouillon d'un lot non abouti ne sert jamais de base) ; deux lots d'une même fiche
   (le contrôle de fraîcheur passe sans modification) ; lot complémentaire et ses variantes (chaîne,
   reprise, échec, dossier disparu) ; débat sans accord et débat en échec technique ; relance d'un lot
-  bloqué avec et sans dossier de travail.
+  bloqué avec et sans dossier de travail ; la procédure de l'option ne cite aucune commande de la
+  famille « Arrêts des commandes que la chaîne n'appelle pas ».
 - **Lot 7 :** le compte rendu d'un chantier d'essai respecte les six règles ; la description de la
   PR de suivi tient dans la limite de l'hébergeur.
 - **Lot 8 :** chantier de trois lots, dont un qui rencontre un choix et un qui rencontre un
   blocage, sur une fiche à deux périmètres : deux PR de code, une décision en six lignes, un lot non
   livré avec sa raison, aucune question de passage de relais, PR de suivi qui liste les actions dans
   l'ordre. Deux lots parallèles qui changent d'état au même moment apparaissent tous deux sur la
-  branche de suivi. Critère de fin du Résumé.
+  branche de suivi. Un chantier qui franchit le seuil de taille de contexte continue sans question.
+  Critère de fin du Résumé.
 
 Transverse, à chaque lot :
 
@@ -536,3 +548,9 @@ de chantier »).
 
 - 2026-11-23 : cadrage clos dans bob-cadrage (27 décisions), fiche créée ici sur le « go » de Huy,
   sur la version `v1.18.0-27-gbfc4f15` du modèle.
+- 2026-11-23 : onzième famille du contrat « Sort des validations humaines » (« Arrêts des commandes
+  que la chaîne n'appelle pas : conservés »), ajoutée sur la réponse de Huy « oui, ajoute la onzième
+  famille » ; elle range I-45 à I-49 de l'inventaire.
+- 2026-11-23 : rappel de taille de contexte rattaché aux contrôles par script ou hook (I-50), sur la
+  réponse de Huy « option 1 » : conservé, il n'arrête rien option active ; parade ajoutée au lot 4,
+  contrôle au lot 8.
