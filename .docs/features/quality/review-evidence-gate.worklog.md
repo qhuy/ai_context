@@ -121,3 +121,9 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 - Repris de la sauvegarde Codex après relecture : cache de non-régression étendu aux preuves et journaux, désactivé si des fichiers ignorés sous les fiches échappent à l'empreinte ; niveau de revue étendu aux fichiers qui pilotent un GO (gates d'arrêt, configuration, workflows GitHub, consignes d'entrée) ; six suites de tests rendues sûres si `mktemp` échoue (contrôlées par le test dédié).
 - Écarté vers le lot cœur : les cas TFVC Windows de `test-vcs-provider.sh`, qui exigent la correction de `_vcs.sh` (insensibilité à la casse).
 - Constat mineur de la revue cb56677f traité : six suites sont contrôlées par `test-temp-fixtures-fail-closed.sh`, pas neuf. Reste ouvert (mineur) : l'aide de `review-level.sh` s'arrête à la ligne 52 et omet la fin du contrat de configuration.
+
+## 2026-11-23 — Lot 1 de quality/allegement-regles-fin-de-tache : réutilisation et non-relance
+
+- La gate (`quality-gate.md`, Phase 3 bis) et `feature-done.md` lancent `check-baseline-regression.sh --reuse` ; la gate écrit les limites de `--reuse` (clé sans environnement ni versions d'outils, `inconclusive` et `skipped` jamais mémorisés, exception « fiches ignorées »). Le script n'est pas modifié.
+- `inconclusive reason=base-non-creee` : dit une fois avec `branch_log=`, pas de relance tant que ni le delta ni l'environnement n'ont changé ; reste ❌ / NO-GO / STOP. Même exception dans `QUALITY_GATE.md`, `aic-ship` (étape 5) et `dev.md` (étape 4.2). `skipped reason=base-introuvable` nommé à part dans la gate.
+- `tests/unit/test-task-completion-states.sh` étendu pour verrouiller ces consignes sur les surfaces et leurs gabarits. Détail et décisions : [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).

@@ -385,3 +385,7 @@ HANDOFF explicite : scope primaire `workflow/aic-dev-skill` conservé ; extensio
 ## 2026-11-22 — retrait de la section 5 de `test-debate-config.sh`
 
 La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait doublon avec `check-text-hygiene.sh` (`quality/ci-guard`), qui lit tous les fichiers suivis, `.jinja` compris, et refuse `/Users/<nom>/` comme `/home/<nom>/` en CI et dans la suite locale. Différence assumée : une mention neutre comme `/Users/...` ou la racine seule n'est plus refusée, seul un vrai chemin personnel l'est. Le test passe de cinq à quatre sections ; le contrat de cette fiche est inchangé.
+
+## 2026-11-23 — `dev.md` étape 4.2 : non-relance de `base-non-creee`
+
+- `inconclusive reason=base-non-creee` (branche rouge, copie de la base impossible à créer) n'exige plus « correction puis rejeu » : NO-GO dit une fois, pas de relance tant que ni le delta ni l'environnement n'ont changé, sinon cas D. Les autres `inconclusive` sont inchangés. Origine : lot 1 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md).

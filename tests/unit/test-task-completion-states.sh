@@ -82,6 +82,36 @@ assert_contains template/.ai/workflows/document-feature.md.jinja 'Garder les cod
 assert_contains .ai/workflows/document-feature.md 'Pas de DONE sans evidence.' "invariant feature-done altéré"
 assert_contains template/.ai/workflows/document-feature.md.jinja 'Pas de DONE sans evidence.' "miroir de l'invariant feature-done altéré"
 
+# Lot 1 de quality/allegement-regles-fin-de-tache : la gate et feature-done
+# réutilisent un résultat déjà rendu, et un contrôle impossible n'est pas relancé.
+for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja \
+  .ai/workflows/feature-done.md template/.ai/workflows/feature-done.md.jinja \
+  .agents/skills/aic-ship/workflow.md template/.agents/skills/aic-ship/workflow.md.jinja \
+  .claude/skills/aic-ship/workflow.md template/.claude/skills/aic-ship/workflow.md.jinja; do
+  assert_contains "$file" "check-baseline-regression.sh --reuse" "la non-régression ne réutilise pas un résultat déjà rendu"
+done
+
+for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja; do
+  assert_contains "$file" "ni l'environnement ni les versions d'outils" "limite de --reuse non écrite"
+  assert_contains "$file" "jamais mémorisés" "inconclusive/skipped mémorisés selon la gate"
+  assert_contains "$file" "contient un fichier ignoré" "exception « fiches ignorées » de --reuse absente"
+  assert_contains "$file" "base-introuvable" "skipped base-introuvable non distingué"
+done
+
+for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja \
+  .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja \
+  .ai/workflows/feature-done.md template/.ai/workflows/feature-done.md.jinja \
+  .ai/workflows/dev.md template/.ai/workflows/dev.md.jinja \
+  .agents/skills/aic-ship/workflow.md template/.agents/skills/aic-ship/workflow.md.jinja \
+  .claude/skills/aic-ship/workflow.md template/.claude/skills/aic-ship/workflow.md.jinja; do
+  # La consigne de non-relance et son blocage tiennent sur la même ligne.
+  grep -F 'base-non-creee' "$file" | grep -F 'ne pas relancer' | grep -qE '❌|NO-GO|STOP' \
+    || fail "$file : base-non-creee sans consigne de non-relance bloquante"
+  if grep -F 'base-non-creee' "$file" | grep -qE 'base-non-creee[^;]*→ (✅|⚠️)'; then
+    fail "$file : base-non-creee rendu vert ou simple avertissement"
+  fi
+done
+
 assert_contains .ai/reminder.md 'Conventional Commits (fr)' "format et langue des commits retirés du rappel"
 assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (fr)' "rappel français du gabarit incomplet"
 assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (en)' "rappel anglais du gabarit incomplet"

@@ -289,3 +289,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
   est protégée en lecture seule ; son patch exact est livré dans
   `quality/doc-freshness/aic-ship-agents.patch`. Gate réelle et limite consignées
   dans le rapport de ce complément ; aucune validation verte fabriquée.
+
+## 2026-11-23 — `aic-ship` étape 5 : non-relance de `base-non-creee`
+
+- Les deux copies du workflow `aic-ship` (`.claude`, `.agents`) et leurs gabarits distinguent `inconclusive reason=base-non-creee` : NO-GO dit une fois avec `branch_log=`, sans relance tant que ni le delta ni l'environnement n'ont changé. Les autres `inconclusive` gardent l'action « rendre la suite exécutable ». Origine : lot 1 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md).
