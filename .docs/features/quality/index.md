@@ -5,10 +5,11 @@
 Fiches canoniques de ce scope.
 
 - [Validation non destructive des configs agents](agent-config-validation.md) — `agent-config-validation` · `done` · `feature`
+- [Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections](allegement-regles-fin-de-tache.md) — `allegement-regles-fin-de-tache` · `draft` · `feature`
 - [Workflow GitHub Actions (check-shims + check-features)](ci-guard.md) — `ci-guard` · `done` · `feature`
 - [CI Windows — installer yq au lieu de le supposer préinstallé](ci-windows-yq-install.md) — `ci-windows-yq-install` · `active` · `feature`
 - [Tracker minimal de pertinence du contexte injecté (sans MCP)](context-relevance-tracker.md) — `context-relevance-tracker` · `done` · `feature`
-- [Détection de cycles dans depends_on (tri topologique jq)](cycle-detection.md) — `cycle-detection` · `done` · `feature`
+- [Détection de cycles dans depends_on (tri topologique jq)](cycle-detection.md) — `cycle-detection` · `active` · `feature`
 - [Fraicheur documentaire des features](doc-freshness.md) — `doc-freshness` · `active` · `feature`
 - [Diagnostic d'installation non destructif (doctor)](doctor.md) — `doctor` · `done` · `feature`
 - [Validation des fiches feature pilotée par le schéma](feature-schema-validator.md) — `feature-schema-validator` · `done` · `feature`
@@ -20,7 +21,7 @@ Fiches canoniques de ce scope.
 - [Contrat read-only des checks et diagnostics](read-only-checks-contract.md) — `read-only-checks-contract` · `done` · `feature`
 - [Couvrir le delta uncommitted dans review-delta.sh](review-delta-uncommitted-coverage.md) — `review-delta-uncommitted-coverage` · `done` · `feature`
 - [Revue proportionnée au risque — trois niveaux calculés depuis le delta](review-depth-by-risk.md) — `review-depth-by-risk` · `done` · `feature`
-- [Plancher qualité commun — revue liée au delta et non-régression hors cadrage](review-evidence-gate.md) — `review-evidence-gate` · `done` · `feature`
+- [Plancher qualité commun — revue liée au delta et non-régression hors cadrage](review-evidence-gate.md) — `review-evidence-gate` · `active` · `feature`
 - [Smoke-test end-to-end (28 assertions)](smoke-test.md) — `smoke-test` · `done` · `feature`
 - [Couverture ciblee des regressions critiques](targeted-regression-coverage.md) — `targeted-regression-coverage` · `done` · `feature`
 - [Garde-fou advisory contre la sur-couverture touches:](touches-breadth-guard.md) — `touches-breadth-guard` · `done` · `feature`

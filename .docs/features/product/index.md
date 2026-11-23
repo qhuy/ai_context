@@ -4,7 +4,7 @@
 
 Fiches canoniques de ce scope.
 
-- [Benchmark d'efficacité agent — preuve de valeur ai_context](agent-efficacy-benchmark.md) — `agent-efficacy-benchmark` · `done` · `feature`
+- [Benchmark d'efficacité agent — preuve de valeur ai_context](agent-efficacy-benchmark.md) — `agent-efficacy-benchmark` · `active` · `feature`
 - [Stabilisation et migration ai_context](ai-context-stability-migration.md) — `ai-context-stability-migration` · `done` · `feature`
 - [Federation de connaissances ai_context](knowledge-federation.md) — `knowledge-federation` · `done` · `feature`
 - [Product Traceability Loop](product-portfolio-loop.md) — `product-portfolio-loop` · `done` · `feature`
