@@ -6,6 +6,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -83,6 +84,66 @@ class ManifestTest(unittest.TestCase):
         errs = ablation.validate({"aa": {"kind": "files", "paths": ["AGENTS.md"]},
                                   "bb": {"kind": "files", "paths": [".docs"], "derived": ["AGENT*.md"]}})
         self.assertTrue(any("cache dérivé AGENT*.md (bb) recouvre AGENTS.md (aa)" in e for e in errs), errs)
+
+    def test_derived_cache_parent_of_protected_path_is_refused(self):
+        # Un cache dérivé est supprimé récursivement : désigner le parent d'un
+        # chemin protégé, littéralement ou par un joker, effacerait ce chemin.
+        cases = {"tests": "tests/bench", "docs": "docs/benchmarks", ".ai": ".ai/scripts",
+                 ".a?": ".ai/scripts", "t*s": "tests/bench", "*": ".git",
+                 "docs/bench*": "docs/benchmarks", ".ai/s*": ".ai/scripts"}
+        for pattern, protected in cases.items():
+            with self.subTest(pattern=pattern):
+                errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"],
+                                                 "derived": [pattern]}})
+                self.assertTrue(any(f"recouvre le chemin protégé {protected}" in e for e in errs), errs)
+
+    def test_derived_cache_parent_of_other_component_is_refused(self):
+        for pattern in (".claude", ".c*", ".claude/sk*"):
+            with self.subTest(pattern=pattern):
+                errs = ablation.validate({
+                    "aa": {"kind": "files", "paths": [".claude/skills"]},
+                    "bb": {"kind": "files", "paths": [".docs"], "derived": [pattern]},
+                })
+                self.assertTrue(any(f"cache dérivé {pattern} (bb) recouvre .claude/skills (aa)" in e
+                                    for e in errs), errs)
+
+    def test_derived_cache_recursive_glob_is_refused(self):
+        errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"],
+                                         "derived": [".ai/**/cache"]}})
+        self.assertTrue(any("récursif refusé" in e for e in errs), errs)
+
+    def test_non_canonical_forms_are_refused(self):
+        # `./.ai` ou `tests//bench` désignent `.ai` et `tests/bench` pour
+        # `Path.glob` et le retrait, mais échappaient aux comparaisons.
+        for pattern in ("./.ai", "./tests", "tests//bench", "./*", ".ai/", ".ai/./scripts"):
+            with self.subTest(derived=pattern):
+                errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"],
+                                                 "derived": [pattern]}})
+                self.assertTrue(any("non canonique" in e for e in errs), errs)
+        for path in ("./tests", "tests//bench", ".docs/"):
+            with self.subTest(path=path):
+                errs = ablation.validate({"aa": {"kind": "files", "paths": [path]}})
+                self.assertTrue(any("non relatif ou ambigu" in e for e in errs), errs)
+
+    def test_case_variants_are_refused(self):
+        # Disque insensible à la casse (macOS par défaut) : `.AI` désigne `.ai`.
+        for pattern, protected in ((".AI", ".ai/scripts"), ("TESTS", "tests/bench"),
+                                   ("Docs/Bench*", "docs/benchmarks")):
+            with self.subTest(derived=pattern):
+                errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"],
+                                                 "derived": [pattern]}})
+                self.assertTrue(any(f"recouvre le chemin protégé {protected}" in e for e in errs), errs)
+        errs = ablation.validate({"aa": {"kind": "files", "paths": [".AI/Scripts"]}})
+        self.assertTrue(any("chemin protégé .ai/scripts" in e for e in errs), errs)
+        errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"]},
+                                  "bb": {"kind": "files", "paths": [".DOCS/features"]}})
+        self.assertTrue(any("recouvre .docs (aa)" in e for e in errs), errs)
+
+    def test_derived_cache_sibling_stays_allowed(self):
+        # Un voisin qui partage seulement le dossier parent ne recouvre rien.
+        errs = ablation.validate({"aa": {"kind": "files", "paths": [".docs"],
+                                         "derived": [".ai/.cache*", "tests-cache"]}})
+        self.assertEqual(errs, [])
 
     def test_spec_parsing(self):
         self.assertEqual(ablation.parse_spec(""), [])
@@ -194,6 +255,17 @@ class ApplyTest(unittest.TestCase):
         self.assertTrue((self.root / ".ai/scripts/reminder.sh").is_file())
         self.assertEqual(result, dict(result, files=2, commands=4))
         self.assert_untouched_except([".claude/settings.json", ".codex/hooks.json"])
+
+    def test_without_strips_hook_declarations_left_without_scripts(self):
+        # Condition `without` : `.ai/` supprimé, les déclarations suivent.
+        shutil.rmtree(self.root / ".ai")
+        self.assertTrue(ablation.check_wiring(self.root))
+        result = ablation.strip_hooks(self.root)
+        self.assertEqual(ablation.check_wiring(self.root), [])
+        settings = json.loads((self.root / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(settings, {"outputStyle": "Style"})
+        self.assertEqual(json.loads((self.root / ".codex/hooks.json").read_text(encoding="utf-8")), {})
+        self.assertEqual(result, dict(result, files=2, commands=4, condition="without"))
 
     def test_placebo_hooks_keeps_declarations_inert(self):
         ablation.apply(self.root, "placebo-hooks")

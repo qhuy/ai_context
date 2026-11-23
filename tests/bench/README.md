@@ -109,7 +109,9 @@ Le runner :
 - copie chaque repo dans un dossier temporaire en excluant `.git`, le harnais
   `tests/bench/` et les anciens rapports/logs `docs/benchmarks/{reports,runs}` ;
 - applique la condition `without` en retirant `.ai/`, `.docs/`, les shims agents
-  et les skills repo-locales (`.agents`, `.claude/skills`) ;
+  et les skills repo-locales (`.agents`, `.claude/skills`), puis les déclarations
+  de hooks de `.claude/settings.json` et `.codex/hooks.json` (comme `minus-hooks`),
+  et vérifie qu'aucun hook déclaré n'appelle un script absent ;
 - avec `BENCH_ABLATE=<composants>` (ou `all`), ajoute pour chaque composant du
   manifeste de `ablation.py` les conditions `minus-<c>` (composant retiré) et
   `placebo-<c>` (témoin inerte de même taille), puis vérifie qu'aucun hook

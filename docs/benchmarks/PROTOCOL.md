@@ -46,6 +46,17 @@ Le harnais lui-même (`tests/bench/`) et les artefacts de runs précédents
 copies de travail pour éviter que l'agent lise les tâches, graders ou résultats.
 La condition `without` retire aussi les skills repo-locales (`.agents`,
 `.claude/skills`), pas seulement les shims.
+Depuis le 23 novembre 2026, elle retire aussi les déclarations de hooks de
+`.claude/settings.json` et `.codex/hooks.json` (clé `hooks` supprimée, autres
+réglages gardés), exactement comme `minus-hooks` : sans `.ai/`, ces hooks
+appelaient des scripts absents, et la copie nue mesurait une panne à chaque tour
+au lieu d'une absence, contraire à l'invariant d'honnêteté. Le harnais vérifie
+ensuite, comme pour les conditions de retrait, qu'aucun hook déclaré n'appelle un
+script absent. Les campagnes publiées avant cette date gardaient ces
+déclarations cassées ; leur effet sur les scores `without` n'est pas mesuré
+(Hypothèse : faible, un hook en échec n'arrêtant pas l'agent). Écart connu, non
+traité : le style de sortie (`outputStyle` de `.claude/settings.json` et
+`.claude/output-styles/`) reste présent dans `without`.
 Chaque cellule partage `BENCH_TIMEOUT_SECONDS` entre préparation, agent et notation,
 à partir du début de la préparation. La copie initiale précède ce délai ; les
 contrôles d'entrées entre phases consomment le temps restant. La production des
@@ -111,7 +122,8 @@ attentif peut reconnaître un témoin. Les graders qui gardent la vérité terra
 traitent `minus-mesh` et `placebo-mesh` comme `without` (mémoire illisible).
 
 Sans `BENCH_ABLATE`, la matrice, les rapports et les écarts restent ceux du
-protocole historique. Taille d'une campagne : dépôts × tâches × (2 + 2 × K) × N,
+protocole historique ; seule la copie `without` perd, depuis le 23 novembre
+2026, ses déclarations de hooks (voir « Conditions comparées »). Taille d'une campagne : dépôts × tâches × (2 + 2 × K) × N,
 pour K composants ; avec 2 dépôts, 4 tâches, les 5 composants et N = 3, 288
 cellules, contre 48 au pilote du 17 octobre (durée moyenne d'une cellule avec la
 couche : 136 s, `reports/2026-10-17-ai-context-hermes-audit.md`).

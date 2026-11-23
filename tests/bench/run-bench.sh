@@ -475,6 +475,7 @@ failure_kind_for() {
 }
 
 # --- Conditions : dépouiller la couche ai_context pour 'without' ---
+# Les déclarations de hooks sont retirées ensuite par `ablation.py strip-hooks`.
 strip_ai_context() {
   local dir="$1"
   ( cd "$dir" && rm -rf .ai .docs AGENTS.md CLAUDE.md \
@@ -799,8 +800,13 @@ while IFS=$'\t' read -r repo_path task_path condition run_index; do
   copy_repo "$work_root/sources/$repo_slug" "$workdir"
   [[ "$condition" == "without" ]] && strip_ai_context "$workdir"
   case "$condition" in
-    minus-*|placebo-*)
-      python3 "$ablation_script" apply "$workdir" "$condition" >> "$prepare_log"
+    without|minus-*|placebo-*)
+      if [[ "$condition" == "without" ]]; then
+        # Sans `.ai/`, les hooks déclarés appelleraient des scripts absents.
+        python3 "$ablation_script" strip-hooks "$workdir" >> "$prepare_log"
+      else
+        python3 "$ablation_script" apply "$workdir" "$condition" >> "$prepare_log"
+      fi
       if ! python3 "$ablation_script" check-wiring "$workdir" >> "$prepare_log" 2>&1; then
         echo "❌ $condition : un hook déclaré appelle un script absent de la copie (voir prepare.log de $cell_slug)" >&2
         exit 1

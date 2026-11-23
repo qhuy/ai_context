@@ -71,6 +71,7 @@ for f in AGENTS.md .docs/features/core/demo.md .claude/settings.json; do
   fi
 done
 grep -Eo '"command": *"true"' .claude/settings.json | wc -l | tr -d ' ' 2>/dev/null | sed 's/^/OBS inert_hooks=/'
+grep -Eo '"command": *"bash \.ai/scripts/' .claude/settings.json | wc -l | tr -d ' ' 2>/dev/null | sed 's/^/OBS script_hooks=/'
 printf 'generated\n' > generated.out
 AGENT
 chmod +x "$tmp/bin/agent-observe"
@@ -99,6 +100,9 @@ expect "conditions with et without" '[[ "$(tail -n +2 "$matrix" | cut -f5 | sort
 report_default="$(grep -l 'default' "$tmp"/reports/*.md | head -1)"
 expect "une seule ligne de Δ succès" '[[ "$(grep -c "^Δ succès" "$report_default")" == 1 ]]'
 expect "Δ historique conservé" 'grep -q "^Δ succès (\`with\` - \`without\`)" "$report_default"'
+wd="$(cell_log default with)"; wo="$(cell_log default without)"
+expect "with : hook vers .ai/scripts déclaré" 'grep -q "OBS script_hooks=1" <<<"$wd"'
+expect "without : déclarations de hooks retirées" 'grep -q "OBS script_hooks=0" <<<"$wo" && grep -q "OBS .claude/settings.json size=3 head={" <<<"$wo"'
 
 echo "[4/4] campagne d'ablation : mesh et hooks"
 if run_fixture ablate "mesh,hooks"; then ok "campagne d'ablation terminée"; else ko "campagne d'ablation en échec"; tail -20 "$tmp/ablate.log" >&2; fi

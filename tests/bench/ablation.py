@@ -22,6 +22,7 @@ Usage :
   python3 ablation.py validate
   python3 ablation.py conditions <spec>
   python3 ablation.py apply <copie-de-travail> <condition>
+  python3 ablation.py strip-hooks <copie-de-travail>
   python3 ablation.py check-wiring <copie-de-travail>
   python3 ablation.py mesh-present <condition>
 """
@@ -93,7 +94,31 @@ SCRIPT_REF = re.compile(r"(\.ai/scripts/[A-Za-z0-9._-]+)")
 
 
 def _covers(prefix: str, path: str) -> bool:
+    # Sans tenir compte de la casse : sur un disque insensible à la casse
+    # (macOS par défaut), `.AI` désigne `.ai`. Comparer ainsi ne fait qu'ajouter
+    # des refus au manifeste, jamais en retirer.
+    prefix, path = prefix.casefold(), path.casefold()
     return path == prefix or path.startswith(prefix.rstrip("/") + "/")
+
+
+def _non_canonical(path: str) -> bool:
+    """`./x`, `x//y`, `x/` ou `x/.` désignent le même chemin que leur forme simple
+    pour `Path.glob` et le retrait, mais échapperaient aux comparaisons textuelles."""
+    return any(part in ("", ".") for part in path.split("/"))
+
+
+def _glob_overlaps(pattern: str, path: str) -> bool:
+    """Le motif sélectionne-t-il `path`, l'un de ses parents ou l'un de ses descendants ?
+
+    `derived` est passé à `Path.glob`, qui compare segment par segment, puis le
+    résultat est supprimé récursivement : un motif qui désigne un parent (`.a?`,
+    `t*s`) effacerait le chemin. Les segments communs suffisent à le dire, casse
+    ignorée comme dans `_covers`.
+    """
+    pattern_parts = pattern.casefold().strip("/").split("/")
+    path_parts = path.casefold().strip("/").split("/")
+    return all(fnmatch.fnmatchcase(part, glob)
+               for glob, part in zip(pattern_parts, path_parts))
 
 
 def validate(components: dict | None = None) -> list[str]:
@@ -109,7 +134,8 @@ def validate(components: dict | None = None) -> list[str]:
         if not paths:
             errors.append(f"{name} : aucun chemin")
         for path in paths:
-            if path.startswith("/") or ".." in Path(path).parts or path != path.strip():
+            if (path.startswith("/") or ".." in Path(path).parts or path != path.strip()
+                    or _non_canonical(path)):
                 errors.append(f"{name} : chemin non relatif ou ambigu {path!r}")
             for forbidden in FORBIDDEN_PREFIXES:
                 if _covers(forbidden, path) or _covers(path, forbidden):
@@ -122,12 +148,20 @@ def validate(components: dict | None = None) -> list[str]:
         for pattern in spec.get("derived") or []:
             if pattern.startswith("/") or ".." in Path(pattern).parts:
                 errors.append(f"{name} : cache dérivé non relatif {pattern!r}")
+            elif _non_canonical(pattern) or pattern != pattern.strip():
+                errors.append(f"{name} : cache dérivé non canonique {pattern!r}")
+            if "**" in pattern:
+                # Descente récursive : le recouvrement ne se juge plus par segment.
+                errors.append(f"{name} : cache dérivé récursif refusé {pattern!r}")
             for forbidden in FORBIDDEN_PREFIXES:
-                if _covers(forbidden, pattern) or fnmatch.fnmatch(forbidden, pattern):
-                    errors.append(f"{name} : cache dérivé {pattern} sous le chemin protégé {forbidden}")
+                if (_covers(forbidden, pattern) or _covers(pattern, forbidden)
+                        or fnmatch.fnmatch(forbidden, pattern)
+                        or _glob_overlaps(pattern, forbidden)):
+                    errors.append(f"{name} : cache dérivé {pattern} recouvre le chemin protégé {forbidden}")
             for other_name, other in owned:
                 if (_covers(other, pattern) or _covers(pattern, other)
-                        or fnmatch.fnmatch(other, pattern)):
+                        or fnmatch.fnmatch(other, pattern)
+                        or _glob_overlaps(pattern, other)):
                     errors.append(f"cache dérivé {pattern} ({name}) recouvre {other} ({other_name})")
     return errors
 
@@ -339,6 +373,17 @@ def apply(workdir: Path, condition: str) -> dict:
     return result
 
 
+def strip_hooks(workdir: Path) -> dict:
+    """Condition `without` : retire les déclarations de hooks, comme `minus-hooks`.
+
+    La condition `without` supprime `.ai/` ; des hooks encore déclarés y
+    appelleraient des scripts absents et la cellule mesurerait une panne.
+    """
+    result = _apply_hooks(workdir, COMPONENTS["hooks"], "minus")
+    result.update({"condition": "without", "manifest_version": MANIFEST_VERSION})
+    return result
+
+
 def check_wiring(workdir: Path) -> list[str]:
     """Scripts appelés par un hook encore déclaré mais absents de la copie."""
     missing: list[str] = []
@@ -376,6 +421,9 @@ def main(argv: list[str]) -> int:
             return 0
         if command == "apply" and len(args) == 2:
             print(json.dumps(apply(Path(args[0]), args[1]), ensure_ascii=False, sort_keys=True))
+            return 0
+        if command == "strip-hooks" and len(args) == 1:
+            print(json.dumps(strip_hooks(Path(args[0])), ensure_ascii=False, sort_keys=True))
             return 0
         if command == "check-wiring" and len(args) == 1:
             missing = check_wiring(Path(args[0]))

@@ -208,6 +208,7 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 - Avant lancement du benchmark de valeur propre : essai à blanc avec l'agent simulé, une cellule réelle
   par famille pour mesurer coût et durée, budget validé par le mainteneur.
 - Benchmark de valeur propre : protocole **provisoire**. Avant tout lancement, lever les trois blocages listés dans `progress.blockers` (manifeste des conditions, algorithme de dimensionnement, rôle de C2) et obtenir une revue croisée non bloquante du cadrage.
+- Restes du banc (2026-11-23) : `tests/bench/test_ablation.py` refuse un cache dérivé parent d'un chemin protégé ou d'un autre composant, littéralement ou par joker (`tests`, `docs`, `.a?`, `t*s`), et un motif récursif `**` ; `test-bench-ablation.sh` vérifie que la copie `without` n'a plus de hook vers `.ai/scripts` ; `test-bench-evidence.sh` joue le refus macOS sur un groupe de zombies (arrêt sans plantage) et le budget partagé avec des marges asymétriques (budget 3 s, préparation 1 s, agent 2,5 s).
 - Retrait d'un composant et placebo (2026-11-22) : `tests/unit/test-bench-ablation.sh` joue le contrat du module (`tests/bench/test_ablation.py` : retrait exact, placebo de même taille sans le texte d'origine, `SKILL.md` encore listé, hooks retirés ou inertes, câblage vérifié, manifeste sans recouvrement) puis, avec Python 3.10 ou plus, une campagne factice : matrice par défaut à deux conditions et une ligne d'écart, matrice d'ablation `mesh,hooks` à six cellules, état vu par le faux agent dans chaque condition, écarts `with` - `placebo-<c>` et `placebo-<c>` - `minus-<c>` au rapport, bundle vérifiable.
 
 ## Droits / accès
@@ -257,6 +258,8 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - Reprend la piste P3 « Benchmarks publics » de `PROJECT_STATE.md` (roadmap), désormais priorisée.
 
 ## Historique / décisions
+
+- 2026-11-23 : changement de protocole, la condition `without` retire aussi les déclarations de hooks (clé `hooks` de `.claude/settings.json` et `.codex/hooks.json`, comme `minus-hooks`) et passe par le contrôle du câblage. Motif : sans `.ai/`, ces hooks appelaient des scripts absents et la copie nue mesurait une panne au lieu d'une absence. Les campagnes publiées avant cette date gardaient ces déclarations ; leur effet sur les scores n'est pas mesuré. Écart connu restant : le style de sortie (`outputStyle`, `.claude/output-styles/`) reste dans `without`.
 
 - 2026-11-22 : conditions `minus-<c>` et `placebo-<c>` ajoutées au harnais par `BENCH_ABLATE` (manifeste `tests/bench/ablation.py`, protocole dans `docs/benchmarks/PROTOCOL.md`). Sans `BENCH_ABLATE`, la matrice et les rapports restent ceux du protocole historique. Aucun agent invoqué.
 
