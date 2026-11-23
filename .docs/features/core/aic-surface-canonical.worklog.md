@@ -553,3 +553,11 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — `aic.sh dev` affiche l'option de chantier autonome (surface traversée)
 
 - `.ai/scripts/aic.sh` et son gabarit : nouvelle ligne d'état `AI_CONTEXT_DEV_UNATTENDED` dans la sortie de la route `dev` (fonction `_dev_unattended_label`). Aucune route ajoutée ni retirée, aide inchangée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — `aic-ship` lance la dérive et l'hygiène du texte (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Étape 2 d'`aic-ship` (`.agents` et `.claude`, gabarits compris, copies identiques) : `check-dogfood-drift.sh` et `check-text-hygiene.sh`, gardés par l'existence du script (dépôt source seulement) ; échec, y compris « copier introuvable », ⇒ NO-GO. Constat de la relecture Codex : sans cela, la dérive retirée de « Modification vérifiée » n'était pas garantie sur la voie `aic-ship`. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — `aic-ship` aligné sur la validation complète (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Étape 2 d'`aic-ship` (quatre copies identiques) : ajout de `check-skills-parity.sh`, `check-agent-config.sh` et `check-feature-docs.sh --strict <scope/id>` (fiche principale du delta), constat de la deuxième relecture Codex : ces protections, retirées de « Modification vérifiée », n'étaient pas garanties sur la voie `aic-ship`. Détail : fiche porteuse, section Lot 4b.

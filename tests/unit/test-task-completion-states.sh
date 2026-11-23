@@ -1,7 +1,8 @@
 #!/bin/bash
 # test-task-completion-states.sh — Les consignes distinguent lecture,
-# modification vérifiée (gate sans suite complète, lot 4) et livraison (validation
-# complète, suite comprise) ; la gate liste les protections toujours obligatoires.
+# modification vérifiée (gate proportionnée sans suite complète, lots 4 et 4b) et
+# livraison (validation complète, suite comprise) ; la gate sépare ce que l'agent
+# fait lui-même des protections garanties ailleurs.
 
 set -euo pipefail
 
@@ -152,14 +153,38 @@ for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.m
   [[ "$livr" == *"validation complète"* && "$livr" == *"suite complète comprise"* ]] \
     || fail "$file : « Prêt à livrer » n'exige plus la validation complète avec la suite"
 done
-assert_contains template/.ai/reminder.md.jinja "gate without the full test suite" "rappel anglais : « Modification verified » exige encore la suite"
+assert_contains template/.ai/reminder.md.jinja "without the full test suite" "rappel anglais : « Modification verified » exige encore la suite"
 assert_contains template/.ai/reminder.md.jinja "full suite included" "rappel anglais : « Ready to deliver » sans la suite"
+# Lot 4b (décision de Huy du 2026-11-24, « on garde et on réduit la liste ») : la gate
+# ne demande à l'agent que ce qu'il fait lui-même en « Modification vérifiée » ; les
+# autres protections sont nommées avec ce qui les garantit, sans consigne d'exécution.
 for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja; do
-  assert_contains "$file" "Protections toujours obligatoires dès « Modification vérifiée »" "liste des protections restantes absente"
-  for protection in "Preuve de relecture liée au delta exact" "Contrats de fiche" "Gabarits et dérive" \
-    "Fraîcheur documentaire" "Hygiène du texte"; do
-    assert_contains "$file" "**$protection**" "protection « $protection » absente de la liste"
+  assert_contains "$file" "À faire par l'agent lui-même :" "liste des actions de l'agent absente"
+  assert_contains "$file" "Protections garanties ailleurs, à ne pas lancer en « Modification vérifiée » :" \
+    "protections garanties ailleurs non nommées"
+  todo="$(awk '/À faire par l.agent lui-même :/{on=1} /Protections garanties ailleurs/{on=0} on' "$file")"
+  todo="${todo#*"À faire par l'agent lui-même :"}"
+  elsewhere="$(awk '/Protections garanties ailleurs/{on=1} /^Une suite complète lancée quand même/{on=0} on' "$file")"
+  for item in "Tests du périmètre touché" "Décision d'impact doc"; do
+    [[ "$todo" == *"**$item**"* ]] || fail "$file : « $item » absent des actions de l'agent"
   done
+  for check in check-review-evidence.sh check-features.sh check-feature-docs.sh check-shims.sh \
+    check-dogfood-drift.sh check-feature-freshness.sh check-text-hygiene.sh check-baseline-regression.sh; do
+    [[ "$todo" != *"$check"* ]] || fail "$file : $check redemandé à l'agent en « Modification vérifiée »"
+  done
+  for protection in "Fraîcheur documentaire" "Preuve de relecture liée au delta exact" "contrats de fiche" \
+    "gabarits et dérive" "hygiène du texte"; do
+    [[ "$elsewhere" == *"**$protection**"* ]] || fail "$file : protection « $protection » non nommée"
+  done
+  # Chaque protection retirée de la liste nomme ce qui la garantit.
+  for guarantor in "hook de fin de tour" "commit-msg" "--staged --strict" "« Prêt à livrer »" "feature-done" \
+    '`aic-ship` refuse le GO sans preuve de relecture et lance lui-même'; do
+    [[ "$elsewhere" == *"$guarantor"* ]] || fail "$file : garant « $guarantor » absent"
+  done
+  grep -F 'Phases 1 à 3 bis forment la validation complète' "$file" | grep -qF '« Prêt à livrer »' \
+    || fail "$file : les Phases 1 à 3 bis ne sont pas réservées à « Prêt à livrer »"
+  grep -F 'bash .ai/scripts/check-review-evidence.sh [' "$file" | grep -qF '« Prêt à livrer » seulement' \
+    || fail "$file : la preuve de relecture n'est pas marquée « Prêt à livrer »"
   for check in check-review-evidence.sh "check-features.sh --no-write" "check-feature-docs.sh --strict" \
     check-shims.sh check-dogfood-drift.sh check-feature-freshness.sh check-text-hygiene.sh; do
     assert_contains "$file" "$check" "contrôle $check absent de la gate"
@@ -173,11 +198,29 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   grep -F '2. `BASELINE`' "$file" | grep -qF 'jamais présentée comme verte' \
     || fail "$file : une non-régression non lancée peut passer pour verte"
 done
+# Un contrôle réservé à « Prêt à livrer » n'est jamais présenté comme faisant partie de la gate proportionnée.
+for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja \
+  .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
+  ! grep -qF 'seulement (gate proportionnée)' "$file" || fail "$file : contrôle réservé présenté comme gate proportionnée"
+done
+# aic-ship garantit la dérive et l'hygiène du texte dans le dépôt source (lot 4b).
+for file in .agents/skills/aic-ship/workflow.md .claude/skills/aic-ship/workflow.md \
+  template/.agents/skills/aic-ship/workflow.md.jinja template/.claude/skills/aic-ship/workflow.md.jinja; do
+  assert_contains "$file" "if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi" "aic-ship ne lance pas la dérive"
+  assert_contains "$file" "if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi" "aic-ship ne lance pas l'hygiène du texte"
+  assert_contains "$file" "« copier introuvable », ⇒ NO-GO" "aic-ship accepte une dérive non contrôlée"
+  for check in check-skills-parity.sh check-agent-config.sh "check-feature-docs.sh --strict <scope/id>"; do
+    assert_contains "$file" "bash .ai/scripts/$check" "aic-ship ne lance pas $check"
+  done
+done
 for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
   grep -F '6. **Non-régression**' "$file" | grep -qF '« Prêt à livrer » seulement' \
     || fail "$file : la preuve de non-régression reste exigée pour « Modification vérifiée »"
   grep -F '3. **Tests**' "$file" | grep -qF 'périmètre touché' \
     || fail "$file : les tests du périmètre touché ne sont plus exigés"
+  grep -F '5. **Preuve de revue**' "$file" | grep -qF '« Prêt à livrer » seulement' \
+    || fail "$file : la preuve de revue reste exigée pour « Modification vérifiée »"
+  assert_contains "$file" "les points 1 à 4 (gate proportionnée)" "points d'Evidence de « Modification vérifiée » non bornés"
 done
 
 assert_contains .ai/reminder.md 'Conventional Commits (fr)' "format et langue des commits retirés du rappel"

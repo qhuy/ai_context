@@ -11,7 +11,14 @@
    bash .ai/scripts/check-shims.sh
    bash .ai/scripts/check-ai-references.sh
    bash .ai/scripts/check-features.sh
+   bash .ai/scripts/check-skills-parity.sh
+   bash .ai/scripts/check-agent-config.sh
+   bash .ai/scripts/check-feature-docs.sh --strict <scope/id>   # fiche principale du delta ; sans fiche connue, ne pas lancer
    bash .ai/scripts/measure-context-size.sh
+   # Dépôt source du gabarit seulement (scripts absents ailleurs) : dérive gabarit/rendu, hygiène du texte.
+   # Échec, y compris « copier introuvable », ⇒ NO-GO.
+   if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi
+   if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi
    ```
    Conserver la sortie complète du contrôle de fraîcheur (stdout et stderr), avec
    son code de retour. Reprendre chaque ligne préfixée `CO-OWNER-UNTRACED:` telle

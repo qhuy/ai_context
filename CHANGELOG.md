@@ -37,6 +37,18 @@
   les tests du périmètre touché restent exigés. Dans le dépôt source seulement, la gate lance aussi
   `check-dogfood-drift.sh` et `check-text-hygiene.sh`. `AGENTS.md`, Copilot et le rappel de tour le disent.
   Pour revenir à l'ancienne règle : procédure dans la fiche (section Lot 4). Mesure sur le banc d'essai à venir.
+- **« Modification vérifiée » : la gate ne demande plus que ce que l'agent fait lui-même**
+  (`quality/allegement-regles-fin-de-tache`, lot 4b, décision du mainteneur du 2026-11-24 après la mesure du
+  lot 4). Sur le banc d'essai, la liste des cinq protections du lot 4 faisait dérouler à l'agent une passe de
+  contrôles à chaque fin de tâche (+30 s et +8,7 commandes par essai). En « Modification vérifiée », l'agent fait
+  désormais seulement : tests du périmètre touché (avec build et lint) et décision d'impact doc. Les autres
+  protections sont nommées avec ce qui les garantit, sans consigne d'exécution : fraîcheur documentaire par le hook
+  de fin de tour (Claude ; Codex quand ses hooks sont actifs) et par `commit-msg` pour tout agent ; preuve de
+  relecture, contrats de fiche, gabarits et dérive, hygiène du texte par la validation complète de « Prêt à
+  livrer », inchangée. `aic-ship` lance désormais aussi `check-skills-parity.sh`, `check-agent-config.sh`,
+  `check-feature-docs.sh --strict <scope/id>` et, dans le dépôt source, `check-dogfood-drift.sh` et
+  `check-text-hygiene.sh` (échec, y compris sans Copier, ⇒ NO-GO). `AGENTS.md`, Copilot, l'index et le rappel de tour le disent.
+  Retour en arrière : section Lot 4b de la fiche.
 
 ### Performance
 

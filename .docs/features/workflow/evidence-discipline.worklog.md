@@ -65,3 +65,7 @@
 ## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
 
 - `evidence-discipline.md` et son gabarit : « Modification vérifiée » exige la gate sans suite complète, « Prêt à livrer » la validation complète, suite complète comprise ; la ligne « Validation complète à rejouer », renommée « Gate à rejouer selon l'état », et le précédent « Quality gate » le disent aussi. Règle de réutilisation d'une preuve inchangée. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.
+
+## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. `evidence-discipline.md` et son gabarit : « Modification vérifiée » rejoue les contrôles de la gate proportionnée, « Prêt à livrer » ceux de la validation complète. Détail : fiche porteuse, section Lot 4b.

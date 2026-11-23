@@ -841,3 +841,11 @@ Niveau de revue `standard` (raisons : `non-doc` sur `dogfood-runtime-lib.sh` et 
 ## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
 
 `AGENTS.md`, `.ai/index.md`, `.ai/reminder.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/workflows/quality-gate.md`, `.ai/workflows/evidence-discipline.md` et leurs gabarits modifiés ensemble ; `check-dogfood-drift.sh` vert. La gate lance désormais `check-dogfood-drift.sh` en Phase 1, gardé par l'existence du script (il n'existe que dans le dépôt source). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.
+
+## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. Surfaces rendues et gabarits modifiés ensemble ; `check-dogfood-drift.sh` vert. La dérive n'est plus lancée en « Modification vérifiée » : la gate de « Prêt à livrer », `feature-done` et désormais `aic-ship` la lancent (échec, y compris sans Copier, ⇒ NO-GO). Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — `aic-ship` aligné sur la validation complète (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Étape 2 d'`aic-ship` (quatre copies identiques) : ajout de `check-skills-parity.sh`, `check-agent-config.sh` et `check-feature-docs.sh --strict <scope/id>` (fiche principale du delta), constat de la deuxième relecture Codex : ces protections, retirées de « Modification vérifiée », n'étaient pas garanties sur la voie `aic-ship`. Détail : fiche porteuse, section Lot 4b.

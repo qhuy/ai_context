@@ -63,10 +63,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lots 1 à 3 livrés ; lot 4 implémenté et en revue (expérience) ; mesure du lot 4 sur le banc d'essai à lancer après sa fusion"
+  step: "lots 1 à 4 livrés ; lot 4 mesuré le 2026-11-24 ; lot 4b (liste réduite) implémenté, remesure à faire après sa fusion"
   blockers: []
-  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Prochaine action : lancer la campagne décrite dans Mesure de contrôle (protocole écrit, non lancé). Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
-  updated: 2026-11-23
+  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Lot 4 mesuré le 2026-11-24 (rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md) ; Huy garde le lot 4 et réduit sa liste : lot 4b (section Lot 4b), livré seulement si sa fusion est sur origin/main (git log --merges --grep=gate-protections-reduites origin/main). Prochaine action : remesure du lot 4b, protocole dans la section Lot 4b. Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  updated: 2026-11-24
 ---
 
 # Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections
@@ -82,7 +82,8 @@ supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
 Les quatre lots sont implémentés (23 novembre 2026) ; le lot 4, accordé par Huy, est une expérience
-réversible dont la mesure sur le banc d'essai reste à lancer (protocole dans Validation).
+réversible. Sa mesure sur le banc (24 novembre) montre un surcoût de fin de tâche (+30 s par essai) : Huy
+garde le lot et réduit sa liste de protections (lot 4b, 24 novembre), dont la remesure suit (section Lot 4b).
 
 ## Objectif
 
@@ -420,6 +421,99 @@ protection, on le défait sans toucher aux lots 1 à 3 ni à l'historique.
 5. Lancer la gate complète, puis livrer. Les dépôts clients reçoivent le retour en arrière à leur
    prochaine mise à jour d'ai_context, comme ils ont reçu le lot.
 
+### Lot 4b — Liste réduite à ce que l'agent fait lui-même
+
+**Décision de Huy, 2026-11-24** (« go, on garde et on réduit la liste »), après la mesure du lot 4
+(`docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`) : le lot 4 est gardé ; sa liste
+de protections est réduite, puis la mesure est refaite.
+
+**Pourquoi.** Sur le banc, avec la couche complète, la fin de tâche coûte plus après le lot 4 qu'avant :
++30 s par essai (de +7,5 à +53,9), +8,7 commandes, +9 262 jetons ; le témoin sans règles ne bouge pas. La
+non-régression n'est plus lancée (0 essai sur 24, contre 10), mais l'agent lit la gate dans 22 essais sur 24
+(11 avant) et lance des scripts de contrôle dans 18 (10 avant) : dérive des gabarits 18 (0 avant), hygiène du
+texte 12 (0), preuve de relecture 18 (10). Hypothèse : la liste explicite du lot 4 sert de liste de contrôles
+que l'agent déroule à chaque fin de tâche.
+
+**Qui garantit chaque protection sans que l'agent la lance en « Modification vérifiée »** (lu le 2026-11-24
+dans ce dépôt) :
+
+| Protection du lot 4 | Garantie ailleurs par | Décision |
+|---|---|---|
+| Preuve de relecture liée au delta exact | « Prêt à livrer » : gate, Phase 3 bis ; `aic-ship`, étape 4, refuse le GO sans elle (`.agents/skills/aic-ship/workflow.md:25-33`) ; `feature-done`, Phase 5. Le hook `commit-msg` ne fait qu'avertir (`check-review-evidence.sh --staged --warn`, commit accepté, `.githooks/commit-msg:8-21`) : il ne compte pas. | Retirée de la liste de l'agent |
+| Contrats de fiche | « Prêt à livrer » : gate, Phases 1 et 3 ; `feature-done` (`check-features.sh`, `check-feature-docs.sh --strict`, `.ai/workflows/feature-done.md:74-75`) ; `aic-ship`, étape 2 (`check-features.sh` et, depuis ce lot, `check-feature-docs.sh --strict <scope/id>`). | Retirée |
+| Gabarits et dérive | « Prêt à livrer » : gate, Phase 1 ; `feature-done` ; `aic-ship`, étape 2 (`check-shims.sh`, `check-ai-references.sh` et, depuis ce lot, `check-skills-parity.sh`, `check-agent-config.sh`, `check-dogfood-drift.sh`, qui échoue sans Copier : `.ai/scripts/check-dogfood-drift.sh:18-19`). La suite complète rejoue aussi la dérive sur une copie du dépôt (`tests/unit/test-project-overlay.sh:19-25,73,104`), mais ce test s'ignore sans Copier (`:8-11`) : il ne compte pas seul. | Retirée |
+| Fraîcheur documentaire (contrôle) | Hook de fin de tour, bloquant : Claude (`.claude/settings.json`, `stop-sequence.sh` → `stop-doc-gate.sh` → `check-feature-freshness.sh --worktree --strict`) ; Codex quand ses hooks sont actifs (`.codex/hooks.json`, même script ; générés par défaut, désactivables, confirmation au premier lancement : `workflow/codex-hooks-parity`). Pour tout agent, au commit : `commit-msg` → `check-commit-features.sh:224` (`--staged --strict`). | Retirée |
+| Décision d'impact doc | Aucun contrôle ne la prend : c'est un jugement de l'agent. | **Gardée** |
+| Hygiène du texte | Aucun hook ; la suite ne la lance que sur des cas d'essai (`tests/unit/test-check-text-hygiene.sh:28`, option `--root=`) ; la CI tourne après le push et ne retient rien. « Prêt à livrer » : gate, Phase 1 ; `feature-done` ; `aic-ship`, étape 2, depuis ce lot. | Retirée |
+
+Ne comptent pas comme garants : la CI GitHub, qui tourne après le push alors que les fusions vont directement sur
+`main` (et dont l'état actuel n'est pas vérifié ici : À vérifier) ; le banc d'essai, dont le lanceur passe
+`--disable hooks` à Codex (`runner-config.json` de la campagne du 24/11) : aucun hook n'y tourne, la garantie par
+hook est prouvée par lecture du code, pas exercée par la mesure.
+
+**Règle écrite** (`.ai/workflows/quality-gate.md`, paragraphe « Gate proportionnée ») : en « Modification
+vérifiée », l'agent fait lui-même deux choses (tests du périmètre touché avec build et lint, décision d'impact
+doc) ; les Phases 1 à 3 bis sont réservées à « Prêt à livrer » ; les
+autres protections sont nommées avec leurs garants, sans consigne d'exécution. Le rapport de la gate en
+« Modification vérifiée » se limite à ces lignes et à `validation complète — réservée à « Prêt à livrer »`.
+`QUALITY_GATE.md` : « Modification vérifiée » = Evidence points 1 à 4 et décision d'impact doc ; point 5
+(preuve de revue) et point 6 (non-régression) réservés à « Prêt à livrer ». `evidence-discipline.md` aligné.
+Surfaces toujours chargées : la ligne d'ancrage reste, avec le même vocabulaire ; « gate sans suite complète »
+devient « gate proportionnée (tests du périmètre + docs impactées), sans suite complète » (`AGENTS.md`, Copilot,
+`index.md` ; rappel de tour : « (tests du périmètre) », en anglais « (scoped tests) »). Rappel de tour : 2 035 →
+2 074 octets (`wc -c .ai/reminder.md`). `aic-ship` (quatre copies identiques : `.agents`, `.claude`, gabarits) lance à
+l'étape 2 `check-skills-parity.sh`, `check-agent-config.sh`, `check-feature-docs.sh --strict <scope/id>` et, dans le
+dépôt source, `check-dogfood-drift.sh` et `check-text-hygiene.sh` (lignes gardées par l'existence du script ; échec, y
+compris « copier introuvable », ⇒ NO-GO) : constats des deux premières relectures Codex. Les
+contrôles réservés portent « (hors gate proportionnée) ». Aucun script modifié ; `feature-done` et `aic-dev` inchangés.
+
+**Risque accepté avec la décision.** Une modification laissée sans commit n'a plus, avant « Prêt à livrer », ni
+preuve de relecture, ni contrôle des gabarits, ni contrôle des contrats de fiche. Codex sans hooks (désactivés,
+ou confirmation refusée) n'a pas de contrôle de fraîcheur avant le commit. Écart antérieur au lot, noté sans
+correction au premier passage, puis corrigé : `aic-ship` ne lançait ni `check-feature-docs.sh --strict`, ni
+`check-skills-parity.sh`, ni `check-agent-config.sh`, ni la dérive, ni l'hygiène du texte ; il les lance désormais.
+Reste hors d'`aic-ship` : `check-feature-coverage.sh` et `check-touches-breadth.sh`, informatifs hors
+`adoption_mode: strict`.
+
+**Verrou** : `tests/unit/test-task-completion-states.sh` exige les deux actions de l'agent et l'absence des
+contrôles retirés dans cette partie, les cinq protections nommées avec leurs garants (hook de fin de tour,
+`commit-msg`, `--staged --strict`, « Prêt à livrer », `feature-done`, `aic-ship`), les Phases 1 à 3 bis
+réservées, la preuve de revue réservée dans `QUALITY_GATE.md`, aucun contrôle réservé marqué « (gate
+proportionnée) », et les deux contrôles du dépôt source dans les quatre copies d'`aic-ship`. Contrôles négatifs du 2026-11-24 : remettre
+`check-review-evidence.sh` dans la liste de l'agent, remettre l'ancienne ligne d'`AGENTS.md`, retirer le garant
+`commit-msg` du gabarit, ou retirer la réserve du point 5 de `QUALITY_GATE.md` fait échouer le test.
+
+**Revenir en arrière** (vers la liste du lot 4) : même procédure que la section Lot 4, avec la fusion du lot 4b,
+`F=$(git log --merges --format=%H -1 --grep='gate-protections-reduites' origin/main)`. Pour défaire aussi le
+lot 4, appliquer ensuite la procédure de la section Lot 4.
+
+#### Protocole de la remesure du lot 4b (écrit le 2026-11-24, avant le lancement)
+
+Celui du lot 4 (ci-dessous, « Protocole de la campagne du lot 4 »), à trois écarts près.
+
+- **Bases.** `F` = fusion du lot 4b ; A = `F^1`, le `main` juste avant cette fusion (il contient le lot 4) ;
+  B = `F`. La consigne de départ disait A = `9d3c31c` (fusion du lot 4) ; mais `main` a reçu ensuite d'autres
+  fusions (`cc1d866`, `d2d1efc` : option de chantier autonome d'`aic-dev`, dont la procédure `dev.md` est lue
+  par l'agent dans une partie des essais), et `git diff 9d3c31c F` ne serait plus le seul lot 4b. Même
+  raisonnement que le protocole du lot 4, qui a pris `F^1` plutôt que la fusion du lot 3. Contrôles avant tout
+  essai : `git diff --stat A B` ne liste que les fichiers du lot 4b ; `git diff --quiet A B -- tests/bench` rend 0 ;
+  `git diff --name-only 9d3c31c A -- tests/bench` ne liste au plus que le script d'analyse versionné avec le
+  rapport du lot 4 et son test (`tests/bench/cost_analysis.py`, `tests/bench/test_cost_analysis.py`) : le lanceur
+  et les exercices sont ceux de la campagne du 24/11.
+- **Copies et harnais neufs** (`aic-avant-lot4b`, `aic-apres-lot4b`, harnais détaché à B, superviseur copié
+  sous un nouvel identifiant de campagne) : les worktrees de la campagne du lot 4 ne sont pas réutilisés.
+- **Protections tenues.** L'agent n'a plus de contrôle scripté à lancer en « Modification vérifiée » : on mesure
+  les lectures de la gate et les lancements de scripts `check-*` (attendus en baisse). L'absence de
+  `check-review-evidence.sh`, `check-dogfood-drift.sh` ou `check-text-hygiene.sh` dans B est attendue, pas une
+  perte : leur garantie est prouvée par lecture (table ci-dessus), le banc désactivant les hooks et ne passant
+  jamais par « Prêt à livrer ». La réussite reste le garde-fou.
+
+Inchangé : exercices 0006 à 0009, conditions `with` et `without`, `BENCH_N=6`, graine 42, délai 300 s (règle
+de relance à 600 s si plus de 3 dépassements sur le bras A), même lanceur Codex (configuration et empreinte de la
+campagne du 24/11), `gpt-5.6-sol` réflexion `medium` sondé juste avant, même script d'analyse. Mesures
+primaires : durée, commandes, jetons, écart B − A avec intervalles ; mécanisme : lectures de la gate et
+lancements de scripts `check-*`. Question : le surcoût de +30 s du lot 4 disparaît-il ?
+
 ## Comportement attendu
 
 Après les lots 1 à 3 : une tâche qui modifie un fichier se termine avec la même validation
@@ -428,11 +522,13 @@ recopiée sur sept surfaces, et sans relecture complète du contrat de restituti
 clôture n'en a pas besoin. Un contrôle impossible dans l'environnement est signalé une fois,
 avec sa raison.
 
-Après le lot 4 (expérience) : une tâche qui modifie un fichier sans commit finit en « Modification
-vérifiée » sans lancer la suite complète ; la gate garde la preuve de relecture du delta exact, les
-contrats de fiche, les gabarits et la dérive, la fraîcheur documentaire et l'hygiène du texte, et les
-tests du périmètre touché restent exigés. « Prêt à livrer » lance toujours la suite complète et reste
-le seul état qui autorise commit ou PR.
+Après le lot 4 (expérience) et le lot 4b : une tâche qui modifie un fichier sans commit finit en
+« Modification vérifiée » sans lancer la suite complète ni les contrôles de la validation complète :
+l'agent lance les tests du périmètre touché et décide de l'impact doc. La fraîcheur documentaire est
+tenue par les hooks de fin de tour et `commit-msg` ; la preuve de relecture du delta exact, les contrats
+de fiche, les gabarits et la dérive, et l'hygiène du texte sont exigés par « Prêt à livrer », qui lance
+toujours la suite complète et reste le seul état qui autorise commit ou PR. (Au lot 4 seul, la gate
+gardait ces protections dès « Modification vérifiée ».)
 
 ## Contrats
 
@@ -454,7 +550,7 @@ Critères de réussite par lot, à mesurer **avant et après** sur le même type
 | 1 | Pas de relance d'un contrôle déjà rendu ; `inconclusive` toujours bloquant | Nombre de lancements de `check-baseline-regression.sh` dans une tâche sans livraison (cible : 1 par delta, sans compter la mémoire) ; test sur la sortie `inconclusive` |
 | 2 | Les trois états sont dits une fois, et l'agent nomme toujours le bon état | Octets des surfaces toujours chargées (`measure-context-size.sh`) ; transcripts Claude et Codex sur trois cas : lecture seule, modification sans commit, livraison |
 | 3 | Réponses de clôture inchangées en qualité, moins de lectures | Taille chargée à la clôture ; nombre de lectures de `response-style.md` ; relecture de réponses réelles sur les deux outils |
-| 4 | Aucune protection perdue en réel | Cas d'échec injectés : preuve de relecture périmée, gabarit dérivé, fiche invalide doivent rester refusés dès « Modification vérifiée » ; une régression de la suite doit être refusée au plus tard à « Prêt à livrer » (risque accepté entre les deux, voir Risques) |
+| 4 | Aucune protection perdue en réel | Cas d'échec injectés : preuve de relecture périmée, gabarit dérivé, fiche invalide doivent rester refusés au plus tard à « Prêt à livrer » (dès « Modification vérifiée » au lot 4 seul) ; une régression de la suite doit être refusée au plus tard à « Prêt à livrer » (risque accepté entre les deux, voir Risques) |
 
 À faire avant tout lot : transformer le recomptage des journaux en script versionné
 et rejouable, pour que les chiffres de cette fiche soient vérifiables sans le bundle privé
@@ -478,6 +574,9 @@ injectés le 2026-11-23 dans le worktree du lot, sans suite complète : delta sa
 `check-feature-docs.sh --strict` rend `❌ FAIL`. Les trois restent refusés dès « Modification vérifiée ».
 Fichiers restaurés ensuite, contrôles revenus au vert. La régression de suite reste refusée à « Prêt à
 livrer » par `check-baseline-regression.sh`, script inchangé (`tests/unit/test-check-baseline-regression.sh`).
+Depuis le lot 4b, ces trois cas ne sont plus contrôlés en « Modification vérifiée » : la relecture périmée, le
+gabarit dérivé et la fiche invalide sont refusés à « Prêt à livrer » par la gate, `feature-done` et `aic-ship`
+(section Lot 4b).
 
 Contrôles à lancer à chaque lot : `check-feature-docs.sh --strict quality/allegement-regles-fin-de-tache`,
 `check-dogfood-drift.sh`, `check-shims.sh`, `test-task-completion-states.sh`,
@@ -577,6 +676,9 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
 
 ## Risques
 
+- **Lot 4b — risque accepté par Huy le 2026-11-24.** Avant « Prêt à livrer », une modification n'a plus ni
+  preuve de relecture, ni contrôle des gabarits et des contrats de fiche ; Codex sans hooks n'a pas de contrôle
+  de fraîcheur avant le commit (section Lot 4b).
 - **Lot 4 — risque accepté par Huy le 2026-11-23.** Une régression que seule la suite
   complète détecte peut passer jusqu'au passage en « Prêt à livrer », qui la refuse toujours.
   Les tests du périmètre touché restent exigés à « Modification vérifiée ». La recommandation du
@@ -637,3 +739,9 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
   garde la validation complète, suite comprise. Surfaces toujours chargées mises à jour. Retour en arrière
   et protocole de mesure (non lancé) : sections Lot 4 et Mesure de contrôle. Reste : lancer cette mesure, et
   celle des lots 1 à 3.
+- 2026-11-24 : **lot 4b implémenté** (décision de Huy du même jour, après la mesure du lot 4 : « go, on garde et
+  on réduit la liste »). En « Modification vérifiée », la gate ne demande plus à l'agent que les tests du
+  périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit
+  (hooks de fin de tour et `commit-msg` pour la fraîcheur, validation complète de « Prêt à livrer » pour le
+  reste) ; `aic-ship` lance désormais la dérive et l'hygiène du texte dans le dépôt source. Garants prouvés, risque accepté, verrou et protocole
+  de remesure : section Lot 4b. Reste : la remesure.
