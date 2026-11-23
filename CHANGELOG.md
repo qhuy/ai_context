@@ -20,6 +20,14 @@
   complète de « Lecture terminée », « Modification vérifiée » et « Prêt à livrer » est en tête de
   `.ai/workflows/quality-gate.md` ; `.ai/index.md`, `QUALITY_GATE.md` et `evidence-discipline.md` la résument et y
   renvoient. `AGENTS.md`, Copilot et le rappel de tour ne changent pas. Règles inchangées.
+- **Le contrat de restitution complet ne se charge plus pour un résultat simple**
+  (`quality/allegement-regles-fin-de-tache`, lot 3, porté par `workflow/agent-behavior`). Le condensé ne dit plus
+  « charger avant une clôture significative », consigne jamais définie, mais « à charger avant une question, un
+  lancement de sous-agent, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans
+  question ». Modifié dans `.ai/agent/response-style.md`, `AGENTS.md`, l'output style Claude et `aic-diagnose`.
+  Mesure en lecture seule : sans question, Codex lisait le contrat complet (19 683 octets) dans 2 essais sur 2 avant,
+  0 sur 2 après ; avec une question, il le lit toujours et finit par « Modèle conseillé pour la suite ». Le condensé
+  grossit de 116 octets. Effet visible à la prochaine mise à jour des dépôts outillés.
 
 ### Performance
 

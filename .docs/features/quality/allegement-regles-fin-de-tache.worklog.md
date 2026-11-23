@@ -42,3 +42,10 @@
 - Questionnaire de comportement avant/après (approximation) : Codex 2/2 juste des deux côtés, Claude 1/1 des deux côtés. Sondes « avant » sur une copie détachée de `71560ac`, supprimée ensuite ; sondes « après » dans le worktree, sans édition pendant leur exécution.
 - Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique ; réserve notée par Codex et déjà écrite dans la fiche : le questionnaire n'est pas une tâche réelle. Preuve : `allegement-regles-fin-de-tache/review/2026-11-23-03a52606.md` (chemins personnels retirés).
 - Validation : `tests/run-unit-tests.sh` 102/104 (échecs `test-compiled-feature-matchers`, rouge connu, et `test-bench-evidence`, rouge connu sur la base, qui attend un fichier 2 s sous charge, ligne 454) ; `tests/smoke-test.sh` PASS ; dérive, parité, shims, `check-feature-docs --strict`, hygiène du texte, fraîcheur stagée stricte verts.
+
+## 2026-11-23 — lot 3 implémenté
+
+- HANDOFF vers `workflow/agent-behavior` accepté par Huy : « Lancer le lot 3 ». Le détail (déclencheur, table des sections, mesure avant/après) est dans la décision du 2026-11-23 et le worklog de `workflow/agent-behavior`.
+- Cette fiche : `progress` (lots 1 à 3 faits, lot 4 en attente de l'accord de Huy), phrase de résumé, ligne d'Historique qui renvoie à `agent-behavior`. Entrée CHANGELOG sous [Unreleased] > « Changé ».
+- Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique. Limite notée par Codex : il n'a pas pu exécuter le test shell (fichiers temporaires interdits) ni reproduire les mesures de comportement. Preuve : `allegement-regles-fin-de-tache/review/2026-11-23-19735783.md` (chemins personnels retirés).
+- Validation : `tests/smoke-test.sh` PASS ; `tests/run-unit-tests.sh` 100/105 sous la charge de la relecture. Seul rouge persistant : `test-compiled-feature-matchers` (rouge connu sur la base). Quatre échecs de délai (`test-bench-evidence`, `test-feature-index-freshness`, `test-features-for-path-session-dedup`, `test-hook-index-bounded-refresh`) passent relancés seuls. `check-feature-freshness --staged --strict` vert.

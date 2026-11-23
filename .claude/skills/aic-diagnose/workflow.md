@@ -15,7 +15,7 @@
 - Charger `.ai/rules/<scope>.md` et `.docs/features/<scope>/<id>.md` + worklog seulement si un scope ou une feature est ciblé.
 - Charger `.ai/quality/QUALITY_GATE.md` seulement si le blocage porte sur tests, revue, ship ou qualité.
 - Charger `.ai/agent/posture.md` et `.ai/agent/initiative-contract.md` seulement si le diagnostic porte sur le comportement d'un agent.
-- Charger `.ai/agent/response-style.md` avant une clôture significative, conformément au contrat commun.
+- Charger `.ai/agent/response-style.md` avant de restituer le diagnostic (verdict, décision ou question), conformément au contrat commun.
 
 Ne pas charger d'autres docs sans signal concret.
 
