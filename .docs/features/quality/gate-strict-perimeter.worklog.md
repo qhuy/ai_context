@@ -61,3 +61,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — définition de référence des états de fin de tâche dans la gate
 
 - En-tête de `quality-gate.md` : le « Goal » est raccourci et suivi de la définition de référence des trois états ; `QUALITY_GATE.md` la résume et y renvoie. Aucune exigence de la gate ne change. Origine : lot 2 de [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `quality-gate.md` : la définition des états distingue « sans suite complète » (Modification vérifiée) et « suite complète comprise » (Prêt à livrer) ; paragraphe « Gate proportionnée » avec cinq protections ; Phase 3 bis et rapport : non-régression `non lancée — réservée à « Prêt à livrer »` (ℹ️), jamais verte. `QUALITY_GATE.md` : en-tête, ligne « Non-régression » de la table et point 6. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

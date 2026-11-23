@@ -350,3 +350,7 @@ Le mode « fiches hors VCS » respecte le contrat : `check-feature-freshness.sh`
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `MIGRATION.md` : section de la version suivante ajoutée. Le hook de rappel n'est pas un contrôle en lecture seule au sens de ce contrat ; il écrit son état de session sous `.ai/.session-injected-docs/`, documenté comme exception dans sa fiche. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `.ai/workflows/quality-gate.md` et son gabarit : deux contrôles en lecture seule ajoutés en Phase 1 pour le dépôt source (`check-dogfood-drift.sh`, `check-text-hygiene.sh`) ; la gate reste idempotente. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

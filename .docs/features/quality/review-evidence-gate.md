@@ -62,10 +62,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "phase A : trois états de fin de tâche, avertissements de revue au commit et sur chaque PR git avec CI ; modifications toujours soumises à la validation complète"
+  step: "trois états de fin de tâche ; depuis le 2026-11-23 (expérience, gate proportionnée) « Modification vérifiée » sans suite complète, « Prêt à livrer » avec ; avertissements de revue au commit et sur chaque PR git avec CI"
   blockers: []
-  resume_hint: "Rouverte le 2026-10-17 pour la phase A (reprise par Claude du travail Codex, lot A0). Activer un allègement des modifications (phase B) exige une décision humaine distincte et une protection effective : vérification exécutée sur toute PR, bloquante et exigée avant fusion. Les essais réels (question en lecture, commit à la main) restent à faire."
-  updated: 2026-10-17
+  resume_hint: "Depuis le 2026-11-23, « Modification vérifiée » ne lance plus la suite complète (gate proportionnée, expérience du lot 4 de quality/allegement-regles-fin-de-tache, accord explicite de Huy) ; la décision du 2026-10-17 est marquée remplacée, pas effacée. Rouverte le 2026-10-17 pour la phase A (reprise par Claude du travail Codex, lot A0). La condition posée le 2026-10-17 pour un allègement (décision humaine distincte et vérification bloquante sur toute PR) a été remplacée le 2026-11-23 : la décision humaine est prise, et la protection retenue est « Prêt à livrer », seul état qui autorise commit ou PR, avec la suite complète. Une vérification bloquante en CI reste une amélioration possible, pas un prérequis. Les essais réels (question en lecture, commit à la main) restent à faire."
+  updated: 2026-11-23
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -118,8 +118,10 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   le verdict, pas la justesse des constats.
 - La comparaison test par test : le contrôle de non-régression compare le résultat global de la suite
   (vert/rouge) sur base et branche ; le détail reste au lecteur.
-- Phase B : alléger la validation des modifications. Elle exige une décision humaine distincte et
-  une protection effective (vérification exécutée sur toute PR, bloquante et exigée avant fusion).
+- Phase B : alléger la validation des modifications. Condition du 2026-10-17 (décision humaine
+  distincte et vérification bloquante sur toute PR) **remplacée le 2026-11-23** : l'allègement est
+  porté par `quality/allegement-regles-fin-de-tache` (lot 4, expérience accordée par Huy), protégé par
+  « Prêt à livrer », qui exige la suite complète avant tout commit ou PR (voir Historique).
 - Rendre la vérification de revue bloquante en CI ou configurer la protection de branche.
 
 ## Invariants
@@ -189,6 +191,13 @@ ou commande (tests compris) ; caches et temporaires internes des commandes de le
 aucune validation de livraison ; en cas de doute, la tâche est une modification. **Modification
 vérifiée** : validation complète actuelle, inchangée, même sans commit. **Prêt à livrer** : même
 validation ; seul état qui autorise commit, PR ou `feature-done`, après accord humain.
+**Remplacée le 2026-11-23 par la gate proportionnée** (expérience, lot 4 de
+[quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md), accord explicite de Huy :
+« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète
+(`check-baseline-regression.sh`) mais garde cinq protections listées dans `.ai/workflows/quality-gate.md`
+(relecture du delta exact, contrats de fiche, gabarits et dérive, fraîcheur documentaire, hygiène du texte) ;
+« Prêt à livrer » garde la validation complète, suite comprise. Le texte ci-dessus reste la règle
+applicable si le lot 4 est défait.
 
 Avertissements (phase A, jamais bloquants). Au commit, après les refus historiques de
 `check-commit-features.sh`, `commit-msg` lance `check-review-evidence.sh --staged --warn` et écrit
@@ -244,7 +253,10 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   tests/unit/*.sh` ; shellcheck `-S error`.
 - `check-features`, `check-feature-docs --strict`, fraîcheur `--staged --strict` au commit.
 - Phase A : `test-task-completion-states.sh` (trois états présents partout, plus de « Avant DONE »
-  ambigu, validation complète des modifications conservée), `test-commit-review-warning.sh`
+  ambigu ; « validation complète des modifications conservée » **remplacé le 2026-11-23** par la gate
+  proportionnée : le test exige désormais « sans suite complète » pour « Modification vérifiée », « suite
+  complète comprise » pour « Prêt à livrer » et la liste des cinq protections dans la gate),
+  `test-commit-review-warning.sh`
   (avertissement sans refus, refus historiques intacts), `test-review-evidence-ci.sh` (rendu git,
   strict, lite, TFVC ; absence de filtre de chemins ; surveillance par les CI), `test-surface-manifest.sh`.
   Non vérifié en conditions réelles : comportement d'un agent sur une question en lecture et
@@ -280,6 +292,7 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - 2026-10-04 : créée en autopilote (mandat de Huy sur le chantier `aic-dev`) depuis le cadrage
   bob-cadrage `workflow/dev-autonome-revue-par-debat` ; solde le HANDOFF de
   `core/aic-review-application-skill`.
-- 2026-10-17 (réouverture, phase A, Claude reprend le lot A0 de Codex) : trois états de fin de tâche — **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, modification), **Modification vérifiée** (validation complète actuelle, même sans commit), **Prêt à livrer** (même validation, seul état livrable, après accord humain). La définition de Codex (comparer le contenu au début et à la fin) est remplacée par l'absence de modification durable du dépôt (caches et temporaires des lectures exclus), moins coûteuse, le doute renvoyant à la validation complète. Avertissements non bloquants : `commit-msg` après les refus historiques, workflow `review-evidence.yml` sans filtre de chemins sur chaque PR, généré seulement pour git avec CI. Aucune protection retirée ; aucun allègement des modifications (phase B hors lot).
+- 2026-10-17 (réouverture, phase A, Claude reprend le lot A0 de Codex) : trois états de fin de tâche — **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, modification), **Modification vérifiée** (validation complète actuelle, même sans commit), **Prêt à livrer** (même validation, seul état livrable, après accord humain). La définition de Codex (comparer le contenu au début et à la fin) est remplacée par l'absence de modification durable du dépôt (caches et temporaires des lectures exclus), moins coûteuse, le doute renvoyant à la validation complète. Avertissements non bloquants : `commit-msg` après les refus historiques, workflow `review-evidence.yml` sans filtre de chemins sur chaque PR, généré seulement pour git avec CI. Aucune protection retirée ; aucun allègement des modifications (phase B hors lot). **Remplacée le 2026-11-23** pour « Modification vérifiée » par la gate proportionnée (entrée du 2026-11-23 ci-dessous).
 - 2026-10-17 (lot Q0, reprise par Claude du travail Codex) : preuves de non-régression fiables. Le cache `--reuse` ignorait les preuves de revue et les journaux, et pouvait rendre un vert mémorisé alors qu'une suite les lit : la clé les inclut désormais (`--include-review-artifacts`) et le cache se désactive en présence de fichiers ignorés sous les fiches. Les tests qui créent un dossier temporaire s'arrêtent si sa création échoue, au lieu d'écrire dans le dossier courant (cause du premier échec du pilote d'octobre) ; `test-temp-fixtures-fail-closed.sh` le vérifie sur six suites.
 - 2026-10-17 (lot documentation, porteur `quality/review-evidence-gate`) : guides propagés (`README_AI_CONTEXT.md`, `docs/upgrading.md`, `docs/audit/REVIEW_PROMPT.md`) et registre de reprise `.docs/pilots/2026-10-17-reprise-excellence.md`.
+- 2026-11-23 (porteur `quality/allegement-regles-fin-de-tache`, lot 4, accord explicite de Huy du même jour : « lance le lot 4 après la fusion ») : la décision du 2026-10-17 (validation complète après toute modification, même sans commit) est **remplacée, à titre d'expérience**, par la gate proportionnée. « Modification vérifiée » ne lance plus `check-baseline-regression.sh` ; la gate liste les protections toujours obligatoires et lance elle-même, dans le dépôt source, `check-dogfood-drift.sh` et `check-text-hygiene.sh`. « Prêt à livrer » garde la validation complète, suite comprise, et reste le seul état qui autorise commit ou PR. Écart à la condition de phase B de cette fiche (vérification bloquante sur toute PR) : le lot ne s'appuie pas sur elle, mais sur « Prêt à livrer », qui précède tout commit ou PR. Retour en arrière : section Lot 4 de la fiche porteuse.

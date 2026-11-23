@@ -1,6 +1,7 @@
 #!/bin/bash
 # test-task-completion-states.sh — Les consignes distinguent lecture,
-# modification vérifiée et livraison sans alléger la validation d'un delta.
+# modification vérifiée (gate sans suite complète, lot 4) et livraison (validation
+# complète, suite comprise) ; la gate liste les protections toujours obligatoires.
 
 set -euo pipefail
 
@@ -130,6 +131,53 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   if grep -F 'base-non-creee' "$file" | grep -qE 'base-non-creee[^;]*→ (✅|⚠️)'; then
     fail "$file : base-non-creee rendu vert ou simple avertissement"
   fi
+done
+
+# Lot 4 de quality/allegement-regles-fin-de-tache (expérience, accord de Huy du
+# 2026-11-23) : « Modification vérifiée » ne lance plus la suite complète, « Prêt à
+# livrer » l'exige toujours, et la gate liste les protections qui restent obligatoires.
+for file in "${contract_files[@]}"; do
+  assert_contains "$file" "sans suite complète" "« Modification vérifiée » n'écarte pas la suite complète"
+  assert_contains "$file" "suite complète comprise" "« Prêt à livrer » n'exige plus la suite complète"
+done
+# Sur les surfaces d'une ligne, chaque état porte sa propre exigence sur sa ligne.
+for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja \
+  template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja; do
+  line="$(grep -F 'Modification vérifiée' "$file" | grep -F 'Prêt à livrer')" \
+    || fail "$file : les états de modification et de livraison ne sont plus sur la même ligne"
+  modif="${line#*Modification vérifiée}"; modif="${modif%%Prêt à livrer*}"
+  livr="${line#*Prêt à livrer}"
+  [[ "$modif" == *"sans suite complète"* ]] || fail "$file : « Modification vérifiée » exige encore la suite complète"
+  [[ "$modif" != *"validation complète"* ]] || fail "$file : « Modification vérifiée » garde la validation complète"
+  [[ "$livr" == *"validation complète"* && "$livr" == *"suite complète comprise"* ]] \
+    || fail "$file : « Prêt à livrer » n'exige plus la validation complète avec la suite"
+done
+assert_contains template/.ai/reminder.md.jinja "gate without the full test suite" "rappel anglais : « Modification verified » exige encore la suite"
+assert_contains template/.ai/reminder.md.jinja "full suite included" "rappel anglais : « Ready to deliver » sans la suite"
+for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja; do
+  assert_contains "$file" "Protections toujours obligatoires dès « Modification vérifiée »" "liste des protections restantes absente"
+  for protection in "Preuve de relecture liée au delta exact" "Contrats de fiche" "Gabarits et dérive" \
+    "Fraîcheur documentaire" "Hygiène du texte"; do
+    assert_contains "$file" "**$protection**" "protection « $protection » absente de la liste"
+  done
+  for check in check-review-evidence.sh "check-features.sh --no-write" "check-feature-docs.sh --strict" \
+    check-shims.sh check-dogfood-drift.sh check-feature-freshness.sh check-text-hygiene.sh; do
+    assert_contains "$file" "$check" "contrôle $check absent de la gate"
+  done
+  # Les contrôles propres au dépôt source sont lancés par la gate, gardés par l'existence du script :
+  # la garde réussit quand le script manque (dépôt client), seul un contrôle rouge échoue.
+  assert_contains "$file" "if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi" "dérive non lancée par la gate"
+  assert_contains "$file" "if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi" "hygiène du texte non lancée par la gate"
+  grep -F 'check-baseline-regression.sh --reuse' "$file" | grep -qF '« Prêt à livrer » seulement' \
+    || fail "$file : la non-régression n'est pas réservée à « Prêt à livrer »"
+  grep -F '2. `BASELINE`' "$file" | grep -qF 'jamais présentée comme verte' \
+    || fail "$file : une non-régression non lancée peut passer pour verte"
+done
+for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
+  grep -F '6. **Non-régression**' "$file" | grep -qF '« Prêt à livrer » seulement' \
+    || fail "$file : la preuve de non-régression reste exigée pour « Modification vérifiée »"
+  grep -F '3. **Tests**' "$file" | grep -qF 'périmètre touché' \
+    || fail "$file : les tests du périmètre touché ne sont plus exigés"
 done
 
 assert_contains .ai/reminder.md 'Conventional Commits (fr)' "format et langue des commits retirés du rappel"

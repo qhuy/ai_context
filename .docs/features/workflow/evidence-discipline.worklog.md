@@ -61,3 +61,7 @@
 ## 2026-11-23 — états de fin de tâche : renvoi à la définition de référence
 
 - Le paragraphe « Les états de fin de tâche restent distincts » ne recopie plus la définition de « Lecture terminée » : il la résume et renvoie à `.ai/workflows/quality-gate.md`. Sens inchangé. Origine : lot 2 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- `evidence-discipline.md` et son gabarit : « Modification vérifiée » exige la gate sans suite complète, « Prêt à livrer » la validation complète, suite complète comprise ; la ligne « Validation complète à rejouer », renommée « Gate à rejouer selon l'état », et le précédent « Quality gate » le disent aussi. Règle de réutilisation d'une preuve inchangée. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

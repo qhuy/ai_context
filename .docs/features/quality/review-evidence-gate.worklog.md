@@ -131,3 +131,7 @@ Niveau de revue `risky` (raisons : `gate` sur `delta-fingerprint.sh` et `check-b
 ## 2026-11-23 — Lot 2 de quality/allegement-regles-fin-de-tache : définition unique des états
 
 - `tests/unit/test-task-completion-states.sh` vérifie désormais que la définition complète des trois états n'existe que dans `quality-gate.md` (et son gabarit), qu'elle porte « seul état », « accord humain » et « docs impactées », et que `index.md`, `QUALITY_GATE.md` et `evidence-discipline.md` y renvoient. Les ancrages des surfaces toujours chargées restent vérifiés. Détail : [quality/allegement-regles-fin-de-tache](allegement-regles-fin-de-tache.md).
+
+## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
+
+- Décision du 2026-10-17 (validation complète après toute modification, même sans commit) **marquée remplacée**, non effacée, dans les Décisions et l'Historique ; `resume_hint` mis à jour. `tests/unit/test-task-completion-states.sh` verrouille la nouvelle règle : « sans suite complète » et « suite complète comprise » sur les treize surfaces, séparation par état sur les surfaces d'une ligne, liste des cinq protections et leurs contrôles dans la gate, point 6 réservé et point 3 conservé dans `QUALITY_GATE.md`. Vu rouge sur l'ancienne ligne d'`AGENTS.md` et sur une protection retirée. Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.

@@ -19,7 +19,7 @@ Invariants :
 - Un scope primaire par tâche. Cross-scope ⇒ `HANDOFF` explicite + confirmation.
 - Ne charger que le contexte nécessaire. Pas de docs/catalog/index/cache/logs/full diff par défaut, ni sortie de commande non bornée : filtrer ou compter avant de lire.
 - Avant `feat:` : une fiche `.docs/features/<scope>/<id>.md` doit être créée ou mise à jour.
-- Fin de tâche, trois états : **Lecture terminée** (aucune modification durable du dépôt ; en cas de doute, c'est une modification) sans validation de livraison ; **Modification vérifiée**, même sans commit, et **Prêt à livrer**, seul état qui autorise commit, PR ou `feature-done` après accord humain : validation complète et docs impactées. Définition de référence : `.ai/workflows/quality-gate.md`.
+- Fin de tâche, trois états : **Lecture terminée** (aucune modification durable du dépôt ; en cas de doute, c'est une modification) sans validation de livraison ; **Modification vérifiée**, même sans commit : gate sans suite complète et docs impactées ; **Prêt à livrer**, seul état qui autorise commit, PR ou `feature-done` après accord humain : validation complète, suite complète comprise. Définition de référence : `.ai/workflows/quality-gate.md`.
 - Commits en français.
 
 ## Commit & Doc Level
