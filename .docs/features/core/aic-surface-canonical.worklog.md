@@ -545,3 +545,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `MIGRATION.md` : section de la version suivante (rappel court après `copier update`, repli `context.reminder_session_dedup: false`) ; aucune clé de surface ajoutée ni retirée, seul le défaut d'une clé existante change. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-23 — déclencheur du contrat de restitution dans aic-diagnose (surface traversée)
+
+- `aic-diagnose/workflow.md` (copies `.claude` et `.agents` et leurs gabarits) : la consigne de chargement du contrat de restitution reprend le nouveau déclencheur du condensé. Aucune surface ajoutée ni retirée ; parité des skills verte. Référence : [workflow/agent-behavior](../workflow/agent-behavior.md) (décision du 2026-11-23) ; cette fiche n'évolue pas.

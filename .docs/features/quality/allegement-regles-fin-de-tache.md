@@ -63,9 +63,9 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "lots 1 et 2 implémentés ; lots 3 et 4 à faire"
+  step: "lots 1 à 3 implémentés ; lot 4 en attente de l'accord de Huy"
   blockers: []
-  resume_hint: "Lots 1 et 2 livrés le 2026-11-23 (voir Historique). Restent, dans l'ordre : lot 3 (contrat de restitution, HANDOFF workflow/agent-behavior), lot 4 (gate proportionnée, en attente de l'accord de Huy). Mesure avant/après du lot 1 sur le banc : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Reste le lot 4 (gate proportionnée), qui attend l'accord explicite de Huy. Mesure avant/après des lots 1 à 3 sur le banc d'essai : pas encore faite. Le lot 4 revient sur la décision du 2026-10-17 et exige l'accord explicite de Huy (voir Risques). Avant d'implémenter un lot, relire les surfaces partagées : toutes sont portées par d'autres fiches, chaque changement va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
   updated: 2026-11-23
 ---
 
@@ -81,7 +81,7 @@ du plus sûr au plus risqué, pour réduire ce coût sans retirer de protection 
 supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
-Les lots 1 et 2 sont implémentés (23 novembre 2026) ; les lots 3 et 4 restent à faire.
+Les lots 1 à 3 sont implémentés (23 novembre 2026) ; le lot 4 attend l'accord de Huy.
 
 ## Objectif
 
@@ -460,3 +460,10 @@ l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat auto
   Claude (`claude -p`, outils de lecture seuls) : 1 essai sur 1 juste avant et après. Après, chaque
   réponse cite aussi les docs impactées et l'accord humain. Restent les lots 3 et 4, et la mesure des
   lots 1 et 2 sur le banc.
+- 2026-11-23 : **lot 3 implémenté** (HANDOFF vers `workflow/agent-behavior` accepté par Huy : « Lancer le
+  lot 3 »). Le condensé dit maintenant quand charger le contrat complet : avant une question, un lancement de
+  sous-agent, une décision ou une revue, pas pour un résultat, une explication ou un avancement sans question.
+  Choix, table section par section, mesure avant/après et limites : décision du 2026-11-23 de
+  [workflow/agent-behavior](../workflow/agent-behavior.md). En bref : sans question, Codex ne lit plus le
+  contrat (2 sur 2 avant, 0 sur 2 après) ; avec une question, comportement inchangé. Restent le lot 4 (accord
+  de Huy requis) et la mesure des lots 1 à 3 sur le banc.

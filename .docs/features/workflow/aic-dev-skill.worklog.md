@@ -393,3 +393,7 @@ La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait
 ## 2026-11-23 — `CHANGELOG.md` : entrée du lot 2 (surface traversée)
 
 - Entrée « États de fin de tâche définis une seule fois » sous [Unreleased] ; aucun effet sur aic-dev. Référence : [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md) ; cette fiche n'évolue pas.
+
+## 2026-11-23 — `CHANGELOG.md` : entrée du lot 3 (surface traversée)
+
+- Entrée « Le contrat de restitution complet ne se charge plus pour un résultat simple » sous [Unreleased] ; aucun effet sur aic-dev. Référence : [workflow/agent-behavior](../workflow/agent-behavior.md) (décision du 2026-11-23) ; cette fiche n'évolue pas.

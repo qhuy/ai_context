@@ -293,3 +293,13 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - Intention : dans une migration réelle en plusieurs lots, le coordinateur sur le modèle le plus cher a fait lui-même fusions, gates, recette et PR ; la frontière de délégation se lisait au premier message et n'était plus réévaluée ensuite (pilot `.docs/pilots/2026-11-06-cout-chantier-multi-lots.md`, D5).
 - Surface : `.ai/agent/response-style.md` § Frontière de délégation (+ miroir template) : une puce « Réévaluer à chaque étape d'un chantier long » qui renvoie vers `.ai/workflows/subagent-contract.md`. Condensé de session et rappel par tour inchangés.
 - Porteur principal : `workflow/subagent-contract`.
+
+## 2026-11-23 — déclencheur du contrat complet (lot 3 de quality/allegement-regles-fin-de-tache)
+
+- HANDOFF depuis `quality/allegement-regles-fin-de-tache` accepté par Huy (« Lancer le lot 3 »). Condensé : « charger avant une clôture significative » devient « à charger avant une question, un lancement de sous-agent, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question » (source, `AGENTS.md`, output style, gabarits ; `check-shims` vert). `aic-diagnose` reprend le déclencheur. Condensé 1 367 → 1 483 octets.
+- Test `tests/unit/test-restitution-load-trigger.sh` : rouge sur une copie de la base, vert après.
+- Sondes avant/après : Codex sans question 2/2 → 0/2 lectures du contrat ; témoin avec question inchangé (lecture et « Modèle conseillé »). Claude ne lit le contrat dans aucun cas, avant comme après.
+- Tailles re-mesurées avant publication : contrat complet 19 683 octets sur `bfc4f15` ; condensé 1 367 octets sur `bfc4f15`, 1 483 dans le delta.
+- CHANGELOG [Unreleased] > « Changé » ; fiche quality mise à jour (progression, résumé, Historique) ; lignes de worklog de surface traversée dans `core/agents-md-shim-canonical`, `core/aic-surface-canonical` et `workflow/aic-dev-skill` à la demande de `check-feature-freshness --staged --strict` (vert).
+- Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique. Preuve : `quality/allegement-regles-fin-de-tache/review/2026-11-23-19735783.md` (chemins personnels retirés).
+- Validation : `tests/smoke-test.sh` PASS ; `tests/run-unit-tests.sh` 100/105 pendant que la relecture chargeait la machine. Seul rouge persistant : `test-compiled-feature-matchers`, rouge connu sur la base. `test-bench-evidence`, `test-feature-index-freshness`, `test-features-for-path-session-dedup` et `test-hook-index-bounded-refresh` ont échoué sur des délais (« appel trop long », « hook > 2,9 s ») et passent relancés seuls.

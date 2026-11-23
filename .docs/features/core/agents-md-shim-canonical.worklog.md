@@ -157,3 +157,7 @@
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `check-shims.sh` [5/5] ne traite plus un dossier de skills d'agent non sélectionné comme un résidu de désélection par défaut : ce n'est bloquant que s'il contient au moins un skill du namespace template (`aic` / `aic-*`). Sinon PASS avec « dossier tiers ignoré ». Cas réel : `.agents/skills` appartenant au projet hôte. Couvert par les cas 5 et 6 de `tests/unit/test-check-shims-project-owned-skills.sh`.
+
+## 2026-11-23 — déclencheur du contrat de restitution (surface traversée)
+
+- `AGENTS.md` et `template/AGENTS.md.jinja` : la dernière ligne du condensé balisé `AIC-RESTITUTION-CONDENSE` dit maintenant quand charger le contrat complet (question, lancement de sous-agent, décision, revue) au lieu de « avant une clôture significative ». Copie à l'identique de la source `response-style.md`, `check-shims.sh` vert ; structure du shim inchangée. Référence : [workflow/agent-behavior](../workflow/agent-behavior.md) (décision du 2026-11-23) ; cette fiche n'évolue pas.
