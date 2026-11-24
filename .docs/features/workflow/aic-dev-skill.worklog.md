@@ -449,3 +449,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - CHANGELOG et `docs/variables.md` (nouvelle clé facultative `delivery.pr_update_cmd`, appelée seulement par
   `aic.sh dev finish` en fin de chantier autonome) mis à jour. La procédure `dev.md` et son annexe ne changent pas.
   Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.
+
+- 2026-11-24 : lot 8 de `workflow/aic-dev-chantier-autonome` (recette) : deux vérifications ajoutées à `test-aic-dev-workflow-contract.sh` section 9 (écriture des états du chantier par le coordinateur, sans forcer) et entrée du CHANGELOG ; le parcours `aic-dev` option éteinte ne change pas.

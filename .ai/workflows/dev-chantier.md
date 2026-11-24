@@ -92,6 +92,8 @@ Le coordinateur inscrit l'état dans le fichier de lot, puis le contrôle par `a
 | `blocked` | `not-delivered` | absente | présentes |
 | `not-started` | `not-delivered` | absente | absentes |
 
+Chaque changement d'état est commité aussitôt dans la copie de travail du coordinateur sur la branche de suivi (seul le dossier du chantier, message `docs(batch): …`), puis poussé sans forcer : deux lots qui changent d'état au même moment sont inscrits l'un après l'autre. Un push refusé parce que la branche distante a avancé se règle par `git pull --rebase` puis un nouveau push ; un conflit est un blocage (« Commit ou push refusé »), jamais un `--force`.
+
 Une ouverture de PR qui échoue après le push est un blocage : la branche poussée, hors de l'espace du lot, n'est jamais supprimée et est nommée dans le corps du fichier de lot.
 
 ## Corps d'un fichier de lot

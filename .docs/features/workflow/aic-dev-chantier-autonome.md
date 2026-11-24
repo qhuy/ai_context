@@ -33,6 +33,7 @@ touches:
   - .docs/features/workflow/aic-dev-chantier-autonome.worklog.md
   - .docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md
   - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
+  - .docs/features/workflow/aic-dev-chantier-autonome/recette-lot8.md
   - tests/unit/test-dev-unattended.sh
   - tests/unit/test-dev-launch.sh
   - tests/unit/test-dev-batch.sh
@@ -100,10 +101,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: implement
-  step: "Lot 7 : compte rendu de chantier, aic.sh dev report (lecture seule) et aic.sh dev finish (report.md commité seul et poussé sur la branche de suivi, PR de suivi mise à jour et sortie du brouillon par delivery.pr_update_cmd) ; sections du corps d'un fichier de lot fixées dans dev-chantier.md"
+  phase: review
+  step: "Lot 8, recette jouée le 2026-11-24 sur un dépôt d'essai rendu par Copier (procès-verbal recette-lot8.md) ; deux défauts bornés corrigés (écriture des états par le coordinateur, jointure des puces du compte rendu) ; critère de fin passé par un lecteur naïf (agent), en attente de la confirmation de Huy"
   blockers: []
-  resume_hint: "Lots 1 à 7 terminés (lot 7 livré si sa fusion feat/chantier-autonome-compte-rendu est sur main). Prochaine action : lot 8, recette : rejouer les scénarios de la section Validation sur un dépôt d'essai (chantier de trois lots sur une fiche à deux périmètres, un choix, un blocage, deux PR de code, PR de suivi qui liste les actions dans l'ordre ; deux lots parallèles qui changent d'état au même moment ; seuil de taille de contexte franchi sans question), puis le critère de fin : une personne qui n'a pas suivi le chantier énonce, depuis le seul compte rendu (aic.sh dev report, dev finish), ce qu'elle doit valider, relire et débloquer. Réserve du lot 7 à reprendre : delivery.pr_update_cmd est facultative (sans elle, la sortie du brouillon devient une action de l'opérateur). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées."
+  resume_hint: "Lots 1 à 8 réalisés ; la fiche reste active en phase de recette. Reste à Huy : (1) relire le compte rendu d'essai en fin de recette-lot8.md et confirmer le critère de fin (énoncer seul ce qu'il faut valider, relire et débloquer) ; c'est la seule condition pour passer la fiche à done ; (2) arbitrer, s'il le souhaite, les manques relevés par le lecteur naïf et la recette (adresse de la PR de suivi absente du compte rendu, base d'une PR de lot parti de la branche d'un autre lot, reprise du lot non livré avant la fusion de la PR de suivi, clé delivery.pr_update_cmd facultative) : chacun est un choix de conception, aucun n'est engagé. Avant toute suite, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire)."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -461,6 +462,20 @@ Les scénarios de la section Validation, rejoués sur un dépôt d'essai. Le lot
 critère de fin : une personne qui n'a pas suivi le chantier énonce, depuis le seul compte rendu, ce
 qu'elle doit valider, relire et débloquer.
 
+- **Réalisé le 2026-11-24, en attente de la confirmation de Huy.** Procès-verbal :
+  `aic-dev-chantier-autonome/recette-lot8.md`. Dépôt d'essai rendu par Copier depuis `main` (`de75d6b`), faux
+  script de PR, dépôt distant local, aucun service externe. Chantier de trois lots sur une fiche à deux
+  périmètres : deux PR de code, une décision en six lignes, un lot bloqué avec sa raison, aucune question de
+  passage de relais, PR de suivi mise à jour et sortie du brouillon avec les actions dans l'ordre, aucune
+  fusion. Deux états préparés depuis la même tête arrivent tous deux sur la branche de suivi, sans forcer.
+  Alerte de taille de contexte émise option allumée, sans blocage. Contrôles de l'inventaire renvoyés à la
+  recette (I-05, I-07, I-15, I-24, I-25, I-36, I-40, I-41, I-42, I-44, I-50) : tous tenus ; suite complète
+  option allumée, 110 tests sur 110. Deux défauts bornés corrigés : `dev-chantier.md` dit comment le
+  coordinateur commite et pousse un changement d'état (`test-aic-dev-workflow-contract.sh` section 9) ; la
+  jointure des puces du compte rendu ne produit plus « . ; » (`test-dev-report.sh` section 1). Critère de fin :
+  un lecteur naïf (agent Sonnet, compte rendu seul) retrouve les quatre actions attendues ; la confirmation par
+  Huy reste due. Distinction des preuves : rejoué par script, joué par le coordinateur, établi par lecture.
+
 ## Comportement attendu
 
 **Option éteinte.** Rien ne change : les « go », les cas D et la ronde unique s'appliquent.
@@ -731,3 +746,7 @@ de chantier »).
 - 2026-11-24 : lot 7 (compte rendu de chantier) réalisé : `aic.sh dev report` et `aic.sh dev finish`, clé
   facultative `delivery.pr_update_cmd`, sections du corps d'un fichier de lot ; arrêt levé option active : la PR
   de suivi sort du brouillon sans accord ; I-37 et I-38 repris dans le compte rendu.
+- 2026-11-24 : lot 8 (recette) joué sur un dépôt d'essai rendu par Copier : scénarios de la section
+  Validation tenus, deux défauts bornés corrigés, critère de fin passé par un lecteur naïf (agent) ; fiche
+  laissée active, en phase `review`, jusqu'à la confirmation du critère par Huy. Inventaire recalé, sans
+  changement de sort.
