@@ -303,3 +303,12 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - CHANGELOG [Unreleased] > « Changé » ; fiche quality mise à jour (progression, résumé, Historique) ; lignes de worklog de surface traversée dans `core/agents-md-shim-canonical`, `core/aic-surface-canonical` et `workflow/aic-dev-skill` à la demande de `check-feature-freshness --staged --strict` (vert).
 - Relecture Codex (`gpt-6-astra`, croisée, niveau `risky`) : **go** sans constat, passe unique. Preuve : `quality/allegement-regles-fin-de-tache/review/2026-11-23-19735783.md` (chemins personnels retirés).
 - Validation : `tests/smoke-test.sh` PASS ; `tests/run-unit-tests.sh` 100/105 pendant que la relecture chargeait la machine. Seul rouge persistant : `test-compiled-feature-matchers`, rouge connu sur la base. `test-bench-evidence`, `test-feature-index-freshness`, `test-features-for-path-session-dedup` et `test-hook-index-bounded-refresh` ont échoué sur des délais (« appel trop long », « hook > 2,9 s ») et passent relancés seuls.
+
+## 2026-11-24 — contrat d'initiative : option de chantier autonome (surface traversée)
+
+- `.ai/agent/initiative-contract.md` et son gabarit gagnent la section « Option de chantier autonome » : le
+  lancement d'un chantier vaut l'accord des sections « Proposer un lot » et « Toujours demander confirmation »
+  pour les lots de ce chantier seulement ; les cas « proposer puis attendre » suivent le classement de
+  `.ai/workflows/dev-chantier.md` ; fusion, push sur la base, publication et clôture des fiches restent hors du
+  chantier. Texte existant inchangé. Référence :
+  [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.

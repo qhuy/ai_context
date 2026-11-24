@@ -61,6 +61,8 @@ Toute contradiction de verdict ou tout désaccord A est un cas D.
 
 Seulement si `human_required` ou « non vérifiable » réclame une preuve que l'auteur peut produire sans modifier le delta : produire la sortie de lecture, la scanner, puis `ai-debate arbitrate "$DID" --decision "<preuve jointe>" --next <agent>` et relancer une seule fois la boucle. Si la demande persiste, modifie le delta ou requiert une décision produit : cas D ou ronde de correction. Une preuve ne remplace jamais une décision humaine.
 
+**Option de chantier autonome** : `arbitrate` inscrit un arbitrage humain et n'est jamais appelé ; la preuve va dans un nouveau débat qui cite l'ancien (`dev-chantier.md`, « Débat »).
+
 ## Ronde de correction
 
 Un défaut est corrigeable sans humain seulement s'il est prouvé, dans le périmètre, sans choix produit ni contrat nouveau. Une seule ronde par run ; noter `round=1` avant la correction. Une demande sans modification du delta relance la boucle avec l'auteur sans consommer la ronde.
@@ -90,9 +92,13 @@ Liste fermée :
 
 Arrêt : ne rien commiter, pousser, ouvrir, indexer, copier dans le dépôt ni modifier dans fiche/worklog. Conserver index et fichiers tels quels. Écrire hors dépôt `.run.d/decision-requise.md` : date, étape/cas, `BASE_SHA`, branche/worktree, enjeu, options et conséquences, recommandation, une question, discussion, `BASELINE`, `REVIEW_EVIDENCE`, preuves ; aucun secret. Écrire `.run.d/blocked` avec `date`, `case`, `step`, `outcome`, `discussion`, `fingerprint`, `base`, `question`, et mettre `step` à jour dans l'état du run. Garer la discussion. Restituer arrêt, travail conservé, chemin, même question et modèle conseillé ; aucun délai ne tranche.
 
+**Option de chantier autonome** : cette liste fermée et cet arrêt sont remplacés par le classement des situations d'arrêt de `dev-chantier.md` (choix inscrit en six lignes dans le fichier de lot, signalement, lot complémentaire, non abouti ou blocage) ; aucune question n'est posée. Option éteinte, rien ne change.
+
 ## Lot
 
 Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition tabulaire et un `go`. Parallèle seulement en worktrees distincts avec write-sets disjoints et besoins disjoints : un mécanisme dont plusieurs fiches ont besoin est d'abord construit en capacité commune par un lot de tête, revu, puis réutilisé. Une famille de constats qui revient dans deux revues est traitée par sa cause commune, et les runs en cours sont prévenus. Le reste du chantier (rôle du coordinateur, suite complète par l'agent, reprise d'agent) suit `.ai/workflows/subagent-contract.md`, section « Chantier en plusieurs lots ». Un cas D n'arrête que la fiche et ses dépendantes.
+
+**Option de chantier autonome** : le lancement du chantier tient lieu de proposition et de `go` pour tous ses lots ; chaque lot part de la branche que rend `aic.sh dev base`, et un lot non livré n'arrête que les lots qui en dépendent (`dev-chantier.md`).
 
 ## Reprise
 
@@ -101,6 +107,8 @@ Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition t
 3. Exiger la réponse humaine. Sans réponse, arrêt. Les faux positifs de secret doivent être nommés ; sinon retirer le secret.
 4. Appliquer la décision. Archiver `decision-requise.md`; inscrire la trace durable dans le worklog.
 5. Restager tout et recalculer l'empreinte complète. `pending_fingerprint` : finir gate, contrôles et dépôt avant tout tour. Delta identique : repasser la sonde. Deux fournisseurs disponibles peuvent reprendre la discussion avec budget neuf (`FIRST_AGENT=.next_agent`, `FIRST_PREV=.outcome`) ; un seul déclenche une revue adverse neuve marquée « revue non croisée » ; aucun conserve le cas D et ses remédiations. Après décision humaine, utiliser `arbitrate --decision --next`. Delta modifié/autre cause : gate et nouvelle revue.
+
+**Option de chantier autonome** : aucune réponse humaine n'est exigée ; un lot bloqué ou en attente se relance par `aic.sh dev relaunch`, qui reprend le dossier de travail s'il existe encore, sinon repart de zéro à partir du fichier de lot (`dev-chantier.md`).
 
 ## Table de conservation et de déplacement des règles
 

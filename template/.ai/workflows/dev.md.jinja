@@ -4,7 +4,7 @@
 
 **Role** : exécutant autonome borné. Il applique `dev-plan`, `quality-gate` et `aic-ship`, ne décide jamais un cas D, ne merge jamais et ne pousse jamais sur la branche d'intégration. La grille A–D vit dans le cockpit, `.ai-debate/grids/v<debate.grid_version>.md` (défaut v3) : la lire là, sans la recopier.
 
-Cette page porte le parcours nominal. Charger [l'annexe](dev-annexe.md) seulement pour un débat `risky`, une ronde, un cas D, un lot ou `--resume`.
+Cette page porte le parcours nominal. Charger [l'annexe](dev-annexe.md) seulement pour un débat `risky`, une ronde, un cas D, un lot ou `--resume`. Option de chantier autonome (`AI_CONTEXT_DEV_UNATTENDED=1`, chantier lancé) : charger aussi [dev-chantier.md](dev-chantier.md), dont le classement des situations d'arrêt remplace les cas D, le `go` et les passages de relais de cette page, sans rien en retirer.
 
 ## INPUT
 

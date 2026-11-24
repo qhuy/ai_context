@@ -69,6 +69,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                'dev elements', 'dev check-lot', 'dev scopes' (dev-batch.sh) ; code 5 = blocage
                'dev round <fichier-de-lot> --verdict=<v> --open=<n>|--blocked=<raison>' : boucle de
                correction sans plafond ; sortie deliver, continue, blocked ou not-converged
+               'dev base|complement|relaunch <fichier-de-lot>' : branche de départ d'un lot, lot
+               complémentaire, relance d'un lot bloqué ou en attente ; lecture seule
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -1434,7 +1436,7 @@ EOF
   dev)
     case "${1:-}" in
       launch) shift; run_dev_launch "$@" ;;
-      plan|check-plan|elements|check-lot|scopes|round) exec bash "$script_dir/dev-batch.sh" "$@" ;;
+      plan|check-plan|elements|check-lot|scopes|round|base|complement|relaunch) exec bash "$script_dir/dev-batch.sh" "$@" ;;
       *) run_dev "$@" ;;
     esac ;;
   status)     run_status "$@" ;;

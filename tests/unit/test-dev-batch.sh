@@ -247,7 +247,7 @@ plan_file() {
 }
 COV_DEMO='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 01 |\n| core/demo#validation-1 | 01 |\n'
 
-echo "[1/11] annonce des périmètres secondaires"
+echo "[1/15] annonce des périmètres secondaires"
 check "sans secondary_scopes : périmètre principal seul" "core" "$(dev scopes .docs/features/core/demo.md)"
 check "liste en bloc" "core,front" "$(dev scopes .docs/features/core/double.md | paste -sd, -)"
 check "liste en flux" "core,front,back" "$(dev scopes .docs/features/core/flux.md | paste -sd, -)"
@@ -275,7 +275,7 @@ contains "dev launch : fiche et condition nommées" "- fiche core/mauvaise : REF
 out="$(dev_on launch export-essai core/double)" || true
 contains "dev launch : périmètres annoncés affichés" "périmètres annoncés core, front" "$out"
 
-echo "[2/11] éléments à couvrir"
+echo "[2/15] éléments à couvrir"
 check "fiche en prose : un élément par paragraphe" \
   "core/demo#attendu-1|core/demo#attendu-2|core/demo#validation-1" \
   "$(dev elements core/demo | cut -f1 | paste -sd'|' -)"
@@ -305,7 +305,7 @@ contains "puce après tabulation sans lot : nommée" "élément de fiche sans lo
 rc=0; dev elements core/inconnue >/dev/null || rc=$?
 check "fiche absente de la base : code 4" "4" "$rc"
 
-echo "[3/11] fichiers de lot : un exemple par état, refus du validateur"
+echo "[3/15] fichiers de lot : un exemple par état, refus du validateur"
 lots="$tmp/lots"; mkdir -p "$lots"
 lot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot d essai"\nstatus: %s\n%sfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "$2" "$3" "${4:-0}" > "$lots/$1.md"; }
 lot essai-01 planned ''
@@ -522,7 +522,7 @@ rc=0; out="$(dev_path "$tmp/faux-yq:$SANS_YQ" check-lot "$lots/commente-01.md")"
 check "yq v4 qui refuse l'en-tête : code 4" "4" "$rc"
 contains "yq v4 qui refuse l'en-tête : motif" "$YQ_INVALIDE" "$out"
 
-echo "[4/11] dépendances : losange refusé, chaîne redondante acceptée"
+echo "[4/15] dépendances : losange refusé, chaîne redondante acceptée"
 COV_DEMO4='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 02 |\n| core/demo#validation-1 | 04 |\n'
 p="$(plan_file losange '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | Gauche |\n| 03 | core | core/demo | 01 | Droite |\n| 04 | core | core/demo | 02, 03 | Réunion |\n' "$COV_DEMO4")"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
@@ -544,7 +544,7 @@ p="$(plan_file antislash '| 01 | core | core/demo | — | Corriger C:\\\\projet 
 out="$(dev check-plan essai "$p")" || true
 contains "titre avec antislash refusé" "lot 01 : titre vide, ou contenant un guillemet double ou un antislash" "$out"
 
-echo "[5/11] couverture des éléments de fiche"
+echo "[5/15] couverture des éléments de fiche"
 p="$(plan_file trou '| 01 | core | core/demo | — | Seul |\n' '| core/demo#attendu-1 | 01 |\n| core/demo#validation-1 | 01 |\n')"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
 check "élément sans lot : code 4" "4" "$rc"
@@ -556,7 +556,7 @@ p="$(plan_file croise '| 01 | core | core/demo | — | A |\n| 02 | core | core/d
 out="$(dev check-plan essai "$p")" || true
 contains "lot d'une autre fiche refusé" "couvert par le lot 01 d'une autre fiche (core/demo)" "$out"
 
-echo "[6/11] fiche à deux périmètres annoncés"
+echo "[6/15] fiche à deux périmètres annoncés"
 COV_DOUBLE='| core/double#attendu-1 | 01 |\n| core/double#attendu-2 | 01 |\n| core/double#validation-1 | 01 |\n| core/double#validation-2 | 01 |\n'
 p="$(plan_file unseul '| 01 | core | core/double | — | Tout |\n' "$COV_DOUBLE")"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
@@ -596,7 +596,7 @@ rc=0; out="$(dev check-plan essai "$p")" || rc=$?
 check "périmètre annoncé après un commentaire, sans lot : code 4" "4" "$rc"
 contains "périmètre annoncé après un commentaire, sans lot : motif" "fiche core/commentee : périmètre annoncé « back » sans lot" "$out"
 
-echo "[7/11] refus et option éteinte : rien de créé, aucune PR"
+echo "[7/15] refus et option éteinte : rien de créé, aucune PR"
 before="$(snapshot)"
 p="$(plan_file losange2 '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | G |\n| 03 | core | core/demo | 01 | D |\n| 04 | core | core/demo | 02, 03 | R |\n' "$COV_DEMO4")"
 rc=0; out="$(dev_on plan export-abonnes "$p")" || rc=$?
@@ -609,7 +609,7 @@ check "option éteinte : code 3" "3" "$rc"
 same "option éteinte : rien de créé" "$before" "$(snapshot)"
 check "aucune PR demandée" "" "$(cat "$FAKE_PR_LOG")"
 
-echo "[8/11] création nominale"
+echo "[8/15] création nominale"
 today="$(date +%F)"; id="$today-export-abonnes"; br="aic/batch-$id"
 rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
 check "code 0" "0" "$rc"
@@ -644,7 +644,7 @@ rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
 check "relance du même nom : code 4" "4" "$rc"
 contains "relance : nom pris" "- nom court libre : REFUS" "$out"
 
-echo "[9/11] échec de la PR de suivi : blocage"
+echo "[9/15] échec de la PR de suivi : blocage"
 : > "$FAKE_PR_LOG"
 rc=0; out="$(FAKE_PR_RC=1 dev_on plan export-pr "$PLAN_OK")" || rc=$?
 check "code 5" "5" "$rc"
@@ -655,7 +655,7 @@ contains "dossiers conservés nommés" "Conservés pour la reprise : dossier de 
 check "dossier de travail conservé" "2" "$(git -C "$proj" worktree list | grep -c . || true)"
 check "diagnostics conservés" "1" "$(ls -A "$cmdtmp" | grep -c . || true)"
 
-echo "[10/11] commit refusé par un hook, dossier temporaire avec espaces"
+echo "[10/15] commit refusé par un hook, dossier temporaire avec espaces"
 mkdir -p "$tmp/hooks-refus"
 printf '#!/bin/bash\necho "refus simulé du hook" >&2\nexit 1\n' > "$tmp/hooks-refus/pre-commit"
 chmod +x "$tmp/hooks-refus/pre-commit"
@@ -676,7 +676,7 @@ rc=0; out="$( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/avec espace
 check "dossier temporaire avec espaces : code 0" "0" "$rc"
 check "dossier temporaire avec espaces : nettoyé" "" "$(ls -A "$tmp/avec espaces")"
 
-echo "[11/11] boucle de correction (lot 5) : trois sorties séparées, boucle longue, refus"
+echo "[11/15] boucle de correction (lot 5) : trois sorties séparées, boucle longue, refus"
 rl="$tmp/rondes"; mkdir -p "$rl"
 rlot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot"\nstatus: %s\nfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "${2:-running}" "${3:-0}" > "$rl/$1.md"; }
 on() { AI_CONTEXT_DEV_UNATTENDED=1 dev "$@"; }
@@ -781,10 +781,216 @@ for args in "--verdict=peut-etre --open=1" "--verdict=blocked --open=0" "--verdi
   check "usage invalide ($args) : code 2" "2" "$rc"
 done
 
+echo "[12/15] boucle : raison de blocage exacte, reprise après un blocage (lot 6)"
 # Réserve N1 du lot 5 : la raison passe telle quelle, antislashs compris (awk -v les interprétait).
 rlot antislash-01
 on round "$rl/antislash-01.md" --blocked='chemin C:\temp\new introuvable' >/dev/null
 contains "raison avec antislashs inscrite telle quelle" '- blocage avant la revue initiale : chemin C:\temp\new introuvable' "$(cat "$rl/antislash-01.md")"
+# Après un blocage et une relance, la stagnation ne compte que les revues qui le suivent.
+rlot relance-01
+for n in 5 5; do on round "$rl/relance-01.md" --verdict=blocked --open="$n" >/dev/null; done
+on round "$rl/relance-01.md" --blocked="dossier de travail perdu" >/dev/null
+check "après blocage : première revue de la relance, on continue" "ROUND: continue rounds=2 next=3" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
+check "après blocage : une stagnation seule, on continue" "ROUND: continue rounds=3 next=4" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
+check "après blocage : deux stagnations, not-converged" "ROUND: not-converged rounds=4" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
+
+echo "[13/15] branche de départ d'un lot (lot 6) : lot non livré au milieu d'une fiche"
+ch="$tmp/chantier"; mkdir -p "$ch"
+printf '# Couverture\n\nBase : `origin/main`. Texte.\n' > "$ch/coverage.md"
+# clot <id> <scope> <fiche> <état> [lignes en plus]
+clot() {
+  local extra="${5:-}"
+  case "$4" in
+    delivered) extra="${extra}outcome: to-review\npr: https://example.invalid/pr/$1\n" ;;
+    not-converged) extra="${extra}outcome: not-delivered\npr: https://example.invalid/pr/$1\n" ;;
+    blocked) extra="${extra}outcome: not-delivered\n" ;;
+    not-started) extra="${extra}outcome: not-delivered\n" ;;
+  esac
+  printf -- "---\nid: %s\nscope: %s\ntitle: \"Lot\"\nstatus: %s\n${extra}feature: %s\nrounds: 0\n---\n\nCorps.\n" "$1" "$2" "$4" "$3" > "$ch/$1.md"
+  printf '%b' "$(cat "$ch/$1.md")" > "$ch/$1.md"
+}
+# Branches des lots livrés, comme après leur push : références de suivi créées par des commits
+# sans arbre propre (ascendance seule). front-ch-04 descend de core-ch-01.
+mkref() { local c; c="$(git -C "$proj" commit-tree "HEAD^{tree}" -p "$2" -m "$1")"; git -C "$proj" update-ref "refs/remotes/origin/$1" "$c"; }
+mkref aic/core-ch-01 main
+mkref aic/front-ch-04 refs/remotes/origin/aic/core-ch-01
+# Chantier « asc » : le lot 01 a demandé le complément 03, a été repris depuis sa branche puis livré.
+mkref aic/front-asc-03 main
+mkref aic/core-asc-01 refs/remotes/origin/aic/front-asc-03
+# Chantier « div » : deux lots livrés de la même fiche, partis tous deux de l'intégration.
+mkref aic/core-div-01 main
+mkref aic/front-div-02 main
+bstate="$(snapshot)"
+clot ch-01 core core/double delivered
+clot ch-02 core core/double blocked 'host: poste-a\nworktree: /nulle/part\n'
+clot ch-03 core core/double running
+first_b() { printf '%s\n' "$1" | grep -m1 '^BASE:' || true; }
+check "troisième lot : part de la branche du premier" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-03.md")")"
+clot ch-02 core core/double not-converged
+check "lot non abouti au milieu : jamais une base" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-03.md")")"
+clot ch-01 core core/double not-converged
+check "aucun lot livré : branche d'intégration" "BASE: origin/main from=integration" "$(first_b "$(on base "$ch/ch-03.md")")"
+clot ch-01 core core/double delivered
+clot ch-04 front core/demo running 'depends_on:\n  - ch-01\n'
+check "autre fiche : part de sa dépendance livrée" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-04.md")")"
+clot ch-04 front core/demo planned 'depends_on:\n  - ch-02\n'
+out="$(on base "$ch/ch-04.md")"
+check "dépendance non livrée : le lot ne part pas" "BASE: not-started dependency=ch-02 status=not-converged" "$(first_b "$out")"
+contains "dépendance non livrée : état not-started nommé" "état not-started" "$out"
+# Passe Codex du lot 6, N1 : dépendances non indentées lues comme le validateur les accepte.
+printf -- '---\nid: ch-04\nscope: front\ntitle: "Lot"\nstatus: planned\ndepends_on:\n- ch-02\nfeature: core/demo\nrounds: 0\n---\n\nCorps.\n' > "$ch/ch-04.md"
+clot ch-02 core core/double blocked 'host: poste-a\nworktree: /nulle/part\n'
+rc=0; dev check-lot "$ch/ch-04.md" >/dev/null || rc=$?
+check "liste de dépendances non indentée : acceptée par le validateur" "0" "$rc"
+check "liste non indentée, dépendance bloquée : le lot ne part pas" "BASE: not-started dependency=ch-02 status=blocked" "$(first_b "$(on base "$ch/ch-04.md")")"
+printf -- '---\nid: ch-04\nscope: front\ntitle: "Lot"\nstatus: planned\ndepends_on: [ch-01]\nfeature: core/demo\nrounds: 0\n---\n\nCorps.\n' > "$ch/ch-04.md"
+check "liste en flux, dépendance livrée : part de sa branche" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-04.md")")"
+clot ch-02 core core/double not-converged
+rm -f "$ch/ch-04.md"
+# Passe Codex du lot 6, N2 : ascendance des branches, jamais l'ordre de création. Le lot 02 dépend
+# du lot 01, qui a reçu le complément 03 et a été livré après sa reprise : 02 part de 01.
+asc="$tmp/asc"; mkdir -p "$asc"; cp "$ch/coverage.md" "$asc/"
+for spec in "asc-01 core delivered depends_on:\n  - asc-03\n" "asc-02 core running depends_on:\n  - asc-01\n" "asc-03 front delivered requested_by: asc-01\n"; do
+  read -r i sc stt extra <<< "$spec"
+  case "$stt" in delivered) extra="${extra}outcome: to-review\npr: https://example.invalid/pr/$i\n" ;; esac
+  printf -- "---\nid: %s\nscope: %s\ntitle: \"Lot\"\nstatus: %s\n${extra}feature: core/double\nrounds: 0\n---\n\nCorps.\n" "$i" "$sc" "$stt" | sed 's/^depends_on:\\n/depends_on:\n/' > "$asc/$i.md"
+  printf '%b' "$(cat "$asc/$i.md")" > "$asc/$i.md"
+done
+rc=0; dev check-lot "$asc"/asc-0*.md >/dev/null || rc=$?
+check "chantier asc : fichiers conformes" "0" "$rc"
+check "complément livré puis demandeur livré : le suivant part du demandeur" "BASE: origin/aic/core-asc-01 from=asc-01" "$(first_b "$(on base "$asc/asc-02.md")")"
+# Deux lots livrés aux branches divergentes : le lot ne part pas, rien n'est choisi au hasard.
+div="$tmp/div"; mkdir -p "$div"; cp "$ch/coverage.md" "$div/"
+for spec in "div-01 core delivered" "div-02 front delivered" "div-03 core running"; do
+  read -r i sc stt <<< "$spec"; extra=""
+  [[ "$stt" == delivered ]] && extra="outcome: to-review\npr: https://example.invalid/pr/$i\n"
+  printf -- "---\nid: %s\nscope: %s\ntitle: \"Lot\"\nstatus: %s\n${extra}feature: core/double\nrounds: 0\n---\n\nCorps.\n" "$i" "$sc" "$stt" > "$div/$i.md"
+  printf '%b' "$(cat "$div/$i.md")" > "$div/$i.md"
+done
+check "branches divergentes : le lot ne part pas" "BASE: not-started reason=branches-divergentes lots=div-01,div-02" "$(first_b "$(on base "$div/div-03.md")")"
+# Branche d'un lot livré absente : refus, aucune décision.
+sed -i.bak 's/^scope: front$/scope: back/' "$div/div-02.md"; rm -f "$div/div-02.md.bak"
+rc=0; out="$(on base "$div/div-03.md")" || rc=$?
+check "branche d'un lot livré introuvable : code 4" "4" "$rc"
+contains "branche introuvable : nommée" "origin/aic/back-div-02 du lot livré div-02 introuvable" "$out"
+rc=0; out="$(dev base "$ch/ch-03.md")" || rc=$?
+check "option éteinte : code 3" "3" "$rc"
+printf -- '---\nid: ch-05\nscope: core\n---\n' > "$ch/ch-05.md"
+rc=0; out="$(on base "$ch/ch-03.md")" || rc=$?
+check "lot non conforme dans le dossier : code 4" "4" "$rc"
+contains "lot non conforme : nommé" "ch-05.md" "$out"
+rm -f "$ch/ch-05.md"
+mv "$ch/coverage.md" "$ch/coverage.sav"
+rc=0; out="$(on base "$ch/ch-03.md")" || rc=$?
+check "branche d'intégration inconnue : code 4" "4" "$rc"
+mv "$ch/coverage.sav" "$ch/coverage.md"
+check "base : rien d'écrit ni de créé" "$bstate" "$(snapshot)"
+
+echo "[14/15] lot complémentaire (lot 6) : nominal, chaîne, refus, second besoin"
+first_c() { printf '%s\n' "$1" | grep -m1 '^COMPLEMENT:' || true; }
+cstate="$(snapshot)"; ch_avant="$(cat "$ch"/*.md)"
+check "périmètre annoncé (front) : lot complémentaire ajouté" "COMPLEMENT: add id=ch-04 scope=front requested_by=ch-03 depends_on=—" "$(first_c "$(on complement "$ch/ch-03.md" --scope=front)")"
+check "complement : rien d'écrit" "$ch_avant" "$(cat "$ch"/*.md)"
+out="$(on complement "$ch/ch-03.md" --scope=back)"
+check "périmètre non annoncé : blocage" "COMPLEMENT: blocked reason=périmètre-non-annoncé scope=back" "$(first_c "$out")"
+contains "périmètre non annoncé : rien n'est poussé" "rien n'est poussé" "$out"
+# Le coordinateur inscrit le lot complémentaire et met le demandeur en attente ; check-lot les accepte.
+clot ch-03 core core/double waiting 'depends_on:\n  - ch-04\nhost: poste-a\nworktree: /nulle/part\n'
+clot ch-04 front core/double running 'requested_by: ch-03\n'
+rc=0; dev check-lot "$ch"/ch-0*.md >/dev/null || rc=$?
+check "demandeur waiting et lot complémentaire conformes" "0" "$rc"
+# Chaîne : le lot complémentaire demande lui-même un lot complémentaire ; aucun plafond global.
+check "chaîne : le lot complémentaire en demande un autre" "COMPLEMENT: add id=ch-05 scope=core requested_by=ch-04 depends_on=—" "$(first_c "$(on complement "$ch/ch-04.md" --scope=core)")"
+rc=0; out="$(on complement "$ch/ch-03.md" --scope=front)" || rc=$?
+check "demandeur déjà waiting : code 4" "4" "$rc"
+# Second besoin après la relance : blocage.
+clot ch-04 front core/double delivered 'requested_by: ch-03\n'
+clot ch-03 core core/double running 'depends_on:\n  - ch-04\n'
+out="$(on complement "$ch/ch-03.md" --scope=front)"
+check "second besoin après relance : blocage" "COMPLEMENT: blocked reason=second-besoin complement=ch-04" "$(first_c "$out")"
+rc=0; on complement "$ch/ch-03.md" --scope=core >/dev/null 2>&1 || rc=$?
+check "même périmètre que le lot : usage, code 2" "2" "$rc"
+clot ch-06 core core/double planned
+rc=0; out="$(on complement "$ch/ch-06.md" --scope=front)" || rc=$?
+check "lot qui n'est pas running : code 4" "4" "$rc"
+rm -f "$ch/ch-06.md"
+rc=0; dev complement "$ch/ch-03.md" --scope=front >/dev/null 2>&1 || rc=$?
+check "option éteinte : code 3" "3" "$rc"
+check "complement : aucune référence, aucun fichier du dépôt créé" "$cstate" "$(snapshot)"
+
+echo "[15/15] relance d'un lot bloqué ou en attente (lot 6) ; deux lots d'une même fiche"
+first_r() { printf '%s\n' "$1" | grep -m1 '^RELAUNCH:' || true; }
+wt_lot="$tmp/dossier-lot-02"; mkdir -p "$wt_lot"
+clot ch-02 core core/double blocked "host: poste-a\nworktree: $wt_lot\n"
+check "lot bloqué, dossier présent : reprise" "RELAUNCH: resume worktree=$wt_lot base=origin/aic/front-ch-04" "$(first_r "$(on relaunch "$ch/ch-02.md" --host=poste-a)")"
+rmdir "$wt_lot"
+check "lot bloqué, dossier disparu : départ de zéro" "RELAUNCH: fresh base=origin/aic/front-ch-04 reason=dossier-absent" "$(first_r "$(on relaunch "$ch/ch-02.md" --host=poste-a)")"
+mkdir -p "$wt_lot"
+check "lot bloqué, autre poste : départ de zéro" "RELAUNCH: fresh base=origin/aic/front-ch-04 reason=autre-poste" "$(first_r "$(on relaunch "$ch/ch-02.md" --host=poste-b)")"
+# Lot en attente : lot complémentaire en cours, livré, non livré.
+clot ch-03 core core/double waiting "depends_on:\n  - ch-04\nhost: poste-a\nworktree: $wt_lot\n"
+clot ch-04 front core/double running 'requested_by: ch-03\n'
+check "attente : lot complémentaire en cours" "RELAUNCH: wait complement=ch-04 status=running" "$(first_r "$(on relaunch "$ch/ch-03.md" --host=poste-a)")"
+clot ch-04 front core/double delivered 'requested_by: ch-03\n'
+check "attente : lot complémentaire livré, reprise depuis sa branche" "RELAUNCH: resume worktree=$wt_lot base=origin/aic/front-ch-04" "$(first_r "$(on relaunch "$ch/ch-03.md" --host=poste-a)")"
+clot ch-04 front core/double blocked 'requested_by: ch-03\nhost: poste-a\nworktree: /ailleurs\n'
+out="$(on relaunch "$ch/ch-03.md" --host=poste-a)"
+check "attente : lot complémentaire non livré, le demandeur devient bloqué" "RELAUNCH: blocked complement=ch-04 status=blocked" "$(first_r "$out")"
+contains "le demandeur garde poste et dossier" "garde host et worktree" "$out"
+clot ch-04 front core/double not-converged 'requested_by: ch-03\n'
+check "attente : lot complémentaire non abouti, blocage" "RELAUNCH: blocked complement=ch-04 status=not-converged" "$(first_r "$(on relaunch "$ch/ch-03.md" --host=poste-a)")"
+rc=0; out="$(on relaunch "$ch/ch-01.md")" || rc=$?
+check "lot livré : relance refusée, code 4" "4" "$rc"
+rc=0; dev relaunch "$ch/ch-02.md" >/dev/null 2>&1 || rc=$?
+check "option éteinte : code 3" "3" "$rc"
+rmdir "$wt_lot"
+# Deux lots d'une même fiche : le second part de la branche du premier ; la fraîcheur passe sur
+# chacun sans modification du contrôle (chaque lot ajoute sa ligne au worklog de la fiche).
+fr="$tmp/fraicheur"; mkdir -p "$fr/.ai" "$fr/.docs/features/core" "$fr/src"
+cp -R "$source_root/.ai/scripts" "$fr/.ai/scripts"; cp "$source_root/.ai/.gitignore" "$fr/.ai/.gitignore"
+printf 'docs_root: ".docs"\n' > "$fr/.ai/config.yml"
+cat > "$fr/.docs/features/core/lots.md" <<'FICHE'
+---
+id: lots
+scope: core
+title: Fiche à deux lots
+status: active
+type: feature
+depends_on: []
+touches:
+  - src/**
+doc:
+  level: standard
+progress:
+  phase: implement
+---
+
+# Fiche à deux lots
+FICHE
+printf '# Worklog\n' > "$fr/.docs/features/core/lots.worklog.md"
+printf 'a\n' > "$fr/src/a.sh"; printf 'b\n' > "$fr/src/b.sh"
+git init -q -b main "$fr"; git -C "$fr" config user.email essai@example.invalid; git -C "$fr" config user.name essai
+git -C "$fr" add -A; git -C "$fr" commit -q -m "chore: base" >/dev/null
+fresh() { ( cd "$fr" && bash .ai/scripts/check-feature-freshness.sh "$@" >/dev/null 2>&1 ); }
+git -C "$fr" switch -q -c aic/core-lots-01
+printf 'a2\n' > "$fr/src/a.sh"; printf -- '- lot 01 : a modifié\n' >> "$fr/.docs/features/core/lots.worklog.md"
+git -C "$fr" add -A
+rc=0; fresh --staged --strict || rc=$?
+check "premier lot : fraîcheur --staged --strict" "0" "$rc"
+git -C "$fr" commit -q -m "feat(core): lot 01" >/dev/null
+git -C "$fr" switch -q -c aic/core-lots-02 aic/core-lots-01
+printf 'b2\n' > "$fr/src/b.sh"; printf -- '- lot 02 : b modifié\n' >> "$fr/.docs/features/core/lots.worklog.md"
+git -C "$fr" add -A
+rc=0; fresh --staged --strict || rc=$?
+check "second lot, parti du premier : fraîcheur --staged --strict" "0" "$rc"
+git -C "$fr" commit -q -m "feat(core): lot 02" >/dev/null
+rc=0; fresh --base=main --head=HEAD --strict || rc=$?
+check "second lot : fraîcheur sur l'historique depuis l'intégration" "0" "$rc"
+# Témoin : un lot sans ligne de worklog est refusé (le contrôle n'est pas neutralisé).
+git -C "$fr" switch -q -c aic/core-lots-03 aic/core-lots-02
+printf 'a3\n' > "$fr/src/a.sh"; git -C "$fr" add -A
+rc=0; fresh --staged --strict || rc=$?
+check "témoin : lot sans trace de fiche refusé" "1" "$rc"
 
 if [[ -s "$failures" ]]; then
   echo "test-dev-batch : $(wc -l < "$failures" | tr -d ' ') échec(s)"

@@ -65,7 +65,7 @@ HANDOFF
   risks: [...]
 ```
 
-Attendre confirmation utilisateur avant de changer de scope.
+Attendre confirmation utilisateur avant de changer de scope. Option de chantier autonome : pour un périmètre que la fiche annonce, l'ordre des lots remplace cette confirmation ; ailleurs, le classement de `dev-chantier.md` s'applique.
 
 **Subagents** : si délégation parallèle proposée, charger `.ai/workflows/subagent-contract.md`. Chaque subagent doit avoir un rôle, un write-set explicite et disjoint, les fichiers interdits et les checks attendus.
 
@@ -122,7 +122,9 @@ Seulement quand `AI_CONTEXT_DEV_UNATTENDED=1` est posée et qu'un chantier est l
    laissé est décrit.
 
 Dans ce cas seulement, la règle « aucun commit, aucun lancement implicite » ne vise pas la branche
-de suivi ; aucun code n'est écrit.
+de suivi ; aucun code n'est écrit. Pendant le chantier, un **BLOQUER**, une décision bloquante ou un
+passage de relais suivent le classement des situations d'arrêt de `.ai/workflows/dev-chantier.md` :
+aucune question n'est posée.
 
 ## NON-NEGOTIABLE RULES
 

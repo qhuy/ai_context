@@ -639,3 +639,6 @@ cinq lignes de `dev-batch.sh` décalées par la ronde du lot 5 (réserve N2).
   mandat est consommée et une retouche de la preuve précédente périmerait celle-ci) : les en-têtes `base:` et
   `head:` vides de `review/2026-11-24-32ea78e9.md` portent un espace final (`git diff --cached --check`), famille
   connue produite par `adverse-review.sh` (scope `core`), déjà notée par `workflow/subagent-contract`.
+- Commits : `dfc6c05` « fix(workflow) » (réserve N1 du lot 5 et sa régression, demandé par la coordination), puis le
+  lot 6. Le hook de pré-commit a réintégré la fiche et ce journal complets dans `dfc6c05` (re-stage des fiches
+  couvertes, comportement connu) ; sans `--no-verify`, le découpage reste celui-là. L'arbre final est celui relu.

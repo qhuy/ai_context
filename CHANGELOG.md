@@ -89,6 +89,18 @@
   `non abouti`, accepté par `check-review-evidence.sh` seulement option allumée et pour une PR en brouillon
   (`AIC_PR_DRAFT=1`) ; sinon `REVIEW_EVIDENCE: not-converged`. Option éteinte, rien ne change.
   Correctifs de la planification : puces après une tabulation, clé répétée sous un nom échappé.
+- **Option de chantier autonome : trancher ou mettre de côté** (`workflow/aic-dev-chantier-autonome`, lot 6).
+  Nouvelle procédure `.ai/workflows/dev-chantier.md`, chargée depuis `dev.md` seulement option allumée : le
+  lancement du chantier est le dernier accord (branches et PR du chantier, jamais une fusion) ; le classement des
+  situations d'arrêt remplace les cas D, le `go` et les passages de relais (choix inscrit en six lignes dans le
+  fichier de lot, signalement, lot complémentaire, non abouti ou blocage). Trois aides en lecture seule :
+  `aic.sh dev base` (branche de départ d'un lot ; un lot non abouti n'en sert jamais), `aic.sh dev complement`
+  (lot complémentaire, une seule relance) et `aic.sh dev relaunch` (reprise du dossier de travail ou départ de
+  zéro). Débat sans accord : nouveau débat qui cite l'ancien, jamais d'arbitrage à la place d'un humain. Les
+  consignes de `dev.md`, `dev-annexe.md`, `dev-plan.md`, `subagent-contract.md`, `initiative-contract.md` et
+  `aic-ship` y renvoient sans rien perdre ; option éteinte, rien ne change. Correctif de `dev round` : raison de
+  blocage inscrite telle quelle (antislashs compris) ; après un blocage et une relance, la stagnation ne compte que
+  les revues qui suivent.
 
 ## [1.18.0] — 2026-11-17
 

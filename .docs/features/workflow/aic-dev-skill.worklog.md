@@ -429,3 +429,13 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
   plafond pilotée par `aic.sh dev round` ; sortie « non abouti » en PR en brouillon. Option éteinte, la
   procédure ne change pas (`test-aic-dev-workflow-contract.sh`). Référence :
   [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — option de chantier autonome : trancher ou mettre de côté (surface traversée)
+
+- `.ai/workflows/dev.md` (phrase ajoutée à la ligne de routage, aucune ligne décalée) et `dev-annexe.md`
+  (paragraphes « Option de chantier autonome » sous « Ronde de preuve », « Cas D », « Lot » et « Reprise »), avec
+  leurs gabarits : option active seulement, le nouveau fichier `.ai/workflows/dev-chantier.md` remplace les cas D,
+  le `go` et la réponse humaine de la reprise par le classement des situations d'arrêt. Option éteinte, la
+  procédure ne change pas (`test-aic-dev-workflow-contract.sh`, section 9 ajoutée, sections existantes
+  intactes). CHANGELOG et `docs/variables.md` mis à jour. Référence :
+  [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.

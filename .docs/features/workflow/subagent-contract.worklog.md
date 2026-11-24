@@ -97,3 +97,9 @@ Source session : automation veille-techno
 - Relecture Codex de cette correction (`review/2026-11-06-38fd472c.md`, go avec réserves) : la formule « toute autre issue » supprimait le repli sur l'agent restant quand un fournisseur tombe pendant un débat (`dev.md` étape 6). Repli rétabli explicitement ; arrêt humain seulement sans agent restant.
 - Relecture suivante (`review/2026-11-06-6625e3ad.md`, go avec réserves) : la paraphrase des issues du débat omettait la ronde après contrôle de livraison ou régression tardive (`dev-annexe.md`, « Ronde de correction »). Troisième constat de la même famille (paraphrase des règles d'`aic-dev` qui s'en écarte) : cause commune traitée en remplaçant la paraphrase par un renvoi direct aux parcours d'`aic-dev`. Espaces finaux signalés dans les en-têtes de preuve (`base:` et `head:` vides en mode `--staged`) : produits par `adverse-review.sh`, scope `core`, non corrigés ici.
 - Dernière relecture (`review/2026-11-06-e757deee.md`, go avec réserves) : parcours de revue jugé cohérent avec les procédures référencées ; seule réserve, les espaces finaux des en-têtes de preuve produits par `adverse-review.sh` (scope `core`, laissés tels quels).
+
+- 2026-11-24 — Surface traversée par `workflow/aic-dev-chantier-autonome` (lot 6) : « Chantier en plusieurs lots »
+  gagne une puce « Option de chantier autonome » (le `go` du coordinateur est le lancement du chantier, la revue
+  bornée devient la boucle sans plafond, un retour ⛔ suit le classement de `.ai/workflows/dev-chantier.md`) et
+  « Cross-scope » un paragraphe (ordre des lots ou lot complémentaire pour un périmètre annoncé, blocage
+  ailleurs). Option éteinte, règles inchangées ; cette fiche n'évolue pas.

@@ -48,4 +48,4 @@ En cas de `GO`, donner le message de commit proposé et poser une seule question
 d'autorisation selon `.ai/agent/response-style.md`. Ne pas recopier les sorties
 complètes déjà conservées dans le rapport de gate.
 
-Ne jamais commit/push sans confirmation explicite.
+Ne jamais commit/push sans confirmation explicite. Seules exceptions, pour la branche et la PR de ce run : le `go` d'une proposition `Exécution : aic-dev` (`.ai/workflows/dev.md`, étape 7) et, option de chantier autonome, le lancement du chantier (`.ai/workflows/dev-chantier.md`) ; jamais pour une fusion.
