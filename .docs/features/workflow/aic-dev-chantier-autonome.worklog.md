@@ -642,3 +642,181 @@ cinq lignes de `dev-batch.sh` décalées par la ronde du lot 5 (réserve N2).
 - Commits : `dfc6c05` « fix(workflow) » (réserve N1 du lot 5 et sa régression, demandé par la coordination), puis le
   lot 6. Le hook de pré-commit a réintégré la fiche et ce journal complets dans `dfc6c05` (re-stage des fiches
   couvertes, comportement connu) ; sans `--no-verify`, le découpage reste celui-là. L'arbre final est celui relu.
+
+## 2026-11-24 — lot 7, compte rendu de chantier
+
+Avancement de l'allègement relu (décision 3) : `quality/allegement-regles-fin-de-tache` en phase `review`, aucun
+commit sur ses fiches depuis `97671ff` ; aucun conflit de consigne. `rapprocher.py` relancé sur `b62fdc3` avant de
+commencer : `non_couverts=0`. Modèle et six règles relus dans le cadrage (bob-cadrage, contrat « Compte rendu de
+chantier », exemple de quatre lots) ; aucun mécanisme n'y est fixé pour mettre à jour la PR de suivi ni la sortir du
+brouillon (points ouverts tous tranchés, contrat de la PR de `dev-autonome-revue-par-debat` : plafond de 4 000
+caractères seulement).
+- **Deux commandes** dans `dev-batch.sh` : `aic.sh dev report <dossier>` (lecture seule ; `--pr-body` pour la
+  description) et `aic.sh dev finish <dossier>` (dépôt et PR). Le contrôle du dossier réutilise `batch_load` et
+  `check_lot_file` (lot 6), la lecture des valeurs `feature_frontmatter_scalar`.
+- Petits choix tranchés :
+  1. **Mise à jour de la PR de suivi** : nouvelle clé facultative `delivery.pr_update_cmd` (comme `pr_create_cmd`,
+     avec `AIC_PR_READY=1`, `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE`, `AIC_PR_BODY_FILE`), appelée une fois par
+     `finish`. Pas une condition de lancement : en faire une aurait changé le contrat « Conditions d'activation »
+     issu du cadrage (décision 27). Sans la clé, la mise à jour devient une action de l'opérateur, inscrite dans le
+     compte rendu avant la fusion de la PR de suivi ; échec de la commande : blocage (code 5). **Réserve** : sans la
+     clé, la PR de suivi ne quitte pas l'état brouillon d'elle-même ; à revoir avec Huy au lot 8 si la clé doit
+     devenir une condition.
+  2. **`finish` travaille dans la copie de travail du coordinateur**, plutôt que dans un dossier temporaire : elle
+     doit être sur la branche de suivi, propre, et ses fichiers de lot égaux à ceux de la branche poussée (`git diff`
+     contre `origin/aic/batch-<id>`, `report.md` exclu). Le commit ne contient que `report.md` (vérifié) ; la branche
+     locale reste à jour ; un compte rendu identique n'est pas recommité (relance après un échec de push ou de PR).
+     Commit refusé : `report.md` retiré ou rétabli, rien ne change.
+  3. **Corps d'un fichier de lot** : sections `##` fixées dans `dev-chantier.md` (Fait, Vérifié, Non vérifié,
+     Décisions, À vérifier avant fusion, Après la fusion, Signalements, Besoin, Raison, Conservé, Pour relancer) ;
+     les six intitulés d'une décision sont ceux du modèle (« La question », « Le choix retenu », « Pourquoi »,
+     « L'option écartée », « Si vous refusez », « Où le voir »), recopiés tels quels. La phrase « question, choix,
+     raison, option écartée, coût d'un refus, où le voir » du lot 6 est gardée (contrôle WC section 9 inchangé).
+  4. **Limite** : 4 000 octets pour tout hébergeur (la plus courte connue ; un caractère compte au moins un octet,
+     `wc -c` ne dépend pas de la locale). Au-delà, les adresses des PR puis les dernières actions sont remplacées par
+     un renvoi vers le compte rendu, sans jamais couper une ligne.
+  5. **Date de fin** : celle du dernier commit qui touche un fichier de lot (stable d'une relance à l'autre), sinon
+     l'heure courante.
+  6. **Ordre** : relecture des PR et « Lot par lot » dans l'ordre des dépendances, à égalité le numéro (empilement
+     des branches, décision 20 du cadrage). Un lot repose sur une décision quand il en descend par `depends_on`.
+  7. Vérifié et non vérifié **requis** pour `delivered` et `not-converged` ; pour `blocked` et `not-started`,
+     texte par défaut (« rien, le lot n'est pas livré »), le modèle du cadrage n'en montrant pas pour un lot non livré.
+  8. Langage : minuscule initiale après « : » comme dans le modèle (un sigle reste tel quel), case « [ ] » d'une
+     réserve retirée ; aucune valeur brute du fichier de lot (`delivered`, `outcome`…) ; les rondes restent dans le
+     fichier de lot, nommé dans chaque lot (règle 5 : résultats bruts accessibles par un lien).
+  9. La description n'est mise à jour qu'en fin de chantier : la mise à jour à chaque changement d'état n'est pas
+     dans le lot 7.
+  10. Test dans un fichier séparé, `tests/unit/test-dev-report.sh` (`test-dev-batch.sh` compte près de 1 000 lignes).
+- Ligne d'état d'`aic.sh dev` complétée (fin de chantier sans accord), constante ON mise à jour.
+- Tests : `test-dev-report.sh`, six sections (six règles sur un chantier de sept lots, description sous la limite
+  dont un grand chantier de quarante lots, sept refus, fin nominale et relance, refus et blocages, sans commande de
+  mise à jour). Copies faussées : limite levée (2 échecs), décision incomplète acceptée (1), migration oubliée (4).
+- **Inventaire** recalé sur `b62fdc3` par correspondance des lignes inchangées ; deux nouveaux candidats rangés
+  (I-24, I-38) ; colonne « Contrôle » d'I-37 et d'I-38. Résultat :
+  `candidats=552 retenus=278 controles=35 huy=0 ecartes=239 non_couverts=0 doubles=0` ; gabarit 577.
+- Gate verte (phases 1 et 3, contrôle strict de la fiche), fraîcheur `--staged --strict` OK (avertissements de
+  fiches co-propriétaires seulement : `required-commit-trailers`, `vcs-provider-abstraction`, comportements non
+  touchés), hygiène et dérive OK ; `dev.md` 128 lignes ; shellcheck : aucun avertissement nouveau (le programme
+  awk du compte rendu porte une exception SC2016 commentée). Traces propriétaires : `aic-surface-canonical` et
+  `aic-dev-skill` (journal), `feature-index-cache` (fiche, `done`). Suite complète : `BASELINE: ok reason=suite-verte`.
+- Passe Codex du lot 7 (`--previous` b08f380f, delta `sha256:2dde611d…`) : **blocked**, intégrité intacte ; les
+  constats précédents levés sauf deux mineurs. Preuve : `review/2026-11-24-2dde611d.md` (chemins absolus retirés,
+  espaces finaux des en-têtes vides retirés).
+  - N1 (bloquant, périmètre de publication) : `finish` ne comparait que le dossier du chantier et le dernier commit,
+    puis poussait toute la branche ; un commit local non poussé qui touchait du code ailleurs partait avec le compte
+    rendu. Correction : avant d'écrire puis avant le push, chaque commit non poussé ne doit toucher que `report.md`,
+    et toute la branche, depuis la branche d'intégration (`coverage.md`), ne doit toucher que le dossier du chantier ;
+    sinon refus (code 4, rien d'écrit ni de poussé) ou blocage (code 5). Régressions dans `test-dev-report.sh` [5/6] :
+    commit local hors du dossier, compte rendu commité avec un autre fichier, branche de suivi déjà poussée avec du
+    code (montages sans hooks, la commande testée garde les siens). Copie faussée sans ce contrôle : huit échecs.
+  - P17 (mineur) : les deux commentaires de comptage de l'inventaire (550, 575) recalés à 552 et 577.
+  - P20 (mineur, hors delta) : espaces finaux des en-têtes de `review/2026-11-24-32ea78e9.md` (lot 6) ; non corrigé,
+    une retouche d'une preuve déjà consommée est hors du mandat ; famille `adverse-review.sh` (scope `core`).
+- Suite complète après la ronde : `BASELINE: ok reason=suite-verte`.
+- Passe de vérification Codex (`--previous` 2dde611d, delta `sha256:d15ec99c…`) : **blocked**, intégrité intacte.
+  Preuve : `review/2026-11-24-d15ec99c.md`. N1 devient P21, prolongé par la correction : le contrôle global compare
+  le dossier par une expression régulière (`grep -v "^$rel/"` : le point de `.docs` accepte `xdocs/…`), et ignore
+  l'échec de `git diff` et de `git diff-tree` (une comparaison impossible passe pour conforme). P20 inchangé (hors
+  delta). La ronde de correction du mandat est consommée : **arrêt sans commit**, question posée à Huy (seconde
+  ronde ou arrêt du lot). Correction prévue si accord : préfixe littéral, échec de chaque commande git refusé, deux
+  régressions (chemin `xdocs/…` déjà poussé, comparaison impossible faute d'ancêtre commun).
+- **Seconde ronde accordée** par la session de coordination, dans le cadre du mandat d'autopilote de Huy
+  (« autonome pour terminer jusqu'au lot 8 ») : option 1 de la question ci-dessus. Correction de P21 :
+  - appartenance au dossier du chantier par un préfixe de chemin exact (comparaison de chaînes, aucun motif ; un nom
+    que git rend entre guillemets ne commence pas par le dossier et est refusé) ;
+  - chaque commande git du contrôle (`rev-list`, `diff-tree`, `diff`) est vérifiée : un échec refuse l'envoi avec un
+    message « contrôle du périmètre impossible » (code 4 avant écriture, code 5 avant le push) ; `diff-tree` prend
+    `--root` (un commit sans parent n'est plus vu vide).
+  - Régressions dans `test-dev-report.sh` [5/6] : fichier `xdocs/batches/<id>/code.sh` déjà poussé sur la branche
+    de suivi, branche de suivi sans ancêtre commun avec la branche d'intégration ; dans les deux cas, ni push, ni
+    compte rendu écrit, ni PR touchée. Copie faussée (motif `=~ ^$rel/` et échec de `git diff` ignoré) : sept échecs.
+  - P20 (espaces finaux de la preuve du lot 6) reste hors périmètre, sur décision de la coordination.
+- Suite complète après la seconde ronde : `BASELINE: ok reason=suite-verte`.
+- Troisième passe Codex (`--previous` d15ec99c, delta `sha256:14728337…`) : **blocked**, intégrité intacte ; les deux
+  contournements de la passe précédente sont levés. Preuve : `review/2026-11-24-14728337.md`. P21 prolongé (même
+  famille, borné) : `git diff --name-only` détecte les renommages et ne rend que le chemin d'arrivée ; un fichier
+  déplacé depuis l'extérieur vers le dossier du chantier passait. Correction, dans la consigne de la coordination
+  (« corrige si borné et refais une passe ») : `--no-renames` sur `git diff` et `git diff-tree`, le chemin d'origine
+  est contrôlé. Régression [5/6] : `.ai/config.yml` déplacé dans le dossier du chantier et déjà poussé ; refus, ni
+  push, ni compte rendu, ni PR. Copie faussée (renommages détectés) : quatre échecs.
+- Contournement de la même famille trouvé à la relecture, avant la passe suivante : la référence de comparaison
+  vient de la ligne « Base » de `coverage.md`, un fichier du dossier autorisé ; la pointer vers la branche de suivi
+  vidait la comparaison. Correction : la référence doit être `origin/<branche>` hors `aic/`, et égale à celle que
+  la planification a écrite (premier commit qui ajoute `coverage.md`) ; sinon refus. Régressions [5/6] : base
+  détournée vers la branche de suivi, base changée depuis la planification. Copie faussée : cinq échecs.
+- Suite complète après cette correction : `BASELINE: ok reason=suite-verte`.
+- Quatrième passe Codex (`--previous` 14728337, delta `sha256:7f8a3623…`) : **blocked**, intégrité intacte ; le
+  renommage est levé. Preuve : `review/2026-11-24-7f8a3623.md`. Nouveau constat N1 (famille « destination
+  d'écriture non contrôlée ») : `report.md` déjà poussé en lien symbolique vers un fichier extérieur ; `cp` suivait
+  le lien et écrasait ce fichier, sans restauration possible. P20 inchangé (hors périmètre, décision de la
+  coordination).
+- **Changement de conception, sur consigne de la coordination** (mandat d'autopilote de Huy ; consigne donnée pour
+  le cas d'un nouveau blocage de la famille du périmètre, appliquée ici parce qu'elle lève aussi ce constat) :
+  `finish` ne vérifie plus un historique local quelconque, il **construit lui-même le commit envoyé**. Parent : la
+  tête distante de la branche de suivi, lue par `git ls-remote` et égale à la référence locale (sinon refus : la
+  branche a avancé, `git fetch`). Arbre : celui du parent, dans un index temporaire (`GIT_INDEX_FILE` : `read-tree`,
+  `update-index --cacheinfo` du seul `report.md`, `write-tree`, `commit-tree`) ; contrôle que le commit ne change que
+  `report.md` ; `git push origin <commit>:refs/heads/<suivi>`, sans forcer. La copie de travail du coordinateur n'est
+  jamais écrite (le lien symbolique n'est plus suivi) ; elle se met à jour par `git pull --ff-only`. Un `report.md`
+  distant qui n'est pas un fichier ordinaire (lien, sous-module) est refusé.
+  - Gardés : refus d'un commit non poussé (le compte rendu décrit l'état poussé, message « pousser ou retirer ce
+    commit d'abord ») ; contrôle du contenu de la PR, appliqué à la tête distante (préfixe exact, `--no-renames`,
+    échecs git refusés, référence « Base » verrouillée) : il ne garde plus l'envoi, devenu sûr par construction, mais
+    refuse de sortir du brouillon une PR qui contient déjà autre chose que le dossier du chantier.
+  - Tests : tous les cas des failles précédentes passent (deux messages attendus adaptés : un commit local étranger
+    est désormais refusé comme commit non poussé) ; ajoutés : `report.md` en lien symbolique (refus, fichier visé
+    intact, rien de poussé), commit construit (parent = ancienne tête distante, seul `report.md` change, copie de
+    travail non écrite). Copie faussée (mode de `report.md` non contrôlé) : quatre échecs.
+  - Réserve : `commit-tree` ne déclenche pas les hooks git ; le commit ne contient qu'un compte rendu généré (le
+    contrôle « vrai commit, hooks compris » de la planification ne s'applique pas à ce commit).
+- Suite complète avec la nouvelle conception : `BASELINE: ok reason=suite-verte`.
+- Cinquième passe Codex (`--previous` 7f8a3623, delta `sha256:078ca7d1…`) : **blocked**, intégrité intacte ; P21
+  (périmètre) et P22 (lien symbolique) **levés**. Preuve : `review/2026-11-24-078ca7d1.md`. Nouveau constat N1
+  (famille « contournement des contrôles de commit », introduit par le changement de conception) : `commit-tree`
+  ne déclenche ni `pre-commit` ni `commit-msg` ; la réserve consignée plus haut contredisait l'invariant « l'option
+  ne désactive aucun contrôle exécuté par un script ou un hook ». Correction bornée, qui garde la conception de la
+  coordination (le commit envoyé part de la tête distante et ne change que `report.md`) : le commit est fait dans un
+  dossier de travail temporaire détaché sur la tête distante, par un vrai `git commit`, hooks compris ; parent et
+  périmètre contrôlés avant le push ; chaque dossier du chemin doit être un vrai dossier dans l'arbre distant
+  (l'écriture ne suit aucun lien). Index temporaire et `commit-tree` retirés ; la réserve « hooks » est levée.
+  Régressions [5/6] : `pre-commit` puis `commit-msg` qui refusent (blocage code 5, rien de poussé, aucune PR touchée,
+  copie de travail du coordinateur intacte), puis commit accepté par les hooks du modèle. Copie faussée (commit sans
+  hooks) : échecs sur les deux hooks (code, blocage nommé, rien de poussé, aucune PR touchée).
+- Suite complète après cette correction : `BASELINE: ok reason=suite-verte`.
+- Sixième passe Codex (`--previous` 078ca7d1, delta `sha256:f7d691a9…`) : **blocked**, intégrité intacte ; P21 et P22
+  restent levés. Preuve : `review/2026-11-24-f7d691a9.md`. Trois constats bornés, introduits par la correction
+  précédente, corrigés :
+  - P23 (contrôles de commit) : un `core.hooksPath` relatif (dossier local, éventuellement ignoré) était cherché dans
+    le dossier temporaire, où il n'existe pas. Correction : le dossier des hooks actif chez le coordinateur
+    (`git rev-parse --git-path hooks`, rendu absolu) est imposé au dossier temporaire (`-c core.hooksPath=`), pour
+    sa création et pour le commit. Régression : `.hooks-local` relatif et ignoré, `pre-commit` puis `commit-msg` qui
+    refusent ; blocage, rien de poussé, aucune PR touchée.
+  - N1 (nettoyage) : un blocage après commit (push refusé) laissait le nettoyage retirer le dossier temporaire et
+    perdre la référence du commit. Correction : le blocage annule aussi le retrait du dossier de travail et nomme le
+    dossier et son `HEAD`. Régression : push refusé par le serveur (`pre-receive` du dépôt d'essai) ; dossier toujours
+    enregistré, `HEAD` dont le parent est la tête distante.
+  - N2 (chemin) : découpage du dossier sur les espaces. Correction : découpage sur « / » seulement
+    (`IFS=/ read -a`). Régression : `AI_CONTEXT_DOCS_ROOT="docs metier"`, seul le compte rendu change.
+  - Copies faussées, une par correction annulée : hooks relatifs (échecs sur les deux hooks), nettoyage (2 échecs),
+    découpage (2 échecs).
+- Suite complète après cette ronde : `BASELINE: ok reason=suite-verte`.
+- Septième passe Codex (`--previous` f7d691a9, delta `sha256:3a93234f…`) : **blocked**, intégrité intacte ; P21 à P25
+  levés. Preuve : `review/2026-11-24-3a93234f.md`. N3 (même famille que P23 : une opération git du dossier
+  temporaire perd un contrôle du projet) : le push n'imposait pas le dossier des hooks du coordinateur, un `pre-push`
+  relatif et ignoré ne s'exécutait pas. Correction : toute commande git du dossier temporaire passe par une seule
+  fonction (`gwt`) qui impose ce dossier ; plus aucune commande ne peut l'oublier. Même défaut corrigé dans la
+  planification du lot 4 (`cmd_plan`, fonction `gpl`), avec son contrôle de périmètre passé au préfixe exact,
+  `--no-renames` et échec de `git diff` refusé (même famille que P21). Régressions : `pre-push` relatif et ignoré qui
+  refuse dans `test-dev-report.sh` [5/6] (blocage, rien de poussé, aucune PR, commit préparé conservé) ; `pre-commit`
+  relatif et ignoré pendant la planification dans `test-dev-batch.sh` [10/15]. Copies faussées : push sans le
+  dossier des hooks (4 échecs), planification sans le dossier des hooks (échecs sur le code, le blocage et le push).
+- Inventaire recalé après cette ronde (I-32 : +10 lignes dans `dev-batch.sh` après la planification) : `non_couverts=0`.
+- Suite complète après cette ronde : `BASELINE: ok reason=suite-verte`.
+- Huitième passe Codex (`--previous` 3a93234f, delta `sha256:4218ebec…`) : **go avec réserves**, intégrité intacte ;
+  P21, P23 et P26 (ancien N3) levés, aucun nouveau bloquant. Preuve : `review/2026-11-24-4218ebec.md`. Livraison.
+  Réserves consignées : (1) Codex a inspecté les tests de publication sans les rejouer (environnement en lecture
+  seule) ; ils sont rejoués ici : `test-dev-report.sh`, `test-dev-batch.sh` verts, suite complète
+  `BASELINE: ok reason=suite-verte` ; (2) P20, espaces finaux des en-têtes `base:` et `head:` de
+  `review/2026-11-24-32ea78e9.md` (lot 6), hors périmètre sur décision de la coordination ; (3) sans
+  `delivery.pr_update_cmd`, la PR de suivi ne sort pas seule du brouillon (action de l'opérateur, inscrite dans le
+  compte rendu) ; à revoir avec Huy au lot 8.

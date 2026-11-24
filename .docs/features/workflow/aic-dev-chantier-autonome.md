@@ -36,6 +36,7 @@ touches:
   - tests/unit/test-dev-unattended.sh
   - tests/unit/test-dev-launch.sh
   - tests/unit/test-dev-batch.sh
+  - tests/unit/test-dev-report.sh
   - .ai/scripts/dev-batch.sh
   - template/.ai/scripts/dev-batch.sh.jinja
   - .ai/workflows/dev-chantier.md
@@ -100,9 +101,9 @@ doc:
     observability: true
 progress:
   phase: implement
-  step: "Lot 6 : procédure dev-chantier.md (classement des situations d'arrêt à la place des cas D, du go et des passages de relais ; décision en six lignes ; débat sans accord par un nouveau débat qui cite l'ancien) ; aides en lecture seule aic.sh dev base, complement et relaunch ; renvois conditionnels dans dev.md, dev-annexe.md, dev-plan.md, subagent-contract.md, initiative-contract.md et aic-ship"
+  step: "Lot 7 : compte rendu de chantier, aic.sh dev report (lecture seule) et aic.sh dev finish (report.md commité seul et poussé sur la branche de suivi, PR de suivi mise à jour et sortie du brouillon par delivery.pr_update_cmd) ; sections du corps d'un fichier de lot fixées dans dev-chantier.md"
   blockers: []
-  resume_hint: "Lots 1 à 6 terminés (lot 6 livré si sa fusion feat/chantier-autonome-trancher est sur main). Prochaine action : lot 7, compte rendu de chantier (décision 5) : assemblé à partir des fichiers de lot (sections Décisions, Rondes, raison d'un lot non livré), déposé sur la branche de suivi, description de la PR de suivi sous la limite de l'hébergeur (4 000 caractères pour Azure DevOps), six règles du contrat « Compte rendu de chantier », PR de suivi sortie du brouillon à la fin ; reprendre I-37 et I-38 (réserves « À vérifier avant merge », fiches co-propriétaires) dans le compte rendu. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées. Mettre à jour la ligne d'état d'aic.sh dev (_dev_unattended_label, dans _lib.sh) et la constante ON de test-dev-unattended.sh si le lot lève un arrêt."
+  resume_hint: "Lots 1 à 7 terminés (lot 7 livré si sa fusion feat/chantier-autonome-compte-rendu est sur main). Prochaine action : lot 8, recette : rejouer les scénarios de la section Validation sur un dépôt d'essai (chantier de trois lots sur une fiche à deux périmètres, un choix, un blocage, deux PR de code, PR de suivi qui liste les actions dans l'ordre ; deux lots parallèles qui changent d'état au même moment ; seuil de taille de contexte franchi sans question), puis le critère de fin : une personne qui n'a pas suivi le chantier énonce, depuis le seul compte rendu (aic.sh dev report, dev finish), ce qu'elle doit valider, relire et débloquer. Réserve du lot 7 à reprendre : delivery.pr_update_cmd est facultative (sans elle, la sortie du brouillon devient une action de l'opérateur). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -438,6 +439,22 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
 - Modèle et six règles du contrat « Compte rendu de chantier ». La PR de suivi quitte l'état
   brouillon à la fin du chantier.
 
+- **Réalisé le 2026-11-24.** `aic.sh dev report <dossier-du-chantier>` (lecture seule ; `--pr-body` pour la
+  description) et `aic.sh dev finish <dossier-du-chantier>` (`dev-batch.sh`). Le compte rendu est assemblé à
+  partir des fichiers de lot quand aucun n'est `planned`, `running` ou `waiting` : actions de l'opérateur
+  numérotées (décisions à valider avec les lots qui en dépendent, vérifications avant fusion, relecture des PR dans
+  l'ordre des dépendances, actions après fusion dont les migrations, lots à débloquer, fusion de la PR de suivi en
+  dernier), décisions en six lignes, lot par lot avec l'un des trois états, vérifié et non vérifié, lot ajouté avec
+  son demandeur et son besoin, poste et dossier d'un lot bloqué. Le corps d'un fichier de lot a des sections fixées
+  (`dev-chantier.md`, « Corps d'un fichier de lot ») ; une section requise absente ou une décision incomplète
+  refuse (code 4). `finish` exige la copie de travail du coordinateur sur la branche de suivi, propre et poussée ;
+  il construit lui-même le commit envoyé (parent : tête distante de la branche de suivi ; seul `report.md` change ;
+  vrai commit, hooks compris, dans un dossier de travail temporaire), le pousse sans forcer, puis appelle la nouvelle clé facultative
+  `delivery.pr_update_cmd` (`AIC_PR_READY=1`, description d'au plus 4 000 octets, la limite d'Azure DevOps) ;
+  sans elle, la mise à jour devient une action de l'opérateur, inscrite dans le compte rendu. Échec du commit, du
+  push ou de la mise à jour : blocage (code 5), état décrit, relance possible. I-37 et I-38 sont repris par la
+  section `## À vérifier avant fusion`. Tests : `tests/unit/test-dev-report.sh`.
+
 #### Lot 8 — Recette
 
 Les scénarios de la section Validation, rejoués sur un dépôt d'essai. Le lot ne se clôt qu'avec le
@@ -711,3 +728,6 @@ de chantier »).
 - 2026-11-24 : lot 6 (trancher ou mettre de côté) réalisé : `dev-chantier.md`, renvois conditionnels,
   `aic.sh dev base`, `complement` et `relaunch` ; arrêts levés option active : cas D, `go` de chaque
   lot, passages de relais, réponse humaine de la reprise ; réserves N1 et N2 du lot 5 levées.
+- 2026-11-24 : lot 7 (compte rendu de chantier) réalisé : `aic.sh dev report` et `aic.sh dev finish`, clé
+  facultative `delivery.pr_update_cmd`, sections du corps d'un fichier de lot ; arrêt levé option active : la PR
+  de suivi sort du brouillon sans accord ; I-37 et I-38 repris dans le compte rendu.
