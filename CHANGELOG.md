@@ -2,8 +2,32 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Option de chantier autonome : compte rendu de chantier** (`workflow/aic-dev-chantier-autonome`, lot 7).
+  `bash .ai/scripts/aic.sh dev report <dossier-du-chantier>` assemble, sans rien écrire, le compte rendu à partir
+  des fichiers de lot : actions de l'opérateur d'abord et numérotées (décisions à valider, vérifications avant
+  fusion, ordre de relecture des PR, migrations après fusion, lots à débloquer), trois états de lot, décisions en
+  six lignes, vérifié et non vérifié pour chaque lot, lot ajouté signalé avec son demandeur. `aic.sh dev finish`
+  le dépose (`report.md`) sur la branche de suivi par un commit qu'il construit sur la tête distante, où seul ce fichier change, puis
+  met à jour la description de la PR de suivi (actions et adresses des PR, au plus 4 000 octets) et la sort du
+  brouillon par la nouvelle clé facultative `delivery.pr_update_cmd`. Le corps d'un fichier de lot a désormais des
+  sections fixées (`dev-chantier.md`, « Corps d'un fichier de lot »). Option éteinte, rien ne change.
+
+## [1.19.0] — 2026-11-24
+
+> **MINOR.** Les rappels par message sont dédupliqués par défaut (Claude et Codex), la fin de tâche est allégée
+> (non-régression réutilisée, états définis une fois, « Modification vérifiée » sans suite complète), le contrat de
+> restitution gagne une règle de mise en forme, et `aic-dev` reçoit une option de chantier autonome éteinte par
+> défaut. Aucune action requise ; `copier update` suffit.
+
 ### Changé
 
+- **Réponses mises en forme visuellement** (`workflow/agent-behavior`). Le contrat de restitution demande des titres
+  courts, des tableaux pour comparer ou chiffrer, des listes à mot-clé en gras et des blocs de code dès que la réponse
+  dépasse quelques phrases ; une ligne s'ajoute au condensé et le contrat complet gagne la section « Mise en forme ».
+  « Langage imposé » ne change pas : les cellules de tableau et les titres sont seulement hors du champ de l'exigence
+  de phrases complètes. Effet visible à la prochaine mise à jour des dépôts outillés.
 - **Rappel par message dédupliqué par défaut, aussi sous Codex** (`workflow/pre-turn-reminder`).
   `context.reminder_session_dedup` passe à `true` : texte complet au premier message, puis une ligne courte, texte
   complet tous les `context.reminder_full_every` messages (10) ou dès qu'il change. Le hook lit désormais
@@ -101,15 +125,13 @@
   `aic-ship` y renvoient sans rien perdre ; option éteinte, rien ne change. Correctif de `dev round` : raison de
   blocage inscrite telle quelle (antislashs compris) ; après un blocage et une relance, la stagnation ne compte que
   les revues qui suivent.
-- **Option de chantier autonome : compte rendu de chantier** (`workflow/aic-dev-chantier-autonome`, lot 7).
-  `bash .ai/scripts/aic.sh dev report <dossier-du-chantier>` assemble, sans rien écrire, le compte rendu à partir
-  des fichiers de lot : actions de l'opérateur d'abord et numérotées (décisions à valider, vérifications avant
-  fusion, ordre de relecture des PR, migrations après fusion, lots à débloquer), trois états de lot, décisions en
-  six lignes, vérifié et non vérifié pour chaque lot, lot ajouté signalé avec son demandeur. `aic.sh dev finish`
-  le dépose (`report.md`) sur la branche de suivi par un commit qu'il construit sur la tête distante, où seul ce fichier change, puis
-  met à jour la description de la PR de suivi (actions et adresses des PR, au plus 4 000 octets) et la sort du
-  brouillon par la nouvelle clé facultative `delivery.pr_update_cmd`. Le corps d'un fichier de lot a désormais des
-  sections fixées (`dev-chantier.md`, « Corps d'un fichier de lot »). Option éteinte, rien ne change.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier, `copier update` suffit. Seul changement de comportement
+  visible : `context.reminder_session_dedup` passe à `true` par défaut ; pour garder le texte complet à chaque
+  message, mettre `false` dans `.ai/config.yml`. L'option de chantier autonome reste éteinte (yq v4 et
+  `delivery.pr_draft` ne sont requis que si on l'allume).
 
 ## [1.18.0] — 2026-11-17
 

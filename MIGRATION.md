@@ -4,13 +4,20 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## Version suivante (non publiée) — rappel par message dédupliqué par défaut
+## v1.18.0 → v1.19.0 — rappel dédupliqué par défaut, fin de tâche allégée, chantier autonome
 
-Aucune action requise ; `copier update` suffit. Après la mise à jour, le rappel injecté à chaque message devient court :
+Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer). Après la
+mise à jour, le rappel injecté à chaque message devient court :
 le texte complet part au premier message d'une session, puis une ligne de rappel, et le texte complet revient tous les
 10 messages (`context.reminder_full_every`) ou dès qu'il change. Cela vaut pour Claude et pour Codex. Le hook écrit un
 petit état par session sous `.ai/.session-injected-docs/` (déjà ignoré par git). Pour garder le texte complet à chaque
 message : `context.reminder_session_dedup: false` dans `.ai/config.yml`, ou `AI_CONTEXT_REMINDER_SESSION_DEDUP=0`.
+
+Autres effets, sans réglage à faire : le contrat de restitution demande une mise en forme visuelle (titres courts,
+tableaux, blocs de code) ; « Modification vérifiée » ne lance plus la suite complète de tests, réservée à « Prêt à
+livrer » ; la non-régression réutilise un résultat déjà obtenu pour un delta identique. L'option de chantier autonome
+d'`aic-dev` est éteinte par défaut (`AI_CONTEXT_DEV_UNATTENDED=1` l'allume) ; seulement si on l'allume, yq v4 et la clé
+`delivery.pr_draft` sont requis.
 
 ---
 
