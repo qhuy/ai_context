@@ -866,14 +866,14 @@ cmd_round() {
     rm -f "$newf"
     printf 'ROUND: BLOCAGE — %s : %s, puis restauration en échec ; sauvegarde conservée : %s\n' "$file" "$1" "$backup"; return 5
   }
-  if ! awk -v line="$rec" -v r="$rounds_new" '
+  if ! ROUND_LINE="$rec" awk -v r="$rounds_new" '
     NR == 1 && $0 == "---" { fm = 1; print; next }
     fm && $0 == "---" { fm = 0; print; next }
     fm && /^rounds:/ { if (r != "") print "rounds: " r; else print; next }
     /^## Rondes[ \t]*$/ { insec = 1; print; next }
-    insec && /^## / { print line; print ""; done = 1; insec = 0 }
+    insec && /^## / { print ENVIRON["ROUND_LINE"]; print ""; done = 1; insec = 0 }
     { print }
-    END { if (insec) { print line; done = 1 } if (!done) { print ""; print "## Rondes"; print ""; print line } }' "$backup" > "$newf"; then
+    END { if (insec) { print ENVIRON["ROUND_LINE"]; done = 1 } if (!done) { print ""; print "## Rondes"; print ""; print ENVIRON["ROUND_LINE"] } }' "$backup" > "$newf"; then
     round_restore "nouveau contenu impossible à préparer"; return
   fi
   if ! cp "$newf" "$file" || ! cmp -s "$newf" "$file"; then round_restore "écriture du fichier de lot en échec"; return; fi

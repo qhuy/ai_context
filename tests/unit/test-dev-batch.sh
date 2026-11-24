@@ -781,6 +781,11 @@ for args in "--verdict=peut-etre --open=1" "--verdict=blocked --open=0" "--verdi
   check "usage invalide ($args) : code 2" "2" "$rc"
 done
 
+# Réserve N1 du lot 5 : la raison passe telle quelle, antislashs compris (awk -v les interprétait).
+rlot antislash-01
+on round "$rl/antislash-01.md" --blocked='chemin C:\temp\new introuvable' >/dev/null
+contains "raison avec antislashs inscrite telle quelle" '- blocage avant la revue initiale : chemin C:\temp\new introuvable' "$(cat "$rl/antislash-01.md")"
+
 if [[ -s "$failures" ]]; then
   echo "test-dev-batch : $(wc -l < "$failures" | tr -d ' ') échec(s)"
   exit 1

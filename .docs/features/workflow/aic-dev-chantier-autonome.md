@@ -14,6 +14,8 @@ keywords:
   - inventaire des arrêts humains du modèle
   - rondes de correction sans plafond, sortie quand la boucle ne progresse plus
   - lot non abouti et PR en brouillon
+  - classement des situations d'arrêt à la place des cas D
+  - lot complémentaire et relance d'un lot bloqué
 status: active
 type: workflow
 description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots, l'inventaire des arrêts humains en premier."
@@ -36,6 +38,8 @@ touches:
   - tests/unit/test-dev-batch.sh
   - .ai/scripts/dev-batch.sh
   - template/.ai/scripts/dev-batch.sh.jinja
+  - .ai/workflows/dev-chantier.md
+  - template/.ai/workflows/dev-chantier.md.jinja
 touches_shared:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -67,6 +71,10 @@ touches_shared:
   - .agents/skills/aic-dev-plan/**
   - template/.claude/skills/aic-dev-plan/**
   - template/.agents/skills/aic-dev-plan/**
+  - .claude/skills/aic-ship/workflow.md
+  - .agents/skills/aic-ship/workflow.md
+  - template/.claude/skills/aic-ship/workflow.md.jinja
+  - template/.agents/skills/aic-ship/workflow.md.jinja
   - tests/unit/test-aic-dev-workflow-contract.sh
   - tests/unit/test-check-review-evidence.sh
   - tests/unit/test-task-completion-states.sh
@@ -92,9 +100,9 @@ doc:
     observability: true
 progress:
   phase: implement
-  step: "Lot 5 : boucle de correction sans plafond option active (aic.sh dev round : deliver, continue, blocked, not-converged à deux rondes sans baisse), verdict de preuve « non abouti » accepté seulement option allumée et PR en brouillon (AIC_PR_DRAFT=1), lecture de l'option dans _lib.sh, relais vers quality/review-evidence-gate"
+  step: "Lot 6 : procédure dev-chantier.md (classement des situations d'arrêt à la place des cas D, du go et des passages de relais ; décision en six lignes ; débat sans accord par un nouveau débat qui cite l'ancien) ; aides en lecture seule aic.sh dev base, complement et relaunch ; renvois conditionnels dans dev.md, dev-annexe.md, dev-plan.md, subagent-contract.md, initiative-contract.md et aic-ship"
   blockers: []
-  resume_hint: "Lots 1 à 5 terminés (lot 5 livré si sa fusion feat/chantier-autonome-boucle est sur main). Prochaine action : lot 6, trancher ou mettre de côté (décisions 4, 8, 10, 11, 15, 16, 19, 20, 24) : consignes de dev.md, dev-annexe.md, dev-plan.md, subagent-contract.md et initiative-contract.md conditionnelles à l'option selon l'inventaire ; classement des situations d'arrêt à la place des cas D option active ; débat sans accord ; lot complémentaire (waiting) ; relance d'un lot bloqué ; exception d'aic-ship (I-12, ship:39, 51). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées. Mettre à jour la ligne d'état d'aic.sh dev (_dev_unattended_label, dans _lib.sh) et la constante ON de test-dev-unattended.sh si le lot lève un arrêt."
+  resume_hint: "Lots 1 à 6 terminés (lot 6 livré si sa fusion feat/chantier-autonome-trancher est sur main). Prochaine action : lot 7, compte rendu de chantier (décision 5) : assemblé à partir des fichiers de lot (sections Décisions, Rondes, raison d'un lot non livré), déposé sur la branche de suivi, description de la PR de suivi sous la limite de l'hébergeur (4 000 caractères pour Azure DevOps), six règles du contrat « Compte rendu de chantier », PR de suivi sortie du brouillon à la fin ; reprendre I-37 et I-38 (réserves « À vérifier avant merge », fiches co-propriétaires) dans le compte rendu. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées. Mettre à jour la ligne d'état d'aic.sh dev (_dev_unattended_label, dans _lib.sh) et la constante ON de test-dev-unattended.sh si le lot lève un arrêt."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -400,6 +408,27 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   active ; la procédure de l'option ne renvoie vers aucune d'elles.
 - Pour respecter la limite de 200 lignes de `dev.md`, le texte propre à l'option peut vivre dans un
   fichier séparé, appelé depuis `dev.md` ; ce lot en décide.
+- **Réalisé le 2026-11-24.** Fichier séparé `.ai/workflows/dev-chantier.md` (et son gabarit), chargé
+  depuis `dev.md` option allumée seulement, par une phrase ajoutée à la ligne de routage (128 lignes,
+  aucune ligne décalée). Il se suffit à lui-même, la fiche n'étant pas installée chez un projet :
+  dernier accord au lancement, classement des situations d'arrêt (dix-neuf lignes), décision en six
+  lignes dans `## Décisions` du fichier de lot, espace du lot, branche de départ, lot complémentaire,
+  relance, débat, fin d'un lot. Renvois conditionnels courts, texte existant inchangé : `dev-annexe.md`
+  (ronde de preuve, cas D, lot, reprise), `dev-plan.md` (passage de relais, section de l'option),
+  `subagent-contract.md` (chantier en plusieurs lots, cross-scope), `initiative-contract.md` (section
+  « Option de chantier autonome ») et `aic-ship` (exception écrite à côté de « jamais sans
+  confirmation », I-12). Trois aides en lecture seule dans `dev-batch.sh` : `aic.sh dev base`
+  (parmi les ancêtres livrés et les lots livrés de la fiche, la branche qui contient toutes les autres,
+  par ascendance git ; sinon intégration ; un lot non abouti n'en sert jamais ; dépendance non livrée ou
+  branches divergentes : `not-started`),
+  `aic.sh dev complement` (`add`, ou blocage sur un périmètre non annoncé ou un second besoin) et
+  `aic.sh dev relaunch` (`resume`, `fresh`, `wait`, `blocked`). Le coordinateur inscrit les
+  changements d'état, contrôlés par `check-lot`. Débat sans accord : un nouveau débat cite l'ancien ;
+  vérifié par lecture d'`ai-debate` (`creation.py` ne lit aucune autre discussion, seul l'identifiant
+  libre est cherché) et par un essai sur une copie du cockpit. `ai-debate arbitrate` inscrit un
+  arbitrage humain : interdit option active. Tests : `test-dev-batch.sh` sections 12 à 15,
+  `test-aic-dev-workflow-contract.sh` section 9 (dont l'absence de renvoi vers une commande F11),
+  `test-task-completion-states.sh` (I-11 doublé).
 
 #### Lot 7 — Compte rendu de chantier (décision 5)
 
@@ -679,3 +708,6 @@ de chantier »).
   preuve « non abouti » (relais vers `quality/review-evidence-gate`), lecture de l'option dans
   `_lib.sh` ; deux arrêts levés option active (ronde unique, second `blocked`). Étape 0 préalable :
   réserves de la passe 9 du lot 4 levées (`d6028d5`).
+- 2026-11-24 : lot 6 (trancher ou mettre de côté) réalisé : `dev-chantier.md`, renvois conditionnels,
+  `aic.sh dev base`, `complement` et `relaunch` ; arrêts levés option active : cas D, `go` de chaque
+  lot, passages de relais, réponse humaine de la reprise ; réserves N1 et N2 du lot 5 levées.

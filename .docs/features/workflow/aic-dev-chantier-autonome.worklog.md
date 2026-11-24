@@ -560,3 +560,82 @@ cadrage. Avancement de l'allègement relu (décision 3) : aucun commit sur ses f
   - N2 : la ronde de correction a décalé cinq lignes de `dev-batch.sh` citées par I-32 dans l'inventaire
     (rapprochement : `non_couverts=5`) ; correction : recaler sur 776, 781, 806, 812 et 883 et republier
     le résultat de `rapprocher.py`.
+
+## 2026-11-24 — lot 6, trancher ou mettre de côté
+
+Avancement de l'allègement relu (décision 3) : aucun commit sur ses fiches depuis `97671ff` (déjà sur `main`) ;
+aucun conflit de consigne. Inventaire relu ; `rapprocher.py` relancé avant de commencer : `non_couverts=5`, les
+cinq lignes de `dev-batch.sh` décalées par la ronde du lot 5 (réserve N2).
+- **Étape 0, réserves du lot 5.** N1 : `dev round --blocked=<raison>` passe la ligne à awk par `ENVIRON`, plus par
+  `awk -v` (régression : `C:\temp\new` inscrit tel quel). N2 : recalage de I-32 avec le reste de l'inventaire.
+- **Fichier séparé** `.ai/workflows/dev-chantier.md` (et son gabarit), autosuffisant : la fiche n'est pas installée
+  chez un projet, le classement, la décision en six lignes et les règles de relance doivent vivre dans le fichier
+  rendu. `dev.md` le charge par une phrase ajoutée à sa ligne de routage : 128 lignes, aucune ligne décalée.
+- **Renvois conditionnels** en fin de section, texte existant inchangé à l'octet près (les contrôles WC et TCS
+  existants restent verts sans modification) : `dev-annexe.md` (4), `dev-plan.md` (2), `subagent-contract.md` (2),
+  `initiative-contract.md` (1 section), `aic-ship` (4 copies du `workflow.md`).
+- **Aides en lecture seule** dans `dev-batch.sh` (conseil de relecture : limiter le code qui écrit, après l'historique
+  Codex de `dev-batch.sh`) : `aic.sh dev base`, `complement`, `relaunch`. Le coordinateur inscrit les changements
+  d'état ; `check-lot` les contrôle.
+- Petits choix tranchés :
+  1. Base d'un lot : lot livré de plus grand numéro parmi ses ancêtres (`depends_on`, transitif) et les autres lots
+     livrés de sa fiche, sinon la branche d'intégration lue dans `coverage.md` (« Base : … ») ; seul `delivered`
+     compte, un lot non abouti n'est jamais une base ; une dépendance directe non livrée donne `not-started`.
+  2. Lot complémentaire : il reprend les `depends_on` du demandeur ; son identifiant s'ajoute aux `depends_on` du
+     demandeur, ce qui fait de sa branche la base de la relance. Numéro = plus grand numéro du dossier + 1 (au plus
+     99, sinon blocage). Un lot complémentaire en cours pour le même demandeur : refus (code 4) ; un lot
+     complémentaire déjà terminé : second besoin, blocage.
+  3. Relance : `resume` seulement sur le même poste (`--host`, défaut `hostname`) et si le dossier existe ; sinon
+     `fresh`. Un dossier sur un autre poste ou une branche déjà poussée ne sont jamais touchés.
+  4. Fenêtre de stagnation de `dev round` : après une ligne « - blocage » dans `## Rondes`, seules les revues
+     suivantes comptent (sinon une relance hériterait des stagnations d'avant le blocage). Numérotation continue.
+  5. `aic-ship/SKILL.md` (description, texte de déclenchement) inchangé ; l'exception I-12 est écrite dans
+     `workflow.md`, à côté de « jamais sans confirmation explicite ».
+  6. I-11 : `AGENTS.md`, `.ai/index.md`, `.ai/reminder.md` et `quality-gate.md` inchangés (décision 3) ;
+     l'accord donné au lancement est écrit dans `dev-chantier.md` et `initiative-contract.md`, contrôlé par TCS.
+  7. Ouverture de PR en échec après le push : blocage ; la branche poussée, hors de l'espace du lot, est nommée dans
+     le corps du fichier de lot, jamais supprimée.
+  8. Un lot en attente n'appelle pas `dev round` : seul un blocage interrompt la fenêtre de stagnation.
+- **Débat sans accord, vérifié.** `ai-debate` (cockpit `3e05010`) : `creation.py` ne lit aucune autre discussion,
+  il cherche seulement un identifiant libre (`directory.glob(f"{discussion_id}-*.md")`, ligne 251) ; la question
+  est un texte libre. Essai sur une copie du cockpit, hors dépôt : une discussion `0045` ouverte et sans accord
+  (état « En débat »), puis `0046` dont la question la cite, créée (code 0) avec la citation. L'essai n'a pas mis la
+  première en `human_required` : la preuve est la lecture du code, valable quel que soit l'état. `ai-debate
+  arbitrate` inscrit un arbitrage humain (`arbitration.py:39`, aide de `cli.py`) : interdit option active ; la
+  « Ronde de preuve » et l'arbitrage de la « Reprise » de l'annexe sont remplacés par un nouveau débat.
+- Ligne d'état d'`aic.sh dev` complétée (classement des situations d'arrêt), constante ON mise à jour.
+- Tests : `test-dev-batch.sh` sections 12 à 15 (sections renumérotées sur 15) ; `test-aic-dev-workflow-contract.sh`
+  section 9 (renumérotée sur 9 ; dix-neuf situations, renvois, aucune commande F11 dans la procédure de l'option) ;
+  `test-task-completion-states.sh` (I-11 doublé). Copies faussées : un renvoi `/aic undo` dans la section de
+  l'option de `dev-plan.md` fait échouer WC ; texte « ne sert jamais de base » retiré : WC échoue.
+- **Inventaire** recalé sur `b682a3a` d'après les blocs du diff du lot (script de recalage hors dépôt, aucune ligne
+  dans un bloc modifié) ; N2 levée ; dix-sept nouveaux candidats rangés avec leur arrêt ; colonne « Contrôle » des
+  lignes « lot 6 » remplacée par les tests. Résultat :
+  `candidats=550 retenus=276 controles=35 huy=0 ecartes=239 non_couverts=0 doubles=0` ; gabarit 575.
+- Gate verte (phases 1 et 3, contrôle strict de la fiche), fraîcheur `--staged --strict` OK, hygiène et dérive OK ;
+  shellcheck : huit avertissements, identiques sur `main` (aucun nouveau). Neuf tests du périmètre verts. Suite
+  complète : `BASELINE: ok reason=suite-verte`.
+- Note de reprise (contexte de session au-delà de 300 000 jetons) : tout le lot est indexé dans
+  `wt/aic-lot6-trancher` ; relecture Codex lancée (`--previous` 1497c08d, sortie `review/passe-lot6.md`). Reste :
+  lire le verdict, renommer la preuve d'après l'empreinte en retirant les chemins absolus, une ronde de correction
+  au plus, commit, fusion locale « chore(merge): fusionner feat/chantier-autonome-trancher dans main ».
+- Passe Codex du lot 6 (`--previous` 1497c08d, delta `sha256:32ea78e9…`) : **blocked**, les dix-sept constats
+  précédents levés (N1 et N2 du lot 5 compris), deux nouveaux dans les aides du lot 6. « Intégrité modifiée » : mon
+  ajout au worklog pendant la revue (hors empreinte). Preuve : `review/2026-11-24-32ea78e9.md`.
+  - N1 (dépendances) : `fm_list` lisait vide une liste `depends_on` non indentée, que le validateur accepte ; un lot
+    partait malgré une dépendance bloquée. Correction : dépendances lues par yq sur l'en-tête, le lecteur qui valide,
+    échec de lecture refusé. Régressions : liste non indentée (dépendance bloquée : `not-started`), liste en flux.
+  - N2 (base) : le plus grand numéro pouvait désigner un lot complémentaire au lieu du demandeur livré après sa
+    reprise. Correction : la base est la branche, parmi les candidats, qui contient toutes les autres (`git
+    merge-base --is-ancestor`) ; aucune : `not-started reason=branches-divergentes` ; branche introuvable : code 4.
+    Remplace le petit choix 1 ci-dessus. Régressions : scénario « complément livré, demandeur repris et livré, lot
+    suivant » (part du demandeur), branches divergentes, branche absente ; les lots livrés des tests ont désormais
+    des branches de suivi réelles dans le dépôt d'essai.
+  - Copie faussée (ancienne lecture par `fm_list`) : le test de la liste non indentée échoue.
+- Suite complète après la ronde : `BASELINE: ok reason=suite-verte`.
+- Passe de vérification Codex (`--previous` 32ea78e9, delta `sha256:b08f380f…`) : **go avec réserves**, intégrité
+  intacte, les dix-neuf constats précédents levés (dont N1 et N2 de la passe du lot 6). Preuve :
+  `review/2026-11-24-b08f380f.md` (liens absolus retirés). Livraison. Réserve mineure, non corrigée (la ronde du
+  mandat est consommée et une retouche de la preuve précédente périmerait celle-ci) : les en-têtes `base:` et
+  `head:` vides de `review/2026-11-24-32ea78e9.md` portent un espace final (`git diff --cached --check`), famille
+  connue produite par `adverse-review.sh` (scope `core`), déjà notée par `workflow/subagent-contract`.
