@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-11-24
+
+> **MINOR.** Les rappels par message sont dédupliqués par défaut (Claude et Codex), la fin de tâche est allégée
+> (non-régression réutilisée, états définis une fois, « Modification vérifiée » sans suite complète), le contrat de
+> restitution gagne une règle de mise en forme, et `aic-dev` reçoit une option de chantier autonome éteinte par
+> défaut. Aucune action requise ; `copier update` suffit.
+
 ### Changé
 
 - **Réponses mises en forme visuellement** (`workflow/agent-behavior`). Le contrat de restitution demande des titres
@@ -106,6 +113,13 @@
   `aic-ship` y renvoient sans rien perdre ; option éteinte, rien ne change. Correctif de `dev round` : raison de
   blocage inscrite telle quelle (antislashs compris) ; après un blocage et une relance, la stagnation ne compte que
   les revues qui suivent.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier, `copier update` suffit. Seul changement de comportement
+  visible : `context.reminder_session_dedup` passe à `true` par défaut ; pour garder le texte complet à chaque
+  message, mettre `false` dans `.ai/config.yml`. L'option de chantier autonome reste éteinte (yq v4 et
+  `delivery.pr_draft` ne sont requis que si on l'allume).
 
 ## [1.18.0] — 2026-11-17
 

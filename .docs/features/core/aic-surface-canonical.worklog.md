@@ -584,3 +584,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   `dev-batch.sh` (aides en lecture seule d'un chantier autonome) ; deux lignes d'aide sous `dev`. Aucune route
   ajoutée ni retirée. `README_AI_CONTEXT.md` et son gabarit citent ces commandes et `dev-chantier.md`. Référence :
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.
+
+- 2026-11-24 — surface traversée : release v1.19.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

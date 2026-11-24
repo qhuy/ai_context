@@ -208,3 +208,5 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `MIGRATION.md` : section de la version suivante ajoutée ; le profil strict ne change pas. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+- 2026-11-24 — surface traversée : release v1.19.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
