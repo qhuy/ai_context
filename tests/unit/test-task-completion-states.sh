@@ -178,7 +178,7 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   done
   # Chaque protection retirée de la liste nomme ce qui la garantit.
   for guarantor in "hook de fin de tour" "commit-msg" "--staged --strict" "« Prêt à livrer »" "feature-done" \
-    '`aic-ship` refuse le GO sans preuve de relecture et lance lui-même'; do
+    '`aic-ship` applique ces mêmes Phases 1 à 3 et refuse le GO sans preuve de relecture'; do
     [[ "$elsewhere" == *"$guarantor"* ]] || fail "$file : garant « $guarantor » absent"
   done
   grep -F 'Phases 1 à 3 bis forment la validation complète' "$file" | grep -qF '« Prêt à livrer »' \
@@ -203,15 +203,12 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
   ! grep -qF 'seulement (gate proportionnée)' "$file" || fail "$file : contrôle réservé présenté comme gate proportionnée"
 done
-# aic-ship garantit la dérive et l'hygiène du texte dans le dépôt source (lot 4b).
+# aic-ship applique la validation complète de la gate (Phases 1 à 3), lot 4b.
 for file in .agents/skills/aic-ship/workflow.md .claude/skills/aic-ship/workflow.md \
   template/.agents/skills/aic-ship/workflow.md.jinja template/.claude/skills/aic-ship/workflow.md.jinja; do
-  assert_contains "$file" "if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi" "aic-ship ne lance pas la dérive"
-  assert_contains "$file" "if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi" "aic-ship ne lance pas l'hygiène du texte"
-  assert_contains "$file" "« copier introuvable », ⇒ NO-GO" "aic-ship accepte une dérive non contrôlée"
-  for check in check-skills-parity.sh check-agent-config.sh "check-feature-docs.sh --strict <scope/id>"; do
-    assert_contains "$file" "bash .ai/scripts/$check" "aic-ship ne lance pas $check"
-  done
+  assert_contains "$file" "2. Appliquer les Phases 1 à 3 de \`.ai/workflows/quality-gate.md\` avec \`<scope/id>\`" "aic-ship n'applique pas la validation complète"
+  assert_contains "$file" "Tout ❌ ⇒ \`NO-GO\` (y compris « copier introuvable »)" "aic-ship accepte un contrôle rouge"
+  assert_contains "$file" "check-feature-freshness.sh --staged --strict" "aic-ship ne contrôle plus la fraîcheur stagée"
 done
 for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
   grep -F '6. **Non-régression**' "$file" | grep -qF '« Prêt à livrer » seulement' \

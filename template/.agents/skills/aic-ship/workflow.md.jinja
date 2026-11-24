@@ -4,21 +4,10 @@
 
 ## Actions
 
-1. Lire `.ai/index.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/agent/response-style.md` (la restitution du verdict suit son contrat) et, si un verdict détaillé est nécessaire, `.ai/workflows/quality-gate.md`.
-2. Exécuter :
+1. Lire `.ai/index.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/agent/response-style.md` (la restitution du verdict suit son contrat) et `.ai/workflows/quality-gate.md` (étape 2).
+2. Appliquer les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>` (fiche principale du delta) : c'est la validation complète de « Prêt à livrer », dont, dans le dépôt source, la dérive des gabarits et l'hygiène du texte ; la Phase 3 bis est portée par les étapes 4 et 5 ci-dessous. Tout ❌ ⇒ `NO-GO` (y compris « copier introuvable »). Puis exécuter :
    ```bash
    bash .ai/scripts/check-feature-freshness.sh --staged --strict
-   bash .ai/scripts/check-shims.sh
-   bash .ai/scripts/check-ai-references.sh
-   bash .ai/scripts/check-features.sh
-   bash .ai/scripts/check-skills-parity.sh
-   bash .ai/scripts/check-agent-config.sh
-   bash .ai/scripts/check-feature-docs.sh --strict <scope/id>   # fiche principale du delta ; sans fiche connue, ne pas lancer
-   bash .ai/scripts/measure-context-size.sh
-   # Dépôt source du gabarit seulement (scripts absents ailleurs) : dérive gabarit/rendu, hygiène du texte.
-   # Échec, y compris « copier introuvable », ⇒ NO-GO.
-   if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi
-   if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi
    ```
    Conserver la sortie complète du contrôle de fraîcheur (stdout et stderr), avec
    son code de retour. Reprendre chaque ligne préfixée `CO-OWNER-UNTRACED:` telle

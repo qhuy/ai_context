@@ -45,9 +45,8 @@
   protections sont nommées avec ce qui les garantit, sans consigne d'exécution : fraîcheur documentaire par le hook
   de fin de tour (Claude ; Codex quand ses hooks sont actifs) et par `commit-msg` pour tout agent ; preuve de
   relecture, contrats de fiche, gabarits et dérive, hygiène du texte par la validation complète de « Prêt à
-  livrer », inchangée. `aic-ship` lance désormais aussi `check-skills-parity.sh`, `check-agent-config.sh`,
-  `check-feature-docs.sh --strict <scope/id>` et, dans le dépôt source, `check-dogfood-drift.sh` et
-  `check-text-hygiene.sh` (échec, y compris sans Copier, ⇒ NO-GO). `AGENTS.md`, Copilot, l'index et le rappel de tour le disent.
+  livrer », inchangée. `aic-ship` applique désormais les Phases 1 à 3 de la gate,
+  comme `feature-done` (tout contrôle rouge, y compris sans Copier, ⇒ NO-GO). `AGENTS.md`, Copilot, l'index et le rappel de tour le disent.
   Retour en arrière : section Lot 4b de la fiche.
 
 ### Performance

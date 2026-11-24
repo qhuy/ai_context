@@ -413,3 +413,7 @@ La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait
 ## 2026-11-24 — CHANGELOG du lot 4b (`quality/allegement-regles-fin-de-tache`, surface traversée)
 
 Entrée CHANGELOG « Modification vérifiée : la gate ne demande plus que ce que l'agent fait lui-même ». `dev.md` d'`aic-dev` inchangé : il garde la non-régression avant livraison. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — gate : garant `aic-ship` reformulé (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phases 1 à 3 qu'elle ; CHANGELOG du lot 4b mis à jour en conséquence. Aucun script modifié. Détail : fiche porteuse, section Lot 4b.

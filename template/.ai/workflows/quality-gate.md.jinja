@@ -11,7 +11,7 @@
 
 Protections garanties ailleurs, à ne pas lancer en « Modification vérifiée » :
 - **Fraîcheur documentaire** (`check-feature-freshness.sh`) : hook de fin de tour (Claude ; Codex quand ses hooks sont actifs) et, pour tout agent, hook `commit-msg` (`--staged --strict`).
-- **Preuve de relecture liée au delta exact** (`check-review-evidence.sh`), **contrats de fiche** (`check-features.sh --no-write`, `check-feature-docs.sh --strict <scope/id>`), **gabarits et dérive** (`check-shims.sh`, `check-skills-parity.sh`, `check-agent-config.sh`, `check-ai-references.sh`, `check-dogfood-drift.sh` dans le dépôt source), **hygiène du texte** (`check-text-hygiene.sh`, dépôt source) : la validation complète de « Prêt à livrer » les exige (Phases 1 à 3 bis, `feature-done`) ; `aic-ship` refuse le GO sans preuve de relecture et lance lui-même, dans le dépôt source, `check-dogfood-drift.sh` et `check-text-hygiene.sh`.
+- **Preuve de relecture liée au delta exact** (`check-review-evidence.sh`), **contrats de fiche** (`check-features.sh --no-write`, `check-feature-docs.sh --strict <scope/id>`), **gabarits et dérive** (`check-shims.sh`, `check-skills-parity.sh`, `check-agent-config.sh`, `check-ai-references.sh`, `check-dogfood-drift.sh` dans le dépôt source), **hygiène du texte** (`check-text-hygiene.sh`, dépôt source) : la validation complète de « Prêt à livrer » les exige (Phases 1 à 3 bis, `feature-done`) ; `aic-ship` applique ces mêmes Phases 1 à 3 et refuse le GO sans preuve de relecture.
 
 Une suite complète lancée quand même compte : son résultat n'est jamais ignoré.
 

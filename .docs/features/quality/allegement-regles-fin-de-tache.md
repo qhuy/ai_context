@@ -442,11 +442,11 @@ dans ce dépôt) :
 | Protection du lot 4 | Garantie ailleurs par | Décision |
 |---|---|---|
 | Preuve de relecture liée au delta exact | « Prêt à livrer » : gate, Phase 3 bis ; `aic-ship`, étape 4, refuse le GO sans elle (`.agents/skills/aic-ship/workflow.md:25-33`) ; `feature-done`, Phase 5. Le hook `commit-msg` ne fait qu'avertir (`check-review-evidence.sh --staged --warn`, commit accepté, `.githooks/commit-msg:8-21`) : il ne compte pas. | Retirée de la liste de l'agent |
-| Contrats de fiche | « Prêt à livrer » : gate, Phases 1 et 3 ; `feature-done` (`check-features.sh`, `check-feature-docs.sh --strict`, `.ai/workflows/feature-done.md:74-75`) ; `aic-ship`, étape 2 (`check-features.sh` et, depuis ce lot, `check-feature-docs.sh --strict <scope/id>`). | Retirée |
-| Gabarits et dérive | « Prêt à livrer » : gate, Phase 1 ; `feature-done` ; `aic-ship`, étape 2 (`check-shims.sh`, `check-ai-references.sh` et, depuis ce lot, `check-skills-parity.sh`, `check-agent-config.sh`, `check-dogfood-drift.sh`, qui échoue sans Copier : `.ai/scripts/check-dogfood-drift.sh:18-19`). La suite complète rejoue aussi la dérive sur une copie du dépôt (`tests/unit/test-project-overlay.sh:19-25,73,104`), mais ce test s'ignore sans Copier (`:8-11`) : il ne compte pas seul. | Retirée |
+| Contrats de fiche | « Prêt à livrer » : gate, Phases 1 et 3 ; `feature-done` (`check-features.sh`, `check-feature-docs.sh --strict`, `.ai/workflows/feature-done.md:74-75`) ; `aic-ship`, étape 2, qui applique depuis ce lot les Phases 1 à 3 de la gate. | Retirée |
+| Gabarits et dérive | « Prêt à livrer » : gate, Phase 1 (la dérive échoue sans Copier : `.ai/scripts/check-dogfood-drift.sh:18-19`) ; `feature-done` ; `aic-ship`, étape 2, qui applique depuis ce lot les Phases 1 à 3 de la gate. La suite complète rejoue aussi la dérive sur une copie du dépôt (`tests/unit/test-project-overlay.sh:19-25,73,104`), mais ce test s'ignore sans Copier (`:8-11`) : il ne compte pas seul. | Retirée |
 | Fraîcheur documentaire (contrôle) | Hook de fin de tour, bloquant : Claude (`.claude/settings.json`, `stop-sequence.sh` → `stop-doc-gate.sh` → `check-feature-freshness.sh --worktree --strict`) ; Codex quand ses hooks sont actifs (`.codex/hooks.json`, même script ; générés par défaut, désactivables, confirmation au premier lancement : `workflow/codex-hooks-parity`). Pour tout agent, au commit : `commit-msg` → `check-commit-features.sh:224` (`--staged --strict`). | Retirée |
 | Décision d'impact doc | Aucun contrôle ne la prend : c'est un jugement de l'agent. | **Gardée** |
-| Hygiène du texte | Aucun hook ; la suite ne la lance que sur des cas d'essai (`tests/unit/test-check-text-hygiene.sh:28`, option `--root=`) ; la CI tourne après le push et ne retient rien. « Prêt à livrer » : gate, Phase 1 ; `feature-done` ; `aic-ship`, étape 2, depuis ce lot. | Retirée |
+| Hygiène du texte | Aucun hook ; la suite ne la lance que sur des cas d'essai (`tests/unit/test-check-text-hygiene.sh:28`, option `--root=`) ; la CI tourne après le push et ne retient rien. « Prêt à livrer » : gate, Phase 1 ; `feature-done` ; `aic-ship` depuis ce lot (Phases 1 à 3 de la gate). | Retirée |
 
 Ne comptent pas comme garants : la CI GitHub, qui tourne après le push alors que les fusions vont directement sur
 `main` (et dont l'état actuel n'est pas vérifié ici : À vérifier) ; le banc d'essai, dont le lanceur passe
@@ -463,25 +463,23 @@ autres protections sont nommées avec leurs garants, sans consigne d'exécution.
 Surfaces toujours chargées : la ligne d'ancrage reste, avec le même vocabulaire ; « gate sans suite complète »
 devient « gate proportionnée (tests du périmètre + docs impactées), sans suite complète » (`AGENTS.md`, Copilot,
 `index.md` ; rappel de tour : « (tests du périmètre) », en anglais « (scoped tests) »). Rappel de tour : 2 035 →
-2 074 octets (`wc -c .ai/reminder.md`). `aic-ship` (quatre copies identiques : `.agents`, `.claude`, gabarits) lance à
-l'étape 2 `check-skills-parity.sh`, `check-agent-config.sh`, `check-feature-docs.sh --strict <scope/id>` et, dans le
-dépôt source, `check-dogfood-drift.sh` et `check-text-hygiene.sh` (lignes gardées par l'existence du script ; échec, y
-compris « copier introuvable », ⇒ NO-GO) : constats des deux premières relectures Codex. Les
+2 074 octets (`wc -c .ai/reminder.md`). `aic-ship` (quatre copies identiques : `.agents`, `.claude`, gabarits)
+applique à l'étape 2 les Phases 1 à 3 de la gate, comme `feature-done` (tout ❌, y compris « copier introuvable »,
+⇒ NO-GO) ; la Phase 3 bis reste portée par ses étapes 4 et 5. Constats des trois premières relectures Codex : sa
+liste partielle ne garantissait pas les protections retirées de « Modification vérifiée ». Les
 contrôles réservés portent « (hors gate proportionnée) ». Aucun script modifié ; `feature-done` et `aic-dev` inchangés.
 
 **Risque accepté avec la décision.** Une modification laissée sans commit n'a plus, avant « Prêt à livrer », ni
 preuve de relecture, ni contrôle des gabarits, ni contrôle des contrats de fiche. Codex sans hooks (désactivés,
 ou confirmation refusée) n'a pas de contrôle de fraîcheur avant le commit. Écart antérieur au lot, noté sans
-correction au premier passage, puis corrigé : `aic-ship` ne lançait ni `check-feature-docs.sh --strict`, ni
-`check-skills-parity.sh`, ni `check-agent-config.sh`, ni la dérive, ni l'hygiène du texte ; il les lance désormais.
-Reste hors d'`aic-ship` : `check-feature-coverage.sh` et `check-touches-breadth.sh`, informatifs hors
-`adoption_mode: strict`.
+correction au premier passage, puis corrigé : `aic-ship` n'appliquait qu'une liste partielle de contrôles ; il
+applique désormais les Phases 1 à 3 de la gate.
 
 **Verrou** : `tests/unit/test-task-completion-states.sh` exige les deux actions de l'agent et l'absence des
 contrôles retirés dans cette partie, les cinq protections nommées avec leurs garants (hook de fin de tour,
 `commit-msg`, `--staged --strict`, « Prêt à livrer », `feature-done`, `aic-ship`), les Phases 1 à 3 bis
 réservées, la preuve de revue réservée dans `QUALITY_GATE.md`, aucun contrôle réservé marqué « (gate
-proportionnée) », et les deux contrôles du dépôt source dans les quatre copies d'`aic-ship`. Contrôles négatifs du 2026-11-24 : remettre
+proportionnée) », et les Phases 1 à 3 de la gate appliquées par les quatre copies d'`aic-ship`. Contrôles négatifs du 2026-11-24 : remettre
 `check-review-evidence.sh` dans la liste de l'agent, remettre l'ancienne ligne d'`AGENTS.md`, retirer le garant
 `commit-msg` du gabarit, ou retirer la réserve du point 5 de `QUALITY_GATE.md` fait échouer le test.
 
@@ -770,5 +768,5 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
   on réduit la liste »). En « Modification vérifiée », la gate ne demande plus à l'agent que les tests du
   périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit
   (hooks de fin de tour et `commit-msg` pour la fraîcheur, validation complète de « Prêt à livrer » pour le
-  reste) ; `aic-ship` lance désormais la dérive et l'hygiène du texte dans le dépôt source. Garants prouvés, risque accepté, verrou et protocole
+  reste) ; `aic-ship` applique désormais les Phases 1 à 3 de la gate. Garants prouvés, risque accepté, verrou et protocole
   de remesure : section Lot 4b. Reste : la remesure.
