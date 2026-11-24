@@ -30,6 +30,7 @@ Cette page porte le parcours nominal. Charger [l'annexe](dev-annexe.md) seulemen
 | `debate.grid_version` | `AI_CONTEXT_DEBATE_GRID_VERSION` | grille, défaut 3 |
 | `quality.full_test_cmd` | `AI_CONTEXT_FULL_TEST_CMD` | suite complète, exigée dans un dépôt de code |
 | `delivery.pr_create_cmd` | — | commande d'ouverture de PR ; absente : action humaine |
+| `delivery.pr_draft` | — | `true` seulement si cette commande ouvre une PR en brouillon quand `AIC_PR_DRAFT=1` ; exigé par `aic.sh dev launch` (chantier autonome) |
 
 `review.risky_paths`, `review.trivial_max_lines` et `review.min_level` durcissent le niveau calculé par `review-level.sh` ; ils ne peuvent jamais l'abaisser. Tous les extraits et scripts s'exécutent sous bash, jamais par collage dans zsh. Le fichier d'état hors dépôt conserve au minimum `step`, `round`, `discussion`, `fingerprint`, `base`, `level` et `conventions` ; son contrat complet est dans l'annexe.
 

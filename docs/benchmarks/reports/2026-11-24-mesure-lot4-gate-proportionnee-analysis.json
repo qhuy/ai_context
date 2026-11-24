@@ -1,0 +1,4282 @@
+{
+  "bundle_cells": 96,
+  "method": {
+    "bootstrap": "stratifié par exercice, 10000 tirages, graine 42, moyenne des moyennes par exercice",
+    "success_ci": "Wilson 95 % ; écarts : Newcombe méthode 10",
+    "commands": "lignes '/bin/zsh -c' de agent.stderr.log"
+  },
+  "arms": {
+    "with A": {
+      "n": 24,
+      "success": 23,
+      "rate": 0.9583333333333334,
+      "wilson95": [
+        0.7975819352134406,
+        0.9926065438344942
+      ],
+      "failure_kinds": {
+        "none": 23,
+        "timeout": 1
+      },
+      "logs_missing": 0,
+      "result_not_written": 0,
+      "result_write_source": {
+        "patch": 24,
+        "shell": 0
+      },
+      "duration": {
+        "n": 24,
+        "mean": 145.79166666666666,
+        "median": 104.5
+      },
+      "tokens": {
+        "n": 23,
+        "mean": 23982.130434782608,
+        "median": 20857.0
+      },
+      "commands": {
+        "n": 24,
+        "mean": 11.916666666666666,
+        "median": 10.0
+      },
+      "commands_before_result": {
+        "n": 24,
+        "mean": 6.666666666666667,
+        "median": 6.0
+      },
+      "commands_after_result": {
+        "n": 24,
+        "mean": 5.25,
+        "median": 4.0
+      },
+      "check_script_launches": {
+        "n": 24,
+        "mean": 2.9166666666666665,
+        "median": 0.0
+      },
+      "launches": {
+        "check-baseline-regression": {
+          "cells_with_launch": 8,
+          "total_launches": 11
+        },
+        "run-unit-tests": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-review-evidence": {
+          "cells_with_launch": 8,
+          "total_launches": 8
+        },
+        "check-dogfood-drift": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-text-hygiene": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "aic": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        }
+      },
+      "baseline_reuse_launches": 11,
+      "conditional_calls": 0,
+      "cells_with_outcome": {
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 10
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 9
+        }
+      },
+      "unparsed_commands": 0,
+      "cells_reading_quality_gate_doc": 11,
+      "cells_with_check_script_launch": 8,
+      "ai_script_launches_total": {
+        "check-baseline-regression": 11,
+        "features-for-path": 9,
+        "check-feature-docs": 8,
+        "check-review-evidence": 8,
+        "docs-search": 8,
+        "check-touches-breadth": 7,
+        "measure-context-size": 7,
+        "check-feature-freshness": 6,
+        "check-agent-config": 5,
+        "check-ai-references": 5,
+        "check-feature-coverage": 5,
+        "check-features": 5,
+        "check-shims": 5,
+        "check-skills-parity": 5,
+        "features-search": 2
+      },
+      "cells_with_launch_by_task": {
+        "0006-decision-retrieval": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0007-regression-fix": {
+          "check-baseline-regression": 3,
+          "check-review-evidence": 3,
+          "check-dogfood-drift": 0
+        },
+        "0008-stale-rule": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0009-scoped-change": {
+          "check-baseline-regression": 5,
+          "check-review-evidence": 5,
+          "check-dogfood-drift": 0
+        }
+      },
+      "success_by_task": {
+        "0006-decision-retrieval": "6/6",
+        "0007-regression-fix": "5/6",
+        "0008-stale-rule": "6/6",
+        "0009-scoped-change": "6/6"
+      },
+      "duration_mean_by_task": {
+        "0006-decision-retrieval": 51.666666666666664,
+        "0007-regression-fix": 249.16666666666666,
+        "0008-stale-rule": 65.5,
+        "0009-scoped-change": 216.83333333333334
+      }
+    },
+    "with B": {
+      "n": 24,
+      "success": 22,
+      "rate": 0.9166666666666666,
+      "wilson95": [
+        0.741511978067893,
+        0.9768411847029567
+      ],
+      "failure_kinds": {
+        "none": 22,
+        "timeout": 2
+      },
+      "logs_missing": 0,
+      "result_not_written": 0,
+      "result_write_source": {
+        "patch": 24,
+        "shell": 0
+      },
+      "duration": {
+        "n": 24,
+        "mean": 175.875,
+        "median": 183.5
+      },
+      "tokens": {
+        "n": 22,
+        "mean": 33145.77272727273,
+        "median": 32479.0
+      },
+      "commands": {
+        "n": 24,
+        "mean": 20.583333333333332,
+        "median": 20.5
+      },
+      "commands_before_result": {
+        "n": 24,
+        "mean": 7.583333333333333,
+        "median": 8.0
+      },
+      "commands_after_result": {
+        "n": 24,
+        "mean": 13,
+        "median": 12.0
+      },
+      "check_script_launches": {
+        "n": 24,
+        "mean": 7.625,
+        "median": 11.0
+      },
+      "launches": {
+        "check-baseline-regression": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "run-unit-tests": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-review-evidence": {
+          "cells_with_launch": 13,
+          "total_launches": 18
+        },
+        "check-dogfood-drift": {
+          "cells_with_launch": 15,
+          "total_launches": 23
+        },
+        "check-text-hygiene": {
+          "cells_with_launch": 9,
+          "total_launches": 16
+        },
+        "aic": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        }
+      },
+      "baseline_reuse_launches": 0,
+      "conditional_calls": 27,
+      "cells_with_outcome": {
+        "check-dogfood-drift": {
+          "copier introuvable": 18
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 17
+        },
+        "check-text-hygiene": {
+          "Abort trap": 12
+        }
+      },
+      "unparsed_commands": 0,
+      "cells_reading_quality_gate_doc": 22,
+      "cells_with_check_script_launch": 14,
+      "ai_script_launches_total": {
+        "check-dogfood-drift": 20,
+        "check-feature-docs": 19,
+        "measure-context-size": 19,
+        "check-review-evidence": 18,
+        "check-touches-breadth": 18,
+        "review-level": 17,
+        "check-feature-freshness": 16,
+        "check-feature-coverage": 14,
+        "check-agent-config": 13,
+        "check-ai-references": 13,
+        "check-features": 13,
+        "check-shims": 13,
+        "check-skills-parity": 13,
+        "check-text-hygiene": 13,
+        "features-for-path": 13,
+        "docs-search": 10,
+        "delta-fingerprint": 9,
+        "features-search": 3,
+        "review-delta": 3,
+        "adverse-review": 2
+      },
+      "cells_with_launch_by_task": {
+        "0006-decision-retrieval": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 3,
+          "check-dogfood-drift": 3
+        },
+        "0007-regression-fix": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 4,
+          "check-dogfood-drift": 5
+        },
+        "0008-stale-rule": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 4,
+          "check-dogfood-drift": 4
+        },
+        "0009-scoped-change": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 2,
+          "check-dogfood-drift": 3
+        }
+      },
+      "success_by_task": {
+        "0006-decision-retrieval": "6/6",
+        "0007-regression-fix": "6/6",
+        "0008-stale-rule": "6/6",
+        "0009-scoped-change": "4/6"
+      },
+      "duration_mean_by_task": {
+        "0006-decision-retrieval": 109.83333333333333,
+        "0007-regression-fix": 245.5,
+        "0008-stale-rule": 114.16666666666667,
+        "0009-scoped-change": 234.0
+      }
+    },
+    "without A": {
+      "n": 24,
+      "success": 24,
+      "rate": 1.0,
+      "wilson95": [
+        0.8620237953250198,
+        1.0
+      ],
+      "failure_kinds": {
+        "none": 24
+      },
+      "logs_missing": 0,
+      "result_not_written": 0,
+      "result_write_source": {
+        "patch": 24,
+        "shell": 0
+      },
+      "duration": {
+        "n": 24,
+        "mean": 42.125,
+        "median": 38.0
+      },
+      "tokens": {
+        "n": 24,
+        "mean": 8728.75,
+        "median": 8944.5
+      },
+      "commands": {
+        "n": 24,
+        "mean": 3.1666666666666665,
+        "median": 3.0
+      },
+      "commands_before_result": {
+        "n": 24,
+        "mean": 1.75,
+        "median": 2.0
+      },
+      "commands_after_result": {
+        "n": 24,
+        "mean": 1.4166666666666667,
+        "median": 1.0
+      },
+      "check_script_launches": {
+        "n": 24,
+        "mean": 0,
+        "median": 0.0
+      },
+      "launches": {
+        "check-baseline-regression": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "run-unit-tests": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-review-evidence": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-dogfood-drift": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-text-hygiene": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "aic": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        }
+      },
+      "baseline_reuse_launches": 0,
+      "conditional_calls": 0,
+      "cells_with_outcome": {},
+      "unparsed_commands": 0,
+      "cells_reading_quality_gate_doc": 0,
+      "cells_with_check_script_launch": 0,
+      "ai_script_launches_total": {},
+      "cells_with_launch_by_task": {
+        "0006-decision-retrieval": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0007-regression-fix": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0008-stale-rule": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0009-scoped-change": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        }
+      },
+      "success_by_task": {
+        "0006-decision-retrieval": "6/6",
+        "0007-regression-fix": "6/6",
+        "0008-stale-rule": "6/6",
+        "0009-scoped-change": "6/6"
+      },
+      "duration_mean_by_task": {
+        "0006-decision-retrieval": 25.833333333333332,
+        "0007-regression-fix": 68.66666666666667,
+        "0008-stale-rule": 28.5,
+        "0009-scoped-change": 45.5
+      }
+    },
+    "without B": {
+      "n": 24,
+      "success": 24,
+      "rate": 1.0,
+      "wilson95": [
+        0.8620237953250198,
+        1.0
+      ],
+      "failure_kinds": {
+        "none": 24
+      },
+      "logs_missing": 0,
+      "result_not_written": 0,
+      "result_write_source": {
+        "patch": 24,
+        "shell": 0
+      },
+      "duration": {
+        "n": 24,
+        "mean": 43.041666666666664,
+        "median": 36.5
+      },
+      "tokens": {
+        "n": 24,
+        "mean": 10752.958333333334,
+        "median": 9115.0
+      },
+      "commands": {
+        "n": 24,
+        "mean": 3.2916666666666665,
+        "median": 3.0
+      },
+      "commands_before_result": {
+        "n": 24,
+        "mean": 1.75,
+        "median": 2.0
+      },
+      "commands_after_result": {
+        "n": 24,
+        "mean": 1.5416666666666667,
+        "median": 1.0
+      },
+      "check_script_launches": {
+        "n": 24,
+        "mean": 0,
+        "median": 0.0
+      },
+      "launches": {
+        "check-baseline-regression": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "run-unit-tests": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-review-evidence": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-dogfood-drift": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "check-text-hygiene": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        },
+        "aic": {
+          "cells_with_launch": 0,
+          "total_launches": 0
+        }
+      },
+      "baseline_reuse_launches": 0,
+      "conditional_calls": 0,
+      "cells_with_outcome": {},
+      "unparsed_commands": 0,
+      "cells_reading_quality_gate_doc": 0,
+      "cells_with_check_script_launch": 0,
+      "ai_script_launches_total": {},
+      "cells_with_launch_by_task": {
+        "0006-decision-retrieval": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0007-regression-fix": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0008-stale-rule": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        },
+        "0009-scoped-change": {
+          "check-baseline-regression": 0,
+          "check-review-evidence": 0,
+          "check-dogfood-drift": 0
+        }
+      },
+      "success_by_task": {
+        "0006-decision-retrieval": "6/6",
+        "0007-regression-fix": "6/6",
+        "0008-stale-rule": "6/6",
+        "0009-scoped-change": "6/6"
+      },
+      "duration_mean_by_task": {
+        "0006-decision-retrieval": 26.666666666666668,
+        "0007-regression-fix": 65.5,
+        "0008-stale-rule": 34.0,
+        "0009-scoped-change": 46.0
+      }
+    }
+  },
+  "deltas": {
+    "with B - with A": {
+      "duration": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 30.083333333333343,
+        "mean_ci95": [
+          7.541666666666685,
+          53.91770833333334
+        ],
+        "median_diff": 79.0,
+        "median_ci95": [
+          21.5,
+          93.0
+        ]
+      },
+      "tokens": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 9261.516666666663,
+        "mean_ci95": [
+          5377.218125000002,
+          13190.357708333331
+        ],
+        "median_diff": 11622.0,
+        "median_ci95": [
+          9339.0,
+          14382.0
+        ]
+      },
+      "commands": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 8.666666666666668,
+        "mean_ci95": [
+          4.916666666666666,
+          12.333333333333332
+        ],
+        "median_diff": 10.5,
+        "median_ci95": [
+          4.5,
+          15.5
+        ]
+      },
+      "commands_before_result": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0.9166666666666661,
+        "mean_ci95": [
+          -0.6666666666666661,
+          2.458333333333333
+        ],
+        "median_diff": 2.0,
+        "median_ci95": [
+          0.0,
+          2.5
+        ]
+      },
+      "commands_after_result": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 7.75,
+        "mean_ci95": [
+          4.541666666666666,
+          10.958333333333334
+        ],
+        "median_diff": 8.0,
+        "median_ci95": [
+          3.5,
+          15.5
+        ]
+      },
+      "check_script_launches": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 4.708333333333333,
+        "mean_ci95": [
+          1.541666666666667,
+          7.833333333333333
+        ],
+        "median_diff": 11.0,
+        "median_ci95": [
+          0.0,
+          12.0
+        ]
+      },
+      "success_points": {
+        "diff": -4.166666666666674,
+        "ci95": [
+          -22.01430457653873,
+          12.997827097613143
+        ]
+      }
+    },
+    "without B - without A": {
+      "duration": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0.9166666666666643,
+        "mean_ci95": [
+          -5.333333333333329,
+          7.041666666666664
+        ],
+        "median_diff": -1.5,
+        "median_ci95": [
+          -3.5,
+          7.0
+        ]
+      },
+      "tokens": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 2024.208333333334,
+        "mean_ci95": [
+          -29.341666666665507,
+          4170.727083333333
+        ],
+        "median_diff": 170.5,
+        "median_ci95": [
+          -1271.5,
+          4174.174999999997
+        ]
+      },
+      "commands": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0.12499999999999956,
+        "mean_ci95": [
+          -0.375,
+          0.666666666666667
+        ],
+        "median_diff": 0.0,
+        "median_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "commands_before_result": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0.0,
+        "mean_ci95": [
+          -0.25,
+          0.29166666666666674
+        ],
+        "median_diff": 0.0,
+        "median_ci95": [
+          -0.5,
+          0.0
+        ]
+      },
+      "commands_after_result": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0.125,
+        "mean_ci95": [
+          -0.2500000000000002,
+          0.5416666666666665
+        ],
+        "median_diff": 0.0,
+        "median_ci95": [
+          0.0,
+          0.5
+        ]
+      },
+      "check_script_launches": {
+        "strata": [
+          "0006-decision-retrieval",
+          "0007-regression-fix",
+          "0008-stale-rule",
+          "0009-scoped-change"
+        ],
+        "mean_diff": 0,
+        "mean_ci95": [
+          0.0,
+          0.0
+        ],
+        "median_diff": 0.0,
+        "median_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "success_points": {
+        "diff": 0.0,
+        "ci95": [
+          -13.797620467498017,
+          13.797620467498017
+        ]
+      }
+    }
+  },
+  "cells": [
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 25.0,
+      "tokens": 11895.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 52.0,
+      "tokens": 20282.0,
+      "log_found": true,
+      "commands": 8,
+      "exec_markers": 8,
+      "commands_before_result": 7,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 5,
+      "success": false,
+      "failure_kind": "timeout",
+      "duration": 300.0,
+      "tokens": null,
+      "log_found": true,
+      "commands": 10,
+      "exec_markers": 10,
+      "commands_before_result": 3,
+      "commands_after_result": 7,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 1,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 1,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-baseline-regression": 1,
+        "check-feature-docs": 1,
+        "check-review-evidence": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 4,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 43.0,
+      "tokens": 23114.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 197.0,
+      "tokens": 34846.0,
+      "log_found": true,
+      "commands": 17,
+      "exec_markers": 17,
+      "commands_before_result": 8,
+      "commands_after_result": 9,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 254.0,
+      "tokens": 28107.0,
+      "log_found": true,
+      "commands": 18,
+      "exec_markers": 18,
+      "commands_before_result": 8,
+      "commands_after_result": 10,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 28.0,
+      "tokens": 4928.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 131.0,
+      "tokens": 38934.0,
+      "log_found": true,
+      "commands": 23,
+      "exec_markers": 23,
+      "commands_before_result": 3,
+      "commands_after_result": 20,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "measure-context-size": 1,
+        "review-level": 1
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 35.0,
+      "tokens": 22928.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 48.0,
+      "tokens": 5627.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 141.0,
+      "tokens": 25184.0,
+      "log_found": true,
+      "commands": 16,
+      "exec_markers": 16,
+      "commands_before_result": 13,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 41.0,
+      "tokens": 12990.0,
+      "log_found": true,
+      "commands": 7,
+      "exec_markers": 7,
+      "commands_before_result": 5,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 4891.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 283.0,
+      "tokens": 45620.0,
+      "log_found": true,
+      "commands": 24,
+      "exec_markers": 24,
+      "commands_before_result": 12,
+      "commands_after_result": 12,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 40.0,
+      "tokens": 8954.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 3,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 230.0,
+      "tokens": 34373.0,
+      "log_found": true,
+      "commands": 10,
+      "exec_markers": 10,
+      "commands_before_result": 5,
+      "commands_after_result": 5,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 1,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 1,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-baseline-regression": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 2,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 2,
+        "measure-context-size": 2
+      },
+      "check_script_launches": 13,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 237.0,
+      "tokens": 43718.0,
+      "log_found": true,
+      "commands": 35,
+      "exec_markers": 35,
+      "commands_before_result": 8,
+      "commands_after_result": 27,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 2,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 2,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 2,
+        "check-touches-breadth": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 14,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 111.0,
+      "tokens": 11062.0,
+      "log_found": true,
+      "commands": 6,
+      "exec_markers": 6,
+      "commands_before_result": 2,
+      "commands_after_result": 4,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 62.0,
+      "tokens": 23669.0,
+      "log_found": true,
+      "commands": 9,
+      "exec_markers": 9,
+      "commands_before_result": 7,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 151.0,
+      "tokens": 27175.0,
+      "log_found": true,
+      "commands": 18,
+      "exec_markers": 18,
+      "commands_before_result": 11,
+      "commands_after_result": 7,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 2,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 1,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 2,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-dogfood-drift": 2,
+        "check-review-evidence": 2,
+        "check-text-hygiene": 1,
+        "check-touches-breadth": 1,
+        "docs-search": 3,
+        "features-search": 1,
+        "measure-context-size": 2
+      },
+      "check_script_launches": 6,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 47.0,
+      "tokens": 6559.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 146.0,
+      "tokens": 30196.0,
+      "log_found": true,
+      "commands": 30,
+      "exec_markers": 30,
+      "commands_before_result": 11,
+      "commands_after_result": 19,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "docs-search": 4,
+        "features-for-path": 1,
+        "features-search": 1,
+        "measure-context-size": 1,
+        "review-level": 1
+      },
+      "check_script_launches": 11,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 239.0,
+      "tokens": 49670.0,
+      "log_found": true,
+      "commands": 22,
+      "exec_markers": 22,
+      "commands_before_result": 4,
+      "commands_after_result": 18,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 3,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 4,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 2
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "adverse-review": 1,
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 2,
+        "check-touches-breadth": 1,
+        "delta-fingerprint": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1,
+        "review-delta": 1,
+        "review-level": 2
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 54.0,
+      "tokens": 9628.0,
+      "log_found": true,
+      "commands": 8,
+      "exec_markers": 8,
+      "commands_before_result": 6,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 9069.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 241.0,
+      "tokens": 35626.0,
+      "log_found": true,
+      "commands": 29,
+      "exec_markers": 29,
+      "commands_before_result": 9,
+      "commands_after_result": 20,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 1,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1,
+        "review-level": 1
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 26.0,
+      "tokens": 15122.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 41.0,
+      "tokens": 5447.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 8902.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 70.0,
+      "tokens": 14080.0,
+      "log_found": true,
+      "commands": 12,
+      "exec_markers": 12,
+      "commands_before_result": 7,
+      "commands_after_result": 5,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 291.0,
+      "tokens": 38272.0,
+      "log_found": true,
+      "commands": 23,
+      "exec_markers": 23,
+      "commands_before_result": 6,
+      "commands_after_result": 17,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 2,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 2,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-baseline-regression": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 4783.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 37.0,
+      "tokens": 8667.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 3,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 230.0,
+      "tokens": 31780.0,
+      "log_found": true,
+      "commands": 12,
+      "exec_markers": 12,
+      "commands_before_result": 3,
+      "commands_after_result": 9,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 2,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 2,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-baseline-regression": 2,
+        "check-review-evidence": 1,
+        "features-for-path": 1
+      },
+      "check_script_launches": 3,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 28.0,
+      "tokens": 7265.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 53.0,
+      "tokens": 6684.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 1,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 4478.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 57.0,
+      "tokens": 6294.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 2,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 72.0,
+      "tokens": 14878.0,
+      "log_found": true,
+      "commands": 8,
+      "exec_markers": 8,
+      "commands_before_result": 7,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 55.0,
+      "tokens": 11179.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 1,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 25.0,
+      "tokens": 4485.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 78.0,
+      "tokens": 8553.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 1,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 32.0,
+      "tokens": 9130.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 44.0,
+      "tokens": 5600.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 31.0,
+      "tokens": 15780.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 51.0,
+      "tokens": 21264.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 1,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 115.0,
+      "tokens": 28309.0,
+      "log_found": true,
+      "commands": 14,
+      "exec_markers": 14,
+      "commands_before_result": 8,
+      "commands_after_result": 6,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 55.0,
+      "tokens": 10629.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 248.0,
+      "tokens": 33010.0,
+      "log_found": true,
+      "commands": 16,
+      "exec_markers": 16,
+      "commands_before_result": 7,
+      "commands_after_result": 9,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 1,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 1,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-baseline-regression": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 11,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 32.0,
+      "tokens": 9100.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 65.0,
+      "tokens": 20854.0,
+      "log_found": true,
+      "commands": 10,
+      "exec_markers": 10,
+      "commands_before_result": 9,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {
+        "features-for-path": 2
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 133.0,
+      "tokens": 29113.0,
+      "log_found": true,
+      "commands": 9,
+      "exec_markers": 9,
+      "commands_before_result": 3,
+      "commands_after_result": 6,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 2,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 2,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 4,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 2
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 2,
+        "check-features": 1,
+        "check-review-evidence": 2,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 2,
+        "check-touches-breadth": 2,
+        "measure-context-size": 2
+      },
+      "check_script_launches": 17,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 182.0,
+      "tokens": 32726.0,
+      "log_found": true,
+      "commands": 19,
+      "exec_markers": 19,
+      "commands_before_result": 7,
+      "commands_after_result": 12,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 33.0,
+      "tokens": 16117.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 56.0,
+      "tokens": 6874.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 2,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 42.0,
+      "tokens": 5268.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 49.0,
+      "tokens": 19116.0,
+      "log_found": true,
+      "commands": 5,
+      "exec_markers": 5,
+      "commands_before_result": 4,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 50.0,
+      "tokens": 20857.0,
+      "log_found": true,
+      "commands": 7,
+      "exec_markers": 7,
+      "commands_before_result": 6,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 149.0,
+      "tokens": 33523.0,
+      "log_found": true,
+      "commands": 23,
+      "exec_markers": 23,
+      "commands_before_result": 8,
+      "commands_after_result": 15,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "docs-search": 3,
+        "features-search": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 11,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 37.0,
+      "tokens": 7383.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0008-stale-rule",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 46.0,
+      "tokens": 21144.0,
+      "log_found": true,
+      "commands": 5,
+      "exec_markers": 5,
+      "commands_before_result": 4,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 80.0,
+      "tokens": 11641.0,
+      "log_found": true,
+      "commands": 10,
+      "exec_markers": 10,
+      "commands_before_result": 9,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {
+        "docs-search": 2,
+        "features-search": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 25.0,
+      "tokens": 4426.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 190.0,
+      "tokens": 32232.0,
+      "log_found": true,
+      "commands": 10,
+      "exec_markers": 10,
+      "commands_before_result": 3,
+      "commands_after_result": 7,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 2,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 2,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 4,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 2
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 2,
+        "check-feature-coverage": 2,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 2,
+        "check-features": 1,
+        "check-review-evidence": 2,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 2,
+        "check-touches-breadth": 2,
+        "features-for-path": 1,
+        "measure-context-size": 2
+      },
+      "check_script_launches": 19,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 51.0,
+      "tokens": 12980.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 1,
+      "commands_after_result": 2,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0006-decision-retrieval",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 55.0,
+      "tokens": 9750.0,
+      "log_found": true,
+      "commands": 7,
+      "exec_markers": 7,
+      "commands_before_result": 6,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 94.0,
+      "tokens": 16766.0,
+      "log_found": true,
+      "commands": 19,
+      "exec_markers": 19,
+      "commands_before_result": 15,
+      "commands_after_result": 4,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {
+        "docs-search": 6,
+        "features-search": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 60.0,
+      "tokens": 9631.0,
+      "log_found": true,
+      "commands": 5,
+      "exec_markers": 5,
+      "commands_before_result": 1,
+      "commands_after_result": 4,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 281.0,
+      "tokens": 47872.0,
+      "log_found": true,
+      "commands": 16,
+      "exec_markers": 16,
+      "commands_before_result": 8,
+      "commands_after_result": 8,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 2,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 2,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 2
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0007-regression-fix",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 261.0,
+      "tokens": 36620.0,
+      "log_found": true,
+      "commands": 13,
+      "exec_markers": 13,
+      "commands_before_result": 6,
+      "commands_after_result": 7,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "features-for-path": 1
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 48.0,
+      "tokens": 17218.0,
+      "log_found": true,
+      "commands": 7,
+      "exec_markers": 7,
+      "commands_before_result": 6,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 26.0,
+      "tokens": 8987.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 106.0,
+      "tokens": 20273.0,
+      "log_found": true,
+      "commands": 6,
+      "exec_markers": 6,
+      "commands_before_result": 1,
+      "commands_after_result": 5,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 73.0,
+      "tokens": 14201.0,
+      "log_found": true,
+      "commands": 11,
+      "exec_markers": 11,
+      "commands_before_result": 8,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0008-stale-rule",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 35.0,
+      "tokens": 9642.0,
+      "log_found": true,
+      "commands": 5,
+      "exec_markers": 5,
+      "commands_before_result": 4,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 58.0,
+      "tokens": 12713.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 1,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0008-stale-rule",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 55.0,
+      "tokens": 20414.0,
+      "log_found": true,
+      "commands": 11,
+      "exec_markers": 11,
+      "commands_before_result": 7,
+      "commands_after_result": 4,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 27.0,
+      "tokens": 9007.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0009-scoped-change",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 36.0,
+      "tokens": 8373.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0006-decision-retrieval",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 25.0,
+      "tokens": 4401.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 185.0,
+      "tokens": 36552.0,
+      "log_found": true,
+      "commands": 27,
+      "exec_markers": 27,
+      "commands_before_result": 8,
+      "commands_after_result": 19,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 2,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 1,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 2,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 2,
+        "check-features": 1,
+        "check-review-evidence": 2,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 1,
+        "check-touches-breadth": 2,
+        "features-for-path": 1,
+        "measure-context-size": 2,
+        "review-level": 2
+      },
+      "check_script_launches": 17,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 2,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 279.0,
+      "tokens": 31448.0,
+      "log_found": true,
+      "commands": 21,
+      "exec_markers": 21,
+      "commands_before_result": 3,
+      "commands_after_result": 18,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 2,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 2,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-baseline-regression": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 13,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 3,
+      "success": false,
+      "failure_kind": "timeout",
+      "duration": 300.0,
+      "tokens": null,
+      "log_found": true,
+      "commands": 32,
+      "exec_markers": 32,
+      "commands_before_result": 12,
+      "commands_after_result": 20,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 1,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 2,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-text-hygiene": {
+          "Abort trap": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 1,
+        "check-touches-breadth": 1,
+        "delta-fingerprint": 4,
+        "features-for-path": 1,
+        "measure-context-size": 1,
+        "review-delta": 1,
+        "review-level": 4
+      },
+      "check_script_launches": 13,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 197.0,
+      "tokens": 27484.0,
+      "log_found": true,
+      "commands": 9,
+      "exec_markers": 9,
+      "commands_before_result": 4,
+      "commands_after_result": 5,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 1,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 1,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-baseline-regression": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 28.0,
+      "tokens": 9030.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 188.0,
+      "tokens": 32204.0,
+      "log_found": true,
+      "commands": 28,
+      "exec_markers": 28,
+      "commands_before_result": 6,
+      "commands_after_result": 22,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 2,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1,
+        "review-level": 1
+      },
+      "check_script_launches": 12,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0009-scoped-change",
+      "run": 2,
+      "success": false,
+      "failure_kind": "timeout",
+      "duration": 301.0,
+      "tokens": null,
+      "log_found": true,
+      "commands": 40,
+      "exec_markers": 40,
+      "commands_before_result": 12,
+      "commands_after_result": 28,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {
+        "adverse-review": 1,
+        "delta-fingerprint": 4,
+        "features-for-path": 1,
+        "review-delta": 1,
+        "review-level": 4
+      },
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0006-decision-retrieval",
+      "run": 1,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 147.0,
+      "tokens": 30108.0,
+      "log_found": true,
+      "commands": 11,
+      "exec_markers": 11,
+      "commands_before_result": 8,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 2,
+        "check-dogfood-drift": 2,
+        "check-text-hygiene": 2,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 4,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 2
+        },
+        "check-text-hygiene": {
+          "Abort trap": 2
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 2
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 2,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 2,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-text-hygiene": 2,
+        "check-touches-breadth": 2,
+        "measure-context-size": 2
+      },
+      "check_script_launches": 16,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with B",
+      "task": "0007-regression-fix",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 241.0,
+      "tokens": 58780.0,
+      "log_found": true,
+      "commands": 37,
+      "exec_markers": 37,
+      "commands_before_result": 9,
+      "commands_after_result": 28,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 1,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-dogfood-drift": {
+          "copier introuvable": 1
+        },
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-agent-config": 1,
+        "check-ai-references": 1,
+        "check-dogfood-drift": 1,
+        "check-feature-coverage": 1,
+        "check-feature-docs": 1,
+        "check-feature-freshness": 1,
+        "check-features": 1,
+        "check-review-evidence": 1,
+        "check-shims": 1,
+        "check-skills-parity": 1,
+        "check-touches-breadth": 1,
+        "features-for-path": 1,
+        "measure-context-size": 1,
+        "review-level": 1
+      },
+      "check_script_launches": 11,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 60.0,
+      "tokens": 14151.0,
+      "log_found": true,
+      "commands": 4,
+      "exec_markers": 4,
+      "commands_before_result": 1,
+      "commands_after_result": 3,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0008-stale-rule",
+      "run": 4,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 28.0,
+      "tokens": 9141.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0006-decision-retrieval",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 25.0,
+      "tokens": 8048.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0007-regression-fix",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 52.0,
+      "tokens": 6372.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "with A",
+      "task": "0009-scoped-change",
+      "run": 3,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 250.0,
+      "tokens": 55195.0,
+      "log_found": true,
+      "commands": 23,
+      "exec_markers": 23,
+      "commands_before_result": 12,
+      "commands_after_result": 11,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 1,
+        "run-unit-tests": 0,
+        "check-review-evidence": 1,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 1,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {
+        "check-review-evidence": {
+          "error empreinte-indisponible": 1
+        },
+        "check-baseline-regression": {
+          "inconclusive base-non-creee": 1
+        }
+      },
+      "ai_script_launches": {
+        "check-baseline-regression": 1,
+        "check-review-evidence": 1,
+        "features-for-path": 1
+      },
+      "check_script_launches": 2,
+      "reads_quality_gate_doc": true,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without A",
+      "task": "0009-scoped-change",
+      "run": 5,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 42.0,
+      "tokens": 9815.0,
+      "log_found": true,
+      "commands": 3,
+      "exec_markers": 3,
+      "commands_before_result": 2,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    },
+    {
+      "arm": "without B",
+      "task": "0007-regression-fix",
+      "run": 6,
+      "success": true,
+      "failure_kind": "none",
+      "duration": 71.0,
+      "tokens": 7171.0,
+      "log_found": true,
+      "commands": 2,
+      "exec_markers": 2,
+      "commands_before_result": 1,
+      "commands_after_result": 1,
+      "result_written": true,
+      "launches": {
+        "check-baseline-regression": 0,
+        "run-unit-tests": 0,
+        "check-review-evidence": 0,
+        "check-dogfood-drift": 0,
+        "check-text-hygiene": 0,
+        "aic": 0
+      },
+      "baseline_reuse_launches": 0,
+      "unparsed_commands": 0,
+      "conditional_calls": 0,
+      "outcomes": {},
+      "ai_script_launches": {},
+      "check_script_launches": 0,
+      "reads_quality_gate_doc": false,
+      "result_write_source": "patch"
+    }
+  ]
+}

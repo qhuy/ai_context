@@ -554,6 +554,10 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 
 - `.ai/scripts/aic.sh` et son gabarit : nouvelle ligne d'état `AI_CONTEXT_DEV_UNATTENDED` dans la sortie de la route `dev` (fonction `_dev_unattended_label`). Aucune route ajoutée ni retirée, aide inchangée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.
 
+## 2026-11-24 — `aic.sh dev launch` : lancement d'un chantier autonome (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : sous-commande `dev launch` de la route `dev` (fonctions `_dev_launch_usage`, `run_dev_launch`) et deux lignes d'aide sous `dev`. Aucune route ajoutée ni retirée (`test-surface-manifest.sh` inchangé) ; `aic.sh dev` sans argument ne change pas. `README_AI_CONTEXT.md` et son gabarit citent la sous-commande. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 3) ; cette fiche n'évolue pas.
+
 ## 2026-11-24 — `aic-ship` lance la dérive et l'hygiène du texte (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 Étape 2 d'`aic-ship` (`.agents` et `.claude`, gabarits compris, copies identiques) : `check-dogfood-drift.sh` et `check-text-hygiene.sh`, gardés par l'existence du script (dépôt source seulement) ; échec, y compris « copier introuvable », ⇒ NO-GO. Constat de la relecture Codex : sans cela, la dérive retirée de « Modification vérifiée » n'était pas garantie sur la voie `aic-ship`. Détail : fiche porteuse, section Lot 4b.

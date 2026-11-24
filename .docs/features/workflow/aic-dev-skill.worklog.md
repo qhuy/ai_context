@@ -406,6 +406,10 @@ La section 5 cherchait `/Users/` dans onze fichiers fixes du template. Elle fait
 
 - `docs/variables.md` : ligne de la variable qui allume l'option de chantier autonome ; `CHANGELOG.md` : entrée sous [Unreleased] > « Nouveau ». `aic.sh dev` affiche l'état de l'option ; option éteinte, aic-dev se comporte comme avant. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.
 
+## 2026-11-24 — clé `delivery.pr_draft` et `aic.sh dev launch` (surface traversée)
+
+- `.ai/workflows/dev.md` et son gabarit : une ligne de configuration `delivery.pr_draft` (127 lignes). `docs/variables.md` : clé `delivery.pr_draft` et variable `AIC_PR_DRAFT` ; ligne `AI_CONTEXT_DEV_UNATTENDED` mise à jour. `CHANGELOG.md` : entrée du lot 3. La clé ne sert qu'au lancement d'un chantier autonome ; le développement autonome ordinaire ne la lit pas. Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 3) ; cette fiche n'évolue pas.
+
 ## 2026-11-24 — CHANGELOG du lot 4b (`quality/allegement-regles-fin-de-tache`, surface traversée)
 
 Entrée CHANGELOG « Modification vérifiée : la gate ne demande plus que ce que l'agent fait lui-même ». `dev.md` d'`aic-dev` inchangé : il garde la non-régression avant livraison. Détail : fiche porteuse, section Lot 4b.

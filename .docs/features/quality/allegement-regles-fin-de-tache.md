@@ -51,6 +51,7 @@ keywords:
   - campagne de retrait des règles
 external_refs:
   campagne: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
+  mesure_lot4: "docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md"
   decision_anterieure: ".docs/features/quality/review-evidence-gate.md (historique du 2026-10-17)"
 doc:
   level: standard
@@ -430,8 +431,9 @@ de protections est réduite, puis la mesure est refaite.
 **Pourquoi.** Sur le banc, avec la couche complète, la fin de tâche coûte plus après le lot 4 qu'avant :
 +30 s par essai (de +7,5 à +53,9), +8,7 commandes, +9 262 jetons ; le témoin sans règles ne bouge pas. La
 non-régression n'est plus lancée (0 essai sur 24, contre 10), mais l'agent lit la gate dans 22 essais sur 24
-(11 avant) et lance des scripts de contrôle dans 18 (10 avant) : dérive des gabarits 18 (0 avant), hygiène du
-texte 12 (0), preuve de relecture 18 (10). Hypothèse : la liste explicite du lot 4 sert de liste de contrôles
+(11 avant) et appelle des scripts de contrôle dans 14 (8 avant), 7,6 appels par essai contre 2,9 : dérive des
+gabarits 18 (0 avant), hygiène du texte 12 (0), preuve de relecture 17 (9) ; sur le banc, ces trois contrôles
+finissent tous sur une erreur d'environnement (rapport, section « Mécanisme »). Hypothèse : la liste explicite du lot 4 sert de liste de contrôles
 que l'agent déroule à chaque fin de tâche.
 
 **Qui garantit chaque protection sans que l'agent la lance en « Modification vérifiée »** (lu le 2026-11-24
@@ -593,7 +595,10 @@ durée, le nombre de commandes et les jetons**, la réussite n'étant que garde-
 aussi une variante où la copie de la base se crée, pour séparer l'artefact du banc de
 l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat autorisé ici.
 
-#### Protocole de la campagne du lot 4 (écrit le 2026-11-23, non lancé)
+#### Protocole de la campagne du lot 4 (écrit et lancé le 2026-11-23, fini le 2026-11-24)
+
+Lancé le 2026-11-23 à 21 h 40 tel qu'écrit ci-dessous, fini le 2026-11-24 : résultat dans
+Historique et dans `docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`.
 
 **Question.** La seule règle du lot 4 (« Modification vérifiée » sans suite complète) réduit-elle le
 coût de fin de tâche, sans perte de réussite visible ? Tout le reste est identique entre les deux
@@ -739,6 +744,28 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
   garde la validation complète, suite comprise. Surfaces toujours chargées mises à jour. Retour en arrière
   et protocole de mesure (non lancé) : sections Lot 4 et Mesure de contrôle. Reste : lancer cette mesure, et
   celle des lots 1 à 3.
+- 2026-11-24 : **mesure du lot 4 sur le banc d'essai** (protocole de la section Mesure de contrôle,
+  suivi tel qu'écrit : bases `e3587a6` et `9d3c31c`, 96 essais, `gpt-5.6-sol` medium, 300 s ; un seul
+  dépassement sur le bras A, pas de relance à 600 s). Campagne probante : preuves vérifiées
+  (`VERIFY OK`, 704 fichiers), aucune erreur d'infrastructure. **Le lot 4 augmente le coût de fin de
+  tâche sur ce banc** : `with` B − `with` A = +30 s par essai (+7,5 à +53,9), +8,7 commandes (+4,9 à
+  +12,3), +9 262 jetons (+5 377 à +13 190) ; témoin `without` centré sur zéro (+0,9 s, +0,1 commande).
+  La règle est suivie (non-régression exécutée dans 0 essai de B, 10 de A), mais B lit la gate dans 22
+  essais sur 24 (11 dans A) et appelle plus de contrôles (7,6 par essai contre 2,9). Sur ce banc, les
+  trois contrôles suivis tournent plus souvent dans B (relecture 17 essais, dérive 18, hygiène 12, contre
+  9, 0, 0 dans A) mais finissent tous sur une erreur d'environnement (empreinte du delta impossible,
+  Copier absent, arrêt de Perl) : leur efficacité n'est pas mesurée ici (cas d'échec injectés : Validation). Réussite sans écart visible
+  (−4,2 points, −22,0 à +13,0). Limite principale : dans le banc, la base de la non-régression ne se
+  crée pas, donc le gain visé (une suite d'environ 294 s dans un vrai dépôt) n'y apparaît presque pas ;
+  hypothèse du rapport : le lot n'est rentable que si une non-régression coûte plus d'environ 72 s. La
+  variante « copie de la base créée » n'a pas été mesurée : la campagne établit le surcoût, pas le gain,
+  et ne suffit pas seule à décider.
+  Rapport : `docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`. Décision attendue
+  de Huy : garder ou défaire le lot 4.
+- 2026-11-24 : **décision de Huy sur le lot 4** : « go, on garde et on réduit la liste ». Le lot 4 est gardé
+  (pas de retour en arrière). Prochaine étape, dans une session séparée : réduire la liste des protections
+  obligatoires de « Modification vérifiée », puis remesurer sur le banc. Décision transmise par la session
+  de pilotage du chantier ; règles inchangées par la livraison du rapport.
 - 2026-11-24 : **lot 4b implémenté** (décision de Huy du même jour, après la mesure du lot 4 : « go, on garde et
   on réduit la liste »). En « Modification vérifiée », la gate ne demande plus à l'agent que les tests du
   périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit

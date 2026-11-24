@@ -62,6 +62,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
   dev-plan     skill-only : utiliser aic-dev-plan pour structurer l'exécution multi-étapes
   dev          préconditions et configuration d'aic-dev (développement autonome jusqu'à la PR) ;
                ne lance rien : le run part du skill aic-dev après un go sur « Exécution : aic-dev »
+               'dev launch <nom-court> <scope/id>...' : vérifie les conditions d'un chantier autonome
+               (AI_CONTEXT_DEV_UNATTENDED=1) et l'annonce, sans rien créer ; codes 0, 2, 3, 4
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -987,6 +989,241 @@ EOF
   return 0
 )
 
+# _dev_launch_usage / run_dev_launch — lancement d'un chantier autonome
+# (workflow/aic-dev-chantier-autonome, lot 3 ; décisions 14, 17 et 27 du cadrage).
+# Vérifie toutes les conditions du contrat « Conditions d'activation » de la fiche
+# et annonce le chantier. Ne crée rien, ni en cas de refus ni en cas de succès :
+# la planification (aic-dev-plan) crée le dossier du chantier, sa branche de suivi
+# et sa PR en brouillon. N'interroge pas le serveur distant (aucun git fetch) :
+# les branches distantes sont celles que le dépôt connaît déjà.
+# Codes : 0 conditions réunies ; 2 usage invalide ; 3 option éteinte ;
+# 4 au moins une condition non réunie.
+_dev_launch_usage() {
+  cat <<'EOF'
+Usage : bash .ai/scripts/aic.sh dev launch <nom-court> <scope/id> [<scope/id>...] [--base=<branche>]
+
+Vérifie, avant toute création, les conditions de lancement d'un chantier autonome
+(option allumée par AI_CONTEXT_DEV_UNATTENDED=1), puis annonce son identifiant
+<AAAA-MM-JJ>-<nom-court> et sa branche de suivi aic/batch-<identifiant>.
+La commande ne crée rien : la planification (aic-dev-plan) crée ensuite le dossier,
+la branche de suivi et sa PR en brouillon.
+
+  <nom-court>      minuscules, chiffres et tirets (exemple : export-abonnes)
+  <scope/id>       chaque fiche du chantier, au moins une
+  --base=<branche> branche d'intégration ; défaut : origin/HEAD, sinon main
+
+Codes : 0 conditions réunies ; 2 usage invalide ; 3 option éteinte ;
+4 au moins une condition non réunie (chacune est nommée).
+EOF
+}
+
+_dev_launch_ok() { printf -- '- %s : OK (%s)\n' "$1" "$2"; }
+# Incrémente `failures`, locale de run_dev_launch (portée dynamique de bash).
+_dev_launch_refused() { printf -- '- %s : REFUS — %s\n' "$1" "$2"; failures=$((failures + 1)); }
+
+run_dev_launch() (
+  cd "$repo_root"
+  # shellcheck source=_lib.sh
+  . "$script_dir/_lib.sh"
+  local arg slug="" base="" feature nb_features=0 failures=0 option_label batch_id tracking_branch
+  local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 baseline_out baseline_code baseline_reason
+  local probe_out probe_rc pr_cmd pr_draft rel phase strict_out taken ref
+  local -a features=()
+  for arg in "$@"; do
+    case "$arg" in
+      -h|--help) _dev_launch_usage; return 0 ;;
+      --base=*) base="${arg#--base=}" ;;
+      -*) printf 'aic.sh dev launch : option inconnue « %s »\n\n' "$arg" >&2; _dev_launch_usage >&2; return 2 ;;
+      *)
+        if [[ -z "$slug" ]]; then slug="$arg"
+        else features+=("$arg"); nb_features=$((nb_features + 1)); fi ;;
+    esac
+  done
+  if [[ -z "$slug" || "$nb_features" -eq 0 ]]; then
+    printf 'aic.sh dev launch : un nom court et au moins une fiche sont attendus\n\n' >&2
+    _dev_launch_usage >&2
+    return 2
+  fi
+  if [[ ! "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+    printf 'aic.sh dev launch : nom court « %s » invalide (minuscules, chiffres et tirets)\n' "$slug" >&2
+    return 2
+  fi
+  for feature in "${features[@]}"; do
+    if [[ ! "$feature" =~ ^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$ ]]; then
+      printf 'aic.sh dev launch : fiche « %s » invalide (forme <scope>/<id> attendue)\n' "$feature" >&2
+      return 2
+    fi
+  done
+
+  # La variable n'est lue que par _dev_unattended_label (lot 2) : on interprète
+  # son étiquette plutôt que de relire la variable ici.
+  option_label="$(_dev_unattended_label)"
+  if [[ "$option_label" != allumée* ]]; then
+    printf "Lancement refusé : l'option de chantier autonome est %s.\n" "$option_label" >&2
+    printf "Condition : AI_CONTEXT_DEV_UNATTENDED=1, posée par celui qui lance la session (fiche workflow/aic-dev-chantier-autonome).\n" >&2
+    printf "Rien n'a été créé.\n" >&2
+    return 3
+  fi
+
+  batch_id="$(date +%F)-$slug"
+  tracking_branch="aic/batch-$batch_id"
+  cat <<EOF
+## AIC Dev — lancement d'un chantier
+
+MODE SANS VALIDATION HUMAINE ACTIF (AI_CONTEXT_DEV_UNATTENDED=1) : après ce lancement,
+aucun accord n'est demandé jusqu'aux PR du chantier ; aucune PR n'est fusionnée.
+
+- chantier : $batch_id
+- branche de suivi : $tracking_branch
+
+Conditions d'activation (fiche workflow/aic-dev-chantier-autonome), vérifiées avant toute création :
+EOF
+
+  # 1. Dépôt git avec branches et PR.
+  provider="$(vcs_provider)"
+  if [[ "$provider" == "git" ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git_ok=1
+    _dev_launch_ok "dépôt git" "branches et PR possibles"
+  else
+    _dev_launch_refused "dépôt git" "gestionnaire de versions « $provider » : un chantier exige git (branches et PR)"
+  fi
+
+  # 2. Branche d'intégration connue localement (aucun fetch).
+  if [[ "$git_ok" -eq 1 ]]; then
+    if [[ -z "$base" ]]; then
+      base="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+      base="${base#origin/}"
+      base="${base:-main}"
+    fi
+    if git check-ref-format --branch "$base" >/dev/null 2>&1 &&
+       git rev-parse --verify --quiet "refs/remotes/origin/$base^{commit}" >/dev/null; then
+      base_ref="origin/$base"
+      _dev_launch_ok "branche d'intégration" "$base_ref"
+    else
+      _dev_launch_refused "branche d'intégration" "origin/$base inconnue de ce dépôt : lancer git fetch origin ou passer --base=<branche>"
+    fi
+  else
+    _dev_launch_refused "branche d'intégration" "non vérifiable sans dépôt git"
+  fi
+
+  # 3. Non-régression vérifiable (précondition 8 de dev.md).
+  if [[ -z "$base_ref" ]]; then
+    _dev_launch_refused "non-régression" "non vérifiable sans branche d'intégration"
+  elif [[ ! -f "$script_dir/check-baseline-regression.sh" ]]; then
+    _dev_launch_refused "non-régression" "check-baseline-regression.sh introuvable"
+  else
+    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan --base="$base_ref" 2>/dev/null | head -1 || true)"
+    baseline_code="$(printf '%s\n' "$baseline_out" | sed -n 's/.* code=\([^ ]*\).*/\1/p')"
+    baseline_reason="$(printf '%s\n' "$baseline_out" | sed -n 's/.*reason=\([^ ]*\).*/\1/p')"
+    case "$baseline_out" in
+      "BASELINE: planned"*) _dev_launch_ok "non-régression" "$baseline_out" ;;
+      "BASELINE: skipped"*)
+        if [[ "$baseline_code" == "absent" ]]; then
+          _dev_launch_ok "non-régression" "dépôt documentaire, $baseline_out"
+        elif [[ "$baseline_reason" == "quality.full_test_cmd-absent" ]]; then
+          _dev_launch_refused "non-régression" "commande de suite complète absente (quality.full_test_cmd) dans un dépôt qui contient du code"
+        else
+          _dev_launch_refused "non-régression" "non vérifiable ($baseline_out)"
+        fi ;;
+      *) _dev_launch_refused "non-régression" "sortie illisible « ${baseline_out:-rien} »" ;;
+    esac
+  fi
+
+  # 4. Au moins un agent disponible (précondition 5 de dev.md) : appel réel de la sonde.
+  probe_rc=0
+  probe_out="$(bash "$script_dir/aic-dev-probe.sh" --level=standard --root="$repo_root" 2>&1)" || probe_rc=$?
+  if [[ "$probe_rc" -eq 0 ]]; then
+    _dev_launch_ok "agent disponible" "$(printf '%s\n' "$probe_out" | grep -m1 '^AIC_DEV_PROBE: ok' || printf 'aic-dev-probe.sh --level=standard rend 0')"
+  else
+    _dev_launch_refused "agent disponible" "aic-dev-probe.sh --level=standard rend $probe_rc : $(printf '%s\n' "$probe_out" | grep -m1 '^AIC_DEV_PROBE:' || printf 'sortie sans ligne AIC_DEV_PROBE')"
+  fi
+
+  # 5. Ouverture de PR sans humain, et PR en brouillon (décision 27).
+  pr_cmd="$(project_config_scalar delivery pr_create_cmd "" "$repo_root")"
+  pr_draft="$(project_config_scalar delivery pr_draft "" "$repo_root")"
+  if [[ -n "$pr_cmd" ]]; then
+    _dev_launch_ok "commande d'ouverture de PR" "delivery.pr_create_cmd déclarée"
+  else
+    _dev_launch_refused "commande d'ouverture de PR" "delivery.pr_create_cmd absente : les PR du chantier s'ouvrent sans humain"
+  fi
+  if [[ "$pr_draft" == "true" ]]; then
+    _dev_launch_ok "PR en brouillon" "delivery.pr_draft: true"
+  else
+    _dev_launch_refused "PR en brouillon" "delivery.pr_draft vaut « ${pr_draft:-absent} » : déclarer true seulement si delivery.pr_create_cmd ouvre une PR en brouillon quand AIC_PR_DRAFT=1"
+  fi
+
+  # 6. Chaque fiche : présente sur la branche d'intégration, phase spec ou
+  # implement, contrôle strict vert, vérifiés sur une copie extraite de la base
+  # (hors du dépôt, sans worktree ni branche).
+  # Un échec de création ou d'extraction devient un refus nommé (code 4), et le
+  # dossier temporaire, même partiellement rempli, est toujours supprimé.
+  if [[ -n "$base_ref" ]] &&
+     base_tree="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch.XXXXXX" 2>/dev/null)" && [[ -n "$base_tree" ]]; then
+    trap 'rm -rf "$base_tree"' EXIT
+    if git archive --format=tar "$base_ref" 2>/dev/null | tar -xf - -C "$base_tree" 2>/dev/null; then
+      base_extracted=1
+    fi
+  fi
+  for feature in "${features[@]}"; do
+    rel="$AI_CONTEXT_FEATURES_DIR/$feature.md"
+    if [[ -z "$base_ref" ]]; then
+      _dev_launch_refused "fiche $feature" "non vérifiable sans branche d'intégration"
+    elif ! git cat-file -e "$base_ref:$rel" 2>/dev/null; then
+      _dev_launch_refused "fiche $feature" "absente de $base_ref ($rel) : la fusionner avant le lancement"
+    elif [[ "$base_extracted" -ne 1 ]]; then
+      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref non créée dans le dossier temporaire (${TMPDIR:-/tmp})"
+    elif [[ ! -f "$base_tree/.ai/scripts/check-feature-docs.sh" ]]; then
+      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref sans .ai/scripts/check-feature-docs.sh"
+    else
+      phase="$(cd "$base_tree" && feature_frontmatter_scalar "$rel" progress.phase 2>/dev/null || true)"
+      if [[ "$phase" != "spec" && "$phase" != "implement" ]]; then
+        _dev_launch_refused "fiche $feature" "phase « ${phase:-illisible} » sur $base_ref : spec ou implement attendue"
+      elif strict_out="$(cd "$base_tree" && bash .ai/scripts/check-feature-docs.sh --strict "$feature" 2>&1)"; then
+        _dev_launch_ok "fiche $feature" "présente sur $base_ref, phase $phase, contrôle strict vert"
+      else
+        _dev_launch_refused "fiche $feature" "contrôle strict en échec sur $base_ref (check-feature-docs.sh --strict $feature) : $(printf '%s\n' "$strict_out" | grep -v '^[[:space:]]*$' | tail -1)"
+      fi
+    fi
+  done
+
+  # 7. Nom court libre, quelle que soit la date : ni dossier de chantier, ni
+  # branche de suivi, ni branche de lot (locales ou distantes déjà connues).
+  # Une branche de lot aic/<scope>-<nom-court>-NN ne se distingue pas d'un scope
+  # à tiret : le motif refuse large plutôt que d'accepter un nom pris.
+  taken=""
+  for ref in "$AI_CONTEXT_DOCS_ROOT"/batches/*; do
+    [[ -d "$ref" && "${ref##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-"$slug"$ ]] && taken="$taken dossier $ref ;"
+  done
+  if [[ -n "$base_ref" ]]; then
+    while IFS= read -r ref; do
+      [[ "${ref##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-"$slug"$ ]] && taken="$taken dossier $ref sur $base_ref ;"
+    done < <(git ls-tree -d --name-only "$base_ref" "$AI_CONTEXT_DOCS_ROOT/batches/" 2>/dev/null || true)
+  fi
+  if [[ "$git_ok" -eq 1 ]]; then
+    while IFS= read -r ref; do
+      if [[ "$ref" =~ ^refs/(heads|remotes/[^/]+)/aic/batch-[0-9]{4}-[0-9]{2}-[0-9]{2}-"$slug"$ ]]; then
+        taken="$taken branche de suivi ${ref#refs/} ;"
+      elif [[ "$ref" =~ ^refs/(heads|remotes/[^/]+)/aic/.+-"$slug"-[0-9]{2}$ ]]; then
+        taken="$taken branche de lot ${ref#refs/} ;"
+      fi
+    done < <(git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null || true)
+  fi
+  if [[ -z "$taken" ]]; then
+    _dev_launch_ok "nom court libre" "aucun dossier, branche de suivi ni branche de lot pour « $slug »"
+  else
+    _dev_launch_refused "nom court libre" "« $slug » déjà pris :${taken% ;}"
+  fi
+
+  echo
+  if [[ "$failures" -gt 0 ]]; then
+    printf "Lancement refusé : %s condition(s) non réunie(s), nommée(s) ci-dessus. Rien n'a été créé : ni dossier, ni branche, ni PR.\n" "$failures"
+    printf "Contrat : « Conditions d'activation » de la fiche workflow/aic-dev-chantier-autonome.\n"
+    return 4
+  fi
+  printf "Conditions réunies. Cette commande ne crée rien : la planification (aic-dev-plan) crée le dossier %s/batches/%s/, la branche %s et sa PR en brouillon.\n" "$AI_CONTEXT_DOCS_ROOT" "$batch_id" "$tracking_branch"
+  return 0
+)
+
 run_repair_copier_metadata() {
   cd "$repo_root"
   local apply="no"
@@ -1187,7 +1424,8 @@ vérifiable : surfaces touchées, ordre des étapes, handoffs, contrats traversa
 checks par étape. Plan-only — aucun code, aucun commit.
 EOF
     ;;
-  dev)        run_dev "$@" ;;
+  dev)
+    if [[ "${1:-}" == "launch" ]]; then shift; run_dev_launch "$@"; else run_dev "$@"; fi ;;
   status)     run_status "$@" ;;
   diagnose)   run_diagnose "$@" ;;
   document-feature) run_document_feature "$@" ;;
