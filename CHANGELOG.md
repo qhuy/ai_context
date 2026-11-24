@@ -81,6 +81,14 @@
   **yq v4 devient requis quand l'option est allumée** : `dev launch` le vérifie avec les autres conditions
   (code 4, rien de créé), et `dev check-lot` valide par lui la syntaxe des fichiers de lot, puis exige que chaque
   valeur soit lue de la même façon par yq et par le lecteur commun des fiches ; sans yq v4, il refuse.
+- **Option de chantier autonome : boucle de correction et lot non abouti** (`workflow/aic-dev-chantier-autonome`, lot 5).
+  Option allumée seulement, la ronde unique de correction devient une boucle sans plafond (`dev-annexe.md`) :
+  `bash .ai/scripts/aic.sh dev round <fichier-de-lot> --verdict=<v> --open=<n>` (ou `--blocked=<raison>`) inscrit
+  chaque revue dans le fichier de lot et rend la sortie : livraison, ronde suivante, blocage (ni commit, ni push,
+  ni PR) ou lot non abouti (aucune baisse des défauts ouverts deux rondes de suite). Nouveau verdict de preuve
+  `non abouti`, accepté par `check-review-evidence.sh` seulement option allumée et pour une PR en brouillon
+  (`AIC_PR_DRAFT=1`) ; sinon `REVIEW_EVIDENCE: not-converged`. Option éteinte, rien ne change.
+  Correctifs de la planification : puces après une tabulation, clé répétée sous un nom échappé.
 
 ## [1.18.0] — 2026-11-17
 

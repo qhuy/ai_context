@@ -57,6 +57,8 @@ touches_shared:
   - template/.ai/scripts/adverse-review.sh.jinja
   - .ai/scripts/aic.sh
   - template/.ai/scripts/aic.sh.jinja
+  - .ai/scripts/_lib.sh
+  - template/.ai/scripts/_lib.sh.jinja
   - .claude/skills/aic-dev/**
   - .agents/skills/aic-dev/**
   - template/.claude/skills/aic-dev/**
@@ -90,9 +92,9 @@ doc:
     observability: true
 progress:
   phase: implement
-  step: "Lot 4 : aic.sh dev plan (dev-batch.sh) relance dev launch, valide le plan (losange, couverture des éléments, au moins un lot par périmètre annoncé) puis commite le dossier batches sur la branche de suivi, la pousse et ouvre sa PR en brouillon ; clé secondary_scopes contrôlée par dev launch ; yq v4 obligatoire option allumée (décision 6), syntaxe des fichiers de lot jugée par yq ; inventaire recalé sur e8137dd (524 candidats, aucun non couvert)"
+  step: "Lot 5 : boucle de correction sans plafond option active (aic.sh dev round : deliver, continue, blocked, not-converged à deux rondes sans baisse), verdict de preuve « non abouti » accepté seulement option allumée et PR en brouillon (AIC_PR_DRAFT=1), lecture de l'option dans _lib.sh, relais vers quality/review-evidence-gate"
   blockers: []
-  resume_hint: "Lots 1 à 4 terminés (lot 4 livré si sa fusion feat/chantier-autonome-planification est sur main). Prochaine action : lot 5, boucle de correction et lot non abouti (décisions 22, 25, 26, 27) : boucle sans plafond option active, sortie par revue favorable, blocage ou absence de progrès deux rondes de suite ; preuve « non abouti » acceptée par check-review-evidence.sh seulement option active et pour une PR en brouillon (AIC_PR_DRAFT=1, delivery.pr_draft) ; passage de relais vers quality/review-evidence-gate (ligne de journal dans les deux fiches) ; _dev_unattended_label rejoint _lib.sh quand check-review-evidence.sh lit la variable. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. Mettre à jour la ligne d'état d'aic.sh dev (et la constante ON de test-dev-unattended.sh) si le lot lève un arrêt."
+  resume_hint: "Lots 1 à 5 terminés (lot 5 livré si sa fusion feat/chantier-autonome-boucle est sur main). Prochaine action : lot 6, trancher ou mettre de côté (décisions 4, 8, 10, 11, 15, 16, 19, 20, 24) : consignes de dev.md, dev-annexe.md, dev-plan.md, subagent-contract.md et initiative-contract.md conditionnelles à l'option selon l'inventaire ; classement des situations d'arrêt à la place des cas D option active ; débat sans accord ; lot complémentaire (waiting) ; relance d'un lot bloqué ; exception d'aic-ship (I-12, ship:39, 51). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées. Mettre à jour la ligne d'état d'aic.sh dev (_dev_unattended_label, dans _lib.sh) et la constante ON de test-dev-unattended.sh si le lot lève un arrêt."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -359,6 +361,25 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   chaîne n'ouvre qu'une PR en brouillon marquée « non abouti » et refuse une PR ordinaire.
 - Option éteinte, la preuve « non abouti » est refusée comme toute preuve non favorable.
 - Passage de relais vers `quality/review-evidence-gate` (décision 4 de cette fiche).
+- **Réalisé le 2026-11-24.** Décision de boucle par `aic.sh dev round` (`dev-batch.sh`), avec le
+  fichier de lot, `--verdict=` (go, go avec réserves, blocked) et `--open=` (défauts ouverts), ou
+  `--blocked=` suivi de la raison ; appelée
+  par le coordinateur après chaque revue, la revue initiale portant le numéro 0 : elle inscrit la revue
+  dans la section `## Rondes` du fichier de lot, met `rounds` au numéro de la revue et rend `deliver`
+  (revue favorable : livraison ordinaire), `continue` (ronde suivante), `blocked` (ni commit, ni push, ni
+  PR ; `rounds` inchangé) ou `not-converged`. Seuil gardé à deux rondes : non abouti quand le nombre de
+  défauts ouverts ne baisse sur aucune des deux dernières rondes ; une seule ronde sans baisse ne suffit
+  pas. Compteurs en décimal canonique (`010` refusé). La commande n'écrit que le fichier de lot : sauvegarde
+  vérifiée, nouveau contenu préparé à part, installation contrôlée ; tout échec remet le fichier en l'état
+  (code 4), et une restauration en échec garde et nomme la sauvegarde (code 5). Option éteinte, code 3. Toute correction compte pour une ronde, qu'elle vienne de la gate,
+  de la revue ou d'un `NO-GO` (point « budget de correction ambigu » de l'inventaire). Verdict de preuve
+  `non abouti` dans `check-review-evidence.sh` : accepté seulement option allumée et `AIC_PR_DRAFT=1`,
+  sinon `not-converged reason=option-eteinte|pr-non-brouillon` ; niveau, source et verdicts du corps
+  restent exigés. PR « non abouti » : brouillon, titre préfixé « [non abouti] ». La lecture de l'option
+  (`_dev_unattended_label`, `dev_unattended_on`) vit dans `_lib.sh`, seul lecteur de la variable.
+  Procédures : `dev-annexe.md` (« Ronde de correction »), `dev.md` (une ligne, 128 lignes),
+  `application-review.md` (exception de la boucle bornée). Tests : `test-dev-batch.sh` section 11,
+  `test-check-review-evidence.sh`, `test-aic-dev-workflow-contract.sh`, `test-dev-unattended.sh`.
 
 #### Lot 6 — Trancher ou mettre de côté (décisions 4, 8, 10, 11, 15, 16, 19, 20, 24)
 
@@ -499,7 +520,8 @@ la création et n'a pas de maximum ; `requested_by` n'existe que pour un lot com
 
 Corps : ce qui est fait, ce qui a été vérifié et ce qui ne l'a pas été, les décisions prises sans
 humain (six lignes chacune : question, choix, raison, option écartée, coût d'un refus, où le voir),
-le nombre de défauts ouverts ronde par ronde, et pour un lot non livré la raison, ce qui est conservé
+le nombre de défauts ouverts ronde par ronde (section `## Rondes`, une ligne
+`- revue <N> : <M> défaut(s) ouvert(s), verdict <V>` par revue, écrite par `aic.sh dev round`), et pour un lot non livré la raison, ce qui est conservé
 et la marche à suivre pour relancer.
 
 ### Branche et PR de suivi
@@ -653,3 +675,7 @@ de chantier »).
   v4 » de `dev launch`, syntaxe des fichiers de lot jugée par yq seul. Branche du lot 4 intégrée
   sur `origin/main` (`e8137dd`, lot 4b de l'allègement) ; inventaire recalé, sans changement de
   sort (524 candidats, aucun non couvert).
+- 2026-11-24 : lot 5 (boucle de correction et lot non abouti) réalisé : `aic.sh dev round`, verdict de
+  preuve « non abouti » (relais vers `quality/review-evidence-gate`), lecture de l'option dans
+  `_lib.sh` ; deux arrêts levés option active (ronde unique, second `blocked`). Étape 0 préalable :
+  réserves de la passe 9 du lot 4 levées (`d6028d5`).

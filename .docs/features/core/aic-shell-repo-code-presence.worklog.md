@@ -22,3 +22,7 @@
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` à côté des lectures `debate_*`. `repo_code_presence` inchangé.
+
+## 2026-11-24 — `_lib.sh` : lecture de l'option de chantier autonome (surface traversée)
+
+- `_lib.sh` et son gabarit reçoivent `_dev_unattended_label` (déplacée depuis `aic.sh`) et `dev_unattended_on` : seule lecture de `AI_CONTEXT_DEV_UNATTENDED`, désormais partagée par `aic.sh`, `dev-batch.sh` et `check-review-evidence.sh`. Aucune fonction existante modifiée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.

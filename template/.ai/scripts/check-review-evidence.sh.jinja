@@ -8,7 +8,7 @@
 #   delta: sha256:…        empreinte du delta relu (delta-fingerprint.sh)
 #   base: / head:          références relues (plage), sinon vides
 #   reviewer: codex|claude|debate
-#   verdict: go|go avec réserves|blocked
+#   verdict: go|go avec réserves|blocked|non abouti
 #   source: adverse-review | ai-debate <id> | session
 # et, en option, `level: trivial|standard|risky` (niveau de revue que la preuve
 # déclare ; absent = `trivial`, donc une preuve de la v1.8.0 ne vaut que pour un
@@ -28,6 +28,11 @@
 #   risky     ai-debate, ou adverse-review explicitement croisée/non croisée
 # Sinon `insufficient`. Le niveau est calculé seulement quand une preuve valide
 # porte l'empreinte courante.
+# Verdict `non abouti` (workflow/aic-dev-chantier-autonome, lot 5) : déposé quand la boucle de
+# correction d'un chantier autonome ne progresse plus. Accepté seulement si l'option est allumée
+# (AI_CONTEXT_DEV_UNATTENDED=1, lue par _dev_unattended_label) ET pour une PR en brouillon
+# (AIC_PR_DRAFT=1) ; sinon refusé comme toute preuve non favorable. Niveau et source restent
+# exigés comme pour les autres verdicts.
 # Une preuve ne vaut que pour l'empreinte exacte qu'elle porte : tout changement
 # du delta la périme. Le script vérifie l'existence, l'empreinte et le verdict,
 # jamais la justesse des constats.
@@ -52,6 +57,7 @@
 #   REVIEW_EVIDENCE: missing reason=delta-vide-interdit   (--require-delta, delta vide)
 #   REVIEW_EVIDENCE: stale latest=<fichier>
 #   REVIEW_EVIDENCE: blocked file=<fichier>
+#   REVIEW_EVIDENCE: not-converged file=<fichier> reason=option-eteinte|pr-non-brouillon
 #   REVIEW_EVIDENCE: insufficient level=<niveau exigé> source=<source de la preuve> proof_level=<niveau déclaré> file=<fichier>
 #   REVIEW_EVIDENCE: invalid file=<fichier> reason=<champ-absent:<clé>|reviewer-invalide|verdict-invalide|level-invalide|revue-vide|verdict-contradictoire|verdict-illisible>
 #   REVIEW_EVIDENCE: error reason=empreinte-indisponible   (l'empreinte n'a pas pu être calculée)
@@ -148,7 +154,7 @@ body_verdicts() {
         tok="${decl#X}"
         tok="$(printf '%s\n' "$tok" | sed -E 's/^[*_[:space:]]*//; s/([[:space:]]+[-–]|—|:|\().*$//; s/[*_.[:space:]]+$//' | tr '[:upper:]' '[:lower:]')"
         case "$tok" in
-          go|"go avec réserves"|blocked) printf '%s\n' "$tok" ;;
+          go|"go avec réserves"|blocked|"non abouti") printf '%s\n' "$tok" ;;
           *) printf '?\n' ;;
         esac
       done
@@ -239,7 +245,7 @@ if [[ -n "$decider" ]]; then
     case "$reviewer" in codex|claude|debate) ;; *) invalid="reviewer-invalide" ;; esac
   fi
   if [[ -z "$invalid" ]]; then
-    case "$verdict" in go|"go avec réserves"|blocked) ;; *) invalid="verdict-invalide" ;; esac
+    case "$verdict" in go|"go avec réserves"|blocked|"non abouti") ;; *) invalid="verdict-invalide" ;; esac
   fi
   [[ -n "$invalid" || -n "$source_field" ]] || invalid="champ-absent:source"
   # `level:` absent vaut `trivial` (preuve de la v1.8.0) ; présent, il doit être lisible.
@@ -262,6 +268,14 @@ if [[ -n "$decider" ]]; then
   fi
   if [[ "$verdict" == "blocked" ]]; then
     finish 1 "blocked file=$f" "la revue du delta courant rend blocked : corriger puis relancer aic-review"
+  fi
+  if [[ "$verdict" == "non abouti" ]]; then
+    if ! dev_unattended_on; then
+      finish 1 "not-converged file=$f reason=option-eteinte" "preuve « non abouti » refusée : l'option de chantier autonome est éteinte (AI_CONTEXT_DEV_UNATTENDED=1 requis) ; corriger puis relancer aic-review"
+    fi
+    if [[ "${AIC_PR_DRAFT:-}" != "1" ]]; then
+      finish 1 "not-converged file=$f reason=pr-non-brouillon" "preuve « non abouti » : seule une PR en brouillon marquée « non abouti » est permise (AIC_PR_DRAFT=1) ; une PR ordinaire est refusée"
+    fi
   fi
   # Niveau exigé par le delta : la preuve doit le couvrir (niveau déclaré et source).
   level_args=()

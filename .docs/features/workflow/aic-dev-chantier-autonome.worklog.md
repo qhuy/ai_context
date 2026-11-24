@@ -495,3 +495,68 @@ Demandée par la session de coordination avant le lot 5, en commit séparé.
   complète : `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
 - Relecture Codex de l'étape 0 (`--previous` 10da44cb, delta `sha256:97ff7276…`) : « go », les
   deux réserves de la passe 9 levées. Preuve : `review/2026-11-24-97ff7276.md`.
+
+## 2026-11-24 — lot 5, boucle de correction et lot non abouti
+
+Conception validée par la session de coordination (note de reprise), sans rouvrir de décision du
+cadrage. Avancement de l'allègement relu (décision 3) : aucun commit sur ses fiches depuis `e8137dd`.
+- **Décision de boucle** : `aic.sh dev round <fichier-de-lot> --verdict=<go|go avec réserves|blocked>
+  --open=<n>` ou `--blocked=<raison>` (`dev-batch.sh`). Revue initiale numérotée 0 ; chaque revue inscrite
+  dans `## Rondes` du fichier de lot (format `- revue N : M défaut(s) ouvert(s), verdict V`) ; `rounds` =
+  numéro de la dernière revue. Sorties `deliver`, `continue`, `blocked` (`rounds` inchangé),
+  `not-converged`. La commande n'écrit que le fichier de lot, le revérifie et le remet en l'état s'il ne
+  serait plus conforme ; elle ne commite, ne pousse et n'ouvre rien.
+- Petits choix tranchés : (1) seuil gardé à deux rondes (proposition de la fiche) ; une baisse entre deux
+  stagnations remet le compte à zéro. (2) Toute correction compte pour une ronde, quelle qu'en soit la cause
+  (point « budget de correction ambigu » de l'inventaire). (3) `--verdict=blocked --open=0` refusé
+  (usage) : une revue bloquante a un défaut ouvert. (4) Historique numéroté sans trou et cohérent avec
+  `rounds`, sinon refus (code 4). (5) Lot qui n'est pas `running` : refus. (6) Le changement d'état du lot
+  (`delivered`, `blocked`, `not-converged`) reste au coordinateur, à l'ouverture de la PR ou à l'arrêt :
+  la commande ne connaît ni la PR ni le poste. (7) PR « non abouti » : brouillon, titre préfixé
+  « [non abouti] ».
+- **Preuve « non abouti »** : `check-review-evidence.sh` admet `verdict: non abouti` (en-tête et corps).
+  Option allumée et `AIC_PR_DRAFT=1` : `ok … verdict=non abouti` ; sinon `not-converged
+  reason=option-eteinte|pr-non-brouillon`, code 1 (refus comme toute preuve non favorable). Niveau,
+  source et verdicts du corps restent exigés (tests). Nouvel état nommé avec un tiret, comme les états
+  du fichier de lot. HANDOFF vers `quality/review-evidence-gate` (décision 4) : contrat, historique et
+  worklog de la fiche cible mis à jour.
+- **Lecture de l'option** : `_dev_unattended_label` déplacée de `aic.sh` vers `_lib.sh` (et son gabarit),
+  avec `dev_unattended_on` ; seule lecture de la variable, désormais vérifiée sur tous les scripts par
+  `test-dev-unattended.sh`. Libellé « allumée » complété (arrêts levés), constante ON mise à jour.
+  `_lib.sh` ajouté aux `touches_shared` ; traces chez les propriétaires (`core/aic-shell-repo-code-presence`
+  au worklog, `core/feature-index-cache` en fiche, fiche terminée).
+- **Procédures** (et gabarits) : `dev-annexe.md` « Ronde de correction » (paragraphe de l'option),
+  `dev.md` (une ligne, 128 lignes), `application-review.md` (exception de la boucle bornée, trace en fiche
+  de `core/aic-review-application-skill`). Option éteinte, texte inchangé ; verrou dans
+  `test-aic-dev-workflow-contract.sh`.
+- **Inventaire** recalé sur `d6028d5` : écart hérité du lot 4 corrigé (les douze lignes de la condition
+  « yq v4 » de `aic.sh` avaient été ajoutées après le recalage du lot 4) ; dix nouveaux candidats rangés
+  avec I-32 et I-33 ; ligne d'état déplacée en `_lib.sh:1935`. Résultat :
+  `candidats=533 retenus=259 controles=35 huy=0 ecartes=239 non_couverts=0 doubles=0` ; gabarit 558.
+- Tests : `test-dev-batch.sh` section 11 (trois sorties séparées, boucle longue `rounds=8`, une stagnation
+  seule ne suffit pas, aucune référence git ni PR, refus et usage) : 324 vérifications ; copie faussée
+  (seuil 1) : 1 échec ; `test-check-review-evidence.sh` : 12 cas « non abouti ».
+- Gate verte (phases 1 et 3, contrôle strict de la fiche et de `quality/review-evidence-gate`), fraîcheur
+  `--staged --strict` OK, hygiène, dérive et shellcheck OK, huit tests du périmètre verts. Suite complète :
+  `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
+- Passe Codex du lot 5 (`--previous` 97ff7276, delta `sha256:a96ae1d4…`) : « go avec réserves », treize
+  constats précédents levés ; deux majeurs bornés dans `dev round` : N1 `--open=010` lu en base huit par
+  bash (`010, 9, 9` donnait `not-converged`) ; N2 écriture et restauration du fichier de lot non
+  contrôlées (sauvegarde supprimée même si la restauration échoue). Preuve : `review/2026-11-24-a96ae1d4.md`.
+- Ronde de correction (celle du mandat) : compteurs en décimal canonique (`--open` et historique, sinon
+  refus) ; écriture sûre (sauvegarde vérifiée, contenu préparé à part, installation et contrôle vérifiés ;
+  échec : fichier remis en l'état, code 4 ; restauration en échec : sauvegarde conservée et nommée,
+  code 5). Tests : faux `cp` qui échoue à l'installation, puis à l'installation et à la restauration ;
+  334 vérifications ; copie faussée (version d'avant la ronde) : 9 échecs.
+  - Gate verte, fraîcheur `--staged --strict` OK, hygiène et dérive OK. Suite complète :
+    `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
+- Passe de vérification Codex (`--previous` a96ae1d4, delta `sha256:1497c08d…`) : « go avec réserves »,
+  verdict favorable : livraison. Les quinze constats précédents levés. Preuve :
+  `review/2026-11-24-1497c08d.md` (liens absolus retirés). Deux réserves mineures, non corrigées (ronde du
+  mandat consommée ; une correction périmerait la preuve), à traiter au début du lot 6 :
+  - N1 : `dev round --blocked=<raison>` passe la raison par `awk -v`, qui interprète les antislashs
+    (`C:\temp\new` devient tabulation et retour à la ligne) ; correction : passer le texte par
+    `ENVIRON`, avec une régression sur la raison exacte ;
+  - N2 : la ronde de correction a décalé cinq lignes de `dev-batch.sh` citées par I-32 dans l'inventaire
+    (rapprochement : `non_couverts=5`) ; correction : recaler sur 776, 781, 806, 812 et 883 et republier
+    le résultat de `rapprocher.py`.

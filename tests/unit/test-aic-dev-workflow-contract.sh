@@ -56,6 +56,15 @@ contains "arrêt au renvoi" 'renvoi=1' "$loop"
 contains "dépôt dans la même discussion" 'add-context "$DID" --context-file' "$annexe"
 contains "dépendance non prévue" "dépendance/paquet non prévu" "$annexe"
 contains "seconde correction" "seconde correction" "$annexe"
+# Option de chantier autonome (workflow/aic-dev-chantier-autonome, lot 5) : la ronde unique reste la
+# règle option éteinte ; option active, boucle sans plafond et sortie « non abouti ».
+contains "ronde unique, option éteinte" "Une seule ronde par run" "$annexe"
+contains "boucle option active" 'la ronde unique devient une boucle sans plafond' "$annexe"
+contains "décision de boucle" 'aic.sh dev round <fichier-de-lot>' "$annexe"
+contains "non abouti en brouillon" 'livrer avec `AIC_PR_DRAFT=1`' "$annexe"
+contains "option éteinte inchangée" "Option éteinte, rien ne change." "$annexe"
+contains "renvoi depuis dev.md" 'deviennent la boucle sans plafond de `dev-annexe.md`' "$dev"
+contains "exception de la revue applicative" 'boucle sans plafond et sortie « non abouti »' "$source_root/.ai/review/application-review.md"
 
 echo "[4/8] scripts extraits et contrats d'erreur"
 contains "sonde probe-only" "run 0000 --probe-only --allow-real-agents" "$probe"
