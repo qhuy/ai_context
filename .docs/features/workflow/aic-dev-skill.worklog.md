@@ -439,3 +439,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
   procédure ne change pas (`test-aic-dev-workflow-contract.sh`, section 9 ajoutée, sections existantes
   intactes). CHANGELOG et `docs/variables.md` mis à jour. Référence :
   [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.
+
+- 2026-11-24 — Surface traversée seulement : une entrée CHANGELOG pour la règle de mise en forme du contrat de restitution, portée par [workflow/agent-behavior](agent-behavior.md). Cette fiche n'évolue pas.

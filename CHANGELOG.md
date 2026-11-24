@@ -4,6 +4,11 @@
 
 ### Changé
 
+- **Réponses mises en forme visuellement** (`workflow/agent-behavior`). Le contrat de restitution demande des titres
+  courts, des tableaux pour comparer ou chiffrer, des listes à mot-clé en gras et des blocs de code dès que la réponse
+  dépasse quelques phrases ; une ligne s'ajoute au condensé et le contrat complet gagne la section « Mise en forme ».
+  « Langage imposé » ne change pas : les cellules de tableau et les titres sont seulement hors du champ de l'exigence
+  de phrases complètes. Effet visible à la prochaine mise à jour des dépôts outillés.
 - **Rappel par message dédupliqué par défaut, aussi sous Codex** (`workflow/pre-turn-reminder`).
   `context.reminder_session_dedup` passe à `true` : texte complet au premier message, puis une ligne courte, texte
   complet tous les `context.reminder_full_every` messages (10) ou dès qu'il change. Le hook lit désormais

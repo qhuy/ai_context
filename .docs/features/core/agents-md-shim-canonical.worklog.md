@@ -169,3 +169,7 @@
 ## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. `AGENTS.md` et son gabarit (et Copilot) : la ligne d'ancrage reste, « gate proportionnée (tests du périmètre + docs impactées), sans suite complète ». Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — ligne de mise en forme ajoutée au condensé (`workflow/agent-behavior`, surface traversée)
+
+Le condensé de restitution embarqué dans `AGENTS.md` et son gabarit gagne une ligne « Structurer visuellement… » (titres, tableaux, listes, blocs de code ; texte hors tableaux et titres en phrases complètes). `AGENTS.md` passe à 29 lignes, sous la limite de 30 de `check-shims.sh`. Détail : fiche porteuse, décision du 2026-11-24.
