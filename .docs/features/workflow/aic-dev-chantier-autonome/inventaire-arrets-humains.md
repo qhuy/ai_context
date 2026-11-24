@@ -10,6 +10,11 @@ la fiche), fait au lot 2 sur `24824ca` :
 - `.ai/scripts/aic.sh`, décalé par l'affichage de l'option ajouté au lot 2, qui n'ajoute aucun
   candidat.
 
+Recalage du lot 3, sur `75054af` : `dev.md` (+1 ligne après la 32 : clé `delivery.pr_draft`) et
+`.ai/scripts/aic.sh` (+2 lignes d'aide après la 64, commande `dev launch` après la 989). Le lot 3
+ajoute quatre candidats, tous dans `aic.sh` : l'annonce du mode (annexe) et le refus du lancement
+(I-51, F10).
+
 Un **arrêt humain** est un endroit où l'agent pose une question, attend un accord, un « go », une
 confirmation ou un choix, rend la main, s'interdit une action tant qu'un humain ne l'a pas
 autorisée, s'arrête après une limite qu'un humain doit lever, ou réserve une action à l'humain.
@@ -40,8 +45,8 @@ Lus ligne par ligne, parce qu'un motif rate des tournures comme « dossier de d�
 ```bash
 CORPUS=(AGENTS.md CLAUDE.md GLOSSARY.md README_AI_CONTEXT.md .agents .ai .claude .codex .githooks .github)
 P1="accord|\\bgo\\b|confirm|rend(re|s)? la main|attend(re|s)? (la |le |l'|une )?(r[ée]ponse|validation|accord|go|retour)|validation humaine|humain|HANDOFF|\\bcas D\\b|dossier de d[ée]cision|demande[rz]? (à|a) l'utilisateur|sans demander|une seule ronde|au plus une ronde|ronde de correction|\\bSTOP\\b"
-rg -n -i --hidden -g '!.ai/project/**' -e "$P1" "${CORPUS[@]}" | wc -l      # 516 lignes candidates
-rg -n -i --hidden -e "$P1" template | wc -l                                   # 541 lignes candidates
+rg -n -i --hidden -g '!.ai/project/**' -e "$P1" "${CORPUS[@]}" | wc -l      # 520 lignes candidates
+rg -n -i --hidden -e "$P1" template | wc -l                                   # 545 lignes candidates
 ```
 
 Fichiers qui n'existent que dans le gabarit (branches non rendues dans ce dépôt), passés au même
@@ -85,7 +90,7 @@ done
 Chaque candidat a été lu dans son contexte et classé : arrêt humain retenu (tableaux F1 à F9 et
 F11), contrôle automatique (tableau F10 : un script refuse, l'agent corrige seul,
 sans humain), arrêt remonté à Huy, ou écarté avec sa raison (annexe). Une même consigne répétée dans
-plusieurs fichiers forme une seule ligne ; l'inventaire en compte 50.
+plusieurs fichiers forme une seule ligne ; l'inventaire en compte 51.
 
 Le script de rapprochement `rapprocher.py`, rangé à côté de cet inventaire, lit les candidats de
 l'étage 2 sur son entrée et vérifie que chacun est cité par une de ces zones, et qu'aucune ligne
@@ -94,11 +99,11 @@ n'est à la fois retenue et écartée :
 ```bash
 rg -n -i --hidden -g '!.ai/project/**' -e "$P1" "${CORPUS[@]}" \
   | python3 -I .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py .
-# candidats=516 retenus=250 controles=30 huy=0 ecartes=236 non_couverts=0 doubles=0
+# candidats=520 retenus=250 controles=32 huy=0 ecartes=238 non_couverts=0 doubles=0
 ```
 
-Les 516 candidats comptent les copies `.agents/skills`, rapportées à `.claude/skills`. Le script ne
-couvre ni les 541 candidats du gabarit, qui suivent les lignes du rendu (voir la correspondance
+Les 520 candidats comptent les copies `.agents/skills`, rapportées à `.claude/skills`. Le script ne
+couvre ni les 545 candidats du gabarit, qui suivent les lignes du rendu (voir la correspondance
 ci-dessus), ni les lignes lues à l'étage 1 sans motif. Son option `--relire` affiche ces dernières
 avec leur texte, pour vérifier qu'elles portent la consigne annoncée. Le tri reste un jugement : une
 seconde personne retrouve les mêmes candidats avec les commandes, et vérifie le tri avec l'annexe.
@@ -154,10 +159,10 @@ seconde personne retrouve les mêmes candidats avec les commandes, et vérifie l
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-05 | `dev.md:13` ; `initiative-contract.md:16, 35-38, 41, 43` ; `.ai/scripts/pre-turn-reminder.sh:213` ; `.ai/scripts/aic.sh:64, 954` | Proposer `Exécution : aic-dev (…) \| en session (raison : …)` et attendre un « go » non ambigu ; jamais par mot-clé | Un « go » par fiche | Un seul lancement par la commande de chantier ; aucune proposition par lot | Éteinte : aucun test dédié. Active : lot 3, lot 8 (aucune question entre lancement et PR) |
+| I-05 | `dev.md:13` ; `initiative-contract.md:16, 35-38, 41, 43` ; `.ai/scripts/pre-turn-reminder.sh:213` ; `.ai/scripts/aic.sh:64, 956` | Proposer `Exécution : aic-dev (…) \| en session (raison : …)` et attendre un « go » non ambigu ; jamais par mot-clé | Un « go » par fiche | Un seul lancement par la commande de chantier ; aucune proposition par lot | Éteinte : aucun test dédié. Active : lot 3, lot 8 (aucune question entre lancement et PR) |
 | I-06 | `dev-annexe.md:93` | Plusieurs fiches : une proposition tabulaire et un « go » ; un cas D n'arrête que la fiche et ses dépendantes | Un « go » pour le tableau | Le lancement du chantier vaut pour tous ses lots | Éteinte : aucun test dédié. Active : lot 4, lot 6 (lot non livré au milieu d'une fiche) |
-| I-07 | `dev.md:118` ; `initiative-contract.md:42` | Le « go » ne vaut que pour ce run : ni fusion, ni push sur la base, ni autre run, ni périmètre plus large | Inchangé | Le lancement couvre les lots du chantier, jamais une fusion (voir I-36) | Éteinte : aucun test dédié. Active : lot 3, lot 8 |
-| I-08 | `dev.md:38, 40-42, 44-47` ; `initiative-contract.md:41` | Une précondition fausse donne `en session` : dépôt TFVC ou sans PR, fiche absente de la base ou non stricte, aucun agent, branche du lot déjà présente, non-régression non vérifiable | Le run ne démarre pas, l'humain garde la main | Conditions d'activation vérifiées au lancement : une fausse, message, code d'erreur, rien de créé | Éteinte : WC:64 pour « aucun agent disponible » seulement ; aucun test dédié pour les autres préconditions. Active : lot 3 |
+| I-07 | `dev.md:119` ; `initiative-contract.md:42` | Le « go » ne vaut que pour ce run : ni fusion, ni push sur la base, ni autre run, ni périmètre plus large | Inchangé | Le lancement couvre les lots du chantier, jamais une fusion (voir I-36) | Éteinte : aucun test dédié. Active : lot 3, lot 8 |
+| I-08 | `dev.md:39, 41-43, 45-48` ; `initiative-contract.md:41` | Une précondition fausse donne `en session` : dépôt TFVC ou sans PR, fiche absente de la base ou non stricte, aucun agent, branche du lot déjà présente, non-régression non vérifiable | Le run ne démarre pas, l'humain garde la main | Conditions d'activation vérifiées au lancement : une fausse, message, code d'erreur, rien de créé | Éteinte : WC:64 pour « aucun agent disponible » seulement ; aucun test dédié pour les autres préconditions. Active : lot 3 |
 | I-09 | `dev-plan.md:5, 104-105` ; `.claude/skills/aic-dev-plan/SKILL.md:3` | Plan seul : aucun commit, aucun lancement implicite | Inchangé | `aic-dev-plan` crée plan, fichiers de lot, branche et PR de suivi ; le lancement reste la commande du lot 3 | Éteinte : aucun test dédié. Active : lot 4 |
 | I-10 | `subagent-contract.md:215-216` | Le coordinateur garde l'ordre des lots, les causes communes et le « go » | Formulation ambiguë : on ne sait pas si le « go » est humain | Le coordinateur du chantier ordonne les lots sans « go » | Éteinte : aucun test dédié. Active : lot 4, lot 6 |
 
@@ -166,17 +171,17 @@ seconde personne retrouve les mêmes candidats avec les commandes, et vérifie l
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
 | I-11 | `AGENTS.md:11` ; `.ai/reminder.md:6` ; `.ai/index.md:22` ; `quality-gate.md:6` | « Prêt à livrer », seul état qui autorise commit, PR ou `feature-done`, après accord humain | Inchangé | Accord non demandé pour les branches et PR du chantier ; `feature-done` reste hors chaîne | Éteinte : TCS:50, TCS:93. Active : lot 6 (TCS doublé) |
-| I-12 | `ship:18, 43-44, 51-52, 55` ; `.claude/skills/aic-ship/SKILL.md:3` | Proposer le message de commit et attendre une confirmation explicite avant commit et push | Inchangé ; dans `aic-dev`, l'étape est satisfaite par le « go » (`dev.md:104`) | Satisfaite par le lancement du chantier | Éteinte : aucun test dédié (WC:124-128 lit d'autres phrases de `ship`). Active : lot 6 |
+| I-12 | `ship:18, 43-44, 51-52, 55` ; `.claude/skills/aic-ship/SKILL.md:3` | Proposer le message de commit et attendre une confirmation explicite avant commit et push | Inchangé ; dans `aic-dev`, l'étape est satisfaite par le « go » (`dev.md:105`) | Satisfaite par le lancement du chantier | Éteinte : aucun test dédié (WC:124-128 lit d'autres phrases de `ship`). Active : lot 6 |
 | I-13 | `initiative-contract.md:45, 47-49` | Confirmation explicite avant commit et push (publication, release et fusion : voir I-36) | Inchangé, sauf le « go » d'`aic-dev` | Sans objet pour les branches du chantier | Éteinte : aucun test dédié. Active : lot 6 |
-| I-14 | `dev.md:32, 107, 126` ; `.ai/scripts/aic.sh:941` | Sans commande d'ouverture de PR, ou si elle échoue, branche poussée et ouverture laissée à l'humain | Inchangé | Commande capable d'ouvrir une PR en brouillon exigée au lancement ; un échec d'ouverture en cours de chantier est un blocage, comme « commit ou push refusé » (à fixer au lot 3) | Éteinte : aucun test dédié. Active : lot 3 |
+| I-14 | `dev.md:32, 108, 127` ; `.ai/scripts/aic.sh:943` | Sans commande d'ouverture de PR, ou si elle échoue, branche poussée et ouverture laissée à l'humain | Inchangé | Commande capable d'ouvrir une PR en brouillon exigée au lancement ; un échec d'ouverture en cours de chantier est un blocage, comme « commit ou push refusé » (confirmé au lot 3) | Éteinte : aucun test dédié. Active : `test-dev-launch.sh` [7/9] pour la commande et `delivery.pr_draft` exigées au lancement (lot 3) ; lot 6 pour le blocage en cours de chantier |
 
 ### F4 — Passage de relais entre périmètres : remplacé par l'ordre des lots
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-15 | `AGENTS.md:8` ; `.ai/index.md:19` ; `.ai/reminder.md:4` ; `.ai/rules/workflow.md:5-17` ; `.ai/context-ignore.md:21` ; `GLOSSARY.md:58-64` ; `.ai/scripts/aic.sh:380` ; `mcp-policy.md:48` ; `.ai/rules/utility-reuse.md:26` ; `document-feature.md:217, 285` ; `aic-document-feature/SKILL.md:3` ; `aic-pilot/workflow.md:110, 130, 141` ; `aic/workflow.md:34, 49` ; `dev-plan.md:56, 68, 109` ; `initiative-contract.md:22, 51` ; `subagent-contract.md:274-279` ; `feature-handoff.md:7, 22, 44, 54-59` | Un périmètre par tour ; changer de périmètre exige un bloc HANDOFF puis la confirmation de l'humain | Inchangé | Périmètre annoncé par la fiche : lot dans l'ordre du plan, ou lot complémentaire ; périmètre non annoncé : blocage | Éteinte : aucun test dédié. Active : lot 4 (au moins un lot par périmètre annoncé), lot 6, lot 8 (aucune question de passage de relais) |
-| I-16 | `dev.md:71, 121` | En `aic-dev`, un besoin dans un autre périmètre est un cas D | Cas D | Classement : signalement, lot complémentaire ou blocage | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
-| I-17 | Gabarit seul : `template/.ai/rules/handoff.md.jinja:25` ; `template/.ai/rules/stack-fullstack-dotnet-react.md.jinja:64, 71` | HANDOFF avant de poursuivre ; un HANDOFF incomplet bloque la reprise ; « si le contrat n'est pas écrit, demander au back avant d'implémenter » | Inchangé | Ces règles sont lues par `aic-dev` (`dev.md:71`) : même sort que I-15 et I-16 | Éteinte : aucun test dédié. Active : lot 6 |
+| I-15 | `AGENTS.md:8` ; `.ai/index.md:19` ; `.ai/reminder.md:4` ; `.ai/rules/workflow.md:5-17` ; `.ai/context-ignore.md:21` ; `GLOSSARY.md:58-64` ; `.ai/scripts/aic.sh:382` ; `mcp-policy.md:48` ; `.ai/rules/utility-reuse.md:26` ; `document-feature.md:217, 285` ; `aic-document-feature/SKILL.md:3` ; `aic-pilot/workflow.md:110, 130, 141` ; `aic/workflow.md:34, 49` ; `dev-plan.md:56, 68, 109` ; `initiative-contract.md:22, 51` ; `subagent-contract.md:274-279` ; `feature-handoff.md:7, 22, 44, 54-59` | Un périmètre par tour ; changer de périmètre exige un bloc HANDOFF puis la confirmation de l'humain | Inchangé | Périmètre annoncé par la fiche : lot dans l'ordre du plan, ou lot complémentaire ; périmètre non annoncé : blocage | Éteinte : aucun test dédié. Active : lot 4 (au moins un lot par périmètre annoncé), lot 6, lot 8 (aucune question de passage de relais) |
+| I-16 | `dev.md:72, 122` | En `aic-dev`, un besoin dans un autre périmètre est un cas D | Cas D | Classement : signalement, lot complémentaire ou blocage | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
+| I-17 | Gabarit seul : `template/.ai/rules/handoff.md.jinja:25` ; `template/.ai/rules/stack-fullstack-dotnet-react.md.jinja:64, 71` | HANDOFF avant de poursuivre ; un HANDOFF incomplet bloque la reprise ; « si le contrat n'est pas écrit, demander au back avant d'implémenter » | Inchangé | Ces règles sont lues par `aic-dev` (`dev.md:72`) : même sort que I-15 et I-16 | Éteinte : aucun test dédié. Active : lot 6 |
 
 ### F5 — Destruction, réécriture d'historique, migration : libre dans l'espace du lot
 
@@ -190,41 +195,41 @@ La colonne « Option active » cite la ligne du contrat « Classement des situat
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-19 | `dev-annexe.md:76-89` ; `dev.md:3, 5, 111, 113, 121, 126` | Liste fermée des cas D ; arrêt sans commit, push ni PR, `decision-requise.md`, une question, attente ; aucun délai ne tranche | Inchangé | Remplacé par le classement ; décisions écrites dans le fichier de lot | Éteinte : WC:41 (renvoi vers l'annexe), WC:105 (mention « Liste fermée ») et WC:112 (destination tracée) ; aucun test dédié pour l'arrêt lui-même (rien de commité, une question, attente). Active : lot 6 |
-| I-20 | `dev.md:45` | Aucun cas D connu avant de démarrer | Le run ne démarre pas | Classement appliqué dès le départ | Éteinte : aucun test dédié. Active : lot 6 |
-| I-21 | `dev.md:78` ; `dev-annexe.md:80` ; `initiative-contract.md:23` | Changement cassant, migration, sécurité, accès, compatibilité arrière | Cas D | Changement cassant ou compatibilité arrière : choix. Migration de données, sécurité ou accès : choix si la fiche le prévoit (migration écrite et testée, jamais exécutée sur une base partagée), blocage sinon | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
-| I-22 | `dev.md:78` ; `dev-annexe.md:81` ; `initiative-contract.md:24, 52` | Contrat partagé ou public hors fiche ; choix produit sans option dominante | Cas D | Choix : le mieux noté, option écartée inscrite | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
+| I-19 | `dev-annexe.md:76-89` ; `dev.md:3, 5, 112, 114, 122, 127` | Liste fermée des cas D ; arrêt sans commit, push ni PR, `decision-requise.md`, une question, attente ; aucun délai ne tranche | Inchangé | Remplacé par le classement ; décisions écrites dans le fichier de lot | Éteinte : WC:41 (renvoi vers l'annexe), WC:105 (mention « Liste fermée ») et WC:112 (destination tracée) ; aucun test dédié pour l'arrêt lui-même (rien de commité, une question, attente). Active : lot 6 |
+| I-20 | `dev.md:46` | Aucun cas D connu avant de démarrer | Le run ne démarre pas | Classement appliqué dès le départ | Éteinte : aucun test dédié. Active : lot 6 |
+| I-21 | `dev.md:79` ; `dev-annexe.md:80` ; `initiative-contract.md:23` | Changement cassant, migration, sécurité, accès, compatibilité arrière | Cas D | Changement cassant ou compatibilité arrière : choix. Migration de données, sécurité ou accès : choix si la fiche le prévoit (migration écrite et testée, jamais exécutée sur une base partagée), blocage sinon | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
+| I-22 | `dev.md:79` ; `dev-annexe.md:81` ; `initiative-contract.md:24, 52` | Contrat partagé ou public hors fiche ; choix produit sans option dominante | Cas D | Choix : le mieux noté, option écartée inscrite | Éteinte : aucun test dédié (WC:105 ne vérifie que la mention « Liste fermée »). Active : lot 6 |
 | I-23 | `dev-annexe.md:83` | Dépendance ou paquet non prévu | Cas D | Choix | Éteinte : WC:57. Active : lot 6 |
-| I-24 | `dev.md:71` ; `dev-plan.md:78, 82, 98-100, 106` ; `application-review.md:101-103` ; `initiative-contract.md:18, 20, 26, 28-31, 65-67` ; `subagent-contract.md:161-162` ; `dev-annexe.md:62, 66` ; `QUALITY_GATE.md:11-23` | Règle générale : invariant contredit, inconnue qui change le périmètre ou la sortie, décision humaine indispensable, règle protectrice contredite, accès manquant ; « une preuve ne remplace jamais une décision humaine » ; colonne « Décision humaine » de la gate | Une question, puis attente | Choix écrit en six lignes quand une ligne du classement le permet, sinon blocage | Éteinte : aucun test dédié. Active : lot 6, lot 8 (une décision en six lignes) |
+| I-24 | `dev.md:72` ; `dev-plan.md:78, 82, 98-100, 106` ; `application-review.md:101-103` ; `initiative-contract.md:18, 20, 26, 28-31, 65-67` ; `subagent-contract.md:161-162` ; `dev-annexe.md:62, 66` ; `QUALITY_GATE.md:11-23` | Règle générale : invariant contredit, inconnue qui change le périmètre ou la sortie, décision humaine indispensable, règle protectrice contredite, accès manquant ; « une preuve ne remplace jamais une décision humaine » ; colonne « Décision humaine » de la gate | Une question, puis attente | Choix écrit en six lignes quand une ligne du classement le permet, sinon blocage | Éteinte : aucun test dédié. Active : lot 6, lot 8 (une décision en six lignes) |
 | I-25 | `AGENTS.md:22-23` ; `.claude/output-styles/aic-restitution.md:14-15` ; `response-style.md:17-18, 73-74, 86-90, 94-99, 124-130, 165-168, 309` ; `.ai/agent/posture.md:31` | Une question à la fois, puis attendre ; « go » sur le modèle conseillé ; demander un fait introuvable ; l'annonce ne vaut pas autorisation | Inchangé | Pendant le cadrage : inchangé (F1). Entre lancement et PR : aucune question, la règle I-24 s'applique ; le modèle vient de la configuration (`debate.review_<niveau>`) | Éteinte : aucun test dédié ; `check-shims.sh` vérifie seulement que les copies du condensé restent identiques à `response-style.md`, pas que la phrase existe. Active : lot 8 |
-| I-26 | `dev.md:47, 83` ; `dev-annexe.md:82-83` ; `ship:40` ; `quality-gate.md:60-61` ; `QUALITY_GATE.md:43` | Non-régression non vérifiable (`skipped`, `regression` ou `inconclusive` non levé) ; `base-non-creee` dit une fois, sans relance | Cas D ou NO-GO | Blocage (« tests impossibles à lancer ou non concluants ») | Éteinte : aucun test dédié pour la consigne. Active : lot 6 |
+| I-26 | `dev.md:48, 84` ; `dev-annexe.md:82-83` ; `ship:40` ; `quality-gate.md:60-61` ; `QUALITY_GATE.md:43` | Non-régression non vérifiable (`skipped`, `regression` ou `inconclusive` non levé) ; `base-non-creee` dit une fois, sans relance | Cas D ou NO-GO | Blocage (« tests impossibles à lancer ou non concluants ») | Éteinte : aucun test dédié pour la consigne. Active : lot 6 |
 | I-27 | `dev-annexe.md:22, 29, 84` | Secret possible, scan impossible, diff de plus de 120 000 octets ; un faux positif exige une décision humaine à la reprise | Cas D | Blocage | Éteinte : aucun test dédié. Active : lot 6 |
-| I-28 | `dev.md:88, 90-92` ; `dev-annexe.md:85` ; `application-review.md:127-132, 142-152, 173` ; `ship:34` ; `.claude/skills/aic-review/workflow.md:39-42` | Niveau de revue incalculable, modèle de revue absent, repli de la revue adverse, dépôt modifié ou état inconnu après la revue, delta changé pendant la revue | Cas D, ou signalement à l'utilisateur | Blocage (« revue impossible ou preuve non fiable ») | Éteinte : WC:75-76 pour le repli sans modèle par défaut seulement ; aucun test dédié pour les autres causes. Active : lot 6 |
-| I-29 | `dev.md:44, 119` ; `dev-annexe.md:9, 52, 86` ; `.ai/scripts/aic.sh:967` | Aucun agent disponible | Cas D avec remédiation | Blocage ; chantier terminé si aucun lot ne peut partir | Éteinte : WC:64. Active : lot 6 |
-| I-30 | `dev.md:105` ; `dev-annexe.md:86` | Base avancée qui recoupe le delta ; commit ou push refusé | Cas D sans contournement | Blocage | Éteinte : aucun test dédié. Active : lot 6 |
-| I-31 | `dev.md:46` ; `dev-annexe.md:95-101` | Reprise : `HEAD` égal à la base et réponse humaine exigées | Sans réponse, arrêt | Relance d'un lot bloqué : reprise du dossier de travail s'il existe, sinon départ de zéro | Éteinte : aucun test dédié. Active : lot 6 (relance avec et sans dossier) |
+| I-28 | `dev.md:89, 91-93` ; `dev-annexe.md:85` ; `application-review.md:127-132, 142-152, 173` ; `ship:34` ; `.claude/skills/aic-review/workflow.md:39-42` | Niveau de revue incalculable, modèle de revue absent, repli de la revue adverse, dépôt modifié ou état inconnu après la revue, delta changé pendant la revue | Cas D, ou signalement à l'utilisateur | Blocage (« revue impossible ou preuve non fiable ») | Éteinte : WC:75-76 pour le repli sans modèle par défaut seulement ; aucun test dédié pour les autres causes. Active : lot 6 |
+| I-29 | `dev.md:45, 120` ; `dev-annexe.md:9, 52, 86` ; `.ai/scripts/aic.sh:969` | Aucun agent disponible | Cas D avec remédiation | Blocage ; chantier terminé si aucun lot ne peut partir | Éteinte : WC:64. Active : lot 6 |
+| I-30 | `dev.md:106` ; `dev-annexe.md:86` | Base avancée qui recoupe le delta ; commit ou push refusé | Cas D sans contournement | Blocage | Éteinte : aucun test dédié. Active : lot 6 |
+| I-31 | `dev.md:47` ; `dev-annexe.md:95-101` | Reprise : `HEAD` égal à la base et réponse humaine exigées | Sans réponse, arrêt | Relance d'un lot bloqué : reprise du dossier de travail s'il existe, sinon départ de zéro | Éteinte : aucun test dédié. Active : lot 6 (relance avec et sans dossier) |
 
 ### F7 — Une seule ronde de correction : rondes sans plafond
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-32 | `dev.md:92, 97, 120` ; `dev-annexe.md:64, 66, 68, 72, 74` ; `subagent-contract.md:211, 235-248` ; `application-review.md:164-169` ; `.claude/skills/aic-review/workflow.md:32-33` ; `.ai/scripts/adverse-review.sh:64` | Une revue, au plus une ronde de correction ; un second `blocked` rend la main à l'humain | Inchangé | Rondes sans plafond ; sortie sur revue favorable, blocage, ou deux rondes sans baisse des défauts | Éteinte : WC:58 (« seconde correction »). Active : lot 5 (trois sorties, boucle de huit rondes) |
-| I-33 | `dev.md:84, 104` ; `quality-gate.md:17, 112` ; `ship:42` | Gate rouge corrigée une fois ; `NO-GO` corrigé une fois ; gate en lecture seule qui rend la main avec l'action à faire | Second échec : cas D | Chaque correction entre dans la boucle de rondes | Éteinte : WC:58 (« seconde correction »). Active : lot 5 |
+| I-32 | `dev.md:93, 98, 121` ; `dev-annexe.md:64, 66, 68, 72, 74` ; `subagent-contract.md:211, 235-248` ; `application-review.md:164-169` ; `.claude/skills/aic-review/workflow.md:32-33` ; `.ai/scripts/adverse-review.sh:64` | Une revue, au plus une ronde de correction ; un second `blocked` rend la main à l'humain | Inchangé | Rondes sans plafond ; sortie sur revue favorable, blocage, ou deux rondes sans baisse des défauts | Éteinte : WC:58 (« seconde correction »). Active : lot 5 (trois sorties, boucle de huit rondes) |
+| I-33 | `dev.md:85, 105` ; `quality-gate.md:17, 112` ; `ship:42` | Gate rouge corrigée une fois ; `NO-GO` corrigé une fois ; gate en lecture seule qui rend la main avec l'action à faire | Second échec : cas D | Chaque correction entre dans la boucle de rondes | Éteinte : WC:58 (« seconde correction »). Active : lot 5 |
 
 ### F8 — Débat sans accord automatique : hors de l'outil, ou blocage
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-34 | `dev.md:97` ; `dev-annexe.md:50-58, 72, 82` ; `subagent-contract.md:243-245` | Issue de débat autre que `consensus_auto` (plafond atteint, juge qui renvoie deux fois, `human_required`, `blocked`, `pending_rebase`, verdict contradictoire) | Cas D | Choix ou correction hors de l'outil, nouveau débat qui cite l'ancien, une ronde consommée | Éteinte : DL pour le renvoi du juge seulement (issues `in_progress` et `awaiting_judge`) ; aucun test dédié pour les autres issues. Active : lot 6 (débat sans accord) |
+| I-34 | `dev.md:98` ; `dev-annexe.md:50-58, 72, 82` ; `subagent-contract.md:243-245` | Issue de débat autre que `consensus_auto` (plafond atteint, juge qui renvoie deux fois, `human_required`, `blocked`, `pending_rebase`, verdict contradictoire) | Cas D | Choix ou correction hors de l'outil, nouveau débat qui cite l'ancien, une ronde consommée | Éteinte : DL pour le renvoi du juge seulement (issues `in_progress` et `awaiting_judge`) ; aucun test dédié pour les autres issues. Active : lot 6 (débat sans accord) |
 | I-35 | `dev-annexe.md:33, 72` | Échec technique du débat (création, `add-context`, `--max-iterations`) | Cas D `error`, sans contournement | Blocage, aucune réponse dans l'outil | Éteinte : aucun test dédié (DL n'exerce ni la création de la discussion ni `add-context`). Active : lot 6 (débat en échec technique) |
 
 ### F9 — Fusion, push sur la base, publication : toujours interdits
 
 | n | Emplacements (rendu) | Consigne | Option éteinte | Option active | Contrôle |
 |---|---|---|---|---|---|
-| I-36 | `dev.md:5, 109, 117` ; `dev-annexe.md:87` ; `initiative-contract.md:42, 49` ; `.claude/skills/aic-dev/SKILL.md:3` | Jamais de fusion, d'achèvement automatique, de push sur la base, de `--force` ni de `--no-verify` ; la fusion reste humaine | Inchangé | Inchangé | Éteinte : aucun test dédié. Active : lot 8 (aucune fusion, PR de suivi listant les actions de l'opérateur) |
+| I-36 | `dev.md:5, 110, 118` ; `dev-annexe.md:87` ; `initiative-contract.md:42, 49` ; `.claude/skills/aic-dev/SKILL.md:3` | Jamais de fusion, d'achèvement automatique, de push sur la base, de `--force` ni de `--no-verify` ; la fusion reste humaine | Inchangé | Inchangé | Éteinte : aucun test dédié. Active : lot 8 (aucune fusion, PR de suivi listant les actions de l'opérateur) |
 | I-37 | `QUALITY_GATE.md:54` | Case du registre des risques cochée : confirmation de l'utilisateur avant fusion | Inchangé | Inchangé ; la décision figure dans les actions de l'opérateur | Éteinte : aucun test dédié. Active : lot 7 |
-| I-38 | `dev.md:103, 106` ; `subagent-contract.md:232-234` | Réserves « À vérifier avant merge » et fiches co-propriétaires « à confirmer » transmises à l'humain dans la PR | Inchangé, sans attente | Reprises dans le compte rendu de chantier | Éteinte : WC:119-128 pour les fiches co-propriétaires seulement ; aucun test dédié pour les réserves « À vérifier avant merge ». Active : lot 7 |
+| I-38 | `dev.md:104, 107` ; `subagent-contract.md:232-234` | Réserves « À vérifier avant merge » et fiches co-propriétaires « à confirmer » transmises à l'humain dans la PR | Inchangé, sans attente | Reprises dans le compte rendu de chantier | Éteinte : WC:119-128 pour les fiches co-propriétaires seulement ; aucun test dédié pour les réserves « À vérifier avant merge ». Active : lot 7 |
 | I-39 | `.ai/scripts/aic-release.sh:5-12, 194, 203, 235` (pas de gabarit, outil propre à ce dépôt) | Choix de version et push du tag laissés à l'humain | Inchangé | Inchangé : publication interdite à la chaîne | Éteinte : aucun test dédié. Active : sans objet, la chaîne n'appelle pas cet outil |
 
 ### F10 — Contrôles par script ou hook : conservés
@@ -239,8 +244,9 @@ qui demande un accord avant de changer de session et qui, option active, n'arrê
 | I-41 | `.ai/scripts/agent-model-guard.sh:52-62` | Sous-agent lancé sans modèle explicite | Conservé ; la chaîne ne pose jamais `AIC_AGENT_MODEL_GUARD=off` | Éteinte : AMG:30. Active : lot 8 |
 | I-42 | `.ai/scripts/check-commit-features.sh:109-224` (hook avant commande et hook git `commit-msg`) | Message hors convention, `feat:` sans fiche, fraîcheur en échec | Conservé | Éteinte : CCF pour le message hors convention et le `feat:` rattaché à une fiche sans rapport seulement ; aucun test dédié pour le refus de fraîcheur. Active : lot 8 |
 | I-43 | `.ai/scripts/check-review-evidence.sh:242, 263` ; `ship:29-35, 41` ; `QUALITY_GATE.md:42` ; `feature-done.md:49` | Preuve de revue absente, périmée, bloquée ou invalide | Conservé ; seule extension : preuve « non abouti » acceptée pour une PR en brouillon, option active | Éteinte : CRE. Active : lot 5 |
-| I-44 | `quality-gate.md:25-34, 50-53` ; `dev.md:41, 77, 82, 101-102` ; `dev-annexe.md:43` ; `ship:10-23, 44` | Contrôle strict des fiches, fraîcheur, empreinte du delta, niveau de revue, périmètre du commit, boucle de débat | Conservés | Éteinte : tests de chaque script. Active : lot 8 (suite complète verte, option éteinte et allumée) |
+| I-44 | `quality-gate.md:25-34, 50-53` ; `dev.md:42, 78, 83, 102-103` ; `dev-annexe.md:43` ; `ship:10-23, 44` | Contrôle strict des fiches, fraîcheur, empreinte du delta, niveau de revue, périmètre du commit, boucle de débat | Conservés | Éteinte : tests de chaque script. Active : lot 8 (suite complète verte, option éteinte et allumée) |
 | I-50 | `.ai/scripts/pre-turn-reminder.sh:274, 282` (gabarit même ligne), branché sur l'envoi d'un message seulement (`.claude/settings.json:5, 10` ; `.codex/hooks.json:3, 8`) ; consigne dans `feature-handoff.md:68-77` | Rien : au-delà du seuil `context.session_warn_tokens` (250 000 jetons par défaut), il demande de finir la réponse par un prompt de reprise et de ne jamais changer de session sans accord | Conservé, n'arrête rien : le coordinateur reste dans sa session ; l'état du chantier vit dans les fichiers de lot, la branche et la PR de suivi, qui tiennent lieu de prompt de reprise ; le coordinateur ne lit que les fichiers de lot, jamais le détail de chaque lot ; la chaîne ne met jamais `session_warn_tokens` à 0. Hypothèse à vérifier au lot 4 : les retours de lot déclenchent le rappel | Éteinte : PRS:86-94 (alerte au franchissement du seuil, silence en dessous et au même palier). Active : lot 8 (un chantier qui franchit le seuil continue sans question) |
+| I-51 | `.ai/scripts/aic.sh:1141, 1147` (`aic.sh dev launch`, lot 3) | Lancement d'un chantier dont une condition d'activation est fausse, dont une commande d'ouverture de PR absente ou une PR en brouillon non déclarée (`delivery.pr_draft`) : code 4, condition et fiche nommées, rien de créé | Conservé ; option éteinte, la commande refuse en code 3 | Éteinte : `test-dev-launch.sh` [1/9]. Active : `test-dev-launch.sh` [2/9] à [9/9] |
 
 ### F11 — Commandes que la chaîne n'appelle pas : conservés
 
@@ -251,7 +257,7 @@ option éteinte comme allumée.
 | n | Emplacements (rendu) | Consigne | Contrôle |
 |---|---|---|---|
 | I-45 | `.claude/skills/aic/workflow.md:7, 18-19, 40-41, 50, 53-63, 71, 74-76, 83` ; `aic/SKILL.md:4`, `aic-onboard/SKILL.md:3` (côté Claude seulement) | `/aic undo` et le forçage d'une règle attendent « go » ; `/aic done` s'arrête sans preuve ; fiche ambiguë : demander ; deux skills réservés à l'humain | Éteinte : aucun test dédié (SP:39-52 vérifie seulement, sur des fichiers d'essai, que le contrôle de parité tolère la marque `disable-model-invocation` ; rien ne vérifie le « go » de `/aic undo`). Active : lot 6 (la procédure de l'option ne renvoie vers aucune de ces commandes) |
-| I-46 | `project-overlay-sync.md:3, 10, 54-58, 67-69, 71, 80, 88` ; `aic-onboard/SKILL.md:4` ; `.ai/scripts/aic.sh:1165` ; `project-guardrails.md:14-15, 29, 36-37, 44, 46, 55-57, 62, 80-83, 114, 136, 141` ; `aic-frame/workflow.md:148` | Installation du projet et garde-fous : une question à la fois, pas d'écriture sans proposition validée | Éteinte : aucun test dédié. Active : lot 6 |
+| I-46 | `project-overlay-sync.md:3, 10, 54-58, 67-69, 71, 80, 88` ; `aic-onboard/SKILL.md:4` ; `.ai/scripts/aic.sh:1402` ; `project-guardrails.md:14-15, 29, 36-37, 44, 46, 55-57, 62, 80-83, 114, 136, 141` ; `aic-frame/workflow.md:148` | Installation du projet et garde-fous : une question à la fois, pas d'écriture sans proposition validée | Éteinte : aucun test dédié. Active : lot 6 |
 | I-47 | `feature-audit.md:3, 7, 11, 43, 46, 49, 65, 68, 79, 85` ; `feature-resume.md:18-21, 35-42` ; `feature-done.md:16-17, 21, 24-30, 78, 87` ; `document-feature.md:30, 88` | Audit des fiches avec confirmation par ligne ; reprise « d'accord ? » ; clôture d'une fiche et commit laissé à l'humain ; information manquante demandée | Éteinte : aucun test dédié. Active : lot 6 |
 | I-48 | `.claude/skills/aic-diagnose/workflow.md:67-69, 77` ; `.claude/skills/aic-status/workflow.md:22-23` | Une question, puis attente | Éteinte : aucun test dédié. Active : lot 6 |
 | I-49 | Gabarit seul : `template/.github/copilot-instructions.md.jinja:8, 10` ; `template/.cursor/rules/back.mdc.jinja:41` ; `template/.cursor/rules/front.mdc.jinja:46` ; `template/.ai/rules/stack-fullstack-dotnet-react.md.jinja:74` | Règles pour Copilot et Cursor (HANDOFF, accord humain) ; demande d'exception pour un point d'entrée hors hiérarchie | Éteinte : aucun test dédié. Active : sans objet pour Copilot et Cursor, qui ne portent pas la chaîne ; la ligne `:74` relève de I-24 quand `aic-dev` lit ce profil |
@@ -272,19 +278,21 @@ Les deux arrêts sans famille ont été tranchés par Huy le 2026-11-23.
 
 ## Points à reprendre dans les lots, sans décision de Huy
 
-- **Budget de correction ambigu** (lot 5) : `dev.md:84` corrige la gate une fois, `dev.md:104`
+- **Budget de correction ambigu** (lot 5) : `dev.md:85` corrige la gate une fois, `dev.md:105`
   corrige un `NO-GO` une fois, et `dev-annexe.md:74` dit que ces corrections consomment la même
   ronde. La boucle devra compter une ronde par correction, quelle qu'en soit la cause.
 - **Exception d'`aic-ship` écrite ailleurs** (lot 6) : `ship:43, 55` et `aic-ship/SKILL.md:3`
   disent « jamais sans confirmation explicite » sans l'exception d'`aic-dev`, qui vit dans
-  `dev.md:104` et `initiative-contract.md:42, 49`.
+  `dev.md:105` et `initiative-contract.md:42, 49`.
 - **Échappatoires des hooks** (lot 8) : le message de blocage de `stop-doc-gate.sh:117` suggère lui-même
   `AIC_DOC_GATE=off`. L'invariant « aucun contrôle désactivé » doit être vérifié en recette.
 - **Hook de commit avant commande** (lot 8) : `check-commit-features.sh` sort en code 1. À vérifier :
   Claude Code ne bloque une commande que sur un code 2 ou une décision `deny`. Le blocage sûr est
   alors le hook git `commit-msg`, s'il est activé.
-- **Ouverture de PR en échec** (lot 3) : I-14 rattache cet échec au blocage « commit ou push
-  refusé » ; le lot 3 le confirme en fixant la commande.
+- **Ouverture de PR en échec** (lot 3, fait) : I-14 rattache cet échec au blocage « commit ou
+  push refusé ». Confirmé au lot 3 : le lancement exige `delivery.pr_create_cmd` et
+  `delivery.pr_draft: true` (I-51) ; un échec de la commande en cours de chantier reste un blocage,
+  câblé au lot 6.
 - **Écarts hors de cet inventaire, signalés pour mémoire** : `.ai/scripts/audit-features.sh:11`
   annonce « aucune confirmation interactive » alors que `feature-audit.md:46-49, 85` impose une
   confirmation par ligne ; `back.mdc` et `front.mdc` renvoient vers `/aic-feature-handoff`, qui
@@ -302,6 +310,10 @@ n'a aucun commit propre au 2026-11-23 (`git log` : même commit que `main`), mai
 montre 29 fichiers modifiés et indexés, dont `AGENTS.md`, `.ai/index.md`, `.ai/reminder.md`,
 `quality-gate.md`, `QUALITY_GATE.md` et leurs gabarits. Ces fichiers portent I-11, I-26, I-33,
 I-43 et I-44 : leurs numéros de ligne sont à recomparer dès que ce lot sera fusionné.
+
+Relu au lot 3 (2026-11-24) : le lot 4 de l'allègement est fusionné (`80d03ea`, fusion `9d3c31c`,
+recalé au lot 2) ; `git log` sur sa fiche et son worklog ne montre rien depuis. Aucun conflit de
+consigne.
 
 ## Annexe — candidats écartés
 
@@ -328,14 +340,14 @@ Raisons et emplacements, pour vérifier le tri.
   `adverse-review.sh:382, 440-441, 479` ; `review-level.sh:4` ; `.ai/native-context-support.tsv:3-4` ;
   `check-agent-native-context.sh:6-112` ; `check-shims.sh:108-324` ;
   `evidence-discipline.md:14, 15, 86` ; `aic-review/workflow.md:38, 49, 54, 61` ;
-  `aic.sh:273, 304, 333, 361, 521, 532, 543, 706, 737` ; `check-release-coherence.sh:40`.
+  `aic.sh:275, 306, 335, 363, 523, 534, 545, 708, 739` ; `check-release-coherence.sh:40`.
 - **Vocabulaire HANDOFF ou format de bloc, sans attente propre** :
   `aic-pilot/workflow.md:19, 48, 50, 128` ; `aic-diagnose/workflow.md:47` ;
   `document-feature.md:14, 28, 39, 49, 199-204, 253, 260, 275` ;
   `feature-handoff.md:1, 3, 24-27, 45-46, 63-66` ; `feature-update.md:7` ;
   `dev-plan.md:54, 59` ; `document-feature.md:261` ; `QUALITY_GATE.md:118` ;
   `check-dogfood-drift.sh:174, 179` ; `check-runtime-template-mirror.sh:8` ; `.ai/index.md:6` ;
-  `README_AI_CONTEXT.md:5` ; `.ai/guardrails.md:18, 28` ; `aic.sh:1186`.
+  `README_AI_CONTEXT.md:5` ; `.ai/guardrails.md:18, 28` ; `aic.sh:1423`.
 - **Redirection ou règle de preuve, sans attente humaine** : `feature-update.md:11-23, 89-90` ;
   `document-feature.md:284` ; `.ai/rules/utility-reuse.md:104` ; `feature-done.md:82-86` ;
   `aic/workflow.md:17` ; `feature-new.md:88` ; `response-style.md:250`.
@@ -344,14 +356,15 @@ Raisons et emplacements, pour vérifier le tri.
   est dans le skill, I-45) ; `audit-features.sh:11` ; `features-for-path.sh:49-51` ;
   `migrate-all.sh:125, 166` (message d'étape restante, sans blocage) ; `subagent-contract.md:192`
   (coût du cache après une longue attente).
-- **Autonomie ou action permise, aucun arrêt** : `initiative-contract.md:5-15` ; `dev.md:67, 93, 108` ; `dev-plan.md:50, 79-80` ; `subagent-contract.md:11-18, 116-128, 166-174`.
+- **Autonomie ou action permise, aucun arrêt** : `initiative-contract.md:5-15` ; `dev.md:68, 94, 109` ; `dev-plan.md:50, 79-80` ; `subagent-contract.md:11-18, 116-128, 166-174`.
 - **Annonce à l'utilisateur sans attente** : `subagent-contract.md:63-83, 150-153` ;
+  `aic.sh:1073-1074` (annonce du mode sans validation humaine au lancement d'un chantier, lot 3) ;
   `initiative-contract.md:59-64` ;
   `project-guardrails.md:38, 129` (exemples).
 - **Option d'outil facultative** : `subagent-contract.md:260-263` ; `application-review.md:178`.
 - **Accusé de réception, sans attente** : `feature-update.md:72` (« progress sauvé »).
 - **Définition, rôle ou historique** : `initiative-contract.md:3` ;
-  `dev.md:1-2, 4, 6-8, 15-31, 33-34, 49-59, 63, 124` ;
+  `dev.md:1-2, 4, 6-8, 15-31, 34-35, 50-60, 64, 125` ;
   `dev-annexe.md:1-7, 11-21, 23-27, 103-193` (table de conservation) ; `dev-plan.md:1-3, 13-47, 84-96` ;
   `quality-gate.md:1-4, 19, 66-86, 89-108, 115-117` ; `application-review.md:1-19, 24-60, 71-99, 180-197` ;
   `subagent-contract.md:1-7, 20-146` ; `initiative-contract.md:73-83` (diagnostic proactif, qui peut

@@ -553,3 +553,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — `aic.sh dev` affiche l'option de chantier autonome (surface traversée)
 
 - `.ai/scripts/aic.sh` et son gabarit : nouvelle ligne d'état `AI_CONTEXT_DEV_UNATTENDED` dans la sortie de la route `dev` (fonction `_dev_unattended_label`). Aucune route ajoutée ni retirée, aide inchangée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 2) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — `aic.sh dev launch` : lancement d'un chantier autonome (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : sous-commande `dev launch` de la route `dev` (fonctions `_dev_launch_usage`, `run_dev_launch`) et deux lignes d'aide sous `dev`. Aucune route ajoutée ni retirée (`test-surface-manifest.sh` inchangé) ; `aic.sh dev` sans argument ne change pas. `README_AI_CONTEXT.md` et son gabarit citent la sous-commande. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 3) ; cette fiche n'évolue pas.

@@ -31,6 +31,7 @@ touches:
   - .docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md
   - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
   - tests/unit/test-dev-unattended.sh
+  - tests/unit/test-dev-launch.sh
 touches_shared:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -66,6 +67,8 @@ touches_shared:
   - tests/unit/test-surface-manifest.sh
   - tests/unit/test-check-skills-parity.sh
   - docs/variables.md
+  - README_AI_CONTEXT.md
+  - template/README_AI_CONTEXT.md.jinja
   - CHANGELOG.md
   - MIGRATION.md
 product: {}
@@ -83,10 +86,10 @@ doc:
     observability: true
 progress:
   phase: implement
-  step: "Lot 2 : AI_CONTEXT_DEV_UNATTENDED lue seule dans l'environnement, seule la valeur 1 allume l'option, état affiché par aic.sh dev ; aucun arrêt levé ; inventaire recalé (rapprochement 516 candidats, aucun non couvert)"
+  step: "Lot 3 : aic.sh dev launch, avec un nom court et les fiches du chantier, annonce le mode, l'identifiant et la branche de suivi, vérifie toutes les conditions d'activation sans rien créer (codes 0, 2, 3, 4) ; clé delivery.pr_draft ; inventaire recalé (520 candidats, aucun non couvert, I-51 ajouté)"
   blockers: []
-  resume_hint: "Lots 1 et 2 terminés (lot 2 livré si sa fusion feat/chantier-autonome-activation est sur main). Prochaine action : lot 3, lancement d'un chantier (décisions 14 et 17). Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. La ligne d'état de aic.sh dev dit « aucun arrêt n'est encore levé » : la modifier dès qu'un lot donne un effet à l'option."
-  updated: 2026-11-23
+  resume_hint: "Lots 1 à 3 terminés (lot 3 livré si sa fusion feat/chantier-autonome-lancement est sur main). Prochaine action : lot 4, planification (décisions 9, 10, 12, 17, 18, 20, 23) : aic-dev-plan appelle d'abord aic.sh dev launch, puis crée le dossier batches, les fichiers de lot, la branche de suivi et sa PR en brouillon (pr_create_cmd avec AIC_PR_DRAFT=1). Fixer la forme de l'annonce des périmètres secondaires (décision 10) et l'ajouter aux conditions de dev launch, qui ne vérifie pour l'instant que contrôle strict, phase et présence sur la base. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. La ligne d'état de aic.sh dev dit « aucun arrêt n'est encore levé » : la modifier dès qu'un lot lève un arrêt de la chaîne."
+  updated: 2026-11-24
 schema_version: 1
 ---
 
@@ -256,6 +259,27 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   Une seule fausse : message qui nomme la condition et la fiche, code d'erreur, rien de créé.
 - La commande d'ouverture de PR du projet doit savoir ouvrir une PR en brouillon ; c'est une
   condition d'activation (décision 27).
+- **Réalisé le 2026-11-24.** Commande
+  `bash .ai/scripts/aic.sh dev launch <nom-court> <scope/id>... [--base=<branche>]`,
+  sous-commande de `dev` (fonction `run_dev_launch` dans `aic.sh` et son gabarit). Option allumée, elle affiche d'abord le mode sans validation humaine, l'identifiant
+  `<AAAA-MM-JJ>-<nom-court>` et la branche `aic/batch-<identifiant>`, puis une ligne par
+  condition : dépôt git, branche d'intégration connue localement, non-régression vérifiable, agent
+  disponible (sonde réelle au niveau `standard`), `delivery.pr_create_cmd` déclarée,
+  `delivery.pr_draft: true`, chaque fiche présente sur la branche d'intégration en phase `spec` ou
+  `implement` et au contrôle strict vert, nom court libre. Codes : 0 conditions réunies, 2 usage
+  invalide, 3 option éteinte, 4 condition non réunie. La commande ne crée rien, même quand tout
+  est réuni : le lot 4 crée le dossier, la branche de suivi et la PR. Tests :
+  `tests/unit/test-dev-launch.sh`.
+- **PR en brouillon (décision 27).** Contrat retenu : la clé `delivery.pr_draft: true` déclare que
+  `delivery.pr_create_cmd` ouvre la PR en brouillon quand la variable `AIC_PR_DRAFT=1` lui est
+  passée. La commande n'est jamais lue ni lancée au lancement. ai_context lui-même déclare une
+  commande d'ouverture de PR (`.ai/project/config.yml`), mais pas de brouillon : son lancement est
+  refusé sur cette condition.
+- **Réutilisation (`.ai/rules/utility-reuse.md`).** Réutilisés tels quels : `_dev_unattended_label`
+  (seule lecture de la variable), `project_config_scalar`, `feature_frontmatter_scalar`,
+  `vcs_provider`, `check-baseline-regression.sh --plan`, `aic-dev-probe.sh`,
+  `check-feature-docs.sh --strict`. Rien n'est extrait vers `_lib.sh` : `aic.sh` reste le seul
+  lecteur de la variable.
 
 #### Lot 4 — Planification (décisions 9, 10, 12, 17, 18, 20, 23)
 
@@ -568,3 +592,7 @@ de chantier »).
 - 2026-11-23 : lot 2 (activation) réalisé : variable lue seule dans l'environnement, valeur `1`
   seule, état affiché par `aic.sh dev`, test dédié. Numéros de ligne de l'inventaire recalés sur
   `24824ca` (lot 4 de l'allègement et `aic.sh`), sans changement de sort.
+- 2026-11-24 : lot 3 (lancement) réalisé : `aic.sh dev launch`, clé `delivery.pr_draft`, test
+  dédié. Inventaire recalé sur `75054af` ; I-51 (refus du lancement) ajouté aux contrôles par
+  script, l'annonce du mode écartée comme annonce sans attente ; échec d'ouverture de PR en cours
+  de chantier confirmé comme blocage (I-14).
