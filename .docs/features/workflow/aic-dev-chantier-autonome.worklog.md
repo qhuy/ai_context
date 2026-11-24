@@ -820,3 +820,33 @@ caractères seulement).
   `review/2026-11-24-32ea78e9.md` (lot 6), hors périmètre sur décision de la coordination ; (3) sans
   `delivery.pr_update_cmd`, la PR de suivi ne sort pas seule du brouillon (action de l'opérateur, inscrite dans le
   compte rendu) ; à revoir avec Huy au lot 8.
+
+## 2026-11-24 — lot 8 (recette)
+
+- Partie de `main` = `de75d6b` (fusion du lot 7). Allègement relu (décision 3) : phase `review`, lots 1 à 4b
+  livrés, rien de nouveau depuis le lot 7 ; aucun conflit de consigne.
+- `rapprocher.py` relancé : 13 lignes non couvertes, toutes décalées par `4006b49` (règle de mise en forme du
+  contrat de restitution, fusionnée après le recalage du lot 7) dans `AGENTS.md`, `response-style.md` et
+  `aic-restitution.md` ; citations de I-25 et de l'annexe recalées. Après la nouvelle consigne de
+  `dev-chantier.md` (+2 lignes), deux citations recalées. Résultat : 552/278/35/0/239, aucun non couvert ;
+  gabarit 577.
+- Dépôt d'essai rendu par `copier copy --vcs-ref=HEAD` depuis `main` (sinon Copier prend la dernière étiquette,
+  `v1.19.0`, sans le lot 7). La variable `AI_CONTEXT_DEBATE_COCKPIT` de la session prime sur la configuration du
+  dépôt d'essai : la première planification a sondé le vrai Codex (refusé, modèle fictif) ; variable retirée
+  ensuite, faux outil de débat seul.
+- Scénarios, contrôles de l'inventaire, lots 2 à 7, lecteur naïf : `aic-dev-chantier-autonome/recette-lot8.md`.
+- Défauts bornés corrigés : consigne d'écriture des états par le coordinateur (`dev-chantier.md`, « Fin d'un
+  lot ») ; jointure des puces du compte rendu (`dev-batch.sh`, `addsec`). Tests ajoutés ; la copie faussée
+  (ancien `dev-batch.sh`) fait échouer les deux nouvelles vérifications de `test-dev-report.sh`.
+- Suite complète option allumée : 110 sur 110 (I-44).
+- Observations laissées à Huy, sans changement : adresse de la PR de suivi absente du compte rendu ; base d'une
+  PR de lot parti de la branche d'un autre lot non fixée (`dev.md:109`) ; reprise du lot non livré avant la
+  fusion de la PR de suivi non dite ; alerte de taille de contexte qui demande un prompt de reprise même option
+  allumée (I-50 maintenu, comportement d'un vrai agent non observé) ; blocage sûr du commit = hook git
+  `commit-msg`, actif seulement si `core.hooksPath` est posé.
+- Relecture Codex (`gpt-6-astra`, `high`, `--previous` 4218ebec, delta `sha256:52cdb856…`) : **go avec réserves**,
+  intégrité intacte, aucun nouveau constat bloquant ; P1 à P26 levés sauf P20 (espaces finaux de
+  `review/2026-11-24-32ea78e9.md`, preuve du lot 6, hors du delta, laissé tel quel comme au lot 7). Codex n'a pas
+  pu rejouer les tests à dépôts temporaires (environnement en lecture seule) : ils sont rejoués ici
+  (`test-dev-report.sh`, `test-aic-dev-workflow-contract.sh` verts, suite `BASELINE: ok reason=suite-verte`).
+  Preuve : `review/2026-11-24-52cdb856.md`. Aucune ronde de correction.

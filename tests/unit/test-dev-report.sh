@@ -114,7 +114,7 @@ mk_chantier() {
   lot "$d" 05 core delivered to-review https://example.invalid/pr/5 "" "requested_by: $slug-04\n" \
     "$DONE_BODY\n## Besoin\n\nUn point d'entrée commun pour l'export, que le lot 4 ne pouvait pas écrire.\n"
   lot "$d" 06 core not-converged not-delivered https://example.invalid/pr/6 "" "" \
-    "## Vérifié\n\nLes tests unitaires.\n\n## Non vérifié\n\nLes cas limites signalés par la revue.\n\n## Raison\n\nLes défauts ouverts n'ont pas baissé pendant deux rondes.\n\n## Conservé\n\nLa branche poussée et sa PR en brouillon.\n\n## Pour relancer\n\nCorriger les deux défauts restants, puis relancer le lot.\n"
+    "## Vérifié\n\n- Les tests unitaires.\n- La relecture du code.\n\n## Non vérifié\n\nLes cas limites signalés par la revue.\n\n## Raison\n\nLes défauts ouverts n'ont pas baissé pendant deux rondes.\n\n## Conservé\n\nLa branche poussée et sa PR en brouillon.\n\n## Pour relancer\n\nCorriger les deux défauts restants, puis relancer le lot.\n"
   lot "$d" 07 front not-started not-delivered - "06" "" \
     "## Raison\n\nLe lot 6, dont il dépend, n'est pas livré.\n\n## Conservé\n\nRien : le lot n'a pas commencé.\n\n## Pour relancer\n\nLivrer le lot 6, puis relancer ce lot.\n"
 }
@@ -183,6 +183,9 @@ contains "règle 3 : la décision nomme son lot" "### Décision 1 — lot 2" "$o
 check "règle 4 : « Vérifié » dans chacun des sept lots" "7" "$(grep -c '^- Vérifié : ' "$tmp/report.md")"
 check "règle 4 : « Non vérifié » dans chacun des sept lots" "7" "$(grep -c '^- Non vérifié : ' "$tmp/report.md")"
 contains "règle 4 : vérifications du lot reprises" "- Vérifié : 312 tests passés ; relecture par un second agent." "$out"
+# Puces terminées par un point et commençant par une majuscule (recette du lot 8) : une seule phrase.
+contains "règle 4 : puces jointes en une phrase" "- Vérifié : les tests unitaires ; la relecture du code." "$out"
+absent "règle 4 : jamais « . ; » entre deux puces" ". ; " "$out"
 contains "minuscule initiale après « : »" "- Non vérifié : l'affichage à l'écran (aucun test d'interface)." "$out"
 contains "minuscule initiale sur une lettre accentuée suivante" "- Pour relancer : rétablir l'accès, puis relancer le lot." "$out"
 # Règle 5 : langage du contrat de restitution, aucune valeur brute du fichier de lot.

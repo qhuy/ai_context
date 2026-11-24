@@ -13,6 +13,11 @@
   met à jour la description de la PR de suivi (actions et adresses des PR, au plus 4 000 octets) et la sort du
   brouillon par la nouvelle clé facultative `delivery.pr_update_cmd`. Le corps d'un fichier de lot a désormais des
   sections fixées (`dev-chantier.md`, « Corps d'un fichier de lot »). Option éteinte, rien ne change.
+- **Option de chantier autonome : recette** (`workflow/aic-dev-chantier-autonome`, lot 8). Les scénarios de la
+  fiche sont rejoués sur un dépôt d'essai rendu par Copier (procès-verbal dans le dossier de la fiche). Deux
+  corrections en découlent, option allumée seulement : `dev-chantier.md` dit comment le coordinateur commite et
+  pousse chaque changement d'état sur la branche de suivi (sans forcer, `git pull --rebase` sur un push refusé) ;
+  le compte rendu joint les puces d'une section en une phrase, sans « . ; ». Option éteinte, rien ne change.
 
 ## [1.19.0] — 2026-11-24
 

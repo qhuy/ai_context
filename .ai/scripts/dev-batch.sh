@@ -1170,10 +1170,13 @@ REPORT_LABELS="La question|Le choix retenu|Pourquoi|L'option écartée|Si vous r
 AWK_REPORT='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function err(i, msg) { E = E "- lot " ID[i] " : " msg "\n" }
-function addsec(i, name, item) {
+function addsec(i, name, item,   prev) {
   # Une case de liste de contrôle (« [ ] ») est retirée : elle est sans objet dans le compte rendu.
+  # Puces jointes en une phrase : point final de la précédente retiré, initiale de la suivante en
+  # minuscule (« a. » et « B. » donnent « a ; b. », jamais « a. ; B. »).
   item = trim(item); sub(/^\[[ xX]\][ \t]+/, "", item); if (item == "" || name == "") return
-  if ((i, name) in S) S[i, name] = S[i, name] " ; " item; else S[i, name] = item
+  if (!((i, name) in S)) { S[i, name] = item; return }
+  prev = S[i, name]; sub(/[.;]$/, "", prev); S[i, name] = prev " ; " lcfirst(item)
 }
 function has(i, name) { return ((i, name) in S) }
 function endsec(i) {

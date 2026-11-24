@@ -157,6 +157,9 @@ rows="$(awk '/^## Classement des situations/{on=1;next} /^## /{on=0} on && /^\| 
 if [[ "$rows" -eq 19 ]]; then echo "  ✓ dix-neuf situations classées"; else echo "  ✗ situations classées : $rows au lieu de 19"; fails=$((fails + 1)); fi
 contains "situation non nommée : blocage" "Une situation que le classement ne nomme pas est un blocage." "$chantier"
 contains "décision en six lignes" "en six lignes : question, choix, raison, option écartée, coût d'un refus, où le voir" "$chantier"
+# Recette du lot 8 : deux lots qui changent d'état au même moment arrivent tous deux sur la branche de suivi.
+contains "état commité et poussé sans forcer" "puis poussé sans forcer : deux lots qui changent d'état au même moment sont inscrits l'un après l'autre" "$chantier"
+contains "push refusé : rebase, jamais --force" 'se règle par `git pull --rebase` puis un nouveau push ; un conflit est un blocage' "$chantier"
 contains "annexe : cas D remplacés option active" "cette liste fermée et cet arrêt sont remplacés par le classement" "$annexe"
 contains "annexe : cas D inchangés option éteinte" "Option éteinte, rien ne change." "$annexe"
 contains "base : jamais un lot non abouti" "Un lot non abouti (PR en brouillon) ne sert jamais de base." "$chantier"
