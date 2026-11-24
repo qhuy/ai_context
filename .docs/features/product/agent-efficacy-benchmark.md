@@ -19,6 +19,7 @@ touches:
   - tests/unit/test-bench-evidence.sh
   - tests/unit/test-bench-pilot.sh
   - tests/unit/test-sources-usage.sh
+  - tests/unit/test-bench-cost-analysis.sh
   - tests/unit/test-bench-ablation.sh
 touches_shared:
   - README.md
@@ -68,13 +69,13 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "campagne de retrait mesh,rules (144 essais, 2026-11-23) terminée, diagnostic non probant (refus du fournisseur mal classé par le runner) : aucun écart de réussite détecté, coût en durée porté par le contenu des règles et la présence de la mémoire ; pilote de 48 cellules d'octobre consigné"
+  step: "campagne de retrait mesh,rules (144 essais, 2026-11-23) terminée, diagnostic non probant (refus du fournisseur mal classé par le runner) : aucun écart de réussite détecté, coût en durée porté par le contenu des règles et la présence de la mémoire ; pilote de 48 cellules d'octobre consigné ; campagne de mesure du lot 4 de quality/allegement-regles-fin-de-tache (96 essais, 2026-11-24) probante : surcoût du lot sur le banc, analyseur tests/bench/cost_analysis.py ; dans le bac à sable de l'agent, check-review-evidence, check-dogfood-drift et check-text-hygiene ne rendent aucun verdict"
   blockers:
     - "benchmark de valeur propre : manifeste versionné des fichiers et sections de M0, M1 et P1 (M1 sans les procédures de P1, amorçage identique à M0)"
     - "benchmark de valeur propre : algorithme complet de dimensionnement et de décision (graine, unité rééchantillonnée, grille, égalités, échec, règle unique)"
     - "benchmark de valeur propre : rôle de C2 limité à F1 et F3 (168 cellules) ou hypothèse et critère explicites pour F2 et F4"
-  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé. Benchmark de valeur propre : cadrage en brouillon non validé (docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md), protocole provisoire tant que les trois blocages ne sont pas levés ; lire d'abord la mesure des lignes Sources."
-  updated: 2026-11-23
+  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé. Benchmark de valeur propre : cadrage en brouillon non validé (docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md), protocole provisoire tant que les trois blocages ne sont pas levés ; lire d'abord la mesure des lignes Sources. Campagne du lot 4 (2026-11-24) : rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md ; avant une campagne qui mesure les protections de fin de tâche, rendre Copier, l empreinte du delta et Perl utilisables dans le profil de l'agent."
+  updated: 2026-11-24
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -425,3 +426,21 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - 2026-10-17 (preuve de démarrage de l'enfant tardif) : les deux tests d'enfant tardif de `tests/bench/test_pilot.py` partagent une aide qui exige que l'enfant ait démarré pendant la notation, avant la fin des sondes (marqueur publié atomiquement) (sinon ils passaient sans rien prouver), vérifie sa disparition après libération et le tue en nettoyage ; une mutation qui supprime l'arrêt des descendants fait échouer les deux tests. `tests/unit/test-bench-evidence.sh` note la dernière commande en échec, fonctions comprises (`set -E`), et ne l'affiche à la sortie que si le script échoue : les échecs attendus restent muets, un échec du lanceur sur un appel censé réussir donne un seul message avec code et commande (vérifié par mutation).
 - 2026-10-18 (mesure gratuite de la valeur réelle) : `tests/bench/sources_usage.py`, source-only et en lecture seule, compte dans les transcripts Claude Code et les rollouts Codex de la machine les réponses qui portent une ligne « Sources : », et parmi elles celles qui citent une fiche, du code, une commande ou seulement du code. Sortie en agrégats uniquement (aucun contenu de transcript). Les relevés figurent au journal, sessions de développeurs et exécutions automatiques séparées (revue Codex : les revues adverses automatisées gonflaient le compte Codex). Test `tests/unit/test-sources-usage.sh`. Écriture déléguée à Sonnet, vérifications refaites en session.
 - 2026-10-17 (cadrage du benchmark de valeur propre) : `docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md` — familles retrouver, reprendre, garder vrai, coût et vraies tâches ; égalité d'information sous forme naturelle (faits présents dans les deux conditions, indexés seulement avec AI Context) ; trois conditions dont une allégée ; 192 cellules en première phase (environ 2,5 à 8,1 millions de tokens) ; critères de décision fixés avant exécution ; lancement soumis au budget du mainteneur.
+- 2026-11-24 (analyseur de coût du banc) : `tests/bench/cost_analysis.py`, source-only et en lecture
+  seule, lit un paquet de preuves (`results.tsv` et journaux `agent.stderr.log`) et compare deux versions
+  d'un dépôt passées dans le même lancement : durée, jetons, commandes avant et après la première écriture
+  de `BENCH_RESULT.json`, lancements de scripts (découpage façon shell, guillemets respectés), Wilson et
+  Newcombe pour la réussite, rééchantillonnage stratifié par exercice pour les écarts. Premier usage : la
+  mesure du lot 4 de `quality/allegement-regles-fin-de-tache` (rapport
+  `docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`). **Décision de capacité
+  (règle `utility-reuse`, exception outil de maintenance non distribué)** : recherches
+  `rg -i "wilson|newcombe|bootstrap|percentile"` et `rg "zsh -c|agent.stderr|tokens used"` sur
+  `tests/bench` et `.ai/scripts` ; candidats : les calculs Wilson et Newcombe de `run-bench.sh`
+  (awk, rapport automatique, écart de réussite par soustraction des bornes), `evidence.py` (scellement et
+  vérification, sans lecture des journaux), `analyse-20261123.py` (privé, non versionné, sans comptage de
+  commandes). Choix : créer, car aucun candidat ne lit les journaux d'agent ni ne rééchantillonne, et le
+  calcul awk du runner n'est pas appelable depuis Python ; racine `tests/bench` (environnement
+  `bench-python` de `.ai/project/utility-roots.json`). Le runner copie ce module avec les autres `*.py`
+  du banc dans les entrées scellées de chaque campagne (`support.tsv`), sans l'appeler. Test
+  `tests/unit/test-bench-cost-analysis.sh`. Un second usage, ou sa distribution, rendrait une fiche de
+  capacité obligatoire.

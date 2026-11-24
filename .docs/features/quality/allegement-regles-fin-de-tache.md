@@ -51,6 +51,7 @@ keywords:
   - campagne de retrait des règles
 external_refs:
   campagne: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
+  mesure_lot4: "docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md"
   decision_anterieure: ".docs/features/quality/review-evidence-gate.md (historique du 2026-10-17)"
 doc:
   level: standard
@@ -63,10 +64,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lots 1 à 3 livrés ; lot 4 implémenté et en revue (expérience) ; mesure du lot 4 sur le banc d'essai à lancer après sa fusion"
+  step: "lots 1 à 4 livrés ; mesure du lot 4 faite le 2026-11-24 (surcoût sur le banc) ; décision de Huy du 2026-11-24 : lot 4 gardé, liste des protections obligatoires à réduire puis à remesurer (session séparée)"
   blockers: []
-  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Prochaine action : lancer la campagne décrite dans Mesure de contrôle (protocole écrit, non lancé). Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
-  updated: 2026-11-23
+  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Campagne du lot 4 lancée et analysée le 2026-11-24 (rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md) : sur le banc, le lot 4 coûte plus qu'il n'économise. Décision de Huy du 2026-11-24 : « go, on garde et on réduit la liste » ; prochaine action : réduire la liste des protections obligatoires de « Modification vérifiée », puis remesurer (session séparée). Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  updated: 2026-11-24
 ---
 
 # Alléger les règles de fin de tâche — moins de relances et de lectures, mêmes protections
@@ -82,7 +83,9 @@ supprimer les relances inutiles (lot 1), dire une seule fois les trois états de
 fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
 Les quatre lots sont implémentés (23 novembre 2026) ; le lot 4, accordé par Huy, est une expérience
-réversible dont la mesure sur le banc d'essai reste à lancer (protocole dans Validation).
+réversible. Mesuré sur le banc d'essai le 24 novembre, il y augmente le coût de fin de tâche
+au lieu de le réduire (Historique). Huy a décidé le 24 novembre de le garder et de réduire la liste
+des protections obligatoires, qui sera remesurée.
 
 ## Objectif
 
@@ -494,7 +497,10 @@ durée, le nombre de commandes et les jetons**, la réussite n'étant que garde-
 aussi une variante où la copie de la base se crée, pour séparer l'artefact du banc de
 l'effet réel du lot 1. Lancement soumis à un budget distinct, aucun achat autorisé ici.
 
-#### Protocole de la campagne du lot 4 (écrit le 2026-11-23, non lancé)
+#### Protocole de la campagne du lot 4 (écrit et lancé le 2026-11-23, fini le 2026-11-24)
+
+Lancé le 2026-11-23 à 21 h 40 tel qu'écrit ci-dessous, fini le 2026-11-24 : résultat dans
+Historique et dans `docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`.
 
 **Question.** La seule règle du lot 4 (« Modification vérifiée » sans suite complète) réduit-elle le
 coût de fin de tâche, sans perte de réussite visible ? Tout le reste est identique entre les deux
@@ -637,3 +643,25 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
   garde la validation complète, suite comprise. Surfaces toujours chargées mises à jour. Retour en arrière
   et protocole de mesure (non lancé) : sections Lot 4 et Mesure de contrôle. Reste : lancer cette mesure, et
   celle des lots 1 à 3.
+- 2026-11-24 : **mesure du lot 4 sur le banc d'essai** (protocole de la section Mesure de contrôle,
+  suivi tel qu'écrit : bases `e3587a6` et `9d3c31c`, 96 essais, `gpt-5.6-sol` medium, 300 s ; un seul
+  dépassement sur le bras A, pas de relance à 600 s). Campagne probante : preuves vérifiées
+  (`VERIFY OK`, 704 fichiers), aucune erreur d'infrastructure. **Le lot 4 augmente le coût de fin de
+  tâche sur ce banc** : `with` B − `with` A = +30 s par essai (+7,5 à +53,9), +8,7 commandes (+4,9 à
+  +12,3), +9 262 jetons (+5 377 à +13 190) ; témoin `without` centré sur zéro (+0,9 s, +0,1 commande).
+  La règle est suivie (non-régression exécutée dans 0 essai de B, 10 de A), mais B lit la gate dans 22
+  essais sur 24 (11 dans A) et appelle plus de contrôles (7,6 par essai contre 2,9). Sur ce banc, les
+  trois contrôles suivis tournent plus souvent dans B (relecture 17 essais, dérive 18, hygiène 12, contre
+  9, 0, 0 dans A) mais finissent tous sur une erreur d'environnement (empreinte du delta impossible,
+  Copier absent, arrêt de Perl) : leur efficacité n'est pas mesurée ici (cas d'échec injectés : Validation). Réussite sans écart visible
+  (−4,2 points, −22,0 à +13,0). Limite principale : dans le banc, la base de la non-régression ne se
+  crée pas, donc le gain visé (une suite d'environ 294 s dans un vrai dépôt) n'y apparaît presque pas ;
+  hypothèse du rapport : le lot n'est rentable que si une non-régression coûte plus d'environ 72 s. La
+  variante « copie de la base créée » n'a pas été mesurée : la campagne établit le surcoût, pas le gain,
+  et ne suffit pas seule à décider.
+  Rapport : `docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md`. Décision attendue
+  de Huy : garder ou défaire le lot 4.
+- 2026-11-24 : **décision de Huy sur le lot 4** : « go, on garde et on réduit la liste ». Le lot 4 est gardé
+  (pas de retour en arrière). Prochaine étape, dans une session séparée : réduire la liste des protections
+  obligatoires de « Modification vérifiée », puis remesurer sur le banc. Décision transmise par la session
+  de pilotage du chantier ; règles inchangées par la livraison du rapport.
