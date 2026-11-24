@@ -1,11 +1,12 @@
 # Quality Gate — ai_context
 
-Cette validation est **BLOQUANTE** après toute modification avant d'annoncer
-« Modification vérifiée », y compris sans commit, sans suite complète (gate
-proportionnée : la non-régression est réservée à « Prêt à livrer »).
+Cette validation est **BLOQUANTE** après toute modification. « Modification
+vérifiée », y compris sans commit, en exige la gate proportionnée,
+sans suite complète : Evidence points 1 à 4 et décision d'impact doc ; le reste
+est réservé à « Prêt à livrer ».
 « Prêt à livrer » exige la validation complète, suite complète comprise.
 « Lecture terminée » (aucune modification durable du dépôt) ne l'exige pas.
-Définition des trois états et protections toujours obligatoires :
+Définition des trois états et de la gate proportionnée :
 `.ai/workflows/quality-gate.md`. À lire avec `.ai/index.md`.
 
 ## Frontière auto / humain
@@ -17,9 +18,9 @@ Définition des trois états et protections toujours obligatoires :
 | Couverture code→feature | `check-feature-coverage.sh --strict` en CI source ; `adoption_mode=strict` côté template | Créer/rattacher une fiche si le fichier orphelin est légitime |
 | Fraîcheur doc | `check-feature-freshness.sh --staged --strict`, `--worktree --strict`, et `--base/--head --strict` sur PR | Décider si une doc absente est acceptable uniquement avec justification explicite |
 | Evidence build/tests | Commandes lancées localement et rapportées | Choisir les checks pertinents au delta |
-| Revue du delta exact | `check-review-evidence.sh [<scope/id>] [--staged]` : preuve déposée pour l'empreinte courante (`delta-fingerprint.sh`) ; `aic-ship` refuse `GO` sans elle | Vérifier chaque constat de la revue avant de l'endosser ; le script ne juge pas la justesse |
+| Revue du delta exact | « Prêt à livrer » seulement (hors gate proportionnée). `check-review-evidence.sh [<scope/id>] [--staged]` : preuve déposée pour l'empreinte courante (`delta-fingerprint.sh`) ; `aic-ship` refuse `GO` sans elle | Vérifier chaque constat de la revue avant de l'endosser ; le script ne juge pas la justesse |
 | Profondeur de la revue | `review-level.sh [--staged]` calcule `trivial`, `standard` ou `risky` ; `risky` admet un débat, une preuve `adverse-review` croisée (`crossed: yes`) ou une preuve portant `review_note: revue non croisée` quand un seul fournisseur répond | Relever le niveau si le risque le justifie ; une sortie vide, tronquée ou en erreur ne vaut jamais `go` |
-| Non-régression hors cadrage | « Prêt à livrer » seulement (gate proportionnée). `check-baseline-regression.sh` : suite complète (`quality.full_test_cmd`) sur la branche puis, si rouge, sur la base ; `regression` et `inconclusive` (base non rejouable) bloquent, `skipped` est dit, jamais présenté comme vert | Nommer un rouge préexistant dans la PR ; décider quoi faire d'un `skipped` |
+| Non-régression hors cadrage | « Prêt à livrer » seulement (hors gate proportionnée). `check-baseline-regression.sh` : suite complète (`quality.full_test_cmd`) sur la branche puis, si rouge, sur la base ; `regression` et `inconclusive` (base non rejouable) bloquent, `skipped` est dit, jamais présenté comme vert | Nommer un rouge préexistant dans la PR ; décider quoi faire d'un `skipped` |
 | Risk ledger / doc impact | Non mécanisé | Déclarer les risques et la décision doc impact |
 
 ## Utilitaires et capacités techniques
@@ -33,13 +34,13 @@ Définition des trois états et protections toujours obligatoires :
 
 ## Evidence (obligatoire)
 
-Avant d'annoncer « Modification vérifiée » ou « Prêt à livrer », fournir :
+Avant d'annoncer « Prêt à livrer », fournir les six points ; avant « Modification vérifiée », les points 1 à 4 (gate proportionnée) :
 
 1. **Diff ciblé** des fichiers touchés (pas de `git diff` complet).
 2. **Build** vert (commande locale + nom).
 3. **Tests** passés sur le périmètre touché (commande + résultat).
 4. **Lint / format** OK si le projet en a.
-5. **Preuve de revue** : une revue déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant et d'un niveau qui couvre le risque du delta (`review-level.sh` : débat pour `risky` avec cockpit et deux fournisseurs ; sinon passe adverse croisée avec `crossed: yes`, ou même fournisseur en contexte neuf avec `review_note: revue non croisée` ; passe adverse pour `standard`, relecture en session pour `trivial`) ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `insufficient`, `invalid` ou `error` est un NO-GO.
+5. **Preuve de revue** (« Prêt à livrer » seulement) : une revue déposée dans `.docs/features/<scope>/<id>/review/` avec l'empreinte du delta courant et d'un niveau qui couvre le risque du delta (`review-level.sh` : débat pour `risky` avec cockpit et deux fournisseurs ; sinon passe adverse croisée avec `crossed: yes`, ou même fournisseur en contexte neuf avec `review_note: revue non croisée` ; passe adverse pour `standard`, relecture en session pour `trivial`) ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `insufficient`, `invalid` ou `error` est un NO-GO.
 6. **Non-régression** (« Prêt à livrer » seulement ; pas exigée pour « Modification vérifiée ») : `check-baseline-regression.sh --reuse` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. `inconclusive reason=base-non-creee` (copie de la base impossible à créer) reste NO-GO : le dire une fois et ne pas relancer tant que ni le delta ni l'environnement n'ont changé. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).
 
 ## Risk Ledger (par tâche non triviale)

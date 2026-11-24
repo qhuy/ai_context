@@ -293,3 +293,15 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — `aic-ship` étape 5 : non-relance de `base-non-creee`
 
 - Les deux copies du workflow `aic-ship` (`.claude`, `.agents`) et leurs gabarits distinguent `inconclusive reason=base-non-creee` : NO-GO dit une fois avec `branch_log=`, sans relance tant que ni le delta ni l'environnement n'ont changé. Les autres `inconclusive` gardent l'action « rendre la suite exécutable ». Origine : lot 1 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md).
+
+## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. Gate et `QUALITY_GATE.md` modifiés ; `aic-ship` (quatre copies, parité Claude/Codex) reçoit les deux contrôles du dépôt source à l'étape 2 ; `feature-done` inchangé. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — `aic-ship` aligné sur la validation complète (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Étape 2 d'`aic-ship` (quatre copies identiques) : ajout de `check-skills-parity.sh`, `check-agent-config.sh` et `check-feature-docs.sh --strict <scope/id>` (fiche principale du delta), constat de la deuxième relecture Codex : ces protections, retirées de « Modification vérifiée », n'étaient pas garanties sur la voie `aic-ship`. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — `aic-ship` applique les Phases 1 à 3 de la gate (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` laissait passer des cas que la validation complète refuse (fiche `done` incomplète, orphelin en mode strict, blocages déclarés). L'étape 2 applique maintenant les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>`, comme `feature-done` ; la liste ajoutée plus tôt le même jour est retirée (doublon). Les entrées précédentes du jour qui parlaient d'« alignement » sont dépassées par celle-ci.

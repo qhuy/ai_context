@@ -150,3 +150,7 @@ Le reminder gagne une ligne de nudge `aic-dev`, émise seulement quand `debate.c
 ## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
 
 - `.ai/reminder.md` et `template/.ai/reminder.md.jinja` (français et anglais) : « Modification vérifiée » = gate sans suite complète ; « Prêt à livrer » = validation complète, suite complète comprise. Rappel rendu : 1 973 → 2 035 octets (`wc -c`). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.
+
+## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. Rappel de tour (français et anglais, gabarit compris) : « gate proportionnée (tests du périmètre), sans suite complète » ; 2 035 → 2 074 octets. Détail : fiche porteuse, section Lot 4b.

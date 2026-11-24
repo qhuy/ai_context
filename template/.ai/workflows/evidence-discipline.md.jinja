@@ -36,15 +36,16 @@ autant que la première fois et n'apporte rien de plus.
 
 Les états de fin de tâche restent distincts (définition de référence :
 `.ai/workflows/quality-gate.md`). « Lecture terminée » n'appelle aucune validation
-de livraison ; « Modification vérifiée » exige la gate sans suite complète après
-toute modification, y compris sans commit ; « Prêt à livrer » exige la
-validation complète, suite complète comprise, sans allègement.
+de livraison ; « Modification vérifiée » exige la gate proportionnée (tests du
+périmètre et docs impactées), sans suite complète, après toute modification, y
+compris sans commit ; « Prêt à livrer » exige la validation complète, suite
+complète comprise, sans allègement.
 
 | Exigence | Règle |
 |---|---|
 | **Périmètre nommé** | réutiliser une preuve suppose de dire ce qu'elle couvre : chemins, commit ou périmètre exact. Une preuve sans périmètre ne se réutilise pas. |
 | **Invalidation explicite** | dès qu'un de ces chemins change, la preuve est périmée et se rejoue. Le doute sur le périmètre vaut invalidation. |
-| **Gate à rejouer selon l'état** | les checks déterministes de la quality gate (`.ai/workflows/quality-gate.md`) se rejouent avant d'annoncer « Modification vérifiée » (sans la suite complète) et restent requis pour « Prêt à livrer » (suite complète comprise), même si rien n'a bougé. Une preuve d'exécution antérieure (build, tests, parcours) reste réutilisable pour ces états aux deux conditions ci-dessus, citée avec son périmètre, sa date et sa commande. |
+| **Gate à rejouer selon l'état** | les contrôles de la gate proportionnée (`.ai/workflows/quality-gate.md`) se rejouent avant d'annoncer « Modification vérifiée » ; ceux de la validation complète, suite complète comprise, avant « Prêt à livrer », même si rien n'a bougé. Une preuve d'exécution antérieure (build, tests, parcours) reste réutilisable pour ces états aux deux conditions ci-dessus, citée avec son périmètre, sa date et sa commande. |
 
 Une preuve héritée d'un autre agent se réutilise aux mêmes conditions, avec sa
 date et sa commande : la règle de provenance ci-dessus ne change pas.

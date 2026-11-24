@@ -291,3 +291,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-23 — gate proportionnée (`quality/allegement-regles-fin-de-tache`, lot 4, surface traversée)
 
 - `.ai/quality/QUALITY_GATE.md` et son gabarit : en-tête et point 6 de l'Evidence réservent la non-régression à « Prêt à livrer ». La fraîcheur documentaire reste une protection obligatoire dès « Modification vérifiée », **à sa force actuelle** (avertissement `--worktree --warn` dans la gate, décision d'impact doc). Expérience accordée par Huy le 2026-11-23 (« lance le lot 4 après la fusion ») : « Modification vérifiée » ne lance plus la suite complète, « Prêt à livrer » la garde. Détail, retour en arrière et protocole de mesure dans la fiche porteuse.
+
+## 2026-11-24 — liste de la gate proportionnée réduite (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
+
+Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc ; les autres protections sont nommées avec ce qui les garantit, et `aic-ship` lance désormais `check-dogfood-drift.sh` et `check-text-hygiene.sh` dans le dépôt source. La fraîcheur documentaire n'est plus lancée par l'agent en « Modification vérifiée » : hook de fin de tour (Claude ; Codex quand ses hooks sont actifs) et `commit-msg` (`check-feature-freshness.sh --staged --strict`) la tiennent. Détail : fiche porteuse, section Lot 4b.

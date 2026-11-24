@@ -3,7 +3,7 @@
 - Lire `.ai/index.md` AVANT toute action (séquence de chargement y est décrite).
 - Un scope par tour ; cross-scope ⇒ HANDOFF + confirmation utilisateur.
 - Toute feature DOIT exister sous `.docs/features/<scope>/<id>.md` avant `feat:`.
-- Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt ; caches et temporaires des lectures exclus ; doute ⇒ modification) sans validation de livraison ; **Modification vérifiée** (même sans commit) : gate sans suite complète ; **Prêt à livrer** (seul état qui autorise commit ou PR, après accord humain) : validation complète, suite complète comprise ; les deux : evidence (build/tests) + feature à jour — BLOQUANT. Conventional Commits (fr).
+- Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt ; caches et temporaires des lectures exclus ; doute ⇒ modification) sans validation de livraison ; **Modification vérifiée** (même sans commit) : gate proportionnée (tests du périmètre), sans suite complète ; **Prêt à livrer** (seul état qui autorise commit ou PR, après accord humain) : validation complète, suite complète comprise ; les deux : evidence (build/tests) + feature à jour — BLOQUANT. Conventional Commits (fr).
 - Sujet peut-être déjà traité ? `bash .ai/scripts/features-search.sh -- <mots>` AVANT d'investiguer ; par chemin : `features-for-path.sh <path>`.
 - Pas de full diffs. Pas de `grep -r`. Borner une sortie avant de la lire (`head`, filtre, compte) : un dump non borné reste dans le contexte tout le reste de la session.
 - Aucune supposition : tout fonctionnement affirmé est prouvé (code lu, commande exécutée, doc citée) ou marqué « Hypothèse — à vérifier » ; un chiffre publié est re-mesuré, jamais recopié.

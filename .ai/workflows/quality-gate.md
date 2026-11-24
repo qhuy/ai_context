@@ -3,22 +3,25 @@
 **Goal** : verdict factuel de la validation complète, avant `feat:`, commit, PR ou
 `feature-done`. Zéro interprétation, uniquement des checks déterministes.
 
-**États de fin de tâche** (définition de référence, résumée ailleurs). **Lecture terminée** : la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. **Modification vérifiée** : après toute modification, même sans commit, cette validation sans suite complète (gate proportionnée, ci-dessous) et les docs impactées. **Prêt à livrer** : la validation complète, suite complète comprise, sans allègement ; seul état qui autorise commit, PR ou `feature-done`, après accord humain.
+**États de fin de tâche** (définition de référence, résumée ailleurs). **Lecture terminée** : la tâche n'a modifié durablement aucun fichier du dépôt, ni par édition ni par commande (tests compris) ; les fichiers temporaires et caches internes des commandes de lecture ne comptent pas ; en cas de doute, la traiter comme une modification ; aucune validation de livraison. **Modification vérifiée** : après toute modification, même sans commit, la gate proportionnée ci-dessous, sans suite complète, avec les docs impactées. **Prêt à livrer** : la validation complète, suite complète comprise, sans allègement ; seul état qui autorise commit, PR ou `feature-done`, après accord humain.
 
-**Gate proportionnée** (expérience, lot 4 de `quality/allegement-regles-fin-de-tache`). Pour « Modification vérifiée », ne pas lancer `check-baseline-regression.sh` : la suite complète (`quality.full_test_cmd`) est réservée à « Prêt à livrer ». Protections toujours obligatoires dès « Modification vérifiée » :
-1. **Preuve de relecture liée au delta exact** : `check-review-evidence.sh` (Phase 3 bis, point 1).
-2. **Contrats de fiche** : `check-features.sh --no-write` (Phase 1) et `check-feature-docs.sh --strict <scope/id>` (Phase 3).
-3. **Gabarits et dérive** : `check-shims.sh`, `check-skills-parity.sh`, `check-agent-config.sh`, `check-ai-references.sh` ; dans le dépôt source du gabarit, `check-dogfood-drift.sh` (Phase 1).
-4. **Fraîcheur documentaire** : `check-feature-freshness.sh --worktree --warn` (Phase 1) et la décision d'impact doc (`.ai/quality/QUALITY_GATE.md`).
-5. **Hygiène du texte** : dans le dépôt source du gabarit, `check-text-hygiene.sh` (Phase 1).
+**Gate proportionnée** (expérience, lots 4 et 4b de `quality/allegement-regles-fin-de-tache`). Pour « Modification vérifiée », sans suite complète : ne lancer ni `check-baseline-regression.sh` ni les Phases 1 à 3 bis, réservées à « Prêt à livrer ». À faire par l'agent lui-même :
+1. **Tests du périmètre touché** : commande et résultat, avec build et lint s'il y en a (`.ai/quality/QUALITY_GATE.md`, Evidence, points 1 à 4).
+2. **Décision d'impact doc** : fiche ou worklog à jour (`.ai/quality/QUALITY_GATE.md`, Doc Impact Decision).
 
-Les tests du périmètre touché restent exigés (`.ai/quality/QUALITY_GATE.md`, Evidence). Une suite complète lancée quand même compte : son résultat n'est jamais ignoré.
+Protections garanties ailleurs, à ne pas lancer en « Modification vérifiée » :
+- **Fraîcheur documentaire** (`check-feature-freshness.sh`) : hook de fin de tour (Claude ; Codex quand ses hooks sont actifs) et, pour tout agent, hook `commit-msg` (`--staged --strict`).
+- **Preuve de relecture liée au delta exact** (`check-review-evidence.sh`), **contrats de fiche** (`check-features.sh --no-write`, `check-feature-docs.sh --strict <scope/id>`), **gabarits et dérive** (`check-shims.sh`, `check-skills-parity.sh`, `check-agent-config.sh`, `check-ai-references.sh`, `check-dogfood-drift.sh` dans le dépôt source), **hygiène du texte** (`check-text-hygiene.sh`, dépôt source) : la validation complète de « Prêt à livrer » les exige (Phases 1 à 3 bis, `feature-done`) ; `aic-ship` applique ces mêmes Phases 1 à 3 et refuse le GO sans preuve de relecture.
+
+Une suite complète lancée quand même compte : son résultat n'est jamais ignoré.
 
 **Role** : Inspecteur. Lecture seule, pas de correction.
 
 **Procedure chain** : (travail) → **`.ai/workflows/quality-gate.md`** → (corrections si no-go) → `.ai/workflows/feature-done.md` ou `git commit`.
 
 ## PHASES
+
+Les Phases 1 à 3 bis forment la validation complète de « Prêt à livrer » (et de `feature-done`). En « Modification vérifiée », appliquer seulement la gate proportionnée, en tête de cette procédure.
 
 ### Phase 1 — Checks structurels
 Exécuter **dans cet ordre**, ne pas s'arrêter au premier fail :
@@ -54,8 +57,8 @@ Si l'utilisateur passe `<scope/id>` en argument :
 
 ### Phase 3 bis — Revue du delta et non-régression (bloquantes)
 ```bash
-bash .ai/scripts/check-review-evidence.sh [<scope/id>] [--staged]
-bash .ai/scripts/check-baseline-regression.sh --reuse   # « Prêt à livrer » seulement (gate proportionnée)
+bash .ai/scripts/check-review-evidence.sh [<scope/id>] [--staged]   # « Prêt à livrer » seulement (hors gate proportionnée)
+bash .ai/scripts/check-baseline-regression.sh --reuse   # « Prêt à livrer » seulement (hors gate proportionnée)
 ```
 1. `REVIEW_EVIDENCE` : `ok` attendu (une revue déposée pour l'empreinte exacte du delta, verdict `go` ou `go avec réserves`, au niveau exigé par `review-level.sh` : `trivial`, `standard` ou `risky`). `missing`, `stale`, `invalid` (preuve hors contrat) ou `error` (empreinte ou niveau impossible) → ❌, action « relancer `aic-review` sur le delta courant » (« corriger puis relancer » pour `blocked` ; `insufficient` : la preuve ne couvre pas le niveau exigé, action « refaire la revue au niveau exigé » : `risky` demande un débat AI Debate avec cockpit et deux fournisseurs, sinon `adverse-review.sh --out` croisé avec `crossed: yes` ou du même fournisseur en contexte neuf avec `review_note: revue non croisée` ; `standard` demande `adverse-review.sh --out` ; `trivial` demande une relecture en session déposée). Le niveau est calculé, jamais abaissé. Ne pas ajouter `--warn` : le mode informatif est réservé au rapport `aic.sh ship`. Sans fichier stagé, ne pas passer `--staged` ; ajouter `--require-delta` quand un changement est attendu (un delta vide ne doit pas passer pour `ok`).
 2. `BASELINE`, pour « Prêt à livrer » seulement ; en « Modification vérifiée », ligne `non lancée — réservée à « Prêt à livrer »` (ℹ️, jamais présentée comme verte). `ok` ou `preexisting` (rouge présent sur la base, à nommer) → ✅ ; `skipped` → ⚠️ « non-régression non vérifiée » avec sa raison (`quality.full_test_cmd-absent` : suite non configurée ; `base-introuvable` : aucune base de comparaison, passer `--base=<ref>`) ; `regression` → ❌, action « corriger la régression introduite » ; `inconclusive reason=base-non-creee` → ❌ : la branche est rouge et la copie de travail de la base n'a pas pu être créée ; le dire une fois, avec cette raison et le journal `branch_log=` (comparer ses échecs aux rouges connus), et ne pas relancer tant que ni le delta ni l'environnement n'ont changé ; autre `inconclusive` → ❌, action « rendre la suite exécutable sur la base et sur la branche » (la commande doit restaurer ses dépendances), puis relancer.
@@ -67,7 +70,9 @@ Ces deux contrôles ne sont pas repo-wide : ils portent sur le delta courant et 
 
 Conserver le résultat de chaque check dans ce rapport structuré. Cette structure
 est celle du journal ou de l'artefact de preuve ; elle n'impose pas la forme du
-message adressé à l'utilisateur.
+message adressé à l'utilisateur. En « Modification vérifiée », le rapport se limite
+aux lignes de la gate proportionnée (tests du périmètre, décision d'impact doc) et
+à une ligne `validation complète — réservée à « Prêt à livrer »` (ℹ️, jamais présentée comme verte).
 
 ```
 ## Quality gate — <scope/id ou repo>

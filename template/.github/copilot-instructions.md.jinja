@@ -7,5 +7,5 @@ Shim lean : Pack A minimal, contexte juste-à-temps.
 Hard rules :
 - Un scope primaire par tâche ; cross-scope ⇒ HANDOFF explicite.
 - Avant `feat:` : fiche feature sous `{{ docs_root }}/features/`.
-- Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, c'est une modification) sans quality gate ; **Modification vérifiée**, même sans commit : quality gate sans suite complète + docs impactées ; **Prêt à livrer**, seul état qui autorise commit ou PR après accord humain : validation complète, suite complète comprise.
+- Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, c'est une modification) sans quality gate ; **Modification vérifiée**, même sans commit : gate proportionnée (tests du périmètre + docs impactées), sans suite complète ; **Prêt à livrer**, seul état qui autorise commit ou PR après accord humain : validation complète, suite complète comprise.
 - Commits en {{ 'français' if commit_language == 'fr' else 'English' }}.

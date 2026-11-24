@@ -4,14 +4,10 @@
 
 ## Actions
 
-1. Lire `.ai/index.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/agent/response-style.md` (la restitution du verdict suit son contrat) et, si un verdict détaillé est nécessaire, `.ai/workflows/quality-gate.md`.
-2. Exécuter :
+1. Lire `.ai/index.md`, `.ai/quality/QUALITY_GATE.md`, `.ai/agent/response-style.md` (la restitution du verdict suit son contrat) et `.ai/workflows/quality-gate.md` (étape 2).
+2. Appliquer les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>` (fiche principale du delta) : c'est la validation complète de « Prêt à livrer », dont, dans le dépôt source, la dérive des gabarits et l'hygiène du texte ; la Phase 3 bis est portée par les étapes 4 et 5 ci-dessous. Tout ❌ ⇒ `NO-GO` (y compris « copier introuvable »). Puis exécuter :
    ```bash
    bash .ai/scripts/check-feature-freshness.sh --staged --strict
-   bash .ai/scripts/check-shims.sh
-   bash .ai/scripts/check-ai-references.sh
-   bash .ai/scripts/check-features.sh
-   bash .ai/scripts/measure-context-size.sh
    ```
    Conserver la sortie complète du contrôle de fraîcheur (stdout et stderr), avec
    son code de retour. Reprendre chaque ligne préfixée `CO-OWNER-UNTRACED:` telle
