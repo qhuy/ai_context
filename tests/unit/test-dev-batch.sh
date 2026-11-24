@@ -311,7 +311,7 @@ lot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot d essai"\nstatus: %s\n%
 lot essai-01 planned ''
 lot essai-02 running 'depends_on:\n  - essai-01\ntouches:\n  - src/a.sh\nprogress:\n  phase: implement\n' 1
 lot essai-03 waiting 'host: poste-essai\nworktree: /chemin/vers/essai-03\nrequested_by: essai-02\n'
-lot essai-04 delivered 'outcome: to-review\npr: https://example.invalid/pr/4\n' 3
+lot essai-04 delivered 'outcome: to-review\npr: https://example.invalid/pr/4\ntracking_pr: https://example.invalid/pr/1\n' 3
 lot essai-05 not-converged 'outcome: not-delivered\npr: https://example.invalid/pr/5\n' 8
 lot essai-06 blocked 'outcome: not-delivered\nhost: poste-essai\nworktree: /chemin/vers/essai-06\n' 2
 lot essai-07 not-started 'outcome: not-delivered\n'
@@ -331,11 +331,13 @@ bad rejet-07 '---\nid: autre-07\nscope: core\ntitle: "x"\nstatus: planned\nfeatu
 bad rejet-08 '---\nid: rejet-08\nscope: core\ntitle: "x"\nstatus: blocked\nfeature: core/demo\nrounds: 0\noutcome: not-delivered\nhost: poste\n---\n'
 bad rejet-09 '---\nid: rejet-09\nscope: core\ntitle:\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
 bad rejet-11 '---\nid: rejet-11\nscope: core\ntitle: "Corriger C:\\\\projet"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-12 '---\nid: rejet-12\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\ntracking_pr: PR 12\n---\n'
 bad rejet-10 '---\nid: rejet-10\nscope: core\ntitle: "x"\nstatus: finished\nfeature: core/demo\nrounds: 0\n---\n'
 for spec in "01|hors de la liste fermée" "02|clé « depends_on » vide" "03|clé « rounds » requise absente" \
             "04|pr interdite à l'état planned" "05|outcome « not-delivered » incohérente" \
             "06|rounds « -1 »" "07|différent du nom du fichier" "08|worktree requise à l'état blocked" \
-            "09|clé « title » vide" "10|status « finished » inconnu" "11|clé « title » : valeur lue différemment par yq et par le lecteur commun"; do
+            "09|clé « title » vide" "10|status « finished » inconnu" "11|clé « title » : valeur lue différemment par yq et par le lecteur commun" \
+            "12|tracking_pr « PR 12 » : adresse de la PR de suivi attendue"; do
   n="${spec%%|*}"; motif="${spec#*|}"
   rc=0; out="$(dev check-lot "$lots/rejet-$n.md")" || rc=$?
   check "refus rejet-$n : code 4" "4" "$rc"
@@ -620,8 +622,13 @@ check "branche sans suivi de la base" "" "$(git -C "$proj" config "branch.$br.me
 check "la branche ne contient que le dossier du chantier" \
   ".docs/batches/$id/coverage.md,.docs/batches/$id/export-abonnes-01.md,.docs/batches/$id/export-abonnes-02.md" \
   "$(git -C "$proj" diff --name-only origin/main "$br" | paste -sd, -)"
-check "un seul commit sur la base" "1" "$(git -C "$proj" rev-list --count "origin/main..$br")"
-check "message du commit" "docs(batch): planifier le chantier $id" "$(git -C "$proj" log -1 --format=%s "$br")"
+check "deux commits sur la base : planification, puis adresse de la PR de suivi" "2" "$(git -C "$proj" rev-list --count "origin/main..$br")"
+check "messages des commits" "docs(batch): inscrire l'adresse de la PR de suivi du chantier $id,docs(batch): planifier le chantier $id" \
+  "$(git -C "$proj" log -2 --format=%s "$br" | paste -sd, -)"
+check "le second commit ne touche que les fichiers de lot" ".docs/batches/$id/export-abonnes-01.md,.docs/batches/$id/export-abonnes-02.md" \
+  "$(git -C "$proj" diff --name-only "$br^" "$br" | paste -sd, -)"
+check "adresse inscrite poussée" "$(git -C "$proj" rev-parse "$br")" "$(git -C "$origin" rev-parse "refs/heads/$br")"
+contains "résumé : adresse inscrite" "(adresse inscrite dans chaque fichier de lot (tracking_pr))" "$out"
 mkdir -p "$tmp/cree"
 for n in 01 02; do git -C "$proj" show "$br:.docs/batches/$id/export-abonnes-$n.md" > "$tmp/cree/export-abonnes-$n.md"; done
 rc=0; out="$(dev check-lot "$tmp/cree/export-abonnes-01.md" "$tmp/cree/export-abonnes-02.md")" || rc=$?
@@ -632,6 +639,10 @@ contains "lot 02 : dépendance vers le lot 01" "depends_on:
   - export-abonnes-01" "$lot2"
 contains "lot 02 : périmètre front" "scope: front" "$lot2"
 contains "lot 02 : rounds à 0" "rounds: 0" "$lot2"
+contains "lot 02 : adresse de la PR de suivi, en fin d'en-tête" "rounds: 0
+tracking_pr: https://example.invalid/pr/1
+---" "$lot2"
+contains "lot 01 : adresse de la PR de suivi" "tracking_pr: https://example.invalid/pr/1" "$(cat "$tmp/cree/export-abonnes-01.md")"
 contains "lot 02 : couverture" '`core/double#attendu-2`' "$lot2"
 absent "lot 01 : pas de depends_on" "depends_on" "$(cat "$tmp/cree/export-abonnes-01.md")"
 contains "tableau de couverture" '| `core/double#validation-2` | 02 |' "$(git -C "$proj" show "$br:.docs/batches/$id/coverage.md")"
@@ -683,6 +694,22 @@ check "hook local relatif : code 5" "5" "$rc"
 contains "hook local relatif : blocage nommé" "Blocage : commit refusé (refus simulé du hook local)" "$out"
 check "hook local relatif : rien de poussé" "0" "$(git -C "$origin" for-each-ref "refs/heads/aic/batch-$today-export-hookrel" | grep -c . || true)"
 check "hook local relatif : aucune PR" "" "$(cat "$FAKE_PR_LOG")"
+# Second commit (adresse de la PR de suivi) : un hook qui y glisse un fichier extérieur au chantier
+# est refusé avant le push ; la branche distante garde le seul commit de planification.
+mkdir -p "$tmp/hooks-intrus"
+printf '#!/bin/bash\nif git diff --cached | grep -q "^+tracking_pr:"; then echo intrus > intrus.txt; git add intrus.txt; fi\nexit 0\n' > "$tmp/hooks-intrus/pre-commit"
+chmod +x "$tmp/hooks-intrus/pre-commit"
+git -C "$proj" config core.hooksPath "$tmp/hooks-intrus"
+: > "$FAKE_PR_LOG"
+rc=0; out="$(dev_on plan export-intrus "$PLAN_OK")" || rc=$?
+git -C "$proj" config core.hooksPath .githooks
+check "fichier glissé dans le second commit : code 5" "5" "$rc"
+contains "fichier glissé dans le second commit : blocage nommé" "touche autre chose que les fichiers de lot" "$out"
+check "fichier glissé dans le second commit : distant = commit de planification seul" "docs(batch): planifier le chantier $today-export-intrus" \
+  "$(git -C "$origin" log -1 --format=%s "refs/heads/aic/batch-$today-export-intrus")"
+check "fichier glissé dans le second commit : fichier absent du distant" "absent" \
+  "$(git -C "$origin" cat-file -e "refs/heads/aic/batch-$today-export-intrus:intrus.txt" 2>/dev/null && echo present || echo absent)"
+rm -rf "${cmdtmp:?}"/*; git -C "$proj" worktree prune
 mkdir -p "$tmp/avec espaces"
 rc=0; out="$( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/avec espaces" bash .ai/scripts/aic.sh dev plan export-espaces "$PLAN_OK" 2>&1 )" || rc=$?
 check "dossier temporaire avec espaces : code 0" "0" "$rc"

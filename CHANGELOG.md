@@ -18,6 +18,13 @@
   corrections en découlent, option allumée seulement : `dev-chantier.md` dit comment le coordinateur commite et
   pousse chaque changement d'état sur la branche de suivi (sans forcer, `git pull --rebase` sur un push refusé) ;
   le compte rendu joint les puces d'une section en une phrase, sans « . ; ». Option éteinte, rien ne change.
+- **Option de chantier autonome : un geste précis par action du compte rendu** (`workflow/aic-dev-chantier-autonome`,
+  décision 7). `aic.sh dev report` donne pour chaque action le lien ou la commande exacte, ce qu'il faut y faire et
+  ce qui se passe ensuite : approuver ou refuser une décision (commentaire à poster, PR à ne pas fusionner, phrase à
+  écrire à l'agent), PR à relire et fusionner dans l'ordre avec leurs liens, fiche à compléter et commande de
+  relance d'un lot bloqué, lien de la PR de suivi en tête ; les mots du chantier sont expliqués en fin de compte
+  rendu. `aic.sh dev plan` inscrit l'adresse de la PR de suivi dans chaque fichier de lot (clé `tracking_pr`).
+  `dev-chantier.md` décrit la relance demandée par l'opérateur. Option éteinte, rien ne change.
 
 ## [1.19.0] — 2026-11-24
 

@@ -118,7 +118,8 @@ Seulement quand `AI_CONTEXT_DEV_UNATTENDED=1` est posée et qu'un chantier est l
 4. Créer : `bash .ai/scripts/aic.sh dev plan <nom-court> <plan.md>`. La commande revérifie les
    conditions (`dev launch`, dont yq v4) et le plan, puis commite `<docs_root>/batches/<identifiant>/` (un
    fichier par lot à l'état `planned`, `coverage.md`) sur la branche de suivi, la pousse et ouvre
-   sa PR en brouillon. Code 4 : rien n'est créé, corriger le plan ; code 5 : blocage, l'état
+   sa PR en brouillon, puis inscrit son adresse (`tracking_pr`) dans chaque fichier de lot par un
+   second commit poussé. Code 4 : rien n'est créé, corriger le plan ; code 5 : blocage, l'état
    laissé est décrit.
 
 Dans ce cas seulement, la règle « aucun commit, aucun lancement implicite » ne vise pas la branche

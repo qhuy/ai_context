@@ -850,3 +850,88 @@ caractères seulement).
   pu rejouer les tests à dépôts temporaires (environnement en lecture seule) : ils sont rejoués ici
   (`test-dev-report.sh`, `test-aic-dev-workflow-contract.sh` verts, suite `BASELINE: ok reason=suite-verte`).
   Preuve : `review/2026-11-24-52cdb856.md`. Aucune ronde de correction.
+
+## 2026-11-24 — lot 8 bis, gestes de l'opérateur (décision 7)
+
+- Constat : Huy a lu le compte rendu d'essai du lot 8 et a répondu « non, je ne sais pas ce que je dois faire ».
+  Le compte rendu disait quoi obtenir, jamais quel geste faire : lieu de la réponse à une décision absent, liens
+  des PR hors de la liste d'actions, ordre de fusion non dit, fiche et commande de relance absentes, adresse de la
+  PR de suivi inconnue, mots internes non expliqués.
+- **Décision de Huy, 2026-11-24** : septième règle du contrat « Compte rendu de chantier », un geste précis par
+  action (lien ou commande exacte, quoi y faire, ce qui se passe ensuite). Décision 7 de la fiche.
+- Vérification préalable : `aic.sh dev relaunch` ne relance rien, il décide seulement, et refuse tout lot autre
+  que `blocked` ou `waiting` (`dev-batch.sh`, `cmd_relaunch`) ; aucune commande ne porte le refus d'une décision ;
+  aucune procédure ne disait comment l'opérateur déclenche une relance après `finish`. Question remontée à la
+  coordination avec trois options.
+- **Décision de la coordination, 2026-11-24** : option 1, sans nouveau script. Refuser = commentaire exact sur la
+  PR, aucune fusion de cette PR ni de celles qui en dépendent, phrase à écrire à une session d'agent ordinaire ;
+  relancer = fiche complétée sur la branche d'intégration, `AI_CONTEXT_DEV_UNATTENDED=1 claude` (ou `codex`)
+  depuis le dossier du dépôt, phrase « Relance le lot <lot> du chantier <chantier> » ; section « Relance demandée
+  par l'opérateur » de `dev-chantier.md` (`dev relaunch`, rejeu, état, puis `report` et `finish`) ; clé
+  `tracking_pr` ; ordre de fusion = ordre des dépendances. Chaque geste doit se copier tel quel.
+- Réalisé : `dev-batch.sh` (programme du compte rendu lu par un document intégré ; actions en titres avec lien et
+  gestes ; « Mots utilisés » ; agents détectés par leur compétence `aic-dev`, sinon Claude Code et Codex cités ;
+  `check-lot` accepte `tracking_pr` ; `dev plan` l'inscrit par un second commit poussé), `dev-chantier.md`,
+  `dev-plan.md`, gabarits miroirs. Section facultative `## Fiche à compléter` du corps d'un lot non livré.
+- Tests : `test-dev-report.sh` vert (209 contrôles) ; rejoué sur l'ancien script (dépôt principal, sans
+  `tracking_pr`), 33 échecs dont 23 de la règle 7 ; avec `tracking_pr`, l'ancien `check-lot` refuse la clé.
+  `test-aic-dev-workflow-contract.sh` section 9 (huit contrôles). `test-dev-batch.sh` sections 3 et 8.
+- Lectures naïves (agents Sonnet, niveau moyen, compte rendu seul) : la première retrouve chaque geste mot pour
+  mot mais doute sur de petits points (session du refus, mode de fusion, éditeur et emplacement dans la fiche,
+  envoi refusé, dossier de la relance, poste, abandon) ; tous corrigés. La seconde conclut « Je sais quoi faire
+  sans rien deviner : oui ». Détail : `recette-lot8.md`. Geste « compléter la fiche sur `main` » joué dans le
+  dépôt d'essai (commit avec les hooks du modèle, push) : il passe.
+- Relecture Codex, passe 1 (`gpt-6-astra`, `high`, `--previous` 52cdb856, delta `sha256:460b7a15…`) : **blocked**,
+  cinq nouveaux constats et un ancien non levé. N1 : le second commit de `dev plan` (adresse de la PR de suivi)
+  était poussé sans contrôle après les hooks ; contrôlé désormais (parent, fichiers de lot seuls), test d'un hook
+  qui glisse un fichier extérieur. N2 : un lot non abouti repris et gardé restait non livré, ses dépendants
+  bloqués ; le compte rendu donne la phrase qui l'inscrit livré, la procédure le prévoit. N3 : une décision d'un
+  lot sans PR produisait « sur la PR , » et un push ; le refus se dit désormais à la relance. N4 : `git pull
+  --ff-only` sans branche suivie ; remplacé par `git fetch` et `git merge --ff-only origin/…` dans la procédure et
+  les gestes. N5 : chemins non protégés dans les commandes à copier ; protégés (racine documentaire avec
+  espace testée). P17 : comptes de l'inventaire périmés ; recalés. P20 reste hors du delta. Preuve :
+  `review/2026-11-24-460b7a15.md`.
+- Relecture Codex, passe 2 (`--previous` 460b7a15, delta `sha256:c9d06e82…`) : **blocked**, cinq défauts ouverts
+  au lieu de sept. N1 : un lot non abouti gardé qui conserve une décision doit passer `decisions-to-validate`,
+  pas `to-review` ; la procédure choisit l'issue selon les décisions, la phrase de l'opérateur ne l'impose plus.
+  N2 : la fiche complétée sur la branche d'intégration n'atteignait pas la base de reprise (branche du lot parent) ;
+  la relance fusionne désormais la branche d'intégration à jour dans la branche de départ (conflit = blocage).
+  N3 (bloquant, introduit par la passe 1) : `git worktree add -B` pouvait effacer un commit local non poussé de la
+  branche de suivi ; remplacé par la réutilisation de la branche existante, jamais `-B` ni `reset`, commit non poussé
+  poussé sans forcer, divergence = blocage. P30 (ancien N4) : les derniers `git pull --ff-only` (fin du chantier,
+  procédure et message) deviennent `git fetch` puis `git merge --ff-only origin/<branche>`. P20 : espaces finaux
+  retirés des preuves de ce lot ; l'ancienne preuve `32ea78e9`, hors du delta, reste telle quelle. Preuve :
+  `review/2026-11-24-c9d06e82.md`.
+- Relecture Codex, passe 3 (`--previous` c9d06e82, delta `sha256:d1465203…`) : **blocked**, trois défauts ouverts
+  dans le delta au lieu de cinq (P20 sort du delta). N1 (bloquant, introduit par la passe 2) : la relance poussait
+  tel quel un commit local non poussé, y compris celui que `dev plan` avait refusé pour un fichier extérieur ;
+  désormais un commit qui touche autre chose que le dossier du chantier est un blocage, conservé et nommé, et les
+  autres sont contrôlés par `check-lot` avant le push. N2 : le refus d'une décision ignorait un lot de la même fiche
+  empilé sur la branche du lot sans `depends_on` ; `report` mesure cet empilement sur les branches distantes
+  (ascendance stricte) et le traite comme une dépendance (refus, ordre de fusion), test `test-dev-report.sh`
+  section 7. P30 : le dernier `git pull --rebase` de « Fin d'un lot » devient `git fetch origin` puis `git rebase
+  origin/aic/batch-<chantier>`. Inventaire : quatre citations recalées (+4 lignes), toujours aucun non couvert.
+  Preuve : `review/2026-11-24-d1465203.md`.
+- Relecture Codex, passe 4 (`--previous` d1465203, delta `sha256:96338d82…`) : **blocked**, deux défauts au lieu de
+  trois, tous deux introduits par la passe 3. N1 (bloquant) : le contrôle de la relance par `git diff --name-only`
+  masquait le chemin d'origine d'un renommage extérieur vers le chantier ; il passe à `--no-renames`, comme le
+  contrôle de `dev plan`. N2 : l'empilement mesuré sur les branches était ajouté après le calcul de l'ordre de
+  fusion ; il l'est désormais avant (titre et détail concordent), test d'un lot 1 repris depuis le lot 2.
+  Inventaire : deux citations recalées (+1 ligne). Preuve : `review/2026-11-24-96338d82.md`.
+- Relecture Codex, passe 5 (`--previous` 96338d82, delta `sha256:ca7ecadf…`) : **blocked**, les deux défauts de la
+  passe 4 levés, deux autres relevés, manqués aux passes précédentes : le nombre ne baisse plus (2 puis 2). N1
+  (bloquant, conformité) : la fonction awk `sq` créée pour protéger les chemins n'avait pas de recherche de
+  réutilisation consignée ; elle est retirée au profit de `printf %q`, déjà employé dans le modèle (recherche et
+  choix consignés dans la fiche, lot 8 bis). N2 : la promesse « la PR dépendante se met à jour d'elle-même » est
+  fausse avec une fusion « squash » ; le geste demande désormais le mode « merge », qui garde les commits.
+  Preuve : `review/2026-11-24-ca7ecadf.md`. Corrections appliquées, suite de la relecture soumise à la coordination.
+- **Décision de la coordination, 2026-11-24** : sixième passe Codex accordée. Raison : chaque passe a levé les
+  défauts de la précédente (7, 5, 3, 2, 2) ; la passe 5 marque un premier palier, ses deux constats sont étroits et
+  déjà corrigés. Sur « go » ou « go avec réserves » étroites : commit et fusion locale ; sur un nouveau « bloqué » :
+  arrêt sans commit.
+- Relecture Codex, passe 6 (`--previous` ca7ecadf, delta `sha256:7776e249…`) : **go avec réserves**, intégrité
+  intacte, les deux défauts de la passe 5 levés, aucun nouveau constat bloquant. Réserves consignées : Codex n'a pas
+  pu rejouer les essais d'intégration (environnement en lecture seule) ; ils sont rejoués ici (`test-dev-report.sh`,
+  `test-dev-batch.sh`, `test-aic-dev-workflow-contract.sh` verts ; suite complète 110 sur 110) ; P20 (espaces
+  finaux de l'ancienne preuve `32ea78e9`, hors du delta) reste tel quel, comme aux lots 7 et 8. Preuve :
+  `review/2026-11-24-7776e249.md`.

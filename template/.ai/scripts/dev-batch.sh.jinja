@@ -291,7 +291,7 @@ yq_v4() {
   fi
   [[ "$YQ_V4" == 1 ]]
 }
-LOT_SCALAR_KEYS=" id scope title status feature outcome pr rounds requested_by host worktree "
+LOT_SCALAR_KEYS=" id scope title status feature outcome pr rounds requested_by host worktree tracking_pr "
 LOT_LIST_KEYS=" depends_on touches "
 LOT_BLOCK_KEYS=" progress "
 # YQ_CTX : texte vide qui dépend du nœud courant. yq produit un texte littéral même quand le filtre
@@ -467,6 +467,7 @@ check_lot_file() {
       if (("scope" in val) && val["scope"] !~ scopere) refuse("scope « " val["scope"] " » mal formé")
       if (("feature" in val) && val["feature"] !~ featre) refuse("feature « " val["feature"] " » hors de la forme <scope>/<id>")
       if (("rounds" in val) && val["rounds"] !~ /^[0-9]+$/) refuse("rounds « " val["rounds"] " » : entier positif ou nul attendu")
+      if (("tracking_pr" in val) && val["tracking_pr"] !~ /^[a-z][a-z0-9+.-]*:\/\/[^ \t]+$/) refuse("tracking_pr « " val["tracking_pr"] " » : adresse de la PR de suivi attendue (https://…)")
       if (!("status" in val)) exit 1
       st = val["status"]
       if (st == "planned" || st == "running") { want_out = "absent"; want_pr = 0; want_hw = 0 }
@@ -785,11 +786,40 @@ cmd_plan() {
   [[ "$pr_rc" -eq 0 ]] || blocked "ouverture de la PR de suivi en échec (code $pr_rc : $(tail -1 "$work/pr.err"))" "branche $tracking poussée, PR non ouverte"
   pr_url="$(printf '%s\n' "$pr_out" | grep -v '^[[:space:]]*$' | tail -1)"
 
+  # 5. Adresse de la PR de suivi inscrite dans chaque fichier de lot (clé tracking_pr), pour que le
+  # compte rendu la donne à l'opérateur : second commit sur la branche de suivi, poussé sans forcer.
+  # Une adresse absente ou d'une autre forme n'est pas inscrite ; le compte rendu nomme alors la branche.
+  local pr_note="non rendue par la commande, non inscrite"
+  if [[ "$pr_url" =~ ^[a-z][a-z0-9+.-]*://[^[:space:]]+$ ]]; then
+    for f in "${lot_files[@]}"; do
+      awk -v u="$pr_url" 'NR > 1 && !done && $0 == "---" { print "tracking_pr: " u; done = 1 } { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f" \
+        || blocked "inscription de l'adresse de la PR de suivi en échec ($f)" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+    done
+    cmd_check_lot "${lot_files[@]}" > "$work/check-lot.out" \
+      || blocked "fichiers de lot non conformes après l'inscription de l'adresse ($(grep 'REFUS' "$work/check-lot.out" | head -1))" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+    local planned_head tpr_files want_files
+    planned_head="$(gpl rev-parse -q --verify HEAD 2>/dev/null)" || blocked "tête de la branche de suivi illisible" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+    want_files="$(for f in "${lot_files[@]}"; do printf '%s\n' "$rel_dir/${f##*/}"; done | LC_ALL=C sort)"
+    gpl add -- "${lot_files[@]}" >/dev/null 2>&1 || blocked "git add en échec" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+    gpl commit -q -m "docs(batch): inscrire l'adresse de la PR de suivi du chantier $id" >/dev/null 2>"$work/commit.err" \
+      || blocked "commit de l'adresse de la PR de suivi refusé ($(tail -1 "$work/commit.err"))" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+    # Contrôle après les hooks : parent = commit de planification poussé, seuls les fichiers de lot changent.
+    tpr_files="$(gpl diff-tree --no-renames --no-commit-id --name-only -r "$planned_head" HEAD 2>/dev/null | LC_ALL=C sort)" \
+      || blocked "contrôle du commit de l'adresse impossible (git diff-tree en échec)" "PR de suivi ouverte ($pr_url), adresse commitée sur la branche locale $tracking, non poussée"
+    [[ "$(gpl rev-parse -q --verify "HEAD^" 2>/dev/null)" == "$planned_head" && "$tpr_files" == "$want_files" ]] \
+      || blocked "le commit de l'adresse ne part pas du commit de planification ou touche autre chose que les fichiers de lot ($(printf '%s' "$tpr_files" | paste -sd' ' -))" "PR de suivi ouverte ($pr_url), adresse commitée sur la branche locale $tracking, non poussée"
+    gpl push -q origin "refs/heads/$tracking:refs/heads/$tracking" >/dev/null 2>"$work/push.err" \
+      || blocked "push de l'adresse de la PR de suivi refusé ($(tail -1 "$work/push.err"))" "PR de suivi ouverte ($pr_url), adresse commitée sur la branche locale $tracking, non poussée"
+    pr_note="inscrite dans chaque fichier de lot (tracking_pr)"
+  elif [[ -n "$pr_url" ]]; then
+    pr_note="« $pr_url » n'est pas une adresse, non inscrite"
+  fi
+
   cat <<EOF
 
 Chantier planifié : $id
 - branche de suivi : $tracking (poussée, sans suivi de $base_name)
-- PR de suivi en brouillon : ${pr_url:-adresse non rendue par la commande}
+- PR de suivi en brouillon : ${pr_url:-adresse non rendue par la commande} (adresse $pr_note)
 - fichiers : $rel_dir/ ($lots_count lot(s) à l'état planned, coverage.md)
 BATCH: planned id=$id branch=$tracking lots=$lots_count pr=${pr_url:-inconnue}
 EOF
@@ -1162,12 +1192,14 @@ cmd_relaunch() {
 REPORT_PR_BODY_MAX=4000
 REPORT_LABELS="La question|Le choix retenu|Pourquoi|L'option écartée|Si vous refusez|Où le voir"
 # AWK_REPORT — entrée : une ligne par lot, champs séparés par \037 (id, numéro, titre, état, issue,
-# pr, rondes, requested_by, host, worktree, dépendances, fichier). Variables : labels, out_report,
-# out_actions, out_prs, slug, rel, tracking, when, has_update, q (apostrophe). Écrit le compte rendu, les
-# actions (une par ligne, sans numéro) et les adresses des PR (une par ligne) ; en cas de refus,
-# n'écrit rien, affiche un motif par ligne et sort en 4.
-# shellcheck disable=SC2016 # programme awk : ses $ ne sont pas des variables du shell
-AWK_REPORT='
+# pr, rondes, requested_by, host, worktree, dépendances, fichier, scope, fiche). Variables : labels,
+# out_report, out_actions, out_prs, slug, rel, tracking, when, has_update, q (apostrophe), tpr (adresse
+# de la PR de suivi), base (branche d'intégration), host (poste), docs (racine documentaire), agents
+# (« commande=nom|… »), bid (identifiant du chantier) ; dossier du dépôt dans AIC_REPORT_REPO. Écrit le
+# compte rendu, les actions (leur titre, une par ligne, sans numéro) et les adresses des PR (une par
+# ligne) ; en cas de refus, n'écrit rien, affiche un motif par ligne et sort en 4. Programme lu par
+# read depuis un document intégré : ni guillemet simple à échapper, ni substitution de commande.
+IFS= read -r -d '' AWK_REPORT <<'AWK_EOF' || true
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 function err(i, msg) { E = E "- lot " ID[i] " : " msg "\n" }
 function addsec(i, name, item,   prev) {
@@ -1235,10 +1267,34 @@ function state_label(i) {
   if (ST[i] == "delivered") return (ND[i] > 0) ? "Livré avec des décisions à valider" : "Livré, à relire"
   return "Non livré, à reprendre"
 }
-BEGIN { FS = "\037"; split(labels, LAB, "|") }
+# Gestes de l'opérateur (règle 7 du contrat « Compte rendu de chantier ») : chaque action donne le
+# lien ou la commande exacte, ce qu'il faut y faire et ce qui se passe ensuite.
+function nodot(s) { s = trim(s); sub(/[.;:]+$/, "", s); return s }
+function code(s) { return "```\n" s "\n```\n" }
+function branch(i) { return "aic/" SC[i] "-" ID[i] }
+function gest(g) { return (g == 1 ? "Premier" : (g == 2 ? "Deuxième" : (g == 3 ? "Troisième" : "Quatrième"))) " geste : " }
+function agent_open(   j, r) {
+  r = "tapez `" AGC[1] "` pour " AGL[1]
+  for (j = 2; j <= NAG; j++) r = r (j == NAG ? ", ou " : ", ") "`" AGC[j] "` pour " AGL[j]
+  return r
+}
+function agent_alt(   j, r) {
+  r = ""
+  for (j = 2; j <= NAG; j++) r = r "\nAvec " AGL[j] " : `AI_CONTEXT_DEV_UNATTENDED=1 " AGC[j] "`.\n"
+  return r
+}
+BEGIN {
+  FS = "\037"; split(labels, LAB, "|")
+  NAG = split(agents, AA, "|")
+  for (j = 1; j <= NAG; j++) { p = index(AA[j], "="); AGC[j] = substr(AA[j], 1, p - 1); AGL[j] = substr(AA[j], p + 1) }
+  # Arguments des commandes à copier, protégés par le shell (`printf %q`, comme le dossier du dépôt) :
+  # une racine documentaire avec espace reste un seul argument.
+  repo = ENVIRON["AIC_REPORT_REPO"]; docsq = ENVIRON["AIC_REPORT_DOCSQ"]; baseq = ENVIRON["AIC_REPORT_BASEQ"]
+  relq = ENVIRON["AIC_REPORT_RELQ"]
+}
 {
   n++; ID[n] = $1; NUM[n] = $2 + 0; TI[n] = $3; ST[n] = $4; OC[n] = $5; PR[n] = $6; RD[n] = $7
-  RQ[n] = $8; HO[n] = $9; WT[n] = $10; DEP[n] = $11; FILE[n] = $12; IDX[$1] = n
+  RQ[n] = $8; HO[n] = $9; WT[n] = $10; DEP[n] = $11; FILE[n] = $12; SC[n] = $13; FE[n] = $14; IDX[$1] = n
 }
 END {
   for (i = 1; i <= n; i++) {
@@ -1264,6 +1320,11 @@ END {
   }
   if (E != "") { printf "%s", E; exit 4 }
 
+  # Empilement réel hors depends_on (lots d'une même fiche, branche de départ prise sur un autre lot
+  # livré) : couples « lot=lot de départ » mesurés par report_build sur les branches distantes,
+  # ajoutés avant le calcul de l'ordre de fusion et des descendants.
+  ns = split(stack, SK, ",")
+  for (k = 1; k <= ns; k++) { p = index(SK[k], "="); a = substr(SK[k], 1, p - 1); c = substr(SK[k], p + 1); if ((a in IDX) && (c in IDX)) DEP[IDX[a]] = DEP[IDX[a]] (DEP[IDX[a]] == "" ? "" : ",") c }
   # Ordre de relecture : ordre des dépendances (empilement des branches), à égalité le numéro.
   placed = 0
   while (placed < n) {
@@ -1277,7 +1338,7 @@ END {
     if (best == 0) for (i = 1; i <= n; i++) if (!(i in DONE) && (best == 0 || NUM[i] < NUM[best])) best = i
     DONE[best] = 1; ORD[++placed] = best
   }
-  # Lots qui reposent sur un lot : descendants par depends_on, transitifs.
+  # Lots qui reposent sur un lot : descendants par depends_on et par empilement, transitifs.
   for (i = 1; i <= n; i++) {
     todo = DEP[i]
     while (todo != "") {
@@ -1286,52 +1347,159 @@ END {
     }
   }
 
-  nact = 0; nlv = 0; ndv = 0; nnl = 0; nadd = 0; ndec = 0; rel_list = ""
-  for (o = 1; o <= n; o++) {
-    i = ORD[o]
-    if (ND[i] > 0) {
-      dep = ""
-      for (oo = 1; oo <= n; oo++) if ((i, ORD[oo]) in ANC) dep = dep (dep == "" ? "" : " ") NUM[ORD[oo]]
-      s = "Valider " pl(ND[i], "décision prise", "décisions prises") " sans vous (" lot(i) ")."
-      m = split(dep, dd, " ")
-      if (m == 1) s = s " Le lot " dep " repose dessus."
-      else if (m > 1) s = s " Les lots " lots_list(dep) " reposent dessus."
-      ACT[++nact] = s
-    }
-  }
-  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered" && has(i, "À vérifier avant fusion")) ACT[++nact] = "Avant de fusionner la PR du " lot(i) ", vérifier : " dot(lcfirst(S[i, "À vérifier avant fusion"])) }
-  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered") rel_list = rel_list (rel_list == "" ? "" : ", puis ") lot(i) }
+  # Décomptes et numéros des décisions, avant les actions qui les citent.
+  nlv = 0; ndv = 0; nnl = 0; nadd = 0; ndec = 0; dn = 0
   for (i = 1; i <= n; i++) { if (ST[i] == "delivered") { nlv++; if (ND[i] > 0) ndv++ } else nnl++; if (RQ[i] != "") nadd++; ndec += ND[i] }
-  if (nlv == 1) ACT[++nact] = "Relire la PR du " rel_list "."
-  else if (nlv > 1) ACT[++nact] = "Relire " nlv " PR dans l" q "ordre : " rel_list "."
-  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered" && has(i, "Après la fusion")) ACT[++nact] = "Après la fusion du " lot(i) " : " dot(lcfirst(S[i, "Après la fusion"])) }
+  for (o = 1; o <= n; o++) { i = ORD[o]; for (d = 1; d <= ND[i]; d++) DN[i, d] = ++dn }
+  # Numéro de l'étape de relecture, cité par les actions qui la précèdent.
+  step = 0
+  for (o = 1; o <= n; o++) { i = ORD[o]; if (ND[i] > 0) step++; if (ST[i] == "delivered" && has(i, "À vérifier avant fusion")) step++ }
+  review_step = step + 1
+  review_ref = (nlv > 0) ? "Relisez la nouvelle PR comme à l'action " review_step "." : "Relisez la nouvelle PR, approuvez-la, puis fusionnez-la dans `" base "`."
+  tpr_txt = (tpr != "") ? tpr : "la PR de la branche `" tracking "` chez l'hébergeur (adresse non inscrite dans les fichiers de lot)"
+  nact = 0; needterm = 0
+
+  # Décisions à valider : accepter, ou refuser en trois gestes.
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]; if (ND[i] == 0) continue
+    dl = ""; for (d = 1; d <= ND[i]; d++) dl = dl (dl == "" ? "" : " ") DN[i, d]
+    ACT[++nact] = (ND[i] == 1 ? "Valider la décision " dl " du " lot(i) ", prise sans vous" : "Valider les décisions " lots_list(dl) " du " lot(i) ", prises sans vous") (PR[i] != "" ? " — PR " PR[i] : " — lot non livré, sans PR")
+    dep = ""; ndp = 0
+    for (oo = 1; oo <= n; oo++) {
+      j = ORD[oo]; if (!((i, j) in ANC)) continue
+      dep = dep (dep == "" ? "" : " ") NUM[j]
+      if (ST[j] == "delivered" || ST[j] == "not-converged") DP[++ndp] = j
+    }
+    b = (ND[i] == 1 ? "La décision est détaillée" : "Les décisions sont détaillées") " plus bas, section « Décisions prises sans vous »."
+    m = split(dep, dd, " ")
+    if (m == 1) b = b " Le lot " dep " repose dessus."
+    else if (m > 1) b = b " Les lots " lots_list(dep) " reposent dessus."
+    b = b "\n\n**Pour accepter** : rien à écrire ici." (ST[i] == "delivered" ? " Vous approuverez la PR du " lot(i) " en la relisant, à l'action " review_step "." : "") "\n"
+    if (PR[i] == "") {
+      # Lot non livré, sans PR : rien à commenter ni à pousser ; le refus se dit à la relance du lot.
+      for (d = 1; d <= ND[i]; d++) {
+        b = b "\n**Pour refuser la décision " DN[i, d] "** : ce lot n'a pas de PR, rien n'est publié. À sa relance (action « Débloquer » ou « Relancer » plus bas), écrivez à l'agent cette phrase à la place de la phrase de relance :\n\n"
+        b = b code("Relance le lot " ID[i] " du chantier " bid ", en refusant la décision " DN[i, d] " : retiens l'option écartée (" nodot(lcfirst(DV[i, d, 4])) ") au lieu du choix retenu (" nodot(lcfirst(DV[i, d, 2])) ").")
+      }
+      BODY[nact] = b "\n**Ensuite** : si vous acceptez, rien ne change ; si vous refusez, l'agent rejoue le lot avec l'option écartée."
+      needterm = 1; continue
+    }
+    for (d = 1; d <= ND[i]; d++) {
+      b = b "\n**Pour refuser la décision " DN[i, d] "**, trois gestes, dans l'ordre.\n\n"
+      b = b gest(1) "sur la PR " PR[i] ", postez ce commentaire, en remplaçant `<votre motif>` par votre raison :\n\n" code("Décision " DN[i, d] " refusée : <votre motif>")
+      b = b "\n" gest(2) "ne fusionnez pas cette PR"
+      if (ndp == 1) b = b ", ni la PR du " lot(DP[1]) " (" PR[DP[1]] "), qui en dépend"
+      else if (ndp > 1) {
+        pls = ""; for (k = 1; k <= ndp; k++) pls = pls (k == 1 ? "" : (k == ndp ? " et " : ", ")) "du " lot(DP[k]) " (" PR[DP[k]] ")"
+        b = b ", ni les PR " pls ", qui en dépendent"
+      }
+      b = b ", avant la correction.\n\n"
+      b = b gest(3) "dans le terminal ouvert à la racine du dépôt, ouvrez une session d'agent ordinaire, sans l'option du chantier autonome : " agent_open() ". Puis écrivez-lui la phrase ci-dessous ; l'agent vous demandera votre accord avant de pousser, répondez oui.\n\n"
+      ph = "Sur la branche " branch(i) ", applique le refus de la décision " DN[i, d] " : remplace le choix retenu (" nodot(lcfirst(DV[i, d, 2])) ") par l'option écartée (" nodot(lcfirst(DV[i, d, 4])) "). Ce que demande le refus : " nodot(lcfirst(trim(DV[i, d, 5]))) ". Pousse la branche."
+      if (ndp == 1) ph = ph " Reporte ensuite la correction sur la branche " branch(DP[1]) ", qui en dépend : fusionne-y " branch(i) " sans forcer, adapte-la si besoin et pousse-la."
+      else if (ndp > 1) {
+        bl = ""; for (k = 1; k <= ndp; k++) bl = bl (k == 1 ? "" : (k == ndp ? " puis " : ", ")) branch(DP[k])
+        ph = ph " Reporte ensuite la correction sur les branches " bl ", qui en dépendent, dans cet ordre : fusionne " branch(i) " dans chacune sans forcer, adapte-les si besoin et pousse-les."
+      }
+      b = b code(ph)
+    }
+    b = b "\n**Ensuite** : si vous acceptez, passez à l'action suivante. Si vous refusez, l'agent pousse la correction et les PR concernées se mettent à jour d'elles-mêmes" (ST[i] == "delivered" ? " ; relisez-les à l'action " review_step "." : ".")
+    BODY[nact] = b; needterm = 1
+  }
+  # Réserves à vérifier avant la fusion d'une PR.
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]; if (ST[i] != "delivered" || !has(i, "À vérifier avant fusion")) continue
+    ACT[++nact] = "Vérifier avant de fusionner la PR du " lot(i) " — PR " PR[i]
+    BODY[nact] = "Ouvrez la PR " PR[i] " et vérifiez : " dot(lcfirst(S[i, "À vérifier avant fusion"])) "\n\n**Ensuite** : si tout tient, passez à l'action suivante. Sinon, ne fusionnez pas cette PR : écrivez-y en commentaire ce que vous avez constaté."
+  }
+  # Relecture et fusion des PR, dans l'ordre des dépendances.
+  if (nlv > 0) {
+    rl = ""; c = 0
+    for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] != "delivered") continue; c++; rl = rl (c == 1 ? "" : ", puis ") lot(i) " (" PR[i] ")" }
+    ACT[++nact] = (nlv == 1) ? "Relire puis fusionner la PR du " rl : "Relire puis fusionner " nlv " PR, dans cet ordre : " rl
+    b = ""
+    for (o = 1; o <= n; o++) {
+      i = ORD[o]; if (ST[i] != "delivered") continue
+      anc = ""; for (oo = 1; oo <= n; oo++) { j = ORD[oo]; if (((j, i) in ANC) && ST[j] == "delivered") anc = anc (anc == "" ? "" : " ") NUM[j] }
+      b = b "- **Lot " NUM[i] " — " TI[i] "** : "
+      if (anc != "") {
+        m = split(anc, dd, " ")
+        b = b "seulement après la fusion " (m == 1 ? "du lot " anc ". Cette PR part de sa branche et montre aussi son code" : "des lots " lots_list(anc) ". Cette PR part de leurs branches et montre aussi leur code") " tant qu'il n'est pas fusionné ; après cette fusion, elle se met à jour d'elle-même, sans geste de votre part. Ouvrez "
+      } else b = b "ouvrez "
+      b = b PR[i] ", relisez les fichiers modifiés, approuvez la PR, puis fusionnez-la dans `" base "` avec le bouton de fusion de l'hébergeur, en mode « merge », qui garde les commits (ni « squash » ni « rebase » : les PR qui partent de cette branche ne se mettraient plus à jour d'elles-mêmes).\n"
+    }
+    BODY[nact] = b "\n**Ensuite** : le code de ces lots est dans `" base "`. Aucun agent ne fusionne à votre place."
+  }
+  # Ce que l'opérateur fait après une fusion, dont une migration écrite et non exécutée.
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]; if (ST[i] != "delivered" || !has(i, "Après la fusion")) continue
+    ACT[++nact] = "Après la fusion de la PR du " lot(i) " — PR " PR[i]
+    BODY[nact] = "Faites-le seulement une fois la PR du " lot(i) " fusionnée : " dot(lcfirst(S[i, "Après la fusion"])) "\n\n**Ensuite** : passez à l'action suivante."
+  }
+  # Lots non livrés : reprise du lot non abouti, relance du lot bloqué ou non parti.
   for (o = 1; o <= n; o++) {
     i = ORD[o]; if (ST[i] == "delivered") continue
-    if (ST[i] == "not-converged") ACT[++nact] = "Reprendre le " lot(i) ", resté non abouti : " dot(lcfirst(S[i, "Raison"]))
-    else ACT[++nact] = "Débloquer le " lot(i) " : " dot(lcfirst(S[i, "Raison"]))
+    needterm = 1
+    if (ST[i] == "not-converged") {
+      ACT[++nact] = "Reprendre le " lot(i) ", resté non abouti — PR en brouillon " PR[i]
+      b = "Raison : " dot(lcfirst(S[i, "Raison"])) "\n\n"
+      b = b gest(1) "dans le terminal ouvert à la racine du dépôt, ouvrez une session d'agent : " agent_open() ". Puis écrivez-lui :\n\n"
+      b = b code("Sur la branche " branch(i) ", reprends le lot " ID[i] ", resté non abouti : " nodot(lcfirst(S[i, "Pour relancer"])) ". Pousse la branche.")
+      b = b "\n" gest(2) "relisez la PR " PR[i] ". Si elle vous convient, sortez-la du brouillon, approuvez-la, puis fusionnez-la dans `" base "`. Sinon, fermez-la : le lot est abandonné.\n"
+      b = b "\n" gest(3) "si vous gardez la PR, écrivez à la même session, pour que les lots qui en dépendent puissent repartir :\n\n"
+      b = b code("Sur la branche de suivi " tracking ", inscris le lot " ID[i] " comme livré : j'en garde la PR. Suis la procédure .ai/workflows/dev-chantier.md, section « Relance demandée par l'opérateur ».")
+      BODY[nact] = b "\n**Ensuite** : le lot compte comme livré ; un lot qui en dépend se relance alors par son action, plus bas."
+      continue
+    }
+    wait = ""; m = split(DEP[i], dd, ",")
+    for (k = 1; k <= m; k++) if (dd[k] != "" && (dd[k] in IDX) && ST[IDX[dd[k]]] != "delivered") wait = wait (wait == "" ? "" : " ") NUM[IDX[dd[k]]]
+    if (ST[i] == "blocked") ACT[++nact] = "Débloquer le " lot(i) " : " nodot(lcfirst(S[i, "Raison"]))
+    else ACT[++nact] = "Relancer le " lot(i) ", qui n'a pas démarré : " nodot(lcfirst(S[i, "Raison"]))
+    b = ""; g = 0
+    if (wait != "") { m = split(wait, ww, " "); b = "Faites-le seulement quand " (m == 1 ? "le lot " wait " est livré" : "les lots " lots_list(wait) " sont livrés") ", par les actions ci-dessus.\n\n" }
+    if (has(i, "Fiche à compléter")) {
+      fp = docs "/features/" FE[i] ".md"; fsc = FE[i]; sub(/\/.*/, "", fsc)
+      b = b gest(++g) "complétez la fiche `" fp "` sur la branche `" base "` : " dot(lcfirst(S[i, "Fiche à compléter"])) " Dans le terminal ouvert à la racine du dépôt :\n\n"
+      b = b code("git switch " baseq "\ngit fetch origin\ngit merge --ff-only origin/" baseq) "\nOuvrez le fichier avec l'éditeur de votre choix et ajoutez le texte à la fin de la section nommée, en nouveau paragraphe ; un texte cité entre guillemets « » se recopie sans les guillemets. Puis :\n\n"
+      b = b code("git add " docsq "/features/" FE[i] ".md\ngit commit -m \"docs(" fsc "): compléter la fiche " FE[i] " pour le lot " ID[i] "\"\ngit push origin " baseq)
+      b = b "\nSi `" base "` refuse un envoi direct, envoyez ce commit sur une branche à part, puis ouvrez chez l'hébergeur une PR de cette branche vers `" base "`, titrée comme le commit, et fusionnez-la avant le geste suivant :\n\n" code("git push origin HEAD:docs/fiche-" ID[i])
+      b = b "\nRemettez ensuite votre `" base "` locale au niveau du dépôt : `git fetch origin` puis `git reset --keep origin/" base "`.\n\n"
+    } else if (ST[i] == "blocked") b = b gest(++g) "levez la cause du blocage. Le fichier de lot indique : " dot(lcfirst(S[i, "Pour relancer"])) "\n\n"
+    b = b gest(++g) "dans le terminal ouvert à la racine du dépôt" (HO[i] != "" ? ", de préférence sur le poste " HO[i] ", où le travail du lot est conservé" : "") ", ouvrez une session d'agent avec l'option du chantier autonome allumée. Lancez-la bien à la racine du dépôt, pas dans le dossier de travail du lot : l'agent retrouve seul le travail conservé, grâce au fichier de lot. La commande `hostname` affiche le nom du poste sur lequel vous êtes.\n\n"
+    b = b code("AI_CONTEXT_DEV_UNATTENDED=1 " AGC[1]) agent_alt() "\n"
+    b = b gest(++g) "écrivez-lui :\n\n" code("Relance le lot " ID[i] " du chantier " bid ".")
+    b = b "\n**Ensuite** : l'agent " (HO[i] != "" ? "reprend le travail conservé sur le poste " HO[i] " (depuis un autre poste, il repart de zéro), " : "démarre le lot, ")
+    BODY[nact] = b "ouvre sa PR s'il aboutit, puis met à jour ce compte rendu et la PR de suivi ; s'il n'aboutit pas, le compte rendu mis à jour en donne la raison et la suite. Vous n'avez rien à surveiller pendant ce temps : relisez la PR de suivi quand l'agent vous dit avoir fini. " review_ref
   }
-  if (has_update != 1) ACT[++nact] = "Copier la partie « Ce que vous avez à faire » dans la description de la PR de suivi, puis la sortir du brouillon : le projet ne déclare pas de commande de mise à jour de PR (clé delivery.pr_update_cmd)."
-  ACT[++nact] = "Fusionner la PR de suivi quand tout est traité : l" q "historique des lots entre alors dans le dépôt."
+  if (has_update != 1) {
+    ACT[++nact] = "Mettre à jour la PR de suivi — " (tpr != "" ? "PR " tpr : "branche " tracking)
+    b = "Le projet ne déclare pas de commande qui le fasse (clé `delivery.pr_update_cmd` de sa configuration). Dans le terminal ouvert à la racine du dépôt :\n\n"
+    b = b code("git fetch origin\ngit worktree add --detach ../suivi-" bid " origin/" tracking "\nAI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev report " relq " --pr-body\ngit worktree remove ../suivi-" bid)
+    BODY[nact] = b "\nCopiez tout ce qu'affiche la troisième commande dans la description de " tpr_txt ", enregistrez, puis sortez-la du brouillon avec le bouton de l'hébergeur prévu pour cela. La dernière commande retire la copie temporaire de la branche de suivi.\n\n**Ensuite** : la PR de suivi annonce les actions de ce compte rendu."
+    needterm = 1
+  }
+  ACT[++nact] = "Fusionner la PR de suivi, en dernier — " (tpr != "" ? "PR " tpr : "branche " tracking)
+  BODY[nact] = "Faites-le quand chaque PR de lot est fusionnée ou fermée, et que chaque lot non livré est relancé ou abandonné. Abandonner un lot, c'est fermer sa PR s'il en a une ; sinon, il n'y a rien à faire. Ouvrez " tpr_txt " : elle ne contient que le dossier `" rel "`, jamais de code. Approuvez-la, puis fusionnez-la dans `" base "`.\n\n**Ensuite** : l'historique du chantier entre dans `" base "`, et le chantier est clos."
 
   # Compte rendu.
   r = "# Chantier « " slug " » — terminé le " when "\n\n"
+  r = r "**PR de suivi** : " tpr_txt ". Elle se fusionne en dernier (action " nact ").\n\n"
   c = ""
   if (nlv - ndv > 0) c = c (c == "" ? "" : " · ") pl(nlv - ndv, "livré, à relire", "livrés, à relire")
   if (ndv > 0) c = c (c == "" ? "" : " · ") pl(ndv, "livré avec des décisions à valider", "livrés avec des décisions à valider")
   if (nnl > 0) c = c (c == "" ? "" : " · ") pl(nnl, "non livré, à reprendre", "non livrés, à reprendre")
   r = r pl(n, "lot prévu", "lots prévus") " : " c
   if (nadd > 0) r = r " (dont " pl(nadd, "lot ajouté", "lots ajoutés") " en cours de chantier)"
-  r = r ".\n\nCe compte rendu est assemblé à partir des fichiers de lot du dossier `" rel "`, sur la branche de suivi `" tracking "`. Le détail de chaque lot, dont ses rondes de correction, est dans son fichier.\n\n"
-  r = r "## Ce que vous avez à faire, dans cet ordre\n\n"
-  for (s = 1; s <= nact; s++) r = r s ". " ACT[s] "\n"
+  r = r ".\n\nCe compte rendu est assemblé à partir des fichiers de lot du dossier `" rel "`, sur la branche de suivi `" tracking "`. Le détail de chaque lot, dont ses rondes de correction, est dans son fichier. Les mots propres au chantier sont expliqués à la fin, section « Mots utilisés ».\n\n"
+  r = r "## Ce que vous avez à faire, dans cet ordre\n"
+  if (needterm) r = r "\nLes commandes se tapent dans un terminal ouvert à la racine du dépôt. Sur le poste " host ", c'est ce dossier :\n\n" code("cd " repo) "\nSur un autre poste, ouvrez le terminal à la racine de votre propre copie du dépôt.\n"
+  for (s = 1; s <= nact; s++) r = r "\n### " s ". " ACT[s] "\n\n" BODY[s] "\n"
   if (ndec > 0) {
     r = r "\n## Décisions prises sans vous\n"
-    dn = 0
     for (o = 1; o <= n; o++) {
       i = ORD[o]
       for (d = 1; d <= ND[i]; d++) {
-        DN[i, d] = ++dn
-        r = r "\n### Décision " dn " — " lot(i) "\n\n"
+        r = r "\n### Décision " DN[i, d] " — " lot(i) "\n\n"
         for (k = 1; k <= 6; k++) r = r "- " LAB[k] " : " trim(DV[i, d, k]) "\n"
       }
     }
@@ -1342,8 +1510,8 @@ END {
     r = r "\n### Lot " NUM[i] " — " TI[i] " — " state_label(i) (ST[i] == "delivered" ? " — PR " PR[i] : "") "\n\n"
     if (RQ[i] != "") r = r "- Ajouté en cours de chantier : demandé par le " ((RQ[i] in IDX) ? lot(IDX[RQ[i]]) : "lot " RQ[i]) ", pour ce besoin : " dot(lcfirst(S[i, "Besoin"])) "\n"
     if (has(i, "Fait")) r = r "- Ce qui est fait : " dot(lcfirst(S[i, "Fait"])) "\n"
-    r = r "- Vérifié : " (has(i, "Vérifié") ? dot(lcfirst(S[i, "Vérifié"])) : "rien, le lot n" q "est pas livré.") "\n"
-    r = r "- Non vérifié : " (has(i, "Non vérifié") ? dot(lcfirst(S[i, "Non vérifié"])) : "tout le lot, qui n" q "est pas livré.") "\n"
+    r = r "- Vérifié : " (has(i, "Vérifié") ? dot(lcfirst(S[i, "Vérifié"])) : "rien, le lot n'est pas livré.") "\n"
+    r = r "- Non vérifié : " (has(i, "Non vérifié") ? dot(lcfirst(S[i, "Non vérifié"])) : "tout le lot, qui n'est pas livré.") "\n"
     if (ND[i] > 0) {
       dl = ""; for (d = 1; d <= ND[i]; d++) dl = dl (dl == "" ? "" : " ") DN[i, d]
       r = r "- Décisions à valider : " (ND[i] == 1 ? "décision " dl : "décisions " lots_list(dl)) ".\n"
@@ -1359,6 +1527,20 @@ END {
     }
     r = r "- Fichier de lot : `" ID[i] ".md`.\n"
   }
+  # Mots propres au chantier, expliqués en mots courants (contrat de restitution).
+  r = r "\n## Mots utilisés\n\n"
+  r = r "- **Chantier** : l'ensemble des lots tirés d'une même fiche, développés à la suite par des agents, sans validation humaine entre eux.\n"
+  r = r "- **Lot** : une part du chantier, développée sur sa propre branche et livrée par sa propre PR.\n"
+  r = r "- **PR** (demande de fusion) : la proposition de fusionner une branche dans `" base "`, que vous relisez, approuvez puis fusionnez chez l'hébergeur du dépôt.\n"
+  r = r "- **Fiche** : le document qui décrit la fonctionnalité attendue, sous `" docs "/features/` ; les agents ne font que ce qu'elle prévoit.\n"
+  r = r "- **Branche de suivi**, **PR de suivi** : la branche `" tracking "` ne contient que les fichiers de lot et ce compte rendu, jamais de code ; sa PR se fusionne en dernier pour garder l'historique du chantier.\n"
+  r = r "- **Fichier de lot** : le fichier du dossier `" rel "` qui garde l'état d'un lot, ce qui a été fait et pourquoi.\n"
+  r = r "- **Décision prise sans vous** : un choix que l'agent a fait seul pendant le chantier, que vous acceptez ou refusez.\n"
+  r = r "- **Revue**, **ronde de correction** : une revue est la relecture du code par un agent relecteur, la première porte le numéro 0 ; une ronde est une correction suivie d'une nouvelle revue.\n"
+  r = r "- **Non abouti** : un lot dont les défauts relevés ne baissaient plus ; sa PR reste en brouillon.\n"
+  r = r "- **Session d'agent** : un agent de développement ouvert dans le terminal, à qui l'on écrit en français. Pour l'ouvrir, " agent_open() ".\n"
+  r = r "- **Option du chantier autonome** : `AI_CONTEXT_DEV_UNATTENDED=1`, écrit devant la commande qui ouvre la session ; elle laisse l'agent travailler sans vous demander d'accord.\n"
+  r = r "- **Poste**, **dossier de travail** : l'ordinateur et le dossier où un lot a été développé.\n"
   printf "%s", r > out_report
   for (s = 1; s <= nact; s++) print ACT[s] > out_actions
   for (o = 1; o <= n; o++) {
@@ -1366,7 +1548,8 @@ END {
     if (ST[i] == "delivered") print "- Lot " NUM[i] " — " TI[i] " (" tolower(substr(state_label(i), 1, 1)) substr(state_label(i), 2) ") : " PR[i] > out_prs
     else if (ST[i] == "not-converged") print "- Lot " NUM[i] " — " TI[i] " (non livré, PR en brouillon « non abouti ») : " PR[i] > out_prs
   }
-}'
+}
+AWK_EOF
 
 # report_build <dossier> <sortie> — assemble le compte rendu dans <sortie>/report.md, les actions
 # dans <sortie>/actions et les adresses des PR dans <sortie>/prs, puis la description de la PR de
@@ -1375,6 +1558,7 @@ END {
 REPORT_ID="" REPORT_REL=""
 report_build() {
   local dir="$1" out="$2" first f id sep=$'\037' when has_update=0 slug x title outcome pr rounds
+  local tpr="" t top host agents=""
   local -a fields=()
   [[ -d "$dir" ]] || { printf -- '- dossier du chantier introuvable : %s\n' "$dir"; return 4; }
   dir="$(cd "$dir" && pwd)"
@@ -1393,17 +1577,46 @@ report_build() {
     [[ "$id" == "$slug-"[0-9][0-9] ]] || { printf -- '- %s : lot d%sun autre chantier (nom court attendu : %s)\n' "$id" "'" "$slug"; return 4; }
     title="$(feature_frontmatter_scalar "$f" title)"; outcome="$(feature_frontmatter_scalar "$f" outcome 2>/dev/null)"
     pr="$(feature_frontmatter_scalar "$f" pr 2>/dev/null)"; rounds="$(feature_frontmatter_scalar "$f" rounds)"
-    printf '%s\n' "$id$sep${fields[1]}$sep$title$sep${fields[4]}$sep$outcome$sep$pr$sep$rounds$sep${fields[5]:-}$sep${fields[6]:-}$sep${fields[7]:-}$sep${fields[8]:-}$sep$f" >> "$out/meta"
+    # Adresse de la PR de suivi : inscrite par `dev plan` dans chaque fichier de lot ; la première lue.
+    t="$(feature_frontmatter_scalar "$f" tracking_pr 2>/dev/null)"; [[ -n "$tpr" ]] || tpr="$t"
+    printf '%s\n' "$id$sep${fields[1]}$sep$title$sep${fields[4]}$sep$outcome$sep$pr$sep$rounds$sep${fields[5]:-}$sep${fields[6]:-}$sep${fields[7]:-}$sep${fields[8]:-}$sep$f$sep${fields[2]}$sep${fields[3]}" >> "$out/meta"
   done < <(printf '%s' "$BATCH_TSV")
   # Date de fin : dernier commit qui touche un fichier de lot (stable d'un appel à l'autre) ;
   # hors de git, l'heure courante.
   when="$(git -C "$dir" log -1 --date=format:'%d/%m/%Y à %H h %M' --format=%cd -- . ':(exclude)report.md' 2>/dev/null || true)"
   [[ -n "$when" ]] || when="$(date '+%d/%m/%Y à %H h %M')"
   [[ -n "$(project_config_scalar delivery pr_update_cmd "" "$repo_root")" ]] && has_update=1
+  # Gestes de l'opérateur : dossier principal du dépôt (premier de `git worktree list`, jamais la copie de
+  # la branche de suivi, où `git switch <intégration>` échouerait) et poste où le compte rendu est
+  # assemblé ; agents installés (compétence aic-dev de Claude Code ou de Codex), sinon les deux cités.
+  top="$(git -C "$dir" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')" || top=""
+  [[ -n "$top" ]] || top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || top=""
+  [[ -n "$top" ]] || top="$dir"
+  host="$(hostname 2>/dev/null || uname -n)"
+  [[ -f "$top/.claude/skills/aic-dev/SKILL.md" ]] && agents="claude=Claude Code"
+  [[ -f "$top/.agents/skills/aic-dev/SKILL.md" ]] && agents="${agents:+$agents|}codex=Codex"
+  [[ -n "$agents" ]] || agents="claude=Claude Code|codex=Codex"
   : > "$out/actions"; : > "$out/prs"
-  awk -v labels="$REPORT_LABELS" -v out_report="$out/report.md" -v out_actions="$out/actions" -v out_prs="$out/prs" \
+  # Empilement réel : un lot d'une même fiche dont la branche distante contient celle d'un autre lot en
+  # dépend, même sans depends_on (sa branche de départ était ce lot, `dev base`). Sans branche distante,
+  # seul depends_on compte.
+  local stack="" a b fa fb ra rb
+  while IFS="$sep" read -r a _ _ _ _ _ _ _ _ _ _ _ _ fa; do
+    while IFS="$sep" read -r b _ _ _ _ _ _ _ _ _ _ _ _ fb; do
+      [[ "$a" != "$b" && "$fa" == "$fb" ]] || continue
+      ra="refs/remotes/origin/aic/$(awk -F"$sep" -v i="$a" '$1 == i { print $13 }' "$out/meta")-$a"
+      rb="refs/remotes/origin/aic/$(awk -F"$sep" -v i="$b" '$1 == i { print $13 }' "$out/meta")-$b"
+      git -C "$dir" rev-parse -q --verify "$ra^{commit}" >/dev/null 2>&1 && git -C "$dir" rev-parse -q --verify "$rb^{commit}" >/dev/null 2>&1 || continue
+      # Ascendance stricte : deux branches au même commit ne s'empilent pas l'une sur l'autre.
+      git -C "$dir" merge-base --is-ancestor "$rb" "$ra" 2>/dev/null && ! git -C "$dir" merge-base --is-ancestor "$ra" "$rb" 2>/dev/null \
+        && stack="${stack:+$stack,}$a=$b"
+    done < "$out/meta"
+  done < "$out/meta"
+  AIC_REPORT_REPO="$(printf '%q' "$top")" AIC_REPORT_DOCSQ="$(printf '%q' "$AI_CONTEXT_DOCS_ROOT")" \
+  AIC_REPORT_BASEQ="$(printf '%q' "${BATCH_BASE#origin/}")" AIC_REPORT_RELQ="$(printf '%q' "../suivi-$REPORT_ID/$REPORT_REL")" awk -v labels="$REPORT_LABELS" -v out_report="$out/report.md" -v out_actions="$out/actions" -v out_prs="$out/prs" \
     -v q="'" -v slug="$slug" -v rel="$REPORT_REL" -v tracking="aic/batch-$REPORT_ID" -v when="$when" -v has_update="$has_update" \
-    "$AWK_REPORT" "$out/meta" || return 4
+    -v tpr="$tpr" -v base="${BATCH_BASE#origin/}" -v host="$host" -v docs="$AI_CONTEXT_DOCS_ROOT" -v agents="$agents" \
+    -v bid="$REPORT_ID" -v stack="$stack" "$AWK_REPORT" "$out/meta" || return 4
   report_pr_body "$out" > "$out/pr-body.md"
   x="$(wc -c < "$out/pr-body.md" | tr -d '[:space:]')"
   [[ "$x" -le "$REPORT_PR_BODY_MAX" ]] || { printf -- '- description de la PR de suivi trop longue (%s octets)\n' "$x"; return 4; }
@@ -1417,7 +1630,7 @@ report_build() {
 # jamais couper une ligne.
 report_pr_body() {
   local out="$1" head acts="" prs note line n=0 total kept=0 more
-  head="Compte rendu complet : fichier \`$REPORT_REL/report.md\` de cette branche. Il détaille chaque décision et chaque lot."
+  head="Compte rendu complet : fichier \`$REPORT_REL/report.md\` de cette branche. Il détaille chaque décision et chaque lot, et donne pour chaque action le geste exact : lien, commande ou phrase à copier."
   total="$(grep -c . "$out/actions" || true)"
   while IFS= read -r line; do n=$((n + 1)); acts="$acts$n. $line"$'\n'; done < "$out/actions"
   prs="$(cat "$out/prs")"
@@ -1596,7 +1809,7 @@ cmd_finish() {
   cat <<EOF
 
 Chantier terminé : $REPORT_ID
-- compte rendu : $rel/report.md ($([[ "$committed" -eq 1 ]] && echo "commit construit sur la tête distante et poussé ; la branche locale se met à jour par git pull --ff-only" || echo "inchangé, déjà sur la branche poussée"))
+- compte rendu : $rel/report.md ($([[ "$committed" -eq 1 ]] && echo "commit construit sur la tête distante et poussé ; la branche locale se met à jour par git fetch origin puis git merge --ff-only origin/$tracking" || echo "inchangé, déjà sur la branche poussée"))
 - PR de suivi : $([[ "$pr_state" == ready ]] && echo "description mise à jour, sortie du brouillon" || echo "inchangée, delivery.pr_update_cmd absente : l'action est inscrite dans le compte rendu")
 FINISH: done id=$REPORT_ID report=$rel/report.md pr=$pr_state
 EOF

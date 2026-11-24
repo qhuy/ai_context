@@ -102,9 +102,9 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "Lot 8, recette jouée le 2026-11-24 sur un dépôt d'essai rendu par Copier (procès-verbal recette-lot8.md) ; deux défauts bornés corrigés (écriture des états par le coordinateur, jointure des puces du compte rendu) ; critère de fin passé par un lecteur naïf (agent), en attente de la confirmation de Huy"
+  step: "Lot 8 bis, gestes de l'opérateur (décision 7, règle 7 du compte rendu) livrés le 2026-11-24 après le refus du premier compte rendu d'essai par Huy ; lot 8, recette jouée le 2026-11-24 sur un dépôt d'essai rendu par Copier (procès-verbal recette-lot8.md) ; deux défauts bornés corrigés (écriture des états par le coordinateur, jointure des puces du compte rendu) ; critère de fin passé par un lecteur naïf (agent), en attente de la confirmation de Huy"
   blockers: []
-  resume_hint: "Lots 1 à 8 réalisés ; la fiche reste active en phase de recette. Reste à Huy : (1) relire le compte rendu d'essai en fin de recette-lot8.md et confirmer le critère de fin (énoncer seul ce qu'il faut valider, relire et débloquer) ; c'est la seule condition pour passer la fiche à done ; (2) arbitrer, s'il le souhaite, les manques relevés par le lecteur naïf et la recette (adresse de la PR de suivi absente du compte rendu, base d'une PR de lot parti de la branche d'un autre lot, reprise du lot non livré avant la fusion de la PR de suivi, clé delivery.pr_update_cmd facultative) : chacun est un choix de conception, aucun n'est engagé. Avant toute suite, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire)."
+  resume_hint: "Huy relit le nouveau compte rendu d'essai (fin de recette-lot8.md) et confirme le critère de fin : il sait, geste par geste, quoi valider, relire et débloquer ; c'est la seule condition pour passer la fiche à done. Restent à arbitrer, s'il le souhaite : base d'une PR de lot parti de la branche d'un autre lot (dev.md:109), clé delivery.pr_update_cmd facultative. Avant toute suite, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire)."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -238,6 +238,15 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
    « yq v4 » avec les autres conditions d'activation ; `dev check-lot` refuse sans lui. Option
    éteinte, rien ne change : yq reste recommandé, pas requis. Cette décision remplace l'arbitrage
    du 2026-11-24 « yq recommandé, pas requis, grammaire réduite sans lui », gardé au worklog.
+7. **Un geste précis par action du compte rendu** (décision de Huy du 2026-11-24, après lecture du
+   compte rendu d'essai du lot 8 : « non, je ne sais pas ce que je dois faire »). Chaque action donne le
+   lien ou la commande exacte, ce qu'il faut y faire et ce qui se passe ensuite : c'est la règle 7 du
+   contrat « Compte rendu de chantier ». Pour les deux gestes qu'aucune commande ne portait, la
+   coordination a retenu, le même jour, des gestes faits avec l'existant, sans nouveau script : refuser
+   une décision, c'est commenter la PR, ne pas la fusionner, puis faire corriger la branche par une
+   session d'agent ordinaire ; relancer un lot après la fin du chantier, c'est compléter la fiche sur la
+   branche d'intégration puis écrire « Relance le lot … du chantier … » à une session ouverte avec
+   l'option allumée (`dev-chantier.md`, « Relance demandée par l'opérateur »).
 
 ### Les huit lots
 
@@ -475,6 +484,18 @@ qu'elle doit valider, relire et débloquer.
   jointure des puces du compte rendu ne produit plus « . ; » (`test-dev-report.sh` section 1). Critère de fin :
   un lecteur naïf (agent Sonnet, compte rendu seul) retrouve les quatre actions attendues ; la confirmation par
   Huy reste due. Distinction des preuves : rejoué par script, joué par le coordinateur, établi par lecture.
+- **Critère de fin non tenu à la première lecture de Huy** (2026-11-24) : le compte rendu disait quoi
+  obtenir, jamais quel geste faire. Décision 7 et règle 7 du contrat « Compte rendu de chantier » :
+  `aic.sh dev report` donne désormais chaque geste (liens, commandes, phrases à copier, suite), `aic.sh
+  dev plan` inscrit l'adresse de la PR de suivi (`tracking_pr`, contrôlée par `check-lot`),
+  `dev-chantier.md` décrit la relance demandée par l'opérateur. Tests : `test-dev-report.sh` (règle 7,
+  qui échoue sur l'ancien script), `test-dev-batch.sh` sections 3 et 8, `test-aic-dev-workflow-contract.sh`
+  section 9. Nouveau compte rendu d'essai et nouvelle lecture naïve : `recette-lot8.md`.
+  Réutilisation (`.ai/rules/utility-reuse.md`) : la protection des chemins dans les commandes à copier
+  réutilise `printf %q` du shell, déjà employé par `dev-batch.sh` pour le dossier du dépôt et par
+  `aic-fleet-status.sh` et `aic-release.sh` (recherche `rg "printf '%q'|shell_quote|shquote" .ai/scripts`) ;
+  aucune fonction nouvelle. L'empilement réel des lots se mesure avec `git merge-base --is-ancestor`, comme
+  `aic.sh dev base`.
 
 ## Comportement attendu
 
@@ -567,7 +588,9 @@ Le numéro d'un lot est son rang de création ; l'ordre d'exécution vient de `d
 
 Liste de clés fermée (décision 18). Reprises des fiches : `id`, `scope`, `title`, `status`,
 `depends_on`, `touches`, `progress`. Propres au lot : `feature`, `outcome`, `pr`, `rounds`,
-`requested_by`, `host`, `worktree`. Une clé sans objet est absente, jamais vide ; `rounds` vaut 0 à
+`requested_by`, `host`, `worktree`, `tracking_pr`. `tracking_pr` est l'adresse de la PR de suivi,
+inscrite par `aic.sh dev plan` dans chaque fichier de lot, quel que soit l'état ; elle est absente si
+la commande d'ouverture de PR n'a pas rendu d'adresse. Une clé sans objet est absente, jamais vide ; `rounds` vaut 0 à
 la création et n'a pas de maximum ; `requested_by` n'existe que pour un lot complémentaire.
 
 | `status` | `outcome` | `pr` | `host` et `worktree` |
@@ -602,6 +625,26 @@ actions de l'opérateur en premier et numérotées ; trois états de lot (« liv
 ce qui a été vérifié et ce qui ne l'a pas été ; langage du contrat de restitution ; lot ajouté en
 cours de chantier signalé avec le lot qui l'a demandé. Une migration écrite et non exécutée figure
 dans les actions de l'opérateur.
+
+Règle 7 (décision 7 de cette fiche) : chaque action donne un geste précis, qui se copie tel quel :
+le lien ou la commande exacte, ce qu'il faut y faire, puis ce qui se passe ensuite. En particulier :
+
+- **Valider une décision** : approuver la PR du lot en la relisant. **La refuser** : poster sur la PR
+  le commentaire « Décision N refusée : <motif> » ; ne fusionner ni cette PR ni celles des lots qui en
+  dépendent ; ouvrir une session d'agent à la racine du dépôt et lui écrire la phrase donnée, construite
+  depuis le choix retenu, l'option écartée et la ligne « Si vous refusez », avec la branche du lot et
+  celles des lots qui en dépendent.
+- **Relire et fusionner** : les PR de lot, avec leurs liens, dans l'ordre des dépendances ; une PR
+  partie de la branche d'un autre lot se fusionne après lui.
+- **Lot non livré** : pour un lot bloqué, le chemin de la fiche et ce qu'il faut y compléter sur la
+  branche d'intégration (section `## Fiche à compléter` du fichier de lot), avec les commandes git,
+  sinon la cause à lever ; puis la commande qui ouvre la session avec l'option allumée
+  (`AI_CONTEXT_DEV_UNATTENDED=1 claude`, ou `codex`), depuis le dossier du dépôt donné en clair, et la
+  phrase « Relance le lot <lot> du chantier <chantier> ». Un lot non abouti se reprend sur sa branche
+  par une session ordinaire, puis sa PR sort du brouillon ou est fermée.
+- **PR de suivi** : son lien en tête du compte rendu (clé `tracking_pr`) ; elle se fusionne en dernier,
+  quand chaque PR de lot est fusionnée ou fermée et chaque lot non livré relancé ou abandonné.
+- **Vocabulaire** : les mots du chantier sont expliqués dans une section finale « Mots utilisés ».
 
 ## Validation
 
@@ -750,3 +793,6 @@ de chantier »).
   Validation tenus, deux défauts bornés corrigés, critère de fin passé par un lecteur naïf (agent) ; fiche
   laissée active, en phase `review`, jusqu'à la confirmation du critère par Huy. Inventaire recalé, sans
   changement de sort.
+- 2026-11-24 : décision 7 (Huy), un geste précis par action du compte rendu ; gestes de refus et de
+  relance retenus par la coordination, sans nouveau script ; clé `tracking_pr` ; relance demandée par
+  l'opérateur dans `dev-chantier.md`. Fiche toujours active, en phase `review`.
