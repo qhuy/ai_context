@@ -53,6 +53,13 @@
   l'absence de variable la laissent éteinte, et aucun fichier de configuration ne peut l'allumer.
   `bash .ai/scripts/aic.sh dev` affiche son état. Pour l'instant l'option ne change aucun comportement : les lots
   suivants de la fiche lui donneront ses effets.
+- **Option de chantier autonome : lancement d'un chantier** (`workflow/aic-dev-chantier-autonome`, lot 3).
+  `bash .ai/scripts/aic.sh dev launch <nom-court> <scope/id>...` annonce d'abord le mode sans validation humaine,
+  l'identifiant `<AAAA-MM-JJ>-<nom-court>` et la branche de suivi `aic/batch-<identifiant>`, puis vérifie toutes les
+  conditions d'activation : dépôt git, branche d'intégration, non-régression, agent disponible, commande d'ouverture
+  de PR et nouvelle clé `delivery.pr_draft`, fiches au contrôle strict sur la branche d'intégration, nom court libre.
+  Une condition fausse est nommée et rend le code 4 ; option éteinte, code 3. La commande ne crée rien : la
+  planification (lot 4) créera le dossier, la branche de suivi et sa PR en brouillon.
 
 ## [1.18.0] — 2026-11-17
 
