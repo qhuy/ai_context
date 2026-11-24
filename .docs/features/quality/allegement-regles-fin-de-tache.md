@@ -52,6 +52,7 @@ keywords:
 external_refs:
   campagne: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
   mesure_lot4: "docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md"
+  mesure_lot4b: "docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites.md"
   decision_anterieure: ".docs/features/quality/review-evidence-gate.md (historique du 2026-10-17)"
 doc:
   level: standard
@@ -64,9 +65,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lots 1 à 4 livrés ; lot 4 mesuré le 2026-11-24 ; lot 4b (liste réduite) implémenté, remesure à faire après sa fusion"
+  step: "lots 1 à 4 livrés ; lot 4 mesuré le 2026-11-24 ; lot 4b (liste réduite) implémenté ; lot 4b mesuré le 2026-11-24 : le surcoût du lot 4 disparaît sur le banc"
   blockers: []
-  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Lot 4 mesuré le 2026-11-24 (rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md) ; Huy garde le lot 4 et réduit sa liste : lot 4b (section Lot 4b), livré seulement si sa fusion est sur origin/main (git log --merges --grep=gate-protections-reduites origin/main). Prochaine action : remesure du lot 4b, protocole dans la section Lot 4b. Mesure des lots 1 à 3 sur le banc : pas encore faite. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
+  resume_hint: "Lots 1 à 3 livrés le 2026-11-23 (voir Historique ; le lot 3 est décrit dans workflow/agent-behavior, décision du 2026-11-23). Lot 4 implémenté le 2026-11-23 sur la branche refactor/gate-proportionnee ; il n'est livré que si sa fusion est sur origin/main (git log --merges --grep=gate-proportionnee origin/main). Le lot 4 (gate proportionnée) est une expérience accordée par Huy le 2026-11-23, qui remplace la décision du 2026-10-17 ; procédure de retour en arrière dans la section Lot 4. Lot 4 mesuré le 2026-11-24 (rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md) ; Huy garde le lot 4 et réduit sa liste : lot 4b (section Lot 4b), livré seulement si sa fusion est sur origin/main (git log --merges --grep=gate-protections-reduites origin/main). Lot 4b mesuré le 2026-11-24 (rapport docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites.md) : sur le banc, `with` B − `with` A = −78,5 s, −10,75 commandes, −13 968 jetons par essai ; les garanties du lot 4b ne s'y exercent pas (hooks désactivés, « Prêt à livrer » jamais atteint). Pas encore mesuré : les lots 1 à 3 sur le banc, et la variante où la copie de la base de la non-régression se crée. Toute édition d'une surface partagée va aussi dans template/ (fichiers .jinja), sinon le contrôle de dérive échoue."
   updated: 2026-11-24
 ---
 
@@ -84,7 +85,8 @@ fin de tâche (lot 2), alléger le chargement du contrat de restitution (lot 3),
 puis seulement, avec l'accord de Huy, proportionner la validation complète (lot 4).
 Les quatre lots sont implémentés (23 novembre 2026) ; le lot 4, accordé par Huy, est une expérience
 réversible. Sa mesure sur le banc (24 novembre) montre un surcoût de fin de tâche (+30 s par essai) : Huy
-garde le lot et réduit sa liste de protections (lot 4b, 24 novembre), dont la remesure suit (section Lot 4b).
+garde le lot et réduit sa liste de protections (lot 4b, 24 novembre), dont la remesure (même jour) montre
+que le surcoût disparaît sur le banc (section Lot 4b).
 
 ## Objectif
 
@@ -514,6 +516,18 @@ campagne du 24/11), `gpt-5.6-sol` réflexion `medium` sondé juste avant, même 
 primaires : durée, commandes, jetons, écart B − A avec intervalles ; mécanisme : lectures de la gate et
 lancements de scripts `check-*`. Question : le surcoût de +30 s du lot 4 disparaît-il ?
 
+#### Résultat de la remesure du lot 4b (2026-11-24)
+
+Rapport : `docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites.md` (protocole ci-dessus suivi
+tel qu'écrit ; A = `27c7970`, B = `9e18e59` ; 96 essais, un dépassement de délai dans A, pas de relance).
+**Le surcoût de +30 s du lot 4 disparaît** : `with` B − `with` A = −78,5 s (de −94,6 à −62,8), −10,75 commandes,
+−13 968 jetons par essai ; témoin `without` centré sur zéro ; réussite 24 sur 24 dans B contre 23 sur 24 dans A
+(écart +4,2 points, de −10,1 à +20,2). B n'exécute plus aucun contrôle retiré de la liste de l'agent (0 appel
+`check-*`, contre 6,3 par essai dans A). Le banc ne montre pas que les protections tiennent : hooks désactivés,
+« Prêt à livrer » jamais atteint ; leur garantie reste celle de la section Lot 4b (lecture du code, verrou du
+test, cas injectés). Il ne mesure pas non plus l'action de tests du périmètre gardée pour l'agent (exercices
+sans suite de tests).
+
 ## Comportement attendu
 
 Après les lots 1 à 3 : une tâche qui modifie un fichier se termine avec la même validation
@@ -770,3 +784,12 @@ d'infrastructure). Le harnais est le même pour les deux bras (point 4).
   (hooks de fin de tour et `commit-msg` pour la fraîcheur, validation complète de « Prêt à livrer » pour le
   reste) ; `aic-ship` applique désormais les Phases 1 à 3 de la gate. Garants prouvés, risque accepté, verrou et protocole
   de remesure : section Lot 4b. Reste : la remesure.
+- 2026-11-24 : **remesure du lot 4b sur le banc d'essai** (protocole de la section Lot 4b suivi : A = `27c7970`,
+  B = `9e18e59`, 96 essais, `gpt-5.6-sol` medium, 300 s, preuves vérifiées `VERIFY OK` sur 707 fichiers, aucune
+  erreur d'infrastructure). **Le surcoût du lot 4 disparaît** : `with` B − `with` A = −78,5 s par essai (de
+  −94,6 à −62,8), −10,75 commandes (de −14,25 à −7,67), −13 968 jetons (de −17 529 à −10 256) ; témoin `without`
+  sans écart (−4,5 s, de −11,4 à +1,3). Réussite sans écart visible (23 sur 24 dans A, 24 sur 24 dans B). Un
+  dépassement de délai dans A, pas de relance à 600 s. B ne lance plus aucun des contrôles retirés (A : 6,3 appels
+  `check-*` par essai). Limites : le banc désactive les hooks et n'atteint jamais « Prêt à livrer », donc ne
+  prouve pas les garanties du lot 4b ; il n'observe pas les tests du périmètre. Rapport :
+  `docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites.md`.
