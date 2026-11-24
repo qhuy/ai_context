@@ -8,7 +8,7 @@
 #   - clé de même sens dans un fichier de configuration du dépôt (.ai/project/config.yml,
 #     .ai/config.yml, fichier forcé par AI_CONTEXT_CONFIG_FILE) : n'allume jamais l'option ;
 #   - `aic.sh dev` affiche l'état ; hors de cette ligne, la sortie est identique
-#     option éteinte et option allumée (le lot 2 ne lève encore aucun arrêt).
+#     option éteinte et option allumée ; la constante ON suit les arrêts levés (lot 4).
 
 set -euo pipefail
 # Isolation : une variable posée sur le poste fausserait les cas « absente ».
@@ -47,7 +47,7 @@ run_dev() { ( cd "$dv" && bash .ai/scripts/aic.sh dev ); }
 state_line() { printf '%s\n' "$1" | grep '^- AI_CONTEXT_DEV_UNATTENDED : ' || true; }
 
 OFF_ABSENT="- AI_CONTEXT_DEV_UNATTENDED : éteinte (variable absente, défaut)"
-ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; aucun arrêt n'est encore levé par l'option"
+ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêt levé : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord"
 
 echo "[1/5] variable absente, posée pour la commande, héritée"
 rc=0; out_off="$(run_dev)" || rc=$?

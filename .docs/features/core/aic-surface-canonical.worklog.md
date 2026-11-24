@@ -569,3 +569,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-24 — `aic-ship` applique les Phases 1 à 3 de la gate (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` laissait passer des cas que la validation complète refuse (fiche `done` incomplète, orphelin en mode strict, blocages déclarés). L'étape 2 applique maintenant les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>`, comme `feature-done` ; la liste ajoutée plus tôt le même jour est retirée (doublon). Les entrées précédentes du jour qui parlaient d'« alignement » sont dépassées par celle-ci.
+
+## 2026-11-24 — sous-commandes de planification d'`aic.sh dev` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : `aic.sh dev plan|check-plan|elements|check-lot|scopes` renvoient vers le nouveau script `dev-batch.sh` ; trois lignes d'aide sous `dev` ; ligne d'état de l'option mise à jour. Aucune route ajoutée ni retirée (`test-surface-manifest.sh` inchangé). `README_AI_CONTEXT.md` et son gabarit citent `dev plan`. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 4) ; cette fiche n'évolue pas.

@@ -1,0 +1,660 @@
+#!/bin/bash
+# test-dev-batch.sh — planification d'un chantier autonome, `aic.sh dev plan` et ses
+# contrôles (workflow/aic-dev-chantier-autonome, lot 4 ; dev-batch.sh) :
+#   - annonce des périmètres secondaires (`secondary_scopes`) lue et contrôlée, aussi par
+#     `aic.sh dev launch` ;
+#   - éléments à couvrir d'une fiche à puces et d'une fiche en prose ;
+#   - un exemple complet de fichier de lot pour chacun des sept états, conforme au tableau
+#     des clés, et les refus du validateur ;
+#   - plan en losange refusé (cycle, dépendance inconnue et auto-dépendance aussi), chaîne
+#     avec dépendance redondante acceptée ;
+#   - élément de fiche sans lot refusé, élément inconnu et lot d'une autre fiche refusés ;
+#   - fiche à deux périmètres annoncés : au moins un lot par périmètre ;
+#   - création nominale : branche de suivi poussée qui ne contient que le dossier du chantier,
+#     fichiers de lot à l'état planned conformes, PR de suivi ouverte une fois en brouillon ;
+#   - refus et option éteinte : rien de créé, aucune PR ; échec de la PR ou commit refusé par un
+#     hook : blocage, code 5, dossier de travail et diagnostics conservés ;
+#   - titre avec antislash refusé ; dossier temporaire dont le chemin contient des espaces ;
+#   - fichier de lot : syntaxe jugée par yq v4, obligatoire option allumée (décision 6 de la
+#     fiche) ; refus nommé sans yq (PATH réduit) ou avec un yq d'une autre version ; YAML refusé
+#     par yq (cas des preuves de revue) ; clé répétée, frontmatter non refermé, octet nul, une
+#     seule marque de document, caractères interdits ; valeur lue différemment par yq et par le
+#     lecteur commun refusée (échappement, ancre, étiquette, bloc) ; commentaires acceptés ;
+#     liste en bloc coupée par un commentaire lue jusqu'au bout ;
+#   - hooks git du modèle actifs dans le dépôt d'essai pendant la création.
+# Dépôt d'essai temporaire, dépôt distant nu, faux cockpit et fausse commande de PR.
+
+set -euo pipefail
+unset AI_CONTEXT_DEV_UNATTENDED AI_CONTEXT_CONFIG_FILE AI_CONTEXT_FULL_TEST_CMD AI_CONTEXT_DOCS_ROOT
+unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
+# yq v4 est obligatoire option allumée : `dev launch` (donc `dev plan`) et `dev check-lot` refusent
+# sans lui. Sans yq v4 sur ce poste, le test est sauté et annoncé (même usage que
+# test-context-config-keys.sh) ; la CI installe yq v4 sur ses trois systèmes.
+if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; }; then
+  echo "⏭️  test-dev-batch SKIP (yq v4 absent : obligatoire pour le chantier autonome)"; exit 0
+fi
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-batch-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+failures="$tmp/failures"
+: > "$failures"
+fail_mark() { echo x >> "$failures"; }
+check() {
+  if [[ "$3" == "$2" ]]; then echo "  ✓ $1"; else
+    echo "  ✗ $1"; echo "      attendu : $2"; echo "      obtenu  : $3"; fail_mark; fi
+}
+contains() {
+  if [[ "$3" == *"$2"* ]]; then echo "  ✓ $1"; else
+    echo "  ✗ $1"; echo "      attendu (extrait) : $2"; printf '%s\n' "$3" | sed 's/^/      | /' | head -30; fail_mark; fi
+}
+same() {
+  if [[ "$3" == "$2" ]]; then echo "  ✓ $1"; else
+    echo "  ✗ $1"; diff <(printf '%s\n' "$2") <(printf '%s\n' "$3") | sed 's/^/      /' | head -20; fail_mark; fi
+}
+absent() {
+  if [[ "$3" != *"$2"* ]]; then echo "  ✓ $1"; else echo "  ✗ $1 (présent : $2)"; fail_mark; fi
+}
+
+# ── Dépôt d'essai ───────────────────────────────────────────────────────────
+proj="$tmp/proj"; origin="$tmp/origin.git"; cmdtmp="$tmp/cmdtmp"
+export FAKE_PR_LOG="$tmp/pr.log" FAKE_PR_SCRIPT="$tmp/fake-pr.sh"
+mkdir -p "$proj/.ai/project" "$proj/.docs/features/core" "$tmp/cockpit/bin" "$cmdtmp"
+: > "$FAKE_PR_LOG"
+cp -R "$source_root/.ai/scripts" "$proj/.ai/scripts"
+# .ai/.gitignore du modèle : les caches écrits par les hooks restent ignorés, comme dans un projet.
+cp "$source_root/.ai/.gitignore" "$proj/.ai/.gitignore"
+printf 'docs_root: ".docs"\n' > "$proj/.ai/config.yml"
+cat > "$proj/.ai/project/config.yml" <<EOF
+debate:
+  cockpit_path: "$tmp/cockpit"
+  review_standard:
+    - codex|gpt-essai|medium
+quality:
+  full_test_cmd: "true"
+delivery:
+  pr_create_cmd: 'bash "\$FAKE_PR_SCRIPT"'
+  pr_draft: true
+EOF
+cat > "$tmp/cockpit/bin/ai-debate" <<'FAKE'
+#!/bin/bash
+if [[ "${1:-}" == "contract-version" ]]; then printf 'ai-debate-contract 1\n'; exit 0; fi
+printf 'PROBE claude: ok 0.1s\nPROBE codex: ok 0.1s\n'
+FAKE
+cat > "$FAKE_PR_SCRIPT" <<'FAKE'
+#!/bin/bash
+printf 'draft=%s branch=%s base=%s title=%s body=%s\n' "${AIC_PR_DRAFT:-}" "$AIC_PR_BRANCH" "$AIC_PR_BASE" \
+  "$AIC_PR_TITLE" "$(test -s "$AIC_PR_BODY_FILE" && echo oui)" >> "$FAKE_PR_LOG"
+[[ "${FAKE_PR_RC:-0}" -eq 0 ]] || { echo "refus simulé de l'hébergeur" >&2; exit "$FAKE_PR_RC"; }
+echo "https://example.invalid/pr/1"
+FAKE
+chmod +x "$tmp/cockpit/bin/ai-debate"
+
+feature() {
+  # $1 : id ; $2 : lignes de frontmatter en plus ; $3 : corps des sections attendu/validation
+  cat > "$proj/.docs/features/core/$1.md" <<EOF
+---
+id: $1
+scope: core
+title: Fiche d'essai $1
+status: active
+type: feature
+depends_on: []
+touches: []
+$2doc:
+  level: standard
+progress:
+  phase: implement
+---
+
+# Fiche d'essai $1
+
+## Résumé
+Fiche d'essai de la planification d'un chantier.
+
+## Objectif
+Servir de fiche de chantier dans le test de la planification.
+
+## Périmètre
+Inclus : le dépôt d'essai. Hors périmètre : le reste.
+
+## Invariants
+Le dépôt d'essai est temporaire.
+
+## Décisions
+Aucune décision propre.
+
+$3
+
+## Contrats
+Commande : bash .ai/scripts/aic.sh dev plan.
+
+## Historique / décisions
+Créée par le test.
+EOF
+}
+PROSE='## Comportement attendu
+Le chantier se planifie.
+Suite du même paragraphe.
+
+Un second comportement, en prose.
+
+## Validation
+Test unitaire test-dev-batch.sh.'
+BULLETS='## Comportement attendu
+- côté core : le calcul ;
+  suite de la puce.
+- côté front : l'"'"'écran.
+
+## Validation
+
+Par périmètre :
+
+- core : test unitaire ;
+- front : test d'"'"'écran.'
+feature demo "" "$PROSE"
+feature double "secondary_scopes:
+  - front
+" "$BULLETS"
+feature flux "secondary_scopes: [front, back]
+" "$PROSE"
+feature mauvaise "secondary_scopes:
+  - core
+" "$PROSE"
+# Ligne de commentaire au milieu d'une liste en bloc : la liste continue après elle.
+feature commentee "secondary_scopes:
+  - front
+  # commentaire au milieu de la liste
+  - back
+" "$PROSE"
+feature repetee "secondary_scopes:
+  - front
+  # commentaire au milieu de la liste
+  - core
+" "$PROSE"
+# Marqueurs de liste « + » et « 1) » : une puce par élément.
+feature marqueurs "" '## Comportement attendu
++ Premier comportement
++ Second comportement
+
+## Validation
+1) Test unitaire ;
+2) Revue.'
+# Passe 8 : puces de premier niveau indentées d'un à trois espaces ou suivies d'une tabulation ;
+# puces imbriquées ignorées.
+feature indentees "" "## Comportement attendu
+ - Premier
+ - Second
++$(printf '\t')Troisième
++$(printf '\t')Quatrième
+
+- Cinquième
+  - imbriquée
+    - plus loin
+1) Sixième
+   2) imbriquée
+
+## Validation
+Paragraphe."
+
+git init -q -b main "$proj"
+# Hooks git du modèle actifs : le commit de la branche de suivi passe par eux (aucun contournement).
+cp -R "$source_root/.githooks" "$proj/.githooks"
+git -C "$proj" config core.hooksPath .githooks
+git -C "$proj" config user.email essai@example.invalid
+git -C "$proj" config user.name essai
+git -C "$proj" add -A
+git -C "$proj" commit -q -m "chore: base d'essai" >/dev/null 2>&1
+git init -q --bare "$origin"
+git -C "$proj" remote add origin "$origin"
+git -C "$proj" push -q origin main
+git -C "$proj" fetch -q origin
+
+for f in demo double; do
+  if ! ( cd "$proj" && bash .ai/scripts/check-feature-docs.sh --strict "core/$f" && bash .ai/scripts/check-features.sh --no-write ) >/dev/null 2>&1; then
+    echo "  ✗ montage : core/$f devrait passer check-feature-docs --strict et check-features"
+    ( cd "$proj" && bash .ai/scripts/check-features.sh --no-write ) 2>&1 | tail -5
+    exit 1
+  fi
+done
+
+dev() { ( cd "$proj" && TMPDIR="$cmdtmp" bash .ai/scripts/aic.sh dev "$@" 2>&1 ); }
+dev_on() { ( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$cmdtmp" bash .ai/scripts/aic.sh dev "$@" 2>&1 ); }
+snapshot() {
+  ( cd "$proj"
+    git for-each-ref --format='%(refname) %(objectname)'
+    git worktree list --porcelain
+    git status --porcelain --untracked-files=all --ignored
+    find . -path ./.git -prune -o -print | LC_ALL=C sort
+    git -C "$origin" for-each-ref --format='%(refname) %(objectname)'
+    ls -A "$cmdtmp" )
+}
+plan_file() {
+  # $1 : nom ; $2 : lignes du tableau des lots ; $3 : lignes du tableau de couverture
+  printf '# Plan\n\n## Lots\n\n| Lot | Périmètre | Fiche | Dépend de | Titre |\n|---|---|---|---|---|\n%b\n## Couverture\n\n| Élément | Lots |\n|---|---|\n%b' "$2" "$3" > "$tmp/$1.md"
+  printf '%s\n' "$tmp/$1.md"
+}
+COV_DEMO='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 01 |\n| core/demo#validation-1 | 01 |\n'
+
+echo "[1/10] annonce des périmètres secondaires"
+check "sans secondary_scopes : périmètre principal seul" "core" "$(dev scopes .docs/features/core/demo.md)"
+check "liste en bloc" "core,front" "$(dev scopes .docs/features/core/double.md | paste -sd, -)"
+check "liste en flux" "core,front,back" "$(dev scopes .docs/features/core/flux.md | paste -sd, -)"
+rc=0; out="$(dev scopes .docs/features/core/mauvaise.md)" || rc=$?
+check "périmètre principal répété : code 4" "4" "$rc"
+contains "périmètre principal répété : motif" "« core » répété ou égal au périmètre principal" "$out"
+printf -- '---\nscope: core\nsecondary_scopes: []\n---\n' > "$tmp/vide.md"
+rc=0; out="$(dev scopes "$tmp/vide.md")" || rc=$?
+check "liste vide : code 4" "4" "$rc"
+printf -- '---\nscope: core\nsecondary_scopes:\n  - Front\n---\n' > "$tmp/forme.md"
+rc=0; out="$(dev scopes "$tmp/forme.md")" || rc=$?
+check "périmètre mal formé : code 4" "4" "$rc"
+printf -- '---\nscope: core # périmètre principal\nsecondary_scopes: [front] # annoncé\n---\n' > "$tmp/commente.md"
+check "commentaires de fin de ligne retirés (lecteur commun)" "core,front" "$(dev scopes "$tmp/commente.md" | paste -sd, -)"
+printf -- '---\nscope: core\nsecondary_scopes: [front]\nsecondary_scopes: [back]\n---\n' > "$tmp/double-cle.md"
+rc=0; out="$(dev scopes "$tmp/double-cle.md")" || rc=$?
+check "secondary_scopes répétée : code 4" "4" "$rc"
+check "liste en bloc coupée par un commentaire : lue jusqu'au bout" "core,front,back" "$(dev scopes .docs/features/core/commentee.md | paste -sd, -)"
+rc=0; out="$(dev scopes .docs/features/core/repetee.md)" || rc=$?
+check "périmètre principal répété après un commentaire : code 4" "4" "$rc"
+contains "périmètre principal répété après un commentaire : motif" "« core » répété ou égal au périmètre principal" "$out"
+rc=0; out="$(dev_on launch export-essai core/mauvaise)" || rc=$?
+check "dev launch : annonce invalide refusée, code 4" "4" "$rc"
+contains "dev launch : fiche et condition nommées" "- fiche core/mauvaise : REFUS — annonce des périmètres invalide" "$out"
+out="$(dev_on launch export-essai core/double)" || true
+contains "dev launch : périmètres annoncés affichés" "périmètres annoncés core, front" "$out"
+
+echo "[2/10] éléments à couvrir"
+check "fiche en prose : un élément par paragraphe" \
+  "core/demo#attendu-1|core/demo#attendu-2|core/demo#validation-1" \
+  "$(dev elements core/demo | cut -f1 | paste -sd'|' -)"
+check "fiche à puces : une par puce, paragraphe d'introduction ignoré" \
+  "core/double#attendu-1|core/double#attendu-2|core/double#validation-1|core/double#validation-2" \
+  "$(dev elements core/double | cut -f1 | paste -sd'|' -)"
+check "puces « + » et « 1) » : un élément par puce" \
+  "core/marqueurs#attendu-1|core/marqueurs#attendu-2|core/marqueurs#validation-1|core/marqueurs#validation-2" \
+  "$(dev elements core/marqueurs | cut -f1 | paste -sd'|' -)"
+p="$(plan_file marqueurs '| 01 | core | core/marqueurs | — | A |\n' '| core/marqueurs#attendu-1 | 01 |\n| core/marqueurs#validation-1 | 01 |\n| core/marqueurs#validation-2 | 01 |\n')"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "second comportement « + » sans lot : code 4" "4" "$rc"
+contains "second comportement « + » sans lot : nommé" "élément de fiche sans lot : core/marqueurs#attendu-2" "$out"
+check "puces indentées ou suivies d'une tabulation : un élément par puce de premier niveau" \
+  "Premier|Second|Troisième|Quatrième|Cinquième|Sixième" \
+  "$(dev elements core/indentees | grep '#attendu-' | cut -f2 | paste -sd'|' -)"
+p="$(plan_file indentees '| 01 | core | core/indentees | — | A |\n' '| core/indentees#attendu-1 | 01 |\n| core/indentees#attendu-3 | 01 |\n| core/indentees#attendu-4 | 01 |\n| core/indentees#attendu-5 | 01 |\n| core/indentees#attendu-6 | 01 |\n| core/indentees#validation-1 | 01 |\n')"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "puce indentée sans lot : code 4" "4" "$rc"
+contains "puce indentée sans lot : nommée" "élément de fiche sans lot : core/indentees#attendu-2" "$out"
+rc=0; dev elements core/inconnue >/dev/null || rc=$?
+check "fiche absente de la base : code 4" "4" "$rc"
+
+echo "[3/10] fichiers de lot : un exemple par état, refus du validateur"
+lots="$tmp/lots"; mkdir -p "$lots"
+lot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot d essai"\nstatus: %s\n%sfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "$2" "$3" "${4:-0}" > "$lots/$1.md"; }
+lot essai-01 planned ''
+lot essai-02 running 'depends_on:\n  - essai-01\ntouches:\n  - src/a.sh\nprogress:\n  phase: implement\n' 1
+lot essai-03 waiting 'host: poste-essai\nworktree: /chemin/vers/essai-03\nrequested_by: essai-02\n'
+lot essai-04 delivered 'outcome: to-review\npr: https://example.invalid/pr/4\n' 3
+lot essai-05 not-converged 'outcome: not-delivered\npr: https://example.invalid/pr/5\n' 8
+lot essai-06 blocked 'outcome: not-delivered\nhost: poste-essai\nworktree: /chemin/vers/essai-06\n' 2
+lot essai-07 not-started 'outcome: not-delivered\n'
+lot essai-08 delivered 'outcome: decisions-to-validate\npr: https://example.invalid/pr/8\n'
+for f in "$lots"/essai-0*.md; do printf '%b' "$(cat "$f")" > "$f"; done
+rc=0; out="$(dev check-lot "$lots"/essai-0*.md)" || rc=$?
+check "sept états (et deux issues de livraison) conformes : code 0" "0" "$rc"
+check "huit fichiers acceptés" "8" "$(printf '%s\n' "$out" | grep -c '^LOT: ok')"
+bad() { printf '%b' "$2" > "$lots/$1.md"; }
+bad rejet-01 '---\nid: rejet-01\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\nowner: moi\n---\n'
+bad rejet-02 '---\nid: rejet-02\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\ndepends_on: []\n---\n'
+bad rejet-03 '---\nid: rejet-03\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\n---\n'
+bad rejet-04 '---\nid: rejet-04\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\npr: https://example.invalid/pr/9\n---\n'
+bad rejet-05 '---\nid: rejet-05\nscope: core\ntitle: "x"\nstatus: delivered\nfeature: core/demo\nrounds: 0\noutcome: not-delivered\npr: https://example.invalid/pr/9\n---\n'
+bad rejet-06 '---\nid: rejet-06\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: -1\n---\n'
+bad rejet-07 '---\nid: autre-07\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-08 '---\nid: rejet-08\nscope: core\ntitle: "x"\nstatus: blocked\nfeature: core/demo\nrounds: 0\noutcome: not-delivered\nhost: poste\n---\n'
+bad rejet-09 '---\nid: rejet-09\nscope: core\ntitle:\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-11 '---\nid: rejet-11\nscope: core\ntitle: "Corriger C:\\\\projet"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-10 '---\nid: rejet-10\nscope: core\ntitle: "x"\nstatus: finished\nfeature: core/demo\nrounds: 0\n---\n'
+for spec in "01|hors de la liste fermée" "02|clé « depends_on » vide" "03|clé « rounds » requise absente" \
+            "04|pr interdite à l'état planned" "05|outcome « not-delivered » incohérente" \
+            "06|rounds « -1 »" "07|différent du nom du fichier" "08|worktree requise à l'état blocked" \
+            "09|clé « title » vide" "10|status « finished » inconnu" "11|clé « title » : valeur lue différemment par yq et par le lecteur commun"; do
+  n="${spec%%|*}"; motif="${spec#*|}"
+  rc=0; out="$(dev check-lot "$lots/rejet-$n.md")" || rc=$?
+  check "refus rejet-$n : code 4" "4" "$rc"
+  contains "refus rejet-$n : motif" "$motif" "$out"
+done
+
+# Lecture par le lecteur commun : commentaires de fin de ligne et lignes de commentaire acceptés.
+bad commente-01 '---\nid: commente-01 # nom du fichier\nscope: core\n# ligne de commentaire\ntitle: "x" # titre\nstatus: planned # commentaire\nfeature: core/demo\nrounds: 0\ndepends_on:\n  # dépendance\n  - essai-01\n---\n'
+rc=0; out="$(dev check-lot "$lots/commente-01.md")" || rc=$?
+check "commentaires (fin de ligne et ligne entière) acceptés : code 0" "0" "$rc"
+# YAML mal formé refusé ; une clé refusée n'est jamais signalée aussi « requise absente ».
+bad rejet-12 '---\nid: rejet-12\nscope: core\ntitle: "Essai\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-13 '---\nid: rejet-13\nscope: core\ntitle: "Essai" suite\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-14 '---\nid: rejet-14\nscope: core\nscope: front\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-15 '---\nid: rejet-15\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n'
+bad rejet-16 '---\nid: rejet-16\nscope: core\ntitle: "x"\nstatus:planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-17 '---\nid: rejet-17\nscope: core\ntitle: a: b\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-18 '---\nid: rejet-18\nscope: core\ntitle: [a\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-19 "---\nid: rejet-19\nscope: core\ntitle: 'Essai\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n"
+for spec in "12|frontmatter YAML invalide (refusé par yq" "13|frontmatter YAML invalide (refusé par yq" \
+            "14|clé « scope » répétée" "15|frontmatter non refermé" "16|frontmatter YAML invalide (refusé par yq" \
+            "17|frontmatter YAML invalide (refusé par yq" "18|frontmatter YAML invalide (refusé par yq" "19|frontmatter YAML invalide (refusé par yq"; do
+  n="${spec%%|*}"; motif="${spec#*|}"
+  rc=0; out="$(dev check-lot "$lots/rejet-$n.md")" || rc=$?
+  check "refus rejet-$n : code 4" "4" "$rc"
+  contains "refus rejet-$n : motif" "$motif" "$out"
+  absent "refus rejet-$n : pas de « requise absente » en cascade" "requise absente" "$out"
+done
+
+# Cas des preuves de revue (passes 3 à 7), désormais jugés par yq : guillemets simples doublés
+# acceptés ; valeur nue avec « : », liste imbriquée et sous-clé de progress mal formée refusées.
+bad commente-02 "---\nid: commente-02\nscope: core\ntitle: '''Essai'\nstatus: planned\nfeature: core/demo\nrounds: 0\ntouches: [src/a.sh, \"b c\", src/**]\nprogress:\n  phase: implement # phase\n---\n"
+bad rejet-20 '---\nid: rejet-20\nscope: core\ntitle: 1: suite\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-21 '---\nid: rejet-21\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\ndepends_on: [essai-00, [x]\n---\n'
+bad rejet-22 '---\nid: rejet-22\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\nprogress:\n  phase: [\n---\n'
+bad rejet-23 '---\nid: rejet-23\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\ndepends_on:\n  - essai-01\n  - [x]\n---\n'
+# Passe 4 : caractères interdits en YAML (commentaires compris), commentaire après une clé de
+# bloc ou de liste (valeur absente), texte UTF-8 valide.
+bad commente-03 '---\nid: commente-03\nscope: core\ntitle: "Écran déjà prêt — ✓"\nstatus: planned\nfeature: core/demo\nrounds: 0\nprogress: # suivi\n  phase: implement\ndepends_on: # dépendances\n  - essai-01\n---\n'
+bad rejet-24 '---\nid: rejet-24\nscope: core\ntitle: "Essai\0033[0m"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-25 '---\nid: rejet-25\nscope: core\n# note \0001\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-26 '---\nid: rejet-26\nscope: core\ntitle: "x\0377y"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-27 '---\nid: rejet-27\nscope: core\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\nprogress: # suivi\n---\n'
+# Passe 5 : octet nul réel, dans un commentaire et dans une valeur.
+bad rejet-28 '---\nid: rejet-28\nscope: core\n# note\0000fin\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-29 '---\nid: rejet-29\nscope: core\ntitle: "x\0000y"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+check "rejet-28 et rejet-29 contiennent un octet nul réel" "2" "$(for f in "$lots/rejet-28.md" "$lots/rejet-29.md"; do LC_ALL=C tr -d '\000' < "$f" | cmp -s - "$f" || echo x; done | grep -c x)"
+# Passe 6 : octets E2 C2 A0 82 AC (C2 A0 valide au milieu d'un faux assemblage E2 82 AC).
+bad rejet-30 '---\nid: rejet-30\nscope: core\n# note \0342\0302\0240\0202\0254\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-31 '---\nid: rejet-31\nscope: core\ntitle: "x \0342\0302\0240\0202\0254"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+# Passe 7 : séparateurs Unicode U+2028 et U+2029, dans une valeur nue et dans un commentaire.
+bad rejet-32 '---\nid: rejet-32\nscope: core\ntitle: Alpha\0342\0200\0250Beta\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+bad rejet-33 '---\nid: rejet-33\nscope: core\n# note\0342\0200\0251texte sans clé\ntitle: "x"\nstatus: planned\nfeature: core/demo\nrounds: 0\n---\n'
+# Décision 6 de la fiche (2026-11-24) : plus de grammaire faite main. Cas propres au contrôle par
+# yq : valeur lue différemment par yq et par le lecteur commun, marque de document, caractères
+# que yq accepte mais que badchar refuse, types attendus de chaque clé, en-tête vide ou qui
+# n'est pas une table.
+H='---\nid: %s\nscope: core\nstatus: planned\nfeature: core/demo\nrounds: 0\n'
+cas() { printf -- "$H%b---\n" "$1" "$2" > "$lots/$1.md"; }
+cas yq-01 'title: &a x\n'
+cas yq-02 'title: !!str x\n'
+cas yq-03 'title: |\n  x\n'
+cas yq-04 'title: x\nprogress:\n    phase: implement\n'
+cas yq-05 'title: x\n--- y\n'
+cas yq-06 'title: x\n...\n'
+cas yq-07 'title: "a\357\273\277b"\n'
+cas yq-08 'title: "a\342\200\250b"\n'
+cas yq-09 'title: x\nprogress:\n  phase: {a: b}\n'
+cas yq-10 'title: x\nprogress:\n  phase: "a\\\\b"\n'
+cas yq-11 'title: x\npr: ~\n'
+cas yq-12 'title: [a]\n'
+cas yq-13 'title: x\ntouches: a\n'
+cas yq-14 'title: x\nprogress: a\n'
+cas yq-15 'title: x\nprogress:\n  phase: a\n  phase: b\n'
+cas yq-16 'title: x\ndepends_on: [essai-01, *x]\n'
+printf -- '---\n- a\n---\n' > "$lots/yq-17.md"
+printf -- '---\n# rien\n---\n' > "$lots/yq-18.md"
+# Passe 8 : nom de clé contenant un retour à la ligne (ou une fausse ligne de transport), nom de
+# sous-clé avec retour à la ligne.
+cas yq-19 'title: x\n"title\\nunknown": value\n'
+cas yq-20 'title: x\n"title\\nK\\x1fid": v\n'
+cas yq-21 'title: x\nprogress:\n  "a\\nb": c\n'
+cas yq-22 'title: x\nTitle: y\n'
+cas accepte-01 'title: true\n'
+cas accepte-02 'title: "x"\ndepends_on: [essai-01, "b c"]\nprogress:\n  phase: implement\n  note: 3\n'
+ACCEPTES="commente-01 commente-02 commente-03 essai-01 essai-02 essai-03 essai-04 essai-05 essai-06 essai-07 essai-08 accepte-01 accepte-02"
+YQ_INVALIDE="frontmatter YAML invalide (refusé par yq"
+DIVERGE="valeur lue différemment par yq et par le lecteur commun"
+REFUS="rejet-20|$YQ_INVALIDE
+rejet-21|$YQ_INVALIDE
+rejet-22|$YQ_INVALIDE
+rejet-23|clé « depends_on » : élément de liste vide, imbriqué ou d'un type non scalaire
+rejet-24|$YQ_INVALIDE : yaml: offset 38: control characters are not allowed
+rejet-25|$YQ_INVALIDE
+rejet-26|$YQ_INVALIDE
+rejet-27|clé « progress » vide
+rejet-28|octet nul dans le fichier
+rejet-29|octet nul dans le fichier
+rejet-30|$YQ_INVALIDE
+rejet-31|$YQ_INVALIDE
+rejet-32|$YQ_INVALIDE
+rejet-33|$YQ_INVALIDE
+yq-01|clé « title » : $DIVERGE
+yq-02|clé « title » : $DIVERGE
+yq-03|clé « title » : $DIVERGE
+yq-04|clé « progress » : sous-clé « phase » illisible ou répétée
+yq-05|marque de document YAML
+yq-06|marque de document YAML
+yq-07|caractère U+FEFF interdit
+yq-08|séparateur Unicode de ligne ou de paragraphe
+yq-09|clé « progress » : sous-clé vide, imbriquée ou d'un type non scalaire
+yq-10|clé « progress » : sous-clé « phase » : $DIVERGE
+yq-11|clé « pr » vide
+yq-12|clé « title » : liste à la place d'un scalaire
+yq-13|clé « touches » : liste attendue
+yq-14|clé « progress » : bloc de sous-clés attendu
+yq-15|clé « progress » : sous-clé « phase » illisible ou répétée
+yq-16|$YQ_INVALIDE
+yq-17|l'en-tête n'est pas une table de clés
+yq-18|frontmatter vide
+yq-19|nom de clé hors de la forme [a-z_]
+yq-20|nom de clé hors de la forme [a-z_]
+yq-21|clé « progress » : sous-clé vide, imbriquée ou d'un type non scalaire
+yq-22|nom de clé hors de la forme [a-z_]"
+for f in $ACCEPTES; do
+  rc=0; out="$(dev check-lot "$lots/$f.md")" || rc=$?
+  check "$f accepté" "0" "$rc"
+done
+while IFS= read -r spec; do
+  n="${spec%%|*}"; motif="${spec#*|}"
+  rc=0; out="$(dev check-lot "$lots/$n.md")" || rc=$?
+  check "refus $n : code 4" "4" "$rc"
+  contains "refus $n : motif" "$motif" "$out"
+  check "refus $n : un seul motif" "1" "$(printf '%s\n' "$out" | grep -c '^LOT: REFUS')"
+done <<< "$REFUS"
+for n in 30 31; do
+  rc=0; out="$(LC_ALL=C dev check-lot "$lots/rejet-$n.md")" || rc=$?
+  check "LC_ALL=C : refus rejet-$n : code 4" "4" "$rc"
+  contains "LC_ALL=C : refus rejet-$n : motif" "$YQ_INVALIDE" "$out"
+done
+rc=0; out="$(LC_ALL=C dev check-lot "$lots/commente-03.md")" || rc=$?
+check "LC_ALL=C : UTF-8 valide accepté (témoin)" "0" "$rc"
+# Sans yq v4 : refus nommé, quel que soit le fichier. PATH réduit : chaque dossier du PATH qui
+# contient yq est remplacé par une copie en liens symboliques, sans yq.
+sans_yq_path() {
+  local d out="" i=0 dir e
+  local IFS=:
+  for d in $PATH; do
+    [[ -n "$d" ]] || continue
+    if [[ -x "$d/yq" ]]; then
+      i=$((i + 1)); dir="$tmp/sans-yq-$i"; mkdir -p "$dir"
+      for e in "$d"/*; do [[ "$(basename "$e")" == yq ]] || ln -s "$e" "$dir/" 2>/dev/null || true; done
+      out="$out${out:+:}$dir"
+    else out="$out${out:+:}$d"; fi
+  done
+  printf '%s\n' "$out"
+}
+SANS_YQ="$(sans_yq_path)"
+dev_path() { local p="$1"; shift; ( cd "$proj" && PATH="$p" TMPDIR="$cmdtmp" bash .ai/scripts/aic.sh dev "$@" 2>&1 ); }
+check "yq masqué par le PATH réduit" "absent" "$(PATH="$SANS_YQ" command -v yq >/dev/null 2>&1 && echo présent || echo absent)"
+for f in essai-01 rejet-12 rejet-28; do
+  rc=0; out="$(dev_path "$SANS_YQ" check-lot "$lots/$f.md")" || rc=$?
+  check "sans yq : $f refusé, code 4" "4" "$rc"
+  contains "sans yq : $f : motif" "yq v4 requis pour contrôler un fichier de lot" "$out"
+done
+mkdir -p "$tmp/yq-python"; printf '#!/bin/sh\necho "yq 3.4.3"\n' > "$tmp/yq-python/yq"; chmod +x "$tmp/yq-python/yq"
+rc=0; out="$(dev_path "$tmp/yq-python:$SANS_YQ" check-lot "$lots/essai-01.md")" || rc=$?
+check "yq d'une autre version : code 4" "4" "$rc"
+contains "yq d'une autre version : motif" "yq v4 requis pour contrôler un fichier de lot" "$out"
+# Le contrôle de syntaxe par yq est bien appelé : un yq v4 qui refuse tout fait refuser un
+# fichier par ailleurs conforme.
+mkdir -p "$tmp/faux-yq"
+printf '#!/bin/sh\n[ "$1" = "--version" ] && { echo "yq (https://github.com/mikefarah/yq/) version v4.0.0-essai"; exit 0; }\nexit 1\n' > "$tmp/faux-yq/yq"
+chmod +x "$tmp/faux-yq/yq"
+rc=0; out="$(dev_path "$tmp/faux-yq:$SANS_YQ" check-lot "$lots/commente-01.md")" || rc=$?
+check "yq v4 qui refuse l'en-tête : code 4" "4" "$rc"
+contains "yq v4 qui refuse l'en-tête : motif" "$YQ_INVALIDE" "$out"
+
+echo "[4/10] dépendances : losange refusé, chaîne redondante acceptée"
+COV_DEMO4='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 02 |\n| core/demo#validation-1 | 04 |\n'
+p="$(plan_file losange '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | Gauche |\n| 03 | core | core/demo | 01 | Droite |\n| 04 | core | core/demo | 02, 03 | Réunion |\n' "$COV_DEMO4")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "losange : code 4" "4" "$rc"
+contains "losange : nommé" "losange : le lot 04 dépend des lots 02 et 03, deux branches divergentes" "$out"
+p="$(plan_file chaine '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | Suite |\n| 03 | core | core/demo | 02 | Suite |\n| 04 | core | core/demo | 02, 03 | Fin |\n' "$COV_DEMO4")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "chaîne avec dépendance redondante : code 0" "0" "$rc"
+contains "chaîne : résumé" "PLAN: ok lots=4 elements=3" "$out"
+p="$(plan_file cycle '| 01 | core | core/demo | 02 | A |\n| 02 | core | core/demo | 01 | B |\n| 03 | core | core/demo | 03, 07 | C |\n' "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "cycle refusé" "lot 01 : cycle de dépendances" "$out"
+contains "auto-dépendance refusée" "lot 03 : dépend de lui-même" "$out"
+contains "dépendance inconnue refusée" "lot 03 : dépendance « 07 » inconnue" "$out"
+p="$(plan_file numeros '| 01 | core | core/demo | — | A |\n| 03 | core | core/demo | — | B |\n' "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "numéro hors du rang de création refusé" "numéro attendu 02" "$out"
+p="$(plan_file antislash '| 01 | core | core/demo | — | Corriger C:\\\\projet |\n' "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "titre avec antislash refusé" "lot 01 : titre vide, ou contenant un guillemet double ou un antislash" "$out"
+
+echo "[5/10] couverture des éléments de fiche"
+p="$(plan_file trou '| 01 | core | core/demo | — | Seul |\n' '| core/demo#attendu-1 | 01 |\n| core/demo#validation-1 | 01 |\n')"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "élément sans lot : code 4" "4" "$rc"
+contains "élément sans lot : nommé" "élément de fiche sans lot : core/demo#attendu-2" "$out"
+p="$(plan_file inconnu '| 01 | core | core/demo | — | Seul |\n' "${COV_DEMO}| core/demo#attendu-9 | 01 |\n")"
+out="$(dev check-plan essai "$p")" || true
+contains "élément inconnu refusé" "élément « core/demo#attendu-9 » inconnu" "$out"
+p="$(plan_file croise '| 01 | core | core/demo | — | A |\n| 02 | core | core/double | — | B |\n| 03 | front | core/double | 02 | C |\n' "${COV_DEMO}| core/double#attendu-1 | 01 |\n| core/double#attendu-2 | 03 |\n| core/double#validation-1 | 02 |\n| core/double#validation-2 | 03 |\n")"
+out="$(dev check-plan essai "$p")" || true
+contains "lot d'une autre fiche refusé" "couvert par le lot 01 d'une autre fiche (core/demo)" "$out"
+
+echo "[6/10] fiche à deux périmètres annoncés"
+COV_DOUBLE='| core/double#attendu-1 | 01 |\n| core/double#attendu-2 | 01 |\n| core/double#validation-1 | 01 |\n| core/double#validation-2 | 01 |\n'
+p="$(plan_file unseul '| 01 | core | core/double | — | Tout |\n' "$COV_DOUBLE")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "un seul lot pour deux périmètres : code 4" "4" "$rc"
+contains "périmètre sans lot nommé" "fiche core/double : périmètre annoncé « front » sans lot" "$out"
+p="$(plan_file horsannonce '| 01 | core | core/double | — | A |\n| 02 | front | core/double | 01 | B |\n| 03 | back | core/double | 02 | C |\n' "$COV_DOUBLE")"
+out="$(dev check-plan essai "$p")" || true
+contains "périmètre non annoncé refusé" "lot 03 : périmètre « back » non annoncé par la fiche core/double" "$out"
+PLAN_OK="$(plan_file double '| 01 | core | core/double | — | Calcul |\n| 02 | front | core/double | 01 | Écran |\n' '| core/double#attendu-1 | 01 |\n| core/double#attendu-2 | 02 |\n| core/double#validation-1 | 01 |\n| core/double#validation-2 | 02 |\n')"
+rc=0; out="$(dev check-plan essai "$PLAN_OK")" || rc=$?
+check "un lot par périmètre annoncé : code 0" "0" "$rc"
+
+p="$(plan_file controle "| 01 | core | core/demo | — | Essai$(printf '\033')[0m |\n" "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "titre du plan avec caractère de contrôle refusé" "lot 01 : titre refusé (caractère de contrôle interdit en YAML)" "$out"
+p="$(plan_file nul '| 01 | core | core/demo | — | Essai\0000x |\n' "$COV_DEMO")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "plan avec octet nul : code 4" "4" "$rc"
+contains "plan avec octet nul : motif" "plan : octet nul dans le fichier" "$out"
+p="$(plan_file utf8 '| 01 | core | core/demo | — | Essai \0342\0302\0240\0202\0254 |\n' "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "titre du plan non UTF-8 refusé" "lot 01 : titre refusé (texte non UTF-8)" "$out"
+p="$(plan_file tab '| 01 | core | core/demo | — | Alpha\tBeta |\n' "$COV_DEMO")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "titre du plan avec tabulation : code 4" "4" "$rc"
+contains "titre du plan avec tabulation : refusé avant création" "plan : tabulation dans une cellule" "$out"
+lignes=""; for i in $(seq 1 99); do lignes="$lignes| $i | core | core/demo | — | Lot $i |\n"; done
+p="$(plan_file cent "$lignes| 100 | core | core/demo | — | Lot 100 |\n" "$COV_DEMO")"
+out="$(dev check-plan essai "$p")" || true
+contains "100 lots : refusé avant toute création" "plan de 100 lots : au plus 99" "$out"
+p="$(plan_file quatrevingtdixneuf "$lignes" "$COV_DEMO")"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "99 lots : accepté" "0" "$rc"
+
+p="$(plan_file sanssuite '| 01 | core | core/commentee | — | A |\n| 02 | front | core/commentee | 01 | B |\n' '| core/commentee#attendu-1 | 01 |\n| core/commentee#attendu-2 | 02 |\n| core/commentee#validation-1 | 01 |\n')"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "périmètre annoncé après un commentaire, sans lot : code 4" "4" "$rc"
+contains "périmètre annoncé après un commentaire, sans lot : motif" "fiche core/commentee : périmètre annoncé « back » sans lot" "$out"
+
+echo "[7/10] refus et option éteinte : rien de créé, aucune PR"
+before="$(snapshot)"
+p="$(plan_file losange2 '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | G |\n| 03 | core | core/demo | 01 | D |\n| 04 | core | core/demo | 02, 03 | R |\n' "$COV_DEMO4")"
+rc=0; out="$(dev_on plan export-abonnes "$p")" || rc=$?
+check "plan en losange : code 4" "4" "$rc"
+contains "plan en losange : mode annoncé d'abord" "MODE SANS VALIDATION HUMAINE ACTIF" "$out"
+contains "plan en losange : chantier non démarré" "Le chantier ne démarre pas ; rien n'a été créé." "$out"
+same "plan en losange : rien de créé" "$before" "$(snapshot)"
+rc=0; out="$(dev plan export-abonnes "$PLAN_OK")" || rc=$?
+check "option éteinte : code 3" "3" "$rc"
+same "option éteinte : rien de créé" "$before" "$(snapshot)"
+check "aucune PR demandée" "" "$(cat "$FAKE_PR_LOG")"
+
+echo "[8/10] création nominale"
+today="$(date +%F)"; id="$today-export-abonnes"; br="aic/batch-$id"
+rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
+check "code 0" "0" "$rc"
+contains "résumé machine" "BATCH: planned id=$id branch=$br lots=2 pr=https://example.invalid/pr/1" "$out"
+check "branche de suivi locale" "1" "$(git -C "$proj" for-each-ref "refs/heads/$br" | grep -c . || true)"
+check "branche de suivi poussée" "1" "$(git -C "$origin" for-each-ref "refs/heads/$br" | grep -c . || true)"
+check "branche sans suivi de la base" "" "$(git -C "$proj" config "branch.$br.merge" || true)"
+check "la branche ne contient que le dossier du chantier" \
+  ".docs/batches/$id/coverage.md,.docs/batches/$id/export-abonnes-01.md,.docs/batches/$id/export-abonnes-02.md" \
+  "$(git -C "$proj" diff --name-only origin/main "$br" | paste -sd, -)"
+check "un seul commit sur la base" "1" "$(git -C "$proj" rev-list --count "origin/main..$br")"
+check "message du commit" "docs(batch): planifier le chantier $id" "$(git -C "$proj" log -1 --format=%s "$br")"
+mkdir -p "$tmp/cree"
+for n in 01 02; do git -C "$proj" show "$br:.docs/batches/$id/export-abonnes-$n.md" > "$tmp/cree/export-abonnes-$n.md"; done
+rc=0; out="$(dev check-lot "$tmp/cree/export-abonnes-01.md" "$tmp/cree/export-abonnes-02.md")" || rc=$?
+check "fichiers créés conformes au tableau des clés" "0" "$rc"
+lot2="$(cat "$tmp/cree/export-abonnes-02.md")"
+contains "lot 02 : état planned" "status: planned" "$lot2"
+contains "lot 02 : dépendance vers le lot 01" "depends_on:
+  - export-abonnes-01" "$lot2"
+contains "lot 02 : périmètre front" "scope: front" "$lot2"
+contains "lot 02 : rounds à 0" "rounds: 0" "$lot2"
+contains "lot 02 : couverture" '`core/double#attendu-2`' "$lot2"
+absent "lot 01 : pas de depends_on" "depends_on" "$(cat "$tmp/cree/export-abonnes-01.md")"
+contains "tableau de couverture" '| `core/double#validation-2` | 02 |' "$(git -C "$proj" show "$br:.docs/batches/$id/coverage.md")"
+check "une seule PR, en brouillon, de la branche de suivi vers la base" \
+  "draft=1 branch=$br base=main title=Chantier $id — suivi body=oui" "$(cat "$FAKE_PR_LOG")"
+check "copie de travail principale intacte" "" "$(git -C "$proj" status --porcelain)"
+check "aucun dossier de travail restant" "1" "$(git -C "$proj" worktree list | grep -c . || true)"
+check "dossier temporaire vide" "" "$(ls -A "$cmdtmp")"
+rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
+check "relance du même nom : code 4" "4" "$rc"
+contains "relance : nom pris" "- nom court libre : REFUS" "$out"
+
+echo "[9/10] échec de la PR de suivi : blocage"
+: > "$FAKE_PR_LOG"
+rc=0; out="$(FAKE_PR_RC=1 dev_on plan export-pr "$PLAN_OK")" || rc=$?
+check "code 5" "5" "$rc"
+contains "blocage nommé" "Blocage : ouverture de la PR de suivi en échec" "$out"
+contains "état laissé décrit" "branche aic/batch-$today-export-pr poussée, PR non ouverte" "$out"
+check "branche poussée conservée" "1" "$(git -C "$origin" for-each-ref "refs/heads/aic/batch-$today-export-pr" | grep -c . || true)"
+contains "dossiers conservés nommés" "Conservés pour la reprise : dossier de travail" "$out"
+check "dossier de travail conservé" "2" "$(git -C "$proj" worktree list | grep -c . || true)"
+check "diagnostics conservés" "1" "$(ls -A "$cmdtmp" | grep -c . || true)"
+
+echo "[10/10] commit refusé par un hook, dossier temporaire avec espaces"
+mkdir -p "$tmp/hooks-refus"
+printf '#!/bin/bash\necho "refus simulé du hook" >&2\nexit 1\n' > "$tmp/hooks-refus/pre-commit"
+chmod +x "$tmp/hooks-refus/pre-commit"
+git -C "$proj" config core.hooksPath "$tmp/hooks-refus"
+: > "$FAKE_PR_LOG"
+rc=0; out="$(dev_on plan export-hook "$PLAN_OK")" || rc=$?
+git -C "$proj" config core.hooksPath .githooks
+check "commit refusé : code 5" "5" "$rc"
+contains "commit refusé : blocage nommé" "Blocage : commit refusé (refus simulé du hook)" "$out"
+# Dossier choisi par sa branche : `git worktree list` trie par chemin, et les chemins temporaires
+# sont aléatoires (le dossier conservé à l'étape 9 peut être listé après).
+kept="$(git -C "$proj" worktree list --porcelain | awk -v b="branch refs/heads/aic/batch-$today-export-hook" '/^worktree /{ w = substr($0, 10) } $0 == b { print w }')"
+check "commit refusé : fichiers préparés conservés" "1" "$(ls "$kept/.docs/batches/$today-export-hook/" 2>/dev/null | grep -c 'export-hook-01.md' || true)"
+check "commit refusé : rien de poussé" "0" "$(git -C "$origin" for-each-ref "refs/heads/aic/batch-$today-export-hook" | grep -c . || true)"
+check "commit refusé : aucune PR" "" "$(cat "$FAKE_PR_LOG")"
+mkdir -p "$tmp/avec espaces"
+rc=0; out="$( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/avec espaces" bash .ai/scripts/aic.sh dev plan export-espaces "$PLAN_OK" 2>&1 )" || rc=$?
+check "dossier temporaire avec espaces : code 0" "0" "$rc"
+check "dossier temporaire avec espaces : nettoyé" "" "$(ls -A "$tmp/avec espaces")"
+
+if [[ -s "$failures" ]]; then
+  echo "test-dev-batch : $(wc -l < "$failures" | tr -d ' ') échec(s)"
+  exit 1
+fi
+echo "test-dev-batch : OK"

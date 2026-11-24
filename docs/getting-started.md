@@ -7,7 +7,8 @@ Vocabulaire utilisé ci-dessous (Pack A, shim, mesh, touches, HANDOFF, frame, OK
 - Python 3.9+ (requis par copier)
 - `copier` ≥ 9.x : `pip install --user copier` ou `brew install copier`
 - `jq` (pour les checks et hooks) : `brew install jq` sur macOS, `apt install jq` sur Linux
-- `yq` v4 (recommandé, parsing YAML propre) : <https://github.com/mikefarah/yq>
+- `yq` v4 (recommandé, parsing YAML propre ; **requis** pour l'option de chantier autonome d'`aic-dev`,
+  `AI_CONTEXT_DEV_UNATTENDED=1`, qui valide par lui les fichiers de lot) : <https://github.com/mikefarah/yq>
 
 ## Plateformes supportées
 

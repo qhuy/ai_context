@@ -64,6 +64,9 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                ne lance rien : le run part du skill aic-dev après un go sur « Exécution : aic-dev »
                'dev launch <nom-court> <scope/id>...' : vérifie les conditions d'un chantier autonome
                (AI_CONTEXT_DEV_UNATTENDED=1) et l'annonce, sans rien créer ; codes 0, 2, 3, 4
+               'dev plan <nom-court> <plan.md>' : lance, valide le plan puis crée le dossier du
+               chantier, sa branche de suivi et sa PR en brouillon ; aussi 'dev check-plan',
+               'dev elements', 'dev check-lot', 'dev scopes' (dev-batch.sh) ; code 5 = blocage
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -828,7 +831,7 @@ _dev_unattended_label() {
   if [[ -z "${AI_CONTEXT_DEV_UNATTENDED+x}" ]]; then
     printf 'éteinte (variable absente, défaut)'
   elif [[ "$AI_CONTEXT_DEV_UNATTENDED" == "1" ]]; then
-    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; aucun arrêt n'est encore levé par l'option"
+    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêt levé : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord"
   else
     printf "éteinte (valeur « %s » ignorée : seule la valeur 1 allume l'option)" "$AI_CONTEXT_DEV_UNATTENDED"
   fi
@@ -1027,7 +1030,7 @@ run_dev_launch() (
   . "$script_dir/_lib.sh"
   local arg slug="" base="" feature nb_features=0 failures=0 option_label batch_id tracking_branch
   local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 baseline_out baseline_code baseline_reason
-  local probe_out probe_rc pr_cmd pr_draft rel phase strict_out taken ref
+  local probe_out probe_rc pr_cmd pr_draft rel phase strict_out scopes_out taken ref yq_version
   local -a features=()
   for arg in "$@"; do
     case "$arg" in
@@ -1078,6 +1081,18 @@ aucun accord n'est demandé jusqu'aux PR du chantier ; aucune PR n'est fusionné
 
 Conditions d'activation (fiche workflow/aic-dev-chantier-autonome), vérifiées avant toute création :
 EOF
+
+  # 0. yq v4 (mikefarah), obligatoire option allumée (décision 6 de la fiche) : il valide la
+  # syntaxe des fichiers de lot (dev-batch.sh check-lot). Même test que yq_v4 de dev-batch.sh ;
+  # le yq écrit en Python, d'une autre syntaxe, ne compte pas.
+  yq_version="$(yq --version 2>&1 | head -1 || true)"
+  if command -v yq >/dev/null 2>&1 && printf '%s\n' "$yq_version" | grep -Eq '(^| )v?4\.'; then
+    _dev_launch_ok "yq v4" "$yq_version"
+  elif command -v yq >/dev/null 2>&1; then
+    _dev_launch_refused "yq v4" "le yq du PATH n'est pas yq v4 (« ${yq_version:-version illisible} ») : installer yq v4 (https://github.com/mikefarah/yq), qui valide les fichiers de lot"
+  else
+    _dev_launch_refused "yq v4" "yq absent du PATH : installer yq v4 (https://github.com/mikefarah/yq), qui valide les fichiers de lot"
+  fi
 
   # 1. Dépôt git avec branches et PR.
   provider="$(vcs_provider)"
@@ -1178,8 +1193,10 @@ EOF
       phase="$(cd "$base_tree" && feature_frontmatter_scalar "$rel" progress.phase 2>/dev/null || true)"
       if [[ "$phase" != "spec" && "$phase" != "implement" ]]; then
         _dev_launch_refused "fiche $feature" "phase « ${phase:-illisible} » sur $base_ref : spec ou implement attendue"
+      elif ! scopes_out="$(bash "$script_dir/dev-batch.sh" scopes "$base_tree/$rel" 2>&1)"; then
+        _dev_launch_refused "fiche $feature" "annonce des périmètres invalide sur $base_ref (secondary_scopes) : $scopes_out"
       elif strict_out="$(cd "$base_tree" && bash .ai/scripts/check-feature-docs.sh --strict "$feature" 2>&1)"; then
-        _dev_launch_ok "fiche $feature" "présente sur $base_ref, phase $phase, contrôle strict vert"
+        _dev_launch_ok "fiche $feature" "présente sur $base_ref, phase $phase, périmètres annoncés $(printf '%s\n' "$scopes_out" | paste -sd, - | sed 's/,/, /g'), contrôle strict vert"
       else
         _dev_launch_refused "fiche $feature" "contrôle strict en échec sur $base_ref (check-feature-docs.sh --strict $feature) : $(printf '%s\n' "$strict_out" | grep -v '^[[:space:]]*$' | tail -1)"
       fi
@@ -1425,7 +1442,11 @@ checks par étape. Plan-only — aucun code, aucun commit.
 EOF
     ;;
   dev)
-    if [[ "${1:-}" == "launch" ]]; then shift; run_dev_launch "$@"; else run_dev "$@"; fi ;;
+    case "${1:-}" in
+      launch) shift; run_dev_launch "$@" ;;
+      plan|check-plan|elements|check-lot|scopes) exec bash "$script_dir/dev-batch.sh" "$@" ;;
+      *) run_dev "$@" ;;
+    esac ;;
   status)     run_status "$@" ;;
   diagnose)   run_diagnose "$@" ;;
   document-feature) run_document_feature "$@" ;;

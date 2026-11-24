@@ -25,6 +25,7 @@ depends_on:
   - quality/review-evidence-gate
   - quality/allegement-regles-fin-de-tache
   - core/aic-review-adverse-ai
+  - core/aic-shell-frontmatter-scalar
 touches:
   - .docs/features/workflow/aic-dev-chantier-autonome.md
   - .docs/features/workflow/aic-dev-chantier-autonome.worklog.md
@@ -32,6 +33,9 @@ touches:
   - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
   - tests/unit/test-dev-unattended.sh
   - tests/unit/test-dev-launch.sh
+  - tests/unit/test-dev-batch.sh
+  - .ai/scripts/dev-batch.sh
+  - template/.ai/scripts/dev-batch.sh.jinja
 touches_shared:
   - .ai/workflows/dev.md
   - template/.ai/workflows/dev.md.jinja
@@ -86,9 +90,9 @@ doc:
     observability: true
 progress:
   phase: implement
-  step: "Lot 3 : aic.sh dev launch, avec un nom court et les fiches du chantier, annonce le mode, l'identifiant et la branche de suivi, vérifie toutes les conditions d'activation sans rien créer (codes 0, 2, 3, 4) ; clé delivery.pr_draft ; inventaire recalé (520 candidats, aucun non couvert, I-51 ajouté)"
+  step: "Lot 4 : aic.sh dev plan (dev-batch.sh) relance dev launch, valide le plan (losange, couverture des éléments, au moins un lot par périmètre annoncé) puis commite le dossier batches sur la branche de suivi, la pousse et ouvre sa PR en brouillon ; clé secondary_scopes contrôlée par dev launch ; yq v4 obligatoire option allumée (décision 6), syntaxe des fichiers de lot jugée par yq ; inventaire recalé sur e8137dd (524 candidats, aucun non couvert)"
   blockers: []
-  resume_hint: "Lots 1 à 3 terminés (lot 3 livré si sa fusion feat/chantier-autonome-lancement est sur main). Prochaine action : lot 4, planification (décisions 9, 10, 12, 17, 18, 20, 23) : aic-dev-plan appelle d'abord aic.sh dev launch, puis crée le dossier batches, les fichiers de lot, la branche de suivi et sa PR en brouillon (pr_create_cmd avec AIC_PR_DRAFT=1). Fixer la forme de l'annonce des périmètres secondaires (décision 10) et l'ajouter aux conditions de dev launch, qui ne vérifie pour l'instant que contrôle strict, phase et présence sur la base. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. La ligne d'état de aic.sh dev dit « aucun arrêt n'est encore levé » : la modifier dès qu'un lot lève un arrêt de la chaîne."
+  resume_hint: "Lots 1 à 4 terminés (lot 4 livré si sa fusion feat/chantier-autonome-planification est sur main). Prochaine action : lot 5, boucle de correction et lot non abouti (décisions 22, 25, 26, 27) : boucle sans plafond option active, sortie par revue favorable, blocage ou absence de progrès deux rondes de suite ; preuve « non abouti » acceptée par check-review-evidence.sh seulement option active et pour une PR en brouillon (AIC_PR_DRAFT=1, delivery.pr_draft) ; passage de relais vers quality/review-evidence-gate (ligne de journal dans les deux fiches) ; _dev_unattended_label rejoint _lib.sh quand check-review-evidence.sh lit la variable. Avant de commencer, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire) ; recaler les lignes citées des fichiers que le lot modifie. Mettre à jour la ligne d'état d'aic.sh dev (et la constante ON de test-dev-unattended.sh) si le lot lève un arrêt."
   updated: 2026-11-24
 schema_version: 1
 ---
@@ -214,6 +218,14 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
 5. **Aucun chemin personnel dans la fiche ni dans ses fichiers de support.** Le cadrage est cité par
    son dépôt, sa fiche et ses commits de fusion. La CI bloque les chemins personnels (commit
    `cf93f5f`).
+6. **yq v4 est obligatoire quand l'option est allumée** (décision de Huy du 2026-11-24, « yq
+   obligatoire »). Raison : sans yq, le contrôle des fichiers de lot reposait sur un vérificateur
+   de syntaxe YAML fait main, et chaque relecture Codex du lot 4 y a trouvé un nouvel en-tête
+   invalide qu'il acceptait (sept passes, preuves `review/2026-11-24-*.md`). yq juge désormais seul
+   la syntaxe, comme pour les fiches (`check-features.sh:128-131`). `aic.sh dev launch` vérifie
+   « yq v4 » avec les autres conditions d'activation ; `dev check-lot` refuse sans lui. Option
+   éteinte, rien ne change : yq reste recommandé, pas requis. Cette décision remplace l'arbitrage
+   du 2026-11-24 « yq recommandé, pas requis, grammaire réduite sans lui », gardé au worklog.
 
 ### Les huit lots
 
@@ -298,6 +310,40 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   conversation reste courte, et le rappel de taille de contexte (I-50 de l'inventaire) n'arrête
   rien. À vérifier dans ce lot : les retours de lot déclenchent ce rappel, qui n'est branché que sur
   l'envoi d'un message.
+- **Réalisé le 2026-11-24.** Script `.ai/scripts/dev-batch.sh` (et son gabarit), appelé par des
+  sous-commandes de `aic.sh dev` : `plan`, `check-plan`, `elements`, `check-lot`, `scopes`.
+  `aic.sh dev plan <nom-court> <plan.md>` relance `dev launch` (identifiant lu dans sa sortie),
+  valide tout le plan, puis commite `batches/<identifiant>/` (un fichier par lot à l'état
+  `planned`, `coverage.md`) sur la branche de suivi par un vrai commit, hooks compris, la pousse
+  par une référence explicite et ouvre sa PR en brouillon (`AIC_PR_DRAFT=1`). Codes : 0, 2 usage,
+  3 option éteinte, 4 refus sans rien créer, 5 blocage pendant la création (état laissé décrit,
+  rien n'est supprimé). La procédure de l'option est dans `.ai/workflows/dev-plan.md`, section
+  « Option de chantier autonome ». Tests : `tests/unit/test-dev-batch.sh`.
+- **Annonce des périmètres secondaires (décision 10).** Clé de frontmatter `secondary_scopes`
+  (liste de périmètres), `scope:` inchangé. Une clé vide, un périmètre mal formé, répété ou égal au
+  périmètre principal sont refusés par `dev launch`. La clé n'est pas ajoutée au schéma des fiches,
+  qui accepte déjà les clés libres.
+- **Lecture des métadonnées (`.ai/rules/utility-reuse.md`).** Valeurs et états des clés passent par
+  `feature_frontmatter_scalar` et `feature_frontmatter_key_state` (`_lib.sh`) : commentaire de fin
+  de ligne retiré, clé répétée ou graphie non canonique refusée. Restent locaux : l'énumération des
+  noms de clés du fichier de lot (le lecteur commun ne sait pas lister une clé inconnue) et les
+  règles du tableau des clés. **Syntaxe d'un fichier de lot (décision 6 de la fiche, qui remplace
+  l'arbitrage « yq recommandé, grammaire réduite sans lui » du même jour) :** yq v4 est le seul
+  juge, `yq -e -o=json '.'` comme pour les fiches ; plus de grammaire faite main. Restent hors
+  de yq : l'octet nul (contrôlé sur les octets d'origine), l'en-tête absent ou non refermé, une
+  seule marque de document, et les caractères que yq accepte mais que `badchar` refuse (U+FEFF,
+  U+2028 et U+2029 entre guillemets), commentaires compris. yq lit la structure (table de clés,
+  type attendu de chaque clé, liste plate, sous-clés scalaires de `progress`, clé vide) ; chaque
+  valeur, lue par `feature_frontmatter_scalar`, doit être celle que lit yq : un échappement, une
+  ancre, une étiquette ou un bloc YAML qui ferait diverger les deux lecteurs est refusé. Sans yq
+  v4, `dev check-lot` refuse. Les titres du plan restent contrôlés par `badchar` avant toute
+  génération ; un plan compte au plus 99 lots (numéro sur deux chiffres). La liste `secondary_scopes`
+  garde son lecteur local (les listes sont hors du contrat commun) ; une ligne de commentaire n'y
+  interrompt plus la lecture.
+- **Rappel de taille de contexte (I-50) : vérifié.** Sous Claude Code, les retours de lot qui
+  arrivent comme notifications de tâche ou messages d'une autre session déclenchent le rappel
+  (observé dans la session des lots 3 et 4) ; le résultat d'un sous-agent ne le déclenche pas ;
+  Codex : à vérifier. Le sort reste « n'arrête rien option active ».
 
 #### Lot 5 — Boucle de correction et lot non abouti (décisions 22, 25, 26, 27)
 
@@ -416,7 +462,10 @@ Vérifiées avant toute création, pour le chantier et pour chacune de ses fiche
   non-régression vérifiable), « un seul périmètre » devenant « des périmètres annoncés par la
   fiche » ;
 - une commande d'ouverture de PR déclarée dans le projet, qui sait ouvrir une PR en brouillon ;
-- un nom de chantier libre : ni dossier, ni branche de suivi, ni branche de lot du même nom court.
+- un nom de chantier libre : ni dossier, ni branche de suivi, ni branche de lot du même nom court ;
+- yq v4 sur le poste (décision 6 de la fiche) : il valide la syntaxe des fichiers de lot ; le yq
+  écrit en Python, d'une autre syntaxe, ne compte pas. S'il manque, le lancement nomme la
+  condition, rend le code 4 et ne crée rien.
 
 L'outil de débat n'est pas une condition.
 
@@ -486,7 +535,8 @@ Par lot :
   précède toute création.
 - **Lot 4 :** plan en losange refusé ; plan avec un élément de fiche sans lot refusé ; fiche à deux
   périmètres annoncés qui donne au moins un lot par périmètre ; un exemple complet de fichier de lot
-  par état respecte le tableau des clés.
+  par état respecte le tableau des clés ; option allumée sans yq v4 : lancement et contrôle d'un
+  fichier de lot refusés, rien de créé.
 - **Lot 5 :** les trois sorties de la boucle vérifiées séparément (revue favorable : PR ordinaire ;
   blocage : ni commit, ni push, ni PR ; absence de progrès : PR en brouillon) ; boucle longue (le nombre de défauts ouverts baisse pendant huit rondes : aucun arrêt
   avant la revue favorable, `rounds` vaut 8) ; lot non abouti (deux rondes sans baisse : PR en
@@ -596,3 +646,10 @@ de chantier »).
   dédié. Inventaire recalé sur `75054af` ; I-51 (refus du lancement) ajouté aux contrôles par
   script, l'annonce du mode écartée comme annonce sans attente ; échec d'ouverture de PR en cours
   de chantier confirmé comme blocage (I-14).
+- 2026-11-24 : lot 4 (planification) réalisé : `aic.sh dev plan` et `dev-batch.sh`, clé
+  `secondary_scopes`, test dédié ; un arrêt levé (I-09, plan seul sans commit) ; inventaire recalé
+  sur `16b56c6`.
+- 2026-11-24 : décision 6 de la fiche, « yq obligatoire » option allumée (Huy) : condition « yq
+  v4 » de `dev launch`, syntaxe des fichiers de lot jugée par yq seul. Branche du lot 4 intégrée
+  sur `origin/main` (`e8137dd`, lot 4b de l'allègement) ; inventaire recalé, sans changement de
+  sort (524 candidats, aucun non couvert).

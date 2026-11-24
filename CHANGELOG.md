@@ -71,6 +71,16 @@
   de PR et nouvelle clé `delivery.pr_draft`, fiches au contrôle strict sur la branche d'intégration, nom court libre.
   Une condition fausse est nommée et rend le code 4 ; option éteinte, code 3. La commande ne crée rien : la
   planification (lot 4) créera le dossier, la branche de suivi et sa PR en brouillon.
+- **Option de chantier autonome : planification** (`workflow/aic-dev-chantier-autonome`, lot 4).
+  `bash .ai/scripts/aic.sh dev plan <nom-court> <plan.md>` (nouveau script `dev-batch.sh`) relance `dev launch`,
+  valide le plan, puis commite `<docs_root>/batches/<identifiant>/` (un fichier par lot à l'état `planned` et
+  `coverage.md`) sur la branche de suivi, la pousse et ouvre sa PR en brouillon (`AIC_PR_DRAFT=1`). Refusés sans
+  rien créer : un plan en losange, un élément de fiche sans lot, un périmètre annoncé sans lot. Nouvelle clé de
+  fiche `secondary_scopes` (périmètres secondaires annoncés), contrôlée par `dev launch`. Sous-commandes de
+  contrôle : `dev check-plan`, `dev elements`, `dev check-lot`, `dev scopes`. Option éteinte, rien ne change.
+  **yq v4 devient requis quand l'option est allumée** : `dev launch` le vérifie avec les autres conditions
+  (code 4, rien de créé), et `dev check-lot` valide par lui la syntaxe des fichiers de lot, puis exige que chaque
+  valeur soit lue de la même façon par yq et par le lecteur commun des fiches ; sans yq v4, il refuse.
 
 ## [1.18.0] — 2026-11-17
 
