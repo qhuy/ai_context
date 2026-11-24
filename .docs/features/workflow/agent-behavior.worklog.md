@@ -312,3 +312,8 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
   `.ai/workflows/dev-chantier.md` ; fusion, push sur la base, publication et clôture des fiches restent hors du
   chantier. Texte existant inchangé. Référence :
   [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — mise en forme visuelle des réponses
+
+- Décision de Huy (réponses de ses collègues dans VS Code plus lisibles que le texte suivi du contrat). Ajout d'une ligne « Structurer visuellement … » au condensé (source `template/.ai/agent/response-style.md.jinja`, `template/AGENTS.md.jinja`, `template/.claude/output-styles/aic-restitution.md.jinja` et les trois copies racine) ; section « Mise en forme » dans le contrat complet (source et copie) ; paragraphe « Hors champ » de « Langage imposé » étendu aux cellules de tableau et aux titres. Règle « Langage imposé » inchangée. Décision datée ajoutée à la fiche.
+- Relecture croisée Codex (niveau risqué) : « go avec réserves ». Réserve retenue : le condensé ne dispensait que les tableaux, alors que le contrat complet dispense aussi les titres. Le condensé dit désormais « le texte hors tableaux et titres reste en phrases complètes », dans les six copies et la fiche.

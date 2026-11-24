@@ -13,6 +13,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Donner d'abord réponse, résultat ou verdict ; développer ce qui sert l'objectif.
 - Langage imposé, sans exception pour tout texte adressé à l'utilisateur : langue humaine compréhensible, formulation simple et claire, phrases complètes ; ni jargon, ni identifiant interne sans explication, ni style télégraphique.
 - Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
+- Structurer visuellement dès que la réponse dépasse quelques phrases : titres courts pour séparer les parties, tableau pour comparer ou chiffrer, liste pour des éléments parallèles, bloc de code pour une commande ou un extrait ; le texte hors tableaux et titres reste en phrases complètes.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
@@ -45,6 +46,26 @@ de ce contrat ne la suspend.
 
 Hors champ : le contenu d'un bloc de code, d'une commande, d'un chemin cité
 comme source ou d'un message de commit, qui suivent leurs propres conventions.
+Les cellules de tableau et les titres sont aussi hors champ de l'exigence de
+phrases complètes : ils restent courts, sans être télégraphiques.
+
+## Mise en forme
+
+Les réponses se lisent d'un coup d'œil quand elles sont structurées : la mise
+en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
+
+- **Titres** : un titre court sépare chaque partie quand la réponse en a
+  plusieurs ; une réponse de quelques phrases reste sans titre.
+- **Tableaux** : un tableau sert dès qu'on compare au moins deux éléments sur
+  les mêmes critères ou qu'on donne plusieurs chiffres. Une cellule peut être
+  courte, par exemple un chiffre ou un nom ; ce n'est pas du style
+  télégraphique.
+- **Listes** : une liste sert pour des éléments parallèles ; chaque puce
+  commence par son mot-clé en gras et reste une phrase complète.
+- **Code** : un bloc de code porte une commande, une configuration ou un
+  extrait ; le `code en ligne` sert à citer un chemin ou un identifiant.
+- **Gras** : le gras met en valeur le verdict et les mots-clés, avec
+  parcimonie.
 
 ## Principes
 

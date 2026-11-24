@@ -29,7 +29,7 @@ progress:
   step: "lot sources des réponses (A1) : ligne « Sources : » dans le contrat et le rappel ; frontière de délégation refondée sur trois grandeurs mesurées et échelle de niveaux de réflexion ajoutée à côté de l'échelle de modèles ; lot transparence en attente de preuve live R1/R4/R6"
   blockers: []
   resume_hint: "consigner deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6), la lisibilité (R1/R4) et une recommandation de barreau inférieur depuis une session chère (registre pilot 2026-08-07-retour-ux-restitution) ; pour la frontière refondée, consigner une session où elle évite une délégation que l'ancienne règle aurait déclenchée et une où elle en déclenche une, et une délégation lancée un cran sous le niveau du coordinateur (registre pilot 2026-09-12-cout-execution-agents, items C1 et C2) ; puis aic-ship"
-  updated: 2026-10-18
+  updated: 2026-11-24
 type: feature
 keywords:
   - contrat de restitution
@@ -67,6 +67,7 @@ keywords:
   - trois conditions rester en session
   - exploration multi-fichiers délègue par défaut
   - petites tâches en session courante
+  - mise en forme des réponses
 ---
 
 # Couche comportementale agent légère
@@ -137,6 +138,8 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Transparence : `template/.ai/agent/response-style.md.jinja` § « Transparence du contexte et des délégations » (hors bloc condensé, donc sans effet sur `check-shims`) ; `template/.ai/agent/initiative-contract.md.jinja` § « Conflit entre une règle et une instruction » ; `template/.ai/workflows/subagent-contract.md.jinja` § « Annonce avant lancement » (fiche propriétaire `workflow/subagent-contract`) ; ligne « Transparence » de `template/.ai/reminder.md.jinja` FR/EN (fiche propriétaire `workflow/pre-turn-reminder`, rendu runtime `core/dogfood-runtime-sync`).
 
 ## Décisions
+
+- **2026-11-24 — Mise en forme visuelle des réponses.** Origine : retour de Huy, qui trouve les réponses de Claude Code dans VS Code chez ses collègues (style par défaut : titres, tableaux, blocs de code) bien plus lisibles que les pavés produits par le contrat. La règle « phrases complètes » était lue comme « texte suivi ». Règle retenue : une mise en forme visuelle (titres courts, tableaux pour comparer ou chiffrer, listes à mot-clé en gras, blocs de code), sans toucher à « Langage imposé » ; les cellules de tableau et les titres sont hors du champ de l'exigence de phrases complètes, le texte hors tableaux et titres reste en phrases complètes. Une ligne s'ajoute au condensé (« Structurer visuellement dès que la réponse dépasse quelques phrases … ») et le contrat complet gagne la section « Mise en forme » après « Langage imposé ». Condensé et contrat modifiés dans `response-style.md`, `AGENTS.md` et l'output style Claude (sources et rendus).
 
 - **2026-11-23 — Déclencheur du contrat complet** (lot 3 de [quality/allegement-regles-fin-de-tache](../quality/allegement-regles-fin-de-tache.md), HANDOFF accepté par Huy : « Lancer le lot 3 »). La consigne « charger avant une clôture significative » n'était pas définie : le contrat complet (19 683 octets) était lu dans 20 des 24 essais `with` de la campagne du 23 novembre. Le condensé dit maintenant quand le charger, d'après ce que chaque section ajoute au condensé :
 
