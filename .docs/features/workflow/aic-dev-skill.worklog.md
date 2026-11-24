@@ -417,3 +417,7 @@ Entrée CHANGELOG « Modification vérifiée : la gate ne demande plus que ce qu
 ## 2026-11-24 — gate : garant `aic-ship` reformulé (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phases 1 à 3 qu'elle ; CHANGELOG du lot 4b mis à jour en conséquence. Aucun script modifié. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — planification d'un chantier autonome (surface traversée)
+
+- `docs/variables.md` : la ligne `AI_CONTEXT_DEV_UNATTENDED` décrit `aic.sh dev plan` et le seul arrêt levé (planification sans accord). `CHANGELOG.md` : entrée du lot 4. Le développement autonome ordinaire ne change pas. Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 4) ; cette fiche n'évolue pas.

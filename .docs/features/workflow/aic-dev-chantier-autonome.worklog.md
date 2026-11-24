@@ -217,3 +217,265 @@
   réserves » ; les deux constats levés, aucun nouveau. Réserve unique : le bac à sable du relecteur
   interdisait les fichiers temporaires, il n'a pas exécuté le test ; levée par la suite complète
   lancée en session. Preuve `review/2026-11-24-cb5d6692.md` (chemins absolus retirés des liens).
+
+## 2026-11-24 — lot 4, planification (conception, avant code)
+
+- Exécution en session, à la suite du lot 3 (demande de la session de coordination, même mandat),
+  dossier de travail `wt/aic-lot4-planification`, branche `feat/chantier-autonome-planification`
+  partie de `16b56c6`.
+- Décision 3 : `quality/allegement-regles-fin-de-tache` sans nouveau commit depuis `80d03ea`.
+- Décision 2 : rapprochement à relancer après modification (dev-plan.md, aic.sh, dev.md éventuel).
+- Choix de conception tranchés (raisons détaillées en fin de lot) :
+  1. Logique déterministe dans un nouveau script `.ai/scripts/dev-batch.sh`, appelé par des
+     sous-commandes de `aic.sh dev` (`plan`, `check-plan`, `elements`, `check-lot`, `scopes`) :
+     aucune route publique ajoutée, comme au lot 3. Codes : 0, 2 usage, 3 option éteinte, 4 refus
+     (condition ou plan), 5 blocage pendant la création.
+  2. Ordre strict : `dev launch` (identifiant lu dans sa sortie), validation complète du plan, puis
+     création. Un refus ne crée rien.
+  3. Annonce des périmètres secondaires (décision 10) : clé de frontmatter `secondary_scopes`
+     (liste), `scope:` inchangé ; vérifiée par `dev launch` sur la copie de la base.
+  4. Plan écrit par l'agent : fichier Markdown à deux tableaux, « Lots » (Lot, Périmètre, Fiche,
+     Dépend de, Titre) et « Couverture » (Élément, Lots).
+  5. Éléments d'une fiche : puces de premier niveau des sections « Comportement attendu » et
+     « Validation » ; sans puce, chaque paragraphe. Identifiant `<scope>/<id>#attendu-N` ou
+     `#validation-N`, lus sur la branche d'intégration.
+  6. Losange : refus d'un lot dont deux dépendances ne sont pas l'une ancêtre de l'autre ; refus
+     aussi des cycles, dépendances inconnues et auto-dépendances.
+  7. Création par un vrai `git commit` dans un dossier de travail temporaire (hooks exécutés), branche
+     sans suivi de la base ; avant le push, le diff avec la base ne doit contenir que le dossier du
+     chantier ; push par refspec explicite ; PR par `delivery.pr_create_cmd` avec `AIC_PR_DRAFT=1`.
+     Jamais `--force` ni `--no-verify`.
+  8. Validateur de fichier de lot qui encode le tableau des clés (liste fermée, clé vide interdite,
+     `depends_on` absente sans dépendance, `rounds` entier ≥ 0).
+
+## 2026-11-24 — lot 4, planification (réalisation)
+
+- Implémentation : `.ai/scripts/dev-batch.sh` et son gabarit (copie identique, sans `{{`, `{%` ni
+  `{#`, compatible bash 3.2 : aucun tableau associatif, graphe des dépendances calculé en awk) ;
+  `aic.sh dev` route `plan`, `check-plan`, `elements`, `check-lot` et `scopes` vers ce script ;
+  `dev launch` contrôle `secondary_scopes` sur la copie de la base et affiche les périmètres
+  annoncés.
+- Choix complémentaires :
+  1. **Fichier de lot créé** : `id`, `scope`, `title`, `status: planned`, `depends_on` (absente
+     sans dépendance), `feature`, `rounds: 0` ; `touches` et `progress` absentes (sans objet à la
+     planification). Le corps cite la branche de lot `aic/<scope>-<nom-court>-NN` et les éléments
+     couverts. Chaque fichier passe `check-lot` avant le commit.
+  2. **Validateur** : liste fermée des 14 clés, clé vide interdite (`[]`, `{}`, valeur absente),
+     `id` égal au nom du fichier et de forme `<nom-court>-NN`, `rounds` entier ≥ 0 sans maximum,
+     `outcome`, `pr`, `host`, `worktree` selon l'état, à la lettre du tableau de la fiche.
+  3. **Commit de la branche de suivi** : `docs(batch): planifier le chantier <identifiant>`
+     (type accepté sans fiche par `check-commit-features.sh`). Échec d'une étape de création :
+     code 5, état laissé décrit, aucune suppression (une branche locale reste et rend le nom pris).
+  4. **Arrêt levé** : I-09 (plan seul, aucun commit) pour la branche de suivi seulement. Ligne
+     d'état d'`aic.sh dev` mise à jour ; seule la constante « allumée » de
+     `test-dev-unattended.sh` change (l'invariant ne protège que l'option éteinte, constantes
+     « éteinte » intactes). Exception écrite dans `dev-plan.md` ; la passe générale des consignes
+     conditionnelles reste au lot 6.
+- I-50 vérifié par observation (voir fiche, section Lot 4) : notifications de tâche et messages
+  d'une autre session déclenchent le rappel sous Claude Code ; sous-agent non ; Codex à vérifier.
+- Rapprochement : `candidats=521 retenus=250 controles=32 huy=0 ecartes=239 non_couverts=0
+  doubles=0`, 546 côté gabarit ; 13 références recalées (`dev-plan.md`, `aic.sh`) ; I-09 et I-15
+  citent le test.
+- Tests : `tests/unit/test-dev-batch.sh` (86 vérifications au premier passage), avec les hooks git du modèle actifs
+  dans le dépôt d'essai : annonce des périmètres (bloc, flux, refus), éléments (prose et puces),
+  un fichier de lot par état et dix refus du validateur, losange, chaîne redondante, cycle,
+  auto-dépendance, dépendance inconnue, numérotation, élément sans lot, élément inconnu, lot d'une
+  autre fiche, périmètre annoncé sans lot, périmètre non annoncé, refus et option éteinte sans
+  rien créer, création nominale (branche locale et poussée, sans suivi, un commit, seulement le
+  dossier du chantier, fichiers conformes, une PR en brouillon), échec de la PR (code 5). Vérifié
+  contre huit copies faussées du script : chacune fait échouer le test. `test-dev-launch.sh` et
+  `test-dev-unattended.sh` verts.
+- Suite complète avant revue : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+- Relecture Codex croisée (`gpt-6-astra`, `high`, niveau `risky`, delta `sha256:e15e0eb9…`) :
+  « blocked », quatre constats, tous reproduits et corrigés.
+  1. (majeur) Après un blocage, le nettoyage ignorait le refus de `git worktree remove` puis
+     supprimait le dossier parent : les fichiers préparés disparaissaient. Désormais un blocage ne
+     nettoie rien et nomme le dossier de travail et les diagnostics conservés ; un dossier que git
+     refuse de retirer n'est jamais supprimé.
+  2. (bloquant) `fm_value` réécrivait la lecture d'un scalaire de frontmatter : remplacée par
+     `feature_frontmatter_scalar` (contrat `core/aic-shell-frontmatter-scalar`, ajouté aux
+     `depends_on`) ; la présence et le doublon de `secondary_scopes` passent par
+     `feature_frontmatter_key_state` ; commentaires de fin de ligne retirés.
+  3. (majeur) Un titre avec antislash produisait un YAML invalide : refusé par `check-plan` et par
+     `check-lot` (antislash dans une valeur entre guillemets doubles).
+  4. (majeur) `$(ls …)` coupait un chemin temporaire contenant des espaces : motif protégé.
+- Cause trouvée en corrigeant : avec les hooks du modèle, le dossier de travail temporaire reçoit
+  des caches d'index ; ils sont ignorés par `.ai/.gitignore` du modèle, désormais copié dans le
+  dépôt d'essai comme dans un projet, et `git worktree remove` réussit sans `--force`.
+- Tests ajoutés : commentaires de fin de ligne, clé répétée, titre avec antislash (plan et
+  fichier de lot), commit refusé par un hook (code 5, fichiers préparés conservés, rien de
+  poussé, aucune PR), dossier temporaire avec espaces ; 98 vérifications. Quatre copies faussées
+  reproduisant l'ancien comportement font échouer le test.
+- Suite complète après corrections : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+- Passe de vérification Codex (`--previous`, delta `sha256:dd1c3883…`) : « blocked ». Les quatre
+  constats sont levés ; deux nouveaux, de la même famille (lecteurs locaux de métadonnées) :
+  - N1 (bloquant, manqué au premier passage) : le validateur `check-lot` lit encore lui-même les
+    valeurs du frontmatter au lieu de `feature_frontmatter_scalar` ; `status: planned # commentaire`
+    est refusé à tort et `title: "Essai` (guillemet non fermé) est accepté ;
+  - N2 (majeur) : `fm_list` s'arrête sur une ligne de commentaire dans une liste en bloc
+    `secondary_scopes` ; un périmètre placé après le commentaire échappe aux contrôles.
+- **Arrêt (mandat : contrôle encore rouge après une ronde de correction).** Rien n'est commité ;
+  tout reste indexé dans `wt/aic-lot4-planification`. Preuves rangées :
+  `review/2026-11-24-e15e0eb9.md` (passe 1) et `review/2026-11-24-dd1c3883.md` (passe 2).
+- Ronde de correction supplémentaire (décidée par la session de coordination, 2026-11-24) :
+  - N1 : `check_lot_file` lit valeurs et états par `feature_frontmatter_scalar` (code retour du
+    lecteur commun : 3 répétée, 2 illisible) ; seule l'énumération des noms de clés reste locale.
+    Commentaires de fin de ligne et lignes de commentaire acceptés ; guillemet non fermé ou suivi
+    d'un texte, valeur nue ambiguë, graphie non canonique et frontmatter non refermé refusés ; une
+    clé refusée n'est plus signalée aussi « requise absente ».
+  - N2 : `fm_list` saute les lignes de commentaire d'une liste en bloc.
+  - Test : 129 vérifications ; deux copies faussées (ancienne lecture locale, saut des
+    commentaires retiré) font échouer 14 et 5 vérifications. Contrôle « fichiers préparés
+    conservés » rendu stable : il choisissait le dernier dossier de travail listé par git, trié
+    par chemin aléatoire (2 échecs sur 5 lancements) ; il le choisit désormais par sa branche
+    (6 lancements verts sur 6).
+  - Gate verte, fraîcheur `--staged --strict` OK, hygiène et dérive OK, rapprochement
+    521/250/32/0/239, 0 non couvert, 0 doublon. Suite complète :
+    `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+  - Passe 3 Codex (`--previous` dd1c3883, delta `sha256:e7ee4bc6…`) : « blocked ». P1 à P5 levés
+    (N2 compris) ; P6 (ancien N1) non levé : la lecture commune est rétablie, mais la validité YAML
+    reste partielle : `title: 1: suite`, `depends_on: [essai-00, [x]` et un bloc `progress`
+    contenant `phase: [` sont acceptés alors que PyYAML les refuse. Nouveau N1 (mineur, introduit
+    par la correction) : `title: '''Essai'` (YAML valide) est refusé comme guillemet non fermé.
+  - **Arrêt (mandat : Codex encore bloquant après cette ronde).** Rien n'est commité ; tout reste
+    indexé. Preuve : `review/2026-11-24-e7ee4bc6.md`.
+- Arbitrage de la session de coordination (2026-11-24) sur P6 : grammaire réduite et stricte,
+  plus une vérification par yq quand il est présent ; aucune dépendance nouvelle. Raison : le
+  modèle a déjà ce précédent (`check-features.sh:128-131` valide l'en-tête des fiches par
+  `yq -e` si yq est présent ; yq est « recommandé », pas requis, `docs/getting-started.md:10`) ;
+  les fichiers de lot sont écrits par l'outil, une grammaire étroite ne gêne aucun usage légitime.
+- Ronde 2 de correction :
+  - `check_lot_file` : la passe de syntaxe applique la grammaire (scalaires nus sans caractère
+    réservé ni « : » suivi d'un espace, guillemets fermés dont `'''Essai'`, listes plates en flux
+    ou en bloc, sous-clés de `progress` une à une) ; si yq est présent, `yq -e -o=json '.'` doit
+    accepter l'en-tête. Les valeurs restent lues par `feature_frontmatter_scalar`.
+  - Test : 188 vérifications ; les quatre cas de la preuve e7ee4bc6 et un élément de liste en
+    bloc imbriqué, exercés avec yq et sans yq (PATH réduit qui le masque) ; un faux yq qui refuse
+    tout prouve que le contrôle yq est appelé. Copies faussées : version de la ronde précédente
+    (20 échecs), contrôle yq retiré (2 échecs).
+  - Gate verte, fraîcheur `--staged --strict` OK, hygiène et dérive OK, rapprochement
+    521/250/32/0/239, 0 non couvert, 0 doublon.
+  - Suite complète : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+  - Passe 4 Codex (`--previous` e7ee4bc6, delta `sha256:664d0a46…`) : « blocked ». P1 à P5 et P7
+    (`'''Essai'`) levés ; P6 non levé : sans yq, un caractère de contrôle (`ESC`) entre guillemets
+    passe. Deux nouveaux : N1 (majeur) le centième lot recevait le numéro `100` et échappait au
+    contrôle avant commit (sélection `*-[0-9][0-9].md`) ; N2 (mineur) `progress: # suivi` suivi
+    de ses sous-clés était refusé. Bornés, même famille : corrigés dans la ronde 3.
+- Ronde 3 de correction :
+  - `AWK_BADCHAR` (fonction awk partagée, sous `LC_ALL=C`) refuse dans tout l'en-tête, commentaires
+    compris, et dans les titres du plan avant génération : contrôles C0 hors tabulation, DEL,
+    contrôles C1, U+FFFE, U+FFFF, texte non UTF-8.
+  - Un commentaire seul après une clé vaut valeur absente : bloc ou liste commentés acceptés avec
+    leur contenu, clé réellement vide refusée.
+  - Plan de plus de 99 lots refusé avant toute création ; le contrôle avant commit vérifie tous
+    les fichiers écrits sauf `coverage.md`, quel que soit leur nom.
+  - Test : 209 vérifications (nouveaux cas avec et sans yq, titre du plan avec `ESC`, 99 et 100
+    lots). Copies faussées : version de la ronde 2 (14 échecs), plafond retiré (1 échec).
+  - Suite complète : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+  - Passe 5 Codex (`--previous` 664d0a46, delta `sha256:7e165c49…`) : « blocked ». P1 à P5 et P7 à
+    P9 levés ; P6 non levé : un octet nul (`0x00`) dans un commentaire passait, avec et sans yq,
+    car awk et les variables bash ne transportent pas cet octet. Borné, même famille : ronde 4.
+- Ronde 4 de correction : `has_nul` contrôle les octets d'origine (`tr -d '\000'` comparé à la
+  taille) avant toute transformation, pour chaque fichier de lot et pour le plan (titres) ; l'en-tête
+  est transmis à yq par un tube, sans variable. Test : 220 vérifications (octet nul réel dans un
+  commentaire, dans une valeur et dans un titre du plan, avec et sans yq ; présence réelle de
+  l'octet vérifiée). Copie faussée (version de la ronde 3) : 8 échecs.
+  - Suite complète : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+  - Passe 6 Codex (`--previous` 7e165c49, delta `sha256:50887423…`) : « blocked ». Octet nul levé ;
+    P6 encore ouvert : la vérification UTF-8 retirait les séquences valides en plusieurs passes et
+    recomposait `E2 C2 A0 82 AC` en faux `E2 82 AC`. N1 (majeur) : une tabulation dans un titre
+    du plan décalait les colonnes du tableau intermédiaire et bloquait après création de la
+    branche. Bornés, même famille : ronde 5.
+- Ronde 5 de correction : vérification UTF-8 en une seule passe, de gauche à droite, chaque
+  séquence valide remplacée par un caractère ASCII ; tabulation dans une cellule du plan refusée
+  avant toute création ; lecture du plan par octets (`LC_ALL=C`), car l'awk de macOS s'arrête sur
+  un texte non UTF-8 en locale UTF-8. Test : 236 vérifications (séquence de la preuve dans un
+  commentaire, une valeur et un titre du plan, avec et sans yq, et sous `LC_ALL=C` ; témoin UTF-8
+  valide ; titre avec tabulation réelle). Copie faussée (version de la ronde 4) : 11 échecs.
+  - Suite complète : `UNIT_TESTS: ok total=108 passed=108 failed=0`.
+  - Passe 7 Codex (`--previous` 50887423, delta `sha256:f9bddc05…`) : « blocked ». Faux assemblage
+    UTF-8 et tabulation levés ; P6 encore ouvert : U+2028 et U+2029 (séparateurs Unicode) passaient
+    sans yq. N1 (majeur) : les puces `+ ` et `1) ` n'étaient pas reconnues, un second
+    comportement disparaissait de la couverture. Bornés : ronde 6.
+- Ronde 6 de correction : U+2028, U+2029 et U+FEFF refusés par `badchar` ; puces `-`, `*`, `+`,
+  `N.` et `N)` reconnues. Test : 247 vérifications ; copie faussée (version de la ronde 5) :
+  8 échecs. Suite complète et passe 8 Codex non lancées dans cette session (contexte saturé) :
+  reprise dans une session neuve.
+
+## 2026-11-24 — lot 4, yq obligatoire (ronde 7)
+
+- **Décision de Huy du 2026-11-24 : « yq obligatoire » quand l'option est allumée** (décision 6 de
+  la fiche, inscrite aussi au contrat « Conditions d'activation »). Raison : sans yq, le
+  vérificateur de syntaxe fait main laissait passer, à chaque passe Codex, un nouvel en-tête YAML
+  invalide (passes 3 à 7 : `1: suite`, `ESC`, octet nul, faux assemblage UTF-8, U+2028). Elle
+  remplace l'arbitrage de la session de coordination noté plus haut (« yq recommandé, pas requis,
+  grammaire réduite sans lui »), qui reste ici pour l'historique.
+- Intégration de `origin/main` (`e8137dd`, 9 commits : lot 4b de `quality/allegement-regles-fin-de-tache`)
+  dans la branche, avant toute modification : index sauvegardé, `git stash`, avance rapide, puis
+  réapplication ; deux conflits d'ajout dans les journaux `core/aic-surface-canonical` et
+  `workflow/aic-dev-skill`, résolus en gardant les deux entrées. Avancement de l'allègement relu
+  (décision 3) : le lot 4b change ce que la gate et `aic-ship` exécutent (Phases 1 à 3 de la gate
+  dans `aic-ship`, liste réduite en « Modification vérifiée »), pas leurs demandes d'accord ;
+  aucun sort de l'inventaire n'est contredit. `rapprocher.py` relancé : 33 lignes non couvertes
+  (numéros décalés dans `aic-ship/workflow.md`, `QUALITY_GATE.md`, `quality-gate.md`,
+  `evidence-discipline.md`) ; correspondance calculée par `difflib` entre `16b56c6` et l'état
+  intégré, références recalées ; deux nouveaux candidats, tous deux des contrôles conservés
+  (`quality-gate.md:14` dans I-43, `ship:8` dans I-44). Résultat :
+  `candidats=524 retenus=250 controles=35 huy=0 ecartes=239 non_couverts=0 doubles=0` ;
+  gabarit : 549 candidats.
+- `aic.sh dev launch` (et son gabarit) : condition « yq v4 », vérifiée avec les autres, refus nommé
+  (absent du PATH, ou autre version : le yq écrit en Python a une autre syntaxe), code 4, rien de
+  créé. Test de version : `(^| )v?4\.` sur `yq --version` ; celui de `build-feature-index.sh:36`
+  (`v?4\.`) accepterait « yq 3.4.3 ». Option éteinte : code 3 avant toute condition, inchangé.
+- `check_lot_file` (`dev-batch.sh` et son gabarit) réécrit : yq juge seul la syntaxe
+  (`yq -e -o=json '.'`, comme `check-features.sh:128-131`) ; la grammaire faite main est retirée.
+  Gardés hors de yq : octet nul (yq ne le voit pas dans un commentaire transmis par awk), en-tête
+  absent ou non refermé, marque de document `---`/`...` (sinon yq lirait deux documents),
+  `badchar` sur tout l'en-tête (yq accepte U+FEFF, et U+2028 entre guillemets : mesuré). La
+  structure est lue par yq (types, listes plates, sous-clés scalaires, clé vide, `~` compris).
+  Nouveau : chaque valeur lue par `feature_frontmatter_scalar` doit être égale à celle de yq
+  (`.<clé> == strenv(...)`) ; cette seule règle refuse échappement (`"C:\\projet"`), ancre,
+  étiquette et bloc `|`. Clé répétée : yq l'accepte (mesuré), le lecteur commun la refuse (code 3).
+  Sans yq v4 : refus « yq v4 requis ».
+- Petits choix tranchés : (1) détection de yq v4 posée dans `dev-batch.sh` (`yq_v4`) et dans
+  `aic.sh`, sans fonction commune dans `_lib.sh` : celle-ci appartient au scope `core` (passage de
+  relais évité pour deux lignes ; deux copies existent déjà, `build-feature-index.sh` et
+  `doctor.sh`). (2) Opérateurs yq anciens seulement (`tag`, `has`, `keys`, `select`, `strenv`,
+  `sub`), la CI installant yq 4.44.3 ; ni `kind` ni `tostring`. (3) yq affiche un texte littéral
+  même après un `select` vide (`select(false) | "N"` affiche N, mesuré) : chaque ligne émise reçoit
+  un terme vide qui dépend du nœud (`YQ_CTX`). (4) Pas de tableau associatif : bash 3.2 de macOS.
+  (5) `test-dev-batch.sh` sauté et annoncé sans yq v4 (usage de `test-context-config-keys.sh:17`) ;
+  `test-dev-launch.sh` garde ses refus et annonce le saut de ses deux cas de succès.
+- Tests : `test-dev-batch.sh` 266 vérifications (cas des preuves désormais refusés par yq ; 18 cas
+  propres au contrôle par yq ; refus sans yq par PATH réduit et avec un faux yq 3 ; faux yq v4 qui
+  refuse tout) ; `test-dev-launch.sh` étape 10 (yq absent, autre version, option éteinte sans yq).
+  Copies faussées : ancien code (38 et 7 échecs), comparaison des deux lecteurs retirée (4 échecs).
+- Gate verte (phases 1 et 3), fraîcheur `--staged --strict` OK, hygiène et dérive OK. Suite
+  complète : `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
+- Passe 8 Codex (`--previous` f9bddc05, delta `sha256:aaf71f28…`) : « go avec réserves ». P1 à P10
+  levés, P6 compris (yq obligatoire). Deux majeurs bornés : P11 (ancien N1) des puces indentées
+  d'un espace ou suivies d'une tabulation échappaient encore à la couverture ; N1 (introduit par
+  la ronde 7) un nom de clé contenant un retour à la ligne (`"title\nunknown"`) se découpait au
+  transport et échappait à la liste fermée. Preuve : `review/2026-11-24-aaf71f28.md`.
+- Ronde 8 de correction (la ronde permise par le mandat) :
+  - P11 : puce de premier niveau au sens de CommonMark, marqueur précédé de zéro à trois espaces
+    et suivi d'un espace ou d'une tabulation ; une puce qui commence au niveau du texte de la puce
+    courante, ou plus loin, lui est imbriquée et ne compte pas.
+  - N1 : yq filtre lui-même les noms avant tout transport en lignes (`test("^[a-z_]+$")` pour les
+    clés, `^[a-z_][a-z0-9_]*$` pour les sous-clés de `progress`) ; un nom hors forme est refusé
+    sans être transporté ; toute ligne inattendue de yq est refusée.
+  - Test : 281 vérifications (fiche à puces indentées et à tabulation, omission refusée ; quatre
+    noms de clé ou de sous-clé hors forme) ; copie faussée (version de la ronde 7) : 9 échecs.
+  - Gate verte, fraîcheur `--staged --strict` OK, hygiène, dérive et shellcheck OK. Suite
+    complète : `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
+- Passe 9 Codex (`--previous` aaf71f28, delta `sha256:10da44cb…`) : « go avec réserves », verdict
+  favorable : livraison. P12 (nom de clé avec retour à la ligne) levé ; P11 levé pour les cas
+  signalés. Preuve : `review/2026-11-24-10da44cb.md` (liens absolus retirés). Deux réserves
+  majeures, non corrigées (ronde de correction du mandat déjà consommée), à traiter en suite :
+  - P11 : une tabulation après le marqueur compte pour un caractère, pas jusqu'au multiple de
+    quatre colonnes (CommonMark) ; `+<TAB>Premier` suivi de `  + Second` donne un seul élément ;
+    correction : colonnes calculées avec les tabulations, ou refus explicite d'une tabulation
+    dans une puce ;
+  - N1 : un doublon dont le nom est échappé (`"depends_on"`) n'est vu ni par yq (qui garde la
+    dernière valeur) ni par le lecteur commun (qui ne décode pas) ; correction : refuser un nom
+    déjà vu dans les noms décodés par yq, sous-clés de `progress` comprises.

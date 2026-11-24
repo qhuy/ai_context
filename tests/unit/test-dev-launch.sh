@@ -178,10 +178,16 @@ launch_on() { ( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$cmdtmp" bash 
 # Rang de la première ligne qui contient $1 (0 si absente).
 line_of() { printf '%s\n' "$2" | grep -n -F -m1 -- "$1" | cut -d: -f1 || true; }
 
+# yq v4 est une condition du lancement (décision 6 de la fiche) : sans lui sur ce poste, les
+# cas qui attendent un succès sont sautés et annoncés ; le refus sans yq est testé à l'étape 10.
+if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; then YQ4=1; else
+  YQ4=0; echo "  · yq v4 absent de ce poste : les cas de lancement réussi sont sautés"; fi
+ok_if_yq() { if [[ "$YQ4" == 1 ]]; then check "$1" "0" "$2"; else check "$1 (sans yq v4 : refus attendu)" "4" "$2"; fi; }
+
 today="$(date +%F)"
 BANNER="MODE SANS VALIDATION HUMAINE ACTIF (AI_CONTEXT_DEV_UNATTENDED=1)"
 
-echo "[1/9] option éteinte : refus, aucune annonce, rien de créé"
+echo "[1/10] option éteinte : refus, aucune annonce, rien de créé"
 before="$(snapshot)"
 for value in "" "0" "true"; do
   rc=0
@@ -194,10 +200,11 @@ for value in "" "0" "true"; do
 done
 check "option éteinte : rien de créé" "$before" "$(snapshot)"
 
-echo "[2/9] option allumée, conditions réunies"
+echo "[2/10] option allumée, conditions réunies"
 before="$(snapshot)"
 rc=0; out="$(launch_on export-abonnes core/demo core/cadree)" || rc=$?
-check "code 0" "0" "$rc"
+ok_if_yq "code 0" "$rc"
+if [[ "$YQ4" == 1 ]]; then contains "yq v4 présent" "- yq v4 : OK" "$out"; fi
 contains "mode annoncé" "$BANNER" "$out"
 contains "identifiant du chantier" "- chantier : $today-export-abonnes" "$out"
 contains "branche de suivi" "- branche de suivi : aic/batch-$today-export-abonnes" "$out"
@@ -208,10 +215,10 @@ contains "agent disponible" "- agent disponible : OK" "$out"
 check "annonce du mode en tête, avant l'identifiant" "1" \
   "$([[ "$(line_of "$BANNER" "$out")" -lt "$(line_of '- chantier :' "$out")" ]] && echo 1 || echo 0)"
 check "identifiant et branche avant la première condition" "1" \
-  "$([[ "$(line_of '- branche de suivi :' "$out")" -lt "$(line_of '- dépôt git :' "$out")" ]] && echo 1 || echo 0)"
+  "$([[ "$(line_of '- branche de suivi :' "$out")" -lt "$(line_of '- yq v4 :' "$out")" ]] && echo 1 || echo 0)"
 check "succès : rien de créé" "$before" "$(snapshot)"
 
-echo "[3/9] fiche qui ne passe pas le contrôle strict"
+echo "[3/10] fiche qui ne passe pas le contrôle strict"
 before="$(snapshot)"
 rc=0; out="$(launch_on export-abonnes core/demo core/partielle)" || rc=$?
 check "code 4" "4" "$rc"
@@ -222,7 +229,7 @@ check "mode annoncé avant le refus" "1" \
   "$([[ "$(line_of "$BANNER" "$out")" -lt "$(line_of 'REFUS' "$out")" ]] && echo 1 || echo 0)"
 check "refus strict : rien de créé" "$before" "$(snapshot)"
 
-echo "[4/9] fiche absente de la branche d'intégration, fiche terminée"
+echo "[4/10] fiche absente de la branche d'intégration, fiche terminée"
 feature locale implement 1
 before="$(snapshot)"
 rc=0; out="$(launch_on export-abonnes core/locale)" || rc=$?
@@ -234,7 +241,7 @@ rc=0; out="$(launch_on export-abonnes core/terminee)" || rc=$?
 check "fiche en phase done : code 4" "4" "$rc"
 contains "fiche en phase done : nommée" "- fiche core/terminee : REFUS — phase « done »" "$out"
 
-echo "[5/9] nom court pris par une branche de lot"
+echo "[5/10] nom court pris par une branche de lot"
 git -C "$proj" branch aic/core-export-abonnes-02
 before="$(snapshot)"
 rc=0; out="$(launch_on export-abonnes core/demo)" || rc=$?
@@ -249,9 +256,9 @@ rc=0; out="$(launch_on export-abonnes core/demo)" || rc=$?
 check "branche de lot distante : code 4" "4" "$rc"
 contains "branche de lot distante : nommée" "branche de lot remotes/origin/aic/core-export-abonnes-02" "$out"
 rc=0; out="$(launch_on autre-chantier core/demo)" || rc=$?
-check "autre nom court : accepté malgré la branche de lot" "0" "$rc"
+ok_if_yq "autre nom court : accepté malgré la branche de lot" "$rc"
 
-echo "[6/9] nom court pris par une branche de suivi ou un dossier d'une autre date"
+echo "[6/10] nom court pris par une branche de suivi ou un dossier d'une autre date"
 git -C "$proj" branch aic/batch-2020-01-01-suivi-pris
 rc=0; out="$(launch_on suivi-pris core/demo)" || rc=$?
 check "branche de suivi d'une autre date : code 4" "4" "$rc"
@@ -263,7 +270,7 @@ check "dossier d'une autre date : code 4" "4" "$rc"
 contains "dossier : nommé" "dossier .docs/batches/2020-01-01-dossier-pris" "$out"
 rm -rf "$proj/.docs/batches"
 
-echo "[7/9] commande d'ouverture de PR et PR en brouillon"
+echo "[7/10] commande d'ouverture de PR et PR en brouillon"
 write_config '  pr_create_cmd: "true"\n'
 before="$(snapshot)"
 rc=0; out="$(launch_on export-pr core/demo)" || rc=$?
@@ -276,7 +283,7 @@ check "commande de PR absente : code 4" "4" "$rc"
 contains "commande de PR absente : condition nommée" "- commande d'ouverture de PR : REFUS — delivery.pr_create_cmd absente" "$out"
 write_config "$FULL_DELIVERY"
 
-echo "[8/9] usage invalide"
+echo "[8/10] usage invalide"
 for args in "" "export-abonnes" "Export core/demo" "export-abonnes core" "export-abonnes core/demo --inconnue"; do
   rc=0
   # shellcheck disable=SC2086
@@ -288,7 +295,7 @@ check "--help : code 0 sans l'option" "0" "$rc"
 contains "--help : codes documentés" "Codes : 0 conditions réunies ; 2 usage invalide ; 3 option éteinte" "$out"
 check "dossier temporaire de la commande vide" "" "$(ls -A "$cmdtmp")"
 
-echo "[9/9] dossier temporaire impossible à créer ou extraction en échec"
+echo "[9/10] dossier temporaire impossible à créer ou extraction en échec"
 before="$(snapshot)"
 rc=0; out="$(cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/inexistant" bash .ai/scripts/aic.sh dev launch export-tmp core/demo 2>&1)" || rc=$?
 check "création impossible : code 4" "4" "$rc"
@@ -312,6 +319,40 @@ check "extraction en échec : code 4" "4" "$rc"
 contains "extraction en échec : condition nommée" "- fiche core/demo : REFUS — contrôle strict impossible : copie de origin/main non créée" "$out"
 check "extraction en échec : dossier temporaire supprimé" "" "$(ls -A "$cmdtmp")"
 check "extraction en échec : rien de créé" "$before" "$(snapshot)"
+
+echo "[10/10] yq absent ou d'une autre version que la 4 : condition nommée, code 4, rien de créé"
+# PATH réduit : chaque dossier qui contient yq est remplacé par une copie en liens symboliques, sans yq.
+sans_yq_path() {
+  local d out="" i=0 dir e
+  local IFS=:
+  for d in $PATH; do
+    [[ -n "$d" ]] || continue
+    if [[ -x "$d/yq" ]]; then
+      i=$((i + 1)); dir="$tmp/sans-yq-$i"; mkdir -p "$dir"
+      for e in "$d"/*; do [[ "$(basename "$e")" == yq ]] || ln -s "$e" "$dir/" 2>/dev/null || true; done
+      out="$out${out:+:}$dir"
+    else out="$out${out:+:}$d"; fi
+  done
+  printf '%s\n' "$out"
+}
+SANS_YQ="$(sans_yq_path)"
+check "yq masqué par le PATH réduit" "absent" "$(PATH="$SANS_YQ" command -v yq >/dev/null 2>&1 && echo présent || echo absent)"
+before="$(snapshot)"
+rc=0; out="$(cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$cmdtmp" PATH="$SANS_YQ" bash .ai/scripts/aic.sh dev launch sans-yq core/demo 2>&1)" || rc=$?
+check "yq absent : code 4" "4" "$rc"
+contains "yq absent : condition nommée" "- yq v4 : REFUS — yq absent du PATH" "$out"
+contains "yq absent : autres conditions examinées" "- nom court libre : OK" "$out"
+contains "yq absent : rien de créé annoncé" "Rien n'a été créé" "$out"
+check "yq absent : rien de créé" "$before" "$(snapshot)"
+mkdir -p "$tmp/yq-python"
+printf '#!/bin/sh\necho "yq 3.4.3"\n' > "$tmp/yq-python/yq"; chmod +x "$tmp/yq-python/yq"
+rc=0; out="$(cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$cmdtmp" PATH="$tmp/yq-python:$SANS_YQ" bash .ai/scripts/aic.sh dev launch sans-yq core/demo 2>&1)" || rc=$?
+check "yq d'une autre version : code 4" "4" "$rc"
+contains "yq d'une autre version : condition nommée" "- yq v4 : REFUS — le yq du PATH n'est pas yq v4 (« yq 3.4.3 »)" "$out"
+check "yq d'une autre version : rien de créé" "$before" "$(snapshot)"
+rc=0; out="$(cd "$proj" && TMPDIR="$cmdtmp" PATH="$SANS_YQ" bash .ai/scripts/aic.sh dev launch sans-yq core/demo 2>&1)" || rc=$?
+check "option éteinte sans yq : code 3, rien ne change" "3" "$rc"
+absent "option éteinte sans yq : yq non mentionné" "yq v4" "$out"
 
 if [[ -s "$failures" ]]; then
   echo "test-dev-launch : $(wc -l < "$failures" | tr -d ' ') échec(s)"

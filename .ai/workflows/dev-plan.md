@@ -99,10 +99,35 @@ Si une décision bloque le plan, expliquer l'enjeu, les options viables et leurs
 conséquences, recommander une option, puis poser une seule question selon
 `.ai/agent/response-style.md` et attendre.
 
+## Option de chantier autonome
+
+Seulement quand `AI_CONTEXT_DEV_UNATTENDED=1` est posée et qu'un chantier est lancé (fiche
+`workflow/aic-dev-chantier-autonome`, lot 4) ; sinon, cette section ne s'applique pas.
+
+1. Lister les éléments à couvrir : `bash .ai/scripts/aic.sh dev elements <scope/id>...`. Ce sont
+   les puces de premier niveau des sections « Comportement attendu » et « Validation » de chaque
+   fiche, lues sur la branche d'intégration ; une section sans puce compte chacun de ses paragraphes.
+2. Écrire le plan hors du dépôt, en Markdown, avec deux tableaux :
+   - `## Lots` : `| Lot | Périmètre | Fiche | Dépend de | Titre |`, numéros `01`, `02`… dans
+     l'ordre de création, dépendances par numéro (`—` si aucune) ;
+   - `## Couverture` : `| Élément | Lots |`, chaque élément couvert par un lot de sa fiche.
+   Au moins un lot par périmètre annoncé par chaque fiche : `scope`, plus la liste
+   `secondary_scopes` du frontmatter. Deux dépendances d'un lot doivent être sur une même lignée :
+   un losange est refusé.
+3. Vérifier sans rien créer : `bash .ai/scripts/aic.sh dev check-plan <nom-court> <plan.md>`.
+4. Créer : `bash .ai/scripts/aic.sh dev plan <nom-court> <plan.md>`. La commande revérifie les
+   conditions (`dev launch`, dont yq v4) et le plan, puis commite `<docs_root>/batches/<identifiant>/` (un
+   fichier par lot à l'état `planned`, `coverage.md`) sur la branche de suivi, la pousse et ouvre
+   sa PR en brouillon. Code 4 : rien n'est créé, corriger le plan ; code 5 : blocage, l'état
+   laissé est décrit.
+
+Dans ce cas seulement, la règle « aucun commit, aucun lancement implicite » ne vise pas la branche
+de suivi ; aucun code n'est écrit.
+
 ## NON-NEGOTIABLE RULES
 
 - Aucun code dans ce skill.
-- Aucun commit, aucun lancement implicite de chantier.
+- Aucun commit, aucun lancement implicite de chantier (seule exception : section « Option de chantier autonome »).
 - Si le contrat traversant ou la techno cible est inconnue → marquer **BLOQUER**, ne pas enterrer en hypothèse.
 - Si délégation proposée → charger `.ai/workflows/subagent-contract.md` et appliquer ses règles.
 - Pas de liste neutre : prendre position sur l'ordre et sur la prochaine action si une suite est utile.
