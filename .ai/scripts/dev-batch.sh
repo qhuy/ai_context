@@ -136,10 +136,17 @@ cmd_scopes() {
 # section sans puce compte chacun de ses paragraphes. Sortie : <scope/id>#<section>-N<TAB>texte.
 # Puce de premier niveau (CommonMark) : marqueur `-`, `*`, `+`, `N.` ou `N)` précédé de zéro à
 # trois espaces et suivi d'un espace ou d'une tabulation. Une puce qui commence au niveau du
-# texte de la puce courante, ou plus loin, lui est imbriquée et ne compte pas.
+# texte de la puce courante, ou plus loin, lui est imbriquée et ne compte pas. Colonnes comptées
+# comme en CommonMark : une tabulation avance jusqu'au multiple de quatre suivant ; plus de quatre
+# colonnes blanches après le marqueur, le texte commence une colonne après lui.
 elements_of() {
   awk -v feat="$2" '
     BEGIN { ccol = -1 }
+    function cols(s,   i, c) {
+      c = 0
+      for (i = 1; i <= length(s); i++) { if (substr(s, i, 1) == "\t") c += 4 - c % 4; else c++ }
+      return c
+    }
     function flush_par() { if (par != "") { np[sec]++; ptxt[sec, np[sec]] = par; par = "" } }
     function emit(s,   i) {
       if (nb[s] > 0) for (i = 1; i <= nb[s]; i++) print feat "#" s "-" i "\t" btxt[s, i]
@@ -160,8 +167,10 @@ elements_of() {
     /^#/ { flush_par(); ccol = -1; next }
     /^ ? ? ?([-*+]|[0-9]+[.)])[ \t]/ {
       match($0, /^ */); if (ccol >= 0 && RLENGTH >= ccol) next
-      flush_par(); match($0, /^ *([-*+]|[0-9]+[.)])[ \t]+/); ccol = RLENGTH
-      t = substr($0, RLENGTH + 1)
+      flush_par(); match($0, /^ *([-*+]|[0-9]+[.)])[ \t]+/); n = RLENGTH
+      t = substr($0, n + 1)
+      match($0, /^ *([-*+]|[0-9]+[.)])/); m = cols(substr($0, 1, RLENGTH)); ccol = cols(substr($0, 1, n))
+      if (ccol - m > 4) ccol = m + 1
       nb[sec]++; btxt[sec, nb[sec]] = substr(t, 1, 160); next
     }
     /^[ \t]*$/ { flush_par(); next }
@@ -275,7 +284,7 @@ YQ_CTX='(tag | sub(".*"; ""))'
 YQ_SCALAR_TAG='(tag == "!!str" or tag == "!!int" or tag == "!!float" or tag == "!!bool")'
 check_lot_file() {
   local file="$1" name hdr st err k t line kind v sub key q out sep=$'\037' bad=0 records="" refused_keys=" "
-  local empty=" " elem_bad=" " seen=" " types=$'\n'
+  local empty=" " elem_bad=" " seen=" " dupes=" " types=$'\n'
   local -a keys=() subs=() envs=()
   name="$(basename "$file" .md)"
   lot_refuse() { printf 'LOT: REFUS %s — %s\n' "$file" "$1"; bad=1; }
@@ -342,10 +351,19 @@ check_lot_file() {
       *) lot_refuse "structure de l'en-tête illisible (ligne inattendue de yq)" ;;
     esac
   done <<< "$out"
+  # Doublons repérés sur les noms décodés par yq : un nom échappé (`"\u0064epends_on"`) échappe au
+  # lecteur commun, qui ne décode pas, et yq garde la dernière valeur sans rien dire.
+  dupes=" "
+  for k in ${keys[@]+"${keys[@]}"}; do
+    [[ "$seen" == *" $k "* && "$dupes" != *" $k "* ]] && dupes="$dupes$k "
+    seen="$seen$k "
+  done
+  seen=" "
   for k in ${keys[@]+"${keys[@]}"}; do
     # yq liste deux fois une clé répétée : une seule ligne de refus par clé.
     [[ "$seen" == *" $k "* ]] && continue
     seen="$seen$k "
+    if [[ "$dupes" == *" $k "* ]]; then lot_key_refuse "$k" "répétée"; continue; fi
     if [[ "$LOT_SCALAR_KEYS$LOT_LIST_KEYS$LOT_BLOCK_KEYS" != *" $k "* ]]; then
       lot_refuse "clé « $k » hors de la liste fermée"; continue
     fi
@@ -386,10 +404,16 @@ check_lot_file() {
   done
   # Sous-clés de progress : lues par le lecteur commun (`progress.<sous-clé>`), comme les clés.
   if [[ " $refused_keys " != *" progress "* ]]; then
+    seen=" "; dupes=" "
+    for sub in ${subs[@]+"${subs[@]}"}; do
+      [[ "$seen" == *" $sub "* && "$dupes" != *" $sub "* ]] && dupes="$dupes$sub "
+      seen="$seen$sub "
+    done
     seen=" "
     for sub in ${subs[@]+"${subs[@]}"}; do
       [[ "$seen" == *" $sub "* ]] && continue
       seen="$seen$sub "
+      if [[ "$dupes" == *" $sub "* ]]; then lot_key_refuse progress ": sous-clé « $sub » répétée"; continue; fi
       if [[ ! "$sub" =~ ^[a-z_][a-z0-9_]*$ ]]; then lot_key_refuse progress ": sous-clé « $sub » mal formée"; continue; fi
       st=0; v="$(feature_frontmatter_scalar "$file" "progress.$sub")" || st=$?
       if [[ "$st" -ne 0 ]]; then lot_key_refuse progress ": sous-clé « $sub » illisible ou répétée (code $st du lecteur commun ; indentation de deux espaces attendue)"; continue; fi

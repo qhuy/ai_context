@@ -198,6 +198,15 @@ feature indentees "" "## Comportement attendu
 
 ## Validation
 Paragraphe."
+# Passe 9 : tabulation après le marqueur (texte en colonne 4, comme en CommonMark) suivie d'une
+# puce indentée de deux espaces, qui reste de premier niveau ; témoin imbriqué à quatre espaces.
+feature tabulee "" "## Comportement attendu
++$(printf '\t')Premier
+    + imbriquée
+  + Second
+
+## Validation
+Paragraphe."
 
 git init -q -b main "$proj"
 # Hooks git du modèle actifs : le commit de la branche de suivi passe par eux (aucun contournement).
@@ -287,6 +296,12 @@ p="$(plan_file indentees '| 01 | core | core/indentees | — | A |\n' '| core/in
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
 check "puce indentée sans lot : code 4" "4" "$rc"
 contains "puce indentée sans lot : nommée" "élément de fiche sans lot : core/indentees#attendu-2" "$out"
+check "tabulation après le marqueur puis puce à deux espaces : deux éléments, l'imbriquée ignorée" \
+  "Premier|Second" "$(dev elements core/tabulee | grep '#attendu-' | cut -f2 | paste -sd'|' -)"
+p="$(plan_file tabulee '| 01 | core | core/tabulee | — | A |\n' '| core/tabulee#attendu-1 | 01 |\n| core/tabulee#validation-1 | 01 |\n')"
+rc=0; out="$(dev check-plan essai "$p")" || rc=$?
+check "puce après tabulation sans lot : code 4" "4" "$rc"
+contains "puce après tabulation sans lot : nommée" "élément de fiche sans lot : core/tabulee#attendu-2" "$out"
 rc=0; dev elements core/inconnue >/dev/null || rc=$?
 check "fiche absente de la base : code 4" "4" "$rc"
 
@@ -404,6 +419,11 @@ cas yq-19 'title: x\n"title\\nunknown": value\n'
 cas yq-20 'title: x\n"title\\nK\\x1fid": v\n'
 cas yq-21 'title: x\nprogress:\n  "a\\nb": c\n'
 cas yq-22 'title: x\nTitle: y\n'
+# Passe 9 : doublon dont le nom est échappé (valeurs différentes ou identiques), sous-clé de
+# progress comprise.
+cas yq-23 'title: x\ndepends_on: [essai-02]\n"\\u0064epends_on": [essai-03]\n'
+cas yq-24 'title: x\ndepends_on: [essai-02]\n"\\u0064epends_on": [essai-02]\n'
+cas yq-25 'title: x\nprogress:\n  phase: a\n  "\\u0070hase": b\n'
 cas accepte-01 'title: true\n'
 cas accepte-02 'title: "x"\ndepends_on: [essai-01, "b c"]\nprogress:\n  phase: implement\n  note: 3\n'
 ACCEPTES="commente-01 commente-02 commente-03 essai-01 essai-02 essai-03 essai-04 essai-05 essai-06 essai-07 essai-08 accepte-01 accepte-02"
@@ -437,14 +457,17 @@ yq-11|clé « pr » vide
 yq-12|clé « title » : liste à la place d'un scalaire
 yq-13|clé « touches » : liste attendue
 yq-14|clé « progress » : bloc de sous-clés attendu
-yq-15|clé « progress » : sous-clé « phase » illisible ou répétée
+yq-15|clé « progress » : sous-clé « phase » répétée
 yq-16|$YQ_INVALIDE
 yq-17|l'en-tête n'est pas une table de clés
 yq-18|frontmatter vide
 yq-19|nom de clé hors de la forme [a-z_]
 yq-20|nom de clé hors de la forme [a-z_]
 yq-21|clé « progress » : sous-clé vide, imbriquée ou d'un type non scalaire
-yq-22|nom de clé hors de la forme [a-z_]"
+yq-22|nom de clé hors de la forme [a-z_]
+yq-23|clé « depends_on » répétée
+yq-24|clé « depends_on » répétée
+yq-25|clé « progress » : sous-clé « phase » répétée"
 for f in $ACCEPTES; do
   rc=0; out="$(dev check-lot "$lots/$f.md")" || rc=$?
   check "$f accepté" "0" "$rc"

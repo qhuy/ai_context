@@ -479,3 +479,19 @@
   - N1 : un doublon dont le nom est échappé (`"depends_on"`) n'est vu ni par yq (qui garde la
     dernière valeur) ni par le lecteur commun (qui ne décode pas) ; correction : refuser un nom
     déjà vu dans les noms décodés par yq, sous-clés de `progress` comprises.
+
+## 2026-11-24 — lot 5, étape 0 : réserves de la passe 9 du lot 4
+
+Demandée par la session de coordination avant le lot 5, en commit séparé.
+- Puces : colonnes comptées comme en CommonMark (une tabulation avance jusqu'au multiple de quatre
+  suivant ; plus de quatre colonnes blanches après le marqueur, le texte commence une colonne après
+  lui). `+<TAB>Premier` suivi de `  + Second` donne deux éléments ; une puce à quatre espaces reste
+  imbriquée.
+- Clés répétées : repérées sur les noms décodés par yq, avant tout autre contrôle, sous-clés de
+  `progress` comprises ; `"depends_on"` après `depends_on` est refusé (valeurs différentes ou
+  identiques). Une sous-clé répétée donne désormais un seul motif, « sous-clé « phase » répétée ».
+- Test : 293 vérifications ; copie faussée (code du lot 4) : 11 échecs.
+- Gate verte, fraîcheur `--staged --strict` OK, hygiène, dérive et shellcheck OK. Suite
+  complète : `UNIT_TESTS: ok total=109 passed=109 failed=0`, `BASELINE: ok reason=suite-verte`.
+- Relecture Codex de l'étape 0 (`--previous` 10da44cb, delta `sha256:97ff7276…`) : « go », les
+  deux réserves de la passe 9 levées. Preuve : `review/2026-11-24-97ff7276.md`.
