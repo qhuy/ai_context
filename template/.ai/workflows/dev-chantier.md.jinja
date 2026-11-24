@@ -71,6 +71,15 @@ Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demand�
 
 Sur `resume` ou `fresh`, le lot repasse `running`, sans `outcome`, `host` ni `worktree`. La réponse humaine qu'exige la « Reprise » de l'annexe n'est pas demandée.
 
+## Relance demandée par l'opérateur
+
+Après la fin du chantier, le compte rendu donne à l'opérateur, pour un lot `blocked` ou `not-started`, la phrase à écrire à une session ouverte avec l'option allumée depuis la racine du dépôt : « Relance le lot <lot> du chantier <chantier> ». L'agent devient coordinateur de ce seul lot, sans question :
+
+1. `git fetch origin`, puis se placer dans la copie de travail qui a déjà extrait la branche de suivi (`git worktree list`) ; s'il n'y en a pas, `git worktree add <dossier> aic/batch-<chantier>` quand la branche locale existe, sinon `git worktree add --track -b aic/batch-<chantier> <dossier> origin/aic/batch-<chantier>`, jamais `-B` ni `reset`. Puis `git merge --ff-only origin/aic/batch-<chantier>` ; des branches divergentes sont un blocage. Un commit local non poussé n'est jamais poussé tel quel : s'il touche autre chose que le dossier du chantier (`git diff --no-renames --name-only origin/aic/batch-<chantier> HEAD`, qui montre aussi le chemin d'origine d'un renommage), par exemple un commit que `dev plan` a refusé, c'est un blocage, le commit est conservé et nommé ; sinon, il est contrôlé par `aic.sh dev check-lot` puis poussé sans forcer.
+2. Lot `blocked` : `bash .ai/scripts/aic.sh dev relaunch <fichier-de-lot>` et sa décision (section précédente). Avant de rejouer le lot, sa branche de départ reçoit la branche d'intégration à jour (`git merge origin/<intégration>`, sans forcer ; un conflit est un blocage) : la fiche complétée par l'opérateur y est. Lot `not-started` : `bash .ai/scripts/aic.sh dev base <fichier-de-lot>` ; `BASE: not-started` laisse le lot tel quel, et l'agent le dit à l'opérateur. Tout autre état est refusé : un lot livré ou non abouti se corrige hors de l'option, sur sa branche, par une session ordinaire. Un lot non abouti repris dont l'opérateur garde la PR passe `delivered`, issue `decisions-to-validate` s'il garde des décisions, sinon `to-review`, à sa demande (phrase donnée par le compte rendu), inscrit comme à la « Fin d'un lot » : ses dépendants peuvent alors repartir.
+3. Le lot repasse `running` (« Fin d'un lot » : commit `docs(batch): …`, push sans forcer), il est rejoué selon `dev.md` et cette page, puis son état final est inscrit.
+4. `aic.sh dev report` puis `aic.sh dev finish` (« Fin du chantier ») : le compte rendu et la PR de suivi décrivent le nouvel état.
+
 ## Débat
 
 - **Sans accord** (issue autre que `consensus_auto` qui n'est pas un échec technique, renvoi du juge épuisé, verdict contradictoire) : inscrire la ronde par `bash .ai/scripts/aic.sh dev round <fichier-de-lot> --verdict=blocked --open=<défauts ouverts>`, puis trancher (décision en six lignes) ou corriger hors de l'outil, et ouvrir un nouveau débat par `bin/ai-debate new`. Sa question cite l'ancien : identifiant, chemin, issue, et la décision prise ou la correction faite. La création d'un débat ne lit aucune autre discussion : un débat resté sans accord peut être cité quel que soit son état.
@@ -92,7 +101,7 @@ Le coordinateur inscrit l'état dans le fichier de lot, puis le contrôle par `a
 | `blocked` | `not-delivered` | absente | présentes |
 | `not-started` | `not-delivered` | absente | absentes |
 
-Chaque changement d'état est commité aussitôt dans la copie de travail du coordinateur sur la branche de suivi (seul le dossier du chantier, message `docs(batch): …`), puis poussé sans forcer : deux lots qui changent d'état au même moment sont inscrits l'un après l'autre. Un push refusé parce que la branche distante a avancé se règle par `git pull --rebase` puis un nouveau push ; un conflit est un blocage (« Commit ou push refusé »), jamais un `--force`.
+Chaque changement d'état est commité aussitôt dans la copie de travail du coordinateur sur la branche de suivi (seul le dossier du chantier, message `docs(batch): …`), puis poussé sans forcer : deux lots qui changent d'état au même moment sont inscrits l'un après l'autre. Un push refusé parce que la branche distante a avancé se règle par `git fetch origin` et `git rebase origin/aic/batch-<chantier>` puis un nouveau push ; un conflit est un blocage (« Commit ou push refusé »), jamais un `--force`.
 
 Une ouverture de PR qui échoue après le push est un blocage : la branche poussée, hors de l'espace du lot, n'est jamais supprimée et est nommée dans le corps du fichier de lot.
 
@@ -110,14 +119,15 @@ Le compte rendu de chantier lit ces sections `##`, écrites en phrases pour l'op
 | `## Signalements` | Besoin dans un autre périmètre, dont le lot s'est passé | Si l'un existe |
 | `## Besoin` | Le besoin auquel répond un lot complémentaire | Lot avec `requested_by` |
 | `## Raison`, `## Conservé`, `## Pour relancer` | Pourquoi le lot n'est pas livré, ce qui est gardé, comment le relancer | `not-converged`, `blocked`, `not-started` |
+| `## Fiche à compléter` | La section de la fiche à compléter sur la branche d'intégration et ce qu'il faut y écrire, quand c'est ce qui lève le blocage | Si c'est le cas, lot non livré |
 
-`## Rondes` est écrite par `aic.sh dev round` ; elle reste dans le fichier de lot.
+`## Rondes` est écrite par `aic.sh dev round` ; elle reste dans le fichier de lot. `## À vérifier avant fusion` et `## Après la fusion` donnent le geste exact (lien, commande entre accents graves) : le compte rendu les reprend tels quels.
 
 ## Fin du chantier
 
 Quand plus aucun lot n'est `planned`, `running` ou `waiting`, et que l'état de chaque lot est commité et poussé sur la branche de suivi :
 
 1. `bash .ai/scripts/aic.sh dev report <dossier-du-chantier>` montre le compte rendu sans rien écrire (`--pr-body` : la description de la PR de suivi). Code 4 : section requise absente, décision incomplète ou chantier non terminé ; corriger le fichier de lot nommé, le pousser, recommencer.
-2. `bash .ai/scripts/aic.sh dev finish <dossier-du-chantier>`, depuis la copie de travail de la branche de suivi, propre et sans commit non poussé : construit lui-même un commit dont le parent est la tête distante de la branche de suivi et où seul `report.md` change, dans un dossier de travail temporaire et avec les hooks git du projet, le pousse sans forcer (la copie de travail n'est pas écrite ; `git pull --ff-only` la met à jour), puis appelle `delivery.pr_update_cmd` (description de la PR de suivi, sous 4 000 octets, et sortie du brouillon). Sans cette clé, l'action est inscrite en tête du compte rendu. Code 5 : blocage nommé, l'état laissé est décrit ; relancer la commande une fois la cause levée.
+2. `bash .ai/scripts/aic.sh dev finish <dossier-du-chantier>`, depuis la copie de travail de la branche de suivi, propre et sans commit non poussé : construit lui-même un commit dont le parent est la tête distante de la branche de suivi et où seul `report.md` change, dans un dossier de travail temporaire et avec les hooks git du projet, le pousse sans forcer (la copie de travail n'est pas écrite ; `git fetch origin` puis `git merge --ff-only origin/aic/batch-<chantier>` la met à jour), puis appelle `delivery.pr_update_cmd` (description de la PR de suivi, sous 4 000 octets, et sortie du brouillon). Sans cette clé, l'action est inscrite en tête du compte rendu. Code 5 : blocage nommé, l'état laissé est décrit ; relancer la commande une fois la cause levée.
 
-Le compte rendu suit le contrat de la fiche : actions de l'opérateur d'abord et numérotées ; trois états de lot (« livré, à relire », « livré avec des décisions à valider », « non livré, à reprendre ») ; décisions en six lignes ; vérifié et non vérifié pour chaque lot ; langage du contrat de restitution ; lot ajouté signalé avec le lot demandeur et son besoin. La fusion reste à l'opérateur.
+Le compte rendu suit le contrat de la fiche : actions de l'opérateur d'abord et numérotées ; trois états de lot (« livré, à relire », « livré avec des décisions à valider », « non livré, à reprendre ») ; décisions en six lignes ; vérifié et non vérifié pour chaque lot ; langage du contrat de restitution ; lot ajouté signalé avec le lot demandeur et son besoin. Règle 7 : chaque action donne un geste précis (lien ou commande exacte, ce qu'il faut y faire, ce qui se passe ensuite), dont le refus d'une décision et la relance d'un lot ; l'adresse de la PR de suivi (`tracking_pr`) est en tête ; les mots du chantier sont expliqués en fin de compte rendu. La fusion reste à l'opérateur.

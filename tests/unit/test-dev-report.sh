@@ -5,6 +5,10 @@
 #     repose sur cette décision, lot complémentaire, lot bloqué, lot non abouti, lot non parti) :
 #     le compte rendu respecte les six règles du contrat « Compte rendu de chantier », la migration
 #     et les réserves « à vérifier avant fusion » figurent dans les actions de l'opérateur ;
+#   - règle 7 (décision de Huy du 2026-11-24) : chaque action donne son lien ou sa commande et ce qui
+#     se passe ensuite ; refus d'une décision et relance d'un lot en gestes à copier ; adresse de la PR
+#     de suivi (clé tracking_pr) en tête ; mots internes expliqués dans « Mots utilisés ». Rejoué sur
+#     l'ancien script (sans tracking_pr), ces contrôles échouent ;
 #   - description de la PR de suivi sous la limite de 4 000 octets, y compris pour un grand
 #     chantier aux raisons longues ;
 #   - refus : décision incomplète, section manquante, issue incohérente, lot complémentaire sans
@@ -90,6 +94,7 @@ lot() {
     if [[ -n "$deps" ]]; then printf 'depends_on:\n'; for x in $deps; do printf '  - %s-%s\n' "$slug" "$x"; done; fi
     [[ "$oc" == "-" ]] || printf 'outcome: %s\n' "$oc"
     [[ "$pr" == "-" ]] || printf 'pr: %s\n' "$pr"
+    [[ "${NO_TPR:-0}" == 1 ]] || printf 'tracking_pr: https://example.invalid/pr/100\n'
     printf '%bfeature: core/export\nrounds: %s\n---\n\n# Lot %s\n\n%b' "$extra" "${ROUNDS:-0}" "$n" "$body"
   } > "$d/$slug-$n.md"
 }
@@ -106,11 +111,11 @@ mk_chantier() {
   lot "$d" 01 core delivered to-review https://example.invalid/pr/1 "" "" \
     "$DONE_BODY\n## À vérifier avant fusion\n\n- [ ] Fiche co-propriétaire core/facturation non tracée, à confirmer : relire le calcul des remises.\n"
   ROUNDS=3 lot "$d" 02 core delivered decisions-to-validate https://example.invalid/pr/2 "01" "" \
-    "$DONE_BODY\n$DECISION\n## Après la fusion\n\nExécuter la migration 0042 sur la base partagée : écrite et testée, jamais exécutée.\n\n## Rondes\n\n- revue 0 : 4 défaut(s) ouvert(s), verdict blocked\n"
+    "$DONE_BODY\n$DECISION\n## Après la fusion\n\nLancer \`bash scripts/migrer.sh 0042\` sur la base partagée : migration écrite et testée, jamais exécutée.\n\n## Rondes\n\n- revue 0 : 4 défaut(s) ouvert(s), verdict blocked\n"
   lot "$d" 03 front delivered to-review https://example.invalid/pr/3 "02" "" \
     "$DONE_BODY\n## Signalements\n\nLe module de facturation aurait besoin d'un index ; non fait, autre périmètre.\n"
   lot "$d" 04 front blocked not-delivered - "01 05" 'host: poste-essai\nworktree: /chemin/du/lot-04\n' \
-    "$NOT_DELIVERED"
+    "$NOT_DELIVERED\n## Fiche à compléter\n\nSection « Périmètre » : prévoir une base de test locale.\n"
   lot "$d" 05 core delivered to-review https://example.invalid/pr/5 "" "requested_by: $slug-04\n" \
     "$DONE_BODY\n## Besoin\n\nUn point d'entrée commun pour l'export, que le lot 4 ne pouvait pas écrire.\n"
   lot "$d" 06 core not-converged not-delivered https://example.invalid/pr/6 "" "" \
@@ -138,29 +143,26 @@ id="2026-11-20-export-abonnes"; coord="$tmp/coord"; dir="$coord/.docs/batches/$i
 mk_tracking "$id" "$coord" mk_chantier
 rel=".docs/batches/$id"
 
-echo "[1/6] compte rendu : six règles du contrat"
+echo "[1/7] compte rendu : six règles du contrat"
 rc=0; out="$(dev_on report "$dir")" || rc=$?
 check "code 0" "0" "$rc"
 printf '%s\n' "$out" > "$tmp/report.md"
 # Règle 1 : les actions de l'opérateur viennent en premier, numérotées dans l'ordre.
 check "règle 1 : première section = les actions de l'opérateur" "## Ce que vous avez à faire, dans cet ordre" \
   "$(grep -m1 '^## ' "$tmp/report.md")"
-actions="$(awk '/^## Ce que vous avez/{f=1;next} /^## /{f=0} f && /^[0-9]+\. /' "$tmp/report.md")"
+actions="$(awk '/^## Ce que vous avez/{f=1;next} /^## /{f=0} f && /^### [0-9]+\. /' "$tmp/report.md" | sed 's/^### //')"
 check "règle 1 : actions numérotées de 1 à 8 sans trou" "1 2 3 4 5 6 7 8" \
   "$(printf '%s\n' "$actions" | sed 's/\..*//' | paste -sd' ' -)"
-expected="1. Valider 1 décision prise sans vous (lot 2). Le lot 3 repose dessus.
-2. Avant de fusionner la PR du lot 1, vérifier : fiche co-propriétaire core/facturation non tracée, à confirmer : relire le calcul des remises.
-3. Relire 4 PR dans l'ordre : lot 1, puis lot 2, puis lot 3, puis lot 5.
-4. Après la fusion du lot 2 : exécuter la migration 0042 sur la base partagée : écrite et testée, jamais exécutée.
-5. Débloquer le lot 4 : la base de test était injoignable.
-6. Reprendre le lot 6, resté non abouti : les défauts ouverts n'ont pas baissé pendant deux rondes.
-7. Débloquer le lot 7 : le lot 6, dont il dépend, n'est pas livré.
-8. Copier la partie « Ce que vous avez à faire » dans la description de la PR de suivi, puis la sortir du brouillon : le projet ne déclare pas de commande de mise à jour de PR (clé delivery.pr_update_cmd)."
-# La ligne 8 n'existe que sans commande de mise à jour : ici la commande est déclarée.
-check "règle 1 : ordre des actions (décisions, réserves, relecture, migration, déblocages, fusion)" \
-  "$(printf '%s\n' "$expected" | sed -n 1,7p)
-8. Fusionner la PR de suivi quand tout est traité : l'historique des lots entre alors dans le dépôt." \
-  "$(printf '%s\n' "$actions" | sed -n 1,8p)"
+expected="1. Valider la décision 1 du lot 2, prise sans vous — PR https://example.invalid/pr/2
+2. Vérifier avant de fusionner la PR du lot 1 — PR https://example.invalid/pr/1
+3. Relire puis fusionner 4 PR, dans cet ordre : lot 1 (https://example.invalid/pr/1), puis lot 2 (https://example.invalid/pr/2), puis lot 3 (https://example.invalid/pr/3), puis lot 5 (https://example.invalid/pr/5)
+4. Après la fusion de la PR du lot 2 — PR https://example.invalid/pr/2
+5. Débloquer le lot 4 : la base de test était injoignable
+6. Reprendre le lot 6, resté non abouti — PR en brouillon https://example.invalid/pr/6
+7. Relancer le lot 7, qui n'a pas démarré : le lot 6, dont il dépend, n'est pas livré
+8. Fusionner la PR de suivi, en dernier — PR https://example.invalid/pr/100"
+# Sans commande de mise à jour, une action « Mettre à jour la PR de suivi » s'ajoute (section 6).
+check "règle 1 : ordre des actions (décisions, réserves, relecture, migration, déblocages, fusion)" "$expected" "$actions"
 contains "en-tête : décompte des trois états et lot ajouté" \
   "7 lots prévus : 3 livrés, à relire · 1 livré avec des décisions à valider · 3 non livrés, à reprendre (dont 1 lot ajouté en cours de chantier)." "$out"
 # Règle 2 : trois états seulement.
@@ -198,6 +200,39 @@ contains "règle 5 : renvoi vers le fichier de lot" '- Fichier de lot : `export-
 # Règle 6 : lot ajouté en cours de chantier.
 contains "règle 6 : lot demandeur et besoin" \
   "- Ajouté en cours de chantier : demandé par le lot 4, pour ce besoin : un point d'entrée commun pour l'export, que le lot 4 ne pouvait pas écrire." "$out"
+# Règle 7 : un geste précis par action (lien ou commande exacte, quoi y faire, ce qui se passe ensuite).
+blocks="$(awk '/^## Ce que vous avez/{f=1;next} /^## /{f=0} f' "$tmp/report.md" | awk '
+  /^### [0-9]+\. /{ if (h != "") print h "\t" g "\t" e; h = $2; g = ($0 ~ /https?:\/\//); e = 0; next }
+  /https?:\/\// || /^```/ || /`[^`]+`/ { g = 1 } /^\*\*Ensuite\*\* : / { e = 1 }
+  END { if (h != "") print h "\t" g "\t" e }')"
+check "règle 7 : chaque action porte un lien ou une commande" "0" "$(printf '%s\n' "$blocks" | awk -F'\t' '$2 != 1' | grep -c . || true)"
+check "règle 7 : chaque action dit ce qui se passe ensuite" "0" "$(printf '%s\n' "$blocks" | awk -F'\t' '$3 != 1' | grep -c . || true)"
+contains "règle 7 : PR de suivi en tête, à fusionner en dernier" "**PR de suivi** : https://example.invalid/pr/100. Elle se fusionne en dernier (action 8)." "$out"
+top_q="$(printf '%q' "$(git -C "$coord" worktree list --porcelain | sed -n '1s/^worktree //p')")"
+contains "règle 7 : dossier du dépôt donné en clair" "$(printf '```\ncd %s\n```' "$top_q")" "$out"
+contains "règle 7 : accepter une décision" "**Pour accepter** : rien à écrire ici. Vous approuverez la PR du lot 2 en la relisant, à l'action 3." "$out"
+contains "règle 7 : refus, commentaire exact" "$(printf '```\nDécision 1 refusée : <votre motif>\n```')" "$out"
+contains "règle 7 : refus, PR à ne pas fusionner" "ne fusionnez pas cette PR, ni la PR du lot 3 (https://example.invalid/pr/3), qui en dépend, avant la correction." "$out"
+contains "règle 7 : refus, phrase de l'agent" "Sur la branche aic/core-export-abonnes-02, applique le refus de la décision 1 : remplace le choix retenu (non, seulement les abonnés actifs) par l'option écartée (les inclure, avec une colonne « statut »). Ce que demande le refus : un fichier à reprendre, et le lot 3 à recaler. Pousse la branche. Reporte ensuite la correction sur la branche aic/front-export-abonnes-03, qui en dépend : fusionne-y aic/core-export-abonnes-02 sans forcer, adapte-la si besoin et pousse-la." "$out"
+contains "règle 7 : relecture dans l'ordre de fusion" "- **Lot 2 — Lot d'essai 02** : seulement après la fusion du lot 1." "$out"
+contains "règle 7 : relance, fiche et section à compléter sur main" "complétez la fiche \`.docs/features/core/export.md\` sur la branche \`main\` : section « Périmètre » : prévoir une base de test locale." "$out"
+contains "règle 7 : relance, commit de la fiche" 'git commit -m "docs(core): compléter la fiche core/export pour le lot export-abonnes-04"' "$out"
+contains "règle 7 : relance, session avec l'option allumée" "$(printf '```\nAI_CONTEXT_DEV_UNATTENDED=1 claude\n```\n\nAvec Codex : `AI_CONTEXT_DEV_UNATTENDED=1 codex`.')" "$out"
+contains "règle 7 : relance, phrase exacte" "$(printf '```\nRelance le lot export-abonnes-04 du chantier %s.\n```' "$id")" "$out"
+absent "règle 7 : lot bloqué avec fiche à compléter : pas de cause générique" "levez la cause" "$(sed -n '/^### 5\./,/^### 6\./p' "$tmp/report.md")"
+contains "règle 7 : lot non abouti, phrase de reprise" "Sur la branche aic/core-export-abonnes-06, reprends le lot export-abonnes-06, resté non abouti : corriger les deux défauts restants, puis relancer le lot. Pousse la branche." "$out"
+contains "règle 7 : lot non abouti gardé, inscrit livré" "Sur la branche de suivi aic/batch-$id, inscris le lot export-abonnes-06 comme livré : j'en garde la PR. Suis la procédure .ai/workflows/dev-chantier.md, section « Relance demandée par l'opérateur »." "$out"
+contains "règle 7 : migration, commande exacte" "Faites-le seulement une fois la PR du lot 2 fusionnée : lancer \`bash scripts/migrer.sh 0042\`" "$out"
+# Vocabulaire : chaque mot interne employé est expliqué dans « Mots utilisés ».
+lexique="$(awk '/^## Mots utilisés/{f=1} f' "$tmp/report.md")"
+for spec in "lot|Lot" "ronde|ronde de correction" "revue|Revue" "branche de suivi|Branche de suivi" "fiche|Fiche" \
+            "dossier de travail|dossier de travail" "chantier|Chantier" "PR|PR" "session d'agent|Session d'agent" \
+            "non abouti|Non abouti" "poste|Poste"; do
+  mot="${spec%%|*}"; entree="${spec#*|}"
+  if grep -qi -- "$mot" "$tmp/report.md"; then
+    contains "règle 7 : « $mot » expliqué dans « Mots utilisés »" "**$entree**" "$lexique"
+  fi
+done
 # Lot bloqué : poste et dossier de travail (décision 16) ; lot non abouti : PR en brouillon.
 contains "lot bloqué : poste et dossier nommés" \
   "- Ce qui est conservé : le code écrit, non poussé. Code sur le poste poste-essai, dossier de travail /chemin/du/lot-04." "$out"
@@ -206,14 +241,15 @@ contains "signalement hors du lot repris" "- Besoin signalé hors du lot, non tr
 contains "lot non livré : raison" "- La raison : la base de test était injoignable." "$out"
 check "lecture seule : copie de travail du coordinateur intacte" "" "$(git -C "$coord" status --porcelain)"
 
-echo "[2/6] description de la PR de suivi"
+echo "[2/7] description de la PR de suivi"
 rc=0; body="$(dev_on report "$dir" --pr-body)" || rc=$?
 check "code 0" "0" "$rc"
 printf '%s\n' "$body" > "$tmp/body.md"
 check "sous la limite de 4 000 octets" "1" "$([[ "$(wc -c < "$tmp/body.md")" -le 4000 ]] && echo 1 || echo 0)"
-contains "reprend les actions" "**Ce que vous avez à faire, dans cet ordre**
+contains "reprend les actions, avec leurs liens" "**Ce que vous avez à faire, dans cet ordre**
 
-1. Valider 1 décision prise sans vous (lot 2). Le lot 3 repose dessus." "$body"
+1. Valider la décision 1 du lot 2, prise sans vous — PR https://example.invalid/pr/2" "$body"
+contains "renvoie aux gestes exacts" "donne pour chaque action le geste exact : lien, commande ou phrase à copier." "$body"
 contains "adresses des PR de code" "- Lot 2 — Lot d'essai 02 (livré avec des décisions à valider) : https://example.invalid/pr/2" "$body"
 contains "PR en brouillon du lot non abouti" "- Lot 6 — Lot d'essai 06 (non livré, PR en brouillon « non abouti ») : https://example.invalid/pr/6" "$body"
 contains "renvoi vers le compte rendu complet" "Compte rendu complet : fichier \`$rel/report.md\` de cette branche." "$body"
@@ -231,10 +267,22 @@ check "grand chantier : code 0" "0" "$rc"
 printf '%s\n' "$body" > "$tmp/big-body.md"
 check "grand chantier : sous la limite de 4 000 octets" "1" "$([[ "$(wc -c < "$tmp/big-body.md")" -le 4000 ]] && echo 1 || echo 0)"
 contains "grand chantier : renvoi pour les actions coupées" "autre(s) action(s), dans le compte rendu." "$body"
-check "grand chantier : aucune action coupée (chaque action finit par un point)" "0" "$(grep '^[0-9]*\. ' "$tmp/big-body.md" | grep -vc '\.$' || true)"
+dev_on report "$big" > "$tmp/big-report.md"; sed -n 's/^### [0-9]*\. //p' "$tmp/big-report.md" > "$tmp/big-titles"
+check "grand chantier : aucune action coupée (chaque ligne est un titre entier)" "0" \
+  "$(grep '^[0-9]*\. ' "$tmp/big-body.md" | sed 's/^[0-9]*\. //' | grep -vcxFf "$tmp/big-titles" || true)"
+contains "grand chantier : lot bloqué sans fiche à compléter, cause nommée" "Premier geste : levez la cause du blocage. Le fichier de lot indique : relancer." "$(cat "$tmp/big-report.md")"
+nopr="$tmp/nopr/.docs/batches/2026-11-21-sanspr"; mkdir -p "$nopr"
+printf '# Couverture\n\nBase : `origin/main`. Texte.\n' > "$nopr/coverage.md"
+lot "$nopr" 01 core blocked not-delivered - "" 'host: poste\nworktree: /w\n' "$NOT_DELIVERED\n$DECISION"
+rc=0; out_nopr="$(dev_on report "$nopr")" || rc=$?
+check "décision d'un lot sans PR : code 0" "0" "$rc"
+contains "décision d'un lot sans PR : titre sans lien vide" "### 1. Valider la décision 1 du lot 1, prise sans vous — lot non livré, sans PR" "$out_nopr"
+absent "décision d'un lot sans PR : aucune PR vide citée" "sur la PR ," "$out_nopr"
+absent "décision d'un lot sans PR : aucune publication demandée" "Pousse la branche" "$out_nopr"
+contains "décision d'un lot sans PR : refus dit à la relance" "Relance le lot sanspr-01 du chantier 2026-11-21-sanspr, en refusant la décision 1 : retiens l'option écartée (les inclure, avec une colonne « statut ») au lieu du choix retenu (non, seulement les abonnés actifs)." "$out_nopr"
 check "grand chantier : le compte rendu garde les 40 lots" "40" "$(dev_on report "$big" | grep -c '^### Lot ')"
 
-echo "[3/6] refus : rien n'est écrit"
+echo "[3/7] refus : rien n'est écrit"
 bad="$tmp/bad/.docs/batches/2026-11-22-refus"
 refuse() {
   # $1 : libellé ; $2 : motif attendu ; $3 : fonction qui altère le chantier
@@ -267,7 +315,7 @@ rc=0; out="$(dev_on report "$tmp/nulle-part")" || rc=$?
 check "dossier introuvable : code 4" "4" "$rc"
 check "aucun dossier temporaire restant" "" "$(ls -A "$cmdtmp")"
 
-echo "[4/6] fin du chantier : compte rendu poussé, PR sortie du brouillon"
+echo "[4/7] fin du chantier : compte rendu poussé, PR sortie du brouillon"
 before="$(git -C "$origin" rev-parse "refs/heads/aic/batch-$id")"
 rc=0; out="$(dev_on finish "$dir")" || rc=$?
 check "code 0" "0" "$rc"
@@ -287,7 +335,7 @@ check "relance : code 0" "0" "$rc"
 contains "relance : compte rendu inchangé" "inchangé, déjà sur la branche poussée" "$out"
 check "relance : aucun nouveau commit" "$after" "$(git -C "$origin" rev-parse "refs/heads/aic/batch-$id")"
 
-echo "[5/6] fin du chantier : refus et blocages"
+echo "[5/7] fin du chantier : refus et blocages"
 : > "$FAKE_PR_LOG"
 id2="2026-11-23-sale"; coord2="$tmp/coord2"; dir2="$coord2/.docs/batches/$id2"
 mk_tracking "$id2" "$coord2" mk_chantier
@@ -517,21 +565,63 @@ rc=0; out="$( cd "$proj" && AI_CONTEXT_DOCS_ROOT="$dr" AI_CONTEXT_DEV_UNATTENDED
 check "racine avec espace : code 0" "0" "$rc"
 check "racine avec espace : seul le compte rendu change" "$dr/batches/$id15/report.md" \
   "$(git -C "$origin" diff-tree --no-commit-id --name-only -r "refs/heads/aic/batch-$id15^" "refs/heads/aic/batch-$id15")"
+rep15="$(git -C "$origin" show "refs/heads/aic/batch-$id15:$dr/batches/$id15/report.md")"
+contains "racine avec espace : chemin protégé dans git add" "git add docs\\ metier/features/core/export.md" "$rep15"
 
-echo "[6/6] sans commande de mise à jour de PR"
+echo "[6/7] sans commande de mise à jour de PR"
 printf 'delivery:\n  pr_create_cmd: %s\n  pr_draft: true\n' "'true'" > "$proj/.ai/project/config.yml"
 : > "$FAKE_PR_LOG"
 id4="2026-11-23-sans"; coord4="$tmp/coord4"
-mk_tracking "$id4" "$coord4" mk_chantier
+NO_TPR=1 mk_tracking "$id4" "$coord4" mk_chantier
 rc=0; out="$(dev_on finish "$coord4/.docs/batches/$id4")" || rc=$?
 check "code 0" "0" "$rc"
 contains "PR non mise à jour, annoncée" "FINISH: done id=$id4 report=.docs/batches/$id4/report.md pr=not-updated" "$out"
 rep="$(git -C "$origin" show "refs/heads/aic/batch-$id4:.docs/batches/$id4/report.md")"
-contains "l'action manuelle est dans le compte rendu, avant la fusion" \
-  "8. Copier la partie « Ce que vous avez à faire » dans la description de la PR de suivi, puis la sortir du brouillon" "$rep"
-contains "la fusion reste la dernière action" "9. Fusionner la PR de suivi quand tout est traité" "$rep"
+contains "l'action manuelle est dans le compte rendu, avant la fusion" "### 8. Mettre à jour la PR de suivi — branche aic/batch-$id4" "$rep"
+contains "l'action manuelle donne la commande qui produit la description" \
+  "git worktree add --detach ../suivi-$id4 origin/aic/batch-$id4
+AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev report ../suivi-$id4/.docs/batches/$id4 --pr-body" "$rep"
+contains "la fusion reste la dernière action" "### 9. Fusionner la PR de suivi, en dernier — branche aic/batch-$id4" "$rep"
+contains "adresse non inscrite : la branche est nommée" "**PR de suivi** : la PR de la branche \`aic/batch-$id4\` chez l'hébergeur (adresse non inscrite dans les fichiers de lot)." "$rep"
 check "aucune commande de PR lancée" "" "$(cat "$FAKE_PR_LOG")"
 config_with_update
+
+echo "[7/7] refus d'une décision : lots d'une même fiche empilés sans depends_on"
+id16="2026-11-23-pile"; coord16="$tmp/coord16"
+mk_pile() {
+  mkdir -p "$1"; printf '# Couverture\n\nBase : `origin/main`. Texte.\n' > "$1/coverage.md"
+  lot "$1" 01 core delivered decisions-to-validate https://example.invalid/pr/61 "" "" "$DONE_BODY\n$DECISION"
+  lot "$1" 02 core delivered to-review https://example.invalid/pr/62 "" "" "$DONE_BODY"
+}
+git -C "$proj" worktree add -q --detach "$tmp/pile-code" origin/main >/dev/null 2>&1
+printf 'a\n' > "$tmp/pile-code/a.txt"; git -C "$tmp/pile-code" add a.txt; fixture_commit "$tmp/pile-code" "feat: lot 1"
+git -C "$tmp/pile-code" push -q origin "HEAD:refs/heads/aic/core-pile-01"
+printf 'b\n' > "$tmp/pile-code/b.txt"; git -C "$tmp/pile-code" add b.txt; fixture_commit "$tmp/pile-code" "feat: lot 2"
+git -C "$tmp/pile-code" push -q origin "HEAD:refs/heads/aic/core-pile-02"
+git -C "$proj" fetch -q origin
+mk_tracking "$id16" "$coord16" mk_pile
+rc=0; out16="$(dev_on report "$coord16/.docs/batches/$id16")" || rc=$?
+check "empilement : code 0" "0" "$rc"
+contains "empilement : la PR du lot empilé n'est pas fusionnée" "ne fusionnez pas cette PR, ni la PR du lot 2 (https://example.invalid/pr/62), qui en dépend, avant la correction." "$out16"
+contains "empilement : la correction est reportée sur sa branche" "Reporte ensuite la correction sur la branche aic/core-pile-02, qui en dépend" "$out16"
+contains "empilement : ordre de fusion" "- **Lot 2 — Lot d'essai 02** : seulement après la fusion du lot 1." "$out16"
+# Lot 1 repris depuis la branche du lot 2 (même fiche) : l'ordre de fusion du titre suit l'empilement.
+id17="2026-11-23-inverse"; coord17="$tmp/coord17"
+mk_inverse() {
+  mkdir -p "$1"; printf '# Couverture\n\nBase : `origin/main`. Texte.\n' > "$1/coverage.md"
+  lot "$1" 01 core delivered to-review https://example.invalid/pr/71 "" "" "$DONE_BODY"
+  lot "$1" 02 core delivered to-review https://example.invalid/pr/72 "" "" "$DONE_BODY"
+}
+git -C "$proj" worktree add -q --detach "$tmp/inverse-code" origin/main >/dev/null 2>&1
+printf 'c\n' > "$tmp/inverse-code/c.txt"; git -C "$tmp/inverse-code" add c.txt; fixture_commit "$tmp/inverse-code" "feat: lot 2"
+git -C "$tmp/inverse-code" push -q origin "HEAD:refs/heads/aic/core-inverse-02"
+printf 'd\n' > "$tmp/inverse-code/d.txt"; git -C "$tmp/inverse-code" add d.txt; fixture_commit "$tmp/inverse-code" "feat: lot 1"
+git -C "$tmp/inverse-code" push -q origin "HEAD:refs/heads/aic/core-inverse-01"
+git -C "$proj" fetch -q origin
+mk_tracking "$id17" "$coord17" mk_inverse
+out17="$(dev_on report "$coord17/.docs/batches/$id17")" || true
+contains "empilement inverse : ordre du titre" "Relire puis fusionner 2 PR, dans cet ordre : lot 2 (https://example.invalid/pr/72), puis lot 1 (https://example.invalid/pr/71)" "$out17"
+contains "empilement inverse : condition du détail" "- **Lot 1 — Lot d'essai 01** : seulement après la fusion du lot 2." "$out17"
 
 nfail="$(grep -c . "$failures" || true)"
 if [[ "$nfail" -eq 0 ]]; then echo "✅ test-dev-report OK"; else echo "❌ test-dev-report : $nfail échec(s)"; exit 1; fi
