@@ -36,6 +36,8 @@ Usage : bash .ai/scripts/aic.sh dev <sous-commande> ...
   check-lot <fichier-de-lot>...
   check-plan <nom-court> <plan.md> [--base=<branche>]
   plan <nom-court> <plan.md> [--base=<branche>]
+  round <fichier-de-lot> --verdict=<go|go avec réserves|blocked> --open=<n>
+  round <fichier-de-lot> --blocked=<raison>
 
 Plan (Markdown, deux tableaux) :
   ## Lots
@@ -46,7 +48,9 @@ Plan (Markdown, deux tableaux) :
   | core/demo#attendu-1 | 01 |
 
 Codes : 0 succès ; 2 usage invalide ; 3 option éteinte ; 4 refus, rien de créé ;
-5 blocage pendant la création.
+5 blocage pendant la création. `round` rend 0 avec sa décision sur la ligne ROUND:
+deliver, continue, blocked ou not-converged ; 5 si une écriture puis sa restauration
+échouent (sauvegarde conservée et nommée).
 EOF
 }
 
@@ -136,10 +140,17 @@ cmd_scopes() {
 # section sans puce compte chacun de ses paragraphes. Sortie : <scope/id>#<section>-N<TAB>texte.
 # Puce de premier niveau (CommonMark) : marqueur `-`, `*`, `+`, `N.` ou `N)` précédé de zéro à
 # trois espaces et suivi d'un espace ou d'une tabulation. Une puce qui commence au niveau du
-# texte de la puce courante, ou plus loin, lui est imbriquée et ne compte pas.
+# texte de la puce courante, ou plus loin, lui est imbriquée et ne compte pas. Colonnes comptées
+# comme en CommonMark : une tabulation avance jusqu'au multiple de quatre suivant ; plus de quatre
+# colonnes blanches après le marqueur, le texte commence une colonne après lui.
 elements_of() {
   awk -v feat="$2" '
     BEGIN { ccol = -1 }
+    function cols(s,   i, c) {
+      c = 0
+      for (i = 1; i <= length(s); i++) { if (substr(s, i, 1) == "\t") c += 4 - c % 4; else c++ }
+      return c
+    }
     function flush_par() { if (par != "") { np[sec]++; ptxt[sec, np[sec]] = par; par = "" } }
     function emit(s,   i) {
       if (nb[s] > 0) for (i = 1; i <= nb[s]; i++) print feat "#" s "-" i "\t" btxt[s, i]
@@ -160,8 +171,10 @@ elements_of() {
     /^#/ { flush_par(); ccol = -1; next }
     /^ ? ? ?([-*+]|[0-9]+[.)])[ \t]/ {
       match($0, /^ */); if (ccol >= 0 && RLENGTH >= ccol) next
-      flush_par(); match($0, /^ *([-*+]|[0-9]+[.)])[ \t]+/); ccol = RLENGTH
-      t = substr($0, RLENGTH + 1)
+      flush_par(); match($0, /^ *([-*+]|[0-9]+[.)])[ \t]+/); n = RLENGTH
+      t = substr($0, n + 1)
+      match($0, /^ *([-*+]|[0-9]+[.)])/); m = cols(substr($0, 1, RLENGTH)); ccol = cols(substr($0, 1, n))
+      if (ccol - m > 4) ccol = m + 1
       nb[sec]++; btxt[sec, nb[sec]] = substr(t, 1, 160); next
     }
     /^[ \t]*$/ { flush_par(); next }
@@ -275,7 +288,7 @@ YQ_CTX='(tag | sub(".*"; ""))'
 YQ_SCALAR_TAG='(tag == "!!str" or tag == "!!int" or tag == "!!float" or tag == "!!bool")'
 check_lot_file() {
   local file="$1" name hdr st err k t line kind v sub key q out sep=$'\037' bad=0 records="" refused_keys=" "
-  local empty=" " elem_bad=" " seen=" " types=$'\n'
+  local empty=" " elem_bad=" " seen=" " dupes=" " types=$'\n'
   local -a keys=() subs=() envs=()
   name="$(basename "$file" .md)"
   lot_refuse() { printf 'LOT: REFUS %s — %s\n' "$file" "$1"; bad=1; }
@@ -342,10 +355,19 @@ check_lot_file() {
       *) lot_refuse "structure de l'en-tête illisible (ligne inattendue de yq)" ;;
     esac
   done <<< "$out"
+  # Doublons repérés sur les noms décodés par yq : un nom échappé (`"\u0064epends_on"`) échappe au
+  # lecteur commun, qui ne décode pas, et yq garde la dernière valeur sans rien dire.
+  dupes=" "
+  for k in ${keys[@]+"${keys[@]}"}; do
+    [[ "$seen" == *" $k "* && "$dupes" != *" $k "* ]] && dupes="$dupes$k "
+    seen="$seen$k "
+  done
+  seen=" "
   for k in ${keys[@]+"${keys[@]}"}; do
     # yq liste deux fois une clé répétée : une seule ligne de refus par clé.
     [[ "$seen" == *" $k "* ]] && continue
     seen="$seen$k "
+    if [[ "$dupes" == *" $k "* ]]; then lot_key_refuse "$k" "répétée"; continue; fi
     if [[ "$LOT_SCALAR_KEYS$LOT_LIST_KEYS$LOT_BLOCK_KEYS" != *" $k "* ]]; then
       lot_refuse "clé « $k » hors de la liste fermée"; continue
     fi
@@ -386,10 +408,16 @@ check_lot_file() {
   done
   # Sous-clés de progress : lues par le lecteur commun (`progress.<sous-clé>`), comme les clés.
   if [[ " $refused_keys " != *" progress "* ]]; then
+    seen=" "; dupes=" "
+    for sub in ${subs[@]+"${subs[@]}"}; do
+      [[ "$seen" == *" $sub "* && "$dupes" != *" $sub "* ]] && dupes="$dupes$sub "
+      seen="$seen$sub "
+    done
     seen=" "
     for sub in ${subs[@]+"${subs[@]}"}; do
       [[ "$seen" == *" $sub "* ]] && continue
       seen="$seen$sub "
+      if [[ "$dupes" == *" $sub "* ]]; then lot_key_refuse progress ": sous-clé « $sub » répétée"; continue; fi
       if [[ ! "$sub" =~ ^[a-z_][a-z0-9_]*$ ]]; then lot_key_refuse progress ": sous-clé « $sub » mal formée"; continue; fi
       st=0; v="$(feature_frontmatter_scalar "$file" "progress.$sub")" || st=$?
       if [[ "$st" -ne 0 ]]; then lot_key_refuse progress ": sous-clé « $sub » illisible ou répétée (code $st du lecteur commun ; indentation de deux espaces attendue)"; continue; fi
@@ -744,6 +772,122 @@ EOF
   return 0
 }
 
+# ── boucle de correction (lot 5 ; décisions 22, 25, 26 et 27 du cadrage) ─────────────
+# Option allumée seulement, la boucle remplace « une revue, au plus une ronde de correction »
+# (application-review.md) et la ronde unique de dev-annexe.md. Une ronde = correction, suite
+# complète rejouée, nouvelle revue ; aucun plafond. Après chaque revue (la revue initiale porte
+# le numéro 0), le coordinateur appelle `round` : la commande inscrit la revue dans la section
+# « ## Rondes » du fichier de lot, met `rounds` au numéro de la revue, et rend la sortie :
+#   deliver        revue favorable (go, go avec réserves) : livraison ordinaire, PR ordinaire ;
+#   continue       revue bloquante avec progrès : ronde suivante ;
+#   not-converged  le nombre de défauts ouverts ne baisse pas ROUND_STALL rondes de suite :
+#                  lot non abouti, preuve « non abouti », PR en brouillon marquée « non abouti » ;
+#   blocked        situation de blocage (--blocked) : ni commit, ni push, ni PR.
+# La commande n'écrit que le fichier de lot ; elle ne commite, ne pousse et n'ouvre rien.
+ROUND_STALL=2
+ROUND_RE='^- revue [0-9]+ : [0-9]+ défaut[(]s[)] ouvert[(]s[)], verdict '
+cmd_round() {
+  local file="" open="" verdict="" blocked="" arg st rounds rounds_new counts k i stall decision rec backup newf set_verdict=0
+  local -a c=()
+  for arg in "$@"; do
+    case "$arg" in
+      --open=*) open="${arg#--open=}" ;;
+      --verdict=*) verdict="${arg#--verdict=}"; set_verdict=1 ;;
+      --blocked=*) blocked="${arg#--blocked=}" ;;
+      -*) die_usage "option « $arg » inconnue pour round" ;;
+      *) [[ -z "$file" ]] || die_usage "round attend un seul fichier de lot"; file="$arg" ;;
+    esac
+  done
+  [[ -n "$file" ]] || die_usage "round attend un fichier de lot"
+  if [[ -n "$blocked" ]]; then
+    [[ "$set_verdict" -eq 0 && -z "$open" ]] || die_usage "--blocked exclut --verdict et --open"
+    [[ "$blocked" != *$'\n'* ]] || die_usage "--blocked : raison sur une seule ligne"
+  else
+    case "$verdict" in go|"go avec réserves"|blocked) ;; *) die_usage "--verdict=go, « go avec réserves » ou blocked attendu (ou --blocked=<raison>)" ;; esac
+    # Décimal canonique : bash lirait `010` en base huit dans les comparaisons.
+    [[ "$open" =~ ^(0|[1-9][0-9]*)$ ]] || die_usage "--open=<nombre de défauts ouverts> attendu, en décimal sans zéro en tête"
+    [[ "$verdict" != blocked || "$open" -gt 0 ]] || die_usage "--verdict=blocked avec --open=0 : une revue bloquante a au moins un défaut ouvert"
+  fi
+  if ! dev_unattended_on; then
+    printf "aic.sh dev round : option de chantier autonome %s ; la règle ordinaire s'applique (une revue, au plus une ronde de correction).\n" "$(_dev_unattended_label)" >&2
+    return 3
+  fi
+  [[ -f "$file" ]] || { printf 'ROUND: REFUS — %s : fichier introuvable\n' "$file"; return 4; }
+  if ! check_lot_file "$file" > "${TMPDIR:-/tmp}/aic-round.$$" 2>&1; then
+    cat "${TMPDIR:-/tmp}/aic-round.$$"; rm -f "${TMPDIR:-/tmp}/aic-round.$$"
+    printf 'ROUND: REFUS — %s : fichier de lot non conforme, rien n%sest écrit\n' "$file" "'"; return 4
+  fi
+  rm -f "${TMPDIR:-/tmp}/aic-round.$$"
+  st="$(feature_frontmatter_scalar "$file" status)"
+  [[ "$st" == running ]] || { printf 'ROUND: REFUS — %s : état « %s », une ronde ne concerne qu%sun lot running\n' "$file" "$st" "'"; return 4; }
+  rounds="$(feature_frontmatter_scalar "$file" rounds)"
+  # Historique : une ligne par revue dans « ## Rondes », numérotées 0, 1, 2… sans trou.
+  counts="$(awk -v re="$ROUND_RE" '
+    /^## Rondes[ \t]*$/ { s = 1; next }
+    /^## / { s = 0 }
+    s && $0 ~ re { n = $0; sub(/^- revue /, "", n); num = n; sub(/ .*/, "", num); sub(/^[0-9]+ : /, "", n); sub(/ .*/, "", n); print num " " n }' "$file")"
+  k=0
+  while read -r i st; do
+    [[ -n "$i" ]] || continue
+    [[ "$i" == "$k" ]] || { printf 'ROUND: REFUS — %s : historique des rondes incohérent (revue %s attendue, %s lue)\n' "$file" "$k" "$i"; return 4; }
+    [[ "$st" =~ ^(0|[1-9][0-9]*)$ ]] || { printf 'ROUND: REFUS — %s : revue %s, nombre de défauts « %s » hors du décimal canonique\n' "$file" "$i" "$st"; return 4; }
+    c+=("$st"); k=$((k + 1))
+  done <<< "$counts"
+  if [[ "$k" -eq 0 && "$rounds" != 0 ]] || [[ "$k" -gt 0 && "$rounds" != "$((k - 1))" ]]; then
+    printf 'ROUND: REFUS — %s : rounds vaut %s, incohérent avec les %s revue(s) inscrite(s)\n' "$file" "$rounds" "$k"; return 4
+  fi
+  if [[ -n "$blocked" ]]; then
+    decision=blocked; rec="- blocage après la revue $((k - 1)) : $blocked"; [[ "$k" -gt 0 ]] || rec="- blocage avant la revue initiale : $blocked"
+    rounds_new=""
+  else
+    c+=("$open"); rec="- revue $k : $open défaut(s) ouvert(s), verdict $verdict"; rounds_new="$k"
+    if [[ "$verdict" != blocked ]]; then decision=deliver
+    else
+      # Non abouti : pas de baisse sur chacune des ROUND_STALL dernières rondes.
+      stall=0
+      for ((i = k; i >= 1 && i > k - ROUND_STALL; i--)); do
+        [[ "${c[i]}" -ge "${c[i - 1]}" ]] && stall=$((stall + 1))
+      done
+      if [[ "$stall" -ge "$ROUND_STALL" ]]; then decision="not-converged"; else decision="continue"; fi
+    fi
+  fi
+  # Écriture sûre : sauvegarde vérifiée, nouveau contenu préparé à part, installation puis contrôle ;
+  # tout échec remet le fichier en l'état, et une restauration qui échoue garde la sauvegarde.
+  backup="$(mktemp "${TMPDIR:-/tmp}/aic-round-lot.XXXXXX")" || { printf 'ROUND: REFUS — sauvegarde impossible, rien n%sest écrit\n' "'"; return 4; }
+  newf="$(mktemp "${TMPDIR:-/tmp}/aic-round-new.XXXXXX")" || { rm -f "$backup"; printf 'ROUND: REFUS — fichier de travail impossible, rien n%sest écrit\n' "'"; return 4; }
+  if ! cp "$file" "$backup" || ! cmp -s "$file" "$backup"; then
+    rm -f "$backup" "$newf"; printf 'ROUND: REFUS — %s : sauvegarde impossible, rien n%sest écrit\n' "$file" "'"; return 4
+  fi
+  round_restore() {
+    if cmp -s "$backup" "$file" || { cp "$backup" "$file" && cmp -s "$backup" "$file"; }; then
+      rm -f "$backup" "$newf"
+      printf 'ROUND: REFUS — %s : %s ; fichier remis en l%sétat\n' "$file" "$1" "'"; return 4
+    fi
+    rm -f "$newf"
+    printf 'ROUND: BLOCAGE — %s : %s, puis restauration en échec ; sauvegarde conservée : %s\n' "$file" "$1" "$backup"; return 5
+  }
+  if ! awk -v line="$rec" -v r="$rounds_new" '
+    NR == 1 && $0 == "---" { fm = 1; print; next }
+    fm && $0 == "---" { fm = 0; print; next }
+    fm && /^rounds:/ { if (r != "") print "rounds: " r; else print; next }
+    /^## Rondes[ \t]*$/ { insec = 1; print; next }
+    insec && /^## / { print line; print ""; done = 1; insec = 0 }
+    { print }
+    END { if (insec) { print line; done = 1 } if (!done) { print ""; print "## Rondes"; print ""; print line } }' "$backup" > "$newf"; then
+    round_restore "nouveau contenu impossible à préparer"; return
+  fi
+  if ! cp "$newf" "$file" || ! cmp -s "$newf" "$file"; then round_restore "écriture du fichier de lot en échec"; return; fi
+  if ! check_lot_file "$file" >/dev/null 2>&1; then round_restore "le fichier écrit ne serait plus conforme"; return; fi
+  rm -f "$backup" "$newf"
+  case "$decision" in
+    deliver) printf 'ROUND: deliver rounds=%s\nRevue favorable : livraison ordinaire du lot (preuve go, PR ordinaire).\n' "$rounds_new" ;;
+    continue) printf 'ROUND: continue rounds=%s next=%s\nRonde %s : corriger, rejouer la suite complète, nouvelle revue, puis aic.sh dev round.\n' "$rounds_new" "$((k + 1))" "$((k + 1))" ;;
+    not-converged) printf 'ROUND: not-converged rounds=%s\nAucune baisse des défauts ouverts %s rondes de suite : lot non abouti. Déposer une preuve au verdict « non abouti », puis ouvrir seulement une PR en brouillon marquée « non abouti » (AIC_PR_DRAFT=1) ; aucune PR ordinaire.\n' "$rounds_new" "$ROUND_STALL" ;;
+    blocked) printf 'ROUND: blocked rounds=%s\nBlocage : lot arrêté sans commit, sans push et sans PR (%s).\n' "$rounds" "$blocked" ;;
+  esac
+  return 0
+}
+
 sub="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$sub" in
@@ -752,6 +896,7 @@ case "$sub" in
   check-lot)  cmd_check_lot "$@" ;;
   check-plan) cmd_check_plan "$@" ;;
   plan)       cmd_plan "$@" ;;
+  round)      cmd_round "$@" ;;
   -h|--help|help) usage ;;
   *) die_usage "sous-commande « $sub » inconnue" ;;
 esac

@@ -67,6 +67,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                'dev plan <nom-court> <plan.md>' : lance, valide le plan puis crée le dossier du
                chantier, sa branche de suivi et sa PR en brouillon ; aussi 'dev check-plan',
                'dev elements', 'dev check-lot', 'dev scopes' (dev-batch.sh) ; code 5 = blocage
+               'dev round <fichier-de-lot> --verdict=<v> --open=<n>|--blocked=<raison>' : boucle de
+               correction sans plafond ; sortie deliver, continue, blocked ou not-converged
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -822,20 +824,8 @@ _dev_review_candidates_label() {
   else printf '%s\n' "$rows" | awk 'BEGIN{first=1} { if (!first) printf " → "; printf "%s", $0; first=0 }'; fi
 }
 
-# _dev_unattended_label — état de l'option de chantier autonome
-# (workflow/aic-dev-chantier-autonome). La variable est lue seule, dans
-# l'environnement : ni read_config ni project_config_scalar, qui consultent
-# aussi les fichiers de configuration du dépôt. Seule la valeur exacte 1
-# allume l'option ; aucun fichier ne peut l'allumer.
-_dev_unattended_label() {
-  if [[ -z "${AI_CONTEXT_DEV_UNATTENDED+x}" ]]; then
-    printf 'éteinte (variable absente, défaut)'
-  elif [[ "$AI_CONTEXT_DEV_UNATTENDED" == "1" ]]; then
-    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêt levé : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord"
-  else
-    printf "éteinte (valeur « %s » ignorée : seule la valeur 1 allume l'option)" "$AI_CONTEXT_DEV_UNATTENDED"
-  fi
-}
+# _dev_unattended_label : dans _lib.sh depuis le lot 5 de workflow/aic-dev-chantier-autonome
+# (check-review-evidence.sh et dev-batch.sh lisent aussi l'option) ; seule lecture de la variable.
 
 # run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
 # Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
@@ -1444,7 +1434,7 @@ EOF
   dev)
     case "${1:-}" in
       launch) shift; run_dev_launch "$@" ;;
-      plan|check-plan|elements|check-lot|scopes) exec bash "$script_dir/dev-batch.sh" "$@" ;;
+      plan|check-plan|elements|check-lot|scopes|round) exec bash "$script_dir/dev-batch.sh" "$@" ;;
       *) run_dev "$@" ;;
     esac ;;
   status)     run_status "$@" ;;

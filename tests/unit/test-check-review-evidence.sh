@@ -28,9 +28,11 @@ check() {
     fails=$((fails + 1))
   fi
 }
-first_word() { printf '%s\n' "$1" | head -1 | sed -n 's/^REVIEW_EVIDENCE: \([a-z]*\).*/\1/p'; }
+first_word() { printf '%s\n' "$1" | head -1 | sed -n 's/^REVIEW_EVIDENCE: \([a-z-]*\).*/\1/p'; }
 run() { local rc=0; OUT="$(bash "$CHECK" "$@" 2>/dev/null)" || rc=$?; RC=$rc; }
 
+# L'option de chantier autonome et la PR en brouillon ne viennent jamais de l'environnement appelant.
+unset AI_CONTEXT_DEV_UNATTENDED AIC_PR_DRAFT
 tmp="$(mktemp -d /tmp/aic-review-evidence-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 # Maillage vide : le niveau ne dépend ici que des chemins du delta (et le calcul
@@ -122,6 +124,36 @@ check "staged : ok avec réserves" "ok" "$(first_word "$OUT")"
 check "staged : verdict repris" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'verdict=go avec réserves')"
 run quality/exemple
 check "même matière non commitée : ok (empreinte indépendante du mode)" "ok" "$(first_word "$OUT")"
+
+# --- Verdict « non abouti » (workflow/aic-dev-chantier-autonome, lot 5) -------------
+# Accepté seulement option allumée ET PR en brouillon ; sinon refusé comme une preuve non favorable.
+proof "$REV/2026-10-05-ef01234a.md" "$D2" codex "non abouti" "Boucle sans progrès deux rondes de suite.
+VERDICT: non abouti"
+run quality/exemple --staged
+check "non abouti, option éteinte : refusé" "not-converged" "$(first_word "$OUT")"
+check "non abouti, option éteinte : code 1" "1" "$RC"
+check "non abouti, option éteinte : raison" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=option-eteinte')"
+AI_CONTEXT_DEV_UNATTENDED=0 AIC_PR_DRAFT=1 run quality/exemple --staged
+check "non abouti, valeur 0 et brouillon : refusé (option éteinte)" "not-converged" "$(first_word "$OUT")"
+AI_CONTEXT_DEV_UNATTENDED=1 run quality/exemple --staged
+check "non abouti, option allumée, PR ordinaire : refusé" "not-converged" "$(first_word "$OUT")"
+check "non abouti, PR ordinaire : raison" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=pr-non-brouillon')"
+check "non abouti, PR ordinaire : action nommée" "1" "$(printf '%s\n' "$OUT" | grep -c '^ACTION: .*PR en brouillon')"
+AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged
+check "non abouti, option allumée et PR en brouillon : ok" "ok" "$(first_word "$OUT")"
+check "non abouti accepté : code 0" "0" "$RC"
+check "non abouti accepté : verdict repris" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'verdict=non abouti')"
+AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged --warn
+check "non abouti, --warn : code 0" "0" "$RC"
+# Aucun autre contrôle désactivé : niveau insuffisant toujours refusé, verdict du corps contradictoire aussi.
+proof_at "$REV/2026-10-05-ef01234a.md" "$D2" "non abouti" session -
+AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged --min-level=risky
+check "non abouti, niveau insuffisant : insufficient" "insufficient" "$(first_word "$OUT")"
+proof "$REV/2026-10-05-ef01234a.md" "$D2" codex "non abouti" "Revue.
+VERDICT: go"
+AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged
+check "non abouti, corps contradictoire : invalid" "invalid" "$(first_word "$OUT")"
+rm -f "$REV/2026-10-05-ef01234a.md"
 
 # --- Preuves hors contrat -------------------------------------------------------------
 rm -rf .docs/features/quality/exemple

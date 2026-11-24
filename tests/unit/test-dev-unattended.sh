@@ -47,7 +47,7 @@ run_dev() { ( cd "$dv" && bash .ai/scripts/aic.sh dev ); }
 state_line() { printf '%s\n' "$1" | grep '^- AI_CONTEXT_DEV_UNATTENDED : ' || true; }
 
 OFF_ABSENT="- AI_CONTEXT_DEV_UNATTENDED : éteinte (variable absente, défaut)"
-ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêt levé : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord"
+ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti »"
 
 echo "[1/5] variable absente, posée pour la commande, héritée"
 rc=0; out_off="$(run_dev)" || rc=$?
@@ -94,11 +94,13 @@ check "sortie identique hors ligne d'état (absente / allumée)" "$(strip "$out_
 check "une seule ligne d'état" "1" "$(printf '%s\n' "$out_on" | grep -c 'AI_CONTEXT_DEV_UNATTENDED : ')"
 
 echo "[5/5] lecture directe de l'environnement, jamais par la configuration"
-src="$source_root/.ai/scripts/aic.sh"
+# Depuis le lot 5, la fonction vit dans _lib.sh : tous les scripts sont examinés.
 check "aucune lecture de la variable par read_config ou project_config_*" "0" \
-  "$(grep -c 'project_config_[a-z]* .*UNATTENDED\|read_config .*UNATTENDED' "$src" || true)"
-check "la variable n'est lue que dans _dev_unattended_label" "0" \
-  "$(awk '/^_dev_unattended_label\(\)/{f=1} f&&/^}/{f=0;next} !f && /\$\{?AI_CONTEXT_DEV_UNATTENDED/' "$src" | wc -l | tr -d '[:space:]')"
+  "$(cat "$source_root"/.ai/scripts/*.sh | grep -c 'project_config_[a-z]* .*UNATTENDED\|read_config .*UNATTENDED' || true)"
+check "la variable n'est lue que dans _dev_unattended_label (_lib.sh)" "0" \
+  "$(for s in "$source_root"/.ai/scripts/*.sh; do awk '/^_dev_unattended_label\(\)/{f=1} f&&/^}/{f=0;next} !f && /\$\{?AI_CONTEXT_DEV_UNATTENDED/' "$s"; done | wc -l | tr -d '[:space:]')"
+check "_dev_unattended_label définie une seule fois, dans _lib.sh" ".ai/scripts/_lib.sh" \
+  "$(cd "$source_root" && grep -l '^_dev_unattended_label()' .ai/scripts/*.sh | paste -sd' ' -)"
 
 echo
 fails="$(wc -l < "$failures" | tr -d '[:space:]')"

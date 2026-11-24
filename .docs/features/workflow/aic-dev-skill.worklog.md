@@ -421,3 +421,11 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-11-24 — planification d'un chantier autonome (surface traversée)
 
 - `docs/variables.md` : la ligne `AI_CONTEXT_DEV_UNATTENDED` décrit `aic.sh dev plan` et le seul arrêt levé (planification sans accord). `CHANGELOG.md` : entrée du lot 4. Le développement autonome ordinaire ne change pas. Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 4) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — boucle de correction du chantier autonome (surface traversée)
+
+- `.ai/workflows/dev-annexe.md` (« Ronde de correction ») et `.ai/workflows/dev.md` (une ligne en fin d'étape 5),
+  avec leurs gabarits : option de chantier autonome active seulement, la ronde unique devient une boucle sans
+  plafond pilotée par `aic.sh dev round` ; sortie « non abouti » en PR en brouillon. Option éteinte, la
+  procédure ne change pas (`test-aic-dev-workflow-contract.sh`). Référence :
+  [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.

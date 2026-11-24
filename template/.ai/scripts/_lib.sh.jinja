@@ -1920,3 +1920,23 @@ docs_baseline_missing_hint() {
   echo "  ⚠️  mode « fiches hors VCS » actif mais baseline absente ($AI_CONTEXT_DOCS_BASELINE_FILE)." >&2
   echo "     Remède : bash .ai/scripts/docs-baseline.sh --write (puis git config core.hooksPath .githooks)." >&2
 }
+
+# _dev_unattended_label — état de l'option de chantier autonome
+# (workflow/aic-dev-chantier-autonome). La variable est lue seule, dans
+# l'environnement : ni read_config ni project_config_scalar, qui consultent
+# aussi les fichiers de configuration du dépôt. Seule la valeur exacte 1
+# allume l'option ; aucun fichier ne peut l'allumer. Seul endroit qui lit la
+# variable : aic.sh, dev-batch.sh et check-review-evidence.sh passent par ici
+# (lot 5 de la fiche).
+_dev_unattended_label() {
+  if [[ -z "${AI_CONTEXT_DEV_UNATTENDED+x}" ]]; then
+    printf 'éteinte (variable absente, défaut)'
+  elif [[ "$AI_CONTEXT_DEV_UNATTENDED" == "1" ]]; then
+    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti »"
+  else
+    printf "éteinte (valeur « %s » ignorée : seule la valeur 1 allume l'option)" "$AI_CONTEXT_DEV_UNATTENDED"
+  fi
+}
+
+# dev_unattended_on — vrai si l'option de chantier autonome est allumée.
+dev_unattended_on() { [[ "$(_dev_unattended_label)" == allumée* ]]; }

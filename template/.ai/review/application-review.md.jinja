@@ -166,7 +166,9 @@ Cas particuliers :
   livrent ; un second `blocked` rend la main à l'humain au lieu d'ouvrir une
   troisième ronde (même règle que `aic-dev`, `.ai/workflows/dev.md` étape 5).
   Une famille « récurrente » se traite par sa cause commune, pas constat par
-  constat.
+  constat. Exception, option de chantier autonome active seulement
+  (`AI_CONTEXT_DEV_UNATTENDED=1`) : boucle sans plafond et sortie « non abouti »
+  (`.ai/workflows/dev-annexe.md`, « Ronde de correction »).
 - Le reviewer délégué ne délègue jamais à son tour : la présente section ne
   s'applique qu'à l'agent hôte. Le script pose `AI_CONTEXT_ADVERSE_REVIEW=0`
   dans l'environnement de l'adverse pour garantir l'aller-retour unique.

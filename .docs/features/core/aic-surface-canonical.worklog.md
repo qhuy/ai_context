@@ -573,3 +573,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-24 — sous-commandes de planification d'`aic.sh dev` (surface traversée)
 
 - `.ai/scripts/aic.sh` et son gabarit : `aic.sh dev plan|check-plan|elements|check-lot|scopes` renvoient vers le nouveau script `dev-batch.sh` ; trois lignes d'aide sous `dev` ; ligne d'état de l'option mise à jour. Aucune route ajoutée ni retirée (`test-surface-manifest.sh` inchangé). `README_AI_CONTEXT.md` et son gabarit citent `dev plan`. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 4) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — `aic.sh dev round` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : `dev round` renvoie vers `dev-batch.sh` (boucle de correction d'un chantier autonome) ; deux lignes d'aide sous `dev` ; `_dev_unattended_label` déplacée dans `_lib.sh`, libellé « allumée » complété (arrêts levés). Aucune route ajoutée ni retirée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.

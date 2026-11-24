@@ -143,3 +143,12 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-11-24 — gate : garant `aic-ship` reformulé (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phases 1 à 3 qu'elle ; CHANGELOG du lot 4b mis à jour en conséquence. Aucun script modifié. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-24 — verdict « non abouti » (`workflow/aic-dev-chantier-autonome`, lot 5, passage de relais)
+
+HANDOFF depuis la fiche porteuse (décision 4 de celle-ci) : `check-review-evidence.sh` et son gabarit admettent
+le verdict `non abouti` (en-tête et lignes `VERDICT:` du corps). Accepté seulement si l'option de chantier
+autonome est allumée (`AI_CONTEXT_DEV_UNATTENDED=1`, lue par `_dev_unattended_label`, désormais dans `_lib.sh`)
+et pour une PR en brouillon (`AIC_PR_DRAFT=1`) ; sinon `REVIEW_EVIDENCE: not-converged file=… reason=
+option-eteinte|pr-non-brouillon`, code 1. Niveau, source et verdicts du corps restent contrôlés. Contrat de cette
+fiche mis à jour ; tests : `tests/unit/test-check-review-evidence.sh` (cas « non abouti »).

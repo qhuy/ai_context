@@ -214,14 +214,20 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   (`delta=inconnue` si le script d'empreinte est absent).
 - En-tête de preuve (en tête du fichier, entre deux lignes `---`, une clé par ligne) :
   `delta: sha256:…`, `base: <ref ou vide>`, `head: <ref ou vide>`, `reviewer: codex|claude|debate`,
-  `verdict: go|go avec réserves|blocked`, `source: adverse-review|ai-debate <id>|session`,
+  `verdict: go|go avec réserves|blocked|non abouti`, `source: adverse-review|ai-debate <id>|session`,
   `mode: uncommitted|staged|range` (informatif). Les six premiers champs sont exigés. `crossed:`, `model:` et
   `effort:` (écrits par `adverse-review.sh`, les deux derniers depuis le 2026-10-09) sont informatifs et tolérés.
 - `check-review-evidence.sh [<scope/id>] [--staged | --base=<ref> --head=<ref>] [--require-delta] [--warn]` : première
   ligne `REVIEW_EVIDENCE: ok file=… reviewer=… verdict=…` | `ok reason=delta-vide` |
   `missing reason=aucune-preuve|delta-vide-interdit` | `stale latest=…` | `blocked file=…` |
+  `not-converged file=… reason=option-eteinte|pr-non-brouillon` |
   `invalid file=… reason=…` (dont `verdict-contradictoire` et `verdict-illisible`) | `error reason=empreinte-indisponible`, suivie d'une ligne `ACTION: …` hors `ok` ;
   code 0 si ok, 1 sinon, toujours 0 avec `--warn`, 2 sur usage.
+- Verdict `non abouti` (porteur `workflow/aic-dev-chantier-autonome`, lot 5) : preuve déposée quand la boucle
+  de correction d'un chantier autonome ne progresse plus. Acceptée (`ok … verdict=non abouti`) seulement si
+  l'option est allumée (`AI_CONTEXT_DEV_UNATTENDED=1`, lue par `_dev_unattended_label` de `_lib.sh`) et pour
+  une PR en brouillon (`AIC_PR_DRAFT=1`) ; sinon `not-converged`, code 1, comme toute preuve non favorable.
+  Niveau, source et verdicts du corps restent exigés.
 - `check-baseline-regression.sh [--base=<ref>] [--plan]` : première ligne `BASELINE:
   ok|preexisting|regression|inconclusive|skipped reason=…` (`planned base=…` avec `--plan`), puis les
   chemins des journaux `branch_log=` / `base_log=` ; code 1 pour `regression` et `inconclusive`. Une
@@ -297,3 +303,6 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - 2026-10-17 (lot documentation, porteur `quality/review-evidence-gate`) : guides propagés (`README_AI_CONTEXT.md`, `docs/upgrading.md`, `docs/audit/REVIEW_PROMPT.md`) et registre de reprise `.docs/pilots/2026-10-17-reprise-excellence.md`.
 - 2026-11-23 (porteur `quality/allegement-regles-fin-de-tache`, lot 4, accord explicite de Huy du même jour : « lance le lot 4 après la fusion ») : la décision du 2026-10-17 (validation complète après toute modification, même sans commit) est **remplacée, à titre d'expérience**, par la gate proportionnée. « Modification vérifiée » ne lance plus `check-baseline-regression.sh` ; la gate liste les protections toujours obligatoires et lance elle-même, dans le dépôt source, `check-dogfood-drift.sh` et `check-text-hygiene.sh`. « Prêt à livrer » garde la validation complète, suite comprise, et reste le seul état qui autorise commit ou PR. Écart à la condition de phase B de cette fiche (vérification bloquante sur toute PR) : le lot ne s'appuie pas sur elle, mais sur « Prêt à livrer », qui précède tout commit ou PR. Retour en arrière : section Lot 4 de la fiche porteuse.
 - 2026-11-24 (porteur `quality/allegement-regles-fin-de-tache`, lot 4b, décision de Huy du même jour : « go, on garde et on réduit la liste ») : en « Modification vérifiée », la gate ne demande plus à l'agent que les tests du périmètre touché et la décision d'impact doc. La preuve de relecture, les contrats de fiche, les gabarits et la dérive, et l'hygiène du texte restent exigés par « Prêt à livrer » (`aic-ship` lance désormais la dérive et l'hygiène dans le dépôt source) ; la fraîcheur est tenue par les hooks de fin de tour et `commit-msg`. Garants prouvés et risque accepté : section Lot 4b de la fiche porteuse.
+- 2026-11-24 (porteur `workflow/aic-dev-chantier-autonome`, lot 5, décision 4 de cette fiche porteuse : passage
+  de relais) : nouveau verdict `non abouti`, accepté seulement option de chantier autonome allumée et PR en
+  brouillon (`AIC_PR_DRAFT=1`) ; état `not-converged` sinon. Aucun autre contrôle n'est relâché.
