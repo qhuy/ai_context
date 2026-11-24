@@ -32,7 +32,7 @@ for file in "$dev" "$annexe" "$jinja" "$annexe_jinja" "$probe" "$loop" "$exporte
   [[ -f "$file" ]] || { echo "  ✗ fichier absent : $file"; exit 1; }
 done
 
-echo "[1/8] parcours nominal borné et routage conditionnel"
+echo "[1/9] parcours nominal borné et routage conditionnel"
 lines="$(wc -l < "$dev" | tr -d ' ')"
 if [[ "$lines" -lt 200 ]]; then echo "  ✓ dev.md sous 200 lignes ($lines)"; else echo "  ✗ dev.md trop long ($lines)"; fails=$((fails + 1)); fi
 contains "pointeur annexe" "Charger [l'annexe](dev-annexe.md) seulement" "$dev"
@@ -40,7 +40,7 @@ contains "reprise routée" "--resume <scope/id>" "$dev"
 contains "débat risqué routé" "charger « Débat risqué » dans l'annexe" "$dev"
 contains "cas D routé" "Charger « Cas D » dans l'annexe" "$dev"
 
-echo "[2/8] décisions 13 à 15"
+echo "[2/9] décisions 13 à 15"
 contains "suite complète planifiée sur la base" "check-baseline-regression.sh --plan --base=origin/<base>" "$dev"
 contains "code unknown jamais documentaire" "unknown\` ne vaut jamais documentaire" "$dev"
 contains "tests issus du comportement" "chaque comportement de \`Comportement attendu\`" "$dev"
@@ -48,7 +48,7 @@ contains "rouge conservé" '$TMP/derived-tests-red.txt' "$dev"
 contains "six familles de conventions" 'back.md`, `front.md`, `architecture.md`, `security.md`, `tech-*.md`, `stack-*.md' "$dev"
 contains "mêmes conventions pour les trois rôles" "producteur, le reviewer et le juge liront ces mêmes fichiers" "$dev"
 
-echo "[3/8] décisions 16 et 17"
+echo "[3/9] décisions 16 et 17"
 contains "plafond par discussion" '| `debate.max_iterations` |' "$dev"
 contains "boucle extraite" "aic-dev-debate-loop.sh" "$dev"
 contains "tour unitaire" 'run "$discussion" --next "$next" --max-turns 1' "$loop"
@@ -66,7 +66,7 @@ contains "option éteinte inchangée" "Option éteinte, rien ne change." "$annex
 contains "renvoi depuis dev.md" 'deviennent la boucle sans plafond de `dev-annexe.md`' "$dev"
 contains "exception de la revue applicative" 'boucle sans plafond et sortie « non abouti »' "$source_root/.ai/review/application-review.md"
 
-echo "[4/8] scripts extraits et contrats d'erreur"
+echo "[4/9] scripts extraits et contrats d'erreur"
 contains "sonde probe-only" "run 0000 --probe-only --allow-real-agents" "$probe"
 contains "sonde directe sans cockpit" "probe_agent_cli" "$probe"
 contains "un agent autorise le run" "rend 0 dès qu'un candidat répond" "$dev"
@@ -104,7 +104,7 @@ contains "export scanne avant copie" 'scan "$proof"' "$exporter"
 contains "export indexe la preuve" 'git add -- "$proof_dest"' "$exporter"
 contains "discussion facultative mais couplée" "discussion et discussion-id doivent être fournis ensemble" "$exporter"
 
-echo "[5/8] règles rares et reprise"
+echo "[5/9] règles rares et reprise"
 contains "ronde de preuve unique" "relancer une seule fois la boucle" "$annexe"
 contains "pending avant dépôt" "pending_fingerprint" "$annexe"
 contains "aucun tour avant dépôt" "Seulement après \`CONTEXT:" "$annexe"
@@ -114,7 +114,7 @@ contains "aucun délai ne tranche" "aucun délai ne tranche" "$annexe"
 contains "liste D fermée" "Liste fermée" "$annexe"
 contains "issue consensus réservée au débat" 'pour un débat, issue autre que `consensus_auto`' "$annexe"
 
-echo "[6/8] table durable des règles déplacées"
+echo "[6/9] table durable des règles déplacées"
 contains "table présente" "## Table de conservation et de déplacement des règles" "$annexe"
 rows="$(awk '/^## Table de conservation/{on=1;next} on && /^\|/{n++} END{print n+0}' "$annexe")"
 if [[ "$rows" -ge 75 ]]; then echo "  ✓ au moins 75 lignes de traçabilité ($rows)"; else echo "  ✗ table trop courte ($rows)"; fails=$((fails + 1)); fi
@@ -122,7 +122,7 @@ for target in aic-dev-probe.sh aic-dev-debate-loop.sh aic-dev-export-evidence.sh
   contains "destination tracée : $target" "$target" "$annexe"
 done
 
-echo "[7/8] exception de réutilisation de non-régression"
+echo "[7/9] exception de réutilisation de non-régression"
 reuse="Exception « fiches ignorées »"
 contains "workflow nominal" "$reuse" "$dev"
 for file in "$dev" "$jinja"; do
@@ -139,13 +139,57 @@ for ship in .claude/skills/aic-ship/workflow.md .agents/skills/aic-ship/workflow
 done
 contains "aide check-baseline" "$reuse" "$source_root/.ai/scripts/check-baseline-regression.sh"
 
-echo "[8/8] miroirs"
+echo "[8/9] miroirs"
 if diff <(sed 's/{{ docs_root }}/.docs/g' "$jinja") "$dev" >/dev/null; then echo "  ✓ dev miroir"; else echo "  ✗ dev miroir"; fails=$((fails + 1)); fi
 if cmp -s "$annexe" "$annexe_jinja"; then echo "  ✓ annexe miroir"; else echo "  ✗ annexe miroir"; fails=$((fails + 1)); fi
 for name in aic-dev-probe.sh aic-dev-debate-loop.sh aic-dev-export-evidence.sh; do
   if cmp -s "$source_root/.ai/scripts/$name" "$source_root/template/.ai/scripts/$name.jinja"; then echo "  ✓ miroir $name"; else echo "  ✗ miroir $name"; fails=$((fails + 1)); fi
 done
 lacks "ancien bloc de boucle absent du workflow" 'NEXT="${FIRST_AGENT:-$AUTHOR}"' "$dev"
+
+echo "[9/9] option de chantier autonome : trancher ou mettre de côté (lot 6)"
+chantier="$source_root/.ai/workflows/dev-chantier.md"
+[[ -f "$chantier" ]] || { echo "  ✗ fichier absent : $chantier"; exit 1; }
+if cmp -s "$chantier" "$source_root/template/.ai/workflows/dev-chantier.md.jinja"; then echo "  ✓ dev-chantier miroir"; else echo "  ✗ dev-chantier miroir"; fails=$((fails + 1)); fi
+contains "renvoi depuis dev.md" 'charger aussi [dev-chantier.md](dev-chantier.md)' "$dev"
+contains "classement à la place des cas D" "Il remplace, option active, la liste fermée de l'annexe" "$chantier"
+rows="$(awk '/^## Classement des situations/{on=1;next} /^## /{on=0} on && /^\| [^-]/{n++} END{print n-1}' "$chantier")"
+if [[ "$rows" -eq 19 ]]; then echo "  ✓ dix-neuf situations classées"; else echo "  ✗ situations classées : $rows au lieu de 19"; fails=$((fails + 1)); fi
+contains "situation non nommée : blocage" "Une situation que le classement ne nomme pas est un blocage." "$chantier"
+contains "décision en six lignes" "en six lignes : question, choix, raison, option écartée, coût d'un refus, où le voir" "$chantier"
+contains "annexe : cas D remplacés option active" "cette liste fermée et cet arrêt sont remplacés par le classement" "$annexe"
+contains "annexe : cas D inchangés option éteinte" "Option éteinte, rien ne change." "$annexe"
+contains "base : jamais un lot non abouti" "Un lot non abouti (PR en brouillon) ne sert jamais de base." "$chantier"
+contains "base : commande" 'aic.sh dev base <fichier-de-lot>' "$chantier"
+contains "lot complémentaire : règle" "Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demandé, aucun plafond global" "$chantier"
+contains "lot complémentaire : attente avec poste et dossier" 'passe le demandeur à `waiting` avec `host`' "$chantier"
+contains "relance : reprise ou départ de zéro" 'aic.sh dev relaunch <fichier-de-lot>' "$chantier"
+contains "annexe : reprise sans réponse humaine option active" "aucune réponse humaine n'est exigée" "$annexe"
+contains "débat sans accord : nouveau débat qui cite l'ancien" "Sa question cite l'ancien" "$chantier"
+contains "débat : aucune réponse à la place d'un humain" 'pas de `ai-debate arbitrate`' "$chantier"
+contains "annexe : arbitrate jamais appelé" "\`arbitrate\` inscrit un arbitrage humain et n'est jamais appelé" "$annexe"
+contains "débat en échec technique : blocage" '--blocked=<raison>` ; blocage, aucune réponse dans l'"'"'outil' "$chantier"
+contains "ouverture de PR en échec : blocage" "Une ouverture de PR qui échoue après le push est un blocage" "$chantier"
+contains "contrôles conservés" "Aucun contrôle par script ou par hook n'est désactivé" "$chantier"
+contains "espace du lot : destruction libre dedans, blocage ailleurs" "Hors de cet espace, une telle action indispensable est un blocage." "$chantier"
+contains "dev-plan : passage de relais" "l'ordre des lots remplace cette confirmation" "$source_root/.ai/workflows/dev-plan.md"
+contains "subagent : go du coordinateur" '`go` du coordinateur est le lancement du chantier' "$source_root/.ai/workflows/subagent-contract.md"
+contains "subagent : cross-scope" "des lots ou un lot complémentaire remplace la confirmation" "$source_root/.ai/workflows/subagent-contract.md"
+contains "initiative : section de l'option" "## Option de chantier autonome" "$source_root/.ai/agent/initiative-contract.md"
+for ship in .claude/skills/aic-ship/workflow.md .agents/skills/aic-ship/workflow.md \
+            template/.claude/skills/aic-ship/workflow.md.jinja template/.agents/skills/aic-ship/workflow.md.jinja; do
+  contains "aic-ship : exception du chantier $ship" 'le lancement du chantier (`.ai/workflows/dev-chantier.md`)' "$source_root/$ship"
+done
+# La procédure de l'option ne renvoie vers aucune commande que la chaîne n'appelle pas (famille
+# F11 de l'inventaire) : ni dans dev-chantier.md, ni dans les paragraphes de l'option ailleurs.
+option_text="$(cat "$chantier"; for f in "$dev" "$annexe" "$source_root/.ai/workflows/dev-plan.md" "$source_root/.ai/workflows/subagent-contract.md" "$source_root/.ai/agent/initiative-contract.md"; do
+  awk '/^## Option de chantier autonome/{sec=1; print; next} sec && /^## /{sec=0} sec{print; next}
+       /Option de chantier autonome/{on=1} on{print} on && /^$/{on=0}' "$f"; done)"
+for cmd in 'aic undo' 'aic done' 'aic-onboard' 'project-overlay-sync' 'project-guardrails' 'feature-audit' \
+           'feature-resume' 'feature-done' 'aic-diagnose' 'aic-status' 'document-feature' 'aic-undo'; do
+  if grep -qiF -- "$cmd" <<< "$option_text"; then echo "  ✗ procédure de l'option : renvoi vers $cmd"; fails=$((fails + 1))
+  else echo "  ✓ procédure de l'option : aucun renvoi vers $cmd"; fi
+done
 
 if [[ "$fails" -ne 0 ]]; then echo "FAIL: $fails contrat(s) aic-dev"; exit 1; fi
 echo "PASS: workflow aic-dev allégé"

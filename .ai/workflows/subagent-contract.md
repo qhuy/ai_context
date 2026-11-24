@@ -261,6 +261,11 @@ livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
   que l'humain peut suivre et piloter, un lot long peut y partir au lieu d'un
   sous-agent. Les règles ci-dessus restent les mêmes ; le gain vient du retour
   court, pas du type d'outil.
+- **Option de chantier autonome** (`AI_CONTEXT_DEV_UNATTENDED=1`) : le
+  `go` du coordinateur est le lancement du chantier ; la revue bornée devient
+  la boucle sans plafond de `.ai/workflows/dev-annexe.md` ; un retour ⛔, une
+  décision ou un besoin hors périmètre suivent le classement des situations
+  d'arrêt de `.ai/workflows/dev-chantier.md`, sans question à l'utilisateur.
 
 ## Relecture après délégation
 
@@ -277,6 +282,10 @@ Si un subagent découvre un besoin hors scope :
 2. Il remonte le besoin à l'agent principal.
 3. L'agent principal produit un HANDOFF explicite.
 4. La session cible reprend seulement après confirmation.
+
+Option de chantier autonome : pour un périmètre que la fiche annonce, l'ordre
+des lots ou un lot complémentaire remplace la confirmation ; ailleurs, blocage
+(`.ai/workflows/dev-chantier.md`).
 
 ## Validation
 

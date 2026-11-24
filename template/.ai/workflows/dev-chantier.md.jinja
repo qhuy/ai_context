@@ -1,0 +1,95 @@
+# Option de chantier autonome — aic-dev
+
+Lire ce fichier seulement quand la variable `AI_CONTEXT_DEV_UNATTENDED=1` est posée par celui qui lance la session et qu'un chantier a été créé par `bash .ai/scripts/aic.sh dev plan` (procédure `.ai/workflows/dev-plan.md`, section « Option de chantier autonome »). Sinon ce fichier ne s'applique pas : `dev.md`, son annexe et les contrats d'agent s'appliquent tels quels. `bash .ai/scripts/aic.sh dev` affiche l'état de l'option.
+
+Vocabulaire : un **chantier** est l'ensemble des lots issus d'un cadrage validé ; un **lot** produit une PR ; le **fichier de lot** (`<docs_root>/batches/<chantier>/<lot>.md`, sur la branche de suivi) porte son état ; le **coordinateur** est le seul qui écrit sur la branche de suivi ; l'**opérateur** relit le résultat sans avoir suivi le chantier.
+
+## Ce qui change
+
+- **Un seul accord.** Le lancement du chantier par un humain, après validation du cadrage, est le dernier accord. Il vaut, pour les lots de ce chantier seulement, le `go` de chaque lot, le commit, le push de la branche du lot `aic/<scope>-<lot>`, l'ouverture de sa PR et les écritures de la branche de suivi. Il ne vaut jamais pour une fusion, un push sur la branche d'intégration, une publication, `--force` ou `--no-verify`, ni pour la clôture d'une fiche, qui reste hors du chantier.
+- **Aucune question entre le lancement et les PR.** Là où `dev.md`, son annexe, `dev-plan.md`, `subagent-contract.md` ou `.ai/agent/initiative-contract.md` disent de demander, d'attendre un accord ou de rendre la main (cas D, passage de relais, décision humaine), appliquer le classement ci-dessous. Une situation que le classement ne nomme pas est un blocage.
+- **Contrôles conservés.** Aucun contrôle par script ou par hook n'est désactivé : ne jamais poser une variable qui en coupe un (`AIC_DOC_GATE=off`, `AIC_AGENT_MODEL_GUARD=off`), ni mettre `context.session_warn_tokens` à 0. Le rappel de taille de contexte n'arrête rien : l'état du chantier vit dans les fichiers de lot, et le coordinateur ne lit que ceux-ci.
+- **Commandes hors du chantier.** La chaîne n'appelle que les commandes nommées dans ce fichier, dans `dev.md`, son annexe et `dev-plan.md`. Toute autre commande du modèle garde ses propres arrêts.
+
+## Classement des situations d'arrêt
+
+Il remplace, option active, la liste fermée de l'annexe (« Cas D ») et chaque renvoi de `dev.md` vers un cas D.
+
+| Situation | Classement | Ce que fait l'agent |
+|---|---|---|
+| Changement cassant, compatibilité arrière | Choix | Tranche, inscrit la décision |
+| Migration de données, sécurité ou accès prévus par la fiche | Choix | Réalise, inscrit la décision en tête ; une migration est écrite et testée, jamais exécutée sur une base partagée ou réelle |
+| Migration de données, sécurité ou accès non prévus par la fiche | Blocage | Lot arrêté, rien n'est poussé |
+| Action destructive indispensable hors de l'espace du lot | Blocage | Lot arrêté, action non faite |
+| Contrat partagé à changer, non prévu par la fiche | Choix | Tranche, inscrit la décision |
+| Plusieurs directions produit possibles | Choix | Prend la mieux notée, inscrit l'option écartée |
+| Dépendance ou paquet nouveau non prévu | Choix | Tranche, inscrit la décision |
+| Besoin dans un autre périmètre, dont le lot peut se passer | Signalement | Livre sans écrire dans l'autre périmètre, note le besoin dans le fichier de lot |
+| Besoin indispensable dans un autre périmètre annoncé par la fiche | Lot complémentaire | Lot arrêté sans rien pousser, lot complémentaire ajouté, une seule relance |
+| Besoin indispensable dans un périmètre non annoncé, ou second échec après relance | Blocage | Lot arrêté, rien n'est poussé |
+| Deux rondes de suite sans baisse des défauts ouverts | Non abouti | PR en brouillon avec une preuve « non abouti » |
+| Tests impossibles à lancer ou non concluants | Blocage | Lot arrêté, rien n'est poussé |
+| Secret possible, ou code trop volumineux pour être relu | Blocage | Lot arrêté, rien n'est poussé |
+| Débat sans accord, sur un choix ou des défauts | Choix ou correction | Hors de l'outil, puis nouveau débat ; une ronde consommée |
+| Débat en échec technique | Blocage | Lot arrêté, aucune réponse dans l'outil |
+| Lot complémentaire non livré | Blocage du lot en attente | Le lot en attente devient bloqué et garde poste et dossier |
+| Revue impossible ou preuve non fiable | Blocage | Lot arrêté, rien n'est poussé |
+| Aucun agent disponible | Blocage | Chantier terminé si aucun lot ne peut partir |
+| Commit ou push refusé, conflit avec une branche qui a avancé | Blocage | Lot arrêté, aucun contournement |
+
+Un périmètre est **annoncé** par la fiche quand il est son `scope` ou figure dans sa liste `secondary_scopes` (`bash .ai/scripts/aic.sh dev scopes <fiche>`). Les tests non concluants couvrent `BASELINE: skipped` sur un dépôt qui contient du code, `regression` ou `inconclusive` non levés. La revue impossible couvre un niveau incalculable, un modèle de revue absent, `ADVERSE_REVIEW: fallback`, une intégrité modifiée ou inconnue et un delta changé pendant la revue.
+
+## Décision prise sans humain
+
+Chaque choix est inscrit dans le corps du fichier de lot, section `## Décisions`, en six lignes : question, choix, raison, option écartée, coût d'un refus, où le voir (fichier, commit ou PR). Un lot livré avec au moins une décision porte `outcome: decisions-to-validate`, sinon `to-review`. Une migration, un changement de sécurité ou d'accès prévus par la fiche sont inscrits en tête de la section.
+
+## Espace du lot
+
+L'espace du lot est son dossier de travail, sa branche tant qu'elle n'est pas poussée, et une base de données créée par les tests eux-mêmes. Suppression, `reset` et réécriture d'historique y sont libres, sans confirmation. Hors de cet espace, une telle action indispensable est un blocage. Une migration de données n'est jamais exécutée sur une base partagée ou réelle.
+
+## Branche de départ d'un lot
+
+`bash .ai/scripts/aic.sh dev base <fichier-de-lot>` rend la branche de départ, sans rien écrire : `BASE: <ref> from=<lot|integration>`. Les lots à reprendre sont les ancêtres livrés du lot (`depends_on`) et les autres lots livrés de sa fiche ; la base est celle de leurs branches qui contient toutes les autres (ascendance git, jamais l'ordre de création), sinon la branche d'intégration du chantier quand il n'y en a aucun. Un lot non abouti (PR en brouillon) ne sert jamais de base. `BASE: not-started` : une dépendance n'est pas livrée, ou aucune branche ne contient toutes les autres (`reason=branches-divergentes`) ; le lot ne part pas et passe `not-started`, issue `not-delivered`. Une branche de lot livré introuvable (code 4) se règle par `git fetch`. Un lot non livré au milieu d'une fiche n'arrête donc que les lots qui en dépendent.
+
+## Lot complémentaire
+
+Sur un besoin indispensable dans un autre périmètre, `bash .ai/scripts/aic.sh dev complement <fichier-de-lot> --scope=<périmètre>` décide, sans rien écrire :
+
+- `COMPLEMENT: add id=<lot> …` : le coordinateur crée ce fichier de lot (état `planned`, même fiche, les `depends_on` indiqués, `requested_by:` le lot demandeur), ajoute son identifiant aux `depends_on` du demandeur, et passe le demandeur à `waiting` avec `host` (son poste) et `worktree` (son dossier de travail). Rien n'est poussé.
+- `COMPLEMENT: blocked reason=périmètre-non-annoncé` ou `reason=second-besoin` : blocage du demandeur.
+
+Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demandé, aucun plafond global : un lot complémentaire peut lui-même en demander un. Contrôler chaque fichier écrit par `bash .ai/scripts/aic.sh dev check-lot <fichier>`.
+
+## Relance d'un lot bloqué ou en attente
+
+`bash .ai/scripts/aic.sh dev relaunch <fichier-de-lot>` décide, sans rien écrire :
+
+- `RELAUNCH: resume worktree=<dossier> base=<ref>` : le dossier existe sur ce poste ; reprendre ce dossier et placer son travail non commité sur la nouvelle base (dossier et branche non poussée sont dans l'espace du lot ; un conflit est un blocage).
+- `RELAUNCH: fresh base=<ref>` : dossier disparu ou autre poste ; repartir de zéro à partir du fichier de lot, dans un nouveau dossier créé depuis cette base. Une branche du lot déjà poussée, ou un dossier sur un autre poste, ne sont jamais touchés.
+- `RELAUNCH: wait` : le lot complémentaire n'est pas terminé ; le lot reste `waiting`.
+- `RELAUNCH: blocked` : le lot complémentaire n'est pas livré ; le lot en attente devient `blocked`, issue `not-delivered`, et garde `host` et `worktree`.
+
+Sur `resume` ou `fresh`, le lot repasse `running`, sans `outcome`, `host` ni `worktree`. La réponse humaine qu'exige la « Reprise » de l'annexe n'est pas demandée.
+
+## Débat
+
+- **Sans accord** (issue autre que `consensus_auto` qui n'est pas un échec technique, renvoi du juge épuisé, verdict contradictoire) : inscrire la ronde par `bash .ai/scripts/aic.sh dev round <fichier-de-lot> --verdict=blocked --open=<défauts ouverts>`, puis trancher (décision en six lignes) ou corriger hors de l'outil, et ouvrir un nouveau débat par `bin/ai-debate new`. Sa question cite l'ancien : identifiant, chemin, issue, et la décision prise ou la correction faite. La création d'un débat ne lit aucune autre discussion : un débat resté sans accord peut être cité quel que soit son état.
+- **Jamais de réponse à la place d'un humain** : pas de `ai-debate arbitrate`, qui inscrit un arbitrage humain. La « Ronde de preuve » de l'annexe et l'arbitrage de sa « Reprise » sont remplacés par ce nouveau débat.
+- **Échec technique** (création refusée, `add-context` refusé, `error`, `pending_rebase`, plafond illisible) : `aic.sh dev round <fichier-de-lot> --blocked=<raison>` ; blocage, aucune réponse dans l'outil.
+
+## Boucle de correction
+
+Elle suit `dev-annexe.md`, « Ronde de correction », paragraphe de l'option : sans plafond, décision par `aic.sh dev round`. Après un blocage puis une relance, la stagnation ne compte que les revues qui suivent le blocage.
+
+## Fin d'un lot
+
+Le coordinateur inscrit l'état dans le fichier de lot, puis le contrôle par `aic.sh dev check-lot` :
+
+| `status` | `outcome` | `pr` | `host` et `worktree` |
+|---|---|---|---|
+| `delivered` | `to-review` ou `decisions-to-validate` | présente | absentes |
+| `not-converged` | `not-delivered` | présente, PR en brouillon | absentes |
+| `blocked` | `not-delivered` | absente | présentes |
+| `not-started` | `not-delivered` | absente | absentes |
+
+Le corps d'un lot non livré donne la raison, ce qui est conservé et la marche à suivre pour relancer. Une ouverture de PR qui échoue après le push est un blocage : la branche poussée, hors de l'espace du lot, n'est jamais supprimée et est nommée dans le corps du fichier de lot.

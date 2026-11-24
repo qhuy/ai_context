@@ -152,3 +152,10 @@ autonome est allumée (`AI_CONTEXT_DEV_UNATTENDED=1`, lue par `_dev_unattended_l
 et pour une PR en brouillon (`AIC_PR_DRAFT=1`) ; sinon `REVIEW_EVIDENCE: not-converged file=… reason=
 option-eteinte|pr-non-brouillon`, code 1. Niveau, source et verdicts du corps restent contrôlés. Contrat de cette
 fiche mis à jour ; tests : `tests/unit/test-check-review-evidence.sh` (cas « non abouti »).
+
+## 2026-11-24 — test des états de fin de tâche : option de chantier autonome (surface traversée)
+
+`tests/unit/test-task-completion-states.sh` gagne des contrôles option active (I-11 de l'inventaire de
+`workflow/aic-dev-chantier-autonome`, lot 6) : l'accord humain avant commit ou PR est donné au lancement du
+chantier, pour ses branches et PR seulement, jamais pour une fusion ni la clôture d'une fiche. Contrôles
+existants inchangés ; cette fiche n'évolue pas.

@@ -51,6 +51,17 @@ Confirmation explicite obligatoire avant :
 - Handoff cross-scope effectif après émission du bloc HANDOFF.
 - Changement de contrat public non demandé explicitement.
 
+## Option de chantier autonome
+
+Quand `AI_CONTEXT_DEV_UNATTENDED=1` est posée et qu'un chantier est lancé
+(`.ai/workflows/dev-chantier.md`), le lancement du chantier par un humain vaut
+l'accord des deux sections précédentes pour les lots de ce chantier seulement :
+commit, push de la branche du lot et ouverture de sa PR. Les situations qui
+imposent ici de proposer puis d'attendre suivent le classement des situations
+d'arrêt de ce fichier ; suppression, reset ou réécriture d'historique sont
+libres dans l'espace du lot, bloquants ailleurs. Fusion, push sur la branche
+d'intégration, publication et clôture des fiches restent hors du chantier.
+
 ## Conflit entre une règle et une instruction
 
 Quand une instruction de l'utilisateur contredit une règle chargée (fiche,

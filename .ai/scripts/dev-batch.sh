@@ -12,6 +12,9 @@
 #                                      lancement (`aic.sh dev launch`), validation du plan, puis
 #                                      création du dossier du chantier sur sa branche de suivi,
 #                                      push de cette branche et PR de suivi en brouillon
+#   round <fichier-de-lot> ...         boucle de correction sans plafond (lot 5)
+#   base | complement | relaunch       aides en lecture seule du lot 6 (trancher ou mettre de
+#                                      côté) : branche de départ, lot complémentaire, relance
 #
 # Codes : 0 succès ; 2 usage invalide ; 3 option éteinte ; 4 refus (condition, plan ou fichier
 # de lot), rien n'est créé ; 5 blocage pendant la création, l'état laissé est décrit.
@@ -38,6 +41,9 @@ Usage : bash .ai/scripts/aic.sh dev <sous-commande> ...
   plan <nom-court> <plan.md> [--base=<branche>]
   round <fichier-de-lot> --verdict=<go|go avec réserves|blocked> --open=<n>
   round <fichier-de-lot> --blocked=<raison>
+  base <fichier-de-lot>
+  complement <fichier-de-lot> --scope=<périmètre>
+  relaunch <fichier-de-lot> [--host=<poste>]
 
 Plan (Markdown, deux tableaux) :
   ## Lots
@@ -50,7 +56,8 @@ Plan (Markdown, deux tableaux) :
 Codes : 0 succès ; 2 usage invalide ; 3 option éteinte ; 4 refus, rien de créé ;
 5 blocage pendant la création. `round` rend 0 avec sa décision sur la ligne ROUND:
 deliver, continue, blocked ou not-converged ; 5 si une écriture puis sa restauration
-échouent (sauvegarde conservée et nommée).
+échouent (sauvegarde conservée et nommée). `base`, `complement` et `relaunch` n'écrivent
+rien : décision sur la ligne BASE:, COMPLEMENT: ou RELAUNCH: (code 0).
 EOF
 }
 
@@ -787,7 +794,7 @@ EOF
 ROUND_STALL=2
 ROUND_RE='^- revue [0-9]+ : [0-9]+ défaut[(]s[)] ouvert[(]s[)], verdict '
 cmd_round() {
-  local file="" open="" verdict="" blocked="" arg st rounds rounds_new counts k i stall decision rec backup newf set_verdict=0
+  local file="" open="" verdict="" blocked="" arg st rounds rounds_new counts k i stall decision rec backup newf set_verdict=0 win
   local -a c=()
   for arg in "$@"; do
     case "$arg" in
@@ -825,10 +832,14 @@ cmd_round() {
   counts="$(awk -v re="$ROUND_RE" '
     /^## Rondes[ \t]*$/ { s = 1; next }
     /^## / { s = 0 }
+    s && /^- blocage / { print "B B"; next }
     s && $0 ~ re { n = $0; sub(/^- revue /, "", n); num = n; sub(/ .*/, "", num); sub(/^[0-9]+ : /, "", n); sub(/ .*/, "", n); print num " " n }' "$file")"
-  k=0
+  k=0 win=0
   while read -r i st; do
     [[ -n "$i" ]] || continue
+    # Un blocage interrompt la boucle : après une relance, la stagnation ne compte que les revues
+    # qui le suivent (lot 6).
+    if [[ "$i" == B ]]; then win="$k"; continue; fi
     [[ "$i" == "$k" ]] || { printf 'ROUND: REFUS — %s : historique des rondes incohérent (revue %s attendue, %s lue)\n' "$file" "$k" "$i"; return 4; }
     [[ "$st" =~ ^(0|[1-9][0-9]*)$ ]] || { printf 'ROUND: REFUS — %s : revue %s, nombre de défauts « %s » hors du décimal canonique\n' "$file" "$i" "$st"; return 4; }
     c+=("$st"); k=$((k + 1))
@@ -845,7 +856,7 @@ cmd_round() {
     else
       # Non abouti : pas de baisse sur chacune des ROUND_STALL dernières rondes.
       stall=0
-      for ((i = k; i >= 1 && i > k - ROUND_STALL; i--)); do
+      for ((i = k; i >= 1 && i > k - ROUND_STALL && i - 1 >= win; i--)); do
         [[ "${c[i]}" -ge "${c[i - 1]}" ]] && stall=$((stall + 1))
       done
       if [[ "$stall" -ge "$ROUND_STALL" ]]; then decision="not-converged"; else decision="continue"; fi
@@ -866,14 +877,14 @@ cmd_round() {
     rm -f "$newf"
     printf 'ROUND: BLOCAGE — %s : %s, puis restauration en échec ; sauvegarde conservée : %s\n' "$file" "$1" "$backup"; return 5
   }
-  if ! awk -v line="$rec" -v r="$rounds_new" '
+  if ! ROUND_LINE="$rec" awk -v r="$rounds_new" '
     NR == 1 && $0 == "---" { fm = 1; print; next }
     fm && $0 == "---" { fm = 0; print; next }
     fm && /^rounds:/ { if (r != "") print "rounds: " r; else print; next }
     /^## Rondes[ \t]*$/ { insec = 1; print; next }
-    insec && /^## / { print line; print ""; done = 1; insec = 0 }
+    insec && /^## / { print ENVIRON["ROUND_LINE"]; print ""; done = 1; insec = 0 }
     { print }
-    END { if (insec) { print line; done = 1 } if (!done) { print ""; print "## Rondes"; print ""; print line } }' "$backup" > "$newf"; then
+    END { if (insec) { print ENVIRON["ROUND_LINE"]; done = 1 } if (!done) { print ""; print "## Rondes"; print ""; print ENVIRON["ROUND_LINE"] } }' "$backup" > "$newf"; then
     round_restore "nouveau contenu impossible à préparer"; return
   fi
   if ! cp "$newf" "$file" || ! cmp -s "$newf" "$file"; then round_restore "écriture du fichier de lot en échec"; return; fi
@@ -888,6 +899,235 @@ cmd_round() {
   return 0
 }
 
+# ── trancher ou mettre de côté (lot 6 ; décisions 4, 8, 10, 11, 15, 16, 19, 20 et 24) ─────────
+# Trois aides en lecture seule pour le coordinateur du chantier ; aucune n'écrit, ne commite, ne
+# pousse ni n'ouvre quoi que ce soit : le coordinateur inscrit lui-même les changements d'état
+# (procédure .ai/workflows/dev-chantier.md), puis `check-lot` les contrôle.
+#   base <lot>                    branche de départ du lot ;
+#   complement <lot> --scope=<p>  besoin indispensable dans un autre périmètre : lot complémentaire,
+#                                 ou blocage ;
+#   relaunch <lot> [--host=<p>]   relance d'un lot bloqué ou en attente : reprise du dossier de
+#                                 travail, départ de zéro, attente ou blocage.
+# Les décisions rendent 0 avec une ligne BASE:, COMPLEMENT: ou RELAUNCH: ; un dossier de chantier
+# illisible ou un fichier de lot non conforme rend 4 ; option éteinte, 3.
+
+# batch_lots <dossier> — fichiers de lot du dossier (<nom-court>-NN.md), un par ligne, triés.
+batch_lots() { find "$1" -maxdepth 1 -type f -name '*-[0-9][0-9].md' 2>/dev/null | LC_ALL=C sort; }
+
+# batch_load <fichier-de-lot> — contrôle tout le dossier du chantier et remplit BATCH_TSV :
+# id, numéro, périmètre, fiche, état, requested_by, host, worktree, dépendances (séparées par
+# des virgules) ; séparateur \037. Rend 4 et affiche les refus si un fichier n'est pas conforme.
+BATCH_TSV="" BATCH_BASE=""
+batch_load() {
+  local file="$1" dir f out id deps sep=$'\037' cov
+  [[ -f "$file" ]] || { printf '%s : fichier introuvable\n' "$file"; return 4; }
+  dir="$(cd "$(dirname "$file")" && pwd)"
+  BATCH_TSV=""
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    if ! out="$(check_lot_file "$f" 2>&1)"; then
+      printf '%s\n%s : fichier de lot non conforme dans le dossier du chantier\n' "$out" "$f"; return 4
+    fi
+    id="$(feature_frontmatter_scalar "$f" id)"
+    # Dépendances lues par yq, le lecteur qui a validé le fichier : une liste non indentée ou en
+    # flux est lue comme check_lot_file l'a acceptée ; un échec de lecture refuse.
+    if ! deps="$(LC_ALL=C awk 'NR == 1 { next } $0 == "---" { exit } { print }' "$f" | yq -r '.depends_on // [] | .[]' 2>/dev/null)"; then
+      printf '%s : dépendances illisibles par yq\n' "$f"; return 4
+    fi
+    deps="$(printf '%s\n' "$deps" | grep -v '^$' | paste -sd, -)"
+    BATCH_TSV="$BATCH_TSV$id$sep${id##*-}$sep$(feature_frontmatter_scalar "$f" scope)$sep$(feature_frontmatter_scalar "$f" feature)$sep$(feature_frontmatter_scalar "$f" status)$sep$(feature_frontmatter_scalar "$f" requested_by 2>/dev/null)$sep$(feature_frontmatter_scalar "$f" host 2>/dev/null)$sep$(feature_frontmatter_scalar "$f" worktree 2>/dev/null)$sep$deps"$'\n'
+  done < <(batch_lots "$dir")
+  id="$(basename "$file" .md)"
+  [[ "$BATCH_TSV" == "$id$sep"* || "$BATCH_TSV" == *$'\n'"$id$sep"* ]] || { printf '%s : pas un fichier de lot du dossier (<nom-court>-NN.md)\n' "$file"; return 4; }
+  cov="$dir/coverage.md"
+  BATCH_BASE="$(sed -n 's/^Base : `\([^`]*\)`.*/\1/p' "$cov" 2>/dev/null | head -1)"
+  [[ "$BATCH_BASE" =~ ^[A-Za-z0-9._/-]+$ ]] || { printf '%s : ligne « Base : `<branche>` » absente ou illisible ; branche d%sintégration inconnue\n' "$cov" "'"; return 4; }
+  return 0
+}
+
+# batch_field <id> <n°> — champ n° (1 id … 9 dépendances) du lot <id> dans BATCH_TSV.
+batch_field() { printf '%s' "$BATCH_TSV" | awk -F$'\037' -v id="$1" -v n="$2" '$1 == id { print $n; exit }'; }
+
+# base_candidates <id> — lots livrés dont le lot doit partir : ses ancêtres (depends_on,
+# transitif) et les autres lots livrés de sa fiche ; un lot non abouti (PR en brouillon) n'en est
+# jamais un, seul l'état delivered compte. Sortie : « candidate <id> <ref> » par lot, ou
+# « not-started <id> <état> » si une dépendance directe n'est pas livrée.
+base_candidates() {
+  printf '%s' "$BATCH_TSV" | awk -F$'\037' -v me="$1" '
+    { id[NR] = $1; num[$1] = $2; scope[$1] = $3; feat[$1] = $4; st[$1] = $5; deps[$1] = $9 }
+    END {
+      n = split(deps[me], d, ",")
+      for (i = 1; i <= n; i++) if (d[i] != "" && st[d[i]] != "delivered") { print "not-started " d[i] " " (d[i] in st ? st[d[i]] : "inconnu"); exit }
+      # Ancêtres transitifs.
+      todo = deps[me]; anc[""] = 0
+      while (todo != "") {
+        m = split(todo, q, ","); todo = ""
+        for (i = 1; i <= m; i++) if (q[i] != "" && !(q[i] in anc)) { anc[q[i]] = 1; todo = todo "," deps[q[i]] }
+      }
+      for (k = 1; k <= NR; k++) {
+        x = id[k]
+        if (x == me || st[x] != "delivered") continue
+        if (!(x in anc) && feat[x] != feat[me]) continue
+        print "candidate " x " origin/aic/" scope[x] "-" x
+      }
+    }'
+}
+
+# base_of <id> — branche de départ : parmi les candidats, celle qui contient toutes les autres
+# (ascendance git, jamais l'ordre de création) ; aucun candidat : la branche d'intégration.
+# Sortie : « <ref> <origine> », « not-started <id> <état> », « missing <id> <ref> » (branche
+# introuvable) ou « diverged <id>,<id>… » (aucune branche ne contient toutes les autres).
+base_of() {
+  local out kind x ref c o ok best="" bestref="" ids="" n=0
+  local -a cid=() cref=()
+  out="$(base_candidates "$1")"
+  while read -r kind x ref; do
+    case "$kind" in
+      not-started) printf 'not-started %s %s\n' "$x" "$ref"; return 0 ;;
+      candidate)
+        git -C "$repo_root" rev-parse --verify -q "$ref^{commit}" >/dev/null || { printf 'missing %s %s\n' "$x" "$ref"; return 0; }
+        cid+=("$x"); cref+=("$ref"); ids="$ids${ids:+,}$x"; n=$((n + 1)) ;;
+    esac
+  done <<< "$out"
+  if [[ "$n" -eq 0 ]]; then printf '%s integration\n' "$BATCH_BASE"; return 0; fi
+  for ((c = 0; c < n; c++)); do
+    ok=1
+    for ((o = 0; o < n; o++)); do
+      [[ "$o" -eq "$c" ]] && continue
+      git -C "$repo_root" merge-base --is-ancestor "${cref[o]}" "${cref[c]}" 2>/dev/null || { ok=0; break; }
+    done
+    # Branches au même commit : le plus grand numéro, pour une sortie stable.
+    if [[ "$ok" -eq 1 ]] && { [[ -z "$best" ]] || [[ "$((10#${cid[c]##*-}))" -gt "$((10#${best##*-}))" ]]; }; then
+      best="${cid[c]}"; bestref="${cref[c]}"
+    fi
+  done
+  if [[ -z "$best" ]]; then printf 'diverged %s\n' "$ids"; return 0; fi
+  printf '%s %s\n' "$bestref" "$best"
+}
+
+lot6_common() {
+  if ! dev_unattended_on; then
+    printf "aic.sh dev %s : option de chantier autonome %s ; sans objet hors d'un chantier autonome.\n" "$1" "$(_dev_unattended_label)" >&2
+    return 3
+  fi
+  return 0
+}
+
+cmd_base() {
+  [[ $# -eq 1 ]] || die_usage "base attend un fichier de lot"
+  local me b b1 b2 b3
+  lot6_common base || return 3
+  batch_load "$1" || { printf 'BASE: REFUS — %s\n' "dossier du chantier non conforme, aucune décision"; return 4; }
+  me="$(basename "$1" .md)"
+  b="$(base_of "$me")"
+  read -r b1 b2 b3 <<< "$b"
+  if [[ "$b1" == not-started ]]; then
+    printf 'BASE: not-started dependency=%s status=%s\nDépendance non livrée : le lot ne part pas (état not-started, issue not-delivered).\n' "$b2" "$b3"
+  elif [[ "$b1" == diverged ]]; then
+    printf 'BASE: not-started reason=branches-divergentes lots=%s\nAucune branche des lots livrés à reprendre ne contient toutes les autres : le lot ne part pas (état not-started, issue not-delivered).\n' "$b2"
+  elif [[ "$b1" == missing ]]; then
+    printf 'BASE: REFUS — branche %s du lot livré %s introuvable (git fetch ?), aucune décision\n' "$b3" "$b2"; return 4
+  else
+    printf 'BASE: %s from=%s\n' "$b1" "$b2"
+  fi
+  return 0
+}
+
+cmd_complement() {
+  local file="" scope="" arg me st myscope feat deps n next fiche_tmp scopes rc=0 x
+  for arg in "$@"; do
+    case "$arg" in
+      --scope=*) scope="${arg#--scope=}" ;;
+      -*) die_usage "option « $arg » inconnue pour complement" ;;
+      *) [[ -z "$file" ]] || die_usage "complement attend un seul fichier de lot"; file="$arg" ;;
+    esac
+  done
+  [[ -n "$file" ]] || die_usage "complement attend un fichier de lot"
+  [[ "$scope" =~ $SCOPE_RE ]] || die_usage "--scope=<périmètre du besoin> attendu"
+  lot6_common complement || return 3
+  batch_load "$file" || { printf 'COMPLEMENT: REFUS — dossier du chantier non conforme, aucune décision\n'; return 4; }
+  me="$(basename "$file" .md)"
+  st="$(batch_field "$me" 5)"; myscope="$(batch_field "$me" 3)"; feat="$(batch_field "$me" 4)"; deps="$(batch_field "$me" 9)"
+  [[ "$st" == running ]] || { printf 'COMPLEMENT: REFUS — %s : état « %s », seul un lot running demande un lot complémentaire\n' "$me" "$st"; return 4; }
+  [[ "$scope" != "$myscope" ]] || die_usage "--scope=$scope est le périmètre du lot : ce n'est pas un besoin dans un autre périmètre"
+  # Périmètres annoncés par la fiche, lus sur la branche d'intégration du chantier.
+  fiche_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-complement.XXXXXX")" || { printf 'COMPLEMENT: REFUS — fichier temporaire impossible\n'; return 4; }
+  if ! fetch_feature "$BATCH_BASE" "$feat" "$fiche_tmp"; then
+    rm -f "$fiche_tmp"; printf 'COMPLEMENT: REFUS — fiche %s introuvable sur %s\n' "$feat" "$BATCH_BASE"; return 4
+  fi
+  scopes="$( (cmd_scopes "$fiche_tmp") 2>/dev/null)" || rc=$?
+  rm -f "$fiche_tmp"
+  [[ "$rc" -eq 0 ]] || { printf 'COMPLEMENT: REFUS — périmètres de la fiche %s illisibles\n' "$feat"; return 4; }
+  if ! printf '%s\n' "$scopes" | grep -qxF -- "$scope"; then
+    printf 'COMPLEMENT: blocked reason=périmètre-non-annoncé scope=%s\nBesoin indispensable dans le périmètre « %s », que la fiche %s n%sannonce pas : blocage, lot arrêté, rien n%sest poussé.\n' "$scope" "$scope" "$feat" "'" "'"
+    return 0
+  fi
+  # Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demandé.
+  x="$(printf '%s' "$BATCH_TSV" | awk -F$'\037' -v me="$me" '$6 == me { print $1 " " $5 }')"
+  if [[ -n "$x" ]]; then
+    if printf '%s\n' "$x" | grep -Eq ' (planned|running|waiting)$'; then
+      printf 'COMPLEMENT: REFUS — %s : lot complémentaire déjà en cours (%s) ; le lot devrait être waiting\n' "$me" "$(printf '%s\n' "$x" | grep -E ' (planned|running|waiting)$' | head -1)"; return 4
+    fi
+    printf 'COMPLEMENT: blocked reason=second-besoin complement=%s\nLe lot a déjà eu son lot complémentaire et sa relance : un second besoin est un blocage, lot arrêté, rien n%sest poussé.\n' "$(printf '%s\n' "$x" | head -1 | cut -d' ' -f1)" "'"
+    return 0
+  fi
+  n="$(printf '%s' "$BATCH_TSV" | awk -F$'\037' '{ if ($2 + 0 > m) m = $2 + 0 } END { print m + 0 }')"
+  if [[ "$n" -ge 99 ]]; then
+    printf 'COMPLEMENT: blocked reason=99-lots\nLe chantier compte déjà 99 lots (numéro sur deux chiffres) : blocage.\n'; return 0
+  fi
+  next="${me%-*}-$(printf '%02d' $((10#$n + 1)))"
+  printf 'COMPLEMENT: add id=%s scope=%s requested_by=%s depends_on=%s\n' "$next" "$scope" "$me" "${deps:-—}"
+  printf 'Créer %s (état planned, fiche %s, requested_by: %s) ; ajouter %s aux depends_on de %s, qui passe waiting avec host et worktree ; aucun code poussé.\n' "$next.md" "$feat" "$me" "$next" "$me"
+  return 0
+}
+
+cmd_relaunch() {
+  local file="" host="" arg me st wt h comp cst b b1 b2 b3
+  for arg in "$@"; do
+    case "$arg" in
+      --host=*) host="${arg#--host=}" ;;
+      -*) die_usage "option « $arg » inconnue pour relaunch" ;;
+      *) [[ -z "$file" ]] || die_usage "relaunch attend un seul fichier de lot"; file="$arg" ;;
+    esac
+  done
+  [[ -n "$file" ]] || die_usage "relaunch attend un fichier de lot"
+  host="${host:-$(hostname 2>/dev/null || uname -n)}"
+  lot6_common relaunch || return 3
+  batch_load "$file" || { printf 'RELAUNCH: REFUS — dossier du chantier non conforme, aucune décision\n'; return 4; }
+  me="$(basename "$file" .md)"
+  st="$(batch_field "$me" 5)"; h="$(batch_field "$me" 7)"; wt="$(batch_field "$me" 8)"
+  case "$st" in
+    blocked) ;;
+    waiting)
+      comp="$(printf '%s' "$BATCH_TSV" | awk -F$'\037' -v me="$me" '$6 == me { print $1 " " $5 }' | tail -1)"
+      [[ -n "$comp" ]] || { printf 'RELAUNCH: REFUS — %s : état waiting sans lot complémentaire (aucun requested_by: %s)\n' "$me" "$me"; return 4; }
+      cst="${comp#* }"; comp="${comp%% *}"
+      case "$cst" in
+        planned|running|waiting)
+          printf 'RELAUNCH: wait complement=%s status=%s\nLe lot complémentaire n%sest pas terminé : le lot reste waiting.\n' "$comp" "$cst" "'"; return 0 ;;
+        delivered) ;;
+        *)
+          printf 'RELAUNCH: blocked complement=%s status=%s\nLot complémentaire non livré : le lot en attente devient blocked (issue not-delivered) et garde host et worktree.\n' "$comp" "$cst"; return 0 ;;
+      esac ;;
+    *) printf 'RELAUNCH: REFUS — %s : état « %s », seul un lot blocked ou waiting se relance\n' "$me" "$st"; return 4 ;;
+  esac
+  b="$(base_of "$me")"
+  read -r b1 b2 b3 <<< "$b"
+  if [[ "$b1" == not-started ]]; then
+    printf 'RELAUNCH: not-started dependency=%s status=%s\nDépendance non livrée : le lot ne repart pas.\n' "$b2" "$b3"; return 0
+  elif [[ "$b1" == diverged ]]; then
+    printf 'RELAUNCH: not-started reason=branches-divergentes lots=%s\nAucune branche des lots livrés à reprendre ne contient toutes les autres : le lot ne repart pas.\n' "$b2"; return 0
+  elif [[ "$b1" == missing ]]; then
+    printf 'RELAUNCH: REFUS — branche %s du lot livré %s introuvable (git fetch ?), aucune décision\n' "$b3" "$b2"; return 4
+  fi
+  if [[ "$h" == "$host" && -n "$wt" && -d "$wt" ]]; then
+    printf 'RELAUNCH: resume worktree=%s base=%s\nReprise du dossier de travail ; le lot repasse running, sans host ni worktree.\n' "$wt" "$b1"
+  else
+    printf 'RELAUNCH: fresh base=%s reason=%s\nDépart de zéro à partir du fichier de lot, depuis %s ; le lot repasse running, sans host ni worktree.\n' "$b1" "$([[ "$h" != "$host" ]] && echo autre-poste || echo dossier-absent)" "$b1"
+  fi
+  return 0
+}
+
 sub="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$sub" in
@@ -897,6 +1137,9 @@ case "$sub" in
   check-plan) cmd_check_plan "$@" ;;
   plan)       cmd_plan "$@" ;;
   round)      cmd_round "$@" ;;
+  base)       cmd_base "$@" ;;
+  complement) cmd_complement "$@" ;;
+  relaunch)   cmd_relaunch "$@" ;;
   -h|--help|help) usage ;;
   *) die_usage "sous-commande « $sub » inconnue" ;;
 esac

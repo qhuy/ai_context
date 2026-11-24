@@ -47,7 +47,7 @@ run_dev() { ( cd "$dv" && bash .ai/scripts/aic.sh dev ); }
 state_line() { printf '%s\n' "$1" | grep '^- AI_CONTEXT_DEV_UNATTENDED : ' || true; }
 
 OFF_ABSENT="- AI_CONTEXT_DEV_UNATTENDED : éteinte (variable absente, défaut)"
-ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti »"
+ON="- AI_CONTEXT_DEV_UNATTENDED : allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti » ; les cas D, le go et les passages de relais suivent le classement des situations d'arrêt (dev-chantier.md : choix inscrit, lot complémentaire, relance, ou blocage)"
 
 echo "[1/5] variable absente, posée pour la commande, héritée"
 rc=0; out_off="$(run_dev)" || rc=$?

@@ -577,3 +577,10 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-24 — `aic.sh dev round` (surface traversée)
 
 - `.ai/scripts/aic.sh` et son gabarit : `dev round` renvoie vers `dev-batch.sh` (boucle de correction d'un chantier autonome) ; deux lignes d'aide sous `dev` ; `_dev_unattended_label` déplacée dans `_lib.sh`, libellé « allumée » complété (arrêts levés). Aucune route ajoutée ni retirée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.
+
+## 2026-11-24 — `aic.sh dev base|complement|relaunch` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : `dev base`, `dev complement` et `dev relaunch` renvoient vers
+  `dev-batch.sh` (aides en lecture seule d'un chantier autonome) ; deux lignes d'aide sous `dev`. Aucune route
+  ajoutée ni retirée. `README_AI_CONTEXT.md` et son gabarit citent ces commandes et `dev-chantier.md`. Référence :
+  [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.

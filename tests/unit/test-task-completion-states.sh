@@ -224,4 +224,18 @@ assert_contains .ai/reminder.md 'Conventional Commits (fr)' "format et langue de
 assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (fr)' "rappel français du gabarit incomplet"
 assert_contains template/.ai/reminder.md.jinja 'Conventional Commits (en)' "rappel anglais du gabarit incomplet"
 
+# Option de chantier autonome (workflow/aic-dev-chantier-autonome, lot 6) : l'accord humain
+# avant commit ou PR reste la règle ; option active, il est donné une fois, au lancement du
+# chantier, pour les branches et PR du chantier seulement (I-11 de l'inventaire, contrôle doublé).
+for file in .ai/workflows/dev-chantier.md template/.ai/workflows/dev-chantier.md.jinja; do
+  assert_contains "$file" "Le lancement du chantier par un humain, après validation du cadrage, est le dernier accord" "option active : l'accord du lancement n'est pas défini"
+  assert_contains "$file" "pour les lots de ce chantier seulement" "option active : l'accord déborde du chantier"
+  assert_contains "$file" "ni pour la clôture d'une fiche" "option active : la clôture des fiches entre dans la chaîne"
+  assert_contains "$file" "Il ne vaut jamais pour une fusion" "option active : la fusion n'est plus exclue"
+done
+for file in .ai/agent/initiative-contract.md template/.ai/agent/initiative-contract.md.jinja; do
+  assert_contains "$file" "## Option de chantier autonome" "option active : le contrat d'initiative ne la mentionne pas"
+  assert_contains "$file" "clôture des fiches restent hors du chantier" "option active : clôture des fiches non exclue"
+done
+
 echo "✅ test-task-completion-states PASS"
