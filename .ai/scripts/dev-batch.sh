@@ -15,6 +15,9 @@
 #   round <fichier-de-lot> ...         boucle de correction sans plafond (lot 5)
 #   base | complement | relaunch       aides en lecture seule du lot 6 (trancher ou mettre de
 #                                      côté) : branche de départ, lot complémentaire, relance
+#   report <dossier> [--pr-body]       compte rendu de chantier, en lecture seule (lot 7)
+#   finish <dossier>                   fin du chantier : compte rendu déposé sur la branche de
+#                                      suivi, PR de suivi mise à jour et sortie du brouillon
 #
 # Codes : 0 succès ; 2 usage invalide ; 3 option éteinte ; 4 refus (condition, plan ou fichier
 # de lot), rien n'est créé ; 5 blocage pendant la création, l'état laissé est décrit.
@@ -44,6 +47,8 @@ Usage : bash .ai/scripts/aic.sh dev <sous-commande> ...
   base <fichier-de-lot>
   complement <fichier-de-lot> --scope=<périmètre>
   relaunch <fichier-de-lot> [--host=<poste>]
+  report <dossier-du-chantier> [--pr-body]
+  finish <dossier-du-chantier>
 
 Plan (Markdown, deux tableaux) :
   ## Lots
@@ -57,7 +62,9 @@ Codes : 0 succès ; 2 usage invalide ; 3 option éteinte ; 4 refus, rien de cré
 5 blocage pendant la création. `round` rend 0 avec sa décision sur la ligne ROUND:
 deliver, continue, blocked ou not-converged ; 5 si une écriture puis sa restauration
 échouent (sauvegarde conservée et nommée). `base`, `complement` et `relaunch` n'écrivent
-rien : décision sur la ligne BASE:, COMPLEMENT: ou RELAUNCH: (code 0).
+rien : décision sur la ligne BASE:, COMPLEMENT: ou RELAUNCH: (code 0). `report` n'écrit
+rien ; `finish` rend 0 avec la ligne FINISH:, 4 si le compte rendu ne peut être assemblé
+(rien n'est écrit), 5 si le commit, le push ou la mise à jour de la PR échouent.
 EOF
 }
 
@@ -734,7 +741,15 @@ cmd_plan() {
     printf "Rien n'est fusionné ; aucune suppression n'est faite.\n"
     exit 5
   }
-  git -C "$repo_root" worktree add --quiet --no-track -b "$tracking" "$wt" "$base_ref" >/dev/null 2>&1 \
+  # Hooks du dépôt, par un chemin absolu : un core.hooksPath relatif (dossier local, éventuellement
+  # ignoré) serait sinon cherché dans le dossier de travail temporaire et ne s'exécuterait pas. Toute
+  # commande git du dossier temporaire passe par gpl, qui l'impose (commit, contrôles, push).
+  local plan_hooks
+  plan_hooks="$(cd "$repo_root" && git rev-parse --git-path hooks 2>/dev/null)" \
+    || { echo "Plan refusé : dossier des hooks illisible (git rev-parse --git-path hooks) ; rien n'a été créé."; return 4; }
+  [[ "$plan_hooks" == /* ]] || plan_hooks="$repo_root/$plan_hooks"
+  gpl() { git -C "$wt" -c core.hooksPath="$plan_hooks" "$@"; }
+  git -C "$repo_root" -c core.hooksPath="$plan_hooks" worktree add --quiet --no-track -b "$tracking" "$wt" "$base_ref" >/dev/null 2>&1 \
     || blocked "branche de suivi $tracking impossible à créer depuis $base_ref" "rien de créé"
   write_batch "$wt/$rel_dir" "$work" "$id" "$slug" "$base_ref" \
     || blocked "écriture du dossier $rel_dir en échec" "branche locale $tracking sans commit"
@@ -745,15 +760,17 @@ cmd_plan() {
   if ! cmd_check_lot "${lot_files[@]}" > "$work/check-lot.out"; then
     blocked "fichiers de lot non conformes ($(grep 'REFUS' "$work/check-lot.out" | head -1))" "branche locale $tracking sans commit"
   fi
-  git -C "$wt" add -- "$rel_dir" >/dev/null 2>&1 || blocked "git add en échec" "branche locale $tracking sans commit"
-  git -C "$wt" commit -q -m "docs(batch): planifier le chantier $id" >/dev/null 2>"$work/commit.err" \
+  gpl add -- "$rel_dir" >/dev/null 2>&1 || blocked "git add en échec" "branche locale $tracking sans commit"
+  gpl commit -q -m "docs(batch): planifier le chantier $id" >/dev/null 2>"$work/commit.err" \
     || blocked "commit refusé ($(tail -1 "$work/commit.err"))" "branche locale $tracking sans commit"
-  diff_out="$(git -C "$wt" diff --name-only "$base_ref" HEAD 2>/dev/null)"
-  if printf '%s\n' "$diff_out" | grep -v "^$rel_dir/" | grep -q .; then
-    blocked "la branche de suivi contient autre chose que $rel_dir ($(printf '%s\n' "$diff_out" | grep -v "^$rel_dir/" | head -3 | tr '\n' ' '))" \
-      "branche locale $tracking commitée, non poussée"
-  fi
-  git -C "$wt" push -q origin "refs/heads/$tracking:refs/heads/$tracking" >/dev/null 2>"$work/push.err" \
+  # Périmètre : préfixe de chemin exact (aucun motif), renommages non détectés, échec de git refusé.
+  diff_out="$(gpl diff --no-renames --name-only "$base_ref" HEAD 2>/dev/null)" \
+    || blocked "contrôle du périmètre impossible (git diff en échec)" "branche locale $tracking commitée, non poussée"
+  while IFS= read -r f; do
+    [[ -z "$f" || "$f" == "$rel_dir/"* ]] && continue
+    blocked "la branche de suivi contient autre chose que $rel_dir ($f)" "branche locale $tracking commitée, non poussée"
+  done <<< "$diff_out"
+  gpl push -q origin "refs/heads/$tracking:refs/heads/$tracking" >/dev/null 2>"$work/push.err" \
     || blocked "push de $tracking refusé ($(tail -1 "$work/push.err"))" "branche locale $tracking commitée, non poussée"
 
   # 4. PR de suivi en brouillon (décision 27 : la commande déclare savoir le faire).
@@ -1128,6 +1145,461 @@ cmd_relaunch() {
   return 0
 }
 
+# ── compte rendu de chantier (lot 7 ; décision 5 du cadrage) ───────────────────────────
+# Assemblé à partir des fichiers de lot, seulement quand tous les lots sont dans un état final
+# (delivered, not-converged, blocked, not-started). Modèle et six règles du contrat « Compte rendu
+# de chantier » : actions de l'opérateur d'abord et numérotées ; trois états de lot ; décisions en
+# six lignes ; vérifié et non vérifié pour chaque lot ; langage du contrat de restitution (aucune
+# valeur brute du fichier de lot, les rondes restent dans le fichier de lot) ; lot ajouté en cours
+# de chantier signalé avec le lot demandeur et son besoin.
+#   report <dossier>   lecture seule : compte rendu sur la sortie, ou description de la PR de
+#                      suivi avec --pr-body ;
+#   finish <dossier>   dépose report.md sur la branche de suivi (vrai commit, hooks compris), la
+#                      pousse par une référence explicite, puis met à jour la description de la PR
+#                      de suivi et la sort du brouillon par delivery.pr_update_cmd.
+# Le corps d'un fichier de lot est lu par ses sections « ## » (procédure dev-chantier.md, « Corps
+# d'un fichier de lot ») ; une section manquante ou une décision incomplète refuse (code 4).
+REPORT_PR_BODY_MAX=4000
+REPORT_LABELS="La question|Le choix retenu|Pourquoi|L'option écartée|Si vous refusez|Où le voir"
+# AWK_REPORT — entrée : une ligne par lot, champs séparés par \037 (id, numéro, titre, état, issue,
+# pr, rondes, requested_by, host, worktree, dépendances, fichier). Variables : labels, out_report,
+# out_actions, out_prs, slug, rel, tracking, when, has_update, q (apostrophe). Écrit le compte rendu, les
+# actions (une par ligne, sans numéro) et les adresses des PR (une par ligne) ; en cas de refus,
+# n'écrit rien, affiche un motif par ligne et sort en 4.
+# shellcheck disable=SC2016 # programme awk : ses $ ne sont pas des variables du shell
+AWK_REPORT='
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function err(i, msg) { E = E "- lot " ID[i] " : " msg "\n" }
+function addsec(i, name, item) {
+  # Une case de liste de contrôle (« [ ] ») est retirée : elle est sans objet dans le compte rendu.
+  item = trim(item); sub(/^\[[ xX]\][ \t]+/, "", item); if (item == "" || name == "") return
+  if ((i, name) in S) S[i, name] = S[i, name] " ; " item; else S[i, name] = item
+}
+function has(i, name) { return ((i, name) in S) }
+function endsec(i) {
+  if (sec == "Décisions" && expect >= 2 && expect <= 6) err(i, "décision " ND[i] " incomplète : il manque « " LAB[expect] " »")
+  if (sec != "Décisions") addsec(i, sec, cur)
+  cur = ""; expect = 0; lastk = 0
+}
+function parse(i,   line, state, t, p, lab, val, k, kk, m) {
+  state = 0; sec = ""; cur = ""; expect = 0; lastk = 0; ND[i] = 0
+  while ((getline line < FILE[i]) > 0) {
+    sub(/\r$/, "", line)
+    if (state < 2) { if (line == "---") state++; continue }
+    if (line ~ /^#+[ \t]/) {
+      if (line ~ /^###/) { if (sec != "Décisions") { addsec(i, sec, cur); cur = "" }; lastk = 0; continue }
+      endsec(i)
+      sec = (line ~ /^##[ \t]/) ? trim(substr(line, 3)) : ""
+      continue
+    }
+    if (trim(line) == "") { if (sec != "Décisions") { addsec(i, sec, cur); cur = "" }; lastk = 0; continue }
+    m = (line ~ /^[ \t]*[-*+][ \t]/)
+    t = trim(line); if (m) t = trim(substr(t, 2))
+    if (sec == "Décisions") {
+      if (!m) {
+        if (lastk) DV[i, ND[i], lastk] = DV[i, ND[i], lastk] " " t
+        else err(i, "section Décisions : ligne « " t " » hors d" q "une décision")
+        continue
+      }
+      p = index(t, ":"); lab = trim(substr(t, 1, p - 1)); val = trim(substr(t, p + 1))
+      k = 0; if (p > 0) for (kk = 1; kk <= 6; kk++) if (LAB[kk] == lab) k = kk
+      if (k == 0) { err(i, "section Décisions : ligne « " t " » hors des six intitulés"); lastk = 0; continue }
+      if (k == 1) {
+        if (expect >= 2 && expect <= 6) err(i, "décision " ND[i] " incomplète : il manque « " LAB[expect] " »")
+        ND[i]++; expect = 1
+      }
+      if (k != expect) { err(i, "décision " ND[i] " : « " LAB[expect > 6 ? 1 : (expect < 1 ? 1 : expect)] " » attendu à la place de « " lab " »"); lastk = 0; expect = 0; continue }
+      DV[i, ND[i], k] = val; lastk = k; expect = k + 1
+      continue
+    }
+    if (m) { addsec(i, sec, cur); cur = t } else cur = (cur == "") ? t : cur " " t
+  }
+  close(FILE[i])
+  endsec(i)
+}
+function lot(i) { return "lot " NUM[i] }
+function lots_list(s,   a, n, j, r) {
+  n = split(s, a, " "); r = ""
+  for (j = 1; j <= n; j++) r = r (j == 1 ? "" : (j == n ? " et " : ", ")) a[j]
+  return r
+}
+function pl(n, one, many) { return n " " (n > 1 ? many : one) }
+# Minuscule initiale après « : », comme dans le modèle ; un sigle (deux majuscules ou un chiffre en
+# tête) reste tel quel.
+function lcfirst(s) { return (s ~ /^[A-Z][^A-Z0-9]/) ? tolower(substr(s, 1, 1)) substr(s, 2) : s }
+function dot(s) { return (s ~ /[.!?]$/) ? s : s "." }
+function state_label(i) {
+  if (ST[i] == "delivered") return (ND[i] > 0) ? "Livré avec des décisions à valider" : "Livré, à relire"
+  return "Non livré, à reprendre"
+}
+BEGIN { FS = "\037"; split(labels, LAB, "|") }
+{
+  n++; ID[n] = $1; NUM[n] = $2 + 0; TI[n] = $3; ST[n] = $4; OC[n] = $5; PR[n] = $6; RD[n] = $7
+  RQ[n] = $8; HO[n] = $9; WT[n] = $10; DEP[n] = $11; FILE[n] = $12; IDX[$1] = n
+}
+END {
+  for (i = 1; i <= n; i++) {
+    if (ST[i] != "delivered" && ST[i] != "not-converged" && ST[i] != "blocked" && ST[i] != "not-started") {
+      err(i, "chantier non terminé (état " ST[i] ")"); continue
+    }
+    parse(i)
+    for (d = 1; d <= ND[i]; d++) for (k = 1; k <= 6; k++) if (trim(DV[i, d, k]) == "") err(i, "décision " d " : « " LAB[k] " » vide")
+    if (ST[i] == "delivered") {
+      if (!has(i, "Fait")) err(i, "section « ## Fait » absente")
+      if (ND[i] > 0 && OC[i] != "decisions-to-validate") err(i, "décisions inscrites : issue decisions-to-validate attendue")
+      if (ND[i] == 0 && OC[i] != "to-review") err(i, "aucune décision inscrite : issue to-review attendue")
+    } else {
+      if (!has(i, "Raison")) err(i, "section « ## Raison » absente")
+      if (!has(i, "Conservé")) err(i, "section « ## Conservé » absente")
+      if (!has(i, "Pour relancer")) err(i, "section « ## Pour relancer » absente")
+    }
+    if (ST[i] == "delivered" || ST[i] == "not-converged") {
+      if (!has(i, "Vérifié")) err(i, "section « ## Vérifié » absente")
+      if (!has(i, "Non vérifié")) err(i, "section « ## Non vérifié » absente")
+    }
+    if (RQ[i] != "" && !has(i, "Besoin")) err(i, "lot complémentaire : section « ## Besoin » absente")
+  }
+  if (E != "") { printf "%s", E; exit 4 }
+
+  # Ordre de relecture : ordre des dépendances (empilement des branches), à égalité le numéro.
+  placed = 0
+  while (placed < n) {
+    best = 0
+    for (i = 1; i <= n; i++) {
+      if (i in DONE) continue
+      ok = 1; m = split(DEP[i], dd, ",")
+      for (j = 1; j <= m; j++) if (dd[j] != "" && (dd[j] in IDX) && !(IDX[dd[j]] in DONE)) ok = 0
+      if (ok && (best == 0 || NUM[i] < NUM[best])) best = i
+    }
+    if (best == 0) for (i = 1; i <= n; i++) if (!(i in DONE) && (best == 0 || NUM[i] < NUM[best])) best = i
+    DONE[best] = 1; ORD[++placed] = best
+  }
+  # Lots qui reposent sur un lot : descendants par depends_on, transitifs.
+  for (i = 1; i <= n; i++) {
+    todo = DEP[i]
+    while (todo != "") {
+      m = split(todo, qq, ","); todo = ""
+      for (j = 1; j <= m; j++) if (qq[j] != "" && (qq[j] in IDX) && !((IDX[qq[j]], i) in ANC)) { ANC[IDX[qq[j]], i] = 1; todo = todo "," DEP[IDX[qq[j]]] }
+    }
+  }
+
+  nact = 0; nlv = 0; ndv = 0; nnl = 0; nadd = 0; ndec = 0; rel_list = ""
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]
+    if (ND[i] > 0) {
+      dep = ""
+      for (oo = 1; oo <= n; oo++) if ((i, ORD[oo]) in ANC) dep = dep (dep == "" ? "" : " ") NUM[ORD[oo]]
+      s = "Valider " pl(ND[i], "décision prise", "décisions prises") " sans vous (" lot(i) ")."
+      m = split(dep, dd, " ")
+      if (m == 1) s = s " Le lot " dep " repose dessus."
+      else if (m > 1) s = s " Les lots " lots_list(dep) " reposent dessus."
+      ACT[++nact] = s
+    }
+  }
+  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered" && has(i, "À vérifier avant fusion")) ACT[++nact] = "Avant de fusionner la PR du " lot(i) ", vérifier : " dot(lcfirst(S[i, "À vérifier avant fusion"])) }
+  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered") rel_list = rel_list (rel_list == "" ? "" : ", puis ") lot(i) }
+  for (i = 1; i <= n; i++) { if (ST[i] == "delivered") { nlv++; if (ND[i] > 0) ndv++ } else nnl++; if (RQ[i] != "") nadd++; ndec += ND[i] }
+  if (nlv == 1) ACT[++nact] = "Relire la PR du " rel_list "."
+  else if (nlv > 1) ACT[++nact] = "Relire " nlv " PR dans l" q "ordre : " rel_list "."
+  for (o = 1; o <= n; o++) { i = ORD[o]; if (ST[i] == "delivered" && has(i, "Après la fusion")) ACT[++nact] = "Après la fusion du " lot(i) " : " dot(lcfirst(S[i, "Après la fusion"])) }
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]; if (ST[i] == "delivered") continue
+    if (ST[i] == "not-converged") ACT[++nact] = "Reprendre le " lot(i) ", resté non abouti : " dot(lcfirst(S[i, "Raison"]))
+    else ACT[++nact] = "Débloquer le " lot(i) " : " dot(lcfirst(S[i, "Raison"]))
+  }
+  if (has_update != 1) ACT[++nact] = "Copier la partie « Ce que vous avez à faire » dans la description de la PR de suivi, puis la sortir du brouillon : le projet ne déclare pas de commande de mise à jour de PR (clé delivery.pr_update_cmd)."
+  ACT[++nact] = "Fusionner la PR de suivi quand tout est traité : l" q "historique des lots entre alors dans le dépôt."
+
+  # Compte rendu.
+  r = "# Chantier « " slug " » — terminé le " when "\n\n"
+  c = ""
+  if (nlv - ndv > 0) c = c (c == "" ? "" : " · ") pl(nlv - ndv, "livré, à relire", "livrés, à relire")
+  if (ndv > 0) c = c (c == "" ? "" : " · ") pl(ndv, "livré avec des décisions à valider", "livrés avec des décisions à valider")
+  if (nnl > 0) c = c (c == "" ? "" : " · ") pl(nnl, "non livré, à reprendre", "non livrés, à reprendre")
+  r = r pl(n, "lot prévu", "lots prévus") " : " c
+  if (nadd > 0) r = r " (dont " pl(nadd, "lot ajouté", "lots ajoutés") " en cours de chantier)"
+  r = r ".\n\nCe compte rendu est assemblé à partir des fichiers de lot du dossier `" rel "`, sur la branche de suivi `" tracking "`. Le détail de chaque lot, dont ses rondes de correction, est dans son fichier.\n\n"
+  r = r "## Ce que vous avez à faire, dans cet ordre\n\n"
+  for (s = 1; s <= nact; s++) r = r s ". " ACT[s] "\n"
+  if (ndec > 0) {
+    r = r "\n## Décisions prises sans vous\n"
+    dn = 0
+    for (o = 1; o <= n; o++) {
+      i = ORD[o]
+      for (d = 1; d <= ND[i]; d++) {
+        DN[i, d] = ++dn
+        r = r "\n### Décision " dn " — " lot(i) "\n\n"
+        for (k = 1; k <= 6; k++) r = r "- " LAB[k] " : " trim(DV[i, d, k]) "\n"
+      }
+    }
+  }
+  r = r "\n## Lot par lot\n"
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]
+    r = r "\n### Lot " NUM[i] " — " TI[i] " — " state_label(i) (ST[i] == "delivered" ? " — PR " PR[i] : "") "\n\n"
+    if (RQ[i] != "") r = r "- Ajouté en cours de chantier : demandé par le " ((RQ[i] in IDX) ? lot(IDX[RQ[i]]) : "lot " RQ[i]) ", pour ce besoin : " dot(lcfirst(S[i, "Besoin"])) "\n"
+    if (has(i, "Fait")) r = r "- Ce qui est fait : " dot(lcfirst(S[i, "Fait"])) "\n"
+    r = r "- Vérifié : " (has(i, "Vérifié") ? dot(lcfirst(S[i, "Vérifié"])) : "rien, le lot n" q "est pas livré.") "\n"
+    r = r "- Non vérifié : " (has(i, "Non vérifié") ? dot(lcfirst(S[i, "Non vérifié"])) : "tout le lot, qui n" q "est pas livré.") "\n"
+    if (ND[i] > 0) {
+      dl = ""; for (d = 1; d <= ND[i]; d++) dl = dl (dl == "" ? "" : " ") DN[i, d]
+      r = r "- Décisions à valider : " (ND[i] == 1 ? "décision " dl : "décisions " lots_list(dl)) ".\n"
+    }
+    if (RD[i] + 0 > 0) r = r "- Rondes de correction : " RD[i] ".\n"
+    if (has(i, "Signalements")) r = r "- Besoin signalé hors du lot, non traité : " dot(lcfirst(S[i, "Signalements"])) "\n"
+    if (ST[i] == "not-converged") r = r "- PR en brouillon, marquée « non abouti » : " PR[i] "\n"
+    if (ST[i] != "delivered") {
+      r = r "- La raison : " dot(lcfirst(S[i, "Raison"])) "\n"
+      r = r "- Ce qui est conservé : " dot(lcfirst(S[i, "Conservé"]))
+      if (HO[i] != "") r = r " Code sur le poste " HO[i] ", dossier de travail " WT[i] "."
+      r = r "\n- Pour relancer : " dot(lcfirst(S[i, "Pour relancer"])) "\n"
+    }
+    r = r "- Fichier de lot : `" ID[i] ".md`.\n"
+  }
+  printf "%s", r > out_report
+  for (s = 1; s <= nact; s++) print ACT[s] > out_actions
+  for (o = 1; o <= n; o++) {
+    i = ORD[o]
+    if (ST[i] == "delivered") print "- Lot " NUM[i] " — " TI[i] " (" tolower(substr(state_label(i), 1, 1)) substr(state_label(i), 2) ") : " PR[i] > out_prs
+    else if (ST[i] == "not-converged") print "- Lot " NUM[i] " — " TI[i] " (non livré, PR en brouillon « non abouti ») : " PR[i] > out_prs
+  }
+}'
+
+# report_build <dossier> <sortie> — assemble le compte rendu dans <sortie>/report.md, les actions
+# dans <sortie>/actions et les adresses des PR dans <sortie>/prs, puis la description de la PR de
+# suivi dans <sortie>/pr-body.md (au plus REPORT_PR_BODY_MAX octets). Rend 4 et affiche les motifs
+# si le dossier ou un fichier de lot ne convient pas ; rien n'est écrit hors de <sortie>.
+REPORT_ID="" REPORT_REL=""
+report_build() {
+  local dir="$1" out="$2" first f id sep=$'\037' when has_update=0 slug x title outcome pr rounds
+  local -a fields=()
+  [[ -d "$dir" ]] || { printf -- '- dossier du chantier introuvable : %s\n' "$dir"; return 4; }
+  dir="$(cd "$dir" && pwd)"
+  REPORT_ID="$(basename "$dir")"
+  [[ "$REPORT_ID" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+    || { printf -- '- %s : pas un dossier de chantier (<AAAA-MM-JJ>-<nom-court>)\n' "$dir"; return 4; }
+  slug="${REPORT_ID:11}"
+  REPORT_REL="$AI_CONTEXT_DOCS_ROOT/batches/$REPORT_ID"
+  first="$(batch_lots "$dir" | head -1)"
+  [[ -n "$first" ]] || { printf -- '- %s : aucun fichier de lot\n' "$dir"; return 4; }
+  batch_load "$first" || return 4
+  : > "$out/meta"
+  while IFS="$sep" read -r -a fields; do
+    id="${fields[0]}"; [[ -n "$id" ]] || continue
+    f="$dir/$id.md"
+    [[ "$id" == "$slug-"[0-9][0-9] ]] || { printf -- '- %s : lot d%sun autre chantier (nom court attendu : %s)\n' "$id" "'" "$slug"; return 4; }
+    title="$(feature_frontmatter_scalar "$f" title)"; outcome="$(feature_frontmatter_scalar "$f" outcome 2>/dev/null)"
+    pr="$(feature_frontmatter_scalar "$f" pr 2>/dev/null)"; rounds="$(feature_frontmatter_scalar "$f" rounds)"
+    printf '%s\n' "$id$sep${fields[1]}$sep$title$sep${fields[4]}$sep$outcome$sep$pr$sep$rounds$sep${fields[5]:-}$sep${fields[6]:-}$sep${fields[7]:-}$sep${fields[8]:-}$sep$f" >> "$out/meta"
+  done < <(printf '%s' "$BATCH_TSV")
+  # Date de fin : dernier commit qui touche un fichier de lot (stable d'un appel à l'autre) ;
+  # hors de git, l'heure courante.
+  when="$(git -C "$dir" log -1 --date=format:'%d/%m/%Y à %H h %M' --format=%cd -- . ':(exclude)report.md' 2>/dev/null || true)"
+  [[ -n "$when" ]] || when="$(date '+%d/%m/%Y à %H h %M')"
+  [[ -n "$(project_config_scalar delivery pr_update_cmd "" "$repo_root")" ]] && has_update=1
+  : > "$out/actions"; : > "$out/prs"
+  awk -v labels="$REPORT_LABELS" -v out_report="$out/report.md" -v out_actions="$out/actions" -v out_prs="$out/prs" \
+    -v q="'" -v slug="$slug" -v rel="$REPORT_REL" -v tracking="aic/batch-$REPORT_ID" -v when="$when" -v has_update="$has_update" \
+    "$AWK_REPORT" "$out/meta" || return 4
+  report_pr_body "$out" > "$out/pr-body.md"
+  x="$(wc -c < "$out/pr-body.md" | tr -d '[:space:]')"
+  [[ "$x" -le "$REPORT_PR_BODY_MAX" ]] || { printf -- '- description de la PR de suivi trop longue (%s octets)\n' "$x"; return 4; }
+  return 0
+}
+
+# report_pr_body <sortie> — description de la PR de suivi : « ce que vous avez à faire » et les
+# adresses des PR de code, sous REPORT_PR_BODY_MAX octets (la limite d'Azure DevOps, 4 000
+# caractères, la plus courte des hébergeurs connus ; un caractère compte au moins un octet). Au-delà,
+# les adresses puis les dernières actions sont remplacées par un renvoi vers le compte rendu, sans
+# jamais couper une ligne.
+report_pr_body() {
+  local out="$1" head acts="" prs note line n=0 total kept=0 more
+  head="Compte rendu complet : fichier \`$REPORT_REL/report.md\` de cette branche. Il détaille chaque décision et chaque lot."
+  total="$(grep -c . "$out/actions" || true)"
+  while IFS= read -r line; do n=$((n + 1)); acts="$acts$n. $line"$'\n'; done < "$out/actions"
+  prs="$(cat "$out/prs")"
+  [[ -n "$prs" ]] && prs=$'\n**Adresses des PR de code**\n\n'"$prs"$'\n'
+  compose() { printf '%s\n\n**Ce que vous avez à faire, dans cet ordre**\n\n%s%s' "$head" "$1" "$2"; }
+  # Taille mesurée sur la sortie exacte (wc -c : octets, quelle que soit la locale).
+  fits() { [[ "$(compose "$1" "$2" | wc -c | tr -d '[:space:]')" -le "$REPORT_PR_BODY_MAX" ]]; }
+  if fits "$acts" "$prs"; then compose "$acts" "$prs"; return 0; fi
+  prs=$'\nAdresses des PR de code : voir le compte rendu, section « Lot par lot ».\n'
+  if fits "$acts" "$prs"; then compose "$acts" "$prs"; return 0; fi
+  acts=""; n=0
+  while IFS= read -r line; do
+    n=$((n + 1)); more=$((total - n))
+    note="… et $more autre(s) action(s), dans le compte rendu."
+    fits "$acts$n. $line"$'\n'"$note"$'\n' "$prs" || break
+    acts="$acts$n. $line"$'\n'; kept=$n
+  done < "$out/actions"
+  if [[ "$kept" -eq 0 ]]; then note="Les actions sont trop longues pour cette description : lire le compte rendu."
+  else note="… et $((total - kept)) autre(s) action(s), dans le compte rendu."; fi
+  compose "$acts$note"$'\n' "$prs"
+}
+
+cmd_report() {
+  local dir="" body=0 arg out rc=0
+  for arg in "$@"; do
+    case "$arg" in
+      --pr-body) body=1 ;;
+      -*) die_usage "report : option inconnue « $arg »" ;;
+      *) [[ -z "$dir" ]] || die_usage "report attend un seul dossier de chantier"; dir="$arg" ;;
+    esac
+  done
+  [[ -n "$dir" ]] || die_usage "report attend un dossier de chantier"
+  lot6_common report || return 3
+  out="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-report.XXXXXX")" || { echo "REPORT: REFUS — dossier temporaire impossible à créer"; return 4; }
+  CLEAN_WORK="$out"
+  report_build "$dir" "$out" > "$out/refus" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then cat "$out/refus"; echo "REPORT: REFUS — compte rendu impossible à assembler ; rien n'est écrit"; return 4; fi
+  if [[ "$body" -eq 1 ]]; then cat "$out/pr-body.md"; else cat "$out/report.md"; fi
+  return 0
+}
+
+cmd_finish() {
+  [[ $# -eq 1 ]] || die_usage "finish attend un dossier de chantier"
+  local dir="$1" out rc=0 top tracking rel pr_cmd pr_rc=0 pr_state remote local_ref unpushed scope_msg
+  local mode_path blob committed=0 wt=""
+  lot6_common finish || return 3
+  out="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-report.XXXXXX")" || { echo "FINISH: REFUS — dossier temporaire impossible à créer ; rien n'est écrit"; return 4; }
+  CLEAN_WORK="$out"
+  report_build "$dir" "$out" > "$out/refus" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then cat "$out/refus"; echo "FINISH: REFUS — compte rendu impossible à assembler ; rien n'est écrit"; return 4; fi
+  # Chemin physique : git rend la racine sans lien symbolique (/private/var sous macOS).
+  dir="$(cd "$dir" && pwd -P)"; tracking="aic/batch-$REPORT_ID"
+  # Le compte rendu décrit l'état poussé : la copie de travail du coordinateur est sur la branche de
+  # suivi, propre, sans commit non poussé, et ses fichiers de lot sont ceux de la branche distante.
+  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || { echo "FINISH: REFUS — $dir n'est pas dans un dépôt git ; rien n'est écrit"; return 4; }
+  rel="${dir#"$top"/}"
+  [[ "$rel" == "$REPORT_REL" ]] || { echo "FINISH: REFUS — dossier attendu à $REPORT_REL dans sa copie de travail (trouvé : $rel) ; rien n'est écrit"; return 4; }
+  [[ "$(git -C "$top" symbolic-ref -q --short HEAD 2>/dev/null)" == "$tracking" ]] \
+    || { echo "FINISH: REFUS — la copie de travail $top n'est pas sur la branche de suivi $tracking ; rien n'est écrit"; return 4; }
+  [[ -z "$(git -C "$top" status --porcelain --untracked-files=all 2>/dev/null)" ]] \
+    || { echo "FINISH: REFUS — la copie de travail de la branche de suivi a des changements non commités ; rien n'est écrit"; return 4; }
+  local_ref="$(git -C "$top" rev-parse --verify -q "refs/remotes/origin/$tracking^{commit}")" \
+    || { echo "FINISH: REFUS — branche de suivi origin/$tracking inconnue (git fetch ?) ; rien n'est écrit"; return 4; }
+  unpushed="$(git -C "$top" rev-list "refs/remotes/origin/$tracking..HEAD" 2>/dev/null)" \
+    || { echo "FINISH: REFUS — contrôle impossible : git rev-list en échec sur les commits non poussés ; rien n'est écrit"; return 4; }
+  [[ -z "$unpushed" ]] \
+    || { echo "FINISH: REFUS — commit non poussé $(printf '%s' "$unpushed" | head -1 | cut -c1-12) sur la branche de suivi : seul l'état poussé est publié, pousser ou retirer ce commit d'abord ; rien n'est écrit ni poussé"; return 4; }
+  git -C "$top" diff --quiet "refs/remotes/origin/$tracking" HEAD -- "$rel" ":(exclude)$rel/report.md" \
+    || { echo "FINISH: REFUS — fichiers de lot différents de la branche poussée origin/$tracking : pousser l'état du chantier d'abord ; rien n'est écrit"; return 4; }
+  # Tête distante lue sur le serveur : elle doit être celle que le compte rendu décrit.
+  remote="$(git -C "$top" ls-remote origin "refs/heads/$tracking" 2>/dev/null | awk '{ print $1; exit }')"
+  [[ -n "$remote" ]] || { echo "FINISH: REFUS — tête distante de $tracking illisible (git ls-remote) ; rien n'est écrit"; return 4; }
+  [[ "$remote" == "$local_ref" ]] \
+    || { echo "FINISH: REFUS — la branche de suivi distante a avancé depuis le dernier fetch : récupérer son état (git fetch), puis relancer ; rien n'est écrit"; return 4; }
+
+  # Contenu de la PR de suivi : depuis sa branche d'intégration, la branche distante ne touche que le
+  # dossier du chantier. La référence de comparaison vient de coverage.md, un fichier du dossier : elle
+  # doit être une branche d'intégration distante (jamais une branche du chantier), égale à celle que
+  # la planification a écrite (premier commit qui ajoute coverage.md). Chaque commande git est
+  # contrôlée ; l'appartenance au dossier est un préfixe exact ; renommages non détectés (le chemin
+  # d'origine compte). Ce contrôle porte sur ce que la PR contient déjà ; ce que finish envoie, lui,
+  # ne peut être que le compte rendu (commit construit ci-dessous).
+  finish_scope() {
+    local files f plan_commit plan_base
+    [[ "$BATCH_BASE" == origin/* && "$BATCH_BASE" != origin/aic/* ]] \
+      || { printf 'branche d%sintégration %s refusée comme référence (origin/<branche> hors aic/ attendu)' "'" "$BATCH_BASE"; return 1; }
+    plan_commit="$(git -C "$top" log --format=%H --diff-filter=A "$remote" -- "$rel/coverage.md" 2>/dev/null)" \
+      || { printf 'contrôle du périmètre impossible : git log en échec sur %s/coverage.md' "$rel"; return 1; }
+    plan_commit="$(printf '%s\n' "$plan_commit" | sed '/^$/d' | tail -1)"
+    [[ -n "$plan_commit" ]] || { printf 'contrôle du périmètre impossible : aucun commit de planification pour %s/coverage.md' "$rel"; return 1; }
+    plan_base="$(git -C "$top" show "$plan_commit:$rel/coverage.md" 2>/dev/null | sed -n 's/^Base : `\([^`]*\)`.*/\1/p' | head -1)"
+    [[ "$plan_base" == "$BATCH_BASE" ]] \
+      || { printf 'ligne « Base » de coverage.md modifiée depuis la planification (%s, écrite : %s)' "$BATCH_BASE" "${plan_base:-illisible}"; return 1; }
+    git -C "$top" rev-parse --verify -q "$BATCH_BASE^{commit}" >/dev/null || { printf 'branche d%sintégration %s inconnue (git fetch ?)' "'" "$BATCH_BASE"; return 1; }
+    files="$(git -C "$top" diff --no-renames --name-only "$BATCH_BASE...$remote" 2>/dev/null)" \
+      || { printf 'contrôle du périmètre impossible : git diff en échec entre %s et la branche de suivi (aucun ancêtre commun ?)' "$BATCH_BASE"; return 1; }
+    while IFS= read -r f; do
+      [[ -z "$f" || "$f" == "$rel/"* ]] && continue
+      printf 'branche de suivi qui touche %s, hors du dossier %s' "$f" "$rel"; return 1
+    done <<< "$files"
+    return 0
+  }
+  scope_msg="$(finish_scope)" || { echo "FINISH: REFUS — $scope_msg ; rien n'est écrit ni poussé"; return 4; }
+  # Un report.md existant doit être un fichier ordinaire (ni lien symbolique, ni sous-module).
+  mode_path="$(git -C "$top" ls-tree "$remote" -- "$rel/report.md" 2>/dev/null)" \
+    || { echo "FINISH: REFUS — contrôle impossible : git ls-tree en échec sur $rel/report.md ; rien n'est écrit"; return 4; }
+  [[ -z "$mode_path" || "$mode_path" == "100644 blob "* ]] \
+    || { echo "FINISH: REFUS — $rel/report.md de la branche de suivi n'est pas un fichier ordinaire (mode ${mode_path%% *}) ; rien n'est écrit ni poussé"; return 4; }
+
+  blocked_finish() {
+    # Blocage : rien n'est nettoyé ; dossier temporaire, dossier de travail et commit préparé restent.
+    local kept="$out" wt_head
+    CLEAN_WORK="" CLEAN_WT=""
+    if [[ -n "${wt:-}" && -d "${wt:-}" ]]; then
+      wt_head="$(git -C "$wt" rev-parse -q --verify HEAD 2>/dev/null || true)"
+      kept="$out, dont le dossier de travail $wt (HEAD ${wt_head:-illisible})"
+    fi
+    printf "\nBlocage : %s.\nÉtat laissé : %s.\nConservés pour la reprise : %s. Relancer « aic.sh dev finish » une fois la cause levée.\nRien n'est fusionné ; aucune suppression n'est faite.\n" "$1" "$2" "$kept"
+    exit 5
+  }
+  # Commit construit par finish lui-même, jamais un historique local : dossier de travail temporaire
+  # détaché sur la tête distante de la branche de suivi, où seul report.md est écrit puis commité par
+  # un vrai commit (hooks pre-commit et commit-msg compris). Contrôlé (parent = tête distante, seul
+  # report.md change), puis poussé sans forcer. La copie de travail du coordinateur n'est jamais écrite.
+  blob="$(git -C "$top" hash-object -- "$out/report.md" 2>/dev/null)" || blocked_finish "git hash-object en échec sur le compte rendu" "rien d'écrit sur la branche de suivi"
+  if [[ "$mode_path" != "100644 blob $blob"* ]]; then
+    local comp="" part head_parent changed hooks_dir
+    local -a parts=()
+    # Chaque dossier du chemin est un vrai dossier dans l'arbre distant : l'écriture ne suit aucun lien.
+    # Découpage sur « / » seulement : un nom avec espace ou caractère générique reste entier.
+    IFS=/ read -r -a parts <<< "$rel"
+    for part in "${parts[@]}"; do
+      comp="${comp:+$comp/}$part"
+      [[ "$(git -C "$top" ls-tree "$remote" -- "$comp" 2>/dev/null | cut -d' ' -f1)" == "040000" ]] \
+        || { echo "FINISH: REFUS — $comp n'est pas un dossier ordinaire sur la branche de suivi ; rien n'est écrit ni poussé"; return 4; }
+    done
+    # Hooks : ceux qui sont actifs dans la copie de travail du coordinateur, par un chemin absolu ;
+    # un core.hooksPath relatif (dossier local, éventuellement ignoré) serait sinon cherché dans le
+    # dossier temporaire, où il n'existe pas, et le contrôle disparaîtrait.
+    hooks_dir="$(cd "$top" && git rev-parse --git-path hooks 2>/dev/null)" \
+      || { echo "FINISH: REFUS — dossier des hooks illisible (git rev-parse --git-path hooks) ; rien n'est écrit ni poussé"; return 4; }
+    [[ "$hooks_dir" == /* ]] || hooks_dir="$top/$hooks_dir"
+    wt="$out/wt"
+    # Toute commande git du dossier temporaire passe par gwt : le dossier des hooks du coordinateur
+    # vaut pour chacune (commit, contrôles, push), aucune ne peut le perdre.
+    gwt() { git -C "$wt" -c core.hooksPath="$hooks_dir" "$@"; }
+    CLEAN_WT="$wt"
+    git -C "$top" -c core.hooksPath="$hooks_dir" worktree add --quiet --detach "$wt" "$remote" >/dev/null 2>"$out/wt.err" \
+      || blocked_finish "dossier de travail temporaire impossible à créer ($(tail -1 "$out/wt.err"))" "rien d'écrit sur la branche de suivi"
+    [[ ! -L "$wt/$rel/report.md" ]] && { [[ ! -e "$wt/$rel/report.md" ]] || [[ -f "$wt/$rel/report.md" ]]; } \
+      || blocked_finish "$rel/report.md n'est pas un fichier ordinaire dans le dossier temporaire" "rien d'écrit sur la branche de suivi"
+    cp "$out/report.md" "$wt/$rel/report.md" || blocked_finish "écriture du compte rendu en échec" "rien d'écrit sur la branche de suivi"
+    gwt add -- "$rel/report.md" >/dev/null 2>&1 || blocked_finish "git add du compte rendu en échec" "rien d'écrit sur la branche de suivi"
+    gwt commit -q -m "docs(batch): compte rendu du chantier $REPORT_ID" >/dev/null 2>"$out/commit.err" \
+      || blocked_finish "commit du compte rendu refusé ($(tail -1 "$out/commit.err"))" "rien d'envoyé ; branche de suivi distante inchangée"
+    head_parent="$(gwt rev-parse -q --verify "HEAD^" 2>/dev/null)"
+    changed="$(gwt diff-tree --no-renames --no-commit-id --name-only -r "$remote" HEAD 2>/dev/null)" \
+      || blocked_finish "contrôle du commit impossible (git diff-tree en échec)" "rien d'envoyé"
+    [[ "$head_parent" == "$remote" && "$changed" == "$rel/report.md" ]] \
+      || blocked_finish "le commit construit ne part pas de la tête distante ou touche autre chose que $rel/report.md" "rien d'envoyé"
+    gwt push -q origin "HEAD:refs/heads/$tracking" >/dev/null 2>"$out/push.err" \
+      || blocked_finish "push de $tracking refusé ($(tail -1 "$out/push.err"))" "compte rendu non envoyé ; branche de suivi distante inchangée"
+    committed=1
+  fi
+
+  pr_cmd="$(project_config_scalar delivery pr_update_cmd "" "$repo_root")"
+  if [[ -z "$pr_cmd" ]]; then
+    pr_state="not-updated"
+  else
+    (cd "$top" && AIC_PR_READY=1 AIC_PR_BRANCH="$tracking" AIC_PR_BASE="${BATCH_BASE#origin/}" AIC_PR_TITLE="Chantier $REPORT_ID — suivi" \
+      AIC_PR_BODY_FILE="$out/pr-body.md" bash -c "$pr_cmd") >"$out/pr.out" 2>"$out/pr.err" || pr_rc=$?
+    [[ "$pr_rc" -eq 0 ]] || blocked_finish "mise à jour de la PR de suivi en échec (code $pr_rc : $(tail -1 "$out/pr.err"))" \
+      "compte rendu poussé sur $tracking, PR de suivi toujours en brouillon ; description prête dans $out/pr-body.md"
+    pr_state="ready"
+  fi
+  cat <<EOF
+
+Chantier terminé : $REPORT_ID
+- compte rendu : $rel/report.md ($([[ "$committed" -eq 1 ]] && echo "commit construit sur la tête distante et poussé ; la branche locale se met à jour par git pull --ff-only" || echo "inchangé, déjà sur la branche poussée"))
+- PR de suivi : $([[ "$pr_state" == ready ]] && echo "description mise à jour, sortie du brouillon" || echo "inchangée, delivery.pr_update_cmd absente : l'action est inscrite dans le compte rendu")
+FINISH: done id=$REPORT_ID report=$rel/report.md pr=$pr_state
+EOF
+  return 0
+}
+
 sub="${1:-}"
 [[ $# -gt 0 ]] && shift
 case "$sub" in
@@ -1140,6 +1612,8 @@ case "$sub" in
   base)       cmd_base "$@" ;;
   complement) cmd_complement "$@" ;;
   relaunch)   cmd_relaunch "$@" ;;
+  report)     cmd_report "$@" ;;
+  finish)     cmd_finish "$@" ;;
   -h|--help|help) usage ;;
   *) die_usage "sous-commande « $sub » inconnue" ;;
 esac

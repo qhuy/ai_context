@@ -671,6 +671,18 @@ kept="$(git -C "$proj" worktree list --porcelain | awk -v b="branch refs/heads/a
 check "commit refusé : fichiers préparés conservés" "1" "$(ls "$kept/.docs/batches/$today-export-hook/" 2>/dev/null | grep -c 'export-hook-01.md' || true)"
 check "commit refusé : rien de poussé" "0" "$(git -C "$origin" for-each-ref "refs/heads/aic/batch-$today-export-hook" | grep -c . || true)"
 check "commit refusé : aucune PR" "" "$(cat "$FAKE_PR_LOG")"
+# Hooks déclarés par un chemin relatif, dans un dossier local ignoré : ils s'appliquent aussi dans le
+# dossier de travail temporaire de la planification (lot 7, même famille que dev finish).
+mkdir -p "$proj/.git/info" "$proj/.hooks-local"; printf '.hooks-local/\n' >> "$proj/.git/info/exclude"
+printf '#!/bin/bash\necho "refus simulé du hook local" >&2\nexit 1\n' > "$proj/.hooks-local/pre-commit"; chmod +x "$proj/.hooks-local/pre-commit"
+git -C "$proj" config core.hooksPath .hooks-local
+: > "$FAKE_PR_LOG"
+rc=0; out="$(dev_on plan export-hookrel "$PLAN_OK")" || rc=$?
+git -C "$proj" config core.hooksPath .githooks; rm -rf "$proj/.hooks-local"
+check "hook local relatif : code 5" "5" "$rc"
+contains "hook local relatif : blocage nommé" "Blocage : commit refusé (refus simulé du hook local)" "$out"
+check "hook local relatif : rien de poussé" "0" "$(git -C "$origin" for-each-ref "refs/heads/aic/batch-$today-export-hookrel" | grep -c . || true)"
+check "hook local relatif : aucune PR" "" "$(cat "$FAKE_PR_LOG")"
 mkdir -p "$tmp/avec espaces"
 rc=0; out="$( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/avec espaces" bash .ai/scripts/aic.sh dev plan export-espaces "$PLAN_OK" 2>&1 )" || rc=$?
 check "dossier temporaire avec espaces : code 0" "0" "$rc"

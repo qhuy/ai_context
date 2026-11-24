@@ -1932,7 +1932,7 @@ _dev_unattended_label() {
   if [[ -z "${AI_CONTEXT_DEV_UNATTENDED+x}" ]]; then
     printf 'éteinte (variable absente, défaut)'
   elif [[ "$AI_CONTEXT_DEV_UNATTENDED" == "1" ]]; then
-    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti » ; les cas D, le go et les passages de relais suivent le classement des situations d'arrêt (dev-chantier.md : choix inscrit, lot complémentaire, relance, ou blocage)"
+    printf "allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ; arrêts levés : la planification d'un chantier (aic.sh dev plan) crée sa branche de suivi et sa PR en brouillon sans accord ; la ronde unique de correction devient une boucle sans plafond (aic.sh dev round), et un lot qui ne progresse plus part en PR en brouillon « non abouti » ; les cas D, le go et les passages de relais suivent le classement des situations d'arrêt (dev-chantier.md : choix inscrit, lot complémentaire, relance, ou blocage) ; en fin de chantier, aic.sh dev finish dépose le compte rendu sur la branche de suivi et sort sa PR du brouillon"
   else
     printf "éteinte (valeur « %s » ignorée : seule la valeur 1 allume l'option)" "$AI_CONTEXT_DEV_UNATTENDED"
   fi

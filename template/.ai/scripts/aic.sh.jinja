@@ -71,6 +71,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                correction sans plafond ; sortie deliver, continue, blocked ou not-converged
                'dev base|complement|relaunch <fichier-de-lot>' : branche de départ d'un lot, lot
                complémentaire, relance d'un lot bloqué ou en attente ; lecture seule
+               'dev report|finish <dossier-du-chantier>' : compte rendu de chantier ; finish le
+               dépose sur la branche de suivi et sort la PR de suivi du brouillon
   status       état actionnable : features, delta, hooks, checks, prochaine action
   diagnose ["symptôme"]
                diagnostic court du goulot probable et prochaine action
@@ -1436,7 +1438,7 @@ EOF
   dev)
     case "${1:-}" in
       launch) shift; run_dev_launch "$@" ;;
-      plan|check-plan|elements|check-lot|scopes|round|base|complement|relaunch) exec bash "$script_dir/dev-batch.sh" "$@" ;;
+      plan|check-plan|elements|check-lot|scopes|round|base|complement|relaunch|report|finish) exec bash "$script_dir/dev-batch.sh" "$@" ;;
       *) run_dev "$@" ;;
     esac ;;
   status)     run_status "$@" ;;

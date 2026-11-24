@@ -41,7 +41,7 @@ Un périmètre est **annoncé** par la fiche quand il est son `scope` ou figure 
 
 ## Décision prise sans humain
 
-Chaque choix est inscrit dans le corps du fichier de lot, section `## Décisions`, en six lignes : question, choix, raison, option écartée, coût d'un refus, où le voir (fichier, commit ou PR). Un lot livré avec au moins une décision porte `outcome: decisions-to-validate`, sinon `to-review`. Une migration, un changement de sécurité ou d'accès prévus par la fiche sont inscrits en tête de la section.
+Chaque choix est inscrit dans le corps du fichier de lot, section `## Décisions`, en six lignes : question, choix, raison, option écartée, coût d'un refus, où le voir (fichier, commit ou PR). Une puce par ligne, dans cet ordre et avec ces intitulés, que reprend le compte rendu : `- La question :`, `- Le choix retenu :`, `- Pourquoi :`, `- L'option écartée :`, `- Si vous refusez :`, `- Où le voir :`. Un lot livré avec au moins une décision porte `outcome: decisions-to-validate`, sinon `to-review`. Une migration, un changement de sécurité ou d'accès prévus par la fiche sont inscrits en tête de la section ; une migration écrite et non exécutée est aussi inscrite dans `## Après la fusion`.
 
 ## Espace du lot
 
@@ -55,7 +55,7 @@ L'espace du lot est son dossier de travail, sa branche tant qu'elle n'est pas po
 
 Sur un besoin indispensable dans un autre périmètre, `bash .ai/scripts/aic.sh dev complement <fichier-de-lot> --scope=<périmètre>` décide, sans rien écrire :
 
-- `COMPLEMENT: add id=<lot> …` : le coordinateur crée ce fichier de lot (état `planned`, même fiche, les `depends_on` indiqués, `requested_by:` le lot demandeur), ajoute son identifiant aux `depends_on` du demandeur, et passe le demandeur à `waiting` avec `host` (son poste) et `worktree` (son dossier de travail). Rien n'est poussé.
+- `COMPLEMENT: add id=<lot> …` : le coordinateur crée ce fichier de lot (état `planned`, même fiche, les `depends_on` indiqués, `requested_by:` le lot demandeur, le besoin dans une section `## Besoin`), ajoute son identifiant aux `depends_on` du demandeur, et passe le demandeur à `waiting` avec `host` (son poste) et `worktree` (son dossier de travail). Rien n'est poussé.
 - `COMPLEMENT: blocked reason=périmètre-non-annoncé` ou `reason=second-besoin` : blocage du demandeur.
 
 Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demandé, aucun plafond global : un lot complémentaire peut lui-même en demander un. Contrôler chaque fichier écrit par `bash .ai/scripts/aic.sh dev check-lot <fichier>`.
@@ -92,4 +92,30 @@ Le coordinateur inscrit l'état dans le fichier de lot, puis le contrôle par `a
 | `blocked` | `not-delivered` | absente | présentes |
 | `not-started` | `not-delivered` | absente | absentes |
 
-Le corps d'un lot non livré donne la raison, ce qui est conservé et la marche à suivre pour relancer. Une ouverture de PR qui échoue après le push est un blocage : la branche poussée, hors de l'espace du lot, n'est jamais supprimée et est nommée dans le corps du fichier de lot.
+Une ouverture de PR qui échoue après le push est un blocage : la branche poussée, hors de l'espace du lot, n'est jamais supprimée et est nommée dans le corps du fichier de lot.
+
+## Corps d'un fichier de lot
+
+Le compte rendu de chantier lit ces sections `##`, écrites en phrases pour l'opérateur ; une puce par élément :
+
+| Section | Contenu | Requise pour |
+|---|---|---|
+| `## Fait` | Ce que le lot a fait | `delivered` |
+| `## Vérifié`, `## Non vérifié` | Ce qui a été vérifié, ce qui ne l'a pas été | `delivered`, `not-converged` |
+| `## Décisions` | Les décisions prises sans humain, six lignes chacune | `outcome: decisions-to-validate` |
+| `## À vérifier avant fusion` | Réserves « À vérifier avant merge », fiches co-propriétaires « à confirmer », case cochée du registre des risques | Si l'une existe |
+| `## Après la fusion` | Ce que l'opérateur fait après la fusion, dont une migration écrite et non exécutée | Si l'une existe |
+| `## Signalements` | Besoin dans un autre périmètre, dont le lot s'est passé | Si l'un existe |
+| `## Besoin` | Le besoin auquel répond un lot complémentaire | Lot avec `requested_by` |
+| `## Raison`, `## Conservé`, `## Pour relancer` | Pourquoi le lot n'est pas livré, ce qui est gardé, comment le relancer | `not-converged`, `blocked`, `not-started` |
+
+`## Rondes` est écrite par `aic.sh dev round` ; elle reste dans le fichier de lot.
+
+## Fin du chantier
+
+Quand plus aucun lot n'est `planned`, `running` ou `waiting`, et que l'état de chaque lot est commité et poussé sur la branche de suivi :
+
+1. `bash .ai/scripts/aic.sh dev report <dossier-du-chantier>` montre le compte rendu sans rien écrire (`--pr-body` : la description de la PR de suivi). Code 4 : section requise absente, décision incomplète ou chantier non terminé ; corriger le fichier de lot nommé, le pousser, recommencer.
+2. `bash .ai/scripts/aic.sh dev finish <dossier-du-chantier>`, depuis la copie de travail de la branche de suivi, propre et sans commit non poussé : construit lui-même un commit dont le parent est la tête distante de la branche de suivi et où seul `report.md` change, dans un dossier de travail temporaire et avec les hooks git du projet, le pousse sans forcer (la copie de travail n'est pas écrite ; `git pull --ff-only` la met à jour), puis appelle `delivery.pr_update_cmd` (description de la PR de suivi, sous 4 000 octets, et sortie du brouillon). Sans cette clé, l'action est inscrite en tête du compte rendu. Code 5 : blocage nommé, l'état laissé est décrit ; relancer la commande une fois la cause levée.
+
+Le compte rendu suit le contrat de la fiche : actions de l'opérateur d'abord et numérotées ; trois états de lot (« livré, à relire », « livré avec des décisions à valider », « non livré, à reprendre ») ; décisions en six lignes ; vérifié et non vérifié pour chaque lot ; langage du contrat de restitution ; lot ajouté signalé avec le lot demandeur et son besoin. La fusion reste à l'opérateur.

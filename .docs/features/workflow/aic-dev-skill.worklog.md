@@ -443,3 +443,9 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-11-24 — Surface traversée seulement : une entrée CHANGELOG pour la règle de mise en forme du contrat de restitution, portée par [workflow/agent-behavior](agent-behavior.md). Cette fiche n'évolue pas.
 
 - 2026-11-24 — surface traversée : release v1.19.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-24 — option de chantier autonome : compte rendu de chantier (surface traversée)
+
+- CHANGELOG et `docs/variables.md` (nouvelle clé facultative `delivery.pr_update_cmd`, appelée seulement par
+  `aic.sh dev finish` en fin de chantier autonome) mis à jour. La procédure `dev.md` et son annexe ne changent pas.
+  Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.

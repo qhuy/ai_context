@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Option de chantier autonome : compte rendu de chantier** (`workflow/aic-dev-chantier-autonome`, lot 7).
+  `bash .ai/scripts/aic.sh dev report <dossier-du-chantier>` assemble, sans rien écrire, le compte rendu à partir
+  des fichiers de lot : actions de l'opérateur d'abord et numérotées (décisions à valider, vérifications avant
+  fusion, ordre de relecture des PR, migrations après fusion, lots à débloquer), trois états de lot, décisions en
+  six lignes, vérifié et non vérifié pour chaque lot, lot ajouté signalé avec son demandeur. `aic.sh dev finish`
+  le dépose (`report.md`) sur la branche de suivi par un commit qu'il construit sur la tête distante, où seul ce fichier change, puis
+  met à jour la description de la PR de suivi (actions et adresses des PR, au plus 4 000 octets) et la sort du
+  brouillon par la nouvelle clé facultative `delivery.pr_update_cmd`. Le corps d'un fichier de lot a désormais des
+  sections fixées (`dev-chantier.md`, « Corps d'un fichier de lot »). Option éteinte, rien ne change.
+
 ## [1.19.0] — 2026-11-24
 
 > **MINOR.** Les rappels par message sont dédupliqués par défaut (Claude et Codex), la fin de tâche est allégée

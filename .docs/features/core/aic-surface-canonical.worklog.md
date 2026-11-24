@@ -586,3 +586,10 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 6) ; cette fiche n'évolue pas.
 
 - 2026-11-24 — surface traversée : release v1.19.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-24 — `aic.sh dev report|finish` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : `dev report` et `dev finish` renvoient vers `dev-batch.sh` (compte rendu
+  d'un chantier autonome) ; deux lignes d'aide sous `dev`. Aucune route ajoutée ni retirée. `README_AI_CONTEXT.md`
+  et son gabarit citent `dev finish`. Référence :
+  [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.
