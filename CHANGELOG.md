@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.20.0] — 2026-11-25
+
+> **MINOR.** L'option de chantier autonome d'`aic-dev` est complète : compte rendu de chantier assemblé et déposé
+> sur la branche de suivi, recette rejouée sur un dépôt d'essai, et un geste précis (lien, commande ou phrase à
+> écrire à l'agent) pour chaque action laissée à l'opérateur. L'option reste éteinte par défaut. Aucune action
+> requise ; `copier update` suffit.
+
 ### Nouveau
 
 - **Option de chantier autonome : compte rendu de chantier** (`workflow/aic-dev-chantier-autonome`, lot 7).
@@ -25,6 +32,11 @@
   relance d'un lot bloqué, lien de la PR de suivi en tête ; les mots du chantier sont expliqués en fin de compte
   rendu. `aic.sh dev plan` inscrit l'adresse de la PR de suivi dans chaque fichier de lot (clé `tracking_pr`).
   `dev-chantier.md` décrit la relance demandée par l'opérateur. Option éteinte, rien ne change.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier, `copier update` suffit. L'option de chantier autonome
+  reste éteinte (`AI_CONTEXT_DEV_UNATTENDED=1` l'allume) ; la clé `delivery.pr_update_cmd` est facultative.
 
 ## [1.19.0] — 2026-11-24
 

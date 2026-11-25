@@ -4,6 +4,16 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.19.0 → v1.20.0 — chantier autonome complet
+
+Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer).
+L'option de chantier autonome d'`aic-dev` reste éteinte par défaut. Allumée (`AI_CONTEXT_DEV_UNATTENDED=1`), elle
+gagne `aic.sh dev report`, `dev finish` et `dev relaunch` : le compte rendu de chantier donne à l'opérateur un geste
+précis par action. La clé `delivery.pr_update_cmd` est facultative : sans elle, `dev finish` ne met pas à jour la
+description de la PR de suivi.
+
+---
+
 ## v1.18.0 → v1.19.0 — rappel dédupliqué par défaut, fin de tâche allégée, chantier autonome
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer). Après la
