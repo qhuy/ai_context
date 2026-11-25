@@ -963,3 +963,5 @@ caractères seulement).
 
 ### Commit suggéré
 docs(workflow): clore la fiche aic-dev-chantier-autonome
+
+- 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; la fiche, close, n'évolue pas.
