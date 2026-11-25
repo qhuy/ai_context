@@ -935,3 +935,31 @@ caractères seulement).
   `test-dev-batch.sh`, `test-aic-dev-workflow-contract.sh` verts ; suite complète 110 sur 110) ; P20 (espaces
   finaux de l'ancienne preuve `32ea78e9`, hors du delta) reste tel quel, comme aux lots 7 et 8. Preuve :
   `review/2026-11-24-7776e249.md`.
+
+## 2026-11-25 — DONE
+
+### Evidence
+- Critère de fin : confirmé par Huy le 2026-11-25, après lecture du nouveau compte rendu d'essai (fin de
+  `recette-lot8.md`) ; sa réponse, relayée par la session de coordination : « Oui, clore la fiche ».
+- Recette du lot 8 bis : compte rendu régénéré sans aucun appel externe sur le dépôt d'essai ; second lecteur
+  naïf (agent neuf) : « Je sais quoi faire sans rien deviner : oui », refus et relance retrouvés geste par geste ;
+  geste « compléter la fiche sur `main` » joué tel quel dans le dépôt d'essai, hooks compris.
+- Tests : `bash tests/run-unit-tests.sh` ✅ (110 passed), au commit `49527c2` puis rejoué pour cette clôture.
+- Revue du delta de clôture : `review/2026-11-25-ebebb12a.md` (claude, relecture en session, niveau trivial,
+  go) ; dernière revue du code : `review/2026-11-24-7776e249.md` (codex, go avec réserves).
+- Non-régression : `bash .ai/scripts/check-baseline-regression.sh --reuse` → ok (suite-verte).
+- Structure : `bash .ai/scripts/check-feature-docs.sh --strict workflow/aic-dev-chantier-autonome` ✅ (deux
+  phrases modèles de la règle 7 passées en code en ligne pour ne plus être lues comme des trous).
+
+### Résumé livré
+- Option `AI_CONTEXT_DEV_UNATTENDED=1`, désactivée par défaut : `aic-dev-plan` découpe un chantier cadré en lots,
+  `aic-dev` les développe tous jusqu'à des PR non fusionnées, sans accord humain après le cadrage.
+- Inventaire des arrêts humains du modèle, fichiers de lot sous `.docs/batches/`, branche et PR de suivi,
+  rondes de correction sans plafond avec sortie « non abouti », classement des situations d'arrêt.
+- Compte rendu de fin de chantier (`dev-batch.sh report`) : un geste précis par action (règle 7), refus d'une
+  décision et relance d'un lot copiables tels quels, lexique final.
+- Restent à l'arbitrage de Huy, hors de cette fiche : base d'une PR de lot parti de la branche d'un autre lot,
+  clé facultative `delivery.pr_update_cmd`.
+
+### Commit suggéré
+docs(workflow): clore la fiche aic-dev-chantier-autonome
