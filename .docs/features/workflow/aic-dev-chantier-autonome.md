@@ -16,7 +16,7 @@ keywords:
   - lot non abouti et PR en brouillon
   - classement des situations d'arrêt à la place des cas D
   - lot complémentaire et relance d'un lot bloqué
-status: active
+status: done
 type: workflow
 description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots, l'inventaire des arrêts humains en premier."
 depends_on:
@@ -101,11 +101,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "Lot 8 bis, gestes de l'opérateur (décision 7, règle 7 du compte rendu) livrés le 2026-11-24 après le refus du premier compte rendu d'essai par Huy ; lot 8, recette jouée le 2026-11-24 sur un dépôt d'essai rendu par Copier (procès-verbal recette-lot8.md) ; deux défauts bornés corrigés (écriture des états par le coordinateur, jointure des puces du compte rendu) ; critère de fin passé par un lecteur naïf (agent), en attente de la confirmation de Huy"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Huy relit le nouveau compte rendu d'essai (fin de recette-lot8.md) et confirme le critère de fin : il sait, geste par geste, quoi valider, relire et débloquer ; c'est la seule condition pour passer la fiche à done. Restent à arbitrer, s'il le souhaite : base d'une PR de lot parti de la branche d'un autre lot (dev.md:109), clé delivery.pr_update_cmd facultative. Avant toute suite, relire l'avancement de quality/allegement-regles-fin-de-tache et relancer rapprocher.py (commande en tête de l'inventaire)."
-  updated: 2026-11-24
+  resume_hint: "feature clôturée le 2026-11-25"
+  updated: 2026-11-25
 schema_version: 1
 ---
 
@@ -630,7 +630,7 @@ Règle 7 (décision 7 de cette fiche) : chaque action donne un geste précis, qu
 le lien ou la commande exacte, ce qu'il faut y faire, puis ce qui se passe ensuite. En particulier :
 
 - **Valider une décision** : approuver la PR du lot en la relisant. **La refuser** : poster sur la PR
-  le commentaire « Décision N refusée : <motif> » ; ne fusionner ni cette PR ni celles des lots qui en
+  le commentaire `Décision N refusée : <motif>` ; ne fusionner ni cette PR ni celles des lots qui en
   dépendent ; ouvrir une session d'agent à la racine du dépôt et lui écrire la phrase donnée, construite
   depuis le choix retenu, l'option écartée et la ligne « Si vous refusez », avec la branche du lot et
   celles des lots qui en dépendent.
@@ -640,7 +640,7 @@ le lien ou la commande exacte, ce qu'il faut y faire, puis ce qui se passe ensui
   branche d'intégration (section `## Fiche à compléter` du fichier de lot), avec les commandes git,
   sinon la cause à lever ; puis la commande qui ouvre la session avec l'option allumée
   (`AI_CONTEXT_DEV_UNATTENDED=1 claude`, ou `codex`), depuis le dossier du dépôt donné en clair, et la
-  phrase « Relance le lot <lot> du chantier <chantier> ». Un lot non abouti se reprend sur sa branche
+  phrase `Relance le lot <lot> du chantier <chantier>`. Un lot non abouti se reprend sur sa branche
   par une session ordinaire, puis sa PR sort du brouillon ou est fermée.
 - **PR de suivi** : son lien en tête du compte rendu (clé `tracking_pr`) ; elle se fusionne en dernier,
   quand chaque PR de lot est fusionnée ou fermée et chaque lot non livré relancé ou abandonné.
@@ -796,3 +796,6 @@ de chantier »).
 - 2026-11-24 : décision 7 (Huy), un geste précis par action du compte rendu ; gestes de refus et de
   relance retenus par la coordination, sans nouveau script ; clé `tracking_pr` ; relance demandée par
   l'opérateur dans `dev-chantier.md`. Fiche toujours active, en phase `review`.
+- 2026-11-25 : critère de fin confirmé par Huy après lecture du nouveau compte rendu d'essai (« Oui, clore
+  la fiche ») ; fiche close (`status: done`). Points laissés à son arbitrage, hors de cette fiche : base
+  d'une PR de lot parti de la branche d'un autre lot, clé facultative `delivery.pr_update_cmd`.
