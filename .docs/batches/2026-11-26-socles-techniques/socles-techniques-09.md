@@ -2,7 +2,8 @@
 id: socles-techniques-09
 scope: core
 title: "Lot 8 du cahier — socle back FastAPI"
-status: planned
+status: not-started
+outcome: not-delivered
 depends_on:
   - socles-techniques-08
 feature: core/starter-python-api
@@ -96,3 +97,18 @@ Lot 09 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-python-ap
 - `core/starter-python-api#validation-39` : QLT-3 : historique des commits du lot, test rouge avant chaque correction.
 - `core/starter-python-api#validation-40` : CTR-4 : exécution de la suite de conformité contre le back démarré par `make dev`.
 - `core/starter-python-api#validation-41` : `remove-example` : rendu neuf, `make remove-example`, puis `make check` sans variable ajoutée : la suite tourne en profil `core` et reste verte ; témoin : `CO
+
+## Raison
+
+- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
+- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), bloqué faute de `make` et de Docker sur ce poste ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
+- Outils propres à ce lot, à prévoir pour sa reprise : uv et Docker.
+
+## Conservé
+
+- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
+
+## Pour relancer
+
+- Livrer d'abord le lot 03 (voir son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
+- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-09.md`, puis suivre `.ai/workflows/dev-chantier.md`.

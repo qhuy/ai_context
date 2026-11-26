@@ -2,7 +2,8 @@
 id: socles-techniques-10
 scope: core
 title: "Lot 10 du cahier — socle Flutter"
-status: planned
+status: not-started
+outcome: not-delivered
 depends_on:
   - socles-techniques-09
 feature: core/starter-flutter-app
@@ -45,7 +46,7 @@ Lot 10 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-flutter-a
 - `core/starter-flutter-app#validation-1` : Pile (§ 7) : `make check` sur un rendu neuf `front_tech=flutter`, `starter_code=true`, avec les versions figées.
 - `core/starter-flutter-app#validation-2` : Contenu minimal (§ 7) : test de structure qui vérifie la présence de chaque brique listée.
 - `core/starter-flutter-app#validation-3` : ARC-1 : test de structure comparant le rendu à la liste « Structure des dossiers » du preset.
-- `core/starter-flutter-app#validation-4` : ARC-2 : contrôle d'imports Dart qui échoue en CI sur toute dépendance interdite entre features ; test témoin qui introduit une violation de frontière et v�
+- `core/starter-flutter-app#validation-4` : ARC-2 : contrôle d'imports Dart qui échoue en CI sur toute dépendance interdite entre features ; test témoin qui introduit une violation de frontière et v
 - `core/starter-flutter-app#validation-5` : ARC-3 : revue et contrôle statique sur le point d'entrée unique et l'absence de variable globale mutable.
 - `core/starter-flutter-app#validation-6` : ARC-4 : présence du module « notes » et de ses tests.
 - `core/starter-flutter-app#validation-7` : AUT-5 : tests unitaires du module de session (rafraîchissement unique, purge à la déconnexion, stockage dans le trousseau) et scénario de bout en bout contr
@@ -70,3 +71,18 @@ Lot 10 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-flutter-a
 - `core/starter-flutter-app#validation-26` : CTR-5 : scénario de bout en bout (connexion, création, liste, déconnexion) lancé contre le back Go et le fournisseur d'identité de développement, rejoué 
 - `core/starter-flutter-app#validation-27` : Front seul : rendu avec `back_tech=none` ; vérifier `apps/api/openapi.yaml` et `packages/api-client`, puis `make gen-client` et `make check` verts.
 - `core/starter-flutter-app#validation-28` : `make remove-example` : retire les écrans d'exemple (notes) s'ils sont présents et régénère le client depuis l'OpenAPI sans notes ; `make check` reste vert
+
+## Raison
+
+- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
+- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), bloqué faute de `make` et de Docker sur ce poste ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
+- Outils propres à ce lot, à prévoir pour sa reprise : Flutter et Docker.
+
+## Conservé
+
+- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
+
+## Pour relancer
+
+- Livrer d'abord le lot 03 (voir son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
+- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-10.md`, puis suivre `.ai/workflows/dev-chantier.md`.

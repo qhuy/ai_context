@@ -2,7 +2,8 @@
 id: socles-techniques-08
 scope: core
 title: "Lot 6 du cahier — socle React/Next"
-status: planned
+status: not-started
+outcome: not-delivered
 depends_on:
   - socles-techniques-07
 feature: core/starter-react-web
@@ -47,7 +48,7 @@ Lot 08 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-react-web
 - `core/starter-react-web#validation-4` : ARC-2 : contrôle d'imports TypeScript qui échoue en CI sur toute dépendance interdite entre features ; test témoin qui introduit une violation de frontière
 - `core/starter-react-web#validation-5` : ARC-3 : revue et contrôle statique sur le point d'entrée unique et l'absence de variable globale mutable.
 - `core/starter-react-web#validation-6` : ARC-4 : présence du module « notes » et de ses tests.
-- `core/starter-react-web#validation-7` : AUT-6 : test Playwright : le cookie de session n'est pas lisible par le script de la page, une requête modifiante sans jeton CSRF est refusée, connexion et d�
+- `core/starter-react-web#validation-7` : AUT-6 : test Playwright : le cookie de session n'est pas lisible par le script de la page, une requête modifiante sans jeton CSRF est refusée, connexion et d
 - `core/starter-react-web#validation-8` : SEC-5 : détection de secrets en CI sur le rendu ; témoin : un faux secret planté est détecté.
 - `core/starter-react-web#validation-9` : SEC-6 : `npm audit` rejoué en CI.
 - `core/starter-react-web#validation-10` : SEC-8 : test qui vérifie que chaque ligne de `docs/security-baseline.md` pointe vers un test existant ou porte la mention « à la charge du projet » ; relu p
@@ -68,3 +69,18 @@ Lot 08 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-react-web
 - `core/starter-react-web#validation-25` : CTR-5 : scénario de bout en bout (connexion, création, liste, déconnexion) lancé contre le back Go et le fournisseur d'identité de développement, rejoué 
 - `core/starter-react-web#validation-26` : Front seul : rendu avec `back_tech=none` ; vérifier `apps/api/openapi.yaml` et `packages/api-client`, puis `make gen-client` et `make check` verts.
 - `core/starter-react-web#validation-27` : `make remove-example` : retire les écrans d'exemple (notes) s'ils sont présents et régénère le client depuis l'OpenAPI sans notes ; `make check` reste vert
+
+## Raison
+
+- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
+- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), bloqué faute de `make` et de Docker sur ce poste ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
+- Outils propres à ce lot, à prévoir pour sa reprise : Node (présent) et le socle back du lot 3.
+
+## Conservé
+
+- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
+
+## Pour relancer
+
+- Livrer d'abord le lot 03 (voir son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
+- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-08.md`, puis suivre `.ai/workflows/dev-chantier.md`.

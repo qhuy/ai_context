@@ -2,7 +2,8 @@
 id: socles-techniques-11
 scope: core
 title: "Lot 11 du cahier — preuves, traçabilité et documentation"
-status: planned
+status: not-started
+outcome: not-delivered
 depends_on:
   - socles-techniques-10
 feature: core/starter-proof-and-docs
@@ -36,3 +37,18 @@ Lot 11 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-proof-and
 - `core/starter-proof-and-docs#validation-8` : DOC-5 : relecture de `MIGRATION.md`, `CHANGELOG.md` et des exemples ; rendu de chaque exemple modifié en essai.
 - `core/starter-proof-and-docs#validation-9` : DOC-6 : tests de mise à jour depuis la dernière version publiée, avec et sans `starter_code`, deux passes, aucun `.rej`.
 - `core/starter-proof-and-docs#validation-10` : § 14 : revue de complétude finale par Codex sur le cahier entier et la table de traçabilité (§ 11.3), bouclée jusqu'à « rien à ajouter ».
+
+## Raison
+
+- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
+- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), bloqué faute de `make` et de Docker sur ce poste ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
+- Outils propres à ce lot, à prévoir pour sa reprise : tous les outils des lots 3 à 10.
+
+## Conservé
+
+- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
+
+## Pour relancer
+
+- Livrer d'abord le lot 03 (voir son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
+- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-11.md`, puis suivre `.ai/workflows/dev-chantier.md`.
