@@ -14,7 +14,7 @@ updated_at: "2026-11-25"
 
 ## 0. Prompt de reprise
 
-À coller tel quel dans une nouvelle session ouverte sur le dépôt `qhuy/ai_context`.
+À coller tel quel dans une nouvelle session ouverte sur le dépôt `qhuy/ai_context`, en local ou dans le cloud.
 
 ```text
 Reprends le chantier « socles techniques » d'ai_context en autonomie complète, jusqu'aux PR.
@@ -22,7 +22,13 @@ Reprends le chantier « socles techniques » d'ai_context en autonomie complète
 1. Lis AGENTS.md, .ai/index.md, puis le cahier des charges
    .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md en entier. Il fait foi.
    Les décisions du § 3 sont prises : applique-les sans me les redemander.
-2. Travaille depuis la branche claude/exciting-mayer-rfk4er (elle contient le lot 0).
+2. Récupère la branche claude/exciting-mayer-rfk4er et utilise-la comme base
+   d'intégration : git fetch origin --tags, puis git checkout de cette branche. Elle
+   contient le lot 0. Si des modifications locales non commitées bloquent le changement
+   de branche, arrête-toi et dis-le-moi sans rien écraser.
+   Si tu peux créer plusieurs branches et PR (machine locale), crée une branche et une PR
+   par lot vers cette base, avec l'option de chantier autonome du dépôt (§ 11.1). Si tu
+   es limité à une seule branche (session cloud), fais un commit par lot et une PR à la fin.
 3. Vérifie les prérequis du § 11.1. Si Codex ne répond pas, arrête-toi et dis-moi
    exactement quoi installer ou configurer : ne remplace jamais Codex par une relecture
    faite par toi-même.
