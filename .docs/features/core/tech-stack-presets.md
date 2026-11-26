@@ -30,6 +30,7 @@ touches:
   - tests/unit/test-tech-stack-presets.sh
   - template/.ai/index.md.jinja
   - template/README_AI_CONTEXT.md.jinja
+  - .github/workflows/copier-floor.yml
 touches_shared:
   - examples/*.yml
   - docs/variables.md
@@ -115,6 +116,8 @@ L'id nomme le livrable : presets techniques sélectionnés par scope.
 - 2026-11-25 — Authentification : un protocole unique et agnostique (`stack-auth.md`) plutôt qu'un contrat par paire de technos. Authorization Code + PKCE, jeton d'accès court à clé asymétrique, rotation du jeton de rafraîchissement, cookie `HttpOnly` sur le web, trousseau sécurisé sur mobile. Références : RFC 9700, 7636, 8252, 6750, 9457, OWASP ASVS et MASVS.
 - 2026-11-25 — Un preset peut être rendu sans son scope (`custom`, valeur forcée, ancien `tech_profile` en `minimal`) : comportement hérité de `tech_profile`, conservé. Les règles citent donc un fichier qui existe toujours : `back.md`, `front.md` ou `security.md` si le scope est rendu, sinon `core.md` ; les chemins de fiche portent `docs_root`. Constat de la revue adverse du 2026-11-25, corrigé et verrouillé par test.
 - 2026-11-25 — Expo sur le web : `expo-secure-store` n'y existe pas ; la session passe par cookie `HttpOnly`, avec une implémentation de `lib/auth/` par plateforme.
+- 2026-11-26 — Format d'erreur unique (constat majeur de la revue Codex) : `stack-auth.md` fixe `application/problem+json` avec `type`, `title`, `status`, `code` toujours présents, `detail` et `errors` facultatifs ; le contrat `.NET`–React abandonne son format concurrent `code`, `message`, `details` et renvoie à ce format, le message affichable étant choisi par le front à partir de `code`. Verrouillé par `test-tech-stack-presets.sh` (rendu dotnet×react).
+- 2026-11-26 — Plancher Copier (constat mineur de la revue Codex) : workflow CI `copier-floor` (`.github/workflows/copier-floor.yml`, fichier propre à cette fiche pour ne pas co-écrire la CI du périmètre `quality`) qui rejoue `test-tech-stack-presets.sh` sur la version `_min_copier_version` (9.0.0) plutôt que relever le minimum sans preuve ; un échec impose de corriger la compatibilité ou de relever le minimum avec une note de migration.
 - 2026-11-25 — Utilitaire : aucun script runtime créé. Le contrôle du socle vit dans un test unitaire (`tests/unit/test-tech-stack-presets.sh`), pas dans le moteur bash livré aux consommateurs.
 
 ## Comportement attendu
@@ -135,6 +138,8 @@ L'id nomme le livrable : presets techniques sélectionnés par scope.
 - `tests/unit/test-tech-stack-presets.sh` : socle des presets ; matrice `back_tech × front_tech` (go×expo, dotnet×react, go×react, back seul, aucune, valeur forcée sur question sautée) ; compatibilité `tech_profile` à la création ; quatre scénarios `copier update` v1.20.0 → candidate en deux passes (aucun `.rej`, règles et réponses conservées).
 - Smoke étape 28 : rendus `tech_profile` hérités inchangés + cas go×expo.
 - `check-dogfood-drift.sh` : profil go×expo rendu et vérifié.
+- Format d'erreur unique : rendu dotnet×react, `stack-auth.md` et le contrat de paire portent les mêmes champs `problem+json`, aucun champ concurrent (`test-tech-stack-presets.sh`).
+- Job CI `copier-floor` : `test-tech-stack-presets.sh` vert sur la version minimale déclarée de Copier.
 - `tests/run-unit-tests.sh` et `tests/smoke-test.sh` complets verts.
 
 ## Droits / accès
@@ -162,10 +167,10 @@ Sans objet.
 
 ## Risques
 
-- Risques connus : le montage repose sur trois comportements de Copier non documentés (un `when` qui relit sa propre réponse, le défaut d'une question dérivé d'une autre pendant l'update, les `_exclude` nouveaux rejoués sur l'ancien template). Prouvés sur Copier 9.19.1 et verrouillés par test ; non vérifiés sur les versions 9.0 à 9.18.
+- Risques connus : le montage repose sur trois comportements de Copier non documentés (un `when` qui relit sa propre réponse, le défaut d'une question dérivé d'une autre pendant l'update, les `_exclude` nouveaux rejoués sur l'ancien template). Prouvés sur Copier 9.19.1 (session cloud) et 9.18.2 (poste Windows du mainteneur, 2026-11-26), verrouillés par test ; la version minimale déclarée 9.0.0 est rejouée par le job CI `copier-floor`.
 - Risques connus : un projet qui a modifié `tech-dotnet.md` ou `tech-react.md` aura un `.rej` à fusionner (fichiers réorganisés).
 - Décisions ouvertes : confirmation du bump MINOR.
-- Points à revalider : revue adverse non croisée (Codex absent de la session) ; règles Go, Expo et protocole d'authentification à relire par un praticien de chaque techno.
+- Points à revalider : règles Go, Expo et protocole d'authentification à relire par un praticien de chaque techno.
 
 ## Cross-refs
 

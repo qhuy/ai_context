@@ -20,3 +20,12 @@
 - Verrou ajouté : `test-tech-stack-presets.sh` vérifie que toute règle citée par un fichier rendu existe dans ce rendu.
 - Après corrections : suite unitaire 108/111 (deux échecs hérités de l'environnement, un test sensible au parallélisme non départagé), `smoke-test.sh` vert.
 - Reste à faire avant PR : revue croisée par Codex sur l'intervalle complet, non-régression contre `origin/main`. Suite : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+
+## 2026-11-26 — clôture du lot 0, revue croisée par Codex
+- Poste Windows du mainteneur, Copier 9.18.2 ; Codex 0.171 (application Codex pour Windows) relié à la session ; `rsync` remplacé par un équivalent minimal hors dépôt (absent de Git Bash).
+- Ronde 0 : `adverse-review.sh --author=claude --adverse=codex --model=gpt-6-astra --effort=high --base=main --head=HEAD`, niveau `risky`, `crossed: yes`, verdict « go avec réserves ». Constats : (major) deux formats d'erreur concurrents entre `stack-auth.md` et le contrat .NET–React ; (minor) compatibilité non prouvée sur la version minimale déclarée de Copier.
+- Corrections : format d'erreur unique `problem+json` (`stack-auth.md`, `stack-fullstack-dotnet-react.md`) ; test qui échoue sur l'ancien format (constaté) et passe sur le nouveau ; workflow CI `copier-floor.yml` sur `_min_copier_version` (fichier à part : `template-smoke-test.yml` appartient au périmètre `quality`).
+- `test-tech-stack-presets.sh` vert sur Copier 9.18.2 (14 min 57 s).
+- Ronde 1 : `adverse-review.sh --staged --previous=<ronde 0>`, `crossed: yes`, verdict « go avec réserves » : format d'erreur levé ; plancher Copier « non vérifiable » tant que le workflow `copier-floor` n'a pas tourné sur le delta. Preuves : `tech-stack-presets/review/2026-11-26-4ec70e07.md` (ronde 0, intervalle `main..HEAD`) et `2026-11-26-6368aa41.md` (ronde 1).
+- Non-régression : `BASELINE: preexisting reason=rouge-sur-base-et-branche base=73587f7` ; les 28 mêmes tests échouent sur `main` et sur la branche (environnement Git Bash du poste : `grep` qui plante sous charge, `jq` introuvable pour des tests qui réduisent le PATH) ; `test-tech-stack-presets` vert. `smoke-test.sh` rouge sur le même plantage de `grep` (`docs-search.sh`). La CI GitHub fait foi pour la suite complète.
+- Suite : pousser pour faire tourner `copier-floor` et la CI complète, puis ronde 2 avec leur résultat.

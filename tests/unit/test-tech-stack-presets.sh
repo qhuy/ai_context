@@ -113,6 +113,17 @@ done
 for f in tech-go.md tech-expo.md; do hasnt dotnet-react ".ai/rules/$f"; done
 has dotnet-react docs/design-system-registry.md
 has dotnet-react docs/atomic-design-map.md
+# Format d'erreur unique : le contrat de paire reprend celui de stack-auth.md
+# (problem+json : type, title, status, code ; detail et errors facultatifs) et
+# n'en définit aucun autre (constat de la revue Codex du 2026-11-26).
+da_auth="$tmp/dotnet-react/.ai/rules/stack-auth.md"
+da_pair="$tmp/dotnet-react/.ai/rules/stack-fullstack-dotnet-react.md"
+for field in '`type`' '`title`' '`status`' '`code`' '`detail`' '`errors`' 'application/problem+json'; do
+  grep -qF "$field" "$da_auth" || fail "dotnet-react : stack-auth.md ne définit pas $field dans le format d'erreur"
+  grep -qF "$field" "$da_pair" || fail "dotnet-react : le contrat .NET–React ne reprend pas $field du format d'erreur"
+done
+grep -qF '`message`' "$da_pair" && fail "dotnet-react : le contrat .NET–React garde un champ d'erreur « message » concurrent"
+grep -qF '`details`' "$da_pair" && fail "dotnet-react : le contrat .NET–React garde un champ d'erreur « details » concurrent"
 
 render go-react fullstack back_tech=go front_tech=react
 has go-react .ai/rules/tech-go.md

@@ -1,0 +1,44 @@
+name: copier-floor
+
+# Plancher Copier (core/tech-stack-presets) : copier.yml accepte
+# _min_copier_version, mais le montage back_tech / front_tech repose sur des
+# comportements de Copier prouvés sur des versions récentes (fiche, « Risques »).
+# Ce workflow rejoue la création et les mises à jour du test des presets sur la
+# version minimale déclarée. Un échec impose de corriger la compatibilité ou de
+# relever le minimum avec une note de migration.
+
+on:
+  push:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-tech-stack-presets.sh'
+      - '.github/workflows/copier-floor.yml'
+  pull_request:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-tech-stack-presets.sh'
+      - '.github/workflows/copier-floor.yml'
+  workflow_dispatch: {}
+
+jobs:
+  copier-floor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: install copier (version minimale déclarée)
+        run: |
+          min="$(sed -n 's/^_min_copier_version: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*/\1/p' copier.yml)"
+          [[ -n "$min" ]] || { echo "_min_copier_version introuvable dans copier.yml"; exit 1; }
+          python3 -m pip install --user "copier==$min"
+          copier --version
+
+      - name: presets techniques sur la version minimale de Copier
+        run: bash tests/unit/test-tech-stack-presets.sh
