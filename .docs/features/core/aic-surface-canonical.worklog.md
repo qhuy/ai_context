@@ -595,3 +595,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-11-26 — surface traversée : release v1.21.0 (CHANGELOG, MIGRATION, PROJECT_STATE) et pointeur vers `.ai/workflows/business-knowledge.md` dans `README_AI_CONTEXT.md` et son gabarit (`knowledge impacts`, `check-links`) ; aucun changement de comportement de cette fiche.

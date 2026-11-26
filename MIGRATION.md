@@ -4,6 +4,20 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.20.0 → v1.21.0 — liens entre fiches et règles métier
+
+Aucune action obligatoire ; `copier update` suffit (pas de nouvelle question Copier, aucune fiche à modifier). Les
+fiches sans lien restent valides et se retrouvent comme avant. Contrôle facultatif après la mise à jour :
+`bash .ai/scripts/aic.sh knowledge check-links` ne doit rien signaler sur un projet sans lien. Reprise facultative,
+famille par famille, des règles métier recopiées dans des fiches : suivre `.ai/workflows/business-knowledge.md`
+(`external_refs.knowledge_applies` et `knowledge_proposes`).
+
+Deux points de comportement : la recherche du hub retrouve désormais une entrée quand tous les termes y figurent
+(avant : la phrase entière), ce qui ne retire aucun ancien résultat mais peut en ajouter ; les liens `feature://`
+doivent être écrits en minuscules.
+
+---
+
 ## v1.19.0 → v1.20.0 — chantier autonome complet
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer).

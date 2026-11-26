@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+## [1.21.0] — 2026-11-26
+
+> **MINOR.** Une fiche feature peut désormais déclarer, de façon facultative, la règle métier du hub de
+> connaissance qu'elle applique ou qu'elle propose de changer ; de nouvelles commandes `knowledge` contrôlent ces
+> liens. Le hub se lit aussi plus vite. Aucune action requise ; `copier update` suffit.
+
+### Nouveau
+
+- **Liens entre fiches et règles métier** (`workflow/knowledge-business-rule-links`). Une fiche peut porter les
+  clés facultatives `external_refs.knowledge_applies` (règle appliquée) et `external_refs.knowledge_proposes`
+  (règle qu'elle veut changer). La cible est une règle du hub (`knowledge://`) ou une fiche de référence ou de
+  contrat (`feature://<scope>/<id>` ou `feature://<dépôt>/<scope>/<id>`, en minuscules). `aic.sh knowledge search`
+  signale l'autorité d'un résultat ; `aic.sh knowledge impacts` liste les fiches touchées par une règle ;
+  `aic.sh knowledge check-links [--strict]` contrôle les liens ; `aic.sh knowledge link --relation applies|proposes`
+  les écrit ; `aic.sh knowledge publish --evidence` joint la preuve, car une règle métier n'est jamais vérifiée
+  sans preuve. Le guide `.ai/workflows/business-knowledge.md` décrit la marche à suivre, et `.ai/index.md` ainsi
+  que `README_AI_CONTEXT.md` y renvoient. Une fiche sans lien reste valide.
+
+### Corrigé
+
+- Deux comptes rendus de relecture ne citent plus de chemins personnels (`workflow`) ; le contrôle d'hygiène du
+  texte repasse au vert.
+- **Valeurs entre guillemets du hub** (`core/knowledge-source-contract`) : une apostrophe doublée
+  (`'L''audit #123'`) ou un guillemet échappé n'est plus pris pour le guillemet fermant ; la valeur est lue
+  comme le fait `yq`, et une preuve de vérification ne perd plus son identifiant après un `#`.
+
+### Performance
+
+- L'index du hub de connaissance est lu en une seule passe ; la preuve (`freshness.evidence`) et la référence
+  canonique (`canonical_ref`) y sont portées. Les listes de liens en bloc se lisent sans `yq`. Nouvelle capacité
+  `aic-shell/knowledge-frontmatter-records` (`core`).
+
+### Changé
+
+- La recherche du hub retrouve une entrée quand tous les termes y figurent, et non plus seulement la phrase
+  entière : aucun ancien résultat n'est retiré, des résultats peuvent s'ajouter.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier, `copier update` suffit. Voir `MIGRATION.md`.
+
 ## [1.20.0] — 2026-11-25
 
 > **MINOR.** L'option de chantier autonome d'`aic-dev` est complète : compte rendu de chantier assemblé et déposé
