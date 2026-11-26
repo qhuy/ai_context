@@ -80,4 +80,4 @@ Niveau : `high` — question Copier publique, migration des projets existants, r
 
 ## Exécution
 
-Exécution : aic-dev, après confirmation de la fiche.
+Exécution : en session (raison : fiche absente de `origin/main`). Périmètre étendu en cours de route — socle commun des presets et protocole d'authentification partagé : voir la fiche `core/tech-stack-presets`, qui fait foi.

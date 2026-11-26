@@ -468,3 +468,7 @@ Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) so
 
 `tests/smoke-test.sh` efface en tête `AI_CONTEXT_DEBATE_COCKPIT`, `AI_CONTEXT_DEBATE_CODEX_ARGS` et `AI_CONTEXT_DEBATE_CLAUDE_ARGS`. Constat : avec `AI_CONTEXT_DEBATE_COCKPIT` définie sur le poste (`~/.zshenv`), la variable primait sur la configuration du scaffold généré, et le cas « aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf » échouait. Après correction, avec la variable toujours définie sur le poste : `smoke-test PASS`, 206 vérifications. Même convention que `test-debate-config.sh`, `test-aic-dev-probe.sh` et `test-aic-dev-debate-loop.sh`.
 - Relecture croisée Codex (`review/2026-11-22-5f355b99.md`) : go avec réserves, aucun défaut ; réserve = smoke-test non rejouable dans son bac à sable, rejoué ici (PASS, 206 vérifications, variable du poste définie).
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `tests/smoke-test.sh`, étape 28 : rendu `back_tech=go` + `front_tech=expo` ajouté ; les trois rendus `tech_profile` restent tels quels et prouvent la compatibilité. La matrice complète et l'update vivent dans `tests/unit/test-tech-stack-presets.sh`. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.

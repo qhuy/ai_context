@@ -274,14 +274,23 @@ Scopes :
 | `fullstack` | backend + front |
 | `custom` | minimal, puis ajout manuel |
 
-Presets techniques :
+Presets techniques, une seule techno par scope :
 
-| Profil | Ajout |
-|---|---|
-| `generic` | aucune règle stack spécifique |
-| `dotnet-clean-cqrs` | règles .NET Clean Architecture + CQRS |
-| `react-next` | règles React / Next |
-| `fullstack-dotnet-react` | règles .NET + React + contrats back/front |
+| Question | Valeur | Ajout |
+|---|---|---|
+| `back_tech` | `dotnet` | règles .NET Clean Architecture + CQRS |
+| `back_tech` | `go` | règles Go : API performante, hébergement léger |
+| `front_tech` | `react` | règles React / Next (web) |
+| `front_tech` | `expo` | règles Expo / React Native : iOS, iPadOS, Android, web, publication sur les stores |
+
+Chaque preset suit le même socle : architecture, structure des dossiers, modularité, réutilisabilité,
+maintenabilité, sécurité, performance, interdits et quality gate. Dès qu'une techno est choisie,
+`.ai/rules/stack-auth.md` fixe le protocole d'authentification que le back implémente et auquel le
+front se branche. Ce sont des règles pour les agents : le template ne génère pas de code applicatif.
+`back_tech=dotnet` avec `front_tech=react` ajoute le contrat back/front de cette paire.
+
+L'ancienne question `tech_profile` est dépréciée ; un projet existant garde ses règles sans rien
+changer (voir `docs/variables.md`).
 
 ## Installer sur un projet existant
 

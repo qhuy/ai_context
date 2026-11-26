@@ -595,3 +595,8 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : questions `back_tech` et `front_tech` ajoutées au manifeste, `tech_profile` dépréciée (valeurs gelées, `when` ajouté), 33 règles `_exclude`. Bump MINOR à confirmer par le mainteneur.
+- `CONTRIBUTING.md` : section « Ajouter un preset technique ». `MIGRATION.md` : section de mise à jour. Surface CLI inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.

@@ -1,6 +1,6 @@
 # Règles stack — Fullstack .NET + React
 
-À charger uniquement quand `tech_profile=fullstack-dotnet-react`.
+À charger uniquement quand `back_tech=dotnet` et `front_tech=react`.
 
 Complète `tech-dotnet.md` (back) et `tech-react.md` (front). Ce fichier ne couvre que ce qui traverse la frontière back/front.
 
@@ -11,7 +11,7 @@ Complète `tech-dotnet.md` (back) et `tech-react.md` (front). Ce fichier ne couv
 - Contrat API : JSON sur HTTPS. Source de vérité à trancher explicitement dans `.ai/rules/architecture.md` :
   - **Option A (recommandée)** : OpenAPI généré côté back → client TypeScript généré côté front (`openapi-typescript`, `orval`, `NSwag`…). Diff OpenAPI en CI.
   - **Option B** : DTO/types partagés manuellement, synchronisés par convention de nommage stricte.
-- Auth : cookie HTTP-only (JWT ou session), TTL documenté. Jamais en `localStorage`.
+- Auth : protocole de `.ai/rules/stack-auth.md` — cookie HTTP-only (JWT ou session), TTL documenté. Jamais en `localStorage`.
 - Le projet DOIT déclarer A ou B, la lib de génération ou la convention, et les headers obligatoires (ex : `X-Tenant-Id`, `Accept-Language`).
 
 ## Contrat API (source de vérité)

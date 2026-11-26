@@ -38,15 +38,18 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
 {% for scope in scopes %}- `{{ scope }}` → `.ai/rules/{{ scope }}.md`{% if scope in ['back', 'front', 'architecture', 'security', 'product'] %} + features `{{ docs_root }}/features/{{ scope }}/`{% endif %}
 {% endfor %}
 
-{% if tech_profile != 'generic' %}
-## Preset technique
+{% if back_tech != 'none' or front_tech != 'none' %}
+## Presets techniques
 
-`{{ tech_profile }}` ajoute les règles suivantes :
+Une techno par scope (`back_tech={{ back_tech }}`, `front_tech={{ front_tech }}`) ajoute les règles suivantes :
 
-{% if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] %}- `.ai/rules/tech-dotnet.md`
-{% endif %}{% if tech_profile in ['react-next', 'fullstack-dotnet-react'] %}- `.ai/rules/tech-react.md`
-{% endif %}{% if tech_profile == 'fullstack-dotnet-react' %}- `.ai/rules/stack-fullstack-dotnet-react.md`
-{% endif %}
+{% if back_tech == 'dotnet' %}- `.ai/rules/tech-dotnet.md`
+{% endif %}{% if back_tech == 'go' %}- `.ai/rules/tech-go.md`
+{% endif %}{% if front_tech == 'react' %}- `.ai/rules/tech-react.md`
+{% endif %}{% if front_tech == 'expo' %}- `.ai/rules/tech-expo.md`
+{% endif %}{% if back_tech == 'dotnet' and front_tech == 'react' %}- `.ai/rules/stack-fullstack-dotnet-react.md`
+{% endif %}- `.ai/rules/stack-auth.md` (protocole d'authentification commun au back et au front)
+
 {% endif %}
 
 ## Feature mesh (systématique)

@@ -33,13 +33,15 @@ copier copy --defaults --trust --vcs-ref=HEAD --data project_name=smoke-en --dat
 copier copy --defaults --trust --vcs-ref=HEAD --data project_name=smoke-codex --data 'agents=[codex]' . /tmp/ai-context-codex
 copier copy --defaults --trust --vcs-ref=HEAD --data project_name=smoke-tfvc --data vcs_provider=tfvc . /tmp/ai-context-tfvc
 copier copy --defaults --trust --vcs-ref=HEAD --data project_name=smoke-fullstack \
-  --data scope_profile=fullstack --data tech_profile=fullstack-dotnet-react . /tmp/ai-context-fullstack
+  --data scope_profile=fullstack --data back_tech=dotnet --data front_tech=react . /tmp/ai-context-fullstack
+copier copy --defaults --trust --vcs-ref=HEAD --data project_name=smoke-mobile \
+  --data scope_profile=fullstack --data back_tech=go --data front_tech=expo . /tmp/ai-context-mobile
 ```
 
 Vérifier pour chaque rendu :
 - pas d'erreur Jinja / YAML
 - fichiers attendus présents (`AGENTS.md`, `.ai/index.md`, `.ai/scripts/*`, `.docs/FEATURE_TEMPLATE.md`)
-- fichiers exclus correctement absents (`.githooks` en `lite`, `.claude/` sans Claude, `tech-react.md` hors `react-next`, etc.)
+- fichiers exclus correctement absents (`.githooks` en `lite`, `.claude/` sans Claude, `tech-react.md` hors `front_tech=react`, etc.)
 - message post-copy cohérent avec les fichiers générés (pas d'instruction pour un fichier absent)
 - profil `tfvc` : **pas** de `.githooks` (l'enforcement passe par les hooks agent + CI),
   provider persisté dans `.ai/config.yml` / `.copier-answers.yml`. La chaîne complète

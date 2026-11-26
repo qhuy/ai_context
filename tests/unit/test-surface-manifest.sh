@@ -94,7 +94,7 @@ fi
 
 # ─── 2. Questions Copier ───
 expect "questions Copier (noms + ordre)" \
-  "project_name project_description scope_profile adoption_mode vcs_provider tech_profile commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes" \
+  "project_name project_description scope_profile adoption_mode vcs_provider tech_profile back_tech front_tech commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes" \
   "$(yq -r 'keys | .[] | select(test("^_") | not)' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "signature agents (multiselect + choix)" \
@@ -109,8 +109,23 @@ expect "choix adoption_mode" \
   '["lite","standard","strict"]' \
   "$(yq -o=json -I=0 '[.adoption_mode.choices | .[]]' copier.yml)"
 
+# back_tech / front_tech ajoutées et tech_profile dépréciée le 2026-11-25 (bump
+# MINOR, core/tech-stack-presets) : une techno par scope. tech_profile garde ses
+# quatre valeurs et n'est plus posée qu'aux projets qui en portent déjà une.
+expect "choix tech_profile (déprécié, valeurs conservées)" \
+  '["generic","dotnet-clean-cqrs","react-next","fullstack-dotnet-react"]' \
+  "$(yq -o=json -I=0 '[.tech_profile.choices | .[]]' copier.yml)"
+
+expect "choix back_tech" \
+  '["none","dotnet","go"]' \
+  "$(yq -o=json -I=0 '[.back_tech.choices | .[]]' copier.yml)"
+
+expect "choix front_tech" \
+  '["none","react","expo"]' \
+  "$(yq -o=json -I=0 '[.front_tech.choices | .[]]' copier.yml)"
+
 expect "questions conditionnelles (when)" \
-  "enable_codex_hooks enable_copilot_shim scopes" \
+  "tech_profile back_tech front_tech enable_codex_hooks enable_copilot_shim scopes" \
   "$(yq -r 'to_entries | .[] | select(.key | test("^_") | not) | select(.value | has("when")) | .key' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "questions validées (validator)" \
@@ -202,7 +217,9 @@ fi
 # Phase A (2026-10-17, quality/review-evidence-gate) : nouveau workflow
 # d’avertissement compatible, sans refus supplémentaire. Décision SemVer :
 # MINOR à la prochaine publication ; aucune release créée dans ce lot.
-expect "nombre de règles _exclude" "30" "$(yq -r '._exclude | length' copier.yml)"
+# 33 depuis le 2026-11-25 (core/tech-stack-presets, MINOR) : tech-go, tech-expo
+# et stack-auth, chacun conditionné par back_tech / front_tech.
+expect "nombre de règles _exclude" "33" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

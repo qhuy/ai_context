@@ -3,7 +3,7 @@ project_description: API backend uniquement (C#/Node/Go/...)
 scope_profile: backend
 adoption_mode: standard
 vcs_provider: git
-tech_profile: dotnet-clean-cqrs
+back_tech: dotnet
 commit_language: fr
 docs_root: docs
 agents:

@@ -2,6 +2,39 @@
 
 ## [Unreleased]
 
+> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, deux nouveaux
+> presets (Go, Expo), un socle commun à tous les presets et un protocole d'authentification partagé.
+> `tech_profile` est déprécié et reste valide. Aucune action requise ; `copier update` suffit.
+
+### Nouveau
+
+- **Une techno par scope** (`core/tech-stack-presets`). `back_tech` (`none`, `dotnet`, `go`) et `front_tech`
+  (`none`, `react`, `expo`) remplacent `tech_profile`, qui aplatissait les deux en une liste de combinaisons.
+  Ajouter une techno ne demande plus une valeur par paire.
+- **Preset Go** (`.ai/rules/tech-go.md`) : API performante et légère à héberger — un paquet par domaine
+  métier, bibliothèque standard HTTP, `pgx` et `sqlc`, binaire statique, arrêt propre.
+- **Preset Expo** (`.ai/rules/tech-expo.md`) : application iOS, iPadOS, Android et web — organisation par
+  feature, Expo Router, EAS Build, Submit et Update, conformité stores. Il reçoit les squelettes de design
+  system, comme React.
+- **Socle commun des presets.** Les quatre presets suivent les mêmes dix sections : stack, architecture,
+  structure des dossiers, modularité, réutilisabilité, maintenabilité, sécurité, performance, interdits,
+  quality gate. `tests/unit/test-tech-stack-presets.sh` refuse un preset qui en omet une.
+- **Protocole d'authentification partagé** (`.ai/rules/stack-auth.md`), rendu dès qu'une techno est
+  choisie : Authorization Code + PKCE, jetons d'accès courts signés par clé asymétrique, rotation des
+  jetons de rafraîchissement, obligations du back, obligations du front, tests exigés. Ce sont des règles
+  pour les agents ; le template ne génère pas de code applicatif.
+
+### Modifié
+
+- `tech-dotnet.md` et `tech-react.md` sont réorganisés sur le socle commun. Leurs règles sont conservées ;
+  s'y ajoutent réutilisabilité, maintenabilité et performance, ainsi que la sécurité côté React.
+- `tech_profile` n'est plus posé aux nouveaux projets. Un projet qui en porte une valeur la garde : elle
+  fournit le défaut de `back_tech` et `front_tech` à chaque update.
+
+### Dépréciations
+
+- `tech_profile` : conservé et fonctionnel, retrait prévu en v2. Voir `MIGRATION.md`.
+
 ## [1.20.0] — 2026-11-25
 
 > **MINOR.** L'option de chantier autonome d'`aic-dev` est complète : compte rendu de chantier assemblé et déposé

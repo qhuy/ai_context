@@ -4,6 +4,28 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.20.0 → version suivante — presets techniques par scope
+
+Aucune action requise ; `copier update` suffit.
+
+- **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`) et `front_tech` (`none`, `react`,
+  `expo`). Une seule techno par scope. `copier update --defaults` leur donne la valeur équivalente à ton
+  ancien `tech_profile` : `fullstack-dotnet-react` devient `back_tech=dotnet` et `front_tech=react`.
+- **`tech_profile` est déprécié, pas retiré.** Ta réponse reste dans `.copier-answers.yml` et continue de
+  fonctionner. Ne la supprime pas à la main avant d'avoir vérifié que la question correspondant à ta techno (`back_tech` ou `front_tech`) y figure : une question non posée pour ton profil de scopes n'est pas stockée, et `tech_profile` reste alors sa seule source.
+  Retrait prévu en v2.
+- **Règles tech réorganisées.** `tech-dotnet.md` et `tech-react.md` gardent leurs règles et suivent
+  désormais le même socle que les nouveaux presets, avec des sections ajoutées (réutilisabilité,
+  maintenabilité, performance, sécurité côté React). Si tu avais modifié ces fichiers, `copier update
+  --conflict=rej` laisse un `.rej` à fusionner.
+- **Nouveau fichier `.ai/rules/stack-auth.md`** dès qu'une techno est choisie : le protocole
+  d'authentification commun au back et au front. Il fixe des règles, il ne génère pas de code. S'il
+  contredit un choix déjà fait dans ton projet, inscris l'écart dans une fiche feature (scope `security` s'il existe).
+- **Expo reçoit les squelettes de design system** (`docs/design-system-registry.md`,
+  `docs/atomic-design-map.md`), comme React.
+
+---
+
 ## v1.19.0 → v1.20.0 — chantier autonome complet
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer).

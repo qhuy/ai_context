@@ -1,0 +1,264 @@
+#!/bin/bash
+# test-tech-stack-presets.sh — core/tech-stack-presets.
+#
+# Verrouille trois contrats :
+#  1. Socle commun : tout preset `template/.ai/rules/tech-*.md.jinja` porte les
+#     mêmes dix sections, dans le même ordre, et renvoie au protocole
+#     d'authentification `stack-auth.md`. Un nouveau preset qui oublie un axe
+#     (sécurité, modularité, performance, quality gate...) fait échouer ce test.
+#  2. Une techno par scope : `back_tech` × `front_tech` rendent exactement les
+#     fichiers attendus.
+#  3. Compatibilité : une réponse `tech_profile` existante garde ses règles, à la
+#     création comme après `copier update` depuis v1.20.0. Les trois comportements
+#     de Copier sur lesquels repose ce montage (voir copier.yml) sont rejoués ici.
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+fail() { echo "✗ $1"; exit 1; }
+
+# ─── 1. Socle commun des presets ───
+sections=(
+  "## Stack déclarée" "## Architecture" "## Structure des dossiers" "## Modularité"
+  "## Réutilisabilité" "## Maintenabilité" "## Sécurité" "## Performance"
+  "## Interdits explicites" "## Quality gate"
+)
+presets=0
+for f in "$repo_root"/template/.ai/rules/tech-*.md.jinja; do
+  presets=$((presets + 1))
+  name="$(basename "$f")"
+  last=0
+  for section in "${sections[@]}"; do
+    line="$(grep -nxF "$section" "$f" | head -1 | cut -d: -f1 || true)"
+    [[ -n "$line" ]] || fail "$name : section « $section » absente"
+    [[ "$line" -gt "$last" ]] || fail "$name : section « $section » hors de l'ordre du socle"
+    last="$line"
+  done
+  for sub in "### Commandes bloquantes" "### Seuil de tests minimum" "### Documentation à mettre à jour"; do
+    grep -qxF "$sub" "$f" || fail "$name : sous-section « $sub » absente du quality gate"
+  done
+  grep -qF '.ai/rules/stack-auth.md' "$f" || fail "$name : aucun renvoi au protocole stack-auth.md"
+  grep -qF '.ai/rules/utility-reuse.md' "$f" || fail "$name : aucun renvoi à utility-reuse.md"
+done
+[[ "$presets" -ge 4 ]] || fail "moins de quatre presets tech trouvés ($presets)"
+
+auth="$repo_root/template/.ai/rules/stack-auth.md.jinja"
+for section in "## Protocole commun" "## Obligations du back" "## Obligations du front" \
+  "## Interdits explicites" "## Quality gate"; do
+  grep -qxF "$section" "$auth" || fail "stack-auth : section « $section » absente"
+done
+echo "  ✓ socle commun : $presets presets, dix sections ordonnées, renvois stack-auth et utility-reuse"
+
+if ! command -v copier >/dev/null 2>&1; then
+  echo "⏭️  test-tech-stack-presets : volets rendu ignorés (copier absent)"
+  exit 0
+fi
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-tech-presets.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+src="$tmp/src"
+mkdir -p "$src"
+cp "$repo_root/copier.yml" "$src/copier.yml"
+cp -R "$repo_root/template" "$src/template"
+
+# render <nom> <scope_profile> [clé=valeur...]
+render() {
+  local name="$1" scope="$2"; shift 2
+  local data=() kv
+  for kv in "$@"; do data+=(--data "$kv"); done
+  copier copy --defaults --trust \
+    --data project_name="tech-$name" --data scope_profile="$scope" \
+    ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
+    || { sed -n '1,30p' "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
+}
+has() { [[ -e "$tmp/$1/$2" ]] || fail "$1 : $2 absent"; }
+hasnt() { [[ ! -e "$tmp/$1/$2" ]] || fail "$1 : $2 ne devrait pas être rendu"; }
+answer() { grep -E "^$2:" "$tmp/$1/.copier-answers.yml" | sed 's/^[^:]*: *//' || true; }
+expect_answer() {
+  local got; got="$(answer "$1" "$2")"
+  [[ "$got" == "$3" ]] || fail "$1 : réponse $2 = '${got:-<absente>}', attendu '${3:-<absente>}'"
+}
+indexed() { grep -qF "$2" "$tmp/$1/.ai/index.md" || fail "$1 : .ai/index.md ne référence pas $2"; }
+# Toute règle `.ai/rules/*.md` citée par un preset ou un contrat rendu doit exister
+# dans ce rendu, et aucun chemin de fiche ne doit perdre sa racine documentaire.
+refs_exist() {
+  local f ref
+  for f in "$tmp/$1"/.ai/rules/tech-*.md "$tmp/$1"/.ai/rules/stack-auth.md; do
+    [[ -f "$f" ]] || continue
+    grep -q '{[{%]' "$f" && fail "$1 : Jinja non rendu dans $(basename "$f")"
+    while IFS= read -r ref; do
+      [[ -f "$tmp/$1/$ref" ]] || fail "$1 : $(basename "$f") cite $ref, absent du rendu"
+    done < <(grep -oE '\.ai/rules/[a-z-]+\.md' "$f" | sort -u)
+    grep -qE '`features/(security|<scope>)/' "$f" && fail "$1 : $(basename "$f") cite un chemin de fiche sans racine documentaire"
+  done
+  return 0
+}
+
+# ─── 2. Une techno par scope ───
+render go-expo fullstack back_tech=go front_tech=expo
+for f in tech-go.md tech-expo.md stack-auth.md; do has go-expo ".ai/rules/$f"; indexed go-expo "$f"; done
+for f in tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md; do hasnt go-expo ".ai/rules/$f"; done
+has go-expo docs/design-system-registry.md
+expect_answer go-expo back_tech go
+expect_answer go-expo front_tech expo
+expect_answer go-expo tech_profile ""
+grep -q '{[{%]' "$tmp/go-expo/.ai/rules/tech-go.md" "$tmp/go-expo/.ai/rules/tech-expo.md" \
+  "$tmp/go-expo/.ai/rules/stack-auth.md" && fail "go-expo : Jinja non rendu dans une règle"
+
+render dotnet-react fullstack back_tech=dotnet front_tech=react
+for f in tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md stack-auth.md; do
+  has dotnet-react ".ai/rules/$f"; indexed dotnet-react "$f"
+done
+for f in tech-go.md tech-expo.md; do hasnt dotnet-react ".ai/rules/$f"; done
+has dotnet-react docs/design-system-registry.md
+has dotnet-react docs/atomic-design-map.md
+
+render go-react fullstack back_tech=go front_tech=react
+has go-react .ai/rules/tech-go.md
+has go-react .ai/rules/tech-react.md
+hasnt go-react .ai/rules/stack-fullstack-dotnet-react.md
+
+render back-go backend back_tech=go
+has back-go .ai/rules/tech-go.md
+has back-go .ai/rules/stack-auth.md
+for f in tech-expo.md tech-react.md tech-dotnet.md; do hasnt back-go ".ai/rules/$f"; done
+hasnt back-go docs/design-system-registry.md
+expect_answer back-go front_tech ""
+
+render none minimal
+for f in tech-go.md tech-expo.md tech-dotnet.md tech-react.md stack-auth.md stack-fullstack-dotnet-react.md; do
+  hasnt none ".ai/rules/$f"
+done
+grep -q 'Règles tech à la demande' "$tmp/none/.ai/index.md" \
+  && fail "none : .ai/index.md annonce des règles tech sans techno choisie"
+for key in tech_profile back_tech front_tech; do expect_answer none "$key" ""; done
+
+# Question sautée par le profil mais valeur fournie : elle doit être stockée,
+# sinon l'update suivant la perdrait.
+render minimal-expo minimal front_tech=expo
+has minimal-expo .ai/rules/tech-expo.md
+expect_answer minimal-expo front_tech expo
+# Preset rendu sans son scope : les règles citées doivent quand même exister.
+render custom-go custom back_tech=go
+has custom-go .ai/rules/tech-go.md
+hasnt custom-go .ai/rules/back.md
+grep -qF '.ai/rules/core.md' "$tmp/custom-go/.ai/rules/tech-go.md" \
+  || fail "custom-go : tech-go.md ne retombe pas sur core.md sans scope back"
+grep -qF '.docs/features/<scope>/<id>.md' "$tmp/custom-go/.ai/rules/stack-auth.md" \
+  || fail "custom-go : stack-auth.md sans chemin de fiche enraciné"
+grep -qF '.docs/features/security/<id>.md' "$tmp/go-expo/.ai/rules/stack-auth.md" \
+  || fail "go-expo : stack-auth.md ne cite pas la fiche security enracinée"
+for r in go-expo dotnet-react go-react back-go minimal-expo custom-go; do refs_exist "$r"; done
+echo "  ✓ une techno par scope : go×expo, dotnet×react, go×react, back seul, aucune, valeur forcée stockée, custom"
+
+# ─── 3a. Compatibilité tech_profile à la création ───
+render legacy-fullstack fullstack tech_profile=fullstack-dotnet-react
+for f in tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md; do has legacy-fullstack ".ai/rules/$f"; done
+expect_answer legacy-fullstack tech_profile fullstack-dotnet-react
+expect_answer legacy-fullstack back_tech dotnet
+expect_answer legacy-fullstack front_tech react
+
+render legacy-react minimal tech_profile=react-next
+has legacy-react .ai/rules/tech-react.md
+hasnt legacy-react .ai/rules/tech-dotnet.md
+expect_answer legacy-react front_tech react
+
+render legacy-dotnet backend tech_profile=dotnet-clean-cqrs
+has legacy-dotnet .ai/rules/tech-dotnet.md
+hasnt legacy-dotnet .ai/rules/tech-react.md
+expect_answer legacy-dotnet back_tech dotnet
+
+# Une réponse explicite l'emporte sur la valeur héritée.
+render legacy-override fullstack tech_profile=fullstack-dotnet-react back_tech=go
+has legacy-override .ai/rules/tech-go.md
+hasnt legacy-override .ai/rules/tech-dotnet.md
+has legacy-override .ai/rules/tech-react.md
+for r in legacy-fullstack legacy-react legacy-dotnet legacy-override; do refs_exist "$r"; done
+echo "  ✓ tech_profile hérité : mêmes règles qu'avant, réponse explicite prioritaire"
+
+# ─── 3b. Compatibilité tech_profile après copier update depuis v1.20.0 ───
+if ! git -C "$repo_root" show-ref --tags --verify --quiet refs/tags/v1.20.0; then
+  echo "⏭️  test-tech-stack-presets : volet update ignoré (tag v1.20.0 absent — fetch-depth: 0 requis en CI)"
+  echo "✅ test-tech-stack-presets"
+  exit 0
+fi
+
+# Source jetable : la candidate (arbre de travail compris) devient v999.0.0, puis
+# v999.0.1 pour un second update. Un update vers un HEAD modifié enregistre une
+# révision provisoire introuvable ensuite : deux tags réels évitent cet artefact
+# et prouvent que les réponses tiennent d'un update à l'autre.
+tpl="$tmp/tpl"
+git clone -q "$repo_root" "$tpl" 2>"$tmp/clone.log" \
+  || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
+( cd "$repo_root" && git ls-files -co --exclude-standard -z ) \
+  | ( cd "$repo_root" && xargs -0 -I{} sh -c '[ -f "$1" ] && mkdir -p "$2/$(dirname "$1")" && cp -p "$1" "$2/$1"' _ {} "$tpl" )
+( cd "$repo_root" && git ls-files -d -z ) | ( cd "$tpl" && xargs -0 -r rm -f )
+gitc() { git -C "$tpl" -c user.email=t@t -c user.name=t "$@"; }
+gitc add -A
+gitc commit -qm "candidate" --allow-empty >/dev/null
+gitc tag v999.0.0
+printf '\n' >> "$tpl/template/GLOSSARY.md.jinja"
+gitc commit -qam "candidate + 1" >/dev/null
+gitc tag v999.0.1
+
+scenarios="
+upd-fullstack|fullstack|fullstack-dotnet-react|dotnet|react
+upd-react-minimal|minimal|react-next||react
+upd-dotnet-backend|backend|dotnet-clean-cqrs|dotnet|
+upd-generic|fullstack|generic|none|none
+"
+while IFS='|' read -r name scope tech want_back want_front; do
+  [[ -n "$name" ]] || continue
+  ws="$tmp/$name"
+  copier copy --defaults --trust --vcs-ref=v1.20.0 \
+    --data project_name="$name" --data scope_profile="$scope" --data tech_profile="$tech" \
+    "$tpl" "$ws" >"$tmp/$name.copy.log" 2>&1 \
+    || { sed -n '1,30p' "$tmp/$name.copy.log"; fail "$name : scaffold v1.20.0 échoué"; }
+  before="$(cd "$ws" && find .ai/rules -name 'tech-*.md' -o -name 'stack-fullstack-*.md' | sort | tr '\n' ' ')"
+  ( cd "$ws" && git init -q && git add -A \
+      && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
+
+  for ref in v999.0.0 v999.0.1; do
+    ( cd "$ws" && copier update --defaults --trust --vcs-ref="$ref" --conflict=rej ) \
+      >"$tmp/$name.$ref.log" 2>&1 || {
+        # Copier 9.x + py3.14 peut crasher dans son _cleanup APRÈS un update réussi.
+        if grep -q "Updating to template version" "$tmp/$name.$ref.log" \
+           && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/$name.$ref.log"; then
+          :
+        else
+          sed -n '1,40p' "$tmp/$name.$ref.log"
+          fail "$name : copier update v1.20.0 -> $ref échoué"
+        fi
+      }
+    grep -qE "^_commit: $ref\$" "$ws/.copier-answers.yml" \
+      || fail "$name : _commit n'a pas atteint $ref"
+    rej="$(find "$ws" -name '*.rej' -not -path '*/.git/*' | wc -l | tr -d ' ')"
+    [[ "$rej" -eq 0 ]] || fail "$name : $rej fichier(s) .rej après update vers $ref"
+    for f in $before; do
+      [[ -f "$ws/$f" ]] || fail "$name : $f perdu par l'update vers $ref"
+    done
+    if [[ "$tech" == "generic" ]]; then
+      [[ -z "$(cd "$ws" && find .ai/rules -name 'tech-*.md' -o -name 'stack-*.md')" ]] \
+        || fail "$name : règle tech apparue sur un projet generic ($ref)"
+      [[ -z "$(grep -E '^tech_profile:' "$ws/.copier-answers.yml" || true)" ]] \
+        || fail "$name : tech_profile generic resté dans les réponses ($ref)"
+    else
+      [[ -f "$ws/.ai/rules/stack-auth.md" ]] || fail "$name : stack-auth.md non livré ($ref)"
+      got="$(grep -E '^tech_profile:' "$ws/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
+      [[ "$got" == "$tech" ]] || fail "$name : tech_profile '$got' au lieu de '$tech' ($ref)"
+    fi
+    for pair in "back_tech:$want_back" "front_tech:$want_front"; do
+      key="${pair%%:*}"; want="${pair#*:}"
+      got="$(grep -E "^$key:" "$ws/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
+      # Vide attendu = question non posée pour ce profil : la valeur dérivée
+      # sert au rendu sans être stockée ; les fichiers ci-dessus font foi.
+      [[ -z "$want" || "$got" == "$want" ]] \
+        || fail "$name : $key '$got' au lieu de '$want' ($ref)"
+    done
+    ( cd "$ws" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "update $ref" >/dev/null 2>&1 || true )
+  done
+  echo "  ✓ $name : règles et réponses conservées après deux updates"
+done < <(printf '%s\n' "$scenarios")
+
+echo "✅ test-tech-stack-presets"

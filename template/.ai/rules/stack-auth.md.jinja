@@ -1,0 +1,98 @@
+{% set auth_rules = '.ai/rules/security.md' if 'security' in scopes else ('.ai/rules/back.md' if 'back' in scopes else '.ai/rules/core.md') -%}
+{% set auth_fiche = docs_root ~ '/features/security/<id>.md' if 'security' in scopes else docs_root ~ '/features/<scope>/<id>.md' -%}
+# Règles stack — Protocole d'authentification back ↔ front
+
+À charger pour toute tâche qui touche connexion, session, jetons, droits ou appel API authentifié (`back_tech={{ back_tech }}`, `front_tech={{ front_tech }}`).
+
+Ce fichier est le **protocole de référence unique** du projet : le back l'implémente, le front s'y branche. Il fixe des règles, il ne génère pas de code : la première feature d'authentification le met en œuvre, les suivantes s'y conforment. Références : RFC 9700 (bonnes pratiques de sécurité OAuth 2.0), RFC 7636 (PKCE), RFC 8252 (applications natives), RFC 6750 (jeton porteur), RFC 9457 (format d'erreur), OWASP ASVS et, pour le mobile, OWASP MASVS.
+
+## Décisions à inscrire avant la première feature d'authentification
+
+Le projet DOIT trancher et écrire dans `{{ auth_rules }}` :
+
+- **Qui authentifie** : un fournisseur d'identité OpenID Connect externe (Keycloak, Auth0, Entra ID, Supabase Auth…) — **recommandé** — ou des comptes gérés par le back.
+- Les valeurs exactes de l'émetteur (`iss`) et de l'audience (`aud`) attendus par l'API.
+- Les durées de vie : jeton d'accès, jeton de rafraîchissement, session.
+- Le modèle de droits : rôles ou permissions, et où ils sont lus (revendications du jeton ou base).
+
+Tout écart à ce protocole est une décision de sécurité : fiche `{{ auth_fiche }}` obligatoire, jamais un choix local d'implémentation.
+
+## Protocole commun
+
+### Connexion
+
+- Flux **Authorization Code + PKCE** pour tous les clients publics (web et mobile). Flux implicite et flux par mot de passe transmis au client (« password grant ») interdits.
+- Paramètre `state` vérifié au retour ; `nonce` vérifié quand un jeton d'identité est émis.
+- URI de redirection en correspondance exacte sur une liste blanche, jamais de joker.
+
+### Jetons
+
+- Jeton d'accès : JWT signé par clé **asymétrique** (ES256, EdDSA ou RS256), durée de vie de 15 minutes au plus, revendications `iss`, `aud`, `sub`, `exp`, `iat` obligatoires.
+- Jeton de rafraîchissement : opaque, **rotation à chaque usage**, réutilisation d'un jeton déjà consommé ⇒ révocation de toute la famille de jetons. Durée de vie bornée et documentée.
+- Aucune donnée personnelle ni secret dans la charge utile d'un JWT : elle est lisible par quiconque le détient.
+- Aucun jeton dans une URL, un journal, un rapport d'erreur ou un outil d'analyse.
+
+### Transport et stockage côté client
+
+| Client | Transport vers l'API | Stockage |
+|---|---|---|
+| Mobile | En-tête `Authorization: Bearer <jeton>` | Trousseau sécurisé du système (Keychain, Keystore) |
+| Web | Cookie `HttpOnly; Secure; SameSite=Lax` ou `Strict` | Cookie uniquement ; jamais `localStorage` ni `sessionStorage` |
+
+- HTTPS partout ; aucun trafic authentifié en clair, y compris en préproduction.
+- Session web par cookie ⇒ protection CSRF obligatoire sur toute requête qui modifie un état.
+- CORS : origines sur liste blanche explicite ; jamais `*` avec des identifiants.
+
+## Obligations du back
+
+- Vérifier **à chaque requête** : signature (clés publiques JWKS mises en cache, sélection par `kid`, rotation supportée), `iss`, `aud`, `exp`, `nbf`. Algorithmes sur liste blanche ; `none` refusé ; jamais de clé symétrique acceptée à la place d'une clé publique.
+- Autorisation **côté serveur, par endpoint, refus par défaut** : une route sans règle explicite n'est pas publique, elle est refusée. Le cloisonnement entre clients ou organisations est vérifié côté serveur sur chaque accès aux données.
+- Réponses : `401` avec `WWW-Authenticate: Bearer` si non authentifié, jeton invalide ou expiré ; `403` si authentifié sans le droit requis. Corps d'erreur `application/problem+json` (RFC 9457) de forme stable : `type`, `title`, `status`, `code`.
+- Messages de connexion non discriminants : jamais d'indice sur l'existence d'un compte (connexion, inscription, mot de passe oublié).
+- Limitation de débit et ralentissement progressif sur connexion, rafraîchissement, inscription et réinitialisation.
+- Journal de sécurité pour connexion, échec, rotation, révocation et refus d'accès — sans jeton, mot de passe ni donnée personnelle superflue.
+- Déconnexion = révocation du jeton de rafraîchissement côté serveur. Suppression de compte disponible et effective.
+- Si le back gère lui-même les comptes : mots de passe hachés avec **Argon2id** (paramètres OWASP) ; politique alignée sur NIST SP 800-63B (longueur plutôt que complexité, 12 caractères minimum recommandés, refus des mots de passe compromis, pas de rotation forcée) ; jetons de réinitialisation à usage unique et courte durée ; second facteur prévu pour les comptes à privilèges.
+
+## Obligations du front
+
+- Un **seul** module d'authentification et un **seul** client HTTP portent le protocole : ajout du jeton ou du cookie, rafraîchissement, traduction des erreurs. Aucun écran ni composant ne manipule un jeton.
+- Sur `401` : **un seul** rafraîchissement à la fois, partagé par les requêtes concurrentes, puis rejeu ; échec du rafraîchissement ⇒ purge locale et retour à la connexion. Pas de boucle de rafraîchissement.
+- Sur `403` : message « accès refusé », sans nouvelle tentative ni déconnexion.
+- Les gardes d'écran, de menu ou de bouton servent le confort d'usage, **jamais la sécurité** : le back reste seul juge.
+- Déconnexion : appel de révocation, puis purge du stockage sécurisé et de tous les caches de données de l'utilisateur.
+- Mobile : connexion dans le navigateur du système (session d'authentification), jamais dans une vue web embarquée ; retour par lien universel ou schéma d'application déclaré.
+- Aucun secret client dans une application web ou mobile : tout ce qui est embarqué est public.
+
+## Interdits explicites
+
+- **Jeton dans `localStorage`, `sessionStorage`, `AsyncStorage` ou une URL** — cookie `HttpOnly` (web) ou trousseau sécurisé (mobile).
+- **Endpoint protégé uniquement par un garde côté front** — la règle d'accès vit dans le back.
+- **Vérification de JWT écrite à la main ou désactivée « pour le développement »** — bibliothèque maintenue, mêmes contrôles dans tous les environnements.
+- **Message « utilisateur inconnu » ou « mot de passe incorrect » distinct** — réponse unique.
+- **Jeton d'accès de longue durée pour éviter le rafraîchissement** — rotation obligatoire.
+- **Mot de passe haché avec MD5, SHA-1, SHA-256 simple ou chiffré de façon réversible** — Argon2id.
+- **Clé de signature, secret client ou clé de service dans le dépôt, l'image ou l'application** — magasin de secrets.
+
+## Quality gate
+
+Une feature qui touche l'authentification n'est pas terminée tant que ces tests n'existent pas et ne passent pas.
+
+### Back
+
+- Jeton absent, expiré, à signature invalide, d'un autre émetteur ou d'une autre audience ⇒ `401`.
+- Droit insuffisant ⇒ `403` ; accès à la ressource d'un autre client ou d'une autre organisation ⇒ refus.
+- Jeton de rafraîchissement réutilisé ⇒ révocation de la famille.
+- Test d'inventaire : toute route non déclarée publique refuse une requête anonyme.
+- Limitation de débit déclenchée sur la connexion.
+
+### Front
+
+- `401` ⇒ un seul rafraîchissement pour plusieurs requêtes simultanées, puis rejeu.
+- Échec du rafraîchissement ⇒ purge et retour à la connexion.
+- Déconnexion ⇒ stockage sécurisé et caches vidés.
+- `403` ⇒ message d'accès refusé, sans déconnexion.
+
+### Documentation à mettre à jour
+
+- Tout changement de flux, de durée de vie, de revendication ou de droit = changement de contrat : fiche `{{ auth_fiche }}`, puis handoff vers l'autre scope.

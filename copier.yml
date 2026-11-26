@@ -37,13 +37,23 @@ _exclude:
   # Cursor MDC scopés (auto-attached via globs) — uniquement si cursor agent + scope présent
   - "{% if 'cursor' not in agents or 'back' not in scopes %}.cursor/rules/back.mdc{% endif %}"
   - "{% if 'cursor' not in agents or 'front' not in scopes %}.cursor/rules/front.mdc{% endif %}"
-  # Règles tech conditionnelles
-  - "{% if tech_profile not in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] %}.ai/rules/tech-dotnet.md{% endif %}"
-  - "{% if tech_profile not in ['react-next', 'fullstack-dotnet-react'] %}.ai/rules/tech-react.md{% endif %}"
-  - "{% if tech_profile != 'fullstack-dotnet-react' %}.ai/rules/stack-fullstack-dotnet-react.md{% endif %}"
-  # Squelettes DS (front uniquement)
-  - "{% if tech_profile not in ['react-next', 'fullstack-dotnet-react'] %}docs/design-system-registry.md{% endif %}"
-  - "{% if tech_profile not in ['react-next', 'fullstack-dotnet-react'] %}docs/atomic-design-map.md{% endif %}"
+  # Règles tech conditionnelles : une techno par scope (back_tech, front_tech).
+  # Chaque condition retombe sur `tech_profile` quand la question n'est pas
+  # définie. Raison vérifiée : pendant `copier update`, Copier rejoue l'ANCIENNE
+  # version du template avec les `_exclude` de la NOUVELLE. Sans ce repli, les
+  # règles tech d'un projet antérieur à back_tech/front_tech seraient exclues de
+  # ce rejeu, vues comme des ajouts locaux, et l'update finirait en `.rej`.
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' %}.ai/rules/tech-dotnet.md{% endif %}"
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'go' %}.ai/rules/tech-go.md{% endif %}"
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/tech-react.md{% endif %}"
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'expo' %}.ai/rules/tech-expo.md{% endif %}"
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' or (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/stack-fullstack-dotnet-react.md{% endif %}"
+  # Protocole d'authentification back ↔ front : dès qu'une techno est choisie
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) == 'none' and (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) == 'none' %}.ai/rules/stack-auth.md{% endif %}"
+  # Squelettes DS : dès qu'une techno front est choisie (React comme Expo
+  # imposent le registry de composants)
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) == 'none' %}docs/design-system-registry.md{% endif %}"
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) == 'none' %}docs/atomic-design-map.md{% endif %}"
   # Dossiers features/<scope>/ conditionnels (scopes métier uniquement)
   - "{% if 'back' not in scopes %}{{ docs_root }}/features/back{% endif %}"
   - "{% if 'front' not in scopes %}{{ docs_root }}/features/front{% endif %}"
@@ -197,15 +207,55 @@ vcs_provider:
     none (checks manuels sans VCS): none
   help: "Provider source-control utilisé par les checks de delta/freshness. tfvc est couvert end-to-end en test (scaffold Copier réel + gate de fraîcheur sur pending changes, avec tf simulé) ; la détection des chemins est indépendante de la locale du client. Reste hors test : la validation contre un serveur TFS réel, qui exige des credentials. Pour l'update d'un workspace TFVC (copier update exige un dépôt git), voir docs/upgrading.md."
 
+# `tech_profile` est DÉPRÉCIÉ, pas retiré — remplacé par `back_tech` et `front_tech`
+# (une techno par scope, fiche core/tech-stack-presets). Trois faits vérifiés
+# empiriquement sur Copier 9.19 dictent sa forme :
+#  1. `when: false` jetterait la réponse stockée des projets existants (Copier
+#     efface la dernière réponse d'une question sautée) : un projet en
+#     `fullstack-dotnet-react` perdrait ses règles .NET et React en silence.
+#  2. Le `when` ci-dessous se relit lui-même : la question n'existe que pour un
+#     projet qui porte déjà une valeur non `generic` (réponse stockée ou `--data`).
+#     Un nouveau projet ne la voit jamais et ne la stocke pas.
+#  3. Tant qu'elle reste stockée, elle alimente le défaut de `back_tech` et
+#     `front_tech` : l'update d'un projet existant garde ses règles sans réponse
+#     nouvelle. Retrait prévu en v2. Verrou : tests/unit/test-tech-stack-presets.sh.
 tech_profile:
   type: str
   default: generic
   choices:
     generic (aucune règle stack spécifique): generic
-    dotnet-clean-cqrs (C#/.NET Clean Architecture + CQRS): dotnet-clean-cqrs
-    react-next (React/Next feature-sliced): react-next
-    fullstack-dotnet-react (C# backend + React/Next frontend): fullstack-dotnet-react
-  help: Preset technique optionnel à ajouter aux règles AI
+    dotnet-clean-cqrs (déprécié — équivaut à back_tech=dotnet): dotnet-clean-cqrs
+    react-next (déprécié — équivaut à front_tech=react): react-next
+    fullstack-dotnet-react (déprécié — équivaut à back_tech=dotnet + front_tech=react): fullstack-dotnet-react
+  when: "{{ tech_profile is defined and tech_profile != 'generic' }}"
+  help: >-
+    DÉPRÉCIÉ — conservé pour les projets existants. Utiliser `back_tech` et
+    `front_tech`. Retrait prévu en v2.
+
+# Une seule techno par scope. La question est posée quand le profil de scopes
+# porte (ou peut porter, en `custom`) le scope, quand l'ancien `tech_profile`
+# impliquait cette techno, ou quand une valeur est déjà fournie (`--data`,
+# réponse stockée). Ce dernier cas évite un piège vérifié : la réponse d'une
+# question sautée n'est pas stockée et serait perdue à l'update suivant.
+back_tech:
+  type: str
+  default: "{% if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] %}dotnet{% else %}none{% endif %}"
+  choices:
+    none (aucune règle tech back): none
+    dotnet (C#/.NET Clean Architecture + CQRS): dotnet
+    go (Go — API performante, hébergement léger): go
+  when: "{{ scope_profile in ['backend', 'fullstack', 'custom'] or tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] or (back_tech is defined and back_tech != 'none') }}"
+  help: Techno du scope back (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
+
+front_tech:
+  type: str
+  default: "{% if tech_profile in ['react-next', 'fullstack-dotnet-react'] %}react{% else %}none{% endif %}"
+  choices:
+    none (aucune règle tech front): none
+    react (React/Next — web): react
+    expo (Expo/React Native — iOS, iPadOS, Android, web, stores): expo
+  when: "{{ scope_profile in ['fullstack', 'custom'] or tech_profile in ['react-next', 'fullstack-dotnet-react'] or (front_tech is defined and front_tech != 'none') }}"
+  help: Techno du scope front (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
 
 commit_language:
   type: str

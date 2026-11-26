@@ -169,6 +169,20 @@ check_profile_sanity "fullstack-cursor" "$out_conditional" \
   ".ai/rules/stack-fullstack-dotnet-react.md"
 check_profile_sanity "codex-hooks" "$out_codex_hooks" \
   ".codex/hooks.json"
+# Presets par scope (core/tech-stack-presets) : le profil fullstack-cursor garde
+# l'ancien tech_profile (compatibilité) ; go-expo passe par back_tech/front_tech.
+out_go_expo="$out_root/go-expo"
+render_profile "go-expo" "$out_go_expo" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=expo"
+check_profile_sanity "go-expo" "$out_go_expo" \
+  ".ai/rules/tech-go.md" \
+  ".ai/rules/tech-expo.md" \
+  ".ai/rules/stack-auth.md" \
+  ".cursor/rules/front.mdc"
+for rel in ".ai/rules/tech-go.md" ".ai/rules/tech-expo.md" ".ai/rules/stack-auth.md" ".cursor/rules/front.mdc"; do
+  check_rendered_file_sanity "go-expo" "$out_go_expo" "$rel"
+done
+check_profile_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
+check_rendered_file_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
 
 # Sanity de contenu sur les fichiers scopés sans copie runtime (pilotage P7) :
 # back/front/architecture/security/handoff n'existent pas non plus dans le

@@ -559,3 +559,7 @@
 ## 2026-11-22 — lecture groupée de l'index (surface traversée)
 
 - `docs/variables.md` : ligne `AI_CONTEXT_INDEX_BATCH` ajoutée (variable de test de `build-feature-index.sh`) ; aucune question Copier ni exclusion modifiée. Référence : [core/feature-index-cache](../core/feature-index-cache.md) ; cette fiche n'évolue pas.
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `copier.yml` : questions `back_tech` et `front_tech`, `tech_profile` dépréciée, `_exclude` des règles tech réécrits avec repli sur `tech_profile`. `docs/variables.md` : table des variables et section des presets. Mécanique des profils de scopes inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.

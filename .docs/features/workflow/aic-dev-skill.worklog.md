@@ -455,3 +455,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-11-24 : décision 7 de `workflow/aic-dev-chantier-autonome` (un geste précis par action du compte rendu) : huit vérifications ajoutées à `test-aic-dev-workflow-contract.sh` section 9 (relance demandée par l'opérateur, section `## Fiche à compléter`, règle 7, adresse de la PR de suivi dans `dev-plan.md`) et entrée du CHANGELOG ; le parcours `dev.md` et son annexe ne changent pas. Référence : [workflow/aic-dev-chantier-autonome](aic-dev-chantier-autonome.md) ; cette fiche n'évolue pas.
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `CHANGELOG.md`, `MIGRATION.md`, `docs/variables.md` : entrées et sections des presets techniques par scope. Aucune ligne relative à `aic-dev` modifiée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
