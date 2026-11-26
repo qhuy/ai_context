@@ -2,10 +2,7 @@
 id: socles-techniques-03
 scope: core
 title: "Lot 1 du cahier — mécanique de génération du code de départ"
-status: blocked
-outcome: not-delivered
-host: huy
-worktree: C:\Users\q-huy\AppData\Local\Temp\claude\b274e9532b5940d4\912421b7-b2fa-4610-bf45-9d67d80ab52a\scratchpad\lot03
+status: running
 depends_on:
   - socles-techniques-02
 feature: core/starter-engine
