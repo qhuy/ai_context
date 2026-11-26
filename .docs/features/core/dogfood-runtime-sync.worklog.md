@@ -857,3 +857,9 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `.ai/scripts/check-dogfood-drift.sh` : un profil rendu de plus, `go-expo` (`back_tech=go`, `front_tech=expo`), et contrôle de `.ai/rules/stack-auth.md` sur ce profil et sur `fullstack-cursor`. Comparaison runtime ↔ rendu minimal inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — PR en brouillon pour le chantier autonome
+
+- `.ai/project/scripts/github-pr-create.sh` : `AIC_PR_DRAFT=1` ouvre la PR en brouillon (champ `draft` de l'API GitHub) ; sans cette variable, PR ordinaire comme avant. `.ai/project/config.yml` déclare `delivery.pr_draft: true`, condition exigée par `aic.sh dev launch` (fiche `workflow/aic-dev-chantier-autonome`).
+- Vérifié hors réseau : le payload porte `draft: true` avec `AIC_PR_DRAFT=1` et `draft: false` sans. Ouverture réelle constatée au lancement du chantier « socles techniques ».
+- Revue Codex (`risky`, `crossed: yes`) : go avec réserves. Réserve : `.docs/features/workflow/aic-dev-chantier-autonome.md` (décision 27) dit encore qu'ai_context ne déclare pas le brouillon. HANDOFF vers le périmètre `workflow`, non modifié ici (un scope par tâche) : remplacer cette phrase par « ai_context déclare `delivery.pr_draft: true` depuis le 2026-11-26 ».

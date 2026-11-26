@@ -36,6 +36,8 @@ debate:
   max_turns: 10
 delivery:
   pr_create_cmd: 'bash .ai/project/scripts/github-pr-create.sh'
+  # La commande ouvre une PR en brouillon quand AIC_PR_DRAFT=1 (exigé par aic.sh dev launch).
+  pr_draft: true
 quality:
   # Suite unitaire complète en parallèle, une sortie par test (tests/run-unit-tests.sh).
   full_test_cmd: 'bash tests/run-unit-tests.sh'
