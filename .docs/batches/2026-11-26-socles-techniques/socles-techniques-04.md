@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-03
 feature: core/starter-api-contract
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 2 du cahier — contrat OpenAPI et suite de conformité

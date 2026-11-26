@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-01
 feature: core/tech-flutter-preset
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 9 du cahier — preset de règles Flutter et valeur flutter

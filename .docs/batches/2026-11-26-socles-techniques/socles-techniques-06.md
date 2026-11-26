@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-05
 feature: core/starter-expo-app
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 4 du cahier — socle Expo

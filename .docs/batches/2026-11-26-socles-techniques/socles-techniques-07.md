@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-06
 feature: core/starter-dotnet-api
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 5 du cahier — socle back .NET

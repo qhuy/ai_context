@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-08
 feature: core/starter-python-api
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 8 du cahier — socle back FastAPI

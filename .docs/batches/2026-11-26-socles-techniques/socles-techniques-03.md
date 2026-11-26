@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-02
 feature: core/starter-engine
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 1 du cahier — mécanique de génération du code de départ

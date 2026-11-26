@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-09
 feature: core/starter-flutter-app
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 10 du cahier — socle Flutter

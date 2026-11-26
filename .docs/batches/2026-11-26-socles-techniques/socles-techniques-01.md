@@ -5,6 +5,7 @@ title: "Lot 7 du cahier — preset de règles Python et valeur python"
 status: planned
 feature: core/tech-python-preset
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 7 du cahier — preset de règles Python et valeur python

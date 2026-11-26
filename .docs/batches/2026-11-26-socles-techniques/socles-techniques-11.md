@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-10
 feature: core/starter-proof-and-docs
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 11 du cahier — preuves, traçabilité et documentation

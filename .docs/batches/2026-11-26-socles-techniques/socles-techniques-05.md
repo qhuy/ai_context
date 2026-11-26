@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-04
 feature: core/starter-go-api
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 3 du cahier — socle back Go

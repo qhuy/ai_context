@@ -7,6 +7,7 @@ depends_on:
   - socles-techniques-07
 feature: core/starter-react-web
 rounds: 0
+tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
 # Lot 6 du cahier — socle React/Next
