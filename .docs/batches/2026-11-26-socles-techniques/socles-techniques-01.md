@@ -6,7 +6,7 @@ status: delivered
 outcome: decisions-to-validate
 pr: https://github.com/qhuy/ai_context/pull/24
 feature: core/tech-python-preset
-rounds: 2
+rounds: 6
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -41,7 +41,9 @@ Lot 01 du chantier `2026-11-26-socles-techniques`, fiche `core/tech-python-prese
 - Le test des presets est vert : rendus Python seul, avec React, avec Expo et sans front, valeur forcée sur question sautée, et mise à jour depuis v1.20.0 avec et sans la valeur `python`, sans fichier `.rej`.
 - Le manifeste de surface, le contrôle strict de la fiche, le contrôle de dérive et le contrôle de fraîcheur des fiches sont verts.
 - La non-régression compare la base et la branche : les mêmes tests échouent des deux côtés, pour des raisons propres à ce poste Windows.
-- Codex (gpt-6-astra, niveau élevé) a rendu « go avec réserves » en deux rondes ; son constat majeur (des scénarios de mise à jour qui pouvaient réussir sans que la mise à jour ait abouti) est corrigé.
+- Codex (gpt-6-astra, niveau élevé) a rendu « go avec réserves » en deux rondes sur la revue adverse ; son constat majeur (des scénarios de mise à jour qui pouvaient réussir sans que la mise à jour ait abouti) est corrigé.
+- La revue de complétude Codex (seconde question du § 11.2) a relevé quatre manques puis quatre autres ; tous sont corrigés ou réfutés, et elle conclut « rien à ajouter » à la troisième ronde. La revue adverse du delta de correction rend « go avec réserves », sans défaut ouvert.
+- La seconde mise à jour du même projet migré vers Python, et la comparaison exhaustive des règles rendues sur 18 cas de la matrice, sont testées et vertes.
 
 ## Non vérifié
 
@@ -66,11 +68,32 @@ Lot 01 du chantier `2026-11-26-socles-techniques`, fiche `core/tech-python-prese
 - Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
 
 - La question : SQLAlchemy 2 asynchrone ou asyncpg ?
-- Le choix retenu : Les deux sont admis, un seul par projet, nommé dans les règles du scope back.
+- Le choix retenu : Les deux sont admis, un seul par projet, nommé dans les règles du scope back ; chaque section du preset décline la règle pour les deux accès.
 - Pourquoi : Le cahier renvoie ce choix au lot 8, celui du code de départ.
-- L'option écartée : Trancher dès ce lot.
-- Si vous refusez : Le preset impose l'un des deux dès maintenant.
+- L'option écartée : Retirer asyncpg direct et n'imposer que SQLAlchemy.
+- Si vous refusez : Le preset n'admet plus que SQLAlchemy, et le lot 8 perd ce choix.
 - Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : Comment vérifier les migrations quand le projet utilise asyncpg direct, sans modèles SQLAlchemy ?
+- Le choix retenu : Les migrations sont écrites en SQL à la main ; elles sont vérifiées par un aller-retour `alembic downgrade base` puis `alembic upgrade head`, et chaque requête est exécutée par un test d'intégration contre le schéma migré.
+- Pourquoi : `alembic check` compare la base à des modèles SQLAlchemy, absents dans ce cas.
+- L'option écartée : Garder `alembic check` pour tous les projets.
+- Si vous refusez : Les projets asyncpg direct n'ont plus de vérification de migration prescrite.
+- Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : Comment imposer 80 % de couverture sur la logique métier et l'authentification ?
+- Le choix retenu : Deux commandes bloquantes mesurent chacune son périmètre (`coverage report --include=... --fail-under=80`), et le seuil global est retiré.
+- Pourquoi : Un seuil global laisse une bonne couverture ailleurs masquer une couverture faible des parties sensibles.
+- L'option écartée : Garder aussi le seuil global, ou un seul seuil sur les deux périmètres réunis.
+- Si vous refusez : Le seuil redevient global et ne garantit plus la couverture des parties sensibles.
+- Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : Le critère « suite complète verte » du § 10 peut-il être tenu sur ce poste ?
+- Le choix retenu : Non : la preuve retenue est la non-régression (`BASELINE: preexisting reason=rouge-sur-base-et-branche`), les mêmes tests échouant déjà sur la base, et la CI GitHub reste à faire tourner.
+- Pourquoi : Les échecs viennent du poste Windows (plantage de `grep`, outils absents), pas du lot.
+- L'option écartée : Bloquer le lot jusqu'à une suite entièrement verte.
+- Si vous refusez : Le lot attend une machine où la suite complète est verte, ou la CI GitHub.
+- Où le voir : https://github.com/qhuy/ai_context/pull/24
 
 - La question : Le preset doit-il suivre la langue choisie par `commit_language` ?
 - Le choix retenu : Non, il reste en français, comme les quatre autres presets.
