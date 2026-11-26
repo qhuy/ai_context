@@ -7,6 +7,7 @@ type: contract
 description: "Contrat core pour valider des fiches de connaissance partagee Git/Markdown et generer un index deterministic."
 depends_on:
   - core/template-engine
+  - core/aic-shell-knowledge-frontmatter-records
 touches:
   - .docs/features/core/knowledge-source-contract.md
   - .docs/features/core/knowledge-source-contract.worklog.md
@@ -33,6 +34,10 @@ keywords:
   - index déterministe sans réordonner les entrées
   - check-knowledge.sh échoue sur enum invalide
   - commandes publish search link import absentes
+  - recherche du hub lente sur un gros hub
+  - preuve de vérification portée par l'index
+  - copie locale d'une règle canonical_ref dans l'index
+  - lire toutes les fiches knowledge en une passe
 external_refs: {}
 doc:
   level: full
@@ -47,8 +52,8 @@ progress:
   phase: done
   step: ""
   blockers: []
-  resume_hint: "Fiche clôturée localement le 2026-10-17 ; conserver les limites et observations documentées, sans publication."
-  updated: 2026-10-17
+  resume_hint: "Reprise du 2026-11-26 close (HANDOFF workflow/knowledge-business-rule-links) : champs optionnels dans l'index et lecture en une passe ; conserver les limites documentées."
+  updated: 2026-11-26
 ---
 
 # Contrat knowledge source
@@ -102,6 +107,34 @@ dans `workflow/knowledge-publish-search-link` et ne doit pas etre melange ici.
 
 ## Décisions
 
+- 2026-11-26 — **étendre plutôt que créer ou réutiliser** (trace `.ai/rules/utility-reuse.md`)
+  pour la lecture en une passe (`knowledge_extract_records`, `knowledge_collect_records`,
+  `knowledge_validate_record` dans `_knowledge.sh`). Requêtes Feature Mesh
+  (`features-search.sh`, fiches `done` comprises) : « frontmatter scalaire shell », « lecture
+  groupée frontmatter », « parser yaml frontmatter knowledge », « liste yaml en bloc awk » ;
+  recherche de code ciblée des lecteurs de frontmatter sous la racine `aic-shell`
+  (`.ai/scripts`). Candidats examinés :
+  - `_lib.sh::feature_frontmatter_scalar` (capacité `aic-shell/feature-frontmatter-scalar`,
+    `core/aic-shell-frontmatter-scalar`) : une clé par appel, donc un processus par champ et
+    par fiche, ce qui est la cause de la lenteur ; frontmatter exigé en ligne 1, normalisation
+    stricte des guillemets et états par code retour. L'adopter changerait les valeurs lues et
+    les verdicts de `check-knowledge` sur des hubs existants ; il ne couvre pas les listes.
+  - `build-feature-index.sh` (`extract_*_awk`, lecture groupée `batch_feature_entries`) :
+    fonctions locales au constructeur de l'index des fiches, non sourçables, liées aux champs
+    des fiches feature. Le principe (un awk, un yq pour tout l'ensemble, repli par fiche) est
+    repris, pas le code.
+  - `_knowledge.sh::knowledge_fm_scalar`, `knowledge_fm_nested_scalar`, `knowledge_fm_list`,
+    `knowledge_frontmatter` : les lecteurs du contrat, dont la sémantique fait foi pour les hubs
+    existants. Choix : étendre ce même fichier avec une lecture groupée qui reproduit exactement
+    ces règles (équivalence testée), en gardant les helpers historiques. Ce n'est pas une
+    mécanique générique : elle lit le jeu fixe des champs du schéma knowledge pour les deux
+    scripts du contrat. Après la relecture croisée du 2026-11-26, la lecture est déclarée
+    comme capacité `aic-shell/knowledge-frontmatter-records`, fournie par la fiche contrat
+    dédiée `core/aic-shell-knowledge-frontmatter-records` (racine `.ai/scripts`, même patron
+    que `core/aic-shell-frontmatter-scalar`) ; ce contrat en dépend et garde ses `touches`.
+    Dette inchangée : deux familles de lecteurs de frontmatter coexistent (fiches feature et
+    fiches knowledge), avec des normalisations différentes documentées ici et dans
+    `core/aic-shell-frontmatter-scalar`.
 - Utiliser Bash + `jq`, comme les autres scripts core, sans validateur JSON Schema
   externe obligatoire.
 - Garder `knowledge.schema.json` comme reference formelle, et appliquer les regles
@@ -129,6 +162,39 @@ racine du hub elle-même peut être un lien choisi par l’appelant. Le mode JSO
 sur stdout reste une lecture, et l’index régulier inchangé conserve son
 comportement sans réécriture. La garde du générateur complète celle de
 `knowledge publish` ; la commande directe est protégée elle aussi.
+
+### Capacité de lecture (2026-11-26)
+
+La lecture en une passe des fiches knowledge est la capacité
+`aic-shell/knowledge-frontmatter-records`, décrite et fournie par
+`core/aic-shell-knowledge-frontmatter-records` (point d'entrée, exemples,
+limites). Ce contrat en est le consommateur : `build-knowledge-index.sh` et
+`check-knowledge.sh`.
+
+### Champs optionnels de l'index et lecture en une passe (2026-11-26)
+
+- Deux champs optionnels du frontmatter sont reportés dans `index.json`, et
+  seulement quand la fiche les renseigne : `freshness.evidence` (preuve de la
+  dernière vérification) et `canonical_ref` (la fiche est une copie locale de
+  la source citée). La valeur est reportée telle que la lisent les règles
+  historiques du contrat (espaces, guillemets englobants et commentaire final
+  retirés, « # » gardé entre guillemets fermés), sans autre transformation ; `knowledge.sh` normalise `canonical_ref`
+  en URI. Un hub qui n'emploie pas ces
+  champs produit un index identique à l'octet près hors `generated_at`.
+- `knowledge.schema.json` décrit ces deux champs (chaînes non vides) ; ils ne
+  sont pas obligatoires et aucune règle bloquante n'est ajoutée.
+- `build-knowledge-index.sh` et `check-knowledge.sh` lisent toutes les fiches
+  en un seul passage (`knowledge_collect_records` dans `_knowledge.sh`), avec les
+  règles de lecture exactes de `knowledge_fm_scalar`, `knowledge_fm_nested_scalar`
+  et `knowledge_fm_list`, qui restent disponibles. La validation produit les
+  mêmes messages, dans le même ordre ; l'index s'arrête toujours à la première
+  fiche invalide.
+- Contrôle YAML (si yq est présent) : un seul appel à yq sur les frontmatters
+  concaténés. Une fiche dont le frontmatter contient un marqueur de document
+  (`---…`, `...`), une directive (`%`) ou un retour chariot interne est vérifiée
+  seule. Si le flux échoue ou ne rend pas une ligne par document, chaque fiche
+  est revérifiée seule : le verdict reste celui de
+  `knowledge_frontmatter | yq -e -o=json .`.
 
 
 Fichier knowledge canonique :
@@ -183,6 +249,17 @@ Sortie index :
 
 
 - `check-knowledge.sh` passe sur un hub vide et sur une fiche valide.
+- 2026-11-26 : l'index porte `freshness.evidence` et `canonical_ref` quand ils
+  sont renseignés, et seulement alors ; la lecture en une passe rend les mêmes
+  champs que les lecteurs fiche par fiche sur des frontmatters piégés ; la
+  vérification YAML groupée garde le verdict fiche par fiche (frontmatter de
+  commentaires, fiche vérifiée seule suivie d'un frontmatter `false`).
+- Mesure (`/usr/bin/time -p`, machine locale, hub généré de 1 000 règles hors
+  dépôt) : `knowledge search` 94,2 s avant, 2,4 s après ; construction de l'index
+  seule 93 s avant, 1,8 s après. Comparaison différentielle ancien/nouveau sur
+  27 hubs piégés, avec et sans yq : sorties, erreurs et codes de retour
+  identiques de `build-knowledge-index` (hors nouveaux champs) et de
+  `check-knowledge`.
 - `check-knowledge.sh` echoue sur champ obligatoire manquant, enum invalide ou
   incoherence path/frontmatter.
 - `build-knowledge-index.sh` produit un JSON valide et stable hors `generated_at`.
@@ -233,6 +310,18 @@ Sortie index :
 
 
 - Parser YAML maison trop ambitieux : le MVP accepte un frontmatter simple et documente.
+- Commentaire et guillemets (corrigé le 2026-11-26, à la demande de l'utilisateur) : le
+  commentaire final n'est retiré qu'après une valeur entre guillemets fermés ; à
+  l'intérieur, « # » est gardé (`evidence: "Revue PR #123"` → `Revue PR #123`, comme
+  yq). Le changement vaut pour les lecteurs historiques (`knowledge_strip_scalar`) et
+  pour la lecture en une passe ; seul effet observé sur les hubs piégés :
+  `title: "'abc'"` est lu `'abc'`, comme yq, au lieu de `abc`. Les éléments de liste
+  gardent leur règle antérieure.
+- Lecture en une passe : les caractères de contrôle 0x1E et 0x1F, qui séparent
+  les champs, sont remplacés par une espace s'ils figurent dans une valeur. Un
+  index écrit avant le 2026-11-26 pour une fiche qui renseigne déjà
+  `freshness.evidence` ou `canonical_ref` est signalé périmé par
+  `check-knowledge` jusqu'à sa régénération (`build-knowledge-index.sh --write`).
 - Survalidation prematuree : les champs metier extensibles restent libres hors enums
   strictement necessaires.
 - Confusion avec le futur workflow : cette feature ne publie rien automatiquement.
@@ -253,3 +342,4 @@ Sortie index :
   `build-knowledge-index.sh`, miroir template et test unitaire cible.
 
 - 2026-10-17 : correctif local repris et re-clôturé avec suite complète 92/92 et smoke verts ; les métadonnées finales font partie du delta soumis à la revue exacte. Les réserves documentées restent applicables et aucun acte de livraison n’est réalisé.
+- 2026-11-26 : reprise (HANDOFF workflow → core de `workflow/knowledge-business-rule-links`) : `freshness.evidence` et `canonical_ref` portés par l'index et le schéma ; lecture du hub en une passe et contrôle YAML groupé pour accélérer la recherche (94,2 s → 2,4 s sur 1 000 règles) ; `knowledge.sh` lit ces champs dans l'index au lieu du Markdown. Fiche re-close : tests ciblés verts ; suite complète 111/111 (`check-baseline-regression` : suite verte) après intégration d'origin/main (eaaf069a).

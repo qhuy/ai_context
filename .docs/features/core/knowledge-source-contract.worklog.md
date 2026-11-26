@@ -22,3 +22,19 @@
 - Audit pré-release des variantes de `stat` après deux échecs Ubuntu : le test knowledge essayait encore la syntaxe BSD avant GNU. GNU `stat -f %m` peut réussir avec un rapport multi-ligne, ce que la simple comparaison d'égalité ne révélait pas.
 - Correction : priorité à `stat -c %Y`, fallback BSD/macOS `stat -f %m`, avec assertion explicite que les deux timestamps sont numériques.
 - Aucun changement du builder knowledge ni de son index ; test ciblé et suite CI portent la validation.
+
+## 2026-11-26 — Réouverture : champs optionnels dans l'index et recherche du hub accélérée
+
+- Origine : HANDOFF workflow → core de `workflow/knowledge-business-rule-links` (commit 0a6a68e1), qui lisait `freshness.evidence` et `canonical_ref` dans le Markdown faute de les trouver dans `index.json`, et constatait une recherche du hub à 111 s sur 1 000 règles.
+- Mesure de départ (`/usr/bin/time -p`, hub généré de 1 000 règles hors dépôt, statuts, preuves et copies variés) : `knowledge search` 94,2 s, dont 93 s pour `build-knowledge-index.sh` (environ cent processus par fiche) ; index des fiches 0,4 s ; yq 5 ms par appel.
+- Décision : corriger la construction plutôt qu'ajouter un cache. L'index reste reconstruit et revalidé à chaque recherche, le Markdown reste la seule source ; pas d'invalidation de cache à garantir.
+- Réalisé : `knowledge_collect_records` (un awk pour tout le hub, mêmes règles de lecture que les helpers historiques), validation par enregistrement aux messages identiques, contrôle YAML groupé avec repli fiche par fiche ; `build-knowledge-index.sh` et `check-knowledge.sh` passés dessus ; `freshness.evidence` et `canonical_ref` reportés dans l'index et décrits dans le schéma ; `knowledge.sh` simplifié.
+
+## 2026-11-26 — Clôture
+
+- Clôture : tests ciblés verts (test-knowledge-source-contract, test-knowledge-workflow, test-knowledge-business-links, tests build-feature-index) ; check-dogfood-drift, check-features, check-feature-docs --strict, check-feature-freshness --worktree --strict OK ; shellcheck sans avertissement nouveau. Suite complète (check-baseline-regression) : 110/111, seul échec test-check-text-hygiene, causé par les chemins personnels des deux comptes rendus de relecture ajoutés par 0a6a68e1, fichiers non modifiés ici. Aucun commit.
+- Comparaison différentielle ancien/nouveau : 27 hubs piégés, avec et sans yq, 54 cas identiques ; bash 3.2 vérifié. Non vérifié localement : awk de la CI Linux (mawk/gawk absents de la machine).
+- Suite relancée après intégration d'origin/main (eaaf069a, chemins personnels des comptes rendus corrigés par la feature workflow) : 111/111, `BASELINE: ok reason=suite-verte`.
+- Relecture croisée Codex : passes 1 et 2 « blocked » (preuves `review/2026-11-26-7bfed60e.md`, `review/2026-11-26-fa8378e7.md`). Corrigés : doc de la fiche workflow ; capacité déclarée dans la fiche dédiée `core/aic-shell-knowledge-frontmatter-records` (dont ce contrat dépend). Non traité sur décision de l'utilisateur : troncature au « # » entre guillemets, préexistante, notée en suite séparée dans § Risques.
+- Troncature au « # » entre guillemets corrigée à la demande de l'utilisateur (« Oui, corrige tout ») : `knowledge_strip_scalar` et la lecture en une passe partagent `KNOWLEDGE_STRIP_SCALAR_AWK` ; test « PR #12 » ; seul écart différentiel : `title: "'abc'"` lu `'abc'` comme yq. Tests du périmètre verts ; suite complète et relecture croisée à relancer.
+- Relecture croisée finale Codex : « go avec réserves » (`review/2026-11-26-17b22d6e.md`). Réserve ouverte, suite séparée : apostrophes YAML doublées et guillemets échappés (`'L''audit #123'`, `"Revue \"PR\" #123"`) font encore prendre un guillemet interne pour le guillemet fermant ; à traiter avec des cas dédiés dans les deux lecteurs. Suite complète 111/111, smoke PASS.
