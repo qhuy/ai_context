@@ -2,9 +2,11 @@
 id: socles-techniques-01
 scope: core
 title: "Lot 7 du cahier — preset de règles Python et valeur python"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/24
 feature: core/tech-python-preset
-rounds: 0
+rounds: 2
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -26,3 +28,69 @@ Lot 01 du chantier `2026-11-26-socles-techniques`, fiche `core/tech-python-prese
 - `core/tech-python-preset#validation-4` : PRE-4 : scénarios `copier update` depuis la dernière étiquette publiée, en deux passes, avec et sans la nouvelle valeur : aucun `.rej`, réponses et règles
 - `core/tech-python-preset#validation-5` : PRE-5 : étape du smoke-test et `.ai/scripts/check-dogfood-drift.sh` exécutés avec la nouvelle valeur ; relecture des notes de migration.
 - `core/tech-python-preset#validation-6` : PRE-6 : vérification que chaque commande bloquante citée existe dans la pile du § 7 ; revue par un praticien de la techno (point à revalider).
+
+## Fait
+
+- Le preset de règles `tech-python.md` est écrit sur les dix sections du socle commun, avec la pile du § 7 (FastAPI, Pydantic v2, SQLAlchemy 2 asynchrone ou asyncpg, Alembic, pytest, ruff, mypy strict, uv, pip-audit).
+- La question `back_tech` accepte la valeur `python`, avec une exclusion qui retombe sur `tech_profile` pour les projets existants.
+- L'index et le README du projet généré, `docs/variables.md`, `README.md`, `MIGRATION.md`, `CHANGELOG.md` et un nouvel exemple `examples/backend-python.yml` décrivent la nouvelle valeur.
+- Le smoke-test, le contrôle de dérive du dogfood et le manifeste de surface connaissent la nouvelle valeur.
+
+## Vérifié
+
+- Le test des presets est vert : rendus Python seul, avec React, avec Expo et sans front, valeur forcée sur question sautée, et mise à jour depuis v1.20.0 avec et sans la valeur `python`, sans fichier `.rej`.
+- Le manifeste de surface, le contrôle strict de la fiche, le contrôle de dérive et le contrôle de fraîcheur des fiches sont verts.
+- La non-régression compare la base et la branche : les mêmes tests échouent des deux côtés, pour des raisons propres à ce poste Windows.
+- Codex (gpt-6-astra, niveau élevé) a rendu « go avec réserves » en deux rondes ; son constat majeur (des scénarios de mise à jour qui pouvaient réussir sans que la mise à jour ait abouti) est corrigé.
+
+## Non vérifié
+
+- Le smoke-test complet n'a pas tourné sur ce poste (plantage de `grep` sous Windows) ; le bloc ajouté a été vérifié à la main.
+- La CI GitHub n'a pas tourné : aucun job ne démarre tant que la facturation du compte est en échec.
+- Les règles Python n'ont pas été relues par un praticien de la techno.
+
+## Décisions
+
+- La question : Où se trouvent les dossiers décrits par le preset ?
+- Le choix retenu : Les chemins sont relatifs à la racine de l'API (`src/app/`), qui sera `apps/api/` dans un socle généré.
+- Pourquoi : Le preset sert aussi aux projets sans socle de code.
+- L'option écartée : Figer `apps/api/` dans tous les chemins du preset.
+- Si vous refusez : Les chemins du preset sont réécrits avec `apps/api/` en dur.
+- Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : Faut-il citer `import-linter` comme commande bloquante, alors qu'il n'est pas dans la ligne Python du § 7 ?
+- Le choix retenu : Oui, il contrôle les frontières entre couches.
+- Pourquoi : La règle d'architecture impose un contrôle automatique des frontières, que la revue seule ne garantit pas.
+- L'option écartée : Laisser le contrôle des frontières à la revue humaine.
+- Si vous refusez : La commande est retirée et la règle d'architecture ne s'appuie plus que sur la revue.
+- Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : SQLAlchemy 2 asynchrone ou asyncpg ?
+- Le choix retenu : Les deux sont admis, un seul par projet, nommé dans les règles du scope back.
+- Pourquoi : Le cahier renvoie ce choix au lot 8, celui du code de départ.
+- L'option écartée : Trancher dès ce lot.
+- Si vous refusez : Le preset impose l'un des deux dès maintenant.
+- Où le voir : `template/.ai/rules/tech-python.md.jinja`, https://github.com/qhuy/ai_context/pull/24
+
+- La question : Le preset doit-il suivre la langue choisie par `commit_language` ?
+- Le choix retenu : Non, il reste en français, comme les quatre autres presets.
+- Pourquoi : La décision D12 vise la documentation du projet généré par les socles de code, pas les règles.
+- L'option écartée : Traduire le preset selon `commit_language`.
+- Si vous refusez : Il faut traduire ce preset et les quatre autres dans un lot dédié.
+- Où le voir : `.docs/features/core/tech-python-preset.md` (Décisions), https://github.com/qhuy/ai_context/pull/24
+
+- La question : Comment satisfaire le contrôle strict de fraîcheur, qui demande de noter le changement dans les fiches qui partagent les fichiers touchés ?
+- Le choix retenu : Une ligne a été ajoutée au journal de cinq fiches du même périmètre `core` ; aucune fiche d'un autre périmètre n'a été touchée.
+- Pourquoi : C'est le geste prévu par le contrôle, sans sortir du périmètre du lot.
+- L'option écartée : Écrire aussi dans les fiches `product/readme-positioning`, `quality/smoke-test` et `workflow/aic-dev-skill`.
+- Si vous refusez : Les cinq lignes de journal sont retirées et le contrôle de fraîcheur strict échoue.
+- Où le voir : journaux `.docs/features/core/*.worklog.md`, https://github.com/qhuy/ai_context/pull/24
+
+## À vérifier avant fusion
+
+- Relancer la CI de la PR une fois la facturation GitHub réglée, et vérifier qu'elle est verte : https://github.com/qhuy/ai_context/pull/24
+- Faire relire les règles Python par un praticien de la techno : `template/.ai/rules/tech-python.md.jinja`.
+
+## Signalements
+
+- Les fiches `product/readme-positioning`, `quality/smoke-test` et `workflow/aic-dev-skill` partagent des fichiers touchés par ce lot ; elles n'ont pas été modifiées, faute de droit sur leur périmètre.
