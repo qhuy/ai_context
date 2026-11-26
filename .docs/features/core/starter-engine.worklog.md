@@ -146,3 +146,4 @@
   - [ ] Relèvement du plancher Copier à 9.14.3 : à confirmer.
   - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
   - [ ] Instabilité préexistante de `test-features-for-path-relevance-ranking` sous charge parallèle (hors lot).
+- PR https://github.com/qhuy/ai_context/pull/26 mise à jour : titre sans « [non abouti] », description de livraison, sortie du brouillon (comme les PR 24 et 25), tête 81235bf1 ; non fusionnée.
