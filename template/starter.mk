@@ -45,84 +45,34 @@ STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
 # Conformance profile (core/starter-api-contract): `full` when the contract
 # declares the route /v1/notes, otherwise `core`. A value given by the caller
 # (CONFORMANCE_PROFILE=core|full, environment or command line) wins.
-# The contract is read structurally, without any extra tool: top-level keys of a
-# block-style YAML document (at the indentation of its first key), then the
-# direct children of `paths` (plain or quoted keys). Anything this reader cannot
-# read safely (flow style for the document or for `paths`, a flow or quoted
-# value continued on the next line, a second document, anchors on `paths`,
-# merge keys at the top level or in `paths`, tabs, complex keys, a line less
-# indented than the document) is never guessed: the profile is then
-# `unreadable` and the caller must give it.
-define STARTER_PROFILE_AWK
-function key(s,   c, r, i) {
-  after = ""
-  c = substr(s, 1, 1)
-  if (c == "\"" || c == Q) {
-    r = substr(s, 2); i = index(r, c)
-    if (i == 0 || index(substr(r, 1, i - 1), "\\") || substr(r, i + 1, 1) == c) return BAD
-    after = substr(r, i + 1)
-    if (after !~ /^[ ]*:([ ]|$$)/) return BAD
-    sub(/^[ ]*:/, "", after)
-    return substr(r, 1, i - 1)
-  }
-  if (index("?-[]{}&*!|>@%,`" Q, c)) return BAD
-  i = match(s, /:([ ]|$$)/)
-  if (i == 0) return BAD
-  after = substr(s, i + 1)
-  r = substr(s, 1, i - 1); sub(/[ ]+$$/, "", r)
-  return r
-}
-function blank_or_comment(a) { sub(/^[ ]+/, "", a); return a == "" || substr(a, 1, 1) == H }
-function open_value(a,   c, i, d, q, ch) {
-  sub(/^[ ]+/, "", a); c = substr(a, 1, 1)
-  if (c == "\"" || c == Q) return index(substr(a, 2), c) == 0
-  if (c != "{" && c != "[") return 0
-  d = 0; q = ""
-  for (i = 1; i <= length(a); i++) {
-    ch = substr(a, i, 1)
-    if (q != "") { if (ch == q) q = ""; continue }
-    if (ch == "\"" || ch == Q) q = ch
-    else if (ch == "{" || ch == "[") d++
-    else if (ch == "}" || ch == "]") d--
-  }
-  return d != 0 || q != ""
-}
-BEGIN { H = sprintf("%c", 35); Q = sprintf("%c", 39); BAD = sprintf("%c", 1); BOM = sprintf("%c%c%c", 239, 187, 191); n = -1; base = -1 }
-NR == 1 && substr($$0, 1, 3) == BOM { $$0 = substr($$0, 4) }
-{ sub(/\r$$/, "") }
-blank_or_comment($$0) { next }
-/^(---|\.\.\.)[ ]*$$/ { if (base >= 0) bad = 1; next }
-/^%/ { next }
-/^[ ]*\t/ { bad = 1; next }
-{ lead = match($$0, /[^ ]/) - 1 }
-base < 0 { base = lead }
-lead < base { bad = 1; next }
-lead == base {
-  if (st == 1) st = 2
-  k = key(substr($$0, base + 1))
-  if (k == BAD || k == "<<" || open_value(after)) { bad = 1; next }
-  if (k == "paths") { if (seen || !blank_or_comment(after)) bad = 1; seen = 1; st = 1 }
-  next
-}
-st == 1 {
-  if (n < 0) n = lead
-  if (lead < n) { bad = 1; next }
-  if (lead > n) next
-  k = key(substr($$0, n + 1))
-  if (k == BAD || k == "<<" || open_value(after)) { bad = 1; next }
-  if (k == "/v1/notes") notes = 1
-}
-END { print (bad ? "unreadable" : (notes ? "full" : "core")) }
-endef
-export STARTER_PROFILE_AWK
+# The contract is read with a real YAML parser, yq v4 (mikefarah): the local one
+# when installed, otherwise the pinned image through Docker (a prerequisite of
+# `make dev`); STARTER_YQ=<command>|none overrides the choice. Aliases and merge
+# keys are resolved. A contract that is not valid YAML, not a single mapping
+# whose `paths` is a mapping, or that no reader can open, is never guessed: the
+# caller must then give CONFORMANCE_PROFILE.
+STARTER_YQ_IMAGE := mikefarah/yq:4.54.3
+STARTER_YQ       ?= auto
+STARTER_YQ_EXPR  := explode(.) | [((tag == "!!map") and (((.paths // {}) | tag) == "!!map")), ((.paths // {}) | has("/v1/notes"))] | join(",")
 ifeq ($(origin CONFORMANCE_PROFILE),undefined)
-  STARTER_PROFILE_SH = LC_ALL=C awk "$$STARTER_PROFILE_AWK" $(STARTER_CONTRACT)
+  STARTER_PROFILE_SH = yqc='$(STARTER_YQ)'; \
+    if [ "$$yqc" = auto ]; then \
+      if yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.'; then yqc=yq; \
+      elif docker info >/dev/null 2>&1; then yqc='docker run --rm -i $(STARTER_YQ_IMAGE)'; \
+      else yqc=none; fi; \
+    fi; \
+    if [ "$$yqc" = none ]; then echo no-yaml-reader; \
+    else o="$$($$yqc '$(STARTER_YQ_EXPR)' - < $(STARTER_CONTRACT) 2>/dev/null)" || o=; \
+      case "$$o" in (true,true) echo full ;; (true,false) echo core ;; (*) echo unreadable ;; esac; \
+    fi
 else
   STARTER_PROFILE_SH = echo '$(CONFORMANCE_PROFILE)'
 endif
 # Shell fragment for recipes: sets p to core|full or stops with an explicit error.
 STARTER_PROFILE_GET = p="$$($(STARTER_PROFILE_SH))"; case "$$p" in core|full) ;; \
-  *) echo "conformance profile: expected core or full, got '$$p'. Set CONFORMANCE_PROFILE=core|full explicitly (required when $(STARTER_CONTRACT) uses flow style, anchors, merge keys or tabs)." >&2; exit 1 ;; esac
+  no-yaml-reader) echo "conformance profile: no YAML reader to open $(STARTER_CONTRACT); install yq v4 (mikefarah) or Docker, or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
+  unreadable) echo "conformance profile: $(STARTER_CONTRACT) is not valid YAML with a single mapping and a 'paths' mapping; fix it or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
+  *) echo "conformance profile: expected core or full, got '$$p'; set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; esac
 
 .PHONY: help dev infra-up infra-down compose-project env-guard check lint test build audit contract \
         conformance conformance-profile migrate gen-client remove-example

@@ -254,15 +254,16 @@ printf '  /v1/notes:\n    get:\n      operationId: listNotes\n      responses:\n
   >> "$notes/apps/api/openapi.yaml"
 [[ "$(make -s -C "$notes" conformance-profile)" == full ]] || fail "GEN-5 : profil déduit d'un contrat avec /v1/notes ≠ full"
 [[ "$(make -s -C "$notes" conformance-profile CONFORMANCE_PROFILE=core)" == core ]] || fail "GEN-5 : CONFORMANCE_PROFILE=core fourni ignoré"
-# Clé exacte /v1/notes, enfant direct de la clé de premier niveau paths, lue
-# structurellement. Un contrat que le lecteur ne sait pas lire de façon sûre
-# (style compact, clé de fusion…) n'est jamais deviné : refus explicite qui exige
-# CONFORMANCE_PROFILE. « refus » = code non nul et message qui nomme la variable.
+# Profil lu par un vrai analyseur YAML (yq v4) : clé exacte /v1/notes dans la
+# table paths, alias et fusions résolus. Un contrat que yq ne sait pas ouvrir, ou
+# qui n'est pas une table avec une table paths, n'est jamais deviné : refus
+# explicite qui exige CONFORMANCE_PROFILE. « refus » = code non nul et message qui
+# nomme la variable. Les attentes sont la vérité YAML de chaque contrat.
 prof="$tmp/profile"; cp -R "$tmp/m-go-none" "$prof"
-profile_of() {
-  local out rc=0
-  printf '%b' "$1" > "$prof/apps/api/openapi.yaml"
-  out="$(make -s -C "$prof" conformance-profile ${2:+"$2"} 2>&1)" || rc=$?
+profile_of() { # <contrat> [arguments make...]
+  local contract="$1" out rc=0; shift
+  printf '%b' "$contract" > "$prof/apps/api/openapi.yaml"
+  out="$(make -s -C "$prof" conformance-profile "$@" 2>&1)" || rc=$?
   if [[ "$rc" -ne 0 ]]; then
     grep -q 'CONFORMANCE_PROFILE' <<<"$out" && echo refus || echo "erreur-sans-message"
   else
@@ -271,7 +272,7 @@ profile_of() {
 }
 for case in \
   "full|openapi: 3.1.0\n\"paths\":\n  /v1/notes:\n    get: {}\n" \
-  "refus|{openapi: 3.1.0, info: {title: API, version: 0.1.0}, paths: {/v1/notes: {get: {}}}}\n" \
+  "full|{openapi: 3.1.0, info: {title: API, version: 0.1.0}, paths: {/v1/notes: {get: {}}}}\n" \
   "core|openapi: 3.1.0\npaths:\n  /healthz:\n    get:\n      description: |\n        Former routes:\n        /v1/notes: moved elsewhere\n      responses: {}\n" \
   "core|openapi: 3.1.0\ninfo:\n  description: |\n    /v1/notes: not a route here\npaths:\n  /healthz: {}\n" \
   "full|openapi: 3.1.0\npaths:\n  '/v1/notes':\n    get: {}\n" \
@@ -281,32 +282,57 @@ for case in \
   "core|openapi: 3.1.0\ninfo:\n  description: \"see /v1/notes: soon\"\npaths:\n  /healthz: {}\n" \
   "core|openapi: 3.1.0\npaths:\n  /healthz: {}\nwebhooks:\n  /v1/notes: {}\n" \
   "core|openapi: 3.1.0\nwebhooks:\n  ping: {}\n" \
-  "refus|openapi: 3.1.0\npaths: { /v1/notes: {} }\n" \
-  "refus|openapi: 3.1.0\npaths:\n  <<: *shared\n  /healthz: {}\n" \
-  "refus|openapi: 3.1.0\npaths: &routes\n  /healthz: {}\n" \
+  "full|openapi: 3.1.0\npaths: { /v1/notes: {} }\n" \
+  "core|openapi: 3.1.0\npaths: &routes\n  /healthz: {}\n" \
   "full|  openapi: 3.1.0\n  info:\n    title: API\n    version: 0.1.0\n  paths:\n    /v1/notes: {}\n" \
-  "core|  openapi: 3.1.0\n  paths:\n    /healthz: {}\n" \
-  "refus|openapi: 3.1.0\nx-common: &common\n  paths:\n    /v1/notes: {}\n<<: *common\n" \
-  "refus|openapi: 3.1.0\n<<: *base\npaths:\n  /healthz: {}\n" \
-  "refus|  openapi: 3.1.0\npaths:\n  /v1/notes: {}\n" \
+  "full|openapi: 3.1.0\nx-common: &common\n  paths:\n    /v1/notes: {}\n<<: *common\n" \
   "full|\0357\0273\0277paths:\n  /v1/notes: {}\n" \
   "full|---\nopenapi: 3.1.0\npaths:\n  /v1/notes: {}\n" \
-  "refus|openapi: 3.1.0\npaths:\n  /healthz: {}\n---\npaths:\n  /v1/notes: {}\n" \
-  "refus|openapi: 3.1.0\npaths:\n  /healthz: {get: {},\n  /v1/notes: {}}\n" \
-  "refus|openapi: 3.1.0\ninfo: {title: API,\nversion: 0.1.0}\npaths:\n  /healthz: {}\n" \
-  "refus|openapi: 3.1.0\npaths:\n  /healthz: \"text\n  /v1/notes: x\"\n" \
+  "core|openapi: 3.1.0\npaths:\n  /healthz: {get: {},\n  /v1/notes: {}}\n" \
+  "core|openapi: 3.1.0\ninfo: {title: API,\nversion: 0.1.0}\npaths:\n  /healthz: {}\n" \
+  "core|openapi: 3.1.0\npaths:\n  /healthz: \"text\n  /v1/notes: x\"\n" \
+  "core|openapi: 3.1.0\ninfo: {title: API, version: 0.1.0}\npaths:\n  x-example: &example {\n  /v1/notes: {}\n    }\n  /healthz: {}\n" \
+  "core|openapi: 3.1.0\ninfo: {title: API, version: 0.1.0}\npaths:\n  x-example: !!map {\n  /v1/notes: {}\n    }\n  /healthz: {}\n" \
+  "core|openapi: 3.1.0\ninfo: {title: API, version: 0.1.0}\npaths:\n  x-description: \"texte \\\\\"\n  /v1/notes: texte\n    fin\"\n  /healthz: {}\n" \
+  "core|openapi: 3.1.0\npaths:\n  x-d: 'it''s\n  /v1/notes: x\n    end'\n  /healthz: {}\n" \
   "core|openapi: 3.1.0\nx-note: see {id} and it's fine\npaths:\n  /healthz: {get: {summary: \"a {b}\"}}\n" \
-  "core|openapi: 3.1.0\r\npaths:\r\n  /healthz: {}\r\n"; do
+  "core|openapi: 3.1.0\r\npaths:\r\n  /healthz: {}\r\n" \
+  "refus|openapi: 3.1.0\npaths:\n  <<: *shared\n  /healthz: {}\n" \
+  "refus|openapi: 3.1.0\n<<: *base\npaths:\n  /healthz: {}\n" \
+  "refus|  openapi: 3.1.0\npaths:\n  /v1/notes: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  /healthz: {}\n---\npaths:\n  /v1/notes: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n\t/v1/notes: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  - /v1/notes\n" \
+  "refus|openapi: [unclosed\n" \
+  "refus|"; do
   want="${case%%|*}"; got="$(profile_of "${case#*|}")"
   [[ "$got" == "$want" ]] || fail "GEN-5 : profil « $got » au lieu de « $want » pour le contrat : ${case#*|}"
 done
 # Valeur fournie : l'emporte sur un contrat illisible ; invalide, elle est refusée.
-compact='{openapi: 3.1.0, paths: {/v1/notes: {get: {}}}}\n'
-[[ "$(profile_of "$compact" CONFORMANCE_PROFILE=full)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full ignoré sur un contrat compact"
+broken='openapi: 3.1.0\n<<: *base\npaths:\n  /v1/notes: {}\n'
+[[ "$(profile_of "$broken" CONFORMANCE_PROFILE=full)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full ignoré sur un contrat illisible"
 [[ "$(profile_of "openapi: 3.1.0\npaths:\n  /healthz: {}\n" CONFORMANCE_PROFILE=bogus)" == refus ]] || fail "GEN-5 : CONFORMANCE_PROFILE invalide accepté"
+# Aucun lecteur YAML : refus explicite, jamais un profil deviné.
+notes_contract='openapi: 3.1.0\npaths:\n  /v1/notes: {}\n'
+[[ "$(profile_of "$notes_contract" STARTER_YQ=none)" == refus ]] || fail "GEN-5 : profil deviné sans lecteur YAML"
+# Sans yq v4 local, le lecteur passe par l'image Docker figée : un faux docker en
+# tête du PATH enregistre l'appel et le relaie au vrai yq (aucun réseau requis).
+real_yq="$(command -v yq)"; fakebin="$tmp/fakebin"; mkdir -p "$fakebin"
+printf '#!/bin/sh\necho "yq 3.4.3"\n' > "$fakebin/yq"
+printf '#!/bin/sh\nif [ "$1" = info ]; then exit 0; fi\necho "$*" > "%s/docker-args"\nshift 4\nexec "%s" "$@"\n' "$tmp" "$real_yq" > "$fakebin/docker"
+chmod +x "$fakebin/yq" "$fakebin/docker"
+printf '%b' "$notes_contract" > "$prof/apps/api/openapi.yaml"
+[[ "$(PATH="$fakebin:$PATH" make -s -C "$prof" conformance-profile)" == full ]] || fail "GEN-5 : la lecture par Docker ne donne pas full"
+image="$(sed -n 's/^STARTER_YQ_IMAGE *:= *//p' "$prof/starter.mk")"
+[[ "$image" =~ ^mikefarah/yq:4\.[0-9]+\.[0-9]+$ ]] || fail "GEN-5 : image yq non figée ($image)"
+grep -q "^run --rm -i $image " "$tmp/docker-args" || fail "GEN-5 : le lecteur n'appelle pas l'image Docker figée ($(cat "$tmp/docker-args"))"
+if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]] && docker image inspect "$image" >/dev/null 2>&1; then
+  [[ "$(make -s -C "$prof" conformance-profile STARTER_YQ="docker run --rm -i $image")" == full ]] || fail "GEN-5 : lecture réelle par l'image $image en échec"
+  echo "  ✓ GEN-5 : lecture réelle du contrat par l'image $image"
+fi
 # make check s'arrête avant la conformité sur un contrat illisible sans profil
-# fourni (document compact, fusion à la racine), passe avec et le transmet.
-for unreadable in "$compact" 'openapi: 3.1.0\nx-common: &common\n  paths:\n    /v1/notes: {}\n<<: *common\n'; do
+# fourni, passe avec et le transmet.
+for unreadable in "$broken" 'openapi: 3.1.0\npaths:\n\t/v1/notes: {}\n'; do
   printf '%b' "$unreadable" > "$prof/apps/api/openapi.yaml"
   rc=0; make -C "$prof" check >"$tmp/prof-check.log" 2>&1 || rc=$?
   [[ "$rc" -ne 0 ]] && grep -q 'CONFORMANCE_PROFILE' "$tmp/prof-check.log" || fail "GEN-5 : make check devine un profil sur un contrat illisible : $unreadable"
