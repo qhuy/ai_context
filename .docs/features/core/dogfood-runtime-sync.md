@@ -23,6 +23,7 @@ touches:
   - tests/unit/test-dogfood-update-preserves-frames.sh
   - tests/unit/test-template-jinja-raw-braces.sh
   - tests/unit/test-check-skills-parity.sh
+  - tests/unit/test-github-pr-create.sh
   - AGENTS.md
   - CLAUDE.md
   - .docs/FEATURE_TEMPLATE.md
@@ -96,9 +97,11 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - Le repo source dogfoode `.ai/context-ignore.md` et le Pack A lean rendu par Copier.
 - Les caches locaux (`.ai/.feature-index.json`, `.ai/.progress-history.jsonl`) restent hors versioning.
 - Les adaptations spécifiques au repo source restent possibles quand elles sont plus strictes que le rendu downstream, notamment les workflows CI source.
+- L'ouverture de PR du dépôt source (`.ai/project/scripts/github-pr-create.sh`, `delivery.pr_create_cmd`) conserve en UTF-8 le titre et le corps, accents compris, sur Linux, macOS et Windows (Git Bash) ; elle ouvre la PR en brouillon avec `AIC_PR_DRAFT=1`, sinon une PR ordinaire.
 
 ## Contrats
 
+- `github-pr-create.sh` envoie le JSON à l'API GitHub depuis un fichier temporaire (`curl --data-binary @fichier`), jamais en argument : sous Windows, un argument passé à `curl.exe` est réencodé dans la page de code locale et casse l'UTF-8. Le fichier est supprimé en sortie. Sortie : l'URL de la PR et code 0, sinon le message de GitHub et code 1.
 - Rendu de référence : `copier copy --vcs-ref=HEAD` avec `project_name=ai_context`, `scope_profile=minimal`, `agents=["claude","codex"]`, `commit_language=fr`.
 - Ne pas écraser les fichiers mainteneur qui ne font pas partie du runtime consommateur.
 - Après sync : `check-shims`, `check-ai-references`, `check-features` et `measure-context-size` doivent passer.
@@ -110,6 +113,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 
 ## Validation
 
+- `bash tests/unit/test-github-pr-create.sh` : JSON transmis par fichier, UTF-8 valide, titre et corps accentués conservés, brouillon selon `AIC_PR_DRAFT`, fichier temporaire supprimé en succès et en échec (doublures `curl` et `git`, sans réseau) ; transport réel par le vrai `curl` contre un serveur local qui décode strictement en UTF-8. Sous Windows (Git Bash), aucun volet n'est sauté : `jq`, Python et `curl` sont requis et leur absence fait échouer le test ; sur les autres plateformes, un volet dont l'outil manque est sauté et annoncé.
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/check-shims.sh`
 - `bash .ai/scripts/check-features.sh`
