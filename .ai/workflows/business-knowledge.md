@@ -116,12 +116,13 @@ external_refs:
 ```
 
 - `feature://<scope>/<id>` vise le dépôt courant ; `feature://<depot>/<scope>/<id>`
-  vise un autre dépôt (non vérifiable ici).
+  vise un autre dépôt, vérifiable quand il est déclaré comme dépôt voisin
+  (« Plusieurs dépôts »).
 - Ces liens s'écrivent à la main : `knowledge link --relation` ne vise que le hub.
 - `knowledge check-links` signale une fiche absente (`unknown`), obsolète ou
   archivée (`retired`), en brouillon appliquée (`applies_draft`), ou de type
-  livrable citée comme source de règle (`not_reference`). Une fiche d'un autre
-  dépôt est signalée `external` sans faire échouer `--strict`.
+  livrable citée comme source de règle (`not_reference`). Une fiche d'un dépôt
+  non déclaré est signalée `external` sans faire échouer `--strict`.
 
 ## Référence vérifiée
 
@@ -179,6 +180,25 @@ du dépôt de la référence. Chercher la référence dans ce dépôt avec l'out
 documentaire dont dispose le projet (checkout local, base documentaire) ; ne
 jamais écrire dans l'autre dépôt depuis la tâche courante : une proposition de
 changement y passe par une fiche de ce dépôt.
+
+Pour vérifier ces liens, déclarer les dépôts voisins présents sur le poste
+dans `.ai/config.yml` (facultatif ; sans liste, rien ne change) :
+
+```yaml
+knowledge:
+  neighbor_repos:
+    autre-depot: ../autre-depot   # nom du lien → checkout local
+  links_strict: false             # true : check-links --gate bloque la livraison
+```
+
+- Un dépôt déclaré et présent est lu en lecture seule : `check-links` y
+  vérifie la fiche citée (absente, retirée, brouillon appliqué, type) et
+  `impacts` liste aussi les livrables de ce dépôt qui citent la même fiche,
+  étiquetés par son nom.
+- Un dépôt déclaré mais absent du poste est signalé (`neighbor_unavailable`)
+  sans jamais faire échouer `--strict` ; un dépôt non déclaré reste `external`.
+- `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
+  `links_strict: true` : il se comporte alors comme `--strict`.
 
 ## Reprise des fiches existantes
 

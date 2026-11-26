@@ -16,6 +16,7 @@ touches:
   - template/.ai/workflows/business-knowledge.md.jinja
   - tests/unit/test-knowledge-business-links.sh
   - tests/unit/test-business-knowledge-pointers.sh
+  - tests/unit/test-knowledge-neighbor-repos.sh
   - tests/fixtures/business-knowledge-corpus.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
@@ -45,7 +46,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Chantier liens v1.21 : lot 1 (guide, renvois, revue, gate) implémenté et vérifié."
+  step: "Chantier liens v1.21 : lots 1 et 2 implémentés et vérifiés."
   blockers: []
   resume_hint: "Lots 2 (dépôts voisins, rappel par chemin, schéma, mode strict) et 3 (renvois P2/P3, recherche, glossaire) puis release v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
   updated: 2026-11-27
@@ -87,7 +88,8 @@ calculée depuis les liens, jamais maintenue à la main).
 ### Inclus
 
 - Convention de liens `knowledge_applies` / `knowledge_proposes` sous
-  `external_refs` (objet libre du schéma feature : aucun changement de schéma).
+  `external_refs`, qui reste un objet libre ; depuis le 2026-11-27 le schéma
+  feature décrit ces deux clés facultatives, sans rien exiger.
 - `knowledge link --relation applies|proposes` produit le bon extrait (hub
   seulement ; un lien `feature://` s'écrit à la main).
 - `knowledge search` : tous les termes doivent figurer (au lieu de la phrase
@@ -119,6 +121,13 @@ calculée depuis les liens, jamais maintenue à la main).
   `feature-audit`, skills `aic-document-feature` et `aic-frame`, gabarit de
   fiche, modules de revue `business` et `documentation`, gates
   (`check-links` informatif en Phase 1).
+- Dépôts voisins facultatifs (`knowledge.neighbor_repos`, nom → checkout
+  local) lus en lecture seule par `check-links` et `impacts` ; mode strict
+  facultatif du projet (`knowledge.links_strict`, `check-links --gate`).
+- `features-for-path.sh --with-docs` : une ligne « règle appliquée » ou
+  « changement de règle proposé » par lien d'une fiche ; description des deux
+  clés dans `feature.schema.json` ; avertissement non bloquant de
+  `check-features` sur une forme de lien invalide.
 
 ### Hors périmètre
 
@@ -129,7 +138,9 @@ calculée depuis les liens, jamais maintenue à la main).
   `core/knowledge-source-contract`. Depuis, `knowledge.sh` lit ces deux champs
   dans l'index du hub ; il ne les lit plus dans le Markdown.
 - Copie locale et source dans deux hubs différents.
-- Résolution d'une fiche d'un autre dépôt (`feature://<dépôt>/...`) : signalée `external`, jamais vérifiée ici.
+- Écriture dans un dépôt voisin, découverte automatique des dépôts voisins,
+  hub de connaissances d'un dépôt voisin : la liste est déclarée à la main et
+  lue en lecture seule, pour les liens `feature://` seulement.
 - MCP et index des projets consommateurs : non modifiés, non validés.
 - Détection sémantique d'une contradiction : seul l'écart de texte du résumé
   est détecté.
@@ -143,9 +154,10 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 
 - Une fiche feature par intention livrable ; les liens métier sont optionnels.
 - Une fiche sans lien métier reste valide et ressort de `features-search`
-  exactement comme avant (aucun changement de `features-search.sh`, ni du
-  schéma feature ; l'index des fiches ne change que sans yq, où il lit depuis
-  le 2026-11-26 les listes sous `external_refs` comme yq).
+  exactement comme avant : même classement, même sortie, aucune clé requise
+  ajoutée au schéma feature (qui décrit seulement les deux clés facultatives) ;
+  l'index des fiches ne change que sans yq, où il lit depuis le 2026-11-26 les
+  listes sous `external_refs` comme yq.
 - Une valeur qui porte déjà un schéma `xxx://` n'est jamais préfixée par
   `knowledge://` ; `knowledge://p/id` et `p/id` gardent leur sens.
 - Le lien historique `external_refs.knowledge` reste lu, comme relation non
@@ -217,20 +229,48 @@ Cible de lien vers une fiche, admise dans `knowledge_applies`,
 `knowledge_proposes` et `knowledge` :
 
 - `feature://<scope>/<id>` : fiche du dépôt courant ;
-- `feature://<dépôt>/<scope>/<id>` : fiche d'un autre dépôt, non résolvable
-  localement.
+- `feature://<dépôt>/<scope>/<id>` : fiche d'un autre dépôt, résolue
+  seulement quand ce dépôt est déclaré sous `knowledge.neighbor_repos` et
+  présent sur le poste (voir « Dépôts voisins » ci-dessous).
 
 `knowledge impacts --json feature://...` : `{uri, known, status, type,
-target_kind: "feature"|"external_feature", impacts: [...]}` (`known: null` pour
-un autre dépôt). Problèmes de `check-links` pour une fiche locale : `unknown`,
-`retired` (`deprecated` ou `archived`), `applies_draft`, `not_reference` (type
-ni `reference` ni `contract`) ; pour un autre dépôt : `external`, qui ne fait
-pas échouer `--strict`.
+target_kind: "feature"|"external_feature", repo, repo_available, impacts: [...]}`
+(`known: null` pour un dépôt non déclaré ou illisible). Problèmes de
+`check-links` pour une fiche résolue (locale ou d'un voisin présent) :
+`unknown`, `retired` (`deprecated` ou `archived`), `applies_draft`,
+`not_reference` (type ni `reference` ni `contract`) ; pour un dépôt non
+déclaré : `external`, et déclaré mais illisible : `neighbor_unavailable`, qui
+ne font pas échouer `--strict`.
 
 Règle unique des URI `feature://` (`check-links` et `impacts`) : 2 segments
 (local) ou 3 (autre dépôt), chacun non vide et conforme à
 `^[a-z0-9][a-z0-9._-]*$`. Sinon : problème `invalid` (« lien feature mal
 formé »), bloquant en `--strict`, et `impacts` refuse la référence.
+
+Dépôts voisins (`.ai/config.yml` ou `.ai/project/config.yml`, premier
+fichier qui déclare la clé ; facultatif) :
+
+```yaml
+knowledge:
+  neighbor_repos:
+    autre-depot: ../autre-depot   # chemin relatif à la racine, absolu ou ~/
+  links_strict: false             # env AI_CONTEXT_KNOWLEDGE_LINKS_STRICT
+```
+
+- Nom invalide (hors `^[a-z0-9][a-z0-9._-]*$`) : ignoré avec un
+  avertissement. Aucun script du voisin n'est exécuté : ses fiches et sa
+  configuration sont copiées dans un dossier temporaire et lues par le
+  constructeur d'index du dépôt courant ; le voisin n'est jamais écrit.
+- `check-links` : pour `feature://<dépôt>/...` d'un dépôt déclaré et présent,
+  mêmes problèmes qu'en local, avec `repo` ; déclaré mais illisible :
+  `neighbor_unavailable` ; non déclaré : `external`. Ces deux derniers ne font
+  jamais échouer `--strict`. `--gate` vaut `--strict` si `links_strict` est
+  vrai, sinon il est informatif (code 0).
+- `impacts --json feature://...` ajoute `repo`, `repo_available` et, par
+  livrable, `repo` (`null` pour le dépôt courant). Une fiche est identifiée
+  par (racine réelle du dépôt, scope, id) : les livrables du dépôt courant et
+  de chaque voisin présent qui la citent sont listés, quel que soit le nom
+  sous lequel chaque dépôt la cite.
 
 Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 `check-links` s'arrêtent en code non nul avec « index des fiches indisponible ».
@@ -245,6 +285,12 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
   présentes (runtime et miroir), renvoi vers le guide dans chaque procédure,
   skill, module de revue et gate concernés (et leurs miroirs), aucune recopie
   du guide, `check-links` cité par la gate.
+- `tests/unit/test-knowledge-neighbor-repos.sh` : sans liste, comportement
+  inchangé ; dépôt voisin présent (fiche absente, brouillon appliqué),
+  déclaré absent (non bloquant), non déclaré ; impacts croisés depuis les deux
+  dépôts ; nom invalide ; dépôt voisin jamais écrit ; `--gate` et variable
+  d'environnement ; ligne « règle appliquée » de `features-for-path
+  --with-docs` ; avertissements de forme de `check-features`, non bloquants.
 - `tests/unit/test-knowledge-workflow.sh` et
   `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub.
 - Évaluation comparative existant / classement seul / séparation sur corpus
@@ -307,6 +353,11 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   (`impacts`, `check-links`, guide, tests).
 - 2026-11-26 : création et V1 (liens, autorité, impacts, contrôle des liens,
   publication sans preuve non vérifiée, guide). Non commitée.
+- 2026-11-27 : chantier liens v1.21, lot 2 : dépôts voisins (`impacts`,
+  `check-links`), `check-links --gate` et `knowledge.links_strict`, ligne de
+  règle de `features-for-path --with-docs`, description des clés dans le
+  schéma, avertissement de forme dans `check-features` (traces dans les fiches
+  propriétaires des fichiers touchés).
 - 2026-11-27 : chantier liens v1.21, lot 1 : sections « Agents et routines
   automatiques », « Référence vérifiée », « Cycle d'une proposition »,
   « Plusieurs dépôts » et « Reprise des fiches existantes » dans le guide ;

@@ -113,3 +113,30 @@ Constat levé : P3 (fiche réparée). Non levés : P1 (condition 3 sans référe
 - P2 : priorité bornée aux consignes locales de niveau inférieur (prompt de routine, gabarit, procédure du projet) ; une instruction système, développeur, utilisateur ou de session n'est jamais remplacée.
 - P4 : détecteur appliqué au contenu complet des surfaces runtime, miroirs et gabarits de fiche, sans préfiltre ; deux cas négatifs (miroir, recopie sur plusieurs lignes).
 Résultat : `test-business-knowledge-pointers` PASS, shellcheck 0.
+
+## 2026-11-27 — chantier liens v1.21, lot 2 (dépôts voisins, rappel par chemin, schéma, mode strict)
+
+- Réutilisation (`.ai/rules/utility-reuse.md`) : les lecteurs de configuration sans yq vivent dans `_lib.sh` (`project_config_list`, `_read_yaml_list`) ; extension par `_read_yaml_map` et `project_config_map`, même précédence, plutôt qu'un lecteur local à `knowledge.sh`.
+- Identité d'une fiche : (racine réelle, scope, id), pour que deux dépôts qui se citent sous des noms différents se retrouvent dans `impacts`.
+- `--gate` plutôt qu'un changement de sens de `check-links` ou de `--strict` : les appels existants gardent leur comportement.
+
+| Comportement | Test |
+|---|---|
+| Sans liste : `external`, `--strict` non bloqué, impacts locaux seulement | `test-knowledge-neighbor-repos.sh` |
+| Voisin présent : fiche absente (`unknown`, `repo`), brouillon appliqué | `test-knowledge-neighbor-repos.sh` |
+| Voisin déclaré absent : `neighbor_unavailable`, non bloquant | `test-knowledge-neighbor-repos.sh` |
+| Impacts croisés depuis les deux dépôts | `test-knowledge-neighbor-repos.sh` |
+| Nom invalide ignoré avec avertissement ; voisin jamais écrit | `test-knowledge-neighbor-repos.sh` |
+| `--gate` informatif, bloquant avec `links_strict: true`, variable prioritaire | `test-knowledge-neighbor-repos.sh` |
+| `features-for-path --with-docs` : lignes de règle, absentes sans lien ou sans `--with-docs` | `test-knowledge-neighbor-repos.sh` |
+| `check-features` : quatre formes invalides signalées, non bloquant | `test-knowledge-neighbor-repos.sh` |
+| Schéma : description des deux clés, JSON valide | `jq empty` ; `check-dogfood-drift` |
+
+Résultats ciblés : `test-knowledge-neighbor-repos`, `test-knowledge-business-links`, `test-knowledge-workflow`, `test-knowledge-source-contract`, `test-template-jinja-raw-braces`, `test-business-knowledge-pointers` PASS ; shellcheck (avertissements) sans nouveau constat ; `check-dogfood-drift`, `check-features --no-write`, `check-text-hygiene`, `check-feature-docs --strict`, `check-feature-freshness --staged --strict` OK.
+
+### Lot 2 — ronde de correction après relecture Codex (gpt-5.6-sol, high, `blocked`)
+
+1. Exécution d'un script du dépôt voisin (bloquant) : le voisin n'exécute plus rien ; ses fiches et sa configuration sont copiées dans un dossier temporaire et lues par le constructeur d'index du dépôt courant (`neighbor_feature_index`). Test : constructeur piégé dans le voisin, jamais exécuté depuis l'autre dépôt, voisin inchangé.
+2. Contrat de la fiche contradictoire (schéma, résolution des voisins) : Périmètre, Invariants et Contrats alignés sur le comportement livré.
+3. Avertissement de forme dépendant du hub : règle unique des URI `feature://` déplacée dans `_knowledge.sh` (`KNOWLEDGE_FEATURE_URI_JQ`), utilisée par `knowledge.sh` et par `check-features.sh` directement sur l'index. Test : hub indisponible, avertissement toujours émis, non bloquant.
+Suite complète avant correction : 113/113 PASS (247 s), smoke PASS.

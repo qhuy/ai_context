@@ -238,6 +238,20 @@ load_feature_context() {
     [[ -f "$abs_path" ]] || continue
 
     header=$'\n''--- '"$key"' ('"$path"$') ---\n'
+    # --with-docs (CLI) seulement : une ligne par règle métier liée à la fiche,
+    # jamais dans le rappel injecté par le hook.
+    if [[ "$with_docs" == "1" ]]; then
+      header+="$(jq -r --arg key "$key" '
+        def uris: if type == "array" then map(tostring)
+          elif type == "string" then (ltrimstr("[") | rtrimstr("]") | split(",") | map(gsub("^[\\s\"'"'"']+|[\\s\"'"'"']+$"; "")))
+          else [] end | map(select(length > 0));
+        .features[] | select((.scope + "/" + .id) == $key)
+        | (.external_refs // {}) as $r | select(($r | type) == "object")
+        | (($r.knowledge_applies // null) | uris[] | "règle appliquée : " + .),
+          (($r.knowledge_proposes // null) | uris[] | "changement de règle proposé : " + .)
+      ' "$index_file" 2>/dev/null)"
+      [[ "$header" == *$'\n' ]] || header+=$'\n'
+    fi
     doc_budget="$feature_doc_per_doc_chars"
     if [[ "$doc_budget" -gt "$remaining" ]]; then
       doc_budget="$remaining"

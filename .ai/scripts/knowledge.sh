@@ -27,7 +27,10 @@ Commands:
   impacts   List the features that apply or propose to change a rule,
             computed from the feature index (never maintained by hand).
   check-links  Report feature links to unknown, retracted, draft or
-            local-copy knowledge (--strict exits 1 when any).
+            local-copy knowledge (--strict exits 1 when any; --gate is
+            strict only when knowledge.links_strict is true).
+            feature://<repo>/... is checked when <repo> is declared under
+            knowledge.neighbor_repos (read-only).
   import    Print a local markdown synthesis with provenance.
   freshness List checked_at/status metadata for the hub.
 
@@ -249,20 +252,14 @@ index_unavailable() {
 # Liens métier d'une fiche, toutes formes admises : liste YAML, liste en
 # ligne restée chaîne (repli sans yq), chaîne seule. Le lien historique
 # `knowledge` est lu comme relation non qualifiée.
-FEATURE_LINKS_JQ='
+# feature_uri_parts : règle unique de _knowledge.sh (KNOWLEDGE_FEATURE_URI_JQ).
+FEATURE_LINKS_JQ="$KNOWLEDGE_FEATURE_URI_JQ"'
   def norm_uri: if test("^[a-z][a-z0-9+.-]*://") then . elif contains("/") then "knowledge://" + . else . end;
   def as_uris:
     (if type == "array" then map(tostring)
      elif type == "string" then (ltrimstr("[") | rtrimstr("]") | split(","))
      else [] end)
     | map(gsub("^[\\s\"'"'"']+|[\\s\"'"'"']+$"; "")) | map(select(length > 0)) | map(norm_uri);
-  # Règle unique des URI feature:// : 2 segments (fiche locale) ou 3 (autre
-  # dépôt), chacun non vide en kebab-case ; sinon invalid.
-  def feature_uri_parts:
-    (ltrimstr("feature://") | split("/")) as $s
-    | if ($s | length) >= 2 and ($s | length) <= 3 and all($s[]; test("^[a-z0-9][a-z0-9._-]*$"))
-      then {kind: (if ($s | length) == 2 then "local" else "external" end), segments: $s}
-      else {kind: "invalid", segments: $s} end;
   def feature_links:
     (.external_refs // {}) as $r
     | (if ($r | type) == "object" then $r else {} end) as $r
@@ -280,38 +277,166 @@ normalize_ref_uri() {
   esac
 }
 
+# Racine du projet courant (même racine que build-feature-index.sh).
+project_root="$(cd "$script_dir/../.." && pwd -P)"
+
+# Dépôts voisins déclarés sous knowledge.neighbor_repos d'une racine, en JSON
+# {nom: chemin absolu}. Chemin relatif : relatif à cette racine ; `~` : dossier
+# personnel. Un nom hors de la forme des segments feature:// est ignoré.
+neighbor_map_json() {
+  local root="$1" name path abs out='{}'
+  while IFS=$'\t' read -r name path; do
+    [[ -n "$name" && -n "$path" ]] || continue
+    if [[ ! "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
+      echo "knowledge: dépôt voisin ignoré, nom invalide (minuscules, chiffres, . _ -) : $name" >&2
+      continue
+    fi
+    # shellcheck disable=SC2088  # `~` littéral écrit dans la configuration.
+    case "$path" in
+      "~") path="$HOME" ;;
+      "~/"*) path="$HOME/${path#\~/}" ;;
+      /*) ;;
+      *) path="$root/$path" ;;
+    esac
+    abs="$(cd "$path" 2>/dev/null && pwd -P)" || abs="$path"
+    out="$(jq -c --arg n "$name" --arg p "$abs" '. + {($n): $p}' <<<"$out")"
+  done < <(project_config_map knowledge neighbor_repos "$root")
+  printf '%s\n' "$out"
+}
+
+# Index des fiches d'un dépôt voisin, sur stdout. Aucun script du voisin n'est
+# exécuté et rien n'y est écrit : ses seules fiches (et sa configuration, lue
+# comme donnée) sont copiées dans un dossier temporaire, où le constructeur
+# d'index du dépôt courant les lit. Code non nul : voisin illisible.
+neighbor_feature_index() {
+  local root="$1" docs shadow rc=0
+  docs="$(_read_yaml_top_scalar docs_root "$root/.ai/config.yml")"
+  docs="${docs:-.docs}"
+  docs="${docs#./}"
+  docs="${docs%/}"
+  case "$docs" in
+    /*|..|../*|*/..|*/../*|"") return 1 ;;
+  esac
+  [[ -d "$root/$docs/features" ]] || return 1
+  shadow="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-neighbor.XXXXXX")" || return 1
+  mkdir -p "$shadow/.ai/scripts" "$shadow/.ai/schema" "$shadow/$docs"
+  cp "$script_dir/_lib.sh" "$script_dir/_vcs.sh" "$script_dir/build-feature-index.sh" "$shadow/.ai/scripts/" \
+    && { [[ ! -f "$script_dir/../schema/feature.schema.json" ]] || cp "$script_dir/../schema/feature.schema.json" "$shadow/.ai/schema/"; } \
+    && { [[ ! -f "$root/.ai/config.yml" ]] || cp "$root/.ai/config.yml" "$shadow/.ai/config.yml"; } \
+    && cp -RP "$root/$docs/features" "$shadow/$docs/" \
+    && AI_CONTEXT_DOCS_ROOT="$docs" bash "$shadow/.ai/scripts/build-feature-index.sh" 2>/dev/null || rc=1
+  rm -rf "$shadow"
+  return "$rc"
+}
+
+# Valeur d'une clé de premier niveau d'un fichier YAML (`docs_root: ".docs"`),
+# guillemets retirés ; vide si absente.
+_read_yaml_top_scalar() {
+  [[ -f "$2" ]] || return 0
+  awk -v key="$1" '
+    $0 ~ ("^" key ":") {
+      v = $0; sub("^" key ":[[:space:]]*", "", v); sub(/[[:space:]]+#.*$/, "", v)
+      gsub(/^["\047]|["\047]$/, "", v); print v; exit
+    }' "$2"
+}
+
+# Dépôts lus pour résoudre les liens feature:// : le dépôt courant (name null),
+# puis chaque voisin déclaré, dans un fichier JSON (tableau). Un voisin est lu
+# en lecture seule (neighbor_feature_index) ; dossier absent, sans fiches ou
+# illisible : available false.
+# $1 : index des fiches du dépôt courant ; $2 : fichier de sortie ;
+# $3 (optionnel) : noms à lire, séparés par des espaces (défaut : tous).
+load_repos_json() {
+  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines
+  own="$(neighbor_map_json "$project_root")"
+  lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")"
+  jq -c --arg root "$project_root" --argjson nb "$own" \
+    '{name: null, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$features" > "$lines"
+  while IFS=$'\t' read -r name path; do
+    [[ -n "$name" ]] || continue
+    if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
+      continue
+    fi
+    if [[ "$path" == "$project_root" ]]; then
+      continue
+    fi
+    if [[ -d "$path" ]] && idx="$(neighbor_feature_index "$path")" \
+      && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx"; then
+      nb="$(neighbor_map_json "$path")"
+      jq -c --arg n "$name" --arg root "$path" --argjson nb "$nb" \
+        '{name: $n, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$idx" >> "$lines"
+    else
+      jq -nc --arg n "$name" --arg root "$path" \
+        '{name: $n, root: $root, available: false, neighbors: {}, features: []}' >> "$lines"
+    fi
+  done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$own")
+  jq -s '.' "$lines" > "$out"
+  rm -f "$lines"
+}
+
+# Résolution d'un lien feature:// vu depuis un dépôt : {root, scope, id, repo}
+# ou null (autre dépôt non déclaré dans ce dépôt).
+REPOS_JQ='
+  def link_target($repo):
+    feature_uri_parts as $p
+    | if $p.kind == "local" then {root: $repo.root, scope: $p.segments[0], id: $p.segments[1], repo: $repo.name}
+      elif $p.kind == "external" then
+        ($repo.neighbors[$p.segments[0]] // null) as $r
+        | if $r == null then null else {root: $r, scope: $p.segments[1], id: $p.segments[2], repo: $p.segments[0]} end
+      else null end;
+  def repo_at($repos; $root): [$repos[] | select(.root == $root)] | first // null;
+  def fiche_in($repo; $t): [$repo.features[] | select(.scope == $t.scope and .id == $t.id)] | first // null;
+'
+
 # Cible de lien vers une fiche feature : feature://<scope>/<id> (dépôt
-# courant) ou feature://<dépôt>/<scope>/<id> (autre dépôt, non vérifiable ici).
+# courant) ou feature://<dépôt>/<scope>/<id> (autre dépôt). Un autre dépôt
+# déclaré sous knowledge.neighbor_repos et présent sur le poste est résolu, et
+# ses fiches qui citent la même fiche sont listées ; sinon il reste non
+# vérifiable ici.
 run_impacts_feature() {
-  local ref="$1" json="$2" path features result
-  path="${ref#feature://}"
+  local ref="$1" json="$2" features result repos_file
   [[ "$(jq -n --arg uri "$ref" "$FEATURE_LINKS_JQ"'$uri | feature_uri_parts | .kind')" != '"invalid"' ]] \
     || die "lien feature mal formé: $ref (feature://<scope>/<id> ou feature://<depot>/<scope>/<id>, segments en minuscules)"
   features="$(load_feature_index_json)" || index_unavailable "$json"
-  result="$(jq -n --arg uri "$ref" --arg path "$path" --argjson features "$features" "$FEATURE_LINKS_JQ"'
-    ($path | split("/")) as $seg
-    | (if ($seg | length) == 2 then
-        ([$features.features[] | select(.scope == $seg[0] and .id == $seg[1])] | first // null)
-      else null end) as $target
+  repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
+  load_repos_json "$features" "$repos_file"
+  result="$(jq -n --arg uri "$ref" --slurpfile repos "$repos_file" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+    $repos[0] as $repos
+    | $repos[0] as $self
+    | ($uri | link_target($self)) as $t
+    | (if $t == null then null else repo_at($repos; $t.root) end) as $trepo
+    | (if $trepo != null and $trepo.available then fiche_in($trepo; $t) else null end) as $target
+    | ($uri | feature_uri_parts | .segments | length) as $nseg
     | {
         uri: $uri,
-        known: (if ($seg | length) == 3 then null else ($target != null) end),
+        known: (if $nseg == 2 then ($target != null)
+                elif $trepo != null and $trepo.available then ($target != null)
+                else null end),
         status: (if $target == null then null else $target.status end),
         type: (if $target == null then null else $target.type end),
-        target_kind: (if ($seg | length) == 3 then "external_feature" else "feature" end),
-        impacts: [
-          $features.features[] as $f
-          | ($f | feature_links[])
-          | select(.uri == $uri)
-          | {
-              feature: ($f.scope + "/" + $f.id),
-              status: $f.status,
-              relation: .relation,
-              via: null,
-              path: $f.path
-            }
-        ] | sort_by(.relation, .feature)
+        target_kind: (if $nseg == 3 then "external_feature" else "feature" end),
+        repo: (if $nseg == 3 then ($uri | feature_uri_parts | .segments[0]) else null end),
+        repo_available: (if $nseg == 3 then (if $trepo == null then null else $trepo.available end) else null end),
+        impacts: (
+          [ $repos[] as $r
+            | select($r.available)
+            | $r.features[] as $f
+            | ($f | feature_links[])
+            | select(if $t == null then ($r.name == null and .uri == $uri)
+                     else ((.uri | startswith("feature://")) and ((.uri | link_target($r)) as $lt
+                           | $lt != null and $lt.root == $t.root and $lt.scope == $t.scope and $lt.id == $t.id))
+                     end)
+            | {
+                feature: ($f.scope + "/" + $f.id),
+                status: $f.status,
+                relation: .relation,
+                via: null,
+                path: $f.path,
+                repo: $r.name
+              }
+          ] | sort_by(.repo // "", .relation, .feature))
       }')"
+  rm -f "$repos_file"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$result"
     return 0
@@ -322,11 +447,12 @@ run_impacts_feature() {
       elif . == "proposes" then "propose de changer la règle"
       else "cite la règle (relation non qualifiée)" end;
     "Livrables liés à " + .uri
-      + (if .known == null then " (fiche d'"'"'un autre dépôt, non vérifiable ici)"
+      + (if .known == null and .repo_available == false then " (dépôt voisin " + .repo + " déclaré mais illisible sur ce poste)"
+         elif .known == null then " (fiche d'"'"'un autre dépôt, non vérifiable ici : déclarer ce dépôt sous knowledge.neighbor_repos)"
          elif .known then " (fiche de type : " + .type + ", statut : " + .status + ")"
-         else " (fiche absente de l'"'"'index)" end),
+         else " (fiche absente" + (if .repo then " du dépôt " + .repo else " de l'"'"'index" end) + ")" end),
     (if (.impacts | length) == 0 then "Aucun livrable lié."
-     else (.impacts[] | "- " + .feature + " [" + .status + "] " + (.relation | relation_label))
+     else (.impacts[] | "- " + (if .repo then "[" + .repo + "] " else "" end) + .feature + " [" + .status + "] " + (.relation | relation_label))
      end)'
 }
 
@@ -417,37 +543,55 @@ run_impacts() {
 }
 
 run_check_links() {
-  local hub json strict index features issues count
+  local hub json strict gate index features issues count repos_file needed
   hub="$(default_hub_root)"
   json=0
   strict=0
+  gate=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --hub) hub="${2:?--hub requiert un chemin}"; shift 2 ;;
       --json) json=1; shift ;;
       --strict) strict=1; shift ;;
+      --gate) gate=1; shift ;;
       -h|--help)
-        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict]"
+        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate]"
+        echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
         exit 0
         ;;
       *) die "argument check-links inconnu: $1" ;;
     esac
   done
+  if [[ "$gate" -eq 1 ]]; then
+    case "$(project_config_scalar knowledge links_strict AI_CONTEXT_KNOWLEDGE_LINKS_STRICT "$project_root")" in
+      true|1|yes) strict=1 ;;
+      *) strict=0 ;;
+    esac
+  fi
   hub="$(resolve_hub_root "$hub")"
   index="$(load_authority_index_json "$hub")"
   features="$(load_feature_index_json)" || index_unavailable "$json"
-  issues="$(jq -n --argjson index "$index" --argjson features "$features" "$FEATURE_LINKS_JQ"'
-    ($index.knowledge | map({(.uri): .}) | add // {}) as $by_uri
-    | [ $features.features[] as $f
+  # Seuls les dépôts voisins cités par un lien sont lus.
+  needed="$(jq -r "$FEATURE_LINKS_JQ"'
+    [.features[] | feature_links[] | .uri | select(startswith("feature://"))
+     | feature_uri_parts | select(.kind == "external") | .segments[0]] | unique | join(" ")' <<<"$features")"
+  repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
+  load_repos_json "$features" "$repos_file" "$needed"
+  issues="$(jq -n --argjson index "$index" --slurpfile repos "$repos_file" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+    $repos[0] as $repos
+    | $repos[0] as $self
+    | ($index.knowledge | map({(.uri): .}) | add // {}) as $by_uri
+    | [ $self.features[] as $f
         | ($f | feature_links[]) as $l
         | ($by_uri[$l.uri] // null) as $k
         | (if ($l.uri | startswith("feature://")) then ($l.uri | feature_uri_parts) else null end) as $fp
-        | (if $fp != null and $fp.kind == "local"
-           then ([$features.features[] | select(.scope == $fp.segments[0] and .id == $fp.segments[1])] | first // null)
-           else null end) as $ft
+        | (if $fp != null and $fp.kind != "invalid" then ($l.uri | link_target($self)) else null end) as $t
+        | (if $t == null then null else repo_at($repos; $t.root) end) as $trepo
+        | (if $trepo != null and $trepo.available then fiche_in($trepo; $t) else null end) as $ft
         | (if $fp != null and $fp.kind == "invalid" then "invalid"
-           elif $fp != null and $fp.kind == "external" then "external"
-           elif $fp != null and $fp.kind == "local" then
+           elif $fp != null and $t == null then "external"
+           elif $fp != null and ($trepo == null or ($trepo.available | not)) then "neighbor_unavailable"
+           elif $fp != null then
              (if $ft == null then "unknown"
               elif ($ft.status == "deprecated" or $ft.status == "archived") then "retired"
               elif $l.relation == "applies" and $ft.status == "draft" then "applies_draft"
@@ -462,9 +606,11 @@ run_check_links() {
         | select($problem != null)
         | {feature: ($f.scope + "/" + $f.id), path: $f.path, uri: $l.uri,
            relation: $l.relation, problem: $problem,
+           repo: (if $fp != null and $fp.kind == "external" then $fp.segments[0] else null end),
            canonical_ref: (if $k == null or $k.canonical_ref == "" then null else $k.canonical_ref end)}
       ]')"
-  count="$(printf '%s\n' "$issues" | jq '[.[] | select(.problem != "external")] | length')"
+  rm -f "$repos_file"
+  count="$(printf '%s\n' "$issues" | jq '[.[] | select(.problem != "external" and .problem != "neighbor_unavailable")] | length')"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$issues"
   elif [[ "$(printf '%s\n' "$issues" | jq 'length')" -eq 0 ]]; then
@@ -472,10 +618,12 @@ run_check_links() {
   else
     printf '%s\n' "$issues" | jq -r '.[] |
       "- " + .feature + " -> " + .uri + " : "
-      + (if .problem == "unknown" and (.uri | startswith("feature://")) then "fiche absente de l'"'"'index"
+      + (if .problem == "unknown" and .repo != null then "fiche absente du dépôt " + .repo
+         elif .problem == "unknown" and (.uri | startswith("feature://")) then "fiche absente de l'"'"'index"
          elif .problem == "unknown" then "référence absente du hub"
          elif .problem == "invalid" then "lien feature mal formé"
-         elif .problem == "external" then "fiche d'"'"'un autre dépôt, non vérifiable ici"
+         elif .problem == "external" then "fiche d'"'"'un autre dépôt, non vérifiable ici (dépôt non déclaré sous knowledge.neighbor_repos)"
+         elif .problem == "neighbor_unavailable" then "dépôt voisin " + .repo + " déclaré mais illisible sur ce poste (non bloquant)"
          elif .problem == "retired" then "fiche obsolète ou archivée"
          elif .problem == "not_reference" then "fiche de livrable citée comme source de règle (type reference ou contract attendu)"
          elif .problem == "retracted" then "règle retirée"

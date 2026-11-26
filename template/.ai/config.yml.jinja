@@ -92,3 +92,15 @@ context:
   # ou dès qu'il change. Env : AI_CONTEXT_REMINDER_SESSION_DEDUP=0|1.
   reminder_session_dedup: true
   reminder_full_every: 10
+
+# Liens vers les règles métier (.ai/workflows/business-knowledge.md). Facultatif :
+# sans cette section, le comportement est inchangé.
+# knowledge:
+#   # Dépôts voisins, checkouts locaux lus en lecture seule par
+#   # `aic.sh knowledge impacts` et `check-links` : nom court (celui de
+#   # feature://<nom>/<scope>/<id>) → chemin, relatif à la racine de ce dépôt.
+#   neighbor_repos:
+#     autre-depot: ../autre-depot
+#   # true : `aic.sh knowledge check-links --gate` (gate de livraison) devient
+#   # bloquant. Env : AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true|false.
+#   links_strict: false
