@@ -77,8 +77,8 @@ Lot 06 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-expo-app`
 ## Raison
 
 - Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
-- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), bloqué faute de `make` et de Docker sur ce poste ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
-- Outils propres à ce lot, à prévoir pour sa reprise : Node (présent) et le socle back du lot 3.
+- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), non abouti : sa PR https://github.com/qhuy/ai_context/pull/26 est en brouillon, et un lot non abouti ne sert jamais de base ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
+- Outils propres à ce lot : Node (présent) et le socle back du lot 3. Ils sont tous installés sur le poste de reprise (make, Docker, Go, uv, Node, .NET, Flutter).
 
 ## Conservé
 
@@ -86,5 +86,5 @@ Lot 06 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-expo-app`
 
 ## Pour relancer
 
-- Livrer d'abord le lot 03 (voir son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
+- Faire passer d'abord le lot 03 à l'état livré (voir les deux façons dans son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
 - Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-06.md`, puis suivre `.ai/workflows/dev-chantier.md`.
