@@ -316,6 +316,10 @@ for case in \
   "refus|openapi: 3.1.0\npaths:\n  /healthz: {}\n  /healthz: {}\n" \
   "refus|openapi: 3.1.0\ninfo:\n  title: A\n  title: B\npaths:\n  /v1/notes: {}\n" \
   "full|openapi: 3.1.0\nx-a: &a {get: {}}\npaths:\n  /v1/notes: *a\n  /healthz: *a\n" \
+  "refus|openapi: 3.1.0\ninfo: {title: API, version: 0.1.0}\n&p paths: {/v1/notes: {}}\n*p: {/healthz: {}}\n" \
+  "refus|openapi: 3.1.0\n&p paths: {/healthz: {}}\n*p: {/v1/notes: {}}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  &k /v1/notes: {}\n  *k : {}\n" \
+  "refus|openapi: 3.1.0\n&p paths: {/v1/notes: {}}\n" \
   "refus|"; do
   want="${case%%|*}"; got="$(profile_of "${case#*|}")"
   [[ "$got" == "$want" ]] || fail "GEN-5 : profil « $got » au lieu de « $want » pour le contrat : ${case#*|}"
@@ -355,7 +359,8 @@ if [[ "$has_docker" -eq 1 && ( "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 
     for case in "full|$notes_contract" "core|openapi: 3.1.0\npaths:\n  /healthz: {}\n" \
                 "full|openapi: 3.1.0\nx-base: &base\n  paths: {/healthz: {}}\npaths: {/v1/notes: {}}\n<<: *base\n" \
                 "refus|$broken" "refus|openapi: 3.1.0\npaths: null\n" \
-                "refus|openapi: 3.1.0\npaths: {/healthz: {}}\npaths: {/v1/notes: {}}\n"; do
+                "refus|openapi: 3.1.0\npaths: {/healthz: {}}\npaths: {/v1/notes: {}}\n" \
+                "refus|openapi: 3.1.0\n&p paths: {/healthz: {}}\n*p: {/v1/notes: {}}\n"; do
       want="${case%%|*}"; got="$(PATH="$nolocal:$PATH" profile_of "${case#*|}")"
       [[ "$got" == "$want" ]] || fail "GEN-5 : repli Docker réel ($image) : « $got » au lieu de « $want » pour ${case#*|}"
     done
