@@ -133,3 +133,16 @@
 - Complétude : `COMPLETUDE: rien à ajouter` (deuxième ronde de suite). Revue adverse : `VERDICT: go avec réserves` (P1 à P6 levés, doublons littéraux corrigés ; P7 non levé, mineur : une clé ancrée `&p paths` suivie de son alias `*p` comme seconde clé échappait au contrôle des doublons). Défaut ouvert : 1.
 - P7 : toute ancre ou tout alias employé comme clé de table est refusé (`kind == "alias"` ou ancre non vide sur la clé), en plus des doublons littéraux ; les ancres et alias de valeurs et les fusions restent acceptés. En route, une erreur de priorité d'opérateurs de `yq` (`and` suivi de `|`) a été trouvée par la sonde et corrigée par des parenthèses complètes. Preuve : quatre contrats ajoutés à GEN-5 (clé alias dans les deux ordres, clé alias dans `paths`, clé ancrée seule) et un cas dans le repli Docker réel.
 - Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert, repli Docker réel compris.
+
+## 2026-11-26 — ronde 12 (Codex gpt-6-astra, effort high, revue croisée, plage 5f8b742..a391419) : convergence
+- Revue adverse : `VERDICT: go` (P1 à P7 levés, aucun nouveau constat). Complétude : `COMPLETUDE: rien à ajouter` (troisième ronde de suite). Codex n'a plus rien à ajouter sur les deux questions.
+- Non-régression de cette ronde : un premier passage a donné `BASELINE: regression` sur un seul test, `test-features-for-path-relevance-ranking`, sorti en code 141 (« Broken pipe » d'écriture dans `features-for-path.sh` sous charge parallèle) ; vert cinq fois seul, script et test non touchés par le lot ; second passage `BASELINE: ok reason=suite-verte`, 113/113. Instabilité préexistante signalée dans la PR.
+- Bilan de la reprise hors option de chantier : rondes 7 à 12, défauts ouverts 1, 1, 3, 1, 1, 0 ; total du lot : douze rondes adverses et douze rondes de complétude.
+
+## 2026-11-26 — aic-dev : PR mise à jour (livraison)
+- Preuve : `.docs/features/core/starter-engine/review/2026-11-26-9f9b2d7b.md` (`verdict: go`, `level: risky`, `crossed: yes`, plage 5f8b742..a391419), exportée par `aic-dev-export-evidence.sh` ; la preuve « non abouti » précédente reste dans le dossier, périmée.
+- À vérifier avant merge :
+  - [ ] Job `copier-floor` et matrice `starters-matrix.yml` : non exécutés en CI (facturation du compte en échec) ; verts en local (Copier 9.14.3, Docker, repli `yq` réel).
+  - [ ] Relèvement du plancher Copier à 9.14.3 : à confirmer.
+  - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
+  - [ ] Instabilité préexistante de `test-features-for-path-relevance-ranking` sous charge parallèle (hors lot).
