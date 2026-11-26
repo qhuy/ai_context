@@ -70,6 +70,12 @@ Lot 08 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-react-web
 - `core/starter-react-web#validation-26` : Front seul : rendu avec `back_tech=none` ; vérifier `apps/api/openapi.yaml` et `packages/api-client`, puis `make gen-client` et `make check` verts.
 - `core/starter-react-web#validation-27` : `make remove-example` : retire les écrans d'exemple (notes) s'ils sont présents et régénère le client depuis l'OpenAPI sans notes ; `make check` reste vert
 
+## Révision de l'opérateur
+
+- Le 26/11/2026, le mainteneur a demandé que les trois technos front utilisent shadcn ; pour React/Next, la bibliothèque retenue est `shadcn/ui` officiel (outil `shadcn`), sur Tailwind.
+- Le socle généré par ce lot construit ses écrans et composants avec cette bibliothèque, à la version stable courante figée dans le fichier de dépendances, et ses tests le prouvent.
+- La règle de la techno, `template/.ai/rules/tech-react.md.jinja` (aujourd'hui « shadcn/ui ou Radix »), est mise à jour pour imposer cette bibliothèque au lieu de la proposer ; le cahier des charges (§ 7, ligne de la techno) et la fiche du lot sont mis à jour dans la même branche, et le changement est inscrit dans `## Décisions` comme une demande du mainteneur.
+
 ## Raison
 
 - Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
