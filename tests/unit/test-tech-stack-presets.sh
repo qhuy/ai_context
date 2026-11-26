@@ -95,6 +95,20 @@ refs_exist() {
   return 0
 }
 
+# rules_are <rendu> [fichier...] : comparaison exhaustive des règles tech rendues
+# (tech-*.md, stack-*.md) avec la liste attendue. Complète les `hasnt` : un preset
+# rendu à tort pour une autre techno, Python compris, fait échouer le rendu concerné.
+rules_are() {
+  local n="$1"; shift
+  local got want
+  got="$(ls "$tmp/$n/.ai/rules" 2>/dev/null | grep -E '^(tech|stack)-.*\.md$' | sort | tr '
+' ' ' || true)"
+  want="$(printf '%s
+' "$@" | sed '/^$/d' | sort | tr '
+' ' ')"
+  [[ "$got" == "$want" ]] || fail "$n : règles tech rendues « ${got% } », attendues « ${want% } »"
+}
+
 # ─── 2. Une techno par scope ───
 render go-expo fullstack back_tech=go front_tech=expo
 for f in tech-go.md tech-expo.md stack-auth.md; do has go-expo ".ai/rules/$f"; indexed go-expo "$f"; done
@@ -217,6 +231,40 @@ done
 for term in '`message`' '`details`'; do
   grep -qF -- "$term" "$py" && fail "back-python : tech-python.md définit un champ d'erreur concurrent $term"
 done
+# Accès aux données (PRE-6) : SQLAlchemy et `asyncpg` direct sont tous deux admis ;
+# chaque section qui suppose l'un des deux porte donc sa déclinaison pour l'autre,
+# dont les migrations et leur vérification (`alembic check` exige des métadonnées
+# SQLAlchemy). Une règle qui n'existerait que pour SQLAlchemy fait échouer ici.
+py_section() { awk -v h="$1" '$0 == h { f = 1; next } /^##+ / { if (f) exit } f' "$py"; }
+for h in "## Architecture" "## Structure des dossiers" "## Modularité" "## Sécurité" "## Performance" \
+  "## Interdits explicites" "### Commandes bloquantes" "### Seuil de tests minimum"; do
+  py_section "$h" | grep -qF '`asyncpg` direct' \
+    || fail "back-python : « $h » ne décline pas la règle pour l'accès asyncpg direct"
+done
+py_gate="$(py_section "### Commandes bloquantes")"
+py_min="$(py_section "### Seuil de tests minimum")"
+# Commandes complètes, ordre compris : sans la remontée après la descente, ou avec
+# --omit à la place de --include, la vérification ne prouve plus rien.
+printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -qF '`alembic downgrade base` puis `alembic upgrade head`' \
+  || fail "back-python : aucun aller-retour downgrade base puis upgrade head pour asyncpg direct"
+printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -qF 'sans `alembic check`' \
+  || fail "back-python : le preset ne dit pas que alembic check est exclu avec asyncpg direct"
+printf '%s\n' "$py_min" | grep -F '`asyncpg` direct' | grep -qF 'lecture simple comprise' \
+  || fail "back-python : asyncpg direct sans test d'intégration de chaque requête"
+# Couverture : 80 % sur les services métier ET sur l'authentification, chacun sa
+# commande bloquante ; aucun seuil global sur src, qui masquerait un périmètre faible.
+printf '%s\n' "$py_gate" | grep -qF 'pytest --cov=src/app --cov-report=' \
+  || fail "back-python : aucune commande pytest ne produit les données de couverture"
+printf '%s\n' "$py_gate" | grep -qF 'coverage report --include="src/app/*/service.py" --fail-under=80' \
+  || fail "back-python : pas de commande bloquante de couverture sur les services métier"
+printf '%s\n' "$py_gate" | grep -qF 'coverage report --include="src/app/auth/*" --fail-under=80' \
+  || fail "back-python : pas de commande bloquante de couverture sur l'authentification"
+printf '%s\n' "$py_gate" | grep -qF -- '--omit' \
+  && fail "back-python : --omit dans la mesure de couverture, le périmètre serait inversé"
+printf '%s\n' "$py_gate" | grep -qF -- '--cov-fail-under' \
+  && fail "back-python : seuil global --cov-fail-under, qui masque un périmètre mal couvert"
+printf '%s\n' "$py_min" | grep -qE '80 ?%' \
+  || fail "back-python : le seuil de couverture de 80 % a disparu de « Seuil de tests minimum »"
 for r in back-python python-react python-expo python-nofront minimal-python custom-python legacy-python; do refs_exist "$r"; done
 grep -q '{[{%]' "$py" && fail "back-python : Jinja non rendu dans tech-python.md"
 echo "  ✓ python : back seul, python×react, python×expo, front none, valeur forcée, custom, pile du cahier"
@@ -247,6 +295,27 @@ hasnt legacy-override .ai/rules/tech-dotnet.md
 has legacy-override .ai/rules/tech-react.md
 for r in legacy-fullstack legacy-react legacy-dotnet legacy-override; do refs_exist "$r"; done
 echo "  ✓ tech_profile hérité : mêmes règles qu'avant, réponse explicite prioritaire"
+# Matrice exhaustive : pour chaque rendu, exactement les règles attendues, ni plus
+# (Python absent des rendus d'une autre techno), ni moins.
+rules_are go-expo tech-go.md tech-expo.md stack-auth.md
+rules_are dotnet-react tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md stack-auth.md
+rules_are go-react tech-go.md tech-react.md stack-auth.md
+rules_are back-go tech-go.md stack-auth.md
+rules_are none
+rules_are minimal-expo tech-expo.md stack-auth.md
+rules_are custom-go tech-go.md stack-auth.md
+rules_are back-python tech-python.md stack-auth.md
+rules_are python-react tech-python.md tech-react.md stack-auth.md
+rules_are python-expo tech-python.md tech-expo.md stack-auth.md
+rules_are python-nofront tech-python.md stack-auth.md
+rules_are minimal-python tech-python.md stack-auth.md
+rules_are custom-python tech-python.md stack-auth.md
+rules_are legacy-python tech-python.md tech-react.md stack-auth.md
+rules_are legacy-fullstack tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md stack-auth.md
+rules_are legacy-react tech-react.md stack-auth.md
+rules_are legacy-dotnet tech-dotnet.md stack-auth.md
+rules_are legacy-override tech-go.md tech-react.md stack-auth.md
+echo "  ✓ matrice exhaustive : règles tech rendues = règles attendues pour 18 rendus"
 
 # ─── 3b. Compatibilité tech_profile après copier update depuis v1.20.0 ───
 if ! git -C "$repo_root" show-ref --tags --verify --quiet refs/tags/v1.20.0; then
@@ -359,6 +428,27 @@ grep -qE "^_commit: v999.0.0$" "$upd_python_new/.copier-answers.yml" \
 got="$(grep -E '^back_tech:' "$upd_python_new/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
 [[ "$got" == "python" ]] || fail "upd-python-new : back_tech '$got' au lieu de 'python'"
 echo "  ✓ upd-python-new : valeur python choisie à l'update, preset livré sans .rej"
+
+# Seconde mise à jour du MÊME projet déjà migré vers python, sans redonner back_tech :
+# la réponse stockée, le preset, `_commit` et l'absence de .rej tiennent au passage suivant.
+printf '
+' >> "$tpl/template/GLOSSARY.md.jinja"
+gitc commit -qam "candidate + 2" >/dev/null
+gitc tag v999.0.2
+( cd "$upd_python_new" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "update v999.0.0" >/dev/null 2>&1 || true )
+( cd "$upd_python_new" && copier update --defaults --trust --vcs-ref=v999.0.2 --conflict=rej )   >"$tmp/upd-python-new.2.log" 2>&1 || {
+  if grep -q "Updating to template version" "$tmp/upd-python-new.2.log"      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-new.2.log"; then :; else
+    sed -n '1,40p' "$tmp/upd-python-new.2.log"; fail "upd-python-new : seconde update v999.0.0 -> v999.0.2 échouée"
+  fi
+}
+grep -qE "^_commit: v999.0.2$" "$upd_python_new/.copier-answers.yml"   || fail "upd-python-new : _commit n'a pas atteint v999.0.2 à la seconde update"
+[[ -z "$(find "$upd_python_new" -name '*.rej' -not -path '*/.git/*')" ]] || fail "upd-python-new : .rej après la seconde update"
+[[ -f "$upd_python_new/.ai/rules/tech-python.md" ]] || fail "upd-python-new : tech-python.md perdu à la seconde update"
+[[ -f "$upd_python_new/.ai/rules/stack-auth.md" ]] || fail "upd-python-new : stack-auth.md perdu à la seconde update"
+[[ -z "$(cd "$upd_python_new" && find .ai/rules \( -name 'tech-*.md' -o -name 'stack-fullstack-*.md' \) -not -name tech-python.md)" ]]   || fail "upd-python-new : autre règle tech apparue à la seconde update"
+got="$(grep -E '^back_tech:' "$upd_python_new/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
+[[ "$got" == "python" ]] || fail "upd-python-new : back_tech '$got' au lieu de 'python' à la seconde update"
+echo "  ✓ upd-python-new : seconde update sans redonner back_tech, réponse, règles et _commit conservés"
 
 upd_python_keep="$tmp/upd-python-keep"
 copier copy --defaults --trust --vcs-ref=v999.0.0 \

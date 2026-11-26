@@ -7,8 +7,8 @@
 
 - Runtime : Python, dernière version stable ou la précédente (politique de support officielle). Version figée dans `pyproject.toml` (`requires-python`) et `.python-version`.
 - HTTP : FastAPI (ASGI) servi par `uvicorn`. Routes `async def`. Schémas d'entrée et de sortie en Pydantic v2 (`BaseModel`, `model_config`, `model_validate`), jamais les API de la version 1.
-- Base de données : PostgreSQL. SQLAlchemy 2 asynchrone (`AsyncSession`, style 2.0 `select()`, pilote `asyncpg`) ou `asyncpg` direct pour du SQL écrit à la main. Un seul des deux par projet, nommé dans `{{ back_rules }}`.
-- Migrations : Alembic, versionnées, exécutées dans une étape séparée du démarrage de l'API.
+- Base de données : PostgreSQL. SQLAlchemy 2 asynchrone (`AsyncSession`, style 2.0 `select()`, pilote `asyncpg`) ou `asyncpg` direct pour du SQL écrit à la main. Un seul des deux par projet, nommé dans `{{ back_rules }}` : le choix commande les règles marquées « SQLAlchemy » ou « `asyncpg` direct » plus bas, et chacune a sa déclinaison.
+- Migrations : Alembic, versionnées, exécutées dans une étape séparée du démarrage de l'API. Avec `asyncpg` direct, les révisions sont du SQL écrit à la main (`op.execute`), sans génération automatique ; SQLAlchemy n'y reste que comme dépendance d'Alembic et n'est jamais importé par `src/app/`.
 - Authentification : protocole de `.ai/rules/stack-auth.md`, vérification des JWT par une bibliothèque maintenue (`PyJWT` avec `PyJWKClient`, ou `authlib`) et clés publiques JWKS en cache.
 - Logs : module `logging` de la bibliothèque standard, en JSON en production (`structlog` toléré s'il est déjà en place), identifiant de requête propagé.
 - Configuration : `pydantic-settings`, variables d'environnement lues et validées une seule fois au démarrage, puis injectées. Secrets typés `SecretStr`.
@@ -22,16 +22,16 @@
 
 Un paquet par capacité métier, dépendances orientées vers le métier. Trois points d'entrée, un seul chemin :
 
-- **HTTP** : `main → <domaine>/router → service → repository (Protocol) → implémentation SQLAlchemy`
+- **HTTP** : `main → <domaine>/router → service → repository (Protocol) → implémentation SQLAlchemy` (avec `asyncpg` direct : implémentation `asyncpg`)
 - **Tâche de fond ou planifiée** : `main → <domaine>/worker → service → repository`
 - **Consommateur de messages** : `main → <domaine>/consumer → service → repository`
 
 Règles communes :
 
-- Le service porte la logique métier ; il ne connaît ni FastAPI (`Request`, `Depends`, `HTTPException`) ni SQLAlchemy (`AsyncSession`), seulement des types du domaine et des `Protocol`.
+- Le service porte la logique métier ; il ne connaît ni FastAPI (`Request`, `Depends`, `HTTPException`) ni SQLAlchemy (`AsyncSession`), seulement des types du domaine et des `Protocol`. Avec `asyncpg` direct : ni `Connection` ni `Pool` ni `Record` dans le service.
 - Un routeur, un worker ou un consommateur orchestre (validation par Pydantic, appel du service, sérialisation) et ne contient aucune règle métier.
 - Câblage explicite : l'application est assemblée dans une fabrique `create_app()`, les ressources partagées (moteur de base, clients) naissent dans le `lifespan` et sont distribuées par `Depends`. Pas de conteneur d'injection, pas de variable globale mutable.
-- Une requête = une transaction, ouverte et validée en un seul endroit (`platform/db.py`), jamais dans un routeur ni dans un repository.
+- Une requête = une transaction, ouverte et validée en un seul endroit (`platform/db.py`), jamais dans un routeur ni dans un repository. Avec `asyncpg` direct : `async with connexion.transaction()`, la connexion étant empruntée au pool par `Depends` pour la durée de la requête.
 
 ## Structure des dossiers
 
@@ -42,14 +42,14 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 - `src/app/<domaine>/` — un paquet par capacité métier (`orders`, `users`), jamais par couche technique.
   - `router.py` — routes : paramètres typés, appel du service, `response_model` explicite.
   - `service.py` — logique métier et règles de décision.
-  - `repository.py` — `Protocol` d'accès aux données, déclaré chez son consommateur, et son implémentation SQLAlchemy.
-  - `models.py` — modèles SQLAlchemy du domaine.
+  - `repository.py` — `Protocol` d'accès aux données, déclaré chez son consommateur, et son implémentation SQLAlchemy. Avec `asyncpg` direct : implémentation `asyncpg` avec le SQL paramétré du domaine, qui convertit chaque `Record` en type du domaine avant de le rendre.
+  - `models.py` — modèles SQLAlchemy du domaine. Avec `asyncpg` direct : absent, les types du domaine sont des `dataclass` ou des modèles Pydantic.
   - `schemas.py` — schémas Pydantic d'entrée et de sortie (`XxxCreate`, `XxxRead`).
   - `dependencies.py` — fournisseurs `Depends` du domaine (service, repository).
   - `worker.py`, `consumer.py` — points d'entrée non HTTP, si besoin.
 - `src/app/auth/` — vérification des jetons, dépendances d'authentification et d'autorisation (protocole `stack-auth.md`).
 - `src/app/platform/` — briques transverses : configuration, base de données et transaction, journaux, middlewares, gestionnaire d'erreurs, pagination.
-- `migrations/` — environnement Alembic et scripts de révision versionnés.
+- `migrations/` — environnement Alembic et scripts de révision versionnés (avec `asyncpg` direct : révisions en SQL écrit à la main, sans `target_metadata`).
 - `tests/unit/`, `tests/integration/`, `tests/conftest.py` — tests, miroir de l'arborescence de `src/app/`.
 
 ## Modularité
@@ -57,7 +57,7 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 - Un domaine n'importe **jamais** un autre domaine. Un besoin croisé passe par un `Protocol` déclaré chez le consommateur et fourni par `Depends`. La règle est verrouillée par un contrat `import-linter` déclaré dans `pyproject.toml` et exécuté par `lint-imports`.
 - `src/app/platform/` et `src/app/auth/` ne dépendent d'aucun domaine.
 - `Protocol` petits (1 à 3 méthodes), nommés par le rôle (`OrderRepository`), déclarés côté consommateur.
-- Schémas Pydantic exposés par HTTP distincts des modèles SQLAlchemy : changer le stockage ne change pas le contrat d'API. Un modèle ORM n'est jamais renvoyé tel quel.
+- Schémas Pydantic exposés par HTTP distincts des modèles SQLAlchemy (avec `asyncpg` direct : distincts des `Record` et des types du domaine) : changer le stockage ne change pas le contrat d'API. Un modèle ORM ou un `Record` n'est jamais renvoyé tel quel.
 - Visibilité minimale : ce qui n'est pas consommé hors du module est préfixé par `_` ; pas d'import `*`.
 
 ## Réutilisabilité
@@ -80,7 +80,7 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 ## Sécurité
 
 - Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Dépendance d'authentification posée sur tout le routeur racine, routes publiques déclarées explicitement, autorisation vérifiée dans la dépendance ou le service — refus par défaut. Algorithmes de signature sur liste blanche ; jamais de vérification désactivée (`verify_signature=False`) même en développement.
-- SQL toujours paramétré : requêtes `select()` ou `text()` avec paramètres liés (`:nom`) ; jamais de f-string, de `%` ni de concaténation de valeur. Identifiant dynamique inévitable : liste blanche côté Python.
+- SQL toujours paramétré : requêtes `select()` ou `text()` avec paramètres liés (`:nom`) ; avec `asyncpg` direct, paramètres positionnels `$1`, `$2`, transmis séparément du texte de la requête ; jamais de f-string, de `%` ni de concaténation de valeur. Identifiant dynamique inévitable : liste blanche côté Python.
 - Entrées : schémas Pydantic avec `extra="forbid"` sur toute entrée publique, longueurs et bornes déclarées (`Field(max_length=…)`), taille de corps bornée par un middleware ou le serveur frontal. Validation avant tout appel au service.
 - Appels sortants (`httpx`) : délai d'attente explicite sur chaque client, vérification TLS jamais désactivée, nombre de reprises borné.
 - Désérialisation et exécution : pas d'`eval`, d'`exec`, de `pickle` sur des données non fiables, de `yaml.load` (utiliser `yaml.safe_load`), ni de `subprocess` avec `shell=True`.
@@ -92,9 +92,9 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 ## Performance
 
 - Asynchrone de bout en bout : aucune entrée-sortie bloquante (`requests`, `time.sleep`, pilote de base synchrone, lecture de gros fichier) dans une fonction `async def`. Un travail bloquant ou lié au processeur passe par une route `def` (exécutée dans le pool de threads), par `run_in_threadpool`, ou par un worker dédié.
-- Un seul moteur de base par processus, créé dans le `lifespan` et fermé à l'arrêt ; pool borné (`pool_size`, `max_overflow`) dimensionné selon l'offre de base ; `pool_pre_ping` activé ; jamais de connexion ouverte par requête.
+- Un seul moteur de base par processus, créé dans le `lifespan` et fermé à l'arrêt ; pool borné (`pool_size`, `max_overflow`) dimensionné selon l'offre de base ; `pool_pre_ping` activé ; jamais de connexion ouverte par requête. Avec `asyncpg` direct : un seul `asyncpg.create_pool(dsn, min_size=…, max_size=…)` borné de la même façon, connexions empruntées par `async with pool.acquire()` et toujours rendues, `max_inactive_connection_lifetime` réglé pour l'hébergement qui s'arrête au repos.
 - Pagination obligatoire sur toute liste exposée ; pas de lecture complète d'une table qui grossit ; index vérifié pour tout nouveau filtre ou tri.
-- Pas de requête dans une boucle (N+1) : chargement explicite des relations (`selectinload`, `joinedload`), chargement paresseux interdit en asynchrone (`lazy="raise"`) ; regrouper (`IN`, jointure, lot).
+- Pas de requête dans une boucle (N+1) : chargement explicite des relations (`selectinload`, `joinedload`), chargement paresseux interdit en asynchrone (`lazy="raise"`) ; regrouper (`IN`, jointure, lot). Avec `asyncpg` direct : une jointure ou `= ANY($1)` au lieu d'une requête par élément, `executemany` pour les écritures en lot.
 - Démarrage rapide : aucun travail lourd au lancement, imports coûteux différés ; les migrations tournent dans une étape séparée.
 - Arrêt propre sur `SIGTERM` (fermeture du moteur et des clients dans le `lifespan`, délai d'arrêt borné) : indispensable sur un hébergement qui arrête les instances au repos. Aucun état en mémoire indispensable entre deux requêtes.
 - Toute tâche créée (`asyncio.create_task`) garde une référence et a une fin garantie ; `BackgroundTasks` réservé au travail court dont la perte est acceptable.
@@ -103,12 +103,12 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 ## Interdits explicites
 
 - **Logique métier dans un routeur, un worker ou `main.py`** — la déplacer dans le service du domaine.
-- **Session ou requête SQLAlchemy depuis un routeur** — passer par le `Protocol` du repository.
+- **Session ou requête SQLAlchemy depuis un routeur** (avec `asyncpg` direct : connexion, pool ou requête `asyncpg`) — passer par le `Protocol` du repository.
 - **Import d'un domaine par un autre** — `Protocol` côté consommateur, fourni par `Depends`.
 - **Variable globale mutable (moteur, configuration, client) créée à l'import** — `lifespan` et `Depends`.
 - **Entrée-sortie bloquante dans une fonction `async def`** — pilote ou bibliothèque asynchrone, ou exécution hors de la boucle d'événements.
 - **Route sans règle d'accès explicite, ou sans `response_model`** — publique déclarée, ou protégée ; sortie typée.
-- **Modèle SQLAlchemy ou `dict` non typé renvoyé par une route** — schéma Pydantic de sortie.
+- **Modèle SQLAlchemy, `Record` `asyncpg` ou `dict` non typé renvoyé par une route** — schéma Pydantic de sortie.
 - **SQL construit par f-string, `%` ou concaténation** — requête paramétrée.
 - **Corps d'erreur ad hoc (`{"detail": ...}` par défaut de FastAPI)** — gestionnaire unique `application/problem+json`.
 - **Exception avalée, ou journalisée puis relancée** — l'enchaîner (`raise ... from err`) et la laisser remonter au bord.
@@ -127,8 +127,8 @@ Toutes lancées depuis la racine de l'API, via `uv run` pour utiliser l'environn
 - `ruff format --check .` et `ruff check .`.
 - `mypy --strict src tests`.
 - `lint-imports` (frontières entre domaines).
-- `pytest` sur le périmètre touché ; `pytest --cov=src --cov-fail-under=80` avant livraison.
-- `alembic upgrade head` sur base vide, rejoué deux fois, puis `alembic check` (aucune dérive entre modèles et migrations).
+- `pytest` sur le périmètre touché ; avant livraison, `pytest --cov=src/app --cov-report=` puis `coverage report --include="src/app/*/service.py" --fail-under=80` et `coverage report --include="src/app/auth/*" --fail-under=80` : le seuil de 80 % est mesuré séparément sur les services métier et sur l'authentification, sans être dilué par le reste de `src/app/`.
+- `alembic upgrade head` sur base vide, rejoué deux fois, puis `alembic check` (aucune dérive entre modèles et migrations). Avec `asyncpg` direct, sans `alembic check` (il exige des métadonnées SQLAlchemy) : `alembic downgrade base` puis `alembic upgrade head` après les deux montées, et les tests d'intégration des repositories (toute requête, voir « Seuil de tests minimum »), qui échouent sur une dérive entre le schéma migré et le SQL du code.
 - `pip-audit` avant livraison.
 - Skip accepté uniquement avec raison explicite + commande à rejouer.
 
@@ -137,9 +137,9 @@ Toutes lancées depuis la racine de l'API, via `uv run` pour utiliser l'environn
 - Service nouveau ou modifié : **1 cas nominal + 1 cas d'erreur** (validation, introuvable, conflit), paramétrés par `pytest.mark.parametrize`.
 - Route nouvelle ou modifiée : test `httpx.AsyncClient` du code HTTP et du corps (`application/problem+json` pour une erreur), cas nominal et erreur.
 - Route protégée nouvelle : requête anonyme ⇒ `401`, droit insuffisant ⇒ `403` (voir `stack-auth.md`) ; test d'inventaire : toute route non déclarée publique refuse une requête anonyme.
-- Repository SQLAlchemy : test d'intégration contre une vraie base PostgreSQL (pas SQLite) pour toute requête non triviale (filtres, pagination, cas vide).
-- Migration nouvelle : test de montée sur base vide, deux fois, sans dérive (`alembic check`).
-- Couverture d'au moins 80 % des lignes sur la logique métier et l'authentification.
+- Repository SQLAlchemy ou `asyncpg` direct : test d'intégration contre une vraie base PostgreSQL (pas SQLite) pour toute requête non triviale (filtres, pagination, cas vide) ; avec `asyncpg` direct, **toute** requête, lecture simple comprise, est exécutée par un test contre le schéma migré, car c'est la seule garantie que le SQL écrit à la main correspond au schéma.
+- Migration nouvelle : test de montée sur base vide, deux fois, sans dérive (`alembic check` ; avec `asyncpg` direct, aller-retour `downgrade base` puis `upgrade head`).
+- Couverture d'au moins 80 % des lignes sur la logique métier (`src/app/*/service.py`) et, séparément, sur l'authentification (`src/app/auth/`), vérifiée par les deux commandes `coverage report` ci-dessus.
 
 ### Documentation à mettre à jour
 
