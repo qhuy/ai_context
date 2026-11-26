@@ -10,15 +10,31 @@ KNOWLEDGE_FRESHNESS_STATUS_ENUM="verified stale unknown"
 # Normalise une valeur scalaire : espaces, commentaire final et guillemets
 # englobants retirés. Le commentaire n'est cherché qu'après une valeur entre
 # guillemets fermés ; sinon, une espace suivie de « # » ouvre le commentaire.
+# Entre guillemets, les échappements YAML qui cachent un faux guillemet fermant
+# sont décodés comme le fait yq : « '' » entre apostrophes, « \" » et « \\ »
+# entre guillemets doubles ; les autres échappements restent tels quels.
 KNOWLEDGE_STRIP_SCALAR_AWK='
-    function strip_scalar(v,   q, rest, i) {
+    function strip_scalar(v,   q, n, i, c, out, closed) {
       sub(/^[[:space:]]*/, "", v)
       # Valeur entre guillemets fermés, suivie au plus d un commentaire : le
-      # contenu est gardé tel quel, « # » compris (« "Revue PR #123" »).
+      # contenu est gardé, « # » compris (« "Revue PR #123" », « \047L\047\047audit #1\047 »).
       q = substr(v, 1, 1)
       if (q == "\"" || q == "\047") {
-        rest = substr(v, 2); i = index(rest, q)
-        if (i > 0 && substr(rest, i + 1) ~ /^[[:space:]]*(#.*)?$/) return substr(rest, 1, i - 1)
+        n = length(v); out = ""; closed = 0
+        for (i = 2; i <= n; i++) {
+          c = substr(v, i, 1)
+          if (c == q) {
+            if (q == "\047" && substr(v, i + 1, 1) == q) { out = out q; i++; continue }
+            closed = i; break
+          }
+          if (q == "\"" && c == "\\" && i < n) {
+            c = substr(v, i + 1, 1)
+            if (c == "\"" || c == "\\") { out = out c; i++; continue }
+            c = "\\"
+          }
+          out = out c
+        }
+        if (closed && substr(v, closed + 1) ~ /^[[:space:]]*(#.*)?$/) return out
       }
       sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]*$/, "", v)
       sub(/^"/, "", v); sub(/"$/, "", v); sub(/^\047/, "", v); sub(/\047$/, "", v)

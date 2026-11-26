@@ -38,3 +38,16 @@
 - Relecture croisée Codex : passes 1 et 2 « blocked » (preuves `review/2026-11-26-7bfed60e.md`, `review/2026-11-26-fa8378e7.md`). Corrigés : doc de la fiche workflow ; capacité déclarée dans la fiche dédiée `core/aic-shell-knowledge-frontmatter-records` (dont ce contrat dépend). Non traité sur décision de l'utilisateur : troncature au « # » entre guillemets, préexistante, notée en suite séparée dans § Risques.
 - Troncature au « # » entre guillemets corrigée à la demande de l'utilisateur (« Oui, corrige tout ») : `knowledge_strip_scalar` et la lecture en une passe partagent `KNOWLEDGE_STRIP_SCALAR_AWK` ; test « PR #12 » ; seul écart différentiel : `title: "'abc'"` lu `'abc'` comme yq. Tests du périmètre verts ; suite complète et relecture croisée à relancer.
 - Relecture croisée finale Codex : « go avec réserves » (`review/2026-11-26-17b22d6e.md`). Réserve ouverte, suite séparée : apostrophes YAML doublées et guillemets échappés (`'L''audit #123'`, `"Revue \"PR\" #123"`) font encore prendre un guillemet interne pour le guillemet fermant ; à traiter avec des cas dédiés dans les deux lecteurs. Suite complète 111/111, smoke PASS.
+
+## 2026-11-26 — Réouverture : échappements entre guillemets
+
+- Réserve « go avec réserves » de `review/2026-11-26-17b22d6e.md` : `'L''audit #123'` était lu `L''audit` et `"preuve \"CRM\" #412"` perdait son identifiant, tout en comptant comme une preuve renseignée.
+- Réalisé : `KNOWLEDGE_STRIP_SCALAR_AWK` parcourt la valeur caractère par caractère ; `''` entre apostrophes, `\"` et `\\` entre guillemets doubles sont décodés, puis seul le vrai guillemet fermant compte ; la coupe au « # » ne vaut plus que pour une valeur sans guillemets fermés. Autres échappements gardés tels quels (inchangé).
+- Preuves : 15 valeurs comparées à `yq '.k'`, identiques ; test du contrat étendu (quatre fiches, preuve et titre, lecteurs historiques, lecture en une passe, index, et yq quand présent), qui échoue sur l'ancien lecteur ; `knowledge search` affiche `preuve : L'audit #123`.
+
+## 2026-11-26 — Clôture (échappements)
+
+- Tests verts avec et sans yq dans le PATH (yq retiré du PATH par un dossier de liens) : test-knowledge-source-contract, test-knowledge-workflow, test-knowledge-business-links, test-build-feature-index-fallback-frontmatter.
+- Contrôles : check-dogfood-drift, check-features --no-write, check-feature-docs --strict (deux fiches core), check-feature-freshness --worktree --strict, Phase 1 de la gate (shims, skills, config agents, références, couverture, largeur des touches, hygiène du texte) : tous OK ; shellcheck : seul l'avertissement SC2034 préexistant.
+- Validation de livraison : smoke-test PASS ; `check-baseline-regression.sh --reuse` : `BASELINE: ok reason=suite-verte`, 111/111.
+- Relecture croisée Codex (gpt-5.6-sol, high, `--previous` sur 17b22d6e) : « go avec réserves », preuve `review/2026-11-26-14d99210.md` ; réserve P3 levée ; seul constat nouveau (mineur) : cette entrée renvoyait vers des résultats absents, corrigé ici. Non vérifié localement : awk de la CI Linux (mawk/gawk absents). Aucun commit.
