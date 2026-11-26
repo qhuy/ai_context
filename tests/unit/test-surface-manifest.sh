@@ -117,7 +117,7 @@ expect "choix tech_profile (déprécié, valeurs conservées)" \
   "$(yq -o=json -I=0 '[.tech_profile.choices | .[]]' copier.yml)"
 
 expect "choix back_tech" \
-  '["none","dotnet","go"]' \
+  '["none","dotnet","go","python"]' \
   "$(yq -o=json -I=0 '[.back_tech.choices | .[]]' copier.yml)"
 
 expect "choix front_tech" \
@@ -218,8 +218,9 @@ fi
 # d’avertissement compatible, sans refus supplémentaire. Décision SemVer :
 # MINOR à la prochaine publication ; aucune release créée dans ce lot.
 # 33 depuis le 2026-11-25 (core/tech-stack-presets, MINOR) : tech-go, tech-expo
-# et stack-auth, chacun conditionné par back_tech / front_tech.
-expect "nombre de règles _exclude" "33" "$(yq -r '._exclude | length' copier.yml)"
+# et stack-auth, chacun conditionné par back_tech / front_tech. 34 depuis le
+# 2026-11-26 (core/tech-python-preset, MINOR) : tech-python, conditionné par back_tech.
+expect "nombre de règles _exclude" "34" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

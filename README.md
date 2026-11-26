@@ -280,6 +280,7 @@ Presets techniques, une seule techno par scope :
 |---|---|---|
 | `back_tech` | `dotnet` | règles .NET Clean Architecture + CQRS |
 | `back_tech` | `go` | règles Go : API performante, hébergement léger |
+| `back_tech` | `python` | règles Python / FastAPI : API typée, hébergement léger |
 | `front_tech` | `react` | règles React / Next (web) |
 | `front_tech` | `expo` | règles Expo / React Native : iOS, iPadOS, Android, web, publication sur les stores |
 

@@ -2,13 +2,13 @@
 
 ## [Unreleased]
 
-> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, deux nouveaux
-> presets (Go, Expo), un socle commun à tous les presets et un protocole d'authentification partagé.
+> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, trois nouveaux
+> presets (Go, Expo, Python), un socle commun à tous les presets et un protocole d'authentification partagé.
 > `tech_profile` est déprécié et reste valide. Aucune action requise ; `copier update` suffit.
 
 ### Nouveau
 
-- **Une techno par scope** (`core/tech-stack-presets`). `back_tech` (`none`, `dotnet`, `go`) et `front_tech`
+- **Une techno par scope** (`core/tech-stack-presets`). `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech`
   (`none`, `react`, `expo`) remplacent `tech_profile`, qui aplatissait les deux en une liste de combinaisons.
   Ajouter une techno ne demande plus une valeur par paire.
 - **Preset Go** (`.ai/rules/tech-go.md`) : API performante et légère à héberger — un paquet par domaine
@@ -16,7 +16,11 @@
 - **Preset Expo** (`.ai/rules/tech-expo.md`) : application iOS, iPadOS, Android et web — organisation par
   feature, Expo Router, EAS Build, Submit et Update, conformité stores. Il reçoit les squelettes de design
   system, comme React.
-- **Socle commun des presets.** Les quatre presets suivent les mêmes dix sections : stack, architecture,
+- **Preset Python** (`.ai/rules/tech-python.md`, `core/tech-python-preset`) : API typée en FastAPI et Pydantic v2,
+  SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy --strict`, `uv`, frontières entre
+  domaines verrouillées par `import-linter`, format d'erreur `application/problem+json`. Nouvelle valeur
+  `python` de `back_tech` ; règles seulement, le code de départ viendra d'un lot séparé.
+- **Socle commun des presets.** Les cinq presets suivent les mêmes dix sections : stack, architecture,
   structure des dossiers, modularité, réutilisabilité, maintenabilité, sécurité, performance, interdits,
   quality gate. `tests/unit/test-tech-stack-presets.sh` refuse un preset qui en omet une.
 - **Protocole d'authentification partagé** (`.ai/rules/stack-auth.md`), rendu dès qu'une techno est

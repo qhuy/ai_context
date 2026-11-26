@@ -8,7 +8,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 Aucune action requise ; `copier update` suffit.
 
-- **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`) et `front_tech` (`none`, `react`,
+- **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech` (`none`, `react`,
   `expo`). Une seule techno par scope. `copier update --defaults` leur donne la valeur équivalente à ton
   ancien `tech_profile` : `fullstack-dotnet-react` devient `back_tech=dotnet` et `front_tech=react`.
 - **`tech_profile` est déprécié, pas retiré.** Ta réponse reste dans `.copier-answers.yml` et continue de
@@ -23,6 +23,11 @@ Aucune action requise ; `copier update` suffit.
   contredit un choix déjà fait dans ton projet, inscris l'écart dans une fiche feature (scope `security` s'il existe).
 - **Expo reçoit les squelettes de design system** (`docs/design-system-registry.md`,
   `docs/atomic-design-map.md`), comme React.
+- **Python rejoint `back_tech`** (`python`, API FastAPI) : choisir cette valeur ajoute
+  `.ai/rules/tech-python.md`, sur le même socle que les autres presets, avec `.ai/rules/stack-auth.md`. Aucune
+  réponse existante ne change : `copier update --defaults` garde la valeur actuelle (`none`, ou celle que `tech_profile` implique), sans `.rej`. Pour l'adopter,
+  `copier update --data back_tech=python` (ou la réponse dans `.copier-answers.yml`). Règles seulement : le template ne
+  génère pas encore de code Python.
 
 ---
 

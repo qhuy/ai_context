@@ -45,6 +45,7 @@ _exclude:
   # ce rejeu, vues comme des ajouts locaux, et l'update finirait en `.rej`.
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' %}.ai/rules/tech-dotnet.md{% endif %}"
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'go' %}.ai/rules/tech-go.md{% endif %}"
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'python' %}.ai/rules/tech-python.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/tech-react.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'expo' %}.ai/rules/tech-expo.md{% endif %}"
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' or (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/stack-fullstack-dotnet-react.md{% endif %}"
@@ -244,6 +245,7 @@ back_tech:
     none (aucune règle tech back): none
     dotnet (C#/.NET Clean Architecture + CQRS): dotnet
     go (Go — API performante, hébergement léger): go
+    python (Python/FastAPI — API typée, hébergement léger): python
   when: "{{ scope_profile in ['backend', 'fullstack', 'custom'] or tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] or (back_tech is defined and back_tech != 'none') }}"
   help: Techno du scope back (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
 

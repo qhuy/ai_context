@@ -563,3 +563,7 @@
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `copier.yml` : questions `back_tech` et `front_tech`, `tech_profile` dépréciée, `_exclude` des règles tech réécrits avec repli sur `tech_profile`. `docs/variables.md` : table des variables et section des presets. Mécanique des profils de scopes inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `copier.yml` : valeur `python` de `back_tech` et règle `_exclude` de `tech-python.md` (repli sur `tech_profile` conservé) ; `docs/variables.md` : valeur ajoutée. Mécanique des profils de scopes inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.

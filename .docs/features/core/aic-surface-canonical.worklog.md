@@ -600,3 +600,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 
 - `tests/unit/test-surface-manifest.sh` : questions `back_tech` et `front_tech` ajoutées au manifeste, `tech_profile` dépréciée (valeurs gelées, `when` ajouté), 33 règles `_exclude`. Bump MINOR à confirmer par le mainteneur.
 - `CONTRIBUTING.md` : section « Ajouter un preset technique ». `MIGRATION.md` : section de mise à jour. Surface CLI inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `python` de `back_tech` au manifeste, 34 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.

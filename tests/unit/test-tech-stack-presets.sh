@@ -40,7 +40,7 @@ for f in "$repo_root"/template/.ai/rules/tech-*.md.jinja; do
   grep -qF '.ai/rules/stack-auth.md' "$f" || fail "$name : aucun renvoi au protocole stack-auth.md"
   grep -qF '.ai/rules/utility-reuse.md' "$f" || fail "$name : aucun renvoi à utility-reuse.md"
 done
-[[ "$presets" -ge 4 ]] || fail "moins de quatre presets tech trouvés ($presets)"
+[[ "$presets" -ge 5 ]] || fail "moins de cinq presets tech trouvés ($presets)"
 
 auth="$repo_root/template/.ai/rules/stack-auth.md.jinja"
 for section in "## Protocole commun" "## Obligations du back" "## Obligations du front" \
@@ -160,6 +160,66 @@ grep -qF '.docs/features/<scope>/<id>.md' "$tmp/custom-go/.ai/rules/stack-auth.m
   || fail "custom-go : stack-auth.md sans chemin de fiche enraciné"
 grep -qF '.docs/features/security/<id>.md' "$tmp/go-expo/.ai/rules/stack-auth.md" \
   || fail "go-expo : stack-auth.md ne cite pas la fiche security enracinée"
+# Python (core/tech-python-preset) : une valeur de back_tech de plus, mêmes règles
+# de rendu que Go. Back seul, paires avec react et expo, front explicitement
+# absent, valeur forcée sur question sautée, preset rendu sans le scope back.
+render back-python backend back_tech=python
+for f in tech-python.md stack-auth.md; do has back-python ".ai/rules/$f"; indexed back-python "$f"; done
+for f in tech-go.md tech-dotnet.md tech-expo.md tech-react.md stack-fullstack-dotnet-react.md; do hasnt back-python ".ai/rules/$f"; done
+hasnt back-python docs/design-system-registry.md
+expect_answer back-python back_tech python
+expect_answer back-python front_tech ""
+expect_answer back-python tech_profile ""
+
+render python-react fullstack back_tech=python front_tech=react
+for f in tech-python.md tech-react.md stack-auth.md; do has python-react ".ai/rules/$f"; indexed python-react "$f"; done
+for f in tech-go.md tech-dotnet.md tech-expo.md stack-fullstack-dotnet-react.md; do hasnt python-react ".ai/rules/$f"; done
+has python-react docs/design-system-registry.md
+
+render python-expo fullstack back_tech=python front_tech=expo
+for f in tech-python.md tech-expo.md stack-auth.md; do has python-expo ".ai/rules/$f"; indexed python-expo "$f"; done
+for f in tech-go.md tech-dotnet.md tech-react.md stack-fullstack-dotnet-react.md; do hasnt python-expo ".ai/rules/$f"; done
+has python-expo docs/design-system-registry.md
+expect_answer python-expo back_tech python
+expect_answer python-expo front_tech expo
+
+render python-nofront fullstack back_tech=python front_tech=none
+has python-nofront .ai/rules/tech-python.md
+for f in tech-react.md tech-expo.md tech-go.md tech-dotnet.md; do hasnt python-nofront ".ai/rules/$f"; done
+hasnt python-nofront docs/design-system-registry.md
+expect_answer python-nofront front_tech none
+
+# Question sautée par le profil, valeur fournie : stockée, sinon l'update la perd.
+render minimal-python minimal back_tech=python
+has minimal-python .ai/rules/tech-python.md
+expect_answer minimal-python back_tech python
+# Preset rendu sans son scope : repli des chemins sur core.md, comme tech-go.
+render custom-python custom back_tech=python
+has custom-python .ai/rules/tech-python.md
+hasnt custom-python .ai/rules/back.md
+grep -qF '.ai/rules/core.md' "$tmp/custom-python/.ai/rules/tech-python.md" \
+  || fail "custom-python : tech-python.md ne retombe pas sur core.md sans scope back"
+grep -qF '.ai/rules/back.md' "$tmp/back-python/.ai/rules/tech-python.md" \
+  || fail "back-python : tech-python.md ne renvoie pas à back.md avec le scope back"
+# La valeur explicite l'emporte sur l'ancien tech_profile.
+render legacy-python fullstack tech_profile=fullstack-dotnet-react back_tech=python
+has legacy-python .ai/rules/tech-python.md
+hasnt legacy-python .ai/rules/tech-dotnet.md
+has legacy-python .ai/rules/tech-react.md
+
+# Contenu du preset (PRE-6) : la pile du cahier (§ 7) et les commandes bloquantes
+# exécutables par le futur socle, et le format d'erreur unique de stack-auth.md.
+py="$tmp/back-python/.ai/rules/tech-python.md"
+for term in FastAPI 'Pydantic v2' 'SQLAlchemy 2' asyncpg Alembic pytest 'mypy --strict' uv pip-audit \
+  'ruff format --check' 'ruff check' 'uv lock --check' 'application/problem+json'; do
+  grep -qF -- "$term" "$py" || fail "back-python : tech-python.md ne cite pas « $term »"
+done
+for term in '`message`' '`details`'; do
+  grep -qF -- "$term" "$py" && fail "back-python : tech-python.md définit un champ d'erreur concurrent $term"
+done
+for r in back-python python-react python-expo python-nofront minimal-python custom-python legacy-python; do refs_exist "$r"; done
+grep -q '{[{%]' "$py" && fail "back-python : Jinja non rendu dans tech-python.md"
+echo "  ✓ python : back seul, python×react, python×expo, front none, valeur forcée, custom, pile du cahier"
 for r in go-expo dotnet-react go-react back-go minimal-expo custom-go; do refs_exist "$r"; done
 echo "  ✓ une techno par scope : go×expo, dotnet×react, go×react, back seul, aucune, valeur forcée stockée, custom"
 
@@ -271,5 +331,55 @@ while IFS='|' read -r name scope tech want_back want_front; do
   done
   echo "  ✓ $name : règles et réponses conservées après deux updates"
 done < <(printf '%s\n' "$scenarios")
+
+# ─── 3c. Python après copier update (core/tech-python-preset, PRE-4) ───
+# Avec la nouvelle valeur : un projet v1.20.0 qui choisit python à l'update reçoit
+# le preset sans .rej. Sans : un projet déjà en python garde preset et réponse
+# d'une version candidate à la suivante.
+upd_python_new="$tmp/upd-python-new"
+copier copy --defaults --trust --vcs-ref=v1.20.0 \
+  --data project_name=upd-python-new --data scope_profile=backend --data tech_profile=generic \
+  "$tpl" "$upd_python_new" >"$tmp/upd-python-new.copy.log" 2>&1 \
+  || { sed -n '1,30p' "$tmp/upd-python-new.copy.log"; fail "upd-python-new : scaffold v1.20.0 échoué"; }
+( cd "$upd_python_new" && git init -q && git add -A \
+    && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
+( cd "$upd_python_new" && copier update --defaults --trust --vcs-ref=v999.0.0 --conflict=rej \
+    --data back_tech=python ) >"$tmp/upd-python-new.log" 2>&1 || {
+  if grep -q "Updating to template version" "$tmp/upd-python-new.log" \
+     && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-new.log"; then :; else
+    sed -n '1,40p' "$tmp/upd-python-new.log"; fail "upd-python-new : copier update v1.20.0 -> v999.0.0 échoué"
+  fi
+}
+grep -qE "^_commit: v999.0.0$" "$upd_python_new/.copier-answers.yml" \
+  || fail "upd-python-new : _commit n'a pas atteint v999.0.0"
+[[ -z "$(find "$upd_python_new" -name '*.rej' -not -path '*/.git/*')" ]] || fail "upd-python-new : .rej après update"
+[[ -f "$upd_python_new/.ai/rules/tech-python.md" ]] || fail "upd-python-new : tech-python.md non livré à l'update"
+[[ -f "$upd_python_new/.ai/rules/stack-auth.md" ]] || fail "upd-python-new : stack-auth.md non livré à l'update"
+[[ ! -e "$upd_python_new/.ai/rules/tech-go.md" ]] || fail "upd-python-new : tech-go.md livré à tort"
+got="$(grep -E '^back_tech:' "$upd_python_new/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
+[[ "$got" == "python" ]] || fail "upd-python-new : back_tech '$got' au lieu de 'python'"
+echo "  ✓ upd-python-new : valeur python choisie à l'update, preset livré sans .rej"
+
+upd_python_keep="$tmp/upd-python-keep"
+copier copy --defaults --trust --vcs-ref=v999.0.0 \
+  --data project_name=upd-python-keep --data scope_profile=backend --data back_tech=python \
+  "$tpl" "$upd_python_keep" >"$tmp/upd-python-keep.copy.log" 2>&1 \
+  || { sed -n '1,30p' "$tmp/upd-python-keep.copy.log"; fail "upd-python-keep : scaffold v999.0.0 échoué"; }
+( cd "$upd_python_keep" && git init -q && git add -A \
+    && git -c user.email=t@t -c user.name=t commit -qm "scaffold v999.0.0" >/dev/null )
+( cd "$upd_python_keep" && copier update --defaults --trust --vcs-ref=v999.0.1 --conflict=rej ) \
+  >"$tmp/upd-python-keep.log" 2>&1 || {
+  if grep -q "Updating to template version" "$tmp/upd-python-keep.log" \
+     && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-keep.log"; then :; else
+    sed -n '1,40p' "$tmp/upd-python-keep.log"; fail "upd-python-keep : copier update v999.0.0 -> v999.0.1 échoué"
+  fi
+}
+grep -qE "^_commit: v999.0.1$" "$upd_python_keep/.copier-answers.yml" \
+  || fail "upd-python-keep : _commit n'a pas atteint v999.0.1"
+[[ -z "$(find "$upd_python_keep" -name '*.rej' -not -path '*/.git/*')" ]] || fail "upd-python-keep : .rej après update"
+[[ -f "$upd_python_keep/.ai/rules/tech-python.md" ]] || fail "upd-python-keep : tech-python.md perdu par l'update"
+got="$(grep -E '^back_tech:' "$upd_python_keep/.copier-answers.yml" | sed 's/^[^:]*: *//' || true)"
+[[ "$got" == "python" ]] || fail "upd-python-keep : back_tech '$got' au lieu de 'python'"
+echo "  ✓ upd-python-keep : preset et réponse python conservés d'une version à la suivante"
 
 echo "✅ test-tech-stack-presets"

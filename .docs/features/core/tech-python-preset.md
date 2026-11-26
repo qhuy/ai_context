@@ -8,18 +8,20 @@ keywords:
   - règles Python sur le socle de dix sections
   - règles Python FastAPI sur le socle commun
   - mise à jour d'un projet existant sans .rej
-status: draft
+status: active
 type: feature
 description: "Preset de règles Python sur le socle de dix sections du lot 0 et valeur python de la question Copier back_tech, compatible avec copier update."
 depends_on:
   - core/tech-stack-presets
 touches:
   - copier.yml
+  - template/.ai/rules/tech-python.md.jinja
   - template/.ai/index.md.jinja
   - template/README_AI_CONTEXT.md.jinja
   - tests/unit/test-tech-stack-presets.sh
 touches_shared:
   - docs/variables.md
+  - README.md
   - examples/*.yml
   - MIGRATION.md
   - CHANGELOG.md
@@ -38,10 +40,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "preset, valeur python, documentation et tests écrits ; revue Codex en cours"
   blockers: []
-  resume_hint: "Lot 7 du cahier (§ 7, § 10). Suivre le modèle du lot 0 (`core/tech-stack-presets`) : écrire d'abord l'extension de `tests/unit/test-tech-stack-presets.sh`, puis le preset, puis la valeur de la question Copier, puis la preuve de mise à jour."
+  resume_hint: "Revue Codex en boucle sans plafond (cahier § 11.2) puis export de la preuve ; voir le worklog."
   updated: 2026-11-26
 ---
 
@@ -98,6 +100,12 @@ L'id nomme le livrable : le preset de règles de la techno et sa valeur de quest
 - 2026-11-26 — Décision de rédaction : le gabarit contient déjà `template/.ai/review/tech/python.md.jinja` (revue applicative Python) ; il est lu pour cohérence, non modifié par ce lot sauf contradiction constatée.
 
 - 2026-11-26 — Décision du coordinateur du chantier : ce lot ne livre que des règles, sans code de départ ; le critère « `make check` vert sur un rendu neuf » du § 10 est donc sans objet ici et revient au lot de code de la même techno. La preuve du lot est la suite complète du gabarit, la compatibilité `copier update` et la revue Codex.
+- 2026-11-26 — Décision d'implémentation : la section « Structure des dossiers » décrit l'API relativement à sa racine (`apps/api/` dans un socle généré, D3) avec un paquet `src/app/` ; le lot 8 construit l'arborescence réelle et la compare à cette section (ARC-1). Écarté : fixer `apps/api/` dans les chemins du preset, qui serait faux pour un projet qui n'utilise pas le socle de code.
+- 2026-11-26 — Décision d'implémentation : le preset cite `import-linter` (`lint-imports`) comme commande bloquante, bien qu'absent de la ligne Python du § 7, parce que l'exigence ARC-2 impose un contrôle statique des frontières propre à la techno. Écarté : s'en remettre à la revue seule.
+- 2026-11-26 — Décision d'implémentation : SQLAlchemy 2 asynchrone et `asyncpg` direct restent tous deux admis, un seul par projet, nommé dans les règles du scope back (le § 7 renvoie le choix au lot 8). Écarté : trancher ici.
+- 2026-11-26 — Décision d'implémentation : l'exemple est un nouveau fichier `examples/backend-python.yml` (back seul, scope `backend`), sans toucher aux exemples existants. `README.md` rejoint `touches_shared` : sa table des presets liste les valeurs de `back_tech`, comme au lot 0. Écarté : laisser le README sans la valeur.
+- 2026-11-26 — Décision d'implémentation : les commandes bloquantes passent par `uv run` ; `pip-audit` audite l'environnement synchronisé depuis `uv.lock` ; `alembic check` complète la montée de migration rejouée deux fois. Le seuil de couverture de 80 % reprend QLT-2.
+- 2026-11-26 — Décision d'implémentation (revue Codex, ronde 0) : le preset reste en français quel que soit `commit_language`, comme les quatre presets existants. D12 vise la documentation du projet généré par les socles de code, pas les règles du gabarit. Écarté : décliner le seul preset Python en anglais (rupture du socle commun).
 
 ## Comportement attendu
 

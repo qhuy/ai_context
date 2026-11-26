@@ -13,3 +13,7 @@
 
 ## 2026-11-26 — Revue Codex des fiches, ronde 1 : constats corrigés
 - Constat 1 : décision du coordinateur inscrite : front seul = contrat `apps/api/openapi.yaml` (sans code back) + `packages/api-client` ; contrat, validation mis à jour.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `README.md` (table des presets), `MIGRATION.md` et `CHANGELOG.md` (section non publiée) : valeur `python` de `back_tech` ajoutée par le lot 7. Le lot 11 reprend ces trois documents ; rien à faire à ce stade. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.

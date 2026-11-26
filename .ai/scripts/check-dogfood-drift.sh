@@ -183,6 +183,16 @@ for rel in ".ai/rules/tech-go.md" ".ai/rules/tech-expo.md" ".ai/rules/stack-auth
 done
 check_profile_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
 check_rendered_file_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
+# Python (core/tech-python-preset) : même contrôle de rendu, côté back, avec un front React.
+out_python_react="$out_root/python-react"
+render_profile "python-react" "$out_python_react" "fullstack" "standard" "generic" '["claude","codex"]' "true" "back_tech=python" "front_tech=react"
+check_profile_sanity "python-react" "$out_python_react" \
+  ".ai/rules/tech-python.md" \
+  ".ai/rules/tech-react.md" \
+  ".ai/rules/stack-auth.md"
+for rel in ".ai/rules/tech-python.md" ".ai/rules/tech-react.md" ".ai/rules/stack-auth.md"; do
+  check_rendered_file_sanity "python-react" "$out_python_react" "$rel"
+done
 
 # Sanity de contenu sur les fichiers scopés sans copie runtime (pilotage P7) :
 # back/front/architecture/security/handoff n'existent pas non plus dans le

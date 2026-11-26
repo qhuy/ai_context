@@ -532,3 +532,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-11-22 — isolement du smoke-test (surface traversée)
 
 - `tests/smoke-test.sh` : effacement des variables du cockpit AI Debate en tête ; aucun effet sur l'index. Référence : [quality/smoke-test](../quality/smoke-test.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `tests/smoke-test.sh` : rendu `back_tech=python` ajouté à l'étape des presets ; aucun changement de l'index de fiches. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.

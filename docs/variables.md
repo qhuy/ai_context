@@ -14,7 +14,7 @@ Cette page distingue deux familles :
 | `scope_profile` | choice | `fullstack` | Détermine la liste `scopes` (voir profils) |
 | `adoption_mode` | choice | `standard` | Module l'enforcement scaffoldé : `lite`, `standard` ou `strict` |
 | `vcs_provider` | choice | `git` | Provider source-control pour les checks de delta/freshness : `git`, `tfvc`, `auto` ou `none`. TFVC est couvert end-to-end en test (scaffold + gate de fraîcheur sur pending changes, `tests/unit/test-tfvc-e2e.sh`) ; la validation sur un serveur TFS réel reste une étape mainteneur — voir `docs/upgrading.md` pour l'update d'un workspace TFVC |
-| `back_tech` | choice | `none` | Techno du scope back, une seule : `none`, `dotnet`, `go`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
+| `back_tech` | choice | `none` | Techno du scope back, une seule : `none`, `dotnet`, `go`, `python`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
 | `front_tech` | choice | `none` | Techno du scope front, une seule : `none`, `react`, `expo`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
 | `tech_profile` | choice | `generic` | **Déprécié**, remplacé par `back_tech` et `front_tech`. Posé seulement aux projets qui en portent déjà une valeur ; sert alors de défaut aux deux nouvelles questions. Retrait prévu en v2 |
 | `commit_language` | choice | `fr` | Langue des commits imposée par les règles |
@@ -247,6 +247,7 @@ Une seule techno par scope. Les deux questions sont indépendantes : un dépôt 
 | `back_tech` | `none` | aucune |
 | `back_tech` | `dotnet` | `.ai/rules/tech-dotnet.md` |
 | `back_tech` | `go` | `.ai/rules/tech-go.md` |
+| `back_tech` | `python` | `.ai/rules/tech-python.md` |
 | `front_tech` | `none` | aucune |
 | `front_tech` | `react` | `.ai/rules/tech-react.md`, `docs/design-system-registry.md`, `docs/atomic-design-map.md` |
 | `front_tech` | `expo` | `.ai/rules/tech-expo.md`, `docs/design-system-registry.md`, `docs/atomic-design-map.md` |
