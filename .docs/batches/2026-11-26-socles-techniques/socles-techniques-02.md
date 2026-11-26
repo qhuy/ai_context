@@ -2,7 +2,7 @@
 id: socles-techniques-02
 scope: core
 title: "Lot 9 du cahier — preset de règles Flutter et valeur flutter"
-status: planned
+status: running
 depends_on:
   - socles-techniques-01
 feature: core/tech-flutter-preset
