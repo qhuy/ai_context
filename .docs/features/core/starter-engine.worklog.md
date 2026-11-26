@@ -95,3 +95,9 @@
   - [ ] Plancher Copier relevé de 9.0.0 à 9.14.3 (note `MIGRATION.md`) : à confirmer par le mainteneur.
   - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
 - PR en brouillon : https://github.com/qhuy/ai_context/pull/26 (base `claude/exciting-mayer-rfk4er`, titre préfixé « [non abouti] »).
+
+## 2026-11-26 — reprise hors option de chantier : correction de P5 (demande du mainteneur)
+- Cadre : lot non abouti repris sur sa branche (`dev-chantier.md`, « Relance demandée par l'opérateur », point 2) ; ni `aic.sh dev round`, ni écriture dans le dossier du chantier. Branche vérifiée à 12c121ff, identique à `origin`.
+- Test d'abord : volet GEN-5 réécrit avec les trois contre-exemples de Codex (clé `"paths"` entre guillemets ⇒ `full` ; document entièrement compact ⇒ refus explicite ; `/v1/notes:` dans une description multiligne ⇒ `core`) et onze autres contrats, valeur fournie prioritaire, valeur invalide refusée, `make check` arrêté sur contrat illisible puis vert avec profil fourni. Rouge constaté : « profil « core » au lieu de « full » » sur la clé `"paths"` entre guillemets.
+- Correction : lecteur structurel en awk dans `starter.mk` (`STARTER_PROFILE_AWK`), refus explicite (`unreadable`) hors du sous-ensemble lu ; décision en six lignes dans la fiche.
+- Vert : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh`.

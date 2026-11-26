@@ -254,19 +254,50 @@ printf '  /v1/notes:\n    get:\n      operationId: listNotes\n      responses:\n
   >> "$notes/apps/api/openapi.yaml"
 [[ "$(make -s -C "$notes" conformance-profile)" == full ]] || fail "GEN-5 : profil déduit d'un contrat avec /v1/notes ≠ full"
 [[ "$(make -s -C "$notes" conformance-profile CONFORMANCE_PROFILE=core)" == core ]] || fail "GEN-5 : CONFORMANCE_PROFILE=core fourni ignoré"
-# Clé exacte /v1/notes sous paths, quelle que soit la présentation YAML.
+# Clé exacte /v1/notes, enfant direct de la clé de premier niveau paths, lue
+# structurellement. Un contrat que le lecteur ne sait pas lire de façon sûre
+# (style compact, clé de fusion…) n'est jamais deviné : refus explicite qui exige
+# CONFORMANCE_PROFILE. « refus » = code non nul et message qui nomme la variable.
 prof="$tmp/profile"; cp -R "$tmp/m-go-none" "$prof"
-profile_of() { printf '%b' "$1" > "$prof/apps/api/openapi.yaml"; make -s -C "$prof" conformance-profile; }
+profile_of() {
+  local out rc=0
+  printf '%b' "$1" > "$prof/apps/api/openapi.yaml"
+  out="$(make -s -C "$prof" conformance-profile ${2:+"$2"} 2>&1)" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    grep -q 'CONFORMANCE_PROFILE' <<<"$out" && echo refus || echo "erreur-sans-message"
+  else
+    echo "$out"
+  fi
+}
 for case in \
-  "full|openapi: 3.1.0\npaths: { /v1/notes: {} }\n" \
+  "full|openapi: 3.1.0\n\"paths\":\n  /v1/notes:\n    get: {}\n" \
+  "refus|{openapi: 3.1.0, info: {title: API, version: 0.1.0}, paths: {/v1/notes: {get: {}}}}\n" \
+  "core|openapi: 3.1.0\npaths:\n  /healthz:\n    get:\n      description: |\n        Former routes:\n        /v1/notes: moved elsewhere\n      responses: {}\n" \
+  "core|openapi: 3.1.0\ninfo:\n  description: |\n    /v1/notes: not a route here\npaths:\n  /healthz: {}\n" \
   "full|openapi: 3.1.0\npaths:\n  '/v1/notes':\n    get: {}\n" \
   "full|openapi: 3.1.0\npaths:\n  \"/v1/notes\": {}\n" \
-  "core|openapi: 3.1.0\npaths:\n  /v1/notes-archive: {}\n" \
+  "full|openapi: 3.1.0\npaths:\n\n  # routes\n  /v1/notes:  # list\n    get: {}\n" \
+  "core|openapi: 3.1.0\npaths:\n  /v1/notes/{id}: {}\n  /v1/notes-archive: {}\n" \
   "core|openapi: 3.1.0\ninfo:\n  description: \"see /v1/notes: soon\"\npaths:\n  /healthz: {}\n" \
-  "core|openapi: 3.1.0\npaths:\n  /healthz: {}\nwebhooks:\n  /v1/notes: {}\n"; do
+  "core|openapi: 3.1.0\npaths:\n  /healthz: {}\nwebhooks:\n  /v1/notes: {}\n" \
+  "core|openapi: 3.1.0\nwebhooks:\n  ping: {}\n" \
+  "refus|openapi: 3.1.0\npaths: { /v1/notes: {} }\n" \
+  "refus|openapi: 3.1.0\npaths:\n  <<: *shared\n  /healthz: {}\n" \
+  "refus|openapi: 3.1.0\npaths: &routes\n  /healthz: {}\n"; do
   want="${case%%|*}"; got="$(profile_of "${case#*|}")"
   [[ "$got" == "$want" ]] || fail "GEN-5 : profil « $got » au lieu de « $want » pour le contrat : ${case#*|}"
 done
+# Valeur fournie : l'emporte sur un contrat illisible ; invalide, elle est refusée.
+compact='{openapi: 3.1.0, paths: {/v1/notes: {get: {}}}}\n'
+[[ "$(profile_of "$compact" CONFORMANCE_PROFILE=full)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full ignoré sur un contrat compact"
+[[ "$(profile_of "openapi: 3.1.0\npaths:\n  /healthz: {}\n" CONFORMANCE_PROFILE=bogus)" == refus ]] || fail "GEN-5 : CONFORMANCE_PROFILE invalide accepté"
+# make check s'arrête sur un contrat illisible sans profil fourni, passe avec.
+printf '%b' "$compact" > "$prof/apps/api/openapi.yaml"
+rc=0; make -C "$prof" check >"$tmp/prof-check.log" 2>&1 || rc=$?
+[[ "$rc" -ne 0 ]] && grep -q 'CONFORMANCE_PROFILE' "$tmp/prof-check.log" || fail "GEN-5 : make check devine un profil sur un contrat illisible"
+grep -q 'apps/api (go): conformance profile' "$tmp/prof-check.log" && fail "GEN-5 : la conformité a reçu un profil deviné"
+make -C "$prof" check CONFORMANCE_PROFILE=full >"$tmp/prof-check2.log" 2>&1 || { tail -20 "$tmp/prof-check2.log"; fail "GEN-5 : make check rouge avec un profil fourni"; }
+grep -q 'conformance profile full' "$tmp/prof-check2.log" || fail "GEN-5 : le profil fourni n'atteint pas la conformité"
 
 # Témoin de dérive du contrat : contrat modifié sans régénération ⇒ check rouge.
 if make -s -C "$notes" check >"$tmp/drift.log" 2>&1; then fail "GEN-5 : contrat modifié sans régénérer le client, make check reste vert"; fi

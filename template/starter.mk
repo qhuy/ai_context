@@ -42,14 +42,66 @@ STARTER_APPS       := $(patsubst %/Makefile,%,$(wildcard apps/api/Makefile apps/
 STARTER_HAS_API    := $(wildcard $(STARTER_API_DIR)/Makefile)
 STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
 
-# Conformance profile (core/starter-api-contract): derived from the contract,
-# the exact key /v1/notes under `paths` (block or flow YAML, quoted or not)
-# means `full`, otherwise `core`. A value given by the caller (environment or
-# command line) wins.
+# Conformance profile (core/starter-api-contract): `full` when the contract
+# declares the route /v1/notes, otherwise `core`. A value given by the caller
+# (CONFORMANCE_PROFILE=core|full, environment or command line) wins.
+# The contract is read structurally, without any extra tool: top-level keys of a
+# block-style YAML document, then the direct children of `paths` (plain or
+# quoted keys). Anything this reader cannot read safely (flow style for the
+# document or for `paths`, anchors, merge keys, tabs, complex keys) is never
+# guessed: the profile is then `unreadable` and the caller must give it.
+define STARTER_PROFILE_AWK
+function key(s,   c, r, i) {
+  after = ""
+  c = substr(s, 1, 1)
+  if (c == "\"" || c == Q) {
+    r = substr(s, 2); i = index(r, c)
+    if (i == 0 || index(substr(r, 1, i - 1), "\\") || substr(r, i + 1, 1) == c) return BAD
+    after = substr(r, i + 1)
+    if (after !~ /^[ ]*:([ ]|$$)/) return BAD
+    sub(/^[ ]*:/, "", after)
+    return substr(r, 1, i - 1)
+  }
+  if (index("?-[]{}&*!|>@%,`" Q, c)) return BAD
+  i = match(s, /:([ ]|$$)/)
+  if (i == 0) return BAD
+  after = substr(s, i + 1)
+  r = substr(s, 1, i - 1); sub(/[ ]+$$/, "", r)
+  return r
+}
+function blank_or_comment(a) { sub(/^[ ]+/, "", a); return a == "" || substr(a, 1, 1) == H }
+BEGIN { H = sprintf("%c", 35); Q = sprintf("%c", 39); BAD = sprintf("%c", 1); n = -1 }
+{ sub(/\r$$/, "") }
+blank_or_comment($$0) { next }
+/^[ ]*\t/ { bad = 1; next }
+{ lead = match($$0, /[^ ]/) - 1 }
+lead == 0 {
+  if ($$0 == "---" || $$0 == "..." || substr($$0, 1, 1) == "%") next
+  if (st == 1) st = 2
+  k = key($$0)
+  if (k == BAD) { bad = 1; next }
+  if (k == "paths") { if (seen || !blank_or_comment(after)) bad = 1; seen = 1; st = 1 }
+  next
+}
+st == 1 {
+  if (n < 0) n = lead
+  if (lead < n) { bad = 1; next }
+  if (lead > n) next
+  k = key(substr($$0, n + 1))
+  if (k == BAD || k == "<<") { bad = 1; next }
+  if (k == "/v1/notes") notes = 1
+}
+END { print (bad ? "unreadable" : (notes ? "full" : "core")) }
+endef
+export STARTER_PROFILE_AWK
 ifeq ($(origin CONFORMANCE_PROFILE),undefined)
-  CONFORMANCE_PROFILE := $(shell awk -v q="'" 'BEGIN { k = "[\"" q "]?/v1/notes[\"" q "]?[[:space:]]*:" } /^paths:/ { p = 1 } p && /^[A-Za-z_]/ && !/^paths:/ { p = 0 } p && ($$0 ~ ("^[[:space:]]*" k) || $$0 ~ ("[{,][[:space:]]*" k)) { f = 1 } END { print (f ? "full" : "core") }' $(STARTER_CONTRACT) 2>/dev/null || echo core)
+  STARTER_PROFILE_SH = awk "$$STARTER_PROFILE_AWK" $(STARTER_CONTRACT)
+else
+  STARTER_PROFILE_SH = echo '$(CONFORMANCE_PROFILE)'
 endif
-export CONFORMANCE_PROFILE
+# Shell fragment for recipes: sets p to core|full or stops with an explicit error.
+STARTER_PROFILE_GET = p="$$($(STARTER_PROFILE_SH))"; case "$$p" in core|full) ;; \
+  *) echo "conformance profile: expected core or full, got '$$p'. Set CONFORMANCE_PROFILE=core|full explicitly (required when $(STARTER_CONTRACT) uses flow style, anchors, merge keys or tabs)." >&2; exit 1 ;; esac
 
 .PHONY: help dev infra-up infra-down compose-project env-guard check lint test build audit contract \
         conformance conformance-profile migrate gen-client remove-example
@@ -94,13 +146,14 @@ endif
 
 conformance:
 ifneq ($(STARTER_HAS_API),)
-	$(MAKE) --no-print-directory -C $(STARTER_API_DIR) conformance CONFORMANCE_PROFILE=$(CONFORMANCE_PROFILE)
+	@$(STARTER_PROFILE_GET); echo "==> conformance: profile $$p"; \
+	  $(MAKE) --no-print-directory -C $(STARTER_API_DIR) conformance CONFORMANCE_PROFILE=$$p
 else
-	@echo "==> conformance: no back app, contract only (profile $(CONFORMANCE_PROFILE))"
+	@echo "==> conformance: no back app, contract only"
 endif
 
 conformance-profile:
-	@echo $(CONFORMANCE_PROFILE)
+	@$(STARTER_PROFILE_GET); echo "$$p"
 
 migrate:
 ifneq ($(STARTER_HAS_API),)

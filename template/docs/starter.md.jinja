@@ -62,7 +62,9 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 
 Profil de conformité : `make check` le déduit de `apps/api/openapi.yaml` (`full` si
 le contrat déclare la route `/v1/notes` sous `paths`, sinon `core`) ; `CONFORMANCE_PROFILE=core|full`
-fourni par l'appelant l'emporte.
+fourni par l'appelant l'emporte. Le contrat est lu en YAML de style bloc ; s'il est
+écrit en style compact, ou avec des ancres, des clés de fusion ou des tabulations,
+`make check` s'arrête et demande `CONFORMANCE_PROFILE` plutôt que de deviner.
 
 ## Comptes d'essai (développement seulement)
 
@@ -139,7 +141,9 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 
 Conformance profile: `make check` derives it from `apps/api/openapi.yaml` (`full`
 when the contract declares the path `/v1/notes` under `paths`, otherwise `core`); `CONFORMANCE_PROFILE=core|full`
-given by the caller wins.
+given by the caller wins. The contract is read as block-style YAML; when it uses
+flow style, anchors, merge keys or tabs, `make check` stops and asks for
+`CONFORMANCE_PROFILE` instead of guessing.
 
 ## Test accounts (development only)
 
