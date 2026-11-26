@@ -283,7 +283,20 @@ for case in \
   "core|openapi: 3.1.0\nwebhooks:\n  ping: {}\n" \
   "refus|openapi: 3.1.0\npaths: { /v1/notes: {} }\n" \
   "refus|openapi: 3.1.0\npaths:\n  <<: *shared\n  /healthz: {}\n" \
-  "refus|openapi: 3.1.0\npaths: &routes\n  /healthz: {}\n"; do
+  "refus|openapi: 3.1.0\npaths: &routes\n  /healthz: {}\n" \
+  "full|  openapi: 3.1.0\n  info:\n    title: API\n    version: 0.1.0\n  paths:\n    /v1/notes: {}\n" \
+  "core|  openapi: 3.1.0\n  paths:\n    /healthz: {}\n" \
+  "refus|openapi: 3.1.0\nx-common: &common\n  paths:\n    /v1/notes: {}\n<<: *common\n" \
+  "refus|openapi: 3.1.0\n<<: *base\npaths:\n  /healthz: {}\n" \
+  "refus|  openapi: 3.1.0\npaths:\n  /v1/notes: {}\n" \
+  "full|\0357\0273\0277paths:\n  /v1/notes: {}\n" \
+  "full|---\nopenapi: 3.1.0\npaths:\n  /v1/notes: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  /healthz: {}\n---\npaths:\n  /v1/notes: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  /healthz: {get: {},\n  /v1/notes: {}}\n" \
+  "refus|openapi: 3.1.0\ninfo: {title: API,\nversion: 0.1.0}\npaths:\n  /healthz: {}\n" \
+  "refus|openapi: 3.1.0\npaths:\n  /healthz: \"text\n  /v1/notes: x\"\n" \
+  "core|openapi: 3.1.0\nx-note: see {id} and it's fine\npaths:\n  /healthz: {get: {summary: \"a {b}\"}}\n" \
+  "core|openapi: 3.1.0\r\npaths:\r\n  /healthz: {}\r\n"; do
   want="${case%%|*}"; got="$(profile_of "${case#*|}")"
   [[ "$got" == "$want" ]] || fail "GEN-5 : profil « $got » au lieu de « $want » pour le contrat : ${case#*|}"
 done
@@ -291,13 +304,16 @@ done
 compact='{openapi: 3.1.0, paths: {/v1/notes: {get: {}}}}\n'
 [[ "$(profile_of "$compact" CONFORMANCE_PROFILE=full)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full ignoré sur un contrat compact"
 [[ "$(profile_of "openapi: 3.1.0\npaths:\n  /healthz: {}\n" CONFORMANCE_PROFILE=bogus)" == refus ]] || fail "GEN-5 : CONFORMANCE_PROFILE invalide accepté"
-# make check s'arrête sur un contrat illisible sans profil fourni, passe avec.
-printf '%b' "$compact" > "$prof/apps/api/openapi.yaml"
-rc=0; make -C "$prof" check >"$tmp/prof-check.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q 'CONFORMANCE_PROFILE' "$tmp/prof-check.log" || fail "GEN-5 : make check devine un profil sur un contrat illisible"
-grep -q 'apps/api (go): conformance profile' "$tmp/prof-check.log" && fail "GEN-5 : la conformité a reçu un profil deviné"
-make -C "$prof" check CONFORMANCE_PROFILE=full >"$tmp/prof-check2.log" 2>&1 || { tail -20 "$tmp/prof-check2.log"; fail "GEN-5 : make check rouge avec un profil fourni"; }
-grep -q 'conformance profile full' "$tmp/prof-check2.log" || fail "GEN-5 : le profil fourni n'atteint pas la conformité"
+# make check s'arrête avant la conformité sur un contrat illisible sans profil
+# fourni (document compact, fusion à la racine), passe avec et le transmet.
+for unreadable in "$compact" 'openapi: 3.1.0\nx-common: &common\n  paths:\n    /v1/notes: {}\n<<: *common\n'; do
+  printf '%b' "$unreadable" > "$prof/apps/api/openapi.yaml"
+  rc=0; make -C "$prof" check >"$tmp/prof-check.log" 2>&1 || rc=$?
+  [[ "$rc" -ne 0 ]] && grep -q 'CONFORMANCE_PROFILE' "$tmp/prof-check.log" || fail "GEN-5 : make check devine un profil sur un contrat illisible : $unreadable"
+  grep -q 'apps/api (go): conformance profile' "$tmp/prof-check.log" && fail "GEN-5 : la conformité a reçu un profil deviné : $unreadable"
+  make -C "$prof" check CONFORMANCE_PROFILE=full >"$tmp/prof-check2.log" 2>&1 || { tail -20 "$tmp/prof-check2.log"; fail "GEN-5 : make check rouge avec un profil fourni"; }
+  grep -q 'apps/api (go): conformance profile full' "$tmp/prof-check2.log" || fail "GEN-5 : le profil fourni n'atteint pas la conformité"
+done
 
 # Témoin de dérive du contrat : contrat modifié sans régénération ⇒ check rouge.
 if make -s -C "$notes" check >"$tmp/drift.log" 2>&1; then fail "GEN-5 : contrat modifié sans régénérer le client, make check reste vert"; fi

@@ -46,10 +46,13 @@ STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
 # declares the route /v1/notes, otherwise `core`. A value given by the caller
 # (CONFORMANCE_PROFILE=core|full, environment or command line) wins.
 # The contract is read structurally, without any extra tool: top-level keys of a
-# block-style YAML document, then the direct children of `paths` (plain or
-# quoted keys). Anything this reader cannot read safely (flow style for the
-# document or for `paths`, anchors, merge keys, tabs, complex keys) is never
-# guessed: the profile is then `unreadable` and the caller must give it.
+# block-style YAML document (at the indentation of its first key), then the
+# direct children of `paths` (plain or quoted keys). Anything this reader cannot
+# read safely (flow style for the document or for `paths`, a flow or quoted
+# value continued on the next line, a second document, anchors on `paths`,
+# merge keys at the top level or in `paths`, tabs, complex keys, a line less
+# indented than the document) is never guessed: the profile is then
+# `unreadable` and the caller must give it.
 define STARTER_PROFILE_AWK
 function key(s,   c, r, i) {
   after = ""
@@ -70,16 +73,34 @@ function key(s,   c, r, i) {
   return r
 }
 function blank_or_comment(a) { sub(/^[ ]+/, "", a); return a == "" || substr(a, 1, 1) == H }
-BEGIN { H = sprintf("%c", 35); Q = sprintf("%c", 39); BAD = sprintf("%c", 1); n = -1 }
+function open_value(a,   c, i, d, q, ch) {
+  sub(/^[ ]+/, "", a); c = substr(a, 1, 1)
+  if (c == "\"" || c == Q) return index(substr(a, 2), c) == 0
+  if (c != "{" && c != "[") return 0
+  d = 0; q = ""
+  for (i = 1; i <= length(a); i++) {
+    ch = substr(a, i, 1)
+    if (q != "") { if (ch == q) q = ""; continue }
+    if (ch == "\"" || ch == Q) q = ch
+    else if (ch == "{" || ch == "[") d++
+    else if (ch == "}" || ch == "]") d--
+  }
+  return d != 0 || q != ""
+}
+BEGIN { H = sprintf("%c", 35); Q = sprintf("%c", 39); BAD = sprintf("%c", 1); BOM = sprintf("%c%c%c", 239, 187, 191); n = -1; base = -1 }
+NR == 1 && substr($$0, 1, 3) == BOM { $$0 = substr($$0, 4) }
 { sub(/\r$$/, "") }
 blank_or_comment($$0) { next }
+/^(---|\.\.\.)[ ]*$$/ { if (base >= 0) bad = 1; next }
+/^%/ { next }
 /^[ ]*\t/ { bad = 1; next }
 { lead = match($$0, /[^ ]/) - 1 }
-lead == 0 {
-  if ($$0 == "---" || $$0 == "..." || substr($$0, 1, 1) == "%") next
+base < 0 { base = lead }
+lead < base { bad = 1; next }
+lead == base {
   if (st == 1) st = 2
-  k = key($$0)
-  if (k == BAD) { bad = 1; next }
+  k = key(substr($$0, base + 1))
+  if (k == BAD || k == "<<" || open_value(after)) { bad = 1; next }
   if (k == "paths") { if (seen || !blank_or_comment(after)) bad = 1; seen = 1; st = 1 }
   next
 }
@@ -88,14 +109,14 @@ st == 1 {
   if (lead < n) { bad = 1; next }
   if (lead > n) next
   k = key(substr($$0, n + 1))
-  if (k == BAD || k == "<<") { bad = 1; next }
+  if (k == BAD || k == "<<" || open_value(after)) { bad = 1; next }
   if (k == "/v1/notes") notes = 1
 }
 END { print (bad ? "unreadable" : (notes ? "full" : "core")) }
 endef
 export STARTER_PROFILE_AWK
 ifeq ($(origin CONFORMANCE_PROFILE),undefined)
-  STARTER_PROFILE_SH = awk "$$STARTER_PROFILE_AWK" $(STARTER_CONTRACT)
+  STARTER_PROFILE_SH = LC_ALL=C awk "$$STARTER_PROFILE_AWK" $(STARTER_CONTRACT)
 else
   STARTER_PROFILE_SH = echo '$(CONFORMANCE_PROFILE)'
 endif

@@ -101,3 +101,10 @@
 - Test d'abord : volet GEN-5 réécrit avec les trois contre-exemples de Codex (clé `"paths"` entre guillemets ⇒ `full` ; document entièrement compact ⇒ refus explicite ; `/v1/notes:` dans une description multiligne ⇒ `core`) et onze autres contrats, valeur fournie prioritaire, valeur invalide refusée, `make check` arrêté sur contrat illisible puis vert avec profil fourni. Rouge constaté : « profil « core » au lieu de « full » » sur la clé `"paths"` entre guillemets.
 - Correction : lecteur structurel en awk dans `starter.mk` (`STARTER_PROFILE_AWK`), refus explicite (`unreadable`) hors du sous-ensemble lu ; décision en six lignes dans la fiche.
 - Vert : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh`.
+
+## 2026-11-26 — ronde 7 (Codex gpt-6-astra, effort high, revue croisée, plage 5f8b742..9bb7c3f)
+- Revue adverse de vérification : `VERDICT: go avec réserves` (P1 à P4 levés ; P5 non levé, mineur). Complétude : `COMPLETUDE: 1 manques` (même point). Défauts ouverts : 1. Les trois contre-exemples de la ronde 6 sont confirmés corrigés.
+- Nouveaux contre-exemples de P5 : document entièrement indenté (clés de premier niveau en colonne 2) ⇒ `core` au lieu de `full` ; fusion `<<: *common` à la racine qui apporte `paths` ⇒ `core` silencieux au lieu d'un refus.
+- Correction : le lecteur prend l'indentation de la première clé comme niveau du document, refuse toute ligne moins indentée et toute clé de fusion à la racine. Fermés d'avance, même famille : marque d'ordre d'octets (lecture en octets, `LC_ALL=C`), fins de ligne Windows, second document, valeur compacte ou entre guillemets qui continue sur la ligne suivante (une fausse clé apparaîtrait au bon niveau). Rouge constaté sur le document indenté puis sur la marque d'ordre d'octets ; vert après correction.
+- Preuve : GEN-5, vingt-sept contrats, et pour deux contrats illisibles (compact, fusion à la racine) : `make check` arrêté avant la conformité, vert avec `CONFORMANCE_PROFILE=full` effectivement transmis.
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert.
