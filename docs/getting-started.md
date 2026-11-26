@@ -165,6 +165,21 @@ modifier le workspace.
 Détail des onze intentions et de leur surface CLI équivalente (Codex, agents
 non hookés) : `README_AI_CONTEXT.md` § Workflow quotidien.
 
+### Règles métier partagées
+
+Quand une fiche applique ou veut changer une règle métier écrite ailleurs
+(fiche `reference` ou `contract`, éventuellement dans un autre dépôt), elle la
+cite par un lien au lieu de la recopier : `.ai/workflows/business-knowledge.md`.
+Pour vérifier ces liens :
+
+```bash
+bash .ai/scripts/aic.sh knowledge check-links
+bash .ai/scripts/aic.sh knowledge impacts feature://<scope>/<id>
+```
+
+Les liens vers un autre dépôt deviennent vérifiables quand ce dépôt est
+déclaré, facultativement, sous `knowledge.neighbor_repos` dans `.ai/config.yml`.
+
 `aic.sh frame-bootstrap` / `aic.sh frame-context` sont des alias historiques
 stricts de `aic.sh frame` (voir `bash .ai/scripts/aic.sh --help`) : préférer
 `frame` pour toute nouvelle documentation ou automatisation.

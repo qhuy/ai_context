@@ -99,6 +99,8 @@ Si le registre n'existe pas, proposer le chemin puis écrire après confirmation
 
 Le registre suit `.docs/pilots/0000-template.md`.
 
+Reprise de règles métier recopiées : gabarit `.docs/pilots/0000-template-reprise.md` ; `.ai/workflows/business-knowledge.md`, « Reprise des fiches existantes ».
+
 ### 5. Routage item
 
 Pour chaque item validé :

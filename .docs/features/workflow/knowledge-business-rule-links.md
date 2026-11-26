@@ -17,6 +17,9 @@ touches:
   - tests/unit/test-knowledge-business-links.sh
   - tests/unit/test-business-knowledge-pointers.sh
   - tests/unit/test-knowledge-neighbor-repos.sh
+  - tests/unit/test-features-search-rules.sh
+  - .docs/pilots/0000-template-reprise.md
+  - template/{{docs_root}}/pilots/0000-template-reprise.md.jinja
   - tests/fixtures/business-knowledge-corpus.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
@@ -46,9 +49,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Chantier liens v1.21 : lots 1 et 2 implémentés et vérifiés."
+  step: "Chantier liens v1.21 : lots 1, 2 et 3 implémentés et vérifiés ; release v1.21.0 en cours."
   blockers: []
-  resume_hint: "Lots 2 (dépôts voisins, rappel par chemin, schéma, mode strict) et 3 (renvois P2/P3, recherche, glossaire) puis release v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
+  resume_hint: "Relire les PR du chantier liens v1.21 puis fusionner et taguer v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
   updated: 2026-11-27
 ---
 
@@ -128,6 +131,11 @@ calculée depuis les liens, jamais maintenue à la main).
   « changement de règle proposé » par lien d'une fiche ; description des deux
   clés dans `feature.schema.json` ; avertissement non bloquant de
   `check-features` sur une forme de lien invalide.
+- Renvois P2/P3 : `dev-plan.md`, skills `aic-dev`, `aic-pilot` (gabarit de
+  reprise `.docs/pilots/0000-template-reprise.md`), `aic-status` (liens
+  cassés, propositions en cours) et `aic-onboard` ; `features-search.sh`
+  indique les règles liées (champ JSON additif `rules`) ; glossaire et
+  `docs/getting-started.md`.
 
 ### Hors périmètre
 
@@ -291,6 +299,10 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
   dépôts ; nom invalide ; dépôt voisin jamais écrit ; `--gate` et variable
   d'environnement ; ligne « règle appliquée » de `features-for-path
   --with-docs` ; avertissements de forme de `check-features`, non bloquants.
+- `tests/unit/test-features-search-rules.sh` : champ `rules` et lignes texte
+  pour une fiche liée (formes bloc et en ligne), classement identique avec et
+  sans liens, sortie d'une fiche sans lien inchangée ;
+  `test-features-search-quality.sh` (golden) inchangé.
 - `tests/unit/test-knowledge-workflow.sh` et
   `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub.
 - Évaluation comparative existant / classement seul / séparation sur corpus
@@ -353,6 +365,10 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   (`impacts`, `check-links`, guide, tests).
 - 2026-11-26 : création et V1 (liens, autorité, impacts, contrôle des liens,
   publication sans preuve non vérifiée, guide). Non commitée.
+- 2026-11-27 : chantier liens v1.21, lot 3 : renvois `dev-plan`, `aic-dev`,
+  `aic-pilot`, `aic-status`, `aic-onboard` ; gabarit de reprise ; règles liées
+  dans `features-search.sh` ; glossaire et guide de démarrage ; un même dépôt
+  déclaré sous deux noms n'est lu qu'une fois (réserve du lot 2).
 - 2026-11-27 : chantier liens v1.21, lot 2 : dépôts voisins (`impacts`,
   `check-links`), `check-links --gate` et `knowledge.links_strict`, ligne de
   règle de `features-for-path --with-docs`, description des clés dans le

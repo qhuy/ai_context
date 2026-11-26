@@ -212,8 +212,8 @@ mise à jour, audit d'une fiche qui recopie une règle), sans campagne de masse.
 | Référence absente, règle partagée | Proposer une référence (fiche `reference` ou règle du hub) dans le fichier de pilotage |
 
 Fichier de pilotage : `.docs/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, une
-famille par ensemble de règles (exemple : `reprise-eligibilite`), au gabarit
-des fichiers de pilotage. Chaque divergence y porte la fiche, la référence,
+famille par ensemble de règles (exemple : `reprise-eligibilite`), copié du
+gabarit `.docs/pilots/0000-template-reprise.md`. Chaque divergence y porte la fiche, la référence,
 les deux formulations, la différence de comportement constatée dans le code
 s'il y en a une, et la question métier à poser, rédigée pour un décideur non
 technique. Consigner le temps humain passé à chaque décision : c'est la mesure

@@ -12,6 +12,7 @@
    - blockers ;
    - fichiers à risque ;
    - prochaine action du travail en cours, si elle est utile.
+5. Liens vers les règles métier, seulement s'il y en a : liens cassés (`bash .ai/scripts/aic.sh knowledge check-links`) et propositions en cours (`bash .ai/scripts/build-feature-index.sh | jq -r '.features[] | select(.status != "done" and (.external_refs.knowledge_proposes? // null) != null) | .scope + "/" + .id'`) ; `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
 
 ## Restitution
 

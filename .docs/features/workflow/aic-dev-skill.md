@@ -486,3 +486,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-10-17 (lot déduplication, porteur `core/session-injection-dedup`) : `CHANGELOG.md` — entrée de la déduplication par contenu ; contrat de cette fiche inchangé.
 - 2026-11-06 (livraison de la branche des hooks, porteur `core/feature-index-cache`) : `CHANGELOG.md` — entrée des hooks tués à leur délai pendant la reconstruction de l'index ; contrat de cette fiche inchangé.
 - 2026-11-07 (fusion de la revue de vérification, porteur `core/aic-review-adverse-ai`) : `CHANGELOG.md` — entrée de l'option `--previous` de la revue adverse ; contrat de cette fiche inchangé.
+- 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 3) : le skill `aic-dev` (4 copies) renvoie au guide des règles métier : citer les règles liées dans le plan, la PR et le compte rendu ; procédure `dev.md` inchangée.

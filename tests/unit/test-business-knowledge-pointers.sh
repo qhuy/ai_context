@@ -59,6 +59,15 @@ pointers=(
   .agents/skills/aic-document-feature/workflow.md
   .claude/skills/aic-frame/workflow.md
   .agents/skills/aic-frame/workflow.md
+  .ai/workflows/dev-plan.md
+  .claude/skills/aic-dev/workflow.md
+  .agents/skills/aic-dev/workflow.md
+  .claude/skills/aic-pilot/workflow.md
+  .agents/skills/aic-pilot/workflow.md
+  .claude/skills/aic-status/workflow.md
+  .agents/skills/aic-status/workflow.md
+  .claude/skills/aic-onboard/workflow.md
+  .agents/skills/aic-onboard/workflow.md
 )
 for f in "${pointers[@]}"; do
   grep -q "business-knowledge.md" "$f" || fail "$f : renvoi au guide absent"
@@ -69,6 +78,15 @@ grep -q "business-knowledge.md" "template/{{docs_root}}/FEATURE_TEMPLATE.md.jinj
 
 # Les gates lancent le contrôle mécanique des liens.
 grep -q "aic.sh knowledge check-links" .ai/workflows/quality-gate.md || fail "quality-gate : check-links absent"
+
+# Gabarit du fichier de pilotage de reprise (runtime et miroir).
+for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/0000-template-reprise.md.jinja"; do
+  [[ -f "$f" ]] || fail "$f : gabarit de reprise absent"
+  for section in "## Divergences" "## Questions métier" "## Temps humain consigné"; do
+    grep -qx "$section" "$f" || fail "$f : section « $section » absente"
+  done
+done
+grep -q "0000-template-reprise.md" "$guide" || fail "guide : gabarit de reprise non cité"
 
 # Aucun renvoi ne recopie le guide : aucune suite de 7 mots du guide (hors
 # titres de section et en-tête du guide, cités par les renvois) ne se retrouve

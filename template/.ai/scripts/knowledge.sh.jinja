@@ -347,7 +347,7 @@ _read_yaml_top_scalar() {
 # $1 : index des fiches du dépôt courant ; $2 : fichier de sortie ;
 # $3 (optionnel) : noms à lire, séparés par des espaces (défaut : tous).
 load_repos_json() {
-  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines
+  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines seen_roots=""
   own="$(neighbor_map_json "$project_root")"
   lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")"
   jq -c --arg root "$project_root" --argjson nb "$own" \
@@ -357,9 +357,12 @@ load_repos_json() {
     if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
       continue
     fi
-    if [[ "$path" == "$project_root" ]]; then
+    # Un même checkout déclaré sous plusieurs noms n'est lu qu'une fois : les
+    # alias restent dans la table des voisins pour résoudre les liens.
+    if [[ "$path" == "$project_root" || " $seen_roots " == *" $path "* ]]; then
       continue
     fi
+    seen_roots+=" $path"
     if [[ -d "$path" ]] && idx="$(neighbor_feature_index "$path")" \
       && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx"; then
       nb="$(neighbor_map_json "$path")"

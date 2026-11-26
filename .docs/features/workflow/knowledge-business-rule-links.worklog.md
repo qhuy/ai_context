@@ -140,3 +140,18 @@ Résultats ciblés : `test-knowledge-neighbor-repos`, `test-knowledge-business-l
 2. Contrat de la fiche contradictoire (schéma, résolution des voisins) : Périmètre, Invariants et Contrats alignés sur le comportement livré.
 3. Avertissement de forme dépendant du hub : règle unique des URI `feature://` déplacée dans `_knowledge.sh` (`KNOWLEDGE_FEATURE_URI_JQ`), utilisée par `knowledge.sh` et par `check-features.sh` directement sur l'index. Test : hub indisponible, avertissement toujours émis, non bloquant.
 Suite complète avant correction : 113/113 PASS (247 s), smoke PASS.
+
+## 2026-11-27 — chantier liens v1.21, lot 3 (renvois P2/P3, recherche, glossaire)
+
+- Renvois d'une ligne : `dev-plan.md` (phase Surfaces), skills `aic-dev`, `aic-pilot`, `aic-status`, `aic-onboard` (4 copies chacun) ; le test des renvois couvre ces surfaces (présence, sections citées, aucune recopie du guide).
+- Gabarit `.docs/pilots/0000-template-reprise.md` (divergences, questions métier, temps humain, copies remplacées), cité par le guide et par `aic-pilot`.
+- `features-search.sh` : champ JSON additif `rules` (présent seulement quand la fiche porte un lien) et lignes texte ; classement inchangé.
+- Commande de `aic-status` exécutée telle qu'écrite (code 0, aucune proposition en cours dans ce dépôt).
+- Réserve du lot 2 (N1, alias d'un même dépôt) corrigée : un checkout n'est lu qu'une fois ; test ajouté.
+
+| Comportement | Test |
+|---|---|
+| Règles liées dans `features-search` (JSON et texte), classement identique, fiche sans lien inchangée | `tests/unit/test-features-search-rules.sh` |
+| Golden de recherche inchangé | `tests/unit/test-features-search-quality.sh` |
+| Renvois P2/P3 présents, sections citées, aucune recopie ; gabarit de reprise et sa citation | `tests/unit/test-business-knowledge-pointers.sh` |
+| Alias d'un même dépôt : impacts sans doublon | `tests/unit/test-knowledge-neighbor-repos.sh` |

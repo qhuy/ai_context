@@ -123,6 +123,13 @@ got="$(jq -c '[.impacts[] | ((.repo // "local") + ":" + .feature + ":" + .relati
 [[ "$got" == '["local:crm/export:applies","depot-a:front/bandeau:applies","depot-a:front/bandeau:proposes"]' ]] \
   || fail "impacts depuis B : $got"
 
+# Deux noms pour le même checkout : chaque livrable voisin n'apparaît qu'une fois.
+printf '    alias-b: ../b\n' >> "$tmp/a/.ai/config.yml"
+got="$(ka impacts --json feature://alias-b/crm/conditions | jq -c '[.impacts[] | ((.repo // "local") + ":" + .feature + ":" + .relation)]')"
+[[ "$got" == '["local:front/bandeau:applies","local:front/bandeau:proposes","depot-b:crm/export:applies"]' ]] \
+  || fail "impacts avec alias d'un même dépôt : $got"
+grep -v "alias-b" "$tmp/a/.ai/config.yml" > "$tmp/config.yml" && mv "$tmp/config.yml" "$tmp/a/.ai/config.yml"
+
 # Dépôt déclaré mais absent : impacts le dit, sans erreur.
 imp="$(ka impacts --json feature://depot-c/x/y)"
 jq -e '.known == null and .repo_available == false and (.impacts | length) == 1' <<<"$imp" >/dev/null \

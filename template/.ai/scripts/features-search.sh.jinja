@@ -241,6 +241,17 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
                        elif $best.hits == $term_count then "complete_coverage"
                        else "coverage" end)
         }
+      # Règles métier liées (workflow/knowledge-business-rule-links) : champ
+      # additif, présent seulement quand la fiche porte un lien ; sans effet
+      # sur le classement.
+      + ((($f.external_refs // {}) | if type == "object" then . else {} end) as $r
+         | def link_uris: if type == "array" then map(tostring)
+             elif type == "string" then (ltrimstr("[") | rtrimstr("]") | split(","))
+             else [] end
+             | map(gsub("^[\\s\"]+|[\\s\"]+$"; "")) | map(select(length > 0));
+           {applies: (($r.knowledge_applies // null) | link_uris),
+            proposes: (($r.knowledge_proposes // null) | link_uris)}
+         | if (.applies | length) + (.proposes | length) > 0 then {rules: .} else {} end)
     ]
   | sort_by(-.score, -.matched, -.exact_terms, .scope, .id)
   | .[0:$limit]
@@ -265,5 +276,7 @@ printf '%s' "$results" | jq -r '
   .[] | "  • " + .scope + "/" + .id + " — " + (.title // "(sans titre)")
         + " [" + .status + "] (" + (.matched|tostring) + "/" + (.terms|tostring) + " termes)"
         + "\n    " + .path
+        + ((.rules.applies // []) | map("\n    règle appliquée : " + .) | join(""))
+        + ((.rules.proposes // []) | map("\n    changement de règle proposé : " + .) | join(""))
 '
 exit 0
