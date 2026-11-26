@@ -304,6 +304,13 @@ for case in \
   "refus|openapi: 3.1.0\npaths:\n\t/v1/notes: {}\n" \
   "refus|openapi: 3.1.0\npaths:\n  - /v1/notes\n" \
   "refus|openapi: [unclosed\n" \
+  "full|openapi: 3.1.0\nx-base: &base\n  paths: {/healthz: {}}\npaths: {/v1/notes: {}}\n<<: *base\n" \
+  "full|openapi: 3.1.0\nx-base: &base\n  paths: {/healthz: {}}\n<<: *base\npaths: {/v1/notes: {}}\n" \
+  "core|openapi: 3.1.0\nx-base: &base\n  paths: {/v1/notes: {}}\npaths: {/healthz: {}}\n<<: *base\n" \
+  "core|openapi: 3.1.0\nx-base: &base\n  paths: {/v1/notes: {}}\n<<: *base\npaths: {/healthz: {}}\n" \
+  "refus|openapi: 3.1.0\npaths: null\n" \
+  "refus|openapi: 3.1.0\npaths: false\n" \
+  "refus|openapi: 3.1.0\npaths:\n" \
   "refus|"; do
   want="${case%%|*}"; got="$(profile_of "${case#*|}")"
   [[ "$got" == "$want" ]] || fail "GEN-5 : profil « $got » au lieu de « $want » pour le contrat : ${case#*|}"
@@ -326,9 +333,36 @@ printf '%b' "$notes_contract" > "$prof/apps/api/openapi.yaml"
 image="$(sed -n 's/^STARTER_YQ_IMAGE *:= *//p' "$prof/starter.mk")"
 [[ "$image" =~ ^mikefarah/yq:4\.[0-9]+\.[0-9]+$ ]] || fail "GEN-5 : image yq non figée ($image)"
 grep -q "^run --rm -i $image " "$tmp/docker-args" || fail "GEN-5 : le lecteur n'appelle pas l'image Docker figée ($(cat "$tmp/docker-args"))"
-if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]] && docker image inspect "$image" >/dev/null 2>&1; then
-  [[ "$(make -s -C "$prof" conformance-profile STARTER_YQ="docker run --rm -i $image")" == full ]] || fail "GEN-5 : lecture réelle par l'image $image en échec"
-  echo "  ✓ GEN-5 : lecture réelle du contrat par l'image $image"
+# Repli Docker réel, sans yq local utilisable : image figée téléchargée au besoin.
+# Obligatoire avec AIC_STARTER_REQUIRE_TOOLS=1 (CI) ; sinon fait avec AIC_STARTER_LIVE=1.
+pull_image() { # <image> : téléchargement borné à deux minutes
+  docker image inspect "$1" >/dev/null 2>&1 && return 0
+  docker pull -q "$1" >/dev/null 2>&1 & local pid=$! i
+  for i in $(seq 1 60); do
+    kill -0 "$pid" 2>/dev/null || { wait "$pid"; return $?; }
+    sleep 2
+  done
+  kill "$pid" 2>/dev/null; return 1
+}
+if [[ "$has_docker" -eq 1 && ( "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ) ]]; then
+  if pull_image "$image"; then
+    nolocal="$tmp/nolocal-yq"; mkdir -p "$nolocal"; cp "$fakebin/yq" "$nolocal/yq"
+    for case in "full|$notes_contract" "core|openapi: 3.1.0\npaths:\n  /healthz: {}\n" \
+                "full|openapi: 3.1.0\nx-base: &base\n  paths: {/healthz: {}}\npaths: {/v1/notes: {}}\n<<: *base\n" \
+                "refus|$broken" "refus|openapi: 3.1.0\npaths: null\n"; do
+      want="${case%%|*}"; got="$(PATH="$nolocal:$PATH" profile_of "${case#*|}")"
+      [[ "$got" == "$want" ]] || fail "GEN-5 : repli Docker réel ($image) : « $got » au lieu de « $want » pour ${case#*|}"
+    done
+    cp "$src/template/apps/api/openapi.yaml" "$prof/apps/api/openapi.yaml"
+    PATH="$nolocal:$PATH" make -C "$prof" check >"$tmp/docker-yq-check.log" 2>&1 \
+      || { tail -20 "$tmp/docker-yq-check.log"; fail "GEN-5 : make check rouge avec le repli Docker réel"; }
+    grep -q 'apps/api (go): conformance profile core' "$tmp/docker-yq-check.log" || fail "GEN-5 : le repli Docker réel ne transmet pas le profil"
+    echo "  ✓ GEN-5 : repli Docker réel ($image), sans yq local : profils, fusion, refus et make check vert"
+  elif [[ "$require" == 1 ]]; then
+    fail "GEN-5 : image $image indisponible (AIC_STARTER_REQUIRE_TOOLS=1)"
+  else
+    echo "  ⏭️  GEN-5 : repli Docker réel sauté (image $image indisponible)"
+  fi
 fi
 # make check s'arrête avant la conformité sur un contrat illisible sans profil
 # fourni, passe avec et le transmet.

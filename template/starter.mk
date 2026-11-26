@@ -47,22 +47,25 @@ STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
 # (CONFORMANCE_PROFILE=core|full, environment or command line) wins.
 # The contract is read with a real YAML parser, yq v4 (mikefarah): the local one
 # when installed, otherwise the pinned image through Docker (a prerequisite of
-# `make dev`); STARTER_YQ=<command>|none overrides the choice. Aliases and merge
-# keys are resolved. A contract that is not valid YAML, not a single mapping
-# whose `paths` is a mapping, or that no reader can open, is never guessed: the
-# caller must then give CONFORMANCE_PROFILE.
+# `make dev`); STARTER_YQ=<command>|none overrides the choice. Every reader runs
+# with --yaml-fix-merge-anchor-to-spec=true, so merge keys follow the YAML spec
+# (explicit keys win); a local yq without this option is not used. Aliases and
+# merge keys are resolved. A contract that is not valid YAML, not a single
+# mapping, whose `paths` exists but is not a mapping, or that no reader can open,
+# is never guessed: the caller must then give CONFORMANCE_PROFILE.
 STARTER_YQ_IMAGE := mikefarah/yq:4.54.3
 STARTER_YQ       ?= auto
-STARTER_YQ_EXPR  := explode(.) | [((tag == "!!map") and (((.paths // {}) | tag) == "!!map")), ((.paths // {}) | has("/v1/notes"))] | join(",")
+STARTER_YQ_FLAGS := --yaml-fix-merge-anchor-to-spec=true
+STARTER_YQ_EXPR  := explode(.) | [(tag == "!!map") and ((has("paths") | not) or ((.paths | tag) == "!!map")), ((.paths // {}) | has("/v1/notes"))] | join(",")
 ifeq ($(origin CONFORMANCE_PROFILE),undefined)
   STARTER_PROFILE_SH = yqc='$(STARTER_YQ)'; \
     if [ "$$yqc" = auto ]; then \
-      if yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.'; then yqc=yq; \
+      if yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.' && yq $(STARTER_YQ_FLAGS) -n 1 >/dev/null 2>&1; then yqc=yq; \
       elif docker info >/dev/null 2>&1; then yqc='docker run --rm -i $(STARTER_YQ_IMAGE)'; \
       else yqc=none; fi; \
     fi; \
     if [ "$$yqc" = none ]; then echo no-yaml-reader; \
-    else o="$$($$yqc '$(STARTER_YQ_EXPR)' - < $(STARTER_CONTRACT) 2>/dev/null)" || o=; \
+    else o="$$($$yqc $(STARTER_YQ_FLAGS) '$(STARTER_YQ_EXPR)' - < $(STARTER_CONTRACT) 2>/dev/null)" || o=; \
       case "$$o" in (true,true) echo full ;; (true,false) echo core ;; (*) echo unreadable ;; esac; \
     fi
 else
@@ -71,7 +74,7 @@ endif
 # Shell fragment for recipes: sets p to core|full or stops with an explicit error.
 STARTER_PROFILE_GET = p="$$($(STARTER_PROFILE_SH))"; case "$$p" in core|full) ;; \
   no-yaml-reader) echo "conformance profile: no YAML reader to open $(STARTER_CONTRACT); install yq v4 (mikefarah) or Docker, or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
-  unreadable) echo "conformance profile: $(STARTER_CONTRACT) is not valid YAML with a single mapping and a 'paths' mapping; fix it or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
+  unreadable) echo "conformance profile: $(STARTER_CONTRACT) is not valid YAML with a single mapping whose 'paths' is a mapping; fix it or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
   *) echo "conformance profile: expected core or full, got '$$p'; set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; esac
 
 .PHONY: help dev infra-up infra-down compose-project env-guard check lint test build audit contract \
