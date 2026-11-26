@@ -11,21 +11,37 @@ keywords:
   - services locaux PostgreSQL et fournisseur d'identité de développement
   - CI du projet généré contrôle tests construction secrets
   - matrice CI des paires back et front
-status: draft
+status: active
 type: feature
 description: "Question Copier starter_code, génération unique du code de départ, Makefile racine, infra locale, CI du projet généré et matrice CI vide prête."
 depends_on:
   - core/tech-stack-presets
 touches:
   - copier.yml
+  - template/{{ _copier_conf.answers_file }}.jinja
+  - template/Makefile
+  - template/starter.mk
+  - template/.env.example
+  - template/.gitignore
+  - template/apps/**
+  - template/packages/**
+  - template/infra/**
+  - template/docs/starter.md.jinja
+  - template/.github/workflows/app-ci.yml
+  - template/.github/dependabot.yml
+  - template/{{docs_root}}/features/*/starter-*.md.jinja
   - template/.ai/quality/QUALITY_GATE.md.jinja
   - template/.ai/rules/back.md.jinja
   - template/.ai/rules/front.md.jinja
   - template/.cursor/rules/back.mdc.jinja
   - template/.cursor/rules/front.mdc.jinja
+  - .github/workflows/starters-matrix.yml
+  - tests/unit/test-starter-engine.sh
   - tests/unit/test-template-jinja-raw-braces.sh
 touches_shared:
+  - template/.ai/config.yml.jinja
   - docs/variables.md
+  - MIGRATION.md
   - tests/smoke-test.sh
   - tests/unit/test-surface-manifest.sh
   - CHANGELOG.md
@@ -41,10 +57,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "GEN-1 à GEN-9, matrice CI et compatibilité implémentés et prouvés par tests/unit/test-starter-engine.sh ; revue Codex en cours"
   blockers: []
-  resume_hint: "Lot 1 du cahier (§ 5, § 10). Commencer par GEN-3 : essayer sur Copier réel les candidats (exclusion selon le type d'opération, `_skip_if_exists`), justifier le choix ici, puis verrouiller les trois scénarios par test avant tout autre lot."
+  resume_hint: "Lot 03 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
   updated: 2026-11-26
 ---
 
@@ -102,6 +118,20 @@ L'id nomme le livrable : la mécanique de génération, par opposition aux socle
 - 2026-11-25 — Décision du cahier (D13) : versions des dépendances figées, fichiers de verrouillage versionnés, configuration de mise à jour automatique des dépendances générée. Écarté : versions flottantes.
 - 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
 - 2026-11-26 — Le mécanisme Copier de GEN-3 n'est pas arrêté : il est choisi par essai réel au moment de l'implémentation et justifié dans cette fiche (le cahier cite deux candidats). Décision de rédaction, sans effet sur le cahier.
+- 2026-11-26 — **Mécanisme GEN-3 retenu : marqueur `starter_code_generated` dans `.copier-answers.yml`.** Essai réel sur Copier 9.14.3 (gabarit jouet, trois versions dont une qui modifie le fichier d'exemple, deux passes) : `_skip_if_exists` garde le code modifié mais **recrée** un fichier supprimé (Copier retire volontairement ces chemins de la liste des suppressions, `_apply_update`) ; l'exclusion selon le type d'opération (`_copier_operation == 'update'`) respecte modification et suppression mais **ne crée rien** quand `starter_code` est activé à l'update, et n'existe pas sur Copier 9.0.0. Le marqueur, écrit par le gabarit du fichier de réponses dès que le code existe, est lu par Copier dans les trois rendus d'une mise à jour (couche des dernières réponses) : les chemins du code de départ en sont exclus, donc jamais réécrits, jamais recréés, sans `.rej` ; un projet sans marqueur qui active `starter_code` reçoit le code. Les trois scénarios passent sur deux passes. Verrou : `tests/unit/test-starter-engine.sh` et le manifeste de surface (marqueur gelé). Écarté : les deux candidats du cahier.
+- 2026-11-26 — `_skip_if_exists` reçoit aussi les chemins du code de départ, pour une seule raison : un projet qui active `starter_code` alors qu'il possède déjà son `Makefile` ou son `.gitignore` les garde (sinon Copier les écrase, puis le rejeu du diff produit un `.rej`). Prouvé par test. Sans effet sur la génération unique, que porte le marqueur.
+- 2026-11-26 — Deux variables calculées (jamais posées), sur le modèle de `scopes` : `starter_render` (le code est rendu dans ce rendu : `starter_code`, une techno, pas de marqueur) pilote les exclusions ; `starter_present` (rendu maintenant ou déjà généré) pilote les fichiers du gabarit qui décrivent le code (`make check`, globs Cursor, règles back/front, racines de couverture). Écarté : répéter la condition complète dans chaque exclusion.
+- 2026-11-26 — **Une techno par dossier, convention pour les lots 3 à 10** : les sources d'une techno vivent sous `template/apps/{% if back_tech == '<techno>' %}api{% endif %}/` (idem `web`, `mobile`) ; Copier saute un chemin dont un segment se rend vide, donc seule la techno choisie arrive dans `apps/api`. Le contrat commun reste sous `template/apps/api/openapi.yaml`. Écarté : un `Makefile.jinja` truffé de conditions par techno.
+- 2026-11-26 — Le lot 1 ne livre aucun code de techno (cahier § 10) : chaque application reçoit un `Makefile` provisoire qui expose le contrat de cibles avec la racine et annonce « no … step yet ». `make check` prouve alors l'enchaînement, l'arrêt au premier échec, la transmission du profil de conformité et la dérive du contrat, pas encore du code applicatif. Le client `packages/api-client` est, d'ici les lots front, l'instantané du contrat : `make gen-client` le régénère et `make check` échoue s'il diverge.
+- 2026-11-26 — Fournisseur d'identité de développement déclaré dès ce lot (GEN-6) : Keycloak 26.8.2 (`start-dev --import-realm`), royaume `app`, client public `app` en Authorization Code + PKCE S256, rôles `user` et `admin`, utilisateurs `alice` et `bob`. PostgreSQL 18.7 avec une base `app_test` créée à l'initialisation. Toutes les valeurs d'essai commencent par `dev-only-`. Le lot 2 complète ce royaume (émetteur de jetons, second émetteur). Écarté : un faux fournisseur OIDC, qui n'aurait pas exercé un vrai flux.
+- 2026-11-26 — `.github/workflows/app-ci.yml` et `.github/dependabot.yml` font partie du code de départ (générés une fois, Git et CI activés) : la CI appelle les cibles du projet et lui appartient. Ses étapes appellent `starter.mk` directement (`make -f starter.mk lint`…), pour qu'un `Makefile` conservé avec ses propres cibles ne contourne pas les contrôles des applications (constat de la revue Codex, ronde 4). Détection de secrets par gitleaks v8.30.1 en conteneur ; action `checkout` figée par empreinte (D13).
+- 2026-11-26 — Fiches de scope générées dans le projet (`starter-platform` en `core`, `starter-back` en `back`, `starter-front` en `front`, repli `core` quand le profil ne porte pas le scope) : leurs `touches` couvrent toute l'arborescence, et `check-features`, `check-feature-docs --strict` et `check-feature-coverage --strict` restent verts sur le rendu.
+- 2026-11-26 — **Bump MINOR, justification (moratoire de surface)** : une question ajoutée à défaut sûr (`starter_code=false`), deux variables calculées, des exclusions et protections qui ne s'appliquent qu'au code de départ ; aucune valeur retirée, aucun fichier existant d'un projet modifié tant que `starter_code` n'est pas activé (prouvé par mise à jour depuis la dernière étiquette publiée). Le marqueur est gelé par le manifeste de surface.
+- 2026-11-26 — **Plancher Copier relevé de 9.0.0 à 9.14.3** (constat bloquant de la revue Codex, ronde 1). Les sources de Copier 9.0.0 (`template.py`, `main.py`) ne rendent pas le Jinja des `_exclude` : toutes les règles conditionnelles du gabarit, antérieures à ce lot, y étaient déjà lues comme des chaînes brutes. 9.14.3 est la version sur laquelle toute la suite du gabarit est prouvée ; une version plus ancienne s'arrête désormais avec un message clair. Note dans `MIGRATION.md` et `CHANGELOG.md`. Le job `copier-floor` de `starters-matrix.yml` rejoue le test sur ce minimum avec `AIC_STARTER_REQUIRE_TOOLS=1` (prérequis absent = échec). Écarté : garder 9.0.0 sans preuve ; tester des versions intermédiaires (installation interdite dans ce lot).
+- 2026-11-26 — **`starter.mk` porte les cibles, le `Makefile` racine l'inclut** (constat de la revue Codex, ronde 1). Un projet qui active `starter_code` en ayant déjà son `Makefile` le garde ; l'intégration tient en une ligne (`include starter.mk`), signalée par le message de Copier, `docs/starter.md` et le quality gate ; `make -f starter.mk check` fonctionne sans elle ; c'est la commande configurée comme suite complète (décision suivante). Écarté : écraser le `Makefile` du projet, ou changer la commande de suite complète.
+- 2026-11-26 — **Garde `.env`** (constat de la revue Codex, ronde 1) : `make check` et `make dev` commencent par `env-guard`, qui refuse de continuer dans un dépôt git où `.env` ne serait pas ignoré ou `.env.example` serait ignoré. Un `.gitignore` conservé à l'activation ne peut donc plus laisser `.env` versionnable en silence.
+- 2026-11-26 — **Services Docker propres à chaque projet** (constats de la revue Codex, rondes 1 et 2) : `starter.mk` passe à Compose `-p <nom du dossier>-<somme de contrôle du chemin>` (ou `COMPOSE_PROJECT_NAME`) ; deux projets générés, même dans des dossiers homonymes, ont des conteneurs et volumes distincts, prouvé en réel.
+- 2026-11-26 — **`quality.full_test_cmd` vaut `make -f starter.mk check`, la suite de `make check` appelée directement** (constat P1 de la revue Codex, rondes 1 à 3). Copier ne voit pas les fichiers du projet au rendu : il ne peut pas savoir si un `Makefile` antérieur a été conservé, ni s'il possède déjà sa propre cible `check` (qui pourrait réussir sans rien contrôler). La commande configurée passe donc par `starter.mk`, dont les appels récursifs transmettent le fichier de tête : elle exécute toujours le garde `.env` et les contrôles des applications. Sur un projet neuf, elle lance exactement la même suite que `make check` (prouvé par comparaison des sorties), et le quality gate cite `make check` comme commande de suite complète (GEN-9). Écarté : `make check` comme commande configurée, qui pouvait échouer (pas de cible) ou réussir à tort (cible `check` du projet) après une activation sur un `Makefile` existant.
 
 ## Comportement attendu
 
@@ -109,17 +139,19 @@ L'id nomme le livrable : la mécanique de génération, par opposition aux socle
 - GEN-2 : avec `starter_code=true`, `copier copy` génère `apps/api` si `back_tech` est choisi, `apps/mobile` ou `apps/web` selon `front_tech`, `apps/api/openapi.yaml` (le contrat seul, sans code back, si seul un front est choisi) et `packages/api-client` dès qu'un front est choisi, `infra/`, `Makefile` et `.env.example` ; sans `starter_code`, aucun de ces chemins n'apparaît.
 - GEN-3 : le code de départ est généré une seule fois ; code modifié puis update, fichier d'exemple supprimé puis update, projet sans code puis `starter_code` activé à l'update se comportent comme décrit au cahier (intact et sans `.rej` ; non recréé ; code créé).
 - GEN-4 : les fichiers de code sont copiés tels quels ; seuls ceux qui portent le nom du projet sont des gabarits, et les accolades de JSX, Go ou Dart ne déclenchent aucun conflit Jinja.
-- GEN-5 : le `Makefile` racine expose `dev`, `check`, `test`, `lint`, `build`, `migrate`, `gen-client`, `remove-example` ; `check` enchaîne tous les contrôles bloquants des deux applications et sort en erreur au premier échec ; il déduit le profil de conformité de `apps/api/openapi.yaml` (sans `/v1/notes` : `core`, sinon `full`), une valeur `CONFORMANCE_PROFILE` fournie l'emporte.
+- GEN-5 : le `Makefile` racine expose `dev`, `check`, `test`, `lint`, `build`, `migrate`, `gen-client`, `remove-example` ; `check` enchaîne tous les contrôles bloquants des deux applications et sort en erreur au premier échec ; il déduit le profil de conformité de `apps/api/openapi.yaml` (sans la clé `/v1/notes` sous `paths` : `core`, sinon `full`, quelle que soit la présentation YAML), une valeur `CONFORMANCE_PROFILE` fournie l'emporte.
 - GEN-6 : `infra/compose.yaml` démarre PostgreSQL et le fournisseur d'identité de développement avec des données d'essai chargées et aucun secret réel.
 - GEN-7 : les scopes `back` et `front` du projet généré reçoivent des `touches` cohérents avec `apps/api`, `apps/mobile`, `apps/web`, et les règles Cursor ciblent ces chemins.
 - GEN-8 : un projet avec Git et CI activés reçoit `.github/workflows/app-ci.yml` qui exécute contrôle, tests, construction, audit des dépendances, dérive du contrat OpenAPI et détection de secrets.
-- GEN-9 : quand le socle est présent, `quality.full_test_cmd` vaut `make check` et `.ai/quality/QUALITY_GATE.md` du projet le cite comme commande de suite complète.
+- GEN-9 : quand le socle est présent, `.ai/quality/QUALITY_GATE.md` du projet cite `make check` comme commande de suite complète et `quality.full_test_cmd` lance cette même suite par `make -f starter.mk check`, y compris quand le projet a gardé son propre `Makefile`.
 - Matrice CI (§ 9, point 2) : le gabarit porte un workflow de matrice des paires back × front et des cas « back seul » et « front seul », exécutable à vide, que les lots suivants remplissent.
 
 ## Contrats
 
 - Question Copier publique ajoutée : `starter_code` (booléen, défaut `false`). Aucune valeur retirée.
-- Chemins générés (D3) : `apps/api`, `apps/mobile`, `apps/web`, `packages/api-client`, `infra/`, `Makefile`, `.env.example`.
+- Chemins générés (D3) : `apps/api`, `apps/mobile`, `apps/web`, `packages/api-client`, `infra/`, `Makefile`, `.env.example` ; en plus : `starter.mk` (cibles, inclus par `Makefile`), `.gitignore` (ignore `.env`), `docs/starter.md`, fiches `starter-platform`, `starter-back`, `starter-front`, et avec Git et CI `.github/workflows/app-ci.yml` et `.github/dependabot.yml`.
+- Marqueur de génération unique : `starter_code_generated: true` dans `.copier-answers.yml`, écrit par le gabarit du fichier de réponses dès que le code existe ; gelé par `tests/unit/test-surface-manifest.sh`.
+- Contrat de cibles entre la racine et chaque application : `apps/api/Makefile` expose `lint test build audit dev migrate conformance remove-example` (`conformance` reçoit `CONFORMANCE_PROFILE`) ; `apps/web` ou `apps/mobile` exposent `lint test build audit dev remove-example` ; `packages/api-client/Makefile` expose `generate check`.
 - Cibles du `Makefile` : `dev`, `check`, `test`, `lint`, `build`, `migrate`, `gen-client`, `remove-example`.
 - Pré-condition de `copier update` : un projet existant n'est jamais modifié sur ces chemins ; un projet sans code qui active `starter_code` reçoit le code.
 - Erreur attendue : la première cible de `make check` qui échoue arrête l'enchaînement et le code de sortie est non nul.
@@ -150,8 +182,9 @@ Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve d
 ## Risques
 
 - Risques connus : la mécanique repose sur des comportements de Copier qui peuvent ne pas être documentés (exclusion selon le type d'opération, `_skip_if_exists`) ; chacun est prouvé par essai réel et verrouillé par test.
-- Décisions ouvertes : mécanisme retenu pour GEN-3 ; emplacement exact de l'amorce du fournisseur d'identité de développement dans `infra/` (livré par le lot 2).
-- Points à revalider : version minimale de Copier (`_min_copier_version`) si le mécanisme retenu exige une version plus récente.
+- Décisions ouvertes : aucune pour ce lot ; le lot 2 complète `infra/idp/` (émetteur de jetons, second émetteur).
+- Points à revalider : version minimale de Copier (`_min_copier_version` 9.14.3) ; le job `copier-floor` de `starters-matrix.yml` le rejoue en CI.
+- Le marqueur `starter_code_generated` est un contrat avec les projets générés : le retirer de `.copier-answers.yml` ferait regénérer le code à l'update suivant (les fichiers existants restent protégés par `_skip_if_exists`, un fichier supprimé serait recréé).
 
 ## Cross-refs
 
@@ -162,4 +195,5 @@ Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve d
 ## Historique / décisions
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+- 2026-11-26 — Implémentation du lot 03 du chantier (aic-dev, option de chantier autonome) : mécanisme GEN-3 par marqueur, code de départ, matrice CI ; preuve `tests/unit/test-starter-engine.sh`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.

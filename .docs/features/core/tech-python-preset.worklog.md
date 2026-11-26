@@ -44,3 +44,7 @@
 - Complétude ronde 2 : `VERDICT: rien à ajouter` (les quatre constats de la ronde 1 corrigés ou réfutés, dont la suite complète rouge préexistante).
 - Revue adverse du delta de correction : `adverse-review.sh --staged`, niveau `risky`, `crossed: yes`, intégrité intacte, verdict « go avec réserves », aucun défaut ; seule réserve, les rendus Copier non rejoués dans son bac à sable, rejoués ici. Preuve : `.docs/features/core/tech-python-preset/review/2026-11-26-d707d5e8.md`.
 - Preuves : `test-tech-stack-presets.sh` vert (rc=0) sur le delta final, `test-surface-manifest.sh` vert, `check-feature-docs.sh --strict` vert, `check-feature-freshness.sh --staged --strict` OK ; `BASELINE: preexisting reason=rouge-sur-base-et-branche` (aucun nouvel échec).
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `copier.yml` : valeur `python` de `back_tech` inchangée ; elle reçoit son dossier provisoire `apps/api` dans le code de départ. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

@@ -1,0 +1,7 @@
+# Local environment: never commit real values (core/starter-engine).
+.env
+.env.*
+!.env.example
+# Operating system files
+.DS_Store
+Thumbs.db

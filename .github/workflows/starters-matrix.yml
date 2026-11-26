@@ -1,0 +1,124 @@
+name: starters-matrix
+
+# Matrice des codes de départ (core/starter-engine, cahier § 9 point 2) : chaque
+# paire back × front, chaque back seul et chaque front seul. Chaque entrée rend un
+# projet avec starter_code=true depuis la tête de branche, lance make check,
+# régénère le client puis relance make check (reproductibilité). Les lots 2 à 10
+# remplissent les socles ; core/starter-proof-and-docs ajoute la conformité et le
+# scénario de bout en bout. Passage hebdomadaire (§ 12 : un socle qui vieillit
+# déclenche une alerte). `dry_run` liste les entrées sans rendre de projet.
+# Verrou : tests/unit/test-starter-engine.sh exécute l'étape render-check de
+# chaque entrée, à vide puis pour de vrai, et compare la matrice aux choix de
+# back_tech et front_tech de copier.yml.
+
+on:
+  push:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-starter-engine.sh'
+      - '.github/workflows/starters-matrix.yml'
+  pull_request:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-starter-engine.sh'
+      - '.github/workflows/starters-matrix.yml'
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Lister les entrées sans rendre de projet
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  starter:
+    name: ${{ matrix.back_tech }} × ${{ matrix.front_tech }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { back_tech: dotnet, front_tech: react }
+          - { back_tech: dotnet, front_tech: expo }
+          - { back_tech: dotnet, front_tech: flutter }
+          - { back_tech: go, front_tech: react }
+          - { back_tech: go, front_tech: expo }
+          - { back_tech: go, front_tech: flutter }
+          - { back_tech: python, front_tech: react }
+          - { back_tech: python, front_tech: expo }
+          - { back_tech: python, front_tech: flutter }
+          - { back_tech: dotnet, front_tech: none }
+          - { back_tech: go, front_tech: none }
+          - { back_tech: python, front_tech: none }
+          - { back_tech: none, front_tech: react }
+          - { back_tech: none, front_tech: expo }
+          - { back_tech: none, front_tech: flutter }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier
+        if: ${{ !inputs.dry_run }}
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: rendre le projet et lancer make check
+        id: render-check
+        env:
+          BACK_TECH: ${{ matrix.back_tech }}
+          FRONT_TECH: ${{ matrix.front_tech }}
+          TEMPLATE_SRC: ${{ github.workspace }}
+          PROJECT_DIR: ${{ runner.temp }}/starter
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          echo "starter: back_tech=$BACK_TECH front_tech=$FRONT_TECH"
+          if [ "$DRY_RUN" = 1 ]; then
+            echo "dry-run: rendu et make check non lancés"
+            exit 0
+          fi
+          copier copy --defaults --trust --vcs-ref=HEAD \
+            --data project_name=starter-matrix --data scope_profile=fullstack \
+            --data back_tech="$BACK_TECH" --data front_tech="$FRONT_TECH" --data starter_code=true \
+            "$TEMPLATE_SRC" "$PROJECT_DIR"
+          make -C "$PROJECT_DIR" check
+          make -C "$PROJECT_DIR" gen-client
+          make -C "$PROJECT_DIR" check
+
+  # Plancher Copier : la génération unique repose sur des comportements de Copier
+  # prouvés sur 9.14.3 (exclusions Jinja, marqueur lu depuis le fichier de
+  # réponses, dossier dont le nom se rend vide). Ce job rejoue tout le test du lot,
+  # services Docker compris, sur _min_copier_version ; un échec impose de corriger
+  # ou de relever le minimum avec une note de migration.
+  copier-floor:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier (version minimale déclarée)
+        run: |
+          min="$(sed -n 's/^_min_copier_version: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*/\1/p' copier.yml)"
+          [[ -n "$min" ]] || { echo "_min_copier_version introuvable dans copier.yml"; exit 1; }
+          python3 -m pip install --user "copier==$min"
+          copier --version
+
+      - name: code de départ sur la version minimale de Copier
+        env:
+          # Un prérequis absent (Docker compris) fait échouer le job au lieu de le sauter.
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-engine.sh

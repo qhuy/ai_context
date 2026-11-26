@@ -8,6 +8,15 @@ Toute feature front **DOIT** avoir son fichier `{{ docs_root }}/features/front/<
 Si la feature consomme une API back, lister la dépendance : `depends_on: ["back/<id>"]`.
 Squelette : `{{ docs_root }}/FEATURE_TEMPLATE.md`. Enforcement : `.githooks/commit-msg` sur `feat:`.
 
+{% if starter_present and front_tech != 'none' -%}
+## Code de départ
+
+Le front vit dans `{{ 'apps/web/' if front_tech == 'react' else 'apps/mobile/' }}` ; le client d'API
+`packages/api-client/` est généré depuis `apps/api/openapi.yaml` par
+`make gen-client`, jamais modifié à la main. Contrôles : `make check` à la racine
+(détail : `docs/starter.md`).
+
+{% endif -%}
 ## Bloquants avant DONE
 
 - Feature doc front créée / à jour, avec `depends_on` vers back/security si applicable.

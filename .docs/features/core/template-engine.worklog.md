@@ -571,3 +571,9 @@
 ## 2026-11-26 — preset Flutter (surface traversée)
 
 - `copier.yml` : valeur `flutter` de `front_tech` et règle `_exclude` de `tech-flutter.md` (repli sur `tech_profile` conservé) ; `template/.cursor/rules/front.mdc.jinja` : chemins et étapes Flutter ajoutés sans changer le rendu React et Expo ; `docs/variables.md` : valeur ajoutée. Mécanique des profils de scopes inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `copier.yml` : question `starter_code` (après `front_tech`), variables calculées `starter_render` et `starter_present`, exclusions et protections `_skip_if_exists` limitées aux chemins du code de départ ; `docs/variables.md` : question et section « Code de départ ». Mécanique des profils de scopes et des autres questions inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+- 2026-11-26 (code de départ, ronde 1) : `_min_copier_version` relevé de 9.0.0 à 9.14.3 (Copier 9.0.0 ne rend pas le Jinja des `_exclude`) ; `/starter.mk` ajouté aux protections et exclusions du code de départ. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

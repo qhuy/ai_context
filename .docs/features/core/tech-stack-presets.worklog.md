@@ -30,3 +30,7 @@
 - Non-régression : `BASELINE: preexisting reason=rouge-sur-base-et-branche base=73587f7` ; les 28 mêmes tests échouent sur `main` et sur la branche (environnement Git Bash du poste : `grep` qui plante sous charge, `jq` introuvable pour des tests qui réduisent le PATH) ; `test-tech-stack-presets` vert. `smoke-test.sh` rouge sur le même plantage de `grep` (`docs-search.sh`). La CI GitHub fait foi pour la suite complète.
 - Suite : pousser pour faire tourner `copier-floor` et la CI complète, puis ronde 2 avec leur résultat.
 - Poussé sur `claude/exciting-mayer-rfk4er` (9e583ee). CI GitHub : aucun job démarré, annotation « recent account payments have failed or your spending limit needs to be increased ». Le plancher Copier 9.0.0 reste donc non prouvé ; fiche laissée en `review` avec ce bloqueur. Décision du coordinateur : le chantier continue, les lots qui dépendent du lot 0 partent du code déjà sur la branche de base.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `copier.yml` : `starter_code` posée seulement quand `back_tech` ou `front_tech` n'est pas `none` ; replis `tech_profile` intacts. `template/.cursor/rules/front.mdc.jinja` : globs `apps/web/**`, `apps/mobile/**` et `packages/api-client/**` ajoutés seulement avec le code de départ, rendu des presets inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

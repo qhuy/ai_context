@@ -1,0 +1,16 @@
+# Reference API contract (D6): OpenAPI 3.1, single source of truth between the
+# back and the generated clients. Placeholder of core/starter-engine: the
+# reference routes, schemas, errors and rights arrive with core/starter-api-contract.
+openapi: 3.1.0
+info:
+  title: API
+  version: 0.1.0
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness probe.
+      security: []
+      responses:
+        "200":
+          description: The service is alive.

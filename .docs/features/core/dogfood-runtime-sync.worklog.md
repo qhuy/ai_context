@@ -882,3 +882,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-26 — preset Flutter (surface traversée)
 
 - `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `go-flutter` ajouté (`back_tech=go`, `front_tech=flutter`) ; mécanique de dérive inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-template-jinja-raw-braces.sh` : second volet qui rend un fichier d'essai plein d'accolades dans les dossiers de techno du code de départ ; le contrôle des `${#…}` non protégés est inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

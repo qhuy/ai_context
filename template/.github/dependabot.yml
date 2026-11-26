@@ -1,0 +1,13 @@
+# Automatic dependency updates of the starter code (D13, core/starter-engine):
+# versions stay pinned, updates arrive as pull requests. Each starter adds its
+# own ecosystem (gomod, npm, nuget, pip, pub).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly

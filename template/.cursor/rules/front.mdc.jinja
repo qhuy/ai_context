@@ -14,6 +14,9 @@ globs:
   - "**/*.svelte"
 {% if front_tech == 'flutter' %}  - "apps/mobile/**"
   - "**/*.dart"
+{% endif %}{% if starter_present and front_tech != 'none' %}{% if front_tech == 'react' %}  - "apps/web/**"
+{% elif front_tech == 'expo' %}  - "apps/mobile/**"
+{% endif %}  - "packages/api-client/**"
 {% endif %}alwaysApply: false
 ---
 

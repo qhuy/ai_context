@@ -1,0 +1,53 @@
+name: app-ci
+
+# CI of the starter code (core/starter-engine, GEN-8): the same make targets as
+# on a workstation, then contract drift and secret detection. Steps call
+# starter.mk directly, so a Makefile kept from before the starter code (with
+# its own lint, test… targets) cannot bypass the checks of the applications.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Static checks (make lint)
+        id: lint
+        run: make -f starter.mk lint
+
+      - name: Tests (make test)
+        id: test
+        run: make -f starter.mk test
+
+      - name: Build (make build)
+        id: build
+        run: make -f starter.mk build
+
+      - name: Vulnerable dependencies (make audit)
+        id: audit
+        run: make -f starter.mk audit
+
+      - name: OpenAPI contract drift (make gen-client)
+        id: contract-drift
+        run: |
+          make -f starter.mk gen-client
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "The generated client differs from apps/api/openapi.yaml: run 'make gen-client' and commit."
+            exit 1
+          fi
+
+      - name: Secret detection (gitleaks)
+        id: secrets
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 dir /repo --no-banner --redact

@@ -6,7 +6,16 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ## v1.20.0 → version suivante — presets techniques par scope
 
-Aucune action requise ; `copier update` suffit.
+Une seule action : **Copier 9.14.3 ou plus récent** (`_min_copier_version`). Copier 9.0.0 ne rend pas les règles
+conditionnelles `_exclude` dont dépend le gabarit ; une version trop ancienne s'arrête maintenant avec un message
+clair au lieu de produire un rendu faux. Vérifier avec `copier --version`, puis `copier update` suffit.
+
+- **Code de départ optionnel** (`starter_code`, défaut `false`) : rien n'est généré sans le demander. Pour
+  l'activer : `copier update --data starter_code=true` (une techno doit être choisie). Le code est généré une
+  seule fois, puis `copier update` ne le touche plus ; ne retire pas `starter_code_generated: true` de
+  `.copier-answers.yml`. Un `Makefile` ou un `.gitignore` déjà présents sont conservés : ajoute
+  `include starter.mk` au `Makefile` et `.env`, `.env.*`, `!.env.example` au `.gitignore` (`make check` refuse
+  tant que `.env` n'est pas ignoré par git).
 
 - **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech` (`none`, `react`,
   `expo`, `flutter`). Une seule techno par scope. `copier update --defaults` leur donne la valeur équivalente à ton

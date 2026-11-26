@@ -7,6 +7,14 @@ Règles pour le code backend de {{ project_name }}.
 Toute feature back **DOIT** avoir son fichier `{{ docs_root }}/features/back/<id>.md` avant DONE.
 Squelette : `{{ docs_root }}/FEATURE_TEMPLATE.md`. Enforcement : `.githooks/commit-msg` sur `feat:`.
 
+{% if starter_present and back_tech != 'none' -%}
+## Code de départ
+
+Le back vit dans `apps/api/` ; son contrat d'API est `apps/api/openapi.yaml`
+(OpenAPI 3.1), à modifier avant toute route. Contrôles : `make check` à la racine
+(détail : `docs/starter.md`).
+
+{% endif -%}
 ## Bloquants avant DONE
 
 - Feature doc back créée / à jour (frontmatter + Contrats + Cross-refs).

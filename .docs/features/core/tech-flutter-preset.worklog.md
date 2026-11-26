@@ -59,3 +59,7 @@
 - Adverse, ronde 6 (`--previous=r5`) : « go avec réserves », aucun défaut ouvert (réserve : `lcov` réel, `dart` et `osv-scanner` non exécutés, absents du poste). Complétude, ronde 7 : « rien à ajouter ». Preuves : `lot02-review/r6.md`, `lot02-review/completude-r6.md`. Au total sept rondes adverses (r0 à r6) et sept de complétude (r0 à r6).
 - Résultats sur ce delta, après rebase sur `afd8717` : `test-tech-stack-presets.sh` vert (25 rendus de la matrice exhaustive, scénarios `upd-flutter-new`, `upd-flutter-keep`, `upd-flutter-min`) ; `test-surface-manifest.sh` vert ; `test-template-jinja-raw-braces.sh` vert ; `check-feature-docs.sh --strict core/tech-flutter-preset` vert ; `check-dogfood-drift.sh` vert (profil `go-flutter`) ; `check-feature-freshness.sh --staged --strict` OK ; `check-baseline-regression.sh --base=origin/aic/core-socles-techniques-01` : `BASELINE: preexisting reason=rouge-sur-base-et-branche`.
 - Non vérifié ici : `smoke-test.sh` en entier (échec connu de `grep` sous charge ; ses ajouts sont couverts par la suite du preset) ; `lcov` réel, `dart pub outdated`, `osv-scanner`, `openapi-generator-cli` (absents) ; relecture par un praticien Flutter (PRE-6).
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `template/.cursor/rules/front.mdc.jinja` : avec le code de départ, `packages/api-client/**` s'ajoute ; le glob Flutter `apps/mobile/**` n'est pas dupliqué (vérifié par test). `copier.yml` : valeur `flutter` inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

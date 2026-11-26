@@ -608,3 +608,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-26 — preset Flutter (surface traversée)
 
 - `tests/unit/test-surface-manifest.sh` : valeur `flutter` de `front_tech` au manifeste, 35 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : question `starter_code` et deux variables calculées au manifeste, `_skip_if_exists` étendu au code de départ, 45 règles `_exclude`, marqueur `starter_code_generated` gelé. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

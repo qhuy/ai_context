@@ -93,8 +93,11 @@ else
 fi
 
 # ─── 2. Questions Copier ───
+# starter_code (question) et starter_render / starter_present (variables calculées,
+# jamais posées) ajoutés le 2026-11-26 (core/starter-engine, bump MINOR) : code de
+# départ optionnel à défaut sûr false, aucune valeur retirée.
 expect "questions Copier (noms + ordre)" \
-  "project_name project_description scope_profile adoption_mode vcs_provider tech_profile back_tech front_tech commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes" \
+  "project_name project_description scope_profile adoption_mode vcs_provider tech_profile back_tech front_tech starter_code commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes starter_render starter_present" \
   "$(yq -r 'keys | .[] | select(test("^_") | not)' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "signature agents (multiselect + choix)" \
@@ -125,7 +128,7 @@ expect "choix front_tech" \
   "$(yq -o=json -I=0 '[.front_tech.choices | .[]]' copier.yml)"
 
 expect "questions conditionnelles (when)" \
-  "tech_profile back_tech front_tech enable_codex_hooks enable_copilot_shim scopes" \
+  "tech_profile back_tech front_tech starter_code enable_codex_hooks enable_copilot_shim scopes starter_render starter_present" \
   "$(yq -r 'to_entries | .[] | select(.key | test("^_") | not) | select(.value | has("when")) | .key' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "questions validées (validator)" \
@@ -135,14 +138,30 @@ expect "questions validées (validator)" \
 # codex_hooks=true depuis le 2026-08-07 (chantier restitution, bump MINOR) :
 # hooks Codex générés par défaut, opt-out conservé — cf. workflow/codex-hooks-parity.
 expect "défauts booléens" \
-  "codex_hooks=true copilot_shim=false ci_guard=true" \
-  "codex_hooks=$(yq -r '.enable_codex_hooks.default' copier.yml) copilot_shim=$(yq -r '.enable_copilot_shim.default' copier.yml) ci_guard=$(yq -r '.enable_ci_guard.default' copier.yml)"
+  "codex_hooks=true copilot_shim=false ci_guard=true starter_code=false" \
+  "codex_hooks=$(yq -r '.enable_codex_hooks.default' copier.yml) copilot_shim=$(yq -r '.enable_copilot_shim.default' copier.yml) ci_guard=$(yq -r '.enable_ci_guard.default' copier.yml) starter_code=$(yq -r '.starter_code.default' copier.yml)"
+expect "starter_code posée seulement avec une techno" \
+  "{{ back_tech != 'none' or front_tech != 'none' }}" \
+  "$(yq -r '.starter_code.when' copier.yml)"
 
 # ─── 3. Cycle d'update Copier ───
 expect "_answers_file" ".copier-answers.yml" "$(yq -r '._answers_file' copier.yml)"
-expect "_skip_if_exists (overlay projet protégé)" \
-  '[".ai/project",".ai/project/**"]' \
+# Chemins du code de départ ajoutés le 2026-11-26 (core/starter-engine, MINOR) :
+# un fichier que le projet possède déjà quand il active starter_code est conservé.
+expect "_skip_if_exists (overlay projet + code de départ protégés)" \
+  '[".ai/project",".ai/project/**","/Makefile","/starter.mk","/.env.example","/.gitignore","/docs/starter.md","/.github/workflows/app-ci.yml","/.github/dependabot.yml","/apps/**","/packages/**","/infra/**"]' \
   "$(yq -o=json -I=0 '._skip_if_exists' copier.yml)"
+# Génération unique du code de départ : contrat avec les projets existants. Le
+# fichier de réponses écrit ce marqueur ; les exclusions du code de départ le
+# lisent. Le renommer ferait réécrire le code de tous les projets générés.
+answers_tpl='template/{{ _copier_conf.answers_file }}.jinja'
+if grep -qx 'starter_code_generated: true' "$answers_tpl" \
+   && [[ "$(yq -r '._exclude[] | select(contains("starter_render"))' copier.yml | wc -l | tr -d ' ')" -eq 10 ]] \
+   && yq -r '.starter_render.default' copier.yml | grep 'starter_code_generated' >/dev/null; then
+  ok "marqueur starter_code_generated écrit par le fichier de réponses et lu par les 10 exclusions du code de départ"
+else
+  fail "marqueur de génération unique du code de départ modifié (fichier de réponses, starter_render ou exclusions)"
+fi
 expect "_migrations (read-only, non bloquante)" \
   '[{"version":"v0.14.0","command":"bash .ai/scripts/aic.sh migrate plan || true"}]' \
   "$(yq -o=json -I=0 '._migrations' copier.yml)"
@@ -221,7 +240,9 @@ fi
 # et stack-auth, chacun conditionné par back_tech / front_tech. 34 depuis le
 # 2026-11-26 (core/tech-python-preset, MINOR) : tech-python, conditionné par back_tech. 35 depuis le
 # 2026-11-26 (core/tech-flutter-preset, MINOR) : tech-flutter, conditionné par front_tech.
-expect "nombre de règles _exclude" "35" "$(yq -r '._exclude | length' copier.yml)"
+# 46 depuis le 2026-11-26 (core/starter-engine, MINOR) : dix exclusions du code
+# de départ (rendu à la première génération seulement) et le client généré sans front.
+expect "nombre de règles _exclude" "46" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

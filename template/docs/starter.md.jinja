@@ -1,0 +1,156 @@
+{% if commit_language == 'fr' -%}
+# Code de départ — {{ project_name }}
+
+Ce code a été généré une seule fois par `ai_context` (`starter_code`). Il appartient
+désormais au projet : `copier update` ne le réécrit jamais et ne recrée pas un
+fichier supprimé. Les règles qu'il suit sont dans `.ai/rules/` ; un écart entre les
+règles et le code est un défaut.
+
+## Démarrer
+
+Prérequis : GNU make 3.81 ou plus récent, Docker avec Compose v2.
+
+```bash
+make dev     # services locaux (PostgreSQL, fournisseur d'identité), puis chaque application
+make check   # tous les contrôles bloquants : la suite complète du projet
+```
+
+`make dev` lit `.env` s'il existe, sinon les valeurs de développement de
+`.env.example`. Pour en changer, copier `.env.example` vers `.env`. Le `.gitignore`
+généré l'ignore ; `make check` et `make dev` refusent de continuer tant que git
+pourrait versionner `.env`. Aucune valeur de production ne va dans ces fichiers.
+
+Les cibles vivent dans `starter.mk`, que le `Makefile` racine inclut. Si le projet
+avait déjà son `Makefile` ou son `.gitignore`, ils ont été conservés : ajouter la
+ligne `include starter.mk` au `Makefile` (sans elle, `make check` n'existe pas ;
+`make -f starter.mk check`, la commande de suite complète configurée dans
+`.ai/config.yml`, fonctionne toujours) et `.env`, `.env.*`,
+`!.env.example` au `.gitignore`.
+
+Chaque projet a ses propres services Docker : le nom du projet Compose est le nom
+du dossier suivi d'une somme de contrôle de son chemin (`make compose-project`), ou
+`COMPOSE_PROJECT_NAME` dans `.env`. Deux projets sur le même poste
+changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
+
+## Structure
+
+| Chemin | Rôle |
+|---|---|
+| `apps/api/` | back{% if back_tech != 'none' %} ({{ back_tech }}){% endif %} et contrat d'API `openapi.yaml` (OpenAPI 3.1) |
+{% if front_tech == 'react' -%}
+| `apps/web/` | front web (react) |
+{% elif front_tech in ['expo', 'flutter'] -%}
+| `apps/mobile/` | front mobile ({{ front_tech }}) |
+{% endif -%}
+{% if front_tech != 'none' -%}
+| `packages/api-client/` | client généré depuis `apps/api/openapi.yaml`, jamais écrit à la main (`make gen-client`) |
+{% endif -%}
+| `infra/` | services locaux : `compose.yaml`, initialisation PostgreSQL, royaume d'essai du fournisseur d'identité |
+| `Makefile`, `starter.mk` | point d'entrée unique (`Makefile` inclut `starter.mk`) ; chaque application a son propre `Makefile` |
+
+## Cibles
+
+| Cible | Effet |
+|---|---|
+| `make dev` | démarre `infra/compose.yaml` puis chaque application |
+| `make check` | `lint`, `test`, dérive du contrat, `build`, `audit`, conformité ; s'arrête au premier échec |
+| `make lint` / `test` / `build` / `audit` | une famille de contrôles sur toutes les applications |
+| `make migrate` | migrations de la base (back) |
+| `make gen-client` | régénère `packages/api-client` depuis le contrat |
+| `make remove-example` | retire le module d'exemple (notes) de chaque application |
+| `make infra-down` | arrête les services locaux (les données restent) |
+
+Profil de conformité : `make check` le déduit de `apps/api/openapi.yaml` (`full` si
+le contrat déclare la route `/v1/notes` sous `paths`, sinon `core`) ; `CONFORMANCE_PROFILE=core|full`
+fourni par l'appelant l'emporte.
+
+## Comptes d'essai (développement seulement)
+
+Fournisseur d'identité : `http://localhost:8080/realms/app`, client public `app`
+(Authorization Code + PKCE). Utilisateurs `alice` (rôle `user`) et `bob` (rôles
+`user`, `admin`) ; leurs mots de passe de développement sont dans
+`infra/idp/realm-app.json` et commencent par `dev-only-`.
+
+## État
+
+Ce code de départ est le socle commun du chantier « socles techniques ». Tant qu'un
+socle de techno n'est pas livré, le `Makefile` de son application annonce
+« no … step yet » : `make check` vérifie alors l'enchaînement et le contrat, pas
+encore le code applicatif.
+{% else -%}
+# Starter code — {{ project_name }}
+
+This code was generated once by `ai_context` (`starter_code`). It now belongs to
+the project: `copier update` never rewrites it and never recreates a deleted file.
+The rules it follows live in `.ai/rules/`; any gap between rules and code is a defect.
+
+## Getting started
+
+Prerequisites: GNU make 3.81 or later, Docker with Compose v2.
+
+```bash
+make dev     # local services (PostgreSQL, identity provider), then every app
+make check   # every blocking check: the full test suite of the project
+```
+
+`make dev` reads `.env` when present, otherwise the development values of
+`.env.example`. To change them, copy `.env.example` to `.env`. The generated
+`.gitignore` ignores it; `make check` and `make dev` refuse to go on while git could
+version `.env`. No production value ever goes into these files.
+
+Targets live in `starter.mk`, included by the root `Makefile`. If the project
+already had its own `Makefile` or `.gitignore`, they were kept: add the line
+`include starter.mk` to the `Makefile` (without it, `make check` does not exist;
+`make -f starter.mk check`, the full test suite command configured in
+`.ai/config.yml`, always works) and `.env`, `.env.*`, `!.env.example` to `.gitignore`.
+
+Every project has its own Docker services: the Compose project name is the
+directory name followed by a checksum of its path (`make compose-project`), or
+`COMPOSE_PROJECT_NAME` in `.env`. Two projects on the same
+workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `apps/api/` | back{% if back_tech != 'none' %} ({{ back_tech }}){% endif %} and API contract `openapi.yaml` (OpenAPI 3.1) |
+{% if front_tech == 'react' -%}
+| `apps/web/` | web front (react) |
+{% elif front_tech in ['expo', 'flutter'] -%}
+| `apps/mobile/` | mobile front ({{ front_tech }}) |
+{% endif -%}
+{% if front_tech != 'none' -%}
+| `packages/api-client/` | client generated from `apps/api/openapi.yaml`, never written by hand (`make gen-client`) |
+{% endif -%}
+| `infra/` | local services: `compose.yaml`, PostgreSQL initialisation, test realm of the identity provider |
+| `Makefile`, `starter.mk` | single entry point (`Makefile` includes `starter.mk`); every app has its own `Makefile` |
+
+## Targets
+
+| Target | Effect |
+|---|---|
+| `make dev` | starts `infra/compose.yaml`, then every app |
+| `make check` | `lint`, `test`, contract drift, `build`, `audit`, conformance; stops at the first failure |
+| `make lint` / `test` / `build` / `audit` | one family of checks across apps |
+| `make migrate` | database migrations (back) |
+| `make gen-client` | regenerates `packages/api-client` from the contract |
+| `make remove-example` | removes the example module (notes) from every app |
+| `make infra-down` | stops local services (data is kept) |
+
+Conformance profile: `make check` derives it from `apps/api/openapi.yaml` (`full`
+when the contract declares the path `/v1/notes` under `paths`, otherwise `core`); `CONFORMANCE_PROFILE=core|full`
+given by the caller wins.
+
+## Test accounts (development only)
+
+Identity provider: `http://localhost:8080/realms/app`, public client `app`
+(Authorization Code + PKCE). Users `alice` (role `user`) and `bob` (roles `user`,
+`admin`); their development passwords are in `infra/idp/realm-app.json` and start
+with `dev-only-`.
+
+## Status
+
+This starter code is the common base of the "technical starters" programme. Until a
+technology starter is delivered, the `Makefile` of its app reports "no … step yet":
+`make check` then verifies the chain and the contract, not application code yet.
+{% endif -%}

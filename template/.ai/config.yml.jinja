@@ -21,7 +21,10 @@ coverage:
     - src
     - app
     - lib
-  extensions:
+{% if starter_present %}    # Code de départ (core/starter-engine) : applications et client généré.
+    - apps
+    - packages
+{% endif %}  extensions:
     - cs
     - cshtml
     - ts
@@ -47,6 +50,17 @@ coverage:
     - coverage
     - TestResults
 
+{% if starter_present -%}
+quality:
+  # Code de départ présent (core/starter-engine, GEN-9) : la suite complète du
+  # projet est `make check`, qui enchaîne tous les contrôles bloquants des
+  # applications. La commande appelle starter.mk directement : elle exécute ces
+  # contrôles même quand le Makefile racine est celui que le projet avait avant
+  # le code de départ (avec ou sans `include starter.mk`). Une valeur dans
+  # .ai/project/config.yml reste prioritaire.
+  full_test_cmd: "make -f starter.mk check"
+
+{% endif -%}
 progress:
   stale_after_days: 14
   # Auto-progression : nombre maximal de snapshots conservés dans

@@ -4,7 +4,8 @@
 
 > **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
 > presets (Go, Expo, Python, Flutter), un socle commun à tous les presets et un protocole d'authentification partagé.
-> `tech_profile` est déprécié et reste valide. Aucune action requise ; `copier update` suffit.
+> `tech_profile` est déprécié et reste valide. Code de départ optionnel (`starter_code`, défaut `false`).
+> Copier 9.14.3 minimum ; ensuite `copier update` suffit.
 
 ### Nouveau
 
@@ -31,10 +32,23 @@
 - **Protocole d'authentification partagé** (`.ai/rules/stack-auth.md`), rendu dès qu'une techno est
   choisie : Authorization Code + PKCE, jetons d'accès courts signés par clé asymétrique, rotation des
   jetons de rafraîchissement, obligations du back, obligations du front, tests exigés. Ce sont des règles
-  pour les agents ; le template ne génère pas de code applicatif.
+  pour les agents ; le code applicatif n'est généré que sur demande (`starter_code`, ci-dessous).
+- **Code de départ optionnel** (`core/starter-engine`). Question `starter_code` (booléen, défaut `false`),
+  posée dès qu'une techno est choisie. `true` génère une arborescence fixe : `apps/api` (et son contrat
+  `openapi.yaml`), `apps/web` ou `apps/mobile`, `packages/api-client`, `infra/compose.yaml` (PostgreSQL et
+  fournisseur d'identité de développement, données d'essai, aucun secret réel), `Makefile` racine qui inclut
+  `starter.mk` (`make dev`, `make check`…), `.env.example`, CI applicative `app-ci.yml`. Services Docker isolés
+  par projet ; `make check` refuse un `.env` que git versionnerait. Le code est généré **une seule fois** :
+  `copier update` ne le réécrit jamais, ne recrée pas un fichier supprimé et ne produit aucun `.rej`
+  (marqueur `starter_code_generated` dans `.copier-answers.yml`). `quality.full_test_cmd` lance alors
+  la suite de `make check` (`make -f starter.mk check`). Les socles de chaque techno arrivent par lots ; d'ici là chaque application annonce
+  « no … step yet ». Matrice CI du gabarit `starters-matrix.yml` (paires, back seul, front seul).
 
 ### Modifié
 
+- **Copier 9.14.3 minimum** (`_min_copier_version`, était 9.0.0). Copier 9.0.0 ne rend pas le Jinja des règles
+  `_exclude`, dont tout le gabarit dépend ; 9.14.3 est la version sur laquelle les tests du gabarit sont prouvés.
+  Voir `MIGRATION.md`.
 - `tech-dotnet.md` et `tech-react.md` sont réorganisés sur le socle commun. Leurs règles sont conservées ;
   s'y ajoutent réutilisabilité, maintenabilité et performance, ainsi que la sécurité côté React.
 - `tech_profile` n'est plus posé aux nouveaux projets. Un projet qui en porte une valeur la garde : elle

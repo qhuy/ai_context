@@ -21,3 +21,11 @@
 ## 2026-11-26 — preset Flutter (surface traversée)
 
 - `README.md` (table des presets), `MIGRATION.md`, `CHANGELOG.md` (section non publiée) et `examples/mobile-go-flutter.yml` : valeur `flutter` de `front_tech` ajoutée par le lot 9. Le lot 11 reprend ces documents ; rien à faire à ce stade. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `CHANGELOG.md` : entrée « Code de départ optionnel » sous `[Unreleased]` ; la rédaction finale du changelog et de `MIGRATION.md` reste au lot 11. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 11:53 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 2 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

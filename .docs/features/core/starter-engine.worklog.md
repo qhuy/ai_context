@@ -12,3 +12,85 @@
 
 ## 2026-11-26 — Revue Codex des fiches, ronde 2 : constats corrigés
 - N1 : profil de conformité déduit de `apps/api/openapi.yaml` par `make check` (valeur explicite prioritaire) ; `remove-example` n'écrit plus de profil ; décision, post-condition et validation (témoin `CONFORMANCE_PROFILE=full`) mises à jour.
+
+## 2026-11-26 — aic-dev (chantier autonome, lot 03) : plan
+- Run : `AI_CONTEXT_DEV_UNATTENDED=1`, lot `socles-techniques-03`, branche `aic/core-socles-techniques-03`, `BASE_SHA=5f8b742` (contient l'intégration 89bff67), base de PR `claude/exciting-mayer-rfk4er`.
+- Conventions lues (`conventions=`) : `template/.ai/rules/back.md.jinja`, `template/.ai/rules/front.md.jinja`, `template/.ai/rules/tech-{go,dotnet,python,react,expo,flutter}.md.jinja`, `template/.ai/rules/stack-auth.md.jinja` ; dépôt : aucune règle `back|front|architecture|security|tech-*|stack-*` dans `.ai/rules/` (seulement core, product, quality, workflow, utility-reuse).
+- Essai réel GEN-3 (Copier 9.14.3, gabarit jouet, trois tags dont un qui modifie le fichier d'exemple ; deux passes de mise à jour) :
+  - `_skip_if_exists: ["apps/**"]` : code modifié intact, mais fichier supprimé **recréé** (Copier retire volontairement de la liste des suppressions les chemins de `_skip_if_exists`, `copier/_main.py`, `_apply_update`) ⇒ écarté.
+  - exclusion selon le type d'opération (`_copier_operation == 'update'`) : code modifié intact, suppression respectée, mais activation de `starter_code` à la mise à jour **ne crée rien** ⇒ écarté (et variable absente de Copier 9.0.0).
+  - retenu : exclusion pilotée par un marqueur `starter_code_generated: true` que le fichier de réponses écrit dès que le code de départ est généré. Copier expose les clés du fichier de réponses dans le contexte de rendu (couche `last`), aussi bien dans le rendu de l'ancienne version que dans le rendu final : le code de départ est exclu des trois rendus d'une mise à jour, donc ni réécrit, ni recréé, ni `.rej` ; un projet sans marqueur qui active `starter_code` le reçoit. Résultat de l'essai : trois scénarios verts sur deux passes, aucun `.rej`.
+  - complément : `_skip_if_exists` sur les chemins du code de départ, seulement pour protéger un fichier que le projet possède déjà quand il active `starter_code` (par exemple son propre `Makefile`).
+- Surfaces et ordre :
+  1. Tests d'abord : `tests/unit/test-starter-engine.sh` (GEN-1 à GEN-9, matrice, compatibilité), `test-template-jinja-raw-braces.sh` (GEN-4, rendu octet pour octet), `test-surface-manifest.sh` (question, variables calculées, exclusions, marqueur). Rouge constaté avant le code.
+  2. `copier.yml` : question `starter_code` (D1), variables calculées `starter_render` / `starter_present`, exclusions du code de départ, `_skip_if_exists`.
+  3. Fichier de réponses : marqueur. Code de départ (copié tel quel, sans Jinja sauf fiches et documentation) : `Makefile`, `.env.example`, `.gitignore`, `infra/compose.yaml` (PostgreSQL 18.7, Keycloak 26.8.2, versions figées), `infra/postgres/init/`, `infra/idp/realm-app.json`, `apps/api/openapi.yaml`, un dossier par techno sous `apps/{% if … %}api{% endif %}` (convention pour les lots 3 à 10), `packages/api-client`, `.github/workflows/app-ci.yml`, `.github/dependabot.yml`, fiches de scope `starter-back`, `starter-front`, `starter-platform`, `docs/starter.md`.
+  4. Fichiers du gabarit mis à jour à chaque update : `.ai/config.yml` (`quality.full_test_cmd: make check`, racines de couverture), `QUALITY_GATE.md`, règles `back.md` / `front.md`, règles Cursor.
+  5. Gabarit : `.github/workflows/starters-matrix.yml` (paires, back seul, front seul), `copier-floor.yml` rejoue aussi ce test sur Copier minimal ; `docs/variables.md`, `CHANGELOG.md`, fiche.
+- Contrats : question publique `starter_code` (ajout, MINOR) ; marqueur `starter_code_generated` dans `.copier-answers.yml` (contrat avec les projets existants, gelé par le manifeste) ; cibles `make` ; profil de conformité déduit du contrat.
+- Checks : `make check` sur un rendu neuf, `bash tests/run-unit-tests.sh`, quality gate, `check-baseline-regression.sh --base=origin/aic/core-socles-techniques-02`, table de traçabilité ci-dessous.
+
+## 2026-11-26 — aic-dev : implémentation et table de traçabilité
+- Rouge constaté avant le code (`derived-tests-red.txt` hors dépôt) : `test-starter-engine` « starter_code n'est pas un booléen », `test-template-jinja-raw-braces` « dossier de techno absent du gabarit ».
+- Vert après implémentation : `bash tests/unit/test-starter-engine.sh` (2 min 37 s), `AIC_STARTER_LIVE=1` compris ; `test-template-jinja-raw-braces`, `test-surface-manifest` verts ; `check-dogfood-drift` aligné.
+- Défaut de test trouvé en route : `cmd | grep -q` sous `pipefail` échoue au hasard (SIGPIPE) ; remplacé par une fonction qui lit toute l'entrée (`gq`), aussi dans le manifeste.
+- Mesures de performance (référence consignée, poste du mainteneur, Docker Desktop) : un rendu Copier avec code de départ ≈ 1,6 s ; matrice locale des 15 entrées (rendu, `make check`, `gen-client`, `make check`) ≈ 30 s ; PostgreSQL 18.7 et Keycloak 26.8.2 prêts (`docker compose up --wait`) en 16 s, images déjà présentes.
+
+| Exigence | Preuve (`fichier::volet`) |
+|---|---|
+| GEN-1 | `tests/unit/test-starter-engine.sh::GEN-1` ; `tests/unit/test-surface-manifest.sh` (question, défaut, `when`) |
+| GEN-2 | `test-starter-engine.sh::Matrice CI + GEN-2` (15 rendus comparés à la liste attendue, techno du dossier, sans `starter_code`, front seul + `gen-client` + `make check`) |
+| GEN-3 | `test-starter-engine.sh::GEN-3` (scénarios 1 et 2 sur deux passes avec fichiers modifiés par le gabarit, scénario 3 depuis la dernière étiquette publiée puis seconde passe, projet qui possède déjà `Makefile`/`.gitignore`, désactivation) ; mécanisme et essai : fiche, Décisions |
+| GEN-4 | `test-template-jinja-raw-braces.sh::GEN-4` (accolades JSX, Go, Dart octet pour octet) ; `test-starter-engine.sh::GEN-4` (13 fichiers de code identiques, aucun gabarit de code sans le nom du projet) |
+| GEN-5 | `test-starter-engine.sh::GEN-5` (`make -n` des huit cibles, `make check` vert, témoin d'arrêt au premier échec, profil `core`/`full` déduit, valeur fournie prioritaire, témoin de dérive du contrat, `remove-example` sans profil écrit, back seul sans client) |
+| GEN-6 | `test-starter-engine.sh::GEN-6` (`docker compose config`, versions figées, santé, royaume et base d'essai, détecteur de secrets + témoin, gitleaks + témoin) ; `AIC_STARTER_LIVE=1` : démarrage réel |
+| GEN-7 | `test-starter-engine.sh::GEN-7` (touches des fiches = arborescence, couverture de chaque fichier, `check-features`, `check-feature-docs --strict`, couverture stricte, globs Cursor, profil minimal) |
+| GEN-8 | `test-starter-engine.sh::GEN-8` (six étapes exécutées en local, témoins de dérive et de secret, absente sans CI, en lite, hors Git) |
+| GEN-9 | `test-starter-engine.sh::GEN-9` (`full_test_cmd`, quality gate, `check-baseline-regression --plan` du projet) |
+| Matrice CI | `test-starter-engine.sh::Matrice` (entrées = choix de `copier.yml`, lancement à vide puis réel de l'étape `render-check`) ; job `copier-floor` |
+| Compatibilité | `test-starter-engine.sh::Compatibilité` (trois projets de la dernière étiquette, deux mises à jour, aucun code, aucun `.rej`, réponses conservées) |
+
+## 2026-11-26 — aic-dev : ronde 1 (Codex gpt-6-astra, effort high, revue croisée)
+- Revue adverse `risky` : `VERDICT: blocked`, 3 constats ; revue de complétude : `COMPLETUDE: 4 manques`. Défauts distincts ouverts : 4 (`aic.sh dev round --verdict=blocked --open=4` → `continue`).
+- D1 (bloquant, adverse 2 / complétude 4) : Copier 9.0.0 ne rend pas le Jinja des `_exclude` ⇒ `_min_copier_version` relevé à 9.14.3, version prouvée ; job `copier-floor` avec `AIC_STARTER_REQUIRE_TOOLS=1` et `AIC_STARTER_LIVE=1` ; note `MIGRATION.md`, `CHANGELOG.md`.
+- D2 (majeur, adverse 1 / complétude 1) : `Makefile` existant conservé ⇒ `make check` absent. Correction : cibles dans `starter.mk`, `Makefile` racine = `include starter.mk` ; intégration signalée (message Copier, docs, quality gate). Preuve : scénario `s3b` étendu (signal, `make -f starter.mk check`, intégration, `make check` atteint `apps/api`, application défaillante ⇒ rouge).
+- D3 (majeur, adverse 3 / complétude 2) : `.env` versionnable avec un `.gitignore` conservé. Correction : cible `env-guard` en tête de `check` et `dev`. Preuves : témoin GEN-5 (dépôt git sans `.env` ignoré ⇒ `make check` rouge avant toute application, vert après ajout) ; `s3b` (`git check-ignore` après intégration, règles antérieures conservées).
+- D4 (majeur, complétude 3) : services Compose partagés entre projets. Correction : `-p <dossier>` (ou `COMPOSE_PROJECT_NAME`). Preuves : GEN-5 (`make -n infra-up/infra-down`), live (deux projets, conteneurs et volumes distincts, arrêter A laisse B tourner).
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert (projet A prêt en 11 s) ; `test-surface-manifest` vert.
+
+## 2026-11-26 — aic-dev : ronde 2 (Codex gpt-6-astra, effort high, revue croisée)
+- Revue adverse de vérification : `VERDICT: go avec réserves` (P2, P3 levés ; P1 non levé, majeur). Complétude : `COMPLETUDE: 2 manques` (P2 et P4 levés ; P1 et P3 non levés). Défauts distincts ouverts : 2 (`aic.sh dev round --verdict=blocked --open=2` → `continue`).
+- P1 : le repli `make -f starter.mk check` échouait (appels récursifs sans `-f`) et le test l'acceptait. Correction : `STARTER_TOP_MAKEFILE` transmis à chaque appel récursif. Preuve : scénario `s3b` réécrit (sans intégration, `make check` échoue bruyamment ; commande configurée `make -f starter.mk check` : message exact du garde, puis verte jusqu'à `apps/api`, rouge sur application défaillante, lue par la non-régression ; puis `include starter.mk`). Décision sur la commande par défaut inscrite dans la fiche.
+- P3 : deux dossiers homonymes partageaient le projet Compose. Correction : nom = dossier + somme de contrôle du chemin (cible `compose-project`). Preuves : GEN-5 (homonymes ⇒ noms différents), live (deux dossiers homonymes sous deux parents, conteneurs et volumes distincts, arrêter l'un laisse l'autre).
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert (projet A prêt en 11 s).
+
+## 2026-11-26 — aic-dev : ronde 3 (Codex gpt-6-astra, effort high, revue croisée)
+- Revue adverse de vérification : `VERDICT: go avec réserves` (P2, P3 levés ; P1 non levé, majeur : un `Makefile` conservé avec sa propre cible `check` peut faire passer `make check` sans contrôler le socle). Complétude : `COMPLETUDE: 1 manques` (P1 et P3 levés ; nouveau mineur : nom Compose invalide pour un dossier `.x` ou `_x`). Défauts distincts ouverts : 2 (`aic.sh dev round --verdict=blocked --open=2` → `continue`).
+- P1 : `quality.full_test_cmd` = `make -f starter.mk check` (même suite que `make check`, sorties comparées sur rendu neuf) ; quality gate, docs, message Copier mis à jour ; décision réécrite dans la fiche. Preuves : GEN-9 (commande configurée verte et identique à `make check`), `s3b` (commande configurée lue dans `.ai/config.yml`, sans aucune modification : refus explicite du `.env` puis atteinte de `apps/api`, rouge sur application défaillante), nouveau `s3c` (`Makefile` avec un `check` toujours vert : la suite configurée exécute garde et applications et échoue sur une défaillante).
+- Mineur : nom Compose débarrassé des `-`/`_` initiaux (repli `project`). Preuve : GEN-5 (dossiers `.proj` et `_proj`, nom conforme et `docker compose config -q` accepté).
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert.
+
+## 2026-11-26 — aic-dev : ronde 4 (Codex gpt-6-astra, effort high, revue croisée)
+- Complétude : `COMPLETUDE: rien à ajouter` (nom Compose levé ; commande de suite complète vérifiée). Revue adverse : `VERDICT: go avec réserves` (P1, P2, P3 levés ; nouveau N1 majeur : la CI générée appelait `make lint`… et pouvait passer par les cibles d'un `Makefile` conservé). Défauts ouverts : 1 (`aic.sh dev round --verdict=blocked --open=1` → `continue`).
+- N1 : étapes de `app-ci.yml` sur `make -f starter.mk <cible>`. Preuves : GEN-8 (cinq étapes exécutées en local) ; `s3c` étendu (`Makefile` conservé avec `check lint test build audit gen-client` toujours verts : les étapes CI atteignent les applications, n'exécutent pas ces cibles, et `lint` est rouge sur une application défaillante).
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert (projet A prêt en 10 s).
+
+## 2026-11-26 — aic-dev : ronde 5 (Codex gpt-6-astra, effort high, revue croisée)
+- Complétude : `COMPLETUDE: rien à ajouter`. Revue adverse : `VERDICT: go avec réserves` (P1 à P4 levés ; nouveau N1 mineur : le profil de conformité reposait sur un préfixe de ligne, `/v1/notes-archive` donnait `full` et un contrat en style compact donnait `core`). Défauts ouverts : 1 (`aic.sh dev round --verdict=blocked --open=1` → `continue`).
+- N1 : `starter.mk` cherche la clé exacte `/v1/notes` dans le bloc `paths`, en style bloc ou compact, entre guillemets ou non (awk, aucun outil ajouté). Preuve : GEN-5, six contrats (compact, guillemets simples et doubles ⇒ `full` ; préfixe `/v1/notes-archive`, texte de description, `webhooks` ⇒ `core`) en plus des cas nominaux et de la priorité de `CONFORMANCE_PROFILE`.
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert.
+
+## 2026-11-26 — aic-dev : ronde 6 (Codex gpt-6-astra, effort high, revue croisée) — lot non abouti
+- Revue adverse : `VERDICT: go avec réserves` (P1 à P4 levés ; P5 non levé, mineur). Complétude : `COMPLETUDE: 1 manques` (même point). Défaut ouvert : 1, le même qu'à la ronde 5.
+- P5 (mineur, GEN-5) : la déduction du profil de conformité reste une recherche textuelle dans `apps/api/openapi.yaml`. Contre-exemples de Codex : clé `"paths"` entre guillemets (attendu `full`, obtenu `core`), document entièrement compact (attendu `full`, obtenu `core`), texte `/v1/notes:` dans une description multiligne d'une autre route (attendu `core`, obtenu `full`). Seule une vraie lecture YAML lève ce défaut ; aucun lecteur YAML n'est garanti dans un projet du lot 1 (aucun socle de techno, outils limités à make, sh, Docker).
+- `aic.sh dev round --verdict=blocked --open=1` → `not-converged` (aucune baisse des défauts ouverts deux rondes de suite : 1, 1, 1). Procédure suivie : preuve de la dernière revue au verdict « non abouti », PR en brouillon « [non abouti] », aucune correction après la dernière revue.
+- Pour lever P5 à la relance : lire le contrat avec un vrai analyseur YAML (par exemple l'outil de la suite de conformité du lot 2, ou `yq` en conteneur figé), ou décider avec le mainteneur que le profil est fourni explicitement (`CONFORMANCE_PROFILE`) quand le contrat n'est pas écrit en style bloc ; ajouter les trois contre-exemples au volet GEN-5.
+
+## 2026-11-26 — aic-dev : PR ouverte (brouillon, non abouti)
+- Étape 7 de `dev.md`, option de chantier autonome. Niveau `risky` (`review-level.sh --staged` : workflows, quality gate, configuration, `.env.example`, initialisation de base). Revue adverse croisée Codex `gpt-6-astra` effort `high`, six rondes ; complétude Codex en parallèle à chaque ronde.
+- Preuve : `.docs/features/core/starter-engine/review/2026-11-26-b47cd3a6.md` (`verdict: non abouti`, empreinte `sha256:b47cd3a6…`), acceptée par `check-review-evidence.sh --staged --require-delta` avec `AIC_PR_DRAFT=1`.
+- À vérifier avant merge :
+  - [ ] P5 (mineur) : profil de conformité déduit par recherche textuelle d'`apps/api/openapi.yaml` ; trois présentations YAML le trompent (clé `"paths"` entre guillemets, document compact, texte `/v1/notes:` dans une description multiligne).
+  - [ ] Job `copier-floor` de `starters-matrix.yml` (Copier 9.14.3, Docker) non exécuté en CI : facturation du compte en échec.
+  - [ ] Plancher Copier relevé de 9.0.0 à 9.14.3 (note `MIGRATION.md`) : à confirmer par le mainteneur.
+  - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
