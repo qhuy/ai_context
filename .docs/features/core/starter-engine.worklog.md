@@ -94,3 +94,4 @@
   - [ ] Job `copier-floor` de `starters-matrix.yml` (Copier 9.14.3, Docker) non exécuté en CI : facturation du compte en échec.
   - [ ] Plancher Copier relevé de 9.0.0 à 9.14.3 (note `MIGRATION.md`) : à confirmer par le mainteneur.
   - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
+- PR en brouillon : https://github.com/qhuy/ai_context/pull/26 (base `claude/exciting-mayer-rfk4er`, titre préfixé « [non abouti] »).
