@@ -50,13 +50,14 @@ STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
 # `make dev`); STARTER_YQ=<command>|none overrides the choice. Every reader runs
 # with --yaml-fix-merge-anchor-to-spec=true, so merge keys follow the YAML spec
 # (explicit keys win); a local yq without this option is not used. Aliases and
-# merge keys are resolved. A contract that is not valid YAML, not a single
-# mapping, whose `paths` exists but is not a mapping, or that no reader can open,
-# is never guessed: the caller must then give CONFORMANCE_PROFILE.
+# merge keys are resolved. A contract that is not valid YAML (duplicate keys
+# included), not a single mapping, whose `paths` exists but is not a mapping, or
+# that no reader can open, is never guessed: the caller must then give
+# CONFORMANCE_PROFILE.
 STARTER_YQ_IMAGE := mikefarah/yq:4.54.3
 STARTER_YQ       ?= auto
 STARTER_YQ_FLAGS := --yaml-fix-merge-anchor-to-spec=true
-STARTER_YQ_EXPR  := explode(.) | [(tag == "!!map") and ((has("paths") | not) or ((.paths | tag) == "!!map")), ((.paths // {}) | has("/v1/notes"))] | join(",")
+STARTER_YQ_EXPR  := ([.. | select(tag == "!!map") | ((keys | length) == (keys | unique | length))] | all) as $$uniq | explode(.) | [$$uniq and (tag == "!!map") and ((has("paths") | not) or ((.paths | tag) == "!!map")), ((.paths // {}) | has("/v1/notes"))] | join(",")
 ifeq ($(origin CONFORMANCE_PROFILE),undefined)
   STARTER_PROFILE_SH = yqc='$(STARTER_YQ)'; \
     if [ "$$yqc" = auto ]; then \

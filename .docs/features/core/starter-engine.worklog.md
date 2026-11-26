@@ -123,3 +123,8 @@
 - `paths` invalide : le type est contrôlé avant tout remplacement ; `paths` nul, faux ou vide ⇒ refus explicite. Preuve : trois contrats.
 - Repli Docker réel : l'image `mikefarah/yq:4.54.3` est maintenant présente (téléchargement anonyme avec une configuration Docker temporaire, l'assistant d'identifiants de Docker Desktop restant bloqué). Le test l'exécute pour de vrai sans `yq` local utilisable : profils, fusion, refus et `make check` vert ; obligatoire avec `AIC_STARTER_REQUIRE_TOOLS=1` (job `copier-floor` de la CI), téléchargement borné à deux minutes.
 - Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert.
+
+## 2026-11-26 — ronde 10 (Codex gpt-6-astra, effort high, revue croisée, plage 5f8b742..c719b93)
+- Complétude : `COMPLETUDE: rien à ajouter` (fusions, `paths` invalide et repli Docker réel levés). Revue adverse : `VERDICT: go avec réserves` (P1 à P6 levés ; N2 nouveau, mineur : deux clés `paths` dans le même document, YAML invalide, recevaient un profil selon leur ordre). Défaut ouvert : 1.
+- N2 : avant la résolution des fusions, `yq` vérifie qu'aucune table n'a de clé dupliquée, à tous les niveaux ; sinon refus explicite. Les ancres réutilisées et les fusions valides restent acceptées. Preuve : cinq contrats ajoutés à GEN-5 (deux ordres pour `paths`, doublon dans `paths`, doublon profond, ancre réutilisée ⇒ `full`), plus un doublon dans le repli Docker réel.
+- Rejoué : `AIC_STARTER_LIVE=1 AIC_STARTER_REQUIRE_TOOLS=1 bash tests/unit/test-starter-engine.sh` vert, repli Docker réel compris.
