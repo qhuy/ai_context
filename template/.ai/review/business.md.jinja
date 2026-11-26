@@ -24,6 +24,7 @@ Comparer le delta avec les sections suivantes des fiches feature concernées :
 - Les droits et données visibles correspondent aux acteurs prévus.
 - Les messages utilisateur ou erreurs API restent compréhensibles et stables.
 - Les cas limites documentés ont une validation associée.
+- Liens vers les règles métier : `.ai/workflows/business-knowledge.md`, « Constats de revue ».
 
 ## Incertitudes
 

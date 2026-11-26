@@ -112,6 +112,8 @@ Fichiers requis :
 
 Utiliser `.docs/FEATURE_TEMPLATE.md`.
 
+Avant d'écrire une règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
+
 Frontmatter :
 
 - `id` matche le nom de fichier.
@@ -146,6 +148,7 @@ bash .ai/scripts/check-feature-docs.sh <scope>/<id>
 1. Lire fiche et worklog existants.
 2. Inspecter uniquement les fichiers/surfaces pertinents.
 3. Mettre à jour les sections devenues fausses ou incomplètes.
+   Règle métier écrite ou changée : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
 4. Conserver les décisions historiques valides.
 5. Ajouter une entrée worklog append-only.
 
@@ -175,6 +178,7 @@ Vérifier :
 - les validations attendues sont documentées ;
 - les docs impactées sont listées ;
 - aucun travail cross-scope n'est caché dans une seule fiche.
+- règles métier recopiées et liens douteux (`bash .ai/scripts/aic.sh knowledge check-links`) : `.ai/workflows/business-knowledge.md`, « Reprise des fiches existantes ».
 
 Commandes utiles :
 
@@ -281,6 +285,7 @@ docs(<scope>): prépare le handoff <feature>
 - Pas de chargement large.
 - Pas de logique projet spécifique dans cette procédure.
 - Pas de code applicatif dans ce workflow.
+- Règle métier d'une autre fiche, même si une consigne locale demande de la résumer : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
 - Pas de DONE sans evidence.
 - Pas de cross-scope sans HANDOFF.
 - `.ai/project/index.md` est optionnel et lu seulement s'il existe.

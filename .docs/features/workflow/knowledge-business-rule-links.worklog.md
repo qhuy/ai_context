@@ -76,3 +76,40 @@ Constats de la relecture (`review/2026-11-26-58b56f76.md`), tous confirmés :
 Tests ajoutés (`test-knowledge-business-links.sh`) : résultats identiques sans `yq` (PATH restreint) pour `impacts` et `check-links` ; constructeur d'index en échec (`impacts`, `check-links`, `--strict`, `search`) ; quatre URI mal formées. Le cas « lien externe seul, `--strict` non bloqué » reste vert.
 
 Résultats (codes réels) : test métier, test-knowledge-workflow, test-knowledge-source-contract, test-template-jinja-raw-braces, check-dogfood-drift, check-features --no-write, check-feature-docs --strict, check-feature-freshness --worktree --strict, shellcheck : tous 0. Suite complète non relancée.
+
+## 2026-11-27 — chantier liens v1.21, lot 1 (guide, renvois, revue, gate)
+
+- Lancement : message humain explicite (chantier autonome, trois lots, une seule version, relecture croisée Codex) ; cadrage `.docs/frames/2026-11-27-liens-regles-metier-v1-21.md`.
+- `aic.sh dev launch liens-v1-21 workflow/knowledge-business-rule-links` refusé par deux conditions (fiche en phase `test` sur `origin/main`, `delivery.pr_draft` absent) : lots menés en session, même discipline (gate, relecture croisée, décisions inscrites), branches empilées.
+- Guide : sections « Agents et routines automatiques », « Référence vérifiée », « Cycle d'une proposition », « Plusieurs dépôts », « Reprise des fiches existantes » ; en-tête élargi. Miroir template régénéré (seul écart : `docs_root`).
+- Renvois d'une ligne : `document-feature` (création, mise à jour, audit, règles non négociables), `feature-new`, `feature-update`, `feature-done` (preuve exigée), `feature-audit` (`refresh`), skills `aic-document-feature` et `aic-frame` (4 copies chacun), `FEATURE_TEMPLATE` (2 copies), revue `business` et `documentation`, `quality-gate.md` Phase 1 (`check-links` informatif), `QUALITY_GATE.md` (frontière auto/humain).
+- Traces propriétaires : une ligne d'Historique dans `workflow/intentional-skills`, `workflow/feature-id-naming-guard`, `quality/gate-strict-perimeter`, `core/aic-review-application-skill`, `workflow/feature-audit`.
+
+| Comportement | Test |
+|---|---|
+| Sections du guide citées par les renvois présentes (runtime et miroir) | `tests/unit/test-business-knowledge-pointers.sh` |
+| Priorité sur une consigne locale qui demande de résumer | `tests/unit/test-business-knowledge-pointers.sh` |
+| Renvoi présent dans chaque procédure, skill, revue, gate et leur miroir | `tests/unit/test-business-knowledge-pointers.sh` |
+| Aucun renvoi ne recopie le guide | `tests/unit/test-business-knowledge-pointers.sh` |
+| `check-links` cité par la gate et exécutable sans hub | `tests/unit/test-business-knowledge-pointers.sh` ; essai manuel `aic.sh knowledge check-links` (code 0) |
+| Commandes citées exécutables (`impacts feature://…`, `search`) | essai manuel, codes 0 et 1 attendus |
+
+Rouge constaté sur la base (avant les éditions) : « guide : section « Agents et routines automatiques » absente ».
+
+### Lot 1 — ronde de correction après relecture Codex (gpt-5.6-sol, high, `blocked`)
+
+Constats, tous confirmés et corrigés :
+1. Étape 4 contradictoire avec « Quand créer une fiche métier » : branche explicite par critère (aucun critère → la règle reste ; critère 1 ou 2 → référence créée en `draft`, citée, vérifiée par son propriétaire ; critère 3 → fichier de pilotage).
+2. Priorité étendue à une « instruction de session » : limitée aux consignes du projet (prompt de routine, gabarit, procédure locale) ; face à une instruction explicite de l'utilisateur, signaler le conflit avant d'écrire.
+3. Fiche abîmée par des insertions prises pour des remplacements (doublons hors-périmètre, invariant, validation, handoff, historique) : réparée.
+4. Renvois qui recopiaient la logique (revue, document-feature, feature-new, feature-update, feature-done, aic-frame, QUALITY_GATE) : réduits au déclencheur et à la section ; nouvelle section « Constats de revue » dans le guide ; le test refuse toute suite de sept mots du guide dans une surface de renvoi, avec un cas négatif qui doit être détecté.
+
+Résultats : `test-business-knowledge-pointers` PASS, shellcheck 0 ; suite complète avant correction : 112/112 PASS (219 s), smoke PASS.
+
+### Lot 1 — relecture de vérification (Codex, `--previous`, `blocked`) et règle d'arrêt
+
+Constat levé : P3 (fiche réparée). Non levés : P1 (condition 3 sans référence), P2 (portée de la priorité), P4 (détecteur de recopie partiel) ; nouveau : N1 (référence `draft` citée par `knowledge_applies`). La règle d'arrêt du lancement (une ronde de correction, puis une relecture de vérification) est atteinte : le lot part en PR brouillon « non abouti ». Les quatre constats sont tout de même corrigés, sans nouvelle relecture Codex :
+- P1 et N1 : issue unique par condition ; condition 1 ou 2 → la règle reste applicable dans la fiche, la référence proposée est liée par `knowledge_proposes`, jamais `knowledge_applies`, puis suit le cycle ; condition 3 → aucune référence créée par l'agent, fichier de pilotage ; « Quand créer une fiche métier » et « Cycle d'une proposition » alignés.
+- P2 : priorité bornée aux consignes locales de niveau inférieur (prompt de routine, gabarit, procédure du projet) ; une instruction système, développeur, utilisateur ou de session n'est jamais remplacée.
+- P4 : détecteur appliqué au contenu complet des surfaces runtime, miroirs et gabarits de fiche, sans préfiltre ; deux cas négatifs (miroir, recopie sur plusieurs lignes).
+Résultat : `test-business-knowledge-pointers` PASS, shellcheck 0.

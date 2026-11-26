@@ -25,6 +25,8 @@ product: {}
 # Optionnel : références vers specs, stories, tickets ou artefacts externes
 # (Spec Kit, BMAD, Linear, Jira, GitHub, docs internes, etc.).
 external_refs: {}
+# Règle métier appliquée ou à changer : knowledge_applies / knowledge_proposes
+# (knowledge://<projet>/<id> ou feature://[<dépôt>/]<scope>/<id>) ; voir .ai/workflows/business-knowledge.md.
 # Documentation feature. Le noyau reste compact ; les modules conditionnels
 # deviennent obligatoires quand doc.requires.* vaut true.
 doc:

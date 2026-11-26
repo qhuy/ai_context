@@ -149,3 +149,4 @@ Preuve de clôture 2026-07-03 :
 - **2026-05-03** — Retrait du skill Claude `/aic-feature-audit` et déplacement de la logique sous `.ai/workflows/feature-audit.md`, appelée via `/aic-review` ou par Codex en langage naturel.
 - **2026-07-03** — HANDOFF requis vers `core/aic-review-application-skill` : les wrappers `aic-review` ne référencent pas encore explicitement `.ai/workflows/feature-audit.md`.
 - **2026-07-03** — DONE. HANDOFF core traité ; `aic-review` route désormais vers `feature-audit` sans écrire depuis la review.
+- **2026-11-27** — (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 1) Mode `refresh` : repérer les règles métier recopiées et lancer `aic.sh knowledge check-links`, gestes renvoyés à `.ai/workflows/business-knowledge.md` (« Reprise des fiches existantes »).

@@ -37,6 +37,7 @@ L'utilisateur (ou la procédure appelant) fournit :
 ### Phase 1 — Lire l'état courant
 1. Lire `{{ docs_root }}/features/<scope>/<id>.md` (frontmatter).
 2. Lire la dernière entrée de `{{ docs_root }}/features/<scope>/<id>.worklog.md`.
+3. Si la mise à jour écrit ou change une règle métier dans le corps de la fiche : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
 
 ### Phase 2 — Mise à jour frontmatter
 Éditer **uniquement** le bloc `progress:` du frontmatter :

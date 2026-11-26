@@ -66,6 +66,7 @@ Copier `.docs/FEATURE_TEMPLATE.md` vers `.docs/features/<scope>/<id>.md`, rempli
 - `status: draft` (par défaut ; `active` si déjà en cours)
 - `depends_on`, `touches`
 - `progress.phase: spec`, `progress.updated: <YYYY-MM-DD>`, autres champs vides
+- Règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
 
 ### Phase 4 — Worklog init
 Créer `.docs/features/<scope>/<id>.worklog.md` avec :

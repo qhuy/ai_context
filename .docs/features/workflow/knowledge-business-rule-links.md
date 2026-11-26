@@ -15,6 +15,7 @@ touches:
   - .ai/workflows/business-knowledge.md
   - template/.ai/workflows/business-knowledge.md.jinja
   - tests/unit/test-knowledge-business-links.sh
+  - tests/unit/test-business-knowledge-pointers.sh
   - tests/fixtures/business-knowledge-corpus.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
@@ -43,11 +44,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: test
-  step: "V1 implémentée et testée localement ; non commitée."
+  phase: review
+  step: "Chantier liens v1.21 : lot 1 (guide, renvois, revue, gate) implémenté et vérifié."
   blockers: []
-  resume_hint: "Relire ## Validation puis décider de la livraison ; HANDOFF core (index du hub, listes sans yq) traité le 2026-11-26, HANDOFF surface canonique encore ouvert."
-  updated: 2026-11-26
+  resume_hint: "Lots 2 (dépôts voisins, rappel par chemin, schéma, mode strict) et 3 (renvois P2/P3, recherche, glossaire) puis release v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
+  updated: 2026-11-27
 ---
 
 # Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
@@ -107,10 +108,22 @@ calculée depuis les liens, jamais maintenue à la main).
   renvoie à la source applicable et signale l'écart de résumé.
 - Guide de rédaction `.ai/workflows/business-knowledge.md` (quand créer une
   fiche métier, quand s'en abstenir, deux exemples complets).
+- Consigne des agents et routines automatiques (chercher la référence avant
+  d'écrire une condition, un seuil ou un délai ; renvoi et lien, jamais un
+  résumé ; priorité sur une consigne locale contraire), reprise opportuniste
+  des fiches existantes avec fichier de pilotage des divergences, définition
+  d'une référence vérifiée, cycle `proposes` → `applies`, cas multi-dépôts :
+  dans le guide seul.
+- Renvois d'une ligne vers le guide, au moment de l'action : procédures
+  `document-feature`, `feature-new`, `feature-update`, `feature-done`,
+  `feature-audit`, skills `aic-document-feature` et `aic-frame`, gabarit de
+  fiche, modules de revue `business` et `documentation`, gates
+  (`check-links` informatif en Phase 1).
 
 ### Hors périmètre
 
-- Migration de fiches existantes, réécriture en masse, nouveau type OKF.
+- Réécriture en masse des fiches existantes, nouveau type OKF : la reprise
+  est opportuniste, et une divergence n'est jamais tranchée par un agent.
 - Porter `freshness.evidence` et `canonical_ref` dans `index.json` et dans
   `knowledge.schema.json` (scope core) : HANDOFF traité le 2026-11-26 dans
   `core/knowledge-source-contract`. Depuis, `knowledge.sh` lit ces deux champs
@@ -142,6 +155,12 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 - Une règle n'est « vérifiée » que si `freshness.status: verified` et
   `freshness.evidence` non vide. La date d'import n'est jamais une preuve.
 - Les liens inverses ne sont jamais écrits : `impacts` les calcule.
+- Le guide est la source unique de la logique des liens ; ailleurs, un renvoi
+  d'une ligne : le déclencheur et la section du guide, jamais la logique
+  (`test-business-knowledge-pointers.sh` refuse toute suite de sept mots du
+  guide dans une surface de renvoi).
+- Une copie qui diverge de sa référence n'est jamais tranchée par un agent :
+  elle va au fichier de pilotage, avec la question métier.
 
 ## Décisions
 
@@ -222,6 +241,10 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 - `tests/unit/test-knowledge-business-links.sh` : compatibilité (ancienne fiche,
   lien historique, recherche du hub par phrase), autorité, impacts, liens
   cassés, publication sans preuve.
+- `tests/unit/test-business-knowledge-pointers.sh` : sections du guide citées
+  présentes (runtime et miroir), renvoi vers le guide dans chaque procédure,
+  skill, module de revue et gate concernés (et leurs miroirs), aucune recopie
+  du guide, `check-links` cité par la gate.
 - `tests/unit/test-knowledge-workflow.sh` et
   `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub.
 - Évaluation comparative existant / classement seul / séparation sur corpus
@@ -272,7 +295,8 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   `core/feature-index-cache`, la lecture sans yq des listes sous
   `external_refs`.
 - HANDOFF workflow → core (`core/aic-surface-canonical`) : pointer le guide
-  depuis `README_AI_CONTEXT.md` et `.ai/index.md`. Non démarré.
+  depuis `README_AI_CONTEXT.md` et `.ai/index.md`. Traité dans la préparation
+  de la v1.21.0 (commit b533859c).
 
 ## Historique / décisions
 
@@ -283,4 +307,11 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   (`impacts`, `check-links`, guide, tests).
 - 2026-11-26 : création et V1 (liens, autorité, impacts, contrôle des liens,
   publication sans preuve non vérifiée, guide). Non commitée.
+- 2026-11-27 : chantier liens v1.21, lot 1 : sections « Agents et routines
+  automatiques », « Référence vérifiée », « Cycle d'une proposition »,
+  « Plusieurs dépôts » et « Reprise des fiches existantes » dans le guide ;
+  renvois d'une ligne dans les procédures, skills, revue et gates (traces
+  dans `workflow/intentional-skills`, `workflow/feature-id-naming-guard`,
+  `quality/gate-strict-perimeter`, `core/aic-review-application-skill`,
+  `workflow/feature-audit`) ; test des renvois.
 - 2026-11-26 : HANDOFF core traité (fiches `core/knowledge-source-contract` et `core/feature-index-cache`) : `knowledge.sh` lit `freshness.evidence` et `canonical_ref` dans l'index du hub et ne relit plus lui-même les listes de liens sans yq ; recherche du hub 94,2 s → 2,4 s sur 1 000 règles. Comportement des tests inchangé.
