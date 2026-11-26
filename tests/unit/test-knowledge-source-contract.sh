@@ -164,6 +164,44 @@ MD
       and ($k["legacy-billing-invoice-rules"] | has("canonical_ref") | not)
   ' >/dev/null || { echo "$opt_index"; fail "index : evidence/canonical_ref absents ou mal reportés"; }
 
+  # Échappements YAML entre guillemets : apostrophe doublée et guillemet échappé
+  # ne ferment pas la valeur ; « # » qui suit reste dans la preuve, comme yq.
+  mkdir -p quoted/knowledge/legacy-erp
+  n=0
+  for ev in "'L''audit #123'" '"preuve \"CRM\" #412" # c' "'L''audit #7' # c" '"a\\b #9"'; do
+    n=$((n + 1))
+    EV="$ev" N="$n" perl -pe 's/^id: .*/id: q$ENV{N}/;
+      s/^  checked_at: .*/  checked_at: 2026-06-29\n  evidence: $ENV{EV}/;
+      s/^title: .*/title: $ENV{EV}/' \
+      hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md > "quoted/knowledge/legacy-erp/q$n.md"
+  done
+  expected=("L'audit #123" 'preuve "CRM" #412' "L'audit #7" 'a\b #9')
+  q_index="$(bash .ai/scripts/build-knowledge-index.sh quoted)"
+  (
+    # shellcheck source=/dev/null
+    . .ai/scripts/_lib.sh
+    # shellcheck source=/dev/null
+    . .ai/scripts/_knowledge.sh
+    stream="$(mktemp "${TMPDIR:-/tmp}/aic-kr-stream.XXXXXX")"
+    knowledge_find_files quoted | knowledge_extract_records "$stream" > quoted-records.txt
+    rm -f "$stream"
+    while IFS= read -r line; do
+      knowledge_split_record "$line"
+      f="${KR[$KR_FILE]}"; i="$(basename "$f" .md)"; i="${i#q}"
+      want="${expected[$((i - 1))]}"
+      [[ "${KR[$KR_EVIDENCE]}" == "$want" ]] || fail "$f : preuve lue en une passe '${KR[$KR_EVIDENCE]}' au lieu de '$want'"
+      [[ "${KR[$KR_TITLE]}" == "$want" ]] || fail "$f : titre lu en une passe '${KR[$KR_TITLE]}' au lieu de '$want'"
+      [[ "$(knowledge_fm_nested_scalar "$f" freshness evidence)" == "$want" ]] || fail "$f : preuve mal lue par le lecteur historique"
+      [[ "$(knowledge_fm_scalar "$f" title)" == "$want" ]] || fail "$f : titre mal lu par le lecteur historique"
+      [[ "$(printf '%s\n' "$q_index" | jq -r --arg id "q$i" '.knowledge[] | select(.id == $id) | .freshness.evidence')" == "$want" ]] \
+        || fail "$f : preuve mal reportée dans l'index"
+      if command -v yq >/dev/null 2>&1; then
+        [[ "$(knowledge_frontmatter "$f" | yq -r '.freshness.evidence')" == "$want" ]] || fail "$f : attente divergente de yq"
+      fi
+    done < quoted-records.txt
+    [[ "$(wc -l < quoted-records.txt | tr -d ' ')" == 4 ]] || fail "valeurs échappées : quatre fiches attendues"
+  ) || exit 1
+
   # La lecture en une passe rend exactement ce que rendent les lecteurs fiche par
   # fiche (knowledge_frontmatter, knowledge_fm_scalar, _nested_scalar, _list).
   mkdir -p tricky/knowledge/p

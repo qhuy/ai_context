@@ -145,6 +145,12 @@ seul verdict de validation.
   pour la lecture en une passe ; seul effet observé sur les hubs piégés :
   `title: "'abc'"` est lu `'abc'`, comme yq, au lieu de `abc`. Les éléments de liste
   gardent leur règle antérieure.
+- Échappements entre guillemets (corrigé le 2026-11-26, réserve de la relecture croisée
+  `review/2026-11-26-17b22d6e.md`) : une apostrophe doublée entre apostrophes et un
+  guillemet échappé entre guillemets doubles ne ferment plus la valeur
+  (`'L''audit #123'` → `L'audit #123`, `"preuve \"CRM\" #412"` → `preuve "CRM" #412`,
+  comme yq). Seuls `''`, `\"` et `\\` sont décodés ; les autres échappements entre
+  guillemets doubles (`\n`, `\t`…) restent tels quels, comme avant.
 - Non vérifié localement : l'awk de la CI Linux (mawk ou gawk).
 
 ## Cross-refs
@@ -156,3 +162,4 @@ seul verdict de validation.
 ## Historique / décisions
 
 - 2026-11-26 : création comme fiche `type: contract` à la demande de la relecture croisée Codex du lot `core/knowledge-source-contract` (HANDOFF de `workflow/knowledge-business-rule-links`) : le lecteur groupé n'avait pas de fournisseur déclaré.
+- 2026-11-26 : `KNOWLEDGE_STRIP_SCALAR_AWK` décode les apostrophes doublées et les guillemets échappés avant de chercher le guillemet fermant (réserve de la relecture croisée de `core/knowledge-source-contract`) ; les deux lecteurs restent équivalents ; tests verts avec et sans yq.
