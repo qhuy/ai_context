@@ -46,7 +46,7 @@ progress:
   phase: test
   step: "V1 implémentée et testée localement ; non commitée."
   blockers: []
-  resume_hint: "Relire ## Validation puis décider de la livraison ; HANDOFF core ouvert pour porter evidence/canonical_ref dans l'index du hub."
+  resume_hint: "Relire ## Validation puis décider de la livraison ; HANDOFF core (index du hub, listes sans yq) traité le 2026-11-26, HANDOFF surface canonique encore ouvert."
   updated: 2026-11-26
 ---
 
@@ -112,8 +112,9 @@ calculée depuis les liens, jamais maintenue à la main).
 
 - Migration de fiches existantes, réécriture en masse, nouveau type OKF.
 - Porter `freshness.evidence` et `canonical_ref` dans `index.json` et dans
-  `knowledge.schema.json` (scope core) : HANDOFF ci-dessous. La V1 les lit
-  dans le Markdown via les helpers existants de `_knowledge.sh`.
+  `knowledge.schema.json` (scope core) : HANDOFF traité le 2026-11-26 dans
+  `core/knowledge-source-contract`. Depuis, `knowledge.sh` lit ces deux champs
+  dans l'index du hub ; il ne les lit plus dans le Markdown.
 - Copie locale et source dans deux hubs différents.
 - Résolution d'une fiche d'un autre dépôt (`feature://<dépôt>/...`) : signalée `external`, jamais vérifiée ici.
 - MCP et index des projets consommateurs : non modifiés, non validés.
@@ -130,7 +131,8 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 - Une fiche feature par intention livrable ; les liens métier sont optionnels.
 - Une fiche sans lien métier reste valide et ressort de `features-search`
   exactement comme avant (aucun changement de `features-search.sh`, ni du
-  schéma feature, ni de l'index des fiches).
+  schéma feature ; l'index des fiches ne change que sans yq, où il lit depuis
+  le 2026-11-26 les listes sous `external_refs` comme yq).
 - Une valeur qui porte déjà un schéma `xxx://` n'est jamais préfixée par
   `knowledge://` ; `knowledge://p/id` et `p/id` gardent leur sens.
 - Le lien historique `external_refs.knowledge` reste lu, comme relation non
@@ -234,8 +236,10 @@ Aucun changement : `sensitivity` et `usable_by` restent ceux du contrat core.
 
 ## Données
 
-Aucune donnée migrée. Les nouveaux champs sont optionnels et lus dans le
-Markdown. L'index des fiches feature est lu en mémoire, jamais réécrit.
+Aucune donnée migrée. Les nouveaux champs sont optionnels ; `freshness.evidence`
+et `canonical_ref` sont lus dans l'index du hub (contrat
+`core/knowledge-source-contract`). L'index des fiches feature est lu en
+mémoire, jamais réécrit.
 
 ## UX
 
@@ -252,20 +256,21 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 
 ## Risques
 
-- Coût : la lecture des champs hors index se fait en une passe (+14 % mesuré
-  sur 1 000 règles) ; la recherche du hub reste lente à cette taille (111 s
-  avant cette feature) parce que l'index est reconstruit à chaque appel :
-  HANDOFF core.
-- Repli awk dédié : sans `yq`, l'index des fiches ne lit que la ligne de la
-  clé ; `knowledge.sh` relit donc lui-même les trois clés de liens (listes en
-  bloc et en ligne) en une passe. À retirer quand l'index saura lire ces
-  listes (HANDOFF core).
+- Coût : l'index du hub est reconstruit et revalidé à chaque recherche ; depuis
+  le 2026-11-26 il est lu en une passe (core) : 2,4 s sur 1 000 règles, contre
+  94,2 s avant sur la même machine.
+- Sans `yq`, l'index des fiches lit lui-même les listes en bloc et en ligne
+  sous `external_refs` (core, 2026-11-26) ; la lecture dédiée de `knowledge.sh`
+  est retirée.
 
 ## Cross-refs
 
 - HANDOFF workflow → core (`core/knowledge-source-contract`) : porter
   `freshness.evidence` et `canonical_ref` dans `knowledge.schema.json` et
-  `index.json`, puis simplifier la lecture faite ici. Non démarré.
+  `index.json`, puis simplifier la lecture faite ici. Traité le 2026-11-26,
+  avec l'accélération de la recherche du hub et, dans
+  `core/feature-index-cache`, la lecture sans yq des listes sous
+  `external_refs`.
 - HANDOFF workflow → core (`core/aic-surface-canonical`) : pointer le guide
   depuis `README_AI_CONTEXT.md` et `.ai/index.md`. Non démarré.
 
@@ -278,3 +283,4 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   (`impacts`, `check-links`, guide, tests).
 - 2026-11-26 : création et V1 (liens, autorité, impacts, contrôle des liens,
   publication sans preuve non vérifiée, guide). Non commitée.
+- 2026-11-26 : HANDOFF core traité (fiches `core/knowledge-source-contract` et `core/feature-index-cache`) : `knowledge.sh` lit `freshness.evidence` et `canonical_ref` dans l'index du hub et ne relit plus lui-même les listes de liens sans yq ; recherche du hub 94,2 s → 2,4 s sur 1 000 règles. Comportement des tests inchangé.

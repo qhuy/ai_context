@@ -532,3 +532,15 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-11-22 — isolement du smoke-test (surface traversée)
 
 - `tests/smoke-test.sh` : effacement des variables du cockpit AI Debate en tête ; aucun effet sur l'index. Référence : [quality/smoke-test](../quality/smoke-test.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — Réouverture ponctuelle : listes sous external_refs sans yq
+
+- Origine : HANDOFF workflow → core de `workflow/knowledge-business-rule-links` (commit 0a6a68e1). Sans yq, le repli ne gardait que la valeur écrite sur la ligne de chaque clé de `external_refs` : une liste en bloc sortait absente, et `knowledge.sh` relisait lui-même les trois clés de liens.
+- Réalisé : l'awk de `external_refs` émet scalaire, ouverture de liste et éléments ; jq assemble. Listes en bloc (toute indentation, lignes vides et commentaires admis) et en ligne deviennent des tableaux ; scalaires inchangés ; objet imbriqué toujours ignoré. Lecture dédiée retirée de `knowledge.sh`.
+- Preuves : index sans yq du dépôt identique avant/après, et identique avec yq ; sur six fiches piégées, seuls subsistent les écarts antérieurs du repli (objet imbriqué, clé vide, nombre lu comme texte) ; nouveau cas `extrefs` qui échoue sur l'ancien code.
+
+## 2026-11-26 — Clôture
+
+- Clôture : tests ciblés verts (test-knowledge-source-contract, test-knowledge-workflow, test-knowledge-business-links, tests build-feature-index) ; check-dogfood-drift, check-features, check-feature-docs --strict, check-feature-freshness --worktree --strict OK ; shellcheck sans avertissement nouveau. Suite complète (check-baseline-regression) : 110/111, seul échec test-check-text-hygiene, causé par les chemins personnels des deux comptes rendus de relecture ajoutés par 0a6a68e1, fichiers non modifiés ici. Aucun commit.
+- Suite relancée après intégration d'origin/main (eaaf069a, chemins personnels des comptes rendus corrigés par la feature workflow) : 111/111, `BASELINE: ok reason=suite-verte`.
+- Relecture croisée Codex (passe 2) : une clé dont la valeur n'est qu'un commentaire (`knowledge_applies: # note`) perdait sa liste en bloc sans yq, cas que gérait la lecture dédiée retirée. Corrigé : valeur réduite à un commentaire = vide ; cas ajouté à la fiche piège `extrefs` (échoue sans la correction).

@@ -4,7 +4,8 @@
 # Le parseur fallback (sans yq) doit lire UNIQUEMENT le frontmatter, jamais le
 # corps markdown. Régression historique : un `status:`/`depends_on:` présent dans
 # le corps fuitait dans l'index (fausses valeurs, bien formées, sans signal).
-# Couvre aussi le flow-style YAML (`touches: [a, b]`) que l'ancien awk vidait.
+# Couvre aussi le flow-style YAML (`touches: [a, b]`) que l'ancien awk vidait,
+# et les listes sous external_refs (en bloc ou en ligne).
 
 set -euo pipefail
 
@@ -110,6 +111,40 @@ progress:
     - leaked blocker
 MD
 
+# Listes sous external_refs : en bloc (indentées ou au niveau de la clé, avec
+# commentaires et lignes vides) et en ligne avec commentaire final. Elles
+# deviennent des tableaux, comme avec yq ; un scalaire reste une chaîne, un
+# objet imbriqué reste ignoré. Le corps imite une liste qui ne doit pas fuiter.
+cat > "$tmp/.docs/features/test/extrefs.md" <<'MD'
+---
+id: extrefs
+scope: test
+title: External refs lists
+status: active
+external_refs:
+  ticket: Q4
+  ci:
+    status: verified
+  knowledge_applies:
+    - knowledge://crm/a
+
+    # note
+    - "knowledge://crm/b"  # commentaire
+  knowledge:
+  - 'crm/c'
+  autres_liens: # commentaire sur la ligne de la clé
+    - doc/x
+  note: # seulement un commentaire
+  knowledge_proposes: [knowledge://crm/d, "knowledge://crm/e"] # commentaire
+progress:
+  phase: implement
+---
+# Corps
+external_refs:
+  knowledge_applies:
+    - fuite
+MD
+
 (
   cd "$tmp"
   # Le shim yq non-v4 force le parseur fallback awk/sed sur tous les runners.
@@ -155,6 +190,16 @@ MD
       and (.progress.step == "")
       and (.progress.blockers == [])
   ' >/dev/null || fail "object body-leak : product/external_refs/progress du corps ont fuité dans l'\''index"
+
+  # — external_refs : listes en bloc et en ligne lues comme des tableaux —
+  printf '%s\n' "$out" | jq -e '
+    .features[] | select(.id == "extrefs") | .external_refs
+    | . == {ticket: "Q4",
+            knowledge_applies: ["knowledge://crm/a", "knowledge://crm/b"],
+            knowledge: ["crm/c"],
+            autres_liens: ["doc/x"],
+            knowledge_proposes: ["knowledge://crm/d", "knowledge://crm/e"]}
+  ' >/dev/null || fail "external_refs : listes en bloc ou en ligne mal lues en fallback ($(printf '%s\n' "$out" | jq -c '.features[] | select(.id == "extrefs") | .external_refs'))"
 
   # — Read-only : stdout ne crée pas l'index —
   [[ ! -e .ai/.feature-index.json ]] || fail "fallback stdout a créé l'index (read-only violé)"

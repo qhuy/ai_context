@@ -185,7 +185,7 @@ k publish --hub hub --id autre-type --type domain_knowledge --title T --summary 
   --owner crm --confidence low --sensitivity internal --source-ref crm:/x --usable-by tous \
   | grep -q '  status: verified' || fail "les autres types doivent garder leur défaut historique"
 
-# --- Sans yq : mêmes résultats grâce à la lecture dédiée des listes en bloc ---
+# --- Sans yq : mêmes résultats (l'index des fiches lit les listes en bloc) ---
 noyq="$tmp/noyq-bin"
 mkdir -p "$noyq"
 for d in /usr/bin /bin; do

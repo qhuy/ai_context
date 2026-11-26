@@ -169,3 +169,4 @@ La preuve attendue est le test unitaire forçant le fallback.
 
 Le parseur de listes existant est réutilisé pour capabilities ; validation des clés environnement/nom et des types, y compris le fallback sans yq, par check-features.
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `build-feature-index.sh` (+ jinja) : un seul `cksum` et un seul `jq` par fiche ; sortie de l'index strictement identique. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.
+- 2026-11-26 (HANDOFF workflow → core, porteur `core/feature-index-cache`, liens métier de `workflow/knowledge-business-rule-links`) : `build-feature-index.sh` (+ jinja) : le repli sans yq lit les listes sous `external_refs` (en bloc ou en ligne) comme des tableaux ; enveloppe, clés et `schema_version` inchangés.

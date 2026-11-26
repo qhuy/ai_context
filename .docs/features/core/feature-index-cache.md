@@ -27,10 +27,10 @@ touches:
   - .docs/features/core/feature-index-cache.worklog.md
 progress:
   phase: done
-  step: "réouverture ponctuelle 2026-11-22 close : lecture groupée des frontmatters (un awk, un yq, deux jq pour tout le mesh), traitement par fiche gardé en repli"
+  step: "réouverture ponctuelle 2026-11-26 close : le repli sans yq lit les listes sous external_refs (en bloc ou en ligne) comme des tableaux, comme yq"
   blockers: []
   resume_hint: "feature clôturée ; surveiller les garanties de fraîcheur et, chez les consommateurs, le nombre de délais dépassés des hooks après mise à jour du modèle"
-  updated: 2026-11-22
+  updated: 2026-11-26
 type: feature
 keywords:
   - verrou mkdir plutôt que flock
@@ -41,6 +41,7 @@ keywords:
   - aucune clé émise à null
   - échappement JSON sûr pour les paths
   - frontmatter mal formé bloquait toute édition
+  - liste en bloc sous external_refs perdue sans yq
 ---
 
 # Cache JSON du feature mesh
@@ -115,6 +116,14 @@ keywords:
 
 ## Décisions
 
+- 2026-11-26 — **étendre** (trace `.ai/rules/utility-reuse.md`) : la lecture des listes sous
+  `external_refs` sans yq étend l'awk local existant de `build-feature-index.sh`. Candidats
+  examinés : `_lib.sh::feature_frontmatter_scalar` (scalaires seulement, pas de listes) ;
+  `extract_list_awk` (clés de premier niveau seulement, pas les clés de `external_refs`) ; la
+  lecture dédiée de `knowledge.sh::complete_feature_links_without_yq` (spécifique à trois clés,
+  retirée au profit de cette extension). Requêtes : « liste yaml en bloc awk », « frontmatter
+  scalaire shell ». Pas de nouvelle capacité.
+
 - Cache pré-agrégé plutôt que reparsing à chaque hook : le coût markdown est payé une fois au `post-checkout`.
 - Verrou `mkdir` plutôt que `flock` : portable sur macOS où `flock` est absent.
 - `yq v4` privilégié quand présent, fallback awk/sed pour rester exécutable sous bash 3.2 (macOS système).
@@ -162,6 +171,15 @@ keywords:
   publier un checkpoint seulement après double garde avant/pendant la comparaison exacte.
 - Tolérance : feature au frontmatter invalide → exclue + warning, pas d'arrêt.
 - Tolérance typée : `keywords` invalide → warning + normalisation locale, sans arrêt du build.
+- `external_refs` sans yq (repli awk, 2026-11-26) : clés à deux espaces d'indentation. Une liste
+  devient un tableau, comme avec yq : en bloc (éléments `- x` sous une clé sans valeur, à toute
+  indentation, lignes vides et commentaires admis ; une clé dont la valeur n'est qu'un commentaire,
+  `clé: # note`, est vide et ouvre la liste) ou en ligne (`[x, y]`, commentaire final retiré).
+  Les éléments perdent espaces, commentaire final et guillemets ; les éléments vides sont omis. Une
+  valeur scalaire reste une chaîne telle qu'avant ; une clé sans valeur suivie d'un objet imbriqué,
+  ou sans aucun élément, reste absente. Limites connues, inchangées : objets imbriqués ignorés,
+  nombres lus comme des chaînes, virgule à l'intérieur d'un élément entre guillemets d'une liste en
+  ligne non protégée.
 
 ## Validation
 
@@ -178,6 +196,10 @@ keywords:
   ou commentaire, `---` avant le frontmatter, id numérique, en majuscules ou accentué, keywords
   invalide, status hors enum, titre avec séparateur ou bloc littéral final, nombres dans `product`),
   un YAML illisible, une ligne `--- x`, puis fiche ajoutée, supprimée et renommée.
+- `external_refs` sans yq : `tests/unit/test-build-feature-index-fallback-frontmatter.sh` (fiche
+  `extrefs`) vérifie les listes en bloc et en ligne, le scalaire, l'objet imbriqué ignoré et
+  l'absence de fuite du corps ; `tests/unit/test-knowledge-business-links.sh` compare les résultats
+  de `knowledge.sh` avec et sans yq.
 - Parité runtime/gabarit : le smoke-test rejoue `copier copy` puis vérifie que le script généré (`.jinja`) produit le même cache que le runtime dogfoodé.
 - Validation post-build du mesh déléguée à `cycle-detection`.
 
@@ -230,3 +252,4 @@ L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le t
 - 2026-11-24 (traversée par `workflow/aic-dev-chantier-autonome`, lot 5) : `_lib.sh` et son gabarit reçoivent `_dev_unattended_label` (déplacée depuis `aic.sh`) et `dev_unattended_on`, lecture unique de `AI_CONTEXT_DEV_UNATTENDED` ; aucun changement de l'index de features ni de son cache.
 - 2026-11-24 (traversée par `workflow/aic-dev-chantier-autonome`, lot 6) : `_lib.sh` et son gabarit : libellé « allumée » de `_dev_unattended_label` complété (classement des situations d'arrêt) ; aucun changement de l'index de features ni de son cache.
 - 2026-11-24 (traversée par `workflow/aic-dev-chantier-autonome`, lot 7) : `_lib.sh` et son gabarit : libellé « allumée » de `_dev_unattended_label` complété (fin de chantier par `aic.sh dev finish`) ; aucun changement de l'index de features ni de son cache.
+- 2026-11-26 (réouverture ponctuelle, HANDOFF workflow → core de `workflow/knowledge-business-rule-links`) : le repli sans yq lisait seulement la valeur placée sur la ligne de chaque clé de `external_refs`, si bien qu'une liste en bloc (`knowledge_applies:` suivie de `- …`) sortait absente ; `knowledge.sh` compensait par une lecture dédiée. Le repli lit désormais les listes en bloc et en ligne comme des tableaux (parité yq vérifiée sur le mesh du dépôt et sur des formes piégées) et la lecture dédiée de `knowledge.sh` est retirée. Index identique sans yq avant/après sur le mesh du dépôt (aucune liste en bloc). Fiche re-close : tests ciblés verts ; suite complète 111/111 (`check-baseline-regression` : suite verte) après intégration d'origin/main (eaaf069a).

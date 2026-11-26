@@ -61,8 +61,18 @@
         "status": {
           "type": "string",
           "enum": ["verified", "stale", "unknown"]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optionnel. Preuve de la derniere verification (revue, ticket, test). Sans elle, status: verified n'est pas une verification prouvee. Reporte dans index.json quand il est renseigne."
         }
       }
+    },
+    "canonical_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optionnel. Fait de la fiche une copie locale de la source citee (knowledge://<source_project>/<id> ou <source_project>/<id>) ; une copie n'est jamais applicable. Reporte tel quel dans index.json quand il est renseigne."
     },
     "sensitivity": {
       "type": "string",

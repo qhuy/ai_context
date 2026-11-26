@@ -185,9 +185,10 @@ require_entry_json() {
 
 # --- Règles métier : autorité, liens feature -> règle, impacts -------------
 # Contrat : .docs/features/workflow/knowledge-business-rule-links.md.
-# `freshness.evidence` et `canonical_ref` ne sont pas (encore) portés par
-# index.json (contrat core) : la V1 les lit dans le Markdown avec les helpers
-# de _knowledge.sh. HANDOFF core ouvert pour les porter dans l'index.
+# `freshness.evidence` et `canonical_ref` sont portés par index.json (contrat
+# core/knowledge-source-contract), présents seulement quand la fiche les
+# renseigne ; ils sont recopiés ici à plat (`evidence`, `canonical_ref`, chaîne
+# vide si absents), forme lue par la recherche et sa sortie JSON.
 
 # Index du hub enrichi des champs d'autorité, calculés pour chaque entrée :
 #   authority    reference | local_copy | draft | deprecated | retracted
@@ -196,39 +197,10 @@ require_entry_json() {
 #   divergence   copie locale dont le résumé diffère de la source applicable
 load_authority_index_json() {
   local hub_root="$1"
-  local index extras
-  index="$(load_index_json "$hub_root")"
-  # Une seule passe awk sur toutes les fiches (mêmes règles de lecture que
-  # knowledge_fm_scalar / knowledge_fm_nested_scalar) : un appel par fiche
-  # coûtait 2,4 fois la recherche historique sur un hub de 1 000 fiches.
-  # Les chemins sont sûrs pour xargs : id et projet sont validés en kebab-case.
-  # /dev/null en premier fichier : awk ne lit jamais l'entrée standard, même
-  # quand le hub est vide.
-  extras="$(
-    printf '%s\n' "$index" | jq -r '.knowledge[].path' \
-      | (cd "$hub_root" && xargs awk '
-          function clean(v) {
-            sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v)
-            sub(/^"/, "", v); sub(/"$/, "", v); sub(/^\047/, "", v); sub(/\047$/, "", v)
-            gsub(/\t/, " ", v)
-            return v
-          }
-          function flush() { if (file != "") printf "%s\t%s\t%s\n", file, ev, can }
-          FNR == 1 { flush(); file = FILENAME; fence = 0; in_fresh = 0; ev = ""; can = "" }
-          /^---$/ { fence++; next }
-          fence != 1 { next }
-          /^freshness:[[:space:]]*$/ { in_fresh = 1; next }
-          in_fresh && /^[^[:space:]]/ { in_fresh = 0 }
-          in_fresh && ev == "" && /^[[:space:]]+evidence:/ { v = $0; sub(/^[[:space:]]+evidence:/, "", v); ev = clean(v) }
-          can == "" && /^canonical_ref:/ { v = $0; sub(/^canonical_ref:/, "", v); can = clean(v) }
-          END { flush() }
-        ' /dev/null 2>/dev/null) \
-      | jq -Rn '[inputs | split("\t") | {(.[0]): {evidence: (.[1] // ""), canonical_ref: (.[2] // "")}}] | add // {}'
-  )"
-  printf '%s\n' "$index" | jq --argjson extras "$extras" '
+  load_index_json "$hub_root" | jq '
     def norm_uri: if test("^[a-z][a-z0-9+.-]*://") then . elif contains("/") then "knowledge://" + . else . end;
-    (.knowledge | map(. + ($extras[.path] // {evidence: "", canonical_ref: ""})
-      | .canonical_ref = (if .canonical_ref == "" then "" else (.canonical_ref | norm_uri) end))) as $entries
+    (.knowledge | map(.evidence = (.freshness.evidence // "")
+      | .canonical_ref = ((.canonical_ref // "") | if . == "" then "" else norm_uri end))) as $entries
     | ($entries | map({(.uri): .}) | add // {}) as $by_uri
     | .knowledge = ($entries | map(
         . as $e
@@ -255,77 +227,6 @@ load_authority_index_json() {
   '
 }
 
-# Détection yq v4 : même règle que build-feature-index.sh (has_yq).
-knowledge_has_yq() {
-  command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -qE 'v?4\.'
-}
-
-# Sans yq, le repli awk de build-feature-index.sh ne lit que la valeur placée sur
-# la ligne de la clé : une liste en bloc sous external_refs sort vide. Cette
-# lecture dédiée complète l'index pour les trois clés de liens métier, en une
-# seule passe awk pour toutes les fiches. À retirer quand l'index saura lire ces
-# listes (HANDOFF core).
-# Entrée : index JSON (stdin). Sortie : index dont external_refs.knowledge,
-# knowledge_applies et knowledge_proposes sont remplacés par les listes lues.
-complete_feature_links_without_yq() {
-  local index root links
-  index="$(cat)"
-  root="$(cd "$script_dir/../.." && pwd)"
-  links="$(
-    printf '%s\n' "$index" | jq -j '.features[].path | . + "\u0000"' \
-      | (cd "$root" && xargs -0 awk '
-          function clean(v) {
-            sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v)
-            sub(/^"/, "", v); sub(/"$/, "", v); sub(/^\047/, "", v); sub(/\047$/, "", v)
-            gsub(/\t/, " ", v)
-            return v
-          }
-          function emit(k, v) { if (v != "") printf "%s\t%s\t%s\n", FILENAME, k, v }
-          function seen(k) { printf "%s\t%s\t\n", FILENAME, k }
-          FNR == 1 { fence = 0; in_refs = 0; indent = -1; key = "" }
-          /^---[[:space:]]*$/ { fence++; next }
-          fence != 1 { next }
-          /^external_refs:/ { in_refs = 1; indent = -1; key = ""; next }
-          in_refs && /^[^[:space:]#]/ { in_refs = 0; key = "" }
-          !in_refs { next }
-          /^[[:space:]]*(#.*)?$/ { next }
-          {
-            line = $0
-            match(line, /^[[:space:]]*/); lead = RLENGTH
-            if (key != "" && line ~ /^[[:space:]]*-([[:space:]]|$)/) {
-              v = line; sub(/^[[:space:]]*-[[:space:]]*/, "", v); emit(key, clean(v)); next
-            }
-            if (indent < 0) indent = lead
-            if (lead != indent) { key = ""; next }
-            key = ""
-            if (match(line, /^[[:space:]]*(knowledge|knowledge_applies|knowledge_proposes):/)) {
-              k = line; sub(/^[[:space:]]*/, "", k); sub(/:.*$/, "", k)
-              v = line; sub(/^[[:space:]]*[a-z_]+:/, "", v); v = clean(v)
-              seen(k)
-              if (v == "") { key = k }
-              else if (v ~ /^\[/) {
-                sub(/^\[/, "", v); sub(/\][[:space:]]*$/, "", v)
-                n = split(v, parts, ",")
-                for (i = 1; i <= n; i++) emit(k, clean(parts[i]))
-              } else emit(k, v)
-            }
-          }
-        ' /dev/null) \
-      | jq -Rn '
-          [inputs | split("\t") | {path: .[0], key: .[1], value: (.[2] // "")}]
-          | group_by(.path)
-          | map({key: .[0].path,
-                 value: (group_by(.key) | map({key: .[0].key, value: [.[].value | select(. != "")]}) | from_entries)})
-          | from_entries'
-  )" || return 1
-  printf '%s\n' "$index" | jq --argjson links "$links" '
-    .features |= map(
-      ($links[.path] // {}) as $l
-      | .external_refs = (((.external_refs // {}) | if type == "object" then . else {} end)
-          | del(.knowledge, .knowledge_applies, .knowledge_proposes) + $l)
-    )'
-}
-
 # Index des fiches feature, calculé en mémoire (jamais réécrit sur disque).
 # Un échec du constructeur est propagé (code 1, diagnostic sur stderr) : un
 # index vide ne doit jamais passer pour un résultat valide.
@@ -333,9 +234,6 @@ load_feature_index_json() {
   local index
   index="$(bash "$script_dir/build-feature-index.sh")" || return 1
   printf '%s\n' "$index" | jq -e '.features | type == "array"' >/dev/null 2>&1 || return 1
-  if ! knowledge_has_yq; then
-    index="$(printf '%s\n' "$index" | complete_feature_links_without_yq)" || return 1
-  fi
   printf '%s\n' "$index"
 }
 

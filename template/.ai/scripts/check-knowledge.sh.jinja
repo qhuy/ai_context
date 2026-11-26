@@ -62,12 +62,16 @@ echo "  ✓ schema knowledge présent"
 fail=0
 count=0
 
-while IFS= read -r file; do
-  [[ -n "$file" ]] || continue
+records="$(mktemp "${TMPDIR:-/tmp}/aic-check-knowledge.XXXXXX")"
+trap 'rm -f "$records"' EXIT
+knowledge_find_files "$hub_root" | knowledge_collect_records "$records"
+
+while IFS= read -r line; do
   count=$((count + 1))
-  rel="$(knowledge_rel_path "$file" "$hub_root")"
+  knowledge_split_record "$line"
+  rel="${KR[$KR_FILE]#"$hub_root"/}"
   set +e
-  issues="$(knowledge_validate_file "$file" "$hub_root" 2>&1)"
+  issues="$(knowledge_validate_record "$hub_root" 2>&1)"
   rc=$?
   set -e
   if [[ "$rc" -eq 0 ]]; then
@@ -80,7 +84,7 @@ $issues
 EOF
     fail=1
   fi
-done < <(knowledge_find_files "$hub_root")
+done < "$records"
 
 if [[ "$count" -eq 0 ]]; then
   echo "  ✓ aucune connaissance à valider"

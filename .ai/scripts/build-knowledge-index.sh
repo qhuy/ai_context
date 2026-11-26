@@ -52,87 +52,66 @@ if [[ ! -d "$hub_root" ]]; then
 fi
 hub_root="$(cd "$hub_root" && pwd)"
 
-knowledge_file_to_json() {
-  local file="$1"
-  local rel id type title summary source_project owner confidence checked_at sensitivity status freshness_status
-  local source_refs_json usable_by_json
-  rel="$(knowledge_rel_path "$file" "$hub_root")"
-  id="$(knowledge_fm_scalar "$file" id)"
-  type="$(knowledge_fm_scalar "$file" type)"
-  title="$(knowledge_fm_scalar "$file" title)"
-  summary="$(knowledge_fm_scalar "$file" summary)"
-  source_project="$(knowledge_fm_scalar "$file" source_project)"
-  owner="$(knowledge_fm_scalar "$file" owner)"
-  confidence="$(knowledge_fm_scalar "$file" confidence)"
-  checked_at="$(knowledge_fm_nested_scalar "$file" freshness checked_at)"
-  freshness_status="$(knowledge_fm_nested_scalar "$file" freshness status)"
-  sensitivity="$(knowledge_fm_scalar "$file" sensitivity)"
-  status="$(knowledge_fm_scalar "$file" status)"
-  source_refs_json="$(knowledge_fm_list "$file" source_refs | jq -R . | jq -s .)"
-  usable_by_json="$(knowledge_fm_list "$file" usable_by | jq -R . | jq -s .)"
-
-  jq -n \
-    --arg id "$id" \
-    --arg type "$type" \
-    --arg title "$title" \
-    --arg summary "$summary" \
-    --arg source_project "$source_project" \
-    --arg owner "$owner" \
-    --arg confidence "$confidence" \
-    --arg checked_at "$checked_at" \
-    --arg freshness_status "$freshness_status" \
-    --arg sensitivity "$sensitivity" \
-    --arg status "$status" \
-    --arg path "$rel" \
-    --argjson source_refs "$source_refs_json" \
-    --argjson usable_by "$usable_by_json" '
-      {
-        id: $id,
-        type: $type,
-        title: $title,
-        summary: $summary,
-        source_project: $source_project,
-        owner: $owner,
-        confidence: $confidence,
-        freshness: ({checked_at: $checked_at} + (if $freshness_status == "" then {} else {status: $freshness_status} end)),
-        sensitivity: $sensitivity,
-        source_refs: $source_refs,
-        usable_by: $usable_by,
-        status: $status,
-        path: $path,
-        uri: ("knowledge://" + $source_project + "/" + $id)
-      }
-    '
-}
-
+# Une passe de lecture pour tout le hub (knowledge_collect_records), une
+# validation sans processus par fiche, un seul jq pour l'index : la recherche
+# du hub reconstruit cet index à chaque appel.
 generate_index() {
-  local objects_file generated_at file issues
-  objects_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-objects.XXXXXX")"
-  trap 'rm -f "$objects_file"' RETURN
+  local records objects generated_at line issues rc
+  records="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-records.XXXXXX")"
+  objects="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-objects.XXXXXX")"
+  trap 'rm -f "$records" "$objects"' RETURN
 
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
+  knowledge_find_files "$hub_root" | knowledge_collect_records "$records"
+  while IFS= read -r line; do
+    knowledge_split_record "$line"
     set +e
-    issues="$(knowledge_validate_file "$file" "$hub_root" 2>&1)"
+    issues="$(knowledge_validate_record "$hub_root")"
     rc=$?
     set -e
     if [[ "$rc" -ne 0 ]]; then
       echo "$issues" >&2
       return 1
     fi
-    knowledge_file_to_json "$file" >> "$objects_file"
-  done < <(knowledge_find_files "$hub_root")
+    printf '%s\n' "$line" >> "$objects"
+  done < "$records"
 
   generated_at="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-  jq -s \
+  # Champs optionnels (freshness.status, freshness.evidence, canonical_ref) :
+  # présents seulement quand la fiche les renseigne.
+  jq -Rn \
+    --arg hub_prefix "$hub_root/" \
     --arg schema_version "$KNOWLEDGE_SCHEMA_VERSION" \
     --arg generated_at "$generated_at" '
+      def items: if . == "" then [] else split("\u001e") end;
       {
         schema_version: $schema_version,
         generated_at: $generated_at,
-        knowledge: .
+        knowledge: [
+          inputs | split("\u001f")
+          | {
+              id: .[3],
+              type: .[4],
+              title: .[5],
+              summary: .[6],
+              source_project: .[7],
+              owner: .[8],
+              confidence: .[9],
+              freshness: ({checked_at: .[10]}
+                + (if .[11] == "" then {} else {status: .[11]} end)
+                + (if .[12] == "" then {} else {evidence: .[12]} end)),
+              sensitivity: .[13],
+              source_refs: (.[16] | items),
+              usable_by: (.[17] | items),
+              status: .[14]
+            }
+            + (if .[15] == "" then {} else {canonical_ref: .[15]} end)
+            + {
+              path: (.[0] | ltrimstr($hub_prefix)),
+              uri: ("knowledge://" + .[7] + "/" + .[3])
+            }
+        ]
       }
-    ' "$objects_file"
+    ' < "$objects"
 }
 
 if [[ "$write" -eq 0 ]]; then

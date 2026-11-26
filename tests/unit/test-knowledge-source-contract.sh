@@ -147,6 +147,95 @@ MD
   echo "$missing_out" | grep -q "champ obligatoire 'owner' manquant" \
     || { echo "$missing_out"; fail "message owner manquant attendu absent"; }
 
+  # Champs optionnels portés par l'index : freshness.evidence et canonical_ref,
+  # présents seulement quand la fiche les renseigne (valeur brute).
+  mkdir -p optional/knowledge/legacy-erp
+  cp hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md optional/knowledge/legacy-erp/
+  perl -pe 's/^id: .*/id: invoice-copy/;
+    s/^  checked_at: .*/  checked_at: 2026-06-29\n  evidence: "Revue finance, PR #12" # commentaire/;
+    s#^status: published#status: published\ncanonical_ref: legacy-erp/legacy-billing-invoice-rules#' \
+    hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md > optional/knowledge/legacy-erp/invoice-copy.md
+  opt_index="$(bash .ai/scripts/build-knowledge-index.sh optional)"
+  printf '%s\n' "$opt_index" | jq -e '
+    (.knowledge | map({(.id): .}) | add) as $k
+    | $k["invoice-copy"].freshness.evidence == "Revue finance, PR #12"
+      and $k["invoice-copy"].canonical_ref == "legacy-erp/legacy-billing-invoice-rules"
+      and ($k["legacy-billing-invoice-rules"].freshness | has("evidence") | not)
+      and ($k["legacy-billing-invoice-rules"] | has("canonical_ref") | not)
+  ' >/dev/null || { echo "$opt_index"; fail "index : evidence/canonical_ref absents ou mal reportés"; }
+
+  # La lecture en une passe rend exactement ce que rendent les lecteurs fiche par
+  # fiche (knowledge_frontmatter, knowledge_fm_scalar, _nested_scalar, _list).
+  mkdir -p tricky/knowledge/p
+  printf -- '---\nid: "a"  # c\ntitle: '\''x'\'' # y\nsummary:   spaced   \nfreshness:\n\n  status: verified\n    evidence: profond\n  evidence: "e # garde" # c\n# col0\n  checked_at: 2026-01-01\ncanonical_ref: p/b\nsource_refs: [ "a" , '\''b'\'', c#x ]\nusable_by:\n  # note\n  -\n  - []\n  - "q" \n  - x # garde\n   - z\nstatus: draft\nstatus: published\n---\nid: fuite\n' > tricky/knowledge/p/a.md
+  printf -- '---\nfreshness: {checked_at: 2026-01-01}\nsource_refs: []\nusable_by:\n- u\nother: 1\n- hors-liste\n---\n' > tricky/knowledge/p/b.md
+  printf -- '---\n\n\n---\n' > tricky/knowledge/p/c.md
+  printf 'id: sans-frontmatter\n' > tricky/knowledge/p/d.md
+  : > tricky/knowledge/p/e.md
+  printf -- '---\nid: une-seule-barriere\n' > tricky/knowledge/p/f.md
+  (
+    # shellcheck source=/dev/null
+    . .ai/scripts/_lib.sh
+    # shellcheck source=/dev/null
+    . .ai/scripts/_knowledge.sh
+    stream="$(mktemp "${TMPDIR:-/tmp}/aic-kr-stream.XXXXXX")"
+    knowledge_find_files tricky | knowledge_extract_records "$stream" > records.txt
+    rm -f "$stream"
+    [[ "$(wc -l < records.txt | tr -d ' ')" == 6 ]] || fail "lecture en une passe : un enregistrement par fiche attendu"
+    while IFS= read -r line; do
+      knowledge_split_record "$line"
+      f="${KR[$KR_FILE]}"
+      [[ "${KR[18]}" == "." ]] || fail "$f : sentinelle d'enregistrement absente"
+      expect_fm=0; [[ -n "$(knowledge_frontmatter "$f")" ]] && expect_fm=1
+      [[ "${KR[$KR_HAS_FM]}" == "$expect_fm" ]] || fail "$f : présence du frontmatter divergente"
+      for pair in id:$KR_ID type:$KR_TYPE title:$KR_TITLE summary:$KR_SUMMARY source_project:$KR_SOURCE_PROJECT \
+        owner:$KR_OWNER confidence:$KR_CONFIDENCE sensitivity:$KR_SENSITIVITY status:$KR_STATUS canonical_ref:$KR_CANONICAL_REF; do
+        [[ "${KR[${pair#*:}]}" == "$(knowledge_fm_scalar "$f" "${pair%%:*}")" ]] \
+          || fail "$f : champ ${pair%%:*} divergent ('${KR[${pair#*:}]}')"
+      done
+      for pair in checked_at:$KR_CHECKED_AT status:$KR_FRESHNESS_STATUS evidence:$KR_EVIDENCE; do
+        [[ "${KR[${pair#*:}]}" == "$(knowledge_fm_nested_scalar "$f" freshness "${pair%%:*}")" ]] \
+          || fail "$f : champ freshness.${pair%%:*} divergent ('${KR[${pair#*:}]}')"
+      done
+      for pair in source_refs:$KR_SOURCE_REFS usable_by:$KR_USABLE_BY; do
+        [[ "$(printf '%s' "${KR[${pair#*:}]}" | tr '\036' '\n')" == "$(knowledge_fm_list "$f" "${pair%%:*}")" ]] \
+          || fail "$f : liste ${pair%%:*} divergente"
+      done
+    done < records.txt
+  ) || exit 1
+
+  # Vérification YAML groupée : un frontmatter fait de commentaires (aucune
+  # ligne rendue par le flux) ou une fiche vérifiée seule (« ... ») gardent le
+  # verdict de la vérification fiche par fiche.
+  if command -v yq >/dev/null 2>&1; then
+    mkdir -p yamlmix/knowledge/legacy-erp
+    for n in r1 r2 r3; do
+      sed "s/^id: .*/id: $n/" hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md > "yamlmix/knowledge/legacy-erp/$n.md"
+    done
+    perl -0pi -e 's/status: published\n---/status: published\n...\n---/' yamlmix/knowledge/legacy-erp/r2.md
+    printf -- '---\n# seulement un commentaire\n---\n' > yamlmix/knowledge/legacy-erp/r0.md
+    set +e
+    mix_out="$(bash .ai/scripts/check-knowledge.sh yamlmix 2>&1)"
+    mix_rc=$?
+    set -e
+    [[ "$mix_rc" -ne 0 ]] || fail "frontmatter de commentaires aurait dû échouer"
+    echo "$mix_out" | grep -q "r0.md : frontmatter YAML invalide" || { echo "$mix_out"; fail "r0 : YAML invalide attendu"; }
+    for n in r1 r2 r3; do
+      echo "$mix_out" | grep -q "✓ knowledge/legacy-erp/$n.md" || { echo "$mix_out"; fail "$n devrait rester valide"; }
+    done
+    # Sans frontmatter de commentaires, le flux groupé sert : la fiche vérifiée
+    # seule (r2) ne doit pas décaler le verdict de la suivante (r3, « false »).
+    rm yamlmix/knowledge/legacy-erp/r0.md
+    printf -- '---\nfalse\n---\n' > yamlmix/knowledge/legacy-erp/r3.md
+    set +e
+    mix_out="$(bash .ai/scripts/check-knowledge.sh yamlmix 2>&1)"
+    set -e
+    echo "$mix_out" | grep -q "r3.md : frontmatter YAML invalide" || { echo "$mix_out"; fail "r3 : YAML invalide attendu"; }
+    for n in r1 r2; do
+      echo "$mix_out" | grep -q "✓ knowledge/legacy-erp/$n.md" || { echo "$mix_out"; fail "$n devrait rester valide"; }
+    done
+  fi
+
   mkdir -p empty
   bash .ai/scripts/check-knowledge.sh empty >/dev/null \
     || fail "hub vide devrait passer"

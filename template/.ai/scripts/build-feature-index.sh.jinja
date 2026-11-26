@@ -280,27 +280,62 @@ feature_to_json() {
       echo "⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : $rel" >&2
     fi
     keywords_json=$(extract_text_list_awk "$file" "keywords" | jq -R . | jq -s .)
+    # external_refs : clés à deux espaces. Une valeur scalaire reste une chaîne
+    # (lecture historique) ; une liste, en bloc (« - x » sous une clé sans
+    # valeur, à toute indentation) ou en ligne (« [x, y] »), devient un tableau
+    # comme avec yq. Une clé sans valeur suivie d'un objet imbriqué reste
+    # ignorée. Lignes émises : S clé valeur | L clé (liste ouverte) | I clé élément.
     external_refs_raw=$(awk '
+      function clean(v) {
+        sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v)
+        sub(/^"/, "", v); sub(/"$/, "", v); sub(/^\047/, "", v); sub(/\047$/, "", v)
+        gsub(/\t/, " ", v)
+        return v
+      }
       /^---$/{fence++; next}
       fence!=1{next}
-      /^external_refs:/{flag=1; next}
-      flag && /^  [A-Za-z0-9_.-]+:/{print; next}
+      /^external_refs:/{flag=1; key=""; next}
       flag && /^[^[:space:]]/{flag=0}
-    ' "$file" | sed -E 's/^[[:space:]]*//; s/[[:space:]]+$//')
-    if [[ -n "$external_refs_raw" ]]; then
-      external_refs_json=$(printf '%s\n' "$external_refs_raw" | awk '
-        /^[A-Za-z0-9_.-]+:/ {
-          key=$0
-          sub(/:.*/, "", key)
-          val=$0
-          sub(/^[^:]+:[[:space:]]*/, "", val)
-          gsub(/^"|"$/, "", val)
-          if (val != "") print key "\t" val
+      !flag{next}
+      /^  [A-Za-z0-9_.-]+:/ {
+        line=$0
+        sub(/^[[:space:]]*/, "", line); sub(/[[:space:]]+$/, "", line)
+        k=line; sub(/:.*/, "", k)
+        val=line; sub(/^[^:]+:[[:space:]]*/, "", val)
+        # Valeur réduite à un commentaire : vide pour YAML, une liste en bloc peut suivre.
+        if (val ~ /^#/) val=""
+        key=""
+        flow=val; sub(/[[:space:]]+#.*$/, "", flow)
+        if (flow ~ /^\[.*\]$/) {
+          sub(/^\[/, "", flow); sub(/\]$/, "", flow)
+          print "L\t" k
+          n=split(flow, parts, ",")
+          for (i = 1; i <= n; i++) { v = clean(parts[i]); if (v != "") print "I\t" k "\t" v }
+          next
         }
-      ' | jq -Rn '
+        gsub(/^"|"$/, "", val)
+        if (val != "") print "S\t" k "\t" val
+        else key=k
+        next
+      }
+      key != "" && /^[[:space:]]*-([[:space:]]|$)/ {
+        v=$0; sub(/^[[:space:]]*-/, "", v); v=clean(v)
+        if (!(key in opened)) { print "L\t" key; opened[key]=1 }
+        if (v != "") print "I\t" key "\t" v
+        next
+      }
+      key != "" && /^[[:space:]]*(#.*)?$/ {next}
+      {key=""}
+    ' "$file")
+    if [[ -n "$external_refs_raw" ]]; then
+      external_refs_json=$(printf '%s\n' "$external_refs_raw" | jq -Rn '
         reduce inputs as $line ({};
           ($line | split("\t")) as $p
-          | if ($p|length) >= 2 then . + {($p[0]): $p[1]} else . end
+          | if $p[0] == "S" and ($p|length) >= 3 then . + {($p[1]): $p[2]}
+            elif $p[0] == "L" then . + {($p[1]): []}
+            elif $p[0] == "I" and ($p|length) >= 3
+              then .[$p[1]] = ((.[$p[1]] | if type == "array" then . else [] end) + [$p[2]])
+            else . end
         )')
     fi
     product_type=$(awk '/^---$/{fence++; next} fence!=1{next} /^product:/{flag=1; next} flag && /^  type:/{sub(/^  type:[[:space:]]*/, ""); print; exit} flag && /^[^[:space:]]/{flag=0}' "$file" | sed -E 's/^"//; s/"$//; s/[[:space:]]+$//')
