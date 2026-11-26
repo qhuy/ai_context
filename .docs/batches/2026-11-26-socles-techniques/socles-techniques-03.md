@@ -2,13 +2,13 @@
 id: socles-techniques-03
 scope: core
 title: "Lot 1 du cahier — mécanique de génération du code de départ"
-status: not-converged
-outcome: not-delivered
+status: delivered
+outcome: decisions-to-validate
 pr: https://github.com/qhuy/ai_context/pull/26
 depends_on:
   - socles-techniques-02
 feature: core/starter-engine
-rounds: 5
+rounds: 11
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -45,24 +45,24 @@ Lot 03 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-engine`, 
 - La question `starter_code` (oui ou non, non par défaut) est ajoutée ; elle n'est posée que si une techno back ou front est choisie.
 - Avec `starter_code=true`, le projet reçoit une arborescence fixe : `apps/api` et son contrat, `apps/web` ou `apps/mobile`, `packages/api-client`, `infra/` avec PostgreSQL et Keycloak, `Makefile` et `starter.mk`, `.env.example`, `.gitignore`, `docs/starter.md`, la CI applicative, dependabot et trois fiches de scope.
 - Le code de départ n'est généré qu'une seule fois : un marqueur dans `.copier-answers.yml` empêche `copier update` de le réécrire, de recréer un fichier supprimé ou de produire un `.rej`.
-- `make check` enchaîne les contrôles dans l'ordre et s'arrête au premier échec : garde `.env`, lint, tests, dérive du contrat, construction, audit et conformité.
+- `make check` enchaîne les contrôles dans l'ordre et s'arrête au premier échec ; il refuse un `.env` que git pourrait versionner.
+- Le profil de conformité est lu par un vrai analyseur YAML (`yq`) ; un contrat illisible arrête `make check` et demande `CONFORMANCE_PROFILE` au lieu de deviner.
 - Les services Docker sont isolés pour chaque projet.
-- La matrice CI du gabarit couvre les 9 paires back et front, les 3 back seuls et les 3 fronts seuls ; elle tourne aussi chaque semaine et rejoue le test sur la version minimale de Copier.
+- La matrice CI du gabarit couvre les 9 paires back et front, les 3 back seuls et les 3 fronts seuls ; elle tourne aussi chaque semaine et vérifie la version minimale de Copier.
 - La version minimale de Copier passe de 9.0.0 à 9.14.3, avec une note dans `MIGRATION.md`.
 
 ## Vérifié
 
-- Le test du lot (`tests/unit/test-starter-engine.sh`) est vert, démarrage réel par Docker compris : trois scénarios de mise à jour sur deux passes, activation sur un projet qui a déjà son `Makefile` ou son `.gitignore`, compatibilité depuis v1.20.0, recherche de secrets et exécution locale des six étapes de la CI générée.
-- La suite complète du gabarit est verte (113 tests sur 113) et la non-régression rend `ok` à chaque ronde.
-- Le volet réel démarre PostgreSQL et Keycloak avec la base de test et deux utilisateurs d'essai, et prouve que deux projets dans des dossiers de même nom ne partagent rien.
-- Codex (gpt-6-astra, niveau élevé, revue croisée) a fait six revues adverses et six revues de complétude ; le nombre de défauts ouverts est passé de 4 à 1.
+- Le test du lot (`tests/unit/test-starter-engine.sh`) est vert, démarrage réel par Docker compris : scénarios de mise à jour, activation sur un projet existant, compatibilité depuis v1.20.0, recherche de secrets avec témoins, six étapes de la CI générée, cinquante contrats pour le profil de conformité et lecture `yq` réelle par Docker sans `yq` local.
+- La suite complète du gabarit est verte (113 tests sur 113) et la non-régression rend `ok`.
+- Codex (gpt-6-astra, niveau élevé, revue croisée) a fait douze revues adverses et douze revues de complétude : défauts ouverts 4, 2, 2, 1, 1, 1 pendant le chantier, puis 1, 1, 3, 1, 1, 0 après la reprise demandée par le mainteneur. La dernière revue adverse rend `go` et la revue de complétude n'a plus rien à ajouter.
+- Mesures : un rendu Copier avec code de départ prend environ 1,6 s ; la matrice locale de 15 combinaisons environ 30 s ; PostgreSQL et Keycloak sont prêts en 10 à 16 s ; la suite complète environ 220 s.
 
 ## Non vérifié
 
 - La CI GitHub n'a pas tourné, faute de facturation du compte : `starters-matrix.yml`, son job `copier-floor` et `app-ci.yml` sur un vrai dépôt.
 - Aucune version de Copier antérieure à 9.14.3 n'a été testée.
 - `make dev` n'a pas été lancé de bout en bout avec des applications, car les socles de techno n'existent pas encore.
-- Le profil de conformité est faux pour trois présentations inhabituelles du contrat YAML (défaut encore ouvert, voir « Raison »).
 
 ## Décisions
 
@@ -75,8 +75,8 @@ Lot 03 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-engine`, 
 
 - La question : faut-il garder Copier 9.0.0 comme version minimale ?
 - Le choix retenu : relever la version minimale à 9.14.3, avec une note dans `MIGRATION.md` et `CHANGELOG.md`.
-- Pourquoi : Codex a montré, sources de Copier 9.0.0 à l'appui, que cette version ne rend pas le Jinja des exclusions ; toutes les règles conditionnelles du gabarit, déjà présentes avant ce lot, y seraient lues mot pour mot. 9.14.3 est la seule version prouvée.
-- L'option écartée : garder 9.0.0 sans preuve, ou tester des versions intermédiaires (aucune installation n'était permise pendant le lot).
+- Pourquoi : Codex a montré, sources de Copier 9.0.0 à l'appui, que cette version ne rend pas le Jinja des exclusions, dont tout le gabarit dépend déjà ; 9.14.3 est la seule version prouvée.
+- L'option écartée : garder 9.0.0 sans preuve.
 - Si vous refusez : il faudra prouver une version plus ancienne par le job `copier-floor`, puis abaisser la version minimale.
 - Où le voir : `copier.yml` ligne 11, `MIGRATION.md`, `.github/workflows/starters-matrix.yml` (job `copier-floor`).
 
@@ -84,51 +84,47 @@ Lot 03 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-engine`, 
 - Le choix retenu : `quality.full_test_cmd: "make -f starter.mk check"`, la même suite que `make check` appelée directement ; le quality gate cite `make check`.
 - Pourquoi : un `Makefile` conservé peut n'avoir aucune cible `check`, ou une cible qui réussit sans rien contrôler ; la commande directe exécute toujours les contrôles du code de départ.
 - L'option écartée : `make check` comme commande configurée.
-- Si vous refusez : le texte de GEN-9 serait respecté à la lettre, mais un projet qui active le code de départ sur un `Makefile` existant aurait une suite fausse.
+- Si vous refusez : un projet qui active le code de départ sur un `Makefile` existant aurait une suite fausse.
 - Où le voir : `template/.ai/config.yml.jinja`, `template/.ai/quality/QUALITY_GATE.md.jinja`, scénarios `s3b` et `s3c` du test.
 
 - La question : comment activer le code de départ sur un projet qui a déjà son `Makefile` ou son `.gitignore` ?
-- Le choix retenu : ces fichiers sont conservés ; les cibles vivent dans `starter.mk`, à inclure par une ligne `include starter.mk` signalée au projet, et un garde refuse de continuer tant que git pourrait versionner `.env`.
+- Le choix retenu : ces fichiers sont conservés ; les cibles vivent dans `starter.mk`, à inclure par une ligne `include starter.mk` signalée au projet, et un garde bloque tant que `.env` n'est pas ignoré par git.
 - Pourquoi : sans protection, Copier écraserait le fichier du projet puis produirait un `.rej`.
 - L'option écartée : écraser les fichiers du projet.
 - Si vous refusez : l'activation sur un projet existant écraserait son `Makefile` ou son `.gitignore`.
-- Où le voir : `template/starter.mk` (cible `env-guard`), `copier.yml` (`_skip_if_exists` et messages), `template/.github/workflows/app-ci.yml`.
+- Où le voir : `template/starter.mk` (cible `env-guard`), `copier.yml`, `template/.github/workflows/app-ci.yml`.
 
 - La question : quel fournisseur d'identité de développement déclarer dès ce lot (GEN-6) ?
-- Le choix retenu : Keycloak 26.8.2 avec le royaume `app`, un client public en connexion avec code et PKCE, les rôles `user` et `admin` et deux utilisateurs d'essai ; PostgreSQL 18.7 crée la base `app_test` ; toutes les valeurs commencent par `dev-only-`.
-- Pourquoi : c'est un vrai fournisseur OpenID Connect, cité par la décision D5 du cahier, avec des données d'essai importables, ce qui prouve GEN-6 en réel.
+- Le choix retenu : Keycloak 26.8.2 avec un royaume d'essai (client public avec PKCE, rôles `user` et `admin`, deux utilisateurs) et PostgreSQL 18.7 avec la base `app_test` ; toutes les valeurs commencent par `dev-only-`.
+- Pourquoi : c'est un vrai fournisseur OpenID Connect, ce qui prouve GEN-6 en réel.
 - L'option écartée : un faux fournisseur OpenID Connect.
 - Si vous refusez : le lot 2 du cahier devra remplacer le service et le dossier `infra/idp/`.
 - Où le voir : `template/infra/compose.yaml`, `template/infra/idp/realm-app.json`.
 
 - La question : comment ne rendre qu'une seule techno sous `apps/api`, convention attendue par les lots suivants ?
-- Le choix retenu : un dossier source par techno, `template/apps/{% if back_tech == '<techno>' %}api{% endif %}/`, que Copier saute quand son nom se rend vide ; chaque dossier contient pour l'instant un `Makefile` provisoire.
+- Le choix retenu : un dossier source par techno, `template/apps/{% if back_tech == '<techno>' %}api{% endif %}/`, que Copier saute quand son nom se rend vide.
 - Pourquoi : une seule arborescence à documenter, et aucun gabarit Jinja dans le code.
 - L'option écartée : un `Makefile.jinja` rempli de conditions par techno.
 - Si vous refusez : les lots des socles de techno devront fixer une autre convention.
 - Où le voir : `template/apps/`, fiche `core/starter-engine`.
 
+- La question : comment `make check` choisit-il le profil de conformité `core` ou `full` sans se tromper selon la présentation du contrat YAML ?
+- Le choix retenu : le contrat est lu par `yq` version 4, local s'il accepte la fusion conforme à la norme, sinon par l'image Docker figée `mikefarah/yq:4.54.3` ; un contrat invalide ou l'absence de lecteur arrête `make check` et exige `CONFORMANCE_PROFILE`, qui l'emporte toujours quand il est fourni.
+- Pourquoi : quatre rondes Codex ont montré qu'une lecture partielle du YAML laisse toujours une présentation qui trompe le profil ; `yq` et Docker sont déjà des prérequis.
+- L'option écartée : un lecteur maison en awk, attendre l'outil du lot suivant, ou exiger toujours `CONFORMANCE_PROFILE`.
+- Si vous refusez : il faut un autre analyseur YAML complet, en gardant les cinquante contrats du test GEN-5.
+- Où le voir : `template/starter.mk` (`STARTER_YQ`, `STARTER_YQ_IMAGE`), `tests/unit/test-starter-engine.sh` (volet GEN-5), fiche `core/starter-engine`.
+
 ## À vérifier avant fusion
 
-- [ ] Défaut encore ouvert (mineur, GEN-5) : `template/starter.mk` déduit le profil de conformité par une recherche de texte ; une clé `"paths"` entre guillemets, un contrat entièrement compact ou un texte `/v1/notes:` dans une description multiligne le trompent. Le contrat livré, écrit en blocs, donne le bon profil.
 - [ ] Lancer la CI de la PR https://github.com/qhuy/ai_context/pull/26 (`starters-matrix.yml` avec le job `copier-floor`, `template-smoke-test.yml`) une fois la facturation GitHub rétablie.
 - [ ] Confirmer le relèvement de la version minimale de Copier à 9.14.3.
 - [ ] Fiches co-propriétaires non tracées, à confirmer : `workflow/aic-dev-skill`, `workflow/aic-release`, `workflow/required-commit-trailers`, `quality/doc-freshness`, `quality/gate-strict-perimeter`, `quality/read-only-checks-contract`.
 
-## Raison
+## Signalements
 
-- Après six revues croisées, Codex signale encore un défaut mineur : la déduction du profil de conformité ne lit pas vraiment le YAML du contrat.
-- Le nombre de défauts ouverts n'a pas baissé deux rondes de suite (1, 1 puis 1) : `aic.sh dev round` a classé le lot non abouti, et la PR est ouverte en brouillon.
-
-## Conservé
-
-- La branche poussée `aic/core-socles-techniques-03` (commits ce136dca et 12c121ff) et la PR en brouillon https://github.com/qhuy/ai_context/pull/26.
-- La preuve « non abouti » `.docs/features/core/starter-engine/review/2026-11-26-b47cd3a6.md` et le worklog de la fiche, avec les six rondes, les constats, les corrections et les preuves.
-
-## Pour relancer
-
-- Corriger le défaut sur la branche `aic/core-socles-techniques-03`, dans une session ordinaire : lire `apps/api/openapi.yaml` avec un vrai analyseur YAML, ou exiger `CONFORMANCE_PROFILE` quand le contrat n'est pas écrit en blocs, et ajouter les trois contre-exemples au volet GEN-5 de `tests/unit/test-starter-engine.sh` ; puis soumettre de nouveau à Codex.
-- Ou garder la PR #26 en l'état : écrire à une session ouverte avec l'option allumée « Le lot socles-techniques-03 du chantier 2026-11-26-socles-techniques est gardé tel quel, passe-le livré » ; il passe alors `delivered` avec ses décisions à valider, et les lots 04 à 11 peuvent partir.
+- Le test `test-features-for-path-relevance-ranking`, hors de ce lot, échoue parfois quand la suite tourne en parallèle (code 141, écriture coupée) et passe quand on le lance seul : à traiter dans une fiche dédiée.
+- La ligne d'avancement (`progress.step`) de la fiche `core/starter-engine` dit encore « revue Codex en cours » ; la corriger changerait l'empreinte revue, elle est à mettre à jour après la fusion.
 
 ## Rondes
 
@@ -138,3 +134,4 @@ Lot 03 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-engine`, 
 - revue 3 : 1 défaut(s) ouvert(s), verdict blocked
 - revue 4 : 1 défaut(s) ouvert(s), verdict blocked
 - revue 5 : 1 défaut(s) ouvert(s), verdict blocked
+- reprise hors option, demandée par le mainteneur : revues 6 à 11, défauts ouverts 1, 1, 3, 1, 1, 0, verdict go
