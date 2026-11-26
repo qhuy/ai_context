@@ -1,0 +1,15 @@
+# Worklog — core/starter-proof-and-docs
+
+## 2026-11-26 — Création en phase spec depuis le cahier des charges
+- Fiche créée depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- Scope : core
+- Intent initial : Preuve des paires, traçabilité et documentation des socles
+- Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`
+- Phase : spec ; rien d'implémenté.
+
+## 2026-11-26 — Revue Codex des fiches, ronde 0 : constats corrigés
+- Constat 2 : contrôles par type de cellule définis (paire = `make check` + conformité + scénario ; back seul = `make check` + conformité ; front seul = `make check` seul) et vérification de la matrice par catégorie, qui refuse un scénario exigeant un composant absent.
+- Constat 3 : inventaire de traçabilité étendu aux identifiants des fiches de lots (PRE-, DOC-, ACC-, préfixes locaux) ; témoin : supprimer une ligne PRE fait échouer le test.
+
+## 2026-11-26 — Revue Codex des fiches, ronde 1 : constats corrigés
+- Constat 1 : décision du coordinateur inscrite : front seul = contrat `apps/api/openapi.yaml` (sans code back) + `packages/api-client` ; contrat, validation mis à jour.

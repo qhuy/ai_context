@@ -55,10 +55,11 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "implémentation terminée ; gate et revue adverse"
-  blockers: []
-  resume_hint: "Clore le lot 0 selon .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md § 2.2 : suite complète, revue croisée par Codex, puis done. Le code de départ est cadré dans ce cahier (lots 1 à 12)."
-  updated: 2026-11-25
+  step: "revue croisée Codex : rondes 0 et 1, go avec réserves ; réserve restante = plancher Copier 9.0.0"
+  blockers:
+    - "CI GitHub non démarrée (facturation du compte en échec) : workflow copier-floor jamais exécuté"
+  resume_hint: "Régler la facturation GitHub Actions, relancer copier-floor sur la branche claude/exciting-mayer-rfk4er, soumettre son résultat à Codex (ronde 2), puis passer la fiche en done."
+  updated: 2026-11-26
 ---
 
 # Presets techniques par scope (Go, Expo) et socle commun
