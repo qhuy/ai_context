@@ -2,7 +2,7 @@
 id: socles-techniques-01
 scope: core
 title: "Lot 7 du cahier — preset de règles Python et valeur python"
-status: planned
+status: running
 feature: core/tech-python-preset
 rounds: 0
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
