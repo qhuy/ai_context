@@ -48,6 +48,7 @@ _exclude:
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'python' %}.ai/rules/tech-python.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/tech-react.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'expo' %}.ai/rules/tech-expo.md{% endif %}"
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'flutter' %}.ai/rules/tech-flutter.md{% endif %}"
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' or (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/stack-fullstack-dotnet-react.md{% endif %}"
   # Protocole d'authentification back ↔ front : dès qu'une techno est choisie
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) == 'none' and (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) == 'none' %}.ai/rules/stack-auth.md{% endif %}"
@@ -256,6 +257,7 @@ front_tech:
     none (aucune règle tech front): none
     react (React/Next — web): react
     expo (Expo/React Native — iOS, iPadOS, Android, web, stores): expo
+    flutter (Flutter/Dart — iOS et Android, stores): flutter
   when: "{{ scope_profile in ['fullstack', 'custom'] or tech_profile in ['react-next', 'fullstack-dotnet-react'] or (front_tech is defined and front_tech != 'none') }}"
   help: Techno du scope front (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
 

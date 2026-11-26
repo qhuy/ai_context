@@ -604,3 +604,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-26 — preset Python (surface traversée)
 
 - `tests/unit/test-surface-manifest.sh` : valeur `python` de `back_tech` au manifeste, 34 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `flutter` de `front_tech` au manifeste, 35 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.

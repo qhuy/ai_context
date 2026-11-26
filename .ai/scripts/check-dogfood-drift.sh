@@ -193,6 +193,17 @@ check_profile_sanity "python-react" "$out_python_react" \
 for rel in ".ai/rules/tech-python.md" ".ai/rules/tech-react.md" ".ai/rules/stack-auth.md"; do
   check_rendered_file_sanity "python-react" "$out_python_react" "$rel"
 done
+# Flutter (core/tech-flutter-preset) : même contrôle de rendu, côté front, avec un back Go.
+out_go_flutter="$out_root/go-flutter"
+render_profile "go-flutter" "$out_go_flutter" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=flutter"
+check_profile_sanity "go-flutter" "$out_go_flutter" \
+  ".ai/rules/tech-go.md" \
+  ".ai/rules/tech-flutter.md" \
+  ".ai/rules/stack-auth.md" \
+  ".cursor/rules/front.mdc"
+for rel in ".ai/rules/tech-go.md" ".ai/rules/tech-flutter.md" ".ai/rules/stack-auth.md" ".cursor/rules/front.mdc"; do
+  check_rendered_file_sanity "go-flutter" "$out_go_flutter" "$rel"
+done
 
 # Sanity de contenu sur les fichiers scopés sans copie runtime (pilotage P7) :
 # back/front/architecture/security/handoff n'existent pas non plus dans le

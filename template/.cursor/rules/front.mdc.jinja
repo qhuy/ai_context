@@ -12,7 +12,9 @@ globs:
   - "**/*.jsx"
   - "**/*.vue"
   - "**/*.svelte"
-alwaysApply: false
+{% if front_tech == 'flutter' %}  - "apps/mobile/**"
+  - "**/*.dart"
+{% endif %}alwaysApply: false
 ---
 
 <!--
@@ -33,6 +35,9 @@ Avant toute écriture :
 {% elif front_tech == 'expo' -%}
 2. **Charger les rules tech** : `.ai/rules/tech-expo.md` ; `.ai/rules/stack-auth.md` dès que le changement touche connexion, session ou appel API authentifié.
 3. **Vérifier le design system** : `docs/design-system-registry.md` et `docs/atomic-design-map.md` pour respecter la nomenclature et les briques existantes (atoms/molecules/organisms).
+{% elif front_tech == 'flutter' -%}
+2. **Charger les rules tech** : `.ai/rules/tech-flutter.md` ; `.ai/rules/stack-auth.md` dès que le changement touche connexion, session ou appel API authentifié.
+3. **Vérifier le design system** : `docs/design-system-registry.md` (widgets de `lib/ui/`) et `docs/atomic-design-map.md` pour respecter la nomenclature et les briques existantes ; code mobile sous `apps/mobile/` dans un socle généré.
 {% else -%}
 2. _(Optionnel selon front_tech)_ Charger `.ai/rules/tech-<stack>.md` si présent.
 {% endif -%}

@@ -2,14 +2,14 @@
 
 ## [Unreleased]
 
-> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, trois nouveaux
-> presets (Go, Expo, Python), un socle commun à tous les presets et un protocole d'authentification partagé.
+> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
+> presets (Go, Expo, Python, Flutter), un socle commun à tous les presets et un protocole d'authentification partagé.
 > `tech_profile` est déprécié et reste valide. Aucune action requise ; `copier update` suffit.
 
 ### Nouveau
 
 - **Une techno par scope** (`core/tech-stack-presets`). `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech`
-  (`none`, `react`, `expo`) remplacent `tech_profile`, qui aplatissait les deux en une liste de combinaisons.
+  (`none`, `react`, `expo`, `flutter`) remplacent `tech_profile`, qui aplatissait les deux en une liste de combinaisons.
   Ajouter une techno ne demande plus une valeur par paire.
 - **Preset Go** (`.ai/rules/tech-go.md`) : API performante et légère à héberger — un paquet par domaine
   métier, bibliothèque standard HTTP, `pgx` et `sqlc`, binaire statique, arrêt propre.
@@ -20,7 +20,12 @@
   SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy --strict`, `uv`, frontières entre
   domaines verrouillées par `import-linter`, format d'erreur `application/problem+json`. Nouvelle valeur
   `python` de `back_tech` ; règles seulement, le code de départ viendra d'un lot séparé.
-- **Socle commun des presets.** Les cinq presets suivent les mêmes dix sections : stack, architecture,
+- **Preset Flutter** (`.ai/rules/tech-flutter.md`, `core/tech-flutter-preset`) : application iOS et Android — organisation
+  par feature, `go_router`, Riverpod comme seule gestion d'état, `flutter_appauth` et `flutter_secure_storage`,
+  client Dart généré depuis OpenAPI, tests de widgets, `dart format` et `flutter analyze` bloquants, format
+  d'erreur `application/problem+json`. Nouvelle valeur `flutter` de `front_tech`, avec les squelettes de design
+  system ; règles seulement, le code de départ viendra d'un lot séparé.
+- **Socle commun des presets.** Les six presets suivent les mêmes dix sections : stack, architecture,
   structure des dossiers, modularité, réutilisabilité, maintenabilité, sécurité, performance, interdits,
   quality gate. `tests/unit/test-tech-stack-presets.sh` refuse un preset qui en omet une.
 - **Protocole d'authentification partagé** (`.ai/rules/stack-auth.md`), rendu dès qu'une techno est

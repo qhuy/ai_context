@@ -121,7 +121,7 @@ expect "choix back_tech" \
   "$(yq -o=json -I=0 '[.back_tech.choices | .[]]' copier.yml)"
 
 expect "choix front_tech" \
-  '["none","react","expo"]' \
+  '["none","react","expo","flutter"]' \
   "$(yq -o=json -I=0 '[.front_tech.choices | .[]]' copier.yml)"
 
 expect "questions conditionnelles (when)" \
@@ -219,8 +219,9 @@ fi
 # MINOR à la prochaine publication ; aucune release créée dans ce lot.
 # 33 depuis le 2026-11-25 (core/tech-stack-presets, MINOR) : tech-go, tech-expo
 # et stack-auth, chacun conditionné par back_tech / front_tech. 34 depuis le
-# 2026-11-26 (core/tech-python-preset, MINOR) : tech-python, conditionné par back_tech.
-expect "nombre de règles _exclude" "34" "$(yq -r '._exclude | length' copier.yml)"
+# 2026-11-26 (core/tech-python-preset, MINOR) : tech-python, conditionné par back_tech. 35 depuis le
+# 2026-11-26 (core/tech-flutter-preset, MINOR) : tech-flutter, conditionné par front_tech.
+expect "nombre de règles _exclude" "35" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

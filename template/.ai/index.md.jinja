@@ -84,6 +84,9 @@ Règles tech à la demande :
 {% if front_tech == 'expo' -%}
 - `.ai/rules/tech-expo.md` seulement pour Expo/React Native.
 {% endif -%}
+{% if front_tech == 'flutter' -%}
+- `.ai/rules/tech-flutter.md` seulement pour Flutter/Dart.
+{% endif -%}
 {% if back_tech == 'dotnet' and front_tech == 'react' -%}
 - `.ai/rules/stack-fullstack-dotnet-react.md` seulement pour contrats back/front.
 {% endif -%}

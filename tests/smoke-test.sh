@@ -1902,6 +1902,41 @@ if ! ( cd "$OUT_PYBACK" && bash .ai/scripts/check-shims.sh >/dev/null 2>&1 \
 fi
 rm -rf "$OUT_PYBACK"
 
+# Flutter (core/tech-flutter-preset) : front_tech=flutter avec un back Go.
+OUT_GOFLUTTER="/tmp/ai-context-smoke-goflutter-$$"
+copier copy --defaults --trust \
+  --data project_name=smoke-goflutter \
+  --data scope_profile=fullstack \
+  --data back_tech=go \
+  --data front_tech=flutter \
+  "$SRC" "$OUT_GOFLUTTER" >/dev/null
+for f in tech-go.md tech-flutter.md stack-auth.md; do
+  if [[ ! -f "$OUT_GOFLUTTER/.ai/rules/$f" ]]; then
+    echo "  ✗ $f absent pour back_tech=go + front_tech=flutter"
+    rm -rf "$OUT_DOTNET" "$OUT_REACT" "$OUT_FULLSTACK" "$OUT_GOFLUTTER"
+    exit 1
+  fi
+  if ! grep -q "$f" "$OUT_GOFLUTTER/.ai/index.md"; then
+    echo "  ✗ index ne référence pas $f"
+    rm -rf "$OUT_DOTNET" "$OUT_REACT" "$OUT_FULLSTACK" "$OUT_GOFLUTTER"
+    exit 1
+  fi
+done
+for f in tech-dotnet.md tech-python.md tech-react.md tech-expo.md stack-fullstack-dotnet-react.md; do
+  if [[ -f "$OUT_GOFLUTTER/.ai/rules/$f" ]]; then
+    echo "  ✗ $f généré pour back_tech=go + front_tech=flutter"
+    rm -rf "$OUT_DOTNET" "$OUT_REACT" "$OUT_FULLSTACK" "$OUT_GOFLUTTER"
+    exit 1
+  fi
+done
+if ! ( cd "$OUT_GOFLUTTER" && bash .ai/scripts/check-shims.sh >/dev/null 2>&1 \
+    && bash .ai/scripts/check-ai-references.sh >/dev/null 2>&1 ); then
+  echo "  ✗ check-shims ou check-ai-references échoue pour go×flutter"
+  rm -rf "$OUT_DOTNET" "$OUT_REACT" "$OUT_FULLSTACK" "$OUT_GOFLUTTER"
+  exit 1
+fi
+rm -rf "$OUT_GOFLUTTER"
+
 copier copy --defaults --trust \
   --data project_name=smoke-lite \
   --data adoption_mode=lite \
@@ -1929,7 +1964,7 @@ if [[ ! -d "$OUT_STRICT/.github/workflows" ]]; then
 fi
 
 rm -rf "$OUT_DOTNET" "$OUT_REACT" "$OUT_FULLSTACK" "$OUT_LITE" "$OUT_STRICT"
-echo "  ✓ profils dotnet/react/fullstack (tech_profile hérité), go×expo et python (back_tech/front_tech) + modes adoption lite/strict OK"
+echo "  ✓ profils dotnet/react/fullstack (tech_profile hérité), go×expo, python et go×flutter (back_tech/front_tech) + modes adoption lite/strict OK"
 
 echo
 echo "[28b/28] combinaisons scope_profile × tech_profile (couverture matrice)"

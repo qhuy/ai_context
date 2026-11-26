@@ -8,19 +8,21 @@ keywords:
   - règles Flutter sur le socle de dix sections
   - règles Flutter mobile sur le socle commun
   - mise à jour d'un projet existant sans .rej
-status: draft
+status: active
 type: feature
 description: "Preset de règles Flutter sur le socle de dix sections du lot 0 et valeur flutter de la question Copier front_tech, compatible avec copier update."
 depends_on:
   - core/tech-stack-presets
 touches:
   - copier.yml
+  - template/.ai/rules/tech-flutter.md.jinja
   - template/.ai/index.md.jinja
   - template/README_AI_CONTEXT.md.jinja
   - tests/unit/test-tech-stack-presets.sh
   - template/.cursor/rules/front.mdc.jinja
 touches_shared:
   - docs/variables.md
+  - README.md
   - examples/*.yml
   - MIGRATION.md
   - CHANGELOG.md
@@ -39,10 +41,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "preset, valeur flutter, documentation et tests écrits ; revue Codex en cours"
   blockers: []
-  resume_hint: "Lot 9 du cahier (§ 7, § 10). Suivre le modèle du lot 0 (`core/tech-stack-presets`) : écrire d'abord l'extension de `tests/unit/test-tech-stack-presets.sh`, puis le preset, puis la valeur de la question Copier, puis la preuve de mise à jour."
+  resume_hint: "Revue Codex en boucle sans plafond (cahier § 11.2), adverse puis complétude, puis export de la preuve ; voir le worklog."
   updated: 2026-11-26
 ---
 
@@ -99,6 +101,17 @@ L'id nomme le livrable : le preset de règles de la techno et sa valeur de quest
 - 2026-11-26 — Décision de rédaction : le rendu actuel de `docs/design-system-registry.md` et `docs/atomic-design-map.md` suit `front_tech != none` ; il rendrait ces deux fichiers pour Flutter. Le lot tranche, à l'implémentation, si l'atomic design est pertinent pour Flutter (le registry l'est : REU-1) et ajuste les `_exclude` en conséquence. Squelettes DS React et Expo non étendus à Flutter sauf décision écrite ici.
 
 - 2026-11-26 — Décision du coordinateur du chantier : ce lot ne livre que des règles, sans code de départ ; le critère « `make check` vert sur un rendu neuf » du § 10 est donc sans objet ici et revient au lot de code de la même techno. La preuve du lot est la suite complète du gabarit, la compatibilité `copier update` et la revue Codex.
+
+- 2026-11-26 — Décision d'implémentation : Flutter reçoit les deux squelettes de design system (`docs/design-system-registry.md` et `docs/atomic-design-map.md`), comme React et Expo ; aucune ligne `_exclude` de ces fichiers n'est modifiée. Le registry est exigé par REU-1 ; la carte atomique est facultative dès 30 composants, comme dans le preset Expo. Écarté : exclure la seule carte atomique pour Flutter (une règle d'exclusion de plus, à tester, pour un fichier d'audit inoffensif).
+- 2026-11-26 — Décision d'implémentation : le preset couvre iOS et Android seulement (le libellé de la valeur le dit) ; `flutter_appauth` ne fonctionne pas sur le web, toute autre cible est un écart à déclarer. Écarté : couvrir le web par un second mécanisme de session, hors de la pile du § 7.
+- 2026-11-26 — Décision d'implémentation : le client d'API est généré par `openapi-generator-cli` (générateur `dart-dio`, complété par `build_runner`) dans `packages/api-client/`, et le contrôle « client à jour » régénère puis exige l'absence de différence (`git diff --exit-code`). Écarté : un générateur laissé au choix du projet (commande bloquante non vérifiable).
+- 2026-11-26 — Décision d'implémentation : la frontière entre features est verrouillée par un test d'architecture Dart (`test/architecture_test.dart`) plutôt que par un outil tiers, pour ne pas ajouter de dépendance au § 7. Écarté : un paquet de lint d'imports.
+- 2026-11-26 — Décision d'implémentation : le seuil de couverture de 80 % porte sur la logique métier et l'authentification (`application/`, `data/`, `domain/`, `core/auth/`) et est mesuré sur ce périmètre par `lcov --extract` puis `lcov --summary --fail-under-lines 80`. Écarté : un seuil global, qui ne mesure pas le périmètre exigé.
+- 2026-11-26 — Décision d'implémentation : le preset retient une seule option par choix (`flutter_lints`, `.fvmrc`, `integration_test`) pour que chaque règle soit vérifiable. Écarté : « X ou Y » dans la pile.
+- 2026-11-26 — Décision d'implémentation : `front.mdc` n'ajoute les chemins `apps/mobile/**` et `**/*.dart` à ses globs que pour `front_tech=flutter` ; la sortie rendue pour React et Expo reste identique (PRE-7). Écarté : élargir les globs de tous les rendus.
+- 2026-11-26 — Décision d'implémentation : `examples/mobile-go-flutter.yml` est un nouvel exemple (Go et Flutter), sans toucher aux exemples existants. `README.md` rejoint `touches_shared` : sa table des presets liste les valeurs de `front_tech`.
+- 2026-11-26 — Décision d'implémentation (revue Codex, ronde 0) : le preset reste en français quel que soit `commit_language`, comme les cinq autres presets. D12 vise la documentation du projet généré par les socles de code, pas les règles du gabarit. Écarté : décliner le seul preset Flutter en anglais (rupture du socle commun).
+- 2026-11-26 — Décision d'implémentation (revue Codex, ronde 0) : les contrôles de dépendances sont `osv-scanner --lockfile=pubspec.lock` (vulnérabilités) et la recherche de `isDiscontinued` dans `dart pub outdated --json` (paquets abandonnés), tous deux bloquants ; le contrôle « client à jour » repose sur `git status --porcelain` plutôt que `git diff`. Écarté : relecture de `dart pub outdated` sans sortie en erreur (non bloquant).
 
 ## Comportement attendu
 

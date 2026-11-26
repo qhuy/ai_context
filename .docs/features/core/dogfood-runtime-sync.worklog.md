@@ -878,3 +878,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-26 — preset Python (surface traversée)
 
 - `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `python-react` ajouté (`back_tech=python`, `front_tech=react`) ; mécanique de dérive inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `go-flutter` ajouté (`back_tech=go`, `front_tech=flutter`) ; mécanique de dérive inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.

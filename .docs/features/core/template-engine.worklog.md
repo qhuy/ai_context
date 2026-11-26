@@ -567,3 +567,7 @@
 ## 2026-11-26 — preset Python (surface traversée)
 
 - `copier.yml` : valeur `python` de `back_tech` et règle `_exclude` de `tech-python.md` (repli sur `tech_profile` conservé) ; `docs/variables.md` : valeur ajoutée. Mécanique des profils de scopes inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `copier.yml` : valeur `flutter` de `front_tech` et règle `_exclude` de `tech-flutter.md` (repli sur `tech_profile` conservé) ; `template/.cursor/rules/front.mdc.jinja` : chemins et étapes Flutter ajoutés sans changer le rendu React et Expo ; `docs/variables.md` : valeur ajoutée. Mécanique des profils de scopes inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
