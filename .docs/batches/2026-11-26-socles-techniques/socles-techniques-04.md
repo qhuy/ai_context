@@ -2,8 +2,7 @@
 id: socles-techniques-04
 scope: core
 title: "Lot 2 du cahier — contrat OpenAPI et suite de conformité"
-status: not-started
-outcome: not-delivered
+status: running
 depends_on:
   - socles-techniques-03
 feature: core/starter-api-contract
@@ -47,17 +46,3 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - `core/starter-api-contract#validation-13` : SEC-1, SEC-3, SEC-4, OBS-1, PRV-1 : cas de conformité présents dans la suite (entrée invalide et champ inconnu, corps d'erreur sans détail interne, en-tête
 - `core/starter-api-contract#validation-14` : Profils : serveur factice sans notes, suite verte en `core` et rouge en `full` sur ce même serveur ; serveur factice complet vert en `full`.
 
-## Raison
-
-- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
-- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), non abouti : sa PR https://github.com/qhuy/ai_context/pull/26 est en brouillon, et un lot non abouti ne sert jamais de base ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
-- Outils propres à ce lot : Docker (fournisseur d'identité de développement et suite de conformité). Ils sont tous installés sur le poste de reprise (make, Docker, Go, uv, Node, .NET, Flutter).
-
-## Conservé
-
-- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
-
-## Pour relancer
-
-- Faire passer d'abord le lot 03 à l'état livré (voir les deux façons dans son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
-- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-04.md`, puis suivre `.ai/workflows/dev-chantier.md`.
