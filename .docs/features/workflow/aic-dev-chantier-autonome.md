@@ -527,8 +527,8 @@ qu'elle doit valider, relire et débloquer.
   l'arrêt.
 - **Après un lot non abouti : inchangé.** PR en brouillon marquée « non abouti », lots indépendants poursuivis,
   dépendants en attente de la décision de l'opérateur (choix de Huy du 2026-11-27 : « Garder ma décision »).
-- **Surfaces probables** : `dev-batch.sh` (`aic.sh dev round` reçoit les comptes par gravité de chaque revue ; forme
-  exacte fixée au plan), `dev-chantier.md`, `dev-annexe.md` § « Ronde de correction » (trace chez
+- **Surfaces probables** : `dev-batch.sh` (`aic.sh dev round`, selon le contrat de ronde ci-dessous ; `aic.sh dev plan`
+  et `aic.sh dev check-lot` pour `required_reviews`), `dev-chantier.md`, `dev-annexe.md` § « Ronde de correction » (trace chez
   `workflow/aic-dev-skill`), leurs miroirs `template/`, `tests/unit/test-dev-batch.sh`. Si l'exception de la boucle
   bornée de `.ai/review/application-review.md` doit changer : HANDOFF vers `core/aic-review-adverse-ai`.
 - **Hors périmètre** : le travail en session (un humain y décide) ; le contenu d'une revue de complétude (il reste
@@ -541,8 +541,9 @@ qu'elle doit valider, relire et débloquer.
     `completude`, au plus une fois chacun). `<empreinte>` est la sortie de `delta-fingerprint.sh` (`sha256:<64 hex>`) du
     delta relu par cette revue. Les trois nombres sont en décimal canonique et reprennent la gravité donnée par le
     relecteur (`blocker`, `major`, `minor` ; les `note` ne comptent pas).
-  - Revues exigées : clé facultative `required_reviews` du fichier de lot (liste de types, défaut `[adverse]`), posée
-    par `aic.sh dev plan` quand la fiche ou le cahier exige une autre revue, contrôlée par `aic.sh dev check-lot`.
+  - Revues exigées : clé facultative `required_reviews` du fichier de lot, définie dans « Fichier de lot » (contrat
+    canonique), posée par `aic.sh dev plan` quand la fiche ou le cahier exige une autre revue, contrôlée par
+    `aic.sh dev check-lot`.
   - Refus, code 2, rien d'écrit : forme invalide, revue `adverse` absente ou répétée, type répété, type exigé absent,
     empreintes différentes entre les revues de la ronde, ancien appel `--open=<n>` (message qui donne la nouvelle forme ;
     pas de compatibilité silencieuse, le seul appelant est la procédure mise à jour par ce lot), et livraison avec des
@@ -550,10 +551,9 @@ qu'elle doit valider, relire et débloquer.
   - Décision : `deliver` si le verdict adverse n'est pas `blocked` et si la somme des bloquants et des majeurs de toutes
     les revues vaut 0 ; sinon `continue`, ou `not-converged` quand cette somme ne baisse sur aucune des deux dernières
     rondes. `--blocked=` garde son sort.
-  - Persistance : une ligne par revue de ronde dans `## Rondes`, de la forme
-    `- revue <k> : <b> bloquant(s), <m> majeur(s), <n> mineur(s), verdict <v>, delta <8 hex>, revues <types joints par +>`.
-    Une ligne de l'ancien format
-    (`<n> défaut(s) ouvert(s)`) d'un lot déjà en cours compte son total comme bloquants et majeurs (lecture prudente).
+  - Persistance : une seule ligne par ronde dans `## Rondes`, au format défini dans « Fichier de lot » (contrat
+    canonique) : les comptes de la ligne sont les sommes de toutes les revues de la ronde, et le détail par type de
+    revue suit sur la même ligne pour la reprise. Seules les sommes servent au calcul de non-convergence.
   - Même empreinte entre la preuve exportée et la ronde de livraison : la preuve déposée porte `delta:` égal à
     l'empreinte de cette ronde.
 
@@ -606,7 +606,7 @@ L'inventaire du lot 1 rattache chaque arrêt du modèle à l'une de ces familles
 | Besoin dans un autre périmètre, dont le lot peut se passer | Signalement | Livre sans écrire dans l'autre périmètre |
 | Besoin indispensable dans un autre périmètre annoncé par la fiche | Lot complémentaire | Lot arrêté sans rien pousser, lot complémentaire ajouté, une seule relance |
 | Besoin indispensable dans un périmètre non annoncé, ou second échec après relance | Blocage | Lot arrêté, rien n'est poussé |
-| Deux rondes de suite sans baisse des défauts ouverts | Non abouti | PR en brouillon avec une preuve « non abouti » |
+| Deux rondes de suite sans baisse des défauts ouverts (depuis le lot 9 : constats bloquants et majeurs de toutes les revues de la ronde) | Non abouti | PR en brouillon avec une preuve « non abouti » |
 | Tests impossibles à lancer ou non concluants | Blocage | Lot arrêté, rien n'est poussé |
 | Secret possible, ou code trop volumineux pour être relu | Blocage | Lot arrêté, rien n'est poussé |
 | Débat sans accord, sur un choix ou des défauts | Choix ou correction | Hors de l'outil, puis nouveau débat ; une ronde consommée |
@@ -667,6 +667,20 @@ humain (six lignes chacune : question, choix, raison, option écartée, coût d'
 le nombre de défauts ouverts ronde par ronde (section `## Rondes`, une ligne
 `- revue <N> : <M> défaut(s) ouvert(s), verdict <V>` par revue, écrite par `aic.sh dev round`), et pour un lot non livré la raison, ce qui est conservé
 et la marche à suivre pour relancer.
+
+**Lot 9 (livraison par gravité), ajouts au contrat ci-dessus :**
+
+- Clé de lot supplémentaire, ajoutée à la liste fermée : `required_reviews`, liste YAML de types de revue exigés
+  à chaque ronde, par exemple `[adverse, completude]`. Chaque type suit `[a-z0-9-]+` ; la liste contient `adverse`,
+  sans doublon, et n'est jamais vide. Clé absente : `[adverse]`. Liste vide, doublon, type invalide ou liste sans
+  `adverse` : refus par `aic.sh dev plan` (rien de créé) et par `aic.sh dev check-lot` (code d'erreur, clé nommée).
+- Ligne de `## Rondes`, une seule par ronde, qui remplace le format ci-dessus pour toute ronde écrite après le lot 9 :
+  `- revue <N> : <B> bloquant(s), <M> majeur(s), <m> mineur(s), verdict <V>, delta <8 hex>, détail <type>=<B>/<M>/<m>[ ; <type>=<B>/<M>/<m>…]`.
+  `<B>`, `<M>` et `<m>` sont les sommes de toutes les revues de la ronde ; le détail garde les comptes de chaque
+  type dans l'ordre de `required_reviews` ; `delta` reprend les huit premiers caractères hexadécimaux de l'empreinte
+  commune des revues.
+- Lecture d'un lot déjà en cours : une ligne de l'ancien format compte son total `<M>` comme bloquants et majeurs
+  (lecture prudente) et zéro mineur ; les deux formats peuvent coexister dans un même fichier, numérotation continue.
 
 ### Branche et PR de suivi
 
@@ -749,7 +763,10 @@ Par lot :
   `major` seulement (des mineurs qui montent sans majeur ne l'arrêtent pas, des majeurs qui stagnent deux rondes
   l'arrêtent) ; refus (code 2, fichier intact) de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
   type exigé par `required_reviews` absent, et de mineurs ouverts sans `## À vérifier avant fusion` ; ligne de
-  l'ancien format lue comme bloquants et majeurs ; option éteinte : rien ne change.
+  l'ancien format lue comme bloquants et majeurs ; `required_reviews` absente (vaut `[adverse]`), valide, vide,
+  avec doublon, avec type invalide et sans `adverse`, dans `aic.sh dev plan` comme dans `aic.sh dev check-lot` ;
+  persistance puis reprise d'une ronde à deux types de revue (sommes et détail relus à l'identique) ; option
+  éteinte : rien ne change.
 
 Transverse, à chaque lot :
 
