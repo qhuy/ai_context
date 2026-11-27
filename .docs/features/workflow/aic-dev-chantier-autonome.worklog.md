@@ -1032,3 +1032,4 @@ docs(workflow): clore la fiche aic-dev-chantier-autonome
 ### À vérifier avant merge
 - [ ] Mineur N1 de la revue Codex (ronde 1) : la section « Validation » de la fiche, scénario « preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée », cite encore `check-review-evidence.sh --require-delta` ; le contrôle qui compare la ronde, la preuve et le delta est désormais `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (procédures et contrat de ronde déjà à jour). À aligner dans une prochaine modification de la fiche.
 - [ ] `test-freshness-shared-policy` (scénario « dossiers ») a échoué une fois sous seize tâches parallèles puis passé au rejeu et seul ; sans lien avec ce lot (Hypothèse : instabilité du test).
+- 2026-11-27 — PR du lot 9 ouverte : https://github.com/qhuy/ai_context/pull/32 (non fusionnée ; la fusion reste à Huy).
