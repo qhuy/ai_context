@@ -67,8 +67,9 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                'dev plan <nom-court> <plan.md>' : lance, valide le plan puis crée le dossier du
                chantier, sa branche de suivi et sa PR en brouillon ; aussi 'dev check-plan',
                'dev elements', 'dev check-lot', 'dev scopes' (dev-batch.sh) ; code 5 = blocage
-               'dev round <fichier-de-lot> --verdict=<v> --open=<n>|--blocked=<raison>' : boucle de
-               correction sans plafond ; sortie deliver, continue, blocked ou not-converged
+               'dev round <fichier-de-lot> --verdict=<v> --review=<type>,<empreinte>,<b>,<M>,<m>...|--blocked=<raison>' :
+               boucle de correction sans plafond, livraison par gravité ; sortie deliver,
+               continue, blocked ou not-converged
                'dev base|complement|relaunch <fichier-de-lot>' : branche de départ d'un lot, lot
                complémentaire, relance d'un lot bloqué ou en attente ; lecture seule
                'dev report|finish <dossier-du-chantier>' : compte rendu de chantier ; finish le

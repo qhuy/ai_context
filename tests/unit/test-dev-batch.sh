@@ -247,7 +247,7 @@ plan_file() {
 }
 COV_DEMO='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 01 |\n| core/demo#validation-1 | 01 |\n'
 
-echo "[1/15] annonce des périmètres secondaires"
+echo "[1/16] annonce des périmètres secondaires"
 check "sans secondary_scopes : périmètre principal seul" "core" "$(dev scopes .docs/features/core/demo.md)"
 check "liste en bloc" "core,front" "$(dev scopes .docs/features/core/double.md | paste -sd, -)"
 check "liste en flux" "core,front,back" "$(dev scopes .docs/features/core/flux.md | paste -sd, -)"
@@ -275,7 +275,7 @@ contains "dev launch : fiche et condition nommées" "- fiche core/mauvaise : REF
 out="$(dev_on launch export-essai core/double)" || true
 contains "dev launch : périmètres annoncés affichés" "périmètres annoncés core, front" "$out"
 
-echo "[2/15] éléments à couvrir"
+echo "[2/16] éléments à couvrir"
 check "fiche en prose : un élément par paragraphe" \
   "core/demo#attendu-1|core/demo#attendu-2|core/demo#validation-1" \
   "$(dev elements core/demo | cut -f1 | paste -sd'|' -)"
@@ -305,7 +305,7 @@ contains "puce après tabulation sans lot : nommée" "élément de fiche sans lo
 rc=0; dev elements core/inconnue >/dev/null || rc=$?
 check "fiche absente de la base : code 4" "4" "$rc"
 
-echo "[3/15] fichiers de lot : un exemple par état, refus du validateur"
+echo "[3/16] fichiers de lot : un exemple par état, refus du validateur"
 lots="$tmp/lots"; mkdir -p "$lots"
 lot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot d essai"\nstatus: %s\n%sfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "$2" "$3" "${4:-0}" > "$lots/$1.md"; }
 lot essai-01 planned ''
@@ -524,7 +524,7 @@ rc=0; out="$(dev_path "$tmp/faux-yq:$SANS_YQ" check-lot "$lots/commente-01.md")"
 check "yq v4 qui refuse l'en-tête : code 4" "4" "$rc"
 contains "yq v4 qui refuse l'en-tête : motif" "$YQ_INVALIDE" "$out"
 
-echo "[4/15] dépendances : losange refusé, chaîne redondante acceptée"
+echo "[4/16] dépendances : losange refusé, chaîne redondante acceptée"
 COV_DEMO4='| core/demo#attendu-1 | 01 |\n| core/demo#attendu-2 | 02 |\n| core/demo#validation-1 | 04 |\n'
 p="$(plan_file losange '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | Gauche |\n| 03 | core | core/demo | 01 | Droite |\n| 04 | core | core/demo | 02, 03 | Réunion |\n' "$COV_DEMO4")"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
@@ -546,7 +546,7 @@ p="$(plan_file antislash '| 01 | core | core/demo | — | Corriger C:\\\\projet 
 out="$(dev check-plan essai "$p")" || true
 contains "titre avec antislash refusé" "lot 01 : titre vide, ou contenant un guillemet double ou un antislash" "$out"
 
-echo "[5/15] couverture des éléments de fiche"
+echo "[5/16] couverture des éléments de fiche"
 p="$(plan_file trou '| 01 | core | core/demo | — | Seul |\n' '| core/demo#attendu-1 | 01 |\n| core/demo#validation-1 | 01 |\n')"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
 check "élément sans lot : code 4" "4" "$rc"
@@ -558,7 +558,7 @@ p="$(plan_file croise '| 01 | core | core/demo | — | A |\n| 02 | core | core/d
 out="$(dev check-plan essai "$p")" || true
 contains "lot d'une autre fiche refusé" "couvert par le lot 01 d'une autre fiche (core/demo)" "$out"
 
-echo "[6/15] fiche à deux périmètres annoncés"
+echo "[6/16] fiche à deux périmètres annoncés"
 COV_DOUBLE='| core/double#attendu-1 | 01 |\n| core/double#attendu-2 | 01 |\n| core/double#validation-1 | 01 |\n| core/double#validation-2 | 01 |\n'
 p="$(plan_file unseul '| 01 | core | core/double | — | Tout |\n' "$COV_DOUBLE")"
 rc=0; out="$(dev check-plan essai "$p")" || rc=$?
@@ -598,7 +598,7 @@ rc=0; out="$(dev check-plan essai "$p")" || rc=$?
 check "périmètre annoncé après un commentaire, sans lot : code 4" "4" "$rc"
 contains "périmètre annoncé après un commentaire, sans lot : motif" "fiche core/commentee : périmètre annoncé « back » sans lot" "$out"
 
-echo "[7/15] refus et option éteinte : rien de créé, aucune PR"
+echo "[7/16] refus et option éteinte : rien de créé, aucune PR"
 before="$(snapshot)"
 p="$(plan_file losange2 '| 01 | core | core/demo | — | Socle |\n| 02 | core | core/demo | 01 | G |\n| 03 | core | core/demo | 01 | D |\n| 04 | core | core/demo | 02, 03 | R |\n' "$COV_DEMO4")"
 rc=0; out="$(dev_on plan export-abonnes "$p")" || rc=$?
@@ -611,7 +611,7 @@ check "option éteinte : code 3" "3" "$rc"
 same "option éteinte : rien de créé" "$before" "$(snapshot)"
 check "aucune PR demandée" "" "$(cat "$FAKE_PR_LOG")"
 
-echo "[8/15] création nominale"
+echo "[8/16] création nominale"
 today="$(date +%F)"; id="$today-export-abonnes"; br="aic/batch-$id"
 rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
 check "code 0" "0" "$rc"
@@ -655,7 +655,7 @@ rc=0; out="$(dev_on plan export-abonnes "$PLAN_OK")" || rc=$?
 check "relance du même nom : code 4" "4" "$rc"
 contains "relance : nom pris" "- nom court libre : REFUS" "$out"
 
-echo "[9/15] échec de la PR de suivi : blocage"
+echo "[9/16] échec de la PR de suivi : blocage"
 : > "$FAKE_PR_LOG"
 rc=0; out="$(FAKE_PR_RC=1 dev_on plan export-pr "$PLAN_OK")" || rc=$?
 check "code 5" "5" "$rc"
@@ -666,7 +666,7 @@ contains "dossiers conservés nommés" "Conservés pour la reprise : dossier de 
 check "dossier de travail conservé" "2" "$(git -C "$proj" worktree list | grep -c . || true)"
 check "diagnostics conservés" "1" "$(ls -A "$cmdtmp" | grep -c . || true)"
 
-echo "[10/15] commit refusé par un hook, dossier temporaire avec espaces"
+echo "[10/16] commit refusé par un hook, dossier temporaire avec espaces"
 mkdir -p "$tmp/hooks-refus"
 printf '#!/bin/bash\necho "refus simulé du hook" >&2\nexit 1\n' > "$tmp/hooks-refus/pre-commit"
 chmod +x "$tmp/hooks-refus/pre-commit"
@@ -715,11 +715,20 @@ rc=0; out="$( cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$tmp/avec espace
 check "dossier temporaire avec espaces : code 0" "0" "$rc"
 check "dossier temporaire avec espaces : nettoyé" "" "$(ls -A "$tmp/avec espaces")"
 
-echo "[11/15] boucle de correction (lot 5) : trois sorties séparées, boucle longue, refus"
+echo "[11/16] boucle de correction (lot 5) : trois sorties séparées, boucle longue, refus"
 rl="$tmp/rondes"; mkdir -p "$rl"
 rlot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot"\nstatus: %s\nfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "${2:-running}" "${3:-0}" > "$rl/$1.md"; }
 on() { AI_CONTEXT_DEV_UNATTENDED=1 dev "$@"; }
 first() { printf '%s\n' "$1" | grep -m1 '^ROUND:' || true; }
+# Lot 9 : une option --review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs> par revue.
+# fp <n> : empreinte d'essai ; rv <lot> <verdict> <bloquants> <majeurs> [mineurs] : revue adverse
+# seule, sur une empreinte nouvelle à chaque ronde (une relance sur un delta inchangé est refusée).
+fp() { printf 'sha256:%064x' "$1"; }
+rv() {
+  local f="$rl/$1.md" n
+  n="$(grep -c '^- revue ' "$f" || true)"
+  on round "$f" --verdict="$2" --review="adverse,$(fp "$((n + 1))"),$3,$4,${5:-0}"
+}
 etat="$(git -C "$proj" for-each-ref --format='%(refname) %(objectname)'; git -C "$origin" for-each-ref --format='%(refname) %(objectname)')"
 pr_avant="$(cat "$FAKE_PR_LOG")"
 # Option éteinte : la règle ordinaire s'applique, rien n'est écrit.
@@ -730,15 +739,15 @@ contains "option éteinte : règle ordinaire nommée" "une revue, au plus une ro
 check "option éteinte : fichier inchangé" "$before" "$(cat "$rl/eteinte-01.md")"
 # Sortie 1 : revue favorable, livraison ordinaire.
 rlot favorable-01
-check "revue initiale favorable : deliver" "ROUND: deliver rounds=0" "$(first "$(on round "$rl/favorable-01.md" --verdict=go --open=0)")"
+check "revue initiale favorable : deliver" "ROUND: deliver rounds=0" "$(first "$(rv favorable-01 go 0 0)")"
 rlot favorable-02
-on round "$rl/favorable-02.md" --verdict=blocked --open=2 >/dev/null
-out="$(on round "$rl/favorable-02.md" --verdict="go avec réserves" --open=1)"
-check "go avec réserves après une ronde : deliver" "ROUND: deliver rounds=1" "$(first "$out")"
+rv favorable-02 blocked 1 1 >/dev/null
+out="$(rv favorable-02 "go avec réserves" 0 0)"
+check "go avec réserves sans bloquant ni majeur après une ronde : deliver" "ROUND: deliver rounds=1" "$(first "$out")"
 contains "deliver : PR ordinaire annoncée" "PR ordinaire" "$out"
 # Sortie 2 : blocage, ni commit, ni push, ni PR.
 rlot bloque-01
-on round "$rl/bloque-01.md" --verdict=blocked --open=3 >/dev/null
+rv bloque-01 blocked 1 2 >/dev/null
 out="$(on round "$rl/bloque-01.md" --blocked="tests impossibles à lancer")"
 check "blocage : décision" "ROUND: blocked rounds=0" "$(first "$out")"
 contains "blocage : ni commit, ni push, ni PR" "sans commit, sans push et sans PR" "$out"
@@ -746,24 +755,24 @@ contains "blocage : inscrit au fichier" "- blocage après la revue 0 : tests imp
 check "blocage : rounds inchangé" "0" "$(sed -n 's/^rounds: //p' "$rl/bloque-01.md")"
 # Sortie 3 : deux rondes sans baisse, lot non abouti.
 rlot stagne-01
-on round "$rl/stagne-01.md" --verdict=blocked --open=3 >/dev/null
-check "une ronde sans baisse : on continue" "ROUND: continue rounds=1 next=2" "$(first "$(on round "$rl/stagne-01.md" --verdict=blocked --open=3)")"
-out="$(on round "$rl/stagne-01.md" --verdict=blocked --open=4)"
+rv stagne-01 blocked 0 3 >/dev/null
+check "une ronde sans baisse : on continue" "ROUND: continue rounds=1 next=2" "$(first "$(rv stagne-01 blocked 0 3)")"
+out="$(rv stagne-01 blocked 1 3)"
 check "deux rondes sans baisse : not-converged" "ROUND: not-converged rounds=2" "$(first "$out")"
 contains "not-converged : PR en brouillon « non abouti »" "PR en brouillon marquée « non abouti » (AIC_PR_DRAFT=1)" "$out"
 contains "not-converged : aucune PR ordinaire" "aucune PR ordinaire" "$out"
 # Une baisse entre deux stagnations remet le compte à zéro.
 rlot reprise-01
-for n in 5 4 4; do on round "$rl/reprise-01.md" --verdict=blocked --open="$n" >/dev/null; done
-check "baisse puis une stagnation : on continue" "ROUND: continue rounds=3 next=4" "$(first "$(on round "$rl/reprise-01.md" --verdict=blocked --open=3)")"
+for n in 5 4 4; do rv reprise-01 blocked 0 "$n" >/dev/null; done
+check "baisse puis une stagnation : on continue" "ROUND: continue rounds=3 next=4" "$(first "$(rv reprise-01 blocked 0 3)")"
 # Boucle longue : huit rondes en baisse, aucun arrêt avant la revue favorable.
 rlot longue-01
 arrets=0
 for n in 9 8 7 6 5 4 3 2; do
-  case "$(first "$(on round "$rl/longue-01.md" --verdict=blocked --open="$n")")" in "ROUND: continue "*) ;; *) arrets=$((arrets + 1)) ;; esac
+  case "$(first "$(rv longue-01 blocked 0 "$n")")" in "ROUND: continue "*) ;; *) arrets=$((arrets + 1)) ;; esac
 done
 check "boucle longue : aucun arrêt pendant huit rondes en baisse" "0" "$arrets"
-check "boucle longue : livraison à la revue 8" "ROUND: deliver rounds=8" "$(first "$(on round "$rl/longue-01.md" --verdict=go --open=0)")"
+check "boucle longue : livraison à la revue 8" "ROUND: deliver rounds=8" "$(first "$(rv longue-01 go 0 0)")"
 check "boucle longue : rounds vaut 8" "8" "$(sed -n 's/^rounds: //p' "$rl/longue-01.md")"
 check "boucle longue : neuf revues inscrites" "9" "$(grep -c '^- revue ' "$rl/longue-01.md")"
 rc=0; dev check-lot "$rl/longue-01.md" >/dev/null || rc=$?
@@ -773,24 +782,24 @@ check "boucle : aucune référence git créée ni déplacée" "$etat" "$(git -C 
 check "boucle : aucune PR demandée" "$pr_avant" "$(cat "$FAKE_PR_LOG")"
 # Refus : lot qui n'est pas running, historique incohérent, fichier non conforme, usage.
 rlot planifie-01 planned
-rc=0; out="$(on round "$rl/planifie-01.md" --verdict=go --open=0)" || rc=$?
+rc=0; out="$(rv planifie-01 go 0 0)" || rc=$?
 check "lot planned : code 4" "4" "$rc"
 rlot incoherent-01 running 3
-rc=0; out="$(on round "$rl/incoherent-01.md" --verdict=go --open=0)" || rc=$?
+rc=0; out="$(rv incoherent-01 go 0 0)" || rc=$?
 check "rounds sans historique : code 4" "4" "$rc"
 contains "rounds sans historique : nommé" "incohérent avec les 0 revue(s)" "$out"
 printf -- '---\nid: mauvais-01\nscope: core\n---\n' > "$rl/mauvais-01.md"; before="$(cat "$rl/mauvais-01.md")"
-rc=0; out="$(on round "$rl/mauvais-01.md" --verdict=go --open=0)" || rc=$?
+rc=0; out="$(on round "$rl/mauvais-01.md" --verdict=go --review="adverse,$(fp 1),0,0,0")" || rc=$?
 check "lot non conforme : code 4" "4" "$rc"
 check "lot non conforme : fichier inchangé" "$before" "$(cat "$rl/mauvais-01.md")"
 # Passe Codex du lot 5 : compteurs en décimal canonique (bash lirait 010 en base huit).
 rlot octal-01
-for n in 10 9; do on round "$rl/octal-01.md" --verdict=blocked --open="$n" >/dev/null; done
-check "10, 9, 9 : une seule stagnation, on continue" "ROUND: continue rounds=2 next=3" "$(first "$(on round "$rl/octal-01.md" --verdict=blocked --open=9)")"
-rc=0; on round "$rl/favorable-01.md" --verdict=blocked --open=010 >/dev/null 2>&1 || rc=$?
-check "--open=010 refusé (usage) : code 2" "2" "$rc"
+for n in 10 9; do rv octal-01 blocked 0 "$n" >/dev/null; done
+check "10, 9, 9 : une seule stagnation, on continue" "ROUND: continue rounds=2 next=3" "$(first "$(rv octal-01 blocked 0 9)")"
+rc=0; rv favorable-01 blocked 0 010 >/dev/null 2>&1 || rc=$?
+check "majeurs 010 refusés (usage) : code 2" "2" "$rc"
 rlot octal-02; printf '\n## Rondes\n\n- revue 0 : 010 défaut(s) ouvert(s), verdict blocked\n' >> "$rl/octal-02.md"
-rc=0; out="$(on round "$rl/octal-02.md" --verdict=blocked --open=9)" || rc=$?
+rc=0; out="$(rv octal-02 blocked 0 9)" || rc=$?
 check "historique avec 010 : code 4" "4" "$rc"
 contains "historique avec 010 : nommé" "hors du décimal canonique" "$out"
 # Écriture sûre : installation en échec (fichier inchangé, code 4) ; installation qui abîme le fichier
@@ -805,35 +814,35 @@ exec /bin/cp "$@"
 FAKE
 chmod +x "$tmp/faux-cp/cp"
 rlot ecrit-01; before="$(cat "$rl/ecrit-01.md")"
-rc=0; out="$(AI_CONTEXT_DEV_UNATTENDED=1 CP_COUNT="$tmp/cp-a" FAIL_AT=2 dev_path "$tmp/faux-cp:$PATH" round "$rl/ecrit-01.md" --verdict=blocked --open=2)" || rc=$?
+rc=0; out="$(AI_CONTEXT_DEV_UNATTENDED=1 CP_COUNT="$tmp/cp-a" FAIL_AT=2 dev_path "$tmp/faux-cp:$PATH" round "$rl/ecrit-01.md" --verdict=blocked --review="adverse,$(fp 1),1,1,0")" || rc=$?
 check "installation en échec : code 4" "4" "$rc"
 contains "installation en échec : nommée" "écriture du fichier de lot en échec ; fichier remis en l'état" "$out"
 check "installation en échec : fichier inchangé" "$before" "$(cat "$rl/ecrit-01.md")"
-rc=0; out="$(AI_CONTEXT_DEV_UNATTENDED=1 CP_COUNT="$tmp/cp-b" FAIL_AT=2,3 GARBAGE=1 dev_path "$tmp/faux-cp:$PATH" round "$rl/ecrit-01.md" --verdict=blocked --open=2)" || rc=$?
+rc=0; out="$(AI_CONTEXT_DEV_UNATTENDED=1 CP_COUNT="$tmp/cp-b" FAIL_AT=2,3 GARBAGE=1 dev_path "$tmp/faux-cp:$PATH" round "$rl/ecrit-01.md" --verdict=blocked --review="adverse,$(fp 1),1,1,0")" || rc=$?
 check "écriture puis restauration en échec : code 5" "5" "$rc"
 contains "restauration en échec : sauvegarde nommée" "restauration en échec ; sauvegarde conservée : " "$out"
 sauve="$(printf '%s\n' "$out" | sed -n 's/.*sauvegarde conservée : //p' | head -1)"
 check "restauration en échec : sauvegarde intacte" "$before" "$(cat "$sauve" 2>/dev/null)"
 cp "$sauve" "$rl/ecrit-01.md"; rm -f "$sauve"
-for args in "--verdict=peut-etre --open=1" "--verdict=blocked --open=0" "--verdict=go" "--blocked=x --open=1"; do
+for args in "--verdict=peut-etre --review=adverse,$(fp 7),0,1,0" "--verdict=go" "--review=adverse,$(fp 7),0,0,0" "--blocked=x --review=adverse,$(fp 7),0,1,0" "--verdict=go --review=adverse,$(fp 7),0,0" "--verdict=go --review=adverse,sha256:abc,0,0,0" "--verdict=go --review=Adverse,$(fp 7),0,0,0"; do
   rc=0; on round "$rl/favorable-01.md" ${args} >/dev/null 2>&1 || rc=$?
   check "usage invalide ($args) : code 2" "2" "$rc"
 done
 
-echo "[12/15] boucle : raison de blocage exacte, reprise après un blocage (lot 6)"
+echo "[12/16] boucle : raison de blocage exacte, reprise après un blocage (lot 6)"
 # Réserve N1 du lot 5 : la raison passe telle quelle, antislashs compris (awk -v les interprétait).
 rlot antislash-01
 on round "$rl/antislash-01.md" --blocked='chemin C:\temp\new introuvable' >/dev/null
 contains "raison avec antislashs inscrite telle quelle" '- blocage avant la revue initiale : chemin C:\temp\new introuvable' "$(cat "$rl/antislash-01.md")"
 # Après un blocage et une relance, la stagnation ne compte que les revues qui le suivent.
 rlot relance-01
-for n in 5 5; do on round "$rl/relance-01.md" --verdict=blocked --open="$n" >/dev/null; done
+for n in 5 5; do rv relance-01 blocked 0 "$n" >/dev/null; done
 on round "$rl/relance-01.md" --blocked="dossier de travail perdu" >/dev/null
-check "après blocage : première revue de la relance, on continue" "ROUND: continue rounds=2 next=3" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
-check "après blocage : une stagnation seule, on continue" "ROUND: continue rounds=3 next=4" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
-check "après blocage : deux stagnations, not-converged" "ROUND: not-converged rounds=4" "$(first "$(on round "$rl/relance-01.md" --verdict=blocked --open=7)")"
+check "après blocage : première revue de la relance, on continue" "ROUND: continue rounds=2 next=3" "$(first "$(rv relance-01 blocked 0 7)")"
+check "après blocage : une stagnation seule, on continue" "ROUND: continue rounds=3 next=4" "$(first "$(rv relance-01 blocked 0 7)")"
+check "après blocage : deux stagnations, not-converged" "ROUND: not-converged rounds=4" "$(first "$(rv relance-01 blocked 0 7)")"
 
-echo "[13/15] branche de départ d'un lot (lot 6) : lot non livré au milieu d'une fiche"
+echo "[13/16] branche de départ d'un lot (lot 6) : lot non livré au milieu d'une fiche"
 ch="$tmp/chantier"; mkdir -p "$ch"
 printf '# Couverture\n\nBase : `origin/main`. Texte.\n' > "$ch/coverage.md"
 # clot <id> <scope> <fiche> <état> [lignes en plus]
@@ -925,7 +934,7 @@ check "branche d'intégration inconnue : code 4" "4" "$rc"
 mv "$ch/coverage.sav" "$ch/coverage.md"
 check "base : rien d'écrit ni de créé" "$bstate" "$(snapshot)"
 
-echo "[14/15] lot complémentaire (lot 6) : nominal, chaîne, refus, second besoin"
+echo "[14/16] lot complémentaire (lot 6) : nominal, chaîne, refus, second besoin"
 first_c() { printf '%s\n' "$1" | grep -m1 '^COMPLEMENT:' || true; }
 cstate="$(snapshot)"; ch_avant="$(cat "$ch"/*.md)"
 check "périmètre annoncé (front) : lot complémentaire ajouté" "COMPLEMENT: add id=ch-04 scope=front requested_by=ch-03 depends_on=—" "$(first_c "$(on complement "$ch/ch-03.md" --scope=front)")"
@@ -957,7 +966,7 @@ rc=0; dev complement "$ch/ch-03.md" --scope=front >/dev/null 2>&1 || rc=$?
 check "option éteinte : code 3" "3" "$rc"
 check "complement : aucune référence, aucun fichier du dépôt créé" "$cstate" "$(snapshot)"
 
-echo "[15/15] relance d'un lot bloqué ou en attente (lot 6) ; deux lots d'une même fiche"
+echo "[15/16] relance d'un lot bloqué ou en attente (lot 6) ; deux lots d'une même fiche"
 first_r() { printf '%s\n' "$1" | grep -m1 '^RELAUNCH:' || true; }
 wt_lot="$tmp/dossier-lot-02"; mkdir -p "$wt_lot"
 clot ch-02 core core/double blocked "host: poste-a\nworktree: $wt_lot\n"
@@ -1030,6 +1039,165 @@ git -C "$fr" switch -q -c aic/core-lots-03 aic/core-lots-02
 printf 'a3\n' > "$fr/src/a.sh"; git -C "$fr" add -A
 rc=0; fresh --staged --strict || rc=$?
 check "témoin : lot sans trace de fiche refusé" "1" "$rc"
+
+echo "[16/16] livraison par gravité (lot 9) : revues exigées, sommes par gravité, refus"
+# rlot9 <id> [lignes YAML en plus] [corps] : lot running, option allumée.
+rlot9() { printf -- "---\nid: %s\nscope: core\ntitle: \"Lot\"\nstatus: running\n%bfeature: core/demo\nrounds: 0\n---\n\n%b" "$1" "${2:-}" "${3:-Corps.\n}" > "$rl/$1.md"; }
+DEUX='required_reviews:\n  - adverse\n  - completude\n'
+AVF='## À vérifier avant fusion\n\n- [ ] mineur à relire\n'
+# Livraison : ni bloquant ni majeur dans les deux revues exigées, mineurs listés dans la section.
+rlot9 grav-01 "$DEUX" "$AVF"
+out="$(on round "$rl/grav-01.md" --verdict=go --review="adverse,$(fp 1),0,0,2" --review="completude,$(fp 1),0,0,1")"
+check "sans bloquant ni majeur, mineurs listés : deliver" "ROUND: deliver rounds=0" "$(first "$out")"
+contains "deliver : PR ordinaire" "PR ordinaire" "$out"
+contains "ligne canonique : sommes, verdict, empreinte entière, détail dans l'ordre de required_reviews" \
+  "- revue 0 : 0 bloquant(s), 0 majeur(s), 3 mineur(s), verdict go, delta $(fp 1), détail adverse=0/0/2 ; completude=0/0/1" "$(cat "$rl/grav-01.md")"
+rc=0; dev check-lot "$rl/grav-01.md" >/dev/null || rc=$?
+check "après la ronde : fichier de lot conforme" "0" "$rc"
+# Plus strict qu'avant : « go avec réserves » qui garde un majeur ouvre une ronde de plus.
+rlot9 grav-02
+check "go avec réserves avec un majeur : continue" "ROUND: continue rounds=0 next=1" "$(first "$(rv grav-02 "go avec réserves" 0 1)")"
+# Manque majeur de complétude malgré un adverse « go » : ronde de plus.
+rlot9 grav-03 "$DEUX"
+check "complétude avec un majeur, adverse go : continue" "ROUND: continue rounds=0 next=1" \
+  "$(first "$(on round "$rl/grav-03.md" --verdict=go --review="adverse,$(fp 1),0,0,0" --review="completude,$(fp 1),0,1,0")")"
+# Persistance puis reprise d'une ronde à deux types : la ligne écrite est relue à l'identique.
+ligne0="$(grep '^- revue 0 ' "$rl/grav-03.md")"
+check "ronde à deux types : sommes et détail inscrits" "- revue 0 : 0 bloquant(s), 1 majeur(s), 0 mineur(s), verdict go, delta $(fp 1), détail adverse=0/0/0 ; completude=0/1/0" "$ligne0"
+check "reprise : ronde suivante en baisse, livraison" "ROUND: deliver rounds=1" \
+  "$(first "$(on round "$rl/grav-03.md" --verdict=go --review="completude,$(fp 2),0,0,0" --review="adverse,$(fp 2),0,0,0")")"
+check "reprise : ligne de la ronde 0 inchangée" "$ligne0" "$(grep '^- revue 0 ' "$rl/grav-03.md")"
+contains "reprise : détail dans l'ordre de required_reviews, quel que soit l'ordre des options" "détail adverse=0/0/0 ; completude=0/0/0" "$(grep '^- revue 1 ' "$rl/grav-03.md")"
+# Détail incohérent avec les sommes : historique refusé, rien d'écrit.
+rlot9 grav-04 "$DEUX" "## Rondes\n\n- revue 0 : 0 bloquant(s), 2 majeur(s), 0 mineur(s), verdict blocked, delta $(fp 1), détail adverse=0/1/0 ; completude=0/0/0\n"
+before="$(cat "$rl/grav-04.md")"
+rc=0; out="$(on round "$rl/grav-04.md" --verdict=go --review="adverse,$(fp 2),0,0,0" --review="completude,$(fp 2),0,0,0")" || rc=$?
+check "détail incohérent avec les sommes : code 4" "4" "$rc"
+contains "détail incohérent : nommé" "historique des rondes incohérent" "$out"
+check "détail incohérent : fichier intact" "$before" "$(cat "$rl/grav-04.md")"
+# Non-convergence sur bloquants et majeurs seulement.
+rlot9 grav-05
+out=""; for t in "0 3 1" "0 2 5" "0 1 9"; do set -- $t; out="$out$(first "$(rv grav-05 blocked "$1" "$2" "$3")")"$'\n'; done
+check "mineurs qui montent, majeurs qui baissent : jamais not-converged" "ROUND: continue rounds=0 next=1
+ROUND: continue rounds=1 next=2
+ROUND: continue rounds=2 next=3" "${out%$'\n'}"
+rlot9 grav-06
+for t in "0 2 5" "0 2 3"; do set -- $t; rv grav-06 blocked "$1" "$2" "$3" >/dev/null; done
+check "majeurs qui stagnent deux rondes, mineurs qui baissent : not-converged" "ROUND: not-converged rounds=2" "$(first "$(rv grav-06 blocked 0 2 1)")"
+# Ligne de l'ancien format : son total compte comme bloquants et majeurs (5, puis 4 : baisse).
+rlot9 grav-07 "" "## Rondes\n\n- revue 0 : 5 défaut(s) ouvert(s), verdict blocked\n"
+check "ancien format lu comme bloquants et majeurs : baisse, on continue" "ROUND: continue rounds=1 next=2" "$(first "$(rv grav-07 blocked 0 4)")"
+check "ancien format puis une stagnation : on continue" "ROUND: continue rounds=2 next=3" "$(first "$(rv grav-07 blocked 0 4)")"
+# Refus, code 2, fichier intact.
+refus() { # refus <libellé> <fichier> <extrait attendu> <arguments…>
+  local lib="$1" f="$2" want="$3" b r=0 o; shift 3
+  b="$(cat "$f")"; o="$(on round "$f" "$@")" || r=$?
+  check "$lib : code 2" "2" "$r"; contains "$lib : nommé" "$want" "$o"; check "$lib : fichier intact" "$b" "$(cat "$f")"
+}
+rlot9 grav-08 "$DEUX"
+refus "empreintes différentes dans une ronde" "$rl/grav-08.md" "même delta" --verdict=go --review="adverse,$(fp 1),0,0,0" --review="completude,$(fp 2),0,0,0"
+refus "ancien --open=" "$rl/grav-08.md" "--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>" --verdict=go --open=0
+refus "revue adverse absente" "$rl/grav-08.md" "adverse" --verdict=go --review="completude,$(fp 1),0,0,0"
+refus "revue adverse répétée" "$rl/grav-08.md" "adverse" --verdict=go --review="adverse,$(fp 1),0,0,0" --review="adverse,$(fp 1),0,0,0" --review="completude,$(fp 1),0,0,0"
+refus "type répété" "$rl/grav-08.md" "completude" --verdict=go --review="adverse,$(fp 1),0,0,0" --review="completude,$(fp 1),0,0,0" --review="completude,$(fp 1),0,0,0"
+refus "type exigé absent" "$rl/grav-08.md" "required_reviews" --verdict=go --review="adverse,$(fp 1),0,0,0"
+rlot9 grav-09
+refus "type non exigé présent" "$rl/grav-09.md" "required_reviews" --verdict=go --review="adverse,$(fp 1),0,0,0" --review="completude,$(fp 1),0,0,0"
+rv grav-09 blocked 0 2 >/dev/null
+refus "relance sur un delta inchangé" "$rl/grav-09.md" "delta inchangé" --verdict=go --review="adverse,$(fp 1),0,0,0"
+refus "mineurs ouverts sans section À vérifier avant fusion" "$rl/grav-09.md" "## À vérifier avant fusion" --verdict=go --review="adverse,$(fp 2),0,0,1"
+rlot9 grav-10 "" "## À vérifier avant fusion\n\n## Rondes\n"
+refus "mineurs ouverts, section vide" "$rl/grav-10.md" "## À vérifier avant fusion" --verdict=go --review="adverse,$(fp 1),0,0,2"
+# Seules des notes restent : livraison sans section exigée.
+rlot9 grav-11
+check "seules des notes : deliver sans section" "ROUND: deliver rounds=0" "$(first "$(rv grav-11 go 0 0 0)")"
+# Option éteinte avec la nouvelle forme : rien ne change.
+rlot9 grav-12; before="$(cat "$rl/grav-12.md")"
+rc=0; dev round "$rl/grav-12.md" --verdict=go --review="adverse,$(fp 1),0,0,0" >/dev/null || rc=$?
+check "option éteinte, nouvelle forme : code 3" "3" "$rc"
+check "option éteinte, nouvelle forme : fichier inchangé" "$before" "$(cat "$rl/grav-12.md")"
+for args in "--inconnue" "$rl/grav-12.md $rl/grav-11.md" "$rl/grav-12.md --open=1"; do
+  rc=0; dev round ${args} >/dev/null || rc=$?
+  check "option éteinte, avant toute lecture des arguments ($args) : code 3" "3" "$rc"
+done
+check "option éteinte, arguments invalides : fichier inchangé" "$before" "$(cat "$rl/grav-12.md")"
+# required_reviews dans check-lot : absente, valide, vide, doublon, type invalide, sans adverse.
+rlot9 reqok-01 "required_reviews: [adverse, completude]\n"
+rc=0; dev check-lot "$rl/grav-11.md" "$rl/reqok-01.md" >/dev/null || rc=$?
+check "required_reviews absente ou valide : check-lot ok" "0" "$rc"
+for cas in "vide|required_reviews: []\n|vide" "doublon|required_reviews: [adverse, adverse]\n|répété" \
+           "invalide|required_reviews: [adverse, Completude]\n|[a-z0-9-]+" "sansadverse|required_reviews: [completude]\n|adverse"; do
+  IFS='|' read -r nom yaml motif <<< "$cas"
+  rlot9 "req$nom-01" "$yaml"
+  rc=0; out="$(dev check-lot "$rl/req$nom-01.md")" || rc=$?
+  check "required_reviews $nom : check-lot code 4" "4" "$rc"
+  contains "required_reviews $nom : clé nommée" "required_reviews" "$out"
+  contains "required_reviews $nom : motif" "$motif" "$out"
+  check "required_reviews $nom : seul motif de refus" "1" "$(printf '%s\n' "$out" | grep -c 'REFUS')"
+done
+# required_reviews dans le plan : colonne « Revues » ; refus avant toute création.
+plan_rev() { # plan_rev <nom> <cellule Revues>
+  printf '# Plan\n\n## Lots\n\n| Lot | Périmètre | Fiche | Dépend de | Titre | Revues |\n|---|---|---|---|---|---|\n| 01 | core | core/demo | — | Socle | %s |\n\n## Couverture\n\n| Élément | Lots |\n|---|---|\n%b' "$2" "$COV_DEMO" > "$tmp/$1.md"
+  printf '%s\n' "$tmp/$1.md"
+}
+for cas in "vide|[]|vide" "doublon|[adverse, adverse]|répété" "invalide|[adverse, Completude]|[a-z0-9-]+" "sansadverse|[completude]|adverse" "forme|adverse, completude|[adverse"; do
+  IFS='|' read -r nom cell motif <<< "$cas"
+  p="$(plan_rev "rev-$nom" "$cell")"
+  before="$(snapshot)"
+  rc=0; out="$(dev_on plan "rev-$nom" "$p")" || rc=$?
+  check "plan, revues $nom : code 4" "4" "$rc"
+  contains "plan, revues $nom : nommé" "required_reviews" "$out"
+  contains "plan, revues $nom : motif" "$motif" "$out"
+  same "plan, revues $nom : rien de créé" "$before" "$(snapshot)"
+done
+p="$(plan_rev rev-sans "—")"
+rc=0; out="$(dev check-plan rev-sans "$p")" || rc=$?
+check "plan, revues absentes : check-plan ok" "0" "$rc"
+p="$(plan_rev rev-deux "[adverse, completude]")"
+rc=0; out="$(dev_on plan rev-deux "$p")" || rc=$?
+check "plan avec revues exigées : code 0" "0" "$rc"
+lotrev="$(git -C "$origin" show "refs/heads/aic/batch-$today-rev-deux:.docs/batches/$today-rev-deux/rev-deux-01.md" 2>/dev/null || true)"
+contains "plan : required_reviews écrite dans le fichier de lot" "required_reviews:
+  - adverse
+  - completude" "$lotrev"
+rm -rf "${cmdtmp:?}"/*; git -C "$proj" worktree prune
+# Même empreinte pour la ronde qui livre, la preuve déposée et le delta indexé : check-lot --proof
+# compare les trois ; check-review-evidence.sh --require-delta lie de plus la preuve au delta courant.
+printf 'lot 9\n' > "$proj/lot9.txt"; git -C "$proj" add lot9.txt
+FP="$(cd "$proj" && bash .ai/scripts/delta-fingerprint.sh --staged)"
+rlot9 preuve-01
+rv preuve-01 blocked 0 1 >/dev/null
+check "ronde livrée sur l'empreinte du delta indexé" "ROUND: deliver rounds=1" "$(first "$(on round "$rl/preuve-01.md" --verdict=go --review="adverse,$FP,0,0,0")")"
+rev="$proj/.docs/features/core/demo/review"; mkdir -p "$rev"
+preuve() { printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: codex\nverdict: go\nsource: adverse-review\nlevel: risky\ncrossed: yes\n---\nRevue : rien de bloquant.\n' "$2" > "$1"; }
+preuve "$rev/$today-00000001.md" "$(fp 1)"
+rc=0; out="$(cd "$proj" && bash .ai/scripts/check-review-evidence.sh core/demo --staged --require-delta 2>/dev/null)" || rc=$?
+check "preuve d'une autre empreinte : refusée (code 1)" "1" "$rc"
+absent "preuve d'une autre empreinte : jamais ok" "REVIEW_EVIDENCE: ok" "$out"
+preuve "$rev/$today-${FP:7:8}.md" "$FP"
+rc=0; out="$(cd "$proj" && bash .ai/scripts/check-review-evidence.sh core/demo --staged --require-delta 2>/dev/null)" || rc=$?
+check "preuve de l'empreinte de la ronde livrée : acceptée" "0" "$rc"
+rc=0; out="$(on check-lot "$rl/preuve-01.md" --proof="$rev/$today-${FP:7:8}.md")" || rc=$?
+check "check-lot --proof : ronde, preuve et delta identiques : code 0" "0" "$rc"
+contains "check-lot --proof : livraison ok" "LOT: livraison ok $rl/preuve-01.md delta=$FP" "$out"
+rc=0; out="$(on check-lot "$rl/preuve-01.md" --proof="$rev/$today-00000001.md")" || rc=$?
+check "check-lot --proof : preuve d'une autre empreinte refusée (code 4)" "4" "$rc"
+contains "check-lot --proof : empreintes nommées" "empreintes différentes (ronde $FP, preuve $(fp 1), delta indexé $FP)" "$out"
+# Ronde livrée sur A, preuve et delta indexé sur B : refusé (constat bloquant de la revue Codex).
+rlot9 preuve-02
+check "ronde livrée sur une autre empreinte" "ROUND: deliver rounds=0" "$(first "$(rv preuve-02 go 0 0)")"
+rc=0; out="$(on check-lot "$rl/preuve-02.md" --proof="$rev/$today-${FP:7:8}.md")" || rc=$?
+check "check-lot --proof : ronde A, preuve et delta B refusés (code 4)" "4" "$rc"
+contains "check-lot --proof : ronde A nommée" "empreintes différentes (ronde $(fp 1), preuve $FP, delta indexé $FP)" "$out"
+# Dernière ronde qui ne livre pas : refusée.
+rlot9 preuve-03
+rv preuve-03 "go avec réserves" 0 1 >/dev/null
+rc=0; out="$(on check-lot "$rl/preuve-03.md" --proof="$rev/$today-${FP:7:8}.md")" || rc=$?
+check "check-lot --proof : dernière ronde sans livraison refusée (code 4)" "4" "$rc"
+contains "check-lot --proof : motif" "n'autorise pas la livraison" "$out"
+rc=0; on check-lot "$rl/preuve-01.md" "$rl/preuve-02.md" --proof="$rev/$today-${FP:7:8}.md" >/dev/null || rc=$?
+check "check-lot --proof avec deux fichiers : usage (code 2)" "2" "$rc"
+git -C "$proj" reset -q -- lot9.txt; rm -rf "$proj/lot9.txt" "$rev"
 
 if [[ -s "$failures" ]]; then
   echo "test-dev-batch : $(wc -l < "$failures" | tr -d ' ') échec(s)"
