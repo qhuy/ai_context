@@ -606,3 +606,9 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
 
 - Copies runtime et template d'`aic-status` : les quatre copies d'`aic-status` excluent des propositions en cours les fiches `done`, `deprecated` et `archived` (avant : `done` seul), comme `knowledge.sh` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`. Parité des quatre copies vérifiée (`check-skills-parity`, `check-dogfood-drift`).
+
+## 2026-11-27 — `aic.sh dev round` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : la ligne d'aide de `dev round` donne la nouvelle forme
+  (`--review=<type>,<empreinte>,<b>,<M>,<m>`, livraison par gravité). Aucune route ajoutée ni retirée. Référence :
+  [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 9) ; cette fiche n'évolue pas.

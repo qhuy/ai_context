@@ -103,10 +103,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: implement
-  step: "lot 9 — livraison par gravité (cadré, à planifier)"
+  phase: review
+  step: "lot 9 — livraison par gravité (implémenté, en revue)"
   blockers: []
-  resume_hint: "Lot 9 cadré le 2026-11-27 : plan d'exécution puis implémentation (dev-batch.sh, dev-chantier.md, dev-annexe.md, miroirs, test-dev-batch.sh)."
+  resume_hint: "Lot 9 implémenté par aic-dev : revue adverse du delta, puis commit, push et PR ; la fusion reste à Huy."
   updated: 2026-11-27
 schema_version: 1
 ---
@@ -558,7 +558,9 @@ qu'elle doit valider, relire et débloquer.
     canonique) : les comptes de la ligne sont les sommes de toutes les revues de la ronde, et le détail par type de
     revue suit sur la même ligne pour la reprise. Seules les sommes servent au calcul de non-convergence.
   - Même empreinte entre la preuve exportée et la ronde de livraison : la preuve déposée porte `delta:` égal à
-    l'empreinte de cette ronde.
+    l'empreinte de cette ronde. Contrôle : `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (lecture seule,
+    code 4 sinon) exige que la dernière ronde autorise la livraison et que la ronde, la preuve et le delta indexé
+    courant portent la même empreinte.
 
 ## Comportement attendu
 
@@ -894,3 +896,10 @@ de chantier »).
 - 2026-11-27 : réouverture pour le lot 9 (livraison par gravité), sur le « Oui, cadre-la » de Huy puis son
   choix « Garder ma décision » après un lot non abouti. Origine : mesure du chantier
   `2026-11-26-socles-techniques` et règle de l'opérateur du 27/11 (lots 04 à 11) portée dans le modèle.
+- 2026-11-27 : lot 9 implémenté par aic-dev. `aic.sh dev round` prend une option `--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>`
+  par revue exigée et livre sur absence de `blocker` et de `major` ; clé `required_reviews` (contrôlée par
+  `check-lot`, posée par `dev plan` depuis la colonne facultative « Revues » du plan) ; ligne de `## Rondes` à
+  sommes, empreinte entière et détail par type ; ancien `--open=` refusé ; option éteinte : `round` rend 3
+  avant toute lecture des arguments ; `check-lot --proof=<preuve>` compare les empreintes de la ronde qui livre,
+  de la preuve et du delta indexé (constat bloquant de la première revue Codex). `.ai/review/application-review.md` inchangé : son exception renvoie déjà
+  toute la boucle de l'option à `dev-annexe.md`, « Ronde de correction », qui porte la règle.

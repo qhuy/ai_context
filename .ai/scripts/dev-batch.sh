@@ -39,10 +39,10 @@ usage() {
 Usage : bash .ai/scripts/aic.sh dev <sous-commande> ...
   scopes <fichier-fiche>
   elements <scope/id>... [--base=<branche>]
-  check-lot <fichier-de-lot>...
+  check-lot <fichier-de-lot>... | check-lot <fichier-de-lot> --proof=<preuve>
   check-plan <nom-court> <plan.md> [--base=<branche>]
   plan <nom-court> <plan.md> [--base=<branche>]
-  round <fichier-de-lot> --verdict=<go|go avec réserves|blocked> --open=<n>
+  round <fichier-de-lot> --verdict=<go|go avec réserves|blocked> --review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs> [--review=…]
   round <fichier-de-lot> --blocked=<raison>
   base <fichier-de-lot>
   complement <fichier-de-lot> --scope=<périmètre>
@@ -52,8 +52,10 @@ Usage : bash .ai/scripts/aic.sh dev <sous-commande> ...
 
 Plan (Markdown, deux tableaux) :
   ## Lots
-  | Lot | Périmètre | Fiche | Dépend de | Titre |
-  | 01  | core      | core/demo | —     | Socle |
+  | Lot | Périmètre | Fiche | Dépend de | Titre | Revues |
+  | 01  | core      | core/demo | —     | Socle | [adverse, completude] |
+  (colonne Revues facultative : revues exigées à chaque ronde, clé required_reviews ;
+   vide ou — : [adverse])
   ## Couverture
   | Élément | Lots |
   | core/demo#attendu-1 | 01 |
@@ -292,7 +294,7 @@ yq_v4() {
   [[ "$YQ_V4" == 1 ]]
 }
 LOT_SCALAR_KEYS=" id scope title status feature outcome pr rounds requested_by host worktree tracking_pr "
-LOT_LIST_KEYS=" depends_on touches "
+LOT_LIST_KEYS=" depends_on touches required_reviews "
 LOT_BLOCK_KEYS=" progress "
 # YQ_CTX : texte vide qui dépend du nœud courant. yq produit un texte littéral même quand le filtre
 # précédent n'a rien gardé (`select(false) | "N"` affiche N) : chaque ligne émise lui ajoute ce
@@ -300,6 +302,38 @@ LOT_BLOCK_KEYS=" progress "
 YQ_CTX='(tag | sub(".*"; ""))'
 # Types YAML acceptés pour une valeur scalaire, un élément de liste et une sous-clé de progress.
 YQ_SCALAR_TAG='(tag == "!!str" or tag == "!!int" or tag == "!!float" or tag == "!!bool")'
+# required_reviews_problems <fichier> <en-tête> — un motif de refus par ligne pour la clé
+# required_reviews (lot 9) : liste lue de la même façon par yq et par le lecteur commun (fm_list),
+# types de la forme [a-z0-9-]+, sans doublon, contenant « adverse ». Liste vide : refusée en amont
+# (« clé sans objet »).
+REVIEW_TYPE_RE='^[a-z0-9-]+$'
+required_reviews_problems() {
+  local a b t seen=" " dup=" " has_adv=0
+  a="$(printf '%s\n' "$2" | yq '.required_reviews[]' 2>/dev/null)" || { echo ": liste illisible par yq"; return 0; }
+  b="$(fm_list "$1" required_reviews 2>/dev/null)" || { echo ": liste illisible par le lecteur commun"; return 0; }
+  if [[ "$a" != "$b" ]]; then
+    echo ": valeur lue différemment par yq et par le lecteur commun (écrire une liste simple, en bloc ou [a, b])"; return 0
+  fi
+  while IFS= read -r t; do
+    if [[ ! "$t" =~ $REVIEW_TYPE_RE ]]; then echo ": type « $t » hors de la forme [a-z0-9-]+"; continue; fi
+    if [[ "$seen" == *" $t "* ]]; then
+      [[ "$dup" == *" $t "* ]] || echo ": type « $t » répété"
+      dup="$dup$t "; continue
+    fi
+    seen="$seen$t "
+    [[ "$t" != adverse ]] || has_adv=1
+  done <<< "$a"
+  [[ "$has_adv" -eq 1 ]] || echo ": la revue « adverse » est exigée à chaque ronde (liste sans adverse)"
+  return 0
+}
+# lot_required_reviews <fichier> — revues exigées à chaque ronde, une par ligne, dans l'ordre de la
+# clé required_reviews ; clé absente : adverse seule. À appeler sur un fichier déjà contrôlé.
+lot_required_reviews() {
+  local st=0
+  feature_frontmatter_key_state "$1" required_reviews || st=$?
+  if [[ "$st" -eq 1 ]]; then echo adverse; return 0; fi
+  fm_list "$1" required_reviews
+}
 check_lot_file() {
   local file="$1" name hdr st err k t line kind v sub key q out sep=$'\037' bad=0 records="" refused_keys=" "
   local empty=" " elem_bad=" " seen=" " dupes=" " types=$'\n'
@@ -417,6 +451,9 @@ check_lot_file() {
           continue
         fi
         records="$records$k${sep}présente"$'\n'
+        if [[ "$k" == required_reviews ]]; then
+          while IFS= read -r line; do [[ -n "$line" ]] && lot_key_refuse "$k" "$line"; done < <(required_reviews_problems "$file" "$hdr")
+        fi
         ;;
     esac
   done
@@ -489,12 +526,46 @@ check_lot_file() {
   return "$bad"
 }
 
+# check_delivery_proof <fichier-de-lot> <preuve> — lot 9 : la dernière ronde inscrite autorise la
+# livraison (verdict adverse autre que blocked, aucun bloquant ni majeur) et son empreinte est à la
+# fois le `delta:` de la preuve déposée et l'empreinte du delta indexé courant
+# (delta-fingerprint.sh --staged, dans le dossier courant). Lecture seule.
+check_delivery_proof() {
+  local file="$1" proof="$2" last="" b M f pfp cur st=0
+  last="$(awk '/^## Rondes[ \t]*$/ { s = 1; next } /^## / { s = 0 } s && /^- (revue|blocage) / { l = $0 } END { print l }' "$file")"
+  if [[ ! "$last" =~ $ROUND_NEW_RE ]]; then
+    printf "LOT: REFUS %s — livraison : la dernière ronde inscrite n'est pas une ronde par gravité (aic.sh dev round --review=…)\n" "$file"; return 4
+  fi
+  b="${BASH_REMATCH[2]}"; M="${BASH_REMATCH[3]}"; f="${BASH_REMATCH[6]}"
+  if [[ "${BASH_REMATCH[5]}" == blocked || "$((b + M))" -ne 0 ]]; then
+    printf "LOT: REFUS %s — livraison : la dernière ronde (verdict %s, %s bloquant(s), %s majeur(s)) n'autorise pas la livraison\n" "$file" "${BASH_REMATCH[5]}" "$b" "$M"; return 4
+  fi
+  [[ -f "$proof" ]] || { printf 'LOT: REFUS %s — livraison : preuve « %s » introuvable\n' "$file" "$proof"; return 4; }
+  pfp="$(feature_frontmatter_scalar "$proof" delta 2>/dev/null)" || st=$?
+  [[ "$st" -eq 0 && -n "$pfp" ]] || { printf "LOT: REFUS %s — livraison : en-tête delta: illisible dans la preuve %s\n" "$file" "$proof"; return 4; }
+  cur="$(bash "$script_dir/delta-fingerprint.sh" --staged 2>/dev/null)" || cur=""
+  [[ "$cur" =~ $FP_RE ]] || { printf "LOT: REFUS %s — livraison : empreinte du delta indexé courant incalculable (delta-fingerprint.sh --staged)\n" "$file"; return 4; }
+  if [[ "$pfp" != "$f" || "$cur" != "$f" ]]; then
+    printf 'LOT: REFUS %s — livraison : empreintes différentes (ronde %s, preuve %s, delta indexé %s) : la preuve et le delta livré doivent être ceux de la ronde qui autorise la livraison\n' "$file" "$f" "$pfp" "$cur"; return 4
+  fi
+  printf 'LOT: livraison ok %s delta=%s\n' "$file" "$f"
+}
 cmd_check_lot() {
-  [[ $# -gt 0 ]] || die_usage "check-lot attend au moins un fichier"
-  local f rc=0
-  for f in "$@"; do
+  local f rc=0 arg proof="" nf=0
+  local -a files=()
+  for arg in "$@"; do
+    case "$arg" in
+      --proof=*) proof="${arg#--proof=}"; [[ -n "$proof" ]] || die_usage "--proof=<preuve> : chemin attendu" ;;
+      -*) die_usage "option « $arg » inconnue pour check-lot" ;;
+      *) files+=("$arg"); nf=$((nf + 1)) ;;
+    esac
+  done
+  [[ "$nf" -gt 0 ]] || die_usage "check-lot attend au moins un fichier"
+  [[ -z "$proof" || "$nf" -eq 1 ]] || die_usage "check-lot --proof attend un seul fichier de lot"
+  for f in "${files[@]}"; do
     if [[ ! -f "$f" ]]; then printf 'LOT: REFUS %s — fichier introuvable\n' "$f"; rc=4; continue; fi
-    if check_lot_file "$f"; then printf 'LOT: ok %s\n' "$f"; else rc=4; fi
+    if check_lot_file "$f"; then printf 'LOT: ok %s\n' "$f"; else rc=4; continue; fi
+    if [[ -n "$proof" ]]; then check_delivery_proof "$f" "$proof" || rc=4; fi
   done
   return "$rc"
 }
@@ -528,7 +599,8 @@ parse_plan() {
       for (i = 1; i <= n; i++) if (trim(c[i]) ~ /\t/) { print NR > (dir "/plan-tabs"); break }
       if (sec == "lots") {
         num = trim(c[1]); if (num ~ /^[0-9]+$/) num = sprintf("%02d", num + 0)
-        printf "%s\t%s\t%s\t%s\t%s\n", num, trim(c[2]), trim(c[3]), nums(c[4]), (n >= 5 ? trim(c[5]) : "") > (dir "/lots.tsv")
+        rv = (n >= 6 ? trim(c[6]) : ""); if (rv == "—" || rv == "-" || rv == "–") rv = ""
+        printf "%s\t%s\t%s\t%s\t%s\t%s\n", num, trim(c[2]), trim(c[3]), nums(c[4]), (n >= 5 ? trim(c[5]) : ""), rv > (dir "/lots.tsv")
       } else {
         printf "%s\t%s\n", trim(c[1]), nums(c[2]) > (dir "/cov.tsv")
       }
@@ -551,7 +623,7 @@ validate_plan() {
   fi
   # Forme des lignes, dépendances, cycles et losanges.
   LC_ALL=C awk -F'\t' -v scopere="$SCOPE_RE" -v featre="$FEATURE_RE" "$AWK_BADCHAR"'
-    { n++; num[n] = $1; scope[n] = $2; feat[n] = $3; deps[n] = $4; title[n] = $5; idx[$1] = n }
+    { n++; num[n] = $1; scope[n] = $2; feat[n] = $3; deps[n] = $4; title[n] = $5; revs[n] = $6; idx[$1] = n }
     END {
       if (n > 99) print "plan de " n " lots : au plus 99 (numéro de lot sur deux chiffres)"
       for (i = 1; i <= n; i++) {
@@ -561,6 +633,25 @@ validate_plan() {
         if (feat[i] !~ featre) print "lot " num[i] " : fiche « " feat[i] " » hors de la forme <scope>/<id>"
         if (title[i] == "" || title[i] ~ /["\\]/) print "lot " num[i] " : titre vide, ou contenant un guillemet double ou un antislash"
         if ((m = badchar(title[i])) != "") print "lot " num[i] " : titre refusé (" m ")"
+        # Colonne Revues (lot 9) : clé required_reviews du fichier de lot, liste [a, b].
+        if (revs[i] != "") {
+          r = revs[i]
+          if (r !~ /^\[.*\]$/) { print "lot " num[i] " : revues exigées (required_reviews) « " r " » : forme [adverse, …] attendue"; r = "" }
+          else {
+            r = substr(r, 2, length(r) - 2); gsub(/^[ \t]+|[ \t]+$/, "", r)
+            if (r == "") print "lot " num[i] " : revues exigées (required_reviews) vide : laisser la cellule vide ou — pour [adverse]"
+            else {
+              nr = split(r, rt, ","); adv = 0; delete rseen
+              for (j = 1; j <= nr; j++) {
+                t = rt[j]; gsub(/^[ \t]+|[ \t]+$/, "", t)
+                if (t !~ /^[a-z0-9-]+$/) { print "lot " num[i] " : revues exigées (required_reviews) : type « " t " » hors de la forme [a-z0-9-]+"; continue }
+                if (t in rseen) { print "lot " num[i] " : revues exigées (required_reviews) : type « " t " » répété"; continue }
+                rseen[t] = 1; if (t == "adverse") adv = 1
+              }
+              if (!adv) print "lot " num[i] " : revues exigées (required_reviews) : la revue « adverse » est exigée à chaque ronde (liste sans adverse)"
+            }
+          }
+        }
         m = split(deps[i], d, ",")
         for (j = 1; j <= m; j++) {
           if (!(d[j] in idx)) { print "lot " num[i] " : dépendance « " d[j] " » inconnue"; continue }
@@ -663,15 +754,23 @@ cmd_check_plan() {
 
 # write_batch <dossier-cible> <work> <id> <slug> <base_ref> — fichiers du chantier.
 write_batch() {
-  local target="$1" work="$2" id="$3" slug="$4" base_ref="$5" num scope feature deps title d
+  local target="$1" work="$2" id="$3" slug="$4" base_ref="$5" num scope feature deps title revs d t
   mkdir -p "$target" || return 1
   # Séparateur non blanc : avec une tabulation, read fusionnerait un champ vide (aucune dépendance).
-  while IFS=$'\037' read -r num scope feature deps title; do
+  while IFS=$'\037' read -r num scope feature deps title revs; do
     {
       printf -- '---\nid: %s-%s\nscope: %s\ntitle: "%s"\nstatus: planned\n' "$slug" "$num" "$scope" "$title"
       if [[ -n "$deps" ]]; then
         printf 'depends_on:\n'
         for d in ${deps//,/ }; do printf '  - %s-%s\n' "$slug" "$d"; done
+      fi
+      if [[ -n "$revs" ]]; then
+        printf 'required_reviews:\n'
+        revs="${revs#[}"; revs="${revs%]}"
+        while IFS= read -r t; do
+          t="${t#"${t%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"
+          [[ -z "$t" ]] || printf '  - %s\n' "$t"
+        done < <(printf '%s\n' "$revs" | tr ',' '\n')
       fi
       printf 'feature: %s\nrounds: 0\n---\n\n# %s\n\n' "$feature" "$title"
       printf 'Lot %s du chantier `%s`, fiche `%s`, périmètre `%s`, branche de lot `aic/%s-%s-%s`.\n\n' \
@@ -829,42 +928,94 @@ EOF
 # ── boucle de correction (lot 5 ; décisions 22, 25, 26 et 27 du cadrage) ─────────────
 # Option allumée seulement, la boucle remplace « une revue, au plus une ronde de correction »
 # (application-review.md) et la ronde unique de dev-annexe.md. Une ronde = correction, suite
-# complète rejouée, nouvelle revue ; aucun plafond. Après chaque revue (la revue initiale porte
-# le numéro 0), le coordinateur appelle `round` : la commande inscrit la revue dans la section
-# « ## Rondes » du fichier de lot, met `rounds` au numéro de la revue, et rend la sortie :
-#   deliver        revue favorable (go, go avec réserves) : livraison ordinaire, PR ordinaire ;
-#   continue       revue bloquante avec progrès : ronde suivante ;
-#   not-converged  le nombre de défauts ouverts ne baisse pas ROUND_STALL rondes de suite :
+# complète rejouée, nouvelles revues ; aucun plafond. Après chaque ronde (la ronde initiale porte
+# le numéro 0), le coordinateur appelle `round` avec une option --review par revue exigée
+# (clé required_reviews du fichier de lot, [adverse] par défaut) : type, empreinte du delta relu,
+# nombres de constats bloquants, majeurs et mineurs que donne le relecteur, jamais reclassés.
+# La commande inscrit une ligne dans la section « ## Rondes » du fichier de lot (sommes de la
+# ronde, verdict adverse, empreinte entière, détail par type), met `rounds` au numéro de la ronde
+# et rend la sortie (lot 9, livraison par gravité) :
+#   deliver        verdict adverse autre que blocked et aucun bloquant ni majeur dans toutes les
+#                  revues : livraison ordinaire, PR ordinaire ; les mineurs ouverts sont listés
+#                  dans « ## À vérifier avant fusion » (exigée et non vide dans ce cas) ;
+#   continue       sinon, avec une baisse des bloquants et majeurs : ronde suivante ;
+#   not-converged  la somme des bloquants et majeurs ne baisse pas ROUND_STALL rondes de suite :
 #                  lot non abouti, preuve « non abouti », PR en brouillon marquée « non abouti » ;
 #   blocked        situation de blocage (--blocked) : ni commit, ni push, ni PR.
-# La commande n'écrit que le fichier de lot ; elle ne commite, ne pousse et n'ouvre rien.
+# Refus sans rien écrire, code 2 : forme invalide, revue adverse absente ou répétée, type répété,
+# types différents de required_reviews, empreintes différentes dans la ronde, empreinte égale à
+# celle de la ronde précédente (aucune revue relancée sur un delta inchangé), ancien --open=,
+# livraison avec des mineurs ouverts sans « ## À vérifier avant fusion » remplie.
+# Une ligne de l'ancien format (« <M> défaut(s) ouvert(s) ») compte <M> bloquants et majeurs et
+# zéro mineur (lecture prudente). La commande n'écrit que le fichier de lot ; elle ne commite, ne
+# pousse et n'ouvre rien. Option éteinte : code 3, quels que soient les arguments.
 ROUND_STALL=2
-ROUND_RE='^- revue [0-9]+ : [0-9]+ défaut[(]s[)] ouvert[(]s[)], verdict '
+NUM_RE='^(0|[1-9][0-9]*)$'
+FP_RE='^sha256:[0-9a-f]{64}$'
+ROUND_OLD_RE='^- revue ([0-9]+) : ([0-9]+) défaut[(]s[)] ouvert[(]s[)], verdict (.+)$'
+ROUND_NEW_RE='^- revue ([0-9]+) : ([0-9]+) bloquant[(]s[)], ([0-9]+) majeur[(]s[)], ([0-9]+) mineur[(]s[)], verdict (go|go avec réserves|blocked), delta ([^ ,]+), détail (.+)$'
+ROUND_REVIEW_RE='^([^,]+),([^,]+),([^,]+),([^,]+),([^,]+)$'
+ROUND_NEW_FORM='--verdict=<verdict de la revue adverse> --review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>, une option --review par revue de la ronde'
+# round_refuse <fichier> <motif> — refus du contrat de ronde : code 2, rien n'est écrit.
+round_refuse() { printf "ROUND: REFUS — %s : %s ; rien n'est écrit\n" "$1" "$2"; return 2; }
+# round_detail_ok <détail> <B> <M> <m> — vrai si le détail « type=b/M/m ; … » est bien formé
+# (types distincts, adverse présent, nombres canoniques) et si ses sommes valent B, M et m.
+round_detail_ok() {
+  local d="$1" part t v b M m sb=0 sM=0 sm=0 seen=" " adv=0
+  while IFS= read -r part; do
+    [[ "$part" =~ ^([a-z0-9-]+)=([0-9]+)/([0-9]+)/([0-9]+)$ ]] || return 1
+    t="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"; M="${BASH_REMATCH[3]}"; m="${BASH_REMATCH[4]}"
+    for v in "$b" "$M" "$m"; do [[ "$v" =~ $NUM_RE ]] || return 1; done
+    [[ "$seen" != *" $t "* ]] || return 1
+    seen="$seen$t "; [[ "$t" != adverse ]] || adv=1
+    sb=$((sb + b)); sM=$((sM + M)); sm=$((sm + m))
+  done < <(printf '%s\n' "$d" | awk '{ n = split($0, p, / ; /); for (i = 1; i <= n; i++) print p[i] }')
+  [[ "$adv" -eq 1 && "$sb" == "$2" && "$sM" == "$3" && "$sm" == "$4" ]]
+}
 cmd_round() {
-  local file="" open="" verdict="" blocked="" arg st rounds rounds_new counts k i stall decision rec backup newf set_verdict=0 win
-  local -a c=()
+  local file="" verdict="" blocked="" arg st rounds rounds_new k i stall decision rec backup newf set_verdict=0 win
+  local open_seen=0 nrev=0 nadv=0 r t f b M m fp="" sumB=0 sumM=0 summ=0 detail="" lastfp="" lastnum="" line
+  local seen=" " req=" " req_list="" have=" "
+  local -a c=() reviews=()
+  # Option éteinte : la règle ordinaire s'applique, avant toute lecture des arguments.
+  if ! dev_unattended_on; then
+    printf "aic.sh dev round : option de chantier autonome %s ; la règle ordinaire s'applique (une revue, au plus une ronde de correction).\n" "$(_dev_unattended_label)" >&2
+    return 3
+  fi
   for arg in "$@"; do
     case "$arg" in
-      --open=*) open="${arg#--open=}" ;;
+      --open=*) open_seen=1 ;;
       --verdict=*) verdict="${arg#--verdict=}"; set_verdict=1 ;;
+      --review=*) reviews+=("${arg#--review=}"); nrev=$((nrev + 1)) ;;
       --blocked=*) blocked="${arg#--blocked=}" ;;
       -*) die_usage "option « $arg » inconnue pour round" ;;
       *) [[ -z "$file" ]] || die_usage "round attend un seul fichier de lot"; file="$arg" ;;
     esac
   done
+  [[ "$open_seen" -eq 0 ]] || die_usage "--open=<n> n'est plus accepté (lot 9, livraison par gravité) : $ROUND_NEW_FORM ; ou --blocked=<raison>"
   [[ -n "$file" ]] || die_usage "round attend un fichier de lot"
   if [[ -n "$blocked" ]]; then
-    [[ "$set_verdict" -eq 0 && -z "$open" ]] || die_usage "--blocked exclut --verdict et --open"
+    [[ "$set_verdict" -eq 0 && "$nrev" -eq 0 ]] || die_usage "--blocked exclut --verdict et --review"
     [[ "$blocked" != *$'\n'* ]] || die_usage "--blocked : raison sur une seule ligne"
   else
     case "$verdict" in go|"go avec réserves"|blocked) ;; *) die_usage "--verdict=go, « go avec réserves » ou blocked attendu (ou --blocked=<raison>)" ;; esac
-    # Décimal canonique : bash lirait `010` en base huit dans les comparaisons.
-    [[ "$open" =~ ^(0|[1-9][0-9]*)$ ]] || die_usage "--open=<nombre de défauts ouverts> attendu, en décimal sans zéro en tête"
-    [[ "$verdict" != blocked || "$open" -gt 0 ]] || die_usage "--verdict=blocked avec --open=0 : une revue bloquante a au moins un défaut ouvert"
-  fi
-  if ! dev_unattended_on; then
-    printf "aic.sh dev round : option de chantier autonome %s ; la règle ordinaire s'applique (une revue, au plus une ronde de correction).\n" "$(_dev_unattended_label)" >&2
-    return 3
+    [[ "$nrev" -gt 0 ]] || die_usage "au moins --review=adverse,<empreinte>,<bloquants>,<majeurs>,<mineurs> attendu : $ROUND_NEW_FORM"
+    for r in "${reviews[@]}"; do
+      [[ "$r" =~ $ROUND_REVIEW_RE ]] || die_usage "--review=« $r » : forme <type>,<empreinte>,<bloquants>,<majeurs>,<mineurs> attendue"
+      t="${BASH_REMATCH[1]}"; f="${BASH_REMATCH[2]}"; b="${BASH_REMATCH[3]}"; M="${BASH_REMATCH[4]}"; m="${BASH_REMATCH[5]}"
+      [[ "$t" =~ $REVIEW_TYPE_RE ]] || die_usage "--review : type « $t » hors de la forme [a-z0-9-]+"
+      [[ "$f" =~ $FP_RE ]] || die_usage "--review=$t : empreinte « $f » : sortie de delta-fingerprint.sh attendue (sha256: et 64 caractères hexadécimaux)"
+      # Décimal canonique : bash lirait `010` en base huit dans les comparaisons.
+      for i in "$b" "$M" "$m"; do
+        [[ "$i" =~ $NUM_RE ]] || die_usage "--review=$t : nombre « $i » hors du décimal canonique (sans zéro en tête)"
+      done
+      [[ "$seen" != *" $t "* ]] || die_usage "--review : revue « $t » répétée dans la ronde (une option par revue)"
+      seen="$seen$t "; [[ "$t" != adverse ]] || nadv=$((nadv + 1))
+      if [[ -z "$fp" ]]; then fp="$f"
+      elif [[ "$f" != "$fp" ]]; then die_usage "--review : empreintes différentes dans la ronde ($fp, $f) : toutes les revues d'une ronde portent sur le même delta"
+      fi
+    done
+    [[ "$nadv" -eq 1 ]] || die_usage "--review=adverse,… attendu exactement une fois (verdict porté par --verdict)"
   fi
   [[ -f "$file" ]] || { printf 'ROUND: REFUS — %s : fichier introuvable\n' "$file"; return 4; }
   if ! check_lot_file "$file" > "${TMPDIR:-/tmp}/aic-round.$$" 2>&1; then
@@ -875,22 +1026,34 @@ cmd_round() {
   st="$(feature_frontmatter_scalar "$file" status)"
   [[ "$st" == running ]] || { printf 'ROUND: REFUS — %s : état « %s », une ronde ne concerne qu%sun lot running\n' "$file" "$st" "'"; return 4; }
   rounds="$(feature_frontmatter_scalar "$file" rounds)"
-  # Historique : une ligne par revue dans « ## Rondes », numérotées 0, 1, 2… sans trou.
-  counts="$(awk -v re="$ROUND_RE" '
-    /^## Rondes[ \t]*$/ { s = 1; next }
-    /^## / { s = 0 }
-    s && /^- blocage / { print "B B"; next }
-    s && $0 ~ re { n = $0; sub(/^- revue /, "", n); num = n; sub(/ .*/, "", num); sub(/^[0-9]+ : /, "", n); sub(/ .*/, "", n); print num " " n }' "$file")"
+  # Historique : une ligne par ronde dans « ## Rondes », numérotées 0, 1, 2… sans trou ; seules
+  # les sommes des bloquants et majeurs servent au calcul de non-convergence.
   k=0 win=0
-  while read -r i st; do
-    [[ -n "$i" ]] || continue
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
     # Un blocage interrompt la boucle : après une relance, la stagnation ne compte que les revues
     # qui le suivent (lot 6).
-    if [[ "$i" == B ]]; then win="$k"; continue; fi
+    if [[ "$line" == "- blocage "* ]]; then win="$k"; continue; fi
+    if [[ "$line" =~ $ROUND_NEW_RE ]]; then
+      i="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"; M="${BASH_REMATCH[3]}"; m="${BASH_REMATCH[4]}"; f="${BASH_REMATCH[6]}"; r="${BASH_REMATCH[7]}"
+      for t in "$b" "$M" "$m"; do
+        [[ "$t" =~ $NUM_RE ]] || { printf 'ROUND: REFUS — %s : revue %s, nombre « %s » hors du décimal canonique\n' "$file" "$i" "$t"; return 4; }
+      done
+      if [[ ! "$f" =~ $FP_RE ]] || ! round_detail_ok "$r" "$b" "$M" "$m"; then
+        printf 'ROUND: REFUS — %s : historique des rondes incohérent (revue %s : empreinte ou détail par type illisible, ou détail différent des sommes)\n' "$file" "$i"; return 4
+      fi
+      st=$((b + M)); lastfp="$f"; lastnum="$i"
+    elif [[ "$line" =~ $ROUND_OLD_RE ]]; then
+      # Ancien format : le total compte comme bloquants et majeurs (lecture prudente).
+      i="${BASH_REMATCH[1]}"; st="${BASH_REMATCH[2]}"
+      [[ "$st" =~ $NUM_RE ]] || { printf 'ROUND: REFUS — %s : revue %s, nombre de défauts « %s » hors du décimal canonique\n' "$file" "$i" "$st"; return 4; }
+      lastfp=""; lastnum="$i"
+    else
+      printf 'ROUND: REFUS — %s : historique des rondes incohérent (ligne illisible : %s)\n' "$file" "$line"; return 4
+    fi
     [[ "$i" == "$k" ]] || { printf 'ROUND: REFUS — %s : historique des rondes incohérent (revue %s attendue, %s lue)\n' "$file" "$k" "$i"; return 4; }
-    [[ "$st" =~ ^(0|[1-9][0-9]*)$ ]] || { printf 'ROUND: REFUS — %s : revue %s, nombre de défauts « %s » hors du décimal canonique\n' "$file" "$i" "$st"; return 4; }
     c+=("$st"); k=$((k + 1))
-  done <<< "$counts"
+  done < <(awk '/^## Rondes[ \t]*$/ { s = 1; next } /^## / { s = 0 } s && /^- (revue|blocage) / { print }' "$file")
   if [[ "$k" -eq 0 && "$rounds" != 0 ]] || [[ "$k" -gt 0 && "$rounds" != "$((k - 1))" ]]; then
     printf 'ROUND: REFUS — %s : rounds vaut %s, incohérent avec les %s revue(s) inscrite(s)\n' "$file" "$rounds" "$k"; return 4
   fi
@@ -898,10 +1061,36 @@ cmd_round() {
     decision=blocked; rec="- blocage après la revue $((k - 1)) : $blocked"; [[ "$k" -gt 0 ]] || rec="- blocage avant la revue initiale : $blocked"
     rounds_new=""
   else
-    c+=("$open"); rec="- revue $k : $open défaut(s) ouvert(s), verdict $verdict"; rounds_new="$k"
-    if [[ "$verdict" != blocked ]]; then decision=deliver
+    # Revues exigées : exactement les types de required_reviews ; détail dans leur ordre.
+    req_list="$(lot_required_reviews "$file")" || { printf 'ROUND: REFUS — %s : required_reviews illisible\n' "$file"; return 4; }
+    while IFS= read -r t; do [[ -n "$t" ]] && req="$req$t "; done <<< "$req_list"
+    for r in "${reviews[@]}"; do
+      t="${r%%,*}"
+      [[ "$req" == *" $t "* ]] || { round_refuse "$file" "revue « $t » non exigée par required_reviews (exigées :$req) : la ronde porte exactement les revues exigées"; return; }
+    done
+    while IFS= read -r t; do
+      [[ -n "$t" ]] || continue
+      [[ "$seen" == *" $t "* ]] || { round_refuse "$file" "revue « $t » exigée par required_reviews absente de la ronde (exigées :$req)"; return; }
+      for r in "${reviews[@]}"; do
+        [[ "${r%%,*}" == "$t" ]] || continue
+        IFS=, read -r t f b M m <<< "$r"
+        sumB=$((sumB + b)); sumM=$((sumM + M)); summ=$((summ + m))
+        detail="$detail${detail:+ ; }$t=$b/$M/$m"
+      done
+    done <<< "$req_list"
+    if [[ -n "$lastfp" && "$fp" == "$lastfp" ]]; then
+      round_refuse "$file" "empreinte $fp identique à celle de la revue $lastnum : aucune revue relancée sur un delta inchangé"; return
+    fi
+    c+=("$((sumB + sumM))")
+    rec="- revue $k : $sumB bloquant(s), $sumM majeur(s), $summ mineur(s), verdict $verdict, delta $fp, détail $detail"; rounds_new="$k"
+    if [[ "$verdict" != blocked && "$((sumB + sumM))" -eq 0 ]]; then
+      decision=deliver
+      # Mineurs ouverts : listés dans « ## À vérifier avant fusion », qui doit exister et ne pas être vide.
+      if [[ "$summ" -gt 0 ]] && ! awk '/^## À vérifier avant fusion[ \t]*$/ { s = 1; next } /^## / { s = 0 } s && /[^ \t]/ { ok = 1 } END { exit !ok }' "$file"; then
+        round_refuse "$file" "$summ mineur(s) ouvert(s) : les lister dans la section « ## À vérifier avant fusion » du fichier de lot (absente ou vide) avant la livraison"; return
+      fi
     else
-      # Non abouti : pas de baisse sur chacune des ROUND_STALL dernières rondes.
+      # Non abouti : pas de baisse des bloquants et majeurs sur chacune des ROUND_STALL dernières rondes.
       stall=0
       for ((i = k; i >= 1 && i > k - ROUND_STALL && i - 1 >= win; i--)); do
         [[ "${c[i]}" -ge "${c[i - 1]}" ]] && stall=$((stall + 1))
@@ -938,9 +1127,11 @@ cmd_round() {
   if ! check_lot_file "$file" >/dev/null 2>&1; then round_restore "le fichier écrit ne serait plus conforme"; return; fi
   rm -f "$backup" "$newf"
   case "$decision" in
-    deliver) printf 'ROUND: deliver rounds=%s\nRevue favorable : livraison ordinaire du lot (preuve go, PR ordinaire).\n' "$rounds_new" ;;
-    continue) printf 'ROUND: continue rounds=%s next=%s\nRonde %s : corriger, rejouer la suite complète, nouvelle revue, puis aic.sh dev round.\n' "$rounds_new" "$((k + 1))" "$((k + 1))" ;;
-    not-converged) printf 'ROUND: not-converged rounds=%s\nAucune baisse des défauts ouverts %s rondes de suite : lot non abouti. Déposer une preuve au verdict « non abouti », puis ouvrir seulement une PR en brouillon marquée « non abouti » (AIC_PR_DRAFT=1) ; aucune PR ordinaire.\n' "$rounds_new" "$ROUND_STALL" ;;
+    deliver)
+      printf 'ROUND: deliver rounds=%s\nAucun constat bloquant ni majeur dans les revues exigées : livraison ordinaire du lot (preuve de cette ronde, delta %s, PR ordinaire).\n' "$rounds_new" "$fp"
+      [[ "$summ" -eq 0 ]] || printf 'Mineurs ouverts : %s, listés dans « ## À vérifier avant fusion » ; les reprendre dans la description de la PR.\n' "$summ" ;;
+    continue) printf 'ROUND: continue rounds=%s next=%s\nRonde %s : corriger, rejouer la suite complète, nouvelles revues sur le nouveau delta, puis aic.sh dev round.\n' "$rounds_new" "$((k + 1))" "$((k + 1))" ;;
+    not-converged) printf 'ROUND: not-converged rounds=%s\nAucune baisse des constats bloquants et majeurs %s rondes de suite : lot non abouti. Déposer une preuve au verdict « non abouti », puis ouvrir seulement une PR en brouillon marquée « non abouti » (AIC_PR_DRAFT=1) ; aucune PR ordinaire.\n' "$rounds_new" "$ROUND_STALL" ;;
     blocked) printf 'ROUND: blocked rounds=%s\nBlocage : lot arrêté sans commit, sans push et sans PR (%s).\n' "$rounds" "$blocked" ;;
   esac
   return 0

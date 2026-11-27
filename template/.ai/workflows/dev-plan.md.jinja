@@ -111,7 +111,10 @@ Seulement quand `AI_CONTEXT_DEV_UNATTENDED=1` est posée et qu'un chantier est l
    fiche, lues sur la branche d'intégration ; une section sans puce compte chacun de ses paragraphes.
 2. Écrire le plan hors du dépôt, en Markdown, avec deux tableaux :
    - `## Lots` : `| Lot | Périmètre | Fiche | Dépend de | Titre |`, numéros `01`, `02`… dans
-     l'ordre de création, dépendances par numéro (`—` si aucune) ;
+     l'ordre de création, dépendances par numéro (`—` si aucune) ; colonne facultative `Revues`
+     quand la fiche ou le cahier du chantier exige une autre revue que l'adverse à chaque ronde :
+     `[adverse, completude]`, écrite dans la clé `required_reviews` du fichier de lot (vide ou
+     `—` : adverse seule) ;
    - `## Couverture` : `| Élément | Lots |`, chaque élément couvert par un lot de sa fiche.
    Au moins un lot par périmètre annoncé par chaque fiche : `scope`, plus la liste
    `secondary_scopes` du frontmatter. Deux dépendances d'un lot doivent être sur une même lignée :
