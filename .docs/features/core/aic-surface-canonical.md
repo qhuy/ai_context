@@ -20,6 +20,7 @@ touches:
   - template/.claude/skills/aic-*/**
   - template/.agents/skills/aic-*/**
   - tests/unit/test-surface-manifest.sh
+  - tests/unit/test-aic-tmp.sh
 touches_shared:
   - CHANGELOG.md
   - docs/upgrading.md
@@ -111,6 +112,7 @@ P0/P1 de la roadmap.
 - Les anciens noms ne sont conserves que comme references historiques ou table de
   migration explicite, pas comme surface active.
 - La route stable `aic.sh dev` oriente selon les préconditions générales du dépôt. Elle affiche la santé du cockpit, mais réserve le refus d'un contrat, d'une grille ou d'un plafond invalides au chemin de débat `risky` réellement choisi ; les parcours standard et adverse restent proposables.
+- **Temporaires d'`aic.sh` — réutiliser, étendre ou créer** (2026-11-27, `.ai/rules/utility-reuse.md`). Capacité : créer un fichier temporaire au nom portable et l'inscrire au nettoyage de sortie. Recherches : `features-search.sh` (« temporaire mktemp nettoyage trap ») ne renvoie que `workflow/aic-release` ; `docs-search.sh --stage features --term _aic_mktemp_file` (état `partial`, une seule occurrence, dans cette même fiche) ; recherche ciblée dans la racine `aic-shell` (`.ai/scripts`) sur les fonctions `*tmp*`/`*cleanup*` : seulement des nettoyages propres à chaque script (`pr-report.sh:82`, `review-delta.sh:64`, `check-feature-freshness.sh:46`…), aucune fonction partagée dans `_lib.sh` ou `_vcs.sh`. Candidats examinés : `new_tmp` (`aic-release.sh`, outil source-only, non distribué), le nettoyage en arrière-plan de `check-baseline-regression.sh:180-219`. Choix : **étendre** la fonction existante `_aic_mktemp_file`, privée à `aic.sh`, au lieu d'en créer une : elle range désormais le chemin dans une variable du shell principal (`printf -v`) au lieu de l'écrire sur la sortie, et construit elle-même le gabarit `ai-context-<nom>.XXXXXX`. Pas de fiche de capacité : c'est un utilitaire historique privé, documenté ici comme **dette** au sens de la règle (deux implémentations privées voisines, `_aic_mktemp_file` et `new_tmp` ; une extraction commune dans `_lib.sh`, distribuée, serait un chantier `core` dédié avec sa fiche de capacité). Pas de piège `INT`/`TERM` ajouté : bash 3.2 joue déjà le piège `EXIT` sur `TERM` et `HUP` (vérifié le 2026-11-27). Le piège `EXIT` local de `run_dev_launch` (`trap 'rm -rf "$base_tree"' EXIT`) reste inchangé : la fonction s'exécute dans son propre sous-shell, il ne remplace donc pas le nettoyage du script principal.
 
 ## Comportement attendu
 
@@ -154,6 +156,7 @@ utilisateur.
 - `bash .ai/scripts/check-feature-docs.sh core/aic-surface-canonical`
 - `bash tests/smoke-test.sh`
 - `bash tests/unit/test-debate-config.sh` (cockpit absent, incompatible, grille absente et plafond illisible sans blocage de l'orientation)
+- `bash tests/unit/test-aic-tmp.sh` (temporaires d'`aic.sh` : aucun gabarit mktemp avec suffixe après les X ; deux passages de `repair-copier-metadata`, `status` et `template-diff` avec un Copier bouchon sans reste `ai-context-*` hors des rendus gardés exprès ; un reste au nom littéral d'un ancien passage ne bloque plus ; une sortie en erreur est nettoyée)
 - `bash .ai/scripts/check-ai-references.sh`
 - `bash .ai/scripts/check-feature-coverage.sh`
 - `bash .ai/scripts/measure-context-size.sh`
@@ -172,6 +175,8 @@ utilisateur.
 Aucune dependance frontmatter.
 
 ## Historique / décisions
+
+- 2026-11-27 (`fix:`, temporaires d'`aic.sh`) : même défaut que celui corrigé dans `aic-release.sh`. Trois gabarits (`ai-context-copier-answers.XXXXXX.yml`, `ai-context-template-data.XXXXXX.yml`, `ai-context-template-copy.XXXXXX.log`) avaient un suffixe après leurs X : mktemp BSD crée alors un fichier au nom littéral, et un reste de ce fichier faisait échouer le passage suivant sur « File exists » (code 1, après une seconde erreur sur un chemin vide). Par ailleurs, `_aic_mktemp_file` était appelée dans `$(…)` : son inscription au tableau de nettoyage se faisait dans un sous-shell, et le piège de sortie trouvait un tableau vide. Reproduit avant correction : sortie fermée, le fichier restait ; reste littéral présent, `repair-copier-metadata` échouait. Correction : `_aic_mktemp_file <variable> <nom>` et `build_feature_index_tmp <variable>` rangent le chemin dans une variable du shell principal ; les gabarits finissent par leurs X. Les routes, options, sorties et codes retour sont inchangés. Miroir `template/.ai/scripts/aic.sh.jinja` identique. Test ajouté : `tests/unit/test-aic-tmp.sh`, qui échoue sur l'ancienne version.
 
 - 2026-11-17 : manifeste de surface (`tests/unit/test-surface-manifest.sh`) : trois clés `context.*` ajoutées (`session_warn_tokens`, `reminder_session_dedup`, `reminder_full_every`) ; ajout compatible, bump MINOR à trancher à la livraison.
 - 2026-10-15 (release v1.14.0) : section MIGRATION `v1.13.0 → v1.14.0` (documentation seule sans transition, aucune action requise) ; PROJECT_STATE passe à v1.14.0. Surface publique : une clé de configuration lue en plus, `progress.auto_transitions.docs_count_as_edit` (additif, MINOR).

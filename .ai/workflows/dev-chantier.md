@@ -27,7 +27,7 @@ Il remplace, option active, la liste fermée de l'annexe (« Cas D ») et chaque
 | Besoin dans un autre périmètre, dont le lot peut se passer | Signalement | Livre sans écrire dans l'autre périmètre, note le besoin dans le fichier de lot |
 | Besoin indispensable dans un autre périmètre annoncé par la fiche | Lot complémentaire | Lot arrêté sans rien pousser, lot complémentaire ajouté, une seule relance |
 | Besoin indispensable dans un périmètre non annoncé, ou second échec après relance | Blocage | Lot arrêté, rien n'est poussé |
-| Deux rondes de suite sans baisse des défauts ouverts | Non abouti | PR en brouillon avec une preuve « non abouti » |
+| Deux rondes de suite sans baisse des constats bloquants et majeurs | Non abouti | PR en brouillon avec une preuve « non abouti » |
 | Tests impossibles à lancer ou non concluants | Blocage | Lot arrêté, rien n'est poussé |
 | Secret possible, ou code trop volumineux pour être relu | Blocage | Lot arrêté, rien n'est poussé |
 | Débat sans accord, sur un choix ou des défauts | Choix ou correction | Hors de l'outil, puis nouveau débat ; une ronde consommée |
@@ -82,13 +82,15 @@ Après la fin du chantier, le compte rendu donne à l'opérateur, pour un lot `b
 
 ## Débat
 
-- **Sans accord** (issue autre que `consensus_auto` qui n'est pas un échec technique, renvoi du juge épuisé, verdict contradictoire) : inscrire la ronde par `bash .ai/scripts/aic.sh dev round <fichier-de-lot> --verdict=blocked --open=<défauts ouverts>`, puis trancher (décision en six lignes) ou corriger hors de l'outil, et ouvrir un nouveau débat par `bin/ai-debate new`. Sa question cite l'ancien : identifiant, chemin, issue, et la décision prise ou la correction faite. La création d'un débat ne lit aucune autre discussion : un débat resté sans accord peut être cité quel que soit son état.
+- **Sans accord** (issue autre que `consensus_auto` qui n'est pas un échec technique, renvoi du juge épuisé, verdict contradictoire) : inscrire la ronde par `bash .ai/scripts/aic.sh dev round <fichier-de-lot> --verdict=blocked --review=adverse,<empreinte>,<bloquants>,<majeurs>,<mineurs>` (le débat tient lieu de revue adverse, gravités données par ses relecteurs ; une option `--review` de plus par autre revue exigée), puis trancher (décision en six lignes) ou corriger hors de l'outil, et ouvrir un nouveau débat par `bin/ai-debate new`. Sa question cite l'ancien : identifiant, chemin, issue, et la décision prise ou la correction faite. La création d'un débat ne lit aucune autre discussion : un débat resté sans accord peut être cité quel que soit son état.
 - **Jamais de réponse à la place d'un humain** : pas de `ai-debate arbitrate`, qui inscrit un arbitrage humain. La « Ronde de preuve » de l'annexe et l'arbitrage de sa « Reprise » sont remplacés par ce nouveau débat.
 - **Échec technique** (création refusée, `add-context` refusé, `error`, `pending_rebase`, plafond illisible) : `aic.sh dev round <fichier-de-lot> --blocked=<raison>` ; blocage, aucune réponse dans l'outil.
 
 ## Boucle de correction
 
 Elle suit `dev-annexe.md`, « Ronde de correction », paragraphe de l'option : sans plafond, décision par `aic.sh dev round`. Après un blocage puis une relance, la stagnation ne compte que les revues qui suivent le blocage.
+
+**Livraison par gravité.** Un lot est livré dès qu'une même ronde, sur le même delta (même empreinte), rend une revue adverse dont le verdict n'est pas `blocked` et, dans toutes les revues exigées, aucun constat `blocker` ni `major`. Les revues exigées sont la clé `required_reviews` du fichier de lot (`[adverse]` si elle est absente) ; `aic.sh dev plan` la pose à partir de la colonne « Revues » du plan quand la fiche ou le cahier du chantier exige une autre revue, par exemple une revue de complétude. La gravité est celle que donne le relecteur, jamais reclassée par l'agent. Les constats `minor` encore ouverts sont listés dans `## À vérifier avant fusion` du fichier de lot et dans la description de la PR ; les `note` ne sont ni comptées ni listées. Aucune revue n'est relancée sur un delta inchangé pour obtenir un autre verdict : `aic.sh dev round` refuse une ronde dont l'empreinte égale celle de la précédente. La preuve déposée est la revue réelle de la ronde livrée, verdict non réécrit, et son `delta:` est l'empreinte de cette ronde : avant le commit, `bash .ai/scripts/aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>`, lancé depuis le dossier de travail du lot, vérifie que la dernière ronde autorise la livraison et que cette ronde, la preuve et le delta indexé portent la même empreinte (code 4 sinon) ; `check-review-evidence.sh --require-delta` lie ensuite la preuve au delta livré.
 
 ## Fin d'un lot
 
@@ -114,14 +116,14 @@ Le compte rendu de chantier lit ces sections `##`, écrites en phrases pour l'op
 | `## Fait` | Ce que le lot a fait | `delivered` |
 | `## Vérifié`, `## Non vérifié` | Ce qui a été vérifié, ce qui ne l'a pas été | `delivered`, `not-converged` |
 | `## Décisions` | Les décisions prises sans humain, six lignes chacune | `outcome: decisions-to-validate` |
-| `## À vérifier avant fusion` | Réserves « À vérifier avant merge », fiches co-propriétaires « à confirmer », case cochée du registre des risques | Si l'une existe |
+| `## À vérifier avant fusion` | Réserves « À vérifier avant merge », constats mineurs encore ouverts à la livraison, fiches co-propriétaires « à confirmer », case cochée du registre des risques | Si l'une existe ; exigée et remplie avant une livraison qui garde des mineurs |
 | `## Après la fusion` | Ce que l'opérateur fait après la fusion, dont une migration écrite et non exécutée | Si l'une existe |
 | `## Signalements` | Besoin dans un autre périmètre, dont le lot s'est passé | Si l'un existe |
 | `## Besoin` | Le besoin auquel répond un lot complémentaire | Lot avec `requested_by` |
 | `## Raison`, `## Conservé`, `## Pour relancer` | Pourquoi le lot n'est pas livré, ce qui est gardé, comment le relancer | `not-converged`, `blocked`, `not-started` |
 | `## Fiche à compléter` | La section de la fiche à compléter sur la branche d'intégration et ce qu'il faut y écrire, quand c'est ce qui lève le blocage | Si c'est le cas, lot non livré |
 
-`## Rondes` est écrite par `aic.sh dev round` ; elle reste dans le fichier de lot. `## À vérifier avant fusion` et `## Après la fusion` donnent le geste exact (lien, commande entre accents graves) : le compte rendu les reprend tels quels.
+`## Rondes` est écrite par `aic.sh dev round`, une ligne par ronde : sommes des bloquants, majeurs et mineurs de toutes ses revues, verdict adverse, empreinte entière du delta et détail par type de revue (contrat « Fichier de lot » de la fiche) ; elle reste dans le fichier de lot. `## À vérifier avant fusion` et `## Après la fusion` donnent le geste exact (lien, commande entre accents graves) : le compte rendu les reprend tels quels.
 
 ## Fin du chantier
 

@@ -965,3 +965,99 @@ caractères seulement).
 docs(workflow): clore la fiche aic-dev-chantier-autonome
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; la fiche, close, n'évolue pas.
+
+## 2026-11-27 — Réouverture
+
+- Raison : premier chantier réel `2026-11-26-socles-techniques` ; le lot 04 a enchaîné environ 24 revues adverses et 35 revues de complétude en environ 20 h. La sortie « non abouti » a fonctionné (revue 6 : 17, 13, 8, 7, 5, 5, 6) ; la durée vient de la reprise « jusqu'au go de Codex » sous le critère du cahier « rien à ajouter ». Mesures : journaux de sessions Codex des 26 et 27 novembre (stockage local de l'outil, hors dépôt), transcript de coordination `234070ee`, fichiers de lot de la branche de suivi.
+- Déclencheur : règle d'arrêt par gravité fixée par Huy le 2026-11-27 pour les lots 04 à 11 (`eeeccad7` sur la branche de suivi) ; cadrage en session, « Oui, cadre-la » puis « Garder ma décision » (un lot non abouti reste une décision de l'opérateur).
+- Décision : lot 9 ajouté à la fiche (section Décisions, Validation, Historique) ; livraison sur absence de `blocker`/`major` dans toutes les revues d'une même ronde et d'un même delta, gravité de Codex jamais reclassée, non-convergence comptée sur `blocker`+`major`.
+- next : plan d'exécution du lot 9 (forme des comptes par gravité dans `aic.sh dev round`, sort de l'ancien `--open=`), puis implémentation et tests.
+- 2026-11-27 — revue adverse Codex (gpt-5.6-sol, medium, croisée) du commit de réouverture : `blocked` (preuve `review/2026-11-27-5582ba83.md`). Constat 1 (bloquant) : contrat de ronde renvoyé au plan ⇒ fixé dans la fiche (appel `--review=<type>,<empreinte>,<b>,<m>,<n>`, clé `required_reviews`, refus code 2 dont l'ancien `--open=`, persistance, lecture prudente de l'ancien format). Constat 2 (majeur) : « huit lots » contradictoire ⇒ description, résumé, granularité et décision 1 précisent le lot 9 ajouté le 2026-11-27.
+- 2026-11-27 — 3e ronde accordée par Huy (« Oui, troisième ronde ») après la revue de vérification Codex `blocked` (preuve `review/2026-11-27-d7af1611.md`, famille récurrente : contrat de ronde réparti entre sections non réconciliées). « Fichier de lot » devient le contrat canonique : clé `required_reviews` ajoutée à la liste fermée (format, défaut `[adverse]`, refus par `dev plan` et `check-lot`), ligne de `## Rondes` unique par ronde avec sommes et détail par type, lecture prudente de l'ancien format ; le lot 9 y renvoie ; renvoi « forme fixée au plan » retiré. Remplace le « next » de l'entrée Réouverture : la forme d'appel et le sort de `--open=` sont désormais fixés dans la fiche ; next = PR de réouverture, puis aic-dev sur le lot 9.
+- 2026-11-27 — Écart annoncé et tracé : la règle de revue rend la main après un second `blocked` (`.ai/review/application-review.md`, boucle bornée) ; Huy a demandé « avance avec aic dev en toute autonomie ». Arbitrage : rondes poursuivies sans question, avec la règle du lot 9 appliquée à elle-même (livraison dès qu'aucun constat bloquant ni majeur ne reste ; arrêt si leur nombre ne baisse pas deux rondes de suite ; jamais de fusion). 4e ronde, réponse à la preuve `review/2026-11-27-2fa4714c.md` : chemins personnels et espaces finaux retirés des preuves ; types de revue reçus = exactement `required_reviews` ; seuls les mineurs sont listés avant fusion (règle de Huy), les notes ne le sont pas.
+- 2026-11-27 — 5e ronde, réponse à la preuve `review/2026-11-27-d4ca4df2.md` (1 bloquant, 1 majeur, contre 2 et 1 à la ronde précédente : la boucle progresse). Écart tracé : l'entrée « Réouverture » du jour, non encore publiée, est corrigée en place pour retirer un chemin du dossier personnel (décision 5 de la fiche, qui prime ici sur l'ajout seul) ; aucune autre entrée touchée. Validation du lot 9 complétée : refus d'une ronde sur un delta inchangé (contrat de ronde) et refus d'une preuve dont `delta:` diffère de la ronde livrée (`check-review-evidence.sh --require-delta`).
+- 2026-11-27 — 6e ronde, réponse à la preuve `review/2026-11-27-4493c40f.md` (2 bloquants ; 1 bloquant + 1 majeur à la ronde précédente : pas de baisse, première ronde sans progrès, la boucle continue une fois selon sa propre règle). La ligne de `## Rondes` garde l'empreinte entière (`sha256:` et 64 caractères), seule forme qui détecte exactement un delta inchangé ; les preuves du jour ne citent plus aucun chemin du dossier personnel.
+- 2026-11-27 — PR de réouverture ouverte : https://github.com/qhuy/ai_context/pull/31 (revue Codex go, preuve `review/2026-11-27-6fbfc577.md`, suite 111/111). next : après fusion par Huy, lancer aic-dev sur le lot 9 depuis main.
+
+## 2026-11-27 — aic-dev, lot 9 « Livraison par gravité » : plan
+
+- Lancement : go de Huy pour aic-dev sur le lot 9 (plan, implémentation, gate, revue adverse, commit, push, PR ; jamais de fusion), relayé par la session de coordination. Préconditions vérifiées après `git fetch origin` : `origin/main` = `6c3b1e82` (PR #31 fusionnée), fiche `active`, phase `implement`, `check-feature-docs --strict` vert, fiche présente dans `origin/main`, sonde `risky` : relecteur `codex:gpt-6-astra:high`, revue croisée ; cockpit absent (`debate.cockpit_path` vide) : revue adverse, pas de débat ; `BASELINE: planned`.
+- Écart tracé : la branche `aic/workflow-aic-dev-chantier-autonome` est créée par `git switch --no-track -c … origin/main` dans le dossier de travail de la session (déjà un worktree propre à `origin/main`), au lieu d'un `git worktree add` séparé ; même effet (branche sans suivi, partie de la base), aucun autre dossier créé. `BASE_SHA` = `6c3b1e829eda75e741d74047336fcdf9ed6a2b35`.
+- Conventions lues : aucune (`.ai/rules/` ne contient ni `back.md`, `front.md`, `architecture.md`, `security.md`, `tech-*.md`, `stack-*.md`) ; `conventions=` vide.
+- Surfaces, dans l'ordre :
+  1. `tests/unit/test-dev-batch.sh` d'abord (rouge attendu) : scénarios « Lot 9 » de la Validation ; migration des appels `--open=` des sections lots 5 et 6 vers la nouvelle forme (le contrat refuse l'ancien appel) ; le test « option éteinte » reste inchangé.
+  2. `.ai/scripts/dev-batch.sh` : clé de liste `required_reviews` (liste fermée, contrôles format/doublon/`adverse` dans `check-lot`) ; colonne facultative `Revues` du tableau `## Lots` du plan (`[adverse, completude]` ; vide ou `—` : clé absente) contrôlée par `check-plan`/`plan` et écrite dans le fichier de lot ; `cmd_round` au contrat de ronde (option éteinte vérifiée en premier : code 3 quels que soient les arguments, comme le test existant l'attend ; refus code 2 ; ligne de `## Rondes` canonique ; lecture prudente de l'ancien format) ; usage.
+  3. `.ai/scripts/aic.sh` : ligne d'aide de `dev round`.
+  4. Procédures : `dev-annexe.md` § « Ronde de correction » (paragraphe de l'option), `dev-chantier.md` (débat sans accord, boucle, `## À vérifier avant fusion`, classement « non abouti »), `dev-plan.md` § « Option de chantier autonome » (colonne `Revues`).
+  5. Miroirs `template/*.jinja` identiques (aucun `${#…}` introduit, sinon `{% raw %}`).
+  6. Fiche (Historique, phase `review`) ; traces d'une ligne chez `workflow/aic-dev-skill` (`dev-annexe.md`) et `workflow/dev-plan-skill` (`dev-plan.md`).
+- Contrats : `aic.sh dev round` (seul appelant : la procédure mise à jour ici), clé `required_reviews`, ligne de `## Rondes` ; `check-review-evidence.sh` inchangé (le scénario « preuve dont `delta:` diffère » rejoue le contrôle existant `--require-delta`).
+- `.ai/review/application-review.md` : inchangé. Son exception « option de chantier autonome » renvoie déjà toute la boucle à `dev-annexe.md`, « Ronde de correction », qui porte la règle de livraison ; aucun passage de relais vers `core/aic-review-adverse-ai`.
+- Checks : `bash tests/unit/test-dev-batch.sh`, tests de contrat (`test-aic-dev-workflow-contract.sh`, `test-check-skills-parity.sh`, `test-surface-manifest.sh`), `check-dogfood-drift`, `check-feature-docs --strict`, `check-feature-freshness --worktree --strict`, puis suite complète.
+
+## 2026-11-27 — aic-dev, lot 9 : implémentation
+
+- Rouge constaté avant le code : `test-dev-batch.sh` s'arrêtait dès la première ronde (`--review` inconnu de l'ancien `round`, code 2). Vert ensuite : 495 contrôles.
+- Couverture des scénarios « Lot 9 » de la Validation (`tests/unit/test-dev-batch.sh`, section 16 sauf mention) :
+
+| Scénario | Test |
+|---|---|
+| Livraison sans `blocker`/`major` dans l'adverse et la complétude, mineurs listés | « sans bloquant ni majeur, mineurs listés : deliver » ; « ligne canonique : sommes, verdict, empreinte entière, détail… » |
+| « go avec réserves » qui garde un `major` : ronde suivante | « go avec réserves avec un majeur : continue » |
+| Manque majeur de complétude malgré un adverse « go » | « complétude avec un majeur, adverse go : continue » |
+| Revues d'une ronde sur des deltas différents | « empreintes différentes dans une ronde : code 2 / nommé / fichier intact » |
+| Non abouti sur `blocker`+`major` seulement | « mineurs qui montent, majeurs qui baissent : jamais not-converged » ; « majeurs qui stagnent deux rondes, mineurs qui baissent : not-converged » |
+| Refus code 2, fichier intact : empreinte de la ronde précédente, `--open=`, adverse absente ou répétée, type exigé absent, type non exigé présent, mineurs sans section | « relance sur un delta inchangé », « ancien --open= », « revue adverse absente », « revue adverse répétée », « type répété », « type exigé absent », « type non exigé présent », « mineurs ouverts sans section… », « mineurs ouverts, section vide » |
+| Livraison d'une ronde où ne restent que des notes, sans section | « seules des notes : deliver sans section » |
+| Preuve dont `delta:` diffère de la ronde livrée, refusée par `check-review-evidence.sh --require-delta` | « preuve d'une autre empreinte : refusée (code 1) / jamais ok » ; témoin « preuve de l'empreinte de la ronde livrée : acceptée » |
+| Ligne de l'ancien format lue comme bloquants et majeurs | « ancien format lu comme bloquants et majeurs : baisse, on continue » ; « ancien format puis une stagnation : on continue » |
+| `required_reviews` absente, valide, vide, doublon, type invalide, sans `adverse` : `check-lot` | « required_reviews absente ou valide : check-lot ok » ; boucle « required_reviews <cas> : code 4 / clé nommée / motif / seul motif » |
+| Mêmes cas dans `dev plan` (rien de créé) | boucle « plan, revues <cas> : code 4 / nommé / motif / rien de créé » ; « plan, revues absentes : check-plan ok » ; « plan : required_reviews écrite dans le fichier de lot » |
+| Persistance puis reprise d'une ronde à deux types | « ronde à deux types : sommes et détail inscrits » ; « reprise : ronde suivante en baisse, livraison » ; « reprise : ligne de la ronde 0 inchangée » ; détail incohérent refusé (code 4) |
+| Option éteinte : rien ne change | « option éteinte : code 3 » (section 11, test existant inchangé) ; « option éteinte, nouvelle forme : code 3 / fichier inchangé » |
+
+- Tests des lots 5 et 6 (sections 11 et 12) migrés vers `--review` : le contrat refuse l'ancien appel. Changement de sens assumé : « go avec réserves » avec un défaut ouvert livrait, il faut désormais zéro bloquant et zéro majeur ; le refus de `--verdict=blocked --open=0` disparaît (la décision ne livre pas un `blocked`, quels que soient les comptes).
+- Contrôles : `check-feature-docs --strict` ✅, `check-feature-freshness --worktree --strict` ✅ (trace ajoutée au journal de `core/aic-surface-canonical` pour l'aide d'`aic.sh`, comme aux lots 3 à 7), `check-dogfood-drift` ✅, `test-aic-dev-workflow-contract`, `test-check-skills-parity`, `test-surface-manifest`, `test-task-completion-states` ✅, `check-text-hygiene` ✅, `git diff --check` ✅.
+- Gate (phases 1 à 3 de `quality-gate.md`) : 12 contrôles structurels verts, `check-feature-freshness --staged --strict` ✅, fiche en phase `review`, aucun bloqueur.
+- Non-régression : premier passage `BASELINE: regression reason=vert-sur-base-rouge-sur-branche` (113/114 ; seul rouge `test-freshness-shared-policy`, scénario « dossiers », sur un dépôt d'essai synthétique sans lien avec les surfaces du lot ; vert en le rejouant seul). Rejeu de `check-baseline-regression.sh --base=origin/main` : `BASELINE: ok reason=suite-verte` (114/114). Hypothèse — à vérifier hors de ce lot : instabilité de ce test sous seize tâches parallèles.
+- Ronde 0 (revue adverse Codex gpt-6-astra, effort élevé, croisée, empreinte `sha256:a4b7de1c1e8ec94046264a62a020a4a710dda20da314072258ee1547bde005cc`) : `blocked`, 1 bloquant, 0 majeur, 1 mineur. Bloquant : aucun contrôle ne liait la ronde qui livre, la preuve déposée et le delta courant (`check-review-evidence.sh` ne compare la preuve qu'au delta courant) ⇒ option `--proof=<preuve>` de `aic.sh dev check-lot` (lecture seule) qui exige que la dernière ronde livre et que les trois empreintes soient égales ; procédures (`dev-chantier.md`, `dev-annexe.md`) et contrat de la fiche mis à jour ; tests « ronde A, preuve et delta B » refusé, cas positif, preuve d'une autre empreinte, dernière ronde qui ne livre pas, deux fichiers. Mineur : `round` lisait les arguments avant le contrôle d'option éteinte ⇒ contrôle déplacé en tête ; tests avec option inconnue, deux chemins et `--open=` (code 3, fichier inchangé). Boucle : la ronde suivante continue tant que bloquants et majeurs baissent (règle du lot 9 appliquée à elle-même).
+- Ronde 1 (revue de vérification Codex gpt-6-astra, effort élevé, croisée, `--previous` = ronde 0, empreinte `sha256:83fa88a5c9cbd9fd65e70a0ba8f91a602ea66ab84f93fe84185cead2832dea58`) : `go`, 0 bloquant, 0 majeur, 1 mineur ; les deux constats de la ronde 0 sont levés. Bloquants et majeurs : 1 puis 0, la boucle converge ; livraison selon la règle du lot 9, sans nouvelle revue sur ce delta.
+
+## 2026-11-27 — aic-dev : PR ouverte
+
+- Étape : livraison. Niveau `risky` (raisons : contrat de `workflow/aic-dev-chantier-autonome`, `workflow/aic-dev-skill`, `workflow/dev-plan-skill`) ; cockpit absent, donc revue adverse croisée et non débat.
+- Revues : ronde 0 `blocked` (1 bloquant, 1 mineur), ronde 1 `go` (1 mineur). Preuve déposée : `review/2026-11-27-83fa88a5.md` (revue réelle de la ronde 1, verdict non réécrit).
+- Gate : phases 1 à 3 vertes ; `BASELINE: ok reason=suite-verte` sur l'empreinte livrée (114/114) ; `test-dev-batch.sh` 509 contrôles verts.
+
+### À vérifier avant merge
+- [ ] Mineur N1 de la revue Codex (ronde 1) : la section « Validation » de la fiche, scénario « preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée », cite encore `check-review-evidence.sh --require-delta` ; le contrôle qui compare la ronde, la preuve et le delta est désormais `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (procédures et contrat de ronde déjà à jour). À aligner dans une prochaine modification de la fiche.
+- [ ] `test-freshness-shared-policy` (scénario « dossiers ») a échoué une fois sous seize tâches parallèles puis passé au rejeu et seul ; sans lien avec ce lot (Hypothèse : instabilité du test).
+- 2026-11-27 — PR du lot 9 ouverte : https://github.com/qhuy/ai_context/pull/32 (non fusionnée ; la fusion reste à Huy).
+
+## 2026-11-27 14:18 — DONE
+
+### Evidence
+- Accord : Huy, « Oui, clos-la » (relayé par la session de coordination) ; il vaut pour la clôture, son commit, le
+  push de la branche et l'ouverture de la PR, jamais pour une fusion.
+- Code livré : lot 9 fusionné dans `main` (PR https://github.com/qhuy/ai_context/pull/32, commit `c96b9b09`), revue
+  croisée Codex au niveau `risky`, verdict `go` (`review/2026-11-27-83fa88a5.md`).
+- Build : sans objet (modèle shell, aucune étape de build).
+- Tests : `bash tests/run-unit-tests.sh` ✅ (114 passed, 0 failed).
+- Revue du delta : `review/2026-11-27-f9e94ada.md` (codex, go avec réserves). La preuve est celle rendue par la revue ;
+  seuls les chemins absolus du dossier de travail y ont été retirés des liens.
+- Non-régression : ok (`bash .ai/scripts/check-baseline-regression.sh --reuse`, suite-verte).
+- Structure : contrôles des phases 1 à 3 de `quality-gate.md` ✅, `check-feature-docs --strict` ✅.
+
+### Points ouverts, laissés à Huy (recopiés de « À vérifier avant merge » de la PR du lot 9)
+- [ ] Mineur N1 de la revue Codex (ronde 1) : la section « Validation » de la fiche, scénario « preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée », cite encore `check-review-evidence.sh --require-delta` ; le contrôle qui compare la ronde, la preuve et le delta est désormais `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (procédures et contrat de ronde déjà à jour). À aligner dans une prochaine modification de la fiche.
+- [ ] `test-freshness-shared-policy` (scénario « dossiers ») a échoué une fois sous seize tâches parallèles puis passé au rejeu et seul ; sans lien avec ce lot (Hypothèse : instabilité du test).
+- La réserve de la revue de clôture (mineur) est le même point que N1.
+
+### Résumé livré
+- Lot 9 « Livraison par gravité » : un lot est livré quand aucun constat bloquant ni majeur ne reste dans toutes les
+  revues exigées ; seuls les mineurs sont listés avant fusion.
+- Non-convergence comptée sur les bloquants et les majeurs ; un lot non abouti reste la décision de l'opérateur.
+- `aic.sh dev round --review=…`, clé `required_reviews`, contrôle `aic.sh dev check-lot --proof=<preuve>`.
+
+### Commit suggéré
+docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)

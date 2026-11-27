@@ -31,12 +31,17 @@ _aic_cleanup_tmp_files() {
 
 trap _aic_cleanup_tmp_files EXIT
 
+# _aic_mktemp_file <variable> <nom> : crée « ai-context-<nom>.XXXXXX » sous TMPDIR,
+# l'inscrit au nettoyage de sortie et range son chemin dans <variable>.
+# Les X terminent le nom : mktemp BSD (macOS) ne remplace que les X finaux, un
+# suffixe après eux donnait un nom littéral qui faisait échouer le passage suivant
+# sur « File exists ». À appeler hors de $(…) : dans un sous-shell, l'inscription
+# au tableau de nettoyage serait perdue.
 _aic_mktemp_file() {
-  local template="$1"
-  local tmp
-  tmp="$(mktemp "$template")"
-  _aic_tmp_files+=("$tmp")
-  printf '%s\n' "$tmp"
+  local _aic_new_tmp
+  _aic_new_tmp="$(mktemp "${TMPDIR:-/tmp}/ai-context-$2.XXXXXX")" || return 1
+  _aic_tmp_files+=("$_aic_new_tmp")
+  printf -v "$1" '%s' "$_aic_new_tmp"
 }
 
 print_help() {
@@ -67,8 +72,9 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                'dev plan <nom-court> <plan.md>' : lance, valide le plan puis crée le dossier du
                chantier, sa branche de suivi et sa PR en brouillon ; aussi 'dev check-plan',
                'dev elements', 'dev check-lot', 'dev scopes' (dev-batch.sh) ; code 5 = blocage
-               'dev round <fichier-de-lot> --verdict=<v> --open=<n>|--blocked=<raison>' : boucle de
-               correction sans plafond ; sortie deliver, continue, blocked ou not-converged
+               'dev round <fichier-de-lot> --verdict=<v> --review=<type>,<empreinte>,<b>,<M>,<m>...|--blocked=<raison>' :
+               boucle de correction sans plafond, livraison par gravité ; sortie deliver,
+               continue, blocked ou not-converged
                'dev base|complement|relaunch <fichier-de-lot>' : branche de départ d'un lot, lot
                complémentaire, relance d'un lot bloqué ou en attente ; lecture seule
                'dev report|finish <dossier-du-chantier>' : compte rendu de chantier ; finish le
@@ -142,14 +148,16 @@ status_label() {
   fi
 }
 
+# build_feature_index_tmp <variable> : construit l'index des fiches dans un
+# temporaire inscrit au nettoyage et range son chemin dans <variable>.
 build_feature_index_tmp() {
-  local tmp
-  tmp="$(_aic_mktemp_file "${TMPDIR:-/tmp}/ai-context-feature-index.XXXXXX")"
-  if bash "$script_dir/build-feature-index.sh" >"$tmp" 2>/dev/null; then
-    printf '%s\n' "$tmp"
+  local _aic_index_tmp
+  _aic_mktemp_file _aic_index_tmp feature-index || return 1
+  if bash "$script_dir/build-feature-index.sh" >"$_aic_index_tmp" 2>/dev/null; then
+    printf -v "$1" '%s' "$_aic_index_tmp"
     return 0
   fi
-  rm -f "$tmp"
+  rm -f "$_aic_index_tmp"
   return 1
 }
 
@@ -289,7 +297,7 @@ print_active_feature_hints() {
   local limit="${1:-6}"
   local scope_filter="${2:-}"
   local index_file=""
-  index_file="$(build_feature_index_tmp 2>/dev/null || true)"
+  build_feature_index_tmp index_file 2>/dev/null || index_file=""
   if [[ -f "$index_file" ]] && command -v jq >/dev/null 2>&1; then
     jq -r --argjson limit "$limit" --arg scope_filter "$scope_filter" '
       [.features[]
@@ -411,7 +419,7 @@ run_status() {
 
   local index_file total draft active blocked done staged modified hooks_path git_hooks claude_hooks staged_label
 
-  index_file="$(build_feature_index_tmp 2>/dev/null || true)"
+  build_feature_index_tmp index_file 2>/dev/null || index_file=""
 
   total=0
   draft=0
@@ -1267,7 +1275,7 @@ run_repair_copier_metadata() {
   fi
 
   local tmp_answers
-  tmp_answers="$(_aic_mktemp_file "${TMPDIR:-/tmp}/ai-context-copier-answers.XXXXXX.yml")"
+  _aic_mktemp_file tmp_answers copier-answers
   write_repaired_answers "$tmp_answers" "$src_path" "$commit_ref"
 
   cat <<EOF
@@ -1333,8 +1341,8 @@ run_template_diff() {
 
   local render_dir answers_tmp copy_log project_name docs_root scope_profile adoption_mode
   render_dir="$(mktemp -d "${TMPDIR:-/tmp}/ai-context-template-diff.XXXXXX")"
-  answers_tmp="$(_aic_mktemp_file "${TMPDIR:-/tmp}/ai-context-template-data.XXXXXX.yml")"
-  copy_log="$(_aic_mktemp_file "${TMPDIR:-/tmp}/ai-context-template-copy.XXXXXX.log")"
+  _aic_mktemp_file answers_tmp template-data
+  _aic_mktemp_file copy_log template-copy
   project_name="$(infer_project_name)"
   docs_root="$(infer_docs_root)"
   scope_profile="$(infer_scope_profile)"

@@ -607,6 +607,18 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 
 - Copies runtime et template d'`aic-status` : les quatre copies d'`aic-status` excluent des propositions en cours les fiches `done`, `deprecated` et `archived` (avant : `done` seul), comme `knowledge.sh` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`. Parité des quatre copies vérifiée (`check-skills-parity`, `check-dogfood-drift`).
 
+## 2026-11-27 — `aic.sh dev round` (surface traversée)
+
+- `.ai/scripts/aic.sh` et son gabarit : la ligne d'aide de `dev round` donne la nouvelle forme
+  (`--review=<type>,<empreinte>,<b>,<M>,<m>`, livraison par gravité). Aucune route ajoutée ni retirée. Référence :
+  [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 9) ; cette fiche n'évolue pas.
+
+- 2026-11-27 — surface traversée : release v1.22.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-27 — temporaires d'`aic.sh` (`fix:`)
+
+- `_aic_mktemp_file` et `build_feature_index_tmp` rangent le chemin dans une variable du shell principal : le nettoyage de sortie voit enfin les temporaires. Les trois gabarits à suffixe finissent par leurs X, pour mktemp BSD. Le miroir du template est identique. Test `tests/unit/test-aic-tmp.sh` ajouté. Détail et décision de réutilisation : dans la fiche (Décisions, Historique).
+
 ## 2026-11-27 12:50 — auto
 - Fichiers modifiés :
   - tests/unit/test-surface-manifest.sh

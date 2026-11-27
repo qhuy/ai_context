@@ -16,9 +16,11 @@ keywords:
   - lot non abouti et PR en brouillon
   - classement des situations d'arrêt à la place des cas D
   - lot complémentaire et relance d'un lot bloqué
+  - livraison par gravité des constats Codex
+  - règle d'arrêt revue de complétude rien à ajouter
 status: done
 type: workflow
-description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots, l'inventaire des arrêts humains en premier."
+description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots d'origine, l'inventaire des arrêts humains en premier, puis un lot 9 (livraison par gravité) ajouté le 2026-11-27."
 depends_on:
   - workflow/aic-dev-skill
   - workflow/dev-plan-skill
@@ -104,8 +106,8 @@ progress:
   phase: done
   step: ""
   blockers: []
-  resume_hint: "feature clôturée le 2026-11-25"
-  updated: 2026-11-25
+  resume_hint: "feature clôturée le 2026-11-27"
+  updated: 2026-11-27
 schema_version: 1
 ---
 
@@ -121,7 +123,8 @@ s'arrête à des PR ouvertes, jamais fusionnées. Là où le développement auto
 l'agent tranche les choix et met de côté les blocages ; l'opérateur lit le résultat dans un compte
 rendu de chantier.
 
-Le travail est découpé en huit lots ordonnés. Le premier est l'inventaire détaillé des arrêts
+Le travail d'origine est découpé en huit lots ordonnés, complétés le 2026-11-27 par un lot 9
+(livraison par gravité, réouverture). Le premier est l'inventaire détaillé des arrêts
 humains du modèle, sans lequel aucun autre lot ne commence (décision 21 du cadrage).
 
 Vocabulaire, repris du modèle (`.ai/workflows/subagent-contract.md`, section « Chantier en plusieurs
@@ -148,7 +151,8 @@ Cette fiche rend l'enchaînement possible sans rien changer option éteinte. Tro
 
 ### Inclus
 
-Les huit lots de la section Décisions, chacun avec ses contrôles option éteinte et option allumée.
+Les huit lots de la section Décisions, chacun avec ses contrôles option éteinte et option allumée, et le lot 9
+(livraison par gravité), ajouté à la réouverture du 2026-11-27.
 
 ### Hors périmètre
 
@@ -168,7 +172,7 @@ Les huit lots de la section Décisions, chacun avec ses contrôles option étein
 
 ### Granularité / nommage
 
-- Une seule fiche pour les huit lots : ils réalisent un seul cadrage, partagent la même option et la
+- Une seule fiche pour les neuf lots : les huit lots d'origine et le lot 9 ajouté le 2026-11-27 réalisent un seul cadrage, partagent la même option et la
   même recette. Un lot qui grossit peut recevoir une fiche fille.
 - L'id nomme le livrable, une option de chantier pour `aic-dev`. Il se distingue de `aic-dev-skill`
   par l'acteur (plus aucun humain entre le cadrage et les PR) et par ses contrats (fichiers de lot,
@@ -209,7 +213,8 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
 
 ### Décisions de cette fiche
 
-1. **Une fiche, huit lots, dans cet ordre.** L'ordre suit les dépendances : rien ne se modifie avant
+1. **Une fiche, huit lots, dans cet ordre** (décision d'origine ; le 2026-11-27, Huy y ajoute un lot 9,
+   livraison par gravité, qui vient après la recette et ne change pas l'ordre des huit premiers). L'ordre suit les dépendances : rien ne se modifie avant
    l'inventaire ; l'activation précède tout comportement qu'elle conditionne ; le lancement précède
    la planification ; la boucle et le classement des arrêts précèdent le compte rendu qui les
    restitue ; la recette vient en dernier.
@@ -248,7 +253,7 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
    branche d'intégration puis écrire « Relance le lot … du chantier … » à une session ouverte avec
    l'option allumée (`dev-chantier.md`, « Relance demandée par l'opérateur »).
 
-### Les huit lots
+### Les lots
 
 #### Lot 1 — Inventaire des arrêts humains (décision 21)
 
@@ -497,6 +502,66 @@ qu'elle doit valider, relire et débloquer.
   aucune fonction nouvelle. L'empilement réel des lots se mesure avec `git merge-base --is-ancestor`, comme
   `aic.sh dev base`.
 
+#### Lot 9 — Livraison par gravité (réouverture du 2026-11-27)
+
+- **Origine.** Premier chantier réel, `2026-11-26-socles-techniques` (branche `aic/batch-2026-11-26-socles-techniques`).
+  Le lot 04 a enchaîné environ 24 revues adverses et 35 revues de complétude en environ 20 heures. La sortie « non
+  abouti » s'est déclenchée comme prévu à la revue 6 (défauts ouverts 17, 13, 8, 7, 5, 5, 6) ; le lot a ensuite été
+  repris « jusqu'au go de Codex », sous le critère du cahier du chantier (§ 11 : « Codex n'a plus rien à ajouter »),
+  que la revue de complétude ne satisfaisait jamais : deux ou trois manques de plus en plus marginaux par ronde.
+  Le 2026-11-27, Huy a fixé pour les lots 04 à 11 une règle d'arrêt par gravité (commit `eeeccad7` de la branche de
+  suivi, section « Révision de l'opérateur » des fichiers de lot). Ce lot la porte dans le modèle, pour tout chantier.
+- **Règle de livraison, option allumée.** Un lot est livré dès qu'une même ronde, sur le même delta (même empreinte),
+  rend une revue adverse sans constat `blocker` ni `major` ouvert et, pour chaque autre revue exigée par la fiche ou
+  par le cahier du chantier (revue de complétude par exemple), aucun manque majeur. La gravité est celle que
+  Codex attribue ; l'agent ne reclasse jamais un constat. Les constats `minor` encore ouverts sont listés
+  dans la description de la PR et dans `## À vérifier avant fusion` du fichier de lot. La preuve déposée est la
+  revue réelle de la ronde, verdict non réécrit.
+- **Plus strict qu'avant.** Aujourd'hui, tout verdict autre que `blocked` livre (`dev-batch.sh`, `cmd_round`), donc
+  un « go avec réserves » qui garde un `major` ouvert (`application-review.md`, § Décision). Avec ce lot, ce cas
+  ouvre une ronde de plus.
+- **Aucune revue relancée sur un delta inchangé** pour obtenir un autre verdict : le verdict varie d'une passe à
+  l'autre sur un même delta, et une relance contournerait la règle.
+- **Non-convergence.** Seuil inchangé (deux rondes), mais le compte ne porte plus que sur les constats `blocker` et
+  `major` de toutes les revues de la ronde : des mineurs qui montent ou descendent ne déclenchent ni ne masquent
+  l'arrêt.
+- **Après un lot non abouti : inchangé.** PR en brouillon marquée « non abouti », lots indépendants poursuivis,
+  dépendants en attente de la décision de l'opérateur (choix de Huy du 2026-11-27 : « Garder ma décision »).
+- **Surfaces probables** : `dev-batch.sh` (`aic.sh dev round`, selon le contrat de ronde ci-dessous ; `aic.sh dev plan`
+  et `aic.sh dev check-lot` pour `required_reviews`), `dev-chantier.md`, `dev-annexe.md` § « Ronde de correction » (trace chez
+  `workflow/aic-dev-skill`), leurs miroirs `template/`, `tests/unit/test-dev-batch.sh`. Si l'exception de la boucle
+  bornée de `.ai/review/application-review.md` doit changer : HANDOFF vers `core/aic-review-adverse-ai`.
+- **Hors périmètre** : le travail en session (un humain y décide) ; le contenu d'une revue de complétude (il reste
+  au cahier du chantier) ; `check-review-evidence.sh`, le verdict déposé restant celui de Codex (Hypothèse — à
+  confirmer au plan).
+- **Contrat de ronde** (`aic.sh dev round`, option allumée) :
+  - Appel : `aic.sh dev round <fichier-de-lot> --verdict=<go|go avec réserves|blocked> --review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs> [--review=…]`,
+    ou `--blocked=<raison>` comme aujourd'hui. Une option `--review` par revue de la ronde. `<type>` vaut `adverse`
+    (exactement une fois, verdict porté par `--verdict=`) ou le nom court d'une autre revue (`[a-z0-9-]+`, par exemple
+    `completude`, au plus une fois chacun). `<empreinte>` est la sortie de `delta-fingerprint.sh` (`sha256:<64 hex>`) du
+    delta relu par cette revue. Les trois nombres sont en décimal canonique et reprennent la gravité donnée par le
+    relecteur (`blocker`, `major`, `minor`). Les `note` ne sont ni comptées ni exigées dans `## À vérifier avant fusion`,
+    conformément à la règle de Huy du 2026-11-27, qui ne demande de lister que les mineurs.
+  - Revues exigées : clé facultative `required_reviews` du fichier de lot, définie dans « Fichier de lot » (contrat
+    canonique), posée par `aic.sh dev plan` quand la fiche ou le cahier exige une autre revue, contrôlée par
+    `aic.sh dev check-lot`.
+  - Refus, code 2, rien d'écrit : forme invalide, revue `adverse` absente ou répétée, type répété, ensemble des types reçus différent de
+    `required_reviews` (type exigé absent ou type non exigé présent : la ronde porte exactement les revues exigées),
+    empreinte identique à celle de la ronde précédente du lot (relance sur un delta inchangé),
+    empreintes différentes entre les revues de la ronde, ancien appel `--open=<n>` (message qui donne la nouvelle forme ;
+    pas de compatibilité silencieuse, le seul appelant est la procédure mise à jour par ce lot), et livraison avec des
+    mineurs ouverts alors que `## À vérifier avant fusion` est absente ou vide.
+  - Décision : `deliver` si le verdict adverse n'est pas `blocked` et si la somme des bloquants et des majeurs de toutes
+    les revues vaut 0 ; sinon `continue`, ou `not-converged` quand cette somme ne baisse sur aucune des deux dernières
+    rondes. `--blocked=` garde son sort.
+  - Persistance : une seule ligne par ronde dans `## Rondes`, au format défini dans « Fichier de lot » (contrat
+    canonique) : les comptes de la ligne sont les sommes de toutes les revues de la ronde, et le détail par type de
+    revue suit sur la même ligne pour la reprise. Seules les sommes servent au calcul de non-convergence.
+  - Même empreinte entre la preuve exportée et la ronde de livraison : la preuve déposée porte `delta:` égal à
+    l'empreinte de cette ronde. Contrôle : `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (lecture seule,
+    code 4 sinon) exige que la dernière ronde autorise la livraison et que la ronde, la preuve et le delta indexé
+    courant portent la même empreinte.
+
 ## Comportement attendu
 
 **Option éteinte.** Rien ne change : les « go », les cas D et la ronde unique s'appliquent.
@@ -546,7 +611,7 @@ L'inventaire du lot 1 rattache chaque arrêt du modèle à l'une de ces familles
 | Besoin dans un autre périmètre, dont le lot peut se passer | Signalement | Livre sans écrire dans l'autre périmètre |
 | Besoin indispensable dans un autre périmètre annoncé par la fiche | Lot complémentaire | Lot arrêté sans rien pousser, lot complémentaire ajouté, une seule relance |
 | Besoin indispensable dans un périmètre non annoncé, ou second échec après relance | Blocage | Lot arrêté, rien n'est poussé |
-| Deux rondes de suite sans baisse des défauts ouverts | Non abouti | PR en brouillon avec une preuve « non abouti » |
+| Deux rondes de suite sans baisse des défauts ouverts (depuis le lot 9 : constats bloquants et majeurs de toutes les revues de la ronde) | Non abouti | PR en brouillon avec une preuve « non abouti » |
 | Tests impossibles à lancer ou non concluants | Blocage | Lot arrêté, rien n'est poussé |
 | Secret possible, ou code trop volumineux pour être relu | Blocage | Lot arrêté, rien n'est poussé |
 | Débat sans accord, sur un choix ou des défauts | Choix ou correction | Hors de l'outil, puis nouveau débat ; une ronde consommée |
@@ -607,6 +672,21 @@ humain (six lignes chacune : question, choix, raison, option écartée, coût d'
 le nombre de défauts ouverts ronde par ronde (section `## Rondes`, une ligne
 `- revue <N> : <M> défaut(s) ouvert(s), verdict <V>` par revue, écrite par `aic.sh dev round`), et pour un lot non livré la raison, ce qui est conservé
 et la marche à suivre pour relancer.
+
+**Lot 9 (livraison par gravité), ajouts au contrat ci-dessus :**
+
+- Clé de lot supplémentaire, ajoutée à la liste fermée : `required_reviews`, liste YAML de types de revue exigés
+  à chaque ronde, par exemple `[adverse, completude]`. Chaque type suit `[a-z0-9-]+` ; la liste contient `adverse`,
+  sans doublon, et n'est jamais vide. Clé absente : `[adverse]`. Liste vide, doublon, type invalide ou liste sans
+  `adverse` : refus par `aic.sh dev plan` (rien de créé) et par `aic.sh dev check-lot` (code d'erreur, clé nommée).
+- Ligne de `## Rondes`, une seule par ronde, qui remplace le format ci-dessus pour toute ronde écrite après le lot 9 :
+  `- revue <N> : <B> bloquant(s), <M> majeur(s), <m> mineur(s), verdict <V>, delta <empreinte>, détail <type>=<B>/<M>/<m>[ ; <type>=<B>/<M>/<m>…]`.
+  `<B>`, `<M>` et `<m>` sont les sommes de toutes les revues de la ronde ; le détail garde les comptes de chaque
+  type dans l'ordre de `required_reviews` ; `delta` reprend l'empreinte commune des revues en entier
+  (`sha256:` suivi des 64 caractères hexadécimaux), seule forme qui permet de refuser exactement une relance sur un
+  delta inchangé.
+- Lecture d'un lot déjà en cours : une ligne de l'ancien format compte son total `<M>` comme bloquants et majeurs
+  (lecture prudente) et zéro mineur ; les deux formats peuvent coexister dans un même fichier, numérotation continue.
 
 ### Branche et PR de suivi
 
@@ -682,6 +762,20 @@ Par lot :
   l'ordre. Deux lots parallèles qui changent d'état au même moment apparaissent tous deux sur la
   branche de suivi. Un chantier qui franchit le seuil de taille de contexte continue sans question.
   Critère de fin du Résumé.
+- **Lot 9 :** livraison quand la revue adverse n'a ni `blocker` ni `major` ouvert et que la revue de complétude
+  n'a aucun manque majeur, mineurs listés dans `## À vérifier avant fusion` ; ronde suivante sur un « go avec
+  réserves » qui garde un `major` ; ronde suivante sur un manque majeur de complétude malgré un adverse « go » ;
+  refus quand les revues d'une ronde ne portent pas sur le même delta ; non abouti calculé sur `blocker` et
+  `major` seulement (des mineurs qui montent sans majeur ne l'arrêtent pas, des majeurs qui stagnent deux rondes
+  l'arrêtent) ; refus (code 2, fichier intact) d'une ronde dont l'empreinte égale celle de la ronde
+  précédente, de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
+  type exigé par `required_reviews` absent, d'un type non exigé présent, et de mineurs ouverts sans `## À vérifier avant fusion` ; livraison d'une ronde où ne restent que des notes, sans
+  section exigée ; preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée : refusée par
+  `check-review-evidence.sh --require-delta` (contrôle existant, rejoué par le scénario) ; ligne de
+  l'ancien format lue comme bloquants et majeurs ; `required_reviews` absente (vaut `[adverse]`), valide, vide,
+  avec doublon, avec type invalide et sans `adverse`, dans `aic.sh dev plan` comme dans `aic.sh dev check-lot` ;
+  persistance puis reprise d'une ronde à deux types de revue (sommes et détail relus à l'identique) ; option
+  éteinte : rien ne change.
 
 Transverse, à chaque lot :
 
@@ -799,3 +893,16 @@ de chantier »).
 - 2026-11-25 : critère de fin confirmé par Huy après lecture du nouveau compte rendu d'essai (« Oui, clore
   la fiche ») ; fiche close (`status: done`). Points laissés à son arbitrage, hors de cette fiche : base
   d'une PR de lot parti de la branche d'un autre lot, clé facultative `delivery.pr_update_cmd`.
+- 2026-11-27 : réouverture pour le lot 9 (livraison par gravité), sur le « Oui, cadre-la » de Huy puis son
+  choix « Garder ma décision » après un lot non abouti. Origine : mesure du chantier
+  `2026-11-26-socles-techniques` et règle de l'opérateur du 27/11 (lots 04 à 11) portée dans le modèle.
+- 2026-11-27 : lot 9 implémenté par aic-dev. `aic.sh dev round` prend une option `--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>`
+  par revue exigée et livre sur absence de `blocker` et de `major` ; clé `required_reviews` (contrôlée par
+  `check-lot`, posée par `dev plan` depuis la colonne facultative « Revues » du plan) ; ligne de `## Rondes` à
+  sommes, empreinte entière et détail par type ; ancien `--open=` refusé ; option éteinte : `round` rend 3
+  avant toute lecture des arguments ; `check-lot --proof=<preuve>` compare les empreintes de la ronde qui livre,
+  de la preuve et du delta indexé (constat bloquant de la première revue Codex). `.ai/review/application-review.md` inchangé : son exception renvoie déjà
+  toute la boucle de l'option à `dev-annexe.md`, « Ronde de correction », qui porte la règle.
+- 2026-11-27 : lot 9 fusionné (PR #32, `c96b9b09`) ; fiche close de nouveau (`status: done`) sur l'accord de
+  Huy (« Oui, clos-la »). Les deux points « À vérifier avant merge » de cette PR restent ouverts, à son
+  arbitrage ; ils sont recopiés dans l'entrée finale du journal.
