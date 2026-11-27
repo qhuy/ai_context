@@ -600,3 +600,15 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 
 - `tests/unit/test-surface-manifest.sh` : questions `back_tech` et `front_tech` ajoutées au manifeste, `tech_profile` dépréciée (valeurs gelées, `when` ajouté), 33 règles `_exclude`. Bump MINOR à confirmer par le mainteneur.
 - `CONTRIBUTING.md` : section « Ajouter un preset technique ». `MIGRATION.md` : section de mise à jour. Surface CLI inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `python` de `back_tech` au manifeste, 34 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `flutter` de `front_tech` au manifeste, 35 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : question `starter_code` et deux variables calculées au manifeste, `_skip_if_exists` étendu au code de départ, 45 règles `_exclude`, marqueur `starter_code_generated` gelé. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

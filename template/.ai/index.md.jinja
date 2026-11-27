@@ -75,11 +75,17 @@ Règles tech à la demande :
 {% if back_tech == 'go' -%}
 - `.ai/rules/tech-go.md` seulement pour Go.
 {% endif -%}
+{% if back_tech == 'python' -%}
+- `.ai/rules/tech-python.md` seulement pour Python/FastAPI.
+{% endif -%}
 {% if front_tech == 'react' -%}
 - `.ai/rules/tech-react.md` seulement pour React/Next.
 {% endif -%}
 {% if front_tech == 'expo' -%}
 - `.ai/rules/tech-expo.md` seulement pour Expo/React Native.
+{% endif -%}
+{% if front_tech == 'flutter' -%}
+- `.ai/rules/tech-flutter.md` seulement pour Flutter/Dart.
 {% endif -%}
 {% if back_tech == 'dotnet' and front_tech == 'react' -%}
 - `.ai/rules/stack-fullstack-dotnet-react.md` seulement pour contrats back/front.

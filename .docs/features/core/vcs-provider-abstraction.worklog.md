@@ -294,3 +294,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `.ai/config.yml` et `template/.ai/config.yml.jinja` : `context.reminder_session_dedup` passe à `true` et son commentaire suit ; aucun effet sur le fournisseur VCS. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `template/.ai/config.yml.jinja` : bloc `quality.full_test_cmd: "make check"` et racines de couverture `apps`, `packages`, rendus seulement avec le code de départ ; clé `vcs.provider` inchangée. `copier.yml` : `app-ci.yml` et `dependabot.yml` exclus hors Git. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

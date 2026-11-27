@@ -285,6 +285,8 @@ Sur une machine où plusieurs branches et PR sont possibles, lancer le chantier 
    - revue de complétude : « Voici le cahier des charges et la table de traçabilité. Quelles exigences du lot ne sont pas satisfaites, pas prouvées, ou prouvées par un test qui ne prouve rien ? Que manque-t-il pour qu'un développeur démarre réellement avec ce socle ? »
 5. **Boucler** : tout défaut ou manque signalé est soit corrigé, soit réfuté par une preuve exécutable jointe à la soumission suivante. Puis retour à l'étape 3. **Aucun plafond de rondes.** Chaque ronde est consignée au worklog : constats, corrections, preuves.
 6. **Livrer** quand Codex répond qu'il n'a plus rien à ajouter sur les deux questions : preuve de revue déposée, fiche à jour, commit en français, push, PR.
+   **Révision du mainteneur (27/11/2026, lots 04 à 11)** : le lot est aussi livré dès qu'une même ronde, sur le même delta, rend une revue adverse sans constat bloquant ni majeur ouvert et une revue de complétude sans manque majeur. La question de complétude demande à Codex de classer chaque manque en majeur ou mineur ; l'agent ne reclasse jamais un constat. Les mineurs encore ouverts sont listés dans la description de la PR et sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, verdict inchangé.
+   **Décision du mainteneur (27/11/2026, lot 04 seulement)** : le lot 04 est livré sur sa ronde 32, quel que soit son résultat ; ses constats encore ouverts sont listés dans la PR comme à corriger avant fusion.
 
 ### 11.3 Fin du chantier
 

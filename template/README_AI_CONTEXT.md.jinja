@@ -45,8 +45,10 @@ Une techno par scope (`back_tech={{ back_tech }}`, `front_tech={{ front_tech }}`
 
 {% if back_tech == 'dotnet' %}- `.ai/rules/tech-dotnet.md`
 {% endif %}{% if back_tech == 'go' %}- `.ai/rules/tech-go.md`
+{% endif %}{% if back_tech == 'python' %}- `.ai/rules/tech-python.md`
 {% endif %}{% if front_tech == 'react' %}- `.ai/rules/tech-react.md`
 {% endif %}{% if front_tech == 'expo' %}- `.ai/rules/tech-expo.md`
+{% endif %}{% if front_tech == 'flutter' %}- `.ai/rules/tech-flutter.md`
 {% endif %}{% if back_tech == 'dotnet' and front_tech == 'react' %}- `.ai/rules/stack-fullstack-dotnet-react.md`
 {% endif %}- `.ai/rules/stack-auth.md` (protocole d'authentification commun au back et au front)
 

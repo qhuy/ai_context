@@ -280,8 +280,10 @@ Presets techniques, une seule techno par scope :
 |---|---|---|
 | `back_tech` | `dotnet` | règles .NET Clean Architecture + CQRS |
 | `back_tech` | `go` | règles Go : API performante, hébergement léger |
+| `back_tech` | `python` | règles Python / FastAPI : API typée, hébergement léger |
 | `front_tech` | `react` | règles React / Next (web) |
 | `front_tech` | `expo` | règles Expo / React Native : iOS, iPadOS, Android, web, publication sur les stores |
+| `front_tech` | `flutter` | règles Flutter / Dart : iOS et Android, publication sur les stores |
 
 Chaque preset suit le même socle : architecture, structure des dossiers, modularité, réutilisabilité,
 maintenabilité, sécurité, performance, interdits et quality gate. Dès qu'une techno est choisie,

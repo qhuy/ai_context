@@ -874,3 +874,15 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Revue Codex ronde 2 (go avec réserves) : volet transport réel facultatif. Corrigé : obligatoire sous Windows (Python et curl requis, sinon échec), nettoyage vérifié après ce volet, validité UTF-8 toujours contrôlée (iconv, sinon Python). Vert sous Git Bash, seul et par `tests/run-unit-tests.sh`.
 - Revue Codex ronde 3 (go avec réserves) : saut possible sous Windows si `jq` manque ; fiche périmée. Corrigé : `jq` requis sous Windows comme Python et curl ; Validation de la fiche alignée.
 - Revue Codex ronde 4 : go avec réserves, aucun défaut ouvert. Réserve : exécution Windows non rejouable par Codex (lecture seule, création de dossier temporaire refusée). Exécutions du coordinateur sous Git Bash : test vert seul et par `tests/run-unit-tests.sh` ; échec « Windows : jq est requis » quand jq est masqué ; volet transport réel « utf8-invalide » sur l'ancienne version. À vérifier avant merge : rejouer `bash tests/unit/test-github-pr-create.sh` sous Git Bash.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `python-react` ajouté (`back_tech=python`, `front_tech=react`) ; mécanique de dérive inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `go-flutter` ajouté (`back_tech=go`, `front_tech=flutter`) ; mécanique de dérive inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-template-jinja-raw-braces.sh` : second volet qui rend un fichier d'essai plein d'accolades dans les dossiers de techno du code de départ ; le contrôle des `${#…}` non protégés est inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

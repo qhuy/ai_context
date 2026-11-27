@@ -1,10 +1,14 @@
 # copier.yml — Configuration du template ai_context
 # Documentation : https://copier.readthedocs.io/
 
-# Plancher de version Copier : multiselect, validator et _skip_if_exists
-# utilisés ici exigent Copier >= 9 (aligné sur la CI). Échec clair plutôt
-# qu'une erreur Jinja/YAML obscure chez un utilisateur en version trop vieille.
-_min_copier_version: "9.0.0"
+# Plancher de version Copier : la plus ancienne version sur laquelle le gabarit
+# est prouvé par ses tests (core/starter-engine, 2026-11-26). Copier 9.0.0 ne rend
+# pas le Jinja des `_exclude` (constat de la revue Codex, sources v9.0.0 :
+# template.py et main.py) : toutes les règles conditionnelles ci-dessous, dont la
+# génération unique du code de départ, y seraient lues comme des chaînes brutes.
+# Échec clair plutôt qu'un rendu faux chez un utilisateur en version trop vieille.
+# Verrou : job copier-floor de .github/workflows/starters-matrix.yml.
+_min_copier_version: "9.14.3"
 
 _subdirectory: template
 _templates_suffix: .jinja
@@ -15,6 +19,20 @@ _answers_file: .copier-answers.yml
 _skip_if_exists:
   - ".ai/project"
   - ".ai/project/**"
+  # Code de départ (core/starter-engine) : un fichier que le projet possède déjà
+  # quand il active starter_code (son propre Makefile, .gitignore…) est conservé.
+  # La génération unique elle-même repose sur les exclusions plus bas, pas ici :
+  # Copier recrée un fichier supprimé qui figure dans cette liste.
+  - "/Makefile"
+  - "/starter.mk"
+  - "/.env.example"
+  - "/.gitignore"
+  - "/docs/starter.md"
+  - "/.github/workflows/app-ci.yml"
+  - "/.github/dependabot.yml"
+  - "/apps/**"
+  - "/packages/**"
+  - "/infra/**"
 
 _exclude:
   - "**.pyc"
@@ -45,8 +63,10 @@ _exclude:
   # ce rejeu, vues comme des ajouts locaux, et l'update finirait en `.rej`.
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' %}.ai/rules/tech-dotnet.md{% endif %}"
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'go' %}.ai/rules/tech-go.md{% endif %}"
+  - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'python' %}.ai/rules/tech-python.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/tech-react.md{% endif %}"
   - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'expo' %}.ai/rules/tech-expo.md{% endif %}"
+  - "{% if (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'flutter' %}.ai/rules/tech-flutter.md{% endif %}"
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) != 'dotnet' or (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) != 'react' %}.ai/rules/stack-fullstack-dotnet-react.md{% endif %}"
   # Protocole d'authentification back ↔ front : dès qu'une techno est choisie
   - "{% if (back_tech if back_tech is defined else ('dotnet' if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] else 'none')) == 'none' and (front_tech if front_tech is defined else ('react' if tech_profile in ['react-next', 'fullstack-dotnet-react'] else 'none')) == 'none' %}.ai/rules/stack-auth.md{% endif %}"
@@ -63,6 +83,24 @@ _exclude:
   # CI opt-in
   - "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}"
   - "{% if vcs_provider != 'git' %}.github/workflows/review-evidence.yml{% endif %}"
+  # Code de départ (core/starter-engine, D1 et D2) : rendu seulement quand
+  # `starter_render` est vrai, c'est-à-dire à sa première génération. Ensuite le
+  # fichier de réponses porte le marqueur `starter_code_generated` et ces chemins
+  # sont exclus des trois rendus de `copier update` (ancienne version, rendu final,
+  # nouvelle version) : jamais réécrits, jamais recréés, aucun `.rej`. Le repli
+  # `is defined` couvre le rejeu d'une version antérieure à la question.
+  - "{% if not (starter_render is defined and starter_render) %}/apps{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/packages{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/infra{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/Makefile{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/starter.mk{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/.env.example{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/.gitignore{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) %}/docs/starter.md{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) or vcs_provider != 'git' %}.github/workflows/app-ci.yml{% endif %}"
+  - "{% if not (starter_render is defined and starter_render) or vcs_provider != 'git' or adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/dependabot.yml{% endif %}"
+  # Client généré : seulement avec un front (un back seul n'en a pas).
+  - "{% if (front_tech if front_tech is defined else 'none') == 'none' %}/packages{% endif %}"
   # Mode d'adoption / provider VCS
   - "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}"
 
@@ -99,6 +137,9 @@ _message_after_copy: |
     7. (optionnel) couverture  : bash .ai/scripts/check-feature-coverage.sh
     8. (optionnel) coût tokens : bash .ai/scripts/measure-context-size.sh
     9. (optionnel) reprise     : bash .ai/scripts/resume-features.sh
+    {% if starter_render %}★ Code de départ généré (docs/starter.md) : make dev, puis make check.
+       Un Makefile ou un .gitignore déjà présents sont conservés : ajouter `include starter.mk`
+       au Makefile et `.env` à .gitignore (make check refuse tant que .env n'est pas ignoré).{% endif %}
     10. {% if 'claude' in agents %}(Claude) /hooks → activer ce que tu veux : UserPromptSubmit (reminder), PreToolUse (features-for-path + commit guard + garde-fou du modèle des sous-agents), PostToolUse + Stop (auto-worklog/auto-progress).{% if adoption_mode == 'lite' %} En mode lite, les git hooks sont absents, mais les hooks Claude restent activables.{% endif %}{% else %}(pas de Claude sélectionné — .claude/settings.json non généré){% endif %}
 
   UX par défaut : ZÉRO skill à invoquer.
@@ -148,6 +189,9 @@ _message_after_update: |
     2. Appliquer      : bash .ai/scripts/aic.sh migrate all --apply
   Le préflight bloque sur les fichiers .rej et les collisions connues avant toute écriture.
   aic-onboard reste une étape humaine séparée quand le plan la recommande.
+  {% if starter_render %}★ Code de départ généré (docs/starter.md). Un Makefile ou un .gitignore déjà présents sont
+    conservés : ajouter `include starter.mk` au Makefile et `.env` à .gitignore. La suite
+    complète configurée (make -f starter.mk check) refuse tant que .env n'est pas ignoré par git.{% endif %}
   Les migrations legacy restent opt-in via : bash .ai/scripts/aic.sh migrate
 
 # Migration native : câblée sur le tag v0.14.0 (première version où existent
@@ -244,6 +288,7 @@ back_tech:
     none (aucune règle tech back): none
     dotnet (C#/.NET Clean Architecture + CQRS): dotnet
     go (Go — API performante, hébergement léger): go
+    python (Python/FastAPI — API typée, hébergement léger): python
   when: "{{ scope_profile in ['backend', 'fullstack', 'custom'] or tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] or (back_tech is defined and back_tech != 'none') }}"
   help: Techno du scope back (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
 
@@ -254,8 +299,23 @@ front_tech:
     none (aucune règle tech front): none
     react (React/Next — web): react
     expo (Expo/React Native — iOS, iPadOS, Android, web, stores): expo
+    flutter (Flutter/Dart — iOS et Android, stores): flutter
   when: "{{ scope_profile in ['fullstack', 'custom'] or tech_profile in ['react-next', 'fullstack-dotnet-react'] or (front_tech is defined and front_tech != 'none') }}"
   help: Techno du scope front (une seule). Ajoute `.ai/rules/tech-<techno>.md` et le protocole d'authentification `.ai/rules/stack-auth.md`
+
+# Code de départ optionnel (core/starter-engine, D1 du cahier « socles
+# techniques ») : posée seulement quand une techno est choisie, défaut sûr false.
+# Le code est généré une seule fois puis appartient au projet (D2) : voir
+# `starter_render` plus bas. Verrou : tests/unit/test-starter-engine.sh.
+starter_code:
+  type: bool
+  default: false
+  when: "{{ back_tech != 'none' or front_tech != 'none' }}"
+  help: >-
+    Générer le code de départ (apps/, packages/, infra/, Makefile, .env.example,
+    CI applicative) selon back_tech et front_tech. Il est généré une seule fois et
+    appartient ensuite au projet : copier update ne le réécrit jamais et ne recrée
+    pas un fichier supprimé.
 
 commit_language:
   type: str
@@ -322,3 +382,23 @@ scopes:
     {%- else -%}
     ["core", "quality", "workflow", "product"]
     {%- endif -%}
+
+# Code de départ (core/starter-engine, GEN-3). `starter_code_generated` n'est
+# pas une question : c'est un marqueur que le gabarit du fichier de réponses
+# écrit dès que le code de départ existe. Copier place toute clé du fichier de
+# réponses dans le contexte de rendu ; une mise à jour le lit donc avant même de
+# poser les questions. Essai réel consigné dans la fiche : `_skip_if_exists` recrée
+# un fichier supprimé et une exclusion selon le type d'opération empêche
+# l'activation à l'update ; ce marqueur passe les trois scénarios.
+# starter_render : le code de départ est rendu dans CE rendu (première génération).
+starter_render:
+  type: bool
+  when: false
+  default: "{{ starter_code and (back_tech != 'none' or front_tech != 'none') and not (starter_code_generated is defined and starter_code_generated) }}"
+
+# starter_present : le projet porte le code de départ (rendu maintenant ou déjà
+# généré) ; pilote les fichiers du gabarit qui le décrivent (make check, globs).
+starter_present:
+  type: bool
+  when: false
+  default: "{{ starter_render or (starter_code_generated is defined and starter_code_generated) }}"

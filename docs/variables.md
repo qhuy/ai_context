@@ -14,8 +14,9 @@ Cette page distingue deux familles :
 | `scope_profile` | choice | `fullstack` | Détermine la liste `scopes` (voir profils) |
 | `adoption_mode` | choice | `standard` | Module l'enforcement scaffoldé : `lite`, `standard` ou `strict` |
 | `vcs_provider` | choice | `git` | Provider source-control pour les checks de delta/freshness : `git`, `tfvc`, `auto` ou `none`. TFVC est couvert end-to-end en test (scaffold + gate de fraîcheur sur pending changes, `tests/unit/test-tfvc-e2e.sh`) ; la validation sur un serveur TFS réel reste une étape mainteneur — voir `docs/upgrading.md` pour l'update d'un workspace TFVC |
-| `back_tech` | choice | `none` | Techno du scope back, une seule : `none`, `dotnet`, `go`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
-| `front_tech` | choice | `none` | Techno du scope front, une seule : `none`, `react`, `expo`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
+| `back_tech` | choice | `none` | Techno du scope back, une seule : `none`, `dotnet`, `go`, `python`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
+| `front_tech` | choice | `none` | Techno du scope front, une seule : `none`, `react`, `expo`, `flutter`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
+| `starter_code` | bool | `false` | Posée seulement si `back_tech` ou `front_tech` n'est pas `none`. `true` génère le code de départ une seule fois (voir « Code de départ : `starter_code` ») ; `copier update` ne le réécrit jamais |
 | `tech_profile` | choice | `generic` | **Déprécié**, remplacé par `back_tech` et `front_tech`. Posé seulement aux projets qui en portent déjà une valeur ; sert alors de défaut aux deux nouvelles questions. Retrait prévu en v2 |
 | `commit_language` | choice | `fr` | Langue des commits imposée par les règles |
 | `docs_root` | str | `.docs` | Dossier racine de la doc métier (`.docs` ou `docs`) |
@@ -247,9 +248,11 @@ Une seule techno par scope. Les deux questions sont indépendantes : un dépôt 
 | `back_tech` | `none` | aucune |
 | `back_tech` | `dotnet` | `.ai/rules/tech-dotnet.md` |
 | `back_tech` | `go` | `.ai/rules/tech-go.md` |
+| `back_tech` | `python` | `.ai/rules/tech-python.md` |
 | `front_tech` | `none` | aucune |
 | `front_tech` | `react` | `.ai/rules/tech-react.md`, `docs/design-system-registry.md`, `docs/atomic-design-map.md` |
 | `front_tech` | `expo` | `.ai/rules/tech-expo.md`, `docs/design-system-registry.md`, `docs/atomic-design-map.md` |
+| `front_tech` | `flutter` | `.ai/rules/tech-flutter.md`, `docs/design-system-registry.md`, `docs/atomic-design-map.md` |
 
 Règles ajoutées par combinaison :
 
@@ -261,6 +264,25 @@ Chaque question est posée quand le profil de scopes porte le scope (`backend`, 
 ### Socle commun des presets
 
 Tout fichier `tech-*.md` suit les mêmes dix sections, dans cet ordre : Stack déclarée, Architecture, Structure des dossiers, Modularité, Réutilisabilité, Maintenabilité, Sécurité, Performance, Interdits explicites, Quality gate. `tests/unit/test-tech-stack-presets.sh` refuse un preset qui en omet une. Ajouter une techno : voir `CONTRIBUTING.md`, « Ajouter un preset technique ».
+
+## Code de départ : `starter_code`
+
+Avec `starter_code=true` (posée dès qu'une techno est choisie, défaut `false`), `copier copy` génère une arborescence fixe :
+
+| Chemin | Quand | Rôle |
+|---|---|---|
+| `apps/api/` | `back_tech` choisi | back de la techno ; `apps/api/openapi.yaml` (contrat OpenAPI 3.1) est aussi rendu, seul, quand seul un front est choisi |
+| `apps/web/` | `front_tech=react` | front web |
+| `apps/mobile/` | `front_tech=expo` ou `flutter` | front mobile |
+| `packages/api-client/` | un front choisi | client généré depuis `apps/api/openapi.yaml` (`make gen-client`) |
+| `infra/` | toujours | `compose.yaml` : PostgreSQL et fournisseur d'identité de développement, données d'essai, valeurs `dev-only-` |
+| `Makefile`, `starter.mk`, `.env.example`, `.gitignore`, `docs/starter.md` | toujours | point d'entrée (`Makefile` inclut `starter.mk` : `make dev`, `make check`, `make lint`, `test`, `build`, `audit`, `migrate`, `gen-client`, `remove-example`), variables de développement, documentation ; services Docker propres au projet (nom du dossier ou `COMPOSE_PROJECT_NAME`) |
+| `.github/workflows/app-ci.yml`, `.github/dependabot.yml` | Git et CI activés | contrôle, tests, construction, audit, dérive du contrat, détection de secrets ; mises à jour de dépendances |
+| fiches `starter-platform`, `starter-back`, `starter-front` | toujours / selon la techno | `touches` sur ces chemins (scope `back` ou `front` quand le profil le porte, sinon `core`) |
+
+Le projet reçoit aussi `quality.full_test_cmd: "make -f starter.mk check"` dans `.ai/config.yml` (la suite de `make check`, exécutée même si le projet a gardé son propre `Makefile`), cité par `.ai/quality/QUALITY_GATE.md`, et les règles `back.md`, `front.md` et Cursor ciblent ces chemins.
+
+**Généré une seule fois.** Dès la génération, `.copier-answers.yml` porte `starter_code_generated: true` (à ne pas retirer) : `copier update` ne réécrit plus ces chemins, ne recrée pas un fichier supprimé et ne produit aucun `.rej` dessus. Un projet sans code qui active `starter_code` à l'update (`copier update --data starter_code=true`) le reçoit ; un fichier que le projet possède déjà (son propre `Makefile`, par exemple) est conservé : ajouter alors `include starter.mk` au `Makefile` et `.env`, `.env.*`, `!.env.example` au `.gitignore` (signalé par Copier ; `make check` refuse tant que `.env` n'est pas ignoré par git). Repasser `starter_code` à `false` ne retire rien. Copier 9.14.3 minimum.
 
 ### `tech_profile` (déprécié)
 

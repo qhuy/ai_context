@@ -6,10 +6,19 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ## v1.20.0 → version suivante — presets techniques par scope
 
-Aucune action requise ; `copier update` suffit.
+Une seule action : **Copier 9.14.3 ou plus récent** (`_min_copier_version`). Copier 9.0.0 ne rend pas les règles
+conditionnelles `_exclude` dont dépend le gabarit ; une version trop ancienne s'arrête maintenant avec un message
+clair au lieu de produire un rendu faux. Vérifier avec `copier --version`, puis `copier update` suffit.
 
-- **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`) et `front_tech` (`none`, `react`,
-  `expo`). Une seule techno par scope. `copier update --defaults` leur donne la valeur équivalente à ton
+- **Code de départ optionnel** (`starter_code`, défaut `false`) : rien n'est généré sans le demander. Pour
+  l'activer : `copier update --data starter_code=true` (une techno doit être choisie). Le code est généré une
+  seule fois, puis `copier update` ne le touche plus ; ne retire pas `starter_code_generated: true` de
+  `.copier-answers.yml`. Un `Makefile` ou un `.gitignore` déjà présents sont conservés : ajoute
+  `include starter.mk` au `Makefile` et `.env`, `.env.*`, `!.env.example` au `.gitignore` (`make check` refuse
+  tant que `.env` n'est pas ignoré par git).
+
+- **Deux nouvelles questions** : `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech` (`none`, `react`,
+  `expo`, `flutter`). Une seule techno par scope. `copier update --defaults` leur donne la valeur équivalente à ton
   ancien `tech_profile` : `fullstack-dotnet-react` devient `back_tech=dotnet` et `front_tech=react`.
 - **`tech_profile` est déprécié, pas retiré.** Ta réponse reste dans `.copier-answers.yml` et continue de
   fonctionner. Ne la supprime pas à la main avant d'avoir vérifié que la question correspondant à ta techno (`back_tech` ou `front_tech`) y figure : une question non posée pour ton profil de scopes n'est pas stockée, et `tech_profile` reste alors sa seule source.
@@ -23,6 +32,17 @@ Aucune action requise ; `copier update` suffit.
   contredit un choix déjà fait dans ton projet, inscris l'écart dans une fiche feature (scope `security` s'il existe).
 - **Expo reçoit les squelettes de design system** (`docs/design-system-registry.md`,
   `docs/atomic-design-map.md`), comme React.
+- **Python rejoint `back_tech`** (`python`, API FastAPI) : choisir cette valeur ajoute
+  `.ai/rules/tech-python.md`, sur le même socle que les autres presets, avec `.ai/rules/stack-auth.md`. Aucune
+  réponse existante ne change : `copier update --defaults` garde la valeur actuelle (`none`, ou celle que `tech_profile` implique), sans `.rej`. Pour l'adopter,
+  `copier update --data back_tech=python` (ou la réponse dans `.copier-answers.yml`). Règles seulement : le template ne
+  génère pas encore de code Python.
+- **Flutter rejoint `front_tech`** (`flutter`, application iOS et Android) : choisir cette valeur ajoute
+  `.ai/rules/tech-flutter.md`, avec `.ai/rules/stack-auth.md` et les squelettes `docs/design-system-registry.md` et
+  `docs/atomic-design-map.md`. Aucune réponse existante ne change : `copier update --defaults` garde la valeur
+  actuelle (`none`, ou celle que `tech_profile` implique), sans `.rej`. Pour l'adopter,
+  `copier update --data front_tech=flutter` (ou la réponse dans `.copier-answers.yml`). Règles seulement : le template
+  ne génère pas encore de code Flutter.
 
 ---
 
