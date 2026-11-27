@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [1.22.0] — 2026-11-27
+
+> **MINOR.** Dans l'option de chantier autonome d'`aic-dev`, un lot est désormais livré selon la gravité des constats
+> et non plus quand la revue n'a plus rien à ajouter. L'option reste éteinte par défaut ; éteinte, rien ne change.
+> Aucune action requise ; `copier update` suffit.
+
+### Modifié
+
+- **Option de chantier autonome : livraison par gravité** (`workflow/aic-dev-chantier-autonome`, lot 9). Un lot est
+  livré quand une même ronde, sur le même delta, ne laisse aucun constat bloquant ni majeur dans toutes les revues
+  exigées et que la revue adverse n'est pas `blocked`. Les constats mineurs encore ouverts sont listés sous
+  `## À vérifier avant fusion`. La non-convergence est comptée sur les bloquants et les majeurs ; un lot non abouti
+  reste la décision de l'opérateur.
+- **`aic.sh dev round`** reçoit une option `--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>` par revue
+  exigée. L'ancienne option `--open=<n>` est refusée. Les revues exigées sont la clé `required_reviews` du fichier de
+  lot (`[adverse]` par défaut), posée par `aic.sh dev plan` depuis la colonne facultative « Revues » du plan. Aucune
+  revue n'est relancée sur un delta inchangé.
+
+### Nouveau
+
+- **`aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>`** vérifie, avant la livraison, que la dernière ronde
+  autorise à livrer et que la ronde, la preuve et le delta indexé portent la même empreinte.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier. Un chantier autonome déjà en cours garde ses lignes de
+  rondes, relues comme des constats bloquants et majeurs ; tout script personnel qui passait `--open=<n>` doit passer
+  à `--review=`.
+
 ## [1.21.0] — 2026-11-27
 
 > **MINOR.** Une fiche feature peut désormais déclarer, de façon facultative, la règle métier qu'elle applique ou
