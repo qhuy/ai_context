@@ -547,6 +547,7 @@ qu'elle doit valider, relire et débloquer.
     `aic.sh dev check-lot`.
   - Refus, code 2, rien d'écrit : forme invalide, revue `adverse` absente ou répétée, type répété, ensemble des types reçus différent de
     `required_reviews` (type exigé absent ou type non exigé présent : la ronde porte exactement les revues exigées),
+    empreinte identique à celle de la ronde précédente du lot (relance sur un delta inchangé),
     empreintes différentes entre les revues de la ronde, ancien appel `--open=<n>` (message qui donne la nouvelle forme ;
     pas de compatibilité silencieuse, le seul appelant est la procédure mise à jour par ce lot), et livraison avec des
     mineurs ouverts alors que `## À vérifier avant fusion` est absente ou vide.
@@ -763,9 +764,11 @@ Par lot :
   réserves » qui garde un `major` ; ronde suivante sur un manque majeur de complétude malgré un adverse « go » ;
   refus quand les revues d'une ronde ne portent pas sur le même delta ; non abouti calculé sur `blocker` et
   `major` seulement (des mineurs qui montent sans majeur ne l'arrêtent pas, des majeurs qui stagnent deux rondes
-  l'arrêtent) ; refus (code 2, fichier intact) de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
+  l'arrêtent) ; refus (code 2, fichier intact) d'une ronde dont l'empreinte égale celle de la ronde
+  précédente, de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
   type exigé par `required_reviews` absent, d'un type non exigé présent, et de mineurs ouverts sans `## À vérifier avant fusion` ; livraison d'une ronde où ne restent que des notes, sans
-  section exigée ; ligne de
+  section exigée ; preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée : refusée par
+  `check-review-evidence.sh --require-delta` (contrôle existant, rejoué par le scénario) ; ligne de
   l'ancien format lue comme bloquants et majeurs ; `required_reviews` absente (vaut `[adverse]`), valide, vide,
   avec doublon, avec type invalide et sans `adverse`, dans `aic.sh dev plan` comme dans `aic.sh dev check-lot` ;
   persistance puis reprise d'une ronde à deux types de revue (sommes et détail relus à l'identique) ; option
