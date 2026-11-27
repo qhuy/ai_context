@@ -79,6 +79,43 @@ done
 
 fail=0
 
+# Temporaires : les X du gabarit mktemp terminent le nom. mktemp BSD (macOS) ne
+# remplace que les X finaux : « aic-release-unit.XXXXXX.log » créait un fichier au
+# nom littéral, et le passage suivant échouait sur « File exists ». Chaque
+# temporaire est supprimé en sortie, interruption comprise, sauf un journal
+# d'échec gardé exprès (keep_tmp) pour que son chemin affiché reste lisible.
+tmp_base="${TMPDIR:-/tmp}"
+tmp_base="${tmp_base%/}"
+cleanup_paths=()
+# shellcheck disable=SC2329  # appelée par le trap EXIT
+cleanup_tmp() {
+  if [[ ${#cleanup_paths[@]} -gt 0 ]]; then
+    rm -rf "${cleanup_paths[@]}"
+  fi
+}
+trap cleanup_tmp EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# new_tmp <nom> [dir] : crée « aic-release-<nom>.XXXXXX » (dossier si « dir ») et
+# l'inscrit au nettoyage ; chemin rendu dans $new_tmp_path.
+new_tmp() {
+  local mode=()
+  [[ "${2:-}" == "dir" ]] && mode=(-d)
+  if ! new_tmp_path="$(mktemp ${mode[@]+"${mode[@]}"} "$tmp_base/aic-release-$1.XXXXXX")"; then
+    echo "❌ création du temporaire aic-release-$1 impossible sous $tmp_base — stop." >&2
+    exit 1
+  fi
+  cleanup_paths+=("$new_tmp_path")
+}
+# keep_tmp <chemin> : retire ce temporaire du nettoyage de sortie.
+keep_tmp() {
+  local p kept=()
+  for p in ${cleanup_paths[@]+"${cleanup_paths[@]}"}; do
+    [[ "$p" == "$1" ]] || kept+=("$p")
+  done
+  cleanup_paths=(${kept[@]+"${kept[@]}"})
+}
+
 echo "═══ aic release — checklist RELEASE.md ═══"
 echo
 
@@ -100,11 +137,13 @@ echo
 
 echo "── 1. Tests (RELEASE.md §1) ──"
 # Suite unitaire complète : le smoke ne la rejoue plus.
-unit_log="$(mktemp "${TMPDIR:-/tmp}/aic-release-unit.XXXXXX.log")"
+new_tmp unit
+unit_log="$new_tmp_path"
 if bash "$repo_root/tests/run-unit-tests.sh" >"$unit_log" 2>&1; then
   echo "  ✓ tests unitaires PASS ($(tail -n 1 "$unit_log" | sed 's/^UNIT_TESTS: //'))"
   rm -f "$unit_log"
 else
+  keep_tmp "$unit_log"
   echo "  ❌ tests unitaires FAIL — log complet : $unit_log"
   grep -E '^(FAIL|UNIT_TESTS:) ' "$unit_log"
   fail=1
@@ -112,11 +151,13 @@ fi
 if [[ "$skip_smoke" -eq 1 ]]; then
   echo "  ⏭  ignoré (--skip-smoke)"
 else
-  smoke_log="$(mktemp "${TMPDIR:-/tmp}/aic-release-smoke.XXXXXX.log")"
+  new_tmp smoke
+  smoke_log="$new_tmp_path"
   if bash "$repo_root/tests/smoke-test.sh" >"$smoke_log" 2>&1; then
     echo "  ✓ smoke-test PASS"
     rm -f "$smoke_log"
   else
+    keep_tmp "$smoke_log"
     echo "  ❌ smoke-test FAIL — log complet : $smoke_log"
     tail -30 "$smoke_log"
     fail=1
@@ -130,7 +171,8 @@ if [[ "$skip_renders" -eq 1 ]]; then
 elif ! command -v copier >/dev/null 2>&1; then
   echo "  ⚠️  copier introuvable ; étape ignorée"
 else
-  render_root="$(mktemp -d "${TMPDIR:-/tmp}/aic-release-renders.XXXXXX")"
+  new_tmp renders dir
+  render_root="$new_tmp_path"
 
   render_profile() {
     local name="$1"
@@ -181,7 +223,8 @@ echo "     copier update --vcs-ref=HEAD --conflict=rej --defaults --trust"
 echo
 
 echo "── 4. Documentation (RELEASE.md §4) ──"
-coherence_log="$(mktemp "${TMPDIR:-/tmp}/aic-release-coherence.XXXXXX.log")"
+new_tmp coherence
+coherence_log="$new_tmp_path"
 if bash "$script_dir/check-release-coherence.sh" >"$coherence_log" 2>&1; then
   echo "  ✓ check-release-coherence OK"
   rm -f "$coherence_log"
