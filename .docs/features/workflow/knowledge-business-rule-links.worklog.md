@@ -155,3 +155,10 @@ Suite complète avant correction : 113/113 PASS (247 s), smoke PASS.
 | Golden de recherche inchangé | `tests/unit/test-features-search-quality.sh` |
 | Renvois P2/P3 présents, sections citées, aucune recopie ; gabarit de reprise et sa citation | `tests/unit/test-business-knowledge-pointers.sh` |
 | Alias d'un même dépôt : impacts sans doublon | `tests/unit/test-knowledge-neighbor-repos.sh` |
+
+## 2026-11-27 — chantier liens v1.21, lot final (release v1.21.0)
+
+- PR ouvertes : lot 1 https://github.com/qhuy/ai_context/pull/27 (non abouti), lot 2 https://github.com/qhuy/ai_context/pull/28 (empilée sur le lot 1). Les URL sont consignées ici plutôt que par un commit sur chaque branche de lot, pour garder la pile linéaire.
+- Réserves de la relecture du lot 3 corrigées : la commande `aic-status` des propositions en cours propage l'échec de `build-feature-index.sh` et ignore une liste vide. Essais : sortie `a/pleine`, `a/ligne` sur un index fabriqué (liste vide, close et `external_refs` chaîne écartées), code 1 quand le constructeur échoue ; code 0 sans proposition sur ce dépôt.
+- `CHANGELOG.md` [1.21.0], `MIGRATION.md` (reprise opportuniste, consignes locales à vérifier, dépôts voisins facultatifs), `PROJECT_STATE.md`.
+- Relecture Codex du lot final : go avec réserves (commande `aic-status` sans test automatisé, trace Codex manquante dans `core/codex-skills-install`, phrase de `MIGRATION.md` plus large que le contrat). Ronde de correction : test de la commande sur les quatre copies (absent, null, liste vide, chaîne vide, `[]`, liste, liste en ligne, fiche close, `external_refs` chaîne, constructeur en échec), ligne d'Historique dans `core/codex-skills-install`, phrase de migration bornée aux consignes de niveau inférieur.

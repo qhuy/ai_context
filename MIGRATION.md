@@ -16,6 +16,29 @@ Deux points de comportement : la recherche du hub retrouve désormais une entré
 (avant : la phrase entière), ce qui ne retire aucun ancien résultat mais peut en ajouter ; les liens `feature://`
 doivent être écrits en minuscules.
 
+Reprise des fiches existantes : aucune campagne à lancer. Les agents reprennent les fiches au fil des passages
+(création, mise à jour, audit) : une copie identique à sa référence devient un renvoi et un lien ; une copie qui
+diverge n'est jamais tranchée par l'agent et part dans un fichier de pilotage
+(`.docs/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, gabarit `.docs/pilots/0000-template-reprise.md`) avec la
+question métier à trancher.
+
+Consignes locales à vérifier dans chaque projet après la mise à jour. Le guide prime seulement sur une consigne locale de niveau inférieur (prompt de routine, gabarit, procédure du projet) qui demande de résumer, recopier ou reformuler une règle ; il ne remplace jamais une instruction de l'utilisateur :
+
+- un prompt de routine automatique (documentation planifiée, reprise de masse) qui demande de « résumer la
+  règle » ou de « recopier les conditions » d'une autre fiche : le remplacer par « citer la référence et poser
+  `knowledge_applies` » ;
+- un gabarit ou une procédure locale (`.ai/project/**`) qui impose une section « Règles métier » remplie par
+  recopie ;
+
+À compléter, sans relever de cette priorité : une instruction de revue locale qui ne relève pas encore une règle
+recopiée ou changée sans `knowledge_proposes` peut reprendre les constats de revue du guide.
+
+Facultatif : si des fiches citent une référence d'un autre dépôt (`feature://<dépôt>/<scope>/<id>`), déclarer
+les checkouts locaux sous `knowledge.neighbor_repos` dans `.ai/config.yml` pour que `check-links` et `impacts`
+les vérifient ; `knowledge.links_strict: true` rend `check-links --gate` bloquant dans la gate de livraison.
+Sans ces clés, rien ne change. Contrôles après la mise à jour : `bash .ai/scripts/aic.sh knowledge check-links`
+puis `bash .ai/scripts/check-features.sh --no-write` (un lien de forme invalide y est signalé, sans bloquer).
+
 ---
 
 ## v1.19.0 → v1.20.0 — chantier autonome complet

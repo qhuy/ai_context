@@ -2,11 +2,12 @@
 
 ## [Unreleased]
 
-## [1.21.0] — 2026-11-26
+## [1.21.0] — 2026-11-27
 
-> **MINOR.** Une fiche feature peut désormais déclarer, de façon facultative, la règle métier du hub de
-> connaissance qu'elle applique ou qu'elle propose de changer ; de nouvelles commandes `knowledge` contrôlent ces
-> liens. Le hub se lit aussi plus vite. Aucune action requise ; `copier update` suffit.
+> **MINOR.** Une fiche feature peut désormais déclarer, de façon facultative, la règle métier qu'elle applique ou
+> qu'elle propose de changer (règle du hub ou fiche de référence, y compris dans un autre dépôt) ; toutes les
+> procédures font utiliser ces liens au lieu de recopier la règle, et des commandes `knowledge` les contrôlent. Le
+> hub se lit aussi plus vite. Aucune action requise ; `copier update` suffit.
 
 ### Nouveau
 
@@ -19,6 +20,27 @@
   les écrit ; `aic.sh knowledge publish --evidence` joint la preuve, car une règle métier n'est jamais vérifiée
   sans preuve. Le guide `.ai/workflows/business-knowledge.md` décrit la marche à suivre, et `.ai/index.md` ainsi
   que `README_AI_CONTEXT.md` y renvoient. Une fiche sans lien reste valide.
+- **Les procédures font appliquer ces liens** (`workflow/knowledge-business-rule-links`). Le guide
+  `.ai/workflows/business-knowledge.md` reste la source unique et gagne six sections : consigne des agents et
+  des routines automatiques (chercher la référence avant d'écrire une condition, un seuil ou un délai ; renvoi et
+  lien, jamais un résumé ; cette consigne prime sur un prompt de routine ou un gabarit local, jamais sur une
+  instruction de l'utilisateur), référence vérifiée, cycle d'une proposition, constats de revue, plusieurs
+  dépôts, reprise des fiches existantes (fichier de pilotage des divergences, gabarit
+  `.docs/pilots/0000-template-reprise.md`, temps humain consigné). Les procédures `document-feature`,
+  `feature-new`, `feature-update`, `feature-done`, `feature-audit`, `dev-plan`, les skills `aic-document-feature`,
+  `aic-frame`, `aic-dev`, `aic-pilot`, `aic-status`, `aic-onboard`, le gabarit de fiche, la revue `business` et
+  `documentation` et les deux gates y renvoient en une ligne, au moment de l'action. Aucun nouveau skill, aucun
+  champ obligatoire.
+- **Liens vers un autre dépôt vérifiables** : liste facultative de dépôts voisins (`knowledge.neighbor_repos`,
+  nom → checkout local) lue en lecture seule par `knowledge check-links` (fiche absente, retirée, brouillon
+  appliqué, type) et `knowledge impacts` (livrables des deux dépôts). Un dépôt déclaré mais absent du poste est
+  signalé sans bloquer. Sans liste, rien ne change.
+- **Mode strict facultatif** : `knowledge check-links --gate`, lancé en Phase 1 de la gate, est informatif, et
+  bloquant si le projet pose `knowledge.links_strict: true`.
+- **Règles visibles là où l'on cherche** : `features-for-path.sh --with-docs` et `features-search.sh` affichent
+  « règle appliquée » et « changement de règle proposé » pour une fiche liée (champ JSON additif `rules` ;
+  classement inchangé). `feature.schema.json` décrit les deux clés ; `check-features` avertit, sans bloquer,
+  d'une forme de lien invalide. Glossaire et `docs/getting-started.md` complétés.
 
 ### Corrigé
 

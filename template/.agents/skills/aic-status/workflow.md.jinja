@@ -12,7 +12,7 @@
    - blockers ;
    - fichiers à risque ;
    - prochaine action du travail en cours, si elle est utile.
-5. Liens vers les règles métier, seulement s'il y en a : liens cassés (`bash .ai/scripts/aic.sh knowledge check-links`) et propositions en cours (`bash .ai/scripts/build-feature-index.sh | jq -r '.features[] | select(.status != "done" and (.external_refs.knowledge_proposes? // null) != null) | .scope + "/" + .id'`) ; `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
+5. Liens vers les règles métier, seulement s'il y en a : liens cassés (`bash .ai/scripts/aic.sh knowledge check-links`) et propositions en cours (`idx="$(bash .ai/scripts/build-feature-index.sh)" && jq -r '.features[] | select(.status != "done") | select([.external_refs.knowledge_proposes? // empty | if type == "array" then .[] else . end | select(type == "string") | ltrimstr("[") | rtrimstr("]") | select(test("[^\\s,]"))] | length > 0) | .scope + "/" + .id' <<<"$idx"`) ; une commande en échec se dit « vérification indisponible », jamais « aucune proposition » ; `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
 
 ## Restitution
 

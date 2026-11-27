@@ -459,3 +459,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-11-26 — release v1.21.0 (préparation)
 
 - CHANGELOG.md : section 1.21.0 préparée (liens entre fiches et règles métier, index du hub, guillemets échappés) ; aucune modification du skill dans ce commit.
+
+## 2026-11-27 — CHANGELOG v1.21.0 (chantier liens v1.21, lot final)
+
+- Entrée [1.21.0] complétée pour le chantier des liens vers les règles métier ; le skill `aic-dev` y figure par son renvoi d'une ligne (citer les règles liées dans le plan, la PR et le compte rendu). Contrat d'`aic-dev` inchangé.

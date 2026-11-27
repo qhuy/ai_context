@@ -126,6 +126,37 @@ copies_guide "$probe" || fail "détection de recopie inopérante dans un miroir"
 } > "$probe"
 copies_guide "$probe" || fail "détection de recopie inopérante sur plusieurs lignes"
 
+# Commande d'aic-status (propositions en cours), exécutée telle qu'écrite dans
+# chaque copie : échec du constructeur d'index visible, listes vides ignorées.
+status_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-status-cmd.XXXXXX")"
+trap 'rm -f "$guide_shingles" "$probe"; rm -rf "$status_dir"' EXIT
+mkdir -p "$status_dir/.ai/scripts"
+cat > "$status_dir/idx.json" <<'JSON'
+{"features":[
+ {"scope":"a","id":"absent","status":"active","external_refs":{}},
+ {"scope":"a","id":"nul","status":"active","external_refs":{"knowledge_proposes":null}},
+ {"scope":"a","id":"vide","status":"active","external_refs":{"knowledge_proposes":[]}},
+ {"scope":"a","id":"chaine-vide","status":"active","external_refs":{"knowledge_proposes":""}},
+ {"scope":"a","id":"crochets","status":"draft","external_refs":{"knowledge_proposes":"[]"}},
+ {"scope":"a","id":"liste","status":"active","external_refs":{"knowledge_proposes":["feature://x/y"]}},
+ {"scope":"a","id":"en-ligne","status":"draft","external_refs":{"knowledge_proposes":"[feature://x/y]"}},
+ {"scope":"a","id":"close","status":"done","external_refs":{"knowledge_proposes":["feature://x/y"]}},
+ {"scope":"a","id":"refs-chaine","status":"active","external_refs":"texte"}
+]}
+JSON
+for f in .claude/skills/aic-status/workflow.md .agents/skills/aic-status/workflow.md \
+  template/.claude/skills/aic-status/workflow.md.jinja template/.agents/skills/aic-status/workflow.md.jinja; do
+  cmd="$(sed -n 's/.*propositions en cours (`\([^`]*\)`).*/\1/p' "$f")"
+  [[ -n "$cmd" ]] || fail "$f : commande des propositions en cours introuvable"
+  printf '#!/bin/bash\ncat "%s/idx.json"\n' "$status_dir" > "$status_dir/.ai/scripts/build-feature-index.sh"
+  got="$(cd "$status_dir" && bash -c "$cmd" | tr '\n' ' ')"
+  [[ "$got" == "a/liste a/en-ligne " ]] || fail "$f : propositions en cours inattendues ($got)"
+  printf '#!/bin/bash\nexit 1\n' > "$status_dir/.ai/scripts/build-feature-index.sh"
+  if (cd "$status_dir" && bash -c "$cmd" >/dev/null 2>&1); then
+    fail "$f : un constructeur d'index en échec doit faire échouer la commande"
+  fi
+done
+
 # Les sections citées par un renvoi existent bien (renvois « … », « <section> »).
 for f in "${pointers[@]}"; do
   while IFS= read -r cited; do
