@@ -33,10 +33,13 @@ Consignes locales à vérifier dans chaque projet après la mise à jour. Le gui
 À compléter, sans relever de cette priorité : une instruction de revue locale qui ne relève pas encore une règle
 recopiée ou changée sans `knowledge_proposes` peut reprendre les constats de revue du guide.
 
-Facultatif : si des fiches citent une référence d'un autre dépôt (`feature://<dépôt>/<scope>/<id>`), déclarer
-les checkouts locaux sous `knowledge.neighbor_repos` dans `.ai/config.yml` pour que `check-links` et `impacts`
-les vérifient ; `knowledge.links_strict: true` rend `check-links --gate` bloquant dans la gate de livraison.
-Sans ces clés, rien ne change. Contrôles après la mise à jour : `bash .ai/scripts/aic.sh knowledge check-links`
+Facultatif : si des fiches citent une référence d'un autre dépôt (`feature://<dépôt>/<scope>/<id>`), chaque poste
+déclare ses chemins dans `.ai/neighbors.local` (une ligne `nom=chemin`, fichier ignoré par Git) ou dans la variable
+`AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`), pour que `check-links` et `impacts` les vérifient.
+`knowledge.links_strict: true`, dans la configuration partagée, rend `check-links --gate` bloquant dans la gate de
+livraison : un lien non vérifiable (dépôt sans chemin ou illisible sur le poste) bloque alors, intégration continue
+comprise. En TFVC, exclure `.ai/neighbors.local` du contrôle de source. Sans mode strict, rien ne bloque.
+Contrôles après la mise à jour : `bash .ai/scripts/aic.sh knowledge check-links`
 puis `bash .ai/scripts/check-features.sh --no-write` (un lien de forme invalide y est signalé, sans bloquer).
 
 ---

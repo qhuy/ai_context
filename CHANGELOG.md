@@ -31,10 +31,11 @@
   `aic-frame`, `aic-dev`, `aic-pilot`, `aic-status`, `aic-onboard`, le gabarit de fiche, la revue `business` et
   `documentation` et les deux gates y renvoient en une ligne, au moment de l'action. Aucun nouveau skill, aucun
   champ obligatoire.
-- **Liens vers un autre dépôt vérifiables** : liste facultative de dépôts voisins (`knowledge.neighbor_repos`,
-  nom → checkout local) lue en lecture seule par `knowledge check-links` (fiche absente, retirée, brouillon
-  appliqué, type) et `knowledge impacts` (livrables des deux dépôts). Un dépôt déclaré mais absent du poste est
-  signalé sans bloquer. Sans liste, rien ne change.
+- **Liens vers un autre dépôt vérifiables** : chaque poste déclare ses chemins dans `.ai/neighbors.local`
+  (une ligne `nom=chemin`, non versionné) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`, prioritaire. Les dépôts voisins
+  sont lus en lecture seule par `knowledge check-links` (fiche absente, retirée, brouillon appliqué, type) et
+  `knowledge impacts` (livrables des deux dépôts). Toute ligne non reconnue est refusée avec une erreur. En mode
+  strict, un lien non vérifiable bloque.
 - **Mode strict facultatif** : `knowledge check-links --gate`, lancé en Phase 1 de la gate, est informatif, et
   bloquant si le projet pose `knowledge.links_strict: true`.
 - **Règles visibles là où l'on cherche** : `features-for-path.sh --with-docs` et `features-search.sh` affichent
@@ -60,6 +61,13 @@
 
 - La recherche du hub retrouve une entrée quand tous les termes y figurent, et non plus seulement la phrase
   entière : aucun ancien résultat n'est retiré, des résultats peuvent s'ajouter.
+
+### Limites connues, à corriger en 1.21.1
+
+- Dépôts voisins : une clé `neighbor_repos` restée dans la configuration partagée peut ne pas être signalée dans des
+  écritures YAML rares (ou être signalée à tort dans une chaîne) ; `AI_CONTEXT_NEIGHBOR_REPOS` ignore les morceaux
+  vides ou commençant par `#` ; une liste invalide arrête les commandes même hors mode strict. Aucun de ces cas ne
+  fait réussir à tort un contrôle strict.
 
 ### Migration
 

@@ -177,8 +177,9 @@ bash .ai/scripts/aic.sh knowledge check-links
 bash .ai/scripts/aic.sh knowledge impacts feature://<scope>/<id>
 ```
 
-Les liens vers un autre dépôt deviennent vérifiables quand ce dépôt est
-déclaré, facultativement, sous `knowledge.neighbor_repos` dans `.ai/config.yml`.
+Les liens vers un autre dépôt deviennent vérifiables quand le poste indique le
+chemin de ce dépôt, facultativement, dans `.ai/neighbors.local` (non versionné,
+une ligne `nom=chemin`) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`.
 
 `aic.sh frame-bootstrap` / `aic.sh frame-context` sont des alias historiques
 stricts de `aic.sh frame` (voir `bash .ai/scripts/aic.sh --help`) : préférer

@@ -1657,69 +1657,6 @@ project_config_list() {
   return 0
 }
 
-# _read_yaml_map <section> <key> [config_file] — paires `nom<TAB>valeur` d'une
-# table YAML en style bloc sous `<section>:`/`<key>:` (entrées plus indentées que
-# la clé). Vide si la section, la clé ou le fichier sont absents, ou pour `{}`.
-# Pas de dépendance à yq ; le style flux non vide (`key: {a: b}`) n'est pas lu.
-# Guillemets simples ou doubles admis autour du nom et de la valeur.
-_read_yaml_map() {
-  local section="$1" key="$2" config_file="${3:-$(_coverage_config_file)}"
-  [[ -f "$config_file" ]] || return 0
-  awk -v section="$section" -v key="$key" -v sq="'" -v dq='"' '
-    function unq(v,   q, rest, k) {
-      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
-      q = substr(v, 1, 1)
-      if (q == sq || q == dq) {
-        rest = substr(v, 2); k = index(rest, q)
-        return (k > 0) ? substr(rest, 1, k - 1) : rest
-      }
-      sub(/[[:space:]]+#.*$/, "", v)
-      if (v ~ /^#/) v = ""
-      return v
-    }
-    function indent(s) { match(s, /^[[:space:]]*/); return RLENGTH }
-    $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
-    in_sec && /^[^[:space:]#]/ { in_sec=0; in_map=0 }
-    in_sec && !in_map && $0 ~ ("^[[:space:]]+" key ":[[:space:]]*(#.*)?$") { in_map=1; kind=indent($0); next }
-    in_map {
-      if ($0 ~ /^[[:space:]]*(#.*)?$/) next
-      if (indent($0) <= kind) { in_map=0; next }
-      line = $0
-      sub(/^[[:space:]]+/, "", line)
-      q = substr(line, 1, 1)
-      if (q == sq || q == dq) {
-        rest = substr(line, 2); k = index(rest, q)
-        if (k == 0) next
-        name = substr(rest, 1, k - 1); line = substr(rest, k + 1)
-        if (line !~ /^[[:space:]]*:/) next
-        sub(/^[[:space:]]*:/, "", line)
-      } else {
-        k = index(line, ":")
-        if (k == 0) next
-        name = substr(line, 1, k - 1); line = substr(line, k + 1)
-        gsub(/[[:space:]]+$/, "", name)
-      }
-      value = unq(line)
-      if (length(name) > 0 && length(value) > 0) print name "\t" value
-    }
-  ' "$config_file"
-}
-
-# project_config_map <section> <key> [root] — paires `nom<TAB>valeur` d'une table
-# YAML en style bloc d'une clé project-owned. Même précédence que
-# project_config_list : le premier fichier qui déclare la clé l'emporte, même
-# vide. Sert à `knowledge.neighbor_repos` (workflow/knowledge-business-rule-links).
-project_config_map() {
-  local section="$1" key="$2" root="${3:-.}" file
-  for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
-    if _config_file_has_key "$file" "$section" "$key"; then
-      _read_yaml_map "$section" "$key" "$file"
-      return 0
-    fi
-  done
-  return 0
-}
-
 # debate_review_candidates <trivial|standard|risky> [root] — candidats de
 # revue ordonnés sous `debate.review_<niveau>`, au format
 # `agent|modele|effort`. Une liste

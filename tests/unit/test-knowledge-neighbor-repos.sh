@@ -2,11 +2,13 @@
 # test-knowledge-neighbor-repos.sh — workflow/knowledge-business-rule-links.
 #
 # Liens vers une fiche d'un autre dépôt (feature://<dépôt>/<scope>/<id>) :
-# sans liste de dépôts voisins, comportement inchangé (`external`) ; dépôt
-# déclaré sous knowledge.neighbor_repos et présent, la fiche est vérifiée par
-# check-links et impacts liste les livrables des deux dépôts ; dépôt déclaré
-# mais absent, signalé sans bloquer ; mode strict du projet par --gate.
-# Le dépôt voisin n'est jamais écrit.
+# chaque poste indique le chemin des dépôts voisins dans .ai/neighbors.local
+# (non versionné) ou AI_CONTEXT_NEIGHBOR_REPOS, prioritaire. Dépôt indiqué et
+# présent, la fiche est vérifiée par check-links et impacts liste les livrables
+# des deux dépôts ; dépôt sans chemin (external) ou illisible
+# (neighbor_unavailable) : informatif, mais toujours bloquant en mode strict.
+# Ligne non reconnue ou clé neighbor_repos restée dans la configuration
+# versionnée : erreur. Le dépôt voisin n'est jamais exécuté ni écrit.
 
 set -euo pipefail
 
@@ -15,6 +17,7 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-neighbors.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/tmp"
 export TMPDIR="$tmp/tmp"
+unset AI_CONTEXT_NEIGHBOR_REPOS AI_CONTEXT_KNOWLEDGE_LINKS_STRICT
 
 fail() {
   echo "✗ $*" >&2
@@ -63,23 +66,23 @@ _bk_feature "$tmp/a" front ailleurs active "Liens hors liste" "[]" \
 ka() { (cd "$tmp/a" && bash .ai/scripts/knowledge.sh "$@"); }
 kb() { (cd "$tmp/b" && bash .ai/scripts/knowledge.sh "$@"); }
 
-# --- Sans liste de dépôts voisins : comportement inchangé -------------------
+# --- Sans chemin de dépôt voisin --------------------------------------------
 links="$(ka check-links --json)"
 [[ "$(jq '[.[] | select(.problem == "external")] | length' <<<"$links")" -eq 6 ]] \
   || fail "sans liste, chaque lien d'un autre dépôt doit rester external ($links)"
-ka check-links --strict >/dev/null || fail "sans liste, external ne doit pas faire échouer --strict"
+ka check-links >/dev/null || fail "sans liste, hors mode strict : code 0 attendu"
+ka check-links --gate >/dev/null || fail "sans liste, --gate sans réglage doit rester informatif"
+if ka check-links --strict >/dev/null; then fail "sans liste, external doit faire échouer --strict"; fi
+if AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true ka check-links --gate >/dev/null; then
+  fail "sans liste, external doit faire échouer --gate en mode strict"
+fi
 imp="$(ka impacts --json feature://depot-b/crm/conditions)"
 jq -e '.known == null and .repo == "depot-b" and .repo_available == null and (.impacts | length) == 2' <<<"$imp" >/dev/null \
   || fail "sans liste, impacts ne doit voir que les liens du dépôt courant ($imp)"
 
-# --- Liste déclarée : B présent, C absent, D non déclaré ---------------------
-cat >> "$tmp/a/.ai/config.yml" <<'YAML'
-knowledge:
-  neighbor_repos:
-    depot-b: ../b
-    depot-c: ../absent
-YAML
-printf 'knowledge:\n  neighbor_repos:\n    "depot-a": "%s"\n' "$tmp/a" >> "$tmp/b/.ai/config.yml"
+# --- Chemins indiqués : B présent, C absent, D sans chemin -------------------
+printf '# poste de test\n\ndepot-b=../b\r\ndepot-c=../absent\n' > "$tmp/a/.ai/neighbors.local"
+printf 'depot-a=%s' "$tmp/a" > "$tmp/b/.ai/neighbors.local"
 # Constructeur piégé dans le dépôt voisin : il ne doit jamais être exécuté
 # depuis le dépôt A (seul le constructeur du dépôt courant lit les fiches).
 mv "$tmp/b/.ai/scripts/build-feature-index.sh" "$tmp/b/.ai/scripts/real-build-feature-index.sh"
@@ -94,12 +97,29 @@ expected='["feature://depot-b/crm/absente:unknown","feature://depot-b/crm/brouil
 jq -e '[.[] | select(.problem == "unknown")][0].repo == "depot-b"' <<<"$links" >/dev/null \
   || fail "check-links : le dépôt de la fiche absente doit être nommé"
 ka check-links | grep -q "fiche absente du dépôt depot-b" || fail "check-links texte : dépôt de la fiche absente non nommé"
-ka check-links | grep -q "dépôt voisin depot-c déclaré mais illisible" || fail "check-links texte : dépôt absent non signalé"
+ka check-links | grep -q "dépôt voisin depot-c illisible sur ce poste : indiquer le chemin de depot-c dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" \
+  || fail "check-links texte : dépôt absent non signalé"
+ka check-links | grep -q "indiquer le chemin de depot-d dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" \
+  || fail "check-links texte : dépôt sans chemin, geste attendu absent"
 if ka check-links --strict >/dev/null; then fail "--strict doit échouer sur une fiche voisine absente"; fi
 
-# Le dépôt absent seul ne bloque jamais --strict.
+# Un dépôt illisible ou hors liste suffit à faire échouer le mode strict ;
+# hors mode strict, tout reste informatif.
 rm "$tmp/a/.docs/features/front/fantome.md" "$tmp/a/.docs/features/front/brouillon.md"
-ka check-links --strict >/dev/null || fail "un dépôt voisin absent ne doit pas faire échouer --strict"
+cp "$tmp/a/.docs/features/front/ailleurs.md" "$tmp/ailleurs.md"
+for cas in "depot-c:neighbor_unavailable" "depot-d:external"; do
+  sed "s|knowledge_applies: .*|knowledge_applies: [feature://${cas%:*}/x/y]|" "$tmp/ailleurs.md" \
+    > "$tmp/a/.docs/features/front/ailleurs.md"
+  got="$(ka check-links --json | jq -c '[.[] | .problem]')"
+  [[ "$got" == "[\"${cas#*:}\"]" ]] || fail "problème attendu ${cas#*:} seul : $got"
+  if ka check-links --strict >/dev/null; then fail "${cas#*:} doit faire échouer --strict"; fi
+  if AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true ka check-links --gate >/dev/null; then
+    fail "${cas#*:} doit faire échouer --gate strict"
+  fi
+  ka check-links >/dev/null || fail "${cas#*:} hors mode strict doit rester informatif"
+  ka check-links --gate >/dev/null || fail "${cas#*:} avec --gate sans réglage doit rester informatif"
+done
+cp "$tmp/ailleurs.md" "$tmp/a/.docs/features/front/ailleurs.md"
 
 # impacts depuis A : livrables de A et de B (qui cite la fiche en local).
 imp="$(ka impacts --json feature://depot-b/crm/conditions)"
@@ -124,23 +144,17 @@ got="$(jq -c '[.impacts[] | ((.repo // "local") + ":" + .feature + ":" + .relati
   || fail "impacts depuis B : $got"
 
 # Deux noms pour le même checkout : chaque livrable voisin n'apparaît qu'une fois.
-printf '    alias-b: ../b\n' >> "$tmp/a/.ai/config.yml"
+cp "$tmp/a/.ai/neighbors.local" "$tmp/neighbors.local"
+printf 'alias-b=../b\n' >> "$tmp/a/.ai/neighbors.local"
 got="$(ka impacts --json feature://alias-b/crm/conditions | jq -c '[.impacts[] | ((.repo // "local") + ":" + .feature + ":" + .relation)]')"
 [[ "$got" == '["local:front/bandeau:applies","local:front/bandeau:proposes","depot-b:crm/export:applies"]' ]] \
   || fail "impacts avec alias d'un même dépôt : $got"
-grep -v "alias-b" "$tmp/a/.ai/config.yml" > "$tmp/config.yml" && mv "$tmp/config.yml" "$tmp/a/.ai/config.yml"
+cp "$tmp/neighbors.local" "$tmp/a/.ai/neighbors.local"
 
 # Dépôt déclaré mais absent : impacts le dit, sans erreur.
 imp="$(ka impacts --json feature://depot-c/x/y)"
 jq -e '.known == null and .repo_available == false and (.impacts | length) == 1' <<<"$imp" >/dev/null \
   || fail "impacts sur un dépôt absent : $imp"
-
-# Nom de dépôt invalide : ignoré avec un avertissement.
-printf '    "Mauvais Nom": ../b\n' >> "$tmp/a/.ai/config.yml"
-ka check-links --json 2>"$tmp/err" >/dev/null || true
-grep -q "nom invalide" "$tmp/err" || fail "nom de dépôt voisin invalide non signalé"
-grep -v "Mauvais Nom" "$tmp/a/.ai/config.yml" > "$tmp/config.yml" && mv "$tmp/config.yml" "$tmp/a/.ai/config.yml"
-
 
 # --- Mode strict du projet : --gate ------------------------------------------
 _bk_feature "$tmp/a" front fantome active "Lien vers une fiche absente" "[]" \
@@ -153,6 +167,103 @@ if ka check-links --gate >/dev/null; then fail "--gate avec links_strict: true d
 AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=false ka check-links --gate >/dev/null \
   || fail "la variable AI_CONTEXT_KNOWLEDGE_LINKS_STRICT doit primer sur la configuration"
 
+# Liens tous valides vers B : --gate strict passe avec le chemin, échoue sans.
+mv "$tmp/a/.docs/features/front/fantome.md" "$tmp/a/.docs/features/front/ailleurs.md" "$tmp/"
+ka check-links --gate >/dev/null || fail "voisin présent et liens valides : --gate doit réussir"
+rm "$tmp/a/.ai/neighbors.local"
+got="$(ka check-links --json | jq -c '[.[] | .problem] | unique')"
+[[ "$got" == '["external"]' ]] || fail "sans fichier local : $got"
+if ka check-links --gate >/dev/null; then fail "chemin absent : --gate strict doit échouer"; fi
+
+# --- Variable d'environnement : prioritaire sur le fichier -------------------
+AI_CONTEXT_NEIGHBOR_REPOS="depot-b=../b;" ka check-links --gate >/dev/null \
+  || fail "la variable seule doit suffire à vérifier les liens"
+cp "$tmp/neighbors.local" "$tmp/a/.ai/neighbors.local"
+if AI_CONTEXT_NEIGHBOR_REPOS="depot-b=../absent" ka check-links --gate >/dev/null; then
+  fail "la variable doit primer sur le fichier local"
+fi
+if AI_CONTEXT_NEIGHBOR_REPOS="" ka check-links --gate >/dev/null; then
+  fail "variable définie mais vide : aucun voisin, le fichier n'est pas relu"
+fi
+# La variable ne vaut que pour le dépôt courant : le voisin garde son fichier.
+got="$(AI_CONTEXT_NEIGHBOR_REPOS="depot-b=$tmp/b" ka impacts --json feature://depot-b/crm/conditions | jq -c '.impacts | length')"
+[[ "$got" == "3" ]] || fail "impacts avec la variable : $got livrables"
+printf 'illisible\n' > "$tmp/a/.ai/neighbors.local"
+AI_CONTEXT_NEIGHBOR_REPOS="depot-b=../b" ka check-links --gate >/dev/null \
+  || fail "variable définie : le fichier local ne doit pas être lu"
+
+# --- Liste blanche : toute autre ligne ou paire est une erreur ---------------
+refused() {
+  local label="$1" mode="$2"
+  if ka check-links --json 2>"$tmp/err" >/dev/null; then fail "$label : check-links doit échouer"; fi
+  grep -q "$mode" "$tmp/err" || fail "$label : message « $mode » absent ($(cat "$tmp/err"))"
+  grep -q "neighbor_repos_unreadable" "$tmp/err" || fail "$label : erreur JSON absente"
+  if ka check-links --gate >/dev/null 2>&1; then fail "$label : --gate doit échouer"; fi
+  if ka impacts feature://depot-b/crm/conditions >/dev/null 2>&1; then fail "$label : impacts doit échouer"; fi
+}
+while IFS= read -r line; do
+  line="${line//\{SP\}/ }"
+  printf 'depot-b=../b\n%s\n' "$line" > "$tmp/a/.ai/neighbors.local"
+  refused "ligne « $line »" "neighbors.local"
+  export AI_CONTEXT_NEIGHBOR_REPOS="depot-b=../b;$line"
+  refused "paire « $line »" "AI_CONTEXT_NEIGHBOR_REPOS"
+  unset AI_CONTEXT_NEIGHBOR_REPOS
+done <<'LINES'
+depot-c ../absent
+depot-c: ../absent
+depot-c=
+=../absent
+depot-c=../a=b
+depot-c="../absent"
+depot-c='../absent'
+depot-c = ../absent
+depot-c= ../absent
+depot-c=../absent{SP}
+ depot-c=../absent
+Mauvais Nom=../absent
+Depot-C=../absent
+depot-b=../absent
+LINES
+rm "$tmp/a/.ai/neighbors.local"
+mkdir "$tmp/a/.ai/neighbors.local"
+refused "dossier à la place du fichier" "fichier illisible"
+rmdir "$tmp/a/.ai/neighbors.local"
+cp "$tmp/neighbors.local" "$tmp/a/.ai/neighbors.local"
+
+# --- Clé restée dans la configuration versionnée : refusée --------------------
+cp "$tmp/a/.ai/config.yml" "$tmp/config.yml"
+for file in .ai/config.yml .ai/project/config.yml; do
+  cp "$tmp/a/$file" "$tmp/saved.yml"
+  while IFS= read -r config; do
+    printf '%s\n' "${config//@@/$'\n'}" >> "$tmp/a/$file"
+    if ka check-links 2>"$tmp/err" >/dev/null; then fail "$file « $config » : check-links doit échouer"; fi
+    grep -q "$file : la clé neighbor_repos n'est plus lue ; déplacer chaque voisin dans .ai/neighbors.local" "$tmp/err" \
+      || fail "$file « $config » : message de déplacement absent ($(cat "$tmp/err"))"
+    if ka impacts feature://depot-b/crm/conditions >/dev/null 2>&1; then fail "$file « $config » : impacts doit échouer"; fi
+    if ka impacts knowledge://crm/regle >/dev/null 2>&1; then fail "$file « $config » : impacts d'une règle du hub doit échouer"; fi
+    cp "$tmp/saved.yml" "$tmp/a/$file"
+  done <<'KEYS'
+knowledge:@@  neighbor_repos:@@    depot-b: ../b
+knowledge:@@  neighbor_repos: {}
+knowledge:@@  "neighbor_repos":@@    depot-b: ../b
+knowledge: {neighbor_repos: {depot-b: ../b}}
+KEYS
+done
+printf '# neighbor_repos: déplacé dans .ai/neighbors.local\n' >> "$tmp/a/.ai/config.yml"
+ka check-links >/dev/null || fail "un commentaire qui nomme la clé ne doit pas bloquer"
+cp "$tmp/config.yml" "$tmp/a/.ai/config.yml"
+
+# Liste illisible chez le voisin : signalée, ses voisins ignorés, sans échec.
+printf 'illisible\n' > "$tmp/b/.ai/neighbors.local"
+imp="$(ka impacts --json feature://depot-b/crm/conditions 2>"$tmp/err")" || fail "voisin à liste illisible : impacts doit réussir"
+grep -q "neighbors.local : entrée 1 refusée" "$tmp/err" || fail "voisin à liste illisible non signalé"
+rm "$tmp/b/.ai/neighbors.local"
+ka impacts --json feature://depot-b/crm/conditions 2>"$tmp/err" >/dev/null || fail "voisin sans fichier : impacts doit réussir"
+[[ ! -s "$tmp/err" ]] || fail "voisin sans fichier : aucun message attendu ($(cat "$tmp/err"))"
+mv "$tmp/fantome.md" "$tmp/ailleurs.md" "$tmp/a/.docs/features/front/"
+grep -qx "neighbors.local" "$repo_root/.ai/.gitignore" && grep -qx "neighbors.local" "$repo_root/template/.ai/.gitignore" \
+  || fail ".ai/neighbors.local doit être ignoré par Git (dépôt et modèle)"
+
 # --- Rappel par chemin --with-docs : une ligne par règle liée ---------------
 cp "$repo_root/.ai/scripts/features-for-path.sh" "$tmp/a/.ai/scripts/"
 (cd "$tmp/a" && bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1)
@@ -164,6 +275,17 @@ if grep -q "règle appliquée" <<<"$plain"; then fail "sans --with-docs, aucune 
 (cd "$tmp/b" && cp "$repo_root/.ai/scripts/features-for-path.sh" .ai/scripts/ && bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1)
 nolink="$(cd "$tmp/b" && bash .ai/scripts/features-for-path.sh --with-docs src/crm/conditions/x.ts 2>/dev/null)"
 if grep -q "règle appliquée\|changement de règle" <<<"$nolink"; then fail "fiche sans lien : aucune ligne de règle attendue"; fi
+# Les lignes de règles comptent dans le budget : au-delà, un marqueur.
+many="$(for i in $(seq 1 60); do printf 'feature://depot-b/crm/regle-%02d, ' "$i"; done)"
+_bk_feature "$tmp/a" front nombreux active "Beaucoup de liens" "[]" \
+  "external_refs:
+  knowledge_applies: [${many%, }]" "Beaucoup."
+(cd "$tmp/a" && bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1)
+small="$(cd "$tmp/a" && AI_CONTEXT_FEATURE_DOC_MAX_CHARS=1200 bash .ai/scripts/features-for-path.sh --with-docs src/front/nombreux/x.ts 2>/dev/null)"
+grep -q "règle(s) liée(s) non affichée(s) par budget" <<<"$small" || fail "--with-docs : marqueur de règles non affichées absent"
+# Sortie bornée complète : introduction, fiches, rappels et note comprises.
+ctx_len="$(awk '/^Contexte feature injecté/{p=1} p; /^Note : contexte tronqué/{p=0}' <<<"$small" | wc -c | tr -d ' ')"
+[[ "$((ctx_len + 1))" -le 1200 ]] || fail "--with-docs : contexte injecté de $((ctx_len + 1)) octets pour une limite de 1200"
 
 # --- check-features : forme invalide signalée, jamais bloquante --------------
 cp "$repo_root/.ai/scripts/check-features.sh" "$tmp/b/.ai/scripts/"

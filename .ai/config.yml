@@ -95,12 +95,10 @@ context:
 
 # Liens vers les règles métier (.ai/workflows/business-knowledge.md). Facultatif :
 # sans cette section, le comportement est inchangé.
+# Les chemins des dépôts voisins ne s'écrivent pas ici : ils dépendent du poste
+# (.ai/neighbors.local, non versionné, ou AI_CONTEXT_NEIGHBOR_REPOS).
 # knowledge:
-#   # Dépôts voisins, checkouts locaux lus en lecture seule par
-#   # `aic.sh knowledge impacts` et `check-links` : nom court (celui de
-#   # feature://<nom>/<scope>/<id>) → chemin, relatif à la racine de ce dépôt.
-#   neighbor_repos:
-#     autre-depot: ../autre-depot
 #   # true : `aic.sh knowledge check-links --gate` (gate de livraison) devient
-#   # bloquant. Env : AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true|false.
+#   # bloquant ; un lien vers un dépôt sans chemin ou illisible bloque alors
+#   # aussi. Env : AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true|false.
 #   links_strict: false

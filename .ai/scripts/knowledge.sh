@@ -30,7 +30,7 @@ Commands:
             local-copy knowledge (--strict exits 1 when any; --gate is
             strict only when knowledge.links_strict is true).
             feature://<repo>/... is checked when <repo> is declared under
-            knowledge.neighbor_repos (read-only).
+            .ai/neighbors.local or AI_CONTEXT_NEIGHBOR_REPOS (read-only).
   import    Print a local markdown synthesis with provenance.
   freshness List checked_at/status metadata for the hub.
 
@@ -249,6 +249,17 @@ index_unavailable() {
   die "index des fiches indisponible"
 }
 
+# Arrêt commun quand la liste des voisins du dépôt courant est illisible :
+# jamais de repli silencieux sur « aucun voisin » (les liens deviendraient
+# external, non vérifiés).
+neighbors_unavailable() {
+  local json="${1:-0}"
+  if [[ "$json" -eq 1 ]]; then
+    jq -nc '{error: "neighbor_repos_unreadable"}' >&2
+  fi
+  die "liste des dépôts voisins illisible (voir le message ci-dessus)"
+}
+
 # Liens métier d'une fiche, toutes formes admises : liste YAML, liste en
 # ligne restée chaîne (repli sans yq), chaîne seule. Le lien historique
 # `knowledge` est lu comme relation non qualifiée.
@@ -280,28 +291,84 @@ normalize_ref_uri() {
 # Racine du projet courant (même racine que build-feature-index.sh).
 project_root="$(cd "$script_dir/../.." && pwd -P)"
 
-# Dépôts voisins déclarés sous knowledge.neighbor_repos d'une racine, en JSON
-# {nom: chemin absolu}. Chemin relatif : relatif à cette racine ; `~` : dossier
-# personnel. Un nom hors de la forme des segments feature:// est ignoré.
+# Chemins des dépôts voisins : propres à chaque poste, jamais versionnés.
+# Lignes `nom=chemin` de <racine>/.ai/neighbors.local (lignes vides et lignes
+# qui commencent par « # » ignorées) ; pour le dépôt courant seulement,
+# AI_CONTEXT_NEIGHBOR_REPOS (paires `nom=chemin` séparées par « ; ») prime dès
+# qu'elle est définie, même vide. Rendus en JSON {nom: chemin absolu} ; chemin
+# relatif : relatif à la racine ; `~` : dossier personnel. Source absente : {}.
+# Liste blanche : toute autre ligne, nom invalide ou nom en double fait
+# échouer la lecture (code 1, message sur stderr), jamais ignorée.
+# $1 : racine ; $2 : `own` pour le dépôt courant.
+NEIGHBORS_FILE=".ai/neighbors.local"
 neighbor_map_json() {
-  local root="$1" name path abs out='{}'
-  while IFS=$'\t' read -r name path; do
-    [[ -n "$name" && -n "$path" ]] || continue
-    if [[ ! "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
-      echo "knowledge: dépôt voisin ignoré, nom invalide (minuscules, chiffres, . _ -) : $name" >&2
-      continue
+  local root="$1" mode="${2:-}" source entry name path abs out='{}' n=0
+  local entries=() LC_ALL=C
+  if [[ "$mode" == "own" && -n "${AI_CONTEXT_NEIGHBOR_REPOS+x}" ]]; then
+    source="AI_CONTEXT_NEIGHBOR_REPOS"
+    entry="$AI_CONTEXT_NEIGHBOR_REPOS"
+    if [[ "$entry" == *$'\n'* ]]; then
+      echo "knowledge: $source : paires séparées par « ; », sur une seule ligne" >&2
+      return 1
     fi
-    # shellcheck disable=SC2088  # `~` littéral écrit dans la configuration.
+    while [[ -n "$entry" ]]; do
+      entries+=("${entry%%;*}")
+      if [[ "$entry" == *";"* ]]; then entry="${entry#*;}"; else entry=""; fi
+    done
+  else
+    source="$NEIGHBORS_FILE"
+    if [[ -e "$root/$NEIGHBORS_FILE" || -L "$root/$NEIGHBORS_FILE" ]]; then
+      if [[ ! -f "$root/$NEIGHBORS_FILE" || ! -r "$root/$NEIGHBORS_FILE" ]]; then
+        echo "knowledge: $source : fichier illisible" >&2
+        return 1
+      fi
+      while IFS= read -r entry || [[ -n "$entry" ]]; do
+        entries+=("${entry%$'\r'}")
+      done < "$root/$NEIGHBORS_FILE"
+    fi
+  fi
+  for entry in ${entries[@]+"${entries[@]}"}; do
+    n=$((n + 1))
+    [[ "$entry" =~ ^[[:space:]]*$ || "$entry" == "#"* ]] && continue
+    name="${entry%%=*}"
+    path="${entry#*=}"
+    if [[ "$entry" != *=* || "$path" == *=* || -z "$path" || "$path" == *[\"\']* \
+      || "$path" =~ ^[[:space:]] || "$path" =~ [[:space:]]$ ]]; then
+      echo "knowledge: $source : entrée $n refusée, attendu « nom=chemin » (un seul « = », chemin sans guillemets ni espace au bord) : $entry" >&2
+      return 1
+    fi
+    if [[ ! "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
+      echo "knowledge: $source : nom invalide (minuscules, chiffres, . _ -) : $name" >&2
+      return 1
+    fi
+    if jq -e --arg n "$name" 'has($n)' >/dev/null <<<"$out"; then
+      echo "knowledge: $source : nom en double : $name" >&2
+      return 1
+    fi
+    # shellcheck disable=SC2088  # `~` littéral écrit dans le fichier local.
     case "$path" in
       "~") path="$HOME" ;;
       "~/"*) path="$HOME/${path#\~/}" ;;
-      /*) ;;
+      /*|[A-Za-z]:*) ;;
       *) path="$root/$path" ;;
     esac
     abs="$(cd "$path" 2>/dev/null && pwd -P)" || abs="$path"
     out="$(jq -c --arg n "$name" --arg p "$abs" '. + {($n): $p}' <<<"$out")"
-  done < <(project_config_map knowledge neighbor_repos "$root")
+  done
   printf '%s\n' "$out"
+}
+
+# La liste ne s'écrit plus dans la configuration versionnée : une clé restée là
+# arrête la commande au lieu d'être ignorée.
+refuse_versioned_neighbors() {
+  local json="${1:-0}" file
+  for file in .ai/config.yml .ai/project/config.yml; do
+    [[ -f "$project_root/$file" ]] || continue
+    if grep -Eq "^([^#]*[^A-Za-z0-9_#])?neighbor_repos[\"']?[[:space:]]*:" "$project_root/$file"; then
+      echo "knowledge: $file : la clé neighbor_repos n'est plus lue ; déplacer chaque voisin dans $NEIGHBORS_FILE (une ligne « nom=chemin », non versionnée)" >&2
+      neighbors_unavailable "$json"
+    fi
+  done
 }
 
 # Index des fiches d'un dépôt voisin, sur stdout. Aucun script du voisin n'est
@@ -348,7 +415,7 @@ _read_yaml_top_scalar() {
 # $3 (optionnel) : noms à lire, séparés par des espaces (défaut : tous).
 load_repos_json() {
   local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines seen_roots=""
-  own="$(neighbor_map_json "$project_root")"
+  own="$(neighbor_map_json "$project_root" own)" || return 1
   lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")"
   jq -c --arg root "$project_root" --argjson nb "$own" \
     '{name: null, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$features" > "$lines"
@@ -365,7 +432,7 @@ load_repos_json() {
     seen_roots+=" $path"
     if [[ -d "$path" ]] && idx="$(neighbor_feature_index "$path")" \
       && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx"; then
-      nb="$(neighbor_map_json "$path")"
+      nb="$(neighbor_map_json "$path")" || nb='{}'
       jq -c --arg n "$name" --arg root "$path" --argjson nb "$nb" \
         '{name: $n, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$idx" >> "$lines"
     else
@@ -393,7 +460,7 @@ REPOS_JQ='
 
 # Cible de lien vers une fiche feature : feature://<scope>/<id> (dépôt
 # courant) ou feature://<dépôt>/<scope>/<id> (autre dépôt). Un autre dépôt
-# déclaré sous knowledge.neighbor_repos et présent sur le poste est résolu, et
+# indiqué dans .ai/neighbors.local et présent sur le poste est résolu, et
 # ses fiches qui citent la même fiche sont listées ; sinon il reste non
 # vérifiable ici.
 run_impacts_feature() {
@@ -402,7 +469,7 @@ run_impacts_feature() {
     || die "lien feature mal formé: $ref (feature://<scope>/<id> ou feature://<depot>/<scope>/<id>, segments en minuscules)"
   features="$(load_feature_index_json)" || index_unavailable "$json"
   repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
-  load_repos_json "$features" "$repos_file"
+  load_repos_json "$features" "$repos_file" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
   result="$(jq -n --arg uri "$ref" --slurpfile repos "$repos_file" "$FEATURE_LINKS_JQ$REPOS_JQ"'
     $repos[0] as $repos
     | $repos[0] as $self
@@ -450,8 +517,8 @@ run_impacts_feature() {
       elif . == "proposes" then "propose de changer la règle"
       else "cite la règle (relation non qualifiée)" end;
     "Livrables liés à " + .uri
-      + (if .known == null and .repo_available == false then " (dépôt voisin " + .repo + " déclaré mais illisible sur ce poste)"
-         elif .known == null then " (fiche d'"'"'un autre dépôt, non vérifiable ici : déclarer ce dépôt sous knowledge.neighbor_repos)"
+      + (if .known == null and .repo_available == false then " (dépôt voisin " + .repo + " illisible sur ce poste : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS)"
+         elif .known == null then " (fiche d'"'"'un autre dépôt, non vérifiable ici : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS)"
          elif .known then " (fiche de type : " + .type + ", statut : " + .status + ")"
          else " (fiche absente" + (if .repo then " du dépôt " + .repo else " de l'"'"'index" end) + ")" end),
     (if (.impacts | length) == 0 then "Aucun livrable lié."
@@ -480,6 +547,7 @@ run_impacts() {
     esac
   done
   [[ -n "$ref" ]] || die "impacts requiert une reference knowledge"
+  refuse_versioned_neighbors "$json"
   if [[ "$ref" == feature://* ]]; then
     run_impacts_feature "$ref" "$json"
     return 0
@@ -571,6 +639,7 @@ run_check_links() {
       *) strict=0 ;;
     esac
   fi
+  refuse_versioned_neighbors "$json"
   hub="$(resolve_hub_root "$hub")"
   index="$(load_authority_index_json "$hub")"
   features="$(load_feature_index_json)" || index_unavailable "$json"
@@ -579,7 +648,7 @@ run_check_links() {
     [.features[] | feature_links[] | .uri | select(startswith("feature://"))
      | feature_uri_parts | select(.kind == "external") | .segments[0]] | unique | join(" ")' <<<"$features")"
   repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
-  load_repos_json "$features" "$repos_file" "$needed"
+  load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
   issues="$(jq -n --argjson index "$index" --slurpfile repos "$repos_file" "$FEATURE_LINKS_JQ$REPOS_JQ"'
     $repos[0] as $repos
     | $repos[0] as $self
@@ -613,7 +682,10 @@ run_check_links() {
            canonical_ref: (if $k == null or $k.canonical_ref == "" then null else $k.canonical_ref end)}
       ]')"
   rm -f "$repos_file"
-  count="$(printf '%s\n' "$issues" | jq '[.[] | select(.problem != "external" and .problem != "neighbor_unavailable")] | length')"
+  # En --strict, tout problème compte, external et neighbor_unavailable
+  # compris : un lien qui n'a pas pu être vérifié ne passe jamais, quelle que
+  # soit la liste des voisins.
+  count="$(printf '%s\n' "$issues" | jq 'length')"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$issues"
   elif [[ "$(printf '%s\n' "$issues" | jq 'length')" -eq 0 ]]; then
@@ -625,8 +697,8 @@ run_check_links() {
          elif .problem == "unknown" and (.uri | startswith("feature://")) then "fiche absente de l'"'"'index"
          elif .problem == "unknown" then "référence absente du hub"
          elif .problem == "invalid" then "lien feature mal formé"
-         elif .problem == "external" then "fiche d'"'"'un autre dépôt, non vérifiable ici (dépôt non déclaré sous knowledge.neighbor_repos)"
-         elif .problem == "neighbor_unavailable" then "dépôt voisin " + .repo + " déclaré mais illisible sur ce poste (non bloquant)"
+         elif .problem == "external" then "fiche d'"'"'un autre dépôt, non vérifiable ici : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS"
+         elif .problem == "neighbor_unavailable" then "dépôt voisin " + .repo + " illisible sur ce poste : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS"
          elif .problem == "retired" then "fiche obsolète ou archivée"
          elif .problem == "not_reference" then "fiche de livrable citée comme source de règle (type reference ou contract attendu)"
          elif .problem == "retracted" then "règle retirée"

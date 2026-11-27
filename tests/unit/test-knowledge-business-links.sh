@@ -140,7 +140,8 @@ k impacts --hub hub feature://crm/conditions-beneficiaire | grep -q 'type : refe
 k impacts --hub hub feature://autre-depot/crm/conditions-x | grep -q 'autre dépôt, non vérifiable' \
   || fail "sortie texte des impacts : fiche externe non signalée"
 
-# Seul un lien externe : --strict ne doit pas échouer.
+# Seul un lien externe, sans liste de voisins : non vérifiable, donc bloquant
+# en mode strict ; informatif sinon.
 mkdir -p "$tmp/ext"
 make_project "$tmp/ext" C
 rm -f "$tmp/ext/.docs/features/crm/campagne-printemps.md" "$tmp/ext/.docs/features/crm/campagne-ete.md" \
@@ -152,8 +153,16 @@ rm -f "$tmp/ext/.docs/features/crm/campagne-printemps.md" "$tmp/ext/.docs/featur
   knowledge_applies: [feature://autre-depot/crm/conditions-x]' "Corps.")
 ext_links="$(cd "$tmp/ext" && bash .ai/scripts/knowledge.sh check-links --hub hub --json)"
 echo "$ext_links" | jq -e '[.[] | .problem] == ["external"]' >/dev/null || fail "lien externe seul : problèmes inattendus ($ext_links)"
-(cd "$tmp/ext" && bash .ai/scripts/knowledge.sh check-links --hub hub --strict >/dev/null) \
-  || fail "un lien externe seul ne doit pas faire échouer --strict"
+(cd "$tmp/ext" && bash .ai/scripts/knowledge.sh check-links --hub hub >/dev/null) \
+  || fail "lien externe seul : check-links hors mode strict doit rester informatif"
+(cd "$tmp/ext" && bash .ai/scripts/knowledge.sh check-links --hub hub --gate >/dev/null) \
+  || fail "lien externe seul : --gate sans réglage doit rester informatif"
+if (cd "$tmp/ext" && bash .ai/scripts/knowledge.sh check-links --hub hub --strict >/dev/null); then
+  fail "un lien externe seul doit faire échouer --strict"
+fi
+if (cd "$tmp/ext" && AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=true bash .ai/scripts/knowledge.sh check-links --hub hub --gate >/dev/null); then
+  fail "un lien externe seul doit faire échouer --gate en mode strict"
+fi
 
 # --- Liens qualifiés produits par link --------------------------------------
 k link --hub hub --relation proposes --json crm/relance-eligibilite-produits \

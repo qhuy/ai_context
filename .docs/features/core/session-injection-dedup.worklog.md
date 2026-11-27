@@ -94,3 +94,11 @@
 
 - Réutilisation : `sanitize_state_token` déplacée dans `_lib.sh` pour servir aussi le rappel par tour ; comportement de la dédup des fiches inchangé.
 - Cadrage : `.docs/frames/2026-11-17-allegement-cout-contexte.md`.
+
+## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
+
+- toute la sortie du contexte injecté respecte `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` : introduction et note de troncature (retirées du budget au départ), en-tête de chaque fiche, lignes de règles de `--with-docs`, marqueur de troncature et rappel « fiche déjà injectée » (omis s'il ne tient plus) ; les règles qui ne tiennent pas sont remplacées par un marqueur « N règle(s) liée(s) non affichée(s) par budget ». Effet sur le rappel du hook : environ 210 octets de moins pour les extraits (introduction et note), et l'extrait d'une fiche en limite de budget raccourci de la taille de son en-tête. Miroir jinja aligné. Test : `test-knowledge-neighbor-repos.sh` (échoue avec l'ancien script). La mémoire de dédup porte toujours sur l'extrait seul.
+
+## 2026-11-27 08:13 — auto
+- Fichiers modifiés :
+  - .ai/scripts/features-for-path.sh

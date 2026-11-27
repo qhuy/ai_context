@@ -162,3 +162,107 @@ Suite complète avant correction : 113/113 PASS (247 s), smoke PASS.
 - Réserves de la relecture du lot 3 corrigées : la commande `aic-status` des propositions en cours propage l'échec de `build-feature-index.sh` et ignore une liste vide. Essais : sortie `a/pleine`, `a/ligne` sur un index fabriqué (liste vide, close et `external_refs` chaîne écartées), code 1 quand le constructeur échoue ; code 0 sans proposition sur ce dépôt.
 - `CHANGELOG.md` [1.21.0], `MIGRATION.md` (reprise opportuniste, consignes locales à vérifier, dépôts voisins facultatifs), `PROJECT_STATE.md`.
 - Relecture Codex du lot final : go avec réserves (commande `aic-status` sans test automatisé, trace Codex manquante dans `core/codex-skills-install`, phrase de `MIGRATION.md` plus large que le contrat). Ronde de correction : test de la commande sur les quatre copies (absent, null, liste vide, chaîne vide, `[]`, liste, liste en ligne, fiche close, `external_refs` chaîne, constructeur en échec), ligne d'Historique dans `core/codex-skills-install`, phrase de migration bornée aux consignes de niveau inférieur.
+
+## 2026-11-27 — relecture Codex de la pile v1.21 et ronde de correction
+
+Relecture croisée de toute la pile (`main...origin/aic/workflow-liens-v1-21-04`, gpt-5.6-sol, high) : « go avec réserves ». Les quatre constats non relus du lot 1 (P1, N1, P2, P4) sont vérifiés levés en session (guide, section « Agents et routines automatiques » ; test des renvois, cas négatifs). Constats de cette relecture, tous vérifiés dans le code :
+
+1. Le statut présentait les propositions de fiches `deprecated` ou `archived` comme en cours (seul `done` était exclu). Correction : mêmes statuts exclus que `knowledge.sh` dans les quatre copies d'`aic-status` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`.
+2. `knowledge.neighbor_repos` écrit en style flux était ignoré sans avertissement : chaque lien devenait `external` et `--gate` passait sans rien vérifier. Correction : `_read_yaml_map` (`_lib.sh` et miroir) lit le style flux sur une ligne et signale le style flux sur plusieurs lignes. Test : même résultat qu'en style bloc et `--gate` bloquant ; avertissement ; le test échoue avec l'ancien lecteur.
+3. `features-for-path --with-docs` ajoutait les lignes de règles hors budget. Correction : lignes comptées, marqueur au-delà ; le test échoue avec l'ancien script.
+4. Espaces finaux sur `base:`/`head:` des preuves : écrits par `adverse-review.sh` en revue du delta non commité (152 lignes déjà sur `main`) ; hors de cette pile, non corrigé ici.
+
+Traces chez les propriétaires traversés (`_lib.sh`, `features-for-path.sh`) : ligne d'historique pour les fiches `done`, entrée de worklog pour les fiches actives.
+
+## 2026-11-27 08:13 — auto
+- Fichiers modifiés :
+  - tests/unit/test-knowledge-neighbor-repos.sh
+
+### Vérification Codex de la ronde (`--previous`, « go avec réserves ») et seconde ronde
+
+Levés : P1 (statut), P2 pour le style flux sur une ligne. Restaient : N1 (style flux sur plusieurs lignes, simple avertissement : `--gate` passait), P3 (l'en-tête de la fiche hors budget ; test toléré à 1 400 octets pour 1 200), P4 (espaces finaux, préexistant, hors pile).
+
+- N1 : le style flux sur plusieurs lignes est lu ; une table jamais fermée rend le code 3, propagé par `project_config_map` puis `neighbor_map_json` ; `check-links` (avec ou sans `--gate`) et `impacts` s'arrêtent avec « knowledge.neighbor_repos illisible » (`neighbor_repos_unreadable` en `--json`). La configuration propre d'un voisin illisible donne une table de voisins vide pour ce voisin.
+- P3 : l'en-tête, les lignes de règles et 30 octets pour le marqueur de troncature comptent dans le budget ; le test exige un bloc des fiches d'au plus 1 200 octets pour une limite de 1 200.
+- Contre-preuve : les nouveaux cas échouent avec la version de la première ronde.
+- Incident : une apostrophe dans un commentaire placé dans le programme awk entre apostrophes a cassé `_lib.sh` ; les hooks, qui chargent ce fichier, refusaient alors toute commande. Réparé par une commande lancée hors des hooks, puis `bash -n`.
+
+### Vérification Codex de la seconde ronde (« go avec réserves ») et troisième ronde
+
+Levés : P1, P2 et l'ancien N1 (table en flux sur plusieurs lignes). Restaient : nouveau N1 (un commentaire dans une table en flux produisait un nom de dépôt invalide, ignoré : le vrai voisin devenait `external`, `--gate` passait), P3 (introduction, note et rappels hors budget), P4 (espaces finaux).
+
+Correction de la famille « configuration partiellement comprise → contrôle faussement vert », pas seulement du cas :
+- commentaires de fin de ligne retirés dans une table en flux ;
+- un nom de dépôt invalide dans la configuration du dépôt courant fait échouer `check-links` et `impacts` (`neighbor_map_json … strict`) : tout découpage incompris donne un nom invalide, donc une erreur, jamais un voisin perdu en silence. La configuration propre d'un voisin reste tolérante (avertissement).
+- P3 : introduction et note retirées du budget au départ, rappel « fiche déjà injectée » omis s'il ne tient plus ; le test mesure toute la sortie du contexte (au plus 1 200 octets pour 1 200).
+- P4 : espaces finaux retirés des preuves ajoutées par cette pile ; la génération (`adverse-review.sh`, scope core) reste à corriger à part.
+- Contre-preuve : le test échoue avec la version de la seconde ronde.
+
+### Troisième relecture Codex (« go avec réserves ») et quatrième ronde ciblée
+
+Levés : P1 à P6. Nouveau N1 (major) confirmé par une sonde sur `{depot-b: "../b}suffix", depot-c: ../c}` : le lecteur rendait `depot-b=../b` et oubliait `depot-c`, code 0 ; une fiche absente de `depot-c` devenait `external` et `--gate` passait.
+
+Décision de l'utilisateur : corriger puis publier. Correction de la famille « configuration partiellement comprise → contrôle faussement vert » :
+- `_read_yaml_map` lit le style flux caractère par caractère en tenant compte des guillemets (un guillemet n'ouvre une chaîne qu'en début de nom ou de valeur, donc `../l'appli` reste lisible) ;
+- toute forme non comprise est refusée avec le code 3 sans écrire de paire : accolade ou crochet imbriqués, texte après l'accolade fermante ou après une chaîne citée, entrée vide, sans nom, sans « : » ou sans valeur ; le message d'une table jamais fermée mentionne aussi le guillemet non fermé ;
+- test : accolade citée (les deux dépôts sont lus, `--gate` échoue sur la fiche absente) et sept formes refusées (`check-links`, `--gate`, `impacts` échouent, `neighbor_repos_unreadable`) ;
+- contre-preuve : le test échoue avec le lecteur de la troisième ronde, qui acceptait les sept formes avec le code 0.
+
+## 2026-11-27 10:00 — auto
+- Fichiers modifiés :
+  - tests/unit/test-knowledge-neighbor-repos.sh
+
+### Relecture Codex de la quatrième ronde (« go avec réserves ») et cinquième ronde ciblée
+
+Levés : P1 à P7. Nouveau N1 (major) confirmé par sonde : en style bloc, le lecteur s'arrêtait au premier guillemet d'une valeur citée sans reconnaître les échappements YAML (`"../b\"copy"` → `../b\`, `'../l''appli'` → `../l`, code 0) ; le voisin devenait indisponible, catégorie non bloquante, et `--gate` passait.
+
+Décision de l'utilisateur : corriger puis publier. Correction de la famille :
+- un seul décodeur de chaînes citées pour les deux styles : `\"` et `\\` entre guillemets doubles, guillemet simple doublé entre guillemets simples ; tout autre échappement, ou du texte après la chaîne, est refusé ;
+- le style bloc refuse désormais (code 3) au lieu de sauter en silence : entrée sans « : » ou sans valeur, valeur imbriquée ou commençant par un indicateur YAML, entrée plus indentée que la première ; une clé qui n'est ni une table en bloc ni une table en flux est refusée ;
+- les paires ne sont écrites qu'en fin de lecture : un refus n'en laisse aucune ;
+- test : dossiers réels contenant un guillemet et une apostrophe, lus exactement en bloc et en flux (`--gate` échoue sur la fiche absente) ; huit formes du style bloc refusées (`check-links`, `--gate`, `impacts`) ;
+- contre-preuve : le test échoue avec le lecteur de la quatrième ronde, qui acceptait les huit formes avec le code 0.
+
+## 2026-11-27 10:29 — auto
+- Fichiers modifiés :
+  - tests/unit/test-knowledge-neighbor-repos.sh
+
+### Relecture Codex de la cinquième ronde (« go avec réserves ») et sixième ronde : grammaire étroite
+
+Levés : P1 à P8. Deux nouveaux constats majeurs reproduits par sonde : N1, `depot-b: - ../b` (et `? ../b`, `: ../b`) lus comme chemins avec le code 0, donc voisin indisponible et `--gate` faussement vert ; N2, `{depot-b: "../b #copie"}` refusé à tort, le « # » cité étant pris pour un commentaire.
+
+Constat de méthode : troisième ronde de suite sur le même lecteur, chaque relecture trouvant une nouvelle forme YAML mal comprise. Décision de l'utilisateur : grammaire étroite, une entrée par ligne seulement, puis publier, avec une règle d'arrêt fixée d'avance (publier si la relecture ne trouve aucun faux vert ; une réserve qui refuse à tort une configuration valide, ou mineure, part en 1.21.1 avec une ligne dans le CHANGELOG).
+
+- `_read_yaml_map` : liste blanche, style bloc seul (contrat dans la fiche) ; style en flux et décodage des échappements retirés ; seule autre forme admise : `{}` ; tout le reste rend le code 3 avec la consigne d'écrire une entrée par ligne ; un nom invalide est refusé dès la lecture (message « nom invalide »), un nom en double aussi ;
+- `knowledge.sh` : commentaire de `neighbor_map_json` aligné (le contrôle du nom reste une seconde barrière) ;
+- guide `business-knowledge.md`, `.ai/config.yml`, CHANGELOG et MIGRATION : une entrée par ligne ;
+- test : trois formes reconnues (commentaires, noms cités, chemins cités contenant « # » ou l'autre guillemet, sur de vrais dossiers), `{}`, quatorze formes refusées dont `- ../b`, `? ../b`, `: ../b` et les tables entre accolades non vides ;
+- contre-preuve : le test échoue avec le lecteur de la cinquième ronde (table entre accolades acceptée) ; ce lecteur rendait `- ../b`, `? ../b` et `: ../b` comme chemins avec le code 0.
+
+## 2026-11-27 — septième ronde : fermer les faux verts à la décision
+
+- `knowledge.sh` : avec une liste de voisins non vide, `external` et `neighbor_unavailable` comptent en mode strict ; message « (non bloquant) » retiré ;
+- `_lib.sh` : clé répétée et clé en bloc sans entrée refusées ; mention de la clé sous une forme non lue refusée par `project_config_map` ; commentaire « bloc ou flux » corrigé ;
+- test : cas bloquants et non bloquants, entrée perdue simulée, cinq formes refusées et quatre clés non lues ;
+- contre-preuve : le test échoue avec la version précédente (`neighbor_unavailable` passait `--strict`), et aussi avec le seul lecteur précédent ;
+- guide, CHANGELOG, MIGRATION, configuration commentée alignés.
+
+## 2026-11-27 — huitième ronde : la garantie ne dépend plus du lecteur
+
+- `knowledge.sh` : en mode strict tout problème compte, `external` et `neighbor_unavailable` compris, avec ou sans liste ;
+- tests : lien externe sans liste et table `{}` bloquants en strict, clé déclarée deux fois (rapport de la septième relecture), code 0 hors mode strict ; cas « lien externe seul » inversé ;
+- contre-preuve : les deux tests échouent avec la version précédente ;
+- lecteur `_lib.sh` inchangé ; guide, gate, configuration commentée, CHANGELOG et MIGRATION alignés.
+
+## 2026-11-27 — chemins des voisins hors des fichiers versionnés
+
+- `knowledge.sh` : `neighbor_map_json` lit `.ai/neighbors.local` ou `AI_CONTEXT_NEIGHBOR_REPOS` en bash simple, liste blanche ; clé `neighbor_repos` restante refusée ; messages de blocage avec le geste attendu ;
+- `_lib.sh` : `_read_yaml_map` et `project_config_map` supprimés (identique à `origin/main`) ;
+- `.ai/.gitignore` et son miroir ignorent `neighbors.local` ; pas de gabarit `.example` (le format tient en une ligne, documentée dans le guide) ;
+- test des dépôts voisins réécrit ; contre-preuve : il échoue avec la version précédente ;
+- guide, gate, configuration commentée, getting-started, CHANGELOG et MIGRATION alignés.
+
+## 2026-11-27 — publication v1.21.0
+
+- relectures des septième à neuvième rondes rangées sous `knowledge-business-rule-links/review/` ; validation complète verte (114 tests, essai de fumée, rendus) sur le delta de la neuvième ;
+- ajouts postérieurs à cette validation, documentaires seulement : preuve de la neuvième relecture, limites connues au CHANGELOG, cette entrée.

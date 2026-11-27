@@ -602,3 +602,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 
 - `PROJECT_STATE.md` : « État actuel (v1.21.0) » et puce « Règles métier citées, jamais recopiées » ; `CHANGELOG.md` [1.21.0] et `MIGRATION.md` v1.20.0 → v1.21.0 complétés (reprise opportuniste, consignes locales à vérifier, dépôts voisins facultatifs).
 - Skill `aic-status` (4 copies) : la commande des propositions en cours rend visible l'échec du constructeur d'index et ignore les listes vides (réserves de la relecture du lot 3).
+
+## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
+
+- Copies runtime et template d'`aic-status` : les quatre copies d'`aic-status` excluent des propositions en cours les fiches `done`, `deprecated` et `archived` (avant : `done` seul), comme `knowledge.sh` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`. Parité des quatre copies vérifiée (`check-skills-parity`, `check-dogfood-drift`).

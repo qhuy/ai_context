@@ -116,13 +116,14 @@ external_refs:
 ```
 
 - `feature://<scope>/<id>` vise le dépôt courant ; `feature://<depot>/<scope>/<id>`
-  vise un autre dépôt, vérifiable quand il est déclaré comme dépôt voisin
+  vise un autre dépôt, vérifiable quand le poste indique son chemin
   (« Plusieurs dépôts »).
 - Ces liens s'écrivent à la main : `knowledge link --relation` ne vise que le hub.
 - `knowledge check-links` signale une fiche absente (`unknown`), obsolète ou
   archivée (`retired`), en brouillon appliquée (`applies_draft`), ou de type
   livrable citée comme source de règle (`not_reference`). Une fiche d'un dépôt
-  non déclaré est signalée `external` sans faire échouer `--strict`.
+  sans chemin sur le poste est signalée `external`. En mode strict, tout problème bloque,
+  celui-ci compris.
 
 ## Référence vérifiée
 
@@ -181,24 +182,33 @@ documentaire dont dispose le projet (checkout local, base documentaire) ; ne
 jamais écrire dans l'autre dépôt depuis la tâche courante : une proposition de
 changement y passe par une fiche de ce dépôt.
 
-Pour vérifier ces liens, déclarer les dépôts voisins présents sur le poste
-dans `.ai/config.yml` (facultatif ; sans liste, rien ne change) :
+Pour vérifier ces liens, chaque poste indique où sont les dépôts voisins, dans
+`.ai/neighbors.local` : ce fichier n'est pas versionné, les chemins dépendent
+du poste.
 
-```yaml
-knowledge:
-  neighbor_repos:
-    autre-depot: ../autre-depot   # nom du lien → checkout local
-  links_strict: false             # true : check-links --gate bloque la livraison
+```text
+# .ai/neighbors.local — une ligne « nom=chemin » (nom du lien, checkout local)
+autre-depot=../autre-depot
 ```
 
-- Un dépôt déclaré et présent est lu en lecture seule : `check-links` y
+- Chemin relatif à la racine du dépôt, absolu ou `~/`, sans guillemets. La
+  variable `AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`) prime sur le
+  fichier, en intégration continue par exemple. Toute autre forme ou un nom en
+  double arrête `check-links` et `impacts` en erreur.
+- La configuration partagée ne garde que `knowledge.links_strict` ; une clé
+  `neighbor_repos` qui y resterait est refusée.
+- Un dépôt indiqué et présent est lu en lecture seule : `check-links` y
   vérifie la fiche citée (absente, retirée, brouillon appliqué, type) et
   `impacts` liste aussi les livrables de ce dépôt qui citent la même fiche,
   étiquetés par son nom.
-- Un dépôt déclaré mais absent du poste est signalé (`neighbor_unavailable`)
-  sans jamais faire échouer `--strict` ; un dépôt non déclaré reste `external`.
+- Un dépôt indiqué mais absent du poste est signalé (`neighbor_unavailable`),
+  un dépôt sans chemin reste `external`. En mode strict, un lien non vérifiable
+  bloque : indiquer le chemin de chaque dépôt cité et en avoir une copie sur le
+  poste qui lance le contrôle. Hors mode strict, il est informatif.
 - `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
-  `links_strict: true` : il se comporte alors comme `--strict`.
+  `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
+- Un worktree ou un clone neuf n'a pas le fichier : le recopier ou poser la
+  variable. Hors Git (TFVC), l'exclure du contrôle de source.
 
 ## Reprise des fiches existantes
 

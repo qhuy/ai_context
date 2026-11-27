@@ -214,12 +214,20 @@ load_feature_context() {
 
   init_doc_dedup_state
 
+  # L'introduction et la note de troncature font partie de la sortie bornée :
+  # leur taille est retirée du budget avant toute fiche.
+  local context_intro context_note context_max
+  context_intro=$'\nContexte feature injecté juste-à-temps (features directes + depends_on ; borné) :\n'
+  context_note=$'\nNote : contexte tronqué par budget. Si la décision dépend du détail, lis la fiche complète avant d'\''écrire.\n'
+  context_max=$((feature_doc_max_chars - $(printf '%s%s' "$context_intro" "$context_note" | wc -c | tr -d ' ')))
+
   local key path abs_path header excerpt remaining doc_budget excerpt_len current_len
   local excerpt_raw seen_file seen_tmp seen_locked
+  local rules_all rules_kept rules_dropped rules_room rules_len rule_line line_len rule_marker header_len reminder
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
     current_len=$(printf '%s' "$feature_context" | wc -c | tr -d ' ')
-    remaining=$((feature_doc_max_chars - current_len))
+    remaining=$((context_max - current_len))
     if [[ "$remaining" -le 200 ]]; then
       feature_context_truncated=1
       break
@@ -239,9 +247,12 @@ load_feature_context() {
 
     header=$'\n''--- '"$key"' ('"$path"$') ---\n'
     # --with-docs (CLI) seulement : une ligne par règle métier liée à la fiche,
-    # jamais dans le rappel injecté par le hook.
+    # jamais dans le rappel injecté par le hook. Ces lignes comptent dans le
+    # budget : celles qui ne tiennent pas (300 octets gardés pour l'extrait)
+    # sont remplacées par un marqueur qui dit combien manquent.
+    rules_len=0
     if [[ "$with_docs" == "1" ]]; then
-      header+="$(jq -r --arg key "$key" '
+      rules_all="$(jq -r --arg key "$key" '
         def uris: if type == "array" then map(tostring)
           elif type == "string" then (ltrimstr("[") | rtrimstr("]") | split(",") | map(gsub("^[\\s\"'"'"']+|[\\s\"'"'"']+$"; "")))
           else [] end | map(select(length > 0));
@@ -250,11 +261,38 @@ load_feature_context() {
         | (($r.knowledge_applies // null) | uris[] | "règle appliquée : " + .),
           (($r.knowledge_proposes // null) | uris[] | "changement de règle proposé : " + .)
       ' "$index_file" 2>/dev/null)"
+      rules_kept=""
+      rules_dropped=0
+      rules_room=$((remaining - $(printf '%s' "$header" | wc -c | tr -d ' ') - 300))
+      while IFS= read -r rule_line; do
+        [[ -n "$rule_line" ]] || continue
+        line_len=$(printf '%s\n' "$rule_line" | wc -c | tr -d ' ')
+        if [[ $((rules_len + line_len)) -le "$rules_room" ]]; then
+          rules_kept+="$rule_line"$'\n'
+          rules_len=$((rules_len + line_len))
+        else
+          rules_dropped=$((rules_dropped + 1))
+        fi
+      done <<< "$rules_all"
+      if [[ "$rules_dropped" -gt 0 ]]; then
+        rule_marker="[... $rules_dropped règle(s) liée(s) non affichée(s) par budget : lis la fiche ...]"$'\n'
+        rules_kept+="$rule_marker"
+        rules_len=$((rules_len + $(printf '%s' "$rule_marker" | wc -c | tr -d ' ')))
+        feature_context_truncated=1
+      fi
+      header+="$rules_kept"
       [[ "$header" == *$'\n' ]] || header+=$'\n'
     fi
+    # L'en-tête (lignes de règles comprises) et le marqueur de troncature
+    # (30 octets réservés) comptent dans le budget, comme l'extrait.
+    header_len=$(printf '%s' "$header" | wc -c | tr -d ' ')
     doc_budget="$feature_doc_per_doc_chars"
-    if [[ "$doc_budget" -gt "$remaining" ]]; then
-      doc_budget="$remaining"
+    if [[ "$doc_budget" -gt $((remaining - header_len - 30)) ]]; then
+      doc_budget=$((remaining - header_len - 30))
+    fi
+    if [[ "$doc_budget" -le 0 ]]; then
+      feature_context_truncated=1
+      break
     fi
     # Extrait brut (retours à la ligne finaux conservés) pour la mémoire ; la
     # version affichée les retire comme auparavant.
@@ -279,7 +317,12 @@ load_feature_context() {
         seen_locked=1
         if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$abs_path" "$excerpt_raw"; then
           rmdir "$seen_file.lock" 2>/dev/null || true
-          feature_context+=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
+          reminder=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
+          if [[ $(printf '%s' "$reminder" | wc -c | tr -d ' ') -gt "$remaining" ]]; then
+            feature_context_truncated=1
+            break
+          fi
+          feature_context+="$reminder"
           continue
         fi
       fi
@@ -304,9 +347,9 @@ load_feature_context() {
   done <<< "$feature_keys"
 
   if [[ -n "$feature_context" ]]; then
-    feature_context=$'\nContexte feature injecté juste-à-temps (features directes + depends_on ; borné) :\n'"$feature_context"
+    feature_context="$context_intro$feature_context"
     if [[ "$feature_context_truncated" == "1" ]]; then
-      feature_context+=$'\nNote : contexte tronqué par budget. Si la décision dépend du détail, lis la fiche complète avant d'\''écrire.\n'
+      feature_context+="$context_note"
     fi
   fi
 }

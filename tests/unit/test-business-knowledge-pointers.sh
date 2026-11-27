@@ -141,6 +141,8 @@ cat > "$status_dir/idx.json" <<'JSON'
  {"scope":"a","id":"liste","status":"active","external_refs":{"knowledge_proposes":["feature://x/y"]}},
  {"scope":"a","id":"en-ligne","status":"draft","external_refs":{"knowledge_proposes":"[feature://x/y]"}},
  {"scope":"a","id":"close","status":"done","external_refs":{"knowledge_proposes":["feature://x/y"]}},
+ {"scope":"a","id":"abandonnee","status":"deprecated","external_refs":{"knowledge_proposes":["feature://x/y"]}},
+ {"scope":"a","id":"archivee","status":"archived","external_refs":{"knowledge_proposes":"[feature://x/y]"}},
  {"scope":"a","id":"refs-chaine","status":"active","external_refs":"texte"}
 ]}
 JSON
