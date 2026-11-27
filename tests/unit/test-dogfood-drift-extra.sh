@@ -13,15 +13,12 @@ fi
 tmp="$(mktemp -d /tmp/aic-dogfood-drift-test-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 
-rsync -a \
-  --exclude='.git' \
-  --exclude='.ai/.feature-index.json' \
-  --exclude='.ai/.progress-history.jsonl' \
-  --exclude='.ai/.session-edits.log' \
-  --exclude='.ai/.session-edits.flushed' \
-  --exclude='.ai/.context-relevance.jsonl' \
-  --exclude='.ai/.context-relevance.jsonl.old' \
-  ./ "$tmp/repo/"
+# Exclusions communes des copies du dépôt source (état volatil, dont les points
+# de contrôle temporaires de l'index qu'un autre test peut créer puis effacer
+# pendant la copie : rsync échouait alors avec le code 23).
+# shellcheck source=../../.ai/scripts/dogfood-runtime-lib.sh
+source .ai/scripts/dogfood-runtime-lib.sh
+rsync -a "${DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES[@]}" ./ "$tmp/repo/"
 cd "$tmp/repo"
 
 mkdir -p .ai/scripts
