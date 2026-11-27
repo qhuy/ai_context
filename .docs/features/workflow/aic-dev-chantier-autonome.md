@@ -514,7 +514,7 @@ qu'elle doit valider, relire et débloquer.
 - **Règle de livraison, option allumée.** Un lot est livré dès qu'une même ronde, sur le même delta (même empreinte),
   rend une revue adverse sans constat `blocker` ni `major` ouvert et, pour chaque autre revue exigée par la fiche ou
   par le cahier du chantier (revue de complétude par exemple), aucun manque majeur. La gravité est celle que
-  Codex attribue ; l'agent ne reclasse jamais un constat. Les constats `minor` et `note` encore ouverts sont listés
+  Codex attribue ; l'agent ne reclasse jamais un constat. Les constats `minor` encore ouverts sont listés
   dans la description de la PR et dans `## À vérifier avant fusion` du fichier de lot. La preuve déposée est la
   revue réelle de la ronde, verdict non réécrit.
 - **Plus strict qu'avant.** Aujourd'hui, tout verdict autre que `blocked` livre (`dev-batch.sh`, `cmd_round`), donc
@@ -540,11 +540,13 @@ qu'elle doit valider, relire et débloquer.
     (exactement une fois, verdict porté par `--verdict=`) ou le nom court d'une autre revue (`[a-z0-9-]+`, par exemple
     `completude`, au plus une fois chacun). `<empreinte>` est la sortie de `delta-fingerprint.sh` (`sha256:<64 hex>`) du
     delta relu par cette revue. Les trois nombres sont en décimal canonique et reprennent la gravité donnée par le
-    relecteur (`blocker`, `major`, `minor` ; les `note` ne comptent pas).
+    relecteur (`blocker`, `major`, `minor`). Les `note` ne sont ni comptées ni exigées dans `## À vérifier avant fusion`,
+    conformément à la règle de Huy du 2026-11-27, qui ne demande de lister que les mineurs.
   - Revues exigées : clé facultative `required_reviews` du fichier de lot, définie dans « Fichier de lot » (contrat
     canonique), posée par `aic.sh dev plan` quand la fiche ou le cahier exige une autre revue, contrôlée par
     `aic.sh dev check-lot`.
-  - Refus, code 2, rien d'écrit : forme invalide, revue `adverse` absente ou répétée, type répété, type exigé absent,
+  - Refus, code 2, rien d'écrit : forme invalide, revue `adverse` absente ou répétée, type répété, ensemble des types reçus différent de
+    `required_reviews` (type exigé absent ou type non exigé présent : la ronde porte exactement les revues exigées),
     empreintes différentes entre les revues de la ronde, ancien appel `--open=<n>` (message qui donne la nouvelle forme ;
     pas de compatibilité silencieuse, le seul appelant est la procédure mise à jour par ce lot), et livraison avec des
     mineurs ouverts alors que `## À vérifier avant fusion` est absente ou vide.
@@ -762,7 +764,8 @@ Par lot :
   refus quand les revues d'une ronde ne portent pas sur le même delta ; non abouti calculé sur `blocker` et
   `major` seulement (des mineurs qui montent sans majeur ne l'arrêtent pas, des majeurs qui stagnent deux rondes
   l'arrêtent) ; refus (code 2, fichier intact) de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
-  type exigé par `required_reviews` absent, et de mineurs ouverts sans `## À vérifier avant fusion` ; ligne de
+  type exigé par `required_reviews` absent, d'un type non exigé présent, et de mineurs ouverts sans `## À vérifier avant fusion` ; livraison d'une ronde où ne restent que des notes, sans
+  section exigée ; ligne de
   l'ancien format lue comme bloquants et majeurs ; `required_reviews` absente (vaut `[adverse]`), valide, vide,
   avec doublon, avec type invalide et sans `adverse`, dans `aic.sh dev plan` comme dans `aic.sh dev check-lot` ;
   persistance puis reprise d'une ronde à deux types de revue (sommes et détail relus à l'identique) ; option
