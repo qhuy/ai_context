@@ -83,7 +83,7 @@ echo "$out" | jq -e '
          and .values == ["2 changements"] and .text == "| NB_MOD_BENEF | 2 changements |"))
 ' >/dev/null || fail "passages : terme coupé ou ligne de tableau mal rendus : $(echo "$out" | jq -c '.candidates[] | select(.id == "terme-coupe") | .passages')"
 excl="$(echo "$out" | jq -c '[.excluded[] | (.scope + "/" + .id + ":" + .reason)] | sort')"
-[[ "$excl" == '["crm/ancien-guichet:closed","crm/archive-guichet:closed","crm/conditions-beneficiaire:reference","crm/proposition-delai:linked","front/changer-beneficiaire:linked"]' ]] \
+[[ "$excl" == '["crm/ancien-guichet:closed","crm/archive-guichet:closed","crm/conditions-beneficiaire:reference","crm/export-declare:not_copy","crm/proposition-delai:linked","front/changer-beneficiaire:linked"]' ]] \
   || fail "exclusions inattendues : $excl"
 echo "$out" | jq -e '[.candidates[], .excluded[] | .id] | index("mots-cles-seuls") == null and index("sans-rapport") == null' >/dev/null \
   || fail "un terme du seul frontmatter rend une fiche candidate"

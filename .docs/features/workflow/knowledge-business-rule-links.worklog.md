@@ -280,3 +280,7 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Campagne de reprise d'une famille » (classement passage par passage, contrôle `knowledge copies --check`, deux écritures permises après un code 0, divergences jamais tranchées, dépôt voisin jamais écrit) ; « Reprise des fiches existantes » ne refuse plus la campagne et y renvoie ; ligne ajoutée au tableau « Retrouver ».
 - Gabarit `.docs/pilots/0000-template-reprise.md` (+ jinja) : tableau « Classement des candidates » ; « Copies identiques remplacées par un lien » devient « Copies fidèles reprises » (plage, référence, texte avant, renvoi après, contrôle). Sections exigées par `test-business-knowledge-pointers` inchangées.
 - Contrat de cette fiche inchangé ; contrat de la campagne : `workflow/knowledge-rule-copy-campaign`.
+
+## 2026-11-27 — surface traversée par `workflow/knowledge-rule-copy-campaign` (lot 3)
+
+- `tests/unit/test-knowledge-neighbor-repos.sh` : la forme de `external_refs.knowledge_not_copy` est contrôlée par `check-features` comme `knowledge_applies` et `knowledge_proposes` (cas mal formé ajouté). Guide `.ai/workflows/business-knowledge.md` (et miroir) : section « Copies restantes », ligne « Copies restantes sans lien ? » du tableau « Retrouver », configuration partagée `copies_strict`. Ligne de gate `check-links --gate --copies` (`.ai/workflows/quality-gate.md`, `.ai/quality/QUALITY_GATE.md`, miroirs). Cette fiche n'évolue pas.

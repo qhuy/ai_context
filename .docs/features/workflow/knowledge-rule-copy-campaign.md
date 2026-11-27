@@ -20,6 +20,7 @@ touches:
   - .docs/features/workflow/knowledge-rule-copy-campaign.worklog.md
   - tests/unit/test-knowledge-rule-copies.sh
   - tests/unit/test-knowledge-copy-campaign.sh
+  - tests/unit/test-knowledge-copy-control.sh
   - tests/fixtures/knowledge-copies-corpus.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
@@ -48,10 +49,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: implement
-  step: "lot 2 (campagne) implémenté hors commit : conditions des schémas, plage de lignes en sortie texte, contrôle copies --check, section du guide, gabarit de pilotage, renvois aic-pilot/aic-status, essai sur le corpus"
+  phase: review
+  step: "lot 3 (contrôle des copies restantes) implémenté et relu ; livraison soumise à l'accord de l'utilisateur"
   blockers: []
-  resume_hint: "Lot 2 : relecture adverse puis non-régression complète pour « Prêt à livrer ». Lot 3 : réserve 3 (aide aic.sh, index, README_AI_CONTEXT), contrôle des copies restantes de check-links, ligne de gate, exception « pas une copie », MIGRATION et CHANGELOG."
+  resume_hint: "Lot 3 : livraison après accord ; ensuite clôture de la fiche (feature-done) et mesure bobv2 en lecture seule du contrôle des copies restantes."
   updated: "2026-11-27"
 ---
 
@@ -154,7 +155,12 @@ restent dans `workflow/knowledge-business-rule-links`.
   lecteur et les deux schémas), 3 à 80 caractères ; forme en ligne, clé en
   double et liste vide refusées. Lues par un lecteur dédié, jamais par
   l'index des fiches ni par le lecteur du hub.
-- Exception « pas une copie » sur une fiche ; forme exacte au lot 3.
+- Exception « pas une copie » (décision utilisateur du 2026-11-27) :
+  `external_refs.knowledge_not_copy`, liste de références de même forme que
+  `knowledge_applies`, posée sur la fiche repérée à tort ; la fiche sort de
+  l'inventaire de cette référence (motif `not_copy`) et du contrôle des
+  copies restantes, `--check` la refuse ; jamais citée comme règle appliquée.
+  Vaut pour toute la fiche.
 - Commande `knowledge copies <référence> [--json]` : lecture seule ; code 1 si
   la référence est inconnue, n'est pas une `reference`/`contract` (fiche) ou
   une `business_rule` (hub), est une copie locale du hub (`canonical_ref` :
@@ -165,8 +171,8 @@ restent dans `workflow/knowledge-business-rule-links`.
   liste ou de titre ouvre un passage ; blancs normalisés), chaque passage
   rendu avec `line` et `end_line` ; exclusions listées à part avec leur motif
   (`reference`, `linked`, `closed` = `deprecated`/`archived`, jamais `done`).
-- Contrôle de fidélité `knowledge copies <référence> --check
-  <fiche>:<début>-<fin> [--json]` : lecture seule ; la plage, faite de passages
+- Contrôle de fidélité
+  `knowledge copies <référence> --check <fiche>:<début>-<fin> [--json]` : lecture seule ; la plage, faite de passages
   entiers du corps d'une fiche inventoriable du dépôt courant, est celle que
   l'agent remplacera ; valeurs cherchées passage par passage puis réunies sur
   la plage, chaque valeur délimitée (ni précédée ni suivie d'une lettre,
@@ -182,15 +188,30 @@ restent dans `workflow/knowledge-business-rule-links`.
   sans `copy_values`).
 - Écritures permises dans une fiche pendant une campagne (décision
   utilisateur du 2026-11-27), après un code 0 seulement : la plage contrôlée
-  remplacée par « Applique la règle <titre de la référence>, voir le lien. »
+  remplacée par « Applique la règle `<titre de la référence>`, voir le lien. »
   et la référence ajoutée à `external_refs.knowledge_applies` ; rien d'autre,
   même sur une fiche `done`. Divergence et faux positif : fiche intacte. Trace
   au fichier de pilotage seul.
 - Conditions des schémas : `copy_values` exige `copy_terms`
   (`dependentRequired`) ; avec `copy_terms`, `type` vaut `reference` ou
   `contract` (fiche), `business_rule` sans `canonical_ref` (hub).
-- Option de contrôle des copies de `check-links` ; jamais bloquante sans
-  réglage explicite.
+- Option `check-links --copies` : ajoute un problème `unlinked_copy` (fiche,
+  référence, passages) par candidate de l'inventaire de chaque référence
+  signée (`copy_terms`) du dépôt courant, des dépôts voisins indiqués sur le
+  poste et du hub ; une référence lisible dont l'inventaire échoue donne
+  `copies_unavailable` avec le motif. Un voisin illisible est ignoré (décision
+  utilisateur du 2026-11-27) : aucune ligne de copie, aucun code changé, ses
+  copies ne sont pas contrôlées ; le contrôle des liens le signale dès qu'une
+  fiche le cite. Un seul nom par checkout voisin (le premier du fichier), un
+  nom vers le dépôt courant ignoré. Les index (fiches, voisins, hub) sont
+  construits une fois pour toutes les références ; résultats identiques à
+  `knowledge copies` référence par référence. Sans l'option, sortie
+  inchangée. Codes : `--gate --copies` ne rend 1 pour les copies que si
+  `knowledge.copies_strict` vaut `true` (`AI_CONTEXT_KNOWLEDGE_COPIES_STRICT`),
+  `links_strict` ne réglant que les liens ; `--strict --copies` compte tout.
+  Ligne de gate : `aic.sh knowledge check-links --gate --copies`.
+- L'inventaire force `AIC_COPY_ALL=0` : une variable d'environnement ne
+  change jamais sa sortie.
 
 ## Validation
 
@@ -208,11 +229,15 @@ restent dans `workflow/knowledge-business-rule-links`.
 - Risques connus : jugement « fidèle » d'un agent trop permissif (atténué par
   la double barrière et la relecture humaine du delta de campagne) ; rappel
   insuffisant des signatures (mesuré sur bobv2).
-- Décisions ouvertes : forme exacte de l'exception « pas une copie » (lot 3).
+- Décisions ouvertes : aucune.
 - Rappel bobv2 porté par un seul terme technique et précision de 2 fiches sur
   6 : le choix des signatures décide de la qualité de l'inventaire.
-- Points à revalider : coût de l'inventaire sur un projet de plusieurs
-  centaines de fiches.
+- Coût de `check-links --copies`, mesuré le 2026-11-27 sur 300 fiches
+  fictives : 1,1 s pour 1 référence signée, 2,9 s pour 10, 9,1 s pour 40 (43 s
+  pour 40 avant le partage des index). Le coût reste proportionnel au nombre de
+  références, chaque référence relisant les fiches.
+- Points à revalider : coût sur un projet réel de plusieurs centaines de
+  fiches et plusieurs dizaines de références signées.
 
 ## Cross-refs
 
@@ -228,3 +253,6 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-11-27 : corrections après le passage 1 de relecture adverse (bloquant) : référence du hub limitée aux `business_rule` qui ne sont pas des copies locales, liste blanche explicite des lettres accentuées (lecteur et schémas), aide `--json`, recherche par passage, manifeste de surface à 8 motifs (ajout MINOR).
 - 2026-11-27 : lot 2 (campagne) implémenté hors commit : réserves 1 et 2 du passage 2 (conditions des schémas, plage de lignes en sortie texte), contrôle `knowledge copies --check` (codes 0, 2, 1), section « Campagne de reprise d'une famille » du guide, gabarit de pilotage enrichi (classement des candidates, trace avant/après), renvois d'une ligne dans `aic-pilot` et `aic-status`, essai complet sur le corpus (`tests/unit/test-knowledge-copy-campaign.sh`).
 - 2026-11-27 : lot 2, corrections des passages 1 à 3 de relecture adverse (bloquants) : valeurs `copy_values` cherchées délimitées des deux côtés, nombre non prolongé par `.` ou `,` suivi d'un chiffre ; sur décision de l'utilisateur, tout caractère non ASCII compte comme lettre sauf une liste fermée de bornes (espaces insécables, « », ‘ ’ “ ”, – —, …), pour que le doute penche vers « divergente » ; quatrième passage accordé à titre exceptionnel.
+- 2026-11-27 : lot 3 (contrôle des copies restantes) implémenté hors commit : exception `external_refs.knowledge_not_copy` (décision utilisateur), `check-links --copies` et ligne de gate `--gate --copies` (bloquante seulement avec `knowledge.copies_strict: true`), `AIC_COPY_ALL` neutralisé dans l'inventaire, aide `aic.sh`, index, README, MIGRATION et CHANGELOG.
+- 2026-11-27 : lot 3, après le passage 1 de relecture adverse (bloquant) : sur décision de l'utilisateur, un dépôt voisin illisible est ignoré par `check-links --copies` ; un seul nom par checkout voisin ; index partagés entre références ; portée précisée au CHANGELOG.
+- 2026-11-27 : lot 3, passage 2 de relecture adverse `go avec réserves` sans défaut ; avant livraison, traces ajoutées chez les propriétaires des fichiers partagés (HANDOFF workflow → core et quality, accord utilisateur) et exemples à chevrons des Contrats remis sur une ligne ; passage 3 accordé pour relire ce contenu.

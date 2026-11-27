@@ -405,7 +405,7 @@ if [[ "$fail" -eq 0 ]]; then
       [[ -n "$link_warning" ]] && warn "$link_warning"
     done < <(jq -r "$feature_uri_jq"'
       .features[] as $f | ($f.external_refs // {}) as $r | select(($r | type) == "object")
-      | ("knowledge_applies", "knowledge_proposes") as $k
+      | ("knowledge_applies", "knowledge_proposes", "knowledge_not_copy") as $k
       | ($r[$k] // null) as $v | select($v != null)
       | if ($v | type) != "string" and ($v | type) != "array" then
           "\($f.path) : external_refs.\($k) : liste de liens attendue (\($v | type) trouvé)"
