@@ -612,3 +612,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - `.ai/scripts/aic.sh` et son gabarit : la ligne d'aide de `dev round` donne la nouvelle forme
   (`--review=<type>,<empreinte>,<b>,<M>,<m>`, livraison par gravité). Aucune route ajoutée ni retirée. Référence :
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 9) ; cette fiche n'évolue pas.
+
+- 2026-11-27 — surface traversée : release v1.22.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

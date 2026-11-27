@@ -463,3 +463,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-11-27 — CHANGELOG v1.21.0 (chantier liens v1.21, lot final)
 
 - Entrée [1.21.0] complétée pour le chantier des liens vers les règles métier ; le skill `aic-dev` y figure par son renvoi d'une ligne (citer les règles liées dans le plan, la PR et le compte rendu). Contrat d'`aic-dev` inchangé.
+
+- 2026-11-27 — surface traversée : release v1.22.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

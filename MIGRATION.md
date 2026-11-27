@@ -4,6 +4,16 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.21.0 → v1.22.0 — livraison par gravité
+
+Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer). Seule
+l'option de chantier autonome d'`aic-dev` change (`AI_CONTEXT_DEV_UNATTENDED=1`, éteinte par défaut) : un lot est livré
+quand aucun constat bloquant ni majeur ne reste dans les revues exigées, et les mineurs sont listés avant fusion.
+`aic.sh dev round` prend `--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>` et refuse l'ancien `--open=<n>`.
+Un chantier en cours se poursuit : ses anciennes lignes de rondes sont relues comme des constats bloquants et majeurs.
+
+---
+
 ## v1.20.0 → v1.21.0 — liens entre fiches et règles métier
 
 Aucune action obligatoire ; `copier update` suffit (pas de nouvelle question Copier, aucune fiche à modifier). Les
