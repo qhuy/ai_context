@@ -614,3 +614,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 9) ; cette fiche n'évolue pas.
 
 - 2026-11-27 — surface traversée : release v1.22.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-27 — temporaires d'`aic.sh` (`fix:`)
+
+- `_aic_mktemp_file` et `build_feature_index_tmp` rangent le chemin dans une variable du shell principal : le nettoyage de sortie voit enfin les temporaires. Les trois gabarits à suffixe finissent par leurs X, pour mktemp BSD. Le miroir du template est identique. Test `tests/unit/test-aic-tmp.sh` ajouté. Détail et décision de réutilisation : dans la fiche (Décisions, Historique).
