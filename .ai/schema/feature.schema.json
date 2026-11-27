@@ -7,6 +7,16 @@
   "type": "object",
   "required": ["id", "scope", "title", "status", "type", "depends_on", "touches"],
   "additionalProperties": true,
+  "dependentRequired": {
+    "copy_values": ["copy_terms"]
+  },
+  "allOf": [
+    {
+      "$comment": "Signatures de copie (workflow/knowledge-rule-copy-campaign) : seule une fiche reference ou contract en porte ; copy_values exige copy_terms (dependentRequired).",
+      "if": { "required": ["copy_terms"] },
+      "then": { "properties": { "type": { "enum": ["reference", "contract"] } } }
+    }
+  ],
   "properties": {
     "id": {
       "type": "string",

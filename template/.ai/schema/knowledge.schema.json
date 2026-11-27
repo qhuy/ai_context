@@ -20,6 +20,19 @@
     "status"
   ],
   "additionalProperties": true,
+  "dependentRequired": {
+    "copy_values": ["copy_terms"]
+  },
+  "allOf": [
+    {
+      "$comment": "Signatures de copie (workflow/knowledge-rule-copy-campaign) : seule une règle métier (business_rule) qui n'est pas une copie locale (canonical_ref) en porte ; copy_values exige copy_terms (dependentRequired).",
+      "if": { "required": ["copy_terms"] },
+      "then": {
+        "properties": { "type": { "const": "business_rule" } },
+        "not": { "required": ["canonical_ref"] }
+      }
+    }
+  ],
   "properties": {
     "id": {
       "type": "string",

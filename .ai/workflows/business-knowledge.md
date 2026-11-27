@@ -236,7 +236,17 @@ copy_values:     # fidélité : une copie fidèle les porte toutes
   ligne de tableau, élément de liste ou titre ouvrant un nouveau passage ; les
   retours à la ligne et blancs répétés comptent pour une espace. La casse
   n'est ignorée que pour les lettres sans accent : déclarer chaque variante
-  accentuée utile.
+  accentuée utile. Une valeur `copy_values` n'est trouvée que délimitée : ni
+  précédée ni suivie d'une lettre (accents compris), d'un chiffre ou d'un `_`
+  collé à elle, même quand elle finit par une ponctuation, et un nombre ne se
+  prolonge pas par `.` ou `,` suivi d'un chiffre (« 48 h » n'est ni dans
+  « 148 h », ni dans « 48 heures », ni dans « 0,48 h » ; « version 2. » n'est
+  pas dans « version 2.1 »). Hors ASCII, tout caractère compte comme lettre
+  (« 48 h » n'est pas dans « 48 h中 »), sauf ces bornes : espace insécable et
+  espace fine insécable, guillemets « », apostrophes et guillemets ‘ ’ “ ”,
+  tirets – —, points de suspension …. Un symbole hors de cette liste (×, °,
+  €) collé à la valeur la fait classer divergente : le doute coûte un examen,
+  jamais une reprise à tort.
 - Choisir les termes et les valeurs tels qu'ils sont écrits dans les copies,
   pas seulement dans la référence : un terme absent des copies ne les trouve
   pas, une valeur absente d'une copie fidèle la fera classer divergente.
@@ -252,13 +262,15 @@ exclues, et listées à part avec leur motif : la référence elle-même, les
 fiches déjà liées à elle (quelle que soit la relation) et les fiches closes
 (`deprecated`, `archived`) ; une fiche `done` reste inventoriée.
 Le résultat est une liste de candidates, pas un verdict : chaque passage reste
-à classer copie fidèle, divergence ou règle propre, selon « Reprise des fiches
-existantes ».
+à classer copie fidèle, divergence ou règle propre, selon « Campagne de
+reprise d'une famille ».
 
 ## Reprise des fiches existantes
 
 La reprise est opportuniste : à chaque passage sur une surface (création,
-mise à jour, audit d'une fiche qui recopie une règle), sans campagne de masse.
+mise à jour, audit d'une fiche qui recopie une règle). Pour reprendre d'un coup
+les copies d'une référence qui déclare ses signatures, conduire une campagne
+(« Campagne de reprise d'une famille »).
 Les copies d'une référence qui déclare ses signatures se retrouvent par
 `aic.sh knowledge copies` (« Retrouver les copies d'une référence »).
 
@@ -276,6 +288,60 @@ s'il y en a une, et la question métier à poser, rédigée pour un décideur no
 technique. Consigner le temps humain passé à chaque décision : c'est la mesure
 du coût réel de la reprise.
 
+## Campagne de reprise d'une famille
+
+Une campagne reprend en une fois les copies d'une référence qui déclare ses
+signatures. Un agent la conduit, en session ou en routine ; un humain relit
+son delta avant tout commit.
+
+1. **Préparer.** Copier le gabarit du fichier de pilotage (« Reprise des
+   fiches existantes »). Vérifier les signatures sur deux ou trois copies
+   connues : une valeur `copy_values` doit figurer, telle qu'elle y est
+   écrite, dans toute copie fidèle. Une valeur que la référence détaille mais
+   qu'une copie fidèle peut taire (un décompte comme « 3 critères ») ferait
+   classer divergente une copie fidèle : la retirer, ou l'écrire comme les
+   copies l'écrivent.
+2. **Inventorier** : `aic.sh knowledge copies <référence> --json`.
+3. **Classer chaque passage candidat**, un par un : une fiche qui porte une
+   copie porte souvent, à côté, des règles qui lui sont propres.
+   - Copie fidèle : même règle, mêmes seuils, durées, dates et exceptions.
+   - Divergence : même règle, mais un élément diffère ou manque.
+   - Faux positif : le terme désigne autre chose (une colonne exportée, une
+     règle voisine).
+
+   Chaque classement va au tableau « Classement des candidates » du fichier de
+   pilotage.
+4. **Contrôler chaque copie jugée fidèle.** Délimiter la plage exacte de la
+   copie en passages entiers (une copie peut tenir dans une phrase puis une
+   ligne de tableau) et lancer
+   `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>`
+   (`<fiche>` : chemin depuis la racine du dépôt ; `<fiche>:<ligne>` pour un
+   passage d'une ligne). Les valeurs sont cherchées passage par passage, puis
+   réunies sur la plage.
+   - Code 0, `fidèle` : toutes les valeurs déclarées sont dans la plage.
+   - Code 2, `divergente` : une valeur manque ; la copie est une divergence,
+     quel que soit le jugement de l'agent.
+   - Code 1 : erreur (plage qui coupe un passage, fiche exclue ou inconnue,
+     référence sans `copy_values`) ; ne rien écrire.
+5. **Écrire, seulement après un code 0, et seulement ceci dans la fiche :**
+   - la plage contrôlée, et elle seule, remplacée par la phrase « Applique la
+     règle <titre de la référence>, voir le lien. » ;
+   - la référence ajoutée à `external_refs.knowledge_applies` (forme de
+     « Relier une feature à une règle »), une seule fois par fiche.
+
+   Rien d'autre : ni statut, ni avancement, ni mots-clés, ni autre passage,
+   même sur une fiche `done`. Tracer ensuite la reprise au tableau « Copies
+   fidèles reprises » : fiche, plage, référence, texte avant, renvoi après,
+   code du contrôle.
+6. **Divergence** : la fiche reste intacte ; l'inscrire aux tableaux
+   « Divergences » et « Questions métier ». L'agent ne tranche jamais.
+7. **Faux positif** : la fiche reste intacte ; le classement suffit.
+8. **Dépôt voisin** : une référence d'un dépôt voisin se lit sans y écrire ;
+   seules les fiches du dépôt courant sont reprises.
+9. **Clore** : relancer `copies`. Les fiches reprises n'y figurent plus, ou
+   sont exclues `linked` si un terme subsiste hors de la plage ; restent les
+   divergences en attente et les faux positifs.
+
 ## Retrouver
 
 | Question | Commande |
@@ -285,6 +351,7 @@ du coût réel de la reprise.
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
+| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` (code 0 seulement ; voir « Campagne de reprise d'une famille ») |
 
 ## Exemple 1 — référence partagée par plusieurs features
 

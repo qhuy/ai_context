@@ -88,3 +88,87 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-passage-2.md` ; `check-
 - `check-feature-freshness.sh --staged --strict` prévisualisé avec un index temporaire (`GIT_INDEX_FILE`, `git add -A`, 24 fichiers) : OK ; index réel inchangé.
 - Verdict : **Prêt à livrer** (lot 1), commit en attente de l'accord de l'utilisateur.
 - Une retouche de l'indication de reprise de la fiche, faite après la relecture, changeait l'empreinte du delta relu (`check-review-evidence` : delta changé) : retirée ; les réserves restent tracées ici. Preuve de nouveau `ok`.
+
+## 2026-11-27 — lot 2 (campagne) : réserves 1 et 2 du passage 2
+
+- Réserve 1 : les deux schémas (et leurs miroirs `template/`, identiques) portent `dependentRequired` (`copy_values` exige `copy_terms`) et une condition `allOf[].if/then` : avec `copy_terms`, `type` vaut `reference` ou `contract` (fiche), `business_rule` sans `canonical_ref` (hub, aligné sur le refus de la commande). Aucun validateur JSON Schema dans l'outillage : `test-knowledge-rule-copies.sh` évalue en jq les seuls mots-clés employés (tout autre mot-clé dans ces conditions fait échouer le test), douze cas positifs et négatifs ; contre-épreuve faite : sans les conditions, les cas négatifs passent, donc le test échouerait.
+- Manifeste de surface : « nombre de sites d'enum » du schéma des fiches gelé à 12 au lieu de 11 (ajout MINOR, v1.22), ligne d'historique dans `core/aic-surface-canonical` ; « nombre de patterns » inchangé (8). `test-surface-manifest` : PASS.
+- Réserve 2 : la sortie texte de `knowledge copies` affiche `l.<début>-<fin>` pour un passage de plusieurs lignes, `l.<ligne>` sinon (source et miroir). Réponse figée dans l'en-tête du corpus avant le code, test sur `crm/terme-coupe`. `test-knowledge-rule-copies` : PASS.
+
+## 2026-11-27 — lot 2 : décisions de forme (utilisateur)
+
+- Question 1, contrôle mécanique de fidélité (réponse : option recommandée) : `knowledge copies <référence> --check <fiche>:<début>-<fin> [--json]`. Le contrôle porte sur la plage que l'agent va remplacer, faite de passages entiers (une copie peut s'étaler sur une phrase puis une ligne de tableau, comme `crm/terme-coupe`) ; les valeurs sont cherchées passage par passage, puis réunies sur la plage. Sortie : verdict `fidèle` ou `divergente`, valeurs trouvées et manquantes, texte contrôlé. Codes : 0 fidèle, 2 divergente, 1 erreur (référence, fiche ou plage invalide, fiche exclue, référence sans `copy_values` : sans valeur déclarée, aucune reprise automatique). Écartés : verdict dans l'inventaire seul (copie sur plusieurs passages classée divergente, contrôle non lié à l'écriture), sous-commande dédiée (une commande de plus à documenter).
+- Question 2, écritures permises (réponse : option recommandée) : pour une copie jugée fidèle par l'agent et confirmée par `--check` (code 0), exactement deux écritures : la plage contrôlée, et elle seule, remplacée par la phrase fixe « Applique la règle <titre de la référence>, voir le lien. », et la référence ajoutée à `external_refs.knowledge_applies`. Rien d'autre (statut, avancement, mots-clés, autre passage), y compris sur une fiche `done`. Divergence ou faux positif : fiche intacte. Trace complète (texte avant, renvoi après, référence, verdict) au fichier de pilotage seul. Écartés : ligne d'historique dans la fiche (deux traces à tenir), lien seul sans retrait du texte (la campagne ne réduirait pas les copies).
+- Exécution en session, sans sous-agent (pas de demande explicite de délégation).
+
+## 2026-11-27 — lot 2 : campagne implémentée (Modification vérifiée)
+
+- Réponses attendues figées dans l'en-tête du corpus avant le code : neuf cas de `--check` (fidèle, divergente, valeurs réunies sur deux passages, dépôt voisin, hub), dix erreurs, et l'essai complet de campagne. Nouvelle référence de corpus `crm/termes-seuls` (termes sans valeurs). Nouveau test `tests/unit/test-knowledge-copy-campaign.sh`, constaté en échec avant le code (option inconnue).
+- `knowledge.sh` (et miroir) : option `copies --check <fiche>:<début>-<fin>` (fonction `copies_check`) ; programme awk des passages extrait en variable (`COPIES_PASSAGES_AWK`, drapeau `AIC_COPY_ALL` pour rendre aussi les passages sans signature) et lecture des passages en jq (`COPIES_HITS_JQ`) partagés par l'inventaire et le contrôle ; libellés d'exclusion partagés ; aide générale et aide de `copies`. Inventaire inchangé (tests du lot 1 verts).
+- Guide (et miroir) : section « Campagne de reprise d'une famille » (préparer, inventorier, classer passage par passage, contrôler, écrire seulement après un code 0, divergence, faux positif, dépôt voisin, clore) ; enseignement bobv2 intégré à l'étape « Préparer » (une valeur que la référence détaille mais qu'une copie fidèle peut taire fait classer divergente une copie fidèle).
+- Gabarit de pilotage (et miroir) : « Classement des candidates » et « Copies fidèles reprises » (plage, référence, texte avant, renvoi après, contrôle).
+- Renvois d'une ligne : `aic-pilot` et `aic-status`, quatre copies chacun, parité vérifiée ; aucune recopie du guide (`test-business-knowledge-pointers`).
+- Traces chez les propriétaires : historique de `core/feature-mesh`, `core/index-contract-v2`, `core/okf-strict-profile`, `core/knowledge-source-contract` (schémas, HANDOFF workflow → core prévu au lot 2), `workflow/aic-pilot`, `workflow/intentional-skills`, `workflow/knowledge-publish-search-link`, `core/aic-surface-canonical` ; worklog de `workflow/knowledge-business-rule-links` (guide et gabarit).
+- Gate du périmètre : test-knowledge-rule-copies, test-knowledge-copy-campaign, test-knowledge-business-links, test-knowledge-neighbor-repos, test-knowledge-source-contract, test-knowledge-workflow, test-business-knowledge-pointers, test-schema-driven-required, test-template-jinja-raw-braces, test-surface-manifest, test-check-skills-parity, test-check-shims-project-owned-skills : tous verts. `check-dogfood-drift` : aligné (après recopie du miroir de `knowledge.sh`, oubliée au premier passage). `check-feature-freshness --worktree --strict` : OK ; `--staged --strict` prévisualisé avec un index temporaire : OK, index réel vide. `check-features` : PASS.
+- Verdict : **Modification vérifiée**. « Prêt à livrer » attend l'accord de l'utilisateur pour la relecture adverse (au plus trois passages) puis la non-régression complète.
+
+## 2026-11-27 15:48 — auto
+- Fichiers modifiés :
+  - tests/unit/test-knowledge-rule-copies.sh
+
+## 2026-11-27 — lot 2 : relecture adverse, passage 1 et correction
+
+Règle d'arrêt reprise du lot 1 : au plus trois passages, arrêt dès `go` ou `go avec réserves`, réserves notées ici ; entre deux passages, seuls les constats bloquants réels sont corrigés, avec un test chacun ; au troisième passage bloquant, arrêt et décision remontée à l'utilisateur.
+
+### Passage 1 (Codex gpt-5.6-sol, effort high, croisé) : `blocked`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot2-passage-1.md`, intégrité `intacte`. Un constat, bloquant, reproduit : une valeur `copy_values` était cherchée comme simple sous-chaîne (`index`), si bien que « 48 h » était trouvé dans « 148 h » et « 2 changements » dans « 12 changements » ; `--check` aurait rendu `fidèle` (code 0) une copie au seuil différent, contraire à l'invariant.
+
+### Correction (2026-11-27)
+
+- Réponse attendue figée avant le code : `crm/seuils-proches` (« 148 h », « 12 changements ») ajoutée au corpus, candidate divergente, `--check` code 2 avec les deux valeurs manquantes ; listes de candidates des deux tests mises à jour. Les deux tests constatés en échec avant la correction.
+- `knowledge.sh` (et miroir) : valeur délimitée (fonction awk `has_value`) : une occurrence ne compte que si la valeur, à un bord qui est un caractère de mot, ne touche pas un autre caractère de mot (lettre, chiffre, `_`, octet non ASCII d'une lettre accentuée). Les termes restent cherchés comme texte exact (repérage du lot 1 : une détection en trop ne coûte qu'une candidate).
+- Guide (et miroir) et contrat de la fiche précisés.
+
+### Passage 2 (Codex gpt-5.6-sol, effort high, croisé) : `blocked`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot2-passage-2.md`, intégrité `intacte`. Constat 1 du passage 1 levé, un nouveau constat bloquant, reproduit : la borne droite n'était contrôlée que si la valeur finissait par un caractère de mot, donc « version 2. » était trouvé dans « version 2.1 » ; à l'inverse tout octet non ASCII comptait comme lettre, ce qui refusait à tort « «48 h» ».
+
+### Correction (2026-11-27)
+
+- Réponses figées avant le code : référence `crm/protocole-echange` (valeurs « version 2. », « 48 h ») ; `crm/echange-fidele` (« version 2. », « «48 h» ») code 0 ; `crm/echange-divergent` (« version 2.1 », « 0,48 h ») et `crm/echange-accent` (« version 2.é », « 48 hé ») code 2, deux valeurs manquantes. Cas fidèle constaté en échec avant la correction.
+- `knowledge.sh` (et miroir) : bornes toujours contrôlées des deux côtés ; un caractère de mot est une lettre ou un chiffre ASCII, `_`, ou une lettre UTF-8 sur deux octets (premier octet C3 à DF, hors `×` et `÷`) ; ponctuation et symboles non ASCII (guillemets, espace insécable, apostrophe typographique) sont des bornes ; un nombre ne se prolonge pas par `.` ou `,` suivi d'un chiffre. Table des octets construite par `sprintf("%c")` sous `LC_ALL=C`.
+- Limites connues, notées sans correction : une lettre UTF-8 sur trois octets ou plus compte comme borne ; un nombre à séparateur de milliers par espace (« 1 048 h ») contient « 48 h ». Hypothèse à vérifier : comportement identique sous `gawk`/`mawk` (absents du poste, seul l'awk de macOS a été essayé) ; l'intégration continue sous Linux le dira.
+- Guide (et miroir) et contrat de la fiche précisés.
+
+### Passage 3 (Codex gpt-5.6-sol, effort high, croisé) : `blocked` — arrêt, décision remontée
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot2-passage-3.md`, intégrité `intacte`. Constat du passage 2 levé.
+
+- Bloquant, reproduit par sonde du relecteur : une lettre UTF-8 sur trois ou quatre octets (`中`, `ẞ`) compte comme borne, si bien que « 48 h » est trouvé dans « 48 h中 » et « 48 hẞ » (limite notée à la correction du passage 2). Correction proposée par le relecteur : reconnaître ces lettres, ou refuser l'occurrence ambiguë plutôt que la tenir pour délimitée.
+- Mineur : les preuves `…-lot2-passage-1.md` et `…-lot2-passage-2.md` (non suivies) ont un espace final après `base:` et `head:` ; `git diff --cached --check` échouera une fois indexées. Ces lignes sont écrites par `adverse-review.sh` (autre scope).
+- Règle d'arrêt appliquée : troisième passage bloquant, aucune correction, aucun commit ; décision remontée à l'utilisateur. État du lot 2 : **Modification vérifiée** (gate du périmètre verte), pas « Prêt à livrer ».
+
+### Décision utilisateur après le passage 3 (2026-11-27)
+
+- Question : inverser la règle des bornes puis faire un quatrième passage exceptionnel, ou garder le constat en réserve. Réponse : inverser (option recommandée), parce qu'un « fidèle » à tort est la seule erreur qui autorise une réécriture fausse ; le doute doit pencher vers « divergente ». Le quatrième passage déroge à la règle d'arrêt (au plus trois) sur accord explicite ; s'il reste bloquant, arrêt sans nouvelle correction.
+
+### Correction (2026-11-27)
+
+- Réponses figées avant le code (en-tête du corpus) : `crm/echange-large` (« version 2.中 », « 48 hẞ », « 48 h𝐀 ») code 2, deux valeurs manquantes ; `crm/echange-bornes` (« version 2. » suivi d'une espace insécable, « 48 h » précédé de « — » et suivi d'une espace fine insécable) code 0 ; `crm/echange-fidele` (« «48 h» ») reste fidèle. `test-knowledge-copy-campaign` constaté en échec avant la correction (les deux valeurs trouvées dans `echange-large`).
+- `knowledge.sh` (et miroir, recopié à l'identique) : la fonction `letter2` est remplacée par `borne_at` ; tout caractère non ASCII compte comme lettre, sauf une liste fermée de bornes : espace insécable (C2 A0), guillemets « » (C2 AB, C2 BB), et après E2 80 : tirets – — (93, 94), apostrophes et guillemets ‘ ’ “ ” (98, 99, 9C, 9D), points de suspension (A6), espace fine insécable (AF). À gauche, la lecture remonte les octets de continuation jusqu'au premier octet du caractère. Conséquence voulue : un symbole hors liste (×, °, €) collé à une valeur la fait classer divergente, alors que `×` et `÷` étaient des bornes avant.
+- Limite connue restante, sans changement : un nombre à séparateur de milliers par espace (« 1 048 h ») contient « 48 h ».
+- Guide (et miroir) et contrat de la fiche précisés. `test-knowledge-copy-campaign` et `test-knowledge-rule-copies` : PASS.
+
+## 2026-11-27 16:29 — auto
+- Fichiers modifiés :
+  - tests/fixtures/knowledge-copies-corpus.sh
+  - tests/unit/test-knowledge-copy-campaign.sh
+
+### Passage 4, exceptionnel (Codex gpt-5.6-sol, effort high, croisé) : `go avec réserves`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot2-passage-4.md` ; `check-review-evidence.sh` : `ok`. Constat bloquant du passage 3 levé. Intégrité `modifiee` : l'empreinte du delta recalculée après la relecture est identique à celle de la preuve, aucun fichier en cours n'a été modifié pendant la relecture (dates de modification), seuls des fichiers d'état ignorés par git ont bougé, dont l'état d'une autre session (hypothèse : crochets de la session Codex du relecteur). Règle d'arrêt appliquée : réserves notées, pas de correction.
+
+- Réserve 1 (mineure) : l'inventaire ne neutralise pas `AIC_COPY_ALL` ; une variable d'environnement à 1 ferait afficher les passages sans signature. Correction prévue : fixer `AIC_COPY_ALL=0` à l'appel de l'inventaire, avec un test sortie identique variable absente ou forcée.
+- Réserve 2 (mineure) : l'aide générale de `aic.sh` ne cite pas `knowledge copies` ; déjà prévu au lot 3, à livrer avant ou avec le guide si les lots sont publiés séparément.
+- Réserve 3 (mineure, autre scope) : espaces finaux après `base:` et `head:` dans les preuves écrites par `adverse-review.sh` (passages 1 à 4 du lot 2) ; `git diff --cached --check` les signalera.

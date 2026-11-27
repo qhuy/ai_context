@@ -24,12 +24,49 @@
 #   | crm/mots-cles-seuls          | absente (terme dans le seul frontmatter) |  |                    |
 #   | crm/sans-rapport             | absente                  |                |                    |
 #   | crm/terme-coupe              | candidate (fidèle)       | les deux       | aucune             |
+#   | crm/seuils-proches           | candidate (divergente)   | les deux       | 48 h ; 2 changements |
+#
+# Valeurs délimitées (ajout du 2026-11-27, constat bloquant du passage 1 de
+# relecture du lot 2) : crm/seuils-proches écrit « 148 h » et « 12 changements » ;
+# une valeur n'est trouvée que si elle n'est ni précédée ni suivie d'une lettre
+# (accents compris), d'un chiffre ou d'un « _ » collé à elle (« 48 h » n'est pas
+# dans « 148 h », ni dans « 48 heures »). Les termes restent cherchés comme
+# texte exact (repérage, lot 1).
+#
+# Bornes des valeurs (ajout du 2026-11-27, constat bloquant du passage 2) :
+# référence feature://crm/protocole-echange, valeurs « version 2. » et
+# « 48 h ». La borne droite est toujours contrôlée, même quand la valeur finit
+# par une ponctuation ; un nombre ne se prolonge pas par « . » ou « , » suivi
+# d'un chiffre (« 0,48 h », « 48,5 h ») ; seule une lettre (ASCII, ou lettre
+# UTF-8 sur deux octets hors « × » et « ÷ ») compte comme lettre : guillemets
+# typographiques, espace insécable et ponctuation non ASCII sont des bornes.
+#   crm/echange-fidele (« version 2. », « «48 h» ») : --check code 0 ;
+#   crm/echange-divergent (« version 2.1 », « 0,48 h ») : --check code 2, les
+#   deux valeurs manquantes ;
+#   crm/echange-accent (« version 2.é », « 48 hé ») : --check code 2, les deux
+#   valeurs manquantes.
+#
+# Bornes inversées (ajout du 2026-11-27, constat bloquant du passage 3, choix
+# de l'utilisateur) : tout caractère non ASCII compte comme lettre, sauf une
+# liste fermée de bornes : espace insécable (U+00A0) et espace fine insécable
+# (U+202F), guillemets « », apostrophes et guillemets ‘ ’ “ ”, tirets – —,
+# points de suspension …. Une lettre sur trois ou quatre octets n'est donc
+# plus une borne ; un symbole hors liste (×, °, €) non plus : le doute penche
+# vers « divergente », jamais vers « fidèle ».
+#   crm/echange-large (« version 2.中 », « 48 hẞ » et « 48 h𝐀 ») : --check
+#   code 2, les deux valeurs manquantes ;
+#   crm/echange-bornes (« version 2. » suivi d'une espace insécable, « 48 h »
+#   précédé de « — » et suivi d'une espace fine insécable) : --check code 0 ;
+#   crm/echange-fidele (« «48 h» ») reste fidèle.
 #
 # Passages (ajout du 2026-11-27, correction 4 du passage 1 de relecture) :
 # crm/terme-coupe porte « bénéficiaire » et « modifiable » de part et d'autre
 # d'un retour à la ligne (un seul passage, deux lignes, avec « 48 h ») puis un
 # tableau dont seule la ligne « NB_MOD_BENEF | 2 changements » est rendue,
 # seule : exactement deux passages.
+# Sortie texte (ajout du 2026-11-27, réserve 2 du passage 2, figé avant le
+# code) : le premier passage s'affiche « l.<début>-<fin> : Le bénéficiaire… »,
+# le second, d'une seule ligne, « l.<ligne> : | NB_MOD_BENEF | 2 changements | ».
 #
 # Référence voisine feature://voisin/crm/regle-voisine
 #   terme « plafond de remboursement », valeur « 500 euros »
@@ -46,6 +83,34 @@
 #   Refusées (ajout du 2026-11-27, correction 1) : knowledge://crm/relance-copie
 #   (copie locale, canonical_ref vers relance-eligibilite) et
 #   knowledge://crm/glossaire-relance (type glossary), toutes deux signées.
+#
+# Contrôle de fidélité `copies <référence> --check <fiche>:<début>-<fin>`
+# (lot 2, figé le 2026-11-27 avant le code ; codes 0 fidèle, 2 divergente,
+# 1 erreur). Plage = passages entiers du corps.
+#   | référence                  | fiche, plage                              | attendu                         |
+#   | crm/conditions-beneficiaire| crm/vente-guichet, passage « Règle : »    | 0 fidèle                        |
+#   | crm/conditions-beneficiaire| front/espace-client (done), son passage   | 0 fidèle                        |
+#   | crm/conditions-beneficiaire| crm/terme-coupe, ses deux passages        | 0 fidèle (valeurs réunies)      |
+#   | crm/conditions-beneficiaire| crm/terme-coupe, premier passage seul     | 2 divergente, manque 2 changements |
+#   | crm/conditions-beneficiaire| billetterie/revente, son passage          | 2 divergente, manque 48 h       |
+#   | crm/conditions-beneficiaire| crm/seuils-proches, son passage           | 2 divergente, manquent 48 h et 2 changements |
+#   | crm/conditions-beneficiaire| crm/export-entrepot, son passage          | 2 (les deux valeurs manquent ; l'agent le classe faux positif) |
+#   | voisin/crm/regle-voisine   | crm/remboursement-guichet, son passage    | 0 fidèle                        |
+#   | knowledge://crm/relance-eligibilite | crm/relance-panier             | 0 fidèle                        |
+#   | knowledge://crm/relance-eligibilite | billetterie/relance-billets    | 2 divergente                    |
+#   Erreurs (code 1) : début au milieu d'un passage, fin au milieu d'un
+#   passage, plage dans le frontmatter, fin avant début, argument mal formé,
+#   fiche inconnue, fiche exclue (front/changer-beneficiaire : linked ;
+#   crm/ancien-guichet : closed), référence sans copy_values
+#   (crm/termes-seuls, termes seuls).
+#
+# Essai complet de campagne (lot 2) : l'agent reprend vente-guichet,
+# espace-client, terme-coupe (deux passages) et remboursement-guichet (renvoi
+# fixe « Applique la règle <titre>, voir le lien. » + knowledge_applies), ne
+# touche ni revente (divergente) ni export-entrepot (faux positif). Ensuite
+# `copies` les rend exclues `linked`, seules revente, export-entrepot et
+# seuils-proches restent candidates ; hors plage et lien, chaque fiche reprise est
+# inchangée ; le voisin n'est jamais écrit.
 #
 # Erreurs (code 1) : référence absente, fiche qui n'est pas reference/contract,
 # référence retirée, aucune signature, liste en ligne, caractère interdit,
@@ -88,9 +153,25 @@ build_copies_corpus() {
   _bk_feature "$root" crm sans-rapport active "Sans rapport" "" "$none" "Calcule la TVA."
   _bk_feature "$root" crm terme-coupe active "Terme coupé" "" "$none" \
     $'Le bénéficiaire\nmodifiable  jusqu\'à 48 h avant la séance.\n\n| Règle | Valeur |\n|---|---|\n| NB_MOD_BENEF | 2 changements |'
+  _bk_feature "$root" crm protocole-echange active "Protocole d'échange" "" \
+    "$none"$'\ncopy_terms:\n  - protocole d\'échange\ncopy_values:\n  - version 2.\n  - 48 h' "Règle." reference
+  _bk_feature "$root" crm echange-fidele active "Échange fidèle" "" "$none" \
+    "Règle : le protocole d'échange suit la version 2. Délai de réponse «48 h»."
+  _bk_feature "$root" crm echange-divergent active "Échange divergent" "" "$none" \
+    "Règle : le protocole d'échange suit la version 2.1, délai de réponse 0,48 h."
+  _bk_feature "$root" crm echange-accent active "Échange accentué" "" "$none" \
+    "Règle : le protocole d'échange suit la version 2.é, délai de réponse 48 hé."
+  _bk_feature "$root" crm echange-large active "Échange hors latin" "" "$none" \
+    "Règle : le protocole d'échange suit la version 2.中, délai de réponse 48 hẞ ou 48 h𝐀."
+  _bk_feature "$root" crm echange-bornes active "Échange entre bornes" "" "$none" \
+    "Règle : le protocole d'échange suit la version 2."$'\xc2\xa0'"; délai de réponse —48 h"$'\xe2\x80\xaf'"au plus."
+  _bk_feature "$root" crm seuils-proches active "Seuils proches" "" "$none" \
+    "Règle : le bénéficiaire modifiable jusqu'à 148 h avant la séance, dans la limite de 12 changements (NB_MOD_BENEF)."
 
   # --- Références en erreur ---------------------------------------------------
   _bk_feature "$root" crm sans-signature active "Référence sans signature" "" "$none" "Règle." reference
+  _bk_feature "$root" crm termes-seuls active "Référence à termes seuls" "" \
+    "$none"$'\ncopy_terms:\n  - NB_MOD_BENEF' "Règle." reference
   _bk_feature "$root" crm reference-retiree deprecated "Référence retirée" "" \
     "$none"$'\ncopy_terms:\n  - bénéficiaire modifiable' "Règle." reference
   _bk_feature "$root" crm forme-en-ligne active "Liste en ligne" "" \

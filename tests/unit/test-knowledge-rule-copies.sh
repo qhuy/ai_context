@@ -51,7 +51,7 @@ echo "$out" | jq -e '
   and .signatures.values == ["48 h", "2 changements"]
 ' >/dev/null || fail "référence ou signatures mal rendues"
 cands="$(echo "$out" | jq -c '[.candidates[] | .scope + "/" + .id] | sort')"
-[[ "$cands" == '["billetterie/revente","crm/export-entrepot","crm/terme-coupe","crm/vente-guichet","front/espace-client"]' ]] \
+[[ "$cands" == '["billetterie/revente","crm/export-entrepot","crm/seuils-proches","crm/terme-coupe","crm/vente-guichet","front/espace-client"]' ]] \
   || fail "candidates attendues absentes ou en trop : $cands"
 echo "$out" | jq -e '
   def c($k): .candidates[] | select((.scope + "/" + .id) == $k);
@@ -60,6 +60,8 @@ echo "$out" | jq -e '
   and (c("front/espace-client") | .status == "done" and .terms_missing == [] and .values_missing == [])
   and (c("billetterie/revente") | .terms_missing == [] and .values_missing == ["48 h"]
      and .values_found == ["2 changements"])
+  and (c("crm/seuils-proches") | .terms_missing == [] and .values_found == []
+     and .values_missing == ["48 h", "2 changements"])
   and (c("crm/export-entrepot") | .terms_found == ["NB_MOD_BENEF"]
      and .terms_missing == ["bénéficiaire modifiable"] and .values_missing == ["48 h", "2 changements"])
 ' >/dev/null || fail "signatures trouvées ou manquantes inattendues"
@@ -90,6 +92,14 @@ text="$(k copies feature://crm/conditions-beneficiaire 2>&1)" || fail "sortie te
 [[ "$text" == *"knowledge copies : feature://crm/conditions-beneficiaire"* ]] || fail "sortie texte : en-tête absent ($text)"
 [[ "$text" == *".docs/features/billetterie/revente.md"* && "$text" == *"valeurs manquantes : 48 h"* ]] \
   || fail "sortie texte : candidate divergente mal rendue"
+# Plage de lignes d'un passage de plusieurs lignes, ligne seule sinon (réserve 2
+# du passage 2 de relecture).
+range="$(echo "$out" | jq -r '.candidates[] | select(.id == "terme-coupe") | .passages
+  | "    l.\(.[0].line)-\(.[0].end_line) : Le bénéficiaire modifiable", "    l.\(.[1].line) : | NB_MOD_BENEF | 2 changements |"')"
+while IFS= read -r want; do
+  [[ "$text" == *"$want"* ]] || fail "sortie texte : « $want » attendu ($(grep -F 'NB_MOD_BENEF |' <<<"$text"))"
+done <<<"$range"
+[[ "$(grep -cE '^    l\.[0-9]+-[0-9]+ : ' <<<"$text")" -ge 1 ]] || fail "sortie texte : aucune plage l.N-M"
 
 # --- Référence d'un dépôt voisin -------------------------------------------
 out="$(k copies feature://voisin/crm/regle-voisine --json)" || fail "copies voisin : code non nul"
@@ -161,6 +171,54 @@ for schema in feature knowledge; do
     done
   done
 done
+
+# Conditions des schémas (réserve 1 du passage 2, lot 2) : signatures réservées
+# à une fiche reference/contract et à une business_rule du hub qui n'est pas une
+# copie locale ; copy_values exige copy_terms. Aucun validateur JSON Schema dans
+# l'outillage : évaluation jq des seuls mots-clés employés (dependentRequired,
+# allOf[].if.required, then.properties.<clé>.enum|const, then.not.required),
+# tout autre mot-clé dans ces conditions fait échouer le test.
+SCHEMA_COND_JQ='
+  def has_all($keys): . as $i | all($keys[]; . as $k | $i | has($k));
+  def verdict($s):
+    . as $i
+    | ([($s.dependentRequired // {}) | to_entries[]
+        | select(.key as $k | $i | has($k)) | .value as $r | $i | has_all($r)] | all)
+      and ([($s.allOf // [])[] | select(.if.required as $r | $i | has_all($r)) | .then
+            | ([(.properties // {}) | to_entries[] | .key as $k | .value
+                | if has("enum") then (.enum | index($i[$k])) != null
+                  elif has("const") then $i[$k] == .const else false end] | all)
+              and (if has("not") then (.not.required as $r | $i | has_all($r) | not) else true end)] | all);
+  def unknown($s):
+    [($s.allOf // [])[] | (keys - ["$comment", "if", "then"])[], (.if | keys - ["required"])[],
+     (.then | keys - ["properties", "not"])[], ((.then.not // {}) | keys - ["required"])[],
+     ((.then.properties // {})[] | keys - ["enum", "const"])[]];
+'
+for schema in feature knowledge; do
+  for file in "$repo_root/.ai/schema/$schema.schema.json" "$repo_root/template/.ai/schema/$schema.schema.json"; do
+    extra="$(jq -c "$SCHEMA_COND_JQ"'unknown(.)' "$file")"
+    [[ "$extra" == "[]" ]] || fail "schéma $file : mot-clé non évalué par le test dans les conditions : $extra"
+  done
+done
+schema_case() {
+  local schema="$1" want="$2" inst="$3" got
+  got="$(jq -r --argjson i "$inst" "$SCHEMA_COND_JQ"'. as $s | $i | if verdict($s) then "ok" else "ko" end' \
+    "$repo_root/.ai/schema/$schema.schema.json")"
+  [[ "$got" == "$want" ]] || fail "schéma $schema, conditions : $inst attendu $want, obtenu $got"
+}
+T='"copy_terms":["NB_MOD_BENEF"]' V='"copy_values":["48 h"]'
+schema_case feature ok "{\"type\":\"reference\",$T}"
+schema_case feature ok "{\"type\":\"contract\",$T,$V}"
+schema_case feature ok '{"type":"feature"}'
+schema_case feature ko "{\"type\":\"feature\",$T}"
+schema_case feature ko "{\"type\":\"workflow\",$T,$V}"
+schema_case feature ko "{\"type\":\"reference\",$V}"
+schema_case knowledge ok "{\"type\":\"business_rule\",$T}"
+schema_case knowledge ok "{\"type\":\"business_rule\",$T,$V}"
+schema_case knowledge ok '{"type":"glossary","canonical_ref":"knowledge://a/b"}'
+schema_case knowledge ko "{\"type\":\"glossary\",$T}"
+schema_case knowledge ko "{\"type\":\"business_rule\",\"canonical_ref\":\"knowledge://a/b\",$T}"
+schema_case knowledge ko "{\"type\":\"business_rule\",$V}"
 
 # Aide : --json est annoncé pour copies (correction 3).
 help="$(k --help)"

@@ -101,6 +101,8 @@ Le registre suit `.docs/pilots/0000-template.md`.
 
 Reprise de règles métier recopiées : gabarit `.docs/pilots/0000-template-reprise.md` ; `.ai/workflows/business-knowledge.md`, « Reprise des fiches existantes ».
 
+Toutes les copies d'une référence signée, en une passe : `.ai/workflows/business-knowledge.md`, « Campagne de reprise d'une famille » (registre tiré du même gabarit).
+
 ### 5. Routage item
 
 Pour chaque item validé :

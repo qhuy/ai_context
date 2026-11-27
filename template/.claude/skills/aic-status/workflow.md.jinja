@@ -13,6 +13,7 @@
    - fichiers à risque ;
    - prochaine action du travail en cours, si elle est utile.
 5. Liens vers les règles métier, seulement s'il y en a : liens cassés (`bash .ai/scripts/aic.sh knowledge check-links`) et propositions en cours (`idx="$(bash .ai/scripts/build-feature-index.sh)" && jq -r '.features[] | select(.status as $s | ["done", "deprecated", "archived"] | index($s) | not) | select([.external_refs.knowledge_proposes? // empty | if type == "array" then .[] else . end | select(type == "string") | ltrimstr("[") | rtrimstr("]") | select(test("[^\\s,]"))] | length > 0) | .scope + "/" + .id' <<<"$idx"`) ; une commande en échec se dit « vérification indisponible », jamais « aucune proposition » ; `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
+6. Campagne de reprise de règles recopiées, seulement si un registre `reprise` est actif : divergences encore ouvertes ; `.ai/workflows/business-knowledge.md`, « Campagne de reprise d'une famille ».
 
 ## Restitution
 
