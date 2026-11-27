@@ -146,7 +146,9 @@ expect "champs requis du schéma" \
   "$(jq -c '.required' "$schema")"
 expect "nombre de sites d'enum" "11" \
   "$(jq '[paths(objects | has("enum"))] | length' "$schema")"
-expect "nombre de patterns" "6" \
+# 8 depuis v1.22 (ajout MINOR) : motifs des signatures copy_terms et copy_values
+# (workflow/knowledge-rule-copy-campaign).
+expect "nombre de patterns" "8" \
   "$(jq '[paths(objects | has("pattern"))] | length' "$schema")"
 expect "enum status" '["draft","active","done","deprecated","archived"]' \
   "$(jq -c '.properties.status.enum' "$schema")"

@@ -34,6 +34,20 @@
       "description": "Mots-clés métier optionnels servant la récupération par intention (features-search.sh). Complètent le titre quand la fiche est nommée d'après le code.",
       "items": { "type": "string", "minLength": 1 }
     },
+    "copy_terms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Optionnel, sur une fiche reference ou contract : termes qui trahissent une copie de la règle (repérage par knowledge copies : un terme dans le corps d'une fiche suffit à la proposer). Une valeur par ligne « - texte », forme en ligne refusée ; texte exact, casse ignorée pour les lettres sans accent. Contrat : workflow/knowledge-rule-copy-campaign.",
+      "items": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178][A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178 '.,%/()+_-]*$" }
+    },
+    "copy_values": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Optionnel, sur une fiche reference ou contract : seuils, durées, dates ou codes qu'une copie fidèle doit tous porter ; une valeur absente rend la copie divergente. Même forme que copy_terms.",
+      "items": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178][A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178 '.,%/()+_-]*$" }
+    },
     "status": {
       "type": "string",
       "enum": ["draft", "active", "done", "deprecated", "archived"]

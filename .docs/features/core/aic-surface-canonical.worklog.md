@@ -606,3 +606,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
 
 - Copies runtime et template d'`aic-status` : les quatre copies d'`aic-status` excluent des propositions en cours les fiches `done`, `deprecated` et `archived` (avant : `done` seul), comme `knowledge.sh` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`. Parité des quatre copies vérifiée (`check-skills-parity`, `check-dogfood-drift`).
+
+## 2026-11-27 12:50 — auto
+- Fichiers modifiés :
+  - tests/unit/test-surface-manifest.sh

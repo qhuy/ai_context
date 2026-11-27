@@ -266,3 +266,11 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 - relectures des septième à neuvième rondes rangées sous `knowledge-business-rule-links/review/` ; validation complète verte (114 tests, essai de fumée, rendus) sur le delta de la neuvième ;
 - ajouts postérieurs à cette validation, documentaires seulement : preuve de la neuvième relecture, limites connues au CHANGELOG, cette entrée.
+
+## 2026-11-27 — traversée par workflow/knowledge-rule-copy-campaign (lot 1)
+
+- Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Retrouver les copies d'une référence » (signatures `copy_terms`/`copy_values`, commande `knowledge copies`), renvoi depuis « Reprise des fiches existantes » et ligne du tableau « Retrouver ». Règles de rédaction, liens et `check-links` inchangés ; `test-business-knowledge-pointers.sh` et `test-knowledge-business-links.sh` verts sans modification.
+
+## 2026-11-27 12:50 — auto
+- Fichiers modifiés :
+  - .ai/workflows/business-knowledge.md

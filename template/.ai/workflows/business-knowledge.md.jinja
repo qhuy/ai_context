@@ -210,10 +210,57 @@ autre-depot=../autre-depot
 - Un worktree ou un clone neuf n'a pas le fichier : le recopier ou poser la
   variable. Hors Git (TFVC), l'exclure du contrôle de source.
 
+## Retrouver les copies d'une référence
+
+Une copie sans lien est invisible pour `check-links`. Pour la retrouver, le
+propriétaire de la référence (fiche `reference` ou `contract`, ou règle du hub)
+déclare ses signatures, deux listes du frontmatter :
+
+```yaml
+copy_terms:      # repérage : un seul terme dans le corps d'une fiche suffit à la proposer
+  - NB_MOD_BENEF
+  - bénéficiaire modifiable
+copy_values:     # fidélité : une copie fidèle les porte toutes
+  - 48 h
+  - 2 changements
+```
+
+- Une valeur par ligne `  - texte`, sans guillemets ; la forme en ligne
+  `[a, b]`, une clé en double ou une liste vide sont refusées. Chaque valeur a
+  de 3 à 80 caractères : lettres latines (accentuées de `À` à `ÿ`, plus `Œ`,
+  `œ` et `Ÿ`), chiffres, espace et `' . , % / ( ) + _ -`, en commençant par
+  une lettre ou un chiffre ; tout autre caractère (`€`, apostrophe
+  typographique `’`, emoji) est refusé.
+- La recherche porte sur le texte exact, dans le corps des fiches (jamais le
+  frontmatter), passage par passage : lignes consécutives non vides, chaque
+  ligne de tableau, élément de liste ou titre ouvrant un nouveau passage ; les
+  retours à la ligne et blancs répétés comptent pour une espace. La casse
+  n'est ignorée que pour les lettres sans accent : déclarer chaque variante
+  accentuée utile.
+- Choisir les termes et les valeurs tels qu'ils sont écrits dans les copies,
+  pas seulement dans la référence : un terme absent des copies ne les trouve
+  pas, une valeur absente d'une copie fidèle la fera classer divergente.
+
+`bash .ai/scripts/aic.sh knowledge copies <référence> [--json]` liste, en
+lecture seule, les fiches du dépôt courant dont le corps porte un terme, avec
+pour chacune les passages, les termes et valeurs trouvés et manquants.
+`<référence>` est `feature://<scope>/<id>`, `feature://<dépôt>/<scope>/<id>`
+(dépôt voisin indiqué dans `.ai/neighbors.local`, lu sans y écrire) ou une
+règle du hub de type `business_rule` ; une copie locale du hub
+(`canonical_ref`) est refusée : lancer la commande sur sa source. Sont
+exclues, et listées à part avec leur motif : la référence elle-même, les
+fiches déjà liées à elle (quelle que soit la relation) et les fiches closes
+(`deprecated`, `archived`) ; une fiche `done` reste inventoriée.
+Le résultat est une liste de candidates, pas un verdict : chaque passage reste
+à classer copie fidèle, divergence ou règle propre, selon « Reprise des fiches
+existantes ».
+
 ## Reprise des fiches existantes
 
 La reprise est opportuniste : à chaque passage sur une surface (création,
 mise à jour, audit d'une fiche qui recopie une règle), sans campagne de masse.
+Les copies d'une référence qui déclare ses signatures se retrouvent par
+`aic.sh knowledge copies` (« Retrouver les copies d'une référence »).
 
 | Constat | Geste |
 |---|---|
@@ -237,6 +284,7 @@ du coût réel de la reprise.
 | Que livre cette évolution ? | `features-search.sh -- <termes>` (inchangé) |
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |
+| Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
 
 ## Exemple 1 — référence partagée par plusieurs features
 
