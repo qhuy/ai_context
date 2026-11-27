@@ -2,11 +2,13 @@
 id: socles-techniques-04
 scope: core
 title: "Lot 2 du cahier — contrat OpenAPI et suite de conformité"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/36
 depends_on:
   - socles-techniques-03
 feature: core/starter-api-contract
-rounds: 6
+rounds: 31
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -46,6 +48,99 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - `core/starter-api-contract#validation-13` : SEC-1, SEC-3, SEC-4, OBS-1, PRV-1 : cas de conformité présents dans la suite (entrée invalide et champ inconnu, corps d'erreur sans détail interne, en-tête
 - `core/starter-api-contract#validation-14` : Profils : serveur factice sans notes, suite verte en `core` et rouge en `full` sur ce même serveur ; serveur factice complet vert en `full`.
 
+## Fait
+
+- Le contrat OpenAPI 3.1 de référence `apps/api/openapi.yaml` décrit les 13 routes, les droits par rôle, un format d'erreur unique (RFC 9457) et la pagination par curseur ; sa copie client `packages/api-client/openapi.yaml` est identique, et `make check` lint le contrat.
+- La suite de conformité en Go `infra/conformance` est rendue dans tout projet avec code de départ : un linter du contrat, un émetteur de jetons de test (deux émetteurs, connexion PKCE, rafraîchissement, révocation, jetons fautifs à la demande) et un lanceur qui démarre le back quatre fois (deux émetteurs, métriques coupées, base injoignable).
+- Chaque échange de chaque passage est validé contre le contrat, avec les en-têtes de sécurité et CORS, et la suite cherche les secrets et les données personnelles dans les réponses, les en-têtes, les journaux et les métriques ; le rapport du lanceur est masqué.
+- Le serveur factice du gabarit existe en une version conforme et en 176 variantes défectueuses, chacune rejetée sous l'exigence qu'elle viole.
+- Le royaume Keycloak de développement est éprouvé en réel, et la suite se construit et se teste par Docker sans Go installé.
+- Le guide `docs/starter.md` du projet généré documente l'interface que doit respecter tout back sous test ; la règle `stack-auth` est précisée.
+
+## Vérifié
+
+- Le test du lot est vert en mode réel : 176 variantes, 17 témoins du linter, Keycloak démarré, vrai échange PKCE, construction et tests sans Go local.
+- La suite complète du dépôt passe (114 tests sur 114, en 1427 secondes), et la non-régression contre le lot 03 rend `BASELINE: ok reason=suite-verte`.
+- La quality gate, le contrôle des fiches et le contrôle de la preuve de revue (`REVIEW_EVIDENCE: ok`) sont verts ; l'empreinte du code commité est celle que Codex a revue à la ronde 32.
+- Le coordinateur a relu l'état de la PR 36 par l'API GitHub : ouverte, hors brouillon, base `claude/exciting-mayer-rfk4er`, tête 6c7f7826.
+
+## Non vérifié
+
+- Les deux constats majeurs encore ouverts ne sont pas corrigés, et aucun témoin ne les reproduit encore.
+- La suite n'a tourné que contre le serveur factice et Keycloak ; elle tournera contre un vrai back à partir du lot 05.
+- Codex n'a pas pu exécuter les tests dans son bac à sable : ses levées de constats reposent sur la lecture du code, et les exécutions ont été faites sur le poste.
+- L'audit des failles connues des dépendances Go de la suite (`govulncheck`) n'a pas été lancé : la permission a été refusée.
+- La CI GitHub n'a pas tourné, faute de facturation du compte.
+
+## Décisions
+
+- La question : Où placer la suite de conformité, et dans quel langage l'écrire ?
+- Le choix retenu : Un programme Go unique dans `infra/conformance/` du projet généré, construit avec Go s'il est installé, sinon dans une image Docker ; le serveur factice reste dans `tests/conformance/` du gabarit.
+- Pourquoi : La suite doit être le critère d'acceptation dans le projet généré lui-même, et le repli Docker respecte le principe « Docker suffit ».
+- L'option écartée : Une suite présente seulement dans le gabarit, ou un module séparé pour l'émetteur de jetons.
+- Si vous refusez : Il faudra déplacer la suite et revoir `starter.mk`, la CI générée et les lots back 05, 07 et 09.
+- Où le voir : `template/infra/conformance/` et la fiche `core/starter-api-contract`, section Décisions.
+
+- La question : Avec quel outil linter le contrat OpenAPI 3.1 ?
+- Le choix retenu : La bibliothèque `pb33f/libopenapi-validator`, qui embarque le schéma officiel, complétée par les règles du contrat ; la même bibliothèque valide chaque réponse du back.
+- Pourquoi : Le schéma officiel sans téléchargement, des versions figées par `go.sum` et une seule chaîne d'outils.
+- L'option écartée : Une image Docker de Redocly ou de Spectral en plus de la suite.
+- Si vous refusez : Il faudra intégrer un autre linter et réécrire la validation des réponses.
+- Où le voir : `template/infra/conformance/lint.go` et `validate.go`.
+
+- La question : Comment éprouver la session web (cookie, CSRF, PKCE, rafraîchissement) sans piloter un vrai fournisseur d'identité ?
+- Le choix retenu : L'émetteur de jetons de test est aussi un petit serveur d'autorisation, avec des paramètres d'essai, des jetons de rafraîchissement à rotation, une révocation et un registre de tout ce qu'il émet.
+- Pourquoi : Piloter le formulaire de Keycloak serait lent et fragile, alors que l'émetteur de test donne des cas fautifs reproductibles.
+- L'option écartée : Faire la connexion web à travers Keycloak dans la suite.
+- Si vous refusez : Les cas de session web seront à réécrire autour d'un vrai fournisseur.
+- Où le voir : `template/infra/conformance/issuer.go` et `cases_web.go`.
+
+- La question : Quelle interface impose-t-on aux back sous test ?
+- Le choix retenu : Des variables d'environnement communes (port, émetteur, adresses, origines permises, métriques, fichier des routes, base), un point de disponibilité `/readyz`, un arrêt propre, la liste des routes écrite au démarrage, un journal de sécurité JSON et un compteur de requêtes.
+- Pourquoi : Une suite qui ne parle que HTTP ne peut ni voir une route oubliée ni provoquer une vraie panne sans cette interface commune.
+- L'option écartée : Une sonde HTTP seule, ou un point d'injection de pannes dans le code de production.
+- Si vous refusez : Il faudra définir une autre interface avant les lots back 05, 07 et 09.
+- Où le voir : `docs/starter.md` du projet généré et la fiche, section Contrats.
+
+- La question : Faut-il que `make check` lint le contrat, quitte à adapter le test du lot 03 ?
+- Le choix retenu : Oui ; les assertions de `test-starter-engine.sh` sont adaptées, avec deux exceptions étroites à son détecteur de secrets.
+- Pourquoi : L'exigence CTR-1 demande que le contrat soit linté dans les contrôles du projet.
+- L'option écartée : Laisser le linter hors de `make check`.
+- Si vous refusez : Il faudra retirer la cible du linter et revenir sur les adaptations du test.
+- Où le voir : `template/starter.mk`, `tests/unit/test-starter-engine.sh` et le worklog de `core/starter-engine`.
+
+- La question : Quand arrêter la boucle Codex, qui trouvait de nouveaux manques à chaque ronde ?
+- Le choix retenu : La règle d'arrêt du mainteneur du 27/11/2026 (aucun constat majeur dans les deux revues, gravité donnée par Codex), puis, pour ce lot seulement, la livraison sur la ronde 32 avec deux constats majeurs ouverts.
+- Pourquoi : Demande du mainteneur, en écart au § 11 du cahier ; depuis la ronde 26, chaque ronde laissait 1 ou 2 constats majeurs, tous dans les chemins d'échec de la suite.
+- L'option écartée : Boucler jusqu'à ce que Codex n'ait plus rien à ajouter.
+- Si vous refusez : Corriger les deux constats majeurs et refaire une ronde Codex avant la fusion.
+- Où le voir : section « Révision de l'opérateur » ci-dessous, cahier § 11.2, et la PR 36, section « À corriger avant fusion ».
+
+- La question : La limite de connexions du serveur factice (60 par minute) bloquait les connexions légitimes de la suite (environ 87 par passage) : que faire ?
+- Le choix retenu : Porter la limite du serveur factice à 150 par minute, la limitation restant prouvée en moins de 200 appels.
+- Pourquoi : Ne pas réduire la couverture du parcours web.
+- L'option écartée : Éprouver moins de types de jetons fautifs.
+- Si vous refusez : Réduire la couverture du parcours web.
+- Où le voir : `tests/conformance/fakeserver/main.go` et le worklog, ronde 23.
+
+## À vérifier avant fusion
+
+- À corriger avant fusion, constat majeur 1 : une session posée par une sonde de démarrage (`/readyz`) n'est pas enregistrée comme secret ; elle peut apparaître en clair dans un diagnostic ou échapper à la recherche de fuites. Voir la PR https://github.com/qhuy/ai_context/pull/36, section « À corriger avant fusion ».
+- À corriger avant fusion, constat majeur 2 : si la relecture de l'émetteur de jetons échoue pour la première fois pendant le contrôle après arrêt, ce contrôle conclut à tort que tout est propre. Voir la même section de la PR 36.
+- Les deux corrections se font sur la branche `aic/core-socles-techniques-04`, avec une ronde Codex de plus.
+- Fiche co-propriétaire à confirmer : `core/starter-local-accounts`, pour `template/.ai/rules/stack-auth.md.jinja`.
+- Fiche co-propriétaire à confirmer : `core/starter-python-api`, pour `template/.ai/rules/stack-auth.md.jinja`.
+- Lancer l'audit des dépendances Go de la suite : `cd infra/conformance && go run golang.org/x/vuln/cmd/govulncheck@latest ./...` sur un rendu neuf.
+
+## Après la fusion
+
+- Les lots back (05, 07 et 09) lancent `make -C infra/conformance exec BACK_CMD='…'` comme critère d'acceptation, et vérifient que leur propre limite de connexions supporte les quelque 87 connexions de la suite.
+
+## Signalements
+
+- Le crochet pre-commit fait passer à `implement` la phase des fiches co-propriétaires dès qu'un fichier partagé est touché, ce qui embarque des fiches d'autres lots ; l'agent les a retirées du commit. C'est à corriger dans l'outillage (périmètre `workflow`).
+- Le test `test-pre-turn-reminder-compact` et le test `test-dev-batch` sont instables sous forte charge parallèle ; ils passent quand on les relance seuls.
+
 ## Révision de l'opérateur
 
 - Le 27/11/2026, le mainteneur a fixé une règle d'arrêt de la boucle Codex, en écart au § 11 du cahier (« Codex n'a plus rien à ajouter ») : le lot est livré dès qu'une même ronde, sur le même delta, rend une revue adverse sans constat bloquant ni majeur ouvert et une revue de complétude sans manque majeur.
@@ -63,3 +158,4 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - revue 4 : 5 défaut(s) ouvert(s), verdict blocked
 - revue 5 : 5 défaut(s) ouvert(s), verdict blocked
 - revue 6 : 6 défaut(s) ouvert(s), verdict blocked
+- reprise hors option, demandée par le mainteneur : revues 7 à 31 (rondes 8 à 32 du worklog), défauts ouverts 2, 2, 1, 2, 2, 2, 2, 3, 5, 3, 4, 5, 3, 3, 3, 4, 2, 3, 1, 3, 2, 2, 2, 3, 2 ; verdict adverse « go avec réserves » ; livraison sur la revue 31 avec 2 constats majeurs ouverts, par décision du mainteneur
