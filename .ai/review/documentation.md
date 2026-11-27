@@ -23,6 +23,7 @@ Ne pas exiger de doc pour un changement interne étroit sans contrat durable.
   `true`.
 - Le worklog doit garder les décisions ou changements d'intention utiles à la
   reprise.
+- Liens vers les règles métier : `.ai/workflows/business-knowledge.md`, « Constats de revue ».
 
 ## ADR / README / migration
 

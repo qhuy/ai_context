@@ -4,6 +4,46 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.20.0 → v1.21.0 — liens entre fiches et règles métier
+
+Aucune action obligatoire ; `copier update` suffit (pas de nouvelle question Copier, aucune fiche à modifier). Les
+fiches sans lien restent valides et se retrouvent comme avant. Contrôle facultatif après la mise à jour :
+`bash .ai/scripts/aic.sh knowledge check-links` ne doit rien signaler sur un projet sans lien. Reprise facultative,
+famille par famille, des règles métier recopiées dans des fiches : suivre `.ai/workflows/business-knowledge.md`
+(`external_refs.knowledge_applies` et `knowledge_proposes`).
+
+Deux points de comportement : la recherche du hub retrouve désormais une entrée quand tous les termes y figurent
+(avant : la phrase entière), ce qui ne retire aucun ancien résultat mais peut en ajouter ; les liens `feature://`
+doivent être écrits en minuscules.
+
+Reprise des fiches existantes : aucune campagne à lancer. Les agents reprennent les fiches au fil des passages
+(création, mise à jour, audit) : une copie identique à sa référence devient un renvoi et un lien ; une copie qui
+diverge n'est jamais tranchée par l'agent et part dans un fichier de pilotage
+(`.docs/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, gabarit `.docs/pilots/0000-template-reprise.md`) avec la
+question métier à trancher.
+
+Consignes locales à vérifier dans chaque projet après la mise à jour. Le guide prime seulement sur une consigne locale de niveau inférieur (prompt de routine, gabarit, procédure du projet) qui demande de résumer, recopier ou reformuler une règle ; il ne remplace jamais une instruction de l'utilisateur :
+
+- un prompt de routine automatique (documentation planifiée, reprise de masse) qui demande de « résumer la
+  règle » ou de « recopier les conditions » d'une autre fiche : le remplacer par « citer la référence et poser
+  `knowledge_applies` » ;
+- un gabarit ou une procédure locale (`.ai/project/**`) qui impose une section « Règles métier » remplie par
+  recopie ;
+
+À compléter, sans relever de cette priorité : une instruction de revue locale qui ne relève pas encore une règle
+recopiée ou changée sans `knowledge_proposes` peut reprendre les constats de revue du guide.
+
+Facultatif : si des fiches citent une référence d'un autre dépôt (`feature://<dépôt>/<scope>/<id>`), chaque poste
+déclare ses chemins dans `.ai/neighbors.local` (une ligne `nom=chemin`, fichier ignoré par Git) ou dans la variable
+`AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`), pour que `check-links` et `impacts` les vérifient.
+`knowledge.links_strict: true`, dans la configuration partagée, rend `check-links --gate` bloquant dans la gate de
+livraison : un lien non vérifiable (dépôt sans chemin ou illisible sur le poste) bloque alors, intégration continue
+comprise. En TFVC, exclure `.ai/neighbors.local` du contrôle de source. Sans mode strict, rien ne bloque.
+Contrôles après la mise à jour : `bash .ai/scripts/aic.sh knowledge check-links`
+puis `bash .ai/scripts/check-features.sh --no-write` (un lien de forme invalide y est signalé, sans bloquer).
+
+---
+
 ## v1.19.0 → v1.20.0 — chantier autonome complet
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer).

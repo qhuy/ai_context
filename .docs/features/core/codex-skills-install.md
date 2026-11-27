@@ -130,3 +130,4 @@ Aucune dépendance déclarée.
 - 2026-05-06 : alignement dogfood local : les skills Codex rendus sont synchronisés dans `.agents/skills/` et contrôlés par `check-dogfood-drift.sh`.
 - 2026-05-06 : ajout du wrapper Codex `aic-document-feature`, aligné avec le workflow partagé `.ai/workflows/document-feature.md`.
 - 2026-05-06 : les primitives Codex `aic-feature-*` et `aic-quality-gate` sont conservées mais marquées `Primitive interne/fallback` dans leurs descriptions.
+- 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lots 1 à 3 et final) : copies Codex `.agents/skills/` (`aic-document-feature`, `aic-frame`, `aic-dev`, `aic-pilot`, `aic-status`, `aic-onboard`) et leurs miroirs alignées sur les copies Claude : renvoi d'une ligne vers `.ai/workflows/business-knowledge.md` ; commande `aic-status` testée sur les quatre copies (`test-business-knowledge-pointers.sh`). Installation des skills Codex inchangée.

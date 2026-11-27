@@ -36,3 +36,7 @@
 # Baseline de hachage des docs feature — mode « fiches hors VCS »
 # (core/features-out-of-vcs). Local, resynchronisée par le hook post-commit.
 .docs-baseline.json
+
+# Chemins des dépôts voisins, propres à chaque poste (`nom=chemin`), lus par
+# `aic.sh knowledge check-links` et `impacts`.
+neighbors.local

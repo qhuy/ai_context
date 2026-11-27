@@ -2,6 +2,77 @@
 
 ## [Unreleased]
 
+## [1.21.0] — 2026-11-27
+
+> **MINOR.** Une fiche feature peut désormais déclarer, de façon facultative, la règle métier qu'elle applique ou
+> qu'elle propose de changer (règle du hub ou fiche de référence, y compris dans un autre dépôt) ; toutes les
+> procédures font utiliser ces liens au lieu de recopier la règle, et des commandes `knowledge` les contrôlent. Le
+> hub se lit aussi plus vite. Aucune action requise ; `copier update` suffit.
+
+### Nouveau
+
+- **Liens entre fiches et règles métier** (`workflow/knowledge-business-rule-links`). Une fiche peut porter les
+  clés facultatives `external_refs.knowledge_applies` (règle appliquée) et `external_refs.knowledge_proposes`
+  (règle qu'elle veut changer). La cible est une règle du hub (`knowledge://`) ou une fiche de référence ou de
+  contrat (`feature://<scope>/<id>` ou `feature://<dépôt>/<scope>/<id>`, en minuscules). `aic.sh knowledge search`
+  signale l'autorité d'un résultat ; `aic.sh knowledge impacts` liste les fiches touchées par une règle ;
+  `aic.sh knowledge check-links [--strict]` contrôle les liens ; `aic.sh knowledge link --relation applies|proposes`
+  les écrit ; `aic.sh knowledge publish --evidence` joint la preuve, car une règle métier n'est jamais vérifiée
+  sans preuve. Le guide `.ai/workflows/business-knowledge.md` décrit la marche à suivre, et `.ai/index.md` ainsi
+  que `README_AI_CONTEXT.md` y renvoient. Une fiche sans lien reste valide.
+- **Les procédures font appliquer ces liens** (`workflow/knowledge-business-rule-links`). Le guide
+  `.ai/workflows/business-knowledge.md` reste la source unique et gagne six sections : consigne des agents et
+  des routines automatiques (chercher la référence avant d'écrire une condition, un seuil ou un délai ; renvoi et
+  lien, jamais un résumé ; cette consigne prime sur un prompt de routine ou un gabarit local, jamais sur une
+  instruction de l'utilisateur), référence vérifiée, cycle d'une proposition, constats de revue, plusieurs
+  dépôts, reprise des fiches existantes (fichier de pilotage des divergences, gabarit
+  `.docs/pilots/0000-template-reprise.md`, temps humain consigné). Les procédures `document-feature`,
+  `feature-new`, `feature-update`, `feature-done`, `feature-audit`, `dev-plan`, les skills `aic-document-feature`,
+  `aic-frame`, `aic-dev`, `aic-pilot`, `aic-status`, `aic-onboard`, le gabarit de fiche, la revue `business` et
+  `documentation` et les deux gates y renvoient en une ligne, au moment de l'action. Aucun nouveau skill, aucun
+  champ obligatoire.
+- **Liens vers un autre dépôt vérifiables** : chaque poste déclare ses chemins dans `.ai/neighbors.local`
+  (une ligne `nom=chemin`, non versionné) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`, prioritaire. Les dépôts voisins
+  sont lus en lecture seule par `knowledge check-links` (fiche absente, retirée, brouillon appliqué, type) et
+  `knowledge impacts` (livrables des deux dépôts). Toute ligne non reconnue est refusée avec une erreur. En mode
+  strict, un lien non vérifiable bloque.
+- **Mode strict facultatif** : `knowledge check-links --gate`, lancé en Phase 1 de la gate, est informatif, et
+  bloquant si le projet pose `knowledge.links_strict: true`.
+- **Règles visibles là où l'on cherche** : `features-for-path.sh --with-docs` et `features-search.sh` affichent
+  « règle appliquée » et « changement de règle proposé » pour une fiche liée (champ JSON additif `rules` ;
+  classement inchangé). `feature.schema.json` décrit les deux clés ; `check-features` avertit, sans bloquer,
+  d'une forme de lien invalide. Glossaire et `docs/getting-started.md` complétés.
+
+### Corrigé
+
+- Deux comptes rendus de relecture ne citent plus de chemins personnels (`workflow`) ; le contrôle d'hygiène du
+  texte repasse au vert.
+- **Valeurs entre guillemets du hub** (`core/knowledge-source-contract`) : une apostrophe doublée
+  (`'L''audit #123'`) ou un guillemet échappé n'est plus pris pour le guillemet fermant ; la valeur est lue
+  comme le fait `yq`, et une preuve de vérification ne perd plus son identifiant après un `#`.
+
+### Performance
+
+- L'index du hub de connaissance est lu en une seule passe ; la preuve (`freshness.evidence`) et la référence
+  canonique (`canonical_ref`) y sont portées. Les listes de liens en bloc se lisent sans `yq`. Nouvelle capacité
+  `aic-shell/knowledge-frontmatter-records` (`core`).
+
+### Changé
+
+- La recherche du hub retrouve une entrée quand tous les termes y figurent, et non plus seulement la phrase
+  entière : aucun ancien résultat n'est retiré, des résultats peuvent s'ajouter.
+
+### Limites connues, à corriger en 1.21.1
+
+- Dépôts voisins : une clé `neighbor_repos` restée dans la configuration partagée peut ne pas être signalée dans des
+  écritures YAML rares (ou être signalée à tort dans une chaîne) ; `AI_CONTEXT_NEIGHBOR_REPOS` ignore les morceaux
+  vides ou commençant par `#` ; une liste invalide arrête les commandes même hors mode strict. Aucun de ces cas ne
+  fait réussir à tort un contrôle strict.
+
+### Migration
+
+- Aucune action requise : pas de nouvelle question Copier, `copier update` suffit. Voir `MIGRATION.md`.
+
 ## [1.20.0] — 2026-11-25
 
 > **MINOR.** L'option de chantier autonome d'`aic-dev` est complète : compte rendu de chantier assemblé et déposé

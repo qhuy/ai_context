@@ -197,3 +197,4 @@ Déploiement via template Copier et dogfood runtime. Rollback : retirer le skill
 
 - 2026-06-29 — Création. Origine : besoin d'un copilote produit/tech pour audits larges, avec suivi des points validés sans créer une fiche feature globale.
 - 2026-07-03 — DONE. Skill, registres pilots et règles dogfood validés ; pilotage ZE SOLUTION déjà clos dans le worklog.
+- 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 3) : le skill `aic-pilot` (4 copies) renvoie au nouveau gabarit `.docs/pilots/0000-template-reprise.md` (divergences, questions métier, temps humain) pour la reprise des règles recopiées.

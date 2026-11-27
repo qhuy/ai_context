@@ -123,6 +123,8 @@ reste dans le hub choisi, y compris pour son index. Une connaissance retirée
 (`retracted`) reste auditable par `freshness`, mais la recherche, le lien et
 l’import refusent sa réutilisation. Les droits restent ceux du hub local.
 
+Une fiche qui applique une règle métier du hub ou veut la changer suit `.ai/workflows/business-knowledge.md` ; `knowledge impacts` et `knowledge check-links` contrôlent ces liens.
+
 ## Contrats avancés
 
 - Subagents : utiliser `.ai/workflows/subagent-contract.md` avant toute délégation parallèle. Un `explorer` reste lecture seule ; un `worker` reçoit un write-set explicite et disjoint.

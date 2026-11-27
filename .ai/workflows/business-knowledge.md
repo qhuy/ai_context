@@ -1,8 +1,9 @@
 # Règle métier ou fiche feature
 
 > Contrat source : fiche ai_context `workflow/knowledge-business-rule-links`.
-> Charger seulement quand une fiche feature cite, recopie ou veut changer une
-> règle métier.
+> Charger seulement quand une fiche feature s'apprête à écrire, cite, recopie
+> ou veut changer une règle métier (condition, seuil, délai, exception).
+> Les procédures et skills y renvoient en une ligne ; la logique vit ici seule.
 
 ## Deux questions différentes
 
@@ -14,6 +15,44 @@
 Une feature reste une seule fiche par intention livrable, même si elle touche
 plusieurs métiers. Ne jamais la découper par domaine.
 
+## Agents et routines automatiques
+
+Cette section vaut pour toute écriture de fiche, par un humain, un agent en
+session ou une routine automatique (documentation planifiée, reprise de
+masse).
+
+Avant d'écrire une condition, un seuil, un délai, une exception ou un
+périmètre métier dans une fiche :
+
+1. Chercher la référence : `bash .ai/scripts/features-search.sh -- <termes>`
+   (fiches `reference` ou `contract`), puis `bash .ai/scripts/aic.sh knowledge
+   search <termes>` (hub).
+2. Si une référence existe, écrire un renvoi d'une phrase (« Applique la règle
+   <titre>, voir le lien ») et le lien `knowledge_applies` ; jamais un résumé
+   de la règle, même court, même « pour contexte ».
+3. Si la fiche change la règle, décrire le changement voulu et poser
+   `knowledge_proposes` ; lancer `aic.sh knowledge impacts <lien>` et citer les
+   livrables impactés.
+4. Si aucune référence n'existe, appliquer « Quand créer une fiche métier » :
+   - aucune condition remplie : la règle reste dans la fiche ;
+   - condition 1 ou 2 (règle partagée, ou qui évolue à part) : la règle reste
+     écrite et applicable dans la fiche ; proposer la référence (fiche
+     `reference` au statut `draft`, ou règle du hub non publiée) et la lier par
+     `knowledge_proposes`, jamais `knowledge_applies` ; quand son propriétaire
+     la valide, suivre « Cycle d'une proposition » ;
+   - condition 3 (versions contradictoires) : ne rien trancher et ne créer
+     aucune référence ; inscrire la contradiction au fichier de pilotage
+     (« Reprise des fiches existantes ») : la référence naîtra de la décision
+     métier.
+
+Cette consigne prime seulement sur une consigne locale de niveau inférieur
+qui demande de résumer, recopier ou reformuler la règle d'une autre fiche :
+prompt de routine automatique, gabarit ou procédure du projet. Appliquer alors
+le renvoi et le lien, puis signaler l'écart dans le compte rendu de la tâche.
+Elle ne remplace jamais une instruction de niveau supérieur (système,
+développeur, utilisateur ou session) : en cas de conflit, signaler le conflit
+avant d'écrire, sans l'ignorer ni le trancher en silence.
+
 ## Quand créer une fiche métier
 
 Créer une règle dans le hub seulement si au moins une condition est vraie :
@@ -23,7 +62,10 @@ Créer une règle dans le hub seulement si au moins une condition est vraie :
 3. elle existe déjà en plusieurs versions contradictoires qu'il faut arbitrer.
 
 Sinon, la règle reste dans la fiche feature. Si une référence fiable existe
-déjà, la citer : ne jamais créer une deuxième source de vérité.
+déjà, la citer : ne jamais créer une deuxième source de vérité. Pour la
+condition 3, la règle est créée seulement après la décision métier qui
+arbitre les versions ; un agent ne la crée pas lui-même (voir « Agents et
+routines automatiques », étape 4).
 
 Ne jamais transformer en fiche métier un suivi quotidien, un worklog, une
 décision de mise en œuvre ou un compte rendu.
@@ -74,12 +116,118 @@ external_refs:
 ```
 
 - `feature://<scope>/<id>` vise le dépôt courant ; `feature://<depot>/<scope>/<id>`
-  vise un autre dépôt (non vérifiable ici).
+  vise un autre dépôt, vérifiable quand le poste indique son chemin
+  (« Plusieurs dépôts »).
 - Ces liens s'écrivent à la main : `knowledge link --relation` ne vise que le hub.
 - `knowledge check-links` signale une fiche absente (`unknown`), obsolète ou
   archivée (`retired`), en brouillon appliquée (`applies_draft`), ou de type
-  livrable citée comme source de règle (`not_reference`). Une fiche d'un autre
-  dépôt est signalée `external` sans faire échouer `--strict`.
+  livrable citée comme source de règle (`not_reference`). Une fiche d'un dépôt
+  sans chemin sur le poste est signalée `external`. En mode strict, tout problème bloque,
+  celui-ci compris.
+
+## Référence vérifiée
+
+Une fiche `reference` ou `contract` est **vérifiée** quand sa section
+`## Historique / décisions` porte une ligne de relecture datée et signée :
+
+```markdown
+- 2026-11-20 : règle relue par metier-crm — ticket CRM-412, comportement du code conforme.
+```
+
+Date, auteur (personne ou équipe propriétaire) et preuve sont requis ; la
+relecture la plus récente fait foi. Une référence sans cette ligne reste
+citable, mais une divergence avec elle ne se tranche jamais par l'agent (voir
+« Reprise des fiches existantes »). Pour une règle du hub, la vérification est
+`freshness.status: verified` avec `freshness.evidence` (voir « Contenu minimal
+d'une règle »).
+
+## Cycle d'une proposition
+
+1. Cadrage : la fiche qui veut changer une règle porte `knowledge_proposes` vers
+   la référence, décrit le changement voulu et cite `aic.sh knowledge impacts
+   <lien>`. La référence ne change pas.
+2. Livraison (`feature-done`) : la référence est mise à jour dans le même
+   changement (texte de la règle et ligne de relecture), ou par la fiche qui la
+   porte si elle vit ailleurs ; une règle du hub est republiée.
+3. Le lien de la fiche livrée passe de `knowledge_proposes` à
+   `knowledge_applies`. Une proposition abandonnée retire son lien.
+
+Une référence nouvelle, proposée faute de référence existante (« Agents et
+routines automatiques », étape 4), suit le même cycle : à sa validation, le
+texte local de la règle est remplacé par un renvoi et le lien passe en
+`knowledge_applies`.
+
+Une proposition livrée sans mise à jour de la référence laisse deux vérités :
+c'est un constat de revue, pas une option.
+
+## Constats de revue
+
+Les modules de revue (`.ai/review/business.md`, `.ai/review/documentation.md`)
+relèvent comme constat :
+
+- une règle recopiée dans une fiche ou dans le code alors qu'une référence
+  existe (au lieu d'un renvoi et de `knowledge_applies`) ;
+- une règle changée sans `knowledge_proposes` vers sa référence ;
+- une proposition livrée sans mise à jour de la référence (« Cycle d'une
+  proposition ») ;
+- une divergence entre une copie et sa référence tranchée par un agent ;
+- un lien signalé par `aic.sh knowledge check-links`.
+
+## Plusieurs dépôts
+
+La référence vit souvent dans un autre dépôt que la fiche qui l'applique. Le
+lien s'écrit `feature://<dépôt>/<scope>/<id>`, où `<dépôt>` est le nom court
+du dépôt de la référence. Chercher la référence dans ce dépôt avec l'outil
+documentaire dont dispose le projet (checkout local, base documentaire) ; ne
+jamais écrire dans l'autre dépôt depuis la tâche courante : une proposition de
+changement y passe par une fiche de ce dépôt.
+
+Pour vérifier ces liens, chaque poste indique où sont les dépôts voisins, dans
+`.ai/neighbors.local` : ce fichier n'est pas versionné, les chemins dépendent
+du poste.
+
+```text
+# .ai/neighbors.local — une ligne « nom=chemin » (nom du lien, checkout local)
+autre-depot=../autre-depot
+```
+
+- Chemin relatif à la racine du dépôt, absolu ou `~/`, sans guillemets. La
+  variable `AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`) prime sur le
+  fichier, en intégration continue par exemple. Toute autre forme ou un nom en
+  double arrête `check-links` et `impacts` en erreur.
+- La configuration partagée ne garde que `knowledge.links_strict` ; une clé
+  `neighbor_repos` qui y resterait est refusée.
+- Un dépôt indiqué et présent est lu en lecture seule : `check-links` y
+  vérifie la fiche citée (absente, retirée, brouillon appliqué, type) et
+  `impacts` liste aussi les livrables de ce dépôt qui citent la même fiche,
+  étiquetés par son nom.
+- Un dépôt indiqué mais absent du poste est signalé (`neighbor_unavailable`),
+  un dépôt sans chemin reste `external`. En mode strict, un lien non vérifiable
+  bloque : indiquer le chemin de chaque dépôt cité et en avoir une copie sur le
+  poste qui lance le contrôle. Hors mode strict, il est informatif.
+- `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
+  `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
+- Un worktree ou un clone neuf n'a pas le fichier : le recopier ou poser la
+  variable. Hors Git (TFVC), l'exclure du contrôle de source.
+
+## Reprise des fiches existantes
+
+La reprise est opportuniste : à chaque passage sur une surface (création,
+mise à jour, audit d'une fiche qui recopie une règle), sans campagne de masse.
+
+| Constat | Geste |
+|---|---|
+| Copie identique à la référence | Remplacer le texte par un renvoi d'une phrase et le lien `knowledge_applies` |
+| Copie qui diverge de la référence | Ne jamais trancher ; laisser la copie, l'inscrire dans le fichier de pilotage de la famille |
+| Référence absente, règle partagée | Proposer une référence (fiche `reference` ou règle du hub) dans le fichier de pilotage |
+
+Fichier de pilotage : `.docs/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, une
+famille par ensemble de règles (exemple : `reprise-eligibilite`), copié du
+gabarit `.docs/pilots/0000-template-reprise.md`. Chaque divergence y porte la fiche, la référence,
+les deux formulations, la différence de comportement constatée dans le code
+s'il y en a une, et la question métier à poser, rédigée pour un décideur non
+technique. Consigner le temps humain passé à chaque décision : c'est la mesure
+du coût réel de la reprise.
 
 ## Retrouver
 

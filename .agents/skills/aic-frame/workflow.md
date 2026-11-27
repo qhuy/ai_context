@@ -98,6 +98,7 @@ Challenger avant de planifier :
 Couvrir dans l'analyse, sans imposer une rubrique par point dans le message :
 
 - **Métier / produit** : règles, vocabulaire, acteurs, cas limites, invariants.
+  Intention qui change une règle métier (`knowledge_proposes`, `bash .ai/scripts/aic.sh knowledge impacts <lien>`) : `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
 - **Technique** : surfaces probables, contrats, données, dépendances, migrations, tests.
 - **Impacts** : fichiers, workflows, templates, docs, CI, compatibilité downstream.
 - **Non couverts / à couvrir** : ce qui reste volontairement hors décision ou demande un arbitrage.

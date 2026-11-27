@@ -73,6 +73,16 @@
       "type": "object",
       "additionalProperties": {
         "type": ["string", "array", "object", "null"]
+      },
+      "properties": {
+        "knowledge_applies": {
+          "description": "Facultatif. Règles métier que la fiche applique : knowledge://<projet>/<id> (hub) ou feature://[<dépôt>/]<scope>/<id> (fiche reference ou contract). Liste ou liste en ligne. Voir .ai/workflows/business-knowledge.md.",
+          "type": ["string", "array", "null"]
+        },
+        "knowledge_proposes": {
+          "description": "Facultatif. Règles métier que la fiche propose de changer, mêmes formes que knowledge_applies ; à la livraison, la référence est mise à jour et le lien passe en knowledge_applies.",
+          "type": ["string", "array", "null"]
+        }
       }
     },
     "doc": {

@@ -614,3 +614,4 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
   au second étage), bornes comptées en points de code quelle que soit la locale, `--help` complet.
   Contrat JSON, codes retour et configuration inchangés.
 - 2026-10-17 (lot C0, reprise par Claude du travail Codex) : `features-search.sh` accepte `--` pour une requête qui commence par `--` (trois mots-clés de procédure étaient refusés comme options inconnues, audit fonctionnel du 17 octobre) ; les consignes et le rappel l'emploient.
+- 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 3) : `features-search.sh` (et miroir) indique les règles liées à une fiche : champ JSON additif `rules` (présent seulement avec un lien) et lignes texte ; classement, golden et sortie d'une fiche sans lien inchangés (`test-features-search-rules.sh`, `test-features-search-quality.sh`).

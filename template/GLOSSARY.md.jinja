@@ -104,6 +104,25 @@ l'outil, ce sont le runtime réel en action. Ce repo mainteneur n'a pas de
 ne concerne pas ton projet — il concerne uniquement le développement d'`ai_context`
 lui-même.
 
+## Règle métier, référence, « applique », « propose »
+
+- **Règle métier** : une condition, un seuil, un délai ou une exception qui
+  décide d'un comportement (« les billets nominatifs ne sont jamais
+  relancés »). Elle répond à « quelle règle s'applique ? », là où une fiche
+  feature répond à « qu'est-ce qu'on livre ? ».
+- **Référence** : l'endroit unique où une règle partagée est écrite, soit une
+  fiche `type: reference` ou `contract` (`feature://<scope>/<id>`, ou
+  `feature://<dépôt>/<scope>/<id>` dans un autre dépôt), soit une règle du hub
+  de connaissances (`knowledge://<projet>/<id>`). Les autres fiches la citent,
+  sans la recopier.
+- **Applique** (`external_refs.knowledge_applies`) : la fiche suit la règle en
+  vigueur.
+- **Propose** (`external_refs.knowledge_proposes`) : la fiche veut changer la
+  règle ; la référence ne change qu'à la livraison, et le lien devient alors
+  « applique ».
+
+Procédure complète : `.ai/workflows/business-knowledge.md`.
+
 ## Mots apparentés (renvoi rapide)
 
 - **`aic` / skills `aic-*`** : la surface utilisateur canonique (voir

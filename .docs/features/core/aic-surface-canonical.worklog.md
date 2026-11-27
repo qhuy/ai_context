@@ -595,3 +595,14 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 7) ; cette fiche n'évolue pas.
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-11-26 — surface traversée : release v1.21.0 (CHANGELOG, MIGRATION, PROJECT_STATE) et pointeur vers `.ai/workflows/business-knowledge.md` dans `README_AI_CONTEXT.md` et son gabarit (`knowledge impacts`, `check-links`) ; aucun changement de comportement de cette fiche.
+
+## 2026-11-27 — release v1.21.0 (chantier liens v1.21, lot final)
+
+- `PROJECT_STATE.md` : « État actuel (v1.21.0) » et puce « Règles métier citées, jamais recopiées » ; `CHANGELOG.md` [1.21.0] et `MIGRATION.md` v1.20.0 → v1.21.0 complétés (reprise opportuniste, consignes locales à vérifier, dépôts voisins facultatifs).
+- Skill `aic-status` (4 copies) : la commande des propositions en cours rend visible l'échec du constructeur d'index et ignore les listes vides (réserves de la relecture du lot 3).
+
+## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
+
+- Copies runtime et template d'`aic-status` : les quatre copies d'`aic-status` excluent des propositions en cours les fiches `done`, `deprecated` et `archived` (avant : `done` seul), comme `knowledge.sh` ; deux cas ajoutés à `test-business-knowledge-pointers.sh`. Parité des quatre copies vérifiée (`check-skills-parity`, `check-dogfood-drift`).

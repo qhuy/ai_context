@@ -26,3 +26,19 @@
 ## 2026-11-24 — `_lib.sh` : lecture de l'option de chantier autonome (surface traversée)
 
 - `_lib.sh` et son gabarit reçoivent `_dev_unattended_label` (déplacée depuis `aic.sh`) et `dev_unattended_on` : seule lecture de `AI_CONTEXT_DEV_UNATTENDED`, désormais partagée par `aic.sh`, `dev-batch.sh` et `check-review-evidence.sh`. Aucune fonction existante modifiée. Référence : [workflow/aic-dev-chantier-autonome](../workflow/aic-dev-chantier-autonome.md) (lot 5) ; cette fiche n'évolue pas.
+
+## 2026-11-27 — traversée par workflow/knowledge-business-rule-links
+
+- `_read_yaml_map` lit aussi une table YAML en style flux, sur une ou plusieurs lignes (`clé: {a: b}`), via une fonction `entry` commune au style bloc ; un commentaire en fin de ligne y est retiré ; une table en flux jamais fermée rend le code 3 avec un message, et `project_config_map` propage ce code (`knowledge.sh` échoue au lieu de lire une table vide). Miroir jinja aligné. Test : `test-knowledge-neighbor-repos.sh` (échoue avec l'ancien lecteur). Capacité de présence du code non touchée.
+
+## 2026-11-27 08:13 — auto
+- Fichiers modifiés :
+  - .ai/scripts/_lib.sh
+
+## 2026-11-27 — traversée par workflow/knowledge-business-rule-links (quatrième ronde ciblée)
+
+- `_read_yaml_map` : lecture stricte du style flux, guillemets compris ; toute forme non comprise est refusée avec le code 3 au lieu d'être découpée au mieux. Style bloc et détection de code inchangés.
+- Cinquième ronde ciblée : `_read_yaml_map` décode les chaînes citées comme YAML (`\"`, `\\`, guillemet simple doublé) et refuse aussi en style bloc toute forme non comprise (code 3, aucune paire écrite).
+- Sixième ronde : `_read_yaml_map` ne lit plus que le style bloc, une entrée par ligne, par liste blanche ; style en flux retiré ; toute forme non reconnue rend le code 3 sans écrire de paire.
+- Septième ronde : `_read_yaml_map` refuse la clé répétée et la clé sans entrée ; `project_config_map` refuse la clé écrite sous une forme non lue.
+- Chemins des dépôts voisins sortis du YAML : `_read_yaml_map` et `project_config_map` supprimés de `_lib.sh`.

@@ -15,6 +15,11 @@ touches:
   - .ai/workflows/business-knowledge.md
   - template/.ai/workflows/business-knowledge.md.jinja
   - tests/unit/test-knowledge-business-links.sh
+  - tests/unit/test-business-knowledge-pointers.sh
+  - tests/unit/test-knowledge-neighbor-repos.sh
+  - tests/unit/test-features-search-rules.sh
+  - .docs/pilots/0000-template-reprise.md
+  - template/{{docs_root}}/pilots/0000-template-reprise.md.jinja
   - tests/fixtures/business-knowledge-corpus.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
@@ -43,11 +48,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: test
-  step: "V1 implémentée et testée localement ; non commitée."
+  phase: review
+  step: "Chantier liens v1.21 : lots 1, 2 et 3 implémentés et vérifiés ; release v1.21.0 en cours."
   blockers: []
-  resume_hint: "Relire ## Validation puis décider de la livraison ; HANDOFF core (index du hub, listes sans yq) traité le 2026-11-26, HANDOFF surface canonique encore ouvert."
-  updated: 2026-11-26
+  resume_hint: "Relire les PR du chantier liens v1.21 puis fusionner et taguer v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
+  updated: 2026-11-27
 ---
 
 # Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
@@ -86,7 +91,8 @@ calculée depuis les liens, jamais maintenue à la main).
 ### Inclus
 
 - Convention de liens `knowledge_applies` / `knowledge_proposes` sous
-  `external_refs` (objet libre du schéma feature : aucun changement de schéma).
+  `external_refs`, qui reste un objet libre ; depuis le 2026-11-27 le schéma
+  feature décrit ces deux clés facultatives, sans rien exiger.
 - `knowledge link --relation applies|proposes` produit le bon extrait (hub
   seulement ; un lien `feature://` s'écrit à la main).
 - `knowledge search` : tous les termes doivent figurer (au lieu de la phrase
@@ -107,16 +113,44 @@ calculée depuis les liens, jamais maintenue à la main).
   renvoie à la source applicable et signale l'écart de résumé.
 - Guide de rédaction `.ai/workflows/business-knowledge.md` (quand créer une
   fiche métier, quand s'en abstenir, deux exemples complets).
+- Consigne des agents et routines automatiques (chercher la référence avant
+  d'écrire une condition, un seuil ou un délai ; renvoi et lien, jamais un
+  résumé ; priorité sur une consigne locale contraire), reprise opportuniste
+  des fiches existantes avec fichier de pilotage des divergences, définition
+  d'une référence vérifiée, cycle `proposes` → `applies`, cas multi-dépôts :
+  dans le guide seul.
+- Renvois d'une ligne vers le guide, au moment de l'action : procédures
+  `document-feature`, `feature-new`, `feature-update`, `feature-done`,
+  `feature-audit`, skills `aic-document-feature` et `aic-frame`, gabarit de
+  fiche, modules de revue `business` et `documentation`, gates
+  (`check-links` informatif en Phase 1).
+- Dépôts voisins facultatifs (chemins propres à chaque poste, dans
+  `.ai/neighbors.local` non versionné ou `AI_CONTEXT_NEIGHBOR_REPOS`) lus en lecture seule par `check-links` et `impacts` ; mode strict
+  facultatif du projet (`knowledge.links_strict`, `check-links --gate`).
+- `features-for-path.sh --with-docs` : une ligne « règle appliquée » ou
+  « changement de règle proposé » par lien d'une fiche, comptée dans le
+  budget, comme toute la sortie du contexte injecté (introduction, en-têtes,
+  rappels, note) ; au-delà, un marqueur dit combien de règles manquent ;
+  description des deux clés dans `feature.schema.json` ; avertissement non bloquant de
+  `check-features` sur une forme de lien invalide.
+- Renvois P2/P3 : `dev-plan.md`, skills `aic-dev`, `aic-pilot` (gabarit de
+  reprise `.docs/pilots/0000-template-reprise.md`), `aic-status` (liens
+  cassés, propositions en cours) et `aic-onboard` ; `features-search.sh`
+  indique les règles liées (champ JSON additif `rules`) ; glossaire et
+  `docs/getting-started.md`.
 
 ### Hors périmètre
 
-- Migration de fiches existantes, réécriture en masse, nouveau type OKF.
+- Réécriture en masse des fiches existantes, nouveau type OKF : la reprise
+  est opportuniste, et une divergence n'est jamais tranchée par un agent.
 - Porter `freshness.evidence` et `canonical_ref` dans `index.json` et dans
   `knowledge.schema.json` (scope core) : HANDOFF traité le 2026-11-26 dans
   `core/knowledge-source-contract`. Depuis, `knowledge.sh` lit ces deux champs
   dans l'index du hub ; il ne les lit plus dans le Markdown.
 - Copie locale et source dans deux hubs différents.
-- Résolution d'une fiche d'un autre dépôt (`feature://<dépôt>/...`) : signalée `external`, jamais vérifiée ici.
+- Écriture dans un dépôt voisin, découverte automatique des dépôts voisins,
+  hub de connaissances d'un dépôt voisin : chaque poste indique les chemins à la main et
+  lue en lecture seule, pour les liens `feature://` seulement.
 - MCP et index des projets consommateurs : non modifiés, non validés.
 - Détection sémantique d'une contradiction : seul l'écart de texte du résumé
   est détecté.
@@ -130,9 +164,10 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 
 - Une fiche feature par intention livrable ; les liens métier sont optionnels.
 - Une fiche sans lien métier reste valide et ressort de `features-search`
-  exactement comme avant (aucun changement de `features-search.sh`, ni du
-  schéma feature ; l'index des fiches ne change que sans yq, où il lit depuis
-  le 2026-11-26 les listes sous `external_refs` comme yq).
+  exactement comme avant : même classement, même sortie, aucune clé requise
+  ajoutée au schéma feature (qui décrit seulement les deux clés facultatives) ;
+  l'index des fiches ne change que sans yq, où il lit depuis le 2026-11-26 les
+  listes sous `external_refs` comme yq.
 - Une valeur qui porte déjà un schéma `xxx://` n'est jamais préfixée par
   `knowledge://` ; `knowledge://p/id` et `p/id` gardent leur sens.
 - Le lien historique `external_refs.knowledge` reste lu, comme relation non
@@ -142,6 +177,12 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 - Une règle n'est « vérifiée » que si `freshness.status: verified` et
   `freshness.evidence` non vide. La date d'import n'est jamais une preuve.
 - Les liens inverses ne sont jamais écrits : `impacts` les calcule.
+- Le guide est la source unique de la logique des liens ; ailleurs, un renvoi
+  d'une ligne : le déclencheur et la section du guide, jamais la logique
+  (`test-business-knowledge-pointers.sh` refuse toute suite de sept mots du
+  guide dans une surface de renvoi).
+- Une copie qui diverge de sa référence n'est jamais tranchée par un agent :
+  elle va au fichier de pilotage, avec la question métier.
 
 ## Décisions
 
@@ -198,20 +239,71 @@ Cible de lien vers une fiche, admise dans `knowledge_applies`,
 `knowledge_proposes` et `knowledge` :
 
 - `feature://<scope>/<id>` : fiche du dépôt courant ;
-- `feature://<dépôt>/<scope>/<id>` : fiche d'un autre dépôt, non résolvable
-  localement.
+- `feature://<dépôt>/<scope>/<id>` : fiche d'un autre dépôt, résolue
+  seulement quand le poste indique le chemin de ce dépôt et qu'il y est
+  présent (voir « Dépôts voisins » ci-dessous).
 
 `knowledge impacts --json feature://...` : `{uri, known, status, type,
-target_kind: "feature"|"external_feature", impacts: [...]}` (`known: null` pour
-un autre dépôt). Problèmes de `check-links` pour une fiche locale : `unknown`,
-`retired` (`deprecated` ou `archived`), `applies_draft`, `not_reference` (type
-ni `reference` ni `contract`) ; pour un autre dépôt : `external`, qui ne fait
-pas échouer `--strict`.
+target_kind: "feature"|"external_feature", repo, repo_available, impacts: [...]}`
+(`known: null` pour un dépôt non déclaré ou illisible). Problèmes de
+`check-links` pour une fiche résolue (locale ou d'un voisin présent) :
+`unknown`, `retired` (`deprecated` ou `archived`), `applies_draft`,
+`not_reference` (type ni `reference` ni `contract`) ; pour un dépôt non
+déclaré : `external`, et déclaré mais illisible : `neighbor_unavailable`.
+Comme les autres problèmes, ces deux-là font échouer `--strict`.
 
 Règle unique des URI `feature://` (`check-links` et `impacts`) : 2 segments
 (local) ou 3 (autre dépôt), chacun non vide et conforme à
 `^[a-z0-9][a-z0-9._-]*$`. Sinon : problème `invalid` (« lien feature mal
 formé »), bloquant en `--strict`, et `impacts` refuse la référence.
+
+Dépôts voisins : leurs chemins dépendent du poste, ils ne sont jamais
+versionnés. Source, par priorité :
+
+1. variable `AI_CONTEXT_NEIGHBOR_REPOS`, paires `nom=chemin` séparées par `;`,
+   prioritaire dès qu'elle est définie, même vide ;
+2. sinon fichier `.ai/neighbors.local` (ignoré par Git), une ligne
+   `nom=chemin` ; lignes vides et lignes qui commencent par `#` ignorées.
+
+```text
+# .ai/neighbors.local
+autre-depot=../autre-depot
+```
+
+- Liste blanche : nom `^[a-z0-9][a-z0-9._-]*$`, un seul `=`, chemin non vide,
+  sans guillemet ni espace au bord (espaces intérieurs admis). Chemin
+  relatif : relatif à la racine du dépôt ; `~` : dossier personnel. Toute
+  autre ligne ou paire, un nom en double ou invalide, un fichier illisible :
+  `check-links` (avec ou sans `--gate`) et `impacts` s'arrêtent en erreur
+  (`neighbor_repos_unreadable` en `--json`), jamais de ligne ignorée.
+- Une clé `neighbor_repos:` hors commentaire dans `.ai/config.yml` ou
+  `.ai/project/config.yml` arrête `check-links` et `impacts` avec la consigne
+  de la déplacer dans `.ai/neighbors.local`. La configuration partagée ne
+  garde que `knowledge.links_strict` (env `AI_CONTEXT_KNOWLEDGE_LINKS_STRICT`).
+- Un dépôt voisin lit ses propres voisins dans son `.ai/neighbors.local`, en
+  lecture seule ; la variable d'environnement ne vaut que pour le dépôt
+  courant. Fichier absent : aucun voisin, sans message. Fichier refusé : ses
+  voisins sont ignorés, avec le message du lecteur. Aucun script du voisin
+  n'est exécuté : ses fiches et sa configuration sont copiées dans un dossier
+  temporaire et lues par le constructeur d'index du dépôt courant ; le voisin
+  n'est jamais écrit.
+- `check-links` : pour `feature://<dépôt>/...` d'un dépôt indiqué et présent,
+  mêmes problèmes qu'en local, avec `repo` ; indiqué mais illisible :
+  `neighbor_unavailable` ; sans chemin : `external`. En `--strict`, tout lien
+  vers un autre dépôt qui n'a pas pu être vérifié bloque : un lien
+  `feature://<dépôt>/…` ne passe que si le dépôt est résolu et que la fiche
+  citée y existe avec un statut et un type admis. Le message dit d'indiquer le
+  chemin du dépôt dans `.ai/neighbors.local` ou `AI_CONTEXT_NEIGHBOR_REPOS`.
+  `--gate` vaut `--strict` si `links_strict` est vrai, sinon il est informatif
+  (code 0).
+- Hors Git (TFVC), exclure `.ai/neighbors.local` du contrôle de source avec le
+  mécanisme du projet. Le fichier n'est pas suivi : un worktree ou un clone
+  neuf ne l'a pas.
+- `impacts --json feature://...` ajoute `repo`, `repo_available` et, par
+  livrable, `repo` (`null` pour le dépôt courant). Une fiche est identifiée
+  par (racine réelle du dépôt, scope, id) : les livrables du dépôt courant et
+  de chaque voisin présent qui la citent sont listés, quel que soit le nom
+  sous lequel chaque dépôt la cite.
 
 Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 `check-links` s'arrêtent en code non nul avec « index des fiches indisponible ».
@@ -222,6 +314,24 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 - `tests/unit/test-knowledge-business-links.sh` : compatibilité (ancienne fiche,
   lien historique, recherche du hub par phrase), autorité, impacts, liens
   cassés, publication sans preuve.
+- `tests/unit/test-business-knowledge-pointers.sh` : sections du guide citées
+  présentes (runtime et miroir), renvoi vers le guide dans chaque procédure,
+  skill, module de revue et gate concernés (et leurs miroirs), aucune recopie
+  du guide, `check-links` cité par la gate.
+- `tests/unit/test-knowledge-neighbor-repos.sh` : sans chemin, liens
+  `external` ; dépôt voisin présent (fiche absente, brouillon appliqué),
+  illisible ou sans chemin (informatifs, bloquants en mode strict) ; impacts
+  croisés depuis les deux dépôts ; fichier local et variable prioritaire ;
+  lignes et paires refusées, doublon compris, avec échec de `check-links`,
+  `--gate` et `impacts` ; clé restée dans la configuration versionnée
+  refusée ; voisin à liste refusée ou absente ; voisin jamais exécuté ni
+  écrit ; fichier local ignoré par Git (dépôt et modèle) ; ligne « règle
+  appliquée » de `features-for-path --with-docs` et marqueur au-delà du
+  budget ; avertissements de forme de `check-features`, non bloquants.
+- `tests/unit/test-features-search-rules.sh` : champ `rules` et lignes texte
+  pour une fiche liée (formes bloc et en ligne), classement identique avec et
+  sans liens, sortie d'une fiche sans lien inchangée ;
+  `test-features-search-quality.sh` (golden) inchangé.
 - `tests/unit/test-knowledge-workflow.sh` et
   `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub.
 - Évaluation comparative existant / classement seul / séparation sur corpus
@@ -272,7 +382,8 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   `core/feature-index-cache`, la lecture sans yq des listes sous
   `external_refs`.
 - HANDOFF workflow → core (`core/aic-surface-canonical`) : pointer le guide
-  depuis `README_AI_CONTEXT.md` et `.ai/index.md`. Non démarré.
+  depuis `README_AI_CONTEXT.md` et `.ai/index.md`. Traité dans la préparation
+  de la v1.21.0 (commit b533859c).
 
 ## Historique / décisions
 
@@ -283,4 +394,27 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
   (`impacts`, `check-links`, guide, tests).
 - 2026-11-26 : création et V1 (liens, autorité, impacts, contrôle des liens,
   publication sans preuve non vérifiée, guide). Non commitée.
+- 2026-11-27 : chantier liens v1.21, lot 3 : renvois `dev-plan`, `aic-dev`,
+  `aic-pilot`, `aic-status`, `aic-onboard` ; gabarit de reprise ; règles liées
+  dans `features-search.sh` ; glossaire et guide de démarrage ; un même dépôt
+  déclaré sous deux noms n'est lu qu'une fois (réserve du lot 2).
+- 2026-11-27 : chantier liens v1.21, lot 2 : dépôts voisins (`impacts`,
+  `check-links`), `check-links --gate` et `knowledge.links_strict`, ligne de
+  règle de `features-for-path --with-docs`, description des clés dans le
+  schéma, avertissement de forme dans `check-features` (traces dans les fiches
+  propriétaires des fichiers touchés).
+- 2026-11-27 : chantier liens v1.21, lot 1 : sections « Agents et routines
+  automatiques », « Référence vérifiée », « Cycle d'une proposition »,
+  « Plusieurs dépôts » et « Reprise des fiches existantes » dans le guide ;
+  renvois d'une ligne dans les procédures, skills, revue et gates (traces
+  dans `workflow/intentional-skills`, `workflow/feature-id-naming-guard`,
+  `quality/gate-strict-perimeter`, `core/aic-review-application-skill`,
+  `workflow/feature-audit`) ; test des renvois.
 - 2026-11-26 : HANDOFF core traité (fiches `core/knowledge-source-contract` et `core/feature-index-cache`) : `knowledge.sh` lit `freshness.evidence` et `canonical_ref` dans l'index du hub et ne relit plus lui-même les listes de liens sans yq ; recherche du hub 94,2 s → 2,4 s sur 1 000 règles. Comportement des tests inchangé.
+- 2026-11-27 : quatrième ronde ciblée (constat N1 de la troisième relecture Codex, confirmé par une sonde : une accolade entre guillemets tronquait le chemin et masquait les dépôts suivants, `--gate` passait). Correction de la famille : le style flux est lu strictement, guillemets compris, et toute forme non comprise est refusée (code 3, `neighbor_repos_unreadable`) ; contrat ci-dessus mis à jour ; sept formes refusées et le cas de l'accolade citée ajoutés au test, qui échoue avec le lecteur précédent.
+- 2026-11-27 : cinquième ronde ciblée (constat N1 de la relecture Codex de la quatrième ronde, confirmé par sonde : en style bloc, `"../b\"copy"` était lu `../b\` et `'../l''appli'` était lu `../l`, code 0 ; le voisin devenait indisponible et `--gate` passait). Décision de l'utilisateur : corriger puis publier. Les chaînes citées des deux styles sont décodées comme YAML et le style bloc refuse lui aussi toute forme non comprise ; contrat ci-dessus mis à jour ; test enrichi (dossiers réels contenant un guillemet et une apostrophe, huit formes du style bloc refusées), qui échoue avec le lecteur précédent.
+- 2026-11-27 : sixième ronde, grammaire étroite validée par l'utilisateur après la cinquième relecture Codex (deux constats majeurs reproduits : `- ../b`, `? ../b`, `: ../b` lus comme chemins ; « # » cité dans une table en ligne refusé à tort) et trois rondes de suite sur le même lecteur. `knowledge.neighbor_repos` ne se lit plus qu'en bloc, une entrée par ligne, par liste blanche (contrat ci-dessus) ; le style en flux et le décodage des échappements sont retirés ; toute forme non reconnue est refusée avec la consigne d'écrire une entrée par ligne. Règle d'arrêt fixée d'avance avec l'utilisateur : publier si la relecture ne trouve aucun faux vert ; une réserve qui refuse à tort une configuration valide, ou mineure, part en 1.21.1.
+- 2026-11-27 : septième ronde, décision de l'utilisateur après la sixième relecture Codex (clé `neighbor_repos:` répétée ou nue lue comme table vide) : fermer la famille des faux verts au niveau de la décision. Avec une liste de voisins déclarée, `neighbor_unavailable` et `external` font échouer le mode strict ; la clé répétée et la clé sans entrée sont refusées. Une sonde a montré que la clé citée ou suivie d'une espace avant « : » était encore lue comme « aucune liste » : toute mention non reconnue de la clé est refusée. Sans liste, comportement v1.20 inchangé.
+- 2026-11-27 : huitième ronde, décision de l'utilisateur après la septième relecture Codex (clé déclarée deux fois sous deux écritures lue comme `{}`, `--gate` passait) : en mode strict, tout lien vers un autre dépôt non vérifié bloque, avec ou sans liste de voisins (remplace la condition « liste non vide » de la septième ronde). Le lecteur n'est pas durci davantage. Hors mode strict, rien ne change.
+- 2026-11-27 : décision de l'utilisateur : les chemins des dépôts voisins dépendent du poste et sortent des fichiers versionnés. `knowledge.neighbor_repos` est retiré (jamais publié) au profit de `.ai/neighbors.local` et `AI_CONTEXT_NEIGHBOR_REPOS` ; les lecteurs YAML `_read_yaml_map` et `project_config_map`, sans autre appelant, sont supprimés avec le constat resté ouvert à la huitième relecture. Les entrées ci-dessus sur ce lecteur sont de l'historique.
+- 2026-11-27 : neuvième relecture Codex (verdict formel `blocked`, aucun faux vert en mode strict, vérifié par sondes) : publication en v1.21.0 selon la règle d'arrêt de l'utilisateur ; reportés en 1.21.1 : détection de la clé `neighbor_repos` restante, morceaux ignorés par `AI_CONTEXT_NEIGHBOR_REPOS`, deux fiches et une phrase de MIGRATION encore incomplètes.

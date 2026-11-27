@@ -58,6 +58,7 @@
    - `depends_on:` vs IDs mentionnés dans le worklog
    - `progress.updated` vs date du dernier commit touchant la fiche
    - `status` vs signaux (worklog récent ? phase `done` cohérente ?)
+   - règles métier recopiées et liens douteux (`bash .ai/scripts/aic.sh knowledge check-links`) : `.ai/workflows/business-knowledge.md`, « Reprise des fiches existantes »
 
 #### Phase 2 — Diff proposé
 1. Afficher le diff frontmatter proposé (avant/après).

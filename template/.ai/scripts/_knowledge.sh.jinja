@@ -7,6 +7,19 @@ KNOWLEDGE_SENSITIVITY_ENUM="public internal restricted"
 KNOWLEDGE_STATUS_ENUM="draft published deprecated retracted"
 KNOWLEDGE_FRESHNESS_STATUS_ENUM="verified stale unknown"
 
+# Règle unique des URI feature:// (workflow/knowledge-business-rule-links),
+# partagée par knowledge.sh (check-links, impacts) et check-features.sh :
+# 2 segments (fiche locale) ou 3 (autre dépôt), chacun non vide en
+# ^[a-z0-9][a-z0-9._-]*$ ; sinon invalid.
+# shellcheck disable=SC2034  # lu par knowledge.sh et check-features.sh.
+KNOWLEDGE_FEATURE_URI_JQ='
+  def feature_uri_parts:
+    (ltrimstr("feature://") | split("/")) as $s
+    | if ($s | length) >= 2 and ($s | length) <= 3 and all($s[]; test("^[a-z0-9][a-z0-9._-]*$"))
+      then {kind: (if ($s | length) == 2 then "local" else "external" end), segments: $s}
+      else {kind: "invalid", segments: $s} end;
+'
+
 # Normalise une valeur scalaire : espaces, commentaire final et guillemets
 # englobants retirés. Le commentaire n'est cherché qu'après une valeur entre
 # guillemets fermés ; sinon, une espace suivie de « # » ouvre le commentaire.

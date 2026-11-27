@@ -391,6 +391,44 @@ if [[ "$fail" -eq 0 ]]; then
     fi
   fi
 
+  # Liens vers les règles métier (workflow/knowledge-business-rule-links) :
+  # forme invalide signalée, jamais bloquante, depuis l'index seul (ni hub ni
+  # dépôt voisin). Les URI feature:// suivent la règle unique de _knowledge.sh.
+  if [[ -f "$cycle_idx" ]] && command -v jq >/dev/null 2>&1; then
+    feature_uri_jq=""
+    if [[ -f "$script_dir/_knowledge.sh" ]]; then
+      # shellcheck source=_knowledge.sh
+      feature_uri_jq="$(. "$script_dir/_knowledge.sh" && printf '%s' "$KNOWLEDGE_FEATURE_URI_JQ")"
+    fi
+    [[ -n "$feature_uri_jq" ]] || feature_uri_jq='def feature_uri_parts: {kind: "unknown"};'
+    while IFS= read -r link_warning; do
+      [[ -n "$link_warning" ]] && warn "$link_warning"
+    done < <(jq -r "$feature_uri_jq"'
+      .features[] as $f | ($f.external_refs // {}) as $r | select(($r | type) == "object")
+      | ("knowledge_applies", "knowledge_proposes") as $k
+      | ($r[$k] // null) as $v | select($v != null)
+      | if ($v | type) != "string" and ($v | type) != "array" then
+          "\($f.path) : external_refs.\($k) : liste de liens attendue (\($v | type) trouvé)"
+        else
+          (if ($v | type) == "array" then $v[] else ($v | ltrimstr("[") | rtrimstr("]") | split(",")[]) end)
+          | if type != "string" then "\($f.path) : external_refs.\($k) : chaque lien doit être une chaîne"
+            else gsub("^[\\s\"]+|[\\s\"]+$"; "") as $u
+              | select($u != "")
+              | if ($u | test("^feature://")) then
+                  (if ($u | feature_uri_parts | .kind) == "invalid"
+                   then "\($f.path) : external_refs.\($k) : lien feature mal formé « \($u) » (feature://[<dépôt>/]<scope>/<id>, segments en minuscules)"
+                   else empty end)
+                elif ($u | test("^knowledge://[^/\\s]+/[^/\\s]+$")) then empty
+                elif ($u | test("^knowledge://")) then
+                  "\($f.path) : external_refs.\($k) : lien « \($u) » mal formé (knowledge://<projet>/<id> attendu)"
+                elif ($u | test("^[a-z][a-z0-9+.-]*://")) then
+                  "\($f.path) : external_refs.\($k) : « \($u) » n'"'"'est pas un lien de règle (knowledge:// ou feature:// attendu)"
+                elif ($u | test("^[^/:\\s]+/[^/\\s]+$")) then empty
+                else "\($f.path) : external_refs.\($k) : lien « \($u) » mal formé (knowledge://<projet>/<id> ou feature://[<dépôt>/]<scope>/<id> attendu)" end
+            end
+        end' "$cycle_idx" 2>/dev/null)
+  fi
+
   # Détection des cycles dans depends_on (via l'index JSON)
   if [[ -f "$cycle_idx" ]] && command -v jq >/dev/null 2>&1; then
     # Tri topologique de Kahn (point fixe) : O(V+E), sans récursion. L'ancienne
