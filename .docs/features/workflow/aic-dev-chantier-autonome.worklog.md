@@ -965,3 +965,10 @@ caractères seulement).
 docs(workflow): clore la fiche aic-dev-chantier-autonome
 
 - 2026-11-25 — surface traversée : release v1.20.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; la fiche, close, n'évolue pas.
+
+## 2026-11-27 — Réouverture
+
+- Raison : premier chantier réel `2026-11-26-socles-techniques` ; le lot 04 a enchaîné environ 24 revues adverses et 35 revues de complétude en environ 20 h. La sortie « non abouti » a fonctionné (revue 6 : 17, 13, 8, 7, 5, 5, 6) ; la durée vient de la reprise « jusqu'au go de Codex » sous le critère du cahier « rien à ajouter ». Mesures : journaux `~/.codex/sessions/2026/11/26-27`, transcript de coordination `234070ee`, fichiers de lot de la branche de suivi.
+- Déclencheur : règle d'arrêt par gravité fixée par Huy le 2026-11-27 pour les lots 04 à 11 (`eeeccad7` sur la branche de suivi) ; cadrage en session, « Oui, cadre-la » puis « Garder ma décision » (un lot non abouti reste une décision de l'opérateur).
+- Décision : lot 9 ajouté à la fiche (section Décisions, Validation, Historique) ; livraison sur absence de `blocker`/`major` dans toutes les revues d'une même ronde et d'un même delta, gravité de Codex jamais reclassée, non-convergence comptée sur `blocker`+`major`.
+- next : plan d'exécution du lot 9 (forme des comptes par gravité dans `aic.sh dev round`, sort de l'ancien `--open=`), puis implémentation et tests.
