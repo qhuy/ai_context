@@ -147,3 +147,14 @@
   - [ ] Fiches co-propriétaires des périmètres `workflow` et `quality` non tracées (liste dans la PR).
   - [ ] Instabilité préexistante de `test-features-for-path-relevance-ranking` sous charge parallèle (hors lot).
 - PR https://github.com/qhuy/ai_context/pull/26 mise à jour : titre sans « [non abouti] », description de livraison, sortie du brouillon (comme les PR 24 et 25), tête 81235bf1 ; non fusionnée.
+
+## 2026-11-26 — Effets du lot 04 (core/starter-api-contract) sur la mécanique de génération
+
+- Trace de co-propriété : le lot 04 modifie des fichiers de cette fiche sans en changer les décisions.
+- `template/starter.mk` : la cible `contract` lint d'abord `apps/api/openapi.yaml` avec la suite `infra/conformance` (profil déduit par la même lecture `yq`), puis contrôle la dérive du client ; `make check` est donc rouge sur un contrat qui n'est pas un OpenAPI 3.1 valide, même avec `CONFORMANCE_PROFILE` fourni.
+- `template/.github/workflows/app-ci.yml` : l'étape `contract-drift` lance aussi `make -f starter.mk contract` (toujours six étapes).
+- `template/.gitignore` : ignore `infra/conformance/bin/` (binaire construit par `make check`).
+- `template/apps/*/Makefile` provisoires des back : message de la cible `conformance` mis à jour (la suite existe désormais).
+- `template/docs/starter.md.jinja` : section « Contrat d'API et suite de conformité », dossier `infra/conformance/`, utilisatrice d'essai `carol`.
+- `tests/unit/test-starter-engine.sh` : liste du code de départ étendue à `infra/conformance`, binaire ignoré ; contrat de référence en profil `full`, profil `core` prouvé sur le contrat sans notes ; `make check` rouge sur contrat invalide, transmission du profil prouvée par `make conformance` ; détecteur de secrets : heuristique « nom = valeur » limitée aux fichiers qui ne sont pas du Go (motifs stricts et gitleaks inchangés). Vert après adaptation.
+- Ronde 3 du lot 04 : le royaume reçoit `revokeRefreshToken: true` et `refreshTokenMaxReuse: 0` (rotation des jetons de rafraîchissement) ; l'heuristique « nom = valeur » du détecteur de secrets de GEN-6 ignore ces deux réglages nommés seulement quand leur valeur est un booléen ou un entier (une valeur texte reste analysée).

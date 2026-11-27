@@ -84,6 +84,8 @@ expected_starter_files() {
   printf '%s\n' Makefile starter.mk .env.example .gitignore docs/starter.md \
     infra/compose.yaml infra/postgres/init/01-databases.sql infra/idp/realm-app.json \
     apps/api/openapi.yaml .docs/features/core/starter-platform.md
+  # Suite de conformité (core/starter-api-contract), rendue avec tout code de départ.
+  ( cd "$repo_root/template" && find infra/conformance -type f )
   if [[ "$back" != none ]]; then printf '%s\n' apps/api/Makefile ".docs/features/$bdir/starter-back.md"; fi
   case "$front" in
     react) printf '%s\n' apps/web/Makefile ;;
@@ -96,7 +98,8 @@ expected_starter_files() {
 }
 actual_starter_files() {
   ( cd "$1"
-    { find apps packages infra -type f 2>/dev/null || true
+    # infra/conformance/bin : binaire construit par make check, ignoré par git.
+    { find apps packages infra -type f -not -path 'infra/conformance/bin/*' 2>/dev/null || true
       for f in Makefile starter.mk .env.example .gitignore docs/starter.md .github/workflows/app-ci.yml .github/dependabot.yml; do
         [[ -e "$f" ]] && echo "$f"
       done
@@ -243,17 +246,18 @@ pd="$tmp/m-go-expo"
 for target in dev check test lint build migrate gen-client remove-example; do
   make -n -C "$pd" "$target" >"$tmp/make-n-$target.log" 2>&1 || { cat "$tmp/make-n-$target.log"; fail "GEN-5 : make -n $target en échec"; }
 done
-[[ "$(make -s -C "$pd" conformance-profile)" == core ]] || fail "GEN-5 : profil déduit d'un contrat sans /v1/notes ≠ core"
-[[ "$(CONFORMANCE_PROFILE=full make -s -C "$pd" conformance-profile)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full fourni ignoré"
+# Le contrat de référence (core/starter-api-contract) déclare /v1/notes : profil full.
+[[ "$(make -s -C "$pd" conformance-profile)" == full ]] || fail "GEN-5 : profil déduit du contrat de référence (avec /v1/notes) ≠ full"
+[[ "$(CONFORMANCE_PROFILE=core make -s -C "$pd" conformance-profile)" == core ]] || fail "GEN-5 : CONFORMANCE_PROFILE=core fourni ignoré"
 make -s -C "$pd" check >"$tmp/check-go-expo.log" 2>&1 || { cat "$tmp/check-go-expo.log"; fail "GEN-5 : make check rouge sur un rendu neuf"; }
-grep -q 'conformance profile core' "$tmp/check-go-expo.log" || fail "GEN-5 : make check ne transmet pas le profil déduit à la conformité"
+grep -q 'conformance profile full' "$tmp/check-go-expo.log" || fail "GEN-5 : make check ne transmet pas le profil déduit à la conformité"
 
-# Profil full : un contrat qui déclare /v1/notes ; une valeur explicite l'emporte.
+# Profil core : le contrat sans le module notes (variante de make remove-example) ;
+# une valeur explicite l'emporte.
 notes="$tmp/m-go-react"
-printf '  /v1/notes:\n    get:\n      operationId: listNotes\n      responses:\n        "200":\n          description: Notes.\n' \
-  >> "$notes/apps/api/openapi.yaml"
-[[ "$(make -s -C "$notes" conformance-profile)" == full ]] || fail "GEN-5 : profil déduit d'un contrat avec /v1/notes ≠ full"
-[[ "$(make -s -C "$notes" conformance-profile CONFORMANCE_PROFILE=core)" == core ]] || fail "GEN-5 : CONFORMANCE_PROFILE=core fourni ignoré"
+yq -i 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"])' "$notes/apps/api/openapi.yaml"
+[[ "$(make -s -C "$notes" conformance-profile)" == core ]] || fail "GEN-5 : profil déduit d'un contrat sans /v1/notes ≠ core"
+[[ "$(make -s -C "$notes" conformance-profile CONFORMANCE_PROFILE=full)" == full ]] || fail "GEN-5 : CONFORMANCE_PROFILE=full fourni ignoré"
 # Profil lu par un vrai analyseur YAML (yq v4) : clé exacte /v1/notes dans la
 # table paths, alias et fusions résolus. Un contrat que yq ne sait pas ouvrir, ou
 # qui n'est pas une table avec une table paths, n'est jamais deviné : refus
@@ -367,7 +371,7 @@ if [[ "$has_docker" -eq 1 && ( "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 
     cp "$src/template/apps/api/openapi.yaml" "$prof/apps/api/openapi.yaml"
     PATH="$nolocal:$PATH" make -C "$prof" check >"$tmp/docker-yq-check.log" 2>&1 \
       || { tail -20 "$tmp/docker-yq-check.log"; fail "GEN-5 : make check rouge avec le repli Docker réel"; }
-    grep -q 'apps/api (go): conformance profile core' "$tmp/docker-yq-check.log" || fail "GEN-5 : le repli Docker réel ne transmet pas le profil"
+    grep -q 'apps/api (go): conformance profile full' "$tmp/docker-yq-check.log" || fail "GEN-5 : le repli Docker réel ne transmet pas le profil"
     echo "  ✓ GEN-5 : repli Docker réel ($image), sans yq local : profils, fusion, refus et make check vert"
   elif [[ "$require" == 1 ]]; then
     fail "GEN-5 : image $image indisponible (AIC_STARTER_REQUIRE_TOOLS=1)"
@@ -376,14 +380,18 @@ if [[ "$has_docker" -eq 1 && ( "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 
   fi
 fi
 # make check s'arrête avant la conformité sur un contrat illisible sans profil
-# fourni, passe avec et le transmet.
+# fourni ; avec un profil fourni, la conformité le reçoit, et make check reste
+# rouge parce que le linter du contrat (core/starter-api-contract) refuse un
+# contrat qui n'est pas un OpenAPI 3.1 valide.
 for unreadable in "$broken" 'openapi: 3.1.0\npaths:\n\t/v1/notes: {}\n'; do
   printf '%b' "$unreadable" > "$prof/apps/api/openapi.yaml"
   rc=0; make -C "$prof" check >"$tmp/prof-check.log" 2>&1 || rc=$?
   [[ "$rc" -ne 0 ]] && grep -q 'CONFORMANCE_PROFILE' "$tmp/prof-check.log" || fail "GEN-5 : make check devine un profil sur un contrat illisible : $unreadable"
   grep -q 'apps/api (go): conformance profile' "$tmp/prof-check.log" && fail "GEN-5 : la conformité a reçu un profil deviné : $unreadable"
-  make -C "$prof" check CONFORMANCE_PROFILE=full >"$tmp/prof-check2.log" 2>&1 || { tail -20 "$tmp/prof-check2.log"; fail "GEN-5 : make check rouge avec un profil fourni"; }
+  make -C "$prof" conformance CONFORMANCE_PROFILE=full >"$tmp/prof-check2.log" 2>&1 || { tail -20 "$tmp/prof-check2.log"; fail "GEN-5 : conformité rouge avec un profil fourni"; }
   grep -q 'apps/api (go): conformance profile full' "$tmp/prof-check2.log" || fail "GEN-5 : le profil fourni n'atteint pas la conformité"
+  rc=0; make -C "$prof" check CONFORMANCE_PROFILE=full >"$tmp/prof-check3.log" 2>&1 || rc=$?
+  [[ "$rc" -ne 0 ]] && grep -q '^FAIL CTR-1 ' "$tmp/prof-check3.log" || fail "GEN-5 : make check vert sur un contrat illisible (linter du contrat contourné)"
 done
 
 # Témoin de dérive du contrat : contrat modifié sans régénération ⇒ check rouge.
@@ -406,7 +414,9 @@ before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
 make -s -C "$pd" remove-example >/dev/null || fail "GEN-5 : make remove-example en échec"
 after="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
 [[ "$before" == "$after" ]] || fail "GEN-5 : make remove-example a créé ou retiré un fichier sur le socle vide"
-grep -rq 'CONFORMANCE_PROFILE' "$pd/.env.example" "$pd/infra" && fail "GEN-5 : un profil de conformité est écrit dans la configuration"
+# La suite (infra/conformance) lit la variable ; la configuration ne la fixe jamais.
+grep -rq --exclude-dir=conformance 'CONFORMANCE_PROFILE' "$pd/.env.example" "$pd/infra" && fail "GEN-5 : un profil de conformité est écrit dans la configuration"
+grep -rqE '^[[:space:]]*(export[[:space:]]+)?CONFORMANCE_PROFILE[[:space:]]*[:?+]?=' "$pd/infra/conformance" && fail "GEN-5 : la suite fixe un profil de conformité"
 make -s -C "$tmp/m-go-none" gen-client >/dev/null || fail "GEN-5 : gen-client en échec sur un back seul"
 [[ ! -e "$tmp/m-go-none/packages" ]] || fail "GEN-5 : gen-client a créé un client sur un back seul"
 # Services Compose propres au projet : nom du dossier, COMPOSE_PROJECT_NAME prioritaire.
@@ -468,10 +478,16 @@ scan_secrets() {
   local line value
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
+    # Réglages Keycloak du royaume dont le nom contient « Token » mais dont la
+    # valeur est un booléen ou un entier (core/starter-api-contract) : jamais un secret.
+    [[ "$line" =~ \"(revokeRefreshToken|refreshTokenMaxReuse|accessTokenLifespan)\"[[:space:]]*:[[:space:]]*(true|false|[0-9]+),?$ ]] && continue
     value="$(sed -E 's/^[^:]*:[0-9]+:[^=:]*[=:][[:space:]]*//; s/[",[:space:]]*$//; s/^"//' <<<"$line")"
     value="${value#\$\{*:-}"
     [[ -z "$value" || "$value" == dev-only-* || "$value" == '${'* ]] || findings+=$'\n'"$line"
-  done < <(grep -rEniI '(PASSWORD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z_]*["]?[[:space:]]*[:=]' "$@" 2>/dev/null || true)
+  # Heuristique « nom = valeur » réservée à la configuration : le code Go de la
+  # suite de conformité (infra/conformance) manipule des jetons de test générés en
+  # mémoire ; les motifs stricts ci-dessus et gitleaks le parcourent toujours.
+  done < <(grep -rEniI --exclude='*.go' '(PASSWORD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z_]*["]?[[:space:]]*[:=]' "$@" 2>/dev/null || true)
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     [[ "$line" =~ ://[^:/@[:space:]]+:(dev-only-|\$\{)[^@]*@ ]] || findings+=$'\n'"$line"

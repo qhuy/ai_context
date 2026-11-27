@@ -12,4 +12,4 @@ lint test build audit dev migrate remove-example:
 	@echo "apps/api ($(STARTER_TECH)): no $@ step yet, the .NET starter is not delivered"
 
 conformance:
-	@echo "apps/api ($(STARTER_TECH)): conformance profile $(CONFORMANCE_PROFILE), the suite arrives with core/starter-api-contract"
+	@echo "apps/api ($(STARTER_TECH)): conformance profile $(CONFORMANCE_PROFILE); the back starter runs the suite with make -C ../../infra/conformance exec BACK_CMD=..."

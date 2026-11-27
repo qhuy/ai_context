@@ -45,7 +45,7 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 {% if front_tech != 'none' -%}
 | `packages/api-client/` | client généré depuis `apps/api/openapi.yaml`, jamais écrit à la main (`make gen-client`) |
 {% endif -%}
-| `infra/` | services locaux : `compose.yaml`, initialisation PostgreSQL, royaume d'essai du fournisseur d'identité |
+| `infra/` | services locaux : `compose.yaml`, initialisation PostgreSQL, royaume d'essai du fournisseur d'identité ; `infra/conformance/` : suite de conformité du contrat d'API |
 | `Makefile`, `starter.mk` | point d'entrée unique (`Makefile` inclut `starter.mk`) ; chaque application a son propre `Makefile` |
 
 ## Cibles
@@ -53,7 +53,7 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 | Cible | Effet |
 |---|---|
 | `make dev` | démarre `infra/compose.yaml` puis chaque application |
-| `make check` | `lint`, `test`, dérive du contrat, `build`, `audit`, conformité ; s'arrête au premier échec |
+| `make check` | `lint`, `test`, contrat (linter puis dérive du client), `build`, `audit`, conformité ; s'arrête au premier échec |
 | `make lint` / `test` / `build` / `audit` | une famille de contrôles sur toutes les applications |
 | `make migrate` | migrations de la base (back) |
 | `make gen-client` | régénère `packages/api-client` depuis le contrat |
@@ -65,13 +65,135 @@ le contrat déclare la route `/v1/notes` sous `paths`, sinon `core`) ; `CONFORMA
 fourni par l'appelant l'emporte. Le contrat est lu par `yq` v4 (installé, sinon
 par Docker avec une image figée) ; s'il n'est pas un YAML valide avec une table
 `paths`, ou si aucun lecteur n'est disponible, `make check` s'arrête et demande
-`CONFORMANCE_PROFILE` plutôt que de deviner.
+`CONFORMANCE_PROFILE` plutôt que de deviner. Le linter du contrat reçoit le même profil.
+
+## Contrat d'API et suite de conformité
+
+`apps/api/openapi.yaml` (OpenAPI 3.1) est le contrat unique entre le back et les
+clients générés ; ses règles communes sont écrites dans `info.description`. Refus par
+défaut : une route publique déclare `security: []`, toute autre exige un jeton
+porteur ou le cookie de session, et le rôle nommé dans son exigence de sécurité, lu
+dans la revendication `roles` du jeton. Toute erreur est `application/problem+json`
+(RFC 9457) avec `type`, `title`, `status` et un `code` énuméré (`ErrorCode`). Les
+listes sont paginées par curseur opaque, triées par `createdAt` puis `id`
+décroissants. Les corps JSON font 64 Kio au plus et refusent les champs inconnus.
+Avec le cookie de session, toute modification porte l'en-tête `X-CSRF-Token` donné
+par `GET /auth/session`. `/auth/login` et `/auth/callback` sont limités en débit.
+
+`infra/conformance/` est la suite de conformité : le critère d'acceptation du back,
+quelle que soit sa techno. C'est un programme Go, construit avec Go s'il est
+installé, sinon dans une image Docker figée.
+
+| Commande | Effet |
+|---|---|
+| `make contract` | linter du contrat (schéma officiel OpenAPI 3.1, routes de référence et droits du profil, format d'erreur unique), puis dérive du client ; fait partie de `make check` |
+| `make -C infra/conformance exec BACK_CMD='<commande>'` | démarre le back avec un premier émetteur de test (ES256, audience `app-api`, client `app`), lance la suite, recommence avec un second émetteur (RS256, audience `app-api-b`, client `app-b`), compare les résultats, puis vérifie que les métriques s'éteignent |
+| `make -C infra/conformance issuer` | sert les deux émetteurs de test sur `127.0.0.1:8090` (`/a` et `/b`) pour essayer le back à la main |
+| `make -C infra/conformance test` | analyse statique et tests unitaires de la suite elle-même, avec Go local ou, à défaut, dans l'image Go figée par Docker |
+
+Ce que le back sous test doit savoir faire, et que la suite vérifie :
+
+- Configuration : le lanceur lui passe `PORT`, `OIDC_ISSUER`, `OIDC_AUDIENCE`,
+  `OIDC_CLIENT_ID`, `OIDC_JWKS_URL`, `PUBLIC_BASE_URL`, `WEB_APP_URL`,
+  `CORS_ALLOWED_ORIGINS`, `METRICS_ENABLED`, `METRICS_ADDR` et `ROUTES_FILE`.
+- Démarrage et arrêt : prêt quand `GET /readyz` répond `200` ; sortie avec le code
+  0 dans les dix secondes qui suivent `SIGTERM`. Ses données vivent dans sa base
+  (`DATABASE_URL`) : elles survivent aux redémarrages du lanceur.
+- Panne d'une dépendance : un dernier démarrage reçoit un `DATABASE_URL` injoignable.
+  Le back démarre quand même, `GET /healthz` répond `200`, `GET /readyz` répond
+  `503` (`unavailable`) et une requête qui a besoin de la base échoue en
+  `application/problem+json`, sans détail interne.
+- Inventaire : au démarrage, il écrit dans `ROUTES_FILE` une ligne JSON par route
+  servie, dans la syntaxe du contrat (`{"method":"GET","path":"/v1/notes/{id}"}`) ;
+  une route servie absente du contrat fait échouer AUT-2 (seuls `OPTIONS` sur un
+  chemin du contrat et `HEAD` sur un `GET` du contrat sont admis en plus). Un `HEAD`
+  servi reçoit exactement les contrôles de son `GET` (`401`, `403`, refus sur la note
+  d'autrui) ; un `HEAD` non servi répond `405`.
+- Jetons : revendications `iss`, `aud`, `sub`, `exp` et `iat` obligatoires ; rôles
+  lus dans la seule revendication `roles` (jamais `realm_access` ni une autre) ; clés
+  publiques mises en cache, téléchargées de nouveau seulement pour une clé inconnue.
+- Journaux : JSON, un événement par ligne, sur sa sortie standard, redirigée par le
+  lanceur vers le fichier que lit la suite (`CONFORMANCE_LOG_FILE`) ; la sortie
+  d'erreur peut rester vide, mais toute ligne qui y est écrite est aussi un objet JSON. Elle y cherche,
+  ainsi que dans la sortie d'erreur, jetons et données personnelles après chaque cas
+  et après l'arrêt. Le journal de sécurité y ajoute des événements dont le champ
+  `event` vaut `auth.login.succeeded`, `auth.login.failed`, `auth.token.refreshed`,
+  `auth.session.revoked` ou `auth.access.denied`, écrits par la requête même qui
+  les cause (même `request_id`).
+- Entrées de la connexion : `/auth/login` ne prend aucun paramètre ; `/auth/callback`
+  n'accepte que `code` (2048 caractères au plus), `state` (512), `iss` (égal à
+  l'émetteur) et `session_state` (512) ; tout autre paramètre ou toute valeur trop
+  longue donne `400`, avant tout échange du code avec le fournisseur d'identité.
+  L'état émis par `/auth/login` fait 512 caractères au plus.
+- Session web : demande OpenID Connect (`scope` avec `openid`), client
+  `OIDC_CLIENT_ID` et adresse de retour `PUBLIC_BASE_URL/auth/callback` ; `state` lié au navigateur qui a commencé la connexion ; jeton
+  d'identité vérifié (signature, expiration, émetteur, audience égale au client,
+  `nonce` de la connexion) ; aucune réponse lisible par la page (corps et en-têtes, hors
+  cookies `HttpOnly`), erreurs et pannes comprises, ne contient la valeur d'un cookie de
+  session, un jeton ou un code d'autorisation, même d'un démarrage précédent, et le jeton CSRF en est distinct ; jeton de rafraîchissement gardé côté serveur,
+  utilisé une seule fois puis remplacé (rotation), révoqué chez le fournisseur
+  (`revocation_endpoint`) à la déconnexion ; la session ne vit pas plus longtemps
+  que ce jeton : quand le fournisseur refuse le rafraîchissement, elle est close.
+- Métriques : compteur Prometheus `http_requests_total` sur `METRICS_ADDR`
+  (`/metrics`), rien quand `METRICS_ENABLED=false` ; ni jeton ni donnée
+  personnelle (adresse, nom) dans les métriques, étiquettes comprises ; réponse de
+  4 Mio au plus, lue jusqu'au bout. Toute autre réponse du back fait 1 Mio au plus :
+  au-delà, la suite échoue au lieu de juger un fragment.
+
+La suite vérifie, par identifiant d'exigence : le contrat (CTR-1 à CTR-3) ; les
+jetons refusés en `401` (AUT-1 : absent, mal formé, expiré, pas encore valide, mal
+signé, de clé inconnue, d'un autre émetteur, d'une autre audience, d'algorithme
+`none`, HS256 signé avec la clé publique) et la rotation des clés ; l'inventaire
+anonyme de toutes les routes, les chemins hors contrat et les routes servies
+(AUT-2) ; le rôle manquant en `403` sur chaque opération et la ressource d'autrui
+refusée (AUT-3) ; l'enregistrement à la première requête, la clé émetteur + sujet et
+la suppression du compte (AUT-4) ; la session web (AUT-6 : cookie `HttpOnly`,
+`Secure`, `SameSite`, CSRF sur chaque modification, `state`, `nonce`, rotation du
+jeton de rafraîchissement, déconnexion révoquée côté serveur et chez le
+fournisseur) ; la limitation de débit de `/auth/login` et `/auth/callback`, le
+journal de sécurité et l'absence de jeton dans les journaux (AUT-7) ; les mêmes résultats avec deux
+émetteurs (AUT-8) ; les entrées (SEC-1), les erreurs sans détail interne (SEC-3),
+les en-têtes de sécurité sur chaque réponse (sondes de démarrage comprises : elles ne
+suivent pas les redirections et sont validées contre le contrat),
+l'autorisation CORS sur chaque réponse de l'API à l'origine autorisée et aucune
+autorisation pour une autre origine, sur chaque opération (SEC-4), la santé, l'identifiant de requête, les journaux
+structurés et les métriques (OBS-1) ; chaque réponse validée contre le schéma de
+son opération (CTR-1) ; l'absence de donnée personnelle dans les
+journaux (PRV-1). Les recherches de secrets, de données personnelles et de détails
+internes portent sur le texte brut et sur les chaînes JSON décodées (échappements
+`\uXXXX` compris) ; un jeton signé par une clé publiée mais d'un algorithme hors liste
+(RS384) doit être refusé (AUT-1) ; chaque type de jeton d'accès fautif est aussi
+éprouvé dans le parcours web, à la connexion et au rafraîchissement (AUT-6). Une entrée
+refusée n'écrit rien (SEC-1). Après la suppression d'un compte, par jeton ou par
+cookie, aucune de ses notes n'est lisible, même par son identifiant (AUT-4). Une
+prérequête CORS réussit en 2xx seulement, et `Access-Control-Allow-Credentials` vaut
+exactement `true` ; les méthodes autorisées sont comparées exactement, casse comprise
+(SEC-4). Une réponse de l'adresse des métriques désactivées est
+fouillée comme les métriques (PRV-1, AUT-7), avec `exec` comme avec `run` ; seule une
+connexion refusée vaut « rien n'écoute », toute réponse illisible jusqu'au bout échoue.
+Un `401` porte `WWW-Authenticate` au schéma exactement `Bearer` (AUT-1). Le rapport de
+la suite (texte et JSON) et les diagnostics du lanceur masquent tout secret connu de
+l'exécution ; un détail qui ne peut pas être masqué avec certitude n'est pas écrit.
+Toute erreur, même hors contrat, suit le schéma `Problem` du contrat, statut entier
+et type de contenu exact (CTR-3). Sortie : une ligne `PASS`, `FAIL` ou `SKIP` par cas, puis
+`VERDICT <identifiant> pass|fail` ; code de sortie non nul au moindre échec.
+`conformance run` lance la même suite contre un back déjà démarré
+(`CONFORMANCE_BASE_URL`, `CONFORMANCE_ISSUER_URL`, `CONFORMANCE_LOG_FILE`,
+`CONFORMANCE_ROUTES_FILE`) ; les métriques, la clé émetteur + sujet, l'arrêt propre
+et AUT-8 demandent `exec`, qui est le critère d'acceptation. `--only=<identifiants>`
+restreint la suite ; un identifiant inconnu, ou AUT-8 et CTR-4 sous `run`, sont
+refusés, et une sélection qui ne contrôle rien échoue.
 
 ## Comptes d'essai (développement seulement)
 
 Fournisseur d'identité : `http://localhost:8080/realms/app`, client public `app`
-(Authorization Code + PKCE). Utilisateurs `alice` (rôle `user`) et `bob` (rôles
-`user`, `admin`) ; leurs mots de passe de développement sont dans
+(Authorization Code + PKCE). Utilisateurs `alice` (rôle `user`), `bob` (rôles
+`user`, `admin`) et `carol` (sans le rôle `user` : refus `403`) ; les rôles
+arrivent dans la revendication `roles` du jeton d'accès ; chaque jeton de
+rafraîchissement ne sert qu'une fois (`revokeRefreshToken`) et sa réutilisation
+révoque la session ; durées : jeton d'accès 5 minutes (`accessTokenLifespan`), session
+inactive 30 minutes (`ssoSessionIdleTimeout`, durée du jeton de rafraîchissement),
+session au plus 10 heures (`ssoSessionMaxLifespan`) ; leurs mots de passe de développement sont dans
 `infra/idp/realm-app.json` et commencent par `dev-only-`.
 
 ## État
@@ -125,7 +247,7 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 {% if front_tech != 'none' -%}
 | `packages/api-client/` | client generated from `apps/api/openapi.yaml`, never written by hand (`make gen-client`) |
 {% endif -%}
-| `infra/` | local services: `compose.yaml`, PostgreSQL initialisation, test realm of the identity provider |
+| `infra/` | local services: `compose.yaml`, PostgreSQL initialisation, test realm of the identity provider; `infra/conformance/`: conformance suite of the API contract |
 | `Makefile`, `starter.mk` | single entry point (`Makefile` includes `starter.mk`); every app has its own `Makefile` |
 
 ## Targets
@@ -133,7 +255,7 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 | Target | Effect |
 |---|---|
 | `make dev` | starts `infra/compose.yaml`, then every app |
-| `make check` | `lint`, `test`, contract drift, `build`, `audit`, conformance; stops at the first failure |
+| `make check` | `lint`, `test`, contract (linter, then client drift), `build`, `audit`, conformance; stops at the first failure |
 | `make lint` / `test` / `build` / `audit` | one family of checks across apps |
 | `make migrate` | database migrations (back) |
 | `make gen-client` | regenerates `packages/api-client` from the contract |
@@ -145,13 +267,132 @@ when the contract declares the path `/v1/notes` under `paths`, otherwise `core`)
 given by the caller wins. The contract is read by yq v4 (installed, otherwise
 through Docker with a pinned image); when it is not valid YAML with a `paths`
 mapping, or no reader is available, `make check` stops and asks for
-`CONFORMANCE_PROFILE` instead of guessing.
+`CONFORMANCE_PROFILE` instead of guessing. The contract linter receives the same profile.
+
+## API contract and conformance suite
+
+`apps/api/openapi.yaml` (OpenAPI 3.1) is the single contract between the back and
+the generated clients; its shared rules are written in `info.description`. Access
+is denied by default: a public route declares `security: []`, any other requires a
+bearer token or the session cookie, and the role named in its security
+requirement, read from the `roles` claim of the token. Every error is
+`application/problem+json` (RFC 9457) with `type`, `title`, `status` and an
+enumerated `code` (`ErrorCode`). Lists are paginated by an opaque cursor, sorted
+by `createdAt` then `id`, descending. JSON bodies are at most 64 KiB and refuse
+unknown fields. With the session cookie, every change carries the `X-CSRF-Token`
+header given by `GET /auth/session`. `/auth/login` and `/auth/callback` are rate
+limited.
+
+`infra/conformance/` is the conformance suite: the acceptance criterion of the
+back, whatever its technology. It is a Go program, built with Go when installed,
+otherwise inside a pinned Docker image.
+
+| Command | Effect |
+|---|---|
+| `make contract` | contract linter (official OpenAPI 3.1 schema, reference routes and rights of the profile, single error format), then client drift; part of `make check` |
+| `make -C infra/conformance exec BACK_CMD='<command>'` | starts the back with a first test issuer (ES256, audience `app-api`, client `app`), runs the suite, starts again with a second issuer (RS256, audience `app-api-b`, client `app-b`), compares the results, then checks that metrics switch off |
+| `make -C infra/conformance issuer` | serves both test issuers on `127.0.0.1:8090` (`/a` and `/b`) to try the back by hand |
+| `make -C infra/conformance test` | static analysis and unit tests of the suite itself, with the local Go or, without it, in the pinned Go image through Docker |
+
+What the back under test must do, and the suite checks:
+
+- Configuration: the launcher gives it `PORT`, `OIDC_ISSUER`, `OIDC_AUDIENCE`,
+  `OIDC_CLIENT_ID`, `OIDC_JWKS_URL`, `PUBLIC_BASE_URL`, `WEB_APP_URL`,
+  `CORS_ALLOWED_ORIGINS`, `METRICS_ENABLED`, `METRICS_ADDR` and `ROUTES_FILE`.
+- Start and stop: ready when `GET /readyz` answers `200`; exits with code 0 within
+  ten seconds of `SIGTERM`. Its data lives in its database (`DATABASE_URL`): it
+  survives the restarts of the launcher.
+- A failing dependency: a last start receives an unreachable `DATABASE_URL`. The
+  back still starts, `GET /healthz` answers `200`, `GET /readyz` answers `503`
+  (`unavailable`) and a request that needs the database fails with
+  `application/problem+json`, without internal detail.
+- Inventory: at start-up, it writes to `ROUTES_FILE` one JSON line per served
+  route, in the path syntax of the contract
+  (`{"method":"GET","path":"/v1/notes/{id}"}`); a served route absent from the
+  contract fails AUT-2 (only `OPTIONS` on a contract path and `HEAD` on a contract
+  `GET` are accepted in addition). A served `HEAD` gets exactly the checks of its
+  `GET` (`401`, `403`, refusal on another user's note); a `HEAD` not served answers
+  `405`.
+- Tokens: claims `iss`, `aud`, `sub`, `exp` and `iat` are mandatory; roles are
+  read from the claim `roles` only (never `realm_access` or another claim); public
+  keys are cached, downloaded again only for an unknown key.
+- Logs: JSON, one event per line, on its standard output, redirected by the
+  launcher to the file the suite reads (`CONFORMANCE_LOG_FILE`); the standard
+  error may stay empty, but any line written there is a JSON object too. It looks there,
+  and in the standard error, for tokens and personal data after every case and
+  after the stop. The security log adds events whose field `event` is
+  `auth.login.succeeded`, `auth.login.failed`, `auth.token.refreshed`,
+  `auth.session.revoked` or `auth.access.denied`, written by the very request that
+  causes them (same `request_id`).
+- Sign-in input: `/auth/login` takes no parameter; `/auth/callback` accepts only
+  `code` (at most 2048 characters), `state` (512), `iss` (equal to the issuer)
+  and `session_state` (512); any other parameter or any value too long gives
+  `400`, before any exchange of the code with the identity provider. The state
+  emitted by `/auth/login` is at most 512 characters.
+- Web session: OpenID Connect request (`scope` with `openid`), client
+  `OIDC_CLIENT_ID` and callback `PUBLIC_BASE_URL/auth/callback`; `state` bound to the browser that started the sign-in; ID token
+  checked (signature, expiry, issuer, audience equal to the client, `nonce` of the
+  sign-in); no answer readable by the page (body and headers, except `HttpOnly`
+  cookies), errors and outages included, carries the value of a session cookie, a
+  token or an authorization code, even of an earlier start, and the CSRF token differs from it; refresh token kept on the server, used once then
+  replaced (rotation), revoked at the provider (`revocation_endpoint`) on logout;
+  the session lives no longer than this token: when the provider refuses the
+  refresh, it is closed.
+- Metrics: Prometheus counter `http_requests_total` on `METRICS_ADDR`
+  (`/metrics`), nothing when `METRICS_ENABLED=false`; neither token nor personal
+  data (email, name) in the metrics, labels included; an answer of at most 4 MiB,
+  read to its end. Any other answer of the back is at most 1 MiB: beyond, the
+  suite fails instead of judging a fragment.
+
+The suite checks, per requirement identifier: the contract (CTR-1 to CTR-3);
+tokens refused with `401` (AUT-1: missing, malformed, expired, not yet valid,
+badly signed, unknown key, other issuer, other audience, `none` algorithm, HS256
+signed with the public key) and key rotation; the anonymous inventory of every
+route, paths outside the contract and served routes (AUT-2); a missing role gives
+`403` on every operation and another user's resource is refused (AUT-3);
+registration at the first request, the issuer + subject key and account deletion
+(AUT-4); the web session (AUT-6: `HttpOnly`, `Secure`, `SameSite` cookie, CSRF on
+every change, `state`, `nonce`, refresh token rotation, logout revoked on the
+server and at the provider); rate limiting of `/auth/login` and `/auth/callback`,
+the security log and no token in the logs (AUT-7); the same
+results with two issuers (AUT-8); inputs (SEC-1), errors without internal detail
+(SEC-3), security headers on every answer (start probes included: they follow no
+redirection and are validated against the contract), the CORS grant
+on every API answer to the allowed origin and no grant to any other origin, on
+every operation (SEC-4), health, request id, structured logs and metrics
+(OBS-1); every response validated against the schema of its operation (CTR-1); no personal data in the logs (PRV-1).
+Searches for secrets, personal data and internal details cover the raw text and the
+decoded JSON strings (`\uXXXX` escapes included); a token signed by a published key
+with an algorithm outside the list (RS384) must be refused (AUT-1); every faulty kind
+of access token is also tried in the web flow, at sign-in and at refresh (AUT-6). A
+refused input writes nothing (SEC-1). After an account is deleted, by token or by
+cookie, none of its notes can be read, even by id (AUT-4). A CORS preflight succeeds
+with 2xx only, and `Access-Control-Allow-Credentials` is exactly `true`; allowed methods are compared
+exactly, case included (SEC-4). An
+answer of the disabled metrics address is searched like the metrics (PRV-1, AUT-7),
+with `exec` as with `run`; only a refused connection means "nothing listens", any
+answer that cannot be read whole fails. A `401` carries `WWW-Authenticate` with the
+scheme exactly `Bearer` (AUT-1). The report of the suite (text and JSON) and the
+diagnostics of the launcher mask every secret known to the run; a detail that cannot
+be masked for sure is not written. Every error, even outside the contract, follows the `Problem` schema of the
+contract, integer status and exact media type (CTR-3). Output: one `PASS`, `FAIL` or
+`SKIP` line per case, then `VERDICT <identifier> pass|fail`; non-zero exit code on
+any failure. `conformance run` runs the same suite against a back already started
+(`CONFORMANCE_BASE_URL`, `CONFORMANCE_ISSUER_URL`, `CONFORMANCE_LOG_FILE`,
+`CONFORMANCE_ROUTES_FILE`); metrics, the issuer + subject key, the clean stop and
+AUT-8 need `exec`, which is the acceptance criterion. `--only=<identifiers>`
+narrows the suite; an unknown identifier, or AUT-8 and CTR-4 under `run`, are
+refused, and a selection that checks nothing fails.
 
 ## Test accounts (development only)
 
 Identity provider: `http://localhost:8080/realms/app`, public client `app`
-(Authorization Code + PKCE). Users `alice` (role `user`) and `bob` (roles `user`,
-`admin`); their development passwords are in `infra/idp/realm-app.json` and start
+(Authorization Code + PKCE). Users `alice` (role `user`), `bob` (roles `user`,
+`admin`) and `carol` (without the role `user`: `403`); roles arrive in the `roles`
+claim of the access token; every refresh token is used once
+(`revokeRefreshToken`) and its reuse revokes the session; lifetimes: access token 5 minutes (`accessTokenLifespan`),
+idle session 30 minutes (`ssoSessionIdleTimeout`, the refresh token lifetime), session at
+most 10 hours (`ssoSessionMaxLifespan`); their development passwords are in `infra/idp/realm-app.json` and start
 with `dev-only-`.
 
 ## Status

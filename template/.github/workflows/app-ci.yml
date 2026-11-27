@@ -1,7 +1,8 @@
 name: app-ci
 
 # CI of the starter code (core/starter-engine, GEN-8): the same make targets as
-# on a workstation, then contract drift and secret detection. Steps call
+# on a workstation, then the contract (linted by infra/conformance, drift of the
+# generated client) and secret detection. Steps call
 # starter.mk directly, so a Makefile kept from before the starter code (with
 # its own lint, test… targets) cannot bypass the checks of the applications.
 
@@ -38,9 +39,10 @@ jobs:
         id: audit
         run: make -f starter.mk audit
 
-      - name: OpenAPI contract drift (make gen-client)
+      - name: OpenAPI contract (make contract) and drift (make gen-client)
         id: contract-drift
         run: |
+          make -f starter.mk contract
           make -f starter.mk gen-client
           if [ -n "$(git status --porcelain)" ]; then
             git status --short

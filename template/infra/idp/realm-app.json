@@ -4,8 +4,14 @@
   "displayName": "app (local development)",
   "roles": {
     "realm": [
-      { "name": "user", "description": "Signed-in user" },
-      { "name": "admin", "description": "Administrator" }
+      {
+        "name": "user",
+        "description": "Signed-in user"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator"
+      }
     ]
   },
   "clients": [
@@ -17,9 +23,18 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:3000/*", "http://localhost:8081/*"],
-      "webOrigins": ["+"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "redirectUris": [
+        "http://localhost:8000/auth/callback",
+        "http://127.0.0.1:8000/auth/callback",
+        "http://localhost:3000/auth/callback",
+        "http://localhost:8081/auth/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "audience app-api",
@@ -29,6 +44,19 @@
             "included.custom.audience": "app-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "realm roles in roles claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
           }
         }
       ]
@@ -42,8 +70,16 @@
       "lastName": "Test",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "dev-only-alice", "temporary": false }],
-      "realmRoles": ["user"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-only-alice",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user"
+      ]
     },
     {
       "username": "bob",
@@ -52,8 +88,38 @@
       "lastName": "Test",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "dev-only-bob", "temporary": false }],
-      "realmRoles": ["user", "admin"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-only-bob",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "username": "carol",
+      "email": "carol@example.test",
+      "firstName": "Carol",
+      "lastName": "Test",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-only-carol",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
     }
-  ]
+  ],
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000
 }

@@ -12,6 +12,7 @@
 #   make build           build every app
 #   make audit           known vulnerabilities in dependencies
 #   make migrate         apply database migrations (back)
+#   make contract        lint apps/api/openapi.yaml (infra/conformance), then client drift
 #   make gen-client      regenerate packages/api-client from apps/api/openapi.yaml
 #   make remove-example  remove the example module (notes) from every app
 #   make infra-down      stop local services (data volumes are kept)
@@ -27,6 +28,7 @@ STARTER_TOP_MAKEFILE := $(firstword $(MAKEFILE_LIST))
 STARTER_CONTRACT   := apps/api/openapi.yaml
 STARTER_API_DIR    := apps/api
 STARTER_CLIENT_DIR := packages/api-client
+STARTER_SUITE_DIR  := infra/conformance
 # Values of .env when present, otherwise the development values of .env.example.
 STARTER_ENV_FILE   := $(firstword $(wildcard .env) .env.example)
 # One Compose project per generated project (containers, network, volume): the
@@ -41,6 +43,7 @@ STARTER_COMPOSE    := docker compose -p $(STARTER_COMPOSE_PROJECT) --env-file $(
 STARTER_APPS       := $(patsubst %/Makefile,%,$(wildcard apps/api/Makefile apps/web/Makefile apps/mobile/Makefile))
 STARTER_HAS_API    := $(wildcard $(STARTER_API_DIR)/Makefile)
 STARTER_HAS_CLIENT := $(wildcard $(STARTER_CLIENT_DIR)/Makefile)
+STARTER_HAS_SUITE  := $(wildcard $(STARTER_SUITE_DIR)/Makefile)
 
 # Conformance profile (core/starter-api-contract): `full` when the contract
 # declares the route /v1/notes, otherwise `core`. A value given by the caller
@@ -111,8 +114,16 @@ check:
 lint test build audit:
 	@set -e; for app in $(STARTER_APPS); do echo "==> $$app: make $@"; $(MAKE) --no-print-directory -C $$app $@; done
 
-# Contract drift: the generated client must match apps/api/openapi.yaml.
+# Contract (core/starter-api-contract): apps/api/openapi.yaml passes the linter
+# of the conformance suite (OpenAPI 3.1 schema, reference routes and rights of
+# the profile, single error format), then the generated client must match it.
 contract:
+ifneq ($(STARTER_HAS_SUITE),)
+	@$(STARTER_PROFILE_GET); echo "==> contract: lint $(STARTER_CONTRACT), profile $$p"; \
+	  $(MAKE) --no-print-directory -C $(STARTER_SUITE_DIR) lint CONFORMANCE_PROFILE=$$p
+else
+	@echo "==> contract: no infra/conformance, contract not linted"
+endif
 ifneq ($(STARTER_HAS_CLIENT),)
 	$(MAKE) --no-print-directory -C $(STARTER_CLIENT_DIR) check
 else

@@ -5,3 +5,5 @@
 # Operating system files
 .DS_Store
 Thumbs.db
+# Conformance suite binary (infra/conformance, built by make check)
+infra/conformance/bin/

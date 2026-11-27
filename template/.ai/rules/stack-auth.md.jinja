@@ -29,7 +29,7 @@ Tout écart à ce protocole est une décision de sécurité : fiche `{{ auth_fic
 
 - Jeton d'accès : JWT signé par clé **asymétrique** (ES256, EdDSA ou RS256), durée de vie de 15 minutes au plus, revendications `iss`, `aud`, `sub`, `exp`, `iat` obligatoires.
 - Jeton de rafraîchissement : opaque, **rotation à chaque usage**, réutilisation d'un jeton déjà consommé ⇒ révocation de toute la famille de jetons. Durée de vie bornée et documentée.
-- Aucune donnée personnelle ni secret dans la charge utile d'un JWT : elle est lisible par quiconque le détient.
+- Aucune donnée personnelle ni secret dans la charge utile d'un JWT que le projet émet : elle est lisible par quiconque le détient. Les jetons du fournisseur d'identité peuvent porter les revendications OpenID Connect standard `email` et `name` ; le back les lit sans jamais les écrire dans un journal, une métrique ou une réponse hors du contrat (PRV-1, éprouvé par la suite de conformité).
 - Aucun jeton dans une URL, un journal, un rapport d'erreur ou un outil d'analyse.
 
 ### Transport et stockage côté client
@@ -85,7 +85,9 @@ Une feature qui touche l'authentification n'est pas terminée tant que ces tests
 - Jeton de rafraîchissement réutilisé ⇒ révocation de la famille.
 - Test d'inventaire : toute route non déclarée publique refuse une requête anonyme.
 - Limitation de débit déclenchée sur la connexion.
-
+{% if starter_present and back_tech != 'none' -%}
+- Code de départ présent : ces tests sont la suite de conformité `infra/conformance`, critère d'acceptation du back (`make -C infra/conformance exec BACK_CMD='<commande qui démarre le back>'`, décrite dans `docs/starter.md`) ; `make check` lint aussi le contrat `apps/api/openapi.yaml`.
+{% endif %}
 ### Front
 
 - `401` ⇒ un seul rafraîchissement pour plusieurs requêtes simultanées, puis rejeu.
