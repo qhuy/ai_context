@@ -266,3 +266,17 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 - relectures des septième à neuvième rondes rangées sous `knowledge-business-rule-links/review/` ; validation complète verte (114 tests, essai de fumée, rendus) sur le delta de la neuvième ;
 - ajouts postérieurs à cette validation, documentaires seulement : preuve de la neuvième relecture, limites connues au CHANGELOG, cette entrée.
+
+## 2026-11-27 — traversée par workflow/knowledge-rule-copy-campaign (lot 1)
+
+- Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Retrouver les copies d'une référence » (signatures `copy_terms`/`copy_values`, commande `knowledge copies`), renvoi depuis « Reprise des fiches existantes » et ligne du tableau « Retrouver ». Règles de rédaction, liens et `check-links` inchangés ; `test-business-knowledge-pointers.sh` et `test-knowledge-business-links.sh` verts sans modification.
+
+## 2026-11-27 12:50 — auto
+- Fichiers modifiés :
+  - .ai/workflows/business-knowledge.md
+
+## 2026-11-27 — traversée par workflow/knowledge-rule-copy-campaign (lot 2)
+
+- Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Campagne de reprise d'une famille » (classement passage par passage, contrôle `knowledge copies --check`, deux écritures permises après un code 0, divergences jamais tranchées, dépôt voisin jamais écrit) ; « Reprise des fiches existantes » ne refuse plus la campagne et y renvoie ; ligne ajoutée au tableau « Retrouver ».
+- Gabarit `.docs/pilots/0000-template-reprise.md` (+ jinja) : tableau « Classement des candidates » ; « Copies identiques remplacées par un lien » devient « Copies fidèles reprises » (plage, référence, texte avant, renvoi après, contrôle). Sections exigées par `test-business-knowledge-pointers` inchangées.
+- Contrat de cette fiche inchangé ; contrat de la campagne : `workflow/knowledge-rule-copy-campaign`.

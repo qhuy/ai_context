@@ -2,7 +2,7 @@
 # knowledge.sh — Flux workflow pour hub knowledge Git/Markdown.
 #
 # Usage:
-#   bash .ai/scripts/knowledge.sh <publish|search|link|import|freshness> [options]
+#   bash .ai/scripts/knowledge.sh <publish|search|link|impacts|check-links|copies|import|freshness> [options]
 
 set -euo pipefail
 
@@ -31,12 +31,18 @@ Commands:
             strict only when knowledge.links_strict is true).
             feature://<repo>/... is checked when <repo> is declared under
             .ai/neighbors.local or AI_CONTEXT_NEIGHBOR_REPOS (read-only).
+  copies    Read-only inventory of the features whose body carries a
+            copy_terms signature of a reference (feature:// or hub rule),
+            except linked, closed features and the reference itself.
+            --check <feature>:<start>-<end> checks one range of whole
+            passages before a rewrite: exit 0 faithful (every copy_values
+            found), 2 divergent, 1 error.
   import    Print a local markdown synthesis with provenance.
   freshness List checked_at/status metadata for the hub.
 
 Common options:
   --hub <path>   Hub root. Defaults to AI_CONTEXT_KNOWLEDGE_HUB or current repo.
-  --json         JSON output for search/link/impacts/check-links/import/freshness.
+  --json         JSON output for search/link/impacts/check-links/copies/import/freshness.
 
 Business rules: see .ai/workflows/business-knowledge.md.
 
@@ -1130,6 +1136,415 @@ run_freshness() {
     + " sensitivity=" + .sensitivity'
 }
 
+# --- Copies d'une règle : inventaire (lot 1) --------------------------------
+# Contrat : .docs/features/workflow/knowledge-rule-copy-campaign.md.
+# Une référence (fiche reference/contract, ou règle du hub) déclare ses
+# signatures en deux listes de premier niveau du frontmatter : copy_terms
+# (repérage : un terme dans le corps suffit à rendre une fiche candidate) et
+# copy_values (fidélité, jugée au lot 2). Liste blanche, sans lecteur YAML
+# général : une valeur par ligne « - texte » ; forme en ligne, clé en double,
+# liste vide, valeur hors liste blanche ou de longueur hors bornes : erreur.
+
+# copy_signatures <fichier> <clé> : une signature par ligne sur stdout ; rien
+# si la clé est absente ; code 1 et message sur stderr si la liste est refusée.
+#
+# Lettres accentuées admises : U+00C0 à U+00FF hors « × » et « ÷ », plus
+# « Œ », « œ » et « Ÿ » ; tout autre caractère non ASCII est refusé (emoji,
+# « € », apostrophe typographique). Même liste que le motif des schémas.
+COPY_ACCENTED_RE="$(printf '\303[\200-\226\230-\266\270-\277]')"
+COPY_LIGATURE_RE="$(printf '\305[\222\223\270]')"
+copy_signatures() {
+  local file="$1" key="$2" raw kind value rest norm chars seen="" n=0 shown
+  local -a copy_seen_values=()
+  raw="$(LC_ALL=C awk -v key="$key" '
+    { sub(/\r$/, "") }
+    FNR == 1 && $0 != "---" { exit }
+    /^---$/ { fence++; if (fence == 2) exit; next }
+    inlist && /^[[:space:]]*$/ { next }
+    inlist && /^[[:space:]]*-[[:space:]]/ {
+      v = $0
+      sub(/^[[:space:]]*-[[:space:]]+/, "", v)
+      sub(/[[:space:]]+$/, "", v)
+      print "V\t" v
+      next
+    }
+    inlist && /^[[:space:]]/ { print "E\tligne inattendue dans la liste " key " : " $0; exit }
+    inlist && /^-/ { print "E\tligne inattendue dans la liste " key " : " $0; exit }
+    { inlist = 0 }
+    index($0, key ":") == 1 {
+      seen++
+      if (seen > 1) { print "E\tclé " key " en double"; exit }
+      rest = substr($0, length(key) + 2)
+      if (rest ~ /^[[:space:]]*$/) { inlist = 1; print "K\t"; next }
+      if (rest ~ /^[[:space:]]*\[/) { print "E\tliste en ligne refusée pour " key " : une valeur par ligne « - texte »"; exit }
+      print "E\t" key " doit être une liste, une valeur par ligne « - texte »"
+      exit
+    }
+  ' "$file")" || { echo "knowledge: lecture impossible : $file" >&2; return 1; }
+  shown="${file#"$project_root"/}"
+  while IFS=$'\t' read -r kind value; do
+    case "$kind" in
+      E) echo "knowledge: $shown : $value" >&2; return 1 ;;
+      K) seen="key" ;;
+      V)
+        # Longueur en caractères : octets hors octets de continuation UTF-8.
+        chars="$(printf '%s' "$value" | LC_ALL=C tr -d '\200-\277' | LC_ALL=C wc -c | tr -d ' ')"
+        if [[ "$chars" -lt 3 || "$chars" -gt 80 ]]; then
+          echo "knowledge: $shown : signature « $value » : de 3 à 80 caractères attendus" >&2
+          return 1
+        fi
+        # Lettres accentuées latines ramenées à « a » (octets UTF-8), puis
+        # seuls restent admis lettres sans accent, chiffres et la ponctuation listée.
+        norm="$(printf '%s' "$value" | LC_ALL=C sed -e "s/$COPY_ACCENTED_RE/a/g" -e "s/$COPY_LIGATURE_RE/a/g")"
+        rest="$(printf '%s' "$norm" | LC_ALL=C tr -d "A-Za-z0-9 '.,%/()+_-")"
+        if [[ -n "$rest" ]] || [[ -n "$(printf '%s' "$norm" | LC_ALL=C cut -c1 | LC_ALL=C tr -d 'A-Za-z0-9')" ]]; then
+          echo "knowledge: $shown : signature « $value » : caractère hors liste blanche (lettres latines, accents compris, chiffres, espace et ' . , % / ( ) + _ - ; commence par une lettre ou un chiffre)" >&2
+          return 1
+        fi
+        if printf '%s\n' "${copy_seen_values[@]+"${copy_seen_values[@]}"}" | grep -qxF -- "$value"; then
+          echo "knowledge: $shown : signature « $value » en double dans $key" >&2
+          return 1
+        fi
+        copy_seen_values+=("$value")
+        n=$((n + 1))
+        printf '%s\n' "$value"
+        ;;
+    esac
+  done <<<"$raw"
+  if [[ "$seen" == "key" && "$n" -eq 0 ]]; then
+    echo "knowledge: $shown : liste $key vide" >&2
+    return 1
+  fi
+}
+
+# Exclusion de chaque fiche du dépôt courant pour une référence : reference
+# (la fiche elle-même), linked (un lien, quelle que soit sa relation, résolu
+# vers la référence), closed (deprecated ou archived), sinon chaîne vide.
+COPIES_EXCLUSION_JQ='
+  def exclusion($self; $ref):
+    . as $f
+    | if ($ref.kind == "feature" and $ref.root == $self.root and $f.path == $ref.path) then "reference"
+      elif ([$f | feature_links[] | .uri
+             | if $ref.kind == "feature" then
+                 (select(startswith("feature://")) | link_target($self)
+                  | select(. != null and .root == $ref.root and .scope == $ref.scope and .id == $ref.id))
+               else select(. == $ref.uri) end] | length) > 0 then "linked"
+      elif ($f.status == "deprecated" or $f.status == "archived") then "closed"
+      else "" end;
+'
+
+# Passages du corps des fiches (frontmatter exclu) : lignes consécutives non
+# vides, une ligne de tableau, d'élément de liste ou de titre ouvrant un
+# nouveau passage ; blancs ramenés à une espace, si bien qu'un terme coupé par
+# un retour à la ligne est trouvé. Une ligne TSV par passage qui porte un terme
+# ou une valeur (tous les passages si AIC_COPY_ALL=1) : fichier, lignes de
+# début et de fin, rangs des termes et des valeurs trouvés, texte.
+COPIES_PASSAGES_AWK='
+      function squeeze(s) { gsub(/[[:space:]]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
+      # Tout caractère non ASCII compte comme lettre, sauf une liste fermée de
+      # bornes : espace insécable (C2 A0), guillemets (C2 AB, C2 BB), et après
+      # E2 80 : tirets (93, 94), apostrophes et guillemets (98, 99, 9C, 9D),
+      # points de suspension (A6), espace fine insécable (AF). Le doute penche
+      # vers « divergente », jamais vers « fidèle ».
+      function borne_at(s, i,   l, c, d) {
+        l = ord[substr(s, i, 1)]; c = ord[substr(s, i + 1, 1)]
+        if (l == 194) return c == 160 || c == 171 || c == 187
+        if (l != 226 || c != 128) return 0
+        d = ord[substr(s, i + 2, 1)]
+        return d == 147 || d == 148 || d == 152 || d == 153 || d == 156 || d == 157 || d == 166 || d == 175
+      }
+      # Le caractère qui finit juste avant la position p est-il de mot ?
+      function word_before(s, p,   c, i) {
+        if (p <= 1) return 0
+        c = substr(s, p - 1, 1)
+        if (ord[c] < 128) return c ~ /[A-Za-z0-9_]/
+        i = p - 1
+        while (i > 1 && ord[substr(s, i, 1)] >= 128 && ord[substr(s, i, 1)] <= 191) i--
+        return !borne_at(s, i)
+      }
+      # Le caractère qui commence à la position q est-il de mot ?
+      function word_after(s, q,   c) {
+        c = substr(s, q, 1)
+        if (c == "") return 0
+        if (ord[c] < 128) return c ~ /[A-Za-z0-9_]/
+        return !borne_at(s, q)
+      }
+      # Valeur délimitée : ni précédée ni suivie d un caractère de mot, et un
+      # nombre ne se prolonge pas par « . » ou « , » suivi d un chiffre ;
+      # « 48 h » est absent de « 148 h », « version 2. » de « version 2.1 ».
+      function has_value(s, x,   n, off, p, q) {
+        n = length(x); off = 0
+        while ((p = index(substr(s, off + 1), x)) > 0) {
+          p += off; q = p + n
+          if (!word_before(s, p) && !word_after(s, q) \
+              && !(substr(x, 1, 1) ~ /[0-9]/ && p > 2 && substr(s, p - 1, 1) ~ /[.,]/ && substr(s, p - 2, 1) ~ /[0-9]/) \
+              && !(substr(x, n, 1) ~ /[0-9]/ && substr(s, q, 1) ~ /[.,]/ && substr(s, q + 1, 1) ~ /[0-9]/)) return 1
+          off = p
+        }
+        return 0
+      }
+      function flush(   low, ht, hv, i) {
+        if (ptext != "") {
+          low = tolower(ptext); ht = ""; hv = ""
+          for (i = 1; i <= nt; i++) if (index(low, t[i]) > 0) ht = ht (ht == "" ? "" : ",") i
+          for (i = 1; i <= nv; i++) if (has_value(low, v[i])) hv = hv (hv == "" ? "" : ",") i
+          if (ht != "" || hv != "" || all) print pfile "\t" pstart "\t" pend "\t" ht "\t" hv "\t" ptext
+        }
+        ptext = ""
+      }
+      BEGIN {
+        all = (ENVIRON["AIC_COPY_ALL"] == "1")
+        for (i = 1; i <= 255; i++) ord[sprintf("%c", i)] = i
+        nt = split(ENVIRON["AIC_COPY_TERMS"], t, "\n")
+        nv = (ENVIRON["AIC_COPY_VALUES"] == "") ? 0 : split(ENVIRON["AIC_COPY_VALUES"], v, "\n")
+        for (i = 1; i <= nt; i++) t[i] = squeeze(tolower(t[i]))
+        for (i = 1; i <= nv; i++) v[i] = squeeze(tolower(v[i]))
+      }
+      FNR == 1 { flush(); infm = 0; if ($0 ~ /^---\r?$/) { infm = 1; next } }
+      { sub(/\r$/, "") }
+      infm { if ($0 == "---") infm = 0; next }
+      /^[[:space:]]*$/ { flush(); next }
+      /^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]/ || /^[[:space:]]*[|#]/ { flush() }
+      {
+        s = squeeze($0)
+        if (ptext == "") { ptext = s; pstart = FNR; pfile = FILENAME } else ptext = ptext " " s
+        pend = FNR
+      }
+      END { flush() }'
+
+# Passages TSV (stdin) -> JSON, rangs remplacés par les signatures.
+COPIES_HITS_JQ='
+  def ranks($s; $all): if $s == "" then [] else ($s | split(",") | map(tonumber - 1) | map($all[.])) end;
+  def hits($raw; $T; $V):
+    [$raw | split("\n")[] | select(length > 0) | split("\t")
+     | {path: .[0], line: (.[1] | tonumber), end_line: (.[2] | tonumber),
+        terms: ranks(.[3]; $T), values: ranks(.[4]; $V), text: (.[5:] | join(" "))}];
+'
+
+# Libellé d'un motif d'exclusion (sortie texte et erreurs).
+COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "closed": "fiche close", "reference": "la référence elle-même"}'
+
+# Contrôle de fidélité (copies --check), appelé par run_copies une fois la
+# référence, ses signatures et les exclusions connues (variables locales de
+# run_copies : ref_json, terms, values, tmpd, cfile, cstart, cend, json). La
+# plage doit être faite de passages entiers du corps d'une fiche inventoriable
+# du dépôt courant ; les valeurs sont cherchées passage par passage, puis
+# réunies sur la plage. Code 0 fidèle, 2 divergente, 1 erreur.
+copies_check() {
+  local fiche_json rc
+  fiche_json="$(jq -c --arg p "$cfile" '[.[] | select(.path == $p)] | first // null' "$tmpd/fiches.json")"
+  if [[ "$fiche_json" == "null" ]]; then
+    rm -rf "$tmpd"; die "--check : fiche inconnue du dépôt courant : $cfile"
+  fi
+  if [[ -n "$(jq -r '.reason' <<<"$fiche_json")" ]]; then
+    rm -rf "$tmpd"
+    die "--check : fiche exclue ($(jq -r --argjson l "$COPIES_REASON_LABELS" '.reason + " : " + $l[.reason]' <<<"$fiche_json")) : $cfile"
+  fi
+  ( cd "$project_root" && env AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" AIC_COPY_ALL=1 \
+      LC_ALL=C awk "$COPIES_PASSAGES_AWK" "$cfile" ) > "$tmpd/check.tsv" \
+    || { rm -rf "$tmpd"; die "--check : lecture impossible : $cfile"; }
+  jq -n --argjson ref "$ref_json" --argjson f "$fiche_json" --arg terms "$terms" --arg values "$values" \
+    --rawfile hits "$tmpd/check.tsv" --argjson a "$cstart" --argjson b "$cend" "$COPIES_HITS_JQ"'
+    ($terms | split("\n") | map(select(length > 0))) as $T
+    | ($values | split("\n") | map(select(length > 0))) as $V
+    | hits($hits; $T; $V) as $all
+    | [$all[] | select(.line >= $a and .end_line <= $b) | del(.path)] as $p
+    | ([$p[].values[]] | unique) as $vf | ([$p[].terms[]] | unique) as $tf
+    | {start_ok: any($all[]; .line == $a), end_ok: any($all[]; .end_line == $b),
+       reference: ($ref | del(.kind, .root)),
+       fiche: ($f | {path, scope, id, status}),
+       line: $a, end_line: $b,
+       verdict: (if ([$V[] | select(. as $x | $vf | index($x) | not)] | length) == 0 then "fidèle" else "divergente" end),
+       values_found: [$V[] | select(. as $x | $vf | index($x))],
+       values_missing: [$V[] | select(. as $x | $vf | index($x) | not)],
+       terms_found: [$T[] | select(. as $x | $tf | index($x))],
+       passages: $p}' > "$tmpd/check.json" || { rm -rf "$tmpd"; die "--check : assemblage du résultat impossible"; }
+  if ! jq -e '.start_ok' "$tmpd/check.json" >/dev/null; then
+    rm -rf "$tmpd"; die "--check : l.$cstart n'est pas un début de passage du corps de $cfile"
+  fi
+  if ! jq -e '.end_ok' "$tmpd/check.json" >/dev/null; then
+    rm -rf "$tmpd"; die "--check : l.$cend n'est pas une fin de passage du corps de $cfile"
+  fi
+  if [[ "$json" -eq 1 ]]; then
+    jq 'del(.start_ok, .end_ok)' "$tmpd/check.json"
+  else
+    jq -r '
+      def list($none): if length == 0 then $none else join(" ; ") end;
+      "knowledge copies --check : \(.reference.uri) — \(.fiche.path) l.\(.line)-\(.end_line)",
+      "Verdict : \(.verdict)",
+      "valeurs trouvées : \(.values_found | list("aucune")) ; valeurs manquantes : \(.values_missing | list("aucune"))",
+      "termes trouvés : \(.terms_found | list("aucun"))",
+      "Passages contrôlés :",
+      (.passages[] | "    l.\(.line)\(if .end_line > .line then "-\(.end_line)" else "" end) : \(.text)")
+    ' "$tmpd/check.json"
+  fi
+  rc=0
+  [[ "$(jq -r '.verdict' "$tmpd/check.json")" == "fidèle" ]] || rc=2
+  rm -rf "$tmpd"
+  return "$rc"
+}
+
+run_copies() {
+  local ref="" hub json=0 features own parts kind name nroot idx fiche ref_json ref_file entry status
+  local terms values tmpd check="" cfile="" cstart="" cend=""
+  hub="$(default_hub_root)"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --hub) hub="${2:?--hub requiert un chemin}"; shift 2 ;;
+      --json) json=1; shift ;;
+      --check) check="${2:?--check requiert <fiche>:<début>-<fin>}"; shift 2 ;;
+      -h|--help)
+        echo "Usage: knowledge copies <référence> [--hub <path>] [--check <fiche>:<début>-<fin>] [--json]"
+        echo "  <référence> : feature://<scope>/<id>, feature://<dépôt>/<scope>/<id> ou règle du hub."
+        echo "  Lecture seule. Liste les fiches du dépôt courant dont le corps porte un terme copy_terms"
+        echo "  de la référence, hors fiches liées, closes et la référence ; signatures trouvées et manquantes."
+        echo "  --check : contrôle de fidélité d'une plage de passages entiers d'une fiche du dépôt courant,"
+        echo "  avant de la remplacer par un renvoi : code 0 fidèle (toutes les valeurs copy_values trouvées),"
+        echo "  2 divergente, 1 erreur."
+        exit 0
+        ;;
+      -*) die "argument copies inconnu: $1" ;;
+      *) [[ -z "$ref" ]] || die "copies attend une seule référence"; ref="$1"; shift ;;
+    esac
+  done
+  [[ -n "$ref" ]] || die "copies requiert une référence (feature://... ou règle du hub)"
+  if [[ -n "$check" ]]; then
+    [[ "$check" =~ ^(.+):([0-9]+)(-([0-9]+))?$ ]] \
+      || die "--check attend <fiche>:<début>-<fin> (chemin de la fiche depuis la racine du dépôt, lignes du corps) : $check"
+    cfile="${BASH_REMATCH[1]#./}" cstart="${BASH_REMATCH[2]}" cend="${BASH_REMATCH[4]:-${BASH_REMATCH[2]}}"
+    cstart=$((10#$cstart)) cend=$((10#$cend))
+    [[ "$cend" -ge "$cstart" ]] || die "--check : fin avant le début ($cstart-$cend)"
+  fi
+  refuse_versioned_neighbors "$json"
+  features="$(load_feature_index_json)" || index_unavailable "$json"
+  own="$(neighbor_map_json "$project_root" own)" || neighbors_unavailable "$json"
+
+  case "$ref" in
+    feature://*)
+      parts="$(jq -nc --arg uri "$ref" "$FEATURE_LINKS_JQ"'$uri | feature_uri_parts')"
+      kind="$(jq -r '.kind' <<<"$parts")"
+      case "$kind" in
+        local) nroot="$project_root"; name=""; idx="$features" ;;
+        external)
+          name="$(jq -r '.segments[0]' <<<"$parts")"
+          nroot="$(jq -r --arg n "$name" '.[$n] // empty' <<<"$own")"
+          [[ -n "$nroot" ]] || die "dépôt voisin $name non indiqué dans $NEIGHBORS_FILE ou AI_CONTEXT_NEIGHBOR_REPOS : impossible de lire $ref"
+          if [[ ! -d "$nroot" ]] || ! idx="$(neighbor_feature_index "$nroot")"; then
+            die "dépôt voisin $name illisible sur ce poste ($nroot) : impossible de lire $ref"
+          fi
+          ;;
+        *) die "lien mal formé: $ref (feature://<scope>/<id> ou feature://<depot>/<scope>/<id>, segments en minuscules)" ;;
+      esac
+      fiche="$(jq -c --argjson p "$parts" '
+        ($p.segments | if length == 3 then .[1:] else . end) as $s
+        | [.features[] | select(.scope == $s[0] and .id == $s[1])] | first // null' <<<"$idx")"
+      [[ "$fiche" != "null" ]] || die "fiche introuvable : $ref"
+      case "$(jq -r '.type' <<<"$fiche")" in
+        reference|contract) ;;
+        *) die "$ref : type $(jq -r '.type' <<<"$fiche"), ni reference ni contract : seule une référence porte des signatures" ;;
+      esac
+      status="$(jq -r '.status' <<<"$fiche")"
+      case "$status" in
+        deprecated|archived) die "référence retirée ($status) : $ref" ;;
+      esac
+      ref_file="$nroot/$(jq -r '.path' <<<"$fiche")"
+      ref_json="$(jq -c --arg uri "$ref" --arg root "$nroot" --arg repo "$name" '{
+          kind: "feature", uri: $uri, repo: (if $repo == "" then null else $repo end),
+          root: $root, path, scope, id, type, status, title}' <<<"$fiche")"
+      ;;
+    *)
+      hub="$(resolve_hub_root "$hub")"
+      entry="$(require_entry_json "$hub" "$ref" "$json")" || exit 1
+      status="$(jq -r '.status' <<<"$entry")"
+      [[ "$status" != "deprecated" ]] || die "référence retirée (deprecated) : $(jq -r '.uri' <<<"$entry")"
+      # Seule une règle métier qui fait autorité sert de référence : une copie
+      # locale (canonical_ref) renvoie à sa source, jamais lue à sa place.
+      [[ "$(jq -r '.type // ""' <<<"$entry")" == "business_rule" ]] \
+        || die "$(jq -r '.uri' <<<"$entry") : type $(jq -r '.type // "absent"' <<<"$entry"), pas business_rule : seule une règle métier du hub porte des signatures"
+      [[ -z "$(jq -r '.canonical_ref // ""' <<<"$entry")" ]] \
+        || die "$(jq -r '.uri' <<<"$entry") : copie locale de $(jq -r '.canonical_ref' <<<"$entry") : lancer copies sur la source"
+      ref_file="$hub/$(jq -r '.path' <<<"$entry")"
+      ref_json="$(jq -c '{kind: "knowledge", uri, repo: null, root: null, path, scope: null, id, type, status, title}' <<<"$entry")"
+      ;;
+  esac
+
+  terms="$(copy_signatures "$ref_file" copy_terms)" || exit 1
+  [[ -n "$terms" ]] || die "$ref : aucune signature copy_terms déclarée sur la référence ($ref_file)"
+  values="$(copy_signatures "$ref_file" copy_values)" || exit 1
+  if [[ -n "$check" && -z "$values" ]]; then
+    die "$ref : aucune valeur copy_values déclarée sur la référence : contrôle de fidélité impossible, aucune reprise automatique ($ref_file)"
+  fi
+
+  tmpd="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies.XXXXXX")"
+  # Fiches du dépôt courant avec leur motif d'exclusion.
+  jq -c --argjson ref "$ref_json" --arg root "$project_root" --argjson nb "$own" \
+    "$FEATURE_LINKS_JQ$REPOS_JQ$COPIES_EXCLUSION_JQ"'
+    {name: null, root: $root, neighbors: $nb} as $self
+    | [.features[] | . + {reason: exclusion($self; $ref)}]' <<<"$features" > "$tmpd/fiches.json" \
+    || { rm -rf "$tmpd"; die "calcul des exclusions impossible"; }
+  if [[ -n "$check" ]]; then
+    copies_check
+    return
+  fi
+  jq -r '.[].path' "$tmpd/fiches.json" > "$tmpd/paths"
+  # Une passe sur le corps de toutes les fiches (frontmatter exclu), passage
+  # par passage : lignes consécutives non vides, une ligne de tableau, d'élément
+  # de liste ou de titre ouvrant un nouveau passage ; blancs ramenés à une
+  # espace, si bien qu'un terme coupé par un retour à la ligne est trouvé. Une
+  # ligne par passage qui porte un terme ou une valeur, avec ses lignes de
+  # début et de fin et les rangs trouvés.
+  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | xargs -0 env \
+      AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" LC_ALL=C awk "$COPIES_PASSAGES_AWK" /dev/null ) > "$tmpd/hits.tsv" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+
+  jq -n --argjson ref "$ref_json" --slurpfile fiches "$tmpd/fiches.json" \
+    --arg terms "$terms" --arg values "$values" --rawfile hits "$tmpd/hits.tsv" "$COPIES_HITS_JQ"'
+    ($terms | split("\n") | map(select(length > 0))) as $T
+    | ($values | split("\n") | map(select(length > 0))) as $V
+    | (hits($hits; $T; $V)
+       | map(.text |= (if length > 300 then .[0:300] + "…" else . end))
+       | group_by(.path) | map({key: .[0].path, value: .}) | from_entries) as $by_path
+    | [ $fiches[0][] | . as $f | ($by_path[$f.path] // []) as $p
+        | ([$p[].terms[]] | unique) as $tf | ([$p[].values[]] | unique) as $vf
+        | select(($tf | length) > 0)
+        | {path, scope, id, status, reason,
+           terms_found: [$T[] | select(. as $x | $tf | index($x))],
+           terms_missing: [$T[] | select(. as $x | $tf | index($x) | not)],
+           values_found: [$V[] | select(. as $x | $vf | index($x))],
+           values_missing: [$V[] | select(. as $x | $vf | index($x) | not)],
+           passages: $p} ] as $matched
+    | {reference: ($ref | del(.kind, .root)),
+       signatures: {terms: $T, values: $V},
+       candidates: [$matched[] | select(.reason == "") | del(.reason)] | sort_by(.path),
+       excluded: [$matched[] | select(.reason != "")
+                  | {path, scope, id, status, reason, terms_found}] | sort_by(.path)}
+  ' > "$tmpd/result.json" || { rm -rf "$tmpd"; die "assemblage du résultat impossible"; }
+
+  if [[ "$json" -eq 1 ]]; then
+    cat "$tmpd/result.json"
+  else
+    jq -r --argjson labels "$COPIES_REASON_LABELS" '
+      def list($none): if length == 0 then $none else join(" ; ") end;
+      "knowledge copies : \(.reference.uri) (\(.reference.path)"
+        + (if .reference.repo then ", dépôt \(.reference.repo)" else "" end)
+        + ", \(.reference.type), \(.reference.status))",
+      "Termes : \(.signatures.terms | list("aucun")) — valeurs : \(.signatures.values | list("aucune"))",
+      "\(.candidates | length) fiche(s) candidate(s), lecture seule :",
+      (.candidates[]
+        | "- \(.path) [\(.status)]",
+          "    termes trouvés : \(.terms_found | list("aucun")) ; termes manquants : \(.terms_missing | list("aucun"))",
+          "    valeurs trouvées : \(.values_found | list("aucune")) ; valeurs manquantes : \(.values_missing | list("aucune"))",
+          (.passages[] | "    l.\(.line)\(if .end_line > .line then "-\(.end_line)" else "" end) : \(.text)")),
+      (if (.excluded | length) > 0 then
+        "Exclues (signature présente, hors inventaire) :",
+        (.excluded[] | "- \(.path) : "
+          + ($labels[.reason])
+          + " (termes : \(.terms_found | list("aucun")))")
+       else empty end)
+    ' "$tmpd/result.json"
+  fi
+  rm -rf "$tmpd"
+}
+
 cmd="${1:-}"
 case "$cmd" in
   ""|-h|--help|help)
@@ -1145,6 +1560,7 @@ case "$cmd" in
   link) run_link "$@" ;;
   impacts) run_impacts "$@" ;;
   check-links) run_check_links "$@" ;;
+  copies) run_copies "$@" ;;
   import) run_import "$@" ;;
   freshness) run_freshness "$@" ;;
   *)

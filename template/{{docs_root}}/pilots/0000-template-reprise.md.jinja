@@ -22,6 +22,19 @@ divergence.
 - Règles couvertes : <ensemble de règles, en mots métier>.
 - Référence de la famille : <lien `feature://…` ou `knowledge://…`, ou « à créer »>.
 
+## Classement des candidates
+
+Campagne seulement (`.ai/workflows/business-knowledge.md`, « Campagne de
+reprise d'une famille ») : une ligne par passage que propose
+`aic.sh knowledge copies <référence>`. Classement de l'agent : `fidèle`,
+`divergente` ou `faux positif`. Contrôle : code de
+`copies <référence> --check <fiche>:<début>-<fin>` (0 fidèle, 2 divergente).
+Une copie n'est reprise que classée `fidèle` et contrôlée 0.
+
+| ID | Fiche | Plage | Référence | Classement | Contrôle | Suite |
+|---|---|---|---|---|---|---|
+| C1 |  | l.… |  |  |  | reprise, divergence R…, ou faux positif |
+
 ## Divergences
 
 | ID | Fiche | Référence | Formulation de la fiche | Formulation de la référence | Différence constatée dans le code | Statut |
@@ -46,8 +59,13 @@ code.
 |---|---|---|---|---|
 | YYYY-MM-DD |  |  |  |  |
 
-## Copies identiques remplacées par un lien
+## Copies fidèles reprises
 
-| Date | Fiche | Lien posé |
-|---|---|---|
-| YYYY-MM-DD |  |  |
+Une ligne par reprise : texte exact avant, renvoi écrit après (« Applique la
+règle <titre>, voir le lien. ») ; le lien `knowledge_applies` vers la
+référence est posé dans la même fiche. Hors campagne, le contrôle peut rester
+vide.
+
+| Date | Fiche | Plage | Référence | Texte avant | Renvoi après | Contrôle |
+|---|---|---|---|---|---|---|
+| YYYY-MM-DD |  |  |  |  |  | code 0 |
