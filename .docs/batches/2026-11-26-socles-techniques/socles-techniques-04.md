@@ -6,7 +6,7 @@ status: running
 depends_on:
   - socles-techniques-03
 feature: core/starter-api-contract
-rounds: 0
+rounds: 6
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -46,3 +46,19 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - `core/starter-api-contract#validation-13` : SEC-1, SEC-3, SEC-4, OBS-1, PRV-1 : cas de conformité présents dans la suite (entrée invalide et champ inconnu, corps d'erreur sans détail interne, en-tête
 - `core/starter-api-contract#validation-14` : Profils : serveur factice sans notes, suite verte en `core` et rouge en `full` sur ce même serveur ; serveur factice complet vert en `full`.
 
+## Révision de l'opérateur
+
+- Le 27/11/2026, le mainteneur a fixé une règle d'arrêt de la boucle Codex, en écart au § 11 du cahier (« Codex n'a plus rien à ajouter ») : le lot est livré dès qu'une même ronde, sur le même delta, rend une revue adverse sans constat bloquant ni majeur ouvert et une revue de complétude sans manque majeur.
+- La gravité est celle que Codex attribue : la question de complétude lui demande de classer chaque manque en majeur ou mineur, et l'agent ne reclasse jamais un constat.
+- Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
+- Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques, de plus en plus à la marge. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
+
+## Rondes
+
+- revue 0 : 17 défaut(s) ouvert(s), verdict blocked
+- revue 1 : 13 défaut(s) ouvert(s), verdict blocked
+- revue 2 : 8 défaut(s) ouvert(s), verdict blocked
+- revue 3 : 7 défaut(s) ouvert(s), verdict blocked
+- revue 4 : 5 défaut(s) ouvert(s), verdict blocked
+- revue 5 : 5 défaut(s) ouvert(s), verdict blocked
+- revue 6 : 6 défaut(s) ouvert(s), verdict blocked
