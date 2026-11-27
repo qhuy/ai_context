@@ -678,10 +678,11 @@ et la marche à suivre pour relancer.
   sans doublon, et n'est jamais vide. Clé absente : `[adverse]`. Liste vide, doublon, type invalide ou liste sans
   `adverse` : refus par `aic.sh dev plan` (rien de créé) et par `aic.sh dev check-lot` (code d'erreur, clé nommée).
 - Ligne de `## Rondes`, une seule par ronde, qui remplace le format ci-dessus pour toute ronde écrite après le lot 9 :
-  `- revue <N> : <B> bloquant(s), <M> majeur(s), <m> mineur(s), verdict <V>, delta <8 hex>, détail <type>=<B>/<M>/<m>[ ; <type>=<B>/<M>/<m>…]`.
+  `- revue <N> : <B> bloquant(s), <M> majeur(s), <m> mineur(s), verdict <V>, delta <empreinte>, détail <type>=<B>/<M>/<m>[ ; <type>=<B>/<M>/<m>…]`.
   `<B>`, `<M>` et `<m>` sont les sommes de toutes les revues de la ronde ; le détail garde les comptes de chaque
-  type dans l'ordre de `required_reviews` ; `delta` reprend les huit premiers caractères hexadécimaux de l'empreinte
-  commune des revues.
+  type dans l'ordre de `required_reviews` ; `delta` reprend l'empreinte commune des revues en entier
+  (`sha256:` suivi des 64 caractères hexadécimaux), seule forme qui permet de refuser exactement une relance sur un
+  delta inchangé.
 - Lecture d'un lot déjà en cours : une ligne de l'ancien format compte son total `<M>` comme bloquants et majeurs
   (lecture prudente) et zéro mineur ; les deux formats peuvent coexister dans un même fichier, numérotation continue.
 
