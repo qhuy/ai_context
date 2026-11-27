@@ -1033,3 +1033,31 @@ docs(workflow): clore la fiche aic-dev-chantier-autonome
 - [ ] Mineur N1 de la revue Codex (ronde 1) : la section « Validation » de la fiche, scénario « preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée », cite encore `check-review-evidence.sh --require-delta` ; le contrôle qui compare la ronde, la preuve et le delta est désormais `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (procédures et contrat de ronde déjà à jour). À aligner dans une prochaine modification de la fiche.
 - [ ] `test-freshness-shared-policy` (scénario « dossiers ») a échoué une fois sous seize tâches parallèles puis passé au rejeu et seul ; sans lien avec ce lot (Hypothèse : instabilité du test).
 - 2026-11-27 — PR du lot 9 ouverte : https://github.com/qhuy/ai_context/pull/32 (non fusionnée ; la fusion reste à Huy).
+
+## 2026-11-27 14:18 — DONE
+
+### Evidence
+- Accord : Huy, « Oui, clos-la » (relayé par la session de coordination) ; il vaut pour la clôture, son commit, le
+  push de la branche et l'ouverture de la PR, jamais pour une fusion.
+- Code livré : lot 9 fusionné dans `main` (PR https://github.com/qhuy/ai_context/pull/32, commit `c96b9b09`), revue
+  croisée Codex au niveau `risky`, verdict `go` (`review/2026-11-27-83fa88a5.md`).
+- Build : sans objet (modèle shell, aucune étape de build).
+- Tests : `bash tests/run-unit-tests.sh` ✅ (114 passed, 0 failed).
+- Revue du delta : `review/2026-11-27-f9e94ada.md` (codex, go avec réserves). La preuve est celle rendue par la revue ;
+  seuls les chemins absolus du dossier de travail y ont été retirés des liens.
+- Non-régression : ok (`bash .ai/scripts/check-baseline-regression.sh --reuse`, suite-verte).
+- Structure : contrôles des phases 1 à 3 de `quality-gate.md` ✅, `check-feature-docs --strict` ✅.
+
+### Points ouverts, laissés à Huy (recopiés de « À vérifier avant merge » de la PR du lot 9)
+- [ ] Mineur N1 de la revue Codex (ronde 1) : la section « Validation » de la fiche, scénario « preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée », cite encore `check-review-evidence.sh --require-delta` ; le contrôle qui compare la ronde, la preuve et le delta est désormais `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (procédures et contrat de ronde déjà à jour). À aligner dans une prochaine modification de la fiche.
+- [ ] `test-freshness-shared-policy` (scénario « dossiers ») a échoué une fois sous seize tâches parallèles puis passé au rejeu et seul ; sans lien avec ce lot (Hypothèse : instabilité du test).
+- La réserve de la revue de clôture (mineur) est le même point que N1.
+
+### Résumé livré
+- Lot 9 « Livraison par gravité » : un lot est livré quand aucun constat bloquant ni majeur ne reste dans toutes les
+  revues exigées ; seuls les mineurs sont listés avant fusion.
+- Non-convergence comptée sur les bloquants et les majeurs ; un lot non abouti reste la décision de l'opérateur.
+- `aic.sh dev round --review=…`, clé `required_reviews`, contrôle `aic.sh dev check-lot --proof=<preuve>`.
+
+### Commit suggéré
+docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)

@@ -18,7 +18,7 @@ keywords:
   - lot complémentaire et relance d'un lot bloqué
   - livraison par gravité des constats Codex
   - règle d'arrêt revue de complétude rien à ajouter
-status: active
+status: done
 type: workflow
 description: "Implémente dans le modèle l'option, désactivée par défaut, qui laisse aic-dev-plan découper un chantier cadré en lots et aic-dev les développer tous jusqu'à des PR non fusionnées, sans accord humain après la validation du cadrage ; huit lots d'origine, l'inventaire des arrêts humains en premier, puis un lot 9 (livraison par gravité) ajouté le 2026-11-27."
 depends_on:
@@ -103,10 +103,10 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "lot 9 — livraison par gravité (implémenté, en revue)"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Lot 9 implémenté par aic-dev : revue adverse du delta, puis commit, push et PR ; la fusion reste à Huy."
+  resume_hint: "feature clôturée le 2026-11-27"
   updated: 2026-11-27
 schema_version: 1
 ---
@@ -903,3 +903,6 @@ de chantier »).
   avant toute lecture des arguments ; `check-lot --proof=<preuve>` compare les empreintes de la ronde qui livre,
   de la preuve et du delta indexé (constat bloquant de la première revue Codex). `.ai/review/application-review.md` inchangé : son exception renvoie déjà
   toute la boucle de l'option à `dev-annexe.md`, « Ronde de correction », qui porte la règle.
+- 2026-11-27 : lot 9 fusionné (PR #32, `c96b9b09`) ; fiche close de nouveau (`status: done`) sur l'accord de
+  Huy (« Oui, clos-la »). Les deux points « À vérifier avant merge » de cette PR restent ouverts, à son
+  arbitrage ; ils sont recopiés dans l'entrée finale du journal.
