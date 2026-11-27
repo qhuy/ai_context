@@ -120,7 +120,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                alias historique de frame — préférer 'frame'
   frame-context "<objectif>"
                alias historique de frame — préférer 'frame'
-  knowledge <publish|search|link|import|freshness>
+  knowledge <publish|search|link|impacts|check-links|copies|import|freshness>
                hub knowledge Git/Markdown ; initiative arrêtée (decision_state=cut,
                faute de signal d'adoption). Le code reste fonctionnel.
 

@@ -4,6 +4,31 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.22.0 → version suivante — copies des règles métier
+
+Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier). Sans signature déclarée, `knowledge
+copies` n'a rien à chercher et `check-links --gate --copies` (nouvelle ligne de la gate) ne signale que les liens,
+comme avant, y compris quand un dépôt voisin indiqué est illisible.
+
+Pour reprendre les copies d'une règle, famille par famille :
+
+1. Déclarer sur la référence `copy_terms` (termes qui trahissent une copie) et `copy_values` (seuils, durées, dates
+   que toute copie fidèle écrit), une valeur par ligne.
+2. Suivre « Campagne de reprise d'une famille » dans `.ai/workflows/business-knowledge.md` : inventaire
+   (`knowledge copies`), classement passage par passage, contrôle `--check`, renvoi et lien après un code 0
+   seulement, divergences au fichier de pilotage.
+3. Clore avec `knowledge check-links --copies` ; une fiche repérée à tort se déclare dans
+   `external_refs.knowledge_not_copy`.
+
+Brancher une routine existante (documentation planifiée, reprise de masse) sur la campagne : lui faire lancer
+l'inventaire et le contrôle, jamais une écriture sans code 0 ; un humain relit son delta avant tout commit. Pour
+rendre les copies restantes bloquantes en gate : `knowledge.copies_strict: true` dans `.ai/config.yml`.
+
+Limite : les références d'un dépôt voisin non indiqué ou illisible sur le poste ne sont pas lues, leurs copies ne sont
+donc pas contrôlées, même en mode bloquant.
+
+---
+
 ## v1.21.0 → v1.22.0 — livraison par gravité
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier, pas de rattrapage à lancer). Seule

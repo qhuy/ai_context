@@ -123,7 +123,7 @@ reste dans le hub choisi, y compris pour son index. Une connaissance retirée
 (`retracted`) reste auditable par `freshness`, mais la recherche, le lien et
 l’import refusent sa réutilisation. Les droits restent ceux du hub local.
 
-Une fiche qui applique une règle métier du hub ou veut la changer suit `.ai/workflows/business-knowledge.md` ; `knowledge impacts` et `knowledge check-links` contrôlent ces liens.
+Une fiche qui applique une règle métier du hub ou veut la changer suit `.ai/workflows/business-knowledge.md` ; `knowledge impacts` et `knowledge check-links` contrôlent ces liens. `knowledge copies` retrouve les copies d'une règle qui déclare ses signatures, et `knowledge check-links --copies` signale celles qui restent sans lien.
 
 ## Contrats avancés
 

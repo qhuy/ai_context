@@ -172,3 +172,73 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot2-passage-4.md` ; `c
 - Réserve 1 (mineure) : l'inventaire ne neutralise pas `AIC_COPY_ALL` ; une variable d'environnement à 1 ferait afficher les passages sans signature. Correction prévue : fixer `AIC_COPY_ALL=0` à l'appel de l'inventaire, avec un test sortie identique variable absente ou forcée.
 - Réserve 2 (mineure) : l'aide générale de `aic.sh` ne cite pas `knowledge copies` ; déjà prévu au lot 3, à livrer avant ou avec le guide si les lots sont publiés séparément.
 - Réserve 3 (mineure, autre scope) : espaces finaux après `base:` et `head:` dans les preuves écrites par `adverse-review.sh` (passages 1 à 4 du lot 2) ; `git diff --cached --check` les signalera.
+
+## 2026-11-27 — lot 3 (contrôle des copies restantes) : décision et cadrage
+
+Lots 1 et 2 fusionnés dans main (PR qhuy/ai_context#35, `fe9dfdca`). Lot 3 sur la branche `feat/knowledge-rule-copy-control`.
+
+- Décision utilisateur (option recommandée), exception « pas une copie » : `external_refs.knowledge_not_copy`, liste de références de même forme que `knowledge_applies`, posée sur la fiche repérée à tort. La fiche sort de l'inventaire de cette référence (motif `not_copy`) et du contrôle des copies restantes ; `--check` la refuse comme toute fiche exclue. Le lien n'est pas une règle appliquée : ni le plan, ni le statut, ni la recherche ne le citent. Limite acceptée : l'exception vaut pour toute la fiche. Écartés : commentaire dans le corps (précis au passage, mais perdu à la réécriture, nouveau lecteur), liste sur la référence (une modification de la référence, parfois dans le hub, par faux positif).
+- Choix de forme pris sans question (défauts du contrat de la fiche) : option `check-links --copies` ; problème `unlinked_copy` par fiche candidate de chaque référence signée du dépôt courant, des dépôts voisins indiqués sur le poste et du hub ; une référence dont l'inventaire échoue (signatures refusées, voisin illisible) donne un problème `copies_unavailable`. Sans `--copies`, sortie inchangée. Ligne de gate `check-links --gate --copies` : les copies ne bloquent que si `knowledge.copies_strict` vaut `true` (`links_strict` ne règle que les liens) ; `--strict` compte tout. Réserve 1 du passage 4 du lot 2 : `AIC_COPY_ALL=0` forcé dans l'inventaire.
+
+## 2026-11-27 — lot 3 : implémenté (Modification vérifiée)
+
+- Réponses attendues figées dans l'en-tête du corpus avant le code (section « Lot 3 ») ; nouvelle fiche de corpus `crm/export-declare` (terme `NB_MOD_BENEF`, `knowledge_not_copy` vers `conditions-beneficiaire`). Nouveau test `tests/unit/test-knowledge-copy-control.sh`, constaté en échec avant le code (`export-declare` encore candidate). Attendu des exclusions de `test-knowledge-rule-copies` complété par `crm/export-declare:not_copy`.
+- `knowledge.sh` (et miroir, recopié à l'identique) : lecteur `feature_not_copy`, motif d'exclusion `not_copy` (libellé « déclarée pas une copie (knowledge_not_copy) »), `--check` la refuse comme toute fiche exclue ; `AIC_COPY_ALL=0` forcé dans l'inventaire (réserve 1 du passage 4 du lot 2) ; `check-links --copies` (fonction `copies_remaining_json`, un appel de `copies --json` par référence signée du dépôt courant, des voisins indiqués et du hub) ; codes : `copies_strict` en gate, `--strict` compte tout ; aide de `check-links`.
+- Schéma des fiches (et miroir) : `external_refs.knowledge_not_copy`. `check-features.sh` (et miroir) en contrôle la forme ; cas ajouté à `test-knowledge-neighbor-repos`.
+- Gate : `check-links --gate --copies` dans `.ai/workflows/quality-gate.md` et `.ai/quality/QUALITY_GATE.md` (et miroirs) ; `copies_strict` documenté dans `.ai/config.yml` (et miroir). Réserve 2 : aide de `aic.sh`, `.ai/index.md`, `README_AI_CONTEXT.md` (et miroirs). Guide : section « Copies restantes », étapes 7 et 9 de la campagne. MIGRATION et CHANGELOG (section non publiée).
+- Traces chez les propriétaires : historique de `core/feature-mesh` et `core/aic-surface-canonical` (HANDOFF workflow → core), de `workflow/knowledge-publish-search-link` ; worklog de `workflow/knowledge-business-rule-links`.
+- Limite notée : une référence d'un dépôt voisin non indiqué sur le poste n'est pas lue ; chaque référence signée coûte un inventaire complet (coût sur plusieurs centaines de fiches à mesurer, déjà au § Risques).
+- Gate du périmètre : 13 tests (les 12 du lot 2 et `test-knowledge-copy-control`) verts, `check-dogfood-drift` aligné, `check-features` PASS, `check-feature-freshness --worktree --strict` OK ; `aic.sh knowledge check-links --gate --copies` sur ce dépôt : aucun problème, code 0.
+- Réserve 3 du lot 2 (espaces finaux des preuves, `adverse-review.sh`) : hors scope, non traitée.
+
+Règle d'arrêt des relectures, fixée avant le premier passage : au plus trois passages ; arrêt dès `go` ou `go avec réserves` ; entre deux passages, seuls les constats bloquants réels sont corrigés, avec un test chacun ; au troisième passage bloquant, arrêt et décision remontée à l'utilisateur.
+
+### Lot 3, passage 1 (Codex gpt-5.6-sol, effort high, croisé) : `blocked`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-1.md`, intégrité `intacte`. Constats, non encore corrigés (relais de session à 272 k jetons) :
+
+1. Bloquant : `check-links --copies` signale `copies_unavailable` pour tout dépôt voisin indiqué mais illisible, avant toute recherche de signature (`copies_remaining_json`) ; contredit l'invariant « sans signature, sorties identiques » et la MIGRATION, et peut bloquer avec `copies_strict`. Décision utilisateur à prendre : l'invariant prime (voisin illisible ignoré par `--copies`, déjà signalé `neighbor_unavailable` par les liens qui le citent) ou le signal prime (invariant et MIGRATION à réécrire). Test demandé : zéro `copy_terms`, voisin déclaré absent, texte et JSON, défaut, `--gate`, `copies_strict`.
+2. Majeur : deux noms de voisins vers le même dépôt, ou un nom vers le dépôt courant, dupliquent les inventaires ; réutiliser la déduplication par racine canonique (`knowledge.sh`, vers la ligne 439) ; test avec deux alias et un alias du dépôt courant.
+3. Majeur : coût de la gate = un inventaire complet (index + lecture de toutes les fiches) par référence signée ; mutualiser, ou mesurer sur quelques centaines de fiches et plusieurs dizaines de références.
+4. Mineur : CHANGELOG laisse croire que `copies` cherche dans le voisin ou le hub ; seule la référence peut y être, les fiches candidates sont du dépôt courant.
+
+### Décision utilisateur sur le constat 1 du passage 1 (2026-11-27)
+
+- Réponse : « Pas d'alerte sans signature » (option recommandée). L'invariant « sans signature, sorties identiques » prime : `check-links --copies` ignore un dépôt voisin indiqué mais illisible (pas de `copies_unavailable` pour lui) ; ce voisin reste signalé `neighbor_unavailable` par le contrôle des liens dès qu'une fiche le cite. Limite acceptée : les copies d'une référence portée par un voisin illisible ne sont pas contrôlées tant qu'il l'est. `copies_unavailable` reste émis pour une référence lisible dont l'inventaire échoue (signatures refusées).
+
+## 2026-11-27 — lot 3 : constats du passage 1 traités
+
+- Réponses attendues figées dans l'en-tête du corpus avant le code (voisin illisible, voisins en double, parité de l'index partagé). `test-knowledge-copy-control` constaté en échec avant la correction : doublons `feature://moi/…` et `feature://voisin-bis/…`, puis, doublons sautés, « voisin absent : sortie modifiée ».
+- Constat 1 (bloquant, décision utilisateur) : un voisin illisible est ignoré par `check-links --copies` ; test sur le corpus et sur un projet sans signature (texte, JSON, défaut, `--gate`, `--strict`, `copies_strict` vrai ou faux, voisin cité ou non).
+- Constat 2 (majeur) : fonction `neighbor_checkouts` (un nom par checkout, premier du fichier, dépôt courant ignoré) partagée par `load_repos_json` et la recherche de copies.
+- Constat 3 (majeur) : index des fiches, des voisins et du hub construits une fois, `run_copies` appelé en sous-shell au lieu d'un nouveau processus (`COPIES_CACHE`, remis à vide au démarrage : une variable d'environnement n'est pas lue). Un échec de lecture de la liste des fiches arrête désormais l'inventaire (`errexit` inactif dans ce sous-shell). Sortie sur le corpus identique octet pour octet à celle d'avant (texte, JSON, code) ; test de parité avec `copies <référence>` et test du nombre de constructions (3 index de fiches contre 17 avant, 2 index du hub).
+- Mesure (300 fiches fictives d'environ 120 lignes, `check-links --copies`, avant puis après) : 1 référence 1,8 s puis 1,1 s ; 10 références 10,4 s puis 2,9 s ; 40 références 43,0 s puis 9,1 s ; empreintes de sortie identiques. Reste environ 0,2 s par référence, dont environ 0,12 s de relecture des fiches : non mutualisée (il faudrait un programme de repérage multi-références).
+- Constat 4 (mineur) : CHANGELOG précisé (fiches du dépôt courant ; la référence peut venir d'un voisin ou du hub). Contrat de la fiche, guide (et miroir) et MIGRATION alignés. Miroir `template/.ai/scripts/knowledge.sh.jinja` identique.
+- Gate du périmètre après corrections : les 13 tests verts, `check-dogfood-drift` aligné, `check-features` PASS, `check-feature-freshness --worktree --strict` OK, `check-links --gate --copies` sur ce dépôt : aucun problème, code 0.
+
+### Lot 3, passage 2 (Codex gpt-5.6-sol, effort high, croisé) : `go avec réserves`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-2.md`, intégrité `intacte`. Aucun défaut relevé ; les quatre constats du passage 1 sont levés. Réserve : le relecteur n'a pas pu rejouer les tests dans son bac à sable ; ils ont été joués en session avant la relecture, sur le même code (gate du périmètre ci-dessus). Règle d'arrêt appliquée : aucune autre correction.
+
+### Lot 3, validation complète : deux blocages documentaires (2026-11-27)
+
+- Contrôles des Phases 1 et 2 : verts (`check-features` signale en avertissement des index Markdown absents ou périmés). `check-review-evidence` : `ok` (passage 2). `check-baseline-regression` : `BASELINE: ok reason=suite-verte`.
+- Blocage 1 : `check-feature-freshness --staged --strict`, prévisualisé sur une copie de l'index, échoue : traces manquantes pour `.ai/config.yml`, `.ai/index.md`, `QUALITY_GATE.md`, `quality-gate.md`, `CHANGELOG.md` et le schéma du gabarit. Jeu minimal vérifié par simulation (code 0) : une ligne d'historique dans les fiches `done` `core/vcs-provider-abstraction`, `core/dogfood-runtime-sync`, `core/index-contract-v2`, `quality/gate-strict-perimeter`, une entrée au worklog de `workflow/aic-dev-skill`.
+- Blocage 2 : `check-feature-docs --strict workflow/knowledge-rule-copy-campaign` signale un « placeholder » : faux positif présent depuis le lot 2 (exemple de commande à chevrons coupé sur deux lignes dans les Contrats). Correction vérifiée sur une copie : code en ligne non coupé.
+- Non appliqués : ces fiches changent l'empreinte relue, et la règle d'arrêt a clos les relectures au passage 2. Décision demandée à l'utilisateur. État : **Modification vérifiée**, pas « Prêt à livrer » ; rien commité.
+
+### Lot 3, corrections documentaires puis passage 3 (accord utilisateur, option « corriger puis relecture », transmis par la session parente)
+
+
+
+- Traces ajoutées (4 fiches `done`, worklog d'`aic-dev-skill`), exemples à chevrons remis sur une ligne, fiche passée en phase `review`.
+
+- Avant la relecture : 13 tests verts, contrôles des Phases 1 à 3 verts, `check-feature-docs --strict` PASS, `check-feature-freshness --staged --strict` et `check-commit-features` (copie de l'index) : code 0.
+
+### Lot 3, passage 3 (Codex gpt-5.6-sol, effort high, croisé) : `go avec réserves`
+
+Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-3.md`, intégrité `intacte`. Aucun constat. Réserve : tests dynamiques et empreinte non rejoués par le relecteur (bac à sable) ; ils sont joués en session.
+
+### Lot 3 : « Prêt à livrer » (2026-11-27)
+
+- `check-review-evidence` : `ok` (passage 3). `check-baseline-regression` après le passage 3 : `BASELINE: ok reason=suite-verte`, base `a93f7db1` = origin/main. `check-feature-freshness --staged --strict` et `check-commit-features` sur une copie de l'index : voir la proposition de commit. Commit soumis à l'accord de l'utilisateur ; index réel vide.

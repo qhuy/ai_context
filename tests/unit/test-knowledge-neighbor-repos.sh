@@ -294,7 +294,8 @@ _bk_feature "$tmp/b" crm formes active "Formes de liens invalides" "[]" \
   "external_refs:
   knowledge_applies: [feature://Crm/Majuscule, https://wiki/regle, knowledge://seul]
   knowledge_proposes:
-    sous: objet" "Formes."
+    sous: objet
+  knowledge_not_copy: [feature://Crm/Exception]" "Formes."
 cf_rc=0
 cf="$(cd "$tmp/b" && bash .ai/scripts/check-features.sh --no-write 2>&1)" || cf_rc=$?
 [[ "$cf_rc" -eq 0 ]] || fail "check-features : une forme de lien invalide ne doit pas bloquer ($cf)"
@@ -302,6 +303,8 @@ grep -q "external_refs.knowledge_proposes : liste de liens attendue (object trou
 grep -q "« https://wiki/regle » n'est pas un lien de règle" <<<"$cf" || fail "check-features : schéma étranger non signalé"
 grep -q "lien « knowledge://seul » mal formé" <<<"$cf" || fail "check-features : lien du hub mal formé non signalé"
 grep -q "lien feature mal formé « feature://Crm/Majuscule »" <<<"$cf" || fail "check-features : lien feature mal formé non signalé"
+grep -q "external_refs.knowledge_not_copy : lien feature mal formé « feature://Crm/Exception »" <<<"$cf" \
+  || fail "check-features : exception pas une copie mal formée non signalée"
 # Hub indisponible : l'avertissement de forme ne dépend ni du hub ni des voisins.
 cf="$(cd "$tmp/b" && AI_CONTEXT_KNOWLEDGE_HUB="$tmp/hub-absent" bash .ai/scripts/check-features.sh --no-write 2>&1)" \
   || fail "check-features doit rester non bloquant sans hub"

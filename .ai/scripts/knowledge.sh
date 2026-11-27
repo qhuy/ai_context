@@ -58,6 +58,11 @@ die() {
   exit 1
 }
 
+# Index partagés le temps d'un `check-links --copies` (dossier posé par
+# copies_remaining_json, vide sinon). Toujours remis à vide ici : une variable
+# d'environnement ne change jamais une sortie.
+COPIES_CACHE=""
+
 default_hub_root() {
   if [[ -n "${AI_CONTEXT_KNOWLEDGE_HUB:-}" ]]; then
     printf '%s\n' "$AI_CONTEXT_KNOWLEDGE_HUB"
@@ -146,6 +151,10 @@ emit_yaml_list() {
 
 load_index_json() {
   local hub_root="$1"
+  if [[ -n "$COPIES_CACHE" ]]; then
+    cat "$COPIES_CACHE/hub.json"
+    return
+  fi
   bash "$script_dir/build-knowledge-index.sh" "$hub_root"
 }
 
@@ -283,6 +292,12 @@ FEATURE_LINKS_JQ="$KNOWLEDGE_FEATURE_URI_JQ"'
     | [ (($r.knowledge_applies // null) | as_uris[] | {uri: ., relation: "applies"}),
         (($r.knowledge_proposes // null) | as_uris[] | {uri: ., relation: "proposes"}),
         (($r.knowledge // null) | as_uris[] | {uri: ., relation: "references"}) ];
+  # Exception « pas une copie » : références dont la fiche se déclare non
+  # copie. Jamais un lien de règle (ni plan, ni statut, ni recherche).
+  def feature_not_copy:
+    (.external_refs // {}) as $r
+    | (if ($r | type) == "object" then $r else {} end) as $r
+    | [($r.knowledge_not_copy // null) | as_uris[]];
 '
 
 normalize_ref_uri() {
@@ -413,6 +428,25 @@ _read_yaml_top_scalar() {
     }' "$2"
 }
 
+# Voisins à lire, un par checkout : lignes « nom<TAB>chemin » de la table $1,
+# dans son ordre, sans le dépôt courant ni un chemin déjà rendu sous un autre
+# nom (les alias restent dans la table pour résoudre les liens) ;
+# $2 (optionnel) : noms retenus, séparés par des espaces (défaut : tous).
+neighbor_checkouts() {
+  local own="$1" only="${2-__all__}" name path seen_roots=""
+  while IFS=$'\t' read -r name path; do
+    [[ -n "$name" ]] || continue
+    if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
+      continue
+    fi
+    if [[ "$path" == "$project_root" || " $seen_roots " == *" $path "* ]]; then
+      continue
+    fi
+    seen_roots+=" $path"
+    printf '%s\t%s\n' "$name" "$path"
+  done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$own")
+}
+
 # Dépôts lus pour résoudre les liens feature:// : le dépôt courant (name null),
 # puis chaque voisin déclaré, dans un fichier JSON (tableau). Un voisin est lu
 # en lecture seule (neighbor_feature_index) ; dossier absent, sans fiches ou
@@ -420,22 +454,13 @@ _read_yaml_top_scalar() {
 # $1 : index des fiches du dépôt courant ; $2 : fichier de sortie ;
 # $3 (optionnel) : noms à lire, séparés par des espaces (défaut : tous).
 load_repos_json() {
-  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines seen_roots=""
+  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines
   own="$(neighbor_map_json "$project_root" own)" || return 1
   lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")"
   jq -c --arg root "$project_root" --argjson nb "$own" \
     '{name: null, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$features" > "$lines"
   while IFS=$'\t' read -r name path; do
     [[ -n "$name" ]] || continue
-    if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
-      continue
-    fi
-    # Un même checkout déclaré sous plusieurs noms n'est lu qu'une fois : les
-    # alias restent dans la table des voisins pour résoudre les liens.
-    if [[ "$path" == "$project_root" || " $seen_roots " == *" $path "* ]]; then
-      continue
-    fi
-    seen_roots+=" $path"
     if [[ -d "$path" ]] && idx="$(neighbor_feature_index "$path")" \
       && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx"; then
       nb="$(neighbor_map_json "$path")" || nb='{}'
@@ -445,7 +470,7 @@ load_repos_json() {
       jq -nc --arg n "$name" --arg root "$path" \
         '{name: $n, root: $root, available: false, neighbors: {}, features: []}' >> "$lines"
     fi
-  done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$own")
+  done < <(neighbor_checkouts "$own" "$only")
   jq -s '.' "$lines" > "$out"
   rm -f "$lines"
 }
@@ -619,8 +644,62 @@ run_impacts() {
      end)'
 }
 
+# Copies restantes (check-links --copies) : pour chaque référence signée
+# (copy_terms) du dépôt courant, des dépôts voisins indiqués sur le poste (un
+# nom par checkout) et du hub, une ligne JSON par candidate de son inventaire
+# (problème unlinked_copy) ; une référence lisible dont l'inventaire échoue
+# donne copies_unavailable avec le premier message d'erreur. Un voisin
+# illisible est ignoré : ses références ne sont pas connues, et le contrôle des
+# liens le signale (neighbor_unavailable) dès qu'une fiche le cite. Les index
+# (fiches, voisins, hub) sont construits une fois pour toutes les références.
+# $1 : hub résolu ; $2 : index du hub ; $3 : index des fiches.
+copies_remaining_json() {
+  local hub="$1" index="$2" features="$3" own refs name nroot idx uri file cache rc
+  own="$(neighbor_map_json "$project_root" own)" || return 1
+  cache="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies-cache.XXXXXX")" || return 1
+  { printf '%s\n' "$features" > "$cache/features.json" \
+      && printf '%s\n' "$own" > "$cache/own.json" \
+      && load_index_json "$hub" > "$cache/hub.json"; } || { rm -rf "$cache"; return 1; }
+  local COPIES_CACHE="$cache"
+  refs="$(jq -r '.features[] | select((.type == "reference" or .type == "contract")
+      and .status != "deprecated" and .status != "archived")
+    | ["feature://" + .scope + "/" + .id, .path] | @tsv' <<<"$features")"
+  while IFS=$'\t' read -r name nroot; do
+    [[ -n "$name" ]] || continue
+    [[ -d "$nroot" ]] && idx="$(neighbor_feature_index "$nroot")" \
+      && jq -e '.features | type == "array"' >/dev/null 2>&1 <<<"$idx" || continue
+    printf '%s\n' "$idx" > "$cache/neighbor-$name.json"
+    refs+=$'\n'"$(jq -r --arg n "$name" --arg r "$nroot" '.features[] | select((.type == "reference" or .type == "contract")
+        and .status != "deprecated" and .status != "archived")
+      | ["feature://" + $n + "/" + .scope + "/" + .id, $r + "/" + .path] | @tsv' <<<"$idx")"
+  done < <(neighbor_checkouts "$own")
+  refs+=$'\n'"$(jq -r --arg h "$hub" '.knowledge[] | select(.type == "business_rule" and .canonical_ref == ""
+      and .status != "deprecated" and .status != "retracted")
+    | [.uri, $h + "/" + .path] | @tsv' <<<"$index")"
+  while IFS=$'\t' read -r uri file; do
+    [[ -n "$uri" ]] || continue
+    [[ "$file" == /* ]] || file="$project_root/$file"
+    awk 'NR == 1 && $0 != "---" { exit 1 } NR > 1 && $0 == "---" { exit 1 } /^copy_terms:/ { found = 1; exit 0 } END { exit !found }' "$file" 2>/dev/null || continue
+    rc=0
+    # Même code que `copies <référence>`, dans un sous-shell : son arrêt ne
+    # concerne que cette référence.
+    ( run_copies "$uri" --hub "$hub" --json ) > "$cache/out" 2> "$cache/err" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+      jq -c '.reference as $r | .candidates[] | {feature: (.scope + "/" + .id), path, uri: $r.uri,
+        relation: "copy", problem: "unlinked_copy", repo: $r.repo, canonical_ref: null,
+        passages: [.passages[] | {line, end_line}]}' "$cache/out"
+    else
+      jq -nc --arg u "$uri" --arg d "$(sed -n '1s/^knowledge: //p' "$cache/err")" '{feature: null, path: null, uri: $u,
+        relation: "copy", problem: "copies_unavailable", repo: null, canonical_ref: null,
+        detail: (if $d == "" then "inventaire impossible" else $d end)}'
+    fi
+  done <<<"$refs"
+  rm -rf "$cache"
+}
+
 run_check_links() {
   local hub json strict gate index features issues count repos_file needed
+  local copies=0 copies_strict=0 copy_issues='[]' copy_count
   hub="$(default_hub_root)"
   json=0
   strict=0
@@ -631,9 +710,14 @@ run_check_links() {
       --json) json=1; shift ;;
       --strict) strict=1; shift ;;
       --gate) gate=1; shift ;;
+      --copies) copies=1; shift ;;
       -h|--help)
-        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate]"
+        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies]"
         echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
+        echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
+        echo "  signée (copy_terms) du dépôt courant, des dépôts voisins indiqués et du hub ; avec --gate, bloquant"
+        echo "  seulement si knowledge.copies_strict vaut true. Une fiche repérée à tort se déclare dans"
+        echo "  external_refs.knowledge_not_copy."
         exit 0
         ;;
       *) die "argument check-links inconnu: $1" ;;
@@ -644,6 +728,12 @@ run_check_links() {
       true|1|yes) strict=1 ;;
       *) strict=0 ;;
     esac
+    case "$(project_config_scalar knowledge copies_strict AI_CONTEXT_KNOWLEDGE_COPIES_STRICT "$project_root")" in
+      true|1|yes) copies_strict=1 ;;
+      *) copies_strict=0 ;;
+    esac
+  else
+    copies_strict="$strict"
   fi
   refuse_versioned_neighbors "$json"
   hub="$(resolve_hub_root "$hub")"
@@ -688,18 +778,30 @@ run_check_links() {
            canonical_ref: (if $k == null or $k.canonical_ref == "" then null else $k.canonical_ref end)}
       ]')"
   rm -f "$repos_file"
+  if [[ "$copies" -eq 1 ]]; then
+    copy_issues="$(copies_remaining_json "$hub" "$index" "$features" | jq -s 'sort_by(.uri, (.feature // ""))')" \
+      || die "contrôle des copies restantes impossible"
+    issues="$(jq -n --argjson a "$issues" --argjson b "$copy_issues" '$a + $b')"
+  fi
+  copy_count="$(jq 'length' <<<"$copy_issues")"
   # En --strict, tout problème compte, external et neighbor_unavailable
   # compris : un lien qui n'a pas pu être vérifié ne passe jamais, quelle que
   # soit la liste des voisins.
-  count="$(printf '%s\n' "$issues" | jq 'length')"
+  count="$(( $(printf '%s\n' "$issues" | jq 'length') - copy_count ))"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$issues"
   elif [[ "$(printf '%s\n' "$issues" | jq 'length')" -eq 0 ]]; then
     echo "Liens métier : aucun problème."
   else
     printf '%s\n' "$issues" | jq -r '.[] |
+      if .problem == "copies_unavailable" then "- " + .uri + " : copies restantes non contrôlées : " + .detail
+      else
       "- " + .feature + " -> " + .uri + " : "
-      + (if .problem == "unknown" and .repo != null then "fiche absente du dépôt " + .repo
+      + (if .problem == "unlinked_copy" then
+           "copie probable sans lien ("
+           + ([.passages[] | "l." + (.line | tostring) + (if .end_line > .line then "-" + (.end_line | tostring) else "" end)] | join(", "))
+           + ") : reprendre (campagne), lier, ou déclarer external_refs.knowledge_not_copy"
+         elif .problem == "unknown" and .repo != null then "fiche absente du dépôt " + .repo
          elif .problem == "unknown" and (.uri | startswith("feature://")) then "fiche absente de l'"'"'index"
          elif .problem == "unknown" then "référence absente du hub"
          elif .problem == "invalid" then "lien feature mal formé"
@@ -710,9 +812,13 @@ run_check_links() {
          elif .problem == "retracted" then "règle retirée"
          elif .problem == "local_copy" then "copie locale citée ; source applicable : " + (.canonical_ref // "?")
          elif .problem == "applies_draft" then "applique un brouillon, non applicable"
-         else "applique une règle obsolète" end)'
+         else "applique une règle obsolète" end)
+      end'
   fi
   if [[ "$strict" -eq 1 && "$count" -gt 0 ]]; then
+    return 1
+  fi
+  if [[ "$copies_strict" -eq 1 && "$copy_count" -gt 0 ]]; then
     return 1
   fi
   return 0
@@ -1219,16 +1325,19 @@ copy_signatures() {
 
 # Exclusion de chaque fiche du dépôt courant pour une référence : reference
 # (la fiche elle-même), linked (un lien, quelle que soit sa relation, résolu
-# vers la référence), closed (deprecated ou archived), sinon chaîne vide.
+# vers la référence), not_copy (external_refs.knowledge_not_copy résolu vers
+# la référence), closed (deprecated ou archived), sinon chaîne vide.
 COPIES_EXCLUSION_JQ='
+  def names_ref($self; $ref):
+    [.[] | if $ref.kind == "feature" then
+             (select(startswith("feature://")) | link_target($self)
+              | select(. != null and .root == $ref.root and .scope == $ref.scope and .id == $ref.id))
+           else select(. == $ref.uri) end] | length > 0;
   def exclusion($self; $ref):
     . as $f
     | if ($ref.kind == "feature" and $ref.root == $self.root and $f.path == $ref.path) then "reference"
-      elif ([$f | feature_links[] | .uri
-             | if $ref.kind == "feature" then
-                 (select(startswith("feature://")) | link_target($self)
-                  | select(. != null and .root == $ref.root and .scope == $ref.scope and .id == $ref.id))
-               else select(. == $ref.uri) end] | length) > 0 then "linked"
+      elif ([$f | feature_links[] | .uri] | names_ref($self; $ref)) then "linked"
+      elif ($f | feature_not_copy | names_ref($self; $ref)) then "not_copy"
       elif ($f.status == "deprecated" or $f.status == "archived") then "closed"
       else "" end;
 '
@@ -1322,7 +1431,7 @@ COPIES_HITS_JQ='
 '
 
 # Libellé d'un motif d'exclusion (sortie texte et erreurs).
-COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "closed": "fiche close", "reference": "la référence elle-même"}'
+COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "déclarée pas une copie (knowledge_not_copy)", "closed": "fiche close", "reference": "la référence elle-même"}'
 
 # Contrôle de fidélité (copies --check), appelé par run_copies une fois la
 # référence, ses signatures et les exclusions connues (variables locales de
@@ -1416,8 +1525,13 @@ run_copies() {
     [[ "$cend" -ge "$cstart" ]] || die "--check : fin avant le début ($cstart-$cend)"
   fi
   refuse_versioned_neighbors "$json"
-  features="$(load_feature_index_json)" || index_unavailable "$json"
-  own="$(neighbor_map_json "$project_root" own)" || neighbors_unavailable "$json"
+  if [[ -n "$COPIES_CACHE" ]]; then
+    features="$(cat "$COPIES_CACHE/features.json")" || index_unavailable "$json"
+    own="$(cat "$COPIES_CACHE/own.json")" || neighbors_unavailable "$json"
+  else
+    features="$(load_feature_index_json)" || index_unavailable "$json"
+    own="$(neighbor_map_json "$project_root" own)" || neighbors_unavailable "$json"
+  fi
 
   case "$ref" in
     feature://*)
@@ -1429,7 +1543,9 @@ run_copies() {
           name="$(jq -r '.segments[0]' <<<"$parts")"
           nroot="$(jq -r --arg n "$name" '.[$n] // empty' <<<"$own")"
           [[ -n "$nroot" ]] || die "dépôt voisin $name non indiqué dans $NEIGHBORS_FILE ou AI_CONTEXT_NEIGHBOR_REPOS : impossible de lire $ref"
-          if [[ ! -d "$nroot" ]] || ! idx="$(neighbor_feature_index "$nroot")"; then
+          if [[ -n "$COPIES_CACHE" && -f "$COPIES_CACHE/neighbor-$name.json" ]]; then
+            idx="$(cat "$COPIES_CACHE/neighbor-$name.json")"
+          elif [[ ! -d "$nroot" ]] || ! idx="$(neighbor_feature_index "$nroot")"; then
             die "dépôt voisin $name illisible sur ce poste ($nroot) : impossible de lire $ref"
           fi
           ;;
@@ -1486,7 +1602,7 @@ run_copies() {
     copies_check
     return
   fi
-  jq -r '.[].path' "$tmpd/fiches.json" > "$tmpd/paths"
+  jq -r '.[].path' "$tmpd/fiches.json" > "$tmpd/paths" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
   # Une passe sur le corps de toutes les fiches (frontmatter exclu), passage
   # par passage : lignes consécutives non vides, une ligne de tableau, d'élément
   # de liste ou de titre ouvrant un nouveau passage ; blancs ramenés à une
@@ -1494,7 +1610,7 @@ run_copies() {
   # ligne par passage qui porte un terme ou une valeur, avec ses lignes de
   # début et de fin et les rangs trouvés.
   ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | xargs -0 env \
-      AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" LC_ALL=C awk "$COPIES_PASSAGES_AWK" /dev/null ) > "$tmpd/hits.tsv" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+      AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" AIC_COPY_ALL=0 LC_ALL=C awk "$COPIES_PASSAGES_AWK" /dev/null ) > "$tmpd/hits.tsv" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
 
   jq -n --argjson ref "$ref_json" --slurpfile fiches "$tmpd/fiches.json" \
     --arg terms "$terms" --arg values "$values" --rawfile hits "$tmpd/hits.tsv" "$COPIES_HITS_JQ"'

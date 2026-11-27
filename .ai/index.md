@@ -75,7 +75,7 @@ Le périmètre d'édition ne limite pas la recherche de réutilisation.
 - Quality gate : charger `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de la fin d'une modification ou d'une livraison, ou tôt pour tâches risquées (contrat, doc canonique, sécurité, DB).
 - Agent guidance : `.ai/agent/*` est optionnel, jamais Pack A.
 - Guardrails projet : charger `.ai/guardrails.md` seulement pour cadrage produit, non-goals ou glossaire métier.
-- Knowledge hub : utiliser `bash .ai/scripts/aic.sh knowledge <publish|search|link|import|freshness>` seulement si l'intent porte sur publication, recherche, lien ou import de connaissance durable. Une fiche qui applique ou veut changer une règle métier suit `.ai/workflows/business-knowledge.md`.
+- Knowledge hub : utiliser `bash .ai/scripts/aic.sh knowledge <publish|search|link|import|freshness>` seulement si l'intent porte sur publication, recherche, lien ou import de connaissance durable ; `knowledge copies` et `check-links --copies` retrouvent les copies d'une règle (`.ai/workflows/business-knowledge.md`). Une fiche qui applique ou veut changer une règle métier suit `.ai/workflows/business-knowledge.md`.
 - Legacy/local rules : charger seulement le pointeur ou fichier local qui matche les paths touchés.
 - Catalogues, références, worklogs, changelogs, skills, indexes générés, caches et diffs complets : recherche ciblée uniquement.
 

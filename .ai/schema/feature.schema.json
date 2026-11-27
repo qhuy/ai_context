@@ -106,6 +106,10 @@
         "knowledge_proposes": {
           "description": "Facultatif. Règles métier que la fiche propose de changer, mêmes formes que knowledge_applies ; à la livraison, la référence est mise à jour et le lien passe en knowledge_applies.",
           "type": ["string", "array", "null"]
+        },
+        "knowledge_not_copy": {
+          "description": "Facultatif. Exception « pas une copie » : références (mêmes formes que knowledge_applies) dont la fiche, repérée par knowledge copies, déclare ne pas être une copie ; elle sort de l'inventaire et du contrôle des copies restantes de ces références. Pas une règle appliquée.",
+          "type": ["string", "array", "null"]
         }
       }
     },

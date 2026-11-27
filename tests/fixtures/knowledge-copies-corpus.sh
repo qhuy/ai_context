@@ -121,6 +121,49 @@
 # (« Œuvre éligible », « Ÿ à ÿ », « jusqu'à 48 h ») est lue sans erreur ;
 # crm/emoji (« 🔥 délai »), crm/euro (« 500 € ») et crm/apostrophe-typo
 # (« jusqu’à 48 h ») sont refusées.
+#
+# Lot 3, contrôle des copies restantes (figé le 2026-11-27 avant le code).
+# Exception « pas une copie » : crm/export-declare porte le terme
+# NB_MOD_BENEF et external_refs.knowledge_not_copy vers
+# feature://crm/conditions-beneficiaire : `copies` la rend exclue `not_copy`
+# (texte : « déclarée pas une copie »), `--check` la refuse (code 1), elle
+# n'est jamais signalée comme copie restante.
+# `check-links --copies` (référence signée du dépôt courant, des voisins
+# indiqués et du hub) ajoute un problème `unlinked_copy` par candidate :
+#   conditions-beneficiaire : vente-guichet, espace-client, revente,
+#   export-entrepot, terme-coupe, seuils-proches (jamais export-declare,
+#   changer-beneficiaire, ancien-guichet) ;
+#   voisin/crm/regle-voisine : remboursement-guichet ;
+#   knowledge://crm/relance-eligibilite : relance-panier, relance-billets ;
+#   aucune ligne pour les règles du hub refusées (relance-copie,
+#   glossaire-relance) ; une ligne `copies_unavailable` pour crm/emoji
+#   (signatures refusées).
+# Sans `--copies`, la sortie de `check-links` est inchangée. Codes : `--gate
+# --copies` rend 0 malgré les copies ; avec knowledge.copies_strict: true, 1 ;
+# `--strict --copies` rend 1. AIC_COPY_ALL=1 dans l'environnement ne change
+# pas la sortie de `copies --json`.
+# Après campagne (fidèles reprises, export-entrepot déclarée pas une copie),
+# il ne reste pour conditions-beneficiaire que revente et seuils-proches,
+# les deux divergences en attente.
+#
+# Voisin illisible (ajout du 2026-11-27, constat bloquant du passage 1 de
+# relecture du lot 3, choix de l'utilisateur) : un voisin indiqué mais absent
+# ne produit aucune ligne de copie, en texte comme en JSON, et ne change aucun
+# code. Projet sans aucun copy_terms avec ce voisin : `check-links --copies`
+# rend la même sortie et le même code que sans l'option, en mode par défaut,
+# --gate, --gate avec knowledge.copies_strict: true et --strict ; quand une
+# fiche cite ce voisin, le problème neighbor_unavailable reste, seul. Sur ce
+# corpus, ajouter un voisin absent ne change pas `check-links --copies`.
+#
+# Voisins en double (ajout du 2026-11-27, constat 2 du même passage) : deux
+# noms vers le même voisin et un nom vers le dépôt courant donnent la même
+# sortie que le seul nom d'origine : chaque référence et chaque candidate une
+# seule fois, sous le premier nom du fichier.
+#
+# Index partagé (ajout du 2026-11-27, constat 3 du même passage) : pour chaque
+# référence signée, les candidates et passages de `check-links --copies` sont
+# exactement ceux de `copies <référence>`, et chaque copies_unavailable porte
+# le message d'erreur de cette commande.
 
 BKC_RULE="le bénéficiaire modifiable jusqu'à 48 h avant la séance, dans la limite de 2 changements par billet (NB_MOD_BENEF)."
 BKC_SIGS=$'copy_terms:\n  - bénéficiaire modifiable\n  - NB_MOD_BENEF\ncopy_values:\n  - 48 h\n  - 2 changements'
@@ -139,6 +182,9 @@ build_copies_corpus() {
     "Règle : le bénéficiaire modifiable jusqu'à 24 h avant la séance, dans la limite de 2 changements (NB_MOD_BENEF)."
   _bk_feature "$root" crm export-entrepot active "Export vers l'entrepôt" "" "$none" \
     "Exporte la colonne NB_MOD_BENEF vers l'entrepôt de données."
+  _bk_feature "$root" crm export-declare active "Export déclaré" "" \
+    $'external_refs:\n  knowledge_not_copy: [feature://crm/conditions-beneficiaire]' \
+    "Exporte aussi la colonne NB_MOD_BENEF, sans en appliquer la règle."
   _bk_feature "$root" front changer-beneficiaire active "Changer de bénéficiaire" "" \
     'external_refs:
   knowledge_applies: [feature://crm/conditions-beneficiaire]' \

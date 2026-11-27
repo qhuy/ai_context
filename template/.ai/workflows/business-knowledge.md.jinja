@@ -195,8 +195,9 @@ autre-depot=../autre-depot
   variable `AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`) prime sur le
   fichier, en intégration continue par exemple. Toute autre forme ou un nom en
   double arrête `check-links` et `impacts` en erreur.
-- La configuration partagée ne garde que `knowledge.links_strict` ; une clé
-  `neighbor_repos` qui y resterait est refusée.
+- La configuration partagée ne garde que `knowledge.links_strict` et
+  `knowledge.copies_strict` ; une clé `neighbor_repos` qui y resterait est
+  refusée.
 - Un dépôt indiqué et présent est lu en lecture seule : `check-links` y
   vérifie la fiche citée (absente, retirée, brouillon appliqué, type) et
   `impacts` liste aussi les livrables de ce dépôt qui citent la même fiche,
@@ -335,12 +336,47 @@ son delta avant tout commit.
    code du contrôle.
 6. **Divergence** : la fiche reste intacte ; l'inscrire aux tableaux
    « Divergences » et « Questions métier ». L'agent ne tranche jamais.
-7. **Faux positif** : la fiche reste intacte ; le classement suffit.
+7. **Faux positif** : la fiche reste intacte ; le classement suffit. Pour
+   qu'il ne soit plus signalé, un humain, ou l'agent avec son accord, déclare
+   sur la fiche `external_refs.knowledge_not_copy: [<référence>]` (« Copies
+   restantes »).
 8. **Dépôt voisin** : une référence d'un dépôt voisin se lit sans y écrire ;
    seules les fiches du dépôt courant sont reprises.
 9. **Clore** : relancer `copies`. Les fiches reprises n'y figurent plus, ou
    sont exclues `linked` si un terme subsiste hors de la plage ; restent les
-   divergences en attente et les faux positifs.
+   divergences en attente et les faux positifs. `check-links --copies` ne
+   signale plus que ces divergences et les faux positifs non déclarés.
+
+## Copies restantes
+
+Une copie sans lien reste visible tant qu'elle n'est pas traitée :
+`aic.sh knowledge check-links --copies` ajoute aux problèmes de liens une
+ligne `unlinked_copy` par candidate de l'inventaire de chaque référence
+signée (`copy_terms`) du dépôt courant, des dépôts voisins indiqués sur le
+poste et du hub, avec ses passages (`l.<début>-<fin>`).
+
+- Trois issues pour une copie signalée : la reprendre (campagne), la lier
+  (`knowledge_applies` ou `knowledge_proposes`), ou déclarer qu'elle n'en est
+  pas une.
+- Exception « pas une copie » : `external_refs.knowledge_not_copy`, même forme
+  que `knowledge_applies`, posée sur la fiche repérée à tort. La fiche sort de
+  l'inventaire de cette référence (motif `not_copy`) et du contrôle ;
+  `--check` la refuse. Ce n'est pas une règle appliquée : ni le plan, ni le
+  statut, ni la recherche ne la citent. L'exception vaut pour toute la fiche :
+  la déclarer seulement quand aucun passage n'est une copie.
+- Une référence dont l'inventaire échoue (signatures refusées) donne une ligne
+  `copies_unavailable` avec le motif : la corriger, sinon ses copies ne sont
+  pas contrôlées.
+- Les références d'un dépôt voisin non indiqué sur le poste, ou indiqué mais
+  illisible, ne sont pas lues : aucune ligne de copie, rien ne bloque, et leurs
+  copies ne sont pas contrôlées. Un voisin illisible reste signalé
+  `neighbor_unavailable` dès qu'une fiche le cite. Un dépôt indiqué sous
+  plusieurs noms n'est lu qu'une fois, sous le premier.
+- Sans `--copies`, la sortie de `check-links` est inchangée. En gate
+  (`--gate --copies`), les copies restent informatives sauf si
+  `knowledge.copies_strict: true` ; `knowledge.links_strict` ne règle que les
+  liens. `--strict --copies` rend 1 dès qu'un problème, lien ou copie,
+  subsiste.
 
 ## Retrouver
 
@@ -350,6 +386,7 @@ son delta avant tout commit.
 | Que livre cette évolution ? | `features-search.sh -- <termes>` (inchangé) |
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |
+| Copies restantes sans lien ? | `aic.sh knowledge check-links --copies` |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
 | Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` (code 0 seulement ; voir « Campagne de reprise d'une famille ») |
 

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Copies des règles métier** (`workflow/knowledge-rule-copy-campaign`). Une référence (fiche `reference`/`contract`
+  ou règle du hub) peut déclarer ses signatures : `copy_terms` pour repérer ses copies, `copy_values` pour juger leur
+  fidélité. `aic.sh knowledge copies <référence>` liste, passage par passage, les fiches du dépôt courant qui la
+  recopient sans lien (lecture seule) ; la référence peut venir du dépôt courant, d'un dépôt voisin indiqué ou du hub.
+- **Contrôle de fidélité** : `knowledge copies <référence> --check <fiche>:<début>-<fin>` rend 0 (fidèle), 2
+  (divergente) ou 1 (erreur). Les valeurs sont cherchées délimitées ; au moindre doute, la copie est divergente.
+  Le guide `.ai/workflows/business-knowledge.md` décrit la campagne de reprise d'une famille : un agent ne remplace
+  une copie par un renvoi et un lien qu'après un code 0, et ne tranche jamais une divergence.
+- **Copies restantes** : `knowledge check-links --copies` signale chaque copie probable encore sans lien dans le dépôt
+  courant ; un dépôt voisin illisible est ignoré par cette recherche. Une fiche
+  repérée à tort se déclare dans `external_refs.knowledge_not_copy`. La gate lance `check-links --gate --copies` :
+  informatif, bloquant seulement avec `knowledge.copies_strict: true`.
+
+### Migration
+
+- Aucune action requise : sans signature déclarée, les sorties restent identiques. Reprise facultative, famille par
+  famille : voir `MIGRATION.md`.
+
 ## [1.22.0] — 2026-11-27
 
 > **MINOR.** Dans l'option de chantier autonome d'`aic-dev`, un lot est désormais livré selon la gravité des constats
