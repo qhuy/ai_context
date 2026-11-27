@@ -52,6 +52,7 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - La gravité est celle que Codex attribue : la question de complétude lui demande de classer chaque manque en majeur ou mineur, et l'agent ne reclasse jamais un constat.
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques, de plus en plus à la marge. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
+- Le 27/11/2026, après la ronde 31 (1 ou 2 constats majeurs ouverts à chaque ronde depuis la ronde 26, tous dans les chemins d'échec de la suite de conformité), le mainteneur a décidé de livrer le lot 04 sur la ronde 32, quel que soit son résultat, en écart à la règle d'arrêt ci-dessus. Les constats majeurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion`, comme « à corriger avant fusion », et leur correction est inscrite en suite dans la fiche ; la preuve exportée est la revue Codex réelle de la ronde 32, sans réécriture de son verdict. Cet écart ne vaut que pour le lot 04.
 
 ## Rondes
 
