@@ -50,9 +50,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Chantier liens v1.21 : lots 1, 2 et 3 publiés dans la v1.21.0 (2026-11-27) ; plan de validation rédigé."
+  step: "Chantier liens v1.21 : lots 1, 2 et 3 publiés dans la v1.21.0 (2026-11-27) ; niveau 2 du plan joué le 2026-11-28 : V1 à V5 verts, V6 partiel, V7 en échec."
   blockers: []
-  resume_hint: "Corriger les trois défauts reportés en 1.21.1 (plan-de-validation.md, section 0), dérouler le plan sur un projet consommateur réel, puis clôture (feature-done)."
+  resume_hint: "Décider la correction de V6 (règle absente de features-for-path quand la fiche liée n'est pas première, script hors workflow) et de V7 (serveur de base documentaire, autre dépôt) ; corriger les défauts reportés en 1.21.1 (plan, section 0) ; niveau 3 ; puis clôture (feature-done)."
   updated: 2026-11-28
 ---
 
@@ -421,3 +421,4 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-27 : neuvième relecture Codex (verdict formel `blocked`, aucun faux vert en mode strict, vérifié par sondes) : publication en v1.21.0 selon la règle d'arrêt de l'utilisateur ; reportés en 1.21.1 : détection de la clé `neighbor_repos` restante, morceaux ignorés par `AI_CONTEXT_NEIGHBOR_REPOS`, deux fiches et une phrase de MIGRATION encore incomplètes.
 - 2026-11-28 : plan de test, de vérification et de validation ajouté en annexe (`knowledge-business-rule-links/plan-de-validation.md`) pour combler le « non validé » (projets consommateurs, corpus réel) ; bloc `progress` remis à jour (v1.21.0 publiée).
 - 2026-11-28 : après la relecture Codex du plan (`go avec réserves`, preuve `knowledge-rule-copy-campaign/review/2026-11-28-plans-validation.md`) : les trois défauts reportés en 1.21.1 entrent dans le plan (section 0) et conditionnent la clôture ; la vérification du serveur de base documentaire reçoit une requête précise et un critère d'échec.
+- 2026-11-28 : niveau 2 du plan de validation joué sur des copies jetables de bobv2 et bob-cadrage : V1 à V5 verts, V6 partiel (`features-for-path.sh --with-docs` perd la ligne « règle appliquée » quand la fiche liée n'est pas première du classement), V7 en échec (`read_feature` du serveur de base documentaire ne rend pas `external_refs`). `knowledge search` s'arrêtait en code 126 sur bobv2 (index des fiches de 1,4 Mo passé en argument de `jq`) : corrigé avec la fiche `workflow/knowledge-rule-copy-campaign`.

@@ -17,6 +17,14 @@
   repérée à tort se déclare dans `external_refs.knowledge_not_copy`. La gate lance `check-links --gate --copies` :
   informatif, bloquant seulement avec `knowledge.copies_strict: true`.
 
+### Corrigé
+
+- **Gros projets** : `knowledge search`, `knowledge impacts` d'une règle du hub et `knowledge check-links --copies`
+  s'arrêtaient en code 126 (« Argument list too long ») quand l'index des fiches dépassait le plafond d'arguments
+  d'une commande (constaté sur un projet de 477 fiches, index de 1,4 Mo). Les volumes passent désormais par un flux.
+- **Copies restantes plus rapides** : seules les fiches qui portent un morceau de terme sont lues passage par
+  passage ; sorties inchangées. Mesure sur 477 fiches : 40 références en 17,8 s au lieu de 35 s.
+
 ### Migration
 
 - Aucune action requise : sans signature déclarée, les sorties restent identiques. Reprise facultative, famille par

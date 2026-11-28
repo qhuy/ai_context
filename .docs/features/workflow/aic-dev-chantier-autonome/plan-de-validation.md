@@ -41,16 +41,16 @@ lot 8, cette variable a fait appeler le vrai Codex.
 
 | # | Action | Résultat attendu | Statut |
 |---|---|---|---|
-| V1 | `bash .ai/scripts/aic.sh dev`, option éteinte puis allumée. | L'état affiché suit la variable. | À faire |
-| V2 | `aic.sh dev plan` avec un plan dont la colonne « Revues » demande `adverse` et une revue de complétude. | Le fichier de lot porte `required_reviews` avec les deux types. | À faire |
-| V3 | `aic.sh dev round` avec un « go avec réserves » qui garde un constat majeur. | Sortie `continue` : la ronde suivante est exigée. | À faire |
-| V4 | Ronde suivante avec seulement des constats mineurs, listés sous `## À vérifier avant fusion`. | Sortie `deliver`. | À faire |
-| V5 | Relancer `dev round` avec la même empreinte, puis avec l'ancien `--open=3`. | Les deux sont refusés (code 2), fichier de lot intact. | À faire |
-| V6 | `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>`, d'abord avec la preuve de la ronde livrée, puis avec une preuve exportée sur un autre delta. | Code 0 (`LOT: livraison ok`), puis code 4 avec les trois empreintes nommées (ronde, preuve, delta indexé) ; fichier de lot intact. | À faire |
-| V7a | Deux rondes de suite sans baisse des constats bloquants et majeurs (`aic.sh dev round`). | Première ligne `ROUND: not-converged`, avec l'instruction de déposer une preuve « non abouti ». `dev round` n'ouvre aucune PR lui-même. | À faire |
-| V7b | Déposer la preuve avec `verdict: non abouti` et `VERDICT: non abouti`, puis `bash .ai/scripts/check-review-evidence.sh --staged`, sans puis avec `AIC_PR_DRAFT=1`, option allumée. | Sans la variable : refus `reason=pr-non-brouillon`. Avec la variable : preuve acceptée. | À faire |
-| V7c | Ouvrir la PR par la commande `delivery.pr_create_cmd` du dépôt d'essai (le faux script de `tests/unit/test-dev-batch.sh`, qui journalise ses variables), sous bash : `AIC_PR_DRAFT=1 AIC_PR_BRANCH=<branche du lot> AIC_PR_BASE=<base> AIC_PR_TITLE="[non abouti] <titre>" AIC_PR_BODY_FILE=<description> bash -c "<pr_create_cmd>"` (procédure `.ai/workflows/dev.md`, étape 7). | Le journal porte `draft=1`, la branche et la base données, un titre qui commence par « [non abouti] » et `body=oui`. | À faire |
-| V8 | Toute la suite du dépôt d'essai, option éteinte. | Verte, sans modification des tests. | À faire |
+| V1 | `bash .ai/scripts/aic.sh dev`, option éteinte puis allumée. | L'état affiché suit la variable. | Vert le 2026-11-28 : « éteinte (variable absente, défaut) », puis « allumée (variable AI_CONTEXT_DEV_UNATTENDED=1) ». |
+| V2 | `aic.sh dev plan` avec un plan dont la colonne « Revues » demande `adverse` et une revue de complétude. | Le fichier de lot porte `required_reviews` avec les deux types. | Vert le 2026-11-28 : `plan` code 0, `required_reviews` porte `adverse` et `completude`. |
+| V3 | `aic.sh dev round` avec un « go avec réserves » qui garde un constat majeur. | Sortie `continue` : la ronde suivante est exigée. | Vert le 2026-11-28 : `ROUND: continue rounds=0 next=1`. |
+| V4 | Ronde suivante avec seulement des constats mineurs, listés sous `## À vérifier avant fusion`. | Sortie `deliver`. | Vert le 2026-11-28 : `ROUND: deliver rounds=1`. |
+| V5 | Relancer `dev round` avec la même empreinte, puis avec l'ancien `--open=3`. | Les deux sont refusés (code 2), fichier de lot intact. | Vert le 2026-11-28 : code 2 et fichier intact dans les deux cas. |
+| V6 | `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>`, d'abord avec la preuve de la ronde livrée, puis avec une preuve exportée sur un autre delta. | Code 0 (`LOT: livraison ok`), puis code 4 avec les trois empreintes nommées (ronde, preuve, delta indexé) ; fichier de lot intact. | Vert le 2026-11-28 : code 0 `LOT: livraison ok`, puis code 4 avec les trois empreintes nommées ; fichier intact. |
+| V7a | Deux rondes de suite sans baisse des constats bloquants et majeurs (`aic.sh dev round`). | Première ligne `ROUND: not-converged`, avec l'instruction de déposer une preuve « non abouti ». `dev round` n'ouvre aucune PR lui-même. | Vert le 2026-11-28 : `ROUND: not-converged rounds=2`, instruction « non abouti », journal du faux script inchangé. |
+| V7b | Indexer le delta exact du lot (la preuve « non abouti » comprise, avec `verdict: non abouti` et `VERDICT: non abouti`), puis, option allumée, `bash .ai/scripts/check-review-evidence.sh <fiche du lot> --staged --require-delta`, sans puis avec `AIC_PR_DRAFT=1`. Contre-épreuves : le même appel sur un index vide, puis avec seulement une preuve rangée dans le dossier d'une autre fiche. | Sans la variable : refus `reason=pr-non-brouillon`. Avec la variable : preuve acceptée, et la sortie nomme cette preuve et son verdict. Index vide : refus `reason=delta-vide-interdit`. Preuve d'une autre fiche : refus. Un `ok` sans nom de preuve n'est jamais un vert. | Vert le 2026-11-28 : refus `pr-non-brouillon`, puis `REVIEW_EVIDENCE: ok` qui nomme la preuve et `verdict=non abouti` ; index vide : `delta-vide-interdit` ; preuve d'une autre fiche : `missing reason=aucune-preuve`. |
+| V7c | Ouvrir la PR par la commande `delivery.pr_create_cmd` du dépôt d'essai (le faux script de `tests/unit/test-dev-batch.sh`, qui journalise ses variables), sous bash : `AIC_PR_DRAFT=1 AIC_PR_BRANCH=<branche du lot> AIC_PR_BASE=<base> AIC_PR_TITLE="[non abouti] <titre>" AIC_PR_BODY_FILE=<description> bash -c "<pr_create_cmd>"` (procédure `.ai/workflows/dev.md`, étape 7). | Le journal porte `draft=1`, la branche et la base données, un titre qui commence par « [non abouti] » et `body=oui`. | Vert le 2026-11-28 : `draft=1 branch=aic/recette-07 base=main title=[non abouti] Recette lot 07 body=oui`. |
+| V8 | Le dépôt rendu ne porte pas de suite de tests propre : l'équivalent est la suite complète du modèle, option éteinte (`bash tests/run-unit-tests.sh`). | Verte, sans modification des tests. | Vert le 2026-11-28 : `UNIT_TESTS: ok total=120 passed=120 failed=0`, option éteinte, aucun test modifié (macOS seulement). |
 
 ## 3. Validation humaine sur un vrai chantier
 
@@ -71,7 +71,12 @@ Critères d'acceptation, tous à cocher :
 ## Points ouverts à traiter avant ou pendant ce plan
 
 - `test-freshness-shared-policy.sh` a échoué une fois sous forte charge parallèle puis est passé seul
-  (worklog du lot 9) : Hypothèse d'un test instable, à vérifier en le rejouant plusieurs fois.
+  (worklog du lot 9). Rejoué cinq fois en parallèle le 2026-11-28 : cinq succès. L'instabilité n'est pas
+  reproduite ; le point reste à surveiller, sans action.
+
+Conditions de la vérification du 2026-11-28 : dépôt rendu par `copier copy --vcs-ref=v1.22.0`, dépôt distant nu
+local, faux script de PR, `AI_CONTEXT_DEBATE_COCKPIT` retirée en tête du script (elle revient à chaque nouveau
+shell par le profil : à retirer dans chaque commande), aucun service externe appelé.
 
 ## Décision
 
