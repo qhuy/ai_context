@@ -168,5 +168,6 @@
 
 - Étape 7 d'aic-dev, niveau `risky` (raisons : contrôles `check-features.sh` et son miroir, workflows de CI, code d'authentification du socle, et 32 autres) ; revue adverse croisée Codex, six rondes ; complétude Codex à chaque ronde.
 - Preuve : `.docs/features/core/starter-go-api/review/2026-11-28-bf8f016d.md` (revue de la ronde 6, chemins rendus relatifs).
+- Livraison : commit `0234c55e` (delta commité = delta revu `sha256:bf8f016d…`), branche `aic/core-socles-techniques-05` poussée, PR https://github.com/qhuy/ai_context/pull/38 vers `claude/exciting-mayer-rfk4er` ; `BASELINE: ok reason=suite-verte`.
 - À vérifier avant merge :
   - [ ] N1 (mineur, Codex ronde 6) : appliquer la limitation de débit et le journal `auth.login.failed` aux retours de connexion refusés pour un paramètre inconnu ou répété (le routeur les refuse aujourd'hui avant le gestionnaire de `/auth/callback`).
