@@ -2,11 +2,13 @@
 id: socles-techniques-05
 scope: core
 title: "Lot 3 du cahier — socle back Go"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/38
 depends_on:
   - socles-techniques-04
 feature: core/starter-go-api
-rounds: 0
+rounds: 5
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -97,9 +99,107 @@ Lot 05 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-go-api`, 
 - `core/starter-go-api#validation-40` : CTR-4 : exécution de la suite de conformité contre le back démarré par `make dev`.
 - `core/starter-go-api#validation-41` : `remove-example` : rendu neuf, `make remove-example`, puis `make check` sans variable ajoutée : la suite tourne en profil `core` et reste verte ; témoin : `CO
 
+## Fait
+
+- Un projet rendu avec `back_tech=go` et le code de départ reçoit un back Go complet dans `apps/api`, accepté par la suite de conformité du lot 04.
+- Les jetons OpenID Connect sont vérifiés avec un cache de clés partagé et borné ; l'accès est refusé par défaut et les rôles sont lus dans le jeton.
+- La session web passe par un cookie `HttpOnly` protégé contre la falsification de requête (CSRF) ; l'inactivité est comptée à chaque requête et une authentification récente (`max_age`) est demandée à chaque connexion.
+- L'arrêt est borné par `SHUTDOWN_GRACE`, la commande `migrate` ne touche que la base, et les paramètres de requête sont déclarés route par route.
+- Un repli conteneurisé permet `make check` sans Go sur le poste.
+- Le projet généré reçoit un référentiel de sécurité ASVS 4.0.3 de niveau 2 complet (259 exigences) et un inventaire des données, que `make remove-example` ajuste aussi.
+- En CI, le temps de démarrage est comparé à celui du back de la version de base, construit sur la même machine.
+- L'outil commun `check-features.sh` est corrigé (guillemets des chemins), avec son miroir du gabarit et un nouveau test.
+
+## Vérifié
+
+- Le test du lot est vert en mode réel (environ 20 minutes) : `make check` avec et sans Go, `make dev` avec une vraie connexion Keycloak, `max_age` éprouvé contre Keycloak, commande `migrate` du README exécutée telle quelle, ajout d'un domaine puis retrait de l'exemple sur le même rendu, et témoins rouges pour la couverture, une faille connue, un secret et un démarrage ralenti.
+- La suite de conformité du lot 04 est verte contre ce back.
+- La suite complète du dépôt passe et la non-régression contre le lot 04 rend `BASELINE: ok reason=suite-verte`.
+- La quality gate, la fraîcheur des fiches et le contrôle de la preuve de revue sont verts.
+- Le coordinateur a relu l'état de la PR 38 par l'API GitHub : ouverte, hors brouillon, base `claude/exciting-mayer-rfk4er`, tête 19965fa8.
+- Mesures sur le poste (arm64) : démarrage jusqu'à `/readyz` en 14,9 ms (médiane de neuf démarrages), image de 15,3 Mo, mémoire au repos de 6,6 à 7,3 Mo, `make check` en 82 à 96 s avec 88,4 à 88,7 % de couverture.
+
+## Non vérifié
+
+- La CI GitHub n'a pas tourné (facturation du compte en échec) : la comparaison du démarrage en CI n'a jamais tourné sur une vraie machine de CI.
+- Le comportement de Dependabot sur `/apps/*` sans manifeste n'est pas vérifié (hypothèse).
+
+## Décisions
+
+- La question : Quand arrêter les rondes, alors que `aic.sh dev round` répondait « livrer » dès la ronde 3 ?
+- Le choix retenu : Appliquer la règle d'arrêt du mainteneur : livrer seulement quand une même ronde rend une revue adverse sans constat bloquant ni majeur et une revue de complétude sans manque majeur, la gravité étant celle de Codex ; il a fallu six rondes.
+- Pourquoi : C'est la règle inscrite par le mainteneur dans ce fichier de lot ; elle prime sur la réponse du script.
+- L'option écartée : Livrer dès la ronde 3, avec des constats majeurs ouverts.
+- Si vous refusez : Aligner `aic.sh dev round` sur cette règle, ou retirer la révision de l'opérateur.
+- Où le voir : worklog de `core/starter-go-api`, entrées « Ronde 3 » à « Ronde 6 ».
+
+- La question : Faut-il fermer les sessions web à la suppression du compte (ASVS V8.3.2) ?
+- Le choix retenu : Non : la session en cours survit jusqu'à la déconnexion ou son échéance, et c'est écrit dans le référentiel et l'inventaire.
+- Pourquoi : Un cas de la suite de conformité du lot 04 (`AUT-6 csrf-required`) exige qu'après `DELETE /v1/me` la même session recrée le compte.
+- L'option écartée : Fermer toutes les sessions et révoquer leurs jetons dans `DELETE /v1/me`.
+- Si vous refusez : Changer d'abord ce cas de la suite (lot 04), puis fermer les sessions.
+- Où le voir : fiche `core/starter-go-api`, décision « La session web survit à la suppression du compte ».
+
+- La question : Faut-il refuser un jeton d'identité sans `auth_time` ?
+- Le choix retenu : Non : le back demande `max_age` et refuse un `auth_time` trop ancien ; sans `auth_time`, la fraîcheur de l'authentification repose sur le fournisseur.
+- Pourquoi : L'émetteur de test de la suite de conformité (lot 04) n'émet pas `auth_time`.
+- L'option écartée : Exiger `auth_time`, ce qui rendait la suite rouge.
+- Si vous refusez : Faire émettre `auth_time` par la suite (lot 04), puis l'exiger.
+- Où le voir : fiche, décision « Authentification récente exigée à chaque connexion ».
+
+- La question : Contre quelle référence comparer le temps de démarrage en CI (cahier § 6.5, plus 20 % au maximum) ?
+- Le choix retenu : Contre le back de la version de base, construit sur la même machine de CI, les deux démarrant tour à tour ; la référence chiffrée du fichier ne s'applique que sur le poste du lot.
+- Pourquoi : Un temps de démarrage ne se compare que sur une même machine.
+- L'option écartée : Une référence chiffrée par architecture, appliquée à la machine de CI.
+- Si vous refusez : Mesurer une référence sur la machine de CI et la sélectionner explicitement.
+- Où le voir : fiche, décision « Démarrage comparé à la version de base sur la même machine », et `app-ci.yml`, étape `perf-baseline`.
+
+- La question : La preuve exportée peut-elle garder les chemins absolus des liens de Codex ?
+- Le choix retenu : Non : la preuve est une copie de la revue de la ronde 6 avec les chemins rendus relatifs, contenu et verdict inchangés.
+- Pourquoi : Aucun chemin personnel ne doit figurer dans un fichier commité, preuves comprises.
+- L'option écartée : Commiter la sortie brute de Codex.
+- Si vous refusez : Exporter la sortie brute et accepter les chemins personnels.
+- Où le voir : `.docs/features/core/starter-go-api/review/2026-11-28-bf8f016d.md`.
+
+- La question : Faut-il corriger `check-features.sh`, outil commun du feature mesh, depuis ce lot ?
+- Le choix retenu : Oui (constat bloquant de Codex à la ronde 2) : seuls les guillemets qui entourent une valeur YAML sont retirés, le miroir du gabarit est aligné et un test est ajouté.
+- Pourquoi : Sans cette correction, aucune capacité du socle Go n'était déclarable, à cause des apostrophes du nom de dossier de la techno.
+- L'option écartée : Garder les capacités du socle hors du contrôle du mesh.
+- Si vous refusez : Retirer la correction et accepter que ces capacités ne soient pas contrôlées.
+- Où le voir : historique de la fiche `core/feature-mesh` et `tests/unit/test-check-features-quoted-paths.sh`.
+
+## À vérifier avant fusion
+
+- Constat mineur de Codex (ronde 6) : sur `/auth/callback`, un paramètre inconnu ou répété est refusé avant la limitation de débit et avant le journal `auth.login.failed` ; ces refus ne consomment pas le quota et ne sont pas journalisés comme échecs de connexion (aucun échange avec le fournisseur ni session). Voir la PR https://github.com/qhuy/ai_context/pull/38.
+- Fiches co-propriétaires à confirmer pour `copier.yml` : `core/tech-flutter-preset`, `core/tech-python-preset`, `core/tech-stack-presets`, `core/template-engine`, `core/vcs-provider-abstraction`, `workflow/aic-release`.
+- Fiche co-propriétaire à confirmer pour `template/.ai/rules/tech-go.md.jinja` : `core/tech-stack-presets`.
+
+## Après la fusion
+
+- Au premier passage de la CI sur une vraie machine, vérifier l'étape `perf-baseline` (comparaison du démarrage avec la version de base).
+- Vérifier sur GitHub le comportement de Dependabot sur `/apps/*`.
+
+## Signalements
+
+- Le royaume Keycloak de développement (lot 04) n'active pas `bruteForceProtected` ; la limite d'échecs par compte (ASVS V2.2.1) est attribuée au fournisseur et au projet dans le référentiel.
+- La suite de conformité (lot 04) n'émet pas `auth_time`, exige qu'une session survive à `DELETE /v1/me`, et n'a aucun cas qui envoie un paramètre de requête inconnu ou répété à une route de liste.
+- `test-starter-api-contract.sh` a échoué une fois parce que le port 5432 était déjà pris sur le poste ; il choisit maintenant un port libre (tracé dans le worklog de `core/starter-api-contract`).
+- L'index `.docs/features/workflow/index.md` était déjà périmé sur la base ; il n'a pas été touché.
+- Les deux constats majeurs ouverts du lot 04 n'ont pas gêné ce back : la suite est verte contre lui.
+- Des conteneurs Docker du lot sont restés actifs, leur arrêt ayant été refusé par le contrôle des actions : `aic-lot05-pg`, `aic-lot05-meas2-postgres-1`, `out-1389207263-postgres-1`, `proj-905470453-postgres-1` et trois conteneurs de l'image `aic-lot05-api:amd64`. Ils sont à arrêter à la main.
+
 ## Révision de l'opérateur
 
 - Le 27/11/2026, le mainteneur a fixé une règle d'arrêt de la boucle Codex, en écart au § 11 du cahier (« Codex n'a plus rien à ajouter ») : le lot est livré dès qu'une même ronde, sur le même delta, rend une revue adverse sans constat bloquant ni majeur ouvert et une revue de complétude sans manque majeur.
 - La gravité est celle que Codex attribue : la question de complétude lui demande de classer chaque manque en majeur ou mineur, et l'agent ne reclasse jamais un constat.
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques, de plus en plus à la marge. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
+
+## Rondes
+
+- revue 0 : 11 défaut(s) ouvert(s), verdict blocked
+- revue 1 : 6 défaut(s) ouvert(s), verdict blocked
+- revue 2 : 6 défaut(s) ouvert(s), verdict go avec réserves
+- revue 3 : 4 défaut(s) ouvert(s), verdict go avec réserves
+- revue 4 : 2 défaut(s) ouvert(s), verdict go avec réserves
+- revue 5 : 1 défaut(s) ouvert(s), verdict go avec réserves
