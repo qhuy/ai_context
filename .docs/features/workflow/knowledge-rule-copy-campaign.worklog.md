@@ -242,3 +242,20 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-3.md`, int
 ### Lot 3 : « Prêt à livrer » (2026-11-27)
 
 - `check-review-evidence` : `ok` (passage 3). `check-baseline-regression` après le passage 3 : `BASELINE: ok reason=suite-verte`, base `a93f7db1` = origin/main. `check-feature-freshness --staged --strict` et `check-commit-features` sur une copie de l'index : voir la proposition de commit. Commit soumis à l'accord de l'utilisateur ; index réel vide.
+
+## 2026-11-28 — DONE
+
+### Evidence
+- Build : aucun binaire ; `bash .ai/scripts/check-dogfood-drift.sh` ✅ (runtime aligné avec le rendu Copier), `bash .ai/scripts/check-features.sh` ✅
+- Tests : 13 tests du périmètre (`tests/unit/test-knowledge-copy-control.sh`, `test-knowledge-rule-copies.sh`, `test-knowledge-copy-campaign.sh`, `test-knowledge-business-links.sh`, `test-knowledge-neighbor-repos.sh`, `test-knowledge-source-contract.sh`, `test-knowledge-workflow.sh`, `test-business-knowledge-pointers.sh`, `test-schema-driven-required.sh`, `test-template-jinja-raw-braces.sh`, `test-surface-manifest.sh`, `test-check-skills-parity.sh`, `test-check-shims-project-owned-skills.sh`) ✅ (13 passed), relancés sur main après fusion
+- Revue du delta : `knowledge-rule-copy-campaign/review/2026-11-28-cloture.md` (codex, go) ; lots relus : lot 2 passage 4 et lot 3 passage 3 (codex, go avec réserves)
+- Non-régression : ok (`check-baseline-regression.sh --reuse`, suite verte)
+
+### Résumé livré
+- Lot 1 : signatures `copy_terms`/`copy_values` sur une référence et inventaire `knowledge copies` (PR qhuy/ai_context#35).
+- Lot 2 : contrôle de fidélité `copies --check` (codes 0, 2, 1), valeurs délimitées, campagne de reprise d'une famille dans le guide (PR #35).
+- Lot 3 : copies restantes `check-links --copies`, ligne de gate `--gate --copies` (bloquante avec `knowledge.copies_strict`), exception `external_refs.knowledge_not_copy` (PR qhuy/ai_context#37).
+- Suites hors fiche : mesure en lecture seule du contrôle des copies restantes sur un projet réel ; publication dans la prochaine version.
+
+### Commit suggéré
+docs(workflow): clore la fiche knowledge-rule-copy-campaign
