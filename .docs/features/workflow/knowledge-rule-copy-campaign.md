@@ -8,7 +8,7 @@ keywords:
   - fiche qui recopie une règle sans lien
   - migrer les fiches vers les liens de règles
   - campagne de reprise par famille de règles
-status: draft
+status: active
 type: feature
 description: "Inventorie les copies d'une règle métier par des signatures déclarées sur sa référence, reprend seules les copies fidèles (renvoi et lien), remonte les divergences en questions métier groupées et signale les copies restantes sans lien."
 depends_on:
@@ -22,6 +22,7 @@ touches:
   - tests/unit/test-knowledge-copy-campaign.sh
   - tests/unit/test-knowledge-copy-control.sh
   - tests/fixtures/knowledge-copies-corpus.sh
+  - .docs/features/workflow/knowledge-rule-copy-campaign/plan-de-validation.md
 touches_shared:
   - .ai/scripts/knowledge.sh
   - template/.ai/scripts/knowledge.sh.jinja
@@ -50,10 +51,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lot 3 (contrôle des copies restantes) implémenté et relu ; livraison soumise à l'accord de l'utilisateur"
+  step: "lots 1 à 3 fusionnés dans main (PR 35 et 37), pas encore publiés dans une version ; plan de validation rédigé"
   blockers: []
-  resume_hint: "Lot 3 : livraison après accord ; ensuite clôture de la fiche (feature-done) et mesure bobv2 en lecture seule du contrôle des copies restantes."
-  updated: "2026-11-27"
+  resume_hint: "Dérouler le plan de validation (annexe plan-de-validation.md) : mesure bobv2 en lecture seule du contrôle des copies restantes, campagne réelle sur une famille, puis publication et clôture (feature-done)."
+  updated: "2026-11-28"
 ---
 
 # Campagne de reprise des règles métier recopiées dans les fiches
@@ -256,3 +257,4 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-11-27 : lot 3 (contrôle des copies restantes) implémenté hors commit : exception `external_refs.knowledge_not_copy` (décision utilisateur), `check-links --copies` et ligne de gate `--gate --copies` (bloquante seulement avec `knowledge.copies_strict: true`), `AIC_COPY_ALL` neutralisé dans l'inventaire, aide `aic.sh`, index, README, MIGRATION et CHANGELOG.
 - 2026-11-27 : lot 3, après le passage 1 de relecture adverse (bloquant) : sur décision de l'utilisateur, un dépôt voisin illisible est ignoré par `check-links --copies` ; un seul nom par checkout voisin ; index partagés entre références ; portée précisée au CHANGELOG.
 - 2026-11-27 : lot 3, passage 2 de relecture adverse `go avec réserves` sans défaut ; avant livraison, traces ajoutées chez les propriétaires des fichiers partagés (HANDOFF workflow → core et quality, accord utilisateur) et exemples à chevrons des Contrats remis sur une ligne ; passage 3 accordé pour relire ce contenu.
+- 2026-11-28 : fiche passée de `draft` à `active` (lots 1 à 3 fusionnés dans main, PR 35 et 37, non publiés dans une version) ; plan de test, de vérification et de validation ajouté en annexe (`knowledge-rule-copy-campaign/plan-de-validation.md`).

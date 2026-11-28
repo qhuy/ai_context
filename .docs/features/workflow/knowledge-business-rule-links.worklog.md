@@ -284,3 +284,9 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 ## 2026-11-27 — surface traversée par `workflow/knowledge-rule-copy-campaign` (lot 3)
 
 - `tests/unit/test-knowledge-neighbor-repos.sh` : la forme de `external_refs.knowledge_not_copy` est contrôlée par `check-features` comme `knowledge_applies` et `knowledge_proposes` (cas mal formé ajouté). Guide `.ai/workflows/business-knowledge.md` (et miroir) : section « Copies restantes », ligne « Copies restantes sans lien ? » du tableau « Retrouver », configuration partagée `copies_strict`. Ligne de gate `check-links --gate --copies` (`.ai/workflows/quality-gate.md`, `.ai/quality/QUALITY_GATE.md`, miroirs). Cette fiche n'évolue pas.
+
+## 2026-11-28 — plan de test, de vérification et de validation
+
+- Annexe `knowledge-business-rule-links/plan-de-validation.md` : trois niveaux (tests automatisés, vérification sur un vrai projet en lecture seule, validation humaine), avec critères d'acceptation et décision de clôture.
+- Tests du niveau 1 rejoués le 2026-11-28 avec ceux des deux autres chantiers : `UNIT_TESTS: ok total=19 passed=19 failed=0` (macOS seulement ; Linux et Windows non vérifiés).
+- Relecture Codex du plan (`go avec réserves`) : constats 1 et 2 corrigés, défauts reportés en 1.21.1 ajoutés au plan (section 0) et au `resume_hint` ; V7 (serveur de base documentaire) reçoit une requête et un critère d'échec.

@@ -242,3 +242,11 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-3.md`, int
 ### Lot 3 : « Prêt à livrer » (2026-11-27)
 
 - `check-review-evidence` : `ok` (passage 3). `check-baseline-regression` après le passage 3 : `BASELINE: ok reason=suite-verte`, base `a93f7db1` = origin/main. `check-feature-freshness --staged --strict` et `check-commit-features` sur une copie de l'index : voir la proposition de commit. Commit soumis à l'accord de l'utilisateur ; index réel vide.
+
+## 2026-11-28 — plan de test, de vérification et de validation
+
+- Annexe `knowledge-rule-copy-campaign/plan-de-validation.md` : trois niveaux (tests automatisés, vérification sur un vrai projet en lecture seule, validation humaine), avec critères d'acceptation et décision de clôture.
+- Tests du niveau 1 rejoués le 2026-11-28 avec ceux des deux autres chantiers : `UNIT_TESTS: ok total=19 passed=19 failed=0` (macOS seulement ; Linux et Windows non vérifiés).
+- Fiche passée de `draft` à `active` à la demande de l'utilisateur (lots 1 à 3 fusionnés, PR 35 et 37, non publiés).
+- Relecture Codex du plan (`go avec réserves`, 5 constats majeurs, preuve `review/2026-11-28-plans-validation.md`) : constat 3 corrigé, le scénario V6 compare `check-links` avec et sans `--copies` au lieu d'appeler `knowledge copies` sans signature.
+- Seconde relecture Codex (`go avec réserves`, preuve `review/2026-11-28-plans-validation-passage-2.md`) : la vérification se fait sur des copies jetables (signatures jamais écrites dans les projets réels) ; V5 reçoit des seuils (5 s pour 1 référence, 30 s pour 40) ; espaces de fin de ligne retirés des deux preuves. Ces espaces viennent de `adverse-review.sh` (`base:` et `head:` vides) : défaut du générateur, hors de ce scope (`core/aic-review-adverse-ai`).
