@@ -36,6 +36,7 @@ touches:
   - .docs/features/workflow/aic-dev-chantier-autonome/inventaire-arrets-humains.md
   - .docs/features/workflow/aic-dev-chantier-autonome/rapprocher.py
   - .docs/features/workflow/aic-dev-chantier-autonome/recette-lot8.md
+  - .docs/features/workflow/aic-dev-chantier-autonome/plan-de-validation.md
   - tests/unit/test-dev-unattended.sh
   - tests/unit/test-dev-launch.sh
   - tests/unit/test-dev-batch.sh
@@ -385,7 +386,9 @@ le « go » de Huy du 2026-11-23 sur la proposition de fiche.
   chaîne n'ouvre qu'une PR en brouillon marquée « non abouti » et refuse une PR ordinaire.
 - Option éteinte, la preuve « non abouti » est refusée comme toute preuve non favorable.
 - Passage de relais vers `quality/review-evidence-gate` (décision 4 de cette fiche).
-- **Réalisé le 2026-11-24.** Décision de boucle par `aic.sh dev round` (`dev-batch.sh`), avec le
+- **Réalisé le 2026-11-24** (historique : depuis le lot 9, `--open=` est refusé et remplacé par une option
+  `--review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs>` par revue exigée ; voir « Lot 9 »). Décision de
+  boucle par `aic.sh dev round` (`dev-batch.sh`), avec le
   fichier de lot, `--verdict=` (go, go avec réserves, blocked) et `--open=` (défauts ouverts), ou
   `--blocked=` suivi de la raison ; appelée
   par le coordinateur après chaque revue, la revue initiale portant le numéro 0 : elle inscrit la revue
@@ -771,7 +774,8 @@ Par lot :
   précédente, de l'ancien `--open=`, d'une revue `adverse` absente ou répétée, d'un
   type exigé par `required_reviews` absent, d'un type non exigé présent, et de mineurs ouverts sans `## À vérifier avant fusion` ; livraison d'une ronde où ne restent que des notes, sans
   section exigée ; preuve exportée dont `delta:` diffère de l'empreinte de la ronde livrée : refusée par
-  `check-review-evidence.sh --require-delta` (contrôle existant, rejoué par le scénario) ; ligne de
+  `aic.sh dev check-lot <fichier-de-lot> --proof=<preuve>` (code 4, empreintes nommées, fichier intact) et par
+  `check-review-evidence.sh --require-delta` (contrôle existant, qui lie la preuve au delta courant) ; ligne de
   l'ancien format lue comme bloquants et majeurs ; `required_reviews` absente (vaut `[adverse]`), valide, vide,
   avec doublon, avec type invalide et sans `adverse`, dans `aic.sh dev plan` comme dans `aic.sh dev check-lot` ;
   persistance puis reprise d'une ronde à deux types de revue (sommes et détail relus à l'identique) ; option
@@ -906,3 +910,7 @@ de chantier »).
 - 2026-11-27 : lot 9 fusionné (PR #32, `c96b9b09`) ; fiche close de nouveau (`status: done`) sur l'accord de
   Huy (« Oui, clos-la »). Les deux points « À vérifier avant merge » de cette PR restent ouverts, à son
   arbitrage ; ils sont recopiés dans l'entrée finale du journal.
+- 2026-11-28 : plan de test, de vérification et de validation ajouté en annexe (`aic-dev-chantier-autonome/plan-de-validation.md`), sans changement de contrat ni de statut : vérification du lot 9 sur un dépôt rendu par Copier et validation par un vrai chantier conduit par des agents, jamais jouée de bout en bout jusqu'ici. Le mineur N1 et le test possiblement instable restent ouverts, à l'arbitrage de Huy.
+- 2026-11-28 : mineur N1 de la revue du lot 9 levé sur demande de Huy (« corrige/améliore/fiabilise si besoin ») : la section « Validation » cite `aic.sh dev check-lot --proof` (code 4) pour la preuve d'une autre empreinte, à côté de `check-review-evidence.sh --require-delta` ; le plan de validation sépare la sortie `not-converged` de `dev round`, le dépôt de la preuve et l'ouverture de la PR en brouillon (relecture Codex du plan).
+- 2026-11-28 : seconde relecture Codex du plan : le passage « Réalisé le 2026-11-24 » du lot 5 est marqué comme historique (`--open=` refusé depuis le lot 9) ; V7c du plan donne l'invocation complète de `delivery.pr_create_cmd`.
+- 2026-11-28 : niveau 2 du plan de validation joué sur un dépôt rendu par Copier depuis la v1.22.0 (dépôt distant local, faux script de PR, aucun service externe) : V1 à V7c verts, 27 contrôles ; V8 renvoie à la suite complète du modèle, le dépôt rendu n'ayant pas de suite propre. `test-freshness-shared-policy.sh` rejoué cinq fois en parallèle : cinq succès.

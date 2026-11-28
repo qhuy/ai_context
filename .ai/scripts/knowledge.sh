@@ -605,8 +605,9 @@ run_impacts() {
   result="$(jq -n \
     --arg uri "$uri" \
     --argjson entry "$entry" \
-    --argjson index "$index" \
-    --argjson features "$features" "$FEATURE_LINKS_JQ"'
+    --slurpfile index_s <(printf '%s\n' "$index") \
+    --slurpfile features_s <(printf '%s\n' "$features") \
+    '$index_s[0] as $index | $features_s[0] as $features | '"$FEATURE_LINKS_JQ"'
     # Une feature qui cite une copie locale de la règle est impactée elle aussi.
     ([$index.knowledge[] | select(.canonical_ref == $uri) | .uri]) as $copies
     | {
@@ -745,7 +746,8 @@ run_check_links() {
      | feature_uri_parts | select(.kind == "external") | .segments[0]] | unique | join(" ")' <<<"$features")"
   repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
   load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
-  issues="$(jq -n --argjson index "$index" --slurpfile repos "$repos_file" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+  issues="$(jq -n --slurpfile index_s <(printf '%s\n' "$index") --slurpfile repos "$repos_file" \
+    '$index_s[0] as $index | '"$FEATURE_LINKS_JQ$REPOS_JQ"'
     $repos[0] as $repos
     | $repos[0] as $self
     | ($index.knowledge | map({(.uri): .}) | add // {}) as $by_uri
@@ -781,7 +783,7 @@ run_check_links() {
   if [[ "$copies" -eq 1 ]]; then
     copy_issues="$(copies_remaining_json "$hub" "$index" "$features" | jq -s 'sort_by(.uri, (.feature // ""))')" \
       || die "contrôle des copies restantes impossible"
-    issues="$(jq -n --argjson a "$issues" --argjson b "$copy_issues" '$a + $b')"
+    issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$copy_issues"; } | jq -s '.[0] + .[1]')"
   fi
   copy_count="$(jq 'length' <<<"$copy_issues")"
   # En --strict, tout problème compte, external et neighbor_unavailable
@@ -859,7 +861,9 @@ run_search() {
   # trouvée par phrase l'est encore ; les accents sont repliés des deux côtés
   # (même repli que features-search.sh). Ordre : règles applicables, puis
   # phrase exacte, puis termes trouvés dans le titre, puis ordre de l'index.
-  results="$(jq -n --arg q "$query" --argjson index "$index" --argjson features "$features" "$FEATURE_LINKS_JQ"'
+  results="$(jq -n --arg q "$query" --slurpfile index_s <(printf '%s\n' "$index") \
+    --slurpfile features_s <(printf '%s\n' "$features") \
+    '$index_s[0] as $index | $features_s[0] as $features | '"$FEATURE_LINKS_JQ"'
     def fold:
       gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
       | gsub("[ôö]"; "o"; "i") | gsub("[ùûü]"; "u"; "i") | gsub("[ç]"; "c"; "i")
@@ -1603,13 +1607,22 @@ run_copies() {
     return
   fi
   jq -r '.[].path' "$tmpd/fiches.json" > "$tmpd/paths" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
+  # Préfiltre : un passage ne change du texte que les blancs et la casse ASCII,
+  # donc une fiche ne porte un terme que si son texte brut contient, à la casse
+  # ASCII près, le plus long morceau sans blanc de ce terme. Seules ces fiches
+  # sont lues passage par passage : la sortie est identique, et le coût par
+  # référence ne dépend plus de la taille du corpus quand les termes sont
+  # spécifiques. Une erreur de lecture (code 2 de grep) arrête comme avant.
+  printf '%s\n' "$terms" | LC_ALL=C awk 'NF { best = ""; for (i = 1; i <= NF; i++) if (length($i) > length(best)) best = $i; print tolower(best) }' > "$tmpd/chunks"
+  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | LC_ALL=C xargs -0 sh -c 'grep -l -i -F -f "$0" -- "$@"; [ $? -le 1 ]' "$tmpd/chunks" ) > "$tmpd/paths.hit" \
+    || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
   # Une passe sur le corps de toutes les fiches (frontmatter exclu), passage
   # par passage : lignes consécutives non vides, une ligne de tableau, d'élément
   # de liste ou de titre ouvrant un nouveau passage ; blancs ramenés à une
   # espace, si bien qu'un terme coupé par un retour à la ligne est trouvé. Une
   # ligne par passage qui porte un terme ou une valeur, avec ses lignes de
   # début et de fin et les rangs trouvés.
-  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths" | xargs -0 env \
+  ( cd "$project_root" && tr '\n' '\0' < "$tmpd/paths.hit" | xargs -0 env \
       AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" AIC_COPY_ALL=0 LC_ALL=C awk "$COPIES_PASSAGES_AWK" /dev/null ) > "$tmpd/hits.tsv" || { rm -rf "$tmpd"; die "lecture des fiches impossible"; }
 
   jq -n --argjson ref "$ref_json" --slurpfile fiches "$tmpd/fiches.json" \

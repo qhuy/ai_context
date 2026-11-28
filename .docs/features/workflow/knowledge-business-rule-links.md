@@ -21,6 +21,7 @@ touches:
   - .docs/pilots/0000-template-reprise.md
   - template/{{docs_root}}/pilots/0000-template-reprise.md.jinja
   - tests/fixtures/business-knowledge-corpus.sh
+  - .docs/features/workflow/knowledge-business-rule-links/plan-de-validation.md
 touches_shared:
   - .ai/scripts/knowledge.sh
   - template/.ai/scripts/knowledge.sh.jinja
@@ -49,10 +50,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Chantier liens v1.21 : lots 1, 2 et 3 implémentés et vérifiés ; release v1.21.0 en cours."
+  step: "Chantier liens v1.21 : lots 1, 2 et 3 publiés dans la v1.21.0 (2026-11-27) ; niveau 2 du plan joué le 2026-11-28 : V1 à V5 verts, V6 partiel, V7 en échec."
   blockers: []
-  resume_hint: "Relire les PR du chantier liens v1.21 puis fusionner et taguer v1.21.0 ; cadrage .docs/frames/2026-11-27-liens-regles-metier-v1-21.md."
-  updated: 2026-11-27
+  resume_hint: "Décider la correction de V6 (règle absente de features-for-path quand la fiche liée n'est pas première, script hors workflow) et de V7 (serveur de base documentaire, autre dépôt) ; corriger les défauts reportés en 1.21.1 (plan, section 0) ; niveau 3 ; puis clôture (feature-done)."
+  updated: 2026-11-28
 ---
 
 # Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
@@ -418,3 +419,6 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-27 : huitième ronde, décision de l'utilisateur après la septième relecture Codex (clé déclarée deux fois sous deux écritures lue comme `{}`, `--gate` passait) : en mode strict, tout lien vers un autre dépôt non vérifié bloque, avec ou sans liste de voisins (remplace la condition « liste non vide » de la septième ronde). Le lecteur n'est pas durci davantage. Hors mode strict, rien ne change.
 - 2026-11-27 : décision de l'utilisateur : les chemins des dépôts voisins dépendent du poste et sortent des fichiers versionnés. `knowledge.neighbor_repos` est retiré (jamais publié) au profit de `.ai/neighbors.local` et `AI_CONTEXT_NEIGHBOR_REPOS` ; les lecteurs YAML `_read_yaml_map` et `project_config_map`, sans autre appelant, sont supprimés avec le constat resté ouvert à la huitième relecture. Les entrées ci-dessus sur ce lecteur sont de l'historique.
 - 2026-11-27 : neuvième relecture Codex (verdict formel `blocked`, aucun faux vert en mode strict, vérifié par sondes) : publication en v1.21.0 selon la règle d'arrêt de l'utilisateur ; reportés en 1.21.1 : détection de la clé `neighbor_repos` restante, morceaux ignorés par `AI_CONTEXT_NEIGHBOR_REPOS`, deux fiches et une phrase de MIGRATION encore incomplètes.
+- 2026-11-28 : plan de test, de vérification et de validation ajouté en annexe (`knowledge-business-rule-links/plan-de-validation.md`) pour combler le « non validé » (projets consommateurs, corpus réel) ; bloc `progress` remis à jour (v1.21.0 publiée).
+- 2026-11-28 : après la relecture Codex du plan (`go avec réserves`, preuve `knowledge-rule-copy-campaign/review/2026-11-28-plans-validation.md`) : les trois défauts reportés en 1.21.1 entrent dans le plan (section 0) et conditionnent la clôture ; la vérification du serveur de base documentaire reçoit une requête précise et un critère d'échec.
+- 2026-11-28 : niveau 2 du plan de validation joué sur des copies jetables de bobv2 et bob-cadrage : V1 à V5 verts, V6 partiel (`features-for-path.sh --with-docs` perd la ligne « règle appliquée » quand la fiche liée n'est pas première du classement), V7 en échec (`read_feature` du serveur de base documentaire ne rend pas `external_refs`). `knowledge search` s'arrêtait en code 126 sur bobv2 (index des fiches de 1,4 Mo passé en argument de `jq`) : corrigé avec la fiche `workflow/knowledge-rule-copy-campaign`.

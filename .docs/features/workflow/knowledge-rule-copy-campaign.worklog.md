@@ -259,3 +259,27 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-lot3-passage-3.md`, int
 
 ### Commit suggéré
 docs(workflow): clore la fiche knowledge-rule-copy-campaign
+
+## 2026-11-28 — Réouverture
+
+- Raison : la clôture (entrée DONE ci-dessus, PR qhuy/ai_context#39) a été faite en parallèle du plan de validation de la branche `docs/plans-validation-chantiers`, qui passait la fiche à `active` à la demande de l'utilisateur. Le niveau 2 du plan, joué ensuite sur des copies jetables d'un vrai projet, a trouvé deux défauts de `knowledge.sh` (arrêt en code 126 et lenteur au-delà du seuil sur un gros projet), corrigés sur cette branche. Restent le niveau 3 (campagne réelle jugée par un humain) et la publication.
+- Décision de l'utilisateur, le 2026-11-28, à la fusion : « Rouvrir (active) ».
+- Déclencheur : `knowledge-rule-copy-campaign/plan-de-validation.md`. Les entrées datées du 2026-11-28 qui suivent viennent de la branche et sont reprises ici telles quelles.
+## 2026-11-28 — plan de test, de vérification et de validation
+
+- Annexe `knowledge-rule-copy-campaign/plan-de-validation.md` : trois niveaux (tests automatisés, vérification sur un vrai projet en lecture seule, validation humaine), avec critères d'acceptation et décision de clôture.
+- Tests du niveau 1 rejoués le 2026-11-28 avec ceux des deux autres chantiers : `UNIT_TESTS: ok total=19 passed=19 failed=0` (macOS seulement ; Linux et Windows non vérifiés).
+- Fiche passée de `draft` à `active` à la demande de l'utilisateur (lots 1 à 3 fusionnés, PR 35 et 37, non publiés).
+- Relecture Codex du plan (`go avec réserves`, 5 constats majeurs, preuve `review/2026-11-28-plans-validation.md`) : constat 3 corrigé, le scénario V6 compare `check-links` avec et sans `--copies` au lieu d'appeler `knowledge copies` sans signature.
+- Seconde relecture Codex (`go avec réserves`, preuve `review/2026-11-28-plans-validation-passage-2.md`) : la vérification se fait sur des copies jetables (signatures jamais écrites dans les projets réels) ; V5 reçoit des seuils (5 s pour 1 référence, 30 s pour 40) ; espaces de fin de ligne retirés des deux preuves. Ces espaces viennent de `adverse-review.sh` (`base:` et `head:` vides) : défaut du générateur, hors de ce scope (`core/aic-review-adverse-ai`).
+
+## 2026-11-28 — niveau 2 du plan de validation, deux défauts corrigés
+
+- Plan corrigé avant l'essai (réserves de la troisième relecture) : préparation de la copie jetable (`.copier-answers.yml`, commit de référence, `copier update`, `.ai/neighbors.local` vers la copie du voisin).
+- Copies jetables : bobv2 et bob-cadrage (fichiers de contexte seulement, sans `.claude/worktrees`), `git init`, commit, `copier update` de v1.19.0 vers `main`. Projets réels jamais écrits.
+- V1 à V6 verts ; résultats chiffrés dans la colonne Statut du plan.
+- Défaut 1 : avec 40 références signées, `check-links --copies` s'arrêtait en code 126 (`knowledge.sh: line 784: /usr/bin/jq: Argument list too long`), sans sortie. Même cause pour `knowledge search` sur bobv2 (ligne 899) et pour `knowledge impacts` d'une règle du hub (ligne 629, prouvé sur le corpus du test) : l'index des fiches (1,4 Mo) et la liste des copies passaient en argument de `jq` (plafond : 1 Mo sous macOS, `getconf ARG_MAX`). Correction : `--slurpfile` sur un flux, et fusion des listes par l'entrée standard.
+- Défaut 2 : 0,65 s par référence pour relire 12,5 Mo de fiches ; 40 références à signatures spécifiques : 35 s, au-delà du seuil de 30 s. Correction : préfiltre `grep -l -i -F` sur le plus long morceau sans blanc de chaque terme, sous `LC_ALL=C` comme la lecture fine. Mesure : 17,8 s, sorties identiques octet pour octet (40 références, 1 référence, inventaire). Une erreur de lecture (code 2 de `grep`) arrête toujours la commande.
+- Test ajouté `tests/unit/test-knowledge-large-index.sh` (360 fiches, index > 1,2 Mo, liste des copies > 1 Mo, terme coupé et terme en capitales) : échoue sur l'ancien script (`search` code 126), passe avec la correction. Tests du hub rejoués : 8 sur 8 verts.
+- Observation : les 4 faux positifs viennent tous du terme `NB_MOD_BENEF` ; à retirer ou à déclarer `knowledge_not_copy` lors de la campagne réelle.
+- Suite complète rejouée en fin d'essai (option éteinte, V8 du plan du chantier autonome) : `UNIT_TESTS: ok total=120 passed=120 failed=0` (macOS seulement).
