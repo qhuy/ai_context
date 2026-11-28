@@ -2,7 +2,9 @@ name: app-ci
 
 # CI of the starter code (core/starter-engine, GEN-8): the same make targets as
 # on a workstation, then the contract (linted by infra/conformance, drift of the
-# generated client) and secret detection. Steps call
+# generated client), the conformance suite of the back (its acceptance
+# criterion, started on the local PostgreSQL of infra/compose.yaml) and secret
+# detection. Steps call
 # starter.mk directly, so a Makefile kept from before the starter code (with
 # its own lint, test… targets) cannot bypass the checks of the applications.
 
@@ -49,6 +51,28 @@ jobs:
             echo "The generated client differs from apps/api/openapi.yaml: run 'make gen-client' and commit."
             exit 1
           fi
+
+      # PRF-1 (cahier § 6.5): a start time only compares on one machine. For a
+      # Go back, the back of the base version is built here, on this runner;
+      # make conformance starts both in turn and fails beyond +20 %. No base
+      # version with a Go back (first version): only the ceiling applies.
+      - name: Back of the base version (start-up comparison)
+        id: perf-baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/go.mod" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := go'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/apps/api" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
+          else
+            echo "No base version with a Go back: start-up compared with its ceiling only."
+          fi
+
+      - name: Conformance suite of the back (make conformance)
+        id: conformance
+        run: make -f starter.mk conformance
 
       - name: Secret detection (gitleaks)
         id: secrets

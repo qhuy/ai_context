@@ -148,15 +148,16 @@ expect "starter_code posée seulement avec une techno" \
 expect "_answers_file" ".copier-answers.yml" "$(yq -r '._answers_file' copier.yml)"
 # Chemins du code de départ ajoutés le 2026-11-26 (core/starter-engine, MINOR) :
 # un fichier que le projet possède déjà quand il active starter_code est conservé.
+# docs/security-baseline.md ajouté le 2026-11-27 (core/starter-go-api, SEC-8, MINOR).
 expect "_skip_if_exists (overlay projet + code de départ protégés)" \
-  '[".ai/project",".ai/project/**","/Makefile","/starter.mk","/.env.example","/.gitignore","/docs/starter.md","/.github/workflows/app-ci.yml","/.github/dependabot.yml","/apps/**","/packages/**","/infra/**"]' \
+  '[".ai/project",".ai/project/**","/Makefile","/starter.mk","/.env.example","/.gitignore","/docs/starter.md","/docs/security-baseline.md","/.github/workflows/app-ci.yml","/.github/dependabot.yml","/apps/**","/packages/**","/infra/**"]' \
   "$(yq -o=json -I=0 '._skip_if_exists' copier.yml)"
 # Génération unique du code de départ : contrat avec les projets existants. Le
 # fichier de réponses écrit ce marqueur ; les exclusions du code de départ le
 # lisent. Le renommer ferait réécrire le code de tous les projets générés.
 answers_tpl='template/{{ _copier_conf.answers_file }}.jinja'
 if grep -qx 'starter_code_generated: true' "$answers_tpl" \
-   && [[ "$(yq -r '._exclude[] | select(contains("starter_render"))' copier.yml | wc -l | tr -d ' ')" -eq 10 ]] \
+   && [[ "$(yq -r '._exclude[] | select(contains("starter_render"))' copier.yml | wc -l | tr -d ' ')" -eq 11 ]] \
    && yq -r '.starter_render.default' copier.yml | grep 'starter_code_generated' >/dev/null; then
   ok "marqueur starter_code_generated écrit par le fichier de réponses et lu par les 10 exclusions du code de départ"
 else
@@ -242,7 +243,8 @@ fi
 # 2026-11-26 (core/tech-flutter-preset, MINOR) : tech-flutter, conditionné par front_tech.
 # 46 depuis le 2026-11-26 (core/starter-engine, MINOR) : dix exclusions du code
 # de départ (rendu à la première génération seulement) et le client généré sans front.
-expect "nombre de règles _exclude" "46" "$(yq -r '._exclude | length' copier.yml)"
+# 47 depuis le 2026-11-27 (core/starter-go-api, MINOR) : docs/security-baseline.md.
+expect "nombre de règles _exclude" "47" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

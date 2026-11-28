@@ -28,6 +28,7 @@ _skip_if_exists:
   - "/.env.example"
   - "/.gitignore"
   - "/docs/starter.md"
+  - "/docs/security-baseline.md"
   - "/.github/workflows/app-ci.yml"
   - "/.github/dependabot.yml"
   - "/apps/**"
@@ -97,6 +98,8 @@ _exclude:
   - "{% if not (starter_render is defined and starter_render) %}/.env.example{% endif %}"
   - "{% if not (starter_render is defined and starter_render) %}/.gitignore{% endif %}"
   - "{% if not (starter_render is defined and starter_render) %}/docs/starter.md{% endif %}"
+  # Référentiel de sécurité du code de départ (core/starter-go-api, SEC-8).
+  - "{% if not (starter_render is defined and starter_render) %}/docs/security-baseline.md{% endif %}"
   - "{% if not (starter_render is defined and starter_render) or vcs_provider != 'git' %}.github/workflows/app-ci.yml{% endif %}"
   - "{% if not (starter_render is defined and starter_render) or vcs_provider != 'git' or adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/dependabot.yml{% endif %}"
   # Client généré : seulement avec un front (un back seul n'en a pas).

@@ -1,0 +1,43 @@
+# sqlc (core/starter-go-api, SEC-2): every query of the back is written in a
+# queries.sql file and compiled into typed, parameterised Go code next to it.
+# Regenerate with `make generate`; `make lint` fails when the generated code
+# differs from the queries. Schema: the goose migrations.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/users/queries.sql
+    gen:
+      go: &go
+        package: users
+        out: internal/users
+        sql_package: pgx/v5
+        output_db_file_name: sqlc_db.go
+        output_models_file_name: sqlc_models.go
+        omit_unused_structs: true
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: uuid
+            go_type: string
+          - db_type: timestamptz
+            go_type:
+              import: time
+              type: Time
+  - engine: postgresql
+    schema: migrations
+    queries: internal/auth/queries.sql
+    gen:
+      go:
+        <<: *go
+        package: auth
+        out: internal/auth
+  # example:begin (make remove-example deletes this block)
+  - engine: postgresql
+    schema: migrations
+    queries: internal/notes/queries.sql
+    gen:
+      go:
+        <<: *go
+        package: notes
+        out: internal/notes
+  # example:end

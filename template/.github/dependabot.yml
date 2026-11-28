@@ -11,3 +11,16 @@ updates:
     directory: /infra
     schedule:
       interval: weekly
+  # Back and front apps (core/starter-go-api for Go): every app folder that holds
+  # a go.mod or a Dockerfile is watched.
+  - package-ecosystem: gomod
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      go-tools:
+        patterns: ["github.com/golangci/*", "github.com/sqlc-dev/*", "golang.org/x/vuln"]
+  - package-ecosystem: docker
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly

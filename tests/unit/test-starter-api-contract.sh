@@ -499,6 +499,12 @@ else
 fi
 
 echo "═══ make check du projet rendu : contrat linté ═══"
+# Le rendu porte le vrai back Go (core/starter-go-api), dont make check démarre
+# PostgreSQL : un port libre, pour ne pas heurter un autre projet du poste.
+pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+env_src="$proj/.env"; [[ -f "$env_src" ]] || env_src="$proj/.env.example"
+sed -e "s/^POSTGRES_PORT=.*/POSTGRES_PORT=$pg_port/" -e "s/localhost:5432/localhost:$pg_port/g" "$env_src" > "$tmp/env.isolated"
+mv "$tmp/env.isolated" "$proj/.env"
 make -C "$proj" check >"$tmp/check.log" 2>&1 || { tail -40 "$tmp/check.log"; fail "make check rouge sur le rendu neuf"; }
 grep -q '^LINT: ok profile=full' "$tmp/check.log" || fail "make check ne lint pas le contrat"
 cp "$contract" "$tmp/contract.bak"

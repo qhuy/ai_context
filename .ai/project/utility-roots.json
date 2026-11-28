@@ -8,6 +8,10 @@
     {
       "environment": "bench-python",
       "root": "tests/bench"
+    },
+    {
+      "environment": "starter-go",
+      "root": "template/apps/{% if back_tech == 'go' %}api{% endif %}/internal/platform"
     }
   ]
 }

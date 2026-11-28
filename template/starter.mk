@@ -15,6 +15,7 @@
 #   make contract        lint apps/api/openapi.yaml (infra/conformance), then client drift
 #   make gen-client      regenerate packages/api-client from apps/api/openapi.yaml
 #   make remove-example  remove the example module (notes) from every app
+#   make infra-db        start the local PostgreSQL only (tests and conformance of the back)
 #   make infra-down      stop local services (data volumes are kept)
 #
 # Requires GNU make >= 3.81 and a POSIX shell; `make dev` also requires Docker.
@@ -81,7 +82,7 @@ STARTER_PROFILE_GET = p="$$($(STARTER_PROFILE_SH))"; case "$$p" in core|full) ;;
   unreadable) echo "conformance profile: $(STARTER_CONTRACT) is not valid YAML with a single mapping whose 'paths' is a mapping; fix it or set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; \
   *) echo "conformance profile: expected core or full, got '$$p'; set CONFORMANCE_PROFILE=core|full." >&2; exit 1 ;; esac
 
-.PHONY: help dev infra-up infra-down compose-project env-guard check lint test build audit contract \
+.PHONY: help dev infra-up infra-db infra-down compose-project env-guard check lint test build audit contract \
         conformance conformance-profile migrate gen-client remove-example
 
 help:
@@ -172,6 +173,11 @@ compose-project:
 
 infra-up:
 	$(STARTER_COMPOSE) up -d --wait
+
+# PostgreSQL alone: what the tests and the conformance suite of a back need
+# (the back app calls it; the identity provider is not started).
+infra-db:
+	$(STARTER_COMPOSE) up -d --wait postgres
 
 infra-down:
 	$(STARTER_COMPOSE) down

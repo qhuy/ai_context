@@ -13,6 +13,7 @@ touches:
   - tests/unit/test-id-schema-checker-parity.sh
   - tests/unit/test-check-features-yaml-strict.sh
   - tests/unit/test-check-features-frontmatter-boundary.sh
+  - tests/unit/test-check-features-quoted-paths.sh
   - tests/unit/test-feature-docs-placeholder-heuristic.sh
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
   - template/{{docs_root}}/features/**
@@ -134,3 +135,4 @@ Inclus : contrat frontmatter, structure documentaire, dépendances cross-scope, 
 Le champ optionnel `capabilities` déclare une liste de clés environnement/nom sur les fiches contract. `check-features` vérifie les métadonnées et appelle le contrôle des racines/fournisseurs ; contrat détaillé dans workflow/utility-capability-reuse.
 - 2026-10-17 (porteur `quality/cycle-detection`) : `check-features.sh` échoue avec un message explicite (« détection des cycles impossible ») si `jq` échoue pendant la détection des cycles, au lieu d'un arrêt silencieux ; contrat de cette fiche inchangé.
 - 2026-10-18 (HANDOFF depuis `quality/cycle-detection`, autopilote du mainteneur) : `check-features.sh` (et miroir) regroupe la suppression de l'index temporaire dans `discard_index_tmp`, qui en conserve une copie si `AI_CONTEXT_KEEP_FEATURE_INDEX` est défini (diagnostic de l'incident du test diamant) ; aucun changement du contrôle du mesh.
+- 2026-11-27 (HANDOFF depuis `core/starter-go-api`, revue Codex ronde 2, constat N1) : `check-features.sh` (et miroir) ne retire plus que les guillemets qui entourent une valeur de liste YAML ; un chemin de `touches` qui porte des apostrophes et des espaces, comme le dossier de techno `{% if back_tech == 'go' %}api{% endif %}` du gabarit, est désormais lu tel quel. Test `test-check-features-quoted-paths.sh` (rouge observé puis vert) ; contrat du mesh inchangé.

@@ -25,7 +25,11 @@ services:
   # imported at start-up from infra/idp. Never used outside local development.
   idp:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    # The browser and a back on this machine reach it as localhost; a back in
+    # the toolchain container of apps/api reaches it as idp:8080. The issuer
+    # stays http://localhost:<IDP_PORT>/realms/app for both (hostname v2).
+    command: ["start-dev", "--import-realm", "--health-enabled=true",
+              "--hostname=http://localhost:${IDP_PORT:-8080}", "--hostname-backchannel-dynamic=true"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${IDP_ADMIN_USER:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${IDP_ADMIN_PASSWORD:-dev-only-idp-admin}

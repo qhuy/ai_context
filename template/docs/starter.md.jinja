@@ -9,7 +9,11 @@ règles et le code est un défaut.
 ## Démarrer
 
 Prérequis : GNU make 3.81 ou plus récent, Docker avec Compose v2.
-
+{% if back_tech == 'go' -%}
+Le back Go n'exige rien de plus : sans Go installé, ses cibles tournent dans une image
+d'outils (Go, compilateur C, client Docker) ; avec Go (version de `apps/api/go.mod`) et
+un compilateur C, elles tournent sur le poste. Voir `apps/api/README.md`.
+{% endif %}
 ```bash
 make dev     # services locaux (PostgreSQL, fournisseur d'identité), puis chaque application
 make check   # tous les contrôles bloquants : la suite complète du projet
@@ -58,6 +62,7 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 | `make migrate` | migrations de la base (back) |
 | `make gen-client` | régénère `packages/api-client` depuis le contrat |
 | `make remove-example` | retire le module d'exemple (notes) de chaque application |
+| `make infra-db` | démarre seulement PostgreSQL (tests et conformité du back) |
 | `make infra-down` | arrête les services locaux (les données restent) |
 
 Profil de conformité : `make check` le déduit de `apps/api/openapi.yaml` (`full` si
@@ -198,8 +203,13 @@ session au plus 10 heures (`ssoSessionMaxLifespan`) ; leurs mots de passe de dé
 
 ## État
 
-Ce code de départ est le socle commun du chantier « socles techniques ». Tant qu'un
-socle de techno n'est pas livré, le `Makefile` de son application annonce
+Ce code de départ est le socle commun du chantier « socles techniques ».
+{% if back_tech == 'go' -%}
+Le back Go est livré (`apps/api/README.md`) : `make check` en lance les contrôles,
+les tests sur PostgreSQL, l'image de production et la suite de conformité. La
+correspondance avec l'OWASP ASVS est dans `docs/security-baseline.md`.
+{% endif -%}
+Tant qu'un socle de techno n'est pas livré, le `Makefile` de son application annonce
 « no … step yet » : `make check` vérifie alors l'enchaînement et le contrat, pas
 encore le code applicatif.
 {% else -%}
@@ -212,7 +222,11 @@ The rules it follows live in `.ai/rules/`; any gap between rules and code is a d
 ## Getting started
 
 Prerequisites: GNU make 3.81 or later, Docker with Compose v2.
-
+{% if back_tech == 'go' -%}
+The Go back needs nothing more: without Go installed, its targets run in a toolchain
+image (Go, C compiler, Docker client); with Go (version of `apps/api/go.mod`) and a C
+compiler, they run on the workstation. See `apps/api/README.md`.
+{% endif %}
 ```bash
 make dev     # local services (PostgreSQL, identity provider), then every app
 make check   # every blocking check: the full test suite of the project
@@ -260,6 +274,7 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 | `make migrate` | database migrations (back) |
 | `make gen-client` | regenerates `packages/api-client` from the contract |
 | `make remove-example` | removes the example module (notes) from every app |
+| `make infra-db` | starts PostgreSQL only (tests and conformance of the back) |
 | `make infra-down` | stops local services (data is kept) |
 
 Conformance profile: `make check` derives it from `apps/api/openapi.yaml` (`full`
@@ -397,7 +412,12 @@ with `dev-only-`.
 
 ## Status
 
-This starter code is the common base of the "technical starters" programme. Until a
-technology starter is delivered, the `Makefile` of its app reports "no … step yet":
-`make check` then verifies the chain and the contract, not application code yet.
+This starter code is the common base of the "technical starters" programme.
+{% if back_tech == 'go' -%}
+The Go back is delivered (`apps/api/README.md`): `make check` runs its checks, its
+tests on PostgreSQL, its production image and the conformance suite. The mapping to
+OWASP ASVS is in `docs/security-baseline.md`.
+{% endif -%}
+Until a technology starter is delivered, the `Makefile` of its app reports "no … step
+yet": `make check` then verifies the chain and the contract, not application code yet.
 {% endif -%}

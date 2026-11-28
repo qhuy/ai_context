@@ -22,8 +22,13 @@
 #   compatibilité depuis la dernière étiquette publiée.
 #
 # AIC_STARTER_LIVE=1 démarre aussi les services de infra/compose.yaml (Docker) pour
-# deux projets, mesure leur temps de démarrage et prouve leur isolation ; sans
+# deux projets, mesure leur temps de démarrage et prouve leur isolation, et lance
+# le vrai make check des entrées de la matrice dont le back est livré ; sans
 # cette variable, le volet est annoncé sauté.
+# Back livré (core/starter-go-api pour go) : ses contrôles réels demandent Docker
+# et PostgreSQL ; ce test éprouve la mécanique du moteur, donc il remplace le
+# Makefile d'un back livré par le bouchon du moteur (stub_back) avant ses propres
+# contrôles. Le socle réel est prouvé par tests/unit/test-starter-<techno>-api.sh.
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test au
 # lieu de le sauter, Docker compris.
 
@@ -86,7 +91,12 @@ expected_starter_files() {
     apps/api/openapi.yaml .docs/features/core/starter-platform.md
   # Suite de conformité (core/starter-api-contract), rendue avec tout code de départ.
   ( cd "$repo_root/template" && find infra/conformance -type f )
-  if [[ "$back" != none ]]; then printf '%s\n' apps/api/Makefile ".docs/features/$bdir/starter-back.md"; fi
+  if [[ "$back" != none ]]; then
+    # Fichiers du dossier de la techno (Makefile provisoire, ou socle livré).
+    ( cd "$repo_root/template/apps/{% if back_tech == '$back' %}api{% endif %}" && find . -type f ) \
+      | sed -e 's#^\./#apps/api/#' -e 's#\.jinja$##'
+    printf '%s\n' ".docs/features/$bdir/starter-back.md"
+  fi
   case "$front" in
     react) printf '%s\n' apps/web/Makefile ;;
     expo|flutter) printf '%s\n' apps/mobile/Makefile ;;
@@ -98,8 +108,8 @@ expected_starter_files() {
 }
 actual_starter_files() {
   ( cd "$1"
-    # infra/conformance/bin : binaire construit par make check, ignoré par git.
-    { find apps packages infra -type f -not -path 'infra/conformance/bin/*' 2>/dev/null || true
+    # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
+    { find apps packages infra -type f -not -path 'infra/conformance/bin/*' -not -path 'apps/*/bin/*' 2>/dev/null || true
       for f in Makefile starter.mk .env.example .gitignore docs/starter.md .github/workflows/app-ci.yml .github/dependabot.yml; do
         [[ -e "$f" ]] && echo "$f"
       done
@@ -123,6 +133,20 @@ no_starter() { # <rendu>
   return 0
 }
 backs="$(yq -r '.back_tech.choices[]' "$repo_root/copier.yml" | grep -vx none)"
+# Backs dont le socle est livré : leur Makefile n'est plus le provisoire du moteur.
+delivered_back() { ! grep -q 'no \$@ step yet' "$repo_root/template/apps/{% if back_tech == '$1' %}api{% endif %}/Makefile"; }
+# stub_back <projet> : bouchon du moteur à la place du Makefile d'un back livré
+# (mêmes cibles, même ligne STARTER_TECH, aucun outil de la techno requis).
+stub_back() {
+  local tech
+  tech="$(sed -n 's/^STARTER_TECH := //p' "$1/apps/api/Makefile")"
+  printf '%s\n' "# apps/api — bouchon du moteur (tests/unit/test-starter-engine.sh)" "STARTER_TECH := $tech" "" \
+    ".PHONY: lint test build audit dev migrate conformance remove-example" "" \
+    "lint test build audit dev migrate remove-example:" \
+    "	@echo \"apps/api (\$(STARTER_TECH)): no \$@ step yet, the Go starter is not delivered\"" "" \
+    "conformance:" \
+    "	@echo \"apps/api (\$(STARTER_TECH)): conformance profile \$(CONFORMANCE_PROFILE)\"" > "$1/apps/api/Makefile"
+}
 fronts="$(yq -r '.front_tech.choices[]' "$repo_root/copier.yml" | grep -vx none)"
 
 echo "═══ GEN-1 : question starter_code ═══"
@@ -180,11 +204,32 @@ ok "matrice : $(wc -w <<<"$want_entries" | tr -d ' ') entrées (paires, back seu
 # Lancement réel : chaque entrée rend le projet et passe make check ; GEN-2 vérifié
 # sur ces rendus mêmes.
 t_matrix_start=$(date +%s)
+live_matrix=0
+if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]]; then
+  live_matrix=1
+  # Projet Compose et ports propres à ce test : aucun conflit avec un autre projet.
+  pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+  export COMPOSE_PROJECT_NAME="aic-engine-$$" POSTGRES_PORT="$pg_port"
+  export TEST_DATABASE_URL="postgres://app:dev-only-postgres@localhost:$pg_port/app_test?sslmode=disable"
+  export DATABASE_URL="postgres://app:dev-only-postgres@localhost:$pg_port/app?sslmode=disable"
+fi
 while IFS=: read -r b f; do
   pd="$tmp/m-$b-$f"
-  ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
-      bash -euo pipefail -c "$step_script" ) >"$tmp/m-$b-$f.log" 2>&1 \
-    || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu ou make check en échec"; }
+  if [[ "$b" != none ]] && delivered_back "$b" && [[ "$live_matrix" -eq 0 ]]; then
+    # Back livré sans volet réel : même rendu que l'étape, puis la mécanique sur le bouchon.
+    copier copy --defaults --trust --vcs-ref=HEAD --data project_name=starter-matrix --data scope_profile=fullstack \
+      --data back_tech="$b" --data front_tech="$f" --data starter_code=true "$tpl" "$pd" >"$tmp/m-$b-$f.log" 2>&1 \
+      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu en échec"; }
+    stub_back "$pd"
+    { make -C "$pd" check && make -C "$pd" gen-client && make -C "$pd" check; } >>"$tmp/m-$b-$f.log" 2>&1 \
+      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du back) en échec"; }
+    echo "  ⏭️  matrice : $b × $f, make check réel du back livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
+  else
+    [[ "$live_matrix" -eq 1 && "$b" != none ]] && live_projects+=("$pd")
+    ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
+        bash -euo pipefail -c "$step_script" ) >"$tmp/m-$b-$f.log" 2>&1 \
+      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu ou make check en échec"; }
+  fi
   same_files "$pd" $(expected_starter_files "$b" "$f" yes back front)
   if [[ "$b" != none ]]; then
     grep -qx "STARTER_TECH := $b" "$pd/apps/api/Makefile" || fail "m-$b-$f : apps/api n'est pas le dossier de la techno $b"
@@ -199,6 +244,11 @@ while IFS=: read -r b f; do
   grep -qx 'starter_code_generated: true' "$pd/.copier-answers.yml" || fail "m-$b-$f : marqueur de génération absent"
 done < <(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + ":" + .front_tech' "$matrix")
 t_matrix=$(( $(date +%s) - t_matrix_start ))
+# La mécanique du moteur (GEN-4 à GEN-9) s'éprouve sur le bouchon des backs livrés.
+unset COMPOSE_PROJECT_NAME POSTGRES_PORT TEST_DATABASE_URL DATABASE_URL
+for pd in "$tmp"/m-*; do
+  if [[ -f "$pd/apps/api/Makefile" ]] && ! grep -q 'no \$@ step yet' "$pd/apps/api/Makefile"; then stub_back "$pd"; fi
+done
 ok "GEN-2 : chaque entrée rend exactement ses chemins (techno du dossier vérifiée), make check, gen-client, make check verts (${t_matrix}s pour la matrice)"
 
 for pair in go:none none:react python:flutter; do
@@ -218,7 +268,9 @@ done
 ok "GEN-2 : front seul = apps/api/openapi.yaml sans code back + packages/api-client ; gen-client et check verts"
 
 echo "═══ GEN-4 : fichiers de code copiés tels quels ═══"
-pd="$tmp/m-go-expo"
+# Rendu neuf : les rendus de la matrice portent le bouchon du back livré.
+render g4-go-expo back_tech=go front_tech=expo starter_code=true
+pd="$tmp/g4-go-expo"
 verbatim=0
 while IFS= read -r -d '' srcf; do
   rel="${srcf#"$src/template/"}"
@@ -232,10 +284,10 @@ done < <(find "$src/template/apps" "$src/template/packages" "$src/template/infra
            "$src/template/Makefile" "$src/template/starter.mk" "$src/template/.env.example" "$src/template/.gitignore" \
            "$src/template/.github/workflows/app-ci.yml" "$src/template/.github/dependabot.yml" -type f -print0)
 [[ "$verbatim" -ge 8 ]] || fail "GEN-4 : trop peu de fichiers de code comparés ($verbatim)"
-code_templates="$(find "$src/template/apps" "$src/template/packages" "$src/template/infra" -name '*.jinja' 2>/dev/null || true)"
-for f in $code_templates; do
+# Lecture séparée par NUL : les dossiers de techno portent des espaces ({% if … %}).
+while IFS= read -r -d '' f; do
   grep -q 'project_name' "$f" || fail "GEN-4 : ${f#"$src/"} est un gabarit sans porter le nom du projet"
-done
+done < <(find "$src/template/apps" "$src/template/packages" "$src/template/infra" -name '*.jinja' -print0 2>/dev/null)
 for f in Makefile starter.mk .env.example .gitignore .github/workflows/app-ci.yml .github/dependabot.yml; do
   [[ ! -e "$src/template/$f.jinja" ]] || fail "GEN-4 : $f est un gabarit Jinja (il ne porte pas le nom du projet)"
 done
@@ -545,7 +597,7 @@ for pair in go:react python:expo dotnet:flutter; do
   app_dir=apps/mobile; [[ "$f" == react ]] && app_dir=apps/web
   check_scope_paths "$pd" .docs/features/back/starter-back.md 'apps/api/**'
   check_scope_paths "$pd" .docs/features/front/starter-front.md "$app_dir/**" 'packages/api-client/**'
-  check_scope_paths "$pd" .docs/features/core/starter-platform.md Makefile starter.mk .env.example .gitignore 'infra/**' docs/starter.md \
+  check_scope_paths "$pd" .docs/features/core/starter-platform.md Makefile starter.mk .env.example .gitignore 'infra/**' docs/starter.md docs/security-baseline.md \
     .github/workflows/app-ci.yml .github/dependabot.yml
   grep -q "\`apps/api/\`" "$pd/.ai/rules/back.md" || fail "GEN-7 : back.md ne cite pas apps/api/"
   grep -q "\`$app_dir/\`" "$pd/.ai/rules/front.md" || fail "GEN-7 : front.md ne cite pas $app_dir/"
@@ -598,7 +650,8 @@ echo "═══ GEN-8 : CI du projet généré ═══"
 ci_proj="$tmp/m-go-expo"
 ci="$ci_proj/.github/workflows/app-ci.yml"
 names="$(yq -r '.jobs.app.steps[] | select(.run) | .id' "$ci" | tr '\n' ' ')"
-[[ "$names" == "lint test build audit contract-drift secrets " ]] || fail "GEN-8 : étapes « $names »"
+[[ "$names" == "lint test build audit contract-drift perf-baseline conformance secrets " ]] || fail "GEN-8 : étapes « $names »"
+grep -q 'make -f starter.mk conformance' <(yq -r '.jobs.app.steps[] | select(.id == "conformance") | .run' "$ci") || fail "GEN-8 : conformité sans make conformance"
 grep -q 'make -f starter.mk lint' <(yq -r '.jobs.app.steps[] | select(.id == "lint") | .run' "$ci") || fail "GEN-8 : contrôle sans make lint"
 grep -q 'make -f starter.mk test' <(yq -r '.jobs.app.steps[] | select(.id == "test") | .run' "$ci") || fail "GEN-8 : tests sans make test"
 grep -q 'make -f starter.mk build' <(yq -r '.jobs.app.steps[] | select(.id == "build") | .run' "$ci") || fail "GEN-8 : construction sans make build"
@@ -611,9 +664,14 @@ run_step() { # <projet> <id>
   local script; script="$(yq -r ".jobs.app.steps[] | select(.id == \"$2\") | .run" "$1/.github/workflows/app-ci.yml")"
   ( cd "$1" && bash -euo pipefail -c "$script" ) >"$tmp/step-$2.log" 2>&1
 }
-for step in lint test build audit contract-drift; do
+for step in lint test build audit contract-drift conformance; do
   run_step "$ci_proj" "$step" || { cat "$tmp/step-$step.log"; fail "GEN-8 : étape $step rouge en local"; }
 done
+# Sans version de base (premier envoi), l'étape de référence du démarrage passe
+# et le dit ; elle ne pose aucune variable.
+( export BASE="" RUNNER_TEMP="$tmp" GITHUB_ENV="$tmp/github-env"; : > "$GITHUB_ENV"; run_step "$ci_proj" perf-baseline ) \
+  || { cat "$tmp/step-perf-baseline.log"; fail "GEN-8 : étape perf-baseline rouge sans version de base"; }
+gq -F 'No base version with a Go back' "$tmp/step-perf-baseline.log" && [[ ! -s "$tmp/github-env" ]] || fail "GEN-8 : étape perf-baseline sans version de base inattendue"
 printf '# drift\n' >> "$ci_proj/apps/api/openapi.yaml"
 ( cd "$ci_proj" && git -c user.email=t@t -c user.name=t commit -qam "contract change without client" )
 run_step "$ci_proj" contract-drift && fail "GEN-8 : témoin de dérive du contrat non détecté par la CI"
@@ -634,7 +692,7 @@ for n in g8-noci g8-lite g8-tfvc; do
   [[ ! -e "$tmp/$n/.github/workflows/app-ci.yml" && ! -e "$tmp/$n/.github/dependabot.yml" ]] || fail "GEN-8 : $n reçoit la CI applicative"
   same_files "$tmp/$n" $(expected_starter_files go expo no back front)
 done
-ok "GEN-8 : six étapes exécutées en local (contrôle, tests, construction, audit, dérive, secrets), témoin de dérive ; absente sans CI, en lite et hors Git"
+ok "GEN-8 : sept étapes exécutées en local (contrôle, tests, construction, audit, dérive, conformité, secrets), témoin de dérive ; absente sans CI, en lite et hors Git"
 
 echo "═══ GEN-9 : quality gate du projet ═══"
 for n in m-go-expo m-none-react; do
@@ -747,6 +805,8 @@ update "$s3b" v999.0.0 --data back_tech=go --data front_tech=none --data starter
 cmp -s "$s3b/Makefile" "$tmp/s3b.Makefile" || fail "s3b : Makefile du projet écrasé à l'activation"
 cmp -s "$s3b/.gitignore" "$tmp/s3b.gitignore" || fail "s3b : .gitignore du projet écrasé à l'activation"
 [[ -f "$s3b/apps/api/Makefile" && -f "$s3b/infra/compose.yaml" && -f "$s3b/starter.mk" ]] || fail "s3b : code de départ non créé"
+# La commande configurée s'éprouve sur le bouchon du back livré (mécanique du moteur).
+if ! grep -q 'no \$@ step yet' "$s3b/apps/api/Makefile"; then stub_back "$s3b"; fi
 grep -q 'include starter.mk' "$s3b.v999.0.0.log" || fail "s3b : la mise à jour ne signale pas l'intégration à faire"
 # Suite complète réellement configurée, sans aucune modification manuelle : elle
 # appelle starter.mk et refuse d'abord un .env versionnable (blocage explicite).

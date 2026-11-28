@@ -29,5 +29,19 @@ Fiches canoniques de ce scope.
 - [Overlay projet comme registre de scopes](project-overlay-scope-registry.md) — `project-overlay-scope-registry` · `done` · `feature`
 - [Overlay projet stable](project-overlay-stable.md) — `project-overlay-stable` · `done` · `feature`
 - [Dédup par session du corps des fiches injectées en hook](session-injection-dedup.md) — `session-injection-dedup` · `active` · `feature`
+- [Contrat OpenAPI de référence et suite de conformité](starter-api-contract.md) — `starter-api-contract` · `active` · `feature`
+- [Socle .NET conforme au contrat d'API](starter-dotnet-api.md) — `starter-dotnet-api` · `draft` · `feature`
+- [Mécanique de génération du code de départ](starter-engine.md) — `starter-engine` · `active` · `feature`
+- [Socle Expo branché sur le back](starter-expo-app.md) — `starter-expo-app` · `draft` · `feature`
+- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `draft` · `feature`
+- [Socle Go conforme au contrat d'API](starter-go-api.md) — `starter-go-api` · `active` · `feature`
+- [Briques transverses du socle Go (internal/platform)](starter-go-platform.md) — `starter-go-platform` · `active` · `contract`
+- [Comptes locaux gérés par le back](starter-local-accounts.md) — `starter-local-accounts` · `draft` · `feature`
+- [Preuve des paires, traçabilité et documentation des socles](starter-proof-and-docs.md) — `starter-proof-and-docs` · `draft` · `feature`
+- [Socle Python conforme au contrat d'API](starter-python-api.md) — `starter-python-api` · `draft` · `feature`
+- [Socle React/Next branché sur le back](starter-react-web.md) — `starter-react-web` · `draft` · `feature`
+- [Preset de règles Flutter et valeur flutter de front_tech](tech-flutter-preset.md) — `tech-flutter-preset` · `active` · `feature`
+- [Preset de règles Python et valeur python de back_tech](tech-python-preset.md) — `tech-python-preset` · `active` · `feature`
+- [Presets techniques par scope (Go, Expo) et socle commun](tech-stack-presets.md) — `tech-stack-presets` · `active` · `feature`
 - [Moteur de template copier (profils + scopes conditionnels)](template-engine.md) — `template-engine` · `done` · `feature`
 - [Abstraction VCS Git / TFVC](vcs-provider-abstraction.md) — `vcs-provider-abstraction` · `done` · `feature`

@@ -17,12 +17,14 @@ on:
       - 'copier.yml'
       - 'template/**'
       - 'tests/unit/test-starter-engine.sh'
+      - 'tests/unit/test-starter-go-api.sh'
       - '.github/workflows/starters-matrix.yml'
   pull_request:
     paths:
       - 'copier.yml'
       - 'template/**'
       - 'tests/unit/test-starter-engine.sh'
+      - 'tests/unit/test-starter-go-api.sh'
       - '.github/workflows/starters-matrix.yml'
   schedule:
     - cron: '0 6 * * 1'
@@ -122,3 +124,44 @@ jobs:
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
         run: bash tests/unit/test-starter-engine.sh
+
+  # Socle Go (core/starter-go-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check (avec et sans Go sur le poste), make dev
+  # avec une connexion Keycloak réelle, la suite contre le back de make dev,
+  # l'ajout d'un domaine selon le README, le retrait de l'exemple et les témoins.
+  go-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Le back Go de la version de base est construit ici, sur ce
+      # runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back Go dans la base : plafond seul.
+      - name: back Go de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'go' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/go.mod" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/$dir" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back Go dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle Go, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-go-api.sh

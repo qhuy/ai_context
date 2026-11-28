@@ -120,6 +120,17 @@ Règles communes :
 - Route protégée nouvelle : requête anonyme ⇒ `401`, droit insuffisant ⇒ `403` (voir `stack-auth.md`).
 - Store Postgres : test d'intégration contre une vraie base pour toute requête non triviale (filtres, pagination, cas vide).
 
+{% if starter_present and back_tech == 'go' -%}
+### Code de départ
+
+`apps/api` est l'implémentation de référence de ces règles (`apps/api/README.md`).
+`make lint` les vérifie : frontières entre domaines, couches et câblage dans
+`cmd/api` (`cmd/api/architecture_test.go`), aucune variable globale mutable
+(`gochecknoglobals`), aucun SQL concaténé (`TestNoSQLBuiltByConcatenation`, qui
+couvre `pgx`) ; `make test` impose la couverture de 80 % sur `internal/auth` et les
+domaines ; `make audit` lance `govulncheck`.
+
+{% endif -%}
 ### Documentation à mettre à jour
 
 - Endpoint, format de requête ou de réponse, droit requis modifié → changement de contrat : fiche feature + handoff vers le scope front.
