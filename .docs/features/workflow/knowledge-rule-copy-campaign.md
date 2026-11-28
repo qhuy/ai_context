@@ -225,6 +225,7 @@ restent dans `workflow/knowledge-business-rule-links`.
   et les faux positifs non déclarés.
 - Non-régression : sorties v1.21 identiques sans signature.
 - Mesure en lecture seule sur la famille « bénéficiaire » de bobv2.
+- Gros projet : `tests/unit/test-knowledge-large-index.sh` (index des fiches et liste des copies au-delà du plafond d'arguments d'une commande, préfiltre de l'inventaire).
 
 ## Risques
 

@@ -15,7 +15,7 @@ Trois niveaux, du moins cher au plus probant :
 ## 1. Tests automatisés
 
 ```bash
-bash tests/run-unit-tests.sh tests/unit/test-knowledge-rule-copies.sh tests/unit/test-knowledge-copy-campaign.sh tests/unit/test-knowledge-copy-control.sh tests/unit/test-knowledge-business-links.sh tests/unit/test-knowledge-workflow.sh tests/unit/test-knowledge-source-contract.sh
+bash tests/run-unit-tests.sh tests/unit/test-knowledge-rule-copies.sh tests/unit/test-knowledge-copy-campaign.sh tests/unit/test-knowledge-copy-control.sh tests/unit/test-knowledge-business-links.sh tests/unit/test-knowledge-workflow.sh tests/unit/test-knowledge-source-contract.sh tests/unit/test-knowledge-large-index.sh
 ```
 
 | Test | Ce qu'il prouve | Résultat du 2026-11-28 |
@@ -24,6 +24,7 @@ bash tests/run-unit-tests.sh tests/unit/test-knowledge-rule-copies.sh tests/unit
 | `test-knowledge-copy-campaign.sh` | Campagne : contrôle `--check` (0 fidèle, 2 divergente, 1 erreur), valeurs cherchées délimitées, doute tranché vers « divergente », essai complet sur le corpus. | Vert |
 | `test-knowledge-copy-control.sh` | Copies restantes : `check-links --copies`, exception `knowledge_not_copy`, ligne de gate informative sauf `copies_strict: true`, dépôt voisin illisible ignoré. | Vert |
 | `test-knowledge-business-links.sh`, `test-knowledge-workflow.sh`, `test-knowledge-source-contract.sh` | Non-régression : sans signature déclarée, les sorties de la v1.21 sont identiques. | Vert |
+| `test-knowledge-large-index.sh` | Gros projet : index des fiches et liste des copies au-delà du plafond d'arguments d'une commande ; `search`, `impacts` d'une règle du hub et `check-links --copies` répondent ; le préfiltre garde un terme coupé par un retour à la ligne et un terme en capitales. | Vert (ajouté le 2026-11-28) |
 
 Ce niveau tourne sur macOS seulement : l'intégration continue GitHub ne démarre pas (facturation), donc
 Linux et Windows ne sont pas vérifiés.

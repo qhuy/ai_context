@@ -283,3 +283,4 @@ docs(workflow): clore la fiche knowledge-rule-copy-campaign
 - Test ajouté `tests/unit/test-knowledge-large-index.sh` (360 fiches, index > 1,2 Mo, liste des copies > 1 Mo, terme coupé et terme en capitales) : échoue sur l'ancien script (`search` code 126), passe avec la correction. Tests du hub rejoués : 8 sur 8 verts.
 - Observation : les 4 faux positifs viennent tous du terme `NB_MOD_BENEF` ; à retirer ou à déclarer `knowledge_not_copy` lors de la campagne réelle.
 - Suite complète rejouée en fin d'essai (option éteinte, V8 du plan du chantier autonome) : `UNIT_TESTS: ok total=120 passed=120 failed=0` (macOS seulement).
+- Constat N1 de la relecture de la fusion (`review/2026-11-28-fusion-reouverture.md`, go avec réserves) levé : `test-knowledge-large-index.sh` ajouté à la commande et au tableau du niveau 1 du plan, et à la section Validation de la fiche. Commande corrigée : `UNIT_TESTS: ok total=7 passed=7 failed=0`.
