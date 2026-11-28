@@ -141,6 +141,105 @@ citable, mais une divergence avec elle ne se tranche jamais par l'agent (voir
 `freshness.status: verified` avec `freshness.evidence` (voir « Contenu minimal
 d'une règle »).
 
+## Créer la référence d'un projet
+
+Chaque projet porte ses propres fiches de référence : une règle appliquée par
+un projet a sa référence dans le dépôt de ce projet, pas dans un dépôt de
+cadrage ou dans celui d'un autre projet. Une campagne (« Campagne de reprise
+d'une famille ») suppose cette référence : la créer d'abord, par extraction ou
+par rapatriement.
+
+### Nommage et rangement
+
+- Un seul dossier : `.docs/features/reference/<id>.md`, avec
+  `scope: reference` et `type: reference`. Lien :
+  `feature://reference/<id>` (ou `feature://<dépôt>/reference/<id>`).
+- `<id>` = `<domaine>-<objet>-<aspect>`, en vocabulaire métier :
+  `billet-beneficiaire-modifiable`, `commande-annulation-delai`. Les domaines
+  forment une liste courte et fermée, déclarée une fois dans le glossaire du
+  projet ; ne pas en créer un synonyme (`billet` et `ticket`).
+- Jamais un identifiant du code dans l'id : il va dans `copy_terms`. Les
+  formulations métier vont dans `keywords`.
+- Règle qui concerne plusieurs domaines (protection des données, par
+  exemple) : une seule référence, rangée sous le domaine de l'équipe qui
+  décide la règle (`conformite-donnees-client-effacement`) ; les fiches des
+  autres domaines s'y relient par `knowledge_applies`. Une exception propre à
+  un domaine fait l'objet d'une petite référence qui ne décrit que l'écart et
+  porte la règle générale en `depends_on`. Jamais une référence fourre-tout
+  par thème.
+
+### Extraire une règle du code
+
+1. **Rédiger en brouillon** (`status: draft`, `doc.level: brief`) : les
+   sections de fiche attendues par `check-feature-docs` (`## Résumé`,
+   `## Objectif`, `## Décisions`, `## Validation`,
+   `## Historique / décisions`), plus `## Règle`, `## Périmètre`,
+   `## Exceptions`, chaque élément sourcé par le code lu (`fichier:ligne`) ;
+   un doute reste écrit « Hypothèse ». La section `## Règle` nomme la
+   version lue : dépôt, branche et révision (commit, changeset), et dit si
+   elle a été comparée à ce qui tourne en production. L'agent ne tranche aucune
+   contradiction entre le code et une fiche : il la consigne en
+   `## Questions métier`, une ligne par écart.
+2. **Déclarer les signatures** : `copy_terms` dès l'extraction (« Retrouver
+   les copies d'une référence »), puis vérifier l'inventaire :
+   `aic.sh knowledge copies <référence>`. `copy_values` peut attendre la
+   préparation de la campagne ; on la vérifie alors sur toutes les
+   candidates de l'inventaire, pas seulement sur les copies connues :
+   - une valeur n'y entre que si toute copie fidèle l'écrit de la même
+     façon ; une valeur écrite de plusieurs façons (`2 000`, `2000`,
+     `seuil_CA`) classerait divergente une copie fidèle : la retirer ;
+   - `copy_values` sert de garde-fou, jamais de preuve : un contrôle à 0
+     dit seulement qu'aucune valeur déclarée ne manque. La fidélité se juge
+     en comparant la copie à la règle, élément par élément (période,
+     opérations comptées, seuil, exceptions) ; une copie qui omet un
+     élément sans valeur déclarée reste une divergence.
+3. **Relier sans appliquer** : les fiches qui portent la règle peuvent la
+   viser par `knowledge_proposes`. `knowledge_applies` vers un brouillon est
+   signalé (`applies_draft`).
+4. **Faire vérifier contre le code** : une relecture indépendante de
+   l'extraction (une autre personne, ou un autre modèle que celui qui a
+   extrait) reprend chaque élément de la règle et le confronte aux lignes de
+   code citées, à la même révision, que son rapport nomme. Son rapport est
+   conservé à côté de la référence. Tant qu'un constat bloquant reste
+   ouvert, ou que la révision lue est inconnue ou n'a pas été comparée à la
+   production, la référence reste en brouillon ; un
+   écart entre le code et une fiche va en `## Questions métier`, jamais
+   tranché par l'agent. La relecture métier seule ne suffit pas : lors du
+   premier essai, elle avait validé une période et des opérations comptées
+   fausses.
+5. **Faire signer** : la relecture signée de « Référence vérifiée » est
+   ajoutée par le propriétaire de la règle ou sur sa décision écrite, jamais
+   par l'agent seul, et cite le rapport de l'étape 4 dans sa preuve ; la
+   fiche passe alors en `active`.
+6. **Lancer la campagne** sur cette référence.
+
+### Rapatrier une référence hébergée ailleurs
+
+1. **Recréer** la référence dans le projet, nommée selon « Nommage et
+   rangement », avec la même règle et ses signatures, en brouillon
+   (`draft`), plus une ligne d'historique qui cite l'ancienne. Elle ne passe
+   `active` qu'après les étapes 4 et 5 d'« Extraire une règle du code »,
+   faites sur le code de ce projet : une signature de l'ancienne ne se
+   reprend que si elle cite déjà un rapport de vérification qui porte sur
+   ce code, à une révision nommée, et que le propriétaire confirme qu'elle
+   vaut pour cette copie.
+2. **Relier en local** : chaque fiche du projet remplace le lien
+   `feature://<autre-dépôt>/…` par `feature://reference/<id>`.
+3. **Recenser les autres projets** qui visent l'ancienne : demander la liste
+   aux mainteneurs du dépôt d'origine et chercher son lien dans chaque projet
+   connu. Chacun la rapatrie à son tour ou garde un lien vers une référence
+   qui reste valable ; la décision est consignée dans le fichier de
+   pilotage. Un `check-links` strict d'un projet oublié bloquerait dès le
+   retrait (`retired`).
+4. **Retirer l'ancienne**, seulement quand plus aucun projet recensé ne la
+   vise, dans son dépôt d'origine : `status: deprecated` et un renvoi d'une
+   phrase vers la nouvelle. Ce dépôt reste écrit par ses mainteneurs, jamais
+   automatiquement. Une référence `deprecated` sort de l'inventaire des
+   copies : ses signatures ne font plus doublon.
+5. **Contrôler** : `aic.sh knowledge check-links` signale `retired` chaque
+   fiche qui vise encore l'ancienne (dès que le dépôt d'origine est indiqué
+   sur le poste, « Plusieurs dépôts »).
+
 ## Cycle d'une proposition
 
 1. Cadrage : la fiche qui veut changer une règle porte `knowledge_proposes` vers
