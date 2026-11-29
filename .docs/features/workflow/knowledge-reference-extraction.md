@@ -10,19 +10,25 @@ keywords:
   - famille de règles sans référence
 status: active
 type: feature
-description: "Décrit comment un projet extrait une règle métier du code dans sa propre fiche de référence relue par le métier, ou rapatrie une référence hébergée ailleurs, avant de lancer la campagne de reprise des copies."
+description: "Décrit comment un projet extrait une règle métier du code dans sa propre fiche de référence, relue par le métier ou publiée non relue avec ses incohérences ouvertes, ou rapatrie une référence hébergée ailleurs, avant de lancer la campagne de reprise des copies."
 depends_on:
+  - core/aic-shell-knowledge-reference-review
   - workflow/knowledge-rule-copy-campaign
   - workflow/knowledge-business-rule-links
   - core/knowledge-source-contract
 touches:
   - .docs/features/workflow/knowledge-reference-extraction.md
   - .docs/features/workflow/knowledge-reference-extraction.worklog.md
+  - tests/unit/test-knowledge-reference-review.sh
 touches_shared:
   - .ai/workflows/business-knowledge.md
   - template/.ai/workflows/business-knowledge.md.jinja
   - .docs/pilots/0000-template-reprise.md
   - template/{{docs_root}}/pilots/0000-template-reprise.md.jinja
+  - .ai/scripts/knowledge.sh
+  - template/.ai/scripts/knowledge.sh.jinja
+  - .ai/scripts/features-search.sh
+  - template/.ai/scripts/features-search.sh.jinja
 product:
   initiative: product/knowledge-federation
   contribution: "Donne à chaque projet ses propres références de règles, condition préalable à la campagne de reprise des copies."
@@ -38,9 +44,9 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "lot 1 livré en un commit feat(workflow) après deux revues Codex corrigées ; lot 3 mis de côté le 2026-11-28 sur la branche wip/knowledge-reference-lot3 (revue finale Codex d0eddc2e bloquée)"
+  step: "lot 3 repris le 2026-11-29 ; constats des revues d0eddc2e, 9e3733da, 156ea2f8 et 80fc6686 corrigés ; validation complète puis commit feat(workflow) avec accord"
   blockers: []
-  resume_hint: "Reprendre le lot 3 depuis la branche wip/knowledge-reference-lot3 (rebaser sur main, qui porte le lot 1) : corriger P6 (lien symbolique), P10, P9, P11, N1, N2 de review/2026-11-28-d0eddc2e.md, puis une revue Codex."
+  resume_hint: "Validation complète (check-baseline-regression), puis commit feat(workflow) avec accord ; MIGRATION : rapports de vérification scellés exigés, gate bloquante par défaut."
   updated: "2026-11-28"
 ---
 
@@ -83,9 +89,7 @@ qu'aucune procédure ne dit comment créer cette référence.
   des identifiants techniques cités par plusieurs fiches, dans
   `.ai/scripts/knowledge.sh` (ajouté alors à `touches_shared`).
 - **Lot 3 (décidé le 2026-11-28) : références publiées sans relecture,
-  incohérences visibles**, pour permettre une migration massive sans humain.
-  **Mis de côté le 2026-11-28, non livré** : tout son contenu est sur la
-  branche `wip/knowledge-reference-lot3`. Prévu :
+  incohérences visibles**, pour permettre une migration massive sans humain :
   - une référence extraite par un agent passe `active` sans signature ; un
     bandeau en tête du corps dit « Règle décrite d'après le code, non relue
     par le métier » ; seule la ligne de relecture signée d'un humain
@@ -130,17 +134,23 @@ qu'aucune procédure ne dit comment créer cette référence.
 
 ## Invariants
 
-- Une référence ne passe `active` qu'avec une relecture signée par le
-  métier ; seul un humain la signe. Le lot 3, mis de côté, proposait de
-  remplacer cet invariant par une publication « non relue ».
-- Avant la signature, une vérification contre le code, faite par une autre
-  personne ou un autre modèle que l'extracteur, n'a plus de constat bloquant
-  ouvert ; la signature cite son rapport. La référence et le rapport nomment
-  la révision du code lue ; une révision inconnue ou non comparée à la
-  production laisse la référence en brouillon.
+- Une référence `active` a soit une relecture signée par le métier, soit
+  une publication « non relue » : bandeau en tête du corps, section des
+  incohérences ouvertes et relecture croisée valide. Seul un humain la signe
+  ou retire le bandeau (décision du 2026-11-28, lot 3).
+- Avant la signature ou la publication non relue, une vérification contre le
+  code, faite par une autre personne ou un autre modèle (d'un autre
+  fournisseur) que l'extracteur, n'a plus de constat bloquant ouvert ; la
+  signature cite son rapport. La référence et le rapport nomment la révision
+  du code lue ; une révision inconnue ou non comparée à la production laisse
+  la référence en brouillon.
 - Une référence rapatriée arrive en brouillon ; elle ne reprend une
   signature que si celle-ci cite déjà un rapport de vérification du code de
   ce projet.
+- Signature métier et relecture croisée ne valent que par un rapport de
+  vérification rangé dans `<id>/review/`, lié à la révision que la fiche
+  déclare (`Révision du code lue :`), comparé à la production et scellé par
+  l'empreinte de la règle relue ; une règle modifiée depuis périme le rapport.
 - `copy_values` est un garde-fou, jamais une preuve de fidélité : la fidélité
   se juge élément par élément.
 - La règle de chaque référence est sourcée (code lu, chemin cité) ; un doute
@@ -222,31 +232,37 @@ qu'aucune procédure ne dit comment créer cette référence.
   arrive en brouillon ; le gabarit vise toutes les candidates. Les commits du
   lot 1 sont regroupés en un seul `feat(workflow)`, sans troisième revue
   (arrêt proposé et accepté).
+- 2026-11-29 — lot 3 repris (« Reprendre le lot 3 ») : porté sur main, qui
+  porte le lot 1 livré en v1.23.0, sur la branche
+  `feat/knowledge-reference-extraction-lot3` ; la vérification contre le code
+  du lot 1 sert de relecture croisée pour une publication non relue.
 
 ## Comportement attendu
 
 Un mainteneur qui veut lancer la campagne sur une famille sans référence suit
-le guide : il extrait la règle du code en brouillon, la fait vérifier contre
-le code par un relecteur indépendant, puis la fait signer par le métier ; une
-fois la référence signée et `active`, il lance la campagne. Pour une référence
-hébergée ailleurs, il la recrée dans son projet, relie ses fiches en local,
-recense les autres projets qui visent l'ancienne, puis laisse un renvoi dans
-l'ancienne quand plus aucun ne la vise.
+le guide : il extrait la règle du code en brouillon et la fait vérifier contre
+le code par un relecteur indépendant ; puis soit il la fait signer par le
+métier, soit il la publie non relue avec son bandeau et ses incohérences
+ouvertes, le rapport de vérification valant relecture croisée. Il lance
+ensuite la campagne, qui peut tourner sans intervention humaine. Pour une
+référence hébergée ailleurs, il la recrée dans son projet, relie ses fiches en
+local, recense les autres projets qui visent l'ancienne, puis laisse un renvoi
+dans l'ancienne quand plus aucun ne la vise.
 
 ## Contrats
 
-Le lot 1 ne crée ni champ ni commande : il réutilise `knowledge_proposes`,
-`knowledge_applies`, `copy_terms`, `copy_values`, le statut `deprecated` et
-`check-links`. Il fixe en revanche des règles de procédure durables
-(`.ai/workflows/business-knowledge.md`, « Créer la référence d'un projet ») :
+Règles de procédure durables (`.ai/workflows/business-knowledge.md`,
+« Créer la référence d'un projet » et « Référence non relue et incohérences
+ouvertes ») :
 
 - rangement : `.docs/features/reference/<domaine>-<objet>-<aspect>.md`,
   `scope: reference`, vocabulaire métier, domaines déclarés dans le
   glossaire ;
 - activation : brouillon, vérification contre le code par un relecteur
   indépendant, à une révision nommée et comparée à la production, sans
-  constat bloquant ouvert, puis signature métier qui cite son rapport ;
-  alors seulement `active` et campagne ;
+  constat bloquant ouvert ; puis signature métier qui cite son rapport, ou
+  publication non relue (bandeau, `## Incohérences ouvertes`, relecture
+  croisée valide) ; alors seulement `active` et campagne ;
 - valeurs de fidélité : choisies sur toutes les candidates, garde-fou et non
   preuve ;
 - rapatriement : recréation en brouillon (signature reprise seulement avec
@@ -255,13 +271,27 @@ Le lot 1 ne crée ni champ ni commande : il réutilise `knowledge_proposes`,
 - gabarit de pilotage : section « Création de la référence » qui trace ces
   étapes.
 
+Contrats publics ajoutés par le lot 3 :
+
+- `knowledge fingerprint <fiche>` : lignes `reference_sha256:` et
+  `revision:` à recopier dans l'en-tête d'un rapport de vérification ;
+- `knowledge check-links --reviews` et ses problèmes `unreviewed_reference`, `review_invalid`,
+  `cross_review_invalid`, `cross_review_missing`, `banner_missing`,
+  `issues_section_missing`, `review_unavailable` ; `stale_divergence` dans
+  `check-links` ;
+- option `knowledge.reviews_strict` de `.ai/config.yml` (bloquant par défaut
+  sous `--gate`) ;
+- champ JSON `review` de `features-search.sh` ;
+- capacité de lecture `aic-shell/knowledge-reference-review`
+  (`core/aic-shell-knowledge-reference-review`).
+
 ## Validation
 
 - Lot 1 : guide et gabarit relus ; parité runtime/modèle vérifiée
   (`check-dogfood-drift`) ; essai sur copie jetable d'un dépôt de test consigné au
   worklog ; essai réel avec temps humain mesuré.
 - Lot 2 (si lancé) : tests unitaires de l'inventaire, en lecture seule.
-- Lot 3 (non livré, branche `wip/knowledge-reference-lot3`) : tests de la recherche (étiquette « non relue », nombre
+- Lot 3 : tests de la recherche (étiquette « non relue », nombre
   d'incohérences, référence signée sans étiquette) et de `check-links`
   (divergence inscrite dont la fiche a disparu) ; parité runtime/modèle ;
   essai réel sur la référence du seuil fiscal (bobv2) : bandeau absent car
@@ -303,3 +333,29 @@ Le lot 1 ne crée ni champ ni commande : il réutilise `knowledge_proposes`,
 - 2026-11-28 : deuxième revue Codex bloquée (rapatriement, révision du code
   lue, gabarit, type du premier commit) ; corrigés, lot 1 regroupé en un
   seul commit.
+- 2026-11-29 : lot 3 repris depuis la branche `wip/knowledge-reference-lot3`, porté sur main ;
+  guide et gabarit fusionnés avec le lot 1 livré (vérification contre le code = relecture croisée).
+- 2026-11-29 : constats de la revue `d0eddc2e` corrigés : rapport ou dossier `review` lien
+  symbolique refusé (P6) ; commentaire de `.ai/config.yml` sur `reviews_strict` actif par défaut
+  (P9) ; `unreviewed_reference` devenu synthèse sans masquer les manques détaillés (P10) ; fiche
+  illisible testée par la commande publique, qui échoue fermé à la construction de l'index (P11) ;
+  codes retour du lecteur documentés et testés (N1) ; variable inutile retirée (N2).
+- 2026-11-29 : revue de vérification `review/2026-11-29-9e3733da-lot3.md` bloquée (« Oui, corrige
+  les quatre ») : fournisseurs reconnus par préfixe (B1) ; commentaires HTML et blocs indentés
+  ignorés (B2) ; relecteur de la ligne et du rapport rapprochés (M1) ; espaces finales retirées des
+  rapports (N1). Règle d'arrêt : un bloquant à la revue suivante ⇒ arrêt et choix humain.
+- 2026-11-29 : revue `review/2026-11-29-156ea2f8-lot3.md` bloquée, règle d'arrêt appliquée ;
+  « tout corriger » (décision utilisateur, après avoir d'abord retenu S1 à S3 seuls) : signature
+  métier valide seulement avec un rapport de vérification (B1) ; rapport lié à la révision
+  déclarée, comparé à la production et scellé par l'empreinte de la règle, commande
+  `knowledge fingerprint` (B2) ; recherche : état de relecture « inconnu » si le lecteur manque
+  ou échoue (S1) ; clôture indentée de quatre espaces ignorée (S2) ; motifs complets dans le
+  contrat (S3). Effet de migration : une signature ou une relecture croisée sans rapport scellé
+  devient `review_invalid` ou `cross_review_invalid`, bloquant par défaut sous `--gate`.
+- 2026-11-29 : revue `review/2026-11-29-80fc6686-lot3.md` bloquée ; « Tout corriger » (décision
+  utilisateur) : extracteur exigé aussi pour la signature, le plus récent en date, ambiguïté
+  refusée (P18, B4) ; écart avec la production nommé par une incohérence ouverte (B3) ; rapport
+  avec une section « Éléments vérifiés » citant au moins une source `fichier:ligne` (P19) ;
+  recherche : état inconnu aussi sur les contrats (P20) ; `check-links` ordinaire signale
+  `divergences_unavailable` (S4) ; exemple du contrat corrigé (S5). Limite décidée : l'outil
+  contrôle la forme et le rattachement de la preuve, pas la justesse de la relecture.

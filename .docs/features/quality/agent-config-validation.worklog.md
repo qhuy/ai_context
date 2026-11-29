@@ -172,3 +172,6 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-11-24 — gate : garant `aic-ship` reformulé (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phases 1 à 3 qu'elle ; CHANGELOG du lot 4b mis à jour en conséquence. Aucun script modifié. Détail : fiche porteuse, section Lot 4b.
+
+## 2026-11-29 — Gate : contrôle des relectures de règles métier
+- Fichiers modifiés : `.ai/workflows/quality-gate.md` et son miroir, Phase 1 : `check-links --gate --copies --reviews` (lot 3 de `workflow/knowledge-reference-extraction`).

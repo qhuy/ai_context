@@ -294,3 +294,6 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-11-22 — rappel dédupliqué par défaut (surface traversée)
 
 - `.ai/config.yml` et `template/.ai/config.yml.jinja` : `context.reminder_session_dedup` passe à `true` et son commentaire suit ; aucun effet sur le fournisseur VCS. Référence : [workflow/pre-turn-reminder](../workflow/pre-turn-reminder.md) ; cette fiche n'évolue pas.
+
+## 2026-11-29 — Commentaire de la section knowledge de .ai/config.yml
+- Fichiers modifiés : `.ai/config.yml` et `template/.ai/config.yml.jinja`, section `knowledge` seulement (propriété de `workflow/knowledge-reference-extraction`, lot 3) : option `reviews_strict` (bloquante par défaut) et commentaire corrigé (constat P9 de la revue `d0eddc2e`). Aucun effet sur `vcs.provider`.

@@ -177,3 +177,55 @@
 - Décision utilisateur : « Oui, corrige et regroupe ».
 - Corrections : la section `## Règle` et le rapport de vérification nomment dépôt, branche, révision et comparaison à la production ; une révision inconnue ou non comparée laisse en brouillon ; une référence rapatriée arrive en brouillon et ne reprend une signature qu'avec un rapport de vérification de ce code ; gabarit : lignes « Sources lues » et « Signatures vérifiées » alignées.
 - Les commits du lot 1 (non poussés) sont regroupés en un seul commit `feat(workflow)` ; pas de troisième revue Codex (arrêt proposé et accepté).
+
+## 2026-11-29 — Reprise du lot 3
+
+- Décision utilisateur : « Reprendre le lot 3 », après le constat que la campagne sur bobv2 exige une référence signée tant que le lot 3 n'est pas livré.
+- Branche `feat/knowledge-reference-extraction-lot3` depuis `main` (lot 1 livré en v1.23.0) ; instantané `64fb600b` de `wip/knowledge-reference-lot3` appliqué sans commit.
+- Conflits résolus à la main : guide (étapes 4 et 5 de l'extraction fusionnées : la vérification contre le code du lot 1 vaut relecture croisée ; publication signée ou non relue ; rapatriement en brouillon puis l'un des deux parcours), gabarit de pilotage (ligne « Vérification contre le code » portant la relecture croisée), fiche (invariants, comportement attendu, contrats publics du lot 3), worklogs (version de `main` gardée). Miroirs `template/` régénérés depuis le runtime (seule différence : `{{ docs_root }}`).
+- Reste : constats P6, P9, P10, P11, N1, N2 de `review/2026-11-28-d0eddc2e.md`.
+
+## 2026-11-29 — Constats de la revue d0eddc2e corrigés
+
+- P6 (bloquant) : `_knowledge-review.sh` résout physiquement le dossier du rapport et refuse un rapport lien symbolique ; trois cas ajoutés au test (rapport lien, dossier `review` lien en chemin court et depuis la racine) ; le test échoue sans la correction, passe avec.
+- P9 (bloquant) : commentaire de `.ai/config.yml` et de son miroir : sans section `knowledge`, `links_strict` et `copies_strict` sont informatifs, `reviews_strict` bloque par défaut.
+- P10 (bloquant) : `review_problems_json` ne s'arrête plus à `unreviewed_reference` : synthèse ajoutée aux manques détaillés (`cross_review_missing`, `banner_missing`, `issues_section_missing`) ; attendus du test mis à jour ; guide aligné.
+- P11 (majeur) : par la commande publique, une fiche illisible n'atteint pas `review_unavailable` : `build-feature-index` échoue avant (« index des fiches indisponible »), code non nul dans les trois modes. Test ajouté sur ce comportement réel ; `review_unavailable` reste couvert par le lecteur en erreur ; guide précisé.
+- N1 (majeur) : contrat des codes retour du lecteur réécrit dans `core/aic-shell-knowledge-reference-review` (HANDOFF workflow → core, même périmètre que les rondes précédentes) ; échec du dernier `jq` propagé ; tests : fichier absent, analyse en erreur, `jq` en erreur.
+- N2 (mineur) : variable `problem` retirée ; `shellcheck -S warning` rc=0 sur les scripts touchés et le test.
+- Hygiène : chemins personnels retirés de trois rapports de revue copiés depuis la branche mise de côté (`check-text-hygiene`).
+- Preuves : `test-knowledge-reference-review.sh` vert ; miroirs `template/` recopiés.
+
+## 2026-11-29 — Revue 9e3733da bloquée, quatre constats corrigés
+
+- Revue Codex de vérification (`gpt-5.6-sol`, effort élevé, `--staged`, `--previous` sur `d0eddc2e`) : `review/2026-11-29-9e3733da-lot3.md`, verdict blocked, intégrité intacte ; les treize constats antérieurs levés ; nouveaux : B1, B2 (bloquants, manqués au premier passage), M1 (majeur), N1 (mineur).
+- Décision utilisateur : « Oui, corrige les quatre » ; règle d'arrêt annoncée : un bloquant à la revue suivante ⇒ arrêt et choix humain.
+- B1 : `knowledge_review_provider` reconnaît les fournisseurs par préfixe (`gpt5`, `claude-3-5-sonnet`, `gemini-2-5-pro`, `o3-mini`).
+- B2 : le lecteur ignore les commentaires HTML (sur une ou plusieurs lignes, hors bloc de code) et les lignes indentées de quatre espaces ou d'une tabulation.
+- M1 : nouveau motif `relecteur_contredit` quand la ligne d'historique et l'en-tête `reviewer:` du rapport ne désignent pas le même fournisseur ; l'en-tête fait foi.
+- N1 : espaces finales retirées des lignes `base:` et `head:` des rapports ; `git diff --cached --check main` rc=0.
+- Preuve que les tests protègent : chaque correction désactivée isolément (B1, M1, B2 commentaire, B2 indentation) fait échouer `test-knowledge-reference-review.sh` ; toutes réunies, il passe.
+- Guide, contrat de la capacité (HANDOFF workflow → core) et miroirs `template/` mis à jour.
+
+## 2026-11-29 — Revue 156ea2f8 bloquée, tous les constats corrigés
+
+- Revue Codex de vérification (`--previous` sur `9e3733da`) : `review/2026-11-29-156ea2f8-lot3.md`, verdict blocked, intégrité intacte ; B1, B2, M1, N1 levés ; nouveaux : B1 et B2 (bloquants, manqués au premier passage), S1 et S2 (majeurs), S3 (mineur).
+- Règle d'arrêt appliquée ; décision utilisateur d'abord « Corriger S1-S3, livrer », puis « tout corriger » en cours de travail.
+- B1 : la signature « règle relue par » ne vaut (`reviewed`) que si sa preuve cite un rapport de vérification valide ; sinon `review_problem` et, dans `check-links --reviews`, `review_invalid`, puis contrôle comme règle non relue.
+- B2 : rapport de vérification commun à la signature et à la relecture croisée ; en-tête `revision:` égale à la ligne `Révision du code lue :` de la fiche, `production:` `identique` ou `différente`, `reference_sha256:` égale à l'empreinte de la règle (`knowledge_reference_fingerprint` : corps sans frontmatter, bandeau, historique ni incohérences ouvertes) ; commande `aic.sh knowledge fingerprint <fiche>`.
+- S1 : `features-search.sh` donne `review: {unavailable: true}` et « état inconnu » pour une fiche `reference` si le lecteur manque ou échoue.
+- S2 : lignes indentées de quatre espaces ou d'une tabulation traitées avant la détection des clôtures ; une clôture n'admet que trois espaces.
+- S3 : contrat de `core/aic-shell-knowledge-reference-review` : motifs complets, dans l'ordre de test (HANDOFF workflow → core).
+- Preuve que les tests protègent : chacune des sept protections (signature, révision absente, révision différente, production, empreinte, S1, S2 ; S2 aussi dans l'ancien ordre) retirée isolément fait échouer `test-knowledge-reference-review.sh`.
+- Effet de migration à annoncer : une signature ou relecture croisée sans rapport scellé devient invalide, bloquant par défaut sous `--gate` ; la référence du seuil fiscal de bobv2 devra recevoir un nouveau rapport (révision, production, empreinte).
+
+## 2026-11-29 — Revue 80fc6686 bloquée, tous les constats corrigés
+
+- Revue Codex (`--previous` sur `156ea2f8`) : `review/2026-11-29-80fc6686-lot3.md`, verdict blocked, intégrité intacte ; ouverts : P18, P19 (repris), B3, B4 (nouveaux bloquants), P20, S4 (majeurs), S5 (mineur).
+- Décision utilisateur : « Tout corriger » (option P19 comprise).
+- P18 : `extracteur_inconnu` aussi pour une signature. B4 : la ligne « règle extraite du code par » la plus récente en date fait foi ; deux extracteurs différents à cette date ⇒ `extracteur_ambigu`.
+- B3 : `production: différente` exige `production_incoherence: <ID>` nommant une incohérence ouverte de la fiche (`production_ecart_absent`).
+- P19 : le corps du rapport doit avoir une section « ## Éléments vérifiés » citant au moins une source `<fichier>:<ligne>` (`rapport_sans_elements`). Limite écrite dans le guide : l'outil contrôle forme et rattachement, pas la justesse.
+- P20 : recherche, lecteur absent ou en erreur ⇒ état inconnu sur les références et les contrats. S4 : `check-links` ordinaire ⇒ `divergences_unavailable` par fiche quand le lecteur manque ou échoue. S5 : exemple de « Comportement attendu » corrigé.
+- Preuve : chacune des sept corrections retirée isolément fait échouer `test-knowledge-reference-review.sh`.
+- Suite entière : deux tests (`test-knowledge-copy-control`, `test-knowledge-business-links`) construisaient un projet sans `_knowledge-review.sh` ; avec S4, `check-links` y signale à juste titre `divergences_unavailable`. Les deux tests copient désormais le lecteur, comme une installation réelle.

@@ -6,7 +6,7 @@ Fiches canoniques de ce scope.
 
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
 - [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
-- [Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine](aic-dev-chantier-autonome.md) — `aic-dev-chantier-autonome` · `draft` · `workflow`
+- [Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine](aic-dev-chantier-autonome.md) — `aic-dev-chantier-autonome` · `done` · `workflow`
 - [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`
 - [Parcours guidé post-scaffold (aic init)](aic-init.md) — `aic-init` · `done` · `feature`
@@ -27,7 +27,10 @@ Fiches canoniques de ce scope.
 - [Validation explicite avant création et développement feature](feature-new-approval-step.md) — `feature-new-approval-step` · `done` · `feature`
 - [Git hooks (commit-msg + post-checkout + pre-commit)](git-hooks.md) — `git-hooks` · `done` · `feature`
 - [Skills intentionnels pour cadrage, documentation, status, review et ship](intentional-skills.md) — `intentional-skills` · `done` · `feature`
+- [Relier une fiche feature aux règles métier qu'elle applique ou propose de changer](knowledge-business-rule-links.md) — `knowledge-business-rule-links` · `active` · `feature`
 - [Flux knowledge publish/search/link/import](knowledge-publish-search-link.md) — `knowledge-publish-search-link` · `done` · `workflow`
+- [Extraire ou rapatrier les règles métier d'un projet dans ses propres fiches de référence](knowledge-reference-extraction.md) — `knowledge-reference-extraction` · `active` · `feature`
+- [Campagne de reprise des règles métier recopiées dans les fiches](knowledge-rule-copy-campaign.md) — `knowledge-rule-copy-campaign` · `active` · `feature`
 - [Politique MCP minimale](mcp-policy.md) — `mcp-policy` · `done` · `feature`
 - [Injection contextuelle au début de chaque tour Claude/Codex](pre-turn-reminder.md) — `pre-turn-reminder` · `done` · `feature`
 - [Procédure project-guardrails — non-goals + glossaire métier pour orienter l'agent](project-guardrails.md) — `project-guardrails` · `done` · `feature`

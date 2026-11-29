@@ -26,7 +26,9 @@ divergence.
 
 Seulement si la référence est à créer ou à rapatrier
 (`.ai/workflows/business-knowledge.md`, « Créer la référence d'un projet »).
-La campagne démarre sur une référence relue et signée par le métier.
+La campagne démarre sur une référence relue et signée par le métier, ou
+publiée non relue avec son bandeau et ses incohérences ouvertes (« Référence
+non relue et incohérences ouvertes »).
 
 | Étape | Détail | Preuve | Date |
 |---|---|---|---|
@@ -34,8 +36,8 @@ La campagne démarre sur une référence relue et signée par le métier.
 | Référence créée | `feature://reference/<domaine>-<objet>-<aspect>` (brouillon) |  |  |
 | Sources lues | dépôt, branche et révision lus ; comparaison à la production ; fichiers et lignes du code, documents |  |  |
 | Signatures vérifiées | `copy_terms`, `copy_values` ; toutes les candidates de l'inventaire relues, graphies des valeurs comparées |  |  |
-| Vérification contre le code | relecteur autre que l'extracteur, rapport, constats bloquants clos |  |  |
-| Relecture métier | qui, sur quelle preuve (cite le rapport de vérification) |  |  |
+| Vérification contre le code | relecteur autre que l'extracteur (autre fournisseur pour un modèle), verdict go, chemin du rapport dans `<id>/review/`, en-tête `revision:`, `production:` (et `production_incoherence:` si différente) et `reference_sha256:` (`aic.sh knowledge fingerprint`), section « Éléments vérifiés » avec sources `fichier:ligne`, constats bloquants clos ; vaut relecture croisée pour une publication non relue |  |  |
+| Relecture métier | qui, sur quelle preuve (cite le rapport de vérification) ; ou « publiée non relue » (bandeau, incohérences ouvertes) |  |  |
 | Autres projets recensés | rapatriement seulement : projets qui visent l'ancienne, décision de chacun |  |  |
 | Ancienne retirée | rapatriement seulement : `deprecated` avec renvoi, fait par le mainteneur du dépôt d'origine |  |  |
 
@@ -53,6 +55,11 @@ Une copie n'est reprise que classée `fidèle` et contrôlée 0.
 | C1 |  | l.… |  |  |  | reprise, divergence R…, ou faux positif |
 
 ## Divergences
+
+Chaque divergence est aussi inscrite dans la section `## Incohérences
+ouvertes` de la référence (nature `copie`), pour que toute recherche sur la
+règle la montre (`.ai/workflows/business-knowledge.md`, « Référence non relue
+et incohérences ouvertes »).
 
 | ID | Fiche | Référence | Formulation de la fiche | Formulation de la référence | Différence constatée dans le code | Statut |
 |---|---|---|---|---|---|---|

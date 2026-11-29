@@ -94,7 +94,9 @@ context:
   reminder_full_every: 10
 
 # Liens vers les règles métier (.ai/workflows/business-knowledge.md). Facultatif :
-# sans cette section, le comportement est inchangé.
+# sans cette section, links_strict et copies_strict valent false (informatifs) ;
+# reviews_strict, lui, vaut true : `check-links --gate --reviews` bloque par
+# défaut, même sans cette section.
 # Les chemins des dépôts voisins ne s'écrivent pas ici : ils dépendent du poste
 # (.ai/neighbors.local, non versionné, ou AI_CONTEXT_NEIGHBOR_REPOS).
 # knowledge:
@@ -106,3 +108,8 @@ context:
 #   # (copie probable d'une règle sans lien, ni exception knowledge_not_copy)
 #   # deviennent bloquantes. Env : AI_CONTEXT_KNOWLEDGE_COPIES_STRICT=true|false.
 #   copies_strict: false
+#   # Règles publiées (fiche reference, ou contract portant un état de
+#   # relecture) sans relecture métier ni relecture croisée valide, signalées
+#   # par `check-links --gate --reviews` : bloquantes par défaut ; false les
+#   # rend informatives. Env : AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT=true|false.
+#   reviews_strict: true

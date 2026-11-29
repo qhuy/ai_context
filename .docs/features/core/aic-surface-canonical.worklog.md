@@ -624,3 +624,6 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
   - tests/unit/test-surface-manifest.sh
 
 - 2026-11-29 — surface traversée : release v1.23.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-29 — Aide de aic.sh : sous-commande knowledge fingerprint
+- Fichiers modifiés : `.ai/scripts/aic.sh` et son miroir, ligne d'aide `knowledge <…>` seulement : ajout de `fingerprint` (lot 3 de `workflow/knowledge-reference-extraction`, empreinte d'une référence pour son rapport de vérification).

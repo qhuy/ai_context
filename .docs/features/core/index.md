@@ -10,6 +10,8 @@ Fiches canoniques de ce scope.
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
 - [Reconstruire l'index des fiches hors d'un hook à délai court (capacité aic-shell)](aic-shell-detached-index-refresh.md) — `aic-shell-detached-index-refresh` · `done` · `contract`
 - [Lire un scalaire du frontmatter d'une fiche (capacité aic-shell)](aic-shell-frontmatter-scalar.md) — `aic-shell-frontmatter-scalar` · `done` · `contract`
+- [Lire toutes les fiches knowledge d'un hub en une passe (capacité aic-shell)](aic-shell-knowledge-frontmatter-records.md) — `aic-shell-knowledge-frontmatter-records` · `done` · `contract`
+- [Lire la relecture et les incohérences ouvertes d'une référence (capacité aic-shell)](aic-shell-knowledge-reference-review.md) — `aic-shell-knowledge-reference-review` · `active` · `contract`
 - [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `active` · `contract`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `active` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
