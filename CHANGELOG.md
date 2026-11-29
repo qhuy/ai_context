@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+## [1.24.0] — 2026-11-29
+
+> **MINOR.** Une référence métier peut être publiée « non relue », vérifiée par un modèle d'un autre fournisseur, avec
+> ses incohérences ouvertes. Signatures et relectures croisées ne valent plus que par un rapport de vérification
+> scellé. **Action requise** pour toute référence déjà signée : produire un rapport au nouveau format (voir
+> `MIGRATION.md`), sinon la gate bloque.
+
+### Nouveau
+
+- **Référence non relue** (`workflow/knowledge-reference-extraction`, lot 3). Une référence peut être publiée sans
+  signature du métier, avec le bandeau « non relue » et une section `## Incohérences ouvertes`, si un modèle d'un
+  autre fournisseur que l'extracteur l'a vérifiée contre le code (« relecture croisée par »). La recherche
+  (`features-search.sh`, `knowledge search`) affiche cet état et les incohérences ouvertes.
+- **Rapport de vérification scellé**. Signature (« règle relue par ») et relecture croisée citent un rapport rangé
+  sous `<id>/review/`, dont l'en-tête porte `reviewer`, `verdict`, `revision` (égale à la révision du code lue),
+  `production` (`identique` ou `différente`, avec l'incohérence ouverte qui la décrit) et `reference_sha256`, et dont
+  le corps cite ses sources sous `## Éléments vérifiés`. Le relecteur doit venir d'un autre fournisseur que
+  l'extracteur.
+- **`aic.sh knowledge fingerprint <chemin de la fiche>`** imprime l'empreinte de la règle et la révision lue, à recopier dans
+  l'en-tête du rapport. L'empreinte ignore le frontmatter, le bandeau, l'historique et les incohérences ouvertes.
+- **`knowledge check-links --reviews`** signale signatures et relectures invalides, relecture absente, bandeau ou
+  section d'incohérences manquants. Dans la gate (`--gate --reviews`), il **bloque par défaut** ;
+  `knowledge.reviews_strict: false` le rend informatif. Un lecteur de relecture absent ou en échec est signalé, jamais
+  pris pour un succès.
+
+### Changé
+
+- Le guide `.ai/workflows/business-knowledge.md` fusionne extraction et publication : l'étape « Publier » est signée
+  ou « non relue » ; une « Référence vérifiée » doit citer son rapport. Le gabarit de pilotage trace les champs du
+  rapport. Limite assumée : l'outil contrôle la forme de la preuve, pas la justesse de la relecture.
+
+### Migration
+
+- **Action requise** si un projet a déjà signé une référence : voir `MIGRATION.md`, « v1.23.0 → v1.24.0 ».
+
 ## [1.23.0] — 2026-11-29
 
 > **MINOR.** Les copies des règles métier se retrouvent, se contrôlent et se reprennent famille par famille, et le

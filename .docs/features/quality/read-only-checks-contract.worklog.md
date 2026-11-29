@@ -373,3 +373,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 
 ## 2026-11-29 — Gate : contrôle des relectures de règles métier
 - Fichiers modifiés : `.ai/workflows/quality-gate.md` et son miroir, Phase 1 : `check-links --gate --copies --reviews`, contrôle en lecture seule (lot 3 de `workflow/knowledge-reference-extraction`).
+
+- 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
