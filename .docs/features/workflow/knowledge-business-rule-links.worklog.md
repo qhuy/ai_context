@@ -299,3 +299,23 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - V7 en échec : `read_feature` (bobv2, `back/attribution-beneficiaire-billet-webservice`) ne rend pas `external_refs` ; `search_features` fait remonter la référence. Correction dans le dépôt du serveur, ou décision consignée.
 - `knowledge search` : arrêt en code 126 sur bobv2 (`line 899: /usr/bin/jq: Argument list too long`), même cause pour `knowledge impacts` d'une règle du hub. Corrigé dans `knowledge.sh` avec la fiche `workflow/knowledge-rule-copy-campaign` (test `test-knowledge-large-index.sh`).
 - Constaté dans la copie de bobv2, sans rapport avec la mise à jour (identique avant et après) : 7 fiches sans en-tête YAML et une dépendance `depends_on` cassée (`back/listing-2nd-marche-type-seance-secteur`).
+
+## 2026-11-28 10:46 — auto
+- Fichiers modifiés :
+  - .ai/workflows/business-knowledge.md
+  - .docs/pilots/0000-template-reprise.md
+
+## 2026-11-28 10:54 — auto
+- Fichiers modifiés :
+  - .ai/workflows/business-knowledge.md
+
+## 2026-11-28 11:01 — auto
+- Fichiers modifiés :
+  - .ai/workflows/business-knowledge.md
+
+## 2026-11-28 — Guide : corrections du lot 1 de `workflow/knowledge-reference-extraction`
+- Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs `template/`.
+- Section « Créer la référence d'un projet » seulement (propriété de `workflow/knowledge-reference-extraction`) : vérification contre le code indépendante avant la signature métier, valeurs de fidélité présentées comme garde-fou, recensement des projets consommateurs avant le retrait d'une ancienne référence. Le reste du guide est inchangé. Preuve : `knowledge-reference-extraction/review/2026-11-28-84b93e11-lot1.md`.
+
+## 2026-11-28 — Guide : deuxième correction du lot 1 de `workflow/knowledge-reference-extraction`
+- Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs `template/`, section « Créer la référence d'un projet » seulement : révision du code lue nommée, rapatriement en brouillon, gabarit aligné sur toutes les candidates. Preuve : `knowledge-reference-extraction/review/2026-11-28-d85238a0-lot1.md`.

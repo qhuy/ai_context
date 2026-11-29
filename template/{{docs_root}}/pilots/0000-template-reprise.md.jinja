@@ -22,6 +22,23 @@ divergence.
 - Règles couvertes : <ensemble de règles, en mots métier>.
 - Référence de la famille : <lien `feature://…` ou `knowledge://…`, ou « à créer »>.
 
+## Création de la référence
+
+Seulement si la référence est à créer ou à rapatrier
+(`.ai/workflows/business-knowledge.md`, « Créer la référence d'un projet »).
+La campagne démarre sur une référence relue et signée par le métier.
+
+| Étape | Détail | Preuve | Date |
+|---|---|---|---|
+| Origine | extraction du code, ou rapatriement depuis <lien de l'ancienne> |  |  |
+| Référence créée | `feature://reference/<domaine>-<objet>-<aspect>` (brouillon) |  |  |
+| Sources lues | dépôt, branche et révision lus ; comparaison à la production ; fichiers et lignes du code, documents |  |  |
+| Signatures vérifiées | `copy_terms`, `copy_values` ; toutes les candidates de l'inventaire relues, graphies des valeurs comparées |  |  |
+| Vérification contre le code | relecteur autre que l'extracteur, rapport, constats bloquants clos |  |  |
+| Relecture métier | qui, sur quelle preuve (cite le rapport de vérification) |  |  |
+| Autres projets recensés | rapatriement seulement : projets qui visent l'ancienne, décision de chacun |  |  |
+| Ancienne retirée | rapatriement seulement : `deprecated` avec renvoi, fait par le mainteneur du dépôt d'origine |  |  |
+
 ## Classement des candidates
 
 Campagne seulement (`.ai/workflows/business-knowledge.md`, « Campagne de
