@@ -111,7 +111,7 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 
 - La question : Quand arrêter la boucle Codex, qui trouvait de nouveaux manques à chaque ronde ?
 - Le choix retenu : La règle d'arrêt du mainteneur du 27/11/2026 (aucun constat majeur dans les deux revues, gravité donnée par Codex), puis, pour ce lot seulement, la livraison sur la ronde 32 avec deux constats majeurs ouverts.
-- Pourquoi : Demande du mainteneur, en écart au § 11 du cahier ; depuis la ronde 26, chaque ronde laissait 1 ou 2 constats majeurs, tous dans les chemins d'échec de la suite.
+- Pourquoi : Demande du mainteneur, en écart au § 11 du cahier ; depuis la ronde 26, chaque ronde laissait 1 ou 2 constats majeurs dans la suite de conformité (recherche de fuites, masquage des rapports, passage sans métriques). La règle et cette exception ont été proposées par l'agent coordinateur, puis acceptées par le mainteneur.
 - L'option écartée : Boucler jusqu'à ce que Codex n'ait plus rien à ajouter.
 - Si vous refusez : Corriger les deux constats majeurs et refaire une ronde Codex avant la fusion.
 - Où le voir : section « Révision de l'opérateur » ci-dessous, cahier § 11.2, et la PR 36, section « À corriger avant fusion ».
@@ -122,6 +122,55 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - L'option écartée : Éprouver moins de types de jetons fautifs.
 - Si vous refusez : Réduire la couverture du parcours web.
 - Où le voir : `tests/conformance/fakeserver/main.go` et le worklog, ronde 23.
+
+- La question : Où documenter le contrat et la suite dans le projet généré ?
+- Le choix retenu : Dans une nouvelle section de `docs/starter.md`, plutôt que dans un nouveau fichier `docs/api-contract.md`.
+- Pourquoi : Un nouveau fichier aurait élargi le manifeste de surface gelé, les protections Copier et les fiches générées.
+- L'option écartée : Le chemin prévu `template/docs/api-contract.md.jinja`.
+- Si vous refusez : Créer ce fichier et mettre à jour `copier.yml` et `test-surface-manifest`.
+- Où le voir : `template/docs/starter.md.jinja`.
+
+- La question : Comment injecter des données personnelles pour éprouver PRV-1 ?
+- Le choix retenu : Les jetons de test portent `email` et `name`, et chaque exécution les recherche dans les journaux.
+- Pourquoi : C'est le cas réel d'un fournisseur d'identité ; la règle `stack-auth` vise les jetons que le projet émet lui-même.
+- L'option écartée : Injecter des données personnelles seulement dans le corps des notes.
+- Si vous refusez : Restreindre le cas PRV-1 aux corps de requête.
+- Où le voir : `template/infra/conformance/cases_auth.go` et la fiche, section Décisions.
+
+- La question : Comment inscrire les constats ouverts sans périmer la preuve de revue ?
+- Le choix retenu : La fiche renvoie au worklog et à la PR ; les constats sont écrits après la revue dans le worklog, exclu de l'empreinte.
+- Pourquoi : Modifier la fiche après la revue aurait changé le delta revu.
+- L'option écartée : Lister les constats dans la fiche après la revue.
+- Si vous refusez : Ajouter la liste à la fiche, puis refaire une ronde.
+- Où le voir : fiche, section « Suites possibles », et worklog, « Ronde 32 ».
+
+- La question : La preuve exportée peut-elle garder les chemins absolus personnels de la revue Codex ?
+- Le choix retenu : Non : la preuve est une copie dont seul le préfixe absolu de la copie de travail est retiré ; verdict et texte inchangés, d'après la comparaison de l'agent.
+- Pourquoi : Aucun chemin personnel ne doit figurer dans un fichier commité.
+- L'option écartée : Exporter la revue brute.
+- Si vous refusez : Exporter la revue brute, avec les chemins personnels.
+- Où le voir : `.docs/features/core/starter-api-contract/review/2026-11-27-dae93215.md`.
+
+- La question : Que faire des fiches `core/starter-local-accounts` et `core/starter-python-api`, embarquées dans le commit par le crochet pre-commit ?
+- Le choix retenu : Les retirer par un amend avant le push, sans contourner les crochets, puis contrôler le périmètre.
+- Pourquoi : Ce changement est hors de l'intention du lot.
+- L'option écartée : Laisser ces fiches dans le commit.
+- Si vous refusez : Faire tracer ces fiches par leurs lots.
+- Où le voir : la PR 36, section « Fiches co-propriétaires », et le worklog.
+
+- La question : Comment poursuivre après le verdict « non abouti » de `aic.sh dev round`, rendu après sept rondes ?
+- Le choix retenu : Le coordinateur a relancé la correction hors de l'option et demandé à l'agent de ne plus appeler `aic.sh dev round` ; les rondes 8 à 32 sont consignées au worklog par l'agent.
+- Pourquoi : Le précédent du lot 03 et la consigne « corriges et termines tous les lots ». L'écriture de la preuve « non abouti » avait été refusée par le contrôle des permissions ; cette preuve et sa PR en brouillon n'ont donc pas été produites.
+- L'option écartée : S'arrêter et demander au mainteneur avant de relancer.
+- Si vous refusez : Traiter les rondes 8 à 32 comme un travail hors procédure et refaire une revue avant fusion.
+- Où le voir : section « Rondes » ci-dessous et worklog de `core/starter-api-contract`, « Reprise hors option ».
+
+- La question : Le cahier, qui fait foi, doit-il porter la règle d'arrêt et l'exception du lot 04 ?
+- Le choix retenu : L'agent a ajouté deux lignes au § 11.2 du cahier, dans la branche du lot.
+- Pourquoi : La consigne commune demande de mettre à jour le cahier pour chaque révision de l'opérateur.
+- L'option écartée : Laisser le cahier inchangé et ne tracer l'écart que dans le fichier de lot.
+- Si vous refusez : Retirer ces deux lignes avant fusion.
+- Où le voir : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`, § 11.2, dans la PR 36.
 
 ## À vérifier avant fusion
 
@@ -146,8 +195,8 @@ Lot 04 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-api-contr
 - Le 27/11/2026, le mainteneur a fixé une règle d'arrêt de la boucle Codex, en écart au § 11 du cahier (« Codex n'a plus rien à ajouter ») : le lot est livré dès qu'une même ronde, sur le même delta, rend une revue adverse sans constat bloquant ni majeur ouvert et une revue de complétude sans manque majeur.
 - La gravité est celle que Codex attribue : la question de complétude lui demande de classer chaque manque en majeur ou mineur, et l'agent ne reclasse jamais un constat.
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
-- Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques, de plus en plus à la marge. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
-- Le 27/11/2026, après la ronde 31 (1 ou 2 constats majeurs ouverts à chaque ronde depuis la ronde 26, tous dans les chemins d'échec de la suite de conformité), le mainteneur a décidé de livrer le lot 04 sur la ronde 32, quel que soit son résultat, en écart à la règle d'arrêt ci-dessus. Les constats majeurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion`, comme « à corriger avant fusion », et leur correction est inscrite en suite dans la fiche ; la preuve exportée est la revue Codex réelle de la ronde 32, sans réécriture de son verdict. Cet écart ne vaut que pour le lot 04.
+- Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
+- Le 27/11/2026, après la ronde 31 (1 ou 2 constats majeurs ouverts à chaque ronde depuis la ronde 26, dans la suite de conformité : recherche de fuites, masquage des rapports, passage sans métriques), le mainteneur a décidé de livrer le lot 04 sur la ronde 32, quel que soit son résultat, en écart à la règle d'arrêt ci-dessus. Les constats majeurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion`, comme « à corriger avant fusion », et leur correction est inscrite en suite dans la fiche ; la preuve exportée est la revue Codex réelle de la ronde 32, sans réécriture de son verdict. Cet écart ne vaut que pour le lot 04.
 
 ## Rondes
 
