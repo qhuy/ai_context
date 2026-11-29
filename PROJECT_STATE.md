@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.22.0 — « livraison par gravité » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.23.0 — « copies des règles métier » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,17 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.22.0)
+## État actuel (v1.23.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Copies des règles métier reprises famille par famille** — `knowledge copies` inventorie et contrôle les
+  copies d'une référence, `check-links --copies` signale celles restées sans lien ; le guide décrit la création de
+  la référence d'un projet, vérifiée contre le code puis signée par le métier
+  (`workflow/knowledge-rule-copy-campaign`, `workflow/knowledge-reference-extraction`).
 - **Chantier autonome livré par gravité** — option éteinte par défaut ; un lot est livré quand aucun constat
   bloquant ni majeur ne reste dans les revues exigées, les mineurs étant listés avant fusion
   (`workflow/aic-dev-chantier-autonome`).

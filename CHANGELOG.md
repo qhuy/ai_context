@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.23.0] — 2026-11-29
+
+> **MINOR.** Les copies des règles métier se retrouvent, se contrôlent et se reprennent famille par famille, et le
+> guide métier explique comment créer la référence d'un projet. Sans signature déclarée, les sorties restent
+> identiques. Aucune action requise ; `copier update` suffit.
+
 ### Nouveau
 
 - **Copies des règles métier** (`workflow/knowledge-rule-copy-campaign`). Une référence (fiche `reference`/`contract`
@@ -16,6 +22,13 @@
   courant ; un dépôt voisin illisible est ignoré par cette recherche. Une fiche
   repérée à tort se déclare dans `external_refs.knowledge_not_copy`. La gate lance `check-links --gate --copies` :
   informatif, bloquant seulement avec `knowledge.copies_strict: true`.
+- **Créer la référence d'un projet** (`workflow/knowledge-reference-extraction`). Le guide
+  `.ai/workflows/business-knowledge.md` décrit comment extraire une règle du code dans une fiche de référence du
+  projet, ou rapatrier une référence hébergée ailleurs, avec nommage et rangement sous `reference/`. Une référence ne
+  devient active qu'après une vérification contre le code, à une révision nommée, par un relecteur autre que
+  l'extracteur, puis une signature métier qui cite ce rapport ; une référence rapatriée arrive en brouillon et
+  l'ancienne n'est retirée qu'une fois ses projets consommateurs recensés. Le gabarit de pilotage
+  (`pilots/0000-template-reprise.md`) trace ces étapes.
 
 ### Corrigé
 

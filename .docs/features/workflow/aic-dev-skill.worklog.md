@@ -469,3 +469,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-11-27 — surface traversée par `workflow/knowledge-rule-copy-campaign`, lot 3 : `CHANGELOG.md`, section non publiée (copies des règles métier) ; aucun changement de comportement du skill `aic-dev`.
 
 - 2026-11-28 — surface traversée par `workflow/knowledge-rule-copy-campaign` (plan de validation) : `CHANGELOG.md`, section non publiée, rubrique « Corrigé » (gros projets, copies restantes plus rapides) ; aucun changement de comportement du skill `aic-dev`.
+
+- 2026-11-29 — surface traversée : release v1.23.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
