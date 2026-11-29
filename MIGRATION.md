@@ -4,6 +4,34 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.23.0 → v1.24.0 — référence non relue et rapports scellés
+
+**Action requise pour toute référence déjà signée** (`règle relue par`) ou relue en croisé. Pas de nouvelle question
+Copier. Après `copier update`, `knowledge check-links --gate --reviews` bloque la livraison tant qu'une signature ne
+cite pas un rapport au nouveau format.
+
+Pour chaque référence concernée :
+
+1. Lancer `bash .ai/scripts/aic.sh knowledge fingerprint <chemin de la fiche>` : il imprime `reference_sha256:` et
+   `revision:`.
+2. Écrire (ou compléter) le rapport sous `<id>/review/` : en-tête `reviewer`, `verdict` (go ou go avec réserves),
+   `revision` égale à la ligne « Révision du code lue » de la fiche, `production: identique` ou `différente` (dans ce
+   cas `production_incoherence:` nomme une incohérence ouverte de la fiche) et `reference_sha256` ; dans le corps,
+   une section `## Éléments vérifiés` qui cite au moins une source `fichier:ligne`.
+3. Vérifier que la ligne d'extraction la plus récente nomme un extracteur d'un autre fournisseur que le relecteur.
+4. Relancer `bash .ai/scripts/aic.sh knowledge check-links --reviews` jusqu'à zéro problème.
+
+Toute modification ultérieure du corps de la règle change l'empreinte : le rapport doit alors être refait.
+
+Pour garder le contrôle informatif le temps de la reprise : `knowledge.reviews_strict: false` dans
+`.ai/config.yml`. Les projets sans référence signée n'ont rien à faire.
+
+Publier sans signature métier reste possible : bandeau « non relue », section `## Incohérences ouvertes` et ligne
+« relecture croisée par » qui cite un rapport scellé (`.ai/workflows/business-knowledge.md`, « Référence non relue et
+incohérences ouvertes »).
+
+---
+
 ## v1.22.0 → v1.23.0 — copies des règles métier
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier). Sans signature déclarée, `knowledge

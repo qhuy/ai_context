@@ -229,3 +229,5 @@
 - P20 : recherche, lecteur absent ou en erreur ⇒ état inconnu sur les références et les contrats. S4 : `check-links` ordinaire ⇒ `divergences_unavailable` par fiche quand le lecteur manque ou échoue. S5 : exemple de « Comportement attendu » corrigé.
 - Preuve : chacune des sept corrections retirée isolément fait échouer `test-knowledge-reference-review.sh`.
 - Suite entière : deux tests (`test-knowledge-copy-control`, `test-knowledge-business-links`) construisaient un projet sans `_knowledge-review.sh` ; avec S4, `check-links` y signale à juste titre `divergences_unavailable`. Les deux tests copient désormais le lecteur, comme une installation réelle.
+
+- 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
