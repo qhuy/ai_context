@@ -173,3 +173,5 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
   - [ ] Incident Docker non expliqué (fichier déclaré absent dans le conteneur juste après un `git reset`, 2 fois sur 9).
   - [ ] La ligne `progress.step` de la fiche dit encore « revue Codex à venir » : la changer aurait périmé la preuve.
   - [ ] Le pre-commit a passé `core/starter-flutter-app`, `core/starter-local-accounts`, `core/starter-python-api` et `core/starter-react-web` de `spec` à `implement`, car leurs `touches:` revendiquent `stack-auth.md.jinja` ou `design-system-registry.md.jinja`, modifiés ici ; aucun de ces lots n'a commencé. Réversible par l'historique d'avancement (`/aic undo`).
+
+- PR ouverte en brouillon : https://github.com/qhuy/ai_context/pull/42 (base `claude/exciting-mayer-rfk4er`).
