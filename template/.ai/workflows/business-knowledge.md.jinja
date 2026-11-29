@@ -122,24 +122,151 @@ external_refs:
 - `knowledge check-links` signale une fiche absente (`unknown`), obsolète ou
   archivée (`retired`), en brouillon appliquée (`applies_draft`), ou de type
   livrable citée comme source de règle (`not_reference`). Une fiche d'un dépôt
-  sans chemin sur le poste est signalée `external`. En mode strict, tout problème bloque,
+  sans chemin sur le poste est signalée `external`. Une incohérence ouverte
+  d'une référence qui cite une fiche locale absente ou close est signalée
+  `stale_divergence` (« Référence non relue et incohérences ouvertes »). En mode strict, tout problème bloque,
   celui-ci compris.
 
 ## Référence vérifiée
 
 Une fiche `reference` ou `contract` est **vérifiée** quand sa section
-`## Historique / décisions` porte une ligne de relecture datée et signée :
+`## Historique / décisions` porte une ligne de relecture datée et signée qui
+cite le rapport de vérification contre le code (« Rapport de vérification »
+ci-dessous) :
 
 ```markdown
-- 2026-11-20 : règle relue par metier-crm — ticket CRM-412, comportement du code conforme.
+- 2026-11-20 : règle relue par metier-crm — rapport `<id>/review/2026-11-19-codex.md`, ticket CRM-412.
 ```
 
-Date, auteur (personne ou équipe propriétaire) et preuve sont requis ; la
-relecture la plus récente fait foi. Une référence sans cette ligne reste
+Date, auteur (personne ou équipe propriétaire) et preuve sont requis, l'auteur
+séparé de la preuve par « — » ou par une virgule ; une ligne sans auteur ou
+sans preuve ne vaut pas relecture. La relecture la plus récente fait foi. La
+signature ne vaut que si le premier chemin entre accents graves de sa preuve
+désigne un rapport de vérification valide ; sinon `knowledge check-links
+--reviews` la signale (`review_invalid`) et la règle est contrôlée comme non
+relue. Une référence sans cette ligne reste
 citable, mais une divergence avec elle ne se tranche jamais par l'agent (voir
 « Reprise des fiches existantes »). Pour une règle du hub, la vérification est
 `freshness.status: verified` avec `freshness.evidence` (voir « Contenu minimal
 d'une règle »).
+
+### Référence non relue et incohérences ouvertes
+
+Une référence d'un projet peut être publiée (`active`) sans relecture signée,
+pour migrer en masse sans intervention humaine, à une condition : une
+**relecture croisée** par un second modèle, autre que celui qui a extrait la
+règle, relit la référence contre le code et rend un verdict sans constat
+bloquant ouvert. La preuve en est deux lignes de `## Historique / décisions` :
+
+```markdown
+- 2026-11-27 : règle extraite du code par claude (sonnet), essai réel.
+- 2026-11-28 : relecture croisée par codex — `<id>/review/2026-11-28-codex.md`, verdict go.
+```
+
+#### Rapport de vérification
+
+Signature métier et relecture croisée ne valent que par un rapport de
+vérification contre le code. Il est valide si :
+
+- le premier chemin entre accents graves de la ligne désigne un rapport
+  rangé à côté de la fiche, dans `<id>/review/`, et qui existe (ni chemin
+  absolu, ni « .. », ni lien symbolique vers l'extérieur) ;
+- ce rapport commence par un en-tête YAML qui porte `reviewer:` et
+  `verdict:` (en-tête que `adverse-review.sh` écrit déjà), avec un verdict
+  `go` ou `go avec réserves` ; un rapport `blocked` ne vaut pas relecture ;
+- l'en-tête porte aussi `revision:`, égale à la révision que la fiche déclare
+  par une ligne visible `Révision du code lue : <révision>` ; `production:`
+  `identique` ou `différente` (révision comparée à ce qui tourne en
+  production ; un écart va en incohérence ouverte) ; et
+  `reference_sha256:`, l'empreinte de la règle relue. `aic.sh knowledge
+  fingerprint <fiche>` affiche ces deux lignes à recopier. L'empreinte
+  couvre le corps de la fiche, sauf le frontmatter, le bandeau et les
+  sections `## Historique / décisions` et `## Incohérences ouvertes` : toute
+  autre modification de la règle périme le rapport (`empreinte_differente`)
+  et demande une nouvelle vérification ;
+- si `production: différente`, l'en-tête porte aussi
+  `production_incoherence: <ID>`, identifiant d'une incohérence ouverte de la
+  fiche qui décrit l'écart ;
+- le corps du rapport a une section `## Éléments vérifiés` : une ligne par
+  élément de la règle confronté au code, avec au moins une source citée
+  entre accents graves sous la forme `<fichier>:<ligne>` ;
+- le modèle extracteur est déclaré par une ligne « règle extraite du code
+  par » (la plus récente en date fait foi ; deux extracteurs différents à
+  cette date rendent la provenance ambiguë), et le fournisseur du relecteur
+  de l'en-tête diffère du sien.
+
+La relecture croisée exige en plus que :
+
+- la ligne d'historique annonce le même verdict que le rapport ;
+- le relecteur nommé par la ligne et celui de l'en-tête (`reviewer:`, qui
+  fait foi) soient du même fournisseur.
+
+L'outil contrôle la forme et le rattachement de la preuve, pas la justesse
+de la relecture : celui qui signe ou publie répond du contenu du rapport.
+  Fournisseur canonique, lu sur le début du premier mot, variantes
+  versionnées comprises (`claude-3-5-sonnet`, `gpt5`, `gemini-2-5-pro`) :
+  `claude` (claude, anthropic, opus, sonnet, haiku, fable), `openai` (codex,
+  openai, chatgpt, gpt, o1, o3…), `google` (gemini, google, bard), sinon le
+  mot lui-même.
+
+Seul compte ce qui reste visible une fois la fiche affichée : une signature,
+un bandeau ou une section placés dans un commentaire HTML (`<!-- … -->`) ou
+dans un bloc de code, clôturé ou indenté de quatre espaces, sont ignorés.
+
+L'agent qui a extrait la règle ne se relit jamais lui-même. La référence dit
+alors à tout lecteur, humain, agent ou base documentaire :
+
+- en tête du corps, avant le titre, le bandeau :
+  `> Règle décrite d'après le code, non relue par le métier.` ;
+- une section `## Incohérences ouvertes`, un tableau d'une ligne par écart non
+  tranché, qu'il soit dans la règle ou dans une copie :
+
+```markdown
+## Incohérences ouvertes
+
+| ID | Nature | Fiche | Constat | Question |
+|---|---|---|---|---|
+| I1 | règle |  | le code compte deux années | une seule année voulue ? |
+| I2 | copie | `feature://back/ecran-plafond` l.10-12 | la fiche dit 3 000 € | lequel fait foi ? |
+```
+
+  `Nature` vaut `règle` (écart entre le code et ce qu'on attend, contradiction
+  entre sources) ou `copie` (copie divergente trouvée par une campagne) ;
+  `Fiche` cite la copie par son lien `feature://` et sa plage. La question est
+  rédigée pour un décideur non technique.
+
+Ce qui est calculé, jamais recopié dans le frontmatter :
+
+- `features-search.sh` affiche sous une fiche `reference` (ou `contract`
+  dont le corps porte un bandeau, une relecture ou cette section ; un contrat
+  technique n'est pas concerné) « relue le <date> par <auteur> » ou « non
+  relue par le métier » suivi de « relecture croisée par <relecteur> le
+  <date> » ou « sans relecture croisée », et le nombre d'incohérences
+  ouvertes avec leurs identifiants (champ JSON `review`) ;
+- `knowledge check-links --reviews` signale toute règle publiée (fiche
+  `reference`, ou `contract` portant un état de relecture ; ni brouillon ni
+  close) sans relecture métier. Une telle publication exige ensemble une
+  relecture croisée valide, le bandeau et la section des incohérences ;
+  chaque manque est signalé : `review_invalid` (signature dont le rapport
+  n'est pas valide, motif indiqué), `cross_review_invalid` (motif indiqué),
+  `cross_review_missing`, `banner_missing`, `issues_section_missing`.
+  `unreviewed_reference` s'y ajoute en synthèse pour une règle sans
+  relecture croisée consignée ni bandeau, sans masquer les manques détaillés ;
+  `review_unavailable` signale une relecture que le lecteur n'a pas pu
+  calculer (une fiche illisible arrête déjà la construction de l'index des
+  fiches : la commande échoue alors en erreur, dans tous les modes) ;
+  avec `--gate`, **bloquant par défaut** (un dépôt le rend
+  informatif par `knowledge.reviews_strict: false`) ; sans le lecteur
+  `_knowledge-review.sh`, `--reviews` s'arrête en erreur ;
+- la mention « règle décrite d'après le code » n'est affichée que si le
+  bandeau la déclare ;
+- `knowledge check-links` signale `stale_divergence` quand une incohérence
+  cite une fiche locale absente ou close : la ligne est à relire, puis à
+  corriger ou retirer.
+
+L'agent ne tranche aucune incohérence, ne signe jamais et ne retire jamais le
+bandeau. Un humain qui tranche une incohérence la déplace en `## Décisions`
+(date, choix) ; la ligne de relecture signée (ci-dessus) retire le bandeau.
 
 ## Créer la référence d'un projet
 
@@ -176,10 +303,12 @@ par rapatriement.
    `## Historique / décisions`), plus `## Règle`, `## Périmètre`,
    `## Exceptions`, chaque élément sourcé par le code lu (`fichier:ligne`) ;
    un doute reste écrit « Hypothèse ». La section `## Règle` nomme la
-   version lue : dépôt, branche et révision (commit, changeset), et dit si
+   version lue : dépôt, branche et révision (commit, changeset), cette
+   dernière sur une ligne `Révision du code lue : <révision>`, et dit si
    elle a été comparée à ce qui tourne en production. L'agent ne tranche aucune
    contradiction entre le code et une fiche : il la consigne en
-   `## Questions métier`, une ligne par écart.
+   `## Incohérences ouvertes`, une ligne par écart (« Référence non relue et
+   incohérences ouvertes »).
 2. **Déclarer les signatures** : `copy_terms` dès l'extraction (« Retrouver
    les copies d'une référence »), puis vérifier l'inventaire :
    `aic.sh knowledge copies <référence>`. `copy_values` peut attendre la
@@ -200,17 +329,25 @@ par rapatriement.
    l'extraction (une autre personne, ou un autre modèle que celui qui a
    extrait) reprend chaque élément de la règle et le confronte aux lignes de
    code citées, à la même révision, que son rapport nomme. Son rapport est
-   conservé à côté de la référence. Tant qu'un constat bloquant reste
-   ouvert, ou que la révision lue est inconnue ou n'a pas été comparée à la
-   production, la référence reste en brouillon ; un
-   écart entre le code et une fiche va en `## Questions métier`, jamais
+   conservé à côté de la référence, dans `<id>/review/`, avec l'en-tête de
+   « Rapport de vérification » (lignes `revision:` et `reference_sha256:`
+   données par `aic.sh knowledge fingerprint <fiche>`, prises sur la règle
+   telle qu'elle a été relue). Tant qu'un constat
+   bloquant reste ouvert, ou que la révision lue est inconnue ou n'a pas été
+   comparée à la production, la référence reste en brouillon ; un écart
+   entre le code et une fiche va en `## Incohérences ouvertes`, jamais
    tranché par l'agent. La relecture métier seule ne suffit pas : lors du
    premier essai, elle avait validé une période et des opérations comptées
    fausses.
-5. **Faire signer** : la relecture signée de « Référence vérifiée » est
-   ajoutée par le propriétaire de la règle ou sur sa décision écrite, jamais
-   par l'agent seul, et cite le rapport de l'étape 4 dans sa preuve ; la
-   fiche passe alors en `active`.
+5. **Publier** : la fiche passe en `active` par l'un des deux parcours.
+   - **Signée** : la relecture signée de « Référence vérifiée » est ajoutée
+     par le propriétaire de la règle ou sur sa décision écrite, jamais par
+     l'agent seul, et cite le rapport de l'étape 4 dans sa preuve.
+   - **Non relue**, pour migrer en masse sans humain : le rapport de
+     l'étape 4, fait par un autre modèle, vaut relecture croisée ; la
+     référence porte le bandeau et ses incohérences ouvertes (« Référence
+     non relue et incohérences ouvertes »). Une signature ultérieure retire
+     le bandeau.
 6. **Lancer la campagne** sur cette référence.
 
 ### Rapatrier une référence hébergée ailleurs
@@ -219,10 +356,13 @@ par rapatriement.
    rangement », avec la même règle et ses signatures, en brouillon
    (`draft`), plus une ligne d'historique qui cite l'ancienne. Elle ne passe
    `active` qu'après les étapes 4 et 5 d'« Extraire une règle du code »,
-   faites sur le code de ce projet : une signature de l'ancienne ne se
-   reprend que si elle cite déjà un rapport de vérification qui porte sur
-   ce code, à une révision nommée, et que le propriétaire confirme qu'elle
-   vaut pour cette copie.
+   faites sur le code de ce projet, par l'un des deux parcours de l'étape 5 :
+   une signature de l'ancienne ne se reprend que si elle cite déjà un
+   rapport de vérification qui porte sur ce code, à une révision nommée, et
+   que le propriétaire confirme qu'elle vaut pour cette copie ; sinon, la
+   référence est publiée non relue (bandeau, incohérences ouvertes,
+   relecture croisée valide). `check-links --reviews` signale une référence
+   active sans aucune de ces relectures (`unreviewed_reference`).
 2. **Relier en local** : chaque fiche du projet remplace le lien
    `feature://<autre-dépôt>/…` par `feature://reference/<id>`.
 3. **Recenser les autres projets** qui visent l'ancienne : demander la liste
@@ -294,9 +434,10 @@ autre-depot=../autre-depot
   variable `AI_CONTEXT_NEIGHBOR_REPOS` (`nom=chemin;nom=chemin`) prime sur le
   fichier, en intégration continue par exemple. Toute autre forme ou un nom en
   double arrête `check-links` et `impacts` en erreur.
-- La configuration partagée ne garde que `knowledge.links_strict` et
-  `knowledge.copies_strict` ; une clé `neighbor_repos` qui y resterait est
-  refusée.
+- La configuration partagée ne garde que `knowledge.links_strict`,
+  `knowledge.copies_strict` et `knowledge.reviews_strict` (contrôle des
+  règles non relues bloquant par défaut, `false` pour le rendre informatif) ;
+  une clé `neighbor_repos` qui y resterait est refusée.
 - Un dépôt indiqué et présent est lu en lecture seule : `check-links` y
   vérifie la fiche citée (absente, retirée, brouillon appliqué, type) et
   `impacts` liste aussi les livrables de ce dépôt qui citent la même fiche,
@@ -434,7 +575,9 @@ son delta avant tout commit.
    fidèles reprises » : fiche, plage, référence, texte avant, renvoi après,
    code du contrôle.
 6. **Divergence** : la fiche reste intacte ; l'inscrire aux tableaux
-   « Divergences » et « Questions métier ». L'agent ne tranche jamais.
+   « Divergences » et « Questions métier » du fichier de pilotage, et dans
+   `## Incohérences ouvertes` de la référence (nature `copie`), pour que
+   toute recherche sur la règle la montre. L'agent ne tranche jamais.
 7. **Faux positif** : la fiche reste intacte ; le classement suffit. Pour
    qu'il ne soit plus signalé, un humain, ou l'agent avec son accord, déclare
    sur la fiche `external_refs.knowledge_not_copy: [<référence>]` (« Copies
@@ -444,7 +587,9 @@ son delta avant tout commit.
 9. **Clore** : relancer `copies`. Les fiches reprises n'y figurent plus, ou
    sont exclues `linked` si un terme subsiste hors de la plage ; restent les
    divergences en attente et les faux positifs. `check-links --copies` ne
-   signale plus que ces divergences et les faux positifs non déclarés.
+   signale plus que ces divergences et les faux positifs non déclarés ;
+   `check-links --reviews` confirme que la référence a une relecture métier
+   ou une relecture croisée valide.
 
 ## Copies restantes
 
@@ -486,6 +631,7 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |
 | Copies restantes sans lien ? | `aic.sh knowledge check-links --copies` |
+| Cette référence est-elle relue ? Reste-t-il des incohérences ? | `features-search.sh -- <termes>` (« relue le … » ou « non relue », nombre d'incohérences ouvertes ; voir « Référence non relue et incohérences ouvertes ») |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
 | Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` (code 0 seulement ; voir « Campagne de reprise d'une famille ») |
 

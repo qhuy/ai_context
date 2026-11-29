@@ -40,7 +40,7 @@ fail() {
 . "$repo_root/tests/fixtures/knowledge-copies-corpus.sh"
 
 mkdir -p "$tmp/a/.ai/scripts" "$tmp/a/.ai/schema" "$tmp/voisin/.ai"
-for script in _lib.sh _vcs.sh _knowledge.sh check-knowledge.sh build-knowledge-index.sh knowledge.sh build-feature-index.sh; do
+for script in _lib.sh _vcs.sh _knowledge.sh _knowledge-review.sh check-knowledge.sh build-knowledge-index.sh knowledge.sh build-feature-index.sh; do
   cp "$repo_root/.ai/scripts/$script" "$tmp/a/.ai/scripts/$script"
 done
 cp "$repo_root/.ai/schema/feature.schema.json" "$repo_root/.ai/schema/knowledge.schema.json" "$tmp/a/.ai/schema/"

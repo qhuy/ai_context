@@ -230,6 +230,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
       | select($best.hits >= $required_matches)
       | {
           id: $f.id, scope: $f.scope, title: $f.title, status: $f.status,
+          _type: ($f.type // ""),
           path: $f.path, matched: $best.hits, terms: $term_count,
           required_matches: $required_matches,
           coverage: {matched: $best.hits, required: $required_matches, total: $term_count},
@@ -257,6 +258,36 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
   | .[0:$limit]
 ' "$index_file")
 
+# Relecture et incohérences ouvertes (workflow/knowledge-reference-extraction,
+# lot 3) : champ additif `review`, calculé depuis le corps de la fiche, sans
+# effet sur le classement. Posé sur toute fiche `reference`, et sur une fiche
+# `contract` seulement si son corps déclare un état de relecture
+# (`rule_state`) : un contrat technique n'en reçoit pas.
+# Lecteur absent ou en erreur : jamais un silence. Toute fiche `reference` ou
+# `contract` reçoit `review: {unavailable: true}` (« état de relecture
+# inconnu ») : on ne peut pas savoir si un contrat porte une règle.
+review_map='{}'
+reader=0
+if [[ -f "$script_dir/_knowledge-review.sh" ]]; then
+  # shellcheck source=_knowledge-review.sh
+  . "$script_dir/_knowledge-review.sh" && reader=1
+fi
+while IFS= read -r ref_path; do
+  [[ -n "$ref_path" ]] || continue
+  if [[ "$reader" -eq 1 ]] \
+      && review_json="$(knowledge_reference_review_json "$repo_root/$ref_path")" \
+      && jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review_json"; then
+    :
+  else
+    review_json='{"unavailable":true}'
+  fi
+  review_map="$(jq -c --arg p "$ref_path" --argjson r "$review_json" '. + {($p): $r}' <<<"$review_map")"
+done < <(printf '%s' "$results" | jq -r '.[] | select(._type == "reference" or ._type == "contract") | .path')
+results="$(printf '%s' "$results" | jq --argjson m "$review_map" \
+  'map((if $m[.path] and (._type == "reference" or $m[.path].unavailable == true
+            or $m[.path].rule_state)
+        then . + {review: $m[.path]} else . end) | del(._type))')"
+
 count=$(printf '%s' "$results" | jq 'length')
 
 if [[ "$json" -eq 1 ]]; then
@@ -278,5 +309,21 @@ printf '%s' "$results" | jq -r '
         + "\n    " + .path
         + ((.rules.applies // []) | map("\n    règle appliquée : " + .) | join(""))
         + ((.rules.proposes // []) | map("\n    changement de règle proposé : " + .) | join(""))
+        + (if .review == null then ""
+           elif .review.unavailable then "\n    relecture : état inconnu (lecteur des relectures absent ou en erreur)"
+           else "\n    relecture : "
+             + (if .review.reviewed then "relue le " + .review.reviewed_at + " par " + .review.reviewed_by
+                else "non relue par le métier"
+                  + (if .review.review_present then " (signature sans rapport de vérification valide : " + (.review.review_problem // "?") + ")" else "" end)
+                  + (if .review.banner then " (règle décrite d'"'"'après le code)" else "" end)
+                  + (if .review.cross_reviewed
+                     then " ; relecture croisée par " + .review.cross_reviewed_by + " le " + .review.cross_reviewed_at
+                     elif .review.cross_review_present then " ; relecture croisée non valide"
+                     else " ; sans relecture croisée" end) end)
+             + (if .review.open_issues > 0
+                then "\n    incohérences ouvertes : " + (.review.open_issues | tostring)
+                  + " (" + ([.review.issues[].id] | join(", ")) + "), voir la section « Incohérences ouvertes »"
+                else "" end)
+           end)
 '
 exit 0

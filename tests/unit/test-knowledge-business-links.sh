@@ -24,7 +24,7 @@ fail() {
 make_project() {
   local dir="$1" variant="$2"
   mkdir -p "$dir/.ai/scripts" "$dir/.ai/schema"
-  for script in _lib.sh _vcs.sh _knowledge.sh check-knowledge.sh build-knowledge-index.sh knowledge.sh build-feature-index.sh features-search.sh; do
+  for script in _lib.sh _vcs.sh _knowledge.sh _knowledge-review.sh check-knowledge.sh build-knowledge-index.sh knowledge.sh build-feature-index.sh features-search.sh; do
     cp "$repo_root/.ai/scripts/$script" "$dir/.ai/scripts/$script"
   done
   cp "$repo_root/.ai/schema/feature.schema.json" "$repo_root/.ai/schema/knowledge.schema.json" "$dir/.ai/schema/"

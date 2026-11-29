@@ -319,3 +319,12 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 ## 2026-11-28 — Guide : deuxième correction du lot 1 de `workflow/knowledge-reference-extraction`
 - Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs `template/`, section « Créer la référence d'un projet » seulement : révision du code lue nommée, rapatriement en brouillon, gabarit aligné sur toutes les candidates. Preuve : `knowledge-reference-extraction/review/2026-11-28-d85238a0-lot1.md`.
+
+## 2026-11-29 — Guide : lot 3 de `workflow/knowledge-reference-extraction`
+- Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs `template/`. Section « Référence non relue et incohérences ouvertes » ajoutée ; « Créer la référence d'un projet » : étape 5 « Publier » (signée ou non relue, le rapport de vérification valant relecture croisée), rapatriement par l'un des deux parcours ; gabarit : ligne « Vérification contre le code » portant la relecture croisée.
+
+## 2026-11-29 — Guide : rapport de vérification scellé (lot 3 de `workflow/knowledge-reference-extraction`)
+- Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs. « Référence vérifiée » : la signature cite un rapport de vérification ; nouvelle sous-section « Rapport de vérification » (révision, production, empreinte, `knowledge fingerprint`) ; ligne `Révision du code lue :` à l'extraction ; gabarit : en-tête du rapport.
+
+## 2026-11-29 — Guide : rapport de vérification, contenu minimal
+- Fichiers modifiés : `.ai/workflows/business-knowledge.md`, gabarit de pilotage et miroirs : `production_incoherence:`, section « Éléments vérifiés », extracteur le plus récent ; limite « forme, pas justesse » (lot 3 de `workflow/knowledge-reference-extraction`).

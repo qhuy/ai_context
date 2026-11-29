@@ -11,6 +11,13 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$script_dir/_lib.sh"
 # shellcheck source=_knowledge.sh
 . "$script_dir/_knowledge.sh"
+# Lecteur de relecture des références (capacité aic-shell/knowledge-reference-review),
+# livré avec ce script ; absent d'une copie partielle, check-links saute le
+# contrôle `stale_divergence`.
+if [[ -f "$script_dir/_knowledge-review.sh" ]]; then
+  # shellcheck source=_knowledge-review.sh
+  . "$script_dir/_knowledge-review.sh"
+fi
 
 require_cmd jq
 
@@ -37,6 +44,11 @@ Commands:
             --check <feature>:<start>-<end> checks one range of whole
             passages before a rewrite: exit 0 faithful (every copy_values
             found), 2 divergent, 1 error.
+  fingerprint <feature path>
+            Print the report header lines that bind a verification report
+            to a reference: reference_sha256 (fingerprint of the rule, without
+            frontmatter, banner, history and open issues) and revision (as
+            declared by « Révision du code lue : »). Read-only.
   import    Print a local markdown synthesis with provenance.
   freshness List checked_at/status metadata for the hub.
 
@@ -698,9 +710,143 @@ copies_remaining_json() {
   rm -rf "$cache"
 }
 
+# Une ligne JSON par incohérence ouverte (section « Incohérences ouvertes »
+# d'une fiche reference ou contract locale) qui cite une fiche locale absente
+# de l'index, obsolète ou archivée. Les liens vers un autre dépôt ne sont pas
+# vérifiés ici.
+stale_divergences_json() {
+  local features="$1" ref_uri ref_path review reader=1
+  declare -F knowledge_reference_review_json >/dev/null || reader=0
+  while IFS=$'\t' read -r ref_uri ref_path; do
+    [[ -n "$ref_uri" ]] || continue
+    # Lecteur absent ou fiche illisible : jamais un silence, la fiche est
+    # signalée `divergences_unavailable` (incohérences non contrôlées).
+    if [[ "$reader" -eq 0 ]] \
+        || ! review="$(knowledge_reference_review_json "$project_root/$ref_path")" \
+        || ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review"; then
+      jq -nc --arg ref "$ref_uri" --arg path "$ref_path" --arg d "$([[ "$reader" -eq 0 ]] && echo "lecteur de relecture absent (.ai/scripts/_knowledge-review.sh)" || echo "lecture de la fiche impossible")" '
+        {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
+         relation: "divergence", problem: "divergences_unavailable", repo: null,
+         canonical_ref: null, detail: $d}'
+      continue
+    fi
+    jq -c --arg ref "$ref_uri" --arg path "$ref_path" --argjson r "$review" "$KNOWLEDGE_FEATURE_URI_JQ"'
+      (.features | map({("feature://" + .scope + "/" + .id): .status}) | add // {}) as $st
+      | $r.issues[] as $i | $i.uris[] as $u
+      | select(($u | feature_uri_parts).kind == "local")
+      | ($st[$u] // null) as $s
+      | select($s == null or $s == "deprecated" or $s == "archived")
+      | {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $u,
+         relation: "divergence", problem: "stale_divergence", repo: null,
+         canonical_ref: null, issue: $i.id, target_status: $s}' <<<"$features"
+  done < <(jq -r '.features[] | select((.type == "reference" or .type == "contract")
+      and .status != "deprecated" and .status != "archived")
+    | ["feature://" + .scope + "/" + .id, .path] | @tsv' <<<"$features")
+}
+
+# État de relecture des règles publiées du dépôt courant
+# (workflow/knowledge-reference-extraction, lot 3), avec --reviews : toute
+# fiche `reference`, et tout `contract` dont le corps déclare un état de
+# relecture, au statut ni brouillon ni clos, sans relecture métier valide.
+# - review_invalid : signature métier dont le rapport de vérification n'est
+#   pas valide (mêmes motifs, sauf ceux propres à la relecture croisée) ; la
+#   règle est ensuite contrôlée comme non relue ;
+# - cross_review_invalid : relecture croisée consignée mais non valide
+#   (motif rendu par knowledge_reference_review_json : rapport absent, hors
+#   du dossier <id>/review/, sans en-tête reviewer/verdict, verdict non
+#   favorable, ligne qui contredit le rapport, révision absente ou
+#   différente, production non comparée, empreinte périmée, extracteur non
+#   déclaré ou du même fournisseur que le relecteur) ;
+# - review_unavailable : lecture de la fiche impossible ;
+# - cross_review_missing : bandeau « non relue » sans relecture croisée ;
+# - banner_missing, issues_section_missing : publication non relue (relecture
+#   croisée consignée ou bandeau) à laquelle manque le bandeau ou la section
+#   « ## Incohérences ouvertes » ; chaque élément absent est signalé ;
+# - unreviewed_reference : ni relecture métier, ni relecture croisée
+#   consignée, ni bandeau (une référence rapatriée sans signature reprise,
+#   par exemple).
+review_problem_line() {
+  jq -nc --arg ref "$1" --arg path "$2" --arg pb "$3" --arg d "$4" '
+    {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
+     relation: "review", problem: $pb, repo: null, canonical_ref: null}
+    + (if $d == "" then {} else {detail: $d} end)'
+}
+
+# review_problem_detail <motif> <chemin cité> : explication d'un rapport de
+# vérification refusé (motifs de knowledge_review_report_problem).
+review_problem_detail() {
+  case "$1" in
+    verdict) echo "verdict du rapport absent ou non favorable (go ou go avec réserves attendu)" ;;
+    preuve_contredit) echo "la ligne d'historique n'annonce pas le verdict du rapport" ;;
+    relecteur_contredit) echo "la ligne d'historique et l'en-tête du rapport ne nomment pas le même fournisseur de relecteur" ;;
+    preuve_absente) echo "rapport cité introuvable : ${2:-aucun chemin entre accents graves}" ;;
+    preuve_hors_dossier) echo "rapport hors du dossier <id>/review/ de la fiche" ;;
+    production_ecart_absent) echo "production: différente sans production_incoherence: nommant une incohérence ouverte de la fiche" ;;
+    rapport_sans_elements) echo "rapport sans section « ## Éléments vérifiés » citant au moins une source \`<fichier>:<ligne>\`" ;;
+    extracteur_ambigu) echo "deux modèles extracteurs différents à la même date la plus récente" ;;
+    preuve_sans_entete) echo "rapport sans en-tête reviewer: et verdict:" ;;
+    revision_absente) echo "révision du code non déclarée par la fiche (« Révision du code lue : ») ou par le rapport (revision:)" ;;
+    revision_differente) echo "le rapport porte sur une autre révision du code que celle déclarée par la fiche" ;;
+    production_non_comparee) echo "révision non comparée à la production (production: identique ou différente attendu)" ;;
+    empreinte_differente) echo "la règle a changé depuis le rapport (reference_sha256 absent ou différent : knowledge fingerprint)" ;;
+    fournisseur_inconnu) echo "fournisseur du relecteur ou de l'extracteur illisible" ;;
+    meme_modele) echo "relecteur du même fournisseur que le modèle extracteur" ;;
+    *) echo "modèle extracteur non déclaré (ligne « règle extraite du code par <modèle> »)" ;;
+  esac
+}
+
+review_problems_json() {
+  local features="$1" ref_uri ref_path ref_type review detail
+  while IFS=$'\t' read -r ref_uri ref_path ref_type; do
+    [[ -n "$ref_uri" ]] || continue
+    detail=""
+    if ! review="$(knowledge_reference_review_json "$project_root/$ref_path")" \
+        || ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review"; then
+      jq -nc --arg ref "$ref_uri" --arg path "$ref_path" '
+        {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
+         relation: "review", problem: "review_unavailable", repo: null,
+         canonical_ref: null, detail: "lecture de la fiche impossible"}'
+      continue
+    fi
+    if [[ "$ref_type" == "contract" ]] && ! jq -e '.rule_state' >/dev/null <<<"$review"; then
+      continue
+    fi
+    jq -e '.reviewed' >/dev/null <<<"$review" && continue
+    # Signature présente mais sans rapport de vérification valide : signalée,
+    # puis la règle est contrôlée comme non relue.
+    if jq -e '.review_present' >/dev/null <<<"$review"; then
+      review_problem_line "$ref_uri" "$ref_path" review_invalid \
+        "$(review_problem_detail "$(jq -r '.review_problem' <<<"$review")" "$(jq -r '.review_proof_path // ""' <<<"$review")")"
+    fi
+    # Sans relecture métier, une publication exige ensemble une relecture
+    # croisée valide, le bandeau et la section des incohérences ; chaque
+    # élément absent est signalé, en une seule passe. Ni relecture croisée
+    # consignée ni bandeau : `unreviewed_reference` s'ajoute en synthèse,
+    # sans masquer les manques détaillés.
+    if ! jq -e '.cross_review_present or .banner' >/dev/null <<<"$review"; then
+      review_problem_line "$ref_uri" "$ref_path" unreviewed_reference ""
+    fi
+    if jq -e '.cross_reviewed' >/dev/null <<<"$review"; then
+      :
+    elif jq -e '.cross_review_present' >/dev/null <<<"$review"; then
+      detail="$(review_problem_detail "$(jq -r '.cross_review_problem' <<<"$review")" "$(jq -r '.cross_proof_path // ""' <<<"$review")")"
+      review_problem_line "$ref_uri" "$ref_path" cross_review_invalid "$detail"
+    else
+      review_problem_line "$ref_uri" "$ref_path" cross_review_missing ""
+    fi
+    jq -e '.banner' >/dev/null <<<"$review" \
+      || review_problem_line "$ref_uri" "$ref_path" banner_missing ""
+    jq -e '.issues_section' >/dev/null <<<"$review" \
+      || review_problem_line "$ref_uri" "$ref_path" issues_section_missing ""
+  done < <(jq -r '.features[] | select((.type == "reference" or .type == "contract")
+      and .status != "draft" and .status != "deprecated" and .status != "archived")
+    | ["feature://" + .scope + "/" + .id, .path, .type] | @tsv' <<<"$features")
+}
+
 run_check_links() {
   local hub json strict gate index features issues count repos_file needed
   local copies=0 copies_strict=0 copy_issues='[]' copy_count
+  local reviews=0 reviews_strict=0 review_issues='[]' review_count
   hub="$(default_hub_root)"
   json=0
   strict=0
@@ -712,13 +858,18 @@ run_check_links() {
       --strict) strict=1; shift ;;
       --gate) gate=1; shift ;;
       --copies) copies=1; shift ;;
+      --reviews) reviews=1; shift ;;
       -h|--help)
-        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies]"
+        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews]"
         echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
         echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
         echo "  signée (copy_terms) du dépôt courant, des dépôts voisins indiqués et du hub ; avec --gate, bloquant"
         echo "  seulement si knowledge.copies_strict vaut true. Une fiche repérée à tort se déclare dans"
         echo "  external_refs.knowledge_not_copy."
+        echo "  --reviews : signale aussi les règles publiées du dépôt courant sans relecture métier ni relecture"
+        echo "  croisée valide (unreviewed_reference, review_invalid, cross_review_missing, cross_review_invalid, banner_missing,"
+        echo "  issues_section_missing, review_unavailable) ;"
+        echo "  avec --gate, bloquant sauf si knowledge.reviews_strict vaut false."
         exit 0
         ;;
       *) die "argument check-links inconnu: $1" ;;
@@ -733,8 +884,15 @@ run_check_links() {
       true|1|yes) copies_strict=1 ;;
       *) copies_strict=0 ;;
     esac
+    # Bloquant par défaut (décision utilisateur du 2026-11-28) : seul un
+    # « false » explicite le rend informatif.
+    case "$(project_config_scalar knowledge reviews_strict AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT "$project_root")" in
+      false|0|no) reviews_strict=0 ;;
+      *) reviews_strict=1 ;;
+    esac
   else
     copies_strict="$strict"
+    reviews_strict="$strict"
   fi
   refuse_versioned_neighbors "$json"
   hub="$(resolve_hub_root "$hub")"
@@ -780,16 +938,28 @@ run_check_links() {
            canonical_ref: (if $k == null or $k.canonical_ref == "" then null else $k.canonical_ref end)}
       ]')"
   rm -f "$repos_file"
+  # Incohérences ouvertes d'une référence du dépôt courant qui citent une fiche
+  # locale absente ou close (workflow/knowledge-reference-extraction, lot 3) :
+  # la divergence inscrite ne correspond plus à rien et doit être relue.
+  issues="$( { printf '%s\n' "$issues"; stale_divergences_json "$features" | jq -s '.'; } | jq -s '.[0] + .[1]')"
   if [[ "$copies" -eq 1 ]]; then
     copy_issues="$(copies_remaining_json "$hub" "$index" "$features" | jq -s 'sort_by(.uri, (.feature // ""))')" \
       || die "contrôle des copies restantes impossible"
     issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$copy_issues"; } | jq -s '.[0] + .[1]')"
   fi
   copy_count="$(jq 'length' <<<"$copy_issues")"
+  if [[ "$reviews" -eq 1 ]]; then
+    declare -F knowledge_reference_review_json >/dev/null \
+      || die "check-links --reviews : lecteur de relecture absent (.ai/scripts/_knowledge-review.sh)"
+    review_issues="$(review_problems_json "$features" | jq -s '.')" \
+      || die "check-links --reviews : contrôle de relecture impossible"
+    issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$review_issues"; } | jq -s '.[0] + .[1]')"
+  fi
+  review_count="$(jq 'length' <<<"$review_issues")"
   # En --strict, tout problème compte, external et neighbor_unavailable
   # compris : un lien qui n'a pas pu être vérifié ne passe jamais, quelle que
   # soit la liste des voisins.
-  count="$(( $(printf '%s\n' "$issues" | jq 'length') - copy_count ))"
+  count="$(( $(printf '%s\n' "$issues" | jq 'length') - copy_count - review_count ))"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$issues"
   elif [[ "$(printf '%s\n' "$issues" | jq 'length')" -eq 0 ]]; then
@@ -814,6 +984,15 @@ run_check_links() {
          elif .problem == "retracted" then "règle retirée"
          elif .problem == "local_copy" then "copie locale citée ; source applicable : " + (.canonical_ref // "?")
          elif .problem == "applies_draft" then "applique un brouillon, non applicable"
+         elif .problem == "cross_review_missing" then "référence publiée non relue sans relecture croisée : la faire relire par un second modèle et consigner « relecture croisée par <relecteur> — <preuve>, verdict go »"
+         elif .problem == "cross_review_invalid" then "relecture croisée non valide : " + (.detail // "?")
+         elif .problem == "review_invalid" then "signature métier sans rapport de vérification valide : " + (.detail // "?")
+         elif .problem == "banner_missing" then "règle publiée non relue sans le bandeau « > Règle décrite d'"'"'après le code, non relue par le métier. »"
+         elif .problem == "issues_section_missing" then "règle publiée non relue sans section « ## Incohérences ouvertes »"
+         elif .problem == "review_unavailable" then "état de relecture illisible : " + (.detail // "?")
+         elif .problem == "divergences_unavailable" then "incohérences ouvertes non contrôlées : " + (.detail // "?")
+         elif .problem == "unreviewed_reference" then "règle publiée sans relecture métier, sans relecture croisée ni bandeau « non relue » : la faire relire, ou la repasser en brouillon"
+         elif .problem == "stale_divergence" then "incohérence ouverte " + .issue + " : fiche citée " + (if .target_status == null then "absente" else "close (" + .target_status + ")" end) + " ; relire et retirer ou corriger la ligne"
          else "applique une règle obsolète" end)
       end'
   fi
@@ -821,6 +1000,9 @@ run_check_links() {
     return 1
   fi
   if [[ "$copies_strict" -eq 1 && "$copy_count" -gt 0 ]]; then
+    return 1
+  fi
+  if [[ "$reviews_strict" -eq 1 && "$review_count" -gt 0 ]]; then
     return 1
   fi
   return 0
@@ -1674,6 +1856,28 @@ run_copies() {
   rm -rf "$tmpd"
 }
 
+# fingerprint <fiche> : lignes d'en-tête à recopier dans le rapport de
+# vérification (workflow/knowledge-reference-extraction, lot 3).
+run_fingerprint() {
+  local file="${1:-}" fp rev
+  [[ "$file" != -h && "$file" != --help ]] || {
+    echo "Usage: knowledge fingerprint <chemin de la fiche reference>"; exit 0; }
+  [[ -n "$file" ]] || die "fingerprint requiert le chemin d'une fiche"
+  [[ -f "$file" ]] || file="$project_root/$file"
+  [[ -f "$file" ]] || die "fiche introuvable : ${1}"
+  declare -F knowledge_reference_fingerprint >/dev/null \
+    || die "fingerprint : lecteur de relecture absent (.ai/scripts/_knowledge-review.sh)"
+  fp="$(knowledge_reference_fingerprint "$file")" || die "fingerprint : empreinte impossible (fiche illisible ou outil sha256 absent)"
+  rev="$(knowledge_reference_review_json "$file" | jq -r '.revision // ""')" || die "fingerprint : lecture de la fiche impossible"
+  printf 'reference_sha256: %s\n' "$fp"
+  if [[ -n "$rev" ]]; then
+    printf 'revision: %s\n' "$rev"
+  else
+    echo "knowledge fingerprint : la fiche ne déclare pas « Révision du code lue : <révision> »" >&2
+    exit 1
+  fi
+}
+
 cmd="${1:-}"
 case "$cmd" in
   ""|-h|--help|help)
@@ -1690,6 +1894,7 @@ case "$cmd" in
   impacts) run_impacts "$@" ;;
   check-links) run_check_links "$@" ;;
   copies) run_copies "$@" ;;
+  fingerprint) run_fingerprint "$@" ;;
   import) run_import "$@" ;;
   freshness) run_freshness "$@" ;;
   *)
