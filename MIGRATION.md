@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v1.22.0 → version suivante — copies des règles métier
+## v1.22.0 → v1.23.0 — copies des règles métier
 
 Aucune action requise ; `copier update` suffit (pas de nouvelle question Copier). Sans signature déclarée, `knowledge
 copies` n'a rien à chercher et `check-links --gate --copies` (nouvelle ligne de la gate) ne signale que les liens,
@@ -26,6 +26,9 @@ rendre les copies restantes bloquantes en gate : `knowledge.copies_strict: true`
 
 Limite : les références d'un dépôt voisin non indiqué ou illisible sur le poste ne sont pas lues, leurs copies ne sont
 donc pas contrôlées, même en mode bloquant.
+
+Famille sans référence dans le projet : la créer d'abord, en suivant « Créer la référence d'un projet » du même guide
+(extraction du code ou rapatriement), jusqu'à une référence vérifiée contre le code et signée par le métier.
 
 ---
 

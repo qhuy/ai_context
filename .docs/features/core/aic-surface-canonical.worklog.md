@@ -622,3 +622,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-27 12:50 — auto
 - Fichiers modifiés :
   - tests/unit/test-surface-manifest.sh
+
+- 2026-11-29 — surface traversée : release v1.23.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
