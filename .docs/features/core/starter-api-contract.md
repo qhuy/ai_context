@@ -21,7 +21,7 @@ touches:
   - template/apps/api/openapi.yaml
   - template/packages/api-client/openapi.yaml
   - template/infra/conformance/**
-  - template/infra/idp/realm-app.json
+  - template/infra/idp/realm-app.json.jinja
   - tests/conformance/**
   - tests/unit/test-starter-api-contract.sh
 touches_shared:

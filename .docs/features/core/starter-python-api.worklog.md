@@ -23,3 +23,7 @@
 ## 2026-11-26 — Revue Codex des fiches, ronde 4 : constat corrigé
 
 - `make remove-example` ne régénère le client que s'il existe ; validation ajoutée pour le back seul et pour une paire.
+
+## 2026-11-29 10:50 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

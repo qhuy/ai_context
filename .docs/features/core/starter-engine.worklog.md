@@ -163,3 +163,7 @@
 
 - `tests/unit/test-starter-engine.sh` : la liste des fichiers attendus d'un back est lue dans le dossier de sa techno (`template/apps/{% if back_tech == '<techno>' %}api{% endif %}`), sorties `apps/*/bin` exclues ; la mécanique (GEN-4 à GEN-9, s3b) s'éprouve sur un bouchon du `Makefile` d'un back livré (`stub_back`), GEN-4 sur un rendu neuf ; le vrai `make check` des entrées Go de la matrice tourne avec `AIC_STARTER_LIVE=1`, ports et projet Compose isolés ; boucle GEN-4 lue par NUL (dossiers de techno à espaces) ; CI générée à sept étapes (`conformance`).
 - `template/starter.mk` : cible `infra-db` (PostgreSQL seul) ; `template/.env.example` : variables du back ; `template/.github/` : étape `conformance`, Dependabot `gomod` et `docker` ; `template/infra/compose.yaml` : nom d'hôte fixe du fournisseur d'identité (`--hostname`, `--hostname-backchannel-dynamic`). Décisions : fiche `core/starter-go-api`.
+
+## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
+
+- `test-starter-engine.sh` connaît les fichiers du socle Expo et remplace, hors volet réel, le Makefile du front livré et celui de son client par un bouchon ; `starters-matrix.yml` gagne le job `expo-app` ; `app-ci.yml` installe Node 26.13.1 quand `apps/mobile` existe ; `dependabot.yml` suit `npm` ; `packages/api-client` génère un client TypeScript pour `front_tech=expo` ; `docs/starter.md` décrit le socle Expo. Contrat de cibles inchangé.

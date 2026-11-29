@@ -171,3 +171,7 @@
 - Livraison : commit `0234c55e` (delta commité = delta revu `sha256:bf8f016d…`), branche `aic/core-socles-techniques-05` poussée, PR https://github.com/qhuy/ai_context/pull/38 vers `claude/exciting-mayer-rfk4er` ; `BASELINE: ok reason=suite-verte`.
 - À vérifier avant merge :
   - [ ] N1 (mineur, Codex ronde 6) : appliquer la limitation de débit et le journal `auth.login.failed` aux retours de connexion refusés pour un paramètre inconnu ou répété (le routeur les refuse aujourd'hui avant le gestionnaire de `/auth/callback`).
+
+## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
+
+- `docs/security-baseline.md` gagne les lignes du front Expo (MASVS et cible web), sans toucher aux lignes ASVS du back.

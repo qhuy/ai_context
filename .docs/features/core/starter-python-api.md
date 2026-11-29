@@ -32,11 +32,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: spec
+  phase: implement
   step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
   blockers: []
   resume_hint: "Lot 8 du cahier (§ 6, § 7, § 8). Lire le preset tech-python.md et stack-auth.md, écrire chaque exigence test d'abord, puis faire passer la suite de conformité du lot 2 contre le back Python. Dépend de : core/starter-api-contract (lot 2), core/tech-python-preset (lot 7)."
-  updated: 2026-11-26
+  updated: 2026-11-29
 ---
 
 # Socle Python conforme au contrat d'API

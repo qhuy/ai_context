@@ -6,3 +6,7 @@
 - Intent initial : Comptes locaux gérés par le back
 - Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`
 - Phase : spec ; rien d'implémenté.
+
+## 2026-11-29 10:50 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

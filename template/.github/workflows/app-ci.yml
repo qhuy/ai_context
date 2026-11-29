@@ -25,6 +25,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Expo front (core/starter-expo-app): the Node version of the starter, so
+      # that apps/mobile runs on the runner instead of its Node container.
+      - name: Node for the Expo front
+        if: hashFiles('apps/mobile/package.json') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+
       - name: Static checks (make lint)
         id: lint
         run: make -f starter.mk lint

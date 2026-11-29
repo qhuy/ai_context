@@ -516,3 +516,7 @@
 ## 2026-11-27 — HANDOFF depuis `core/starter-go-api` (lot 05)
 
 - `tests/unit/test-starter-api-contract.sh` : le rendu porte désormais le vrai back Go, dont `make check` démarre PostgreSQL ; le test écrit un `.env` avec un port libre avant ce `make check` (collision observée sur le port 5432 avec un autre projet du poste : `Bind for 127.0.0.1:5432 failed: port is already allocated`). Aucun changement du contrat ni de la suite.
+
+## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
+
+- `infra/idp/realm-app.json` devient un gabarit (`realm-app.json.jinja`) : adresse de retour native ajoutée pour `front_tech=expo` ; rendu inchangé pour les autres. Contrat OpenAPI et suite de conformité non modifiés.

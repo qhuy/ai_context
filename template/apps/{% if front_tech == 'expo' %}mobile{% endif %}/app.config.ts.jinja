@@ -1,0 +1,84 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// Identifiers of the app, derived once from the project name at generation. They
+// are frozen once the app is published: change `com.example` before the first
+// store release (README, "Publish"). The redirect scheme is declared in the
+// development identity provider (infra/idp/realm-app.json).
+{%- set app_slug = project_name | lower | regex_replace('[^a-z0-9]+', '') %}
+{%- set app_slug = app_slug if (app_slug and app_slug[0] not in '0123456789') else 'app' ~ app_slug %}
+const APP_NAME = {% if "'" in project_name %}{{ project_name | tojson }}{% else %}'{{ project_name | replace('\\', '\\\\') }}'{% endif %};
+const APP_SLUG = '{{ app_slug }}';
+const APP_ID = 'com.example.{{ app_slug }}';
+
+// Public configuration (AUT-8), read from the environment at build time: the root
+// .env through `make dev`, the EAS environment for store builds. Everything in
+// `extra` is embedded in the app and readable by anyone: never a secret here.
+// Switching identity provider = OIDC_ISSUER and OIDC_CLIENT_ID only.
+// A store build without these values would only fail when the user opens the app.
+function checkStoreBuild() {
+  if (process.env.EAS_BUILD !== 'true') return;
+  const values = {
+    PUBLIC_BASE_URL: process.env.API_URL || process.env.PUBLIC_BASE_URL,
+    OIDC_ISSUER: process.env.OIDC_ISSUER,
+    OIDC_CLIENT_ID: process.env.OIDC_CLIENT_ID,
+  };
+  const missing = Object.entries(values).filter(([, value]) => !value);
+  if (missing.length) throw new Error(`missing in the EAS environment: ${missing.map(([name]) => name).join(', ')}`);
+  if (process.env.EAS_BUILD_PROFILE === 'development') return;
+  const plain = Object.entries(values).filter(
+    ([name, value]) => name !== 'OIDC_CLIENT_ID' && !value?.startsWith('https://'),
+  );
+  if (plain.length) throw new Error(`${plain.map(([name]) => name).join(', ')}: https is required in this build`);
+}
+
+const orNothing = (value: string | undefined) => (value === '' ? undefined : value);
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  checkStoreBuild();
+  return {
+    ...config,
+    name: APP_NAME,
+    slug: APP_SLUG,
+    scheme: APP_ID,
+    version: '1.0.0',
+    // A JavaScript update (EAS Update) only reaches binaries of the same version.
+    runtimeVersion: { policy: 'appVersion' },
+    orientation: 'default',
+    icon: './assets/icon.png',
+    userInterfaceStyle: 'automatic',
+    ios: {
+      bundleIdentifier: APP_ID,
+      supportsTablet: true,
+      config: { usesNonExemptEncryption: false },
+    },
+    android: {
+      package: APP_ID,
+      adaptiveIcon: {
+        backgroundImage: './assets/android-icon-background.png',
+        foregroundImage: './assets/android-icon-foreground.png',
+        monochromeImage: './assets/android-icon-monochrome.png',
+      },
+      // No permission asked by the starter: each one is added when a feature needs it.
+      permissions: [],
+      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
+    },
+    web: { output: 'single', favicon: './assets/favicon.png' },
+    plugins: [
+      // Screens are loaded on demand on the web (PRF-4); stable from SDK 58.
+      ['expo-router', { asyncRoutes: { web: true } }],
+      ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, resizeMode: 'contain' }],
+      'expo-secure-store',
+      'expo-localization',
+      'expo-web-browser',
+    ],
+    experiments: { typedRoutes: true },
+    extra: {
+      apiUrl: orNothing(process.env.API_URL) ?? orNothing(process.env.PUBLIC_BASE_URL),
+      oidcIssuer: orNothing(process.env.OIDC_ISSUER),
+      oidcClientId: orNothing(process.env.OIDC_CLIENT_ID),
+      redirectScheme: APP_ID,
+      // `local` outside EAS: plain http stays possible towards this machine only.
+      environment: process.env.EAS_BUILD_PROFILE ?? 'local',
+    },
+  };
+};

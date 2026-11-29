@@ -12,3 +12,164 @@
 
 ## 2026-11-26 — Revue Codex des fiches, ronde 2 : constats corrigés
 - N2 : élément vide supprimé dans la liste des exigences transverses ; liste comparée aux identifiants de « Comportement attendu », cohérente.
+
+## 2026-11-28 — aic-dev, lot 06 du chantier socles-techniques : plan (aic-dev-plan)
+
+- Exécution : aic-dev, option de chantier autonome (`AI_CONTEXT_DEV_UNATTENDED=1`). Branche `aic/core-socles-techniques-06` créée depuis `origin/aic/core-socles-techniques-05`, sans suivi amont ; BASE_SHA = 19965fa8. Base de non-régression : `origin/aic/core-socles-techniques-05`.
+- Préconditions : `aic-dev-probe.sh --level=risky --author=claude` → `reviewer=codex:gpt-6-astra:high crossed=yes` ; `check-baseline-regression.sh --plan` → `planned` ; `check-feature-docs.sh --strict core/starter-expo-app` vert.
+- Révision de l'opérateur (fichier de lot) : shadcn pour Expo par `react-native-reusables` sur NativeWind, version stable figée, prouvée par les tests, règle `tech-expo.md.jinja` qui l'impose, cahier § 7 et fiche mis à jour.
+- Conventions lues (producteur, relecteur, juge) : `template/.ai/rules/tech-expo.md.jinja`, `template/.ai/rules/stack-auth.md.jinja`, `template/.ai/rules/front.md.jinja`, `template/.ai/rules/security.md.jinja`, `template/.ai/rules/architecture.md.jinja`, `.ai/rules/core.md`, `.ai/rules/utility-reuse.md`.
+- Héritage : `core/starter-engine` (dossier de techno `template/apps/{% if front_tech == 'expo' %}mobile{% endif %}/`, contrat de cibles `lint test build audit dev remove-example`, ligne `STARTER_TECH := expo`, `packages/api-client` avec `generate` et `check`, bouchons du test moteur) ; `core/starter-api-contract` (contrat `apps/api/openapi.yaml`, routes `/auth/*` et `X-CSRF-Token`, royaume Keycloak `infra/idp/realm-app.json`) ; `core/starter-go-api` (back de référence : session web par cookie `__Host-session`, CSRF, `WEB_APP_URL`, `max_age`, repli conteneurisé).
+- Versions relevées sur le registre npm le 2026-11-28 : Expo SDK 58 (`expo` 58.1.0, React Native 0.88.1, React 19.3), NativeWind 4.2.7 (stable ; 5.0 encore en `rc`) avec Tailwind CSS 3.4, CLI `@react-native-reusables/cli` 0.7.1 (stable), TanStack Query 5, React Hook Form 7, Zod 4, `openapi-typescript` 7.13.0, `openapi-fetch` 0.17.0, Playwright 1.59.1 (navigateur Chromium 1217 déjà en cache sur le poste). Les versions natives sont celles qu'`expo install` associe au SDK 58, puis figées sans `^` ni `~`.
+- Surfaces, dans l'ordre :
+  1. `template/packages/api-client/` : client TypeScript généré par `openapi-typescript` (types `paths` et `components`), consommé par `openapi-fetch` ; `generate` régénère, `check` régénère à l'écart et compare ; fichiers propres au client TypeScript rendus seulement pour `front_tech=expo`.
+  2. `template/apps/{% if front_tech == 'expo' %}mobile{% endif %}/` : application Expo (Expo Router, `expo-auth-session`, `expo-secure-store`, TanStack Query, React Hook Form + Zod, NativeWind + react-native-reusables, i18next, Jest), `Makefile` réel, `README.md.jinja`, `eas.json`, `app.config.ts`, contrôles statiques (frontières, variables globales, couleurs et textes en dur, listes et images), mesure du paquet, scénario web Playwright.
+  3. `template/infra/idp/realm-app.json` : adresse de retour de l'application native (schéma déclaré), sans autre changement.
+  4. `template/docs/design-system-registry.md.jinja` (REU-1), `template/docs/security-baseline.md.jinja` (SEC-8 : lignes MASVS et ASVS du front), `template/docs/starter.md.jinja`, `template/.env.example`, `template/.github/workflows/app-ci.yml`, `template/.github/dependabot.yml` (`npm`).
+  5. `template/.ai/rules/tech-expo.md.jinja` (react-native-reusables imposé, structure complétée), cahier § 7, fiche.
+  6. `tests/unit/test-starter-expo-app.sh` (preuves hors ligne et volet réel `AIC_STARTER_LIVE=1`), `tests/unit/test-starter-engine.sh` (fichiers générés, bouchon du front livré), `.github/workflows/starters-matrix.yml` (job du socle Expo).
+- Contrats : HTTP = `apps/api/openapi.yaml` sans modification ; cible web = protocole cookie du back Go (`/auth/login`, `/auth/session`, `/auth/logout`, `X-CSRF-Token`) ; cible native = jeton porteur du fournisseur d'identité (Authorization Code + PKCE, client public `app`) ; configuration = `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `PUBLIC_BASE_URL` du `.env` racine, lues par `app.config.ts`.
+- Checks par étape : `tsc --noEmit`, `expo lint` sans avertissement, Prettier, contrôle d'architecture et ses témoins, Jest (plateformes native et web, couverture ≥ 80 % sur `lib/auth`, `lib/api` et `features`), `expo export` (web, Android, iOS) et taille du paquet, `npm audit` ; puis `make check` sur un rendu neuf, scénario web contre le back Go et Keycloak, `bash tests/run-unit-tests.sh`, quality gate, `check-baseline-regression.sh --base=origin/aic/core-socles-techniques-05`.
+
+## 2026-11-29 — Reprise après interruption (limite d'usage) : état constaté et corrections à faire
+
+- État constaté : HEAD = 19965fa8, aucun commit, rien de poussé. Ligne Expo du cahier § 7 complète (une ligne changée) ; l'interruption est postérieure, sur l'échec du second `make check` du front seul après `make remove-example` (Prettier sur `app/(app)/index.tsx`).
+- Fait, non encore revérifié après les dernières éditions : application Expo, client généré, royaume en gabarit, registre, référentiel, guide, CI, Dependabot, règle, cahier § 7. Reste : `tests/unit/test-starter-expo-app.sh`, `test-starter-engine.sh`, matrice CI, fiche, vérifications complètes, rondes Codex, livraison.
+- **Écart à la consigne (tests d'abord)** : pour l'application, les tests ont été écrits après le code ; aucun rouge préalable n'a été constaté. Il ne sera pas reconstitué après coup ; les corrections qui suivent sont faites test d'abord.
+- **Test affaibli, à rétablir (§ 11.5)** : `ProfileView.test.tsx`, déconnexion et suppression de compte. L'assertion « cache vide » échouait car l'écran encore monté relisait `GET /v1/me` ; elle a été assouplie et le faux back modifié. C'était un défaut réel (PRV-1) : tant que la session web vit, ce `GET` recrée le compte supprimé (décision du lot 05, `AUT-6 csrf-required`).
+- Défauts de code vus à la relecture, à corriger test d'abord : rafraîchissement natif qui purge la session sur toute erreur non réseau (un `500` du fournisseur déconnecte) ; rafraîchissement en cours qui réécrit les jetons après une déconnexion ; second rafraîchissement pour un `401` tardif ; trousseau illisible qui laisse l'application en `restoring` ; déconnexion web en échec présentée comme réussie ; volumes Docker nommés d'après le seul nom du dossier (deux projets homonymes partageraient leurs dépendances).
+- Affirmation non prouvée, à traiter en hypothèse : la cause de l'export « toutes plateformes » non reproductible (écrite comme un fait dans `scripts/bundle-size.mjs`) ; l'empreinte ignore le contenu du bytecode Hermes.
+- Comptes annoncés à tort pendant le travail : `--selectProjects native <chemin>` prend le chemin pour un nom de projet, donc toute la suite native tournait (« 19 tests de session » : 15 ; « 33 cas de liste » : 14).
+- Dossier temporaire partagé avec les lots précédents : des dossiers y ont été supprimés sans vérifier leur origine (`r1`, `r2`, `r3`, `r5`, `m`, `cj`, `goback`, `tplsrc`). À signaler au coordinateur ; la suite du lot travaille dans un sous-dossier propre.
+
+## 2026-11-29 — aic-dev, lot 06 : implémentation et vérification
+
+### Défauts trouvés pendant le lot (QLT-3)
+
+Test rouge constaté avant la correction (huit tests rouges d'un même passage, 2026-11-29) :
+
+- `lib/auth/session.native.test.ts` : « keeps the session when the provider answers a server error », « does not refresh again for a 401 received after another request already refreshed », « never brings the tokens back when a refresh ends after the sign-out, and revokes the last one », « starts signed out when the secure storage cannot be read ».
+- `lib/auth/session.web.test.ts` : « reports a sign-out that the back did not perform: the session is still open », « reads a new CSRF token and tries once more when the back refuses the sign-out ».
+- `features/account/components/ProfileView.test.tsx` : « sends nothing between the deletion and the end of the session… », « says that the sign-out failed and keeps the screen ».
+- `lib/config/config.test.ts` (exception sur une adresse vide), `e2e/web.spec.ts` (axe : nom accessible de la ligne de note), `make check` après `make remove-example` (format, typage, textes de test) : rouges avant correction.
+
+Précision sur les deux tests affaiblis puis rétablis : l'assertion stricte « cache vide » est revenue telle quelle et passe quand l'écran est monté derrière la garde de l'application ; la relecture observée venait du montage sans garde. Le défaut réel voisin (requête entre la suppression et la fin de session) a désormais son propre test.
+
+- Volet réel, témoin MNT-1 (`console.log` planté, rouge le 2026-11-29) : la configuration ESLint était invalide et `expo lint` sortait en succès sans rien dire ; ESLint ne contrôlait donc rien, et les mentions « ESLint sans avertissement » antérieures étaient fausses. Corrigé : `eslint` appelé directement ; les deux constats alors révélés (accès dynamique à `process.env` dans `app.config.ts`, import par défaut d'axe) sont corrigés sans désactiver de règle ; règle `tech-expo.md` alignée.
+- `make e2e` sur le projet rendu (rouge le 2026-11-29) : Playwright chargeait aussi le scénario natif, qui relève de Jest ; `testMatch` limité à `*.spec.ts`.
+- Volet réel « MOD-1 » (rouge le 2026-11-29) : la procédure d'ajout ne pouvait pas aboutir, le faux back commun ne connaissait que `notes` ; `lib/testing/fakeBack.ts` sert désormais toute collection.
+- « remove-example : tout ou rien » (test du lot, rouge le 2026-11-29) : le retrait supprimait `features/notes` avant d'avoir lu les fichiers à modifier ; il lit tout d'abord. Incident à l'origine : `app/_layout.tsx` introuvable dans le conteneur au cinquième passage du volet réel ; non reproduit en dix essais, **cause non établie** ; le test relève désormais l'état des deux côtés.
+
+### Table de traçabilité (exigences du lot)
+
+Sauf mention contraire, les chemins sont relatifs à `apps/mobile` et les sections sont celles de `tests/unit/test-starter-expo-app.sh` (« test du lot »).
+
+| Exigence | Preuve |
+|---|---|
+| Pile (§ 7) | test du lot « Pile (§ 7), MNT-2 » ; volet réel « QLT-1 » |
+| Révision de l'opérateur (react-native-reusables) | test du lot « Révision de l'opérateur » |
+| Contenu minimal (§ 7), ARC-1 | test du lot « Contenu minimal (§ 7), ARC-1, ARC-4 » |
+| ARC-2, ARC-3 | `scripts/check-architecture.mjs` (`make lint`) ; témoins du volet réel ; `app/_layout.tsx` point d'entrée unique |
+| ARC-4 | `features/notes/**/*.test.ts(x)` ; README « Ajouter une feature » |
+| AUT-5 | `lib/auth/session.native.test.ts` ; `e2e/native.live.test.ts` contre Keycloak et le back Go (navigateur et trousseau simulés) |
+| AUT-6 | `lib/auth/session.web.test.ts` ; `e2e/web.spec.ts` (cookie, stockage, CSRF) |
+| AUT-8 | `session.native.test.ts` (deux émetteurs) ; `lib/config/config.test.ts` ; test du lot « AUT-8, GEN-4 » |
+| SEC-5 | volet réel : gitleaks vert, secret planté détecté |
+| SEC-6 | `make audit` (`npm audit`, application et client) ; témoin `minimist` 1.2.5 |
+| SEC-8 | `docs/security-baseline.md` (24 contrôles MASVS, 22 exigences ASVS de la cible web, inventaires contrôlés) ; test du lot « SEC-8 » |
+| MOD-1 | README ; volet réel « MOD-1 » (feature `tasks` copiée, lint et tests verts) ; exécution par Codex demandée en complétude |
+| REU-1 | test du lot « REU-1 » |
+| REU-2 | `packages/api-client` `check` ; volet réel : `gen-client` sans différence |
+| MNT-1 | `make lint` ; témoins typage, analyse, format |
+| MNT-2 | test du lot « Pile (§ 7), MNT-2 » ; `make build` exporte deux fois et compare tous les octets, bytecode Hermes compris ; témoin : un octet modifié |
+| MNT-3 | test du lot « MNT-3, MOD-1, EXP-2 » ; relecture par Codex demandée en complétude |
+| PRF-4 | `check-architecture.mjs` (listes, images) ; `NoteList.test.tsx` (virtualisation) ; `bundle-size.mjs` et témoin ; un morceau web par écran |
+| EXP-2 | test du lot « MNT-3, MOD-1, EXP-2 » ; `make build` exporte les trois plateformes |
+| UX-1 | tests de `NoteList`, `NoteEditor`, `SignInView`, `ProfileView` (états, deux thèmes, deux langues) ; `lib/i18n/i18n.test.ts` ; `theme/theme.test.ts` |
+| UX-2 | `e2e/web.spec.ts` (axe clair et sombre, cibles, clavier) ; tests de composants (libellés, rôles) |
+| PRV-1 | `ProfileView.test.tsx` (suppression, purge) ; `no-console` ; volet réel : journaux des scénarios sans jeton ni donnée personnelle |
+| QLT-1 | volet réel « QLT-1 » |
+| QLT-2 | seuil de 80 % (`jest.config.js`) ; témoin 101 % |
+| QLT-3 | section ci-dessus ; écart « tests après le code » consigné plus haut |
+| CTR-5 | volet réel « CTR-5 » : web et natif contre le back Go et Keycloak ; job `expo-app` de la matrice |
+| Front seul | rendu `back_tech=none` : `make check`, `gen-client` sans différence, `remove-example`, `make check` |
+| remove-example | volet réel « remove-example sur la paire » |
+
+## 2026-11-29 — Vérifications avant la première ronde de Codex
+
+- Volet réel complet de `test-starter-expo-app.sh` : vert (421 s, code de sortie du test), après cinq passages rouges dont chaque cause est consignée plus haut.
+- Suite complète, `tests/smoke-test.sh`, non-régression contre `origin/aic/core-socles-techniques-05`, contrôles structurels de la quality gate, fraîcheur indexée stricte : verts.
+- Aucune revue n'a été soumise à Codex avant cette entrée (seule la sonde l'a appelé).
+
+## 2026-11-29 — Ronde 1 de Codex (delta `sha256:cce37f58…`)
+
+- Revue adverse `risky` croisée (`codex:gpt-6-astra:high`), intégrité intacte : `VERDICT: blocked`. A1 (blocker) la déconnexion web relit `/auth/session` et recrée le compte supprimé ; A2 (major) une panne serveur est présentée comme une déconnexion ; A3 (major) une réponse tardive rétablit l'état connecté ; A4 (major) procédure sur appareil réel inopérante ; A5 (minor) `make bundle-reference` bloquée par le seuil.
+- Complétude : `COMPLETUDE: 9 manques (4 majeurs, 5 mineurs)`. C1 (majeur) version des composants react-native-reusables non prouvée ; C2 (majeur) garanties natives attribuées à des tests qui remplacent les intégrations ; C3 (majeur) rafraîchissement contraire à `stack-auth.md` ; C4 (majeur) procédure de publication sans toutes les variables ; C5 (mineur) EAS Update sans `expo-updates` ; C6 (mineur) parcours clavier non prouvé ; C7 (mineur) mises en page mobiles non prouvées ; C8 (mineur) état mutable non détecté ; C9 = A5. Codex a exécuté la procédure d'ajout de feature (171 tests) et le retrait de l'exemple.
+- Défauts distincts ouverts : 13.
+
+Corrections de la ronde 1, test rouge constaté avant chacune quand un test est possible :
+
+- A1, A2, A3 : `session.web.test.ts` (trois tests rouges puis verts). C3 : `session.native.test.ts` (rotation absente ou répétée, rouge puis vert) et règle `stack-auth.md` précisée.
+- C1 : `scripts/check-reusables.mjs`, dix composants identiques à la révision amont `7df9e76c65c6` hors adaptations listées ; témoin.
+- C2 : `lib/native/authBrowser.test.ts` et `lib/storage/secureStore.test.ts` éprouvent les adaptateurs réels à la frontière du module natif (cinq mutations détectées) ; limites écrites au référentiel. Parcours sur appareil : non vérifié, aucun simulateur sur le poste.
+- C4 : une construction EAS sans ses variables s'arrête (`appConfig.test.ts`, rouge puis vert) ; README. C5 : README (`expo-updates`). A4 : README (simulateur, `adb reverse`, appareil iOS) ; non vérifié sur appareil.
+- C6, C7 : `e2e/web.spec.ts` au clavier seul et sur cinq formats ; rouge (« My notes, back 30x30 »), corrigé par `ui/common/BackButton.tsx` ; formulaire défilant.
+- C8 : mutation d'une valeur de module détectée ; témoins. A5/C9 : `bundle-reference` n'est plus bloquée par l'ancienne référence ; témoin.
+- Trouvé hors Codex par mutation : émetteur, audience et expiration du jeton d'identité sans test (cinq cas ajoutés). Import global des icônes (+114 % de paquet web), vu par le contrôle de taille, désormais refusé.
+
+## 2026-11-29 — Ronde 2 de Codex (delta `sha256:84c761ea…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. B1 (blocker) un rafraîchissement commencé pendant la révocation rétablit les jetons après la déconnexion ; B2 (blocker) une requête d'un utilisateur peut être rejouée sous le compte suivant.
+- Complétude : `COMPLETUDE: 2 manques (2 majeurs, 0 mineurs)`. D1 (majeur) HTTP accepté hors développement ; D2 (majeur) révocation omise sans avertissement quand le fournisseur n'en déclare pas. Codex a rejoué l'ajout (190 tests) et le retrait (154 tests).
+- Défauts distincts ouverts : 4 (13 à la ronde 1).
+
+Corrections de la ronde 2 : treize tests rouges d'abord (`session.native.test.ts`, `session.web.test.ts`, `config.test.ts`, `appConfig.test.ts`), puis verts. Cas voisin ajouté hors Codex : session remplacée depuis un autre onglet.
+
+Incident du volet réel (neuvième passage) : `app/_layout.tsx` de nouveau déclaré absent dans le conteneur, au retrait de l'exemple, juste après un `git reset` ; le relevé montre le fichier présent sur l'hôte et dans le conteneur quelques secondes après. Deux occurrences sur neuf passages, 0 sur 35 essais de reproduction : cause non établie (hypothèse : retard du partage de fichiers de Docker Desktop). Le retrait s'éprouve désormais sur une paire fraîchement rendue, mêmes assertions, sans nouvelle tentative. À vérifier avant fusion.
+
+## 2026-11-29 — Ronde 3 de Codex (delta `sha256:7057018a…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. E1 (blocker) une requête déjà partie peut recréer le compte après sa suppression ; E2 (major) un échec du trousseau empêche la purge ; E3 (major) un profil refusé masque la déconnexion.
+- Complétude : `COMPLETUDE: 2 manques (1 majeurs, 1 mineurs)`. F1 (majeur) = E2 ; F2 (mineur) référentiel web incomplet pour un front seul.
+- Défauts distincts ouverts : 4.
+
+Corrections de la ronde 3 : quatorze tests rouges d'abord, puis verts (`ProfileView.test.tsx`, `SignInView.test.tsx`, `session.native.test.ts`, `session.web.test.ts`). E1 : la suppression attend la fin des requêtes déjà parties (dix secondes au plus, sinon elle est abandonnée et dite) ; validée contre le back Go par `e2e/web.spec.ts` et par lecture de la base. E2 : déconnexion garantie quel que soit le trousseau, dite et reprenable. E3 : déconnexion hors du profil. F2 : 22 exigences web présentes avec ou sans back, inventaire contrôlé (rouge puis vert) ; refus d'`eval`, ressources externes et adresses éprouvés. Voisins ajoutés hors Codex : trousseau qui refuse les jetons à la connexion ou au rafraîchissement, requête sans fin.
+Le scénario « account deletion » a été rouge une fois pour une faute de l'essai (événement émis sur le mauvais objet), puis vert contre le back Go ; sa mutation (ne plus attendre) est détectée par l'ordre des requêtes, non par la lecture de la base.
+
+## 2026-11-29 — Ronde 4 de Codex (delta `sha256:699ec899…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. G1 (blocker) une suppression confirmée peut s'exécuter sous la session suivante ; G2 (major) une ancienne purge peut effacer les jetons d'une nouvelle connexion. Les deux viennent des corrections de la ronde 3.
+- Complétude : `COMPLETUDE: 1 manques (1 majeurs, 0 mineurs)`. H1 (majeur) la déconnexion native attend le réseau sans borne.
+- Défauts distincts ouverts : 3.
+
+Corrections de la ronde 4 : douze tests rouges d'abord, puis réécriture de `session.native.ts` autour de trois règles (fin de session locale et immédiate, résultat rattaché à sa session, aucune attente sans borne) et `lib/auth/vault.ts` (une opération du trousseau à la fois). G1 : suppression rattachée à la session qui l'a confirmée, actions concurrentes désactivées. Trouvé hors Codex : message d'effacement en échec jamais affiché (cinq tests rouges) ; écriture tardive du trousseau qui laissait des jetons après un refus (rouge par mutation). Mutations : 15 survivantes sur 39 au premier passage, chacune couverte par un test ou sa garde redondante retirée ; aucune au dernier. Assertion modifiée, plus exacte : `revoked` vaut `['refresh-1', 'refresh-2']` au lieu de `['refresh-2']`.
+
+## 2026-11-29 — Ronde 5 de Codex (delta `sha256:a548aaa9…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. I1 (blocker) une suppression au résultat inconnu (délai dépassé) rouvre les requêtes et le compte peut être recréé ; I2 (blocker) le corps d'une réponse, lu après le contrôle de session, peut remettre les données d'un utilisateur dans le cache du suivant.
+- Complétude : `COMPLETUDE: 4 manques (2 majeurs, 2 mineurs)`. J1 (majeur) = I1 ; J2 (majeur) reproductibilité native non prouvée, le contenu Hermes étant exclu ; J3 (mineur) `check-reusables --record` ne sait pas ajouter une primitive ; J4 (mineur) table de traçabilité périmée (6 lignes web annoncées, 22 réelles).
+- Défauts distincts ouverts : 5 (3 à la ronde 4).
+
+Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `session.native.test.ts`, `SessionCache.test.tsx`) ; J2 (octet modifié non détecté, puis détecté ; sans le relais, la construction est refusée) ; J3 (`--add`, `--record`). J4 : table mise à jour. Test modifié, à relire : « keeps the session when the deletion fails » portait sur un `503` ; ce cas est désormais un résultat inconnu qui termine la session (nouveau test), et l'ancien test porte sur les refus 403 et 429.
+
+## 2026-11-29 — Ronde 6 de Codex (delta `sha256:1460e63e…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. K1 (blocker) une connexion d'un autre compte dans un autre onglet ne sépare pas les caches, faute de 401 ; K2 (major) l'éditeur laisse modifier ou supprimer une note pendant son enregistrement.
+- Complétude : `COMPLETUDE: 3 manques (1 majeur, 2 mineurs)`. L1 (majeur) https non imposé aux adresses découvertes chez le fournisseur ; L2 (mineur) deux lignes du référentiel prouvées par un simple fichier ; L3 (mineur) seuil de couverture global, pas sur le périmètre métier et session.
+- Défauts distincts ouverts : 5, comme à la ronde 5.
+
+## 2026-11-29 — aic-dev : PR ouverte, en brouillon « non abouti »
+
+- `aic.sh dev round` rend `not-converged` : défauts ouverts 13, 4, 4, 3, 5, 5, sans baisse deux rondes de suite. Procédure suivie : preuve « non abouti », PR en brouillon titrée « [non abouti] ».
+- Niveau `risky` (gate, auth, CI) ; revue adverse croisée `codex:gpt-6-astra:high`, six rondes avec six revues de complétude, puis une septième revue adverse du delta commité (le pre-commit y a ajouté quatre fiches, voir plus bas) : mêmes cinq constats. Preuve : `.docs/features/core/starter-expo-app/review/2026-11-29-20443d99.md`, tirée de cette septième revue ; seuls l'en-tête `verdict`, une note, la ligne finale (`blocked` → `non abouti`) et les chemins absolus du poste diffèrent de la revue de Codex.
+- Vérifications sur le delta `sha256:1460e63e…`, identique au delta commité hormis les quatre fiches : volet réel de `test-starter-expo-app.sh` (615 s), suite complète 117/117, smoke, `BASELINE: ok`, contrôles structurels, fraîcheur indexée stricte.
+- À vérifier avant merge :
+  - [ ] K1 (blocker, Codex ronde 6) : un compte connecté dans un autre onglet ne sépare pas les caches tant qu'aucun 401 n'arrive.
+  - [ ] K2 (major) : l'éditeur laisse modifier ou supprimer une note pendant son enregistrement.
+  - [ ] L1 (majeur) : https non imposé aux adresses découvertes chez le fournisseur.
+  - [ ] L2 (mineur) : MASVS-PRIVACY-1 et Web V1.14.6 prouvés par un simple fichier.
+  - [ ] L3 (mineur) : seuil de couverture global, pas sur le seul périmètre métier et session.
+  - [ ] Parcours sur appareil et simulateur non vérifiés (aucun sur le poste) ; publication EAS non vérifiée.
+  - [ ] Incident Docker non expliqué (fichier déclaré absent dans le conteneur juste après un `git reset`, 2 fois sur 9).
+  - [ ] La ligne `progress.step` de la fiche dit encore « revue Codex à venir » : la changer aurait périmé la preuve.
+  - [ ] Le pre-commit a passé `core/starter-flutter-app`, `core/starter-local-accounts`, `core/starter-python-api` et `core/starter-react-web` de `spec` à `implement`, car leurs `touches:` revendiquent `stack-auth.md.jinja` ou `design-system-registry.md.jinja`, modifiés ici ; aucun de ces lots n'a commencé. Réversible par l'historique d'avancement (`/aic undo`).

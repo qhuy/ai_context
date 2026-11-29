@@ -31,11 +31,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
+  phase: implement
   step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
   blockers: []
   resume_hint: "Lot 6 du cahier (§ 6, § 7, § 8). Lire le preset tech-react.md et stack-auth.md, générer le client depuis l'OpenAPI du lot 2, écrire chaque exigence test d'abord, puis jouer le scénario de bout en bout contre le back Go du lot 3. Dépend de : core/starter-go-api (lot 3)."
-  updated: 2026-11-26
+  updated: 2026-11-29
 ---
 
 # Socle React/Next branché sur le back

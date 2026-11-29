@@ -99,8 +99,15 @@ expected_starter_files() {
   fi
   case "$front" in
     react) printf '%s\n' apps/web/Makefile ;;
-    expo|flutter) printf '%s\n' apps/mobile/Makefile ;;
+    expo|flutter)
+      ( cd "$repo_root/template/apps/{% if front_tech == '$front' %}mobile{% endif %}" && find . -type f ) \
+        | sed -e 's#^\./#apps/mobile/#' -e 's#\.jinja$##' ;;
   esac
+  # Client TypeScript généré (core/starter-expo-app) : fichiers sous nom conditionnel.
+  if [[ "$front" == expo ]]; then
+    ( cd "$repo_root/template/packages/api-client" && find . -type f -path '*{% if*' ) \
+      | sed -E -e 's#^\./#packages/api-client/#' -e 's#\{% if [^%]*%\}([^{]*)\{% endif %\}#\1#g'
+  fi
   if [[ "$front" != none ]]; then
     printf '%s\n' packages/api-client/Makefile packages/api-client/openapi.yaml ".docs/features/$fdir/starter-front.md"
   fi
@@ -109,7 +116,8 @@ expected_starter_files() {
 actual_starter_files() {
   ( cd "$1"
     # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
-    { find apps packages infra -type f -not -path 'infra/conformance/bin/*' -not -path 'apps/*/bin/*' 2>/dev/null || true
+    { find apps packages infra -type f -not -path 'infra/conformance/bin/*' -not -path 'apps/*/bin/*' \
+        -not -path '*/node_modules/*' -not -path 'apps/mobile/dist/*' -not -path 'apps/mobile/coverage/*' -not -path 'apps/mobile/.expo/*' 2>/dev/null || true
       for f in Makefile starter.mk .env.example .gitignore docs/starter.md .github/workflows/app-ci.yml .github/dependabot.yml; do
         [[ -e "$f" ]] && echo "$f"
       done
@@ -146,6 +154,29 @@ stub_back() {
     "	@echo \"apps/api (\$(STARTER_TECH)): no \$@ step yet, the Go starter is not delivered\"" "" \
     "conformance:" \
     "	@echo \"apps/api (\$(STARTER_TECH)): conformance profile \$(CONFORMANCE_PROFILE)\"" > "$1/apps/api/Makefile"
+}
+delivered_front() { # <techno>
+  local dir="apps/{% if front_tech == '$1' %}mobile{% endif %}"
+  [[ "$1" == react ]] && dir="apps/{% if front_tech == 'react' %}web{% endif %}"
+  ! grep -q 'no \$@ step yet' "$repo_root/template/$dir/Makefile"
+}
+# stub_front <projet> : bouchon du moteur à la place du Makefile d'un front livré et
+# de la génération de son client (aucun Node requis ; le socle lui-même est éprouvé
+# par tests/unit/test-starter-expo-app.sh).
+stub_front() {
+  local m tech
+  for m in "$1/apps/mobile/Makefile" "$1/apps/web/Makefile"; do
+    [[ -f "$m" ]] || continue
+    grep -q 'no \$@ step yet' "$m" && continue
+    tech="$(sed -n 's/^STARTER_TECH := //p' "$m")"
+    printf '%s\n' "# bouchon du moteur (tests/unit/test-starter-engine.sh)" "STARTER_TECH := $tech" "" \
+      ".PHONY: lint test build audit dev remove-example" "" \
+      "lint test build audit dev remove-example:" \
+      "	@echo \"front (\$(STARTER_TECH)): no \$@ step yet, the starter is not delivered\"" > "$m"
+    printf '%s\n' "# bouchon du moteur" ".PHONY: generate check" "generate:" "	cp ../../apps/api/openapi.yaml openapi.yaml" "check:" \
+      "	@cmp -s ../../apps/api/openapi.yaml openapi.yaml || { echo \"packages/api-client: out of date with apps/api/openapi.yaml, run 'make gen-client'\"; exit 1; }" \
+      "	@echo \"packages/api-client: matches apps/api/openapi.yaml\"" > "$1/packages/api-client/Makefile"
+  done
 }
 fronts="$(yq -r '.front_tech.choices[]' "$repo_root/copier.yml" | grep -vx none)"
 
@@ -215,15 +246,16 @@ if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]]; then
 fi
 while IFS=: read -r b f; do
   pd="$tmp/m-$b-$f"
-  if [[ "$b" != none ]] && delivered_back "$b" && [[ "$live_matrix" -eq 0 ]]; then
-    # Back livré sans volet réel : même rendu que l'étape, puis la mécanique sur le bouchon.
+  if [[ "$live_matrix" -eq 0 ]] && { { [[ "$b" != none ]] && delivered_back "$b"; } || { [[ "$f" != none ]] && delivered_front "$f"; }; }; then
+    # Back ou front livré sans volet réel : même rendu que l'étape, puis la mécanique sur le bouchon.
     copier copy --defaults --trust --vcs-ref=HEAD --data project_name=starter-matrix --data scope_profile=fullstack \
       --data back_tech="$b" --data front_tech="$f" --data starter_code=true "$tpl" "$pd" >"$tmp/m-$b-$f.log" 2>&1 \
       || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu en échec"; }
-    stub_back "$pd"
+    if [[ "$b" != none ]] && delivered_back "$b"; then stub_back "$pd"; fi
+    stub_front "$pd"
     { make -C "$pd" check && make -C "$pd" gen-client && make -C "$pd" check; } >>"$tmp/m-$b-$f.log" 2>&1 \
-      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du back) en échec"; }
-    echo "  ⏭️  matrice : $b × $f, make check réel du back livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
+      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du socle livré) en échec"; }
+    echo "  ⏭️  matrice : $b × $f, make check réel du socle livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
   else
     [[ "$live_matrix" -eq 1 && "$b" != none ]] && live_projects+=("$pd")
     ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
@@ -248,6 +280,7 @@ t_matrix=$(( $(date +%s) - t_matrix_start ))
 unset COMPOSE_PROJECT_NAME POSTGRES_PORT TEST_DATABASE_URL DATABASE_URL
 for pd in "$tmp"/m-*; do
   if [[ -f "$pd/apps/api/Makefile" ]] && ! grep -q 'no \$@ step yet' "$pd/apps/api/Makefile"; then stub_back "$pd"; fi
+  stub_front "$pd"
 done
 ok "GEN-2 : chaque entrée rend exactement ses chemins (techno du dossier vérifiée), make check, gen-client, make check verts (${t_matrix}s pour la matrice)"
 
@@ -275,7 +308,7 @@ verbatim=0
 while IFS= read -r -d '' srcf; do
   rel="${srcf#"$src/template/"}"
   case "$rel" in *.jinja) continue ;; esac
-  out_rel="$(sed -E "s#\{% if back_tech == 'go' %\}api\{% endif %\}#api#; s#\{% if front_tech == 'expo' %\}mobile\{% endif %\}#mobile#" <<<"$rel")"
+  out_rel="$(sed -E "s#\{% if back_tech == 'go' %\}([^{]*)\{% endif %\}#\1#g; s#\{% if front_tech == 'expo' %\}([^{]*)\{% endif %\}#\1#g" <<<"$rel")"
   [[ "$out_rel" == *'{%'* ]] && continue   # dossier d'une autre techno
   [[ -f "$pd/$out_rel" ]] || fail "GEN-4 : $out_rel non rendu pour go × expo"
   cmp -s "$srcf" "$pd/$out_rel" || fail "GEN-4 : $out_rel n'est pas une copie octet pour octet de $rel"
@@ -807,6 +840,7 @@ cmp -s "$s3b/.gitignore" "$tmp/s3b.gitignore" || fail "s3b : .gitignore du proje
 [[ -f "$s3b/apps/api/Makefile" && -f "$s3b/infra/compose.yaml" && -f "$s3b/starter.mk" ]] || fail "s3b : code de départ non créé"
 # La commande configurée s'éprouve sur le bouchon du back livré (mécanique du moteur).
 if ! grep -q 'no \$@ step yet' "$s3b/apps/api/Makefile"; then stub_back "$s3b"; fi
+stub_front "$s3b"
 grep -q 'include starter.mk' "$s3b.v999.0.0.log" || fail "s3b : la mise à jour ne signale pas l'intégration à faire"
 # Suite complète réellement configurée, sans aucune modification manuelle : elle
 # appelle starter.mk et refuse d'abord un .env versionnable (blocage explicite).

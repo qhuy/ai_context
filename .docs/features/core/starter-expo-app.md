@@ -9,7 +9,7 @@ keywords:
   - écrans connexion profil liste et formulaire de notes
   - make check sur un rendu neuf pour le front Expo
   - front branché sur le back Go
-status: draft
+status: active
 type: feature
 description: "Socle front Expo livré dans apps/mobile : navigation, module de session, client généré, écrans de base, traduction et tests, branché sur le back Go."
 depends_on:
@@ -17,8 +17,19 @@ depends_on:
 touches:
   - template/docs/design-system-registry.md.jinja
   - template/.ai/rules/tech-expo.md.jinja
+  - "template/apps/{%*front_tech*==*?expo?*%}mobile{%*endif*%}/**"
+  - tests/unit/test-starter-expo-app.sh
 touches_shared:
   - tests/smoke-test.sh
+  - template/packages/api-client/**
+  - template/infra/idp/realm-app.json.jinja
+  - template/docs/security-baseline.md.jinja
+  - template/docs/starter.md.jinja
+  - template/.ai/rules/stack-auth.md.jinja
+  - template/.github/workflows/app-ci.yml
+  - template/.github/dependabot.yml
+  - .github/workflows/starters-matrix.yml
+  - tests/unit/test-starter-engine.sh
 external_refs:
   frame: .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
 doc:
@@ -31,11 +42,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "socle Expo livré dans template/apps/{% if front_tech == 'expo' %}mobile{% endif %} ; preuves dans tests/unit/test-starter-expo-app.sh ; revue Codex à venir"
   blockers: []
-  resume_hint: "Lot 4 du cahier (§ 6, § 7, § 8). Lire le preset tech-expo.md et stack-auth.md, générer le client depuis l'OpenAPI du lot 2, écrire chaque exigence test d'abord, puis jouer le scénario de bout en bout contre le back Go du lot 3. Dépend de : core/starter-go-api (lot 3)."
-  updated: 2026-11-26
+  resume_hint: "Lot 06 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
+  updated: 2026-11-29
 ---
 
 # Socle Expo branché sur le back
@@ -92,6 +103,29 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - 2026-11-25 — Décision du cahier (D13) : versions des dépendances figées, fichiers de verrouillage versionnés, configuration de mise à jour automatique des dépendances générée. Écarté : versions flottantes.
 - 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
 - 2026-11-26 — Décision de rédaction : la paire prouvée dans ce lot est la paire avec le back Go (dépendance du lot) ; les paires avec .NET et Python sont prouvées au lot 11 (CTR-5, § 9).
+
+- 2026-11-26 — **Interface `react-native-reusables` (demande du mainteneur)** : les écrans et composants sont construits avec le portage communautaire de shadcn/ui pour React Native, sur NativeWind ; CLI 0.7.1, NativeWind 4.2.7 et Tailwind CSS 3.4.19 figés. La règle `tech-expo.md` l'impose et le cahier § 7 la cite. Dix composants copiés dans `ui/primitives/` ; modifiés ensuite : cibles tactiles portées à 44 points, jetons de couleur ajustés pour le contraste. Écarté : NativeWind 5, encore en version candidate.
+- 2026-11-28 — **Expo SDK 58** (dépendances nouvelles, choix) : versions qu'`expo install` associe au SDK, figées sans intervalle ; `overrides` de `glob`, `minimatch` (avis de sécurité modérés) et `playwright-core` (même version que Playwright). Écarté : versions flottantes.
+- 2026-11-28 — **Client généré = types du contrat (`openapi-typescript`) joués par `openapi-fetch`** : rien n'est écrit à la main, pas de code d'exécution généré à relire ; fichiers rendus seulement pour `front_tech=expo`. `check` régénère à l'écart et compare. Écarté : génération d'un SDK complet (`@hey-api/openapi-ts`, versions 0.x).
+- 2026-11-28 — **Session par plateforme derrière une interface** (`lib/auth`) : `session.native.ts` (Authorization Code + PKCE par `expo-auth-session`, jetons dans le trousseau, `prompt=login` à chaque connexion) et `session.web.ts` (cookie du back, jeton CSRF en mémoire). Recherche de réutilisation : `features-search.sh` et `rg` sur session, client HTTP, rafraîchissement ; aucune capacité TypeScript existante dans le gabarit, les briques du back sont en Go. Décision : créer.
+- 2026-11-29 — **Échec de rafraîchissement, règle `stack-auth.md` précisée** (décision de sécurité, Codex ronde 1) : un refus du fournisseur (`invalid_grant`, `invalid_client`, `unauthorized_client`) ou une réponse sans nouveau jeton de rafraîchissement purge et ramène à la connexion ; un fournisseur injoignable ou en erreur garde la session et l'écran propose de réessayer. La règle disait « échec ⇒ purge » sans distinguer ; elle est corrigée dans le même lot (principe 1 du cahier). Écarté : déconnecter à chaque coupure réseau.
+- 2026-11-29 — **Requêtes retenues pendant la suppression du compte** : de `DELETE /v1/me` à la fin de la session, toute autre requête est refusée localement, car le back réenregistre un compte à toute requête d'une session vivante (décision du lot 05). Une déconnexion web que le back n'a pas faite est dite à l'utilisateur, qui reste connecté.
+- 2026-11-28 — **Contrôles statiques par `scripts/check-architecture.mjs`** (ARC-2, ARC-3, PRF-4, UX-1, sécurité) : analyseur de TypeScript déjà présent, sans dépendance de plus. Écarté : `eslint-plugin-boundaries` (frontières seules).
+- 2026-11-28 — **Accessibilité par axe dans un vrai navigateur** (UX-2), thèmes clair et sombre, tailles de cible mesurées, parcours au clavier (`e2e/web.spec.ts`) ; libellés et rôles par les tests de composants.
+- 2026-11-28 — **Taille du paquet** (PRF-4) : `scripts/bundle-reference.json`, échec au-delà de +20 %. Export plateforme par plateforme : l'export groupé a donné des modules différents d'une exécution à l'autre (cause non établie). *(Précisé à la ronde 5 de Codex)* L'empreinte porte sur tous les octets : `scripts/build.mjs` relaie le compilateur Hermes sur un nom relatif (`REACT_NATIVE_OVERRIDE_HERMES_DIR`), car Expo lui donne un chemin temporaire aléatoire qu'il écrit dans le bytecode.
+- 2026-11-28 — **Repli conteneurisé** (principe 5) : sans Node pris en charge par Expo (22.13, 24.3, 26), les cibles tournent dans une image Node figée ; `make e2e` demande un Node et un Chromium locaux.
+- 2026-11-28 — **Structure du preset complétée** (principe 1) : `lib/config/`, `lib/i18n/`, `lib/testing/`, `scripts/`, `e2e/`, `features/<feature>/i18n.ts`, `components.json` ; schéma Zod requis dès qu'une feature valide une saisie.
+- 2026-11-28 — **Royaume de développement en gabarit** : adresse de retour `com.example.<nom>://auth/callback` ajoutée pour Expo seulement, accordée à `app.config.ts`. Écarté : joker (interdit par `stack-auth.md`).
+- 2026-11-28 — **Port web 3000** : adresse du front déjà déclarée par le moteur (`WEB_APP_URL`, CORS, royaume) ; `.env.example` n'est pas un gabarit (GEN-4).
+- 2026-11-28 — **`make remove-example` d'un front seul** retire aussi `notes` de `apps/api/openapi.yaml`, qu'aucun back ne porte alors.
+- 2026-11-28 — **https exigé** (MASVS-NETWORK-1 ; précisé à la ronde 2 de Codex) : http accepté en développement seulement (poste, émulateur, réseau local) ; une construction locale ne peut viser en http que le poste ; `preview` et `production` le refusent dès la construction.
+- 2026-11-29 — **Session identifiée par une génération** (Codex ronde 2) : le client ne transmet, ne rejoue ni ne rend rien sous une autre session que celle qui a créé la requête ; aucun rafraîchissement ne commence après le début d'une déconnexion.
+- 2026-11-29 — **Session native réécrite autour de trois règles** (Codex ronde 4) : la fin de session est locale et immédiate, puis l'appareil et le fournisseur sont sollicités ; un résultat tardif est révoqué, jamais gardé ; toute attente est bornée (trousseau 5 s, révocation 5 s, fournisseur 15 s, back web 10 s, requête 30 s). Écarté : corriger chaque chevauchement séparément, ce qui en rouvrait un autre à chaque ronde.
+- 2026-11-29 — **Un cache par session, résultat de suppression inconnu** (Codex ronde 5) : le cache de requêtes est remplacé à chaque fin de session ; une suppression refusée (4xx) garde la session, tout autre échec la termine sans rien relire, car le compte est peut-être supprimé et le back le réenregistrerait.
+- 2026-11-29 — **Fournisseur sans adresse de révocation refusé** sur mobile (Codex ronde 2) : la révocation est exigée par `stack-auth.md`. À vérifier au lot 11 pour chaque profil de D5, dont Supabase Auth.
+- 2026-11-29 — **Mécanique du moteur éprouvée sur un bouchon du front livré** : comme pour le back (lot 05), `test-starter-engine.sh` remplace hors volet réel le `Makefile` du front et celui du client ; le vrai socle est éprouvé par `test-starter-expo-app.sh` et le job `expo-app` de la matrice.
+- 2026-11-29 — **Provenance des composants** (Codex ronde 1) : `scripts/reusables.json` fige le dépôt amont, sa révision et l'empreinte de chaque composant ; `scripts/check-reusables.mjs`, dans `make lint`, refuse tout écart hors des adaptations listées. La bibliothèque ne publie pas de version de ses composants : la révision en tient lieu.
+- 2026-11-29 — **Preuves natives bornées** (Codex ronde 1) : sans simulateur ni appareil sur le poste, les adaptateurs réels (`lib/native`, `lib/storage`) sont éprouvés à la frontière du module natif ; le référentiel de sécurité dit ce qui ne l'est pas.
 
 ## Comportement attendu
 
@@ -202,8 +236,8 @@ Aucune donnée persistée côté serveur dans ce lot : les jetons mobiles vivent
 ## Risques
 
 - Risques connus : une divergence entre la règle du preset et le code livré ; parade : principe 1 du cahier, corriger la règle dans le même lot si elle est inapplicable.
-- Décisions ouvertes : outil exact du contrôle d'imports (ARC-2), de la mesure de paquet et du contrôle d'accessibilité, à justifier ici à l'implémentation.
-- Points à revalider : seuil PRF-4 (hypothèse de départ à remplacer par la valeur mesurée) ; revue Codex centrée sécurité sur la session.
+- Décisions ouvertes : aucune ; les outils sont justifiés dans « Décisions ».
+- Points à revalider : parcours natif sur appareil ou simulateur (absents du poste du lot : le module de session est éprouvé contre Keycloak avec un navigateur et un trousseau simulés) ; publication sur les stores.
 
 ## Cross-refs
 
@@ -216,3 +250,4 @@ Aucune donnée persistée côté serveur dans ce lot : les jetons mobiles vivent
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- 2026-11-29 — Socle livré et prouvé : décisions ci-dessus, traçabilité et écarts au worklog.

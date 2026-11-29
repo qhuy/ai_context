@@ -12,3 +12,7 @@
 
 ## 2026-11-26 — Revue Codex des fiches, ronde 2 : constats corrigés
 - N2 : élément vide supprimé dans la liste des exigences transverses ; liste comparée aux identifiants de « Comportement attendu », cohérente.
+
+## 2026-11-29 10:50 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

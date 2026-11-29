@@ -43,10 +43,14 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 | `apps/api/` | back{% if back_tech != 'none' %} ({{ back_tech }}){% endif %} et contrat d'API `openapi.yaml` (OpenAPI 3.1) |
 {% if front_tech == 'react' -%}
 | `apps/web/` | front web (react) |
-{% elif front_tech in ['expo', 'flutter'] -%}
+{% elif front_tech == 'expo' -%}
+| `apps/mobile/` | front Expo : iOS, Android et web (`apps/mobile/README.md`) |
+{% elif front_tech == 'flutter' -%}
 | `apps/mobile/` | front mobile ({{ front_tech }}) |
 {% endif -%}
-{% if front_tech != 'none' -%}
+{% if front_tech == 'expo' -%}
+| `packages/api-client/` | client TypeScript généré depuis `apps/api/openapi.yaml` par `openapi-typescript` (`src/schema.ts`), jamais écrit à la main (`make gen-client`) |
+{% elif front_tech != 'none' -%}
 | `packages/api-client/` | client généré depuis `apps/api/openapi.yaml`, jamais écrit à la main (`make gen-client`) |
 {% endif -%}
 | `infra/` | services locaux : `compose.yaml`, initialisation PostgreSQL, royaume d'essai du fournisseur d'identité ; `infra/conformance/` : suite de conformité du contrat d'API |
@@ -209,6 +213,13 @@ Le back Go est livré (`apps/api/README.md`) : `make check` en lance les contrô
 les tests sur PostgreSQL, l'image de production et la suite de conformité. La
 correspondance avec l'OWASP ASVS est dans `docs/security-baseline.md`.
 {% endif -%}
+{% if front_tech == 'expo' -%}
+Le front Expo est livré (`apps/mobile/README.md`) : `make check` en lance le typage,
+l'analyse, le contrôle d'architecture, les tests (plateformes native et web), les
+paquets web, iOS et Android et l'audit des dépendances ; `make -C apps/mobile e2e`
+joue la connexion, les notes et la déconnexion contre le back lancé, sur le web et
+avec la session native. Ses lignes OWASP MASVS sont dans `docs/security-baseline.md`.
+{% endif -%}
 Tant qu'un socle de techno n'est pas livré, le `Makefile` de son application annonce
 « no … step yet » : `make check` vérifie alors l'enchaînement et le contrat, pas
 encore le code applicatif.
@@ -255,7 +266,9 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 | `apps/api/` | back{% if back_tech != 'none' %} ({{ back_tech }}){% endif %} and API contract `openapi.yaml` (OpenAPI 3.1) |
 {% if front_tech == 'react' -%}
 | `apps/web/` | web front (react) |
-{% elif front_tech in ['expo', 'flutter'] -%}
+{% elif front_tech == 'expo' -%}
+| `apps/mobile/` | Expo front: iOS, Android and web (`apps/mobile/README.md`) |
+{% elif front_tech == 'flutter' -%}
 | `apps/mobile/` | mobile front ({{ front_tech }}) |
 {% endif -%}
 {% if front_tech != 'none' -%}
@@ -417,6 +430,13 @@ This starter code is the common base of the "technical starters" programme.
 The Go back is delivered (`apps/api/README.md`): `make check` runs its checks, its
 tests on PostgreSQL, its production image and the conformance suite. The mapping to
 OWASP ASVS is in `docs/security-baseline.md`.
+{% endif -%}
+{% if front_tech == 'expo' -%}
+The Expo front is delivered (`apps/mobile/README.md`): `make check` runs its type
+check, static analysis, architecture check, tests (native and web platforms), web,
+iOS and Android bundles and dependency audit; `make -C apps/mobile e2e` plays the
+sign-in, the notes and the sign-out against the running back, on the web and with
+the native session. Its OWASP MASVS rows are in `docs/security-baseline.md`.
 {% endif -%}
 Until a technology starter is delivered, the `Makefile` of its app reports "no … step
 yet": `make check` then verifies the chain and the contract, not application code yet.

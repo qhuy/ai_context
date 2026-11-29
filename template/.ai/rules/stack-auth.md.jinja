@@ -57,7 +57,7 @@ Tout écart à ce protocole est une décision de sécurité : fiche `{{ auth_fic
 ## Obligations du front
 
 - Un **seul** module d'authentification et un **seul** client HTTP portent le protocole : ajout du jeton ou du cookie, rafraîchissement, traduction des erreurs. Aucun écran ni composant ne manipule un jeton.
-- Sur `401` : **un seul** rafraîchissement à la fois, partagé par les requêtes concurrentes, puis rejeu ; échec du rafraîchissement ⇒ purge locale et retour à la connexion. Pas de boucle de rafraîchissement.
+- Sur `401` : **un seul** rafraîchissement à la fois, partagé par les requêtes concurrentes, puis rejeu ; rafraîchissement refusé par le fournisseur, ou réponse sans rotation du jeton ⇒ purge locale et retour à la connexion ; fournisseur injoignable ou en erreur ⇒ la requête échoue, la session est gardée et l'écran propose de réessayer. Pas de boucle de rafraîchissement.
 - Sur `403` : message « accès refusé », sans nouvelle tentative ni déconnexion.
 - Les gardes d'écran, de menu ou de bouton servent le confort d'usage, **jamais la sécurité** : le back reste seul juge.
 - Déconnexion : appel de révocation, puis purge du stockage sécurisé et de tous les caches de données de l'utilisateur.
@@ -91,7 +91,7 @@ Une feature qui touche l'authentification n'est pas terminée tant que ces tests
 ### Front
 
 - `401` ⇒ un seul rafraîchissement pour plusieurs requêtes simultanées, puis rejeu.
-- Échec du rafraîchissement ⇒ purge et retour à la connexion.
+- Rafraîchissement refusé, ou sans rotation ⇒ purge et retour à la connexion ; fournisseur injoignable ⇒ session gardée, erreur affichée.
 - Déconnexion ⇒ stockage sécurisé et caches vidés.
 - `403` ⇒ message d'accès refusé, sans déconnexion.
 

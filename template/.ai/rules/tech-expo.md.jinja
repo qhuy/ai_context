@@ -12,8 +12,8 @@
 - Authentification : protocole de `.ai/rules/stack-auth.md` — connexion par `expo-auth-session` (Authorization Code + PKCE, navigateur du système) ; jetons dans `expo-secure-store` sur iOS et Android, session par cookie `HttpOnly` sur le web.
 - Data fetching : TanStack Query v5.
 - Formulaires : React Hook Form + Zod (schéma → `z.infer` → type).
-- Style : `StyleSheet` avec jetons de design centralisés, ou NativeWind si déjà en place. Le projet DOIT trancher dans `{{ front_rules }}`.
-- Tests : Jest (`jest-expo`) + React Native Testing Library. E2E : Maestro recommandé.
+- Interface : **`react-native-reusables`** (portage de shadcn/ui pour React Native) sur **NativeWind** (Tailwind CSS pour React Native), imposé. Les composants sont copiés dans `ui/primitives/` par la CLI `@react-native-reusables/cli` (version figée dans `package.json`, configuration `components.json`) et appartiennent ensuite au projet ; leurs dépendances (`@rn-primitives/*`, `class-variance-authority`, `tailwind-merge`) sont figées. Les jetons de couleur clair et sombre vivent dans `theme/global.css`. `StyleSheet` seul n'est pas une alternative : tout écart se déclare dans `{{ front_rules }}`.
+- Tests : Jest (`jest-expo`, plateformes native et web) + React Native Testing Library. E2E : Playwright sur la cible web ; Maestro recommandé sur appareil.
 - i18n : `expo-localization` + bibliothèque dédiée (`i18next` ou équivalent).
 - Le projet DOIT déclarer tout écart à cette stack dans `{{ front_rules }}` ou la fiche feature.
 
@@ -34,14 +34,16 @@ Organisation par feature, dépendances à sens unique :
 - `features/<feature>/`
   - `components/` — composants spécifiques à la feature.
   - `hooks/` — hooks métier (queries, mutations, état local).
-  - `<name>Schema.ts` — schémas Zod, type dérivé obligatoire.
-  - `api.ts` — appels réseau de la feature.
-- `ui/primitives/` — enveloppes des briques natives ou tierces de bas niveau.
+  - `<name>Schema.ts` — schémas Zod, type dérivé obligatoire, dès que la feature valide une saisie.
+  - `api.ts` — appels réseau de la feature, par le client généré.
+  - `i18n.ts` — textes de la feature en français et en anglais, inscrits par `app/_layout.tsx`.
+- `ui/primitives/` — composants `react-native-reusables` (et enveloppes des briques natives ou tierces de bas niveau).
 - `ui/common/` — composants génériques réutilisables (boutons, champs, listes).
 - `ui/partials/` — composants composites réutilisés, sans dépendance à une feature.
-- `lib/api/` — client HTTP unique ; `lib/auth/` — session, connexion, rafraîchissement ; `lib/storage/` — stockage sécurisé ; `lib/native/` — modules natifs encapsulés.
-- `theme/` — couleurs clair/sombre, espacements, typographie.
-- `app.config.ts` — identifiants, permissions, plugins ; `eas.json` — profils de build.
+- `lib/api/` — client HTTP unique ; `lib/auth/` — session, connexion, rafraîchissement ; `lib/storage/` — stockage sécurisé ; `lib/native/` — modules natifs encapsulés ; `lib/config/` — configuration publique lue et validée au démarrage ; `lib/i18n/` — traduction (instance, langue de l'appareil, textes communs) ; `lib/testing/` — aides de test.
+- `theme/` — couleurs clair/sombre (`global.css`, jetons NativeWind), espacements, typographie.
+- `scripts/` — contrôles et outils du projet (frontières d'architecture, construction, taille du paquet) ; `e2e/` — scénarios de bout en bout.
+- `app.config.ts` — identifiants, permissions, plugins ; `eas.json` — profils de build ; `components.json` — configuration de `react-native-reusables`.
 
 ## Modularité
 
@@ -54,7 +56,7 @@ Organisation par feature, dépendances à sens unique :
 
 ## Réutilisabilité
 
-- Ordre de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > créer**. Avant de créer un composant, scanner `ui/partials/` puis `ui/common/`. Dupliquer un composant existant est interdit.
+- Ordre de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > ajouter un composant `react-native-reusables` ({% if starter_present %}`node scripts/check-reusables.mjs --add <composant>` dans `apps/mobile`, à la révision figée{% else %}`npx @react-native-reusables/cli add <composant>`{% endif %}) > créer**. Avant de créer un composant, scanner `ui/partials/` puis `ui/common/`. Dupliquer un composant existant est interdit.
 - Registry obligatoire : `docs/design-system-registry.md` liste chaque composant de `ui/common/` et `ui/partials/` avec son rôle et ses règles de comportement. Tout ajout y est inscrit **dans le même commit**.
 - `docs/atomic-design-map.md` dès 30 composants : classement `atom` / `molecule` / `organism` / `template` / `page`.
 - Un composant de feature utilisé par une deuxième feature monte dans `ui/` avec son entrée au registry ; il n'est jamais importé d'une feature à l'autre.
@@ -113,6 +115,7 @@ Organisation par feature, dépendances à sens unique :
 - **Jeton ou donnée personnelle dans `AsyncStorage`, ou jeton stocké dans le navigateur sur la cible web** — `expo-secure-store` sur mobile, cookie `HttpOnly` sur le web.
 - **Jeton manipulé hors de `lib/auth/` et `lib/api/`** — un seul module porte le protocole.
 - **Créer un composant sans avoir scanné `ui/partials/` et `ui/common/`, ou sans l'inscrire au registry** — duplication garantie.
+- **Composant d'interface écrit à côté de `react-native-reusables` alors que la bibliothèque le fournit** — l'ajouter par sa CLI dans `ui/primitives/`.
 - **Import d'une feature par une autre** — remonter la brique dans `ui/` ou `lib/`.
 - **Appel réseau dans un écran de `app/` ou un composant de `ui/`** — hook de feature.
 - **Modifier `ios/` ou `android/` à la main en workflow géré** — `app.config.ts` ou plugin de configuration.
@@ -123,9 +126,11 @@ Organisation par feature, dépendances à sens unique :
 ## Quality gate
 
 ### Commandes bloquantes
-
+{% if starter_present %}
+- Code de départ présent : `make -C apps/mobile lint test build audit` (typage strict, ESLint sans avertissement, Prettier, contrôle d'architecture `scripts/check-architecture.mjs`, Jest avec couverture, paquets exportés et taille contrôlée, `npm audit`), enchaînés par `make check` à la racine ; `make -C apps/mobile e2e` contre le back lancé.
+{% endif %}
 - `npx tsc --noEmit`.
-- `npx expo lint` (ou `npm run lint`).
+- `npx eslint . --max-warnings 0` (ou `npm run lint`). Pas `npx expo lint` seul : avec le SDK 58, il sort en succès sans message quand ESLint échoue.
 - `npm test` — Jest + Testing Library.
 - `npx expo-doctor` — avant toute montée de SDK ou ajout de dépendance native.
 - `npx expo export` (ou build EAS `preview`) avant livraison : le bundle doit se construire.
