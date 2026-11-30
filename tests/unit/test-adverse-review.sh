@@ -302,6 +302,12 @@ mv "$tmp/bin/claude.absent" "$tmp/bin/claude"
 check "binaire absent sans modèle auteur : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
 check "binaire absent sans modèle auteur : aucun appel auteur" "0" \
   "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
+# --author-effort seul ne vaut pas modèle auteur : même arrêt nommé en mode qualifié.
+: > "$tmp/codex-qualifie.args"
+out="$(FAUX_RC=1 FAUX_CODEX_ARGS="$tmp/codex-qualifie.args" bash "$SCRIPT" --adverse=claude --author=codex \
+  --model=claude-review --effort=high --author-effort=high 2>/dev/null)" || true
+check "mode qualifié + --author-effort seul : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
+check "mode qualifié + --author-effort seul : aucun appel auteur" "0" "$(grep -c . "$tmp/codex-qualifie.args" 2>/dev/null || true)"
 
 out="$(bash "$SCRIPT" --adverse=self --author=codex --out="$tmp/self.md" 2>/dev/null)"
 check "même agent, contexte neuf : go" "go" "$(verdict_of_early "$out")"
@@ -653,6 +659,28 @@ check "candidat refusé : aucun appel auteur" "0" "$(grep -c . "$tmp/codex.args"
 FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex --effort=high >/dev/null 2>&1 || true
 check "--effort seul : conservé avec le modèle du niveau" "1" \
   "$(grep -cF -- '--model claude-niveau --effort high' "$tmp/claude.args" 2>/dev/null || true)"
+
+# --author-effort seul : il ne fixe que l'effort, le modèle auteur vient du niveau.
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=self --author=claude --author-effort=high \
+  --out="$tmp/niveau-author-effort.md" >/dev/null 2>&1 || true
+check "--author-effort seul (self) : modèle du niveau, effort conservé" "1" \
+  "$(grep -cF -- '--model claude-niveau --effort high' "$tmp/claude.args" 2>/dev/null || true)"
+check "--author-effort seul (self) : source niveau tracée" "model_source: level" \
+  "$(grep -m1 '^model_source:' "$tmp/niveau-author-effort.md" 2>/dev/null || true)"
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
+  --adverse=claude --author=codex --author-effort=xhigh >/dev/null 2>&1 || true
+check "--author-effort seul (repli auteur) : modèle du niveau, effort conservé" "1" \
+  "$(grep -cF -- '-m codex-niveau -c model_reasoning_effort=xhigh' "$tmp/codex.args" 2>/dev/null || true)"
+
+# --effort=none explicite : conservé (aucun effort transmis), seul le modèle vient du niveau.
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex --effort=none >/dev/null 2>&1 || true
+check "--effort=none explicite : modèle du niveau transmis" "1" \
+  "$(grep -c -- '--model claude-niveau' "$tmp/claude.args" 2>/dev/null || true)"
+check "--effort=none explicite : aucun effort transmis" "0" \
+  "$(grep -c -- '--effort' "$tmp/claude.args" 2>/dev/null || true)"
 
 # Aucun candidat pour l'agent, ou opt-out : défaut de la CLI, comme avant.
 printf 'review:\n  min_level: risky\ndebate:\n  review_risky:\n    - codex|codex-niveau|low\n' > .ai/project/config.yml

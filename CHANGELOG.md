@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+## [1.26.1] — 2026-11-30
+
+> **PATCH.** Corrections de la revue proportionnée au niveau. **Action facultative** : un projet qui a recopié
+> `claude|haiku|low` dans `debate.review_trivial` le remplace par `claude|sonnet|low` pour suivre le plancher Claude.
+
 ### Corrigé
 
+- **Options partielles respectées par `adverse-review.sh`** (`core/aic-review-adverse-ai`) : `--author-effort` passé seul ne prive plus l'auteur du modèle prévu pour le niveau ; `--effort=none` explicite n'est plus remplacé par l'effort du niveau. En mode qualifié (`--model` fourni), `--author-effort` sans `--author-model` déclenche désormais l'arrêt nommé `modele-auteur-absent` au lieu d'un repli sur le modèle par défaut de la CLI auteur (`aic-dev` n'est pas concerné : il passe toujours les deux).
 - **Revue mineure par Claude au plancher Sonnet** (`workflow/aic-dev-skill`) : le candidat par défaut de `debate.review_trivial` passe de `claude|haiku|low` à `claude|sonnet|low`, conformément au plancher Claude de `.ai/agent/response-style.md`. Un projet qui a recopié `claude|haiku|low` dans sa configuration garde ce choix ; le remplacer par `claude|sonnet|low` pour suivre le plancher.
 
 ## [1.26.0] — 2026-11-30
