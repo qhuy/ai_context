@@ -221,3 +221,9 @@ chore(core): clôture de la revue par l'IA adverse
 ## 2026-11-30 — Réserve restante (v1.26.1)
 
 - Revue `review/2026-11-30-3c00f966.md` : go avec réserves. N4 (minor, documentation) : la règle « Rappel auteur qualifié » de la fiche décrit encore `--author-model`/`--author-effort` comme déclencheurs ; le code exige désormais `--author-model` pour éviter l'arrêt `modele-auteur-absent`. À corriger au prochain passage sur la fiche. Rendu Copier toujours non prouvé (copier absent).
+
+## 2026-11-30 — Réserves de la v1.26.1 levées
+
+- N4 (documentation) levé : la règle « Rappel auteur qualifié » de la fiche décrit désormais le déclencheur réel (`--author-model` seul compte comme modèle auteur ; `--author-effort` seul ne fixe que l'effort ; modèle auteur pris du niveau hors mode qualifié).
+- Rendu Copier prouvé, selon le retour de l'utilisateur : génération depuis l'étiquette `v1.26.1` (`copier copy --trust --defaults --vcs-ref=v1.26.1`), puis `check-shims.sh`, `doctor.sh` et les contrôles propres à la version, tous OK sur son poste. Non reproduit dans l'environnement cloud (copier absent).
+- Étiquettes `v1.26.0` (94b4ada) et `v1.26.1` (24060f3) publiées depuis le poste de l'utilisateur.
