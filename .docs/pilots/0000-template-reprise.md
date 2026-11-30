@@ -14,8 +14,11 @@ next_hint: ""
 
 Copier vers `.docs/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`. Gestes et
 règles : `.ai/workflows/business-knowledge.md`, « Reprise des fiches
-existantes ». Un agent remplit ce registre ; il ne tranche jamais une
-divergence.
+existantes ». Un agent remplit ce registre. Pendant la reprise, le code fait
+foi : une copie que le code contredit est remplacée par le lien après avoir
+été consignée ici ; seul ce que le code ne permet pas de trancher reste
+ouvert. Aucune question n'arrête la reprise : chaque écart porte une
+question, posée à qui consulte la fiche ou la référence.
 
 ## Famille
 
@@ -46,36 +49,73 @@ non relue et incohérences ouvertes »).
 Campagne seulement (`.ai/workflows/business-knowledge.md`, « Campagne de
 reprise d'une famille ») : une ligne par passage que propose
 `aic.sh knowledge copies <référence>`. Classement de l'agent : `fidèle`,
-`divergente` ou `faux positif`. Contrôle : code de
-`copies <référence> --check <fiche>:<début>-<fin>` (0 fidèle, 2 divergente).
-Une copie n'est reprise que classée `fidèle` et contrôlée 0.
+`contredite par le code`, `non tranchable` ou `faux positif`. Contrôle : code
+de `copies <référence> --check <fiche>:<début>-<fin>` (0 fidèle, 2
+divergente, 3 référence non vérifiée contre le code ou non applicable). Une
+copie fidèle n'est reprise que contrôlée 0 ; une copie contredite par le code,
+contrôlée 2 et consignée au tableau suivant. Code 3 : aucune écriture, quel
+que soit le classement ; noter `code 3` dans la colonne Contrôle, vérifier la
+référence, puis relancer le contrôle.
 
 | ID | Fiche | Plage | Référence | Classement | Contrôle | Suite |
 |---|---|---|---|---|---|---|
-| C1 |  | l.… |  |  |  | reprise, divergence R…, ou faux positif |
+| C1 |  | l.… |  |  |  | reprise, reprise consignée D…, cas ouvert N…, ou faux positif |
 
-## Divergences
+## Copies contredites par le code
 
-Chaque divergence est aussi inscrite dans la section `## Incohérences
-ouvertes` de la référence (nature `copie`), pour que toute recherche sur la
-règle la montre (`.ai/workflows/business-knowledge.md`, « Référence non relue
-et incohérences ouvertes »).
+Remplacées par le lien sans question préalable. Avant d'écrire : texte exact
+d'avant (champ `before` de `--check --json`), lignes de code qui font foi, et
+ligne `R<n>` dans `## Copies remplacées` de la référence, qui n'est pas une
+incohérence (`.ai/workflows/business-knowledge.md`, « Campagne de reprise
+d'une famille », étape 6).
 
-| ID | Fiche | Référence | Formulation de la fiche | Formulation de la référence | Différence constatée dans le code | Statut |
+Le texte exact d'avant ne va jamais dans une cellule de tableau (une copie
+peut être elle-même une ligne de tableau ou tenir sur plusieurs lignes) : la
+cellule `Texte avant` renvoie à un bloc placé sous le tableau, une ligne
+`Texte avant <ID>` suivie du texte exact entre deux lignes `~~~~`.
+
+| ID | Fiche | Plage | Référence | Texte avant | Code qui fait foi (`fichier:ligne`) | Écart dans la référence | Renvoi après | Contrôle |
+|---|---|---|---|---|---|---|---|---|
+| D1 |  | l.… |  | bloc D1 |  | R… |  | code 2 |
+
+Texte avant D1
+~~~~
+~~~~
+
+## Cas que le code ne permet pas de trancher
+
+Seul cas ouvert : code illisible, chemins contradictoires, production
+différente de la révision lue. La fiche reste intacte ; l'écart est inscrit
+dans `## Incohérences ouvertes` de la référence (nature `copie` ou `règle`).
+La campagne continue.
+
+| ID | Fiche | Référence | Formulation de la fiche | Formulation de la référence | Pourquoi le code ne tranche pas | Écart dans la référence | Statut |
+|---|---|---|---|---|---|---|---|
+| N1 |  |  |  |  |  | I… | consigné |
+
+Statuts : `consigné`, `répondu`, `appliqué`, `dropped`.
+
+## Références corrigées d'après le code
+
+Une référence qui contredisait le code, corrigée ; aucune autre reprise sur
+elle avant le nouveau rapport de vérification scellé, d'un autre modèle que
+celui qui corrige.
+
+| Date | Référence | Élément corrigé | Avant | Après | Code (`fichier:ligne`) | Nouveau rapport |
 |---|---|---|---|---|---|---|
-| R1 |  |  |  |  |  | inbox |
+| YYYY-MM-DD |  |  |  |  |  | `<id>/review/…` |
 
-Statuts : `inbox`, `question posée`, `décidé`, `appliqué`, `dropped`.
+## Questions de consultation
 
-## Questions métier
+Une question par écart consigné (copie remplacée ou cas ouvert), rédigée pour
+un décideur non technique : ce qui change pour l'utilisateur ou le client
+selon la réponse, sans vocabulaire de code. Elle est posée à qui consulte la
+fiche ou la référence, jamais avant la reprise ; la réponse se note ici
+quand elle vient.
 
-Une question par divergence, rédigée pour un décideur non technique : ce qui
-change pour l'utilisateur ou le client selon la réponse, sans vocabulaire de
-code.
-
-| ID | Question | Options et conséquences | Décideur | Décision | Date |
+| ID | Écart | Question | Réponse | Par | Date |
 |---|---|---|---|---|---|
-| R1 |  |  |  |  |  |
+| Q1 | D… ou N… |  |  |  |  |
 
 ## Temps humain consigné
 
@@ -92,4 +132,8 @@ vide.
 
 | Date | Fiche | Plage | Référence | Texte avant | Renvoi après | Contrôle |
 |---|---|---|---|---|---|---|
-| YYYY-MM-DD |  |  |  |  |  | code 0 |
+| YYYY-MM-DD |  |  |  | bloc F1 |  | code 0 |
+
+Texte avant F1
+~~~~
+~~~~

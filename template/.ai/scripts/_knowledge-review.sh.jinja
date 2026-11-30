@@ -192,15 +192,16 @@ KNOWLEDGE_REVIEW_AWK='
 
 # Empreinte de la règle relue : corps de la fiche sans le frontmatter, sans le
 # bandeau « non relue », sans les sections « Historique / décisions » (où
-# s'écrivent signatures et relectures) et « Incohérences ouvertes » (où une
-# campagne inscrit les copies divergentes). Toute autre modification de la
+# s'écrivent signatures et relectures), « Incohérences ouvertes » (où une
+# campagne inscrit les cas que le code ne tranche pas) et « Copies remplacées »
+# (trace des copies que le code contredisait). Toute autre modification de la
 # règle change l'empreinte et périme les rapports qui la citent.
 KNOWLEDGE_FINGERPRINT_AWK='
   { sub(/\r$/, "") }
   NR == 1 && $0 == "---" { fm = 1; next }
   fm == 1 { if ($0 == "---") fm = 0; next }
   /^## / { h = substr($0, 4); sub(/^[ \t]+/, "", h); sub(/[ \t]+$/, "", h)
-           skip = (h == "Historique / décisions" || h == "Incohérences ouvertes") }
+           skip = (h == "Historique / décisions" || h == "Incohérences ouvertes" || h == "Copies remplacées") }
   skip { next }
   { t = $0; sub(/^[ \t]+/, "", t); sub(/[ \t]+$/, "", t) }
   t == "> Règle décrite d'"'"'après le code, non relue par le métier." { next }

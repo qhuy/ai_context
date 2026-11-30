@@ -119,8 +119,10 @@ texte que lisent aussi les humains, jamais recopiée dans le frontmatter
     illisible ;
   - `meme_modele` : relecteur et extracteur du même fournisseur.
 - Empreinte (`knowledge_reference_fingerprint`) : sha256 du corps sans
-  frontmatter, sans bandeau, sans les sections `## Historique / décisions` et
-  `## Incohérences ouvertes`, fins de ligne `\r` retirées.
+  frontmatter, sans bandeau, sans les sections `## Historique / décisions`,
+  `## Incohérences ouvertes` et `## Copies remplacées` (trace des copies que
+  le code contredisait, inscrite par une campagne), fins de ligne `\r`
+  retirées.
 - Le bandeau `> Règle décrite d'après le code, non relue par le métier.` avant
   la première section `##`.
 - `rule_state` : vrai si le corps porte bandeau, relecture, relecture croisée
@@ -246,6 +248,9 @@ Aucune donnée persistée : la valeur est recalculée à chaque appel.
 - `tests/unit/test-knowledge-reference-review.sh` : relecture la plus récente,
   signatures incomplètes refusées, tableau lu, bloc de code ignoré, deux
   locales, étiquette de recherche, `stale_divergence`.
+- `tests/unit/test-knowledge-copy-campaign.sh` : une ligne ajoutée à
+  `## Copies remplacées` ne change pas l'empreinte ; la référence reste
+  vérifiée (échec vérifié sans l'exclusion).
 
 ## Risques
 
@@ -277,3 +282,4 @@ Aucune donnée persistée : la valeur est recalculée à chaque appel.
   `..`, dans `<id>/review/` de la fiche) ; fiche illisible : échec, jamais
   « non relue » (constats P6 et C2 de la cinquième revue Codex).
 - 2026-11-30 (traversée par `core/feature-reference-lifecycle-accuracy`) : le lecteur lit aussi la trace de validation d'une règle `planned` (ligne « règle validée, à implémenter, par », fichier confiné dans `<id>/review/`, en-tête `kind: validation`, `validator:`, `decision:`, `reference_sha256:`) ; nouveaux champs JSON `validation_present`, `validated`, `validated_at`, `validated_by`, `validation_path`, `validation_problem` (absente, entete_incomplet, empreinte_differente, validateur_modele) ; `rule_state` compte aussi la validation. Relecture signée et relecture croisée inchangées.
+- 2026-11-30 (HANDOFF workflow → core, traversée par `workflow/knowledge-rule-copy-campaign`, accord utilisateur) : l'empreinte exclut aussi `## Copies remplacées` ; contrat et validation mis à jour.

@@ -43,11 +43,16 @@ Commands:
             except linked, closed features and the reference itself.
             --check <feature>:<start>-<end> checks one range of whole
             passages before a rewrite: exit 0 faithful (every copy_values
-            found), 2 divergent, 1 error.
+            found), 2 divergent, 3 reference not verified against the code
+            or not applicable (draft or planned feature, unpublished hub
+            rule) (no rewrite whatever the verdict; next = « vérifier la
+            référence »), 1 error.
   fingerprint <feature path>
             Print the report header lines that bind a verification report
             to a reference: reference_sha256 (fingerprint of the rule, without
-            frontmatter, banner, history and open issues) and revision (as
+            frontmatter, banner and the three excluded sections « ## Historique
+            / décisions », « ## Incohérences ouvertes » and « ## Copies
+            remplacées ») and revision (as
             declared by « Révision du code lue : »). Read-only.
   import    Print a local markdown synthesis with provenance.
   freshness List checked_at/status metadata for the hub.
@@ -1784,7 +1789,12 @@ COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "
 # run_copies : ref_json, terms, values, tmpd, cfile, cstart, cend, json). La
 # plage doit être faite de passages entiers du corps d'une fiche inventoriable
 # du dépôt courant ; les valeurs sont cherchées passage par passage, puis
-# réunies sur la plage. Code 0 fidèle, 2 divergente, 1 erreur.
+# réunies sur la plage. Code 0 fidèle, 2 divergente, 1 erreur. La sortie rend
+# aussi le texte exact de la plage (before), que l'agent recopie au registre
+# avant de remplacer une copie que le code contredit, et la suite (next).
+# Avant toute consigne de remplacement, la référence doit être vérifiée contre
+# le code (champ reference_verification) ; sinon code 3 et suite
+# « vérifier la référence », quel que soit le verdict.
 copies_check() {
   local fiche_json rc
   fiche_json="$(jq -c --arg p "$cfile" '[.[] | select(.path == $p)] | first // null' "$tmpd/fiches.json")"
@@ -1798,8 +1808,11 @@ copies_check() {
   ( cd "$project_root" && env AIC_COPY_TERMS="$terms" AIC_COPY_VALUES="$values" AIC_COPY_ALL=1 \
       LC_ALL=C awk "$COPIES_PASSAGES_AWK" "$cfile" ) > "$tmpd/check.tsv" \
     || { rm -rf "$tmpd"; die "--check : lecture impossible : $cfile"; }
+  ( cd "$project_root" && sed -n "${cstart},${cend}p" "$cfile" ) > "$tmpd/before.txt" \
+    || { rm -rf "$tmpd"; die "--check : lecture impossible : $cfile"; }
   jq -n --argjson ref "$ref_json" --argjson f "$fiche_json" --arg terms "$terms" --arg values "$values" \
-    --rawfile hits "$tmpd/check.tsv" --argjson a "$cstart" --argjson b "$cend" "$COPIES_HITS_JQ"'
+    --rawfile hits "$tmpd/check.tsv" --rawfile before "$tmpd/before.txt" --argjson ver "$verif_json" \
+    --argjson a "$cstart" --argjson b "$cend" "$COPIES_HITS_JQ"'
     ($terms | split("\n") | map(select(length > 0))) as $T
     | ($values | split("\n") | map(select(length > 0))) as $V
     | hits($hits; $T; $V) as $all
@@ -1813,7 +1826,11 @@ copies_check() {
        values_found: [$V[] | select(. as $x | $vf | index($x))],
        values_missing: [$V[] | select(. as $x | $vf | index($x) | not)],
        terms_found: [$T[] | select(. as $x | $tf | index($x))],
-       passages: $p}' > "$tmpd/check.json" || { rm -rf "$tmpd"; die "--check : assemblage du résultat impossible"; }
+       passages: $p,
+       before: ($before | sub("\n$"; "")),
+       reference_verification: $ver}
+    | .next = (if ($ver.verified | not) then "vérifier la référence"
+               elif .verdict == "fidèle" then "confirmer puis remplacer" else "comparer au code" end)' > "$tmpd/check.json" || { rm -rf "$tmpd"; die "--check : assemblage du résultat impossible"; }
   if ! jq -e '.start_ok' "$tmpd/check.json" >/dev/null; then
     rm -rf "$tmpd"; die "--check : l.$cstart n'est pas un début de passage du corps de $cfile"
   fi
@@ -1829,19 +1846,68 @@ copies_check() {
       "Verdict : \(.verdict)",
       "valeurs trouvées : \(.values_found | list("aucune")) ; valeurs manquantes : \(.values_missing | list("aucune"))",
       "termes trouvés : \(.terms_found | list("aucun"))",
+      "Référence vérifiée contre le code : \(if .reference_verification.verified then "oui" else "non (" + ([.reference_verification.problems[] | .problem + (if .detail then " : " + .detail else "" end)] | join(" ; ")) + ")" end)",
+      "Suite : \(if (.reference_verification.verified | not) then "aucune reprise (code 3) : vérifier d'"'"'abord la référence contre le code (fiche : relecture métier signée ou relecture croisée valide, rapport scellé par l'"'"'empreinte, comme check-links --reviews ; hub : freshness.status verified avec freshness.evidence), puis relancer --check"
+        elif .verdict == "fidèle" then "après confirmation de l'"'"'agent (la copie ne dit rien de plus que la référence : ni condition, ni exception), remplacer la plage par le renvoi et poser le lien"
+        else "comparer la copie au code ; contredite par le code : consigner le texte avant (--json, champ before) et les lignes de code, puis remplacer par le renvoi qui cite l'"'"'écart ; code qui ne permet pas de trancher : fiche intacte, écart consigné" end)",
       "Passages contrôlés :",
       (.passages[] | "    l.\(.line)\(if .end_line > .line then "-\(.end_line)" else "" end) : \(.text)")
     ' "$tmpd/check.json"
   fi
   rc=0
   [[ "$(jq -r '.verdict' "$tmpd/check.json")" == "fidèle" ]] || rc=2
+  jq -e '.reference_verification.verified' "$tmpd/check.json" >/dev/null || rc=3
   rm -rf "$tmpd"
   return "$rc"
 }
 
+# copies_feature_verification <racine> <index des fiches> <chemin> : état de
+# vérification contre le code d'une référence fiche, locale ou voisine, sur
+# une ligne JSON {verified, problems: [{problem, detail?}]}. Vérifiée =
+# relue (rapport scellé par l'empreinte et cité par la signature métier) ou,
+# publiée non relue, relecture croisée valide (rapport scellé, relecteur d'un
+# autre fournisseur que l'extracteur, bandeau et section des incohérences ;
+# décision utilisateur du 2026-11-30), et aucun problème de relecture : mêmes
+# règles que check-links --reviews, appliquées dans le dépôt de la référence,
+# sans --changed (tout problème bloque). La référence doit aussi être
+# applicable : statut active ou done (un brouillon ou une règle prévue ne
+# l'est pas ; motif reference_not_applicable). Code 1 si le lecteur de
+# relecture manque ou échoue.
+copies_feature_verification() {
+  local root="$1" index="$2" path="$3" status="$4" review problems reduced
+  declare -F knowledge_reference_review_json >/dev/null || return 1
+  review="$(knowledge_reference_review_json "$root/$path")" || return 1
+  jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review" || return 1
+  # Seule la référence est contrôlée ; les autres fiches restent pour compter
+  # les propositions ouvertes (knowledge_proposes) qui la visent.
+  reduced="$(jq -c --arg p "$path" '.features |= map(select((.type != "reference" and .type != "contract") or .path == $p))' <<<"$index")" \
+    || return 1
+  problems="$( project_root="$root"; changed_file=""; review_problems_json "$reduced" )" || return 1
+  jq -nc --argjson r "$review" --arg raw "$problems" --arg st "$status" '
+    ([$raw | split("\n")[] | select(length > 0) | fromjson | {problem} + (if .detail then {detail} else {} end)]
+     + (if $st == "active" or $st == "done" then []
+        else [{problem: "reference_not_applicable", detail: ("statut " + $st + " : seule une référence active ou done s'"'"'applique")}] end)) as $pb
+    | ($r.reviewed or $r.cross_reviewed) as $ok
+    | ($pb + (if $ok or ($pb | map(.problem) | index("review_invalid")) then []
+              else [{problem: "review_missing", detail: "ni relecture métier signée ni relecture croisée valide (rapport de vérification scellé par reference_sha256 et cité par la ligne « règle relue par » ou « relecture croisée par »)"}] end)) as $all
+    | {verified: ($ok and ($all | length) == 0), problems: $all}'
+}
+
+# copies_hub_verification <entrée du hub> : règle du hub vérifiée quand
+# elle est applicable (status published) et que freshness.status vaut
+# verified avec freshness.evidence renseignée.
+copies_hub_verification() {
+  jq -c '
+    (.freshness.status // "unknown") as $s | (.freshness.evidence // "") as $e
+    | [ (if (.status // "") != "published" then {problem: "reference_not_applicable", detail: ("statut " + (.status // "absent") + " : seule une règle published s'"'"'applique")} else empty end),
+        (if $s != "verified" then {problem: "freshness_unverified", detail: ("freshness.status vaut " + $s + " : verified attendu")} else empty end),
+        (if $e == "" then {problem: "evidence_missing", detail: "freshness.evidence absente : preuve de la dernière vérification attendue"} else empty end) ] as $pb
+    | {verified: (($pb | length) == 0), problems: $pb}' <<<"$1"
+}
+
 run_copies() {
   local ref="" hub json=0 features own parts kind name nroot idx fiche ref_json ref_file entry status
-  local terms values tmpd check="" cfile="" cstart="" cend=""
+  local terms values tmpd check="" cfile="" cstart="" cend="" verif_json="" vkind=""
   hub="$(default_hub_root)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -1855,7 +1921,14 @@ run_copies() {
         echo "  de la référence, hors fiches liées, closes et la référence ; signatures trouvées et manquantes."
         echo "  --check : contrôle de fidélité d'une plage de passages entiers d'une fiche du dépôt courant,"
         echo "  avant de la remplacer par un renvoi : code 0 fidèle (toutes les valeurs copy_values trouvées),"
-        echo "  2 divergente, 1 erreur."
+        echo "  2 divergente (à comparer au code : le code fait foi), 3 référence non vérifiée contre le code"
+        echo "  (aucune reprise, quel que soit le verdict ; suite « vérifier la référence »), 1 erreur."
+        echo "  Vérifiée : fiche locale ou voisine relue (signature métier) ou publiée non relue avec une"
+        echo "  relecture croisée valide, rapport scellé par l'empreinte, sans problème de relecture (règles"
+        echo "  de check-links --reviews), statut active ou done ; hub, règle published, freshness.status"
+        echo "  verified avec evidence."
+        echo "  --json rend l'état (reference_verification) et le texte exact de la plage (before), à"
+        echo "  consigner avant de remplacer une copie que le code contredit."
         exit 0
         ;;
       -*) die "argument copies inconnu: $1" ;;
@@ -1884,9 +1957,9 @@ run_copies() {
       parts="$(jq -nc --arg uri "$ref" "$FEATURE_LINKS_JQ"'$uri | feature_uri_parts')"
       kind="$(jq -r '.kind' <<<"$parts")"
       case "$kind" in
-        local) nroot="$project_root"; name=""; idx="$features" ;;
+        local) nroot="$project_root"; name=""; idx="$features"; vkind=local ;;
         external)
-          name="$(jq -r '.segments[0]' <<<"$parts")"
+          name="$(jq -r '.segments[0]' <<<"$parts")"; vkind=neighbor
           nroot="$(jq -r --arg n "$name" '.[$n] // empty' <<<"$own")"
           [[ -n "$nroot" ]] || die "dépôt voisin $name non indiqué dans $NEIGHBORS_FILE ou AI_CONTEXT_NEIGHBOR_REPOS : impossible de lire $ref"
           if [[ -n "$COPIES_CACHE" && -f "$COPIES_CACHE/neighbor-$name.json" ]]; then
@@ -1927,6 +2000,7 @@ run_copies() {
         || die "$(jq -r '.uri' <<<"$entry") : copie locale de $(jq -r '.canonical_ref' <<<"$entry") : lancer copies sur la source"
       ref_file="$hub/$(jq -r '.path' <<<"$entry")"
       ref_json="$(jq -c '{kind: "knowledge", uri, repo: null, root: null, path, scope: null, id, type, status, title}' <<<"$entry")"
+      vkind=hub
       ;;
   esac
 
@@ -1935,6 +2009,17 @@ run_copies() {
   values="$(copy_signatures "$ref_file" copy_values)" || exit 1
   if [[ -n "$check" && -z "$values" ]]; then
     die "$ref : aucune valeur copy_values déclarée sur la référence : contrôle de fidélité impossible, aucune reprise automatique ($ref_file)"
+  fi
+  # Vérification contre le code de la référence, exigée avant toute consigne
+  # de remplacement (--check) : locale ou voisine, rapport scellé et signé ;
+  # hub, preuve de fraîcheur.
+  if [[ -n "$check" ]]; then
+    case "$vkind" in
+      hub) verif_json="$(copies_hub_verification "$entry")" ;;
+      *) verif_json="$(copies_feature_verification "$nroot" "$idx" "$(jq -r '.path' <<<"$fiche")" "$status")" ;;
+    esac || die "$ref : vérification de la référence contre le code impossible (lecteur de relecture absent ou en échec) : aucune reprise"
+    verif_json="$(jq -c --arg k "$vkind" '{type: $k} + .' <<<"$verif_json")" \
+      || die "$ref : vérification de la référence contre le code impossible : aucune reprise"
   fi
 
   tmpd="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies.XXXXXX")"

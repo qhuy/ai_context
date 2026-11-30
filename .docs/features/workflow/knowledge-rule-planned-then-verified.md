@@ -280,3 +280,4 @@ Sans objet : les problèmes sont rendus par `check-links` (texte et `--json`).
   `planned` ouvert pour le worklog, la progression et la reprise, procédure
   et scénarios) ; en revue.
 - 2026-11-30 : clôture (`feature-done`) après fusion de la PR et publication en v1.25.0.
+- 2026-11-30 (traversée par `workflow/knowledge-rule-copy-campaign`, décision utilisateur « le code tranche ») : « Reprise d'une règle existante » amendée dans le guide et son miroir : une copie que le code contredit est remplacée sans ouvrir `conflict` ; une référence que le code contredit est corrigée d'après lui et repasse `to_validate` ; seul un code qui ne permet pas de trancher ouvre `conflict`. Contrôles de cette fiche inchangés.

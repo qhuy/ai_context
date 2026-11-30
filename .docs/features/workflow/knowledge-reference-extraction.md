@@ -94,10 +94,13 @@ qu'aucune procédure ne dit comment créer cette référence.
     bandeau en tête du corps dit « Règle décrite d'après le code, non relue
     par le métier » ; seule la ligne de relecture signée d'un humain
     (« Référence vérifiée » du guide) le retire ;
-  - une section unique `## Incohérences ouvertes` dans la référence réunit
-    les écarts de la règle (aujourd'hui « Questions métier ») et les copies
-    divergentes trouvées par la campagne (fiche, passage, question) ; le
-    fichier de pilotage garde le déroulé ; une incohérence tranchée par un
+  - la section `## Incohérences ouvertes` de la référence réunit les écarts
+    de la règle (aujourd'hui « Questions métier ») et les copies que le code
+    ne permet pas de trancher (fiche, passage, question) ; la section
+    `## Copies remplacées` garde la trace des copies que le code contredisait
+    et qu'une campagne a remplacées, hors incohérences et hors empreinte
+    (décision utilisateur du 2026-11-30, `workflow/knowledge-rule-copy-campaign`) ;
+    le fichier de pilotage garde le déroulé ; une incohérence tranchée par un
     humain passe dans `## Décisions` ;
   - la recherche des fiches (`features-search.sh`) étiquette une référence
     « non relue » et donne le nombre d'incohérences ouvertes ;
@@ -108,8 +111,9 @@ qu'aucune procédure ne dit comment créer cette référence.
     non plus) ;
   - la campagne devient conduisible de bout en bout sans humain : extraction,
     relecture croisée par un second modèle, publication non relue, reprise
-    des seules copies contrôlées code 0,
-    inscription des divergences dans la référence ;
+    des copies fidèles (code 0) et des copies que le code contredit (trace
+    dans « Copies remplacées »), inscription dans la référence des seuls cas
+    que le code ne permet pas de trancher ;
   - guide, gabarits et miroirs Copier mis à jour ; relecture et incohérences
     calculées depuis le corps par la capacité
     `aic-shell/knowledge-reference-review`
@@ -120,8 +124,11 @@ qu'aucune procédure ne dit comment créer cette référence.
 
 - Un agent qui vérifie (signe) une référence à la place du métier, ou qui
   retire le bandeau « non relue ».
-- Une copie divergente remplacée par un renvoi.
-- Une contradiction entre sources tranchée par l'agent.
+- Une copie divergente remplacée sans trace (texte d'avant, lignes de code,
+  ligne de « Copies remplacées »), ou une copie que le code ne permet pas de
+  trancher remplacée.
+- Une contradiction entre sources tranchée par l'agent hors du code : pendant
+  la reprise, le code tranche (`workflow/knowledge-rule-copy-campaign`).
 - Toute écriture automatique dans bob-cadrage.
 - Les références de bobv3, fxp-mcp et Postman.
 - Les enregistrements dans bobv2 (sous TFVC) : faits par l'humain uniquement.
@@ -187,7 +194,10 @@ qu'aucune procédure ne dit comment créer cette référence.
   relecture de chaque règle et ne cache rien au lecteur. Garde-fous : l'agent
   ne tranche aucune incohérence, ne signe jamais, ne remplace aucune copie
   divergente. Risque accepté : un défaut du code peut être décrit comme la
-  règle ; le bandeau le signale.
+  règle ; le bandeau le signale. (Remplacé pour les copies les 2026-11-29 et
+  2026-11-30 : pendant la reprise, le code fait foi ; une copie que le code
+  contredit est remplacée avec sa trace dans « Copies remplacées » ; seul le
+  cas que le code ne tranche pas reste ouvert.)
 - 2026-11-28 — relecture croisée obligatoire (choix utilisateur, après l'essai
   du seuil fiscal : la relecture humaine de 1 min 55 s n'avait pas vu les
   erreurs d'extraction, la relecture par Codex en a trouvé douze) : une
@@ -359,3 +369,5 @@ Contrats publics ajoutés par le lot 3 :
   recherche : état inconnu aussi sur les contrats (P20) ; `check-links` ordinaire signale
   `divergences_unavailable` (S4) ; exemple du contrat corrigé (S5). Limite décidée : l'outil
   contrôle la forme et le rattachement de la preuve, pas la justesse de la relecture.
+- 2026-11-29 : extraction et incohérences ouvertes alignées sur la décision utilisateur « le code fait foi » (portée par `workflow/knowledge-rule-copy-campaign`) : une fiche qui contredit le code ne change pas la règle extraite ; seul ce que le code ne permet pas de trancher va en incohérence ouverte ; nouvelle nature `copie remplacée` (copie contredite par le code, remplacée par le lien), dont la question est posée à la consultation sans bloquer la reprise. Lecteur de relecture inchangé (il compte les lignes sans lire la nature).
+- 2026-11-30 (traversée par `workflow/knowledge-rule-copy-campaign`, revue `2026-11-30-registre`) : périmètre, hors-périmètre et décision du 2026-11-28 alignés sur les trois issues de la reprise (copie fidèle et copie que le code contredit remplacées, la seconde tracée dans « Copies remplacées » hors incohérences ; cas que le code ne tranche pas laissé ouvert).

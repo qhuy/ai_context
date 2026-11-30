@@ -16,6 +16,19 @@ Une feature reste une seule fiche par intention livrable, même si elle touche
 plusieurs métiers. Ne jamais la découper par domaine. Chaque règle métier qu'elle applique a sa propre référence, que la
 feature lie (« Règles métier derrière une intention »).
 
+## Qui fait foi
+
+- **Pendant la reprise de l'existant** (extraction d'une référence, campagne
+  de reprise d'une famille) : le code. Il dit ce que le système fait
+  réellement ; une fiche, une copie ou une référence qui le contredit est
+  corrigée d'après lui, et seul un point que le code ne permet pas de trancher
+  reste ouvert.
+- **Ensuite, pendant le développement** : la référence publiée, ou, pour une
+  règle nouvelle, sa référence validée (`planned`), écrite avant le code
+  (« Rédiger une règle nouvelle »). Un code qui s'en écarte est un défaut du livrable,
+  corrigé d'après la référence ; le code ne change jamais la règle. Changer
+  la règle passe par « Cycle d'une proposition ».
+
 ## Agents et routines automatiques
 
 Cette section vaut pour toute écriture de fiche, par un humain, un agent en
@@ -47,9 +60,12 @@ périmètre métier dans une fiche :
      rédigée au cadrage, avant le livrable, puis validée avant son code
      (« Rédiger une règle nouvelle » ; statut `planned`, « Règle nouvelle,
      validée avant son code ») ;
-   - versions contradictoires : ne rien trancher et ne créer aucune
-     référence ; inscrire la contradiction au fichier de pilotage (« Reprise
-     des fiches existantes ») : la référence naîtra de la décision métier.
+   - versions contradictoires, lors de la reprise de l'existant : le code
+     fait foi (« Qui fait foi ») ; extraire la référence du code (« Extraire
+     une règle du code ») puis reprendre les versions contradictoires par une
+     campagne. Seul un point que le code ne permet pas de trancher reste
+     ouvert, consigné au fichier de pilotage (« Reprise des fiches
+     existantes ») sans bloquer le reste.
 
 Cette consigne prime seulement sur une consigne locale de niveau inférieur
 qui demande de résumer, recopier ou reformuler la règle d'une autre fiche :
@@ -108,9 +124,11 @@ Elle est rangée par défaut dans le dépôt du projet qui l'applique, comme
 fiche `reference` (« Créer la référence d'un projet ») ; dans le hub
 seulement quand elle est partagée entre projets qui ne partagent pas de
 dépôt. Si une référence fiable existe déjà, la citer : ne jamais créer une
-deuxième source de vérité. Quand plusieurs versions se contredisent, la
-référence n'est créée qu'après la décision métier qui les arbitre ; un agent
-ne la crée pas lui-même (voir « Agents et routines automatiques », étape 4).
+deuxième source de vérité. Quand plusieurs versions se contredisent lors de
+la reprise de l'existant, le code les arbitre (« Qui fait foi ») : la
+référence est extraite du code (« Extraire une règle du code ») ; seul un
+point que le code ne permet pas de trancher attend une décision métier (voir
+« Agents et routines automatiques », étape 4).
 
 Ne jamais transformer en fiche métier un suivi quotidien, un worklog, une
 décision de mise en œuvre ou un compte rendu.
@@ -191,8 +209,9 @@ signature ne vaut que si le premier chemin entre accents graves de sa preuve
 désigne un rapport de vérification valide ; sinon `knowledge check-links
 --reviews` la signale (`review_invalid`) et la règle est contrôlée comme non
 relue. Une référence sans cette ligne reste
-citable, mais une divergence avec elle ne se tranche jamais par l'agent (voir
-« Reprise des fiches existantes »). Pour une règle du hub, la vérification est
+citable ; une divergence avec elle se tranche d'après le code, jamais d'après
+la seule formulation de la référence ou d'une copie (voir « Reprise des
+fiches existantes »). Pour une règle du hub, la vérification est
 `freshness.status: verified` avec `freshness.evidence` (voir « Contenu minimal
 d'une règle »).
 
@@ -226,10 +245,11 @@ vérification contre le code. Il est valide si :
   production ; un écart va en incohérence ouverte) ; et
   `reference_sha256:`, l'empreinte de la règle relue. `aic.sh knowledge
   fingerprint <fiche>` affiche ces deux lignes à recopier. L'empreinte
-  couvre le corps de la fiche, sauf le frontmatter, le bandeau et les
-  sections `## Historique / décisions` et `## Incohérences ouvertes` : toute
-  autre modification de la règle périme le rapport (`empreinte_differente`)
-  et demande une nouvelle vérification ;
+  couvre le corps de la fiche, sauf le frontmatter, le bandeau et trois
+  sections exclues de l'empreinte, liste unique de ce guide :
+  `## Historique / décisions`, `## Incohérences ouvertes` et
+  `## Copies remplacées`. Toute autre modification de la règle périme le
+  rapport (`empreinte_differente`) et demande une nouvelle vérification ;
 - si `production: différente`, l'en-tête porte aussi
   `production_incoherence: <ID>`, identifiant d'une incohérence ouverte de la
   fiche qui décrit l'écart ;
@@ -264,8 +284,8 @@ alors à tout lecteur, humain, agent ou base documentaire :
 
 - en tête du corps, avant le titre, le bandeau :
   `> Règle décrite d'après le code, non relue par le métier.` ;
-- une section `## Incohérences ouvertes`, un tableau d'une ligne par écart non
-  tranché, qu'il soit dans la règle ou dans une copie :
+- une section `## Incohérences ouvertes`, un tableau d'une ligne par écart
+  consigné, qu'il soit dans la règle ou dans une copie :
 
 ```markdown
 ## Incohérences ouvertes
@@ -273,13 +293,33 @@ alors à tout lecteur, humain, agent ou base documentaire :
 | ID | Nature | Fiche | Constat | Question |
 |---|---|---|---|---|
 | I1 | règle |  | le code compte deux années | une seule année voulue ? |
-| I2 | copie | `feature://back/ecran-plafond` l.10-12 | la fiche dit 3 000 € | lequel fait foi ? |
+| I2 | copie | `feature://back/ecran-plafond` l.10-12 | la fiche dit 3 000 €, le code a deux chemins (`plafond.php:12`, `export.php:40`) | lequel fait foi ? |
 ```
 
-  `Nature` vaut `règle` (écart entre le code et ce qu'on attend, contradiction
-  entre sources) ou `copie` (copie divergente trouvée par une campagne) ;
+  `Nature` vaut `règle` (point que le code ne permet pas de trancher : code
+  illisible, chemins contradictoires, production différente de la révision
+  lue) ou `copie` (copie laissée intacte parce que le code ne tranche pas) ;
   `Fiche` cite la copie par son lien `feature://` et sa plage. La question est
-  rédigée pour un décideur non technique.
+  rédigée pour un décideur non technique. Elle n'arrête aucune reprise : elle
+  est posée à qui consulte la fiche ou la référence (recherche, serveur MCP),
+  qui voit la ligne avec la règle ;
+- une section `## Copies remplacées`, trace des copies que le code
+  contredisait et qu'une campagne a remplacées par le lien : ce ne sont pas
+  des incohérences (« Reprise d'une règle existante ») ; elles ne comptent
+  ni parmi les incohérences ouvertes ni dans l'exactitude, et la section est
+  l'une des trois sections exclues de l'empreinte (« Rapport de
+  vérification », ci-dessus) :
+
+```markdown
+## Copies remplacées
+
+| ID | Fiche | Constat | Question |
+|---|---|---|---|
+| R1 | `feature://crm/vente-guichet` l.8-9 | la fiche disait 24 h, le code applique 48 h (`benef.php:31`) ; ancien texte au fichier de pilotage | les 24 h de l'ancienne fiche étaient-ils voulus ? |
+```
+
+  Le renvoi laissé dans la fiche reprise cite l'ID ; la question y est lue
+  par qui consulte la référence, sans arrêter la reprise.
 
 Ce qui est calculé, jamais recopié dans le frontmatter :
 
@@ -310,9 +350,10 @@ Ce qui est calculé, jamais recopié dans le frontmatter :
   cite une fiche locale absente ou close : la ligne est à relire, puis à
   corriger ou retirer.
 
-L'agent ne tranche aucune incohérence, ne signe jamais et ne retire jamais le
-bandeau. Un humain qui tranche une incohérence la déplace en `## Décisions`
-(date, choix) ; la ligne de relecture signée (ci-dessus) retire le bandeau.
+L'agent suit le code, consigne tout écart, ne signe jamais et ne retire
+jamais le bandeau ; il ne tranche jamais une incohérence ouverte. Un humain
+qui y répond la déplace en `## Décisions` (date, choix) ; la ligne de
+relecture signée (ci-dessus) retire le bandeau.
 
 ## Créer la référence d'un projet
 
@@ -352,8 +393,11 @@ par rapatriement ; une règle que l'intention pose elle-même est rédigée
    un doute reste écrit « Hypothèse ». La section `## Règle` nomme la
    version lue : dépôt, branche et révision (commit, changeset), cette
    dernière sur une ligne `Révision du code lue : <révision>`, et dit si
-   elle a été comparée à ce qui tourne en production. L'agent ne tranche aucune
-   contradiction entre le code et une fiche : il la consigne en
+   elle a été comparée à ce qui tourne en production. Le code fait foi : une
+   fiche ou une ancienne référence qui le contredit ne change pas la règle
+   extraite ; ses copies sont reprises ensuite par la campagne. Seul ce que
+   le code ne permet pas de trancher (code illisible, chemins
+   contradictoires, production différente de la révision lue) va en
    `## Incohérences ouvertes`, une ligne par écart (« Référence non relue et
    incohérences ouvertes »).
 2. **Déclarer les signatures** : `copy_terms` dès l'extraction (« Retrouver
@@ -381,9 +425,9 @@ par rapatriement ; une règle que l'intention pose elle-même est rédigée
    données par `aic.sh knowledge fingerprint <fiche>`, prises sur la règle
    telle qu'elle a été relue). Tant qu'un constat
    bloquant reste ouvert, ou que la révision lue est inconnue ou n'a pas été
-   comparée à la production, la référence reste en brouillon ; un écart
-   entre le code et une fiche va en `## Incohérences ouvertes`, jamais
-   tranché par l'agent. La relecture métier seule ne suffit pas : lors du
+   comparée à la production, la référence reste en brouillon ; un point que
+   le code ne permet pas de trancher va en `## Incohérences ouvertes`. La
+   relecture métier seule ne suffit pas : lors du
    premier essai, elle avait validé une période et des opérations comptées
    fausses.
 5. **Publier** : la fiche passe en `active` par l'un des deux parcours.
@@ -507,10 +551,17 @@ code ; ils relèvent seulement les contradictions certaines.
 5. **Clôture** : le livrable passe `done` ; le propriétaire décide
    `aligned` quand les livrables et les copies suivent la règle.
 
-Reprise d'une règle existante : `active`/`to_validate` ; une copie
-divergente ouvre une incohérence et la règle passe `conflict` ; la décision
-signée du propriétaire la fait passer `to_propagate` ; la campagne
-(« Campagne de reprise d'une famille ») la mène à `aligned`.
+Reprise d'une règle existante : `active`/`to_validate`. Pendant la reprise,
+le code fait foi (« Qui fait foi ») : une copie que le code contredit est une
+copie périmée, pas un désaccord sur la règle ; elle est remplacée par le
+renvoi sans ouvrir d'incohérence (« Reprise des fiches existantes »). Une
+référence que le code contredit est corrigée d'après lui, avec un nouveau
+rapport de vérification scellé, et repasse `to_validate`. Seul un code qui ne
+permet pas de trancher ouvre une incohérence et fait passer la règle
+`conflict` ; la décision signée du propriétaire la fait alors passer
+`to_propagate`. La campagne
+(« Campagne de reprise d'une famille ») mène la règle à `aligned`, que seul
+le propriétaire déclare.
 
 ### Contrôles
 
@@ -569,7 +620,8 @@ relèvent comme constat :
 - une règle changée sans `knowledge_proposes` vers sa référence ;
 - une proposition livrée sans mise à jour de la référence (« Cycle d'une
   proposition ») ;
-- une divergence entre une copie et sa référence tranchée par un agent ;
+- une copie remplacée sans son ancien texte ni les lignes de code consignés,
+  ou un point que le code ne permet pas de trancher tranché par un agent ;
 - un lien signalé par `aic.sh knowledge check-links`.
 
 ## Plusieurs dépôts
@@ -677,16 +729,25 @@ Les copies d'une référence qui déclare ses signatures se retrouvent par
 
 | Constat | Geste |
 |---|---|
-| Copie identique à la référence | Remplacer le texte par un renvoi d'une phrase et le lien `knowledge_applies` |
-| Copie qui diverge de la référence | Ne jamais trancher ; laisser la copie, l'inscrire dans le fichier de pilotage de la famille |
+| Copie conforme au code (identique à la référence) | Remplacer le texte par un renvoi d'une phrase et le lien `knowledge_applies` |
+| Copie qui contredit le code | Remplacer aussi par le renvoi, qui cite l'écart, et le lien ; consigner avant l'ancien texte et les lignes de code (`fichier:ligne`) ; aucune question métier préalable |
+| Référence qui contredit le code | La corriger d'après le code ; un nouveau rapport de vérification scellé est exigé avant toute autre reprise sur elle |
+| Code qui ne permet pas de trancher (illisible, chemins contradictoires, production différente de la révision lue) | Seul cas ouvert : laisser la copie, consigner l'écart en incohérence ouverte et au fichier de pilotage, poursuivre |
 | Référence absente | Proposer une référence dans le fichier de pilotage : fiche `reference` du projet par défaut ; règle du hub seulement si elle est partagée entre projets qui ne partagent pas de dépôt |
+
+Pendant la reprise, la vérité vient du code, pas de la référence ni du
+métier (décision du 2026-11-29). Aucune question n'arrête une reprise
+automatique : chaque écart est consigné, et la question qu'il soulève est
+posée à qui consulte la fiche ou la référence.
 
 Fichier de pilotage : `{{ docs_root }}/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, une
 famille par ensemble de règles (exemple : `reprise-eligibilite`), copié du
-gabarit `{{ docs_root }}/pilots/0000-template-reprise.md`. Chaque divergence y porte la fiche, la référence,
-les deux formulations, la différence de comportement constatée dans le code
-s'il y en a une, et la question métier à poser, rédigée pour un décideur non
-technique. Consigner le temps humain passé à chaque décision : c'est la mesure
+gabarit `{{ docs_root }}/pilots/0000-template-reprise.md`. Ce registre porte, pour
+chaque copie contredite par le code, la fiche, la plage, le texte exact
+d'avant, les lignes de code qui font foi et l'écart inscrit dans la
+référence ; pour chaque cas que le code ne permet pas de trancher, les deux
+formulations, la raison et la question, rédigée pour un décideur non
+technique. Consigner le temps humain passé à chaque réponse : c'est la mesure
 du coût réel de la reprise.
 
 ## Campagne de reprise d'une famille
@@ -696,7 +757,18 @@ signatures. Un agent la conduit, en session ou en routine ; un humain relit
 son delta avant tout commit.
 
 1. **Préparer.** Copier le gabarit du fichier de pilotage (« Reprise des
-   fiches existantes »). Vérifier les signatures sur deux ou trois copies
+   fiches existantes »). La référence doit être vérifiée contre le code pour
+   son contenu actuel : c'est ce qui permet de remplacer une copie, même
+   divergente. `copies --check` (étape 4) le contrôle lui-même, pour les trois
+   types de référence acceptés : fiche du dépôt courant ou d'un dépôt voisin
+   indiqué dans `.ai/neighbors.local`, relue par le métier (signature) ou
+   publiée non relue avec une relecture croisée valide (« Référence non relue
+   et incohérences ouvertes »), rapport de vérification scellé par
+   l'empreinte, sans aucun problème de relecture
+   (mêmes règles que `knowledge check-links --reviews`, appliquées dans le
+   dépôt de la référence), au statut `active` ou `done` ; règle du hub
+   `published`, `freshness.status: verified` avec `freshness.evidence`
+   renseignée. Un brouillon ou une règle prévue n'est jamais applicable. Vérifier les signatures sur deux ou trois copies
    connues : une valeur `copy_values` doit figurer, telle qu'elle y est
    écrite, dans toute copie fidèle. Une valeur que la référence détaille mais
    qu'une copie fidèle peut taire (un décompte comme « 3 critères ») ferait
@@ -706,13 +778,14 @@ son delta avant tout commit.
 3. **Classer chaque passage candidat**, un par un : une fiche qui porte une
    copie porte souvent, à côté, des règles qui lui sont propres.
    - Copie fidèle : même règle, mêmes seuils, durées, dates et exceptions.
-   - Divergence : même règle, mais un élément diffère ou manque.
+   - Divergence : même règle, mais un élément diffère ou manque ; elle se
+     juge contre le code (étape 6).
    - Faux positif : le terme désigne autre chose (une colonne exportée, une
      règle voisine).
 
    Chaque classement va au tableau « Classement des candidates » du fichier de
    pilotage.
-4. **Contrôler chaque copie jugée fidèle.** Délimiter la plage exacte de la
+4. **Contrôler chaque copie, fidèle ou divergente.** Délimiter la plage exacte de la
    copie en passages entiers (une copie peut tenir dans une phrase puis une
    ligne de tableau) et lancer
    `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>`
@@ -721,10 +794,22 @@ son delta avant tout commit.
    réunies sur la plage.
    - Code 0, `fidèle` : toutes les valeurs déclarées sont dans la plage.
    - Code 2, `divergente` : une valeur manque ; la copie est une divergence,
-     quel que soit le jugement de l'agent.
+     quel que soit le jugement de l'agent (étape 6). Ce n'est pas une erreur.
+   - Code 3 : référence non vérifiée contre le code (étape 1), quel que soit
+     le verdict ; `next` vaut `vérifier la référence` et le champ
+     `reference_verification` dit pourquoi. Ne rien écrire : vérifier
+     d'abord la référence, puis relancer le contrôle.
    - Code 1 : erreur (plage qui coupe un passage, fiche exclue ou inconnue,
-     référence sans `copy_values`) ; ne rien écrire.
-5. **Écrire, seulement après un code 0, et seulement ceci dans la fiche :**
+     référence sans `copy_values`, vérification de la référence impossible) ;
+     ne rien écrire.
+
+   Avec `--json`, le champ `before` rend le texte exact de la plage, à
+   recopier tel quel au registre, `reference_verification` l'état de la
+   référence (`type` `local`, `neighbor` ou `hub`, `verified`, `problems`), et
+   `next` la suite (`confirmer puis remplacer` : le contrôle ne
+   voit que les valeurs déclarées, l'agent confirme d'abord qu'aucune condition
+   ni exception ne diffère ; `comparer au code` ; ou `vérifier la référence`).
+5. **Copie fidèle : écrire, seulement après un code 0, et seulement ceci dans la fiche :**
    - la plage contrôlée, et elle seule, remplacée par la phrase « Applique la
      règle <titre de la référence>, voir le lien. » ;
    - la référence ajoutée à `external_refs.knowledge_applies` (forme de
@@ -734,20 +819,45 @@ son delta avant tout commit.
    même sur une fiche `done`. Tracer ensuite la reprise au tableau « Copies
    fidèles reprises » : fiche, plage, référence, texte avant, renvoi après,
    code du contrôle.
-6. **Divergence** : la fiche reste intacte ; l'inscrire aux tableaux
-   « Divergences » et « Questions métier » du fichier de pilotage, et dans
-   `## Incohérences ouvertes` de la référence (nature `copie`), pour que
-   toute recherche sur la règle la montre. L'agent ne tranche jamais.
+6. **Divergence (code 2)** : comparer la copie au code cité par la
+   référence et son rapport ; le code fait foi.
+   - **Le code contredit la copie** : sans question préalable, consigner
+     d'abord au tableau « Copies contredites par le code » du fichier de
+     pilotage le texte exact d'avant (`before`, dans un bloc délimité repéré
+     par l'ID, jamais dans une cellule) et les lignes de code qui
+     font foi (`fichier:ligne`), et ajouter à `## Copies remplacées` de
+     la référence une ligne `R<n>` avec la question de consultation ; puis écrire, et seulement ceci : la plage remplacée par
+     « Applique la règle <titre de la référence>, voir le lien. L'ancien
+     texte de cette fiche contredisait le code : écart <ID> de la
+     référence. », et la référence ajoutée à
+     `external_refs.knowledge_applies`, comme à l'étape 5.
+   - **Le code contredit la référence** : corriger la référence d'après le
+     code ; son empreinte change, le rapport précédent ne vaut plus. Un
+     nouveau rapport de vérification scellé, d'un autre modèle que celui qui
+     corrige, est exigé avant toute autre reprise sur cette référence ; une
+     routine le produit elle-même, sans attendre un humain. Tracer la
+     correction au tableau « Références corrigées d'après le code ».
+   - **Le code ne permet pas de trancher** (code illisible, chemins
+     contradictoires, production différente de la révision lue) : seul cas
+     ouvert. La fiche reste intacte ; inscrire l'écart au tableau « Cas que
+     le code ne permet pas de trancher » et dans `## Incohérences ouvertes`
+     de la référence (nature `copie`), puis passer à la copie suivante.
+
+   Aucune de ces issues n'arrête la campagne : la question est posée à qui
+   consulte la fiche ou la référence, pas à un humain avant la reprise.
 7. **Faux positif** : la fiche reste intacte ; le classement suffit. Pour
    qu'il ne soit plus signalé, un humain, ou l'agent avec son accord, déclare
    sur la fiche `external_refs.knowledge_not_copy: [<référence>]` (« Copies
    restantes »).
 8. **Dépôt voisin** : une référence d'un dépôt voisin se lit sans y écrire ;
-   seules les fiches du dépôt courant sont reprises.
+   seules les fiches du dépôt courant sont reprises. Sa vérification se lit
+   dans le dépôt voisin (étape 1) : un rapport périmé ou absent y donne le
+   code 3.
 9. **Clore** : relancer `copies`. Les fiches reprises n'y figurent plus, ou
    sont exclues `linked` si un terme subsiste hors de la plage ; restent les
-   divergences en attente et les faux positifs. `check-links --copies` ne
-   signale plus que ces divergences et les faux positifs non déclarés ;
+   cas que le code ne permet pas de trancher et les faux positifs.
+   `check-links --copies` ne signale plus que ces cas et les faux positifs
+   non déclarés ;
    `check-links --reviews` confirme que la référence a une relecture métier
    ou une relecture croisée valide.
 
@@ -793,7 +903,7 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 | Copies restantes sans lien ? | `aic.sh knowledge check-links --copies` |
 | Cette référence est-elle relue ? Reste-t-il des incohérences ? | `features-search.sh -- <termes>` (« relue le … » ou « non relue », nombre d'incohérences ouvertes ; voir « Référence non relue et incohérences ouvertes ») |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
-| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` (code 0 seulement ; voir « Campagne de reprise d'une famille ») |
+| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` : code 0, renvoi après confirmation par l'agent qu'aucune condition ni exception ne diffère ; code 2, renvoi seulement si le code contredit la copie, après consignation du texte d'avant et des lignes de code ; code 3, référence à vérifier d'abord, aucun renvoi (voir « Campagne de reprise d'une famille ») |
 
 ## Exemple 1 — référence partagée par plusieurs features
 

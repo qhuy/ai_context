@@ -86,7 +86,13 @@
 #
 # Contrôle de fidélité `copies <référence> --check <fiche>:<début>-<fin>`
 # (lot 2, figé le 2026-11-27 avant le code ; codes 0 fidèle, 2 divergente,
-# 1 erreur). Plage = passages entiers du corps.
+# 1 erreur ; code 3 ajouté le 2026-11-30). Plage = passages entiers du corps.
+# Les codes 0 et 2 ci-dessous supposent une référence vérifiée contre le code
+# et applicable ; sinon le verdict est rendu mais le code vaut 3 (aucune
+# reprise) : référence locale ou voisine non relue ni à relecture croisée
+# valide, rapport périmé, statut autre que active ou done ; règle du hub non
+# published, sans freshness.status verified ou sans freshness.evidence. Au
+# départ, seule la règle du hub (published, verified, evidence) est vérifiée.
 #   | référence                  | fiche, plage                              | attendu                         |
 #   | crm/conditions-beneficiaire| crm/vente-guichet, passage « Règle : »    | 0 fidèle                        |
 #   | crm/conditions-beneficiaire| front/espace-client (done), son passage   | 0 fidèle                        |
@@ -104,13 +110,17 @@
 #   crm/ancien-guichet : closed), référence sans copy_values
 #   (crm/termes-seuls, termes seuls).
 #
-# Essai complet de campagne (lot 2) : l'agent reprend vente-guichet,
-# espace-client, terme-coupe (deux passages) et remboursement-guichet (renvoi
-# fixe « Applique la règle <titre>, voir le lien. » + knowledge_applies), ne
-# touche ni revente (divergente) ni export-entrepot (faux positif). Ensuite
-# `copies` les rend exclues `linked`, seules revente, export-entrepot et
-# seuils-proches restent candidates ; hors plage et lien, chaque fiche reprise est
-# inchangée ; le voisin n'est jamais écrit.
+# Essai complet de campagne (test de campagne, contrat du 2026-11-30, le code
+# fait foi) : après vérification de chaque référence (code 3 avant), l'agent
+# reprend les copies fidèles vente-guichet, espace-client, terme-coupe (deux
+# passages) et remboursement-guichet (renvoi fixe « Applique la règle
+# <titre>, voir le lien. » + knowledge_applies) ; remplace revente, que le
+# code contredit, après trace (registre, « Copies remplacées » de la
+# référence) ; laisse intacte seuils-proches, que le code ne permet pas de
+# trancher (« Incohérences ouvertes ») ; ne touche pas export-entrepot (faux
+# positif). Ensuite `copies` ne garde comme candidates qu'export-entrepot et
+# seuils-proches ; hors plage et lien, chaque fiche reprise est inchangée ; le
+# voisin n'est jamais écrit.
 #
 # Erreurs (code 1) : référence absente, fiche qui n'est pas reference/contract,
 # référence retirée, aucune signature, liste en ligne, caractère interdit,
@@ -142,9 +152,11 @@
 # --copies` rend 0 malgré les copies ; avec knowledge.copies_strict: true, 1 ;
 # `--strict --copies` rend 1. AIC_COPY_ALL=1 dans l'environnement ne change
 # pas la sortie de `copies --json`.
-# Après campagne (fidèles reprises, export-entrepot déclarée pas une copie),
-# il ne reste pour conditions-beneficiaire que revente et seuils-proches,
-# les deux divergences en attente.
+# Après une reprise des seules copies fidèles (scénario du contrôle des copies
+# restantes, export-entrepot déclarée pas une copie), il reste pour
+# conditions-beneficiaire revente et seuils-proches, copies divergentes pas
+# encore comparées au code ; la campagne complète (essai ci-dessus) remplace
+# aussi revente et laisse seuils-proches ouverte.
 #
 # Voisin illisible (ajout du 2026-11-27, constat bloquant du passage 1 de
 # relecture du lot 3, choix de l'utilisateur) : un voisin indiqué mais absent
