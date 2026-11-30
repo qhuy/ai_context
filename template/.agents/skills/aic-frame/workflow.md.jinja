@@ -98,6 +98,7 @@ Challenger avant de planifier :
 Couvrir dans l'analyse, sans imposer une rubrique par point dans le message :
 
 - **Métier / produit** : règles, vocabulaire, acteurs, cas limites, invariants.
+  Règles métier que l'intention applique ou modifie : les nommer, retrouver leur référence ou la faire créer avant le livrable ; `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention ».
   Intention qui change une règle métier (`knowledge_proposes`, `bash .ai/scripts/aic.sh knowledge impacts <lien>`) : `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
 - **Technique** : surfaces probables, contrats, données, dépendances, migrations, tests.
 - **Impacts** : fichiers, workflows, templates, docs, CI, compatibilité downstream.
@@ -195,7 +196,7 @@ inapplicable ; ne jamais omettre une preuve ou une décision requise.
 - Pas de liste neutre : prendre position.
 - Pas de création de fiche sans confirmation humaine explicite.
 - Pas de proposition de nouvelle fiche avant la recherche progressive d'une fiche existante à compléter.
-- Si `route=feature`, proposer `scope/id`, titre, `depends_on`, `touches`, puis attendre confirmation avant `.ai/workflows/feature-new.md`.
+- Si `route=feature`, proposer `scope/id`, titre, `depends_on`, `touches` et les références métier liées (existantes ou à créer d'abord ; pour une règle que l'intention introduit, la référence passe en premier et se clôt par un HANDOFF confirmé avant toute fiche d'un autre scope, selon `.ai/workflows/business-knowledge.md`, « Rédiger une règle nouvelle »), puis attendre confirmation avant `.ai/workflows/feature-new.md`.
 - L'id proposé nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée. Si l'id change après la confirmation — correction utilisateur ou auto-correction, même livrée avec un `go` — re-présenter `ancien id → nouvel id` avec justification et attendre une nouvelle confirmation avant création.
 - Si le cadrage révèle un blocage de compréhension, choisir `route=diagnose` et basculer vers le format `aic-diagnose`.
 - AI Debate ou tout orchestrateur externe ne stocke que `execution_ref`, `status`, `evidence`, `next_hint`; le détail reste dans `ai_context`.

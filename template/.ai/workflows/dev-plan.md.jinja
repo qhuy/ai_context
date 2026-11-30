@@ -37,6 +37,7 @@ Identifier toutes les surfaces impliquées par la feature :
 Par surface, préciser : scope probable, fichiers ou patterns probables, et si un **contrat traversant** existe (API, DTO, auth, droits, données ou erreurs entre deux surfaces ou deux agents).
 
 Règles métier de la fiche (`knowledge_applies`, `knowledge_proposes`) : les citer dans le plan, avec `bash .ai/scripts/aic.sh knowledge impacts <lien>` pour une proposition ; `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition ».
+Une étape qui écrirait une règle métier dans le livrable au lieu de lier sa référence bloque le plan : faire créer la référence d'abord ; `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention ».
 
 ### Réutilisation technique
 

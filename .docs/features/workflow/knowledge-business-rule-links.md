@@ -4,7 +4,7 @@ scope: workflow
 title: Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
 status: active
 type: feature
-description: "Distingue la règle métier (hub de connaissances) de l'intention livrable (fiche feature) par des liens additifs « applique » et « propose de changer », une recherche qui signale l'autorité et une recherche inverse des livrables impactés."
+description: "Distingue la règle métier (fiche de référence du projet ; hub de connaissances pour une règle partagée entre projets sans dépôt commun) de l'intention livrable (fiche feature) par des liens additifs « applique » et « propose de changer », une recherche qui signale l'autorité et une recherche inverse des livrables impactés."
 depends_on:
   - workflow/knowledge-publish-search-link
   - core/knowledge-source-contract
@@ -50,10 +50,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Chantier liens v1.21 : lots 1, 2 et 3 publiés dans la v1.21.0 (2026-11-27) ; niveau 2 du plan joué le 2026-11-28 : V1 à V5 verts, V6 partiel, V7 en échec."
+  step: "Lot « une référence par règle métier » recalé sur le cycle planned de main (2026-11-30), en revue ; chantier liens v1.21 : lots 1 à 3 publiés (v1.21.0), niveau 2 du plan joué le 2026-11-28 : V1 à V5 verts, V6 partiel, V7 en échec."
   blockers: []
-  resume_hint: "Décider la correction de V6 (règle absente de features-for-path quand la fiche liée n'est pas première, script hors workflow) et de V7 (serveur de base documentaire, autre dépôt) ; corriger les défauts reportés en 1.21.1 (plan, section 0) ; niveau 3 ; puis clôture (feature-done)."
-  updated: 2026-11-28
+  resume_hint: "Livrer le lot « une référence par règle métier » (aic-ship) ; décider la correction de V6 (règle absente de features-for-path quand la fiche liée n'est pas première, script hors workflow) et de V7 (serveur de base documentaire, autre dépôt) ; corriger les défauts reportés en 1.21.1 (plan, section 0) ; niveau 3 ; puis clôture (feature-done)."
+  updated: 2026-11-30
 ---
 
 # Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
@@ -64,7 +64,13 @@ Une fiche feature (profil OKF) décrit une intention livrable : ce qu'on livre,
 ce que ça change et comment on sait que ça marche. Elle peut toucher plusieurs
 métiers et n'est jamais découpée par domaine. Une règle métier répond à une
 autre question : quelle règle s'applique, dans quel périmètre, avec quelles
-exceptions. Quand une règle est partagée, elle vit dans le hub de connaissances
+exceptions. Depuis le 2026-11-29, toute règle métier repérée derrière une
+intention a sa propre référence, même si un seul livrable l'applique : le
+cadrage la repère, la référence est créée d'abord, et les livrables (pages,
+API) la lient. Changer la règle donne alors, par `knowledge impacts`, la liste
+des livrables liés à revoir (liste complète seulement si chaque livrable lie ses
+règles ; sinon « livrables liés connus »). Quand une règle est partagée entre projets sans
+dépôt commun, elle vit dans le hub de connaissances
 existant (`knowledge/<projet>/<id>.md`, contrat `core/knowledge-source-contract`)
 avec `type: business_rule`, et les fiches feature la citent par deux liens
 additifs et optionnels :
@@ -142,6 +148,10 @@ calculée depuis les liens, jamais maintenue à la main).
 
 ### Hors périmètre
 
+- Cycle d'une règle nouvelle après sa création (validation `planned`,
+  vérification contre le code, contrôle à la clôture, exactitude) : porté par
+  `workflow/knowledge-rule-planned-then-verified`, livré ; ce lot y renvoie
+  sans le redéfinir.
 - Réécriture en masse des fiches existantes, nouveau type OKF : la reprise
   est opportuniste, et une divergence n'est jamais tranchée par un agent.
 - Porter `freshness.evidence` et `canonical_ref` dans `index.json` et dans
@@ -163,7 +173,7 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
 
 ## Invariants
 
-- Une fiche feature par intention livrable ; les liens métier sont optionnels.
+- Une fiche feature par intention livrable ; techniquement, les liens métier sont optionnels : une fiche existante sans lien reste valide, et aucun contrôle n'en exige. La règle de cadrage est autre : toute nouvelle intention qui applique ou modifie une règle métier lie sa référence, créée d'abord si elle manque.
 - Une fiche sans lien métier reste valide et ressort de `features-search`
   exactement comme avant : même classement, même sortie, aucune clé requise
   ajoutée au schéma feature (qui décrit seulement les deux clés facultatives) ;
@@ -184,6 +194,9 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   guide dans une surface de renvoi).
 - Une copie qui diverge de sa référence n'est jamais tranchée par un agent :
   elle va au fichier de pilotage, avec la question métier.
+- Toute règle métier a une seule référence ; un livrable la lie et ne la
+  recopie jamais, même en résumé. Le comportement propre d'un écran ou d'une
+  API (disposition, libellés, format de réponse) reste dans sa fiche.
 
 ## Décisions
 
@@ -200,8 +213,24 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   existe souvent déjà comme fiche `reference` ou `contract`, parfois dans un
   autre dépôt (constat sur un projet consommateur réel). Obliger à la recopier
   dans le hub créerait une seconde source de vérité ; les mêmes liens peuvent
-  donc viser la fiche existante. Le hub reste pour les règles sans fiche ou
-  partagées entre projets qui ne partagent pas de dépôt.
+  donc viser la fiche existante. Le hub reste pour les règles partagées entre
+  projets qui ne partagent pas de dépôt ; sinon la référence est une fiche
+  `reference` du projet.
+- Une référence par règle métier, même appliquée par un seul livrable
+  (décision utilisateur du 2026-11-29) : le cadrage repère les règles derrière
+  chaque intention et les fait exister avant les livrables, pour qu'un
+  changement de règle désigne tous les livrables impactés (`knowledge
+  impacts`). Écarté : garder la règle dans la fiche du livrable tant qu'elle
+  n'est pas partagée (la règle reste noyée, et le jour où un second livrable
+  l'applique il faut une reprise).
+- Règle nouvelle, posée par l'intention elle-même : sa référence est rédigée au
+  cadrage, avant le livrable, sans exception (décision utilisateur du
+  2026-11-29, qui remplace « la fiche du livrable suffit sans code »). Elle
+  suit la procédure « Rédiger une règle nouvelle » du guide : confirmation
+  humaine, fiche `reference` créée dans sa propre tâche, validée par son
+  propriétaire (statut `planned`), puis HANDOFF confirmé avant la fiche du
+  livrable. La suite du cycle est celle de « Règle nouvelle, validée avant
+  son code » (`workflow/knowledge-rule-planned-then-verified`).
 
 ## Comportement attendu
 
@@ -314,11 +343,13 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 
 - `tests/unit/test-knowledge-business-links.sh` : compatibilité (ancienne fiche,
   lien historique, recherche du hub par phrase), autorité, impacts, liens
-  cassés, publication sans preuve.
+  cassés, publication sans preuve .
 - `tests/unit/test-business-knowledge-pointers.sh` : sections du guide citées
   présentes (runtime et miroir), renvoi vers le guide dans chaque procédure,
   skill, module de revue et gate concernés (et leurs miroirs), aucune recopie
-  du guide, `check-links` cité par la gate.
+  du guide, `check-links` cité par la gate, exemples du guide alignés sur « une
+  référence par règle » (aucune formulation « reste dans l'OKF » ni « aucun
+  lien »).
 - `tests/unit/test-knowledge-neighbor-repos.sh` : sans chemin, liens
   `external` ; dépôt voisin présent (fiche absente, brouillon appliqué),
   illisible ou sans chemin (informatifs, bloquants en mode strict) ; impacts
@@ -423,3 +454,13 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-28 : après la relecture Codex du plan (`go avec réserves`, preuve `knowledge-rule-copy-campaign/review/2026-11-28-plans-validation.md`) : les trois défauts reportés en 1.21.1 entrent dans le plan (section 0) et conditionnent la clôture ; la vérification du serveur de base documentaire reçoit une requête précise et un critère d'échec.
 - 2026-11-28 : niveau 2 du plan de validation joué sur des copies jetables de bobv2 et bob-cadrage : V1 à V5 verts, V6 partiel (`features-for-path.sh --with-docs` perd la ligne « règle appliquée » quand la fiche liée n'est pas première du classement), V7 en échec (`read_feature` du serveur de base documentaire ne rend pas `external_refs`). `knowledge search` s'arrêtait en code 126 sur bobv2 (index des fiches de 1,4 Mo passé en argument de `jq`) : corrigé avec la fiche `workflow/knowledge-rule-copy-campaign`.
 - 2026-11-30 (traversée par `workflow/knowledge-rule-planned-then-verified`, lot 2) : `.ai/workflows/business-knowledge.md` gagne la section « Cycle de vie et exactitude d'une référence » (règle validée avant son code, `planned`, vérifiée à la clôture ; `accuracy` ; contrôles `validation_invalid`, `applies_unverified`, `accuracy_mismatch`, option `--changed`).
+- 2026-11-29 : décision utilisateur, une référence par règle métier, même appliquée par un seul livrable : le guide gagne la section « Règles métier derrière une intention » (repérer, chercher, créer d'abord, lier ; changement de règle ⇒ `knowledge impacts` donne les livrables à revoir) ; « Quand créer une fiche métier » et l'étape 4 de « Agents et routines automatiques » alignés ; renvois d'une ligne dans le cadrage (`aic-frame`), le pilotage (`aic-pilot`) et le plan de développement (`dev-plan.md`).
+- 2026-11-29 : revues croisées du lot 1 : liste d'impacts bornée aux livrables liés connus, une seule autorité pendant le transfert d'une règle déjà écrite, exemples du guide et placement du hub alignés. Décision utilisateur sur la règle nouvelle : sa référence est rédigée au cadrage, avant le livrable, sans exception ; le statut « validée, à implémenter » et son contrôle à la clôture sont un lot suivant, à cadrer.
+- 2026-11-30 : septième revue croisée (`review/2026-11-29-e3289a0b.md`, blocked, P1 récurrent) : décision utilisateur de retirer la promesse plutôt que d'outiller ; la fiche ne promet plus d'interdire le développement avant validation d'une règle nouvelle ; statut « validée », interdiction mécanique et contrôle à la clôture renvoyés à une fiche à cadrer ; description alignée sur le placement local par défaut (N1).
+- 2026-11-30 : huitième revue (`review/2026-11-30-p1retire.md`, blocked ; provenance contradictoire dans le rapport : `crossed: yes` en en-tête, « non croisé » dans le texte) : procédure de rédaction d'une règle nouvelle absente ; ajout de « Rédiger une règle nouvelle » au guide (référence avant la fiche du livrable), renvois depuis `aic-frame` et `aic-pilot`, scénario de test ; preuves de revue du 2026-11-29 ajoutées au lot.
+- 2026-11-30 : neuvième revue croisée (`review/2026-11-30-procedure.md`, blocked) : publication d'une règle nouvelle impossible avant la production, et deux scopes sous un seul accord. Décision utilisateur : brouillon validé (ligne « règle validée par », la fiche reste `draft` et fait foi pour le développement, publication après la mise en production) ; HANDOFF confirmé entre la référence et le livrable ; aucun outillage.
+- 2026-11-30 : dixième revue croisée (`review/2026-11-30-brouillon-valide.md`, blocked) : clôture impossible avant la publication, et relais manquants après la production. Décision utilisateur : couper le lot 1 au brouillon validé ; le livrable se clôt en gardant `knowledge_proposes` ; publication après production et ses relais renvoyés au lot suivant. Espaces finaux retirés des dix rapports ajoutés par ce lot.
+- 2026-11-30 : onzième revue croisée (`review/2026-11-30-lot1-coupe.md`, blocked) : ligne « Référence absente » du tableau de reprise sans placement local par défaut ; corrigée et testée ; avancement de la fiche daté du jour.
+- 2026-11-30 : douzième revue croisée (`review/2026-11-30-placement.md`, blocked) : le schéma des fiches décrivait encore le passage à `knowledge_applies` à toute livraison ; description de `knowledge_proposes` alignée sur le brouillon validé (HANDOFF vers core, trace dans `core/index-contract-v2`), assertion ajoutée au test.
+- 2026-11-30 : recalage sur origin/main, qui a livré `workflow/knowledge-rule-planned-then-verified` (statut `planned`, fichier de validation, contrôle à la clôture). Décision utilisateur : « Rédiger une règle nouvelle » garde la création et l'ordre des tâches (confirmation, référence d'abord, validation, HANDOFF, livrable) et renvoie au cycle de main ; le brouillon validé, l'exception de « Cycle d'une proposition » et celle du schéma (revue douze) sont retirés.
+- 2026-11-30 : revue du recalage (`review/2026-11-30-recalage-main.md`, blocked) : la phrase générale de « Cycle d'une proposition » rattachait encore une référence nouvelle à la publication ; réservée aux règles déjà écrites dans une fiche, la règle nouvelle renvoyée à « Règle nouvelle, validée avant son code » (lien `knowledge_applies` dès le développement) ; assertion ajoutée au test.

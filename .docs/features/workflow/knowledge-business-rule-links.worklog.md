@@ -328,3 +328,55 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 ## 2026-11-29 — Guide : rapport de vérification, contenu minimal
 - Fichiers modifiés : `.ai/workflows/business-knowledge.md`, gabarit de pilotage et miroirs : `production_incoherence:`, section « Éléments vérifiés », extracteur le plus récent ; limite « forme, pas justesse » (lot 3 de `workflow/knowledge-reference-extraction`).
+
+## 2026-11-29 — Une référence par règle métier
+- Décision utilisateur : toute règle métier repérée derrière une intention a sa propre référence, même appliquée par un seul livrable ; elle est créée avant le livrable, que les pages et API lient. But : qu'un changement de règle (« rendre le billet téléchargeable même sans maquette ») donne par `knowledge impacts` la liste des livrables liés connus à revoir.
+- Guide (et miroir) : section « Règles métier derrière une intention », tableau d'introduction, « Quand créer une fiche métier » et étape 4 de « Agents et routines automatiques » alignés ; renvois d'une ligne dans `aic-frame`, `aic-pilot` (quatre copies chacun) et `dev-plan.md` (deux copies).
+- Preuves : `test-business-knowledge-pointers.sh` PASS (renvois et sections contrôlés) ; `test-knowledge-business-links.sh` couvre déjà `impacts` sur une référence `feature://` ; parité des skills et miroirs OK.
+- Revues Codex du lot 1 (six passes bloquées) : liste d'impacts bornée aux livrables liés connus ; exemples et sections sur le hub alignés. Décision utilisateur finale pour la règle nouvelle : référence rédigée au cadrage, avant le livrable, sans exception (remplace « la fiche du livrable suffit sans code ») ; statut « validée, à implémenter » et contrôle à la clôture (`feature-done`, contrôle des liens) renvoyés à un lot suivant, non livré ici. Le guide annonce ce manque ; les renvois `aic-frame`, `aic-pilot`, `dev-plan` restent inchangés.
+
+## 2026-11-30 — Promesse retirée après la septième revue
+- Revue `2026-11-29-e3289a0b` (blocked) : P1, la fiche promettait « aucun développement » avant validation d'une règle nouvelle sans mécanisme pour le garantir ; septième passe bloquée, même famille de constat. Décision utilisateur : retirer la promesse (pas d'outillage dans ce lot).
+- Fiche : hors-périmètre réécrit (statut « validée », interdiction mécanique et contrôle à la clôture = lot suivant, sa propre fiche) ; décision « règle nouvelle » sans la phrase d'interdiction ; description : référence locale par défaut, hub pour les règles partagées sans dépôt commun (N1). Guide inchangé : il ne promettait pas l'interdiction.
+
+## 2026-11-30 — Procédure de rédaction d'une règle nouvelle
+- Revue `2026-11-30-p1retire` (blocked) : bloquant, aucune procédure ne décrit la création de la référence d'une règle sans code ni référence (seules l'extraction et le rapatriement existaient) ; majeur, la revue `2026-11-29-e3289a0b` citée n'était pas dans le lot. Décision utilisateur : rédiger la procédure.
+- Guide (et miroir) : sous-section « Rédiger une règle nouvelle » dans « Créer la référence d'un projet » (confirmation humaine, `feature-new` avec `scope: reference` puis `type: reference`, brouillon, `source_refs` sur la décision, fiche du livrable ensuite en `knowledge_proposes`, publication par les étapes 4 et 5 de l'extraction après le code) ; renvois depuis « Agents et routines automatiques » et « Règles métier derrière une intention ». `aic-frame` et `aic-pilot` (quatre copies chacun) y renvoient.
+- Test : `test-business-knowledge-pointers.sh` exige la sous-section, ses éléments et l'ordre référence puis livrable (échec vérifié en retirant l'ordre), et accepte les sous-sections citées en `###`. Les sept revues du 2026-11-29 sont ajoutées au lot.
+
+## 2026-11-30 — Brouillon validé et passage de relais
+- Revue `2026-11-30-procedure` (blocked) : B1, la règle nouvelle renvoyait aux étapes d'extraction, qui gardent la référence en brouillon jusqu'à la comparaison avec la production ; B2, la référence (scope `reference`) et le livrable (autre scope) étaient créés sous un seul accord, sans HANDOFF ; M1, le rapport `2026-11-30-p1retire` déclare `crossed: yes` en en-tête et « non croisé » dans son texte ; m1, espaces finaux sur `base:` et `head:` des rapports.
+- Décision utilisateur : publier la référence d'une règle nouvelle à la validation humaine. Le contrôle des relectures (`check-links --reviews`, bloquant par défaut à la gate) n'accepte qu'une relecture contre le code ; décision complémentaire : « brouillon validé », sans outillage. La validation est une ligne « règle validée par <auteur> — <décision> », que le lecteur de relectures ignore ; la fiche reste `draft`, fait foi pour le développement et n'est publiée qu'après la mise en production.
+- Guide (et miroir) : « Rédiger une règle nouvelle » en sept étapes (proposer, créer la référence dans sa tâche, contenu, valider, HANDOFF, fiche du livrable, publier après production) ; `aic-frame` (quatre copies) cite le HANDOFF. Test : étapes, ligne de validation, HANDOFF et ordre exigés.
+- M1 et m1 non corrigés dans les rapports : ce sont des sorties de `adverse-review.sh` (texte de Codex, en-tête produit par le script), conservées telles quelles comme preuves ; les espaces finaux relèvent du script, à traiter à part.
+
+## 2026-11-30 — Lot 1 coupé au brouillon validé
+- Revue `2026-11-30-brouillon-valide` (blocked, dixième passe) : B1, `feature-done` exige l'étape « Livraison » du cycle, donc une référence publiée, alors que la règle nouvelle n'est publiée qu'après la production ; B2, la publication puis le passage du lien touchent deux scopes sans relais ; M1, provenance contradictoire du rapport `2026-11-30-p1retire` citée comme croisée ; m1, espaces finaux.
+- Décision utilisateur : couper le lot 1. Guide (et miroir) : l'étape 7 devient « Clore le livrable » ; « Cycle d'une proposition » décrit le cas du brouillon validé (étape 2 = vérifier la ligne « règle validée par » et le texte livré, lien laissé en `knowledge_proposes`) ; publication après production, relais et contrôles renvoyés au lot suivant, écrits comme tels. `feature-done` inchangé : il renvoie à l'étape « Livraison » du cycle, qui couvre désormais ce cas.
+- Fiche : décision « règle nouvelle » et hors-périmètre alignés ; citation de `2026-11-30-p1retire` corrigée (provenance contradictoire signalée). Rapports de revue ajoutés par ce lot (dix) : espaces finaux retirés des lignes `base:` et `head:`, contenu inchangé ; les rapports déjà commités ne sont pas touchés.
+- Test : étape « Clore le livrable », borne « Ce parcours s'arrête là » et cas du brouillon validé dans « Cycle d'une proposition » exigés.
+- Règle d'arrêt de la boucle de revue (décision utilisateur) : une dernière passe ; si seuls reviennent des constats déjà renvoyés au lot suivant, livrer.
+
+## 2026-11-30 — Onzième revue : placement dans le tableau de reprise
+- Revue `2026-11-30-lot1-coupe` (blocked) : B1, la ligne « Référence absente » de « Reprise des fiches existantes » laissait le choix entre fiche locale et hub sans critère ; m1, `progress.updated` resté au 29 novembre.
+- Guide (et miroir) : ligne réécrite, fiche `reference` du projet par défaut, hub seulement pour une règle partagée entre projets sans dépôt commun. Test : ligne exigée, ancienne alternative refusée. Fiche : `step`, `resume_hint` et `updated` à jour.
+
+## 2026-11-30 — Douzième revue : schéma des fiches
+- Revue `2026-11-30-placement` (blocked) : `.ai/schema/feature.schema.json` décrivait encore, pour `knowledge_proposes`, le passage à `knowledge_applies` à chaque livraison, contre l'exception du brouillon validé. Codex jugeait le schéma sans fiche couvrante : `features-for-path.sh` en trouve trois en core (`feature-mesh`, `index-contract-v2`, `okf-strict-profile`).
+- HANDOFF workflow → core, sur accord utilisateur (« Oui, corrige »), suivant le précédent du 2026-11-27 : description alignée dans le schéma et son miroir (aucun champ ni enum modifié) ; trace dans l'historique de `core/index-contract-v2`. Test : `test-business-knowledge-pointers.sh` lit la description dans les deux schémas.
+
+## 2026-11-30 — Recalage sur le cycle planned de main
+- aic-ship : NO-GO, origin/main (83af2c9e) avait livré `workflow/knowledge-rule-planned-then-verified` : section « Cycle de vie et exactitude d'une référence » du guide (statut `planned`, fichier de validation, `accuracy`, `applies_unverified` à la clôture), contraire au brouillon validé du lot.
+- Décision utilisateur : recaler. Sauvegarde de l'ancien index : `refs/backup/lot1-avant-recalage`. Fusion fichier par fichier (base 68523bee, main, lot) sur origin/main ; conflits d'historique dans la fiche (les deux gardés) et dans `core/index-contract-v2` (ligne du lot retirée avec l'exception du schéma).
+- Guide (et miroir) : « Rédiger une règle nouvelle » en six étapes (proposer, référence d'abord avec `accuracy: to_validate`, contenu, validation `planned` selon main, HANDOFF, fiche du livrable) ; renvoi à « Règle nouvelle, validée avant son code » ; puce « règle nouvelle » de « Agents et routines automatiques » alignée ; exception du brouillon validé retirée de « Cycle d'une proposition ». Schéma des fiches rendu identique à main.
+- Test : étapes et renvoi au cycle de main exigés ; « brouillon validé » et « règle validée par » refusés ; contrôles du schéma et du cycle retirés.
+
+## 2026-11-30 — Une seule transition pour une règle nouvelle
+- Revue `2026-11-30-recalage-main` (blocked) : « Cycle d'une proposition » disait qu'une référence nouvelle suit le cycle général (lien changé à la publication), contre « Règle nouvelle, validée avant son code » (lien `knowledge_applies` dès le développement, référence `planned`). Phrase présente sur main avant le lot, mais la procédure du lot y menait.
+- Guide (et miroir) : la phrase vise désormais la référence créée pour une règle déjà écrite dans une fiche ; une phrase ajoutée renvoie la règle nouvelle au cycle de main. Test : ancienne formulation refusée, nouvelle transition exigée.
+
+## 2026-11-30 — Revue du cycle : go avec réserves, livraison
+- Revue `2026-11-30-cycle` : **go avec réserves**. Décision utilisateur : livrer le lot et reprendre les réserves ensuite.
+- À reprendre (non traité dans ce lot) : R1, `aic-pilot` fait de chaque référence un item à part ; distinguer référence existante inchangée (simple lien), référence à modifier et référence absente, avec et sans registre durable. R2, « Rédiger une règle nouvelle » demande `source_refs` et `freshness` à une fiche `reference` locale ; ces champs sont ceux du hub : séparer le contenu d'une fiche locale (`status`, `accuracy`, trace de validation, historique) de celui d'une règle du hub.
+- Réserve mineure laissée en l'état : rapports `2026-11-30-p1retire` (provenance contradictoire) et `2026-11-29-f3d9b7ef` (chemins absolus du poste), conservés comme preuves.
+- Livraison : `check-text-hygiene` relevait 13 chemins personnels dans deux rapports ajoutés par ce lot (`2026-11-29-f3d9b7ef`, `2026-11-30-schema`) ; préfixe du poste retiré, chemins rendus relatifs au dépôt, texte des constats inchangé.
