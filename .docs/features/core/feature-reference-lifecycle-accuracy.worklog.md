@@ -93,3 +93,5 @@
 ### À vérifier avant merge
 - [ ] Correction « deux-points suivi d'une tabulation » non relue par Codex.
 - [ ] Fiches co-propriétaires non tracées listées dans la PR.
+
+- URL de la PR : https://github.com/qhuy/ai_context/pull/46
