@@ -26,6 +26,7 @@ Demander à l'utilisateur (ou lire depuis le worklog récent) :
 - Tests : commande + résultat (✅ pass)
 - Doc impact : fiche à jour, sections `Contrats` et `Comportement attendu` remplies
 - Règle métier : fiche qui porte `knowledge_proposes` → étape « Livraison » de `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition », faite ; sinon STOP.
+- Règle appliquée encore prévue : `aic.sh knowledge check-links --reviews` signale `applies_unverified` → STOP jusqu'à la vérification de la règle contre le code (`.ai/workflows/business-knowledge.md`, « Cycle de vie et exactitude d'une référence »).
 - Non-régression : `bash .ai/scripts/check-baseline-regression.sh --reuse` → `ok`, `preexisting` (rouge hérité, à nommer) ou `skipped` (raison à citer). `regression` ou `inconclusive` → STOP ; pour `inconclusive reason=base-non-creee`, STOP dit une fois : ne pas relancer tant que ni le delta ni l'environnement n'ont changé.
 
 Si une evidence manque → STOP.

@@ -527,6 +527,7 @@ run_impacts_feature() {
                 else null end),
         status: (if $target == null then null else $target.status end),
         type: (if $target == null then null else $target.type end),
+        accuracy: (if $target == null or (($target.accuracy // "") == "") then null else $target.accuracy end),
         target_kind: (if $nseg == 3 then "external_feature" else "feature" end),
         repo: (if $nseg == 3 then ($uri | feature_uri_parts | .segments[0]) else null end),
         repo_available: (if $nseg == 3 then (if $trepo == null then null else $trepo.available end) else null end),
@@ -542,10 +543,15 @@ run_impacts_feature() {
             | {
                 feature: ($f.scope + "/" + $f.id),
                 status: $f.status,
+                phase: ($f.progress.phase // ""),
                 relation: .relation,
                 via: null,
                 path: $f.path,
-                repo: $r.name
+                repo: $r.name,
+                # Clôture bloquée (applies_unverified) : livrable en phase
+                # review ou done, ou au statut done, qui applique une règle prévue.
+                blocked: (.relation == "applies" and $target != null and $target.status == "planned"
+                  and (($f.progress.phase // "") == "review" or ($f.progress.phase // "") == "done" or $f.status == "done"))
               }
           ] | sort_by(.repo // "", .relation, .feature))
       }')"
@@ -562,10 +568,12 @@ run_impacts_feature() {
     "Livrables liés à " + .uri
       + (if .known == null and .repo_available == false then " (dépôt voisin " + .repo + " illisible sur ce poste : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS)"
          elif .known == null then " (fiche d'"'"'un autre dépôt, non vérifiable ici : indiquer le chemin de " + .repo + " dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS)"
-         elif .known then " (fiche de type : " + .type + ", statut : " + .status + ")"
+         elif .known then " (fiche de type : " + .type + ", statut : " + .status
+           + (if .accuracy then ", exactitude : " + .accuracy else "" end) + ")"
          else " (fiche absente" + (if .repo then " du dépôt " + .repo else " de l'"'"'index" end) + ")" end),
     (if (.impacts | length) == 0 then "Aucun livrable lié."
-     else (.impacts[] | "- " + (if .repo then "[" + .repo + "] " else "" end) + .feature + " [" + .status + "] " + (.relation | relation_label))
+     else (.impacts[] | "- " + (if .repo then "[" + .repo + "] " else "" end) + .feature + " [" + .status + "] " + (.relation | relation_label)
+       + (if .blocked then " — clôture bloquée tant que la règle est prévue (planned)" else "" end))
      end)'
 }
 
@@ -765,11 +773,103 @@ stale_divergences_json() {
 # - unreviewed_reference : ni relecture métier, ni relecture croisée
 #   consignée, ni bandeau (une référence rapatriée sans signature reprise,
 #   par exemple).
+#
+# Cycle de vie et exactitude (workflow/knowledge-rule-planned-then-verified),
+# toujours avec --reviews :
+# - validation_invalid : référence `planned` sans trace de validation valide
+#   (motifs du lecteur knowledge_validation_problem) ; une référence `planned`
+#   n'est pas contrôlée comme publiée non relue ;
+# - accuracy_mismatch : exactitude déclarée (`accuracy`) contredite par l'état
+#   lisible de la fiche (motifs dans accuracy_mismatch_detail) ; une exactitude
+#   absente reste informative (fenêtre de migration) et ne produit rien ici ;
+# - applies_unverified (contrôle des liens, run_check_links) : livrable en
+#   phase review ou done, ou au statut done, qui applique une règle `planned`.
+# Avec --changed, validation_invalid et accuracy_mismatch d'une référence
+# hors du changement en cours portent `informative: true` et ne bloquent pas.
+#
+# review_problem_line <uri> <chemin> <problème> <détail> [informatif 0|1]
 review_problem_line() {
-  jq -nc --arg ref "$1" --arg path "$2" --arg pb "$3" --arg d "$4" '
+  jq -nc --arg ref "$1" --arg path "$2" --arg pb "$3" --arg d "$4" --arg inf "${5:-0}" '
     {feature: ($ref | ltrimstr("feature://")), path: $path, uri: $ref,
      relation: "review", problem: $pb, repo: null, canonical_ref: null}
-    + (if $d == "" then {} else {detail: $d} end)'
+    + (if $d == "" then {} else {detail: $d} end)
+    + (if $inf == "1" then {informative: true} else {} end)'
+}
+
+# validation_problem_detail <motif> : explication d'une trace de validation
+# refusée (motifs de knowledge_validation_problem, lot core).
+validation_problem_detail() {
+  case "$1" in
+    absente) echo "trace de validation absente ou introuvable (ligne « règle validée, à implémenter, par <validateur> — \`<id>/review/<date>-validation.md\` » et son fichier)" ;;
+    entete_incomplet) echo "en-tête de la trace incomplet ou mal formé (kind: validation, validator:, decision:, reference_sha256:)" ;;
+    empreinte_differente) echo "la règle a changé depuis sa validation (reference_sha256 absent ou différent : knowledge fingerprint)" ;;
+    validateur_modele) echo "validateur désigné par un nom de modèle : la validation revient au propriétaire de la règle" ;;
+    *) echo "motif de validation inconnu : ${1:-vide}" ;;
+  esac
+}
+
+# accuracy_mismatch_detail <statut> <exactitude> <relecture JSON> <propositions ouvertes>
+# : motifs, séparés par « ; », qui contredisent l'exactitude déclarée ; vide
+# si elle est cohérente. Seules des contradictions certaines sont relevées.
+accuracy_mismatch_detail() {
+  jq -r --arg st "$1" --arg acc "$2" --argjson open "$4" '
+    [ (if .open_issues > 0 and ($acc == "aligned" or $acc == "to_propagate")
+       then "incohérence ouverte (## Incohérences ouvertes) avec l'"'"'exactitude " + $acc else empty end),
+      (if $acc == "aligned" and $open > 0
+       then "proposition de changement encore ouverte (knowledge_proposes d'"'"'une fiche non close) avec l'"'"'exactitude aligned" else empty end),
+      (if $acc == "aligned" and $st == "planned"
+       then "règle prévue, pas encore codée, déclarée aligned" else empty end),
+      (if ($acc == "aligned" or $acc == "to_propagate") and $st != "planned" and ((.reviewed or .validated) | not)
+       then "exactitude " + $acc + " sans relecture signée ni décision consignée (trace de validation)" else empty end),
+      (if .banner and ($acc == "aligned" or $acc == "to_propagate")
+       then "bandeau « non relue » présent avec l'"'"'exactitude " + $acc else empty end),
+      (if (.banner | not) and $acc == "to_validate" and $st == "active"
+       then "exactitude to_validate sur une règle publiée sans bandeau « non relue »" else empty end)
+    ] | join(" ; ")' <<<"$3"
+}
+
+# changed_paths_for_check : fichiers du changement en cours, relatifs à la
+# racine du projet : union des fichiers indexés, modifiés et non suivis, car
+# check-links lit l'arbre de travail. Code 1 si une lecture échoue : jamais
+# une liste vide prise pour « rien n'est touché ». Sous git, chaque commande
+# est appelée ici et son code vérifié (vcs_staged_paths et vcs_pending_paths
+# de _vcs.sh rendent 0 même quand git échoue) ; chemins en -z, relatifs au
+# projet (--relative, ls-files depuis la racine du projet).
+changed_paths_for_check() {
+  local prefix="" list vroot proot raw
+  case "$(vcs_provider)" in
+    git)
+      raw="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-changed-raw.XXXXXX")" || return 1
+      if ! { git -C "$project_root" diff --cached --name-only --no-renames --relative -z \
+          && git -C "$project_root" diff --name-only --no-renames --relative -z \
+          && git -C "$project_root" ls-files --others --exclude-standard -z; } > "$raw"; then
+        rm -f "$raw"
+        return 1
+      fi
+      tr '\0' '\n' < "$raw" | awk 'NF' | sort -u
+      rm -f "$raw"
+      return 0
+      ;;
+    tfvc)
+      vroot="$(cd "$project_root" && vcs_root)" || return 1
+      vroot="$(cd "$vroot" && pwd -P)" || return 1
+      proot="$(cd "$project_root" && pwd -P)" || return 1
+      [[ "$proot" == "$vroot" ]] || prefix="${proot#"$vroot"/}/"
+      # _vcs_tfvc_pending_paths propage l'échec de `tf status`.
+      list="$(cd "$project_root" && vcs_pending_paths)" || return 1
+      ;;
+    *) return 1 ;;
+  esac
+  printf '%s\n' "$list" | awk -v p="$prefix" 'NF && (p == "" || index($0, p) == 1) { print substr($0, length(p) + 1) }' | sort -u
+}
+
+# in_changed_set <chemin de fiche> : vrai si la fiche ou un fichier de son
+# dossier <id>/ figure dans la liste du changement en cours ($changed_file).
+in_changed_set() {
+  local path="$1" dir
+  [[ -n "${changed_file:-}" ]] || return 0
+  dir="${path%.md}/"
+  awk -v p="$path" -v d="$dir" '$0 == p || index($0, d) == 1 { found = 1; exit } END { exit !found }' "$changed_file"
 }
 
 # review_problem_detail <motif> <chemin cité> : explication d'un rapport de
@@ -796,10 +896,16 @@ review_problem_detail() {
 }
 
 review_problems_json() {
-  local features="$1" ref_uri ref_path ref_type review detail
-  while IFS=$'\t' read -r ref_uri ref_path ref_type; do
+  local features="$1" ref_uri ref_path ref_type ref_status ref_accuracy open_proposes review detail inf
+  while IFS=$'\t' read -r ref_uri ref_path ref_type ref_status ref_accuracy open_proposes; do
     [[ -n "$ref_uri" ]] || continue
+    [[ "$ref_accuracy" == "-" ]] && ref_accuracy=""
+    # Brouillon sans exactitude déclarée : rien à contrôler (comportement
+    # d'avant ce lot, sans lecture de la fiche).
+    [[ "$ref_status" == "draft" && -z "$ref_accuracy" ]] && continue
     detail=""
+    inf=0
+    in_changed_set "$ref_path" || inf=1
     if ! review="$(knowledge_reference_review_json "$project_root/$ref_path")" \
         || ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review"; then
       jq -nc --arg ref "$ref_uri" --arg path "$ref_path" '
@@ -808,6 +914,23 @@ review_problems_json() {
          canonical_ref: null, detail: "lecture de la fiche impossible"}'
       continue
     fi
+    # Exactitude déclarée : contradictions certaines seulement, quel que soit
+    # le statut (hors deprecated et archived, exclus de la liste).
+    if [[ -n "$ref_accuracy" ]]; then
+      detail="$(accuracy_mismatch_detail "$ref_status" "$ref_accuracy" "$review" "$open_proposes")" \
+        || return 1
+      [[ -z "$detail" ]] || review_problem_line "$ref_uri" "$ref_path" accuracy_mismatch "$detail" "$inf"
+      detail=""
+    fi
+    # Règle prévue : seule la trace de validation est exigée ; elle n'est pas
+    # contrôlée comme une publication non relue.
+    if [[ "$ref_status" == "planned" ]]; then
+      jq -e '.validated' >/dev/null <<<"$review" \
+        || review_problem_line "$ref_uri" "$ref_path" validation_invalid \
+          "$(validation_problem_detail "$(jq -r '.validation_problem // ""' <<<"$review")")" "$inf"
+      continue
+    fi
+    [[ "$ref_status" == "draft" ]] && continue
     if [[ "$ref_type" == "contract" ]] && ! jq -e '.rule_state' >/dev/null <<<"$review"; then
       continue
     fi
@@ -838,15 +961,24 @@ review_problems_json() {
       || review_problem_line "$ref_uri" "$ref_path" banner_missing ""
     jq -e '.issues_section' >/dev/null <<<"$review" \
       || review_problem_line "$ref_uri" "$ref_path" issues_section_missing ""
-  done < <(jq -r '.features[] | select((.type == "reference" or .type == "contract")
-      and .status != "draft" and .status != "deprecated" and .status != "archived")
-    | ["feature://" + .scope + "/" + .id, .path, .type] | @tsv' <<<"$features")
+  done < <(jq -r "$FEATURE_LINKS_JQ"'
+    # Propositions ouvertes par référence : fiches non closes qui portent
+    # knowledge_proposes vers elle.
+    ([.features[] | select(.status != "done" and .status != "deprecated" and .status != "archived")
+      | feature_links[] | select(.relation == "proposes") | .uri]) as $proposed
+    | .features[] | select((.type == "reference" or .type == "contract")
+      and .status != "deprecated" and .status != "archived")
+    | ("feature://" + .scope + "/" + .id) as $u
+    | [$u, .path, .type, .status,
+       (if (.accuracy // "") == "" then "-" else (.accuracy | tostring) end),
+       ([$proposed[] | select(. == $u)] | length | tostring)] | @tsv' <<<"$features")
 }
 
 run_check_links() {
   local hub json strict gate index features issues count repos_file needed
   local copies=0 copies_strict=0 copy_issues='[]' copy_count
-  local reviews=0 reviews_strict=0 review_issues='[]' review_count
+  local reviews=0 reviews_strict=0 review_issues='[]' review_count review_total
+  local changed=0 changed_file=""
   hub="$(default_hub_root)"
   json=0
   strict=0
@@ -859,8 +991,9 @@ run_check_links() {
       --gate) gate=1; shift ;;
       --copies) copies=1; shift ;;
       --reviews) reviews=1; shift ;;
+      --changed) changed=1; shift ;;
       -h|--help)
-        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews]"
+        echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews [--changed]]"
         echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
         echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
         echo "  signée (copy_terms) du dépôt courant, des dépôts voisins indiqués et du hub ; avec --gate, bloquant"
@@ -868,8 +1001,13 @@ run_check_links() {
         echo "  external_refs.knowledge_not_copy."
         echo "  --reviews : signale aussi les règles publiées du dépôt courant sans relecture métier ni relecture"
         echo "  croisée valide (unreviewed_reference, review_invalid, cross_review_missing, cross_review_invalid, banner_missing,"
-        echo "  issues_section_missing, review_unavailable) ;"
+        echo "  issues_section_missing, review_unavailable), le cycle d'une règle prévue (validation_invalid :"
+        echo "  règle planned sans trace de validation valide ; applies_unverified : livrable en phase review ou"
+        echo "  done qui applique une règle encore planned) et l'exactitude déclarée contredite (accuracy_mismatch) ;"
         echo "  avec --gate, bloquant sauf si knowledge.reviews_strict vaut false."
+        echo "  --changed (avec --reviews) : validation_invalid et accuracy_mismatch d'une référence que le"
+        echo "  changement en cours ne touche pas (fichiers indexés, modifiés ou non suivis) sont signalés sans"
+        echo "  bloquer ; applies_unverified bloque toujours."
         exit 0
         ;;
       *) die "argument check-links inconnu: $1" ;;
@@ -898,6 +1036,16 @@ run_check_links() {
   hub="$(resolve_hub_root "$hub")"
   index="$(load_authority_index_json "$hub")"
   features="$(load_feature_index_json)" || index_unavailable "$json"
+  if [[ "$changed" -eq 1 && "$reviews" -eq 1 ]]; then
+    changed_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-changed.XXXXXX")"
+    changed_paths_for_check > "$changed_file" || {
+      # Changement illisible : jamais de repli silencieux sur « rien n'est
+      # touché » ; tout reste bloquant.
+      echo "check-links --changed : liste du changement en cours illisible ; contrôle appliqué à toutes les références." >&2
+      rm -f "$changed_file"
+      changed_file=""
+    }
+  fi
   # Seuls les dépôts voisins cités par un lien sont lus.
   needed="$(jq -r "$FEATURE_LINKS_JQ"'
     [.features[] | feature_links[] | .uri | select(startswith("feature://"))
@@ -905,6 +1053,7 @@ run_check_links() {
   repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
   load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
   issues="$(jq -n --slurpfile index_s <(printf '%s\n' "$index") --slurpfile repos "$repos_file" \
+    --argjson reviews "$reviews" \
     '$index_s[0] as $index | '"$FEATURE_LINKS_JQ$REPOS_JQ"'
     $repos[0] as $repos
     | $repos[0] as $self
@@ -923,6 +1072,9 @@ run_check_links() {
              (if $ft == null then "unknown"
               elif ($ft.status == "deprecated" or $ft.status == "archived") then "retired"
               elif $l.relation == "applies" and $ft.status == "draft" then "applies_draft"
+              elif $reviews == 1 and $l.relation == "applies" and $ft.status == "planned"
+                and (($f.progress.phase // "") == "review" or ($f.progress.phase // "") == "done" or $f.status == "done")
+                then "applies_unverified"
               elif ($ft.type != "reference" and $ft.type != "contract") then "not_reference"
               else null end)
            elif $k == null then "unknown"
@@ -952,14 +1104,18 @@ run_check_links() {
     declare -F knowledge_reference_review_json >/dev/null \
       || die "check-links --reviews : lecteur de relecture absent (.ai/scripts/_knowledge-review.sh)"
     review_issues="$(review_problems_json "$features" | jq -s '.')" \
-      || die "check-links --reviews : contrôle de relecture impossible"
+      || { [[ -z "$changed_file" ]] || rm -f "$changed_file"; die "check-links --reviews : contrôle de relecture impossible"; }
     issues="$( { printf '%s\n' "$issues"; printf '%s\n' "$review_issues"; } | jq -s '.[0] + .[1]')"
   fi
-  review_count="$(jq 'length' <<<"$review_issues")"
+  [[ -z "$changed_file" ]] || rm -f "$changed_file"
+  # Famille --reviews : problèmes de relecture et applies_unverified (cycle de
+  # la règle) ; seuls ceux sans `informative` bloquent.
+  review_total="$(jq '[.[] | select(.relation == "review" or .problem == "applies_unverified")] | length' <<<"$issues")"
+  review_count="$(jq '[.[] | select((.relation == "review" or .problem == "applies_unverified") and .informative != true)] | length' <<<"$issues")"
   # En --strict, tout problème compte, external et neighbor_unavailable
   # compris : un lien qui n'a pas pu être vérifié ne passe jamais, quelle que
   # soit la liste des voisins.
-  count="$(( $(printf '%s\n' "$issues" | jq 'length') - copy_count - review_count ))"
+  count="$(( $(printf '%s\n' "$issues" | jq 'length') - copy_count - review_total ))"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$issues"
   elif [[ "$(printf '%s\n' "$issues" | jq 'length')" -eq 0 ]]; then
@@ -984,6 +1140,9 @@ run_check_links() {
          elif .problem == "retracted" then "règle retirée"
          elif .problem == "local_copy" then "copie locale citée ; source applicable : " + (.canonical_ref // "?")
          elif .problem == "applies_draft" then "applique un brouillon, non applicable"
+         elif .problem == "applies_unverified" then "applique une règle encore prévue (planned), pas encore vérifiée contre le code : la clôture attend sa vérification et son passage en active"
+         elif .problem == "validation_invalid" then "règle prévue sans trace de validation valide : " + (.detail // "?")
+         elif .problem == "accuracy_mismatch" then "exactitude déclarée contredite : " + (.detail // "?")
          elif .problem == "cross_review_missing" then "référence publiée non relue sans relecture croisée : la faire relire par un second modèle et consigner « relecture croisée par <relecteur> — <preuve>, verdict go »"
          elif .problem == "cross_review_invalid" then "relecture croisée non valide : " + (.detail // "?")
          elif .problem == "review_invalid" then "signature métier sans rapport de vérification valide : " + (.detail // "?")
@@ -994,6 +1153,7 @@ run_check_links() {
          elif .problem == "unreviewed_reference" then "règle publiée sans relecture métier, sans relecture croisée ni bandeau « non relue » : la faire relire, ou la repasser en brouillon"
          elif .problem == "stale_divergence" then "incohérence ouverte " + .issue + " : fiche citée " + (if .target_status == null then "absente" else "close (" + .target_status + ")" end) + " ; relire et retirer ou corriger la ligne"
          else "applique une règle obsolète" end)
+      + (if .informative == true then " (référence hors du changement en cours : signalé, non bloquant)" else "" end)
       end'
   fi
   if [[ "$strict" -eq 1 && "$count" -gt 0 ]]; then

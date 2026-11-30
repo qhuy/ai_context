@@ -124,3 +124,4 @@ Quand l’index ou son témoin manque, que le jeu de chemins diffère, ou qu’u
 - 2026-08-20 — Ownership corrigé après lecture : le cache est sain et sa fiche exclut ses consommateurs ; le correctif appartient au workflow de reprise.
 - 2026-08-20 — Passage en `review` après succès du test discriminant, de la parité dogfood, de la couverture 118/118 et des checks feature/freshness ciblés.
 - 2026-08-20 — DONE après smoke-test complet, gate structurelle et freshness staged strict verts.
+- 2026-11-30 (traversée par `workflow/knowledge-rule-planned-then-verified`, lot 2) : `resume-features.sh` liste une fiche au statut `planned` comme ouverte, avec `draft` et `active`.

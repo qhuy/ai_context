@@ -2,10 +2,10 @@
 # resume-features.sh — Affiche un tableau de reprise des features en cours.
 #
 # Scanne l'index .feature-index.json et regroupe par bucket :
-#   EN COURS     : status active/draft avec progress.phase ∈ {spec, implement, test, review}
+#   EN COURS     : status active/draft/planned avec progress.phase ∈ {spec, implement, test, review}
 #   BLOQUÉES     : progress.blockers non vide (peu importe status actif)
 #   STALE        : progress.updated > N jours (N configurable, défaut 14)
-#   À FAIRE      : status active/draft sans progress.phase défini
+#   À FAIRE      : status active/draft/planned sans progress.phase défini
 #
 # Usage :
 #   resume-features.sh                 # texte lisible
@@ -91,7 +91,7 @@ stale_cutoff=$((today_epoch - stale_after_days * 86400))
 
 buckets=$(jq -r --argjson cutoff "$stale_cutoff" "$filter_arg"' |
   .features
-  | map(select(.status == "active" or .status == "draft"))
+  | map(select(.status == "active" or .status == "draft" or .status == "planned"))
   | map(. + {
       _updated_epoch: (
         if (.progress.updated // "") == "" then 0

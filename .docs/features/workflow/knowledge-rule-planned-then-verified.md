@@ -20,6 +20,7 @@ depends_on:
 touches:
   - .docs/features/workflow/knowledge-rule-planned-then-verified.md
   - .docs/features/workflow/knowledge-rule-planned-then-verified.worklog.md
+  - tests/unit/test-knowledge-rule-lifecycle.sh
 touches_shared:
   - .ai/scripts/knowledge.sh
   - template/.ai/scripts/knowledge.sh.jinja
@@ -47,12 +48,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: spec
+  phase: review
   step: ""
-  blockers:
-    - "attend core/feature-reference-lifecycle-accuracy (contrat des champs planned et accuracy)"
-  resume_hint: "Lot 2 sur 2 du cadrage .docs/frames/2026-11-29-regle-validee-a-implementer.md ; démarrer après le HANDOFF du lot core."
-  updated: 2026-11-29
+  blockers: []
+  resume_hint: "Lot 2 livré par aic-dev, PR à relire puis fusionner ; ensuite HANDOFF vers le serveur de consultation (hors dépôt)."
+  updated: 2026-11-30
 ---
 
 # Valider une règle métier avant son code, la vérifier à la clôture et suivre son exactitude
@@ -147,6 +147,34 @@ contre le code.
   passe `--changed`, pour que l'invariant « une référence hors du changement
   ne bloque pas » tienne dans l'appel réel. Fichier du scope `quality` :
   HANDOFF explicite, une ligne seulement.
+- 2026-11-30, plan (réserve N1 de la revue du cadrage) : `--changed` prend
+  l'union des fichiers indexés, modifiés et non suivis, car `check-links`
+  lit l'arbre de travail ; une référence y entre par sa fiche ou par un
+  fichier de son dossier `<id>/`. Réutilisation (`.ai/rules/utility-reuse.md`) :
+  `changed_files_for_report` (`.ai/scripts/aic.sh:266`) examiné et écarté
+  (fichiers indexés seuls dès qu'il en existe). `vcs_staged_paths` et
+  `vcs_pending_paths` (`.ai/scripts/_vcs.sh`) sont réutilisés pour TFVC,
+  mais pas pour git : ils rendent une liste vide sans erreur quand git
+  échoue (revue adverse du 2026-11-30, passe 1) ; sous git, `knowledge.sh`
+  appelle `git diff --cached`, `git diff` et `git ls-files --others` en
+  vérifiant chaque code. Liste illisible : `--changed` est ignoré, une erreur
+  est annoncée et tout reste bloquant, jamais « rien n'est touché ».
+- 2026-11-30, plan : statut, type, exactitude et phase viennent de l'index
+  des fiches (lecture YAML de `build-feature-index.sh`) ; la trace de
+  validation vient du lecteur strict du lot core
+  (`knowledge_reference_review_json`). Aucun second lecteur.
+- 2026-11-30, plan : « décision consignée » = trace de validation valide ;
+  « relecture signée » = relecture métier valide du lecteur (`reviewed`).
+  Pour une règle `planned`, `validation_invalid` couvre seul l'absence de
+  décision. Une exactitude absente ne produit aucun problème dans
+  `check-links` (`check-features.sh` la signale déjà).
+- 2026-11-30, plan : `applies_unverified` n'est émis qu'avec `--reviews`
+  et compte dans la famille des relectures (`knowledge.reviews_strict`) ;
+  sans `--reviews`, `knowledge_applies` vers une règle `planned` reste
+  accepté.
+- 2026-11-30, plan : reliquat du lot core, `audit-features.sh` filtre les
+  statuts `active` et `draft` en dur ; il appartient à
+  `core/dogfood-runtime-sync`, hors de cette fiche : signalé, non traité.
 
 ## Comportement attendu
 
@@ -239,3 +267,7 @@ Sans objet : les problèmes sont rendus par `check-links` (texte et `--json`).
 - 2026-11-29 : fiche créée depuis le cadrage
   `.docs/frames/2026-11-29-regle-validee-a-implementer.md`, sur confirmation
   de l'utilisateur.
+- 2026-11-30 : lot 2 implémenté par `aic-dev` (contrôle du cycle et de
+  l'exactitude dans `check-links --reviews`, option `--changed`, `impacts`,
+  `planned` ouvert pour le worklog, la progression et la reprise, procédure
+  et scénarios) ; en revue.

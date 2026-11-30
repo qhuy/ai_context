@@ -10,7 +10,7 @@
 # quality/doc-freshness U4). Ne touche JAMAIS phase / step / blockers / resume_hint / status.
 # Pour ces champs : auto-progress.sh (transition de phase) ou .ai/workflows/feature-update.md.
 #
-# Une feature au worklog scellé (status hors draft/active) n'est jamais journalisée
+# Une feature au worklog scellé (status hors draft/planned/active) n'est jamais journalisée
 # (cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE ; réouverture via feature-update.md).
 # Statut lu dans la fiche (source de vérité), repli sur l'index si absent,
 # scellé par défaut (fail-closed) si les deux sont illisibles.
@@ -60,7 +60,7 @@ while IFS= read -r key; do
   feature_path=$(jq -r --arg k "$key" '.features[] | select(.scope + "/" + .id == $k) | .path' "$index_file" 2>/dev/null)
   [[ -z "$feature_path" || ! -f "$repo_root/$feature_path" ]] && continue
 
-  # Worklog scellé (status hors draft/active) : ne pas journaliser (cf.
+  # Worklog scellé (status hors draft/planned/active) : ne pas journaliser (cf.
   # .ai/workflows/feature-done.md § NON-NEGOTIABLE ; réouverture via feature-update.md).
   # Statut lu en priorité dans la fiche (source de vérité, cf.
   # core/feature-index-cache) ; repli sur l'index (cache, potentiellement
@@ -72,7 +72,7 @@ while IFS= read -r key; do
     1) status=$(jq -r --arg k "$key" '.features[] | select(.scope + "/" + .id == $k) | .status' "$index_file" 2>/dev/null) ;;   # absente : repli cache
     *) status="<indeterminable:$st>" ;;                                                # illisible (2) ou dupliquée (3) : scellée
   esac
-  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+  if [[ "$status" != "draft" && "$status" != "planned" && "$status" != "active" ]]; then
     log_debug "auto-worklog-flush skip $key : worklog scellé (status=${status:-vide})"
     continue
   fi
@@ -89,7 +89,7 @@ while IFS= read -r key; do
     1) : ;;                                    # absente : la valeur déjà résolue reste valable
     *) status="<indeterminable:$st>" ;;        # illisible ou dupliquée entre-temps : scellée
   esac
-  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+  if [[ "$status" != "draft" && "$status" != "planned" && "$status" != "active" ]]; then
     log_debug "auto-worklog-flush skip $key : fiche scellée entre lecture et écriture (status=$status)"
     continue
   fi
