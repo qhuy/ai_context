@@ -21,7 +21,7 @@ guide=".ai/workflows/business-knowledge.md"
 
 # Sections du guide citées par les renvois : un renvoi vers une section absente
 # serait un lien mort.
-for section in "Agents et routines automatiques" "Référence vérifiée" \
+for section in "Agents et routines automatiques" "Référence vérifiée" "Règles métier derrière une intention" \
   "Cycle d'une proposition" "Constats de revue" "Plusieurs dépôts" \
   "Reprise des fiches existantes"; do
   grep -qx "## $section" "$guide" || fail "guide : section « $section » absente"
@@ -38,7 +38,7 @@ guide_flat="$(tr '\n' ' ' < "$guide" | tr -s ' ')"
 
 # Règle sans référence : une issue unique par condition, sans référence en
 # brouillon appliquée.
-for branch in "aucune condition remplie" "condition 1 ou 2" "condition 3 (versions contradictoires) : ne rien trancher et ne créer aucune référence"; do
+for branch in "Si aucune référence n'existe, la créer" "règle déjà écrite dans la fiche (reprise d'une fiche existante) : ce texte reste l'unique autorité tant que la référence n'est pas publiée" "versions contradictoires : ne rien trancher et ne créer aucune référence"; do
   [[ "$guide_flat" == *"$branch"* ]] || fail "guide : cas « $branch » absent de la règle sans référence"
 done
 [[ "$guide_flat" == *"la lier par \`knowledge_proposes\`, jamais \`knowledge_applies\`"* ]] \
@@ -73,6 +73,72 @@ for f in "${pointers[@]}"; do
   grep -q "business-knowledge.md" "$f" || fail "$f : renvoi au guide absent"
   grep -q "business-knowledge.md" "template/$f.jinja" || fail "template/$f.jinja : renvoi au guide absent"
 done
+# Cadrage, pilotage et plan de développement renvoient aux règles derrière
+# une intention (une référence par règle métier, décision du 2026-11-29).
+for f in .claude/skills/aic-frame/workflow.md .agents/skills/aic-frame/workflow.md \
+  .claude/skills/aic-pilot/workflow.md .agents/skills/aic-pilot/workflow.md .ai/workflows/dev-plan.md; do
+  for g in "$f" "template/$f.jinja"; do
+    grep -q "« Règles métier derrière une intention »" "$g" || fail "$g : renvoi aux règles derrière une intention absent"
+  done
+done
+# Règle nouvelle sans référence ni code (revue du 2026-11-30) : le guide
+# décrit sa rédaction, la référence avant la fiche du livrable, et le cadrage
+# comme le pilotage y renvoient.
+for g in "$guide" "template/$guide.jinja"; do
+  grep -qx "### Rédiger une règle nouvelle" "$g" || fail "$g : section « Rédiger une règle nouvelle » absente"
+  section="$(awk '/^### Rédiger une règle nouvelle$/ { on = 1; next } on && /^##/ { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
+  for term in "confirmation humaine" "feature-new.md" "type: reference" "status: draft" "accuracy: to_validate" "knowledge_proposes" \
+    "planned" "HANDOFF" "« Règle nouvelle, validée avant son code »"; do
+    [[ "$section" == *"$term"* ]] || fail "$g : « Rédiger une règle nouvelle » ne cite pas « $term »"
+  done
+  [[ "$section" == *"Créer la référence d'abord"*"Faire valider la règle"*"Passer le relais"*"Créer ensuite la fiche du livrable"* ]] \
+    || fail "$g : référence, validation, relais puis fiche du livrable : ordre absent"
+done
+# Le cycle d'une règle nouvelle est celui de main (planned, 2026-11-30) : plus de
+# « brouillon validé » propre à ce guide.
+for g in "$guide" "template/$guide.jinja"; do
+  grep -qx "### Règle nouvelle, validée avant son code" "$g" || fail "$g : section « Règle nouvelle, validée avant son code » absente"
+  g_flat="$(tr '\n' ' ' < "$g" | tr -s ' ')"
+  for old in "brouillon validé" "règle validée par <auteur>"; do
+    [[ "$g_flat" != *"$old"* ]] || fail "$g : ancien cycle du brouillon validé encore écrit (« $old »)"
+  done
+  # Une seule transition pour une règle nouvelle (revue du 2026-11-30) : la
+  # phrase générale du cycle ne la rattache plus à la publication.
+  [[ "$g_flat" != *"(« Agents et routines automatiques », étape 4), suit le même cycle : à sa publication, le texte local de la règle, s'il existait"* ]] \
+    || fail "$g : règle nouvelle encore rattachée à la publication dans « Cycle d'une proposition »"
+  [[ "$g_flat" == *"Une règle nouvelle, posée par l'intention elle-même, ne suit pas ce cycle : son lien passe en \`knowledge_applies\` dès le développement"* ]] \
+    || fail "$g : transition d'une règle nouvelle absente de « Cycle d'une proposition »"
+done
+for f in .claude/skills/aic-frame/workflow.md .agents/skills/aic-frame/workflow.md \
+  .claude/skills/aic-pilot/workflow.md .agents/skills/aic-pilot/workflow.md; do
+  for g in "$f" "template/$f.jinja"; do
+    grep -q "« Rédiger une règle nouvelle »" "$g" || fail "$g : renvoi à « Rédiger une règle nouvelle » absent"
+    case "$f" in *aic-frame*) grep -q "HANDOFF confirmé avant toute fiche d'un autre scope" "$g" || fail "$g : relais entre référence et livrable absent" ;; esac
+  done
+done
+[[ "$guide_flat" == *"aic.sh knowledge impacts <lien>"*"livrables"* ]] || fail "guide : livrables impactés par un changement de règle non cités"
+# Limite de la liste d'impacts et placement du hub, guide et miroir.
+for g in "$guide" "template/$guide.jinja"; do
+  g_flat="$(tr '\n' ' ' < "$g" | tr -s ' ')"
+  [[ "$g_flat" == *"livrables liés connus"* && "$g_flat" == *"rédigée au cadrage, avant le livrable"*  ]] \
+    || fail "$g : limite de la liste d'impacts ou règle nouvelle au cadrage non écrites"
+  [[ "$g_flat" != *"la fiche du livrable suffit"* ]] \
+    || fail "$g : exception « la fiche du livrable suffit » encore écrite"
+  [[ "$g_flat" != *"(fiche \`reference\` ou règle du hub)"* ]] \
+    || fail "$g : tableau de reprise sans critère de placement du hub"
+  [[ "$g_flat" == *"| Référence absente | Proposer une référence dans le fichier de pilotage : fiche \`reference\` du projet par défaut ; règle du hub seulement si elle est partagée entre projets qui ne partagent pas de dépôt |"* ]] \
+    || fail "$g : ligne « Référence absente » du tableau de reprise sans placement local par défaut"
+  [[ "$g_flat" != *"ou règle du hub non publiée)"* ]] \
+    || fail "$g : alternative vers le hub sans critère de placement"
+  [[ "$g_flat" != *"Le hub sert quand aucune fiche ne porte la règle"* ]] \
+    || fail "$g : l'absence de fiche suffit encore à choisir le hub"
+  for old in "reste dans l'OKF" "Aucun lien, aucune fiche dans le hub" "alors seulement on le publie" "Elle est réutilisée : elle va dans le hub"; do
+    [[ "$g_flat" != *"$old"* ]] || fail "$g : exemple resté sur l'ancien contrat (« $old »)"
+  done
+done
+# La fiche feature ne garde pas l'ancienne règle de placement du hub.
+fiche_flat="$(tr '\n' ' ' < .docs/features/workflow/knowledge-business-rule-links.md | tr -s ' ')"
+[[ "$fiche_flat" != *"règles sans fiche"* ]] || fail "fiche knowledge-business-rule-links : l'absence de fiche suffit encore à choisir le hub"
 grep -q "business-knowledge.md" .docs/FEATURE_TEMPLATE.md || fail "gabarit de fiche : renvoi absent"
 grep -q "business-knowledge.md" "template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja" || fail "miroir du gabarit : renvoi absent"
 
@@ -159,10 +225,11 @@ for f in .claude/skills/aic-status/workflow.md .agents/skills/aic-status/workflo
   fi
 done
 
-# Les sections citées par un renvoi existent bien (renvois « … », « <section> »).
+# Les sections citées par un renvoi existent bien (renvois « … », « <section> »),
+# au niveau ## ou ###.
 for f in "${pointers[@]}"; do
   while IFS= read -r cited; do
-    grep -qx "## $cited" "$guide" || fail "$f : section citée « $cited » absente du guide"
+    grep -qx "## $cited" "$guide" || grep -qx "### $cited" "$guide" || fail "$f : section citée « $cited » absente du guide"
   done < <(grep -o 'business-knowledge.md`, « [^»]*»' "$f" | sed 's/.*« \(.*\) »$/\1/' | sort -u)
 done
 

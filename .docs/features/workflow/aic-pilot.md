@@ -199,3 +199,4 @@ Déploiement via template Copier et dogfood runtime. Rollback : retirer le skill
 - 2026-07-03 — DONE. Skill, registres pilots et règles dogfood validés ; pilotage ZE SOLUTION déjà clos dans le worklog.
 - 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 3) : le skill `aic-pilot` (4 copies) renvoie au nouveau gabarit `.docs/pilots/0000-template-reprise.md` (divergences, questions métier, temps humain) pour la reprise des règles recopiées.
 - 2026-11-27 (traversée par `workflow/knowledge-rule-copy-campaign`, lot 2) : le skill `aic-pilot` (4 copies) gagne un renvoi d'une ligne vers la section « Campagne de reprise d'une famille » du guide des règles métier ; contrat du skill inchangé.
+- 2026-11-29 (traversée par `workflow/knowledge-business-rule-links`, non commité) : renvoi d'une ligne vers « Règles métier derrière une intention » du guide métier (une référence par règle métier, décision utilisateur).

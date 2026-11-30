@@ -103,6 +103,8 @@ Reprise de règles métier recopiées : gabarit `.docs/pilots/0000-template-repr
 
 Toutes les copies d'une référence signée, en une passe : `.ai/workflows/business-knowledge.md`, « Campagne de reprise d'une famille » (registre tiré du même gabarit).
 
+Items qui appliquent une même règle métier : la référence de la règle devient un item à part, placé avant les livrables qui la lient ; `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » (règle introduite par l'item : « Rédiger une règle nouvelle »).
+
 ### 5. Routage item
 
 Pour chaque item validé :

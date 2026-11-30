@@ -10,10 +10,11 @@
 | Fiche | Question à laquelle elle répond | Où elle vit |
 |---|---|---|
 | Feature (OKF) | Qu'est-ce qu'on livre, qu'est-ce que ça change, comment sait-on que ça marche ? | `{{ docs_root }}/features/<scope>/<id>.md` |
-| Règle métier | Quelle règle s'applique, dans quel périmètre, avec quelles exceptions ? | hub de connaissances, `knowledge/<projet>/<id>.md`, `type: business_rule` |
+| Règle métier | Quelle règle s'applique, dans quel périmètre, avec quelles exceptions ? | fiche `reference` du projet, `{{ docs_root }}/features/reference/<id>.md` ; hub de connaissances (`knowledge/<projet>/<id>.md`, `type: business_rule`) si elle est partagée entre projets sans dépôt commun |
 
 Une feature reste une seule fiche par intention livrable, même si elle touche
-plusieurs métiers. Ne jamais la découper par domaine.
+plusieurs métiers. Ne jamais la découper par domaine. Chaque règle métier qu'elle applique a sa propre référence, que la
+feature lie (« Règles métier derrière une intention »).
 
 ## Agents et routines automatiques
 
@@ -33,17 +34,22 @@ périmètre métier dans une fiche :
 3. Si la fiche change la règle, décrire le changement voulu et poser
    `knowledge_proposes` ; lancer `aic.sh knowledge impacts <lien>` et citer les
    livrables impactés.
-4. Si aucune référence n'existe, appliquer « Quand créer une fiche métier » :
-   - aucune condition remplie : la règle reste dans la fiche ;
-   - condition 1 ou 2 (règle partagée, ou qui évolue à part) : la règle reste
-     écrite et applicable dans la fiche ; proposer la référence (fiche
-     `reference` au statut `draft`, ou règle du hub non publiée) et la lier par
-     `knowledge_proposes`, jamais `knowledge_applies` ; quand son propriétaire
-     la valide, suivre « Cycle d'une proposition » ;
-   - condition 3 (versions contradictoires) : ne rien trancher et ne créer
-     aucune référence ; inscrire la contradiction au fichier de pilotage
-     (« Reprise des fiches existantes ») : la référence naîtra de la décision
-     métier.
+4. Si aucune référence n'existe, la créer (« Règles métier derrière une
+   intention ») :
+   - règle déjà écrite dans la fiche (reprise d'une fiche existante) : ce
+     texte reste l'unique autorité tant que la référence n'est pas publiée ;
+     proposer la référence (fiche `reference` du projet au statut `draft` ;
+     règle du hub non publiée seulement si elle est partagée entre projets qui
+     ne partagent pas de dépôt) et la lier par `knowledge_proposes`, jamais
+     `knowledge_applies` ; une fois la référence publiée, suivre « Cycle d'une
+     proposition » ;
+   - règle nouvelle, posée par l'intention elle-même : sa référence est
+     rédigée au cadrage, avant le livrable, puis validée avant son code
+     (« Rédiger une règle nouvelle » ; statut `planned`, « Règle nouvelle,
+     validée avant son code ») ;
+   - versions contradictoires : ne rien trancher et ne créer aucune
+     référence ; inscrire la contradiction au fichier de pilotage (« Reprise
+     des fiches existantes ») : la référence naîtra de la décision métier.
 
 Cette consigne prime seulement sur une consigne locale de niveau inférieur
 qui demande de résumer, recopier ou reformuler la règle d'une autre fiche :
@@ -53,19 +59,58 @@ Elle ne remplace jamais une instruction de niveau supérieur (système,
 développeur, utilisateur ou session) : en cas de conflit, signaler le conflit
 avant d'écrire, sans l'ignorer ni le trancher en silence.
 
+## Règles métier derrière une intention
+
+Une intention livrable (page, API, export, traitement) applique presque
+toujours des règles métier. Décision du 2026-11-29 : chaque règle métier a sa
+référence, même quand un seul livrable l'applique aujourd'hui ; les livrables
+s'y relient, aucun ne la réécrit.
+
+Ce qui est une règle métier : une condition, un seuil, une éligibilité, un
+délai, une exception ou un périmètre qui reste vrai quel que soit l'écran ou
+l'API qui l'applique. Exemple : « un billet sans maquette n'est pas
+téléchargeable », référence `billet-telechargement-eligibilite`, appliquée
+par la page de téléchargement comme par chaque API qui rend le billet. Ce
+qui reste dans la fiche du livrable : son comportement propre (disposition,
+libellés, format de réponse, enchaînement des écrans).
+
+Au cadrage, avant de proposer la fiche du livrable :
+
+1. Nommer chaque règle que l'intention applique ou modifie, en vocabulaire
+   métier (`<domaine>-<objet>-<aspect>`, « Nommage et rangement »).
+2. Chercher sa référence : `features-search.sh`, puis `aic.sh knowledge
+   search` pour le hub.
+3. Selon le résultat :
+   - référence trouvée, règle inchangée : la future fiche portera
+     `knowledge_applies` vers elle ;
+   - l'intention change la règle : `knowledge_proposes`, et la liste des
+     livrables touchés par `aic.sh knowledge impacts <lien>` entre dans le
+     cadrage (« Cycle d'une proposition ») ;
+   - aucune référence : la créer en premier (« Créer la référence d'un
+     projet »), puis cadrer le livrable qui la lie ; pour une règle nouvelle,
+     la rédiger au cadrage, avant le livrable (« Rédiger une règle
+     nouvelle »).
+
+Une référence ne bouge que par une proposition explicite : elle reste la
+même tant que personne ne décide de la changer. En retour, une demande comme
+« rendre le billet téléchargeable même sans maquette » se traduit par une
+proposition sur `billet-telechargement-eligibilite`, et `knowledge impacts`
+nomme les fiches de livrables liées à revoir. Cette liste ne couvre que les
+livrables liés : une fiche qui recopie encore la règle sans lien n'y figure
+pas, et les fiches antérieures à la règle ne sont pas toutes liées. Présenter
+le résultat comme « livrables liés connus » ; `knowledge check-links --copies`
+montre ceux qui recopient encore la règle sans lien.
+
 ## Quand créer une fiche métier
 
-Créer une règle dans le hub seulement si au moins une condition est vraie :
-
-1. la règle est réutilisée par plusieurs features ou plusieurs projets ;
-2. elle évolue indépendamment du livrable (autre propriétaire, autre rythme) ;
-3. elle existe déjà en plusieurs versions contradictoires qu'il faut arbitrer.
-
-Sinon, la règle reste dans la fiche feature. Si une référence fiable existe
-déjà, la citer : ne jamais créer une deuxième source de vérité. Pour la
-condition 3, la règle est créée seulement après la décision métier qui
-arbitre les versions ; un agent ne la crée pas lui-même (voir « Agents et
-routines automatiques », étape 4).
+Toute règle métier a sa référence (« Règles métier derrière une intention »).
+Elle est rangée par défaut dans le dépôt du projet qui l'applique, comme
+fiche `reference` (« Créer la référence d'un projet ») ; dans le hub
+seulement quand elle est partagée entre projets qui ne partagent pas de
+dépôt. Si une référence fiable existe déjà, la citer : ne jamais créer une
+deuxième source de vérité. Quand plusieurs versions se contredisent, la
+référence n'est créée qu'après la décision métier qui les arbitre ; un agent
+ne la crée pas lui-même (voir « Agents et routines automatiques », étape 4).
 
 Ne jamais transformer en fiche métier un suivi quotidien, un worklog, une
 décision de mise en œuvre ou un compte rendu.
@@ -106,8 +151,9 @@ external_refs:
 
 Si une fiche `reference` ou `contract` porte déjà la règle, la citer par
 `feature://` et ne pas la recopier dans le hub : ce serait une seconde source
-de vérité. Le hub sert quand aucune fiche ne porte la règle, ou quand la règle
-est partagée entre projets qui ne partagent pas de dépôt.
+de vérité. Le hub sert seulement quand la règle est partagée entre projets qui
+ne partagent pas de dépôt ; sinon la référence est une fiche `reference` du
+projet (« Quand créer une fiche métier »).
 
 ```yaml
 external_refs:
@@ -274,7 +320,8 @@ Chaque projet porte ses propres fiches de référence : une règle appliquée pa
 un projet a sa référence dans le dépôt de ce projet, pas dans un dépôt de
 cadrage ou dans celui d'un autre projet. Une campagne (« Campagne de reprise
 d'une famille ») suppose cette référence : la créer d'abord, par extraction ou
-par rapatriement.
+par rapatriement ; une règle que l'intention pose elle-même est rédigée
+(« Rédiger une règle nouvelle »).
 
 ### Nommage et rangement
 
@@ -349,6 +396,42 @@ par rapatriement.
      non relue et incohérences ouvertes »). Une signature ultérieure retire
      le bandeau.
 6. **Lancer la campagne** sur cette référence.
+
+### Rédiger une règle nouvelle
+
+Pour une règle que l'intention pose elle-même, qu'aucun code n'applique et
+qu'aucune référence ne porte encore (« Agents et routines automatiques »,
+étape 4), la référence précède le livrable. Son cycle, de la validation à la
+vérification contre le code, est celui de « Règle nouvelle, validée avant son
+code » ; cette section fixe
+seulement sa création et l'ordre des tâches :
+
+1. **Proposer au cadrage** : l'agent présente l'id de la référence
+   (« Nommage et rangement ») et la règle en une phrase, puis attend la
+   confirmation humaine explicite. Sans elle, il ne crée rien.
+2. **Créer la référence d'abord**, dans une tâche à part du scope
+   `reference` : `.ai/workflows/feature-new.md` avec `scope: reference` ;
+   dans le frontmatter copié du gabarit, remplacer `type: feature` par
+   `type: reference` ; `status: draft`, `accuracy: to_validate`,
+   `doc.level: brief`.
+3. **Rédiger le contenu initial** : les sections attendues par
+   `check-feature-docs` et celles de « Contenu minimal d'une règle ».
+   `source_refs` cite la décision qui pose la règle (demande, compte rendu,
+   décision écrite), jamais un code qui n'existe pas encore ;
+   `freshness.status` reste `unknown`. La section `## Règle` écrit
+   qu'aucun code ne l'applique encore.
+4. **Faire valider la règle** par son propriétaire, selon l'étape 2 de
+   « Règle nouvelle, validée avant son code » (fichier de validation et
+   ligne d'historique) : la référence passe `planned`. L'agent ne valide
+   jamais seul.
+5. **Passer le relais** : la tâche de la référence se termine par un bloc
+   HANDOFF vers le scope du livrable (`.ai/workflows/dev-plan.md`,
+   « Cross-scope ») ; l'agent attend sa confirmation avant d'écrire dans ce
+   scope.
+6. **Créer ensuite la fiche du livrable**, dans son propre scope, qui vise
+   la référence par `knowledge_proposes` ; la suite (passage en
+   `knowledge_applies` au développement, vérification contre le code,
+   clôture) suit « Règle nouvelle, validée avant son code ».
 
 ### Rapatrier une référence hébergée ailleurs
 
@@ -465,10 +548,13 @@ gabarit à jour (`copier update`) avant d'y valider une règle partagée.
 3. Le lien de la fiche livrée passe de `knowledge_proposes` à
    `knowledge_applies`. Une proposition abandonnée retire son lien.
 
-Une référence nouvelle, proposée faute de référence existante (« Agents et
-routines automatiques », étape 4), suit le même cycle : à sa validation, le
-texte local de la règle est remplacé par un renvoi et le lien passe en
-`knowledge_applies`.
+Une référence nouvelle, proposée faute de référence existante pour une règle
+déjà écrite dans une fiche (« Agents et routines automatiques », étape 4),
+suit le même cycle : à sa publication, le texte local de la règle est remplacé
+par un renvoi et le lien passe en `knowledge_applies`. Une règle nouvelle,
+posée par l'intention elle-même, ne suit pas ce cycle : son lien passe en
+`knowledge_applies` dès le développement, la référence étant `planned`
+(« Règle nouvelle, validée avant son code »).
 
 Une proposition livrée sans mise à jour de la référence laisse deux vérités :
 c'est un constat de revue, pas une option.
@@ -593,7 +679,7 @@ Les copies d'une référence qui déclare ses signatures se retrouvent par
 |---|---|
 | Copie identique à la référence | Remplacer le texte par un renvoi d'une phrase et le lien `knowledge_applies` |
 | Copie qui diverge de la référence | Ne jamais trancher ; laisser la copie, l'inscrire dans le fichier de pilotage de la famille |
-| Référence absente, règle partagée | Proposer une référence (fiche `reference` ou règle du hub) dans le fichier de pilotage |
+| Référence absente | Proposer une référence dans le fichier de pilotage : fiche `reference` du projet par défaut ; règle du hub seulement si elle est partagée entre projets qui ne partagent pas de dépôt |
 
 Fichier de pilotage : `{{ docs_root }}/pilots/<AAAA-MM-JJ>-reprise-<famille>.md`, une
 famille par ensemble de règles (exemple : `reprise-eligibilite`), copié du
@@ -714,7 +800,10 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 La règle « seuls les produits en vente libre sont éligibles à la relance de
 panier ; les billets nominatifs sont exclus » sert à la feature CRM
 « Reprendre un panier depuis un e-mail » et à la feature front « Bandeau de
-reprise du panier ». Elle est réutilisée : elle va dans le hub.
+reprise du panier ». Elle est réutilisée par deux projets (CRM et front) qui ne
+partagent pas de dépôt commun : elle va dans le hub. Si les deux features
+vivaient dans le même projet, elle serait une fiche `reference` de ce projet
+(« Créer la référence d'un projet »), liée de la même façon.
 
 `knowledge/crm/relance-eligibilite-produits.md` :
 
@@ -757,18 +846,25 @@ billets nominatifs » porte `knowledge_proposes` sur la même règle et décrit 
 changement voulu. `knowledge impacts crm/relance-eligibilite-produits` liste
 les trois livrables, avec leur relation.
 
-## Exemple 2 — règle propre à une feature, qui reste dans l'OKF
+## Exemple 2 — règle appliquée par un seul livrable : sa propre référence
 
 La feature « Export comptable mensuel » arrondit les montants au centime
-supérieur. Aucune autre feature n'utilise cet arrondi, il n'a pas d'autre
-propriétaire et n'existe qu'en une version. Il reste dans la fiche feature :
+supérieur. Aucune autre feature n'utilise cet arrondi aujourd'hui, mais c'est
+une règle métier : elle reste vraie quel que soit l'export qui l'applique. Elle
+a donc sa référence, une fiche `reference` du projet
+(`export-comptable-arrondi-montants`), et la fiche de l'export la lie sans la
+recopier :
 
 ```markdown
+external_refs:
+  knowledge_applies: [feature://reference/export-comptable-arrondi-montants]
+
 ## Comportement attendu
-Exporte les ventes du mois. Règle propre à cet export : montants arrondis au
-centime supérieur.
+Exporte les ventes du mois. Applique la règle « Arrondi des montants de
+l'export comptable », voir le lien.
 ```
 
-Aucun lien, aucune fiche dans le hub. Si une deuxième feature reprend un jour
-cet arrondi, alors seulement on le publie dans le hub et on remplace le texte
-des deux fiches par un lien.
+Ce qui reste dans la fiche de l'export : son comportement propre (format du
+fichier, découpage par mois, colonnes). Le jour où une deuxième feature reprend
+l'arrondi, elle lie la même référence, et `knowledge impacts` nomme les deux
+livrables.
