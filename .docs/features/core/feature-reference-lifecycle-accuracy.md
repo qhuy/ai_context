@@ -272,3 +272,6 @@ Sans objet : les erreurs sont rendues par `check-features.sh` et la recherche.
   revue. Reliquat noté : `audit-features.sh` (propriétaire
   `core/dogfood-runtime-sync`) ne compte que `active` et `draft` dans son
   audit de couverture ; sans effet tant qu'aucune fiche `planned` n'existe.
+- 2026-11-30 : reliquat `audit-features.sh` traité par
+  `core/dogfood-runtime-sync` (PR 48, livré en v1.25.0) ; la couverture d'un
+  scope compte désormais `planned` comme ouvert.
