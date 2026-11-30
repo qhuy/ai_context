@@ -49,3 +49,6 @@ Niveau de revue `risky` (raisons : `gate`, car `check-links --reviews` bloque la
 - [ ] Reliquat du lot 1 : `audit-features.sh` appartient à `core/dogfood-runtime-sync`, hors de cette fiche. (suite à traiter dans ce scope)
 - [ ] HANDOFF quality : la ligne `--changed` de `quality-gate.md` et son miroir sont à confirmer par les fiches `quality/agent-config-validation` et `quality/read-only-checks-contract` (co-propriétaires non tracées).
 - [ ] HANDOFF intentional-skills : la ligne ajoutée à `feature-done.md` est à confirmer par `workflow/intentional-skills`.
+
+## 2026-11-30 — aic-dev : URL de la PR
+- PR : https://github.com/qhuy/ai_context/pull/47 (non fusionnée ; fusion humaine).
