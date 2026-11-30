@@ -25,7 +25,7 @@
 ### Mode `discover <scope>`
 
 #### Phase 1 — Collecte
-1. Lister les `touches:` de toutes les features du scope (status `active` et `draft`).
+1. Lister les `touches:` de toutes les fiches ouvertes du scope (status `draft`, `planned` et `active` ; `done`, `deprecated` et `archived` exclus).
 2. Collecter les fichiers modifiés récemment via `git log --name-only --since="90 days ago" -- <scope-relevant-paths>` (fenêtre configurable, 90j par défaut).
 3. Calculer les orphelins = fichiers modifiés qui ne matchent aucun `touches:` (support globs).
 

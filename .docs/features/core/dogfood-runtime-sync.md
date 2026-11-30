@@ -23,6 +23,7 @@ touches:
   - tests/unit/test-dogfood-update-preserves-frames.sh
   - tests/unit/test-template-jinja-raw-braces.sh
   - tests/unit/test-check-skills-parity.sh
+  - tests/unit/test-audit-features-open-status.sh
   - AGENTS.md
   - CLAUDE.md
   - .docs/FEATURE_TEMPLATE.md
@@ -107,6 +108,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - Les scripts runtime dogfoodés restent alignés avec le template ; une injection hook ajoutée côté source doit être présente côté `template/.ai/scripts/`.
 - Les templates `.jinja` ne doivent pas contenir d'expansion Bash `${#...}` hors bloc `{% raw %}` : Jinja interprète sinon `{#` comme début de commentaire et peut casser le rendu Copier avant les tests runtime.
 - Les exclusions mainteneur/volatiles utilisées par `dogfood-update.sh` et `check-dogfood-drift.sh` doivent provenir du même helper source-only, afin d'éviter une asymétrie destructive sous `rsync --delete`.
+- `audit-features.sh discover` compte comme ouvertes, pour la couverture d'un scope, les fiches `draft`, `planned` et `active` ; son miroir `template/.ai/scripts/audit-features.sh.jinja` reste identique hors balises `{% raw %}`. Sans aucun orphelin, il conclut « Aucun orphelin détecté », y compris sous bash 3.2.
 
 ## Validation
 
@@ -118,6 +120,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - `bash tests/unit/test-template-jinja-raw-braces.sh`
 - `bash tests/unit/test-dogfood-drift-extra.sh`
 - `bash tests/unit/test-dogfood-update-preserves-frames.sh`
+- `bash tests/unit/test-audit-features-open-status.sh`
 
 ## Commandes
 
@@ -182,3 +185,4 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - 2026-11-26 : pointeur vers `.ai/workflows/business-knowledge.md` ajouté à `.ai/index.md` (ligne Knowledge hub) et à son miroir ; aucun code de synchronisation modifié.
 - 2026-11-27 : `test-dogfood-drift-extra.sh` copiait le dépôt avec sa propre liste d'exclusions, recopiée à la main et incomplète : elle n'écartait pas les points de contrôle temporaires de l'index (`.ai/.feature-index.checked.XXXXXX`). Quand un autre test en créait puis en effaçait un pendant la copie, rsync échouait (code 23) et le test tombait par intermittence dans la suite parallèle, puis repassait seul (vu le 2026-11-27). Le test réutilise désormais `DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES` de `dogfood-runtime-lib.sh`, la liste commune de `check-dogfood-drift.sh` et `dogfood-update.sh` (choix **réutiliser**, `.ai/rules/utility-reuse.md`). Preuve : avec un point de contrôle illisible dans `.ai/`, l'ancienne copie échoue (code 23) et la nouvelle passe, de même que le test complet.
 - 2026-11-27 (HANDOFF workflow → core, accord utilisateur, traversée par `workflow/knowledge-rule-copy-campaign`, lot 3) : `.ai/index.md` (et miroir) cite `knowledge copies` et `check-links --copies` à la ligne Knowledge hub ; aucun code de synchronisation modifié, `check-dogfood-drift` aligné.
+- 2026-11-30 (reliquat noté par `core/feature-reference-lifecycle-accuracy`, accord utilisateur) : `audit-features.sh` (et son miroir) compte une fiche `planned` comme ouverte dans la couverture d'un scope, comme `draft` et `active` ; `done`, `deprecated` et `archived` restent exclus. Test `tests/unit/test-audit-features-open-status.sh` (rouge avant, vert après), qui vérifie aussi l'identité du miroir hors balises `{% raw %}`. Défaut distinct relevé puis corrigé à la demande de l'utilisateur : sous bash 3.2 avec `set -u`, le script échouait (« unbound variable ») quand aucun fichier n'était orphelin, car il parcourait la liste vide pour regrouper les orphelins ; le regroupement vient désormais après la sortie « Aucun orphelin détecté », et le test couvre ce cas (rouge avant, vert après).
