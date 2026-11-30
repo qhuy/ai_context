@@ -158,6 +158,7 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
 
 - Étape 7 d'aic-dev, niveau `risky` (raisons : workflows de CI `starters-matrix.yml` et `app-ci.yml`, code d'authentification du socle, et autres) ; revue adverse croisée Codex, deux rondes ; complétude Codex à chaque ronde.
 - Preuve : `.docs/features/core/starter-dotnet-api/review/2026-11-30-d8078435.md` (revue de la ronde 2, chemins de ses liens rendus relatifs, verdict inchangé).
+- PR : https://github.com/qhuy/ai_context/pull/54 (vers `claude/exciting-mayer-rfk4er`, commit `c5481f74`).
 - À vérifier avant merge :
   - [ ] C4 (mineur, Codex ronde 2) : dans la CI générée, la comparaison de la mémoire au repos à l'image de la version de base est inactive, car `PERF_BASELINE_IMAGE` est défini après l'étape qui lance `make build` ; construire l'image de base avant `make build` et éprouver cet ordre.
   - [ ] C6 (mineur, Codex ronde 2) : la preuve de ASVS V7.4.3 (`MiddlewareTests.RecoveryAnswersWithoutDetail`) ne vérifie pas qu'une exception inattendue est journalisée ; ajouter cette assertion.
