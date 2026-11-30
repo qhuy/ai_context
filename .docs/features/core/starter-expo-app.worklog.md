@@ -281,3 +281,13 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
 - Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: go`, aucun constat.
 - Complétude : `COMPLETUDE: 2 manques (0 majeurs, 2 mineurs)`. T1 (mineur) l'interdiction des composants natifs à côté de `react-native-reusables` est vérifiée par un `grep` d'une ligne, qui laisse passer un import multiligne ou aliasé ; T2 (mineur) la preuve Web V3.1.1 (`e2e/web.spec.ts`) n'inspecte pas le fragment des adresses. MOD-1 exécuté par Codex : 310 tests verts ; retrait de l'exemple : `make check` vert.
 - Défauts distincts ouverts : 2, tous mineurs. Règle d'arrêt du mainteneur satisfaite à cette ronde : livraison.
+
+## 2026-11-30 — Livraison après la ronde 13
+
+- Preuve exportée par `aic-dev-export-evidence.sh` : `.docs/features/core/starter-expo-app/review/2026-11-30-07189951.md` (reviewer `codex`, verdict `go`, delta `sha256:07189951…`) ; seule transformation : un chemin du poste rendu relatif.
+- aic-ship, étapes 1 à 7 : `GO` (fraîcheur indexée stricte verte avec quatre `CO-OWNER-UNTRACED`, preuve `ok` avant et après la non-régression, `BASELINE: ok`, fiche, mesh, couverture, dérive, hygiène du texte). Commit `bfd34e64`, périmètre réel = périmètre prévu (31 fichiers), poussé sans force.
+- PR : https://github.com/qhuy/ai_context/pull/42 (base `claude/exciting-mayer-rfk4er`). Sa mise à jour (titre sans « [non abouti] », description, sortie du brouillon) a été refusée par le contrôle de permissions de l'agent : titre et description préparés hors du dépôt, à appliquer par un humain.
+- À vérifier avant fusion :
+  - [ ] T1 (mineur, Codex ronde 13) : interdiction des composants natifs vérifiée par un `grep` d'une ligne ; la porter dans `scripts/check-architecture.mjs`.
+  - [ ] T2 (mineur, Codex ronde 13) : la preuve Web V3.1.1 n'inspecte pas le fragment des adresses.
+  - [ ] Vrai `BroadcastChannel` entre deux pages, parcours sur appareil et simulateur, publication EAS : non vérifiés.
