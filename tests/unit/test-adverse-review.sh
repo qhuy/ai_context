@@ -90,6 +90,8 @@ mkdir -p "$tmp/bin"
 cat > "$tmp/bin/claude" <<'FAUX'
 #!/bin/bash
 [ -z "${FAUX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_ARGS"
+# Modèle inaccessible au compte : refus seulement quand ce modèle est demandé.
+[ -n "${FAUX_REFUSE_MODEL:-}" ] && [[ " $* " == *" --model $FAUX_REFUSE_MODEL "* ]] && exit 1
 # Contenu unique par appel : une réécriture à l'identique ne prouverait rien.
 [ -n "${FAUX_ECRIT:-}" ] && printf 'reecrit par le reviewer %s\n' "$$" > "$FAUX_ECRIT"
 [ -n "${FAUX_TF_BREAK:-}" ] && : > "$FAUX_TF_BREAK"
@@ -566,6 +568,109 @@ check "--previous sans revue après l'en-tête : erreur d'usage" "2" "$rc"
 head -c 28001 /dev/zero | tr '\0' 'x' > "$tmp/gros.md"
 rc=0; bash "$SCRIPT" --adverse=claude --previous="$tmp/gros.md" >/dev/null 2>&1 || rc=$?
 check "--previous trop gros : erreur d'usage, pas de troncature" "2" "$rc"
+
+# Sans --model, chaque fournisseur reçoit le premier candidat de son agent pour
+# le niveau calculé (ici risky, plancher du dépôt jetable). La preuve porte la
+# source du modèle et la durée des tentatives.
+cat > "$tmp/bin/codex" <<'FAUX_CODEX_NIVEAU'
+#!/bin/bash
+[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf 'Revue de repli.\nVERDICT: go\n' > "$out"
+exit 0
+FAUX_CODEX_NIVEAU
+chmod +x "$tmp/bin/codex"
+printf 'review:\n  min_level: risky\ndebate:\n  review_risky:\n    - claude|claude-niveau|medium\n    - codex|codex-niveau|low\n' \
+  > .ai/project/config.yml
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+rc=0
+out="$(FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/niveau.md" 2>/dev/null)" || rc=$?
+check "modèle du niveau : code retour 0" "0" "$rc"
+check "modèle du niveau : reviewer qualifié" "1" \
+  "$(grep -cF -- '--model claude-niveau --effort medium' "$tmp/claude.args" 2>/dev/null || true)"
+check "modèle du niveau : en-tête modèle" "model: claude-niveau" \
+  "$(grep -m1 '^model:' "$tmp/niveau.md" 2>/dev/null || true)"
+check "modèle du niveau : source tracée" "model_source: level" \
+  "$(grep -m1 '^model_source:' "$tmp/niveau.md" 2>/dev/null || true)"
+check "modèle du niveau : durée entière" "1" \
+  "$(grep -cE '^duration_s: [0-9]+$' "$tmp/niveau.md" 2>/dev/null || true)"
+
+# Repli vers l'auteur : il reçoit son propre candidat du niveau, jamais celui de l'adverse.
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+out="$(FAUX_RC=1 FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/niveau-repli.md" 2>/dev/null)" || true
+check "modèle du niveau, repli : reviewer auteur" "codex" "$(echo "$out" | sed -n 's/.*reviewer=\([^ ]*\).*/\1/p')"
+check "modèle du niveau, repli : candidat auteur" "1" \
+  "$(grep -cF -- '-m codex-niveau -c model_reasoning_effort=low' "$tmp/codex.args" 2>/dev/null || true)"
+check "modèle du niveau, repli : modèle adverse non croisé" "0" \
+  "$(grep -cF -- 'claude-niveau' "$tmp/codex.args" 2>/dev/null || true)"
+
+# --model explicite : prioritaire, aucune source de niveau.
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex --model=claude-explicite --effort=high \
+  --author-model=codex-author --author-effort=xhigh --out="$tmp/niveau-explicite.md" >/dev/null 2>&1 || true
+check "modèle explicite : prioritaire" "1" \
+  "$(grep -cF -- '--model claude-explicite' "$tmp/claude.args" 2>/dev/null || true)"
+check "modèle explicite : pas de source niveau" "0" \
+  "$(grep -c '^model_source:' "$tmp/niveau-explicite.md" 2>/dev/null || true)"
+
+# Reviewer = auteur avec --author-model explicite : le modèle auteur prime sur le niveau.
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=self --author=claude \
+  --author-model=claude-auteur --author-effort=low --out="$tmp/niveau-self.md" >/dev/null 2>&1 || true
+check "self + modèle auteur : prioritaire sur le niveau" "1" \
+  "$(grep -cF -- '--model claude-auteur --effort low' "$tmp/claude.args" 2>/dev/null || true)"
+check "self + modèle auteur : pas de source niveau" "0" \
+  "$(grep -c '^model_source:' "$tmp/niveau-self.md" 2>/dev/null || true)"
+mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
+: > "$tmp/codex.args"
+FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" --adverse=claude --author=codex \
+  --author-model=codex-auteur --author-effort=high >/dev/null 2>&1 || true
+mv "$tmp/bin/claude.absent" "$tmp/bin/claude"
+check "adverse absent + modèle auteur : prioritaire sur le niveau" "1" \
+  "$(grep -cF -- '-m codex-auteur -c model_reasoning_effort=high' "$tmp/codex.args" 2>/dev/null || true)"
+
+# Candidat du niveau refusé : même fournisseur relancé avec le défaut de sa CLI,
+# la revue reste croisée et la preuve trace le refus.
+: > "$tmp/claude.args"; : > "$tmp/codex.args"
+out="$(FAUX_REFUSE_MODEL=claude-niveau FAUX_ARGS="$tmp/claude.args" FAUX_CODEX_ARGS="$tmp/codex.args" \
+  bash "$SCRIPT" --adverse=claude --author=codex --out="$tmp/niveau-refus.md" 2>/dev/null)" || true
+check "candidat refusé : revue toujours croisée" "yes" "$(crossed_of "$out")"
+check "candidat refusé : défaut de la CLI" "model: cli-default" \
+  "$(grep -m1 '^model:' "$tmp/niveau-refus.md" 2>/dev/null || true)"
+check "candidat refusé : effort du niveau retiré" "effort: none" \
+  "$(grep -m1 '^effort:' "$tmp/niveau-refus.md" 2>/dev/null || true)"
+check "candidat refusé : refus tracé" "1" \
+  "$(grep -c '^model_note: modèle du niveau refusé (claude claude-niveau)' "$tmp/niveau-refus.md" 2>/dev/null || true)"
+check "candidat refusé : aucun appel auteur" "0" "$(grep -c . "$tmp/codex.args" 2>/dev/null || true)"
+
+# --effort explicite sans --model : conservé, seul le modèle vient du niveau.
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex --effort=high >/dev/null 2>&1 || true
+check "--effort seul : conservé avec le modèle du niveau" "1" \
+  "$(grep -cF -- '--model claude-niveau --effort high' "$tmp/claude.args" 2>/dev/null || true)"
+
+# Aucun candidat pour l'agent, ou opt-out : défaut de la CLI, comme avant.
+printf 'review:\n  min_level: risky\ndebate:\n  review_risky:\n    - codex|codex-niveau|low\n' > .ai/project/config.yml
+: > "$tmp/claude.args"
+FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex \
+  --out="$tmp/niveau-sans-candidat.md" >/dev/null 2>&1 || true
+check "sans candidat : aucun --model transmis" "0" \
+  "$(grep -c -- '--model' "$tmp/claude.args" 2>/dev/null || true)"
+check "sans candidat : défaut de la CLI" "model: cli-default" \
+  "$(grep -m1 '^model:' "$tmp/niveau-sans-candidat.md" 2>/dev/null || true)"
+printf 'review:\n  min_level: risky\ndebate:\n  review_risky:\n    - claude|claude-niveau|medium\n' > .ai/project/config.yml
+: > "$tmp/claude.args"
+AI_CONTEXT_ADVERSE_LEVEL_MODELS=0 FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --adverse=claude --author=codex \
+  >/dev/null 2>&1 || true
+check "opt-out du modèle par niveau : défaut de la CLI" "0" \
+  "$(grep -c -- '--model' "$tmp/claude.args" 2>/dev/null || true)"
+git checkout -q -- .ai/project/config.yml
+rm -f "$tmp/bin/codex"
 
 cd - >/dev/null
 
