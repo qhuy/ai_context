@@ -35,7 +35,7 @@ bash .ai/scripts/check-feature-docs.sh   # complétude fiches repo-wide : warnin
 bash .ai/scripts/check-feature-coverage.sh   # orphelins informatifs (bloquants en adoption_mode=strict)
 bash .ai/scripts/check-feature-freshness.sh --worktree --warn   # fraîcheur fin de tour (informatif ; bloquant via hook Stop côté Claude)
 bash .ai/scripts/check-touches-breadth.sh   # advisory : sur-couverture touches: (candidats touches_shared)
-bash .ai/scripts/aic.sh knowledge check-links --gate --copies --reviews   # informatif ; liens bloquants si knowledge.links_strict: true, copies restantes si knowledge.copies_strict: true, règles non relues bloquantes sauf knowledge.reviews_strict: false (.ai/workflows/business-knowledge.md)
+bash .ai/scripts/aic.sh knowledge check-links --gate --copies --reviews --changed   # informatif ; liens bloquants si knowledge.links_strict: true, copies restantes si knowledge.copies_strict: true, règles non relues ou prévues bloquantes sauf knowledge.reviews_strict: false, contradictions d'une référence hors du changement signalées sans bloquer (.ai/workflows/business-knowledge.md)
 # Dépôt source du gabarit seulement (scripts absents ailleurs) : dérive gabarit/rendu, hygiène du texte.
 if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi
 if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi

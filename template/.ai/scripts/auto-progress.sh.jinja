@@ -75,7 +75,7 @@ while IFS= read -r key; do
   # est refusée. Limite résiduelle : pas de verrou inter-processus.
   feature_sig="$(cksum < "$repo_root/$feature_path" 2>/dev/null)"
 
-  # Worklog scellé (status hors draft/active) : ne jamais patcher le frontmatter
+  # Worklog scellé (status hors draft/planned/active) : ne jamais patcher le frontmatter
   # ni appender le worklog (cf. .ai/workflows/feature-done.md § NON-NEGOTIABLE).
   # Statut lu en priorité dans la fiche (source de vérité, cf.
   # core/feature-index-cache) ; repli sur l'index seulement si la clé est ABSENTE
@@ -87,7 +87,7 @@ while IFS= read -r key; do
     1) status="$current_status" ;;                                                    # absente : repli index
     *) status="<indeterminable:$st>" ;;                                               # illisible / dupliquée : scellée
   esac
-  if [[ "$status" != "draft" && "$status" != "active" ]]; then
+  if [[ "$status" != "draft" && "$status" != "planned" && "$status" != "active" ]]; then
     log_debug "auto-progress skip $key : worklog scellé (status=${status:-vide})"
     continue
   fi

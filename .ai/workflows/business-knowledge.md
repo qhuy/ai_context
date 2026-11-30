@@ -380,6 +380,80 @@ par rapatriement.
    fiche qui vise encore l'ancienne (dès que le dépôt d'origine est indiqué
    sur le poste, « Plusieurs dépôts »).
 
+## Cycle de vie et exactitude d'une référence
+
+Une référence de règle métier (`type: reference` ou `contract`) porte deux
+états distincts dans son frontmatter :
+
+- son **cycle de vie**, `status` : `draft` (en rédaction), `planned`
+  (validée par son propriétaire, pas encore codée), `active` (vérifiée
+  contre le code et publiée), puis `deprecated` ou `archived` ;
+- son **exactitude**, `accuracy` : `conflict` (une incohérence ouverte
+  attend une décision), `to_validate` (le métier doit la valider),
+  `to_propagate` (décidée, les livrables doivent la suivre), `aligned` (le
+  propriétaire affirme que les livrables la suivent).
+
+L'agent ne pose jamais `aligned` et ne sort jamais seul de `conflict` : ces
+passages sont des décisions du propriétaire, consignées dans
+`## Historique / décisions`. Les contrôles ne jugent pas l'alignement du
+code ; ils relèvent seulement les contradictions certaines.
+
+### Règle nouvelle, validée avant son code
+
+1. **Cadrage** : la référence est rédigée en `draft`, `accuracy:
+   to_validate` ; le livrable la vise par `knowledge_proposes`.
+2. **Validation** du texte par le propriétaire : un fichier
+   `<id>/review/<date>-validation.md` (en-tête `kind: validation`,
+   `validator:`, `decision:`, `reference_sha256:` donné par
+   `aic.sh knowledge fingerprint <fiche>`) et une ligne d'historique :
+
+   ```markdown
+   - 2026-11-30 : règle validée, à implémenter, par metier-crm — `<id>/review/2026-11-30-validation.md`.
+   ```
+
+   La référence passe `planned`, `accuracy: to_propagate`. Un validateur
+   désigné par un nom de modèle est refusé : l'agent ne valide jamais seul.
+3. **Développement** : le livrable passe de `knowledge_proposes` à
+   `knowledge_applies`, accepté vers une règle `planned`.
+4. **Vérification contre le code**, après l'implémentation : étapes 4 et 5
+   d'« Extraire une règle du code », par l'un des deux parcours, **signée**
+   (relecture signée du propriétaire qui cite le rapport de vérification)
+   ou **non relue** (relecture croisée valide, bandeau, section des
+   incohérences, `accuracy: to_validate`). La référence passe `active`. La
+   validation du texte ne remplace pas cette relecture.
+5. **Clôture** : le livrable passe `done` ; le propriétaire décide
+   `aligned` quand les livrables et les copies suivent la règle.
+
+Reprise d'une règle existante : `active`/`to_validate` ; une copie
+divergente ouvre une incohérence et la règle passe `conflict` ; la décision
+signée du propriétaire la fait passer `to_propagate` ; la campagne
+(« Campagne de reprise d'une famille ») la mène à `aligned`.
+
+### Contrôles
+
+`aic.sh knowledge check-links --reviews`, lancé par la gate :
+
+| Problème | Quand | Bloquant |
+|---|---|---|
+| `validation_invalid` | règle `planned` sans trace valide : absente, en-tête incomplet, texte modifié depuis la validation, validateur modèle | oui ; avec `--changed`, seulement si la référence est dans le changement |
+| `applies_unverified` | livrable en phase `review` ou `done`, ou au statut `done`, qui applique une règle encore `planned` | toujours |
+| `accuracy_mismatch` | incohérence ouverte avec `aligned` ou `to_propagate` ; `aligned` avec une proposition ouverte ou un statut `planned` ; `aligned` ou `to_propagate` sans relecture signée ni décision consignée ; bandeau « non relue » avec `to_propagate` ou `aligned`, ou absent avec `to_validate` sur une règle `active` | oui ; avec `--changed`, seulement si la référence est dans le changement |
+
+Le changement en cours réunit les fichiers indexés, modifiés et non suivis ;
+une référence y entre par sa fiche ou par un fichier de son dossier
+`<id>/`. Hors du changement, le problème est signalé sans bloquer. La gate
+passe `--changed` ; `knowledge.reviews_strict: false` rend toute la famille
+informative. Une référence `planned` n'est pas contrôlée comme une
+publication non relue. Une exactitude absente reste informative pendant la
+fenêtre de migration (`aic.sh migrate reference-accuracy`).
+`aic.sh knowledge impacts feature://<scope>/<id>` affiche le statut et
+l'exactitude de la référence et marque les livrables dont la clôture est
+bloquée.
+
+Un dépôt voisin dont le gabarit n'est pas à jour ne connaît pas `planned` et
+ne bloque pas une clôture sur une règle prévue : risque accepté ; mettre son
+gabarit à jour (`copier update`) avant d'y valider une règle partagée.
+
 ## Cycle d'une proposition
 
 1. Cadrage : la fiche qui veut changer une règle porte `knowledge_proposes` vers
