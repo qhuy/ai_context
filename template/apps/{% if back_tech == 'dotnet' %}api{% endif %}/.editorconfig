@@ -1,0 +1,37 @@
+# Style and analyzer settings of the back (rule tech-dotnet.md, MNT-1): the
+# build checks them (EnforceCodeStyleInBuild) and every warning is an error.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,slnx,config,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:silent
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_sort_system_directives_first = true
+# Unnecessary usings are errors (needs GenerateDocumentationFile, set in Directory.Build.props).
+dotnet_diagnostic.IDE0005.severity = warning
+# Reserved words of Visual Basic (Error, Shared): the back is C# only, and the
+# folder Applications/Shared is named by the rule tech-dotnet.md.
+dotnet_diagnostic.CA1716.severity = none
+
+[tests/**.cs]
+# xUnit test names are sentences; test classes are public for the runner.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1515.severity = none
+# Test cancellation: every test is bounded by its own timeouts (HttpClient,
+# database, processes); passing the token of the test everywhere adds noise only.
+dotnet_diagnostic.xUnit1051.severity = none
+# Constant arrays as test data are clearer inline than as fields.
+dotnet_diagnostic.CA1861.severity = none

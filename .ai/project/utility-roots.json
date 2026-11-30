@@ -12,6 +12,10 @@
     {
       "environment": "starter-go",
       "root": "template/apps/{% if back_tech == 'go' %}api{% endif %}/internal/platform"
+    },
+    {
+      "environment": "starter-dotnet",
+      "root": "template/apps/{% if back_tech == 'dotnet' %}api{% endif %}/src/Api/Platform"
     }
   ]
 }

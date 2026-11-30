@@ -179,3 +179,7 @@
 ## 2026-11-29 — Trace du lot 06, corrections (core/starter-expo-app)
 
 - `docs/security-baseline.md` : preuves du front précisées (MASVS-NETWORK-1, MASVS-PRIVACY-1, Web V1.14.6, Web V8.2.3) ; aucune ligne ASVS du back modifiée.
+
+## 2026-11-30 — Trace du lot 07 (core/starter-dotnet-api)
+
+- `docs/security-baseline.md` gagne les tables du back .NET (`dotnet_rows`, `dotnet_other_rows`), choisies selon `back_tech` ; les lignes et le rendu du back Go ne changent pas.

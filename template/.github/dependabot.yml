@@ -11,8 +11,9 @@ updates:
     directory: /infra
     schedule:
       interval: weekly
-  # Back and front apps (core/starter-go-api for Go): every app folder that holds
-  # a go.mod or a Dockerfile is watched.
+  # Back and front apps (core/starter-go-api for Go, core/starter-dotnet-api for
+  # .NET): every app folder that holds a go.mod, a Dockerfile or a NuGet
+  # manifest is watched.
   - package-ecosystem: gomod
     directories: ["/apps/*"]
     schedule:
@@ -24,6 +25,17 @@ updates:
     directories: ["/apps/*"]
     schedule:
       interval: weekly
+  # .NET back (core/starter-dotnet-api): Directory.Packages.props (central
+  # versions) and the packages.lock.json files of apps/api.
+  - package-ecosystem: nuget
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      aspnetcore:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.IdentityModel.*", "Npgsql*", "Dapper"]
+      dotnet-tests:
+        patterns: ["xunit*", "coverlet*", "TngTech.ArchUnitNET*", "Microsoft.CodeAnalysis*"]
   # Expo front and generated TypeScript client (core/starter-expo-app). An Expo SDK
   # upgrade (expo, React Native, React) is a change of its own, prepared with
   # `npx expo install --fix` and `npx expo-doctor` (rule tech-expo.md): Dependabot

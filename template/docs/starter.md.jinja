@@ -13,6 +13,10 @@ Prérequis : GNU make 3.81 ou plus récent, Docker avec Compose v2.
 Le back Go n'exige rien de plus : sans Go installé, ses cibles tournent dans une image
 d'outils (Go, compilateur C, client Docker) ; avec Go (version de `apps/api/go.mod`) et
 un compilateur C, elles tournent sur le poste. Voir `apps/api/README.md`.
+{% elif back_tech == 'dotnet' -%}
+Le back .NET n'exige rien de plus : sans SDK .NET installé, ses cibles tournent dans une
+image d'outils (SDK .NET, make, client Docker, Go pour la suite de conformité) ; avec le
+SDK de `apps/api/global.json`, elles tournent sur le poste. Voir `apps/api/README.md`.
 {% endif %}
 ```bash
 make dev     # services locaux (PostgreSQL, fournisseur d'identité), puis chaque application
@@ -212,6 +216,11 @@ Ce code de départ est le socle commun du chantier « socles techniques ».
 Le back Go est livré (`apps/api/README.md`) : `make check` en lance les contrôles,
 les tests sur PostgreSQL, l'image de production et la suite de conformité. La
 correspondance avec l'OWASP ASVS est dans `docs/security-baseline.md`.
+{% elif back_tech == 'dotnet' -%}
+Le back .NET est livré (`apps/api/README.md`) : `make check` en lance le formatage,
+l'analyse, les contrôles d'architecture, les tests sur PostgreSQL, l'image de production,
+l'audit des dépendances et la suite de conformité. La correspondance avec l'OWASP ASVS
+est dans `docs/security-baseline.md`.
 {% endif -%}
 {% if front_tech == 'expo' -%}
 Le front Expo est livré (`apps/mobile/README.md`) : `make check` en lance le typage,
@@ -237,6 +246,10 @@ Prerequisites: GNU make 3.81 or later, Docker with Compose v2.
 The Go back needs nothing more: without Go installed, its targets run in a toolchain
 image (Go, C compiler, Docker client); with Go (version of `apps/api/go.mod`) and a C
 compiler, they run on the workstation. See `apps/api/README.md`.
+{% elif back_tech == 'dotnet' -%}
+The .NET back needs nothing more: without the .NET SDK installed, its targets run in a
+toolchain image (.NET SDK, make, Docker client, Go for the conformance suite); with the
+SDK of `apps/api/global.json`, they run on the workstation. See `apps/api/README.md`.
 {% endif %}
 ```bash
 make dev     # local services (PostgreSQL, identity provider), then every app
@@ -430,6 +443,10 @@ This starter code is the common base of the "technical starters" programme.
 The Go back is delivered (`apps/api/README.md`): `make check` runs its checks, its
 tests on PostgreSQL, its production image and the conformance suite. The mapping to
 OWASP ASVS is in `docs/security-baseline.md`.
+{% elif back_tech == 'dotnet' -%}
+The .NET back is delivered (`apps/api/README.md`): `make check` runs its formatting,
+static analysis, architecture checks, tests on PostgreSQL, production image, dependency
+audit and the conformance suite. The mapping to OWASP ASVS is in `docs/security-baseline.md`.
 {% endif -%}
 {% if front_tech == 'expo' -%}
 The Expo front is delivered (`apps/mobile/README.md`): `make check` runs its type

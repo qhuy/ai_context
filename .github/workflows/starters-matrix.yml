@@ -18,6 +18,7 @@ on:
       - 'template/**'
       - 'tests/unit/test-starter-engine.sh'
       - 'tests/unit/test-starter-go-api.sh'
+      - 'tests/unit/test-starter-dotnet-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - '.github/workflows/starters-matrix.yml'
   pull_request:
@@ -26,6 +27,7 @@ on:
       - 'template/**'
       - 'tests/unit/test-starter-engine.sh'
       - 'tests/unit/test-starter-go-api.sh'
+      - 'tests/unit/test-starter-dotnet-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - '.github/workflows/starters-matrix.yml'
   schedule:
@@ -167,6 +169,52 @@ jobs:
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
         run: bash tests/unit/test-starter-go-api.sh
+
+  # Socle .NET (core/starter-dotnet-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check (avec et sans SDK .NET sur le poste),
+  # make dev avec une connexion Keycloak réelle, la suite contre le back de
+  # make dev, l'ajout d'un module selon le README, le retrait de l'exemple et les
+  # témoins.
+  dotnet-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "template/apps/{% if back_tech == 'dotnet' %}api{% endif %}/global.json"
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Le back .NET de la version de base est publié ici, sur ce
+      # runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back .NET dans la base : plafond seul.
+      - name: back .NET de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'dotnet' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/global.json" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/$dir" && dotnet publish src/Api -c Release -o "$RUNNER_TEMP/api-base")
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base/Api" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back .NET dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle .NET, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-dotnet-api.sh
 
   # Socle Expo (core/starter-expo-app) : le volet réel de son test, avec ses
   # prérequis obligatoires : make check d'une paire Go × Expo, témoins, make dev,

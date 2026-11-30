@@ -1,0 +1,25 @@
+<Project>
+  <!-- Build settings shared by the back and its tests (core/starter-dotnet-api,
+       rule tech-dotnet.md): strict typing, analyzers and style checked at build,
+       every warning an error (MNT-1), locked package versions (MNT-2, D13). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Known vulnerabilities are reported by `make audit` (dotnet list package with the
+         vulnerable option), not by every build: a new advisory never blocks lint and
+         tests, the audit step of make check and of the CI fails on it. -->
+    <NuGetAudit>false</NuGetAudit>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

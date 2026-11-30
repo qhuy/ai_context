@@ -9,15 +9,24 @@ keywords:
   - make check sur un rendu neuf pour le back .NET
   - suite de conformité passée par le back .NET
   - back sans mot de passe stocké
-status: draft
+status: active
 type: feature
 description: "Socle back .NET livré dans apps/api : authentification par jetons, domaines users et notes, migrations, tests et image de production, conforme à la suite de conformité."
 depends_on:
   - core/starter-api-contract
+  - core/starter-dotnet-platform
 touches:
   - template/.ai/rules/tech-dotnet.md.jinja
+  - "template/apps/{%*back_tech*==*?dotnet?*%}api{%*endif*%}/**"
+  - tests/unit/test-starter-dotnet-api.sh
 touches_shared:
   - tests/smoke-test.sh
+  - template/docs/security-baseline.md.jinja
+  - template/docs/starter.md.jinja
+  - template/.github/workflows/app-ci.yml
+  - template/.github/dependabot.yml
+  - .github/workflows/starters-matrix.yml
+  - .ai/project/utility-roots.json
 external_refs:
   frame: .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
 doc:
@@ -30,11 +39,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: spec
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "socle .NET livré dans template/apps/{% if back_tech == 'dotnet' %}api{% endif %} ; make check vert sur un rendu neuf (suite de conformité comprise) ; preuves dans tests/unit/test-starter-dotnet-api.sh ; rondes Codex consignées au worklog, puis PR"
   blockers: []
-  resume_hint: "Lot 5 du cahier (§ 6, § 7, § 8). Lire le preset tech-dotnet.md et stack-auth.md, écrire chaque exigence test d'abord, puis faire passer la suite de conformité du lot 2 contre le back .NET. Dépend de : core/starter-api-contract (lot 2)."
-  updated: 2026-11-26
+  resume_hint: "Lot 07 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
+  updated: 2026-11-30
 ---
 
 # Socle .NET conforme au contrat d'API
@@ -92,7 +101,26 @@ L'id nomme le livrable : le socle back de la techno, comme son pendant pour les 
 - 2026-11-25 — Décision du cahier (D12) : code et identifiants en anglais ; documentation du projet généré dans la langue de `commit_language`.
 - 2026-11-25 — Décision du cahier (D13) : versions des dépendances figées, fichiers de verrouillage versionnés, configuration de mise à jour automatique des dépendances générée. Écarté : versions flottantes.
 - 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
-- 2026-11-26 — Décision de rédaction : les sources du socle occupent `template/apps/api/**` ; la façon de n'en rendre qu'une techno selon `back_tech` est fixée par le lot 1. Hypothèse, à confirmer à l'implémentation.
+- 2026-11-26 — Décision de rédaction : les sources du socle occupent `template/apps/api/**` ; la façon de n'en rendre qu'une techno selon `back_tech` est fixée par le lot 1. Confirmé le 2026-11-30 : `template/apps/{% if back_tech == 'dotnet' %}api{% endif %}/` (convention du lot 1).
+- 2026-11-30 — **Structure du preset corrigée (principe 1 du cahier, ARC-1)** : la section « Structure des dossiers » de `tech-dotnet.md` décrivait seulement le module ; elle décrit désormais l'API (`src/<Api>/Program.cs`, `Modules/<Module>/`, `Auth/`, `Platform/`, `SharedKernel/`, `Migrations/`, `tests/<Api>.Tests/`) et ajoute au module `Applications/Presentation/`, que l'architecture du preset nommait déjà ; `Applications/Policies/` et `Applications/Exceptions/` deviennent « si le module en a ». `Domains/` dépend aussi du noyau partagé (`Result<T>`, sans dépendance). Le test de structure compare le rendu à cette liste.
+- 2026-11-30 — **Tests xUnit v3 sur Microsoft.Testing.Platform** (dépendance, choix) : `xunit.v3` 4.0.3 refuse VSTest avec le SDK .NET 10 ; `global.json` active Microsoft.Testing.Platform, la couverture passe par `coverlet.MTP` 10.1.1 (seuil calculé par `make test` sur le rapport Cobertura). FluentAssertions écarté (sa version 8 est sous licence commerciale) : le preset dit désormais « xUnit (assertions de xUnit ; FluentAssertions facultatif) ». Écarté : xUnit v2 et VSTest (série en fin de vie).
+- 2026-11-30 — **Table des routes sur l'API minimale** (`Platform/Web/RouteTable.cs`) : chaque route déclare sa règle d'accès (une route sans règle arrête le démarrage), le contrôle de chemin et de méthode a lieu avant toute authentification (`404` et `405` au format Problem avec `Allow`, chemin comparé casse comprise, barre finale refusée), `HEAD` n'est pas servi (`405`, admis par le contrat commun), les paramètres de requête sont déclarés par route ; l'inventaire `ROUTES_FILE` est celui de la table. Écarté : les `404`/`405` d'ASP.NET Core (corps vide, et le `405` passait derrière la politique d'autorisation).
+- 2026-11-30 — **Aucun schéma d'authentification par défaut** (défaut trouvé pendant le lot, QLT-3) : ASP.NET Core ajoute de lui-même le middleware d'authentification en tête de chaîne ; avec un schéma par défaut, il lisait la session de chaque requête, routes publiques comprises, hors de la portée de l'identifiant de requête (événement `auth.token.refreshed` sans `request_id`, cas AUT-7 `security-events-logged` rouge). Seule la règle d'accès des routes protégées authentifie désormais (`AddAuthenticationSchemes("Api")`). Preuves : sortie rouge de la suite consignée au worklog, `GuardTests.APublicRouteNeverReadsTheSession`.
+- 2026-11-30 — **JwtBearer avec cache de clés maison** (`Auth/KeySet.cs`) : `OnMessageReceived` lit le `kid` et télécharge les clés seulement sur `kid` inconnu ou cache de plus d'une heure, dans un budget (trois d'emblée puis un par seconde, téléchargement partagé et détaché de l'appelant) ; la résolution de la clé reste synchrone dans le cache ; une clé connue reste utilisable si le fournisseur est injoignable. Les mêmes paramètres valident les jetons de la session web (`TokenVerifier`). Émetteur et audience comparés exactement (validateurs propres ; Microsoft.IdentityModel ignore sinon la barre finale de l'audience). Liste blanche `ES256`, `RS256` : Microsoft.IdentityModel ne vérifie pas `EdDSA` (preset corrigé). Écarté : `RefreshOnIssuerKeyNotFound` (la requête qui révèle la rotation échoue en `401`, intervalle minimal de cinq minutes).
+- 2026-11-30 — **Mêmes choix de comportement que le socle Go** (référence du lot 05) : session web et connexions en cours en base (empreintes SHA-256, rafraîchissement sous verrou de ligne), durées `SESSION_IDLE_TTL` et `SESSION_TTL` décidées par le back, `max_age` à chaque connexion, session conservée après `DELETE /v1/me` (contrat de la suite de conformité), limitation de débit progressive par instance, en-têtes de sécurité et CORS en un point, journaux JSON sans jeton ni donnée personnelle.
+- 2026-11-30 — **Migrations par un exécuteur du socle** (`Platform/Database/Migrator.cs`, sous-commande `migrate`) : scripts SQL embarqués, appliqués dans l'ordre sous verrou consultatif, une transaction par script, table `schema_migrations`. Écarté : DbUp ou FluentMigrator (dépendance de plus pour une centaine de lignes).
+- 2026-11-30 — **Contrôles d'architecture** (ARC-2, ARC-3, SEC-2, `make lint`) : ArchUnitNET lit les dépendances compilées (un module n'atteint un autre que par son `Applications/Shared`, couches du preset, `Platform` et `Auth` sans module), la réflexion refuse l'état statique mutable, l'analyse sémantique de Roslyn refuse tout texte SQL non constant passé à Dapper ou Npgsql (exception : les scripts embarqués du migrateur), le conteneur d'injection doit résoudre chaque port et chaque handler, et les routes servies sont celles du contrat. Six témoins plantés par `test-starter-dotnet-api.sh`.
+- 2026-11-30 — **Paquets NuGet du socle** (dépendances nouvelles, choix) : Dapper 2.1.100, Npgsql 10.0.4, Microsoft.AspNetCore.Authentication.JwtBearer 10.0.15 (aligné sur le runtime 10.0.15), xunit.v3 4.0.3, coverlet.MTP 10.1.1, TngTech.ArchUnitNET.xUnitV3 0.13.5, Microsoft.CodeAnalysis.CSharp 5.12.0 ; versions centralisées (`Directory.Packages.props`), fichiers de verrouillage vérifiés par `make lint` (`--locked-mode`). `NuGetAudit` désactivé dans la construction : les vulnérabilités sont l'affaire de `make audit` (`dotnet list package --vulnerable`), pour qu'un avis nouveau n'arrête pas `lint` et `test`.
+- 2026-11-30 — **Image d'exécution réduite** (EXP-1, SEC-7, PRF-3) : publication dépendante du framework sur `aspnet:10.0.15-noble-chiseled` (sans interpréteur de commandes), uid 1654, `DOTNET_EnableDiagnostics=0` pour le système de fichiers en lecture seule ; 135,1 Mo en arm64 (plafond 150 Mo). Écarté : la publication autonome découpée (plus petite, mais le découpage d'ASP.NET Core n'est pas garanti).
+- 2026-11-30 — **Deux mesures de mémoire** (PRF-3) : la mémoire du conteneur au repos (`docker stats`, médiane de trois relevés, 29,6 Mo) n'a de référence qu'en arm64, mesurée nativement (en amd64, l'émulation de ce poste compterait l'émulateur) ; la mémoire tenue par le ramasse-miettes (`dotnet_gc_committed_bytes`, 400 requêtes, petite première génération pour que le ramasse-miettes ait tourné) ne dépend pas de l'hôte et a une référence pour les deux architectures (5,4 Mo), donc la CI amd64 détecte une dégradation. Écarté : la borne haute de 84 Mo mesurée sous émulation, qui n'aurait rien détecté.
+- 2026-11-30 — **Le travail d'une session n'est pas lié à la requête** (AUT-6) : rafraîchissement et déconnexion vont à leur terme même si le navigateur s'en va (borne de 25 s, échange avec le fournisseur borné à 10 s, réponse comprise), sinon le nouveau jeton de rafraîchissement est perdu ou la session reste ouverte. Le client HTTP du fournisseur ne suit aucune redirection : un code ou un jeton ne part que vers les adresses de la découverte. Le socle Go lie ce travail à la requête (signalement).
+- 2026-11-30 — **Repli conteneurisé du socle .NET** (principe 5) : sans SDK .NET de `global.json` sur le poste, ou avec `DOTNET_IN_DOCKER=1`, chaque cible tourne dans `Dockerfile.toolchain` (SDK 10.0.404, `make` 4.3, client Docker, Go 1.27.4 pour la suite de conformité, empreintes et versions figées), sur le réseau Compose, comme le socle Go.
+- 2026-11-30 — **CI générée** : étape `setup-dotnet` (v6.1.0, figée par empreinte) quand `apps/api/global.json` existe ; l'étape `perf-baseline` publie aussi le back .NET de la version de base. Dependabot suit `nuget` sur `/apps/*`. La matrice du gabarit gagne le job `dotnet-api` (volet réel de `test-starter-dotnet-api.sh`).
+- 2026-11-30 — **Recherche de réutilisation** (`.ai/rules/utility-reuse.md`) : `features-search.sh` (pagination curseur, erreur problem json, validation entrée json, limitation de débit, transaction sql, cache clés jwks, routeur http) ne propose que `core/starter-go-platform`, environnement Go non réutilisable par .NET ; aucun code C# hors du socle. Choix : créer ; racine canonique `src/Api/Platform` (imposée par le preset corrigé), fiche de capacité `core/starter-dotnet-platform`, environnement `starter-dotnet` dans `.ai/project/utility-roots.json`.
+- 2026-11-30 — **Rotation du jeton de rafraîchissement exigée** (AUT-6, `stack-auth.md`, revue Codex ronde 1) : une réponse du fournisseur sans nouveau jeton de rafraîchissement, avec un jeton vide ou avec le même jeton ferme la session (journal « session ended: refresh token not rotated by the provider », jeton révoqué au mieux) ; aucun événement `auth.token.refreshed`. Seuls `400` et `401` du point de jeton sont un refus (RFC 6749 § 5.2) ; tout autre statut, `429` compris, rend le fournisseur indisponible (`503`) et garde la session.
+- 2026-11-30 — **Droits lus dans le contrat** (ARC-3, AUT-2, MOD-1) : `make lint` compare la règle de chaque route servie à celle de son opération dans `openapi.yaml` (rôle de son exigence `security`, `security: []` pour une route publique, sinon l'exigence par défaut), au lieu d'imposer le seul rôle `user` de l'exemple.
+- 2026-11-30 — **Lectures CQRS en DTO** (`tech-dotnet.md`) : les requêtes de `Notes` (lire, lister) rendent `NoteView`, lu directement par le store, sans reconstruire l'agrégat `Note` ; les commandes gardent l'agrégat. `ArchitectureTests.QueriesReadDtosNotAggregates` l'impose à tout module.
+- 2026-11-30 — **Mémoire au repos comparée sur la même machine** (PRF-3) : en CI, l'image de la version de base est construite sur la machine (`PERF_BASELINE_IMAGE`) et `make build` lance les deux tour à tour, échec au-delà de +20 %, en amd64 comme en arm64 ; la référence arm64 du fichier reste appliquée.
 
 ## Comportement attendu
 
@@ -228,16 +256,18 @@ Sans objet : aucune interface dans ce lot ; les écrans sont livrés par les soc
 ## Risques
 
 - Risques connus : une faille dans l'authentification de référence se propage à tous les projets (§ 12) ; parade : D4, SEC-8 et revue Codex centrée sécurité.
-- Décisions ouvertes : outil exact du contrôle d'imports (ARC-2) et de la couverture, à justifier ici à l'implémentation.
-- Points à revalider : seuils PRF-1 et PRF-3, hypothèses de départ à remplacer par la valeur mesurée.
+- Décisions ouvertes : aucune ; contrôle d'architecture et couverture tranchés (Décisions, 2026-11-30).
+- Points à revalider : la mémoire du conteneur au repos en amd64 (aucune référence, à mesurer nativement) et la prise en charge par Dependabot de l'écosystème `nuget` sur `/apps/*` sans manifeste dans un back Go.
 
 ## Cross-refs
 
-- `core/starter-go-api` (lot 3) : socle de référence du même contrat ; la suite de conformité doit donner le même verdict sur Go et .NET.
+- `core/starter-go-api` (lot 3) : socle de référence du même contrat ; la suite de conformité donne le même verdict sur Go et .NET.
+- `core/starter-dotnet-platform` : briques transverses du socle (capacités).
 - `core/starter-api-contract` : fournit l'OpenAPI, la suite de conformité et le fournisseur d'identité de développement dont ce back dépend.
 - `core/starter-proof-and-docs` : consolide la traçabilité, la matrice des paires et les guides fournisseurs.
 
 ## Historique / décisions
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+- 2026-11-30 — Implémentation du lot 07 du chantier (aic-dev, option de chantier autonome) : socle .NET, lignes .NET de `docs/security-baseline.md`, preuve `tests/unit/test-starter-dotnet-api.sh` ; suite de conformité verte contre le back.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.

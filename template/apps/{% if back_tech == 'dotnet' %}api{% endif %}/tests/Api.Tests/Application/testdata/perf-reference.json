@@ -1,0 +1,10 @@
+{
+  "_comment": "Performance references (core/starter-dotnet-api, cahier § 6.5), measured on 2026-11-30 with Docker 29, .NET SDK 10.0.404, runtime 10.0.15, aspnet 10.0.15-noble-chiseled, on an arm64 workstation. ready_seconds: median of nine starts in a row by make conformance (until /readyz answers 200, polled every 2 ms), highest of three runs on arm64; it only holds on the workstation that measured it (PERF_ENFORCE=1): the CI compares the start with the back of the base version, published on the same runner (PERF_BASELINE_BIN). image_bytes: bytes of the exported file system (docker export). idle_memory_bytes: memory of the container after two idle seconds (docker stats, without the file cache), median of three readings, highest of the runs; amd64 has none, emulation would count the emulator. gc_committed_bytes: gauge dotnet_gc_committed_bytes after 400 requests with a small first generation, highest of the runs; it does not depend on the host, so the amd64 value read under emulation is a real one. The CI (CI=true) fails beyond +20 %, with no other margin, on image_bytes, gc_committed_bytes and, where it has a reference, idle_memory_bytes; on every architecture, the CI also runs the image of the base version built on its runner (PERF_BASELINE_IMAGE) and fails beyond +20 % of its idle memory.",
+  "tolerance": 0.2,
+  "max_image_bytes": 150000000,
+  "max_ready_seconds": 3,
+  "arch": {
+    "arm64": {"image_bytes": 135059456, "idle_memory_bytes": 29590815, "gc_committed_bytes": 5431296, "ready_seconds": 0.3138},
+    "amd64": {"image_bytes": 127608320, "idle_memory_bytes": 0, "gc_committed_bytes": 5365760, "ready_seconds": 0}
+  }
+}

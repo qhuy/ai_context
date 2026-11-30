@@ -10,7 +10,7 @@
 - Accès données par défaut : Dapper avec `CommandDefinition` paramétré ; EF Core toléré si déjà en place.
 - Retour handlers : `Result<T>` (pas d'exceptions pour les erreurs attendues).
 - Authentification : protocole de `.ai/rules/stack-auth.md`, middleware `JwtBearer` d'ASP.NET Core et politiques d'autorisation ; ASP.NET Core Identity si le back gère lui-même les comptes.
-- Tests : xUnit + FluentAssertions (ajuster si NUnit/MSTest déjà en place).
+- Tests : xUnit (assertions de xUnit ; FluentAssertions facultatif, sa version 8 est sous licence commerciale ; ajuster si NUnit/MSTest déjà en place).
 - Le projet DOIT déclarer explicitement tout écart à cette stack dans `{{ back_rules }}` ou la fiche feature.
 
 ## Architecture
@@ -27,20 +27,31 @@ Trois points d'entrée selon le contexte d'exécution :
   `Applications/MessageHandlers → Applications/UseCases → Applications/Ports → Infrastructures`
 
 Règles communes :
-- `Domains/` ne dépend de rien d'autre que lui-même.
+- `Domains/` ne dépend de rien d'autre que lui-même et du noyau partagé (`SharedKernel/` : `Result<T>`, erreurs attendues, sans aucune dépendance).
 - Un `Worker` ou un `MessageHandler` orchestre (scheduling, consumer, dispatch) mais ne contient pas de logique métier — il appelle un use case comme le ferait un contrôleur.
 - Invariants métier = méthodes sur l'agrégat, pas dans le handler. Pas d'agrégat « pur data » sans comportement ; chaque agrégat expose une factory ou un constructeur qui impose ses invariants de création.
 - Value objects pour les concepts auto-validants (Email, Password, Money…).
 
 ## Structure des dossiers
 
+Layout d'une API (celui du code de départ, `apps/api`) :
+
+- `src/<Api>/Program.cs` — point d'entrée unique et racine de composition : configuration, enregistrement de chaque dépendance, démarrage. Aucune logique métier.
+- `src/<Api>/Modules/<Module>/` — un dossier par capacité métier, au layout ci-dessous.
+- `src/<Api>/Auth/` — vérification des jetons, règle d'accès des routes et session web (protocole `stack-auth.md`) ; ne dépend d'aucun module.
+- `src/<Api>/Platform/` — briques transverses uniques : configuration, base de données et transaction, format d'erreur, validation des entrées, pagination, middlewares, journaux, métriques. Ne dépend d'aucun module.
+- `src/<Api>/SharedKernel/` — types partagés sans dépendance : `Result<T>`, erreurs attendues, règles de champ.
+- `src/<Api>/Migrations/` — scripts SQL versionnés, embarqués dans l'assemblage.
+- `tests/<Api>.Tests/` — tests xUnit, rangés comme `src/<Api>`.
+
 Layout d'un module :
 
 - `Domains/` — agrégats, value objects, invariants métier.
 - `Applications/UseCases/` — commandes et requêtes internes.
 - `Applications/Ports/` — interfaces sortantes (DB, HTTP, messaging).
-- `Applications/Policies/` — règles de décision réutilisables.
-- `Applications/Exceptions/` — exceptions applicatives typées.
+- `Applications/Presentation/` — routes HTTP, `XxxRequest`, `XxxResponse`, `XxxHandler`.
+- `Applications/Policies/` — règles de décision réutilisables, si le module en a.
+- `Applications/Exceptions/` — exceptions applicatives typées, si le module en a.
 - `Infrastructures/` — regroupé par capacité métier, pas par couche technique.
 - Optionnels : `Applications/AdminApi/`, `Applications/Partner/`, `Applications/Shared/` (contrats publics transverses), `Applications/Workers/`, `Applications/MessageHandlers/`.
 
@@ -51,7 +62,7 @@ Layout d'un module :
 - Visibilité par défaut : `UseCases/*`, `Ports/*`, `Policies/*`, `Domains/*`, `Infrastructures/*` = `internal`.
 - Présentation : `Request`/`Response` peuvent être `public` si le pipeline l'exige ; `Handler` reste `internal`.
 - Un module n'accède jamais aux tables ni au `DbContext` d'un autre module : il passe par son contrat public.
-- Guards d'architecture (ArchUnitNET ou équivalent) recommandés pour verrouiller ces frontières en CI.
+- Guards d'architecture (ArchUnitNET ou équivalent) recommandés pour verrouiller ces frontières en CI ; un module n'atteint un autre module que par son `Applications/Shared`.
 
 ## Réutilisabilité
 
@@ -88,6 +99,7 @@ Layout d'un module :
 ### Authentification et droits
 
 - Appliquer `.ai/rules/stack-auth.md` sans écart : validation du jeton par le middleware `JwtBearer` (émetteur, audience, durée de vie, signature), politique d'autorisation par défaut qui **exige** un utilisateur authentifié, `[AllowAnonymous]` explicite et justifié sur chaque route publique.
+- Algorithmes de signature sur liste blanche `ES256` et `RS256` : Microsoft.IdentityModel ne vérifie pas `EdDSA`.
 - Auth/tenancy/droits vérifiés côté serveur, pas côté client.
 - Changement d'endpoint, DTO, auth, tenancy, droits = changement de contrat : documenter l'impact et les consommateurs.
 

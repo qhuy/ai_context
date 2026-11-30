@@ -167,3 +167,7 @@
 ## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
 
 - `test-starter-engine.sh` connaît les fichiers du socle Expo et remplace, hors volet réel, le Makefile du front livré et celui de son client par un bouchon ; `starters-matrix.yml` gagne le job `expo-app` ; `app-ci.yml` installe Node 26.13.1 quand `apps/mobile` existe ; `dependabot.yml` suit `npm` ; `packages/api-client` génère un client TypeScript pour `front_tech=expo` ; `docs/starter.md` décrit le socle Expo. Contrat de cibles inchangé.
+
+## 2026-11-30 — Trace du lot 07 (core/starter-dotnet-api)
+
+- Le back .NET n'a plus de `Makefile` provisoire : `test-starter-engine.sh` éprouve sa mécanique sur le bouchon, comme pour le Go, sans modification du test. `app-ci.yml` installe le SDK de `apps/api/global.json` et l'étape `perf-baseline` publie aussi le back .NET de la version de base (message du Go conservé) ; `dependabot.yml` gagne `nuget` ; `docs/starter.md` décrit le socle .NET ; `starters-matrix.yml` gagne le job `dotnet-api`.

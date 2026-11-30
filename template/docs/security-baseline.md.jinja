@@ -1,9 +1,12 @@
-{#- Security baseline of the starter code (SEC-8, core/starter-go-api). Each row:
+{#- Security baseline of the starter code (SEC-8, core/starter-go-api and
+    core/starter-dotnet-api: back_rows and other_rows for Go, dotnet_rows and
+    dotnet_other_rows for .NET). Each row:
     ASVS 4.0.3 id, French text, English text, proofs. A proof is a test of the
     project (`apps/api/<file>::<Test>`), a case of the conformance suite
     (`conformance <ID> <case>`) or a check of the back (`make <target>` in
     apps/api); an empty proof means the project's responsibility.
-    tests/unit/test-starter-go-api.sh checks that every proof exists. -#}
+    tests/unit/test-starter-go-api.sh and tests/unit/test-starter-dotnet-api.sh
+    check that every proof exists. -#}
 {%- set fr = commit_language == 'fr' -%}
 {%- set back_rows = [
   ['V1.4.1', "Contrôle d'accès appliqué côté serveur, en un point de passage unique", "Access control enforced on the server, at a single point", "`apps/api/cmd/api/main_test.go::TestSingleEntryPointWiresTheContract`, `conformance AUT-2 anonymous-inventory`"],
@@ -117,6 +120,118 @@
   [['V13.1.1', 'V14.1.1', 'V14.1.2', 'V14.1.4'], "Encodages et analyseurs communs à tous les composants, construction et déploiement répétables, options de compilation, retour arrière du déploiement : projet (make build construit deux fois à l'identique)", "Encodings and parsers shared by every component, repeatable build and deployment, compiler options, deployment rollback: the project (make build builds twice identically)"],
   [['V14.5.2', 'V14.5.4'], "En-tête Origin jamais seul juge d'un accès, en-têtes posés par un proxy de confiance authentifiés : hébergement (le back exige le jeton CSRF ; CLIENT_IP_HEADER ne vaut que derrière un proxy de confiance)", "Origin header never the sole judge of an access, headers set by a trusted proxy authenticated: hosting (the back requires the CSRF token; CLIENT_IP_HEADER only holds behind a trusted proxy)"],
 ] -%}
+{%- set dotnet_rows = [
+  ['V1.4.1', "Contrôle d'accès appliqué côté serveur, en un point de passage unique", "Access control enforced on the server, at a single point", "`apps/api/tests/Api.Tests/Architecture/ArchitectureTests.cs::SingleEntryPointWiresTheContract`, `conformance AUT-2 anonymous-inventory`"],
+  ['V1.4.4', "Mécanisme de contrôle d'accès unique, éprouvé", "Single, vetted access control mechanism", "`apps/api/tests/Api.Tests/Auth/GuardTests.cs::GuardRefusals`"],
+  ['V1.5.3', "Validation des entrées en une couche de confiance", "Input validation enforced on a trusted service layer", "`apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeChecksTheRequest`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeRefusesInvalidUTF8`"],
+  ['V1.14.6', "Aucune technologie client non sûre", "No unsafe client-side technology", ""],
+  ['V2.1.1', "Mots de passe : aucun stocké par le back (D4), portés par le fournisseur d'identité", "Passwords: none stored by the back (D4), held by the identity provider", ""],
+  ['V2.2.1', "Protection contre la force brute et le bourrage d'identifiants par compte (au plus 100 échecs par heure) : fournisseur d'identité, à activer par le projet (le royaume de développement ne l'active pas) ; le back n'ajoute qu'une limitation de débit par client sur la connexion et le retour (AUT-7)", "Protection against brute force and credential stuffing per account (at most 100 failures per hour): identity provider, to be enabled by the project (the development realm does not enable it); the back only adds a per-client rate limit on sign-in and callback (AUT-7)", ""],
+  ['V2.2.2', "Second facteur et robustesse des mots de passe chez le fournisseur d'identité", "Second factor and password strength at the identity provider", ""],
+  ['V3.1.1', "Aucun jeton de session dans l'URL", "No session token in the URL", "`conformance AUT-6 session-cookie-not-readable`"],
+  ['V3.2.1', "Nouveau jeton de session à chaque connexion", "New session token at each sign-in", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`"],
+  ['V3.2.2', "Jeton de session d'au moins 64 bits d'entropie (256 bits)", "Session token of at least 64 bits of entropy (256 bits)", "`apps/api/tests/Api.Tests/Architecture/ArchitectureTests.cs::RandomValuesComeOnlyFromTheCryptographicGenerator`, `apps/api/tests/Api.Tests/Auth/TokenVerifierTests.cs::RandomTokens`"],
+  ['V3.2.3', "Session du navigateur seulement dans un cookie HttpOnly", "Browser session only in an HttpOnly cookie", "`conformance AUT-6 session-cookie-not-readable`"],
+  ['V3.3.1', "Déconnexion qui invalide la session côté serveur et révoque le jeton de rafraîchissement", "Logout that invalidates the session on the server and revokes the refresh token", "`conformance AUT-6 logout-revokes`, `apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`"],
+  ['V3.3.2', "Réauthentification exigée après 30 min d'inactivité (SESSION_IDLE_TTL) et au-delà d'une durée maximale (SESSION_TTL, 10 h), décidée par le back ; à chaque connexion, max_age (égal à SESSION_IDLE_TTL) demande au fournisseur une authentification récente et un auth_time plus ancien est refusé ; sans auth_time, la fraîcheur repose sur le fournisseur", "Re-authentication required after 30 min idle (SESSION_IDLE_TTL) and beyond a longest lifetime (SESSION_TTL, 10 h), decided by the back; at each sign-in, max_age (equal to SESSION_IDLE_TTL) asks the provider for a recent authentication and an older auth_time is refused; without auth_time, the freshness rests on the provider", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::SessionEndsWhenIdleOrTooOld`, `apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::SignInAsksForARecentAuthentication`"],
+  ['V3.3.4', "Consultation et fermeture par l'utilisateur de toutes ses sessions actives (aucune route du contrat ne les liste)", "Users view and close any or all of their active sessions (no route of the contract lists them)", ""],
+  ['V3.4.1', "Cookie de session Secure", "Secure session cookie", "`conformance AUT-6 session-cookie-not-readable`"],
+  ['V3.4.2', "Cookie de session HttpOnly", "HttpOnly session cookie", "`conformance AUT-6 session-cookie-not-readable`"],
+  ['V3.4.3', "Cookie de session SameSite", "SameSite session cookie", "`conformance AUT-6 session-cookie-not-readable`"],
+  ['V3.4.4', "Préfixe __Host- du cookie de session", "__Host- prefix of the session cookie", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`"],
+  ['V3.5.1', "Révocation par l'utilisateur des autorisations OAuth accordées aux applications liées : console du compte chez le fournisseur d'identité (le back révoque son propre jeton à la déconnexion, V3.3.1)", "Users revoke the OAuth grants of linked applications: account console of the identity provider (the back revokes its own token at sign-out, V3.3.1)", ""],
+  ['V3.5.2', "Session par jeton de session aléatoire ou jeton d'accès du fournisseur, jamais une clé d'API statique", "Session by a random session token or an access token of the provider, never a static API key", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`, `apps/api/tests/Api.Tests/Auth/GuardTests.cs::GuardRefusals`"],
+  ['V3.5.3', "Jetons sans état signés et vérifiés (signature, émetteur, audience, expiration, algorithmes)", "Stateless tokens signed and checked (signature, issuer, audience, expiry, algorithms)", "`conformance AUT-1 token-bad-signature`, `conformance AUT-1 token-wrong-issuer`, `conformance AUT-1 token-wrong-audience`, `conformance AUT-1 token-expired`, `conformance AUT-1 token-alg-none`, `apps/api/tests/Api.Tests/Auth/TokenVerifierTests.cs::VerifierChecksEveryToken`"],
+  ['V3.7.1', "Réauthentification avant une action sensible", "Re-authentication before a sensitive action", ""],
+  ['V4.1.1', "Contrôle d'accès vérifié côté serveur, à chaque requête", "Access control checked on the server, at every request", "`conformance AUT-1 every-operation-checks-token`, `conformance AUT-3 role-required-everywhere`"],
+  ['V4.1.2', "Attributs de droits non modifiables par l'utilisateur (lus dans le jeton signé)", "Rights attributes not changeable by the user (read from the signed token)", "`apps/api/tests/Api.Tests/Auth/TokenVerifierTests.cs::VerifierReadsOnlyStringRoles`"],
+  ['V4.1.3', "Moindre privilège : toute route non publique exige un rôle", "Least privilege: every non-public route requires a role", "`conformance AUT-3 role-required-everywhere`, `apps/api/tests/Api.Tests/Platform/RouteTableTests.cs::RegistrationRefusesMistakes`"],
+  ['V4.1.5', "Échec sûr : refus par défaut", "Fail securely: deny by default", "`conformance AUT-2 anonymous-inventory`"],
+  ['V4.2.1', "Cloisonnement par propriétaire (référence directe d'objet)", "Owner scoping (direct object reference)", "`conformance AUT-3 other-user-notes-refused`, `conformance AUT-3 other-user-isolated`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::AnotherOwnersNoteIsNotFound`"],
+  ['V4.2.2', "Protection CSRF des modifications par cookie", "CSRF protection of changes made with the cookie", "`conformance AUT-6 csrf-required`"],
+  ['V4.3.1', "Second facteur pour les interfaces d'administration", "Second factor for administration interfaces", ""],
+  ['V5.1.1', "Pollution de paramètres refusée : chaque route n'admet que les paramètres de requête qu'elle déclare, chacun une fois (routeur), et la connexion refuse ses paramètres inconnus ou répétés", "Parameter pollution refused: every route only takes the query parameters it declares, each once (router), and sign-in refuses unknown or repeated parameters", "`conformance SEC-1 auth-input-checked`, `apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::CallbackRefusals`, `apps/api/tests/Api.Tests/Platform/RouteTableTests.cs::RouterRefusesUndeclaredQueryParameters`, `apps/api/tests/Api.Tests/Platform/CursorPageTests.cs::ParseRefusesOtherParameters`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`"],
+  ['V5.1.3', "Validation positive des entrées (types, longueurs)", "Positive input validation (types, lengths)", "`conformance SEC-1 invalid-input-refused`, `conformance SEC-1 invalid-change-refused`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::LengthCountsCharactersNotBytes`"],
+  ['V5.1.4', "Données structurées typées, champs inconnus refusés", "Structured data strongly typed, unknown fields refused", "`conformance SEC-1 unknown-field-refused`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeRefusesInvalidUTF8`"],
+  ['V5.3.4', "Requêtes SQL paramétrées (Dapper, CommandDefinition), aucune concaténation", "Parameterised SQL queries (Dapper, CommandDefinition), no concatenation", "`apps/api/tests/Api.Tests/Architecture/ArchitectureTests.cs::NoSqlBuiltByConcatenation`, `make lint`"],
+  ['V6.2.1', "Échecs cryptographiques sûrs (jeton refusé sans détail)", "Cryptographic modules fail securely (token refused without detail)", "`conformance AUT-1 token-hs256-public-key`, `conformance AUT-1 token-rs384`"],
+  ['V6.2.2', "Algorithmes éprouvés (liste blanche ES256, RS256 ; ni none ni HS256)", "Proven algorithms (allow-list ES256, RS256; neither none nor HS256)", "`apps/api/tests/Api.Tests/Auth/TokenVerifierTests.cs::VerifierChecksEveryToken`"],
+  ['V6.3.1', "Valeurs aléatoires par générateur cryptographique (RandomNumberGenerator)", "Random values from a cryptographic generator (RandomNumberGenerator)", "`apps/api/tests/Api.Tests/Architecture/ArchitectureTests.cs::RandomValuesComeOnlyFromTheCryptographicGenerator`"],
+  ['V6.4.1', "Gestion des clés de signature : chez le fournisseur d'identité", "Signing key management: at the identity provider", ""],
+  ['V7.1.1', "Ni jeton ni secret dans les journaux", "Neither token nor secret in the logs", "`conformance AUT-7 log-without-token`, `apps/api/tests/Api.Tests/Auth/GuardTests.cs::GuardRefusals`"],
+  ['V7.1.2', "Aucune donnée personnelle dans les journaux", "No personal data in the logs", "`conformance AUT-7 log-without-personal-data`, `conformance PRV-1 personal-data-flows`"],
+  ['V7.1.3', "Événements de sécurité journalisés (connexion, échec, rotation, révocation, refus)", "Security events logged (sign-in, failure, rotation, revocation, refusal)", "`conformance AUT-7 security-events-logged`"],
+  ['V7.1.4', "Chaque événement porte l'identifiant de requête", "Every event carries the request id", "`conformance OBS-1 request-id`, `apps/api/tests/Api.Tests/Platform/LoggingAndMetricsTests.cs::WritesOneJsonEventPerLineWithTheRequestId`"],
+  ['V7.2.1', "Décisions d'authentification journalisées", "Authentication decisions logged", "`conformance AUT-7 security-events-logged`"],
+  ['V7.3.1', "Journaux JSON encodés (aucune injection de ligne)", "JSON-encoded logs (no line injection)", "`conformance OBS-1 structured-logs`"],
+  ['V7.3.3', "Conservation et protection des journaux", "Log retention and protection", ""],
+  ['V7.4.1', "Erreur générique avec identifiant de requête, sans détail interne", "Generic error with a request id, without internal detail", "`conformance SEC-3 errors-without-detail`, `conformance SEC-3 internal-failure-without-detail`, `apps/api/tests/Api.Tests/Platform/ProblemsTests.cs::MapsEveryKindOfError`"],
+  ['V8.1.1', "Réponses protégées contre la mise en cache (Cache-Control: no-store)", "Answers protected from caching (Cache-Control: no-store)", "`apps/api/tests/Api.Tests/Platform/HttpChainTests.cs::ChainHeadersCorsAndErrors`"],
+  ['V8.3.1', "Données sensibles dans le corps ou les en-têtes, jamais dans l'URL", "Sensitive data in body or headers, never in the URL", "`conformance AUT-6 answers-without-secret`"],
+  ['V8.3.2', "Suppression du compte et de ses notes ; la session web en cours reste ouverte jusqu'à la déconnexion ou son échéance (la requête suivante recrée le compte, contrat de la suite de conformité)", "Deletion of the account and its notes; the current web session stays open until sign-out or its expiry (the next request creates the account again, contract of the conformance suite)", "`conformance AUT-4 account-deleted`, `conformance AUT-6 csrf-required`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::AnotherOwnersNoteIsNotFound`, `apps/api/tests/Api.Tests/Modules/Users/UsersTests.cs::MeIsRegisteredReadAndDeleted`"],
+  ['V8.3.4', "Inventaire des données sensibles et politique de traitement : inventaire des données du socle ci-dessous ; finalités, accès et partage à décider par le projet", "Inventory of sensitive data and policy for their handling: inventory of the data of the starter below; purposes, access and sharing decided by the project", ""],
+  ['V8.3.7', "Chiffrement au repos des données sensibles : le jeton de rafraîchissement du fournisseur est stocké en clair dans web_sessions (base à chiffrer, ou chiffrement de la colonne)", "Encryption at rest of sensitive data: the refresh token of the provider is stored in clear in web_sessions (encrypt the database, or the column)", ""],
+  ['V9.1.1', "TLS pour toute connexion du client (hébergement)", "TLS for every client connection (hosting)", ""],
+  ['V9.2.2', "TLS vers PostgreSQL et le fournisseur d'identité en production (sslmode, https)", "TLS to PostgreSQL and the identity provider in production (sslmode, https)", ""],
+  ['V10.3.2', "Dépendances figées et vérifiées (Directory.Packages.props, packages.lock.json en mode verrouillé)", "Pinned and verified dependencies (Directory.Packages.props, packages.lock.json in locked mode)", "`make lint`"],
+  ['V11.1.4', "Anti-automatisation des fonctions sensibles (limitation de débit par client)", "Anti-automation of sensitive functions (per-client rate limit)", "`conformance AUT-7 rate-limited-callback`"],
+  ['V12.1.1', "Taille des corps bornée (64 Kio)", "Bounded body size (64 KiB)", "`conformance SEC-1 body-size-bounded`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeChecksTheRequest`"],
+  ['V13.1.3', "Aucune donnée sensible dans les adresses de l'API", "No sensitive data in API addresses", "`conformance AUT-6 answers-without-secret`"],
+  ['V13.2.1', "Méthodes HTTP limitées à celles du contrat (405 sinon)", "HTTP methods limited to the contract (405 otherwise)", "`conformance AUT-2 served-routes-declared`, `apps/api/tests/Api.Tests/Platform/RouteTableTests.cs::Routing`"],
+  ['V13.2.2', "Corps JSON des requêtes validés avant acceptation (objet unique, types, longueurs, champs inconnus refusés)", "JSON request bodies validated before they are accepted (single object, types, lengths, unknown fields refused)", "`conformance SEC-1 invalid-input-refused`, `conformance SEC-1 unknown-field-refused`, `apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeChecksTheRequest`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeRefusesInvalidUTF8`"],
+  ['V13.2.3', "API par cookie protégée contre le CSRF", "Cookie-based API protected against CSRF", "`conformance AUT-6 csrf-required`"],
+  ['V13.2.5', "Type de contenu vérifié (415)", "Content type checked (415)", "`apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeChecksTheRequest`"],
+  ['V14.2.1', "Composants à jour, sans vulnérabilité connue (dotnet list package --vulnerable en CI)", "Components up to date, without known vulnerability (dotnet list package --vulnerable in CI)", "`make audit`"],
+  ['V14.3.2', "Aucun mode de débogage ni route de diagnostic exposée", "No debug mode nor diagnostic route exposed", "`conformance AUT-2 undeclared-paths-closed`"],
+  ['V14.4.1', "Type de contenu explicite sur chaque réponse", "Explicit content type on every answer", "`apps/api/tests/Api.Tests/Platform/HttpChainTests.cs::EveryAnswerWithABodyNamesItsType`, `conformance CTR-3 errors-single-format`"],
+  ['V14.4.3', "Content-Security-Policy", "Content-Security-Policy", "`conformance SEC-4 security-headers`"],
+  ['V14.4.4', "X-Content-Type-Options: nosniff", "X-Content-Type-Options: nosniff", "`conformance SEC-4 security-headers`"],
+  ['V14.4.5', "Strict-Transport-Security", "Strict-Transport-Security", "`conformance SEC-4 security-headers`"],
+  ['V14.4.6', "Referrer-Policy", "Referrer-Policy", "`conformance SEC-4 security-headers`"],
+  ['V14.4.7', "Contenu non intégrable dans un cadre (frame-ancestors, X-Frame-Options)", "Content not embeddable in a frame (frame-ancestors, X-Frame-Options)", "`conformance SEC-4 security-headers`"],
+  ['V14.5.3', "CORS sur liste blanche, jamais * avec identifiants", "CORS allow-list, never * with credentials", "`conformance SEC-4 cors-allow-list`, `apps/api/tests/Api.Tests/Platform/ConfigurationTests.cs::RefusesWhatIsNotAnOrigin`"],
+  ['V14.2.2', "Fonctions inutiles retirées : image ASP.NET Core « chiseled » sans interpréteur de commandes ni gestionnaire de paquets", "Unneeded features removed: ASP.NET Core chiseled image without shell nor package manager", "`apps/api/tests/Api.Tests/Application/ImageTests.cs::ImageIsMinimalUnprivilegedAndReadOnly`"],
+  ['V14.1.3', "Image minimale, utilisateur non privilégié, lecture seule", "Minimal image, unprivileged user, read-only", "`apps/api/tests/Api.Tests/Application/ImageTests.cs::ImageIsMinimalUnprivilegedAndReadOnly`"],
+  ['V3.2.4', "Jetons de session tirés d'un générateur cryptographique approuvé (RandomNumberGenerator, jamais System.Random)", "Session tokens drawn from an approved cryptographic generator (RandomNumberGenerator, never System.Random)", "`apps/api/tests/Api.Tests/Architecture/ArchitectureTests.cs::RandomValuesComeOnlyFromTheCryptographicGenerator`"],
+  ['V4.3.2', "Ni listage de répertoire ni métadonnée de fichier servis : le back ne sert aucun fichier, tout chemin non déclaré est fermé", "Neither directory listing nor file metadata served: the back serves no file, every undeclared path is closed", "`conformance AUT-2 undeclared-paths-closed`"],
+  ['V5.1.2', "Affectation de masse impossible : un champ absent du type de la requête (identifiant, propriétaire) est refusé", "No mass assignment: a field missing from the request type (id, owner) is refused", "`conformance SEC-1 unknown-field-refused`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeRefusesInvalidUTF8`"],
+  ['V5.1.5', "Redirection vers une seule destination configurée (WEB_APP_URL) ; /auth/login ne prend aucun paramètre", "Redirect to one configured destination only (WEB_APP_URL); /auth/login takes no parameter", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::CallbackRefusals`, `apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`"],
+  ['V7.2.2', "Refus de contrôle d'accès journalisés (auth.access.denied)", "Access control refusals logged (auth.access.denied)", "`conformance AUT-7 security-events-logged`"],
+  ['V7.4.2', "Erreurs traitées en un seul point (Problems et RecoveryMiddleware), exceptions comprises", "Errors handled at one point (Problems and RecoveryMiddleware), exceptions included", "`apps/api/tests/Api.Tests/Platform/ProblemsTests.cs::MapsEveryKindOfError`, `apps/api/tests/Api.Tests/Platform/MiddlewareTests.cs::RecoveryAnswersWithoutDetail`"],
+  ['V7.4.3', "Gestionnaire de dernier recours : une exception inattendue donne une erreur 500 sans détail, journalisée", "Last resort handler: an unexpected exception gives a 500 error without detail, logged", "`apps/api/tests/Api.Tests/Platform/MiddlewareTests.cs::RecoveryAnswersWithoutDetail`"],
+  ['V8.1.4', "Détection et alerte sur des volumes de requêtes anormaux : le back limite par client (V11.1.4) et compte ses réponses (métriques) ; seuils et alertes à poser par le projet", "Detection of and alerts on abnormal request volumes: the back limits per client (V11.1.4) and counts its answers (metrics); thresholds and alerts set by the project", ""],
+  ['V8.3.8', "Classification et durée de conservation des données : durées du socle dans l'inventaire ci-dessous ; politique de conservation (comptes inactifs, notes, journaux) à décider par le projet", "Classification and retention of the data: retention of the starter in the inventory below; retention policy (inactive accounts, notes, logs) decided by the project", ""],
+  ['V11.1.6', "Aucune situation de concurrence sur les opérations sensibles du socle : renouvellement et déconnexion sous le verrou de la ligne de session", "No race condition on the sensitive operations of the starter: refresh and sign-out under the lock of the session row", "`apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::ConcurrentRequestsRefreshOnce`, `apps/api/tests/Api.Tests/Auth/WebSessionTests.cs::WebSessionLifecycle`"],
+  ['V13.1.4', "Autorisation à la route (rôle) et à la ressource (propriétaire)", "Authorisation at the route (role) and at the resource (owner)", "`conformance AUT-3 role-required-everywhere`, `conformance AUT-3 other-user-notes-refused`"],
+  ['V13.1.5', "Type de contenu inattendu ou absent refusé (415)", "Unexpected or missing content type refused (415)", "`apps/api/tests/Api.Tests/Modules/Notes/NotesTests.cs::InputValidation`, `apps/api/tests/Api.Tests/Platform/JsonInputTests.cs::DecodeChecksTheRequest`"],
+  ['V14.3.3', "Aucune version de composant exposée (ni Server ni X-Powered-By)", "No component version exposed (neither Server nor X-Powered-By)", "`apps/api/tests/Api.Tests/Application/ApplicationTests.cs::StartStopAndRestart`"],
+  ['V14.4.2', "Content-Disposition: attachment sur chaque réponse de l'API", "Content-Disposition: attachment on every answer of the API", "`apps/api/tests/Api.Tests/Platform/HttpChainTests.cs::ChainHeadersCorsAndErrors`"],
+  ['V14.5.1', "Seules les méthodes HTTP du contrat sont acceptées (405 sinon)", "Only the HTTP methods of the contract are accepted (405 otherwise)", "`conformance AUT-2 served-routes-declared`, `apps/api/tests/Api.Tests/Platform/RouteTableTests.cs::Routing`"],
+] -%}
+{%- set dotnet_other_rows = [
+  [['V1.1.1', 'V1.1.2', 'V1.1.3', 'V1.1.4', 'V1.1.5', 'V1.1.6', 'V1.1.7', 'V1.10.1', 'V1.11.1', 'V1.11.2'], "Cycle de développement sécurisé, modélisation des menaces, architecture et flux métier documentés, gestion du code source : organisation du projet (le socle fournit des contrôles centraux, son README et docs/starter.md)", "Secure development lifecycle, threat modelling, documented architecture and business flows, source control: organisation of the project (the starter gives central controls, its README and docs/starter.md)"],
+  [['V1.2.1', 'V1.2.2', 'V1.2.3', 'V1.2.4', 'V1.9.1', 'V1.9.2', 'V1.14.1', 'V1.14.2', 'V1.14.4', 'V1.14.5'], "Comptes de service à moindre privilège, authentification et chiffrement entre composants, cloisonnement réseau, chaîne de déploiement : hébergement du projet", "Least privilege service accounts, authentication and encryption between components, network segregation, deployment pipeline: hosting of the project"],
+  [['V1.4.5', 'V4.3.3'], "Contrôle d'accès par attribut ou par donnée au-delà du rôle, autorisation renforcée des actions de forte valeur : règles métier du projet (le socle donne le rôle par route et le cloisonnement par propriétaire de l'exemple)", "Attribute or data based access control beyond the role, stronger authorisation of high value actions: business rules of the project (the starter gives the role per route and the owner scoping of the example)"],
+  [['V1.5.1', 'V1.5.2', 'V1.5.4', 'V1.8.1', 'V1.8.2', 'V6.1.1', 'V6.1.2', 'V6.1.3'], "Exigences d'entrée et de sortie documentées, classification des données et niveaux de protection, chiffrement des données réglementées : projet (inventaire des données du socle ci-dessous)", "Documented input and output requirements, data classification and protection levels, encryption of regulated data: the project (inventory of the data of the starter below)"],
+  [['V1.6.1', 'V1.6.2', 'V1.6.3', 'V1.6.4', 'V2.10.1', 'V2.10.2', 'V2.10.3', 'V2.10.4', 'V6.4.2'], "Politique de clés, coffre de secrets, secrets de service (base, fournisseur d'identité) : hébergement ; le back lit ses secrets dans l'environnement et les valeurs livrées ne valent que pour le développement", "Key policy, secret vault, service secrets (database, identity provider): hosting; the back reads its secrets from the environment and the values delivered are for development only"],
+  [['V1.7.1', 'V1.7.2', 'V7.3.4'], "Format de journal commun à tout le système, envoi vers un système distant, horloges synchronisées : hébergement (le back écrit ses journaux en JSON sur la sortie standard)", "Log format shared by the whole system, shipping to a remote system, synchronised clocks: hosting (the back writes its logs as JSON on standard output)"],
+  [['V1.12.2', 'V12.1.2', 'V12.1.3', 'V12.2.1', 'V12.3.1', 'V12.3.2', 'V12.3.3', 'V12.3.4', 'V12.3.5', 'V12.3.6', 'V12.4.1', 'V12.4.2', 'V12.5.1', 'V12.5.2'], "Fichiers déposés, stockés ou servis : le socle n'en reçoit, n'en stocke ni n'en sert aucun ; à la charge du projet qui en ajoute", "Uploaded, stored or served files: the starter receives, stores and serves none; the responsibility of a project that adds them"],
+  [['V1.14.3', 'V14.2.4', 'V14.2.5', 'V14.2.6'], "Composants de tiers : inventaire (Directory.Packages.props, packages.lock.json), dépôts de confiance, alertes de mise à jour (Dependabot généré), isolement des bibliothèques : suivi par le projet", "Third party components: inventory (Directory.Packages.props, packages.lock.json), trusted repositories, update alerts (Dependabot generated), isolation of libraries: followed by the project"],
+  [['V2.1.2', 'V2.1.3', 'V2.1.4', 'V2.1.5', 'V2.1.6', 'V2.1.7', 'V2.1.8', 'V2.1.9', 'V2.1.10', 'V2.1.11', 'V2.1.12', 'V2.2.3', 'V2.3.1', 'V2.3.2', 'V2.3.3', 'V2.4.1', 'V2.4.2', 'V2.4.3', 'V2.4.4', 'V2.4.5', 'V2.5.1', 'V2.5.2', 'V2.5.3', 'V2.5.4', 'V2.5.5', 'V2.5.6', 'V2.5.7', 'V2.6.1', 'V2.6.2', 'V2.6.3', 'V2.7.1', 'V2.7.2', 'V2.7.3', 'V2.7.4', 'V2.7.5', 'V2.7.6', 'V2.8.1', 'V2.8.2', 'V2.8.3', 'V2.8.4', 'V2.8.5', 'V2.8.6', 'V2.8.7', 'V2.9.1', 'V2.9.2', 'V2.9.3'], "Authentification des personnes (mots de passe, notifications, cycle de vie et stockage des authentifiants, récupération, codes, second facteur) : fournisseur d'identité, configuré par le projet ; le back ne reçoit ni ne stocke aucun authentifiant (D4)", "Authentication of people (passwords, notifications, lifecycle and storage of authenticators, recovery, codes, second factor): identity provider, configured by the project; the back neither receives nor stores any authenticator (D4)"],
+  [['V3.3.3', 'V3.4.5'], "Fermeture des autres sessions après un changement d'authentifiant (chez le fournisseur ; le back n'expose pas la liste des sessions, V3.3.4) ; chemin du cookie si le domaine est partagé (hébergement ; cookie __Host-, Path=/)", "Closing the other sessions after an authenticator change (at the provider; the back does not list sessions, V3.3.4); cookie path when the domain is shared (hosting; __Host- cookie, Path=/)"],
+  [['V5.2.1', 'V5.2.2', 'V5.2.3', 'V5.2.4', 'V5.2.5', 'V5.2.7', 'V5.2.8', 'V5.3.1', 'V5.3.2', 'V5.3.3', 'V5.3.5', 'V5.3.6', 'V5.3.7', 'V5.3.8', 'V5.3.9', 'V5.3.10'], "Nettoyage et encodage de sortie : le back ne produit que du JSON (System.Text.Json), ni HTML, ni gabarit, ni commande système, ni requête LDAP ou XPath, ni courriel ; à la charge du projet qui en ajoute, et du front pour l'affichage", "Sanitisation and output encoding: the back produces JSON only (System.Text.Json), no HTML, template, system command, LDAP or XPath query, nor email; the responsibility of a project that adds them, and of the front for display"],
+  [['V5.2.6', 'V12.6.1'], "Falsification de requêtes côté serveur : le back n'appelle que le fournisseur configuré (découverte, clés, jetons, révocation) ; liste blanche des sorties à l'hébergement, et au projet pour tout nouvel appel sortant", "Server side request forgery: the back calls the configured provider only (discovery, keys, tokens, revocation); egress allow list at the hosting, and the project for any new outbound call"],
+  [['V5.4.1', 'V5.4.2', 'V5.4.3'], "Sécurité mémoire : .NET à mémoire gérée, aucun code unsafe ni appel natif dans le socle ; à la charge du projet pour unsafe, les formats et les débordements d'entiers de son code", "Memory safety: .NET with managed memory, no unsafe code nor native call in the starter; the responsibility of the project for unsafe, formats and integer overflows in its code"],
+  [['V5.5.1', 'V5.5.2', 'V5.5.3', 'V5.5.4', 'V13.3.1', 'V13.3.2', 'V13.4.1', 'V13.4.2'], "Désérialisation et autres formats : le back ne lit que du JSON vers des types stricts, ni XML, ni SOAP, ni GraphQL, ni objet sérialisé ; à la charge du projet qui en ajoute", "Deserialisation and other formats: the back reads JSON into strict types only, no XML, SOAP, GraphQL nor serialised object; the responsibility of a project that adds them"],
+  [['V6.2.3', 'V6.2.4', 'V6.2.5', 'V6.2.6', 'V6.3.2'], "Chiffrement, vecteurs d'initialisation, identifiants aléatoires : le socle ne chiffre aucune donnée lui-même (signatures vérifiées par Microsoft.IdentityModel, transport par l'hébergement) ; à la charge du projet qui en ajoute", "Encryption, initialisation vectors, random identifiers: the starter encrypts no data itself (signatures checked by Microsoft.IdentityModel, transport by the hosting); the responsibility of a project that adds it"],
+  [['V8.1.2', 'V8.1.3', 'V8.3.3', 'V8.3.5', 'V8.3.6'], "Caches serveur de données sensibles, minimisation des paramètres, information et consentement des personnes, audit des accès aux données sensibles, effacement en mémoire : projet", "Server caches of sensitive data, minimal parameters, information and consent of people, audit of access to sensitive data, clearing memory: the project"],
+  [['V8.2.1', 'V8.2.2', 'V8.2.3', 'V14.2.3'], "Côté navigateur : stockage local, données laissées après la session, intégrité des ressources tierces (SRI) : front du projet", "Browser side: local storage, data left after the session, integrity of third party resources (SRI): front of the project"],
+  [['V9.1.2', 'V9.1.3', 'V9.2.1', 'V9.2.3', 'V9.2.4', 'V13.2.6'], "Configuration TLS (suites, versions, certificats de confiance, révocation) et intégrité des messages en transit : hébergement", "TLS configuration (suites, versions, trusted certificates, revocation) and integrity of messages in transit: hosting"],
+  [['V10.2.1', 'V10.2.2', 'V10.3.1', 'V10.3.3'], "Code malveillant, permissions excessives, mise à jour automatique d'un client, prise de contrôle de sous-domaine : revue du code et hébergement du projet", "Malicious code, excessive permissions, automatic update of a client, subdomain takeover: code review and hosting of the project"],
+  [['V11.1.1', 'V11.1.2', 'V11.1.3', 'V11.1.5', 'V11.1.7', 'V11.1.8'], "Règles métier (ordre des étapes, délais réalistes, limites, surveillance et alertes métier) : projet (le socle limite le débit par client, V11.1.4)", "Business rules (order of steps, realistic times, limits, business monitoring and alerts): the project (the starter limits the rate per client, V11.1.4)"],
+  [['V13.1.1', 'V14.1.1', 'V14.1.2', 'V14.1.4'], "Encodages et analyseurs communs à tous les composants, construction et déploiement répétables, options de compilation, retour arrière du déploiement : projet (make build construit deux fois à l'identique)", "Encodings and parsers shared by every component, repeatable build and deployment, compiler options, deployment rollback: the project (make build builds twice identically)"],
+  [['V14.5.2', 'V14.5.4'], "En-tête Origin jamais seul juge d'un accès, en-têtes posés par un proxy de confiance authentifiés : hébergement (le back exige le jeton CSRF ; CLIENT_IP_HEADER ne vaut que derrière un proxy de confiance)", "Origin header never the sole judge of an access, headers set by a trusted proxy authenticated: hosting (the back requires the CSRF token; CLIENT_IP_HEADER only holds behind a trusted proxy)"],
+] -%}
 {%- set front_rows = [
   ['MASVS-STORAGE-1', "Jetons seulement dans le trousseau du système (`expo-secure-store`, accessible appareil déverrouillé, jamais restauré sur un autre appareil ; réglages éprouvés à la frontière du module natif, protection par l'appareil non éprouvée par le socle) ; `AsyncStorage` et le stockage du navigateur interdits", 'Tokens only in the system keychain (`expo-secure-store`, readable once the device is unlocked, never restored to another device; settings proven at the edge of the native module, protection by the device not proven by the starter); `AsyncStorage` and browser storage forbidden', '`apps/mobile/lib/auth/session.native.test.ts::signs in with Authorization Code + PKCE and keeps the tokens in the secure storage only`, `apps/mobile/lib/storage/secureStore.test.ts::reads, writes and removes with the key bound to this device and to its unlocked state`, `apps/mobile/scripts/check-architecture.mjs`'],
   ['MASVS-STORAGE-2', "Aucune fuite : purge du trousseau et du cache à la déconnexion, pas de journal (`no-console`), rien dans l'analytique", 'No leak: keychain and cache purged at sign-out, no log (`no-console`), nothing in analytics', '`apps/mobile/lib/auth/session.native.test.ts::revokes the refresh token on sign-out, then purges`, `apps/mobile/eslint.config.js`'],
@@ -172,7 +287,7 @@
 # Référentiel de sécurité — {{ project_name }}
 
 Correspondance entre les exigences OWASP ASVS 4.0.3 de niveau 2 et le code de départ.
-{% if back_tech == 'go' -%}
+{% if back_tech in ['go', 'dotnet'] -%}
 Chacune des 259 exigences de niveau 2 figure une fois, dans l'une des deux tables
 ci-dessous : avec sa preuve, ou **à la charge du projet** avec sa raison. Une preuve est
 un test du projet (`fichier::Test`), un cas de la suite de conformité
@@ -190,19 +305,19 @@ back que le projet choisira.
 Référentiel : OWASP ASVS 4.0.3 (dernière version à numérotation stable connue du socle) ;
 la correspondance avec l'ASVS 5.0 est à la charge du projet.
 
-{% if back_tech == 'go' -%}
-## Back (apps/api, Go)
+{% if back_tech in ['go', 'dotnet'] -%}
+## Back (apps/api, {{ 'Go' if back_tech == 'go' else '.NET' }})
 
 | ASVS | Exigence | Preuve |
 |---|---|---|
-{% for r in back_rows -%}
+{% for r in (back_rows if back_tech == 'go' else dotnet_rows) -%}
 | {{ r[0] }} | {{ r[1] }} | {{ r[3] if r[3] else 'à la charge du projet' }} |
 {% endfor %}
 ### Autres exigences de niveau 2
 
 | ASVS | Raison | Preuve |
 |---|---|---|
-{% for g in other_rows -%}
+{% for g in (other_rows if back_tech == 'go' else dotnet_other_rows) -%}
 | {{ g[0] | join(', ') }} | {{ g[1] }} | à la charge du projet |
 {% endfor %}
 ### Données traitées par le socle (V8.3.4, V8.3.8)
@@ -259,7 +374,7 @@ Les lignes du front (ASVS et, pour le mobile, MASVS) viennent avec son socle.
 {% else -%}
 # Security baseline — {{ project_name }}
 
-{% if back_tech == 'go' -%}
+{% if back_tech in ['go', 'dotnet'] -%}
 Mapping between the OWASP ASVS 4.0.3 level 2 requirements and the starter code. Each of
 the 259 level 2 requirements appears once, in one of the two tables below: with its
 proof, or as the **project's responsibility** with its reason. A proof is a test of the
@@ -278,19 +393,19 @@ back the project chooses.
 Standard: OWASP ASVS 4.0.3 (the last version with a numbering known to the starter);
 the mapping to ASVS 5.0 is the project's responsibility.
 
-{% if back_tech == 'go' -%}
-## Back (apps/api, Go)
+{% if back_tech in ['go', 'dotnet'] -%}
+## Back (apps/api, {{ 'Go' if back_tech == 'go' else '.NET' }})
 
 | ASVS | Requirement | Proof |
 |---|---|---|
-{% for r in back_rows -%}
+{% for r in (back_rows if back_tech == 'go' else dotnet_rows) -%}
 | {{ r[0] }} | {{ r[2] }} | {{ r[3] if r[3] else "project's responsibility" }} |
 {% endfor %}
 ### Other level 2 requirements
 
 | ASVS | Reason | Proof |
 |---|---|---|
-{% for g in other_rows -%}
+{% for g in (other_rows if back_tech == 'go' else dotnet_other_rows) -%}
 | {{ g[0] | join(', ') }} | {{ g[2] }} | project's responsibility |
 {% endfor %}
 ### Data handled by the starter (V8.3.4, V8.3.8)
