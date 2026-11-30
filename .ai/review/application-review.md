@@ -114,6 +114,15 @@ Appel, avant de charger les modules de revue :
 bash .ai/scripts/adverse-review.sh --author=<codex|claude> --adverse=<codex|claude|self> [--staged | --base=<ref> --head=<ref>] [--previous=<preuve>]
 ```
 
+Sans `--model`, le modèle et le niveau de réflexion de chaque fournisseur
+suivent le niveau de revue calculé : premier candidat de cet agent dans
+`debate.review_<niveau>` (mêmes candidats que la revue d'`aic-dev`, sans
+sonde). Une revue mineure ou standard ne part donc plus sur le réglage par
+défaut de la CLI, souvent le plus lourd. Sans candidat pour l'agent, le défaut
+de la CLI reste utilisé. La preuve porte alors `model_source: level`, et
+toujours `duration_s:` (durée des tentatives, repli compris) pour mesurer le
+coût des revues. Opt-out : `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`.
+
 Le script écrit sur sa première ligne
 `ADVERSE_REVIEW: ok reviewer=… crossed=yes|no verdict=… integrite=… out=…` ou
 `ADVERSE_REVIEW: fallback reason=… reviewer=none [integrite=…]`. Il rend toujours 0 quand il

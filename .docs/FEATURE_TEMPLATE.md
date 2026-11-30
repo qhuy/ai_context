@@ -197,7 +197,7 @@ Choix marquants, ADRs liées, décisions produit.
 - `touches_shared` : surfaces transverses liées à la feature (`tests/smoke-test.sh`, `CHANGELOG.md`, docs d'état). Ces chemins apparaissent dans les rapports mais ne déclenchent pas l'obligation de fiche/worklog dans `check-feature-freshness --staged`.
 - `product` : lien produit typé. Pour une initiative `scope: product`, utiliser `product.type: initiative`, `bet`, `success_metric`, `leading_indicator`, `decision_state`, `next_decision_date`, `kill_criteria`, `portfolio.*`. Pour une feature dev, utiliser `product.initiative`, `contribution`, `evidence`.
 - `external_refs` : index de références externes (`speckit`, `bmad_story`, `linear`, `jira`, `github`, etc.). Sert à relier sans copier les artefacts produits par d'autres workflows.
-- `doc.level` : `brief` pour petite évolution interne, `standard` par défaut, `full` pour feature à fort risque ou contrat stable.
+- `doc.level` : `brief` pour petite évolution interne, `standard` par défaut, `full` pour feature à fort risque ou contrat stable. `full` rend aussi « risky » la revue de tout delta qui touche les fichiers de la fiche (`review-level.sh`, raison `critical:<scope/id>`) : à confirmer par un humain au cadrage.
 - `doc.requires.*` : active les modules documentaires conditionnels (`auth`, `data`, `ux`, `api_contract`, `rollout`, `observability`).
 - `progress.phase` : étape courante du cycle
 - `progress.step` : détail libre (humain)

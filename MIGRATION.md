@@ -4,6 +4,22 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.25.0 → v1.26.0 — revue proportionnée au niveau et fiches critiques
+
+Pas de nouvelle question Copier. Deux effets après `copier update` :
+
+1. **Fiches en `doc.level: full`** : tout delta qui touche leurs fichiers est désormais relu au niveau `risky`
+   (raison `critical:<scope/id>`). Si une fiche n'est pas réellement critique, repasser son `doc.level` à
+   `standard` ; sinon, assumer la revue `risky`. Retirer `full` dans le delta même ne baisse pas le niveau de ce delta.
+2. **`doc.level` invalide ou en double** : `review-level.sh` rend une erreur (`fiche-niveau-invalide` ou
+   `fiche-illisible`) qui bloque la livraison des fichiers de la fiche ; `check-feature-docs.sh` affiche
+   « doc.level en double ». Corriger la valeur (`brief`, `standard` ou `full`, une seule fois sous `doc:`).
+
+Le choix du modèle de revue selon le niveau est automatique pour `aic-review` ; `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`
+rétablit le modèle par défaut de chaque CLI.
+
+---
+
 ## v1.24.0 → v1.25.0 — règle prévue puis vérifiée, exactitude des références
 
 **Aucune action requise.** Pas de nouvelle question Copier. Une référence sans `accuracy` reste valide pendant la

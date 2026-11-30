@@ -18,7 +18,7 @@ une revue applicative métier quand le delta touche du code produit.
    explicite de rétro-doc/resync, lire `.ai/workflows/feature-audit.md` pour
    router la suite. Rester en lecture seule : pas de `--apply`, pas de création
    de fiche depuis `aic-review`.
-8. Calculer le niveau de revue exigé. `risky` préfère un débat à deux ; si un seul fournisseur répond, une passe adverse du même agent dans un contexte neuf vaut preuve avec `review_note: revue non croisée`. `standard|trivial` utilisent la même passe, croisée si possible.
+8. Calculer le niveau de revue exigé. `risky` préfère un débat à deux ; si un seul fournisseur répond, une passe adverse du même agent dans un contexte neuf vaut preuve avec `review_note: revue non croisée`. `standard|trivial` utilisent la même passe, croisée si possible. Le modèle et le niveau de réflexion de chaque fournisseur suivent ce niveau : le script prend le premier candidat de l'agent dans `debate.review_<niveau>` (modèle léger pour une revue mineure, intermédiaire pour une revue standard) ; ne passer `--model` que sur une raison nommée.
 9. Demander la revue à l'autre fournisseur, avec repli automatique sur l'auteur.
    - Auteur Claude : `bash .ai/scripts/adverse-review.sh --author=claude --adverse=codex`
    - Auteur Codex : `bash .ai/scripts/adverse-review.sh --author=codex --adverse=claude`

@@ -104,4 +104,13 @@ awk 'BEGIN { for (i = 0; i < 100000; i++) print "- 2026-09-08 : décision docume
 grep -q 'contient encore TODO/TBD/placeholder' "$tmp/out" \
   || { cat "$tmp/out"; fail "le diagnostic doit désigner le vrai placeholder"; }
 
+# Cas 7 : doc.level en double → ambigu, BLOQUANT en strict, message qui nomme le doublon.
+mkfeat double-level active 'Historique documenté.'
+awk '{ print } /^  level: brief$/ { print "  level: full" }' "$tmp/.docs/features/back/double-level.md" \
+  > "$tmp/double.md" && mv "$tmp/double.md" "$tmp/.docs/features/back/double-level.md"
+[[ "$(run --strict back/double-level)" == 1 ]] \
+  || { cat "$tmp/out"; fail "un doc.level en double doit être bloquant en strict"; }
+grep -q 'doc.level en double' "$tmp/out" \
+  || { cat "$tmp/out"; fail "le diagnostic doit nommer le doublon de doc.level"; }
+
 echo "✅ test-feature-docs-placeholder-heuristic PASS"

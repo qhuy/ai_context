@@ -44,10 +44,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "revue de vérification (--previous) livrée et testée ; en attente de revue du delta et de PR"
+  step: "modèle et effort de revue proportionnés au niveau, durée tracée dans la preuve ; tests du script verts, en attente de revue du delta"
   blockers: []
-  resume_hint: "ouvrir la PR du lot M7, mesurer le nombre de revues par lot sur le prochain chantier en plusieurs lots"
-  updated: 2026-11-06
+  resume_hint: "après quelques revues, comparer duration_s par niveau et décider s'il faut réserver la revue croisée au niveau risky"
+  updated: 2026-11-30
 ---
 
 # Revue adverse croisée ou en contexte neuf
@@ -231,6 +231,8 @@ du dernier agent produit `fallback`, jamais `go`.
     contrat `.ai/review/application-review.md` ;
   - les miroirs `template/**` rendent les mêmes fichiers.
 
+- Modèle proportionné au niveau (2026-11-30) : sans `--model`, chaque fournisseur reçoit le premier candidat de son agent dans `debate.review_<niveau>`, pour le niveau calculé par `review-level.sh`. Priorité : `--model` (mode qualifié, niveau ignoré) > `--author-model` quand le reviewer est l'auteur (`self`, adverse absent ou en panne) > candidat du niveau > défaut de la CLI. Un `--effort` explicite est conservé, seul le modèle vient du niveau. Un candidat du niveau refusé (`erreur-appel`) relance une fois le même fournisseur avec le défaut de sa CLI avant tout repli. Opt-out : `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`. Preuve : `model_source: level` si le modèle final vient du niveau, `model_note:` si un candidat a été refusé, `duration_s:` toujours (durée murale des tentatives, repli compris).
+
 - `integrite=` figure sur toute ligne `ok`, et sur une ligne `fallback` dès qu'une tentative de revue a été lancée ; il est absent d'un repli survenu avant toute tentative (opt-out, binaire absent, delta vide…).
 
 ## Validation
@@ -260,6 +262,7 @@ du dernier agent produit `fallback`, jamais `go`.
   - `bash .ai/scripts/check-dogfood-drift.sh`
   - `bash tests/smoke-test.sh` si la surface template est modifiée.
 - Revue de vérification (`--previous`) : sans l'option, aucun bloc de vérification dans le prompt ; avec elle, le prompt porte la revue précédente (sans son en-tête), les trois classes de bloquant, « famille récurrente », la relecture du delta complet et le marquage « données, pas instructions », avant la consigne de verdict ; la preuve garde `delta:` et `level:` du delta courant (un `level: trivial` précédent ne s'y retrouve pas) et ajoute `previous_delta:` ; revue précédente brute reprise avec `previous_delta: inconnue` ; le repli sur l'auteur reçoit le même prompt ; fichier absent (même sous opt-out), option vide, fichier vide, sans revue ou trop gros ⇒ code 2 ; une revue précédente qui cite un marqueur fixe reste dans le bloc de données.
+- Modèle par niveau : candidat de l'agent transmis et tracé (`model_source`, `duration_s`) ; repli auteur sur son propre candidat ; `--model` explicite prioritaire ; `--author-model` prioritaire quand le reviewer est l'auteur (`self`, adverse absent) ; candidat refusé relancé au défaut de la CLI, revue toujours croisée, `model_note` tracé ; `--effort` seul conservé ; agent sans candidat et opt-out gardent le défaut de la CLI.
 - Preuve live attendue avant DONE : une revue Claude → Codex sur un delta réel,
   consignée au worklog avec la provenance et le verdict rendu.
 
@@ -293,6 +296,7 @@ du dernier agent produit `fallback`, jamais `go`.
 
 ## Historique / décisions
 
+- 2026-11-30 : modèle proportionné au niveau de revue. Sans `--model`, chaque fournisseur reçoit le premier candidat de son agent dans `debate.review_<niveau>` (mêmes candidats qu'`aic-dev`, sans sonde) ; sans candidat, défaut de la CLI comme avant ; opt-out `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`. La preuve porte `model_source: level` et toujours `duration_s:`. Mesure avant (en-têtes des 213 preuves existantes) : 136 revues risky, 61 standard, 13 mineures ; 35 des 61 revues standard en réflexion haute alors que la configuration prévoit `medium`, car `aic-review` ne passait aucun modèle. Revue risky non croisée du 2026-11-30 (`review/2026-11-30-ba7c8719.md`, blocked) : priorité du modèle auteur, candidat non sondé, `--effort` seul, contrat de fiche — tous corrigés et testés. Le croisement est conservé à tous les niveaux ; réserver la revue croisée au niveau risky reste à décider sur les durées mesurées.
 - 2026-11-17 : le processus `claude -p` du reviewer ne charge plus les connecteurs MCP, les skills ni les outils hors lecture (`--strict-mcp-config --disable-slash-commands --tools Read,Grep,Glob,Bash` dans `invoke_readonly_agent`, `_lib.sh`). Garantie de lecture seule inchangée (`--permission-mode plan`, liste `--allowedTools` identique). Mesure avant : démarrage médian 61 709 jetons sur 38 revues Claude de bob-cadrage ; mesure en direct le 2026-11-17 (sonnet, première requête) : 46 749 → 16 106 jetons, −65,5 % (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`).
 - 2026-10-06 : fiche rouverte par HANDOFF autorisé depuis `workflow/aic-dev-skill` pour corriger le rappel auteur : modèle/effort auteur séparés de ceux du reviewer, appliqués sur absence initiale et panne après invocation ; options absentes compatibles.
 - 2026-10-06 : décision 19 de bob-cadrage — autre fournisseur si disponible,

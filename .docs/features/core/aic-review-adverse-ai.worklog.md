@@ -192,3 +192,15 @@ chore(core): clôture de la revue par l'IA adverse
 - Changement : `invoke_readonly_agent` (branche `claude`) ajoute `--strict-mcp-config --disable-slash-commands --tools "Read,Grep,Glob,Bash"` ; lecture seule inchangée.
 - Mesure avant : démarrage médian 61 709 jetons (38 revues Claude, bob-cadrage). Mesure en direct après : 46 749 → 16 106 jetons à la première requête (−65,5 %, sonnet, 2026-11-17 14:34).
 - Constat : 18 des 49 preuves de bob-cadrage sont des replis « codex indisponible : erreur-appel » (configuration personnelle).
+
+## 2026-11-30 10:05 — auto
+- Fichiers modifiés :
+  - .ai/scripts/adverse-review.sh
+  - tests/unit/test-adverse-review.sh
+
+## 2026-11-30 — Réserves de la revue de vérification (à traiter en suivi)
+
+- Revue risky non croisée `review/2026-11-30-0ea0fae1.md` : go avec réserves, constats P1 à P5 levés.
+- Minor : `--author-effort` passé seul bloque le modèle du niveau pour l'auteur (indicateur `AUTHOR_CANDIDATE_SET` partagé) ; attendu : seul `--author-model` prioritaire, effort conservé.
+- Note : `--effort=none` explicite est remplacé par l'effort du niveau (valeur testée au lieu d'une marque « fourni »).
+- Hors chemins actuels : `aic-review` ne passe aucune de ces options, `aic-dev` passe toujours `--model` et le triple auteur complet.

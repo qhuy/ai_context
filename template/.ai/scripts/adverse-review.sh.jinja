@@ -46,7 +46,8 @@
 # `delta=` est l'empreinte du delta relu (delta-fingerprint.sh), calculée avant
 # la revue ; `inconnue` si le script d'empreinte est absent. Avec `--out`, le
 # fichier commence par un en-tête de preuve (`---`, delta/base/head/reviewer/
-# verdict/source/level/mode/crossed/model/effort, `---`) puis la revue : c'est la preuve que lit
+# verdict/source/level/mode/crossed/model/effort, `model_source: level` si le modèle
+# vient du niveau, `model_note` si un candidat du niveau refusé a cédé au défaut de la CLI, `duration_s` (durée des tentatives, repli compris), `---`) puis la revue : c'est la preuve que lit
 # check-review-evidence.sh. Pour qu'elle vive avec sa fiche, viser
 # `<docs_root>/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 car. de l'empreinte>.md`
 # (dossier à créer par l'appelant). `level:` est le niveau de revue du delta calculé
@@ -329,6 +330,51 @@ if [ -f "$SCRIPT_DIR/review-level.sh" ]; then
   [ -n "$LEVEL" ] || debug "niveau de revue indisponible : la preuve ne portera pas de level:"
 fi
 
+# --- Modèle proportionné au niveau ------------------------------------------
+# Sans --model (usage d'aic-review), le modèle et l'effort de chaque fournisseur
+# suivent le niveau calculé : premier candidat de debate.review_<niveau> pour cet
+# agent (mêmes candidats qu'aic-dev, sans sonde). Une revue mineure ou standard
+# ne part plus sur le réglage par défaut, souvent le plus lourd, de la CLI.
+# Aucun candidat pour un agent, ou niveau incalculable : défaut de la CLI, comme
+# avant. Ce choix ne rend jamais le mode qualifié : un repli sans candidat auteur
+# garde le défaut de sa CLI au lieu d'être refusé.
+# Opt-out : AI_CONTEXT_ADVERSE_LEVEL_MODELS=0.
+level_candidate() {
+  local agent="$1" candidate c_agent c_model c_effort c_extra
+  while IFS= read -r candidate; do
+    [ -n "$candidate" ] || continue
+    IFS='|' read -r c_agent c_model c_effort c_extra <<< "$candidate"
+    [ "$c_agent" = "$agent" ] && [ -z "${c_extra:-}" ] || continue
+    printf '%s\n' "$c_model" | grep -qE '^[A-Za-z0-9._:-]+$' || continue
+    case "$c_effort" in none|low|medium|high|xhigh|max|ultra) ;; *) continue ;; esac
+    printf '%s %s\n' "$c_model" "$c_effort"
+    return 0
+  done <<< "$LEVEL_CANDIDATES"
+  return 1
+}
+
+# Priorité : --model (mode qualifié, bloc ignoré) > --author-model quand le reviewer
+# est l'auteur (self, binaire adverse absent) > candidat du niveau > défaut de la CLI.
+# Un --effort explicite (valeur déjà posée) est conservé : seul le modèle est pris.
+LEVEL_MODELS=0          # le modèle du reviewer courant vient du niveau
+LEVEL_EFFORT=0          # son effort aussi
+AUTHOR_FROM_LEVEL=0     # le triple auteur de repli vient du niveau
+MODEL_NOTE=""
+if [ "$QUALIFIED_MODE" -eq 0 ] && [ -n "$LEVEL" ] && [ "${AI_CONTEXT_ADVERSE_LEVEL_MODELS:-1}" != "0" ]; then
+  CONFIG_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  LEVEL_CANDIDATES="$(debate_review_candidates "$LEVEL" "$CONFIG_ROOT" 2>/dev/null)" || LEVEL_CANDIDATES=""
+  author_explicit="$AUTHOR_CANDIDATE_SET"
+  if [ -z "$MODEL" ] && ! { [ "$ADVERSE" = "$AUTHOR" ] && [ "$author_explicit" -eq 1 ]; } \
+     && pick="$(level_candidate "$ADVERSE")"; then
+    MODEL="${pick% *}"; LEVEL_MODELS=1
+    if [ "$EFFORT" = "none" ]; then EFFORT="${pick#* }"; LEVEL_EFFORT=1; fi
+  fi
+  if [ -n "$AUTHOR" ] && [ "$author_explicit" -eq 0 ] && pick="$(level_candidate "$AUTHOR")"; then
+    AUTHOR_MODEL="${pick% *}"; AUTHOR_EFFORT="${pick#* }"; AUTHOR_CANDIDATE_SET=1; AUTHOR_FROM_LEVEL=1
+  fi
+  debug "modèles du niveau $LEVEL : reviewer ${MODEL:-cli-default}/$EFFORT, auteur ${AUTHOR_MODEL:-cli-default}/$AUTHOR_EFFORT"
+fi
+
 # --- Empreinte worktree + index --------------------------------------------
 # Le sandbox du reviewer est la garantie ; ceci est le filet de contrôle.
 # `git status` seul ne suffit pas : réécrire un fichier déjà modifié, changer le
@@ -489,16 +535,33 @@ run_review_attempt_checked() {
   return "$attempt_rc"
 }
 
-if ! run_review_attempt_checked; then
+# Un candidat du niveau n'est pas sondé : s'il est refusé (`erreur-appel`), le même
+# fournisseur est relancé une fois avec le défaut de sa CLI avant tout repli, pour
+# ne pas perdre une revue croisée sur un modèle inaccessible au compte.
+run_review_attempt_level() {
+  run_review_attempt_checked && return 0
+  [ "$LEVEL_MODELS" -eq 1 ] && [ "$ATTEMPT_REASON" = "erreur-appel" ] || return 1
+  MODEL_NOTE="modèle du niveau refusé ($ADVERSE $MODEL) : défaut de la CLI"
+  MODEL=""; LEVEL_MODELS=0
+  if [ "$LEVEL_EFFORT" -eq 1 ]; then EFFORT="none"; LEVEL_EFFORT=0; fi
+  debug "$MODEL_NOTE"
+  run_review_attempt_checked
+}
+
+REVIEW_STARTED_AT="$(date +%s)"
+if ! run_review_attempt_level; then
   first_agent="$ADVERSE"; first_reason="$ATTEMPT_REASON"
   if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
     REVIEW_NOTE="revue non croisée — $first_agent indisponible : $first_reason"
     ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; select_author_candidate
-    run_review_attempt_checked || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
+    LEVEL_MODELS="$AUTHOR_FROM_LEVEL"; LEVEL_EFFORT="$AUTHOR_FROM_LEVEL"
+    run_review_attempt_level || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
   else
     fallback "$first_reason" "$BIN n'a pas produit de revue exploitable. Voir $LOG."
   fi
 fi
+# Durée murale des tentatives, repli compris : base de mesure du coût des revues.
+REVIEW_DURATION="$(( $(date +%s) - REVIEW_STARTED_AT ))"
 
 # --- Intégrité --------------------------------------------------------------
 # Relevée immédiatement après chaque invocation, quelle que soit son issue.
@@ -529,6 +592,9 @@ if [ -n "$OUT" ]; then
     printf 'crossed: %s\n' "$CROSSED"
     printf 'model: %s\n' "${MODEL:-cli-default}"
     printf 'effort: %s\n' "$EFFORT"
+    [ "$LEVEL_MODELS" -eq 0 ] || printf 'model_source: level\n'
+    [ -z "$MODEL_NOTE" ] || printf 'model_note: %s\n' "$MODEL_NOTE"
+    printf 'duration_s: %s\n' "$REVIEW_DURATION"
     [ -z "$REVIEW_NOTE" ] || printf 'review_note: %s\n' "$REVIEW_NOTE"
     [ "$PREVIOUS_SET" -eq 0 ] || printf 'previous_delta: %s\n' "$PREVIOUS_DELTA"
     printf -- '---\n'

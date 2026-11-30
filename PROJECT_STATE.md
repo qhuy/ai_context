@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.25.0 — « règle prévue puis vérifiée » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.26.0 — « revue proportionnée au niveau et fiches critiques » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,14 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.25.0)
+## État actuel (v1.26.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Revue proportionnée au niveau** — chaque revue prend le modèle prévu pour son niveau (`debate.review_<niveau>`), trace sa durée, et une fiche `doc.level: full` rend la revue de ses fichiers `risky` (`core/aic-review-adverse-ai`, `quality/review-depth-by-risk`).
 - **Règle prévue puis vérifiée** — une référence peut être `planned` (validée, pas encore codée) et porte son
   exactitude (`accuracy`) ; `check-links --reviews` bloque la clôture d'un livrable qui applique une règle encore
   prévue (`core/feature-reference-lifecycle-accuracy`, `workflow/knowledge-rule-planned-then-verified`).

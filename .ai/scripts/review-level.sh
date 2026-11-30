@@ -35,6 +35,8 @@
 #              contract:<id>      fiche couvrante (touches) qui déclare un contrat :
 #                                 doc.requires.api_contract|auth|data|rollout à true,
 #                                 ou type: contract
+#              critical:<id>      fiche couvrante (touches) déclarée critique au
+#                                 cadrage : doc.level: full
 #              config:<chemin>    glob de review.risky_paths
 #            `auth:` et `data:` ne s'appliquent qu'aux fichiers qui ne sont pas de la
 #            documentation ; `contract:` ignore les fiches elles-mêmes (dossier des
@@ -274,10 +276,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# eval_fiche <fichier> <scope/id> : positionne contract_declared ; ambigu ⇒ error.
+# eval_fiche <fichier> <scope/id> : positionne contract_declared et
+# critical_declared ; ambigu ⇒ error.
 contract_declared=0
+critical_declared=0
 eval_fiche() {
-  local f="$1" label="$2" ftype="" type_rc=0 flag val
+  local f="$1" label="$2" ftype="" type_rc=0 flag val dlevel
   ftype="$(feature_frontmatter_scalar "$f" type)" || type_rc=$?
   if [[ "$type_rc" -ne 0 && "$type_rc" -ne 1 ]]; then
     err "fiche-illisible:$label" "frontmatter de la fiche couvrante $label illisible ou ambigu (code $type_rc)."
@@ -292,6 +296,15 @@ eval_fiche() {
       *) err "fiche-booleen-invalide:$label" "doc.requires.$flag de la fiche $label doit valoir true ou false (reçu '$val')." ;;
     esac
   done
+  # Criticité décidée au cadrage : doc.level: full exige une revue risky.
+  dlevel="$(feature_doc_level "$f" 2>/dev/null)" \
+    || err "fiche-illisible:$label" "doc.level illisible dans la fiche $label."
+  case "$dlevel" in
+    full) critical_declared=1 ;;
+    brief|standard|'') ;;
+    '?') err "fiche-illisible:$label" "doc.level ambigu (clé en double) dans la fiche $label." ;;
+    *) err "fiche-niveau-invalide:$label" "doc.level de la fiche $label doit valoir brief, standard ou full (reçu '$dlevel')." ;;
+  esac
 }
 
 # fiche_version <rev> <chemin> <sortie> : 0 écrit, 1 absente de cette version ; git
@@ -355,6 +368,7 @@ if [[ -n "$paths" ]]; then
     [[ -n "$fiche" ]] || continue
     label="$scope/$id"
     contract_declared=0
+    critical_declared=0
     scope_file=""
     base_file=""
     if [[ "$use_git" -eq 1 ]]; then
@@ -380,6 +394,7 @@ if [[ -n "$paths" ]]; then
     [[ -z "$scope_file" ]] || eval_fiche "$scope_file" "$label"
     [[ -z "$base_file" ]] || eval_fiche "$base_file" "$label"
     [[ "$contract_declared" -eq 0 ]] || add_reason "contract:$label"
+    [[ "$critical_declared" -eq 0 ]] || add_reason "critical:$label"
   done < <(printf '%s' "$covering" | awk 'NF' | LC_ALL=C sort -u)
 fi
 
