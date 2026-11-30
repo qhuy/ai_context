@@ -153,7 +153,7 @@ calculée depuis les liens, jamais maintenue à la main).
   `workflow/knowledge-rule-planned-then-verified`, livré ; ce lot y renvoie
   sans le redéfinir.
 - Réécriture en masse des fiches existantes, nouveau type OKF : la reprise
-  est opportuniste, et une divergence n'est jamais tranchée par un agent.
+  est opportuniste ; une divergence entre une copie et sa référence ne se tranche jamais d'après la seule formulation de l'une ou de l'autre, mais d'après le code (voir les décisions de cette fiche), la procédure de reprise relevant de `workflow/knowledge-rule-copy-campaign`.
 - Porter `freshness.evidence` et `canonical_ref` dans `index.json` et dans
   `knowledge.schema.json` (scope core) : HANDOFF traité le 2026-11-26 dans
   `core/knowledge-source-contract`. Depuis, `knowledge.sh` lit ces deux champs
@@ -192,8 +192,11 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   d'une ligne : le déclencheur et la section du guide, jamais la logique
   (`test-business-knowledge-pointers.sh` refuse toute suite de sept mots du
   guide dans une surface de renvoi).
-- Une copie qui diverge de sa référence n'est jamais tranchée par un agent :
-  elle va au fichier de pilotage, avec la question métier.
+- Lors de la reprise de l'existant, une copie qui diverge de sa référence se
+  tranche d'après le code ; seul ce que le code ne permet pas de trancher reste
+  ouvert, consigné sans bloquer. En développement, la référence publiée fait
+  foi : un code qui s'en écarte est un défaut du livrable (guide, « Qui fait
+  foi »).
 - Toute règle métier a une seule référence ; un livrable la lie et ne la
   recopie jamais, même en résumé. Le comportement propre d'un écran ou d'une
   API (disposition, libellés, format de réponse) reste dans sa fiche.
@@ -455,6 +458,8 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-28 : niveau 2 du plan de validation joué sur des copies jetables de bobv2 et bob-cadrage : V1 à V5 verts, V6 partiel (`features-for-path.sh --with-docs` perd la ligne « règle appliquée » quand la fiche liée n'est pas première du classement), V7 en échec (`read_feature` du serveur de base documentaire ne rend pas `external_refs`). `knowledge search` s'arrêtait en code 126 sur bobv2 (index des fiches de 1,4 Mo passé en argument de `jq`) : corrigé avec la fiche `workflow/knowledge-rule-copy-campaign`.
 - 2026-11-30 (traversée par `workflow/knowledge-rule-planned-then-verified`, lot 2) : `.ai/workflows/business-knowledge.md` gagne la section « Cycle de vie et exactitude d'une référence » (règle validée avant son code, `planned`, vérifiée à la clôture ; `accuracy` ; contrôles `validation_invalid`, `applies_unverified`, `accuracy_mismatch`, option `--changed`).
 - 2026-11-29 : décision utilisateur, une référence par règle métier, même appliquée par un seul livrable : le guide gagne la section « Règles métier derrière une intention » (repérer, chercher, créer d'abord, lier ; changement de règle ⇒ `knowledge impacts` donne les livrables à revoir) ; « Quand créer une fiche métier » et l'étape 4 de « Agents et routines automatiques » alignés ; renvois d'une ligne dans le cadrage (`aic-frame`), le pilotage (`aic-pilot`) et le plan de développement (`dev-plan.md`).
+- 2026-11-29 : guide et gabarit de pilotage alignés sur la décision utilisateur « le code fait foi pendant la reprise » (portée par `workflow/knowledge-rule-copy-campaign`) : condition 3 (versions contradictoires) tranchée par le code, tableau « Reprise des fiches existantes » à cinq constats, constat de revue sur une copie remplacée sans trace ; gabarit à registres « Copies contredites par le code », « Cas que le code ne permet pas de trancher », « Références corrigées d'après le code », « Questions de consultation ». Test `test-business-knowledge-pointers.sh` aligné.
+- 2026-11-29 : hors-périmètre aligné sur la décision « le code fait foi » (une divergence se tranche d'après le code, procédure dans `workflow/knowledge-rule-copy-campaign`), suite à la troisième revue croisée.
 - 2026-11-29 : revues croisées du lot 1 : liste d'impacts bornée aux livrables liés connus, une seule autorité pendant le transfert d'une règle déjà écrite, exemples du guide et placement du hub alignés. Décision utilisateur sur la règle nouvelle : sa référence est rédigée au cadrage, avant le livrable, sans exception ; le statut « validée, à implémenter » et son contrôle à la clôture sont un lot suivant, à cadrer.
 - 2026-11-30 : septième revue croisée (`review/2026-11-29-e3289a0b.md`, blocked, P1 récurrent) : décision utilisateur de retirer la promesse plutôt que d'outiller ; la fiche ne promet plus d'interdire le développement avant validation d'une règle nouvelle ; statut « validée », interdiction mécanique et contrôle à la clôture renvoyés à une fiche à cadrer ; description alignée sur le placement local par défaut (N1).
 - 2026-11-30 : huitième revue (`review/2026-11-30-p1retire.md`, blocked ; provenance contradictoire dans le rapport : `crossed: yes` en en-tête, « non croisé » dans le texte) : procédure de rédaction d'une règle nouvelle absente ; ajout de « Rédiger une règle nouvelle » au guide (référence avant la fiche du livrable), renvois depuis `aic-frame` et `aic-pilot`, scénario de test ; preuves de revue du 2026-11-29 ajoutées au lot.
@@ -464,3 +469,4 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-30 : douzième revue croisée (`review/2026-11-30-placement.md`, blocked) : le schéma des fiches décrivait encore le passage à `knowledge_applies` à toute livraison ; description de `knowledge_proposes` alignée sur le brouillon validé (HANDOFF vers core, trace dans `core/index-contract-v2`), assertion ajoutée au test.
 - 2026-11-30 : recalage sur origin/main, qui a livré `workflow/knowledge-rule-planned-then-verified` (statut `planned`, fichier de validation, contrôle à la clôture). Décision utilisateur : « Rédiger une règle nouvelle » garde la création et l'ordre des tâches (confirmation, référence d'abord, validation, HANDOFF, livrable) et renvoie au cycle de main ; le brouillon validé, l'exception de « Cycle d'une proposition » et celle du schéma (revue douze) sont retirés.
 - 2026-11-30 : revue du recalage (`review/2026-11-30-recalage-main.md`, blocked) : la phrase générale de « Cycle d'une proposition » rattachait encore une référence nouvelle à la publication ; réservée aux règles déjà écrites dans une fiche, la règle nouvelle renvoyée à « Règle nouvelle, validée avant son code » (lien `knowledge_applies` dès le développement) ; assertion ajoutée au test.
+- 2026-11-30 : décision utilisateur, « le code fait foi » vaut seulement pour la reprise de l'existant ; en développement, la référence publiée fait foi. Section « Qui fait foi » du guide ; condition 3, « Quand créer une fiche métier » et hors-périmètre bornés à la reprise.

@@ -287,3 +287,69 @@ docs(workflow): clore la fiche knowledge-rule-copy-campaign
 
 ## 2026-11-29 — Test : lecteur de relecture copié
 - `tests/unit/test-knowledge-copy-control.sh` copie aussi `_knowledge-review.sh` dans son projet de test : sans lui, `check-links` signale désormais `divergences_unavailable` (lot 3 de `workflow/knowledge-reference-extraction`, constat S4). Aucun autre changement.
+
+## 2026-11-29 — Le code fait foi pendant la reprise
+- Décision utilisateur : copie conforme au code, lien ; copie qui contredit le code, lien et ancien texte consigné (avec les lignes de code), sans question préalable ; référence qui contredit le code, corrigée puis nouveau rapport scellé avant toute autre reprise sur elle ; seul cas ouvert, le code qui ne tranche pas. Les écarts sont consignés automatiquement et deviennent la question posée à la consultation (ligne `copie remplacée` dans les incohérences ouvertes de la référence, renvoi de la fiche qui la cite) ; aucun blocage de la reprise automatique.
+- `knowledge.sh` (et miroir) : `--check --json` rend `before` (texte exact de la plage) et `next` (`remplacer` / `comparer au code`) ; la sortie texte ajoute une ligne « Suite ». Codes inchangés (0, 2, 1).
+- Guide, gabarit de pilotage et miroirs adaptés ; tests `test-knowledge-copy-campaign.sh` (texte avant, suite, reprise d'une copie contredite, registre du gabarit) et `test-business-knowledge-pointers.sh` alignés.
+- 2026-11-29 (seconde revue Codex, blocked) : B1 `next` fidèle → `confirmer puis remplacer` (script, gabarit, guide, test) ; M1 contrat limité au signal et au renvoi vers « Incohérences ouvertes ».
+- 2026-11-29 (troisième revue Codex, blocked) : B1 essai de campagne avec référence vérifiée, code cité et cas négatifs (référence non vérifiée, code muet) ; B2 hors-périmètre de `knowledge-business-rule-links` borné ; M1 en-tête du test aligné.
+
+## 2026-11-30 — Code qui fait foi borné à la reprise ; recalage sur le lot 1
+- Décision utilisateur : le code fait foi seulement pendant la reprise de l'existant ; ensuite, en développement, c'est la référence publiée. Guide (et miroir) : section « Qui fait foi » ; condition 3 et « Quand créer une fiche métier » bornées à la reprise ; décision ajoutée à la fiche.
+- Recalage : chantier fusionné à trois voies (base 68523bee) avec le lot 1 de `workflow/knowledge-business-rule-links` ; conflits résolus en gardant le lot 1 (liste des livrables liés connus, autorité unique pendant le transfert, placement local par défaut, « Rédiger une règle nouvelle ») et le chantier pour les versions contradictoires et le tableau de reprise (ligne « Référence absente » du lot 1).
+- Séparé du chantier, livré avec `workflow/knowledge-reprise-cost-control` : section « Reprise à coût maîtrisé » du guide, section « Consommation mesurée » du gabarit de reprise, lignes d'historique et de test associées.
+- Test : `test-business-knowledge-pointers.sh` exige « Qui fait foi » bornée à la reprise et refuse « le code fait foi » sans borne.
+
+## 2026-11-30 — « Le code tranche » face au cycle de main
+- Contradiction relevée au recalage sur origin/main : `workflow/knowledge-rule-planned-then-verified` faisait ouvrir une incohérence (`conflict`, levée par le propriétaire seul) à toute copie divergente, contre la reprise du chantier (copie que le code contredit remplacée sans question métier).
+- Décision utilisateur : « le code tranche ». Guide (et miroir), « Reprise d'une règle existante » : copie que le code contredit = copie périmée, remplacée sans incohérence ; référence que le code contredit corrigée d'après lui, nouveau rapport scellé, retour à `to_validate` ; seul un code qui ne permet pas de trancher ouvre `conflict`. `aligned` reste au propriétaire. Trace de passage dans la fiche `workflow/knowledge-rule-planned-then-verified`.
+- Test : `test-business-knowledge-pointers.sh` exige la nouvelle phrase et refuse « une copie divergente ouvre une incohérence ». `test-knowledge-rule-lifecycle.sh` et `test-reference-lifecycle-accuracy.sh` verts.
+- Chantier posé sur le commit du lot 1 (16346272) ; sauvegarde de l'état précédent : `refs/backup/chantier-avant-commit-lot1`.
+- Hygiène du texte : chemins personnels retirés des rapports de revue du 2026-11-29 ajoutés par ce chantier (préfixe du poste retiré, chemins relatifs au dépôt, constats inchangés).
+
+## 2026-11-30 — Revue « code tranche » : cinq constats traités
+- Revue `2026-11-30-code-tranche` (blocked) : B1 fiche restée sur l'ancien comportement ; B2 une copie remplacée « n'ouvre pas d'incohérence » mais s'écrivait dans « Incohérences ouvertes » (comptée par `_knowledge-review.sh`, donc bloquante pour `accuracy_mismatch`) ; B3 reprises fidèles sans référence vérifiée dans le test ; B4 valeur cherchée dans tout le fichier, source non rapprochée du rapport ; B5 trace avant remplacement écrite hors du corpus.
+- B2 : nouvelle section `## Copies remplacées` de la référence (lignes `R<n>`), hors incohérences ouvertes et hors empreinte (`KNOWLEDGE_FINGERPRINT_AWK` de `_knowledge-review.sh` et miroir) ; guide (exemple, natures, étape 6 de la campagne) et gabarit de pilotage (et miroirs) alignés.
+- B1 : description, résumé, objectif, invariants, comportement et validation de la fiche sur les trois issues.
+- B3 à B5 : `test-knowledge-copy-campaign.sh` vérifie la référence (rapport scellé, signature, check-links) avant toute reprise, fidèle ou contredite, y compris la référence voisine ; lit la valeur à la ligne citée ; exige la source dans le rapport ; écrit le registre du fichier de pilotage et la ligne de « Copies remplacées » dans le corpus avant le remplacement ; contrôle que la trace ne change pas l'empreinte. Échec vérifié en retirant chaque protection (exclusion de l'empreinte, vérification avant reprise fidèle, lecture à la ligne citée, source dans le rapport).
+
+## 2026-11-30 — Revue « copies remplacées » : quatre constats traités
+- B1 : fiche `core/aic-shell-knowledge-reference-review` (HANDOFF workflow → core, accord utilisateur) : empreinte sans `## Copies remplacées` dans le contrat, validation qui cite le test de campagne, ligne d'historique.
+- B2 : `rapport_signe` rend le rapport cité par la dernière signature ; la source n'est cherchée que là. Cas négatif : un ancien rapport du dossier cite une source hors rapport signé (échec vérifié en revenant à une recherche dans tout le dossier).
+- B3 : registre du fichier de pilotage : la cellule `Texte avant` renvoie à un bloc `Texte avant <ID>` entre deux lignes `~~~~` (gabarit et miroir, guide étape 6) ; le test compare le bloc au texte exact.
+- B4 : scénario `cas_ouvert` (deux chemins de code contradictoires) : fiche intacte, ligne `copie` dans `## Incohérences ouvertes`, registre « Cas que le code ne permet pas de trancher » avec bloc du texte avant.
+
+## 2026-11-30 — Revue « registre » : fiche d'extraction alignée
+- Revue `2026-11-30-registre` (blocked, un constat) : `workflow/knowledge-reference-extraction` décrivait encore l'ancienne reprise (toute divergence dans « Incohérences ouvertes », reprise des seules copies code 0, remplacement d'une copie divergente hors périmètre). Fiche alignée : périmètre, hors-périmètre, décision du 2026-11-28 annotée, ligne d'historique.
+
+## 2026-11-30 — Revue « extraction » : cinq constats traités
+- Revue `2026-11-30-extraction` (blocked) : B1 `copies --check` donnait une consigne de remplacement sur une référence non vérifiée ; B2 vérification non définie pour une référence voisine et une règle du hub ; S3 liste des sections exclues de l'empreinte contradictoire dans le guide ; S4 `reference_verifiee` du test prenait une panne de `check-links` pour un succès ; S5 tableau « Retrouver » resté sur « code 0 seulement ».
+- B1 et B2 : `knowledge.sh` (et miroir) : `copies_feature_verification` (fiche locale ou voisine : relue et aucun problème des règles de `check-links --reviews`, appliquées dans le dépôt de la référence sans `--changed`) et `copies_hub_verification` (`freshness.status: verified` et `freshness.evidence`) ; champ `reference_verification`, `next` `vérifier la référence`, code 3 quel que soit le verdict ; code 1 si la vérification est impossible ; aide de la commande. Code 3 retenu plutôt qu'une seule valeur de `next` : un appelant qui teste 0 ou 2 ne reprend jamais.
+- S3 et S5 : guide (et miroir) : liste unique des trois sections exclues sous « Rapport de vérification », renvoi depuis « Copies remplacées » ; étapes 1, 4 et 8 de la campagne et tableau « Retrouver » sur les codes 0, 2 et 3. Assertions dans `test-business-knowledge-pointers.sh`.
+- S4 : `reference_verifiee` échoue si `check-links` ou `jq` échoue et exige un nombre égal à zéro ; cas de panne simulés (tableau vide puis échec, nombre puis erreur de lecture, sortie vide).
+- Preuves : chaque protection retirée fait échouer son test (code 3, vérification du voisin, preuve du hub, `next` distinct, trois gardes de `reference_verifiee`, liste unique, renvoi, ancien contrat du tableau).
+
+## 2026-11-30 — Revue « vérification de la référence » : relecture croisée acceptée
+- Revue `2026-11-30-verification-reference` (blocked, un constat) : `copies --check` exigeait une relecture métier signée ; une référence publiée non relue avec une relecture croisée valide recevait le code 3, contre le parcours sans humain de `workflow/knowledge-reference-extraction`.
+- Décision utilisateur du 2026-11-30 (transmise par la session du lot 1) : une relecture croisée valide vaut vérification pour la campagne, au même titre que la signature métier.
+- `knowledge.sh` (et miroir) : vérifiée = relue ou relecture croisée valide, et aucun problème de relecture ; motif `review_missing` reformulé ; aide et sortie texte. Guide (et miroir), étape 1 de la campagne. Fiche : décision, validation, historique.
+- Test : référence `protocole-echange` publiée non relue, relecture croisée scellée de codex sur une extraction de claude : codes 0 et 2 ; relecture croisée `blocked` (motif `cross_review_invalid`) et bandeau absent (`banner_missing`) : code 3. Preuves : sans la relecture croisée dans la condition, le cas positif échoue ; sans la garde « aucun problème », le cas sans bandeau échoue.
+
+## 2026-11-30 — Revue « relecture croisée » : deux réserves levées
+- Revue `2026-11-30-relecture-croisee` (go avec réserves, deux constats documentaires).
+- R1 : aide générale de `knowledge.sh` (et miroir) : code 3 de `copies --check` et trois sections exclues de l'empreinte (`fingerprint`) ; assertion dans `test-knowledge-copy-campaign.sh`, échec vérifié en retirant chacune des deux mentions.
+- R2 : `core/aic-shell-knowledge-reference-review` ajoutée à `depends_on` de la fiche (lecteur de relecture exigé par la vérification de `--check`).
+
+## 2026-11-30 — Revue « réserves de l'aide » : référence applicable exigée
+- Revue `2026-11-30-reserves-aide` (blocked, deux constats). B1 : une référence `draft` (fiche) ou une règle du hub `draft` munie d'une vérification valide obtenait les codes 0 ou 2, donc un lien vers une règle non applicable. S2 : le commentaire de contrat du corpus décrivait encore l'ancienne campagne (revente intacte, « divergences en attente »).
+- B1 : `knowledge.sh` (et miroir) : vérification complétée par l'applicabilité (fiche `active` ou `done`, règle du hub `published`), motif `reference_not_applicable`, code 3 ; aide générale et aide de `copies`. Guide (et miroir), étape 1 ; fiche, décision et validation. Test : référence vérifiée passée `draft` puis `planned`, règle du hub `draft` : code 3. Preuves : sans chacune des deux gardes, le test échoue (la référence `draft` obtenait alors le code 0).
+- S2 : `tests/fixtures/knowledge-copies-corpus.sh` : code 3 et ses causes, essai complet sur les trois issues, scénario « fidèles seules » du contrôle des copies restantes distingué de la campagne complète.
+
+## 2026-12-01 — Revue « référence applicable » : réserve levée
+- Revue `2026-11-30-reference-applicable` (go avec réserves, un constat mineur) : le gabarit de pilotage ne décrivait que les codes 0 et 2.
+- Gabarit `.docs/pilots/0000-template-reprise.md` (et miroir) : code 3 et consigne « aucune écriture, noter `code 3`, vérifier la référence, puis relancer le contrôle » ; assertion dans `test-business-knowledge-pointers.sh`, échec vérifié en retirant la consigne.
+
+## 2026-12-01 — Revue « gabarit code 3 » : suivi de la fiche à jour
+- Revue `2026-12-01-gabarit-code-3` (go avec réserves, un constat mineur) : `progress.updated` resté au 2026-11-29, étape et consigne de reprise sans le chantier en cours.
+- Fiche : `progress.updated` au 2026-12-01, `step` et `resume_hint` décrivent le chantier « le code fait foi » indexé et la suite (commit, niveau 3 du plan, publication, clôture).

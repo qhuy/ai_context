@@ -38,7 +38,7 @@ guide_flat="$(tr '\n' ' ' < "$guide" | tr -s ' ')"
 
 # Règle sans référence : une issue unique par condition, sans référence en
 # brouillon appliquée.
-for branch in "Si aucune référence n'existe, la créer" "règle déjà écrite dans la fiche (reprise d'une fiche existante) : ce texte reste l'unique autorité tant que la référence n'est pas publiée" "versions contradictoires : ne rien trancher et ne créer aucune référence"; do
+for branch in "Si aucune référence n'existe, la créer" "règle déjà écrite dans la fiche (reprise d'une fiche existante) : ce texte reste l'unique autorité tant que la référence n'est pas publiée" "versions contradictoires, lors de la reprise de l'existant : le code fait foi"; do
   [[ "$guide_flat" == *"$branch"* ]] || fail "guide : cas « $branch » absent de la règle sans référence"
 done
 [[ "$guide_flat" == *"la lier par \`knowledge_proposes\`, jamais \`knowledge_applies\`"* ]] \
@@ -116,6 +116,26 @@ for f in .claude/skills/aic-frame/workflow.md .agents/skills/aic-frame/workflow.
     case "$f" in *aic-frame*) grep -q "HANDOFF confirmé avant toute fiche d'un autre scope" "$g" || fail "$g : relais entre référence et livrable absent" ;; esac
   done
 done
+# Reprise d'une règle existante (décision du 2026-11-30, « le code tranche ») :
+# une copie que le code contredit ne fait pas passer la règle en conflict.
+for g in "$guide" "template/$guide.jinja"; do
+  rep="$(awk '/^Reprise d.une règle existante/ { on = 1 } on && /^$/ { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
+  [[ "$rep" == *"une copie que le code contredit est une copie périmée"*"sans ouvrir d'incohérence"*"Seul un code qui ne permet pas de trancher ouvre une incohérence"* ]] \
+    || fail "$g : reprise d'une règle existante sans la règle « le code tranche »"
+  [[ "$rep" != *"une copie divergente ouvre une incohérence"* ]] \
+    || fail "$g : toute copie divergente ouvre encore une incohérence"
+done
+# Qui fait foi (décision du 2026-11-30) : le code pendant la reprise de
+# l'existant seulement ; en développement, la référence publiée.
+for g in "$guide" "template/$guide.jinja"; do
+  grep -qx "## Qui fait foi" "$g" || fail "$g : section « Qui fait foi » absente"
+  foi="$(awk '/^## Qui fait foi$/ { on = 1; next } on && /^## / { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
+  [[ "$foi" == *"Pendant la reprise de l'existant"*"le code"*"pendant le développement"*"la référence publiée"*"le code ne change jamais la règle"* ]] \
+    || fail "$g : « Qui fait foi » ne borne pas le code à la reprise"
+  g_flat="$(tr '\n' ' ' < "$g" | tr -s ' ')"
+  [[ "$g_flat" != *"versions contradictoires : le code fait foi"* ]] \
+    || fail "$g : « le code fait foi » écrit sans la borne de la reprise"
+done
 [[ "$guide_flat" == *"aic.sh knowledge impacts <lien>"*"livrables"* ]] || fail "guide : livrables impactés par un changement de règle non cités"
 # Limite de la liste d'impacts et placement du hub, guide et miroir.
 for g in "$guide" "template/$guide.jinja"; do
@@ -148,7 +168,7 @@ grep -q "aic.sh knowledge check-links" .ai/workflows/quality-gate.md || fail "qu
 # Gabarit du fichier de pilotage de reprise (runtime et miroir).
 for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/0000-template-reprise.md.jinja"; do
   [[ -f "$f" ]] || fail "$f : gabarit de reprise absent"
-  for section in "## Divergences" "## Questions métier" "## Temps humain consigné"; do
+  for section in "## Copies contredites par le code" "## Cas que le code ne permet pas de trancher" "## Questions de consultation" "## Temps humain consigné"; do
     grep -qx "$section" "$f" || fail "$f : section « $section » absente"
   done
 done
@@ -184,7 +204,7 @@ done
 # Cas négatifs : une phrase du guide injectée dans un miroir, ou recopiée sur
 # plusieurs lignes sans aucun mot du vocabulaire des liens, est détectée.
 { cat template/.ai/review/business.md.jinja
-  echo "- Une copie qui diverge de la référence : ne jamais trancher ; laisser la copie, l'inscrire dans le fichier de pilotage de la famille."
+  echo "- Une copie qui contredit le code : remplacer aussi par le renvoi, qui cite l'écart, et le lien ; consigner avant l'ancien texte."
 } > "$probe"
 copies_guide "$probe" || fail "détection de recopie inopérante dans un miroir"
 { cat .ai/workflows/feature-new.md
@@ -231,6 +251,37 @@ for f in "${pointers[@]}"; do
   while IFS= read -r cited; do
     grep -qx "## $cited" "$guide" || grep -qx "### $cited" "$guide" || fail "$f : section citée « $cited » absente du guide"
   done < <(grep -o 'business-knowledge.md`, « [^»]*»' "$f" | sed 's/.*« \(.*\) »$/\1/' | sort -u)
+done
+
+# Contrat d'empreinte (revue 2026-11-30-extraction) : la liste des trois
+# sections exclues est énoncée une seule fois dans le guide et son miroir, et
+# le passage « Copies remplacées » y renvoie ; le tableau « Retrouver » décrit
+# les codes 0, 2 et 3 de --check, jamais « code 0 seulement ».
+for f in "$guide" "template/$guide.jinja"; do
+  flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
+  liste="sections exclues de l'empreinte, liste unique de ce guide : \`## Historique / décisions\`, \`## Incohérences ouvertes\` et \`## Copies remplacées\`."
+  [[ "$(grep -o -F -- "$liste" <<<"$flat" | wc -l | tr -d ' ')" == 1 ]] \
+    || fail "$f : liste des trois sections exclues de l'empreinte absente ou répétée"
+  [[ "$(grep -o -F -- "sections exclues de l'empreinte" <<<"$flat" | wc -l | tr -d ' ')" == 2 ]] \
+    || fail "$f : un passage énonce les sections exclues de l'empreinte sans renvoyer à la liste unique"
+  grep -qF -- "l'une des trois sections exclues de l'empreinte (« Rapport de vérification », ci-dessus)" <<<"$flat" \
+    || fail "$f : « Copies remplacées » ne renvoie pas à la liste unique des sections exclues"
+  grep -qx '#### Rapport de vérification' "$f" || fail "$f : section « Rapport de vérification » absente"
+  grep -qF 'code 0 seulement' "$f" && fail "$f : le tableau « Retrouver » garde l'ancien contrat (code 0 seulement)"
+  row="$(grep -F '| Cette copie peut-elle devenir un renvoi ? |' "$f")"
+  [[ "$row" == *"code 0, renvoi après confirmation"* && "$row" == *"code 2, renvoi seulement si le code contredit la copie"* \
+     && "$row" == *"code 3, référence à vérifier d'abord"* ]] \
+    || fail "$f : le tableau « Retrouver » ne décrit pas les deux parcours autorisés et le code 3"
+done
+
+# Gabarit de pilotage de reprise (revue 2026-11-30-reference-applicable) : le
+# code 3 de --check est décrit, avec sa consigne d'arrêt.
+for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/0000-template-reprise.md.jinja"; do
+  flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
+  [[ "$flat" == *"3 référence non vérifiée contre le code ou non applicable"* \
+     && "$flat" == *"Code 3 : aucune écriture, quel que soit le classement"* \
+     && "$flat" == *"vérifier la référence, puis relancer le contrôle"* ]] \
+    || fail "$f : code 3 de copies --check absent du classement des candidates"
 done
 
 echo "✅ test-business-knowledge-pointers PASS"

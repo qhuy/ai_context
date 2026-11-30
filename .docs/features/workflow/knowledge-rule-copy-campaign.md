@@ -10,11 +10,12 @@ keywords:
   - campagne de reprise par famille de règles
 status: active
 type: feature
-description: "Inventorie les copies d'une règle métier par des signatures déclarées sur sa référence, reprend seules les copies fidèles (renvoi et lien), remonte les divergences en questions métier groupées et signale les copies restantes sans lien."
+description: "Inventorie les copies d'une règle métier par des signatures déclarées sur sa référence vérifiée contre le code, et les reprend par campagne : copie fidèle et copie que le code contredit remplacées par un renvoi et un lien (ancien texte et lignes de code consignés pour la seconde), cas que le code ne tranche pas laissé intact et ouvert ; signale les copies restantes sans lien."
 depends_on:
   - workflow/knowledge-business-rule-links
   - workflow/knowledge-publish-search-link
   - core/knowledge-source-contract
+  - core/aic-shell-knowledge-reference-review
 touches:
   - .docs/features/workflow/knowledge-rule-copy-campaign.md
   - .docs/features/workflow/knowledge-rule-copy-campaign.worklog.md
@@ -52,10 +53,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lots 1 à 3 fusionnés dans main (PR 35 et 37), pas encore publiés ; niveaux 1 et 2 du plan de validation verts le 2026-11-28, après correction d'un plantage et d'une lenteur sur un gros projet"
+  step: "lots 1 à 3 fusionnés dans main (PR 35 et 37), pas encore publiés ; niveaux 1 et 2 du plan de validation verts le 2026-11-28 ; chantier « le code fait foi » (décisions du 2026-11-29 et du 2026-11-30 : copie contredite par le code remplacée avec trace, référence vérifiée et applicable exigée par copies --check, code 3 sinon) indexé, revues croisées traitées, en attente du commit"
   blockers: []
-  resume_hint: "Reste le niveau 3 du plan (campagne réelle sur une famille, jugée par un humain), puis publication (aic-release) et clôture (feature-done)."
-  updated: "2026-11-28"
+  resume_hint: "Commiter le chantier « le code fait foi » après accord (preuve de revue du delta indexé), puis niveau 3 du plan (campagne réelle sur une famille, jugée par un humain), publication (aic-release) et clôture (feature-done)."
+  updated: "2026-12-01"
 ---
 
 # Campagne de reprise des règles métier recopiées dans les fiches
@@ -66,9 +67,14 @@ La v1.21.0 apprend aux agents à citer une règle métier au lieu de la
 recopier, mais ne reprend une fiche existante que lorsqu'un agent repasse
 dessus. Cette feature rend la reprise praticable sur tout un projet : on
 retrouve les copies d'une règle, les copies fidèles deviennent un renvoi et
-un lien sans intervention humaine fiche par fiche, les copies divergentes
-deviennent des questions métier groupées, et une copie restante reste
-visible tant qu'elle n'est pas traitée.
+un lien sans intervention humaine fiche par fiche, et une copie restante
+reste visible tant qu'elle n'est pas traitée. Depuis le 2026-11-29, le code
+fait foi pendant la reprise : une copie qui contredit le code est elle aussi
+remplacée par le lien, son ancien texte est consigné automatiquement, et
+l'écart devient la question lisible dans la section « Copies remplacées » de
+la référence, sans bloquer la reprise ni compter comme incohérence. Seul un
+cas que le code ne permet pas de trancher laisse la copie intacte et ouvre
+une incohérence.
 
 ## Objectif
 
@@ -76,7 +82,9 @@ Une copie sans lien est invisible pour les contrôles actuels, qui ne voient
 que les liens déclarés (`.ai/workflows/quality-gate.md:38`). Mesure bobv2 du
 2026-11-26 : 4 copies de la règle « bénéficiaire », dont 3 divergentes,
 trouvées à la main. Objectif : les trouver, les reprendre ou les remonter de
-façon outillée, tracée et bornée.
+façon outillée, tracée et bornée, selon trois issues : copie fidèle reprise,
+copie que le code contredit reprise avec trace, cas que le code ne tranche
+pas laissé intact et ouvert.
 
 ## Périmètre
 
@@ -86,8 +94,9 @@ façon outillée, tracée et bornée.
   règle du hub) : termes et valeurs qui trahissent une copie.
 - Inventaire en lecture seule des copies probables d'une référence, y compris
   d'un dépôt voisin dont le poste indique le chemin (`.ai/neighbors.local`).
-- Campagne par famille conduite par un agent : copie fidèle reprise (renvoi +
-  `knowledge_applies`), divergence remontée, faux positif noté ; trace avant
+- Campagne par famille conduite par un agent : copie fidèle ou copie qui
+  contredit le code reprise (renvoi + `knowledge_applies`), ancien texte et
+  lignes de code consignés pour la seconde, faux positif noté ; trace avant
   et après au fichier de pilotage.
 - Contrôle des copies restantes dans la gate (informatif) et exception
   explicite « pas une copie ».
@@ -95,7 +104,9 @@ façon outillée, tracée et bornée.
 
 ### Hors périmètre
 
-- Trancher une divergence : toujours une décision métier.
+- Trancher un cas que le code ne permet pas de trancher (code illisible,
+  chemins contradictoires, production différente de la révision lue) :
+  toujours une décision métier, consignée sans bloquer la campagne.
 - Lancer une campagne depuis `copier update`.
 - Écrire dans un dépôt voisin.
 - Similarité sémantique ou textuelle automatique.
@@ -108,8 +119,16 @@ restent dans `workflow/knowledge-business-rule-links`.
 
 ## Invariants
 
+- La vérité vient du code (décision utilisateur du 2026-11-29) : une copie
+  n'est remplacée par le lien que si la référence est vérifiée contre le code
+  pour son contenu actuel ; `copies --check` le contrôle lui-même et rend le
+  code 3, sans consigne de remplacement, sinon.
 - Une copie dont un seuil, une durée, une date ou une signature diffère de la
-  référence n'est jamais reprise automatiquement.
+  référence n'est jamais effacée sans trace : son texte exact, les lignes de
+  code qui la contredisent (`fichier:ligne`) et la question de consultation
+  sont consignés avant le remplacement.
+- Aucune question n'arrête la reprise automatique : un écart est consigné et
+  signalé à qui consulte la référence : une copie remplacée dans sa section « Copies remplacées » (le renvoi de la fiche cite l'ID), un cas non tranchable dans « Incohérences ouvertes », dont la recherche donne le nombre et les identifiants.
 - Aucune écriture hors du dépôt courant.
 - Sans signature déclarée, les sorties v1.21 sont identiques.
 - Toute reprise automatique laisse au fichier de pilotage la fiche, le texte
@@ -132,6 +151,28 @@ restent dans `workflow/knowledge-business-rule-links`.
 - Procédure dans le guide `.ai/workflows/business-knowledge.md` (source
   unique), pas dans une nouvelle procédure.
 - Contrôle des copies restantes informatif, jamais bloquant par défaut.
+- Pendant la reprise, le code fait foi, pas la référence ni le métier
+  (décision utilisateur du 2026-11-29) : copie conforme au code, lien ; copie
+  qui contredit le code, lien et ancien texte consigné ; référence qui
+  contredit le code, corrigée d'après le code puis nouveau rapport scellé
+  avant toute autre reprise sur elle ; seul cas ouvert, le code qui ne permet
+  pas de trancher. Écarté : remonter chaque copie divergente en question
+  métier avant reprise (bloquait la reprise sur la décision d'un humain).
+- Une copie que le code contredit est une copie périmée, pas un désaccord
+  sur la règle : elle ne fait pas passer la règle `conflict` (décision
+  utilisateur du 2026-11-30, « le code tranche », contre la reprise décrite
+  par `workflow/knowledge-rule-planned-then-verified`). Seul un code qui ne
+  permet pas de trancher ouvre une incohérence ; `aligned` reste une
+  décision du propriétaire.
+- Hors reprise, pendant le développement, la référence publiée fait foi, ou
+  la référence validée (`planned`) d'une règle nouvelle (décision utilisateur du
+  2026-11-30) : un code qui s'en écarte est un défaut
+  du livrable, et changer la règle passe par une proposition ; guide, « Qui
+  fait foi ».
+- Les écarts sont consignés automatiquement et deviennent la question posée
+  à la consultation (décision utilisateur du 2026-11-29) : ligne `R<n>` dans
+  `## Copies remplacées` de la référence, qui n'est pas une incohérence
+  (décision du 2026-11-30), et renvoi de la fiche reprise qui cite cet ID.
 
 ## Comportement attendu
 
@@ -140,10 +181,15 @@ restent dans `workflow/knowledge-business-rule-links`.
    fiches liées, closes et la référence), avec passage, signatures trouvées et
    manquantes.
 3. Un agent conduit la campagne d'une famille : chaque passage candidat est
-   classé fidèle, divergent ou faux positif ; une copie jugée fidèle est
-   contrôlée par `knowledge copies <référence> --check` et n'est écrite
-   qu'après un code 0 (renvoi fixe sur la plage contrôlée et lien
-   `knowledge_applies`, rien d'autre).
+   classé fidèle, divergent ou faux positif ; chaque copie est contrôlée par
+   `knowledge copies <référence> --check`. Code 0 : renvoi fixe sur la plage
+   contrôlée et lien `knowledge_applies`, rien d'autre. Code 2 : l'agent
+   compare la copie au code ; si le code la contredit, il consigne l'ancien
+   texte (champ `before` du contrôle) et les lignes de code, puis écrit le
+   renvoi qui cite l'écart et le lien ; si le code ne permet pas de trancher,
+   la fiche reste intacte et l'écart est consigné en incohérence ouverte.
+   Si c'est la référence qui contredit le code, elle est corrigée et
+   revérifiée avant toute autre reprise sur elle.
 4. La gate signale les fiches qui portent une signature sans lien vers la
    référence ; une fiche peut déclarer qu'elle n'est pas une copie.
 
@@ -184,16 +230,45 @@ restent dans `workflow/knowledge-business-rule-links`.
   pas dans « version 2.1 » ; hors ASCII, tout caractère est une lettre sauf
   une liste fermée de bornes : espaces insécables, « », ‘ ’ “ ”, – —, …).
   Sortie : verdict `fidèle` ou `divergente`, valeurs trouvées et
-  manquantes, termes trouvés, passages contrôlés. Code 0 fidèle, 2 divergente,
-  1 erreur (erreurs de la commande, argument mal formé, fin avant début, plage
-  qui coupe un passage ou hors du corps, fiche inconnue ou exclue, référence
-  sans `copy_values`).
-- Écritures permises dans une fiche pendant une campagne (décision
-  utilisateur du 2026-11-27), après un code 0 seulement : la plage contrôlée
+  manquantes, termes trouvés, passages contrôlés, texte exact de la plage
+  (`before`, lignes brutes, à recopier au registre) et suite à donner
+  (`next` : `confirmer puis remplacer`, le contrôle ne voyant que les valeurs déclarées et le jugement de l'agent restant requis, `comparer au code` pour une divergente, ou `vérifier la référence`). Code 0 fidèle, 2 divergente,
+  3 référence non vérifiée contre le code (quel que soit le verdict, aucune
+  reprise), 1 erreur (erreurs de la commande, argument mal formé, fin avant
+  début, plage qui coupe un passage ou hors du corps, fiche inconnue ou
+  exclue, référence sans `copy_values`, vérification de la référence
+  impossible).
+- Vérification de la référence par `--check` (revue
+  `2026-11-30-extraction`), champ `reference_verification` (`type`,
+  `verified`, `problems`) : fiche du dépôt courant (`local`) ou d'un dépôt
+  voisin indiqué dans `.ai/neighbors.local` (`neighbor`), vérifiée quand elle
+  est relue par le métier (rapport scellé par l'empreinte et cité par la
+  signature) ou, publiée non relue, quand elle a une relecture croisée valide
+  (rapport scellé, relecteur d'un autre fournisseur que l'extracteur, bandeau
+  « non relue » et section des incohérences : décision utilisateur du
+  2026-11-30, parcours sans humain de `workflow/knowledge-reference-extraction`),
+  et sans aucun problème des règles de `check-links --reviews`, appliquées
+  dans le dépôt de la référence sans `--changed` (motif `review_missing` si
+  aucune des deux relectures n'est valide), et applicable : statut `active`
+  ou `done` (motif `reference_not_applicable` pour un brouillon ou une règle
+  prévue) ; règle du hub (`hub`), vérifiée quand elle est `published` (motif
+  `reference_not_applicable` sinon) et que `freshness.status` vaut
+  `verified` avec `freshness.evidence` renseignée (motifs
+  `freshness_unverified`, `evidence_missing`). Le code 3 a été
+  préféré à une simple valeur de `next` : un appelant qui teste le code 0 ou
+  2 ne reprend jamais une copie d'une référence non vérifiée.
+- Écritures permises dans une fiche pendant une campagne (décisions
+  utilisateur du 2026-11-27 et du 2026-11-29), seulement sur une plage
+  contrôlée (code 0 ou 2) d'une référence vérifiée contre le code : la plage
   remplacée par « Applique la règle `<titre de la référence>`, voir le lien. »
-  et la référence ajoutée à `external_refs.knowledge_applies` ; rien d'autre,
-  même sur une fiche `done`. Divergence et faux positif : fiche intacte. Trace
-  au fichier de pilotage seul.
+  (code 0) ou par « Applique la règle `<titre de la référence>`, voir le
+  lien. L'ancien texte de cette fiche contredisait le code : écart `<ID>` de
+  la référence. » (code 2, copie contredite par le code), et la référence
+  ajoutée à `external_refs.knowledge_applies` ; rien d'autre, même sur une
+  fiche `done`. Cas que le code ne permet pas de trancher, et faux positif :
+  fiche intacte. Trace au fichier de pilotage ; pour une copie contredite, une
+  ligne `R<n>` dans `## Copies remplacées` de la référence ; pour un cas non
+  tranchable, une ligne `copie` dans `## Incohérences ouvertes`.
 - Conditions des schémas : `copy_values` exige `copy_terms`
   (`dependentRequired`) ; avec `copy_terms`, `type` vaut `reference` ou
   `contract` (fiche), `business_rule` sans `canonical_ref` (hub).
@@ -220,9 +295,25 @@ restent dans `workflow/knowledge-business-rule-links`.
 - Réponses attendues figées avant chaque essai.
 - Corpus fictif : 100 % des copies connues trouvées ; aucune fiche liée ni
   close proposée ; chaque faux positif explicable par une signature.
-- Une copie à seuil différent n'est jamais reprise.
-- Après campagne, le contrôle ne signale plus que les divergences en attente
-  et les faux positifs non déclarés.
+- Barrière de vérification couverte par
+  `tests/unit/test-knowledge-copy-campaign.sh` : code 3 et aucune consigne de
+  remplacement, en JSON comme en texte, pour une référence locale non
+  vérifiée, une référence non relue à la relecture croisée bloquée ou sans
+  bandeau, une référence voisine au rapport périmé et une règle du hub sans
+  `freshness.status: verified` ou sans `freshness.evidence` ; codes 0 et 2
+  une fois la référence vérifiée ; une panne, une sortie illisible ou vide de
+  `check-links --reviews` n'est jamais prise pour une vérification réussie ;
+  codes 0 et 2 pour une référence publiée non relue avec une relecture
+  croisée valide ; code 3 pour une référence vérifiée mais au statut
+  `draft` ou `planned`, et pour une règle du hub en brouillon.
+- Trois issues couvertes par `tests/unit/test-knowledge-copy-campaign.sh` :
+  copie fidèle reprise seulement sur une référence vérifiée ; copie que le
+  code contredit reprise seulement après la trace écrite dans le corpus
+  (registre du fichier de pilotage et ligne de « Copies remplacées »), avec
+  une valeur lue à la ligne de code citée et une source présente dans le
+  rapport scellé ; cas non tranchable laissé intact.
+- Après campagne, le contrôle ne signale plus que les cas que le code ne
+  permet pas de trancher et les faux positifs non déclarés.
 - Non-régression : sorties v1.21 identiques sans signature.
 - Mesure en lecture seule sur la famille « bénéficiaire » de bobv2.
 - Gros projet : `tests/unit/test-knowledge-large-index.sh` (index des fiches et liste des copies au-delà du plafond d'arguments d'une commande, préfiltre de l'inventaire).
@@ -263,3 +354,16 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-11-28 : rouverte (`status: active`, phase `review`) à la demande de l'utilisateur, selon `.ai/workflows/feature-update.md` § Réouverture : la clôture ci-dessus (PR qhuy/ai_context#39) et le passage à `active` de la branche `docs/plans-validation-chantiers` ont été faits en parallèle ; les essais du niveau 2 sur un vrai projet ont ensuite trouvé deux défauts (plantage et lenteur sur un gros projet), et le plan de validation n'est pas fini (campagne réelle, publication).
 - 2026-11-28 : fiche passée de `draft` à `active` (lots 1 à 3 fusionnés dans main, PR 35 et 37, non publiés dans une version) ; plan de test, de vérification et de validation ajouté en annexe (`knowledge-rule-copy-campaign/plan-de-validation.md`).
 - 2026-11-28 : niveau 2 du plan de validation joué sur des copies jetables de bobv2 et bob-cadrage, V1 à V6 verts. Deux défauts corrigés dans `knowledge.sh` : les gros volumes (index des fiches de 1,4 Mo, liste des copies) passent par un flux au lieu d'un argument de `jq`, ce qui supprime un arrêt en code 126 de `check-links --copies`, `knowledge search` et `knowledge impacts` ; un préfiltre ne lit passage par passage que les fiches qui portent un morceau de terme (40 références : 35 s → 17,8 s, sorties identiques). Test `test-knowledge-large-index.sh`.
+- 2026-11-29 : décision utilisateur, le code fait foi pendant la reprise : une copie qui contredit le code est remplacée par le lien, son ancien texte et les lignes de code consignés automatiquement (ligne `copie remplacée` dans les incohérences ouvertes de la référence, renvoi qui la cite) ; l'écart devient la question montrée à la consultation, sans bloquer la reprise ; une référence qui contredit le code est corrigée puis revérifiée ; seul cas ouvert, le code qui ne permet pas de trancher. `--check` rend le texte exact de la plage (`before`) et la suite à donner (`next`).
+- 2026-11-29 : seconde revue croisée Codex, deux constats corrigés : `next` d'une copie fidèle devient `confirmer puis remplacer` (le contrôle ne voit que les valeurs déclarées, le jugement de l'agent reste requis) ; la question d'un écart est lisible dans la section « Incohérences ouvertes » de la référence, la recherche ne rendant qu'un signal avec renvoi.
+- 2026-11-29 : troisième revue croisée Codex, deux constats corrigés : l'essai de campagne exige désormais une référence vérifiée contre le code (rapport scellé, `check-links --reviews` sans problème), une ligne de code citée qui porte la valeur de la référence, et laisse la fiche intacte sinon ; l'ancienne règle « une divergence n'est jamais tranchée par un agent » de `workflow/knowledge-business-rule-links` est bornée (le code tranche).
+- 2026-11-30 : décision utilisateur, le code fait foi seulement pendant la reprise ; en développement, la référence publiée fait foi. Section « Qui fait foi » du guide (et miroir) et test associé ; chantier recalé sur le lot 1 de `workflow/knowledge-business-rule-links` (procédure « Rédiger une règle nouvelle », liste des livrables liés connus, placement local par défaut).
+- 2026-11-30 : décision utilisateur « le code tranche » : la phrase « Reprise d'une règle existante » du guide (livrée par `workflow/knowledge-rule-planned-then-verified`) est amendée : une copie que le code contredit est remplacée sans ouvrir `conflict` ; une référence que le code contredit est corrigée d'après lui et repasse `to_validate` ; seul un code qui ne permet pas de trancher ouvre `conflict`. Chantier posé sur le commit du lot 1 (16346272).
+- 2026-11-30 : revue `2026-11-30-code-tranche` (blocked, cinq constats) : section « Copies remplacées » de la référence, hors incohérences ouvertes et hors empreinte (`_knowledge-review.sh` et miroir) ; description, objectif, invariants et validation alignés sur les trois issues ; test de campagne renforcé (référence vérifiée avant toute reprise, valeur lue à la ligne citée, source présente dans le rapport, trace écrite dans le corpus avant le remplacement).
+- 2026-11-30 : revue `2026-11-30-copies-remplacees` (blocked, quatre constats) : contrat d'empreinte de `core/aic-shell-knowledge-reference-review` mis à jour ; source cherchée dans le seul rapport cité par la signature ; texte d'avant rangé dans un bloc délimité repéré par l'ID (gabarit, guide, miroirs, test) ; scénario « code non tranchable » testé (fiche intacte, incohérence et registre renseignés).
+- 2026-11-30 : revue `2026-11-30-extraction` (blocked, cinq constats) : `copies --check` vérifie la référence avant toute consigne de remplacement (code 3, `next` `vérifier la référence`, champ `reference_verification`) pour les trois types acceptés (locale, dépôt voisin, hub) ; liste des trois sections exclues de l'empreinte énoncée une seule fois dans le guide ; test de campagne durci (panne de `check-links` ou de `jq`, sortie non numérique) ; tableau « Retrouver » aligné sur les codes 0, 2 et 3.
+- 2026-11-30 : revue `2026-11-30-verification-reference` (blocked, un constat) : la vérification exigeait une signature métier, contre le parcours sans humain de `workflow/knowledge-reference-extraction`. Décision utilisateur du 2026-11-30 : une relecture croisée valide (autre fournisseur que l'extracteur, rapport scellé par l'empreinte, bandeau « non relue » et section des incohérences) vaut vérification pour la campagne, au même titre que la signature métier.
+- 2026-11-30 : revue `2026-11-30-relecture-croisee` (go avec réserves, deux constats) : aide générale de `knowledge.sh` alignée (code 3, trois sections exclues de l'empreinte) ; dépendance `core/aic-shell-knowledge-reference-review` déclarée.
+- 2026-11-30 : revue `2026-11-30-reserves-aide` (blocked, deux constats) : `copies --check` exige aussi une référence applicable (fiche `active` ou `done`, règle du hub `published`), sinon code 3 et motif `reference_not_applicable` ; commentaire de contrat du corpus (`tests/fixtures/knowledge-copies-corpus.sh`) aligné sur le code 3 et les trois issues de la campagne.
+- 2026-12-01 : revue `2026-11-30-reference-applicable` (go avec réserves, un constat mineur) : gabarit de pilotage (et miroir) complété du code 3 et de sa consigne d'arrêt.
+- 2026-12-01 : revue `2026-12-01-gabarit-code-3` (go avec réserves, un constat mineur) : bloc de suivi (`progress.step`, `resume_hint`, `updated`) mis à jour sur le chantier « le code fait foi ».
