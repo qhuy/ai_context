@@ -26,7 +26,7 @@ debate:
   # (ni gpt-5.4-mini ni gpt-6.1-sol) ; alias claude de la CLI.
   review_trivial:
     - codex|gpt-5.5|low
-    - claude|haiku|low
+    - claude|sonnet|low
   review_standard:
     - codex|gpt-5.6-sol|medium
     - claude|sonnet|medium

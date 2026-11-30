@@ -99,6 +99,7 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 
 ## Historique / décisions
 
+- 2026-11-30 : changement collatéral dans `_lib.sh` (`workflow/aic-dev-skill`) : le candidat par défaut `debate.review_trivial` de `debate_review_candidates` passe de `claude|haiku|low` à `claude|sonnet|low` (plancher Claude Sonnet 5). Aucune fonction de cette fiche n'est modifiée.
 - 2026-11-30 : changement collatéral dans `_lib.sh` (HANDOFF depuis `quality/review-depth-by-risk`) : ajout du helper `feature_doc_level` (lecture de `doc.level`), extrait de `check-feature-docs.sh` et réutilisé par `review-level.sh`. Aucune fonction de cette fiche n'est modifiée.
 - 2026-11-17 : `_lib.sh` gagne `sanitize_state_token` (déplacée depuis `features-for-path.sh`), `session_state_dir` et `session_context_tokens` (état de session du hook de rappel) et un jeu d'options plus strict pour le reviewer `claude -p` ; aucun changement de comportement de cette fiche.
 - 2026-11-01 : création comme fiche `type: contract` à la demande de la revue adverse Codex (capacité technique distribuée sans fournisseur déclaré).

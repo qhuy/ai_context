@@ -1716,7 +1716,7 @@ debate_review_candidates() {
   fi
   case "$level" in
     trivial)
-      printf '%s\n' 'codex|gpt-5.4-mini|low' 'claude|haiku|low' ;;
+      printf '%s\n' 'codex|gpt-5.4-mini|low' 'claude|sonnet|low' ;;
     standard)
       printf '%s\n' 'codex|gpt-5.6-sol|medium' 'claude|sonnet|medium' ;;
     risky)

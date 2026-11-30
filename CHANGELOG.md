@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Revue mineure par Claude au plancher Sonnet** (`workflow/aic-dev-skill`) : le candidat par défaut de `debate.review_trivial` passe de `claude|haiku|low` à `claude|sonnet|low`, conformément au plancher Claude de `.ai/agent/response-style.md`. Un projet qui a recopié `claude|haiku|low` dans sa configuration garde ce choix ; le remplacer par `claude|sonnet|low` pour suivre le plancher.
+
 ## [1.26.0] — 2026-11-30
 
 > **MINOR.** La profondeur de revue suit mieux le risque : chaque revue prend le modèle prévu pour son niveau au lieu
