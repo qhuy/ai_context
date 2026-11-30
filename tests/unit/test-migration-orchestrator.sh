@@ -31,6 +31,8 @@ new_fixture() {
   cp "$repo_root/.ai/scripts/migrate-features.sh" "$fixture/.ai/scripts/migrate-features.sh"
   cp "$repo_root/.ai/scripts/migrate-okf-type.sh" "$fixture/.ai/scripts/migrate-okf-type.sh"
   cp "$repo_root/.ai/scripts/migrate-okf-indexes.sh" "$fixture/.ai/scripts/migrate-okf-indexes.sh"
+  cp "$repo_root/.ai/scripts/migrate-reference-accuracy.sh" "$fixture/.ai/scripts/migrate-reference-accuracy.sh"
+  cp "$repo_root/.ai/scripts/_knowledge-review.sh" "$fixture/.ai/scripts/_knowledge-review.sh"
   cp "$repo_root/.ai/config.yml" "$fixture/.ai/config.yml"
 
   for check in check-shims.sh check-features.sh check-feature-indexes.sh; do

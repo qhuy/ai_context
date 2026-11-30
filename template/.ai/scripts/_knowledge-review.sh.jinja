@@ -21,6 +21,18 @@
 #   et dont le relecteur est d'un autre fournisseur que le modèle extracteur
 #   (ligne « - AAAA-MM-JJ : règle extraite du code par <modèle> ») ; sinon
 #   `cross_review_problem` dit pourquoi (voir knowledge_reference_review_json) ;
+# - validation (core/feature-reference-lifecycle-accuracy) : une ligne
+#   « - AAAA-MM-JJ : règle validée, à implémenter, par <validateur> —
+#   `<id>/review/<date>-validation.md` » dans la même section ; la plus
+#   récente fait foi. Elle ne vaut que par son fichier, confiné dans
+#   <dossier de la fiche>/<id>/review/, dont l'en-tête porte
+#   `kind: validation`, `validator:`, `decision:` et `reference_sha256:`
+#   (empreinte actuelle de la règle), et dont le validateur (ligne et
+#   en-tête) n'est pas un modèle (même table de fournisseurs que la
+#   relecture croisée) ; sinon `validation_problem` dit pourquoi :
+#   absente, entete_incomplet, empreinte_differente, validateur_modele
+#   (voir knowledge_validation_problem). Le statut `planned` n'est jamais
+#   pris pour une validation : seule la trace compte ;
 # - bandeau : la ligne « > Règle décrite d'après le code, non relue par le
 #   métier. » avant la première section « ## » ;
 # - incohérences ouvertes : lignes du tableau de la section
@@ -33,11 +45,13 @@
 # compte ce qui reste visible une fois le document rendu. Sortie JSON sur une
 # ligne : {reviewed, reviewed_at, reviewed_by, cross_review_present,
 # cross_review_problem, cross_reviewed, cross_reviewed_at, cross_reviewed_by,
-# cross_verdict, cross_proof_path, extracted_by, banner, issues_section,
-# rule_state, open_issues, issues: [{id, uris}]}. `rule_state` vaut vrai quand le corps
-# déclare un état de relecture (bandeau, relecture, relecture croisée ou
-# section des incohérences) : c'est ce qui distingue un contrat portant une
-# règle métier d'un contrat technique.
+# cross_verdict, cross_proof_path, extracted_by, validation_present,
+# validated, validated_at, validated_by, validation_path, validation_problem,
+# banner, issues_section, rule_state, open_issues, issues: [{id, uris}]}.
+# `rule_state` vaut vrai quand le corps déclare un état de relecture (bandeau,
+# relecture, relecture croisée, validation ou section des incohérences) :
+# c'est ce qui distingue un contrat portant une règle métier d'un contrat
+# technique.
 KNOWLEDGE_REVIEW_AWK='
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
   # signed(<texte après le préfixe>) : auteur avant « — » ou la première
@@ -130,6 +144,12 @@ KNOWLEDGE_REVIEW_AWK='
         xd = d; xa = a; xv = verdict(proof); xp = ""
         if (match(proof, /`[^`]+`/)) xp = substr(proof, RSTART + 1, RLENGTH - 2)
       }
+    } else if (index($0, " : règle validée, à implémenter, par ") == 13) {
+      a = signed(substr($0, 13 + length(" : règle validée, à implémenter, par ")))
+      if (a != "" && d >= vd) {
+        vd = d; va = a; vp = ""
+        if (match(proof, /`[^`]+`/)) vp = substr(proof, RSTART + 1, RLENGTH - 2)
+      }
     } else if (index($0, " : règle extraite du code par ") == 13) {
       a = substr($0, 13 + length(" : règle extraite du code par "))
       q = index(a, " — "); if (q == 0) q = index(a, ",")
@@ -165,6 +185,7 @@ KNOWLEDGE_REVIEW_AWK='
     if (rev != "") printf "revision\t%s\n", rev
     if (xd != "") printf "cross\t%s\t%s\t%s\t%s\n", xd, xa, xv, xp
     if (ex != "") printf "extracted\t%s\t%d\n", ex, exa
+    if (vd != "") printf "validation\t%s\t%s\t%s\n", vd, va, vp
     printf "flags\t%d\t%d\n", banner, isec
   }
 '
@@ -230,6 +251,47 @@ knowledge_review_report_field() {
       if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
       else if (v ~ /^\047.*\047$/) { v = substr(v, 2, length(v) - 2); gsub(/\047\047/, "\047", v) }
       print v; exit }
+  ' "$1" 2>/dev/null
+}
+
+# knowledge_review_report_scalar <rapport> <clé> : valeur d'une clé de
+# l'en-tête lue au format strict, ou code 1 sans sortie. En-tête en liste
+# blanche : fermé par `---`, chaque ligne non vide et hors commentaire est
+# `clé: valeur` avec une clé en minuscules, chiffres ou `_`, sans guillemets
+# ni espace avant les deux-points ; une seule occurrence de la clé ; une chaîne simple sans guillemets, ou entre
+# guillemets doubles ou simples sans antislash ni guillemet doublé ; un
+# commentaire final ; au moins une lettre ou un chiffre ASCII. Refusés :
+# null (null, Null, NULL, ~, y compris entre guillemets), étiquette `!`,
+# collection, bloc, alias, ancre, élément de liste, échappement, deux-points suivi d'une espace ou d'une tabulation dans
+# une valeur nue, chaîne vide ou d'espaces. Le YAML n'est pas décodé : tout
+# ce qui demanderait un décodage est refusé plutôt qu'interprété.
+knowledge_review_report_scalar() {
+  LC_ALL=C awk -v k="$2" '
+    BEGIN { n = 0; bad = 0; closed = 0 }
+    NR == 1 { if ($0 != "---") exit; next }
+    $0 == "---" { closed = 1; exit }
+    $0 ~ /^[ \t]*$/ || $0 ~ /^#/ { next }
+    $0 !~ /^[a-z0-9_]+:([ \t]|$)/ { bad = 1; exit }
+    index($0, k ":") == 1 { n++; raw = substr($0, length(k) + 2) }
+    END {
+      if (!closed || bad || n != 1) exit 1
+      v = raw; sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+      q = substr(v, 1, 1)
+      if (q == "\"" || q == "\047") {
+        rest = substr(v, 2); e = index(rest, q); if (e == 0) exit 1
+        val = substr(rest, 1, e - 1); tail = substr(rest, e + 1)
+        if (tail != "" && tail !~ /^[ \t]+#/) exit 1
+      } else {
+        if (v ~ /^#/) exit 1
+        sub(/[ \t]+#.*$/, "", v); val = v
+        if (val ~ /^[!&*|>%@`,?:#"\047{}]/ || substr(val, 1, 1) == "[" || substr(val, 1, 1) == "]") exit 1
+        if (val ~ /^-([ \t]|$)/ || val ~ /:[ \t]/ || val ~ /:$/) exit 1
+      }
+      if (index(val, "\\") > 0) exit 1
+      sub(/^[ \t]+/, "", val); sub(/[ \t]+$/, "", val)
+      if (val ~ /^(null|Null|NULL|~)$/ || val !~ /[A-Za-z0-9]/) exit 1
+      print val; exit 0
+    }
   ' "$1" 2>/dev/null
 }
 
@@ -331,10 +393,46 @@ knowledge_review_report_problem() {
   return 0
 }
 
+# knowledge_review_is_model <nom> : vrai si le nom désigne un modèle (même
+# table de fournisseurs que la relecture croisée : claude, openai, google).
+knowledge_review_is_model() {
+  case "$(knowledge_review_provider "$1")" in
+    claude|openai|google) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# knowledge_validation_problem <fiche> <chemin cité> <validateur de la ligne>
+#   <empreinte> : motif qui invalide la trace de validation d'une règle
+#   planned, ou rien si elle est valide. Motifs, dans cet ordre : absente
+#   (chemin vide, hors de <id>/review/ ou fichier introuvable),
+#   entete_incomplet (`kind: validation` ou `reference_sha256:` manquant,
+#   `validator:` ou `decision:` absent ou hors format strict, voir
+#   knowledge_review_report_scalar), empreinte_differente (règle modifiée
+#   depuis la validation), validateur_modele (validateur de l'en-tête ou de
+#   la ligne reconnu comme un modèle). La forme est contrôlée, pas la
+#   justesse : celui qui valide répond de la décision.
+knowledge_validation_problem() {
+  local file="$1" proof="$2" line_v="$3" fp="$4" report kind validator decision rfp
+  [[ -n "$proof" ]] || { echo absente; return 0; }
+  report="$(knowledge_review_report_path "$file" "$proof")"
+  [[ -n "$report" && -f "$report" ]] || { echo absente; return 0; }
+  kind="$(knowledge_review_report_scalar "$report" kind)" || kind=""
+  validator="$(knowledge_review_report_scalar "$report" validator)" || validator=""
+  decision="$(knowledge_review_report_scalar "$report" decision)" || decision=""
+  rfp="$(knowledge_review_report_scalar "$report" reference_sha256 | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  if [[ "$kind" != "validation" || -z "$validator" || -z "$decision" || -z "$rfp" ]]; then echo entete_incomplet
+  elif [[ "$rfp" != "$fp" ]]; then echo empreinte_differente
+  elif knowledge_review_is_model "$validator" || { [[ -n "$line_v" ]] && knowledge_review_is_model "$line_v"; }; then
+    echo validateur_modele
+  fi
+  return 0
+}
+
 knowledge_reference_review_json() {
-  local file="$1" base raw fp="" ex amb ids rev xp rp xb xv rpb="" xpb=""
+  local file="$1" base raw fp="" ex amb ids rev xp rp xb xv rpb="" xpb="" vpb=""
   [[ -e "$file" && ! -r "$file" ]] && return 1
-  [[ -f "$file" ]] || { printf '%s\n' '{"review_present":false,"review_problem":null,"reviewed":false,"reviewed_at":null,"reviewed_by":null,"review_proof_path":null,"revision":null,"cross_review_present":false,"cross_review_problem":null,"cross_reviewed":false,"cross_reviewed_at":null,"cross_reviewed_by":null,"cross_verdict":null,"cross_proof_path":null,"extracted_by":null,"extraction_ambiguous":false,"banner":false,"issues_section":false,"rule_state":false,"open_issues":0,"issues":[]}'; return 0; }
+  [[ -f "$file" ]] || { printf '%s\n' '{"review_present":false,"review_problem":null,"reviewed":false,"reviewed_at":null,"reviewed_by":null,"review_proof_path":null,"revision":null,"cross_review_present":false,"cross_review_problem":null,"cross_reviewed":false,"cross_reviewed_at":null,"cross_reviewed_by":null,"cross_verdict":null,"cross_proof_path":null,"extracted_by":null,"extraction_ambiguous":false,"validation_present":false,"validated":false,"validated_at":null,"validated_by":null,"validation_path":null,"validation_problem":"absente","banner":false,"issues_section":false,"rule_state":false,"open_issues":0,"issues":[]}'; return 0; }
   raw="$(awk "$KNOWLEDGE_REVIEW_AWK" "$file")" || return 1
   base="$(printf '%s' "$raw" | jq -Rsc '
     split("\n") | map(select(length > 0) | split("\t")) as $rows
@@ -342,6 +440,7 @@ knowledge_reference_review_json() {
     | ([$rows[] | select(.[0] == "cross")] | first) as $x
     | ([$rows[] | select(.[0] == "extracted")] | first) as $ex
     | ([$rows[] | select(.[0] == "revision")] | first) as $rev
+    | ([$rows[] | select(.[0] == "validation")] | first) as $v
     | ([$rows[] | select(.[0] == "flags")] | first // ["flags", "0", "0"]) as $f
     | [$rows[] | select(.[0] == "issue")
         | {id: .[1], uris: ((.[2] // "") | split(" ") | map(select(length > 0)))}] as $issues
@@ -354,9 +453,13 @@ knowledge_reference_review_json() {
        cross_verdict: (if $x == null or ($x[3] // "") == "" then null else $x[3] end),
        cross_proof_path: (if $x == null or ($x[4] // "") == "" then null else $x[4] end),
        extracted_by: ($ex[1] // null), extraction_ambiguous: (($ex[2] // "0") == "1"),
+       validation_present: ($v != null), validated: false,
+       validated_at: ($v[1] // null), validated_by: ($v[2] // null),
+       validation_path: (if $v == null or ($v[3] // "") == "" then null else $v[3] end),
+       validation_problem: (if $v == null then "absente" else null end),
        banner: ($f[1] == "1"), issues_section: ($f[2] == "1"),
        open_issues: ($issues | length), issues: $issues}
-    | .rule_state = (.banner or .review_present or .cross_review_present or .issues_section)')" || return 1
+    | .rule_state = (.banner or .review_present or .cross_review_present or .validation_present or .issues_section)')" || return 1
   if jq -e '.review_present or .cross_review_present' >/dev/null <<<"$base"; then
     # Une signature ou une relecture croisée ne vaut que par son rapport de
     # vérification (voir knowledge_review_report_problem).
@@ -380,6 +483,13 @@ knowledge_reference_review_json() {
          | .reviewed = ($rpb == "") else . end)
       | (if .cross_review_present then .cross_review_problem = (if $xpb == "" then null else $xpb end)
          | .cross_reviewed = ($xpb == "") else . end)' <<<"$base")" || return 1
+  fi
+  if jq -e '.validation_present' >/dev/null <<<"$base"; then
+    [[ -n "$fp" ]] || fp="$(knowledge_reference_fingerprint "$file")" || return 1
+    vpb="$(knowledge_validation_problem "$file" "$(jq -r '.validation_path // ""' <<<"$base")" \
+      "$(jq -r '.validated_by // ""' <<<"$base")" "$fp")"
+    base="$(jq -c --arg vpb "$vpb" '
+      .validation_problem = (if $vpb == "" then null else $vpb end) | .validated = ($vpb == "")' <<<"$base")" || return 1
   fi
   printf '%s\n' "$base"
 }

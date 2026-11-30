@@ -33,6 +33,8 @@
 #   PHASE_ENUM                  — liste des progress.phase valides (space-separated)
 #   is_valid_status "s"         — 0 si valide, 1 sinon
 #   is_valid_phase "p"          — 0 si valide, 1 sinon
+#   ACCURACY_ENUM               — liste des accuracy valides, par gravité décroissante
+#   is_valid_accuracy "a"       — 0 si valide, 1 sinon
 #
 # Source de vérité unique : .ai/schema/feature.schema.json
 # Les énums sont dérivés à l'init via jq (fallback hardcodé si schema absent).
@@ -111,9 +113,12 @@ read_schema_enum() {
   echo "$fallback"
 }
 
-STATUS_ENUM="$(read_schema_enum '.properties.status.enum' 'draft active done deprecated archived')"
+STATUS_ENUM="$(read_schema_enum '.properties.status.enum' 'draft planned active done deprecated archived')"
 PHASE_ENUM="$(read_schema_enum '.properties.progress.properties.phase.enum' 'spec implement test review done blocked')"
 TYPE_ENUM="$(read_schema_enum '.properties.type.enum' 'feature contract workflow reference')"
+# Exactitude d'une référence de règle métier (core/feature-reference-lifecycle-accuracy),
+# par ordre de gravité décroissante.
+ACCURACY_ENUM="$(read_schema_enum '.properties.accuracy.enum' 'conflict to_validate to_propagate aligned')"
 
 # Retourne la liste JSON des status visibles dans le reminder.
 # Par défaut : active + draft (les features en cours / à venir).
@@ -911,6 +916,15 @@ is_valid_type() {
   local t="$1"
   for valid in $TYPE_ENUM; do
     [[ "$t" == "$valid" ]] && return 0
+  done
+  return 1
+}
+
+# Exactitude d'une référence de règle métier : valide le champ `accuracy`.
+is_valid_accuracy() {
+  local a="$1"
+  for valid in $ACCURACY_ENUM; do
+    [[ "$a" == "$valid" ]] && return 0
   done
   return 1
 }

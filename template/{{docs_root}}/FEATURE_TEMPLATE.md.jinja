@@ -185,7 +185,7 @@ Choix marquants, ADRs liées, décisions produit.
 - `id` : slug kebab-case unique dans ce scope
 - `scope` : doit matcher le dossier parent (`features/<scope>/`)
 - `title` : résumé humain
-- `status` : `draft` | `active` | `done` | `deprecated` | `archived`
+- `status` : `draft` | `planned` | `active` | `done` | `deprecated` | `archived` ; `planned` (règle métier décidée par son propriétaire, pas encore codée) est réservé à `type: reference` ou `contract` et exige une trace de validation (`.ai/workflows/business-knowledge.md`)
 - `type` : `feature` | `contract` | `workflow` | `reference` (requis depuis v1.0)
 - `depends_on` : liste de `<scope>/<id>` (ex : `back/payment-intent`)
 - `touches` : paths (globs OK) du code qui implémente cette feature
@@ -193,6 +193,7 @@ Choix marquants, ADRs liées, décisions produit.
 **Frontmatter optionnel (reprise entre sessions)** :
 
 - `keywords` : formulations métier utilisées par `features-search.sh` quand l'id et le titre ne suffisent pas. Le placeholder `[]` déclenche un warning jusqu'à ce qu'il soit renseigné ou retiré explicitement.
+- `accuracy` : exactitude d'une référence de règle métier, seulement pour `type: reference` ou `contract`, par ordre de gravité : `conflict` (incohérence ouverte), `to_validate` (à valider par le métier), `to_propagate` (validée, à répercuter sur les livrables), `aligned` (livrables alignés). Écrite à la main, jamais calculée. Refusé : `draft` avec `to_propagate` ou `aligned`, `planned` avec `to_validate` ou `aligned`. Absent sur une référence `active` ou `planned` : avertissement pendant la fenêtre de migration (`bash .ai/scripts/aic.sh migrate reference-accuracy`).
 - `touches_shared` : surfaces transverses liées à la feature (`tests/smoke-test.sh`, `CHANGELOG.md`, docs d'état). Ces chemins apparaissent dans les rapports mais ne déclenchent pas l'obligation de fiche/worklog dans `check-feature-freshness --staged`.
 - `product` : lien produit typé. Pour une initiative `scope: product`, utiliser `product.type: initiative`, `bet`, `success_metric`, `leading_indicator`, `decision_state`, `next_decision_date`, `kill_criteria`, `portfolio.*`. Pour une feature dev, utiliser `product.initiative`, `contribution`, `evidence`.
 - `external_refs` : index de références externes (`speckit`, `bmad_story`, `linear`, `jira`, `github`, etc.). Sert à relier sans copier les artefacts produits par d'autres workflows.

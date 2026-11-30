@@ -144,15 +144,17 @@ schema=".ai/schema/feature.schema.json"
 expect "champs requis du schéma" \
   '["id","scope","title","status","type","depends_on","touches"]' \
   "$(jq -c '.required' "$schema")"
+# 14 depuis core/feature-reference-lifecycle-accuracy (ajout MINOR) : enum accuracy
+# et condition « accuracy seulement sur reference ou contract ».
 # 12 depuis v1.22 lot 2 (ajout MINOR) : condition « copy_terms seulement sur
 # reference/contract » (workflow/knowledge-rule-copy-campaign).
-expect "nombre de sites d'enum" "12" \
+expect "nombre de sites d'enum" "14" \
   "$(jq '[paths(objects | has("enum"))] | length' "$schema")"
 # 8 depuis v1.22 (ajout MINOR) : motifs des signatures copy_terms et copy_values
 # (workflow/knowledge-rule-copy-campaign).
 expect "nombre de patterns" "8" \
   "$(jq '[paths(objects | has("pattern"))] | length' "$schema")"
-expect "enum status" '["draft","active","done","deprecated","archived"]' \
+expect "enum status" '["draft","planned","active","done","deprecated","archived"]' \
   "$(jq -c '.properties.status.enum' "$schema")"
 expect "enum type" '["feature","contract","workflow","reference"]' \
   "$(jq -c '.properties.type.enum' "$schema")"
@@ -168,10 +170,10 @@ expect "enveloppe de l'index" "features,generated_at,project_id,schema_version" 
   "$(jq -rS 'keys | join(",")' "$idx_tmp")"
 expect "schema_version de l'index" "1" "$(jq -r '.schema_version' "$idx_tmp")"
 expect "clés d'une feature" \
-  "capabilities,depends_on,external_refs,id,keywords,path,product,progress,scope,status,title,touches,touches_shared,type" \
+  "accuracy,capabilities,depends_on,external_refs,id,keywords,path,product,progress,scope,status,title,touches,touches_shared,type" \
   "$(jq -rS '.features[0] | keys | join(",")' "$idx_tmp")"
 expect "types des clés de feature" \
-  "capabilities=array,depends_on=array,external_refs=object,id=string,keywords=array,path=string,product=object,progress=object,scope=string,status=string,title=string,touches=array,touches_shared=array,type=string" \
+  "accuracy=string,capabilities=array,depends_on=array,external_refs=object,id=string,keywords=array,path=string,product=object,progress=object,scope=string,status=string,title=string,touches=array,touches_shared=array,type=string" \
   "$(jq -r '.features[0] | to_entries | sort_by(.key) | map("\(.key)=\(.value|type)") | join(",")' "$idx_tmp")"
 expect "clés de progress" "blockers,phase,resume_hint,step,updated" \
   "$(jq -rS '.features[0].progress | keys | join(",")' "$idx_tmp")"

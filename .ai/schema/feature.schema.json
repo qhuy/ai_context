@@ -15,6 +15,11 @@
       "$comment": "Signatures de copie (workflow/knowledge-rule-copy-campaign) : seule une fiche reference ou contract en porte ; copy_values exige copy_terms (dependentRequired).",
       "if": { "required": ["copy_terms"] },
       "then": { "properties": { "type": { "enum": ["reference", "contract"] } } }
+    },
+    {
+      "$comment": "Exactitude d'une référence de règle métier (core/feature-reference-lifecycle-accuracy) : seule une fiche reference ou contract porte accuracy.",
+      "if": { "required": ["accuracy"] },
+      "then": { "properties": { "type": { "enum": ["reference", "contract"] } } }
     }
   ],
   "properties": {
@@ -59,8 +64,14 @@
       "items": { "type": "string", "minLength": 3, "maxLength": 80, "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178][A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u00FF\\u0152\\u0153\\u0178 '.,%/()+_-]*$" }
     },
     "status": {
+      "$comment": "Cycle de vie. planned : règle métier décidée par son propriétaire, pas encore codée (réservé à reference et contract : contrôlé par check-features.sh, pas par un allOf, que les évaluateurs de schéma du dépôt ne lisent qu'avec required ; trace de validation lue par le lecteur de relecture).",
       "type": "string",
-      "enum": ["draft", "active", "done", "deprecated", "archived"]
+      "enum": ["draft", "planned", "active", "done", "deprecated", "archived"]
+    },
+    "accuracy": {
+      "$comment": "Exactitude d'une référence de règle métier, écrite dans la fiche (jamais calculée), par ordre de gravité : conflict (incohérence ouverte), to_validate (à valider par le métier), to_propagate (validée, à répercuter sur les livrables), aligned (livrables alignés). Réservé à reference et contract. Combinaisons refusées par check-features.sh : draft avec to_propagate ou aligned ; planned avec to_validate ou aligned ; deprecated et archived sans contrôle. Fenêtre de migration : absence seulement signalée ; backfill : aic migrate reference-accuracy --apply (ne pose jamais aligned).",
+      "type": "string",
+      "enum": ["conflict", "to_validate", "to_propagate", "aligned"]
     },
     "type": {
       "$comment": "Requis depuis v1.0 (profil OKF sorti de sa fenêtre de migration) : check-features.sh échoue si absent ou hors enum. Backfill outillé : aic migrate okf-type --apply.",
