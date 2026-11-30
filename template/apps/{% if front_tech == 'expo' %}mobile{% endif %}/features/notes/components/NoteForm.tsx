@@ -11,12 +11,12 @@ import { NOTE_BODY_MAX, NOTE_TITLE_MAX, noteSchema, type NoteInput } from '../no
 
 export interface NoteFormProps {
   initial?: NoteInput;
-  submitting: boolean;
+  busy: boolean;
   onSubmit: (input: NoteInput) => void;
 }
 
 // Form validated by the Zod schema of the feature before any request.
-export function NoteForm({ initial = { title: '', body: '' }, submitting, onSubmit }: NoteFormProps) {
+export function NoteForm({ initial = { title: '', body: '' }, busy, onSubmit }: NoteFormProps) {
   const { t } = useTranslation('notes');
   const { control, handleSubmit } = useForm<NoteInput>({ resolver: zodResolver(noteSchema), defaultValues: initial });
   return (
@@ -32,6 +32,7 @@ export function NoteForm({ initial = { title: '', body: '' }, submitting, onSubm
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             maxLength={NOTE_TITLE_MAX + 1}
+            editable={!busy}
             {...(fieldState.error?.message ? { error: t(fieldState.error.message) } : {})}
           />
         )}
@@ -47,6 +48,7 @@ export function NoteForm({ initial = { title: '', body: '' }, submitting, onSubm
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             multiline
+            editable={!busy}
             maxLength={NOTE_BODY_MAX + 1}
             {...(fieldState.error?.message ? { error: t(fieldState.error.message) } : {})}
           />
@@ -54,7 +56,7 @@ export function NoteForm({ initial = { title: '', body: '' }, submitting, onSubm
       />
       <Button
         onPress={() => void handleSubmit(onSubmit)()}
-        disabled={submitting}
+        disabled={busy}
         accessibilityLabel={t('save', { ns: 'common' })}
       >
         <Text>{t('save', { ns: 'common' })}</Text>

@@ -49,7 +49,7 @@ export function createSession({
   let endpoints: Endpoints | null = null;
 
   async function getEndpoints(): Promise<Endpoints> {
-    endpoints ??= await within(discover(config.oidcIssuer), PROVIDER_TIMEOUT_MS, late);
+    endpoints ??= await within(discover(config.oidcIssuer, config.allowsAddress), PROVIDER_TIMEOUT_MS, late);
     return endpoints;
   }
 

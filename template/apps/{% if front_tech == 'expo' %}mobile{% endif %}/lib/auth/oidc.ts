@@ -25,12 +25,18 @@ export interface Tokens {
 // Discovery document of the provider (OpenID Connect Discovery § 4): read at the
 // issuer without its trailing slash; the issuer it declares must be exactly the
 // configured one, trailing slash included.
-export async function discover(issuer: string): Promise<Endpoints> {
+export async function discover(
+  issuer: string,
+  allowsAddress: (url: string) => boolean = () => true,
+): Promise<Endpoints> {
   const discovery = await fetchDiscoveryAsync(issuer.replace(/\/+$/, ''));
   if (discovery.discoveryDocument?.issuer !== issuer) throw new SignInError('issuer_mismatch');
   if (!discovery.authorizationEndpoint || !discovery.tokenEndpoint) throw new SignInError('discovery_incomplete');
   // Sign-out revokes (stack-auth.md): a provider that cannot is refused at once.
   if (!discovery.revocationEndpoint) throw new SignInError('revocation_unsupported');
+  // Codes and tokens travel to these addresses: https, as the configuration (MASVS-NETWORK-1).
+  const announced = [discovery.authorizationEndpoint, discovery.tokenEndpoint, discovery.revocationEndpoint];
+  if (!announced.every(allowsAddress)) throw new SignInError('insecure_endpoint');
   return {
     authorizationEndpoint: discovery.authorizationEndpoint,
     tokenEndpoint: discovery.tokenEndpoint,

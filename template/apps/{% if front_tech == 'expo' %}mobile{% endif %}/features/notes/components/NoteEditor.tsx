@@ -24,28 +24,32 @@ export function NoteEditor({ id: rawId, onDone }: NoteEditorProps) {
   const note = useNote(id);
   const save = useSaveNote(id);
   const remove = useDeleteNote();
+  // One operation at a time, and no input while it is under way: nothing typed is lost.
+  const busy = save.isPending || remove.isPending;
 
   if (parsed && !parsed.success) return <ErrorState message={t('errors.not_found', { ns: 'common' })} />;
 
   const failure = save.error ?? remove.error;
+  const failed = failure ? describeError(t, failure) : undefined;
   const form = (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-4">
       <NoteForm
         key={note.data?.updatedAt ?? 'new'}
         {...(note.data ? { initial: { title: note.data.title, body: note.data.body } } : {})}
-        submitting={save.isPending}
+        busy={busy}
         onSubmit={(input) => save.mutate(input, { onSuccess: onDone })}
       />
-      {failure ? (
-        <Text className="text-destructive px-4" role="alert">
-          {describeError(t, failure).message}
-        </Text>
+      {failed ? (
+        <View className="px-4" role="alert" accessible>
+          <Text className="text-destructive">{failed.message}</Text>
+          {failed.detail ? <Text className="text-muted-foreground text-sm">{failed.detail}</Text> : null}
+        </View>
       ) : null}
       {id ? (
         <View className="px-4">
           <Button
             variant="destructive"
-            disabled={remove.isPending}
+            disabled={busy}
             onPress={() => remove.mutate(id, { onSuccess: onDone })}
             accessibilityLabel={t('delete')}
           >

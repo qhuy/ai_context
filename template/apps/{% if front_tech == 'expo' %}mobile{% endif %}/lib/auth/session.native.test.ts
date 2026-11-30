@@ -618,6 +618,49 @@ describe('native session (AUT-5)', () => {
     await expect(pending).resolves.toMatchObject({ code: 'unauthenticated' });
   });
 
+  it.each(['authorization', 'token', 'revocation'])(
+    'refuses, outside development, a provider whose %s address is plain http (L1)',
+    async (kind) => {
+      const { provider, storage } = setup();
+      const strict = parseAppConfig(
+        {
+          apiUrl: API,
+          oidcIssuer: provider.issuer,
+          oidcClientId: 'app',
+          redirectScheme: 'com.example.app',
+          environment: 'production',
+        },
+        { development: false },
+      );
+      provider.insecure = kind as 'authorization' | 'token' | 'revocation';
+      const session = createSession({ config: strict, browser: provider.browser, storage, nonce: () => 'n' });
+      await expect(session.signIn()).rejects.toMatchObject({ reason: 'insecure_endpoint' });
+      expect(provider.browser.calls).toHaveLength(0);
+      expect(provider.tokenCalls).toHaveLength(0);
+    },
+  );
+
+  it('accepts a provider on this machine in development', async () => {
+    const provider = createFakeProvider('http://localhost:8080/realms/app');
+    global.fetch = provider.fetch as unknown as typeof fetch;
+    const local = parseAppConfig(
+      {
+        apiUrl: 'http://localhost:8000',
+        oidcIssuer: provider.issuer,
+        oidcClientId: 'app',
+        redirectScheme: 'com.example.app',
+      },
+      { development: true },
+    );
+    const session = createSession({
+      config: local,
+      browser: provider.browser,
+      storage: createMemoryStorage(),
+      nonce: () => 'n',
+    });
+    await expect(session.signIn()).resolves.toBe('signed-in');
+  });
+
   it('refuses a provider that cannot revoke, before opening the browser (D2)', async () => {
     const { session, provider, storage } = setup();
     provider.revokes = false;

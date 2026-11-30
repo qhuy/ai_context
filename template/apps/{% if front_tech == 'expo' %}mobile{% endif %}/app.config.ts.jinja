@@ -59,15 +59,24 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       // No permission asked by the starter: each one is added when a feature needs it.
+      // Those that Expo or a plugin would add on their own are removed (checked on the
+      // configuration with its plugins applied, lib/config/appConfig.test.ts).
       permissions: [],
-      blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW'],
+      blockedPermissions: [
+        'android.permission.RECORD_AUDIO',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.VIBRATE',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      ],
     },
     web: { output: 'single', favicon: './assets/favicon.png' },
     plugins: [
       // Screens are loaded on demand on the web (PRF-4); stable from SDK 58.
       ['expo-router', { asyncRoutes: { web: true } }],
       ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, resizeMode: 'contain' }],
-      'expo-secure-store',
+      // No Face ID declaration: the starter does not use biometrics (MASVS-AUTH-2).
+      ['expo-secure-store', { faceIDPermission: false }],
       'expo-localization',
       'expo-web-browser',
     ],

@@ -12,6 +12,8 @@ export interface FakeProvider {
   // Awaited before each token answer: lets a test act during a refresh.
   beforeToken: () => Promise<void>;
   rotates: boolean;
+  // Announces this address in plain http.
+  insecure?: 'authorization' | 'token' | 'revocation';
   revokes: boolean;
   // Awaited before each revocation answer.
   beforeRevocation: () => Promise<void>;
@@ -30,6 +32,8 @@ export function createFakeProvider(issuer = 'https://idp.test/realms/app', clien
   let generation = 0;
   let lastNonce = '';
   const base = issuer.replace(/\/+$/, '');
+  const insecure = (url: string, kind: string) =>
+    provider.insecure === kind ? url.replace('https://', 'http://') : url;
   const provider: FakeProvider = {
     issuer,
     tokenCalls: [],
@@ -54,9 +58,9 @@ export function createFakeProvider(issuer = 'https://idp.test/realms/app', clien
         return new Response(
           JSON.stringify({
             issuer,
-            authorization_endpoint: `${base}/auth`,
-            token_endpoint: `${base}/token`,
-            ...(provider.revokes ? { revocation_endpoint: `${base}/revoke` } : {}),
+            authorization_endpoint: `${insecure(base, 'authorization')}/auth`,
+            token_endpoint: `${insecure(base, 'token')}/token`,
+            ...(provider.revokes ? { revocation_endpoint: `${insecure(base, 'revocation')}/revoke` } : {}),
           }),
           { headers: { 'Content-Type': 'application/json' } },
         );

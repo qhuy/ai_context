@@ -43,9 +43,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "socle Expo livré dans template/apps/{% if front_tech == 'expo' %}mobile{% endif %} ; preuves dans tests/unit/test-starter-expo-app.sh ; revue Codex à venir"
+  step: "socle Expo dans template/apps/{% if front_tech == 'expo' %}mobile{% endif %}, constats des rondes 6 à 12 de Codex corrigés et vérifiés ; preuves dans tests/unit/test-starter-expo-app.sh ; preuve de revue dans review/"
   blockers: []
-  resume_hint: "Lot 06 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
+  resume_hint: "Lot 06 du chantier socles-techniques : rondes Codex consignées au worklog ; PR 42 vers claude/exciting-mayer-rfk4er, jamais fusionnée par l'agent."
   updated: 2026-11-29
 ---
 
@@ -126,6 +126,25 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - 2026-11-29 — **Mécanique du moteur éprouvée sur un bouchon du front livré** : comme pour le back (lot 05), `test-starter-engine.sh` remplace hors volet réel le `Makefile` du front et celui du client ; le vrai socle est éprouvé par `test-starter-expo-app.sh` et le job `expo-app` de la matrice.
 - 2026-11-29 — **Provenance des composants** (Codex ronde 1) : `scripts/reusables.json` fige le dépôt amont, sa révision et l'empreinte de chaque composant ; `scripts/check-reusables.mjs`, dans `make lint`, refuse tout écart hors des adaptations listées. La bibliothèque ne publie pas de version de ses composants : la révision en tient lieu.
 - 2026-11-29 — **Preuves natives bornées** (Codex ronde 1) : sans simulateur ni appareil sur le poste, les adaptateurs réels (`lib/native`, `lib/storage`) sont éprouvés à la frontière du module natif ; le référentiel de sécurité dit ce qui ne l'est pas.
+- 2026-11-29 — **Session web rattachée au compte, plusieurs onglets** (Codex ronde 6, K1 ; cause commune traitée à la demande du mainteneur) : le cookie appartient au navigateur ; le compte lu dans `/auth/session` identifie la session, et tout changement de compte, quelle que soit la façon dont il est constaté (message d'un autre onglet par `BroadcastChannel`, sans donnée personnelle ; retour au premier plan ; jeton CSRF refusé ; `401`), termine la session en cours, donc son cache, et ouvre la nouvelle. Une requête de l'ancien compte n'est jamais rejouée. Écarté : corriger seulement le cas relevé (les rondes 2 à 6 ont montré qu'une correction ponctuelle faisait apparaître un voisin) ; stocker l'état de session dans le navigateur (`localStorage`, interdit par AUT-6).
+- 2026-11-29 — **Signal reçu pendant une lecture de session** (Codex ronde 7, M1) : une lecture en cours quand un autre onglet parle, ou quand l'onglet revient au premier plan, restauration comprise, est refaite, car sa réponse peut décrire un compte qui n'est plus dans le cookie ; jamais pendant une suppression de compte.
+- 2026-11-29 — **Identité incertaine après un signal : rien ne part, rien n'est remis** (Codex ronde 8, N1) : dès qu'un autre onglet parle ou que l'onglet revient au premier plan, le client attend la fin de la vérification du compte (`AuthTransport.settled`, bornée à 10 s) avant d'envoyer une requête et avant de remettre une réponse ; si le compte a changé, la génération aussi, et ni la requête ni la réponse de l'ancienne session ne passent. Écarté : terminer la session à chaque signal (le cache serait vidé sans changement de compte).
+- 2026-11-30 — **Compte inconnu après une vérification en échec** (Codex ronde 9, P1) : si la relecture qui suit un signal échoue (réponse en erreur, panne réseau, délai de 10 s), le compte reste inconnu ; rien n'est envoyé ni remis, chaque requête retente la vérification (jamais pendant une suppression de compte) et échoue comme une panne réseau tant qu'elle échoue. Écarté : terminer la session à chaque panne passagère du back.
+- 2026-11-30 — **Seule la lecture courante confirme le compte** (Codex ronde 12, S1 et S2 ; même cause que P1, Q1 et R1) : les lectures de session sont numérotées ; une lecture expirée (délai de 10 s) ou remplacée ne change plus rien à son retour ; la restauration et la relecture d'une déconnexion refusée passent par la lecture commune, une seule à la fois. Écarté : annuler la requête réseau (le back la servirait quand même).
+- 2026-11-30 — **Toute relecture de session vaut vérification du compte** (Codex ronde 11, R1 ; même cause que P1 et Q1) : la relecture qui suit un `401` ou un jeton CSRF refusé passe par le même mécanisme que celle d'un signal : les autres requêtes l'attendent, son échec laisse le compte inconnu, la requête suivante la retente. Écarté : un traitement à part pour chaque déclencheur.
+- 2026-11-30 — **Permissions contrôlées sur la configuration produite** (Codex ronde 11, R2 ; MASVS-PRIVACY-1) : `expo config --type introspect`, profil `production`, greffons appliqués ; Face ID non déclaré (`faceIDPermission: false`, aucune biométrie, MASVS-AUTH-2) ; `VIBRATE`, `READ_EXTERNAL_STORAGE` et `WRITE_EXTERNAL_STORAGE` retirées ; seule la description du client de développement reste, que son greffon retire des constructions de publication.
+- 2026-11-30 — **Signal gardé pendant une suppression de compte** (Codex ronde 10, Q1) : un signal reçu pendant la suppression, ou pendant une lecture qu'elle attend, rend le compte inconnu sans relire la session ; la première requête après la réouverture vérifie le compte avant tout envoi ou remise. Écarté : relire la session pendant la suppression (le back réenregistrerait le compte).
+- 2026-11-30 — **Versions exactes dans le guide** (Codex ronde 10, Q2) : `npx expo install expo-updates@58.0.23` (version associée au SDK 58 par `bundledNativeModules.json`) ; le test du lot refuse toute commande `expo install` sans version exacte, en français et en anglais.
+- 2026-11-30 — **Lignes de notes par la primitive `Button`** (Codex ronde 9, P2) : plus de `Pressable` construit à côté de la bibliothèque ; le contrôle des composants natifs concurrents inclut `Pressable` et `TouchableHighlight`.
+- 2026-11-30 — **Chargement des écrans à la demande prouvé par route** (Codex ronde 9, P3) : `scripts/bundle-size.mjs` exige pour chaque route un fichier web à son nom contenant du code ; témoins : fichiers vides, écran regroupé dans le paquet initial.
+- 2026-11-30 — **Web V9.1.1 au tableau web** (Codex ronde 9, P4) : TLS de toute connexion du client, prouvé par les tests de configuration ; 23 exigences web.
+- 2026-11-29 — **Ajout d'une primitive prouvé jusqu'à la compilation** (Codex ronde 8, N2) : après `--add`, installer à version exacte les dépendances indiquées puis `make lint` ; le test du lot constate `make lint` rouge sans elles (`TS2307`) et vert avec elles.
+- 2026-11-29 — **`openapi-fetch` limité à `lib/api` et `lib/auth`** (Codex ronde 7, M2) : une route ou une feature qui construirait son propre client contournerait la session ; le contrôle d'architecture le refuse.
+- 2026-11-29 — **Référence de support sur toute erreur d'enregistrement ou de suppression** (Codex ronde 7, M3) : l'identifiant de requête du serveur s'affiche sous le message, comme pour les erreurs de chargement.
+- 2026-11-29 — **Une opération à la fois sur une note** (Codex ronde 6, K2) : pendant un enregistrement ou une suppression, les deux actions sont désactivées et les champs ne sont plus modifiables, pour que rien de ce qui est tapé ne se perde. Écarté : file d'attente des opérations.
+- 2026-11-29 — **Adresses annoncées par le fournisseur d'identité soumises à la règle https** (Codex ronde 6, L1 ; MASVS-NETWORK-1) : `discover()` applique aux adresses d'autorisation, de jeton et de révocation la règle de la configuration ; sinon, la connexion échoue (`insecure_endpoint`) sans ouvrir le navigateur.
+- 2026-11-29 — **Preuve du référentiel = test ou contrôle nommé** (Codex ronde 6, L2) : un fichier seul n'est accepté que pour les contrôles qui échouent d'eux-mêmes sur la faute (`check-architecture.mjs`, `check-reusables.mjs`, `eslint.config.js`), chacun éprouvé par un témoin. MASVS-PRIVACY-1 est prouvé par un test de `app.config` (aucune permission, aucun greffon qui en ajoute) ; Web V1.14.6 par une règle d'architecture contre `object`, `embed`, `applet`, `iframe`, `frame` et par une assertion du parcours web.
+- 2026-11-29 — **Seuil de couverture par dossier** (Codex ronde 6, L3 ; QLT-2) : 80 % des lignes de `features/` et de `lib/auth/`, chacun à part, en plus du total ; des témoins plantent de la logique non couverte dans chacun.
 
 ## Comportement attendu
 
@@ -178,7 +197,7 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - AUT-8 : test de configuration de la session avec deux émetteurs différents, sans changement de code.
 - SEC-5 : détection de secrets en CI sur le rendu ; témoin : un faux secret planté est détecté.
 - SEC-6 : `npm audit` rejoué en CI.
-- SEC-8 : test qui vérifie que chaque ligne de `docs/security-baseline.md` pointe vers un test existant ou porte la mention « à la charge du projet » ; relu par Codex.
+- SEC-8 : test qui vérifie que chaque ligne de `docs/security-baseline.md` pointe vers un test existant ou porte la mention « à la charge du projet » ; une preuve est un test ou une cible nommés, sauf les contrôles qui échouent d'eux-mêmes ; relu par Codex.
 - MOD-1 : exécution de la procédure d'ajout de feature par Codex sur un rendu neuf.
 - REU-1 : test : chaque composant générique livré figure au registry.
 - REU-2 : CI : régénération du client sans différence.
@@ -191,7 +210,7 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - UX-2 : contrôle d'accessibilité automatisé et tests de composants sur libellés, rôles et taille de cible ; navigation clavier testée sur la cible web.
 - PRV-1 : test de suppression de compte (appel `DELETE /v1/me`, état local purgé) et test qui cherche une donnée personnelle dans les journaux.
 - QLT-1 : exécution de `make check` sur un rendu neuf.
-- QLT-2 : rapport de couverture avec seuil imposé en CI.
+- QLT-2 : rapport de couverture avec seuil imposé en CI : 80 % des lignes de `features/` et de `lib/auth/`, chacun à part, et du total ; témoins de logique non couverte.
 - QLT-3 : historique des commits du lot, test rouge avant chaque correction.
 - CTR-5 : scénario de bout en bout (connexion, création, liste, déconnexion) lancé contre le back Go et le fournisseur d'identité de développement, rejoué en CI du gabarit.
 
@@ -251,3 +270,4 @@ Aucune donnée persistée côté serveur dans ce lot : les jetons mobiles vivent
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-11-29 — Socle livré et prouvé : décisions ci-dessus, traçabilité et écarts au worklog.
+- 2026-11-29 — Lot inscrit « non abouti » après six rondes Codex ; le mainteneur demande la correction des cinq constats ouverts (« Oui, corriger le lot 06 ») : corrections K1, K2, L1, L2 et L3 sur la branche, hors de l'option de chantier.

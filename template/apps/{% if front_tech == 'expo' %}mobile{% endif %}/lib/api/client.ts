@@ -28,6 +28,10 @@ export interface AuthTransport {
   hold(): Promise<() => void>;
   // Declares a request under way, for `hold` to wait for it.
   track<T>(work: Promise<T>): Promise<T>;
+  // Resolves once the account of the session is known again (web: after a notice
+  // of another tab, the cookie may hold another account). Until then nothing is
+  // sent and no answer is delivered: an answer may belong to another account.
+  settled?(): Promise<void>;
 }
 
 export interface ApiClientOptions {
@@ -44,17 +48,34 @@ export function createApiClient({ baseUrl, transport, fetch: send = (r) => fetch
     const started = transport.generation();
     const sameSession = () => transport.generation() === started;
     const replay = input.clone();
-    const sent = await transport.authorize(input);
+    // Nothing leaves, and nothing is delivered, while the account is being checked.
+    const prepare = async (request: Request) => {
+      const ready = await transport.authorize(request);
+      await transport.settled?.();
+      return ready;
+    };
+    const receive = async (request: Request) => {
+      const response = await sendOnce(send, request);
+      await transport.settled?.();
+      return response;
+    };
+    const sent = await prepare(input);
     if (!sameSession()) throw ApiError.sessionEnded();
-    const first = await sendOnce(send, sent);
-    if (first.status !== 401) {
+    const first = await receive(sent);
+    // A refused CSRF token means another session in this browser (web): the session
+    // is read again, and a request of the previous account is not replayed.
+    const csrfRefused = first.status === 403 && (await isCsrfRefusal(first));
+    if (first.status !== 401 && !csrfRefused) {
       if (!sameSession()) throw ApiError.sessionEnded();
       return first;
     }
-    if (!(await transport.renew(sent))) return first;
-    const again = await transport.authorize(replay);
+    if (!(await transport.renew(sent))) {
+      if (csrfRefused && !sameSession()) throw ApiError.sessionEnded();
+      return first;
+    }
+    const again = await prepare(replay);
     if (!sameSession()) return first;
-    const second = await sendOnce(send, again);
+    const second = await receive(again);
     if (!sameSession()) throw ApiError.sessionEnded();
     return second;
   };
@@ -77,6 +98,14 @@ async function sendOnce(send: (request: Request) => Promise<Response>, request: 
   } catch {
     throw ApiError.network();
   }
+}
+
+async function isCsrfRefusal(response: Response): Promise<boolean> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  return typeof body === 'object' && body !== null && (body as { code?: unknown }).code === 'csrf_failed';
 }
 
 export function isDeletion(request: Request): boolean {

@@ -56,7 +56,7 @@ Organisation par feature, dépendances à sens unique :
 
 ## Réutilisabilité
 
-- Ordre de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > ajouter un composant `react-native-reusables` ({% if starter_present %}`node scripts/check-reusables.mjs --add <composant>` dans `apps/mobile`, à la révision figée{% else %}`npx @react-native-reusables/cli add <composant>`{% endif %}) > créer**. Avant de créer un composant, scanner `ui/partials/` puis `ui/common/`. Dupliquer un composant existant est interdit.
+- Ordre de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > ajouter un composant `react-native-reusables` ({% if starter_present %}`node scripts/check-reusables.mjs --add <composant>` dans `apps/mobile`, à la révision figée, puis ses dépendances à version exacte et `make lint`{% else %}`npx @react-native-reusables/cli add <composant>`{% endif %}) > créer**. Avant de créer un composant, scanner `ui/partials/` puis `ui/common/`. Dupliquer un composant existant est interdit.
 - Registry obligatoire : `docs/design-system-registry.md` liste chaque composant de `ui/common/` et `ui/partials/` avec son rôle et ses règles de comportement. Tout ajout y est inscrit **dans le même commit**.
 - `docs/atomic-design-map.md` dès 30 composants : classement `atom` / `molecule` / `organism` / `template` / `page`.
 - Un composant de feature utilisé par une deuxième feature monte dans `ui/` avec son entrée au registry ; il n'est jamais importé d'une feature à l'autre.
@@ -78,6 +78,7 @@ Organisation par feature, dépendances à sens unique :
 - Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Connexion dans le navigateur du système, jamais dans une vue web embarquée ; `lib/auth/` et `lib/api/` sont les seuls modules à toucher un jeton.
 - iOS et Android : jetons et données personnelles uniquement dans `expo-secure-store`. Jamais `AsyncStorage`.
 - Web : `expo-secure-store` n'y est pas disponible. La session passe par un cookie `HttpOnly` posé par le back, comme l'exige `stack-auth.md` ; aucun jeton n'est stocké côté navigateur (`localStorage`, `sessionStorage` et `AsyncStorage` interdits). `lib/auth/` porte une implémentation par plateforme (`session.native.ts`, `session.web.ts`) derrière la même interface.
+- Web, plusieurs onglets : le cookie appartient au navigateur, pas à l'onglet. Le compte lu dans `/auth/session` identifie la session ; dès qu'il change, quelle que soit la façon dont c'est constaté (message d'un autre onglet sans donnée personnelle, retour au premier plan, jeton CSRF refusé, `401`), la session en cours se termine et son cache est remplacé ; une requête de l'ancien compte n'est jamais rejouée. Une lecture de session en cours quand un tel signal arrive est refaite, sauf pendant une suppression de compte. Tant que le compte n'est pas confirmé, rien n'est envoyé ni remis ; si la vérification échoue, le compte reste inconnu et chaque requête échoue comme une panne réseau jusqu'à une vérification réussie, retentée à la requête suivante. Une seule lecture de la session à la fois, et seule la lecture courante peut confirmer le compte : une lecture expirée ou remplacée ne change rien. Toute relecture de la session vaut vérification du compte, qu'elle suive un signal, un `401`, un jeton CSRF refusé ou une déconnexion refusée : les autres requêtes l'attendent et son échec laisse le compte inconnu. Un signal reçu pendant une suppression de compte, ou pendant une lecture qu'elle attend, est gardé : le compte est vérifié à la première requête après la réouverture, jamais pendant la suppression.
 - Variables `EXPO_PUBLIC_*` = **publiques**, embarquées et lisibles par quiconque. Aucun secret (clé privée, clé de service) dans l'application, quel que soit le nom de la variable.
 - Toute règle d'accès est vérifiée côté serveur ; un garde d'écran n'est jamais une barrière de sécurité.
 - Liens profonds : valider et borner tout paramètre reçu ; aucune action sensible déclenchée par la seule ouverture d'un lien.
@@ -142,6 +143,7 @@ Organisation par feature, dépendances à sens unique :
 - Hook métier : cas nominal + 1 cas d'erreur réseau.
 - Formulaire avec schéma Zod : succès + au moins une erreur par règle critique.
 - Session : `401` ⇒ rafraîchissement unique puis rejeu ; échec ⇒ purge et retour à la connexion (voir `stack-auth.md`), sur l'implémentation mobile et sur l'implémentation web.
+- Fournisseur d'identité : les adresses qu'il annonce (autorisation, jeton, révocation) suivent la règle https de la configuration ; une adresse en http hors développement fait échouer la connexion.
 - Parcours critique (connexion, paiement, soumission) : scénario E2E Maestro recommandé.
 
 ### Documentation à mettre à jour

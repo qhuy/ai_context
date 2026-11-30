@@ -9,7 +9,21 @@ const valid = {
 
 describe('app configuration (AUT-8)', () => {
   it('reads the public values and drops the trailing slash of the API address', () => {
-    expect(parseAppConfig(valid)).toEqual({ ...valid, apiUrl: 'https://api.example.com' });
+    expect(parseAppConfig(valid)).toEqual({
+      ...valid,
+      apiUrl: 'https://api.example.com',
+      allowsAddress: expect.any(Function),
+    });
+  });
+
+  it('keeps the address rule for the addresses the identity provider announces later', () => {
+    const outside = parseAppConfig({ ...valid, environment: 'production' }, { development: false });
+    expect(outside.allowsAddress('https://idp.example.com/token')).toBe(true);
+    expect(outside.allowsAddress('http://idp.example.com/token')).toBe(false);
+    expect(outside.allowsAddress('http://localhost:8080/token')).toBe(false);
+    const here = parseAppConfig(valid, { development: true });
+    expect(here.allowsAddress('http://localhost:8080/token')).toBe(true);
+    expect(here.allowsAddress('http://idp.example.com/token')).toBe(false);
   });
 
   it.each([

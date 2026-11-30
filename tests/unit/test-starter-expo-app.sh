@@ -92,7 +92,7 @@ echo "═══ Révision de l'opérateur : react-native-reusables sur NativeWin
 for c in alert button card icon input label separator skeleton text textarea; do [[ -f "$app/ui/primitives/$c.tsx" ]] || fail "reusables : composant $c absent"; done
 gq 'cva(' "$app/ui/primitives/button.tsx" && gq "from '@rn-primitives/slot'" "$app/ui/primitives/text.tsx" || fail "reusables : composants d'une autre origine"
 # Aucun écran ni composant ne dessine de bouton, de texte ou de champ natif à côté de la bibliothèque.
-bad="$(grep -rlE "import \{[^}]*\b(Text|TextInput|Button|TouchableOpacity)\b[^}]*\} from 'react-native'" "$app/app" "$app/features" "$app/ui/common" "$app/ui/partials" | grep -v '\.test\.tsx$' || true)"
+bad="$(grep -rlE "import \{[^}]*\b(Text|TextInput|Button|TouchableOpacity|TouchableHighlight|Pressable)\b[^}]*\} from 'react-native'" "$app/app" "$app/features" "$app/ui/common" "$app/ui/partials" | grep -v '\.test\.tsx$' || true)"
 [[ -z "$bad" ]] || fail "reusables : composant natif employé à côté de la bibliothèque : $bad"
 gq -rE 'StyleSheet' "$app/app" "$app/features" "$app/ui" && fail "reusables : StyleSheet employé au lieu de NativeWind"
 gq -F 'react-native-reusables' "$p/.ai/rules/tech-expo.md" && gq -F ', imposé.' "$p/.ai/rules/tech-expo.md" || fail "reusables : la règle tech-expo ne l'impose pas"
@@ -155,7 +155,14 @@ check_front_baseline() { # <projet> <mention> : affiche le nombre de lignes
     while IFS= read -r proof; do
       file="${proof%%::*}"
       [[ -f "$1/$file" ]] || fail "SEC-8 : fichier introuvable : $proof"
-      [[ "$proof" == *::* ]] || continue
+      # Un fichier seul ne prouve rien, sauf un contrôle qui échoue de lui-même
+      # sur la faute (les témoins plus bas le constatent) : sinon test ou cible nommés.
+      if [[ "$proof" != *::* ]]; then
+        case "$file" in
+          apps/mobile/scripts/check-architecture.mjs | apps/mobile/scripts/check-reusables.mjs | apps/mobile/eslint.config.js) continue ;;
+          *) fail "SEC-8 : preuve par simple fichier, sans test ni contrôle nommé : $proof" ;;
+        esac
+      fi
       name="${proof#*::}"
       case "$file" in
         */Makefile) gq -E "^$name:" "$1/$file" || fail "SEC-8 : cible introuvable : $proof" ;;
@@ -169,11 +176,18 @@ n_fr="$(check_front_baseline "$p" 'à la charge du projet')"
 render en en commit_language=en
 n_en="$(check_front_baseline "$tmp/en" "project's responsibility")"
 [[ "$n_fr" == "$n_en" ]] || fail "SEC-8 : versions française ($n_fr) et anglaise ($n_en) différentes"
+# Témoin : une preuve ramenée à un simple fichier est refusée.
+cp "$p/docs/security-baseline.md" "$tmp/baseline.md"
+sed -i.bak -E 's#`apps/mobile/lib/config/appConfig.test.ts::asks for no permission[^`]*`#`apps/mobile/app.config.ts`#' "$p/docs/security-baseline.md"; rm -f "$p/docs/security-baseline.md.bak"
+cmp -s "$tmp/baseline.md" "$p/docs/security-baseline.md" && fail "SEC-8 : témoin de preuve nue non planté"
+(check_front_baseline "$p" 'à la charge du projet') >"$tmp/bare.log" 2>&1 && fail "SEC-8 : preuve par simple fichier acceptée"
+gq -F 'preuve par simple fichier' "$tmp/bare.log" || { cat "$tmp/bare.log"; fail "SEC-8 : rouge pour une autre raison"; }
+cp "$tmp/baseline.md" "$p/docs/security-baseline.md"
 want_masvs="$(printf 'MASVS-%s\n' AUTH-{1..3} CODE-{1..4} CRYPTO-{1..2} NETWORK-{1..2} PLATFORM-{1..3} PRIVACY-{1..4} RESILIENCE-{1..4} STORAGE-{1..2} | sort)"
 [[ "$(grep -oE '^\| MASVS-[A-Z]+-[0-9]' "$p/docs/security-baseline.md" | cut -c3- | sort)" == "$want_masvs" ]] || fail "SEC-8 : les 24 contrôles MASVS 2 ne figurent pas chacun une fois"
 # Exigences ASVS de niveau 2 qui portent sur le navigateur ou sur l'application web
 # elle-même : toutes présentes, avec ou sans back.
-want_web="$(printf 'Web V%s\n' 1.14.6 2.1.1 3.1.1 3.2.3 3.3.1 4.2.2 5.1.5 5.2.4 5.3.3 5.3.6 7.4.1 8.2.1 8.2.2 8.2.3 8.3.1 12.6.1 14.2.1 14.2.3 14.4.3 14.4.6 14.4.7 14.5.3 | sort)"
+want_web="$(printf 'Web V%s\n' 1.14.6 2.1.1 3.1.1 3.2.3 3.3.1 4.2.2 5.1.5 5.2.4 5.3.3 5.3.6 7.4.1 8.2.1 8.2.2 8.2.3 8.3.1 9.1.1 12.6.1 14.2.1 14.2.3 14.4.3 14.4.6 14.4.7 14.5.3 | sort)"
 render front-alone front-alone
 for proj in "$p" "$tmp/en" "$tmp/front-alone"; do
   [[ "$(grep -oE '^\| Web V[0-9.]+' "$proj/docs/security-baseline.md" | cut -c3- | sort)" == "$want_web" ]] || fail "SEC-8 : exigences web manquantes ou en trop ($(basename "$proj"))"
@@ -190,7 +204,12 @@ for prof in development preview production; do jq -e --arg x "$prof" '.build[$x]
 jq -e '.build.development.developmentClient == true and .build.production.autoIncrement == true' "$app/eas.json" >/dev/null || fail "EXP-2 : profils incomplets"
 gq "runtimeVersion: { policy: 'appVersion' }" "$app/app.config.ts" || fail "EXP-2 : version d'exécution non explicite"
 for v in PUBLIC_BASE_URL OIDC_ISSUER OIDC_CLIENT_ID; do gq "^$v=" "$p/.env.example" && gq -F "\`$v\`" "$app/README.md" || fail "MNT-3 : $v non documentée"; done
-ok "README en six sections (FR et EN), procédure d'une page, trois profils EAS, version d'exécution, variables"
+# D13 : une commande du guide n'ajoute jamais de version flottante.
+for readme in "$app/README.md" "$tmp/en/apps/mobile/README.md"; do
+  floating="$(grep -oE 'expo install [^`]+' "$readme" | tr ' ' '\n' | grep -E '^[a-z@][a-z0-9@/._-]*$' | grep -vE '^(expo|install)$' | grep -vE '@[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+  [[ -z "$floating" ]] || fail "D13 : le guide installe sans version exacte : $floating ($readme)"
+done
+ok "README en six sections (FR et EN), procédure d'une page, trois profils EAS, version d'exécution, variables, versions exactes"
 
 echo "═══ D2 : génération unique ═══"
 repo="$tmp/repo"; mkdir "$repo"; cp "$repo_root/copier.yml" "$repo/"; cp -R "$repo_root/template" "$repo/template"
@@ -258,6 +277,8 @@ arch ARC-2 'a feature never imports another one' features/other/api.ts "import {
 arch ARC-2 'ui/ depends on ui/ and theme/ only' ui/common/Bad.tsx "import { useApi } from '@/lib/api/context'; export const y = useApi;"
 arch ARC-2 'lib/ never depends on' lib/api/up.ts "import { notesTexts } from '@/features/notes/i18n'; export const n = notesTexts;"
 arch ARC-2 'no network nor token in app/' 'app/(app)/bad.tsx' "import { useApi } from '@/lib/api/context'; export default useApi;"
+arch ARC-2 'no network nor token in app/' 'app/(app)/raw.tsx' "import createClient from 'openapi-fetch'; export default createClient;"
+arch ARC-2 'fetch() outside lib/api and lib/auth' 'app/(app)/fetch.tsx' "export default async function load() { return fetch('https://example.com/v1/me'); }"
 arch ARC-3 'mutable global state is forbidden' lib/api/state.ts "export let counter = 0;"
 arch ARC-3 'assignment to globalThis' lib/api/state2.ts "export const s = () => { (globalThis as any).x = 1; globalThis.name = 'x'; };"
 arch PRF-4 'ScrollView + map' features/notes/components/L.tsx "import { ScrollView, View } from 'react-native'; export const L = (p: { a: string[] }) => <ScrollView>{p.a.map((s) => <View key={s} />)}</ScrollView>;"
@@ -270,6 +291,8 @@ arch ARC-3 'mutates the module-level value' lib/api/shared.ts "export const shar
 arch ARC-3 'mutates the module-level value' lib/api/shared2.ts "const seen = new Set<string>(); export const remember = (v: string) => seen.add(v);"
 arch PRF-4 'every icon imported' ui/common/Ic.tsx "import { ArrowLeft } from 'lucide-react-native'; export const I = ArrowLeft;"
 arch SEC-8 'embedded web view' lib/native/web.ts "import { WebView } from 'react-native-webview'; export const w = WebView;"
+arch SEC-8 'ASVS V1.14.6' features/notes/components/F.tsx "export const F = () => <iframe src='https://example.com' />;"
+arch SEC-8 'ASVS V1.14.6' ui/common/O.tsx "export const O = () => <object data='x.swf' />;"
 (cd "$app" && node scripts/check-reusables.mjs --upstream) >"$tmp/up.log" 2>&1 || { cat "$tmp/up.log"; fail "reusables : empreintes différentes de la révision amont"; }
 sed -i.bak 's/min-h-11 px-4/min-h-10 px-4/' "$app/ui/primitives/button.tsx"; rm -f "$app/ui/primitives/button.tsx.bak"
 (cd "$app" && node scripts/check-reusables.mjs) >"$tmp/re.log" 2>&1 && fail "reusables : composant modifié non détecté"
@@ -283,6 +306,17 @@ sed -i.bak 's/lines: 80/lines: 101/' "$app/jest.config.js"; rm -f "$app/jest.con
 make -C "$app" test >"$tmp/cov.log" 2>&1 && fail "QLT-2 : seuil de couverture non imposé"
 gq -E 'Coverage for lines \([0-9.]+%\) does not meet "global" threshold \(101%\)' "$tmp/cov.log" || { tail -5 "$tmp/cov.log"; fail "QLT-2 : make test rouge pour une autre raison"; }
 g "$p" checkout -q -- apps/mobile
+# QLT-2 porte sur la logique métier et sur la session, chacune à part : de la
+# logique non testée dans l'une est refusée même quand le total reste au-dessus.
+uncovered() { printf 'export function unused(v: number): number {\n  let n = v;\n'; for i in $(seq "$1"); do printf '  n += %s;\n' "$i"; done; printf '  return n;\n}\n'; }
+witness QLT-2 test 'does not meet "./lib/auth/" threshold (80%)' lib/auth/unused.ts "$(uncovered 60)"
+witness QLT-2 test 'does not meet "./features/" threshold (80%)' features/notes/unused.ts "$(uncovered 40)"
+# MASVS-PRIVACY-1 : une permission ajoutée sans être déclarée au référentiel est refusée.
+sed -i.bak "s/      permissions: \[\],/      permissions: ['ACCESS_FINE_LOCATION'],/" "$app/app.config.ts"; rm -f "$app/app.config.ts.bak"
+gq ACCESS_FINE_LOCATION "$app/app.config.ts" || fail "PRIVACY-1 : témoin non planté"
+make -C "$app" test >"$tmp/perm.log" 2>&1 && fail "PRIVACY-1 : permission ajoutée non détectée"
+gq -F 'MASVS-PRIVACY-1' "$tmp/perm.log" || { tail -15 "$tmp/perm.log"; fail "PRIVACY-1 : rouge pour une autre raison"; }
+g "$p" checkout -q -- apps/mobile
 # MNT-2 : chaque octet compte, bytecode Hermes compris ; sans le relais, deux
 # constructions diffèrent et make build les refuse.
 fp="$(cd "$app" && node scripts/bundle-size.mjs dist --fingerprint)"; cp -R "$app/dist" "$tmp/distmut"
@@ -292,8 +326,16 @@ sed -i.bak '/REACT_NATIVE_OVERRIDE_HERMES_DIR = relay/d' "$app/scripts/build.mjs
 make -C "$app" build >"$tmp/norelay.log" 2>&1 && fail "MNT-2 : deux constructions différentes acceptées"
 gq 'the build is not reproducible' "$tmp/norelay.log" || { tail -5 "$tmp/norelay.log"; fail "MNT-2 : rouge pour une autre raison"; }
 g "$p" checkout -q -- apps/mobile; make -C "$app" build >"$tmp/rebuild.log" 2>&1 || { tail -5 "$tmp/rebuild.log"; fail "MNT-2 : construction rouge"; }
-# Ajout d'une primitive à la révision figée, puis contrôle vert.
+# Ajout d'une primitive à la révision figée : provenance verte, mais le composant
+# ne compile qu'avec ses dépendances, installées à version exacte, puis make lint.
 (cd "$app" && node scripts/check-reusables.mjs --add progress && node scripts/check-reusables.mjs) >"$tmp/add.log" 2>&1 || { cat "$tmp/add.log"; fail "reusables : procédure d'ajout en échec"; }
+install="$(sed -n 's/^check-reusables: install first: \(npm install --save-exact [^,]*\), then make lint$/\1/p' "$tmp/add.log")"
+[[ -n "$install" ]] || { cat "$tmp/add.log"; fail "reusables : dépendances du composant ajouté non indiquées"; }
+make -C "$app" lint >"$tmp/add-lint.log" 2>&1 && fail "reusables : composant ajouté accepté sans ses dépendances"
+gq -F 'TS2307' "$tmp/add-lint.log" || { tail -10 "$tmp/add-lint.log"; fail "reusables : make lint rouge pour une autre raison"; }
+(cd "$app" && $install --package-lock-only --ignore-scripts --no-audit --no-fund) >"$tmp/add-npm.log" 2>&1 || { tail -5 "$tmp/add-npm.log"; fail "reusables : dépendances non installées"; }
+jq -e '.dependencies["@rn-primitives/progress"] | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")' "$app/package.json" >/dev/null || fail "reusables : dépendance ajoutée sans version exacte"
+make -C "$app" lint >"$tmp/add-lint2.log" 2>&1 || { tail -15 "$tmp/add-lint2.log"; fail "reusables : composant ajouté, dépendances installées, make lint rouge"; }
 g "$p" checkout -q -- apps/mobile; g "$p" clean -fdq -- apps/mobile/ui
 jq 'map_values(. * 0.8 | floor)' "$app/scripts/bundle-reference.json" > "$tmp/ref.json"; cp "$tmp/ref.json" "$app/scripts/bundle-reference.json"
 (cd "$app" && node scripts/bundle-size.mjs dist) >"$tmp/size.log" 2>&1 && fail "PRF-4 : +25 % non détecté"
@@ -301,6 +343,17 @@ make -C "$app" bundle-reference >"$tmp/newref.log" 2>&1 || { tail -5 "$tmp/newre
 (cd "$app" && node scripts/bundle-size.mjs dist) >/dev/null || fail "PRF-4 : référence non enregistrée"
 gq 'exceeds +20 %' "$tmp/size.log" || { cat "$tmp/size.log"; fail "PRF-4 : rouge pour une autre raison"; }
 g "$p" checkout -q -- apps/mobile
+# PRF-4 : chaque écran a son propre fichier web, non vide ; des fichiers vides, ou un
+# écran regroupé dans le paquet initial, sont refusés.
+web_js="_expo/static/js/web"
+rm -rf "$tmp/distempty"; cp -R "$app/dist" "$tmp/distempty"
+for f in "$tmp/distempty/web/$web_js"/{index,profile,new,\[id\],sign-in,+not-found}-*.js; do : > "$f"; done
+(cd "$app" && node scripts/bundle-size.mjs "$tmp/distempty") >"$tmp/empty.log" 2>&1 && fail "PRF-4 : fichiers d'écran vides acceptés"
+gq 'screens are not loaded on demand' "$tmp/empty.log" || { cat "$tmp/empty.log"; fail "PRF-4 : rouge pour une autre raison"; }
+rm -rf "$tmp/distgrouped"; cp -R "$app/dist" "$tmp/distgrouped"; rm "$tmp/distgrouped/web/$web_js"/profile-*.js
+for i in 1 2; do printf '__d(function(){},%s,[]);\n' "$i" > "$tmp/distgrouped/web/$web_js/extra$i-00000000000000000000000000000000.js"; done
+(cd "$app" && node scripts/bundle-size.mjs "$tmp/distgrouped") >"$tmp/grouped.log" 2>&1 && fail "PRF-4 : écran regroupé dans le paquet initial accepté"
+gq 'profile' "$tmp/grouped.log" || { cat "$tmp/grouped.log"; fail "PRF-4 : écran manquant non nommé"; }
 (cd "$app" && npm install --package-lock-only --ignore-scripts --save-exact minimist@1.2.5 >/dev/null 2>&1) || fail "SEC-6 : témoin non installé"
 make -C "$app" audit >"$tmp/audit.log" 2>&1 && fail "SEC-6 : dépendance vulnérable non détectée"
 gq minimist "$tmp/audit.log" || { tail -5 "$tmp/audit.log"; fail "SEC-6 : rouge pour une autre raison"; }
@@ -310,7 +363,7 @@ scan || { cat "$tmp/gitleaks.log"; fail "SEC-5 : secret signalé dans le rendu";
 printf "export const t = 'ghp_%s';\n" "$(printf 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3hJ5')" > "$app/lib/api/secret.ts"; g "$p" add -A
 scan && fail "SEC-5 : secret planté non détecté"
 g "$p" reset -q --hard
-ok "28 témoins rouges : frontières, globales, état de module, icônes, provenance, listes, images, textes, couleurs, stockage, typage, analyse, format, couverture, taille, vulnérabilité, secret"
+ok "35 témoins rouges : frontières, globales, état de module, icônes, provenance, listes, images, textes, couleurs, stockage, contenu embarqué, typage, analyse, format, couverture (totale, métier, session), permission, taille, vulnérabilité, secret"
 
 echo "═══ make dev : services, back et front ═══"
 make -C "$p" dev >"$tmp/dev.log" 2>&1 & dev=$!; pids+=("$dev")

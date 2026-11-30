@@ -1,6 +1,8 @@
 import { createApiClient } from '@/lib/api/client';
 import { parseAppConfig } from '@/lib/config';
 
+import { createBrowser } from '@/lib/testing/browser';
+
 import { createSession } from './session.web';
 
 const API = 'http://localhost:8000';
@@ -63,6 +65,516 @@ function spyOnBrowserStorage() {
   ].filter(Boolean);
   return () => writes.reduce((n, spy) => n + spy.mock.calls.length, 0);
 }
+
+describe('two tabs, one cookie (K1)', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  function open(browser: ReturnType<typeof createBrowser>) {
+    const channel = browser.tab();
+    let visible: () => void = () => undefined;
+    const session = createSession({
+      config,
+      fetch: (r) => browser.send(r as Request),
+      channel,
+      onVisible: (listener) => {
+        visible = listener;
+        return () => undefined;
+      },
+    });
+    const seen: string[] = [];
+    session.subscribe((status) => seen.push(status));
+    return { session, seen, show: () => visible() };
+  }
+
+  it('drops the session of a tab when another tab signs another account in, without any 401', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    const before = a.session.transport.generation();
+    browser.signIn('bob');
+    const b = open(browser);
+    await b.session.restore();
+    await settle();
+    expect(a.session.transport.generation()).not.toBe(before);
+    expect(a.seen).toEqual(['signed-in', 'signed-out', 'signed-in']);
+  });
+
+  it('notices another account when the tab comes back to the front, even without a message', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    const before = a.session.transport.generation();
+    browser.signIn('bob'); // in a window where the app is not open
+    a.show();
+    await settle();
+    expect(a.session.transport.generation()).not.toBe(before);
+  });
+
+  it('signs a tab out when another tab signs out', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    const b = open(browser);
+    await a.session.restore();
+    await b.session.restore();
+    await settle();
+    expect(a.session.getStatus()).toBe('signed-in');
+    await b.session.signOut();
+    await settle();
+    expect(a.session.getStatus()).toBe('signed-out');
+  });
+
+  const csrfOf = async (session: ReturnType<typeof open>['session']) =>
+    (await session.transport.authorize(new Request(`${API}/v1/any`, { method: 'POST' }))).headers.get('X-CSRF-Token');
+
+  it('reads the session again when another tab speaks during a reading already under way', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const release = browser.holdNextSessionAnswer();
+    a.show();
+    await settle();
+    browser.signIn('bob');
+    const b = open(browser);
+    await b.session.restore();
+    await settle();
+    release();
+    await settle();
+    expect(a.session.transport.generation()).not.toBe(before);
+    expect(a.seen).toEqual(['signed-in', 'signed-out', 'signed-in']);
+    expect(await csrfOf(a.session)).toBe('csrf-bob');
+  });
+
+  it('reads the session again when another tab speaks during the restoration', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    const release = browser.holdNextSessionAnswer();
+    const restoring = a.session.restore();
+    await settle();
+    browser.signIn('bob');
+    const b = open(browser);
+    await b.session.restore();
+    await settle();
+    release();
+    await restoring;
+    await settle();
+    expect(await csrfOf(a.session)).toBe('csrf-bob');
+    expect(a.session.getStatus()).toBe('signed-in');
+  });
+
+  const apiOf = (browser: ReturnType<typeof createBrowser>, session: ReturnType<typeof open>['session']) =>
+    createApiClient({ baseUrl: API, transport: session.transport, fetch: (r) => browser.send(r) });
+  // A modifying request outside the example: the contract may have no notes
+  // (make remove-example), and the fake browser answers any path.
+  const modify = (api: ReturnType<typeof apiOf>) =>
+    (api.POST as unknown as (path: string, init: { body: unknown }) => Promise<unknown>)('/v1/any', { body: {} });
+
+  it('sends nothing while the account is checked after a notice, and delivers nothing of another account', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    browser.signIn('bob');
+    const release = browser.holdNextSessionAnswer();
+    a.show();
+    const sent = browser.jar.appRequests;
+    const reading = apiOf(browser, a.session).GET('/v1/me');
+    await settle();
+    expect(browser.jar.appRequests).toBe(sent);
+    release();
+    await expect(reading).rejects.toMatchObject({ code: 'unauthenticated' });
+    expect(browser.jar.appRequests).toBe(sent);
+    expect(await csrfOf(a.session)).toBe('csrf-bob');
+  });
+
+  it('delivers nothing of a request already under way when a notice arrives, until the account is known', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const answer = browser.holdNextRequest('/v1/me');
+    const reading = apiOf(browser, a.session).GET('/v1/me');
+    await settle();
+    browser.signIn('bob');
+    const release = browser.holdNextSessionAnswer();
+    a.show();
+    answer();
+    await settle();
+    release();
+    await expect(reading).rejects.toMatchObject({ code: 'unauthenticated' });
+  });
+
+  it('lets the requests through once the check finds the same account', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const release = browser.holdNextSessionAnswer();
+    a.show();
+    const reading = apiOf(browser, a.session).GET('/v1/me');
+    await settle();
+    release();
+    expect((await reading).data?.subject).toBe('alice-sub');
+    expect(a.session.transport.generation()).toBe(before);
+  });
+
+  describe('a check of the account that fails (P1)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    // Past the time a reading of the session may take (10 s).
+    const wait = () => jest.advanceTimersByTimeAsync(11_000);
+    const failures = ['unavailable', 'network', 'silent'] as const;
+
+    async function aliceThenBob(how: (typeof failures)[number], times = 1) {
+      const browser = createBrowser();
+      browser.signIn('alice');
+      const a = open(browser);
+      await a.session.restore();
+      await wait();
+      return {
+        browser,
+        a,
+        api: apiOf(browser, a.session),
+        switchTo: () => (browser.signIn('bob'), browser.failNextSessions(how, times)),
+      };
+    }
+
+    // The check fails, then the retry of the request fails too: the request fails.
+    it.each(failures)('sends nothing and delivers nothing while the check is %s', async (how) => {
+      const { browser, a, api, switchTo } = await aliceThenBob(how, 2);
+      switchTo();
+      a.show();
+      const sent = browser.jar.appRequests;
+      const reading = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await wait();
+      await expect(reading).resolves.toMatchObject({ code: 'network_error' });
+      expect(browser.jar.appRequests).toBe(sent);
+    });
+
+    it.each(failures)('delivers nothing of a request already under way while the check is %s', async (how) => {
+      const { browser, a, api, switchTo } = await aliceThenBob(how, 2);
+      const answer = browser.holdNextRequest('/v1/me');
+      const reading = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      switchTo();
+      a.show();
+      answer();
+      await wait();
+      await wait();
+      await expect(reading).resolves.toMatchObject({ code: 'network_error' });
+    });
+
+    it.each(failures)(
+      'keeps the account unknown when the reading after a refused CSRF token is %s (R1)',
+      async (how) => {
+        const { browser, a, api } = await aliceThenBob(how);
+        const before = a.session.transport.generation();
+        browser.signIn('bob');
+        browser.failNextSessions(how, 2);
+        const refused = modify(api).catch(() => undefined);
+        await wait();
+        await refused;
+        const sent = browser.jar.appRequests;
+        const reading = api.GET('/v1/me').catch((error: unknown) => error);
+        await wait();
+        await wait();
+        await expect(reading).resolves.toMatchObject({ code: 'network_error' });
+        expect(browser.jar.appRequests).toBe(sent);
+        const next = api.GET('/v1/me').catch((error: unknown) => error);
+        await wait();
+        await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+        expect(a.session.transport.generation()).not.toBe(before);
+        expect((await api.GET('/v1/me')).data?.subject).toBe('bob-sub');
+      },
+    );
+
+    it('keeps the account unknown when the reading after a 401 fails (R1)', async () => {
+      const { browser, a, api } = await aliceThenBob('unavailable');
+      const before = a.session.transport.generation();
+      browser.jar.user = null;
+      browser.failNextSessions('unavailable', 2);
+      const refused = api.GET('/v1/me').catch(() => undefined);
+      await wait();
+      await refused;
+      browser.signIn('bob');
+      const reading = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(reading).resolves.toMatchObject({ code: 'network_error' });
+      const next = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+      expect(a.session.transport.generation()).not.toBe(before);
+    });
+
+    it('lets no late answer of an expired reading confirm the account (S1)', async () => {
+      const { browser, a, api } = await aliceThenBob('unavailable');
+      const before = a.session.transport.generation();
+      const late = browser.holdNextSessionAnswer();
+      a.show();
+      await wait();
+      browser.signIn('bob');
+      browser.failNextSessions('unavailable', 1);
+      const failed = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(failed).resolves.toMatchObject({ code: 'network_error' });
+      late();
+      await wait();
+      const next = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+      expect(a.session.transport.generation()).not.toBe(before);
+      expect((await api.GET('/v1/me')).data?.subject).toBe('bob-sub');
+    });
+
+    it('lets no late answer confirm the account, even when no other reading started since (S1)', async () => {
+      const { browser, a, api } = await aliceThenBob('unavailable');
+      const before = a.session.transport.generation();
+      const late = browser.holdNextSessionAnswer();
+      a.show();
+      await wait();
+      browser.signIn('bob');
+      late();
+      await wait();
+      const next = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+      expect(a.session.transport.generation()).not.toBe(before);
+    });
+
+    it.each(failures)('keeps the account unknown when the reading of a refused sign-out is %s (S2)', async (how) => {
+      const { browser, a, api } = await aliceThenBob(how);
+      const before = a.session.transport.generation();
+      browser.signIn('bob');
+      browser.failNextSessions(how, 2);
+      const out = a.session.signOut().catch((error: unknown) => error);
+      await wait();
+      await expect(out).resolves.toBeInstanceOf(Error);
+      const sent = browser.jar.appRequests;
+      const reading = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await wait();
+      await expect(reading).resolves.toMatchObject({ code: 'network_error' });
+      expect(browser.jar.appRequests).toBe(sent);
+      const next = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+      expect(a.session.transport.generation()).not.toBe(before);
+    });
+
+    it('never reads the session again during an account deletion, even with the account unknown', async () => {
+      const { browser, a, api, switchTo } = await aliceThenBob('unavailable');
+      switchTo();
+      a.show();
+      await wait();
+      const reads = browser.jar.sessionReads;
+      const sent = browser.jar.appRequests;
+      const release = await a.session.transport.hold();
+      const deletion = api.DELETE('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(deletion).resolves.toMatchObject({ code: 'network_error' });
+      expect(browser.jar.sessionReads).toBe(reads);
+      expect(browser.jar.appRequests).toBe(sent);
+      release();
+    });
+
+    it.each(failures)('checks again at the next request once the back answers, after a check %s', async (how) => {
+      const { a, api, switchTo } = await aliceThenBob(how);
+      const before = a.session.transport.generation();
+      switchTo();
+      a.show();
+      await wait();
+      const next = api.GET('/v1/me').catch((error: unknown) => error);
+      await wait();
+      await expect(next).resolves.toMatchObject({ code: 'unauthenticated' });
+      expect(a.session.transport.generation()).not.toBe(before);
+      const after = await api.GET('/v1/me');
+      expect(after.data?.subject).toBe('bob-sub');
+    });
+  });
+
+  it('holds the other requests while the reading after a refused CSRF token is under way (R1)', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const api = apiOf(browser, a.session);
+    browser.signIn('bob');
+    const answer = browser.holdNextSessionAnswer();
+    const refused = modify(api).catch((error: unknown) => error);
+    await settle();
+    const sent = browser.jar.appRequests;
+    const reading = api.GET('/v1/me').catch((error: unknown) => error);
+    await settle();
+    expect(browser.jar.appRequests).toBe(sent);
+    answer();
+    await expect(reading).resolves.toMatchObject({ code: 'unauthenticated' });
+    await expect(refused).resolves.toMatchObject({ code: 'unauthenticated' });
+    expect(a.session.transport.generation()).not.toBe(before);
+  });
+
+  it('reads the session once at a time: a renewal during the restoration shares its reading', async () => {
+    const browser = createBrowser();
+    const a = open(browser);
+    const answer = browser.holdNextSessionAnswer();
+    const restoring = a.session.restore();
+    await settle();
+    const reading = apiOf(browser, a.session).GET('/v1/me');
+    await settle();
+    expect(browser.jar.sessionReads).toBe(1);
+    answer();
+    await restoring;
+    await reading;
+    expect(browser.jar.sessionReads).toBe(1);
+  });
+
+  it('holds the other requests while a refused sign-out reads the session again (S2)', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const api = apiOf(browser, a.session);
+    browser.signIn('bob');
+    const answer = browser.holdNextSessionAnswer();
+    const out = a.session.signOut().catch((error: unknown) => error);
+    await settle();
+    const sent = browser.jar.appRequests;
+    const reading = api.GET('/v1/me').catch((error: unknown) => error);
+    await settle();
+    expect(browser.jar.appRequests).toBe(sent);
+    answer();
+    await expect(reading).resolves.toMatchObject({ code: 'unauthenticated' });
+    await out;
+    expect(a.session.transport.generation()).not.toBe(before);
+  });
+
+  it('keeps a notice received during an account deletion, and checks the account once the requests go again (Q1)', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const reads = browser.jar.sessionReads;
+    const release = await a.session.transport.hold();
+    browser.signIn('bob');
+    a.show();
+    await settle();
+    expect(browser.jar.sessionReads).toBe(reads);
+    release();
+    const reading = apiOf(browser, a.session)
+      .GET('/v1/me')
+      .catch((error: unknown) => error);
+    await expect(reading).resolves.toMatchObject({ code: 'unauthenticated' });
+    expect(a.session.transport.generation()).not.toBe(before);
+    expect((await apiOf(browser, a.session).GET('/v1/me')).data?.subject).toBe('bob-sub');
+  });
+
+  it('keeps a notice received during a reading that an account deletion then waits for (Q1)', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const before = a.session.transport.generation();
+    const answer = browser.holdNextSessionAnswer();
+    a.show();
+    await settle();
+    browser.signIn('bob');
+    a.show();
+    const holding = a.session.transport.hold();
+    answer();
+    const release = await holding;
+    release();
+    const reading = apiOf(browser, a.session)
+      .GET('/v1/me')
+      .catch((error: unknown) => error);
+    await expect(reading).resolves.toMatchObject({ code: 'unauthenticated' });
+    expect(a.session.transport.generation()).not.toBe(before);
+    expect((await apiOf(browser, a.session).GET('/v1/me')).data?.subject).toBe('bob-sub');
+  });
+
+  it('does not read again, after a notice, once an account deletion has begun', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    await settle();
+    const release = browser.holdNextSessionAnswer();
+    a.show();
+    await settle();
+    a.show();
+    const held = a.session.transport.hold();
+    const reads = browser.jar.sessionReads;
+    release();
+    await held;
+    await settle();
+    expect(browser.jar.sessionReads).toBe(reads);
+  });
+
+  it('reads nothing while an account is being deleted, whatever another tab says or when the tab comes back', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    const b = open(browser);
+    await a.session.restore();
+    await b.session.restore();
+    await settle();
+    const reads = browser.jar.sessionReads;
+    await a.session.transport.hold();
+    browser.signIn('bob');
+    b.session.transport.renew(new Request(`${API}/v1/me`)).catch(() => undefined);
+    await settle();
+    expect(browser.jar.sessionReads).toBe(reads + 1);
+    a.show();
+    await settle();
+    expect(browser.jar.sessionReads).toBe(reads + 1);
+    expect(a.session.getStatus()).toBe('signed-in');
+  });
+
+  it('keeps nothing of a request sent under the previous account: answer, or replay after a refused CSRF token', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const a = open(browser);
+    await a.session.restore();
+    const api = createApiClient({ baseUrl: API, transport: a.session.transport, fetch: (r) => browser.send(r) });
+    browser.signIn('bob');
+    const deletion = await api.DELETE('/v1/me').catch((error: unknown) => error);
+    expect(deletion).toMatchObject({ code: 'unauthenticated' });
+    expect(browser.jar.user).toBe('bob');
+    const read = await api.GET('/v1/me');
+    expect(read.data).toMatchObject({ subject: 'bob-sub' });
+  });
+
+  it('does not tell the other tabs anything personal, and stays quiet when nothing changed', async () => {
+    const browser = createBrowser();
+    browser.signIn('alice');
+    const posted: unknown[] = [];
+    const channel = browser.tab();
+    const session = createSession({
+      config,
+      fetch: (r) => browser.send(r as Request),
+      channel: { ...channel, post: (...args: unknown[]) => void posted.push(args) },
+      onVisible: () => () => undefined,
+    });
+    await session.restore();
+    await session.transport.renew(new Request(`${API}/v1/me`));
+    expect(posted).toEqual([[]]);
+  });
+});
 
 describe('web session (AUT-6)', () => {
   beforeAll(() => {

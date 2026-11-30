@@ -54,6 +54,20 @@ describe('NoteEditor', () => {
     expect(back.calls).toHaveLength(0);
   });
 
+  it.each(['save', 'delete'])('offers no other action, and no input, while the %s is under way (K2)', async (first) => {
+    const back = createFakeBack({ collections: { notes: makeItems(1, 'Note') } });
+    await renderWithApp(<NoteEditor id={ID} onDone={jest.fn()} />, { back });
+    await screen.findByDisplayValue('Note 1');
+    back.onRequest = (request) => (request.method === 'GET' ? Promise.resolve() : new Promise(() => undefined));
+    await fireEvent.press(screen.getByRole('button', { name: first === 'save' ? 'Save' : 'Delete' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    expect(screen.getByLabelText('Title').props.editable).toBe(false);
+    expect(screen.getByLabelText('Content').props.editable).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: first === 'save' ? 'Delete' : 'Save' }));
+    expect(back.calls.filter((c) => c.method !== 'GET')).toHaveLength(1);
+  });
+
   it('deletes the note', async () => {
     const back = createFakeBack({ collections: { notes: makeItems(1, 'Note') } });
     const onDone = jest.fn();
@@ -71,6 +85,26 @@ describe('NoteEditor', () => {
     await fireEvent.changeText(screen.getByLabelText('Title'), 'x');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Some fields are not valid.')).toBeTruthy();
+  });
+
+  it.each([
+    ['creation', 'POST', '/v1/notes', undefined],
+    ['change', 'PATCH', `/v1/notes/${ID}`, ID],
+    ['deletion', 'DELETE', `/v1/notes/${ID}`, ID],
+  ])('gives the support reference of a refused %s', async (_, method, path, id) => {
+    const back = createFakeBack({ collections: { notes: makeItems(1, 'Note') } });
+    back.fail(method, path, 409, 'conflict');
+    await renderWithApp(<NoteEditor {...(id ? { id } : {})} onDone={jest.fn()} />, { back });
+    if (method === 'DELETE') {
+      await screen.findByDisplayValue('Note 1');
+      await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    } else {
+      if (id) await screen.findByDisplayValue('Note 1');
+      await fireEvent.changeText(screen.getByLabelText('Title'), 'x');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    }
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText(/req-test/)).toBeTruthy();
   });
 
   it('reports a network failure', async () => {

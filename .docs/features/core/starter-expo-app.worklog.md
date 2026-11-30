@@ -175,3 +175,109 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
   - [ ] Le pre-commit a passé `core/starter-flutter-app`, `core/starter-local-accounts`, `core/starter-python-api` et `core/starter-react-web` de `spec` à `implement`, car leurs `touches:` revendiquent `stack-auth.md.jinja` ou `design-system-registry.md.jinja`, modifiés ici ; aucun de ces lots n'a commencé. Réversible par l'historique d'avancement (`/aic undo`).
 
 - PR ouverte en brouillon : https://github.com/qhuy/ai_context/pull/42 (base `claude/exciting-mayer-rfk4er`).
+
+## 2026-11-29 — Correction des constats ouverts K1, K2, L1, L2 et L3 (demande du mainteneur)
+
+- Demande du mainteneur le 29/11/2026 : « Oui, corriger le lot 06 ». Correction sur la branche, hors de l'option de chantier (`.ai/workflows/dev-chantier.md`, relance demandée par l'opérateur, point 2) : plus de `aic.sh dev round`. Rondes Codex numérotées à partir de 7.
+- Tests écrits d'abord, rouges constatés (10 rouges sur 234 dans Jest), puis verts (235 sur 235) :
+  - K1, cause commune : faux navigateur à un seul cookie et plusieurs onglets (`lib/testing/browser.ts`) ; cinq tests « two tabs, one cookie (K1) » (nouvelle connexion dans un autre onglet sans 401, retour au premier plan, déconnexion dans un autre onglet, requête de l'ancien compte après un CSRF refusé, message sans donnée personnelle).
+  - K2 : deux tests de `NoteEditor` (actions et saisie bloquées pendant l'enregistrement et pendant la suppression).
+  - L1 : trois tests de session native (adresse d'autorisation, de jeton ou de révocation en http hors développement refusée, `insecure_endpoint`) et un test du poste en développement.
+  - L2 : test de `app.config` (aucune permission, aucun greffon qui en ajoute) ; témoins rouges constatés avant la règle : `<iframe>` accepté par le contrôle d'architecture (sortie 0), preuve nue `apps/mobile/app.config.ts` refusée par la vérification stricte du référentiel.
+  - L3 : 60 lignes non couvertes dans `lib/auth/` passent avec l'ancien seuil global (sortie 0) et sont refusées avec le nouveau (`./lib/auth/` à 78 %) ; 40 dans `features/` refusées (73,8 %).
+- Corrections : session web identifiée par le compte (génération changée à tout changement de compte, `BroadcastChannel` sans donnée, relecture au retour au premier plan) et `403 csrf_failed` traité comme un `401` côté client ; état « opération en cours » partagé dans l'éditeur de notes ; `discover()` applique la règle https de la configuration ; règle d'architecture contre `object`, `embed`, `applet`, `iframe`, `frame` et assertion du parcours web ; preuves du référentiel nommées ; seuils par dossier. Règle `tech-expo.md`, README (onglets) et référentiel (NETWORK-1, V8.2.3, PRIVACY-1, V1.14.6) à jour.
+- Vérifications avant la ronde 7, delta `sha256:fe658813…` : 236 tests Jest, 62 mutations des gardes de session, de l'éditeur et de la configuration (2 survivantes traitées : une garde redondante retirée, un test de déconnexion entre onglets rendu déterministe), volet réel de `test-starter-expo-app.sh` (720 s), suite complète 117/117, smoke, `BASELINE: ok` contre `origin/aic/core-socles-techniques-05`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-29 — Ronde 7 de Codex (delta `sha256:fe658813…`)
+
+- Revue adverse `risky` croisée, intégrité intacte : `VERDICT: blocked`. M1 (blocker) un message d'un autre onglet reçu pendant une lecture de session déjà en cours est perdu : la réponse de l'ancien compte est acceptée et le cache n'est pas remplacé ; même cas pendant la restauration.
+- Complétude : `COMPLETUDE: 2 manques (0 majeurs, 2 mineurs)`. M2 (mineur) le contrôle d'architecture laisse une route importer `openapi-fetch` ; M3 (mineur) les erreurs d'enregistrement et de suppression d'une note n'affichent pas l'identifiant de requête. Procédure « Ajouter une feature » exécutée par Codex : 273 tests verts ; retrait de l'exemple : `make check` vert.
+- Défauts distincts ouverts : 3 (5 à la ronde 6).
+
+## 2026-11-29 — Corrections de la ronde 7
+
+- Tests d'abord, rouges constatés (5 rouges dans Jest ; import d'`openapi-fetch` dans une route accepté, sortie 0), puis verts (242 tests) :
+  - M1 : le faux navigateur peut retenir une réponse de session déjà calculée ; deux tests (lecture en cours, restauration) ; un troisième, ajouté après une mutation survivante, vérifie qu'aucune relecture ne part une fois une suppression de compte commencée.
+  - M2 : témoins d'architecture `openapi-fetch` et `fetch()` dans une route.
+  - M3 : référence de support affichée pour une création, une modification et une suppression refusées.
+- Corrections : compteur de signaux dans `session.web.ts`, relecture si un signal est arrivé pendant la lecture (jamais pendant une suppression) ; règle `openapi-fetch` hors de `lib/api` et `lib/auth` ; alerte de l'éditeur avec la référence. Quatre mutations des nouvelles gardes, toutes détectées.
+- Vérifications avant la ronde 8, delta `sha256:e16ca5a3…` : 242 tests Jest, volet réel de `test-starter-expo-app.sh` (653 s, 35 témoins dont `openapi-fetch` et `fetch()` dans une route), suite complète 117/117, smoke, `BASELINE: ok` contre `origin/aic/core-socles-techniques-05`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-29 — Ronde 8 de Codex : bloquée (crédit Codex épuisé)
+
+- Complétude : `codex exec` s'arrête sur « Your workspace is out of credits », sans rapport.
+- Revue adverse : `adverse-review.sh` s'est replié sur un relecteur Claude (`reviewer=claude crossed=no`, « go avec réserves ») ; ce n'est pas une revue de Codex, le verdict n'est pas retenu et aucune preuve n'est déposée.
+- État laissé : delta vérifié `sha256:e16ca5a3…` indexé, non commité ; branche à `0b3178b0` ; PR 42 inchangée (brouillon « [non abouti] »). Dernier compte de Codex : 3 défauts ouverts à la ronde 7, tous corrigés depuis.
+- Reprise : rejouer la ronde 8 (revue adverse et complétude) quand Codex a de nouveau du crédit, sur le même delta s'il n'a pas changé.
+
+## 2026-11-29 — Ronde 8 de Codex, rejouée après la recharge du crédit (delta `sha256:e16ca5a3…`)
+
+- Premier essai (crédit épuisé, repli sur Claude) écarté ; second essai, même delta : revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: blocked`. N1 (blocker) entre un signal et la fin de la relecture, les requêtes partent et leurs réponses sont remises sous la génération de l'ancien compte (reproduction de Codex : `bob-sub` remis à la session d'Alice).
+- Complétude : `COMPLETUDE: 1 manques (0 majeurs, 1 mineurs)`. N2 (mineur) l'ajout d'une primitive n'est prouvé que par la provenance, pas jusqu'à la compilation. MOD-1 exécuté par Codex : 282 tests verts ; retrait de l'exemple : `make check` vert.
+- Défauts distincts ouverts : 2 (3 à la ronde 7).
+
+## 2026-11-29 — Corrections de la ronde 8
+
+- Tests d'abord, rouges constatés : deux tests de session web rendent `bob-sub` à la session d'Alice ; dans une copie jetable, `--add progress` laisse la provenance verte (sortie 0) et le typage rouge (`TS2307`). Puis verts : 245 tests Jest.
+- N1 : `AuthTransport.settled` ; la session web y expose la vérification lancée par le dernier signal ; le client l'attend avant l'envoi et avant la remise, au premier envoi comme au rejeu. Un troisième test vérifie qu'un signal sans changement de compte laisse passer la requête, génération inchangée. Mutations : 4 survivantes au premier passage (attente avant envoi couverte par celle de la réception, rejeu, boucle d'attente) ; test renforcé (aucune requête reçue par le back pendant la vérification), attentes regroupées dans deux aides communes, boucle équivalente retirée ; 3 mutations, toutes détectées.
+- N2 : le script `check-reusables.mjs --add` indique l'installation exacte puis `make lint` ; registre des composants et règle `tech-expo.md` complétés ; `tests/unit/test-starter-expo-app.sh` constate `make lint` rouge sans les dépendances, puis vert après `npm install --save-exact`.
+- Vérification avant la ronde 9, delta `sha256:2250189b…`, premier passage : volet réel vert (701 s, ajout de primitive prouvé jusqu'à `make lint`) ; suite complète rouge à 115/117, hors périmètre du lot : `test-dev-batch`, cas « refus rejet-17 : motif » (`dev-batch.sh: line 328: printf: write error: Broken pipe`), et `test-debate-config`, cas « arguments absents : tiret ». Relancés seuls sur le même arbre : tous deux verts (sortie 0). Instabilité sous charge, le delta ne touche aucun de ces fichiers ; tests ni modifiés ni affaiblis. Vérification complète rejouée.
+- Vérification rejouée, même delta : volet réel rouge en 46 s avant tout test du socle, pour une cause d'environnement : `failed to create network aic-expo-pair-24967_default: Error response from daemon: all predefined address pools have been fully subnetted`. Docker porte 29 réseaux de projets (dont 27 `proj-*_default`) tenus par 32 conteneurs actifs, en majorité laissés par `tests/unit/test-starter-api-contract.sh`. Ni conteneur ni réseau touché (consigne) : blocage, ronde 9 de Codex non lancée.
+- Docker libéré par le coordinateur avec l'accord de l'utilisateur. Vérification rejouée, delta `sha256:2250189b…` : volet réel vert (826 s), suite complète 117/117, smoke, `BASELINE: ok` contre `origin/aic/core-socles-techniques-05`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-30 — Ronde 9 de Codex (delta `sha256:2250189b…`)
+
+- Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: blocked`. P1 (blocker) une vérification du compte en échec après un signal (503, panne réseau, délai) lève l'attente : les données d'un autre compte peuvent passer sous l'ancienne génération.
+- Complétude : `COMPLETUDE: 4 manques (1 majeur, 3 mineurs)`. Le majeur est P1 (six scénarios rouges chez Codex). P2 (mineur) `NoteRow` construit un `Pressable` au rôle de bouton et le contrôle des composants natifs concurrents omet `Pressable` ; P3 (mineur) le contrôle de taille compte les fichiers sans prouver le chargement des écrans à la demande ; P4 (mineur) Web V9.1.1 (TLS de toute connexion du client) absent du tableau web. MOD-1 exécuté par Codex : 285 tests verts.
+- Défauts distincts ouverts : 4 (2 à la ronde 8) ; première ronde sans baisse.
+
+## 2026-11-30 — Corrections de la ronde 9
+
+- Tests d'abord, rouges constatés : 9 tests de session web rendent `bob-sub` sous la session d'Alice quand la vérification échoue (503, panne réseau, absence de réponse) ; le contrôle étendu des composants natifs trouve `NoteRow.tsx` ; `bundle-size.mjs` accepte des fichiers d'écran vides et un écran regroupé (sortie 0) ; l'inventaire web attendu contient V9.1.1, absent du gabarit. Puis verts : 255 tests Jest.
+- P1 : état « compte inconnu » dans `session.web.ts` ; une lecture réussie, par une vérification ou par un renouvellement, le lève ; `settled` retente la vérification à chaque requête, jamais pendant une suppression, et rend une panne réseau tant qu'elle échoue. Une panne qui dure (deux lectures en échec) et une panne passagère (reprise à la requête suivante, génération changée) sont toutes deux éprouvées. Mutations : 1 survivante (relecture pendant une suppression), tuée par un test ajouté ; 6 mutations, toutes détectées.
+- P2 : `NoteRow` passe par `Button` (variante `ghost`) ; P3 : un fichier web nommé d'après chaque route, contenant un module Metro ; P4 : ligne Web V9.1.1. Règle `tech-expo.md`, référentiel et fiche à jour.
+- Vérifications avant la ronde 10, delta `sha256:7fa568a3…` : 255 tests Jest, mutations des nouvelles gardes toutes détectées, volet réel de `test-starter-expo-app.sh` (681 s, témoins `Pressable`, fichiers d'écran vides, écran regroupé, 23 exigences web), suite complète 117/117, smoke, `BASELINE: ok`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-30 — Ronde 10 de Codex (delta `sha256:7fa568a3…`)
+
+- Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: blocked`. Q1 (blocker) un signal reçu pendant une suppression de compte est perdu ; après une suppression refusée, la lecture suivante remet le profil de Bob sous la génération d'Alice (reproduction de Codex : génération 1 / 1, `bob-sub`).
+- Complétude : `COMPLETUDE: 1 manques (0 majeurs, 1 mineurs)`. Q2 (mineur) le guide de publication fait lancer `npx expo install expo-updates`, qui écrit une version flottante (`~58.0.23`). MOD-1 exécuté par Codex : 295 tests verts ; retrait de l'exemple : `make check` vert.
+- Défauts distincts ouverts : 2 (4 à la ronde 9).
+
+## 2026-11-30 — Corrections de la ronde 10
+
+- Tests d'abord, rouges constatés : deux tests de session web (signal pendant une suppression ; signal pendant une lecture que la suppression attend) remettent le profil sous la génération d'Alice ; la règle de version exacte du test du lot trouve `expo-updates` dans le README rendu. Puis verts : 257 tests Jest.
+- Q1 : un signal pendant une suppression marque le compte inconnu sans lecture ; une lecture périmée qui revient pendant la suppression aussi ; seule une lecture réussie et à jour lève l'état. Mutations : 1 survivante (lecture périmée pendant la suppression, masquée par l'ordre du test), test réordonné ; 8 mutations, toutes détectées.
+- Q2 : `expo-updates@58.0.23` dans les deux langues du README ; règle du test du lot sur toute commande `expo install`.
+- Vérifications avant la ronde 11, delta `sha256:006ca9b2…` : 257 tests Jest, 8 mutations des gardes de session toutes détectées, volet réel de `test-starter-expo-app.sh` (678 s, règle des versions exactes du guide comprise), suite complète 117/117, smoke, `BASELINE: ok`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-30 — Ronde 11 de Codex (delta `sha256:006ca9b2…`)
+
+- Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: blocked`. R1 (blocker) la relecture de session déclenchée par un `403 csrf_failed` (ou un `401`) n'est pas rattachée à l'attente commune et, en échec, ne rend pas le compte inconnu : `bob-sub` remis sous la génération d'Alice (relecture retenue, ou `503`).
+- Complétude : `COMPLETUDE: 1 manques (0 majeurs, 1 mineurs)`. R2 (mineur) le test des permissions lit `app.config.ts` avant les greffons ; la configuration produite déclare `NSFaceIDUsageDescription` (`expo-secure-store`) et `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (jusqu'à l'API 32). MOD-1 exécuté par Codex : 297 tests verts.
+- Défauts distincts ouverts : 2 (2 à la ronde 10) ; première ronde sans baisse depuis la ronde 9.
+
+## 2026-11-30 — Corrections de la ronde 11
+
+- Tests d'abord, rouges constatés : cinq tests de session web (relecture après un CSRF refusé retenue, ou en échec 503, panne réseau, absence de réponse ; relecture après un `401` en échec) remettent `bob-sub` sous la génération d'Alice ou laissent partir une requête pendant la relecture ; le test de la configuration produite (`expo config --type introspect`, profil `production`) trouve `NSFaceIDUsageDescription`. Puis verts : 263 tests Jest.
+- R1 : une seule lecture à la fois ; toute lecture, quel qu'en soit le déclencheur, devient l'attente commune et rend le compte inconnu en cas d'échec. 10 mutations des gardes de session, toutes détectées.
+- R2 : `['expo-secure-store', { faceIDPermission: false }]` ; `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` dans `blockedPermissions` ; configuration produite : `NSLocalNetworkUsageDescription` du client de développement seul côté iOS (retiré des constructions de publication par `expo-dev-launcher`, `withDevLauncher.js`), `INTERNET` seul côté Android.
+- Vérifications avant la ronde 12 : un premier passage a échoué dans le volet réel, au `make check` après le retrait de l'exemple (`TS2345` : deux tests de session envoyaient `POST /v1/notes` par le client typé, absent du contrat sans l'exemple) ; ces tests passent désormais par un chemin hors de l'exemple, retrait rejoué localement (typage et 107 tests de session verts). Delta `sha256:e0133d16…` : 263 tests Jest, volet réel (684 s), suite complète 117/117, smoke, `BASELINE: ok`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-30 — Ronde 12 de Codex (delta `sha256:e0133d16…`)
+
+- Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: blocked`. S1 (blocker) une lecture expirée continue et sa réponse tardive lève l'état « compte inconnu » après l'échec d'une vérification plus récente ; S2 (blocker) la relecture de la déconnexion après un CSRF refusé appelle `load()` hors du mécanisme commun.
+- Complétude : `COMPLETUDE: 1 manques (1 majeurs, 0 mineurs)` : S2. MOD-1 exécuté par Codex : 303 tests verts ; retrait de l'exemple : `make check` vert.
+- Défauts distincts ouverts : 2 (2 aux rondes 10 et 11) ; deuxième ronde de suite sans baisse.
+
+## 2026-11-30 — Corrections de la ronde 12
+
+- Tests d'abord, rouges constatés : réponse tardive d'une lecture expirée qui confirme le compte après un `503` (`bob-sub` sous la génération d'Alice) ; relecture d'une déconnexion refusée retenue (une requête part pendant la lecture) ou en échec (503, panne réseau, absence de réponse : `bob-sub` remis). Puis verts : 270 tests Jest.
+- S1 : lectures numérotées, la dernière commencée est la seule courante ; un délai dépassé périme la lecture en cours. S2 : la relecture de la déconnexion refusée passe par `verify()` ; la restauration par la lecture commune. Mutations : 2 survivantes (délai sans lecture plus récente ; restauration hors de la lecture commune), tuées par deux tests ajoutés ; 14 mutations, toutes détectées.
+- Vérifications avant la ronde 13, delta `sha256:07189951…` : 270 tests Jest, 14 mutations des gardes de session toutes détectées, volet réel (683 s), suite complète 117/117, smoke, `BASELINE: ok`, contrôles structurels, fraîcheur indexée stricte, dérive.
+
+## 2026-11-30 — Ronde 13 de Codex (delta `sha256:07189951…`)
+
+- Revue adverse `risky` croisée, `reviewer=codex crossed=yes`, intégrité intacte : `VERDICT: go`, aucun constat.
+- Complétude : `COMPLETUDE: 2 manques (0 majeurs, 2 mineurs)`. T1 (mineur) l'interdiction des composants natifs à côté de `react-native-reusables` est vérifiée par un `grep` d'une ligne, qui laisse passer un import multiligne ou aliasé ; T2 (mineur) la preuve Web V3.1.1 (`e2e/web.spec.ts`) n'inspecte pas le fragment des adresses. MOD-1 exécuté par Codex : 310 tests verts ; retrait de l'exemple : `make check` vert.
+- Défauts distincts ouverts : 2, tous mineurs. Règle d'arrêt du mainteneur satisfaite à cette ronde : livraison.

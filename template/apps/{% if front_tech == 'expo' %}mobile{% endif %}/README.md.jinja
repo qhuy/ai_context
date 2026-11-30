@@ -128,7 +128,7 @@ réseau local) et, pour une construction locale, vers le poste seulement.
    celles qui manquent ; à vérifier avant :
    `EAS_BUILD=true npx eas-cli@27.11.0 env:exec preview 'npx expo config --type public'`.
    Pour les mises à jour JavaScript, avant la première construction :
-   `npx expo install expo-updates`, puis `npx eas-cli@27.11.0 update:configure` et reporter
+   `npx expo install expo-updates@58.0.23` (version associée au SDK 58, exacte), puis `npx eas-cli@27.11.0 update:configure` et reporter
    dans `app.config.ts` l'adresse `updates.url` affichée (nouvelle construction requise).
 4. Construire : `npx eas-cli@27.11.0 build --profile preview` (essai interne), puis
    `--profile production` (numéro de build incrémenté par EAS).
@@ -139,7 +139,10 @@ réseau local) et, pour une construction locale, vers le poste seulement.
    construction et une version incrémentée, jamais une mise à jour EAS.
 7. Web : `make -C apps/mobile build` produit `dist/web`, à servir par un hébergement de
    fichiers statiques qui renvoie `index.html` pour toute adresse inconnue, sur le
-   même site que le back (cookie `SameSite`).
+   même site que le back (cookie `SameSite`). Le cookie vaut pour tout le navigateur :
+   si un autre onglet connecte un autre compte, les onglets ouverts le constatent
+   (message entre onglets, retour au premier plan, jeton CSRF refusé) et repartent
+   de la session de ce compte, sans rien garder de l'ancien.
 
 ## Retirer l'exemple
 
@@ -282,7 +285,7 @@ local network) and, for a local build, towards this machine only.
    the same for `OIDC_ISSUER` and `OIDC_CLIENT_ID`. An EAS build stops and names the
    missing ones; to check before:
    `EAS_BUILD=true npx eas-cli@27.11.0 env:exec preview 'npx expo config --type public'`.
-   For JavaScript updates, before the first build: `npx expo install expo-updates`, then
+   For JavaScript updates, before the first build: `npx expo install expo-updates@58.0.23` (the exact version of SDK 58), then
    `npx eas-cli@27.11.0 update:configure`, and copy the `updates.url` it prints into
    `app.config.ts` (new build required).
 4. Build: `npx eas-cli@27.11.0 build --profile preview` (internal test), then
@@ -294,7 +297,10 @@ local network) and, for a local build, towards this machine only.
    never an EAS update.
 7. Web: `make -C apps/mobile build` produces `dist/web`, to serve from a static host
    that answers `index.html` for every unknown path, on the same site as the back
-   (`SameSite` cookie).
+   (`SameSite` cookie). The cookie holds for the whole browser: when another tab
+   signs another account in, the open tabs notice it (message between tabs, back to
+   the front, refused CSRF token) and start again from the session of that account,
+   keeping nothing of the previous one.
 
 ## Removing the example
 

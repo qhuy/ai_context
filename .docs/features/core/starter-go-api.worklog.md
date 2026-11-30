@@ -175,3 +175,7 @@
 ## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
 
 - `docs/security-baseline.md` gagne les lignes du front Expo (MASVS et cible web), sans toucher aux lignes ASVS du back.
+
+## 2026-11-29 — Trace du lot 06, corrections (core/starter-expo-app)
+
+- `docs/security-baseline.md` : preuves du front précisées (MASVS-NETWORK-1, MASVS-PRIVACY-1, Web V1.14.6, Web V8.2.3) ; aucune ligne ASVS du back modifiée.

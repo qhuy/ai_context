@@ -62,6 +62,9 @@ const FORMATS = [
 
 async function checkScreen(page: Page) {
   await expectAccessible(page);
+  expect(await page.locator('object, embed, applet, iframe, frame').count(), 'no plugin content (ASVS V1.14.6)').toBe(
+    0,
+  );
   for (const size of FORMATS) {
     await page.setViewportSize(size);
     const name = `${size.width}x${size.height}`;

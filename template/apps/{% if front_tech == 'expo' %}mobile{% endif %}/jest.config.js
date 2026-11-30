@@ -46,5 +46,7 @@ module.exports = {
     '!**/index.ts',
   ],
   coverageReporters: ['text-summary', 'lcov'],
-  coverageThreshold: { global: { lines: 80 } },
+  // QLT-2: at least 80 % of the lines of the business logic (features) and of the
+  // session (lib/auth), each on its own; the whole of the measured code as well.
+  coverageThreshold: { global: { lines: 80 }, './features/': { lines: 80 }, './lib/auth/': { lines: 80 } },
 };

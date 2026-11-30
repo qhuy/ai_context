@@ -16,9 +16,20 @@ export interface FormFieldProps {
   error?: string;
   multiline?: boolean;
   maxLength?: number;
+  editable?: boolean;
 }
 
-export function FormField({ id, label, value, onChangeText, onBlur, error, multiline, maxLength }: FormFieldProps) {
+export function FormField({
+  id,
+  label,
+  value,
+  onChangeText,
+  onBlur,
+  error,
+  multiline,
+  maxLength,
+  editable = true,
+}: FormFieldProps) {
   const Field = multiline ? Textarea : Input;
   return (
     <View className="gap-2">
@@ -33,6 +44,8 @@ export function FormField({ id, label, value, onChangeText, onBlur, error, multi
         onChangeText={onChangeText}
         onBlur={onBlur}
         maxLength={maxLength}
+        editable={editable}
+        aria-disabled={editable ? undefined : true}
         aria-labelledby={`${id}-label`}
         accessibilityLabel={label}
         aria-invalid={error ? true : undefined}

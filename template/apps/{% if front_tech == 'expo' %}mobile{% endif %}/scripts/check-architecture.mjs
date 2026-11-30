@@ -70,6 +70,8 @@ const STORAGE_PACKAGES = ['@react-native-async-storage/async-storage', 'react-na
 const FORBIDDEN_PACKAGES = {
   'react-native-webview': 'embedded web view: sign-in and pages open in the system browser (MASVS-PLATFORM-2)',
 };
+// Elements that load a plugin or another page inside the app (web target): none.
+const EMBEDDED = new Set(['object', 'embed', 'applet', 'iframe', 'frame']);
 // Methods that change an array, a Map or a Set in place.
 const MUTATORS = new Set([
   'push',
@@ -115,6 +117,12 @@ for (const { abs, rel } of files) {
       report(rel, node, sf, "every icon imported: import one from 'lucide-react-native/icons/<name>' (PRF-4)");
     }
     if (FORBIDDEN_PACKAGES[spec]) report(rel, node, sf, `${spec}: ${FORBIDDEN_PACKAGES[spec]}`);
+    // The HTTP client is built once, with the session (lib/api, lib/auth): a route or
+    // a feature that builds its own would bypass the session and its checks.
+    if (spec === 'openapi-fetch' && !/^lib\/(api|auth)\//.test(rel)) {
+      const where = isRoute ? 'no network nor token in app/' : 'requests go through the client of lib/api';
+      report(rel, node, sf, `openapi-fetch outside lib/api and lib/auth: ${where}`);
+    }
     if (spec === 'expo-secure-store' && !rel.startsWith('lib/storage/'))
       report(rel, node, sf, 'expo-secure-store outside lib/storage');
     if ((spec === 'expo-auth-session' || spec === 'expo-web-browser') && !/^lib\/(auth|native)\//.test(rel)) {
@@ -256,6 +264,13 @@ for (const { abs, rel } of files) {
     }
     if (ts.isJsxAttribute(node) && node.name.getText(sf) === 'dangerouslySetInnerHTML') {
       report(rel, node, sf, 'dangerouslySetInnerHTML: text is rendered escaped, never as HTML (ASVS V5.3.3)');
+    }
+    if (
+      (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+      ts.isIdentifier(node.tagName) &&
+      EMBEDDED.has(node.tagName.text)
+    ) {
+      report(rel, node, sf, `<${node.tagName.text}>: no plugin nor embedded page in the app (ASVS V1.14.6)`);
     }
     if (ts.isJsxText(node) && node.text.trim() !== '' && !rel.startsWith('ui/primitives/')) {
       report(rel, node, sf, `text written in JSX ("${node.text.trim().slice(0, 30)}"): use a translation key`);

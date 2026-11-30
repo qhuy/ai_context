@@ -77,6 +77,8 @@ if (mode === '--add') {
     ...readFileSync(`ui/primitives/${added}.tsx`, 'utf8').matchAll(/from '(@rn-primitives\/[a-z-]+)'/g),
   ].map((m) => m[1]);
   const missing = used.filter((name) => !dependencies[name]);
-  if (missing.length) console.log(`check-reusables: install first: npm install --save-exact ${missing.join(' ')}`);
+  // The component compiles only with its dependencies: installed at an exact version, then make lint.
+  if (missing.length)
+    console.log(`check-reusables: install first: npm install --save-exact ${missing.join(' ')}, then make lint`);
 }
 console.log(`check-reusables: ${names.length} components of ${manifest.repository}@${manifest.revision.slice(0, 12)}`);

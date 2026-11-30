@@ -12,7 +12,7 @@
 //   node scripts/bundle-size.mjs <dist> --fingerprint      print the fingerprint only
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const [dist = 'dist', mode] = process.argv.slice(2);
 const referencePath = new URL('./bundle-reference.json', import.meta.url);
@@ -41,10 +41,28 @@ for (const platform of ['web', 'ios', 'android']) {
   sizes[platform] = walk(dir).reduce((total, f) => total + statSync(f).size, 0);
 }
 
+// Each screen has its own web chunk, named after its route by Expo Router
+// (asyncRoutes) and holding code (a Metro module): an empty chunk, or a screen
+// grouped into the initial bundle, fails.
 const routes = walk('app').filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f) && !/_layout\.tsx$/.test(f));
-const webChunks = walk(join(dist, 'web', '_expo', 'static', 'js', 'web')).length;
-if (webChunks <= routes.length) {
-  console.error(`bundle-size: ${webChunks} web chunks for ${routes.length} routes: screens are not loaded on demand`);
+const webDir = join(dist, 'web', '_expo', 'static', 'js', 'web');
+const chunks = walk(webDir).map((f) => ({ name: basename(f), code: readFileSync(f, 'utf8') }));
+const webChunks = chunks.length;
+const wanted = {};
+for (const route of routes) wanted[basename(route, '.tsx')] = (wanted[basename(route, '.tsx')] ?? 0) + 1;
+const absent = Object.entries(wanted).filter(
+  ([name, count]) =>
+    chunks.filter(
+      (chunk) =>
+        chunk.name.startsWith(`${name}-`) &&
+        /^[0-9a-f]{32}\.js$/.test(chunk.name.slice(name.length + 1)) &&
+        chunk.code.includes('__d('),
+    ).length < count,
+);
+if (absent.length) {
+  console.error(
+    `bundle-size: no chunk of its own, or an empty one, for ${absent.map(([name]) => name).join(', ')}: screens are not loaded on demand`,
+  );
   process.exit(1);
 }
 

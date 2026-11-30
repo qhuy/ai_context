@@ -34,7 +34,9 @@ function configSchema(development: boolean, environment: string) {
   });
 }
 
-export type AppConfig = z.infer<ReturnType<typeof configSchema>>;
+// The parsed values, and the address rule they were checked with: the addresses
+// announced later by the identity provider follow the same rule.
+export type AppConfig = z.infer<ReturnType<typeof configSchema>> & { allowsAddress(url: string): boolean };
 
 export class ConfigError extends Error {
   override name = 'ConfigError';
@@ -47,7 +49,7 @@ export function parseAppConfig(extra: unknown, { development = __DEV__ } = {}): 
     const fields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new ConfigError(`invalid app configuration (app.config.ts, extra): ${fields}`);
   }
-  return result.data;
+  return { ...result.data, allowsAddress: (url: string) => isAllowed(url, development, String(environment)) };
 }
 
 export function readAppConfig(): AppConfig {
