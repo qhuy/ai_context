@@ -276,3 +276,4 @@ Aucune donnée persistée : la valeur est recalculée à chaque appel.
   vide refusé (`fournisseur_inconnu`) ; chemin du rapport exact (relatif, sans
   `..`, dans `<id>/review/` de la fiche) ; fiche illisible : échec, jamais
   « non relue » (constats P6 et C2 de la cinquième revue Codex).
+- 2026-11-30 (traversée par `core/feature-reference-lifecycle-accuracy`) : le lecteur lit aussi la trace de validation d'une règle `planned` (ligne « règle validée, à implémenter, par », fichier confiné dans `<id>/review/`, en-tête `kind: validation`, `validator:`, `decision:`, `reference_sha256:`) ; nouveaux champs JSON `validation_present`, `validated`, `validated_at`, `validated_by`, `validation_path`, `validation_problem` (absente, entete_incomplet, empreinte_differente, validateur_modele) ; `rule_state` compte aussi la validation. Relecture signée et relecture croisée inchangées.

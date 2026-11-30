@@ -93,6 +93,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
   migrate      migration frontmatter ; sous-commandes explicites :
                'migrate plan' inventorie sans écrire ; 'migrate all [--apply]' orchestre les migrations
                'migrate okf-type' backfille type ; 'migrate okf-indexes' génère les index Markdown
+               'migrate reference-accuracy' pose accuracy sur les références de règle métier (jamais aligned)
   repair [--apply]
                plan de réparation du mesh ; --apply reconstruit seulement l'index
   repair-copier-metadata [--apply] [--src-path <src>] [--commit <ref>]
@@ -301,7 +302,7 @@ print_active_feature_hints() {
   if [[ -f "$index_file" ]] && command -v jq >/dev/null 2>&1; then
     jq -r --argjson limit "$limit" --arg scope_filter "$scope_filter" '
       [.features[]
-        | select(.status == "active" or .status == "draft")
+        | select(.status == "active" or .status == "planned" or .status == "draft")
         | select($scope_filter == "" or .scope == $scope_filter)
         | "- `" + .path + "` — " + .scope + "/" + .id + ": " + (.title // "sans titre")
       ][0:$limit][]' "$index_file" 2>/dev/null || true
@@ -417,12 +418,13 @@ EOF
 run_status() {
   cd "$repo_root"
 
-  local index_file total draft active blocked done staged modified hooks_path git_hooks claude_hooks staged_label
+  local index_file total draft planned active blocked done staged modified hooks_path git_hooks claude_hooks staged_label
 
   build_feature_index_tmp index_file 2>/dev/null || index_file=""
 
   total=0
   draft=0
+  planned=0
   active=0
   blocked=0
   done=0
@@ -430,6 +432,7 @@ run_status() {
     total=$(jq '[.features[]] | length' "$index_file" 2>/dev/null || echo 0)
     draft=$(jq '[.features[] | select(.status == "draft")] | length' "$index_file" 2>/dev/null || echo 0)
     active=$(jq '[.features[] | select(.status == "active")] | length' "$index_file" 2>/dev/null || echo 0)
+    planned=$(jq '[.features[] | select(.status == "planned")] | length' "$index_file" 2>/dev/null || echo 0)
     done=$(jq '[.features[] | select(.status == "done")] | length' "$index_file" 2>/dev/null || echo 0)
     blocked=$(jq '[.features[] | select((.progress.phase // "") == "blocked")] | length' "$index_file" 2>/dev/null || echo 0)
   fi
@@ -490,7 +493,7 @@ run_status() {
     next_action="Relire le delta $(vcs_staged_label): bash .ai/scripts/aic.sh review --staged"
   elif [[ "$modified" -gt 0 ]]; then
     next_action="Associer les docs au code dans le delta, puis lancer: bash .ai/scripts/aic.sh review"
-  elif [[ "$active" -eq 0 && "$draft" -eq 0 ]]; then
+  elif [[ "$active" -eq 0 && "$draft" -eq 0 && "$planned" -eq 0 ]]; then
     next_action="Créer ou cadrer la première feature: /aic-frame ou .ai/workflows/feature-new.md"
   fi
 
@@ -500,6 +503,7 @@ AI Context Status
 Features
 - total   : $total
 - active  : $active
+- planned : $planned
 - draft   : $draft
 - blocked : $blocked
 - done    : $done
@@ -1472,6 +1476,7 @@ EOF
       all) shift; exec bash "$script_dir/migrate-all.sh" "$@" ;;
       okf-type) shift; exec bash "$script_dir/migrate-okf-type.sh" "$@" ;;
       okf-indexes) shift; exec bash "$script_dir/migrate-okf-indexes.sh" "$@" ;;
+      reference-accuracy) shift; exec bash "$script_dir/migrate-reference-accuracy.sh" "$@" ;;
       *)        exec bash "$script_dir/migrate-features.sh" "$@" ;;
     esac
     ;;

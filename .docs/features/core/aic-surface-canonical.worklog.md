@@ -629,3 +629,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Fichiers modifiés : `.ai/scripts/aic.sh` et son miroir, ligne d'aide `knowledge <…>` seulement : ajout de `fingerprint` (lot 3 de `workflow/knowledge-reference-extraction`, empreinte d'une référence pour son rapport de vérification).
 
 - 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-11-30 — surface traversée par `core/feature-reference-lifecycle-accuracy` : `aic.sh` et son miroir comptent et listent le statut `planned` comme ouvert (`status`, liste des fiches de `frame` et `diagnose`) et routent `migrate reference-accuracy` ; ligne d'aide ajoutée.

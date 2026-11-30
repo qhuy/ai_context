@@ -43,14 +43,16 @@ fi
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/ai-context-migrate-all.XXXXXX")"
 trap 'rm -rf "$tmp_dir"' EXIT
 
-migration_ids=("okf-type" "okf-indexes")
+migration_ids=("okf-type" "okf-indexes" "reference-accuracy")
 migration_labels=(
   "Profil OKF — champ type"
   "Index Markdown progressifs"
+  "Exactitude des références de règle métier"
 )
 migration_scripts=(
   "$script_dir/migrate-okf-type.sh"
   "$script_dir/migrate-okf-indexes.sh"
+  "$script_dir/migrate-reference-accuracy.sh"
 )
 migration_statuses=()
 migration_outputs=()

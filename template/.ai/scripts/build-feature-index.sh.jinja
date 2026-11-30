@@ -47,6 +47,7 @@ yq_projection='{
       "title": (.title // ""),
       "status": (.status // ""),
       "type": (.type // ""),
+      "accuracy": (.accuracy // ""),
       "phase": (.progress.phase // ""),
       "step": (.progress.step // ""),
       "resume_hint": (.progress.resume_hint // ""),
@@ -185,14 +186,14 @@ feature_to_json() {
 
   local id scope status type touches_json touches_shared_json deps_json external_refs_json
   local title="" keywords_json="[]" capabilities_json="[]"
-  local phase="" step="" blockers_json="[]" resume_hint="" updated=""
+  local phase="" step="" blockers_json="[]" resume_hint="" updated="" accuracy=""
   local product_json="{}"
   external_refs_json="{}"
 
   if [[ $has_yq -eq 1 ]]; then
     local fm
     fm=$(extract_frontmatter "$file")
-    # Un seul yq (validation + les 16 champs en un objet combiné) au lieu de
+    # Un seul yq (validation + les 17 champs en un objet combiné) au lieu de
     # 16 forks séparés par fiche — mesuré : 1024 forks yq / 69 fiches, ~5s de
     # build (pilotage P11). L'échec de ce yq unique couvre aussi la validation
     # YAML : une fiche malformée est ignorée (warn + return 1) plutôt que de
@@ -202,7 +203,7 @@ feature_to_json() {
       echo "⚠️  build-feature-index : frontmatter YAML illisible, fiche ignorée : $rel" >&2
       return 1
     fi
-    # Un seul jq lit les 9 scalaires et projette keywords validé/normalisé.
+    # Un seul jq lit les 9 scalaires et projette keywords validé/normalisé (accuracy, ajouté plus tard, est lu en dernier).
     # Découpage par Record Separator (0x1e), non-blanc : contrairement à
     # `IFS=$'\t'`, Bash ne collapse pas deux séparateurs consécutifs, donc les
     # champs vides restent en place. `read -d` préserve aussi un saut de ligne
@@ -234,6 +235,7 @@ feature_to_json() {
         14) product_json="$_line" ;;
         15) external_refs_json="$_line" ;;
         16) blockers_json="$_line" ;;
+        17) accuracy="$_line" ;;
       esac
       _lineno=$((_lineno + 1))
     done < <(printf '%s' "$combined" | jq -jr '
@@ -253,7 +255,8 @@ feature_to_json() {
       (.capabilities | tojson), "\u001e", (.touches | tojson), "\u001e",
       (.touches_shared | tojson), "\u001e", (.depends_on | tojson), "\u001e",
       (.product | tojson), "\u001e", (.external_refs | tojson), "\u001e",
-      (.blockers | tojson), "\u001e"
+      (.blockers | tojson), "\u001e",
+      (.accuracy | if type == "string" then . else tostring end), "\u001e"
     ')
     # Les 7 blobs JSON sortent du même jq que les scalaires (un fork par
     # fiche au lieu de huit) et sont relus dans l'ordre ci-dessous.
@@ -269,6 +272,7 @@ feature_to_json() {
     title=$(extract_text_scalar_awk "$file" "title")
     status=$(extract_scalar_awk "$file" "status")
     type=$(extract_scalar_awk "$file" "type")
+    accuracy=$(extract_scalar_awk "$file" "accuracy")
     touches_json=$(extract_list_awk "$file" "touches" | jq -R . | jq -s .)
     touches_shared_json=$(extract_list_awk "$file" "touches_shared" | jq -R . | jq -s .)
     deps_json=$(extract_list_awk "$file" "depends_on" | jq -R . | jq -s .)
@@ -432,6 +436,7 @@ feature_to_json() {
     --arg scope "$scope" \
     --arg status "$status" \
     --arg type "$type" \
+    --arg accuracy "$accuracy" \
     --arg title "$title" \
     --arg path "$rel" \
     --argjson touches "$touches_json" \
@@ -447,7 +452,8 @@ feature_to_json() {
     --arg resume_hint "$resume_hint" \
     --arg updated "$updated" \
     '{
-      id: $id, scope: $scope, title: $title, status: $status, type: $type, path: $path,
+      id: $id, scope: $scope, title: $title, status: $status, type: $type,
+      accuracy: $accuracy, path: $path,
       touches: $touches, touches_shared: $touches_shared, depends_on: $depends_on,
       keywords: $keywords, capabilities: $capabilities,
       product: $product, external_refs: $external_refs,
@@ -589,7 +595,9 @@ batch_feature_entries() {
       | $by[$a[$k]] as $d
       | $a[$k] + "\t" + ({
           id: $a[$k + 1], scope: $a[$k + 2], title: $d.title, status: $a[$k + 3],
-          type: $a[$k + 4], path: $a[$k + 5],
+          type: $a[$k + 4],
+          accuracy: ($d.accuracy | if type == "string" then . else tostring end),
+          path: $a[$k + 5],
           touches: $d.touches, touches_shared: $d.touches_shared, depends_on: $d.depends_on,
           keywords: ($d | if ((.keywords | type) == "array"
                               and all(.keywords[]; if type == "string" then length > 0 else false end))

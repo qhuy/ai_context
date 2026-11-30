@@ -231,6 +231,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
       | {
           id: $f.id, scope: $f.scope, title: $f.title, status: $f.status,
           _type: ($f.type // ""),
+          _accuracy: ($f.accuracy // ""),
           path: $f.path, matched: $best.hits, terms: $term_count,
           required_matches: $required_matches,
           coverage: {matched: $best.hits, required: $required_matches, total: $term_count},
@@ -283,10 +284,16 @@ while IFS= read -r ref_path; do
   fi
   review_map="$(jq -c --arg p "$ref_path" --argjson r "$review_json" '. + {($p): $r}' <<<"$review_map")"
 done < <(printf '%s' "$results" | jq -r '.[] | select(._type == "reference" or ._type == "contract") | .path')
+# Exactitude (core/feature-reference-lifecycle-accuracy) : champ additif
+# `accuracy` (valeur déclarée, null si absente) posé sur les mêmes fiches que
+# `review`, et sur une fiche reference ou contract qui le déclare.
 results="$(printf '%s' "$results" | jq --argjson m "$review_map" \
   'map((if $m[.path] and (._type == "reference" or $m[.path].unavailable == true
             or $m[.path].rule_state)
-        then . + {review: $m[.path]} else . end) | del(._type))')"
+        then . + {review: $m[.path]} else . end)
+       | (if .review != null or ((._type == "reference" or ._type == "contract") and ._accuracy != "")
+          then . + {accuracy: (if ._accuracy == "" then null else ._accuracy end)} else . end)
+       | del(._type, ._accuracy))')"
 
 count=$(printf '%s' "$results" | jq 'length')
 
@@ -309,6 +316,16 @@ printf '%s' "$results" | jq -r '
         + "\n    " + .path
         + ((.rules.applies // []) | map("\n    règle appliquée : " + .) | join(""))
         + ((.rules.proposes // []) | map("\n    changement de règle proposé : " + .) | join(""))
+        + (if .status == "planned" then "\n    cycle de vie : prévue, pas encore codée" else "" end)
+        + (if (.accuracy // null) == null then ""
+           else "\n    exactitude : "
+             + ({conflict: "en conflit", to_validate: "à valider par le métier",
+                 to_propagate: "à répercuter", aligned: "alignée"}[.accuracy] // .accuracy) end)
+        + (if .review == null or .review.unavailable then ""
+           elif .review.validated then "\n    validation : règle validée le " + .review.validated_at + " par " + .review.validated_by
+           elif .review.validation_present then "\n    validation : trace non valide (" + (.review.validation_problem // "?") + ")"
+           elif .status == "planned" then "\n    validation : aucune trace de validation"
+           else "" end)
         + (if .review == null then ""
            elif .review.unavailable then "\n    relecture : état inconnu (lecteur des relectures absent ou en erreur)"
            else "\n    relecture : "

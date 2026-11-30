@@ -5,7 +5,8 @@
 #   - présence du frontmatter YAML
 #   - clés obligatoires : id, scope, title, status, depends_on, touches
 #     (depends_on / touches peuvent valoir [] mais doivent être déclarées)
-#   - status ∈ {draft, active, done, deprecated, archived} (bloquant si hors enum)
+#   - status ∈ {draft, planned, active, done, deprecated, archived} (bloquant si hors enum)
+#   - planned et accuracy réservés à reference/contract, combinaisons refusées (bloquant)
 #   - progress.phase ∈ {spec, implement, test, review, done, blocked} (warn si hors enum)
 #   - keywords, si présent, est un tableau de chaînes non vides
 #   - scope == nom du dossier parent
@@ -35,7 +36,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-write) write_index=0 ;;
     -h|--help)
-      sed -n '1,18p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '1,19p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -294,6 +295,74 @@ for f in "${files[@]}"; do
   # .required du schéma, donc la boucle REQUIRED_FIELDS ci-dessus la signale
   # déjà (avec le hint de backfill). Dupliquer produirait deux ✗ pour un défaut.
 
+  # Cycle de vie et exactitude d'une référence de règle métier
+  # (core/feature-reference-lifecycle-accuracy). `planned` et `accuracy` sont
+  # réservés aux fiches reference et contract ; combinaisons refusées :
+  # draft avec to_propagate ou aligned, planned avec to_validate ou aligned ;
+  # deprecated et archived gardent leur dernière valeur sans contrôle.
+  # Fenêtre de migration : l'absence d'accuracy sur une référence active ou
+  # planned est seulement signalée (contrat technique sans règle : rien).
+  rule_type=""
+  if echo "$fm" | grep -qE '^type:'; then
+    rule_type=$(echo "$fm" | grep -E '^type:' | head -n 1 | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+  fi
+  rule_holder=0
+  [[ "$rule_type" == "reference" || "$rule_type" == "contract" ]] && rule_holder=1
+  if [[ "$status_state" -eq 0 && "$declared_status" == "planned" && "$rule_holder" -eq 0 ]]; then
+    ko "$f : status='planned' réservé aux fiches de type reference ou contract (type='${rule_type:-?}')"
+    file_fail=1
+  fi
+  accuracy_state=0; feature_frontmatter_key_state "$f" accuracy || accuracy_state=$?
+  declared_accuracy=""
+  case "$accuracy_state" in
+    0) declared_accuracy=$(feature_frontmatter_scalar "$f" accuracy) ;;
+    1) : ;;
+    # Frontmatter illisible : déjà signalé par le contrôle de status.
+    2) if [[ "$status_state" -ne 2 ]]; then
+         ko "$f : 'accuracy' indéterminable (graphie non canonique de 'accuracy:')"; file_fail=1
+       fi ;;
+    3) ko "$f : clé 'accuracy:' dupliquée dans le frontmatter (deux exactitudes concurrentes)"; file_fail=1 ;;
+    *) ko "$f : état inattendu ($accuracy_state) pour 'accuracy' — traité comme bloquant"; file_fail=1 ;;
+  esac
+  if [[ "$accuracy_state" -eq 0 ]]; then
+    if ! is_valid_accuracy "$declared_accuracy"; then
+      ko "$f : accuracy='$declared_accuracy' hors enum ($ACCURACY_ENUM)"
+      file_fail=1
+    elif [[ "$rule_holder" -eq 0 ]]; then
+      ko "$f : accuracy réservé aux fiches de type reference ou contract (type='${rule_type:-?}')"
+      file_fail=1
+    else
+      case "$declared_status:$declared_accuracy" in
+        draft:to_propagate|draft:aligned|planned:to_validate|planned:aligned)
+          ko "$f : combinaison refusée : status='$declared_status' avec accuracy='$declared_accuracy'"
+          file_fail=1 ;;
+      esac
+    fi
+  elif [[ "$accuracy_state" -eq 1 && "$rule_holder" -eq 1 ]] \
+      && [[ "$declared_status" == "active" || "$declared_status" == "planned" ]]; then
+    # Un contrat ne porte une règle métier que si son corps déclare un état de
+    # relecture (lecteur de relecture, `rule_state`) ; lecteur absent : rien.
+    rule_bearing=0
+    if [[ "$rule_type" == "reference" ]]; then
+      rule_bearing=1
+    else
+      if [[ -z "${review_reader:-}" ]]; then
+        review_reader=0
+        if [[ -f "$script_dir/_knowledge-review.sh" ]] && command -v jq >/dev/null 2>&1; then
+          # shellcheck source=_knowledge-review.sh
+          . "$script_dir/_knowledge-review.sh" && review_reader=1
+        fi
+      fi
+      if [[ "$review_reader" -eq 1 ]] \
+          && knowledge_reference_review_json "$f" 2>/dev/null | jq -e '.rule_state' >/dev/null 2>&1; then
+        rule_bearing=1
+      fi
+    fi
+    if [[ "$rule_bearing" -eq 1 ]]; then
+      warn "$f : accuracy absent sur une référence de règle métier '$declared_status' (fenêtre de migration, avertissement seulement) — backfill : bash .ai/scripts/aic.sh migrate reference-accuracy --apply"
+    fi
+  fi
+
   deps=$(fm_list "$f" "depends_on")
   while IFS= read -r dep; do
     [[ -z "$dep" ]] && continue
@@ -308,14 +377,14 @@ for f in "${files[@]}"; do
       ko "$f : depends_on '$dep' → $target introuvable"
       file_fail=1
     else
-      # Warn si current feature active/draft dépend d'une feature deprecated/archived
+      # Warn si current feature active/planned/draft dépend d'une feature deprecated/archived
       # Statut de la dépendance lu par la capacité aic-shell/feature-frontmatter-scalar
       # (état 0 seulement ; une fiche cible indéterminable ou dupliquée est déjà
       # signalée quand elle est elle-même contrôlée).
       dep_state=0; feature_frontmatter_key_state "$target" status || dep_state=$?
       dep_status=""; [[ "$dep_state" -eq 0 ]] && dep_status=$(feature_frontmatter_scalar "$target" status)
       if [[ "$dep_status" == "deprecated" || "$dep_status" == "archived" ]]; then
-        if [[ "$declared_status" == "active" || "$declared_status" == "draft" || -z "$declared_status" ]]; then
+        if [[ "$declared_status" == "active" || "$declared_status" == "planned" || "$declared_status" == "draft" || -z "$declared_status" ]]; then
           warn "$f : depends_on '$dep' est '$dep_status' (envisager de migrer)"
         fi
       fi
