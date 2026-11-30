@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [1.25.0] — 2026-11-30
+
+> **MINOR.** La profondeur de revue suit mieux le risque : chaque revue prend le modèle prévu pour son niveau au lieu
+> du réglage par défaut, souvent le plus lourd, de la CLI ; une fiche déclarée critique (`doc.level: full`) rend
+> « risky » la revue de ses fichiers. **Action possible** : vérifier `doc.level` des fiches (voir `MIGRATION.md`).
+
+### Nouveau
+
+- **Modèle de revue proportionné au niveau** (`core/aic-review-adverse-ai`). Sans `--model`, `adverse-review.sh`
+  donne à chaque fournisseur le premier candidat de son agent dans `debate.review_<niveau>` (mêmes candidats
+  qu'`aic-dev`). Priorité : `--model`, puis `--author-model` quand le reviewer est l'auteur, puis le candidat du
+  niveau, puis le défaut de la CLI ; un `--effort` explicite est conservé. Un candidat refusé relance une fois le même
+  fournisseur au défaut de sa CLI avant tout repli. La revue croisée est conservée à tous les niveaux. Opt-out :
+  `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`.
+- **Durée et source du modèle dans la preuve de revue** : `duration_s` toujours, `model_source: level` et
+  `model_note` selon le cas, pour mesurer le coût réel des revues.
+- **Fiche critique ⇒ revue risky** (`quality/review-depth-by-risk`). `review-level.sh` ajoute la raison
+  `critical:<scope/id>` quand une fiche couvrante est en `doc.level: full`.
+
+### Changé
+
+- La lecture de `doc.level` devient le helper partagé `feature_doc_level` (`_lib.sh`), utilisé par
+  `check-feature-docs.sh` et `review-level.sh` : toute indentation, guillemets et commentaire final ignorés ; une clé
+  `level:` en double est signalée (« doc.level en double ») au lieu de garder la première valeur.
+
+### Migration
+
+- Voir `MIGRATION.md`, « v1.24.0 → v1.25.0 » : vérifier `doc.level` des fiches ; aucune nouvelle question Copier.
+
 ## [1.24.0] — 2026-11-29
 
 > **MINOR.** Une référence métier peut être publiée « non relue », vérifiée par un modèle d'un autre fournisseur, avec
