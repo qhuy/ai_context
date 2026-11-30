@@ -4,6 +4,28 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.24.0 → v1.25.0 — règle prévue puis vérifiée, exactitude des références
+
+**Aucune action requise.** Pas de nouvelle question Copier. Une référence sans `accuracy` reste valide pendant la
+fenêtre de migration : `check-features.sh` signale son absence sans bloquer, pour les références `active` ou
+`planned` seulement, et `knowledge check-links` ne contrôle l'exactitude que lorsqu'elle est déclarée. Une référence
+`done` sans exactitude reste donc silencieuse : la migration ci-dessous la couvre aussi.
+
+Recommandé, pour profiter du contrôle de l'exactitude :
+
+1. Lancer `bash .ai/scripts/aic.sh migrate reference-accuracy` (lecture seule) pour voir la valeur proposée pour
+   chaque référence.
+2. Appliquer avec `bash .ai/scripts/aic.sh migrate reference-accuracy --apply`. La migration n'écrase jamais une
+   valeur déclarée et ne pose jamais `aligned` : seul le propriétaire de la règle déclare que les livrables sont
+   alignés.
+3. Trancher à la main les fiches signalées « à décider » (aucun état lisible, ou valeur refusée pour leur statut).
+
+Pour déclarer une règle décidée mais pas encore codée : `status: planned`, `accuracy: to_propagate` et une trace de
+validation sous `<id>/review/` (`.ai/workflows/business-knowledge.md`, « Cycle de vie et exactitude d'une
+référence »). Tant qu'elle reste `planned`, un livrable qui l'applique ne peut pas être clos.
+
+---
+
 ## v1.23.0 → v1.24.0 — référence non relue et rapports scellés
 
 **Action requise pour toute référence déjà signée** (`règle relue par`) ou relue en croisé. Pas de nouvelle question

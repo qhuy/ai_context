@@ -139,9 +139,10 @@ contre le code.
   est un cas normal, que l'agent ne peut pas résoudre en retirant le
   bandeau). Discordance : bandeau présent avec `to_propagate` ou `aligned` ;
   bandeau absent avec `to_validate` sur une référence `active`.
-- Fenêtre de migration : l'absence d'`accuracy` est informative dans
-  `check-features.sh` **et** dans `check-links`, même avec `--changed`,
-  jusqu'à la version qui rend le champ requis (décision de version
+- Fenêtre de migration : l'absence d'`accuracy` est signalée sans bloquer
+  par `check-features.sh` seul ; `check-links` ne produit aucun problème pour
+  une exactitude absente, même avec `--changed` (`.ai/scripts/knowledge.sh:782-784`).
+  Cela vaut jusqu'à la version qui rend le champ requis (décision de version
   ultérieure, comme pour `type`).
 - Appel de la gate : `.ai/workflows/quality-gate.md:38` (et son miroir)
   passe `--changed`, pour que l'invariant « une référence hors du changement
@@ -175,6 +176,11 @@ contre le code.
 - 2026-11-30, plan : reliquat du lot core, `audit-features.sh` filtre les
   statuts `active` et `draft` en dur ; il appartient à
   `core/dogfood-runtime-sync`, hors de cette fiche : signalé, non traité.
+- 2026-11-30, release v1.25.0 : reliquat `audit-features.sh` traité par
+  `core/dogfood-runtime-sync` (PR 48) ; `planned` compte désormais comme
+  ouvert. Décision « fenêtre de migration » corrigée : seul
+  `check-features.sh` signale une exactitude absente, comme le disait déjà
+  le plan ci-dessus (constat de la revue adverse de la release).
 
 ## Comportement attendu
 
