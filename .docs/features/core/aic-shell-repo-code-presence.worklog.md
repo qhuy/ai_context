@@ -46,3 +46,7 @@
 ## 2026-11-30 — Changement collatéral dans `_lib.sh`
 
 - Ajout du helper `feature_doc_level` (HANDOFF depuis `quality/review-depth-by-risk`) ; aucune fonction de cette fiche modifiée.
+
+## 2026-11-30 — Changement collatéral dans `_lib.sh` (plancher Sonnet)
+
+- Candidat par défaut `debate.review_trivial` : `claude|haiku|low` devient `claude|sonnet|low` (`workflow/aic-dev-skill`) ; aucune fonction de cette fiche modifiée.

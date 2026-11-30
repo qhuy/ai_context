@@ -21,7 +21,7 @@ Cette page porte le parcours nominal. Charger [l'annexe](dev-annexe.md) seulemen
 | `debate.cockpit_path` | `AI_CONTEXT_DEBATE_COCKPIT` | racine optionnelle du cockpit ; absent, vide ou introuvable : sonde CLI directe et pas de débat |
 | `debate.codex_args` | `AI_CONTEXT_DEBATE_CODEX_ARGS` | arguments opaques de Codex ; vide explicite désactive la variable du cockpit |
 | `debate.claude_args` | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | arguments opaques de Claude ; même règle |
-| `debate.review_trivial` | — | candidats `agent|modèle|effort` ordonnés ; défaut `codex|gpt-5.4-mini|low`, puis `claude|haiku|low` |
+| `debate.review_trivial` | — | candidats `agent|modèle|effort` ordonnés ; défaut `codex|gpt-5.4-mini|low`, puis `claude|sonnet|low` |
 | `debate.review_standard` | — | défaut `codex|gpt-5.6-sol|medium`, puis `claude|sonnet|medium` |
 | `debate.review_risky` | — | défaut `claude|opus|high`, puis `codex|gpt-6-astra|high` |
 | `debate.max_turns` | — | budget par run, défaut 10 |

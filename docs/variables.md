@@ -105,7 +105,7 @@ Le skill `aic-dev` (`.ai/workflows/dev.md`) peut piloter un cockpit AI Debate ex
 | `debate.cockpit_path` | absent | `AI_CONTEXT_DEBATE_COCKPIT` | Racine optionnelle du dépôt AI Debate. Quand `bin/ai-debate` est exécutable, le contrat attendu est `ai-debate-contract 1` (`ai-debate contract-version`) et une revue `risky` utilise le débat si les deux fournisseurs répondent. Sinon, les candidats `debate.review_<niveau>` sont sondés directement puis `adverse-review.sh` est utilisé ; un seul fournisseur suffit et la preuve porte « revue non croisée ». Une table absente avec des arguments historiques opaques rend le code 40 et demande cette table, même avec un cockpit compatible. Chemin absolu recommandé ; `~` développé ; un chemin relatif se lit depuis la racine du dépôt. |
 | `debate.codex_args` | absent | `AI_CONTEXT_DEBATE_CODEX_ARGS` | Arguments opaques insérés dans la commande `codex exec` du cockpit, découpés comme par un shell, par exemple un modèle accepté par le compte. **Absent** : rien n'est transmis et le cockpit applique sa propre variable `AI_DEBATE_CODEX_ARGS`. **Défini mais vide** (`codex_args: ""` ou variable vide) : `--codex-args ""` est transmis, ce qui désactive cette variable du cockpit. Ces arguments restent transmis au cockpit pour un fournisseur dont la boucle ne reçoit pas de modèle qualifié, mais ne suffisent plus à aic-dev : configurer `debate.review_<niveau>` pour chaque niveau. |
 | `debate.claude_args` | absent | `AI_CONTEXT_DEBATE_CLAUDE_ARGS` | Idem pour `claude` (variable du cockpit : `AI_DEBATE_CLAUDE_ARGS`). |
-| `debate.review_trivial` | voir ci-dessous | — | Liste YAML ordonnée de candidats `agent|modèle|effort`. Défaut : `codex|gpt-5.4-mini|low`, puis `claude|haiku|low`. |
+| `debate.review_trivial` | voir ci-dessous | — | Liste YAML ordonnée de candidats `agent|modèle|effort`. Défaut : `codex|gpt-5.4-mini|low`, puis `claude|sonnet|low`. |
 | `debate.review_standard` | voir ci-dessous | — | Défaut : `codex|gpt-5.6-sol|medium`, puis `claude|sonnet|medium`. |
 | `debate.review_risky` | voir ci-dessous | — | Défaut : `claude|opus|high`, puis `codex|gpt-6-astra|high`. Une liste ne contient que les fournisseurs disponibles pour l'utilisateur. Sans cockpit, l'autre fournisseur relit via `adverse-review.sh` s'il répond ; sinon le fournisseur retenu est rappelé en contexte neuf. |
 | `debate.max_turns` | `10` | — | Budget de tours **par run** (nombre de tours joués un par un par `run --max-turns 1`, étape 5.3 de `dev.md`) ; chaque reprise repart d'un budget plein. Valeur non numérique ou nulle : 10. |
@@ -123,7 +123,7 @@ debate:
   cockpit_path: "/chemin/absolu/vers/ai_debate"
   review_trivial:
     - codex|gpt-5.4-mini|low
-    - claude|haiku|low
+    - claude|sonnet|low
   review_standard:
     - codex|gpt-5.6-sol|medium
     - claude|sonnet|medium

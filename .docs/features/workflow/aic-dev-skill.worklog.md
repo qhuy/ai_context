@@ -475,3 +475,8 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-11-30 — surface traversée : release v1.25.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-11-30 — Plancher Claude pour les revues mineures
+
+- Candidat par défaut `debate.review_trivial` : `claude|haiku|low` devient `claude|sonnet|low` (`_lib.sh`, `dev.md`, `docs/variables.md`, `.ai/project/config.yml`, miroirs `template/`). Raison : plancher Claude Sonnet 5 (`.ai/agent/response-style.md:238`) ; depuis la v1.26.0, `aic-review` applique aussi ces candidats.
+- Garde : `tests/unit/test-debate-config.sh` vérifie la liste trivial par défaut et qu'aucun candidat par défaut, à aucun niveau, ne nomme Haiku.
