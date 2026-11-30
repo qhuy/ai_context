@@ -81,6 +81,12 @@ EFFORT="none"
 AUTHOR_MODEL=""
 AUTHOR_EFFORT="none"
 AUTHOR_CANDIDATE_SET=0
+# Options fournies par l'appelant, distinguées de leur valeur : `--effort=none`
+# explicite reste un choix, et `--author-effort` seul ne fixe pas le modèle auteur.
+EFFORT_SET=0
+AUTHOR_MODEL_SET=0
+AUTHOR_EFFORT_SET=0
+REVIEWER_FROM_AUTHOR=0
 CROSSED="unknown"
 REVIEW_NOTE=""
 SCOPE_MODE="uncommitted"
@@ -105,9 +111,9 @@ for arg in "$@"; do
     --adverse=*) ADVERSE="${arg#*=}" ;;
     --author=*)  AUTHOR="${arg#*=}" ;;
     --model=*)   MODEL="${arg#*=}" ;;
-    --effort=*)  EFFORT="${arg#*=}" ;;
-    --author-model=*) AUTHOR_MODEL="${arg#*=}"; AUTHOR_CANDIDATE_SET=1 ;;
-    --author-effort=*) AUTHOR_EFFORT="${arg#*=}"; AUTHOR_CANDIDATE_SET=1 ;;
+    --effort=*)  EFFORT="${arg#*=}"; EFFORT_SET=1 ;;
+    --author-model=*) AUTHOR_MODEL="${arg#*=}"; AUTHOR_CANDIDATE_SET=1; AUTHOR_MODEL_SET=1 ;;
+    --author-effort=*) AUTHOR_EFFORT="${arg#*=}"; AUTHOR_CANDIDATE_SET=1; AUTHOR_EFFORT_SET=1 ;;
     --staged)    SCOPE_MODE="staged" ;;
     --base=*)    BASE="${arg#*=}"; SCOPE_MODE="range" ;;
     --head=*)    HEAD_REF="${arg#*=}"; SCOPE_MODE="range" ;;
@@ -173,11 +179,12 @@ esac
 QUALIFIED_MODE=0
 [ -z "$MODEL" ] || QUALIFIED_MODE=1
 select_author_candidate() {
-  if [ "$QUALIFIED_MODE" -eq 1 ] && [ "$AUTHOR_CANDIDATE_SET" -eq 0 ]; then
+  if [ "$QUALIFIED_MODE" -eq 1 ] && [ "$AUTHOR_MODEL_SET" -eq 0 ]; then
     fallback "modele-auteur-absent" "Repli vers $AUTHOR refusé (${REVIEW_NOTE:-revue non croisée}) : --model est fourni mais pas --author-model ; la CLI $AUTHOR partirait sur son modèle par défaut. Passer --author-model/--author-effort issus de la sonde du même fournisseur."
   fi
   MODEL="$AUTHOR_MODEL"
   EFFORT="$AUTHOR_EFFORT"
+  REVIEWER_FROM_AUTHOR=1
 }
 
 fallback() {
@@ -355,22 +362,27 @@ level_candidate() {
 
 # Priorité : --model (mode qualifié, bloc ignoré) > --author-model quand le reviewer
 # est l'auteur (self, binaire adverse absent) > candidat du niveau > défaut de la CLI.
-# Un --effort explicite (valeur déjà posée) est conservé : seul le modèle est pris.
+# Un effort fourni explicitement (`--effort`, ou `--author-effort` quand le reviewer
+# est l'auteur), même `none`, est conservé : seul le modèle vient alors du niveau.
+# `--author-effort` seul ne bloque pas le modèle auteur du niveau.
 LEVEL_MODELS=0          # le modèle du reviewer courant vient du niveau
 LEVEL_EFFORT=0          # son effort aussi
-AUTHOR_FROM_LEVEL=0     # le triple auteur de repli vient du niveau
+AUTHOR_FROM_LEVEL=0     # le modèle auteur de repli vient du niveau
+AUTHOR_LEVEL_EFFORT=0   # son effort aussi
 MODEL_NOTE=""
 if [ "$QUALIFIED_MODE" -eq 0 ] && [ -n "$LEVEL" ] && [ "${AI_CONTEXT_ADVERSE_LEVEL_MODELS:-1}" != "0" ]; then
   CONFIG_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   LEVEL_CANDIDATES="$(debate_review_candidates "$LEVEL" "$CONFIG_ROOT" 2>/dev/null)" || LEVEL_CANDIDATES=""
-  author_explicit="$AUTHOR_CANDIDATE_SET"
-  if [ -z "$MODEL" ] && ! { [ "$ADVERSE" = "$AUTHOR" ] && [ "$author_explicit" -eq 1 ]; } \
+  reviewer_effort_set="$EFFORT_SET"
+  [ "$REVIEWER_FROM_AUTHOR" -eq 0 ] || reviewer_effort_set="$AUTHOR_EFFORT_SET"
+  if [ -z "$MODEL" ] && ! { [ "$REVIEWER_FROM_AUTHOR" -eq 1 ] && [ "$AUTHOR_MODEL_SET" -eq 1 ]; } \
      && pick="$(level_candidate "$ADVERSE")"; then
     MODEL="${pick% *}"; LEVEL_MODELS=1
-    if [ "$EFFORT" = "none" ]; then EFFORT="${pick#* }"; LEVEL_EFFORT=1; fi
+    if [ "$reviewer_effort_set" -eq 0 ]; then EFFORT="${pick#* }"; LEVEL_EFFORT=1; fi
   fi
-  if [ -n "$AUTHOR" ] && [ "$author_explicit" -eq 0 ] && pick="$(level_candidate "$AUTHOR")"; then
-    AUTHOR_MODEL="${pick% *}"; AUTHOR_EFFORT="${pick#* }"; AUTHOR_CANDIDATE_SET=1; AUTHOR_FROM_LEVEL=1
+  if [ -n "$AUTHOR" ] && [ "$AUTHOR_MODEL_SET" -eq 0 ] && pick="$(level_candidate "$AUTHOR")"; then
+    AUTHOR_MODEL="${pick% *}"; AUTHOR_CANDIDATE_SET=1; AUTHOR_FROM_LEVEL=1
+    if [ "$AUTHOR_EFFORT_SET" -eq 0 ]; then AUTHOR_EFFORT="${pick#* }"; AUTHOR_LEVEL_EFFORT=1; fi
   fi
   debug "modèles du niveau $LEVEL : reviewer ${MODEL:-cli-default}/$EFFORT, auteur ${AUTHOR_MODEL:-cli-default}/$AUTHOR_EFFORT"
 fi
@@ -554,7 +566,7 @@ if ! run_review_attempt_level; then
   if [ -n "$AUTHOR" ] && [ "$ADVERSE" != "$AUTHOR" ] && command -v "$AUTHOR" >/dev/null 2>&1; then
     REVIEW_NOTE="revue non croisée — $first_agent indisponible : $first_reason"
     ADVERSE="$AUTHOR"; BIN="$AUTHOR"; CROSSED="no"; select_author_candidate
-    LEVEL_MODELS="$AUTHOR_FROM_LEVEL"; LEVEL_EFFORT="$AUTHOR_FROM_LEVEL"
+    LEVEL_MODELS="$AUTHOR_FROM_LEVEL"; LEVEL_EFFORT="$AUTHOR_LEVEL_EFFORT"
     run_review_attempt_level || fallback "$ATTEMPT_REASON" "$BIN n'a pas produit de revue exploitable après le repli depuis $first_agent ($first_reason). Voir $LOG."
   else
     fallback "$first_reason" "$BIN n'a pas produit de revue exploitable. Voir $LOG."

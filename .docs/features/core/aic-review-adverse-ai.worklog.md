@@ -204,3 +204,20 @@ chore(core): clôture de la revue par l'IA adverse
 - Minor : `--author-effort` passé seul bloque le modèle du niveau pour l'auteur (indicateur `AUTHOR_CANDIDATE_SET` partagé) ; attendu : seul `--author-model` prioritaire, effort conservé.
 - Note : `--effort=none` explicite est remplacé par l'effort du niveau (valeur testée au lieu d'une marque « fourni »).
 - Hors chemins actuels : `aic-review` ne passe aucune de ces options, `aic-dev` passe toujours `--model` et le triple auteur complet.
+
+## 2026-11-30 — Réserves levées (v1.26.1)
+
+- `--author-effort` seul ne bloque plus le modèle auteur du niveau : indicateurs `AUTHOR_MODEL_SET` / `AUTHOR_EFFORT_SET` distincts de `AUTHOR_CANDIDATE_SET` (qui garde son rôle pour le mode qualifié).
+- `--effort=none` explicite est conservé : marque `EFFORT_SET` posée à la lecture des arguments au lieu de tester la valeur.
+- Tests : self et repli auteur avec `--author-effort` seul, `--effort=none` explicite ; les quatre échouent sur l'ancien script.
+
+## 2026-11-30 — Mode qualifié et revues de vérification (v1.26.1)
+
+- Mode qualifié : l'arrêt `modele-auteur-absent` teste `AUTHOR_MODEL_SET` ; `--author-effort` seul ne vaut plus modèle auteur (constat N1 de `review/2026-11-30-81710f47.md`). Changement de comportement noté au CHANGELOG 1.26.1.
+- Décompte exact : six vérifications en échec sur l'ancien script, plus une qui réussissait déjà (modèle du niveau avec `--effort=none`).
+- Test du mode qualifié isolé dans son propre fichier d'arguments, placé après la vérification « binaire absent sans modèle auteur » (constat N2 de `review/2026-11-30-a8998b95.md`).
+- Rendu Copier non prouvé : copier absent de l'environnement ; réserve maintenue.
+
+## 2026-11-30 — Réserve restante (v1.26.1)
+
+- Revue `review/2026-11-30-3c00f966.md` : go avec réserves. N4 (minor, documentation) : la règle « Rappel auteur qualifié » de la fiche décrit encore `--author-model`/`--author-effort` comme déclencheurs ; le code exige désormais `--author-model` pour éviter l'arrêt `modele-auteur-absent`. À corriger au prochain passage sur la fiche. Rendu Copier toujours non prouvé (copier absent).
