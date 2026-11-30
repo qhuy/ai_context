@@ -95,3 +95,23 @@
 - [ ] Fiches co-propriétaires non tracées listées dans la PR.
 
 - URL de la PR : https://github.com/qhuy/ai_context/pull/46
+
+## 2026-11-30 12:07 — DONE
+
+### Evidence
+- Build : sans objet (scripts shell et documentation).
+- Tests : `bash .ai/scripts/aic-release.sh` sur la branche de version v1.25.0 ✅ (126 passed, smoke-test et rendus Copier PASS).
+- Revue du delta : `.docs/features/core/feature-reference-lifecycle-accuracy/review/2026-11-30-67e328d9.md` (claude, go, niveau trivial).
+- Non-régression : `check-baseline-regression.sh --reuse` → ok (suite verte ; un premier passage avait vu `test-feature-index-freshness` échouer par aléa de minutage, vert trois fois sur trois seul).
+
+### Résumé livré
+- Statut `planned` et champ `accuracy` dans le schéma, contrôlés par `check-features.sh`.
+- Lecteur strict de la trace de validation ; index, recherche et reprise à jour.
+- Migration `aic migrate reference-accuracy` (jamais `aligned`).
+- Fusionné par qhuy/ai_context#46, publié en v1.25.0 ; reliquat `audit-features.sh` traité par qhuy/ai_context#48.
+
+### Résidus
+- Case « correction deux-points suivi d'une tabulation non relue par Codex » restée ouverte avant la fusion.
+
+### Commit suggéré
+docs(core): clôturer la fiche feature-reference-lifecycle-accuracy

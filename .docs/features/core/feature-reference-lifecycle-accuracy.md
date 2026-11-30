@@ -11,7 +11,7 @@ keywords:
   - règle à valider par le métier
   - règle à répercuter sur les livrables
   - règle alignée
-status: draft
+status: done
 type: feature
 description: "Ajoute au schéma des fiches le statut planned (règle décidée, pas encore codée) et le champ accuracy (conflict, to_validate, to_propagate, aligned) pour les références de règles métier, avec leur contrôle, leur affichage et une migration des références existantes."
 depends_on:
@@ -61,10 +61,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
+  phase: done
   step: ""
   blockers: []
-  resume_hint: "Lot 1 livré par aic-dev, PR à relire puis fusionner ; ensuite HANDOFF vers workflow/knowledge-rule-planned-then-verified (lot 2), bloqué jusqu'à la fusion."
+  resume_hint: "feature clôturée le 2026-11-30"
   updated: 2026-11-30
 ---
 
@@ -275,3 +275,4 @@ Sans objet : les erreurs sont rendues par `check-features.sh` et la recherche.
 - 2026-11-30 : reliquat `audit-features.sh` traité par
   `core/dogfood-runtime-sync` (PR 48, livré en v1.25.0) ; la couverture d'un
   scope compte désormais `planned` comme ouvert.
+- 2026-11-30 : clôture (`feature-done`) après fusion de la PR et publication en v1.25.0.

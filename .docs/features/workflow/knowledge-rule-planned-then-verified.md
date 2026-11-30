@@ -10,7 +10,7 @@ keywords:
   - exactitude déclarée contredite
   - règle en conflit
   - règle à répercuter sur les livrables
-status: draft
+status: done
 type: feature
 description: "Fait contrôler par check-links le cycle d'une référence de règle métier : trace de validation d'une règle planned, blocage de la clôture d'un livrable qui applique une règle encore planned, contradictions certaines de l'exactitude déclarée, limitées au changement en cours ; procédure et scénarios complets."
 depends_on:
@@ -48,10 +48,10 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
+  phase: done
   step: ""
   blockers: []
-  resume_hint: "Lot 2 livré par aic-dev, PR à relire puis fusionner ; ensuite HANDOFF vers le serveur de consultation (hors dépôt)."
+  resume_hint: "feature clôturée le 2026-11-30 ; reste hors dépôt : HANDOFF vers le serveur de consultation"
   updated: 2026-11-30
 ---
 
@@ -202,8 +202,10 @@ contre le code.
   `to_propagate` ; `aligned` avec un `knowledge_proposes` ouvert ou un
   statut `planned` ; `aligned` ou `to_propagate` sans relecture signée ni
   décision consignée ; bandeau « non relue » présent avec `to_propagate` ou
-  `aligned`, ou absent avec `to_validate` sur `active`. L'absence
-  d'`accuracy` reste informative pendant la fenêtre de migration.
+  `aligned`, ou absent avec `to_validate` sur `active`. Une `accuracy`
+  absente ne produit aucun problème dans `check-links` ; seul
+  `check-features.sh` la signale, sans bloquer, pour une référence `active`
+  ou `planned`, pendant la fenêtre de migration.
 - `validation_invalid` : motifs du lecteur du lot core.
 - `--changed` : portée du blocage, pas de la détection.
 
@@ -277,3 +279,4 @@ Sans objet : les problèmes sont rendus par `check-links` (texte et `--json`).
   l'exactitude dans `check-links --reviews`, option `--changed`, `impacts`,
   `planned` ouvert pour le worklog, la progression et la reprise, procédure
   et scénarios) ; en revue.
+- 2026-11-30 : clôture (`feature-done`) après fusion de la PR et publication en v1.25.0.
