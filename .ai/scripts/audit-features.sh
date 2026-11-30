@@ -80,7 +80,7 @@ while IFS= read -r t; do
   [[ -n "$t" ]] && touches+=("$t")
 done < <(jq -r --arg s "$scope" '
   .features[]
-  | select(.scope == $s and (.status == "active" or .status == "draft"))
+  | select(.scope == $s and (.status == "active" or .status == "draft" or .status == "planned"))
   | (.touches // [])[]
 ' "$index_file" | sort -u)
 
@@ -140,6 +140,17 @@ if [[ "${#tracked[@]}" -gt 0 ]]; then
   done
 fi
 
+echo "═══ audit-features discover <$scope> ═══"
+echo "dry-run: $([[ "$apply" -eq 1 ]] && echo "no (--apply)" || echo "yes")"
+echo
+
+if [[ "${#orphans[@]}" -eq 0 ]]; then
+  echo "✓ Aucun orphelin détecté."
+  exit 0
+fi
+
+# Regroupement après la sortie « aucun orphelin » : sous bash 3.2 avec set -u,
+# parcourir une liste vide échoue (« unbound variable »).
 groups=()
 group_keys=""
 for f in "${orphans[@]}"; do
@@ -150,15 +161,6 @@ for f in "${orphans[@]}"; do
     group_keys+="$d"$'\n'
   fi
 done
-
-echo "═══ audit-features discover <$scope> ═══"
-echo "dry-run: $([[ "$apply" -eq 1 ]] && echo "no (--apply)" || echo "yes")"
-echo
-
-if [[ "${#orphans[@]}" -eq 0 ]]; then
-  echo "✓ Aucun orphelin détecté."
-  exit 0
-fi
 
 echo "| Fichiers orphelins | id proposé | title inféré |"
 echo "|---|---|---|"

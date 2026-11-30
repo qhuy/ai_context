@@ -52,3 +52,24 @@ Niveau de revue `risky` (raisons : `gate`, car `check-links --reviews` bloque la
 
 ## 2026-11-30 — aic-dev : URL de la PR
 - PR : https://github.com/qhuy/ai_context/pull/47 (non fusionnée ; fusion humaine).
+
+## 2026-11-30 12:07 — DONE
+
+### Evidence
+- Build : sans objet (scripts shell et documentation).
+- Tests : `bash .ai/scripts/aic-release.sh` sur la branche de version v1.25.0 ✅ (126 passed, smoke-test et rendus Copier PASS).
+- Revue du delta : `.docs/features/workflow/knowledge-rule-planned-then-verified/review/2026-11-30-67e328d9.md` (claude, go, niveau trivial).
+- Non-régression : `check-baseline-regression.sh --reuse` → ok (suite verte).
+
+### Résumé livré
+- `check-links --reviews` : `validation_invalid`, `applies_unverified`, `accuracy_mismatch` ; option `--changed`.
+- `knowledge impacts` : statut, exactitude, livrables bloqués.
+- Worklog automatique, progression et reprise traitent `planned` comme ouvert.
+- Fusionné par qhuy/ai_context#47, publié en v1.25.0 ; Contrats corrigés sur l'`accuracy` absente à la clôture.
+
+### Résidus
+- HANDOFF hors dépôt vers le serveur de consultation.
+- HANDOFF quality (ligne `--changed` de `quality-gate.md`) et intentional-skills (ligne de `feature-done.md`) restés à confirmer par leurs fiches.
+
+### Commit suggéré
+docs(workflow): clôturer la fiche knowledge-rule-planned-then-verified

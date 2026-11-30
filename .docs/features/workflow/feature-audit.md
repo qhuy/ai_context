@@ -13,6 +13,7 @@ touches:
   - template/.ai/scripts/audit-features.sh.jinja
 touches_shared:
   - tests/smoke-test.sh
+  - tests/unit/test-audit-features-open-status.sh
 progress:
   phase: done
   step: "procédure feature-audit prête et routée depuis aic-review en lecture seule"
@@ -52,7 +53,7 @@ Deux modes explicites (argument obligatoire, pas d'auto-détection) :
 
 ### Mode `discover <scope>`
 
-- Collecte les chemins modifiés récemment (git log, window configurable) et la liste des `touches:` de toutes les features actives du scope.
+- Collecte les chemins modifiés récemment (git log, window configurable) et la liste des `touches:` de toutes les fiches ouvertes du scope : statuts `draft`, `planned` et `active` ; les statuts `done`, `deprecated` et `archived` ne couvrent aucun fichier.
 - Calcule les fichiers orphelins (modifiés mais ne matchent aucun `touches:`).
 - Pour chaque orphelin (ou groupe cohérent d'orphelins) : propose `id` candidat + `title` inféré du git log + dossier parent.
 - Dry-run par défaut : affiche un tableau `fichier(s) → feature suggérée`.
@@ -111,6 +112,7 @@ Deux modes explicites (argument obligatoire, pas d'auto-détection) :
 ## Validation
 
 - `tests/smoke-test.sh` couvre `discover` : assertion `--help` (annonce `MVP discover only`) + détection des orphelins `src/orphan.ts` et `src/with space/file.ts` dans la sortie (cas [12/28]).
+- `tests/unit/test-audit-features-open-status.sh` vérifie que `draft`, `planned` et `active` couvrent un fichier, que `done`, `deprecated` et `archived` le laissent orphelin, que le miroir template reste identique au script runtime hors balises `{% raw %}`, et que l'absence d'orphelin se conclut sans erreur sous bash 3.2.
 - Deux tests unitaires de régression s'exécutent en tête du smoke partagé avant les scénarios Copier.
 - Le dry-run par défaut est vérifié : aucune écriture sans `--apply`.
 - Compatibilité Bash 3.2 et fidélité des chemins à espaces validées par le smoke (cas `src/with space/file.ts`).
@@ -150,3 +152,4 @@ Preuve de clôture 2026-07-03 :
 - **2026-07-03** — HANDOFF requis vers `core/aic-review-application-skill` : les wrappers `aic-review` ne référencent pas encore explicitement `.ai/workflows/feature-audit.md`.
 - **2026-07-03** — DONE. HANDOFF core traité ; `aic-review` route désormais vers `feature-audit` sans écrire depuis la review.
 - **2026-11-27** — (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 1) Mode `refresh` : repérer les règles métier recopiées et lancer `aic.sh knowledge check-links`, gestes renvoyés à `.ai/workflows/business-knowledge.md` (« Reprise des fiches existantes »).
+- **2026-11-30** — (HANDOFF depuis `core/dogfood-runtime-sync`, accord utilisateur) Miroir `template/.ai/scripts/audit-features.sh.jinja` : `discover` compte une fiche `planned` comme ouverte dans la couverture du scope, à l'identique du script runtime ; test `tests/unit/test-audit-features-open-status.sh`. Même lot : sans aucun orphelin, `discover` échouait sous bash 3.2 (« unbound variable ») ; le regroupement des orphelins vient désormais après la sortie « Aucun orphelin détecté », cas couvert par le même test. La procédure `.ai/workflows/feature-audit.md` et son modèle énumèrent les mêmes statuts ouverts (constat de la revue adverse).

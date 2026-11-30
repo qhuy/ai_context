@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.25.0] — 2026-11-30
+## [1.26.0] — 2026-11-30
 
 > **MINOR.** La profondeur de revue suit mieux le risque : chaque revue prend le modèle prévu pour son niveau au lieu
 > du réglage par défaut, souvent le plus lourd, de la CLI ; une fiche déclarée critique (`doc.level: full`) rend
@@ -29,7 +29,53 @@
 
 ### Migration
 
-- Voir `MIGRATION.md`, « v1.24.0 → v1.25.0 » : vérifier `doc.level` des fiches ; aucune nouvelle question Copier.
+- Voir `MIGRATION.md`, « v1.25.0 → v1.26.0 » : vérifier `doc.level` des fiches ; aucune nouvelle question Copier.
+
+## [1.25.0] — 2026-11-30
+
+> **MINOR.** Une règle métier peut être déclarée « prévue » (`planned`) : validée par son propriétaire, pas encore
+> codée. Chaque référence porte son exactitude (`accuracy`), et la gate empêche de clore un livrable qui applique une
+> règle encore prévue. Aucune action requise ; `copier update` suffit. La migration qui pose `accuracy` sur les
+> références existantes est recommandée, pas obligatoire.
+
+### Nouveau
+
+- **Statut `planned` et champ `accuracy`** (`core/feature-reference-lifecycle-accuracy`). Réservés aux fiches
+  `type: reference` et `type: contract` : `planned` désigne une règle décidée et validée, pas encore codée ;
+  `accuracy` déclare l'exactitude de la règle face aux livrables, par ordre de gravité `conflict`, `to_validate`,
+  `to_propagate`, `aligned`. `check-features.sh` refuse les valeurs hors énumération, les combinaisons incohérentes
+  et ces champs sur une fiche de livrable. L'index enregistre l'exactitude et la recherche affiche statut et exactitude
+  en mots ; la reprise traite `planned` comme un état ouvert.
+- **Trace de validation d'une règle `planned`** : un fichier sous `<id>/review/`, au format strict (en-tête en liste
+  blanche, clés uniques, valeurs simples), signé par un validateur humain, jamais par un modèle.
+- **Contrôle du cycle « prévue puis vérifiée »** (`workflow/knowledge-rule-planned-then-verified`).
+  `knowledge check-links --reviews` signale une trace de validation invalide (`validation_invalid`), bloque la clôture
+  d'un livrable qui applique une règle encore `planned` (`applies_unverified`) et relève les contradictions certaines
+  de l'exactitude déclarée (`accuracy_mismatch`). Avec la nouvelle option `--changed`, `validation_invalid` et
+  `accuracy_mismatch` ne bloquent que pour une référence modifiée par le changement en cours ; `applies_unverified`
+  reste toujours bloquant. Une lecture git en échec rétablit le contrôle complet. `knowledge impacts` affiche statut,
+  exactitude et livrables bloqués.
+- **Migration `aic migrate reference-accuracy`** : pose `accuracy` sur les références existantes d'après leur état
+  lisible (incohérences ouvertes, bandeau « non relue », relecture signée). Elle ne pose jamais `aligned` et signale
+  « à décider » une fiche sans état lisible.
+
+### Changé
+
+- Le worklog automatique, la progression, la reprise et l'audit des fiches (`audit-features.sh discover` et la
+  procédure `feature-audit`) traitent `planned` comme un état ouvert, au même titre que `draft` et `active`.
+- La gate appelle `check-links --changed` : une trace de validation invalide ou une contradiction d'exactitude sur
+  une référence hors du changement est signalée sans bloquer ; clore un livrable qui applique une règle `planned`
+  reste bloqué. Les procédures `business-knowledge`, `feature-done` et `quality-gate` décrivent le cycle.
+
+### Corrigé
+
+- `audit-features.sh discover` échouait sous bash 3.2 (« unbound variable ») quand aucun fichier du scope n'était
+  orphelin.
+
+### Migration
+
+- Aucune action requise. Recommandé : poser `accuracy` sur les références existantes, voir `MIGRATION.md`,
+  « v1.24.0 → v1.25.0 ».
 
 ## [1.24.0] — 2026-11-29
 
