@@ -903,6 +903,33 @@ feature_doc_requires() {
   ' "$file"
 }
 
+# feature_doc_level <fiche> — valeur de `doc.level` du frontmatter d'une fiche
+# (`brief`, `standard`, `full` ou valeur brute à valider par l'appelant), vide si
+# absente, `?` si la clé est en double (ambiguë). Bornée au premier bloc `---`…`---` ; guillemets et commentaire final
+# (`# …`) retirés. Source unique pour check-feature-docs.sh (sections exigées) et
+# review-level.sh (fiche critique ⇒ revue risky).
+feature_doc_level() {
+  local file="$1"
+  awk '
+    /^---$/ { fence++; next }
+    fence == 2 { exit }
+    fence == 1 && /^doc:[[:space:]]*(#.*)?$/ { in_doc=1; next }
+    in_doc && /^[^[:space:]#]/ { in_doc=0 }
+    # Toute indentation (espaces ou tabulation), comme la lecture historique ;
+    # une clé en double est ambiguë : `?`, jamais la première valeur en silence.
+    in_doc && /^[[:space:]]+level:/ {
+      found++
+      line=$0
+      sub(/^[[:space:]]*level:[[:space:]]*/, "", line)
+      sub(/[[:space:]]+#.*$/, "", line)
+      if (line ~ /^#/) line=""
+      gsub(/["'\''[:space:]]/, "", line)
+      value=line
+    }
+    END { if (found > 1) print "?"; else if (found == 1) print value }
+  ' "$file"
+}
+
 is_valid_phase() {
   local p="$1"
   for valid in $PHASE_ENUM; do

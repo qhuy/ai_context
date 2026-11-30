@@ -2,7 +2,7 @@
 id: review-depth-by-risk
 scope: quality
 title: Revue proportionnée au risque — trois niveaux calculés depuis le delta
-status: done
+status: active
 type: feature
 description: "La preuve de revue reste exigée à chaque GO, mais sa profondeur suit le risque du delta : trivial (relecture en session), standard (une passe adverse), risqué (débat AI Debate arbitré par grille). Le niveau est calculé, annoncé, relevable, jamais abaissé automatiquement."
 depends_on:
@@ -61,11 +61,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: done
-  step: ""
+  phase: review
+  step: "réouverture : signal `critical:<scope/id>` pour `doc.level: full`, lecture partagée feature_doc_level ; tests verts, en attente de revue"
   blockers: []
-  resume_hint: "feature clôturée le 2026-10-04, livrée en v1.9.0"
-  updated: 2026-10-04
+  resume_hint: "revue risky du delta, suite complète, puis re-clôture par feature-done"
+  updated: 2026-11-30
 ---
 
 # Revue proportionnée au risque — trois niveaux calculés depuis le delta
@@ -125,7 +125,8 @@ rapporte, et rendre ce choix calculé, visible et traçable plutôt que laissé 
   au chiffrement ou aux secrets ; migration ou schéma de données ; scripts de gate et hooks
   (`.ai/scripts/check-*`, `.githooks/**`, `.ai/workflows/quality-gate.md`) ; contrat public déclaré par
   une fiche couvrante (`doc.requires.api_contract`, `auth`, `data` ou `rollout` à `true`, ou `type:
-  contract`) ; globs `review.risky_paths` du projet. Les listes de motifs de chemins sont des constantes du
+  contract`) ; fiche couvrante déclarée critique (`doc.level: full`, ajouté le 2026-11-30) ; globs
+  `review.risky_paths` du projet. Les listes de motifs de chemins sont des constantes du
   script, documentées et testées.
 - **Trivial** seulement si **tous** les fichiers sont de la documentation (`*.md` hors procédures
   `.ai/workflows/**` et skills, `.docs/**`) et que le volume reste sous `review.trivial_max_lines` (défaut
@@ -227,10 +228,10 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 - `review-level.sh` : première ligne `REVIEW_LEVEL: trivial|standard|risky reasons=<r1,r2,…>` ; code 0 ;
   1 si le delta est illisible (`REVIEW_LEVEL: error`), jamais un niveau par défaut sur erreur.
 - `review-level.sh` : raisons possibles `gate:<chemin>`, `auth:<chemin>`, `data:<chemin>`, `config:<chemin>`,
-  `contract:<scope>/<id>`, `fiche-illisible:<scope>/<id>`, `non-doc:<chemin>`, `docs-only`, `lines=<N>`,
+  `contract:<scope>/<id>`, `critical:<scope>/<id>`, `fiche-illisible:<scope>/<id>`, `non-doc:<chemin>`, `docs-only`, `lines=<N>`,
   `volume:<N>><max>`, `volume-inconnu`, `delta-vide`, `min-level:<niveau>` ; six raisons au plus, le reste
   compté (`+N`). Erreurs : `delta-illisible`, `index-indisponible`, `jq-absent`, `tmp-indisponible`,
-  `min-level-invalide`, `trivial-max-lines-invalide`.
+  `min-level-invalide`, `trivial-max-lines-invalide`, `fiche-niveau-invalide:<scope>/<id>` (`doc.level` hors `brief|standard|full`).
 - `check-review-evidence.sh` : nouvelle issue `insufficient level=<niveau> source=<source>` (code 1), suivie de
   `proof_level=<niveau déclaré> file=<fichier>` ; `--min-level=<niveau>` relève le niveau calculé ;
   `error reason=niveau-indisponible` si le niveau n'a pas pu être calculé ; `invalid reason=level-invalide`.
@@ -239,7 +240,10 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 
 ## Validation
 
-- Tests unitaires `tests/unit/test-review-level.sh` : chaque signal de risque, trivial par volume et par
+- Tests unitaires `tests/unit/test-review-level.sh` : chaque signal de risque (dont `doc.level: full`,
+  y compris entre guillemets et commenté, et à toute indentation (4 espaces, tabulation) ; `brief` reste
+  standard ; valeur inconnue ⇒ error ; clé en double ⇒ error `fiche-illisible`) ;
+  `test-feature-docs-placeholder-heuristic.sh` : `doc.level` en double bloquant en strict, message nommé ; trivial par volume et par
   type, standard par défaut, relèvement, erreur.
 - Tests de `check-review-evidence.sh` : `insufficient` pour chaque combinaison niveau/source, preuve
   v1.8.0 sans `level:`.
@@ -250,8 +254,12 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 - v1.9.0 (MINOR) avec les correctifs du dogfood d'`aic-dev` ; MIGRATION v1.8 → v1.9 : les preuves déjà
   déposées sans `level:` comptent comme `trivial`.
 - Rollback : rester en v1.8.0.
+- Prochaine version (signal `critical:`) : dans un projet issu du template, tout delta qui touche les fichiers d'une fiche en `doc.level: full` passe en revue `risky` ; une valeur de `doc.level` hors `brief|standard|full`, ou en double, devient une erreur de `review-level.sh` qui bloque la livraison des fichiers de cette fiche (avant : simple avertissement de `check-feature-docs.sh` sur une fiche non terminée). Action : corriger `doc.level`, ou assumer la revue `risky`. À reporter dans le CHANGELOG et la note de migration de la version.
+- Rollback : retirer le bloc `doc.level` d'`eval_fiche` dans `review-level.sh` ; `feature_doc_level` peut rester.
 
 ## Historique / décisions
+
+- 2026-11-30 : réouverture. Une fiche couvrante en `doc.level: full` rend le delta `risky` (raison `critical:<scope/id>`), sans s'ajouter à `contract:`. Union base/périmètre comme pour les contrats : passer une fiche de `full` à `standard` dans le delta ne baisse pas le niveau. Lecture de `doc.level` extraite vers `_lib.sh` (`feature_doc_level`, HANDOFF accepté vers `core/feature-mesh`) au lieu d'une copie locale (`.ai/rules/utility-reuse.md`) : réutiliser l'existant de `check-feature-docs.sh`, étendu au commentaire final ; lecture étendue à toute indentation et clé en double signalée `?` (erreur `fiche-illisible`) après revue ; résultat identique à l'ancienne lecture sur 116 fiches (dépôt et template, hors worklogs et preuves de revue), dont 22 en `full`.
 
 - 2026-10-04 : créée sur décision de Huy après mesure du coût et du rendement du débat systématique
   (cadrage bob-cadrage `workflow/dev-autonome-revue-par-debat`, décision 12).

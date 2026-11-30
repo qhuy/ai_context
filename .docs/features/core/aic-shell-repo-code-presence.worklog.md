@@ -42,3 +42,7 @@
 - Sixième ronde : `_read_yaml_map` ne lit plus que le style bloc, une entrée par ligne, par liste blanche ; style en flux retiré ; toute forme non reconnue rend le code 3 sans écrire de paire.
 - Septième ronde : `_read_yaml_map` refuse la clé répétée et la clé sans entrée ; `project_config_map` refuse la clé écrite sous une forme non lue.
 - Chemins des dépôts voisins sortis du YAML : `_read_yaml_map` et `project_config_map` supprimés de `_lib.sh`.
+
+## 2026-11-30 — Changement collatéral dans `_lib.sh`
+
+- Ajout du helper `feature_doc_level` (HANDOFF depuis `quality/review-depth-by-risk`) ; aucune fonction de cette fiche modifiée.

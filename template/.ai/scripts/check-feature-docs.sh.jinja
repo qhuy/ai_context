@@ -71,22 +71,8 @@ fm_scalar() {
     | sed 's/^["'\'']//' | sed 's/["'\'']$//' | tr -d '[:space:]'
 }
 
-doc_level() {
-  local file="$1"
-  awk '
-    /^---$/ { fence++; next }
-    fence == 2 { exit }
-    fence == 1 && /^doc:[[:space:]]*$/ { in_doc=1; next }
-    in_doc && /^[^[:space:]]/ { in_doc=0 }
-    in_doc && /^[[:space:]]*level:[[:space:]]*/ {
-      line=$0
-      sub(/^[[:space:]]*level:[[:space:]]*/, "", line)
-      gsub(/["'\''[:space:]]/, "", line)
-      print line
-      exit
-    }
-  ' "$file"
-}
+# Lecture de `doc.level` : helper partagé de _lib.sh (feature_doc_level).
+doc_level() { feature_doc_level "$1"; }
 
 # Lecture de `doc.requires.<flag>` : helper partagé de _lib.sh (feature_doc_requires).
 doc_requires() {
@@ -192,6 +178,10 @@ for f in "${files[@]}"; do
 
   case "$level" in
     brief|standard|full) ;;
+    '?')
+      report_issue "$blocking" "$f : doc.level en double (clé level: présente plusieurs fois sous doc:)"
+      level="standard"
+      ;;
     *)
       report_issue "$blocking" "$f : doc.level='$level' invalide (brief|standard|full)"
       level="standard"

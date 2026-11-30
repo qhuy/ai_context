@@ -65,3 +65,14 @@ Tests : `test-review-level.sh` (commentaires, maillage, union base/périmètre, 
 
 ### Livraison
 - Livrée en v1.9.0 avec les correctifs du dogfood d'`aic-dev`.
+
+## 2026-11-30 — Réouverture
+
+- Raison : la criticité décidée au cadrage (`doc.level: full`) doit piloter la profondeur de revue, décision utilisateur en session (suite du lot « modèle de revue proportionné au niveau », commit 5017e19).
+- HANDOFF accepté vers `core/feature-mesh` pour extraire `feature_doc_level` dans `_lib.sh`.
+
+## 2026-11-30 — Revues du lot `critical:`
+
+- Revue 1 (`review/2026-11-30-42e2847f.md`) : go avec réserves, 3 constats corrigés (indentation et doublon de `doc.level`, section déploiement, chiffre de fiches).
+- Revue 2 (`review/2026-11-30-1d7ca678.md`) : go avec réserves, 3 constats corrigés en seconde ronde autorisée par l'utilisateur (tests portables macOS, message de doublon, section Validation).
+- Revue 3 (`review/2026-11-30-b31071eb.md`) : go avec réserves ; réserve restante (note) : la puce « Validation » attribue des cas au mauvais test ; remettre « trivial par volume et par type, standard par défaut, relèvement, erreur » sur `test-review-level.sh` et citer le test de `check-feature-docs.sh` à part.

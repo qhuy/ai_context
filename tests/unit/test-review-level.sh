@@ -330,6 +330,30 @@ run; expect "fiche couvrante auth: true : risky" risky "contract:core/f"
 write_fiche f feature false false
 sed -i.bak 's/^    data: false/    data: true/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
 run; expect "fiche couvrante data: true : risky" risky "contract:core/f"
+# Criticité décidée au cadrage : doc.level: full rend risky, même sans contrat.
+write_fiche f feature false false
+sed -i.bak 's/^  level: standard/  level: full/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
+run; expect "fiche couvrante doc.level: full : risky" risky "critical:core/f"
+check "  aucune raison contrat inventée" "0" "$(has_reason 'contract:core/f')"
+sed -i.bak 's/^  level: full/  level: "full"   # fiche critique/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
+run; expect "doc.level full entre guillemets et commenté : risky" risky "critical:core/f"
+write_fiche f feature false false
+sed -i.bak 's/^  level: standard/  level: brief/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
+run; expect "fiche couvrante doc.level: brief : standard" standard
+write_fiche f feature false false
+sed -i.bak 's/^  level: standard/  level: critique/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
+run; expect "doc.level inconnu : error, jamais un niveau" error
+check "  code retour 1" "1" "$RC"
+write_fiche f feature false false
+sed -i.bak 's/^  level: standard/    level: full/' .docs/features/core/f.md; rm -f .docs/features/core/f.md.bak
+run; expect "doc.level full indenté de 4 espaces : risky" risky "critical:core/f"
+write_fiche f feature false false
+awk '{ if ($0 == "  level: standard") printf "\tlevel: full\n"; else print }' .docs/features/core/f.md > "$tmp/f.md" && mv "$tmp/f.md" .docs/features/core/f.md
+run; expect "doc.level full indenté par tabulation : risky" risky "critical:core/f"
+write_fiche f feature false false
+awk '{ if ($0 == "  level: standard") { print "  level: brief"; print "  level: full" } else print }' .docs/features/core/f.md > "$tmp/f.md" && mv "$tmp/f.md" .docs/features/core/f.md
+run; expect "doc.level en double : error, jamais la première valeur" error
+check "  raison fiche illisible" "1" "$(printf '%s\n' "$OUT" | grep -c 'fiche-illisible:core/f')"
 write_fiche f feature true true
 write_index '[]' '["src/app.sh"]'
 run; expect "touches_shared seul : ne couvre pas, standard" standard
