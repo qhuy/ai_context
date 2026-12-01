@@ -2,6 +2,43 @@
 
 ## [Unreleased]
 
+> **MINOR.** Les règles métier passent aux fiches de référence : une référence par règle, rangée dans le dépôt dont le
+> code porte la règle, retrouvée par `features-search.sh --rules` ; le hub de connaissances ne reçoit plus de règle
+> métier. **Action possible** : un projet qui publiait des règles métier dans le hub les crée désormais en fiche
+> `reference` ; une règle déjà publiée dans le hub reste lisible et citable.
+
+### Nouveau
+
+- **Retrouver la référence en vigueur d'une règle métier** (`core/rule-reference-search`) :
+  `features-search.sh --rules` ne cherche que les fiches `reference` et `contract`, lit leurs sections Règle, Périmètre
+  et Exceptions, place les références applicables (`active`, `done`) devant, étiquette les autres comme non
+  applicables, et signale l'état de relecture.
+- **Une référence par règle métier, créée avant le livrable** (`workflow/knowledge-business-rule-links`) : le guide
+  `business-knowledge.md` décrit comment repérer une règle derrière une intention, chercher sa référence, la créer
+  d'abord puis lier le livrable ; `aic-frame`, `aic-pilot` et `aic-dev-plan` y renvoient.
+- **Le code fait foi pendant la reprise des copies** (`workflow/knowledge-rule-copy-campaign`) :
+  `knowledge copies --check` vérifie la référence contre le code avant toute consigne de remplacement (sinon code 3,
+  champ `reference_verification`) ; une copie que le code contredit est remplacée par le renvoi, l'ancien texte étant
+  consigné au registre.
+
+### Changé
+
+- **Référence rangée dans le dépôt du code, hub fermé aux nouvelles règles métier**
+  (`workflow/knowledge-business-rule-links`) : `aic.sh knowledge publish --type business_rule` est refusé. Une règle
+  héritée du hub est refusée en campagne par `copies --check` (code 3, motif `hub_rule_to_migrate`) ; sa migration
+  n'a pas de procédure : le cadrage s'arrête et demande à l'utilisateur. La sortie JSON le dit désormais aussi :
+  `next` vaut `s'arrêter et demander` (au lieu de `migrer la référence`).
+- **Empreinte du contenu des fiches dans l'index** (`core/feature-index-cache`) : `.ai/.feature-index.json` gagne la
+  clé `mesh_digest` (ajout compatible, `schema_version` inchangé), recalculée à chaque contrôle de fraîcheur. Un index
+  remplacé derrière un témoin à jour, par exemple recopié depuis une version plus ancienne, est désormais reconstruit
+  au lieu d'être servi : la recherche ne manque plus les fiches ajoutées ou modifiées depuis. Le premier appel après la
+  mise à jour reconstruit l'index une fois ; modifier le seul texte d'une fiche réécrit désormais l'index.
+
+### Corrigé
+
+- **Preuve de revue sans espace en fin de ligne** (`core/aic-review-adverse-ai`) : en mode `--staged`, les champs
+  vides `base` et `head` s'écrivent `base:` et `head:`, ce qui ne fait plus échouer `git diff --cached --check`.
+
 ## [1.26.1] — 2026-11-30
 
 > **PATCH.** Corrections de la revue proportionnée au niveau. **Action facultative** : un projet qui a recopié

@@ -58,7 +58,7 @@ keywords:
 
 ### Inclus
 
-- L'agrégation des frontmatter (`id`, `scope`, `title`, `keywords`, `status`, `type`, `depends_on`, `touches`, `touches_shared`, `product`, `external_refs`, `progress`, `path`) dans une **enveloppe** JSON `{schema_version, project_id, generated_at, features[]}`. `title` et `keywords` servent au consommateur de récupération par intention.
+- L'agrégation des frontmatter (`id`, `scope`, `title`, `keywords`, `status`, `type`, `depends_on`, `touches`, `touches_shared`, `product`, `external_refs`, `progress`, `path`) dans une **enveloppe** JSON `{schema_version, project_id, generated_at, mesh_digest, features[]}`. `title` et `keywords` servent au consommateur de récupération par intention.
 - Le parsing YAML (`yq v4` si dispo, fallback awk/sed bash 3.2) et l'échappement JSON sûr via `jq -nc --arg`.
 - Le verrou atomique `mkdir` autour de l'écriture du cache, le témoin volatil de dernier scan réussi et le rebuild on-demand des consommateurs.
 - Les deux variantes maintenues en parallèle : runtime dogfoodé (`.ai/scripts/build-feature-index.sh`) et gabarit Copier (`.jinja`), plus les helpers de matching partagés dans `_lib.sh`.
@@ -96,9 +96,11 @@ keywords:
 ## Invariants
 
 - Deux builds successifs sans changement de source **ne réécrivent pas le fichier** `.ai/.feature-index.json` (mtime stable) : l'ordre des features est déterministe et le contrat est comparé hors `generated_at`. La sortie **stdout**, elle, diffère d'un run à l'autre par `generated_at` — l'idempotence porte sur le fichier écrit, pas sur le flux.
-- Un `--write` réussi publie séparément `.ai/.feature-index.checked`, y compris quand seul le corps
-  d'une fiche a changé et que la projection JSON reste identique. Le témoin n'est jamais publié
-  depuis un scan dont les états avant/après diffèrent.
+- Un `--write` réussi publie toujours `.ai/.feature-index.checked`. Le témoin n'est jamais publié
+  depuis un scan dont les états avant/après diffèrent. Depuis le 2026-12-01, l'index porte
+  l'empreinte du contenu des fiches (`mesh_digest`) : une modification du seul texte d'une fiche
+  change cette empreinte et réécrit donc aussi l'index ; seul un build sans aucun changement de
+  fiche laisse le fichier intact.
 - Ajouts, suppressions et renommages sont détectés par égalité du jeu de chemins, indépendamment des
   mtimes. Une modification pendant le scan force une nouvelle tentative.
 - Avancer le témoin après un manifeste inchangé ne peut masquer ni fiche canonique plus récente que
@@ -138,7 +140,9 @@ keywords:
 - Matching `touches:` direct volontairement séparé de `touches_shared` : `features_matching_path` reste limité aux touches directs pour préserver la sémantique bloquante.
 - Objets `product` et `external_refs` optionnels et inertes par défaut : les scripts read-only les exploitent sans imposer de reparsing spécifique.
 - Témoin séparé plutôt que `touch` du JSON : le contrat d'idempotence du fichier reste vrai. Le
-  témoin porte aussi le manifeste de chemins, sans ajouter de clé à l'enveloppe publique de l'index.
+  témoin porte aussi le manifeste de chemins. Depuis le 2026-12-01, l'index porte l'empreinte du
+  contenu des fiches de son scan (`mesh_digest`), recalculée à chaque contrôle de fraîcheur : sans
+  elle, un index remplacé derrière un témoin à jour restait « frais ».
 - Témoin préparé avant lecture et déplacé après validation plutôt que `touch` final : une fiche
   modifiée après son passage dans le scanner reste plus récente que le témoin publié.
 - Checkpoint lecteur plutôt que scan permanent : une copie temporaire du témoin est datée avant les
@@ -152,7 +156,7 @@ keywords:
 ## Contrats
 
 - Sortie : enveloppe JSON typée
-  - `schema_version` (string), `project_id` (string), `generated_at` (string ISO-8601 UTC), `features` (array) ;
+  - `schema_version` (string), `project_id` (string), `generated_at` (string ISO-8601 UTC), `mesh_digest` (string, empreinte `cksum` « crc-taille » de la photographie du contenu des fiches du scan), `features` (array) ;
   - par feature : `id`, `scope`, `title`, `status`, `type`, `path` (string) ; `keywords`, `touches`, `touches_shared`, `depends_on` (array) ; `product`, `external_refs`, `progress` (object) ;
   - `progress` : `phase`, `step`, `resume_hint`, `updated` (string), `blockers` (array).
   Aucune clé n'est émise à `null` : les champs absents du frontmatter reçoivent leur valeur vide typée (`[]`, `{}`, `""`).
@@ -263,3 +267,5 @@ L’index inclut `capabilities: []` par défaut, en parsing yq et fallback. Le t
 - 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, septième ronde) : `_read_yaml_map` refuse avec le code 3 une clé répétée et une clé en bloc sans entrée (seul `{}` vaut table vide) ; `project_config_map` refuse de même un fichier qui mentionne la clé sous une forme non reconnue, au lieu de la croire absente. Miroir jinja aligné. Test : `test-knowledge-neighbor-repos.sh` (échoue avec le lecteur de la sixième ronde).
 - 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`) : `_read_yaml_map` et `project_config_map`, ajoutés par ce chantier et jamais publiés, sont supprimés : les chemins des dépôts voisins se lisent désormais dans un fichier local, hors YAML. Les entrées précédentes sur ce lecteur sont de l'historique ; `_lib.sh` et son miroir retrouvent leur contenu d'avant le chantier.
 - 2026-11-30 (traversée par `core/feature-reference-lifecycle-accuracy`) : `_lib.sh` expose `ACCURACY_ENUM` et `is_valid_accuracy` (lus dans le schéma, comme `TYPE_ENUM`) ; `build-feature-index.sh` ajoute le champ `accuracy` (chaîne vide si absent) sur les trois chemins de lecture (groupée, par fiche, repli sans yq). Cache et invalidation inchangés.
+- 2026-12-01 (finalisation v1.27.0) : l'index porte `mesh_digest`, empreinte `cksum` de la photographie stable du scan (somme `cksum`, taille et chemin de chaque fiche) ; `feature_index_is_fresh` recalcule cette photographie sur les fiches listées par le témoin et exige la même empreinte (comparée dans l'appel jq de `feature_index_is_usable`, second argument facultatif). Constat réel : dans bobv2, un index du 25 novembre recopié le 1er décembre derrière un témoin du 30 novembre n'était jamais reconstruit, et la recherche ignorait les cinq références. Première version (empreinte des seuls chemins) bloquée par les revues `2026-12-01-finalisation-1` et `-2` : un ancien index aux mêmes chemins mais aux informations différentes restait « frais » ; l'empreinte du contenu, choisie par l'utilisateur, ferme ce cas. Réutilisation (`.ai/rules/utility-reuse.md`) : recherche `rg cksum|shasum|sha256sum` dans `_lib.sh`, `build-feature-index.sh` et `delta-fingerprint.sh`, puis `features-search.sh -- empreinte checksum fichier` ; candidats : `mesh_snapshot` (`build-feature-index.sh`, photographie du scan) et `_file_sha256` (`_lib.sh`, un seul fichier) ; choix : étendre, `mesh_snapshot` est extraite telle quelle dans `_lib.sh` (`feature_mesh_snapshot`) pour que construction et fraîcheur calculent la même photographie, avec deux fonctions d'appui (`feature_mesh_snapshot_digest`, `feature_mesh_digest_from_witness`). Effet assumé : modifier le seul texte d'une fiche réécrit l'index. Coût : environ 30 ms par contrôle sur les 440 fiches de bobv2, fichiers en mémoire. Indice sur la cause bobv2 : l'index recopié a les droits 644, alors que `build-feature-index.sh` écrit en 600 (`mktemp`) ; il n'a donc pas été écrit par l'outil. Un index sans la clé (versions antérieures) est reconstruit une fois. Tests : `test-feature-index-freshness.sh`, deux cas (chemin ajouté, mêmes chemins avec en-tête modifié), chacun échouant avec la version précédente. Miroirs jinja alignés.
+- 2026-12-01 (finalisation v1.27.0, revue `2026-12-01-finalisation-5`, constat N1) : `feature_mesh_digest_from_witness` lit la liste du témoin par substitution de processus au lieu de `<<<`, qui écrit un fichier temporaire sous Bash 3.2 ; sans dossier inscriptible, elle rendait l'empreinte d'un mesh vide avec le code 0. Liste incomplète : échec explicite ; fiche disparue : échec sans message. Preuve en bac à sable sans écriture (`sandbox-exec`) : avant, empreinte `3515105045-1` (mesh vide) ; après, la même empreinte qu'en temps normal. Cas ajouté à `test-feature-index-freshness.sh` (échoue avec la version précédente, sauté sans `sandbox-exec`). Aucun autre `<<<` ajouté par ce changement. Limite antérieure, hors de ce changement : sans écriture possible, `features-search.sh` échoue encore dans `_knowledge-review.sh` (lignes 474 et 498, entrées en ligne), déjà sur `main` (366c3bf4) dès qu'une fiche reference est présente ; à traiter à part par `core/aic-shell-knowledge-reference-review`.

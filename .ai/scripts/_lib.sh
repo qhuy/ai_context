@@ -326,7 +326,15 @@ feature_index_is_fresh() {
   # structure déclenche ci-dessous la validation JSON complète du manifeste.
   [[ -s "$index_file" && -s "$checked_file" ]] || return 1
   # Cache non vide mais corrompu : jamais « frais » (sinon les contrôles en voient zéro couverture).
-  feature_index_is_usable "$index_file" || return 1
+  # L'index doit aussi porter l'empreinte du contenu actuel des fiches du témoin
+  # (`mesh_digest`) : un index remplacé derrière un témoin à jour, par exemple
+  # restauré depuis une copie plus ancienne, n'était jamais reconstruit (constat
+  # bobv2, 2026-12-01), même avec exactement les mêmes chemins. Lecture seule :
+  # `cksum` lit les fiches, rien n'est écrit. Fiche illisible ou disparue :
+  # empreinte impossible, donc index périmé (reconstruction).
+  local mesh_digest
+  mesh_digest="$(feature_mesh_digest_from_witness "$checked_file" "$repo_root")" || return 1
+  feature_index_is_usable "$index_file" "$mesh_digest" || return 1
   if feature_mesh_dirs_newer_than "$features_root" "$checked_file"; then
     log_debug "feature-index : comparaison du manifeste de chemins"
     [[ -d "$features_root" ]] && mesh_root_present_before=1
@@ -401,15 +409,71 @@ feature_index_is_fresh() {
   return 0
 }
 
-# feature_index_is_usable <index_file> — l'index est un JSON dont l'enveloppe et
-# les champs réellement consommés par les hooks ont le bon type (features[] avec
-# id/scope/path en chaîne, touches en tableau). Un JSON valide mais hors schéma
-# ferait taire silencieusement l'injection des fiches : il n'est jamais « frais ».
+# feature_index_is_usable <index_file> [mesh_digest] — l'index est un JSON dont
+# l'enveloppe et les champs réellement consommés par les hooks ont le bon type
+# (features[] avec id/scope/path en chaîne, touches en tableau). Un JSON valide
+# mais hors schéma ferait taire silencieusement l'injection des fiches : il n'est
+# jamais « frais ». Avec une empreinte, l'index doit aussi la porter : il a
+# alors été construit sur le contenu actuel des fiches (même parseur jq).
 feature_index_is_usable() {
-  jq -e '.features | type == "array" and all(.[];
+  jq -e --arg d "${2:-}" '(.features | type == "array" and all(.[];
     (.id | type == "string") and (.scope | type == "string")
-    and (.path | type == "string") and (.touches | type == "array"))' \
+    and (.path | type == "string") and (.touches | type == "array")))
+    and ($d == "" or .mesh_digest == $d)' \
     "$1" >/dev/null 2>&1
+}
+
+
+# feature_mesh_snapshot <repo_root> <fiche>... — photographie du mesh : une ligne
+# « crc taille<TAB>chemin relatif » par fiche, dans l'ordre reçu. Un seul `cksum`
+# pour toutes les fiches (xargs découpe en lots si besoin, ordre conservé).
+# Sortie capturée AVANT l'awk : un échec de cksum/xargs (fiche disparue, droit
+# manquant) fait échouer la photographie au lieu d'en rendre une partielle.
+# Partagée par build-feature-index.sh (stabilité du scan) et la fraîcheur.
+feature_mesh_snapshot() {
+  local root="$1" raw_sums
+  shift
+  [[ $# -gt 0 ]] || return 0
+  raw_sums=$(printf '%s\0' "$@" | xargs -0 cksum) || return 1
+  printf '%s\n' "$raw_sums" | awk -v root="$root/" '
+    {
+      crc = $1; size = $2
+      path = $0
+      sub(/^[^ ]+ [^ ]+ /, "", path)
+      if (index(path, root) == 1) path = substr(path, length(root) + 1)
+      printf "%s %s\t%s\n", crc, size, path
+    }'
+}
+
+# feature_mesh_snapshot_digest <photographie> — empreinte `cksum` (« crc-taille »)
+# d'une photographie : relier l'index au contenu des fiches, pas de sécurité.
+feature_mesh_snapshot_digest() {
+  printf '%s\n' "$1" | cksum | awk '{ print $1 "-" $2 }'
+}
+
+# feature_mesh_digest_from_witness <témoin> <repo_root> — recalcule l'empreinte
+# du contenu actuel des fiches listées par le témoin, dans son ordre (celui du
+# scan). Code 1 si le témoin est illisible ou si une fiche ne se lit pas.
+feature_mesh_digest_from_witness() {
+  local witness="$1" root="$2" list rel snapshot expected
+  local -a files=()
+  list="$(jq -r '.[]' "$witness" 2>/dev/null)" || return 1
+  # Lecture par substitution de processus, jamais `<<<` : sous Bash 3.2, une
+  # entrée en ligne écrit un fichier temporaire ; sans dossier inscriptible, elle
+  # échouait en silence et rendait l'empreinte d'un mesh vide (revue
+  # 2026-12-01-finalisation-5). Liste incomplète : échec explicite.
+  expected="$(printf '%s\n' "$list" | grep -c . || true)"
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] || continue
+    case "$rel" in
+      /*) files+=("$rel") ;;
+      *) files+=("$root/$rel") ;;
+    esac
+  done < <(printf '%s\n' "$list")
+  [[ "${#files[@]}" -eq "$expected" ]] || return 1
+  # Fiche disparue depuis le témoin : échec attendu (index périmé), sans bruit.
+  snapshot="$(feature_mesh_snapshot "$root" ${files[@]+"${files[@]}"} 2>/dev/null)" || return 1
+  feature_mesh_snapshot_digest "$snapshot"
 }
 
 # _detach_background <commande...> — lance la commande dans sa propre session,

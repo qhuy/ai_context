@@ -591,11 +591,14 @@ if [ -n "$OUT" ]; then
   # Garde explicite : sous `set -e`, un `--out` inaccessible tuerait le script
   # avant la ligne ADVERSE_REVIEW, laissant l'appelant sans marqueur.
   # Le fichier est une preuve de revue : en-tête machine, puis la revue.
+  # Champ vide (`base` et `head` hors `--base`/`--head`) écrit sans espace
+  # finale : sinon `git diff --cached --check` refuse la preuve déposée.
+  header_line() { if [ -n "$2" ]; then printf '%s: %s\n' "$1" "$2"; else printf '%s:\n' "$1"; fi; }
   {
     printf -- '---\n'
     printf 'delta: %s\n' "$DELTA"
-    printf 'base: %s\n' "$BASE"
-    printf 'head: %s\n' "$HEAD_REF"
+    header_line base "$BASE"
+    header_line head "$HEAD_REF"
     printf 'reviewer: %s\n' "$ADVERSE"
     printf 'verdict: %s\n' "$VERDICT"
     printf 'source: adverse-review\n'
