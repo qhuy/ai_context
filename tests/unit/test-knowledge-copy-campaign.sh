@@ -5,7 +5,8 @@
 # - le contrôle mécanique de fidélité `knowledge copies <référence> --check
 #   <fiche>:<début>-<fin>` (codes 0 fidèle, 2 divergente, 3 référence non
 #   vérifiée contre le code, 1 erreur) et l'état de vérification de la
-#   référence pour ses trois types : locale, dépôt voisin, hub ;
+#   référence pour ses trois types : locale, dépôt voisin, hub (une règle
+#   héritée du hub est toujours refusée, code 3) ;
 # - l'essai complet d'une campagne : l'agent (simulé ici) remplace une copie
 #   fidèle par le renvoi fixe et le lien knowledge_applies ; une copie que le
 #   code contredit n'est remplacée qu'après trois barrières : référence
@@ -67,8 +68,9 @@ span() {
 
 # --- Contrôle de fidélité : codes et verdicts -------------------------------
 # Les références locales et voisines ne sont pas encore vérifiées contre le
-# code : le verdict est rendu, mais le code vaut 3 (aucune reprise) ; la règle
-# du hub porte une preuve de fraîcheur : codes 0 et 2.
+# code : le verdict est rendu, mais le code vaut 3 (aucune reprise) ; une règle
+# héritée du hub, même publiée et vérifiée, rend aussi 3 : jamais une référence
+# de campagne, sa migration sans procédure arrête tout (décision du 2026-12-01).
 check_case() {
   # check_case <code attendu> <verdict attendu> <valeurs manquantes (JSON)> <arguments de copies...>
   local want="$1" verdict="$2" missing="$3" out rc=0
@@ -88,18 +90,18 @@ check_case 3 divergente '["48 h","2 changements"]' "$REF" --check "$F/crm/export
 # « 2 changements » (constat bloquant du passage 1 de relecture du lot 2).
 check_case 3 divergente '["48 h","2 changements"]' "$REF" --check "$F/crm/seuils-proches.md:$(span "$inv" seuils-proches)"
 check_case 3 fidèle '[]' "$VREF" --check "$F/crm/remboursement-guichet.md:$(span "$vinv" remboursement-guichet)"
-check_case 0 fidèle '[]' --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)"
-check_case 2 divergente '["billets nominatifs sont exclus"]' --hub hub "$HREF" \
+check_case 3 fidèle '[]' --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)"
+check_case 3 divergente '["billets nominatifs sont exclus"]' --hub hub "$HREF" \
   --check "$F/billetterie/relance-billets.md:$(span "$hinv" relance-billets)"
-# Règle du hub : vérifiée seulement avec freshness.status verified et
-# freshness.evidence ; sinon code 3, aucune reprise.
+# Règle du hub : jamais une référence de campagne, et ses défauts (fraîcheur,
+# statut, preuve) restent signalés à côté de hub_rule_to_migrate.
 hfile=hub/knowledge/crm/relance-eligibilite.md
 cp "$hfile" "$tmp/tmp/hub-ref.md"
 hub_case() {
   # hub_case <problème attendu> : la règle du hub modifiée rend le code 3.
   local rc=0 out
   out="$(k copies --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)" --json)" || rc=$?
-  [[ "$rc" -eq 3 ]] && jq -e --arg p "$1" '.next == "vérifier la référence" and (.reference_verification | .type == "hub" and .verified == false and ([.problems[].problem] | index($p) != null))' <<<"$out" >/dev/null \
+  [[ "$rc" -eq 3 ]] && jq -e --arg p "$1" '.next == "migrer la référence" and (.reference_verification | .type == "hub" and .verified == false and ([.problems[].problem] | index($p) != null))' <<<"$out" >/dev/null \
     || fail "règle du hub sans preuve ($1) : code $rc : $(jq -c '{next, reference_verification}' <<<"$out" 2>/dev/null || printf '%s' "$out")"
 }
 sed 's/^  status: verified$/  status: stale/' "$tmp/tmp/hub-ref.md" > "$hfile"
@@ -112,7 +114,15 @@ hub_case reference_not_applicable
 grep -v '^  evidence: ' "$tmp/tmp/hub-ref.md" > "$hfile"
 hub_case evidence_missing
 cp "$tmp/tmp/hub-ref.md" "$hfile"
-check_case 0 fidèle '[]' --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)"
+hub_case hub_rule_to_migrate
+out="$(k copies --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)" --json)" || true
+jq -e '.reference_verification.problems | map(.problem) == ["hub_rule_to_migrate"]' <<<"$out" >/dev/null \
+  || fail "règle du hub publiée et vérifiée : seul hub_rule_to_migrate attendu : $(jq -c '.reference_verification' <<<"$out")"
+# Sortie texte : arrêt et question à l'utilisateur (migration sans procédure),
+# jamais une nouvelle vérification.
+txt="$(k copies --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)")" && fail "règle du hub : code 0 en sortie texte"
+[[ "$txt" == *"sa migration en fiche reference n'a pas de procédure : s'arrêter et demander à l'utilisateur"* && "$txt" != *"vérifier d'abord la référence"* && "$txt" != *"freshness.status verified avec"* ]] \
+  || fail "règle du hub : la suite en texte ne demande pas la migration : $txt"
 
 # Bornes des valeurs (constat bloquant du passage 2 de relecture du lot 2) :
 # borne droite toujours contrôlée, nombre prolongé par « . » ou « , » suivi

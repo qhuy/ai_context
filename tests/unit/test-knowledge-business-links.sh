@@ -3,7 +3,8 @@
 #
 # Couvre : compatibilité des fiches sans lien métier, autorité des règles dans
 # la recherche du hub, recherche inverse des livrables impactés, contrôle des
-# liens cassés, publication d'une règle sans preuve.
+# liens cassés, refus de publier une règle métier dans le hub (simulation et
+# écriture ; les autres types gardent leur publication).
 
 set -euo pipefail
 
@@ -179,17 +180,21 @@ if k link --hub hub --relation remplace crm/relance-eligibilite-produits >/dev/n
   fail "relation inconnue acceptée"
 fi
 
-# --- Publication : la date d'import n'est jamais une preuve -----------------
+# --- Publication : le hub ne reçoit plus de nouvelle règle métier ----------
 pub() {
   k publish --hub hub --id regle-import --type business_rule --title "Regle importee" \
     --summary "Texte importe" --source-project crm --owner crm --confidence medium \
     --sensitivity internal --source-ref crm:/doc --usable-by tous "$@"
 }
-pub | grep -q '  status: unknown' || fail "business_rule importée marquée vérifiée sans preuve"
-if pub --freshness-status verified >/dev/null 2>&1; then
-  fail "business_rule verified sans --evidence acceptée"
-fi
-pub --evidence "Revue du 2026-11-25" | grep -q '  status: verified' || fail "preuve fournie : verified attendu"
+for mode in "" "--apply"; do
+  # shellcheck disable=SC2086
+  if out="$(pub $mode 2>&1)"; then
+    fail "publish business_rule ${mode:-simulation} acceptée"
+  fi
+  [[ "$out" == *"fiche reference"* ]] \
+    || fail "publish business_rule ${mode:-simulation} : refus sans renvoi vers une fiche reference"
+done
+[[ ! -e hub/knowledge/crm/regle-import.md ]] || fail "publish business_rule refusée mais fichier écrit"
 k publish --hub hub --id autre-type --type domain_knowledge --title T --summary S --source-project crm \
   --owner crm --confidence low --sensitivity internal --source-ref crm:/x --usable-by tous \
   | grep -q '  status: verified' || fail "les autres types doivent garder leur défaut historique"

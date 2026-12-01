@@ -84,12 +84,24 @@ Une campagne complète sur une seule famille, en suivant le guide `.ai/workflows
 
 Critères d'acceptation, tous à cocher :
 
+- [ ] Avant la campagne, la référence est vérifiée contre le code pour son contenu actuel et applicable
+      (fiche `active` ou `done` ; une règle héritée du hub n'est jamais une référence de campagne : arrêt et question à l'utilisateur) : `check-links --reviews` ne signale aucun problème
+      sur elle, et un premier `copies --check` sur une copie connue rend le code 0 ou 2 (le code 1, erreur,
+      et le code 3, référence non vérifiée ou non applicable, interdisent de poursuivre).
 - [ ] Le fichier de pilotage classe chaque candidate (fidèle, divergente, faux positif) et garde la trace avant/après.
-- [ ] Aucune copie n'a été remplacée sans un code 0 du contrôle `--check` juste avant.
-- [ ] Aucune divergence n'a été tranchée par l'agent : chacune est devenue une question métier groupée.
-- [ ] La relecture humaine du delta de campagne ne trouve aucun remplacement qui change le sens de la règle.
-- [ ] Après la campagne, `check-links --copies` ne signale plus que les divergences en attente et les faux
-      positifs non déclarés.
+- [ ] Aucune copie fidèle n'a été remplacée sans un code 0 du contrôle `--check` juste avant, ni sans que
+      l'agent ait confirmé qu'aucune condition ni exception ne diffère.
+- [ ] Aucune copie divergente (code 2) n'a été remplacée sans que le code la contredise, et chaque remplacement
+      de ce type est consigné avant écriture : texte d'avant au tableau « Copies contredites par le code », lignes
+      de code qui font foi (`fichier:ligne`), ligne `R<n>` dans « Copies remplacées » de la référence.
+- [ ] Une référence contredite par le code a été corrigée d'après lui, et aucune autre reprise ne l'a touchée
+      avant un nouveau rapport de vérification scellé, d'un autre modèle que celui qui l'a corrigée.
+- [ ] Aucune fiche n'a été modifiée après un code 3 ou un code 1 ; un écart que le code ne permet pas de
+      trancher laisse la fiche intacte et figure dans « Incohérences ouvertes » de la référence.
+- [ ] La relecture humaine du delta de campagne ne trouve aucun remplacement qui change le sens de la règle, et
+      confirme chaque écart tranché par le code avec les lignes citées.
+- [ ] Après la campagne, `check-links --copies` ne signale plus que les cas que le code ne permet pas de
+      trancher et les faux positifs non déclarés.
 - [ ] Le temps humain passé est consigné dans le fichier de pilotage.
 
 ## Ce que ce plan ne couvre pas

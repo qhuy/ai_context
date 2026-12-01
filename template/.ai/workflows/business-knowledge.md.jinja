@@ -10,7 +10,7 @@
 | Fiche | Question à laquelle elle répond | Où elle vit |
 |---|---|---|
 | Feature (OKF) | Qu'est-ce qu'on livre, qu'est-ce que ça change, comment sait-on que ça marche ? | `{{ docs_root }}/features/<scope>/<id>.md` |
-| Règle métier | Quelle règle s'applique, dans quel périmètre, avec quelles exceptions ? | fiche `reference` du projet, `{{ docs_root }}/features/reference/<id>.md` ; hub de connaissances (`knowledge/<projet>/<id>.md`, `type: business_rule`) si elle est partagée entre projets sans dépôt commun |
+| Règle métier | Quelle règle s'applique, dans quel périmètre, avec quelles exceptions ? | fiche `reference` du dépôt dont le code porte la règle, `{{ docs_root }}/features/reference/<id>.md` |
 
 Une feature reste une seule fiche par intention livrable, même si elle touche
 plusieurs métiers. Ne jamais la découper par domaine. Chaque règle métier qu'elle applique a sa propre référence, que la
@@ -38,9 +38,10 @@ masse).
 Avant d'écrire une condition, un seuil, un délai, une exception ou un
 périmètre métier dans une fiche :
 
-1. Chercher la référence : `bash .ai/scripts/features-search.sh -- <termes>`
-   (fiches `reference` ou `contract`), puis `bash .ai/scripts/aic.sh knowledge
-   search <termes>` (hub).
+1. Chercher la référence : `bash .ai/scripts/features-search.sh --rules --
+   <termes>` (fiches `reference` ou `contract` seulement, applicables
+   d'abord), puis `bash .ai/scripts/aic.sh knowledge search <termes>` (règles
+   héritées du hub).
 2. Si une référence existe, écrire un renvoi d'une phrase (« Applique la règle
    <titre>, voir le lien ») et le lien `knowledge_applies` ; jamais un résumé
    de la règle, même court, même « pour contexte ».
@@ -51,9 +52,8 @@ périmètre métier dans une fiche :
    intention ») :
    - règle déjà écrite dans la fiche (reprise d'une fiche existante) : ce
      texte reste l'unique autorité tant que la référence n'est pas publiée ;
-     proposer la référence (fiche `reference` du projet au statut `draft` ;
-     règle du hub non publiée seulement si elle est partagée entre projets qui
-     ne partagent pas de dépôt) et la lier par `knowledge_proposes`, jamais
+     proposer la référence (fiche `reference` du dépôt dont le code porte la
+     règle, au statut `draft`) et la lier par `knowledge_proposes`, jamais
      `knowledge_applies` ; une fois la référence publiée, suivre « Cycle d'une
      proposition » ;
    - règle nouvelle, posée par l'intention elle-même : sa référence est
@@ -94,8 +94,10 @@ Au cadrage, avant de proposer la fiche du livrable :
 
 1. Nommer chaque règle que l'intention applique ou modifie, en vocabulaire
    métier (`<domaine>-<objet>-<aspect>`, « Nommage et rangement »).
-2. Chercher sa référence : `features-search.sh`, puis `aic.sh knowledge
-   search` pour le hub.
+2. Chercher sa référence : `features-search.sh --rules -- <termes>`, puis
+   `aic.sh knowledge search` pour une règle héritée du hub ; si le code de la règle est dans un autre dépôt,
+   chercher aussi dans ce dépôt, où vit sa référence (« Créer la référence
+   d'un projet »).
 3. Selon le résultat :
    - référence trouvée, règle inchangée : la future fiche portera
      `knowledge_applies` vers elle ;
@@ -120,10 +122,19 @@ montre ceux qui recopient encore la règle sans lien.
 ## Quand créer une fiche métier
 
 Toute règle métier a sa référence (« Règles métier derrière une intention »).
-Elle est rangée par défaut dans le dépôt du projet qui l'applique, comme
-fiche `reference` (« Créer la référence d'un projet ») ; dans le hub
-seulement quand elle est partagée entre projets qui ne partagent pas de
-dépôt. Si une référence fiable existe déjà, la citer : ne jamais créer une
+Elle est rangée dans le dépôt dont le code porte la règle, comme fiche
+`reference` (« Créer la référence d'un projet »), même quand d'autres
+projets sans dépôt commun l'appliquent. Toute nouvelle règle métier va dans
+une fiche `reference` (décision du 2026-12-01) : le hub de connaissances n'en
+reçoit plus. Une règle qui s'y trouve encore est un cas hérité : elle reste
+lisible et citable, mais sa migration vers une fiche `reference` n'a pas de procédure : si elle
+devient nécessaire (campagne de reprise, changement de la règle), le cadrage
+s'arrête et demande à l'utilisateur. Une fiche
+`contract` qui porte déjà une règle reste citable (« La référence existe déjà
+comme fiche ») ; elle ne reçoit pas de nouvelle règle métier. Une règle que plusieurs dépôts sans dépôt commun codent
+chacun de leur côté n'est pas couverte : le cadrage s'arrête et demande à
+l'utilisateur où ranger la référence (décision du 2026-12-01). Si une
+référence fiable existe déjà, la citer : ne jamais créer une
 deuxième source de vérité. Quand plusieurs versions se contredisent lors de
 la reprise de l'existant, le code les arbitre (« Qui fait foi ») : la
 référence est extraite du code (« Extraire une règle du code ») ; seul un
@@ -135,6 +146,9 @@ décision de mise en œuvre ou un compte rendu.
 
 ## Contenu minimal d'une règle
 
+Cette section décrit une règle héritée du hub ; une fiche `reference` suit
+« Créer la référence d'un projet ».
+
 Frontmatter du contrat core (`core/knowledge-source-contract`), avec :
 
 - `summary` : la règle en une phrase ;
@@ -143,8 +157,8 @@ Frontmatter du contrat core (`core/knowledge-source-contract`), avec :
 - `source_refs` : d'où vient la règle ;
 - `freshness.status: verified` **et** `freshness.evidence` : seulement après
   une vérification réelle. Une règle importée reste `unknown` : la date
-  d'import n'est pas une preuve (`knowledge publish --type business_rule`
-  l'applique par défaut).
+  d'import n'est pas une preuve. `knowledge publish` refuse le type
+  `business_rule` : une nouvelle règle métier va dans une fiche `reference`.
 
 Une copie locale d'une règle porte `canonical_ref: knowledge://<projet>/<id>` :
 elle n'est jamais applicable, et la recherche renvoie à la source en signalant
@@ -154,24 +168,28 @@ tout écart de résumé.
 
 ```yaml
 external_refs:
-  knowledge_applies: [knowledge://crm/relance-eligibilite-produits]   # applique la règle en vigueur
-  knowledge_proposes: [knowledge://crm/relance-eligibilite-produits]  # propose de la changer
+  knowledge_applies: [feature://reference/relance-eligibilite-produits]   # applique la règle en vigueur
+  knowledge_proposes: [feature://reference/relance-eligibilite-produits]  # propose de la changer
 ```
 
-- Produire l'extrait : `bash .ai/scripts/aic.sh knowledge link --relation applies|proposes <règle>`.
+- Formes du lien `feature://` : « La référence existe déjà comme fiche ».
+- Règle héritée du hub : lien
+  `knowledge://<projet>/<id>`, produit par
+  `bash .ai/scripts/aic.sh knowledge link --relation applies|proposes <règle>`.
 - Les deux formes sont lues, en ligne `[...]` ou en liste de blocs, avec ou sans
   `yq` : `knowledge.sh` complète l'index des fiches pour ces trois clés.
 - Une proposition ne remplace pas la règle : le changement proposé est décrit
-  dans la feature ; la règle du hub change seulement quand elle est publiée.
+  dans la feature ; la règle change seulement quand sa référence est mise à
+  jour (« Cycle d'une proposition »).
 - L'ancien lien `external_refs.knowledge` reste lu, comme relation non qualifiée.
 
 ## La référence existe déjà comme fiche
 
 Si une fiche `reference` ou `contract` porte déjà la règle, la citer par
 `feature://` et ne pas la recopier dans le hub : ce serait une seconde source
-de vérité. Le hub sert seulement quand la règle est partagée entre projets qui
-ne partagent pas de dépôt ; sinon la référence est une fiche `reference` du
-projet (« Quand créer une fiche métier »).
+de vérité. Le hub ne reçoit plus de nouvelle règle métier : la référence est
+une fiche `reference` du dépôt dont le code porte la règle (« Quand créer une
+fiche métier »).
 
 ```yaml
 external_refs:
@@ -211,7 +229,7 @@ désigne un rapport de vérification valide ; sinon `knowledge check-links
 relue. Une référence sans cette ligne reste
 citable ; une divergence avec elle se tranche d'après le code, jamais d'après
 la seule formulation de la référence ou d'une copie (voir « Reprise des
-fiches existantes »). Pour une règle du hub, la vérification est
+fiches existantes »). Pour une règle héritée du hub, la vérification est
 `freshness.status: verified` avec `freshness.evidence` (voir « Contenu minimal
 d'une règle »).
 
@@ -357,9 +375,18 @@ relecture signée (ci-dessus) retire le bandeau.
 
 ## Créer la référence d'un projet
 
-Chaque projet porte ses propres fiches de référence : une règle appliquée par
-un projet a sa référence dans le dépôt de ce projet, pas dans un dépôt de
-cadrage ou dans celui d'un autre projet. Une campagne (« Campagne de reprise
+Une règle a sa référence dans le dépôt dont le code la porte, pas dans un
+dépôt de cadrage. Quand un projet applique une règle codée dans un autre dépôt (une
+procédure ou un service d'un autre projet), la référence vit dans ce dépôt-là
+(décision du 2026-12-01) : la fiche du projet qui l'applique s'y relie par
+`feature://<dépôt>/reference/<id>` (« Plusieurs dépôts ») et ne la recopie
+pas. Si plusieurs dépôts en codent une partie, la référence va au dépôt dont
+le code produit le résultat de la règle (le refus renvoyé, la date ou l'état
+enregistré) ; un contrôle qui, dans un autre dépôt, ne fait que le redoubler
+en amont y est cité. La tâche
+courante n'écrit pas dans l'autre dépôt : le cadrage inscrit la référence
+« à créer dans <dépôt> » comme préalable, traité dans ce dépôt selon son propre
+circuit (enregistrement par un humain sous TFVC, par exemple). Une campagne (« Campagne de reprise
 d'une famille ») suppose cette référence : la créer d'abord, par extraction ou
 par rapatriement ; une règle que l'intention pose elle-même est rédigée
 (« Rédiger une règle nouvelle »).
@@ -451,8 +478,12 @@ code » ; cette section fixe
 seulement sa création et l'ordre des tâches :
 
 1. **Proposer au cadrage** : l'agent présente l'id de la référence
-   (« Nommage et rangement ») et la règle en une phrase, puis attend la
-   confirmation humaine explicite. Sans elle, il ne crée rien.
+   (« Nommage et rangement »), la règle en une phrase et le dépôt qui la
+   codera, puis attend la confirmation humaine explicite. Sans elle, il ne
+   crée rien. La référence est créée dans ce dépôt (décision du 2026-12-01),
+   même si le cadrage se fait ailleurs : elle y reste quand le code arrive.
+   Tant que ce dépôt n'est pas décidé, le cadrage s'arrête là ; il ne range
+   pas la référence par défaut dans le dépôt courant.
 2. **Créer la référence d'abord**, dans une tâche à part du scope
    `reference` : `.ai/workflows/feature-new.md` avec `scope: reference` ;
    dans le frontmatter copié du gabarit, remplacer `type: feature` par
@@ -479,7 +510,13 @@ seulement sa création et l'ordre des tâches :
 
 ### Rapatrier une référence hébergée ailleurs
 
-1. **Recréer** la référence dans le projet, nommée selon « Nommage et
+Seulement pour une référence hébergée hors du dépôt dont le code porte la
+règle (un dépôt de cadrage, par exemple), ou quand ce code est réellement
+transféré vers le projet. Si le code reste dans un autre dépôt, le projet
+garde le lien inter-dépôts vers la référence de ce dépôt, sans la copier
+(« Créer la référence d'un projet »).
+
+1. **Recréer** la référence dans le dépôt dont le code porte la règle, nommée selon « Nommage et
    rangement », avec la même règle et ses signatures, en brouillon
    (`draft`), plus une ligne d'historique qui cite l'ancienne. Elle ne passe
    `active` qu'après les étapes 4 et 5 d'« Extraire une règle du code »,
@@ -490,13 +527,13 @@ seulement sa création et l'ordre des tâches :
    référence est publiée non relue (bandeau, incohérences ouvertes,
    relecture croisée valide). `check-links --reviews` signale une référence
    active sans aucune de ces relectures (`unreviewed_reference`).
-2. **Relier en local** : chaque fiche du projet remplace le lien
+2. **Relier** : dans ce dépôt, chaque fiche remplace le lien
    `feature://<autre-dépôt>/…` par `feature://reference/<id>`.
 3. **Recenser les autres projets** qui visent l'ancienne : demander la liste
    aux mainteneurs du dépôt d'origine et chercher son lien dans chaque projet
-   connu. Chacun la rapatrie à son tour ou garde un lien vers une référence
-   qui reste valable ; la décision est consignée dans le fichier de
-   pilotage. Un `check-links` strict d'un projet oublié bloquerait dès le
+   connu. Chacun remplace son lien par
+   `feature://<dépôt du code>/reference/<id>`, sans recopier la référence ;
+   la mise à jour est consignée dans le fichier de pilotage. Un `check-links` strict d'un projet oublié bloquerait dès le
    retrait (`retired`).
 4. **Retirer l'ancienne**, seulement quand plus aucun projet recensé ne la
    vise, dans son dépôt d'origine : `status: deprecated` et un renvoi d'une
@@ -595,7 +632,9 @@ gabarit à jour (`copier update`) avant d'y valider une règle partagée.
    <lien>`. La référence ne change pas.
 2. Livraison (`feature-done`) : la référence est mise à jour dans le même
    changement (texte de la règle et ligne de relecture), ou par la fiche qui la
-   porte si elle vit ailleurs ; une règle du hub est republiée.
+   porte si elle vit ailleurs. Une proposition qui vise une règle héritée du
+   hub ne se livre pas ainsi : sa migration n'a pas de procédure, le cadrage
+   s'arrête et demande à l'utilisateur (« Quand créer une fiche métier »).
 3. Le lien de la fiche livrée passe de `knowledge_proposes` à
    `knowledge_applies`. Une proposition abandonnée retire son lien.
 
@@ -666,7 +705,7 @@ autre-depot=../autre-depot
 ## Retrouver les copies d'une référence
 
 Une copie sans lien est invisible pour `check-links`. Pour la retrouver, le
-propriétaire de la référence (fiche `reference` ou `contract`, ou règle du hub)
+propriétaire de la référence (fiche `reference` ou `contract`, ou règle héritée du hub)
 déclare ses signatures, deux listes du frontmatter :
 
 ```yaml
@@ -709,7 +748,7 @@ lecture seule, les fiches du dépôt courant dont le corps porte un terme, avec
 pour chacune les passages, les termes et valeurs trouvés et manquants.
 `<référence>` est `feature://<scope>/<id>`, `feature://<dépôt>/<scope>/<id>`
 (dépôt voisin indiqué dans `.ai/neighbors.local`, lu sans y écrire) ou une
-règle du hub de type `business_rule` ; une copie locale du hub
+règle héritée du hub de type `business_rule` ; une copie locale du hub
 (`canonical_ref`) est refusée : lancer la commande sur sa source. Sont
 exclues, et listées à part avec leur motif : la référence elle-même, les
 fiches déjà liées à elle (quelle que soit la relation) et les fiches closes
@@ -733,7 +772,7 @@ Les copies d'une référence qui déclare ses signatures se retrouvent par
 | Copie qui contredit le code | Remplacer aussi par le renvoi, qui cite l'écart, et le lien ; consigner avant l'ancien texte et les lignes de code (`fichier:ligne`) ; aucune question métier préalable |
 | Référence qui contredit le code | La corriger d'après le code ; un nouveau rapport de vérification scellé est exigé avant toute autre reprise sur elle |
 | Code qui ne permet pas de trancher (illisible, chemins contradictoires, production différente de la révision lue) | Seul cas ouvert : laisser la copie, consigner l'écart en incohérence ouverte et au fichier de pilotage, poursuivre |
-| Référence absente | Proposer une référence dans le fichier de pilotage : fiche `reference` du projet par défaut ; règle du hub seulement si elle est partagée entre projets qui ne partagent pas de dépôt |
+| Référence absente | Proposer une référence dans le fichier de pilotage : fiche `reference` du dépôt dont le code porte la règle |
 
 Pendant la reprise, la vérité vient du code, pas de la référence ni du
 métier (décision du 2026-11-29). Aucune question n'arrête une reprise
@@ -759,16 +798,18 @@ son delta avant tout commit.
 1. **Préparer.** Copier le gabarit du fichier de pilotage (« Reprise des
    fiches existantes »). La référence doit être vérifiée contre le code pour
    son contenu actuel : c'est ce qui permet de remplacer une copie, même
-   divergente. `copies --check` (étape 4) le contrôle lui-même, pour les trois
-   types de référence acceptés : fiche du dépôt courant ou d'un dépôt voisin
+   divergente. `copies --check` (étape 4) le contrôle lui-même, pour une
+   fiche du dépôt courant ou d'un dépôt voisin
    indiqué dans `.ai/neighbors.local`, relue par le métier (signature) ou
    publiée non relue avec une relecture croisée valide (« Référence non relue
    et incohérences ouvertes »), rapport de vérification scellé par
    l'empreinte, sans aucun problème de relecture
    (mêmes règles que `knowledge check-links --reviews`, appliquées dans le
-   dépôt de la référence), au statut `active` ou `done` ; règle du hub
-   `published`, `freshness.status: verified` avec `freshness.evidence`
-   renseignée. Un brouillon ou une règle prévue n'est jamais applicable. Vérifier les signatures sur deux ou trois copies
+   dépôt de la référence), au statut `active` ou `done`. La campagne ne part jamais d'une
+   règle héritée du hub : `copies --check` la refuse toujours (code 3,
+   motif `hub_rule_to_migrate`), même publiée et vérifiée. Sa migration n'a
+   pas de procédure : la campagne de cette famille s'arrête et demande à
+   l'utilisateur. Un brouillon ou une règle prévue n'est jamais applicable. Vérifier les signatures sur deux ou trois copies
    connues : une valeur `copy_values` doit figurer, telle qu'elle y est
    écrite, dans toute copie fidèle. Une valeur que la référence détaille mais
    qu'une copie fidèle peut taire (un décompte comme « 3 critères ») ferait
@@ -798,7 +839,10 @@ son delta avant tout commit.
    - Code 3 : référence non vérifiée contre le code (étape 1), quel que soit
      le verdict ; `next` vaut `vérifier la référence` et le champ
      `reference_verification` dit pourquoi. Ne rien écrire : vérifier
-     d'abord la référence, puis relancer le contrôle.
+     d'abord la référence, puis relancer le contrôle. Pour une règle héritée
+     du hub, `next` vaut `migrer la référence` : aucune vérification ne la
+     débloque, et sa migration n'a pas de procédure ; s'arrêter et demander à
+     l'utilisateur.
    - Code 1 : erreur (plage qui coupe un passage, fiche exclue ou inconnue,
      référence sans `copy_values`, vérification de la référence impossible) ;
      ne rien écrire.
@@ -808,7 +852,8 @@ son delta avant tout commit.
    référence (`type` `local`, `neighbor` ou `hub`, `verified`, `problems`), et
    `next` la suite (`confirmer puis remplacer` : le contrôle ne
    voit que les valeurs déclarées, l'agent confirme d'abord qu'aucune condition
-   ni exception ne diffère ; `comparer au code` ; ou `vérifier la référence`).
+   ni exception ne diffère ; `comparer au code` ; `vérifier la référence` ; ou
+   `migrer la référence` pour une règle héritée du hub).
 5. **Copie fidèle : écrire, seulement après un code 0, et seulement ceci dans la fiche :**
    - la plage contrôlée, et elle seule, remplacée par la phrase « Applique la
      règle <titre de la référence>, voir le lien. » ;
@@ -896,46 +941,34 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 
 | Question | Commande |
 |---|---|
-| Quelle règle s'applique ? | `aic.sh knowledge search <termes>` (la règle applicable vient en tête ; brouillon, obsolète et copie sont étiquetés non applicables ; une règle retirée n'est jamais proposée) |
+| Quelle règle s'applique ? | `features-search.sh --rules -- <termes>` d'abord (fiches `reference` ou `contract` seulement, applicables d'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>` (la règle applicable vient en tête ; brouillon, obsolète et copie sont étiquetés non applicables ; une règle retirée n'est jamais proposée) |
 | Que livre cette évolution ? | `features-search.sh -- <termes>` (inchangé) |
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |
 | Copies restantes sans lien ? | `aic.sh knowledge check-links --copies` |
-| Cette référence est-elle relue ? Reste-t-il des incohérences ? | `features-search.sh -- <termes>` (« relue le … » ou « non relue », nombre d'incohérences ouvertes ; voir « Référence non relue et incohérences ouvertes ») |
+| Cette référence est-elle relue ? Reste-t-il des incohérences ? | `features-search.sh --rules -- <termes>` (« relue le … » ou « non relue », nombre d'incohérences ouvertes ; voir « Référence non relue et incohérences ouvertes ») |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
-| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` : code 0, renvoi après confirmation par l'agent qu'aucune condition ni exception ne diffère ; code 2, renvoi seulement si le code contredit la copie, après consignation du texte d'avant et des lignes de code ; code 3, référence à vérifier d'abord, aucun renvoi (voir « Campagne de reprise d'une famille ») |
+| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` : code 0, renvoi après confirmation par l'agent qu'aucune condition ni exception ne diffère ; code 2, renvoi seulement si le code contredit la copie, après consignation du texte d'avant et des lignes de code ; code 3, aucun renvoi : référence à vérifier d'abord, ou règle héritée du hub à migrer en fiche `reference` (voir « Campagne de reprise d'une famille ») |
 
 ## Exemple 1 — référence partagée par plusieurs features
 
 La règle « seuls les produits en vente libre sont éligibles à la relance de
 panier ; les billets nominatifs sont exclus » sert à la feature CRM
 « Reprendre un panier depuis un e-mail » et à la feature front « Bandeau de
-reprise du panier ». Elle est réutilisée par deux projets (CRM et front) qui ne
-partagent pas de dépôt commun : elle va dans le hub. Si les deux features
-vivaient dans le même projet, elle serait une fiche `reference` de ce projet
-(« Créer la référence d'un projet »), liée de la même façon.
+reprise du panier ». Elle est codée dans le dépôt du CRM ; le front ne fait
+que l'appliquer. Sa référence est donc une fiche `reference` du dépôt du CRM
+(« Créer la référence d'un projet »).
 
-`knowledge/crm/relance-eligibilite-produits.md` :
+`{{ docs_root }}/features/reference/relance-eligibilite-produits.md`, dans le dépôt du
+CRM :
 
 ```markdown
 ---
 id: relance-eligibilite-produits
-type: business_rule
+scope: reference
+type: reference
 title: "Éligibilité des produits à la relance de panier"
-summary: "Seuls les produits en vente libre sont éligibles à la relance de panier ; les billets nominatifs sont exclus."
-source_project: crm
-owner: metier-crm
-confidence: high
-freshness:
-  status: verified
-  checked_at: 2026-11-20
-  evidence: "Revue CRM du 2026-11-20, ticket CRM-412"
-sensitivity: internal
-source_refs:
-  - crm:/regles/relance-panier
-usable_by:
-  - tous
-status: published
+status: active
 ---
 
 # Éligibilité des produits à la relance de panier
@@ -948,21 +981,29 @@ Paniers abandonnés du site public, relance par e-mail ou bandeau.
 
 ## Exceptions
 Billets nominatifs : jamais relancés.
+
+## Historique / décisions
+- 2026-11-20 : règle relue par metier-crm — rapport `relance-eligibilite-produits/review/2026-11-19-codex.md`, ticket CRM-412.
 ```
 
-Les deux features portent `knowledge_applies: [knowledge://crm/relance-eligibilite-produits]`
-et ne recopient pas la règle. La feature billetterie « Autoriser la relance des
-billets nominatifs » porte `knowledge_proposes` sur la même règle et décrit le
-changement voulu. `knowledge impacts crm/relance-eligibilite-produits` liste
-les trois livrables, avec leur relation.
+La feature CRM porte
+`knowledge_applies: [feature://reference/relance-eligibilite-produits]` ; la
+feature front, dans son dépôt, porte
+`knowledge_applies: [feature://<dépôt du CRM>/reference/relance-eligibilite-produits]`.
+Aucune ne recopie la règle. La feature billetterie « Autoriser la relance des
+billets nominatifs » porte `knowledge_proposes` sur la même référence et
+décrit le changement voulu. Dans le dépôt du CRM,
+`knowledge impacts feature://reference/relance-eligibilite-produits` liste les
+livrables liés, avec leur relation ; ceux d'un dépôt voisin y figurent quand
+le poste indique son chemin (« Plusieurs dépôts »).
 
 ## Exemple 2 — règle appliquée par un seul livrable : sa propre référence
 
 La feature « Export comptable mensuel » arrondit les montants au centime
 supérieur. Aucune autre feature n'utilise cet arrondi aujourd'hui, mais c'est
 une règle métier : elle reste vraie quel que soit l'export qui l'applique. Elle
-a donc sa référence, une fiche `reference` du projet
-(`export-comptable-arrondi-montants`), et la fiche de l'export la lie sans la
+a donc sa référence, une fiche `reference` du dépôt qui code
+l'export (`export-comptable-arrondi-montants`), et la fiche de l'export la lie sans la
 recopier :
 
 ```markdown
