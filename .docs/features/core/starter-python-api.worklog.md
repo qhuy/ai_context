@@ -203,3 +203,8 @@ Sur le même delta (`sha256:c1609e28…`) : revue adverse croisée (`reviewer=co
 | 3 | `go avec réserves` : 2 mineurs | 2 manques (2 majeurs) | 4 |
 | 4 | `go avec réserves` : 1 mineur | 2 manques (1 majeur, 1 mineur) | 3 |
 | 5 | `go avec réserves` : 1 mineur | 0 manque | 1 |
+
+### Livraison
+
+- Commit `1413285b` sur `aic/core-socles-techniques-09`, poussé ; PR vers `claude/exciting-mayer-rfk4er` : https://github.com/qhuy/ai_context/pull/59 (jamais fusionnée par l'agent ; CI GitHub non attendue).
+- Gate de sortie : phase 1 (onze contrôles verts), `check-feature-docs --strict` vert, `check-review-evidence --staged` → `REVIEW_EVIDENCE: ok … reviewer=codex verdict=go avec réserves`, `check-feature-freshness --staged --strict` vert (avertissement : la fiche co-propriétaire `core/tech-python-preset` n'a pas de trace pour `template/.ai/rules/tech-python.md.jinja`), non-régression `BASELINE: ok reason=suite-verte`.
