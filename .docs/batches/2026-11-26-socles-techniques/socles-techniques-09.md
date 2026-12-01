@@ -2,11 +2,13 @@
 id: socles-techniques-09
 scope: core
 title: "Lot 8 du cahier — socle back FastAPI"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/59
 depends_on:
   - socles-techniques-08
 feature: core/starter-python-api
-rounds: 0
+rounds: 4
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -104,3 +106,99 @@ Lot 09 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-python-ap
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
 
+
+## Rondes
+
+- revue 0 : 10 défaut(s) ouvert(s), verdict blocked
+- revue 1 : 6 défaut(s) ouvert(s), verdict blocked
+- revue 2 : 4 défaut(s) ouvert(s), verdict blocked
+- revue 3 : 3 défaut(s) ouvert(s), verdict blocked
+- revue 4 : 1 défaut(s) ouvert(s), verdict go avec réserves
+
+## Fait
+
+- Le socle back FastAPI (Python 3.14) est dans le gabarit sous `apps/api` quand `back_tech == 'python'` : SQL écrit à la main sur asyncpg, migrations Alembic en SQL, jetons vérifiés par PyJWT avec un cache de clés asynchrone, session web en base avec rotation exigée du jeton de rafraîchissement, règle d'accès obligatoire à l'enregistrement de chaque route, format d'erreur unique, corps JSON stricts et image distroless.
+- Les lignes Python du référentiel de sécurité (259 exigences ASVS de niveau 2), la CI générée, Dependabot et le job `python-api` de la matrice sont écrits.
+- Tous les constats des rondes 1 à 4 sont corrigés, chacun après un test rouge constaté (pool de connexions saturé, nombre trop long, JSON trop imbriqué, expiration en texte, domaine au nom long, `remove-example` sur une base déjà migrée, preuves de sécurité).
+- La PR https://github.com/qhuy/ai_context/pull/59 est ouverte vers `claude/exciting-mayer-rfk4er` (commits `1413285b` et `af980f62`).
+
+## Vérifié
+
+- Le coordinateur a vérifié : branche poussée à `af980f62` ; PR 59 ouverte, hors brouillon, non fusionnée ; preuve `core/starter-python-api/review/2026-12-01-c1609e28.md` signée par Codex (`gpt-6-astra`, niveau risky), revue croisée, verdict « go avec réserves », sans chemin personnel.
+- L'agent rapporte : `make check` vert sur un rendu (119 tests, couverture des services 100 %, de `auth` 95 %) ; volet réel du test du gabarit vert contre Keycloak, témoins rouges comme attendu ; suite complète sans régression (`BASELINE: ok reason=suite-verte`).
+- Mesures sur arm64 : démarrage médian 0,768 s (base 0,758 s, plafond 3 s) ; image 126,6 Mo (plafond 150 Mo) ; mémoire au repos 54,3 Mo.
+
+## Non vérifié
+
+- La CI GitHub (Linux, amd64) n'a pas tourné, faute de facturation ; amd64 n'a pas de référence de performance mesurée.
+- Le constat mineur P3 de Codex n'est pas corrigé.
+- La règle `tech-python` n'a pas été relue par un praticien.
+
+## Décisions
+
+- La question : comment appliquer la règle d'arrêt du mainteneur (27/11), alors que `aic.sh dev round` livre dès le verdict « go avec réserves » ?
+- Le choix retenu : les rondes 2 à 4 sont inscrites `blocked` tant qu'un majeur restait ouvert dans l'une des deux revues ; la ronde 5 porte le verdict réel de Codex. La gravité est celle de Codex et la règle ne lui a jamais été transmise.
+- Pourquoi : c'est une demande du mainteneur, qui exige zéro majeur dans les deux revues sur le même delta.
+- L'option écartée : inscrire « go avec réserves » dès la ronde 2 et livrer avec des majeurs ouverts.
+- Si vous refusez : relire les rondes 2 à 4 ; le code ne change pas.
+- Où le voir : `## Rondes` ci-dessus et le worklog de la fiche.
+
+- La question : quel cahier donner à Codex pour la complétude ?
+- Le choix retenu : une copie sans les paragraphes de la règle d'arrêt, gardée hors du dépôt.
+- Pourquoi : la consigne interdit de transmettre cette règle à Codex.
+- L'option écartée : le cahier intégral.
+- Si vous refusez : relancer une ronde de complétude avec le cahier intégral.
+- Où le voir : l'invite de complétude décrite dans le worklog.
+
+- La question : comment `remove-example` traite-t-il l'historique des migrations ?
+- Le choix retenu : la révision 0003 reste inchangée ; une dernière révision supprime la table, et sa descente la recrée.
+- Pourquoi : une migration fusionnée ne se modifie jamais, une base déjà migrée doit encore migrer, et la descente complète doit rester possible.
+- L'option écartée : rattacher les révisions à 0002 (casse les bases existantes) ou vider 0003.
+- Si vous refusez : changer la cible `remove-example` et le test du gabarit.
+- Où le voir : la fiche `core/starter-python-api` (§ Décisions) et le `Makefile` du socle.
+
+- La question : que faire quand l'essai contredit la règle `tech-python` du preset ?
+- Le choix retenu : corriger la règle après avoir éprouvé chaque écart (téléchargement synchrone des clés par `PyJWKClient`, portée de la transaction, lecture du corps après la règle d'accès, code 143 d'uvicorn, `Protocol` déclaré par son consommateur, `response_model` exigé, taille de l'image allégée, `InputModel` à profondeur bornée).
+- Pourquoi : la règle sert de spécification (principe 1 du cahier).
+- L'option écartée : suivre la règle telle quelle.
+- Si vous refusez : revenir sur `tech-python.md.jinja` et sur le code qui en dépend.
+- Où le voir : la fiche, « Autres règles du preset corrigées ».
+
+- La question : quel accès à la base et quelles versions ?
+- Le choix retenu : asyncpg direct, Python 3.14, versions exactes et verrouillées (fastapi 0.165.0, pydantic 2.14.4, pyjwt 2.15.1, alembic 1.20.1).
+- Pourquoi : le même SQL écrit à la main que les socles Go et .NET, avec un contrôle statique du SQL constant.
+- L'option écartée : l'ORM SQLAlchemy, ou Python 3.15.
+- Si vous refusez : réécrire les dépôts et les migrations.
+- Où le voir : la fiche (§ Décisions) et `pyproject.toml` du socle.
+
+- La question : comment éviter les clones de copier instables et traiter les passes rouges sans rapport avec le lot ?
+- Le choix retenu : la maintenance automatique de git est coupée par l'environnement pendant la suite ; une passe rouge par disque plein et un rouge de `test-hook-index-bounded-refresh` sous charge ont été rejoués, verts.
+- Pourquoi : la cause des clones est établie au lot 08, et la consigne demande de rejouer un test instable.
+- L'option écartée : modifier ces tests.
+- Si vous refusez : rejouer la suite sans ces variables, sur un poste moins chargé.
+- Où le voir : le worklog, « Vérifications avant la cinquième ronde ».
+
+- La question : faut-il une référence de performance amd64 ?
+- Le choix retenu : non ; la CI compare à l'image de la version de base construite sur son propre runner.
+- Pourquoi : la construction émulée bloquait l'assistant d'identifiants de Docker Desktop.
+- L'option écartée : une mesure émulée.
+- Si vous refusez : mesurer sur une machine amd64.
+- Où le voir : `perf-reference.json` du socle et le worklog.
+
+## À vérifier avant fusion
+
+- Mineur, revue adverse de Codex à la ronde 5 (P3) : la borne de 32 Kio des en-têtes porte sur les en-têtes déjà lus par uvicorn ; un en-tête précédé de 40 000 espaces reçu d'un seul bloc passe. Accepter ce mineur ou confier la borne au frontal de l'hébergement.
+- Fiche co-propriétaire sans trace : la gate de fraîcheur avertit que `core/tech-python-preset` n'a pas de trace pour la règle `tech-python` modifiée.
+- La PR 59 vise `claude/exciting-mayer-rfk4er`, qui ne contient que le lot 04 : elle porte aussi les commits des lots 05 à 08, à fusionner dans l'ordre.
+
+## Après la fusion
+
+- Faire démarrer la CI GitHub (job `python-api`, amd64) dès que la facturation le permet.
+- Faire relire la règle `tech-python` par un praticien Python.
+
+## Signalements
+
+- Un conteneur arrêté `admiring_keller`, issu d'une construction échouée du lot, reste sur le poste : l'agent ne l'a pas supprimé.
+- `tests/unit/test-starter-api-contract.sh` (lot 04) laisse toujours un réseau et un conteneur PostgreSQL par passe ; le disque du poste s'est aussi rempli pendant une passe.
+- Hypothèse à vérifier dans un lot dédié : les socles Go et .NET pourraient avoir le même défaut de borne des en-têtes (P3), et leurs lignes de sécurité V5.1.3, V13.1.4 et V12.1.1 les mêmes preuves faibles après le retrait de l'exemple ; les lignes .NET V3.2.4 et V6.3.1 reprises côté Python n'ont été corrigées que pour Python.
+- L'agent a écrit par erreur un fichier jetable `/tmp/dummy` pendant la gate.
