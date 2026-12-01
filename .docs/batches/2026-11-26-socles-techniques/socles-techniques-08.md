@@ -2,11 +2,13 @@
 id: socles-techniques-08
 scope: core
 title: "Lot 6 du cahier — socle React/Next"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/58
 depends_on:
   - socles-techniques-07
 feature: core/starter-react-web
-rounds: 0
+rounds: 4
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -79,3 +81,109 @@ Lot 08 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-react-web
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
 
+
+## Rondes
+
+- revue 0 : 11 défaut(s) ouvert(s), verdict blocked
+- revue 1 : 7 défaut(s) ouvert(s), verdict blocked
+- revue 2 : 3 défaut(s) ouvert(s), verdict blocked
+- blocage après la revue 2 : Docker sans plage d'adresses réseau libre (28 réseaux proj-*_default laissés par test-starter-api-contract) ; suppression interdite au lot
+- revue 3 : 2 défaut(s) ouvert(s), verdict blocked
+- revue 4 : 2 défaut(s) ouvert(s), verdict go avec réserves
+
+## Fait
+
+- Le socle Next.js (App Router, export statique) est livré dans `apps/web`, branché sur le back Go : session par le cookie `HttpOnly` du back, jeton CSRF en mémoire, client généré depuis `apps/api/openapi.yaml`, TanStack Query, React Hook Form avec Zod, i18next en français et en anglais, Vitest et Playwright.
+- L'interface utilise shadcn/ui officiel (outil `shadcn` 4.23.1, style `radix-nova`) sur Tailwind CSS 4, comme le demande la révision de l'opérateur ; la règle `tech-react.md`, le § 7 du cahier et la fiche sont mis à jour.
+- Le socle porte ses contrôles : architecture (point d'entrée unique vérifié par le vérificateur TypeScript), provenance des huit composants shadcn, politique de sécurité du contenu sur chaque page, construction reproductible, taille du paquet par écran, plage de versions de Node et couverture de 80 %.
+- Les défauts relevés par Codex aux rondes 1 à 4 sont corrigés, chacun avec un test rouge constaté avant la correction.
+- La PR est https://github.com/qhuy/ai_context/pull/58, prête à relire (pas en brouillon), tête `b162e13f`, base `claude/exciting-mayer-rfk4er`. Cinq rondes de Codex, avec 11, 7, 3, 2 puis 2 défauts ouverts ; à la ronde 5, la revue adverse rend « go avec réserves » avec un mineur, et la complétude un seul manque mineur.
+- Mesures consignées : paquet de référence de 976 502 octets de JavaScript et 31 118 octets de CSS, avec échec au-delà de 20 % ; suite complète de 119 tests en 1 513 s.
+
+## Vérifié
+
+- Le volet réel de `test-starter-react-web.sh` est vert sur le delta livré : `make check` d'une paire Go × React neuve, témoins de chaque contrôle, `make dev`, scénario Playwright contre le back Go et Keycloak (clavier, axe en thème clair et sombre, cookie, CSRF, politique de sécurité du contenu), MOD-1, front seul et retrait de l'exemple.
+- La suite complète passe à 119 sur 119 contre la base du lot (`BASELINE: ok reason=suite-verte`), avec la maintenance automatique de git coupée par l'environnement (voir Décisions).
+- Le coordinateur a vérifié la tête locale et distante de la branche (`b162e13f`), l'état de la PR 58 par l'API GitHub (ouverte, non fusionnée, hors brouillon) et la preuve `.docs/features/core/starter-react-web/review/2026-12-01-babd23c2.md` : relecteur Codex, revue croisée, verdict « go avec réserves », aucun chemin personnel.
+
+## Non vérifié
+
+- La CI GitHub ne démarre pas (facturation) : ni le job `react-web` de la matrice ni la CI générée n'ont tourné, et Linux et Windows ne sont pas vérifiés.
+- Les paires React avec les backs .NET et Python seront prouvées au lot 11.
+- La suite complète n'a pas été rejouée avec la maintenance automatique de git active depuis que la cause des clones instables est établie.
+
+## Décisions
+
+- La question : quelle bibliothèque d'interface le socle React impose-t-il ?
+- Le choix retenu : shadcn/ui officiel (outil `shadcn` 4.23.1 figé, style `radix-nova`) sur Tailwind CSS 4.3.5, à la demande du mainteneur (révision de l'opérateur du 26/11/2026) ; la règle `tech-react.md` l'impose désormais.
+- Pourquoi : c'est une demande explicite du mainteneur, transmise à Codex comme exigence du lot.
+- L'option écartée : « shadcn/ui ou Radix » au choix, ancienne formulation de la règle, ou le style `base-nova` fondé sur Base UI.
+- Si vous refusez : il faut réécrire `ui/primitives`, la règle, le § 7 du cahier et le contrôle `check-shadcn.mjs`.
+- Où le voir : `template/.ai/rules/tech-react.md.jinja` et la section Décisions de la fiche `core/starter-react-web`.
+
+- La question : le lot peut-il modifier le cahier des charges ?
+- Le choix retenu : la ligne React/Next du § 7 cite désormais shadcn/ui officiel sur Tailwind.
+- Pourquoi : la révision de l'opérateur le demande.
+- L'option écartée : laisser le cahier en écart avec la règle.
+- Si vous refusez : revenir sur cette ligne du cahier.
+- Où le voir : le commit `dab2c9ad`, fichier `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+
+- La question : quel mode de rendu pour Next.js ?
+- Le choix retenu : un export statique ; la session reste le cookie du back, et une note s'édite à l'adresse `/notes/edit/?id=`.
+- Pourquoi : aucun serveur Node à héberger, aucun code serveur qui verrait une session, construction reproductible.
+- L'option écartée : un serveur Next lancé par `next start`.
+- Si vous refusez : il faut ajouter un hébergement Node et revoir la session côté serveur.
+- Où le voir : `apps/web/next.config.ts` et la section « Code de départ » de `.ai/rules/front.md`.
+
+- La question : comment construire la session web et le client HTTP ?
+- Le choix retenu : reprendre par copie la session web du socle Expo, éprouvée par ses rondes de Codex.
+- Pourquoi : un projet généré n'a qu'un seul front, et la règle GEN-4 interdit un gabarit Jinja commun pour du code.
+- L'option écartée : réécrire la session.
+- Si vous refusez : il faut prouver de nouveau toute la session.
+- Où le voir : `apps/web/lib/auth/session.ts` et `apps/web/lib/api/client.ts`.
+
+- La question : comment rendre le contrôle du point d'entrée unique impossible à contourner ?
+- Le choix retenu : le contrôle d'architecture demande au vérificateur TypeScript ce que chaque appel et chaque `new` exécutent réellement.
+- Pourquoi : Codex a contourné quatre fois le contrôle fondé sur les noms (alias, espace de noms, crochets, réexportation).
+- L'option écartée : énumérer les formes syntaxiques.
+- Si vous refusez : le contrôle redevient contournable.
+- Où le voir : `apps/web/scripts/check-architecture.mjs`.
+
+- La question : comment obtenir une non-régression fiable alors que les clones de copier échouent au hasard ?
+- Le choix retenu : la suite de livraison tourne avec la maintenance automatique de git coupée par des variables d'environnement (`maintenance.auto=false`, `gc.auto=0`), sans modifier aucun test, script ni réglage du dépôt.
+- Pourquoi : la cause est reproduite hors des tests : juste après un commit, git empaquette en arrière-plan les objets que le clone local de copier est en train de copier.
+- L'option écartée : modifier les tests des autres socles (hors périmètre) ou relancer jusqu'à un passage vert.
+- Si vous refusez : rejouer la suite sans ces variables ; elle peut échouer au hasard, sur la branche comme sur la base.
+- Où le voir : le worklog de la fiche, « Non-régression avant livraison : cause des clones instables établie », et la décision « Instabilité héritée des clones de copier » de la fiche.
+
+- La question : la preuve exportée peut-elle contenir des chemins personnels absolus ?
+- Le choix retenu : les chemins absolus sont rendus relatifs ; le verdict et le contenu de la revue Codex de la ronde 5 sont inchangés.
+- Pourquoi : le contrôle d'hygiène interdit les chemins personnels dans les fichiers commités.
+- L'option écartée : commiter la sortie brute.
+- Si vous refusez : réexporter la revue brute conservée dans le dossier temporaire du lot.
+- Où le voir : `.docs/features/core/starter-react-web/review/2026-12-01-babd23c2.md`.
+
+- La question : quelles pièces donner à Codex pour la complétude, sans lui transmettre la règle d'arrêt ?
+- Le choix retenu : une copie du cahier et des fiches voisines sans les paragraphes du 27/11/2026 ; la règle d'arrêt est appliquée à la ronde 5, à la demande du mainteneur.
+- Pourquoi : la consigne interdit de transmettre la règle d'arrêt à Codex.
+- L'option écartée : transmettre le cahier intégral.
+- Si vous refusez : refaire la complétude avec le cahier intégral.
+- Où le voir : le worklog de la fiche, rondes 1 à 5.
+
+## À vérifier avant fusion
+
+- Mineur, revue adverse de Codex à la ronde 5 : quand le back refuse une déconnexion (503 avec `X-Request-Id`), la référence pour le support n'est pas affichée.
+- Mineur, complétude de Codex à la ronde 5 : `node scripts/check-shadcn.mjs --add <nom>` ne garde pas les composants shadcn dont dépend le composant ajouté, et `make lint` devient rouge ensuite.
+- Fiches co-propriétaires changées sans trace, à confirmer : `tech-react.md.jinja` (`core/tech-stack-presets`) et `design-system-registry.md.jinja` (`core/preset-ds-skeletons`, `core/starter-expo-app`, `core/starter-flutter-app`).
+- La PR 58 vise `claude/exciting-mayer-rfk4er`, qui ne contient que le lot 04 : elle porte aussi les commits des lots 05 à 07, à fusionner dans l'ordre.
+
+## Après la fusion
+
+- Faire démarrer la CI GitHub (job `react-web`) dès que la facturation le permet.
+- Corriger les deux mineurs, si vous les jugez utiles.
+
+## Signalements
+
+- Le lot s'est arrêté une fois après la ronde 3 : Docker n'avait plus de plage d'adresses réseau, à cause des 28 réseaux laissés par `tests/unit/test-starter-api-contract.sh` (lot 04). Le coordinateur les a supprimés avec l'accord de l'utilisateur, puis le lot a repris ; la fuite a déjà recréé 7 réseaux et 7 conteneurs.
+- Les clones de copier instables dans les tests viennent de la maintenance automatique de git juste après un commit ; il faudrait la couper dans les tests qui clonent un dépôt fraîchement commité, ou dans `run-unit-tests.sh` (hors périmètre du lot).
+- La correspondance ASVS V2.1.1 (longueur minimale des mots de passe) des lignes web du socle Expo est attribuée à des tests qui ne la prouvent pas ; corrigée pour React seulement.
