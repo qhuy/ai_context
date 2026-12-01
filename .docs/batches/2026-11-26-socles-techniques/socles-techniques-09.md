@@ -2,8 +2,7 @@
 id: socles-techniques-09
 scope: core
 title: "Lot 8 du cahier — socle back FastAPI"
-status: not-started
-outcome: not-delivered
+status: running
 depends_on:
   - socles-techniques-08
 feature: core/starter-python-api
@@ -105,17 +104,3 @@ Lot 09 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-python-ap
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
 
-## Raison
-
-- Le lot ne part pas : sa dépendance dans la chaîne du chantier n'est pas livrée (`aic.sh dev base` rend `BASE: not-started`).
-- La cause première est le lot 03 (lot 1 du cahier, mécanique de génération), non abouti : sa PR https://github.com/qhuy/ai_context/pull/26 est en brouillon, et un lot non abouti ne sert jamais de base ; d'après le § 10 du cahier, ce lot dépend de lui directement ou à travers d'autres lots.
-- Outils propres à ce lot : uv et Docker. Ils sont tous installés sur le poste de reprise (make, Docker, Go, uv, Node, .NET, Flutter).
-
-## Conservé
-
-- Rien : aucune branche ni copie de travail n'a été créée pour ce lot.
-
-## Pour relancer
-
-- Faire passer d'abord le lot 03 à l'état livré (voir les deux façons dans son fichier), puis les lots qui précèdent celui-ci dans la chaîne.
-- Ensuite : `AI_CONTEXT_DEV_UNATTENDED=1 bash .ai/scripts/aic.sh dev base .docs/batches/2026-11-26-socles-techniques/socles-techniques-09.md`, puis suivre `.ai/workflows/dev-chantier.md`.
