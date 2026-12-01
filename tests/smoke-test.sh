@@ -689,7 +689,7 @@ fi
 echo "  ✓ index expose project_id"
 
 echo
-echo "[9/28] build-feature-index : fraîcheur body-only sans réécriture ni rebuild permanent"
+echo "[9/28] build-feature-index : fraîcheur body-only, une reconstruction puis aucune"
 checked="$OUT/.ai/.feature-index.checked"
 if [[ ! -f "$checked" ]]; then
   echo "  ✗ témoin de fraîcheur absent après le premier build : $checked"
@@ -699,21 +699,22 @@ before_marker=$(mktemp)
 before_checked_marker=$(mktemp)
 touch -r "$idx" "$before_marker"
 touch -r "$checked" "$before_checked_marker"
-before_generated_at=$(jq -r '.generated_at' "$idx")
+before_digest=$(jq -r '.mesh_digest // ""' "$idx")
 sleep 1
-# Une édition du corps rend la source plus récente sans changer la projection
-# JSON. Le premier consommateur doit scanner une fois et avancer uniquement le
-# témoin ; le JSON contractuel conserve son mtime et son generated_at.
+# Depuis v1.27.0 (core/feature-index-cache), l'index porte l'empreinte du
+# contenu des fiches (mesh_digest) : une édition du seul corps change cette
+# empreinte. Le premier consommateur reconstruit donc l'index une fois et avance
+# le témoin ; les suivants le réutilisent sans rien réécrire.
 printf '\n<!-- édition body-only pour la fraîcheur -->\n' >> "$OUT/.docs/features/back/sample.md"
 ( cd "$OUT" && bash .ai/scripts/features-for-path.sh src/foo.ts >/dev/null ) || true
-if [[ "$idx" -nt "$before_marker" ]]; then
-  echo "  ✗ index réécrit alors que la projection est inchangée"
+if [[ ! "$idx" -nt "$before_marker" ]]; then
+  echo "  ✗ index non reconstruit alors que le contenu d'une fiche a changé"
   rm -f "$before_marker" "$before_checked_marker"
   exit 1
 fi
-after_generated_at=$(jq -r '.generated_at' "$idx")
-if [[ "$after_generated_at" != "$before_generated_at" ]]; then
-  echo "  ✗ generated_at modifié alors que le fichier index devait rester intact"
+after_digest=$(jq -r '.mesh_digest // ""' "$idx")
+if [[ -z "$after_digest" || "$after_digest" == "$before_digest" ]]; then
+  echo "  ✗ mesh_digest absent ou inchangé après une édition du corps (avant=$before_digest après=$after_digest)"
   rm -f "$before_marker" "$before_checked_marker"
   exit 1
 fi
@@ -723,22 +724,30 @@ if [[ ! "$checked" -nt "$before_checked_marker" ]]; then
   exit 1
 fi
 
-# Les trois autres consommateurs partagent feature_docs_newer_than. Le JSON
-# reste plus vieux que la source ; s'ils ignoraient le témoin, chacun relancerait
-# le build et avancerait à nouveau le témoin.
+# Les trois autres consommateurs partagent le contrôle de fraîcheur : l'index
+# est désormais frais ; s'ils l'ignoraient, chacun relancerait le build, réécrirait
+# l'index et avancerait à nouveau le témoin.
 after_first_checked_marker=$(mktemp)
+after_first_index_marker=$(mktemp)
 touch -r "$checked" "$after_first_checked_marker"
+touch -r "$idx" "$after_first_index_marker"
+after_generated_at=$(jq -r '.generated_at' "$idx")
 sleep 1
 ( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh >/dev/null )
 ( cd "$OUT" && bash .ai/scripts/features-search.sh sample >/dev/null )
 ( cd "$OUT" && bash .ai/scripts/resume-features.sh >/dev/null )
-if [[ "$checked" -nt "$after_first_checked_marker" ]]; then
-  echo "  ✗ un consommateur a relancé le build malgré le témoin frais"
-  rm -f "$before_marker" "$before_checked_marker" "$after_first_checked_marker"
+if [[ "$checked" -nt "$after_first_checked_marker" || "$idx" -nt "$after_first_index_marker" ]]; then
+  echo "  ✗ un consommateur a relancé le build malgré l'index frais"
+  rm -f "$before_marker" "$before_checked_marker" "$after_first_checked_marker" "$after_first_index_marker"
   exit 1
 fi
-rm -f "$before_marker" "$before_checked_marker" "$after_first_checked_marker"
-echo "  ✓ 4 consommateurs alignés ; mtime JSON et generated_at stables"
+if [[ "$(jq -r '.generated_at' "$idx")" != "$after_generated_at" ]]; then
+  echo "  ✗ generated_at modifié par un consommateur alors que l'index était frais"
+  rm -f "$before_marker" "$before_checked_marker" "$after_first_checked_marker" "$after_first_index_marker"
+  exit 1
+fi
+rm -f "$before_marker" "$before_checked_marker" "$after_first_checked_marker" "$after_first_index_marker"
+echo "  ✓ une reconstruction au premier consommateur, aucune pour les trois suivants"
 
 echo
 echo "[9b/28] build-feature-index : concurrence (lock atomique)"

@@ -4,6 +4,25 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.26.x → v1.27.0 — fiches de référence des règles métier
+
+Pas de nouvelle question Copier. Trois effets après `copier update` :
+
+1. **Index des fiches reconstruit une fois** : `.ai/.feature-index.json` gagne la clé `mesh_digest`, empreinte du
+   contenu des fiches (ajout compatible, `schema_version` inchangé). Un index d'une version antérieure n'a pas cette
+   clé : le premier appel qui lit l'index (`features-search.sh`, `features-for-path.sh`, rappel de début de tour) le
+   reconstruit, puis le réutilise tant que les fiches ne changent pas. Rien à faire, sinon accepter ce premier appel un
+   peu plus lent. Un index recopié par un outil externe depuis une version plus ancienne est lui aussi reconstruit.
+2. **`aic.sh knowledge publish --type business_rule` est refusé** : le hub de connaissances ne reçoit plus de
+   nouvelle règle métier. Créer à la place une fiche `reference` dans le dépôt dont le code porte la règle (guide
+   `.ai/workflows/business-knowledge.md`, « Créer la référence d'un projet »). Une règle déjà publiée dans le hub reste
+   lisible et citable ; en campagne de reprise, `knowledge copies --check` la signale (code 3, motif
+   `hub_rule_to_migrate`) et le cadrage s'arrête pour demander à l'utilisateur.
+3. **Retrouver la référence d'une règle** : `bash .ai/scripts/features-search.sh --rules <mots>` ne cherche que
+   les fiches `reference` et `contract`, et place devant les références applicables (`active`, `done`).
+
+---
+
 ## v1.25.0 → v1.26.0 — revue proportionnée au niveau et fiches critiques
 
 Pas de nouvelle question Copier. Deux effets après `copier update` :

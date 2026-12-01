@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.27.0] — 2026-12-01
+
 > **MINOR.** Les règles métier passent aux fiches de référence : une référence par règle, rangée dans le dépôt dont le
 > code porte la règle, retrouvée par `features-search.sh --rules` ; le hub de connaissances ne reçoit plus de règle
 > métier. **Action possible** : un projet qui publiait des règles métier dans le hub les crée désormais en fiche
