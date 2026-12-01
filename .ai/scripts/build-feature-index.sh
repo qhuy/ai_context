@@ -655,25 +655,9 @@ mesh_list_files() {
 }
 mesh_snapshot() {
   [[ ${#snapshot_files[@]} -gt 0 ]] || return 0
-  # Un seul `cksum` pour tout le mesh (au lieu d'un fork par fiche, soit
-  # ~600 forks par build sur 300 fiches). Sortie « crc taille chemin » ; le
-  # checksum « crc taille » est replacé avant le chemin : l'extraction du
-  # témoin retire uniquement le premier champ et conserve d'éventuelles
-  # tabulations dans le nom. Les retours ligne restent hors contrat.
-  # xargs découpe en lots si la liste dépasse la limite d'arguments, ordre conservé.
-  # La chaîne est capturée AVANT l'awk : un échec de cksum/xargs (fichier
-  # disparu, droit manquant) doit invalider le snapshot, pas produire un
-  # snapshot partiel identique avant et après.
-  local raw_sums
-  raw_sums=$(printf '%s\0' "${snapshot_files[@]}" | xargs -0 cksum) || return 1
-  printf '%s\n' "$raw_sums" | awk -v root="$repo_root/" '
-    {
-      crc = $1; size = $2
-      path = $0
-      sub(/^[^ ]+ [^ ]+ /, "", path)
-      if (index(path, root) == 1) path = substr(path, length(root) + 1)
-      printf "%s %s\t%s\n", crc, size, path
-    }'
+  # Photographie partagée avec la fraîcheur (`feature_mesh_snapshot`, _lib.sh) :
+  # l'empreinte inscrite dans l'index doit se recalculer à l'identique.
+  feature_mesh_snapshot "$repo_root" "${snapshot_files[@]}"
 }
 
 max_attempts=3
@@ -782,6 +766,10 @@ if [[ $stable -ne 1 ]]; then
 fi
 
 generated_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+# Empreinte du contenu des fiches de ce scan (photographie stable, identique
+# avant et après lecture) : la fraîcheur la recalcule sur les fiches actuelles
+# (feature_index_is_fresh). Ajout compatible : MINOR, sans bump.
+mesh_digest="$(feature_mesh_snapshot_digest "$before_state")"
 config_file="$repo_root/.ai/config.yml"
 project_id="$(read_config 'project_id' "$(basename "$repo_root")" "$config_file")"
 
@@ -797,7 +785,8 @@ output=$(printf '%s\n' "$features_json" | jq \
   --arg schema_version "1" \
   --arg project_id "$project_id" \
   --arg generated_at "$generated_at" \
-  '{schema_version: $schema_version, project_id: $project_id, generated_at: $generated_at, features: .}')
+  --arg mesh_digest "$mesh_digest" \
+  '{schema_version: $schema_version, project_id: $project_id, generated_at: $generated_at, mesh_digest: $mesh_digest, features: .}')
 
 log_debug "features scannées : $count"
 

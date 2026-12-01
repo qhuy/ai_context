@@ -166,7 +166,7 @@ idx_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-manifest-idx.XXXXXX")"
 trap 'rm -f "$idx_tmp"' EXIT
 bash .ai/scripts/build-feature-index.sh > "$idx_tmp" 2>/dev/null
 
-expect "enveloppe de l'index" "features,generated_at,project_id,schema_version" \
+expect "enveloppe de l'index" "features,generated_at,mesh_digest,project_id,schema_version" \
   "$(jq -rS 'keys | join(",")' "$idx_tmp")"
 expect "schema_version de l'index" "1" "$(jq -r '.schema_version' "$idx_tmp")"
 expect "clés d'une feature" \

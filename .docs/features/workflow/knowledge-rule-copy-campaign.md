@@ -232,7 +232,7 @@ restent dans `workflow/knowledge-business-rule-links`.
   Sortie : verdict `fidèle` ou `divergente`, valeurs trouvées et
   manquantes, termes trouvés, passages contrôlés, texte exact de la plage
   (`before`, lignes brutes, à recopier au registre) et suite à donner
-  (`next` : `confirmer puis remplacer`, le contrôle ne voyant que les valeurs déclarées et le jugement de l'agent restant requis, `comparer au code` pour une divergente, `vérifier la référence`, ou `migrer la référence` pour une règle héritée du hub, que rien ne débloque sauf sa migration en fiche `reference`). Code 0 fidèle, 2 divergente,
+  (`next` : `confirmer puis remplacer`, le contrôle ne voyant que les valeurs déclarées et le jugement de l'agent restant requis, `comparer au code` pour une divergente, `vérifier la référence`, ou `s'arrêter et demander` pour une règle héritée du hub, que rien ne débloque et dont la migration n'a pas de procédure). Code 0 fidèle, 2 divergente,
   3 référence non vérifiée contre le code (quel que soit le verdict, aucune
   reprise), 1 erreur (erreurs de la commande, argument mal formé, fin avant
   début, plage qui coupe un passage ou hors du corps, fiche inconnue ou
@@ -373,3 +373,4 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revues `2026-12-01-depot-du-code-11` et `-12`) : pour une règle héritée du hub, `copies --check` rend la suite « migrer la référence » ; contrat de `next` et tableau « Retrouver » du guide alignés.
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-16`) : commentaire et tableau du corpus `tests/fixtures/knowledge-copies-corpus.sh` alignés sur le code 3 des règles du hub (verdict conservé, motif `hub_rule_to_migrate`).
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-17`) : pour une règle héritée du hub, `copies --check` (suite en texte, détail du motif `hub_rule_to_migrate`, aide) dit que sa migration n'a pas de procédure et demande de s'arrêter et d'interroger l'utilisateur ; code 3, motif et `next` inchangés ; plan de validation aligné.
+- 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`) : suite `next` d'une règle héritée du hub renommée `s'arrêter et demander` dans le contrat de `--check`.

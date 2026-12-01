@@ -1792,7 +1792,7 @@ COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "
 # Avant toute consigne de remplacement, la référence doit être vérifiée contre
 # le code (champ reference_verification) ; sinon code 3 et suite
 # « vérifier la référence », quel que soit le verdict. Une règle héritée du
-# hub ne se vérifie pas : code 3 et suite « migrer la référence ».
+# hub ne se vérifie pas : code 3 et suite « s'arrêter et demander ».
 copies_check() {
   local fiche_json rc
   fiche_json="$(jq -c --arg p "$cfile" '[.[] | select(.path == $p)] | first // null' "$tmpd/fiches.json")"
@@ -1827,7 +1827,7 @@ copies_check() {
        passages: $p,
        before: ($before | sub("\n$"; "")),
        reference_verification: $ver}
-    | .next = (if $ver.type == "hub" then "migrer la référence"
+    | .next = (if $ver.type == "hub" then "s'"'"'arrêter et demander"
                elif ($ver.verified | not) then "vérifier la référence"
                elif .verdict == "fidèle" then "confirmer puis remplacer" else "comparer au code" end)' > "$tmpd/check.json" || { rm -rf "$tmpd"; die "--check : assemblage du résultat impossible"; }
   if ! jq -e '.start_ok' "$tmpd/check.json" >/dev/null; then
@@ -1925,8 +1925,8 @@ run_copies() {
         echo "  --check : contrôle de fidélité d'une plage de passages entiers d'une fiche du dépôt courant,"
         echo "  avant de la remplacer par un renvoi : code 0 fidèle (toutes les valeurs copy_values trouvées),"
         echo "  2 divergente (à comparer au code : le code fait foi), 3 référence non vérifiée contre le code"
-        echo "  (aucune reprise, quel que soit le verdict ; suite « vérifier la référence », ou « migrer la"
-        echo "  référence » pour une règle héritée du hub), 1 erreur."
+        echo "  (aucune reprise, quel que soit le verdict ; suite « vérifier la référence », ou « s'arrêter et"
+        echo "  demander » pour une règle héritée du hub), 1 erreur."
         echo "  Vérifiée : fiche locale ou voisine relue (signature métier) ou publiée non relue avec une"
         echo "  relecture croisée valide, rapport scellé par l'empreinte, sans problème de relecture (règles"
         echo "  de check-links --reviews), statut active ou done. Une règle héritée du hub rend toujours le"

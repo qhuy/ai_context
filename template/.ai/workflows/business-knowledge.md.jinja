@@ -840,8 +840,8 @@ son delta avant tout commit.
      le verdict ; `next` vaut `vérifier la référence` et le champ
      `reference_verification` dit pourquoi. Ne rien écrire : vérifier
      d'abord la référence, puis relancer le contrôle. Pour une règle héritée
-     du hub, `next` vaut `migrer la référence` : aucune vérification ne la
-     débloque, et sa migration n'a pas de procédure ; s'arrêter et demander à
+     du hub, `next` vaut `s'arrêter et demander` : aucune vérification ne la
+     débloque, et sa migration n'a pas de procédure ; demander à
      l'utilisateur.
    - Code 1 : erreur (plage qui coupe un passage, fiche exclue ou inconnue,
      référence sans `copy_values`, vérification de la référence impossible) ;
@@ -853,7 +853,7 @@ son delta avant tout commit.
    `next` la suite (`confirmer puis remplacer` : le contrôle ne
    voit que les valeurs déclarées, l'agent confirme d'abord qu'aucune condition
    ni exception ne diffère ; `comparer au code` ; `vérifier la référence` ; ou
-   `migrer la référence` pour une règle héritée du hub).
+   `s'arrêter et demander` pour une règle héritée du hub).
 5. **Copie fidèle : écrire, seulement après un code 0, et seulement ceci dans la fiche :**
    - la plage contrôlée, et elle seule, remplacée par la phrase « Applique la
      règle <titre de la référence>, voir le lien. » ;
@@ -948,7 +948,7 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 | Copies restantes sans lien ? | `aic.sh knowledge check-links --copies` |
 | Cette référence est-elle relue ? Reste-t-il des incohérences ? | `features-search.sh --rules -- <termes>` (« relue le … » ou « non relue », nombre d'incohérences ouvertes ; voir « Référence non relue et incohérences ouvertes ») |
 | Où cette règle est-elle recopiée sans lien ? | `aic.sh knowledge copies <référence>` (signatures déclarées sur la référence, voir « Retrouver les copies d'une référence ») |
-| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` : code 0, renvoi après confirmation par l'agent qu'aucune condition ni exception ne diffère ; code 2, renvoi seulement si le code contredit la copie, après consignation du texte d'avant et des lignes de code ; code 3, aucun renvoi : référence à vérifier d'abord, ou règle héritée du hub à migrer en fiche `reference` (voir « Campagne de reprise d'une famille ») |
+| Cette copie peut-elle devenir un renvoi ? | `aic.sh knowledge copies <référence> --check <fiche>:<début>-<fin>` : code 0, renvoi après confirmation par l'agent qu'aucune condition ni exception ne diffère ; code 2, renvoi seulement si le code contredit la copie, après consignation du texte d'avant et des lignes de code ; code 3, aucun renvoi : référence à vérifier d'abord, ou règle héritée du hub : s'arrêter et demander à l'utilisateur, sa migration n'a pas de procédure (voir « Campagne de reprise d'une famille ») |
 
 ## Exemple 1 — référence partagée par plusieurs features
 

@@ -183,13 +183,25 @@ fb_flat="$(awk '/^## Historique/{exit} {print}' .docs/features/workflow/knowledg
   || fail "fiche knowledge-business-rule-links : critères d'applicabilité des fiches et du hub hérité non distingués"
 [[ "$fb_flat" != *"(recherche dans le hub, avec l'autorité affichée)"* ]] \
   || fail "fiche knowledge-business-rule-links : l'objectif renvoie encore au seul hub"
-# Suite « migrer la référence » d'une règle héritée du hub : contrat de campagne
-# et tableau récapitulatif du guide.
-grep -Fq '`migrer la référence` pour une règle héritée du hub' .docs/features/workflow/knowledge-rule-copy-campaign.md \
-  || fail "fiche knowledge-rule-copy-campaign : suite « migrer la référence » absente du contrat de --check"
+# Suite « s'arrêter et demander » d'une règle héritée du hub : contrat de
+# campagne et tableau récapitulatif du guide.
+grep -Fq "\`s'arrêter et demander\` pour une règle héritée du hub" .docs/features/workflow/knowledge-rule-copy-campaign.md \
+  || fail "fiche knowledge-rule-copy-campaign : suite « s'arrêter et demander » absente du contrat de --check"
 for doc in "$guide" "template/$guide.jinja"; do
-  grep -Fq 'code 3, aucun renvoi : référence à vérifier d'"'"'abord, ou règle héritée du hub à migrer en fiche `reference`' "$doc" \
-    || fail "$doc : tableau « Retrouver » sans la migration d'une règle héritée du hub"
+  grep -Fq "code 3, aucun renvoi : référence à vérifier d'abord, ou règle héritée du hub : s'arrêter et demander à l'utilisateur, sa migration n'a pas de procédure" "$doc" \
+    || fail "$doc : tableau « Retrouver » sans l'arrêt pour une règle héritée du hub"
+  ! grep -Fq 'règle héritée du hub à migrer en fiche' "$doc" \
+    || fail "$doc : le tableau « Retrouver » ordonne encore la migration d'une règle héritée du hub"
+done
+# Aide intégrée de `knowledge copies` : même arrêt, jamais l'ancienne suite.
+copies_help="$(bash .ai/scripts/knowledge.sh copies --help 2>&1 | tr '\n' ' ' | tr -s ' ')"
+[[ "$copies_help" == *"« s'arrêter et demander » pour une règle héritée du hub"* ]] \
+  || fail "aide knowledge copies : suite « s'arrêter et demander » absente pour une règle héritée du hub"
+[[ "$copies_help" != *"migrer la référence"* ]] \
+  || fail "aide knowledge copies : ordonne encore « migrer la référence »"
+for script in .ai/scripts/knowledge.sh template/.ai/scripts/knowledge.sh.jinja; do
+  ! grep -Fq '« migrer la' "$script" \
+    || fail "$script : l'aide ordonne encore « migrer la référence »"
 done
   [[ "$g_flat" != *"dans le dépôt du projet qui l'applique"* && "$g_flat" != *"fiche \`reference\` du projet"* ]] \
     || fail "$g : ancienne règle de placement (dépôt du projet qui applique la règle) encore écrite"

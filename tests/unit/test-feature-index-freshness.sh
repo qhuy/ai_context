@@ -93,6 +93,7 @@ MD
     || fail "la recherche réutilise le chemin antérieur au renommage"
 
   # Ajout antidaté : la comparaison du jeu de chemins doit suffire.
+  cp .ai/.feature-index.json "$tmp/index-avant-gamma.json"
   cat > .docs/features/core/gamma.md <<'MD'
 ---
 id: gamma
@@ -111,6 +112,36 @@ MD
     || fail "une fiche ajoutée avec un ancien mtime n'est pas détectée"
   printf '%s' "$added" | jq -e '.[0].id == "gamma"' >/dev/null \
     || fail "la fiche ajoutée n'est pas classée"
+
+  # Index remplacé derrière un témoin à jour (constat bobv2 du 2026-12-01 : copie
+  # plus ancienne recopiée par-dessus) : l'empreinte du contenu ne correspond plus,
+  # la recherche reconstruit au lieu de servir l'index périmé.
+  cp "$tmp/index-avant-gamma.json" .ai/.feature-index.json
+  restored="$(bash .ai/scripts/features-search.sh --json "intention gamma unique")" \
+    || fail "recherche en échec après remplacement de l'index"
+  printf '%s' "$restored" | jq -e '.[0].id == "gamma"' >/dev/null \
+    || fail "un index remplacé par une copie plus ancienne est servi sans reconstruction"
+  # Index d'avant l'empreinte (version antérieure) : une reconstruction unique.
+  jq 'del(.mesh_digest)' .ai/.feature-index.json > "$tmp/sans-empreinte.json"
+  cp "$tmp/sans-empreinte.json" .ai/.feature-index.json
+  bash .ai/scripts/features-search.sh --json "intention gamma unique" >/dev/null \
+    || fail "recherche en échec sur un index sans empreinte"
+  jq -e 'has("mesh_digest")' .ai/.feature-index.json >/dev/null \
+    || fail "un index sans empreinte n'est pas reconstruit"
+
+  # Mêmes chemins, informations changées (revue 2026-12-01-finalisation, constat 1) :
+  # ancien index recopié après modification du seul en-tête d'une fiche, date de
+  # la fiche conservée ancienne. Seule l'empreinte du contenu peut le voir.
+  cp .ai/.feature-index.json "$tmp/index-avant-retouche.json"
+  perl -0pi -e 's/intention gamma unique/intention gamma retouchee/' .docs/features/core/gamma.md
+  touch -t 200001010000 .docs/features/core/gamma.md
+  bash .ai/scripts/build-feature-index.sh --write >/dev/null
+  cp "$tmp/index-avant-retouche.json" .ai/.feature-index.json
+  bash .ai/scripts/features-search.sh --json "intention gamma retouchee" >/dev/null \
+    || fail "recherche en échec après remplacement de l'index (mêmes chemins)"
+  jq -e '.features[] | select(.id == "gamma") | .keywords == ["intention gamma retouchee"]' \
+    .ai/.feature-index.json >/dev/null \
+    || fail "un ancien index aux mêmes chemins est servi sans reconstruction"
 
   # Une modification après lecture doit invalider la première tentative de build.
   cat > .docs/features/core/concurrent.md <<'MD'
@@ -192,5 +223,38 @@ cp "$repo_root/.docs/features/core/feature-intent-retrieval.md" \
   ! grep -q 'snapshot de fraîcheur incohérent' "$tmp/absent.err" \
     || fail "l'absence stable du root est confondue avec une mutation concurrente"
 )
+
+# Vérification sans aucune écriture possible (revue 2026-12-01-finalisation-5) :
+# l'empreinte ne doit pas dépendre d'un fichier temporaire. Bac à sable macOS
+# (`sandbox-exec`) ; ailleurs, cas sauté (Bash récent n'écrit pas pour `<<<`).
+if command -v sandbox-exec >/dev/null 2>&1; then
+  printf '%s\n' '(version 1)' '(allow default)' '(deny file-write*)' \
+    '(allow file-write* (literal "/dev/null") (regex #"^/dev/fd/"))' > "$tmp/sans-ecriture.sb"
+  nowrite="$tmp/sans-ecriture"
+  mkdir -p "$nowrite/.ai/scripts" "$nowrite/.ai/schema" "$nowrite/.docs/features/core"
+  for script in _lib.sh build-feature-index.sh features-search.sh; do
+    cp "$repo_root/.ai/scripts/$script" "$nowrite/.ai/scripts/$script"
+  done
+  cp "$repo_root/.ai/schema/feature.schema.json" "$nowrite/.ai/schema/feature.schema.json"
+  printf 'docs_root: ".docs"\nproject_id: "freshness-nowrite"\n' > "$nowrite/.ai/config.yml"
+  printf '%s\n' '---' 'id: gamma' 'scope: core' 'title: Gamma sans écriture' 'keywords:' \
+    '  - intention gamma retouchee' 'status: active' 'type: feature' 'depends_on: []' 'touches: []' '---' \
+    > "$nowrite/.docs/features/core/gamma.md"
+  (
+    cd "$nowrite"
+    bash .ai/scripts/build-feature-index.sh --write >/dev/null
+    normal="$(bash -c '. .ai/scripts/_lib.sh >/dev/null 2>&1; feature_mesh_digest_from_witness .ai/.feature-index.checked "$PWD"')"
+    sandboxed="$(sandbox-exec -f "$tmp/sans-ecriture.sb" bash -c '. .ai/scripts/_lib.sh >/dev/null 2>&1; feature_mesh_digest_from_witness .ai/.feature-index.checked "$PWD"' 2>/dev/null)" \
+      || fail "sans écriture : empreinte en échec"
+    [[ -n "$normal" && "$sandboxed" == "$normal" ]] \
+      || fail "sans écriture : empreinte différente ($sandboxed au lieu de $normal)"
+    found="$(sandbox-exec -f "$tmp/sans-ecriture.sb" bash .ai/scripts/features-search.sh --json "intention gamma retouchee" 2>"$tmp/sans-ecriture.err")" \
+      || fail "sans écriture : la recherche échoue sur un index frais ($(head -2 "$tmp/sans-ecriture.err"))"
+    printf '%s' "$found" | jq -e '.[0].id == "gamma"' >/dev/null \
+      || fail "sans écriture : la fiche n'est pas trouvée"
+  )
+else
+  echo "  (sans écriture : sandbox-exec absent, cas sauté)"
+fi
 
 echo "✅ test-feature-index-freshness PASS"

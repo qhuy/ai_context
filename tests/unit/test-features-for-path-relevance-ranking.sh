@@ -60,6 +60,12 @@ touch "$tmp/.docs/features/quality/a-noisy.md" \
   "$tmp/.docs/features/quality/m-broad.md"
 printf '%s\n' '[".docs/features/quality/a-noisy.md",".docs/features/quality/m-broad.md",".docs/features/quality/z-clean.md"]' \
   > "$tmp/.ai/.feature-index.checked"
+# Un build réussi inscrit aussi dans l'index l'empreinte du contenu des fiches
+# (mesh_digest), calculée ici par la même fonction que la fraîcheur.
+digest="$(cd "$tmp" && bash -c '. .ai/scripts/_lib.sh && feature_mesh_digest_from_witness .ai/.feature-index.checked "$PWD"')"
+[[ -n "$digest" ]] || { echo "✗ empreinte de la fixture non calculée" >&2; exit 1; }
+jq --arg d "$digest" '. + {mesh_digest: $d}' "$tmp/.ai/.feature-index.json" > "$tmp/index.json" \
+  && mv "$tmp/index.json" "$tmp/.ai/.feature-index.json"
 
 first_feature() {
   (

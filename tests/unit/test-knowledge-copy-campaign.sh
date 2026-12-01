@@ -101,7 +101,7 @@ hub_case() {
   # hub_case <problème attendu> : la règle du hub modifiée rend le code 3.
   local rc=0 out
   out="$(k copies --hub hub "$HREF" --check "$F/crm/relance-panier.md:$(span "$hinv" relance-panier)" --json)" || rc=$?
-  [[ "$rc" -eq 3 ]] && jq -e --arg p "$1" '.next == "migrer la référence" and (.reference_verification | .type == "hub" and .verified == false and ([.problems[].problem] | index($p) != null))' <<<"$out" >/dev/null \
+  [[ "$rc" -eq 3 ]] && jq -e --arg p "$1" '.next == "s'"'"'arrêter et demander" and (.reference_verification | .type == "hub" and .verified == false and ([.problems[].problem] | index($p) != null))' <<<"$out" >/dev/null \
     || fail "règle du hub sans preuve ($1) : code $rc : $(jq -c '{next, reference_verification}' <<<"$out" 2>/dev/null || printf '%s' "$out")"
 }
 sed 's/^  status: verified$/  status: stale/' "$tmp/tmp/hub-ref.md" > "$hfile"
