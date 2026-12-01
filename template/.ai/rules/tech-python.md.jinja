@@ -8,14 +8,14 @@
 - Runtime : Python, dernière version stable ou la précédente (politique de support officielle). Version figée dans `pyproject.toml` (`requires-python`) et `.python-version`.
 - HTTP : FastAPI (ASGI) servi par `uvicorn`. Routes `async def`. Schémas d'entrée et de sortie en Pydantic v2 (`BaseModel`, `model_config`, `model_validate`), jamais les API de la version 1.
 - Base de données : PostgreSQL. SQLAlchemy 2 asynchrone (`AsyncSession`, style 2.0 `select()`, pilote `asyncpg`) ou `asyncpg` direct pour du SQL écrit à la main. Un seul des deux par projet, nommé dans `{{ back_rules }}` : le choix commande les règles marquées « SQLAlchemy » ou « `asyncpg` direct » plus bas, et chacune a sa déclinaison.
-- Migrations : Alembic, versionnées, exécutées dans une étape séparée du démarrage de l'API. Avec `asyncpg` direct, les révisions sont du SQL écrit à la main (`op.execute`), sans génération automatique ; SQLAlchemy n'y reste que comme dépendance d'Alembic et n'est jamais importé par `src/app/`.
-- Authentification : protocole de `.ai/rules/stack-auth.md`, vérification des JWT par une bibliothèque maintenue (`PyJWT` avec `PyJWKClient`, ou `authlib`) et clés publiques JWKS en cache.
+- Migrations : Alembic, versionnées, exécutées dans une étape séparée du démarrage de l'API. Avec `asyncpg` direct, les révisions sont du SQL écrit à la main (`op.execute`), sans génération automatique ; SQLAlchemy n'y reste que comme dépendance d'Alembic (`sqlalchemy[asyncio]`, qui apporte `greenlet`, sur le pilote `asyncpg`) et n'est jamais importé par `src/app/`. Chaque `op.execute` porte une seule instruction : le pilote prépare chaque texte, et une requête préparée n'en contient qu'une.
+- Authentification : protocole de `.ai/rules/stack-auth.md`, vérification des JWT par une bibliothèque maintenue (`PyJWT`, ou `authlib`) et clés publiques JWKS en cache, téléchargées par le client asynchrone (`httpx`) : `PyJWKClient` télécharge de façon synchrone et bloquerait la boucle d'événements.
 - Logs : module `logging` de la bibliothèque standard, en JSON en production (`structlog` toléré s'il est déjà en place), identifiant de requête propagé.
 - Configuration : `pydantic-settings`, variables d'environnement lues et validées une seule fois au démarrage, puis injectées. Secrets typés `SecretStr`.
 - Tests : `pytest` (avec `pytest-asyncio` ou `anyio`), `httpx.AsyncClient` sur `ASGITransport`, `pytest-cov`. Intégration contre une vraie base PostgreSQL.
 - Qualité : `ruff` (formatage et analyse), `mypy --strict`, `import-linter` pour les frontières, `pip-audit` pour les vulnérabilités.
 - Dépendances : `uv` ; `pyproject.toml` déclare, `uv.lock` est versionné et fait foi. Aucun `pip install` à la main, aucun `requirements.txt` parallèle.
-- Déploiement : image multi-étapes basée sur une image Python allégée, utilisateur non privilégié, compatible avec un hébergement facturé à l'usage qui s'arrête au repos.
+- Déploiement : image multi-étapes construite sur l'image Python allégée officielle, utilisateur non privilégié, compatible avec un hébergement facturé à l'usage qui s'arrête au repos. L'image allégée seule approche 150 Mo : pour tenir ce plafond, l'exécution copie ce Python sur une base minimale sans interpréteur de commandes (distroless) et retire les symboles de débogage des extensions natives.
 - Le projet DOIT déclarer tout écart à cette stack dans `{{ back_rules }}` ou la fiche feature.
 
 ## Architecture
@@ -31,7 +31,7 @@ Règles communes :
 - Le service porte la logique métier ; il ne connaît ni FastAPI (`Request`, `Depends`, `HTTPException`) ni SQLAlchemy (`AsyncSession`), seulement des types du domaine et des `Protocol`. Avec `asyncpg` direct : ni `Connection` ni `Pool` ni `Record` dans le service.
 - Un routeur, un worker ou un consommateur orchestre (validation par Pydantic, appel du service, sérialisation) et ne contient aucune règle métier.
 - Câblage explicite : l'application est assemblée dans une fabrique `create_app()`, les ressources partagées (moteur de base, clients) naissent dans le `lifespan` et sont distribuées par `Depends`. Pas de conteneur d'injection, pas de variable globale mutable.
-- Une requête = une transaction, ouverte et validée en un seul endroit (`platform/db.py`), jamais dans un routeur ni dans un repository. Avec `asyncpg` direct : `async with connexion.transaction()`, la connexion étant empruntée au pool par `Depends` pour la durée de la requête.
+- Une requête = une transaction, ouverte et validée en un seul endroit (`platform/db.py`), jamais dans un routeur ni dans un repository. Avec `asyncpg` direct : `async with connexion.transaction()`, la connexion étant empruntée au pool par `Depends` pour la durée de la requête. La dépendance `yield` qui la porte a la portée `function` (`Depends(..., scope="function")`) : la validation a lieu avant l'envoi de la réponse, jamais après un `201` déjà parti.
 
 ## Structure des dossiers
 
@@ -41,8 +41,8 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 - `src/app/main.py` — `create_app()` : configuration, `lifespan`, middlewares, `include_router`. Aucune logique métier.
 - `src/app/<domaine>/` — un paquet par capacité métier (`orders`, `users`), jamais par couche technique.
   - `router.py` — routes : paramètres typés, appel du service, `response_model` explicite.
-  - `service.py` — logique métier et règles de décision.
-  - `repository.py` — `Protocol` d'accès aux données, déclaré chez son consommateur, et son implémentation SQLAlchemy. Avec `asyncpg` direct : implémentation `asyncpg` avec le SQL paramétré du domaine, qui convertit chaque `Record` en type du domaine avant de le rendre.
+  - `service.py` — logique métier et règles de décision, et `Protocol` du repository qu'il consomme. Avec `asyncpg` direct : aussi les types du domaine (`dataclass`).
+  - `repository.py` — implémentation SQLAlchemy du `Protocol` d'accès aux données déclaré par son consommateur (`service.py`). Avec `asyncpg` direct : implémentation `asyncpg` avec le SQL paramétré du domaine (constantes du module), qui convertit chaque `Record` en type du domaine avant de le rendre.
   - `models.py` — modèles SQLAlchemy du domaine. Avec `asyncpg` direct : absent, les types du domaine sont des `dataclass` ou des modèles Pydantic.
   - `schemas.py` — schémas Pydantic d'entrée et de sortie (`XxxCreate`, `XxxRead`).
   - `dependencies.py` — fournisseurs `Depends` du domaine (service, repository).
@@ -79,9 +79,9 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 
 ## Sécurité
 
-- Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Dépendance d'authentification posée sur tout le routeur racine, routes publiques déclarées explicitement, autorisation vérifiée dans la dépendance ou le service — refus par défaut. Algorithmes de signature sur liste blanche ; jamais de vérification désactivée (`verify_signature=False`) même en développement.
+- Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Règle d'accès explicite sur chaque route — dépendance d'authentification posée sur le routeur racine, ou fonction d'enregistrement unique qui refuse une route sans règle —, routes publiques déclarées explicitement, autorisation vérifiée dans la dépendance ou le service — refus par défaut. Algorithmes de signature sur liste blanche ; jamais de vérification désactivée (`verify_signature=False`) même en développement.
 - SQL toujours paramétré : requêtes `select()` ou `text()` avec paramètres liés (`:nom`) ; avec `asyncpg` direct, paramètres positionnels `$1`, `$2`, transmis séparément du texte de la requête ; jamais de f-string, de `%` ni de concaténation de valeur. Identifiant dynamique inévitable : liste blanche côté Python.
-- Entrées : schémas Pydantic avec `extra="forbid"` sur toute entrée publique, longueurs et bornes déclarées (`Field(max_length=…)`), taille de corps bornée par un middleware ou le serveur frontal. Validation avant tout appel au service.
+- Entrées : schémas Pydantic avec `extra="forbid"` et types stricts sur toute entrée publique (dans le socle, dérivés de `InputModel`, que la brique de validation exige), profondeur d'imbrication du JSON bornée, longueurs et bornes déclarées (`Field(max_length=…)`), taille de corps bornée par un middleware ou le serveur frontal. Validation avant tout appel au service. Le corps est lu après la règle d'accès : FastAPI décode un corps déclaré en paramètre avant les dépendances (un appel anonyme mal formé recevrait `422` au lieu de `401`) ; la route le lit et le valide par la brique unique de `src/app/platform/`.
 - Appels sortants (`httpx`) : délai d'attente explicite sur chaque client, vérification TLS jamais désactivée, nombre de reprises borné.
 - Désérialisation et exécution : pas d'`eval`, d'`exec`, de `pickle` sur des données non fiables, de `yaml.load` (utiliser `yaml.safe_load`), ni de `subprocess` avec `shell=True`.
 - Limitation de débit sur les endpoints publics et d'authentification.
@@ -96,7 +96,7 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 - Pagination obligatoire sur toute liste exposée ; pas de lecture complète d'une table qui grossit ; index vérifié pour tout nouveau filtre ou tri.
 - Pas de requête dans une boucle (N+1) : chargement explicite des relations (`selectinload`, `joinedload`), chargement paresseux interdit en asynchrone (`lazy="raise"`) ; regrouper (`IN`, jointure, lot). Avec `asyncpg` direct : une jointure ou `= ANY($1)` au lieu d'une requête par élément, `executemany` pour les écritures en lot.
 - Démarrage rapide : aucun travail lourd au lancement, imports coûteux différés ; les migrations tournent dans une étape séparée.
-- Arrêt propre sur `SIGTERM` (fermeture du moteur et des clients dans le `lifespan`, délai d'arrêt borné) : indispensable sur un hébergement qui arrête les instances au repos. Aucun état en mémoire indispensable entre deux requêtes.
+- Arrêt propre sur `SIGTERM` (fermeture du moteur et des clients dans le `lifespan`, délai d'arrêt borné) : indispensable sur un hébergement qui arrête les instances au repos. uvicorn relance le signal reçu une fois arrêté (le processus sort en `143`, pas en `0`) : le point d'entrée gère `SIGTERM` lui-même. Aucun état en mémoire indispensable entre deux requêtes.
 - Toute tâche créée (`asyncio.create_task`) garde une référence et a une fin garantie ; `BackgroundTasks` réservé au travail court dont la perte est acceptable.
 - Mesurer avant d'optimiser : profileur (`py-spy`, `cProfile`) et mesure du temps de démarrage. Pas d'optimisation spéculative.
 
@@ -107,7 +107,7 @@ Chemins relatifs à la racine de l'API (`apps/api/` dans un socle généré).
 - **Import d'un domaine par un autre** — `Protocol` côté consommateur, fourni par `Depends`.
 - **Variable globale mutable (moteur, configuration, client) créée à l'import** — `lifespan` et `Depends`.
 - **Entrée-sortie bloquante dans une fonction `async def`** — pilote ou bibliothèque asynchrone, ou exécution hors de la boucle d'événements.
-- **Route sans règle d'accès explicite, ou sans `response_model`** — publique déclarée, ou protégée ; sortie typée.
+- **Route sans règle d'accès explicite, ou sans `response_model` quand elle rend un corps** — publique déclarée, ou protégée ; sortie typée.
 - **Modèle SQLAlchemy, `Record` `asyncpg` ou `dict` non typé renvoyé par une route** — schéma Pydantic de sortie.
 - **SQL construit par f-string, `%` ou concaténation** — requête paramétrée.
 - **Corps d'erreur ad hoc (`{"detail": ...}` par défaut de FastAPI)** — gestionnaire unique `application/problem+json`.

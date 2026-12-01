@@ -16,6 +16,10 @@
     {
       "environment": "starter-dotnet",
       "root": "template/apps/{% if back_tech == 'dotnet' %}api{% endif %}/src/Api/Platform"
+    },
+    {
+      "environment": "starter-python",
+      "root": "template/apps/{% if back_tech == 'python' %}api{% endif %}/src/app/platform"
     }
   ]
 }

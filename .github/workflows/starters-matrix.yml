@@ -19,6 +19,7 @@ on:
       - 'tests/unit/test-starter-engine.sh'
       - 'tests/unit/test-starter-go-api.sh'
       - 'tests/unit/test-starter-dotnet-api.sh'
+      - 'tests/unit/test-starter-python-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - 'tests/unit/test-starter-react-web.sh'
       - '.github/workflows/starters-matrix.yml'
@@ -29,6 +30,7 @@ on:
       - 'tests/unit/test-starter-engine.sh'
       - 'tests/unit/test-starter-go-api.sh'
       - 'tests/unit/test-starter-dotnet-api.sh'
+      - 'tests/unit/test-starter-python-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - 'tests/unit/test-starter-react-web.sh'
       - '.github/workflows/starters-matrix.yml'
@@ -217,6 +219,50 @@ jobs:
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
         run: bash tests/unit/test-starter-dotnet-api.sh
+
+  # Socle Python (core/starter-python-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires (uv, Docker) : make check sur un rendu neuf, sans uv
+  # sur le poste, make dev contre Keycloak, migrations, témoins, ajout d'un
+  # domaine selon le README, retrait de l'exemple.
+  python-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.10
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Les sources Python de la version de base sont extraites ici,
+      # sur ce runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back Python dans la base : plafond seul.
+      - name: back Python de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'python' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/uv.lock" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            echo "PERF_BASELINE_DIR=$RUNNER_TEMP/base/$dir" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back Python dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle Python, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-python-api.sh
 
   # Socle Expo (core/starter-expo-app) : le volet réel de son test, avec ses
   # prérequis obligatoires : make check d'une paire Go × Expo, témoins, make dev,

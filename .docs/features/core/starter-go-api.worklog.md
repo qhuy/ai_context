@@ -187,3 +187,7 @@
 ## 2026-12-01 — Trace du lot 08 (core/starter-react-web)
 
 - `template/docs/security-baseline.md.jinja` gagne la liste `react_rows` et une partie « Front (apps/web, React/Next) » rendue seulement pour `front_tech=react` (23 exigences ASVS du navigateur et de l'application web) ; les lignes du back Go, leur ordre et leurs preuves sont inchangés.
+
+## 2026-12-01 — Trace du lot 09 (core/starter-python-api)
+
+- `template/docs/security-baseline.md.jinja` gagne les listes `python_rows` et `python_other_rows`, rendues pour `back_tech=python` (même découpage des 259 exigences, preuves Python) ; le titre et le choix des lignes passent par une table `go`/`dotnet`/`python` ; les lignes du back Go, leur ordre et leurs preuves sont inchangés.

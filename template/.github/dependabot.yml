@@ -1,6 +1,6 @@
 # Automatic dependency updates of the starter code (D13, core/starter-engine):
 # versions stay pinned, updates arrive as pull requests. Each starter adds its
-# own ecosystem (gomod, npm, nuget, pip, pub).
+# own ecosystem (gomod, npm, nuget, uv, pub).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -36,6 +36,17 @@ updates:
         patterns: ["Microsoft.AspNetCore.*", "Microsoft.IdentityModel.*", "Npgsql*", "Dapper"]
       dotnet-tests:
         patterns: ["xunit*", "coverlet*", "TngTech.ArchUnitNET*", "Microsoft.CodeAnalysis*"]
+  # Python back (core/starter-python-api): pyproject.toml (exact versions) and
+  # uv.lock of apps/api, updated together.
+  - package-ecosystem: uv
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      fastapi:
+        patterns: ["fastapi", "starlette", "uvicorn", "pydantic", "pydantic-settings", "pydantic-core"]
+      python-tools:
+        patterns: ["pytest*", "ruff", "mypy", "import-linter", "pip-audit", "types-*", "asyncpg-stubs"]
   # Expo front, React/Next front and generated TypeScript client
   # (core/starter-expo-app, core/starter-react-web). An Expo SDK upgrade (expo,
   # React Native, React) is a change of its own, prepared with `npx expo install

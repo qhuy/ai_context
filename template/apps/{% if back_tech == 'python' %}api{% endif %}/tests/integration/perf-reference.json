@@ -1,0 +1,10 @@
+{
+  "_comment": "Performance references (core/starter-python-api, cahier § 6.5), measured on 2026-12-01 with Docker 29, Python 3.14.10, uv 0.13.10, distroless cc-debian13, on an arm64 workstation. ready_seconds: median of nine starts in a row by make conformance (until /readyz answers 200, polled every 2 ms), highest of three runs. image_bytes: bytes of the regular files of the image, read from inside by its own interpreter (docker run --rm). idle_memory_bytes: memory of the container after two idle seconds (docker stats), median of three readings, highest of three runs; amd64 has none, emulation would count the emulator. A value of 0 means no reference. The ceilings always apply; beyond them, the references hold with PERF_ENFORCE=1 or in CI (CI=true), +20 % at most; the CI also compares with the base version built on the same runner (PERF_BASELINE_DIR, PERF_BASELINE_IMAGE).",
+  "tolerance": 0.2,
+  "max_image_bytes": 150000000,
+  "max_ready_seconds": 3,
+  "arch": {
+    "arm64": {"image_bytes": 126575072, "idle_memory_bytes": 54452551, "ready_seconds": 0.7236},
+    "amd64": {"image_bytes": 0, "idle_memory_bytes": 0, "ready_seconds": 0}
+  }
+}

@@ -686,7 +686,7 @@ echo "═══ GEN-8 : CI du projet généré ═══"
 ci_proj="$tmp/m-go-expo"
 ci="$ci_proj/.github/workflows/app-ci.yml"
 names="$(yq -r '.jobs.app.steps[] | select(.run) | .id' "$ci" | tr '\n' ' ')"
-[[ "$names" == "lint test build audit contract-drift perf-baseline conformance secrets " ]] || fail "GEN-8 : étapes « $names »"
+[[ "$names" == "perf-baseline lint test build audit contract-drift conformance secrets " ]] || fail "GEN-8 : étapes « $names »"
 grep -q 'make -f starter.mk conformance' <(yq -r '.jobs.app.steps[] | select(.id == "conformance") | .run' "$ci") || fail "GEN-8 : conformité sans make conformance"
 grep -q 'make -f starter.mk lint' <(yq -r '.jobs.app.steps[] | select(.id == "lint") | .run' "$ci") || fail "GEN-8 : contrôle sans make lint"
 grep -q 'make -f starter.mk test' <(yq -r '.jobs.app.steps[] | select(.id == "test") | .run' "$ci") || fail "GEN-8 : tests sans make test"
@@ -707,7 +707,7 @@ done
 # et le dit ; elle ne pose aucune variable.
 ( export BASE="" RUNNER_TEMP="$tmp" GITHUB_ENV="$tmp/github-env"; : > "$GITHUB_ENV"; run_step "$ci_proj" perf-baseline ) \
   || { cat "$tmp/step-perf-baseline.log"; fail "GEN-8 : étape perf-baseline rouge sans version de base"; }
-gq -F 'No base version with a Go back' "$tmp/step-perf-baseline.log" && [[ ! -s "$tmp/github-env" ]] || fail "GEN-8 : étape perf-baseline sans version de base inattendue"
+gq -F 'No base version with a Go, .NET or Python back' "$tmp/step-perf-baseline.log" && [[ ! -s "$tmp/github-env" ]] || fail "GEN-8 : étape perf-baseline sans version de base inattendue"
 printf '# drift\n' >> "$ci_proj/apps/api/openapi.yaml"
 ( cd "$ci_proj" && git -c user.email=t@t -c user.name=t commit -qam "contract change without client" )
 run_step "$ci_proj" contract-drift && fail "GEN-8 : témoin de dérive du contrat non détecté par la CI"
@@ -880,8 +880,10 @@ printf '.env\n.env.*\n!.env.example\n' > "$s3c/.gitignore"
 gcommit "$s3c" "own check"
 update "$s3c" v999.0.0 --data back_tech=python --data front_tech=react --data starter_code=true
 grep -q 'always green' "$s3c/Makefile" || fail "s3c : Makefile du projet écrasé"
-# Front React livré (core/starter-react-web) : la mécanique s'éprouve sur son bouchon.
+# Front React livré (core/starter-react-web) et back Python livré
+# (core/starter-python-api) : la mécanique s'éprouve sur leurs bouchons.
 stub_front "$s3c"
+stub_back "$s3c"
 configured="$(yq -r '.quality.full_test_cmd' "$s3c/.ai/config.yml")"
 ( cd "$s3c" && bash -c "$configured" ) >"$tmp/s3c.log" 2>&1 || { tail -20 "$tmp/s3c.log"; fail "s3c : suite configurée rouge"; }
 grep -q 'apps/api (python)' "$tmp/s3c.log" && grep -q 'front (react)' "$tmp/s3c.log" && grep -q 'env-guard: .env ignored' "$tmp/s3c.log" \

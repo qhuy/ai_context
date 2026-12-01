@@ -17,6 +17,11 @@ un compilateur C, elles tournent sur le poste. Voir `apps/api/README.md`.
 Le back .NET n'exige rien de plus : sans SDK .NET installé, ses cibles tournent dans une
 image d'outils (SDK .NET, make, client Docker, Go pour la suite de conformité) ; avec le
 SDK de `apps/api/global.json`, elles tournent sur le poste. Voir `apps/api/README.md`.
+{% elif back_tech == 'python' -%}
+Le back Python n'exige rien de plus : sans `uv` installé, ses cibles tournent dans une
+image d'outils (Python, uv, make, client Docker, Go pour la suite de conformité) ; avec
+`uv`, qui apporte le Python de `apps/api/.python-version`, elles tournent sur le poste.
+Voir `apps/api/README.md`.
 {% endif %}
 ```bash
 make dev     # services locaux (PostgreSQL, fournisseur d'identité), puis chaque application
@@ -221,6 +226,11 @@ Le back .NET est livré (`apps/api/README.md`) : `make check` en lance le format
 l'analyse, les contrôles d'architecture, les tests sur PostgreSQL, l'image de production,
 l'audit des dépendances et la suite de conformité. La correspondance avec l'OWASP ASVS
 est dans `docs/security-baseline.md`.
+{% elif back_tech == 'python' -%}
+Le back Python est livré (`apps/api/README.md`) : `make check` en lance le formatage,
+l'analyse et le typage strict, les contrôles de frontières et d'architecture, les tests sur
+PostgreSQL, l'image de production, l'audit des dépendances et la suite de conformité. La
+correspondance avec l'OWASP ASVS est dans `docs/security-baseline.md`.
 {% endif -%}
 {% if front_tech == 'expo' -%}
 Le front Expo est livré (`apps/mobile/README.md`) : `make check` en lance le typage,
@@ -257,6 +267,11 @@ compiler, they run on the workstation. See `apps/api/README.md`.
 The .NET back needs nothing more: without the .NET SDK installed, its targets run in a
 toolchain image (.NET SDK, make, Docker client, Go for the conformance suite); with the
 SDK of `apps/api/global.json`, they run on the workstation. See `apps/api/README.md`.
+{% elif back_tech == 'python' -%}
+The Python back needs nothing more: without `uv` installed, its targets run in a
+toolchain image (Python, uv, make, Docker client, Go for the conformance suite); with
+`uv`, which brings the Python of `apps/api/.python-version`, they run on the workstation.
+See `apps/api/README.md`.
 {% endif %}
 ```bash
 make dev     # local services (PostgreSQL, identity provider), then every app
@@ -454,6 +469,11 @@ OWASP ASVS is in `docs/security-baseline.md`.
 The .NET back is delivered (`apps/api/README.md`): `make check` runs its formatting,
 static analysis, architecture checks, tests on PostgreSQL, production image, dependency
 audit and the conformance suite. The mapping to OWASP ASVS is in `docs/security-baseline.md`.
+{% elif back_tech == 'python' -%}
+The Python back is delivered (`apps/api/README.md`): `make check` runs its formatting,
+static analysis and strict typing, boundary and architecture checks, tests on PostgreSQL,
+production image, dependency audit and the conformance suite. The mapping to OWASP ASVS is
+in `docs/security-baseline.md`.
 {% endif -%}
 {% if front_tech == 'expo' -%}
 The Expo front is delivered (`apps/mobile/README.md`): `make check` runs its type

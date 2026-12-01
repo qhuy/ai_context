@@ -42,6 +42,50 @@ jobs:
         with:
           global-json-file: apps/api/global.json
 
+      # Python back (core/starter-python-api): uv, which brings the Python of
+      # apps/api/.python-version, so that apps/api runs on the runner instead of
+      # its toolchain container.
+      - name: uv for the Python back
+        if: hashFiles('apps/api/uv.lock') != ''
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.10
+
+      # PRF-1 and PRF-3 (cahier § 6.5): a start time and an idle memory only
+      # compare on one machine. The back of the base version is built here, on
+      # this runner, before make build and make conformance, which run both in
+      # turn and fail beyond +20 %: the Go binary or the .NET publication
+      # (PERF_BASELINE_BIN), the Python sources (PERF_BASELINE_DIR), and, for a
+      # .NET or Python back, the image of the base version (PERF_BASELINE_IMAGE).
+      # No base version with this back (first version): only the ceilings and the
+      # references apply.
+      - name: Back of the base version (start-up and idle memory comparison)
+        id: perf-baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/go.mod" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := go'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/apps/api" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
+          elif [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/global.json" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := dotnet'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/apps/api" && dotnet publish src/Api -c Release -o "$RUNNER_TEMP/api-base")
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base/Api" >> "$GITHUB_ENV"
+            docker build -q -t api-base:perf "$RUNNER_TEMP/base/apps/api" >/dev/null
+            echo "PERF_BASELINE_IMAGE=api-base:perf" >> "$GITHUB_ENV"
+          elif [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/uv.lock" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := python'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            echo "PERF_BASELINE_DIR=$RUNNER_TEMP/base/apps/api" >> "$GITHUB_ENV"
+            docker build -q -t api-base:perf "$RUNNER_TEMP/base/apps/api" >/dev/null
+            echo "PERF_BASELINE_IMAGE=api-base:perf" >> "$GITHUB_ENV"
+          else
+            echo "No base version with a Go, .NET or Python back: start-up and idle memory compared with their ceiling only."
+          fi
+
       - name: Static checks (make lint)
         id: lint
         run: make -f starter.mk lint
@@ -67,35 +111,6 @@ jobs:
             git status --short
             echo "The generated client differs from apps/api/openapi.yaml: run 'make gen-client' and commit."
             exit 1
-          fi
-
-      # PRF-1 (cahier § 6.5): a start time only compares on one machine. For a
-      # Go or .NET back, the back of the base version is built here, on this
-      # runner; make conformance starts both in turn and fails beyond +20 %. For
-      # a .NET back, the image of the base version too (PRF-3, idle memory,
-      # compared by make build). No base version with this back (first
-      # version): only the ceilings and the references apply.
-      - name: Back of the base version (start-up comparison)
-        id: perf-baseline
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/go.mod" 2>/dev/null \
-            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := go'; then
-            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
-            (cd "$RUNNER_TEMP/base/apps/api" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
-            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
-          elif [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/global.json" 2>/dev/null \
-            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := dotnet'; then
-            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
-            (cd "$RUNNER_TEMP/base/apps/api" && dotnet publish src/Api -c Release -o "$RUNNER_TEMP/api-base")
-            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base/Api" >> "$GITHUB_ENV"
-            # PRF-3: idle memory only compares on one machine too: the image of the
-            # base version, built here, runs in turn with the new one (make build).
-            docker build -q -t api-base:perf "$RUNNER_TEMP/base/apps/api" >/dev/null
-            echo "PERF_BASELINE_IMAGE=api-base:perf" >> "$GITHUB_ENV"
-          else
-            echo "No base version with a Go back nor a .NET back: start-up compared with its ceiling only."
           fi
 
       - name: Conformance suite of the back (make conformance)

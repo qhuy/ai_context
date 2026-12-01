@@ -1,0 +1,9 @@
+# Only the sources the image needs (Dockerfile COPY lines).
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!migrations
+!src
+**/__pycache__
