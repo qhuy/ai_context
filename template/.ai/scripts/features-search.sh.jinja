@@ -18,7 +18,12 @@
 #   features-search.sh --json <mots...>         # JSON pour consommation outillée
 #   features-search.sh --status active,draft <mots...>
 #   features-search.sh --limit 5 <mots...>
+#   features-search.sh --rules <mots...>       # quelle règle métier s'applique ?
 #   features-search.sh [options] [--] <mots...>  # `--` autorise une requête commençant par `--`
+#
+# --rules (core/rule-reference-search) : seulement les fiches reference et
+# contract ; cherche aussi dans leurs sections Règle, Périmètre et Exceptions ;
+# les applicables (active, done) d'abord, les autres étiquetées non applicables.
 #
 # Sortie : code 0 si au moins une fiche matche, 1 sinon (utilisable en garde).
 #
@@ -35,6 +40,7 @@ require_cmd jq
 json=0
 limit=5
 status_filter=""
+rules=0
 query=""
 end_options=0
 
@@ -47,17 +53,18 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --) end_options=1; shift ;;
     --json) json=1; shift ;;
+    --rules) rules=1; shift ;;
     --limit) limit="${2:?--limit requiert un entier}"; shift 2 ;;
     --limit=*) limit="${1#--limit=}"; shift ;;
     --status) status_filter="${2:?--status requiert une liste}"; shift 2 ;;
     --status=*) status_filter="${1#--status=}"; shift ;;
     -h|--help)
-      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     --*)
       echo "Argument inconnu : $1" >&2
-      echo "Usage : $0 [--json] [--limit N] [--status a,b] [--] <mots...>" >&2
+      echo "Usage : $0 [--json] [--rules] [--limit N] [--status a,b] [--] <mots...>" >&2
       exit 2
       ;;
     *)
@@ -68,7 +75,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$query" ]]; then
-  echo "Usage : $0 [--json] [--limit N] [--status a,b] [--] <mots...>" >&2
+  echo "Usage : $0 [--json] [--rules] [--limit N] [--status a,b] [--] <mots...>" >&2
   exit 2
 fi
 
@@ -102,9 +109,59 @@ if [[ -n "$status_filter" ]]; then
   status_json=$(printf '%s' "$status_filter" | jq -R 'split(",") | map(select(length > 0))')
 fi
 
-log_debug "features-search : query='$query' limit=$limit status='${status_filter:-*}'"
+log_debug "features-search : query='$query' limit=$limit status='${status_filter:-*}' rules=$rules"
 
-results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit "$limit" '
+# Mode --rules (core/rule-reference-search) : texte des sections Règle,
+# Périmètre et Exceptions des seules fiches reference et contract, lu en un
+# passage awk (chemins sur l'entrée standard), hors frontmatter. Aide au
+# rappel, jamais l'autorité : le texte d'un bloc de code compte, mais un titre
+# écrit dans un bloc de code ne change pas de section. Rangé dans un fichier
+# temporaire : le volume peut dépasser la taille maximale d'un argument.
+# Lecteur des références (capacité aic-shell/knowledge-reference-review) :
+# état de relecture, et règle des blocs de code partagée avec --rules.
+reader=0
+if [[ -f "$script_dir/_knowledge-review.sh" ]]; then
+  # shellcheck source=_knowledge-review.sh
+  . "$script_dir/_knowledge-review.sh" && reader=1
+fi
+
+rule_texts_file=/dev/null
+if [[ "$rules" -eq 1 ]]; then
+  # Sans le lecteur, les sections ne peuvent pas être lues de façon fiable :
+  # échec explicite plutôt qu'un résultat incomplet présenté comme complet.
+  if [[ "$reader" -ne 1 || -z "${KNOWLEDGE_MD_FENCE_AWK:-}" ]]; then
+    echo "❌ features-search --rules : lecteur des références absent ou en erreur (.ai/scripts/_knowledge-review.sh)" >&2
+    exit 1
+  fi
+  rule_texts_file="$(mktemp "${TMPDIR:-/tmp}/aic-features-search-rules.XXXXXX")"
+  trap 'rm -f "$rule_texts_file"' EXIT
+  jq -r '.features[] | select(.type == "reference" or .type == "contract") | .path' "$index_file" \
+    | awk -v root="$repo_root" "$KNOWLEDGE_MD_FENCE_AWK"'
+        $0 == "" { next }
+        {
+          path = root "/" $0; text = ""; n = 0; infm = 0; cap = 0; md_fence = 0
+          while ((getline line < path) > 0) {
+            n++
+            sub(/\r$/, "", line)
+            if (n == 1 && line == "---") { infm = 1; continue }
+            if (infm) { if (line == "---") infm = 0; continue }
+            if (md_fence_line(line)) continue
+            if (!md_fence && line ~ /^##?[ \t]/) {
+              cap = (line ~ /^##[ \t]+(Règle|Périmètre|Exceptions)([ \t]|$)/)
+              continue
+            }
+            if (cap) text = text " " line
+          }
+          close(path)
+          gsub(/\t/, " ", text)
+          print $0 "\t" text
+        }' \
+    | jq -Rn '[inputs | split("\t") | {key: .[0], value: (.[1:] | join(" "))}] | from_entries' \
+    > "$rule_texts_file"
+fi
+
+results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson rules "$rules" \
+  --slurpfile rule_texts "$rule_texts_file" '
   def fold:
     gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
     | gsub("[ôö]"; "o"; "i") | gsub("[ùûü]"; "u"; "i") | gsub("[ç]"; "c"; "i")
@@ -203,6 +260,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
   | ($query_folded | phrase_norm_folded) as $query_norm
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
+      | select($rules == 0 or .type == "reference" or .type == "contract")
       | . as $f
       | (((if ($f.keywords | type) == "array" then $f.keywords else [] end) + (if ($f.capabilities | type) == "array" then $f.capabilities else [] end))
          | if type == "array"
@@ -223,7 +281,16 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
       | ([$keyword_forms[] as $keyword
           | $anchors[] as $anchor
           | combine_forms($anchor; $keyword; $term_count)]) as $combined_forms
-      | (($anchors + [$scope_form] + $keyword_forms + $combined_forms)
+      # Mode --rules : un candidat réunit id, titre, keywords et texte des
+      # sections de la règle ; sans bonus de type, les signaux de
+      # métadonnées gardent leur avance.
+      | (if $rules == 1
+         then [analyze_form("rule_text";
+                 ([($f.id // ""), ($f.title // "")] + $keywords
+                  + [(($rule_texts[0] // {})[$f.path] // "")]) | join(" ");
+                 null; $terms; $query_norm)]
+         else [] end) as $rule_forms
+      | (($anchors + [$scope_form] + $keyword_forms + $combined_forms + $rule_forms)
          | map(score_candidate(.; $term_count))
          | sort_by(-.score, -.hits, -.exact_terms, .kind, .text, (.matched_keyword // ""))
          | .[0]) as $best
@@ -243,6 +310,8 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
                        elif $best.hits == $term_count then "complete_coverage"
                        else "coverage" end)
         }
+      # Mode --rules : applicable seulement au statut active ou done.
+      + (if $rules == 1 then {applicable: ($f.status == "active" or $f.status == "done")} else {} end)
       # Règles métier liées (workflow/knowledge-business-rule-links) : champ
       # additif, présent seulement quand la fiche porte un lien ; sans effet
       # sur le classement.
@@ -255,9 +324,13 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
             proposes: (($r.knowledge_proposes // null) | link_uris)}
          | if (.applies | length) + (.proposes | length) > 0 then {rules: .} else {} end)
     ]
-  | sort_by(-.score, -.matched, -.exact_terms, .scope, .id)
-  | .[0:$limit]
+  # Sans --rules, `applicable` est absent : la première clé est la même pour
+  # toutes les fiches et le classement historique est conservé.
+  | sort_by((if .applicable == false then 1 else 0 end), -.score, -.matched, -.exact_terms, .scope, .id)
 ' "$index_file")
+
+total=$(printf '%s' "$results" | jq 'length')
+results=$(printf '%s' "$results" | jq --argjson limit "$limit" '.[0:$limit]')
 
 # Relecture et incohérences ouvertes (workflow/knowledge-reference-extraction,
 # lot 3) : champ additif `review`, calculé depuis le corps de la fiche, sans
@@ -268,11 +341,6 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson limit 
 # `contract` reçoit `review: {unavailable: true}` (« état de relecture
 # inconnu ») : on ne peut pas savoir si un contrat porte une règle.
 review_map='{}'
-reader=0
-if [[ -f "$script_dir/_knowledge-review.sh" ]]; then
-  # shellcheck source=_knowledge-review.sh
-  . "$script_dir/_knowledge-review.sh" && reader=1
-fi
 while IFS= read -r ref_path; do
   [[ -n "$ref_path" ]] || continue
   if [[ "$reader" -eq 1 ]] \
@@ -296,11 +364,27 @@ results="$(printf '%s' "$results" | jq --argjson m "$review_map" \
        | del(._type, ._accuracy))')"
 
 count=$(printf '%s' "$results" | jq 'length')
+omitted=$((total - count))
+# Modèle non exécutable : la requête n'est jamais recopiée dans une commande.
+hub_hint="Règle héritée du hub : bash .ai/scripts/aic.sh knowledge search <termes>"
 
 if [[ "$json" -eq 1 ]]; then
   printf '%s\n' "$results"
+  # Coupure signalée hors du tableau, dont la forme reste inchangée.
+  if [[ "$rules" -eq 1 && "$omitted" -gt 0 ]]; then
+    echo "features-search : $omitted autre(s) fiche(s) non affichée(s) (--limit pour élargir)" >&2
+  fi
+  if [[ "$rules" -eq 1 && "$count" -eq 0 ]]; then
+    echo "features-search : aucune fiche de référence ou de contrat. $hub_hint" >&2
+  fi
   [[ "$count" -gt 0 ]]
   exit $?
+fi
+
+if [[ "$rules" -eq 1 && "$count" -eq 0 ]]; then
+  echo "Aucune fiche de référence ou de contrat ne correspond à « $query »."
+  echo "$hub_hint"
+  exit 1
 fi
 
 if [[ "$count" -eq 0 ]]; then
@@ -309,11 +393,20 @@ if [[ "$count" -eq 0 ]]; then
   exit 1
 fi
 
-echo "Fiches correspondant à « $query » :"
+if [[ "$rules" -eq 1 ]]; then
+  echo "Références de règle métier correspondant à « $query » (applicables d'abord) :"
+else
+  echo "Fiches correspondant à « $query » :"
+fi
 printf '%s' "$results" | jq -r '
   .[] | "  • " + .scope + "/" + .id + " — " + (.title // "(sans titre)")
         + " [" + .status + "] (" + (.matched|tostring) + "/" + (.terms|tostring) + " termes)"
         + "\n    " + .path
+        + (if .applicable == null then ""
+           elif .applicable then "\n    applicable : oui"
+           else "\n    applicable : non ("
+             + ({draft: "brouillon", planned: "règle prévue, pas encore codée",
+                 deprecated: "retirée", archived: "archivée"}[.status] // .status) + ")" end)
         + ((.rules.applies // []) | map("\n    règle appliquée : " + .) | join(""))
         + ((.rules.proposes // []) | map("\n    changement de règle proposé : " + .) | join(""))
         + (if .status == "planned" then "\n    cycle de vie : prévue, pas encore codée" else "" end)
@@ -343,4 +436,10 @@ printf '%s' "$results" | jq -r '
                 else "" end)
            end)
 '
+if [[ "$rules" -eq 1 ]]; then
+  if [[ "$omitted" -gt 0 ]]; then
+    echo "  … $omitted autre(s) fiche(s) non affichée(s) (--limit pour élargir)"
+  fi
+  echo "$hub_hint"
+fi
 exit 0
