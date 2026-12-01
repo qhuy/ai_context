@@ -232,7 +232,7 @@ restent dans `workflow/knowledge-business-rule-links`.
   Sortie : verdict `fidèle` ou `divergente`, valeurs trouvées et
   manquantes, termes trouvés, passages contrôlés, texte exact de la plage
   (`before`, lignes brutes, à recopier au registre) et suite à donner
-  (`next` : `confirmer puis remplacer`, le contrôle ne voyant que les valeurs déclarées et le jugement de l'agent restant requis, `comparer au code` pour une divergente, ou `vérifier la référence`). Code 0 fidèle, 2 divergente,
+  (`next` : `confirmer puis remplacer`, le contrôle ne voyant que les valeurs déclarées et le jugement de l'agent restant requis, `comparer au code` pour une divergente, `vérifier la référence`, ou `migrer la référence` pour une règle héritée du hub, que rien ne débloque sauf sa migration en fiche `reference`). Code 0 fidèle, 2 divergente,
   3 référence non vérifiée contre le code (quel que soit le verdict, aucune
   reprise), 1 erreur (erreurs de la commande, argument mal formé, fin avant
   début, plage qui coupe un passage ou hors du corps, fiche inconnue ou
@@ -251,9 +251,10 @@ restent dans `workflow/knowledge-business-rule-links`.
   dans le dépôt de la référence sans `--changed` (motif `review_missing` si
   aucune des deux relectures n'est valide), et applicable : statut `active`
   ou `done` (motif `reference_not_applicable` pour un brouillon ou une règle
-  prévue) ; règle du hub (`hub`), vérifiée quand elle est `published` (motif
-  `reference_not_applicable` sinon) et que `freshness.status` vaut
-  `verified` avec `freshness.evidence` renseignée (motifs
+  prévue) ; règle héritée du hub (`hub`), toujours refusée depuis le
+  2026-12-01 (motif `hub_rule_to_migrate` : sa migration en fiche
+  `reference` n'a pas de procédure, la campagne s'arrête et demande à
+  l'utilisateur), ses autres défauts restant signalés (`reference_not_applicable`,
   `freshness_unverified`, `evidence_missing`). Le code 3 a été
   préféré à une simple valeur de `next` : un appelant qui teste le code 0 ou
   2 ne reprend jamais une copie d'une référence non vérifiée.
@@ -299,8 +300,8 @@ restent dans `workflow/knowledge-business-rule-links`.
   `tests/unit/test-knowledge-copy-campaign.sh` : code 3 et aucune consigne de
   remplacement, en JSON comme en texte, pour une référence locale non
   vérifiée, une référence non relue à la relecture croisée bloquée ou sans
-  bandeau, une référence voisine au rapport périmé et une règle du hub sans
-  `freshness.status: verified` ou sans `freshness.evidence` ; codes 0 et 2
+  bandeau, une référence voisine au rapport périmé et toute règle du hub,
+  même publiée et vérifiée (`hub_rule_to_migrate`) ; codes 0 et 2
   une fois la référence vérifiée ; une panne, une sortie illisible ou vide de
   `check-links --reviews` n'est jamais prise pour une vérification réussie ;
   codes 0 et 2 pour une référence publiée non relue avec une relecture
@@ -367,3 +368,8 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-11-30 : revue `2026-11-30-reserves-aide` (blocked, deux constats) : `copies --check` exige aussi une référence applicable (fiche `active` ou `done`, règle du hub `published`), sinon code 3 et motif `reference_not_applicable` ; commentaire de contrat du corpus (`tests/fixtures/knowledge-copies-corpus.sh`) aligné sur le code 3 et les trois issues de la campagne.
 - 2026-12-01 : revue `2026-11-30-reference-applicable` (go avec réserves, un constat mineur) : gabarit de pilotage (et miroir) complété du code 3 et de sa consigne d'arrêt.
 - 2026-12-01 : revue `2026-12-01-gabarit-code-3` (go avec réserves, un constat mineur) : bloc de suivi (`progress.step`, `resume_hint`, `updated`) mis à jour sur le chantier « le code fait foi ».
+- 2026-12-01 : critères du niveau 3 du plan de validation alignés sur « le code fait foi » (code 2 remplaçable si le code contredit la copie, code 3 bloquant, référence corrigée d'après le code) ; critère « référence vérifiée contre le code avant la campagne » ajouté ; une règle héritée du hub se migre en fiche `reference` avant la campagne (`workflow/knowledge-business-rule-links`).
+- 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-10`) : `knowledge copies --check` refuse toute règle héritée du hub (code 3, motif `hub_rule_to_migrate`) ; le hub ne reçoit plus de nouvelle règle métier et une règle qui s'y trouve se migre en fiche `reference` avant la campagne. Contrat, aide et `test-knowledge-copy-campaign.sh` alignés.
+- 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revues `2026-12-01-depot-du-code-11` et `-12`) : pour une règle héritée du hub, `copies --check` rend la suite « migrer la référence » ; contrat de `next` et tableau « Retrouver » du guide alignés.
+- 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-16`) : commentaire et tableau du corpus `tests/fixtures/knowledge-copies-corpus.sh` alignés sur le code 3 des règles du hub (verdict conservé, motif `hub_rule_to_migrate`).
+- 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-17`) : pour une règle héritée du hub, `copies --check` (suite en texte, détail du motif `hub_rule_to_migrate`, aide) dit que sa migration n'a pas de procédure et demande de s'arrêter et d'interroger l'utilisateur ; code 3, motif et `next` inchangés ; plan de validation aligné.

@@ -4,11 +4,12 @@ scope: workflow
 title: Relier une fiche feature aux règles métier qu'elle applique ou propose de changer
 status: active
 type: feature
-description: "Distingue la règle métier (fiche de référence du projet ; hub de connaissances pour une règle partagée entre projets sans dépôt commun) de l'intention livrable (fiche feature) par des liens additifs « applique » et « propose de changer », une recherche qui signale l'autorité et une recherche inverse des livrables impactés."
+description: "Distingue la règle métier (fiche de référence du dépôt dont le code porte la règle, destination de toute nouvelle règle métier ; le hub de connaissances n'en reçoit plus) de l'intention livrable (fiche feature) par des liens additifs « applique » et « propose de changer », une recherche qui signale l'autorité et une recherche inverse des livrables impactés."
 depends_on:
   - workflow/knowledge-publish-search-link
   - core/knowledge-source-contract
   - core/okf-strict-profile
+  - core/rule-reference-search
 touches:
   - .docs/features/workflow/knowledge-business-rule-links.md
   - .docs/features/workflow/knowledge-business-rule-links.worklog.md
@@ -27,7 +28,7 @@ touches_shared:
   - template/.ai/scripts/knowledge.sh.jinja
 product:
   initiative: product/knowledge-federation
-  contribution: "Rend le hub utilisable comme référence métier vérifiée pour les fiches feature, sans second registre."
+  contribution: "Relie les fiches feature à une référence métier vérifiée (fiche de référence ; règles héritées du hub encore lisibles), sans second registre."
   evidence: "test-knowledge-business-links PASS ; évaluation comparative sur corpus fictif (voir ## Validation)."
 keywords:
   - quelle règle métier s'applique
@@ -69,11 +70,13 @@ intention a sa propre référence, même si un seul livrable l'applique : le
 cadrage la repère, la référence est créée d'abord, et les livrables (pages,
 API) la lient. Changer la règle donne alors, par `knowledge impacts`, la liste
 des livrables liés à revoir (liste complète seulement si chaque livrable lie ses
-règles ; sinon « livrables liés connus »). Quand une règle est partagée entre projets sans
-dépôt commun, elle vit dans le hub de connaissances
-existant (`knowledge/<projet>/<id>.md`, contrat `core/knowledge-source-contract`)
-avec `type: business_rule`, et les fiches feature la citent par deux liens
-additifs et optionnels :
+règles ; sinon « livrables liés connus »). Depuis le 2026-12-01, toute
+nouvelle règle métier va dans une fiche `reference` : le hub de connaissances
+(`knowledge/<projet>/<id>.md`, contrat `core/knowledge-source-contract`,
+`type: business_rule`) ne reçoit plus de nouvelle règle, et une règle qui s'y
+trouve encore reste lisible et citable, mais sa migration n'a pas de
+procédure : le cadrage s'arrête et demande à l'utilisateur. Les fiches feature citent
+la référence par deux liens additifs et optionnels :
 
 - `external_refs.knowledge_applies` : la feature applique la règle en vigueur ;
 - `external_refs.knowledge_proposes` : la feature propose de changer la règle.
@@ -88,7 +91,9 @@ aucun champ obligatoire.
 ## Objectif
 
 Permettre de répondre à trois questions sans dupliquer la règle :
-« quelle règle s'applique ? » (recherche dans le hub, avec l'autorité affichée),
+« quelle règle s'applique ? » (recherche des fiches `reference` ou `contract`
+par `features-search --rules`, puis des règles héritées du hub par `knowledge search`,
+avec l'autorité affichée),
 « que livre cette évolution ? » (recherche des fiches feature, inchangée) et
 « quels livrables sont impactés si cette règle change ? » (recherche inverse
 calculée depuis les liens, jamais maintenue à la main).
@@ -114,8 +119,9 @@ calculée depuis les liens, jamais maintenue à la main).
   appliqués, copies locales citées à la place de la source, fiches citées
   inconnues, retirées, en brouillon ou qui ne sont pas de type
   `reference`/`contract`.
-- `knowledge publish --type business_rule` : non vérifiée par défaut ;
-  `verified` exige `--evidence`.
+- `knowledge publish --type business_rule` : refusé (décision du
+  2026-12-01, le hub ne reçoit plus de nouvelle règle métier) ; le message
+  renvoie vers une fiche `reference` du dépôt dont le code porte la règle.
 - Copie locale : `canonical_ref: knowledge://<projet>/<id>` ; la recherche
   renvoie à la source applicable et signale l'écart de résumé.
 - Guide de rédaction `.ai/workflows/business-knowledge.md` (quand créer une
@@ -183,10 +189,13 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   `knowledge://` ; `knowledge://p/id` et `p/id` gardent leur sens.
 - Le lien historique `external_refs.knowledge` reste lu, comme relation non
   qualifiée (`references`).
-- Une règle n'est « applicable » que si elle est `published` et n'est pas une
-  copie locale. Un brouillon, une règle obsolète ou retirée ne l'est jamais.
-- Une règle n'est « vérifiée » que si `freshness.status: verified` et
-  `freshness.evidence` non vide. La date d'import n'est jamais une preuve.
+- Une fiche `reference` ou `contract` est « applicable » au statut `active`
+  ou `done`, et « vérifiée » quand sa relecture est valide (guide,
+  « Référence vérifiée »). Un brouillon ou une règle prévue ne l'est jamais.
+- Une règle héritée du hub n'est « applicable » que si elle est `published`
+  et n'est pas une copie locale. Un brouillon, une règle obsolète ou retirée
+  ne l'est jamais. Elle n'est « vérifiée » que si `freshness.status: verified`
+  et `freshness.evidence` non vide. La date d'import n'est jamais une preuve.
 - Les liens inverses ne sont jamais écrits : `impacts` les calcule.
 - Le guide est la source unique de la logique des liens ; ailleurs, un renvoi
   d'une ligne : le déclencheur et la section du guide, jamais la logique
@@ -216,9 +225,9 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   existe souvent déjà comme fiche `reference` ou `contract`, parfois dans un
   autre dépôt (constat sur un projet consommateur réel). Obliger à la recopier
   dans le hub créerait une seconde source de vérité ; les mêmes liens peuvent
-  donc viser la fiche existante. Le hub reste pour les règles partagées entre
-  projets qui ne partagent pas de dépôt ; sinon la référence est une fiche
-  `reference` du projet.
+  donc viser la fiche existante. Depuis le 2026-12-01, le hub ne reçoit plus
+  de nouvelle règle métier : la référence est une fiche `reference` du dépôt
+  dont le code porte la règle.
 - Une référence par règle métier, même appliquée par un seul livrable
   (décision utilisateur du 2026-11-29) : le cadrage repère les règles derrière
   chaque intention et les fait exister avant les livrables, pour qu'un
@@ -234,6 +243,39 @@ dont elle étend `knowledge.sh` (déclaré en `touches_shared`).
   propriétaire (statut `planned`), puis HANDOFF confirmé avant la fiche du
   livrable. La suite du cycle est celle de « Règle nouvelle, validée avant
   son code » (`workflow/knowledge-rule-planned-then-verified`).
+- Règle codée dans un autre dépôt que celui qui l'applique : sa référence vit
+  dans le dépôt dont le code la porte (décision utilisateur du 2026-12-01,
+  après l'essai de cadrage sur un projet consommateur dont la règle est codée
+  dans les procédures SQL d'un dépôt TFVC). Le projet qui l'applique s'y relie
+  par un lien inter-dépôts et inscrit la référence « à créer dans le dépôt du code »
+  comme préalable, sans écrire dans l'autre dépôt. Quand plusieurs dépôts en
+  codent une partie, la référence va au dépôt dont le code produit le résultat
+  de la règle (refus renvoyé, date ou état enregistré) ; un contrôle qui ne
+  fait que le redoubler en amont, dans un autre dépôt, y est cité (cas de
+  l'essai : contrôle d'âge redoublé en C#, date de fin calculée en SQL).
+  Toute nouvelle règle métier va dans une fiche `reference`, même quand des
+  projets sans dépôt commun appliquent la règle (décision utilisateur du
+  2026-12-01, migration de l'ancien modèle vers les fiches de référence) : le
+  hub ne reçoit plus de nouvelle règle métier ; une règle qui s'y trouve
+  encore est un cas hérité, lisible et citable ; `knowledge copies --check`
+  la refuse (code 3, motif `hub_rule_to_migrate`) et sa migration vers une
+  fiche `reference` n'a pas de procédure : si elle devient nécessaire, le
+  cadrage s'arrête et demande à l'utilisateur. Les autres outils du hub
+  restent en place. Une fiche `contract` qui porte déjà une règle reste
+  citable et utilisable ; elle ne reçoit pas de nouvelle règle métier. Écartés : le hub pour toute règle partagée (référence loin du code
+  qui la vérifie) ; deux rangements séparés par un critère (chaque critère
+  essayé a créé un cas limite, revues `2026-12-01-depot-du-code-4` à `-9`).
+  Règle que plusieurs dépôts sans dépôt commun codent chacun de leur côté :
+  cas non couvert, jamais rencontré ; le cadrage s'arrête et demande à
+  l'utilisateur où ranger la référence (décision utilisateur du 2026-12-01).
+  Règle nouvelle, encore sans code : sa référence est créée dans le dépôt qui
+  la codera, désigné et confirmé au cadrage ; tant que ce dépôt n'est pas
+  décidé, le cadrage s'arrête (décision utilisateur du 2026-12-01). Écarté :
+  le dépôt où se fait le cadrage (référence à déplacer dès que le code
+  atterrit ailleurs).
+  Écarté : la ranger dans le
+  projet qui l'applique (la relecture contre le code citerait un autre dépôt,
+  et chaque projet appelant en créerait une).
 
 ## Comportement attendu
 
@@ -346,7 +388,8 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
 
 - `tests/unit/test-knowledge-business-links.sh` : compatibilité (ancienne fiche,
   lien historique, recherche du hub par phrase), autorité, impacts, liens
-  cassés, publication sans preuve .
+  cassés, refus de `knowledge publish --type business_rule` (simulation et
+  écriture, aucun fichier écrit ; autres types inchangés).
 - `tests/unit/test-business-knowledge-pointers.sh` : sections du guide citées
   présentes (runtime et miroir), renvoi vers le guide dans chaque procédure,
   skill, module de revue et gate concernés (et leurs miroirs), aucune recopie
@@ -407,6 +450,20 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - Sans `yq`, l'index des fiches lit lui-même les listes en bloc et en ligne
   sous `external_refs` (core, 2026-11-26) ; la lecture dédiée de `knowledge.sh`
   est retirée.
+- Une règle que plusieurs dépôts sans dépôt commun codent chacun de leur
+  côté n'a pas de rangement prévu : le cadrage s'arrête et l'utilisateur
+  tranche. Si le cas se présente, il faudra décider du rangement et de la
+  vérification de chaque code (les revues `2026-12-01-depot-du-code-6` à `-8`
+  en décrivent les exigences).
+- Un projet qui aurait des règles métier dans un hub ne peut plus lancer de
+  campagne depuis elles, et la migration d'une règle du hub vers une fiche
+  `reference` n'a pas de procédure : le cadrage s'arrête et l'utilisateur
+  tranche. Un essai du 2026-12-01 a montré que `check-links` signale un lien
+  `knowledge_applies` vers une entrée du hub passée à `deprecated` (code 1 en
+  `--strict`), mais pas un lien `knowledge_proposes` ; si le cas se présente,
+  la procédure et ce contrôle restent à écrire.
+  Aucune règle métier n'a été trouvée dans un hub au 2026-12-01 (trois dépôts
+  consommateurs regardés).
 
 ## Cross-refs
 
@@ -470,3 +527,22 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-11-30 : recalage sur origin/main, qui a livré `workflow/knowledge-rule-planned-then-verified` (statut `planned`, fichier de validation, contrôle à la clôture). Décision utilisateur : « Rédiger une règle nouvelle » garde la création et l'ordre des tâches (confirmation, référence d'abord, validation, HANDOFF, livrable) et renvoie au cycle de main ; le brouillon validé, l'exception de « Cycle d'une proposition » et celle du schéma (revue douze) sont retirés.
 - 2026-11-30 : revue du recalage (`review/2026-11-30-recalage-main.md`, blocked) : la phrase générale de « Cycle d'une proposition » rattachait encore une référence nouvelle à la publication ; réservée aux règles déjà écrites dans une fiche, la règle nouvelle renvoyée à « Règle nouvelle, validée avant son code » (lien `knowledge_applies` dès le développement) ; assertion ajoutée au test.
 - 2026-11-30 : décision utilisateur, « le code fait foi » vaut seulement pour la reprise de l'existant ; en développement, la référence publiée fait foi. Section « Qui fait foi » du guide ; condition 3, « Quand créer une fiche métier » et hors-périmètre bornés à la reprise.
+- 2026-12-01 : essai de cadrage sur un projet consommateur (intention : afficher les enfants rattachés d'un client) : la règle était codée dans un autre dépôt, cas non prévu par « Créer la référence d'un projet ». Décision utilisateur : la référence vit dans le dépôt dont le code porte la règle ; guide (et miroir) complété, étape 2 de « Règles métier derrière une intention » étendue au dépôt du code.
+- 2026-12-01 : revue `2026-12-01-depot-du-code` (blocked, trois constats) : ancienne règle de placement encore écrite dans « Quand créer une fiche métier » et le tableau de reprise, et exigée par `test-business-knowledge-pointers.sh` ; critère du dépôt canonique quand plusieurs dépôts codent la règle ; critère du plan de validation qui acceptait le code 1. Corrigés ; test étendu (ancienne formulation refusée, nouvelle exigée).
+- 2026-12-01 : revue `2026-12-01-depot-du-code-2` (blocked) : ancienne règle encore écrite dans le résumé, « Agents et routines », l'exemple d'arrondi et « Plusieurs dépôts » (corrigés, test élargi à toute variante de l'ancienne formulation) ; règle nouvelle sans code : décision utilisateur, dépôt qui la codera, sinon arrêt du cadrage (guide, miroir, test).
+- 2026-12-01 : revue `2026-12-01-depot-du-code-3` (blocked, deux constats) : description, décision « Liens vers une fiche » et exemple 1 du guide alignés sur le dépôt du code ; rapatriement réservé à une référence hébergée hors du dépôt du code ou à un code réellement transféré (guide, miroir, `workflow/knowledge-reference-extraction`) ; test élargi à la fiche et au rapatriement.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-4` (blocked, deux constats) : décision utilisateur, le dépôt du code prime sur le hub (hub réservé aux règles qu'aucun dépôt ne code seul ; résumé, décisions, guide, exemple 1 et miroir alignés) ; rapatriement réécrit en migration unique vers le dépôt du code, les autres projets ne mettant à jour que leur lien (guide et `workflow/knowledge-reference-extraction`) ; test étendu à cette fiche.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-5` (blocked, deux constats) : exemple 1 du guide rendu cohérent (règle codée séparément par deux projets, donc hub ; contre-exemple dans le dépôt du code) ; sonde du test à ancre de fin retirée, assertion sur l'exemple 1 ajoutée.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-6` (blocked, deux constats) : décision utilisateur, une règle du hub codée par plusieurs dépôts cite et fait vérifier chaque code, et une divergence la rend non applicable jusqu'à décision (guide « Contenu minimal d'une règle », exemple 1, miroir) ; ancienne formulation contrôlée dans le guide par le test.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-7` (blocked, deux constats) : ancienne formulation retirée des sections normatives des fiches et refusée par le test hors historique ; décision utilisateur, le contrôle outillé d'une preuve par dépôt (`knowledge copies --check` et publication) relève d'un lot séparé, limite consignée dans « Risques ».
+- 2026-12-01 : revue `2026-12-01-depot-du-code-8` (blocked, un constat : l'outil ne vérifie pas chaque dépôt d'une règle du hub) : décision utilisateur, le changement est élagué plutôt qu'outillé. Le hub est réservé aux règles qui viennent d'un texte et non d'un code ; une règle codée séparément par plusieurs dépôts sans dépôt commun n'est pas couverte, le cadrage s'arrête et demande à l'utilisateur ; l'exigence « chaque code cité et vérifié » et la limite correspondante sont retirées ; l'exemple 1 du guide devient une règle contractuelle.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-9` (blocked : règle du hub venue d'un texte, mais campagne fondée sur le code) : décision utilisateur, la fiche `reference` devient la seule maison des règles métier et le hub ne reçoit plus de nouvelle règle (migration de l'ancien modèle) ; une règle héritée du hub se migre avant toute campagne ; guide, modèle, exemple 1 (fiche `reference` du dépôt du CRM) et test alignés ; limite de l'outil consignée dans « Risques ».
+- 2026-12-01 : revue `2026-12-01-depot-du-code-10` (blocked, deux constats) : `knowledge copies --check` refuse désormais toute règle héritée du hub (code 3, motif `hub_rule_to_migrate`, script, modèle, aide et `test-knowledge-copy-campaign.sh`) ; formulation « seule maison » remplacée par « toute nouvelle règle métier va dans une fiche `reference` », une fiche `contract` qui porte déjà une règle restant citable (décision utilisateur : pas de migration des fiches `contract` dans ce changement).
+- 2026-12-01 : revue `2026-12-01-depot-du-code-11` (go avec réserves, un constat majeur) : pour une règle héritée du hub, `copies --check` rend la suite « migrer la référence » (JSON et texte) au lieu de « vérifier la référence », qui ne pouvait jamais la débloquer ; aide, guide et test alignés.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-12` (blocked, deux constats de texte) : description et contribution produit de `workflow/knowledge-reference-extraction` alignées sur le dépôt du code, garde du test élargie à ces variantes ; suite « migrer la référence » ajoutée au contrat de campagne et au tableau « Retrouver » du guide, avec assertions.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-13` (blocked, un constat) : objectif, invariants et tableau « Retrouver » du guide alignés sur la recherche en deux temps (fiches `reference` ou `contract` d'abord, règles héritées du hub ensuite) et sur des critères d'applicabilité distincts pour les fiches et pour le hub hérité.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-14` (blocked, constat N1 : la recherche des fiches de référence n'était pas fiable) : traité par `core/rule-reference-search` (commit 149463b1, option `features-search.sh --rules`), sur lequel ce lot est posé ; le guide (« Agents et routines automatiques » étape 1, « Règles métier derrière une intention » étape 2, tableau « Retrouver »), son modèle, l'objectif de la fiche et `test-business-knowledge-pointers.sh` citent désormais `features-search.sh --rules -- <termes>` ; exemple 1 du guide retrouvé par ses termes de règle, de périmètre et d'exception (dépôt jetable).
+- 2026-12-01 : revue `2026-12-01-depot-du-code-15` (blocked, deux constats ; constat N1 de la revue 14 levé) : « Cycle d'une proposition » du guide et de son modèle, une règle héritée du hub est migrée en fiche `reference` au lieu d'être republiée. Sur décision de l'utilisateur, `knowledge publish` refuse désormais `--type business_rule` en simulation comme en écriture, avec renvoi vers une fiche `reference` (script, modèle, aide, guide, `test-knowledge-business-links.sh`) ; les autres types gardent leur comportement.
+- 2026-12-01 : revue `2026-12-01-depot-du-code-16` (blocked ; refus de publication levé, un constat de procédure maintenu, un constat mineur) : « Rapatrier une référence hébergée ailleurs » (guide et modèle) remplace aussi le lien `knowledge://<projet>/<id>` d'une règle héritée du hub, une proposition gardant sa relation ; section Validation de la fiche et corpus de campagne alignés sur le refus de publication et le code 3. Règle d'arrêt atteinte (deux passes) : le scénario de test complet demandé pour une proposition vers une règle du hub, sans cas réel connu, est soumis à l'utilisateur.
+- 2026-12-01 : troisième passe de revue `2026-12-01-depot-du-code-17`, autorisée par l'utilisateur au-delà de la règle des deux passes, sans scénario de test pour une proposition vers une règle du hub (aucun lien vers le hub dans les projets consommateurs au 2026-12-01) : verdict `blocked`, ce seul scénario restant demandé ; restes de texte corrigés (historique de `workflow/knowledge-publish-search-link`, en-tête de `test-knowledge-business-links.sh`). Suite soumise à l'utilisateur.
+- 2026-12-01 : suite de la revue `2026-12-01-depot-du-code-17` (constat P2 : scénario de test complet de la migration d'une règle du hub). Essai sur dépôt jetable : `check-links --strict` échoue (code 1, `applies_deprecated`) sur un lien `knowledge_applies` vers une entrée du hub passée à `deprecated`, mais ne signale pas un lien `knowledge_proposes` ; l'interdiction demandée exigerait du code nouveau. Décision de pilotage déléguée par l'utilisateur : élaguer plutôt que coder, faute de cas réel. La migration d'une règle du hub sort de ce lot : guide et modèle (« Quand créer une fiche métier », « Rapatrier une référence hébergée ailleurs », « Cycle d'une proposition », campagne), messages et aide de `copies --check`, tests, fiche (décisions, « Risques ») et fiche de campagne disent qu'elle n'a pas de procédure et que le cadrage s'arrête et demande à l'utilisateur. Quatrième passe `2026-12-01-depot-du-code-18` lancée ensuite ; son verdict fait foi.

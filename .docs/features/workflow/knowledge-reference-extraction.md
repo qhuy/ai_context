@@ -1,16 +1,16 @@
 ---
 id: knowledge-reference-extraction
 scope: workflow
-title: Extraire ou rapatrier les règles métier d'un projet dans ses propres fiches de référence
+title: Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code
 keywords:
   - extraire une règle métier du code dans une référence
   - créer la fiche de référence d'une règle
   - rapatrier une référence hébergée dans un autre dépôt
-  - chaque projet porte ses propres références
+  - la référence vit dans le dépôt qui code la règle
   - famille de règles sans référence
 status: active
 type: feature
-description: "Décrit comment un projet extrait une règle métier du code dans sa propre fiche de référence, relue par le métier ou publiée non relue avec ses incohérences ouvertes, ou rapatrie une référence hébergée ailleurs, avant de lancer la campagne de reprise des copies."
+description: "Décrit comment une règle métier est extraite du code dans la fiche de référence du dépôt qui la code, relue par le métier ou publiée non relue avec ses incohérences ouvertes, ou rapatrie une référence hébergée ailleurs, avant de lancer la campagne de reprise des copies."
 depends_on:
   - core/aic-shell-knowledge-reference-review
   - workflow/knowledge-rule-copy-campaign
@@ -31,7 +31,7 @@ touches_shared:
   - template/.ai/scripts/features-search.sh.jinja
 product:
   initiative: product/knowledge-federation
-  contribution: "Donne à chaque projet ses propres références de règles, condition préalable à la campagne de reprise des copies."
+  contribution: "Donne à chaque règle métier une référence dans le dépôt dont le code la porte, condition préalable à la campagne de reprise des copies."
 external_refs: {}
 doc:
   level: standard
@@ -50,19 +50,21 @@ progress:
   updated: "2026-11-28"
 ---
 
-# Extraire ou rapatrier les règles métier d'un projet dans ses propres fiches de référence
+# Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code
 
 ## Résumé
 
 La campagne de reprise des copies (`workflow/knowledge-rule-copy-campaign`)
 suppose qu'une fiche de référence existe déjà pour la règle. Ce chantier décrit
-comment l'obtenir dans le projet lui-même : soit en extrayant la règle du code,
-soit en rapatriant une référence hébergée dans un autre dépôt.
+comment l'obtenir dans le dépôt dont le code porte la règle : soit en
+extrayant la règle de ce code, soit en y rapatriant une référence hébergée
+ailleurs (un dépôt de cadrage, par exemple).
 
 ## Objectif
 
-Décision utilisateur du 2026-11-28 : chaque projet porte ses propres fiches de
-référence de règles. Les références de bobv2 doivent vivre dans bobv2 ; les cinq
+Décision utilisateur du 2026-11-28, précisée le 2026-12-01 : la référence
+d'une règle vit dans le dépôt dont le code porte la règle, et un projet qui applique une règle codée ailleurs
+s'y relie sans la recopier. Les références de bobv2 doivent vivre dans bobv2 ; les cinq
 références bobv2 aujourd'hui hébergées dans bob-cadrage sont à rapatrier. Les
 familles de règles sans référence ne peuvent pas entrer dans la campagne tant
 qu'aucune procédure ne dit comment créer cette référence.
@@ -76,8 +78,9 @@ qu'aucune procédure ne dit comment créer cette référence.
     référence en brouillon sourcée par le code, avec `copy_terms` et
     `copy_values`, liée par `knowledge_proposes`, relue et signée par le
     métier, puis campagne existante ;
-  - procédure de rapatriement : recréer la référence dans le projet, relier les
-    fiches en local, passer l'ancienne en `deprecated` avec un renvoi ;
+  - procédure de rapatriement : recréer la référence dans le dépôt dont le
+    code porte la règle, une seule fois, relier ses fiches en local et mettre
+    à jour le lien des autres projets, passer l'ancienne en `deprecated` avec un renvoi ;
     `check-links` signale les liens restants ;
   - convention de nommage et de rangement des références (voir Décisions),
     écrite dans le guide ;
@@ -168,8 +171,11 @@ qu'aucune procédure ne dit comment créer cette référence.
 
 ## Décisions
 
-- 2026-11-28 : chaque projet porte ses propres références (cadrage validé par
-  l'utilisateur).
+- 2026-11-28, précisé le 2026-12-01 (cadrage validé par l'utilisateur) : la
+  référence vit dans le dépôt dont le code porte la règle
+  (`workflow/knowledge-business-rule-links`).
+  Rapatrier, c'est une migration unique vers ce dépôt ; les autres projets
+  mettent seulement à jour leur lien.
 - Lot 2 conditionnel : lancé seulement si le lot 1 montre un besoin mesuré.
 - 2026-11-28 — nommage et rangement des références (choix utilisateur) :
   - un seul dossier `reference/` par projet
@@ -255,9 +261,11 @@ le code par un relecteur indépendant ; puis soit il la fait signer par le
 métier, soit il la publie non relue avec son bandeau et ses incohérences
 ouvertes, le rapport de vérification valant relecture croisée. Il lance
 ensuite la campagne, qui peut tourner sans intervention humaine. Pour une
-référence hébergée ailleurs, il la recrée dans son projet, relie ses fiches en
-local, recense les autres projets qui visent l'ancienne, puis laisse un renvoi
-dans l'ancienne quand plus aucun ne la vise.
+référence hébergée hors du dépôt dont le code porte la règle, il la recrée une
+seule fois dans ce dépôt, y relie les fiches en local, fait mettre à jour le
+lien des autres projets qui visaient l'ancienne, puis laisse un renvoi dans
+l'ancienne quand plus aucun ne la vise. Si le code reste dans un autre dépôt
+que le sien, il ne recopie rien : il garde le lien inter-dépôts.
 
 ## Contrats
 
@@ -275,7 +283,9 @@ ouvertes ») :
   croisée valide) ; alors seulement `active` et campagne ;
 - valeurs de fidélité : choisies sur toutes les candidates, garde-fou et non
   preuve ;
-- rapatriement : recréation en brouillon (signature reprise seulement avec
+- rapatriement : seulement pour une référence hébergée hors du dépôt dont le
+  code porte la règle, ou après transfert réel de ce code ; sinon le lien
+  inter-dépôts est conservé, sans copie (décision du 2026-12-01) ; recréation en brouillon (signature reprise seulement avec
   un rapport de vérification de ce code), liens locaux, recensement des projets
   consommateurs, retrait `deprecated` de l'ancienne seulement ensuite ;
 - gabarit de pilotage : section « Création de la référence » qui trace ces
@@ -371,3 +381,6 @@ Contrats publics ajoutés par le lot 3 :
   contrôle la forme et le rattachement de la preuve, pas la justesse de la relecture.
 - 2026-11-29 : extraction et incohérences ouvertes alignées sur la décision utilisateur « le code fait foi » (portée par `workflow/knowledge-rule-copy-campaign`) : une fiche qui contredit le code ne change pas la règle extraite ; seul ce que le code ne permet pas de trancher va en incohérence ouverte ; nouvelle nature `copie remplacée` (copie contredite par le code, remplacée par le lien), dont la question est posée à la consultation sans bloquer la reprise. Lecteur de relecture inchangé (il compte les lignes sans lire la nature).
 - 2026-11-30 (traversée par `workflow/knowledge-rule-copy-campaign`, revue `2026-11-30-registre`) : périmètre, hors-périmètre et décision du 2026-11-28 alignés sur les trois issues de la reprise (copie fidèle et copie que le code contredit remplacées, la seconde tracée dans « Copies remplacées » hors incohérences ; cas que le code ne tranche pas laissé ouvert).
+- 2026-12-01 : précondition du rapatriement ajoutée (guide et contrat) : une référence se rapatrie seulement si elle est hébergée hors du dépôt dont le code porte la règle, ou après transfert réel du code ; sinon le projet garde le lien inter-dépôts. Suite de la décision « la référence vit dans le dépôt du code » (`workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-3`).
+- 2026-12-01 : objectif et décision du 2026-11-28 reformulés sans l'ancienne formule de placement, réservée à l'historique (revue `2026-12-01-depot-du-code-7` de `workflow/knowledge-business-rule-links`).
+- 2026-12-01 : description et contribution produit alignées sur le dépôt dont le code porte la règle (revue `2026-12-01-depot-du-code-12` de `workflow/knowledge-business-rule-links`).

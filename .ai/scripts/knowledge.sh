@@ -1366,14 +1366,22 @@ Usage: knowledge publish --hub <path> --id <id> --type <type> --title <title>
        [--freshness-status verified|stale|unknown] [--evidence <text>]
        [--status draft|published|deprecated|retracted] [--apply]
 
-A business_rule is never marked verified by default: without --evidence its
-freshness status is unknown, and --freshness-status verified requires --evidence.
+--type business_rule is refused: the hub no longer receives new business
+rules; write a reference fiche in the repository whose code carries the rule
+(.ai/workflows/business-knowledge.md, "Créer la référence d'un projet").
 HELP
         exit 0
         ;;
       *) die "argument publish inconnu: $1" ;;
     esac
   done
+
+  # Hub fermé aux nouvelles règles métier (décision du 2026-12-01) : une règle
+  # métier va dans une fiche `reference` du dépôt dont le code porte la règle.
+  # Une destination existante étant déjà refusée, le type n'a plus d'usage ici.
+  if [[ "$publish_type" == "business_rule" ]]; then
+    die "publish refuse --type business_rule : le hub ne reçoit plus de nouvelle règle métier ; créer une fiche reference dans le dépôt dont le code porte la règle (.ai/workflows/business-knowledge.md, « Créer la référence d'un projet »)"
+  fi
 
   for pair in \
     "id:$publish_id" \
@@ -1394,18 +1402,7 @@ HELP
     || die "id='$publish_id' invalide (kebab-case attendu)"
   [[ "$publish_source_project" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] \
     || die "source_project='$publish_source_project' invalide (kebab-case attendu)"
-  # Règle métier : la date d'import n'est jamais une preuve de vérification.
-  # Les autres types gardent leur défaut historique (verified).
-  if [[ -z "$publish_freshness_status" ]]; then
-    if [[ "$publish_type" == "business_rule" && -z "$publish_evidence" ]]; then
-      publish_freshness_status="unknown"
-    else
-      publish_freshness_status="verified"
-    fi
-  fi
-  if [[ "$publish_type" == "business_rule" && "$publish_freshness_status" == "verified" && -z "$publish_evidence" ]]; then
-    die "business_rule verified requiert --evidence (preuve de la derniere verification)"
-  fi
+  [[ -n "$publish_freshness_status" ]] || publish_freshness_status="verified"
 
   hub="$(resolve_hub_root "$hub")"
   hub_prefix="${hub%/}/"
@@ -1794,7 +1791,8 @@ COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "
 # avant de remplacer une copie que le code contredit, et la suite (next).
 # Avant toute consigne de remplacement, la référence doit être vérifiée contre
 # le code (champ reference_verification) ; sinon code 3 et suite
-# « vérifier la référence », quel que soit le verdict.
+# « vérifier la référence », quel que soit le verdict. Une règle héritée du
+# hub ne se vérifie pas : code 3 et suite « migrer la référence ».
 copies_check() {
   local fiche_json rc
   fiche_json="$(jq -c --arg p "$cfile" '[.[] | select(.path == $p)] | first // null' "$tmpd/fiches.json")"
@@ -1829,7 +1827,8 @@ copies_check() {
        passages: $p,
        before: ($before | sub("\n$"; "")),
        reference_verification: $ver}
-    | .next = (if ($ver.verified | not) then "vérifier la référence"
+    | .next = (if $ver.type == "hub" then "migrer la référence"
+               elif ($ver.verified | not) then "vérifier la référence"
                elif .verdict == "fidèle" then "confirmer puis remplacer" else "comparer au code" end)' > "$tmpd/check.json" || { rm -rf "$tmpd"; die "--check : assemblage du résultat impossible"; }
   if ! jq -e '.start_ok' "$tmpd/check.json" >/dev/null; then
     rm -rf "$tmpd"; die "--check : l.$cstart n'est pas un début de passage du corps de $cfile"
@@ -1847,7 +1846,8 @@ copies_check() {
       "valeurs trouvées : \(.values_found | list("aucune")) ; valeurs manquantes : \(.values_missing | list("aucune"))",
       "termes trouvés : \(.terms_found | list("aucun"))",
       "Référence vérifiée contre le code : \(if .reference_verification.verified then "oui" else "non (" + ([.reference_verification.problems[] | .problem + (if .detail then " : " + .detail else "" end)] | join(" ; ")) + ")" end)",
-      "Suite : \(if (.reference_verification.verified | not) then "aucune reprise (code 3) : vérifier d'"'"'abord la référence contre le code (fiche : relecture métier signée ou relecture croisée valide, rapport scellé par l'"'"'empreinte, comme check-links --reviews ; hub : freshness.status verified avec freshness.evidence), puis relancer --check"
+      "Suite : \(if .reference_verification.type == "hub" then "aucune reprise (code 3) : règle héritée du hub, jamais une référence de campagne ; sa migration en fiche reference n'"'"'a pas de procédure : s'"'"'arrêter et demander à l'"'"'utilisateur"
+        elif (.reference_verification.verified | not) then "aucune reprise (code 3) : vérifier d'"'"'abord la référence contre le code (relecture métier signée ou relecture croisée valide, rapport scellé par l'"'"'empreinte, comme check-links --reviews), puis relancer --check"
         elif .verdict == "fidèle" then "après confirmation de l'"'"'agent (la copie ne dit rien de plus que la référence : ni condition, ni exception), remplacer la plage par le renvoi et poser le lien"
         else "comparer la copie au code ; contredite par le code : consigner le texte avant (--json, champ before) et les lignes de code, puis remplacer par le renvoi qui cite l'"'"'écart ; code qui ne permet pas de trancher : fiche intacte, écart consigné" end)",
       "Passages contrôlés :",
@@ -1893,13 +1893,16 @@ copies_feature_verification() {
     | {verified: ($ok and ($all | length) == 0), problems: $all}'
 }
 
-# copies_hub_verification <entrée du hub> : règle du hub vérifiée quand
-# elle est applicable (status published) et que freshness.status vaut
-# verified avec freshness.evidence renseignée.
+# copies_hub_verification <entrée du hub> : une règle héritée du hub n'est
+# jamais une référence de campagne (décision du 2026-12-01 : la fiche
+# reference est la seule destination des nouvelles règles métier). Elle rend
+# toujours hub_rule_to_migrate, donc le code 3 ; ses autres défauts (statut,
+# fraîcheur, preuve) restent signalés pour préparer la migration.
 copies_hub_verification() {
   jq -c '
     (.freshness.status // "unknown") as $s | (.freshness.evidence // "") as $e
-    | [ (if (.status // "") != "published" then {problem: "reference_not_applicable", detail: ("statut " + (.status // "absent") + " : seule une règle published s'"'"'applique")} else empty end),
+    | [ {problem: "hub_rule_to_migrate", detail: "règle héritée du hub, jamais une référence de campagne : sa migration en fiche reference n'"'"'a pas de procédure, s'"'"'arrêter et demander à l'"'"'utilisateur"},
+        (if (.status // "") != "published" then {problem: "reference_not_applicable", detail: ("statut " + (.status // "absent") + " : seule une règle published s'"'"'applique")} else empty end),
         (if $s != "verified" then {problem: "freshness_unverified", detail: ("freshness.status vaut " + $s + " : verified attendu")} else empty end),
         (if $e == "" then {problem: "evidence_missing", detail: "freshness.evidence absente : preuve de la dernière vérification attendue"} else empty end) ] as $pb
     | {verified: (($pb | length) == 0), problems: $pb}' <<<"$1"
@@ -1922,11 +1925,12 @@ run_copies() {
         echo "  --check : contrôle de fidélité d'une plage de passages entiers d'une fiche du dépôt courant,"
         echo "  avant de la remplacer par un renvoi : code 0 fidèle (toutes les valeurs copy_values trouvées),"
         echo "  2 divergente (à comparer au code : le code fait foi), 3 référence non vérifiée contre le code"
-        echo "  (aucune reprise, quel que soit le verdict ; suite « vérifier la référence »), 1 erreur."
+        echo "  (aucune reprise, quel que soit le verdict ; suite « vérifier la référence », ou « migrer la"
+        echo "  référence » pour une règle héritée du hub), 1 erreur."
         echo "  Vérifiée : fiche locale ou voisine relue (signature métier) ou publiée non relue avec une"
         echo "  relecture croisée valide, rapport scellé par l'empreinte, sans problème de relecture (règles"
-        echo "  de check-links --reviews), statut active ou done ; hub, règle published, freshness.status"
-        echo "  verified avec evidence."
+        echo "  de check-links --reviews), statut active ou done. Une règle héritée du hub rend toujours le"
+        echo "  code 3 (hub_rule_to_migrate) : sa migration n'a pas de procédure, s'arrêter et demander."
         echo "  --json rend l'état (reference_verification) et le texte exact de la plage (before), à"
         echo "  consigner avant de remplacer une copie que le code contredit."
         exit 0

@@ -93,6 +93,9 @@
 # valide, rapport périmé, statut autre que active ou done ; règle du hub non
 # published, sans freshness.status verified ou sans freshness.evidence. Au
 # départ, seule la règle du hub (published, verified, evidence) est vérifiée.
+# Depuis le 2026-12-01, toute règle du hub rend le code 3 (motif
+# hub_rule_to_migrate, suite « migrer la référence ») : les deux lignes
+# knowledge:// ci-dessous gardent leur verdict, avec le code 3.
 #   | référence                  | fiche, plage                              | attendu                         |
 #   | crm/conditions-beneficiaire| crm/vente-guichet, passage « Règle : »    | 0 fidèle                        |
 #   | crm/conditions-beneficiaire| front/espace-client (done), son passage   | 0 fidèle                        |
@@ -102,8 +105,8 @@
 #   | crm/conditions-beneficiaire| crm/seuils-proches, son passage           | 2 divergente, manquent 48 h et 2 changements |
 #   | crm/conditions-beneficiaire| crm/export-entrepot, son passage          | 2 (les deux valeurs manquent ; l'agent le classe faux positif) |
 #   | voisin/crm/regle-voisine   | crm/remboursement-guichet, son passage    | 0 fidèle                        |
-#   | knowledge://crm/relance-eligibilite | crm/relance-panier             | 0 fidèle                        |
-#   | knowledge://crm/relance-eligibilite | billetterie/relance-billets    | 2 divergente                    |
+#   | knowledge://crm/relance-eligibilite | crm/relance-panier             | fidèle, code 3 (hub à migrer)   |
+#   | knowledge://crm/relance-eligibilite | billetterie/relance-billets    | divergente, code 3 (hub à migrer) |
 #   Erreurs (code 1) : début au milieu d'un passage, fin au milieu d'un
 #   passage, plage dans le frontmatter, fin avant début, argument mal formé,
 #   fiche inconnue, fiche exclue (front/changer-beneficiaire : linked ;

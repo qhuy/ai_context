@@ -146,8 +146,90 @@ for g in "$guide" "template/$guide.jinja"; do
     || fail "$g : exception « la fiche du livrable suffit » encore écrite"
   [[ "$g_flat" != *"(fiche \`reference\` ou règle du hub)"* ]] \
     || fail "$g : tableau de reprise sans critère de placement du hub"
-  [[ "$g_flat" == *"| Référence absente | Proposer une référence dans le fichier de pilotage : fiche \`reference\` du projet par défaut ; règle du hub seulement si elle est partagée entre projets qui ne partagent pas de dépôt |"* ]] \
-    || fail "$g : ligne « Référence absente » du tableau de reprise sans placement local par défaut"
+  [[ "$g_flat" == *"| Référence absente | Proposer une référence dans le fichier de pilotage : fiche \`reference\` du dépôt dont le code porte la règle |"* ]] \
+    || fail "$g : ligne « Référence absente » du tableau de reprise sans placement dans le dépôt du code"
+  # Référence rangée dans le dépôt dont le code porte la règle (décision du 2026-12-01).
+# Toute variante de l'ancien placement est refusée, dans le guide, le miroir et la fiche.
+for doc in "$guide" "template/$guide.jinja" ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
+  d_flat="$(tr '\n' ' ' < "$doc" | tr -s ' ')"
+  if printf '%s' "$d_flat" | grep -Eq 'fiche (`reference` |de référence )(du|de ce) projet|Chacun la rapatrie à son tour'; then
+    fail "$doc : ancienne règle de placement (référence du projet) encore écrite"
+  fi
+done
+# Ancienne formulation refusée dans les sections normatives des fiches ; seul
+# l'historique (dernière section) peut la citer.
+for doc in ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
+  n_flat="$(awk '/^## Historique/{exit} {print}' "$doc" | tr '\n' ' ' | tr -s ' ')"
+  if printf '%s' "$n_flat" | grep -Eiq 'chaque projet (porte )?ses propres (fiches de )?références?|dans sa propre fiche de référence'; then
+    fail "$doc : ancienne formulation (références propres à chaque projet) hors historique"
+  fi
+done
+# Retrouver la règle applicable : fiches d'abord, hub hérité ensuite (guide,
+# objectif et invariants de la fiche).
+for doc in "$guide" "template/$guide.jinja"; do
+  grep -Fq '| Quelle règle s'"'"'applique ? | `features-search.sh --rules -- <termes>` d'"'"'abord (fiches `reference` ou `contract` seulement, applicables d'"'"'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>`' "$doc" \
+    || fail "$doc : tableau « Retrouver » sans recherche des fiches avant le hub hérité"
+done
+for doc in "$guide" "template/$guide.jinja"; do
+  grep -Fq '1. Chercher la référence : `bash .ai/scripts/features-search.sh --rules --' "$doc" \
+    || fail "$doc : « Agents et routines automatiques » sans recherche --rules des références"
+  grep -Fq '2. Chercher sa référence : `features-search.sh --rules -- <termes>`' "$doc" \
+    || fail "$doc : « Règles métier derrière une intention » sans recherche --rules des références"
+done
+fb_flat="$(awk '/^## Historique/{exit} {print}' .docs/features/workflow/knowledge-business-rule-links.md | tr '\n' ' ' | tr -s ' ')"
+[[ "$fb_flat" == *"recherche des fiches \`reference\` ou \`contract\` par \`features-search --rules\`, puis des règles héritées du hub par \`knowledge search\`"* ]] \
+  || fail "fiche knowledge-business-rule-links : objectif sans recherche des fiches avant le hub hérité"
+[[ "$fb_flat" == *"Une fiche \`reference\` ou \`contract\` est « applicable » au statut \`active\` ou \`done\`"* && "$fb_flat" == *"Une règle héritée du hub n'est « applicable » que si elle est \`published\`"* ]] \
+  || fail "fiche knowledge-business-rule-links : critères d'applicabilité des fiches et du hub hérité non distingués"
+[[ "$fb_flat" != *"(recherche dans le hub, avec l'autorité affichée)"* ]] \
+  || fail "fiche knowledge-business-rule-links : l'objectif renvoie encore au seul hub"
+# Suite « migrer la référence » d'une règle héritée du hub : contrat de campagne
+# et tableau récapitulatif du guide.
+grep -Fq '`migrer la référence` pour une règle héritée du hub' .docs/features/workflow/knowledge-rule-copy-campaign.md \
+  || fail "fiche knowledge-rule-copy-campaign : suite « migrer la référence » absente du contrat de --check"
+for doc in "$guide" "template/$guide.jinja"; do
+  grep -Fq 'code 3, aucun renvoi : référence à vérifier d'"'"'abord, ou règle héritée du hub à migrer en fiche `reference`' "$doc" \
+    || fail "$doc : tableau « Retrouver » sans la migration d'une règle héritée du hub"
+done
+  [[ "$g_flat" != *"dans le dépôt du projet qui l'applique"* && "$g_flat" != *"fiche \`reference\` du projet"* ]] \
+    || fail "$g : ancienne règle de placement (dépôt du projet qui applique la règle) encore écrite"
+  [[ "$g_flat" == *"rangée dans le dépôt dont le code porte la règle"* && "$g_flat" == *"la référence vit dans ce dépôt-là"* ]] \
+    || fail "$g : placement de la référence dans le dépôt du code non écrit"
+  [[ "$g_flat" == *"le code produit le résultat de la règle (le refus renvoyé, la date ou l'état enregistré)"* ]] \
+    || fail "$g : critère du dépôt canonique quand plusieurs dépôts codent la règle non écrit"
+  [[ "$g_flat" == *"La référence est créée dans ce dépôt (décision du 2026-12-01)"* && "$g_flat" == *"Tant que ce dépôt n'est pas décidé, le cadrage s'arrête là"* ]] \
+    || fail "$g : dépôt d'une règle nouvelle sans code (dépôt qui la codera, sinon arrêt) non écrit"
+  [[ "$g_flat" == *"Seulement pour une référence hébergée hors du dépôt dont le code porte la règle"* && "$g_flat" == *"garde le lien inter-dépôts vers la référence de ce dépôt, sans la copier"* ]] \
+    || fail "$g : rapatriement sans précondition (code dans un autre dépôt)"
+  # Le dépôt du code prime sur le hub ; le rapatriement est une migration unique.
+  [[ "$g_flat" != *"partagée entre projets qui ne partagent pas de dépôt"* && "$g_flat" != *"partagée entre projets sans dépôt commun"* && "$g_flat" != *"Chacun la rapatrie à son tour"* ]] \
+    || fail "$g : hub choisi pour toute règle partagée, ou rapatriement par chaque projet, encore écrit"
+  [[ "$g_flat" == *"sans recopier la référence"* ]] \
+    || fail "$g : migration unique non écrite"
+  # Ancienne formulation normative, refusée dans le guide (l'historique des fiches peut la citer).
+  ! printf '%s' "$g_flat" | grep -Eiq 'chaque projet porte ses propres (fiches de )?références?' \
+    || fail "$g : ancienne formulation « chaque projet porte ses propres références » encore normative"
+  # Toute nouvelle règle métier va dans une fiche de référence. Le hub ne
+  # reçoit plus de nouvelle règle ; une règle héritée n'a pas de procédure de
+  # migration : le cadrage s'arrête et demande à l'utilisateur.
+  [[ "$g_flat" == *"Toute nouvelle règle métier va dans une fiche \`reference\` (décision du 2026-12-01) : le hub de connaissances n'en reçoit plus"* ]] \
+    || fail "$g : fiche de référence comme destination de toute nouvelle règle métier non écrite"
+  [[ "$g_flat" == *"La campagne ne part jamais d'une règle héritée du hub : \`copies --check\` la refuse toujours (code 3, motif \`hub_rule_to_migrate\`)"* && "$g_flat" == *"sa migration vers une fiche \`reference\` n'a pas de procédure : si elle devient nécessaire (campagne de reprise, changement de la règle), le cadrage s'arrête et demande à l'utilisateur"* && "$g_flat" != *"ou une règle héritée du hub, par exemple"* ]] \
+    || fail "$g : arrêt sur une règle héritée du hub (migration sans procédure) non écrit"
+  ! printf '%s' "$g_flat" | grep -Eq "hub seulement (pour|quand)|règle du hub non publiée|Le hub sert seulement" \
+    || fail "$g : le hub est encore proposé comme rangement d'une règle métier"
+  [[ "$g_flat" == *"codent chacun de leur côté n'est pas couverte : le cadrage s'arrête et demande à l'utilisateur où ranger la référence"* ]] \
+    || fail "$g : arrêt du cadrage pour une règle codée séparément par plusieurs dépôts non écrit"
+  [[ "$g_flat" != *"aucun dépôt ne code seul"* && "$g_flat" != *"cite le code de chacun"* ]] \
+    || fail "$g : régime du hub pour une règle codée par plusieurs dépôts encore écrit"
+  # Exemple 1 : une fiche de référence du dépôt du code, liée par feature://.
+  ex1="$(awk '/^## Exemple 1/{f=1} /^## Exemple 2/{f=0} f' "$g" | tr '\n' ' ' | tr -s ' ')"
+  [[ "$ex1" == *"Sa référence est donc une fiche \`reference\` du dépôt du CRM"* && "$ex1" == *"feature://reference/relance-eligibilite-produits"* && "$ex1" == *"feature://<dépôt du CRM>/reference/relance-eligibilite-produits"* ]] \
+    || fail "$g : exemple 1 sans fiche de référence du dépôt du code ni liens feature://"
+  [[ "$ex1" != *"Elle est codée dans le dépôt du CRM et appliquée par le front"* ]] \
+    || fail "$g : exemple 1 annonce le dépôt du CRM puis montre une règle du hub"
+  [[ "$ex1" != *"knowledge://"* && "$ex1" != *"type: business_rule"* ]] \
+    || fail "$g : exemple 1 montre encore une règle du hub"
   [[ "$g_flat" != *"ou règle du hub non publiée)"* ]] \
     || fail "$g : alternative vers le hub sans critère de placement"
   [[ "$g_flat" != *"Le hub sert quand aucune fiche ne porte la règle"* ]] \
@@ -270,7 +352,7 @@ for f in "$guide" "template/$guide.jinja"; do
   grep -qF 'code 0 seulement' "$f" && fail "$f : le tableau « Retrouver » garde l'ancien contrat (code 0 seulement)"
   row="$(grep -F '| Cette copie peut-elle devenir un renvoi ? |' "$f")"
   [[ "$row" == *"code 0, renvoi après confirmation"* && "$row" == *"code 2, renvoi seulement si le code contredit la copie"* \
-     && "$row" == *"code 3, référence à vérifier d'abord"* ]] \
+     && "$row" == *"code 3, aucun renvoi : référence à vérifier d'abord"* ]] \
     || fail "$f : le tableau « Retrouver » ne décrit pas les deux parcours autorisés et le code 3"
 done
 
