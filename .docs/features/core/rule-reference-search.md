@@ -1,0 +1,240 @@
+---
+id: rule-reference-search
+scope: core
+title: Retrouver la référence en vigueur d'une règle métier
+keywords:
+  - quelle règle s'applique
+  - retrouver une règle métier
+  - référence applicable
+  - référence en vigueur
+  - recherche des fiches de référence
+  - brouillon de règle concurrent
+  - terme d'exception d'une règle
+status: active
+type: feature
+description: "Option --rules de features-search.sh : ne cherche que les fiches reference et contract, lit leurs sections Règle, Périmètre et Exceptions, fait passer les références applicables (active, done) devant et étiquette les autres non applicables."
+depends_on:
+  - core/feature-intent-retrieval
+  - core/aic-shell-knowledge-reference-review
+  - core/feature-reference-lifecycle-accuracy
+touches:
+  - .docs/features/core/rule-reference-search.md
+  - .docs/features/core/rule-reference-search.worklog.md
+  - .docs/features/core/rule-reference-search/**
+  - .ai/scripts/features-search.sh
+  - template/.ai/scripts/features-search.sh.jinja
+  - tests/unit/test-features-search-rule-references.sh
+touches_shared:
+  - .ai/scripts/_knowledge-review.sh
+  - template/.ai/scripts/_knowledge-review.sh.jinja
+product: {}
+external_refs: {}
+doc:
+  level: standard
+  requires:
+    auth: false
+    data: false
+    ux: false
+    api_contract: false
+    rollout: false
+    observability: false
+progress:
+  phase: implement
+  step: "fiche créée, option --rules en cours"
+  blockers: []
+  resume_hint: "Lot 1 du chantier de migration vers les fiches de référence. Le guide business-knowledge.md n'est pas modifié ici : le lot 2, rebasé, y écrira la commande."
+  updated: "2026-12-01"
+---
+
+# Retrouver la référence en vigueur d'une règle métier
+
+## Résumé
+
+`features-search.sh --rules -- <termes>` répond à « quelle règle
+s'applique ? » à partir du vocabulaire de la règle. La recherche ne garde que
+les fiches `reference` et `contract`, lit le texte de leurs sections
+`## Règle`, `## Périmètre` et `## Exceptions`, et fait passer les références
+applicables devant les brouillons et les règles prévues, qui restent affichés
+avec l'étiquette « non applicable ».
+
+## Objectif
+
+Les nouvelles règles métier vivent dans une fiche `reference` du dépôt qui
+code la règle (décision du 2026-12-01, `workflow/knowledge-business-rule-links`).
+Un agent doit donc pouvoir retrouver à coup sûr la référence en vigueur avant
+d'écrire ou de recopier une règle. La recherche par défaut ne le garantit pas
+(revue adverse du lot 2, constat N1) :
+
+- elle cherche tous les statuts, sans distinguer une référence applicable d'un
+  brouillon (`.ai/scripts/features-search.sh:12-14`) ;
+- elle classe toutes les fiches sans priorité de type et coupe le résultat aux
+  cinq premières (`features-search.sh:36`, `:258-259`) : cinq fiches de
+  livraison peuvent masquer la référence ;
+- elle ne lit que l'identifiant, le titre, le scope et les mots-clés
+  (`features-search.sh:215-222`), facultatifs
+  (`.ai/schema/feature.schema.json:47-50`) : un terme d'exception écrit
+  seulement dans le corps est introuvable.
+
+## Périmètre
+
+### Inclus
+
+- L'option `--rules` de `features-search.sh` (runtime et miroir du modèle).
+- La lecture, au moment de la recherche, des sections `## Règle`,
+  `## Périmètre` et `## Exceptions` des seules fiches `reference` et
+  `contract`.
+- L'ordre (applicables d'abord), l'étiquette d'applicabilité, le nombre de
+  résultats coupés et la ligne de repli vers le hub.
+- Un test du cas de la revue.
+
+### Hors périmètre
+
+- Le texte du guide `.ai/workflows/business-knowledge.md` et des fiches
+  `workflow/knowledge-*` : le lot 2, rebasé sur ce lot, y écrira la commande
+  exacte et déclarera les termes de l'exemple.
+- Rendre les mots-clés obligatoires sur les fiches `reference` (option écartée
+  au cadrage, voir Décisions).
+- La recherche du hub (`aic.sh knowledge search`), inchangée.
+- Le comportement de `features-search.sh` sans l'option, inchangé.
+
+### Granularité / nommage
+
+L'id nomme le livrable : la recherche des fiches de référence d'une règle.
+
+## Invariants
+
+- Sans `--rules`, la sortie de `features-search.sh` est identique à
+  l'existant (texte, JSON, classement, code de sortie).
+- Avec `--rules`, une fiche `reference` ou `contract` au statut `active` ou
+  `done` qui correspond passe toujours devant toute fiche non applicable.
+- Une fiche non applicable (`draft`, `planned`, `deprecated`, `archived`)
+  n'est jamais présentée comme applicable.
+- Un terme présent dans `## Règle`, `## Périmètre` ou `## Exceptions` suffit à
+  retrouver la fiche, même absent du titre et des mots-clés.
+- Une coupure du résultat n'est jamais silencieuse.
+
+## Décisions
+
+- **2026-12-01 — vocabulaire par lecture des sections (option A, validée par
+  l'utilisateur).** Lire les sections de la règle garantit la récupération par
+  construction, sans travail pour l'auteur. Les mots-clés obligatoires
+  (option B) ne garantissaient pas la couverture d'une exception et
+  imposaient la mise à jour de toutes les références existantes, ici et chez
+  les projets consommateurs. Les mots-clés restent un complément.
+- **Option plutôt que nouvel outil.** `--rules` réutilise l'index, le
+  classement, l'état de relecture et l'exactitude déjà rendus par
+  `features-search.sh` ; une sous-commande `aic.sh knowledge` les aurait
+  dupliqués.
+- **Lecture au moment de la recherche, pas dans l'index.** Seules les fiches
+  `reference` et `contract` sont lues, en un seul passage `awk` ; le format de
+  `.ai/.feature-index.json` et son constructeur ne changent pas.
+- **Les non applicables restent affichés.** Un brouillon concurrent est
+  montré, étiqueté, pour qu'un agent ne crée pas une seconde référence.
+- **Réutilisation** (`.ai/rules/utility-reuse.md`) : extension du script
+  existant ; aucun utilitaire créé. Le lecteur de relecture
+  (`_knowledge-review.sh`) est réutilisé tel quel pour l'état de relecture.
+  Capacité « reconnaître les blocs de code délimités d'une fiche Markdown,
+  en awk » : recherches `features-search.sh -- bloc de code markdown clôture`
+  (un seul candidat, `workflow/knowledge-rule-planned-then-verified`, sans
+  rapport), `docs-search.sh --stage features --term "bloc de code"` (état
+  `partial`), recherche de code `fence = 1|fence = !fence` dans `.ai/scripts`.
+  Candidats : la lecture du lecteur de relecture
+  (`_knowledge-review.sh`, enfouie dans son programme `awk`) et la bascule
+  simple de `dev-batch.sh:177` (ne vérifie ni caractère ni longueur). Choix
+  (revue adverse 2) : **étendre** la capacité `aic-shell/knowledge-reference-review`
+  en extrayant sa règle dans la fonction partagée `md_fence_line`
+  (`KNOWLEDGE_MD_FENCE_AWK`), utilisée par le lecteur et par `--rules` ;
+  racine canonique `.ai/scripts`, fiche de capacité
+  `core/aic-shell-knowledge-reference-review`, déjà en `depends_on`. La
+  bascule de `dev-batch.sh` reste hors périmètre.
+
+## Comportement attendu
+
+```bash
+bash .ai/scripts/features-search.sh --rules -- billets nominatifs
+```
+
+- Résultat : les fiches `reference` et `contract` qui correspondent, les
+  applicables d'abord, chacune avec une ligne `applicable : oui` ou
+  `applicable : non (brouillon)` (ou « règle prévue, pas encore codée »,
+  « retirée », « archivée »), puis l'état de relecture déjà rendu
+  (« relue le … » ou « non relue »).
+- Coupure : `… N autre(s) fiche(s) non affichée(s) (--limit pour élargir)`.
+- Dernière ligne : le repli `bash .ai/scripts/aic.sh knowledge search <termes>`
+  pour une règle héritée du hub. C'est un modèle : la requête n'y est jamais
+  recopiée, pour qu'une requête contenant une substitution de commande ne
+  devienne pas une commande à copier.
+- Aucun résultat : message dédié, repli vers le hub, code 1. En JSON, la
+  sortie standard reste `[]` et le repli est écrit sur la sortie d'erreur.
+
+## Contrats
+
+- Option `--rules`, combinable avec `--json`, `--limit` et `--status`.
+- JSON : même tableau que sans l'option, chaque entrée porte en plus
+  `applicable` (booléen). Une coupure est signalée sur la sortie d'erreur en
+  mode JSON, pour ne pas changer la forme du tableau.
+- `match_kind` vaut `rule_text` quand le meilleur signal vient du texte de la
+  règle (sections, titre, id et mots-clés réunis).
+- Sections lues : titre de niveau 2 `Règle`, `Périmètre` ou `Exceptions`,
+  suivi ou non d'un complément (`## Règle (version lue)`), jusqu'au titre de
+  niveau 1 ou 2 suivant. La recherche sert le rappel, pas l'autorité : le
+  texte d'un bloc de code ou d'un commentaire compte, mais un titre écrit dans
+  un bloc de code délimité ne change pas de section. Les blocs sont reconnus
+  par la fonction partagée `md_fence_line` du lecteur des références
+  (`KNOWLEDGE_MD_FENCE_AWK`, `.ai/scripts/_knowledge-review.sh`) : une clôture
+  du même caractère, au moins aussi longue que l'ouverture, ferme le bloc.
+- Lecteur des références absent ou en erreur : `--rules` échoue avec un
+  message explicite et le code 1 ; la recherche sans l'option n'en dépend pas. Lire trop de texte peut
+  seulement ajouter un candidat, jamais masquer la bonne référence.
+- Code de sortie : 0 si au moins une fiche, 1 sinon, 2 pour un argument
+  invalide.
+
+## Validation
+
+- `tests/unit/test-features-search-rule-references.sh` : corpus de six fiches
+  ordinaires qui correspondent aux termes, une référence active, une référence
+  concurrente en brouillon et un terme d'exception absent du titre et des
+  mots-clés. La recherche `--rules` rend la référence active en tête, avec
+  `applicable : oui` et son état de relecture, le brouillon étiqueté non
+  applicable, aucune fiche ordinaire, et la ligne de repli vers le hub. Sans
+  `--rules`, la sortie reste celle d'avant.
+- Tests existants de `features-search.sh` inchangés et verts.
+- `check-dogfood-drift.sh`, `check-feature-docs.sh --strict`,
+  `check-feature-freshness.sh --staged --strict`.
+
+## Risques
+
+- Une fiche `contract` sans sections de règle reste trouvable seulement par
+  ses métadonnées, comme avant : accepté, les nouvelles règles vont dans une
+  fiche `reference`.
+- Le seuil de correspondance (la moitié des termes) s'applique au texte
+  entier de la règle : une requête de mots courants peut remonter plusieurs
+  références. Accepté : le corpus est limité aux règles et l'ordre reste
+  celui du score.
+
+## Cross-refs
+
+- `core/feature-intent-retrieval` : propriétaire de `features-search.sh` ;
+  cette fiche ajoute un mode sans changer le mode par défaut.
+- `core/aic-shell-knowledge-reference-review` : lecteur de relecture réutilisé
+  pour l'état « relue » ou « non relue ».
+- `core/feature-reference-lifecycle-accuracy` : statuts `planned` et champ
+  d'exactitude, rendus tels quels.
+- `workflow/knowledge-business-rule-links` : consommateur ; son guide adoptera
+  la commande au lot 2.
+
+## Historique / décisions
+
+- 2026-12-01 : création, cadrage validé par l'utilisateur (option A, lecture
+  des sections de la règle ; option `--rules` de `features-search.sh`).
+- 2026-12-01 : revue adverse 1 (`rule-reference-search/review/2026-12-01-recherche-references-1.md`,
+  bloquée) : deux constats vérifiés et corrigés. Un bloc de code n'est plus
+  fermé par une clôture d'un autre caractère ou plus courte ; la ligne de
+  repli vers le hub n'embarque plus la requête. Tests ajoutés, et vérifiés en
+  échec contre l'ancienne lecture des blocs.
+- 2026-12-01 : revue adverse 2 (`review/2026-12-01-recherche-references-2.md`,
+  bloquée) : la règle des blocs de code, recopiée, est extraite dans la
+  fonction partagée du lecteur des références (`md_fence_line`) ; le mode
+  JSON sans résultat écrit le repli sur la sortie d'erreur ; `--rules` échoue
+  explicitement sans le lecteur. Tests du lecteur de relecture inchangés et
+  verts.

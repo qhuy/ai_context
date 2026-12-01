@@ -188,6 +188,13 @@ signature (`review_present: false`).
     sha256) alors qu'une signature ou une relecture croisée est à vérifier. Un consommateur sous `set -e` doit
     donc traiter le code 1 comme « relecture inconnue », jamais comme « non
     relue » (`knowledge check-links --reviews` en fait `review_unavailable`).
+- Fonction awk partagée `md_fence_line(<ligne>)`, dans la variable
+  `KNOWLEDGE_MD_FENCE_AWK` (à placer en tête d'un programme `awk`) : rend 1
+  quand la ligne ouvre ou ferme un bloc de code délimité et tient l'état
+  global `md_fence` ; clôture du même caractère, au moins aussi longue que
+  l'ouverture, indentée de trois espaces au plus, sans texte après elle.
+  L'appelant remet `md_fence` à 0 avant chaque fichier. Consommateurs : ce
+  lecteur et `features-search.sh --rules` (`core/rule-reference-search`).
 
 ## Données
 
@@ -283,3 +290,4 @@ Aucune donnée persistée : la valeur est recalculée à chaque appel.
   « non relue » (constats P6 et C2 de la cinquième revue Codex).
 - 2026-11-30 (traversée par `core/feature-reference-lifecycle-accuracy`) : le lecteur lit aussi la trace de validation d'une règle `planned` (ligne « règle validée, à implémenter, par », fichier confiné dans `<id>/review/`, en-tête `kind: validation`, `validator:`, `decision:`, `reference_sha256:`) ; nouveaux champs JSON `validation_present`, `validated`, `validated_at`, `validated_by`, `validation_path`, `validation_problem` (absente, entete_incomplet, empreinte_differente, validateur_modele) ; `rule_state` compte aussi la validation. Relecture signée et relecture croisée inchangées.
 - 2026-11-30 (HANDOFF workflow → core, traversée par `workflow/knowledge-rule-copy-campaign`, accord utilisateur) : l'empreinte exclut aussi `## Copies remplacées` ; contrat et validation mis à jour.
+- 2026-12-01 (traversée par `core/rule-reference-search`) : la reconnaissance des blocs de code délimités est extraite dans la fonction awk partagée `md_fence_line` (`KNOWLEDGE_MD_FENCE_AWK`), utilisée par ce lecteur et par `features-search.sh --rules`. Comportement du lecteur inchangé (`test-knowledge-reference-review.sh` vert).

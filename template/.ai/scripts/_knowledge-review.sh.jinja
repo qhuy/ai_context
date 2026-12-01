@@ -52,7 +52,28 @@
 # relecture, relecture croisée, validation ou section des incohérences) :
 # c'est ce qui distingue un contrat portant une règle métier d'un contrat
 # technique.
-KNOWLEDGE_REVIEW_AWK='
+# Blocs de code délimités, fonction awk partagée par ce lecteur et par
+# features-search.sh --rules (core/rule-reference-search) :
+# md_fence_line(<ligne>) rend 1 quand la ligne ouvre ou ferme un bloc et tient
+# l'état global md_fence (1 dans un bloc), 0 sinon. Une clôture admet au plus
+# trois espaces d'indentation ; elle ferme le bloc si elle reprend le même
+# caractère (accent grave ou tilde), au moins aussi longue que l'ouverture,
+# sans texte après elle. L'appelant remet md_fence à 0 avant chaque fichier.
+KNOWLEDGE_MD_FENCE_AWK='
+  function md_fence_line(line,   i, c, n, rest) {
+    i = 0
+    while (i < 3 && substr(line, 1, 1) == " ") { line = substr(line, 2); i++ }
+    c = substr(line, 1, 1)
+    if (c != "`" && c != "~") return 0
+    n = 0; while (substr(line, n + 1, 1) == c) n++
+    if (n < 3) return 0
+    if (!md_fence) { md_fence = 1; md_fc = c; md_fn = n; return 1 }
+    rest = substr(line, n + 1); sub(/^[ \t]+/, "", rest); sub(/[ \t]+$/, "", rest)
+    if (c == md_fc && n >= md_fn && rest == "") { md_fence = 0; return 1 }
+    return 0
+  }
+'
+KNOWLEDGE_REVIEW_AWK="$KNOWLEDGE_MD_FENCE_AWK"'
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
   # signed(<texte après le préfixe>) : auteur avant « — » ou la première
   # virgule, preuve après ; rend l auteur, ou "" si auteur ou preuve manque.
@@ -90,12 +111,12 @@ KNOWLEDGE_REVIEW_AWK='
   fm == 1 { if ($0 == "---") fm = 0; next }
   # Commentaires HTML (hors bloc de code) : leur contenu est invisible une
   # fois le document rendu, il ne compte jamais.
-  !fence && incomment {
+  !md_fence && incomment {
     q = index($0, "-->")
     if (q == 0) next
     $0 = substr($0, q + 3); incomment = 0
   }
-  !fence {
+  !md_fence {
     while ((q = index($0, "<!--")) > 0) {
       rest = substr($0, q + 4); e = index(rest, "-->")
       if (e > 0) $0 = substr($0, 1, q - 1) substr(rest, e + 3)
@@ -105,21 +126,10 @@ KNOWLEDGE_REVIEW_AWK='
   # Bloc de code indenté (quatre espaces ou une tabulation), hors bloc
   # clôturé : ni bandeau, ni section, ni signature, ni ligne de tableau
   # visibles, et jamais une clôture (testé avant elle).
-  !fence && /^(    |\t)/ { next }
-  {
-    # Une clôture admet au plus trois espaces d indentation (Markdown).
-    line = $0; i = 0
-    while (i < 3 && substr(line, 1, 1) == " ") { line = substr(line, 2); i++ }
-    c = substr(line, 1, 1)
-    if (c == "`" || c == "~") {
-      n = 0; while (substr(line, n + 1, 1) == c) n++
-      if (n >= 3) {
-        if (!fence) { fence = 1; fc = c; fn = n; next }
-        if (c == fc && n >= fn && trim(substr(line, n + 1)) == "") { fence = 0; next }
-      }
-    }
-  }
-  fence { next }
+  !md_fence && /^(    |\t)/ { next }
+  # Bloc de code délimité : fonction partagée md_fence_line.
+  md_fence_line($0) { next }
+  md_fence { next }
   /^## / { sec = trim(substr($0, 4)); seen_sec = 1; header = 0
            if (sec == "Incohérences ouvertes") isec = 1
            next }
