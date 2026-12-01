@@ -193,6 +193,7 @@ Corrections de la ronde 4, test rouge constaté avant chacune :
 - Étape 7 d'aic-dev, niveau `risky` (raisons : workflows `.github/workflows/starters-matrix.yml` et `template/.github/workflows/app-ci.yml`, code d'authentification de `apps/web/lib/auth`, et autres) ; revue adverse croisée Codex, cinq rondes ; complétude Codex à chaque ronde.
 - Preuve : `.docs/features/core/starter-react-web/review/2026-12-01-babd23c2.md` (revue Codex réelle de la ronde 5, verdict inchangé ; seuls les chemins absolus du poste ont été rendus relatifs à la racine du dépôt).
 - Volet réel complet et suite complète (119 sur 119, `BASELINE: ok`, maintenance automatique de git coupée par variables d'environnement) verts sur le delta livré.
+- Commit `dab2c9ad` sur `aic/core-socles-techniques-08`, poussé ; PR vers `claude/exciting-mayer-rfk4er` : https://github.com/qhuy/ai_context/pull/58 (jamais de fusion par l'agent).
 
 ### À vérifier avant merge
 
