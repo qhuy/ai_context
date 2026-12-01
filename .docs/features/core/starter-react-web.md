@@ -9,7 +9,7 @@ keywords:
   - écrans connexion profil liste et formulaire de notes
   - make check sur un rendu neuf pour le front React/Next
   - front branché sur le back Go
-status: draft
+status: active
 type: feature
 description: "Socle front React/Next livré dans apps/web : navigation, module de session, client généré, écrans de base, traduction et tests, branché sur le back Go."
 depends_on:
@@ -17,8 +17,18 @@ depends_on:
 touches:
   - template/docs/design-system-registry.md.jinja
   - template/.ai/rules/tech-react.md.jinja
+  - "template/apps/{%*front_tech*==*?react?*%}web{%*endif*%}/**"
+  - tests/unit/test-starter-react-web.sh
 touches_shared:
   - tests/smoke-test.sh
+  - template/packages/api-client/**
+  - template/docs/security-baseline.md.jinja
+  - template/docs/starter.md.jinja
+  - template/.ai/rules/front.md.jinja
+  - template/.github/workflows/app-ci.yml
+  - template/.github/dependabot.yml
+  - .github/workflows/starters-matrix.yml
+  - tests/unit/test-starter-engine.sh
 external_refs:
   frame: .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
 doc:
@@ -31,11 +41,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: implement
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "socle React/Next dans template/apps/{% if front_tech == 'react' %}web{% endif %}, shadcn/ui imposé (révision de l'opérateur) ; preuves dans tests/unit/test-starter-react-web.sh ; revue Codex en cours"
   blockers: []
-  resume_hint: "Lot 6 du cahier (§ 6, § 7, § 8). Lire le preset tech-react.md et stack-auth.md, générer le client depuis l'OpenAPI du lot 2, écrire chaque exigence test d'abord, puis jouer le scénario de bout en bout contre le back Go du lot 3. Dépend de : core/starter-go-api (lot 3)."
-  updated: 2026-11-29
+  resume_hint: "Lot 08 du chantier socles-techniques : rondes Codex consignées au worklog ; PR vers claude/exciting-mayer-rfk4er, jamais fusionnée par l'agent."
+  updated: 2026-11-30
 ---
 
 # Socle React/Next branché sur le back
@@ -52,7 +62,7 @@ Rendre le preset de règles tech-react.md exécutable (règle = spécification, 
 
 ### Inclus
 
-- Pile imposée (§ 7) : Next.js App Router, session par cookie portée par le back, TanStack Query, Tailwind, Vitest, Playwright.
+- Pile imposée (§ 7) : Next.js App Router, session par cookie portée par le back, TanStack Query, interface `shadcn/ui` officiel (outil `shadcn`) sur Tailwind, version stable figée (révision du mainteneur du 26/11/2026), Vitest, Playwright.
 - Contenu minimal d'un socle front (§ 7) : navigation avec zone publique et zone authentifiée, module de session, client d'API généré, thème, composants `ui/` de base inscrits au registry, écrans connexion, profil, liste et formulaire de notes, traduction, tests, configuration de construction.
 - Exigences transverses applicables au front (§ 6) : ARC, AUT-6, SEC-5, SEC-6, SEC-8, MOD-1, REU-1, REU-2, MNT, PRF-4, UX, PRV-1, QLT.
 - `README.md` du socle (MNT-3) et lignes du front dans `docs/security-baseline.md` (SEC-8).
@@ -93,9 +103,30 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
 - 2026-11-26 — Décision de rédaction : la paire prouvée dans ce lot est la paire avec le back Go (dépendance du lot) ; les paires avec .NET et Python sont prouvées au lot 11 (CTR-5, § 9).
 
+- 2026-11-26 — **Interface `shadcn/ui` officiel (révision de l'opérateur, demande du mainteneur)** : écrans et composants construits avec `shadcn/ui`, outil `shadcn` 4.23.1 (version stable courante) figé dans `package.json`, préréglage `radix-nova` (fondé sur Radix), sur Tailwind CSS 4.3.5. La règle `tech-react.md` l'impose au lieu de « shadcn/ui ou Radix », le cahier § 7 et cette fiche le citent. Huit composants dans `ui/primitives/` (alert, button, card, input, label, separator, skeleton, textarea) ; modifiés ensuite : cibles portées à 44 pixels (bouton, champ). Écarté : préréglage par défaut `base-nova` (Base UI), la règle désignant Radix.
+- 2026-11-30 — **Next.js 16.4.6 en export statique** (`output: 'export'`, `trailingSlash`) : des fichiers servis par tout hébergement statique, sans serveur Node ni code serveur qui verrait une session ; la session reste le cookie du back. Une note s'édite à `/notes/edit/?id=` (l'export n'a pas de page par note). Pages en composants serveur sauf celles qui lisent l'adresse ou naviguent ; `use client` sur les composants de feature. Écarté : serveur Next (`next start`), qui demande un hébergement Node et ouvre la question d'une session côté serveur.
+- 2026-11-30 — **Versions figées** (dépendances nouvelles, choix) : Next 16.4.6, React 19.3.1, TanStack Query 5.108.4 et Virtual 3.14.31, Vitest 5.1.2, jsdom 31.0.1 ; TypeScript 6.0.3 et ESLint 9.39.5, ceux du socle Expo et celui que `create-next-app` 16.4.6 fige lui-même (ESLint 9, `eslint-plugin-react` n'acceptant pas ESLint 10) ; Playwright 1.59.1, celui du socle Expo (un seul navigateur pour la CI du chantier), `playwright-core` aligné par `overrides`. Plage de Node déclarée : 22.22, 24.15 ou 26 et plus (exigence de jsdom 31) ; sinon l'image Node 26 figée.
+- 2026-11-30 — **Client généré partagé avec Expo** : les fichiers TypeScript de `packages/api-client` sont rendus pour `front_tech` `expo` ou `react` (noms conditionnels élargis) ; même génération (`openapi-typescript`) et même contrôle de dérive.
+- 2026-11-30 — **Session web reprise du socle Expo** (recherche de réutilisation : `features-search.sh` et `rg` sur session, client HTTP, CSRF) : `lib/auth/session.ts`, `lib/api/client.ts`, `lib/api/SessionCache.tsx` et leurs tests reprennent `session.web.ts` du lot 06, éprouvé par ses rondes Codex (compte vérifié entre onglets, génération de session, requêtes retenues pendant la suppression du compte). Copie et non partage : un projet généré n'a qu'un front, les deux socles ne coexistent jamais ; la racine canonique du projet web est `apps/web/lib`. Écarté : un gabarit Jinja commun, interdit par GEN-4 pour du code.
+- 2026-11-30 — **Provenance des composants par l'outil figé** : le registre de shadcn/ui n'est pas versionné ; `scripts/shadcn.json` garde l'empreinte de ce qu'écrit l'outil 4.23.1 à la date d'enregistrement, et `scripts/check-shadcn.mjs`, dans `make lint`, refuse tout écart hors des adaptations listées ; `--upstream` dit si le registre a changé depuis, `--add` ajoute un composant sans laisser l'outil installer une dépendance à version flottante. Écarté : la révision git du dépôt shadcn, qui ne publie pas le style `radix-nova`.
+- 2026-11-30 — **Politique de sécurité du contenu posée par la construction** (règle `tech-react.md`, ASVS V14.4.3) : `scripts/csp.mjs` ajoute à chaque page une balise meta qui n'autorise que les fichiers de l'application, ses scripts en ligne par leur empreinte SHA-256, et des requêtes vers l'application et le back ; `make build` vérifie chaque page. `frame-ancestors`, `Referrer-Policy` par en-tête et le cache restent à l'hébergement. Écarté : laisser toute la politique à l'hébergement (choix du socle Expo), alors que la règle demande une CSP définie.
+- 2026-11-30 — **Thème par le système, sans script ni police téléchargée** : jetons clair et sombre sous `prefers-color-scheme` dans `theme/global.css`, seule feuille de style ; jeton `--destructive` clair assombri pour le contraste (axe) ; police du système au lieu de `next/font/google`, qui téléchargerait une police à la construction.
+- 2026-11-30 — **Choix du runtime inscrit dans `front.md`** : la règle demande au projet de trancher le mode de rendu et l'URL de production dans `.ai/rules/front.md` ; avec le code de départ React, sa section « Code de départ » porte ce choix (export statique, URL de production = `WEB_APP_URL` du back).
+- 2026-11-30 — **Règle `tech-react.md` précisée** (principe 1) : structure exacte du socle (`app/providers.tsx`, `lib/api`, `lib/auth`, `lib/config`, `lib/i18n`, `lib/testing`, `theme/`, `scripts/`, `e2e/`), mode de rendu du code de départ, clés i18n par espace de noms de feature, Storybook facultatif, CSP par page en export statique. Le socle suit les autres règles : clés de requête `[chemin HTTP, paramètres]`, clés de traduction complètes (contrôle d'architecture), `use client` au plus bas.
+- 2026-11-30 — **Contrôles statiques par `scripts/check-architecture.mjs`** (ARC-2, ARC-3, PRF-4, UX-1, sécurité), repris du socle Expo et adaptés au web : point d'entrée unique, Radix dans `ui/primitives` seulement, bibliothèques lourdes par `ui/adapters`, `<img>` et image sans dimensions, liste de données non virtualisée, couleur de palette Tailwind, `document.cookie`, variables `NEXT_PUBLIC_`, `process.env` hors `lib/config`, lien `_blank` sans `rel`, clé de traduction concaténée. Accessibilité : axe dans Playwright en thèmes clair et sombre, `jsx-a11y` d'ESLint.
+- 2026-11-30 — **Liste virtualisée dans une zone qui défile** (`@tanstack/react-virtual`, lignes mesurées, `aria-setsize` et `aria-posinset`) ; l'environnement de test simule les hauteurs que jsdom ne calcule pas.
+- 2026-11-30 — **Dependabot** : une seule entrée npm, partagée avec le socle Expo (GEN-4 interdit un gabarit) ; groupe `next` (montées majeures exclues) et groupe `shadcn-ui`. Les montées mineures de React n'y sont proposées qu'en correctif, règle déjà posée pour le SDK Expo.
+- 2026-11-30 — **Saisie gardée face à une version plus récente** (Codex ronde 1, A1/C1) : le formulaire d'une note suit la version qui l'a rempli ; une version lue ensuite est annoncée, jamais appliquée sur le brouillon, et se charge sur demande. Écarté : verrou optimiste (le contrat n'a pas d'`If-Match`).
+- 2026-11-30 — **Session illisible ≠ déconnexion** (Codex ronde 1, C8) : un échec de la première lecture de `/auth/session` donne le statut `unavailable` et un écran avec nouvel essai. Écarté : renvoyer à la connexion, qui ferait croire à une session fermée.
+- 2026-11-30 — **Variables publiques transmises au conteneur, prévisualisation sans reconstruction** (Codex ronde 1, A2, A3) : `PUBLIC_BASE_URL` et `WEB_APP_URL` de l'environnement l'emportent sur `.env` dans le conteneur Node comme sur le poste ; `make preview` sert `out/` tel quel.
+- 2026-11-30 — **Node local : la plage exacte de `engines.node`** (Codex ronde 2) : `scripts/node-supported.mjs`, sans dépendance, applique au `Makefile` la plage de `package.json` (22.22.2, 24.15 ou 26 et plus) ; hors plage, l'image Node figée.
+- 2026-11-30 — **Instabilité héritée des clones de copier** : sous la charge de la suite complète, un clone local de copier échoue parfois (`fatal: failed to copy file to …/copier._vcs.clone.*/.git/objects/…`) dans un test de socle pris au hasard, sur la branche comme sur la base (`test-starter-dotnet-api` rouge sur la base au même endroit) ; chaque test passe seul et une suite complète du lot a été entièrement verte. Cause non établie ; traitée comme rouge hérité (`BASELINE: preexisting`), signalée.
+- 2026-11-30 — **Point d'entrée unique vérifié par identité** (Codex rondes 1 à 3, C4) : après plusieurs contournements par nom (chemin `@/…/../`, alias, espace de noms, crochets, réexportation), le contrôle d'architecture résout chaque référence par le vérificateur TypeScript jusqu'à sa déclaration. Écarté : continuer à énumérer les formes syntaxiques, ce qui laissait toujours une nouvelle forme passer.
+- 2026-11-30 — **Nettoyage des tests sans suppression Docker** (consigne du chantier) : `tests/unit/test-starter-react-web.sh` arrête ce qu'il démarre (`docker stop` de ses conteneurs lancés avec `--rm`, `docker compose down`) et ne supprime ni conteneur, ni volume, ni image.
+
 ## Comportement attendu
 
-- Pile (§ 7) : Next.js App Router, session par cookie portée par le back, TanStack Query, Tailwind, Vitest, Playwright.
+- Pile (§ 7) : Next.js App Router, session par cookie portée par le back, TanStack Query, interface `shadcn/ui` officiel (outil `shadcn`) sur Tailwind, version stable figée, Vitest, Playwright.
 - Contenu minimal (§ 7) : l'application contient tout ce que liste la section Périmètre, de la navigation à la configuration de construction.
 - ARC-1 : l'arborescence générée est exactement celle de la section « Structure des dossiers » du preset tech-react.md.
 - ARC-2 : les frontières (une feature n'importe pas une autre, l'interface ne contient pas de logique métier) sont verrouillées par un contrôle statique d'imports qui échoue en CI.
@@ -131,7 +162,7 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 
 ## Validation
 
-- Pile (§ 7) : `make check` sur un rendu neuf `front_tech=react`, `starter_code=true`, avec les versions figées.
+- Pile (§ 7) : `make check` sur un rendu neuf `front_tech=react`, `starter_code=true`, avec les versions figées ; composants de `ui/primitives` issus de l'outil `shadcn` figé, provenance contrôlée par `make lint`.
 - Contenu minimal (§ 7) : test de structure qui vérifie la présence de chaque brique listée.
 - ARC-1 : test de structure comparant le rendu à la liste « Structure des dossiers » du preset.
 - ARC-2 : contrôle d'imports TypeScript qui échoue en CI sur toute dépendance interdite entre features ; test témoin qui introduit une violation de frontière et vérifie qu'elle est détectée.
@@ -198,8 +229,8 @@ Aucune donnée persistée côté serveur dans ce lot : aucun jeton n'est stocké
 ## Risques
 
 - Risques connus : une divergence entre la règle du preset et le code livré ; parade : principe 1 du cahier, corriger la règle dans le même lot si elle est inapplicable.
-- Décisions ouvertes : outil exact du contrôle d'imports (ARC-2), de la mesure de paquet et du contrôle d'accessibilité, à justifier ici à l'implémentation.
-- Points à revalider : seuil PRF-4 (hypothèse de départ à remplacer par la valeur mesurée) ; revue Codex centrée sécurité sur la session.
+- Décisions ouvertes : aucune ; les outils sont justifiés dans « Décisions ».
+- Points à revalider : en-têtes de l'hébergement (`frame-ancestors`, `Referrer-Policy`, cache) à la charge du projet ; registre shadcn/ui non versionné (empreintes de référence datées, `--upstream` pour constater un écart) ; montées mineures de React proposées en correctif seulement par Dependabot (entrée npm partagée avec le socle Expo).
 
 ## Cross-refs
 
@@ -212,3 +243,10 @@ Aucune donnée persistée côté serveur dans ce lot : aucun jeton n'est stocké
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- 2026-11-30 — Socle livré et prouvé (lot 08 du chantier) : décisions ci-dessus, traçabilité et rondes Codex au worklog.
+
+## Suites possibles
+
+- Storybook pour les composants de `ui/` (recommandé par la règle dès dix composants, non installé par le socle).
+- Suivi des Core Web Vitals en production (mesure réelle des utilisateurs), hors du socle.
+- En-têtes de sécurité d'un hébergement de référence (exemple de configuration pour un hébergeur statique).

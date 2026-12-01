@@ -20,6 +20,7 @@ on:
       - 'tests/unit/test-starter-go-api.sh'
       - 'tests/unit/test-starter-dotnet-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
+      - 'tests/unit/test-starter-react-web.sh'
       - '.github/workflows/starters-matrix.yml'
   pull_request:
     paths:
@@ -29,6 +30,7 @@ on:
       - 'tests/unit/test-starter-go-api.sh'
       - 'tests/unit/test-starter-dotnet-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
+      - 'tests/unit/test-starter-react-web.sh'
       - '.github/workflows/starters-matrix.yml'
   schedule:
     - cron: '0 6 * * 1'
@@ -246,3 +248,34 @@ jobs:
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
         run: bash tests/unit/test-starter-expo-app.sh
+
+  # Socle React/Next (core/starter-react-web) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check d'une paire Go × React, témoins, make dev,
+  # scénario web (Chromium) contre le back Go et Keycloak, ajout d'une feature selon
+  # le README, retrait de l'exemple, front seul.
+  react-web:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: install Chromium
+        run: npx --yes playwright@1.59.1 install --with-deps chromium
+
+      - name: socle React/Next, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-react-web.sh

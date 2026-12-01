@@ -98,13 +98,15 @@ expected_starter_files() {
     printf '%s\n' ".docs/features/$bdir/starter-back.md"
   fi
   case "$front" in
-    react) printf '%s\n' apps/web/Makefile ;;
+    react)
+      ( cd "$repo_root/template/apps/{% if front_tech == 'react' %}web{% endif %}" && find . -type f ) \
+        | sed -e 's#^\./#apps/web/#' -e 's#\.jinja$##' ;;
     expo|flutter)
       ( cd "$repo_root/template/apps/{% if front_tech == '$front' %}mobile{% endif %}" && find . -type f ) \
         | sed -e 's#^\./#apps/mobile/#' -e 's#\.jinja$##' ;;
   esac
-  # Client TypeScript généré (core/starter-expo-app) : fichiers sous nom conditionnel.
-  if [[ "$front" == expo ]]; then
+  # Client TypeScript généré (core/starter-expo-app, core/starter-react-web) : fichiers sous nom conditionnel.
+  if [[ "$front" == expo || "$front" == react ]]; then
     ( cd "$repo_root/template/packages/api-client" && find . -type f -path '*{% if*' ) \
       | sed -E -e 's#^\./#packages/api-client/#' -e 's#\{% if [^%]*%\}([^{]*)\{% endif %\}#\1#g'
   fi
@@ -117,7 +119,8 @@ actual_starter_files() {
   ( cd "$1"
     # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
     { find apps packages infra -type f -not -path 'infra/conformance/bin/*' -not -path 'apps/*/bin/*' \
-        -not -path '*/node_modules/*' -not -path 'apps/mobile/dist/*' -not -path 'apps/mobile/coverage/*' -not -path 'apps/mobile/.expo/*' 2>/dev/null || true
+        -not -path '*/node_modules/*' -not -path 'apps/mobile/dist/*' -not -path 'apps/mobile/coverage/*' -not -path 'apps/mobile/.expo/*' \
+        -not -path 'apps/web/out/*' -not -path 'apps/web/.next/*' -not -path 'apps/web/coverage/*' 2>/dev/null || true
       for f in Makefile starter.mk .env.example .gitignore docs/starter.md .github/workflows/app-ci.yml .github/dependabot.yml; do
         [[ -e "$f" ]] && echo "$f"
       done
@@ -492,7 +495,7 @@ rc=0; make -C "$wit" check >"$tmp/witness.log" 2>&1 || rc=$?
 [[ "$rc" -ne 0 ]] || fail "GEN-5 : make check vert malgré une première étape en échec"
 grep -q 'witness: lint fails' "$tmp/witness.log" || fail "GEN-5 : l'étape témoin n'a pas tourné"
 ls "$wit"/witness-* >/dev/null 2>&1 && fail "GEN-5 : make check a continué après le premier échec"
-grep -q 'apps/web (react)' "$tmp/witness.log" && fail "GEN-5 : make check a lancé le front après l'échec du back"
+grep -qE 'apps/web \(react\)|front \(react\)|==> apps/web: make' "$tmp/witness.log" && fail "GEN-5 : make check a lancé le front après l'échec du back"
 
 # remove-example n'écrit aucun profil ; back seul : ni client, ni erreur.
 before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
@@ -877,9 +880,11 @@ printf '.env\n.env.*\n!.env.example\n' > "$s3c/.gitignore"
 gcommit "$s3c" "own check"
 update "$s3c" v999.0.0 --data back_tech=python --data front_tech=react --data starter_code=true
 grep -q 'always green' "$s3c/Makefile" || fail "s3c : Makefile du projet écrasé"
+# Front React livré (core/starter-react-web) : la mécanique s'éprouve sur son bouchon.
+stub_front "$s3c"
 configured="$(yq -r '.quality.full_test_cmd' "$s3c/.ai/config.yml")"
 ( cd "$s3c" && bash -c "$configured" ) >"$tmp/s3c.log" 2>&1 || { tail -20 "$tmp/s3c.log"; fail "s3c : suite configurée rouge"; }
-grep -q 'apps/api (python)' "$tmp/s3c.log" && grep -q 'apps/web (react)' "$tmp/s3c.log" && grep -q 'env-guard: .env ignored' "$tmp/s3c.log" \
+grep -q 'apps/api (python)' "$tmp/s3c.log" && grep -q 'front (react)' "$tmp/s3c.log" && grep -q 'env-guard: .env ignored' "$tmp/s3c.log" \
   || fail "s3c : la suite configurée n'exécute pas les contrôles du code de départ"
 grep -q 'always green' "$tmp/s3c.log" && fail "s3c : la suite configurée a lancé la cible check du projet à la place"
 # La CI générée non plus ne passe pas par les cibles du Makefile conservé.
@@ -888,7 +893,7 @@ for step in lint test build audit contract-drift; do
   run_step "$s3c" "$step" || { cat "$tmp/step-$step.log"; fail "s3c : étape CI $step rouge"; }
   grep -q 'always green' "$tmp/step-$step.log" && fail "s3c : étape CI $step a lancé la cible du Makefile conservé"
 done
-grep -q 'apps/web (react)' "$tmp/step-lint.log" || fail "s3c : l'étape CI lint n'atteint pas les applications générées"
+grep -q 'front (react)' "$tmp/step-lint.log" || fail "s3c : l'étape CI lint n'atteint pas les applications générées"
 printf 'lint:\n\t@exit 5\n' > "$s3c/apps/web/Makefile"
 ( cd "$s3c" && bash -c "$configured" ) >/dev/null 2>&1 && fail "s3c : suite configurée verte malgré une application défaillante"
 run_step "$s3c" lint && fail "s3c : CI verte malgré une application défaillante"

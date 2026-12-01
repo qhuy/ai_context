@@ -15,7 +15,13 @@ Le front vit dans `{{ 'apps/web/' if front_tech == 'react' else 'apps/mobile/' }
 `packages/api-client/` est généré depuis `apps/api/openapi.yaml` par
 `make gen-client`, jamais modifié à la main. Contrôles : `make check` à la racine
 (détail : `docs/starter.md`).
-
+{% if front_tech == 'react' %}
+Choix du code de départ (règle `tech-react.md`, « Stack déclarée ») : Next.js App
+Router en export statique (`output: 'export'` dans `apps/web/next.config.ts`), servi
+par un hébergement de fichiers statiques ; interface shadcn/ui sur Tailwind CSS 4.
+L'URL de production est celle que le back connaît par `WEB_APP_URL`, à déclarer pour
+chaque environnement (`apps/web/README.md`, « Déployer »).
+{% endif %}
 {% endif -%}
 ## Bloquants avant DONE
 

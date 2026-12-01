@@ -213,7 +213,7 @@ Chaque techno livre deux choses : son **preset de règles** (`tech-<techno>.md`,
 | .NET | back | existe | ASP.NET Core API minimale, structure Clean Architecture + CQRS du preset, Dapper, `JwtBearer`, xUnit, image d'exécution réduite. |
 | Python | back | **à écrire** | FastAPI, Pydantic v2, SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy` strict, `uv` pour les dépendances. |
 | Expo | front | existe | Expo Router, `expo-auth-session`, `expo-secure-store`, TanStack Query, React Hook Form + Zod, interface `react-native-reusables` (portage de shadcn/ui) sur NativeWind, version stable figée (révision du mainteneur du 26/11/2026), Jest, profils EAS. Cible web par cookie. |
-| React/Next | front | existe | Next.js App Router, session par cookie portée par le back, TanStack Query, Tailwind, Vitest, Playwright. |
+| React/Next | front | existe | Next.js App Router, session par cookie portée par le back, TanStack Query, interface `shadcn/ui` officiel (outil `shadcn`) sur Tailwind, version stable figée (révision du mainteneur du 26/11/2026), Vitest, Playwright. |
 | Flutter | front | **à écrire** | Dart, organisation par feature, `go_router`, gestion d'état unique (Riverpod), `flutter_appauth`, `flutter_secure_storage`, client généré depuis OpenAPI, tests de widgets. |
 
 Supabase n'est pas une techno de socle : c'est un **fournisseur** (identité, base PostgreSQL) couvert par D5 et par un guide de branchement.

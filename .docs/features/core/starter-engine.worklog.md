@@ -171,3 +171,7 @@
 ## 2026-11-30 — Trace du lot 07 (core/starter-dotnet-api)
 
 - Le back .NET n'a plus de `Makefile` provisoire : `test-starter-engine.sh` éprouve sa mécanique sur le bouchon, comme pour le Go, sans modification du test. `app-ci.yml` installe le SDK de `apps/api/global.json` et l'étape `perf-baseline` publie aussi le back .NET de la version de base (message du Go conservé) ; `dependabot.yml` gagne `nuget` ; `docs/starter.md` décrit le socle .NET ; `starters-matrix.yml` gagne le job `dotnet-api`.
+
+## 2026-11-30 — Trace du lot 08 (core/starter-react-web)
+
+- Le front React n'a plus de `Makefile` provisoire : `test-starter-engine.sh` connaît les fichiers du socle React (`apps/web`, ses sorties `out/`, `.next/`, `coverage/` ignorées) et du client TypeScript, désormais rendu pour `front_tech` `expo` ou `react` ; le scénario s3c (activation sur un projet qui a déjà son `Makefile`) éprouve la mécanique sur le bouchon du front livré, et la vérification « le front ne tourne pas après l'échec du back » reconnaît aussi le bouchon et la ligne `==> apps/web: make` de `starter.mk`. `app-ci.yml` installe Node 26.13.1 quand `apps/mobile` ou `apps/web` existe ; `dependabot.yml` gagne les groupes `next` et `shadcn-ui` ; `docs/starter.md` et `.ai/rules/front.md` décrivent le socle React ; `starters-matrix.yml` gagne le job `react-web`. Contrat de cibles inchangé.

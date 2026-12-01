@@ -1,0 +1,245 @@
+{% if commit_language == 'fr' -%}
+# apps/web — application web de {{ project_name }}
+
+Application web qui suit `.ai/rules/tech-react.md` et le protocole
+`.ai/rules/stack-auth.md`. Elle parle au back par le client généré depuis
+`apps/api/openapi.yaml` (`packages/api-client`) ; la session est un cookie
+`HttpOnly` du back, jamais visible du JavaScript ; elle ne stocke aucun secret.
+
+Pile : Next.js 16 (App Router, export statique), React 19.3, TypeScript strict,
+TanStack Query, React Hook Form et Zod, Tailwind CSS 4 avec les composants
+shadcn/ui (outil `shadcn` 4.23.1, sur Radix), i18next (français, anglais), Vitest et
+Testing Library, Playwright et axe pour le scénario de bout en bout. Les versions sont
+figées par `package.json` et `package-lock.json` ; Dependabot propose les mises à jour.
+
+## Démarrer
+
+Prérequis : Docker et `make`. Avec un Node que toutes les dépendances acceptent (22.22.2
+et plus, 24.15 et plus, ou 26 et plus : `engines.node` de `package.json`), les cibles tournent sur le poste ; sinon, ou avec
+`NODE_IN_DOCKER=1`, elles tournent dans l'image Node figée du `Makefile`.
+
+```sh
+make dev                   # à la racine : services locaux, back, puis cette application
+make -C apps/web dev       # cette application seule (serveur Next.js sur le port 3000)
+make check                 # à la racine : tous les contrôles bloquants
+```
+
+Ouvrir `http://localhost:3000`, l'adresse vers laquelle le back renvoie le navigateur après
+la connexion (`WEB_APP_URL`). Comptes d'essai du fournisseur de développement :
+`alice` / `dev-only-alice` (rôle `user`), `bob` / `dev-only-bob`.
+
+Cibles de `apps/web/Makefile` : `lint` (TypeScript, ESLint sans avertissement, Prettier,
+`scripts/check-architecture.mjs`, provenance shadcn/ui `scripts/check-shadcn.mjs`),
+`test` (Vitest, couverture d'au moins 80 % des lignes de `features/`, de `lib/auth/` et
+du total), `build` (construction de production deux fois, empreintes comparées, taille
+contrôlée), `audit` (`npm audit`), `dev`, `preview` (la dernière construction, `out/`,
+servie telle quelle sur le port 3000), `e2e` (scénario Playwright contre le back lancé),
+`bundle-reference`, `remove-example`. `e2e` tourne toujours sur le poste, sans repli
+conteneurisé : il demande un Node pris en charge et un Chromium de Playwright
+(`npx playwright install chromium`).
+
+## Structure
+
+```
+app/                 routes (App Router) : (auth)/ zone publique, (app)/ zone connectée ;
+                     app/providers.tsx est le point d'entrée unique qui câble tout
+features/<feature>/  components/, hooks/, <nom>Schema.ts (Zod), api.ts (appels), i18n.ts (textes)
+ui/primitives/       composants shadcn/ui (bouton, champ, carte, alerte…) ; ui/common/
+                     composants génériques ; ui/partials/ composites, sans feature
+lib/api/             client HTTP unique (client généré + session) ; lib/auth/ session web ;
+                     lib/config/ configuration publique ; lib/i18n/ traduction ; lib/testing/
+theme/               jetons de couleur clair et sombre (global.css, seule feuille de style)
+scripts/             contrôles, construction, taille du paquet, retrait de l'exemple
+e2e/                 scénario de bout en bout (Playwright)
+```
+
+Frontières vérifiées par `make lint` : une feature n'importe jamais une autre ; `ui/` ne
+dépend que de `ui/` et `theme/` ; `lib/` ne dépend ni de `app/`, ni de `features/`, ni de
+`ui/` ; seul `app/providers.tsx` construit les dépendances ; aucun état global mutable ;
+ni couleur ni texte écrits en dur ; listes virtualisées et images dimensionnées ; aucun
+accès au stockage du navigateur ni à `document.cookie`.
+
+## Ajouter une feature
+
+Le module `notes` est le modèle. Pour une feature `tasks` :
+
+1. Déclarer ses routes dans `apps/api/openapi.yaml` (et les écrire dans le back), puis
+   `make gen-client` à la racine : `packages/api-client/src/schema.ts` les porte.
+2. Copier `features/notes` vers `features/tasks` et renommer (`taskSchema.ts`, `api.ts`
+   sur les chemins `/v1/tasks`, hooks, composants).
+3. Écrire ses textes français et anglais dans `features/tasks/i18n.ts`, puis les inscrire
+   dans `createI18n` de `app/providers.tsx` (et de `lib/testing/render.tsx`) ;
+   `lib/i18n/i18n.test.ts` trouve seul le fichier et vérifie ses deux langues.
+4. Créer ses pages dans `app/(app)/tasks/` (`page.tsx` : un composant de la feature) et un
+   lien vers elles depuis `app/(app)/layout.tsx` ou une page existante.
+5. Renommer les tests copiés (quatre états, deux thèmes, deux langues) : le faux back de
+   `lib/testing/fakeBack.ts` sert toute collection `/v1/<collection>`.
+6. Un composant utile à deux features monte dans `ui/common` ou `ui/partials` et s'inscrit
+   dans `docs/design-system-registry.md`, dans le même commit. Un composant shadcn/ui
+   manquant s'ajoute par `node scripts/check-shadcn.mjs --add <nom>` (outil figé, empreinte
+   enregistrée) ; installer ensuite à version exacte les dépendances qu'il affiche
+   (`npm install --save-exact <paquet>@<version>`).
+7. `make check` à la racine.
+
+Ces ajouts se font hors des marques `example:begin` / `example:end` : `make remove-example`
+ne les touche pas.
+
+## Variables
+
+| Variable               | Lue par         | Rôle                                                                           |
+| ---------------------- | --------------- | ------------------------------------------------------------------------------ |
+| `PUBLIC_BASE_URL`      | la construction | adresse du back, embarquée dans l'application : **publique**, jamais un secret |
+| `WEB_APP_URL`          | le back         | adresse de cette application, où le back renvoie après la connexion            |
+| `CORS_ALLOWED_ORIGINS` | le back         | origines admises, dont celle de cette application                              |
+
+`make build`, `make dev` et `make e2e` lisent le `.env` de la racine, sinon `.env.example` ;
+une valeur posée dans l'environnement l'emporte, y compris dans le conteneur Node.
+L'adresse du back est en https ; le http n'est accepté que vers le poste (`localhost`).
+Le fournisseur d'identité ne concerne que le back : en changer ne touche pas cette
+application.
+
+## Déployer
+
+1. `make -C apps/web build` produit `out/` : des fichiers HTML, CSS et JavaScript, sans
+   serveur Node. Les servir par tout hébergement de fichiers statiques, en https, avec la
+   page d'un dossier à son `index.html` et `404.html` pour une adresse inconnue.
+2. Construire avec le `PUBLIC_BASE_URL` de l'environnement visé : l'adresse est figée dans
+   les fichiers.
+3. Le cookie de session du back est `SameSite=Lax` : l'application et le back doivent être
+   sur le même site (par exemple `app.example.com` et `api.example.com`). Déclarer
+   l'adresse de l'application dans `WEB_APP_URL` et `CORS_ALLOWED_ORIGINS` du back.
+4. Hébergement, à la charge du projet (`docs/security-baseline.md`) : en-têtes
+   `Content-Security-Policy` (dont `frame-ancestors 'none'`), `Referrer-Policy`, et
+   `Cache-Control` adaptés ; les fichiers de `out/_next/static/` peuvent être mis en
+   cache longtemps (leur nom change avec leur contenu).
+5. `make -C apps/web preview` sert la dernière construction (`out/`) sur le port 3000, sans
+   la refaire, pour un dernier essai.
+
+## Retirer l'exemple
+
+`make remove-example` à la racine retire `features/notes`, ses pages, ses textes, ses
+tests et les étapes du scénario marquées `example:begin` / `example:end`, retire `notes`
+du contrat quand aucun back ne le porte, puis régénère le client. `make check` reste vert.
+{%- else -%}
+# apps/web — web app of {{ project_name }}
+
+Web app that follows `.ai/rules/tech-react.md` and the protocol
+`.ai/rules/stack-auth.md`. It talks to the back through the client generated from
+`apps/api/openapi.yaml` (`packages/api-client`); the session is an `HttpOnly` cookie
+of the back, never visible to JavaScript; it stores no secret.
+
+Stack: Next.js 16 (App Router, static export), React 19.3, strict TypeScript,
+TanStack Query, React Hook Form and Zod, Tailwind CSS 4 with the shadcn/ui components
+(`shadcn` tool 4.23.1, on Radix), i18next (French, English), Vitest and Testing
+Library, Playwright and axe for the end-to-end scenario. Versions are pinned by
+`package.json` and `package-lock.json`; Dependabot proposes the updates.
+
+## Getting started
+
+Requirements: Docker and `make`. With a Node every dependency accepts (22.22.2 or later,
+24.15 or later, or 26 or later: `engines.node` of `package.json`), targets run on this machine; otherwise, or with
+`NODE_IN_DOCKER=1`, they run in the pinned Node image of the `Makefile`.
+
+```sh
+make dev                   # at the root: local services, back, then this app
+make -C apps/web dev       # this app alone (Next.js server on port 3000)
+make check                 # at the root: every blocking check
+```
+
+Open `http://localhost:3000`, the address the back sends the browser back to after
+the sign-in (`WEB_APP_URL`). Test accounts of the development provider:
+`alice` / `dev-only-alice` (role `user`), `bob` / `dev-only-bob`.
+
+Targets of `apps/web/Makefile`: `lint` (TypeScript, ESLint without warning, Prettier,
+`scripts/check-architecture.mjs`, shadcn/ui provenance `scripts/check-shadcn.mjs`),
+`test` (Vitest, coverage of at least 80 % of the lines of `features/`, of `lib/auth/`
+and of the whole), `build` (production build twice, fingerprints compared, size
+checked), `audit` (`npm audit`), `dev`, `preview` (the last build, `out/`, served as it
+is on port 3000), `e2e` (Playwright scenario against the running back),
+`bundle-reference`, `remove-example`. `e2e` always runs on this machine, without the
+container fallback: it needs a supported Node and a Chromium of Playwright
+(`npx playwright install chromium`).
+
+## Structure
+
+```
+app/                 routes (App Router): (auth)/ public zone, (app)/ signed-in zone;
+                     app/providers.tsx is the single entry point that wires everything
+features/<feature>/  components/, hooks/, <name>Schema.ts (Zod), api.ts (calls), i18n.ts (texts)
+ui/primitives/       shadcn/ui components (button, field, card, alert…); ui/common/
+                     generic components; ui/partials/ composites, without feature
+lib/api/             single HTTP client (generated client + session); lib/auth/ web session;
+                     lib/config/ public configuration; lib/i18n/ translation; lib/testing/
+theme/               light and dark colour tokens (global.css, the only style sheet)
+scripts/             checks, build, bundle size, removal of the example
+e2e/                 end-to-end scenario (Playwright)
+```
+
+Boundaries checked by `make lint`: a feature never imports another one; `ui/` depends
+on `ui/` and `theme/` only; `lib/` depends on neither `app/`, `features/` nor `ui/`;
+only `app/providers.tsx` builds the dependencies; no mutable global state; no colour
+nor text written in the code; lists virtualised and images sized; no access to
+browser storage nor to `document.cookie`.
+
+## Adding a feature
+
+The `notes` module is the model. For a `tasks` feature:
+
+1. Declare its routes in `apps/api/openapi.yaml` (and write them in the back), then
+   `make gen-client` at the root: `packages/api-client/src/schema.ts` carries them.
+2. Copy `features/notes` to `features/tasks` and rename (`taskSchema.ts`, `api.ts` on
+   the `/v1/tasks` paths, hooks, components).
+3. Write its French and English texts in `features/tasks/i18n.ts`, then register them
+   in `createI18n` of `app/providers.tsx` (and of `lib/testing/render.tsx`);
+   `lib/i18n/i18n.test.ts` finds the file by itself and checks both languages.
+4. Create its pages in `app/(app)/tasks/` (`page.tsx`: a component of the feature) and
+   a link to them from `app/(app)/layout.tsx` or an existing page.
+5. Rename the copied tests (four states, two themes, two languages): the fake back of
+   `lib/testing/fakeBack.ts` serves any `/v1/<collection>` collection.
+6. A component useful to two features moves up to `ui/common` or `ui/partials` and is
+   registered in `docs/design-system-registry.md`, in the same commit. A missing
+   shadcn/ui component is added by `node scripts/check-shadcn.mjs --add <name>` (pinned
+   tool, hash recorded); then install at an exact version the dependencies it prints
+   (`npm install --save-exact <package>@<version>`).
+7. `make check` at the root.
+
+These additions stay out of the `example:begin` / `example:end` marks:
+`make remove-example` leaves them alone.
+
+## Variables
+
+| Variable               | Read by   | Role                                                                    |
+| ---------------------- | --------- | ----------------------------------------------------------------------- |
+| `PUBLIC_BASE_URL`      | the build | address of the back, embedded in the app: **public**, never a secret    |
+| `WEB_APP_URL`          | the back  | address of this app, where the back sends the browser after the sign-in |
+| `CORS_ALLOWED_ORIGINS` | the back  | allowed origins, this app included                                      |
+
+`make build`, `make dev` and `make e2e` read the `.env` of the root, otherwise
+`.env.example`; a value set in the environment wins, in the Node container too. The address of the back is https; plain http is accepted towards this
+machine (`localhost`) only. The identity provider only concerns the back: changing it
+does not touch this app.
+
+## Deploying
+
+1. `make -C apps/web build` produces `out/`: HTML, CSS and JavaScript files, without a
+   Node server. Serve them from any static file host, over https, with the page of a
+   folder at its `index.html` and `404.html` for an unknown address.
+2. Build with the `PUBLIC_BASE_URL` of the target environment: the address is fixed in
+   the files.
+3. The session cookie of the back is `SameSite=Lax`: the app and the back must be on
+   the same site (for instance `app.example.com` and `api.example.com`). Declare the
+   address of the app in `WEB_APP_URL` and `CORS_ALLOWED_ORIGINS` of the back.
+4. Hosting, the project's responsibility (`docs/security-baseline.md`):
+   `Content-Security-Policy` (with `frame-ancestors 'none'`), `Referrer-Policy` and
+   suitable `Cache-Control` headers; the files of `out/_next/static/` may be cached for
+   long (their name changes with their content).
+5. `make -C apps/web preview` serves the last build (`out/`) on port 3000, without
+   rebuilding it, for a last check.
+
+## Removing the example
+
+`make remove-example` at the root removes `features/notes`, its pages, texts, tests and
+the steps of the scenario marked `example:begin` / `example:end`, removes `notes` from
+the contract when no back carries it, then regenerates the client. `make check` stays
+green.
+{%- endif %}

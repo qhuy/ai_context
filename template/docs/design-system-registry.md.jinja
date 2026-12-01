@@ -1,4 +1,5 @@
 {% set expo_starter = starter_present and front_tech == 'expo' -%}
+{% set react_starter = starter_present and front_tech == 'react' -%}
 # Design System Registry (Functional)
 
 Source de vérité unique sur les composants UI génériques disponibles dans `ui/common/` et `ui/partials/`, leur rôle fonctionnel et leurs règles de comportement.
@@ -22,6 +23,8 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 ## Layout & Shell
 {% if expo_starter %}
 - Screen (`ui/partials/Screen.tsx`) : cadre de page, zones sûres respectées, fond du thème, largeur lisible sur tablette et web. Prop `edges` (par défaut bas, gauche, droite ; la zone publique y ajoute le haut).
+{% elif react_starter %}
+- PageFrame (`ui/partials/PageFrame.tsx`) : cadre de page, bannière (`brand`, `actions` dans une `nav`) puis contenu principal (`main`), largeur lisible du téléphone au bureau. Chaque zone de `app/` l'emploie dans son `layout.tsx`.
 {% else %}
 <!-- Exemple d'entrée à remplacer par tes composants réels :
 - AppPage : shell de page applicative avec asides gauche/droite optionnels, header, gestion scroll. Expose `contentCardActions` pour injecter des actions dans le header de la carte principale.
@@ -33,6 +36,10 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 - FormField (`ui/common/FormField.tsx`) : champ texte libellé (une ligne ou `multiline`) avec son message d'erreur, contrôlé par l'appelant (React Hook Form). Le libellé nomme le champ pour les lecteurs d'écran ; une erreur est annoncée (`role="alert"`) et marque le champ `aria-invalid`.
 - Input, Textarea, Label (`ui/primitives/`) : champs `react-native-reusables`, hauteur de 44 points au moins.
 - Button (`ui/primitives/button.tsx`) : bouton `react-native-reusables`, variantes `default`, `destructive`, `outline`, `secondary`, `ghost`, `link` ; toute taille garde une cible de 44 × 44 points au moins. Un bouton sans texte visible reçoit `accessibilityLabel`.
+{% elif react_starter %}
+- FormField (`ui/common/FormField.tsx`) : champ texte libellé (une ligne ou `multiline`) avec son message d'erreur, enregistré par l'appelant (`{...register('champ')}` de React Hook Form). Le libellé nomme le champ ; une erreur est annoncée (`role="alert"`), liée au champ (`aria-describedby`) et le marque `aria-invalid`.
+- Input, Textarea, Label (`ui/primitives/`) : champs shadcn/ui ; `Input` a une hauteur de 44 pixels (`h-11`).
+- Button (`ui/primitives/button.tsx`) : bouton shadcn/ui, variantes `default`, `destructive`, `outline`, `secondary`, `ghost`, `link` ; toute taille garde une cible de 44 × 44 pixels au moins. `asChild` en fait un lien (`next/link`) avec le même aspect.
 {% else %}
 <!-- Exemple :
 - AppSelect : select simple. Règle : quand `requiredField=true`, la sélection nulle est désactivée et le premier item est auto-sélectionné si aucune valeur n'est fournie.
@@ -42,6 +49,8 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 ## Lists & Tables
 {% if expo_starter %}
 - Listes : `FlatList` de React Native avec `keyExtractor` stable et ligne mémoïsée (exemple : `features/notes/components/NoteRow.tsx`), jamais `ScrollView` + `map` (contrôle `scripts/check-architecture.mjs`).
+{% elif react_starter %}
+- Listes de données : virtualisées par `@tanstack/react-virtual` dans une zone qui défile, lignes mesurées, `aria-setsize` et `aria-posinset` sur chaque élément (exemple : `features/notes/components/NoteList.tsx`), jamais un tableau entier rendu par `map` (contrôle `scripts/check-architecture.mjs`).
 {% else %}
 <!-- Exemple :
 - AppDataGrid : tableau de données avec tri, filtrage, sélection. Sélection et recherche globale activées par défaut. Persiste la visibilité des colonnes en `localStorage` via `columnVisibilityStorageKey`.
@@ -53,6 +62,9 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 - Text (`ui/primitives/text.tsx`) : texte `react-native-reusables` aux variantes typographiques (`h1` à `h4`, `p`, `muted`…). Un titre porte `role="heading"`.
 - BackButton (`ui/common/BackButton.tsx`) : bouton retour d'un en-tête, 44 × 44, nommé par `label` ; remplace celui du navigateur d'écrans (30 × 30).
 - Card, Separator, Skeleton, Icon (`ui/primitives/`) : briques `react-native-reusables` livrées, prêtes à l'emploi.
+{% elif react_starter %}
+- Card, Separator, Skeleton (`ui/primitives/`) : briques shadcn/ui livrées, prêtes à l'emploi.
+- Liens : `next/link` dans un `Button` `asChild` ; un lien vers un autre site porte `target="_blank"` et `rel="noopener noreferrer"`.
 {% else %}
 <!-- Exemple :
 - BackButton : bouton de navigation retour avec i18n.
@@ -65,6 +77,11 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 - EmptyState (`ui/common/StateView.tsx`) : état vide avec titre, message et action facultatifs.
 - ErrorState (`ui/common/StateView.tsx`) : message d'erreur annoncé (`role="alert"`), détail facultatif (référence du support) et bouton de nouvelle tentative si `onRetry` est fourni.
 - Alert (`ui/primitives/alert.tsx`) : encart `react-native-reusables` (`default`, `destructive`).
+{% elif react_starter %}
+- LoadingState (`ui/common/StateView.tsx`) : état de chargement annoncé (`role="status"`, `aria-busy`), libellé obligatoire, squelettes de forme.
+- EmptyState (`ui/common/StateView.tsx`) : état vide avec titre (`h2`), message et action facultatifs.
+- ErrorState (`ui/common/StateView.tsx`) : message d'erreur annoncé (`Alert` destructive, `role="alert"`), détail facultatif (référence du support) et bouton de nouvelle tentative si `onRetry` est fourni.
+- Alert (`ui/primitives/alert.tsx`) : encart shadcn/ui (`default`, `destructive`), `role="alert"`.
 {% else %}
 <!-- Exemple :
 - ConfirmDialog : dialogue de confirmation modal. Variants `default` / `destructive`. Gère focus et navigation clavier (Esc = annuler).
@@ -73,6 +90,8 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 
 ## Partials (composants composites métier-agnostiques)
 {% if expo_starter %}
+- AsyncContent (`ui/partials/AsyncContent.tsx`) : les quatre états d'un écran alimenté par une requête (chargement, erreur, vide, contenu). Les textes arrivent traduits par l'appelant ; aucun appel réseau dans le composant.
+{% elif react_starter %}
 - AsyncContent (`ui/partials/AsyncContent.tsx`) : les quatre états d'un écran alimenté par une requête (chargement, erreur, vide, contenu). Les textes arrivent traduits par l'appelant ; aucun appel réseau dans le composant.
 {% else %}
 <!-- Exemple :
@@ -83,6 +102,7 @@ Garder chaque entrée courte (1-3 lignes). Documenter ici les règles non évide
 ## Notes transverses
 
 - Préférer des props enum pour les variantes visuelles (density, tone, layout) plutôt que des flags `className` bruts.
-- Radius et typography : tokens centralisés dans {% if expo_starter %}`theme/` (`global.css`, jetons NativeWind){% else %}`tokens/`{% endif %} ; ne pas surcharger localement.{% if expo_starter %}
+- Radius et typography : tokens centralisés dans {% if expo_starter %}`theme/` (`global.css`, jetons NativeWind){% elif react_starter %}`theme/global.css` (jetons shadcn/ui, clair et sombre){% else %}`tokens/`{% endif %} ; ne pas surcharger localement.{% if react_starter %}
+- Composants de base : shadcn/ui officiel, ajoutés dans `ui/primitives/` par `node scripts/check-shadcn.mjs --add <composant>` (dans `apps/web`, avec l'outil `shadcn` figé dans `package.json`, empreinte enregistrée dans `scripts/shadcn.json`) ; installer à version exacte les dépendances que le script indique (`npm install --save-exact …`), puis `make lint` ; enfin l'inscrire ici dans le même commit. Une adaptation du composant s'ajoute à `adaptations` dans `scripts/shadcn.json` ; changer de version de l'outil : modifier `package.json` et `cli`, puis `--record`.{% endif %}{% if expo_starter %}
 - Composants de base : `react-native-reusables` (portage de shadcn/ui), ajoutés dans `ui/primitives/` par `node scripts/check-reusables.mjs --add <composant>` (dans `apps/mobile`, à la révision figée de `scripts/reusables.json`) ; installer à version exacte les dépendances que le script indique (`npm install --save-exact …`), puis `make lint`, qui compile le composant ; enfin l'inscrire ici dans le même commit. Une adaptation du composant s'ajoute à `adaptations` dans ce fichier ; changer de révision : modifier `revision`, reporter les fichiers, puis `--record`.{% endif %}
 - Libs UI tierces lourdes (Kendo, MUI, AntD, Mantine…) : imports autorisés uniquement depuis `ui/adapters/<lib>/*`.

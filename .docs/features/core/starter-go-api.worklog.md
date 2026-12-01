@@ -183,3 +183,7 @@
 ## 2026-11-30 — Trace du lot 07 (core/starter-dotnet-api)
 
 - `docs/security-baseline.md` gagne les tables du back .NET (`dotnet_rows`, `dotnet_other_rows`), choisies selon `back_tech` ; les lignes et le rendu du back Go ne changent pas.
+
+## 2026-12-01 — Trace du lot 08 (core/starter-react-web)
+
+- `template/docs/security-baseline.md.jinja` gagne la liste `react_rows` et une partie « Front (apps/web, React/Next) » rendue seulement pour `front_tech=react` (23 exigences ASVS du navigateur et de l'application web) ; les lignes du back Go, leur ordre et leurs preuves sont inchangés.

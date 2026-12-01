@@ -1,8 +1,9 @@
 # packages/api-client — client generated from apps/api/openapi.yaml, never
 # written by hand (core/starter-engine). With a TypeScript front (package.json
-# present, core/starter-expo-app), `generate` writes the types of the contract
-# with openapi-typescript (version pinned in package-lock.json) into
-# src/schema.ts, and `check` regenerates them aside and fails on any difference.
+# present: core/starter-expo-app, core/starter-react-web), `generate` writes the
+# types of the contract with openapi-typescript (version pinned in
+# package-lock.json) into src/schema.ts, and `check` regenerates them aside and
+# fails on any difference.
 # openapi.yaml is the snapshot of the contract the client was generated from;
 # without a generator, it is the generated artefact itself.
 #

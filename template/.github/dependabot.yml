@@ -36,15 +36,21 @@ updates:
         patterns: ["Microsoft.AspNetCore.*", "Microsoft.IdentityModel.*", "Npgsql*", "Dapper"]
       dotnet-tests:
         patterns: ["xunit*", "coverlet*", "TngTech.ArchUnitNET*", "Microsoft.CodeAnalysis*"]
-  # Expo front and generated TypeScript client (core/starter-expo-app). An Expo SDK
-  # upgrade (expo, React Native, React) is a change of its own, prepared with
-  # `npx expo install --fix` and `npx expo-doctor` (rule tech-expo.md): Dependabot
-  # only proposes the patches of the SDK packages and the updates of the others.
+  # Expo front, React/Next front and generated TypeScript client
+  # (core/starter-expo-app, core/starter-react-web). An Expo SDK upgrade (expo,
+  # React Native, React) is a change of its own, prepared with `npx expo install
+  # --fix` and `npx expo-doctor` (rule tech-expo.md); a Next.js major upgrade too,
+  # with its upgrade guide. Dependabot only proposes the patches of React and of
+  # the SDK packages, the minor versions of Next.js, and the updates of the others.
   - package-ecosystem: npm
     directories: ["/apps/*", "/packages/*"]
     schedule:
       interval: weekly
     groups:
+      next:
+        patterns: ["next", "eslint-config-next", "@next/*"]
+      shadcn-ui:
+        patterns: ["shadcn", "radix-ui", "cn", "class-variance-authority", "tw-animate-css"]
       expo-sdk:
         patterns: ["expo", "expo-*", "@expo/*", "jest-expo", "babel-preset-expo", "eslint-config-expo", "react-native", "react-native-*", "@react-native/*", "react", "react-dom"]
     ignore:
@@ -66,3 +72,7 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-dom"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-next"
+        update-types: ["version-update:semver-major"]

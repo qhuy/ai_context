@@ -283,6 +283,31 @@
   ['Web V2.1.1', "Connexion sur le back et chez le fournisseur d'identité, jamais un mot de passe dans l'application", 'Sign-in on the back and at the identity provider, never a password in the app', '`apps/mobile/lib/auth/session.web.test.ts::starts the sign-in on the back, never in JavaScript`'],
   ['Web V14.2.1', 'Composants à jour et sans vulnérabilité connue', 'Components up to date and without known vulnerability', '`apps/mobile/Makefile::audit`'],
 ] -%}
+{%- set react_rows = [
+  ["Web V1.14.6", "Aucune technologie client non sûre (greffon, Flash, applet, cadre)", "No unsafe client technology (plugin, Flash, applet, frame)", "`apps/web/scripts/check-architecture.mjs::ASVS V1.14.6`, `apps/web/e2e/web.spec.ts::no plugin content (ASVS V1.14.6)`"],
+  ["Web V2.1.1", "Longueur minimale des mots de passe : politique du fournisseur d'identité ; l'application ne définit ni ne reçoit aucun mot de passe (la connexion a lieu sur le back et chez le fournisseur)", "Minimum password length: policy of the identity provider; the app neither sets nor receives any password (the sign-in happens on the back and at the provider)", ""],
+  ["Web V3.1.1", "Aucun jeton de session dans l'adresse", "No session token in the address", "`apps/web/e2e/web.spec.ts::sign-in, notes and sign-out, keyboard only`"],
+  ["Web V3.2.3", "Session du navigateur seulement dans le cookie HttpOnly du back ; aucun jeton dans `localStorage`, `sessionStorage`, IndexedDB ni `document.cookie`", "Browser session only in the HttpOnly cookie of the back; no token in `localStorage`, `sessionStorage`, IndexedDB nor `document.cookie`", "`apps/web/lib/auth/session.test.ts::reads the session from the back, with the cookie, and never stores anything in the browser`, `apps/web/scripts/check-architecture.mjs::document.cookie`, `apps/web/e2e/web.spec.ts::sign-in, notes and sign-out, keyboard only`"],
+  ["Web V3.3.1", "Déconnexion par `POST /auth/logout` avec le jeton CSRF, état local purgé", "Sign-out through `POST /auth/logout` with the CSRF token, local state purged", "`apps/web/lib/auth/session.test.ts::closes the session on the back at sign-out, with the CSRF token`, `apps/web/features/account/components/ProfileView.test.tsx::signs out and drops every cached user datum`"],
+  ["Web V4.2.2", "Jeton CSRF de `/auth/session` envoyé sur toute requête modifiante, gardé en mémoire seulement", "CSRF token of `/auth/session` sent on every modifying request, kept in memory only", "`apps/web/lib/auth/session.test.ts::sends the CSRF token on modifying requests only`"],
+  ["Web V5.1.5", "Redirections : seule l'adresse de connexion du back, tirée de la configuration ; navigations internes vers des adresses fixes", "Redirects: only the sign-in address of the back, from the configuration; internal navigation to fixed addresses", "`apps/web/lib/auth/session.test.ts::starts the sign-in on the back, never in JavaScript`"],
+  ["Web V5.2.4", "Aucune exécution dynamique de code : `eval` et `new Function` refusés, et refusés par la politique de sécurité du contenu (pas de `unsafe-eval`)", "No dynamic code execution: `eval` and `new Function` refused, and refused by the Content-Security-Policy (no `unsafe-eval`)", "`apps/web/eslint.config.mjs`, `apps/web/scripts/csp.test.ts::allows the files of the app and, by their hash, the inline scripts of the page only`"],
+  ["Web V5.3.3", "Textes rendus échappés par React ; `dangerouslySetInnerHTML` refusé", "Texts rendered escaped by React; `dangerouslySetInnerHTML` refused", "`apps/web/scripts/check-architecture.mjs::dangerouslySetInnerHTML`"],
+  ["Web V5.3.6", "JSON lu par `JSON.parse` ou `response.json()`, jamais évalué", "JSON read by `JSON.parse` or `response.json()`, never evaluated", "`apps/web/eslint.config.mjs`"],
+  ["Web V7.4.1", "Message d'erreur générique et traduit, tiré du code d'erreur, avec la référence de la requête ; jamais le détail du serveur", "Generic, translated error message, from the error code, with the request reference; never the server detail", "`apps/web/lib/i18n/errors.test.ts::describes a refused request by its code and request id, never by the server detail`, `apps/web/features/notes/components/NoteEditor.test.tsx::shows the translated error of a refused save, never the server detail`"],
+  ["Web V8.2.1", "En-têtes anti-cache des pages et des réponses : hébergement et back", "Anti-caching headers of pages and answers: hosting and back", ""],
+  ["Web V8.2.2", "Aucune donnée sensible dans le stockage du navigateur", "No sensitive data in browser storage", "`apps/web/lib/auth/session.test.ts::reads the session from the back, with the cookie, and never stores anything in the browser`, `apps/web/scripts/check-architecture.mjs::localStorage`"],
+  ["Web V8.2.3", "Données de l'utilisateur effacées du client à la fin de session, y compris quand un autre onglet ouvre la session d'un autre compte", "User data cleared from the client at the end of the session, also when another tab opens the session of another account", "`apps/web/features/account/components/ProfileView.test.tsx::signs out and drops every cached user datum`, `apps/web/lib/auth/session.test.ts::drops the session of a tab when another tab signs another account in, without any 401`, `apps/web/lib/auth/session.test.ts::keeps nothing of a request sent under the previous account: answer, or replay after a refused CSRF token`, `apps/web/lib/auth/session.test.ts::sends nothing while the account is checked after a notice, and delivers nothing of another account`, `apps/web/lib/auth/session.test.ts::sends nothing and delivers nothing while the check is %s`"],
+  ["Web V8.3.1", "Aucune donnée sensible dans les paramètres d'adresse des requêtes (corps et en-têtes seulement)", "No sensitive data in request query strings (body and headers only)", "`apps/web/e2e/web.spec.ts::sign-in, notes and sign-out, keyboard only`"],
+  ["Web V9.1.1", "TLS pour toute connexion vers le back : https exigé, sauf vers le poste ; certificats de l'hébergement", "TLS for every connection to the back: https required, except towards this machine; certificates of the hosting", "`apps/web/lib/config/config.test.ts::refuses plain http towards %s (ASVS V9.1.1)`"],
+  ["Web V12.6.1", "Ressources distantes : aucune chargée par l'application hors d'elle-même et du back (politique de sécurité du contenu) ; liste blanche des requêtes sortantes du serveur : back et hébergement", "Remote resources: none loaded by the app outside itself and the back (Content-Security-Policy); allow list of the server's outgoing requests: back and hosting", ""],
+  ["Web V14.2.1", "Composants à jour et sans vulnérabilité connue", "Components up to date and without known vulnerability", "`apps/web/Makefile::audit`"],
+  ["Web V14.2.3", "Intégrité des ressources externes : aucune, tout est servi avec l'application", "Integrity of external resources: none, everything is served with the app", "`apps/web/e2e/web.spec.ts::sign-in, notes and sign-out, keyboard only`"],
+  ["Web V14.4.3", "Content-Security-Policy de chaque page, posée par la construction : scripts de l'application et scripts en ligne par leur empreinte, requêtes vers l'application et le back seulement", "Content-Security-Policy of every page, set by the build: scripts of the app and inline scripts by their hash, requests to the app and the back only", "`apps/web/scripts/csp.test.ts::allows the files of the app and, by their hash, the inline scripts of the page only`, `apps/web/scripts/csp.test.ts::refuses a page without policy, or with an inline script the policy does not list`, `apps/web/e2e/web.spec.ts::no violation of the Content-Security-Policy`"],
+  ["Web V14.4.6", "Referrer-Policy `strict-origin-when-cross-origin` de chaque page ; l'en-tête de l'hébergement peut la durcir", "Referrer-Policy `strict-origin-when-cross-origin` of every page; the header of the hosting may harden it", "`apps/web/e2e/web.spec.ts::referrer policy of the pages (ASVS V14.4.6)`"],
+  ["Web V14.4.7", "Interdiction d'encadrer les pages (`frame-ancestors`) : en-tête de l'hébergement, qu'une balise meta ne peut porter", "Framing of the pages forbidden (`frame-ancestors`): header of the hosting, which a meta element cannot carry", ""],
+  ["Web V14.5.3", "CORS sur liste blanche : porté par le back", "CORS on an allow list: carried by the back", ""],
+] -%}
 {% if fr -%}
 # Référentiel de sécurité — {{ project_name }}
 
@@ -365,6 +390,27 @@ en-têtes). Une preuve est un test (`apps/mobile/<fichier>::<titre du test>`), u
 | trousseau (iOS, Android) | jeton d'accès, jeton de rafraîchissement, échéance | jusqu'à la déconnexion, au refus du rafraîchissement ou à la suppression du compte |
 | mémoire (toutes cibles) | réponses de l'API en cache (profil, notes), jeton CSRF (web) | vidées à la déconnexion ; perdues à la fermeture |
 | navigateur (web) | aucune ; la session est le cookie HttpOnly du back | — |
+
+{% elif front_tech == 'react' -%}
+## Front (apps/web, React/Next)
+
+Exigences ASVS propres au navigateur et à l'application web ; les autres exigences ASVS du web
+sont portées par le back (session, CSRF, en-têtes des réponses de l'API) et par l'hébergement
+des fichiers statiques. Une preuve est un test (`apps/web/<fichier>::<titre du test>`), un
+contrôle (`apps/web/<fichier>`) ou une cible (`apps/web/Makefile::<cible>`), lancés par
+`make check` ou `make -C apps/web e2e`.
+
+| Exigence | Application web | Preuve |
+|---|---|---|
+{% for r in react_rows -%}
+| {{ r[0] }} | {{ r[1] }} | {{ r[3] if r[3] else 'à la charge du projet' }} |
+{% endfor %}
+### Données gardées par l'application
+
+| Lieu | Données | Durée |
+|---|---|---|
+| mémoire de la page | réponses de l'API en cache (profil, notes), jeton CSRF | vidées à la déconnexion et à tout changement de compte ; perdues à la fermeture de l'onglet |
+| navigateur | aucune ; la session est le cookie HttpOnly du back | — |
 
 {% elif front_tech != 'none' -%}
 ## Front ({{ front_tech }})
@@ -453,6 +499,27 @@ or `make -C apps/mobile e2e`.
 | keychain (iOS, Android) | access token, refresh token, expiry | until sign-out, a refused refresh or the account deletion |
 | memory (every target) | cached API answers (profile, notes), CSRF token (web) | cleared at sign-out; lost when the app closes |
 | browser (web) | none; the session is the HttpOnly cookie of the back | — |
+
+{% elif front_tech == 'react' -%}
+## Front (apps/web, React/Next)
+
+ASVS requirements of the browser and of the web app itself; the other web ASVS requirements
+are carried by the back (session, CSRF, headers of the API answers) and by the hosting of the
+static files. A proof is a test (`apps/web/<file>::<test title>`), a check
+(`apps/web/<file>`) or a target (`apps/web/Makefile::<target>`), run by `make check` or
+`make -C apps/web e2e`.
+
+| Requirement | Web app | Proof |
+|---|---|---|
+{% for r in react_rows -%}
+| {{ r[0] }} | {{ r[2] }} | {{ r[3] if r[3] else "project's responsibility" }} |
+{% endfor %}
+### Data kept by the app
+
+| Place | Data | Duration |
+|---|---|---|
+| memory of the page | cached API answers (profile, notes), CSRF token | cleared at sign-out and at any change of account; lost when the tab closes |
+| browser | none; the session is the HttpOnly cookie of the back | — |
 
 {% elif front_tech != 'none' -%}
 ## Front ({{ front_tech }})
