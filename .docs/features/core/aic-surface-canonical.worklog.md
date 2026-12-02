@@ -635,3 +635,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - 2026-11-30 — surface traversée : release v1.25.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-12-01 — surface traversée : release v1.27.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-12-02 — surface traversée : release v1.27.1 (PROJECT_STATE ; aucun changement de la surface publique).

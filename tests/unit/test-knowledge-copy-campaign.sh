@@ -389,7 +389,8 @@ out="$(k copies "$REF" --check "$F/billetterie/revente.md:$one" --json)" || rc=$
 rc=0
 text="$(k copies "$REF" --check "$F/billetterie/revente.md:$one")" || rc=$?
 [[ "$rc" -eq 2 && "$text" == *"Verdict : divergente"* && "$text" == *"valeurs manquantes : 48 h"* && "$text" == *"l.$one : Règle : le bénéficiaire modifiable jusqu'à 24 h"* \
-   && "$text" == *"Référence vérifiée contre le code : oui"* && "$text" == *"Suite : comparer la copie au code"* ]] \
+   && "$text" == *"Référence vérifiée contre le code : oui"* && "$text" == *"Suite : comparer la copie au code"* \
+   && "$text" == *"poser le lien sans retoucher le texte"* ]] \
   || fail "--check texte divergente vérifiée : code $rc : $text"
 # Une copie fidèle n'autorise jamais le remplacement sur le seul contrôle mécanique.
 rc=0

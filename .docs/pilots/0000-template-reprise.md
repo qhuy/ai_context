@@ -48,18 +48,20 @@ non relue et incohérences ouvertes »).
 
 Campagne seulement (`.ai/workflows/business-knowledge.md`, « Campagne de
 reprise d'une famille ») : une ligne par passage que propose
-`aic.sh knowledge copies <référence>`. Classement de l'agent : `fidèle`,
-`contredite par le code`, `non tranchable` ou `faux positif`. Contrôle : code
-de `copies <référence> --check <fiche>:<début>-<fin>` (0 fidèle, 2
-divergente, 3 référence non vérifiée contre le code ou non applicable). Une
-copie fidèle n'est reprise que contrôlée 0 ; une copie contredite par le code,
-contrôlée 2 et consignée au tableau suivant. Code 3 : aucune écriture, quel
-que soit le classement ; noter `code 3` dans la colonne Contrôle, vérifier la
-référence, puis relancer le contrôle.
+`aic.sh knowledge copies <référence>`. Classement de l'agent, sur le sens :
+`fidèle`, `contredite par le code`, `non tranchable` ou `faux positif`.
+Contrôle : code de `copies <référence> --check <fiche>:<début>-<fin>` (0
+fidèle, 2 divergente, 3 référence non vérifiée contre le code ou non
+applicable). Le code 2 compare des écritures, pas le sens. Une copie fidèle
+n'est reprise que contrôlée 0 ; classée fidèle mais contrôlée 2 (valeur
+écrite autrement ou tue), elle est liée sans retouche ; une copie contredite
+par le code, contrôlée 2 et consignée au tableau suivant. Code 3 : aucune
+écriture, quel que soit le classement ; noter `code 3` dans la colonne
+Contrôle, vérifier la référence, puis relancer le contrôle.
 
 | ID | Fiche | Plage | Référence | Classement | Contrôle | Suite |
 |---|---|---|---|---|---|---|
-| C1 |  | l.… |  |  |  | reprise, reprise consignée D…, cas ouvert N…, ou faux positif |
+| C1 |  | l.… |  |  |  | reprise, liée sans retouche, reprise consignée D…, cas ouvert N…, ou faux positif |
 
 ## Copies contredites par le code
 

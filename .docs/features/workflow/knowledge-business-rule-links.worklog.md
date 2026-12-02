@@ -383,3 +383,7 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 ## 2026-11-30 — Guide traversé par la campagne de reprise (revue « extraction »)
 - Guide `business-knowledge.md` (et miroir), changé par `workflow/knowledge-rule-copy-campaign` : liste unique des trois sections exclues de l'empreinte sous « Rapport de vérification », renvoi depuis « Copies remplacées » ; tableau « Retrouver » : la ligne « Cette copie peut-elle devenir un renvoi ? » décrit les codes 0, 2 et 3 de `copies --check` au lieu de « code 0 seulement ». Assertions dans `test-business-knowledge-pointers.sh`. Contrat des liens inchangé.
+
+## 2026-12-02 — Guide traversé par la campagne de reprise (valeurs-repères)
+- Guide `business-knowledge.md` (et miroir), changé par `workflow/knowledge-rule-copy-campaign` sur décision utilisateur du 2026-12-02 : une valeur-repère `copy_values` est la valeur du code, écrite comme la référence la note, jamais comme les copies ; le code 2 de `copies --check` demande de comparer le sens ; étape 6 de la campagne, issue ajoutée « même sens, autre écriture » : copie liée sans retouche ; une ligne ajoutée au tableau « Reprise des fiches existantes ».
+- Gabarit `.docs/pilots/0000-template-reprise.md` (et miroir) : classement de l'agent sur le sens, suite « liée sans retouche ». Création d'une référence et liens `knowledge_applies` / `knowledge_proposes` de cette fiche inchangés.

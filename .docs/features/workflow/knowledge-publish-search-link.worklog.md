@@ -49,3 +49,6 @@
 - Cause : `run_publish` pose un `trap RETURN` pour `candidate`, puis `validate_candidate_file` le remplace par un second `trap RETURN` capturant `tmp_hub`. Sous Bash 5, ce trap interne reste actif au retour suivant, hors de la portée de sa variable locale.
 - Correction : les deux fonctions s'exécutent dans leur propre sous-shell et nettoient leur temporaire via `trap EXIT`. Le `mv` du mode `--apply` reste compatible : le cleanup final sur le path devenu absent est sans effet.
 - Validation prévue : test workflow complet, syntaxe Bash 3.2, shellcheck, miroir Copier/dogfood, puis suite Ubuntu.
+
+## 2026-12-02 — Script traversé par la campagne de reprise (valeurs-repères)
+- `knowledge.sh` (et miroir), changé par `workflow/knowledge-rule-copy-campaign` : la suite en texte de `copies --check` pour un verdict divergent nomme l'issue « même sens que la référence, autre écriture : poser le lien sans retoucher le texte ». Verdicts, codes de sortie et champ `next` inchangés ; publication, recherche et liens de cette fiche non touchés.
