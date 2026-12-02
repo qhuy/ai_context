@@ -56,6 +56,9 @@ check_progressive_indexes() {
   bash "$script_dir/check-feature-indexes.sh"
 }
 
+# fm_list : éléments d'une liste du frontmatter. Seuls les guillemets qui
+# entourent la valeur sont retirés : un chemin peut porter des apostrophes
+# (dossiers de techno du gabarit, {% if back_tech == 'go' %}).
 fm_list() {
   local file="$1"
   local key="$2"
@@ -82,7 +85,7 @@ fm_list() {
     flag && /^[[:space:]]*-/ { print; next }
     flag && /^[^[:space:]]/ { flag=0 }
   ' "$file" \
-    | sed -E 's/^[[:space:]]*-[[:space:]]*//; s/["'"'"']//g; s/[[:space:]]+$//' \
+    | sed -E 's/^[[:space:]]*-[[:space:]]*//; s/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/' \
     | grep -vE '^$|^\[\]$' || true
 }
 

@@ -1,0 +1,35 @@
+# Worklog — core/starter-proof-and-docs
+
+## 2026-11-26 — Création en phase spec depuis le cahier des charges
+- Fiche créée depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- Scope : core
+- Intent initial : Preuve des paires, traçabilité et documentation des socles
+- Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`
+- Phase : spec ; rien d'implémenté.
+
+## 2026-11-26 — Revue Codex des fiches, ronde 0 : constats corrigés
+- Constat 2 : contrôles par type de cellule définis (paire = `make check` + conformité + scénario ; back seul = `make check` + conformité ; front seul = `make check` seul) et vérification de la matrice par catégorie, qui refuse un scénario exigeant un composant absent.
+- Constat 3 : inventaire de traçabilité étendu aux identifiants des fiches de lots (PRE-, DOC-, ACC-, préfixes locaux) ; témoin : supprimer une ligne PRE fait échouer le test.
+
+## 2026-11-26 — Revue Codex des fiches, ronde 1 : constats corrigés
+- Constat 1 : décision du coordinateur inscrite : front seul = contrat `apps/api/openapi.yaml` (sans code back) + `packages/api-client` ; contrat, validation mis à jour.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `README.md` (table des presets), `MIGRATION.md` et `CHANGELOG.md` (section non publiée) : valeur `python` de `back_tech` ajoutée par le lot 7. Le lot 11 reprend ces trois documents ; rien à faire à ce stade. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `README.md` (table des presets), `MIGRATION.md`, `CHANGELOG.md` (section non publiée) et `examples/mobile-go-flutter.yml` : valeur `flutter` de `front_tech` ajoutée par le lot 9. Le lot 11 reprend ces documents ; rien à faire à ce stade. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `CHANGELOG.md` : entrée « Code de départ optionnel » sous `[Unreleased]` ; la rédaction finale du changelog et de `MIGRATION.md` reste au lot 11. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 11:53 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 2 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
+
+## 2026-12-02 16:59 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 3 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

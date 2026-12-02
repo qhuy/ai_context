@@ -13,6 +13,7 @@ touches:
   - tests/unit/test-id-schema-checker-parity.sh
   - tests/unit/test-check-features-yaml-strict.sh
   - tests/unit/test-check-features-frontmatter-boundary.sh
+  - tests/unit/test-check-features-quoted-paths.sh
   - tests/unit/test-feature-docs-placeholder-heuristic.sh
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
   - template/{{docs_root}}/features/**
@@ -140,3 +141,4 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 - 2026-11-27 (HANDOFF workflow → core prévu au lot 2, traversée par `workflow/knowledge-rule-copy-campaign`, réserve 1 de la relecture du lot 1) : `feature.schema.json` (et miroir) porte `dependentRequired` (`copy_values` exige `copy_terms`) et une condition `allOf` qui réserve `copy_terms` aux fiches `reference` et `contract` ; ajout compatible, champs requis et enums existants inchangés.
 - 2026-11-27 (HANDOFF workflow → core, décision utilisateur sur l'exception « pas une copie », traversée par `workflow/knowledge-rule-copy-campaign`, lot 3) : `feature.schema.json` (et miroir) décrit `external_refs.knowledge_not_copy`, mêmes formes que `knowledge_applies` ; `check-features.sh` (et miroir) en contrôle la forme comme les deux autres listes de liens, sans bloquer.
 - 2026-11-30 (traversée par `core/feature-reference-lifecycle-accuracy`) : `check-features.sh` contrôle `planned` et `accuracy` : réservés à `reference`/`contract`, valeur dans l'énumération, clé non dupliquée, combinaisons refusées (draft avec to_propagate ou aligned, planned avec to_validate ou aligned) ; absence d'`accuracy` sur une référence active ou planned seulement signalée (fenêtre de migration) ; l'avertissement de dépendance abandonnée couvre aussi `planned`.
+- 2026-11-27 (HANDOFF depuis `core/starter-go-api`, revue Codex ronde 2, constat N1) : `check-features.sh` (et miroir) ne retire plus que les guillemets qui entourent une valeur de liste YAML ; un chemin de `touches` qui porte des apostrophes et des espaces, comme le dossier de techno `{% if back_tech == 'go' %}api{% endif %}` du gabarit, est désormais lu tel quel. Test `test-check-features-quoted-paths.sh` (rouge observé puis vert) ; contrat du mesh inchangé.

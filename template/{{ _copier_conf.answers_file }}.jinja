@@ -1,2 +1,6 @@
 # Changes here will be overwritten by Copier ; ne pas éditer à la main.
 {{ _copier_answers|to_nice_yaml -}}
+{% if starter_present is defined and starter_present -%}
+# Code de départ déjà généré : copier update ne le réécrit plus (core/starter-engine).
+starter_code_generated: true
+{% endif -%}

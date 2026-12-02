@@ -1,0 +1,180 @@
+{% set front_rules = '.ai/rules/front.md' if 'front' in scopes else '.ai/rules/core.md' -%}
+# Règles tech — Flutter (application mobile iOS et Android)
+
+À charger uniquement pour les tâches d'application mobile Flutter quand `front_tech={{ front_tech }}`.
+
+## Stack déclarée
+
+- Runtime : Flutter, dernière version stable, et Dart avec la sécurité de valeur nulle (« null safety ») complète. Version de Flutter figée pour tout le projet (`.fvmrc`) ; contrainte `environment.sdk` et `environment.flutter` déclarée dans `pubspec.yaml`.
+- Cibles : iOS et Android, publication sur les stores. Le web et le bureau ne sont pas couverts par ce preset (`flutter_appauth` ne fonctionne pas sur le web) : toute autre cible est un écart à déclarer dans `{{ front_rules }}`.
+- Navigation : `go_router` (routes déclaratives, redirection selon l'état de session, liens profonds).
+- État : Riverpod (`flutter_riverpod`), **une seule** solution de gestion d'état par projet. Pas de mélange avec Bloc, Provider, GetX ou `setState` pour de l'état partagé.
+- Authentification : protocole de `.ai/rules/stack-auth.md` — connexion par `flutter_appauth` (Authorization Code + PKCE, navigateur du système) ; jetons dans `flutter_secure_storage` (Keychain sur iOS, Keystore sur Android).
+- Contrat d'API : client Dart **généré** depuis le fichier OpenAPI du back (`apps/api/openapi.yaml`) par `openapi-generator-cli` (générateur `dart-dio`, complété par `build_runner`), jamais écrit ni modifié à la main.
+- Réseau : un seul client HTTP (`dio`) configuré une fois, porté par le module d'authentification.
+- Tests : `flutter_test` (tests unitaires et de widgets), `mocktail` pour les doubles, tests de widgets avec `ProviderScope` et surcharges. Parcours critiques : `integration_test`.
+- Qualité : `flutter_lints` avec `analysis_options.yaml` strict, `dart format`.
+- Dépendances : `pubspec.yaml` déclare, `pubspec.lock` est versionné et fait foi (application, pas bibliothèque).
+- i18n : `flutter_localizations` + `intl`, fichiers ARB, génération par `flutter gen-l10n`.
+- Outils de contrôle, versions figées par le projet et installation décrite dans le README de l'application : `openapi-generator-cli` (version figée dans `openapitools.json`), `lcov` 2.0 ou plus (couverture), `osv-scanner` 2.0 ou plus (vulnérabilités des dépendances).
+- Le projet DOIT déclarer tout écart à cette stack dans `{{ front_rules }}` ou la fiche feature.
+
+## Architecture
+
+Organisation par feature, dépendances à sens unique, relativement à la racine de l'application (`apps/mobile/` dans un socle généré) :
+
+`app (routes, composition) → features/<feature> → core + ui + l10n`
+
+- `lib/app/` compose l'application : `main`, `ProviderScope`, thème, routeur. Il ne contient ni logique métier ni appel réseau.
+- Une feature possède ses écrans, ses widgets, ses fournisseurs Riverpod, ses modèles et ses appels d'API. Trois couches dans une feature : `presentation/` (widgets et écrans), `application/` (fournisseurs, logique d'écran), `data/` (dépôts et conversion depuis le client généré).
+- `lib/core/` porte les intégrations transverses : client HTTP, authentification et session, stockage sécurisé, gestion d'erreur, journaux, configuration. `lib/ui/` porte les composants génériques et le thème.
+- L'état serveur passe par des fournisseurs Riverpod asynchrones (`AsyncNotifier`, `FutureProvider`) ; l'état d'écran reste local à la feature. Un état global par défaut est interdit.
+- Les écrans observent l'état (`ref.watch`) et déclenchent des actions (`ref.read(...notifier)`) ; ils ne contiennent aucune règle métier.
+
+## Structure des dossiers
+
+Chemins relatifs à la racine de l'application (`apps/mobile/` dans un socle généré).
+
+- `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `l10n.yaml` — dépendances, verrou, règles d'analyse, localisation.
+- `lib/main.dart` — point d'entrée : `ProviderScope` et lancement de l'application. Rien d'autre.
+- `lib/app/` — `app.dart` (`MaterialApp.router`), `router.dart` (`go_router`, routes publiques et authentifiées, redirection), `theme/` (jetons de design clair et sombre).
+- `lib/features/<feature>/`
+  - `presentation/` — écrans et widgets de la feature.
+  - `application/` — fournisseurs Riverpod, notificateurs, logique d'écran.
+  - `data/` — dépôt et conversion des objets du client généré vers les modèles de la feature.
+  - `domain/` — modèles et règles métier simples, sans dépendance à Flutter.
+- `lib/core/api/` — client HTTP unique, intercepteurs, traduction des erreurs `application/problem+json`.
+- `lib/core/auth/` — session, connexion `flutter_appauth`, rafraîchissement, stockage des jetons.
+- `lib/core/` — `storage/`, `config/`, `logging/`.
+- `lib/ui/primitives/`, `lib/ui/common/`, `lib/ui/partials/` — composants génériques, du plus bas niveau au plus composite.
+- `lib/l10n/` — fichiers ARB et textes générés.
+- `packages/api-client/` (racine du dépôt, `packages/` dans un socle généré) — client Dart généré depuis OpenAPI, versionné, régénéré par commande.
+- `test/` — miroir de `lib/` ; `integration_test/` — parcours de bout en bout ; `test/architecture_test.dart` — contrôle des frontières.
+- `android/` et `ios/` — projets natifs versionnés ; secrets de signature jamais dans le dépôt.
+
+## Modularité
+
+- `features/*` ne dépend **jamais** d'une autre `features/*` : partage par `ui/`, `core/` ou un fournisseur dédié. La règle est verrouillée par `test/architecture_test.dart`, qui analyse les `import` de `lib/features/` et échoue sur un import entre features.
+- `app/` peut consommer `features/*`, `ui/*`, `core/*`. L'inverse est interdit. `ui/*` ne dépend d'aucune feature ni de `core/api/`.
+- `domain/` n'importe ni `package:flutter`, ni le client généré, ni Riverpod.
+- Les objets du client généré ne sortent pas de `data/` : la feature manipule ses propres modèles, changer le contrat d'API ne casse pas les écrans.
+- Tout plugin natif tiers est encapsulé dans `lib/core/` derrière une interface du projet : le remplacer ne touche aucune feature.
+- Écart iOS / Android traité par un point unique (`defaultTargetPlatform`, adaptateur dans `core/`), jamais par des conditions dispersées.
+- Imports par `package:` ; pas de chemins relatifs profonds (`../../`) hors du même dossier.
+
+## Réutilisabilité
+
+- Ordre de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > créer**. Avant de créer un widget, scanner `ui/partials/` puis `ui/common/`. Dupliquer un widget existant est interdit.
+- Registry obligatoire : `docs/design-system-registry.md` liste chaque widget de `ui/common/` et `ui/partials/` avec son rôle et ses règles de comportement (les chemins s'y lisent relativement à `lib/`). Tout ajout y est inscrit **dans le même commit**.
+- `docs/atomic-design-map.md` dès 30 composants : classement `atom` / `molecule` / `organism` / `template` / `page`.
+- Un widget de feature utilisé par une deuxième feature monte dans `ui/` avec son entrée au registry ; il n'est jamais importé d'une feature à l'autre.
+- Un widget générique reçoit ses données par paramètres : aucun appel réseau, aucune lecture de session, aucun `ref.watch` de feature.
+- Fournisseurs, extensions et helpers partagés : appliquer `.ai/rules/utility-reuse.md` avant toute création.
+
+## Maintenabilité
+
+- Analyse stricte : `analysis_options.yaml` active le mode strict (`strict-casts`, `strict-inference`, `strict-raw-types`) ; `flutter analyze` sans aucun avertissement ni information. Pas de `dynamic` ni de `// ignore:` sans raison écrite.
+- Modèles immuables (`final`, `record`, classes `sealed` pour les états) ; `const` partout où c'est possible.
+- Format d'erreur : `application/problem+json` (RFC 9457), format unique de `.ai/rules/stack-auth.md` (champs `type`, `title`, `status`, `code` ; facultatifs `detail` et `errors`). **Un seul** module (`lib/core/api/`) lit ce corps et le convertit en un type d'erreur du projet ; l'écran traduit le `code` stable en texte localisé et n'affiche `detail` que s'il est sûr. Aucun écran n'interprète un corps d'erreur ni un code HTTP lui-même.
+- Un widget qui dépasse 200 lignes ou mélange affichage et données se découpe ; une méthode `build` reste lisible et sans effet de bord.
+- Styles par jetons de `app/theme/` : aucune couleur, taille, espacement ni police en dur dans un widget.
+- Aucun texte en dur dans un widget visible : clés ARB structurées par feature, `AppLocalizations`.
+- Dépendances minimales : chaque ajout (`flutter pub add`) est justifié dans la fiche feature, `pubspec.lock` est commité avec le changement ; un plugin natif ajouté est marqué « nouveau build store requis ». Un paquet abandonné (`discontinued`) est refusé, et la commande bloquante correspondante le détecte.
+- Le code généré (client OpenAPI, `*.g.dart`, localisations) n'est jamais modifié à la main ; il est régénéré par commande. Le client OpenAPI est versionné ; les localisations générées ne le sont pas.
+- Montée de Flutter isolée dans un changement dédié.
+
+## Sécurité
+
+- Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Connexion dans le navigateur du système, jamais dans une vue web embarquée ; `lib/core/auth/` et `lib/core/api/` sont les seuls modules à toucher un jeton.
+- Jetons et données personnelles uniquement dans `flutter_secure_storage`. Jamais `SharedPreferences`, fichier, base locale non chiffrée, ni journal.
+- Tout ce qui est embarqué dans l'application est **public** : aucun secret (clé privée, clé de service) dans le code, `pubspec.yaml`, les ressources ou `--dart-define`. Seules des valeurs publiques (URL de l'API, identifiant client public OpenID Connect) passent par `--dart-define` ou un fichier de configuration par environnement.
+- Toute règle d'accès est vérifiée côté serveur ; une redirection de `go_router` n'est jamais une barrière de sécurité.
+- Réseau : HTTPS uniquement, aucun `badCertificateCallback` qui accepte tout certificat ; trafic en clair (`usesCleartextTraffic`, exception App Transport Security) interdit hors développement local.
+- Liens profonds et schémas personnalisés : valider et borner tout paramètre reçu ; aucune action sensible déclenchée par la seule ouverture d'un lien. Redirection de connexion par lien d'application vérifié (App Links, Universal Links) quand c'est possible.
+- Aucune donnée personnelle ni jeton dans les logs, les rapports de plantage ou l'analytique ; `print` interdit au profit de la journalisation du projet.
+- Permissions : demandées au moment de l'usage, avec un texte d'usage clair (`Info.plist`, manifeste Android) ; jamais au lancement sans contexte.
+- Version de production construite avec `--obfuscate --split-debug-info` ; fichiers de symboles conservés hors de l'application. Sauvegarde automatique Android des jetons désactivée.
+- Conformité stores : si l'application permet de créer un compte, elle permet de le supprimer depuis l'application ; identifiants `applicationId` et `bundle identifier` figés une fois publiés ; déclarations de confidentialité des stores tenues à jour.
+
+## Performance
+
+- Liste longue : `ListView.builder`, `SliverList` ou `GridView.builder` avec clé stable, jamais `ListView(children: [...])` ni `Column` dans un défilement pour une liste dynamique.
+- Constructeurs `const` partout où possible ; découpage en petits widgets plutôt qu'une grande méthode `build`.
+- Reconstructions ciblées : `ref.watch(provider.select(...))`, `Consumer` au plus bas niveau utile ; pas de `ref.watch` sur un fournisseur large depuis un widget racine.
+- Aucune opération coûteuse dans `build` (tri, filtrage, analyse JSON, accès disque) : fournisseur dérivé, ou `Isolate.run` / `compute` pour un calcul lourd.
+- Images : dimensions connues, `cacheWidth` / `cacheHeight`, cache disque pour le réseau ; pas d'image pleine résolution dans une vignette.
+- Animations fluides : pas de `saveLayer` ni d'`Opacity` inutiles ; mesure en mode profil sur un vrai appareil avant d'optimiser (DevTools).
+- Démarrage : écran de lancement maintenu jusqu'aux données critiques ; initialisation lourde différée ; `main` ne bloque pas.
+- Réseau : pagination, cache des réponses, annulation des requêtes d'un écran quitté ; mode hors ligne et réseau lent prévus (chargement, erreur, nouvelle tentative).
+- Flux, minuteurs, contrôleurs et abonnements libérés (`dispose`, `ref.onDispose`, `autoDispose`).
+- Taille du binaire surveillée à chaque ajout de dépendance (`flutter build apk --analyze-size`).
+
+## Stores et publication
+
+- Profils de build par environnement (`--flavor` et `--dart-define-from-file`) : développement, préproduction, production.
+- Numéro de version et numéro de build incrémentés à chaque publication ; signature portée par la CI ou un magasin de clés hors dépôt, jamais commitée.
+- Publier d'abord sur une piste de test (TestFlight, test interne Google Play), puis promouvoir.
+- Un changement de plugin natif, de permission ou de version de Flutter exige un nouveau build store ; aucune mise à jour de code hors store.
+
+## UX et accessibilité
+
+- États obligatoires sur tout flux visible : chargement, vide, erreur, succès.
+- Zones sûres respectées (`SafeArea`) ; mises en page vérifiées en téléphone **et** tablette, en portrait et paysage si l'orientation est autorisée.
+- `Semantics` (ou `semanticLabel`) sur tout élément interactif sans texte ; zone tactile d'au moins 48×48 points ; échelle de texte du système respectée (aucune hauteur fixe qui coupe le texte).
+- Thème clair et sombre par les jetons de `app/theme/`.
+
+## Interdits explicites
+
+- **Secret ou clé privée dans le code, les ressources, `pubspec.yaml` ou `--dart-define`** — tout ce qui est embarqué est public.
+- **Jeton ou donnée personnelle dans `SharedPreferences`, un fichier ou un journal** — `flutter_secure_storage`.
+- **Jeton manipulé hors de `lib/core/auth/` et `lib/core/api/`** — un seul module porte le protocole.
+- **Corps d'erreur ou code HTTP interprété dans un écran** — le module `core/api/` convertit `application/problem+json` en erreur du projet.
+- **Client d'API écrit ou modifié à la main, objets générés dans un écran** — régénérer depuis OpenAPI, convertir dans `data/`.
+- **Deuxième solution de gestion d'état, ou état global par défaut** — Riverpod, état local à la feature.
+- **Créer un widget sans avoir scanné `ui/partials/` et `ui/common/`, ou sans l'inscrire au registry** — duplication garantie.
+- **Import d'une feature par une autre** — remonter la brique dans `ui/` ou `core/`.
+- **Appel réseau ou règle métier dans un widget ou dans `build`** — fournisseur de la feature.
+- **Redirection ou garde de route présentée comme contrôle d'accès** — le back reste seul juge.
+- **`print`, `debugPrint` de donnée sensible, `// ignore:` sans raison** — journalisation du projet, analyse sans avertissement.
+- **Certificat TLS accepté sans contrôle, trafic en clair en production** — HTTPS vérifié.
+- **Liste longue construite d'un coup (`ListView(children: ...)`)** — `ListView.builder`.
+- **Nouveau fournisseur, route ou écran non branché dans `app/`** — vérifier le point de composition, la présence du fichier ne suffit pas.
+- **Dépendance ajoutée sans `pubspec.lock` à jour, ou client généré commité sans sa spécification** — `flutter pub add` et régénération.
+
+## Quality gate
+
+### Commandes bloquantes
+
+Toutes lancées depuis la racine de l'application (`apps/mobile/` dans un socle généré).
+
+- `flutter pub get --enforce-lockfile` (verrou à jour).
+- `osv-scanner scan source --lockfile=pubspec.lock` (échoue sur une dépendance vulnérable) avant livraison.
+- `dart pub outdated --json --show-all > outdated.json && ! grep -q '"isDiscontinued": *true' outdated.json` (échoue si Dart échoue, et sur tout paquet abandonné, à jour ou non).
+- `dart format --output=none --set-exit-if-changed .` (formatage).
+- `flutter analyze` (aucune erreur, aucun avertissement, aucune information).
+- `flutter test` sur le périmètre touché ; `flutter test --coverage` avant livraison.
+- Couverture du périmètre exigé (logique métier et authentification), pas un seuil global : `lcov --ignore-errors unused --extract coverage/lcov.info '*lib/features/*/application/*' '*lib/features/*/data/*' '*lib/features/*/domain/*' '*lib/core/auth/*' -o coverage/perimeter.info`, puis `test -s coverage/perimeter.info` (un périmètre vide échoue), puis `lcov --summary coverage/perimeter.info --fail-under-lines 80`. Les motifs commencent par `*lib/` parce que Flutter écrit des chemins relatifs (`lib/core/auth/...`) et que d'autres outils les écrivent absolus.
+- Rapport complet : `files="$(find lib \( -path 'lib/features/*/application/*' -o -path 'lib/features/*/data/*' -o -path 'lib/features/*/domain/*' -o -path 'lib/core/auth/*' \) -name '*.dart' ! -name '*.g.dart')" && test -n "$files" && missing="$(echo "$files" | while read -r f; do grep -qE "^SF:(.*/)?$f\$" coverage/lcov.info || echo "$f"; done)" && test -z "$missing"` (échoue si la recherche échoue, si le périmètre est vide, ou si un fichier du périmètre n'apparaît pas dans `coverage/lcov.info` : un fichier qu'aucun test ne charge n'y figure pas et fausserait le pourcentage ; `test/coverage_helper_test.dart` importe alors les fichiers du périmètre).
+- Client à jour : `openapi-generator-cli generate -i ../../apps/api/openapi.yaml -g dart-dio -o ../../packages/api-client`, puis `dart run build_runner build --delete-conflicting-outputs` dans `packages/api-client/`.
+- Client sans différence : `s="$(git status --porcelain -- ../../packages/api-client)" && test -z "$s"` (échoue si Git échoue, sur toute modification, indexée ou non, et sur tout fichier ajouté ; à lancer sur un arbre propre, après la génération).
+- Localisation : `flutter gen-l10n` (échoue si un fichier ARB est incohérent).
+- `flutter build apk --debug` avant livraison (et `flutter build ios --no-codesign` sur macOS quand la cible iOS change) : l'application doit se construire.
+- Skip accepté uniquement avec raison explicite + commande à rejouer.
+
+### Seuil de tests minimum
+
+- Widget de `ui/common` ou `ui/partials` : test de widget des variantes principales + comportement documenté au registry.
+- Fournisseur ou notificateur métier : cas nominal + 1 cas d'erreur réseau (`problem+json` converti en erreur du projet).
+- Écran nouveau ou modifié : test de widget des états chargement, erreur et succès, avec `ProviderScope` et surcharges.
+- Formulaire : succès + au moins une erreur par règle de validation critique.
+- Session : `401` ⇒ rafraîchissement unique puis rejeu ; échec ⇒ purge et retour à la connexion (voir `stack-auth.md`) ; `403` ⇒ message sans déconnexion.
+- Frontières : `test/architecture_test.dart` vert (aucun import entre features).
+- Couverture d'au moins 80 % des lignes sur `application/`, `data/`, `domain/` et `core/auth/`, mesurée sur ce périmètre par la commande `lcov` des commandes bloquantes.
+- Parcours critique (connexion, paiement, soumission) : scénario `integration_test` recommandé.
+
+### Documentation à mettre à jour
+
+- Widget ajouté ou modifié dans `ui/common` ou `ui/partials` → `docs/design-system-registry.md`.
+- Nouvelle permission, nouveau plugin natif ou montée de Flutter → fiche feature avec mention « nouveau build store requis ».
+- Contrat d'API consommé modifié → fiche feature, régénération du client, et handoff vers le scope back.
+- Nouvelle variable de configuration (`--dart-define`) → liste des variables du projet (README) et module `core/config/`.

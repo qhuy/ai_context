@@ -1,0 +1,4 @@
+# Build outputs, packages, coverage and measurements of make check.
+bin/
+obj/
+*.tmp

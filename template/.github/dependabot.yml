@@ -1,0 +1,89 @@
+# Automatic dependency updates of the starter code (D13, core/starter-engine):
+# versions stay pinned, updates arrive as pull requests. Each starter adds its
+# own ecosystem (gomod, npm, nuget, uv, pub).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
+  # Back and front apps (core/starter-go-api for Go, core/starter-dotnet-api for
+  # .NET): every app folder that holds a go.mod, a Dockerfile or a NuGet
+  # manifest is watched.
+  - package-ecosystem: gomod
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      go-tools:
+        patterns: ["github.com/golangci/*", "github.com/sqlc-dev/*", "golang.org/x/vuln"]
+  - package-ecosystem: docker
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+  # .NET back (core/starter-dotnet-api): Directory.Packages.props (central
+  # versions) and the packages.lock.json files of apps/api.
+  - package-ecosystem: nuget
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      aspnetcore:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.IdentityModel.*", "Npgsql*", "Dapper"]
+      dotnet-tests:
+        patterns: ["xunit*", "coverlet*", "TngTech.ArchUnitNET*", "Microsoft.CodeAnalysis*"]
+  # Python back (core/starter-python-api): pyproject.toml (exact versions) and
+  # uv.lock of apps/api, updated together.
+  - package-ecosystem: uv
+    directories: ["/apps/*"]
+    schedule:
+      interval: weekly
+    groups:
+      fastapi:
+        patterns: ["fastapi", "starlette", "uvicorn", "pydantic", "pydantic-settings", "pydantic-core"]
+      python-tools:
+        patterns: ["pytest*", "ruff", "mypy", "import-linter", "pip-audit", "types-*", "asyncpg-stubs"]
+  # Expo front, React/Next front and generated TypeScript client
+  # (core/starter-expo-app, core/starter-react-web). An Expo SDK upgrade (expo,
+  # React Native, React) is a change of its own, prepared with `npx expo install
+  # --fix` and `npx expo-doctor` (rule tech-expo.md); a Next.js major upgrade too,
+  # with its upgrade guide. Dependabot only proposes the patches of React and of
+  # the SDK packages, the minor versions of Next.js, and the updates of the others.
+  - package-ecosystem: npm
+    directories: ["/apps/*", "/packages/*"]
+    schedule:
+      interval: weekly
+    groups:
+      next:
+        patterns: ["next", "eslint-config-next", "@next/*"]
+      shadcn-ui:
+        patterns: ["shadcn", "radix-ui", "cn", "class-variance-authority", "tw-animate-css"]
+      expo-sdk:
+        patterns: ["expo", "expo-*", "@expo/*", "jest-expo", "babel-preset-expo", "eslint-config-expo", "react-native", "react-native-*", "@react-native/*", "react", "react-dom"]
+    ignore:
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jest-expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "babel-preset-expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-next"
+        update-types: ["version-update:semver-major"]

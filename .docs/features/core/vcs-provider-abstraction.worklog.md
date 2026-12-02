@@ -297,3 +297,6 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 
 ## 2026-11-29 — Commentaire de la section knowledge de .ai/config.yml
 - Fichiers modifiés : `.ai/config.yml` et `template/.ai/config.yml.jinja`, section `knowledge` seulement (propriété de `workflow/knowledge-reference-extraction`, lot 3) : option `reviews_strict` (bloquante par défaut) et commentaire corrigé (constat P9 de la revue `d0eddc2e`). Aucun effet sur `vcs.provider`.
+## 2026-11-26 — code de départ (surface traversée)
+
+- `template/.ai/config.yml.jinja` : bloc `quality.full_test_cmd: "make check"` et racines de couverture `apps`, `packages`, rendus seulement avec le code de départ ; clé `vcs.provider` inchangée. `copier.yml` : `app-ci.yml` et `dependabot.yml` exclus hors Git. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

@@ -1,0 +1,12 @@
+{
+  "name": "api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript client generated from apps/api/openapi.yaml (make gen-client); never edited by hand.",
+  "scripts": {
+    "generate": "openapi-typescript ../../apps/api/openapi.yaml --output src/schema.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
+  }
+}

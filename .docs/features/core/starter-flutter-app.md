@@ -1,0 +1,216 @@
+---
+id: starter-flutter-app
+scope: core
+title: Socle Flutter branché sur le back
+keywords:
+  - socle front Flutter avec connexion prête
+  - application Flutter iOS et Android avec connexion prête
+  - client d'API généré depuis OpenAPI
+  - écrans connexion profil liste et formulaire de notes
+  - make check sur un rendu neuf pour le front Flutter
+  - front branché sur le back Go
+status: draft
+type: feature
+description: "Socle front Flutter livré dans apps/mobile : navigation, module de session, client généré, écrans de base, traduction et tests, branché sur le back Go."
+depends_on:
+  - core/starter-go-api
+  - core/tech-flutter-preset
+touches:
+  - template/docs/design-system-registry.md.jinja
+touches_shared:
+  - tests/smoke-test.sh
+external_refs:
+  frame: .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
+doc:
+  level: full
+  requires:
+    auth: true
+    data: false
+    ux: true
+    api_contract: true
+    rollout: true
+    observability: false
+progress:
+  phase: implement
+  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  blockers: []
+  resume_hint: "Lot 10 du cahier (§ 6, § 7, § 8). Lire le preset tech-flutter.md et stack-auth.md, générer le client depuis l'OpenAPI du lot 2, écrire chaque exigence test d'abord, puis jouer le scénario de bout en bout contre le back Go du lot 3. Dépend de : core/starter-go-api (lot 3), core/tech-flutter-preset (lot 9)."
+  updated: 2026-11-29
+---
+
+# Socle Flutter branché sur le back
+
+## Résumé
+
+Ce lot livre le socle front Flutter : un projet généré avec `front_tech=flutter` et `starter_code=true` reçoit dans `apps/mobile` une application dont la connexion, la navigation, les écrans de notes, le thème, la traduction et les tests fonctionnent déjà contre le back Go du lot 3. Le client d'API est généré depuis l'OpenAPI, jamais écrit à la main.
+
+## Objectif
+
+Rendre le preset de règles tech-flutter.md exécutable (règle = spécification, socle = implémentation de référence) et prouver la paire avec le back Go : le client généré passe un scénario complet de connexion, création, liste et déconnexion.
+
+## Périmètre
+
+### Inclus
+
+- Pile imposée (§ 7) : Dart, organisation par feature, `go_router`, gestion d'état unique (Riverpod), `flutter_appauth`, `flutter_secure_storage`, client Dart généré depuis OpenAPI, tests de widgets.
+- Contenu minimal d'un socle front (§ 7) : navigation avec zone publique et zone authentifiée, module de session, client d'API généré, thème, composants `ui/` de base inscrits au registry, écrans connexion, profil, liste et formulaire de notes, traduction, tests, configuration de construction.
+- Exigences transverses applicables au front (§ 6) : ARC, AUT-5, AUT-8, SEC-5, SEC-6, SEC-8, MOD-1, REU-1, REU-2, MNT, PRF-4, EXP-2, UX, PRV-1, QLT.
+- `README.md` du socle (MNT-3) et lignes du front dans `docs/security-baseline.md` (SEC-8).
+- Paire avec le back Go (CTR-5).
+- Chemins prévus, à inscrire dans `touches` à leur création (le contrôle des fiches refuse un chemin qui n'existe pas encore) : `template/apps/mobile/**`, `template/packages/api-client/**`, `template/docs/security-baseline.md.jinja`, `template/.ai/rules/tech-flutter.md.jinja`, `tests/unit/test-starter-flutter-app.sh`, `template/Makefile`, `template/apps/api/openapi.yaml`, `template/infra/compose.yaml`, `tests/conformance/**`.
+
+### Hors périmètre
+
+- Contrat OpenAPI et suite de conformité : lot 2 (`core/starter-api-contract`) ; ce lot consomme l'OpenAPI sans le modifier.
+- Back Go : lot 3 (`core/starter-go-api`) ; autres back : lots 5 (.NET) et 8 (Python).
+- Paires du front avec .NET et Python et matrice CI complète : lot 11 (`core/starter-proof-and-docs`).
+- Autres socles front : lots 4 (Expo), 6 (React/Next), 10 (Flutter) ; chacun vit dans sa fiche.
+- Mécanique de génération, `Makefile`, CI : lot 1 (`core/starter-engine`).
+- Applications natives séparées (Swift, Kotlin) : hors périmètre du cahier.
+
+### Granularité / nommage
+
+L'id nomme le livrable : le socle front de la techno, comme ses pendants pour les autres technos front.
+
+## Invariants
+
+- Aucune donnée de session accessible au JavaScript sur le web ; sur mobile, les jetons ne sortent jamais du trousseau sécurisé.
+- Le client d'API est généré, jamais modifié à la main ; `make gen-client` est reproductible (REU-2).
+- Le code appartient au projet après génération (D2).
+- Chaque écran gère chargement, vide, erreur et succès (UX-1).
+- Aucun secret dans l'application ni dans le dépôt (SEC-5).
+
+## Décisions
+
+- 2026-11-25 — Décision du cahier (D2) : le code de départ est généré une fois, puis il appartient au projet. `copier update` ne le réécrit jamais, ne le recrée pas s'il a été supprimé et ne produit aucun `.rej` dessus. Raison : un code applicatif diverge dès le premier jour. Écarté : synchronisation continue du code par `copier update`.
+- 2026-11-25 — Décision du cahier (D3) : arborescence fixe `apps/api` (back), `apps/mobile` (Expo, Flutter), `apps/web` (React), `packages/api-client` (client généré), `infra/` (services locaux), `Makefile` à la racine. Raison : un seul schéma à documenter, tester et enseigner aux agents. Écarté : chemins configurables.
+- 2026-11-25 — Décision du cahier (D4) : le back ne stocke aucun mot de passe. Il valide des jetons émis par un fournisseur d'identité OpenID Connect ; le socle fournit un fournisseur d'identité de développement en conteneur et un émetteur de jetons de test. Raison : ne jamais écrire son propre serveur d'identité (RFC 9700, OWASP ASVS). Écarté : comptes et mots de passe gérés par le back (lot facultatif 12).
+- 2026-11-25 — Décision du cahier (D6) : le contrat d'API est un fichier OpenAPI 3.1 versionné (`apps/api/openapi.yaml`). Le back est testé contre lui ; le client TypeScript et le client Dart sont générés depuis lui. Écarté : types recopiés à la main.
+- 2026-11-26 — Décision du coordinateur du chantier : dès qu'un front est choisi, même avec `back_tech=none`, le rendu contient le contrat de référence `apps/api/openapi.yaml` (le contrat seul, sans code back ; D3 et D6 conservés, `apps/api` porte toujours le contrat) et `packages/api-client` généré depuis lui ; `make gen-client` et `make check` y fonctionnent. Raison : un front seul doit pouvoir valider son client généré. Écarté : contrôle autonome de front seul qui ne valide pas le client.
+- 2026-11-25 — Décision du cahier (D9) : technos couvertes, dans cet ordre : Go, Expo, .NET, React/Next, Python (FastAPI), Flutter. Chaque techno livre son preset de règles et son socle. Écarté : applications natives séparées (Swift et Kotlin), hors périmètre.
+- 2026-11-25 — Décision du cahier (D12) : code et identifiants en anglais ; documentation du projet généré dans la langue de `commit_language`.
+- 2026-11-25 — Décision du cahier (D13) : versions des dépendances figées, fichiers de verrouillage versionnés, configuration de mise à jour automatique des dépendances générée. Écarté : versions flottantes.
+- 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
+- 2026-11-26 — Décision de rédaction : la paire prouvée dans ce lot est la paire avec le back Go (dépendance du lot) ; les paires avec .NET et Python sont prouvées au lot 11 (CTR-5, § 9).
+
+## Comportement attendu
+
+- Pile (§ 7) : Dart, organisation par feature, `go_router`, gestion d'état unique (Riverpod), `flutter_appauth`, `flutter_secure_storage`, client Dart généré depuis OpenAPI, tests de widgets.
+- Contenu minimal (§ 7) : l'application contient tout ce que liste la section Périmètre, de la navigation à la configuration de construction.
+- ARC-1 : l'arborescence générée est exactement celle de la section « Structure des dossiers » du preset tech-flutter.md.
+- ARC-2 : les frontières (une feature n'importe pas une autre, l'interface ne contient pas de logique métier) sont verrouillées par un contrôle statique d'imports qui échoue en CI.
+- ARC-3 : un point d'entrée unique câble les dépendances ; aucune variable globale mutable.
+- ARC-4 : le module « notes » traverse toutes les couches (écran liste, formulaire, requêtes, validation) et sert de modèle documenté.
+- AUT-5 : la connexion se fait dans le navigateur du système en Authorization Code + PKCE ; les jetons sont dans le trousseau sécurisé ; le rafraîchissement est unique et partagé ; la déconnexion révoque et purge.
+- AUT-8 : changer de fournisseur d'identité ne demande que de la configuration côté application (adresse de l'émetteur et identifiant de client public).
+- SEC-5 : aucun secret dans le dépôt ni dans l'application ; `.env.example` sans valeur réelle.
+- SEC-6 : aucune dépendance avec vulnérabilité connue à la date du lot ; le contrôle est rejoué en CI.
+- SEC-8 : chaque exigence applicable (ASVS pour le web, MASVS pour le mobile) pointe vers son test ou est marquée « à la charge du projet » dans `docs/security-baseline.md`.
+- MOD-1 : ajouter une feature = copier le module d'exemple, procédure écrite en une page.
+- REU-1 : les composants `ui/` sont documentés dans `docs/design-system-registry.md`, pré-rempli avec les composants livrés.
+- REU-2 : le client d'API est généré depuis l'OpenAPI ; `make gen-client` ne produit aucune différence sur un rendu neuf.
+- MNT-1 : typage strict, analyse statique et formatage sont imposés, zéro avertissement.
+- MNT-2 : versions figées (D13), verrouillage versionné, configuration de mise à jour automatique générée.
+- MNT-3 : le `README.md` explique démarrer, structure, ajouter une feature, variables, déployer, retirer l'exemple.
+- PRF-4 : listes virtualisées, images dimensionnées, chargement différé des écrans ; taille du paquet mesurée et valeur consignée comme référence.
+- EXP-2 : profils de construction `development`, `preview`, `production`, version d'exécution explicite et guide de publication sur les stores sont livrés.
+- UX-1 : chaque écran livré gère chargement, vide, erreur, succès, en thème clair et sombre, avec textes en français et en anglais.
+- UX-2 : libellés, rôles et taille de cible sont corrects.
+- PRV-1 : données personnelles minimales ; la suppression de compte déclenche `DELETE /v1/me` et purge l'état local ; rien de personnel dans les journaux ni l'analytique.
+- QLT-1 : `make check` couvre formatage, analyse statique, frontières d'architecture, tests, construction et vulnérabilités du front.
+- QLT-2 : la couverture atteint 80 % des lignes de la logique métier et de la session, seuil imposé en CI.
+- QLT-3 : chaque défaut trouvé pendant le lot a un test qui échoue avant la correction.
+- CTR-5 : le client généré passe un scénario complet (connexion, création, liste, déconnexion) contre le back Go.
+
+## Contrats
+
+- Entrée : `apps/api/openapi.yaml` du lot 2, présent même avec `back_tech=none` (contrat seul, sans code back) ; sortie : `packages/api-client`, généré par `make gen-client`.
+- Routes consommées : `GET /v1/me`, `DELETE /v1/me`, `GET` et `POST /v1/notes`, `GET`, `PATCH` et `DELETE /v1/notes/{id}`.
+- Configuration : variables documentées dans `.env.example` (adresse de l'API, identifiants du client public), aucune valeur secrète.
+- Erreurs : les erreurs `application/problem+json` du contrat sont traduites en états d'écran (erreur, droit manquant, session expirée).
+- Cibles `make` utilisées : `dev`, `check`, `test`, `lint`, `build`, `gen-client`, `remove-example`.
+
+## Validation
+
+- Pile (§ 7) : `make check` sur un rendu neuf `front_tech=flutter`, `starter_code=true`, avec les versions figées.
+- Contenu minimal (§ 7) : test de structure qui vérifie la présence de chaque brique listée.
+- ARC-1 : test de structure comparant le rendu à la liste « Structure des dossiers » du preset.
+- ARC-2 : contrôle d'imports Dart qui échoue en CI sur toute dépendance interdite entre features ; test témoin qui introduit une violation de frontière et vérifie qu'elle est détectée.
+- ARC-3 : revue et contrôle statique sur le point d'entrée unique et l'absence de variable globale mutable.
+- ARC-4 : présence du module « notes » et de ses tests.
+- AUT-5 : tests unitaires du module de session (rafraîchissement unique, purge à la déconnexion, stockage dans le trousseau) et scénario de bout en bout contre le fournisseur d'identité de développement.
+- AUT-8 : test de configuration de la session avec deux émetteurs différents, sans changement de code.
+- SEC-5 : détection de secrets en CI sur le rendu ; témoin : un faux secret planté est détecté.
+- SEC-6 : le contrôle de dépendances Dart du lot (outil justifié dans la fiche) rejoué en CI.
+- SEC-8 : test qui vérifie que chaque ligne de `docs/security-baseline.md` pointe vers un test existant ou porte la mention « à la charge du projet » ; relu par Codex.
+- MOD-1 : exécution de la procédure d'ajout de feature par Codex sur un rendu neuf.
+- REU-1 : test : chaque composant générique livré figure au registry.
+- REU-2 : CI : régénération du client sans différence.
+- MNT-1 : `make lint` sans avertissement (`dart format` et `flutter analyze` sans avertissement).
+- MNT-2 : présence du verrouillage et de la configuration de mise à jour ; construction reproductible deux fois de suite.
+- MNT-3 : relecture par Codex en suivant le `README.md` pas à pas.
+- PRF-4 : contrôle statique de virtualisation et d'images dimensionnées ; mesure de la taille du paquet, référence consignée, échec de la CI au-delà de 20 % de dégradation.
+- EXP-2 : présence des trois profils de construction, de la version explicite et du guide ; construction du paquet en CI.
+- UX-1 : tests de composants sur les quatre états de chaque écran, les deux thèmes et les deux langues.
+- UX-2 : tests de widgets sur libellés sémantiques, rôles et taille de cible, et contrôle d'accessibilité de la plateforme.
+- PRV-1 : test de suppression de compte (appel `DELETE /v1/me`, état local purgé) et test qui cherche une donnée personnelle dans les journaux.
+- QLT-1 : exécution de `make check` sur un rendu neuf.
+- QLT-2 : rapport de couverture avec seuil imposé en CI.
+- QLT-3 : historique des commits du lot, test rouge avant chaque correction.
+- CTR-5 : scénario de bout en bout (connexion, création, liste, déconnexion) lancé contre le back Go et le fournisseur d'identité de développement, rejoué en CI du gabarit.
+
+- Front seul : rendu avec `back_tech=none` ; vérifier `apps/api/openapi.yaml` et `packages/api-client`, puis `make gen-client` et `make check` verts.
+- `make remove-example` : retire les écrans d'exemple (notes) s'ils sont présents et régénère le client depuis l'OpenAPI sans notes ; `make check` reste vert.
+
+Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve dans la table de traçabilité ; `make check` est vert sur un rendu neuf ; la suite complète du gabarit est verte ; la compatibilité est prouvée ; la documentation est à jour ; Codex n'a plus rien à ajouter (§ 11).
+
+## Droits / accès
+
+- Acteurs / rôles concernés : visiteur non connecté, utilisateur connecté.
+- Permissions requises : la zone authentifiée exige une session valide ; la zone publique se limite à l'écran de connexion.
+- Données visibles / modifiables : l'utilisateur voit et modifie ses propres notes et son profil ; les droits restent vérifiés par le back, le front ne s'y substitue jamais.
+- Cas refusés : session absente ou expirée (retour à la connexion), `403` du back (écran de droit manquant).
+- Réponse attendue en cas d'accès interdit : redirection vers la connexion sur `401`, écran explicite sur `403`, aucun détail interne affiché.
+
+## Données
+
+Aucune donnée persistée côté serveur dans ce lot : les jetons vivent dans le trousseau sécurisé de l'appareil et rien d'autre n'est stocké hors du cache de requêtes. Rien de personnel au-delà du minimum affiché (PRV-1) ; suppression de compte via `DELETE /v1/me`, état local purgé.
+
+## UX
+
+- Parcours utilisateur : connexion, liste des notes, création et modification par formulaire, profil, déconnexion, suppression de compte.
+- États écran : chargement, vide, erreur, succès pour chaque écran (UX-1), thèmes clair et sombre.
+- Copies / messages : français et anglais, messages d'erreur issus des codes énumérés du contrat, sans détail interne.
+- Accessibilité : libellés sémantiques, rôles et taille de cible minimale sur mobile.
+
+## Observabilité
+
+- Logs : aucun journal ne contient de jeton ni de donnée personnelle (PRV-1) ; journalisation applicative limitée au nécessaire.
+- Métriques : taille du paquet mesurée à chaque lot (PRF-4) et suivie par la CI.
+- Alertes : sans objet dans le socle.
+- Debug / support : l'identifiant de requête renvoyé par le back figure dans les erreurs affichées pour faciliter le support.
+
+## Déploiement / rollback
+
+- Feature flag : `starter_code` (lot 1) et `front_tech=flutter` ; rien n'est généré sans eux.
+- Migration progressive : le code est livré une fois (D2) ; version mineure (D11).
+- Plan de rollback : revert du commit ; les projets déjà générés ne sont pas affectés.
+- Vérifications post-déploiement : `make check` et scénario de bout en bout sur un rendu neuf ; mise à jour d'un projet existant sans `.rej`.
+
+## Risques
+
+- Risques connus : une divergence entre la règle du preset et le code livré ; parade : principe 1 du cahier, corriger la règle dans le même lot si elle est inapplicable.
+- Décisions ouvertes : outil exact du contrôle d'imports (ARC-2), de la mesure de paquet et du contrôle d'accessibilité, à justifier ici à l'implémentation.
+- Points à revalider : seuil PRF-4 (hypothèse de départ à remplacer par la valeur mesurée) ; revue Codex centrée sécurité sur la session.
+
+## Cross-refs
+
+- `core/tech-flutter-preset` (lot 9) : preset `tech-flutter.md` et valeur `flutter` de `front_tech` que ce socle rend exécutables ; `core/tech-stack-presets` (lot 0) fournit `stack-auth.md`.
+- `core/starter-go-api` : back avec lequel la paire est prouvée dans ce lot.
+- `core/starter-api-contract` : fournit l'OpenAPI, la suite de conformité et le fournisseur d'identité de développement.
+- `core/starter-proof-and-docs` : prouve les autres paires et consolide la traçabilité.
+
+## Historique / décisions
+
+- 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+- 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.

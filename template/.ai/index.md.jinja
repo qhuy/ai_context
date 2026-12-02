@@ -66,18 +66,31 @@ Si le scope est incertain, utiliser cette table puis charger **un seul** fichier
 | `{{ scope }}` | Règles propres au scope `{{ scope }}` |
 {% endif -%}
 {% endfor -%}
-{% if tech_profile != 'generic' %}
+{% if back_tech != 'none' or front_tech != 'none' %}
 
 Règles tech à la demande :
-{% if tech_profile in ['dotnet-clean-cqrs', 'fullstack-dotnet-react'] -%}
+{% if back_tech == 'dotnet' -%}
 - `.ai/rules/tech-dotnet.md` seulement pour C#/.NET.
 {% endif -%}
-{% if tech_profile in ['react-next', 'fullstack-dotnet-react'] -%}
+{% if back_tech == 'go' -%}
+- `.ai/rules/tech-go.md` seulement pour Go.
+{% endif -%}
+{% if back_tech == 'python' -%}
+- `.ai/rules/tech-python.md` seulement pour Python/FastAPI.
+{% endif -%}
+{% if front_tech == 'react' -%}
 - `.ai/rules/tech-react.md` seulement pour React/Next.
 {% endif -%}
-{% if tech_profile == 'fullstack-dotnet-react' -%}
+{% if front_tech == 'expo' -%}
+- `.ai/rules/tech-expo.md` seulement pour Expo/React Native.
+{% endif -%}
+{% if front_tech == 'flutter' -%}
+- `.ai/rules/tech-flutter.md` seulement pour Flutter/Dart.
+{% endif -%}
+{% if back_tech == 'dotnet' and front_tech == 'react' -%}
 - `.ai/rules/stack-fullstack-dotnet-react.md` seulement pour contrats back/front.
 {% endif -%}
+- `.ai/rules/stack-auth.md` seulement pour authentification, session, droits ou appel API authentifié.
 {% endif %}
 ## Project Overlay
 

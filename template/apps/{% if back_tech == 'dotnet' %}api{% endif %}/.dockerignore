@@ -1,0 +1,10 @@
+# Only the sources the image needs (Dockerfile COPY lines).
+*
+!global.json
+!NuGet.config
+!Directory.Build.props
+!Directory.Packages.props
+!.editorconfig
+!src
+**/bin
+**/obj

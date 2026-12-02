@@ -544,3 +544,10 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - Clôture : tests ciblés verts (test-knowledge-source-contract, test-knowledge-workflow, test-knowledge-business-links, tests build-feature-index) ; check-dogfood-drift, check-features, check-feature-docs --strict, check-feature-freshness --worktree --strict OK ; shellcheck sans avertissement nouveau. Suite complète (check-baseline-regression) : 110/111, seul échec test-check-text-hygiene, causé par les chemins personnels des deux comptes rendus de relecture ajoutés par 0a6a68e1, fichiers non modifiés ici. Aucun commit.
 - Suite relancée après intégration d'origin/main (eaaf069a, chemins personnels des comptes rendus corrigés par la feature workflow) : 111/111, `BASELINE: ok reason=suite-verte`.
 - Relecture croisée Codex (passe 2) : une clé dont la valeur n'est qu'un commentaire (`knowledge_applies: # note`) perdait sa liste en bloc sans yq, cas que gérait la lecture dédiée retirée. Corrigé : valeur réduite à un commentaire = vide ; cas ajouté à la fiche piège `extrefs` (échoue sans la correction).
+## 2026-11-26 — preset Python (surface traversée)
+
+- `tests/smoke-test.sh` : rendu `back_tech=python` ajouté à l'étape des presets ; aucun changement de l'index de fiches. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `tests/smoke-test.sh` : rendu `back_tech=go` et `front_tech=flutter` ajouté à l'étape des presets ; aucun changement de l'index de fiches. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.

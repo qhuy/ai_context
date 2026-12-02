@@ -1,0 +1,320 @@
+{% if commit_language == 'fr' -%}
+# apps/mobile — application Expo de {{ project_name }}
+
+Application iOS, Android et web qui suit `.ai/rules/tech-expo.md` et le protocole
+`.ai/rules/stack-auth.md`. Elle parle au back par le client généré depuis
+`apps/api/openapi.yaml` (`packages/api-client`) ; elle ne stocke aucun secret.
+
+Pile : Expo SDK 58 (React Native 0.88, React 19.3) en workflow géré, Expo Router,
+TypeScript strict, `expo-auth-session` et `expo-secure-store`, TanStack Query,
+React Hook Form et Zod, NativeWind avec les composants `react-native-reusables`
+(le portage de shadcn/ui pour React Native), i18next (français, anglais), Jest et
+React Native Testing Library, Playwright pour le scénario web, EAS pour les
+constructions. Les versions sont figées par `package.json` et `package-lock.json` ;
+Dependabot propose les mises à jour.
+
+## Démarrer
+
+Prérequis : Docker et `make`. Avec un Node pris en charge par Expo SDK 58 (22.13 et
+plus, 24.3 et plus, ou 26 et plus ; Node 25 ne l'est pas), les cibles tournent sur le
+poste ; sinon, ou avec `NODE_IN_DOCKER=1`, elles tournent dans l'image Node figée du
+`Makefile`.
+
+```sh
+make dev                      # à la racine : services locaux, back, puis cette application
+make -C apps/mobile dev       # cette application seule (serveur Expo sur le port 3000)
+make check                    # à la racine : tous les contrôles bloquants
+```
+
+- **Web** : ouvrir `http://localhost:3000`, l'adresse du front web vers laquelle le back
+  renvoie le navigateur après la connexion (`WEB_APP_URL`).
+- **iOS et Android** : la connexion revient dans l'application par son schéma
+  (`com.example.<nom>://auth/callback`), ce qu'Expo Go ne permet pas. Construire une
+  fois une version de développement (`npx eas-cli@27.11.0 build --profile development`,
+  ou `npx expo run:ios` / `npx expo run:android` avec Xcode ou Android Studio), puis
+  `make -C apps/mobile dev`. Simulateur iOS : `localhost` est celui du poste.
+  Émulateur ou appareil Android (USB) : `adb reverse tcp:<port> tcp:<port>`
+  pour 3000, 8000 et 8080, sans changer aucune adresse.
+  Appareil iOS réel : le fournisseur local n'écoute que sur `127.0.0.1` et annonce
+  `localhost` ; utiliser un back et un fournisseur d'essai en https (`PUBLIC_BASE_URL`,
+  `OIDC_ISSUER`, `OIDC_CLIENT_ID`). Ces parcours sur appareil ne sont pas éprouvés par le
+  socle.
+- Comptes d'essai du fournisseur de développement : `alice` / `dev-only-alice`
+  (rôle `user`), `bob` / `dev-only-bob`.
+
+Cibles de `apps/mobile/Makefile` : `lint` (TypeScript, ESLint sans avertissement,
+Prettier, contrôle d'architecture `scripts/check-architecture.mjs`), `test` (Jest,
+plateformes native et web, couverture d'au moins 80 % des lignes), `build` (paquets
+web, iOS et Android exportés deux fois et comparés, taille contrôlée), `audit`
+(`npm audit`), `dev`, `e2e` (scénarios web et natif contre le back lancé),
+`bundle-reference`, `remove-example`.
+
+## Structure
+
+```
+app/                 routes Expo Router : (auth)/ zone publique, (app)/ zone connectée ;
+                     app/_layout.tsx est le point d'entrée unique qui câble tout
+features/<feature>/  components/, hooks/, <nom>Schema.ts (Zod), api.ts (appels), i18n.ts (textes)
+ui/primitives/       composants react-native-reusables (bouton, champ, texte, carte…)
+ui/common/           composants génériques ; ui/partials/ composites, sans feature
+lib/api/             client HTTP unique (client généré + session) ; lib/auth/ session
+                     (session.native.ts, session.web.ts) ; lib/storage/ trousseau ;
+                     lib/native/ modules natifs ; lib/config/ configuration publique ;
+                     lib/i18n/ traduction ; lib/testing/ aides de test
+theme/               jetons clair et sombre (global.css, index.ts)
+scripts/             contrôle d'architecture, construction, taille du paquet, retrait de l'exemple
+e2e/                 scénarios de bout en bout (web : Playwright ; natif : Jest)
+app.config.ts        identifiants, plugins, configuration publique ; eas.json profils
+```
+
+Frontières vérifiées par `make lint` : une feature n'importe jamais une autre ;
+`ui/` ne dépend que de `ui/` et `theme/` ; `lib/` ne dépend ni de `app/`, ni de
+`features/`, ni de `ui/` ; seuls `lib/auth` et `lib/api` touchent un jeton ;
+aucun état global mutable (ni `let`, ni modification d'une valeur de module) ; ni couleur ni texte écrits en dur ; listes
+virtualisées et images dimensionnées.
+
+## Ajouter une feature
+
+Le module `notes` est le modèle. Pour une feature `tasks` :
+
+1. Déclarer ses routes dans `apps/api/openapi.yaml` (et les écrire dans le back),
+   puis `make gen-client` à la racine : `packages/api-client/src/schema.ts` les porte.
+2. Copier `features/notes` vers `features/tasks` et renommer (`taskSchema.ts`,
+   `api.ts` sur les chemins `/v1/tasks`, hooks, composants).
+3. Écrire ses textes français et anglais dans `features/tasks/i18n.ts`, puis les
+   inscrire dans `createI18n` de `app/_layout.tsx` (et de `lib/testing/render.tsx`).
+4. Créer ses routes dans `app/(app)/tasks/` (un écran = un composant de la feature) et
+   leur titre dans `app/(app)/_layout.tsx`.
+5. Renommer les tests copiés (quatre états, deux thèmes, deux langues) : le faux back de
+   `lib/testing/fakeBack.ts` sert toute collection `/v1/<collection>`.
+6. Un composant utile à deux features monte dans `ui/` et s'inscrit dans
+   `docs/design-system-registry.md`, dans le même commit.
+7. `make check` à la racine.
+
+Ces ajouts se font hors des marques `example:begin` / `example:end` : `make remove-example`
+ne les touche pas.
+
+## Variables
+
+Lues par `app.config.ts` au moment de la construction (le `.env` de la racine pour
+`make dev`, l'environnement EAS pour une version des stores) et embarquées dans
+l'application : **publiques**, jamais un secret.
+
+| Variable                         | Rôle                                                                  |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `PUBLIC_BASE_URL` (ou `API_URL`) | adresse du back                                                       |
+| `OIDC_ISSUER`                    | émetteur OpenID Connect, comparé exactement à sa découverte           |
+| `OIDC_CLIENT_ID`                 | client public du fournisseur (Authorization Code + PKCE, sans secret) |
+
+Changer de fournisseur d'identité ne demande que `OIDC_ISSUER` et `OIDC_CLIENT_ID`, et
+la déclaration chez lui de l'adresse de retour `com.example.<nom>://auth/callback`. Le
+fournisseur doit offrir : découverte OpenID Connect, client public avec PKCE S256, jeton
+de rafraîchissement renouvelé à chaque usage, et une adresse de révocation
+(`revocation_endpoint`) ; sans elle, la connexion native est refusée.
+
+Les adresses sont en https. Le http n'est accepté qu'en développement (poste, émulateur,
+réseau local) et, pour une construction locale, vers le poste seulement.
+
+## Déployer et publier sur les stores
+
+1. Avant la première publication, remplacer `com.example` dans `app.config.ts` par le
+   domaine du projet (identifiants iOS et Android figés ensuite) et déclarer la
+   nouvelle adresse de retour chez le fournisseur d'identité.
+2. `npx eas-cli@27.11.0 login`, puis `npx eas-cli@27.11.0 init` (identifiant du projet EAS).
+3. Les trois variables publiques, dans **chaque** environnement EAS utilisé
+   (`development`, `preview`, `production`) :
+   `npx eas-cli@27.11.0 env:create --environment preview --name PUBLIC_BASE_URL --value … --visibility plaintext`,
+   de même pour `OIDC_ISSUER` et `OIDC_CLIENT_ID`. Une construction EAS s'arrête en nommant
+   celles qui manquent ; à vérifier avant :
+   `EAS_BUILD=true npx eas-cli@27.11.0 env:exec preview 'npx expo config --type public'`.
+   Pour les mises à jour JavaScript, avant la première construction :
+   `npx expo install expo-updates@58.0.23` (version associée au SDK 58, exacte), puis `npx eas-cli@27.11.0 update:configure` et reporter
+   dans `app.config.ts` l'adresse `updates.url` affichée (nouvelle construction requise).
+4. Construire : `npx eas-cli@27.11.0 build --profile preview` (essai interne), puis
+   `--profile production` (numéro de build incrémenté par EAS).
+5. Publier : `npx eas-cli@27.11.0 submit --profile production --platform ios|android`.
+6. Mises à jour JavaScript (`expo-updates` configuré au point 3) : `npx eas-cli@27.11.0 update --channel preview`, vérifier, puis
+   republier sur `production`. `runtimeVersion` suit la version de l'application : un
+   changement natif (module, permission, plugin, montée de SDK) exige une nouvelle
+   construction et une version incrémentée, jamais une mise à jour EAS.
+7. Web : `make -C apps/mobile build` produit `dist/web`, à servir par un hébergement de
+   fichiers statiques qui renvoie `index.html` pour toute adresse inconnue, sur le
+   même site que le back (cookie `SameSite`). Le cookie vaut pour tout le navigateur :
+   si un autre onglet connecte un autre compte, les onglets ouverts le constatent
+   (message entre onglets, retour au premier plan, jeton CSRF refusé) et repartent
+   de la session de ce compte, sans rien garder de l'ancien.
+
+## Retirer l'exemple
+
+`make remove-example` à la racine retire `features/notes`, les routes `app/(app)/notes`,
+les textes et tests de l'exemple et ses étapes de scénario ; sans back, il retire aussi
+les routes `notes` de `apps/api/openapi.yaml`, puis le client est régénéré. `make check`
+reste vert.
+
+## Références mesurées
+
+`scripts/bundle-reference.json` porte la taille des paquets exportés (web, iOS,
+Android) mesurée au lot du socle ; `make build` échoue au-delà de +20 %. Après un
+ajout voulu, `make -C apps/mobile bundle-reference` enregistre la nouvelle taille, à
+justifier dans le commit. Deux exports successifs donnent la même empreinte, octet pour octet,
+bytecode Hermes compris : `scripts/build.mjs` donne au compilateur un nom stable, par
+l'emplacement qu'Expo prévoit pour un autre compilateur.
+{%- else -%}
+# apps/mobile — Expo app of {{ project_name }}
+
+iOS, Android and web app following `.ai/rules/tech-expo.md` and the protocol of
+`.ai/rules/stack-auth.md`. It talks to the back through the client generated from
+`apps/api/openapi.yaml` (`packages/api-client`); it stores no secret.
+
+Stack: Expo SDK 58 (React Native 0.88, React 19.3) in the managed workflow, Expo
+Router, strict TypeScript, `expo-auth-session` and `expo-secure-store`, TanStack
+Query, React Hook Form and Zod, NativeWind with the `react-native-reusables`
+components (the React Native port of shadcn/ui), i18next (French, English), Jest and
+React Native Testing Library, Playwright for the web scenario, EAS for the builds.
+Versions are pinned by `package.json` and `package-lock.json`; Dependabot proposes
+the updates.
+
+## Getting started
+
+Requirements: Docker and `make`. With a Node supported by Expo SDK 58 (22.13 or
+later, 24.3 or later, or 26 or later; Node 25 is not), targets run on this machine;
+otherwise, or with `NODE_IN_DOCKER=1`, they run in the pinned Node image of the
+`Makefile`.
+
+```sh
+make dev                      # at the root: local services, back, then this app
+make -C apps/mobile dev       # this app only (Expo server on port 3000)
+make check                    # at the root: every blocking check
+```
+
+- **Web**: open `http://localhost:3000`, the address of the web front to which the back
+  sends the browser after the sign-in (`WEB_APP_URL`).
+- **iOS and Android**: the sign-in comes back to the app through its scheme
+  (`com.example.<name>://auth/callback`), which Expo Go cannot do. Build a development
+  version once (`npx eas-cli@27.11.0 build --profile development`, or `npx expo run:ios` /
+  `npx expo run:android` with Xcode or Android Studio), then `make -C apps/mobile dev`. iOS simulator: `localhost` is this machine.
+  Android emulator or device (USB): `adb reverse tcp:<port> tcp:<port>`
+  for 3000, 8000 and 8080, without changing any address.
+  Real iOS device: the local provider only listens on `127.0.0.1` and announces
+  `localhost`; use a test back and provider over https (`PUBLIC_BASE_URL`,
+  `OIDC_ISSUER`, `OIDC_CLIENT_ID`). These journeys on a device are not proven by the
+  starter.
+- Test accounts of the development provider: `alice` / `dev-only-alice` (role
+  `user`), `bob` / `dev-only-bob`.
+
+Targets of `apps/mobile/Makefile`: `lint` (TypeScript, ESLint without warning,
+Prettier, architecture check `scripts/check-architecture.mjs`), `test` (Jest, native
+and web platforms, coverage of at least 80 % of the lines), `build` (web, iOS and
+Android bundles exported twice and compared, size checked), `audit` (`npm audit`),
+`dev`, `e2e` (web and native scenarios against the running back),
+`bundle-reference`, `remove-example`.
+
+## Layout
+
+```
+app/                 Expo Router routes: (auth)/ public zone, (app)/ signed-in zone;
+                     app/_layout.tsx is the single entry point that wires everything
+features/<feature>/  components/, hooks/, <name>Schema.ts (Zod), api.ts (calls), i18n.ts (texts)
+ui/primitives/       react-native-reusables components (button, input, text, card…)
+ui/common/           generic components; ui/partials/ composites, without a feature
+lib/api/             single HTTP client (generated client + session); lib/auth/ session
+                     (session.native.ts, session.web.ts); lib/storage/ keychain;
+                     lib/native/ native modules; lib/config/ public configuration;
+                     lib/i18n/ translation; lib/testing/ test helpers
+theme/               light and dark tokens (global.css, index.ts)
+scripts/             architecture check, build, bundle size, example removal
+e2e/                 end-to-end scenarios (web: Playwright; native: Jest)
+app.config.ts        identifiers, plugins, public configuration; eas.json profiles
+```
+
+Boundaries checked by `make lint`: a feature never imports another one; `ui/` only
+depends on `ui/` and `theme/`; `lib/` depends on neither `app/`, `features/` nor `ui/`;
+only `lib/auth` and `lib/api` touch a token; no mutable global state (neither `let` nor a change to a module-level value); neither colour nor
+text written in the code; virtualised lists and sized images.
+
+## Adding a feature
+
+The `notes` module is the model. For a feature `tasks`:
+
+1. Declare its routes in `apps/api/openapi.yaml` (and write them in the back), then
+   `make gen-client` at the root: `packages/api-client/src/schema.ts` carries them.
+2. Copy `features/notes` to `features/tasks` and rename (`taskSchema.ts`, `api.ts` on
+   the `/v1/tasks` paths, hooks, components).
+3. Write its French and English texts in `features/tasks/i18n.ts`, then register them
+   in `createI18n` of `app/_layout.tsx` (and of `lib/testing/render.tsx`).
+4. Create its routes in `app/(app)/tasks/` (one screen = one component of the feature)
+   and their title in `app/(app)/_layout.tsx`.
+5. Rename the copied tests (four states, two themes, two languages): the fake back of
+   `lib/testing/fakeBack.ts` serves any `/v1/<collection>`.
+6. A component useful to two features moves to `ui/` and is listed in
+   `docs/design-system-registry.md`, in the same commit.
+7. `make check` at the root.
+
+These additions stay outside the `example:begin` / `example:end` marks:
+`make remove-example` leaves them alone.
+
+## Variables
+
+Read by `app.config.ts` at build time (the root `.env` for `make dev`, the EAS
+environment for a store build) and embedded in the app: **public**, never a secret.
+
+| Variable                         | Role                                                                 |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `PUBLIC_BASE_URL` (or `API_URL`) | address of the back                                                  |
+| `OIDC_ISSUER`                    | OpenID Connect issuer, compared exactly with its discovery           |
+| `OIDC_CLIENT_ID`                 | public client of the provider (Authorization Code + PKCE, no secret) |
+
+Switching identity provider only takes `OIDC_ISSUER` and `OIDC_CLIENT_ID`, and the
+declaration of the redirect `com.example.<name>://auth/callback` at the provider. The
+provider must offer: OpenID Connect discovery, a public client with PKCE S256, a refresh
+token renewed at every use, and a revocation address (`revocation_endpoint`); without
+it, the native sign-in is refused.
+
+Addresses use https. Plain http is only accepted in development (this machine, emulator,
+local network) and, for a local build, towards this machine only.
+
+## Deploying and publishing to the stores
+
+1. Before the first release, replace `com.example` in `app.config.ts` with the domain
+   of the project (iOS and Android identifiers are frozen afterwards) and declare the
+   new redirect at the identity provider.
+2. `npx eas-cli@27.11.0 login`, then `npx eas-cli@27.11.0 init` (EAS project id).
+3. The three public variables, in **each** EAS environment used (`development`,
+   `preview`, `production`):
+   `npx eas-cli@27.11.0 env:create --environment preview --name PUBLIC_BASE_URL --value … --visibility plaintext`,
+   the same for `OIDC_ISSUER` and `OIDC_CLIENT_ID`. An EAS build stops and names the
+   missing ones; to check before:
+   `EAS_BUILD=true npx eas-cli@27.11.0 env:exec preview 'npx expo config --type public'`.
+   For JavaScript updates, before the first build: `npx expo install expo-updates@58.0.23` (the exact version of SDK 58), then
+   `npx eas-cli@27.11.0 update:configure`, and copy the `updates.url` it prints into
+   `app.config.ts` (new build required).
+4. Build: `npx eas-cli@27.11.0 build --profile preview` (internal test), then
+   `--profile production` (build number incremented by EAS).
+5. Publish: `npx eas-cli@27.11.0 submit --profile production --platform ios|android`.
+6. JavaScript updates (`expo-updates` configured in step 3): `npx eas-cli@27.11.0 update --channel preview`, check, then publish
+   again on `production`. `runtimeVersion` follows the app version: a native change
+   (module, permission, plugin, SDK upgrade) needs a new build and a new version,
+   never an EAS update.
+7. Web: `make -C apps/mobile build` produces `dist/web`, to serve from a static host
+   that answers `index.html` for every unknown path, on the same site as the back
+   (`SameSite` cookie). The cookie holds for the whole browser: when another tab
+   signs another account in, the open tabs notice it (message between tabs, back to
+   the front, refused CSRF token) and start again from the session of that account,
+   keeping nothing of the previous one.
+
+## Removing the example
+
+`make remove-example` at the root removes `features/notes`, the routes
+`app/(app)/notes`, the texts and tests of the example and its scenario steps;
+without a back, it also removes the `notes` routes from `apps/api/openapi.yaml`, then
+the client is regenerated. `make check` stays green.
+
+## Measured references
+
+`scripts/bundle-reference.json` holds the size of the exported bundles (web, iOS,
+Android) measured by the starter; `make build` fails beyond +20 %. After an intended
+addition, `make -C apps/mobile bundle-reference` records the new size, to justify in
+the commit. Two exports in a row give the same fingerprint, byte for byte, Hermes
+bytecode included: `scripts/build.mjs` gives the compiler a stable name, at the place
+Expo provides for another compiler.
+{%- endif %}

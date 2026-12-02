@@ -1,0 +1,54 @@
+# Local services of the starter code, for development only (core/starter-engine).
+# Values come from .env, or from the development values of .env.example through
+# `make dev`: no real secret here. Ports listen on 127.0.0.1 only.
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Runs once, on an empty data volume: creates the test database.
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Development OpenID Connect provider (D4): realm `app`, test users and roles
+  # imported at start-up from infra/idp. Never used outside local development.
+  idp:
+    image: quay.io/keycloak/keycloak:26.8.2
+    # The browser and a back on this machine reach it as localhost; a back in
+    # the toolchain container of apps/api reaches it as idp:8080. The issuer
+    # stays http://localhost:<IDP_PORT>/realms/app for both (hostname v2).
+    command: ["start-dev", "--import-realm", "--health-enabled=true",
+              "--hostname=http://localhost:${IDP_PORT:-8080}", "--hostname-backchannel-dynamic=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${IDP_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${IDP_ADMIN_PASSWORD:-dev-only-idp-admin}
+    ports:
+      - "127.0.0.1:${IDP_PORT:-8080}:8080"
+    volumes:
+      - ./idp:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl: plain HTTP over bash on the management port.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  postgres-data:

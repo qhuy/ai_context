@@ -1,0 +1,72 @@
+{
+  "cli": "4.23.1",
+  "style": "radix-nova",
+  "registry": "https://ui.shadcn.com/r",
+  "recorded": "2026-11-30",
+  "components": {
+    "alert": {
+      "sha256": "1525e7a1e0070ba4a98548713b970ecbc869100c6facba4955de868182ae958b"
+    },
+    "button": {
+      "sha256": "a15677eaf678a5ccb074342bd1edf9bc8fda9184e2a973c442fd27d2ab7d9065",
+      "adaptations": [
+        {
+          "upstream": "default: 'h-8 gap-1.5 px-2.5",
+          "project": "default: 'min-h-11 gap-1.5 px-4"
+        },
+        {
+          "upstream": "xs: \"h-6 gap-1",
+          "project": "xs: \"min-h-11 gap-1"
+        },
+        {
+          "upstream": "sm: \"h-7 gap-1",
+          "project": "sm: \"min-h-11 gap-1"
+        },
+        {
+          "upstream": "lg: 'h-9 gap-1.5",
+          "project": "lg: 'min-h-12 gap-1.5"
+        },
+        {
+          "upstream": "icon: 'size-8'",
+          "project": "icon: 'size-11'"
+        },
+        {
+          "upstream": "'icon-xs':\n          \"size-6",
+          "project": "'icon-xs':\n          \"size-11"
+        },
+        {
+          "upstream": "'icon-sm': 'size-7",
+          "project": "'icon-sm': 'size-11"
+        },
+        {
+          "upstream": "'icon-lg': 'size-9",
+          "project": "'icon-lg': 'size-12"
+        }
+      ]
+    },
+    "card": {
+      "sha256": "e557b7ac786e9b8aceb836b6dd268f889543dfc839b72d792ab5a5cef8683889"
+    },
+    "input": {
+      "sha256": "0419ceced7e95e31a92d7eeb00615443743ea836174c927187b9ac21499b77d5",
+      "adaptations": [
+        {
+          "upstream": "'h-8 w-full",
+          "project": "'h-11 w-full"
+        }
+      ]
+    },
+    "label": {
+      "sha256": "bfaf0a21d13b37737bfe500e04a03ccd2278d5aaff9cf82cf5e4f9b01f215b3f"
+    },
+    "separator": {
+      "sha256": "5c0ae7f92d4c3c84c6c208c84c35ea5658c88a4f5db32e4a6bd5aaa4fe1402d5"
+    },
+    "skeleton": {
+      "sha256": "ecc9827283e284a92a18a7bde8afe8a348741cd56b65f685243fc0b48beae93a"
+    },
+    "textarea": {
+      "sha256": "675534ca2e4555c34908716539d4bea596a0d74e00b516dd88a2e47ac51ae218"
+    }
+  }
+}

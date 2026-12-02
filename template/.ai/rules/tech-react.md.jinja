@@ -1,82 +1,26 @@
+{% set front_rules = '.ai/rules/front.md' if 'front' in scopes else '.ai/rules/core.md' -%}
 # Règles tech — React / Next
 
-À charger uniquement pour les tâches React/Next quand `tech_profile={{ tech_profile }}`.
+À charger uniquement pour les tâches React/Next quand `front_tech={{ front_tech }}`.
 
 ## Stack déclarée
 
-- Runtime : Next.js App Router (14+) **ou** Vite + React 18+. Le projet DOIT trancher explicitement dans `.ai/rules/front.md`, avec le mode de rendu (CSR / SSR / SSG / ISR / static export) et l'URL de production.
-- Auth : cookie HTTP-only (JWT ou session), TTL documenté. Pas de token en `localStorage`.
+- Runtime : Next.js App Router (14+) **ou** Vite + React 18+. Le projet DOIT trancher explicitement dans `{{ front_rules }}`, avec le mode de rendu (CSR / SSR / SSG / ISR / static export) et l'URL de production. Le code de départ (`starter_code`) tranche pour Next.js App Router en export statique (`output: 'export'`) : des fichiers servis par tout hébergement statique, sans serveur Node ni code serveur qui verrait une session.
+- Auth : protocole de `.ai/rules/stack-auth.md` — cookie HTTP-only (JWT ou session), TTL documenté. Pas de token en `localStorage`.
 - Data fetching : TanStack Query v5.
 - Forms : React Hook Form + Zod (schéma → `z.infer` → type).
-- Style : Tailwind 4 (CSS-first, tokens via `@theme`) **ou** design system maison avec tokens DTCG. Jamais de CSS en-dur en dehors d'une allowlist restreinte.
-- Primitives bas niveau : shadcn/ui ou Radix ; pas d'import direct sans passer par `ui/primitives/` ou `ui/common/`.
+- Interface : **shadcn/ui** officiel sur **Tailwind CSS 4** (CSS-first, jetons via `@theme`), imposé. Les composants sont copiés dans `ui/primitives/` par l'outil `shadcn` (version figée dans `package.json`, configuration `components.json`, style fondé sur Radix) et appartiennent ensuite au projet ; leurs dépendances (`radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css`) sont figées. Les jetons de couleur clair et sombre vivent dans `theme/global.css`. Radix ne s'importe que dans `ui/primitives/` ; un design system maison ou une autre bibliothèque est un écart à déclarer dans `{{ front_rules }}`. Jamais de CSS en dur en dehors de l'allowlist.
 - Tests : Vitest + Testing Library. E2E : Playwright recommandé.
 - i18n : bibliothèque dédiée (`react-intl`, `next-intl`, `i18next`) ; pas de texte codé en dur en composant visible.
-- Le projet DOIT déclarer tout écart à cette stack dans `.ai/rules/front.md` ou la fiche feature.
+- Le projet DOIT déclarer tout écart à cette stack dans `{{ front_rules }}` ou la fiche feature.
 
-## Architecture & nommage
+## Architecture
 
-### Layout projet
+Organisation feature-first, dépendances à sens unique :
 
-- `app/` (Next) ou `src/routes/` — routing, layout, composition **uniquement**. Pas de logique métier.
-- `features/<feature>/` — logique métier par feature, organisation feature-first.
-  - `features/<feature>/components/` — composants spécifiques, non réutilisables.
-  - `features/<feature>/hooks/` — hooks métier (queries, mutations, state).
-  - `features/<feature>/<name>Schema.ts` — schémas Zod, type dérivé obligatoire : `export type XxxForm = z.infer<typeof xxxSchema>`.
-  - `features/<feature>/api.ts` ou `features/<feature>/services/` — appels API.
-- `ui/primitives/` — wrappers shadcn/Radix/primitives bas niveau.
-- `ui/common/` — composants génériques réutilisables (atoms/molecules).
-- `ui/partials/` — composants composites métier-agnostiques réutilisés (molecules/organisms).
-- `ui/adapters/<lib>/` — seule porte d'entrée autorisée pour une lib UI tierce lourde (Kendo, MUI, AntD, Mantine…).
-- `lib/` — adapters, clients HTTP, helpers purs, intégrations transverses.
+`app/ (routing) → features/<feature> → ui/ + lib/`
 
-### Règles inter-couches
-
-- `features/*` ne dépend JAMAIS d'un autre `features/*`. Partage via `ui/common`, `ui/partials`, `lib/`, ou un hook dédié.
-- `app/` peut consommer `features/*`, `ui/*`, `lib/*`. L'inverse est interdit.
-- Imports absolus (`@/`) obligatoires ; pas de chemins relatifs profonds (`../../`).
-- Pas d'effet réseau dans un composant purement présentationnel : tout `fetch`/`useQuery`/`useMutation` passe par un hook ou un service dédié.
-
-## Design System & composants partagés
-
-### Arborescence hiérarchisée (stricte)
-
-Ordre de priorité de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > créer**.
-
-Avant de créer un composant, l'agent DOIT scanner `ui/partials/` puis `ui/common/` pour un équivalent. Dupliquer un composant existant est interdit.
-
-### Registry obligatoire
-
-Fichier canonique : `docs/design-system-registry.md` (ou équivalent déclaré dans `.ai/rules/front.md`).
-
-- Liste **tous** les composants de `ui/common/` et `ui/partials/` avec leur rôle fonctionnel + règles de comportement (1-3 lignes chacun).
-- Organisé par catégorie : Layout & Shell / Forms & Inputs / Lists & Tables / Navigation / Feedback / Partials métier.
-- Tout nouveau composant générique DOIT être ajouté au registry **dans le même commit** que sa création.
-- Toute règle de comportement (ex : « `DtSelect` avec `requiredField=true` → auto-sélection premier item ») DOIT être documentée au registry, pas déduite du code.
-- Le registry est la source de vérité consultée par l'agent avant toute création de composant.
-
-### Atomic map obligatoire dès 30 composants
-
-Fichier : `docs/atomic-design-map.md`.
-
-- Classe chaque composant UI en `atom` / `molecule` / `organism` / `template` / `page`.
-- Ajoute des tags (`form`, `grid`, `list`, `nav`, `layout`, `overlay`, `<lib-name>`…).
-- Inclut compteurs agrégés (UI components, features, app routes, adapters, imports interdits).
-- Sert aux audits de duplication et aux guards d'imports.
-
-### Isolation des libs UI tierces lourdes
-
-- Kendo, MUI, AntD, Mantine, Material, Chakra : imports autorisés **uniquement** depuis `ui/adapters/<lib>/*`.
-- Aucun import direct depuis `features/*`, `ui/common/*`, `ui/partials/*`, ou `app/*`.
-- Le projet DOIT ajouter un lint guard (`lint:<lib>`) en CI si la lib est présente.
-
-### Storybook (recommandé dès 10 composants)
-
-- Tout nouveau `ui/common/<comp>/index.tsx` DOIT avoir un `<comp>.stories.tsx` voisin.
-- Guard `lint:stories-required` recommandé en CI.
-- Les stories consomment les vrais tokens (pas de thème mock).
-
-## Data, formulaires, état
+- `app/` compose ; `features/*` porte le métier ; `ui/*` porte les composants génériques ; `lib/` porte les intégrations.
 
 ### Data fetching (TanStack Query)
 
@@ -96,10 +40,108 @@ Fichier : `docs/atomic-design-map.md`.
 ### État global
 
 - Par défaut : pas d'état global. Les queries TanStack + URL params couvrent la majorité des besoins.
-- Si nécessaire : Zustand, Jotai, ou Context local. À déclarer dans `.ai/rules/front.md`.
+- Si nécessaire : Zustand, Jotai, ou Context local. À déclarer dans `{{ front_rules }}`.
 - Éviter Redux sur un projet neuf sauf contrainte explicite.
 
-## UX, accessibilité, i18n
+## Structure des dossiers
+
+- `app/` (Next) ou `src/routes/` — routing, layout, composition **uniquement**. Pas de logique métier. Groupes de routes pour séparer zone publique et zone authentifiée (`(auth)/`, `(app)/`) ; `app/providers.tsx` est le point d'entrée unique qui construit les dépendances (session, client HTTP, traduction).
+- `features/<feature>/` — logique métier par feature, organisation feature-first.
+  - `features/<feature>/components/` — composants spécifiques, non réutilisables.
+  - `features/<feature>/hooks/` — hooks métier (queries, mutations, state).
+  - `features/<feature>/<name>Schema.ts` — schémas Zod, dès que la feature valide une saisie, type dérivé obligatoire : `export type XxxForm = z.infer<typeof xxxSchema>`.
+  - `features/<feature>/api.ts` ou `features/<feature>/services/` — appels API, par le client généré.
+  - `features/<feature>/i18n.ts` — textes de la feature en français et en anglais, inscrits par `app/providers.tsx`.
+- `ui/primitives/` — composants shadcn/ui (wrappers Radix et primitives bas niveau).
+- `ui/common/` — composants génériques réutilisables (atoms/molecules).
+- `ui/partials/` — composants composites métier-agnostiques réutilisés (molecules/organisms).
+- `ui/adapters/<lib>/` — seule porte d'entrée autorisée pour une lib UI tierce lourde (Kendo, MUI, AntD, Mantine…), créé seulement quand une telle lib est ajoutée.
+- `lib/` — adapters, clients HTTP, helpers purs, intégrations transverses : `lib/api/` client HTTP unique (client généré et session) ; `lib/auth/` session web (cookie du back, jeton CSRF) ; `lib/config/` configuration publique lue et validée ; `lib/i18n/` traduction (instance, langue du navigateur, textes communs) ; `lib/testing/` aides de test.
+- `theme/` — jetons de couleur clair et sombre (`global.css`, seule feuille de style).
+- `scripts/` — contrôles et outils du projet (frontières d'architecture, provenance shadcn/ui, construction, taille du paquet, politique de sécurité du contenu) ; `e2e/` — scénarios de bout en bout (Playwright).
+- `next.config.ts` — mode de rendu et configuration publique ; `components.json` — configuration de l'outil `shadcn`.
+
+## Modularité
+
+- `features/*` ne dépend JAMAIS d'un autre `features/*`. Partage via `ui/common`, `ui/partials`, `lib/`, ou un hook dédié.
+- `app/` peut consommer `features/*`, `ui/*`, `lib/*`. L'inverse est interdit.
+- Imports absolus (`@/`) obligatoires ; pas de chemins relatifs profonds (`../../`).
+- Pas d'effet réseau dans un composant purement présentationnel : tout `fetch`/`useQuery`/`useMutation` passe par un hook ou un service dédié.
+
+### Isolation des libs UI tierces lourdes
+
+- Kendo, MUI, AntD, Mantine, Material, Chakra : imports autorisés **uniquement** depuis `ui/adapters/<lib>/*`.
+- Aucun import direct depuis `features/*`, `ui/common/*`, `ui/partials/*`, ou `app/*`.
+- Le projet DOIT ajouter un lint guard (`lint:<lib>`) en CI si la lib est présente.
+
+## Réutilisabilité
+
+### Arborescence hiérarchisée (stricte)
+
+Ordre de priorité de réutilisation : **`ui/partials/` > `ui/common/` > `ui/primitives/` > créer**.
+
+Avant de créer un composant, l'agent DOIT scanner `ui/partials/` puis `ui/common/` pour un équivalent. Dupliquer un composant existant est interdit. Hooks et helpers partagés : appliquer `.ai/rules/utility-reuse.md` avant toute création.
+
+### Registry obligatoire
+
+Fichier canonique : `docs/design-system-registry.md` (ou équivalent déclaré dans `{{ front_rules }}`).
+
+- Liste **tous** les composants de `ui/common/` et `ui/partials/` avec leur rôle fonctionnel + règles de comportement (1-3 lignes chacun).
+- Organisé par catégorie : Layout & Shell / Forms & Inputs / Lists & Tables / Navigation / Feedback / Partials métier.
+- Tout nouveau composant générique DOIT être ajouté au registry **dans le même commit** que sa création.
+- Toute règle de comportement (ex : « `DtSelect` avec `requiredField=true` → auto-sélection premier item ») DOIT être documentée au registry, pas déduite du code.
+- Le registry est la source de vérité consultée par l'agent avant toute création de composant.
+
+### Atomic map obligatoire dès 30 composants
+
+Fichier : `docs/atomic-design-map.md`.
+
+- Classe chaque composant UI en `atom` / `molecule` / `organism` / `template` / `page`.
+- Ajoute des tags (`form`, `grid`, `list`, `nav`, `layout`, `overlay`, `<lib-name>`…).
+- Inclut compteurs agrégés (UI components, features, app routes, adapters, imports interdits).
+- Sert aux audits de duplication et aux guards d'imports.
+
+### Storybook (recommandé dès 10 composants)
+
+- Une fois Storybook adopté, tout nouveau composant de `ui/common/` DOIT avoir un `<comp>.stories.tsx` voisin (le code de départ ne l'installe pas).
+- Guard `lint:stories-required` recommandé en CI.
+- Les stories consomment les vrais tokens (pas de thème mock).
+
+## Maintenabilité
+
+- TypeScript `strict` ; `any` interdit sauf frontière documentée ; types d'API dérivés d'un schéma ou générés, jamais recopiés à la main.
+- Un composant qui dépasse 200 lignes ou mélange affichage et données se découpe.
+- Token CSS (`--xxx:`) déclaré uniquement dans les fichiers d'allowlist (`tokens.css`, `global.css`) ; aucune couleur ni espacement en dur dans un composant.
+- Dépendances minimales : chaque ajout est justifié dans la fiche feature ; montée de version majeure isolée dans un changement dédié.
+
+### i18n
+
+- Pas de texte en dur dans un composant visible. Utiliser `t('key')` ou équivalent.
+- Clés i18n structurées par feature : un espace de noms par feature (`useTranslation('<feature>')`), clés `<surface>.<key>` ; les textes communs dans l'espace `common`.
+- Pas de concaténation de clés (`t('prefix.' + variable)`) — utiliser des clés complètes.
+
+## Sécurité
+
+- Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Le client HTTP centralisé est le seul à porter la session (`credentials`, jeton anti-CSRF, rafraîchissement sur `401`) ; aucun composant ne lit ni n'écrit de jeton.
+- Un garde de route, de menu ou de bouton sert le confort d'usage, jamais la sécurité : la règle d'accès vit dans le back.
+- Injection de HTML : `dangerouslySetInnerHTML` interdit sans assainissement par une bibliothèque dédiée (DOMPurify ou équivalent) ; jamais avec une donnée utilisateur brute.
+- Variables `NEXT_PUBLIC_*` / `VITE_*` = **publiques**, embarquées dans le bundle. Aucun secret côté client ; un secret ne vit que dans du code exécuté côté serveur.
+- Redirections : cible validée sur liste blanche ; jamais de redirection vers une URL fournie telle quelle par l'utilisateur.
+- Liens externes en nouvel onglet : `rel="noopener noreferrer"`.
+- Politique de sécurité du contenu (CSP) définie et maintenue ; pas de script en ligne ajouté sans la mettre à jour. En export statique, chaque page porte sa CSP (scripts en ligne autorisés par leur empreinte) ; les en-têtes que seule la réponse HTTP peut porter (`frame-ancestors`, `Referrer-Policy`) relèvent de l'hébergement.
+- Aucune donnée personnelle ni jeton dans les logs navigateur, l'analytique ou les rapports d'erreur.
+
+## Performance
+
+- Découpage du code par route ; import dynamique pour tout module lourd non critique au premier affichage (éditeur, graphique, lib UI lourde).
+- Next : composant serveur par défaut, `"use client"` seulement là où l'interactivité l'exige, au plus bas de l'arbre.
+- Pas de cascade de requêtes : lancer en parallèle ce qui est indépendant ; `staleTime` explicite pour éviter les rechargements inutiles.
+- Images : composant d'image optimisé (`next/image` ou équivalent), dimensions déclarées, chargement différé hors écran.
+- Listes longues virtualisées ; pagination ou défilement infini côté serveur.
+- `memo`, `useMemo`, `useCallback` après mesure seulement, jamais par réflexe.
+- Indicateurs Core Web Vitals (LCP, INP, CLS) suivis en production par le projet (mesure réelle des utilisateurs, outil à son choix ; le code de départ ne l'embarque pas) ; taille de bundle vérifiée à chaque ajout de dépendance (le code de départ le fait à chaque `make build`).
+
+## UX et accessibilité
 
 ### États UI minimum (obligatoires sur tout flux visible)
 
@@ -117,12 +159,6 @@ Chaque écran/composant consommant une query ou une mutation DOIT gérer explici
 - Chaque nouveau composant vérifie au moins les breakpoints mobile / tablet / desktop du design system.
 - Pas de layout figé en pixels quand une approche fluide est possible.
 
-### i18n
-
-- Pas de texte en dur dans un composant visible. Utiliser `t('key')` ou équivalent.
-- Clés i18n structurées par feature : `features.<feature>.<surface>.<key>`.
-- Pas de concaténation de clés (`t('prefix.' + variable)`) — utiliser des clés complètes.
-
 ## Interdits explicites
 
 - **Créer un composant sans avoir scanné `ui/partials/` et `ui/common/`** — duplication garantie.
@@ -135,15 +171,19 @@ Chaque écran/composant consommant une query ou une mutation DOIT gérer explici
 - **Validation regex ou `getXxxFormErrors(input)` dispersée hors du schéma Zod** — tout centraliser dans le schéma.
 - **Texte en dur dans un composant visible** — passer par i18n.
 - **Token CSS (`--xxx:`) déclaré hors des fichiers d'allowlist (`tokens.css`, `global.css`)** — passer par le pipeline de tokens.
+- **Jeton ou donnée de session dans `localStorage` / `sessionStorage`** — cookie HTTP-only, voir `stack-auth.md`.
+- **Secret dans une variable `NEXT_PUBLIC_*` / `VITE_*`** — tout ce qui est embarqué est public.
+- **`dangerouslySetInnerHTML` avec une donnée non assainie** — bibliothèque d'assainissement.
 
-## Validation
+## Quality gate
 
-### Commandes privilégiées
+### Commandes bloquantes
 
 - `npm run typecheck` (ou `tsc --noEmit`) — bloquant.
 - `npm run lint` / `npm run lint:all` — incluant les guards projet (`lint:tokens`, `lint:kendo`, `lint:stories-required`, `lint:docs` s'ils existent).
 - `npm run test` — Vitest + Testing Library.
 - `npm run build` — bloquant avant delivery.
+- `npm audit --omit=dev` avant livraison.
 - Skip accepté uniquement avec raison explicite + commande à rejouer.
 
 ### Seuil de tests minimum
@@ -151,6 +191,7 @@ Chaque écran/composant consommant une query ou une mutation DOIT gérer explici
 - Composant UI réutilisable (`ui/common`, `ui/partials`) : test des variantes principales + comportement documenté au registry.
 - Hook métier (`features/<f>/hooks/`) : test du happy path + 1 cas d'erreur.
 - Formulaire avec schéma Zod : test validation succès + au moins une validation erreur par règle critique.
+- Session : `401` ⇒ rafraîchissement unique puis rejeu ; échec ⇒ retour à la connexion (voir `stack-auth.md`).
 - Flow critique (auth, paiement, soumission) : test E2E Playwright recommandé.
 
 ### Documentation à mettre à jour

@@ -1,0 +1,65 @@
+{
+  "repository": "founded-labs/react-native-reusables",
+  "revision": "7df9e76c65c6f866a0865aa2697635c162d3484f",
+  "path": "packages/registry/src/nativewind/components/ui",
+  "components": {
+    "alert": {
+      "sha256": "93711c1d49ad990b48d10e3c5beb5ca8eb5645e38d8ec8fbcf68fee97940567e"
+    },
+    "button": {
+      "sha256": "5a0c3d62a3d068c53c1bb2a17e6c594aa388b348226cbc8142306f71b32d5e85",
+      "adaptations": [
+        {
+          "upstream": "'h-10 px-4 py-2 sm:h-9'",
+          "project": "'min-h-11 px-4 py-2'"
+        },
+        {
+          "upstream": "'h-9 gap-1.5 rounded-md px-3 sm:h-8'",
+          "project": "'min-h-11 gap-1.5 rounded-md px-3'"
+        },
+        {
+          "upstream": "'h-11 rounded-md px-6 sm:h-10'",
+          "project": "'min-h-12 rounded-md px-6'"
+        },
+        {
+          "upstream": "'h-10 w-10 sm:h-9 sm:w-9'",
+          "project": "'h-11 w-11'"
+        }
+      ]
+    },
+    "card": {
+      "sha256": "637e1c7851f2567a891f21018ec88c3eff7ef2b53dc50b21719fad1d7719cca9"
+    },
+    "icon": {
+      "sha256": "2f026a9408ff684bd619b2a39fe8df3e4a86bff69fc4fffad33323b901e5a952"
+    },
+    "input": {
+      "sha256": "ad9c1d6d0f12078f194d9db067060f29b7309d77b1f69adf2168b6d3ca590e0e",
+      "adaptations": [
+        {
+          "upstream": "flex h-10 w-full",
+          "project": "flex h-11 w-full"
+        },
+        {
+          "upstream": "shadow-sm shadow-black/5 sm:h-9'",
+          "project": "shadow-sm shadow-black/5'"
+        }
+      ]
+    },
+    "label": {
+      "sha256": "11ac95e80d6902781b40e0785244a6347f5331180dca96887cfff92e2d3a024e"
+    },
+    "separator": {
+      "sha256": "c5647ac3213f4a640df603af52ac7149e2e107cb1539adc42068aabf1cb5e962"
+    },
+    "skeleton": {
+      "sha256": "cb92b13ec647f864e4cc3763e70c52d536fcbc3ab3695c26ae5a547830ec639a"
+    },
+    "text": {
+      "sha256": "4cdec5ba89bb6f1baf022a06d489d849d49353173548b77d23139cac496900bd"
+    },
+    "textarea": {
+      "sha256": "190623eb43dea253ba773674e06e6f76540937a06987f1f2166001a72728ccfd"
+    }
+  }
+}
