@@ -19,7 +19,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
 - Avant toute tâche, arbitrer la délégation sur la matière absorbée, les appels restants et le coût de coordination : déléguer une mission large et groupée au barreau et au niveau les moins chers qui tiennent, garder en session ce qui tient dans la réponse ou demande un arbitrage.
-- Contrat complet : `.ai/agent/response-style.md`, à charger avant une question, un lancement de sous-agent, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question.
+- Contrat complet : `.ai/agent/response-style.md`, à charger avant une question, un lancement de sous-agent ou de processus de fond, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question.
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
 ## Langage imposé
@@ -71,7 +71,9 @@ en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
   un acteur d'un coup d'œil dans un bilan, un compte rendu ou une liste
   d'états ; pas d'émoji dans une réponse simple.
   - **États** : ✅ fait et vérifié · 🔁 à continuer · ⛔ bloqué · ⚠️ réserve ·
-    ❓ décision attendue. Les trois premiers ont le même sens que dans « Retour
+    ❓ décision attendue · ⏳ en cours · ⏸️ en attente (les deux derniers
+    servent au tableau des processus, section « Transparence du contexte et
+    des délégations »). Les trois premiers ont le même sens que dans « Retour
     et tri » de `.ai/workflows/subagent-contract.md` : un seul sens partout.
   - **Actions** : 👁️ lu · ✏️ modifié · ▶️ lancé · 💾 commité · 🚀 publié.
   - **Acteurs** : les postes de la table « Identité des agents » de
@@ -117,10 +119,11 @@ en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
   sur demande. Ne pas créer un fichier pour cela. Garde-fou : les constats
   au-delà de cinq sont comptés et nommés en une ligne, jamais passés sous
   silence ; une preuve, la ligne « Sources » et une ligne de verdict de
-  contrôle ne sont jamais coupées. Repère mesuré le 2026-12-02 (357 textes des
-  6 dernières sessions du dépôt, comptage `jq` sur les transcripts) : médiane
-  de 504 caractères ; 45 textes de plus de 3 000 caractères portent 42 % du
-  volume à lire.
+  contrôle ne sont jamais coupées. Repère mesuré le 2026-12-02 sur 426 textes de
+  six sessions du dépôt, bornées à 16 h 39 (entrées, commande et extrait figé :
+  `.docs/pilots/2026-12-02-longueur-reponses.md`) : médiane de 404,5
+  caractères ; 49 textes de plus de 3 000 caractères portent 41 % du volume à
+  lire.
 - **Pas de récit de la démarche** : ce qui a été lu, lancé ou essayé va dans la
   ligne « Sources », pas dans le corps de la réponse, sauf si cela change la
   confiance dans le résultat. L'annonce « Contexte chargé » (une ligne) reste
@@ -380,6 +383,19 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
   identité. Chaque retour est rapporté dès qu'il arrive, puis trié en une
   ligne : suffisant, à continuer ou bloqué. Distribution des postes, tri et
   détail : `.ai/workflows/subagent-contract.md`.
+- **Processus en cours** : tant qu'une commande de fond, un agent délégué,
+  une session lancée ou une relecture tourne, la réponse porte un tableau à
+  trois colonnes, avec l'heure du relevé : État (émoji suivi de son mot :
+  ⏳ en cours, ⏸️ en attente, ⛔ bloqué, ✅ fait et vérifié), Processus (son
+  nom en mots courants) et Utilité (à quoi il sert). L'état est vérifié par
+  une commande (processus actif, fichier de sortie, ligne de verdict) avant
+  d'être écrit, jamais de mémoire. Le tableau est redonné à jour à chaque
+  réponse. Un processus bloqué passe à ⛔ avec sa raison et reste affiché
+  tant qu'il n'est ni relancé (retour à ⏳) ni abandonné ; un abandon est
+  annoncé une fois, avec sa raison, puis la ligne est retirée. Une ligne
+  terminée est annoncée ✅ dans la réponse qui suit sa fin, puis retirée.
+  Quand la dernière ligne est close (terminée ou abandonnée), le tableau est
+  donné une dernière fois ; les réponses suivantes n'en portent plus.
 - **Conflit entre une règle et une instruction** : citer la règle et son
   fichier, citer l'instruction, dire l'arbitrage retenu et sa raison, puis
   laisser une trace durable dans la fiche couvrante (Décisions ou worklog) et,

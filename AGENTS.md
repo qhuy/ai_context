@@ -24,7 +24,7 @@ Contrat de restitution — toutes réponses, tous agents :
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
 - Avant toute tâche, arbitrer la délégation sur la matière absorbée, les appels restants et le coût de coordination : déléguer une mission large et groupée au barreau et au niveau les moins chers qui tiennent, garder en session ce qui tient dans la réponse ou demande un arbitrage.
-- Contrat complet : `.ai/agent/response-style.md`, à charger avant une question, un lancement de sous-agent, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question.
+- Contrat complet : `.ai/agent/response-style.md`, à charger avant une question, un lancement de sous-agent ou de processus de fond, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question.
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
 Source unique : `.ai/`.

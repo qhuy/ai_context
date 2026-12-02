@@ -139,6 +139,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 
 ## Historique / décisions
 
+- 2026-12-02 — surface traversée : `AGENTS.md` et son rendu runtime portent le déclencheur étendu au lancement d'un processus de fond (`workflow/agent-behavior`) ; `check-dogfood-drift.sh` et `check-shims.sh` PASS ; aucun changement de comportement de cette fiche.
 - 2026-12-02 — surface traversée : `AGENTS.md` et son rendu runtime portent le condensé de restitution réécrit par `workflow/agent-behavior` ; `check-dogfood-drift.sh` et `check-shims.sh` PASS ; aucun changement de comportement de cette fiche.
 - 2026-09-23 (HANDOFF workflow → core confirmé par l'utilisateur, rendus seulement) : le contrat de réponse, le rappel par tour, l'output style, `AGENTS.md` et le contrat des sous-agents reçoivent la règle « langage imposé » et l'identité des sous-agents (emoji et poste) ; runtime et miroirs template édités à l'identique, `check-dogfood-drift.sh` PASS. Fond porté par `workflow/agent-behavior` et `workflow/subagent-contract`.
 - 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot piste 4) : miroirs `template/.claude/skills/aic-onboard/SKILL.md.jinja` et `template/.ai/scripts/check-skills-parity.sh.jinja` alignés (éditions identiques) ; `check-dogfood-drift.sh` vert. Ligne dans la fiche, worklog scellé.

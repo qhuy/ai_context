@@ -105,6 +105,7 @@ Les primitives procédurales vivent sous `.ai/workflows/`. Elles restent disponi
   avec la consigne de vérifier les comportements concernés. Ce signal de
   fraîcheur reste non bloquant. Sans ligne, aucune rubrique ni mention vide.
 - `.ai/workflows/*` porte les procédures internes : création/reprise/update/handoff/audit/gate/done/guardrails.
+- Relais de session longue (`feature-handoff.md`) : à l'alerte de taille, l'agent finit la réponse par un prompt de reprise autonome ; tant qu'une commande de fond, un agent délégué, une session lancée ou une relecture tourne, il attend sa fin et rend le verdict avant ce prompt.
 
 ## Invariants
 
@@ -142,6 +143,7 @@ Les primitives procédurales vivent sous `.ai/workflows/`. Elles restent disponi
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/check-features.sh`
 - `bash .ai/scripts/check-feature-docs.sh --strict workflow/intentional-skills`
+- `bash tests/unit/test-pre-turn-reminder-session.sh` : exception de « Relais de session longue » présente dans `feature-handoff.md` et son miroir (2026-12-02).
 - `bash tests/smoke-test.sh`
 
 Preuve de clôture 2026-07-03 :
@@ -170,6 +172,7 @@ Preuve de clôture 2026-07-07 (P3, retrait des 6 wrappers) :
 
 ## Historique / décisions
 
+- 2026-12-02 (demande de Huy, lot `workflow/agent-behavior` et `workflow/subagent-contract`) : « Relais de session longue » de `feature-handoff.md` (+ miroir) gagne une exception : tant qu'une commande de fond, un agent, une session lancée ou une relecture tourne, l'agent attend sa fin et rend le verdict avant de proposer le relais.
 - 2026-11-17 : la section « Relais de session longue » de `feature-handoff.md` exige un prompt de reprise autonome dès l'alerte de taille (sans changement des skills).
 - 2026-11-17 : `feature-handoff.md` gagne la section « Relais de session longue » (procédure d'alerte de taille de session) ; contrat des skills inchangé.
 - 2026-10-04 — onzième skill intentionnel `aic-dev` (wrapper mince vers `.ai/workflows/dev.md`, deux miroirs Claude/Codex, modèle `aic-dev-plan`) et nouveau workflow interne `dev`. Il reste déclenchable par intention (pas de `disable-model-invocation` : le `go` sur une proposition `Exécution : aic-dev` doit pouvoir le lancer ; l'exception de parité reste réservée à `aic` et `aic-onboard`). Cadrage et contrat : `workflow/aic-dev-skill`.

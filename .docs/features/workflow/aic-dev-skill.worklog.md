@@ -486,6 +486,10 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-12-02 — surface traversée : release v1.27.1 (CHANGELOG, PROJECT_STATE), entrée de `workflow/knowledge-rule-copy-campaign` sur les valeurs-repères des copies d'une règle ; aucun changement de comportement de cette fiche.
 
 - 2026-12-02 — surface traversée : entrée « Unreleased » du CHANGELOG sur les réponses balisées et le plafond d'historique de la délégation (`workflow/agent-behavior`, `workflow/subagent-contract`) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-02 — surface traversée : entrée « Unreleased » du CHANGELOG sur le tableau des processus en cours, le relais après la fin des processus et le relais complet par le coordinateur (`workflow/agent-behavior`, `workflow/subagent-contract`) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-02 — surface traversée : `tests/unit/test-aic-dev-workflow-contract.sh` vérifie aussi le relais complet par le coordinateur dans `subagent-contract.md` et son miroir (`workflow/subagent-contract`, après la relecture croisée de Codex) ; aucun changement de comportement de cette fiche.
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `CHANGELOG.md`, `MIGRATION.md`, `docs/variables.md` : entrées et sections des presets techniques par scope. Aucune ligne relative à `aic-dev` modifiée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.

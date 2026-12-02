@@ -163,6 +163,7 @@ Non requis (`doc.requires.observability: false`). Preuves attendues : sorties de
 
 ## Historique / décisions
 
+- 2026-12-02 — surface traversée : le déclencheur du contrat complet dans le bloc `AIC-RESTITUTION-CONDENSE` de `AGENTS.md` (et du modèle) s'étend au lancement d'un processus de fond (`workflow/agent-behavior`, 2 129 → 2 153 octets, accord de Huy) ; aucun changement de comportement de cette fiche.
 - 2026-12-02 — surface traversée : le bloc `AIC-RESTITUTION-CONDENSE` de `AGENTS.md` (et du modèle) est réécrit par `workflow/agent-behavior` (plafond de structure, pas de récit, balises émojis), toujours en 30 lignes ; aucun changement de comportement de cette fiche.
 - 2026-09-23 (HANDOFF workflow → core confirmé par l'utilisateur, rendu seulement) : la ligne de langage du condensé de restitution devient « Langage imposé, sans exception pour tout texte adressé à l'utilisateur… » dans `AGENTS.md` et `template/AGENTS.md.jinja` ; bloc identique à la source `.ai/agent/response-style.md`, `check-shims.sh` PASS. Fond porté par `workflow/agent-behavior`.
 - 2026-08-21 : la preuve officielle du support `AGENTS.md` par Copilot Code Review remplace la formulation de compatibilité du 2026-07-06. `enable_copilot_shim` reste inchangé (`false` par défaut) mais désigne désormais explicitement un canal complémentaire de consignes propres à Copilot, pas un fallback nécessaire à la review.
