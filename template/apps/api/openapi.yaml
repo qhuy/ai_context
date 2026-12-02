@@ -1,0 +1,670 @@
+# Reference API contract (D6, core/starter-api-contract): OpenAPI 3.1, single
+# source of truth between every back (Go, .NET, Python) and the generated
+# clients. Every back passes the conformance suite (infra/conformance) against
+# this file; `make check` lints it. docs/starter.md explains the rules.
+openapi: 3.1.0
+info:
+  title: API
+  version: 1.0.0
+  summary: Reference contract of the starter code.
+  description: |
+    Rules shared by every operation:
+
+    - Access is denied by default. A public operation declares `security: []`;
+      every other operation requires a bearer access token (mobile clients,
+      `Authorization: Bearer`) or the web session cookie, and the role listed in
+      its security requirement (OpenAPI 3.1 role names). Roles are read from the
+      `roles` claim of the access token.
+    - Missing, expired, not yet valid, badly signed, wrong issuer, wrong
+      audience or `none` algorithm token, or a token without one of the claims
+      `iss`, `aud`, `sub`, `exp`, `iat`: `401` with `WWW-Authenticate: Bearer`.
+      Missing role: `403`. Another user's resource: `404`, never its content.
+    - Every error is `application/problem+json` (RFC 9457) with `type`, `title`,
+      `status` and `code` (enumerated `ErrorCode`); never an internal detail.
+    - With the session cookie, a request that changes state carries the
+      `X-CSRF-Token` header given by `GET /auth/session`; otherwise `403`
+      `csrf_failed`.
+    - Request bodies are JSON, at most 64 KiB, unknown fields refused (`422`).
+    - Lists are paginated by an opaque cursor, sorted by `createdAt` then `id`,
+      both descending (stable order).
+    - Every response carries `X-Request-Id` (the caller's value when it is a
+      safe token of at most 128 characters, a generated one otherwise) and the
+      security headers; CORS is allowed only for the configured origins.
+    - `/auth/login` and `/auth/callback` are rate limited (`429`, `Retry-After`).
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://localhost:8000
+    description: Local development (make dev)
+tags:
+  - name: health
+    description: Liveness and readiness probes.
+  - name: account
+    description: The signed-in user (registered at its first valid request).
+  - name: notes
+    description: Example module, removed by `make remove-example`.
+  - name: auth
+    description: Web session carried by the back (HttpOnly cookie, CSRF token).
+security:
+  - bearerAuth: [user]
+  - sessionCookie: [user]
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe.
+      security: []
+      responses:
+        "200":
+          description: The service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        default:
+          $ref: "#/components/responses/Error"
+  /readyz:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      summary: Readiness probe (database reachable).
+      security: []
+      responses:
+        "200":
+          description: The service is ready to serve requests.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me:
+    get:
+      tags: [account]
+      operationId: getMe
+      summary: The signed-in user, registered at its first valid request.
+      description: >-
+        The user is identified by the token issuer and subject. The first valid
+        request of a new issuer and subject pair registers the user.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      responses:
+        "200":
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [account]
+      operationId: deleteMe
+      summary: Delete the account of the signed-in user and all its data.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "204":
+          description: Account and data deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/notes:
+    get:
+      tags: [notes]
+      operationId: listNotes
+      summary: Notes of the signed-in user, newest first, paginated by cursor.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of notes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [notes]
+      operationId: createNote
+      summary: Create a note owned by the signed-in user.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteCreate"
+      responses:
+        "201":
+          description: The created note.
+          headers:
+            Location:
+              description: Path of the created note.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/notes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/NoteId"
+    get:
+      tags: [notes]
+      operationId: getNote
+      summary: One note of the signed-in user.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      responses:
+        "200":
+          description: The note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [notes]
+      operationId: updateNote
+      summary: Change the title or the body of a note of the signed-in user.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteUpdate"
+      responses:
+        "200":
+          description: The updated note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [notes]
+      operationId: deleteNote
+      summary: Delete a note of the signed-in user.
+      security:
+        - bearerAuth: [user]
+        - sessionCookie: [user]
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "204":
+          description: Note deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/login:
+    get:
+      tags: [auth]
+      operationId: startLogin
+      summary: Start the web sign-in (Authorization Code + PKCE with the identity provider).
+      description: >-
+        Redirects to the authorization endpoint of the identity provider with
+        `state`, `nonce` and a S256 code challenge; the values to check at the
+        callback are kept in an HttpOnly cookie or on the server. It takes no
+        parameter: any query parameter is refused with `400` `bad_request`.
+      security: []
+      responses:
+        "302":
+          description: Redirect to the identity provider.
+          headers:
+            Location:
+              description: Authorization endpoint of the identity provider.
+              required: true
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/callback:
+    get:
+      tags: [auth]
+      operationId: completeLogin
+      summary: Finish the web sign-in and open the session.
+      description: >-
+        Checks `state`, exchanges the code with the PKCE verifier, opens the
+        session (cookie `__Host-session`: HttpOnly, Secure, SameSite=Lax or
+        Strict, Path=/) and redirects to the web application. No token ever
+        reaches the browser. Only the parameters below are accepted (`iss`
+        and `session_state` are added by identity providers); any other
+        parameter, a value longer than its bound, or an `iss` different from
+        the configured issuer gives `400` `bad_request` and opens no session;
+        these checks come before any exchange of the code with the identity
+        provider, so a refused code stays unused. The `state` the back emits
+        at `/auth/login` is at most 512 characters.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 512
+        - name: iss
+          in: query
+          required: false
+          description: Issuer of the authorization response (RFC 9207); when present, it must be the configured issuer.
+          schema:
+            type: string
+            maxLength: 2048
+        - name: session_state
+          in: query
+          required: false
+          description: Session identifier added by some identity providers; ignored.
+          schema:
+            type: string
+            maxLength: 512
+      responses:
+        "302":
+          description: Session opened; redirect to the web application.
+          headers:
+            Location:
+              description: Address of the web application.
+              required: true
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie `__Host-session` (HttpOnly; Secure; SameSite; Path=/).
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Close the web session (revoked on the server, cookie cleared).
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "204":
+          description: Session closed.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Error"
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: State of the web session and its CSRF token.
+      security: []
+      responses:
+        "200":
+          description: Current web session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Access token of the identity provider (asymmetric signature checked with
+        its published keys, issuer, audience, expiry and not-before checked).
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+      description: Web session opened by /auth/callback (HttpOnly, Secure, SameSite).
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required with the session cookie, ignored with a bearer token.
+      schema:
+        type: string
+        maxLength: 256
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor returned as `nextCursor`; an invalid one gives `400` `invalid_cursor`.
+      schema:
+        type: string
+        maxLength: 512
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size; outside 1 to 100 gives `422` `validation_failed`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    NoteId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Malformed request (invalid JSON, invalid cursor or sign-in state).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthenticated:
+      description: Missing or invalid credentials.
+      headers:
+        WWW-Authenticate:
+          description: Always `Bearer`, with an `error` parameter when a token was given.
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Authenticated without the required role, or missing CSRF token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Unknown resource, or a resource of another user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PayloadTooLarge:
+      description: Request body larger than 64 KiB.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnsupportedMediaType:
+      description: Request body that is not `application/json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ValidationFailed:
+      description: Invalid input or unknown field; `errors` lists the fields.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    RateLimited:
+      description: Too many requests.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: A dependency (database) is not reachable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Error:
+      description: Any other error, in the single error format.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    ErrorCode:
+      type: string
+      description: Stable error code, translated by the front into a message.
+      enum:
+        - bad_request
+        - invalid_cursor
+        - unauthenticated
+        - forbidden
+        - csrf_failed
+        - not_found
+        - method_not_allowed
+        - payload_too_large
+        - unsupported_media_type
+        - validation_failed
+        - rate_limited
+        - internal_error
+        - unavailable
+    Problem:
+      type: object
+      description: Single error format of the API (RFC 9457).
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: "`about:blank` or a stable URI of the error type."
+        title:
+          type: string
+          description: Short summary, the same for every occurrence of the code.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        detail:
+          type: string
+          description: Explanation safe to show; never an internal detail.
+        instance:
+          type: string
+        errors:
+          type: array
+          description: Field errors, for `validation_failed`.
+          items:
+            $ref: "#/components/schemas/FieldError"
+    FieldError:
+      type: object
+      required: [field, message]
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: JSON path of the field, for example `title`.
+        message:
+          type: string
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    User:
+      type: object
+      required: [id, issuer, subject, roles, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        issuer:
+          type: string
+          description: Token issuer (`iss`); with `subject`, the identity key of the user.
+        subject:
+          type: string
+          description: Token subject (`sub`).
+        roles:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    Session:
+      type: object
+      required: [authenticated]
+      additionalProperties: false
+      properties:
+        authenticated:
+          type: boolean
+        csrfToken:
+          type: string
+          description: Present when authenticated; sent back in `X-CSRF-Token`.
+        user:
+          $ref: "#/components/schemas/User"
+    Note:
+      type: object
+      required: [id, title, body, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 10000
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NoteCreate:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 10000
+          default: ""
+    NoteUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 10000
+    NotePage:
+      type: object
+      required: [items, nextCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Note"
+        nextCursor:
+          type: ["string", "null"]
+          description: Cursor of the next page; null on the last page.

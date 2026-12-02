@@ -1,0 +1,16 @@
+# API Python (FastAPI) seule, sans front.
+# Une techno par scope : Python pour le back, aucun front.
+project_name: my-python-api
+project_description: API Python FastAPI typée
+scope_profile: backend
+adoption_mode: standard
+vcs_provider: git
+back_tech: python
+commit_language: fr
+docs_root: .docs
+agents:
+  - claude
+  - codex
+enable_codex_hooks: true
+enable_copilot_shim: false
+enable_ci_guard: true

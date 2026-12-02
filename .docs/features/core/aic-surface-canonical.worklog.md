@@ -637,3 +637,25 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - 2026-12-01 — surface traversée : release v1.27.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-12-02 — surface traversée : release v1.27.1 (PROJECT_STATE ; aucun changement de la surface publique).
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : questions `back_tech` et `front_tech` ajoutées au manifeste, `tech_profile` dépréciée (valeurs gelées, `when` ajouté), 33 règles `_exclude`. Bump MINOR à confirmer par le mainteneur.
+- `CONTRIBUTING.md` : section « Ajouter un preset technique ». `MIGRATION.md` : section de mise à jour. Surface CLI inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `python` de `back_tech` au manifeste, 34 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : valeur `flutter` de `front_tech` au manifeste, 35 règles `_exclude`. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-surface-manifest.sh` : question `starter_code` et deux variables calculées au manifeste, `_skip_if_exists` étendu au code de départ, 45 règles `_exclude`, marqueur `starter_code_generated` gelé. Ajout compatible, bump MINOR. Surface CLI inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-11-27 — Manifeste de surface : docs/security-baseline.md (lot 05, core/starter-go-api)
+
+- `tests/unit/test-surface-manifest.sh` : `/docs/security-baseline.md` ajouté aux chemins `_skip_if_exists` du code de départ et une règle `_exclude` de plus (47), pour le référentiel de sécurité généré une fois (SEC-8). Bump MINOR (ajout compatible), justifié dans la fiche `core/starter-go-api`.
+
+- 2026-12-02 — surface traversée : release v1.28.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

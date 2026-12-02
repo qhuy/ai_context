@@ -3,7 +3,8 @@ project_description: App fullstack avec backend + front + sécurité
 scope_profile: fullstack
 adoption_mode: standard
 vcs_provider: git
-tech_profile: fullstack-dotnet-react
+back_tech: dotnet
+front_tech: react
 commit_language: fr
 docs_root: .docs
 agents:

@@ -74,3 +74,7 @@ Source session : automation veille-techno
 - Décision : le contrat courant est « généré par défaut si codex est sélectionné, opt-out `enable_codex_hooks=false`, trust prompt obligatoire » ; les passages datés de juin/juillet restent historiques.
 - Validation : recherche ciblée des formulations contradictoires et smoke complet PASS après corrections.
 - Next : vérifier la valeur enregistrée sur chaque projet consommateur existant lors de la preuve R1/R4.
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `examples/fullstack-fr.yml` : `tech_profile` remplacé par `back_tech: dotnet` et `front_tech: react`. `enable_codex_hooks` inchangé. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.

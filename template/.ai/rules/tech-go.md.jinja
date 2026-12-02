@@ -1,0 +1,138 @@
+{% set back_rules = '.ai/rules/back.md' if 'back' in scopes else '.ai/rules/core.md' -%}
+# Règles tech — Go (API back performante, hébergement léger)
+
+À charger uniquement pour les tâches Go quand `back_tech={{ back_tech }}`.
+
+## Stack déclarée
+
+- Runtime : Go, dernière version stable ou la précédente (politique de support officielle). Version figée dans `go.mod` (`go` + `toolchain`).
+- HTTP : bibliothèque standard `net/http` avec routage par méthode et motif (Go 1.22+). Routeur tiers (`chi`) toléré s'il est déjà en place ; pas de framework lourd.
+- Base de données : PostgreSQL via `pgx` (pool `pgxpool`). Requêtes typées générées par `sqlc` recommandées ; ORM déconseillé.
+- Migrations : outil dédié et versionné (`goose`, `golang-migrate`, ou migrations du fournisseur de base). Le projet DOIT nommer l'outil dans `{{ back_rules }}`.
+- Authentification : protocole de `.ai/rules/stack-auth.md`, vérification des JWT par une bibliothèque maintenue (`golang-jwt/jwt` v5 ou équivalent) et clés publiques JWKS en cache.
+- Logs : `log/slog` en JSON en production.
+- Configuration : variables d'environnement lues une seule fois au démarrage, validées, puis injectées.
+- Tests : `testing` + `httptest`, tests en table. `testify` toléré si déjà en place.
+- Déploiement : binaire statique (`CGO_ENABLED=0`) dans une image minimale (distroless ou `scratch`), compatible avec un hébergement facturé à l'usage qui s'arrête au repos.
+- Le projet DOIT déclarer tout écart à cette stack dans `{{ back_rules }}` ou la fiche feature.
+
+## Architecture
+
+Un paquet par capacité métier, dépendances orientées vers le métier. Trois points d'entrée, un seul chemin :
+
+- **HTTP** : `cmd → internal/<domaine>/http → service → store (interface) → implémentation Postgres`
+- **Tâche de fond ou planifiée** : `cmd → internal/<domaine>/worker → service → store`
+- **Consommateur de messages** : `cmd → internal/<domaine>/consumer → service → store`
+
+Règles communes :
+
+- Le service porte la logique métier ; il ne connaît ni `net/http` ni `pgx`, seulement des types du domaine et des interfaces.
+- Un handler, un worker ou un consommateur orchestre (décodage, appel du service, encodage) et ne contient aucune règle métier.
+- Câblage explicite dans `main.go`, par constructeurs. Pas de conteneur d'injection, pas de variable globale mutable.
+
+## Structure des dossiers
+
+- `cmd/<binaire>/main.go` — point d'entrée : configuration, construction des dépendances, démarrage. Aucune logique métier.
+- `internal/<domaine>/` — un paquet par capacité métier (`internal/orders`, `internal/users`), jamais par couche technique.
+  - `service.go` — logique métier et règles de décision.
+  - `store.go` — interface d'accès aux données, déclarée chez son consommateur.
+  - `postgres.go` — implémentation de l'interface.
+  - `http.go` — handlers : décodage, validation d'entrée, appel du service, encodage.
+  - `worker.go`, `consumer.go` — points d'entrée non HTTP, si besoin.
+- `internal/auth/` — vérification des jetons, middleware d'authentification et d'autorisation (protocole `stack-auth.md`).
+- `internal/platform/` — briques transverses : base de données, logs, middleware HTTP, configuration, réponses d'erreur.
+- `migrations/` — scripts SQL versionnés.
+- `pkg/` interdit sauf export réel vers un autre module.
+
+## Modularité
+
+- Un domaine n'importe **jamais** un autre domaine. Un besoin croisé passe par une interface déclarée chez le consommateur et câblée dans `main.go`.
+- `internal/platform/` et `internal/auth/` ne dépendent d'aucun domaine.
+- Interfaces petites (1 à 3 méthodes), nommées par le rôle (`OrderStore`), déclarées côté consommateur.
+- Types exposés par HTTP (`XxxRequest`, `XxxResponse`) distincts des types du domaine : changer le stockage ne change pas le contrat d'API.
+- Visibilité minimale : tout ce qui n'est pas consommé hors du paquet reste non exporté.
+
+## Réutilisabilité
+
+- Avant de créer un helper, un middleware ou un client, chercher dans `internal/platform/` et appliquer `.ai/rules/utility-reuse.md`. Dupliquer une brique existante est interdit.
+- Une brique utilisée par deux domaines monte dans `internal/platform/` avec ses tests ; une brique utilisée par un seul reste dans son domaine.
+- Écriture des réponses d'erreur, pagination, validation d'entrée et transaction SQL : une implémentation unique dans `internal/platform/`, consommée partout.
+- Pas d'abstraction « au cas où » : une interface naît au deuxième consommateur réel ou pour un test.
+
+## Maintenabilité
+
+- Paquets courts, en minuscules, sans `util`, `common`, `helpers`. Constructeurs `NewXxx(deps...) *Xxx`. Erreurs sentinelles `ErrXxx`.
+- Toujours traiter `err`. Enrichir avec `fmt.Errorf("contexte: %w", err)` ; tester avec `errors.Is` / `errors.As`.
+- `panic` réservé aux erreurs de programmation au démarrage, jamais à un cas métier.
+- Traduction erreur métier → code HTTP à **un seul** endroit. Une erreur est loguée une seule fois, au bord.
+- `context.Context` en premier paramètre de toute fonction qui fait des entrées-sorties, propagé jusqu'à la base.
+- Fonctions courtes à responsabilité unique ; un fichier qui dépasse 400 lignes se découpe par responsabilité.
+- Dépendances tierces minimales : chaque ajout à `go.mod` est justifié dans la fiche feature.
+
+## Sécurité
+
+- Authentification et droits : appliquer `.ai/rules/stack-auth.md` sans écart. Middleware d'authentification sur tout le routeur, routes publiques déclarées explicitement, autorisation vérifiée dans le handler ou le service — refus par défaut.
+- SQL toujours paramétré (`$1`, `$2`) ; jamais de concaténation de valeur. Identifiant dynamique inévitable : liste blanche côté Go.
+- Entrées : taille des corps bornée (`http.MaxBytesReader`), décodage JSON strict (`DisallowUnknownFields`), validation avant tout appel au service.
+- Timeouts serveur obligatoires (`ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`) : protection contre l'épuisement de connexions.
+- Limitation de débit sur les endpoints publics et d'authentification.
+- Aucun secret dans le code, les logs, les messages d'erreur ou l'image. Les détails internes ne partent jamais dans une réponse.
+- En-têtes de sécurité et CORS sur liste blanche gérés par un middleware unique.
+
+## Performance
+
+- Pool de connexions borné, dimensionné selon l'offre de base de données ; jamais de connexion ouverte par requête.
+- Pagination obligatoire sur toute liste exposée ; pas de `SELECT *` sur une table qui grossit ; index vérifié pour tout nouveau filtre ou tri.
+- Pas de requête dans une boucle : regrouper (`IN`, jointure, lot).
+- Démarrage rapide : aucun travail lourd au lancement ; les migrations tournent dans une étape séparée.
+- Arrêt propre sur `SIGTERM` (`server.Shutdown` avec délai) : indispensable sur un hébergement qui arrête les instances au repos.
+- Toute goroutine a une fin garantie (contexte annulé ou canal fermé) ; concurrence bornée pour tout traitement en éventail.
+- Mesurer avant d'optimiser : `pprof` et benchmarks (`testing.B`). Pas d'optimisation spéculative.
+
+## Interdits explicites
+
+- **Logique métier dans un handler, un worker ou `main.go`** — la déplacer dans le service du domaine.
+- **Accès `pgx` direct depuis un handler** — passer par l'interface du store.
+- **Import d'un domaine par un autre** — interface côté consommateur, câblage dans `main.go`.
+- **Variable globale mutable (client de base, configuration) partagée entre paquets** — injection par constructeur.
+- **`http.ListenAndServe` sans timeouts ni arrêt propre** — `http.Server` configuré.
+- **Route ajoutée sans règle d'accès explicite** — publique déclarée, ou protégée.
+- **Goroutine sans fin garantie, ou `time.Sleep` pour synchroniser** — contexte, canaux ou `sync`.
+- **Concaténation de valeur dans une requête SQL** — requête paramétrée.
+- **Erreur avalée, ou loguée puis renvoyée** — l'envelopper et la renvoyer.
+- **Nouveau service ou store non câblé dans `main.go`** — vérifier le point de composition, la présence du fichier ne suffit pas.
+
+## Quality gate
+
+### Commandes bloquantes
+
+- `gofmt -l .` vide et `go vet ./...`.
+- `go build ./...`.
+- `golangci-lint run` si configuré dans le projet.
+- `go test -race ./internal/<domaine>/...` sur le périmètre touché ; `go test -race ./...` avant livraison.
+- `govulncheck ./...` avant livraison.
+- Skip accepté uniquement avec raison explicite + commande à rejouer.
+
+### Seuil de tests minimum
+
+- Service nouveau ou modifié : **1 cas nominal + 1 cas d'erreur** (validation, introuvable, conflit), en test en table.
+- Handler nouveau ou modifié : test `httptest` du code HTTP et du corps, cas nominal et erreur.
+- Route protégée nouvelle : requête anonyme ⇒ `401`, droit insuffisant ⇒ `403` (voir `stack-auth.md`).
+- Store Postgres : test d'intégration contre une vraie base pour toute requête non triviale (filtres, pagination, cas vide).
+
+{% if starter_present and back_tech == 'go' -%}
+### Code de départ
+
+`apps/api` est l'implémentation de référence de ces règles (`apps/api/README.md`).
+`make lint` les vérifie : frontières entre domaines, couches et câblage dans
+`cmd/api` (`cmd/api/architecture_test.go`), aucune variable globale mutable
+(`gochecknoglobals`), aucun SQL concaténé (`TestNoSQLBuiltByConcatenation`, qui
+couvre `pgx`) ; `make test` impose la couverture de 80 % sur `internal/auth` et les
+domaines ; `make audit` lance `govulncheck`.
+
+{% endif -%}
+### Documentation à mettre à jour
+
+- Endpoint, format de requête ou de réponse, droit requis modifié → changement de contrat : fiche feature + handoff vers le scope front.
+- Nouvelle variable d'environnement → liste des variables du projet (README ou `.env.example`).
+- Nouvelle brique dans `internal/platform/` → fiche de capacité selon `.ai/rules/utility-reuse.md`.

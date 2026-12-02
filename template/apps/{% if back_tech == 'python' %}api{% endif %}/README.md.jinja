@@ -1,0 +1,327 @@
+{% if commit_language == 'fr' -%}
+# apps/api — back Python de {{ project_name }}
+
+API HTTP en Python qui suit `.ai/rules/tech-python.md` et le protocole `.ai/rules/stack-auth.md`.
+Elle ne stocke aucun mot de passe : elle valide les jetons d'un fournisseur d'identité
+OpenID Connect. Son contrat est `openapi.yaml` (OpenAPI 3.1) ; la suite de conformité
+`infra/conformance` en est le critère d'acceptation.
+
+Pile : FastAPI servi par uvicorn, schémas Pydantic v2, PostgreSQL par `asyncpg` direct
+(SQL écrit à la main et paramétré), migrations Alembic en SQL, jetons vérifiés par PyJWT
+avec cache des clés publiques, configuration `pydantic-settings`, journaux JSON, tests
+`pytest`, `ruff`, `mypy --strict`, `import-linter`, `pip-audit`. Les dépendances sont
+déclarées dans `pyproject.toml` à version exacte et verrouillées par `uv.lock` ; Python est
+figé par `.python-version`, les images par leur empreinte.
+
+## Démarrer
+
+Prérequis : Docker avec Compose v2 et GNU make. Avec `uv` sur le poste (il apporte le Python
+de `.python-version`), les cibles tournent sur le poste ; sans lui, ou avec `UV_IN_DOCKER=1`,
+chaque cible tourne dans l'image d'outils `Dockerfile.toolchain` (Python, uv, make, client
+Docker, Go pour la suite de conformité), sur le réseau des services locaux.
+
+```bash
+make dev          # à la racine : PostgreSQL, fournisseur d'identité, migrations, puis l'API sur :8000
+make check        # à la racine : tous les contrôles, dont ceux de ce dossier
+```
+
+Connexion web d'essai : ouvrir `http://localhost:8000/auth/login`, se connecter avec
+`alice` (mot de passe dans `infra/idp/realm-app.json`), puis `http://localhost:8000/auth/session`.
+Appel mobile : un jeton d'accès du fournisseur dans `Authorization: Bearer <jeton>`.
+
+| Cible (dans ce dossier) | Effet |
+|---|---|
+| `make lint` | `uv lock --check`, `ruff format --check`, `ruff check`, `mypy --strict`, `lint-imports` (frontières), contrôles d'architecture |
+| `make test` | tests unitaires et d'intégration sur un PostgreSQL réel, un schéma jetable par test ; couverture d'au moins 80 % des lignes des services, et à part de `auth` |
+| `make build` | deux environnements construits depuis `uv.lock` (identiques), image de production, contrôles de l'image (utilisateur, lecture seule, taille, mémoire au repos) |
+| `make audit` | vulnérabilités connues de chaque paquet verrouillé (`pip-audit`) |
+| `make conformance` | suite de conformité contre ce back, sur une base jetable, puis temps de démarrage |
+| `make migrate` | migrations sur `DATABASE_URL`, étape séparée du démarrage |
+| `make remove-example` | retire le domaine d'exemple `notes` |
+
+`make test` et `make conformance` démarrent le PostgreSQL local (`make infra-db`) ;
+`LOCAL_DB=0` utilise `TEST_DATABASE_URL` tel quel (base gérée ailleurs, qui permet
+`CREATE SCHEMA` et `CREATE DATABASE`).
+
+## Structure
+
+| Chemin | Rôle |
+|---|---|
+| `src/app/main.py` | `create_app()`, point de composition unique : `lifespan` (pool, client du fournisseur, sessions), routeurs, branchement des ports, middlewares, gestionnaire d'erreurs |
+| `src/app/__main__.py` | `python -m app` (serve) et `python -m app migrate` |
+| `src/app/<domaine>/` | un paquet par capacité métier : `router.py` (routes), `service.py` (règles, types du domaine, `Protocol` du dépôt), `repository.py` (SQL paramétré `asyncpg`), `schemas.py` (entrée et sortie Pydantic), `dependencies.py` (fournisseurs `Depends`, ports consommés) |
+| `src/app/users/` | compte de l'utilisateur, enregistré à sa première requête valide (clé : émetteur + sujet) ; `GET` et `DELETE /v1/me` ; fournit les ports `owner_directory` (propriétaire des données d'un domaine) et `account_directory` (`/auth/session`) |
+| `src/app/notes/` | domaine d'exemple (créer, lire, lister paginé, modifier, supprimer, cloisonné par propriétaire) |
+| `src/app/auth/` | jetons (PyJWT, cache des clés), règle d'accès des routes (refus par défaut, rôles du jeton, CSRF), session web par cookie `HttpOnly`, routes `/auth/*` |
+| `src/app/platform/` | briques transverses uniques : `config`, `db` (pool, transaction), `errors` et `problems` (format d'erreur unique), `validation` (entrée JSON), `pagination`, `routing` (règle d'accès, ports, inventaire), `middleware`, `ratelimit`, `server`, `health`, `metrics`, `logging` |
+| `migrations/` | environnement Alembic et révisions versionnées en SQL écrit à la main |
+| `tests/unit/`, `tests/integration/`, `tests/conftest.py` | tests rangés comme `src/app/` ; `conftest.py` : base jetable, faux fournisseur d'identité, application démarrée en mémoire |
+
+Règles vérifiées par `make lint` : un domaine n'importe jamais un autre domaine ;
+`platform` et `auth` n'importent aucun domaine ; un service ignore HTTP et la base ; un
+routeur n'atteint jamais le stockage ; un dépôt ignore HTTP (`lint-imports`) ; aucun état
+global mutable ; aucun texte SQL qui ne soit une constante de son module ; chaque valeur
+secrète vient de `secrets` ; les routes servies et leurs droits sont ceux du contrat ;
+chaque port est branché dans `create_app()` (`tests/unit/test_architecture.py`).
+
+## Ajouter une feature (un domaine)
+
+1. Déclarer les routes, les schémas propres au domaine et les droits dans `openapi.yaml`
+   (contrat d'abord ; `make contract` à la racine le valide), puis régénérer le client s'il
+   existe (`make gen-client`). Aucune référence aux schémas `Note*` ni à `NoteId`, qui partent
+   avec `make remove-example` ; `Cursor` et `Limit` restent tant qu'une route les emploie.
+2. Copier le domaine d'exemple et ses tests : `cp -R src/app/notes src/app/<domaine>`,
+   `cp -R tests/unit/notes tests/unit/<domaine>` et `cp -R tests/integration/notes
+   tests/integration/<domaine>`, puis renommer types et textes (`Note` → `<Entité>`,
+   `notes` → `<domaine>`) en gardant les fichiers du preset.
+3. Écrire la migration `migrations/versions/000N_<domaine>.py` (copie de `0003_notes.py`,
+   `revision` et `down_revision` suivant la dernière ; SQL écrit à la main, un index pour
+   chaque filtre ou tri), puis les requêtes paramétrées de `repository.py` (constantes du module).
+4. Dans `router.py`, donner à chaque route sa règle : `requires("<rôle>")` ou `PUBLIC`,
+   celle que déclare `openapi.yaml` (rôle de son exigence `security`, ou `security: []` pour
+   une route publique ; `make lint` compare), et ses paramètres de requête (`query=`, comme
+   `limit` et `cursor` de la liste ; tout autre paramètre est refusé).
+5. Brancher le domaine dans `src/app/main.py`, hors des blocs `example:begin` / `example:end`
+   (que `make remove-example` supprime) : dans le premier bloc d'imports (au-dessus de
+   `# isort: split`), `from app.<domaine> import router as <domaine>_router`,
+   `from app.<domaine>.dependencies import OWNERS as <DOMAINE>_OWNERS` et
+   `from app.users.dependencies import owner_directory as <domaine>_owners` ; dans
+   `create_app()`, `app.include_router(<domaine>_router.build_router())` et
+   `app.dependency_overrides[<DOMAINE>_OWNERS] = <domaine>_owners`. Ajouter `"app.<domaine>"`
+   aux deux listes de domaines de `pyproject.toml` (contrats `import-linter`).
+6. Écrire les tests (service : un cas nominal et un cas d'erreur ; route : statut et corps, et
+   la ressource d'un autre propriétaire introuvable, comme `test_another_owners_note_is_not_found` ;
+   dépôt : chaque requête sur PostgreSQL), puis `uv run ruff format .` (il recoupe les
+   lignes allongées par le renommage), `uv run ruff check --fix .`, `make lint` et
+   `make test` ici, puis `make -C ../.. check` (contrat, client, image et conformité de tout
+   le projet).
+
+## Variables
+
+Lues une seule fois au démarrage et validées (`src/app/platform/config.py`) ; une valeur
+invalide arrête le back avec la liste de toutes les erreurs, jamais la valeur elle-même.
+En développement, `make dev` et `make migrate` lisent `.env` à la racine du projet, sinon
+`.env.example` (valeurs de développement) : copier `.env.example` vers `.env` pour en
+changer (`docs/starter.md`). Une variable déjà posée dans l'environnement l'emporte. En
+production, l'hébergeur les fournit (section suivante).
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DATABASE_URL` | requis | PostgreSQL (`postgres://…`) ; paramètres admis : `sslmode`, `connect_timeout`, `application_name`… (tout autre est refusé) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | requis | fournisseur d'identité : changer de fournisseur ne demande que ces trois valeurs (jetons signés en ES256, RS256 ou EdDSA) |
+| `OIDC_JWKS_URL` | lu dans la découverte | adresse des clés publiques |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` dans l'image) | écoute de l'API |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | adresse publique de l'API (retour de connexion) et du front web |
+| `CORS_ALLOWED_ORIGINS` | vide | origines autorisées, séparées par des virgules, jamais `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | métriques Prometheus `/metrics` sur un port séparé de `PORT` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` ou `error` |
+| `CLIENT_IP_HEADER` | vide | en-tête du proxy de confiance qui porte l'adresse du client (limitation de débit) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | durée maximale d'une session web ; inactivité au-delà de laquelle elle se ferme, et âge maximal de l'authentification demandé au fournisseur à chaque connexion (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | délai d'arrêt propre ; au-delà, les requêtes encore en cours sont annulées |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | adresse de la découverte quand le back joint le fournisseur autrement que le navigateur (posée par l'image d'outils) |
+| `UV_IN_DOCKER` | vide | `1` force l'image d'outils même avec `uv` installé |
+
+## Déployer (hébergement à l'usage)
+
+L'image tient sur un hébergement facturé à l'usage qui arrête l'instance au repos
+(Cloud Run, Fly.io, Scaleway Serverless Containers…) : prête en moins de trois secondes,
+arrêt propre sur `SIGTERM` (code 0), aucun état indispensable en mémoire (sessions et
+connexions en cours en base), aucune tâche de fond.
+
+```bash
+docker build -t <registre>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registre>/api:<version> migrate   # étape séparée, avant chaque version
+```
+
+1. Fournir les variables par le magasin de secrets de l'hébergeur (jamais dans l'image).
+2. Lancer `migrate` comme tâche de déploiement, puis la nouvelle version.
+3. Sondes : vivacité `GET /healthz`, disponibilité `GET /readyz` (PostgreSQL joignable).
+4. Système de fichiers en lecture seule possible ; utilisateur non privilégié (uid 65532) ;
+   aucun interpréteur de commandes dans l'image (base distroless).
+5. Derrière un répartiteur de charge, renseigner `CLIENT_IP_HEADER` et
+   `PUBLIC_BASE_URL` (HTTPS) ; la limitation de débit est propre à chaque instance. uvicorn
+   ne borne pas le temps d'envoi des en-têtes d'une requête : le frontal de l'hébergeur s'en
+   charge (chaque requête reçue est bornée à 30 s par le back).
+
+## Retirer l'exemple
+
+`make remove-example` (à la racine ou ici) retire `src/app/notes`, ses tests,
+son branchement dans `src/app/main.py`, son nom dans les contrats d'imports de
+`pyproject.toml`, ses routes du contrat et ses preuves de `docs/security-baseline.md`.
+L'historique des migrations reste : la révision `0003` est gardée telle quelle (une migration
+fusionnée ne change jamais) et une dernière révision, `000N_drop_notes.py`, supprime la table
+`notes` (la descente la recrée) ; `make migrate` l'applique avant de déployer la version sans
+exemple. `make check` passe ensuite la suite de conformité en profil `core`.
+
+## Références mesurées
+
+Démarrage jusqu'à `/readyz`, médiane de neuf démarrages, image, mémoire du conteneur au
+repos : valeurs et méthode dans `tests/integration/perf-reference.json`. Les plafonds (3 s,
+150 Mo) s'appliquent toujours. En CI (`CI=true`), `make build` et `make conformance`
+échouent au-delà de +20 % de la référence, et la CI compare aussi à la version de base
+construite sur la même machine : ses sources (`PERF_BASELINE_DIR`) démarrent tour à tour
+avec les nouvelles, son image (`PERF_BASELINE_IMAGE`) tourne tour à tour avec la nouvelle.
+Les références du fichier ne valent que sur le poste qui les a mesurées (`PERF_ENFORCE=1`).
+{% else -%}
+# apps/api — Python back of {{ project_name }}
+
+HTTP API in Python that follows `.ai/rules/tech-python.md` and the protocol of
+`.ai/rules/stack-auth.md`. It stores no password: it checks the tokens of an OpenID Connect
+identity provider. Its contract is `openapi.yaml` (OpenAPI 3.1); the conformance suite of
+`infra/conformance` is its acceptance criterion.
+
+Stack: FastAPI served by uvicorn, Pydantic v2 schemas, PostgreSQL through `asyncpg` directly
+(hand-written, parameterised SQL), Alembic migrations in SQL, tokens checked by PyJWT with a
+cache of the public keys, `pydantic-settings` configuration, JSON logs, `pytest`, `ruff`,
+`mypy --strict`, `import-linter`, `pip-audit`. Dependencies are declared in
+`pyproject.toml` with exact versions and locked by `uv.lock`; Python is pinned by
+`.python-version`, images by their digest.
+
+## Getting started
+
+Prerequisites: Docker with Compose v2 and GNU make. With `uv` on the workstation (it brings
+the Python of `.python-version`), targets run on it; without it, or with `UV_IN_DOCKER=1`,
+each target runs in the toolchain image `Dockerfile.toolchain` (Python, uv, make, Docker
+client, Go for the conformance suite), on the network of the local services.
+
+```bash
+make dev          # at the root: PostgreSQL, identity provider, migrations, then the API on :8000
+make check        # at the root: every check, those of this folder included
+```
+
+Trying the web sign-in: open `http://localhost:8000/auth/login`, sign in as `alice`
+(password in `infra/idp/realm-app.json`), then `http://localhost:8000/auth/session`.
+Mobile call: an access token of the provider in `Authorization: Bearer <token>`.
+
+| Target (in this folder) | Effect |
+|---|---|
+| `make lint` | `uv lock --check`, `ruff format --check`, `ruff check`, `mypy --strict`, `lint-imports` (boundaries), architecture checks |
+| `make test` | unit and integration tests on a real PostgreSQL, a throw-away schema per test; coverage of at least 80 % of the lines of the services, and apart of `auth` |
+| `make build` | two environments built from `uv.lock` (identical), production image, image checks (user, read-only, size, idle memory) |
+| `make audit` | known vulnerabilities of every locked package (`pip-audit`) |
+| `make conformance` | conformance suite against this back, on a throw-away database, then start-up time |
+| `make migrate` | migrations on `DATABASE_URL`, a step apart from the start |
+| `make remove-example` | removes the example domain `notes` |
+
+`make test` and `make conformance` start the local PostgreSQL (`make infra-db`);
+`LOCAL_DB=0` uses `TEST_DATABASE_URL` as it is (a database managed elsewhere, which allows
+`CREATE SCHEMA` and `CREATE DATABASE`).
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/app/main.py` | `create_app()`, the single composition point: `lifespan` (pool, provider client, sessions), routers, wiring of the ports, middlewares, error handler |
+| `src/app/__main__.py` | `python -m app` (serve) and `python -m app migrate` |
+| `src/app/<domain>/` | one package per business capability: `router.py` (routes), `service.py` (rules, domain types, `Protocol` of the repository), `repository.py` (parameterised `asyncpg` SQL), `schemas.py` (Pydantic input and output), `dependencies.py` (`Depends` providers, ports consumed) |
+| `src/app/users/` | account of the user, registered at its first valid request (key: issuer + subject); `GET` and `DELETE /v1/me`; provides the ports `owner_directory` (owner of the data of a domain) and `account_directory` (`/auth/session`) |
+| `src/app/notes/` | example domain (create, read, list with pagination, update, delete, scoped to its owner) |
+| `src/app/auth/` | tokens (PyJWT, key cache), access rule of the routes (deny by default, roles of the token, CSRF), web session by `HttpOnly` cookie, `/auth/*` routes |
+| `src/app/platform/` | single transversal bricks: `config`, `db` (pool, transaction), `errors` and `problems` (single error format), `validation` (JSON input), `pagination`, `routing` (access rule, ports, inventory), `middleware`, `ratelimit`, `server`, `health`, `metrics`, `logging` |
+| `migrations/` | Alembic environment and versioned revisions in hand-written SQL |
+| `tests/unit/`, `tests/integration/`, `tests/conftest.py` | tests laid out like `src/app/`; `conftest.py`: throw-away database, fake identity provider, application started in memory |
+
+Rules checked by `make lint`: a domain never imports another domain; `platform` and `auth`
+import no domain; a service ignores HTTP and the database; a router never reaches the
+storage; a repository ignores HTTP (`lint-imports`); no mutable global state; no SQL text
+that is not a constant of its module; every secret value comes from `secrets`; the served
+routes and their rights are those of the contract; every port is wired in `create_app()`
+(`tests/unit/test_architecture.py`).
+
+## Adding a feature (a domain)
+
+1. Declare the routes, the schemas of the domain and the rights in `openapi.yaml` (contract
+   first; `make contract` at the root checks it), then regenerate the client if there is one
+   (`make gen-client`). No reference to the `Note*` schemas nor to `NoteId`, which go with
+   `make remove-example`; `Cursor` and `Limit` stay as long as a route uses them.
+2. Copy the example domain and its tests: `cp -R src/app/notes src/app/<domain>`,
+   `cp -R tests/unit/notes tests/unit/<domain>` and `cp -R tests/integration/notes
+   tests/integration/<domain>`, then rename types and texts (`Note` → `<Entity>`,
+   `notes` → `<domain>`), keeping the files of the preset.
+3. Write the migration `migrations/versions/000N_<domain>.py` (a copy of `0003_notes.py`,
+   `revision` and `down_revision` following the last one; hand-written SQL, an index for
+   each filter or sort), then the parameterised queries of `repository.py` (module constants).
+4. In `router.py`, give each route its rule: `requires("<role>")` or `PUBLIC`, the one
+   `openapi.yaml` declares (role of its `security` requirement, or `security: []` for a
+   public route; `make lint` compares), and its query parameters (`query=`, like `limit`
+   and `cursor` of the list; any other parameter is refused).
+5. Wire the domain in `src/app/main.py`, outside the `example:begin` / `example:end` blocks
+   (which `make remove-example` deletes): in the first import block (above
+   `# isort: split`), `from app.<domain> import router as <domain>_router`,
+   `from app.<domain>.dependencies import OWNERS as <DOMAIN>_OWNERS` and
+   `from app.users.dependencies import owner_directory as <domain>_owners`; in
+   `create_app()`, `app.include_router(<domain>_router.build_router())` and
+   `app.dependency_overrides[<DOMAIN>_OWNERS] = <domain>_owners`. Add `"app.<domain>"` to
+   the two lists of domains of `pyproject.toml` (`import-linter` contracts).
+6. Write the tests (service: a nominal case and an error case; route: status and body, and
+   the resource of another owner not found, like `test_another_owners_note_is_not_found`;
+   repository: every query on PostgreSQL), then `uv run ruff format .` (it rewraps the
+   lines the renaming made longer), `uv run ruff check --fix .`, `make lint` and
+   `make test` here, then `make -C ../.. check` (contract, client, image and conformance of
+   the whole project).
+
+## Variables
+
+Read once at start-up and validated (`src/app/platform/config.py`); an invalid value stops
+the back with the list of every error, never the value itself. In development, `make dev`
+and `make migrate` read `.env` at the root of the project, otherwise `.env.example`
+(development values): copy `.env.example` to `.env` to change them (`docs/starter.md`). A
+variable already set in the environment wins. In production, the hosting gives them (next
+section).
+
+| Variable | Default | Role |
+|---|---|---|
+| `DATABASE_URL` | required | PostgreSQL (`postgres://…`); accepted parameters: `sslmode`, `connect_timeout`, `application_name`… (any other is refused) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | required | identity provider: changing provider only takes these three values (tokens signed with ES256, RS256 or EdDSA) |
+| `OIDC_JWKS_URL` | read from discovery | address of the public keys |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` in the image) | listening address of the API |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | public address of the API (sign-in callback) and of the web front |
+| `CORS_ALLOWED_ORIGINS` | empty | allowed origins, comma separated, never `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | Prometheus metrics `/metrics` on a port apart from `PORT` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `CLIENT_IP_HEADER` | empty | header of the trusted proxy that carries the client address (rate limiting) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | longest lifetime of a web session; inactivity after which it closes, and largest age of the authentication asked of the provider at each sign-in (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | graceful stop delay; past it, the requests still running are cancelled |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | address of discovery when the back reaches the provider by another address than the browser (set by the toolchain image) |
+| `UV_IN_DOCKER` | empty | `1` forces the toolchain image even with `uv` installed |
+
+## Deploying (pay-per-use hosting)
+
+The image fits a pay-per-use hosting that stops the instance when idle (Cloud Run, Fly.io,
+Scaleway Serverless Containers…): ready in less than three seconds, clean stop on
+`SIGTERM` (code 0), no indispensable state in memory (sessions and sign-ins in progress in
+the database), no background job.
+
+```bash
+docker build -t <registry>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registry>/api:<version> migrate   # a step apart, before each version
+```
+
+1. Give the variables through the secret store of the hosting (never in the image).
+2. Run `migrate` as a deployment job, then the new version.
+3. Probes: liveness `GET /healthz`, readiness `GET /readyz` (PostgreSQL reachable).
+4. Read-only file system possible; unprivileged user (uid 65532); no shell in the image
+   (distroless base).
+5. Behind a load balancer, set `CLIENT_IP_HEADER` and `PUBLIC_BASE_URL` (HTTPS); rate
+   limiting is per instance. uvicorn does not bound the time a client takes to send the
+   headers of a request: the front of the hosting does (every request received is bounded
+   to 30 s by the back).
+
+## Removing the example
+
+`make remove-example` (at the root or here) removes `src/app/notes`, its tests, its wiring in `src/app/main.py`, its name in the import contracts of
+`pyproject.toml`, its routes of the contract and its proofs in `docs/security-baseline.md`.
+The history of migrations stays: revision `0003` is kept as it is (a merged migration never
+changes) and a last revision, `000N_drop_notes.py`, drops the `notes` table (going down
+recreates it); `make migrate` applies it before deploying the version without the example. `make check` then runs the conformance suite with the `core` profile.
+
+## Measured references
+
+Start-up until `/readyz`, median of nine starts, image, idle memory of the container:
+values and method in `tests/integration/perf-reference.json`. The ceilings (3 s, 150 MB)
+always apply. In CI (`CI=true`), `make build` and `make conformance` fail beyond +20 % of
+the reference, and the CI also compares with the base version built on the same machine:
+its sources (`PERF_BASELINE_DIR`) start in turn with the new ones, its image
+(`PERF_BASELINE_IMAGE`) runs in turn with the new one. The references of the file only hold
+on the workstation that measured them (`PERF_ENFORCE=1`).
+{% endif -%}

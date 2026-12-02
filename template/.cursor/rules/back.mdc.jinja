@@ -12,7 +12,8 @@ globs:
   - "**/*.py"
   - "**/*.java"
   - "**/*.kt"
-alwaysApply: false
+{% if starter_present and back_tech != 'none' %}  - "apps/api/**"
+{% endif %}alwaysApply: false
 ---
 
 <!--

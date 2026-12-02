@@ -1,0 +1,122 @@
+name: app-ci
+
+# CI of the starter code (core/starter-engine, GEN-8): the same make targets as
+# on a workstation, then the contract (linted by infra/conformance, drift of the
+# generated client), the conformance suite of the back (its acceptance
+# criterion, started on the local PostgreSQL of infra/compose.yaml) and secret
+# detection. Steps call
+# starter.mk directly, so a Makefile kept from before the starter code (with
+# its own lint, test… targets) cannot bypass the checks of the applications.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Expo front (core/starter-expo-app) or React/Next front
+      # (core/starter-react-web): the Node version of the starter, so that
+      # apps/mobile or apps/web runs on the runner instead of its Node container.
+      - name: Node for the TypeScript front
+        if: hashFiles('apps/mobile/package.json', 'apps/web/package.json') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+
+      # .NET back (core/starter-dotnet-api): the SDK of apps/api/global.json, so
+      # that apps/api runs on the runner instead of its toolchain container.
+      - name: .NET SDK for the .NET back
+        if: hashFiles('apps/api/global.json') != ''
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: apps/api/global.json
+
+      # Python back (core/starter-python-api): uv, which brings the Python of
+      # apps/api/.python-version, so that apps/api runs on the runner instead of
+      # its toolchain container.
+      - name: uv for the Python back
+        if: hashFiles('apps/api/uv.lock') != ''
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.10
+
+      # PRF-1 and PRF-3 (cahier § 6.5): a start time and an idle memory only
+      # compare on one machine. The back of the base version is built here, on
+      # this runner, before make build and make conformance, which run both in
+      # turn and fail beyond +20 %: the Go binary or the .NET publication
+      # (PERF_BASELINE_BIN), the Python sources (PERF_BASELINE_DIR), and, for a
+      # .NET or Python back, the image of the base version (PERF_BASELINE_IMAGE).
+      # No base version with this back (first version): only the ceilings and the
+      # references apply.
+      - name: Back of the base version (start-up and idle memory comparison)
+        id: perf-baseline
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/go.mod" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := go'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/apps/api" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
+          elif [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/global.json" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := dotnet'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/apps/api" && dotnet publish src/Api -c Release -o "$RUNNER_TEMP/api-base")
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base/Api" >> "$GITHUB_ENV"
+            docker build -q -t api-base:perf "$RUNNER_TEMP/base/apps/api" >/dev/null
+            echo "PERF_BASELINE_IMAGE=api-base:perf" >> "$GITHUB_ENV"
+          elif [ -n "$BASE" ] && git cat-file -e "$BASE:apps/api/uv.lock" 2>/dev/null \
+            && git show "$BASE:apps/api/Makefile" | grep -q '^STARTER_TECH := python'; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            echo "PERF_BASELINE_DIR=$RUNNER_TEMP/base/apps/api" >> "$GITHUB_ENV"
+            docker build -q -t api-base:perf "$RUNNER_TEMP/base/apps/api" >/dev/null
+            echo "PERF_BASELINE_IMAGE=api-base:perf" >> "$GITHUB_ENV"
+          else
+            echo "No base version with a Go, .NET or Python back: start-up and idle memory compared with their ceiling only."
+          fi
+
+      - name: Static checks (make lint)
+        id: lint
+        run: make -f starter.mk lint
+
+      - name: Tests (make test)
+        id: test
+        run: make -f starter.mk test
+
+      - name: Build (make build)
+        id: build
+        run: make -f starter.mk build
+
+      - name: Vulnerable dependencies (make audit)
+        id: audit
+        run: make -f starter.mk audit
+
+      - name: OpenAPI contract (make contract) and drift (make gen-client)
+        id: contract-drift
+        run: |
+          make -f starter.mk contract
+          make -f starter.mk gen-client
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "The generated client differs from apps/api/openapi.yaml: run 'make gen-client' and commit."
+            exit 1
+          fi
+
+      - name: Conformance suite of the back (make conformance)
+        id: conformance
+        run: make -f starter.mk conformance
+
+      - name: Secret detection (gitleaks)
+        id: secrets
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 dir /repo --no-banner --redact

@@ -1,6 +1,6 @@
 # Règles stack — Fullstack .NET + React
 
-À charger uniquement quand `tech_profile=fullstack-dotnet-react`.
+À charger uniquement quand `back_tech=dotnet` et `front_tech=react`.
 
 Complète `tech-dotnet.md` (back) et `tech-react.md` (front). Ce fichier ne couvre que ce qui traverse la frontière back/front.
 
@@ -11,7 +11,7 @@ Complète `tech-dotnet.md` (back) et `tech-react.md` (front). Ce fichier ne couv
 - Contrat API : JSON sur HTTPS. Source de vérité à trancher explicitement dans `.ai/rules/architecture.md` :
   - **Option A (recommandée)** : OpenAPI généré côté back → client TypeScript généré côté front (`openapi-typescript`, `orval`, `NSwag`…). Diff OpenAPI en CI.
   - **Option B** : DTO/types partagés manuellement, synchronisés par convention de nommage stricte.
-- Auth : cookie HTTP-only (JWT ou session), TTL documenté. Jamais en `localStorage`.
+- Auth : protocole de `.ai/rules/stack-auth.md` — cookie HTTP-only (JWT ou session), TTL documenté. Jamais en `localStorage`.
 - Le projet DOIT déclarer A ou B, la lib de génération ou la convention, et les headers obligatoires (ex : `X-Tenant-Id`, `Accept-Language`).
 
 ## Contrat API (source de vérité)
@@ -51,7 +51,7 @@ L'URL reflète la hiérarchie fonctionnelle (UI/menu), du large au spécifique :
 
 - Un seul client HTTP (`lib/api/httpClient` ou équivalent) applique : base URL, auth, headers obligatoires, transform de réponse, mapping d'erreur.
 - `queryFn`/`mutationFn` TanStack Query consomment ce client uniquement — pas de `fetch` brut dispersé.
-- Les erreurs back normalisées (shape stable : `code`, `message`, `details`) sont mappées en exceptions ou `Error` typés côté front pour être affichables.
+- Les erreurs back suivent le format unique de `.ai/rules/stack-auth.md` (`application/problem+json` : `type`, `title`, `status`, `code`, et facultativement `detail`, `errors`). Le client les mappe en exceptions ou `Error` typés : le message affichable est choisi par le front à partir de `code` (traduction), `detail` sert de repli sûr, `errors` alimente la validation par champ des formulaires.
 
 ### Droits & authentification
 

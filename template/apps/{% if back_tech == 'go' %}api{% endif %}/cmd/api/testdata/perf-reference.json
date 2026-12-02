@@ -1,0 +1,10 @@
+{
+  "_comment": "Performance references (core/starter-go-api, cahier § 6.5), measured on 2026-11-27 with Docker 29, Go 1.27.4, distroless static-debian13, on an arm64 workstation. ready_seconds: median of nine starts in a row by make conformance (until /readyz answers 200, polled every 2 ms), highest of four runs on arm64; amd64 measured in the amd64 toolchain container under emulation. image_bytes: bytes of the exported file system (docker export). idle_go_memory_bytes: gauge go_memory_held_bytes (memory held by the Go runtime: mapped minus released), median of five readings after two idle seconds, highest of five runs on arm64; the gauge does not count an emulator, so the amd64 value is a real reading. The CI (CI=true) fails beyond +20 %, with no other margin, on image_bytes and idle_go_memory_bytes; ready_seconds only holds on the workstation that measured it (enforced with PERF_ENFORCE=1): the CI compares the start with the back of the base version, built on the same runner (PERF_BASELINE_BIN).",
+  "tolerance": 0.2,
+  "max_image_bytes": 30000000,
+  "max_ready_seconds": 1,
+  "arch": {
+    "arm64": {"image_bytes": 15349760, "idle_go_memory_bytes": 7272712, "ready_seconds": 0.0154},
+    "amd64": {"image_bytes": 16092160, "idle_go_memory_bytes": 7354632, "ready_seconds": 0.0719}
+  }
+}

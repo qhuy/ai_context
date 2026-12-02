@@ -1,6 +1,7 @@
+{% set back_rules = '.ai/rules/back.md' if 'back' in scopes else '.ai/rules/core.md' -%}
 # Règles tech — .NET Clean Architecture + CQRS
 
-À charger uniquement pour les tâches C#/.NET quand `tech_profile={{ tech_profile }}`.
+À charger uniquement pour les tâches C#/.NET quand `back_tech={{ back_tech }}`.
 
 ## Stack déclarée
 
@@ -8,21 +9,11 @@
 - Architecture : Clean Architecture + CQRS, use cases centrés métier.
 - Accès données par défaut : Dapper avec `CommandDefinition` paramétré ; EF Core toléré si déjà en place.
 - Retour handlers : `Result<T>` (pas d'exceptions pour les erreurs attendues).
-- Tests : xUnit + FluentAssertions (ajuster si NUnit/MSTest déjà en place).
-- Le projet DOIT déclarer explicitement tout écart à cette stack dans `.ai/rules/back.md` ou la fiche feature.
+- Authentification : protocole de `.ai/rules/stack-auth.md`, middleware `JwtBearer` d'ASP.NET Core et politiques d'autorisation ; ASP.NET Core Identity si le back gère lui-même les comptes.
+- Tests : xUnit (assertions de xUnit ; FluentAssertions facultatif, sa version 8 est sous licence commerciale ; ajuster si NUnit/MSTest déjà en place).
+- Le projet DOIT déclarer explicitement tout écart à cette stack dans `{{ back_rules }}` ou la fiche feature.
 
-## Architecture & nommage
-
-### Layout module
-- `Domains/` — agrégats, value objects, invariants métier.
-- `Applications/UseCases/` — commandes et requêtes internes.
-- `Applications/Ports/` — interfaces sortantes (DB, HTTP, messaging).
-- `Applications/Policies/` — règles de décision réutilisables.
-- `Applications/Exceptions/` — exceptions applicatives typées.
-- `Infrastructures/` — regroupé par capacité métier, pas par couche technique.
-- Optionnels : `Applications/AdminApi/`, `Applications/Partner/`, `Applications/Shared/` (contrats publics transverses), `Applications/Workers/`, `Applications/MessageHandlers/`.
-
-### Flux de dépendances
+## Architecture
 
 Trois points d'entrée selon le contexte d'exécution :
 
@@ -36,44 +27,105 @@ Trois points d'entrée selon le contexte d'exécution :
   `Applications/MessageHandlers → Applications/UseCases → Applications/Ports → Infrastructures`
 
 Règles communes :
-- `Domains/` ne dépend de rien d'autre que lui-même.
-- `UseCases/*` sont des détails internes ; ne pas les consommer depuis un autre module.
+- `Domains/` ne dépend de rien d'autre que lui-même et du noyau partagé (`SharedKernel/` : `Result<T>`, erreurs attendues, sans aucune dépendance).
 - Un `Worker` ou un `MessageHandler` orchestre (scheduling, consumer, dispatch) mais ne contient pas de logique métier — il appelle un use case comme le ferait un contrôleur.
+- Invariants métier = méthodes sur l'agrégat, pas dans le handler. Pas d'agrégat « pur data » sans comportement ; chaque agrégat expose une factory ou un constructeur qui impose ses invariants de création.
+- Value objects pour les concepts auto-validants (Email, Password, Money…).
+
+## Structure des dossiers
+
+Layout d'une API (celui du code de départ, `apps/api`) :
+
+- `src/<Api>/Program.cs` — point d'entrée unique et racine de composition : configuration, enregistrement de chaque dépendance, démarrage. Aucune logique métier.
+- `src/<Api>/Modules/<Module>/` — un dossier par capacité métier, au layout ci-dessous.
+- `src/<Api>/Auth/` — vérification des jetons, règle d'accès des routes et session web (protocole `stack-auth.md`) ; ne dépend d'aucun module.
+- `src/<Api>/Platform/` — briques transverses uniques : configuration, base de données et transaction, format d'erreur, validation des entrées, pagination, middlewares, journaux, métriques. Ne dépend d'aucun module.
+- `src/<Api>/SharedKernel/` — types partagés sans dépendance : `Result<T>`, erreurs attendues, règles de champ.
+- `src/<Api>/Migrations/` — scripts SQL versionnés, embarqués dans l'assemblage.
+- `tests/<Api>.Tests/` — tests xUnit, rangés comme `src/<Api>`.
+
+Layout d'un module :
+
+- `Domains/` — agrégats, value objects, invariants métier.
+- `Applications/UseCases/` — commandes et requêtes internes.
+- `Applications/Ports/` — interfaces sortantes (DB, HTTP, messaging).
+- `Applications/Presentation/` — routes HTTP, `XxxRequest`, `XxxResponse`, `XxxHandler`.
+- `Applications/Policies/` — règles de décision réutilisables, si le module en a.
+- `Applications/Exceptions/` — exceptions applicatives typées, si le module en a.
+- `Infrastructures/` — regroupé par capacité métier, pas par couche technique.
+- Optionnels : `Applications/AdminApi/`, `Applications/Partner/`, `Applications/Shared/` (contrats publics transverses), `Applications/Workers/`, `Applications/MessageHandlers/`.
+
+## Modularité
+
+- `UseCases/*` sont des détails internes ; ne pas les consommer depuis un autre module.
 - Contrats cross-modules publics : passer par un Shared Kernel dédié.
+- Visibilité par défaut : `UseCases/*`, `Ports/*`, `Policies/*`, `Domains/*`, `Infrastructures/*` = `internal`.
+- Présentation : `Request`/`Response` peuvent être `public` si le pipeline l'exige ; `Handler` reste `internal`.
+- Un module n'accède jamais aux tables ni au `DbContext` d'un autre module : il passe par son contrat public.
+- Guards d'architecture (ArchUnitNET ou équivalent) recommandés pour verrouiller ces frontières en CI ; un module n'atteint un autre module que par son `Applications/Shared`.
+
+## Réutilisabilité
+
+- Avant de créer un helper, une policy, un port ou un service partagé, chercher l'existant et appliquer `.ai/rules/utility-reuse.md`. Dupliquer une brique existante est interdit.
+- Règle de décision utilisée par plusieurs use cases → `Applications/Policies/`, jamais recopiée dans les handlers.
+- Contrat utilisé par plusieurs modules → Shared Kernel ou `Applications/Shared/`, avec ses tests.
+- Comportements transverses (validation, journalisation, transaction, autorisation) → pipeline behaviors ou middleware uniques, pas de code répété dans chaque handler.
+- Pas d'abstraction « au cas où » : une interface naît d'un port réel, d'un deuxième consommateur ou d'un besoin de test.
+
+## Maintenabilité
 
 ### Nommage obligatoire
+
 - Interne (orchestration) : `XxxUseCaseCommand`, `XxxUseCaseQuery`, `XxxUseCaseResult`, `XxxUseCaseHandler`.
 - Présentation (HTTP) : `XxxRequest`, `XxxResponse`, `XxxHandler`.
 - Ne JAMAIS exposer `public XxxCommand`/`public XxxQuery` depuis la présentation — indistinguable des messages internes.
 
-### Visibilité par défaut
-- `UseCases/*`, `Ports/*`, `Policies/*`, `Domains/*`, `Infrastructures/*` = `internal`.
-- Présentation : `Request`/`Response` peuvent être `public` si le pipeline l'exige ; `Handler` reste `internal`.
+### Gestion des erreurs
 
-## Erreurs, données & sécurité
-
-### Error handling
 - `Result<T>` est le contrat de retour standard des handlers.
 - `throw` réservé aux pannes infra imprévues (DB indisponible, sérialisation cassée).
 - Les erreurs infra attendues → failures typés au niveau du port (ex : `CustomerProfilePortResult<T>`), remappés en `Result<T>` par le handler.
 - Pas d'exception métier/applicative jetée depuis `Infrastructures/*` pour des cas prévus.
 
-### Domain model
-- Pas d'agrégat « pur data » sans comportement.
-- Chaque agrégat expose une factory ou un constructeur qui impose ses invariants de création.
-- Value objects pour les concepts auto-validants (Email, Password, Money…).
-- Invariants métier = méthodes sur l'agrégat, pas dans le handler.
+### Lisibilité et dette
+
+- Types de référence nullables activés ; analyzers et warnings-as-errors actifs.
+- Un handler = une responsabilité ; un handler qui orchestre plus d'un cas d'usage se découpe.
+- Tout nouveau port ou adapter est enregistré au composition root (`StartUp.cs`/`Startup.cs`/`Program.cs`) dans le même changement.
+- Dépendances NuGet minimales : chaque ajout est justifié dans la fiche feature.
+
+## Sécurité
+
+### Authentification et droits
+
+- Appliquer `.ai/rules/stack-auth.md` sans écart : validation du jeton par le middleware `JwtBearer` (émetteur, audience, durée de vie, signature), politique d'autorisation par défaut qui **exige** un utilisateur authentifié, `[AllowAnonymous]` explicite et justifié sur chaque route publique.
+- Algorithmes de signature sur liste blanche `ES256` et `RS256` : Microsoft.IdentityModel ne vérifie pas `EdDSA`.
+- Auth/tenancy/droits vérifiés côté serveur, pas côté client.
+- Changement d'endpoint, DTO, auth, tenancy, droits = changement de contrat : documenter l'impact et les consommateurs.
 
 ### SQL safety
+
 - Valeurs passées via Dapper `CommandDefinition` paramétré.
 - Jamais d'interpolation de nom de colonne/table/identifiant dans une chaîne SQL.
 - Identifiants dynamiques inévitables : `QUOTENAME()` en T-SQL, ou allowlist stricte côté C#.
 
-### Sécurité API
+### Surface API
+
 - Pas de SQL, requête EF complexe ou accès DB direct dans un contrôleur/endpoint.
-- Auth/tenancy/droits vérifiés côté serveur, pas côté client.
-- Changement d'endpoint, DTO, auth, tenancy, droits = changement de contrat : documenter l'impact et les consommateurs.
-- Ne pas exposer les exceptions brutes dans les réponses API.
+- Ne pas exposer les exceptions brutes dans les réponses API ; erreurs au format `application/problem+json`.
+- Validation de toute entrée à la frontière (taille, format, bornes) avant l'appel du use case.
+- Limitation de débit sur les endpoints publics et d'authentification ; CORS sur liste blanche.
+- Aucun secret dans le code, `appsettings*.json` versionné ou les logs : variables d'environnement ou coffre de secrets.
+
+## Performance
+
+- `async`/`await` de bout en bout sur les entrées-sorties ; jamais `.Result`, `.Wait()` ni `GetAwaiter().GetResult()`.
+- `CancellationToken` propagé du contrôleur jusqu'à la base.
+- Pagination obligatoire sur toute liste exposée ; projection des seules colonnes utiles (pas de `SELECT *`).
+- Pas de requête dans une boucle (N+1) : jointure, lot ou requête multi-résultats.
+- Lectures EF Core en `AsNoTracking()` ; côté requête CQRS, lire en DTO sans charger d'agrégat.
+- `HttpClient` via `IHttpClientFactory` ; jamais instancié par appel.
+- Index vérifié pour tout nouveau filtre ou tri ; mesurer avant d'optimiser (profilage, plan d'exécution).
 
 ## Interdits explicites
 
@@ -83,18 +135,30 @@ Règles communes :
 - **Worker ou MessageHandler qui contient du SQL, un appel HTTP direct, ou de la logique métier** — doit appeler un use case. Sinon il devient un fourre-tout intestable.
 - **Nouveau port/adapter non enregistré dans `StartUp.cs`/`Startup.cs`** — toujours vérifier le composition root, la présence de fichier ne suffit pas.
 - **Interpolation d'identifiant SQL (`$"SELECT * FROM {table}"`)** — `QUOTENAME()` ou allowlist, sinon rien.
+- **Endpoint sans politique d'autorisation explicite** — protégé par défaut, `[AllowAnonymous]` justifié.
+- **Appel bloquant sur une tâche (`.Result`, `.Wait()`)** — `await`.
+- **Use case d'un module consommé directement par un autre module** — contrat public ou Shared Kernel.
 
-## Validation
+## Quality gate
 
-### Commandes privilégiées
+### Commandes bloquantes
+
 - `dotnet build` sur les projets impactés (obligatoire).
 - `dotnet test <projet-tests-ciblé>` (préférer ciblé au global).
 - Build avec analyzers + warnings-as-errors activés.
 - Guards d'architecture (ArchUnitNET ou équivalent) si définis, lorsque les frontières bougent.
+- `dotnet list package --vulnerable` avant livraison.
 
 ### Seuil de tests minimum
+
 - Tout handler nouveau/modifié : **1 happy path + 1 error path** (validation, policy, not-found).
 - Toute policy nouvelle : **1 cas positif + 1 cas négatif**.
+- Endpoint protégé nouveau : requête anonyme ⇒ `401`, droit insuffisant ⇒ `403` (voir `stack-auth.md`).
 - Tests de bornes : privilégier `[Theory]` + `[InlineData]`.
 - Repository/requête DB : couvrir filtres, pagination/tri, cas vide si applicables.
 - Skip accepté uniquement avec raison explicite + commande à rejouer.
+
+### Documentation à mettre à jour
+
+- Endpoint, DTO, droit ou erreur modifié → changement de contrat : fiche feature + handoff vers le scope front.
+- Nouvelle policy ou brique partagée → fiche de capacité selon `.ai/rules/utility-reuse.md`.

@@ -1,0 +1,10 @@
+# Environment, caches and outputs of make (coverage, measurements, exports).
+.venv/
+bin/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+.import_linter_cache/

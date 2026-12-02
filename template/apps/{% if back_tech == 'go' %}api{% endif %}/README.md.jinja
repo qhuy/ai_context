@@ -1,0 +1,286 @@
+{% if commit_language == 'fr' -%}
+# apps/api — back Go de {{ project_name }}
+
+API HTTP en Go qui suit `.ai/rules/tech-go.md` et le protocole `.ai/rules/stack-auth.md`.
+Elle ne stocke aucun mot de passe : elle valide les jetons d'un fournisseur d'identité
+OpenID Connect. Son contrat est `openapi.yaml` (OpenAPI 3.1) ; la suite de conformité
+`infra/conformance` en est le critère d'acceptation.
+
+Pile : bibliothèque standard `net/http`, PostgreSQL par `pgx` et requêtes `sqlc`,
+migrations `goose`, journaux `log/slog` en JSON, jetons vérifiés par `golang-jwt`
+avec cache des clés publiques, binaire statique dans une image distroless. Les versions
+sont figées par `go.mod`, `go.sum` et les empreintes du `Dockerfile` ; les outils
+(`golangci-lint`, `sqlc`, `govulncheck`) aussi, par la directive `tool` de `go.mod`.
+
+## Démarrer
+
+Prérequis : Docker avec Compose v2 et GNU make. Avec Go (version de `go.mod`, téléchargée
+par `go` si la vôtre est plus ancienne) et un compilateur C pour `go test -race`, les
+cibles tournent sur le poste ; sans Go, ou avec `GO_IN_DOCKER=1`, chaque cible tourne
+dans l'image d'outils `Dockerfile.toolchain` (Go, compilateur C, client Docker), sur le
+réseau des services locaux.
+
+```bash
+make dev          # à la racine : PostgreSQL, fournisseur d'identité, migrations, puis l'API sur :8000
+make check        # à la racine : tous les contrôles, dont ceux de ce dossier
+```
+
+Connexion web d'essai : ouvrir `http://localhost:8000/auth/login`, se connecter avec
+`alice` (mot de passe dans `infra/idp/realm-app.json`), puis `http://localhost:8000/auth/session`.
+Appel mobile : un jeton d'accès du fournisseur dans `Authorization: Bearer <jeton>`.
+
+| Cible (dans ce dossier) | Effet |
+|---|---|
+| `make lint` | `gofmt`, `go vet`, `golangci-lint` (`.golangci.yml`), frontières d'architecture, code `sqlc` et `go.mod` à jour |
+| `make test` | tests unitaires et d'intégration (`-race`) sur un PostgreSQL réel, un schéma jetable par test ; couverture d'au moins 80 % sur `internal/auth` et les domaines |
+| `make build` | binaire statique construit deux fois (identique), image de production, contrôles de l'image (utilisateur, lecture seule, taille, mémoire au repos) |
+| `make audit` | vulnérabilités connues (`govulncheck`) |
+| `make conformance` | suite de conformité contre ce back, sur un schéma jetable |
+| `make migrate` | migrations sur `DATABASE_URL`, étape séparée du démarrage |
+| `make generate` | régénère le code `sqlc` après une modification d'un `queries.sql` ou d'une migration |
+| `make remove-example` | retire le module d'exemple `notes` |
+
+`make test` et `make conformance` démarrent le PostgreSQL local (`make infra-db`) ;
+`LOCAL_DB=0` utilise `TEST_DATABASE_URL` tel quel (base gérée ailleurs).
+
+## Structure
+
+| Chemin | Rôle |
+|---|---|
+| `cmd/api/main.go` | point d'entrée unique : configuration, construction de chaque dépendance par constructeur, démarrage ; sous-commande `migrate` |
+| `internal/<domaine>/` | un paquet par capacité métier : `service.go` (règles), `store.go` (interface déclarée chez son consommateur), `postgres.go` (implémentation, requêtes `queries.sql` compilées par `sqlc`), `http.go` (décodage, appel du service, encodage) |
+| `internal/users/` | compte de l'utilisateur, enregistré à sa première requête valide (clé : émetteur + sujet) ; `GET` et `DELETE /v1/me` |
+| `internal/notes/` | module d'exemple (créer, lire, lister paginé, modifier, supprimer, cloisonné par propriétaire) |
+| `internal/auth/` | vérification des jetons, garde des routes (refus par défaut, rôles du jeton, CSRF), session web par cookie `HttpOnly` |
+| `internal/platform/` | briques transverses uniques : `config`, `db` (pool, transaction), `apperr` et `problem` (erreurs), `input` (validation), `page` (pagination), `web` (routeur, middlewares, limitation de débit, serveur), `metrics`, `logging` ; aides de test `dbtest` et `oidctest` |
+| `migrations/` | scripts SQL versionnés (`goose`), embarqués dans le binaire |
+
+Règles vérifiées par `make lint` : un domaine n'importe jamais un autre domaine ;
+`internal/platform` et `internal/auth` n'importent aucun domaine ; `service.go` ne
+connaît ni `net/http` ni `pgx` ; chaque constructeur d'un domaine est câblé dans
+`cmd/api` ; aucune variable globale mutable (`gochecknoglobals`) ; aucun SQL concaténé (`gosec`).
+
+## Ajouter une feature (un domaine)
+
+1. Déclarer les routes, les schémas propres au domaine et les droits dans `openapi.yaml`
+   (contrat d'abord ; `make contract` à la racine le valide), puis régénérer le client s'il
+   existe (`make gen-client`). Aucune référence aux schémas `Note*` ni à `NoteId`, qui partent
+   avec `make remove-example` ; `Cursor` et `Limit` restent tant qu'une route les emploie.
+2. Copier le module d'exemple : `cp -R internal/notes internal/<domaine>`, renommer le
+   paquet (`package <domaine>`) et les types ; garder la découpe `service.go`, `store.go`,
+   `postgres.go`, `http.go`, `queries.sql`.
+3. Écrire la migration `migrations/0000N_<domaine>.sql` (`-- +goose Up` / `-- +goose Down`,
+   index pour chaque filtre ou tri), puis les requêtes paramétrées de `queries.sql`.
+4. Ajouter un bloc au `sqlc.yaml` (copie de celui de `notes`, `package` et `out` changés),
+   après la marque `# example:end`, puis `make generate`.
+5. Dans `http.go`, donner à chaque route sa règle : `web.Role("<rôle>")` ou `web.Public()`
+   (aucune route sans règle n'est acceptée au démarrage), et ses paramètres de requête
+   (`Query`, comme `limit` et `cursor` de la liste ; tout autre paramètre est refusé). Un besoin d'un autre domaine passe
+   par une interface déclarée dans le vôtre (comme `notes.Owners`).
+6. Câbler le domaine dans `cmd/api/main.go` (import et `router.Handle(<domaine>.NewHandler(...).Routes()...)`),
+   puis ajouter ses routes à `contractRoutes` dans `cmd/api/main_test.go`, toujours hors des
+   blocs `example:begin` / `example:end` : `make remove-example` les supprime.
+7. Écrire les tests en table (service : un cas nominal et un cas d'erreur ; handler : code
+   et corps ; store : intégration sur PostgreSQL avec `dbtest.Pool(t)`), puis `make check`.
+
+## Variables
+
+Lues une seule fois au démarrage et validées (`internal/platform/config`) ; une valeur
+invalide arrête le back avec la liste de toutes les erreurs.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DATABASE_URL` | requis | PostgreSQL (`postgres://…`) ; `pool_max_conns` y règle le pool (10 par défaut) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | requis | fournisseur d'identité : changer de fournisseur ne demande que ces trois valeurs |
+| `OIDC_JWKS_URL` | lu dans la découverte | adresse des clés publiques |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` dans l'image) | écoute de l'API |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | adresse publique de l'API (retour de connexion) et du front web |
+| `CORS_ALLOWED_ORIGINS` | vide | origines autorisées, séparées par des virgules, jamais `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | métriques Prometheus `/metrics` sur une adresse séparée |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` ou `error` |
+| `CLIENT_IP_HEADER` | vide | en-tête du proxy de confiance qui porte l'adresse du client (limitation de débit) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | durée maximale d'une session web ; inactivité au-delà de laquelle elle se ferme, et âge maximal de l'authentification demandé au fournisseur à chaque connexion (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | délai d'arrêt propre ; au-delà, les requêtes encore en cours sont annulées (requêtes SQL comprises) |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | adresse de la découverte quand le back joint le fournisseur autrement que le navigateur (posée par l'image d'outils) |
+| `GO_IN_DOCKER` | vide | `1` force l'image d'outils même avec Go installé |
+
+## Déployer (hébergement à l'usage)
+
+L'image tient sur un hébergement facturé à l'usage qui arrête l'instance au repos
+(Cloud Run, Fly.io, Scaleway Serverless Containers…) : prête en moins d'une seconde,
+arrêt propre sur `SIGTERM`, aucun état indispensable en mémoire (sessions et connexions
+en cours en base), aucune tâche de fond.
+
+```bash
+docker build -t <registre>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registre>/api:<version> migrate   # étape séparée, avant chaque version
+```
+
+1. Fournir les variables par le magasin de secrets de l'hébergeur (jamais dans l'image).
+2. Lancer `migrate` comme tâche de déploiement, puis la nouvelle version.
+3. Sondes : vivacité `GET /healthz`, disponibilité `GET /readyz` (PostgreSQL joignable).
+4. Système de fichiers en lecture seule possible ; utilisateur non privilégié (`nonroot`).
+5. Derrière un répartiteur de charge, renseigner `CLIENT_IP_HEADER` et
+   `PUBLIC_BASE_URL` (HTTPS) ; la limitation de débit est propre à chaque instance.
+
+## Retirer l'exemple
+
+`make remove-example` (à la racine ou ici) retire `internal/notes`, sa migration, son
+câblage dans `cmd/api`, son bloc `sqlc.yaml`, ses routes du contrat et de `main_test.go`.
+`make check` passe ensuite la suite de conformité en profil `core`. Une base déjà migrée
+garde sa table `notes` : la supprimer par une nouvelle migration si besoin.
+
+## Références mesurées
+
+Démarrage jusqu'à `/readyz`, médiane de neuf démarrages : 15 ms (arm64), 72 ms (amd64, mesuré sous émulation) ;
+image : 15,3 Mo (arm64) et 16,1 Mo (amd64) ; mémoire tenue par le moteur Go au repos
+(`go_memory_held_bytes`) : 7,3 Mo (arm64) et 7,4 Mo (amd64). Les plafonds (1 s, 30 Mo)
+s'appliquent toujours ; en CI (`CI=true`), `make build` échoue au-delà de +20 % de la
+référence de taille et de mémoire (`cmd/api/testdata/perf-reference.json`). Un temps de
+démarrage ne se compare que sur une même machine : la CI construit le back de la version
+de base (`PERF_BASELINE_BIN`), et `make conformance` démarre les deux tour à tour et échoue
+au-delà de +20 % ; la référence de démarrage du fichier ne vaut que sur le poste qui l'a
+mesurée (`PERF_ENFORCE=1`).
+{% else -%}
+# apps/api — Go back of {{ project_name }}
+
+HTTP API in Go that follows `.ai/rules/tech-go.md` and the protocol of
+`.ai/rules/stack-auth.md`. It stores no password: it checks the tokens of an OpenID
+Connect provider. Its contract is `openapi.yaml` (OpenAPI 3.1); the conformance suite
+`infra/conformance` is its acceptance criterion.
+
+Stack: standard library `net/http`, PostgreSQL through `pgx` and `sqlc` queries,
+`goose` migrations, `log/slog` JSON logs, tokens checked by `golang-jwt` with cached
+public keys, static binary in a distroless image. Versions are pinned by `go.mod`,
+`go.sum` and the digests of the `Dockerfile`; so are the tools (`golangci-lint`,
+`sqlc`, `govulncheck`), through the `tool` directive of `go.mod`.
+
+## Getting started
+
+Prerequisites: Docker with Compose v2 and GNU make. With Go (version of `go.mod`,
+downloaded by `go` when yours is older) and a C compiler for `go test -race`, targets run
+on the workstation; without Go, or with `GO_IN_DOCKER=1`, every target runs in the
+toolchain image `Dockerfile.toolchain` (Go, C compiler, Docker client), on the network of
+the local services.
+
+```bash
+make dev          # at the root: PostgreSQL, identity provider, migrations, then the API on :8000
+make check        # at the root: every check, those of this folder included
+```
+
+Web sign-in to try: open `http://localhost:8000/auth/login`, sign in as `alice`
+(password in `infra/idp/realm-app.json`), then `http://localhost:8000/auth/session`.
+Mobile call: an access token of the provider in `Authorization: Bearer <token>`.
+
+| Target (in this folder) | Effect |
+|---|---|
+| `make lint` | `gofmt`, `go vet`, `golangci-lint` (`.golangci.yml`), architecture boundaries, `sqlc` code and `go.mod` up to date |
+| `make test` | unit and integration tests (`-race`) on a real PostgreSQL, one throwaway schema per test; coverage of at least 80 % on `internal/auth` and the domains |
+| `make build` | static binary built twice (identical), production image, image checks (user, read-only, size, idle memory) |
+| `make audit` | known vulnerabilities (`govulncheck`) |
+| `make conformance` | conformance suite against this back, on a throwaway schema |
+| `make migrate` | migrations on `DATABASE_URL`, a step separate from start-up |
+| `make generate` | regenerates the `sqlc` code after a change of a `queries.sql` or a migration |
+| `make remove-example` | removes the example module `notes` |
+
+`make test` and `make conformance` start the local PostgreSQL (`make infra-db`);
+`LOCAL_DB=0` uses `TEST_DATABASE_URL` as it is (a database managed elsewhere).
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `cmd/api/main.go` | single entry point: configuration, every dependency built by constructor, start; `migrate` subcommand |
+| `internal/<domain>/` | one package per business capability: `service.go` (rules), `store.go` (interface declared by its consumer), `postgres.go` (implementation, `queries.sql` compiled by `sqlc`), `http.go` (decode, call the service, encode) |
+| `internal/users/` | account of the user, registered at its first valid request (key: issuer + subject); `GET` and `DELETE /v1/me` |
+| `internal/notes/` | example module (create, read, paginated list, update, delete, scoped to its owner) |
+| `internal/auth/` | token checks, route guard (deny by default, roles of the token, CSRF), web session by `HttpOnly` cookie |
+| `internal/platform/` | single shared building blocks: `config`, `db` (pool, transaction), `apperr` and `problem` (errors), `input` (validation), `page` (pagination), `web` (router, middleware, rate limiting, server), `metrics`, `logging`; test helpers `dbtest` and `oidctest` |
+| `migrations/` | versioned SQL scripts (`goose`), embedded in the binary |
+
+Rules checked by `make lint`: a domain never imports another domain;
+`internal/platform` and `internal/auth` import no domain; `service.go` knows neither
+`net/http` nor `pgx`; every constructor of a domain is wired in `cmd/api`; no mutable
+global variable (`gochecknoglobals`); no SQL built by concatenation (`gosec`).
+
+## Adding a feature (a domain)
+
+1. Declare the routes, the schemas of the domain and the rights in `openapi.yaml` (contract
+   first; `make contract` at the root validates it), then regenerate the client if there is
+   one (`make gen-client`). No reference to the `Note*` schemas nor to `NoteId`, which go
+   with `make remove-example`; `Cursor` and `Limit` stay while a route uses them.
+2. Copy the example module: `cp -R internal/notes internal/<domain>`, rename the package
+   (`package <domain>`) and the types; keep the split `service.go`, `store.go`,
+   `postgres.go`, `http.go`, `queries.sql`.
+3. Write the migration `migrations/0000N_<domain>.sql` (`-- +goose Up` / `-- +goose Down`,
+   an index for every filter or sort), then the parameterised queries of `queries.sql`.
+4. Add a block to `sqlc.yaml` (a copy of the one of `notes`, `package` and `out`
+   changed), after the `# example:end` mark, then `make generate`.
+5. In `http.go`, give every route its rule: `web.Role("<role>")` or `web.Public()` (a
+   route without a rule is refused at start-up), and its query parameters (`Query`, like
+   `limit` and `cursor` of the list; any other parameter is refused). A need of another domain goes through an
+   interface declared in yours (like `notes.Owners`).
+6. Wire the domain in `cmd/api/main.go` (import and `router.Handle(<domain>.NewHandler(...).Routes()...)`),
+   then add its routes to `contractRoutes` in `cmd/api/main_test.go`, always outside the
+   `example:begin` / `example:end` blocks: `make remove-example` deletes them.
+7. Write table tests (service: a nominal and an error case; handler: status and body;
+   store: integration on PostgreSQL with `dbtest.Pool(t)`), then `make check`.
+
+## Variables
+
+Read once at start-up and validated (`internal/platform/config`); an invalid value
+stops the back with the list of every error.
+
+| Variable | Default | Role |
+|---|---|---|
+| `DATABASE_URL` | required | PostgreSQL (`postgres://…`); `pool_max_conns` in it sets the pool (10 by default) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | required | identity provider: switching provider only takes these three values |
+| `OIDC_JWKS_URL` | read from discovery | address of the public keys |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` in the image) | where the API listens |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | public address of the API (sign-in callback) and of the web front |
+| `CORS_ALLOWED_ORIGINS` | empty | allowed origins, comma separated, never `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | Prometheus metrics `/metrics` on a separate address |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `CLIENT_IP_HEADER` | empty | header of the trusted proxy that carries the client address (rate limiting) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | longest web session; idle time after which it ends, and the longest age of the authentication asked of the provider at each sign-in (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | graceful stop delay; beyond it, the requests still running are cancelled (SQL queries included) |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | discovery address when the back reaches the provider otherwise than the browser (set by the toolchain image) |
+| `GO_IN_DOCKER` | empty | `1` forces the toolchain image even with Go installed |
+
+## Deploying (pay-per-use hosting)
+
+The image fits a pay-per-use hosting that stops the instance when idle (Cloud Run,
+Fly.io, Scaleway Serverless Containers…): ready in less than one second, clean stop on
+`SIGTERM`, no state needed in memory (sessions and sign-ins in progress live in the
+database), no background task.
+
+```bash
+docker build -t <registry>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registry>/api:<version> migrate   # a separate step, before each version
+```
+
+1. Give the variables through the secret store of the hosting (never in the image).
+2. Run `migrate` as a deployment job, then the new version.
+3. Probes: liveness `GET /healthz`, readiness `GET /readyz` (PostgreSQL reachable).
+4. A read-only file system works; the user is unprivileged (`nonroot`).
+5. Behind a load balancer, set `CLIENT_IP_HEADER` and `PUBLIC_BASE_URL` (HTTPS); rate
+   limiting is per instance.
+
+## Removing the example
+
+`make remove-example` (at the root or here) removes `internal/notes`, its migration, its
+wiring in `cmd/api`, its `sqlc.yaml` block, its routes in the contract and in
+`main_test.go`. `make check` then runs the conformance suite in profile `core`. A
+database already migrated keeps its `notes` table: drop it with a new migration if needed.
+
+## Measured references
+
+Start until `/readyz`, median of nine starts: 15 ms (arm64), 72 ms (amd64, measured
+under emulation); image: 15.3 MB (arm64) and 16.1 MB (amd64); memory held by the Go runtime
+at rest (`go_memory_held_bytes`): 7.3 MB (arm64) and 7.4 MB (amd64). The ceilings (1 s,
+30 MB) always apply; in CI (`CI=true`), `make build` fails beyond +20 % of the size and
+memory reference (`cmd/api/testdata/perf-reference.json`). A start time only compares on
+one machine: the CI builds the back of the base version (`PERF_BASELINE_BIN`), and `make
+conformance` starts both in turn and fails beyond +20 %; the start reference of the file
+only holds on the workstation that measured it (`PERF_ENFORCE=1`).
+{% endif -%}

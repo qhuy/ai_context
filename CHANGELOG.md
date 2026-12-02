@@ -2,6 +2,80 @@
 
 ## [Unreleased]
 
+## [1.28.0] — 2026-12-02
+
+> **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
+> presets (Go, Expo, Python, Flutter), un socle commun à tous les presets et un protocole d'authentification partagé.
+> `tech_profile` est déprécié et reste valide. Code de départ optionnel (`starter_code`, défaut `false`) : backs Go,
+> .NET et Python, fronts React et Expo ; le code de départ Flutter n'est pas encore livré.
+> Copier 9.14.3 minimum ; ensuite `copier update` suffit. Aucun code n'est imposé aux projets existants.
+
+### Nouveau
+
+- **Une techno par scope** (`core/tech-stack-presets`). `back_tech` (`none`, `dotnet`, `go`, `python`) et `front_tech`
+  (`none`, `react`, `expo`, `flutter`) remplacent `tech_profile`, qui aplatissait les deux en une liste de combinaisons.
+  Ajouter une techno ne demande plus une valeur par paire.
+- **Preset Go** (`.ai/rules/tech-go.md`) : API performante et légère à héberger — un paquet par domaine
+  métier, bibliothèque standard HTTP, `pgx` et `sqlc`, binaire statique, arrêt propre.
+- **Preset Expo** (`.ai/rules/tech-expo.md`) : application iOS, iPadOS, Android et web — organisation par
+  feature, Expo Router, EAS Build, Submit et Update, conformité stores. Il reçoit les squelettes de design
+  system, comme React.
+- **Preset Python** (`.ai/rules/tech-python.md`, `core/tech-python-preset`) : API typée en FastAPI et Pydantic v2,
+  SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy --strict`, `uv`, frontières entre
+  domaines verrouillées par `import-linter`, format d'erreur `application/problem+json`. Nouvelle valeur
+  `python` de `back_tech` ; le code de départ est livré par le socle Python (ci-dessous).
+- **Preset Flutter** (`.ai/rules/tech-flutter.md`, `core/tech-flutter-preset`) : application iOS et Android — organisation
+  par feature, `go_router`, Riverpod comme seule gestion d'état, `flutter_appauth` et `flutter_secure_storage`,
+  client Dart généré depuis OpenAPI, tests de widgets, `dart format` et `flutter analyze` bloquants, format
+  d'erreur `application/problem+json`. Nouvelle valeur `flutter` de `front_tech`, avec les squelettes de design
+  system ; règles seulement, le code de départ viendra d'un lot séparé.
+- **Socle commun des presets.** Les six presets suivent les mêmes dix sections : stack, architecture,
+  structure des dossiers, modularité, réutilisabilité, maintenabilité, sécurité, performance, interdits,
+  quality gate. `tests/unit/test-tech-stack-presets.sh` refuse un preset qui en omet une.
+- **Protocole d'authentification partagé** (`.ai/rules/stack-auth.md`), rendu dès qu'une techno est
+  choisie : Authorization Code + PKCE, jetons d'accès courts signés par clé asymétrique, rotation des
+  jetons de rafraîchissement, obligations du back, obligations du front, tests exigés. Ce sont des règles
+  pour les agents ; le code applicatif n'est généré que sur demande (`starter_code`, ci-dessous).
+- **Code de départ optionnel** (`core/starter-engine`). Question `starter_code` (booléen, défaut `false`),
+  posée dès qu'une techno est choisie. `true` génère une arborescence fixe : `apps/api` (et son contrat
+  `openapi.yaml`), `apps/web` ou `apps/mobile`, `packages/api-client`, `infra/compose.yaml` (PostgreSQL et
+  fournisseur d'identité de développement, données d'essai, aucun secret réel), `Makefile` racine qui inclut
+  `starter.mk` (`make dev`, `make check`…), `.env.example`, CI applicative `app-ci.yml`. Services Docker isolés
+  par projet ; `make check` refuse un `.env` que git versionnerait. Le code est généré **une seule fois** :
+  `copier update` ne le réécrit jamais, ne recrée pas un fichier supprimé et ne produit aucun `.rej`
+  (marqueur `starter_code_generated` dans `.copier-answers.yml`). `quality.full_test_cmd` lance alors
+  la suite de `make check` (`make -f starter.mk check`). Seul Flutter n'a pas encore de socle : avec `front_tech=flutter`,
+  `apps/mobile` ne contient qu'un `Makefile` qui annonce « no … step yet ». Matrice CI du gabarit
+  `starters-matrix.yml` (paires, back seul, front seul).
+- **Contrat d'API commun et suite de conformité** (`core/starter-api-contract`) : `apps/api/openapi.yaml`
+  (OpenAPI 3.1) fixe le contrat que tout back respecte ; une suite de conformité teste le back par HTTP, sans
+  connaître sa techno, avec un émetteur de jetons de test et un fournisseur d'identité de développement. Le client
+  TypeScript des fronts est généré depuis ce seul fichier.
+- **Socles back Go, .NET et Python** (`core/starter-go-api`, `core/starter-dotnet-api`, `core/starter-python-api`) :
+  avec `starter_code=true`, `apps/api` reçoit une API qui valide des jetons OpenID Connect, gère les domaines
+  d'exemple `users` et `notes`, migre sa base PostgreSQL, se teste et se construit en une commande, et passe la
+  suite de conformité. Les briques techniques communes (configuration, base de données, erreurs, journalisation,
+  métriques, pagination, validation) sont
+  rangées une seule fois par techno et décrites dans un registre (`core/starter-go-platform`,
+  `core/starter-dotnet-platform`, `core/starter-python-platform`) pour que les agents les réutilisent.
+- **Socles front React/Next et Expo** (`core/starter-react-web`, `core/starter-expo-app`) : avec `starter_code=true`,
+  `apps/web` ou `apps/mobile` reçoit une application dont la connexion, la navigation, les écrans de notes, le thème,
+  la traduction et les tests fonctionnent déjà contre le back, par le client généré.
+
+### Modifié
+
+- **Copier 9.14.3 minimum** (`_min_copier_version`, était 9.0.0). Copier 9.0.0 ne rend pas le Jinja des règles
+  `_exclude`, dont tout le gabarit dépend ; 9.14.3 est la version sur laquelle les tests du gabarit sont prouvés.
+  Voir `MIGRATION.md`.
+- `tech-dotnet.md` et `tech-react.md` sont réorganisés sur le socle commun. Leurs règles sont conservées ;
+  s'y ajoutent réutilisabilité, maintenabilité et performance, ainsi que la sécurité côté React.
+- `tech_profile` n'est plus posé aux nouveaux projets. Un projet qui en porte une valeur la garde : elle
+  fournit le défaut de `back_tech` et `front_tech` à chaque update.
+
+### Dépréciations
+
+- `tech_profile` : conservé et fonctionnel, retrait prévu en v2. Voir `MIGRATION.md`.
+
 ### Changé
 
 - **Réponses plus courtes et balisées, délégation plus sobre** (`workflow/agent-behavior`, `workflow/subagent-contract`) :

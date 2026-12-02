@@ -129,6 +129,25 @@ Enfin, même quand le manifeste est à jour, une PR qui grossit le contrat publi
 sans justification écrite doit être refusée en review : le gate empêche
 l'accident, pas la dérive volontaire.
 
+## Ajouter un preset technique
+
+Un preset est un fichier `template/.ai/rules/tech-<techno>.md.jinja`, rattaché à un seul scope
+(`back_tech` ou `front_tech`). Il énonce des règles vérifiables, pas des conseils.
+
+1. Reprendre le socle des presets existants : Stack déclarée, Architecture, Structure des dossiers,
+   Modularité, Réutilisabilité, Maintenabilité, Sécurité, Performance, Interdits explicites, Quality
+   gate (commandes bloquantes, seuil de tests minimum, documentation à mettre à jour). S'inspirer d'un
+   preset du même scope quand une règle est pertinente pour la nouvelle techno.
+2. Brancher la section Sécurité sur `.ai/rules/stack-auth.md` : le preset dit comment la techno applique
+   le protocole, il ne le redéfinit pas.
+3. Ajouter la valeur à `back_tech` ou `front_tech` dans `copier.yml`, sa règle `_exclude` (avec le repli
+   sur `tech_profile`, voir le commentaire en place), puis `template/.ai/index.md.jinja` et
+   `template/README_AI_CONTEXT.md.jinja`.
+4. Mettre à jour `tests/unit/test-surface-manifest.sh` (ajout de valeur = MINOR), compléter
+   `tests/unit/test-tech-stack-presets.sh` et `docs/variables.md`.
+
+Une techno par scope : ne jamais ajouter une valeur qui combine deux technos.
+
 ## Ajouter un skill Claude
 
 1. Crée le squelette `template/.claude/skills/<verb>/SKILL.md.jinja` + `workflow.md.jinja`.
