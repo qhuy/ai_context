@@ -6,7 +6,7 @@ status: running
 depends_on:
   - socles-techniques-09
 feature: core/starter-flutter-app
-rounds: 0
+rounds: 3
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -80,4 +80,14 @@ Lot 10 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-flutter-a
 - La gravité est celle que Codex attribue : la question de complétude lui demande de classer chaque manque en majeur ou mineur, et l'agent ne reclasse jamais un constat.
 - Les constats mineurs encore ouverts sont listés dans la description de la PR et dans le fichier de lot sous `## À vérifier avant fusion` ; la preuve exportée est la revue Codex réelle de cette ronde, sans réécriture de son verdict.
 - Motif : depuis la ronde 19 du lot 04, la revue de complétude trouvait à chaque ronde 2 ou 3 nouveaux manques. La règle vaut pour les lots 04 à 11 et s'inscrit dans `## Décisions` de chaque lot comme une demande du mainteneur.
+- Le 02/12/2026, le mainteneur a décidé que deux vérifications restent à la charge du projet qui adopte le socle Flutter, et non de ce lot : le parcours d'authentification sur appareil (émulateur Android et simulateur iOS : connexion, retour dans l'application, redémarrage, déconnexion ; AUT-5, MNT-3) et l'analyse de sécurité des bibliothèques natives iOS (pods ou SwiftPM ; SEC-6).
+- Motif : ces deux vérifications exigent Xcode, CocoaPods ou SwiftPM et les émulateurs, absents du poste de construction, et le mainteneur ne veut pas immobiliser le poste pour les installer.
+- Le socle le dit clairement : la documentation du projet généré (README de `apps/mobile` et `docs/security-baseline.md`) marque ces deux points « à la charge du projet », avec la marche à suivre ; le cahier et la fiche du lot sont mis à jour dans ce sens. Cette révision est une exigence du lot, transmise à Codex dans la revue de complétude.
+- Ces deux points figurent dans `## À vérifier avant fusion` et dans la description de la PR.
 
+## Rondes
+
+- revue 0 : 9 défaut(s) ouvert(s), verdict blocked
+- revue 1 : 11 défaut(s) ouvert(s), verdict blocked
+- revue 2 : 5 défaut(s) ouvert(s), verdict blocked
+- revue 3 : 6 défaut(s) ouvert(s), verdict blocked
