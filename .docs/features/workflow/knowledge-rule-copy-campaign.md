@@ -53,10 +53,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lots 1 à 3 fusionnés dans main (PR 35 et 37), pas encore publiés ; niveaux 1 et 2 du plan de validation verts le 2026-11-28 ; chantier « le code fait foi » (décisions du 2026-11-29 et du 2026-11-30 : copie contredite par le code remplacée avec trace, référence vérifiée et applicable exigée par copies --check, code 3 sinon) indexé, revues croisées traitées, en attente du commit"
+  step: "lots 1 à 3 fusionnés dans main (PR 35 et 37), pas encore publiés ; niveaux 1 et 2 du plan de validation verts le 2026-11-28 ; chantier « le code fait foi » (décisions du 2026-11-29 et du 2026-11-30 : copie contredite par le code remplacée avec trace, référence vérifiée et applicable exigée par copies --check, code 3 sinon) indexé, revues croisées traitées, en attente du commit ; valeurs-repères écrites comme le code et la référence, issue « même sens, autre écriture : liée sans retouche » (décision du 2026-12-02), en demande de fusion"
   blockers: []
   resume_hint: "Commiter le chantier « le code fait foi » après accord (preuve de revue du delta indexé), puis niveau 3 du plan (campagne réelle sur une famille, jugée par un humain), publication (aic-release) et clôture (feature-done)."
-  updated: "2026-12-01"
+  updated: "2026-12-02"
 ---
 
 # Campagne de reprise des règles métier recopiées dans les fiches
@@ -158,6 +158,15 @@ restent dans `workflow/knowledge-business-rule-links`.
   avant toute autre reprise sur elle ; seul cas ouvert, le code qui ne permet
   pas de trancher. Écarté : remonter chaque copie divergente en question
   métier avant reprise (bloquait la reprise sur la décision d'un humain).
+- Une valeur-repère `copy_values` est la valeur du code, écrite comme la
+  référence la note, jamais comme les copies (décision utilisateur du
+  2026-12-02). Le contrôle compare des écritures, pas le sens : une copie
+  classée divergente (code 2) n'est pas jugée fausse, son sens se compare à
+  celui de la référence. Même sens, valeur écrite autrement ou tue : la copie
+  est liée sans retouche. Écarté : retirer une valeur que les copies écrivent
+  de plusieurs façons ; sans valeur déclarée, `--check` rend le code 1 et
+  aucune copie contredite par le code n'est remplaçable (constat du
+  2026-12-02 sur deux campagnes d'un projet consommateur, worklog).
 - Une copie que le code contredit est une copie périmée, pas un désaccord
   sur la règle : elle ne fait pas passer la règle `conflict` (décision
   utilisateur du 2026-11-30, « le code tranche », contre la reprise décrite
@@ -184,8 +193,10 @@ restent dans `workflow/knowledge-business-rule-links`.
    classé fidèle, divergent ou faux positif ; chaque copie est contrôlée par
    `knowledge copies <référence> --check`. Code 0 : renvoi fixe sur la plage
    contrôlée et lien `knowledge_applies`, rien d'autre. Code 2 : l'agent
-   compare la copie au code ; si le code la contredit, il consigne l'ancien
-   texte (champ `before` du contrôle) et les lignes de code, puis écrit le
+   compare d'abord le sens de la copie à celui de la référence ; même sens,
+   valeur écrite autrement ou tue, il pose le lien sans retoucher le texte.
+   Sinon il compare la copie au code ; si le code la contredit, il consigne
+   l'ancien texte (champ `before` du contrôle) et les lignes de code, puis écrit le
    renvoi qui cite l'écart et le lien ; si le code ne permet pas de trancher,
    la fiche reste intacte et l'écart est consigné en incohérence ouverte.
    Si c'est la référence qui contredit le code, elle est corrigée et
@@ -374,3 +385,4 @@ restent dans `workflow/knowledge-business-rule-links`.
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-16`) : commentaire et tableau du corpus `tests/fixtures/knowledge-copies-corpus.sh` alignés sur le code 3 des règles du hub (verdict conservé, motif `hub_rule_to_migrate`).
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-17`) : pour une règle héritée du hub, `copies --check` (suite en texte, détail du motif `hub_rule_to_migrate`, aide) dit que sa migration n'a pas de procédure et demande de s'arrêter et d'interroger l'utilisateur ; code 3, motif et `next` inchangés ; plan de validation aligné.
 - 2026-12-01 (traversée par `workflow/knowledge-business-rule-links`) : suite `next` d'une règle héritée du hub renommée `s'arrêter et demander` dans le contrat de `--check`.
+- 2026-12-02 : décision utilisateur, les valeurs-repères `copy_values` sont celles du code, écrites comme la référence les note, jamais comme les copies ; le code 2 du contrôle demande de comparer le sens et ne dit pas que la copie est fausse ; nouvelle issue de l'étape 6 du guide, « même sens, autre écriture » : la copie est liée sans retouche. Guide, suite en texte de `copies --check`, gabarit de pilotage et leurs miroirs alignés ; assertion ajoutée dans `test-knowledge-copy-campaign.sh`. Logique et codes de `--check` inchangés.

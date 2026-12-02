@@ -430,11 +430,14 @@ par rapatriement ; une règle que l'intention pose elle-même est rédigée
 2. **Déclarer les signatures** : `copy_terms` dès l'extraction (« Retrouver
    les copies d'une référence »), puis vérifier l'inventaire :
    `aic.sh knowledge copies <référence>`. `copy_values` peut attendre la
-   préparation de la campagne ; on la vérifie alors sur toutes les
-   candidates de l'inventaire, pas seulement sur les copies connues :
-   - une valeur n'y entre que si toute copie fidèle l'écrit de la même
-     façon ; une valeur écrite de plusieurs façons (`2 000`, `2000`,
-     `seuil_CA`) classerait divergente une copie fidèle : la retirer ;
+   préparation de la campagne :
+   - une valeur-repère est la valeur du code, écrite comme la référence la
+     note (décision du 2026-12-02), jamais comme les copies. Une copie qui
+     l'écrit autrement (`2000` pour `2 000`) ou qui la tait sort
+     « divergente » du contrôle : ce verdict demande de comparer le sens, il
+     ne dit pas que la copie est fausse (« Campagne de reprise d'une
+     famille », étape 6). On ne retire jamais une valeur parce que les
+     copies l'écrivent de plusieurs façons ;
    - `copy_values` sert de garde-fou, jamais de preuve : un contrôle à 0
      dit seulement qu'aucune valeur déclarée ne manque. La fidélité se juge
      en comparant la copie à la règle, élément par élément (période,
@@ -739,9 +742,11 @@ copy_values:     # fidélité : une copie fidèle les porte toutes
   tirets – —, points de suspension …. Un symbole hors de cette liste (×, °,
   €) collé à la valeur la fait classer divergente : le doute coûte un examen,
   jamais une reprise à tort.
-- Choisir les termes et les valeurs tels qu'ils sont écrits dans les copies,
-  pas seulement dans la référence : un terme absent des copies ne les trouve
-  pas, une valeur absente d'une copie fidèle la fera classer divergente.
+- Choisir les termes tels qu'ils sont écrits dans les copies, pas seulement
+  dans la référence : un terme absent des copies ne les trouve pas. Pour les
+  valeurs, c'est l'inverse : la valeur du code, écrite comme la référence la
+  note, jamais comme les copies. Une copie qui l'écrit autrement ou la tait
+  sort « divergente » : elle est examinée, pas jugée fausse.
 
 `bash .ai/scripts/aic.sh knowledge copies <référence> [--json]` liste, en
 lecture seule, les fiches du dépôt courant dont le corps porte un terme, avec
@@ -769,6 +774,7 @@ Les copies d'une référence qui déclare ses signatures se retrouvent par
 | Constat | Geste |
 |---|---|
 | Copie conforme au code (identique à la référence) | Remplacer le texte par un renvoi d'une phrase et le lien `knowledge_applies` |
+| Copie de même sens que la référence, écrite autrement (valeur notée différemment, ou tue sans rien affirmer de contraire) | Poser le lien `knowledge_applies` sans retoucher le texte |
 | Copie qui contredit le code | Remplacer aussi par le renvoi, qui cite l'écart, et le lien ; consigner avant l'ancien texte et les lignes de code (`fichier:ligne`) ; aucune question métier préalable |
 | Référence qui contredit le code | La corriger d'après le code ; un nouveau rapport de vérification scellé est exigé avant toute autre reprise sur elle |
 | Code qui ne permet pas de trancher (illisible, chemins contradictoires, production différente de la révision lue) | Seul cas ouvert : laisser la copie, consigner l'écart en incohérence ouverte et au fichier de pilotage, poursuivre |
@@ -810,11 +816,12 @@ son delta avant tout commit.
    motif `hub_rule_to_migrate`), même publiée et vérifiée. Sa migration n'a
    pas de procédure : la campagne de cette famille s'arrête et demande à
    l'utilisateur. Un brouillon ou une règle prévue n'est jamais applicable. Vérifier les signatures sur deux ou trois copies
-   connues : une valeur `copy_values` doit figurer, telle qu'elle y est
-   écrite, dans toute copie fidèle. Une valeur que la référence détaille mais
-   qu'une copie fidèle peut taire (un décompte comme « 3 critères ») ferait
-   classer divergente une copie fidèle : la retirer, ou l'écrire comme les
-   copies l'écrivent.
+   connues : les termes `copy_terms` doivent les retrouver. Les valeurs
+   `copy_values` sont celles du code, écrites comme la référence les note
+   (décision du 2026-12-02) : ne jamais en retirer une, ni la réécrire comme
+   les copies, parce qu'une copie fidèle l'écrit autrement ou la tait (un
+   décompte comme « 3 critères »). Cette copie sortira « divergente » à
+   l'étape 4 et son sens sera comparé à celui de la référence à l'étape 6.
 2. **Inventorier** : `aic.sh knowledge copies <référence> --json`.
 3. **Classer chaque passage candidat**, un par un : une fiche qui porte une
    copie porte souvent, à côté, des règles qui lui sont propres.
@@ -834,8 +841,12 @@ son delta avant tout commit.
    passage d'une ligne). Les valeurs sont cherchées passage par passage, puis
    réunies sur la plage.
    - Code 0, `fidèle` : toutes les valeurs déclarées sont dans la plage.
-   - Code 2, `divergente` : une valeur manque ; la copie est une divergence,
-     quel que soit le jugement de l'agent (étape 6). Ce n'est pas une erreur.
+   - Code 2, `divergente` : une valeur manque dans la plage, parce que la
+     copie l'écrit autrement, la tait ou dit autre chose. Le contrôle compare
+     des écritures, pas le sens : la copie n'est jamais remplacée comme une
+     copie fidèle (étape 5), et son sens reste à comparer à celui de la
+     référence (étape 6). Ce n'est ni une erreur, ni la preuve d'une copie
+     fausse.
    - Code 3 : référence non vérifiée contre le code (étape 1), quel que soit
      le verdict ; `next` vaut `vérifier la référence` et le champ
      `reference_verification` dit pourquoi. Ne rien écrire : vérifier
@@ -866,6 +877,16 @@ son delta avant tout commit.
    code du contrôle.
 6. **Divergence (code 2)** : comparer la copie au code cité par la
    référence et son rapport ; le code fait foi.
+   - **Même sens, autre écriture** : à constater d'abord, en comparant la
+     copie à la référence. La copie dit la même chose ; seule l'écriture
+     d'une valeur diffère (`2000` pour `2 000`), ou la copie tait une valeur
+     sans rien affirmer de contraire. La référence est ajoutée à
+     `external_refs.knowledge_applies`, comme à l'étape 5, et le texte de la
+     fiche reste tel quel : la copie est liée sans retouche. Tracer au
+     tableau « Classement des candidates » : classement `fidèle`, contrôle
+     `code 2`, suite « liée sans retouche ». Lier plutôt que remplacer : une
+     copie qui porte une documentation propre à sa fiche (tableau d'erreurs,
+     exemple, détail d'implémentation) reçoit de même le lien seul.
    - **Le code contredit la copie** : sans question préalable, consigner
      d'abord au tableau « Copies contredites par le code » du fichier de
      pilotage le texte exact d'avant (`before`, dans un bloc délimité repéré

@@ -1849,7 +1849,7 @@ copies_check() {
       "Suite : \(if .reference_verification.type == "hub" then "aucune reprise (code 3) : règle héritée du hub, jamais une référence de campagne ; sa migration en fiche reference n'"'"'a pas de procédure : s'"'"'arrêter et demander à l'"'"'utilisateur"
         elif (.reference_verification.verified | not) then "aucune reprise (code 3) : vérifier d'"'"'abord la référence contre le code (relecture métier signée ou relecture croisée valide, rapport scellé par l'"'"'empreinte, comme check-links --reviews), puis relancer --check"
         elif .verdict == "fidèle" then "après confirmation de l'"'"'agent (la copie ne dit rien de plus que la référence : ni condition, ni exception), remplacer la plage par le renvoi et poser le lien"
-        else "comparer la copie au code ; contredite par le code : consigner le texte avant (--json, champ before) et les lignes de code, puis remplacer par le renvoi qui cite l'"'"'écart ; code qui ne permet pas de trancher : fiche intacte, écart consigné" end)",
+        else "comparer la copie au code ; même sens que la référence, seule l'"'"'écriture diffère ou une valeur est tue : poser le lien sans retoucher le texte ; contredite par le code : consigner le texte avant (--json, champ before) et les lignes de code, puis remplacer par le renvoi qui cite l'"'"'écart ; code qui ne permet pas de trancher : fiche intacte, écart consigné" end)",
       "Passages contrôlés :",
       (.passages[] | "    l.\(.line)\(if .end_line > .line then "-\(.end_line)" else "" end) : \(.text)")
     ' "$tmpd/check.json"

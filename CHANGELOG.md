@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changé
+
+- **Valeurs-repères des copies d'une règle : la valeur du code, écrite comme la référence**
+  (`workflow/knowledge-rule-copy-campaign`) : le guide `business-knowledge.md` ne demande plus de retirer une valeur
+  `copy_values` que les copies écrivent de plusieurs façons. Une copie qui l'écrit autrement ou la tait sort
+  « divergente » de `knowledge copies --check` ; ce verdict demande de comparer le sens, il ne dit pas que la copie est
+  fausse. Nouvelle issue de la campagne : même sens, autre écriture, la copie est liée sans retouche. Suite en texte
+  de `--check` et gabarit de pilotage alignés ; verdicts et codes de sortie inchangés.
+
 ## [1.27.0] — 2026-12-01
 
 > **MINOR.** Les règles métier passent aux fiches de référence : une référence par règle, rangée dans le dépôt dont le
