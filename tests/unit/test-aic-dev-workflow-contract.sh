@@ -192,6 +192,11 @@ contains "espace du lot : destruction libre dedans, blocage ailleurs" "Hors de c
 contains "dev-plan : passage de relais" "l'ordre des lots remplace cette confirmation" "$source_root/.ai/workflows/dev-plan.md"
 contains "subagent : go du coordinateur" '`go` du coordinateur est le lancement du chantier' "$source_root/.ai/workflows/subagent-contract.md"
 contains "subagent : cross-scope" "des lots ou un lot complémentaire remplace la confirmation" "$source_root/.ai/workflows/subagent-contract.md"
+contains "subagent : retour de lot, parcours débat" '`ADVERSE_REVIEW:` seulement pour le parcours revue adverse ; pour le parcours' "$source_root/.ai/workflows/subagent-contract.md"
+contains "subagent : preuve du parcours débat" 'débat, la preuve équivalente est l'"'"'issue `consensus_auto` du débat' "$source_root/.ai/workflows/subagent-contract.md"
+contains "subagent : retour de lot, parcours revue adverse" '`REVIEW_EVIDENCE:` dans les deux parcours (`.ai/scripts/check-review-evidence.sh`) ;' "$source_root/.ai/workflows/subagent-contract.md"
+contains "subagent : preuve manquante, à continuer" "sans la preuve de son parcours est 🔁 à continuer" "$source_root/.ai/workflows/subagent-contract.md"
+lacks "subagent : plus de seuil réputé franchi" "le seuil a été franchi au 38ᵉ appel" "$source_root/.ai/workflows/subagent-contract.md"
 contains "initiative : section de l'option" "## Option de chantier autonome" "$source_root/.ai/agent/initiative-contract.md"
 for ship in .claude/skills/aic-ship/workflow.md .agents/skills/aic-ship/workflow.md \
             template/.claude/skills/aic-ship/workflow.md.jinja template/.agents/skills/aic-ship/workflow.md.jinja; do

@@ -103,3 +103,5 @@ Source session : automation veille-techno
   bornée devient la boucle sans plafond, un retour ⛔ suit le classement de `.ai/workflows/dev-chantier.md`) et
   « Cross-scope » un paragraphe (ordre des lots ou lot complémentaire pour un périmètre annoncé, blocage
   ailleurs). Option éteinte, règles inchangées ; cette fiche n'évolue pas.
+
+- 2026-12-02 — Plafond d'historique (environ 250 000 jetons), modèle fixé au lancement d'une session séparée, retour de lot recopiant les lignes de verdict, note de session séparée ouverte par le verdict. `.ai/workflows/subagent-contract.md` et miroir identiques. Mesures : session bob-cadrage `038f7538` (2026-12-02), voir la fiche et le registre du pilote.

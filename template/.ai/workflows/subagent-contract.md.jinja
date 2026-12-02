@@ -86,7 +86,8 @@ HANDOFF. Forme détaillée : `.ai/agent/response-style.md`, section
 
 Le briefing est écrit par le modèle le plus cher de la chaîne et reste ensuite
 dans le contexte du coordinateur. Mesuré le 2026-09-12 sur un lot de 36
-délégations : il pèse environ 3,7 fois le résultat qu'il rapporte.
+délégations : il pèse environ 3,7 fois le résultat qu'il rapporte (non
+re-mesuré depuis).
 
 - Donner à l'agent son identité complète (voir « Identité des agents ») ; il
   ouvre sa sortie par elle, sans y ajouter un modèle ou un niveau qu'il ne
@@ -199,6 +200,25 @@ c'est coûteux quand son historique est long ou que son cache a expiré.
 - Une règle de projet qui impose « la même session corrige ses constats » doit
   céder à celle-ci, sauf raison nommée dans le skill ; la signaler au
   mainteneur du skill.
+- **Plafond d'historique : environ 250 000 jetons.** Au-delà, ni le
+  coordinateur ni un agent ne continuent. Le coordinateur ouvre une session
+  neuve avec un texte de reprise. Un agent rend la main (`PARTIAL`, avec ce qui
+  reste à faire) et un agent neuf reprend sur un brief court. Un lot « gros et
+  autonome » se découpe donc en étapes confiées à des agents courts : la
+  session du lot coordonne, elle ne fait pas tout elle-même. Quand l'outil
+  n'affiche pas la taille de l'historique, il n'existe pas de mesure fiable :
+  sur une seule session, le plafond a été franchi entre le 25ᵉ et le 58ᵉ appel
+  (médiane au 38ᵉ), un repère estimatif et non un seuil. Dans le doute, l'agent
+  rend la main à la fin de l'étape en cours.
+  - Preuve : sur une session Claude Code du dépôt consommateur bob-cadrage
+    (mesure du 2026-12-02 : 1 session principale Opus, 30 sous-agents Sonnet,
+    2 007 requêtes ; lecture en cache pondérée ×0,1, écriture en cache ×2,
+    sortie ×5), la relecture de leur propre historique fait 66 % du coût
+    pondéré des agents (44,5 M sur 67,4 M). 14 agents sur 30 ont dépassé
+    250 000 jetons, le plus long 590 346 ; les cinq plus longs portent 52 % de
+    la relecture.
+  - Hypothèse à re-mesurer : le seuil vient d'une seule session. Registre :
+    `.docs/pilots/2026-09-12-cout-execution-agents.md`.
 
 ## Chantier en plusieurs lots
 
@@ -211,13 +231,26 @@ livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
   tests ciblés, suite complète, revue, au plus une ronde de correction, puis
   PR prête ou branche poussée. Il rend un retour court : verdict, branche ou
   PR, une ligne par famille de constats, réserves. Le coordinateur ne relaie
-  pas chaque revue.
+  pas chaque revue. Le retour recopie telles quelles les lignes de verdict que produit
+  son parcours de revue : `BASELINE:` pour tout lot qui écrit du code ;
+  `REVIEW_EVIDENCE:` dans les deux parcours (`.ai/scripts/check-review-evidence.sh`) ;
+  `ADVERSE_REVIEW:` seulement pour le parcours revue adverse ; pour le parcours
+  débat, la preuve équivalente est l'issue `consensus_auto` du débat
+  (`.ai/workflows/dev.md`, étape 6) et la preuve `reviewer: debate`,
+  `source: ai-debate <DID>` que `REVIEW_EVIDENCE:` valide
+  (`.ai/workflows/dev.md`, étape 7 ; `.ai/workflows/dev-annexe.md`). Un retour
+  sans la preuve de son parcours est 🔁 à continuer et ne fonde jamais un
+  accord de commit.
+  Rappel du plafond d'historique (« Reprendre ou relancer un agent ») : un
+  lot qui approche d'environ 250 000 jetons se continue dans un agent ou une
+  session neufs, pas dans le même.
 - **Le coordinateur arbitre.** Il garde l'ordre des lots, les causes communes,
   les conflits de conception entre lots et le `go`. Il confie à un worker du
   barreau le plus bas qui tient : fusion sans conflit, application d'une
   résolution qu'il a décidée, lancement des gates, recette API ou SQL,
   création des PR. De ces étapes, il ne lit que les lignes de verdict
-  (`BASELINE:`, `REVIEW_EVIDENCE:`, `ADVERSE_REVIEW:`, résultat de recette).
+  (`BASELINE:`, `REVIEW_EVIDENCE:`, puis `ADVERSE_REVIEW:` ou l'issue du débat
+  selon le parcours, résultat de recette).
 - **Lot de tête avant le parallèle.** Quand plusieurs lots partagent un besoin
   qui n'existe pas encore (même mécanisme, même composant, même règle), un
   premier lot le construit en capacité commune
@@ -261,6 +294,13 @@ livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
   que l'humain peut suivre et piloter, un lot long peut y partir au lieu d'un
   sous-agent. Les règles ci-dessus restent les mêmes ; le gain vient du retour
   court, pas du type d'outil.
+  - Fixer le modèle et le niveau à chaque lancement : sans réglage, la session
+    hérite de ceux du coordinateur (documenté par l'outil de lancement de
+    Claude Code : « Omit to inherit yours »). Un modèle ne change pas en cours
+    de session : le changer réécrit tout l'historique en cache (voir
+    `.ai/agent/response-style.md`, « Questions et choix du modèle »).
+  - Le coordinateur peut ne recevoir que le début de la note de retour : elle
+    s'ouvre donc par le verdict et par le chemin du fichier de suivi complet.
 - **Option de chantier autonome** (`AI_CONTEXT_DEV_UNATTENDED=1`) : le
   `go` du coordinateur est le lancement du chantier ; la revue bornée devient
   la boucle sans plafond de `.ai/workflows/dev-annexe.md` ; un retour ⛔, une
