@@ -279,7 +279,7 @@ if [[ "$warn_at" =~ ^[0-9]+$ && "$warn_at" -gt 0 && -n "$hook_transcript" ]]; th
     [[ -z "$session_dir" || ! -f "$session_dir/ctx-band" ]] || read -r last_band < "$session_dir/ctx-band" || true
     [[ "$last_band" =~ ^[0-9]+$ ]] || last_band=0
     if [[ "$band" -gt "$last_band" ]]; then
-      emitted_reminder+=$'\n'"⚠️ Contexte de session ≈ $((ctx_tokens / 1000)) k jetons (seuil $((warn_at / 1000)) k) : chaque requête relit tout cet historique. Termine l'étape en cours, puis finis cette réponse par un prompt de reprise autonome dans un bloc à copier, pour continuer dans une session neuve (contenu et règles : .ai/workflows/feature-handoff.md, section « Relais de session longue »). Ne change jamais de session sans accord."
+      emitted_reminder+=$'\n'"⚠️ Contexte de session ≈ $((ctx_tokens / 1000)) k jetons (seuil $((warn_at / 1000)) k) : chaque requête relit tout cet historique. Termine l'étape en cours, puis finis cette réponse par un prompt de reprise autonome dans un bloc à copier, pour continuer dans une session neuve ; si un processus de fond, un agent ou une relecture tourne encore, attends sa fin et rends le verdict avant ce prompt (contenu et règles : .ai/workflows/feature-handoff.md, section « Relais de session longue »). Ne change jamais de session sans accord."
       [[ -z "$session_dir" ]] || printf '%s\n' "$band" > "$session_dir/ctx-band" 2>/dev/null || true
     fi
   fi

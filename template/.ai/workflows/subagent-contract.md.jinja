@@ -301,6 +301,15 @@ livrés séparément (pages, écrans, fiches), avec ou sans `aic-dev`. Chaque
     `.ai/agent/response-style.md`, « Questions et choix du modèle »).
   - Le coordinateur peut ne recevoir que le début de la note de retour : elle
     s'ouvre donc par le verdict et par le chemin du fichier de suivi complet.
+  - Le coordinateur relaie en entier. Quand une session lancée rend la main
+    ou attend l'utilisateur, il lit son dernier message en entier (en
+    remontant d'un message si le dernier n'est qu'une ligne de résultat),
+    jamais le seul extrait de la note. Il transmet ensuite, dans cet ordre :
+    ce qu'elle a fait et prouvé ; chaque demande qu'elle pose, mot pour mot
+    quand c'est un texte à valider (message de commit, description) ; sa
+    proposition ; puis son propre avis, en disant qu'il relaie. Il pose la
+    question dans sa propre session, puis fait suivre la réponse de
+    l'utilisateur à la session lancée en citant ses mots.
 - **Option de chantier autonome** (`AI_CONTEXT_DEV_UNATTENDED=1`) : le
   `go` du coordinateur est le lancement du chantier ; la revue bornée devient
   la boucle sans plafond de `.ai/workflows/dev-annexe.md` ; un retour ⛔, une

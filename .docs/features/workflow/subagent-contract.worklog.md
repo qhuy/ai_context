@@ -105,3 +105,5 @@ Source session : automation veille-techno
   ailleurs). Option éteinte, règles inchangées ; cette fiche n'évolue pas.
 
 - 2026-12-02 — Plafond d'historique (environ 250 000 jetons), modèle fixé au lancement d'une session séparée, retour de lot recopiant les lignes de verdict, note de session séparée ouverte par le verdict. `.ai/workflows/subagent-contract.md` et miroir identiques. Mesures : session bob-cadrage `038f7538` (2026-12-02), voir la fiche et le registre du pilote.
+
+- 2026-12-02 — Relais complet par le coordinateur dans « Sessions séparées » (demande de Huy du 2026-12-02) ; réserve 1 de la relecture Codex : l'entrée d'historique distingue revue adverse et débat ; réserve 3 : extrait chiffré sans texte et commandes de recalcul dans `.docs/pilots/2026-12-02-extrait-mesure-delegation.md`, option A validée par Huy (pas d'extension de `usage-report.sh`, qui appartient à `product/agent-efficacy-benchmark` et `core/dogfood-runtime-sync`).

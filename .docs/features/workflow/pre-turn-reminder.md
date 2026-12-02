@@ -68,6 +68,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - i18n : reminder FR/EN selon `commit_language`.
 - Avant écriture Claude : `features-for-path.sh` injecte les fiches directes liées au path + leurs `depends_on`, avec budget borné, sans gonfler le reminder par tour.
 - Dédup par session (Claude et Codex) : le texte complet part au premier tour d'une session, puis une ligne courte de rappel ; texte complet à nouveau tous les `context.reminder_full_every` tours (10) ou dès qu'il change. L'identité de session vient du JSON reçu sur stdin, en `--format=json` (Claude) comme en `--format=text` (Codex). Sans identité (appel CLI, stdin terminal ou vide) : texte complet.
+- L'alerte de taille de session demande de finir l'étape en cours puis la réponse par un prompt de reprise autonome ; si un processus de fond, un agent ou une relecture tourne encore, l'agent attend sa fin et rend le verdict avant ce prompt (exception de « Relais de session longue », `.ai/workflows/feature-handoff.md`). Jamais de changement de session sans accord.
 - Garde-fou de taille (`context.session_warn_tokens`) : actif sous Claude ; inerte sous Codex, dont le journal n'a pas le format lu (`session_context_tokens` rend 0).
 
 ## Invariants
@@ -111,6 +112,7 @@ Hook `UserPromptSubmit` partagé par Claude et Codex qui injecte automatiquement
 - Rebuild auto : suppression de l'index puis prompt → état explicite « en cours de construction » sous le délai du hook ; la reconstruction détachée publie l'index ; le prompt suivant injecte l'inventaire (`tests/unit/test-hook-index-bounded-refresh.sh`).
 - Coût : `measure-context-size.sh` doit montrer `reverse_deps chars=0` par défaut.
 - Dédup : `tests/unit/test-pre-turn-reminder-session.sh` couvre complet/court/complet, isolation des sessions, coupure par variable et par `context.reminder_session_dedup: false`, mode CLI, format texte de Codex et défaut actif.
+- Relais après la fin des processus (2026-12-02) : `tests/unit/test-pre-turn-reminder-session.sh` vérifie la phrase de l'alerte et l'exception de `feature-handoff.md` et de son miroir.
 - Compacité multi-scope : `tests/unit/test-pre-turn-reminder-compact.sh` construit
   `32 back / 57 front / 4 product / 7 security`, exige 20 fiches au total, les quatre scopes et la
   répartition déterministe `6 / 5 / 4 / 5`, puis vérifie le focus détaillé.
@@ -121,6 +123,7 @@ Première brique du flux invisible. Complétée par `features-for-path` en `PreT
 
 ## Historique / décisions
 
+- 2026-12-02 (demande de Huy, lot `workflow/agent-behavior` et `workflow/subagent-contract`) : l'alerte de taille de session ajoute qu'un processus de fond, un agent ou une relecture encore en cours se termine, avec son verdict, avant le prompt de reprise ; aligné sur l'exception de « Relais de session longue » ; `tests/unit/test-pre-turn-reminder-session.sh` vérifie la nouvelle phrase.
 - 2026-11-22 : dédup du rappel active par défaut et étendue à Codex (`--format=text` lit aussi le JSON du hook ; codex-cli 0.154.0 exige `session_id` et `transcript_path` dans `user-prompt-submit.command.input`). Détail : worklog.
 - 2026-11-17 (correction demandée par Huy) : l'alerte de taille ne renvoie plus à un « point d'arrêt naturel » ; elle demande de finir la réponse par un prompt de reprise autonome dans un bloc à copier (contenu dans `feature-handoff.md`, § Relais de session longue), renouvelé aux paliers suivants ; ouverture d'une session neuve seulement sur accord. Test : `tests/unit/test-pre-turn-reminder-session.sh`.
 - 2026-11-17 : allègement du coût de session (cadrage `.docs/frames/2026-11-17-allegement-cout-contexte.md`). Le hook lit désormais `session_id` et `transcript_path` : (1) garde-fou de taille, une ligne d'alerte quand le contexte dépasse `context.session_warn_tokens` (250 000), puis par palier de 50 000 ; (2) dédup du rappel par tour, opt-in (`context.reminder_session_dedup`, défaut `false`) : texte complet au 1er tour puis tous les 10 tours, ligne courte entre-temps. Mesure : 2 947 → 290 caractères par tour court (−90 %), −81 % sur 140 tours. Test : `tests/unit/test-pre-turn-reminder-session.sh`. Défaut de la dédup à arbitrer par l'humain (retire un rappel répété, mission « maîtrise avant coût »).

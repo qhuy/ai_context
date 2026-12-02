@@ -1,7 +1,8 @@
 #!/bin/bash
 # test-restitution-load-trigger.sh — Le condensé de restitution dit quand charger
 # le contrat complet (.ai/agent/response-style.md) : avant une question, un
-# lancement de sous-agent, une décision ou une revue ; pas pour un résultat, une
+# lancement de sous-agent ou de processus de fond, une décision ou une revue ;
+# plafond de 2 153 octets par copie ; pas pour un résultat, une
 # explication ou un avancement sans question. L'ancien déclencheur flou
 # (« clôture significative ») ne revient sur aucune copie.
 # Origine : lot 3 de quality/allegement-regles-fin-de-tache, fiche workflow/agent-behavior.
@@ -26,14 +27,15 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
   [[ -f "$file" ]] || fail "$file absent"
   block="$(condensed "$file")"
   [[ -n "$block" ]] || fail "$file : condensé absent"
-  for needle in "à charger avant une question" "lancement de sous-agent" "une décision ou une revue" "pas pour un résultat, une explication ou un avancement sans question"; do
+  for needle in "à charger avant une question" "lancement de sous-agent ou de processus de fond" "une décision ou une revue" "pas pour un résultat, une explication ou un avancement sans question"; do
     grep -qF -- "$needle" <<< "$block" || fail "$file : déclencheur du contrat complet incomplet (« $needle »)"
   done
 done
 
 # Le condensé porte le plafond de structure, l'absence de récit de démarche et les
-# balises émojis, sans dépasser 2129 octets : taille validée par l'utilisateur le
-# 2026-12-02 (1860 avant leur ajout). Toute croissance passe par ce test.
+# balises émojis, sans dépasser 2153 octets : taille validée par l'utilisateur le
+# 2026-12-02 (1860 avant leur ajout, 2129 avant le déclencheur « processus de fond »,
+# accord de Huy du 2026-12-02). Toute croissance passe par ce test.
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja \
   AGENTS.md template/AGENTS.md.jinja \
   .claude/output-styles/aic-restitution.md template/.claude/output-styles/aic-restitution.md.jinja; do
@@ -42,7 +44,7 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
     grep -qF -- "$needle" <<< "$block" || fail "$file : condensé sans « $needle »"
   done
   size="$(printf '%s\n' "$block" | LC_ALL=C wc -c | tr -d ' ')"
-  [[ "$size" -le 2129 ]] || fail "$file : condensé de $size octets (plafond 2129)"
+  [[ "$size" -le 2153 ]] || fail "$file : condensé de $size octets (plafond 2153)"
 done
 
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja \
@@ -53,6 +55,21 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
   if grep -qF "clôture significative" "$file"; then
     fail "$file : déclencheur flou « clôture significative » réintroduit"
   fi
+done
+
+# Tableau des processus en cours (2026-12-02) : états, vérification par commande,
+# fin tranchée (dernier affichage avec ✅, puis plus de tableau).
+for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja; do
+  for needle in "❓ décision attendue · ⏳ en cours · ⏸️ en attente" \
+      "- **Processus en cours** : tant qu'une commande de fond, un agent délégué," \
+      "⏳ en cours, ⏸️ en attente, ⛔ bloqué, ✅ fait et vérifié" \
+      "d'être écrit, jamais de mémoire" \
+      "reste affiché" \
+      "annoncé une fois, avec sa raison, puis la ligne est retirée" \
+      "Quand la dernière ligne est close (terminée ou abandonnée), le tableau est" \
+      "donné une dernière fois ; les réponses suivantes n'en portent plus."; do
+    grep -qF -- "$needle" "$file" || fail "$file : tableau des processus sans « $needle »"
+  done
 done
 
 echo "✅ test-restitution-load-trigger PASS"

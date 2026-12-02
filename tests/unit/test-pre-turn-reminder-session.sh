@@ -94,6 +94,12 @@ next="$(run_hook 0 w1)"
 [[ "$next" == *"Contexte de session ≈ 310 k jetons"* ]] || fail "palier suivant : alerte attendue"
 [[ "$over" == *"prompt de reprise autonome dans un bloc à copier"* && "$over" == *"Ne change jamais de session sans accord"* ]] || fail "l'alerte doit demander un prompt de reprise et garder la règle d'accord"
 [[ "$over" != *"point d'arrêt naturel"* ]] || fail "l'alerte ne doit plus reporter à un point d'arrêt"
+[[ "$over" == *"si un processus de fond, un agent ou une relecture tourne encore, attends sa fin et rends le verdict avant ce prompt"* ]] || fail "l'alerte doit faire attendre la fin d'un processus et son verdict avant le prompt de reprise"
+for handoff in "$source_root/.ai/workflows/feature-handoff.md" "$source_root/template/.ai/workflows/feature-handoff.md.jinja"; do
+  grep -qF "Pas de report à un point d'arrêt ultérieur, sauf dans le cas suivant." "$handoff" || fail "$handoff : règle de relais sans renvoi à l'exception"
+  grep -qF "Exception : tant qu'une commande de fond, un agent délégué, une session lancée ou une relecture tourne, ne pas proposer de relais." "$handoff" || fail "$handoff : exception de relais absente"
+  grep -qF "attendre sa fin, rendre le verdict, puis seulement terminer la réponse par le prompt de reprise" "$handoff" || fail "$handoff : ordre fin, verdict, prompt absent"
+done
 echo "  ✓ garde-fou de taille : silence sous 250 k, une ligne par palier de 50 k"
 
 printf 'docs_root: ".docs"\nproject_id: "x"\ncontext:\n  max_tokens_warn: 0\n  session_warn_tokens: 0\n' > "$tmp/.ai/config.yml"

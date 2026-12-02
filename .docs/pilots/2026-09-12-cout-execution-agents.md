@@ -186,7 +186,7 @@ HANDOFF
 
 Origine : script `bash .ai/scripts/usage-report.sh --lot <session.jsonl>` et comptage `jq` des transcripts des sous-agents ; 1 session principale Opus, 30 sous-agents Sonnet, 2 007 requêtes. Pondération : lecture en cache ×0,1, écriture en cache ×2, sortie ×5. Les chiffres ont été re-mesurés le 2026-12-02 à 16 h 01 (CET), sur le poste du mainteneur, à partir de transcripts qui restent hors dépôt (session `038f7538` de bob-cadrage ; session du coordinateur `fd919368`). Les valeurs valent à l'heure de la mesure : la session mesurée appartient à un autre dépôt et peut encore grandir. Les re-mesures ont donné exactement les valeurs du tableau.
 
-Commandes exactes (depuis la racine du dépôt ai_context ; le script est un utilitaire de session, non versionné) :
+Preuve recalculable depuis le dépôt (ajoutée le 2026-12-02 après la relecture croisée de Codex) : `.docs/pilots/2026-12-02-extrait-mesure-delegation.md` porte l'extrait chiffré sans texte (une ligne par requête), sa commande d'extraction et une commande de recalcul par repère ; le recalcul redonne toutes les valeurs du tableau ci-dessous. Commandes d'origine, gardées pour l'historique (le script `mesure-delegation.sh` était un utilitaire de session, non versionné) :
 
 ```bash
 bash mesure-delegation.sh "$PWD" 038f7538.jsonl fd919368.jsonl
