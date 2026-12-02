@@ -29,8 +29,9 @@ Fiches canoniques de ce scope.
 - [Skills intentionnels pour cadrage, documentation, status, review et ship](intentional-skills.md) — `intentional-skills` · `done` · `feature`
 - [Relier une fiche feature aux règles métier qu'elle applique ou propose de changer](knowledge-business-rule-links.md) — `knowledge-business-rule-links` · `active` · `feature`
 - [Flux knowledge publish/search/link/import](knowledge-publish-search-link.md) — `knowledge-publish-search-link` · `done` · `workflow`
-- [Extraire ou rapatrier les règles métier d'un projet dans ses propres fiches de référence](knowledge-reference-extraction.md) — `knowledge-reference-extraction` · `active` · `feature`
+- [Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code](knowledge-reference-extraction.md) — `knowledge-reference-extraction` · `active` · `feature`
 - [Campagne de reprise des règles métier recopiées dans les fiches](knowledge-rule-copy-campaign.md) — `knowledge-rule-copy-campaign` · `active` · `feature`
+- [Valider une règle métier avant son code, la vérifier à la clôture et suivre son exactitude](knowledge-rule-planned-then-verified.md) — `knowledge-rule-planned-then-verified` · `done` · `feature`
 - [Politique MCP minimale](mcp-policy.md) — `mcp-policy` · `done` · `feature`
 - [Injection contextuelle au début de chaque tour Claude/Codex](pre-turn-reminder.md) — `pre-turn-reminder` · `done` · `feature`
 - [Procédure project-guardrails — non-goals + glossaire métier pour orienter l'agent](project-guardrails.md) — `project-guardrails` · `done` · `feature`

@@ -20,7 +20,7 @@ Fiches canoniques de ce scope.
 - [Rapport PR markdown (features impactées + warnings)](pr-report.md) — `pr-report` · `done` · `feature`
 - [Contrat read-only des checks et diagnostics](read-only-checks-contract.md) — `read-only-checks-contract` · `done` · `feature`
 - [Couvrir le delta uncommitted dans review-delta.sh](review-delta-uncommitted-coverage.md) — `review-delta-uncommitted-coverage` · `done` · `feature`
-- [Revue proportionnée au risque — trois niveaux calculés depuis le delta](review-depth-by-risk.md) — `review-depth-by-risk` · `done` · `feature`
+- [Revue proportionnée au risque — trois niveaux calculés depuis le delta](review-depth-by-risk.md) — `review-depth-by-risk` · `active` · `feature`
 - [Plancher qualité commun — revue liée au delta et non-régression hors cadrage](review-evidence-gate.md) — `review-evidence-gate` · `active` · `feature`
 - [Smoke-test end-to-end (28 assertions)](smoke-test.md) — `smoke-test` · `done` · `feature`
 - [Couverture ciblee des regressions critiques](targeted-regression-coverage.md) — `targeted-regression-coverage` · `done` · `feature`

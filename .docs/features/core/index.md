@@ -21,6 +21,7 @@ Fiches canoniques de ce scope.
 - [Feature mesh markdown (frontmatter + dépendances cross-scope)](feature-mesh.md) — `feature-mesh` · `done` · `feature`
 - [Alignement schema et parser du feature mesh](feature-mesh-contract-alignment.md) — `feature-mesh-contract-alignment` · `done` · `feature`
 - [Index Markdown progressifs du feature mesh](feature-mesh-progressive-indexes.md) — `feature-mesh-progressive-indexes` · `done` · `feature`
+- [Cycle de vie et exactitude d'une référence de règle métier dans le schéma des fiches](feature-reference-lifecycle-accuracy.md) — `feature-reference-lifecycle-accuracy` · `done` · `feature`
 - [Mode « fiches hors VCS »](features-out-of-vcs.md) — `features-out-of-vcs` · `done` · `feature`
 - [Injection contextuelle filtrée par graphe (AI_CONTEXT_FOCUS)](graph-aware-injection.md) — `graph-aware-injection` · `done` · `feature`
 - [Contrat v2 de l'index feature](index-contract-v2.md) — `index-contract-v2` · `done` · `feature`
@@ -30,6 +31,23 @@ Fiches canoniques de ce scope.
 - [Squelettes bootstrap pour DS registry et atomic map](preset-ds-skeletons.md) — `preset-ds-skeletons` · `done` · `feature`
 - [Overlay projet comme registre de scopes](project-overlay-scope-registry.md) — `project-overlay-scope-registry` · `done` · `feature`
 - [Overlay projet stable](project-overlay-stable.md) — `project-overlay-stable` · `done` · `feature`
+- [Retrouver la référence en vigueur d'une règle métier](rule-reference-search.md) — `rule-reference-search` · `active` · `feature`
 - [Dédup par session du corps des fiches injectées en hook](session-injection-dedup.md) — `session-injection-dedup` · `active` · `feature`
+- [Contrat OpenAPI de référence et suite de conformité](starter-api-contract.md) — `starter-api-contract` · `active` · `feature`
+- [Socle .NET conforme au contrat d'API](starter-dotnet-api.md) — `starter-dotnet-api` · `active` · `feature`
+- [Briques transverses du socle .NET (src/Api/Platform)](starter-dotnet-platform.md) — `starter-dotnet-platform` · `active` · `contract`
+- [Mécanique de génération du code de départ](starter-engine.md) — `starter-engine` · `active` · `feature`
+- [Socle Expo branché sur le back](starter-expo-app.md) — `starter-expo-app` · `active` · `feature`
+- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `draft` · `feature`
+- [Socle Go conforme au contrat d'API](starter-go-api.md) — `starter-go-api` · `active` · `feature`
+- [Briques transverses du socle Go (internal/platform)](starter-go-platform.md) — `starter-go-platform` · `active` · `contract`
+- [Comptes locaux gérés par le back](starter-local-accounts.md) — `starter-local-accounts` · `draft` · `feature`
+- [Preuve des paires, traçabilité et documentation des socles](starter-proof-and-docs.md) — `starter-proof-and-docs` · `draft` · `feature`
+- [Socle Python conforme au contrat d'API](starter-python-api.md) — `starter-python-api` · `active` · `feature`
+- [Briques transverses du socle Python (src/app/platform)](starter-python-platform.md) — `starter-python-platform` · `active` · `contract`
+- [Socle React/Next branché sur le back](starter-react-web.md) — `starter-react-web` · `active` · `feature`
+- [Preset de règles Flutter et valeur flutter de front_tech](tech-flutter-preset.md) — `tech-flutter-preset` · `active` · `feature`
+- [Preset de règles Python et valeur python de back_tech](tech-python-preset.md) — `tech-python-preset` · `active` · `feature`
+- [Presets techniques par scope (Go, Expo) et socle commun](tech-stack-presets.md) — `tech-stack-presets` · `active` · `feature`
 - [Moteur de template copier (profils + scopes conditionnels)](template-engine.md) — `template-engine` · `done` · `feature`
 - [Abstraction VCS Git / TFVC](vcs-provider-abstraction.md) — `vcs-provider-abstraction` · `done` · `feature`

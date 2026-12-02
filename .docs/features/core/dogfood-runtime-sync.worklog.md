@@ -853,3 +853,36 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-11-24 — `aic-ship` applique les Phases 1 à 3 de la gate (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` laissait passer des cas que la validation complète refuse (fiche `done` incomplète, orphelin en mode strict, blocages déclarés). L'étape 2 applique maintenant les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>`, comme `feature-done` ; la liste ajoutée plus tôt le même jour est retirée (doublon). Les entrées précédentes du jour qui parlaient d'« alignement » sont dépassées par celle-ci.
+
+## 2026-11-25 — presets techniques par scope (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : un profil rendu de plus, `go-expo` (`back_tech=go`, `front_tech=expo`), et contrôle de `.ai/rules/stack-auth.md` sur ce profil et sur `fullstack-cursor`. Comparaison runtime ↔ rendu minimal inchangée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — PR en brouillon pour le chantier autonome
+
+- `.ai/project/scripts/github-pr-create.sh` : `AIC_PR_DRAFT=1` ouvre la PR en brouillon (champ `draft` de l'API GitHub) ; sans cette variable, PR ordinaire comme avant. `.ai/project/config.yml` déclare `delivery.pr_draft: true`, condition exigée par `aic.sh dev launch` (fiche `workflow/aic-dev-chantier-autonome`).
+- Vérifié hors réseau : le payload porte `draft: true` avec `AIC_PR_DRAFT=1` et `draft: false` sans. Ouverture réelle constatée au lancement du chantier « socles techniques ».
+- Revue Codex (`risky`, `crossed: yes`) : go avec réserves. Réserve : `.docs/features/workflow/aic-dev-chantier-autonome.md` (décision 27) dit encore qu'ai_context ne déclare pas le brouillon. HANDOFF vers le périmètre `workflow`, non modifié ici (un scope par tâche) : remplacer cette phrase par « ai_context déclare `delivery.pr_draft: true` depuis le 2026-11-26 ».
+
+## 2026-11-26 — PR : JSON envoyé depuis un fichier (Windows)
+
+- Constat : `aic.sh dev plan` du chantier « socles techniques » a poussé la branche de suivi puis échoué à ouvrir la PR (« Problems parsing JSON »). Cause prouvée sur un serveur local : passé en argument à `curl.exe`, « é » part en `e9` (page de code Windows) au lieu de `c3 a9`.
+- Correction : `github-pr-create.sh` écrit le JSON dans un fichier temporaire (supprimé en sortie) et l'envoie par `--data-binary @fichier`.
+- Preuve : ancienne version contre un faux serveur local qui décode en UTF-8 ⇒ `UnicodeDecodeError`, curl code 52 ; nouvelle version ⇒ URL rendue, code 0.
+- Revue Codex ronde 0 (blocked) : contrat absent de la fiche, aucun test. Corrigé : comportement, contrat et validation dans la fiche ; `tests/unit/test-github-pr-create.sh` (vert sur la correction, rouge « Problems parsing JSON » sur l'ancienne version).
+- Revue Codex ronde 1 (go avec réserves) : transport réel par `curl.exe` non protégé. Corrigé : volet 5 du test, vrai `curl` contre un serveur local Python qui décode strictement en UTF-8 (vert sur la correction ; « utf8-invalide » sur l'ancienne version) ; sauté si Python ou curl manque.
+- Revue Codex ronde 2 (go avec réserves) : volet transport réel facultatif. Corrigé : obligatoire sous Windows (Python et curl requis, sinon échec), nettoyage vérifié après ce volet, validité UTF-8 toujours contrôlée (iconv, sinon Python). Vert sous Git Bash, seul et par `tests/run-unit-tests.sh`.
+- Revue Codex ronde 3 (go avec réserves) : saut possible sous Windows si `jq` manque ; fiche périmée. Corrigé : `jq` requis sous Windows comme Python et curl ; Validation de la fiche alignée.
+- Revue Codex ronde 4 : go avec réserves, aucun défaut ouvert. Réserve : exécution Windows non rejouable par Codex (lecture seule, création de dossier temporaire refusée). Exécutions du coordinateur sous Git Bash : test vert seul et par `tests/run-unit-tests.sh` ; échec « Windows : jq est requis » quand jq est masqué ; volet transport réel « utf8-invalide » sur l'ancienne version. À vérifier avant merge : rejouer `bash tests/unit/test-github-pr-create.sh` sous Git Bash.
+
+## 2026-11-26 — preset Python (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `python-react` ajouté (`back_tech=python`, `front_tech=react`) ; mécanique de dérive inchangée. Référence : [core/tech-python-preset](../core/tech-python-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — preset Flutter (surface traversée)
+
+- `.ai/scripts/check-dogfood-drift.sh` : profil conditionnel `go-flutter` ajouté (`back_tech=go`, `front_tech=flutter`) ; mécanique de dérive inchangée. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+## 2026-11-26 — code de départ (surface traversée)
+
+- `tests/unit/test-template-jinja-raw-braces.sh` : second volet qui rend un fichier d'essai plein d'accolades dans les dossiers de techno du code de départ ; le contrôle des `${#…}` non protégés est inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.

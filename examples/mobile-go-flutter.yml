@@ -1,0 +1,17 @@
+# Application mobile Flutter (iOS et Android) avec API Go.
+# Une techno par scope : Go pour le back, Flutter pour le front.
+project_name: my-flutter-app
+project_description: Application mobile Flutter avec API Go
+scope_profile: fullstack
+adoption_mode: standard
+vcs_provider: git
+back_tech: go
+front_tech: flutter
+commit_language: fr
+docs_root: .docs
+agents:
+  - claude
+  - codex
+enable_codex_hooks: true
+enable_copilot_shim: false
+enable_ci_guard: true

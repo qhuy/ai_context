@@ -24,6 +24,7 @@ touches:
   - tests/unit/test-template-jinja-raw-braces.sh
   - tests/unit/test-check-skills-parity.sh
   - tests/unit/test-audit-features-open-status.sh
+  - tests/unit/test-github-pr-create.sh
   - AGENTS.md
   - CLAUDE.md
   - .docs/FEATURE_TEMPLATE.md
@@ -97,9 +98,11 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - Le repo source dogfoode `.ai/context-ignore.md` et le Pack A lean rendu par Copier.
 - Les caches locaux (`.ai/.feature-index.json`, `.ai/.progress-history.jsonl`) restent hors versioning.
 - Les adaptations spécifiques au repo source restent possibles quand elles sont plus strictes que le rendu downstream, notamment les workflows CI source.
+- L'ouverture de PR du dépôt source (`.ai/project/scripts/github-pr-create.sh`, `delivery.pr_create_cmd`) conserve en UTF-8 le titre et le corps, accents compris, sur Linux, macOS et Windows (Git Bash) ; elle ouvre la PR en brouillon avec `AIC_PR_DRAFT=1`, sinon une PR ordinaire.
 
 ## Contrats
 
+- `github-pr-create.sh` envoie le JSON à l'API GitHub depuis un fichier temporaire (`curl --data-binary @fichier`), jamais en argument : sous Windows, un argument passé à `curl.exe` est réencodé dans la page de code locale et casse l'UTF-8. Le fichier est supprimé en sortie. Sortie : l'URL de la PR et code 0, sinon le message de GitHub et code 1.
 - Rendu de référence : `copier copy --vcs-ref=HEAD` avec `project_name=ai_context`, `scope_profile=minimal`, `agents=["claude","codex"]`, `commit_language=fr`.
 - Ne pas écraser les fichiers mainteneur qui ne font pas partie du runtime consommateur.
 - Après sync : `check-shims`, `check-ai-references`, `check-features` et `measure-context-size` doivent passer.
@@ -112,6 +115,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 
 ## Validation
 
+- `bash tests/unit/test-github-pr-create.sh` : JSON transmis par fichier, UTF-8 valide, titre et corps accentués conservés, brouillon selon `AIC_PR_DRAFT`, fichier temporaire supprimé en succès et en échec (doublures `curl` et `git`, sans réseau) ; transport réel par le vrai `curl` contre un serveur local qui décode strictement en UTF-8. Sous Windows (Git Bash), aucun volet n'est sauté : `jq`, Python et `curl` sont requis et leur absence fait échouer le test ; sur les autres plateformes, un volet dont l'outil manque est sauté et annoncé.
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/check-shims.sh`
 - `bash .ai/scripts/check-features.sh`
@@ -187,3 +191,4 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - 2026-11-27 : `test-dogfood-drift-extra.sh` copiait le dépôt avec sa propre liste d'exclusions, recopiée à la main et incomplète : elle n'écartait pas les points de contrôle temporaires de l'index (`.ai/.feature-index.checked.XXXXXX`). Quand un autre test en créait puis en effaçait un pendant la copie, rsync échouait (code 23) et le test tombait par intermittence dans la suite parallèle, puis repassait seul (vu le 2026-11-27). Le test réutilise désormais `DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES` de `dogfood-runtime-lib.sh`, la liste commune de `check-dogfood-drift.sh` et `dogfood-update.sh` (choix **réutiliser**, `.ai/rules/utility-reuse.md`). Preuve : avec un point de contrôle illisible dans `.ai/`, l'ancienne copie échoue (code 23) et la nouvelle passe, de même que le test complet.
 - 2026-11-27 (HANDOFF workflow → core, accord utilisateur, traversée par `workflow/knowledge-rule-copy-campaign`, lot 3) : `.ai/index.md` (et miroir) cite `knowledge copies` et `check-links --copies` à la ligne Knowledge hub ; aucun code de synchronisation modifié, `check-dogfood-drift` aligné.
 - 2026-11-30 (reliquat noté par `core/feature-reference-lifecycle-accuracy`, accord utilisateur) : `audit-features.sh` (et son miroir) compte une fiche `planned` comme ouverte dans la couverture d'un scope, comme `draft` et `active` ; `done`, `deprecated` et `archived` restent exclus. Test `tests/unit/test-audit-features-open-status.sh` (rouge avant, vert après), qui vérifie aussi l'identité du miroir hors balises `{% raw %}`. Défaut distinct relevé puis corrigé à la demande de l'utilisateur : sous bash 3.2 avec `set -u`, le script échouait (« unbound variable ») quand aucun fichier n'était orphelin, car il parcourait la liste vide pour regrouper les orphelins ; le regroupement vient désormais après la sortie « Aucun orphelin détecté », et le test couvre ce cas (rouge avant, vert après).
+- 2026-11-27 (HANDOFF depuis `core/starter-go-api`) : `.ai/scripts/check-features.sh` et son miroir `template/.ai/scripts/check-features.sh.jinja` reçoivent la même correction de lecture des listes YAML (le miroir échappe l'exemple par `{% raw %}`) ; `.ai/project/utility-roots.json` reçoit la racine `starter-go`, fichier propre au dépôt source ; `check-dogfood-drift.sh` vert, aucun code de synchronisation modifié.

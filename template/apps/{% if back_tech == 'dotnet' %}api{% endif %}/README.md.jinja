@@ -1,0 +1,305 @@
+{% if commit_language == 'fr' -%}
+# apps/api — back .NET de {{ project_name }}
+
+API HTTP en .NET qui suit `.ai/rules/tech-dotnet.md` et le protocole `.ai/rules/stack-auth.md`.
+Elle ne stocke aucun mot de passe : elle valide les jetons d'un fournisseur d'identité
+OpenID Connect. Son contrat est `openapi.yaml` (OpenAPI 3.1) ; la suite de conformité
+`infra/conformance` en est le critère d'acceptation.
+
+Pile : ASP.NET Core en API minimale, structure Clean Architecture + CQRS par module,
+PostgreSQL par Npgsql et Dapper (`CommandDefinition` paramétré), jetons porteurs validés
+par `JwtBearer` avec cache des clés publiques, journaux JSON, tests xUnit, image
+d'exécution réduite (Ubuntu « chiseled »). Les versions sont figées par
+`Directory.Packages.props`, les fichiers `packages.lock.json`, `global.json` (SDK) et les
+empreintes des `Dockerfile`.
+
+## Démarrer
+
+Prérequis : Docker avec Compose v2 et GNU make. Avec le SDK .NET de `global.json`, les
+cibles tournent sur le poste ; sans lui, ou avec `DOTNET_IN_DOCKER=1`, chaque cible tourne
+dans l'image d'outils `Dockerfile.toolchain` (SDK .NET, make, client Docker, Go pour la
+suite de conformité), sur le réseau des services locaux.
+
+```bash
+make dev          # à la racine : PostgreSQL, fournisseur d'identité, migrations, puis l'API sur :8000
+make check        # à la racine : tous les contrôles, dont ceux de ce dossier
+```
+
+Connexion web d'essai : ouvrir `http://localhost:8000/auth/login`, se connecter avec
+`alice` (mot de passe dans `infra/idp/realm-app.json`), puis `http://localhost:8000/auth/session`.
+Appel mobile : un jeton d'accès du fournisseur dans `Authorization: Bearer <jeton>`.
+
+| Cible (dans ce dossier) | Effet |
+|---|---|
+| `make lint` | restauration verrouillée, `dotnet format`, construction avec analyseurs (avertissements en erreurs), contrôles d'architecture |
+| `make test` | tests unitaires et d'intégration sur un PostgreSQL réel, un schéma jetable par test ; couverture d'au moins 80 % des lignes de `Auth` et `Modules` |
+| `make build` | publication construite deux fois (identique), image de production, contrôles de l'image (utilisateur, lecture seule, taille, mémoire au repos) |
+| `make audit` | vulnérabilités connues (`dotnet list package --vulnerable`) |
+| `make conformance` | suite de conformité contre ce back, sur un schéma jetable, puis temps de démarrage |
+| `make migrate` | migrations sur `DATABASE_URL`, étape séparée du démarrage |
+| `make remove-example` | retire le module d'exemple `Notes` |
+
+`make test` et `make conformance` démarrent le PostgreSQL local (`make infra-db`) ;
+`LOCAL_DB=0` utilise `TEST_DATABASE_URL` tel quel (base gérée ailleurs).
+
+## Structure
+
+| Chemin | Rôle |
+|---|---|
+| `src/Api/Program.cs` | point d'entrée unique : configuration, enregistrement de chaque dépendance (racine de composition), démarrage ; sous-commande `migrate` |
+| `src/Api/Modules/<Module>/` | un dossier par capacité métier : `Domains/` (agrégats et invariants), `Applications/UseCases/` (commandes et requêtes, `Result<T>`), `Applications/Ports/` (interfaces sortantes), `Applications/Presentation/` (routes, `Request`, `Response`, `Handler`), `Infrastructures/` (implémentation des ports avec Dapper) |
+| `src/Api/Modules/Users/` | compte de l'utilisateur, enregistré à sa première requête valide (clé : émetteur + sujet) ; `GET` et `DELETE /v1/me` ; contrat public `Applications/Shared/IAccountDirectory` pour les autres modules |
+| `src/Api/Modules/Notes/` | module d'exemple (créer, lire, lister paginé, modifier, supprimer, cloisonné par propriétaire) |
+| `src/Api/Auth/` | jetons (`JwtBearer`, cache des clés), règle d'accès des routes (refus par défaut, rôles du jeton, CSRF), session web par cookie `HttpOnly` |
+| `src/Api/Platform/` | briques transverses uniques : `Configuration`, `Database` (pool, transaction, migrations), `Errors` (format d'erreur unique), `Validation` (entrée JSON), `Paging` (pagination), `Web` (table des routes, middlewares, limitation de débit, serveur, santé), `Metrics`, `Logging` |
+| `src/Api/SharedKernel/` | `Result<T>`, erreurs attendues et règles de champ, sans dépendance |
+| `src/Api/Migrations/` | scripts SQL versionnés, embarqués dans l'assemblage |
+| `tests/Api.Tests/` | tests xUnit, rangés comme `src/Api` ; `TestSupport/` (base jetable, faux fournisseur d'identité, application démarrée en mémoire) |
+
+Règles vérifiées par `make lint` (ArchUnitNET et Roslyn) : un module n'atteint un autre
+module que par son `Applications/Shared` ; `Domains` ne dépend que de lui-même et du noyau
+partagé ; cas d'usage et ports ignorent HTTP et le stockage ; la présentation n'atteint
+jamais le stockage ; `Platform` et `Auth` n'atteignent aucun module ; aucun état statique
+mutable ; chaque port est enregistré dans `Program.cs` ; les routes servies et leurs droits
+sont ceux du contrat ; aucun texte SQL non constant.
+
+## Ajouter une feature (un domaine)
+
+1. Déclarer les routes, les schémas propres au module et les droits dans `openapi.yaml`
+   (contrat d'abord ; `make contract` à la racine le valide), puis régénérer le client s'il
+   existe (`make gen-client`). Aucune référence aux schémas `Note*` ni à `NoteId`, qui partent
+   avec `make remove-example` ; `Cursor` et `Limit` restent tant qu'une route les emploie.
+2. Copier le module d'exemple et ses tests :
+   `cp -R src/Api/Modules/Notes src/Api/Modules/<Module>` et
+   `cp -R tests/Api.Tests/Modules/Notes tests/Api.Tests/Modules/<Module>`, puis renommer
+   espaces de noms, types et fichiers (`Note` → `<Entité>`) en gardant les couches.
+3. Écrire la migration `src/Api/Migrations/000N_<module>.sql` (embarquée d'office ;
+   index pour chaque filtre ou tri), puis les requêtes paramétrées du store
+   (`Infrastructures/`, constantes SQL et `CommandDefinition`).
+4. Dans `Applications/Presentation/<Module>Endpoints.cs`, donner à chaque route sa règle :
+   `Access.ForRole("<rôle>")` ou `Access.Public`, celle que déclare `openapi.yaml` (rôle de
+   son exigence `security`, ou `security: []` pour une route publique ; `make lint` compare,
+   et aucune route sans règle n'est acceptée au démarrage), et ses paramètres de requête (comme `limit` et `cursor` de la liste ; tout
+   autre paramètre est refusé). Un besoin d'un autre module passe par son `Applications/Shared`.
+5. Câbler le module dans `src/Api/Program.cs`, hors des blocs `example:begin` /
+   `example:end` (que `make remove-example` supprime) : le store
+   (`services.AddScoped<I<Entité>Store, Postgres<Entité>Store>()`), les cas d'usage
+   (`<Module>Endpoints.AddUseCases(services)`) et les routes (`<Module>Endpoints.Map(routes)`).
+6. Écrire les tests (cas d'usage : un cas nominal et un cas d'erreur ; route : statut et
+   corps ; store : intégration sur PostgreSQL avec `TestDatabase.CreateAsync()`), puis
+   `dotnet format` et `make check`.
+
+## Variables
+
+Lues une seule fois au démarrage et validées (`Platform/Configuration/AppConfig.cs`) ; une
+valeur invalide arrête le back avec la liste de toutes les erreurs.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DATABASE_URL` | requis | PostgreSQL (`postgres://…`) ; `pool_max_conns` y règle le pool (10 par défaut) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | requis | fournisseur d'identité : changer de fournisseur ne demande que ces trois valeurs (jetons signés en ES256 ou RS256 ; EdDSA n'est pas pris en charge par Microsoft.IdentityModel) |
+| `OIDC_JWKS_URL` | lu dans la découverte | adresse des clés publiques |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` dans l'image) | écoute de l'API |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | adresse publique de l'API (retour de connexion) et du front web |
+| `CORS_ALLOWED_ORIGINS` | vide | origines autorisées, séparées par des virgules, jamais `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | métriques Prometheus `/metrics` sur un port séparé de `PORT` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` ou `error` |
+| `CLIENT_IP_HEADER` | vide | en-tête du proxy de confiance qui porte l'adresse du client (limitation de débit) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | durée maximale d'une session web ; inactivité au-delà de laquelle elle se ferme, et âge maximal de l'authentification demandé au fournisseur à chaque connexion (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | délai d'arrêt propre ; au-delà, les requêtes encore en cours sont annulées |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | adresse de la découverte quand le back joint le fournisseur autrement que le navigateur (posée par l'image d'outils) |
+| `DOTNET_IN_DOCKER` | vide | `1` force l'image d'outils même avec le SDK .NET installé |
+
+## Déployer (hébergement à l'usage)
+
+L'image tient sur un hébergement facturé à l'usage qui arrête l'instance au repos
+(Cloud Run, Fly.io, Scaleway Serverless Containers…) : prête en moins de trois secondes,
+arrêt propre sur `SIGTERM`, aucun état indispensable en mémoire (sessions et connexions
+en cours en base), aucune tâche de fond.
+
+```bash
+docker build -t <registre>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registre>/api:<version> migrate   # étape séparée, avant chaque version
+```
+
+1. Fournir les variables par le magasin de secrets de l'hébergeur (jamais dans l'image).
+2. Lancer `migrate` comme tâche de déploiement, puis la nouvelle version.
+3. Sondes : vivacité `GET /healthz`, disponibilité `GET /readyz` (PostgreSQL joignable).
+4. Système de fichiers en lecture seule possible ; utilisateur non privilégié (uid 1654).
+5. Derrière un répartiteur de charge, renseigner `CLIENT_IP_HEADER` et
+   `PUBLIC_BASE_URL` (HTTPS) ; la limitation de débit est propre à chaque instance.
+
+## Retirer l'exemple
+
+`make remove-example` (à la racine ou ici) retire `src/Api/Modules/Notes`, ses tests, sa
+migration, son câblage dans `Program.cs`, ses routes du contrat et ses preuves de
+`docs/security-baseline.md`. `make check` passe ensuite la suite de conformité en profil
+`core`. Une base déjà migrée garde sa table `notes` : la supprimer par une nouvelle
+migration si besoin.
+
+## Références mesurées
+
+Démarrage jusqu'à `/readyz`, médiane de neuf démarrages : 0,31 s (arm64) ; image :
+135,1 Mo (arm64) et 127,6 Mo (amd64) ; mémoire du conteneur au repos : 29,6 Mo (arm64,
+non mesurée en amd64, où l'émulation compterait l'émulateur) ; mémoire tenue par le
+ramasse-miettes après 400 requêtes (`dotnet_gc_committed_bytes`, indépendante de l'hôte) :
+5,4 Mo (arm64 et amd64). Valeurs et méthode : `tests/Api.Tests/Application/testdata/perf-reference.json`. Les plafonds (3 s, 150 Mo) s'appliquent toujours ; en CI (`CI=true`),
+`make build` échoue au-delà de +20 % de la référence de taille et de mémoire. Un temps de
+démarrage ne se compare que sur une même machine : la CI publie le back de la version de
+base (`PERF_BASELINE_BIN`), et `make conformance` démarre les deux tour à tour et échoue
+au-delà de +20 % ; la référence de démarrage du fichier ne vaut que sur le poste qui l'a
+mesurée (`PERF_ENFORCE=1`). De même pour la mémoire au repos : la CI construit l'image de la
+version de base (`PERF_BASELINE_IMAGE`), et `make build` lance les deux tour à tour et
+échoue au-delà de +20 %, en amd64 comme en arm64.
+{% else -%}
+# apps/api — .NET back of {{ project_name }}
+
+HTTP API in .NET that follows `.ai/rules/tech-dotnet.md` and the protocol of
+`.ai/rules/stack-auth.md`. It stores no password: it checks the tokens of an OpenID
+Connect provider. Its contract is `openapi.yaml` (OpenAPI 3.1); the conformance suite
+`infra/conformance` is its acceptance criterion.
+
+Stack: ASP.NET Core minimal API, Clean Architecture + CQRS layout per module, PostgreSQL
+through Npgsql and Dapper (parameterised `CommandDefinition`), bearer tokens checked by
+`JwtBearer` with cached public keys, JSON logs, xUnit tests, reduced runtime image (Ubuntu
+chiseled). Versions are pinned by `Directory.Packages.props`, the `packages.lock.json`
+files, `global.json` (SDK) and the digests of the `Dockerfile`s.
+
+## Getting started
+
+Prerequisites: Docker with Compose v2 and GNU make. With the .NET SDK of `global.json`,
+targets run on the workstation; without it, or with `DOTNET_IN_DOCKER=1`, every target
+runs in the toolchain image `Dockerfile.toolchain` (.NET SDK, make, Docker client, Go for
+the conformance suite), on the network of the local services.
+
+```bash
+make dev          # at the root: PostgreSQL, identity provider, migrations, then the API on :8000
+make check        # at the root: every check, those of this folder included
+```
+
+Web sign-in to try: open `http://localhost:8000/auth/login`, sign in as `alice`
+(password in `infra/idp/realm-app.json`), then `http://localhost:8000/auth/session`.
+Mobile call: an access token of the provider in `Authorization: Bearer <token>`.
+
+| Target (in this folder) | Effect |
+|---|---|
+| `make lint` | locked restore, `dotnet format`, build with analyzers (warnings are errors), architecture checks |
+| `make test` | unit and integration tests on a real PostgreSQL, one throwaway schema per test; coverage of at least 80 % of the lines of `Auth` and `Modules` |
+| `make build` | publication built twice (identical), production image, image checks (user, read-only, size, idle memory) |
+| `make audit` | known vulnerabilities (`dotnet list package --vulnerable`) |
+| `make conformance` | conformance suite against this back, on a throwaway schema, then start-up time |
+| `make migrate` | migrations on `DATABASE_URL`, a step separate from start-up |
+| `make remove-example` | removes the example module `Notes` |
+
+`make test` and `make conformance` start the local PostgreSQL (`make infra-db`);
+`LOCAL_DB=0` uses `TEST_DATABASE_URL` as it is (a database managed elsewhere).
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/Api/Program.cs` | single entry point: configuration, every dependency registered (composition root), start; `migrate` subcommand |
+| `src/Api/Modules/<Module>/` | one folder per business capability: `Domains/` (aggregates and invariants), `Applications/UseCases/` (commands and queries, `Result<T>`), `Applications/Ports/` (outgoing interfaces), `Applications/Presentation/` (routes, `Request`, `Response`, `Handler`), `Infrastructures/` (ports implemented with Dapper) |
+| `src/Api/Modules/Users/` | account of the user, registered at its first valid request (key: issuer + subject); `GET` and `DELETE /v1/me`; public contract `Applications/Shared/IAccountDirectory` for the other modules |
+| `src/Api/Modules/Notes/` | example module (create, read, paginated list, update, delete, scoped to its owner) |
+| `src/Api/Auth/` | tokens (`JwtBearer`, key cache), access rule of the routes (deny by default, roles of the token, CSRF), web session by `HttpOnly` cookie |
+| `src/Api/Platform/` | single shared building blocks: `Configuration`, `Database` (pool, transaction, migrations), `Errors` (single error format), `Validation` (JSON input), `Paging` (pagination), `Web` (route table, middleware, rate limiting, server, health), `Metrics`, `Logging` |
+| `src/Api/SharedKernel/` | `Result<T>`, expected errors and field rules, without dependency |
+| `src/Api/Migrations/` | versioned SQL scripts, embedded in the assembly |
+| `tests/Api.Tests/` | xUnit tests, laid out like `src/Api`; `TestSupport/` (throwaway database, fake identity provider, application started in memory) |
+
+Rules checked by `make lint` (ArchUnitNET and Roslyn): a module reaches another module only
+through its `Applications/Shared`; `Domains` depends only on itself and the shared kernel;
+use cases and ports ignore HTTP and storage; the presentation never reaches the storage;
+`Platform` and `Auth` reach no module; no mutable static state; every port is registered in
+`Program.cs`; the served routes and their access rules are those of the contract; no SQL text that is not a constant.
+
+## Adding a feature (a domain)
+
+1. Declare the routes, the schemas of the module and the rights in `openapi.yaml` (contract
+   first; `make contract` at the root validates it), then regenerate the client if there is
+   one (`make gen-client`). No reference to the `Note*` schemas nor to `NoteId`, which go
+   with `make remove-example`; `Cursor` and `Limit` stay while a route uses them.
+2. Copy the example module and its tests:
+   `cp -R src/Api/Modules/Notes src/Api/Modules/<Module>` and
+   `cp -R tests/Api.Tests/Modules/Notes tests/Api.Tests/Modules/<Module>`, then rename
+   namespaces, types and files (`Note` → `<Entity>`), keeping the layers.
+3. Write the migration `src/Api/Migrations/000N_<module>.sql` (embedded by itself; an
+   index for every filter or sort), then the parameterised queries of the store
+   (`Infrastructures/`, SQL constants and `CommandDefinition`).
+4. In `Applications/Presentation/<Module>Endpoints.cs`, give every route its rule:
+   `Access.ForRole("<role>")` or `Access.Public`, the one `openapi.yaml` declares (role of
+   its `security` requirement, or `security: []` for a public route; `make lint` compares,
+   and a route without a rule is refused at start-up), and its query parameters (like `limit` and `cursor` of the list; any other
+   parameter is refused). A need of another module goes through its `Applications/Shared`.
+5. Wire the module in `src/Api/Program.cs`, outside the `example:begin` / `example:end`
+   blocks (which `make remove-example` deletes): the store
+   (`services.AddScoped<I<Entity>Store, Postgres<Entity>Store>()`), the use cases
+   (`<Module>Endpoints.AddUseCases(services)`) and the routes (`<Module>Endpoints.Map(routes)`).
+6. Write the tests (use case: a nominal and an error case; route: status and body; store:
+   integration on PostgreSQL with `TestDatabase.CreateAsync()`), then `dotnet format` and
+   `make check`.
+
+## Variables
+
+Read once at start-up and validated (`Platform/Configuration/AppConfig.cs`); an invalid
+value stops the back with the list of every error.
+
+| Variable | Default | Role |
+|---|---|---|
+| `DATABASE_URL` | required | PostgreSQL (`postgres://…`); `pool_max_conns` in it sets the pool (10 by default) |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID` | required | identity provider: switching provider only takes these three values (tokens signed with ES256 or RS256; EdDSA is not supported by Microsoft.IdentityModel) |
+| `OIDC_JWKS_URL` | read from discovery | address of the public keys |
+| `PORT`, `LISTEN_HOST` | `8000`, `127.0.0.1` (`0.0.0.0` in the image) | where the API listens |
+| `PUBLIC_BASE_URL`, `WEB_APP_URL` | `http://localhost:8000`, `http://localhost:3000` | public address of the API (sign-in callback) and of the web front |
+| `CORS_ALLOWED_ORIGINS` | empty | allowed origins, comma separated, never `*` |
+| `METRICS_ENABLED`, `METRICS_ADDR` | `false`, `127.0.0.1:9090` | Prometheus metrics `/metrics` on a port other than `PORT` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `CLIENT_IP_HEADER` | empty | header of the trusted proxy that carries the client address (rate limiting) |
+| `SESSION_TTL`, `SESSION_IDLE_TTL` | `10h`, `30m` | longest web session; idle time after which it ends, and the longest age of the authentication asked of the provider at each sign-in (`max_age`) |
+| `SHUTDOWN_GRACE` | `8s` | graceful stop delay; beyond it, the requests still running are cancelled |
+| `OIDC_DISCOVERY_URL` | `OIDC_ISSUER/.well-known/openid-configuration` | discovery address when the back reaches the provider otherwise than the browser (set by the toolchain image) |
+| `DOTNET_IN_DOCKER` | empty | `1` forces the toolchain image even with the .NET SDK installed |
+
+## Deploying (pay-per-use hosting)
+
+The image fits a pay-per-use hosting that stops the instance when idle (Cloud Run,
+Fly.io, Scaleway Serverless Containers…): ready in less than three seconds, clean stop
+on `SIGTERM`, no state needed in memory (sessions and sign-ins in progress live in the
+database), no background task.
+
+```bash
+docker build -t <registry>/api:<version> apps/api
+docker run --rm -e DATABASE_URL=… <registry>/api:<version> migrate   # a separate step, before each version
+```
+
+1. Give the variables through the secret store of the hosting (never in the image).
+2. Run `migrate` as a deployment job, then the new version.
+3. Probes: liveness `GET /healthz`, readiness `GET /readyz` (PostgreSQL reachable).
+4. A read-only file system works; the user is unprivileged (uid 1654).
+5. Behind a load balancer, set `CLIENT_IP_HEADER` and `PUBLIC_BASE_URL` (HTTPS); rate
+   limiting is per instance.
+
+## Removing the example
+
+`make remove-example` (at the root or here) removes `src/Api/Modules/Notes`, its tests,
+its migration, its wiring in `Program.cs`, its routes in the contract and its proofs in
+`docs/security-baseline.md`. `make check` then runs the conformance suite in profile
+`core`. A database already migrated keeps its `notes` table: drop it with a new migration
+if needed.
+
+## Measured references
+
+Start until `/readyz`, median of nine starts: 0.31 s (arm64); image: 135.1 MB (arm64)
+and 127.6 MB (amd64); memory of the container at rest: 29.6 MB (arm64, not measured on
+amd64, where emulation would count the emulator); memory held by the garbage collector
+after 400 requests (`dotnet_gc_committed_bytes`, independent of the host): 5.4 MB (arm64
+and amd64).
+Values and method: `tests/Api.Tests/Application/testdata/perf-reference.json`. The ceilings (3 s, 150 MB) always apply; in CI (`CI=true`), `make build`
+fails beyond +20 % of the size and memory reference. A start time only compares on one
+machine: the CI publishes the back of the base version (`PERF_BASELINE_BIN`), and `make
+conformance` starts both in turn and fails beyond +20 %; the start reference of the file
+only holds on the workstation that measured it (`PERF_ENFORCE=1`). The same for the idle
+memory: the CI builds the image of the base version (`PERF_BASELINE_IMAGE`), and `make
+build` runs both in turn and fails beyond +20 %, on amd64 as on arm64.
+{% endif -%}

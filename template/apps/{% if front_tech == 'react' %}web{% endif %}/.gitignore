@@ -1,0 +1,10 @@
+# Dependencies, builds and reports (core/starter-react-web)
+node_modules/
+.next/
+out/
+out-check/
+coverage/
+e2e/report/
+*.tsbuildinfo
+# Written by `next dev`, `next build` and `next typegen`
+next-env.d.ts

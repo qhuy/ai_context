@@ -1,0 +1,327 @@
+name: starters-matrix
+
+# Matrice des codes de départ (core/starter-engine, cahier § 9 point 2) : chaque
+# paire back × front, chaque back seul et chaque front seul. Chaque entrée rend un
+# projet avec starter_code=true depuis la tête de branche, lance make check,
+# régénère le client puis relance make check (reproductibilité). Les lots 2 à 10
+# remplissent les socles ; core/starter-proof-and-docs ajoute la conformité et le
+# scénario de bout en bout. Passage hebdomadaire (§ 12 : un socle qui vieillit
+# déclenche une alerte). `dry_run` liste les entrées sans rendre de projet.
+# Verrou : tests/unit/test-starter-engine.sh exécute l'étape render-check de
+# chaque entrée, à vide puis pour de vrai, et compare la matrice aux choix de
+# back_tech et front_tech de copier.yml.
+
+on:
+  push:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-starter-engine.sh'
+      - 'tests/unit/test-starter-go-api.sh'
+      - 'tests/unit/test-starter-dotnet-api.sh'
+      - 'tests/unit/test-starter-python-api.sh'
+      - 'tests/unit/test-starter-expo-app.sh'
+      - 'tests/unit/test-starter-react-web.sh'
+      - '.github/workflows/starters-matrix.yml'
+  pull_request:
+    paths:
+      - 'copier.yml'
+      - 'template/**'
+      - 'tests/unit/test-starter-engine.sh'
+      - 'tests/unit/test-starter-go-api.sh'
+      - 'tests/unit/test-starter-dotnet-api.sh'
+      - 'tests/unit/test-starter-python-api.sh'
+      - 'tests/unit/test-starter-expo-app.sh'
+      - 'tests/unit/test-starter-react-web.sh'
+      - '.github/workflows/starters-matrix.yml'
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Lister les entrées sans rendre de projet
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  starter:
+    name: ${{ matrix.back_tech }} × ${{ matrix.front_tech }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { back_tech: dotnet, front_tech: react }
+          - { back_tech: dotnet, front_tech: expo }
+          - { back_tech: dotnet, front_tech: flutter }
+          - { back_tech: go, front_tech: react }
+          - { back_tech: go, front_tech: expo }
+          - { back_tech: go, front_tech: flutter }
+          - { back_tech: python, front_tech: react }
+          - { back_tech: python, front_tech: expo }
+          - { back_tech: python, front_tech: flutter }
+          - { back_tech: dotnet, front_tech: none }
+          - { back_tech: go, front_tech: none }
+          - { back_tech: python, front_tech: none }
+          - { back_tech: none, front_tech: react }
+          - { back_tech: none, front_tech: expo }
+          - { back_tech: none, front_tech: flutter }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier
+        if: ${{ !inputs.dry_run }}
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: rendre le projet et lancer make check
+        id: render-check
+        env:
+          BACK_TECH: ${{ matrix.back_tech }}
+          FRONT_TECH: ${{ matrix.front_tech }}
+          TEMPLATE_SRC: ${{ github.workspace }}
+          PROJECT_DIR: ${{ runner.temp }}/starter
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          echo "starter: back_tech=$BACK_TECH front_tech=$FRONT_TECH"
+          if [ "$DRY_RUN" = 1 ]; then
+            echo "dry-run: rendu et make check non lancés"
+            exit 0
+          fi
+          copier copy --defaults --trust --vcs-ref=HEAD \
+            --data project_name=starter-matrix --data scope_profile=fullstack \
+            --data back_tech="$BACK_TECH" --data front_tech="$FRONT_TECH" --data starter_code=true \
+            "$TEMPLATE_SRC" "$PROJECT_DIR"
+          make -C "$PROJECT_DIR" check
+          make -C "$PROJECT_DIR" gen-client
+          make -C "$PROJECT_DIR" check
+
+  # Plancher Copier : la génération unique repose sur des comportements de Copier
+  # prouvés sur 9.14.3 (exclusions Jinja, marqueur lu depuis le fichier de
+  # réponses, dossier dont le nom se rend vide). Ce job rejoue tout le test du lot,
+  # services Docker compris, sur _min_copier_version ; un échec impose de corriger
+  # ou de relever le minimum avec une note de migration.
+  copier-floor:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier (version minimale déclarée)
+        run: |
+          min="$(sed -n 's/^_min_copier_version: *"\{0,1\}\([0-9.]*\)"\{0,1\}.*/\1/p' copier.yml)"
+          [[ -n "$min" ]] || { echo "_min_copier_version introuvable dans copier.yml"; exit 1; }
+          python3 -m pip install --user "copier==$min"
+          copier --version
+
+      - name: code de départ sur la version minimale de Copier
+        env:
+          # Un prérequis absent (Docker compris) fait échouer le job au lieu de le sauter.
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-engine.sh
+
+  # Socle Go (core/starter-go-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check (avec et sans Go sur le poste), make dev
+  # avec une connexion Keycloak réelle, la suite contre le back de make dev,
+  # l'ajout d'un domaine selon le README, le retrait de l'exemple et les témoins.
+  go-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Le back Go de la version de base est construit ici, sur ce
+      # runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back Go dans la base : plafond seul.
+      - name: back Go de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'go' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/go.mod" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/$dir" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/api-base" ./cmd/api)
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back Go dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle Go, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-go-api.sh
+
+  # Socle .NET (core/starter-dotnet-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check (avec et sans SDK .NET sur le poste),
+  # make dev avec une connexion Keycloak réelle, la suite contre le back de
+  # make dev, l'ajout d'un module selon le README, le retrait de l'exemple et les
+  # témoins.
+  dotnet-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "template/apps/{% if back_tech == 'dotnet' %}api{% endif %}/global.json"
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Le back .NET de la version de base est publié ici, sur ce
+      # runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back .NET dans la base : plafond seul.
+      - name: back .NET de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'dotnet' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/global.json" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            (cd "$RUNNER_TEMP/base/$dir" && dotnet publish src/Api -c Release -o "$RUNNER_TEMP/api-base")
+            echo "PERF_BASELINE_BIN=$RUNNER_TEMP/api-base/Api" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back .NET dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle .NET, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-dotnet-api.sh
+
+  # Socle Python (core/starter-python-api) : le volet réel de son test, avec ses
+  # prérequis obligatoires (uv, Docker) : make check sur un rendu neuf, sans uv
+  # sur le poste, make dev contre Keycloak, migrations, témoins, ajout d'un
+  # domaine selon le README, retrait de l'exemple.
+  python-api:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.13.10
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      # PRF-1 (cahier § 6.5) : un temps de démarrage ne se compare que sur une
+      # même machine. Les sources Python de la version de base sont extraites ici,
+      # sur ce runner ; le make check du volet réel démarre les deux tour à tour et
+      # échoue au-delà de +20 %. Sans back Python dans la base : plafond seul.
+      - name: back Python de la version de base (comparaison du démarrage)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          dir="template/apps/{% if back_tech == 'python' %}api{% endif %}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$dir/uv.lock" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+            echo "PERF_BASELINE_DIR=$RUNNER_TEMP/base/$dir" >> "$GITHUB_ENV"
+          else
+            echo "Pas de back Python dans la version de base : démarrage comparé à son plafond seul."
+          fi
+
+      - name: socle Python, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-python-api.sh
+
+  # Socle Expo (core/starter-expo-app) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check d'une paire Go × Expo, témoins, make dev,
+  # scénarios web (Chromium) et natif contre le back Go et Keycloak, ajout d'une
+  # feature selon le README, retrait de l'exemple.
+  expo-app:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: install Chromium
+        run: npx --yes playwright@1.59.1 install --with-deps chromium
+
+      - name: socle Expo, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-expo-app.sh
+
+  # Socle React/Next (core/starter-react-web) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check d'une paire Go × React, témoins, make dev,
+  # scénario web (Chromium) contre le back Go et Keycloak, ajout d'une feature selon
+  # le README, retrait de l'exemple, front seul.
+  react-web:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: install Chromium
+        run: npx --yes playwright@1.59.1 install --with-deps chromium
+
+      - name: socle React/Next, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-react-web.sh
