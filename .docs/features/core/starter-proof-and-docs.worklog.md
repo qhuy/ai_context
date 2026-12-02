@@ -33,3 +33,5 @@
 ## 2026-12-02 16:59 — auto-progress
 - Bascule phase : spec → implement (édits réels détectés sur 3 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
+
+- 2026-12-02 — surface traversée : release v1.28.0 (CHANGELOG, MIGRATION, PROJECT_STATE). Le CHANGELOG décrit les socles livrés par les lots 03 à 09 et dit que le code de départ Flutter manque ; le lot 11 (DOC-5 et suivants) reste à faire, cette entrée ne le remplace pas.

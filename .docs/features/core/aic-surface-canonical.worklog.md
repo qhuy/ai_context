@@ -657,3 +657,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-27 — Manifeste de surface : docs/security-baseline.md (lot 05, core/starter-go-api)
 
 - `tests/unit/test-surface-manifest.sh` : `/docs/security-baseline.md` ajouté aux chemins `_skip_if_exists` du code de départ et une règle `_exclude` de plus (47), pour le référentiel de sécurité généré une fois (SEC-8). Bump MINOR (ajout compatible), justifié dans la fiche `core/starter-go-api`.
+
+- 2026-12-02 — surface traversée : release v1.28.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

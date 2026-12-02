@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v1.27.x → version suivante — presets techniques par scope
+## v1.27.x → v1.28.0 — presets techniques par scope
 
 Une seule action : **Copier 9.14.3 ou plus récent** (`_min_copier_version`). Copier 9.0.0 ne rend pas les règles
 conditionnelles `_exclude` dont dépend le gabarit ; une version trop ancienne s'arrête maintenant avec un message
