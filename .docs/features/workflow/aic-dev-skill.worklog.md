@@ -483,4 +483,4 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 
 - 2026-12-01 — surface traversée : release v1.27.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
-- 2026-12-02 — surface traversée : entrée « Changé » du CHANGELOG pour `workflow/knowledge-rule-copy-campaign` (valeurs-repères des copies d'une règle ; aucun changement de comportement de cette fiche).
+- 2026-12-02 — surface traversée : release v1.27.1 (CHANGELOG, PROJECT_STATE), entrée de `workflow/knowledge-rule-copy-campaign` sur les valeurs-repères des copies d'une règle ; aucun changement de comportement de cette fiche.

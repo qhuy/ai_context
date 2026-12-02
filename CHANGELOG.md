@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-### Changé
+## [1.27.1] — 2026-12-02
+
+> **PATCH.** Valeurs-repères des copies d'une règle métier : la valeur du code, écrite comme la référence la note.
+> **Action possible** : une campagne de reprise en cours redéclare ses `copy_values` telles que le code et la
+> référence les écrivent, au lieu de les retirer quand les copies varient.
 
 - **Valeurs-repères des copies d'une règle : la valeur du code, écrite comme la référence**
   (`workflow/knowledge-rule-copy-campaign`) : le guide `business-knowledge.md` ne demande plus de retirer une valeur
