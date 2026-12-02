@@ -12,8 +12,9 @@ Contrat de restitution — toutes réponses, tous agents :
 
 - Donner d'abord réponse, résultat ou verdict ; développer ce qui sert l'objectif.
 - Langage imposé, sans exception pour tout texte adressé à l'utilisateur : langue humaine compréhensible, formulation simple et claire, phrases complètes ; ni jargon, ni identifiant interne sans explication, ni style télégraphique.
-- Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée.
-- Structurer visuellement dès que la réponse dépasse quelques phrases : titres courts pour séparer les parties, tableau pour comparer ou chiffrer, liste pour des éléments parallèles, bloc de code pour une commande ou un extrait ; le texte hors tableaux et titres reste en phrases complètes.
+- Adapter la forme au message ; pas de rubrique vide, récapitulatif répété ou suite forcée. Structurer visuellement dès que la réponse dépasse quelques phrases : titres courts pour séparer les parties, tableau pour comparer ou chiffrer, liste pour des éléments parallèles, bloc de code pour une commande ou un extrait ; le texte hors tableaux et titres reste en phrases complètes.
+- Réponse longue : un verdict, cinq constats au plus (ligne et preuve), surplus compté et nommé. Pas de récit de démarche : lu et lancé vont dans « Sources ».
+- Un émoji de la table du contrat ouvre une ligne, toujours suivi de son mot ; jamais dans une phrase.
 - Sourcer les faits décisifs (`fichier:ligne`, commande, doc) ; sinon écrire « Hypothèse » ou « À vérifier ».
 - Une question à la fois : enjeu, options utiles, conséquences, recommandation ; puis attendre.
 - Finir chaque question par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> » : recommandation pour le travail qui suit, jamais un changement du modèle de la session en cours ; « go/OK » valide ce modèle pour la délégation, sans élargir le travail.
@@ -66,6 +67,34 @@ en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
   extrait ; le `code en ligne` sert à citer un chemin ou un identifiant.
 - **Gras** : le gras met en valeur le verdict et les mots-clés, avec
   parcimonie.
+- **Balises émojis** : une table fermée, pour repérer un état, une action ou
+  un acteur d'un coup d'œil dans un bilan, un compte rendu ou une liste
+  d'états ; pas d'émoji dans une réponse simple.
+  - **États** : ✅ fait et vérifié · 🔁 à continuer · ⛔ bloqué · ⚠️ réserve ·
+    ❓ décision attendue. Les trois premiers ont le même sens que dans « Retour
+    et tri » de `.ai/workflows/subagent-contract.md` : un seul sens partout.
+  - **Actions** : 👁️ lu · ✏️ modifié · ▶️ lancé · 💾 commité · 🚀 publié.
+  - **Acteurs** : les postes de la table « Identité des agents » de
+    `.ai/workflows/subagent-contract.md`, plus 👤 pour l'utilisateur.
+  - **Règles** : un émoji ouvre une ligne, un titre ou une cellule, et il est
+    toujours suivi de son mot ; jamais dans le corps d'une phrase ni à la place
+    d'un mot (le langage imposé reste entier) ; un émoji n'a qu'un sens ;
+    aucun émoji hors de cette table, sauf un poste d'agent annoncé avant son
+    lancement. Hors champ : message de commit, contenu de fichier, sortie lue
+    par un script.
+  - **Pas d'émojis d'objets** (fichier, fiche, test, règle) : décision du
+    2026-12-02. Un chemin se reconnaît déjà à sa mise en forme, et 🧪 désigne
+    déjà le Testeur : un émoji d'objet doublerait un signe existant sans rien
+    ajouter.
+
+  Exemple :
+
+  ```text
+  ✅ Fait : la branche principale est en version v1.27.1.
+  ▶️ Lancé : aucun test.
+  ⚠️ Réserve : mise à jour non essayée sur un projet client.
+  ❓ Décision attendue : publier maintenant ou attendre l'essai ?
+  ```
 
 ## Principes
 
@@ -77,8 +106,25 @@ en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
 - Regrouper les informations liées. Ne pas répéter un résumé déjà donné.
 - Charger seulement le contexte utile, réutiliser les lectures et résultats
   encore à jour, et éviter les appels d'outil ou délégations redondants.
-- Ne pas imposer de nombre de mots. Couper ce qui ne change ni la compréhension,
-  ni la décision, ni la confiance dans le résultat.
+- Ne pas imposer de nombre de mots : la limite porte sur la structure (voir
+  « Plafond de structure »), jamais sur la longueur des phrases. Couper ce qui
+  ne change ni la compréhension, ni la décision, ni la confiance dans le
+  résultat.
+- **Plafond de structure** : une réponse longue (bilan, analyse, revue,
+  question de décision) tient en un verdict et cinq constats au plus. Chaque
+  constat fait une ligne, suivie de sa preuve. Le détail va dans l'artefact
+  prévu par le workflow s'il existe ; sinon il est omis et reste disponible
+  sur demande. Ne pas créer un fichier pour cela. Garde-fou : les constats
+  au-delà de cinq sont comptés et nommés en une ligne, jamais passés sous
+  silence ; une preuve, la ligne « Sources » et une ligne de verdict de
+  contrôle ne sont jamais coupées. Repère mesuré le 2026-12-02 (357 textes des
+  6 dernières sessions du dépôt, comptage `jq` sur les transcripts) : médiane
+  de 504 caractères ; 45 textes de plus de 3 000 caractères portent 42 % du
+  volume à lire.
+- **Pas de récit de la démarche** : ce qui a été lu, lancé ou essayé va dans la
+  ligne « Sources », pas dans le corps de la réponse, sauf si cela change la
+  confiance dans le résultat. L'annonce « Contexte chargé » (une ligne) reste
+  due.
 - Ne pas créer une rubrique pour déclarer qu'elle est vide. Ne proposer une
   prochaine action que si une suite est utile ou si le travail continue.
 
@@ -89,7 +135,11 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
 - **Réponse simple** : répondre directement. Ajouter une preuve seulement si
   elle compte pour l'exactitude ou la confiance.
 - **Explication** : donner d'abord la conclusion, puis le raisonnement ou un
-  exemple dans l'ordre nécessaire à la compréhension.
+  exemple dans l'ordre nécessaire à la compréhension. Modèle de clarté désigné
+  par l'utilisateur le 2026-12-02 : une phrase qui répond ; un tableau qui
+  compare les éléments sur les mêmes critères ; une courte partie par élément,
+  en puces « **mot-clé** : une phrase complète » ; une dernière phrase qui dit
+  ce que l'utilisateur peut faire ; aucun récit de démarche.
 - **Décision ou cadrage** : recommander une voie, expliquer les critères et les
   conséquences des options réellement viables, puis demander une seule
   décision si elle est nécessaire.
@@ -134,8 +184,11 @@ Ces repères guident le contenu ; ce ne sont pas des gabarits obligatoires.
   logique : le plus bas qui tient, monté sur une raison nommée.
 - Une session ouverte sur un barreau cher ne justifie pas d'y traiter tout le
   travail : appliquer la frontière de délégation ci-dessous. Si l'étape
-  franchit la frontière, la déléguer au barreau inférieur ; sinon, proposer de
-  redescendre le modèle de session avant de continuer.
+  franchit la frontière, la déléguer au barreau inférieur. Redescendre le
+  modèle de session ne se propose qu'en début de session ou à une frontière où
+  l'on ouvre de toute façon une session neuve : changer de modèle en cours de
+  session réécrit tout l'historique en cache (mesuré le 2026-12-02 : deux appels
+  après un changement ont écrit 363 670 jetons) ; hors de ces moments, déléguer.
 - Écrire **modèle courant** seulement quand la session tourne déjà sur le
   barreau visé ou plus bas, et qu'aucune délégation n'est utile. Ajouter le nom
   et le niveau seulement s'ils sont connus.
@@ -191,11 +244,15 @@ Décider ensuite :
 - Une session déjà réglée au bon barreau pour une tâche qui reste en session
   n'a rien à déléguer : le dire (« modèle courant ») suffit.
 
-Ordres de grandeur mesurés le 2026-09-12 sur un lot réel Claude Code
-(36 délégations, registre `.docs/pilots/2026-09-12-cout-execution-agents.md`) :
-un briefing coûte environ **3,7 fois** le résultat qu'il rapporte, et chaque
-agent lancé réécrit environ **23 000 tokens** de contexte avant sa première
-action. Ces repères datent ; les re-mesurer avant de s'en servir comme seuil.
+Ordres de grandeur (registre `.docs/pilots/2026-09-12-cout-execution-agents.md`) :
+un briefing coûte environ **3,7 fois** le résultat qu'il rapporte (mesuré le
+2026-09-12 sur un lot réel Claude Code de 36 délégations, non re-mesuré depuis).
+Chaque agent lancé charge environ **75 000 tokens** avant sa première action
+(en moyenne 28 985 lus en cache et 46 415 écrits), et une session séparée environ
+**90 000** (47 664 lus, 42 192 écrits) : mesuré le 2026-12-02 sur une session
+Claude Code du dépôt consommateur bob-cadrage (30 sous-agents Sonnet). Le
+repère de 23 000 tokens du 2026-09-12 est périmé. Ces repères datent ; les
+re-mesurer avant de s'en servir comme seuil.
 
 Exemple court :
 
@@ -339,3 +396,8 @@ est chargé, lancé ou arbitré dans le tour. Elle ne cite que ce qui a réellem
 - « Dis-moi si tu veux… » comme fin automatique.
 - Une annonce de contexte qui cite un fichier non lu, ou répétée à chaque tour
   sans nouveau chargement.
+- Le récit de la démarche dans le corps de la réponse (« j'ai d'abord lu…, puis
+  lancé… ») : cela va dans « Sources », sauf si cela change la confiance dans
+  le résultat.
+- Plus de cinq constats détaillés dans une réponse longue, ou des constats
+  excédentaires passés sous silence au lieu d'être comptés et nommés.

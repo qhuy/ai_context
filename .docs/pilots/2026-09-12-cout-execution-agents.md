@@ -182,6 +182,37 @@ HANDOFF
 | C7 | `.ai/workflows/evidence-discipline.md` : § Réutilisation d'une preuve | workflow/evidence-discipline | review | `check-ai-references`, `check-dogfood-drift` |
 | C6 | `.ai/scripts/usage-report.sh`, `.ai/scripts/codex-usage.sh` + miroirs + routage `aic.sh` | product/agent-efficacy-benchmark, core/aic-surface-canonical | review | `check-shims`, `check-dogfood-drift`, `test-surface-manifest.sh` |
 
+### Mesure du 2026-12-02 (session Claude Code `038f7538` du dépôt consommateur bob-cadrage)
+
+Origine : script `bash .ai/scripts/usage-report.sh --lot <session.jsonl>` et comptage `jq` des transcripts des sous-agents ; 1 session principale Opus, 30 sous-agents Sonnet, 2 007 requêtes. Pondération : lecture en cache ×0,1, écriture en cache ×2, sortie ×5. Les chiffres ont été re-mesurés le 2026-12-02 à 16 h 01 (CET), sur le poste du mainteneur, à partir de transcripts qui restent hors dépôt (session `038f7538` de bob-cadrage ; session du coordinateur `fd919368`). Les valeurs valent à l'heure de la mesure : la session mesurée appartient à un autre dépôt et peut encore grandir. Les re-mesures ont donné exactement les valeurs du tableau.
+
+Commandes exactes (depuis la racine du dépôt ai_context ; le script est un utilitaire de session, non versionné) :
+
+```bash
+bash mesure-delegation.sh "$PWD" 038f7538.jsonl fd919368.jsonl
+# 1. compteurs par modèle et rôle, pondérés (lecture en cache x0,1 ; écriture x2 ; sortie x5)
+bash .ai/scripts/usage-report.sh --lot 038f7538.jsonl
+# 2. par sous-agent (jq sur <session>/subagents/*.jsonl) : requêtes uniques par requestId,
+#    contexte = cache_read_input_tokens + cache_creation_input_tokens ;
+#    premier appel, maximum, appel où 250 000 est franchi
+jq -r 'select(.type=="assistant" and .message.usage) | [.requestId, (.message.usage.cache_read_input_tokens//0), (.message.usage.cache_creation_input_tokens//0)] | @tsv'
+# 3. premier appel de la session du coordinateur (session séparée)
+jq -c 'select(.type=="assistant" and .message.usage) | {modele:.message.model, lus:.message.usage.cache_read_input_tokens, ecrits:.message.usage.cache_creation_input_tokens}' fd919368.jsonl | head -1
+```
+
+Résultats obtenus : 30 sous-agents Sonnet et 1 794 appels ; 2 007 requêtes réelles au total ; démarrage d'un sous-agent 28 985 lus + 46 415 écrits ; session séparée 47 664 lus + 42 192 écrits ; relecture 44,5 M sur 67,4 M pondérés (66 %) ; 14 agents sur 30 au-delà de 250 000, historique maximal 590 346 ; les cinq agents aux plus nombreux appels portent 52 % de la relecture ; seuil franchi entre le 25ᵉ et le 58ᵉ appel (médiane 38ᵉ) ; 363 670 jetons écrits sur les deux appels du changement de modèle. Aucun écart avec les valeurs du contrat, des fiches et du CHANGELOG.
+
+| Repère | Valeur |
+|---|---|
+| Démarrage d'un sous-agent (avant sa première action) | environ 75 000 jetons : 28 985 lus en cache et 46 415 écrits en moyenne |
+| Démarrage d'une session séparée | environ 90 000 jetons : 47 664 lus, 42 192 écrits |
+| Relecture de son propre historique, part du coût pondéré des agents | 66 % (44,5 M sur 67,4 M) |
+| Agents ayant dépassé 250 000 jetons d'historique | 14 sur 30, le plus long 590 346 ; les cinq plus longs portent 52 % de la relecture |
+| Franchissement du seuil, en nombre d'appels (14 agents, une seule session) | entre le 25ᵉ et le 58ᵉ appel, médiane au 38ᵉ : repère estimatif, pas un seuil |
+| Deux appels après un changement de modèle en cours de session | 363 670 jetons écrits |
+
+Conséquences : le repère « 23 000 tokens » du 2026-09-12 est périmé (remplacé dans `response-style.md`, à re-mesurer) ; le ratio « 3,7 fois » du briefing n'est pas re-mesuré ; plafond d'historique d'environ 250 000 jetons dans `subagent-contract.md` (Hypothèse : le seuil vient d'une seule session).
+
 ## Validation de clôture
 
 - Tous les items sont `done`, `dropped`, `handoff` ou explicitement reportés.

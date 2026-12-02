@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changé
+
+- **Réponses plus courtes et balisées, délégation plus sobre** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
+  une réponse longue tient en un verdict et cinq constats au plus, sans récit de la démarche ; une table fermée
+  d'émojis (états, actions, acteurs) ouvre les lignes d'un bilan, toujours suivie de son mot. Côté délégation, un
+  agent charge environ 75 000 jetons avant sa première action (repère de 23 000 périmé) ; au-delà d'environ 250 000
+  jetons d'historique, on ouvre une session ou un agent neufs ; le modèle se fixe au lancement et ne change pas en
+  cours de session ; un retour de lot recopie ses lignes de verdict. **Action possible** : `copier update` ; aucune
+  configuration à changer.
+
 ## [1.27.1] — 2026-12-02
 
 > **PATCH.** Valeurs-repères des copies d'une règle métier : la valeur du code, écrite comme la référence la note.

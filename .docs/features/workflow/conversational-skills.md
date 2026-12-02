@@ -222,6 +222,7 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-12-02 — surface traversée : `template/AGENTS.md.jinja` porte le condensé de restitution réécrit par `workflow/agent-behavior` ; aucun changement de comportement de cette fiche.
 - 2026-09-23 — `template/AGENTS.md.jinja` : la ligne de langage du condensé de restitution devient une règle sans exception pour tout texte adressé à l'utilisateur ; aucun changement des skills conversationnels. Fond porté par `workflow/agent-behavior`.
 - **2026-04-24** — 3 itérations de spec dans la même séance dog-fooding :
   - **v1** : wrapper additif `/aic` au-dessus des 6 skills (commit 18f4c91)
