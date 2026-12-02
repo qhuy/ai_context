@@ -489,3 +489,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `CHANGELOG.md`, `MIGRATION.md`, `docs/variables.md` : entrées et sections des presets techniques par scope. Aucune ligne relative à `aic-dev` modifiée. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+- 2026-12-02 — surface traversée : release v1.28.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.

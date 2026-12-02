@@ -2,10 +2,13 @@
 
 ## [Unreleased]
 
+## [1.28.0] — 2026-12-02
+
 > **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
 > presets (Go, Expo, Python, Flutter), un socle commun à tous les presets et un protocole d'authentification partagé.
-> `tech_profile` est déprécié et reste valide. Code de départ optionnel (`starter_code`, défaut `false`).
-> Copier 9.14.3 minimum ; ensuite `copier update` suffit.
+> `tech_profile` est déprécié et reste valide. Code de départ optionnel (`starter_code`, défaut `false`) : backs Go,
+> .NET et Python, fronts React et Expo ; le code de départ Flutter n'est pas encore livré.
+> Copier 9.14.3 minimum ; ensuite `copier update` suffit. Aucun code n'est imposé aux projets existants.
 
 ### Nouveau
 
@@ -20,7 +23,7 @@
 - **Preset Python** (`.ai/rules/tech-python.md`, `core/tech-python-preset`) : API typée en FastAPI et Pydantic v2,
   SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy --strict`, `uv`, frontières entre
   domaines verrouillées par `import-linter`, format d'erreur `application/problem+json`. Nouvelle valeur
-  `python` de `back_tech` ; règles seulement, le code de départ viendra d'un lot séparé.
+  `python` de `back_tech` ; le code de départ est livré par le socle Python (ci-dessous).
 - **Preset Flutter** (`.ai/rules/tech-flutter.md`, `core/tech-flutter-preset`) : application iOS et Android — organisation
   par feature, `go_router`, Riverpod comme seule gestion d'état, `flutter_appauth` et `flutter_secure_storage`,
   client Dart généré depuis OpenAPI, tests de widgets, `dart format` et `flutter analyze` bloquants, format
@@ -41,8 +44,23 @@
   par projet ; `make check` refuse un `.env` que git versionnerait. Le code est généré **une seule fois** :
   `copier update` ne le réécrit jamais, ne recrée pas un fichier supprimé et ne produit aucun `.rej`
   (marqueur `starter_code_generated` dans `.copier-answers.yml`). `quality.full_test_cmd` lance alors
-  la suite de `make check` (`make -f starter.mk check`). Les socles de chaque techno arrivent par lots ; d'ici là chaque application annonce
-  « no … step yet ». Matrice CI du gabarit `starters-matrix.yml` (paires, back seul, front seul).
+  la suite de `make check` (`make -f starter.mk check`). Seul Flutter n'a pas encore de socle : avec `front_tech=flutter`,
+  `apps/mobile` ne contient qu'un `Makefile` qui annonce « no … step yet ». Matrice CI du gabarit
+  `starters-matrix.yml` (paires, back seul, front seul).
+- **Contrat d'API commun et suite de conformité** (`core/starter-api-contract`) : `apps/api/openapi.yaml`
+  (OpenAPI 3.1) fixe le contrat que tout back respecte ; une suite de conformité teste le back par HTTP, sans
+  connaître sa techno, avec un émetteur de jetons de test et un fournisseur d'identité de développement. Le client
+  TypeScript des fronts est généré depuis ce seul fichier.
+- **Socles back Go, .NET et Python** (`core/starter-go-api`, `core/starter-dotnet-api`, `core/starter-python-api`) :
+  avec `starter_code=true`, `apps/api` reçoit une API qui valide des jetons OpenID Connect, gère les domaines
+  d'exemple `users` et `notes`, migre sa base PostgreSQL, se teste et se construit en une commande, et passe la
+  suite de conformité. Les briques techniques communes (configuration, base de données, erreurs, journalisation,
+  métriques, pagination, validation) sont
+  rangées une seule fois par techno et décrites dans un registre (`core/starter-go-platform`,
+  `core/starter-dotnet-platform`, `core/starter-python-platform`) pour que les agents les réutilisent.
+- **Socles front React/Next et Expo** (`core/starter-react-web`, `core/starter-expo-app`) : avec `starter_code=true`,
+  `apps/web` ou `apps/mobile` reçoit une application dont la connexion, la navigation, les écrans de notes, le thème,
+  la traduction et les tests fonctionnent déjà contre le back, par le client généré.
 
 ### Modifié
 
