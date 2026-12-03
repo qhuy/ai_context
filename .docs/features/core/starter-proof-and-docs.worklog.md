@@ -35,3 +35,5 @@
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
 
 - 2026-12-02 — surface traversée : release v1.28.0 (CHANGELOG, MIGRATION, PROJECT_STATE). Le CHANGELOG décrit les socles livrés par les lots 03 à 09 et dit que le code de départ Flutter manque ; le lot 11 (DOC-5 et suivants) reste à faire, cette entrée ne le remplace pas.
+
+- 2026-12-03 — surface traversée : CHANGELOG, entrée « Processus en cours visibles, relais plus propres » (PR #67, fusionnée après l'étiquette v1.28.0) déplacée de la section 1.28.0 vers « Unreleased » ; aucun changement de comportement de cette fiche.
