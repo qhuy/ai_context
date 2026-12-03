@@ -1,0 +1,3 @@
+# Settings of `flutter test` (core/starter-flutter-app): a test that hangs
+# fails instead of blocking make check.
+timeout: 2m

@@ -1,0 +1,267 @@
+{
+  "@@locale": "en",
+  "commonAppTitle": "Notes",
+  "@commonAppTitle": {
+    "description": "Name of the app"
+  },
+  "commonLoading": "Loading…",
+  "@commonLoading": {
+    "description": "Announced while content loads"
+  },
+  "commonRetry": "Try again",
+  "@commonRetry": {
+    "description": "Button that repeats a failed action"
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Button that closes a dialog without acting"
+  },
+  "commonSupportReference": "Support reference: {reference}",
+  "@commonSupportReference": {
+    "description": "Request identifier given by the server, for support",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "commonErrorNetwork": "The server cannot be reached. Check your connection and try again.",
+  "@commonErrorNetwork": {
+    "description": "No answer from the server"
+  },
+  "commonErrorSessionExpired": "Your session has ended. Please sign in again.",
+  "@commonErrorSessionExpired": {
+    "description": "401 after the renewal failed"
+  },
+  "commonErrorForbidden": "Access denied.",
+  "@commonErrorForbidden": {
+    "description": "403 from the server"
+  },
+  "commonErrorNotFound": "This item no longer exists.",
+  "@commonErrorNotFound": {
+    "description": "404 from the server"
+  },
+  "commonErrorRateLimited": "Too many requests. Wait a moment, then try again.",
+  "@commonErrorRateLimited": {
+    "description": "429 from the server"
+  },
+  "commonErrorUnavailable": "The service is unavailable for now. Try again later.",
+  "@commonErrorUnavailable": {
+    "description": "503 from the server"
+  },
+  "commonErrorInvalid": "Some fields are invalid.",
+  "@commonErrorInvalid": {
+    "description": "Validation refused by the server"
+  },
+  "commonErrorTooLarge": "The content is too large.",
+  "@commonErrorTooLarge": {
+    "description": "413 from the server"
+  },
+  "commonErrorGeneric": "Something went wrong. Try again.",
+  "@commonErrorGeneric": {
+    "description": "Any other error"
+  },
+  "commonNavNotes": "Notes",
+  "@commonNavNotes": {
+    "description": "Navigation entry of the notes"
+  },
+  "commonNavProfile": "Profile",
+  "@commonNavProfile": {
+    "description": "Navigation entry of the profile"
+  },
+  "accountSignInTitle": "Welcome",
+  "@accountSignInTitle": {
+    "description": "Title of the sign-in screen"
+  },
+  "accountSignInDescription": "Sign in with your account to see your notes.",
+  "@accountSignInDescription": {
+    "description": "Explanation of the sign-in screen"
+  },
+  "accountSignInButton": "Sign in",
+  "@accountSignInButton": {
+    "description": "Button that opens the sign-in page of the identity provider"
+  },
+  "accountSignInProgress": "Signing in…",
+  "@accountSignInProgress": {
+    "description": "Announced while the sign-in runs"
+  },
+  "accountSignInFailed": "The sign-in failed. Try again.",
+  "@accountSignInFailed": {
+    "description": "The sign-in failed"
+  },
+  "accountSignInUnavailable": "The sign-in service cannot be reached. Try again later.",
+  "@accountSignInUnavailable": {
+    "description": "The identity provider did not answer"
+  },
+  "accountSignInStorage": "This device refused to keep your session. Try again.",
+  "@accountSignInStorage": {
+    "description": "The secure storage refused to store the session"
+  },
+  "accountRestoring": "Opening your session…",
+  "@accountRestoring": {
+    "description": "Announced while the stored session is read"
+  },
+  "accountProfileTitle": "Profile",
+  "@accountProfileTitle": {
+    "description": "Title of the profile screen"
+  },
+  "accountMemberSince": "Member since {date}",
+  "@accountMemberSince": {
+    "description": "Date the account was created",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMMd"
+      }
+    }
+  },
+  "accountRoles": "Roles: {roles}",
+  "@accountRoles": {
+    "description": "Roles of the account, comma separated",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNoRole": "No role",
+  "@accountNoRole": {
+    "description": "The account has no role"
+  },
+  "accountSignOutButton": "Sign out",
+  "@accountSignOutButton": {
+    "description": "Button that ends the session"
+  },
+  "accountDeleteButton": "Delete my account",
+  "@accountDeleteButton": {
+    "description": "Button that deletes the account"
+  },
+  "accountDeleteConfirmTitle": "Delete your account?",
+  "@accountDeleteConfirmTitle": {
+    "description": "Title of the confirmation of the account deletion"
+  },
+  "accountDeleteConfirmDescription": "Your account and all your notes will be deleted for good. This cannot be undone.",
+  "@accountDeleteConfirmDescription": {
+    "description": "Consequence of the account deletion"
+  },
+  "accountDeleteConfirmButton": "Delete for good",
+  "@accountDeleteConfirmButton": {
+    "description": "Button that confirms the account deletion"
+  },
+  "accountDeleteProgress": "Deleting your account…",
+  "@accountDeleteProgress": {
+    "description": "Announced while the account is deleted"
+  },
+  "accountDeleteUnknown": "We could not confirm the deletion of your account. You have been signed out; sign in again to check.",
+  "@accountDeleteUnknown": {
+    "description": "The result of the deletion is unknown"
+  },
+  "accountPurgePendingTitle": "Your session is still on this device",
+  "@accountPurgePendingTitle": {
+    "description": "The device refused to erase the session"
+  },
+  "accountPurgePendingDescription": "You are signed out, but this device has not erased your session yet.",
+  "@accountPurgePendingDescription": {
+    "description": "Explanation of the pending erasure"
+  },
+  "accountPurgeRetry": "Erase it now",
+  "@accountPurgeRetry": {
+    "description": "Button that asks the device again to erase the session"
+  },
+  "notesListTitle": "My notes",
+  "@notesListTitle": {
+    "description": "Title of the list of notes"
+  },
+  "notesEmpty": "You have no note yet.",
+  "@notesEmpty": {
+    "description": "The list of notes is empty"
+  },
+  "notesNewButton": "New note",
+  "@notesNewButton": {
+    "description": "Button that opens an empty note"
+  },
+  "notesLoadMore": "Load more",
+  "@notesLoadMore": {
+    "description": "Button that loads the next page of notes"
+  },
+  "notesUpdatedAt": "Updated {date}",
+  "@notesUpdatedAt": {
+    "description": "Last modification date of a note",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      }
+    }
+  },
+  "notesUntitled": "Note",
+  "@notesUntitled": {
+    "description": "Accessible name of a note row, before its title"
+  },
+  "notesNewTitle": "New note",
+  "@notesNewTitle": {
+    "description": "Title of the screen that creates a note"
+  },
+  "notesEditTitle": "Edit note",
+  "@notesEditTitle": {
+    "description": "Title of the screen that edits a note"
+  },
+  "notesTitleLabel": "Title",
+  "@notesTitleLabel": {
+    "description": "Label of the title field"
+  },
+  "notesBodyLabel": "Text",
+  "@notesBodyLabel": {
+    "description": "Label of the text field"
+  },
+  "notesSaveButton": "Save",
+  "@notesSaveButton": {
+    "description": "Button that saves the note"
+  },
+  "notesSaving": "Saving…",
+  "@notesSaving": {
+    "description": "Announced while the note is saved"
+  },
+  "notesSaved": "Note saved.",
+  "@notesSaved": {
+    "description": "The note was saved"
+  },
+  "notesDeleteButton": "Delete",
+  "@notesDeleteButton": {
+    "description": "Button that deletes the note"
+  },
+  "notesDeleteConfirmTitle": "Delete this note?",
+  "@notesDeleteConfirmTitle": {
+    "description": "Title of the confirmation of a note deletion"
+  },
+  "notesDeleteConfirmButton": "Delete",
+  "@notesDeleteConfirmButton": {
+    "description": "Button that confirms the note deletion"
+  },
+  "notesTitleRequired": "Enter a title.",
+  "@notesTitleRequired": {
+    "description": "The title is empty"
+  },
+  "notesTitleTooLong": "The title is limited to {max} characters.",
+  "@notesTitleTooLong": {
+    "description": "The title is too long",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "notesBodyTooLong": "The text is limited to {max} characters.",
+  "@notesBodyTooLong": {
+    "description": "The text is too long",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "notesInvalidLink": "This link does not lead to a note.",
+  "@notesInvalidLink": {
+    "description": "The address of the note is not valid"
+  }
+}

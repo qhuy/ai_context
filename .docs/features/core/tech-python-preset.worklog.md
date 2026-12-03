@@ -48,3 +48,7 @@
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `copier.yml` : valeur `python` de `back_tech` inchangée ; elle reçoit son dossier provisoire `apps/api` dans le code de départ. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
+
+- `tests/unit/test-tech-stack-presets.sh` : seule la partie Flutter change (commandes bloquantes de `tech-flutter.md` alignées sur le socle Flutter, voir `core/tech-flutter-preset`) ; les contrôles des autres presets sont inchangés.

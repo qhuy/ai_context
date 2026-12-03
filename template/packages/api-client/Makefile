@@ -9,6 +9,15 @@
 #
 # The TypeScript generator runs with a local Node supported by the front (22.13+,
 # 24.3+ or 26+), otherwise, or with NODE_IN_DOCKER=1, in the pinned Node image.
+#
+# With the Flutter front (pubspec.yaml present: core/starter-flutter-app),
+# `generate` writes the Dart client of the contract with openapi-generator
+# (generator dart-dio, pinned image), then its serializers with build_runner
+# (versions of pubspec.lock); pubspec.yaml stays out of the generation
+# (.openapi-generator-ignore). `check` generates the client again aside, in
+# build/check, and fails on any difference. build_runner runs with a local
+# Dart of the version of the front, otherwise, or with DART_IN_DOCKER=1, in the
+# pinned Dart image.
 
 CONTRACT   := ../../apps/api/openapi.yaml
 NODE_IMAGE := node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
@@ -16,6 +25,11 @@ NODE_IMAGE := node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fc
 # so two copies with the same name never share their dependencies.
 PROJECT    := $(shell basename "$(abspath ../..)" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_.\n-' '-')-$(shell printf '%s' "$(abspath ../..)" | cksum | cut -d' ' -f1)
 TS_CLIENT  := $(wildcard package.json)
+DART_CLIENT := $(wildcard pubspec.yaml)
+GENERATOR_IMAGE := openapitools/openapi-generator-cli:v7.28.0@sha256:249e571fca62e542534772bbc20a9f9f76bccedd3632c865a9c12a0450cbfb30
+DART_IMAGE := dart:3.14.0@sha256:c78970229c8944bd6076caf4e5977ef569ba66750d301a2149f63b41a6725cec
+DART_VERSION := 3.14.0
+LOCAL_DART := $(shell dart --version 2>&1 | sed -n 's/.*Dart SDK version: \([0-9.]*\).*/\1/p')
 
 NODE_SUPPORTED := $(shell node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a===22&&b>=13)||(a===24&&b>=3)||a>=26?0:1)' 2>/dev/null && echo yes)
 ifeq ($(NODE_IN_DOCKER),1)
@@ -38,7 +52,39 @@ endif
 
 .PHONY: generate check
 
-ifneq ($(TS_CLIENT),)
+# Dart client: openapi-generator writes lib/ and .openapi-generator/ into the
+# folder given ($(1), relative to this one), then build_runner its serializers.
+DART_LOCAL := $(if $(filter 1,$(DART_IN_DOCKER)),,$(filter $(DART_VERSION),$(LOCAL_DART)))
+ifneq ($(DART_LOCAL),)
+  DART_RUN = sh -c
+else
+  DART_RUN = docker run --rm -v "$(abspath ../..)":/project -w /project/packages/api-client \
+    -v $(PROJECT)-dart-pub-cache:/root/.pub-cache -v $(PROJECT)-client-dart-tool-dart:/project/packages/api-client/.dart_tool \
+    -e HOST_IDS=$$(id -u):$$(id -g) $(DART_IMAGE) sh -c
+endif
+define DART_GENERATE
+	docker run --rm -u $$(id -u):$$(id -g) -v "$(abspath ../..)":/project $(GENERATOR_IMAGE) generate \
+	  -i /project/apps/api/openapi.yaml -g dart-dio -o /project/packages/api-client/$(1) \
+	  --additional-properties=pubName=api_client,pubLibrary=api_client >/dev/null
+	@$(DART_RUN) 'cd $(1) && dart pub get --enforce-lockfile >/dev/null && dart run build_runner build --delete-conflicting-outputs >/dev/null; rc=$$?; \
+	  [ -z "$$HOST_IDS" ] || chown -R "$$HOST_IDS" /project/packages/api-client 2>/dev/null; exit $$rc'
+endef
+
+ifneq ($(DART_CLIENT),)
+generate:
+	rm -rf lib .openapi-generator
+	$(call DART_GENERATE,.)
+	cp $(CONTRACT) openapi.yaml
+	@echo "packages/api-client: Dart client generated from apps/api/openapi.yaml"
+
+check:
+	@cmp -s $(CONTRACT) openapi.yaml || { echo "packages/api-client: out of date with apps/api/openapi.yaml, run 'make gen-client'"; exit 1; }
+	@rm -rf build/check && mkdir -p build/check && cp pubspec.yaml pubspec.lock .openapi-generator-ignore build/check/
+	$(call DART_GENERATE,build/check)
+	@diff -r lib build/check/lib >/dev/null && diff -r .openapi-generator build/check/.openapi-generator >/dev/null \
+	  || { echo "packages/api-client: lib/ differs from a fresh generation, run 'make gen-client' (never edit it by hand)"; exit 1; }
+	@echo "packages/api-client: matches apps/api/openapi.yaml (snapshot and regenerated Dart client)"
+else ifneq ($(TS_CLIENT),)
 generate:
 	@$(RUN) '$(DEPS) && $(GENERATE) src/schema.ts >/dev/null'
 	cp $(CONTRACT) openapi.yaml

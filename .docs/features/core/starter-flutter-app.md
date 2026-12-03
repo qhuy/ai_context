@@ -9,7 +9,7 @@ keywords:
   - écrans connexion profil liste et formulaire de notes
   - make check sur un rendu neuf pour le front Flutter
   - front branché sur le back Go
-status: draft
+status: active
 type: feature
 description: "Socle front Flutter livré dans apps/mobile : navigation, module de session, client généré, écrans de base, traduction et tests, branché sur le back Go."
 depends_on:
@@ -17,8 +17,20 @@ depends_on:
   - core/tech-flutter-preset
 touches:
   - template/docs/design-system-registry.md.jinja
+  - template/.ai/rules/tech-flutter.md.jinja
+  - "template/apps/{%*front_tech*==*?flutter?*%}mobile{%*endif*%}/**"
+  - tests/unit/test-starter-flutter-app.sh
 touches_shared:
   - tests/smoke-test.sh
+  - template/packages/api-client/**
+  - template/docs/security-baseline.md.jinja
+  - template/docs/starter.md.jinja
+  - template/infra/idp/realm-app.json.jinja
+  - template/.github/dependabot.yml
+  - .github/workflows/starters-matrix.yml
+  - tests/unit/test-starter-engine.sh
+  - tests/unit/test-tech-stack-presets.sh
+  - .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
 external_refs:
   frame: .docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md
 doc:
@@ -31,11 +43,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: implement
-  step: "fiche créée depuis le cahier des charges ; rien d'implémenté"
+  phase: review
+  step: "socle Flutter dans template/apps/{% if front_tech == 'flutter' %}mobile{% endif %} et client Dart dans template/packages/api-client, shadcn_ui imposé (révision de l'opérateur) ; preuves dans tests/unit/test-starter-flutter-app.sh ; revue Codex en cours"
   blockers: []
-  resume_hint: "Lot 10 du cahier (§ 6, § 7, § 8). Lire le preset tech-flutter.md et stack-auth.md, générer le client depuis l'OpenAPI du lot 2, écrire chaque exigence test d'abord, puis jouer le scénario de bout en bout contre le back Go du lot 3. Dépend de : core/starter-go-api (lot 3), core/tech-flutter-preset (lot 9)."
-  updated: 2026-11-29
+  resume_hint: "Lot 10 du chantier socles-techniques : rondes Codex consignées au worklog ; PR vers main (lots 01 à 09 fusionnés, PR #66), jamais fusionnée par l'agent."
+  updated: 2026-12-01
 ---
 
 # Socle Flutter branché sur le back
@@ -57,7 +69,8 @@ Rendre le preset de règles tech-flutter.md exécutable (règle = spécification
 - Exigences transverses applicables au front (§ 6) : ARC, AUT-5, AUT-8, SEC-5, SEC-6, SEC-8, MOD-1, REU-1, REU-2, MNT, PRF-4, EXP-2, UX, PRV-1, QLT.
 - `README.md` du socle (MNT-3) et lignes du front dans `docs/security-baseline.md` (SEC-8).
 - Paire avec le back Go (CTR-5).
-- Chemins prévus, à inscrire dans `touches` à leur création (le contrôle des fiches refuse un chemin qui n'existe pas encore) : `template/apps/mobile/**`, `template/packages/api-client/**`, `template/docs/security-baseline.md.jinja`, `template/.ai/rules/tech-flutter.md.jinja`, `tests/unit/test-starter-flutter-app.sh`, `template/Makefile`, `template/apps/api/openapi.yaml`, `template/infra/compose.yaml`, `tests/conformance/**`.
+- Interface `shadcn_ui` (portage communautaire de shadcn/ui pour Flutter) à la place de Material, version stable figée (révision de l'opérateur, demande du mainteneur du 26/11/2026).
+- Chemins : voir `touches` et `touches_shared` ; l'OpenAPI, la suite de conformité, `compose.yaml` et le `Makefile` racine ne sont pas modifiés.
 
 ### Hors périmètre
 
@@ -92,6 +105,55 @@ L'id nomme le livrable : le socle front de la techno, comme ses pendants pour le
 - 2026-11-25 — Décision du cahier (D13) : versions des dépendances figées, fichiers de verrouillage versionnés, configuration de mise à jour automatique des dépendances générée. Écarté : versions flottantes.
 - 2026-11-25 — Décision du cahier (D14) : revue de ce lot par Codex, sans plafond de rondes (§ 11). Écarté : relecture par l'auteur.
 - 2026-11-26 — Décision de rédaction : la paire prouvée dans ce lot est la paire avec le back Go (dépendance du lot) ; les paires avec .NET et Python sont prouvées au lot 11 (CTR-5, § 9).
+
+- 2026-11-26 — **Interface `shadcn_ui` (révision de l'opérateur, demande du mainteneur)** : écrans et composants construits avec le paquet `shadcn_ui` 0.61.2 (portage communautaire de shadcn/ui pour Flutter, version stable courante à la date du lot), figé dans `pubspec.yaml` ; `ShadApp.router` à la place de `MaterialApp.router`, aucun import ni widget Material (contrôle `tool/architecture.dart`). La règle `tech-flutter.md` l'impose, le cahier § 7 et cette fiche le citent. Écarté : Material, que la règle désignait.
+- 2026-12-01 — **Image d'outillage du socle** (principe 5) : aucune image publique ne fournit Flutter 3.50 avec le SDK Android (cirruslabs s'arrête à 3.44.0, instrumentisto à 3.41.6). `apps/mobile/Dockerfile.toolchain` construit, sur `debian:trixie` figée par empreinte, Flutter 3.50.1 (archive officielle vérifiée par SHA-256), les outils Android 23.0 (SHA-256), la plateforme 36, les build-tools 36.0.0, le NDK 28.2.13676358, OpenJDK 21 et `osv-scanner` 2.7.1 ; linux/amd64 seulement, les outils Android n'existant pas pour Linux arm64 (émulé sur un Mac arm64 : environ 4 minutes par construction). Le `Makefile` relance une cible dans l'image sans Flutter de la version de `.fvmrc`, et `make build` sans SDK Android. `make dev` et `make e2e` exigent le Flutter du poste (appareils, réseau du poste). Écarté : exiger Flutter et le SDK Android sur le poste.
+- 2026-12-01 — **Client Dart par `openapi-generator` 7.28.0 (`dart-dio`) et `build_runner`**, image figée par empreinte ; `pubspec.yaml` du client hors génération (`.openapi-generator-ignore`) pour des versions exactes ; `build_runner` 2.16.2, seule version compatible avec `built_value_generator` 8.13.0. `check` régénère à l'écart (`build/check`) et compare ; `build_runner` tourne avec le Dart du poste s'il est de la version du front, sinon dans l'image `dart:3.14.0` figée (sortie identique vérifiée). Fichiers sous noms conditionnels `front_tech == 'flutter'`. Écarté : client écrit à la main, version flottante du générateur.
+- 2026-12-01 — **Contrôles du socle en Dart sous `tool/`** (frontières, état global, point d'entrée, listes, images, textes, couleurs, Material, `print`, TLS : `architecture.dart` ; couverture par périmètre : `coverage.dart` ; taille et empreinte du paquet : `bundle_size.dart` ; configuration : `check_config.dart` ; paquets abandonnés : `discontinued.dart` ; retrait de l'exemple : `remove_example.dart`). `architecture.dart` résout chaque fichier par l'analyseur Dart (`analyzer` 14.7.0, déjà requis par l'écosystème) : un import est jugé par le fichier atteint, une construction par la classe construite (alias, préfixe ou `typedef` ne la cachent pas). La règle citait `lcov` 2.0 (outil système) et `openapitools.json` (enveloppe npm) : remplacés dans la règle (principe 1). Écarté : `lcov` et `dart_code_metrics`, outils de plus.
+- 2026-12-01 — **Caches de données par session** (défaut trouvé, test rouge d'abord) : un fournisseur Riverpod qui se reconstruit garde sa valeur précédente pendant le chargement ; les notes de la session terminée restaient donc en mémoire. Les fournisseurs de données sont indexés par l'époque de session (`sessionEpochProvider`) : une nouvelle session ne voit jamais les données d'une autre, et le cache de l'ancienne disparaît quand plus rien ne l'écoute. Écarté : `ref.invalidate` à la déconnexion (même rétention de la valeur précédente).
+- 2026-12-01 — **Session reprise des règles du socle Expo** (recherche de réutilisation : session native, client, rondes Codex du lot 06) : fin de session locale et immédiate puis révocation, résultat tardif révoqué, génération de session, rafraîchissement unique partagé, rotation exigée, refus du fournisseur ⇒ purge, fournisseur injoignable ⇒ session gardée, requêtes retenues pendant la suppression du compte, attentes bornées (trousseau 5 s, révocation 5 s, fournisseur 15 s, requête 30 s), fournisseur sans révocation ou aux adresses non https refusé. Réécrite en Dart : `flutter_appauth` n'ouvre que la page d'autorisation (PKCE et `state` par AppAuth), l'échange, le rafraîchissement et la révocation passent par le client HTTP du socle, éprouvés sans appareil. Écarté : `authorizeAndExchangeCode`, qui cacherait l'échange dans le greffon natif.
+- 2026-12-01 — **Scénario de la paire dans `e2e/`, lancé par `flutter test`** (CTR-5) : `integration_test/` exige un appareil ; le scénario joue l'application réelle (écrans, session, client généré, HTTP) contre le back Go et Keycloak, le navigateur système remplacé par des requêtes qui remplissent le formulaire du fournisseur (PKCE S256), le trousseau par la mémoire. Un parcours sur appareil reste à la charge du projet. `crypto` 3.0.8, déjà dans le verrou, déclaré en dépendance de développement pour le PKCE du scénario.
+- 2026-12-01 — **Paquet abandonné inévitable** : `js` 0.7.2, tiré par `shadcn_ui` (imposé) → `universal_image` → `extended_image` → `extended_image_library` 5.0.1, sa dernière version ; il ne sert qu'au web, cible non construite. Le contrôle refuse tout paquet abandonné hors exception nommée et justifiée dans `tool/discontinued-allowed.json`, et échoue aussi quand l'exception devient inutile. La règle est précisée (principe 1). Écarté : renoncer à `shadcn_ui`.
+- 2026-12-01 — **Profils de construction** (EXP-2) : `config/<profil>.json` (`--dart-define-from-file`) partout et saveurs Android `development`, `preview`, `production` ; `make build` construit `production` (paquet arm64 obscurci, symboles dans `build/symbols`). iOS sans schéma par profil (à ajouter par le projet avec Xcode). Le trafic en clair n'est permis qu'au profil `development` (configuration réseau Android de la saveur, `NSAllowsLocalNetworking` sur iOS), et la configuration refuse le http hors développement au démarrage et avant la construction.
+- 2026-12-01 — **Taille du paquet** (PRF-4) : référence mesurée 19 650 941 octets (APK de publication arm64, profil `production`), `tool/bundle-reference.json` ; `make build` échoue au-delà de +20 %. Deux constructions successives depuis zéro donnent la même empreinte (307 entrées, nom, CRC-32 et taille, hors signature). Chargement différé : un écran n'est construit qu'à l'ouverture de sa route (`go_router`) et ne lit ses données qu'alors ; le code Dart compilé d'avance (AOT) forme une seule unité sur iOS et Android, le découpage en modules (« deferred components ») demandant Google Play.
+- 2026-12-01 — **Thème** : palette `slate` de shadcn_ui, rouge destructif assombri (clair `#B91C1C`, sombre `#F87171` sur texte `#450A0A`) pour atteindre le contraste WCAG AA vérifié par `textContrastGuideline` (le rouge d'origine donnait 3,76:1).
+- 2026-12-01 — **Retour de l'éditeur** (défaut trouvé, test rouge d'abord) : ouvert directement (lien), le formulaire n'avait rien vers quoi revenir et levait une erreur ; il revient à la liste.
+
+- 2026-12-01 — **Session terminée sur un refus après renouvellement** (Codex ronde 1, A1) : un 401 sur la requête rejouée avec des jetons tout juste renouvelés termine la session (révocation, purge, retour à la connexion) ; avant, l'utilisateur restait dans la zone connectée. Un code d'autorisation refusé (`invalid_grant`) devient une erreur de connexion, et toute autre panne termine la tentative (A3).
+- 2026-12-01 — **`make dev` choisit l'appareil** (Codex ronde 1, A2) : `tool/dev_device.dart` lit `flutter devices --machine` (`DEVICE=<id>` ou le premier appareil Android ou iOS) ; `--flavor development` n'est passé qu'à Android, iOS n'ayant qu'un schéma. Écarté : livrer des schémas Xcode par profil, invérifiables sans Xcode sur le poste (Suites possibles).
+- 2026-12-01 — **Retrait de l'exemple vérifié avant toute modification** (Codex ronde 1, A4) : `make remove-example` enchaîne `remove_example.dart --check`, le retrait des notes du contrat (front seul), puis le retrait dans l'application.
+- 2026-12-01 — **Réseau confiné à `lib/core`** (Codex ronde 1, C3) : `dart:io`, `dart:html`, `dart:ffi`, `package:http` et autres clients réseau refusés hors de `lib/core` par le contrôle d'architecture.
+- 2026-12-01 — **Preuves partielles du référentiel** (Codex ronde 1, C5) : MASVS-STORAGE-1, AUTH-1, NETWORK-1 et PLATFORM-2 gardent leurs tests et portent en plus, en clair, leur part « à la charge du projet » (comportement sur appareil, TLS des serveurs) ; le test du lot contrôle les preuves de toutes les lignes, mention ou non.
+- 2026-12-01 — **AUT-8 prouvé à l'exécution** (Codex ronde 1, C4) : test de session contre deux faux fournisseurs d'émetteurs différents, et, dans le volet réel, connexion, rotation et révocation contre un second royaume (`app2`, client `mobile2`) créé sur le fournisseur de développement par son API d'administration ; le code de l'application ne change pas.
+- 2026-12-01 — **MOD-1 jusqu'au back** (Codex ronde 1, C1) : le volet réel ajoute `tasks` au back Go selon son README (mêmes étapes que le test du lot 3), puis au front selon le README Flutter, passe `make check` à la racine et crée, liste, modifie et supprime des tâches contre le back.
+
+- 2026-12-02 — **Déconnexion toujours accessible** (Codex ronde 2, B1) : la déconnexion ne dépend plus du chargement du profil ; elle reste en bas de l'écran pendant le chargement et après une erreur.
+- 2026-12-02 — **Pagination sans retour en arrière** (Codex ronde 2, B2) : une page demandée avant un rechargement (après un enregistrement ou une suppression) est ignorée à son arrivée.
+- 2026-12-02 — **Retrait de l'exemple arrêté sur un échec du contrat** (Codex ronde 2, B3) : un échec de `yq` ou du remplacement de `openapi.yaml` arrête `make remove-example` avant toute suppression dans l'application.
+- 2026-12-02 — **Manifeste Android fusionné contrôlé** (Codex ronde 2, C3 à C5) : `make build` passe `tool/check_manifest.dart` sur le manifeste de l'application construite, greffons compris (entrées ouvertes aux autres applications, permissions, sauvegarde) ; les règles d'extraction excluent aussi les domaines protégés par l'appareil (`device_*`).
+- 2026-12-02 — **Référence de requête validée** (Codex ronde 2, C6) : un `X-Request-Id` reçu n'est gardé, affiché et journalisé que s'il en a la forme.
+- 2026-12-02 — **Preuves MASVS délimitées** (Codex ronde 2, C2 à C8) : STORAGE-2, PLATFORM-1, CODE-3, CODE-4, PRIVACY-1 et PRIVACY-4 gardent leurs preuves et portent leur part « à la charge du projet » (bibliothèques natives et moteur pour CODE-3, données du contrat pour PRIVACY-1, vérifications sur appareil) ; iOS 15 annoncé, comme le projet Xcode, accord contrôlé par le test du lot.
+- 2026-12-02 — **Vérification sur appareil laissée au projet** (Codex ronde 2, C1) : le poste du lot n'a ni Xcode, ni SDK Android, ni émulateur, et l'installer sort du périmètre permis ; la preuve d'AUT-5 fixée par le cahier (tests de session, scénario de bout en bout) est fournie, et le README liste ce qu'il faut vérifier à la première exécution sur un émulateur et un simulateur. Écarté : installer Xcode ou le SDK Android sur le poste du lot.
+
+- 2026-12-02 — **Construction Android bornée dans l'image émulée** (volet réel, ronde 2) : un `flutter build` est resté bloqué 5 h 30 dans l'image linux/amd64 émulée par Rosetta (démon Gradle figé, tous ses fils en attente noyau `rt_mutex_schedule`, `aapt2` en attente sur son tube, 2,9 Go sur 7,6 Go, aucun processeur). Chaque passe est désormais bornée par `timeout` (`BUILD_TIMEOUT`, 40 min), qui arrête tout l'arbre de processus, et refaite une fois ; un second blocage échoue en le disant. Rien n'est assoupli : les deux constructions, leur comparaison, le manifeste et la taille restent exigés. Écarté : changer le moteur d'émulation de Docker Desktop (réglage du poste), ou une image arm64 (autre outillage, non éprouvé dans ce lot).
+
+- 2026-12-02 — **Opérations de l'éditeur menées à terme** (Codex ronde 3, D1) : l'éditeur d'une note reste en vie jusqu'à la fin de son enregistrement ou de sa suppression ; quitter le formulaire ne prive plus la liste de son rechargement.
+- 2026-12-02 — **Retrait de l'exemple vérifié sur ses marqueurs** (Codex ronde 3, D2) : marqueurs `example:begin` / `example:end` appariés dans l'ordre, et fichiers sans référence à l'exemple une fois les blocs retirés, avant toute modification.
+- 2026-12-02 — **Ligne de note activable par les services d'accessibilité** (Codex ronde 3, C1) : la sémantique de la ligne porte l'action d'ouverture.
+- 2026-12-02 — **Bibliothèques natives Android analysées** (Codex ronde 3, C2, SEC-6) : `make build` inventorie par Gradle les bibliothèques natives de l'application construite (`tool/android_dependencies.dart`) et les passe à `osv-scanner` (base Maven). Les pods iOS, dont le verrou n'existe qu'après `pod install` sous macOS avec Xcode, et le moteur Flutter restent à la charge du projet (MASVS-CODE-3).
+
+- 2026-12-02 — **Session liée à son fournisseur** (Codex ronde 4, E1) : les jetons sont enregistrés avec leur émetteur et leur client ; au démarrage, une session d'un autre fournisseur ou sans fournisseur est purgée avant toute requête.
+- 2026-12-02 — **Place du clavier** (Codex ronde 4, E2) : `AppPage` termine le corps au-dessus du clavier.
+- 2026-12-02 — **Redirections Android exigées** (Codex ronde 4, C1) : `make dev` trouve `adb` et s'arrête si une redirection échoue.
+- 2026-12-02 — **Lectures annulées à la sortie d'un écran** (Codex ronde 4, C4) : `RequestCancel` relie chaque lecture au cycle de vie de son fournisseur ; les enregistrements restent menés à terme (ronde 3, D1).
+- 2026-12-02 — **Arrêt du lot sur des outils absents** (Codex rondes 2 à 4) : le parcours d'authentification natif sur émulateur et simulateur, et l'analyse des bibliothèques iOS, demandent un émulateur Android, Xcode et CocoaPods ou SwiftPM, absents du poste et interdits d'installation par la consigne du lot. Ces deux manques, classés majeurs par Codex, restent ouverts. Remplacée par la décision du mainteneur du 2026-12-02 ci-dessous.
+
+- 2026-12-02 — **Parcours natif et bibliothèques iOS à la charge du projet** (demande du mainteneur, révision de l'opérateur du 02/12/2026) : le parcours d'authentification sur appareil (émulateur Android et simulateur iOS : connexion, retour dans l'application, redémarrage, déconnexion ; AUT-5, MNT-3) et l'analyse de sécurité des bibliothèques natives iOS (pods ou SwiftPM ; SEC-6) restent à la charge du projet qui adopte le socle. Motif : Xcode, CocoaPods ou SwiftPM et les émulateurs manquent au poste de construction. Le README de `apps/mobile` (section « À la charge du projet ») donne les outils, les étapes du parcours et l'inventaire des pods ou de SwiftPM ; `docs/security-baseline.md` (MASVS-AUTH-1, MASVS-CODE-3) y renvoie ; le cahier (§ 10) porte la révision.
+- 2026-12-02 — **PR vers `main`** (décision du coordinateur) : les socles 01 à 09 sont fusionnés dans `main` par la PR #66 (v1.28.0) ; la PR du lot vise `main` au lieu de `claude/exciting-mayer-rfk4er`, devenue obsolète. Fusion à blanc de l'index sur `origin/main` sans conflit.
+
+- 2026-12-03 — **Purge des jetons écrits trop tard** (Codex ronde 6) : une écriture des jetons refusée (délai dépassé) qui aboutit ensuite est purgée comme toute session : suppression, écrasement de secours si l'appareil refuse, purge signalée et relançable.
+- 2026-12-03 — **Aucun renvoi après expiration** (Codex ronde 5) : une requête dont le délai est passé voit son échange annulé et n'est jamais renvoyée, même quand le renouvellement de session qu'elle attendait se termine plus tard ; la lecture du profil est annulée à la sortie de l'écran.
+- 2026-12-03 — **Avis de sécurité du SDK Flutter contrôlés** (Codex rondes 5 et 6, C1, SEC-6) : `make audit` interroge OSV, qui reprend les avis GitHub, de toutes les façons dont il indexe le SDK figé par `.fvmrc` : paquet Pub `flutter`, étiquettes Git de `flutter/flutter` et `dart-lang/sdk`, révisions du framework, du moteur et de Dart (`tool/flutter_advisories.dart`) ; il échoue sur tout avis. Témoin réel : Dart 2.17.0 (Flutter 3.0.0) est refusé avec CVE-2022-3095 ; Flutter 3.50.1 n'a aucun avis. Une réponse d'OSV mal formée fait échouer le contrôle (Codex ronde 7). Correction de la ronde 5 : OSV publie bien des avis du SDK, par dépôt Git (CVE-2022-3095), et non comme paquet Pub. Écarté : demander au mainteneur d'étendre l'exemption au moteur.
 
 ## Comportement attendu
 
@@ -214,3 +276,9 @@ Aucune donnée persistée côté serveur dans ce lot : les jetons vivent dans le
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+
+## Suites possibles
+
+- Parcours `integration_test` sur appareil (simulateur iOS, émulateur Android) en CI, quand un runner avec appareil existe.
+- Schémas Xcode par profil (développement, préproduction) pour installer plusieurs profils côte à côte sur iOS.
+- Image d'outillage arm64 dès que Google publie les outils Android pour Linux arm64.

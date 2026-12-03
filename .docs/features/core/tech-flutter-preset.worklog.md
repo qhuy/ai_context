@@ -63,3 +63,7 @@
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `template/.cursor/rules/front.mdc.jinja` : avec le code de départ, `packages/api-client/**` s'ajoute ; le glob Flutter `apps/mobile/**` n'est pas dupliqué (vérifié par test). `copier.yml` : valeur `flutter` inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
+
+- Règle `tech-flutter.md` mise à jour par le socle (principe 1 du cahier, révision de l'opérateur) : interface `shadcn_ui` imposée à la place de Material (`ShadApp.router`) ; structure complétée (`shell.dart`, `composition.dart`, `tool/`, `config/`, `e2e/`, `.fvmrc`, `Makefile`, `Dockerfile.toolchain`, chemins complets de `lib/core/`) ; commandes bloquantes remplacées par celles que le socle exécute (`tool/coverage.dart` au lieu de `lcov`, `tool/architecture.dart`, `tool/discontinued.dart` avec exception nommée, `make -C ../../packages/api-client check` au lieu de `git status`, `make build` au lieu de `flutter build apk --debug`) ; profils par `config/<profil>.json` et saveurs Android. `test-tech-stack-presets.sh` vérifie les nouvelles commandes, leur présence dans le socle et l'absence des anciennes ; les simulations des anciennes commandes sont remplacées par les témoins de `test-starter-flutter-app.sh`.

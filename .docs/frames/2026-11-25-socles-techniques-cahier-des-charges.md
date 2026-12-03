@@ -214,7 +214,7 @@ Chaque techno livre deux choses : son **preset de règles** (`tech-<techno>.md`,
 | Python | back | **à écrire** | FastAPI, Pydantic v2, SQLAlchemy 2 asynchrone ou `asyncpg`, Alembic, `pytest`, `ruff`, `mypy` strict, `uv` pour les dépendances. |
 | Expo | front | existe | Expo Router, `expo-auth-session`, `expo-secure-store`, TanStack Query, React Hook Form + Zod, interface `react-native-reusables` (portage de shadcn/ui) sur NativeWind, version stable figée (révision du mainteneur du 26/11/2026), Jest, profils EAS. Cible web par cookie. |
 | React/Next | front | existe | Next.js App Router, session par cookie portée par le back, TanStack Query, interface `shadcn/ui` officiel (outil `shadcn`) sur Tailwind, version stable figée (révision du mainteneur du 26/11/2026), Vitest, Playwright. |
-| Flutter | front | **à écrire** | Dart, organisation par feature, `go_router`, gestion d'état unique (Riverpod), `flutter_appauth`, `flutter_secure_storage`, client généré depuis OpenAPI, tests de widgets. |
+| Flutter | front | **à écrire** | Dart, organisation par feature, `go_router`, gestion d'état unique (Riverpod), `flutter_appauth`, `flutter_secure_storage`, client généré depuis OpenAPI, interface `shadcn_ui` (portage communautaire de shadcn/ui) à la place de Material, version stable figée (révision du mainteneur du 26/11/2026), tests de widgets. |
 
 Supabase n'est pas une techno de socle : c'est un **fournisseur** (identité, base PostgreSQL) couvert par D5 et par un guide de branchement.
 
@@ -259,6 +259,8 @@ Chaque lot a sa fiche sous `.docs/features/core/`, créée en phase `spec` à la
 | 10 | `core/starter-flutter-app` | Socle Flutter branché sur le back. | 3, 9 |
 | 11 | `core/starter-proof-and-docs` | Matrice complète des paires, traçabilité, guides fournisseurs (dont Supabase), README, positionnement, `MIGRATION.md`, `CHANGELOG.md`, exemples. | 3 à 10 |
 | 12 | `core/starter-local-accounts` | Facultatif : comptes gérés par le back (Argon2id, réinitialisation, second facteur). Ne se lance que sur demande explicite. | 11 |
+
+**Révision du mainteneur (02/12/2026, lot 10)** : deux vérifications du socle Flutter restent à la charge du projet qui l'adopte, et non du lot : le parcours d'authentification sur appareil (émulateur Android et simulateur iOS : connexion dans le navigateur du système, retour dans l'application, redémarrage avec la session gardée, déconnexion puis redémarrage sans session ; AUT-5, MNT-3) et l'analyse de sécurité des bibliothèques natives iOS (pods ou SwiftPM ; SEC-6). Motif : elles exigent Xcode, CocoaPods ou SwiftPM et les émulateurs, absents du poste de construction. La documentation du projet généré (README de `apps/mobile` et `docs/security-baseline.md`) marque ces deux points « à la charge du projet », avec la marche à suivre : outils nécessaires, étapes du parcours, inventaire des pods ou de SwiftPM.
 
 **Terminé, pour un lot** : toutes ses exigences ont leur preuve dans la table de traçabilité ; `make check` est vert sur un rendu neuf ; la suite complète du gabarit est verte ; la compatibilité est prouvée ; la documentation est à jour ; Codex n'a plus rien à ajouter (§ 11).
 

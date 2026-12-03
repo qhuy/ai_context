@@ -55,10 +55,12 @@ changent aussi leurs ports (`POSTGRES_PORT`, `IDP_PORT`).
 {% elif front_tech == 'expo' -%}
 | `apps/mobile/` | front Expo : iOS, Android et web (`apps/mobile/README.md`) |
 {% elif front_tech == 'flutter' -%}
-| `apps/mobile/` | front mobile ({{ front_tech }}) |
+| `apps/mobile/` | front Flutter : iOS et Android, interface shadcn_ui (`apps/mobile/README.md`) |
 {% endif -%}
 {% if front_tech in ['expo', 'react'] -%}
 | `packages/api-client/` | client TypeScript généré depuis `apps/api/openapi.yaml` par `openapi-typescript` (`src/schema.ts`), jamais écrit à la main (`make gen-client`) |
+{% elif front_tech == 'flutter' -%}
+| `packages/api-client/` | client Dart généré depuis `apps/api/openapi.yaml` par `openapi-generator` (générateur `dart-dio`) puis `build_runner` (`lib/`), jamais écrit à la main (`make gen-client`) |
 {% elif front_tech != 'none' -%}
 | `packages/api-client/` | client généré depuis `apps/api/openapi.yaml`, jamais écrit à la main (`make gen-client`) |
 {% endif -%}
@@ -245,6 +247,15 @@ tests, la construction de production (deux fois, comparées, politique de sécur
 contenu posée) et l'audit des dépendances ; `make -C apps/web e2e` joue la connexion,
 les notes, la déconnexion et la suppression de compte contre le back lancé. Ses lignes
 ASVS sont dans `docs/security-baseline.md`.
+{% elif front_tech == 'flutter' -%}
+Le front Flutter est livré (`apps/mobile/README.md`) : `make check` en lance le formatage,
+l'analyse stricte, le contrôle d'architecture, les tests (écrans dans les deux thèmes et
+les deux langues, couverture de la logique métier et de la session), la construction du
+paquet Android de production (deux fois, comparées, taille suivie) et l'audit des
+dépendances ; sans Flutter de la bonne version ni SDK Android sur le poste, ces cibles
+tournent dans l'image d'outillage du socle. `make -C apps/mobile e2e` joue la connexion,
+la création et la liste des notes, la déconnexion et la suppression de compte contre le
+back lancé. Ses lignes OWASP MASVS sont dans `docs/security-baseline.md`.
 {% endif -%}
 Tant qu'un socle de techno n'est pas livré, le `Makefile` de son application annonce
 « no … step yet » : `make check` vérifie alors l'enchaînement et le contrat, pas
@@ -304,7 +315,7 @@ workstation also change their ports (`POSTGRES_PORT`, `IDP_PORT`).
 {% elif front_tech == 'expo' -%}
 | `apps/mobile/` | Expo front: iOS, Android and web (`apps/mobile/README.md`) |
 {% elif front_tech == 'flutter' -%}
-| `apps/mobile/` | mobile front ({{ front_tech }}) |
+| `apps/mobile/` | Flutter front: iOS and Android, shadcn_ui interface (`apps/mobile/README.md`) |
 {% endif -%}
 {% if front_tech != 'none' -%}
 | `packages/api-client/` | client generated from `apps/api/openapi.yaml`, never written by hand (`make gen-client`) |
@@ -488,6 +499,15 @@ components, tests, production build (twice, compared, Content-Security-Policy se
 dependency audit; `make -C apps/web e2e` plays the sign-in, the notes, the sign-out and
 the account deletion against the running back. Its ASVS rows are in
 `docs/security-baseline.md`.
+{% elif front_tech == 'flutter' -%}
+The Flutter front is delivered (`apps/mobile/README.md`): `make check` runs its
+formatting, strict analysis, architecture check, tests (screens in both themes and both
+languages, coverage of the business logic and of the session), the production Android
+package (built twice, compared, size followed) and dependency audit; without a Flutter of
+the right version nor an Android SDK on the machine, these targets run in the toolchain
+image of the starter. `make -C apps/mobile e2e` plays the sign-in, the creation and the
+list of notes, the sign-out and the account deletion against the running back. Its OWASP
+MASVS rows are in `docs/security-baseline.md`.
 {% endif -%}
 Until a technology starter is delivered, the `Makefile` of its app reports "no … step
 yet": `make check` then verifies the chain and the contract, not application code yet.

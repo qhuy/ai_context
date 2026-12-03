@@ -22,6 +22,7 @@ on:
       - 'tests/unit/test-starter-python-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - 'tests/unit/test-starter-react-web.sh'
+      - 'tests/unit/test-starter-flutter-app.sh'
       - '.github/workflows/starters-matrix.yml'
   pull_request:
     paths:
@@ -33,6 +34,7 @@ on:
       - 'tests/unit/test-starter-python-api.sh'
       - 'tests/unit/test-starter-expo-app.sh'
       - 'tests/unit/test-starter-react-web.sh'
+      - 'tests/unit/test-starter-flutter-app.sh'
       - '.github/workflows/starters-matrix.yml'
   schedule:
     - cron: '0 6 * * 1'
@@ -325,3 +327,35 @@ jobs:
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
         run: bash tests/unit/test-starter-react-web.sh
+
+  # Socle Flutter (core/starter-flutter-app) : le volet réel de son test, avec ses
+  # prérequis obligatoires : make check d'une paire Go × Flutter, témoins, make dev,
+  # scénario de la paire contre le back Go et Keycloak, ajout d'une feature selon le
+  # README, retrait de l'exemple, front seul. Flutter 3.50.1 depuis l'archive
+  # officielle, vérifiée par son empreinte (version de apps/mobile/.fvmrc).
+  flutter-app:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: install copier
+        run: python3 -m pip install --user "copier==9.14.3"
+
+      - name: install Flutter 3.50.1
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/flutter.tar.xz" https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz
+          echo "4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: socle Flutter, volet réel
+        env:
+          AIC_STARTER_REQUIRE_TOOLS: "1"
+          AIC_STARTER_LIVE: "1"
+        run: bash tests/unit/test-starter-flutter-app.sh

@@ -1,0 +1,55 @@
+# Toolchain of the Flutter front (core/starter-flutter-app, principle 5 of the
+# starter): Flutter, the Android SDK and NDK the Flutter version expects, a JDK
+# for Gradle, make and osv-scanner. apps/mobile/Makefile runs every target in it
+# when this machine has no Flutter of the pinned version (.fvmrc), and `make
+# build` when it has no Android SDK: make and Docker are enough. Every download
+# is pinned by version and checksum (D13). Built for linux/amd64 only (the
+# Makefile passes --platform): the Android build
+# tools are not published for Linux on arm64 (emulated on an arm64 machine).
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+
+ARG FLUTTER_VERSION=3.50.1
+ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+ARG ANDROID_CMDLINE_TOOLS=16111833
+ARG ANDROID_CMDLINE_TOOLS_SHA256=0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8
+ARG ANDROID_PLATFORM=android-36
+# Compile SDK of some plugins of the app, and the CMake of the Flutter Gradle
+# plugin: installed here, never downloaded during a build.
+ARG ANDROID_PLUGIN_PLATFORM=android-35
+ARG ANDROID_CMAKE=3.22.1
+ARG ANDROID_BUILD_TOOLS=36.0.0
+ARG ANDROID_NDK=28.2.13676358
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git make unzip xz-utils zip openjdk-21-jdk-headless \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV ANDROID_HOME=/opt/android-sdk \
+    FLUTTER_ROOT=/opt/flutter \
+    PUB_CACHE=/root/.pub-cache \
+    GRADLE_USER_HOME=/root/.gradle \
+    GRADLE_OPTS=-Dorg.gradle.daemon=false \
+    PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+RUN curl -fsSL -o /tmp/flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
+ && echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c - \
+ && tar -xJf /tmp/flutter.tar.xz -C /opt \
+ && rm /tmp/flutter.tar.xz \
+ && git config --global --add safe.directory /opt/flutter
+
+RUN curl -fsSL -o /tmp/tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip" \
+ && echo "${ANDROID_CMDLINE_TOOLS_SHA256}  /tmp/tools.zip" | sha256sum -c - \
+ && mkdir -p "$ANDROID_HOME/cmdline-tools" \
+ && unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools" \
+ && mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" \
+ && rm /tmp/tools.zip \
+ && yes | sdkmanager --licenses >/dev/null \
+ && sdkmanager --install "platform-tools" "platforms;${ANDROID_PLATFORM}" "platforms;${ANDROID_PLUGIN_PLATFORM}" \
+      "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}" >/dev/null
+
+RUN flutter config --no-analytics --no-cli-animations --android-sdk "$ANDROID_HOME" >/dev/null \
+ && dart --disable-analytics >/dev/null \
+ && flutter precache --android --no-ios --no-web --no-linux --no-macos --no-windows >/dev/null \
+ && flutter --version
+
+COPY --from=ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde /osv-scanner /usr/local/bin/osv-scanner

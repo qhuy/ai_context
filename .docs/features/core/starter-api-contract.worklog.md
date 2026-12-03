@@ -520,3 +520,7 @@
 ## 2026-11-29 — Trace du lot 06 (core/starter-expo-app)
 
 - `infra/idp/realm-app.json` devient un gabarit (`realm-app.json.jinja`) : adresse de retour native ajoutée pour `front_tech=expo` ; rendu inchangé pour les autres. Contrat OpenAPI et suite de conformité non modifiés.
+
+## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
+
+- Ajout seulement, pour le front Flutter : `docs/security-baseline.md.jinja` gagne la section « Front (apps/mobile, Flutter) » (24 contrôles MASVS, `flutter_rows`), sans toucher aux lignes du back ; `infra/idp/realm-app.json.jinja` déclare l'adresse de retour `com.example.<nom>://auth/callback` aussi pour `front_tech=flutter` (même schéma que pour Expo). Contrat d'API et suite de conformité inchangés.

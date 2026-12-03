@@ -87,3 +87,22 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "eslint-config-next"
         update-types: ["version-update:semver-major"]
+  # Flutter front and generated Dart client (core/starter-flutter-app):
+  # pubspec.yaml (exact versions) and pubspec.lock of apps/mobile and
+  # packages/api-client. A Flutter upgrade (.fvmrc, Dockerfile.toolchain,
+  # environment of pubspec.yaml) is a change of its own (rule tech-flutter.md);
+  # the packages pinned by the Flutter SDK (intl, meta) follow it.
+  - package-ecosystem: pub
+    directories: ["/apps/*", "/packages/*"]
+    schedule:
+      interval: weekly
+    groups:
+      shadcn-ui:
+        patterns: ["shadcn_ui"]
+      riverpod:
+        patterns: ["flutter_riverpod", "riverpod"]
+      client-generation:
+        patterns: ["built_value", "built_value_generator", "built_collection", "build_runner", "one_of", "one_of_serializer"]
+    ignore:
+      - dependency-name: "intl"
+      - dependency-name: "meta"

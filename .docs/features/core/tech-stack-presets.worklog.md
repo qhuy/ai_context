@@ -34,3 +34,7 @@
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `copier.yml` : `starter_code` posée seulement quand `back_tech` ou `front_tech` n'est pas `none` ; replis `tech_profile` intacts. `template/.cursor/rules/front.mdc.jinja` : globs `apps/web/**`, `apps/mobile/**` et `packages/api-client/**` ajoutés seulement avec le code de départ, rendu des presets inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
+
+- `tests/unit/test-tech-stack-presets.sh` : seule la partie Flutter change (commandes bloquantes de `tech-flutter.md` alignées sur le socle Flutter, voir `core/tech-flutter-preset`) ; les contrôles des autres presets sont inchangés.

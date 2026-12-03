@@ -191,3 +191,7 @@
 ## 2026-12-01 — Trace du lot 09 (core/starter-python-api)
 
 - `template/docs/security-baseline.md.jinja` gagne les listes `python_rows` et `python_other_rows`, rendues pour `back_tech=python` (même découpage des 259 exigences, preuves Python) ; le titre et le choix des lignes passent par une table `go`/`dotnet`/`python` ; les lignes du back Go, leur ordre et leurs preuves sont inchangés.
+
+## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
+
+- Ajout seulement, pour le front Flutter : `docs/security-baseline.md.jinja` gagne la section « Front (apps/mobile, Flutter) » (24 contrôles MASVS, `flutter_rows`), sans toucher aux lignes du back ; `infra/idp/realm-app.json.jinja` déclare l'adresse de retour `com.example.<nom>://auth/callback` aussi pour `front_tech=flutter` (même schéma que pour Expo). Contrat d'API et suite de conformité inchangés.

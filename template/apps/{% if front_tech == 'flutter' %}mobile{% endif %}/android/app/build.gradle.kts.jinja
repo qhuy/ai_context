@@ -1,0 +1,83 @@
+{%- set app_slug = project_name | lower | regex_replace('[^a-z0-9]+', '') -%}
+{%- set app_slug = app_slug if (app_slug and app_slug[0] not in '0123456789') else 'app' ~ app_slug -%}
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing key: android/key.properties (never versioned, see README),
+// or the CI secret store. Without it, a local release build is signed with the
+// debug key and cannot be published.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.example.app"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        // Frozen once published (rule tech-flutter.md); also the scheme of the
+        // sign-in redirect, declared in the realm of infra/idp.
+        applicationId = "com.example.{{ app_slug }}"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.example.{{ app_slug }}"
+    }
+
+    // Build profiles (EXP-2): `--flavor <profile>` with
+    // `--dart-define-from-file=config/<profile>.json`.
+    flavorDimensions += "profile"
+    productFlavors {
+        create("development") {
+            dimension = "profile"
+            applicationIdSuffix = ".dev"
+        }
+        create("preview") {
+            dimension = "profile"
+            applicationIdSuffix = ".preview"
+        }
+        create("production") {
+            dimension = "profile"
+        }
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keyProperties.isNotEmpty()) {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = if (keyProperties.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+flutter {
+    source = "../.."
+}
