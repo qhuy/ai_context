@@ -2,11 +2,13 @@
 id: socles-techniques-10
 scope: core
 title: "Lot 10 du cahier — socle Flutter"
-status: running
+status: delivered
+outcome: decisions-to-validate
+pr: https://github.com/qhuy/ai_context/pull/72
 depends_on:
   - socles-techniques-09
 feature: core/starter-flutter-app
-rounds: 3
+rounds: 7
 tracking_pr: https://github.com/qhuy/ai_context/pull/23
 ---
 
@@ -91,3 +93,87 @@ Lot 10 du chantier `2026-11-26-socles-techniques`, fiche `core/starter-flutter-a
 - revue 1 : 11 défaut(s) ouvert(s), verdict blocked
 - revue 2 : 5 défaut(s) ouvert(s), verdict blocked
 - revue 3 : 6 défaut(s) ouvert(s), verdict blocked
+- revue 4 : 4 défaut(s) ouvert(s), verdict blocked
+- revue 5 : 2 défaut(s) ouvert(s), verdict blocked
+- revue 6 : 2 défaut(s) ouvert(s), verdict blocked
+- revue 7 : 0 défaut(s) ouvert(s), verdict go
+
+## Fait
+
+- Le socle front Flutter est dans le gabarit sous `apps/mobile` quand `front_tech == 'flutter'` : écrans et composants en `shadcn_ui` 0.61.2 (révision du 26/11), session OpenID Connect, client Dart généré depuis le contrat, contrôles en Dart et image d'outillage.
+- La révision du mainteneur du 02/12 est appliquée : le README de `apps/mobile` et `docs/security-baseline.md` marquent le parcours natif sur appareil et l'analyse des bibliothèques iOS « à la charge du projet », avec leur marche à suivre.
+- Chaque `flutter build` de l'image émulée est borné à 40 minutes et refait une fois, après un interblocage de 5 h 30 au passage 9.
+- Les constats des rondes 1 à 7 sont corrigés, chacun après un test rouge constaté sur l'ancien code.
+- La PR https://github.com/qhuy/ai_context/pull/72 est ouverte vers `main` (commits `80810f33` et `66686b5e`).
+
+## Vérifié
+
+- Le coordinateur a vérifié : PR 72 ouverte, hors brouillon, non fusionnée, fusionnable, 2 commits et 228 fichiers ; copie de travail propre et branche poussée ; preuve `core/starter-flutter-app/review/2026-12-03-5164e256.md` : codex, gpt-6-astra, niveau risky, croisée, verdict « go », sans chemin personnel.
+- L'agent rapporte : volet réel du test du lot vert au passage 16 (21 contrôles, 3 793 s) ; suite complète 121 sur 121 (1 528 s) ; non-régression `BASELINE: ok` par rapport à `origin/main` ; 208 tests Flutter, couverture 98,9 % (logique métier) et 92,6 % (session).
+- Mesures : paquet Android de publication (arm64) de 19 650 941 octets, valeur de référence avec un seuil à +20 % ; deux constructions identiques (307 entrées), environ 9 minutes chacune en conteneur émulé.
+
+## Non vérifié
+
+- La CI GitHub n'a pas tourné, faute de facturation.
+- Le parcours de connexion sur un vrai appareil Android ou iOS et l'analyse des bibliothèques natives iOS : à la charge du projet (révision du 02/12).
+- Codex n'a pas rejoué Docker ni Flutter dans son bac à sable : il s'appuie sur le journal du passage 16.
+
+## Décisions
+
+- La question : qui porte le parcours natif sur appareil et l'analyse des bibliothèques iOS, qui exigent Xcode, CocoaPods et des émulateurs absents du poste ?
+- Le choix retenu : le projet qui adopte le socle, avec la marche à suivre dans le README de `apps/mobile` et `docs/security-baseline.md` ; c'est une demande du mainteneur (02/12), donnée à Codex comme exigence du lot.
+- Pourquoi : ces outils manquent sur le poste de construction, et le mainteneur ne veut pas l'immobiliser pour les installer.
+- L'option écartée : laisser le lot bloqué sur l'absence d'outils.
+- Si vous refusez : fournir un poste équipé (Xcode, CocoaPods, émulateurs) et relancer une ronde.
+- Où le voir : `## Révision de l'opérateur` ci-dessus, cahier § 10, fiche `core/starter-flutter-app` § Décisions.
+
+- La question : vers quelle branche ouvrir la PR du lot ?
+- Le choix retenu : `main` ; c'est une décision du coordinateur.
+- Pourquoi : les socles 01 à 09 ont été fusionnés dans `main` par la PR #66, et la base du lot (`af980f62`) en fait partie ; la PR ne montre que le travail Flutter.
+- L'option écartée : `claude/exciting-mayer-rfk4er`, devenue obsolète.
+- Si vous refusez : changer la base de la PR 72.
+- Où le voir : la PR 72 et le `resume_hint` de la fiche.
+
+- La question : quelle base pour la non-régression, la branche du lot 09 ayant été supprimée après la PR #66 ?
+- Le choix retenu : `origin/main`.
+- Pourquoi : c'est la base de la PR, et `origin/aic/core-socles-techniques-09` n'existe plus.
+- L'option écartée : restaurer la branche du lot 09.
+- Si vous refusez : restaurer cette branche et relancer la non-régression.
+- Où le voir : worklog de la fiche, section « Livraison ».
+
+- La question : comment éviter qu'une construction Android émulée sous Rosetta reste bloquée sans fin ?
+- Le choix retenu : `timeout -k 60 $(BUILD_TIMEOUT)` (40 minutes) sur chaque `flutter build`, une reprise, puis un échec explicite.
+- Pourquoi : un interblocage de la JVM amd64 a figé le passage 9 pendant 5 h 30, sans activité processeur.
+- L'option écartée : retirer le contrôle de construction, ou changer un réglage du poste.
+- Si vous refusez : retirer la borne dans le `Makefile` de `apps/mobile`.
+- Où le voir : le `Makefile` du socle et le test du lot (« borne de construction »).
+
+- La question : quel cahier donner à Codex pour la complétude sans lui transmettre la règle d'arrêt ?
+- Le choix retenu : une copie isolée du dépôt, avec un cahier sans les paragraphes du 27/11, vérifiée identique à chaque ronde.
+- Pourquoi : la consigne interdit de transmettre la règle d'arrêt à Codex.
+- L'option écartée : faire relire le dépôt réel tel quel.
+- Si vous refusez : refaire la complétude sur le dépôt réel.
+- Où le voir : le dossier temporaire de la session (`codex/r8`), hors dépôt.
+
+## À vérifier avant fusion
+
+- À la charge du projet : le parcours de connexion natif sur un appareil Android et iOS (connexion, retour, redémarrage, déconnexion).
+- À la charge du projet : l'analyse des bibliothèques natives iOS (`Podfile.lock` ou `Package.resolved`).
+- Mineur : le texte d'avancement de la fiche dit encore « revue Codex en cours » ; le corriger aurait périmé la preuve de revue.
+- Mineur : `git diff --check` signale des espaces dans le client généré, sans défaut établi.
+- Mineur : trois fiches co-propriétaires du registre du design system (`core/preset-ds-skeletons`, `core/starter-expo-app`, `core/starter-react-web`) ; le delta n'y ajoute que des branches Flutter.
+
+## Après la fusion
+
+- Mettre à jour l'avancement de la fiche et passer à sa clôture.
+- Corriger `tests/unit/test-starter-api-contract.sh` (lot 04) pour qu'il retire ses conteneurs, réseaux et volumes.
+- Publier une version (1.29.0) qui annonce le socle Flutter et la PR #67.
+
+## Signalements
+
+- `test-starter-api-contract.sh` a épuisé les plages réseau de Docker (28 réseaux `proj-*`) ; le mainteneur a fait supprimer 28 conteneurs, 28 réseaux et 108 volumes le 03/12, et un nouveau réseau est apparu au passage suivant.
+- L'agent a été arrêté de l'extérieur le 03/12 à 06:46 UTC (code 137), sans doute au redémarrage de l'application, puis relancé.
+- Les images `*-mobile-toolchain` s'accumulent dans Docker : une par rendu du test du lot.
+- Des tests extérieurs au lot passent au rouge sous la charge de la suite parallèle et au vert seuls.
+- Codex écrit ses journaux dans `/private/tmp`, hors du dossier fourni.
+- Le compteur de `aic.sh dev round` (7) diffère du nombre de paires de revues menées (8).
