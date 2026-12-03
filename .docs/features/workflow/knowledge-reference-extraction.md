@@ -88,6 +88,9 @@ qu'aucune procédure ne dit comment créer cette référence.
   - miroirs dans le modèle Copier (`template/`) ;
   - essai de rapatriement sur la copie jetable d'un dépôt de test (référence bénéficiaire), puis essai
     réel sur une famille sans référence, temps humain mesuré.
+- **Lot rédaction (2026-12-03, sans code)** : sous-section « Rédaction » du
+  guide, qui fixe la langue et la mise en forme d'une référence, avec son
+  miroir dans le modèle et un test de présence.
 - **Lot 2 (conditionnel, décidé après le lot 1)** : inventaire en lecture seule
   des identifiants techniques cités par plusieurs fiches, dans
   `.ai/scripts/knowledge.sh` (ajouté alors à `touches_shared`).
@@ -267,6 +270,14 @@ lien des autres projets qui visaient l'ancienne, puis laisse un renvoi dans
 l'ancienne quand plus aucun ne la vise. Si le code reste dans un autre dépôt
 que le sien, il ne recopie rien : il garde le lien inter-dépôts.
 
+Celui qui extrait, rédige ou rapatrie une référence l'écrit selon la
+sous-section « Rédaction » du guide : un relecteur du métier comprend la
+règle dès sa première phrase. Dès que la règle compte au moins deux
+conditions, cas ou seuils, il les trouve dans un tableau sous `## Règle` ; dès
+deux exceptions, il les trouve dans un tableau sous `## Exceptions`. Chaque
+ligne porte sa source en dernière colonne. Une condition seule ou une
+exception seule reste écrite en une phrase, sans tableau.
+
 ## Contrats
 
 Règles de procédure durables (`.ai/workflows/business-knowledge.md`,
@@ -305,6 +316,26 @@ Contrats publics ajoutés par le lot 3 :
 - capacité de lecture `aic-shell/knowledge-reference-review`
   (`core/aic-shell-knowledge-reference-review`).
 
+Rédaction d'une référence (`.ai/workflows/business-knowledge.md`,
+« Rédaction »), exigences vérifiables à la lecture :
+
+- `## Règle` s'ouvre par la règle en une phrase, en vocabulaire métier ;
+- dès deux conditions, cas ou seuils : un tableau sous `## Règle`, une ligne
+  par élément, la source en dernière colonne ;
+- dès deux exceptions : un tableau de même forme sous `## Exceptions`, sans
+  reprise dans le tableau de la règle ;
+- une condition seule ou une exception seule reste écrite en une phrase, sans
+  tableau ;
+- phrases complètes, sans flèche ni symbole à la place d'un mot ; un nom issu
+  du code est expliqué avant d'être cité ; une idée par puce ;
+- inchangés : titres de section, frontmatter, écriture des valeurs-repères,
+  mention « Hypothèse » ;
+- une référence déjà écrite n'est remise en forme que lorsque sa règle est
+  reprise, et sa remise en forme périme son rapport de vérification.
+
+Ces exigences ne sont contrôlées par aucun script : elles se jugent à la
+relecture de la référence.
+
 ## Validation
 
 - Lot 1 : guide et gabarit relus ; parité runtime/modèle vérifiée
@@ -316,6 +347,10 @@ Contrats publics ajoutés par le lot 3 :
   (divergence inscrite dont la fiche a disparu) ; parité runtime/modèle ;
   essai réel sur la référence du seuil fiscal (bobv2) : bandeau absent car
   signée, divergences R1 et R2 inscrites et retrouvées par la recherche.
+- Lot rédaction : `tests/unit/test-business-knowledge-pointers.sh` vérifie
+  que la sous-section « Rédaction » et ses exigences sont présentes dans le
+  guide et identiques dans le modèle ; parité runtime/modèle
+  (`check-dogfood-drift`).
 
 ## Historique / décisions
 
@@ -384,3 +419,4 @@ Contrats publics ajoutés par le lot 3 :
 - 2026-12-01 : précondition du rapatriement ajoutée (guide et contrat) : une référence se rapatrie seulement si elle est hébergée hors du dépôt dont le code porte la règle, ou après transfert réel du code ; sinon le projet garde le lien inter-dépôts. Suite de la décision « la référence vit dans le dépôt du code » (`workflow/knowledge-business-rule-links`, revue `2026-12-01-depot-du-code-3`).
 - 2026-12-01 : objectif et décision du 2026-11-28 reformulés sans l'ancienne formule de placement, réservée à l'historique (revue `2026-12-01-depot-du-code-7` de `workflow/knowledge-business-rule-links`).
 - 2026-12-01 : description et contribution produit alignées sur le dépôt dont le code porte la règle (revue `2026-12-01-depot-du-code-12` de `workflow/knowledge-business-rule-links`).
+- 2026-12-03 : sous-section « Rédaction » ajoutée à « Créer la référence d'un projet » (guide et modèle), sur décision utilisateur du 2026-12-03 : une référence suit le langage et la mise en forme des réponses (règle en une phrase, tableau dès deux conditions ou exceptions avec la source en dernière colonne, phrases complètes, identifiant du code expliqué avant d'être cité, une idée par puce). Le plafond de constats, les émojis et l'interdiction du récit ne s'y appliquent pas ; les titres de section, le frontmatter et l'écriture des valeurs-repères ne changent pas. Les références déjà écrites ne sont pas remises en forme en masse : remettre en forme une référence vérifiée périme son rapport. Aucun script de production modifié ; le test du guide (`tests/unit/test-business-knowledge-pointers.sh`) est étendu pour vérifier cette sous-section.

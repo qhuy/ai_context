@@ -387,3 +387,7 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 ## 2026-12-02 — Guide traversé par la campagne de reprise (valeurs-repères)
 - Guide `business-knowledge.md` (et miroir), changé par `workflow/knowledge-rule-copy-campaign` sur décision utilisateur du 2026-12-02 : une valeur-repère `copy_values` est la valeur du code, écrite comme la référence la note, jamais comme les copies ; le code 2 de `copies --check` demande de comparer le sens ; étape 6 de la campagne, issue ajoutée « même sens, autre écriture » : copie liée sans retouche ; une ligne ajoutée au tableau « Reprise des fiches existantes ».
 - Gabarit `.docs/pilots/0000-template-reprise.md` (et miroir) : classement de l'agent sur le sens, suite « liée sans retouche ». Création d'une référence et liens `knowledge_applies` / `knowledge_proposes` de cette fiche inchangés.
+
+## 2026-12-03 — Guide traversé par la rédaction des références
+- Guide `business-knowledge.md` (et miroir), changé par `workflow/knowledge-reference-extraction` sur décision utilisateur du 2026-12-03 : sous-section « Rédaction » (langue simple, tableau des conditions et exceptions). Liens, contrôles et sorties de cette fiche inchangés.
+- `tests/unit/test-business-knowledge-pointers.sh` : nouvelles vérifications de la sous-section « Rédaction » (présence, quatorze exigences, identité avec le modèle), ajoutées après la relecture `2026-12-03-redaction` de `workflow/knowledge-reference-extraction` ; les vérifications des renvois de cette fiche sont inchangées.

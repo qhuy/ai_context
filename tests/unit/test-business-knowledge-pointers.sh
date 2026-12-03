@@ -28,6 +28,34 @@ for section in "Agents et routines automatiques" "Référence vérifiée" "Règl
   grep -qx "## $section" "template/$guide.jinja" || fail "miroir du guide : section « $section » absente"
 done
 
+# Rédaction d'une référence (workflow/knowledge-reference-extraction) : la
+# sous-section, ses exigences et son miroir. Une exigence retirée du guide ou
+# du modèle doit faire échouer ce test.
+redaction_block() {
+  awk '/^### Rédaction$/ {on=1} /^### Extraire une règle du code$/ {on=0} on' "$1"
+}
+redaction="$(redaction_block "$guide")"
+[[ -n "$redaction" ]] || fail "guide : sous-section « Rédaction » absente"
+[[ "$redaction" == "$(redaction_block "template/$guide.jinja")" ]] \
+  || fail "miroir du guide : sous-section « Rédaction » différente du guide"
+redaction_flat="$(printf '%s' "$redaction" | tr '\n' ' ' | tr -s ' ')"
+for rule in "s'ouvre par la règle en une phrase" \
+  "dès que la règle compte au moins deux conditions, cas ou seuils" \
+  "avec sa source dans la dernière colonne" \
+  "dès deux exceptions, elles vont dans un tableau de même forme" \
+  "reste écrite en une phrase, sans tableau" \
+  "ils vont dans un tableau sous \`## Règle\`" \
+  "tableau de même forme sous \`## Exceptions\`" \
+  "jamais reprise dans le tableau de la règle" \
+  "Aucune flèche ni symbole ne remplace un mot" \
+  "expliqué en mots courants avant d'être cité" \
+  "une puce porte une seule idée" \
+  "les titres de section, que les contrôles lisent tels quels" \
+  "elles ne sont pas remises en forme en masse" \
+  "son rapport est périmé et une nouvelle vérification est due"; do
+  [[ "$redaction_flat" == *"$rule"* ]] || fail "guide : exigence de rédaction absente : « $rule »"
+done
+
 # Priorité sur une consigne du projet (prompt de routine), jamais sur une
 # instruction explicite de l'utilisateur dans la session.
 guide_flat="$(tr '\n' ' ' < "$guide" | tr -s ' ')"
