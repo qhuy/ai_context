@@ -410,6 +410,67 @@ par rapatriement ; une règle que l'intention pose elle-même est rédigée
   porte la règle générale en `depends_on`. Jamais une référence fourre-tout
   par thème.
 
+### Rédaction
+
+Une référence est relue par le métier, puis citée des mois plus tard par des
+fiches qui n'ont plus le contexte. Qu'elle soit extraite, rédigée ou
+rapatriée, elle suit le langage et la mise en forme des réponses
+(`.ai/agent/response-style.md`, « Langage imposé » et « Mise en forme »),
+décision du 2026-12-03 :
+
+- **Règle d'abord** : `## Règle` s'ouvre par la règle en une phrase, en
+  vocabulaire métier, compréhensible sans connaître le code.
+- **Tableau des conditions** : dès que la règle compte au moins deux
+  conditions, cas ou seuils, ils vont dans un tableau sous `## Règle`, une
+  ligne par élément, avec sa source dans la dernière colonne.
+- **Tableau des exceptions** : dès deux exceptions, elles vont dans un
+  tableau de même forme sous `## Exceptions`. Une exception n'est écrite
+  qu'à cet endroit, jamais reprise dans le tableau de la règle.
+- **Élément seul** : une condition seule ou une exception seule reste écrite
+  en une phrase, sans tableau.
+- **Langue** : les phrases sont complètes et portent une idée chacune. Aucune
+  flèche ni symbole ne remplace un mot.
+- **Identifiants** : un nom issu du code (procédure, table, paramètre) est
+  expliqué en mots courants avant d'être cité.
+- **Puces** : une puce porte une seule idée. Un paragraphe qui en enchaîne
+  plusieurs devient plusieurs puces ou un tableau.
+
+Exemple d'une règle à plusieurs conditions et deux exceptions :
+
+```markdown
+## Règle
+
+Au-delà d'un seuil de reventes, le vendeur doit fournir son pays de résidence
+fiscale.
+
+| Élément | Ce que dit la règle | Source |
+|---|---|---|
+| Seuil en nombre | 30 annonces sur l'année civile | `seuil.sql:42` |
+| Seuil en montant | 2 000 € nets sur l'année civile | `seuil.sql:57` |
+| Blocage | la mise en vente est refusée si le paramètre de blocage est actif | `vente.cs:118` |
+
+## Exceptions
+
+| Exception | Ce que dit la règle | Source |
+|---|---|---|
+| Vendeur professionnel | l'identifiant fiscal est exigé dès la première annonce | `seuil.sql:71` |
+| Annonce annulée | elle ne compte dans aucun des deux seuils | `seuil.sql:48` |
+```
+
+Ce qui ne s'applique pas à une référence : le plafond de cinq constats, les
+émojis et l'interdiction du récit. Une référence reste complète et garde tout
+son historique.
+
+Ce qui ne change pas : les titres de section, que les contrôles lisent tels
+quels ; le frontmatter ; l'écriture des valeurs-repères (« Extraire une règle
+du code », étape 2) ; la mention « Hypothèse » pour un doute.
+
+Références déjà écrites : elles ne sont pas remises en forme en masse. La
+rédaction s'applique aux nouvelles références, et aux anciennes quand leur
+règle est reprise. Remettre en forme une référence vérifiée change son
+empreinte : son rapport est périmé et une nouvelle vérification est due
+(« Référence vérifiée »).
+
 ### Extraire une règle du code
 
 1. **Rédiger en brouillon** (`status: draft`, `doc.level: brief`) : les

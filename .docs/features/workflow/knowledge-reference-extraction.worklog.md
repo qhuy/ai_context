@@ -231,3 +231,12 @@
 - Suite entière : deux tests (`test-knowledge-copy-control`, `test-knowledge-business-links`) construisaient un projet sans `_knowledge-review.sh` ; avec S4, `check-links` y signale à juste titre `divergences_unavailable`. Les deux tests copient désormais le lecteur, comme une installation réelle.
 
 - 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-03 — Rédaction des références
+
+- Guide `business-knowledge.md` (et miroir du modèle) : sous-section « Rédaction » insérée entre « Nommage et rangement » et « Extraire une règle du code », avec un exemple de `## Règle` en tableau. Décision utilisateur du 2026-12-03 (option « commencer par les références »).
+- Écarté : étendre la règle à toutes les fiches (gabarit commun) ; remettre en forme les références existantes.
+- Non tranché, hors de ce lot : préciser dans la référence les fichiers de code qui portent la règle (`touches`).
+- Vérifié : miroir identique au guide hors chemins `docs_root` ; aucun script de production modifié, le test du guide est étendu (voir la relecture ci-dessous).
+- Relecture croisée `review/2026-12-03-redaction.md` (Codex, bloquée, 4 constats) : exigences de rédaction ajoutées au périmètre, au comportement attendu, aux contrats et à la validation de la fiche ; place des tableaux précisée (conditions sous `## Règle`, exceptions sous `## Exceptions`, sans reprise) avec un exemple à deux exceptions ; test de présence ajouté ; chiffres du constat de départ retirés de l'historique, faute de commande consignée.
+- Relecture croisée `review/2026-12-03-redaction-2.md` (Codex, bloquée ; constats 2 et 4 levés, 1 et 3 maintenus, un nouveau constat mineur) : comportement attendu aligné sur les seuils du contrat (deux éléments) ; cas d'un élément seul écrit dans le guide et le contrat ; test étendu aux deux seuils, à la colonne de source et à l'élément seul, chacun vérifié par un essai négatif ; traces corrigées sur l'extension du test.

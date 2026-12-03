@@ -11,6 +11,10 @@
   messages d'une session qu'elle a lancée. Les repères chiffrés de longueur des réponses et de coût de délégation se
   recalculent depuis le dépôt (`.docs/pilots/2026-12-02-*.md`). **Action possible** : `copier update` ; aucune
   configuration à changer.
+- **Références de règles métier plus lisibles** (`workflow/knowledge-reference-extraction`) : le guide des règles
+  métier dit comment rédiger une référence : la règle en une phrase, un tableau dès qu'elle compte au moins deux
+  conditions ou exceptions, des phrases complètes, un identifiant du code expliqué avant d'être cité. Les références
+  déjà écrites ne sont pas à reprendre. **Action possible** : `copier update` ; aucune configuration à changer.
 
 ## [1.28.0] — 2026-12-02
 
