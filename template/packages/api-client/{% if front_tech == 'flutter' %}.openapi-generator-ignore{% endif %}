@@ -1,0 +1,9 @@
+# Files of the package that openapi-generator must not write
+# (core/starter-flutter-app): the pinned pubspec.yaml, and the documentation,
+# tests and settings it would generate next to the client.
+pubspec.yaml
+README.md
+.gitignore
+analysis_options.yaml
+doc/**
+test/**

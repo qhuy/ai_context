@@ -1,0 +1,3 @@
+{
+  "js": "transitive dependency of shadcn_ui (imposed by the rule tech-flutter.md) through universal_image, extended_image and extended_image_library 5.0.1, its latest version; interop for the web target only, which the app does not build (iOS and Android). Remove this line once extended_image_library drops it."
+}

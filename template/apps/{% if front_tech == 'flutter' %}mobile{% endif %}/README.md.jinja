@@ -1,0 +1,362 @@
+{% if commit_language == 'fr' -%}
+# apps/mobile — application Flutter de {{ project_name }}
+
+Application iOS et Android qui suit `.ai/rules/tech-flutter.md` et le protocole
+`.ai/rules/stack-auth.md`. Elle parle au back par le client Dart généré depuis
+`apps/api/openapi.yaml` (`packages/api-client`) ; elle ne stocke aucun secret.
+
+Pile : Flutter 3.50.1 et Dart 3.14 (version figée par `.fvmrc` et `pubspec.yaml`),
+organisation par feature, `go_router`, Riverpod (seule gestion d'état), `flutter_appauth`
+(connexion dans le navigateur du système) et `flutter_secure_storage` (jetons), client
+généré par `openapi-generator` (`dart-dio`) et `build_runner`, interface `shadcn_ui`
+(portage de shadcn/ui pour Flutter, à la place de Material), `flutter_localizations` et
+fichiers ARB (français, anglais), `flutter_test` et `mocktail`. Les versions sont figées
+par `pubspec.yaml` et `pubspec.lock` ; Dependabot propose les mises à jour.
+
+## Démarrer
+
+Prérequis : Docker et `make`. Avec Flutter 3.50.1 sur le poste, les cibles tournent
+sur le poste ; sinon, ou avec `FLUTTER_IN_DOCKER=1`, elles tournent dans l'image
+d'outillage du socle (`Dockerfile.toolchain` : Flutter, SDK et NDK Android, JDK,
+`osv-scanner` ; linux/amd64, émulée sur un poste arm64, plusieurs minutes à la
+première construction). `make build` tourne aussi dans l'image quand le poste n'a pas
+de SDK Android. `make dev` et `make e2e` demandent le Flutter du poste.
+
+```sh
+make dev                      # à la racine : services locaux, back, puis cette application
+make -C apps/mobile dev       # cette application seule, profil development
+make check                    # à la racine : tous les contrôles bloquants
+```
+
+- `make -C apps/mobile dev` lance l'application sur un émulateur Android, un simulateur
+  iOS ou un appareil déjà démarré (`flutter devices` ; `DEVICE=<id>` en choisit un) ; le
+  profil Android (`--flavor development`) n'est passé qu'à Android, iOS n'ayant qu'un
+  schéma ; sans appareil, il le dit et le back continue de tourner. La connexion revient dans l'application par son schéma
+  (`com.example.<nom>://auth/callback`). Simulateur iOS : `localhost` est celui du poste.
+  Émulateur ou appareil Android : la cible fait `adb reverse` des ports du back et du
+  fournisseur, l'application garde `localhost` ; `adb` vient du `PATH` ou du SDK Android
+  (`ADB=<chemin>` sinon), et une redirection impossible arrête la cible en le disant. Appareil iOS réel : utiliser un back et un
+  fournisseur d'essai en https. Ces parcours sur appareil ne sont pas éprouvés par le socle.
+- Comptes d'essai du fournisseur de développement : `alice` / `dev-only-alice`
+  (rôle `user`), `bob` / `dev-only-bob`.
+
+Cibles de `apps/mobile/Makefile` : `lint` (versions exactes, Flutter de `.fvmrc`,
+`dart format`, `flutter gen-l10n`, `flutter analyze` sans aucun signalement, contrôle
+d'architecture `tool/architecture.dart`), `test` (`flutter test --coverage`, puis au
+moins 80 % des lignes de la logique métier et de la session, chacune à part :
+`tool/coverage.dart`), `build` (paquet Android de publication du profil `PROFILE`,
+`production` par défaut, construit deux fois depuis zéro et comparé, manifeste Android fusionné contrôlé, bibliothèques natives Android inventoriées par Gradle et passées à `osv-scanner`, taille contrôlée ; dans l'image, chaque construction est bornée par `BUILD_TIMEOUT`, 40 min par défaut, et refaite une fois si l'outillage émulé se bloque),
+`audit` (`osv-scanner` sur les verrous de l'application et du client, avis OSV du SDK Flutter figé, paquets abandonnés),
+`dev`, `e2e` (scénario contre le back lancé), `bundle-reference`, `remove-example`.
+
+### À la charge du projet
+
+Le socle ne prouve pas ces deux points, faute d'appareil et de Xcode sur son poste de
+construction ; le projet les vérifie avant sa première publication, puis à chaque montée
+de version de Flutter ou d'un greffon natif.
+
+**Parcours de connexion sur appareil (AUT-5, MNT-3).** Outils : Xcode avec un simulateur
+iOS et CocoaPods (macOS), le SDK Android avec un émulateur. Les tests et le scénario de
+bout en bout remplacent le navigateur du système et le trousseau par des substituts. Sur
+chaque plateforme, `make dev` à la racine, puis `make -C apps/mobile dev DEVICE=<id>` :
+
+1. « Se connecter » ouvre le navigateur du système ; connexion avec `alice` / `dev-only-alice`.
+2. Le navigateur se ferme et l'application affiche les notes (retour par le schéma
+   `com.example.<nom>`).
+3. Fermer l'application et la relancer : la session est gardée, les notes s'affichent.
+4. Se déconnecter, puis relancer l'application : l'écran de connexion s'affiche.
+
+Le trousseau iOS n'a besoin d'aucune habilitation (`keychain-access-groups`) tant que
+l'application ne partage pas ses jetons avec une autre application.
+
+**Bibliothèques natives iOS (SEC-6).** `make audit` analyse les paquets Dart et les avis
+du SDK Flutter, `make build` les bibliothèques natives Android (les deux dans `make check`) ; les bibliothèques natives iOS des greffons (dont AppAuth
+iOS) ne sont résolues que sous macOS avec Xcode. Sous macOS : `cd apps/mobile && flutter
+build ios --config-only`, qui écrit `ios/Podfile.lock` (CocoaPods) ; avec Swift Package
+Manager, Xcode écrit les versions résolues dans un fichier `Package.resolved` de l'espace
+de travail `ios/Runner.xcworkspace`. Comparer chaque bibliothèque et sa version à ses avis
+de sécurité (base GitHub Advisory, avis de son éditeur), ou passer ce fichier à un outil
+d'analyse qui lit son format, et rejouer ce contrôle en CI sur un exécuteur macOS. Moteur
+Flutter (framework, moteur, Dart) : `make audit` demande à OSV, qui reprend les avis
+GitHub, les avis de la version figée par `.fvmrc` (paquet Pub `flutter`, étiquettes de
+`flutter/flutter` et `dart-lang/sdk`, révisions du framework, du moteur et de Dart) et
+échoue sur le moindre ; monter de version à chaque avis.
+
+## Structure
+
+```
+lib/main.dart          point d'entrée : configuration, câblage, lancement
+lib/app/               app.dart (ShadApp.router), router.dart (zones publique et connectée),
+                       shell.dart (barre de navigation), composition.dart (point unique qui
+                       construit session, client HTTP et client généré), theme/ (clair, sombre)
+lib/features/<f>/      presentation/ (écrans), application/ (fournisseurs Riverpod),
+                       data/ (dépôt sur le client généré), domain/ (modèles et règles, Dart pur)
+lib/core/              api/ (client HTTP unique, erreurs problem+json), auth/ (session),
+                       storage/ (stockage sécurisé), config/ (configuration publique), logging/
+lib/ui/                primitives/ (bouton, champ, jetons), common/ (états, messages), partials/ (page)
+lib/l10n/              textes français et anglais (ARB) ; le code généré n'est pas versionné
+test/                  miroir de lib/ ; e2e/ scénario de la paire ; tool/ contrôles du socle
+config/<profil>.json   configuration publique de chaque profil (development, preview, production)
+android/, ios/         projets natifs
+```
+
+Frontières vérifiées par `make lint` : une feature n'importe jamais une autre ; `core/`
+ne dépend que de `core/` et `l10n/`, `ui/` que de `ui/` et `l10n/` ; `domain/` est du Dart
+pur ; le client généré ne sort pas de `data/` ; seuls `core/auth` et `core/api` touchent un
+jeton ; aucun état global mutable ; aucun widget Material ; ni couleur ni texte en dur ;
+listes virtualisées et images dimensionnées.
+
+## Ajouter une feature
+
+Le module `notes` est le modèle. Pour une feature `tasks` :
+
+1. Déclarer ses routes dans `apps/api/openapi.yaml` (et les écrire dans le back), puis
+   `make gen-client` à la racine : `packages/api-client` porte `TasksApi` et ses modèles.
+2. Copier `lib/features/notes` vers `lib/features/tasks` et `test/features/notes` vers
+   `test/features/tasks`, puis renommer fichiers et identifiants (`note` → `task`,
+   `Note` → `Task`, `notes` → `tasks`, `Notes` → `Tasks`).
+3. Ajouter ses textes dans `lib/l10n/app_en.arb` (avec leur `@description`) et
+   `lib/l10n/app_fr.arb`, sous des clés `tasks…`.
+4. Déclarer ses routes dans `lib/app/router.dart` et son entrée dans `lib/app/shell.dart`,
+   hors des marques `example:begin` / `example:end`.
+5. Un composant utile à deux features monte dans `lib/ui/` et s'inscrit dans
+   `docs/design-system-registry.md`, dans le même commit.
+6. `make check` à la racine.
+
+## Variables
+
+L'application lit une configuration publique, embarquée et donc jamais secrète, dans
+`config/<profil>.json`, passée à la construction par `--dart-define-from-file` :
+
+| Variable          | Rôle                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `APP_PROFILE`     | profil : `development`, `preview` ou `production`                     |
+| `API_BASE_URL`    | adresse du back                                                       |
+| `OIDC_ISSUER`     | émetteur OpenID Connect, comparé exactement à sa découverte           |
+| `OIDC_CLIENT_ID`  | client public du fournisseur (Authorization Code + PKCE, sans secret) |
+| `REDIRECT_SCHEME` | schéma de l'application, qui reçoit le retour de connexion            |
+
+`make dev` et `make e2e` prennent `API_BASE_URL`, `OIDC_ISSUER` et `OIDC_CLIENT_ID` dans
+le `.env` de la racine (`PUBLIC_BASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`). Changer de
+fournisseur d'identité ne demande que ces valeurs et la déclaration chez lui de l'adresse
+de retour ; il doit offrir la découverte OpenID Connect, un client public avec PKCE S256,
+un jeton de rafraîchissement renouvelé à chaque usage et une adresse de révocation.
+Les adresses sont en https ; le http n'est accepté qu'au profil `development`, vers le
+poste ou le réseau local. La configuration est vérifiée au démarrage et avant toute
+construction (`tool/check_config.dart`).
+
+## Déployer et publier sur les stores
+
+1. Avant la première publication, remplacer `com.example.<nom>` (identifiant Android dans
+   `android/app/build.gradle.kts`, iOS dans `ios/Runner.xcodeproj`, schéma dans
+   `config/*.json`, `Info.plist` et le fournisseur d'identité) par le domaine du projet ;
+   ces identifiants sont ensuite figés.
+2. Renseigner `config/preview.json` et `config/production.json` (adresses https réelles).
+3. Signature Android : créer une clé hors du dépôt, puis `android/key.properties`
+   (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), jamais versionné ; en CI,
+   l'écrire depuis le magasin de secrets. Sans lui, le paquet est signé avec la clé de
+   débogage et ne peut pas être publié.
+4. Incrémenter `version` dans `pubspec.yaml` (`1.0.1+2` : version et numéro de build).
+5. Construire : `make -C apps/mobile build PROFILE=preview`, puis `PROFILE=production`.
+   Pour Google Play, le format AAB, depuis la racine du dépôt : `cd apps/mobile && flutter build appbundle --release --flavor production
+   --obfuscate --split-debug-info=build/symbols/production --dart-define-from-file=config/production.json`.
+   iOS (macOS avec Xcode), depuis la racine du dépôt : `cd apps/mobile && flutter build ipa --release --obfuscate
+   --split-debug-info=build/symbols/production --dart-define-from-file=config/production.json`.
+   Garder `build/symbols` hors de l'application (symbolisation des plantages).
+6. Publier d'abord sur une piste de test (TestFlight, test interne Google Play), puis promouvoir.
+   Une montée de Flutter, un greffon natif ou une permission exigent une nouvelle version.
+
+## Retirer l'exemple
+
+`make remove-example` à la racine retire `lib/features/notes`, ses routes, son entrée de
+navigation, ses textes, ses tests et ses étapes de scénario ; sans back, il retire aussi
+les routes `notes` de `apps/api/openapi.yaml`, puis le client est régénéré. Tout ou rien :
+un fichier attendu manquant arrête le retrait avant toute modification. `make check` reste vert.
+
+## Références mesurées
+
+`tool/bundle-reference.json` porte la taille du paquet Android de publication (arm64,
+profil `production`) mesurée au lot du socle ; `make build` échoue au-delà de +20 %.
+Après un ajout voulu, `make -C apps/mobile bundle-reference` enregistre la nouvelle
+taille, à justifier dans le commit.
+{%- else -%}
+# apps/mobile — Flutter app of {{ project_name }}
+
+iOS and Android app that follows `.ai/rules/tech-flutter.md` and the protocol
+`.ai/rules/stack-auth.md`. It talks to the back through the Dart client generated from
+`apps/api/openapi.yaml` (`packages/api-client`); it stores no secret.
+
+Stack: Flutter 3.50.1 and Dart 3.14 (version pinned by `.fvmrc` and `pubspec.yaml`),
+organisation by feature, `go_router`, Riverpod (only state management), `flutter_appauth`
+(sign-in in the system browser) and `flutter_secure_storage` (tokens), client generated
+by `openapi-generator` (`dart-dio`) and `build_runner`, `shadcn_ui` interface (port of
+shadcn/ui for Flutter, instead of Material), `flutter_localizations` and ARB files (French,
+English), `flutter_test` and `mocktail`. Versions are pinned by `pubspec.yaml` and
+`pubspec.lock`; Dependabot proposes the updates.
+
+## Getting started
+
+Requirements: Docker and `make`. With Flutter 3.50.1 on this machine, targets run on
+this machine; otherwise, or with `FLUTTER_IN_DOCKER=1`, they run in the toolchain image
+of the starter (`Dockerfile.toolchain`: Flutter, Android SDK and NDK, JDK,
+`osv-scanner`; linux/amd64, emulated on an arm64 machine, several minutes at the first
+build). `make build` also runs in the image when the machine has no Android SDK.
+`make dev` and `make e2e` need the Flutter of the machine.
+
+```sh
+make dev                      # at the root: local services, back, then this app
+make -C apps/mobile dev       # this app alone, development profile
+make check                    # at the root: every blocking check
+```
+
+- `make -C apps/mobile dev` starts the app on an Android emulator, an iOS simulator or a
+  device already running (`flutter devices`; `DEVICE=<id>` picks one); the Android flavor
+  (`--flavor development`) is passed to Android only, iOS having a single scheme; without
+  a device, it says so and the back keeps running. The sign-in comes back into the app through its scheme
+  (`com.example.<name>://auth/callback`). iOS simulator: `localhost` is the machine.
+  Android emulator or device: the target runs `adb reverse` for the ports of the back and
+  of the provider, the app keeps `localhost`; `adb` comes from the `PATH` or the Android
+  SDK (`ADB=<path>` otherwise), and a forwarding that fails stops the target and says so. Real iOS device: use a test back and
+  provider over https. These device paths are not proven by the starter.
+- Test accounts of the development provider: `alice` / `dev-only-alice` (role `user`),
+  `bob` / `dev-only-bob`.
+
+Targets of `apps/mobile/Makefile`: `lint` (exact versions, Flutter of `.fvmrc`,
+`dart format`, `flutter gen-l10n`, `flutter analyze` with no issue at all, architecture
+check `tool/architecture.dart`), `test` (`flutter test --coverage`, then at least 80 % of
+the lines of the business logic and of the session, each apart: `tool/coverage.dart`),
+`build` (release Android package of the profile `PROFILE`, `production` by default,
+built twice from scratch and compared, merged Android manifest checked, native Android libraries listed by Gradle and checked by `osv-scanner`, size checked; in the image, each build is bounded by `BUILD_TIMEOUT`, 40 min by default, and done once again if the emulated tools hang), `audit` (`osv-scanner` on the lock
+files of the app and of the client, OSV advisories of the pinned Flutter SDK, discontinued packages), `dev`, `e2e` (scenario
+against the running back), `bundle-reference`, `remove-example`.
+
+### The project's responsibility
+
+The starter does not prove these two points, as its build machine has no device and no
+Xcode; the project checks them before its first release, then at each upgrade of Flutter
+or of a native plugin.
+
+**Sign-in journey on a device (AUT-5, MNT-3).** Tools: Xcode with an iOS simulator and
+CocoaPods (macOS), the Android SDK with an emulator. The tests and the end-to-end scenario
+replace the system browser and the keychain with stand-ins. On each platform, `make dev`
+at the root, then `make -C apps/mobile dev DEVICE=<id>`:
+
+1. "Sign in" opens the system browser; sign in with `alice` / `dev-only-alice`.
+2. The browser closes and the app shows the notes (return through the scheme
+   `com.example.<name>`).
+3. Close the app and start it again: the session is kept, the notes are shown.
+4. Sign out, then start the app again: the sign-in screen is shown.
+
+The iOS keychain needs no entitlement (`keychain-access-groups`) as long as the app does
+not share its tokens with another app.
+
+**Native iOS libraries (SEC-6).** `make audit` checks the Dart packages and the advisories
+of the Flutter SDK, `make build` the native Android libraries (both in `make check`); the native iOS libraries of the plugins (AppAuth iOS among them) are
+only resolved on macOS with Xcode. On macOS: `cd apps/mobile && flutter build ios
+--config-only`, which writes `ios/Podfile.lock` (CocoaPods); with Swift Package Manager,
+Xcode writes the resolved versions in a `Package.resolved` file of the workspace
+`ios/Runner.xcworkspace`. Compare each library and its version with its security
+advisories (GitHub Advisory Database, advisories of its publisher), or give this file to
+a scanner that reads its format, and run this check again in CI on a macOS runner.
+Flutter SDK (framework, engine, Dart): `make audit` asks OSV, which gathers the GitHub
+advisories, for the advisories of the version pinned by `.fvmrc` (Pub package `flutter`,
+tags of `flutter/flutter` and `dart-lang/sdk`, revisions of the framework, of the engine
+and of Dart) and fails on any; upgrade at each advisory.
+
+## Layout
+
+```
+lib/main.dart          entry point: configuration, wiring, start
+lib/app/               app.dart (ShadApp.router), router.dart (public and signed-in zones),
+                       shell.dart (navigation bar), composition.dart (single place that builds
+                       the session, the HTTP client and the generated client), theme/ (light, dark)
+lib/features/<f>/      presentation/ (screens), application/ (Riverpod providers),
+                       data/ (repository on the generated client), domain/ (models and rules, plain Dart)
+lib/core/              api/ (single HTTP client, problem+json errors), auth/ (session),
+                       storage/ (secure storage), config/ (public configuration), logging/
+lib/ui/                primitives/ (button, field, tokens), common/ (states, messages), partials/ (page)
+lib/l10n/              French and English texts (ARB); the generated code is not versioned
+test/                  mirror of lib/; e2e/ scenario of the pair; tool/ checks of the starter
+config/<profile>.json  public configuration of each profile (development, preview, production)
+android/, ios/         native projects
+```
+
+Boundaries checked by `make lint`: a feature never imports another; `core/` depends on
+`core/` and `l10n/` only, `ui/` on `ui/` and `l10n/` only; `domain/` is plain Dart; the
+generated client stays in `data/`; only `core/auth` and `core/api` touch a token; no
+mutable global state; no Material widget; no hard-coded colour nor text; virtualised lists
+and sized images.
+
+## Adding a feature
+
+The `notes` module is the model. For a `tasks` feature:
+
+1. Declare its routes in `apps/api/openapi.yaml` (and write them in the back), then
+   `make gen-client` at the root: `packages/api-client` holds `TasksApi` and its models.
+2. Copy `lib/features/notes` to `lib/features/tasks` and `test/features/notes` to
+   `test/features/tasks`, then rename files and identifiers (`note` → `task`,
+   `Note` → `Task`, `notes` → `tasks`, `Notes` → `Tasks`).
+3. Add its texts to `lib/l10n/app_en.arb` (with their `@description`) and
+   `lib/l10n/app_fr.arb`, under `tasks…` keys.
+4. Declare its routes in `lib/app/router.dart` and its entry in `lib/app/shell.dart`,
+   outside the `example:begin` / `example:end` marks.
+5. A component useful to two features moves to `lib/ui/` and is listed in
+   `docs/design-system-registry.md`, in the same commit.
+6. `make check` at the root.
+
+## Variables
+
+The app reads a public configuration, embedded hence never secret, from
+`config/<profile>.json`, given to the build by `--dart-define-from-file`:
+
+| Variable          | Role                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `APP_PROFILE`     | profile: `development`, `preview` or `production`                     |
+| `API_BASE_URL`    | address of the back                                                   |
+| `OIDC_ISSUER`     | OpenID Connect issuer, compared exactly with its discovery            |
+| `OIDC_CLIENT_ID`  | public client of the provider (Authorization Code + PKCE, no secret)  |
+| `REDIRECT_SCHEME` | scheme of the app, which receives the sign-in redirect                |
+
+`make dev` and `make e2e` take `API_BASE_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` from the
+`.env` of the root (`PUBLIC_BASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`). Switching identity
+provider only needs these values and the declaration of the redirect address at the
+provider; it must offer OpenID Connect discovery, a public client with PKCE S256, a refresh
+token renewed at every use and a revocation address. Addresses use https; plain http is
+accepted for the `development` profile only, towards this machine or the local network.
+The configuration is checked at start-up and before any build (`tool/check_config.dart`).
+
+## Deploying and publishing to the stores
+
+1. Before the first release, replace `com.example.<name>` (Android identifier in
+   `android/app/build.gradle.kts`, iOS in `ios/Runner.xcodeproj`, scheme in
+   `config/*.json`, `Info.plist` and the identity provider) by the domain of the project;
+   these identifiers are frozen afterwards.
+2. Fill `config/preview.json` and `config/production.json` (real https addresses).
+3. Android signing: create a key out of the repository, then `android/key.properties`
+   (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), never versioned; in CI,
+   write it from the secret store. Without it, the package is signed with the debug key
+   and cannot be published.
+4. Increment `version` in `pubspec.yaml` (`1.0.1+2`: version and build number).
+5. Build: `make -C apps/mobile build PROFILE=preview`, then `PROFILE=production`. For
+   Google Play, the AAB format, from the root of the repository: `cd apps/mobile && flutter build appbundle --release --flavor production
+   --obfuscate --split-debug-info=build/symbols/production --dart-define-from-file=config/production.json`.
+   iOS (macOS with Xcode), from the root of the repository: `cd apps/mobile && flutter build ipa --release --obfuscate
+   --split-debug-info=build/symbols/production --dart-define-from-file=config/production.json`.
+   Keep `build/symbols` out of the app (crash symbolication).
+6. Publish on a test track first (TestFlight, Google Play internal testing), then promote.
+   A Flutter upgrade, a native plugin or a permission needs a new version.
+
+## Removing the example
+
+`make remove-example` at the root removes `lib/features/notes`, its routes, its navigation
+entry, its texts, its tests and its scenario steps; without a back, it also removes the
+`notes` routes from `apps/api/openapi.yaml`, then the client is generated again. All or
+nothing: a missing expected file stops the removal before any change. `make check` stays green.
+
+## Measured references
+
+`tool/bundle-reference.json` holds the size of the release Android package (arm64,
+`production` profile) measured at the lot of the starter; `make build` fails beyond +20 %.
+After a wanted addition, `make -C apps/mobile bundle-reference` records the new size, to
+justify in the commit.
+{%- endif %}

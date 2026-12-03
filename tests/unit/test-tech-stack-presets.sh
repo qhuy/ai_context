@@ -327,168 +327,40 @@ for term in Dart go_router Riverpod flutter_appauth flutter_secure_storage OpenA
   grep -qF -- "$term" "$fl" || fail "go-flutter : tech-flutter.md ne cite pas « $term »"
 done
 # Les commandes elles-mêmes, entières, dans la sous-section « Commandes bloquantes »
-# (et nulle part ailleurs : une commande citée ailleurs ne bloque rien).
+# (et nulle part ailleurs : une commande citée ailleurs ne bloque rien). Depuis le
+# socle Flutter (core/starter-flutter-app, principe 1 du cahier), ce sont celles que
+# le socle exécute : ses contrôles en Dart (tool/) et ses cibles make ; leurs témoins
+# (couverture sous le seuil ou fichier absent du rapport, paquet abandonné, client
+# modifié, construction différente) sont dans tests/unit/test-starter-flutter-app.sh.
 gate="$(awk '/^### Commandes bloquantes$/{on=1;next} /^### /{on=0} on' "$fl")"
 for cmd in \
   'flutter pub get --enforce-lockfile' \
-  'osv-scanner scan source --lockfile=pubspec.lock' \
-  "dart pub outdated --json --show-all > outdated.json && ! grep -q '\"isDiscontinued\": *true' outdated.json" \
+  'osv-scanner scan source --lockfile=pubspec.lock --lockfile=../../packages/api-client/pubspec.lock' \
+  'flutter pub outdated --json --show-all > build/outdated.json' \
+  'dart run tool/discontinued.dart build/outdated.json build/outdated-client.json' \
   'dart format --output=none --set-exit-if-changed .' \
   'flutter analyze' \
+  'dart run tool/architecture.dart' \
   'flutter test --coverage' \
-  "lcov --ignore-errors unused --extract coverage/lcov.info '*lib/features/*/application/*' '*lib/features/*/data/*' '*lib/features/*/domain/*' '*lib/core/auth/*' -o coverage/perimeter.info" \
-  'test -s coverage/perimeter.info' \
-  "files=\"\$(find lib \\( -path 'lib/features/*/application/*' -o -path 'lib/features/*/data/*' -o -path 'lib/features/*/domain/*' -o -path 'lib/core/auth/*' \\) -name '*.dart' ! -name '*.g.dart')\" && test -n \"\$files\" && missing=\"\$(echo \"\$files\" | while read -r f; do grep -qE \"^SF:(.*/)?\$f\\\$\" coverage/lcov.info || echo \"\$f\"; done)\" && test -z \"\$missing\"" \
-  'lcov --summary coverage/perimeter.info --fail-under-lines 80' \
-  'openapi-generator-cli generate -i ../../apps/api/openapi.yaml -g dart-dio -o ../../packages/api-client' \
-  'dart run build_runner build --delete-conflicting-outputs' \
-  's="$(git status --porcelain -- ../../packages/api-client)" && test -z "$s"' \
+  'dart run tool/coverage.dart' \
+  'make -C ../.. gen-client' \
+  'make -C ../../packages/api-client check' \
   'flutter gen-l10n' \
-  'flutter build apk --debug'; do
+  'make build'; do
   grep -qF -- "\`$cmd\`" <<<"$gate" || fail "go-flutter : commande bloquante « $cmd » absente de la sous-section Commandes bloquantes"
 done
-# Les commandes de contrôle doivent détecter ce qu'elles annoncent, pas seulement exister.
-# (1) « Client à jour » : `git diff --exit-code` laisserait passer un fichier ajouté ou
-#     un changement indexé ; la commande retenue doit échouer sur modification, ajout
-#     et changement indexé, et réussir sur un arbre inchangé.
-gitcheck="$(grep -F 'git status --porcelain' <<<"$gate" | sed -E 's/^- Client sans différence : `(.*)` \(échoue.*$/\1/; s#\.\./\.\./packages/api-client#pkg#')"
-[[ -n "$gitcheck" && "$gitcheck" == *'pkg'* ]] || fail "go-flutter : commande « Client sans différence » introuvable"
-gc="$tmp/gitcheck"; mkdir -p "$gc/pkg"
-( cd "$gc" && git init -q && echo a > pkg/a.dart && git add -A \
-    && git -c user.email=t@t -c user.name=t commit -qm init >/dev/null )
-( cd "$gc" && bash -c "$gitcheck" ) || fail "contrôle du client généré : échoue sur un arbre inchangé"
-echo b >> "$gc/pkg/a.dart"
-( cd "$gc" && bash -c "$gitcheck" ) && fail "contrôle du client généré : laisse passer une modification"
-( cd "$gc" && git checkout -q -- pkg/a.dart && echo n > pkg/new.dart )
-( cd "$gc" && bash -c "$gitcheck" ) && fail "contrôle du client généré : laisse passer un fichier ajouté"
-( cd "$gc" && git add pkg/new.dart )
-( cd "$gc" && bash -c "$gitcheck" ) && fail "contrôle du client généré : laisse passer un changement indexé"
-# Une erreur de Git ne doit pas passer pour un succès.
-mkdir -p "$tmp/failbin"
-printf '#!/bin/sh\nexit 128\n' > "$tmp/failbin/git"; chmod +x "$tmp/failbin/git"
-( cd "$gc" && git checkout -q -- . 2>/dev/null; git reset -q 2>/dev/null; rm -f pkg/new.dart )
-( cd "$gc" && PATH="$tmp/failbin:$PATH" bash -c "$gitcheck" >/dev/null 2>&1 ) && fail "contrôle du client généré : une erreur de Git est prise pour un succès"
-grep -qF 'git diff --exit-code' <<<"$gate" && fail "go-flutter : un git diff --exit-code subsiste dans les commandes bloquantes"
-# (1b) Paquets abandonnés : la commande du preset est rejouée avec un faux `dart` ;
-#      seul un résultat sain réussit (abandonné à jour, abandonné ancien, échec de Dart : refus).
-disc="$(grep -F 'dart pub outdated --json --show-all' <<<"$gate" | sed -E 's/^- `([^`]*)`.*/\1/')"
-[[ -n "$disc" ]] || fail "go-flutter : commande de contrôle des paquets abandonnés introuvable"
-fakebin="$tmp/fakebin"; mkdir -p "$fakebin" "$tmp/disc"
-printf '#!/bin/sh\ncat "$FAKE_DART_OUT"\nexit "${FAKE_DART_RC:-0}"\n' > "$fakebin/dart"; chmod +x "$fakebin/dart"
-run_disc() { # <json> <code retour de dart> -> code retour de la commande du preset
-  printf '%s\n' "$1" > "$tmp/disc/in.json"
-  ( cd "$tmp/disc" && PATH="$fakebin:$PATH" FAKE_DART_OUT="$tmp/disc/in.json" FAKE_DART_RC="$2" bash -c "$disc" >/dev/null 2>&1 )
-}
-run_disc '{"packages":[{"package":"a","isDiscontinued": false,"current":{"version":"1.0.0"},"latest":{"version":"1.0.0"}}]}' 0 \
-  || fail "paquets abandonnés : un résultat sain est refusé"
-run_disc '{"packages":[{"package":"a","isDiscontinued": true,"current":{"version":"1.0.0"},"latest":{"version":"1.0.0"}}]}' 0 \
-  && fail "paquets abandonnés : un paquet abandonné déjà à jour passe"
-run_disc '{"packages":[{"package":"a","isDiscontinued": true,"current":{"version":"1.0.0"},"latest":{"version":"2.0.0"}}]}' 0 \
-  && fail "paquets abandonnés : un paquet abandonné ancien passe"
-run_disc '{"packages":[]}' 69 \
-  && fail "paquets abandonnés : un échec de dart est pris pour un succès"
-# (2) Couverture : les motifs du preset doivent sélectionner les quatre répertoires du
-#     périmètre dans un rapport aux chemins relatifs (sortie de Flutter) comme absolus,
-#     et rien d'autre ; un périmètre vide doit échouer ; 80 % est le seuil.
-cov="$tmp/cov"; mkdir -p "$cov/coverage"
-pats="$(grep -oE "'\*lib/[^']*'" <<<"$gate" | tr -d "'")"
-[[ "$(wc -l <<<"$pats" | tr -d ' ')" -eq 4 ]] || fail "go-flutter : quatre motifs de périmètre attendus dans la commande lcov"
-glob2re() { printf '^%s$' "$(printf '%s' "$1" | sed 's/[.[\^$+?(){}|]/\\&/g; s/\*/.*/g')"; }
-selected() { # <rapport> -> chemins sélectionnés par les motifs du preset
-  local sf p re
-  while IFS= read -r sf; do
-    while IFS= read -r p; do
-      re="$(glob2re "$p")"
-      if printf '%s' "$sf" | grep -Eq "$re"; then echo "$sf"; break; fi
-    done <<<"$pats"
-  done < <(grep '^SF:' "$1" | sed 's/^SF://')
-}
-rec() { # <fichier> <lignes couvertes sur 10> : enregistrement LCOV complet (DA, LF, LH)
-  local n
-  printf 'SF:%s\n' "$1"
-  for n in 1 2 3 4 5 6 7 8 9 10; do
-    if [[ "$n" -le "$2" ]]; then printf 'DA:%s,1\n' "$n"; else printf 'DA:%s,0\n' "$n"; fi
-  done
-  printf 'LF:10\nLH:%s\nend_of_record\n' "$2"
-}
-build_report() { # <lignes couvertes sur 10 pour le périmètre> <fichier>
-  {
-    for f in lib/features/notes/application/notes_provider.dart lib/features/notes/data/notes_repository.dart \
-      lib/features/notes/domain/note.dart lib/core/auth/session.dart /work/app/lib/core/auth/token_store.dart; do
-      rec "$f" "$1"
-    done
-    for f in lib/features/notes/presentation/notes_screen.dart lib/ui/common/app_button.dart; do
-      rec "$f" 0
-    done
-  } > "$2"
-}
-scope_pct() { # <rapport> -> pourcentage de lignes du périmètre, -1 si périmètre vide
-  local f lf lh tlf=0 tlh=0
-  while IFS= read -r f; do
-    lf="$(awk -v f="$f" -F: '/^SF:/{on=($2==f)} on&&/^DA:/{n++} END{print n+0}' "$1")"
-    lh="$(awk -v f="$f" -F'[:,]' '/^SF:/{on=($2==f)} on&&/^DA:/&&$3>0{n++} END{print n+0}' "$1")"
-    tlf=$((tlf + lf)); tlh=$((tlh + lh))
-  done < <(selected "$1")
-  if [[ "$tlf" -eq 0 ]]; then echo -1; else echo $((tlh * 100 / tlf)); fi
-}
-build_report 8 "$cov/ok.info"
-[[ "$(selected "$cov/ok.info" | wc -l | tr -d ' ')" -eq 5 ]] || fail "couverture : les motifs du preset ne sélectionnent pas les cinq fichiers du périmètre"
-selected "$cov/ok.info" | grep -qE 'presentation|lib/ui/' && fail "couverture : un fichier hors périmètre est sélectionné"
-[[ "$(scope_pct "$cov/ok.info")" -ge 80 ]] || fail "couverture : 80 % exactement refusé"
-build_report 7 "$cov/low.info"
-got="$(scope_pct "$cov/low.info")"
-[[ "$got" -ge 0 && "$got" -lt 80 ]] || fail "couverture : 70 % accepté ou mal mesuré ($got)"
-rec lib/features/notes/presentation/notes_screen.dart 10 > "$cov/empty-scope.info"
-[[ "$(scope_pct "$cov/empty-scope.info")" -eq -1 ]] || fail "couverture : un périmètre vide n'est pas détecté"
-# (3) Rapport complet : un fichier du périmètre absent du rapport doit faire échouer la commande
-#     du preset (rejouée dans un projet témoin).
-full="$(grep -F 'Rapport complet' <<<"$gate" | sed -E 's/^- Rapport complet : `(.*)` \(échoue.*$/\1/')"
-[[ -n "$full" ]] || fail "go-flutter : commande « Rapport complet » introuvable"
-proj="$tmp/covproj"; mkdir -p "$proj/coverage" "$proj/lib/features/notes/application" "$proj/lib/features/notes/data" \
-  "$proj/lib/features/notes/domain" "$proj/lib/core/auth" "$proj/lib/features/notes/presentation"
-for f in lib/features/notes/application/provider.dart lib/features/notes/data/repo.dart lib/features/notes/domain/note.dart \
-  lib/core/auth/session.dart lib/features/notes/presentation/screen.dart; do : > "$proj/$f"; done
-: > "$proj/lib/features/notes/data/repo.g.dart"
-rec lib/features/notes/application/provider.dart 10 > "$proj/coverage/lcov.info"
-rec lib/features/notes/data/repo.dart 10 >> "$proj/coverage/lcov.info"
-rec lib/features/notes/domain/note.dart 10 >> "$proj/coverage/lcov.info"
-( cd "$proj" && bash -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : un fichier du périmètre absent du rapport passe"
-rec /work/app/lib/core/auth/session.dart 10 >> "$proj/coverage/lcov.info"
-( cd "$proj" && bash -c "$full" >/dev/null 2>&1 ) || fail "rapport complet : un rapport complet (chemins relatifs et absolus, fichier généré ignoré) est refusé"
-# Même résultat avec `pipefail`, et avec beaucoup de fichiers absents du rapport (la
-# commande ne doit pas dépendre de l'arrêt anticipé d'un tube).
-( cd "$proj" && bash -o pipefail -c "$full" >/dev/null 2>&1 ) || fail "rapport complet : refusé avec pipefail sur un rapport complet"
-mkdir -p "$proj/lib/features/notes/data/many"
-for i in $(seq 1 60); do : > "$proj/lib/features/notes/data/many/f$i.dart"; done
-( cd "$proj" && bash -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : soixante fichiers absents passent"
-( cd "$proj" && bash -o pipefail -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : soixante fichiers absents passent avec pipefail"
-rm -rf "$proj/lib/features/notes/data/many"
-# Une recherche qui échoue, un périmètre vide, un rapport absent : refus.
-printf '#!/bin/sh\nexit 1\n' > "$tmp/failbin/find"; chmod +x "$tmp/failbin/find"
-( cd "$proj" && PATH="$tmp/failbin:$PATH" bash -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : un échec de find est pris pour un succès"
-emptyproj="$tmp/covproj-empty"; mkdir -p "$emptyproj/lib" "$emptyproj/coverage"; cp "$proj/coverage/lcov.info" "$emptyproj/coverage/"
-( cd "$emptyproj" && bash -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : un périmètre vide passe"
-mv "$proj/coverage/lcov.info" "$proj/coverage/lcov.info.bak"
-( cd "$proj" && bash -c "$full" >/dev/null 2>&1 ) && fail "rapport complet : un rapport absent passe"
-mv "$proj/coverage/lcov.info.bak" "$proj/coverage/lcov.info"
-# Avec lcov réel (2.0 ou plus), la même extraction et le même seuil sont rejoués.
-if command -v lcov >/dev/null 2>&1; then
-  mapfile -t lcov_pats <<<"$pats"
-  build_report 8 "$cov/coverage/lcov.info"
-  lcov_gate() { ( cd "$cov" && rm -f coverage/perimeter.info \
-      && lcov --ignore-errors unused --extract coverage/lcov.info "${lcov_pats[@]}" -o coverage/perimeter.info >/dev/null 2>&1 \
-      && test -s coverage/perimeter.info \
-      && lcov --summary coverage/perimeter.info --fail-under-lines 80 >/dev/null 2>&1 ); }
-  build_report 8 "$cov/coverage/lcov.info"
-  lcov_gate || fail "couverture : lcov réel refuse un rapport à 80 %"
-  build_report 7 "$cov/coverage/lcov.info"
-  lcov_gate && fail "couverture : lcov réel accepte un rapport à 70 %"
-  cp "$cov/empty-scope.info" "$cov/coverage/lcov.info"
-  lcov_gate && fail "couverture : lcov réel accepte un périmètre vide"
-  echo "  ✓ couverture : commandes lcov réelles rejouées (80 %, 70 %, périmètre vide)"
-else
-  echo "  ⏭️  couverture : lcov absent, sélection et seuil vérifiés par simulation seulement"
-fi
+for old in 'lcov ' 'git diff --exit-code' 'flutter build apk --debug' 'openapitools.json'; do
+  grep -qF -- "$old" <<<"$gate" && fail "go-flutter : commande « $old » que le socle n'exécute pas, citée comme bloquante"
+done
+# Chaque commande Dart citée est un contrôle que le socle livre, et chaque cible make existe.
+mobile_tpl="$repo_root/template/apps/{% if front_tech == 'flutter' %}mobile{% endif %}"
+for tool in $(grep -oE 'dart run tool/[a-z_]+\.dart' <<<"$gate" | sed 's#dart run ##' | sort -u); do
+  [[ -f "$mobile_tpl/$tool" ]] || fail "go-flutter : $tool cité par la règle, absent du socle"
+done
+grep -qE '^build:' "$mobile_tpl/Makefile" && grep -qE '^check:' "$repo_root/template/packages/api-client/Makefile" \
+  || fail "go-flutter : cible make citée par la règle absente du socle"
+grep -qF 'perimeter' <<<"$gate" && fail "go-flutter : reste de l'ancienne commande lcov"
+grep -qE "lib/features/\*/application.*lib/core/auth" <<<"$gate" || fail "go-flutter : périmètre de couverture non décrit (métier et session)"
 # D12 : aucun preset n'est décliné par langue (les règles du gabarit restent en français).
 grep -l 'commit_language' "$repo_root"/template/.ai/rules/tech-*.md.jinja >/dev/null 2>&1 \
   && fail "un preset tech dépend de commit_language : tous les presets doivent être déclinés ensemble"

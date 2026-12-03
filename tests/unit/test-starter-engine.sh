@@ -105,9 +105,15 @@ expected_starter_files() {
       ( cd "$repo_root/template/apps/{% if front_tech == '$front' %}mobile{% endif %}" && find . -type f ) \
         | sed -e 's#^\./#apps/mobile/#' -e 's#\.jinja$##' ;;
   esac
-  # Client TypeScript généré (core/starter-expo-app, core/starter-react-web) : fichiers sous nom conditionnel.
-  if [[ "$front" == expo || "$front" == react ]]; then
-    ( cd "$repo_root/template/packages/api-client" && find . -type f -path '*{% if*' ) \
+  # Client généré, sous noms conditionnels : TypeScript (core/starter-expo-app,
+  # core/starter-react-web) ou Dart (core/starter-flutter-app).
+  local client_cond=
+  case "$front" in
+    expo|react) client_cond="{% if front_tech in ['expo', 'react'] %}" ;;
+    flutter) client_cond="{% if front_tech == 'flutter' %}" ;;
+  esac
+  if [[ -n "$client_cond" ]]; then
+    ( cd "$repo_root/template/packages/api-client" && find . -type f | grep -F -- "$client_cond" ) \
       | sed -E -e 's#^\./#packages/api-client/#' -e 's#\{% if [^%]*%\}([^{]*)\{% endif %\}#\1#g'
   fi
   if [[ "$front" != none ]]; then
@@ -120,7 +126,14 @@ actual_starter_files() {
     # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
     { find apps packages infra -type f -not -path 'infra/conformance/bin/*' -not -path 'apps/*/bin/*' \
         -not -path '*/node_modules/*' -not -path 'apps/mobile/dist/*' -not -path 'apps/mobile/coverage/*' -not -path 'apps/mobile/.expo/*' \
-        -not -path 'apps/web/out/*' -not -path 'apps/web/.next/*' -not -path 'apps/web/coverage/*' 2>/dev/null || true
+        -not -path 'apps/web/out/*' -not -path 'apps/web/.next/*' -not -path 'apps/web/coverage/*' \
+        -not -path '*/.dart_tool/*' -not -path 'apps/mobile/build/*' -not -path 'packages/api-client/build/*' \
+        -not -path 'apps/mobile/.flutter-plugins*' -not -path 'apps/mobile/lib/l10n/app_localizations*' \
+        -not -path 'apps/mobile/android/local.properties' -not -path 'apps/mobile/android/.gradle/*' \
+        -not -path 'apps/mobile/android/gradlew*' -not -path 'apps/mobile/android/gradle/wrapper/gradle-wrapper.jar' \
+        -not -path 'apps/mobile/android/app/src/main/java/*' -not -path 'apps/mobile/ios/Flutter/Generated.xcconfig' \
+        -not -path 'apps/mobile/ios/Flutter/flutter_export_environment.sh' -not -path 'apps/mobile/ios/Flutter/ephemeral/*' \
+        -not -path 'apps/mobile/ios/Runner/GeneratedPluginRegistrant.*' 2>/dev/null || true
       for f in Makefile starter.mk .env.example .gitignore docs/starter.md .github/workflows/app-ci.yml .github/dependabot.yml; do
         [[ -e "$f" ]] && echo "$f"
       done

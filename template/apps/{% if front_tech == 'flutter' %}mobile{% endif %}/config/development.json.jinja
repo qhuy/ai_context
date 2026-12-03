@@ -1,0 +1,9 @@
+{%- set app_slug = project_name | lower | regex_replace('[^a-z0-9]+', '') -%}
+{%- set app_slug = app_slug if (app_slug and app_slug[0] not in '0123456789') else 'app' ~ app_slug -%}
+{
+  "APP_PROFILE": "development",
+  "API_BASE_URL": "http://localhost:8000",
+  "OIDC_ISSUER": "http://localhost:8080/realms/app",
+  "OIDC_CLIENT_ID": "app",
+  "REDIRECT_SCHEME": "com.example.{{ app_slug }}"
+}
