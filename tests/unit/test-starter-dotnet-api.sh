@@ -55,6 +55,9 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker co
 
 unset DATABASE_URL TEST_DATABASE_URL COMPOSE_PROJECT_NAME POSTGRES_PORT
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_CLI_UI_LANGUAGE=en
+# Les commits de ce test ne lancent pas la maintenance automatique de git : elle
+# recompacte les objets pendant que copier clone le dépôt (échec « failed to copy file »).
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-starter-dotnet.XXXXXX")"
 rendered=()
 # Tout projet rendu est nettoyé, volet réel ou non, réussite, échec ou interruption :
