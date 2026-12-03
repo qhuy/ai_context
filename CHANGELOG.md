@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changé
+
+- **Processus en cours visibles, relais plus propres** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
+  tant qu'une commande, un agent ou une relecture tourne, chaque réponse porte un tableau à jour de ce qui tourne
+  (état vérifié par une commande) ; l'agent attend la fin d'un processus et donne son verdict avant de proposer une
+  session neuve, et l'alerte de taille de session le rappelle ; une session qui coordonne relaie en entier les
+  messages d'une session qu'elle a lancée. Les repères chiffrés de longueur des réponses et de coût de délégation se
+  recalculent depuis le dépôt (`.docs/pilots/2026-12-02-*.md`). **Action possible** : `copier update` ; aucune
+  configuration à changer.
+
 ## [1.28.0] — 2026-12-02
 
 > **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
@@ -84,13 +94,6 @@
   agent charge environ 75 000 jetons avant sa première action (repère de 23 000 périmé) ; au-delà d'environ 250 000
   jetons d'historique, on ouvre une session ou un agent neufs ; le modèle se fixe au lancement et ne change pas en
   cours de session ; un retour de lot recopie ses lignes de verdict. **Action possible** : `copier update` ; aucune
-  configuration à changer.
-- **Processus en cours visibles, relais plus propres** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
-  tant qu'une commande, un agent ou une relecture tourne, chaque réponse porte un tableau à jour de ce qui tourne
-  (état vérifié par une commande) ; l'agent attend la fin d'un processus et donne son verdict avant de proposer une
-  session neuve, et l'alerte de taille de session le rappelle ; une session qui coordonne relaie en entier les
-  messages d'une session qu'elle a lancée. Les repères chiffrés de longueur des réponses et de coût de délégation se
-  recalculent depuis le dépôt (`.docs/pilots/2026-12-02-*.md`). **Action possible** : `copier update` ; aucune
   configuration à changer.
 
 ## [1.27.1] — 2026-12-02
