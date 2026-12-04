@@ -195,3 +195,7 @@
 ## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
 
 - Ajout seulement, pour le front Flutter : `docs/security-baseline.md.jinja` gagne la section « Front (apps/mobile, Flutter) » (24 contrôles MASVS, `flutter_rows`), sans toucher aux lignes du back ; `infra/idp/realm-app.json.jinja` déclare l'adresse de retour `com.example.<nom>://auth/callback` aussi pour `front_tech=flutter` (même schéma que pour Expo). Contrat d'API et suite de conformité inchangés.
+
+## 2026-12-03 — Contrôle d'image : conteneurs supprimés même en cas d'échec (trace de core/starter-api-contract)
+
+- `cmd/api/image_test.go` : le conteneur créé pour mesurer la taille de l'image est supprimé par `t.Cleanup` dès sa création, et non plus seulement après un export réussi ; le conteneur lancé (`api-image-test-*`) est supprimé par son nom, nettoyage enregistré avant `docker run -d`, si bien qu'un lancement en échec ne le laisse plus. Constat de la revue de complétude Codex sur la correction du test du contrat (`tests/unit/test-starter-api-contract.sh`), qui ne laisse plus de ressources Docker.

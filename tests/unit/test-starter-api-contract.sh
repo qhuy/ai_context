@@ -19,9 +19,9 @@
 #          démarré en conteneur sur le rendu neuf avec AIC_STARTER_LIVE=1 ;
 #   make check du projet rendu : le contrat est linté, le client suit le contrat.
 #
-# Prérequis : copier, go, make, jq, yq. AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un
-# prérequis absent fait échouer le test au lieu de le sauter, Docker compris pour
-# le volet conteneur.
+# Prérequis : copier, go, make, jq, yq v4 (mikefarah), Docker avec buildx.
+# AIC_STARTER_REQUIRE_TOOLS=1 (CI) ou AIC_STARTER_LIVE=1 : un prérequis absent
+# fait échouer le test au lieu de le sauter.
 
 set -euo pipefail
 
@@ -30,26 +30,240 @@ fail() { echo "✗ $1" >&2; exit 1; }
 ok() { echo "  ✓ $1"; }
 
 require="${AIC_STARTER_REQUIRE_TOOLS:-0}"
+# Un prérequis absent fait échouer le test au lieu de le sauter dès qu'un
+# passage complet est exigé : CI (AIC_STARTER_REQUIRE_TOOLS=1) ou volet
+# conteneur demandé (AIC_STARTER_LIVE=1). Vaut pour tous les prérequis,
+# outils ci-dessous comme conditions Docker plus bas.
+strict=0; [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]] && strict=1
 for bin in copier go make jq yq; do
   if ! command -v "$bin" >/dev/null 2>&1; then
-    [[ "$require" == 1 ]] && fail "prérequis absent : $bin (AIC_STARTER_REQUIRE_TOOLS=1)"
+    [[ "$strict" == 1 ]] && fail "prérequis absent : $bin (AIC_STARTER_REQUIRE_TOOLS=1 ou AIC_STARTER_LIVE=1)"
     echo "⏭️  test-starter-api-contract SKIP ($bin absent)"; exit 0
   fi
 done
+# Le test et les Makefile du rendu (front, back) lisent le YAML avec yq v4 de
+# mikefarah ; sans lui, ces Makefile le liraient dans un conteneur `docker run`
+# sans nom, ni étiquette, ni dossier du passage, que le nettoyage ne retrouverait pas.
+if ! yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.'; then
+  [[ "$strict" == 1 ]] && fail "prérequis absent : yq v4 de mikefarah (AIC_STARTER_REQUIRE_TOOLS=1 ou AIC_STARTER_LIVE=1)"
+  echo "⏭️  test-starter-api-contract SKIP (yq v4 de mikefarah absent)"; exit 0
+fi
 
 # Le serveur factice prend DATABASE_URL pour sa base : seule la suite la fixe
 # (passage « base injoignable »), jamais l'environnement de l'appelant.
 unset DATABASE_URL
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-api-contract.XXXXXX")"
-live_project=""
+# Ressources Docker du passage, rangées à la sortie quel que soit le chemin
+# suivi, échec ou interruption compris. Le volet conteneur démarre l'IdP et
+# construit la suite dans l'image Go (cache de modules en volume) ; `make check`
+# démarre PostgreSQL (projet Compose), construit l'image du back (et l'image
+# d'outillage avec GO_IN_DOCKER=1 ou sans Go local utilisable par le back, dont
+# les conteneurs rejoignent le réseau du projet) et, sans Node local pris en
+# charge, lance le front et le client dans l'image Node avec des volumes nommés
+# hors Compose. Sans yq local compatible, le profil de conformité est lu par un
+# conteneur du lecteur YAML.
+#
+# Chaque nom est propre au passage et imposé avant toute commande Docker : le
+# gabarit donne priorité à COMPOSE_PROJECT_NAME, IMAGE, TOOLCHAIN,
+# CONFORMANCE_GO_MOD_VOLUME et STARTER_YQ ; MAKE et MAKE_COMMAND (commande des
+# appels récursifs, qui peut porter ses propres variables, `PROJECT=autre`),
+# MAKEFLAGS, MFLAGS, GNUMAKEFLAGS et MAKEOVERRIDES peuvent surcharger n'importe
+# quelle variable des Makefile, et
+# MAKEFILES leur faire lire un Makefile de l'appelant (`override` compris) ;
+# DOCKER_FLAGS ajoute ses options aux conteneurs Node ; API_IMAGE et
+# API_IMAGE_NETWORK font lancer par les tests Go une image et un réseau de
+# l'appelant ; BUILDX_BUILDER (constructeur `docker-container` : conteneur et
+# volume `buildx_buildkit_*`) et DOCKER_BUILDKIT=0 (ancien constructeur, qui
+# garde son conteneur intermédiaire après un échec) font créer par
+# `docker build` des ressources hors du passage. Une valeur héritée ferait viser
+# par le nettoyage les ressources d'un autre projet, ou en créerait qu'il ne suit pas.
+unset MAKE MAKE_COMMAND MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKEOVERRIDES MAKEFILES DOCKER_FLAGS API_IMAGE API_IMAGE_NETWORK \
+  BUILDX_BUILDER DOCKER_BUILDKIT COMPOSE_PROJECT_NAME IMAGE TOOLCHAIN CONFORMANCE_GO_MOD_VOLUME STARTER_YQ
+run_id="aic-api-contract-$(printf '%s' "$tmp" | cksum | cut -d' ' -f1)"
+run_net="${run_id}_default"
+# Étiquette des conteneurs du lecteur YAML lancés par Docker (`docker run --rm`,
+# sans nom ni réseau du passage) : seule trace qui les rattache à ce passage.
+run_label="aic.test-run=$run_id"
+export COMPOSE_PROJECT_NAME="$run_id" IMAGE="$run_id-api:local" TOOLCHAIN="$run_id-api-toolchain" \
+  CONFORMANCE_GO_MOD_VOLUME="$run_id-go-mod"
+skip_or_fail() { # <prérequis absent> : saute le test, ou l'échoue si un passage complet est exigé
+  rm -rf "$tmp"
+  [[ "$strict" == 1 ]] && fail "prérequis absent : $1 (AIC_STARTER_REQUIRE_TOOLS=1 ou AIC_STARTER_LIVE=1)"
+  echo "⏭️  test-starter-api-contract SKIP ($1)"; exit 0
+}
+# Docker, vérifié une fois avant toute commande qui crée une ressource :
+# `make check` démarre PostgreSQL et construit l'image du back, et le nettoyage
+# ne prouve rien sans réponse du moteur. Un Docker qui ne répond qu'ensuite
+# trouverait le constructeur et le lecteur YAML non imposés.
+{ command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; } || skip_or_fail "Docker absent ou injoignable"
+# Constructeur d'images : BuildKit, par le constructeur intégré du contexte
+# Docker courant (pilote `docker`, qui ne crée ni conteneur ni volume), même si
+# l'appelant a choisi un autre constructeur par défaut (`docker buildx use`).
+# Sans buildx, seul l'ancien constructeur reste : le test ne peut alors rien
+# garantir et ne tourne pas.
+{ docker buildx version >/dev/null 2>&1 && builder="$(docker context show 2>/dev/null)" && [[ -n "$builder" ]]; } \
+  || skip_or_fail "docker buildx"
+export BUILDX_BUILDER="$builder" DOCKER_BUILDKIT=1
+# L'outillage en conteneur du back (GO_IN_DOCKER=1, ou sans Go local
+# utilisable) monte /var/run/docker.sock et construit l'image par ce socket :
+# il doit mener au moteur sélectionné (DOCKER_HOST, DOCKER_CONTEXT ou contexte
+# courant), le seul que le nettoyage interroge. Le test compare l'identifiant
+# des deux moteurs vus de ce poste ; s'ils diffèrent, ou si le socket par défaut
+# ne répond pas, il ne tourne pas.
+engine="$(docker info -f '{{.ID}}' 2>/dev/null)" || engine=""
+sock_engine="$(env -u DOCKER_CONTEXT DOCKER_HOST=unix:///var/run/docker.sock docker info -f '{{.ID}}' 2>/dev/null)" || sock_engine=""
+[[ -n "$engine" && "$engine" == "$sock_engine" ]] \
+  || skip_or_fail "moteur Docker sélectionné différent de celui de /var/run/docker.sock"
+# Lecteur YAML du profil de conformité (template/starter.mk) : le même choix que
+# STARTER_YQ=auto (yq local s'il est compatible, sinon l'image figée, Docker
+# répondant), mais le conteneur porte l'étiquette du passage.
+if yq --yaml-fix-merge-anchor-to-spec=true -n 1 >/dev/null 2>&1; then
+  export STARTER_YQ=yq
+else
+  yq_image="$(sed -n 's/^STARTER_YQ_IMAGE *:= *//p' "$repo_root/template/starter.mk")"
+  [[ -n "$yq_image" ]] || { rm -rf "$tmp"; fail "image du lecteur YAML introuvable dans template/starter.mk"; }
+  export STARTER_YQ="docker run --rm -i --label $run_label $yq_image"
+fi
+compose_project_dir=""
+# Préfixe des volumes Node : même calcul que PROJECT dans les Makefile du front
+# et du client, sur le chemin physique que voit make.
+node_volume_prefix() {
+  local d; d="$(cd "$1" && pwd -P)"
+  printf '%s-%s' "$(basename "$d" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_.\n-' '-')" "$(printf '%s' "$d" | cksum | cut -d' ' -f1)"
+}
+# Volumes nommés hors Compose de ce passage.
+run_volumes() {
+  printf '%s\n' "$CONFORMANCE_GO_MOD_VOLUME"
+  [[ -z "$1" ]] || printf '%s\n' "$1-web-node-modules" "$1-api-client-node-modules" "$1-npm-cache"
+}
+# Conteneurs de ce passage repérés par leur propre inspection, « <id> <raison> » :
+# nom d'image à la création (`Config.Image`) égal à l'un des deux noms du
+# passage, ou montage d'un chemin du dossier temporaire du passage (front,
+# client, générateur, outillage, suite de conformité). Tous les conteneurs du
+# poste sont inspectés : le filtre `ancestor` reconnaît une image par son
+# contenu (un autre projet peut la lancer sous un autre nom) et ne trouve plus
+# rien une fois l'image supprimée, ce qui rendrait invisible un conteneur resté.
+# Code non nul si Docker ne répond pas, ou si l'inspection d'un conteneur
+# échoue alors qu'il existe encore (ou que son existence ne peut être vérifiée) :
+# seule une disparition confirmée entre la liste et l'inspection est ignorée.
+# Le montage doit être le dossier du passage ou un chemin sous lui, chemin
+# complet comparé et non son seul nom (un autre projet peut monter un dossier
+# homonyme ailleurs) : sous ses deux écritures, telle que donnée (TMPDIR) et
+# physique (`pwd -P`, celle de make : /private/var/… sur macOS), barres
+# obliques répétées ramenées à une seule des deux côtés. L'inspection est lue
+# en JSON par jq, chaque chemin monté entier : aucun découpage sur un
+# caractère, car un nom de dossier peut contenir n'importe lequel (un dossier
+# voisin `<dossier du passage>;archive` aurait été pris pour le dossier du
+# passage : constat bloquant de la neuvième revue adverse).
+run_dirs=("$(printf '%s' "$tmp" | sed 's#//*#/#g; s#/$##')" "$(cd "$tmp" && pwd -P)")
+# shellcheck disable=SC2016 # programme jq, variables jq et non shell
+run_containers_jq='
+  def norm: gsub("/+"; "/") | sub("/$"; "");
+  ($ARGS.positional | map(norm | select(. != ""))) as $dirs
+  | .[]
+  | (.Config.Image // "") as $img
+  | if $img == $image or $img == $toolchain or $img == ($toolchain + ":latest") then
+      "\(.Id) lancé de \($img)"
+    elif any((.Mounts // [])[]; (.Source // "" | norm) as $m
+           | any($dirs[]; . as $d | $m == $d or ($m | startswith($d + "/")))) then
+      "\(.Id) monte le dossier du passage"
+    else empty end'
+run_containers() {
+  local all info line id still
+  all="$(docker ps -aq --no-trunc)" || return 1
+  [[ -n "$all" ]] || return 0
+  # shellcheck disable=SC2086 # une liste d'identifiants, découpée exprès
+  if ! info="$(docker inspect $all 2>/dev/null)"; then
+    info=""
+    for id in $all; do
+      if line="$(docker inspect "$id" 2>/dev/null)"; then info+="$line"$'\n'
+      else
+        still="$(docker ps -aq --no-trunc --filter "id=$id")" || return 1
+        [[ -z "$still" ]] || return 1
+      fi
+    done
+  fi
+  [[ -n "$info" ]] || return 0
+  jq -r --arg image "$IMAGE" --arg toolchain "$TOOLCHAIN" "$run_containers_jq" \
+    --args "${run_dirs[@]}" <<<"$info" || return 1
+}
+# Ressources de ce passage encore présentes, une par ligne. Une interrogation
+# de Docker qui échoue donne une ligne « vérification impossible » : jamais
+# confondue avec l'absence de ressource.
+run_leftovers() {
+  local label out v
+  dq() { label="$1"; shift
+    if out="$(docker "$@" 2>/dev/null)"; then [[ -z "$out" ]] || printf '%s\n' "$out" | sed "s/^/$label /"
+    else echo "vérification impossible : docker $*"; fi; }
+  dq "conteneur Compose" ps -aq --filter "label=com.docker.compose.project=$run_id"
+  dq "conteneur sur le réseau $run_net :" ps -aq --filter "network=$run_net"
+  dq "conteneur du lecteur YAML" ps -aq --filter "label=$run_label"
+  if out="$(run_containers)"; then [[ -z "$out" ]] || printf '%s\n' "$out" | sed 's/^/conteneur /'
+  else echo "vérification impossible : inspection des conteneurs du poste"; fi
+  if out="$(docker network ls --format '{{.Name}}' 2>/dev/null)"; then grep -Fx "$run_net" <<<"$out" | sed 's/^/réseau /'
+  else echo "vérification impossible : docker network ls"; fi
+  dq "volume Compose" volume ls -q --filter "label=com.docker.compose.project=$run_id"
+  if out="$(docker volume ls -q 2>/dev/null)"; then
+    while IFS= read -r v; do grep -Fxq "$v" <<<"$out" && echo "volume $v"; done < <(run_volumes "$1")
+  else echo "vérification impossible : docker volume ls"; fi
+  if out="$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null)"; then
+    grep -Fx -e "$IMAGE" -e "$TOOLCHAIN:latest" <<<"$out" | sed 's/^/image /'
+  else echo "vérification impossible : docker images"; fi
+  return 0
+}
 cleanup() {
-  if [[ -n "$live_project" ]]; then
-    docker compose -p "$(make -s -C "$live_project" compose-project 2>/dev/null)" \
-      -f "$live_project/infra/compose.yaml" down -v >/dev/null 2>&1 || true
+  local rc=$? env_file prefix="" v c left
+  # Un second signal ne coupe pas le rangement : sans cela, un TERM ou un INT
+  # reçu pendant le nettoyage sortirait aussitôt, sans rien supprimer.
+  trap '' HUP INT TERM
+  set +e
+  if command -v docker >/dev/null 2>&1; then
+    [[ -d "$compose_project_dir" ]] && prefix="$(node_volume_prefix "$compose_project_dir" 2>/dev/null)"
+    if ! docker info >/dev/null 2>&1; then
+      # Sans réponse de Docker, rien n'est prouvé : le passage échoue.
+      echo "✗ vérification impossible : Docker ne répond pas ; ressources du passage $run_id peut-être restées (projet Compose, réseau $run_net, volumes $(run_volumes "$prefix" | paste -sd ' ' -), images $IMAGE et $TOOLCHAIN, conteneurs étiquetés $run_label ou montant $tmp)" >&2
+      [[ "$rc" -ne 0 ]] || rc=1
+    else
+      # Conteneurs hors Compose d'abord : lancés sous ces noms d'image ou
+      # montant le dossier du passage, sur le réseau du projet, portant
+      # l'étiquette du passage (lecteur YAML) ou attachés à ces volumes (un
+      # `docker run --rm` dont le client a été interrompu). Un réseau ou un
+      # volume occupé ne se supprime pas.
+      c="$(run_containers | cut -d' ' -f1)"; [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1
+      c="$(docker ps -aq --filter "network=$run_net")"; [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1
+      c="$(docker ps -aq --filter "label=$run_label")"; [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1
+      while IFS= read -r v; do
+        c="$(docker ps -aq --filter "volume=$v")"; [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1
+      done < <(run_volumes "$prefix")
+      if [[ -n "$compose_project_dir" && -f "$compose_project_dir/infra/compose.yaml" ]]; then
+        env_file="$compose_project_dir/.env"
+        [[ -f "$env_file" ]] || env_file="$compose_project_dir/.env.example"
+        docker compose -p "$run_id" --env-file "$env_file" -f "$compose_project_dir/infra/compose.yaml" \
+          down -v --remove-orphans >/dev/null 2>&1
+      fi
+      docker network rm "$run_net" >/dev/null 2>&1
+      while IFS= read -r v; do docker volume rm "$v" >/dev/null 2>&1; done < <(run_volumes "$prefix")
+      docker image rm -f "$IMAGE" "$TOOLCHAIN" >/dev/null 2>&1
+      left="$(run_leftovers "$prefix")"
+      if [[ -n "$left" ]]; then
+        echo "✗ ressources Docker de ce passage restées après le nettoyage, ou non vérifiables :" >&2
+        printf '%s\n' "$left" | sed 's/^/    /' >&2
+        [[ "$rc" -ne 0 ]] || rc=1
+      fi
+    fi
+  else
+    # Docker était là au départ (piège posé après cette vérification) : une
+    # commande introuvable à la sortie ne prouve aucun nettoyage.
+    echo "✗ vérification impossible : commande docker introuvable à la sortie ; ressources du passage $run_id peut-être restées" >&2
+    [[ "$rc" -ne 0 ]] || rc=1
   fi
   rm -rf "$tmp"
+  exit "$rc"
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Rendu neuf depuis l'arbre de travail courant.
 src="$tmp/src"
@@ -57,6 +271,7 @@ mkdir -p "$src"
 cp "$repo_root/copier.yml" "$src/copier.yml"
 cp -R "$repo_root/template" "$src/template"
 proj="$tmp/proj"
+compose_project_dir="$proj"
 copier copy --defaults --trust --data project_name=starter-contract --data back_tech=go \
   --data front_tech=react --data starter_code=true "$src" "$proj" >"$tmp/render.log" 2>&1 \
   || { sed -n '1,30p' "$tmp/render.log"; fail "rendu copier échoué"; }
@@ -420,7 +635,6 @@ has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then has_docker=1; fi
 if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   [[ "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (volet conteneur demandé)"
-  live_project="$proj"
   idp_port=18080
   printf 'IDP_PORT=%s\nPOSTGRES_PORT=15432\n' "$idp_port" >>"$proj/.env.example"
   ( cd "$proj" && docker compose -p "$(make -s compose-project)" --env-file .env.example -f infra/compose.yaml up -d --wait idp ) \

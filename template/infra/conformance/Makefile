@@ -16,6 +16,9 @@
 
 GO                   ?= go
 CONFORMANCE_GO_IMAGE := golang:1.27.4-alpine
+# Go module cache of the Docker fallback, kept between runs; a run that must
+# leave nothing behind gives its own name and removes the volume afterwards.
+CONFORMANCE_GO_MOD_VOLUME ?= conformance-go-mod
 BIN                  := bin/conformance
 CONTRACT             := ../../apps/api/openapi.yaml
 PROFILE_FLAG          = $(if $(CONFORMANCE_PROFILE),--profile $(CONFORMANCE_PROFILE))
@@ -31,7 +34,7 @@ $(BIN): $(SOURCES)
 	elif docker info >/dev/null 2>&1; then \
 	  echo "infra/conformance: no Go toolchain, building in $(CONFORMANCE_GO_IMAGE)"; \
 	  os="$$(uname -s | tr 'A-Z' 'a-z')"; arch="$$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"; \
-	  docker run --rm -v "$(CURDIR):/src" -v conformance-go-mod:/go/pkg/mod -w /src \
+	  docker run --rm -v "$(CURDIR):/src" -v $(CONFORMANCE_GO_MOD_VOLUME):/go/pkg/mod -w /src \
 	    -e CGO_ENABLED=0 -e GOOS="$$os" -e GOARCH="$$arch" -e GOFLAGS=-buildvcs=false \
 	    $(CONFORMANCE_GO_IMAGE) go build -o $(BIN) . ; \
 	else \
@@ -53,7 +56,7 @@ test:
 	  $(GO) vet ./... && $(GO) test -count=1 ./... ; \
 	elif docker info >/dev/null 2>&1; then \
 	  echo "infra/conformance: no Go toolchain, testing in $(CONFORMANCE_GO_IMAGE)"; \
-	  docker run --rm -v "$(abspath $(CURDIR)/../..):/project" -v conformance-go-mod:/go/pkg/mod -w /project/infra/conformance \
+	  docker run --rm -v "$(abspath $(CURDIR)/../..):/project" -v $(CONFORMANCE_GO_MOD_VOLUME):/go/pkg/mod -w /project/infra/conformance \
 	    -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false \
 	    $(CONFORMANCE_GO_IMAGE) sh -c 'go vet ./... && go test -count=1 ./...' ; \
 	else \

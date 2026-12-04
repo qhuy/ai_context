@@ -24,6 +24,7 @@ touches:
   - template/infra/idp/realm-app.json.jinja
   - tests/conformance/**
   - tests/unit/test-starter-api-contract.sh
+  - tests/unit/test-starter-api-contract-cleanup.sh
 touches_shared:
   - tests/smoke-test.sh
   - template/starter.mk
@@ -194,6 +195,7 @@ L'id nomme le livrable : le contrat d'API et la suite qui le vérifie, commun à
 - SEC-1, SEC-3, SEC-4, OBS-1, PRV-1 : cas de conformité présents dans la suite (entrée invalide et champ inconnu, corps d'erreur sans détail interne, en-têtes et CORS, santé et identifiant de requête, journaux sans donnée personnelle, lus dans `CONFORMANCE_LOG_FILE` ; témoin PRV-1 : un journal contenant l'adresse e-mail d'essai fait échouer le cas).
 
 - Profils : serveur factice sans notes, suite verte en `core` et rouge en `full` sur ce même serveur ; serveur factice complet vert en `full`.
+- Nettoyage Docker du test : `tests/unit/test-starter-api-contract-cleanup.sh` rejoue le nettoyage du test du contrat sans moteur Docker, avec Docker et Go remplacés par des scripts témoins. Les ressources d'un passage (conteneurs, projet Compose, réseau, volumes, images) portent les noms donnés par les Makefile du projet rendu, à côté de ressources étrangères. Il vérifie, après un passage en échec comme après un passage réussi : ressources du passage supprimées et étrangères conservées, valeurs héritées de l'appelant sans effet, suppression ou inspection en échec et Docker muet ou disparu à la sortie signalés avec un passage rouge, signal pendant le passage ou pendant le nettoyage.
 
 Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve dans la table de traçabilité ; `make check` est vert sur un rendu neuf ; la suite complète du gabarit est verte ; la compatibilité est prouvée ; la documentation est à jour ; Codex n'a plus rien à ajouter (§ 11).
 
@@ -250,5 +252,6 @@ Sans objet : aucune interface ; le parcours de connexion des fronts est livré p
 ## Historique / décisions
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
+- 2026-12-04 — Correction des restes Docker du test du contrat : scénarios de nettoyage conservés dans `tests/unit/test-starter-api-contract-cleanup.sh` (détail au journal, entrée du 2026-12-03).
 - 2026-11-26 — Implémentation du lot 04 du chantier (aic-dev, option de chantier autonome) : contrat de référence, suite `infra/conformance`, serveur factice et témoins ; preuve `tests/unit/test-starter-api-contract.sh`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
