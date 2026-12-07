@@ -8,6 +8,7 @@ Fiches canoniques de ce scope.
 - [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
 - [Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine](aic-dev-chantier-autonome.md) — `aic-dev-chantier-autonome` · `done` · `workflow`
 - [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
+- [Dialogue de cadrage — faire dire l'intention, comparer les façons de faire, distinguer propos et propositions](aic-frame-dialogue-intention.md) — `aic-frame-dialogue-intention` · `active` · `feature`
 - [Rendre aic-frame exploitable comme cadrage durable référençable](aic-frame-external-reference.md) — `aic-frame-external-reference` · `done` · `feature`
 - [Parcours guidé post-scaffold (aic init)](aic-init.md) — `aic-init` · `done` · `feature`
 - [Skill aic-pilot pour pilotage transverse et suivi d'audit](aic-pilot.md) — `aic-pilot` · `done` · `feature`

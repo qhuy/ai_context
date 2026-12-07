@@ -42,6 +42,7 @@ incomplète.
 ## NIVEAU DE CADRAGE
 
 Choisir automatiquement un niveau `low | standard | high`, sauf choix humain explicite. Le conserver et le justifier dans l'artefact ; l'expliquer en mots courants dans le message seulement s'il aide à décider.
+Si le travail grossit en cours de cadrage, s'arrêter, le dire et monter d'un niveau.
 
 Déclencheurs :
 
@@ -79,7 +80,12 @@ Dans ce cas :
 
 ### 1. Intention réelle
 
-Identifier le problème réel, l'objectif, l'utilisateur/système concerné, les non-objectifs, la décision manquante et le résultat vérifiable attendu.
+Identifier le problème réel, l'objectif, l'utilisateur/système concerné, les non-objectifs, les anti-objectifs (ce qui ferait de la livraison un échec même si elle fonctionne), la décision manquante et le résultat vérifiable attendu.
+
+- **Reformuler d'abord** : redire la demande avec ses propres mots (ce qui est voulu, pour qui, pourquoi) afin que l'utilisateur voie si elle est comprise, puis l'inviter à corriger.
+- **Demander le pourquoi** : si la raison n'a pas été dite, même devinable, la demander par une question ouverte, dans les mots de l'utilisateur, sans choix proposés ; dire ce que la réponse changera. Si elle ne changerait rien à ce qui sera construit, ne pas la poser.
+- **Demande déjà complète** : si tout ce qui compte est dans la demande, ne pas ouvrir de dialogue ; cadrer et le dire.
+- **Sans interlocuteur** (agent délégué, orchestrateur externe) : écrire la question comme une incertitude classée à l'étape 3 (niveau `low` : la marquer `À valider`) au lieu de l'attendre.
 
 ### 2. Challenge IA
 
@@ -88,6 +94,7 @@ Challenger avant de planifier :
 - Le problème déclaré est-il le vrai problème ?
 - **Conflit de vocabulaire** : un terme de l'intention est-il défini autrement dans le glossaire métier (`.ai/guardrails.md` § Glossaire métier), ou figure-t-il dans une ligne « Éviter » ? Le signaler avant de poursuivre (« le glossaire définit X ainsi, vous semblez vouloir dire Y : lequel ? ») et employer le terme canonique dans toute la sortie.
 - **Explorer avant de demander** : si une question peut être tranchée en lisant le dépôt (`features-search.sh`, `features-for-path.sh`, `docs-search.sh`, `rg` borné), la trancher et citer la preuve au lieu de la poser ; ne poser à l'utilisateur que ce que le dépôt ne peut pas trancher.
+- **Critère de question** : ne poser une question que si sa réponse change ce qui sera construit et que ni la demande ni le dépôt n'y répondent ; sinon annoncer le choix et sa raison comme une proposition à corriger.
 - Faut-il reprendre une feature existante ?
 - L'intention doit-elle être découpée en plusieurs features ou étapes ?
 - Une doc, une ADR, une décision humaine ou `aic-diagnose` est-elle plus adaptée ?
@@ -118,6 +125,8 @@ Pour `standard` et `high`, classer les incertitudes :
 Une inconnue ne peut pas rester une hypothèse si elle a une probabilité crédible de changer le scope, la route, le DONE ou la validation, ou si son impact serait majeur même à faible probabilité.
 
 ### 4. Préconisations et routage
+
+**Façons de faire** (`standard` et `high`, quand la suite est une construction) : avant le plan, présenter dans un message à part les façons de construire. En imaginer plusieurs, écarter celles qui vont contre la raison de la demande ou que l'existant exclut, décrire les deux ou trois restantes avec ce que chacune coûte, en recommander une et dire pourquoi. S'il n'y a qu'une façon sensée, le dire et expliquer pourquoi les autres ne conviennent pas.
 
 Fournir des préconisations priorisées et une décision unique :
 
@@ -163,6 +172,8 @@ Sinon, répondre en conversation sans créer ni mentionner d'`execution_ref`. Ne
 
 Terminé si : objectif clair, challenge fait, impacts et non-couverts identifiés,
 préconisations priorisées, route unique et suite définie lorsqu'elle est utile.
+Test de fin : un développeur compétent du domaine pourrait en tirer un plan sans
+revenir vers l'utilisateur.
 
 Bloqué si : information indispensable absente, routes concurrentes sans arbitrage,
 vrai problème incertain, découpage dépendant d'une décision, ou diagnostic
@@ -178,6 +189,10 @@ seulement s'il aide à décider ; garder les codes internes de route et de nivea
 dans l'artefact. Donner ensuite objectif, impacts, risques, inconnues, plan et
 validation lorsqu'ils sont utiles. Ne pas afficher `execution_ref: non créé`,
 une rubrique vide ou un second récapitulatif.
+
+N'attribuer à l'utilisateur que ce qu'il a dit. Tout ce que l'agent a complété
+est présenté comme sa proposition, avec sa raison ; un accord ne couvre que ce
+qui a été montré.
 
 Si une décision manque, présenter son enjeu, les options viables avec leurs
 conséquences et la recommandation, puis poser une seule question et attendre.
@@ -200,3 +215,5 @@ inapplicable ; ne jamais omettre une preuve ou une décision requise.
 - L'id proposé nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée. Si l'id change après la confirmation — correction utilisateur ou auto-correction, même livrée avec un `go` — re-présenter `ancien id → nouvel id` avec justification et attendre une nouvelle confirmation avant création.
 - Si le cadrage révèle un blocage de compréhension, choisir `route=diagnose` et basculer vers le format `aic-diagnose`.
 - AI Debate ou tout orchestrateur externe ne stocke que `execution_ref`, `status`, `evidence`, `next_hint`; le détail reste dans `ai_context`.
+
+> Crédit : les règles de dialogue (reformuler, demander le pourquoi, anti-objectifs, critère de question, façons de faire, propos et propositions, changement de niveau, test de fin) adaptent la compétence `brainstorming` de superpowers, © 2025 Jesse Vincent, licence MIT : https://github.com/obra/superpowers/blob/main/LICENSE
