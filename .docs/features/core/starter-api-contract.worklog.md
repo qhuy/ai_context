@@ -525,4 +525,6 @@
 
 - Ajout seulement, pour le front Flutter : `docs/security-baseline.md.jinja` gagne la section « Front (apps/mobile, Flutter) » (24 contrôles MASVS, `flutter_rows`), sans toucher aux lignes du back ; `infra/idp/realm-app.json.jinja` déclare l'adresse de retour `com.example.<nom>://auth/callback` aussi pour `front_tech=flutter` (même schéma que pour Expo). Contrat d'API et suite de conformité inchangés.
 
+## 2026-12-07 — test rendu robuste
+
 - 2026-12-07 : test `tests/unit/test-starter-api-contract.sh` rendu robuste ; le bloc « make check du rendu » démarre PostgreSQL par Docker, absent de certains postes : il est sauté sans Docker. Aucun changement de comportement du produit.
