@@ -45,3 +45,5 @@
 - 2026-12-07 — surface traversée : CHANGELOG, entrée « Décisions de l'agent écrites sous une forme imposée » ajoutée sous « Unreleased » (`workflow/decision-trace-format`) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-07 — surface traversée : CHANGELOG, entrées « Cadrage plus à l'écoute de la demande » et « Décisions de l'agent écrites sous une forme imposée » raccourcies sous « Unreleased » ; aucun changement de comportement de cette fiche.
+
+- 2026-12-07 — surface traversée : release v1.29.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

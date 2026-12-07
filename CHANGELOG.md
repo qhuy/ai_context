@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [1.29.0] — 2026-12-07
+
+> **MINOR.** Le cadrage écoute mieux la demande, les décisions prises par l'agent s'écrivent sous une forme imposée,
+> les processus en cours restent visibles dans les réponses, le guide des règles métier dit comment rédiger une
+> référence, et le code de départ Flutter est livré. `copier update` suffit ; aucune configuration à changer.
+
+### Nouveau
+
+- **Socle Flutter branché sur le back** (`core/starter-flutter-app`) : un projet généré avec `front_tech=flutter` et
+  `starter_code=true` reçoit dans `apps/mobile` une application dont la connexion, la navigation, les écrans de
+  notes, le thème, la traduction et les tests fonctionnent contre le back Go. Le client d'API est généré depuis
+  l'OpenAPI. Comme pour les autres socles, le code est généré une seule fois : `copier update` ne l'ajoute pas à un
+  projet existant.
+
 ### Changé
 
 - **Processus en cours visibles, relais plus propres** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
