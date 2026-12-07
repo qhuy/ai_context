@@ -4,6 +4,20 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.28.0 → v1.29.0 — cadrage, décisions tracées, socle Flutter
+
+Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.
+
+- La procédure de cadrage `aic-frame` et le modèle d'entrée des journaux de bord changent de texte ; les fiches et
+  journaux déjà écrits ne sont pas à reprendre.
+- Le code de départ Flutter est maintenant livré pour les projets générés avec `front_tech=flutter` et
+  `starter_code=true`. La phrase « le template ne génère pas encore de code Flutter » de la section suivante ne vaut
+  plus à partir de cette version.
+- Un projet déjà généré avec `starter_code=true` ne reçoit pas `apps/mobile` par `copier update` : le code de départ
+  n'est généré qu'une fois. Aucune procédure n'est prévue pour l'ajouter après coup à un projet existant.
+- Les réponses des agents portent un tableau des processus en cours, et le guide des règles métier gagne une partie
+  « Rédaction » ; rien à reprendre dans l'existant.
+
 ## v1.27.x → v1.28.0 — presets techniques par scope
 
 Une seule action : **Copier 9.14.3 ou plus récent** (`_min_copier_version`). Copier 9.0.0 ne rend pas les règles
