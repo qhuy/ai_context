@@ -1,7 +1,8 @@
 #!/bin/bash
 # Contrat éditorial : le format imposé des décisions prises par l'agent
 # (workflow/decision-trace-format) figure dans la procédure de mise à jour de
-# fiche et dans le contrat d'initiative, dépôt et modèle, avec son crédit.
+# fiche, la procédure de documentation de fiche et le contrat d'initiative,
+# dépôt et modèle.
 
 set -euo pipefail
 
@@ -47,11 +48,5 @@ done
 section() { sed -n '/^## Décision prise sans l'"'"'utilisateur$/,/^## Diagnostic proactif$/p' "$1"; }
 [[ "$(section .ai/agent/initiative-contract.md)" == "$(section template/.ai/agent/initiative-contract.md.jinja)" ]] \
   || fail "contrat d'initiative : la section diverge entre le dépôt et le modèle"
-
-# L'avis de licence cite la source de la forme.
-assert_contains THIRD_PARTY_NOTICES.md 'skills/executing-plans/SKILL.md'
-assert_contains THIRD_PARTY_NOTICES.md '.docs/features/workflow/decision-trace-format.md'
-assert_contains THIRD_PARTY_NOTICES.md '`.ai/workflows/document-feature.md`'
-assert_contains THIRD_PARTY_NOTICES.md 'Copyright (c) 2025 Jesse Vincent'
 
 echo "✅ test-decision-trace-format PASS"

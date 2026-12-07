@@ -24,3 +24,8 @@
 - Suite complète du lot : 133 tests réussis sur 140, sept échecs identiques à ceux de la base (`BASELINE: preexisting`).
 - Note de la relecture de vérification levée, avec l'accord de l'utilisateur : l'avis de licence cite la procédure de documentation de fiche ; la fiche dit « six fichiers » et nomme les bonnes fiches propriétaires ; le test vérifie l'avis.
 - next : observer le respect de la forme par les agents.
+
+## 2026-12-07 — crédit retiré du texte diffusé
+- Décision de l'utilisateur : le fichier d'avis de tiers est supprimé et l'entrée du journal des versions est raccourcie. Le format et la règle d'annonce ne changent pas.
+- Les lignes passées de ce journal et l'historique de la fiche sont conservés tels quels ; la décision est écrite dans la fiche.
+- Les preuves de relecture antérieures de ce dossier citent `THIRD_PARTY_NOTICES.md` : ce fichier est supprimé et reste consultable dans l'historique Git (enregistrement `deffa11`).

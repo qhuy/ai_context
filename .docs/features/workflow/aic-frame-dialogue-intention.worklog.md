@@ -34,3 +34,8 @@
 - Réserve de la relecture de vérification levée, avec l'accord de l'utilisateur : la règle « demande déjà complète » dit maintenant que la reformulation figure en tête du cadrage sans attendre de correction et que les façons de faire sont présentées dans le même message. Quatre copies, fiche et test mis à jour.
 - next : lot 2 (relecture du cadrage par un agent neuf) à cadrer séparément.
 - Relecture de la finition : « go », deux remarques légères corrigées. La règle générale sur les façons de faire renvoie maintenant à l'exception de la demande complète ; la fiche `workflow/decision-trace-format` dit précisément ce que son test vérifie.
+
+## 2026-12-07 — crédit retiré du texte diffusé
+- Décision de l'utilisateur : la ligne de crédit est retirée des quatre copies de la procédure, le fichier d'avis de tiers est supprimé, l'entrée du journal des versions est raccourcie. Les huit règles et les deux cas limites ne changent pas.
+- Une première relecture a bloqué un retrait qui réécrivait aussi ce journal et l'historique de la fiche ; ces lignes passées sont rétablies telles quelles et la décision est écrite dans la fiche.
+- Les preuves de relecture antérieures de ce dossier citent `THIRD_PARTY_NOTICES.md` : ce fichier est supprimé et reste consultable dans l'historique Git (enregistrement `deffa11`).

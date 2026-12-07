@@ -1,6 +1,6 @@
 #!/bin/bash
 # Contrat éditorial : les règles de dialogue du cadrage (workflow/aic-frame-dialogue-intention)
-# figurent dans les quatre copies de la procédure aic-frame, avec leur crédit.
+# figurent dans les quatre copies de la procédure aic-frame.
 
 set -euo pipefail
 
@@ -36,18 +36,11 @@ for frame in \
   assert_contains "$frame" '(niveau `low` : la marquer `À valider`)'
   assert_contains "$frame" 'La reformulation figure alors en tête du cadrage sans attendre de correction'
   assert_contains "$frame" '(sauf demande déjà complète, étape 1 : même message)'
-  # Le crédit voyage avec la procédure.
-  assert_contains "$frame" '© 2025 Jesse Vincent, licence MIT : https://github.com/obra/superpowers/blob/main/LICENSE'
 done
 
 cmp -s .agents/skills/aic-frame/workflow.md .claude/skills/aic-frame/workflow.md \
   || fail "aic-frame Claude/Codex divergent"
 cmp -s template/.agents/skills/aic-frame/workflow.md.jinja template/.claude/skills/aic-frame/workflow.md.jinja \
   || fail "aic-frame modèle Claude/Codex divergent"
-
-# L'avis de licence complet reste dans le dépôt source.
-[[ -f THIRD_PARTY_NOTICES.md ]] || fail "THIRD_PARTY_NOTICES.md introuvable"
-assert_contains THIRD_PARTY_NOTICES.md 'Copyright (c) 2025 Jesse Vincent'
-assert_contains THIRD_PARTY_NOTICES.md 'The above copyright notice and this permission notice shall be included in all'
 
 echo "✅ test-aic-frame-dialogue-intention PASS"

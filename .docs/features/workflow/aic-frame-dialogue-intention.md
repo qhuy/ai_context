@@ -21,7 +21,6 @@ touches:
   - template/.agents/skills/aic-frame/workflow.md.jinja
   - template/.claude/skills/aic-frame/workflow.md.jinja
   - tests/unit/test-aic-frame-dialogue-intention.sh
-  - THIRD_PARTY_NOTICES.md
 touches_shared:
   - CHANGELOG.md
 product: {}
@@ -38,7 +37,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "règles écrites et livrées ; réserve de la relecture sur la demande complète levée"
+  step: "règles livrées ; crédit retiré du texte diffusé sur décision de l'utilisateur"
   blockers: []
   resume_hint: "Lot 2 (relecture du cadrage par un agent neuf) non commencé : à cadrer séparément."
   updated: "2026-12-07"
@@ -78,7 +77,6 @@ donnent des gestes précis et des critères vérifiables à la place d'intention
 - Test de fin : un développeur compétent pourrait tirer un plan du cadrage sans
   revenir vers l'utilisateur.
 - Deux cas limites : demande déjà complète, cadrage sans interlocuteur.
-- Crédit à la source des formulations et avis de licence.
 
 ### Hors périmètre
 
@@ -108,11 +106,13 @@ donnent des gestes précis et des critères vérifiables à la place d'intention
 - **Comparaison des façons de faire limitée aux niveaux `standard` et `high`**,
   et seulement quand la suite est une construction : un cadrage `low` ou une
   suite documentaire n'a pas d'alternatives à comparer.
-- **Crédit en deux endroits** : une ligne à la fin de la procédure, pour qu'elle
-  voyage avec le modèle diffusé, et l'avis de licence complet dans
-  `THIRD_PARTY_NOTICES.md` à la racine du dépôt source. La ligne pointe vers
-  l'adresse publique de la licence, car le fichier racine n'existe pas dans les
-  projets installés.
+- **Pas de crédit dans le texte diffusé** (décision de l'utilisateur,
+  2026-12-07) : les règles s'inspirent de la source sans en copier le texte.
+  La ligne de crédit en fin de procédure et le fichier d'avis de tiers, posés
+  à la création du lot, sont retirés. Risque accepté par l'utilisateur : si l'adaptation était
+  jugée une reprise substantielle, l'avis de licence manquerait dans le modèle
+  diffusé. La provenance reste consignée dans cette fiche et dans son journal,
+  qui ne sont pas diffusés aux projets installés.
 - **Le critère de question prime sur la question du pourquoi** (relecture du
   2026-12-07) : une raison devinable se demande quand même, sauf si la réponse
   ne changerait rien à ce qui sera construit. Sans cela, les deux règles
@@ -149,8 +149,8 @@ Conséquence assumée : un cadrage `standard` ou `high` peut prendre un ou deux
 
 ## Validation
 
-- `bash tests/unit/test-aic-frame-dialogue-intention.sh` : les huit règles et le
-  crédit figurent dans les quatre copies ; l'avis de licence est présent.
+- `bash tests/unit/test-aic-frame-dialogue-intention.sh` : les huit règles et les
+  deux cas limites figurent dans les quatre copies.
 - `bash tests/unit/test-context-retrieval-guidance.sh` et
   `bash tests/unit/test-business-knowledge-pointers.sh` : les phrases déjà
   vérifiées restent présentes, copies Claude et Codex identiques.
@@ -161,8 +161,9 @@ Conséquence assumée : un cadrage `standard` ou `high` peut prendre un ou deux
 
 - Risques connus : la procédure s'allonge de dix-sept lignes, relues à chaque
   cadrage.
-- Décisions ouvertes : la portée exacte de l'obligation d'avis de licence dans
-  les projets installés reste à faire valider si l'enjeu juridique compte.
+- Décisions ouvertes : aucune. La question de l'avis de licence dans les projets
+  installés est tranchée par la décision « Pas de crédit dans le texte diffusé » ;
+  elle n'a pas reçu de validation juridique.
 - Points à revalider : effet réel sur la qualité des cadrages, non mesuré.
 
 ## Cross-refs
@@ -174,3 +175,4 @@ Conséquence assumée : un cadrage `standard` ou `high` peut prendre un ou deux
 
 - 2026-12-06 : création après comparaison avec la compétence `brainstorming` de
   superpowers (version 7.0.2, licence MIT). Lot 1 sur deux.
+- 2026-12-07 : l'utilisateur décide de retirer le crédit du texte diffusé (ligne de fin de procédure, fichier d'avis de tiers, journal des versions). Voir la section Décisions.

@@ -43,3 +43,5 @@
 - 2026-12-06 — surface traversée : CHANGELOG, entrée « Cadrage plus à l'écoute de la demande » ajoutée sous « Unreleased » (`workflow/aic-frame-dialogue-intention`) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-07 — surface traversée : CHANGELOG, entrée « Décisions de l'agent écrites sous une forme imposée » ajoutée sous « Unreleased » (`workflow/decision-trace-format`) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-07 — surface traversée : CHANGELOG, entrées « Cadrage plus à l'écoute de la demande » et « Décisions de l'agent écrites sous une forme imposée » raccourcies sous « Unreleased » ; aucun changement de comportement de cette fiche.

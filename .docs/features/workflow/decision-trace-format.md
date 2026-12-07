@@ -22,7 +22,6 @@ touches_shared:
   - template/.ai/workflows/document-feature.md.jinja
   - .ai/agent/initiative-contract.md
   - template/.ai/agent/initiative-contract.md.jinja
-  - THIRD_PARTY_NOTICES.md
   - CHANGELOG.md
 product: {}
 external_refs:
@@ -38,7 +37,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "format écrit et livré ; note de la relecture sur les listes de fichiers levée"
+  step: "format livré ; crédit retiré du texte diffusé sur décision de l'utilisateur"
   blockers: []
   resume_hint: "Livré sur la branche de travail ; reste à observer le respect de la forme par les agents."
   updated: "2026-12-07"
@@ -74,7 +73,6 @@ classable par son risque.
 - Le report dans la section Décisions de la fiche quand la décision engage
   durablement la fonctionnalité.
 - L'annonce de la décision dans la réponse du tour où elle est prise.
-- Le crédit à la source de la forme et l'avis de licence.
 
 ### Hors périmètre
 
@@ -115,6 +113,12 @@ classable par son risque.
 - **Un seul format dans tout le dépôt** (relecture du 2026-12-07) : la procédure
   de documentation de fiche gardait une ligne « Décision » libre et obligatoire ;
   elle est alignée.
+- **Pas de crédit dans le texte diffusé** (décision de l'utilisateur,
+  2026-12-07) : les règles s'inspirent de la source sans en copier le texte.
+  Le fichier d'avis de tiers, complété à la création du lot, est retiré. Risque accepté par l'utilisateur : si l'adaptation était
+  jugée une reprise substantielle, l'avis de licence manquerait dans le modèle
+  diffusé. La provenance reste consignée dans cette fiche et dans son journal,
+  qui ne sont pas diffusés aux projets installés.
 - Aucun utilitaire créé ni étendu : le lot ne touche que du texte et un test.
 
 ## Comportement attendu
@@ -142,8 +146,7 @@ ne couvre le travail, la ligne figure seulement dans la réponse du tour.
 
 - `bash tests/unit/test-decision-trace-format.sh` : le format figure dans les
   six fichiers (trois dans le dépôt, trois dans le modèle) ; la règle d'annonce,
-  dans les deux copies du contrat d'initiative ; l'avis de licence cite la
-  source et les fichiers concernés.
+  dans les deux copies du contrat d'initiative.
 - `bash tests/unit/test-task-completion-states.sh` et
   `bash tests/unit/test-business-knowledge-pointers.sh` : les phrases déjà
   vérifiées dans ces deux procédures restent présentes.
@@ -169,3 +172,4 @@ ne couvre le travail, la ligne figure seulement dans la réponse du tour.
 
 - 2026-12-07 : création après comparaison avec la ligne `Ruling:` de la
   compétence `executing-plans` de superpowers (version 7.0.2, licence MIT).
+- 2026-12-07 : l'utilisateur décide de retirer le crédit du texte diffusé (fichier d'avis de tiers, journal des versions). Voir la section Décisions.

@@ -215,5 +215,3 @@ inapplicable ; ne jamais omettre une preuve ou une décision requise.
 - L'id proposé nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée. Si l'id change après la confirmation — correction utilisateur ou auto-correction, même livrée avec un `go` — re-présenter `ancien id → nouvel id` avec justification et attendre une nouvelle confirmation avant création.
 - Si le cadrage révèle un blocage de compréhension, choisir `route=diagnose` et basculer vers le format `aic-diagnose`.
 - AI Debate ou tout orchestrateur externe ne stocke que `execution_ref`, `status`, `evidence`, `next_hint`; le détail reste dans `ai_context`.
-
-> Crédit : les règles de dialogue (reformuler, demander le pourquoi, anti-objectifs, critère de question, façons de faire, propos et propositions, changement de niveau, test de fin) adaptent la compétence `brainstorming` de superpowers, © 2025 Jesse Vincent, licence MIT : https://github.com/obra/superpowers/blob/main/LICENSE
