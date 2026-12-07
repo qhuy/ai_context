@@ -10,7 +10,7 @@ Chaque section donne la source, ce qui est repris et l'avis de licence d'origine
 - Fichiers concernés : `.claude/skills/aic-frame/workflow.md`, `.agents/skills/aic-frame/workflow.md` et leurs copies sous `template/`.
 - Fiche : `.docs/features/workflow/aic-frame-dialogue-intention.md`.
 - Repris aussi : la forme imposée d'une décision prise par l'agent (ce qui est décidé, la raison, le coût si elle est fausse), adaptée de la ligne `Ruling:` de `executing-plans`.
-- Fichiers concernés : `.ai/workflows/feature-update.md`, `.ai/agent/initiative-contract.md` et leurs copies sous `template/`.
+- Fichiers concernés : `.ai/workflows/feature-update.md`, `.ai/workflows/document-feature.md`, `.ai/agent/initiative-contract.md` et leurs copies sous `template/`.
 - Fiche : `.docs/features/workflow/decision-trace-format.md`.
 
 ```text

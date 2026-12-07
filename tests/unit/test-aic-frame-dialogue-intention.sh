@@ -34,6 +34,8 @@ for frame in \
   # Les deux précisions issues de la relecture.
   assert_contains "$frame" 'Si elle ne changerait rien à ce qui sera construit, ne pas la poser.'
   assert_contains "$frame" '(niveau `low` : la marquer `À valider`)'
+  assert_contains "$frame" 'La reformulation figure alors en tête du cadrage sans attendre de correction'
+  assert_contains "$frame" '(sauf demande déjà complète, étape 1 : même message)'
   # Le crédit voyage avec la procédure.
   assert_contains "$frame" '© 2025 Jesse Vincent, licence MIT : https://github.com/obra/superpowers/blob/main/LICENSE'
 done

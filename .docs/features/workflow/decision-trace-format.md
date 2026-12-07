@@ -38,9 +38,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "format écrit dans les trois procédures et leurs copies, test ajouté, relecture corrigée"
+  step: "format écrit et livré ; note de la relecture sur les listes de fichiers levée"
   blockers: []
-  resume_hint: "Relecture en contexte neuf et suite complète à faire avant la livraison."
+  resume_hint: "Livré sur la branche de travail ; reste à observer le respect de la forme par les agents."
   updated: "2026-12-07"
 ---
 
@@ -106,9 +106,10 @@ classable par son risque.
   peut faire sans confirmation.
 - **Ligne omise quand il n'y a pas de décision** : proposition de l'agent, pour
   éviter une ligne vide dans chaque entrée.
-- **Fichiers des deux procédures déclarés comme surfaces partagées** : ils
-  appartiennent déjà aux fiches `workflow/intentional-skills` et
-  `workflow/agent-behavior`.
+- **Fichiers modifiés déclarés comme surfaces partagées** : les deux procédures
+  appartiennent déjà à `workflow/intentional-skills` (et, pour la documentation
+  de fiche, à `workflow/feature-id-naming-guard`) ; le contrat d'initiative
+  appartient à `workflow/agent-behavior`.
 - **Sans fiche couvrante, annonce seule** (relecture du 2026-12-07) : la ligne
   reste dans la réponse du tour ; aucune fiche n'est créée pour l'accueillir.
 - **Un seul format dans tout le dépôt** (relecture du 2026-12-07) : la procédure
@@ -139,8 +140,10 @@ ne couvre le travail, la ligne figure seulement dans la réponse du tour.
 
 ## Validation
 
-- `bash tests/unit/test-decision-trace-format.sh` : le format et la règle
-  d'annonce figurent dans les quatre fichiers ; l'avis de licence cite la source.
+- `bash tests/unit/test-decision-trace-format.sh` : le format figure dans les
+  six fichiers (trois dans le dépôt, trois dans le modèle) ; la règle d'annonce,
+  dans les deux copies du contrat d'initiative ; l'avis de licence cite la
+  source et les fichiers concernés.
 - `bash tests/unit/test-task-completion-states.sh` et
   `bash tests/unit/test-business-knowledge-pointers.sh` : les phrases déjà
   vérifiées dans ces deux procédures restent présentes.

@@ -29,3 +29,8 @@
 - Décision : faire primer le critère de question sur la question du pourquoi — c'est la correction proposée par le relecteur et elle garde les deux règles — coût si elle est fausse : un agent sautera une question sur la raison qui aurait révélé un besoin différent.
 
 - 2026-12-07 — surface traversée : `THIRD_PARTY_NOTICES.md`, section superpowers complétée pour la reprise de la forme des décisions (`workflow/decision-trace-format`) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-07 — finition après relecture
+- Réserve de la relecture de vérification levée, avec l'accord de l'utilisateur : la règle « demande déjà complète » dit maintenant que la reformulation figure en tête du cadrage sans attendre de correction et que les façons de faire sont présentées dans le même message. Quatre copies, fiche et test mis à jour.
+- next : lot 2 (relecture du cadrage par un agent neuf) à cadrer séparément.
+- Relecture de la finition : « go », deux remarques légères corrigées. La règle générale sur les façons de faire renvoie maintenant à l'exception de la demande complète ; la fiche `workflow/decision-trace-format` dit précisément ce que son test vérifie.

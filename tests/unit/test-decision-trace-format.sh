@@ -51,6 +51,7 @@ section() { sed -n '/^## Décision prise sans l'"'"'utilisateur$/,/^## Diagnosti
 # L'avis de licence cite la source de la forme.
 assert_contains THIRD_PARTY_NOTICES.md 'skills/executing-plans/SKILL.md'
 assert_contains THIRD_PARTY_NOTICES.md '.docs/features/workflow/decision-trace-format.md'
+assert_contains THIRD_PARTY_NOTICES.md '`.ai/workflows/document-feature.md`'
 assert_contains THIRD_PARTY_NOTICES.md 'Copyright (c) 2025 Jesse Vincent'
 
 echo "✅ test-decision-trace-format PASS"

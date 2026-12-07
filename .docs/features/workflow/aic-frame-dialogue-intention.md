@@ -38,7 +38,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "règles écrites, suite complète comparée à la base, relecture en contexte neuf"
+  step: "règles écrites et livrées ; réserve de la relecture sur la demande complète levée"
   blockers: []
   resume_hint: "Lot 2 (relecture du cadrage par un agent neuf) non commencé : à cadrer séparément."
   updated: "2026-12-07"
@@ -117,6 +117,10 @@ donnent des gestes précis et des critères vérifiables à la place d'intention
   2026-12-07) : une raison devinable se demande quand même, sauf si la réponse
   ne changerait rien à ce qui sera construit. Sans cela, les deux règles
   donnaient des ordres contraires.
+- **La demande déjà complète prime sur la reformulation en attente et sur le
+  message à part** (finition du 2026-12-07, accord de l'utilisateur) : la
+  reformulation et les façons de faire restent, mais dans le même message que
+  le cadrage, sans échange supplémentaire.
 - Aucun utilitaire créé ni étendu : le lot ne touche que du texte et un test.
 
 ## Comportement attendu
@@ -128,7 +132,9 @@ construit ; ce critère vaut aussi pour la question du pourquoi. Avant le plan, 
 coût et en recommande une. Dans sa restitution, il sépare ce que l'utilisateur a
 dit de ce qu'il a complété lui-même.
 
-Si tout est déjà dans la demande, l'agent n'ouvre pas de dialogue. S'il n'a pas
+Si tout est déjà dans la demande, l'agent n'ouvre pas de dialogue : il place sa
+reformulation en tête du cadrage sans attendre de correction et présente les
+façons de faire dans le même message. S'il n'a pas
 d'interlocuteur, il écrit sa question comme une incertitude classée au lieu de
 l'attendre ; au niveau `low`, qui n'a pas ce classement, il la marque `À valider`.
 

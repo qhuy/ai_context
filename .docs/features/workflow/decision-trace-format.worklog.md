@@ -19,3 +19,8 @@
 - Constat corrigé : sans fiche couvrante, la ligne figure seulement dans la réponse du tour ; phrase ajoutée au contrat d'initiative et à la fiche.
 - Décision : aligner la seconde procédure plutôt que l'exclure du lot — la fiche promet une forme unique — coût si elle est fausse : une procédure d'un autre usage reçoit une règle qui ne lui convient pas.
 - next : relecture de vérification, puis suite complète avant la livraison.
+
+## 2026-12-07 — finition après relecture
+- Suite complète du lot : 133 tests réussis sur 140, sept échecs identiques à ceux de la base (`BASELINE: preexisting`).
+- Note de la relecture de vérification levée, avec l'accord de l'utilisateur : l'avis de licence cite la procédure de documentation de fiche ; la fiche dit « six fichiers » et nomme les bonnes fiches propriétaires ; le test vérifie l'avis.
+- next : observer le respect de la forme par les agents.

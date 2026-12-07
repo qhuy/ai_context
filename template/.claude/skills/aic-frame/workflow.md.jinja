@@ -84,7 +84,7 @@ Identifier le problème réel, l'objectif, l'utilisateur/système concerné, les
 
 - **Reformuler d'abord** : redire la demande avec ses propres mots (ce qui est voulu, pour qui, pourquoi) afin que l'utilisateur voie si elle est comprise, puis l'inviter à corriger.
 - **Demander le pourquoi** : si la raison n'a pas été dite, même devinable, la demander par une question ouverte, dans les mots de l'utilisateur, sans choix proposés ; dire ce que la réponse changera. Si elle ne changerait rien à ce qui sera construit, ne pas la poser.
-- **Demande déjà complète** : si tout ce qui compte est dans la demande, ne pas ouvrir de dialogue ; cadrer et le dire.
+- **Demande déjà complète** : si tout ce qui compte est dans la demande, ne pas ouvrir de dialogue ; cadrer et le dire. La reformulation figure alors en tête du cadrage sans attendre de correction, et les façons de faire sont présentées dans le même message.
 - **Sans interlocuteur** (agent délégué, orchestrateur externe) : écrire la question comme une incertitude classée à l'étape 3 (niveau `low` : la marquer `À valider`) au lieu de l'attendre.
 
 ### 2. Challenge IA
@@ -126,7 +126,7 @@ Une inconnue ne peut pas rester une hypothèse si elle a une probabilité crédi
 
 ### 4. Préconisations et routage
 
-**Façons de faire** (`standard` et `high`, quand la suite est une construction) : avant le plan, présenter dans un message à part les façons de construire. En imaginer plusieurs, écarter celles qui vont contre la raison de la demande ou que l'existant exclut, décrire les deux ou trois restantes avec ce que chacune coûte, en recommander une et dire pourquoi. S'il n'y a qu'une façon sensée, le dire et expliquer pourquoi les autres ne conviennent pas.
+**Façons de faire** (`standard` et `high`, quand la suite est une construction) : avant le plan, présenter dans un message à part les façons de construire (sauf demande déjà complète, étape 1 : même message). En imaginer plusieurs, écarter celles qui vont contre la raison de la demande ou que l'existant exclut, décrire les deux ou trois restantes avec ce que chacune coûte, en recommander une et dire pourquoi. S'il n'y a qu'une façon sensée, le dire et expliquer pourquoi les autres ne conviennent pas.
 
 Fournir des préconisations priorisées et une décision unique :
 

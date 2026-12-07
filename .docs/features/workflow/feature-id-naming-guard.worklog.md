@@ -46,3 +46,5 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-06 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règles de dialogue du cadrage ajoutées (`workflow/aic-frame-dialogue-intention`) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-07 — surface traversée : `.ai/workflows/document-feature.md` et sa copie du modèle, ligne « Décision » du modèle d'entrée alignée sur la forme imposée (`workflow/decision-trace-format`) ; aucune clause de nommage modifiée.
+
+- 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règle « demande déjà complète » précisée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
