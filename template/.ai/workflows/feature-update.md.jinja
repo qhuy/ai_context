@@ -57,10 +57,15 @@ Ajouter une entrée **au bas** de `<id>.worklog.md` :
 ```
 ## <YYYY-MM-DD HH:MM> — <phase> / <step court>
 - <ce qui vient d'être fait, 1-3 bullets>
-- <décision prise, si relevant>
+- Décision : <ce qui est décidé> — <raison> — <coût si elle est fausse>
 - blockers : <si présents>
 - next : <resume_hint>
 ```
+
+Une ligne « Décision : » par choix que l'agent a tranché sans l'utilisateur :
+ambiguïté levée, écart au plan, option écartée. Les trois parties sont
+obligatoires. Une décision qui engage durablement la fonctionnalité est aussi
+reportée dans la section Décisions de la fiche. Sans décision, la ligne est omise.
 
 **Append-only** : ne jamais réécrire l'historique, ne jamais supprimer une entrée.
 

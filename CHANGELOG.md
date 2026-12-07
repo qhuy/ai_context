@@ -15,6 +15,17 @@
   métier dit comment rédiger une référence : la règle en une phrase, un tableau dès qu'elle compte au moins deux
   conditions ou exceptions, des phrases complètes, un identifiant du code expliqué avant d'être cité. Les références
   déjà écrites ne sont pas à reprendre. **Action possible** : `copier update` ; aucune configuration à changer.
+- **Décisions de l'agent écrites sous une forme imposée** (`workflow/decision-trace-format`) : quand l'agent tranche
+  sans l'utilisateur (ambiguïté levée, écart au plan, option écartée), il l'écrit « Décision : ce qui est décidé —
+  la raison — le coût si elle est fausse », dans sa réponse du tour et dans le journal de bord de la fiche. **Action
+  possible** : `copier update` ; aucune configuration à changer.
+- **Cadrage plus à l'écoute de la demande** (`workflow/aic-frame-dialogue-intention`) : pendant un cadrage, l'agent
+  redit la demande avec ses propres mots, demande la raison par une question ouverte quand elle n'a pas été dite,
+  relève ce qui ferait de la livraison un échec même si elle fonctionne, puis compare deux ou trois façons de faire
+  avant le plan. Il ne pose une question que si la réponse change ce qui sera construit, et sépare ce que
+  l'utilisateur a dit de ce qu'il propose lui-même. Un cadrage de niveau moyen ou élevé peut prendre un ou deux
+  échanges de plus.
+  **Action possible** : `copier update` ; aucune configuration à changer.
 
 ## [1.28.0] — 2026-12-02
 
