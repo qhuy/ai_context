@@ -159,7 +159,7 @@ Conséquence assumée : un cadrage `standard` ou `high` peut prendre un ou deux
 
 ## Risques
 
-- Risques connus : la procédure s'allonge de dix-sept lignes, relues à chaque
+- Risques connus : la procédure s'allonge de quinze lignes, relues à chaque
   cadrage.
 - Décisions ouvertes : aucune. La question de l'avis de licence dans les projets
   installés est tranchée par la décision « Pas de crédit dans le texte diffusé » ;

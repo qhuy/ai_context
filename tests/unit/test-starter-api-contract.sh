@@ -498,22 +498,26 @@ else
   ok "IdP : royaume vérifié hors ligne (démarrage réel avec AIC_STARTER_LIVE=1)"
 fi
 
-echo "═══ make check du projet rendu : contrat linté ═══"
-# Le rendu porte le vrai back Go (core/starter-go-api), dont make check démarre
-# PostgreSQL : un port libre, pour ne pas heurter un autre projet du poste.
-pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
-env_src="$proj/.env"; [[ -f "$env_src" ]] || env_src="$proj/.env.example"
-sed -e "s/^POSTGRES_PORT=.*/POSTGRES_PORT=$pg_port/" -e "s/localhost:5432/localhost:$pg_port/g" "$env_src" > "$tmp/env.isolated"
-mv "$tmp/env.isolated" "$proj/.env"
-make -C "$proj" check >"$tmp/check.log" 2>&1 || { tail -40 "$tmp/check.log"; fail "make check rouge sur le rendu neuf"; }
-grep -q '^LINT: ok profile=full' "$tmp/check.log" || fail "make check ne lint pas le contrat"
-cp "$contract" "$tmp/contract.bak"
-yq -i '.openapi = "3.0.3"' "$contract"
-make -C "$proj" gen-client >/dev/null 2>&1
-rc=0; make -C "$proj" check >"$tmp/check-bad.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL CTR-1 ' "$tmp/check-bad.log" || fail "make check vert sur un contrat qui n'est pas OpenAPI 3.1"
-cp "$tmp/contract.bak" "$contract"
-ok "make check lint le contrat et refuse un contrat invalide"
+if [[ "$has_docker" -eq 1 ]]; then
+  echo "═══ make check du projet rendu : contrat linté ═══"
+  # Le rendu porte le vrai back Go (core/starter-go-api), dont make check démarre
+  # PostgreSQL : un port libre, pour ne pas heurter un autre projet du poste.
+  pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+  env_src="$proj/.env"; [[ -f "$env_src" ]] || env_src="$proj/.env.example"
+  sed -e "s/^POSTGRES_PORT=.*/POSTGRES_PORT=$pg_port/" -e "s/localhost:5432/localhost:$pg_port/g" "$env_src" > "$tmp/env.isolated"
+  mv "$tmp/env.isolated" "$proj/.env"
+  make -C "$proj" check >"$tmp/check.log" 2>&1 || { tail -40 "$tmp/check.log"; fail "make check rouge sur le rendu neuf"; }
+  grep -q '^LINT: ok profile=full' "$tmp/check.log" || fail "make check ne lint pas le contrat"
+  cp "$contract" "$tmp/contract.bak"
+  yq -i '.openapi = "3.0.3"' "$contract"
+  make -C "$proj" gen-client >/dev/null 2>&1
+  rc=0; make -C "$proj" check >"$tmp/check-bad.log" 2>&1 || rc=$?
+  [[ "$rc" -ne 0 ]] && grep -q '^FAIL CTR-1 ' "$tmp/check-bad.log" || fail "make check vert sur un contrat qui n'est pas OpenAPI 3.1"
+  cp "$tmp/contract.bak" "$contract"
+  ok "make check lint le contrat et refuse un contrat invalide"
+else
+  echo "⏭️  make check du rendu sauté : il démarre PostgreSQL par Docker (cible infra-db de starter.mk), absent ici"
+fi
 
 grep '^TIMING ' "$tmp/exec-ok.log" | sed 's/^/  ⏱  /'
 echo "✅ test-starter-api-contract : contrat, suite de conformité, émetteur et fournisseur d'identité prouvés (exec ${t_exec}s)"

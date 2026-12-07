@@ -239,8 +239,10 @@ seal_reports
 cd "$p"
 . .ai/scripts/_knowledge-review.sh
 
+utf8_loc=$(locale -a 2>/dev/null | awk 'tolower($0) ~ /^(c[._]|en_us[._])utf-?8$/ && !found {print; found=1}')
+[[ -n "$utf8_loc" ]] || echo "  cas sauté : aucune locale UTF-8 installée, seule la locale C est exercée"
 # --- Calcul depuis le corps, deux locales --------------------------------------
-for loc in C en_US.UTF-8; do
+for loc in C ${utf8_loc:-}; do
   r="$(LC_ALL=$loc knowledge_reference_review_json .docs/features/reference/vente-seuil-plafond.md)"
   jq -e '.reviewed == false and .open_issues == 5
     and ([.issues[].id] == ["I1","I2","I3","I4","I5"])
@@ -257,7 +259,7 @@ sig() {
   printf -- '---\nid: s\n---\n\n## Historique / décisions\n\n%s\n' "$1" > "$tmp/sig.md"
   knowledge_reference_review_json "$tmp/sig.md"
 }
-for loc in C en_US.UTF-8; do
+for loc in C ${utf8_loc:-}; do
   export LC_ALL=$loc
   sig '- 2026-11-28 : règle relue par ' | jq -e '.review_present == false' >/dev/null || fail "$loc : signature vide acceptée"
   sig '- 2026-11-28 : règle relue par equipe-x' | jq -e '.review_present == false' >/dev/null || fail "$loc : signature sans preuve acceptée"
@@ -304,7 +306,7 @@ fence_case() {
   printf -- '---\nid: f\n---\n\n%s\n\n## Historique / décisions\n\n- 2026-11-20 : signatures ajoutées.\n' "$1" > "$tmp/fence.md"
   knowledge_reference_review_json "$tmp/fence.md"
 }
-for loc in C en_US.UTF-8; do
+for loc in C ${utf8_loc:-}; do
   export LC_ALL=$loc
   fence_case $'~~~markdown\n## Historique / décisions\n- 2026-11-28 : règle relue par exemple — preuve.\n~~~' \
     | jq -e '.review_present == false' >/dev/null || fail "$loc : relecture dans un bloc ~~~ acceptée"
@@ -426,9 +428,14 @@ done
 mv "$tmp/lecteur.sh" .ai/scripts/_knowledge-review.sh
 # Fiche illisible : jamais lue comme « non relue », toujours review_unavailable.
 chmod 000 .docs/features/reference/c1-complet.md
-rr="$(bash -c '. .ai/scripts/_knowledge-review.sh; knowledge_reference_review_json .docs/features/reference/c1-complet.md' 2>/dev/null)" && rrc=0 || rrc=$?
-chmod 644 .docs/features/reference/c1-complet.md
-[[ "$rrc" -ne 0 && -z "$rr" ]] || fail "fiche illisible : le lecteur n'échoue pas ($rrc, $rr)"
+if [[ -r .docs/features/reference/c1-complet.md ]]; then
+  chmod 644 .docs/features/reference/c1-complet.md
+  echo "  cas sauté : fiche encore lisible après chmod 000 (exécution en superutilisateur)"
+else
+  rr="$(bash -c '. .ai/scripts/_knowledge-review.sh; knowledge_reference_review_json .docs/features/reference/c1-complet.md' 2>/dev/null)" && rrc=0 || rrc=$?
+  chmod 644 .docs/features/reference/c1-complet.md
+  [[ "$rrc" -ne 0 && -z "$rr" ]] || fail "fiche illisible : le lecteur n'échoue pas ($rrc, $rr)"
+fi
 # Contrat des codes retour du lecteur : absent → 0 et JSON vide ; erreur
 # d'analyse (awk) ou de jq → 1 et aucune sortie.
 rr="$(bash -c '. .ai/scripts/_knowledge-review.sh; knowledge_reference_review_json .docs/features/reference/absente.md')" && rrc=0 || rrc=$?
@@ -444,17 +451,22 @@ rr="$(PATH="$tmp/jq-ko:$PATH" bash -c '. .ai/scripts/_knowledge-review.sh; knowl
 # échoue fermé dans les trois modes, message explicite, sans rien publier ;
 # review_unavailable reste le motif d'un lecteur en erreur (ci-dessus).
 chmod 000 .docs/features/reference/c1-complet.md
-for mode in "" --strict --gate; do
-  rc=0
-  err="$(bash .ai/scripts/knowledge.sh check-links --hub hub --reviews $mode 2>&1 >/dev/null)" || rc=$?
-  if [[ "$rc" -eq 0 || "$err" != *"index des fiches indisponible"* ]]; then
-    chmod 644 .docs/features/reference/c1-complet.md
-    fail "fiche illisible, mode '${mode:-normal}' : code $rc, $err"
-  fi
-done
-out="$(bash .ai/scripts/knowledge.sh check-links --hub hub --json --reviews 2>/dev/null)" && rc=0 || rc=$?
-chmod 644 .docs/features/reference/c1-complet.md
-[[ "$rc" -ne 0 ]] || fail "fiche illisible : check-links --json réussit ($out)"
+if [[ -r .docs/features/reference/c1-complet.md ]]; then
+  chmod 644 .docs/features/reference/c1-complet.md
+  echo "  cas sauté : fiche encore lisible après chmod 000 (exécution en superutilisateur)"
+else
+  for mode in "" --strict --gate; do
+    rc=0
+    err="$(bash .ai/scripts/knowledge.sh check-links --hub hub --reviews $mode 2>&1 >/dev/null)" || rc=$?
+    if [[ "$rc" -eq 0 || "$err" != *"index des fiches indisponible"* ]]; then
+      chmod 644 .docs/features/reference/c1-complet.md
+      fail "fiche illisible, mode '${mode:-normal}' : code $rc, $err"
+    fi
+  done
+  out="$(bash .ai/scripts/knowledge.sh check-links --hub hub --json --reviews 2>/dev/null)" && rc=0 || rc=$?
+  chmod 644 .docs/features/reference/c1-complet.md
+  [[ "$rc" -ne 0 ]] || fail "fiche illisible : check-links --json réussit ($out)"
+fi
 text="$(bash .ai/scripts/features-search.sh --limit 1 -- rapatriee sans signature)"
 grep -q "relecture : non relue par le métier ; sans relecture croisée" <<<"$text" \
   || fail "texte : une référence sans bandeau est dite décrite d'après le code : $text"

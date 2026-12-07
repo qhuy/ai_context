@@ -209,3 +209,5 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   journal (créé avant l'exécution du test) ; test ajouté (`killed.sh` seul : code 1, `rc=absent`).
 - Correction appliquée après la passe : le delta final diffère du delta relu
   (`sha256:06975bb6…`) par cette correction, son test et ces lignes de fiche et de worklog.
+
+- 2026-12-07 : test `tests/unit/test-run-unit-tests.sh` rendu robuste ; un processus zombie répondait encore à kill -0 quand le PID 1 ne récolte pas ses enfants. Aucun changement de comportement du produit.

@@ -208,3 +208,5 @@ Sur le même delta (`sha256:c1609e28…`) : revue adverse croisée (`reviewer=co
 
 - Commit `1413285b` sur `aic/core-socles-techniques-09`, poussé ; PR vers `claude/exciting-mayer-rfk4er` : https://github.com/qhuy/ai_context/pull/59 (jamais fusionnée par l'agent ; CI GitHub non attendue).
 - Gate de sortie : phase 1 (onze contrôles verts), `check-feature-docs --strict` vert, `check-review-evidence --staged` → `REVIEW_EVIDENCE: ok … reviewer=codex verdict=go avec réserves`, `check-feature-freshness --staged --strict` vert (avertissement : la fiche co-propriétaire `core/tech-python-preset` n'a pas de trace pour `template/.ai/rules/tech-python.md.jinja`), non-régression `BASELINE: ok reason=suite-verte`.
+
+- 2026-12-07 : test `tests/unit/test-starter-python-api.sh` rendu robuste ; la variable de poste UV_NATIVE_TLS, signalée comme dépréciée par uv, est reportée sur UV_SYSTEM_CERTS. Aucun changement de comportement du produit.

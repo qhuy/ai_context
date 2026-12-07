@@ -120,10 +120,10 @@ orphans="$(find .ai -maxdepth 1 -name '.feature-index.*.??????' | wc -l | tr -d 
 # 7. Contrôles « lecture seule » : ni témoin réécrit, ni temporaire, même quand
 #    un fichier non canonique (worklog) avance le mtime du dossier des fiches.
 sleep 1; touch .docs/features/core/alpha.worklog.md
-before_sum="$(cksum < .ai/.feature-index.checked)"; before_ts="$(stat -f %m .ai/.feature-index.checked 2>/dev/null || stat -c %Y .ai/.feature-index.checked)"
+before_sum="$(cksum < .ai/.feature-index.checked)"; before_ts="$(stat -c %Y .ai/.feature-index.checked 2>/dev/null || stat -f %m .ai/.feature-index.checked)"
 bash .ai/scripts/check-feature-freshness.sh --worktree >/dev/null 2>&1
 echo '{}' | bash .ai/scripts/stop-doc-gate.sh >/dev/null 2>&1
-after_sum="$(cksum < .ai/.feature-index.checked)"; after_ts="$(stat -f %m .ai/.feature-index.checked 2>/dev/null || stat -c %Y .ai/.feature-index.checked)"
+after_sum="$(cksum < .ai/.feature-index.checked)"; after_ts="$(stat -c %Y .ai/.feature-index.checked 2>/dev/null || stat -f %m .ai/.feature-index.checked)"
 [[ "$before_sum" == "$after_sum" && "$before_ts" == "$after_ts" ]] \
   || fail "un contrôle lecture seule a réécrit .feature-index.checked"
 [[ "$(find .ai -maxdepth 1 -name '.feature-index.checked.??????' | wc -l | tr -d ' ')" == "0" ]] \

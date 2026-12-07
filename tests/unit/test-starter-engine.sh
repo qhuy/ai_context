@@ -48,6 +48,15 @@ for bin in copier yq jq git make; do
     echo "⏭️  test-starter-engine SKIP ($bin absent)"; exit 0
   fi
 done
+# `make check` lit le profil du contrat avec un yq mikefarah v4 qui accepte
+# --yaml-fix-merge-anchor-to-spec=true, sinon par Docker (template/starter.mk).
+# Sans l'un ni l'autre, les contrôles sans rendu tournent ; le test s'arrête
+# avant le lancement réel, dont chaque rendu passe par `make check`.
+has_yaml_reader=1
+if ! yq --yaml-fix-merge-anchor-to-spec=true -n 1 >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+  [[ "$require" == 1 ]] && fail "prérequis absent : lecteur YAML pour le profil de conformité (yq mikefarah v4 ou Docker) (AIC_STARTER_REQUIRE_TOOLS=1)"
+  has_yaml_reader=0
+fi
 has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   has_docker=1
@@ -247,6 +256,11 @@ done < <(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + ":" + .fr
 [[ "$(tr '|' '\n' <<<"$dry_list" | sed '/^$/d' | wc -l | tr -d ' ')" -eq "$(wc -w <<<"$want_entries" | tr -d ' ')" ]] \
   || fail "matrice : le lancement à vide ne liste pas toutes les entrées"
 ok "matrice : $(wc -w <<<"$want_entries" | tr -d ' ') entrées (paires, back seul, front seul), listées à vide sans rendu"
+
+if [[ "$has_yaml_reader" -eq 0 ]]; then
+  echo "⏭️  test-starter-engine : suite sautée à partir du lancement réel (aucun lecteur YAML pour le profil de conformité : yq mikefarah v4 récent ou Docker)"
+  exit 0
+fi
 
 # Lancement réel : chaque entrée rend le projet et passe make check ; GEN-2 vérifié
 # sur ces rendus mêmes.
