@@ -158,10 +158,13 @@ Format worklog :
 ## <YYYY-MM-DD> — update
 - Intent : <changement documenté>
 - Fichiers/surfaces : <paths>
-- Décision : <décision importante ou "aucune">
+- Décision : <ce qui est décidé> — <raison> — <coût si elle est fausse>
 - Validation : <commandes lancées ou prévues>
 - Next : <resume_hint si utile>
 ```
+
+La ligne « Décision : » suit la forme imposée par `.ai/workflows/feature-update.md`
+(Phase 3) ; sans décision, elle est omise.
 
 Si l'orientation change, mettre à jour `progress.*` et `progress.updated`.
 

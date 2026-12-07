@@ -1,0 +1,21 @@
+# Worklog — workflow/decision-trace-format
+
+## 2026-12-07 — création
+- Feature créée via `.ai/workflows/feature-new.md`
+- Scope : workflow
+- Intent initial : Format imposé des décisions prises par l'agent — décision, raison, coût si elle est fausse
+- Contraintes initiales : garder la copie du dépôt et celle du modèle alignées, ne retirer aucune phrase vérifiée par un test, créditer la source de la forme.
+
+## 2026-12-07 — implémentation
+- Ligne « Décision : » à trois parties écrite dans le modèle d'entrée du journal de bord (`.ai/workflows/feature-update.md` et sa copie du modèle), à la place de la ligne libre.
+- Section « Décision prise sans l'utilisateur » ajoutée au contrat d'initiative et à sa copie du modèle.
+- Avis de licence complété, entrée ajoutée au journal des versions, test `tests/unit/test-decision-trace-format.sh` ajouté.
+- Décision : omettre la ligne quand l'entrée ne porte aucune décision — une ligne vide dans chaque entrée n'apprend rien — coût si elle est fausse : une décision oubliée ne se distingue pas d'une absence de décision.
+- next : relecture en contexte neuf et suite complète avant la livraison.
+
+## 2026-12-07 — relecture en contexte neuf et corrections
+- Relecture du lot par un agent neuf du même fournisseur (revue non croisée) : verdict « go avec réserves », deux constats, preuve dans `decision-trace-format/review/2026-12-07-ec60e226.md`.
+- Constat corrigé : la procédure de documentation de fiche gardait une ligne « Décision » libre et obligatoire ; elle suit maintenant la même forme, dépôt et modèle.
+- Constat corrigé : sans fiche couvrante, la ligne figure seulement dans la réponse du tour ; phrase ajoutée au contrat d'initiative et à la fiche.
+- Décision : aligner la seconde procédure plutôt que l'exclure du lot — la fiche promet une forme unique — coût si elle est fausse : une procédure d'un autre usage reçoit une règle qui ne lui convient pas.
+- next : relecture de vérification, puis suite complète avant la livraison.

@@ -44,3 +44,5 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - `.claude/skills/aic-frame/workflow.md` et ses trois copies, déclarés en `touches:` de cette fiche, reçoivent trois clauses portées par `workflow/aic-frame-external-reference` (challenge lexical, explorer avant de demander, critères `adr`). Aucune clause de nommage d'id modifiée ; la re-présentation après `go` reste inchangée. Acceptation comportementale de cette fiche toujours à observer.
 
 - 2026-12-06 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règles de dialogue du cadrage ajoutées (`workflow/aic-frame-dialogue-intention`) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-07 — surface traversée : `.ai/workflows/document-feature.md` et sa copie du modèle, ligne « Décision » du modèle d'entrée alignée sur la forme imposée (`workflow/decision-trace-format`) ; aucune clause de nommage modifiée.

@@ -18,6 +18,7 @@ Fiches canoniques de ce scope.
 - [Skills /aic* publics + procédures internes](claude-skills.md) — `claude-skills` · `done` · `feature`
 - [Pilote hooks Codex déterministes](codex-hooks-parity.md) — `codex-hooks-parity` · `done` · `feature`
 - [Auto-progression invisible (+ skill /aic en override)](conversational-skills.md) — `conversational-skills` · `done` · `feature`
+- [Format imposé des décisions prises par l'agent — décision, raison, coût si elle est fausse](decision-trace-format.md) — `decision-trace-format` · `active` · `feature`
 - [Structurer les développements multi-techno](dev-plan-skill.md) — `dev-plan-skill` · `done` · `feature`
 - [Veille écosystème agents](ecosystem-usage-watch.md) — `ecosystem-usage-watch` · `active` · `workflow`
 - [Discipline de preuve — aucune affirmation sans source ni étiquette](evidence-discipline.md) — `evidence-discipline` · `done` · `contract`

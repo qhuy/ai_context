@@ -27,3 +27,5 @@
 - Constat 2 corrigé : le cadrage sans interlocuteur au niveau `low` marque sa question `À valider`.
 - Constat 3 corrigé : ligne de passage ajoutée dans la section Historique des deux fiches closes qui déclarent la procédure (`workflow/aic-frame-external-reference`, `core/feature-intent-retrieval`).
 - Décision : faire primer le critère de question sur la question du pourquoi — c'est la correction proposée par le relecteur et elle garde les deux règles — coût si elle est fausse : un agent sautera une question sur la raison qui aurait révélé un besoin différent.
+
+- 2026-12-07 — surface traversée : `THIRD_PARTY_NOTICES.md`, section superpowers complétée pour la reprise de la forme des décisions (`workflow/decision-trace-format`) ; aucun changement de comportement de cette fiche.

@@ -41,3 +41,5 @@
 - 2026-12-03 — surface traversée : CHANGELOG, entrée « Références de règles métier plus lisibles » ajoutée sous « Unreleased » (`workflow/knowledge-reference-extraction`) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-06 — surface traversée : CHANGELOG, entrée « Cadrage plus à l'écoute de la demande » ajoutée sous « Unreleased » (`workflow/aic-frame-dialogue-intention`) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-07 — surface traversée : CHANGELOG, entrée « Décisions de l'agent écrites sous une forme imposée » ajoutée sous « Unreleased » (`workflow/decision-trace-format`) ; aucun changement de comportement de cette fiche.

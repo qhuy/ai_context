@@ -81,6 +81,15 @@ règle de scope, overlay projet, workflow, quality gate) :
   l'écart vit dans le code. Un écart qui se répète est un signal pour réviser
   la règle, pas pour multiplier les exceptions.
 
+## Décision prise sans l'utilisateur
+
+Toute décision prise sans l'utilisateur (ambiguïté levée, écart au plan,
+option écartée) est dite dans la réponse du tour où elle est prise, sous la
+forme « Décision : <ce qui est décidé> — <raison> — <coût si elle est fausse> ».
+La même ligne va dans le worklog de la fiche couvrante
+(`.ai/workflows/feature-update.md`, Phase 3). Sans fiche couvrante, la ligne
+figure seulement dans la réponse du tour.
+
 ## Diagnostic proactif
 
 Déclencher un diagnostic court avant d'agir si un signal empêche une action sûre :
