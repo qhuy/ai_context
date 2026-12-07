@@ -244,6 +244,7 @@ Aucune donnée persistée côté serveur dans ce lot : aucun jeton n'est stocké
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-11-30 — Socle livré et prouvé (lot 08 du chantier) : décisions ci-dessus, traçabilité et rondes Codex au worklog.
+- 2026-12-07 — Test `tests/unit/test-starter-react-web.sh` : maintenance automatique de git désactivée pour ses commits, comme pour les socles .NET et Python ; elle recompactait les objets pendant le clonage de copier (échec « D2 : rendu en échec » dans la suite complète de la release v1.29.0 pour les trois socles React, Expo et Flutter ; plus aucun échec sur les relances après correctif).
 
 ## Suites possibles
 

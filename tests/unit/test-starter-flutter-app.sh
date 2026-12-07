@@ -36,6 +36,9 @@ if [[ "$live" == 1 ]]; then
 fi
 
 unset DATABASE_URL TEST_DATABASE_URL COMPOSE_PROJECT_NAME POSTGRES_PORT FLUTTER_IN_DOCKER DART_IN_DOCKER
+# Les commits de ce test ne lancent pas la maintenance automatique de git : elle
+# recompacte les objets pendant que copier clone le dépôt (échec « failed to copy file »).
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-starter-flutter.XXXXXX")"
 tmp="$(cd "$tmp" && pwd -P)"
 pids=(); live_projects=()
