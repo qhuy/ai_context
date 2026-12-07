@@ -430,12 +430,15 @@ cas accepte-01 'title: true\n'
 cas accepte-02 'title: "x"\ndepends_on: [essai-01, "b c"]\nprogress:\n  phase: implement\n  note: 3\n'
 ACCEPTES="commente-01 commente-02 commente-03 essai-01 essai-02 essai-03 essai-04 essai-05 essai-06 essai-07 essai-08 accepte-01 accepte-02"
 YQ_INVALIDE="frontmatter YAML invalide (refusé par yq"
+# rejet-24 : le texte de yq avant « control characters » varie selon sa version ; la
+# parenthèse finale est celle qui ferme le message de refus de dev-batch.sh, elle
+# rattache donc le motif à ce refus-là.
 DIVERGE="valeur lue différemment par yq et par le lecteur commun"
 REFUS="rejet-20|$YQ_INVALIDE
 rejet-21|$YQ_INVALIDE
 rejet-22|$YQ_INVALIDE
 rejet-23|clé « depends_on » : élément de liste vide, imbriqué ou d'un type non scalaire
-rejet-24|$YQ_INVALIDE : yaml: offset 38: control characters are not allowed
+rejet-24|control characters are not allowed)
 rejet-25|$YQ_INVALIDE
 rejet-26|$YQ_INVALIDE
 rejet-27|clé « progress » vide
@@ -472,7 +475,7 @@ yq-24|clé « depends_on » répétée
 yq-25|clé « progress » : sous-clé « phase » répétée"
 for f in $ACCEPTES; do
   rc=0; out="$(dev check-lot "$lots/$f.md")" || rc=$?
-  check "$f accepté" "0" "$rc"
+  check "$f accepté" "0" "$rc"; [[ $rc -eq 0 ]] || echo "  refus : $out"
 done
 while IFS= read -r spec; do
   n="${spec%%|*}"; motif="${spec#*|}"

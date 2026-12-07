@@ -48,6 +48,16 @@ for bin in copier yq jq git make; do
     echo "⏭️  test-starter-engine SKIP ($bin absent)"; exit 0
   fi
 done
+# `make check` lit le profil du contrat avec un yq mikefarah v4 qui accepte
+# --yaml-fix-merge-anchor-to-spec=true, sinon par Docker (template/starter.mk).
+# Sans l'un ni l'autre, les rendus et leurs contrôles de fichiers tournent ; seuls
+# sont sautés les blocs qui lancent `make check`, `make conformance` ou
+# `make conformance-profile`, chacun avec une ligne ⏭️ qui le dit.
+has_yaml_reader=1
+if ! yq --yaml-fix-merge-anchor-to-spec=true -n 1 >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+  [[ "$require" == 1 ]] && fail "prérequis absent : lecteur YAML pour le profil de conformité (yq mikefarah v4 ou Docker) (AIC_STARTER_REQUIRE_TOOLS=1)"
+  has_yaml_reader=0
+fi
 has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   has_docker=1
@@ -248,8 +258,8 @@ done < <(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + ":" + .fr
   || fail "matrice : le lancement à vide ne liste pas toutes les entrées"
 ok "matrice : $(wc -w <<<"$want_entries" | tr -d ' ') entrées (paires, back seul, front seul), listées à vide sans rendu"
 
-# Lancement réel : chaque entrée rend le projet et passe make check ; GEN-2 vérifié
-# sur ces rendus mêmes.
+# Lancement réel : chaque entrée rend le projet et passe make check (sans lecteur
+# YAML : rendu seul, sans make) ; GEN-2 vérifié sur ces rendus mêmes.
 t_matrix_start=$(date +%s)
 live_matrix=0
 if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]]; then
@@ -269,9 +279,19 @@ while IFS=: read -r b f; do
       || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu en échec"; }
     if [[ "$b" != none ]] && delivered_back "$b"; then stub_back "$pd"; fi
     stub_front "$pd"
-    { make -C "$pd" check && make -C "$pd" gen-client && make -C "$pd" check; } >>"$tmp/m-$b-$f.log" 2>&1 \
-      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du socle livré) en échec"; }
-    echo "  ⏭️  matrice : $b × $f, make check réel du socle livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
+    if [[ "$has_yaml_reader" -eq 1 ]]; then
+      { make -C "$pd" check && make -C "$pd" gen-client && make -C "$pd" check; } >>"$tmp/m-$b-$f.log" 2>&1 \
+        || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du socle livré) en échec"; }
+      echo "  ⏭️  matrice : $b × $f, make check réel du socle livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
+    else
+      echo "  ⏭️  matrice : $b × $f, make check sauté (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
+    fi
+  elif [[ "$has_yaml_reader" -eq 0 ]]; then
+    # Même rendu que l'étape, sans les make : ils ont besoin du lecteur YAML.
+    copier copy --defaults --trust --vcs-ref=HEAD --data project_name=starter-matrix --data scope_profile=fullstack \
+      --data back_tech="$b" --data front_tech="$f" --data starter_code=true "$tpl" "$pd" >"$tmp/m-$b-$f.log" 2>&1 \
+      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu en échec"; }
+    echo "  ⏭️  matrice : $b × $f, make check sauté (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
   else
     [[ "$live_matrix" -eq 1 && "$b" != none ]] && live_projects+=("$pd")
     ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
@@ -298,7 +318,11 @@ for pd in "$tmp"/m-*; do
   if [[ -f "$pd/apps/api/Makefile" ]] && ! grep -q 'no \$@ step yet' "$pd/apps/api/Makefile"; then stub_back "$pd"; fi
   stub_front "$pd"
 done
-ok "GEN-2 : chaque entrée rend exactement ses chemins (techno du dossier vérifiée), make check, gen-client, make check verts (${t_matrix}s pour la matrice)"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
+  ok "GEN-2 : chaque entrée rend exactement ses chemins (techno du dossier vérifiée), make check, gen-client, make check verts (${t_matrix}s pour la matrice)"
+else
+  ok "GEN-2 : chaque entrée rend exactement ses chemins (techno du dossier vérifiée) ; make check non lancé (${t_matrix}s pour la matrice)"
+fi
 
 for pair in go:none none:react python:flutter; do
   n="g2-off-${pair/:/-}"
@@ -311,10 +335,16 @@ ok "GEN-2 : sans starter_code, aucun chemin du code de départ (back seul, front
 for f in $fronts; do
   pd="$tmp/m-none-$f"
   [[ -f "$pd/apps/api/openapi.yaml" && ! -e "$pd/apps/api/Makefile" ]] || fail "m-none-$f : apps/api doit porter le contrat seul"
+  [[ "$has_yaml_reader" -eq 1 ]] || continue
   make -s -C "$pd" gen-client >/dev/null || fail "m-none-$f : make gen-client en échec"
   make -s -C "$pd" check >/dev/null || fail "m-none-$f : make check en échec après gen-client"
 done
-ok "GEN-2 : front seul = apps/api/openapi.yaml sans code back + packages/api-client ; gen-client et check verts"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
+  ok "GEN-2 : front seul = apps/api/openapi.yaml sans code back + packages/api-client ; gen-client et check verts"
+else
+  ok "GEN-2 : front seul = apps/api/openapi.yaml sans code back + packages/api-client"
+  echo "  ⏭️  GEN-2 : front seul, gen-client et make check sautés (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
 
 echo "═══ GEN-4 : fichiers de code copiés tels quels ═══"
 # Rendu neuf : les rendus de la matrice portent le bouchon du back livré.
@@ -344,6 +374,7 @@ ok "GEN-4 : $verbatim fichiers de code identiques octet pour octet ; aucun gabar
 
 echo "═══ GEN-5 : Makefile racine ═══"
 pd="$tmp/m-go-expo"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
 for target in dev check test lint build migrate gen-client remove-example; do
   make -n -C "$pd" "$target" >"$tmp/make-n-$target.log" 2>&1 || { cat "$tmp/make-n-$target.log"; fail "GEN-5 : make -n $target en échec"; }
 done
@@ -549,6 +580,9 @@ grep -q 'apps/api (python)' "$tmp/envguard.log" && fail "GEN-5 : make check a co
 printf '.env\n.env.*\n!.env.example\n' >> "$eg/.gitignore"
 make -s -C "$eg" check >"$tmp/envguard2.log" 2>&1 || { cat "$tmp/envguard2.log"; fail "GEN-5 : make check rouge une fois .env ignoré"; }
 ok "GEN-5 : huit cibles en make -n, check vert puis témoin d'arrêt (code $rc), profil core/full déduit et valeur fournie prioritaire, dérive détectée, garde .env (témoin), projet Compose par dossier"
+else
+  echo "  ⏭️  GEN-5 : Makefile racine sauté (make check, conformance et profil lisent le contrat avec un lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
 
 echo "═══ GEN-6 : infra/compose.yaml ═══"
 compose="$pd/infra/compose.yaml"
@@ -713,6 +747,7 @@ run_step() { # <projet> <id>
   local script; script="$(yq -r ".jobs.app.steps[] | select(.id == \"$2\") | .run" "$1/.github/workflows/app-ci.yml")"
   ( cd "$1" && bash -euo pipefail -c "$script" ) >"$tmp/step-$2.log" 2>&1
 }
+if [[ "$has_yaml_reader" -eq 1 ]]; then
 for step in lint test build audit contract-drift conformance; do
   run_step "$ci_proj" "$step" || { cat "$tmp/step-$step.log"; fail "GEN-8 : étape $step rouge en local"; }
 done
@@ -725,6 +760,9 @@ printf '# drift\n' >> "$ci_proj/apps/api/openapi.yaml"
 ( cd "$ci_proj" && git -c user.email=t@t -c user.name=t commit -qam "contract change without client" )
 run_step "$ci_proj" contract-drift && fail "GEN-8 : témoin de dérive du contrat non détecté par la CI"
 ( cd "$ci_proj" && git checkout -q -- . && git reset -q --hard HEAD~1 )
+else
+  echo "  ⏭️  GEN-8 : étapes exécutées en local sautées (make -f starter.mk lit le contrat avec un lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
 if [[ "$has_docker" -eq 1 ]]; then
   run_step "$ci_proj" secrets || { cat "$tmp/step-secrets.log"; fail "GEN-8 : détection de secrets rouge sur un rendu neuf"; }
   printf 'aws_key_id = "%s%s"\n' AKIA Q7TZ3WXK5MPL2RYD > "$ci_proj/leak.txt"
@@ -741,7 +779,11 @@ for n in g8-noci g8-lite g8-tfvc; do
   [[ ! -e "$tmp/$n/.github/workflows/app-ci.yml" && ! -e "$tmp/$n/.github/dependabot.yml" ]] || fail "GEN-8 : $n reçoit la CI applicative"
   same_files "$tmp/$n" $(expected_starter_files go expo no back front)
 done
-ok "GEN-8 : sept étapes exécutées en local (contrôle, tests, construction, audit, dérive, conformité, secrets), témoin de dérive ; absente sans CI, en lite et hors Git"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
+  ok "GEN-8 : sept étapes exécutées en local (contrôle, tests, construction, audit, dérive, conformité, secrets), témoin de dérive ; absente sans CI, en lite et hors Git"
+else
+  ok "GEN-8 : étapes de la CI déclarées et figées ; absente sans CI, en lite et hors Git"
+fi
 
 echo "═══ GEN-9 : quality gate du projet ═══"
 for n in m-go-expo m-none-react; do
@@ -749,6 +791,7 @@ for n in m-go-expo m-none-react; do
     || fail "GEN-9 : $n, full_test_cmd n'est pas la suite make check (make -f starter.mk check)"
   grep -q '`make check`' "$tmp/$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md ne cite pas make check"
   grep -q 'make -f starter.mk check' "$tmp/$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md n'explique pas la commande configurée"
+  [[ "$has_yaml_reader" -eq 1 ]] || continue
   ( cd "$tmp/$n" && bash -c "$(yq -r '.quality.full_test_cmd' .ai/config.yml)" ) >"$tmp/g9-$n.log" 2>&1 \
     || { tail -20 "$tmp/g9-$n.log"; fail "GEN-9 : $n, la commande configurée est rouge sur un rendu neuf"; }
   diff <(make -s -C "$tmp/$n" check 2>&1) <(make -s -C "$tmp/$n" -f starter.mk check 2>&1) >/dev/null \
@@ -763,7 +806,12 @@ done
 ( cd "$tmp/g2-off-go-none" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm init \
   && bash .ai/scripts/check-baseline-regression.sh --plan --base=HEAD 2>/dev/null ) | gq 'quality.full_test_cmd-absent' \
   || fail "GEN-9 : sans code de départ, la commande de suite complète ne doit pas être posée"
-ok "GEN-9 : quality gate qui cite make check, full_test_cmd = même suite par starter.mk (verte sur rendu neuf), lue par la non-régression ; absents sans code de départ"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
+  ok "GEN-9 : quality gate qui cite make check, full_test_cmd = même suite par starter.mk (verte sur rendu neuf), lue par la non-régression ; absents sans code de départ"
+else
+  ok "GEN-9 : quality gate qui cite make check, full_test_cmd = make -f starter.mk check, lue par la non-régression ; absents sans code de départ"
+  echo "  ⏭️  GEN-9 : exécution de la commande configurée sur rendu neuf sautée (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
 
 echo "═══ GEN-3 : génération unique (mises à jour) ═══"
 # v999.0.1 modifie trois fichiers du code de départ, v999.0.2 en modifie encore un.
@@ -854,10 +902,11 @@ update "$s3b" v999.0.0 --data back_tech=go --data front_tech=none --data starter
 cmp -s "$s3b/Makefile" "$tmp/s3b.Makefile" || fail "s3b : Makefile du projet écrasé à l'activation"
 cmp -s "$s3b/.gitignore" "$tmp/s3b.gitignore" || fail "s3b : .gitignore du projet écrasé à l'activation"
 [[ -f "$s3b/apps/api/Makefile" && -f "$s3b/infra/compose.yaml" && -f "$s3b/starter.mk" ]] || fail "s3b : code de départ non créé"
+grep -q 'include starter.mk' "$s3b.v999.0.0.log" || fail "s3b : la mise à jour ne signale pas l'intégration à faire"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
 # La commande configurée s'éprouve sur le bouchon du back livré (mécanique du moteur).
 if ! grep -q 'no \$@ step yet' "$s3b/apps/api/Makefile"; then stub_back "$s3b"; fi
 stub_front "$s3b"
-grep -q 'include starter.mk' "$s3b.v999.0.0.log" || fail "s3b : la mise à jour ne signale pas l'intégration à faire"
 # Suite complète réellement configurée, sans aucune modification manuelle : elle
 # appelle starter.mk et refuse d'abord un .env versionnable (blocage explicite).
 configured="$(yq -r '.quality.full_test_cmd' "$s3b/.ai/config.yml")"
@@ -884,6 +933,9 @@ make -C "$s3b" check >"$tmp/s3b-check2.log" 2>&1 || { tail -20 "$tmp/s3b-check2.
 grep -q 'apps/api (go)' "$tmp/s3b-check2.log" || fail "s3b : make check n'atteint pas l'application générée"
 printf 'lint:\n\t@exit 5\n' > "$s3b/apps/api/Makefile"
 make -C "$s3b" check >/dev/null 2>&1 && fail "s3b : make check vert malgré une application défaillante"
+else
+  echo "  ⏭️  GEN-3 : s3b, suite configurée et make check sautés (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
 # Projet dont le Makefile a déjà une cible check qui réussit toujours : la suite
 # configurée ne doit pas s'y fier.
 s3c="$tmp/s3c"
@@ -893,6 +945,7 @@ printf '.env\n.env.*\n!.env.example\n' > "$s3c/.gitignore"
 gcommit "$s3c" "own check"
 update "$s3c" v999.0.0 --data back_tech=python --data front_tech=react --data starter_code=true
 grep -q 'always green' "$s3c/Makefile" || fail "s3c : Makefile du projet écrasé"
+if [[ "$has_yaml_reader" -eq 1 ]]; then
 # Front React livré (core/starter-react-web) et back Python livré
 # (core/starter-python-api) : la mécanique s'éprouve sur leurs bouchons.
 stub_front "$s3c"
@@ -912,7 +965,14 @@ grep -q 'front (react)' "$tmp/step-lint.log" || fail "s3c : l'étape CI lint n'a
 printf 'lint:\n\t@exit 5\n' > "$s3c/apps/web/Makefile"
 ( cd "$s3c" && bash -c "$configured" ) >/dev/null 2>&1 && fail "s3c : suite configurée verte malgré une application défaillante"
 run_step "$s3c" lint && fail "s3c : CI verte malgré une application défaillante"
-ok "GEN-3 : activation sur un projet qui possède déjà Makefile et .gitignore : conservés, intégration signalée ; sans aucune modification, la suite configurée refuse un .env versionnable, puis atteint les applications et échoue sur une défaillante ; un check propre au projet ne la remplace pas, ni ses lint/test/build/audit/gen-client dans la CI ; include starter.mk rend make check disponible"
+else
+  echo "  ⏭️  GEN-3 : s3c, suite configurée et étapes de la CI sautées (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
+fi
+if [[ "$has_yaml_reader" -eq 0 ]]; then
+  ok "GEN-3 : activation sur un projet qui possède déjà Makefile et .gitignore : conservés, intégration signalée"
+else
+  ok "GEN-3 : activation sur un projet qui possède déjà Makefile et .gitignore : conservés, intégration signalée ; sans aucune modification, la suite configurée refuse un .env versionnable, puis atteint les applications et échoue sur une défaillante ; un check propre au projet ne la remplace pas, ni ses lint/test/build/audit/gen-client dans la CI ; include starter.mk rend make check disponible"
+fi
 
 echo "═══ Compatibilité : mise à jour depuis $last_tag sans starter_code ═══"
 for spec in "c-generic|fullstack|generic" "c-legacy|fullstack|fullstack-dotnet-react" "c-minimal|minimal|generic"; do

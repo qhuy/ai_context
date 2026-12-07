@@ -39,3 +39,6 @@
 - Décision de l'utilisateur : la ligne de crédit est retirée des quatre copies de la procédure, le fichier d'avis de tiers est supprimé, l'entrée du journal des versions est raccourcie. Les huit règles et les deux cas limites ne changent pas.
 - Une première relecture a bloqué un retrait qui réécrivait aussi ce journal et l'historique de la fiche ; ces lignes passées sont rétablies telles quelles et la décision est écrite dans la fiche.
 - Les preuves de relecture antérieures de ce dossier citent `THIRD_PARTY_NOTICES.md` : ce fichier est supprimé et reste consultable dans l'historique Git (enregistrement `deffa11`).
+
+## 2026-12-07 — chiffre corrigé après publication
+- Remarque de relecture levée : la procédure s'allonge de quinze lignes et non de dix-sept (16 ajoutées, 1 retirée par rapport à la base `7d8acfb`).

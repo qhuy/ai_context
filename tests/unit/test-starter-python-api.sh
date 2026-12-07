@@ -52,6 +52,13 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker co
 
 unset DATABASE_URL TEST_DATABASE_URL COMPOSE_PROJECT_NAME POSTGRES_PORT VIRTUAL_ENV UV_PROJECT_ENVIRONMENT PYTHONPATH
 export UV_NO_PROGRESS=1 PYTHONDONTWRITEBYTECODE=1
+# UV_NATIVE_TLS est un réglage du poste, étranger au projet : uv le signale comme
+# déprécié et l'avertissement sortirait dans les traces vérifiées. On le reporte
+# sur UV_SYSTEM_CERTS (sans écraser une valeur déjà présente), puis on le retire.
+if [[ -n "${UV_NATIVE_TLS+x}" ]]; then
+  export UV_SYSTEM_CERTS="${UV_SYSTEM_CERTS:-$UV_NATIVE_TLS}"
+  unset UV_NATIVE_TLS
+fi
 # Les commits de ce test ne lancent pas la maintenance automatique de git : elle
 # recompacte les objets pendant que copier clone le dépôt (cause établie au lot 08).
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0

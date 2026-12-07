@@ -183,3 +183,7 @@
 ## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
 
 - Le front Flutter n'a plus de `Makefile` provisoire : `test-starter-engine.sh` éprouve sa mécanique sur le bouchon (inchangé). La liste attendue des fichiers du client généré dépend désormais du front : fichiers TypeScript (`front_tech in ['expo', 'react']`) ou Dart (`front_tech == 'flutter'`), filtrés par texte exact (les crochets du nom conditionnel étaient lus comme motif par `find -path`). Les sorties d'outils Flutter (`.dart_tool`, `build`, traductions générées, fichiers natifs générés) sont écartées de la liste réelle, comme celles des autres fronts. `dependabot.yml` gagne `pub` ; `docs/starter.md` décrit le socle Flutter ; `starters-matrix.yml` gagne le job `flutter-app`. Contrat de cibles inchangé.
+
+## 2026-12-07 — test rendu robuste
+
+- 2026-12-07 : test `tests/unit/test-starter-engine.sh` rendu robuste ; make check lit le profil du contrat avec un yq mikefarah v4 récent ou par Docker : sans l'un ni l'autre, les rendus et leurs contrôles de fichiers tournent, et seuls les blocs qui lancent `make check`, la conformité ou la lecture du profil sont sautés, chacun avec un message (le test échoue d'emblée si les outils sont exigés). Aucun changement de comportement du produit.

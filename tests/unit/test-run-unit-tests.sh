@@ -125,6 +125,8 @@ mkdir -p "$tmp/l7"; printf '0 1\n' > "$tmp/l7/fail.rc"
 rc=0; bash "$RUNNER" --jobs=1 --logs="$tmp/l7" "$tmp/t/fail.sh" >/dev/null 2>&1 || rc=$?
 check "dossier de journaux non vide refusé" "126" "$rc"
 
+# Vivant : signal accepté et pas zombie (un zombie rattaché à un PID 1 qui ne récolte pas ses enfants accepte encore kill -0).
+vivant() { kill -0 "$1" 2>/dev/null && [[ "$(ps -o stat= -p "$1" 2>/dev/null | tr -d " ")" != Z* ]]; }
 # 8. Interruption : le lanceur arrête ses descendants et sort en 143.
 mkdir -p "$tmp/s"
 printf '#!/bin/bash\necho $$ > "%s/s/long.pid"\nsleep 30\n' "$tmp" > "$tmp/s/long.sh"
@@ -137,7 +139,7 @@ rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
 long_pid="$(cat "$tmp/s/long.pid" 2>/dev/null || echo 999999999)"
 sleep 0.2
 check "interruption : code 143" "143" "$rc"
-check "interruption : test long arrêté" "mort" "$(kill -0 "$long_pid" 2>/dev/null && echo vivant || echo mort)"
+check "interruption : test long arrêté" "mort" "$(vivant "$long_pid" && echo vivant || echo mort)"
 check "interruption : ligne finale" "1" "$(grep -c '^UNIT_TESTS: fail reason=interrompu' "$tmp/l8.out" || true)"
 kill -KILL "$long_pid" 2>/dev/null || true
 
@@ -152,7 +154,7 @@ rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
 deaf_pid="$(cat "$tmp/s/deaf.pid" 2>/dev/null || echo 999999999)"
 sleep 0.2
 check "descendant sourd à SIGTERM : code 143" "143" "$rc"
-check "descendant sourd à SIGTERM : arrêté" "mort" "$(kill -0 "$deaf_pid" 2>/dev/null && echo vivant || echo mort)"
+check "descendant sourd à SIGTERM : arrêté" "mort" "$(vivant "$deaf_pid" && echo vivant || echo mort)"
 kill -KILL "$deaf_pid" 2>/dev/null || true
 
 # 9. Câblage : la suite configurée passe par le lanceur, le smoke ne rejoue pas tests/unit.
