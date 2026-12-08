@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.30.0] — 2026-12-08
+
+> **MINOR.** Un dépôt de cadrage peut déclarer une fois quelle application vit dans quel dépôt : l'agent propose alors
+> le dépôt d'une référence de règle nouvelle au lieu d'arrêter le cadrage. `copier update` suffit ; la déclaration
+> est facultative.
+
 ### Nouveau
 
 - **Dépôt de cadrage : le dépôt d'une référence est proposé, plus demandé** (`workflow/knowledge-reference-repo-routing`) :

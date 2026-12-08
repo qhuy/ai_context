@@ -511,3 +511,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-12-08 — surface traversée : CHANGELOG v1.29.0, section « Corrigé » ajoutée (failles minimatch et cross-spawn des codes de départ React et Expo) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-08 — surface traversée : CHANGELOG, entrée « Unreleased » pour `workflow/knowledge-reference-repo-routing` (déclaration application → dépôt, parts d'une règle) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-08 — surface traversée : release v1.30.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

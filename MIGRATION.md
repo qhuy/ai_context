@@ -4,6 +4,16 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.29.0 → v1.30.0 — dépôt de cadrage
+
+Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.
+
+- Un projet qui ne déclare rien garde exactement le même comportement : l'agent demande le dépôt d'une référence
+  nouvelle, comme avant.
+- Facultatif : un dépôt de cadrage peut ajouter `knowledge.reference_repos` dans `.ai/project/config.yml` (une ligne
+  `application|dépôt|dossier` par application) ; `bash .ai/scripts/aic.sh knowledge repos` contrôle la déclaration.
+  Détail : `.ai/workflows/business-knowledge.md`, « Dépôt de cadrage : application, dépôt et dossier ».
+
 ## v1.28.0 → v1.29.0 — cadrage, décisions tracées, socle Flutter
 
 Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.
