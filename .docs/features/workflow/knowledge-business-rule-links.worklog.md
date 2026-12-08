@@ -391,3 +391,5 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 ## 2026-12-03 — Guide traversé par la rédaction des références
 - Guide `business-knowledge.md` (et miroir), changé par `workflow/knowledge-reference-extraction` sur décision utilisateur du 2026-12-03 : sous-section « Rédaction » (langue simple, tableau des conditions et exceptions). Liens, contrôles et sorties de cette fiche inchangés.
 - `tests/unit/test-business-knowledge-pointers.sh` : nouvelles vérifications de la sous-section « Rédaction » (présence, quatorze exigences, identité avec le modèle), ajoutées après la relecture `2026-12-03-redaction` de `workflow/knowledge-reference-extraction` ; les vérifications des renvois de cette fiche sont inchangées.
+
+- 2026-12-08 — surface traversée : procédure business-knowledge.md (étape 1, parts distinctes, section « Dépôt de cadrage ») pour `workflow/knowledge-reference-repo-routing` (déclaration application → dépôt, parts d'une règle) ; aucun changement de comportement de cette fiche.

@@ -181,6 +181,43 @@ Les liens vers un autre dépôt deviennent vérifiables quand le poste indique l
 chemin de ce dépôt, facultativement, dans `.ai/neighbors.local` (non versionné,
 une ligne `nom=chemin`) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`.
 
+#### Exemple : un dépôt de cadrage pour deux applications
+
+Un dépôt `cadrage` décrit les évolutions de deux applications fictives :
+`billetterie`, codée dans le dépôt `appli-billetterie`, et `paiement`, codée
+dans `appli-paiement`. Il déclare cette correspondance une fois, dans sa couche
+projet (que `copier update` ne réécrit pas) :
+
+```yaml
+# .ai/project/config.yml du dépôt cadrage
+knowledge:
+  reference_repos:
+    - billetterie|appli-billetterie|docs/regles   # dossier des références connu
+    - paiement|appli-paiement                     # dossier fixé à la première référence
+```
+
+```bash
+bash .ai/scripts/aic.sh knowledge repos
+```
+
+Une évolution pose une règle nouvelle : « un bénéficiaire se modifie au plus
+deux fois ». La billetterie refuse le troisième changement ; le paiement bloque
+le remboursement d'un billet modifié deux fois. Ce sont deux parts distinctes,
+chacune produisant son propre résultat :
+
+- la fiche de cadrage reste dans `cadrage` et vise les deux parts par
+  `knowledge_proposes` ;
+- l'agent propose de créer `billet-beneficiaire-modifiable` dans
+  `appli-billetterie` (dossier `docs/regles`) et
+  `paiement-beneficiaire-modifie-remboursement` dans `appli-paiement` (dossier
+  à fixer), chacune validée par son propriétaire ;
+- chaque part nomme l'autre dans `external_refs.knowledge_parts`, si bien que
+  `knowledge copies` ne prend pas l'une pour une copie de l'autre.
+
+Sans déclaration, rien ne change : l'agent demande le dépôt de chaque
+référence. Détail : `.ai/workflows/business-knowledge.md`, « Dépôt de cadrage :
+application, dépôt et dossier ».
+
 `aic.sh frame-bootstrap` / `aic.sh frame-context` sont des alias historiques
 stricts de `aic.sh frame` (voir `bash .ai/scripts/aic.sh --help`) : préférer
 `frame` pour toute nouvelle documentation ou automatisation.

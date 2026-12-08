@@ -383,7 +383,12 @@ procédure ou un service d'un autre projet), la référence vit dans ce dépôt-
 pas. Si plusieurs dépôts en codent une partie, la référence va au dépôt dont
 le code produit le résultat de la règle (le refus renvoyé, la date ou l'état
 enregistré) ; un contrôle qui, dans un autre dépôt, ne fait que le redoubler
-en amont y est cité. La tâche
+en amont y est cité. Quand chaque dépôt code une part distincte de la règle
+(chacun produit son propre résultat), chaque part a sa référence dans le
+dépôt qui la code (précision du 2026-12-08) : chaque part nomme les autres
+dans `external_refs.knowledge_parts` (liens `feature://<dépôt>/<scope>/<id>`),
+la fiche de cadrage vise chaque part par `knowledge_proposes`, et aucune part
+n'est recopiée dans un autre dépôt. La tâche
 courante n'écrit pas dans l'autre dépôt : le cadrage inscrit la référence
 « à créer dans <dépôt> » comme préalable, traité dans ce dépôt selon son propre
 circuit (enregistrement par un humain sous TFVC, par exemple). Une campagne (« Campagne de reprise
@@ -547,7 +552,15 @@ seulement sa création et l'ordre des tâches :
    crée rien. La référence est créée dans ce dépôt (décision du 2026-12-01),
    même si le cadrage se fait ailleurs : elle y reste quand le code arrive.
    Tant que ce dépôt n'est pas décidé, le cadrage s'arrête là ; il ne range
-   pas la référence par défaut dans le dépôt courant.
+   pas la référence par défaut dans le dépôt courant. Si le projet déclare
+   quelle application vit dans quel dépôt (`bash .ai/scripts/aic.sh
+   knowledge repos`, « Dépôt de cadrage : application, dépôt et dossier »),
+   l'agent propose le dépôt et le dossier de l'application qui codera la
+   règle : la confirmation porte sur cette proposition, et le cadrage ne
+   s'arrête plus sur la question du dépôt. Une application non déclarée
+   revient au cas sans déclaration. Règle appliquée par plusieurs applications : une référence par
+   part distincte, chacune dans le dépôt qui la code (« Créer la référence
+   d'un projet »).
 2. **Créer la référence d'abord**, dans une tâche à part du scope
    `reference` : `.ai/workflows/feature-new.md` avec `scope: reference` ;
    dans le frontmatter copié du gabarit, remplacer `type: feature` par
@@ -766,6 +779,41 @@ autre-depot=../autre-depot
 - Un worktree ou un clone neuf n'a pas le fichier : le recopier ou poser la
   variable. Hors Git (TFVC), l'exclure du contrôle de source.
 
+### Dépôt de cadrage : application, dépôt et dossier
+
+Un dépôt de cadrage décrit des évolutions codées dans d'autres dépôts. Il
+peut déclarer une fois quelle application vit dans quel dépôt, pour que
+l'agent propose le dépôt d'une référence nouvelle au lieu de le demander à
+chaque règle. La déclaration vit dans la couche projet, jamais réécrite par
+la mise à jour du modèle :
+
+```yaml
+# .ai/project/config.yml
+knowledge:
+  reference_repos:
+    - billetterie|appli-billetterie|docs/regles
+    - paiement|appli-paiement
+```
+
+- Une ligne `application|dépôt|dossier` par application. `application` et
+  `dépôt` sont des noms courts en minuscules (lettres, chiffres, `.`, `_`,
+  `-`) ; `dépôt` est le même nom que dans les liens `feature://<dépôt>/…`
+  et dans `.ai/neighbors.local`. Ce n'est ni un chemin ni une adresse : un
+  dépôt sous TFVC se déclare de la même façon.
+- `dossier` est facultatif (« dépôt seul ») : relatif à la racine du dépôt
+  cible, sans `.` ni `..`. Inconnu, il est fixé à la création de la première
+  référence ; l'agent propose alors de compléter la ligne.
+- `bash .ai/scripts/aic.sh knowledge repos [--json]` lit la déclaration en
+  lecture seule. Une ligne mal formée, une application déclarée deux fois,
+  une liste en ligne (`[a|b]`) ou une déclaration dans `.ai/config.yml` (la
+  configuration partagée) l'arrêtent en erreur.
+- Sans déclaration, rien ne change : la commande ne rend aucune entrée et
+  l'agent demande le dépôt de chaque référence.
+- La déclaration propose, elle ne décide pas : le dépôt proposé reste
+  confirmé par un humain et la règle reste validée par son propriétaire. Le
+  cadrage (fiche, décisions, questions ouvertes) reste dans le dépôt de
+  cadrage ; la tâche courante n'écrit jamais dans le dépôt cible.
+
 ## Retrouver les copies d'une référence
 
 Une copie sans lien est invisible pour `check-links`. Pour la retrouver, le
@@ -817,8 +865,12 @@ pour chacune les passages, les termes et valeurs trouvés et manquants.
 règle héritée du hub de type `business_rule` ; une copie locale du hub
 (`canonical_ref`) est refusée : lancer la commande sur sa source. Sont
 exclues, et listées à part avec leur motif : la référence elle-même, les
-fiches déjà liées à elle (quelle que soit la relation) et les fiches closes
-(`deprecated`, `archived`) ; une fiche `done` reste inventoriée.
+fiches déjà liées à elle (quelle que soit la relation), les fiches liées à
+une autre part de la même règle (`knowledge_parts`, « Créer la référence
+d'un projet » ; motif `part`) et les fiches closes (`deprecated`,
+`archived`) ; une fiche `done` reste inventoriée. Une part n'est reconnue
+que si les parts se nomment : sans `knowledge_parts`, l'inventaire est
+inchangé.
 Le résultat est une liste de candidates, pas un verdict : chaque passage reste
 à classer copie fidèle, divergence ou règle propre, selon « Campagne de
 reprise d'une famille ».

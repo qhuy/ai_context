@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Dépôt de cadrage : le dépôt d'une référence est proposé, plus demandé** (`workflow/knowledge-reference-repo-routing`) :
+  un projet peut déclarer une fois quelle application vit dans quel dépôt, et facultativement dans quel dossier, sous
+  `knowledge.reference_repos` dans `.ai/project/config.yml` (lignes `application|dépôt|dossier`). Pour une règle
+  nouvelle, l'agent propose alors le dépôt de l'application qui la codera au lieu d'arrêter le cadrage ; le propriétaire
+  valide toujours la règle. `aic.sh knowledge repos` lit et contrôle la déclaration. Une règle codée par plusieurs
+  applications peut être répartie en parts, une par dépôt, qui se nomment par `external_refs.knowledge_parts` ;
+  `knowledge copies` ne prend plus une part pour une copie de l'autre (motif `part`). Sans déclaration, rien ne change.
+  **Action possible** : `copier update` ; la déclaration est facultative.
+
 ## [1.29.0] — 2026-12-07
 
 > **MINOR.** Le cadrage écoute mieux la demande, les décisions prises par l'agent s'écrivent sous une forme imposée,

@@ -2,7 +2,7 @@
 # knowledge.sh — Flux workflow pour hub knowledge Git/Markdown.
 #
 # Usage:
-#   bash .ai/scripts/knowledge.sh <publish|search|link|impacts|check-links|copies|import|freshness> [options]
+#   bash .ai/scripts/knowledge.sh <publish|search|link|impacts|check-links|copies|repos|import|freshness> [options]
 
 set -euo pipefail
 
@@ -47,6 +47,10 @@ Commands:
             or not applicable (draft or planned feature, unpublished hub
             rule) (no rewrite whatever the verdict; next = « vérifier la
             référence »), 1 error.
+  repos     Read-only list of the declared « application → repo → folder »
+            mapping (knowledge.reference_repos in .ai/project/config.yml,
+            lines application|repo|folder, folder optional); none declared:
+            empty, exit 0.
   fingerprint <feature path>
             Print the report header lines that bind a verification report
             to a reference: reference_sha256 (fingerprint of the rule, without
@@ -315,6 +319,13 @@ FEATURE_LINKS_JQ="$KNOWLEDGE_FEATURE_URI_JQ"'
     (.external_refs // {}) as $r
     | (if ($r | type) == "object" then $r else {} end) as $r
     | [($r.knowledge_not_copy // null) | as_uris[]];
+  # Parts de la même règle, codées dans les autres dépôts
+  # (workflow/knowledge-reference-repo-routing) : chaque part déclare les
+  # autres. Jamais un lien de règle (ni plan, ni statut, ni recherche).
+  def feature_parts:
+    (.external_refs // {}) as $r
+    | (if ($r | type) == "object" then $r else {} end) as $r
+    | [($r.knowledge_parts // null) | as_uris[]];
 '
 
 normalize_ref_uri() {
@@ -1674,18 +1685,35 @@ copy_signatures() {
 # Exclusion de chaque fiche du dépôt courant pour une référence : reference
 # (la fiche elle-même), linked (un lien, quelle que soit sa relation, résolu
 # vers la référence), not_copy (external_refs.knowledge_not_copy résolu vers
-# la référence), closed (deprecated ou archived), sinon chaîne vide.
+# la référence), part (un lien vers une autre part de la même règle : part
+# déclarée par la référence dans external_refs.knowledge_parts, ou fiche du
+# dépôt courant qui déclare la référence parmi ses parts), closed (deprecated
+# ou archived), sinon chaîne vide. Sans knowledge_parts nulle part, aucune
+# fiche n'est classée part : l'inventaire est celui d'avant.
 COPIES_EXCLUSION_JQ='
   def names_ref($self; $ref):
     [.[] | if $ref.kind == "feature" then
              (select(startswith("feature://")) | link_target($self)
               | select(. != null and .root == $ref.root and .scope == $ref.scope and .id == $ref.id))
            else select(. == $ref.uri) end] | length > 0;
-  def exclusion($self; $ref):
+  def same_target($a; $b): $a.root == $b.root and $a.scope == $b.scope and $a.id == $b.id;
+  def other_part($self; $ref; $refparts; $index):
+    . as $f
+    | [feature_links[] | .uri | select(startswith("feature://")) | link_target($self) | select(. != null)] as $ts
+    | $ref.kind == "feature"
+      and (any($refparts[]; same_target(.; {root: $self.root, scope: $f.scope, id: $f.id}))
+           or ($f | feature_parts | names_ref($self; $ref))
+           or any($ts[]; . as $t | any($refparts[]; same_target(.; $t)))
+           or any($ts[] | select(.root == $self.root); . as $t
+                  | ([$index[] | select(.scope == $t.scope and .id == $t.id)] | first // null) as $other
+                  | $other != null
+                    and any($other | feature_parts[] | link_target($self) | select(. != null); same_target(.; $ref))));
+  def exclusion($self; $ref; $refparts; $index):
     . as $f
     | if ($ref.kind == "feature" and $ref.root == $self.root and $f.path == $ref.path) then "reference"
       elif ([$f | feature_links[] | .uri] | names_ref($self; $ref)) then "linked"
       elif ($f | feature_not_copy | names_ref($self; $ref)) then "not_copy"
+      elif ($f | other_part($self; $ref; $refparts; $index)) then "part"
       elif ($f.status == "deprecated" or $f.status == "archived") then "closed"
       else "" end;
 '
@@ -1779,7 +1807,7 @@ COPIES_HITS_JQ='
 '
 
 # Libellé d'un motif d'exclusion (sortie texte et erreurs).
-COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "déclarée pas une copie (knowledge_not_copy)", "closed": "fiche close", "reference": "la référence elle-même"}'
+COPIES_REASON_LABELS='{"linked": "déjà liée à la référence", "not_copy": "déclarée pas une copie (knowledge_not_copy)", "part": "liée à une autre part de la règle (knowledge_parts)", "closed": "fiche close", "reference": "la référence elle-même"}'
 
 # Contrôle de fidélité (copies --check), appelé par run_copies une fois la
 # référence, ses signatures et les exclusions connues (variables locales de
@@ -1911,6 +1939,7 @@ copies_hub_verification() {
 run_copies() {
   local ref="" hub json=0 features own parts kind name nroot idx fiche ref_json ref_file entry status
   local terms values tmpd check="" cfile="" cstart="" cend="" verif_json="" vkind=""
+  local ref_ctx="null" ref_fiche="null"
   hub="$(default_hub_root)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -1987,6 +2016,11 @@ run_copies() {
         deprecated|archived) die "référence retirée ($status) : $ref" ;;
       esac
       ref_file="$nroot/$(jq -r '.path' <<<"$fiche")"
+      # Contexte de la référence, pour lire ses parts (knowledge_parts) : un
+      # lien local d'une référence voisine désigne une fiche de ce voisin.
+      ref_fiche="$fiche"
+      ref_ctx="$(jq -nc --arg root "$nroot" --arg repo "$name" --argjson nb "$own" \
+        '{name: (if $repo == "" then null else $repo end), root: $root, neighbors: $nb}')"
       ref_json="$(jq -c --arg uri "$ref" --arg root "$nroot" --arg repo "$name" '{
           kind: "feature", uri: $uri, repo: (if $repo == "" then null else $repo end),
           root: $root, path, scope, id, type, status, title}' <<<"$fiche")"
@@ -2029,9 +2063,12 @@ run_copies() {
   tmpd="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-copies.XXXXXX")"
   # Fiches du dépôt courant avec leur motif d'exclusion.
   jq -c --argjson ref "$ref_json" --arg root "$project_root" --argjson nb "$own" \
+    --argjson refctx "$ref_ctx" --argjson reffiche "$ref_fiche" \
     "$FEATURE_LINKS_JQ$REPOS_JQ$COPIES_EXCLUSION_JQ"'
     {name: null, root: $root, neighbors: $nb} as $self
-    | [.features[] | . + {reason: exclusion($self; $ref)}]' <<<"$features" > "$tmpd/fiches.json" \
+    | [$reffiche | select(. != null) | feature_parts[] | link_target($refctx) | select(. != null)] as $refparts
+    | .features as $index
+    | [.features[] | . + {reason: exclusion($self; $ref; $refparts; $index)}]' <<<"$features" > "$tmpd/fiches.json" \
     || { rm -rf "$tmpd"; die "calcul des exclusions impossible"; }
   if [[ -n "$check" ]]; then
     copies_check
@@ -2105,6 +2142,91 @@ run_copies() {
   rm -rf "$tmpd"
 }
 
+# repos : correspondance déclarée « application → dépôt → dossier des
+# références » (workflow/knowledge-reference-repo-routing). Lue seulement dans
+# la couche projet `.ai/project/config.yml` (jamais réécrite par copier
+# update), clé knowledge.reference_repos, liste en style bloc de lignes
+# `application|dépôt|dossier`, dossier facultatif. Sans déclaration : aucune
+# entrée, code 0, et la procédure reste celle d'avant (demander le dépôt).
+REPOS_DECL_FILE=".ai/project/config.yml"
+REPOS_NAME_RE='^[a-z0-9][a-z0-9._-]*$'
+REPOS_FOLDER_RE='^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'
+
+reference_repos_json() {
+  local file="$project_root/$REPOS_DECL_FILE" shared="$project_root/.ai/config.yml" line app repo folder rest out="[]" n=0
+  local -a seen=()
+  if _config_file_has_key "$shared" knowledge reference_repos; then
+    echo "knowledge: .ai/config.yml : knowledge.reference_repos refusée dans la configuration partagée, la déclarer dans $REPOS_DECL_FILE" >&2
+    return 1
+  fi
+  _config_file_has_key "$file" knowledge reference_repos || { printf '[]\n'; return 0; }
+  if awk '
+      /^knowledge:[[:space:]]*(#.*)?$/ { s=1; next }
+      s && /^[^[:space:]#]/ { s=0 }
+      s && /^[[:space:]]+reference_repos:[[:space:]]*[^[:space:]#]/ { bad=1 }
+      END { exit bad ? 0 : 1 }' "$file"; then
+    echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos attend une liste en style bloc (une ligne « - application|dépôt|dossier » par application)" >&2
+    return 1
+  fi
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    n=$((n + 1))
+    IFS='|' read -r app repo folder rest <<<"$line"
+    if [[ "$line" == *"|"*"|"*"|"* ]]; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : trois champs au plus (application|dépôt|dossier)" >&2
+      return 1
+    fi
+    if [[ "$line" != *"|"* ]] || ! [[ "$app" =~ $REPOS_NAME_RE ]] || ! [[ "$repo" =~ $REPOS_NAME_RE ]]; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : application et dépôt attendus, noms courts en minuscules (lettres, chiffres, . _ -), forme application|dépôt|dossier" >&2
+      return 1
+    fi
+    if [[ -n "$folder" ]] && { ! [[ "$folder" =~ $REPOS_FOLDER_RE ]] || [[ "/$folder/" == *"/../"* || "/$folder/" == *"/./"* ]]; }; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : dossier relatif à la racine du dépôt attendu, sans « . » ni « .. » (lettres, chiffres, . _ - et /)" >&2
+      return 1
+    fi
+    if printf '%s\n' "${seen[@]+"${seen[@]}"}" | grep -qxF -- "$app"; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos : application « $app » déclarée deux fois" >&2
+      return 1
+    fi
+    seen+=("$app")
+    out="$(jq -c --arg a "$app" --arg r "$repo" --arg f "$folder" \
+      '. + [{application: $a, repo: $r, folder: (if $f == "" then null else $f end)}]' <<<"$out")"
+  done < <(_read_yaml_list knowledge reference_repos "$file")
+  printf '%s\n' "$out"
+}
+
+run_repos() {
+  local json=0 repos
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json) json=1; shift ;;
+      -h|--help)
+        echo "Usage: knowledge repos [--json]"
+        echo "  Lecture seule. Liste la correspondance « application → dépôt → dossier des références »"
+        echo "  déclarée dans $REPOS_DECL_FILE (knowledge.reference_repos, lignes application|dépôt|dossier,"
+        echo "  dossier facultatif). Sans déclaration : aucune entrée, code 0 (demander le dépôt de chaque"
+        echo "  référence). Ligne mal formée ou application en double : code 1."
+        exit 0
+        ;;
+      *) die "argument repos inconnu: $1" ;;
+    esac
+  done
+  repos="$(reference_repos_json)" || exit 1
+  if [[ "$json" -eq 1 ]]; then
+    printf '%s\n' "$repos"
+    return 0
+  fi
+  if [[ "$(jq 'length' <<<"$repos")" -eq 0 ]]; then
+    echo "knowledge repos : aucune déclaration (knowledge.reference_repos absente ou vide dans $REPOS_DECL_FILE) : demander le dépôt de chaque référence."
+    return 0
+  fi
+  jq -r --arg f "$REPOS_DECL_FILE" '
+    "knowledge repos : \(length) application(s) déclarée(s) dans \($f)",
+    (.[] | "- \(.application) → dépôt \(.repo), "
+      + (if .folder then "dossier \(.folder)" else "dossier à fixer à la première référence" end))
+  ' <<<"$repos"
+}
+
 # fingerprint <fiche> : lignes d'en-tête à recopier dans le rapport de
 # vérification (workflow/knowledge-reference-extraction, lot 3).
 run_fingerprint() {
@@ -2143,6 +2265,7 @@ case "$cmd" in
   impacts) run_impacts "$@" ;;
   check-links) run_check_links "$@" ;;
   copies) run_copies "$@" ;;
+  repos) run_repos "$@" ;;
   fingerprint) run_fingerprint "$@" ;;
   import) run_import "$@" ;;
   freshness) run_freshness "$@" ;;
