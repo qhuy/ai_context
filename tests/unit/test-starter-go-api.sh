@@ -41,6 +41,9 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker co
 [[ "$require" != 1 || "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker (AIC_STARTER_REQUIRE_TOOLS=1)"
 
 unset DATABASE_URL TEST_DATABASE_URL COMPOSE_PROJECT_NAME POSTGRES_PORT
+# Les commits de ce test ne lancent pas la maintenance automatique de git : elle
+# recompacte les objets pendant que copier clone le dépôt (échec « failed to copy file »).
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-starter-go.XXXXXX")"
 live_projects=()
 cleanup() {

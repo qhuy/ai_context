@@ -292,3 +292,4 @@ Sans objet : aucune interface dans ce lot ; les écrans sont livrés par les soc
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-27 — Implémentation du lot 05 du chantier (aic-dev, option de chantier autonome) : socle Go, `docs/security-baseline.md`, preuve `tests/unit/test-starter-go-api.sh` ; suite de conformité verte contre le back.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- 2026-12-08 — Test `tests/unit/test-starter-go-api.sh` : maintenance automatique de git désactivée pour ses commits, comme pour les autres socles ; elle recompactait les objets pendant le clonage de copier (échec intermittent dans la suite complète de la release v1.29.0, test vert seul).
