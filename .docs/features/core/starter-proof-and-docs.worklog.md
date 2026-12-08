@@ -47,3 +47,5 @@
 - 2026-12-07 — surface traversée : CHANGELOG, entrées « Cadrage plus à l'écoute de la demande » et « Décisions de l'agent écrites sous une forme imposée » raccourcies sous « Unreleased » ; aucun changement de comportement de cette fiche.
 
 - 2026-12-07 — surface traversée : release v1.29.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-12-08 — surface traversée : CHANGELOG v1.29.0, section « Corrigé » ajoutée (failles minimatch et cross-spawn des codes de départ React et Expo) ; aucun changement de comportement de cette fiche.

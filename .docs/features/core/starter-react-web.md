@@ -245,6 +245,7 @@ Aucune donnée persistée côté serveur dans ce lot : aucun jeton n'est stocké
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-11-30 — Socle livré et prouvé (lot 08 du chantier) : décisions ci-dessus, traçabilité et rondes Codex au worklog.
 - 2026-12-07 — Test `tests/unit/test-starter-react-web.sh` : maintenance automatique de git désactivée pour ses commits, comme pour les socles .NET et Python ; elle recompactait les objets pendant le clonage de copier (échec « D2 : rendu en échec » dans la suite complète de la release v1.29.0 pour les trois socles React, Expo et Flutter ; plus aucun échec sur les relances après correctif).
+- 2026-12-08 — `minimatch` 11.0.9 → 11.0.11 dans `package-lock.json` (deux entrées imbriquées sous `@ts-morph/common` et `@typescript-eslint/typescript-estree`) : avis GHSA-3924-r96c-gp9w publié après le gel de v1.29.0, qui rendait `make audit` rouge sur un rendu neuf (détecté par `test-starter-api-contract.sh`). Mise à jour limitée à ces entrées, sans `npm audit fix` qui retirait aussi des paquets sans rapport.
 
 ## Suites possibles
 

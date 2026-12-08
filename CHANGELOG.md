@@ -41,6 +41,13 @@
   échanges de plus.
   **Action possible** : `copier update` ; aucune configuration à changer.
 
+### Corrigé
+
+- **Codes de départ React et Expo sans faille connue** (`core/starter-react-web`, `core/starter-expo-app`) : un
+  avis de sécurité publié sur `minimatch` 11.0.6 à 11.0.9 faisait échouer `make audit`, donc `make check`, dès la
+  génération. `minimatch` passe en 11.0.11 et, côté Expo, `cross-spawn` passe de 7.0.6 à 7.1.2 (avis critiques).
+  Rien à faire pour un projet déjà généré, sauf s'il garde ces versions : `npm audit fix` suffit.
+
 ## [1.28.0] — 2026-12-02
 
 > **MINOR.** Presets techniques par scope : deux questions Copier `back_tech` et `front_tech`, quatre nouveaux
