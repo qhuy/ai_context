@@ -517,3 +517,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-12-09 — ronde de correction (`workflow/agent-behavior`, retour de Huy sur les corrections empilées) : le premier paragraphe de « Ronde de correction » de `dev-annexe.md` (+ copie du modèle) renvoie à « Corriger un défaut » de `.ai/agent/posture.md`. Toute correction établit cause, défauts semblables, dépendants et reste avant d'éditer ; la « correction attendue » du relecteur est une piste ; une « famille récurrente », une seconde correction du même défaut ou un défaut révélé par la correction déclenchent le seuil de recul, qui est une étape d'analyse et ne crée aucun arrêt nouveau : la condition « prouvé, dans le périmètre, sans choix produit ni contrat nouveau » reste seule à décider de ce qui se corrige sans humain. La ronde unique, la boucle de l'option de chantier autonome, les sorties de `aic.sh dev round` et la table de conservation ne changent pas ; `test-aic-dev-workflow-contract.sh` PASS. CHANGELOG, entrée « Unreleased ».
 
 - 2026-12-09 — surface traversée : release v1.31.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-09 17:59 — auto
+- Fichiers modifiés :
+  - docs/variables.md

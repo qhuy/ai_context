@@ -42,7 +42,7 @@ Ces variables ne sont pas des questions Copier. Elles peuvent être exportées p
 | `AI_CONTEXT_FEATURES_DIR` | `${AI_CONTEXT_DOCS_ROOT}/features` | scripts feature mesh | Override runtime du dossier contenant les fiches features. Utilisé par les checks, l'index, l'audit, la reprise et les rapports. |
 | `AI_CONTEXT_FEATURES_STRICT` | `0` | `features-for-path.sh` | Rend l'absence de feature correspondante bloquante sans passer `--strict`. |
 | `AI_CONTEXT_FEATURES_TOP_K` | `3` | `features-for-path.sh` | Nombre maximal de fiches injectées après ranking. |
-| `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` | `10000` | `features-for-path.sh` | Budget total des extraits de fiches injectés avec `--with-docs`. |
+| `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` | `10000` | `features-for-path.sh` | Budget total des extraits de fiches injectés avec `--with-docs`. En mode hook, ramené à la place restante pour que la sortie entière reste sous 9 500 octets (au-delà de 10 000 caractères, Claude Code remplace la sortie d'un hook par un aperçu de 2 Ko). |
 | `AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS` | `3000` | `features-for-path.sh` | Budget maximal par fiche injectée avec `--with-docs`. |
 | `AI_CONTEXT_FOCUS` | vide | `pre-turn-reminder.sh` | Limite l'inventaire du reminder à un scope et ses voisins, équivalent à `--focus=<scope>`. |
 | `AI_CONTEXT_INJECT_FEATURE_DOCS` | `1` | `features-for-path.sh` | Mettre à `0` pour désactiver l'injection des extraits de fiches, même avec un hook qui demande les docs. |

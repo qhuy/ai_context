@@ -102,3 +102,13 @@
 ## 2026-11-27 08:13 — auto
 - Fichiers modifiés :
   - .ai/scripts/features-for-path.sh
+
+## 2026-12-09 — Sortie du hook ramenée sous le seuil de Claude Code
+
+- Constat (67 sessions nées depuis le 2026-11-23) : 58 injections avec corps de fiche sur 115 remplacées par Claude Code par un aperçu de 2 Ko ; seuil mesuré à 10 000 caractères (plus grande sortie reçue entière : 9 999 ; plus petite remplacée : 10 001). Environ 584 rappels « fiche déjà injectée » sur 705 visaient une fiche restée hors de l'aperçu.
+- Cause : `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` (10 000 octets) bornait le contexte injecté seul ; l'en-tête et la liste des fiches s'y ajoutaient. La mémoire de session était écrite sans savoir que la sortie serait remplacée.
+- Remède : en mode hook, budget ramené à la place restante sous `hook_output_cap` (9 500 octets, comptés en octets donc valables en caractères) ; mode CLI inchangé ; miroir jinja identique.
+- Défauts semblables cherchés : aucun autre hook du projet tronqué sur la période (rappel par tour, incitation à consolider, contrôle avant commit, séquence de fin). Risque voisin non observé : le rappel par tour en mode focus n'a pas de borne sous ce seuil.
+- Contrôles : `test-features-for-path-hook-output-cap.sh` (échec avant correction à 10 173 octets, vert après), `test-features-for-path-session-dedup.sh`, `test-features-for-path-relevance-ranking.sh`, `test-context-relevance.sh`, `test-knowledge-neighbor-repos.sh`, `test-hook-index-bounded-refresh.sh`, `check-dogfood-drift.sh`, `check-feature-docs.sh --strict` : tous verts. Suite complète non lancée.
+- Effet de coût attendu : les injections auparavant réduites à 2 Ko arrivent désormais entières (jusqu'à 9,5 Ko) ; la part de ce poste monte, en échange de fiches réellement reçues.
+- Relecture du 2026-12-09 (preuve `review/2026-12-09-6349fb13.md`, non croisée : le modèle Codex configuré pour ce niveau a été refusé) : verdict go, deux remarques vérifiées puis corrigées. (1) La fiche disait encore le budget « inchangé » à côté du nouvel invariant : phrase reformulée, en-tête du script complété. (2) Le contrôle « valeur numérique » existait deux fois : il est fait une seule fois, à la lecture des deux variables.

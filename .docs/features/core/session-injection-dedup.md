@@ -18,6 +18,7 @@ touches:
   - .ai/scripts/features-for-path.sh
   - template/.ai/scripts/features-for-path.sh.jinja
   - tests/unit/test-features-for-path-session-dedup.sh
+  - tests/unit/test-features-for-path-hook-output-cap.sh
   - .docs/features/core/session-injection-dedup.md
   - .docs/features/core/session-injection-dedup.worklog.md
 touches_shared:
@@ -85,7 +86,8 @@ Mesure sur la session `670708a8` (2529 tours) : 248 injections de fiches pour se
 - Une fiche dédupliquée reste visible en sortie : jamais de disparition silencieuse, toujours chemin + invitation à relire.
 - Sans `session_id` (mode CLI), le comportement historique est strictement conservé.
 - Tout échec de l'état (dossier non créable, non inscriptible, illisible) retombe silencieusement sur l'injection complète, sans erreur et sans `exit` non nul.
-- Les bornes existantes restent actives et inchangées : `AI_CONTEXT_INJECT_FEATURE_DOCS`, `AI_CONTEXT_FEATURE_DOC_MAX_CHARS`, `AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS`.
+- Les bornes existantes restent actives : `AI_CONTEXT_INJECT_FEATURE_DOCS`, `AI_CONTEXT_FEATURE_DOC_MAX_CHARS`, `AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS`. Seule exception, depuis le 2026-12-09 : en mode hook, le budget total est en plus plafonné (invariant suivant).
+- En mode hook, la sortie entière (en-tête, liste des fiches et contexte injecté) reste sous 9 500 octets, quel que soit `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` : au-delà de 10 000 caractères, Claude Code remplace la sortie d'un hook par un aperçu de 2 Ko, et une fiche mémorisée comme injectée n'aurait pas été reçue. Le mode CLI garde le budget configuré.
 
 ## Décisions
 
@@ -170,6 +172,7 @@ Re-mesure du 2026-10-17 après passage à la comparaison par contenu, sur ce dé
 
 ## Historique / décisions
 
+- 2026-12-09 : correction — la sortie du hook dépassait le seuil de Claude Code. Cause prouvée sur les sessions du 23 novembre au 9 décembre : le budget de 10 000 octets ne couvrait que le contexte injecté, pas l'en-tête ni la liste des fiches, et Claude Code remplace par un aperçu de 2 Ko toute sortie de hook de plus de 10 000 caractères (9 999 passent, 10 001 sont remplacés). 58 injections sur 115 arrivaient tronquées, et environ 584 rappels « fiche déjà injectée » sur 705 visaient une fiche jamais reçue. Remède : en mode hook, le budget des fiches est ramené à la place restante sous `hook_output_cap` (9 500 octets) ; mode CLI inchangé. Aucun autre hook du projet n'a été tronqué sur la période. Test : `tests/unit/test-features-for-path-hook-output-cap.sh` (échec avant correction à 10 173 octets, 7 cas verts après). Limite : les mémoires écrites avant la correction restent fausses dans les sessions déjà ouvertes.
 - 2026-11-17 : `sanitize_state_token` déplacée de `features-for-path.sh` vers `_lib.sh` (réutilisée par `session_state_dir` pour le rappel par tour, voir `workflow/pre-turn-reminder`) ; comportement inchangé, 32 cas du test de dédup verts.
 - 2026-09-22 : re-mesure multi-chemins à l'échéance de relecture — −49,4 % (12 éditions, 9 chemins), contre −82,7 % par appel sur chemin répété ; rampe des trois premiers appels expliquée par la clôture `depends_on` (63 % de fiches `done`) ; 2/35 sessions atteignent l'auto-compact, aucun cas de gêne remonté, décision « pas de TTL » maintenue. Détail dans le worklog.
 - 2026-08-21 : correction pré-release Linux — GNU `stat -f %m` réussissait en renvoyant un rapport de système de fichiers, donc le marqueur de dédup ne changeait pas après édition d'une fiche et empêchait sa réinjection. Les deux lectures d'horodatage essaient désormais la forme GNU `stat -c %Y` avant le fallback BSD/macOS ; le miroir Copier est aligné.

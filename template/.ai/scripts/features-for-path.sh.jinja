@@ -18,6 +18,7 @@
 # Bornes d'injection :
 #   AI_CONTEXT_INJECT_FEATURE_DOCS=0       désactive les extraits docs en hook.
 #   AI_CONTEXT_FEATURE_DOC_MAX_CHARS=10000 budget total des extraits.
+#     En mode hook, ramené à la place restante sous hook_output_cap (sortie entière).
 #   AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS=3000 budget par fiche.
 #   AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 désactive la dédup par session
 #                                          (corps de fiche réinjecté à chaque appel).
@@ -81,6 +82,15 @@ feature_context=""
 feature_context_truncated=0
 feature_doc_max_chars="${AI_CONTEXT_FEATURE_DOC_MAX_CHARS:-10000}"
 feature_doc_per_doc_chars="${AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS:-3000}"
+# Valeur non numérique : retour au défaut, une seule fois, pour les deux modes.
+[[ "$feature_doc_max_chars" =~ ^[0-9]+$ ]] || feature_doc_max_chars=10000
+[[ "$feature_doc_per_doc_chars" =~ ^[0-9]+$ ]] || feature_doc_per_doc_chars=3000
+# Plafond de la sortie entière en mode hook. Claude Code remplace toute sortie de
+# hook de plus de 10 000 caractères par un aperçu de 2 Ko : le corps des fiches
+# est alors perdu, alors que la mémoire de session les tient pour injectées
+# (mesuré le 2026-12-09 : 9 999 caractères passent, 10 001 sont remplacés).
+# Compté en octets : une sortie sous ce plafond l'est a fortiori en caractères.
+hook_output_cap=9500
 context_relevance_log_file="$repo_root/.ai/.context-relevance.jsonl"
 relevance_rank_last="${AI_CONTEXT_RELEVANCE_RANK_LAST:-50}"
 relevance_rank_min_injected="${AI_CONTEXT_RELEVANCE_RANK_MIN_INJECTED:-3}"
@@ -208,8 +218,6 @@ load_feature_context() {
 
   [[ "${AI_CONTEXT_INJECT_FEATURE_DOCS:-1}" == "0" ]] && return 0
   [[ -f "$index_file" ]] || return 0
-  [[ "$feature_doc_max_chars" =~ ^[0-9]+$ ]] || feature_doc_max_chars=10000
-  [[ "$feature_doc_per_doc_chars" =~ ^[0-9]+$ ]] || feature_doc_per_doc_chars=3000
   [[ "$feature_doc_max_chars" -gt 0 && "$feature_doc_per_doc_chars" -gt 0 ]] || return 0
 
   init_doc_dedup_state
@@ -576,11 +584,17 @@ if [[ "$mode" == "hook" ]]; then
     cleanup_stderr_tmp
     exit 0
   fi
+  ctx=$'⚠️  Features concernées par ce fichier — relis-les AVANT d\'écrire, mets à jour leur section Historique APRÈS :\n'"$matches"
+  # Le budget des fiches ne couvre ni cet en-tête ni la liste des fiches : il est
+  # ramené à la place restante sous hook_output_cap, pour que la sortie entière
+  # arrive au modèle. Le mode CLI garde le budget configuré.
+  hook_room=$((hook_output_cap - $(printf '%s' "$ctx" | wc -c | tr -d ' ')))
+  [[ "$hook_room" -gt 0 ]] || hook_room=0
+  [[ "$feature_doc_max_chars" -le "$hook_room" ]] || feature_doc_max_chars="$hook_room"
   load_feature_context
   # Finding 3 Codex : log inject APRÈS load_feature_context (truncated à jour).
   log_inject_event
   cleanup_stderr_tmp
-  ctx=$'⚠️  Features concernées par ce fichier — relis-les AVANT d\'écrire, mets à jour leur section Historique APRÈS :\n'"$matches"
   if [[ -n "$feature_context" ]]; then
     ctx+="$feature_context"
   fi
