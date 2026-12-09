@@ -144,14 +144,45 @@ header_has() {
 # reconnaissable. Une déclaration est une ligne qui commence par `VERDICT` suivi
 # de `:` (casse et espaces tolérés, `*`, `_` ou `>` devant). Le jeton est lu avant
 # tout séparateur (` —`, ` -`, `:`, `(`), puis normalisé : `VERDICT: blocked — raison`
-# vaut `blocked`.
+# vaut `blocked`. Une déclaration mise en gras ou en italique (`**Verdict : go.**
+# suite`) s'arrête au marqueur qui ferme celui collé devant `VERDICT` : la phrase
+# qui suit n'est pas lue, le jeton entier reste dans la partie emphatisée.
 body_verdicts() {
   awk 'NR == 1 { if ($0 != "---") exit; next }
        !done && $0 == "---" { done = 1; next }
        done { print }' "$1" \
-    | sed -nE 's/^[*>_[:space:]]*[Vv][Ee][Rr][Dd][Ii][Cc][Tt][[:space:]]*:[[:space:]]*(.*)$/X\1/p' \
+    | sed -nE 's/^([*>_[:space:]]*)[Vv][Ee][Rr][Dd][Ii][Cc][Tt][[:space:]]*:[[:space:]]*(.*)$/\1|X\2/p' \
     | while IFS= read -r decl; do
-        tok="${decl#X}"
+        prefix="${decl%%|X*}"
+        tok="${decl#*|X}"
+        # Marqueur d'emphase collé devant `VERDICT` (`**`, `__`, `*`, `_`) ; une puce
+        # suivie d'une espace n'en est pas un. S'il n'est pas déjà fermé avant le
+        # jeton (`**VERDICT:** go`), sa fermeture ne termine la déclaration que
+        # dans une liste fermée de formes ; l'emphase seule ne termine jamais un
+        # verdict, c'est le point qui le fait :
+        #   `**Verdict : go.** suite`   point juste avant la fermeture, puis espace
+        #   `**Verdict : go**. suite`   point juste après la fermeture, puis espace
+        #   `**Verdict : go**`          fin de ligne
+        # La partie lue ne contient ni `*` ni `_` et ne finit pas par une espace.
+        # Tout le reste (`go** avec réserves`, `go**blocked`, `go**-ish`, `go **`)
+        # laisse la ligne entière au découpage ordinaire, qui la rend illisible ou
+        # la lit comme avant (`go** — raison`). Caractères listés un à un : aucune
+        # classe dépendante de la langue du poste.
+        mark="${prefix##*[!*_]}"
+        if [[ -n "$mark" && "$tok" != "$mark"* && "$tok" == *"$mark"* ]]; then
+          before="${tok%%"$mark"*}"
+          after="${tok#"$before$mark"}"
+          eol_re=$'^[ \t\r]*$'
+          space_re=$'^[ \t\r]'
+          dot_re=$'^[.]([ \t\r]|$)'
+          if [[ "$before" != *[$' \t\r'] && "$before" != *[*_]* ]]; then
+            if [[ "$after" =~ $eol_re ]] \
+               || [[ "$before" == *[!.]. && "$after" =~ $space_re ]] \
+               || [[ "$before" != *. && "$after" =~ $dot_re ]]; then
+              tok="$before"
+            fi
+          fi
+        fi
         tok="$(printf '%s\n' "$tok" | sed -E 's/^[*_[:space:]]*//; s/([[:space:]]+[-–]|—|:|\().*$//; s/[*_.[:space:]]+$//' | tr '[:upper:]' '[:lower:]')"
         case "$tok" in
           go|"go avec réserves"|blocked|"non abouti") printf '%s\n' "$tok" ;;

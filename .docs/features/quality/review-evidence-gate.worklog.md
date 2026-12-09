@@ -159,3 +159,51 @@ fiche mis à jour ; tests : `tests/unit/test-check-review-evidence.sh` (cas « n
 `workflow/aic-dev-chantier-autonome`, lot 6) : l'accord humain avant commit ou PR est donné au lancement du
 chantier, pour ses branches et PR seulement, jamais pour une fusion ni la clôture d'une fiche. Contrôles
 existants inchangés ; cette fiche n'évolue pas.
+
+## 2026-12-09 — verdict du corps en gras suivi d'une phrase
+
+Symptôme : `check-review-evidence.sh workflow/knowledge-reference-repo-routing --staged --require-delta` rendait
+`invalid reason=verdict-illisible` sur deux preuves dont le corps porte « **Verdict : go avec réserves.** phrase… ».
+Cause : `body_verdicts` lisait « go avec réserves.** phrase… » sans couper ni au point ni au gras fermant.
+Correction (`.ai/scripts/check-review-evidence.sh` et son modèle, identiques) : le marqueur d'emphase collé
+devant `VERDICT` (`**`, `__`, `*`, `_`), s'il n'est pas déjà fermé avant le jeton, termine la déclaration à sa
+fermeture, seulement si cette fermeture est collée au jeton (`go**`, pas `go **`). Restent refusés : deux jetons
+dans le gras, gras non fermé, fermeture précédée d'une espace, italique ouvert dans la ligne, puce suivie
+d'italique, phrase sans emphase.
+Tests : 29 cas ajoutés à `tests/unit/test-check-review-evidence.sh` ; avec l'ancien script, 4 de ces cas et
+1 vérification de raison échouent.
+Revue adverse non croisée (Claude Opus, Codex sans crédits) sur l'empreinte e3ba51f4 : go avec réserves. Constat
+mineur corrigé dans cette ronde : la première version coupait aussi à un marqueur précédé d'une espace, ce qui
+acceptait `**Verdict : go ** blocked` et `*VERDICT: go *mais* blocked` ; deux cas ajoutés. Deux notes corrigées :
+libellé d'un cas et décompte ci-dessus. Piège relevé : le test crée des dépôts temporaires et hérite de
+`GIT_INDEX_FILE` ; le lancer avec `env -u GIT_INDEX_FILE` quand un index isolé est exporté.
+Revue de vérification (empreinte 2c93d3a4, preuve `review-evidence-gate/review/2026-12-09-2c93d3a4.md`) : go
+avec réserves, trois constats levés, un nouveau de la même famille (« révélé par la correction ») : un marqueur
+collé au mot suivant (`**Verdict : go**blocked`) passait encore pour une fermeture. Seconde ronde accordée par Huy
+le même jour (« go, option 1 ») au-delà de la ronde unique : la fermeture doit aussi être suivie de la fin de
+ligne, d'une espace ou d'une ponctuation autre que `*` et `_`. Trois cas ajoutés (collé au mot suivant,
+soulignement au milieu d'un mot, marqueurs dépareillés), qui échouent avec la version de la première ronde.
+Troisième revue (empreinte 0271da7a, preuve `review-evidence-gate/review/2026-12-09-0271da7a.md`) : go avec
+réserves, constat précédent levé, un nouveau de la même famille : toute ponctuation après la fermeture était
+admise (`**Verdict : go**-ish` lu « go »), avec une classe dépendante de la langue du poste. Décision de Huy le
+même jour (« analyse, et vois pour corriger en 1 passe ») : clore la famille d'un coup. La règle devient une
+liste fermée de ce qui vaut fermeture : marqueur collé au jeton, partie lue sans `*` ni `_`, puis fin de ligne,
+espace, ou signes `. , ; : ! ? )` suivis d'une espace ou de la fin de ligne ; caractères listés un à un. Sept cas
+ajoutés. Vérification par balayage hors dépôt : 18 837 lignes générées (9 ouvertures × 13 jetons × 7 fermetures
+× 23 suites), ancien et nouveau lecteur comparés ; aucune ligne acceptée par l'ancien ne change, résultat
+identique sous `LC_ALL=C` et `en_US.UTF-8`, et les 300 lignes nouvellement acceptées ont toutes la même marque
+ouvrante et fermante suivie d'une fin admise. Le balayage a révélé un cas que les revues n'avaient pas vu
+(`*Verdict : blocked_* x`), fermé par l'interdiction de `*` et `_` dans la partie lue.
+Quatrième revue (empreinte cbc543c8, preuve `review-evidence-gate/review/2026-12-09-cbc543c8.md`) : go avec
+réserves, constats précédents levés, un constat majeur non bloquant : une espace seule après la fermeture
+suffisait (`**Verdict : go** avec réserves` lu « go »). Règle « corriger un défaut » appliquée : arrêt des
+exceptions successives et reprise depuis le problème de départ. Règle finale, qui remplace les listes des rondes
+précédentes : l'emphase seule ne termine jamais un verdict, c'est le point qui le fait ; la fermeture ne compte
+que si un point la précède ou la suit immédiatement, ou en fin de ligne ; toute autre forme reste au découpage
+d'origine (`**Verdict : go** — raison` vaut toujours `go`). Six cas modifiés ou ajoutés (29 au total ; avec
+l'ancien script, 4 de ces cas et 1 vérification de raison échouent, recompté par exécution). Balayage hors
+dépôt refait : 28 314 lignes (9 ouvertures × 16 jetons × 7 fermetures × 29 suites, dédoublonnées), comparées à
+une règle de référence écrite à part en Python : aucune ligne acceptée par l'ancien lecteur ne change, aucune
+ligne acceptée ou refusée à tort, 110 lignes nouvellement acceptées, toutes conformes. Écart préexistant relevé,
+hors de ce lot : 9 lignes « go … x » (espace puis points de suspension) sont lues `go` sous `LC_ALL=C` et
+illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` du découpage d'origine).

@@ -223,6 +223,66 @@ verdict_case "**VERDICT: go avec réserves** avec en-tête go avec réserves : o
 **VERDICT: go avec réserves**"
 verdict_case "**VERDICT: go avec réserves** avec en-tête go : invalid" "invalid" go "Revue.
 **VERDICT: go avec réserves**"
+verdict_case "**Verdict : go avec réserves.** phrase, en-tête go avec réserves : ok" "ok" "go avec réserves" "Revue.
+**Verdict : go avec réserves.** Les constats sont levés : il reste une réserve (traçabilité) — mineure."
+verdict_case "**Verdict : go avec réserves.** phrase, en-tête go : invalid" "invalid" go "Revue.
+**Verdict : go avec réserves.** Rien de bloquant."
+check "  raison nommée : contradictoire" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-contradictoire')"
+verdict_case "**Verdict : blocked**. phrase, en-tête go : invalid" "invalid" go "Revue.
+**Verdict : blocked**. Correction requise."
+verdict_case "*Verdict : go.* phrase (italique), en-tête go : ok" "ok" go "Revue.
+*Verdict : go.* Rien à signaler."
+verdict_case "__Verdict : go.__ phrase, en-tête go : ok" "ok" go "Revue.
+__Verdict : go.__ Rien à signaler."
+verdict_case "> **Verdict : go.** phrase (citation), en-tête go : ok" "ok" go "Revue.
+> **Verdict : go.** Rien à signaler."
+verdict_case "**VERDICT:** go (gras fermé avant le jeton), en-tête go : ok" "ok" go "Revue.
+**VERDICT:** go"
+verdict_case "**Verdict : go ou blocked.** phrase : invalid" "invalid" go "Revue.
+**Verdict : go ou blocked.** À trancher."
+check "  raison nommée : illisible" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-illisible')"
+verdict_case "**Verdict : go. blocked** (deux jetons dans le gras) : invalid" "invalid" go "Revue.
+**Verdict : go. blocked** suite."
+verdict_case "**Verdict : go avec réserves. …** gras jamais fermé, phrase incluse : invalid" "invalid" go "Revue.
+**Verdict : go avec réserves. Le reste suit sans fermer le gras"
+verdict_case "**Verdict : go ** blocked (marqueur précédé d'une espace, pas une fermeture) : invalid" "invalid" go "Revue.
+**Verdict : go ** blocked"
+verdict_case "*VERDICT: go *mais* blocked (italique, ouverture interne) : invalid" "invalid" go "Revue.
+*VERDICT: go *mais* blocked"
+verdict_case "**Verdict : go**blocked (fermeture collée au mot suivant) : invalid" "invalid" go "Revue.
+**Verdict : go**blocked"
+verdict_case "__Verdict : go__blocked (soulignement au milieu d'un mot) : invalid" "invalid" go "Revue.
+__Verdict : go__blocked"
+verdict_case "*Verdict : go** x (marqueurs dépareillés) : invalid" "invalid" go "Revue.
+*Verdict : go** x"
+verdict_case "**Verdict : go**-ish (trait d'union après la fermeture) : invalid" "invalid" go "Revue.
+**Verdict : go**-ish"
+verdict_case "**Verdict : go**/blocked (barre oblique après la fermeture) : invalid" "invalid" go "Revue.
+**Verdict : go**/blocked"
+verdict_case "**Verdict : go**.blocked (point collé au mot suivant) : invalid" "invalid" go "Revue.
+**Verdict : go**.blocked"
+verdict_case "**Verdict : go**… suite (signe hors liste, même résultat en toute langue) : invalid" "invalid" go "Revue.
+**Verdict : go**… suite"
+verdict_case "**Verdict : go**, suite (virgule : seul le point termine) : invalid" "invalid" go "Revue.
+**Verdict : go**, suite."
+verdict_case "**Verdict : go** avec réserves (le gras seul ne termine pas), en-tête go : invalid" "invalid" go "Revue.
+**Verdict : go** avec réserves"
+verdict_case "**Verdict : go** blocked (espace seule après la fermeture) : invalid" "invalid" go "Revue.
+**Verdict : go** blocked"
+verdict_case "*Verdict : go* blocked (italique, espace seule) : invalid" "invalid" go "Revue.
+*Verdict : go* blocked"
+verdict_case "**Verdict : go** — raison (séparateur ordinaire après le gras) : ok" "ok" go "Revue.
+**Verdict : go** — rien de bloquant"
+verdict_case "**Verdict : go..** suite (deux points avant la fermeture) : invalid" "invalid" go "Revue.
+**Verdict : go..** suite"
+verdict_case "*Verdict : blocked_* x (marqueur parasite avant la fermeture) : invalid" "invalid" blocked "Revue.
+*Verdict : blocked_* x"
+verdict_case "**Verdict : _go_** x (emphase imbriquée dans la partie lue) : invalid" "invalid" go "Revue.
+**Verdict : _go_** x"
+verdict_case "* VERDICT: go *mais* blocked (puce, pas d'emphase) : invalid" "invalid" go "Revue.
+* VERDICT: go *mais* blocked"
+verdict_case "Verdict : go. phrase sans emphase : invalid (forme non admise)" "invalid" go "Revue.
+Verdict : go. Rien à signaler."
 verdict_case "citation > VERDICT: blocked, en-tête go : invalid" "invalid" go "Revue.
 > VERDICT: blocked"
 verdict_case "casse et espaces tolérés (verdict : BLOCKED)" "invalid" go "Revue.
