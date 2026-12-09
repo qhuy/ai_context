@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.31.0] — 2026-12-09
+
+> **MINOR.** Avant de corriger, l'agent prouve la cause du défaut et cherche les défauts semblables ; à la deuxième
+> correction du même problème, il repart du problème de départ. Deux corrections : les parts d'une règle sont réservées
+> aux références, et le verdict d'une relecture écrit en gras est lu correctement. `copier update` suffit ; aucune
+> configuration à changer.
+
 ### Nouveau
 
 - **Corriger un défaut : cause prouvée, puis seuil de recul** (`workflow/agent-behavior`) : avant de proposer ou
@@ -13,6 +20,17 @@
   « Aucune supposition » d'`AGENTS.md` est prolongée d'une phrase ; renvois dans la ronde de correction d'`aic-dev` et
   dans le skill `aic-review`. La posture ajoute « partir de la solution la plus simple » : une solution plus lourde
   exige une raison prouvée et un coût récurrent chiffré. `copier update` suffit.
+
+### Corrigé
+
+- **Parts d'une règle réservées aux références** (`workflow/knowledge-reference-repo-routing`) : `knowledge_parts` n'est
+  pris en compte que sur une fiche de type `reference` ou `contract`. Posé sur une autre fiche, il n'exclut plus rien de
+  l'inventaire de `knowledge copies`, et `check-features.sh` le signale sans bloquer. `knowledge.reference_repos: []`
+  est accepté comme liste vide. Le schéma des fiches décrit le champ.
+- **Verdict d'une relecture en gras suivi d'une phrase** (`quality/review-evidence-gate`) : `check-review-evidence.sh`
+  rendait `verdict-illisible` pour une déclaration comme `**Verdict : go avec réserves.** …`. La déclaration se termine
+  désormais à la fermeture de l'emphase, dans trois formes seulement : point juste avant, point juste après, ou fin de
+  ligne. Les formes ambiguës restent refusées.
 
 ## [1.30.0] — 2026-12-08
 

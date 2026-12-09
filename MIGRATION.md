@@ -4,6 +4,15 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.30.0 → v1.31.0 — corriger un défaut
+
+Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.
+
+- `AGENTS.md` : la règle dure « Aucune supposition » est prolongée d'une phrase sur les corrections. Un projet qui a
+  modifié cette ligne à la main verra un conflit à résoudre lors de `copier update`.
+- `check-features.sh` peut afficher un avertissement nouveau, jamais bloquant, quand `knowledge_parts` est posé sur une
+  fiche qui n'est ni une référence ni un contrat : le champ y est sans effet, le retirer ou changer le type de la fiche.
+
 ## v1.29.0 → v1.30.0 — dépôt de cadrage
 
 Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.
