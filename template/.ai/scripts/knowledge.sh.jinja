@@ -1689,8 +1689,11 @@ copy_signatures() {
 # déclarée par la référence dans external_refs.knowledge_parts, ou fiche du
 # dépôt courant qui déclare la référence parmi ses parts), closed (deprecated
 # ou archived), sinon chaîne vide. Sans knowledge_parts nulle part, aucune
-# fiche n'est classée part : l'inventaire est celui d'avant.
+# fiche n'est classée part : l'inventaire est celui d'avant. Seule une fiche de
+# type reference ou contract déclare des parts : le même champ posé sur une
+# autre fiche n'exclut rien.
 COPIES_EXCLUSION_JQ='
+  def declares_parts: .type == "reference" or .type == "contract";
   def names_ref($self; $ref):
     [.[] | if $ref.kind == "feature" then
              (select(startswith("feature://")) | link_target($self)
@@ -1702,11 +1705,11 @@ COPIES_EXCLUSION_JQ='
     | [feature_links[] | .uri | select(startswith("feature://")) | link_target($self) | select(. != null)] as $ts
     | $ref.kind == "feature"
       and (any($refparts[]; same_target(.; {root: $self.root, scope: $f.scope, id: $f.id}))
-           or ($f | feature_parts | names_ref($self; $ref))
+           or (($f | declares_parts) and ($f | feature_parts | names_ref($self; $ref)))
            or any($ts[]; . as $t | any($refparts[]; same_target(.; $t)))
            or any($ts[] | select(.root == $self.root); . as $t
                   | ([$index[] | select(.scope == $t.scope and .id == $t.id)] | first // null) as $other
-                  | $other != null
+                  | $other != null and ($other | declares_parts)
                     and any($other | feature_parts[] | link_target($self) | select(. != null); same_target(.; $ref))));
   def exclusion($self; $ref; $refparts; $index):
     . as $f
@@ -2163,6 +2166,7 @@ reference_repos_json() {
   if awk '
       /^knowledge:[[:space:]]*(#.*)?$/ { s=1; next }
       s && /^[^[:space:]#]/ { s=0 }
+      s && /^[[:space:]]+reference_repos:[[:space:]]*\[[[:space:]]*\][[:space:]]*(#.*)?$/ { next }
       s && /^[[:space:]]+reference_repos:[[:space:]]*[^[:space:]#]/ { bad=1 }
       END { exit bad ? 0 : 1 }' "$file"; then
     echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos attend une liste en style bloc (une ligne « - application|dépôt|dossier » par application)" >&2

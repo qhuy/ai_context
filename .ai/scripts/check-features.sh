@@ -466,6 +466,9 @@ if [[ "$fail" -eq 0 ]]; then
   # Liens vers les règles métier (workflow/knowledge-business-rule-links) :
   # forme invalide signalée, jamais bloquante, depuis l'index seul (ni hub ni
   # dépôt voisin). Les URI feature:// suivent la règle unique de _knowledge.sh.
+  # knowledge_parts (workflow/knowledge-reference-repo-routing) : liens
+  # feature:// seulement, sur une fiche reference ou contract ; ailleurs le
+  # champ est ignoré par knowledge copies, donc signalé.
   if [[ -f "$cycle_idx" ]] && command -v jq >/dev/null 2>&1; then
     feature_uri_jq=""
     if [[ -f "$script_dir/_knowledge.sh" ]]; then
@@ -477,16 +480,21 @@ if [[ "$fail" -eq 0 ]]; then
       [[ -n "$link_warning" ]] && warn "$link_warning"
     done < <(jq -r "$feature_uri_jq"'
       .features[] as $f | ($f.external_refs // {}) as $r | select(($r | type) == "object")
-      | ("knowledge_applies", "knowledge_proposes", "knowledge_not_copy") as $k
+      | ("knowledge_applies", "knowledge_proposes", "knowledge_not_copy", "knowledge_parts") as $k
       | ($r[$k] // null) as $v | select($v != null)
-      | if ($v | type) != "string" and ($v | type) != "array" then
+      | if $k == "knowledge_parts" and $f.type != "reference" and $f.type != "contract"
+           and ($v | if type == "array" then length > 0 elif type == "string" then (gsub("[\\[\\]\\s]"; "") != "") else true end) then
+          "\($f.path) : external_refs.knowledge_parts ignoré : seule une fiche de type reference ou contract déclare des parts"
+        elif ($v | type) != "string" and ($v | type) != "array" then
           "\($f.path) : external_refs.\($k) : liste de liens attendue (\($v | type) trouvé)"
         else
           (if ($v | type) == "array" then $v[] else ($v | ltrimstr("[") | rtrimstr("]") | split(",")[]) end)
           | if type != "string" then "\($f.path) : external_refs.\($k) : chaque lien doit être une chaîne"
             else gsub("^[\\s\"]+|[\\s\"]+$"; "") as $u
               | select($u != "")
-              | if ($u | test("^feature://")) then
+              | if $k == "knowledge_parts" and ($u | test("^feature://") | not) then
+                  "\($f.path) : external_refs.knowledge_parts : « \($u) » n'"'"'est pas une part (feature://[<dépôt>/]<scope>/<id> attendu)"
+                elif ($u | test("^feature://")) then
                   (if ($u | feature_uri_parts | .kind) == "invalid"
                    then "\($f.path) : external_refs.\($k) : lien feature mal formé « \($u) » (feature://[<dépôt>/]<scope>/<id>, segments en minuscules)"
                    else empty end)

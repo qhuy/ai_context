@@ -121,6 +121,10 @@
         "knowledge_not_copy": {
           "description": "Facultatif. Exception « pas une copie » : références (mêmes formes que knowledge_applies) dont la fiche, repérée par knowledge copies, déclare ne pas être une copie ; elle sort de l'inventaire et du contrôle des copies restantes de ces références. Pas une règle appliquée.",
           "type": ["string", "array", "null"]
+        },
+        "knowledge_parts": {
+          "description": "Facultatif, sur une fiche reference ou contract seulement. Autres parts de la même règle, codées dans d'autres dépôts : liens feature://[<dépôt>/]<scope>/<id>. Une fiche liée à une autre part n'est pas proposée comme copie par knowledge copies. Pas une règle appliquée. Voir .ai/workflows/business-knowledge.md.",
+          "type": ["string", "array", "null"]
         }
       }
     },

@@ -54,3 +54,5 @@
 - `knowledge.sh` (et miroir), changé par `workflow/knowledge-rule-copy-campaign` : la suite en texte de `copies --check` pour un verdict divergent nomme l'issue « même sens que la référence, autre écriture : poser le lien sans retoucher le texte ». Verdicts, codes de sortie et champ `next` inchangés ; publication, recherche et liens de cette fiche non touchés.
 
 - 2026-12-08 — surface traversée : `.ai/scripts/knowledge.sh` reçoit la commande `repos` et le motif `part` de `copies` (`workflow/knowledge-reference-repo-routing`) ; publish, search et link inchangés.
+
+- 2026-12-09 — surface traversée : `.ai/scripts/knowledge.sh`, motif `part` de `copies` restreint aux références et contrats, liste vide `[]` acceptée par `repos` (`workflow/knowledge-reference-repo-routing`) ; publish, search et link inchangés.

@@ -386,7 +386,8 @@ enregistré) ; un contrôle qui, dans un autre dépôt, ne fait que le redoubler
 en amont y est cité. Quand chaque dépôt code une part distincte de la règle
 (chacun produit son propre résultat), chaque part a sa référence dans le
 dépôt qui la code (précision du 2026-12-08) : chaque part nomme les autres
-dans `external_refs.knowledge_parts` (liens `feature://<dépôt>/<scope>/<id>`),
+dans `external_refs.knowledge_parts` (liens `feature://<dépôt>/<scope>/<id>` ;
+champ lu seulement sur une fiche `reference` ou `contract`),
 la fiche de cadrage vise chaque part par `knowledge_proposes`, et aucune part
 n'est recopiée dans un autre dépôt. La tâche
 courante n'écrit pas dans l'autre dépôt : le cadrage inscrit la référence
@@ -869,8 +870,8 @@ fiches déjà liées à elle (quelle que soit la relation), les fiches liées à
 une autre part de la même règle (`knowledge_parts`, « Créer la référence
 d'un projet » ; motif `part`) et les fiches closes (`deprecated`,
 `archived`) ; une fiche `done` reste inventoriée. Une part n'est reconnue
-que si les parts se nomment : sans `knowledge_parts`, l'inventaire est
-inchangé.
+que si les parts se nomment depuis une fiche `reference` ou `contract` :
+sans `knowledge_parts` sur l'une d'elles, l'inventaire est inchangé.
 Le résultat est une liste de candidates, pas un verdict : chaque passage reste
 à classer copie fidèle, divergence ou règle propre, selon « Campagne de
 reprise d'une famille ».

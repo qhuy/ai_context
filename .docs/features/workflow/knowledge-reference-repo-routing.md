@@ -38,11 +38,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: test
-  step: "commande repos, parts dans copies, procédure, exemple et test livrés ; validation en cours"
+  phase: review
+  step: "livré dans la v1.30.0 ; constats de la revue du 2026-12-08 corrigés (parts réservées aux références et contrats, liste vide [] acceptée, test de check-links, contrôle de forme de knowledge_parts dans check-features.sh et le schéma)"
   blockers: []
-  resume_hint: "Validation complète (suite unitaire, smoke-test, dérive dogfood), puis commit feat(workflow) avec accord, cible v1.30.0."
-  updated: "2026-12-08"
+  resume_hint: "Clôture avec accord humain, après commit des corrections du 2026-12-09."
+  updated: "2026-12-09"
 ---
 
 # Proposer le dépôt d'une référence de règle depuis une déclaration du projet
@@ -116,8 +116,11 @@ des copies prenne une part pour une copie de l'autre.
 ## Décisions
 
 - 2026-12-08 — Emplacement : `.ai/project/config.yml`, section `knowledge`, clé
-  `reference_repos`, liste en style bloc ; même lecture que `debate.review_*`
-  (`project_config_list`, `.ai/scripts/_lib.sh`).
+  `reference_repos`, liste en style bloc (une liste vide peut s'écrire `[]`) ;
+  lue dans la couche projet seule (`_read_yaml_list`, `.ai/scripts/_lib.sh`) ;
+  la clé posée dans la configuration partagée `.ai/config.yml` est refusée
+  (précision du 2026-12-09 : la première rédaction citait à tort
+  `project_config_list`, qui lit aussi la configuration partagée).
 - 2026-12-08 — Forme d'une ligne : `application|dépôt|dossier`, dossier facultatif
   (« dépôt seul »). Le dossier est fixé à la création de la première référence et
   l'agent propose alors de compléter la ligne.
@@ -136,6 +139,11 @@ des copies prenne une part pour une copie de l'autre.
   pas son propre nom dans `.ai/neighbors.local` — coût si elle est fausse : une
   fiche liée à une part sans lien réel avec la règle sortirait de l'inventaire,
   ce que seul un `knowledge_parts` déclaré par le propriétaire peut provoquer.
+- 2026-12-09 — Décision : seule une fiche de type `reference` ou `contract`
+  déclare des parts ; `knowledge_parts` posé sur une autre fiche n'exclut ni
+  cette fiche ni celles qui la lient — coût si elle est fausse : une part
+  rédigée comme fiche ordinaire reste proposée comme copie, ce qui coûte un
+  examen, jamais une reprise à tort (constat de la revue du 2026-12-08).
 
 ## Comportement attendu
 
@@ -162,17 +170,21 @@ des copies prenne une part pour une copie de l'autre.
   courts (lettres, chiffres, `-`, `_`, `.`) ; `dossier` est un chemin relatif à la
   racine du dépôt cible, sans `..`.
 - Champ de fiche `external_refs.knowledge_parts` : liste de liens `feature://`,
-  même forme que `knowledge_not_copy`.
+  même forme que `knowledge_not_copy`, pris en compte seulement sur une fiche de
+  type `reference` ou `contract`.
 - Sortie `knowledge repos --json` : un tableau d'objets
   `{application, repo, folder}`, `folder` à `null` quand il n'est pas déclaré.
 
 ## Validation
 
 - Nouveau test `tests/unit/test-knowledge-reference-repos.sh` :
-  projet sans déclaration (sorties de `knowledge repos`, `copies` et
-  `check-links` identiques à celles d'avant) ; déclaration valide, avec et sans
-  dossier ; lignes mal formées et application en double refusées ; `copies` sur une
-  part ne propose plus une fiche liée à une autre part.
+  projet sans déclaration (`knowledge repos` vide, code 0 ; inventaire de
+  `copies` inchangé sans `knowledge_parts`) ; liste vide écrite `[]` acceptée ;
+  `check-links --copies` rend la même sortie sans clé, avec une liste vide et
+  avec une déclaration ; déclaration valide, avec et sans dossier ; lignes mal
+  formées et application en double refusées ; `copies` sur une part ne propose
+  plus une fiche liée à une autre part ; `knowledge_parts` sur une fiche
+  ordinaire n'exclut rien.
 - Tests existants de `knowledge.sh` et de la procédure au vert.
 - `check-dogfood-drift.sh` : modèle et dépôt identiques.
 - `check-feature-docs.sh workflow/knowledge-reference-repo-routing` au vert.
@@ -203,3 +215,10 @@ des copies prenne une part pour une copie de l'autre.
   métier (étape 1, « Créer la référence d'un projet », « Plusieurs dépôts » et
   « Retrouver les copies »), exemple dans `docs/getting-started.md`, test
   `tests/unit/test-knowledge-reference-repos.sh`.
+- 2026-12-09 — Corrections après la revue des développements publiés dans la
+  v1.30.0 : `knowledge_parts` pris en compte seulement sur une référence ou un
+  contrat ; `reference_repos: []` accepté comme liste vide ; test étendu
+  (`check-links --copies`, liste vide, champ sur une fiche ordinaire) ; décision
+  d'emplacement réécrite selon la lecture réellement codée ; avec l'accord de
+  l'utilisateur, `knowledge_parts` décrit dans le schéma des fiches et contrôlé
+  par `check-features.sh` (propriétaire `core/feature-mesh`).

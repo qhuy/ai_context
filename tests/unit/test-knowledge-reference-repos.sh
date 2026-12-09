@@ -2,13 +2,17 @@
 # test-knowledge-reference-repos.sh — workflow/knowledge-reference-repo-routing.
 #
 # 1. `knowledge repos` : sans déclaration, aucune entrée et code 0 ; une
-#    déclaration valide (avec et sans dossier) est rendue ; une ligne mal
-#    formée, une application en double, une liste en ligne ou une déclaration
+#    déclaration valide (avec et sans dossier) est rendue ; une liste vide
+#    écrite `[]` vaut absence de déclaration ; une ligne mal formée, une
+#    application en double, une liste en ligne non vide ou une déclaration
 #    dans la configuration partagée sont refusées.
-# 2. `knowledge copies` : sans knowledge_parts, rien ne change (la fiche liée à
+# 2. `knowledge check-links --copies` : même sortie sans clé, avec une liste
+#    vide et avec une déclaration (la déclaration ne change pas les liens).
+# 3. `knowledge copies` : sans knowledge_parts, rien ne change (la fiche liée à
 #    une autre part reste candidate) ; quand les parts se déclarent, une fiche
 #    liée à une autre part de la même règle sort de l'inventaire, motif
-#    « part », dans le dépôt de code comme dans un dépôt de cadrage.
+#    « part », dans le dépôt de code comme dans un dépôt de cadrage ; le champ
+#    posé sur une fiche qui n'est ni référence ni contrat n'exclut rien.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -75,6 +79,12 @@ printf 'knowledge:\n  reference_repos:\n    - a|b\n    - a|c\n' > "$tmp/cadrage/
 expect_refused "application en double" "déclarée deux fois"
 printf 'knowledge:\n  reference_repos: [a|b]\n' > "$tmp/cadrage/.ai/project/config.yml"
 expect_refused "liste en ligne" "style bloc"
+for empty in '[]' '[ ]' '[]   # aucune application'; do
+  printf 'knowledge:\n  reference_repos: %s\n' "$empty" > "$tmp/cadrage/.ai/project/config.yml"
+  out="$(k "$tmp/cadrage" repos --json)" || fail "repos : liste vide « $empty » refusée"
+  [[ "$out" == "[]" ]] || fail "repos : liste vide « $empty », [] attendu ($out)"
+done
+ok "liste vide écrite [] : aucune entrée, code 0"
 rm "$tmp/cadrage/.ai/project/config.yml"
 printf 'knowledge:\n  reference_repos:\n    - a|b\n' >> "$tmp/cadrage/.ai/config.yml"
 expect_refused "déclaration partagée" "configuration partagée"
@@ -117,6 +127,20 @@ jq -e '.reference | keys == ["id","path","repo","scope","status","title","type",
   || fail "copies : forme de la référence changée ($(jq -c '.reference | keys' <<<"$before_b"))"
 ok "sans knowledge_parts : les fiches liées à l'autre part restent candidates"
 
+# check-links ne lit pas la déclaration : même sortie sans clé, avec une liste
+# vide et avec une déclaration.
+links() { local rc=0 out; out="$(k "$tmp/cadrage" check-links --json --copies 2>/dev/null)" || rc=$?; printf '%s\nrc=%s\n' "$out" "$rc"; }
+links_none="$(links)"
+printf 'knowledge:\n  reference_repos: []\n' > "$tmp/cadrage/.ai/project/config.yml"
+links_empty="$(links)"
+printf 'knowledge:\n  reference_repos:\n    - billetterie|appli-a\n    - paiement|appli-b\n' > "$tmp/cadrage/.ai/project/config.yml"
+links_decl="$(links)"
+rm "$tmp/cadrage/.ai/project/config.yml"
+[[ "$links_none" == *'"unlinked_copy"'* ]] || fail "check-links --copies : sortie inattendue ($links_none)"
+[[ "$links_empty" == "$links_none" ]] || fail "check-links : la liste vide change la sortie"
+[[ "$links_decl" == "$links_none" ]] || fail "check-links : la déclaration change la sortie"
+ok "check-links --copies : même sortie sans clé, avec liste vide et avec déclaration"
+
 # Une seule part déclare l'autre : le dépôt de code ne connaît pas appli-b par
 # son nom ; la fiche locale regle-b ne déclare rien : rien ne change là.
 sed -i.bak 's|^external_refs: {}$|external_refs:\n  knowledge_parts: [feature://appli-b/crm/regle-b]|' "$tmp/a/.docs/features/crm/regle-a.md"
@@ -143,5 +167,40 @@ if k "$tmp/b" copies --check .docs/features/crm/service-b.md:7 feature://appli-a
 fi
 grep -q "part : liée à une autre part de la règle" "$tmp/err" || fail "--check : motif part attendu ($(cat "$tmp/err"))"
 ok "--check refuse une fiche liée à une autre part"
+
+# Le champ posé sur une fiche ordinaire (ni référence ni contrat) n'exclut ni
+# cette fiche ni celles qui la lient.
+_bk_feature "$tmp/b" crm faux-part active "Note qui se dit part" "[]" "external_refs:
+  knowledge_parts: [feature://appli-a/crm/regle-a]" "Recopie NB_MOD_BENEF dans une note."
+_bk_feature "$tmp/b" crm lie-faux active "Écran lié à la note" "[]" "external_refs:
+  knowledge_applies: [feature://crm/faux-part]" "Recopie NB_MOD_BENEF à l'écran."
+(cd "$tmp/b" && bash .ai/scripts/build-feature-index.sh --write >/dev/null)
+got_f="$(k "$tmp/b" copies --json feature://appli-a/crm/regle-a | reasons)"
+[[ "$got_f" == '[".docs/features/crm/faux-part.md=candidate",".docs/features/crm/lie-faux.md=candidate",".docs/features/crm/regle-b.md=part",".docs/features/crm/sans-lien.md=candidate",".docs/features/crm/service-b.md=part"]' ]] \
+  || fail "knowledge_parts sur une fiche ordinaire : $got_f"
+ok "knowledge_parts sur une fiche ordinaire : elle et la fiche qui la lie restent candidates"
+
+# check-features : forme de knowledge_parts signalée, jamais bloquante.
+cp "$repo_root/.ai/scripts/check-features.sh" "$tmp/b/.ai/scripts/"
+_bk_feature "$tmp/b" crm part-formes active "Part aux liens invalides" "[]" "external_refs:
+  knowledge_parts: [feature://Crm/Majuscule, knowledge://hub/regle, feature://appli-a/crm/regle-a]" \
+  "Part de règle." reference
+_bk_feature "$tmp/b" crm vide-part active "Fiche ordinaire, liste de parts vide" "[]" "external_refs:
+  knowledge_parts: []" "Sans part."
+for id in regle-b service-b sans-lien faux-part lie-faux part-formes vide-part; do mkdir -p "$tmp/b/src/crm/$id" && : > "$tmp/b/src/crm/$id/x.ts"; done
+(cd "$tmp/b" && bash .ai/scripts/build-feature-index.sh --write >/dev/null)
+cf_rc=0
+cf="$(cd "$tmp/b" && bash .ai/scripts/check-features.sh --no-write 2>&1)" || cf_rc=$?
+[[ "$cf_rc" -eq 0 ]] || fail "check-features : une forme de knowledge_parts ne doit pas bloquer ($cf)"
+grep -q "external_refs.knowledge_parts : lien feature mal formé « feature://Crm/Majuscule »" <<<"$cf" \
+  || fail "check-features : part mal formée non signalée ($cf)"
+grep -q "external_refs.knowledge_parts : « knowledge://hub/regle » n'est pas une part" <<<"$cf" \
+  || fail "check-features : part hors feature:// non signalée ($cf)"
+grep -q "faux-part.md : external_refs.knowledge_parts ignoré : seule une fiche de type reference ou contract" <<<"$cf" \
+  || fail "check-features : knowledge_parts sur une fiche ordinaire non signalé ($cf)"
+if grep -q "regle-b.md : external_refs.knowledge_parts\|appli-a/crm/regle-a\|vide-part.md : external_refs.knowledge_parts" <<<"$cf"; then
+  fail "check-features : part valide signalée à tort ($cf)"
+fi
+ok "check-features : part mal formée, part hors feature:// et champ sur une fiche ordinaire signalés, sans bloquer"
 
 echo "✅ test-knowledge-reference-repos PASS"
