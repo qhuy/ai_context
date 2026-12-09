@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Renvois vers des registres absents d'un projet généré** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
+  le contrat de restitution et le contrat des agents délégués citaient deux registres de mesures sous `.docs/pilots/`
+  comme s'ils étaient dans le projet. Ces fichiers ne vivent que dans le dépôt source du gabarit : le texte le dit
+  désormais. `copier update` suffit.
+
 ## [1.31.0] — 2026-12-09
 
 > **MINOR.** Avant de corriger, l'agent prouve la cause du défaut et cherche les défauts semblables ; à la deuxième

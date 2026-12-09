@@ -217,7 +217,8 @@ c'est coûteux quand son historique est long ou que son cache a expiré.
     pondéré des agents (44,5 M sur 67,4 M). 14 agents sur 30 ont dépassé
     250 000 jetons, le plus long 590 346 ; les cinq plus longs portent 52 % de
     la relecture.
-  - Hypothèse à re-mesurer : le seuil vient d'une seule session. Registre :
+  - Hypothèse à re-mesurer : le seuil vient d'une seule session. Registre,
+    dans le dépôt source du gabarit ai_context et absent d'un projet généré :
     `.docs/pilots/2026-09-12-cout-execution-agents.md`.
 
 ## Chantier en plusieurs lots
