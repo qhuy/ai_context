@@ -34,6 +34,9 @@ une revue applicative métier quand le delta touche du code produit.
    - `ADVERSE_REVIEW: ok` : lire la revue dans le fichier `out`, puis vérifier
      chaque constat contre le code avant de l'endosser. Le verdict reste celui
      de cette session.
+     Avant de corriger un constat endossé, appliquer « Corriger un défaut » de
+     `.ai/agent/posture.md` : la « correction attendue » du relecteur est une
+     piste, et une « famille récurrente » déclenche le seuil de recul.
    - `ADVERSE_REVIEW: fallback` : aucune revue exploitable ; ne jamais rendre
      `go` depuis une sortie vide, tronquée ou en erreur.
    Sur toute ligne `ok` ou `fallback`, si `integrite=modifiee` ou

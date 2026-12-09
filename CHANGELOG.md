@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Corriger un défaut : cause prouvée, puis seuil de recul** (`workflow/agent-behavior`) : avant de proposer ou
+  d'appliquer une correction, l'agent établit la cause du défaut, les défauts semblables, ce qui dépend du code changé et
+  ce que la correction ne couvre pas ; le remède suggéré par un relecteur est une piste, jamais un correctif à recopier.
+  À la deuxième correction du même problème, dès qu'une correction révèle un défaut ou quand une revue signale une
+  « famille récurrente », l'agent arrête de corriger et repart du problème de départ : il compare « continuer à
+  corriger » et « défaire puis reconcevoir », puis recommande. Règle dans `.ai/agent/posture.md` ; la règle dure
+  « Aucune supposition » d'`AGENTS.md` est prolongée d'une phrase ; renvois dans la ronde de correction d'`aic-dev` et
+  dans le skill `aic-review`. La posture ajoute « partir de la solution la plus simple » : une solution plus lourde
+  exige une raison prouvée et un coût récurrent chiffré. `copier update` suffit.
+
 ## [1.30.0] — 2026-12-08
 
 > **MINOR.** Un dépôt de cadrage peut déclarer une fois quelle application vit dans quel dépôt : l'agent propose alors

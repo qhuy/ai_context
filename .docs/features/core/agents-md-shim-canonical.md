@@ -163,6 +163,7 @@ Non requis (`doc.requires.observability: false`). Preuves attendues : sorties de
 
 ## Historique / décisions
 
+- 2026-12-09 (traversée par `workflow/agent-behavior`, retour de Huy sur les corrections empilées) : `AGENTS.md` et sa copie du modèle voient la règle dure « Aucune supposition » prolongée d'une phrase sur les corrections, qui renvoie à `.ai/agent/posture.md` ; le fichier reste à 30 lignes, limite de `check-shims.sh` inchangée (3 174 → 3 387 octets, `wc -c AGENTS.md`). Le bloc de restitution et la structure du shim ne changent pas ; `check-shims.sh` PASS.
 - 2026-12-02 — surface traversée : le déclencheur du contrat complet dans le bloc `AIC-RESTITUTION-CONDENSE` de `AGENTS.md` (et du modèle) s'étend au lancement d'un processus de fond (`workflow/agent-behavior`, 2 129 → 2 153 octets, accord de Huy) ; aucun changement de comportement de cette fiche.
 - 2026-12-02 — surface traversée : le bloc `AIC-RESTITUTION-CONDENSE` de `AGENTS.md` (et du modèle) est réécrit par `workflow/agent-behavior` (plafond de structure, pas de récit, balises émojis), toujours en 30 lignes ; aucun changement de comportement de cette fiche.
 - 2026-09-23 (HANDOFF workflow → core confirmé par l'utilisateur, rendu seulement) : la ligne de langage du condensé de restitution devient « Langage imposé, sans exception pour tout texte adressé à l'utilisateur… » dans `AGENTS.md` et `template/AGENTS.md.jinja` ; bloc identique à la source `.ai/agent/response-style.md`, `check-shims.sh` PASS. Fond porté par `workflow/agent-behavior`.

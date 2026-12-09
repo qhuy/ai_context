@@ -9,7 +9,7 @@ Hard rules :
 - Contexte juste-à-temps ; recherche ciblée avec `rg`.
 - Avant `feat:` : fiche feature sous `{{ docs_root }}/features/`.
 - Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt, par édition ou commande ; caches et temporaires des lectures exclus ; en cas de doute, c'est une modification) sans quality gate ; **Modification vérifiée**, même sans commit : gate proportionnée (tests du périmètre + docs impactées), sans suite complète ; **Prêt à livrer**, seul état qui autorise commit ou PR après accord humain : validation complète, suite complète comprise.
-- Aucune supposition : prouver (code lu, commande, doc) ou marquer « Hypothèse ».
+- Aucune supposition : prouver (code lu, commande, doc) ou marquer « Hypothèse ». Avant de corriger : prouver la cause, chercher les défauts semblables et ce qui dépend du code changé ; à la deuxième correction du même problème, repartir du problème de départ (`.ai/agent/posture.md`).
 - Commits en {{ 'français' if commit_language == 'fr' else 'English' }}.
 
 <!-- BEGIN AIC-RESTITUTION-CONDENSE -->

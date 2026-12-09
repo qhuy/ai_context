@@ -245,6 +245,7 @@ Déclenchement recommandé :
 
 ## Historique / décisions
 
+- 2026-12-09 (traversée par `workflow/agent-behavior`, retour de Huy sur les corrections empilées) : l'étape 9 du skill `aic-review` (quatre copies) renvoie l'auteur à « Corriger un défaut » de `.ai/agent/posture.md` avant de corriger un constat endossé — la « correction attendue » du relecteur est une piste, et une « famille récurrente » déclenche le seuil de recul. Les consignes du relecteur, le verdict et la preuve de revue ne changent pas.
 - 2026-09-22 (frame `2026-09-22-revue-smells-axes`) : ajout du module
   agnostique `.ai/review/smells.md` (12 smells de Fowler, sévérité plafonnée
   `minor`/`note`, standard documenté prioritaire), chargé systématiquement

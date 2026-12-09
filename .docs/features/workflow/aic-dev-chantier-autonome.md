@@ -855,6 +855,7 @@ de chantier »).
 
 ## Historique / décisions
 
+- 2026-12-09 (traversée par `workflow/agent-behavior`, règle « Corriger un défaut ») : dans `inventaire-arrets-humains.md`, deux numéros de ligne recalés (I-25 `posture.md:31` → `64`, I-28 `aic-review/workflow.md:39-42` → `42-45`) et note de recalage ajoutée en tête. Aucun candidat, sort ni contrôle ne change : le seuil de recul de la nouvelle règle est une étape d'analyse, sans arrêt nouveau.
 - 2026-11-23 : cadrage clos dans bob-cadrage (27 décisions), fiche créée ici sur le « go » de Huy,
   sur la version `v1.18.0-27-gbfc4f15` du modèle.
 - 2026-11-23 : onzième famille du contrat « Sort des validations humaines » (« Arrêts des commandes
