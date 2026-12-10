@@ -25,21 +25,162 @@ func (s *suite) readLog() ([]byte, error) {
 	return raw, nil
 }
 
+// readSources returns the log and, under exec, the standard error of the back
+// (nil without one), each as it is on disk.
+func (s *suite) readSources() (logRaw, errRaw []byte, err error) {
+	if logRaw, err = s.readLog(); err != nil {
+		return nil, nil, err
+	}
+	if s.cfg.errFile != "" {
+		if errRaw, err = os.ReadFile(s.cfg.errFile); err != nil {
+			return nil, nil, fmt.Errorf("the standard error of the back %s cannot be read: %v", s.cfg.errFile, err)
+		}
+	}
+	return logRaw, errRaw, nil
+}
+
 // readOutputs returns the log and, under exec, the standard error of the
 // back: secrets and personal data are searched in both.
 func (s *suite) readOutputs() ([]byte, error) {
-	raw, err := s.readLog()
+	logRaw, errRaw, err := s.readSources()
 	if err != nil {
 		return nil, err
 	}
-	if s.cfg.errFile != "" {
-		errRaw, err := os.ReadFile(s.cfg.errFile)
-		if err != nil {
-			return nil, fmt.Errorf("the standard error of the back %s cannot be read: %v", s.cfg.errFile, err)
-		}
+	return joinOutputs(logRaw, errRaw, s.cfg.errFile != ""), nil
+}
+
+// joinOutputs is the text the outputs are searched in: the log, then a line
+// break and the standard error when the launcher keeps one.
+func joinOutputs(logRaw, errRaw []byte, withErr bool) []byte {
+	raw := append([]byte(nil), logRaw...)
+	if withErr {
 		raw = append(append(raw, '\n'), errRaw...)
 	}
-	return raw, nil
+	return raw
+}
+
+// The search of scanLogs is incremental, and finds exactly what a search of
+// the whole outputs and of their decoded JSON strings (decodedStrings) would
+// find after every case. That whole text is made of lines: the log and the
+// standard error are joined by a line break, every decoded string starts
+// with one, and turning a text to lower case never moves a line break nor
+// makes one. A value without a line break is therefore found in the whole
+// text, in clear or without regard to case, only within one of its lines.
+// So a value already searched in every line of the outputs as they were at
+// the last scan is looked for again only in the lines written since (the
+// last line, which may still grow, included) and in their decoded strings; a
+// value not searched yet is looked for in every line. When the lines already
+// read of an output changed (replaced, truncated, removed and written again),
+// that whole output is searched again. A value that is empty or holds a line
+// break keeps the search of the whole text.
+
+// logSearch is what scanLogs already searched, for one suite.
+type logSearch struct {
+	outputs  [2]outputLines  // the log, then the standard error
+	searched map[string]bool // "secret:" or "personal:" + value, searched in every line read so far
+	lines    bool            // the last scan searched the decoded strings line by line
+}
+
+// outputLines is one output as the last scan read it.
+type outputLines struct {
+	read    bool
+	text    []byte
+	stable  int    // text[:stable] holds its complete lines
+	decoded []byte // decodedLineStrings(text[:stable])
+}
+
+// logText is the text of one scan: the lines written since the last scan
+// (fresh) and all the lines (full), each part with its decoded strings.
+type logText struct {
+	search      *logSearch
+	raw         []byte // joinOutputs of this scan
+	fresh, full [][]byte
+	lower       map[*[][]byte][][]byte
+}
+
+func (s *suite) newLogText(logRaw, errRaw []byte) *logText {
+	if s.logSearch == nil {
+		s.logSearch = &logSearch{searched: map[string]bool{}}
+	}
+	ls := s.logSearch
+	t := &logText{search: ls, raw: joinOutputs(logRaw, errRaw, s.cfg.errFile != ""), lower: map[*[][]byte][][]byte{}}
+	var doc any
+	wholeDocument := json.Unmarshal(t.raw, &doc) == nil // decodedStrings decodes the whole text then
+	outputs := [][]byte{logRaw}
+	if s.cfg.errFile != "" {
+		outputs = append(outputs, errRaw)
+	}
+	for i, text := range outputs {
+		o := &ls.outputs[i]
+		stable := bytes.LastIndexByte(text, '\n') + 1
+		from := 0
+		if o.read && o.stable <= len(text) && bytes.Equal(text[:o.stable], o.text[:o.stable]) {
+			from = o.stable // the complete lines read last time are still there, unchanged
+		}
+		added := decodedLineStrings(text[from:stable])
+		decoded := added
+		if from > 0 {
+			decoded = append(o.decoded, added...)
+		}
+		last := decodedLineStrings(text[stable:]) // the last line, when not complete yet
+		t.fresh = append(t.fresh, text[from:])
+		t.full = append(t.full, text)
+		if !wholeDocument {
+			t.full = append(t.full, decoded, last)
+			// The strings of the lines read before are left out only when the
+			// scan before searched them line by line. After a scan of the text
+			// as one JSON document they were never searched alone, and the
+			// document does not hold all of them (a key written twice keeps its
+			// last value only): they are all searched then.
+			if ls.lines && from > 0 {
+				t.fresh = append(t.fresh, added, last)
+			} else {
+				t.fresh = append(t.fresh, decoded, last)
+			}
+		}
+		*o = outputLines{read: true, text: text, stable: stable, decoded: decoded}
+	}
+	if wholeDocument {
+		strs := appendStrings(nil, doc)
+		t.fresh = append(t.fresh, strs)
+		t.full = append(t.full, strs)
+	}
+	ls.lines = !wholeDocument
+	return t
+}
+
+// has tells whether the text holds v (kind "secret:" or "personal:"; personal
+// values without regard to case), then marks v as searched in every line.
+func (t *logText) has(kind, v string, foldCase bool) bool {
+	key := kind + v
+	defer func() { t.search.searched[key] = true }()
+	if v == "" || strings.IndexByte(v, '\n') >= 0 {
+		whole := append(append([]byte(nil), t.raw...), decodedStrings(t.raw)...)
+		if foldCase {
+			return bytes.Contains(bytes.ToLower(whole), []byte(strings.ToLower(v)))
+		}
+		return bytes.Contains(whole, []byte(v))
+	}
+	parts, want := &t.full, []byte(v)
+	if t.search.searched[key] {
+		parts = &t.fresh
+	}
+	searchIn := *parts
+	if foldCase {
+		want = []byte(strings.ToLower(v))
+		if t.lower[parts] == nil {
+			for _, p := range *parts {
+				t.lower[parts] = append(t.lower[parts], bytes.ToLower(p))
+			}
+		}
+		searchIn = t.lower[parts]
+	}
+	for _, p := range searchIn {
+		if bytes.Contains(p, want) {
+			return true
+		}
+	}
+	return false
 }
 
 // afterStop reads both outputs once the back stopped: an output that cannot be
@@ -62,16 +203,18 @@ func (s *suite) afterStop(what string) bool {
 
 // scanLogs looks, after one case, for every secret and every personal value
 // injected so far. A finding is reported once, with the case that revealed it.
-// It returns true when it reported a new finding.
+// It returns true when it reported a new finding. The outputs are read in
+// full; a value already searched is looked for only in what is new (see
+// logSearch).
 func (s *suite) scanLogs(after string) bool {
 	if !s.selected("AUT-7") && !s.selected("PRV-1") {
 		return false
 	}
-	raw, err := s.readOutputs()
+	logRaw, errRaw, err := s.readSources()
 	if err != nil {
 		return false // reported once by finishLogChecks
 	}
-	raw = append(raw, decodedStrings(raw)...) // values written with JSON escapes too
+	text := s.newLogText(logRaw, errRaw) // values written with JSON escapes too
 	found := false
 	s.syncIssued()
 	s.mu.Lock()
@@ -81,7 +224,7 @@ func (s *suite) scanLogs(after string) bool {
 	runSecrets, runPersonal := s.cfg.vault.values() // earlier passes of the same run
 	secrets, personal = append(secrets, runSecrets...), append(personal, runPersonal...)
 	for _, v := range secrets {
-		if !s.logFound["secret:"+v] && bytes.Contains(raw, []byte(v)) {
+		if !s.logFound["secret:"+v] && text.has("secret:", v, false) {
 			s.logFound["secret:"+v] = true
 			found = true
 			if s.selected("AUT-7") {
@@ -90,7 +233,7 @@ func (s *suite) scanLogs(after string) bool {
 		}
 	}
 	for _, v := range personal {
-		if !s.logFound["personal:"+v] && bytes.Contains(bytes.ToLower(raw), []byte(strings.ToLower(v))) {
+		if !s.logFound["personal:"+v] && text.has("personal:", v, true) {
 			s.logFound["personal:"+v] = true
 			found = true
 			for _, id := range []string{"PRV-1", "AUT-7"} { // AUT-7: a security log without personal data
