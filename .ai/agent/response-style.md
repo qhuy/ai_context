@@ -120,8 +120,9 @@ en forme visuelle s'ajoute au langage imposé et ne le remplace pas.
   au-delà de cinq sont comptés et nommés en une ligne, jamais passés sous
   silence ; une preuve, la ligne « Sources » et une ligne de verdict de
   contrôle ne sont jamais coupées. Repère mesuré le 2026-12-02 sur 426 textes de
-  six sessions du dépôt, bornées à 16 h 39 (entrées, commande et extrait figé :
-  `.docs/pilots/2026-12-02-longueur-reponses.md`) : médiane de 404,5
+  six sessions du dépôt source du gabarit ai_context, bornées à 16 h 39
+  (entrées, commande et extrait figé dans ce dépôt source, absents d'un projet
+  généré : `.docs/pilots/2026-12-02-longueur-reponses.md`) : médiane de 404,5
   caractères ; 49 textes de plus de 3 000 caractères portent 41 % du volume à
   lire.
 - **Pas de récit de la démarche** : ce qui a été lu, lancé ou essayé va dans la
@@ -247,7 +248,8 @@ Décider ensuite :
 - Une session déjà réglée au bon barreau pour une tâche qui reste en session
   n'a rien à déléguer : le dire (« modèle courant ») suffit.
 
-Ordres de grandeur (registre `.docs/pilots/2026-09-12-cout-execution-agents.md`) :
+Ordres de grandeur (registre du dépôt source du gabarit ai_context, absent d'un
+projet généré : `.docs/pilots/2026-09-12-cout-execution-agents.md`) :
 un briefing coûte environ **3,7 fois** le résultat qu'il rapporte (mesuré le
 2026-09-12 sur un lot réel Claude Code de 36 délégations, non re-mesuré depuis).
 Chaque agent lancé charge environ **75 000 tokens** avant sa première action
