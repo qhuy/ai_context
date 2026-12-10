@@ -1791,18 +1791,25 @@ report_build() {
   # Empilement réel : un lot d'une même fiche dont la branche distante contient celle d'un autre lot en
   # dépend, même sans depends_on (sa branche de départ était ce lot, `dev base`). Sans branche distante,
   # seul depends_on compte.
-  local stack="" a b fa fb ra rb
-  while IFS="$sep" read -r a _ _ _ _ _ _ _ _ _ _ _ _ fa; do
-    while IFS="$sep" read -r b _ _ _ _ _ _ _ _ _ _ _ _ fb; do
-      [[ "$a" != "$b" && "$fa" == "$fb" ]] || continue
-      ra="refs/remotes/origin/aic/$(awk -F"$sep" -v i="$a" '$1 == i { print $13 }' "$out/meta")-$a"
-      rb="refs/remotes/origin/aic/$(awk -F"$sep" -v i="$b" '$1 == i { print $13 }' "$out/meta")-$b"
-      git -C "$dir" rev-parse -q --verify "$ra^{commit}" >/dev/null 2>&1 && git -C "$dir" rev-parse -q --verify "$rb^{commit}" >/dev/null 2>&1 || continue
-      # Ascendance stricte : deux branches au même commit ne s'empilent pas l'une sur l'autre.
-      git -C "$dir" merge-base --is-ancestor "$rb" "$ra" 2>/dev/null && ! git -C "$dir" merge-base --is-ancestor "$ra" "$rb" 2>/dev/null \
-        && stack="${stack:+$stack,}$a=$b"
-    done < "$out/meta"
+  # Coût : la branche distante de chaque lot est vérifiée une seule fois (périmètre et fiche lus sur
+  # la ligne du lot, champs 13 et 14), puis l'ascendance n'est mesurée qu'entre deux lots dont les
+  # deux branches existent. Un chantier sans branche empilée ne lance donc qu'un `git` par lot, au
+  # lieu de quatre processus par couple de lots d'une même fiche.
+  local stack="" a sa fa ra i j
+  local -a st_id=() st_feat=() st_ref=()
+  while IFS="$sep" read -r a _ _ _ _ _ _ _ _ _ _ _ sa fa; do
+    ra="refs/remotes/origin/aic/$sa-$a"
+    git -C "$dir" rev-parse -q --verify "$ra^{commit}" >/dev/null 2>&1 || continue
+    st_id+=("$a"); st_feat+=("$fa"); st_ref+=("$ra")
   done < "$out/meta"
+  for ((i = 0; i < ${#st_id[@]}; i++)); do
+    for ((j = 0; j < ${#st_id[@]}; j++)); do
+      [[ "${st_id[i]}" != "${st_id[j]}" && "${st_feat[i]}" == "${st_feat[j]}" ]] || continue
+      # Ascendance stricte : deux branches au même commit ne s'empilent pas l'une sur l'autre.
+      git -C "$dir" merge-base --is-ancestor "${st_ref[j]}" "${st_ref[i]}" 2>/dev/null && ! git -C "$dir" merge-base --is-ancestor "${st_ref[i]}" "${st_ref[j]}" 2>/dev/null \
+        && stack="${stack:+$stack,}${st_id[i]}=${st_id[j]}"
+    done
+  done
   AIC_REPORT_REPO="$(printf '%q' "$top")" AIC_REPORT_DOCSQ="$(printf '%q' "$AI_CONTEXT_DOCS_ROOT")" \
   AIC_REPORT_BASEQ="$(printf '%q' "${BATCH_BASE#origin/}")" AIC_REPORT_RELQ="$(printf '%q' "../suivi-$REPORT_ID/$REPORT_REL")" awk -v labels="$REPORT_LABELS" -v out_report="$out/report.md" -v out_actions="$out/actions" -v out_prs="$out/prs" \
     -v q="'" -v slug="$slug" -v rel="$REPORT_REL" -v tracking="aic/batch-$REPORT_ID" -v when="$when" -v has_update="$has_update" \
