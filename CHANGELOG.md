@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
+## [1.31.1] — 2026-12-10
+
+> **PATCH.** Deux corrections : dans Claude Code, les fiches injectées au début d'un tour n'arrivent plus tronquées, et
+> deux contrats ne citent plus comme locaux des registres de mesures du dépôt source. `copier update` suffit ; aucune
+> configuration à changer.
+
 ### Corrigé
 
+- **Fiches injectées tronquées dans Claude Code** (`core/session-injection-dedup`) : Claude Code remplace par un aperçu
+  de 2 Ko toute sortie de hook de plus de 10 000 caractères. Le budget de `features-for-path.sh` ne comptait ni
+  l'en-tête ni la liste des fiches : 58 injections sur 115 arrivaient tronquées, et la mémoire de session tenait les
+  fiches pour reçues. En mode hook, le budget est ramené à la place restante sous 9 500 octets ; la ligne de commande
+  garde le budget configuré (`AI_CONTEXT_FEATURE_DOC_MAX_CHARS`). `copier update` suffit.
 - **Renvois vers des registres absents d'un projet généré** (`workflow/agent-behavior`, `workflow/subagent-contract`) :
   le contrat de restitution et le contrat des agents délégués citaient deux registres de mesures sous `.docs/pilots/`
   comme s'ils étaient dans le projet. Ces fichiers ne vivent que dans le dépôt source du gabarit : le texte le dit
