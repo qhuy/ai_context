@@ -4,6 +4,19 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.31.x → version suivante — skill `aic-autopilote`
+
+Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change. Le skill ne s'active jamais seul.
+
+- Le projet reçoit `.ai/workflows/autopilote/` (huit fichiers) et les dossiers `.claude/skills/aic-autopilote/` et
+  `.agents/skills/aic-autopilote/`.
+- Un projet qui porte déjà sa propre copie de ce skill sous un autre nom (par exemple `autopilote`, rangé sous
+  `.ai/project/skills/`) la retire à cette mise à jour, avec ses deux points d'entrée, pour ne pas garder deux
+  procédures concurrentes. La fiche du projet qui la décrivait se clôture ou renvoie vers `aic-autopilote`.
+- Une mission ne développe que si l'humain a posé lui-même `AI_CONTEXT_DEV_UNATTENDED=1` là où ses sessions la reçoivent, en plus de l'accord écrit et des clés de livraison ; aucun agent ne la pose. Sur un environnement cloud, la variable vaut pour toutes les sessions de cet environnement : la retirer après la mission.
+- Avant une première mission : lancer le mode à-blanc (`/aic-autopilote à-blanc <intention>`), qui ne crée rien et
+  dit ce qui manque au projet (protection de la branche par défaut, clés de livraison).
+
 ## v1.30.0 → v1.31.0 — corriger un défaut
 
 Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.

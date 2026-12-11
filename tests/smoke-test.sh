@@ -1377,7 +1377,7 @@ rm -rf "$OUT/.git" "$OUT/.docs/features/back/specfeat.md" "$OUT/.docs/features/b
 
 echo
 echo "[19/28] skills publics + workflows internes présents"
-for s in aic aic-onboard aic-frame aic-pilot aic-dev-plan aic-dev aic-status aic-diagnose aic-document-feature aic-review aic-ship; do
+for s in aic aic-onboard aic-frame aic-pilot aic-dev-plan aic-dev aic-autopilote aic-status aic-diagnose aic-document-feature aic-review aic-ship; do
   if [[ ! -f "$OUT/.claude/skills/$s/SKILL.md" ]]; then
     echo "  ✗ $s/SKILL.md absent"
     exit 1
@@ -1409,6 +1409,12 @@ for s in feature-new feature-resume feature-update feature-handoff feature-audit
     exit 1
   fi
 done
+for s in entree orchestrateur garde-fous phases arbitrage cap delegation modeles; do
+  if [[ ! -f "$OUT/.ai/workflows/autopilote/$s.md" ]]; then
+    echo "  ✗ .ai/workflows/autopilote/$s.md absent (règles du skill aic-autopilote)"
+    exit 1
+  fi
+done
 for s in aic-feature-new aic-feature-resume aic-feature-update aic-feature-handoff aic-feature-done aic-quality-gate; do
   if find "$OUT/.claude/skills" "$OUT/.agents/skills" -maxdepth 1 -type d -name "$s" | grep -q .; then
     echo "  ✗ wrapper interne $s encore exposé comme skill (Claude ou Codex) — doit rediriger vers aic.sh / .ai/workflows/"
@@ -1421,7 +1427,7 @@ for s in aic-quality-gate aic-project-guardrails; do
     exit 1
   fi
 done
-echo "  ✓ skills Claude publics + skills Codex intentionnels (wrappers internes retirés) + 12 workflows internes présents"
+echo "  ✓ skills Claude publics + skills Codex intentionnels (wrappers internes retirés) + 12 workflows internes + 8 fichiers de règles d'aic-autopilote présents"
 
 if [[ ! -f "$OUT/.docs/frames/0000-template.md" ]]; then
   echo "  ✗ template de cadrage durable absent"

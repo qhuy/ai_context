@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Nouveau
+
+- **Skill `aic-autopilote`, expérimental** (`workflow/aic-autopilote`) : un humain confie une intention et ne tranche
+  plus rien jusqu'au bilan. Une session « orchestrateur », qui ne produit rien elle-même, fait mener la mission par des
+  agents à contexte neuf : cadrage, arbitrages par débat contradictoire, plan, développement par lots, recette,
+  préparation du déploiement. Par défaut la mission se limite au cadrage et propose un plan ; le développement, les tailles M et L et le
+  déploiement demandent chacun un accord écrit de l'humain, jamais déduit de son ton, et le développement exige en
+  plus que l'humain allume lui-même l'option de chantier autonome. La mission ne fusionne rien,
+  n'engage pas d'argent, ne touche ni la production ni un secret. Le skill est du texte : huit fichiers sous
+  `.ai/workflows/autopilote/`, un point d'entrée pour Claude et un pour Codex, aucun script nouveau. Il vient d'un
+  projet consommateur où une seule mission réelle l'a éprouvé, jusqu'au plan détaillé et sans développement ; ses
+  leçons sont intégrées (phrase d'accord unique à copier, revue de cap dès qu'un mandat s'élargit, cinq débats en
+  taille S). Il ne fonctionne que si l'hôte sait lancer des agents à contexte neuf ; seul Claude Code dans le cloud
+  est constaté. `copier update` suffit ; rien ne s'active sans demande explicite d'un humain.
+
 ## [1.31.1] — 2026-12-10
 
 > **PATCH.** Deux corrections : dans Claude Code, les fiches injectées au début d'un tour n'arrivent plus tronquées, et

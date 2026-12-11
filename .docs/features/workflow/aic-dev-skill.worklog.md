@@ -523,3 +523,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-09 17:59 — auto
 - Fichiers modifiés :
   - docs/variables.md
+
+## 2026-12-11 — skill aic-autopilote (surface traversée)
+
+- `CHANGELOG.md` : entrée « Nouveau » du skill `aic-autopilote`, qui emploie `aic-dev` sans le modifier. Référence : [workflow/aic-autopilote](aic-autopilote.md) ; cette fiche n'évolue pas.

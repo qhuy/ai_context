@@ -577,3 +577,5 @@
 - `copier.yml` : question `starter_code` (après `front_tech`), variables calculées `starter_render` et `starter_present`, exclusions et protections `_skip_if_exists` limitées aux chemins du code de départ ; `docs/variables.md` : question et section « Code de départ ». Mécanique des profils de scopes et des autres questions inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
 
 - 2026-11-26 (code de départ, ronde 1) : `_min_copier_version` relevé de 9.0.0 à 9.14.3 (Copier 9.0.0 ne rend pas le Jinja des `_exclude`) ; `/starter.mk` ajouté aux protections et exclusions du code de départ. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+- 2026-12-11 (skill aic-autopilote) : `copier.yml`, message de fin de génération : une ligne ajoutée pour `/aic-autopilote`. Aucune question, variable ni exclusion ne change. Référence : [workflow/aic-autopilote](../workflow/aic-autopilote.md) ; cette fiche n'évolue pas.

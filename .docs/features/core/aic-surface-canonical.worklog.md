@@ -667,3 +667,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - 2026-12-09 — surface traversée : release v1.31.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-12-10 — surface traversée : release v1.31.1 (CHANGELOG, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-12-11 — surface traversée : skill `aic-autopilote` (MIGRATION, PROJECT_STATE, README_AI_CONTEXT et son gabarit : une ligne ajoutée à chacun ; aucune route, question Copier ni clé du contrat public ne change). Référence : [workflow/aic-autopilote](../workflow/aic-autopilote.md) ; cette fiche n'évolue pas.

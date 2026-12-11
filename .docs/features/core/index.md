@@ -38,7 +38,7 @@ Fiches canoniques de ce scope.
 - [Briques transverses du socle .NET (src/Api/Platform)](starter-dotnet-platform.md) — `starter-dotnet-platform` · `active` · `contract`
 - [Mécanique de génération du code de départ](starter-engine.md) — `starter-engine` · `active` · `feature`
 - [Socle Expo branché sur le back](starter-expo-app.md) — `starter-expo-app` · `active` · `feature`
-- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `draft` · `feature`
+- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `active` · `feature`
 - [Socle Go conforme au contrat d'API](starter-go-api.md) — `starter-go-api` · `active` · `feature`
 - [Briques transverses du socle Go (internal/platform)](starter-go-platform.md) — `starter-go-platform` · `active` · `contract`
 - [Comptes locaux gérés par le back](starter-local-accounts.md) — `starter-local-accounts` · `draft` · `feature`

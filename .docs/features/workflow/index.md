@@ -6,6 +6,7 @@ Fiches canoniques de ce scope.
 
 - [Couche comportementale agent légère](agent-behavior.md) — `agent-behavior` · `active` · `feature`
 - [Garde-fou du modèle des sous-agents (Claude Code)](agent-model-guard.md) — `agent-model-guard` · `done` · `feature`
+- [Skill aic-autopilote — pilotage automatique d'une mission par un orchestrateur et ses sous-sessions](aic-autopilote.md) — `aic-autopilote` · `active` · `workflow`
 - [Option de chantier autonome d'aic-dev — enchaîner tous les lots jusqu'aux PR sans validation humaine](aic-dev-chantier-autonome.md) — `aic-dev-chantier-autonome` · `done` · `workflow`
 - [Skill aic-dev — développement autonome d'une fiche cadrée jusqu'à la PR, revue par débat](aic-dev-skill.md) — `aic-dev-skill` · `active` · `workflow`
 - [Dialogue de cadrage — faire dire l'intention, comparer les façons de faire, distinguer propos et propositions](aic-frame-dialogue-intention.md) — `aic-frame-dialogue-intention` · `active` · `feature`
@@ -32,6 +33,7 @@ Fiches canoniques de ce scope.
 - [Relier une fiche feature aux règles métier qu'elle applique ou propose de changer](knowledge-business-rule-links.md) — `knowledge-business-rule-links` · `active` · `feature`
 - [Flux knowledge publish/search/link/import](knowledge-publish-search-link.md) — `knowledge-publish-search-link` · `done` · `workflow`
 - [Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code](knowledge-reference-extraction.md) — `knowledge-reference-extraction` · `active` · `feature`
+- [Proposer le dépôt d'une référence de règle depuis une déclaration du projet](knowledge-reference-repo-routing.md) — `knowledge-reference-repo-routing` · `active` · `feature`
 - [Campagne de reprise des règles métier recopiées dans les fiches](knowledge-rule-copy-campaign.md) — `knowledge-rule-copy-campaign` · `active` · `feature`
 - [Valider une règle métier avant son code, la vérifier à la clôture et suivre son exactitude](knowledge-rule-planned-then-verified.md) — `knowledge-rule-planned-then-verified` · `done` · `feature`
 - [Politique MCP minimale](mcp-policy.md) — `mcp-policy` · `done` · `feature`

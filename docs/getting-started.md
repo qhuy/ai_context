@@ -156,6 +156,7 @@ modifier le workspace.
 | Un audit, plusieurs constats/bugs/décisions à ne pas oublier | `aic-pilot` |
 | Cadrage déjà posé, besoin de structurer l'exécution multi-étapes | `aic-dev-plan` |
 | Fiche cadrée à mener seule jusqu'à la PR, revue par débat (cockpit AI Debate configuré) | `aic-dev` |
+| Intention à mener de bout en bout sans vous, jusqu'à des PR en brouillon et un bilan (expérimental ; sur votre demande explicite seulement) | `aic-autopilote` |
 | La demande ou la tâche est floue, bloquée, contradictoire | `aic-diagnose` |
 | Où en est le travail (en cours, bloqué, stale) ? | `aic-status` |
 | Documenter, auditer ou clôturer une fiche feature | `aic-document-feature` |

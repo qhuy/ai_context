@@ -48,6 +48,10 @@ impose une décision de bump explicite.
   copies d'une référence, `check-links --copies` signale celles restées sans lien ; le guide décrit la création de
   la référence d'un projet, vérifiée contre le code puis signée par le métier
   (`workflow/knowledge-rule-copy-campaign`, `workflow/knowledge-reference-extraction`).
+- **Mission confiée de bout en bout, expérimental** — le skill `aic-autopilote` fait mener une intention par un
+  orchestrateur et des agents à contexte neuf, sous garde-fous, sans fusion ni acte réservé à l'humain ; éprouvé par
+  une seule mission réelle, jusqu'au plan, sans développement (`workflow/aic-autopilote`). Non publié : arrive avec
+  la prochaine version.
 - **Chantier autonome livré par gravité** — option éteinte par défaut ; un lot est livré quand aucun constat
   bloquant ni majeur ne reste dans les revues exigées, les mineurs étant listés avant fusion
   (`workflow/aic-dev-chantier-autonome`).

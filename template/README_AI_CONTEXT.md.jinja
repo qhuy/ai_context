@@ -114,6 +114,7 @@ bash .ai/scripts/aic.sh template-diff
 | Piloter un audit ou suivi transverse | Claude : `/aic-pilot` ; Codex : skill local `aic-pilot` |
 | Structurer le développement | Claude : `/aic-dev-plan` ; Codex : skill local `aic-dev-plan` (après cadrage ou feature existante) |
 | Mener une fiche cadrée jusqu'à la PR | Claude : `/aic-dev` ; Codex : skill local `aic-dev` ; CLI : `bash .ai/scripts/aic.sh dev` (préconditions et configuration du cockpit AI Debate, rien n'est lancé) ; `bash .ai/scripts/aic.sh dev launch <nom-court> <scope/id>...` vérifie les conditions d'un chantier autonome et l'annonce, sans rien créer ; `bash .ai/scripts/aic.sh dev plan <nom-court> <plan.md>` planifie ce chantier (dossier, branche et PR de suivi en brouillon) ; pendant le chantier, `dev round`, `dev base`, `dev complement` et `dev relaunch`, puis à la fin `dev finish`, qui dépose le compte rendu et sort la PR de suivi du brouillon (procédure `.ai/workflows/dev-chantier.md`) |
+| Confier une mission entière, sans arbitrage en cours de route (expérimental) | Claude : `/aic-autopilote` ; Codex : skill local `aic-autopilote`, si l'hôte sait lancer des agents à contexte neuf. Sur demande explicite d'un humain seulement ; jamais de fusion ; détail : `.ai/workflows/autopilote/entree.md` |
 | Voir où j'en suis | `bash .ai/scripts/aic.sh status` |
 | Diagnostiquer un blocage | Claude : `/aic-diagnose` ; CLI : `bash .ai/scripts/aic.sh diagnose "<symptôme>"` |
 | Préparer une édition avec Codex | `bash .ai/scripts/aic.sh document-feature <path>` |

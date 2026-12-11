@@ -472,3 +472,7 @@ Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) so
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `tests/smoke-test.sh`, étape 28 : rendu `back_tech=go` + `front_tech=expo` ajouté ; les trois rendus `tech_profile` restent tels quels et prouvent la compatibilité. La matrice complète et l'update vivent dans `tests/unit/test-tech-stack-presets.sh`. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-12-11 — skill aic-autopilote (surface traversée)
+
+- `tests/smoke-test.sh`, étape des skills publics : `aic-autopilote` ajouté à la liste contrôlée pour Claude et pour Codex, et les huit fichiers de règles sous `.ai/workflows/autopilote/` sont attendus dans le projet généré. Référence : [workflow/aic-autopilote](../workflow/aic-autopilote.md) ; cette fiche n'évolue pas.
