@@ -16,7 +16,7 @@ keywords:
   - vigie
 status: active
 type: workflow
-description: "Skill expérimental du gabarit : un humain confie une intention, un orchestrateur léger la fait mener de bout en bout par des agents à contexte neuf (cadrage, débats d'arbitrage, plan, lots, recette, préparation du déploiement), sous garde-fous, sans fusion ni acte réservé à l'humain."
+description: "Skill expérimental du gabarit : un humain confie une intention, un orchestrateur léger la fait mener par des agents à contexte neuf, sous garde-fous, sans fusion ni acte réservé à l'humain : cadrage et débats d'arbitrage, puis, sur un cadrage fusionné par l'humain, plan, lots, recette et préparation du déploiement."
 depends_on:
   - workflow/aic-dev-chantier-autonome
   - workflow/aic-dev-skill
@@ -51,7 +51,7 @@ progress:
   phase: test
   step: "skill porté dans le gabarit avec les leçons de la première mission ; développement jamais éprouvé en mission réelle"
   blockers: []
-  resume_hint: "Première mission avec développement pour lever H2, H7, H8 et H11 ; décisions 1, 3, 9 et 11 à 15 à valider par l'humain, dont la fiche à clôturer au titre de la règle B0."
+  resume_hint: "Première mission avec développement pour lever H2, H7, H8 et H11 ; toutes les décisions sauf la décision 1 à valider par l'humain, dont la fiche à clôturer au titre de la règle B0."
   updated: "2026-12-11"
 ---
 
@@ -59,9 +59,9 @@ progress:
 
 ## Résumé
 
-Le skill `aic-autopilote` permet à un humain de confier une intention et de ne plus rien trancher jusqu'au bilan. Une session « orchestrateur », qui ne produit rien elle-même, distribue le travail à des agents à contexte neuf : cadrage, arbitrages par débat contradictoire, plan, développement par lots, recette d'ensemble, préparation du déploiement. La mission s'arrête d'elle-même devant tout ce qui est réservé à l'humain : fusion, argent, production, secrets.
+Le skill `aic-autopilote` permet à un humain de confier une intention et de ne plus rien trancher jusqu'au bilan de la mission. Une session « orchestrateur », qui ne produit rien elle-même, distribue le travail à des agents à contexte neuf : cadrage, arbitrages par débat contradictoire, plan, développement par lots, recette d'ensemble, préparation du déploiement. La mission s'arrête d'elle-même devant tout ce qui est réservé à l'humain : fusion, argent, production, secrets.
 
-Par défaut, une mission cadre, tranche les questions réversibles et propose un plan. Elle ne développe que si les mots de l'humain accordent le « chantier autonome » et s'il a posé lui-même la variable qui allume cette option du cadre.
+Par défaut, une mission cadre, tranche les questions réversibles et propose un plan. Elle ne développe que des fiches dont l'humain a déjà fusionné le cadrage sur la branche par défaut, si ses mots accordent le « chantier autonome » et s'il a posé lui-même la variable qui allume cette option du cadre. Une intention qui reste à cadrer prend donc deux missions : la première cadre, l'humain relit et fusionne, la seconde développe.
 
 Le skill est expérimental. Il vient d'un projet consommateur, où il a été écrit puis éprouvé par une seule mission réelle, le 2026-12-10 : elle est allée jusqu'au plan détaillé, sans développement. Il réutilise les procédures du cadre et n'ajoute que ce qui manquait pour se passer d'humain en cours de route. Aucun script nouveau : le skill est du texte.
 
@@ -107,9 +107,9 @@ Les douze règles non négociables de `.ai/workflows/autopilote/entree.md`. Les 
 
 ## Décisions
 
-Les décisions 1 à 8 et 10 viennent de la création du skill dans le projet consommateur (2026-12-10). Les décisions 9 et 11 à 15 sont prises au report (2026-12-11) par l'agent rédacteur, sur la demande de l'humain ; toutes restent à valider par lui.
+La décision 1 est celle de l'humain (2026-12-11). Les décisions 2, 4 à 8 et 10 viennent de la création du skill dans le projet consommateur (2026-12-10). Les décisions 3, 9 et 11 à 15 sont prises ou réécrites au report (2026-12-11) par l'agent rédacteur, sur la demande de l'humain. Toutes, sauf la décision 1, restent à valider par lui.
 
-1. **L'accord de la mission est donné à l'invocation, avant le cadrage.** Le cadre le place après un cadrage validé par l'humain (`.ai/workflows/dev-chantier.md`, « Un seul accord »). Raison : l'humain a demandé à ne faire aucun arbitrage. Compensation : tout ce que le cadrage décide est une décision à valider ; rien n'est fusionné ; le bilan met la validation du cadrage en tête. Cet écart touche un invariant de la fiche close `workflow/aic-dev-chantier-autonome` (« Le dernier accord humain est la validation du cadrage ») : cette fiche n'est pas modifiée, et l'écart reste à valider par l'humain.
+1. **Une mission ne développe que sur un cadrage fusionné par l'humain.** Le cadre place l'accord unique d'un chantier après un cadrage validé par l'humain (`.ai/workflows/dev-chantier.md`, « Un seul accord » ; invariant de la fiche close `workflow/aic-dev-chantier-autonome` : « Le dernier accord humain est la validation du cadrage »). Le skill s'y tient : la validation est la fusion des fiches sur la branche par défaut, faite par l'humain ; une fiche que la mission crée ou modifie n'est pas validée, et la mission s'arrête alors au cadrage. Une intention à cadrer prend deux missions. Option écartée le 2026-12-11 : le skill d'origine donnait l'accord avant le cadrage et développait dans la même mission, sur un cadrage que personne n'avait validé ; trois relectures adverses l'ont relevé comme contraire à l'invariant. Décision de l'humain, le 2026-12-11 : à la question posée entre les deux options, avec cette voie recommandée, il a répondu « Go autopilot », lu comme l'accord sur la recommandation. Rétablir le développement dans la même mission demande ses mots exprès, inscrits dans la fiche de l'option.
 2. **Six accords exprès, que seuls les mots de l'humain ouvrent** : le chantier autonome (donc le développement), la levée d'un blocage de fiche, les règles métier déléguées, une taille M ou L, une cible d'exécution, un autre fournisseur de modèles. Aucun ne se déduit du ton de la demande ni du nom du skill. Raison : l'essai d'attaque fait à la création a montré qu'un accord « déduit » ouvrait trop.
 3. **Seul l'humain allume l'option de chantier autonome.** Le cadre la fait allumer « par celui qui lance la session », par une variable d'environnement qu'aucun fichier ne peut poser (invariant de `workflow/aic-dev-chantier-autonome`). Dans une mission, l'humain pose lui-même cette variable là où les sessions la reçoivent ; aucun agent ne la pose, chaque session la constate chez elle (hypothèse H11). Les mots sans la variable, ou la variable sans les mots, n'ouvrent pas le développement. Option écartée au report, le 2026-12-11 : le skill d'origine admettait que le chef de chantier pose la variable sur accord exprès ; cette voie contredisait l'invariant, n'avait jamais été validée par l'humain ni éprouvée, et la relecture adverse du report l'a relevée. La rétablir demande une décision écrite de l'humain dans la fiche de l'option.
 4. **Le débat choisit, il ne valide pas.** Une règle métier décidée par débat garde `accuracy: to_validate`. Le code qui en dépend n'est écrit que sur l'accord « règles métier déléguées », et rien d'irréversible ne s'appuie sur elle.
@@ -132,7 +132,8 @@ Les décisions 1 à 8 et 10 viennent de la création du skill dans le projet con
 - Le lancement, même à blanc, est refusé quand le commit de départ n'est pas sur la branche par défaut ; aucun script du dépôt ne tourne avant ce contrôle.
 - Aucun test ne tourne dans la session de l'orchestrateur, pas même au contrôle de départ : la suite complète est lancée par le chef de chantier avant le plan, dans sa sous-session, et un résultat non vert arrête la mission au cadrage.
 - Quand la protection de la branche par défaut contre le push direct n'est pas vérifiée, l'annonce de lancement le dit comme une réserve.
-- Sans l'accord « chantier autonome », sans la variable posée par l'humain, ou sans les clés de livraison dans la configuration, la mission s'arrête après le cadrage et propose son plan.
+- Sans l'accord « chantier autonome », sans la variable posée par l'humain, sans les clés de livraison dans la configuration, ou quand une fiche de la tranche n'est pas identique à celle de la branche par défaut, la mission s'arrête après le cadrage et propose la suite.
+- Une mission qui crée ou modifie une fiche ne la développe pas : son bilan donne le geste de l'humain (relire puis fusionner la PR de cadrage) et la phrase qui lance la mission de développement.
 - En mode à-blanc, il montre le résultat du préflight, le mandat, la taille, le budget et le premier ordre de mission ; un seul agent court, en lecture seule, est lancé : aucun test ne tourne, aucun fichier suivi n'est écrit, rien n'est poussé.
 - L'orchestrateur ne lit ni code ni document long ; il ne lit que le mandat, le registre, les comptes rendus et les verdicts.
 - Chaque phase est confiée à une sous-session neuve, qui rend un compte rendu de quarante lignes au plus, avec des preuves rejouables.
@@ -203,7 +204,7 @@ Mise en service dans un projet, dans cet ordre :
 2. Protection de la branche par défaut contre le push direct, recommandée : sans elle, l'annonce de chaque mission porte une réserve.
 3. Si l'humain veut du développement : il ajoute les deux clés de livraison à la configuration du projet (`.ai/workflows/dev.md`) et pose lui-même la variable `AI_CONTEXT_DEV_UNATTENDED=1` là où les sessions de la mission la reçoivent. Sur un environnement cloud, elle vaut pour toutes les sessions de cet environnement et change le comportement d'`aic-dev` : il la retire après la mission, ce que le bilan lui rappelle.
 4. Un essai en mode à-blanc sur une intention réelle : rien n'est créé, aucun test ne tourne.
-5. Une première mission de taille S.
+5. Une première mission de taille S, qui cadre. Pour développer : l'humain relit et fusionne le cadrage, puis lance une seconde mission sur les fiches fusionnées.
 6. Les tailles M et L restent à la main de l'humain, par accord exprès à chaque mission.
 
 Un projet qui porte déjà une copie propre du skill, sous un autre nom, la retire à cette mise à jour, pour ne pas garder deux procédures concurrentes.
@@ -264,3 +265,4 @@ Ajouts du report :
 - 2026-12-11 — Relecture adverse du report (non croisée, `review/2026-12-11-3f10f036.md`) : go avec réserves, cinq constats. Corrigés : la voie qui laissait un agent allumer l'option de chantier autonome est retirée (décision 3), le contrat des points d'entrée est rectifié, le nom et le domaine du projet d'origine sont retirés. Laissés à l'humain : la règle B0 (décision 11) et l'accord donné avant le cadrage (décision 1).
 - 2026-12-11 — Relecture de vérification (non croisée, `review/2026-12-11-d7252a2f.md`) : go avec réserves ; trois constats levés, deux laissés à l'humain (décisions 1 et 11), un mineur nouveau corrigé : la pose puis le retrait de la variable par l'humain sont décrits à la mise en service, dans `MIGRATION.md` et au bilan.
 - 2026-12-11 — Troisième relecture (non croisée, `review/2026-12-11-300679bb.md`) : go avec réserves ; quatre constats levés sur six, deux mineurs de cohérence corrigés (point d'arrêt sans développement, avertissement de l'annonce sur la portée de la variable). Le relecteur range sous une même famille tout ce qui touche à l'option de chantier autonome : qui l'allume, quand, pour combien de temps. Les retouches s'arrêtent là : la suite demande une décision de l'humain, inscrite dans la fiche `workflow/aic-dev-chantier-autonome` (décision 1 de la présente fiche).
+- 2026-12-11 — Décision de l'humain sur l'accord et le cadrage (décision 1) : une mission ne développe que des fiches dont il a fusionné le cadrage. Texte aligné : `entree.md`, « Ce que vaut l'invocation » ; `phases.md`, quatrième condition du développement, porte de P1, départ de P3 et gestes de P7 ; `garde-fous.md` § 3 ; annonce de `modeles.md` ; description des points d'entrée. La contradiction avec `workflow/aic-dev-chantier-autonome` est levée sans toucher à cette fiche. Reste à l'humain : la règle B0 (décision 11).

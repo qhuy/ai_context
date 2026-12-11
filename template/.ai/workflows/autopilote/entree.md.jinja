@@ -17,7 +17,7 @@ Trois principes portent tout le reste :
 
 | Situation | Faire |
 |---|---|
-| Intention claire à mener de bout en bout, humain absent | Autopilote |
+| Intention claire à cadrer sans humain, ou fiches déjà cadrées et fusionnées à développer sans humain | Autopilote |
 | Une fiche déjà cadrée, humain présent | `aic-dev` |
 | Besoin flou, bloqué ou contradictoire | `aic-diagnose`, puis revenir |
 | L'objet même de la demande est un acte réservé à l'humain (argent, production, signature) | Refuser : ce n'est pas délégable |
@@ -45,24 +45,26 @@ Sans argument : `état` si une mission est ouverte ; sinon présenter ces modes 
 
 L'invocation par un humain est le seul accord de la mission : c'est le **mandat**. Ce qu'il autorise et ce qu'il n'autorise jamais est fixé par `garde-fous.md`, § 1 et § 2.
 
-Le cadre place d'ordinaire l'accord unique après un cadrage validé par l'humain (`.ai/workflows/dev-chantier.md`, « Un seul accord »). Ici il est donné avant le cadrage. Cet écart est voulu, et compensé par trois règles :
+Le cadre place l'accord unique d'un chantier après un cadrage validé par l'humain (`.ai/workflows/dev-chantier.md`, « Un seul accord »). Une mission respecte cette règle : elle ne développe que des fiches dont le cadrage est déjà sur la branche par défaut, parce que l'humain l'y a fusionné (`phases.md`, P0, « Les conditions du développement »). Une intention qui reste à cadrer prend donc deux missions : la première cadre et s'arrête ; l'humain relit puis fusionne le cadrage ; la seconde développe.
+
+Pour une mission qui cadre, trois règles tiennent :
 
 - tout ce que le cadrage décide est une décision à valider, inscrite en six lignes ;
 - rien de ce que la mission produit n'est fusionné, publié ni mis en production ;
-- le bilan met la validation du cadrage en tête des gestes de l'humain.
+- le bilan met la validation du cadrage en tête des gestes de l'humain, avec la phrase qui lance la mission de développement.
 
 ## Ce que l'invocation n'ouvre pas : les accords exprès
 
 Par défaut, une mission cadre, tranche les questions réversibles et propose un plan : elle ne développe pas. Six choses ne s'ouvrent que si les mots de l'humain les nomment (`garde-fous.md`, § 3) : le chantier autonome, la levée d'un blocage de fiche, les règles métier déléguées, une taille M ou L, une cible d'exécution, un autre fournisseur de modèles. Rien de cela ne se déduit du ton de la demande.
 
-Exemple d'invocation qui ouvre le développement, en taille M :
+Exemple d'invocation qui ouvre le développement, en taille M, pour une fiche dont le cadrage est déjà fusionné :
 
 ```
 /aic-autopilote Ajouter l'export des commandes décrit par la fiche back/export-commandes.
 Chantier autonome accordé. Taille M.
 ```
 
-Les mots ne suffisent pas à ouvrir le développement : l'humain pose aussi lui-même la variable qui allume l'option de chantier autonome, là où les sessions de la mission la reçoivent. Aucun agent ne la pose (`garde-fous.md`, § 3).
+Les mots ne suffisent pas à ouvrir le développement. Il faut aussi que l'humain ait fusionné le cadrage des fiches sur la branche par défaut, et qu'il pose lui-même la variable qui allume l'option de chantier autonome, là où les sessions de la mission la reçoivent. Aucun agent ne fusionne ni ne pose cette variable (`garde-fous.md`, § 2 et § 3).
 
 Le mode à-blanc et l'annonce de lancement disent toujours ce qui est accordé, ce qui ne l'est pas, et la phrase qui l'accorderait : une seule phrase prête à copier, qui réunit les seuls accords sans lesquels l'objectif écrit par l'humain ne peut pas être atteint, d'après la portée rendue par le préflight (`modeles.md`, « Annonce »). L'orchestrateur n'y ajoute rien de sa propre lecture : ni taille plus grande, ni cible, ni fournisseur que la portée ne demande pas.
 

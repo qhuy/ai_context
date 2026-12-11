@@ -71,7 +71,7 @@ Une action qui ne figure dans aucune des deux listes est interdite tant que l'hu
 
 | Accord | Ce qu'il ouvre | Ce que les mots de l'humain doivent nommer | Sans lui |
 |---|---|---|---|
-| Chantier autonome | Le développement des lots sans accord lot par lot, une fois l'option allumée par l'humain (ci-dessous) | « chantier autonome » | La mission s'arrête après le cadrage et propose son plan. |
+| Chantier autonome | Le développement des lots sans accord lot par lot, sur un cadrage fusionné par l'humain et une fois l'option allumée par lui (ci-dessous) | « chantier autonome » | La mission s'arrête après le cadrage et propose son plan. |
 | Levée d'un blocage de fiche | Avancer malgré un blocage écrit qui exige un humain | Le blocage : sa fiche et son objet | Ce qui en dépend est bloqué ; file de l'humain. |
 | Règles métier déléguées | Coder sur une règle décidée par débat, avant sa validation | « règles métier », et qu'il en délègue le choix | La mission livre la référence, pas le code qui en dépend. |
 | Taille M ou L | Un budget plus grand (§ 5) | La taille | Taille S. |
@@ -90,7 +90,7 @@ Une action qui ne figure dans aucune des deux listes est interdite tant que l'hu
 - l'humain la pose lui-même là où les sessions de la mission la reçoivent (dans le cloud : les variables de l'environnement ; en local : l'environnement du processus) ;
 - posée sur un environnement, elle vaut pour toutes les sessions qui s'en servent, pas seulement pour la mission, et elle change le comportement d'`aic-dev` (`.ai/workflows/dev.md`) : l'annonce le dit, et le bilan demande à l'humain de la retirer, sauf s'il veut la garder ;
 - le préflight la constate dans la session de l'orchestrateur, et le chef de chantier dans la sienne, par `bash .ai/scripts/aic.sh dev` ;
-- les mots sans la variable, ou la variable sans les mots, n'ouvrent pas le développement, et les clés de livraison restent exigées (`phases.md`, P0, « Les conditions du développement ») : l'annonce dit dès le lancement laquelle de ces trois conditions manque, la mission se limite au cadrage et propose la suite, et ce qui manque entre dans la file de l'humain ;
+- les mots sans la variable, ou la variable sans les mots, n'ouvrent pas le développement ; les clés de livraison et le cadrage fusionné par l'humain restent exigés (`phases.md`, P0, « Les conditions du développement ») : l'annonce dit dès le lancement laquelle de ces quatre conditions manque, la mission se limite au cadrage et propose la suite, et ce qui manque entre dans la file de l'humain ;
 - si le chef de chantier ne voit pas la variable dans sa session alors que le préflight l'a vue, le chantier est bloqué et le geste entre dans la file de l'humain.
 
 **Arrêts du cadre.** Les procédures du cadre demandent un accord à certains moments. Sous mandat, cette liste fermée dit ce qui les remplace. Un arrêt qui n'y figure pas reste un arrêt : la tâche est bloquée.

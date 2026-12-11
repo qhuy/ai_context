@@ -8,8 +8,9 @@
   plus rien jusqu'au bilan. Une session « orchestrateur », qui ne produit rien elle-même, fait mener la mission par des
   agents à contexte neuf : cadrage, arbitrages par débat contradictoire, plan, développement par lots, recette,
   préparation du déploiement. Par défaut la mission se limite au cadrage et propose un plan ; le développement, les tailles M et L et le
-  déploiement demandent chacun un accord écrit de l'humain, jamais déduit de son ton, et le développement exige en
-  plus que l'humain allume lui-même l'option de chantier autonome. La mission ne fusionne rien,
+  déploiement demandent chacun un accord écrit de l'humain, jamais déduit de son ton. Une mission ne développe que
+  des fiches dont l'humain a déjà fusionné le cadrage, et seulement s'il a allumé lui-même l'option de chantier
+  autonome : une intention à cadrer prend donc deux missions. La mission ne fusionne rien,
   n'engage pas d'argent, ne touche ni la production ni un secret. Le skill est du texte : huit fichiers sous
   `.ai/workflows/autopilote/`, un point d'entrée pour Claude et un pour Codex, aucun script nouveau. Il vient d'un
   projet consommateur où une seule mission réelle l'a éprouvé, jusqu'au plan détaillé et sans développement ; ses

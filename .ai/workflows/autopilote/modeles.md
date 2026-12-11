@@ -23,7 +23,7 @@ Branche par défaut retenue : <…> ; protection contre le push direct : <vérif
 Si elle n'est pas vérifiée — Réserve : rien ne garantit que le code de départ a été fusionné par vous.
 Accordé par vos mots : <… | rien>. Non accordé : <…>.
 Pour tout accorder d'un coup, copiez : « <une seule phrase qui réunit les accords manquants> ».
-Développement : <ouvert — la variable posée vaut pour toutes les sessions de l'environnement et change `aic-dev` : à retirer après la mission | fermé — il manque : <l'accord « chantier autonome » | la variable `AI_CONTEXT_DEV_UNATTENDED=1`, que vous seul posez là où les sessions de la mission la reçoivent | les clés de livraison de la configuration>>.
+Développement : <ouvert — la variable posée vaut pour toutes les sessions de l'environnement et change `aic-dev` : à retirer après la mission | fermé — il manque : <l'accord « chantier autonome » | la variable `AI_CONTEXT_DEV_UNATTENDED=1`, que vous seul posez là où les sessions de la mission la reçoivent | les clés de livraison de la configuration | le cadrage fusionné par vous : cette mission cadre, la suivante développera>>.
 Coût : au moins <n> millions de jetons si tout le budget est consommé (plancher, pas une estimation).
 Vous recevrez : <fiches, PR en brouillon, bilan>.
 Je ne ferai jamais : fusion, production, argent, secrets, envoi à l'extérieur.

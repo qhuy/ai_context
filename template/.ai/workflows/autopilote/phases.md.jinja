@@ -19,7 +19,7 @@ Les phases réutilisent les procédures du cadre. L'autopilote n'ajoute aucun do
 |---|---|---|
 | P0 | Préflight sans refus | P1 |
 | P1 | Porte passée, vigie « continuer », conditions du développement réunies | P3 |
-| P1 | Porte passée, mais une condition du développement manque | P7 : la mission s'arrête au cadrage et propose la suite |
+| P1 | Porte passée, mais une condition du développement manque, ou la mission a créé ou modifié une fiche de la tranche | P7 : la mission s'arrête au cadrage et propose la suite |
 | P1 | Porte non passée après une ronde de correction | Vigie : réduire à la tranche prête, ou suspendre |
 | P3 | Chantier bloqué avant le plan : suite complète non verte, ou condition refusée | P7 : la mission s'arrête au cadrage et propose la suite |
 | P3 | Plan dans l'allocation | P4, dans la même sous-session |
@@ -60,6 +60,9 @@ Le préflight est confié à un agent court en lecture seule : il ne lance que g
 | Accord « chantier autonome » | Les mots de l'humain dans le mandat |
 | Option de chantier autonome allumée par l'humain | `bash .ai/scripts/aic.sh dev` la montre allumée ; aucun agent ne pose la variable (`garde-fous.md`, § 3) |
 | Clés de livraison `delivery.pr_create_cmd` et `delivery.pr_draft: true` | `.ai/project/config.yml`, puis `.ai/config.yml` |
+| Cadrage validé par l'humain | Chaque fiche de la tranche existe sur la branche par défaut et y est identique : `git diff --quiet origin/<branche par défaut> HEAD -- <chemin de la fiche>` |
+
+**Cadrage validé par l'humain.** Le cadre lance un chantier après la validation du cadrage par l'humain (`.ai/workflows/dev-chantier.md`, « Un seul accord ») : ici, cette validation est la fusion des fiches sur la branche par défaut, faite par lui. Une fiche que la mission crée ou modifie n'est donc pas validée, quelle que soit la qualité du cadrage : la mission se limite au cadrage, et le bilan donne le geste (relire puis fusionner la PR de cadrage) et la phrase qui lance la mission de développement. Le préflight dit ce qu'il en est au départ ; le chef de cadrage le constate à la fin de P1 ; le chef de chantier le vérifie avant le plan.
 
 La mission n'écrit jamais ces clés (`garde-fous.md`, § 2). Si elles manquent, les lignes à ajouter sont préparées dans la file de l'humain, selon le contrat de `.ai/workflows/dev.md` (variables `AIC_PR_BRANCH`, `AIC_PR_BASE`, `AIC_PR_TITLE`, `AIC_PR_BODY_FILE`).
 
@@ -73,7 +76,7 @@ La mission n'écrit jamais ces clés (`garde-fous.md`, § 2). Si elles manquent,
 
 ## P1 — Cadrage
 
-Le chef de cadrage travaille sur la branche de mission. Aucun code. Un cadrage de conception (règles métier à fixer, plusieurs débats) se prévoit en deux sous-sessions dès l'allocation (`delegation.md`, § 6, « Session qui grossit »). Si les fiches existent et passent déjà la porte, il se borne à le prouver, à traiter les blocages qui y sont écrits et à faire le pré-mortem.
+Le chef de cadrage travaille sur la branche de mission. Aucun code. Un cadrage de conception (règles métier à fixer, plusieurs débats) se prévoit en deux sous-sessions dès l'allocation (`delegation.md`, § 6, « Session qui grossit »). Si les fiches existent et passent déjà la porte, il se borne à le prouver et à faire le pré-mortem, sans les modifier : une fiche modifiée n'est plus le cadrage que l'humain a validé, et le développement ne part pas dans cette mission (P0, « Cadrage validé par l'humain »).
 
 1. **Chercher l'existant** : `bash .ai/scripts/features-search.sh -- <mots>`. Une fiche existante se reprend, elle ne se double pas.
 2. **Choisir la procédure** : `aic-diagnose` si l'objectif est flou, `aic-frame` pour une feature, `aic-pilot` pour un paquet de sujets.
@@ -85,9 +88,9 @@ Le chef de cadrage travaille sur la branche de mission. Aucun code. Un cadrage d
 8. **Contrôles** : `bash .ai/scripts/check-features.sh`, `bash .ai/scripts/check-feature-docs.sh --strict <scope/id>` pour chaque fiche, index à jour, revue adverse du delta au niveau calculé (`bash .ai/scripts/review-level.sh`), une ronde de correction au plus puis une revue de vérification. Après un commit, la preuve de revue se contrôle avec ses deux bornes : `bash .ai/scripts/check-review-evidence.sh <scope/id> --base=<commit de départ> --head=HEAD --require-delta`.
 9. **Commit et push** sur la branche de mission, puis PR en brouillon vers la branche par défaut ; sans commande de PR configurée, son ouverture entre dans la file de l'humain (`garde-fous.md`, § 1). L'ouverture de la PR est écrite dans l'ordre de mission initial : demandée après coup à une session déjà lancée, elle peut être refusée comme un message d'agent (constaté le 2026-12-10).
 
-**Prêt à développer** quand, pour chaque fiche de la tranche : la phase est `spec` ; le contrôle strict est vert ; aucune question n'est sans décision ; rien dans la tranche ne dépend d'un acte de la file de l'humain, d'un blocage non levé ou d'une règle non validée (sauf accord exprès) ; la revue adverse ne laisse ni constat bloquant ni constat majeur ouvert.
+**Prêt à développer** quand, pour chaque fiche de la tranche : la phase est `spec` ; le contrôle strict est vert ; aucune question n'est sans décision ; rien dans la tranche ne dépend d'un acte de la file de l'humain, d'un blocage non levé ou d'une règle non validée (sauf accord exprès) ; la revue adverse ne laisse ni constat bloquant ni constat majeur ouvert ; la fiche est identique à celle de la branche par défaut (P0, « Cadrage validé par l'humain »). Une tranche dont une fiche vient d'être créée ou modifiée est prête à être relue par l'humain, pas à être développée.
 
-Le compte rendu liste : les fiches, les décisions (nombre, et où les lire), les règles à valider, les actes pour la file de l'humain, ce qui est sorti de la tranche et pourquoi, les signaux d'alerte du pré-mortem, les tranches proposées.
+Le compte rendu liste : les fiches, et pour chacune si elle est identique à celle de la branche par défaut (commande et résultat), les décisions (nombre, et où les lire), les règles à valider, les actes pour la file de l'humain, ce qui est sorti de la tranche et pourquoi, les signaux d'alerte du pré-mortem, les tranches proposées.
 
 ## P2 — Arbitrages
 
@@ -95,7 +98,7 @@ Voir `arbitrage.md`. Le débat se tient là où naît la question. Une question 
 
 ## P3 — Plan et planning
 
-Le chef de chantier suit `.ai/workflows/dev-plan.md`, « Option de chantier autonome », avec la branche de mission pour base. Il vérifie d'abord l'accord « chantier autonome » : les mots de l'humain dans la citation du mandat, et la variable posée par l'humain, qu'il constate dans sa propre session sans jamais la poser (`garde-fous.md`, § 3).
+Le chef de chantier suit `.ai/workflows/dev-plan.md`, « Option de chantier autonome », avec la branche de mission pour base. Il vérifie d'abord l'accord « chantier autonome » : les mots de l'humain dans la citation du mandat, la variable posée par l'humain, qu'il constate dans sa propre session sans jamais la poser (`garde-fous.md`, § 3), et le cadrage validé par l'humain : chaque fiche de la tranche est identique à celle de la branche par défaut (P0). Si l'un des trois manque, le chantier ne part pas.
 
 1. Suite complète d'abord, depuis la branche de mission : `bash .ai/scripts/check-baseline-regression.sh --base=origin/<branche par défaut>`. Le résultat attendu est `BASELINE: ok` ; `skipped` n'est toléré que sur un dépôt sans code (`code=absent`), comme le prévoit le cadre. Tout autre résultat est un blocage : le chantier ne part pas. C'est la première fois que des tests tournent dans la mission, et c'est dans la sous-session du chef de chantier.
 2. Conditions : `bash .ai/scripts/aic.sh dev launch <nom-court> <scope/id>... --base=<branche de mission>`. Une condition refusée est un blocage, rendu tel quel : le chef de chantier ne modifie ni la branche de mission ni la configuration.
@@ -150,10 +153,20 @@ Le chef de déploiement rend un **mode d'emploi** rangé dans la fiche (« Dépl
 
 Écrit par l'orchestrateur depuis le registre et les comptes rendus rangés, selon `modeles.md`, « Bilan ». Il suit le contrat de restitution du projet (`.ai/agent/response-style.md`) : les gestes de l'humain d'abord, numérotés, chacun avec un lien ou une commande exacte (`garde-fous.md`, § 4) ; puis les décisions à valider en six lignes ; ce qui est vérifié et ce qui ne l'est pas ; le budget consommé ; les leçons (`cap.md`, § 6).
 
-L'ordre des gestes de fusion est donné, et la fusion reste à l'humain :
+L'ordre des gestes de fusion est donné, et la fusion reste à l'humain.
 
-1. relire le cadrage sur la PR de la branche de mission, sans la fusionner ;
+Mission qui a cadré (elle a créé ou modifié une fiche) :
+
+1. relire le cadrage sur la PR de la branche de mission ;
 2. valider ou refuser les règles métier et les décisions marquées « fragile » ;
-3. fusionner les PR des lots dans la branche de mission, dans l'ordre de leurs dépendances ;
-4. fusionner la PR de la branche de mission vers la branche par défaut ;
-5. fusionner en dernier la PR de la branche de pilotage, qui porte le dossier de la mission, s'il veut en garder la trace.
+3. fusionner la PR de la branche de mission vers la branche par défaut : c'est la validation du cadrage ;
+4. pour développer, lancer une nouvelle mission sur les fiches fusionnées, avec la phrase donnée par le bilan ;
+5. fusionner la PR de la branche de pilotage, qui porte le dossier de la mission, s'il veut en garder la trace.
+
+Mission qui a développé (cadrage déjà fusionné) :
+
+1. valider ou refuser les décisions marquées « fragile » ;
+2. fusionner les PR des lots dans la branche de mission, dans l'ordre de leurs dépendances ;
+3. fusionner la PR de la branche de mission vers la branche par défaut ;
+4. retirer la variable de chantier autonome de l'environnement, sauf s'il veut la garder (`garde-fous.md`, § 3) ;
+5. fusionner en dernier la PR de la branche de pilotage, s'il veut en garder la trace.

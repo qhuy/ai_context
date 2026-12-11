@@ -13,6 +13,7 @@ Rien à faire : `copier update` suffit, aucune réponse ni configuration ne chan
 - Un projet qui porte déjà sa propre copie de ce skill sous un autre nom (par exemple `autopilote`, rangé sous
   `.ai/project/skills/`) la retire à cette mise à jour, avec ses deux points d'entrée, pour ne pas garder deux
   procédures concurrentes. La fiche du projet qui la décrivait se clôture ou renvoie vers `aic-autopilote`.
+- Une mission ne développe que des fiches dont l'humain a déjà fusionné le cadrage sur la branche par défaut : une intention à cadrer prend deux missions, la première pour le cadrage, la seconde pour le développement.
 - Une mission ne développe que si l'humain a posé lui-même `AI_CONTEXT_DEV_UNATTENDED=1` là où ses sessions la reçoivent, en plus de l'accord écrit et des clés de livraison ; aucun agent ne la pose. Sur un environnement cloud, la variable vaut pour toutes les sessions de cet environnement : la retirer après la mission.
 - Avant une première mission : lancer le mode à-blanc (`/aic-autopilote à-blanc <intention>`), qui ne crée rien et
   dit ce qui manque au projet (protection de la branche par défaut, clés de livraison).
