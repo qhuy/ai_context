@@ -25,3 +25,8 @@
 - Relecture adverse (non croisée) : la contradiction avec l'option de chantier autonome est levée ; reste la règle B0, à l'humain. Deux écarts mineurs des notes de suivi corrigés (liste des fichiers de cette entrée, phrase d'introduction des décisions).
 - Preuves de relecture de cette entrée : `review/2026-12-11-30be8e9e.md` (contradiction levée, deux mineurs) puis `review/2026-12-11-0805ea52.md` (go avec réserves sur la version déposée).
 - Réserve connue, laissée telle quelle pour ne pas périmer la preuve : la quatrième condition du développement (« Cadrage validé par l'humain ») n'a été ni rejouée à blanc par un agent neuf, ni éprouvée en mission. À inscrire parmi les hypothèses de la fiche et de `delegation.md`, § 1, à la prochaine modification du skill.
+
+## 2026-12-11 — règle B0 respectée
+- Question posée à l'humain : quelle fiche clôturer en contrepartie de la création de celle-ci ; `workflow/feature-id-naming-guard` recommandée, la plus ancienne en phase de revue. Réponse : « go ».
+- Fiche `workflow/feature-id-naming-guard` clôturée après vérification (clauses en place, comportement constaté par un essai). Décision 11 réécrite ; la ligne « Non vérifié » de la fiche porte désormais la quatrième condition du développement.
+- Non-régression : `BASELINE: ok reason=suite-verte` (143 tests unitaires, yq v4.44.3).

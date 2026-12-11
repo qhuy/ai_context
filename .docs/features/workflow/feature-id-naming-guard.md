@@ -11,7 +11,7 @@ keywords:
   - re-présenter la proposition
   - go invalidé par changement d'id
   - cohérence id périmètre engagé
-status: active
+status: done
 type: feature
 description: "L'id d'une fiche nomme le périmètre engagé, jamais le non-couvert ; tout changement d'id après validation invalide le go et impose une re-présentation courte."
 depends_on:
@@ -41,11 +41,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "clauses insérées dans les 10 fichiers touches ; parité et checks verts"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "lancer aic-ship : quality gate puis commit feat(workflow) ; acceptance comportementale à observer sur les prochains cadrages réels"
-  updated: 2026-09-01
+  resume_hint: "feature clôturée le 2026-12-11"
+  updated: 2026-12-11
 ---
 
 # Garde-fou de nommage des ids de fiche et re-présentation après go
@@ -106,7 +106,7 @@ L'agent propose `scope/id` ; l'utilisateur corrige ou demande un auto-check ; l'
 
 ## Validation
 
-- Acceptance : scénario bob-cadrage rejoué (correction + go simultanés, id changé par auto-check) ⇒ l'agent re-présente au lieu de créer ; un id nommant un non-couvert est refusé au moment de la proposition.
+- Acceptance : scénario bob-cadrage rejoué (correction + go simultanés, id changé par auto-check) ⇒ l'agent re-présente au lieu de créer ; un id nommant un non-couvert est refusé au moment de la proposition. Constaté le 2026-12-11 par un agent neuf, en lecture seule, qui n'a lu que `.ai/workflows/feature-new.md` (compte rendu : `feature-id-naming-guard/essai-2026-12-11.md`) : dans les deux cas, il garde l'id du livrable engagé, ne crée rien et redemande un `go`.
 - Relecture croisée des 4 copies `aic-frame` et des paires runtime/miroir.
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/build-feature-index.sh --write`
@@ -152,3 +152,4 @@ Rollback par revert documentaire des fichiers touchés. Downstream : les consomm
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.ai/workflows/document-feature.md` (et miroirs du modèle) reformulés — la consigne ambiguë « Avant DONE » devient trois états de fin de tâche (Lecture terminée, Modification vérifiée, Prêt à livrer) ; contrat propre à cette fiche inchangé.
 - 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 1) : `feature-new`, `document-feature`, `FEATURE_TEMPLATE` et le skill `aic-frame` (4 copies) gagnent un renvoi d'une ligne vers `.ai/workflows/business-knowledge.md` (règle métier : renvoi et lien plutôt que résumé ; intention qui change une règle : `knowledge_proposes` et `knowledge impacts`). Clauses de nommage inchangées.
 - 2026-11-29 (traversée par `workflow/knowledge-business-rule-links`, non commité) : renvoi d'une ligne vers « Règles métier derrière une intention » du guide métier (une référence par règle métier, décision utilisateur).
+- 2026-12-11 : acceptation comportementale constatée par un essai sur deux situations (auto-correction d'id livrée avec un `go` ; id suggéré qui nomme une piste future). Limite relevée, sans correction : la procédure ne dit pas si le `go` reste valable quand l'agent examine un changement d'id puis y renonce ; l'agent d'essai a redemandé un `go` par précaution, ce qui est le sens voulu ; à préciser dans `feature-new.md` si un cas réel montre l'inverse. Fiche clôturée sur décision de l'humain, au titre de la règle B0, en même temps que la création de `workflow/aic-autopilote`.

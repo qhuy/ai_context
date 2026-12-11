@@ -50,3 +50,25 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règle « demande déjà complète » précisée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, ligne de fin de procédure retirée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
+
+## 2026-12-11 18:00 — DONE
+
+### Evidence
+- Build : sans objet (fiche documentaire, aucun code).
+- Tests : `bash .ai/scripts/check-baseline-regression.sh --reuse` ✅ `BASELINE: ok reason=suite-verte` (143 tests unitaires, yq v4.44.3, la version fixée par l'intégration continue) ; `check-dogfood-drift.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict workflow/feature-id-naming-guard` ✅.
+- Acceptation comportementale : essai du 2026-12-11 par un agent neuf, en lecture seule (`feature-id-naming-guard/essai-2026-12-11.md`) ✅.
+- Revue du delta : `review/2026-12-11-2326b4c8.md` (claude, go avec réserves, revue non croisée).
+- Non-régression : ok.
+
+### Résumé livré
+- L'id d'une fiche nomme le périmètre engagé, jamais le non-couvert, la cause racine différée ou une piste future.
+- Un id qui change après validation fait tomber le `go` : re-présentation courte avant toute écriture.
+- Clauses en place dans les dix fichiers de `touches` (procédures `feature-new` et `document-feature`, modèle de fiche, workflow `aic-frame`, et leurs gabarits).
+
+### Clôture
+- Décidée par l'humain le 2026-12-11, au titre de la règle B0, en contrepartie de la création de `workflow/aic-autopilote` : à la question posée avec cette fiche recommandée, il a répondu « go ».
+- Choix de la fiche : parmi les fiches `workflow` en phase `review`, c'est celle dont `progress.updated` est le plus ancien (2026-09-01 ; la suivante, `ecosystem-usage-watch`, date du 2026-09-10).
+- Réserves de la revue laissées telles quelles : la limite relevée par l'essai (`go` après un changement d'id envisagé puis abandonné) n'est pas tranchée dans `feature-new.md` ; une tâche séparée est proposée à l'humain.
+
+### Commit
+docs(workflow): clôture de feature-id-naming-guard au titre de la règle B0
