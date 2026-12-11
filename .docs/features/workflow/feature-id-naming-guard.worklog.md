@@ -50,3 +50,15 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règle « demande déjà complète » précisée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, ligne de fin de procédure retirée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
+
+## 2026-12-11 — update
+- Intent : trancher la valeur du go quand l'utilisateur demande un réexamen de l'id avec son go et que l'agent, après examen, garde l'id présenté.
+- Fichiers/surfaces : `.ai/workflows/feature-new.md` (Phase 2) et son gabarit ; étape `route=feature` des quatre copies du workflow `aic-frame` (`.claude`, `.agents` et leurs gabarits).
+- Décision : le go reçu reste valable si le réexamen garde la proposition présentée, l'agent l'annonçant en une ligne (id conservé + raison) — la validation ne tombe que si un élément structurant change, et l'utilisateur a donné son go en demandant lui-même l'examen — si elle est fausse, une fiche est créée sous un id que l'utilisateur aurait voulu rediscuter, à renommer après coup.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`.
+- Next : observer sur un cadrage réel qu'un agent neuf annonce « id conservé » sans redemander de go ; le compte rendu d'essai du 2026-12-11 cité dans la demande est absent du dépôt.
+
+## 2026-12-11 — update (corrections après relecture)
+- Intent : appliquer les quatre constats mineurs de la relecture contradictoire du jour (`review/2026-12-11-c3d28fb4.md`, verdict go).
+- Fichiers/surfaces : quatre copies du workflow `aic-frame` (la phrase devient mot pour mot celle de `feature-new`, « proposition telle que présentée » au lieu de « id présenté ») ; fiche : sections Décisions, Comportement attendu, Contrats, Validation, Historique et suivi d'avancement.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict workflow/feature-id-naming-guard`, relecture de vérification.
