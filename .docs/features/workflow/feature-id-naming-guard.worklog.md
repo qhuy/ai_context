@@ -62,3 +62,15 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - Intent : appliquer les quatre constats mineurs de la relecture contradictoire du jour (`review/2026-12-11-c3d28fb4.md`, verdict go).
 - Fichiers/surfaces : quatre copies du workflow `aic-frame` (la phrase devient mot pour mot celle de `feature-new`, « proposition telle que présentée » au lieu de « id présenté ») ; fiche : sections Décisions, Comportement attendu, Contrats, Validation, Historique et suivi d'avancement.
 - Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict workflow/feature-id-naming-guard`, relecture de vérification.
+
+## 2026-12-12 — update
+- Intent : fermer les deux constats restants de la relecture de vérification du 2026-12-11 (`review/2026-12-11-76ff86a4.md`, N1 et N2).
+- Fichiers/surfaces : quatre copies du workflow `aic-frame`, étape `route=feature` ; fiche : Contrats, Décisions, Historique.
+- Décision : étendre la re-présentation du cadrage à scope, périmètre et touches plutôt que restreindre la fiche à l'id — la fiche et `feature-new` posent déjà la règle large, le cadrage était la copie étroite — si elle est fausse, une re-présentation d'une ligne de trop quand seul le périmètre bouge.
+- Décision : le 2026-12-11, aligner mot pour mot la phrase « réexamen » du cadrage sur celle de `feature-new` plutôt qu'écrire « même règle » dans la fiche — une phrase identique se vérifie par recherche exacte et ne peut pas diverger en portée — si elle est fausse, quatre copies à retoucher ensemble.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict`, relecture contradictoire, suite complète.
+
+## 2026-12-12 — update (corrections après relecture)
+- Intent : appliquer les constats N3 et N4 de la relecture `review/2026-12-12-4511585f.md` (verdict go) ; famille récurrente « fiche oubliée après correction », traitée par une relecture complète de l'en-tête et des sections Comportement attendu, Contrats et Validation.
+- Fichiers/surfaces : fiche seule — `step` et `resume_hint`, scénario d'acceptation « élément structurant changé, id inchangé », conduite correspondante dans Comportement attendu, ligne Contrats de `feature-new` complétée par « touches ».
+- Validation : `check-features.sh --no-write`, `check-feature-docs.sh --strict`, relecture de vérification, puis suite complète avant commit.
