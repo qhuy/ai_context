@@ -39,11 +39,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: implement
-  step: "fiche créée, option --rules en cours"
+  phase: review
+  step: "option --rules livrée (commit 149463b1, publiée dans la v1.27.0) ; trois revues et validation consignées au journal le 2026-12-01"
   blockers: []
-  resume_hint: "Lot 1 du chantier de migration vers les fiches de référence. Le guide business-knowledge.md n'est pas modifié ici : le lot 2, rebasé, y écrira la commande."
-  updated: "2026-12-01"
+  resume_hint: "Rien à développer. Clôture (feature-done) avec accord humain."
+  updated: "2026-12-15"
 ---
 
 # Retrouver la référence en vigueur d'une règle métier

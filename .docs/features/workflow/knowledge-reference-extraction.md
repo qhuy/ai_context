@@ -43,11 +43,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: implement
-  step: "lot 3 repris le 2026-11-29 ; constats des revues d0eddc2e, 9e3733da, 156ea2f8 et 80fc6686 corrigés ; validation complète puis commit feat(workflow) avec accord"
+  phase: review
+  step: "lot 3 livré (commit 37b74a4a, v1.24.0) ; rangement de la référence dans le dépôt du code (d77ac73f) et règles de rédaction (0fcda4a2) publiés dans la v1.29.0"
   blockers: []
-  resume_hint: "Validation complète (check-baseline-regression), puis commit feat(workflow) avec accord ; MIGRATION : rapports de vérification scellés exigés, gate bloquante par défaut."
-  updated: "2026-11-28"
+  resume_hint: "Rien en cours dans le dépôt. Vérifier les critères d'acceptation contre l'état publié, puis clôture (feature-done) avec accord humain."
+  updated: "2026-12-15"
 ---
 
 # Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code

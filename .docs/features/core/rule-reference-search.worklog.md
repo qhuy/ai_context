@@ -18,3 +18,7 @@
 
 ## 2026-12-01 — revue 3 et validation
 - Revue adverse 3 (Codex) : go avec réserves ; quatre constats antérieurs levés, aucun nouveau. Réserve : tests non exécutables dans le bac à sable du relecteur ; exécutés en session (13 tests ciblés verts).
+
+## 2026-12-15 — avancement remis à jour
+
+- L'avancement disait encore « option --rules en cours » : le commit `149463b1` est sur `main` depuis la v1.27.0 (`git describe --contains 149463b1`). Phase passée à `review`, reste la clôture avec accord humain. Aucun code touché.
