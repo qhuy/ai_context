@@ -15,7 +15,7 @@
 # when given; otherwise the suite deduces it from the contract like starter.mk.
 
 GO                   ?= go
-CONFORMANCE_GO_IMAGE := golang:1.27.4-alpine
+CONFORMANCE_GO_IMAGE := golang:1.27.5-alpine
 BIN                  := bin/conformance
 CONTRACT             := ../../apps/api/openapi.yaml
 PROFILE_FLAG          = $(if $(CONFORMANCE_PROFILE),--profile $(CONFORMANCE_PROFILE))

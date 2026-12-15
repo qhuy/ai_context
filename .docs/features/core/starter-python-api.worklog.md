@@ -212,3 +212,7 @@ Sur le même delta (`sha256:c1609e28…`) : revue adverse croisée (`reviewer=co
 ## 2026-12-07 — test rendu robuste
 
 - 2026-12-07 : test `tests/unit/test-starter-python-api.sh` rendu robuste ; la variable de poste UV_NATIVE_TLS, signalée comme dépréciée par uv, est reportée sur UV_SYSTEM_CERTS. Aucun changement de comportement du produit.
+
+## 2026-12-15 — Go 1.27.5 (porteur `core/starter-go-api`)
+
+- `Dockerfile.toolchain` : Go embarqué pour la suite de conformité, passé de Go 1.27.4 à 1.27.5 : `govulncheck` refuse 1.27.4 (cinq failles de la bibliothèque standard). Décision et preuve dans `core/starter-go-api` (2026-12-15) ; `tests/unit/test-starter-python-api.sh` vert.

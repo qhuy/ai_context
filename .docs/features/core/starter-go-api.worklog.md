@@ -195,3 +195,11 @@
 ## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
 
 - Ajout seulement, pour le front Flutter : `docs/security-baseline.md.jinja` gagne la section « Front (apps/mobile, Flutter) » (24 contrôles MASVS, `flutter_rows`), sans toucher aux lignes du back ; `infra/idp/realm-app.json.jinja` déclare l'adresse de retour `com.example.<nom>://auth/callback` aussi pour `front_tech=flutter` (même schéma que pour Expo). Contrat d'API et suite de conformité inchangés.
+
+## 2026-12-15 — Go 1.27.5 (audit de sécurité rouge sur Go 1.27.4)
+
+- Constat : `test-starter-api-contract` rouge sur la branche et sur `main` (e8e48e11) à l'étape `make check` du projet rendu ; `govulncheck` signale cinq failles de la bibliothèque standard de Go 1.27.4, corrigées en 1.27.5. Les trois suites du 2026-12-10 étaient vertes : les avis ont été publiés depuis.
+- Correction : `toolchain go1.27.5` dans `go.mod` ; `golang:1.27.5@sha256:69a66737…` dans les trois `Dockerfile.toolchain` (Go, Python, .NET) ; `golang:1.27.5-alpine@sha256:116c17d8…` dans `Dockerfile` ; `golang:1.27.5-alpine` dans `infra/conformance/Makefile`. Le commentaire daté de `perf-reference.json` (mesure du 2026-11-27 sous 1.27.4) est laissé tel quel.
+- Preuve : `bash tests/run-unit-tests.sh tests/unit/test-starter-api-contract.sh tests/unit/test-starter-go-api.sh tests/unit/test-starter-python-api.sh tests/unit/test-starter-dotnet-api.sh` : 4 tests verts (378 s).
+- Relecture croisée Codex (`review/2026-12-15-b4c7d3b0.md`) : go avec réserves. Retenu : la fiche disait à tort que Dependabot suit toutes les versions de Go d'un projet rendu ; il ne lit pas `infra/conformance/Makefile` (`template/.github/dependabot.yml`, dossiers `/apps/*`). Phrase corrigée, limite inscrite ; `progress.updated` mis au jour. Non retenu dans ce lot : déplacer l'image de conformité dans un fichier Docker suivi par Dependabot (évolution à part, à décider).
+- Suite complète sur le correctif : `BASELINE: ok reason=suite-verte` (143 tests).
