@@ -141,6 +141,8 @@ new_tmp unit
 unit_log="$new_tmp_path"
 if bash "$repo_root/tests/run-unit-tests.sh" >"$unit_log" 2>&1; then
   echo "  ✓ tests unitaires PASS ($(tail -n 1 "$unit_log" | sed 's/^UNIT_TESTS: //'))"
+  # Signaux d'une suite verte (test lent, objets Docker restants) : à voir avant de publier.
+  { grep -E '^(SLOW |DOCKER_LEFTOVERS:)' "$unit_log" || true; } | sed 's/^/    ⚠️  /'
   rm -f "$unit_log"
 else
   keep_tmp "$unit_log"

@@ -5,7 +5,7 @@ scope_probable: "quality"
 route: "feature"
 level: "high"
 evidence: "Mesures du 2026-12-10 sur le poste du mainteneur (16 cœurs, Docker actif, une machine virtuelle Windows active) : 19 tests longs joués un par un ; journaux .rc de 37 suites complètes du 3 au 9 décembre ; /usr/bin/time et sample sur la suite de conformité ; essais des 176 variantes en file glissante, hors dépôt ; rejeu de la suite sur trois anciens états du dépôt. Détail au § Mesures."
-next_hint: "Lot 1 fait et vérifié le 2026-12-10 sur la branche ccr-903b811a-vbuab1, non commité : suite complète de 1 573 s à 605-639 s (trois suites vertes). Reste : accord de commit, puis passage de relais confirmé vers quality/gate-rapide pour le lot 2 (tests longs en premier), nécessaire pour passer sous dix minutes."
+next_hint: "Lots 1 et 2 faits et vérifiés le 2026-12-10 sur la branche ccr-903b811a-vbuab1 : suite complète de 1 573 s à 548-593 s (trois suites vertes sous dix minutes). Lot 1 commité (074302be). Reste à décider : l'option 3 (travail sur test-starter-engine, qui borne désormais la suite)."
 created_at: "2026-12-10"
 updated_at: "2026-12-10"
 ---
@@ -404,6 +404,13 @@ l'estimation de 9 minutes était optimiste de 5 à 39 s. La suite est désormais
 `test-starter-engine` (500 à 534 s), qui démarre environ 100 s après le début ; le lot 2
 (tests longs en premier) reste donc nécessaire. Détail dans le journal de travail de
 `core/starter-api-contract`.
+
+Résultat du lot 2, mesuré le même jour : tests longs en tête de file, signaux des tests lents
+et des restes Docker ; trois suites vertes de 143 tests en 548 s, 555 s et 593 s. Le critère
+« trois suites vertes sous dix minutes » est tenu, de 7 s pour la plus lente. Le gain du lot 2
+est de 12 à 84 s, moins que les 100 s attendus : lancés ensemble, les tests longs se gênent.
+La suite finit maintenant trois secondes après `test-starter-engine` (545 à 590 s). Détail
+dans le journal de travail de `quality/gate-rapide`.
 
 ## Sources
 

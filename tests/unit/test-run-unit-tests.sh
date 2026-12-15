@@ -112,6 +112,10 @@ check "suite non lançable : BASELINE inconclusive" "BASELINE: inconclusive reas
 
 # 5 ter. Aide lisible depuis un autre répertoire.
 check "aide depuis tests/" "1" "$(cd tests && bash run-unit-tests.sh --help 2>/dev/null | grep -c '^run-unit-tests.sh')"
+# L'aide recopie l'en-tête du lanceur en entier, signaux compris, et rien au-delà.
+help_out="$(bash "$RUNNER" --help 2>/dev/null)"
+check "aide : va jusqu'à la dernière ligne de l'en-tête" "qu'envoie check-baseline-regression.sh)." "$(printf '%s\n' "$help_out" | tail -n 1)"
+check "aide : décrit les deux signaux" "2" "$(printf '%s\n' "$help_out" | grep -c '^  SLOW \|^  DOCKER_LEFTOVERS: ')"
 
 # 6. Deux tests homonymes : refus avant lancement (sinon le second écraserait le premier).
 mkdir -p "$tmp/d1" "$tmp/d2"
@@ -156,6 +160,70 @@ sleep 0.2
 check "descendant sourd à SIGTERM : code 143" "143" "$rc"
 check "descendant sourd à SIGTERM : arrêté" "mort" "$(vivant "$deaf_pid" && echo vivant || echo mort)"
 kill -KILL "$deaf_pid" 2>/dev/null || true
+
+# 10. Tests longs en tête de file : avec une seule tâche, l'ordre de départ est l'ordre de
+# la file. Les noms viennent de LONG_TESTS ; un test hors liste passe après.
+mkdir -p "$tmp/o"
+for n in aaa test-dev-report test-starter-engine; do
+  printf '#!/bin/bash\necho "%s" >> "%s"\n' "$n" "$tmp/o/order.txt" > "$tmp/o/$n.sh"
+done
+rc=0; out="$(bash "$RUNNER" --jobs=1 --logs="$tmp/l10" "$tmp/o/aaa.sh" "$tmp/o/test-dev-report.sh" "$tmp/o/test-starter-engine.sh")" || rc=$?
+check "tests longs d'abord : code 0" "0" "$rc"
+check "tests longs d'abord : ordre de départ (liste LONG_TESTS, puis les autres)" "test-starter-engine test-dev-report aaa" "$(tr '\n' ' ' < "$tmp/o/order.txt" | sed 's/ $//')"
+check "tests longs d'abord : lignes par test dans l'ordre de la sélection" "aaa test-dev-report test-starter-engine" "$(printf '%s\n' "$out" | sed -n 's/^PASS \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+# Chaque nom de LONG_TESTS désigne un test existant et n'est pas aussi dans SERIAL_TESTS.
+long_names="$(sed -n '/^LONG_TESTS=(/,/^)/p' "$RUNNER" | grep -o 'test-[a-z0-9-]*\.sh' || true)"
+check "LONG_TESTS : liste lue" "1" "$([ "$(printf '%s\n' "$long_names" | grep -c .)" -ge 5 ] && echo 1 || echo 0)"
+missing=""
+for n in $long_names; do [ -f "tests/unit/$n" ] || missing="$missing $n"; done
+check "LONG_TESTS : chaque nom désigne un test de tests/unit" "" "$missing"
+serial_line="$(grep '^SERIAL_TESTS=(' "$RUNNER")"
+both=""
+for n in $long_names; do case "$serial_line" in *"$n"*) both="$both $n" ;; esac; done
+check "LONG_TESTS : aucun test aussi dans SERIAL_TESTS" "" "$both"
+check "LONG_TESTS : aucun nom en double" "" "$(printf '%s\n' "$long_names" | sort | uniq -d | tr '\n' ' ')"
+
+# 11. Signal SLOW : un test plus long que le seuil est nommé avant la ligne finale, même
+# avec --quiet, sans changer le code de sortie ; un test rapide ne l'est pas.
+printf '#!/bin/bash\nsleep 3\n' > "$tmp/t/lent.sh"
+rc=0; out="$(AI_CONTEXT_TEST_SLOW_SECONDS=1 bash "$RUNNER" --jobs=2 --logs="$tmp/l11" "$tmp/t/pass1.sh" "$tmp/t/lent.sh")" || rc=$?
+check "test lent : code 0 (simple signal)" "0" "$rc"
+check "test lent : nommé avec sa durée et le seuil" "1" "$(printf '%s\n' "$out" | grep -c '^SLOW lent [0-9][0-9]*s (seuil 1s)$')"
+check "test rapide : pas de signal" "0" "$(printf '%s\n' "$out" | grep -c '^SLOW pass1 ' || true)"
+check "test lent : la ligne finale reste la dernière" "UNIT_TESTS: ok total=2 passed=2 failed=0" "$(last "$out")"
+rc=0; out="$(AI_CONTEXT_TEST_SLOW_SECONDS=1 bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l11q" "$tmp/t/pass1.sh" "$tmp/t/lent.sh")" || rc=$?
+check "test lent : signal affiché avec --quiet" "1" "$(printf '%s\n' "$out" | grep -c '^SLOW lent ')"
+check "--quiet : aucune ligne par test" "0" "$(printf '%s\n' "$out" | grep -c '^PASS ' || true)"
+rc=0; out="$(bash "$RUNNER" --jobs=2 --logs="$tmp/l11d" "$tmp/t/pass1.sh" "$tmp/t/lent.sh")" || rc=$?
+check "seuil par défaut (300 s) : un test de 3 s n'est pas signalé" "0" "$(printf '%s\n' "$out" | grep -c '^SLOW ' || true)"
+rc=0; AI_CONTEXT_TEST_SLOW_SECONDS=vite bash "$RUNNER" --logs="$tmp/l11x" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
+check "seuil invalide : 126" "126" "$rc"
+
+# 12. Signal DOCKER_LEFTOVERS : faux docker en tête du PATH, dont l'état est un dossier ;
+# un test y laisse un conteneur et un volume. Simple signal : code de sortie inchangé.
+mkdir -p "$tmp/dockerbin" "$tmp/dstate"
+printf 'c-existant\n' > "$tmp/dstate/c"; printf 'n-existant\n' > "$tmp/dstate/n"; printf 'v-existant\n' > "$tmp/dstate/v"
+cat > "$tmp/dockerbin/docker" <<FAKE
+#!/bin/bash
+case "\$1 \$2" in
+  "ps -a") cat "$tmp/dstate/c" ;;
+  "network ls") cat "$tmp/dstate/n" ;;
+  "volume ls") cat "$tmp/dstate/v" ;;
+  *) exit 1 ;;
+esac
+FAKE
+chmod +x "$tmp/dockerbin/docker"
+printf '#!/bin/bash\necho c-laisse >> "%s"\necho v-laisse >> "%s"\n' "$tmp/dstate/c" "$tmp/dstate/v" > "$tmp/t/fuit.sh"
+rc=0; out="$(PATH="$tmp/dockerbin:$PATH" AI_CONTEXT_TEST_DOCKER_CHECK=1 bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l12" "$tmp/t/pass1.sh" "$tmp/t/fuit.sh")" || rc=$?
+check "restes Docker : code 0 (simple signal)" "0" "$rc"
+check "restes Docker : comptés par sorte et nommés" "1" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS: containers=+1 networks=+0 volumes=+1 : c-laisse v-laisse (listes : ')"
+check "restes Docker : la ligne finale reste la dernière" "UNIT_TESTS: ok total=2 passed=2 failed=0" "$(last "$out")"
+rc=0; out="$(PATH="$tmp/dockerbin:$PATH" AI_CONTEXT_TEST_DOCKER_CHECK=1 bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l12b" "$tmp/t/pass1.sh" "$tmp/t/pass2.sh")" || rc=$?
+check "aucun reste Docker : pas de signal" "0" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS' || true)"
+rc=0; out="$(PATH="$tmp/dockerbin:$PATH" bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l12c" "$tmp/t/pass1.sh" "$tmp/t/fuit.sh")" || rc=$?
+check "sous-ensemble sans réglage : relevé Docker non fait" "0" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS' || true)"
+rc=0; out="$(PATH="$tmp/dockerbin:$PATH" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l12d" "$tmp/t/pass1.sh" "$tmp/t/fuit.sh")" || rc=$?
+check "relevé Docker coupé par AI_CONTEXT_TEST_DOCKER_CHECK=0" "0" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS' || true)"
 
 # 9. Câblage : la suite configurée passe par le lanceur, le smoke ne rejoue pas tests/unit.
 cmd="$(bash -c '. .ai/scripts/_lib.sh; _read_yaml_scalar quality full_test_cmd .ai/project/config.yml')"

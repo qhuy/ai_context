@@ -30,6 +30,7 @@ unit_stub() {
   # shellcheck disable=SC2016  # $PPID est évalué par le bouchon, pas ici
   case "$1" in
     pass) printf '#!/bin/bash\necho "UNIT_TESTS: 1 passed"\n' ;;
+    signal) printf '#!/bin/bash\necho "SLOW bouchon 400s (seuil 300s)"\necho "DOCKER_LEFTOVERS: containers=+1 networks=+0 volumes=+0 : proj-x"\necho "UNIT_TESTS: 1 passed"\n' ;;
     fail) printf '#!/bin/bash\necho "FAIL bouchon-%s"\necho "UNIT_TESTS: 1 failed"\nexit 1\n' "$RANDOM" ;;
     term) printf '#!/bin/bash\nkill -TERM "$PPID"\nsleep 1\necho "UNIT_TESTS: interrompu"\n' ;;
   esac >"$REPO/tests/run-unit-tests.sh"
@@ -50,6 +51,16 @@ for i in 1 2; do
   [[ "$out" == *"tests unitaires PASS (1 passed)"* ]] || fail "passage réussi $i : verdict PASS absent" "$LINENO"
   [[ -z "$(leftovers)" ]] || fail "passage réussi $i : temporaires restants [$(leftovers)]" "$LINENO"
 done
+
+# 1 bis. Suite verte avec signaux : ils sont affichés avec le verdict PASS.
+unit_stub signal
+rc=0
+out="$(run_release 2>&1)" || rc=$?
+[[ "$rc" -eq 0 ]] || fail "signaux : code 0 attendu, obtenu $rc" "$LINENO"
+[[ "$out" == *"tests unitaires PASS (1 passed)"* ]] || fail "signaux : verdict PASS absent" "$LINENO"
+[[ "$out" == *"SLOW bouchon 400s"* ]] || fail "signaux : ligne SLOW absente" "$LINENO"
+[[ "$out" == *"DOCKER_LEFTOVERS: containers=+1"* ]] || fail "signaux : ligne DOCKER_LEFTOVERS absente" "$LINENO"
+[[ -z "$(leftovers)" ]] || fail "signaux : temporaires restants [$(leftovers)]" "$LINENO"
 
 # 2. Deux échecs de suite : le second ne bute pas sur le journal du premier ; chaque
 # journal gardé existe, porte la sortie de son passage et seul lui reste.
