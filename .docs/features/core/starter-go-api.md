@@ -9,7 +9,7 @@ keywords:
   - make check sur un rendu neuf pour le back Go
   - suite de conformité passée par le back Go
   - back sans mot de passe stocké
-status: active
+status: done
 type: feature
 description: "Socle back Go livré dans apps/api : authentification par jetons, domaines users et notes, migrations, tests et image de production, conforme à la suite de conformité."
 depends_on:
@@ -44,11 +44,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "socle Go livré dans template/apps/{% if back_tech == 'go' %}api{% endif %} ; make check vert sur un rendu neuf (suite de conformité comprise) ; preuves dans tests/unit/test-starter-go-api.sh ; revue Codex en cours"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Lot 05 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
-  updated: 2026-12-15
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Socle Go conforme au contrat d'API

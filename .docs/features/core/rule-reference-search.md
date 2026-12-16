@@ -10,7 +10,7 @@ keywords:
   - recherche des fiches de référence
   - brouillon de règle concurrent
   - terme d'exception d'une règle
-status: active
+status: done
 type: feature
 description: "Option --rules de features-search.sh : ne cherche que les fiches reference et contract, lit leurs sections Règle, Périmètre et Exceptions, fait passer les références applicables (active, done) devant et étiquette les autres non applicables."
 depends_on:
@@ -39,11 +39,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "option --rules livrée (commit 149463b1, publiée dans la v1.27.0) ; trois revues et validation consignées au journal le 2026-12-01"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Rien à développer. Clôture (feature-done) avec accord humain."
-  updated: "2026-12-15"
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Retrouver la référence en vigueur d'une règle métier

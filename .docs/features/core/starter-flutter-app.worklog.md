@@ -236,3 +236,17 @@ Revue adverse croisée (`reviewer=codex crossed=yes`, `gpt-6-astra`, effort `hig
 - Sonde : la création d'un réseau Docker nommé par le lot échoue de la même façon ; 28 réseaux `proj-*` laissés par `test-starter-api-contract` (défaut connu du lot 04), non supprimés (interdit). Livraison suspendue selon la consigne (arrêt si Docker manque de plage d'adresses) ; rien n'est commité ni poussé.
 - Reprise après le nettoyage de Docker par le mainteneur (option A) : non-régression `--reuse --base=origin/main` → `BASELINE: ok reason=suite-verte` (branche 121/121, 1 528 s), sans coupure npm ; le test du contrat d'API laisse de nouveau un réseau `proj-*` (défaut connu du lot 04), non supprimé.
 - PR d'aic-dev ouverte vers `main` : https://github.com/qhuy/ai_context/pull/72 (commit 80810f33).
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-starter-flutter-app.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `starter-flutter-app/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Socle Flutter iOS et Android avec connexion, client Dart généré et écrans d'exemple (PR #72, sur `main`).
+
+### Commit suggéré
+docs(core): clôturer la fiche starter-flutter-app

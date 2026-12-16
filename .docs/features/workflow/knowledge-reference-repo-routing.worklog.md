@@ -24,3 +24,17 @@
 ## 2026-12-09 09:56 — auto
 - Fichiers modifiés :
   - tests/unit/test-knowledge-reference-repos.sh
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-knowledge-reference-repos.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `knowledge-reference-repo-routing/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Proposition du dépôt d'une référence de règle depuis `knowledge.reference_repos` (publiée dans la v1.30.0, corrections `2eed117c`).
+
+### Commit suggéré
+docs(workflow): clôturer la fiche knowledge-reference-repo-routing

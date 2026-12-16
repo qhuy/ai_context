@@ -550,3 +550,18 @@
 ## 2026-12-15 — Go 1.27.5 (porteur `core/starter-go-api`)
 
 - `infra/conformance/Makefile` : image de repli `golang:1.27.5-alpine`, passé de Go 1.27.4 à 1.27.5 : `govulncheck` refuse 1.27.4 (cinq failles de la bibliothèque standard). Décision et preuve dans `core/starter-go-api` (2026-12-15) ; `tests/unit/test-starter-api-contract.sh` vert.
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-starter-api-contract.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `starter-api-contract/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Contrat OpenAPI 3.1 partagé, suite de conformité en boîte noire, serveur factice et témoins (PR #66, sur `main`).
+- La recherche incrémentale dans les journaux (`074302be`) et Go 1.27.5 (`1cbd141c`) ne sont que sur la branche `ccr-903b811a-vbuab1` ; ils rejoindront `main` avec la demande de fusion 79.
+
+### Commit suggéré
+docs(core): clôturer la fiche starter-api-contract

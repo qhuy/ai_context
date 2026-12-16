@@ -52,3 +52,19 @@
 ## 2026-12-01 — Trace du lot 10 (core/starter-flutter-app)
 
 - `tests/unit/test-tech-stack-presets.sh` : seule la partie Flutter change (commandes bloquantes de `tech-flutter.md` alignées sur le socle Flutter, voir `core/tech-flutter-preset`) ; les contrôles des autres presets sont inchangés.
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-tech-stack-presets.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `tech-python-preset/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Preset de règles Python et valeur `python` de `back_tech`.
+- `tests/smoke-test.sh`, non rejoué en entier à la livraison du lot, est passé en entier à la clôture.
+- Reporté : relecture des règles par un praticien Python (point à revalider de la fiche), non faite.
+
+### Commit suggéré
+docs(core): clôturer la fiche tech-python-preset

@@ -2,7 +2,7 @@
 id: review-depth-by-risk
 scope: quality
 title: Revue proportionnée au risque — trois niveaux calculés depuis le delta
-status: active
+status: done
 type: feature
 description: "La preuve de revue reste exigée à chaque GO, mais sa profondeur suit le risque du delta : trivial (relecture en session), standard (une passe adverse), risqué (débat AI Debate arbitré par grille). Le niveau est calculé, annoncé, relevable, jamais abaissé automatiquement."
 depends_on:
@@ -61,11 +61,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "réouverture : signal `critical:<scope/id>` pour `doc.level: full`, lecture partagée feature_doc_level ; tests verts, en attente de revue"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "revue risky du delta, suite complète, puis re-clôture par feature-done"
-  updated: 2026-11-30
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Revue proportionnée au risque — trois niveaux calculés depuis le delta
@@ -242,9 +242,10 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 
 - Tests unitaires `tests/unit/test-review-level.sh` : chaque signal de risque (dont `doc.level: full`,
   y compris entre guillemets et commenté, et à toute indentation (4 espaces, tabulation) ; `brief` reste
-  standard ; valeur inconnue ⇒ error ; clé en double ⇒ error `fiche-illisible`) ;
-  `test-feature-docs-placeholder-heuristic.sh` : `doc.level` en double bloquant en strict, message nommé ; trivial par volume et par
-  type, standard par défaut, relèvement, erreur.
+  standard ; valeur inconnue ⇒ error ; clé en double ⇒ error `fiche-illisible`) ; trivial par volume et
+  par type, standard par défaut, relèvement, erreur.
+- Test `tests/unit/test-feature-docs-placeholder-heuristic.sh` : `doc.level` en double bloquant en
+  strict, message nommé.
 - Tests de `check-review-evidence.sh` : `insufficient` pour chaque combinaison niveau/source, preuve
   v1.8.0 sans `level:`.
 - Smoke, boucle `tests/unit`, shellcheck, drift, parité ; check-features/docs/coverage/freshness.

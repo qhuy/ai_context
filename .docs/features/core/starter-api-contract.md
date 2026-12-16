@@ -11,7 +11,7 @@ keywords:
   - fournisseur d'identité de développement en conteneur
   - jeton expiré mal signé algorithme none refusé
   - refus par défaut inventaire des routes
-status: active
+status: done
 type: feature
 description: "OpenAPI 3.1 de référence identique pour tous les back, suite de conformité HTTP en boîte noire, émetteur de jetons de test et fournisseur d'identité de développement."
 depends_on:
@@ -44,11 +44,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "contrat OpenAPI 3.1, suite de conformité (linter, émetteur de test, lanceur), serveur factice et témoins implémentés ; prouvés par tests/unit/test-starter-api-contract.sh ; revue Codex en cours"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Lot 04 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
-  updated: 2026-11-26
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Contrat OpenAPI de référence et suite de conformité

@@ -2,7 +2,7 @@
 id: aic-shell-repo-code-presence
 scope: core
 title: Dire si un dépôt contient du code (capacité aic-shell)
-status: active
+status: done
 type: contract
 capabilities:
   - aic-shell/repo-code-presence
@@ -33,11 +33,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "capacité créée pour aic-dev (précondition 8, cas D de non-régression), exposée par le champ code= de check-baseline-regression.sh ; tests verts"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "relecture de la PR feat/aic-dev-preconditions-et-conventions"
-  updated: 2026-10-04
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Dire si un dépôt contient du code (capacité aic-shell)

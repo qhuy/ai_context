@@ -203,3 +203,19 @@
 - Preuve : `bash tests/run-unit-tests.sh tests/unit/test-starter-api-contract.sh tests/unit/test-starter-go-api.sh tests/unit/test-starter-python-api.sh tests/unit/test-starter-dotnet-api.sh` : 4 tests verts (378 s).
 - Relecture croisée Codex (`review/2026-12-15-b4c7d3b0.md`) : go avec réserves. Retenu : la fiche disait à tort que Dependabot suit toutes les versions de Go d'un projet rendu ; il ne lit pas `infra/conformance/Makefile` (`template/.github/dependabot.yml`, dossiers `/apps/*`). Phrase corrigée, limite inscrite ; `progress.updated` mis au jour. Non retenu dans ce lot : déplacer l'image de conformité dans un fichier Docker suivi par Dependabot (évolution à part, à décider).
 - Suite complète sur le correctif : `BASELINE: ok reason=suite-verte` (143 tests).
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-starter-go-api.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `starter-go-api/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Socle back Go avec authentification OpenID Connect et module d'exemple `notes` (PR #66, sur `main`).
+- Go 1.27.5 (`1cbd141c`) n'est que sur la branche ; il rejoindra `main` avec la demande de fusion 79.
+- Reporté : constat mineur N1 (limitation de débit et journal `auth.login.failed` sur les retours de connexion refusés pour un paramètre inconnu ou répété), non corrigé.
+
+### Commit suggéré
+docs(core): clôturer la fiche starter-go-api

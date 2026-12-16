@@ -9,7 +9,7 @@ keywords:
   - écrans connexion profil liste et formulaire de notes
   - make check sur un rendu neuf pour le front Flutter
   - front branché sur le back Go
-status: active
+status: done
 type: feature
 description: "Socle front Flutter livré dans apps/mobile : navigation, module de session, client généré, écrans de base, traduction et tests, branché sur le back Go."
 depends_on:
@@ -43,11 +43,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "socle Flutter dans template/apps/{% if front_tech == 'flutter' %}mobile{% endif %} et client Dart dans template/packages/api-client, shadcn_ui imposé (révision de l'opérateur) ; preuves dans tests/unit/test-starter-flutter-app.sh ; revue Codex en cours"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Lot 10 du chantier socles-techniques : rondes Codex consignées au worklog ; PR vers main (lots 01 à 09 fusionnés, PR #66), jamais fusionnée par l'agent."
-  updated: 2026-12-01
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Socle Flutter branché sur le back

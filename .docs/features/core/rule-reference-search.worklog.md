@@ -22,3 +22,17 @@
 ## 2026-12-15 — avancement remis à jour
 
 - L'avancement disait encore « option --rules en cours » : le commit `149463b1` est sur `main` depuis la v1.27.0 (`git describe --contains 149463b1`). Phase passée à `review`, reste la clôture avec accord humain. Aucun code touché.
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-features-search-rule-references.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `rule-reference-search/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Option `--rules` de `features-search.sh` (publiée dans la v1.27.0).
+
+### Commit suggéré
+docs(core): clôturer la fiche rule-reference-search
