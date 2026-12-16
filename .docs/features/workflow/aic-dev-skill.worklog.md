@@ -523,3 +523,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-09 17:59 — auto
 - Fichiers modifiés :
   - docs/variables.md
+
+- 2026-12-16 — surface traversée : release v1.31.2 (CHANGELOG, PROJECT_STATE ; aucun changement de comportement de cette fiche).

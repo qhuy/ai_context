@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [1.31.2] — 2026-12-16
+
+> **PATCH.** Une correction : sous Git Bash (Windows), les hooks d'édition et la reconstruction de l'index des fiches
+> lancent beaucoup moins de programmes. Reprise, en un seul chemin de code, d'une correction faite par Alex Brouck dans
+> un dépôt client. Non mesuré sous Windows à la publication. `copier update` suffit ; aucune configuration à changer.
+
+### Corrigé
+
+- **Hooks d'édition et index des fiches sous Git Bash** (`core/hooks-sans-sous-processus`) : sous Windows, chaque
+  programme lancé peut coûter plusieurs secondes, et les hooks d'édition, limités à 3 s, en lançaient plus d'une
+  centaine. Le hook d'injection des fiches passe de 126 à 37 programmes par appel (Bash 5) ou 53 (Bash 3.2 de macOS),
+  pour une sortie identique ; un chemin Windows (`C:\…`) envoyé par Claude Code est enfin rattaché au dépôt ; la fin de
+  tour ne reconstruit plus un index déjà frais ; une fiche au YAML illisible n'envoie plus toute la reconstruction au
+  traitement fiche par fiche ; une reconstruction de plus de deux minutes n'en déclenche plus une seconde ; le journal
+  de pertinence note la date de l'index réel. Le contenu de l'index ne change pas. `copier update` suffit.
+
 ## [1.31.1] — 2026-12-10
 
 > **PATCH.** Deux corrections : dans Claude Code, les fiches injectées au début d'un tour n'arrivent plus tronquées, et
