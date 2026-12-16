@@ -10,25 +10,31 @@
 
 set -uo pipefail
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
+# Dossiers calculés sans sous-processus (hook à 3 s ; sous Git Bash, chaque
+# processus peut coûter plusieurs secondes).
+case "$0" in
+  */*) script_dir="${0%/*}" ;;
+  *) script_dir=. ;;
+esac
+[[ -n "$script_dir" ]] || script_dir=/
 # shellcheck source=_lib.sh
-. "$script_dir/_lib.sh"
-
-repo_root="$(cd "$script_dir/../.." && pwd)"
+AI_CONTEXT_LAZY_SCHEMA_ENUMS=1 . "$script_dir/_lib.sh"
+_aic_script_dirs_to script_dir repo_root "$0"
 index_file="$repo_root/.ai/.feature-index.json"
 log_file="$repo_root/.ai/.session-edits.log"
 
 input=$(cat 2>/dev/null || true)
 [[ -z "$input" ]] && exit 0
 
-file_path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
+# Un seul jq pour tool_name et file_path (payload refusé : champs vides, sortie).
+_aic_hook_payload_read "$input" || true
+file_path="$_AIC_HP_FILE_PATH"
+tool_name="$_AIC_HP_TOOL_NAME"
 [[ -z "$file_path" ]] && exit 0
 
-# Chemin relatif au repo
-rel="$file_path"
-case "$file_path" in
-  /*) rel="${file_path#"$repo_root/"}" ;;
-esac
+# Chemin relatif au repo, y compris pour un chemin Windows (C:\…) que Claude
+# Code transmet sous Git Bash ; un chemin relatif reste tel quel.
+_aic_repo_rel_path_to rel "$repo_root" "$file_path"
 rel="${rel#./}"
 
 # Anti-churn (workflow/auto-worklog) : si l'édit porte sur la DOC d'une feature
@@ -43,7 +49,7 @@ if is_canonical_feature_doc "$rel" "$AI_CONTEXT_FEATURES_DIR" \
     fid="${fkey#*/}"; fid="${fid%.worklog.md}"; fid="${fid%.md}"
     if [[ -n "$fscope" && "$fscope" != "$fkey" && -n "$fid" ]]; then
       docs_log="$repo_root/.ai/.session-docs.log"
-      mkdir -p "$(dirname "$docs_log")"
+      [[ -d "${docs_log%/*}" ]] || mkdir -p "${docs_log%/*}"
       printf '%s/%s\n' "$fscope" "$fid" >> "$docs_log"
     fi
 fi
@@ -66,7 +72,6 @@ matches=$(printf '%s' "$matches_full" | awk -F '\t' '{print $1 "/" $2}' | sort -
   if [[ -n "$matches" ]]; then
     touched_json=$(printf '%s' "$matches" | jq -Rsc 'split("\n") | map(select(length > 0))' 2>/dev/null) || touched_json='[]'
   fi
-  tool_name=$(printf '%s' "$input" | jq -r '.tool_name // ""' 2>/dev/null) || tool_name=""
   bash "$script_dir/context-relevance-log.sh" touch \
     "$tool_name" \
     "$rel" \
@@ -76,8 +81,8 @@ matches=$(printf '%s' "$matches_full" | awk -F '\t' '{print $1 "/" $2}' | sort -
 
 [[ -z "$matches_full" ]] && exit 0
 
-ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-mkdir -p "$(dirname "$log_file")"
+_aic_now_utc_to ts
+[[ -d "${log_file%/*}" ]] || mkdir -p "${log_file%/*}"
 
 # Filtre Phase 2 #5 stop-hook-idempotence : alimenter .session-edits.log
 # seulement si l'édit est structurel pour la feature. is_structural_feature_edit

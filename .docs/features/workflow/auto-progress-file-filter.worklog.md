@@ -166,3 +166,5 @@
 
 ### Commit suggéré
 `chore(release): v1.14.0`
+
+- 2026-12-16 — surface traversée : `auto-progress.sh` lance moins de programmes. Aucun changement de comportement de cette fiche. Détail et preuves : fiche `core/hooks-sans-sous-processus`.

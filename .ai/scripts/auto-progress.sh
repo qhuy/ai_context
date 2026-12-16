@@ -231,7 +231,13 @@ while IFS= read -r key; do
 done <<< "$features_touched"
 
 # Rebuild index pour refléter les nouvelles phases
-bash "$script_dir/build-feature-index.sh" --write >/dev/null 2>&1 || true
+# Seulement si l'index est périmé (contrôle complet : dates, liste et empreinte
+# du contenu des fiches) : un index frais serait reconstruit à l'identique, et
+# sous Git Bash une reconstruction dépasse à elle seule le délai du hook Stop.
+if ! feature_index_is_fresh "$repo_root/$AI_CONTEXT_FEATURES_DIR" "$index_file" \
+  "$repo_root/.ai/.feature-index.checked" "$repo_root"; then
+  bash "$script_dir/build-feature-index.sh" --write >/dev/null 2>&1 || true
+fi
 
 # Clear trace
 : > "$trace_file"

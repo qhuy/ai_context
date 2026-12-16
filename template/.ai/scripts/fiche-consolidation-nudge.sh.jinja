@@ -19,10 +19,16 @@
 
 set -uo pipefail
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
+# Dossiers calculés sans sous-processus (hook à 3 s ; sous Git Bash, chaque
+# processus peut coûter plusieurs secondes).
+case "$0" in
+  */*) script_dir="${0%/*}" ;;
+  *) script_dir=. ;;
+esac
+[[ -n "$script_dir" ]] || script_dir=/
 # shellcheck source=_lib.sh
-. "$script_dir/_lib.sh"
-repo_root="$(cd "$script_dir/../.." && pwd)"
+AI_CONTEXT_LAZY_SCHEMA_ENUMS=1 . "$script_dir/_lib.sh"
+_aic_script_dirs_to script_dir repo_root "$0"
 features_root="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 
 # Mode hook uniquement (stdin JSON). Sinon no-op.
@@ -31,21 +37,34 @@ payload="$(cat 2>/dev/null || true)"
 [[ -z "$payload" ]] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
-tool_name="$(printf '%s' "$payload" | jq -r '.tool_name // ""' 2>/dev/null || echo "")"
+# Un seul jq pour les deux champs (payload refusé : champs vides, sortie).
+_aic_hook_payload_read "$payload" || true
+tool_name="$_AIC_HP_TOOL_NAME"
 case "$tool_name" in Write|Edit|MultiEdit) ;; *) exit 0 ;; esac
 
-file_path="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // .tool_input.path // ""' 2>/dev/null || echo "")"
+file_path="$_AIC_HP_TARGET"
 [[ -z "$file_path" ]] && exit 0
 
 # Early-exit : uniquement une fiche canonique existante, jamais index/log/worklog.
+# Un chemin Windows (C:\…) est ramené au dépôt ; hors du dépôt, il ne peut pas
+# désigner une de ses fiches.
 case "$file_path" in
+  [A-Za-z]:[\\/]*|[\\][\\]*)
+    _aic_repo_rel_path_to file_path "$repo_root" "$file_path"
+    case "$file_path" in
+      [A-Za-z]:[\\/]*|[\\][\\]*) exit 0 ;;
+    esac
+    file_path="$repo_root/$file_path"
+    ;;
   /*) ;;
   *) file_path="$repo_root/${file_path#./}" ;;
 esac
 [[ -f "$file_path" ]] || exit 0
-file_path="$(cd "$(dirname "$file_path")" && pwd -P)/$(basename "$file_path")"
+_aic_dirname_to file_dir "$file_path"
+_aic_physical_dir_to file_dir "$file_dir" || exit 0
+file_path="${file_dir%/}/${file_path##*/}"
 if [[ -d "$features_root" ]]; then
-  features_root="$(cd "$features_root" && pwd -P)"
+  _aic_physical_dir_to features_root "$features_root" || true
 fi
 is_canonical_feature_doc "$file_path" "$features_root" || exit 0
 

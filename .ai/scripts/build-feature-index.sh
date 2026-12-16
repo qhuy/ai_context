@@ -470,16 +470,43 @@ feature_to_json() {
 # groupée en lance un nombre fixe pour tout le mesh : un awk, un yq, deux jq.
 # Contrat : features[] et messages d'avertissement identiques au traitement par
 # fiche (feature_to_json), qui reste le repli :
-#   - par fiche : frontmatter sans ligne de contenu ou illisible, plusieurs
-#     documents YAML, champ texte (id, scope, status, type, title, progress.*)
-#     qui n'est pas une chaîne ou qui contient un séparateur 0x1e ou 0x00 ;
-#   - pour tout le mesh : échec de yq (un frontmatter YAML illisible suffit) ou
-#     de jq ; les avertissements déjà calculés sont alors jetés, jamais doublés.
+#   - par fiche : frontmatter sans ligne de contenu ou illisible, frontmatter
+#     que yq refuse (isolé en coupant le paquet, voir _aic_yq_batch_part),
+#     plusieurs documents YAML, champ texte (id, scope, status, type, title,
+#     progress.*) qui n'est pas une chaîne ou qui contient un séparateur 0x1e
+#     ou 0x00 ;
+#   - pour tout le mesh : échec de jq, ou de yq au-delà du budget de découpage ;
+#     les avertissements déjà calculés sont alors jetés, jamais doublés.
 # AI_CONTEXT_INDEX_BATCH=0 force le traitement par fiche (tests d'équivalence).
 # Remplit batch_entries[] et batch_count ; code non nul = repli global.
 batch_tmp=""
 batch_entries=()
 batch_count=0
+
+# _aic_yq_batch_part <dossier> <expression> <fichier>… — ajoute à yq_out (variable
+# de batch_feature_entries) la projection des fichiers. yq refuse tout l'appel dès
+# qu'un fichier est illisible : le paquet est alors coupé en deux jusqu'à isoler
+# ce fichier, qui reste sans document et part seul au traitement par fiche
+# (étape 3), avec son avertissement habituel. Auparavant, une seule fiche au YAML
+# invalide renvoyait tout le mesh au traitement par fiche (plus d'une heure sous
+# Git Bash pour 527 fiches). Chaque appel refusé consomme une unité de
+# yq_split_budget (variable de l'appelant) ; le refus qui le rend négatif (le
+# 33e pour 32 : yq hors d'usage ou nombreuses fiches illisibles) donne le code 1,
+# donc le repli global d'avant.
+_aic_yq_batch_part() {
+  local dir="$1" expr="$2" part half
+  shift 2
+  if part=$(cd "$dir" && yq -o=json -I=0 "$expr" "$@" 2>/dev/null); then
+    yq_out+="$part"$'\n'
+    return 0
+  fi
+  yq_split_budget=$((yq_split_budget - 1))
+  [[ $yq_split_budget -ge 0 ]] || return 1
+  [[ $# -gt 1 ]] || return 0
+  half=$(( $# / 2 ))
+  _aic_yq_batch_part "$dir" "$expr" "${@:1:half}" || return 1
+  _aic_yq_batch_part "$dir" "$expr" "${@:half+1}"
+}
 batch_feature_entries() {
   local -a sorted=("$@")
   local n=${#sorted[@]} i f rel name folder skipped yq_out="" stage1 stage2
@@ -510,13 +537,31 @@ batch_feature_entries() {
     }') || return 1
   for i in $skipped; do skip_flag[i]=1; done
   for ((i = 0; i < n; i++)); do
-    [[ -n "${skip_flag[i]:-}" ]] || yml_files+=("$batch_tmp/$i.yml")
+    [[ -n "${skip_flag[i]:-}" ]] || yml_files+=("$i.yml")
   done
 
-  # 2. Un seul yq, même projection que feature_to_json, chaque document marqué
-  #    par son fichier et son rang dans le fichier.
+  # 2. yq, même projection que feature_to_json, chaque document marqué par son
+  #    fichier et son rang dans le fichier. Noms courts lus depuis le dossier
+  #    temporaire, par paquets bornés : sous Windows une ligne de commande est
+  #    limitée à 32 Ko, que des chemins absolus dépassent dès quelques centaines
+  #    de fiches (« Argument list too long », donc repli global auparavant). Un
+  #    seul yq jusqu'à environ 1 400 fiches. AI_CONTEXT_INDEX_YQ_ARGS_BYTES
+  #    (réglage de test) change la borne de 12 000 octets de noms par appel.
   if [[ ${#yml_files[@]} -gt 0 ]]; then
-    yq_out=$(yq -o=json -I=0 "(filename) as \$aic_f | (documentIndex) as \$aic_d | $yq_projection | . + {\"__aic_f\": \$aic_f, \"__aic_d\": \$aic_d}" "${yml_files[@]}" 2>/dev/null) || return 1
+    local yq_expr yml chunk_len=0 yq_split_budget=32 chunk_max="${AI_CONTEXT_INDEX_YQ_ARGS_BYTES:-12000}"
+    local -a yq_chunk=()
+    [[ "$chunk_max" =~ ^[1-9][0-9]*$ ]] || chunk_max=12000
+    yq_expr="(filename) as \$aic_f | (documentIndex) as \$aic_d | $yq_projection | . + {\"__aic_f\": \$aic_f, \"__aic_d\": \$aic_d}"
+    for yml in "${yml_files[@]}"; do
+      if [[ ${#yq_chunk[@]} -gt 0 && $((chunk_len + ${#yml} + 1)) -gt $chunk_max ]]; then
+        _aic_yq_batch_part "$batch_tmp" "$yq_expr" "${yq_chunk[@]}" || return 1
+        yq_chunk=()
+        chunk_len=0
+      fi
+      yq_chunk+=("$yml")
+      chunk_len=$((chunk_len + ${#yml} + 1))
+    done
+    _aic_yq_batch_part "$batch_tmp" "$yq_expr" "${yq_chunk[@]}" || return 1
   fi
 
   # 3. Un jq : pour chaque fiche, B + id, scope, status, type, validité de keywords,
@@ -587,10 +632,16 @@ batch_feature_entries() {
 
   # 5. Un jq assemble les entrées retenues, champs et ordre des clés de feature_to_json.
   if [[ ${#dec_args[@]} -gt 0 ]]; then
-    stage2=$(printf '%s\n' "$yq_out" | jq -nrc '
+    # Valeurs lues dans un fichier et non en arguments (même limite de 32 Ko
+    # sous Windows). Séparateur 0x1e : absent des id et scope (validés) et des
+    # status et type (écartés à l'étape 3) ; un chemin qui le contiendrait
+    # renvoie au traitement par fiche.
+    [[ "${dec_args[*]}" != *$'\036'* ]] || return 1
+    printf '%s\036' "${dec_args[@]}" > "$batch_tmp/args" || return 1
+    stage2=$(printf '%s\n' "$yq_out" | jq -nrc --rawfile aic_args "$batch_tmp/args" '
       def key: .__aic_f | split("/") | last | rtrimstr(".yml");
       (reduce inputs as $x ({}; .[$x | key] = $x)) as $by
-      | $ARGS.positional as $a
+      | ($aic_args | split("\u001e") | .[:-1]) as $a
       | range(0; $a | length; 6) as $k
       | $by[$a[$k]] as $d
       | $a[$k] + "\t" + ({
@@ -612,7 +663,7 @@ batch_feature_entries() {
             resume_hint: $d.resume_hint, updated: $d.updated
           }
         } | tojson)
-    ' --args "${dec_args[@]}") || return 1
+    ') || return 1
     while IFS=$'\t' read -r k json; do
       [[ -n "$k" ]] || continue
       ok_entry[k]="$json"; ok_set[k]=1

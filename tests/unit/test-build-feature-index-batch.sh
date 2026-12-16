@@ -12,9 +12,13 @@
 #      id numérique, en majuscules ou accentué, id et scope absents, keywords
 #      invalide, status hors enum, titre avec deux-points, guillemets, séparateur
 #      0x1e ou bloc littéral en dernière clé, touches non liste, nombres dans product ;
-#   2. un frontmatter YAML illisible : repli global, même sortie ;
-#   3. une ligne `--- x` dans un frontmatter : même sortie ;
-#   4. fiche ajoutée, supprimée puis renommée : même sortie après chaque étape.
+#   2. un frontmatter YAML illisible : la fiche seule part au traitement par
+#      fiche, la lecture groupée garde les autres (plus de repli global), même
+#      sortie ;
+#   3. une ligne `--- x` dans un frontmatter : même isolement, même sortie ;
+#   4. fiche ajoutée, supprimée puis renommée : même sortie après chaque étape ;
+#   5. yq appelé par paquets d'une seule fiche (AI_CONTEXT_INDEX_YQ_ARGS_BYTES),
+#      avec une fiche illisible : même sortie.
 # Sans yq, les deux modes prennent le même chemin awk : le test le signale et sort.
 
 set -euo pipefail
@@ -43,17 +47,19 @@ docs_root: ".docs"
 project_id: "index-batch-test"
 YAML
 
-# compare <libellé> <chemin attendu : groupee|repli>
+# compare <libellé> <chemin attendu : groupee|repli> [VAR=valeur…] — les
+# affectations ne s'appliquent qu'à la lecture groupée.
 compare() {
   local label="$1" expected="$2"
+  shift 2
   (
     cd "$r"
     AI_CONTEXT_INDEX_BATCH=0 bash .ai/scripts/build-feature-index.sh > ../a.json 2> ../a.err \
       || fail "$label : traitement par fiche en échec"
-    bash .ai/scripts/build-feature-index.sh > ../b.json 2> ../b.err \
+    env "$@" bash .ai/scripts/build-feature-index.sh > ../b.json 2> ../b.err \
       || fail "$label : lecture groupée en échec"
     # Sortie capturée avant le filtre : `grep -q` fermerait le tuyau (pipefail).
-    dbg="$(AI_CONTEXT_DEBUG=1 bash .ai/scripts/build-feature-index.sh 2>&1 >/dev/null)"
+    dbg="$(env "$@" AI_CONTEXT_DEBUG=1 bash .ai/scripts/build-feature-index.sh 2>&1 >/dev/null)"
     if printf '%s\n' "$dbg" | grep '^\[debug.*lecture groupée :' >/dev/null; then path=groupee; else path=repli; fi
     [[ "$path" == "$expected" ]] || fail "$label : chemin '$path' au lieu de '$expected'"
     jq -S 'del(.generated_at)' ../a.json > ../a.n
@@ -115,11 +121,12 @@ printf -- '---\nid: liste\n---\n' > "$f/quality/a b.md"
 compare "mesh piégé" groupee
 
 printf -- '---\nid: [\nstatus: active\n---\n' > "$f/quality/illisible.md"
-compare "YAML illisible" repli
+compare "YAML illisible" groupee
+compare "YAML illisible, paquets d'une fiche" groupee AI_CONTEXT_INDEX_YQ_ARGS_BYTES=1
 rm "$f/quality/illisible.md"
 
 printf -- '---\nid: multi\n--- x\nstatus: active\n---\n' > "$f/quality/multi.md"
-compare "ligne --- x" repli
+compare "ligne --- x" groupee
 rm "$f/quality/multi.md"
 
 compare "retour au mesh piégé" groupee

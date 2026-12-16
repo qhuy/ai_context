@@ -6,7 +6,13 @@
 #   - tfvc : pending changes TFVC/TFS via `tf status` (pas de staging area).
 #   - none : fallback read-only quand aucun VCS n'est detecte.
 
-_vcs_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Chargé par _lib.sh : son dossier est déjà calculé, sans sous-processus (sous
+# Git Bash, chaque processus peut coûter plusieurs secondes).
+if [[ -n "${_ai_context_lib_dir:-}" && "${BASH_SOURCE[0]}" == "$_ai_context_lib_dir/_vcs.sh" ]]; then
+  _vcs_script_dir="$_ai_context_lib_dir"
+else
+  _vcs_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 _vcs_provider_cache_key=""
 _vcs_provider_cache_value=""
 _vcs_root_cache_key=""

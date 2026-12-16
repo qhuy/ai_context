@@ -57,7 +57,223 @@ case "${OSTYPE:-}" in
     ;;
 esac
 
-_ai_context_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# ─── Outils sans sous-processus (hooks à délai court) ───────────────────────
+# Sous Git Bash (Windows), lancer un processus coûte de 0,2 à 5 s sur certains
+# postes (mesuré le 2026-12-12) : un hook d'édition borné à 3 s n'en tient que
+# quelques-uns. Les fonctions `_aic_*_to` rendent leur résultat dans la variable
+# nommée en premier argument (printf -v), sans substitution de commande. Toutes
+# restent compatibles Bash 3.2 : une voie propre à un bash récent garde un repli
+# qui lance la même commande qu'avant.
+
+# _aic_bash_at_least <majeure> <mineure>
+_aic_bash_at_least() {
+  [[ "${BASH_VERSINFO[0]}" -gt "$1" ]] && return 0
+  [[ "${BASH_VERSINFO[0]}" -eq "$1" && "${BASH_VERSINFO[1]}" -ge "$2" ]]
+}
+
+# _aic_dirname_to <var> <chemin> — même résultat que dirname(1).
+_aic_dirname_to() {
+  local _adn_p="$2"
+  while [[ "$_adn_p" == */ && "$_adn_p" != / ]]; do _adn_p="${_adn_p%/}"; done
+  case "$_adn_p" in
+    /) ;;
+    */*)
+      _adn_p="${_adn_p%/*}"
+      while [[ "$_adn_p" == */ && "$_adn_p" != / ]]; do _adn_p="${_adn_p%/}"; done
+      [[ -n "$_adn_p" ]] || _adn_p=/
+      ;;
+    *) _adn_p=. ;;
+  esac
+  printf -v "$1" '%s' "$_adn_p"
+}
+
+# _aic_abs_dir_to <var> <dossier> — même résultat que "$(cd <dossier> && pwd)" :
+# chemin logique (liens symboliques conservés, `..` résolu sur le texte, comme
+# `cd -L`). Code 1 si le dossier n'existe pas ou si le chemin contient `..` :
+# `cd -L` retombe alors parfois sur le chemin physique, que seul `cd` sait
+# reproduire ; l'appelant garde sa commande d'origine.
+_aic_abs_dir_to() {
+  local _aad_p="$2" _aad_seg _aad_out=""
+  [[ -n "$_aad_p" && -d "$_aad_p" ]] || return 1
+  case "/$_aad_p/" in */../*) return 1 ;; esac
+  [[ "$_aad_p" == /* ]] || _aad_p="${PWD%/}/$_aad_p"
+  # `//` initial : racine distincte sous Cygwin/MSYS, laissée à `cd`.
+  [[ "$_aad_p" == //* ]] && return 1
+  _aad_p="$_aad_p/"
+  while [[ -n "$_aad_p" ]]; do
+    _aad_seg="${_aad_p%%/*}"
+    _aad_p="${_aad_p#*/}"
+    case "$_aad_seg" in
+      ''|.) ;;
+      *) _aad_out="$_aad_out/$_aad_seg" ;;
+    esac
+  done
+  printf -v "$1" '%s' "${_aad_out:-/}"
+}
+
+# _aic_script_dirs_to <var_script_dir> <var_repo_root> <$0> — dossier du script
+# appelant et racine du dépôt (deux niveaux au-dessus), comme
+# "$(cd "$(dirname "$0")" && pwd)" et "$(cd "$script_dir/../.." && pwd)".
+_aic_script_dirs_to() {
+  local _asd_dir _asd_root
+  _aic_dirname_to _asd_dir "$3"
+  _aic_abs_dir_to _asd_dir "$_asd_dir" || _asd_dir="$(cd "$(dirname "$3")" && pwd)"
+  _aic_dirname_to _asd_root "$_asd_dir"
+  _aic_dirname_to _asd_root "$_asd_root"
+  [[ -d "$_asd_root" ]] || _asd_root="$(cd "$_asd_dir/../.." && pwd)"
+  printf -v "$1" '%s' "$_asd_dir"
+  printf -v "$2" '%s' "$_asd_root"
+}
+
+# _aic_byte_len_to <var> <texte> — longueur en octets, comme `wc -c`.
+_aic_byte_len_to() {
+  local LC_ALL=C
+  printf -v "$1" '%d' "${#2}"
+}
+
+# _aic_read_file_to <var> <fichier> [octets_max] — contenu brut (fins de ligne
+# conservées), au plus <octets_max> octets, comme `cat` ou `head -c`. Bash 4.1 et
+# plus : `read -N`, sans processus. Code 1 si le fichier est illisible.
+_aic_read_file_to() {
+  local _arf_v="" _arf_max="${3:-}"
+  [[ -f "$2" && -r "$2" ]] || return 1
+  if _aic_bash_at_least 4 1; then
+    local LC_ALL=C
+    IFS= read -r -d '' -N "${_arf_max:-100000000}" _arf_v < "$2" || true
+  elif [[ -n "$_arf_max" ]]; then
+    _arf_v="$(LC_ALL=C head -c "$_arf_max" "$2" 2>/dev/null; printf x)"
+    _arf_v="${_arf_v%x}"
+  else
+    _arf_v="$(cat "$2" 2>/dev/null; printf x)"
+    _arf_v="${_arf_v%x}"
+  fi
+  printf -v "$1" '%s' "$_arf_v"
+}
+
+# _aic_epoch_to <var> — secondes depuis l'époque, comme `date +%s`.
+_aic_epoch_to() {
+  if _aic_bash_at_least 4 2; then
+    printf -v "$1" '%(%s)T' -1
+  else
+    printf -v "$1" '%s' "$(date +%s 2>/dev/null || echo 0)"
+  fi
+}
+
+# _aic_now_utc_to <var> — horodatage UTC au format de
+# `date -u +%Y-%m-%dT%H:%M:%SZ`. TZ n'est changé que pour ce printf.
+_aic_now_utc_to() {
+  if _aic_bash_at_least 4 2; then
+    TZ=UTC0 printf -v "$1" '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+  else
+    printf -v "$1" '%s' "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+  fi
+}
+
+# _aic_physical_dir_to <var> <dossier> — comme "$(cd <dossier> && pwd -P)", sans
+# sous-shell : `cd -P` dans le shell courant, dossier courant rétabli ensuite.
+_aic_physical_dir_to() {
+  local _apd_here="$PWD" _apd_dir OLDPWD="${OLDPWD:-}"
+  CDPATH= builtin cd -P -- "$2" 2>/dev/null || return 1
+  _apd_dir="$PWD"
+  CDPATH= builtin cd -- "$_apd_here" 2>/dev/null || true
+  printf -v "$1" '%s' "$_apd_dir"
+}
+
+# _aic_sanitize_state_token_to <var> <texte> — même résultat que
+# sanitize_state_token ; texte hors ASCII imprimable : sanitize_state_token
+# lui-même (tr dépend alors de la locale).
+_aic_sanitize_state_token_to() {
+  local LC_ALL=C _ast_t
+  if [[ "$2" == *[![:print:]]* ]]; then
+    printf -v "$1" '%s' "$(sanitize_state_token "$2")"
+    return 0
+  fi
+  _ast_t="${2//[![:alnum:]._-]/_}"
+  _ast_t="${_ast_t:0:120}"
+  case "$_ast_t" in
+    .|..) _ast_t="_$_ast_t" ;;
+  esac
+  printf -v "$1" '%s' "$_ast_t"
+}
+
+# _aic_repo_rel_path_to <var> <racine> <chemin> — chemin relatif au dépôt.
+# Chemin sous "<racine>/" : préfixe retiré (comportement historique). Chemin
+# Windows (C:\…, C:/…, \\serveur\…), que Claude Code transmet sous
+# Git Bash : ses dossiers parents sont comparés à la racine (test -ef, qui
+# compare les fichiers eux-mêmes) et le premier égal est retiré. Tout autre
+# chemin est rendu tel quel, comme avant.
+_aic_repo_rel_path_to() {
+  local _arr_root="$2" _arr_path="$3" _arr_norm _arr_prefix _arr_rest _arr_comp
+  case "$_arr_path" in
+    "$_arr_root"/*)
+      printf -v "$1" '%s' "${_arr_path#"$_arr_root/"}"
+      return 0
+      ;;
+    # Remplacement sans guillemets ni & : même résultat de Bash 3.2 à 5.x.
+    [A-Za-z]:[\\/]*|[\\][\\]*) _arr_norm="${_arr_path//\\//}" ;;
+    *)
+      printf -v "$1" '%s' "$_arr_path"
+      return 0
+      ;;
+  esac
+  case "$_arr_norm" in
+    [A-Za-z]:/*) _arr_prefix="${_arr_norm:0:3}"; _arr_rest="${_arr_norm:3}" ;;
+    *)
+      # Partage réseau : la comparaison commence à //serveur/partage.
+      _arr_rest="${_arr_norm#//}"
+      _arr_comp="${_arr_rest%%/*}"
+      [[ "$_arr_rest" == */* ]] && _arr_rest="${_arr_rest#*/}" || _arr_rest=""
+      _arr_prefix="//$_arr_comp/${_arr_rest%%/*}"
+      [[ "$_arr_rest" == */* ]] && _arr_rest="${_arr_rest#*/}" || _arr_rest=""
+      if [[ -n "$_arr_rest" && "$_arr_prefix" -ef "$_arr_root" ]]; then
+        printf -v "$1" '%s' "$_arr_rest"
+        return 0
+      fi
+      _arr_prefix="$_arr_prefix/"
+      ;;
+  esac
+  while [[ "$_arr_rest" == */* ]]; do
+    _arr_comp="${_arr_rest%%/*}"
+    _arr_rest="${_arr_rest#*/}"
+    [[ -n "$_arr_comp" ]] || continue
+    _arr_prefix="$_arr_prefix$_arr_comp"
+    if [[ -n "$_arr_rest" && "$_arr_prefix" -ef "$_arr_root" ]]; then
+      printf -v "$1" '%s' "$_arr_rest"
+      return 0
+    fi
+    _arr_prefix="$_arr_prefix/"
+  done
+  printf -v "$1" '%s' "$_arr_path"
+}
+
+# _aic_hook_payload_read <json> — tool_name, chemin visé et session d'un payload
+# de hook, en un seul jq (au lieu d'un par champ) : _AIC_HP_TOOL_NAME,
+# _AIC_HP_TARGET (`.tool_input.file_path // .tool_input.path // ""`),
+# _AIC_HP_FILE_PATH (`.tool_input.file_path // ""`), _AIC_HP_SESSION_ID. Valeurs
+# séparées par NUL : un chemin garde ses tabulations et retours à la ligne.
+# Code 1 si jq refuse le texte (les champs restent vides).
+_aic_hook_payload_read() {
+  local -a _ahr_v=()
+  local _ahr_x _ahr_rc=0
+  _AIC_HP_TOOL_NAME="" _AIC_HP_TARGET="" _AIC_HP_FILE_PATH="" _AIC_HP_SESSION_ID=""
+  while IFS= read -r -d '' _ahr_x; do
+    _ahr_v+=("$_ahr_x")
+  done < <(printf '%s' "$1" | jq -j '
+    [(.tool_name // ""), (.tool_input.file_path // .tool_input.path // ""),
+     (.tool_input.file_path // ""), (.session_id // "")]
+    | map(tostring) | map(. + "\u0000") | add' 2>/dev/null || printf 'x')
+  # Quatre champs exactement, sinon jq a échoué (marqueur `x` sans NUL).
+  [[ "${#_ahr_v[@]}" -eq 4 ]] || _ahr_rc=1
+  if [[ "$_ahr_rc" -eq 0 ]]; then
+    _AIC_HP_TOOL_NAME="${_ahr_v[0]}" _AIC_HP_TARGET="${_ahr_v[1]}"
+    _AIC_HP_FILE_PATH="${_ahr_v[2]}" _AIC_HP_SESSION_ID="${_ahr_v[3]}"
+  fi
+  return "$_ahr_rc"
+}
+
+_aic_dirname_to _ai_context_lib_dir "${BASH_SOURCE[0]}"
+_aic_abs_dir_to _ai_context_lib_dir "$_ai_context_lib_dir" \
+  || _ai_context_lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "$_ai_context_lib_dir/_vcs.sh" ]]; then
   # shellcheck source=_vcs.sh
   . "$_ai_context_lib_dir/_vcs.sh"
@@ -113,12 +329,43 @@ read_schema_enum() {
   echo "$fallback"
 }
 
-STATUS_ENUM="$(read_schema_enum '.properties.status.enum' 'draft planned active done deprecated archived')"
-PHASE_ENUM="$(read_schema_enum '.properties.progress.properties.phase.enum' 'spec implement test review done blocked')"
-TYPE_ENUM="$(read_schema_enum '.properties.type.enum' 'feature contract workflow reference')"
+# Les quatre listes du schéma sont lues par un seul jq (au lieu d'un par liste),
+# avec le même résultat que read_schema_enum pour chacune, repli compris. Un
+# hook qui ne valide rien pose AI_CONTEXT_LAZY_SCHEMA_ENUMS=1 avant de charger
+# cette bibliothèque : la lecture attend alors le premier is_valid_*, et les
+# variables gardent d'ici là leur valeur par défaut (jamais indéfinies).
+STATUS_ENUM='draft planned active done deprecated archived'
+PHASE_ENUM='spec implement test review done blocked'
+TYPE_ENUM='feature contract workflow reference'
 # Exactitude d'une référence de règle métier (core/feature-reference-lifecycle-accuracy),
 # par ordre de gravité décroissante.
-ACCURACY_ENUM="$(read_schema_enum '.properties.accuracy.enum' 'conflict to_validate to_propagate aligned')"
+ACCURACY_ENUM='conflict to_validate to_propagate aligned'
+_AIC_SCHEMA_ENUMS_LOADED=""
+_aic_schema_enums_load() {
+  _AIC_SCHEMA_ENUMS_LOADED=1
+  { [[ -f "$AI_CONTEXT_SCHEMA_FILE" ]] && command -v jq >/dev/null 2>&1; } || return 0
+  local _ase_out _ase_part _ase_var
+  # Une liste illisible (absente, pas un tableau de textes) donne une ligne vide,
+  # donc son défaut, comme l'échec du jq dédié de read_schema_enum.
+  _ase_out=$(jq -r '
+    def enum(f): (try (f | join(" ")) catch "") // "" | gsub("\n"; " ");
+    enum(.properties.status.enum), enum(.properties.progress.properties.phase.enum),
+    enum(.properties.type.enum), enum(.properties.accuracy.enum)
+  ' "$AI_CONTEXT_SCHEMA_FILE" 2>/dev/null) || return 0
+  _ase_out+=$'\n'
+  for _ase_var in STATUS_ENUM PHASE_ENUM TYPE_ENUM ACCURACY_ENUM; do
+    _ase_part="${_ase_out%%$'\n'*}"
+    _ase_out="${_ase_out#*$'\n'}"
+    if [[ -n "$_ase_part" && "$_ase_part" != "null" ]]; then
+      printf -v "$_ase_var" '%s' "$_ase_part"
+    fi
+  done
+  return 0
+}
+_aic_schema_enums_ensure() {
+  [[ -n "$_AIC_SCHEMA_ENUMS_LOADED" ]] || _aic_schema_enums_load
+}
+[[ "${AI_CONTEXT_LAZY_SCHEMA_ENUMS:-0}" == "1" ]] || _aic_schema_enums_load
 
 # Retourne la liste JSON des status visibles dans le reminder.
 # Par défaut : active + draft (les features en cours / à venir).
@@ -492,6 +739,89 @@ _detach_background() {
   return 0
 }
 
+# _aic_feature_index_quick_fresh <features_root> <index_file> <checked_file> <repo_root>
+# Contrôle de fraîcheur des hooks d'édition, sans sous-processus : aucune fiche
+# canonique plus récente que le témoin et, dès qu'un dossier du maillage a
+# changé, même liste de fiches que le témoin. Ne recalcule ni l'empreinte du
+# contenu ni la validité de l'index : feature_index_is_fresh le fait au début de
+# chaque tour (pre-turn-reminder.sh) et en ligne de commande. Code 1 (« je ne
+# sais pas ») : l'appelant fait alors le contrôle complet, comme avant. Exige
+# Bash 5.1 : tableaux associatifs, et `-nt` sous la seconde (Bash 3.2 compare à
+# la seconde, voir feature_docs_newer_than ; la borne 5.1 est prudente : seules
+# 3.2 et 5.3 ont été mesurées).
+_aic_feature_index_quick_fresh() {
+  local _aqf_root="$1" _aqf_index="$2" _aqf_checked="$3" _aqf_repo="$4"
+  local _aqf_f _aqf_d _aqf_dirs_newer=0 _aqf_count=0 _aqf_text _aqf_mcount=0 _aqf_rel _aqf_i
+  local _aqf_noglob=0 _aqf_dotglob=0 _aqf_nullglob=0 _aqf_stale=0
+  _aic_bash_at_least 5 1 || return 1
+  [[ -s "$_aqf_index" && -s "$_aqf_checked" && -d "$_aqf_root" ]] || return 1
+  local -A _aqf_current=() _aqf_seen=()
+  [[ "$_aqf_root" -nt "$_aqf_checked" ]] && _aqf_dirs_newer=1
+  shopt -q dotglob && _aqf_dotglob=1
+  shopt -q nullglob && _aqf_nullglob=1
+  shopt -s dotglob nullglob
+  for _aqf_d in "$_aqf_root"/*/; do
+    [[ "${_aqf_d%/}" -nt "$_aqf_checked" ]] && _aqf_dirs_newer=1
+  done
+  for _aqf_f in "$_aqf_root"/*/*.md; do
+    [[ -f "$_aqf_f" ]] || continue
+    is_canonical_feature_doc "$_aqf_f" "$_aqf_root" || continue
+    if [[ "$_aqf_f" -nt "$_aqf_checked" ]]; then
+      _aqf_stale=1
+      break
+    fi
+    _aqf_current["x${_aqf_f#"$_aqf_repo/"}"]=1
+    _aqf_count=$((_aqf_count + 1))
+  done
+  [[ "$_aqf_dotglob" -eq 1 ]] || shopt -u dotglob
+  [[ "$_aqf_nullglob" -eq 1 ]] || shopt -u nullglob
+  [[ "$_aqf_stale" -eq 0 ]] || return 1
+  [[ "$_aqf_dirs_newer" -eq 1 ]] || return 0
+  # Un dossier a changé : comparer la liste des fiches au témoin (tableau JSON de
+  # chemins écrit par jq). Échappement ou forme inattendue : « je ne sais pas ».
+  _aic_read_file_to _aqf_text "$_aqf_checked" || return 1
+  [[ "$_aqf_text" != *\\* && "$_aqf_text" == \[* ]] || return 1
+  [[ "$-" == *f* ]] && _aqf_noglob=1
+  set -f
+  local IFS='"'
+  local -a _aqf_parts=($_aqf_text)
+  IFS=$' \t\n'
+  [[ "$_aqf_noglob" -eq 1 ]] || set +f
+  _aqf_i=1
+  while [[ "$_aqf_i" -lt "${#_aqf_parts[@]}" ]]; do
+    _aqf_rel="${_aqf_parts[_aqf_i]}"
+    _aqf_i=$((_aqf_i + 2))
+    [[ -n "${_aqf_current["x$_aqf_rel"]+x}" ]] || return 1
+    if [[ -z "${_aqf_seen["x$_aqf_rel"]+x}" ]]; then
+      _aqf_seen["x$_aqf_rel"]=1
+      _aqf_mcount=$((_aqf_mcount + 1))
+    fi
+  done
+  [[ "$_aqf_mcount" -eq "$_aqf_count" ]]
+}
+
+# _aic_index_marker_reclaim <marqueur> — retire un marqueur de reconstruction
+# orphelin. Avec un pid : orphelin si ce processus est mort, ou au-delà d'une
+# heure (pid réattribué). Sans pid (lancement en cours, ancien format) : au-delà
+# de 2 minutes, comme avant. Auparavant tout marqueur était repris à 2 minutes :
+# une reconstruction plus longue (plus de deux minutes mesurées sous Git Bash)
+# voyait partir une seconde reconstruction en parallèle.
+_aic_index_marker_reclaim() {
+  local marker="$1" pid=""
+  [[ -d "$marker" ]] || return 0
+  if [[ -f "$marker/pid" ]]; then
+    IFS= read -r pid < "$marker/pid" 2>/dev/null || true
+    if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null \
+      && [[ -z "$(find "$marker" -maxdepth 0 -type d -mmin +60 2>/dev/null)" ]]; then
+      return 0
+    fi
+    rm -f "$marker/pid" 2>/dev/null || true
+    rmdir "$marker" 2>/dev/null || true
+    return 0
+  fi
+  find "$marker" -maxdepth 0 -type d -mmin +2 -exec rmdir {} \; 2>/dev/null || true
+}
+
 # feature_index_refresh_bounded <features_root> <index_file> <checked_file> <repo_root> <script_dir>
 #
 # Réservée aux hooks, qui ont un délai court (3 à 5 s) : une reconstruction
@@ -516,12 +846,15 @@ feature_index_refresh_bounded() {
 
   key=$(printf '%s' "$repo_root" | cksum | cut -d' ' -f1)
   marker="${TMPDIR:-/tmp}/.ai-context-$(id -u 2>/dev/null || echo user)-index-building-$key"
-  # Marqueur orphelin (builder tué par SIGKILL) : repris au bout de 2 minutes.
-  find "$marker" -maxdepth 0 -type d -mmin +2 -exec rmdir {} \; 2>/dev/null || true
+  _aic_index_marker_reclaim "$marker"
   if mkdir "$marker" 2>/dev/null; then
     log_debug "index périmé : reconstruction détachée"
+    # Le travail détaché note lui-même son pid dans le marqueur et, en sortant,
+    # ne retire le marqueur que s'il porte encore ce pid (un marqueur repris
+    # entre-temps reste à son nouveau propriétaire). Le lanceur n'écrit rien :
+    # un pid noté par lui pourrait être celui d'un intermédiaire déjà mort.
     _detach_background bash -c \
-      'trap '\''rmdir "$1" 2>/dev/null'\'' EXIT; bash "$2" --write >/dev/null 2>&1' \
+      'printf "%s\n" "$$" > "$1/pid" 2>/dev/null; trap '\''p=""; IFS= read -r p < "$1/pid" 2>/dev/null; if [ "$p" = "$$" ]; then rm -f "$1/pid"; rmdir "$1"; fi 2>/dev/null'\'' EXIT; bash "$2" --write >/dev/null 2>&1' \
       _ "$marker" "$script_dir/build-feature-index.sh" \
       || { rmdir "$marker" 2>/dev/null || true; log_debug "détachement impossible (ni setsid ni perl)"; return 1; }
   fi
@@ -819,6 +1152,7 @@ repo_code_presence() {
 }
 
 is_valid_status() {
+  _aic_schema_enums_ensure
   local s="$1"
   for valid in $STATUS_ENUM; do
     [[ "$s" == "$valid" ]] && return 0
@@ -995,6 +1329,7 @@ feature_doc_level() {
 }
 
 is_valid_phase() {
+  _aic_schema_enums_ensure
   local p="$1"
   for valid in $PHASE_ENUM; do
     [[ "$p" == "$valid" ]] && return 0
@@ -1004,6 +1339,7 @@ is_valid_phase() {
 
 # Profil strict OKF : valide le champ frontmatter `type` (nature de l'asset).
 is_valid_type() {
+  _aic_schema_enums_ensure
   local t="$1"
   for valid in $TYPE_ENUM; do
     [[ "$t" == "$valid" ]] && return 0
@@ -1013,6 +1349,7 @@ is_valid_type() {
 
 # Exactitude d'une référence de règle métier : valide le champ `accuracy`.
 is_valid_accuracy() {
+  _aic_schema_enums_ensure
   local a="$1"
   for valid in $ACCURACY_ENUM; do
     [[ "$a" == "$valid" ]] && return 0
@@ -1051,9 +1388,12 @@ _glob_pattern_supported() {
   done
 
   # Brackets équilibrés (best-effort : count [ vs ]).
+  # Comptés en octets, comme `tr -cd '[' | wc -c`, sans sous-processus.
   local open close
-  open=$(printf '%s' "$pattern" | tr -cd '[' | wc -c | tr -d '[:space:]')
-  close=$(printf '%s' "$pattern" | tr -cd ']' | wc -c | tr -d '[:space:]')
+  open="${pattern//[!\[]/}"
+  close="${pattern//[!\]]/}"
+  _aic_byte_len_to open "$open"
+  _aic_byte_len_to close "$close"
   [[ "$open" -ne "$close" ]] && return 1
 
   # Brackets vides ou contenant uniquement la négation : unsupported.
@@ -1096,7 +1436,15 @@ _glob_pattern_supported() {
 #   [abc] → conservé tel quel
 #   . + ^ $ ( ) { } | \ → échappés
 _glob_to_regex() {
-  local pattern="$1"
+  local _gtr_out
+  _glob_to_regex_to _gtr_out "$1"
+  printf '%s\n' "$_gtr_out"
+}
+
+# _glob_to_regex_to <var> <pattern> — même conversion, résultat dans <var>, sans
+# sous-shell (un par motif auparavant, dans chaque hook d'édition).
+_glob_to_regex_to() {
+  local pattern="$2"
   local result=""
   local i=0
   local len=${#pattern}
@@ -1157,7 +1505,7 @@ _glob_to_regex() {
     i=$((i + 1))
   done
 
-  printf '^%s$\n' "$result"
+  printf -v "$1" '^%s$' "$result"
 }
 
 # _set_compiled_touch_matcher <touch>
@@ -1178,14 +1526,14 @@ _set_compiled_touch_matcher() {
       matcher="$prefix"
     elif _glob_pattern_supported "$touch"; then
       kind="regex"
-      matcher="$(_glob_to_regex "$touch")"
+      _glob_to_regex_to matcher "$touch"
     else
       kind="unsupported"
       matcher=""
     fi
   elif _glob_pattern_supported "$touch"; then
     kind="regex"
-    matcher="$(_glob_to_regex "$touch")"
+    _glob_to_regex_to matcher "$touch"
   else
     kind="unsupported"
     matcher=""
@@ -1371,7 +1719,7 @@ path_matches_touch() {
 
   # Avec glob : conversion regex path-aware + match POSIX.
   local regex
-  regex=$(_glob_to_regex "$touch")
+  _glob_to_regex_to regex "$touch"
   [[ "$path" =~ $regex ]] && return 0
   return 1
 }

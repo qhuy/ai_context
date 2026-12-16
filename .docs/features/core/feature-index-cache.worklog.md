@@ -551,3 +551,5 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-11-26 — preset Flutter (surface traversée)
 
 - `tests/smoke-test.sh` : rendu `back_tech=go` et `front_tech=flutter` ajouté à l'étape des presets ; aucun changement de l'index de fiches. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
+
+- 2026-12-16 — surface traversée : `_lib.sh` et `build-feature-index.sh` lancent moins de programmes (lecture des fiches par paquets bornés, contrôle rapide de fraîcheur à partir de Bash 5.1, témoin de reconstruction portant le numéro de processus du constructeur). Le contenu de l'index ne change pas. Détail et preuves : fiche `core/hooks-sans-sous-processus`.

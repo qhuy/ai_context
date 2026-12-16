@@ -67,7 +67,7 @@ Un hook court (3 à 5 s) ne doit jamais reconstruire l'index en synchrone : sur 
 ## Invariants
 
 - Aucune reconstruction synchrone dans un hook court. Index périmé : ancien index servi ; index absent : état explicite « en cours de construction ».
-- Un seul constructeur par dépôt à la fois (marqueur `mkdir` repris après 2 minutes s'il est orphelin).
+- Un seul constructeur par dépôt à la fois (marqueur `mkdir`). Le constructeur détaché y note son pid : marqueur repris si ce processus est mort ou au-delà d'une heure ; sans pid (lancement en cours, ancien format), repris après 2 minutes.
 - `AI_CONTEXT_INDEX_WAIT_DS` : entier positif, défaut 10, plafond 10 (1 s) ; toute autre valeur revient au défaut.
 - Sans `setsid` ni `perl`, rien n'est lancé (`nohup` n'isole pas du groupe de processus) et l'ancien index reste en service.
 
@@ -99,6 +99,7 @@ Voir `core/feature-index-cache` (§ Contrats) pour le contrat d'index ; ici : le
 
 ## Historique / décisions
 
+- 2026-12-16 (traversée par `core/hooks-sans-sous-processus`) : le marqueur de reconstruction porte le pid du constructeur détaché, écrit par lui seul ; un marqueur vivant n'est plus repris à 2 minutes, ce qui lançait une seconde reconstruction quand la première durait plus (mesuré à plus de deux minutes sous Git Bash). Miroir jinja aligné. Test : `test-hooks-sans-sous-processus.sh`.
 - 2026-11-30 : changement collatéral dans `_lib.sh` (`workflow/aic-dev-skill`) : le candidat par défaut `debate.review_trivial` de `debate_review_candidates` passe de `claude|haiku|low` à `claude|sonnet|low` (plancher Claude Sonnet 5). Aucune fonction de cette fiche n'est modifiée.
 - 2026-11-30 : changement collatéral dans `_lib.sh` (HANDOFF depuis `quality/review-depth-by-risk`) : ajout du helper `feature_doc_level` (lecture de `doc.level`), extrait de `check-feature-docs.sh` et réutilisé par `review-level.sh`. Aucune fonction de cette fiche n'est modifiée.
 - 2026-11-17 : `_lib.sh` gagne `sanitize_state_token` (déplacée depuis `features-for-path.sh`), `session_state_dir` et `session_context_tokens` (état de session du hook de rappel) et un jeu d'options plus strict pour le reviewer `claude -p` ; aucun changement de comportement de cette fiche.

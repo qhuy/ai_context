@@ -130,3 +130,5 @@
 
 ### Commit suggéré
 `feat(workflow): garde de scellement des worklogs done dans les hooks auto-worklog et auto-progress`
+
+- 2026-12-16 — surface traversée : `auto-worklog-log.sh` lit l'entrée du hook par un seul `jq` et rattache au dépôt un chemin Windows (`C:\…`) ; `auto-worklog-flush.sh` ne reconstruit l'index en fin de tour que s'il est périmé. Détail et preuves : fiche `core/hooks-sans-sous-processus`.

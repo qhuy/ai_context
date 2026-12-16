@@ -32,3 +32,5 @@
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ajoutée avant celle du nudge, qui reste inchangée (matcher `Write|Edit|MultiEdit`). Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+- 2026-12-16 — surface traversée : `fiche-consolidation-nudge.sh` lance moins de programmes. Aucun changement de comportement de cette fiche. Détail et preuves : fiche `core/hooks-sans-sous-processus`.

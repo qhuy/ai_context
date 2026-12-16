@@ -25,16 +25,25 @@
 
 set -euo pipefail
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
+# Dossiers calculés sans sous-processus (sous Git Bash, chaque processus peut
+# coûter plusieurs secondes et ce hook en a 3) ; les listes du schéma, inutiles
+# ici, ne sont lues qu'à la demande.
+case "$0" in
+  */*) script_dir="${0%/*}" ;;
+  *) script_dir=. ;;
+esac
+[[ -n "$script_dir" ]] || script_dir=/
 # shellcheck source=_lib.sh
-. "$script_dir/_lib.sh"
+AI_CONTEXT_LAZY_SCHEMA_ENUMS=1 . "$script_dir/_lib.sh"
+_aic_script_dirs_to script_dir repo_root "$0"
 
 require_cmd jq
 enable_globstar
 
-repo_root="$(cd "$script_dir/../.." && pwd)"
 features_dir="$repo_root/$AI_CONTEXT_FEATURES_DIR"
 index_file="$repo_root/.ai/.feature-index.json"
+# Index réel, même après snapshot_index (qui fait pointer index_file sur une copie).
+index_file_live="$index_file"
 checked_file="$repo_root/.ai/.feature-index.checked"
 index_snapshot=""
 
@@ -52,6 +61,11 @@ trap cleanup_index_snapshot EXIT
 # cas d'échec, pour ne jamais répondre sur un maillage périmé.
 ensure_index() {
   if [[ "$mode" == "hook" ]]; then
+    # Contrôle sans sous-processus d'abord ; « je ne sais pas » (Bash ancien,
+    # fiche plus récente, liste changée) : contrôle complet, comme avant.
+    if _aic_feature_index_quick_fresh "$features_dir" "$index_file" "$checked_file" "$repo_root"; then
+      return 0
+    fi
     if ! feature_index_refresh_bounded "$features_dir" "$index_file" "$checked_file" "$repo_root" "$script_dir"; then
       log_debug "index périmé, reconstruction en cours ; ancien index utilisé"
     fi
@@ -125,28 +139,60 @@ load_relevance_rank_penalties() {
   ' "$context_relevance_log_file" 2>/dev/null || true
 }
 
+_ffp_nl=$'\n'
+_ffp_fs=$'\036'
+
 seen_feature_key() {
-  local key="$1"
-  printf '%s\n' "$feature_keys" | grep -Fxq "$key"
+  [[ "$_ffp_nl$feature_keys" == *"$_ffp_nl$1$_ffp_nl"* ]]
+}
+
+# Table des fiches, lue par un seul jq (auparavant un jq par fiche et par
+# question) : une ligne « clé 0x1e path 0x1e dépendances séparées par 0x1f ».
+# Mêmes valeurs que les requêtes d'origine pour des textes sans retour à la
+# ligne ni séparateur 0x1e/0x1f (contrat de l'index).
+feature_table=""
+feature_table_loaded=0
+load_feature_table() {
+  [[ "$feature_table_loaded" == "1" ]] && return 0
+  feature_table_loaded=1
+  feature_table=$(jq -r '
+    .features[]
+    | [(.scope + "/" + .id), ((.path // "") | tostring),
+       ((try [(.depends_on // [])[] | tostring] catch []) | join("\u001f"))]
+    | join("\u001e")
+  ' "$index_file" 2>/dev/null) || feature_table=""
+}
+
+# feature_lookup <clé> — _ffp_path : premier path non vide de la clé, comme
+# `.path // empty | head -1` ; _ffp_deps : ses dépendances, une par ligne.
+feature_lookup() {
+  local key="$1" rest row
+  _ffp_path="" _ffp_deps=""
+  load_feature_table
+  rest="$_ffp_nl$feature_table"
+  while [[ "$rest" == *"$_ffp_nl$key$_ffp_fs"* ]]; do
+    rest="${rest#*"$_ffp_nl$key$_ffp_fs"}"
+    row="${rest%%"$_ffp_nl"*}"
+    [[ -n "$_ffp_path" ]] || _ffp_path="${row%%"$_ffp_fs"*}"
+    row="${row#*"$_ffp_fs"}"
+    [[ -z "$row" ]] || _ffp_deps+="${row//$'\037'/$_ffp_nl}$_ffp_nl"
+  done
 }
 
 add_feature_key() {
-  local key="$1"
+  local key="$1" deps dep
   [[ -z "$key" ]] && return 0
   if seen_feature_key "$key"; then
     return 0
   fi
   feature_keys+="$key"$'\n'
 
-  local dep
+  feature_lookup "$key"
+  deps="$_ffp_deps"
   while IFS= read -r dep; do
     [[ -z "$dep" || "$dep" == "null" ]] && continue
     add_feature_key "$dep"
-  done < <(jq -r --arg key "$key" '
-    .features[]
-    | select((.scope + "/" + .id) == $key)
-    | (.depends_on // [])[]
-  ' "$index_file" 2>/dev/null || true)
+  done <<< "$deps"
 }
 
 # ─── Dédup d'injection par session ───
@@ -203,12 +249,10 @@ feature_seen_lock() {
 # l'extrait demandé en est un préfixe.
 feature_seen_matches() {
   local seen_file="$1" doc="$2" wanted="$3" seen seen_len head_now
-  seen="$(cat "$seen_file" 2>/dev/null; printf x)"
-  seen="${seen%x}"
+  _aic_read_file_to seen "$seen_file" || return 1
   [[ -n "$seen" ]] || return 1
-  seen_len=$(LC_ALL=C wc -c < "$seen_file" | tr -d ' ')
-  head_now="$(LC_ALL=C head -c "$seen_len" "$doc" 2>/dev/null; printf x)"
-  head_now="${head_now%x}"
+  _aic_byte_len_to seen_len "$seen"
+  _aic_read_file_to head_now "$doc" "$seen_len" || head_now=""
   [[ "$head_now" == "$seen" && "$seen" == "$wanted"* ]]
 }
 
@@ -227,25 +271,23 @@ load_feature_context() {
   local context_intro context_note context_max
   context_intro=$'\nContexte feature injecté juste-à-temps (features directes + depends_on ; borné) :\n'
   context_note=$'\nNote : contexte tronqué par budget. Si la décision dépend du détail, lis la fiche complète avant d'\''écrire.\n'
-  context_max=$((feature_doc_max_chars - $(printf '%s%s' "$context_intro" "$context_note" | wc -c | tr -d ' ')))
+  _aic_byte_len_to context_max "$context_intro$context_note"
+  context_max=$((feature_doc_max_chars - context_max))
 
   local key path abs_path header excerpt remaining doc_budget excerpt_len current_len
   local excerpt_raw seen_file seen_tmp seen_locked
   local rules_all rules_kept rules_dropped rules_room rules_len rule_line line_len rule_marker header_len reminder
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
-    current_len=$(printf '%s' "$feature_context" | wc -c | tr -d ' ')
+    _aic_byte_len_to current_len "$feature_context"
     remaining=$((context_max - current_len))
     if [[ "$remaining" -le 200 ]]; then
       feature_context_truncated=1
       break
     fi
 
-    path=$(jq -r --arg key "$key" '
-      .features[]
-      | select((.scope + "/" + .id) == $key)
-      | .path // empty
-    ' "$index_file" 2>/dev/null | head -1)
+    feature_lookup "$key"
+    path="$_ffp_path"
     [[ -n "$path" ]] || continue
     if ! is_path_within_repo "$path"; then
       continue
@@ -293,7 +335,7 @@ load_feature_context() {
     fi
     # L'en-tête (lignes de règles comprises) et le marqueur de troncature
     # (30 octets réservés) comptent dans le budget, comme l'extrait.
-    header_len=$(printf '%s' "$header" | wc -c | tr -d ' ')
+    _aic_byte_len_to header_len "$header"
     doc_budget="$feature_doc_per_doc_chars"
     if [[ "$doc_budget" -gt $((remaining - header_len - 30)) ]]; then
       doc_budget=$((remaining - header_len - 30))
@@ -304,10 +346,9 @@ load_feature_context() {
     fi
     # Extrait brut (retours à la ligne finaux conservés) pour la mémoire ; la
     # version affichée les retire comme auparavant.
-    excerpt_raw="$(LC_ALL=C head -c "$doc_budget" "$abs_path" 2>/dev/null; printf x)"
-    excerpt_raw="${excerpt_raw%x}"
+    _aic_read_file_to excerpt_raw "$abs_path" "$doc_budget" || excerpt_raw=""
     excerpt="${excerpt_raw%"${excerpt_raw##*[!$'\n']}"}"
-    excerpt_len=$(printf '%s' "$excerpt" | wc -c | tr -d ' ')
+    _aic_byte_len_to excerpt_len "$excerpt"
     [[ -n "$excerpt" ]] || continue
 
     # Déjà vu si (1) le fichier commence toujours exactement par l'extrait
@@ -317,7 +358,8 @@ load_feature_context() {
     seen_file=""
     seen_locked=0
     if [[ -n "$dedup_session_dir" ]]; then
-      seen_file="$dedup_session_dir/$(sanitize_state_token "$key").seen"
+      _aic_sanitize_state_token_to seen_file "$key"
+      seen_file="$dedup_session_dir/$seen_file.seen"
       # Décision prise sous verrou : de deux appels simultanés, un seul injecte
       # le corps, l'autre émet le rappel. Sans verrou, injection complète sans
       # toucher à la mémoire (au pire un doublon, jamais un contenu masqué).
@@ -326,7 +368,8 @@ load_feature_context() {
         if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$abs_path" "$excerpt_raw"; then
           rmdir "$seen_file.lock" 2>/dev/null || true
           reminder=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
-          if [[ $(printf '%s' "$reminder" | wc -c | tr -d ' ') -gt "$remaining" ]]; then
+          _aic_byte_len_to line_len "$reminder"
+          if [[ "$line_len" -gt "$remaining" ]]; then
             feature_context_truncated=1
             break
           fi
@@ -404,14 +447,22 @@ if [[ -n "$target_path" ]]; then
 elif [[ ! -t 0 ]]; then
   mode="hook"
   payload=$(cat)
-  tool_name=$(echo "$payload" | jq -r '.tool_name // ""')
+  # Un seul jq pour les trois champs. Payload que jq refuse : les commandes
+  # d'origine, qui échouent comme avant (set -e).
+  if _aic_hook_payload_read "$payload"; then
+    tool_name="$_AIC_HP_TOOL_NAME"
+    target_path="$_AIC_HP_TARGET"
+    hook_session_id="$_AIC_HP_SESSION_ID"
+  else
+    tool_name=$(echo "$payload" | jq -r '.tool_name // ""')
+    target_path=$(echo "$payload" | jq -r '.tool_input.file_path // .tool_input.path // ""')
+    # Identité de session : clé de la dédup d'injection (absente en CLI ⇒ dédup off).
+    hook_session_id=$(echo "$payload" | jq -r '.session_id // ""')
+  fi
   case "$tool_name" in
     Write|Edit|MultiEdit) ;;
     *) exit 0 ;;
   esac
-  target_path=$(echo "$payload" | jq -r '.tool_input.file_path // .tool_input.path // ""')
-  # Identité de session : clé de la dédup d'injection (absente en CLI ⇒ dédup off).
-  hook_session_id=$(echo "$payload" | jq -r '.session_id // ""')
 fi
 
 if [[ -z "$target_path" ]]; then
@@ -419,10 +470,12 @@ if [[ -z "$target_path" ]]; then
   exit 0
 fi
 
-rel_path="${target_path#"$repo_root/"}"
+# Chemin relatif au dépôt, y compris pour un chemin Windows (C:\…, C:/…) que
+# Claude Code transmet sous Git Bash ; tout autre chemin, comme avant.
+_aic_repo_rel_path_to rel_path "$repo_root" "$target_path"
 log_debug "mode=$mode rel_path=$rel_path"
 
-start_ts=$(date +%s 2>/dev/null || echo 0)
+_aic_epoch_to start_ts
 ensure_index
 if [[ "$mode" == "hook" ]] && ! feature_index_is_usable "$index_file"; then
   # Aucun index et reconstruction détachée en cours : état explicite plutôt qu'une
@@ -515,7 +568,7 @@ if [[ -f "$index_file" ]]; then
   fi
 fi
 
-end_ts=$(date +%s 2>/dev/null || echo 0)
+_aic_epoch_to end_ts
 log_debug "durée lookup touches : $((end_ts - start_ts))s"
 
 # ─── Helper : log event "inject" pour le tracker (best-effort) ───
@@ -548,7 +601,8 @@ log_inject_event() {
       fi
     fi
 
-    index_mtime=$(stat -c %Y "$index_file" 2>/dev/null || stat -f %m "$index_file" 2>/dev/null || echo "")
+    # Date de l'index réel : index_file désigne ici sa copie temporaire.
+    index_mtime=$(stat -c %Y "$index_file_live" 2>/dev/null || stat -f %m "$index_file_live" 2>/dev/null || echo "")
     # Finding 3 Codex : truncated reflète l'état réel APRÈS load_feature_context.
     truncated_str="false"
     [[ "${feature_context_truncated:-0}" == "1" ]] && truncated_str="true"
@@ -588,7 +642,8 @@ if [[ "$mode" == "hook" ]]; then
   # Le budget des fiches ne couvre ni cet en-tête ni la liste des fiches : il est
   # ramené à la place restante sous hook_output_cap, pour que la sortie entière
   # arrive au modèle. Le mode CLI garde le budget configuré.
-  hook_room=$((hook_output_cap - $(printf '%s' "$ctx" | wc -c | tr -d ' ')))
+  _aic_byte_len_to hook_room "$ctx"
+  hook_room=$((hook_output_cap - hook_room))
   [[ "$hook_room" -gt 0 ]] || hook_room=0
   [[ "$feature_doc_max_chars" -le "$hook_room" ]] || feature_doc_max_chars="$hook_room"
   load_feature_context

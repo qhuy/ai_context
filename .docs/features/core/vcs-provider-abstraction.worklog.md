@@ -300,3 +300,5 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `template/.ai/config.yml.jinja` : bloc `quality.full_test_cmd: "make check"` et racines de couverture `apps`, `packages`, rendus seulement avec le code de départ ; clé `vcs.provider` inchangée. `copier.yml` : `app-ci.yml` et `dependabot.yml` exclus hors Git. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+- 2026-12-16 — surface traversée : `_vcs.sh` réutilise le dossier déjà calculé par `_lib.sh` au lieu d'un sous-shell, avec repli identique à l'ancien code. Aucun changement de comportement de cette fiche. Détail et preuves : fiche `core/hooks-sans-sous-processus`.
