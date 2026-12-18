@@ -1,0 +1,14 @@
+# Worklog — workflow/rangement-regles-metier-et-decisions
+
+## 2026-12-18 — création
+- Feature créée via `.ai/workflows/feature-new.md`
+- Scope : workflow
+- Intent initial : Déclarer les règles métier d'une fiche de fonction et ranger chaque contenu à sa place
+- Validation de la proposition : accord de Huy (« écrire la fiche »), valable pour cette seule fiche de cadrage.
+
+## 2026-12-18 — cadrage rédigé
+- Fiche en brouillon, aucun code, script, gabarit ni procédure modifié. Onze décisions de Huy consignées telles quelles ; dix points ouverts listés dans « Risques » (les sept du brief, trois ajoutés : choix du contrôle du lien cassé, fiche ancienne qu'on clôt, fiches d'un dépôt qui outille un autre sujet que le métier).
+- Faits relus : lignes citées de `check-features.sh.jinja`, du gabarit, de `feature-new`, `feature-resume`, `reminder`, `features-for-path`, `check-feature-docs`, de trois tests, de `CONTRIBUTING.md` ; mesures de `bob-cadrage` (221 fiches, 6 de plus de 1000 lignes, maximum 3994 ; 64 fiches de ticket sans lien ; 101 décisions numérotées ; en-tête d'environ 22 900 caractères).
+- Non relu : mesures de BOB V2 et BOB V3, part de 70 % de décisions numérotées, coût de lecture en jetons, part de 78 % de texte de ticket.
+- Écarts avec le brief : la ligne 89 de `knowledge-business-rule-links.md` dit « aucun champ obligatoire », la formule « aucun contrôle n'en exige » est à la ligne 182 ; le commentaire du gabarit est aux lignes 28-29 et non 22-26 ; le lien inexistant n'est bloquant que sous `knowledge.links_strict` (défaut informatif) et le lien mal formé est un avertissement de `check-features` ; `ai_context` compte 116 fiches et non 115.
+- next : relecture par Huy, arbitrage des points ouverts.
