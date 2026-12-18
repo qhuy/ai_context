@@ -76,6 +76,6 @@ out_c="$(fleet_cmd "$C")"
 [[ "$out_c" == *"--target vX.Y.Z" ]] || fail "sans CHANGELOG : marqueur attendu, obtenu [$out_c]" "$LINENO"
 
 # L'aide mentionne l'option de la commande post-publication.
-bash "$SCRIPT" --help 2>&1 | grep -q -- "--print-fleet-cmd" \
+bash "$SCRIPT" --help 2>&1 | grep -- "--print-fleet-cmd" >/dev/null \
   || { echo "✗ test-aic-release-fleet-cmd : --help ne mentionne pas --print-fleet-cmd ligne $LINENO" >&2; exit 1; }
 echo "✅ test-aic-release-fleet-cmd PASS"

@@ -84,7 +84,7 @@ set -e
 [[ "$rc" -eq 0 ]] || { echo "$out"; fail "check-shims doit passer sur un repo dont les skills projet ne sont pas pairés"; }
 
 # --- Cas 2 : les skills ignorés restent visibles (pas de silence) ---
-echo "$out" | grep -q "3 dossier(s) de skills project-owned ignoré(s)" \
+grep -q "3 dossier(s) de skills project-owned ignoré(s)" <<<"$out" \
   || { echo "$out"; fail "le décompte des skills project-owned ignorés est attendu dans la sortie"; }
 
 # --- Cas 3 : un skill template non pairé reste bloquant ---
@@ -94,7 +94,7 @@ out="$(run_check)"
 rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || { echo "$out"; fail "un skill aic-* sans pair Codex doit rester bloquant"; }
-echo "$out" | grep -q "aic-review sans pair" \
+grep -q "aic-review sans pair" <<<"$out" \
   || { echo "$out"; fail "message de pair manquant attendu pour aic-review"; }
 
 # --- Cas 4 : un skill template sans workflow.md reste bloquant ---
@@ -109,7 +109,7 @@ out="$(run_check)"
 rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || { echo "$out"; fail "un skill aic-* sans workflow.md doit rester bloquant"; }
-echo "$out" | grep -q "workflow.md manquant" \
+grep -q "workflow.md manquant" <<<"$out" \
   || { echo "$out"; fail "message workflow.md manquant attendu"; }
 
 # --- Cas 5 : .agents/ appartient au projet hôte, agent codex non sélectionné ---
@@ -134,7 +134,7 @@ out="$(run_check)"
 rc=$?
 set -e
 [[ "$rc" -eq 0 ]] || { echo "$out"; fail "un dossier de skills tiers ne doit pas faire échouer check-shims"; }
-echo "$out" | grep -q "dossier tiers ignoré" \
+grep -q "dossier tiers ignoré" <<<"$out" \
   || { echo "$out"; fail "l'information « dossier tiers ignoré » est attendue"; }
 
 # --- Cas 6 : un skill du template dans ce même dossier reste bloquant ---
@@ -145,7 +145,7 @@ out="$(run_check)"
 rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || { echo "$out"; fail "un skill aic-* sous un agent non sélectionné doit rester bloquant"; }
-echo "$out" | grep -q "résidu de désélection" \
+grep -q "résidu de désélection" <<<"$out" \
   || { echo "$out"; fail "message « résidu de désélection » attendu"; }
 
 echo "✅ test-check-shims-project-owned-skills PASS"

@@ -360,3 +360,9 @@ docs(workflow): clore la fiche knowledge-rule-copy-campaign
 - Guide `.ai/workflows/business-knowledge.md` (et miroir) : extraction (étape 2), « Retrouver les copies d'une référence », campagne (étapes 1, 4 et 6) réécrites ; étape 6, issue ajoutée en tête, « même sens, autre écriture » : lien `knowledge_applies` sans retouche du texte, et rappel « lier plutôt que remplacer » pour une copie qui porte une documentation propre à sa fiche ; tableau « Reprise des fiches existantes », une ligne ajoutée pour ce cas.
 - `knowledge.sh` (et miroir) : la suite en texte d'un verdict divergent nomme cette issue ; verdicts, codes de sortie et champ `next` inchangés. Gabarit `.docs/pilots/0000-template-reprise.md` (et miroir) : classement sur le sens, suite « liée sans retouche ».
 - Test : `test-knowledge-copy-campaign.sh` exige la nouvelle suite dans la sortie en texte d'une copie divergente.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-knowledge-copy-campaign.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

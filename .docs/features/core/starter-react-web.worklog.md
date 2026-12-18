@@ -200,3 +200,9 @@ Corrections de la ronde 4, test rouge constaté avant chacune :
 - [ ] Déconnexion refusée par le back (`/auth/logout` en 503 avec `X-Request-Id`) : la référence du support n'est pas affichée (mineur, Codex ronde 5, revue adverse).
 - [ ] `node scripts/check-shadcn.mjs --add <nom>` ne garde pas les composants shadcn dont dépend le composant ajouté (exemple : `command`) ; ajouter ces composants à la main, ou corriger le script (mineur, Codex ronde 5, complétude).
 - [ ] Instabilité héritée : un clone local de copier échoue parfois juste après un commit, parce que la maintenance automatique de git empaquette en arrière-plan les objets que le clone copie (base comprise) ; la suite verte a tourné avec `maintenance.auto=false` et `gc.auto=0` en variables d'environnement. Et `tests/unit/test-starter-api-contract.sh` laisse un réseau Compose `proj-*` et un conteneur PostgreSQL à chaque passage.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-starter-react-web.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

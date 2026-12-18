@@ -108,3 +108,9 @@ feat(core): ajouter les index Markdown progressifs
 
 Index Markdown régénérés après l’ajout de workflow/utility-capability-reuse.
 Les fiches demeurent la source ; aucune modification manuelle des index.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/migrate-features.sh`, `template/.ai/scripts/migrate-features.sh.jinja`, `tests/unit/test-feature-markdown-indexes.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

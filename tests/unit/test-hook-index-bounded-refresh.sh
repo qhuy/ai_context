@@ -54,7 +54,7 @@ input='{"session_id":"t","tool_name":"Edit","tool_input":{"file_path":"src/alpha
 
 # 1. Index frais : réponse immédiate, sans build.
 out="$(printf '%s' "$input" | bash .ai/scripts/features-for-path.sh)" || fail "features-for-path (index frais)"
-printf '%s' "$out" | grep -q 'alpha' || fail "index frais : feature alpha attendue"
+printf '%s' "$out" | grep 'alpha' >/dev/null || fail "index frais : feature alpha attendue"
 
 # 2. Index périmé + build lent (3 s) : le hook rend la main vite avec l'ancien index.
 sleep 1; touch .docs/features/core/alpha.md
@@ -63,7 +63,7 @@ out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_IND
   bash .ai/scripts/features-for-path.sh)" || fail "features-for-path (index périmé) doit réussir"
 t1="$(now)"
 elapsed_lt "$t0" "$t1" 2.9 || fail "le hook a attendu le build lent (> 2,9 s, délai réel 3 s)"
-printf '%s' "$out" | grep -q 'alpha' || fail "index périmé : l'ancien index doit répondre"
+printf '%s' "$out" | grep 'alpha' >/dev/null || fail "index périmé : l'ancien index doit répondre"
 
 # 2 bis. Valeurs invalides ou démesurées de AI_CONTEXT_INDEX_WAIT_DS : le hook réussit sous 3 s.
 for bad in foo -4 1.5 9999; do
@@ -143,7 +143,7 @@ touches:
   - src/gamma.sh
 ---
 MD
-bash .ai/scripts/features-for-path.sh src/gamma.sh 2>&1 | grep -q 'core/gamma' \
+bash .ai/scripts/features-for-path.sh src/gamma.sh 2>&1 | grep 'core/gamma' >/dev/null \
   || fail "CLI : la nouvelle fiche doit être vue immédiatement"
 
 # 9. Échec de cksum : aucun index ni témoin publié.
@@ -167,13 +167,13 @@ rmdir "$foreign"
 # 11. pre-turn-reminder : index frais, périmé (build lent) et absent.
 # Dédup coupée : ce cas compare trois injections complètes de la même session.
 pt() { printf '{"session_id":"t","prompt":"x"}' | AI_CONTEXT_REMINDER_SESSION_DEDUP=0 "$@" bash .ai/scripts/pre-turn-reminder.sh --format=json; }
-pt env | grep -q 'core' || fail "pre-turn (frais) : inventaire attendu"
+pt env | grep 'core' >/dev/null || fail "pre-turn (frais) : inventaire attendu"
 sleep 1; touch .docs/features/core/alpha.md
 t0="$(now)"
 out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (périmé) doit réussir"
 t1="$(now)"
 elapsed_lt "$t0" "$t1" 4.5 || fail "pre-turn a attendu le build lent"
-printf '%s' "$out" | grep -q 'alpha' || fail "pre-turn (périmé) : ancien index attendu"
+printf '%s' "$out" | grep 'alpha' >/dev/null || fail "pre-turn (périmé) : ancien index attendu"
 for _ in $(seq 1 200); do
   [[ -z "$(find .docs/features -mindepth 2 -maxdepth 2 -name '*.md' -newer .ai/.feature-index.checked)" ]] && break
   sleep 0.2
@@ -193,7 +193,7 @@ t0="$(now)"
 out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (absent) doit réussir"
 t1="$(now)"
 elapsed_lt "$t0" "$t1" 4.5 || fail "pre-turn (absent) a attendu le build lent"
-printf '%s' "$out" | grep -q 'en cours de construction' || fail "pre-turn (absent) : état explicite attendu"
+printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "pre-turn (absent) : état explicite attendu"
 wait_published || fail "pre-turn (absent) : le build détaché n'a pas publié"
 
 rm -f .ai/.feature-index.json .ai/.feature-index.checked
@@ -202,9 +202,9 @@ out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_IND
   || fail "features-for-path hook (absent) doit réussir"
 t1="$(now)"
 elapsed_lt "$t0" "$t1" 2.9 || fail "features-for-path hook (absent) a attendu le build lent"
-printf '%s' "$out" | grep -q 'en cours de construction' || fail "features-for-path hook (absent) : état explicite attendu"
+printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "features-for-path hook (absent) : état explicite attendu"
 wait_published || fail "features-for-path hook (absent) : le build détaché n'a pas publié"
-printf '%s' "$input" | bash .ai/scripts/features-for-path.sh | grep -q 'alpha' \
+printf '%s' "$input" | bash .ai/scripts/features-for-path.sh | grep 'alpha' >/dev/null \
   || fail "après publication : alpha attendu"
 
 # 12. Cache corrompu (non vide, JSON invalide) : jamais jugé frais ; le contrôle strict
@@ -212,7 +212,7 @@ printf '%s' "$input" | bash .ai/scripts/features-for-path.sh | grep -q 'alpha' \
 printf 'pas du json' > .ai/.feature-index.json
 mkdir -p src; echo x > src/alpha.sh; git add src/alpha.sh
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1 || true)"
-printf '%s' "$out" | grep -q 'core/alpha' || fail "cache corrompu : la couverture de alpha doit rester visible"
+printf '%s' "$out" | grep 'core/alpha' >/dev/null || fail "cache corrompu : la couverture de alpha doit rester visible"
 
 # 13. Cache JSON valide mais hors schéma (touches non tableau) : jamais servi ;
 #     les deux hooks rendent l'état explicite, puis le build détaché republie.
@@ -223,11 +223,11 @@ out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_IND
   || fail "hook features-for-path (hors schéma) doit réussir"
 t1="$(now)"
 elapsed_lt "$t0" "$t1" 2.9 || fail "features-for-path (hors schéma) trop lent"
-printf '%s' "$out" | grep -q 'en cours de construction' || fail "features-for-path (hors schéma) : état explicite attendu"
+printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "features-for-path (hors schéma) : état explicite attendu"
 wait_published || fail "hors schéma : le build détaché n'a pas publié"
 printf '%s' "$bad_schema" > .ai/.feature-index.json
 out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (hors schéma) doit réussir"
-printf '%s' "$out" | grep -q 'en cours de construction' || fail "pre-turn (hors schéma) : état explicite attendu"
+printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "pre-turn (hors schéma) : état explicite attendu"
 wait_published || fail "pre-turn hors schéma : le build détaché n'a pas publié"
 
 echo "✓ hooks : reconstruction d'index bornée, détachée et réutilisée"

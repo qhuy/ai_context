@@ -26,3 +26,9 @@
 - Décision : statut `done`. Le follow-up smoke `[0q/28]` est déjà branché ; l'entrée CHANGELOG n'est plus un blocker de clôture ; les suites pattern `id` et enums imbriqués doivent être cadrées séparément si elles deviennent prioritaires.
 - Validation : `bash tests/unit/test-schema-driven-required.sh` PASS ; `rg` confirme le branchement smoke `[0q/28]`.
 - Next : aucune action immédiate.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-check-features-status-enum-strict.sh`, `tests/unit/test-schema-driven-required.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

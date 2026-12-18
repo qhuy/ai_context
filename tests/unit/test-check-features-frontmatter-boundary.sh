@@ -62,7 +62,7 @@ MD
     echo "$out"
     fail "check-features ne doit pas lire depends_on/touches du corps markdown"
   }
-  echo "$out" | grep -q "leaked/missing" \
+  grep -q "leaked/missing" <<<"$out" \
     && fail "check-features a validé ou signalé une valeur du corps markdown" || true
 )
 

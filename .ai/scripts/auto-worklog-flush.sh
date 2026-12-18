@@ -48,7 +48,7 @@ while IFS= read -r key; do
   [[ -z "$key" ]] && continue
 
   # Anti-churn : feature déjà documentée manuellement ce tour → pas de bloc auto.
-  if [[ -n "$documented" ]] && printf '%s\n' "$documented" | grep -qxF "$key"; then
+  if [[ -n "$documented" ]] && grep -qxF "$key" <<<"$documented"; then
     continue
   fi
 

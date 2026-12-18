@@ -550,7 +550,7 @@ if [[ -f "$index_file" ]]; then
     [[ -z "$total_count" ]] && total_count=0
 
     # Top-K
-    kept_lines=$(printf '%s' "$ranked_lines" | head -n "$top_k")
+    kept_lines=$(printf '%s' "$ranked_lines" | awk -v n="$top_k" 'NR<=n')
     if [[ "$total_count" -gt "$top_k" ]]; then
       omitted_count=$((total_count - top_k))
     fi

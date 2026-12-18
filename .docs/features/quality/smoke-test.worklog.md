@@ -472,3 +472,9 @@ Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) so
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `tests/smoke-test.sh`, étape 28 : rendu `back_tech=go` + `front_tech=expo` ajouté ; les trois rendus `tech_profile` restent tels quels et prouvent la compatibilité. La matrice complète et l'update vivent dans `tests/unit/test-tech-stack-presets.sh`. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/smoke-test.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

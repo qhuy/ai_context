@@ -64,19 +64,19 @@ fi
 
 out="$(bash .ai/scripts/review-delta.sh --staged)"
 
-if ! echo "$out" | grep -q "Features liées (shared)"; then
+if ! grep -q "Features liées (shared)" <<<"$out"; then
   echo "✗ review delta should expose shared feature section"
   echo "$out"
   exit 1
 fi
 
-if ! echo "$out" | grep -q "review/shared"; then
+if ! grep -q "review/shared" <<<"$out"; then
   echo "✗ review delta should list feature linked via touches_shared"
   echo "$out"
   exit 1
 fi
 
-if ! echo "$out" | grep -q "couvert seulement via touches_shared"; then
+if ! grep -q "couvert seulement via touches_shared" <<<"$out"; then
   echo "✗ review delta should flag shared-only coverage as an informational risk"
   echo "$out"
   exit 1

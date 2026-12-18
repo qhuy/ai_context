@@ -548,10 +548,10 @@ if [[ "$mode" == "self-check" ]]; then
   printf "repo-a\tRepo A\tref\t0002\twith\t1\t1\tnone\t0\t0\t1\t35873\t<tmp>\tstdout\tstderr\tcheck\tcontextual\n" >> "$token_delta_probe"
   printf "repo-a\tRepo A\tref\t0002\twithout\t1\t0\ttask_fail\t0\t1\t1\t60495\t<tmp>\tstdout\tstderr\tcheck\tcontextual\n" >> "$token_delta_probe"
   token_delta_out="$(emit_token_class_delta_table "$token_delta_probe" "repo-a")"
-  printf "%s\n" "$token_delta_out" | grep -Fq '| `trivial` | 1 | 46684 | 1 | 11989 | +34695 | +289.4% |' \
+  grep -Fq '| `trivial` | 1 | 46684 | 1 | 11989 | +34695 | +289.4% |' <<<"$token_delta_out" \
     && ok "delta tokens classe trivial" \
     || ko "delta tokens classe trivial"
-  printf "%s\n" "$token_delta_out" | grep -Fq '| `contextual` | 1 | 35873 | 1 | 60495 | -24622 | -40.7% |' \
+  grep -Fq '| `contextual` | 1 | 35873 | 1 | 60495 | -24622 | -40.7% |' <<<"$token_delta_out" \
     && ok "delta tokens classe contextual" \
     || ko "delta tokens classe contextual"
   rm -f "$token_delta_probe"
@@ -566,13 +566,13 @@ if [[ "$mode" == "self-check" ]]; then
   done
   success_ci_table="$(emit_success_summary_table "$success_ci_probe" "repo-a")"
   success_ci_delta="$(emit_success_delta_line "$success_ci_probe" "repo-a")"
-  printf "%s\n" "$success_ci_table" | grep -Fq '| `with` | 12 | 12 | 100.0% | [75.8% ; 100.0%] |' \
+  grep -Fq '| `with` | 12 | 12 | 100.0% | [75.8% ; 100.0%] |' <<<"$success_ci_table" \
     && ok "IC Wilson succès with" \
     || ko "IC Wilson succès with"
-  printf "%s\n" "$success_ci_table" | grep -Fq '| `without` | 8 | 12 | 66.7% | [39.1% ; 86.2%] |' \
+  grep -Fq '| `without` | 8 | 12 | 66.7% | [39.1% ; 86.2%] |' <<<"$success_ci_table" \
     && ok "IC Wilson succès without" \
     || ko "IC Wilson succès without"
-  printf "%s\n" "$success_ci_delta" | grep -Fq 'Δ succès (`with` - `without`) : **33.3 points** (IC 95% approx. Newcombe : **[-10.4 ; 60.9] points**).' \
+  grep -Fq 'Δ succès (`with` - `without`) : **33.3 points** (IC 95% approx. Newcombe : **[-10.4 ; 60.9] points**).' <<<"$success_ci_delta" \
     && ok "IC Newcombe delta succès" \
     || ko "IC Newcombe delta succès"
   rm -f "$success_ci_probe"

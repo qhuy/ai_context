@@ -220,7 +220,7 @@ read_additional_roots() {
     }
   ' "$config_file")
 
-  state=$(printf '%s\n' "$parsed" | sed -n '1p')
+  state=$(sed -n '1p' <<<"$parsed")
   if [[ "$state" == "valid" ]]; then
     values=$(printf '%s\n' "$parsed" | sed -n '2,$p' | jq -Rsc 'split("\n") | map(select(length > 0))')
     jq -cn --argjson values "$values" '{state:"valid",values:$values}'
@@ -459,7 +459,7 @@ while IFS=$'\t' read -r root_index rel line_no body_start line_text; do
   matched_terms="$tmp/matched-terms"
   : > "$matched_terms"
   for term in "${terms[@]}"; do
-    if printf '%s\n' "$line_text" | grep -i -F -q -- "$term"; then
+    if grep -i -F -q -- "$term" <<<"$line_text"; then
       printf '%s\n' "$term" >> "$matched_terms"
     fi
   done

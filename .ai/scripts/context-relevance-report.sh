@@ -136,7 +136,7 @@ echo
 # Top injected_not_touched (low precision = trop injectée)
 echo "### Top candidats à ranker plus bas (injected, jamais touched)"
 echo
-low_p=$(printf '%s' "$agg" | jq -r '.features[] | select(.injected > 0 and .intersection == 0) | "- \(.feature) (\(.injected) injections, 0 touched)"' | head -10)
+low_p=$(printf '%s' "$agg" | jq -r '.features[] | select(.injected > 0 and .intersection == 0) | "- \(.feature) (\(.injected) injections, 0 touched)"' | sed -n '1,10p')
 if [[ -z "$low_p" ]]; then
   echo "_Aucun._"
 else
@@ -147,7 +147,7 @@ echo
 # Top touched_not_injected (recall raté = candidats à matcher mieux)
 echo "### Top candidats à matcher mieux (touched, jamais injected)"
 echo
-low_r=$(printf '%s' "$agg" | jq -r '.features[] | select(.touched > 0 and .intersection == 0) | "- \(.feature) (\(.touched) touches, 0 injected)"' | head -10)
+low_r=$(printf '%s' "$agg" | jq -r '.features[] | select(.touched > 0 and .intersection == 0) | "- \(.feature) (\(.touched) touches, 0 injected)"' | sed -n '1,10p')
 if [[ -z "$low_r" ]]; then
   echo "_Aucun._"
 else

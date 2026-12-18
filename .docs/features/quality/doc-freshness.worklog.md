@@ -298,3 +298,9 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 
 ## 2026-11-29 — Gate : contrôle des relectures de règles métier
 - Fichiers modifiés : `.ai/quality/QUALITY_GATE.md` et son miroir : la ligne « Liens vers les règles métier » passe à `check-links --gate --copies --reviews` (lot 3 de `workflow/knowledge-reference-extraction`, bloquant par défaut sauf `knowledge.reviews_strict: false`).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/check-commit-features.sh`, `.ai/scripts/check-feature-freshness.sh`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `tests/unit/test-check-feature-freshness.sh`, `tests/unit/test-freshness-unsupported-pattern-warning.sh`, `tests/unit/test-review-delta-shared.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

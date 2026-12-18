@@ -156,7 +156,7 @@ group_keys=""
 for f in "${orphans[@]}"; do
   d="$(dirname "$f")"
   [[ "$d" == "." ]] && d="$scope"
-  if ! printf '%s\n' "$group_keys" | grep -Fxq "$d"; then
+  if ! grep -Fxq "$d" <<<"$group_keys"; then
     groups+=("$d")
     group_keys+="$d"$'\n'
   fi

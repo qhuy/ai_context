@@ -51,7 +51,7 @@ printf 'seed\n' > src/x/a.php
 printf 'seed\n' > src/y/b.php
 git add -A >/dev/null
 git commit -qm "chore: seed"
-git ls-files | grep -q '^\.docs/' && fail "les fiches ne devraient pas être versionnées dans ce banc"
+git ls-files | grep '^\.docs/' >/dev/null && fail "les fiches ne devraient pas être versionnées dans ce banc"
 
 enable_mode() {
   printf 'features:\n  vcs_tracked: false\n' > .ai/project/config.yml
@@ -66,7 +66,7 @@ set +e
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1)"; rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || fail "S6 : sans la clé, le gate doit rester mordant (fiche invisible de git)"
-echo "$out" | grep -q "s/x" || fail "S6 : la feature s/x aurait dû être nommée"
+grep -q "s/x" <<<"$out" || fail "S6 : la feature s/x aurait dû être nommée"
 
 enable_mode
 bash .ai/scripts/docs-baseline.sh --write >/dev/null
@@ -76,8 +76,8 @@ set +e
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1)"; rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || fail "S2 : code stagé sans doc modifiée aurait dû échouer"
-echo "$out" | grep -q "s/x" || fail "S2 : la feature s/x aurait dû être nommée"
-echo "$out" | grep -q "src/x/a.php" || fail "S2 : le fichier src/x/a.php aurait dû être nommé"
+grep -q "s/x" <<<"$out" || fail "S2 : la feature s/x aurait dû être nommée"
+grep -q "src/x/a.php" <<<"$out" || fail "S2 : le fichier src/x/a.php aurait dû être nommé"
 
 # ─── Scénario 1 : worklog modifié après le dernier commit → OK ───
 printf '\n- avance\n' >> .docs/features/s/x.worklog.md
@@ -96,7 +96,7 @@ set +e
 out="$(CLAUDE_COMMIT_MSG="feat(y): orphelin" bash .ai/scripts/check-commit-features.sh 2>&1)"; rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || fail "S4 : feat: sur un fichier non couvert aurait dû échouer"
-echo "$out" | grep -q "aucune fiche ne couvre" \
+grep -q "aucune fiche ne couvre" <<<"$out" \
   || fail "S4 : message « aucune fiche ne couvre » attendu, reçu : $out"
 
 # ─── Scénario 5 : même logique en --worktree (non stagé), + stop-doc-gate ───
@@ -109,7 +109,7 @@ set +e
 out="$(bash .ai/scripts/check-feature-freshness.sh --worktree --strict 2>&1)"; rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || fail "S5a : worktree sans doc modifiée aurait dû échouer"
-echo "$out" | grep -q "s/x" || fail "S5a : la feature s/x aurait dû être nommée"
+grep -q "s/x" <<<"$out" || fail "S5a : la feature s/x aurait dû être nommée"
 
 printf '\n- avance worktree\n' >> .docs/features/s/x.worklog.md
 bash .ai/scripts/check-feature-freshness.sh --worktree --strict >/dev/null \
@@ -117,7 +117,7 @@ bash .ai/scripts/check-feature-freshness.sh --worktree --strict >/dev/null \
 # stop-doc-gate sort toujours en 0 : le verdict est le JSON `decision: block`.
 # `</dev/null` parce qu'il lit le payload Stop sur stdin (cat, l.54).
 gate_out="$(bash .ai/scripts/stop-doc-gate.sh </dev/null 2>/dev/null || true)"
-echo "$gate_out" | grep -q '"decision":"block"' \
+grep -q '"decision":"block"' <<<"$gate_out" \
   && fail "S5c : stop-doc-gate aurait dû suivre le verdict worktree (OK), reçu : $gate_out"
 
 # ─── Baseline absente en mode actif : gate mordant + remède affiché ───
@@ -126,6 +126,6 @@ set +e
 out="$(bash .ai/scripts/check-feature-freshness.sh --worktree --strict 2>&1)"; rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || fail "baseline absente : le gate doit rester mordant"
-echo "$out" | grep -q "baseline absente" || fail "baseline absente : remède attendu, reçu : $out"
+grep -q "baseline absente" <<<"$out" || fail "baseline absente : remède attendu, reçu : $out"
 
 echo "✓ test-features-out-of-vcs"

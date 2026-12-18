@@ -26,7 +26,7 @@ printf '# stale runtime\n' > .ai/scripts/stale-runtime.sh
 
 out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1 || true)"
 
-if ! echo "$out" | grep -q "extra-runtime: .ai/scripts/stale-runtime.sh"; then
+if ! grep -q "extra-runtime: .ai/scripts/stale-runtime.sh" <<<"$out"; then
   echo "✗ check-dogfood-drift should detect destination-only runtime files"
   echo "$out"
   exit 1
@@ -38,7 +38,7 @@ cp .docs/frames/0000-template.md "$tmp/frame-template.bak"
 printf '\n# local drift\n' >> .docs/frames/0000-template.md
 out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1 || true)"
 
-if ! echo "$out" | grep -q "drift: .docs/frames/0000-template.md"; then
+if ! grep -q "drift: .docs/frames/0000-template.md" <<<"$out"; then
   echo "✗ check-dogfood-drift should detect frame template drift"
   echo "$out"
   exit 1
@@ -50,7 +50,7 @@ cp .docs/pilots/0000-template.md "$tmp/pilot-template.bak"
 printf '\n# local drift\n' >> .docs/pilots/0000-template.md
 out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1 || true)"
 
-if ! echo "$out" | grep -q "drift: .docs/pilots/0000-template.md"; then
+if ! grep -q "drift: .docs/pilots/0000-template.md" <<<"$out"; then
   echo "✗ check-dogfood-drift should detect pilot template drift"
   echo "$out"
   exit 1
@@ -62,7 +62,7 @@ cp .claude/output-styles/aic-restitution.md "$tmp/output-style.bak"
 printf '\n# local drift\n' >> .claude/output-styles/aic-restitution.md
 out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1 || true)"
 
-if ! echo "$out" | grep -q "drift: .claude/output-styles/aic-restitution.md"; then
+if ! grep -q "drift: .claude/output-styles/aic-restitution.md" <<<"$out"; then
   echo "✗ check-dogfood-drift should detect Claude output style drift"
   echo "$out"
   exit 1
@@ -85,12 +85,12 @@ if ! bash .ai/scripts/check-dogfood-drift.sh >/dev/null; then
 fi
 
 out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1)"
-if ! echo "$out" | grep -q "profile-render: fullstack-cursor"; then
+if ! grep -q "profile-render: fullstack-cursor" <<<"$out"; then
   echo "✗ check-dogfood-drift should render the conditional fullstack-cursor profile"
   echo "$out"
   exit 1
 fi
-if ! echo "$out" | grep -q "profile-render: codex-hooks"; then
+if ! grep -q "profile-render: codex-hooks" <<<"$out"; then
   echo "✗ check-dogfood-drift should render the conditional codex-hooks profile"
   echo "$out"
   exit 1

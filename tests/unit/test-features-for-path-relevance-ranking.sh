@@ -71,7 +71,7 @@ first_feature() {
   (
     cd "$tmp"
     AI_CONTEXT_FEATURES_TOP_K=1 "$@" bash .ai/scripts/features-for-path.sh src/foo.ts
-  ) | awk '/^  • / {print $2; exit}'
+  ) | awk '/^  • / && !f {print $2; f = 1}'
 }
 
 assert_first() {

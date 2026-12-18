@@ -88,7 +88,7 @@ run_fixture() {
 }
 cell_log() {  # <stamp> <condition>
   local dir
-  dir="$(find "$tmp/runs/$1/cells" -maxdepth 1 -type d -name "*-$2-1" | head -1)"
+  dir="$(find "$tmp/runs/$1/cells" -maxdepth 1 -type d -name "*-$2-1" | sed -n 1p)"
   cat "$dir/agent.stdout.log"
 }
 
@@ -97,7 +97,7 @@ if run_fixture default ""; then ok "campagne par défaut terminée"; else ko "ca
 matrix="$tmp/runs/default/matrix.tsv"
 expect "deux cellules seulement" '[[ "$(tail -n +2 "$matrix" | wc -l | tr -d " ")" == 2 ]]'
 expect "conditions with et without" '[[ "$(tail -n +2 "$matrix" | cut -f5 | sort | tr "\n" " ")" == "with without " ]]'
-report_default="$(grep -l 'default' "$tmp"/reports/*.md | head -1)"
+report_default="$(grep -l 'default' "$tmp"/reports/*.md | sed -n 1p)"
 expect "une seule ligne de Δ succès" '[[ "$(grep -c "^Δ succès" "$report_default")" == 1 ]]'
 expect "Δ historique conservé" 'grep -q "^Δ succès (\`with\` - \`without\`)" "$report_default"'
 wd="$(cell_log default with)"; wo="$(cell_log default without)"
@@ -118,7 +118,7 @@ expect "minus-mesh : consignes intactes" 'grep -q "OBS AGENTS.md size=38 head=Li
 expect "placebo-mesh : même taille, contenu inerte" 'grep -q "OBS .docs/features/core/demo.md size=44 head=Lorem ipsum" <<<"$pm"'
 expect "minus-hooks : déclarations retirées" '! grep -q "inert_hooks=[1-9]" <<<"$mh" && ! grep -q "reminder" "$(find "$tmp/runs/ablate/cells" -maxdepth 1 -type d -name "*-minus-hooks-1")/prepare.log" 2>/dev/null'
 expect "placebo-hooks : un hook inerte" 'grep -q "OBS inert_hooks=1" <<<"$ph"'
-report="$(grep -l 'ablate' "$tmp"/reports/*.md | head -1)"
+report="$(grep -l 'ablate' "$tmp"/reports/*.md | sed -n 1p)"
 expect "Δ with - placebo-mesh" 'grep -q "^Δ succès (\`with\` - \`placebo-mesh\`)" "$report"'
 expect "Δ placebo-mesh - minus-mesh" 'grep -q "^Δ succès (\`placebo-mesh\` - \`minus-mesh\`)" "$report"'
 expect "Δ placebo-hooks - minus-hooks" 'grep -q "^Δ succès (\`placebo-hooks\` - \`minus-hooks\`)" "$report"'

@@ -58,7 +58,7 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "une clé requise par le schéma (owner) devrait être enforced"; }
-  echo "$out" | grep -q "'owner' manquante" || { echo "$out"; fail "message 'clé owner manquante' attendu (preuve schéma-driven)"; }
+  grep -q "'owner' manquante" <<<"$out" || { echo "$out"; fail "message 'clé owner manquante' attendu (preuve schéma-driven)"; }
 
   # Contrôle : ajouter owner fait passer (le gate lit bien le schéma, ne sur-bloque pas).
   cat > .docs/features/test/missing-owner.md <<'MD'

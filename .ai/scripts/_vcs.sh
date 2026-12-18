@@ -391,14 +391,14 @@ vcs_ref_exists() {
 vcs_path_ts() {
   local path="$1"
   case "$(vcs_provider)" in
-    git) git log -1 --format=%ct -- "$path" 2>/dev/null | head -n1 ;;
+    git) git log -1 --format=%ct -- "$path" 2>/dev/null | sed -n 1p ;;
     *) echo 0 ;;
   esac
 }
 
 vcs_paths_latest_ts() {
   case "$(vcs_provider)" in
-    git) git log -1 --format=%ct -- "$@" 2>/dev/null | head -n1 ;;
+    git) git log -1 --format=%ct -- "$@" 2>/dev/null | sed -n 1p ;;
     *) echo 0 ;;
   esac
 }

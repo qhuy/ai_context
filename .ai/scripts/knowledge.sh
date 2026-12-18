@@ -2159,7 +2159,7 @@ copy_signatures() {
           echo "knowledge: $shown : signature « $value » : caractère hors liste blanche (lettres latines, accents compris, chiffres, espace et ' . , % / ( ) + _ - ; commence par une lettre ou un chiffre)" >&2
           return 1
         fi
-        if printf '%s\n' "${copy_seen_values[@]+"${copy_seen_values[@]}"}" | grep -qxF -- "$value"; then
+        if printf '%s\n' "${copy_seen_values[@]+"${copy_seen_values[@]}"}" | grep -xF -- "$value" >/dev/null; then
           echo "knowledge: $shown : signature « $value » en double dans $key" >&2
           return 1
         fi
@@ -2682,7 +2682,7 @@ reference_repos_json() {
       echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : dossier relatif à la racine du dépôt attendu, sans « . » ni « .. » (lettres, chiffres, . _ - et /)" >&2
       return 1
     fi
-    if printf '%s\n' "${seen[@]+"${seen[@]}"}" | grep -qxF -- "$app"; then
+    if printf '%s\n' "${seen[@]+"${seen[@]}"}" | grep -xF -- "$app" >/dev/null; then
       echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos : application « $app » déclarée deux fois" >&2
       return 1
     fi

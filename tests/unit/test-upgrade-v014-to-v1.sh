@@ -87,7 +87,7 @@ PY
   for expected in .ai/scripts/aic-init.sh .ai/scripts/check-skills-parity.sh GLOSSARY.md; do
     [[ -e "$ws/$expected" ]] || fail "$name : $expected non livré par l'update"
   done
-  ( cd "$ws" && bash .ai/scripts/aic.sh --help 2>/dev/null | grep -Fq '── stable ──' ) \
+  ( cd "$ws" && bash .ai/scripts/aic.sh --help 2>/dev/null | grep -F '── stable ──' >/dev/null ) \
     || fail "$name : l'aide classifiée v1.0 n'est pas livrée"
 
   ( cd "$ws" && bash .ai/scripts/check-shims.sh >/dev/null 2>&1 ) \

@@ -213,3 +213,9 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-07 — test rendu robuste
 
 - 2026-12-07 : test `tests/unit/test-run-unit-tests.sh` rendu robuste ; un processus zombie répondait encore à kill -0 quand le PID 1 ne récolte pas ses enfants. Aucun changement de comportement du produit.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/run-unit-tests.sh`, `tests/unit/test-run-unit-tests.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

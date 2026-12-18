@@ -67,7 +67,7 @@ fm_scalar() {
   local file="$1"
   local key="$2"
   frontmatter "$file" \
-    | awk -F': *' -v key="$key" '$1 == key { print $2; found=1; exit } END { exit found ? 0 : 1 }' \
+    | awk -F': *' -v key="$key" '$1 == key && !found { print $2; found=1 } END { exit found ? 0 : 1 }' \
     | sed 's/^["'\'']//' | sed 's/["'\'']$//' | tr -d '[:space:]'
 }
 

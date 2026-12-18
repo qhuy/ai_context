@@ -51,7 +51,7 @@ fi
 
 if command -v yq >/dev/null 2>&1; then
   yq_v="$(yq --version 2>/dev/null || true)"
-  if echo "$yq_v" | grep -Eiq 'version 4|v4\.'; then
+  if grep -Eiq 'version 4|v4\.' <<<"$yq_v"; then
     ok "yq v4 found"
   else
     warn "yq trouvé, mais pas v4 ($yq_v)"

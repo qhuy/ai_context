@@ -25,7 +25,7 @@ unset AI_CONTEXT_DEV_UNATTENDED AI_CONTEXT_CONFIG_FILE AI_CONTEXT_FULL_TEST_CMD 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 # yq v4 est obligatoire option allumée : `dev check-lot`, donc le compte rendu, refusent sans lui.
-if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; }; then
+if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; }; then
   echo "⏭️  test-dev-report SKIP (yq v4 absent : obligatoire pour le chantier autonome)"; exit 0
 fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-report-test.XXXXXX")"
@@ -40,7 +40,7 @@ check() {
 }
 contains() {
   if [[ "$3" == *"$2"* ]]; then echo "  ✓ $1"; else
-    echo "  ✗ $1"; echo "      attendu (extrait) : $2"; printf '%s\n' "$3" | sed 's/^/      | /' | head -40; fail_mark; fi
+    echo "  ✗ $1"; echo "      attendu (extrait) : $2"; printf '%s\n' "$3" | sed 's/^/      | /' | sed -n '1,40p'; fail_mark; fi
 }
 absent() {
   if [[ "$3" != *"$2"* ]]; then echo "  ✓ $1"; else echo "  ✗ $1 (présent : $2)"; fail_mark; fi
@@ -548,7 +548,7 @@ rc=0; out="$(dev_on finish "$coord14/.docs/batches/$id14")" || rc=$?
 rm -f "$origin/hooks/pre-receive"
 check "push refusé : code 5" "5" "$rc"
 contains "push refusé : blocage nommé" "Blocage : push de aic/batch-$id14 refusé" "$out"
-kept14="$(git -C "$proj" worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "$(cd "$cmdtmp" && pwd -P)" | head -1 || true)"
+kept14="$(git -C "$proj" worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "$(cd "$cmdtmp" && pwd -P)" | sed -n 1p || true)"
 check "push refusé : dossier de travail temporaire toujours enregistré" "1" "$([[ -n "$kept14" && -d "$kept14" ]] && echo 1 || echo 0)"
 check "push refusé : son HEAD est le commit à reprendre (parent = tête distante)" "$state14" "$(git -C "${kept14:-/nulle-part}" rev-parse HEAD^ 2>/dev/null || true)"
 contains "push refusé : dossier et commit nommés" "dont le dossier de travail" "$out"

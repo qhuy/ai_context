@@ -48,7 +48,7 @@ printf 'seed\n' > "$tmp/src/x.ts"
   git add src/x.ts >/dev/null
 
   err="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1 1>/dev/null)"
-  echo "$err" | grep -q "pattern non supporté" \
+  grep -q "pattern non supporté" <<<"$err" \
     || fail "le warning matcher aurait dû être visible sur stderr, pas avalé par blocking_coverers"
 )
 

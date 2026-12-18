@@ -525,3 +525,9 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
   - docs/variables.md
 
 - 2026-12-16 — surface traversée : release v1.31.2 (CHANGELOG, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/aic-dev-probe.sh`, `template/.ai/scripts/aic-dev-probe.sh.jinja`, `tests/unit/test-debate-config.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

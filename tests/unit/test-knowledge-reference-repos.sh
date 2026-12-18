@@ -44,7 +44,7 @@ echo "═══ knowledge repos ═══"
 make_repo "$tmp/cadrage" cadrage
 out="$(k "$tmp/cadrage" repos --json)" || fail "repos sans déclaration : code non nul"
 [[ "$out" == "[]" ]] || fail "repos sans déclaration : [] attendu ($out)"
-k "$tmp/cadrage" repos | grep -q "aucune déclaration" || fail "repos sans déclaration : message attendu"
+k "$tmp/cadrage" repos | grep "aucune déclaration" >/dev/null || fail "repos sans déclaration : message attendu"
 mkdir -p "$tmp/cadrage/.ai/project"
 printf 'coverage:\n  roots: []\n' > "$tmp/cadrage/.ai/project/config.yml"
 [[ "$(k "$tmp/cadrage" repos --json)" == "[]" ]] || fail "repos : couche projet sans la clé, [] attendu"
@@ -62,7 +62,7 @@ jq -e 'length == 2
   and .[0] == {application: "billetterie", repo: "appli-a", folder: ".docs/features/reference"}
   and .[1] == {application: "paiement", repo: "appli-b", folder: null}' <<<"$out" >/dev/null \
   || fail "repos : déclaration mal rendue ($out)"
-k "$tmp/cadrage" repos | grep -q "paiement → dépôt appli-b, dossier à fixer à la première référence" \
+k "$tmp/cadrage" repos | grep "paiement → dépôt appli-b, dossier à fixer à la première référence" >/dev/null \
   || fail "repos texte : dépôt seul non annoncé"
 ok "déclaration rendue, dossier facultatif"
 
@@ -150,7 +150,7 @@ grep -q 'knowledge_parts' "$tmp/a/.docs/features/crm/regle-a.md" || fail "prépa
 got_c="$(k "$tmp/cadrage" copies --json feature://appli-a/crm/regle-a | reasons)"
 [[ "$got_c" == '[".docs/features/cadre/evolution.md=linked",".docs/features/cadre/paiement.md=part"]' ]] \
   || fail "cadrage, part déclarée par la référence : $got_c"
-k "$tmp/cadrage" copies feature://appli-a/crm/regle-a | grep -q "liée à une autre part de la règle" \
+k "$tmp/cadrage" copies feature://appli-a/crm/regle-a | grep "liée à une autre part de la règle" >/dev/null \
   || fail "copies texte : motif part non affiché"
 ok "dépôt de cadrage : la fiche liée à l'autre part sort de l'inventaire (motif part)"
 

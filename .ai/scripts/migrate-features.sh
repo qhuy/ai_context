@@ -66,16 +66,16 @@ for f in "${files[@]}"; do
   new_fm="$fm"
   edits=()
 
-  if ! echo "$new_fm" | grep -qE '^schema_version:'; then
+  if ! grep -qE '^schema_version:' <<<"$new_fm"; then
     new_fm="${new_fm}"$'\n'"schema_version: 1"
     edits+=("add schema_version: 1")
   fi
 
-  if ! echo "$new_fm" | grep -qE '^status:'; then
+  if ! grep -qE '^status:' <<<"$new_fm"; then
     new_fm="${new_fm}"$'\n'"status: draft"
     edits+=("add status: draft")
   else
-    current_status="$(echo "$new_fm" | sed -nE 's/^status:[[:space:]]*//p' | head -n1 | tr -d "\"'")"
+    current_status="$(echo "$new_fm" | sed -nE 's/^status:[[:space:]]*//p' | sed -n 1p | tr -d "\"'")"
     norm_status="$(normalize_status "$current_status")"
     if [[ -n "$norm_status" && "$norm_status" != "$current_status" ]]; then
       new_fm="$(echo "$new_fm" | sed -E "s/^status:[[:space:]]*.*/status: $norm_status/")"
@@ -83,12 +83,12 @@ for f in "${files[@]}"; do
     fi
   fi
 
-  if ! echo "$new_fm" | grep -qE '^depends_on:'; then
+  if ! grep -qE '^depends_on:' <<<"$new_fm"; then
     new_fm="${new_fm}"$'\n'"depends_on: []"
     edits+=("add depends_on: []")
   fi
 
-  if ! echo "$new_fm" | grep -qE '^touches:'; then
+  if ! grep -qE '^touches:' <<<"$new_fm"; then
     new_fm="${new_fm}"$'\n'"touches: []"
     edits+=("add touches: []")
   fi

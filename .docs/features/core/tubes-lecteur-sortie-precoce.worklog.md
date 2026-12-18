@@ -1,0 +1,55 @@
+# Worklog — core/tubes-lecteur-sortie-precoce
+
+> Journal append-only. Ne jamais réécrire l'historique ; ajouter en bas.
+
+## 2026-12-18 — cause prouvée et correction
+
+Contexte : la publication v1.32.0 était bloquée, `bash .ai/scripts/aic-release.sh`
+ne donnant jamais une suite complète entièrement verte (rouges différents à
+chaque passage, tous verts seuls).
+
+Preuves :
+- Les commandes internes `echo` et `printf` de bash 3.2 écrivent par morceaux
+  dans un tube, même pour 125 octets : un lecteur déjà en attente reçoit une
+  lecture partielle 10 fois sur 200 avec `echo`, 102 fois sur 200 avec `printf`,
+  0 fois sur 200 avec `cat <<<"$x"`.
+- Essai minimal sous `set -euo pipefail`, en-tête de 406 lignes, `grep` déjà en
+  attente des données : `echo "$fm" | grep -qE "^type:"` annonce la clé absente
+  198 fois sur 200 (`PIPESTATUS` = `141 0`), `grep -qE "^type:" <<<"$fm"` 0 fois
+  sur 200.
+- `check-features.sh` réel, fiche dont l'en-tête fait 300 Ko : id, scope, title,
+  status, type, depends_on et touches annoncés manquants, 3 passages sur 3 ;
+  après correction, PASS 3 sur 3 (0,85 s).
+- Journal d'une suite rouge du jour : `dev-batch.sh: line 362: printf: write
+  error: Broken pipe` (test-dev-batch). `test-surface-manifest` relève de la même
+  famille dans le test lui-même (ligne 87, `printf '%s\n' "$help_out" | grep -qE`).
+- Copie instrumentée de `test-reference-accuracy-migration`, 48 boucles en
+  parallèle : 177 échecs sur 288, tous des clés annoncées manquantes par
+  `check-features` (même famille). L'échec « conflict attendu, vu '' » ne s'est
+  reproduit ni en 128 passes (16 boucles) ni en 288 passes (48 boucles).
+
+Correction (lignes modifiées, une ligne par endroit) :
+- Modèle `template/.ai/scripts/*.jinja` : 89 lignes dans 26 fichiers
+  (37 réécrites en `<<<`, 44 dont le lecteur lit désormais toute son entrée,
+  8 à la main : `batch_field`, `ls-remote`, `check-feature-docs`, trois
+  empreintes de `_lib.sh`, `check-commit-features` ligne 60, `check-features`
+  ligne 199).
+- Runtime `.ai/scripts/` : 95 lignes dans 28 fichiers (les 89 du modèle par
+  `dogfood-update.sh --apply`, plus 6 dans les scripts sans modèle :
+  `aic-fleet-status.sh` 5, `check-runtime-template-mirror.sh` 1).
+- Tests : 476 lignes corrigées dans 81 fichiers (211 en `<<<`, 260 dont le
+  lecteur lit toute son entrée, 5 à la main), plus 3 lignes de diagnostic dans
+  `test-reference-accuracy-migration` (affiche la sortie de la migration en cas
+  d'échec).
+- Aucun autre script shell concerné (`.githooks`, `template/.githooks`, kit de
+  formation, script projet).
+- Nouveau test `tests/unit/test-pipefail-early-reader.sh` : rouge sur
+  `origin/main` (sept clés manquantes, quarante lignes signalées par la garde),
+  vert après correction.
+
+Moratoire `CONTRIBUTING.md` : correction de défaut, remplacement ligne pour
+ligne (aucune ligne ajoutée au runtime) ; pas d'extension du moteur.
+
+Reste ouvert : cause de « conflict attendu, vu '' » non prouvée (aucun tube sur
+le chemin de la migration ; scripts non modifiés pendant la suite rouge de
+15 h 05, dernière écriture 12 h 24).

@@ -252,7 +252,7 @@ while IFS=: read -r b f; do
   out="$(cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$tmp/dry-$b-$f" DRY_RUN=1 \
     bash -euo pipefail -c "$step_script")" || fail "matrice : lancement à vide de $b × $f en échec"
   [[ ! -e "$tmp/dry-$b-$f" ]] || fail "matrice : le lancement à vide a rendu $b × $f"
-  dry_list="$dry_list$(grep -o "back_tech=$b front_tech=$f" <<<"$out" | head -1)|"
+  dry_list="$dry_list$(grep -o "back_tech=$b front_tech=$f" <<<"$out" | sed -n 1p)|"
 done < <(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + ":" + .front_tech' "$matrix")
 [[ "$(tr '|' '\n' <<<"$dry_list" | sed '/^$/d' | wc -l | tr -d ' ')" -eq "$(wc -w <<<"$want_entries" | tr -d ' ')" ]] \
   || fail "matrice : le lancement à vide ne liste pas toutes les entrées"
@@ -876,7 +876,7 @@ ok "GEN-3 : désactiver starter_code ensuite ne retire rien"
 
 # Scénario 3 : projet sans code (dernière étiquette publiée) puis starter_code
 # activé à l'update : code créé ; deuxième passe : le code modifié reste intact.
-last_tag="$(git -C "$repo_root" tag --list 'v[0-9]*' --sort=-v:refname | head -1)"
+last_tag="$(git -C "$repo_root" tag --list 'v[0-9]*' --sort=-v:refname | sed -n 1p)"
 [[ -n "$last_tag" ]] || fail "aucune étiquette publiée (git fetch --tags)"
 s3="$tmp/s3"
 scaffold s3 "$last_tag"

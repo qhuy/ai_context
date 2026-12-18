@@ -377,3 +377,9 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-11-29 — surface traversée : release v1.24.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-11-30 — surface traversée : release v1.25.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/check-feature-freshness.sh`, `.ai/scripts/doctor.sh`, `.ai/scripts/review-delta.sh`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `template/.ai/scripts/doctor.sh.jinja`, `template/.ai/scripts/review-delta.sh.jinja`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

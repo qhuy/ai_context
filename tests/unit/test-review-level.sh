@@ -22,8 +22,8 @@ check() {
   fi
 }
 run() { local rc=0; OUT="$(bash "$SCRIPT" "$@" 2>/dev/null)" || rc=$?; RC=$rc; }
-level_of() { printf '%s\n' "$OUT" | head -1 | sed -nE 's/^REVIEW_LEVEL: ([a-z]+).*/\1/p'; }
-has_reason() { printf '%s\n' "$OUT" | head -1 | grep -c "reasons=.*$1" | tr -d ' '; }
+level_of() { printf '%s\n' "$OUT" | sed -n 1p | sed -nE 's/^REVIEW_LEVEL: ([a-z]+).*/\1/p'; }
+has_reason() { printf '%s\n' "$OUT" | sed -n 1p | grep -c "reasons=.*$1" | tr -d ' '; }
 # expect <libellé> <niveau> [<raison attendue>] : niveau et, si donnée, une raison.
 expect() {
   check "$1" "$2" "$(level_of)"
@@ -46,7 +46,7 @@ printf 'guide\n' > docs/guide.md
 git add -A
 git commit -qm init
 fresh() { rm -rf .docs .ai .githooks template db schema deploy billing; git reset -q --hard; git clean -fdq; }
-is_error() { printf '%s\n' "$OUT" | head -1 | grep -c "^REVIEW_LEVEL: error reason=$1" | tr -d ' '; }
+is_error() { printf '%s\n' "$OUT" | sed -n 1p | grep -c "^REVIEW_LEVEL: error reason=$1" | tr -d ' '; }
 lines() { local n="$1" f="$2" i=0; while [ "$i" -lt "$n" ]; do printf 'ligne %s\n' "$i" >> "$f"; i=$((i + 1)); done; }
 
 # --- Usage et erreurs ------------------------------------------------------------------
@@ -54,11 +54,11 @@ run --inconnu;                                   check "option inconnue : code 2
 run --min-level=extreme;                         check "--min-level invalide : code 2" "2" "$RC"
 run --base=a;                                    check "--base sans --head : code 2" "2" "$RC"
 run --base=inexistante --head=HEAD
-check "référence inexistante : error" "REVIEW_LEVEL: error reason=delta-illisible" "$(printf '%s\n' "$OUT" | head -1)"
+check "référence inexistante : error" "REVIEW_LEVEL: error reason=delta-illisible" "$(head -1 <<<"$OUT")"
 check "  code 1" "1" "$RC"
 check "  jamais un niveau par défaut" "0" "$(printf '%s\n' "$OUT" | grep -cE '^REVIEW_LEVEL: (trivial|standard|risky)' | tr -d ' ')"
 RC=0; OUT="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" 2>/dev/null)" || RC=$?
-check "provider sans périmètre : error" "REVIEW_LEVEL: error reason=delta-illisible" "$(printf '%s\n' "$OUT" | head -1)"
+check "provider sans périmètre : error" "REVIEW_LEVEL: error reason=delta-illisible" "$(head -1 <<<"$OUT")"
 check "  code 1" "1" "$RC"
 
 # --- Delta vide ----------------------------------------------------------------------------
@@ -224,7 +224,7 @@ printf 'x\n' > template/.githooks/pre-commit.jinja
 printf 'x\n' > template/.ai/scripts/check-foo.sh.jinja
 printf 'x\n' > template/.ai/workflows/quality-gate.md.jinja
 run; expect "miroirs template des hooks, checks et de la gate : risky" risky "gate:template/.githooks/pre-commit.jinja"
-check "  les trois miroirs" "3" "$(printf '%s\n' "$OUT" | head -1 | tr ',' '\n' | grep -cE '^gate:|reasons=gate:' | tr -d ' ')"
+check "  les trois miroirs" "3" "$(printf '%s\n' "$OUT" | sed -n 1p | tr ',' '\n' | grep -cE '^gate:|reasons=gate:' | tr -d ' ')"
 fresh
 mkdir -p src/auth; printf 'x\n' > src/auth/login.ts
 run; expect "chemin d'authentification : risky" risky "auth:src/auth/login.ts"
@@ -283,12 +283,12 @@ run; expect "chemin hors risky_paths : standard" standard
 set_config $'review:\n  trivial_max_lines: beaucoup\n'
 lines 2 NOTES.md
 run
-check "trivial_max_lines illisible : error, jamais un défaut" "REVIEW_LEVEL: error reason=trivial-max-lines-invalide" "$(printf '%s\n' "$OUT" | head -1)"
+check "trivial_max_lines illisible : error, jamais un défaut" "REVIEW_LEVEL: error reason=trivial-max-lines-invalide" "$(head -1 <<<"$OUT")"
 check "  code 1" "1" "$RC"
 set_config $'review:\n  min_level: tres-haut\n'
 lines 2 NOTES.md
 run
-check "min_level illisible : error" "REVIEW_LEVEL: error reason=min-level-invalide" "$(printf '%s\n' "$OUT" | head -1)"
+check "min_level illisible : error" "REVIEW_LEVEL: error reason=min-level-invalide" "$(head -1 <<<"$OUT")"
 set_config $'review:\n  min_level: standard\n'
 lines 2 NOTES.md
 run; expect "review.min_level: standard relève un delta trivial" standard "min-level:standard"
@@ -317,7 +317,7 @@ write_fiche f feature true false
 write_index '["src/app.sh"]'
 printf 'x\n' >> src/app.sh
 run; expect "fiche couvrante api_contract: true : risky" risky "contract:core/f"
-check "  la raison est dédupliquée" "1" "$(printf '%s\n' "$OUT" | head -1 | tr ',' '\n' | grep -c 'contract:core/f' | tr -d ' ')"
+check "  la raison est dédupliquée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | tr ',' '\n' | grep -c 'contract:core/f' | tr -d ' ')"
 write_fiche f feature false true
 run; expect "fiche couvrante rollout: true : risky" risky "contract:core/f"
 write_fiche f feature false false
@@ -434,7 +434,7 @@ cp -R "$ROOT/.ai/scripts" "$tmp/mesh/.ai/scripts"
   && mkdir -p src && printf 'x\n' > src/x.sh)
 unset _AI_CONTEXT_FEATURE_INDEX_FILE
 RC=0; OUT="$(cd "$tmp/mesh" && bash .ai/scripts/review-level.sh 2>/dev/null)" || RC=$?
-check_mesh="$(printf '%s\n' "$OUT" | head -1 | cut -c1-60)"
+check_mesh="$(printf '%s\n' "$OUT" | sed -n 1p | cut -c1-60)"
 check "fiche illisible ignorée par la construction : error (index incomplet ou fiche illisible)" "1" "$(printf '%s\n' "$check_mesh" | grep -cE '^REVIEW_LEVEL: error reason=(index-incomplet|index-indisponible)' | tr -d ' ')"
 rm -f "$tmp/mesh/.docs/features/core/casse.md"
 RC=0; OUT="$(cd "$tmp/mesh" && bash .ai/scripts/review-level.sh 2>/dev/null)" || RC=$?
@@ -513,7 +513,7 @@ unset_config
 mkdir -p .githooks
 for i in 1 2 3 4 5 6 7 8; do printf 'h\n' > ".githooks/h$i"; done
 run
-check "huit signaux : six raisons et le compte du reste" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c '^REVIEW_LEVEL: risky reasons=gate:.githooks/h1,.*,gate:.githooks/h6,+2$')"
+check "huit signaux : six raisons et le compte du reste" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c '^REVIEW_LEVEL: risky reasons=gate:.githooks/h1,.*,gate:.githooks/h6,+2$')"
 printf 'x\n' >> src/app.sh
 before="$(git status --porcelain | sort | tr '\n' '|')"; idx_before="$(git ls-files -s | shasum)"
 run

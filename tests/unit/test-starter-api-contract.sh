@@ -153,7 +153,7 @@ done
 [[ "$(grep -c '^PASS CTR-4 clean-stop' "$tmp/exec-ok.log")" -eq 4 ]] || fail "CTR-4 : arrêt propre non vérifié pour chaque démarrage"
 # Un back conforme qui sert HEAD (avec les contrôles de GET) est accepté aussi.
 "$conf" exec --openapi "$contract" --work-dir "$tmp/exec-head" -- "$fake" --serve-head --state-file="$tmp/state-head.json" \
-  >"$tmp/exec-head.log" 2>&1 || { grep '^FAIL' "$tmp/exec-head.log" | head -5; fail "AUT-2 : un back conforme qui sert HEAD est refusé"; }
+  >"$tmp/exec-head.log" 2>&1 || { grep '^FAIL' "$tmp/exec-head.log" | sed -n '1,5p'; fail "AUT-2 : un back conforme qui sert HEAD est refusé"; }
 for only in CTR-1 CTR-1,CTR-2 AUT-7 PRV-1; do
   "$conf" exec --only="$only" --openapi "$contract" --work-dir "$tmp/exec-only-$only" -- "$fake" --state-file="$tmp/state-only-$only.json" \
     >"$tmp/exec-only-$only.log" 2>&1 || { tail -20 "$tmp/exec-only-$only.log"; fail "CTR-4 : sélection --only=$only rouge sur le conforme"; }
@@ -445,7 +445,7 @@ if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
     page="$(curl -fsS -c "$jar" -b "$jar" -G "$kc/auth" --data-urlencode response_type=code --data-urlencode client_id=app \
       --data-urlencode "redirect_uri=$redirect" --data-urlencode scope=openid --data-urlencode state=s1 --data-urlencode nonce=n1 \
       --data-urlencode "code_challenge=$challenge" --data-urlencode code_challenge_method=S256)" || return 1
-    action="$(grep -o 'action="[^"]*"' <<<"$page" | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
+    action="$(grep -o 'action="[^"]*"' <<<"$page" | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
     loc="$(curl -sS -c "$jar" -b "$jar" -o /dev/null -w '%{redirect_url}' --data-urlencode "username=$1" \
       --data-urlencode "password=$2" "$action")" || return 1
     [[ "$loc" == "$redirect?"*"state=s1"* ]] || return 1
@@ -487,7 +487,7 @@ if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   make -C "$conf_dir" build GO=no-go-toolchain-here >"$tmp/docker-build.log" 2>&1 \
     || { tail -20 "$tmp/docker-build.log"; fail "suite : construction par l'image Go figée échouée"; }
   grep -q 'building in golang:' "$tmp/docker-build.log" || fail "suite : le repli Docker n'a pas été emprunté"
-  "$conf_dir/bin/conformance" lint --openapi "$contract" | grep -q '^LINT: ok profile=full' \
+  "$conf_dir/bin/conformance" lint --openapi "$contract" | grep '^LINT: ok profile=full' >/dev/null \
     || fail "suite : le binaire construit par Docker ne fonctionne pas sur ce poste"
   make -C "$conf_dir" test GO=no-go-toolchain-here >"$tmp/docker-test.log" 2>&1 \
     || { tail -20 "$tmp/docker-test.log"; fail "suite : tests de la suite dans l'image Go figée échoués"; }

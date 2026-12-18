@@ -22,8 +22,8 @@ check() {
     fails=$((fails + 1))
   fi
 }
-word() { printf '%s\n' "$1" | head -1 | sed -n 's/^BASELINE: \([a-z]*\).*/\1/p'; }
-reason() { printf '%s\n' "$1" | head -1 | sed -n 's/.*reason=\([^ ]*\).*/\1/p'; }
+word() { printf '%s\n' "$1" | sed -n 1p | sed -n 's/^BASELINE: \([a-z]*\).*/\1/p'; }
+reason() { printf '%s\n' "$1" | sed -n 1p | sed -n 's/.*reason=\([^ ]*\).*/\1/p'; }
 run() { RC=0; OUT="$(bash "$SCRIPT" "$@" 2>/dev/null)" || RC=$?; }
 run_with_err() {
   local err_file="$tmp/baseline-stderr.$$"
@@ -92,7 +92,7 @@ printf 'regression\n' > casse.txt
 run
 check "rouge seulement sur la branche (non suivi) : regression" "regression" "$(word "$OUT")"
 check "regression : code 1" "1" "$RC"
-check "regression : base nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'base=[0-9a-f]\{40\}')"
+check "regression : base nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'base=[0-9a-f]\{40\}')"
 check "regression : journaux rendus" "2" "$(printf '%s\n' "$OUT" | grep -c '^\(branch\|base\)_log=')"
 git add casse.txt; git commit -qm "casse"
 run
@@ -218,13 +218,13 @@ check "  la suite a tourné une fois" "1" "$(runs)"
 check "  résultat mémorisé dans un fichier ignoré par git" "0" "$(git status --porcelain | grep -c baseline-results | tr -d ' ')"
 run --reuse
 check "--reuse, même delta et même commande : ok" "ok" "$(word "$OUT")"
-check "  ligne rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -cE '^BASELINE: ok reason=suite-verte reused=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z$' | tr -d ' ')"
+check "  ligne rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -cE '^BASELINE: ok reason=suite-verte reused=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z$' | tr -d ' ')"
 check "  la suite n'a pas été rejouée" "1" "$(runs)"
 check "  code 0" "0" "$RC"
 printf 'autre\n' >> travail.txt
 run --reuse
 check "--reuse, delta modifié : la suite tourne" "2" "$(runs)"
-check "  pas de reused= quand elle tourne" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "  pas de reused= quand elle tourne" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 run --reuse
 check "--reuse sur le nouveau delta : mémorisé" "2" "$(runs)"
 export AI_CONTEXT_FULL_TEST_CMD='echo run >> "$COUNT"; true # autre commande'
@@ -238,7 +238,7 @@ printf 'x\n' > casse.txt
 run
 check "régression : exécutée" "regression" "$(word "$OUT")"
 run --reuse
-check "régression mémorisée : rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -cE '^BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=[0-9a-f]{40} reused=' | tr -d ' ')"
+check "régression mémorisée : rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -cE '^BASELINE: regression reason=vert-sur-base-rouge-sur-branche base=[0-9a-f]{40} reused=' | tr -d ' ')"
 check "  code 1 conservé" "1" "$RC"
 check "  pas de journaux (rien n'a été rejoué)" "0" "$(printf '%s\n' "$OUT" | grep -c '_log=' | tr -d ' ')"
 rm -f casse.txt
@@ -260,14 +260,14 @@ run_with_err --reuse
 check "fiches hors VCS : --reuse rejoue la suite" "2" "$(runs)"
 check "fiches hors VCS : raison de désactivation visible" "1" \
   "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=dossier-fiches-ignore$' | tr -d ' ')"
-check "fiches hors VCS : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "fiches hors VCS : jamais reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "  aucun fichier de mémoire créé" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
 export AI_CONTEXT_FULL_TEST_CMD='test ! -f .docs/casse.txt'
 run
 check "fiches hors VCS : suite verte" "ok" "$(word "$OUT")"
 mkdir -p .docs; printf 'x\n' > .docs/casse.txt
 run --reuse
-check "fiches hors VCS : fiche modifiée, --reuse ne rend pas le vert d'avant" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "fiches hors VCS : fiche modifiée, --reuse ne rend pas le vert d'avant" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "  la suite rejouée voit la fiche" "regression" "$(word "$OUT")"
 rm -rf .docs
 # Cas mixte : une fiche suivie (ajout forcé) sous le dossier ignoré ; la garde ne dépend pas du suivi.
@@ -279,7 +279,7 @@ run
 check "fiches suivies sous dossier ignoré : suite verte" "ok" "$(word "$OUT")"
 printf 'x\n' > .docs/features/s/casse.md
 run --reuse
-check "fiches suivies sous dossier ignoré : nouvel enfant ignoré, pas de reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "fiches suivies sous dossier ignoré : nouvel enfant ignoré, pas de reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "  la suite rejouée voit le fichier" "regression" "$(word "$OUT")"
 rm -f .docs/features/s/casse.md
 unset COUNT AI_CONTEXT_FULL_TEST_CMD
@@ -318,10 +318,10 @@ fi
 printf '%s\t2026-10-17T00:00:00Z\t0\tBASELINE: ok reason=suite-verte\n' "$old_key" > .ai/.baseline-results
 run --reuse
 check "ancienne clé : résultat historique invalidé" "1" "$(runs)"
-check "ancienne clé : aucun reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "ancienne clé : aucun reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 run --reuse
 check "clé de non-régression inchangée : réutilisation réelle" "1" "$(runs)"
-check "clé de non-régression inchangée : reused= rendu" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "clé de non-régression inchangée : reused= rendu" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 
 printf 'casse\n' > .docs/features/s/i.worklog.md
 run --reuse
@@ -362,7 +362,7 @@ check "worklog ignoré : raison de désactivation visible" "1" \
   "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=fichier-ignore-sous-fiches premier_chemin=' | tr -d ' ')"
 check "worklog ignoré : chemin indiqué" "1" \
   "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/i.worklog.md$' | tr -d ' ')"
-check "worklog ignoré : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "worklog ignoré : jamais reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "worklog ignoré : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
 
 rm -f .docs/features/s/i.worklog.md .ai/.baseline-results
@@ -376,7 +376,7 @@ check "preuve ignorée : raison de désactivation visible" "1" \
   "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=fichier-ignore-sous-fiches premier_chemin=' | tr -d ' ')"
 check "preuve ignorée : chemin indiqué" "1" \
   "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/i/review/2026-10-17-abcd1234.md$' | tr -d ' ')"
-check "preuve ignorée : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "preuve ignorée : jamais reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "preuve ignorée : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
 
 # Un fichier d’éditeur ignoré par la configuration globale coupe aussi le cache.
@@ -391,14 +391,14 @@ run_with_err --reuse
 check "ignore global : suite toujours rejouée" "2" "$(runs)"
 check "ignore global : premier chemin indiqué" "1" \
   "$(printf '%s\n' "$ERR" | grep -c 'premier_chemin=.docs/features/s/.DS_Store$' | tr -d ' ')"
-check "ignore global : stdout BASELINE conservé" "BASELINE: ok reason=suite-verte" "$(printf '%s\n' "$OUT" | head -1)"
+check "ignore global : stdout BASELINE conservé" "BASELINE: ok reason=suite-verte" "$(head -1 <<<"$OUT")"
 check "ignore global : aucun cache écrit" "absent" "$([ -e .ai/.baseline-results ] && echo present || echo absent)"
 rm -f .docs/features/s/.DS_Store
 : > "$COUNT"
 run_with_err
 run_with_err --reuse
 check "fichier déplacé : cache réactivé" "1" "$(runs)"
-check "fichier déplacé : reused retrouvé" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "fichier déplacé : reused retrouvé" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 check "fichier déplacé : diagnostic disparu" "" "$ERR"
 git config --unset core.excludesFile
 
@@ -421,7 +421,7 @@ ERR="$(cat "$err_file")"
 check "inspection ls-files en erreur : --reuse rejoue toujours la suite" "2" "$(runs)"
 check "inspection ls-files en erreur : raison visible" "1" \
   "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=inspection-fichiers-ignores-en-echec$' | tr -d ' ')"
-check "inspection ls-files en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "inspection ls-files en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 
 # Même garantie si `ls-files` réussit mais que la vérification du dossier échoue.
 rm -f .ai/.baseline-results
@@ -440,13 +440,13 @@ ERR="$(cat "$err_file")"
 check "inspection check-ignore en erreur : --reuse rejoue toujours la suite" "2" "$(runs)"
 check "inspection check-ignore en erreur : raison visible" "1" \
   "$(printf '%s\n' "$ERR" | grep -c '^check-baseline-regression.sh : cache désactivé reason=inspection-fichiers-ignores-en-echec$' | tr -d ' ')"
-check "inspection check-ignore en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reused=' | tr -d ' ')"
+check "inspection check-ignore en erreur : jamais reused=" "0" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reused=' | tr -d ' ')"
 unset COUNT AI_CONTEXT_FULL_TEST_CMD
 
 # --- Dépôt qui contient du code : champ code= de toute ligne skipped (aic-dev) ----------
 # Sans commande de suite, `skipped` reste toléré sur un dépôt documentaire (code=absent),
 # jamais sur un dépôt de code (present, ou unknown qui vaut present).
-code_field() { printf '%s\n' "$1" | head -1 | sed -n 's/.* code=\([^ ]*\).*/\1/p'; }
+code_field() { printf '%s\n' "$1" | sed -n 1p | sed -n 's/.* code=\([^ ]*\).*/\1/p'; }
 code_repo() {
   rm -rf "$tmp/code"; git init -q "$tmp/code"
   git -C "$tmp/code" config user.email test@example.com

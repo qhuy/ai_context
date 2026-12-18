@@ -40,7 +40,7 @@ volume_prefix() { printf '%s-%s' "$(basename "$1" | tr 'A-Z' 'a-z')" "$(printf '
 stop_port() {
   local pid cwd
   for pid in $(lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true); do
-    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed -n 1p)"
     case "$cwd" in "$tmp"/*) kill "$pid" 2>/dev/null || true ;; esac
   done
 }
@@ -107,7 +107,7 @@ ok "dix composants de révision amont figée, jetons NativeWind, aucun composant
 echo "═══ Contenu minimal (§ 7), ARC-1, ARC-4 ═══"
 want="$( (cd "$tpl" && find . -type f) | sed -e 's#^\./##' -e 's#\.jinja$##' | sort)"
 got="$( (cd "$app" && find . -type f) | sed 's#^\./##' | sort)"
-[[ "$got" == "$want" ]] || fail "ARC-1 : apps/mobile diffère du socle : $(diff <(echo "$want") <(echo "$got") | head -5)"
+[[ "$got" == "$want" ]] || fail "ARC-1 : apps/mobile diffère du socle : $(diff <(echo "$want") <(echo "$got") | sed -n '1,5p')"
 section="$(sed -n '/^## Structure des dossiers/,/^## /p' "$p/.ai/rules/tech-expo.md")"
 dirs() { (cd "$1" && find . -mindepth 1 -maxdepth 1 -type d | sed 's#^\./##' | sort | tr '\n' ' '); }
 rule_dirs() { grep -oE "\`$1[a-z0-9]+/" <<<"$section" | sed -E "s#^\`$1##; s#/\$##" | sort -u | tr '\n' ' '; }
@@ -323,7 +323,7 @@ g "$p" checkout -q -- apps/mobile
 # MNT-2 : chaque octet compte, bytecode Hermes compris ; sans le relais, deux
 # constructions diffèrent et make build les refuse.
 fp="$(cd "$app" && node scripts/bundle-size.mjs dist --fingerprint)"; cp -R "$app/dist" "$tmp/distmut"
-hbc="$(find "$tmp/distmut/ios" -name '*.hbc' | head -1)"; node -e "const fs=require('fs');const b=fs.readFileSync(process.argv[1]);b[b.length>>1]^=1;fs.writeFileSync(process.argv[1],b)" "$hbc"
+hbc="$(find "$tmp/distmut/ios" -name '*.hbc' | sed -n 1p)"; node -e "const fs=require('fs');const b=fs.readFileSync(process.argv[1]);b[b.length>>1]^=1;fs.writeFileSync(process.argv[1],b)" "$hbc"
 [[ "$(cd "$app" && node scripts/bundle-size.mjs "$tmp/distmut" --fingerprint)" != "$fp" ]] || fail "MNT-2 : octet du bytecode modifié non détecté"
 sed -i.bak '/REACT_NATIVE_OVERRIDE_HERMES_DIR = relay/d' "$app/scripts/build.mjs"; rm -f "$app/scripts/build.mjs.bak"
 make -C "$app" build >"$tmp/norelay.log" 2>&1 && fail "MNT-2 : deux constructions différentes acceptées"
@@ -419,7 +419,7 @@ echo "═══ remove-example sur une paire neuve ═══"
 # deux côtés si cela revient.
 render pair2 pair2 back_tech=go; isolate "$tmp/pair2"; p="$tmp/pair2"; app="$p/apps/mobile"
 make -C "$p" remove-example >"$tmp/rm.log" 2>&1 || {
-  tail -20 "$tmp/rm.log"; g "$p" status --short | head -20; ls -la "$app/app"
+  tail -20 "$tmp/rm.log"; g "$p" status --short | sed -n '1,20p'; ls -la "$app/app"
   docker run --rm -v "$p:/project" "$(sed -n 's/^NODE_IMAGE *:= //p' "$app/Makefile")" ls -la /project/apps/mobile/app || true
   fail "remove-example en échec"; }
 gq -rE "features/notes|notesTexts" "$app/app" "$app/lib" "$app/e2e" && fail "remove-example : l'exemple reste cité"

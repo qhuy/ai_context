@@ -40,14 +40,14 @@ out="$(bash .ai/scripts/docs-baseline.sh --changed)"
 
 printf '\n- edit\n' >> .docs/features/back/a.worklog.md
 out="$(bash .ai/scripts/docs-baseline.sh --changed)"
-echo "$out" | grep -Fxq ".docs/features/back/a.worklog.md" \
+grep -Fxq ".docs/features/back/a.worklog.md" <<<"$out" \
   || fail "worklog édité non détecté, reçu : $out"
-echo "$out" | grep -Fxq ".docs/features/back/a.md" \
+grep -Fxq ".docs/features/back/a.md" <<<"$out" \
   && fail "la fiche intacte ne devrait pas être signalée"
 
 # Doc créée après la baseline → considérée modifiée.
 printf '# nouvelle\n' > .docs/features/back/b.md
-bash .ai/scripts/docs-baseline.sh --changed | grep -Fxq ".docs/features/back/b.md" \
+bash .ai/scripts/docs-baseline.sh --changed | grep -Fx ".docs/features/back/b.md" >/dev/null \
   || fail "doc absente de la baseline non signalée comme modifiée"
 
 echo "✓ test-docs-baseline"

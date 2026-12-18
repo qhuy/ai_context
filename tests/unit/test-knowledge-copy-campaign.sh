@@ -333,7 +333,7 @@ reprise_contredite() {
   reference_verifiee "$ref" || fail "reprise contredite $file : référence non vérifiée contre le code"
   src="${code%:*}" lines="${code##*:}"
   [[ -f "$src" && "$lines" =~ ^[0-9]+(-[0-9]+)?$ ]] || fail "reprise contredite $file : source de code mal formée ($code)"
-  sed -n "${lines%-*},${lines#*-}p" "$src" | grep -qF -- "$value" \
+  sed -n "${lines%-*},${lines#*-}p" "$src" | grep -F -- "$value" >/dev/null \
     || fail "reprise contredite $file : la ligne de code citée ne porte pas la valeur de la référence"
   rfile="$(ref_path "$ref")"; rdir="$(rapport_signe "$ref")"
   [[ -f "$rdir" ]] && grep -qF -- "\`$code\`" "$rdir" || fail "reprise contredite $file : source absente du rapport signé"

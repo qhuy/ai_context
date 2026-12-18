@@ -63,7 +63,7 @@ done
 rule='Avant de corriger : prouver la cause, chercher les défauts semblables et ce qui dépend du code changé ; à la deuxième correction du même problème, repartir du problème de départ (`.ai/agent/posture.md`).'
 for file in AGENTS.md template/AGENTS.md.jinja; do
   contains "$file" "$rule" "phrase sur les corrections absente ou modifiée"
-  grep -F -- "$rule" "$file" | grep -qF -- "- Aucune supposition :" \
+  grep -F -- "$rule" "$file" | grep -F -- "- Aucune supposition :" >/dev/null \
     || fail "$file : la phrase n'est plus portée par la règle dure « Aucune supposition »"
 done
 for file in .ai/reminder.md template/.ai/reminder.md.jinja; do

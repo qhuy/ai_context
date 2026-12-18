@@ -475,7 +475,7 @@ run_status() {
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
   fi
 
-  measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | head -1)
+  measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | sed -n 1p)
   [[ -n "$measure_total" ]] || measure_total="n/a"
 
   next_action="Travailler normalement ; avant commit, lance: bash .ai/scripts/aic.sh review"
@@ -729,16 +729,16 @@ run_ship() {
   # Le refus de GO est porté par le workflow aic-ship ; ce rapport rend toujours 0
   # et ne rejoue jamais la suite complète (`--plan` ne lance rien).
   [[ "$staged" -gt 0 ]] && evidence_args+=(--staged)
-  evidence_line="$(bash "$script_dir/check-review-evidence.sh" ${scope_id:+"$scope_id"} ${evidence_args[@]+"${evidence_args[@]}"} --warn 2>/dev/null | head -1 || true)"
+  evidence_line="$(bash "$script_dir/check-review-evidence.sh" ${scope_id:+"$scope_id"} ${evidence_args[@]+"${evidence_args[@]}"} --warn 2>/dev/null | sed -n 1p || true)"
   [[ -n "$evidence_line" ]] || evidence_line="REVIEW_EVIDENCE: indisponible"
-  baseline_line="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | head -1 || true)"
+  baseline_line="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | sed -n 1p || true)"
   [[ -n "$baseline_line" ]] || baseline_line="BASELINE: indisponible"
-  measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | head -1)
+  measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | sed -n 1p)
   [[ -n "$measure_total" ]] || measure_total="n/a"
 
   commit_hint="chore: mettre à jour ai context"
   staged_paths="$(vcs_staged_paths)"
-  if [[ -n "$staged_paths" ]] && ! printf '%s\n' "$staged_paths" | grep -Evq '^(README\.md|README_AI_CONTEXT\.md|CHANGELOG\.md|MIGRATION\.md|CONTRIBUTING\.md|PROJECT_STATE\.md|AUDIT_[^/]+\.md|docs/|\.docs/features/|template/README\.md\.jinja|template/README_AI_CONTEXT\.md\.jinja|template/\{\{docs_root\}\}/)'; then
+  if [[ -n "$staged_paths" ]] && ! grep -Evq '^(README\.md|README_AI_CONTEXT\.md|CHANGELOG\.md|MIGRATION\.md|CONTRIBUTING\.md|PROJECT_STATE\.md|AUDIT_[^/]+\.md|docs/|\.docs/features/|template/README\.md\.jinja|template/README_AI_CONTEXT\.md\.jinja|template/\{\{docs_root\}\}/)' <<<"$staged_paths"; then
     commit_hint="docs: mettre à jour la documentation ai context"
   fi
 
@@ -893,7 +893,7 @@ run_dev() (
   else
     cockpit_executable=1
     cockpit_line="OK ($cockpit_dir)"
-    contract="$(cd "$cockpit_dir" && "$cockpit_dir/bin/ai-debate" contract-version 2>/dev/null | head -1 || true)"
+    contract="$(cd "$cockpit_dir" && "$cockpit_dir/bin/ai-debate" contract-version 2>/dev/null | sed -n 1p || true)"
     if [[ "$contract" == "ai-debate-contract 1" ]]; then
       contract_line="OK ($contract)"
       # Précondition 4 de dev.md : la grille choisie (défaut 3) doit exister dans le cockpit.
@@ -908,7 +908,7 @@ run_dev() (
   # Non-régression (précondition 8 de dev.md) : sur un dépôt qui contient du code, une
   # suite complète non configurée ou non jouable interdit la proposition autonome.
   if [[ -f "$script_dir/check-baseline-regression.sh" ]]; then
-    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | head -1 || true)"
+    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan 2>/dev/null | sed -n 1p || true)"
     case "$baseline_out" in
       "BASELINE: planned"*)
         baseline_line="OK ($baseline_out)" ;;
@@ -1091,8 +1091,8 @@ EOF
   # 0. yq v4 (mikefarah), obligatoire option allumée (décision 6 de la fiche) : il valide la
   # syntaxe des fichiers de lot (dev-batch.sh check-lot). Même test que yq_v4 de dev-batch.sh ;
   # le yq écrit en Python, d'une autre syntaxe, ne compte pas.
-  yq_version="$(yq --version 2>&1 | head -1 || true)"
-  if command -v yq >/dev/null 2>&1 && printf '%s\n' "$yq_version" | grep -Eq '(^| )v?4\.'; then
+  yq_version="$(yq --version 2>&1 | sed -n 1p || true)"
+  if command -v yq >/dev/null 2>&1 && grep -Eq '(^| )v?4\.' <<<"$yq_version"; then
     _dev_launch_ok "yq v4" "$yq_version"
   elif command -v yq >/dev/null 2>&1; then
     _dev_launch_refused "yq v4" "le yq du PATH n'est pas yq v4 (« ${yq_version:-version illisible} ») : installer yq v4 (https://github.com/mikefarah/yq), qui valide les fichiers de lot"
@@ -1133,7 +1133,7 @@ EOF
   elif [[ ! -f "$script_dir/check-baseline-regression.sh" ]]; then
     _dev_launch_refused "non-régression" "check-baseline-regression.sh introuvable"
   else
-    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan --base="$base_ref" 2>/dev/null | head -1 || true)"
+    baseline_out="$(bash "$script_dir/check-baseline-regression.sh" --plan --base="$base_ref" 2>/dev/null | sed -n 1p || true)"
     baseline_code="$(printf '%s\n' "$baseline_out" | sed -n 's/.* code=\([^ ]*\).*/\1/p')"
     baseline_reason="$(printf '%s\n' "$baseline_out" | sed -n 's/.*reason=\([^ ]*\).*/\1/p')"
     case "$baseline_out" in
@@ -1154,9 +1154,9 @@ EOF
   probe_rc=0
   probe_out="$(bash "$script_dir/aic-dev-probe.sh" --level=standard --root="$repo_root" 2>&1)" || probe_rc=$?
   if [[ "$probe_rc" -eq 0 ]]; then
-    _dev_launch_ok "agent disponible" "$(printf '%s\n' "$probe_out" | grep -m1 '^AIC_DEV_PROBE: ok' || printf 'aic-dev-probe.sh --level=standard rend 0')"
+    _dev_launch_ok "agent disponible" "$(grep -m1 '^AIC_DEV_PROBE: ok' <<<"$probe_out" || printf 'aic-dev-probe.sh --level=standard rend 0')"
   else
-    _dev_launch_refused "agent disponible" "aic-dev-probe.sh --level=standard rend $probe_rc : $(printf '%s\n' "$probe_out" | grep -m1 '^AIC_DEV_PROBE:' || printf 'sortie sans ligne AIC_DEV_PROBE')"
+    _dev_launch_refused "agent disponible" "aic-dev-probe.sh --level=standard rend $probe_rc : $(grep -m1 '^AIC_DEV_PROBE:' <<<"$probe_out" || printf 'sortie sans ligne AIC_DEV_PROBE')"
   fi
 
   # 5. Ouverture de PR sans humain, et PR en brouillon (décision 27).

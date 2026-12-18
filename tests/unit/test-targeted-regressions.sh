@@ -158,7 +158,7 @@ if require_copier_or_skip; then
     cd "$tmp/dogfood"
     printf '\n# q4 drift\n' >> template/.ai/scripts/_lib.sh.jinja
     out="$(bash .ai/scripts/check-dogfood-drift.sh 2>&1 || true)"
-    if ! echo "$out" | grep -q "drift: .ai/_lib.sh\\|drift: .ai/scripts/_lib.sh"; then
+    if ! grep -q "drift: .ai/_lib.sh\\|drift: .ai/scripts/_lib.sh" <<<"$out"; then
       echo "✗ check-dogfood-drift doit détecter un drift .jinja runtime"
       echo "$out"
       exit 1

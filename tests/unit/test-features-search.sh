@@ -214,9 +214,9 @@ done
   # 1 + 2 — vocabulaire métier, fiche `done`, aucun mot du titre ni de l'id.
   out="$(bash .ai/scripts/features-search.sh "téléchargement billet")" \
     || fail "recherche métier : code de sortie non nul alors qu'une fiche matche"
-  printf '%s' "$out" | grep -q "back/getticketinfo-isdownloadable" \
+  printf '%s' "$out" | grep "back/getticketinfo-isdownloadable" >/dev/null \
     || fail "recherche métier : la fiche done attendue n'est pas retrouvée\n$out"
-  printf '%s' "$out" | head -2 | grep -q "getticketinfo-isdownloadable" \
+  printf '%s' "$out" | sed -n '1,2p' | grep "getticketinfo-isdownloadable" >/dev/null \
     || fail "recherche métier : la fiche attendue n'est pas en tête de classement\n$out"
 
   # 3 — repli des diacritiques dans les deux sens.
@@ -291,7 +291,7 @@ done
 
   help_out="$(bash .ai/scripts/features-search.sh --help)" \
     || fail "--help avant le séparateur doit sortir en 0"
-  printf '%s\n' "$help_out" | grep -q '\[--\]' \
+  grep -q '\[--\]' <<<"$help_out" \
     || fail "l'aide n'annonce pas le séparateur --"
 
   # 6 — title/keywords indexés aussi sans yq (parseur fallback awk).

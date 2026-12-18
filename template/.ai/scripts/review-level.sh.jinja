@@ -428,7 +428,7 @@ if [[ "$(level_rank "$floor")" -gt "$(level_rank "$level")" ]]; then
 fi
 
 # Sortie : au plus 6 raisons, le reste compté.
-shown="$(printf '%s' "$final_reasons" | awk 'NF' | head -6 | paste -sd, -)"
+shown="$(printf '%s' "$final_reasons" | awk 'NF' | sed -n '1,6p' | paste -sd, -)"
 total="$(printf '%s' "$final_reasons" | awk 'NF' | wc -l | tr -d '[:space:]')"
 if [[ "$total" -gt 6 ]]; then
   shown="${shown},+$((total - 6))"

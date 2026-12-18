@@ -33,7 +33,7 @@ write=0
 # ─── Détection yq v4 ───
 has_yq=0
 if command -v yq >/dev/null 2>&1; then
-  if yq --version 2>&1 | grep -qE 'v?4\.'; then
+  if yq --version 2>&1 | grep -E 'v?4\.' >/dev/null; then
     has_yq=1
   fi
 fi
@@ -280,7 +280,7 @@ feature_to_json() {
     keywords_inline=$(extract_text_scalar_awk "$file" "keywords")
     if [[ -n "$keywords_inline" && ! "$keywords_inline" =~ ^\[.*\]$ ]] \
       || printf '%s' "$keywords_inline" \
-        | grep -Eq '(^|\[|,)[[:space:]]*(-?[0-9]+([.][0-9]+)?|true|false|null|~)[[:space:]]*(,|\])'; then
+        | grep -E '(^|\[|,)[[:space:]]*(-?[0-9]+([.][0-9]+)?|true|false|null|~)[[:space:]]*(,|\])' >/dev/null; then
       echo "⚠️  build-feature-index : keywords invalide (tableau de chaînes non vides attendu), normalisé : $rel" >&2
     fi
     keywords_json=$(extract_text_list_awk "$file" "keywords" | jq -R . | jq -s .)

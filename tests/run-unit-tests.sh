@@ -88,7 +88,7 @@ for i in "${!selected[@]}"; do
 done
 # Journaux nommés d'après le nom de fichier : deux tests homonymes partageraient leur
 # résultat (le second écraserait le premier). Refus avant tout lancement.
-dup="$(for t in "${selected[@]}"; do basename "$t" .sh; done | sort | uniq -d | head -n 1)"
+dup="$(for t in "${selected[@]}"; do basename "$t" .sh; done | sort | uniq -d | sed -n 1p)"
 if [[ -n "$dup" ]]; then
   echo "run-unit-tests.sh : deux tests portent le même nom '$dup' (journaux en collision)" >&2
   exit 126

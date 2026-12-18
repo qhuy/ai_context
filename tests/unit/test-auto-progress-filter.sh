@@ -222,7 +222,7 @@ EOF
 printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_a/.ai/.session-edits.flushed"
 (cd "$tmp_a" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_a=$?
 if [[ $rc_a -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E A : auto-progress.sh a rendu rc=$rc_a (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_a/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_a/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E A trace source direct → phase=implement"
@@ -258,7 +258,7 @@ EOF
 printf '{"feature":"test/feat","file":".docs/features/test/feat.md","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_b/.ai/.session-edits.flushed"
 (cd "$tmp_b" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_b=$?
 if [[ $rc_b -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E B : auto-progress.sh a rendu rc=$rc_b (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_b/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_b/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "spec" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E B trace .docs/features/** seule → no-bump"
@@ -295,7 +295,7 @@ EOF
 printf '{"feature":"test/feat","file":"src/stale.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_c/.ai/.session-edits.flushed"
 (cd "$tmp_c" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_c=$?
 if [[ $rc_c -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E C : auto-progress.sh a rendu rc=$rc_c (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_c/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_c/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "spec" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E C trace stale → no-bump (revalidation index)"
@@ -330,7 +330,7 @@ EOF
 printf '{"feature":"test/feat","file":".docs/features/test/feat.md","ts":"2026-05-07T00:00:00Z"}\n{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:01Z"}\n' > "$tmp_d/.ai/.session-edits.flushed"
 (cd "$tmp_d" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_d=$?
 if [[ $rc_d -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E D : auto-progress.sh a rendu rc=$rc_d (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_d/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_d/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E D mix .md + source structurel → bump"
@@ -364,7 +364,7 @@ EOF
 printf '{"feature":"test/feat space","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_e/.ai/.session-edits.flushed"
 (cd "$tmp_e" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_e=$?
 if [[ $rc_e -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E E : auto-progress.sh a rendu rc=$rc_e (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_e/.docs/features/test/feat space.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_e/.docs/features/test/feat space.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "implement" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E E chemin fiche avec espace → phase=implement"
@@ -483,7 +483,7 @@ EOF
 printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_h/.ai/.session-edits.flushed"
 (cd "$tmp_h" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_h=$?
 if [[ $rc_h -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E H : auto-progress.sh a rendu rc=$rc_h (contrat : 0 toujours)"); fi
-phase_h=$(grep '^  phase:' "$tmp_h/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_h=$(grep '^  phase:' "$tmp_h/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 snap_status_h=$(tail -n 1 "$tmp_h/.ai/.progress-history.jsonl" 2>/dev/null | jq -r '.from.status + "/" + .to.status' 2>/dev/null)
 if [[ "$phase_h" == "implement" && "$snap_status_h" == "active/active" ]]; then
   pass=$((pass + 1))
@@ -520,7 +520,7 @@ EOF
 printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_i/.ai/.session-edits.flushed"
 (cd "$tmp_i" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_i=$?
 if [[ $rc_i -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E I : auto-progress.sh a rendu rc=$rc_i (contrat : 0 toujours)"); fi
-phase_i=$(grep '^  phase:' "$tmp_i/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_i=$(grep '^  phase:' "$tmp_i/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_i" == "implement" ]] && [[ -f "$tmp_i/.docs/features/test/feat.worklog.md" ]] && [[ -s "$tmp_i/.ai/.progress-history.jsonl" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E I phase quotée \"spec\" → implement, worklog et snapshot écrits"
@@ -598,7 +598,7 @@ EOF
 printf '{"feature":"test/feat","file":"src/foo.sh","ts":"2026-05-07T00:00:00Z"}\n' > "$tmp_k/.ai/.session-edits.flushed"
 (cd "$tmp_k" && bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_k=$?
 if [[ $rc_k -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E K : auto-progress.sh a rendu rc=$rc_k (contrat : 0 toujours)"); fi
-phase_k=$(grep '^  phase:' "$tmp_k/.docs/features/test/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_k=$(grep '^  phase:' "$tmp_k/.docs/features/test/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_k" == "implement" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E K phase spec avec commentaire inline → implement"
@@ -1041,7 +1041,7 @@ IDX
 tmp_w=$(setup_docs_root_e2e) || exit 1
 (cd "$tmp_w" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_w=$?
 if [[ $rc_w -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E W : auto-progress.sh a rendu rc=$rc_w (contrat : 0 toujours)"); fi
-phase_after=$(grep '^  phase:' "$tmp_w/docs/features/front/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+phase_after=$(grep '^  phase:' "$tmp_w/docs/features/front/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
 if [[ "$phase_after" == "spec" && ! -s "$tmp_w/.ai/.progress-history.jsonl" ]]; then
   pass=$((pass + 1))
   echo "PASS: cas E2E W docs_root=docs, documentation seule → no-bump"
@@ -1056,7 +1056,7 @@ if command -v yq >/dev/null 2>&1; then
   printf 'progress:\n  auto_transitions:\n    spec_to_implement: true\n    docs_count_as_edit: true\n' > "$tmp_x/.ai/config.yml"
   (cd "$tmp_x" && AI_CONTEXT_DOCS_ROOT=docs bash .ai/scripts/auto-progress.sh >/dev/null 2>&1); rc_x=$?
   if [[ $rc_x -ne 0 ]]; then fail=$((fail + 1)); failures+=("cas E2E X : auto-progress.sh a rendu rc=$rc_x (contrat : 0 toujours)"); fi
-  phase_after=$(grep '^  phase:' "$tmp_x/docs/features/front/feat.md" | head -1 | sed 's/^  phase:[[:space:]]*//')
+  phase_after=$(grep '^  phase:' "$tmp_x/docs/features/front/feat.md" | sed -n 1p | sed 's/^  phase:[[:space:]]*//')
   if [[ "$phase_after" == "implement" ]]; then
     pass=$((pass + 1))
     echo "PASS: cas E2E X opt-out docs_count_as_edit=true → référence sous docs_root fait passer en implement"

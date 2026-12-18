@@ -56,3 +56,9 @@
 - 2026-12-08 — surface traversée : `.ai/scripts/knowledge.sh` reçoit la commande `repos` et le motif `part` de `copies` (`workflow/knowledge-reference-repo-routing`) ; publish, search et link inchangés.
 
 - 2026-12-09 — surface traversée : `.ai/scripts/knowledge.sh`, motif `part` de `copies` restreint aux références et contrats, liste vide `[]` acceptée par `repos` (`workflow/knowledge-reference-repo-routing`) ; publish, search et link inchangés.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/knowledge.sh`, `template/.ai/scripts/knowledge.sh.jinja`, `tests/unit/test-knowledge-workflow.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

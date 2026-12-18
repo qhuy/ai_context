@@ -31,7 +31,7 @@ with_context_relevance_lock() {
   local max_tries=30
   local stale_min="${AI_CONTEXT_RELEVANCE_LOCK_STALE_MIN:-1}"
   while ! mkdir "$context_lock_dir" 2>/dev/null; do
-    if [[ -d "$context_lock_dir" ]] && find "$context_lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep -q .; then
+    if [[ -d "$context_lock_dir" ]] && find "$context_lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
       rmdir "$context_lock_dir" 2>/dev/null || true
       continue
     fi

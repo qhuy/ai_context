@@ -308,8 +308,8 @@ else
       || true
   }
   vcs_ref_exists() { git rev-parse --verify "$1" >/dev/null 2>&1; }
-  vcs_path_ts() { git log -1 --format=%ct -- "$1" 2>/dev/null | head -n1; }
-  vcs_paths_latest_ts() { git log -1 --format=%ct -- "$@" 2>/dev/null | head -n1; }
+  vcs_path_ts() { git log -1 --format=%ct -- "$1" 2>/dev/null | sed -n 1p; }
+  vcs_paths_latest_ts() { git log -1 --format=%ct -- "$@" 2>/dev/null | sed -n 1p; }
 fi
 
 # Lit un enum depuis le schema JSON via jq. Fallback hardcodé si schema/jq absent.
@@ -548,7 +548,7 @@ feature_mesh_dirs_newer_than() {
 
   [[ -d "$features_root" ]] || return 0
   find "$features_root" -mindepth 0 -maxdepth 1 -type d -newer "$reference" \
-    -print -quit 2>/dev/null | grep -q .
+    -print -quit 2>/dev/null | grep . >/dev/null
 }
 
 # Un index frais représente le même jeu de chemins que le mesh courant et
@@ -1967,7 +1967,7 @@ with_index_lock() {
     # lui. Sans cette reprise, tout run ultérieur timeout en 3s (return 75) à
     # perpétuité. Les opérations sous lock étant sub-secondes, un lock plus
     # vieux que stale_min minute(s) est considéré orphelin et récupéré une fois.
-    if [[ -d "$lock_dir" ]] && find "$lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep -q .; then
+    if [[ -d "$lock_dir" ]] && find "$lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
       log_debug "lock orphelin (> ${stale_min}min) récupéré : $lock_dir"
       rmdir "$lock_dir" 2>/dev/null || true
       continue
@@ -2329,11 +2329,11 @@ _file_sha256() {
   local path="$1"
   [[ -f "$path" ]] || return 0
   if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$path" 2>/dev/null | awk '{print $1; exit}'
+    shasum -a 256 "$path" 2>/dev/null | awk 'NR == 1 { print $1 }'
   elif command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$path" 2>/dev/null | awk '{print $1; exit}'
+    sha256sum "$path" 2>/dev/null | awk 'NR == 1 { print $1 }'
   elif command -v openssl >/dev/null 2>&1; then
-    openssl dgst -sha256 "$path" 2>/dev/null | awk '{print $NF; exit}'
+    openssl dgst -sha256 "$path" 2>/dev/null | awk 'NR == 1 { print $NF }'
   else
     return 0
   fi

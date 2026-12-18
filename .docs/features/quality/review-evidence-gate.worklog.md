@@ -207,3 +207,9 @@ une règle de référence écrite à part en Python : aucune ligne acceptée par
 ligne acceptée ou refusée à tort, 110 lignes nouvellement acceptées, toutes conformes. Écart préexistant relevé,
 hors de ce lot : 9 lignes « go … x » (espace puis points de suspension) sont lues `go` sous `LC_ALL=C` et
 illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` du découpage d'origine).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-check-baseline-regression.sh`, `tests/unit/test-check-review-evidence.sh`, `tests/unit/test-delta-fingerprint.sh`, `tests/unit/test-review-evidence-ci.sh`, `tests/unit/test-task-completion-states.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

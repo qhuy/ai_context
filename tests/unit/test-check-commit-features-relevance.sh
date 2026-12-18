@@ -69,7 +69,7 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || fail "feat: avec fiche sans rapport aurait dû être refusé"
-  echo "$out" | grep -q "aucune ne couvre" \
+  grep -q "aucune ne couvre" <<<"$out" \
     || fail "message attendu absent pour fiche sans rapport"
 
   git reset -q

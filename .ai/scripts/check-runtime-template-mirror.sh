@@ -44,7 +44,7 @@ else
 fi
 [[ -z "$changed" ]] && { echo "═══ check-runtime-template-mirror (advisory) ═══"; echo "  (rien à comparer : $mode_label vide)"; exit 0; }
 
-is_staged() { printf '%s\n' "$changed" | grep -Fxq "$1"; }
+is_staged() { grep -Fxq "$1" <<<"$changed"; }
 
 notices=()
 

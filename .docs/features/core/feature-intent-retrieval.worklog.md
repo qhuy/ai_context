@@ -573,3 +573,9 @@ Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
 
 ### Commit suggéré
 `docs(core): clore la fiche feature-intent-retrieval`
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/docs-search.sh`, `template/.ai/scripts/docs-search.sh.jinja`, `tests/unit/test-docs-search.sh`, `tests/unit/test-features-search.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

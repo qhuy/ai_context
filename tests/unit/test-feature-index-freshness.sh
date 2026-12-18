@@ -57,7 +57,7 @@ MD
 # Worklog alpha
 MD
   find .docs/features -mindepth 0 -maxdepth 1 -type d \
-    -newer .ai/.feature-index.checked -print -quit | grep -q . \
+    -newer .ai/.feature-index.checked -print -quit | grep . >/dev/null \
     || fail "le worklog de test n'a pas avancé le mtime du scope"
   AI_CONTEXT_DEBUG=1 bash .ai/scripts/features-search.sh --json \
     "intention alpha unique" >/dev/null 2>"$tmp/worklog-first.err" \

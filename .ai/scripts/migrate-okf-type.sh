@@ -62,7 +62,7 @@ for f in "${files[@]}"; do
   [[ -n "$fm" ]] || continue
 
   # Idempotence : ne touche pas une fiche qui déclare déjà un `type` top-level.
-  if echo "$fm" | grep -qE '^type:'; then
+  if grep -qE '^type:' <<<"$fm"; then
     continue
   fi
 

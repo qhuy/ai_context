@@ -29,7 +29,7 @@ for f in "$repo_root"/template/.ai/rules/tech-*.md.jinja; do
   name="$(basename "$f")"
   last=0
   for section in "${sections[@]}"; do
-    line="$(grep -nxF "$section" "$f" | head -1 | cut -d: -f1 || true)"
+    line="$(grep -nxF "$section" "$f" | sed -n 1p | cut -d: -f1 || true)"
     [[ -n "$line" ]] || fail "$name : section « $section » absente"
     [[ "$line" -gt "$last" ]] || fail "$name : section « $section » hors de l'ordre du socle"
     last="$line"
@@ -238,32 +238,32 @@ done
 py_section() { awk -v h="$1" '$0 == h { f = 1; next } /^##+ / { if (f) exit } f' "$py"; }
 for h in "## Architecture" "## Structure des dossiers" "## Modularité" "## Sécurité" "## Performance" \
   "## Interdits explicites" "### Commandes bloquantes" "### Seuil de tests minimum"; do
-  py_section "$h" | grep -qF '`asyncpg` direct' \
+  py_section "$h" | grep -F '`asyncpg` direct' >/dev/null \
     || fail "back-python : « $h » ne décline pas la règle pour l'accès asyncpg direct"
 done
 py_gate="$(py_section "### Commandes bloquantes")"
 py_min="$(py_section "### Seuil de tests minimum")"
 # Commandes complètes, ordre compris : sans la remontée après la descente, ou avec
 # --omit à la place de --include, la vérification ne prouve plus rien.
-printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -qF '`alembic downgrade base` puis `alembic upgrade head`' \
+printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -F '`alembic downgrade base` puis `alembic upgrade head`' >/dev/null \
   || fail "back-python : aucun aller-retour downgrade base puis upgrade head pour asyncpg direct"
-printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -qF 'sans `alembic check`' \
+printf '%s\n' "$py_gate" | grep -F '`asyncpg` direct' | grep -F 'sans `alembic check`' >/dev/null \
   || fail "back-python : le preset ne dit pas que alembic check est exclu avec asyncpg direct"
-printf '%s\n' "$py_min" | grep -F '`asyncpg` direct' | grep -qF 'lecture simple comprise' \
+printf '%s\n' "$py_min" | grep -F '`asyncpg` direct' | grep -F 'lecture simple comprise' >/dev/null \
   || fail "back-python : asyncpg direct sans test d'intégration de chaque requête"
 # Couverture : 80 % sur les services métier ET sur l'authentification, chacun sa
 # commande bloquante ; aucun seuil global sur src, qui masquerait un périmètre faible.
-printf '%s\n' "$py_gate" | grep -qF 'pytest --cov=src/app --cov-report=' \
+grep -qF 'pytest --cov=src/app --cov-report=' <<<"$py_gate" \
   || fail "back-python : aucune commande pytest ne produit les données de couverture"
-printf '%s\n' "$py_gate" | grep -qF 'coverage report --include="src/app/*/service.py" --fail-under=80' \
+grep -qF 'coverage report --include="src/app/*/service.py" --fail-under=80' <<<"$py_gate" \
   || fail "back-python : pas de commande bloquante de couverture sur les services métier"
-printf '%s\n' "$py_gate" | grep -qF 'coverage report --include="src/app/auth/*" --fail-under=80' \
+grep -qF 'coverage report --include="src/app/auth/*" --fail-under=80' <<<"$py_gate" \
   || fail "back-python : pas de commande bloquante de couverture sur l'authentification"
-printf '%s\n' "$py_gate" | grep -qF -- '--omit' \
+grep -qF -- '--omit' <<<"$py_gate" \
   && fail "back-python : --omit dans la mesure de couverture, le périmètre serait inversé"
-printf '%s\n' "$py_gate" | grep -qF -- '--cov-fail-under' \
+grep -qF -- '--cov-fail-under' <<<"$py_gate" \
   && fail "back-python : seuil global --cov-fail-under, qui masque un périmètre mal couvert"
-printf '%s\n' "$py_min" | grep -qE '80 ?%' \
+grep -qE '80 ?%' <<<"$py_min" \
   || fail "back-python : le seuil de couverture de 80 % a disparu de « Seuil de tests minimum »"
 for r in back-python python-react python-expo python-nofront minimal-python custom-python legacy-python; do refs_exist "$r"; done
 grep -q '{[{%]' "$py" && fail "back-python : Jinja non rendu dans tech-python.md"

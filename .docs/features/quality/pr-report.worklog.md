@@ -141,3 +141,9 @@
   non nul est propagé. Le chemin Git et le format nominal restent inchangés.
 - Validation portée par `core/vcs-provider-abstraction` :
   `test-review-delta-shared`, `test-pr-report-glob-match` et E2E TFVC PASS.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/review-delta.sh`, `template/.ai/scripts/review-delta.sh.jinja`, `tests/unit/test-review-delta-shared.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

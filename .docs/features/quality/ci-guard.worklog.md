@@ -99,3 +99,9 @@
 - Mesure avant correction : 3 défauts sur 921 fichiers suivis, 0 chemin personnel (les mentions existantes sont des repères `/Users/...` ou la racine seule). Corrigés : `docs/archive/AUDIT.md` (deux U+202E en clair remplacés par leur notation), `tests/bench/run-bench.sh:471` (U+202F écrit en `\342\200\257` ; `run-bench.sh --self-check` garde « parseur tokens » vert).
 - Branchements : étape CI avant les tests unitaires, déclencheurs élargis ; suite locale via le test unitaire, qui rejoue le contrôle sur le dépôt réel ; trois listes source-only de `dogfood-runtime-lib.sh` (`check-dogfood-drift.sh` vert).
 - Relecture Codex (`go avec réserves`), deux réserves traitées : `.gitignore` et `LICENSE` ajoutés aux déclencheurs, et le test vérifie désormais que chaque racine suivie en a un (retirer `LICENSE` fait échouer le cas) ; un fichier suivi illisible fait sortir le contrôle en 2 au lieu d'un succès. Les filtres de chemins sont gardés plutôt que supprimés : `tests/unit/test-review-evidence-ci.sh:27` en fait un contrat.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-check-text-hygiene.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

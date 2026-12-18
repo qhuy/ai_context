@@ -96,10 +96,10 @@ expected='["feature://depot-b/crm/absente:unknown","feature://depot-b/crm/brouil
 [[ "$problems" == "$expected" ]] || fail "check-links avec dépôts voisins : $problems (attendu $expected)"
 jq -e '[.[] | select(.problem == "unknown")][0].repo == "depot-b"' <<<"$links" >/dev/null \
   || fail "check-links : le dépôt de la fiche absente doit être nommé"
-ka check-links | grep -q "fiche absente du dépôt depot-b" || fail "check-links texte : dépôt de la fiche absente non nommé"
-ka check-links | grep -q "dépôt voisin depot-c illisible sur ce poste : indiquer le chemin de depot-c dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" \
+ka check-links | grep "fiche absente du dépôt depot-b" >/dev/null || fail "check-links texte : dépôt de la fiche absente non nommé"
+ka check-links | grep "dépôt voisin depot-c illisible sur ce poste : indiquer le chemin de depot-c dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" >/dev/null \
   || fail "check-links texte : dépôt absent non signalé"
-ka check-links | grep -q "indiquer le chemin de depot-d dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" \
+ka check-links | grep "indiquer le chemin de depot-d dans .ai/neighbors.local ou AI_CONTEXT_NEIGHBOR_REPOS" >/dev/null \
   || fail "check-links texte : dépôt sans chemin, geste attendu absent"
 if ka check-links --strict >/dev/null; then fail "--strict doit échouer sur une fiche voisine absente"; fi
 
@@ -128,7 +128,7 @@ jq -e '.known == true and .type == "reference" and .status == "active" and .repo
 got="$(jq -c '[.impacts[] | ((.repo // "local") + ":" + .feature + ":" + .relation)]' <<<"$imp")"
 [[ "$got" == '["local:front/bandeau:applies","local:front/bandeau:proposes","depot-b:crm/export:applies"]' ]] \
   || fail "impacts depuis A : $got"
-ka impacts feature://depot-b/crm/conditions | grep -q "^- \[depot-b\] crm/export" || fail "impacts texte : livrable voisin non étiqueté"
+ka impacts feature://depot-b/crm/conditions | grep "^- \[depot-b\] crm/export" >/dev/null || fail "impacts texte : livrable voisin non étiqueté"
 
 [[ ! -e "$tmp/marker" ]] || fail "un script du dépôt voisin a été exécuté"
 # Le dépôt voisin n'a pas été écrit.

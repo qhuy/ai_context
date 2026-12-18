@@ -37,9 +37,9 @@ cd "$tmp"
 out="$(AIC_TOUCHES_BREADTH_K=2 bash .ai/scripts/check-touches-breadth.sh 2>&1)"; rc=$?
 
 [[ "$rc" -eq 0 ]] || fail "le garde-fou doit toujours exit 0 (advisory)"
-echo "$out" | grep -q 'shared.sh' || fail "Signal A devrait flaguer shared.sh (partagé par 4 > K=2 features)"
-echo "$out" | grep -q 'lib/\*\*' || fail "Signal B devrait flaguer le glob top-level lib/**"
-echo "$out" | grep -q 'own-a.sh' && fail "un fichier propre à une seule feature ne doit PAS être flagué (own-a.sh)"
+grep -q 'shared.sh' <<<"$out" || fail "Signal A devrait flaguer shared.sh (partagé par 4 > K=2 features)"
+grep -q 'lib/\*\*' <<<"$out" || fail "Signal B devrait flaguer le glob top-level lib/**"
+grep -q 'own-a.sh' <<<"$out" && fail "un fichier propre à une seule feature ne doit PAS être flagué (own-a.sh)"
 
 # Read-only : pas d'écriture de l'index dans le repo.
 [[ ! -e .ai/.feature-index.json ]] || fail "le garde-fou ne doit pas créer .ai/.feature-index.json"

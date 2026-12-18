@@ -51,3 +51,9 @@
 - Contrôles : check-dogfood-drift, check-features --no-write, check-feature-docs --strict (deux fiches core), check-feature-freshness --worktree --strict, Phase 1 de la gate (shims, skills, config agents, références, couverture, largeur des touches, hygiène du texte) : tous OK ; shellcheck : seul l'avertissement SC2034 préexistant.
 - Validation de livraison : smoke-test PASS ; `check-baseline-regression.sh --reuse` : `BASELINE: ok reason=suite-verte`, 111/111.
 - Relecture croisée Codex (gpt-5.6-sol, high, `--previous` sur 17b22d6e) : « go avec réserves », preuve `review/2026-11-26-14d99210.md` ; réserve P3 levée ; seul constat nouveau (mineur) : cette entrée renvoyait vers des résultats absents, corrigé ici. Non vérifié localement : awk de la CI Linux (mawk/gawk absents). Aucun commit.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-knowledge-source-contract.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

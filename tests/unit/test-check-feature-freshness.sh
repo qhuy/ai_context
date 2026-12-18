@@ -82,9 +82,9 @@ fi
 git reset -q .docs/features/review/a.md
 out="$(bash .ai/scripts/check-feature-freshness.sh --staged --strict 2>&1 || true)"
 for candidate in review/a review/b; do
-  echo "$out" | grep -q "$candidate" || { echo "✗ candidate absente : $candidate"; exit 1; }
+  grep -q "$candidate" <<<"$out" || { echo "✗ candidate absente : $candidate"; exit 1; }
 done
-echo "$out" | grep -q 'pour CHAQUE fichier' || { echo "✗ remède par fichier absent"; exit 1; }
+grep -q 'pour CHAQUE fichier' <<<"$out" || { echo "✗ remède par fichier absent"; exit 1; }
 git add .docs/features/review/a.md
 
 printf '\n- documented b too\n' >> .docs/features/review/b.md

@@ -143,3 +143,9 @@
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ajoutée sans toucher aux entrées du suivi de pertinence ; aucun effet sur ce suivi. Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/context-relevance-log.sh`, `.ai/scripts/context-relevance-report.sh`, `template/.ai/scripts/context-relevance-log.sh.jinja`, `template/.ai/scripts/context-relevance-report.sh.jinja`, `tests/unit/test-context-relevance.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

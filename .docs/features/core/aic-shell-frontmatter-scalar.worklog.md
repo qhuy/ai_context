@@ -71,3 +71,9 @@
 
 ## 2026-10-05 — aic-dev : ronde de correction dans la même discussion (feature voisine)
 - `workflow/aic-dev-skill` : `_lib.sh` : ajout de `debate_max_iterations` (plafond par discussion, défaut 8, illisible ⇒ code 1). Lecture de frontmatter inchangée.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/_lib.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

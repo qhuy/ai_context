@@ -105,7 +105,7 @@ PY
 
 # Dry-run non mutant, puis génération multi-scope.
 dry_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes)"
-echo "$dry_out" | grep -q 'create.*\.docs/features/index.md' \
+grep -q 'create.*\.docs/features/index.md' <<<"$dry_out" \
   || fail "dry-run ne propose pas l'index racine"
 [[ ! -e "$main/.docs/features/index.md" ]] || fail "dry-run a écrit dans le repo"
 
@@ -136,29 +136,29 @@ printf '%s' "$json" | jq -e '.features | all(.path | endswith("index.md") | not)
   || fail "un index Markdown a été traité comme feature"
 (cd "$main" && bash .ai/scripts/check-features.sh --no-write >/dev/null)
 docs_out="$(cd "$main" && bash .ai/scripts/check-feature-docs.sh 2>&1)"
-printf '%s' "$docs_out" | grep -Eq '(^|/)(index|log)\.md|\.worklog\.md' \
+printf '%s' "$docs_out" | grep -E '(^|/)(index|log)\.md|\.worklog\.md' >/dev/null \
   && fail "check-feature-docs a traité un document réservé"
 migrate_features_out="$(cd "$main" && bash .ai/scripts/migrate-features.sh 2>&1)"
-printf '%s' "$migrate_features_out" | grep -Eq '(^|/)(index|log)\.md|\.worklog\.md' \
+printf '%s' "$migrate_features_out" | grep -E '(^|/)(index|log)\.md|\.worklog\.md' >/dev/null \
   && fail "migrate-features a traité un document réservé"
 migrate_type_out="$(cd "$main" && bash .ai/scripts/migrate-okf-type.sh)"
-echo "$migrate_type_out" | grep -q 'index.md' \
+grep -q 'index.md' <<<"$migrate_type_out" \
   && fail "migrate-okf-type a traité un index réservé"
 (cd "$main" && bash .ai/scripts/check-feature-indexes.sh --strict >/dev/null)
 
 # Idempotence stricte : contenu et sortie inchangés au second passage.
 before="$(find "$main/.docs/features" -name index.md -type f -exec cksum {} \; | LC_ALL=C sort)"
 unchanged_dry_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes)"
-echo "$unchanged_dry_out" | grep -q 'unchanged.*\.docs/features/index.md' \
+grep -q 'unchanged.*\.docs/features/index.md' <<<"$unchanged_dry_out" \
   || fail "le dry-run ne distingue pas l'index racine inchangé"
-echo "$unchanged_dry_out" | grep -q 'unchanged.*core/index.md' \
+grep -q 'unchanged.*core/index.md' <<<"$unchanged_dry_out" \
   || fail "le dry-run ne distingue pas un index de scope inchangé"
 second_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes --apply)"
 after="$(find "$main/.docs/features" -name index.md -type f -exec cksum {} \; | LC_ALL=C sort)"
 [[ "$before" == "$after" ]] || fail "un second --apply modifie les index"
-echo "$second_out" | grep -q '0 changement(s) appliqué(s)' \
+grep -q '0 changement(s) appliqué(s)' <<<"$second_out" \
   || fail "la sortie du second --apply ne signale pas le no-op"
-echo "$second_out" | grep -q 'unchanged' \
+grep -q 'unchanged' <<<"$second_out" \
   && fail "--apply liste des index inchangés contrairement au contrat UX"
 
 # Freshness warn-only vN, strict testable pour vN+1.
@@ -166,13 +166,13 @@ sed -i.bak 's/title: "Alpha \[principal\]"/title: "Alpha v2"/' "$main/.docs/feat
 rm -f "$main/.docs/features/core/alpha.md.bak"
 stale_before="$(cksum "$main/.docs/features/core/index.md")"
 stale_dry_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes)"
-echo "$stale_dry_out" | grep -q 'update.*core/index.md' \
+grep -q 'update.*core/index.md' <<<"$stale_dry_out" \
   || fail "le dry-run ne distingue pas un index à mettre à jour"
 [[ "$stale_before" == "$(cksum "$main/.docs/features/core/index.md")" ]] \
   || fail "le dry-run update a modifié un index"
 warn_out="$(cd "$main" && bash .ai/scripts/check-feature-indexes.sh 2>&1)" \
   || fail "le check warn-only ne doit pas casser la CI"
-echo "$warn_out" | grep -q 'update.*core/index.md' \
+grep -q 'update.*core/index.md' <<<"$warn_out" \
   || fail "le check warn-only ne détecte pas l'index périmé"
 strict_rc=0
 (cd "$main" && bash .ai/scripts/check-feature-indexes.sh --strict >/tmp/aic-feature-indexes-strict-test.out 2>&1) \
@@ -198,12 +198,12 @@ collision_dry_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes 2
   || collision_dry_rc=$?
 [[ "$collision_dry_rc" -eq 1 ]] \
   || fail "le dry-run doit échouer sur une collision avec un index manuel"
-echo "$collision_dry_out" | grep -q 'conflict.*back/index.md' \
+grep -q 'conflict.*back/index.md' <<<"$collision_dry_out" \
   || fail "le dry-run ne distingue pas la collision avec un index manuel"
 (cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes --apply >/tmp/aic-feature-indexes-collision.out 2>&1) \
   || collision_rc=$?
 [[ "$collision_rc" -eq 1 ]] || fail "un index manuel doit bloquer --apply"
-head -n 1 "$main/.docs/features/back/index.md" | grep -Fqx '# Index manuel à préserver' \
+head -n 1 "$main/.docs/features/back/index.md" | grep -Fx '# Index manuel à préserver' >/dev/null \
   || fail "l'index manuel a été écrasé"
 [[ "$core_before" == "$(cksum "$main/.docs/features/core/index.md")" ]] \
   || fail "une collision a permis une écriture partielle"
@@ -230,7 +230,7 @@ rm "$main/.docs/features/back/index.md"
 # Un scope devenu vide perd seulement son ancien index géré.
 rm "$main/.docs/features/back/space file.md"
 delete_dry_out="$(cd "$main" && bash .ai/scripts/aic.sh migrate okf-indexes)"
-echo "$delete_dry_out" | grep -q 'delete.*back/index.md' \
+grep -q 'delete.*back/index.md' <<<"$delete_dry_out" \
   || fail "le dry-run ne distingue pas la suppression d'un index géré stale"
 [[ -f "$main/.docs/features/back/index.md" ]] \
   || fail "le dry-run delete a supprimé l'index"

@@ -1061,3 +1061,9 @@ docs(workflow): clore la fiche aic-dev-chantier-autonome
 
 ### Commit suggéré
 docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/dev-batch.sh`, `template/.ai/scripts/dev-batch.sh.jinja`, `tests/unit/test-dev-batch.sh`, `tests/unit/test-dev-launch.sh`, `tests/unit/test-dev-report.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

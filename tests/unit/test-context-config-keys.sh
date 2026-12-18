@@ -42,7 +42,7 @@ echo "  ✓ show_statuses : valeur de config appliquée"
 
 # 2. L'env var garde la priorité sur la config
 out="$(run_visible "$cfg" 1)"
-echo "$out" | grep -q '"deprecated"' \
+grep -q '"deprecated"' <<<"$out" \
   || fail "AI_CONTEXT_SHOW_ALL_STATUS=1 doit primer sur la config : $out"
 echo "  ✓ show_statuses : env var prime sur la config"
 
@@ -90,13 +90,13 @@ touches: []
 FEAT
 
 err="$( cd "$proj" && bash .ai/scripts/pre-turn-reminder.sh 2>&1 >/dev/null || true )"
-echo "$err" | grep -q "focus=scope-inexistant" \
+grep -q "focus=scope-inexistant" <<<"$err" \
   || { echo "$err"; fail "context.default_focus non lu depuis .ai/config.yml"; }
 echo "  ✓ default_focus : valeur de config lue par pre-turn-reminder"
 
 # AI_CONTEXT_FOCUS doit primer sur la config
 err="$( cd "$proj" && AI_CONTEXT_FOCUS="autre-bidon" bash .ai/scripts/pre-turn-reminder.sh 2>&1 >/dev/null || true )"
-echo "$err" | grep -q "focus=autre-bidon" \
+grep -q "focus=autre-bidon" <<<"$err" \
   || { echo "$err"; fail "AI_CONTEXT_FOCUS doit primer sur context.default_focus"; }
 echo "  ✓ default_focus : env var prime sur la config"
 

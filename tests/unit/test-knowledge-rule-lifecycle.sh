@@ -150,13 +150,13 @@ liv ecran-relance active review applies relance-panier
 [[ "$(gate_rc)" == 1 ]] || fail "gate bloquée attendue (applies_unverified)"
 # Bloquant même avec --changed, livrable non modifié (il est dans le changement de clôture par principe).
 [[ "$(gate_rc --changed)" == 1 ]] || fail "applies_unverified doit bloquer même avec --changed"
-bash .ai/scripts/knowledge.sh check-links --hub hub --reviews 2>/dev/null | grep -q 'règle encore prévue' \
+bash .ai/scripts/knowledge.sh check-links --hub hub --reviews 2>/dev/null | grep 'règle encore prévue' >/dev/null \
   || fail "libellé en mots de applies_unverified attendu"
 imp="$(bash .ai/scripts/knowledge.sh impacts --json feature://reference/relance-panier)"
 jq -e '.impacts[0].blocked == true' >/dev/null <<<"$imp" || fail "impacts : livrable en review bloqué attendu : $imp"
-bash .ai/scripts/knowledge.sh impacts feature://reference/relance-panier | grep -q 'exactitude : to_propagate' \
+bash .ai/scripts/knowledge.sh impacts feature://reference/relance-panier | grep 'exactitude : to_propagate' >/dev/null \
   || fail "impacts texte : exactitude attendue"
-bash .ai/scripts/knowledge.sh impacts feature://reference/relance-panier | grep -q 'clôture bloquée' \
+bash .ai/scripts/knowledge.sh impacts feature://reference/relance-panier | grep 'clôture bloquée' >/dev/null \
   || fail "impacts texte : clôture bloquée attendue"
 # Statut done du livrable : même blocage.
 liv ecran-relance done done applies relance-panier
@@ -289,7 +289,7 @@ git add -A && git commit -qm "aligned avec incohérence"
 [[ "$(probs --changed)" == "reference/desaccord:accuracy_mismatch:i" ]] || fail "--changed hors changement : informatif attendu : $(probs --changed)"
 [[ "$(gate_rc --changed)" == 0 ]] || fail "--changed hors changement : gate verte attendue"
 [[ "$(gate_rc)" == 1 ]] || fail "sans --changed : gate bloquée attendue"
-bash .ai/scripts/knowledge.sh check-links --hub hub --gate --reviews --changed 2>/dev/null | grep -q 'hors du changement' \
+bash .ai/scripts/knowledge.sh check-links --hub hub --gate --reviews --changed 2>/dev/null | grep 'hors du changement' >/dev/null \
   || fail "libellé informatif hors du changement attendu"
 # Lecture du changement en échec après le démarrage (git diff refusé) : jamais
 # « rien n'est touché » ; erreur annoncée et tout reste bloquant.

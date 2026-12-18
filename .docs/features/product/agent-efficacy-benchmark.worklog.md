@@ -493,3 +493,9 @@
 - Campagne décrite par la fiche `quality/allegement-regles-fin-de-tache` (protocole de la remesure du lot 4b) : deux versions d'ai_context dans un seul lancement (`27c7970` et `9e18e59`), `with` et `without`, 96 essais, harnais identique à celui du lot 4 (`git diff --quiet` sur `tests/bench`), même lanceur Codex (empreinte inchangée). Aucune erreur d'infrastructure : campagne probante.
 - Publié sous `docs/benchmarks/reports/` : rapport `2026-11-24-mesure-lot4b-protections-reduites.md`, résultats bruts (chemins déjà remplacés par `<tmp>`), analyse JSON et copie du manifeste (deux chemins personnels remplacés par `<home>`). Analyse produite par `tests/bench/cost_analysis.py` sans modification ; rejouée sur le paquet, elle redonne le JSON à l'octet près.
 - Constat d'outillage : le champ `cells_with_outcome` de l'analyse compte une ligne `BASELINE:` imprimée par une commande de l'agent lui-même (`printf`), pas par le script ; sans effet sur les appels repérés (0). À garder en tête pour toute lecture de ce champ.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/usage-report.sh`, `template/.ai/scripts/usage-report.sh.jinja`, `tests/bench/run-bench.sh`, `tests/unit/test-bench-ablation.sh`, `tests/unit/test-bench-evidence.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

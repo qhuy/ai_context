@@ -52,16 +52,16 @@ done
 
   [[ "$default_chars" -lt 3500 ]] \
     || fail "inventaire par défaut encore trop volumineux : $default_chars caractères"
-  ! printf '%s' "$default_out" | grep -q 'Titre très détaillé' \
+  ! printf '%s' "$default_out" | grep 'Titre très détaillé' >/dev/null \
     || fail "les titres détaillés restent injectés sans focus explicite"
-  printf '%s' "$default_out" | grep -q 'features-search.sh' \
+  printf '%s' "$default_out" | grep 'features-search.sh' >/dev/null \
     || fail "le rappel compact ne renvoie pas vers la recherche intentionnelle"
-  printf '%s' "$default_out" | grep -q 'non affichée' \
+  printf '%s' "$default_out" | grep 'non affichée' >/dev/null \
     || fail "le plafonnement de l'inventaire n'est pas signalé"
   [[ "$default_out" == "$default_out_again" ]] \
     || fail "la sélection globale n'est pas déterministe"
   for scope in back front product security; do
-    printf '%s' "$default_out" | grep -q "  • $scope/" \
+    printf '%s' "$default_out" | grep "  • $scope/" >/dev/null \
       || fail "le scope $scope est absent de l'inventaire équilibré"
   done
   selected_count="$(printf '%s' "$default_out" | grep -o ' (active)' | wc -l | tr -d '[:space:]')"
@@ -75,19 +75,19 @@ done
     [[ "$scope_selected_count" -eq "$expected_count" ]] \
       || fail "quota round-robin inattendu pour $scope : $scope_selected_count au lieu de $expected_count"
   done
-  printf '%s' "$default_out" | grep -q '80 fiche(s) active(s) non affichée(s)' \
+  printf '%s' "$default_out" | grep '80 fiche(s) active(s) non affichée(s)' >/dev/null \
     || fail "le nombre d'omissions n'est pas 80"
 
-  printf '%s' "$focused_out" | grep -q 'Titre très détaillé' \
+  printf '%s' "$focused_out" | grep 'Titre très détaillé' >/dev/null \
     || fail "un focus explicite n'affiche pas les titres utiles"
 
   # Nudge aic-dev (workflow/aic-dev-skill) : une ligne avec ou sans cockpit, budget tenu.
   nudge_out="$(AI_CONTEXT_DEBATE_COCKPIT=/cockpit-de-test bash .ai/scripts/pre-turn-reminder.sh)"
-  printf '%s' "$nudge_out" | grep -q 'Exécution : aic-dev' \
+  printf '%s' "$nudge_out" | grep 'Exécution : aic-dev' >/dev/null \
     || fail "le nudge aic-dev est absent alors que le cockpit est configuré"
   [[ "${#nudge_out}" -lt 3500 ]] \
     || fail "le nudge aic-dev fait dépasser le budget du reminder : ${#nudge_out} caractères"
-  printf '%s' "$default_out" | grep -q 'Exécution : aic-dev' \
+  printf '%s' "$default_out" | grep 'Exécution : aic-dev' >/dev/null \
     || fail "le nudge aic-dev direct est absent sans cockpit configuré"
   [[ "$(printf '%s\n' "$default_out" | grep -c 'Exécution : aic-dev' || true)" -eq 1 ]] \
     || fail "le nudge aic-dev direct n'apparaît pas exactement une fois"

@@ -121,7 +121,7 @@ exp_zeta="zeta${t}branche locale${t}v1.2.0${t}v1.3.0${t}1 version(s) de retard${
 [[ -z "$(line_of gamma)" ]] || fail "gamma (sans fichier de réponses) doit être ignoré" "$LINENO"
 [[ -z "$(line_of delta)" ]] || fail "delta (autre modèle) doit être ignoré" "$LINENO"
 
-header="$(printf '%s\n' "$tsv" | sed -n '1p')"
+header="$(sed -n '1p' <<<"$tsv")"
 [[ "$header" == projet${t}* ]] || fail "en-tête tsv absent : [$header]" "$LINENO"
 [[ "$(printf '%s\n' "$tsv" | wc -l | tr -d ' ')" -eq 5 ]] || fail "5 lignes attendues (en-tête + 4 projets)" "$LINENO"
 

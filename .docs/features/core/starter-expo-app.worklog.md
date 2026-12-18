@@ -291,3 +291,9 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
   - [ ] T1 (mineur, Codex ronde 13) : interdiction des composants natifs vérifiée par un `grep` d'une ligne ; la porter dans `scripts/check-architecture.mjs`.
   - [ ] T2 (mineur, Codex ronde 13) : la preuve Web V3.1.1 n'inspecte pas le fragment des adresses.
   - [ ] Vrai `BroadcastChannel` entre deux pages, parcours sur appareil et simulateur, publication EAS : non vérifiés.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-starter-expo-app.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

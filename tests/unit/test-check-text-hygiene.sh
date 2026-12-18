@@ -29,10 +29,10 @@ run_check() {
 }
 
 expect_hit() {
-  if printf '%s\n' "$out" | grep -qF -- "$2"; then ok "$1"; else ko "$1 (attendu : $2)"; fi
+  if grep -qF -- "$2" <<<"$out"; then ok "$1"; else ko "$1 (attendu : $2)"; fi
 }
 expect_miss() {
-  if printf '%s\n' "$out" | grep -qF -- "$2"; then ko "$1 (signalé à tort : $2)"; else ok "$1"; fi
+  if grep -qF -- "$2" <<<"$out"; then ko "$1 (signalé à tort : $2)"; else ok "$1"; fi
 }
 
 echo "[1/6] cas positifs : chaque défaut est signalé à son fichier et sa ligne"

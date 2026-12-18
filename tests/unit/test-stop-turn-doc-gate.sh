@@ -73,7 +73,7 @@ git commit -qm "chore: seed"
 
 # ── Cas 0 : working tree propre => pas de block ──
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "tree propre ne devrait pas bloquer"
+grep -q '"decision":"block"' <<<"$out" && fail "tree propre ne devrait pas bloquer"
 
 # ── Cas 1 : code couvert modifie SANS doc => freshness --worktree --strict fail ──
 printf 'export const x = 2;\n' > src/app.ts
@@ -81,26 +81,26 @@ set +e
 fresh="$(bash .ai/scripts/check-feature-freshness.sh --worktree --strict 2>&1)"; frc=$?
 set -e
 [[ "$frc" -ne 0 ]] || fail "freshness --worktree --strict aurait du echouer (code couvert sans doc)"
-echo "$fresh" | grep -q "core/sample" || fail "freshness --worktree devrait nommer core/sample"
+grep -q "core/sample" <<<"$fresh" || fail "freshness --worktree devrait nommer core/sample"
 
 # ── Cas 2 : gate bloque (decision:block) + reason mentionne la feature ──
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' || fail "gate aurait du bloquer (code couvert sans doc)"
-echo "$out" | grep -q "core/sample" || fail "reason du gate devrait nommer core/sample"
+grep -q '"decision":"block"' <<<"$out" || fail "gate aurait du bloquer (code couvert sans doc)"
+grep -q "core/sample" <<<"$out" || fail "reason du gate devrait nommer core/sample"
 [[ ! -e .ai/.feature-index.json ]] || fail "gate (block) a cree l'index (read-only viole)"
 
 # ── Cas 3 : anti-boucle stop_hook_active=true => pas de block ──
 out="$(printf '{"stop_hook_active":true}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "stop_hook_active=true ne devrait jamais bloquer"
+grep -q '"decision":"block"' <<<"$out" && fail "stop_hook_active=true ne devrait jamais bloquer"
 
 # ── Cas 4 : echappatoire AIC_DOC_GATE=off => pas de block ──
 out="$(printf '{"stop_hook_active":false}' | AIC_DOC_GATE=off bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "AIC_DOC_GATE=off ne devrait jamais bloquer"
+grep -q '"decision":"block"' <<<"$out" && fail "AIC_DOC_GATE=off ne devrait jamais bloquer"
 
 # ── Cas 5 : worklog de la feature aussi modifie => gate passe ──
 printf '\n## 2026-06-26 — maj\n- doc a jour\n' >> .docs/features/core/sample.worklog.md
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "gate ne devrait plus bloquer une fois le worklog modifie"
+grep -q '"decision":"block"' <<<"$out" && fail "gate ne devrait plus bloquer une fois le worklog modifie"
 [[ ! -e .ai/.feature-index.json ]] || fail "gate (pass) a cree l'index (read-only viole)"
 
 # ── Cas 6 : orphelin substantiel (couvert par AUCUNE feature) => warn, pas de block ──
@@ -121,8 +121,8 @@ mkdir -p pkg
 printf 'export const z = 1;\n' > pkg/lib.ts
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
 err="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-doc-gate.sh 2>&1 1>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "orphelin seul ne devrait PAS bloquer (warn only)"
-echo "$err" | grep -q "pkg/lib.ts" || fail "orphelin devrait etre signale en warn (stderr)"
+grep -q '"decision":"block"' <<<"$out" && fail "orphelin seul ne devrait PAS bloquer (warn only)"
+grep -q "pkg/lib.ts" <<<"$err" || fail "orphelin devrait etre signale en warn (stderr)"
 [[ ! -e .ai/.feature-index.json ]] || fail "gate (orphan) a cree l'index (read-only viole)"
 
 # ── Cas 7 : sequencer (stop-sequence.sh) — block saute l'archivage, pass l'execute ──
@@ -133,14 +133,14 @@ printf '{"feature":"core/sample","file":"src/app.ts","ts":"2026-06-26T00:00:00Z"
 
 # 7a : block => archivage saute (worklog non auto-appende, log de session preserve)
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-sequence.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' || fail "sequencer aurait du bloquer (code couvert sans doc)"
+grep -q '"decision":"block"' <<<"$out" || fail "sequencer aurait du bloquer (code couvert sans doc)"
 grep -q 'auto' .docs/features/core/sample.worklog.md && fail "archivage n'aurait PAS du tourner sur un block"
 [[ -f .ai/.session-edits.log ]] || fail "le log de session aurait du etre preserve sur un block"
 
 # 7b : doc touchee => pass => archivage execute (worklog auto-appende)
 printf '\n## 2026-06-26 — maj manuelle\n- doc a jour\n' >> .docs/features/core/sample.worklog.md
 out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-sequence.sh 2>/dev/null)"
-echo "$out" | grep -q '"decision":"block"' && fail "sequencer ne devrait plus bloquer une fois la doc touchee"
+grep -q '"decision":"block"' <<<"$out" && fail "sequencer ne devrait plus bloquer une fois la doc touchee"
 grep -q 'auto' .docs/features/core/sample.worklog.md || fail "l'archivage aurait du tourner sur un pass (worklog auto-appende)"
 
 echo "✅ test-stop-turn-doc-gate PASS"

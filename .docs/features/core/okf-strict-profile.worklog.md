@@ -223,3 +223,9 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `MIGRATION.md` : section « v1.20.0 → version suivante » complétée (Copier 9.14.3 minimum, activation de `starter_code`, intégration de `starter.mk` et de `.env` dans un `Makefile` ou `.gitignore` existants) ; schéma de fiche et profil OKF inchangés. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/build-feature-index.sh`, `.ai/scripts/migrate-okf-type.sh`, `template/.ai/scripts/build-feature-index.sh.jinja`, `template/.ai/scripts/migrate-okf-type.sh.jinja`, `tests/unit/test-check-features-type-required.sh`, `tests/unit/test-okf-type.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

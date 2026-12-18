@@ -40,7 +40,7 @@ check() {
 }
 contains() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if printf '%s' "$haystack" | grep -F -- "$needle" >/dev/null; then
     echo "  ✓ $label"
   else
     echo "  ✗ $label (absent : $needle)"
@@ -49,7 +49,7 @@ contains() {
 }
 lacks() {
   local label="$1" needle="$2" haystack="$3"
-  if printf '%s' "$haystack" | grep -qF -- "$needle"; then
+  if printf '%s' "$haystack" | grep -F -- "$needle" >/dev/null; then
     echo "  ✗ $label (présent : $needle)"
     fail_mark
   else
@@ -371,11 +371,11 @@ contains "aide : route dev listée" "  dev          préconditions" "$help_out"
 
 # ─── 4. motif de secrets de la procédure ───
 echo "[4/4] motif de secrets du diff (dev-annexe.md)"
-secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev-annexe.md" | head -1)"
+secret_re="$(sed -n "s/^[[:space:]]*SECRET_RE='\(.*\)'\$/\1/p" "$source_root/.ai/workflows/dev-annexe.md" | sed -n 1p)"
 if [[ -z "$secret_re" ]]; then
   echo "  ✗ SECRET_RE introuvable dans .ai/workflows/dev-annexe.md"; fail_mark
 else
-  export_secret_re="$(sed -n "s/^[[:space:]]*secret_re='\(.*\)'\$/\1/p" "$source_root/.ai/scripts/aic-dev-export-evidence.sh" | head -1)"
+  export_secret_re="$(sed -n "s/^[[:space:]]*secret_re='\(.*\)'\$/\1/p" "$source_root/.ai/scripts/aic-dev-export-evidence.sh" | sed -n 1p)"
   check "motif identique dans l'annexe et le script d'export" "$secret_re" "$export_secret_re"
   scan() { printf '%s\n' "$1" | grep -EiI -e "$secret_re" >/dev/null; }
   hit() { if scan "$2"; then echo "  ✓ détecté : $1"; else echo "  ✗ non détecté : $1"; fail_mark; fi; }

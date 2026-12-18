@@ -28,7 +28,7 @@ check() {
     fails=$((fails + 1))
   fi
 }
-first_word() { printf '%s\n' "$1" | head -1 | sed -n 's/^REVIEW_EVIDENCE: \([a-z-]*\).*/\1/p'; }
+first_word() { printf '%s\n' "$1" | sed -n 1p | sed -n 's/^REVIEW_EVIDENCE: \([a-z-]*\).*/\1/p'; }
 run() { local rc=0; OUT="$(bash "$CHECK" "$@" 2>/dev/null)" || rc=$?; RC=$rc; }
 
 # L'option de chantier autonome et la PR en brouillon ne viennent jamais de l'environnement appelant.
@@ -95,7 +95,7 @@ proof "$REV/2026-10-04-abcd1234.md" "$D1" claude go
 run quality/exemple
 check "preuve à l'empreinte courante : ok" "ok" "$(first_word "$OUT")"
 check "preuve valide : code 0" "0" "$RC"
-check "preuve valide : fichier nommé" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c "file=$REV/2026-10-04-abcd1234.md reviewer=claude verdict=go")"
+check "preuve valide : fichier nommé" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c "file=$REV/2026-10-04-abcd1234.md reviewer=claude verdict=go")"
 run quality/exemple --staged
 check "preuve d'un autre périmètre (rien de stagé) : delta vide" "ok" "$(first_word "$OUT")"
 # En-tête produit par adverse-review.sh depuis 2026-10-09 : modèle et effort
@@ -110,7 +110,7 @@ printf 'modifiE\n' > code.txt
 run quality/exemple
 check "un octet de plus : stale" "stale" "$(first_word "$OUT")"
 check "stale : code 1" "1" "$RC"
-check "stale : dernière preuve nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c "latest=$REV/2026-10-04-abcd1234.md")"
+check "stale : dernière preuve nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c "latest=$REV/2026-10-04-abcd1234.md")"
 run quality/exemple --warn
 check "--warn : stale mais code 0" "0" "$RC"
 check "--warn : première ligne inchangée" "stale" "$(first_word "$OUT")"
@@ -121,7 +121,7 @@ D2="$(bash "$FP" --staged)"
 proof "$REV/2026-10-05-ef012345.md" "$D2" codex "go avec réserves"
 run quality/exemple --staged
 check "staged : ok avec réserves" "ok" "$(first_word "$OUT")"
-check "staged : verdict repris" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'verdict=go avec réserves')"
+check "staged : verdict repris" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'verdict=go avec réserves')"
 run quality/exemple
 check "même matière non commitée : ok (empreinte indépendante du mode)" "ok" "$(first_word "$OUT")"
 
@@ -132,17 +132,17 @@ VERDICT: non abouti"
 run quality/exemple --staged
 check "non abouti, option éteinte : refusé" "not-converged" "$(first_word "$OUT")"
 check "non abouti, option éteinte : code 1" "1" "$RC"
-check "non abouti, option éteinte : raison" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=option-eteinte')"
+check "non abouti, option éteinte : raison" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=option-eteinte')"
 AI_CONTEXT_DEV_UNATTENDED=0 AIC_PR_DRAFT=1 run quality/exemple --staged
 check "non abouti, valeur 0 et brouillon : refusé (option éteinte)" "not-converged" "$(first_word "$OUT")"
 AI_CONTEXT_DEV_UNATTENDED=1 run quality/exemple --staged
 check "non abouti, option allumée, PR ordinaire : refusé" "not-converged" "$(first_word "$OUT")"
-check "non abouti, PR ordinaire : raison" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=pr-non-brouillon')"
+check "non abouti, PR ordinaire : raison" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=pr-non-brouillon')"
 check "non abouti, PR ordinaire : action nommée" "1" "$(printf '%s\n' "$OUT" | grep -c '^ACTION: .*PR en brouillon')"
 AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged
 check "non abouti, option allumée et PR en brouillon : ok" "ok" "$(first_word "$OUT")"
 check "non abouti accepté : code 0" "0" "$RC"
-check "non abouti accepté : verdict repris" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'verdict=non abouti')"
+check "non abouti accepté : verdict repris" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'verdict=non abouti')"
 AI_CONTEXT_DEV_UNATTENDED=1 AIC_PR_DRAFT=1 run quality/exemple --staged --warn
 check "non abouti, --warn : code 0" "0" "$RC"
 # Aucun autre contrôle désactivé : niveau insuffisant toujours refusé, verdict du corps contradictoire aussi.
@@ -176,7 +176,7 @@ rm -f "$REV/2026-10-06-aaaaaaaa.md"
 printf -- '---\ndelta: %s\nhead: \nreviewer: claude\nverdict: go\nsource: session\n---\nRevue.\n' "$D2" > "$REV/2026-10-06-aaaaaaaa.md"
 run quality/exemple --staged
 check "clé base absente : invalid" "invalid" "$(first_word "$OUT")"
-check "clé base absente : raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=champ-absent:base')"
+check "clé base absente : raison nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=champ-absent:base')"
 printf -- '---\ndelta: %s\nbase: \nhead: \nreviewer: claude\nverdict: go\nsource:\n---\nRevue.\n' "$D2" > "$REV/2026-10-06-aaaaaaaa.md"
 run quality/exemple --staged
 check "source vide : invalid" "invalid" "$(first_word "$OUT")"
@@ -184,7 +184,7 @@ proof "$REV/2026-10-06-aaaaaaaa.md" "$D2" claude go "Revue.
 VERDICT: blocked"
 run quality/exemple --staged
 check "VERDICT du corps contradictoire : invalid" "invalid" "$(first_word "$OUT")"
-check "contradiction : raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-contradictoire')"
+check "contradiction : raison nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=verdict-contradictoire')"
 check "contradiction : code 1" "1" "$RC"
 proof "$REV/2026-10-06-aaaaaaaa.md" "$D2" claude go "Revue.
 VERDICT: go"
@@ -195,7 +195,7 @@ proof "$REV/2026-10-06-aaaaaaaa.md" "$D2" claude go ""
 printf -- '**VERDICT: go avec réserves**\n' >> "$REV/2026-10-06-aaaaaaaa.md"
 run quality/exemple --staged
 check "verdict décoré du corps contradictoire : invalid" "invalid" "$(first_word "$OUT")"
-check "preuve invalide la plus récente : pas de repli sur l'ancienne" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c '2026-10-06-aaaaaaaa')"
+check "preuve invalide la plus récente : pas de repli sur l'ancienne" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c '2026-10-06-aaaaaaaa')"
 rm -f "$REV/2026-10-06-aaaaaaaa.md"
 
 # --- Chaque déclaration VERDICT du corps est analysée -------------------------------------------
@@ -207,7 +207,7 @@ verdict_case() {
 }
 verdict_case "VERDICT: blocked — raison, en-tête go : invalid" "invalid" go "Revue.
 VERDICT: blocked — correction requise"
-check "  raison nommée : contradictoire" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-contradictoire')"
+check "  raison nommée : contradictoire" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=verdict-contradictoire')"
 verdict_case "VERDICT: blocked (raison), en-tête go : invalid" "invalid" go "Revue.
 VERDICT: blocked (voir constat 2)"
 verdict_case "VERDICT: blocked - raison, en-tête go : invalid" "invalid" go "Revue.
@@ -227,7 +227,7 @@ verdict_case "**Verdict : go avec réserves.** phrase, en-tête go avec réserve
 **Verdict : go avec réserves.** Les constats sont levés : il reste une réserve (traçabilité) — mineure."
 verdict_case "**Verdict : go avec réserves.** phrase, en-tête go : invalid" "invalid" go "Revue.
 **Verdict : go avec réserves.** Rien de bloquant."
-check "  raison nommée : contradictoire" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-contradictoire')"
+check "  raison nommée : contradictoire" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=verdict-contradictoire')"
 verdict_case "**Verdict : blocked**. phrase, en-tête go : invalid" "invalid" go "Revue.
 **Verdict : blocked**. Correction requise."
 verdict_case "*Verdict : go.* phrase (italique), en-tête go : ok" "ok" go "Revue.
@@ -240,7 +240,7 @@ verdict_case "**VERDICT:** go (gras fermé avant le jeton), en-tête go : ok" "o
 **VERDICT:** go"
 verdict_case "**Verdict : go ou blocked.** phrase : invalid" "invalid" go "Revue.
 **Verdict : go ou blocked.** À trancher."
-check "  raison nommée : illisible" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-illisible')"
+check "  raison nommée : illisible" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=verdict-illisible')"
 verdict_case "**Verdict : go. blocked** (deux jetons dans le gras) : invalid" "invalid" go "Revue.
 **Verdict : go. blocked** suite."
 verdict_case "**Verdict : go avec réserves. …** gras jamais fermé, phrase incluse : invalid" "invalid" go "Revue.
@@ -289,7 +289,7 @@ verdict_case "casse et espaces tolérés (verdict : BLOCKED)" "invalid" go "Revu
   verdict :  BLOCKED"
 verdict_case "verdict inconnu : invalid" "invalid" go "Revue.
 VERDICT: peut-être"
-check "  raison nommée : illisible" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=verdict-illisible')"
+check "  raison nommée : illisible" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=verdict-illisible')"
 verdict_case "VERDICT: vide : invalid" "invalid" go "Revue.
 VERDICT:"
 verdict_case "VERDICT: go-ish (pas un séparateur) : invalid" "invalid" go "Revue.
@@ -369,7 +369,7 @@ check "adverse-review : niveau calculé dans l'en-tête (code de feuille = stand
 check "adverse-review : pas de journal à côté de la preuve" "0" "$(ls "$REV" | grep -c '\.log$')"
 run quality/exemple --staged
 check "preuve écrite par adverse-review : ok" "ok" "$(first_word "$OUT")"
-check "preuve adverse : reviewer relu" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reviewer=claude verdict=go')"
+check "preuve adverse : reviewer relu" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reviewer=claude verdict=go')"
 printf 'encore\n' >> code.txt; git add code.txt
 run quality/exemple --staged
 check "delta modifié après la revue : stale" "stale" "$(first_word "$OUT")"
@@ -391,7 +391,7 @@ git add code.txt
 git commit -qm init
 run quality/exemple --require-delta
 check "--require-delta, delta vide : missing" "missing" "$(first_word "$OUT")"
-check "--require-delta, delta vide : raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=delta-vide-interdit')"
+check "--require-delta, delta vide : raison nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=delta-vide-interdit')"
 check "--require-delta, delta vide : code 1" "1" "$RC"
 run quality/exemple --require-delta --warn
 check "--require-delta --warn : code 0" "0" "$RC"
@@ -400,12 +400,12 @@ check "sans --require-delta, delta vide : ok (inchangé)" "ok" "$(first_word "$O
 # Clôture : fiche modifiée, rien d'indexé. --staged ne voit rien ; le mode par défaut voit tout.
 printf 'cloture\n' > code.txt
 run quality/exemple --staged --require-delta
-check "clôture sans fichier indexé, --staged : refusé (delta-vide-interdit)" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=delta-vide-interdit')"
+check "clôture sans fichier indexé, --staged : refusé (delta-vide-interdit)" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=delta-vide-interdit')"
 check "clôture sans fichier indexé, --staged : code 1" "1" "$RC"
 run quality/exemple --staged
 check "  sans --require-delta, --staged : le faux ok que la clôture doit éviter" "ok" "$(first_word "$OUT")"
 run quality/exemple --require-delta
-check "mode par défaut voit le non commité : pas de delta vide, mais aucune preuve" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=aucune-preuve')"
+check "mode par défaut voit le non commité : pas de delta vide, mais aucune preuve" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=aucune-preuve')"
 DC="$(bash "$FP")"
 proof "$REV/2026-10-10-cccccccc.md" "$DC" claude go
 run quality/exemple --require-delta
@@ -436,7 +436,7 @@ printf -- '---\ntitle: Discussion 0031\nstatus: closed\n---\n# Discussion\nVERDI
 check "discussion exportée sous review/ : l'empreinte ne change pas" "$DD" "$(bash "$FP")"
 run quality/niveau
 check "discussion exportée : ne décide pas, la preuve reste ok" "ok" "$(first_word "$OUT")"
-check "  la preuve nommée est la preuve, pas la discussion" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'file=.*2026-10-04-abcd1234.md')"
+check "  la preuve nommée est la preuve, pas la discussion" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'file=.*2026-10-04-abcd1234.md')"
 
 # --- Niveau de revue exigé : sources admises et niveau déclaré ----------------------------------------
 cd "$tmp"
@@ -449,7 +449,7 @@ printf 'notes\n' > NOTES.md
 git add -A
 git commit -qm init
 L=.docs/features/quality/niveau/review
-level_of() { printf '%s\n' "$OUT" | head -1 | sed -nE 's/.*insufficient level=([a-z]*) .*/\1/p'; }
+level_of() { printf '%s\n' "$OUT" | sed -n 1p | sed -nE 's/.*insufficient level=([a-z]*) .*/\1/p'; }
 fresh() { rm -rf .docs; git reset -q --hard; git clean -fdq; }
 
 # Delta standard : un fichier de code.
@@ -459,7 +459,7 @@ proof_at "$L/a.md" "$DS" go session trivial
 run quality/niveau
 check "standard, preuve session/trivial : insufficient" "insufficient" "$(first_word "$OUT")"
 check "  insufficient : code 1" "1" "$RC"
-check "  insufficient : niveau exigé et source nommés" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c '^REVIEW_EVIDENCE: insufficient level=standard source=session proof_level=trivial file=')"
+check "  insufficient : niveau exigé et source nommés" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c '^REVIEW_EVIDENCE: insufficient level=standard source=session proof_level=trivial file=')"
 check "  insufficient : action nommée" "1" "$(printf '%s\n' "$OUT" | grep -c '^ACTION: .*niveau standard')"
 run quality/niveau --warn
 check "  --warn : code 0, ligne inchangée" "insufficient" "$(first_word "$OUT")"
@@ -470,7 +470,7 @@ check "standard, source session même déclarée standard : insufficient" "insuf
 proof_at "$L/a.md" "$DS" go adverse-review -
 run quality/niveau
 check "standard, preuve sans level: (format v1.8.0) : insufficient" "insufficient" "$(first_word "$OUT")"
-check "  preuve sans level: lue comme trivial" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'proof_level=trivial')"
+check "  preuve sans level: lue comme trivial" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'proof_level=trivial')"
 proof_at "$L/a.md" "$DS" go adverse-review trivial
 run quality/niveau
 check "standard, adverse-review déclarée trivial : insufficient" "insufficient" "$(first_word "$OUT")"
@@ -488,7 +488,7 @@ proof_at "$L/a.md" "$DS" go adverse-review standard
 sed -i.bak 's/^level: standard/level: tres-haut/' "$L/a.md" && rm -f "$L/a.md.bak"
 run quality/niveau
 check "level: illisible : invalid" "invalid" "$(first_word "$OUT")"
-check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=level-invalide')"
+check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=level-invalide')"
 proof_at "$L/a.md" "$DS" go inconnue standard
 run quality/niveau
 check "source inconnue : insufficient (jamais admise)" "insufficient" "$(first_word "$OUT")"
@@ -503,7 +503,7 @@ DR="$(bash "$FP")"
 proof_at "$L/a.md" "$DR" go adverse-review risky
 run quality/niveau
 check "risky, adverse-review même déclarée risky : insufficient" "insufficient" "$(first_word "$OUT")"
-check "  niveau exigé risky, source adverse-review" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky source=adverse-review')"
+check "  niveau exigé risky, source adverse-review" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'insufficient level=risky source=adverse-review')"
 proof_at "$L/a.md" "$DR" go adverse-review risky "revue non croisée — second fournisseur indisponible"
 run quality/niveau
 check "risky, adverse-review non croisée explicitement marquée : ok" "ok" "$(first_word "$OUT")"
@@ -536,9 +536,9 @@ check "trivial, adverse-review : ok (admise à tout niveau)" "ok" "$(first_word 
 proof_at "$L/a.md" "$DT" go session trivial
 run quality/niveau --min-level=standard
 check "--min-level=standard sur un delta trivial : insufficient" "insufficient" "$(first_word "$OUT")"
-check "  niveau exigé relevé à standard" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=standard')"
+check "  niveau exigé relevé à standard" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'insufficient level=standard')"
 run quality/niveau --min-level=risky
-check "--min-level=risky : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky')"
+check "--min-level=risky : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'insufficient level=risky')"
 run quality/niveau --min-level=trivial
 check "--min-level=trivial : n'abaisse rien, ok" "ok" "$(first_word "$OUT")"
 run quality/niveau --min-level=extreme
@@ -552,7 +552,7 @@ printf 'a\nb\n' >> NOTES.md
 DC="$(bash "$FP")"
 proof_at "$L/a.md" "$DC" go session trivial
 run quality/niveau
-check "review.min_level: risky (config) : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'insufficient level=risky')"
+check "review.min_level: risky (config) : niveau exigé risky" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'insufficient level=risky')"
 fresh
 printf 'review:\n  trivial_max_lines: beaucoup\n' > .ai/project/config.yml
 git add -A; git commit -qm "config illisible"
@@ -561,7 +561,7 @@ DC="$(bash "$FP")"
 proof_at "$L/a.md" "$DC" go session trivial
 run quality/niveau
 check "config illisible : le niveau n'a pas de défaut, error" "error" "$(first_word "$OUT")"
-check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | head -1 | grep -c 'reason=niveau-indisponible')"
+check "  raison nommée" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reason=niveau-indisponible')"
 check "  code 1" "1" "$RC"
 
 echo

@@ -577,3 +577,9 @@
 - `copier.yml` : question `starter_code` (après `front_tech`), variables calculées `starter_render` et `starter_present`, exclusions et protections `_skip_if_exists` limitées aux chemins du code de départ ; `docs/variables.md` : question et section « Code de départ ». Mécanique des profils de scopes et des autres questions inchangée. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
 
 - 2026-11-26 (code de départ, ronde 1) : `_min_copier_version` relevé de 9.0.0 à 9.14.3 (Copier 9.0.0 ne rend pas le Jinja des `_exclude`) ; `/starter.mk` ajouté aux protections et exclusions du code de départ. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-upgrade-v014-to-v1.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

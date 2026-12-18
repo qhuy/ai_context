@@ -33,7 +33,7 @@ fail() {
   exit 1
 }
 
-if ! command -v yq >/dev/null 2>&1 || ! yq --version 2>&1 | grep -qE 'v?4\.'; then
+if ! command -v yq >/dev/null 2>&1 || ! yq --version 2>&1 | grep -E 'v?4\.' >/dev/null; then
   echo "SKIP test-build-feature-index-batch : yq v4 absent, lecture groupée non utilisée"
   exit 0
 fi
@@ -64,8 +64,8 @@ compare() {
     [[ "$path" == "$expected" ]] || fail "$label : chemin '$path' au lieu de '$expected'"
     jq -S 'del(.generated_at)' ../a.json > ../a.n
     jq -S 'del(.generated_at)' ../b.json > ../b.n
-    cmp -s ../a.n ../b.n || { diff ../a.n ../b.n | head -20 >&2; fail "$label : features différent"; }
-    cmp -s ../a.err ../b.err || { diff ../a.err ../b.err | head -20 >&2; fail "$label : avertissements différents"; }
+    cmp -s ../a.n ../b.n || { diff ../a.n ../b.n | sed -n '1,20p' >&2; fail "$label : features différent"; }
+    cmp -s ../a.err ../b.err || { diff ../a.err ../b.err | sed -n '1,20p' >&2; fail "$label : avertissements différents"; }
   )
 }
 

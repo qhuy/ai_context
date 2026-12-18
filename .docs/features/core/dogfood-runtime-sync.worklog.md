@@ -886,3 +886,9 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-11-26 — code de départ (surface traversée)
 
 - `tests/unit/test-template-jinja-raw-braces.sh` : second volet qui rend un fichier d'essai plein d'accolades dans les dossiers de techno du code de départ ; le contrôle des `${#…}` non protégés est inchangé. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/audit-features.sh`, `.ai/scripts/check-runtime-template-mirror.sh`, `tests/unit/test-check-skills-parity.sh`, `tests/unit/test-dogfood-drift-extra.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

@@ -227,3 +227,9 @@ chore(core): clôture de la revue par l'IA adverse
 - N4 (documentation) levé : la règle « Rappel auteur qualifié » de la fiche décrit désormais le déclencheur réel (`--author-model` seul compte comme modèle auteur ; `--author-effort` seul ne fixe que l'effort ; modèle auteur pris du niveau hors mode qualifié).
 - Rendu Copier prouvé, selon le retour de l'utilisateur : génération depuis l'étiquette `v1.26.1` (`copier copy --trust --defaults --vcs-ref=v1.26.1`), puis `check-shims.sh`, `doctor.sh` et les contrôles propres à la version, tous OK sur son poste. Non reproduit dans l'environnement cloud (copier absent).
 - Étiquettes `v1.26.0` (94b4ada) et `v1.26.1` (24060f3) publiées depuis le poste de l'utilisateur.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/adverse-review.sh`, `template/.ai/scripts/adverse-review.sh.jinja`, `tests/unit/test-adverse-review.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

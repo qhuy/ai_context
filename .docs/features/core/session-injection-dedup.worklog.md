@@ -114,3 +114,9 @@
 - Relecture du 2026-12-09 (preuve `review/2026-12-09-6349fb13.md`, non croisée : le modèle Codex configuré pour ce niveau a été refusé) : verdict go, deux remarques vérifiées puis corrigées. (1) La fiche disait encore le budget « inchangé » à côté du nouvel invariant : phrase reformulée, en-tête du script complété. (2) Le contrôle « valeur numérique » existait deux fois : il est fait une seule fois, à la lecture des deux variables.
 
 - 2026-12-16 — surface traversée : `features-for-path.sh` lance moins de programmes (126 → 37 par appel, 53 sous Bash 3.2) pour une sortie identique à l'octet près ; le plafond de 9 500 octets est conservé. Détail et preuves : fiche `core/hooks-sans-sous-processus`.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/features-for-path.sh`, `template/.ai/scripts/features-for-path.sh.jinja`, `tests/unit/test-features-for-path-session-dedup.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

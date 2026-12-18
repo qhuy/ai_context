@@ -86,3 +86,9 @@
 - Jeu historique : aucune fiche existante ne porte l'ancien champ `knowledge` dans l'en-tête, rien n'est bloqué (sorties inchangées).
 - Tests ajoutés, rouges sur `ea14f0d9` (vérifié) : N1 par injection de l'échec précis (11 à la commande, blocage du commit et de la fin de tour), N2 (création et clôture avec `knowledge` seul refusées, retouche acceptée, `knowledge` avec `knowledge_none` accepté, lien historique cassé toujours refusé), N3 (les deux formes passent, les deux sont refusées quand la suppression est préparée).
 - next : rejeu des tests, sixième revue adverse (dernière).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `template/.ai/scripts/_lib.sh.jinja`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/knowledge.sh.jinja`, `tests/unit/test-rule-declaration.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

@@ -290,3 +290,9 @@ Limite connue : les scripts qui appellent `jq` sans sourcer `_lib.sh`
 (`aic.sh`, `doctor.sh`, `check-agent-config.sh`, `auto-worklog-flush.sh`,
 `context-relevance-log.sh`, `context-relevance-report.sh`) ne bénéficient pas
 du wrapper ; hors périmètre de cette correction.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/features-for-path.sh`, `template/.ai/scripts/features-for-path.sh.jinja`, `tests/unit/test-features-for-path-relevance-ranking.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

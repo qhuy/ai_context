@@ -361,7 +361,7 @@ jq -e '
 
 # L'aide reproduit tout l'en-tête : les deux stages et les codes retour.
 help_out=$(cd "$tmp" && bash .ai/scripts/docs-search.sh --help) || fail "--help doit sortir en 0"
-printf '%s\n' "$help_out" | grep -q 'other-docs' || fail "--help n'affiche pas le stage other-docs"
-printf '%s\n' "$help_out" | grep -q 'Codes retour' || fail "--help n'affiche pas les codes retour"
+grep -q 'other-docs' <<<"$help_out" || fail "--help n'affiche pas le stage other-docs"
+grep -q 'Codes retour' <<<"$help_out" || fail "--help n'affiche pas les codes retour"
 
 echo "✅ test-docs-search PASS"

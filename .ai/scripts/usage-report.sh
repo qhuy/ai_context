@@ -48,7 +48,7 @@ done
 if [[ -n "$project" ]]; then
   dir="$HOME/.claude/projects/$project"
   [[ -d "$dir" ]] || { echo "projet introuvable : $dir" >&2; exit 2; }
-  while IFS= read -r f; do lots+=("$f"); done < <(ls -t "$dir"/*.jsonl 2>/dev/null | head -n "$last")
+  while IFS= read -r f; do lots+=("$f"); done < <(ls -t "$dir"/*.jsonl 2>/dev/null | awk -v n="$last" 'NR<=n')
 fi
 [[ ${#lots[@]} -gt 0 ]] || { echo "aucun lot : passer --lot ou --project" >&2; exit 2; }
 

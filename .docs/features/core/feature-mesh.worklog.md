@@ -171,3 +171,9 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 ## 2026-10-04 — revue proportionnée au risque (`quality/review-depth-by-risk`)
 
 `check-feature-docs.sh` : `doc_requires` délègue à `feature_doc_requires` de `_lib.sh` (extraction, comportement identique, testé par les tests de complétude existants). Aucune règle de complétude modifiée.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/check-feature-docs.sh`, `.ai/scripts/check-features.sh`, `template/.ai/scripts/check-feature-docs.sh.jinja`, `template/.ai/scripts/check-features.sh.jinja`, `template/.ai/scripts/migrate-features.sh.jinja`, `tests/unit/test-check-features-frontmatter-boundary.sh`, `tests/unit/test-check-features-yaml-strict.sh`, `tests/unit/test-id-schema-checker-parity.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

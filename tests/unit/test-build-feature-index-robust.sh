@@ -40,7 +40,7 @@ echo "$out" | jq -e '.features[] | select(.id == "../escape")' >/dev/null 2>&1 &
 grep -q "id='../escape' invalide" /tmp/bfi-robust.err || fail "un avertissement doit signaler l'id invalide ignoré"
 
 # Comportement spécifique au parseur yq v4 (sinon le fallback awk tolère et inclut).
-if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -qE 'v?4\.'; then
+if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E 'v?4\.' >/dev/null; then
   echo "$out" | jq -e '.features[] | select(.id == "bad")' >/dev/null 2>&1 && fail "la fiche malformée 'bad' ne doit PAS être dans l'index (yq)"
   grep -q 'illisible' /tmp/bfi-robust.err || fail "un avertissement doit signaler la fiche ignorée (yq)"
   echo "  (yq v4 : fiche malformée ignorée + warning ✓)"

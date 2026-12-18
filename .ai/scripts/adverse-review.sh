@@ -352,7 +352,7 @@ level_candidate() {
     [ -n "$candidate" ] || continue
     IFS='|' read -r c_agent c_model c_effort c_extra <<< "$candidate"
     [ "$c_agent" = "$agent" ] && [ -z "${c_extra:-}" ] || continue
-    printf '%s\n' "$c_model" | grep -qE '^[A-Za-z0-9._:-]+$' || continue
+    grep -qE '^[A-Za-z0-9._:-]+$' <<<"$c_model" || continue
     case "$c_effort" in none|low|medium|high|xhigh|max|ultra) ;; *) continue ;; esac
     printf '%s %s\n' "$c_model" "$c_effort"
     return 0

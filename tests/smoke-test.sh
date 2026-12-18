@@ -99,7 +99,7 @@ if ! ( cd "$OUT" && bash .ai/scripts/doctor.sh ) >/dev/null 2>&1; then
   exit 1
 fi
 echo "  ✓ doctor.sh OK"
-if ! ( cd "$OUT" && bash .ai/scripts/pr-report.sh --help ) | grep -q "Usage:"; then
+if ! ( cd "$OUT" && bash .ai/scripts/pr-report.sh --help ) | grep "Usage:" >/dev/null; then
   echo "  ✗ pr-report.sh --help invalide"
   exit 1
 fi
@@ -128,7 +128,7 @@ if ! grep -q "GLOSSARY.md" "$OUT/.ai/index.md" "$OUT/README_AI_CONTEXT.md"; then
   exit 1
 fi
 echo "  ✓ GLOSSARY.md présent et lié"
-if ! ( cd "$OUT" && bash .ai/scripts/review-delta.sh --help ) | grep -q "Review Delta"; then
+if ! ( cd "$OUT" && bash .ai/scripts/review-delta.sh --help ) | grep "Review Delta" >/dev/null; then
   echo "  ✗ review-delta.sh --help invalide"
   exit 1
 fi
@@ -172,18 +172,18 @@ fi
 echo "  ✓ pr-report.sh format=json + exclusions par défaut + --include-docs OK"
 # aic.sh init : diagnostic + activation hooks git idempotente (testé avant le rm -rf du .git ci-dessous)
 init_out1=$( cd "$OUT" && bash .ai/scripts/aic.sh init 2>&1 )
-if ! printf '%s' "$init_out1" | grep -q "core.hooksPath configuré sur .githooks"; then
+if ! printf '%s' "$init_out1" | grep "core.hooksPath configuré sur .githooks" >/dev/null; then
   echo "  ✗ aic.sh init n'active pas core.hooksPath au premier passage"
   echo "$init_out1"
   exit 1
 fi
 init_out2=$( cd "$OUT" && bash .ai/scripts/aic.sh init 2>&1 )
-if ! printf '%s' "$init_out2" | grep -q "core.hooksPath déjà configuré"; then
+if ! printf '%s' "$init_out2" | grep "core.hooksPath déjà configuré" >/dev/null; then
   echo "  ✗ aic.sh init n'est pas idempotent sur core.hooksPath"
   echo "$init_out2"
   exit 1
 fi
-if ! printf '%s' "$init_out2" | grep -q "Prochaine étape"; then
+if ! printf '%s' "$init_out2" | grep "Prochaine étape" >/dev/null; then
   echo "  ✗ aic.sh init n'affiche pas la prochaine étape"
   exit 1
 fi
@@ -194,28 +194,28 @@ aic_help=$( cd "$OUT" && bash .ai/scripts/aic.sh --help )
 # Contrat v1.0 : l'aide classe chaque route en 4 niveaux (stable,
 # stable-maintenance, deprecated, interne). Les 4 en-têtes doivent être présents.
 for level in "── stable ──" "── stable-maintenance ──" "── deprecated ──" "── interne ──"; do
-  if ! printf '%s' "$aic_help" | grep -Fq "$level"; then
+  if ! printf '%s' "$aic_help" | grep -F "$level" >/dev/null; then
     echo "  ✗ aic.sh --help ne classe pas la surface : section '$level' absente"
     exit 1
   fi
 done
 # Une route deprecated doit être annoncée comme telle, pas listée en stable.
-if ! printf '%s' "$aic_help" | sed -n '/── deprecated ──/,/── interne ──/p' | grep -Fq "knowledge"; then
+if ! printf '%s' "$aic_help" | sed -n '/── deprecated ──/,/── interne ──/p' | grep -F "knowledge" >/dev/null; then
   echo "  ✗ aic.sh --help ne classe pas 'knowledge' en deprecated (décision P1 cut)"
   exit 1
 fi
-if ! printf '%s' "$aic_help" | sed -n '/── stable ──/,/── stable-maintenance ──/p' | grep -Fq 'init '; then
+if ! printf '%s' "$aic_help" | sed -n '/── stable ──/,/── stable-maintenance ──/p' | grep -F 'init ' >/dev/null; then
   echo "  ✗ aic.sh --help ne classe pas 'init' en stable"
   exit 1
 fi
 for expected in 'frame "<objectif>"' "pilot" "status" 'diagnose ["symptôme"]' "document-feature [path]" "review" "ship" "product-status" "check-docs"; do
-  if ! printf '%s' "$aic_help" | grep -Fq "$expected"; then
+  if ! printf '%s' "$aic_help" | grep -F "$expected" >/dev/null; then
     echo "  ✗ aic.sh --help ne présente pas $expected"
     exit 1
   fi
 done
 for legacy in "first-run" 'mission "<objectif>"' "brief <path>" "document-delta" "ship-report"; do
-  if printf '%s' "$aic_help" | grep -Fq "$legacy"; then
+  if printf '%s' "$aic_help" | grep -F "$legacy" >/dev/null; then
     echo "  ✗ aic.sh --help expose encore l'ancien nom $legacy"
     exit 1
   fi
@@ -228,80 +228,80 @@ if [[ -e "$OUT/.ai/scripts/ai-context.sh" ]]; then
   echo "  ✗ ancien script .ai/scripts/ai-context.sh encore rendu"
   exit 1
 fi
-if ! ( cd "$OUT" && bash .ai/scripts/aic.sh status ) | grep -q "Prochaine action minimale"; then
+if ! ( cd "$OUT" && bash .ai/scripts/aic.sh status ) | grep "Prochaine action minimale" >/dev/null; then
   echo "  ✗ aic.sh status ne produit pas un état actionnable"
   exit 1
 fi
 frame_out=$( cd "$OUT" && bash .ai/scripts/aic.sh frame "préparer une feature back" )
-if ! printf '%s' "$frame_out" | grep -q "## AIC Frame"; then
+if ! printf '%s' "$frame_out" | grep "## AIC Frame" >/dev/null; then
   echo "  ✗ aic.sh frame ne produit pas de cadrage"
   exit 1
 fi
-if ! printf '%s' "$frame_out" | grep -q "Prochaine action minimale"; then
+if ! printf '%s' "$frame_out" | grep "Prochaine action minimale" >/dev/null; then
   echo "  ✗ aic.sh frame ne propose pas de prochaine action"
   exit 1
 fi
 diagnose_out=$( cd "$OUT" && bash .ai/scripts/aic.sh diagnose "ça bloque sur la reprise" )
-if ! printf '%s' "$diagnose_out" | grep -q "## AIC Diagnose"; then
+if ! printf '%s' "$diagnose_out" | grep "## AIC Diagnose" >/dev/null; then
   echo "  ✗ aic.sh diagnose ne produit pas de diagnostic"
   exit 1
 fi
 frame_product_out=$( cd "$OUT" && bash .ai/scripts/aic.sh frame "prioriser la roadmap produit" )
-if ! printf '%s' "$frame_product_out" | grep -q "Scope primaire probable :"; then
+if ! printf '%s' "$frame_product_out" | grep "Scope primaire probable :" >/dev/null; then
   echo "  ✗ aic.sh frame product ne produit pas de scope"
   exit 1
 fi
-if ! printf '%s' "$frame_product_out" | grep -A1 "Scope primaire probable :" | grep -q "product"; then
+if ! printf '%s' "$frame_product_out" | grep -A1 "Scope primaire probable :" | grep "product" >/dev/null; then
   echo "  ✗ aic.sh frame classe mal une demande produit"
   exit 1
 fi
 repair_out=$( cd "$OUT" && bash .ai/scripts/aic.sh repair )
-if ! printf '%s' "$repair_out" | grep -q "## Repair Plan"; then
+if ! printf '%s' "$repair_out" | grep "## Repair Plan" >/dev/null; then
   echo "  ✗ aic.sh repair ne produit pas de plan"
   exit 1
 fi
 repair_copier_out=$( cd "$OUT" && bash .ai/scripts/aic.sh repair-copier-metadata )
-if ! printf '%s' "$repair_copier_out" | grep -q "## Copier Metadata Repair"; then
+if ! printf '%s' "$repair_copier_out" | grep "## Copier Metadata Repair" >/dev/null; then
   echo "  ✗ aic.sh repair-copier-metadata ne produit pas de plan"
   exit 1
 fi
-if ! printf '%s' "$repair_copier_out" | grep -q "_src_path:"; then
+if ! printf '%s' "$repair_copier_out" | grep "_src_path:" >/dev/null; then
   echo "  ✗ aic.sh repair-copier-metadata ne propose pas _src_path"
   exit 1
 fi
 template_diff_out=$( cd "$OUT" && bash .ai/scripts/aic.sh template-diff --src-path "$REPO" --vcs-ref HEAD )
-if ! printf '%s' "$template_diff_out" | grep -q "## Template Diff"; then
+if ! printf '%s' "$template_diff_out" | grep "## Template Diff" >/dev/null; then
   echo "  ✗ aic.sh template-diff ne produit pas de rapport"
   exit 1
 fi
-if ! printf '%s' "$template_diff_out" | grep -q "repo courant modifié: non"; then
+if ! printf '%s' "$template_diff_out" | grep "repo courant modifié: non" >/dev/null; then
   echo "  ✗ aic.sh template-diff ne garantit pas la preview externe"
   exit 1
 fi
 document_feature_out=$( cd "$OUT" && bash .ai/scripts/aic.sh document-feature )
-if ! printf '%s' "$document_feature_out" | grep -q "## AIC Document Feature"; then
+if ! printf '%s' "$document_feature_out" | grep "## AIC Document Feature" >/dev/null; then
   echo "  ✗ aic.sh document-feature ne produit pas de rapport"
   exit 1
 fi
 ship_out=$( cd "$OUT" && bash .ai/scripts/aic.sh ship )
-if ! printf '%s' "$ship_out" | grep -q "## AIC Ship"; then
+if ! printf '%s' "$ship_out" | grep "## AIC Ship" >/dev/null; then
   echo "  ✗ aic.sh ship ne produit pas de rapport"
   exit 1
 fi
-if ! printf '%s' "$ship_out" | grep -q "^- revue du delta: REVIEW_EVIDENCE: "; then
+if ! printf '%s' "$ship_out" | grep "^- revue du delta: REVIEW_EVIDENCE: " >/dev/null; then
   echo "  ✗ aic.sh ship n'affiche pas l'état de la preuve de revue"
   exit 1
 fi
-if ! printf '%s' "$ship_out" | grep -q "^- non-régression: BASELINE: skipped reason=quality.full_test_cmd-absent"; then
+if ! printf '%s' "$ship_out" | grep "^- non-régression: BASELINE: skipped reason=quality.full_test_cmd-absent" >/dev/null; then
   echo "  ✗ aic.sh ship n'affiche pas l'état de la non-régression (clé absente => skipped)"
   exit 1
 fi
 dev_out=$( cd "$OUT" && bash .ai/scripts/aic.sh dev )
-if ! printf '%s' "$dev_out" | grep -q "## AIC Dev"; then
+if ! printf '%s' "$dev_out" | grep "## AIC Dev" >/dev/null; then
   echo "  ✗ aic.sh dev ne produit pas de rapport"
   exit 1
 fi
-if ! printf '%s' "$dev_out" | grep -q "^- cockpit AI Debate : non configuré"; then
+if ! printf '%s' "$dev_out" | grep "^- cockpit AI Debate : non configuré" >/dev/null; then
   echo "  ✗ aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf"
   exit 1
 fi
@@ -312,7 +312,7 @@ for s in delta-fingerprint review-level check-review-evidence check-baseline-reg
   fi
 done
 product_status_empty=$( cd "$OUT" && bash .ai/scripts/aic.sh product-status )
-if ! printf '%s' "$product_status_empty" | grep -q "## Product Status"; then
+if ! printf '%s' "$product_status_empty" | grep "## Product Status" >/dev/null; then
   echo "  ✗ aic.sh product-status ne produit pas de rapport"
   exit 1
 fi
@@ -320,7 +320,7 @@ if ! ( cd "$OUT" && bash .ai/scripts/aic.sh shims ) >/dev/null 2>&1; then
   echo "  ✗ aic.sh shims (alias check-shims) échoue"
   exit 1
 fi
-if ! ( cd "$OUT" && bash .ai/scripts/aic.sh review --help ) | grep -q "Review Delta"; then
+if ! ( cd "$OUT" && bash .ai/scripts/aic.sh review --help ) | grep "Review Delta" >/dev/null; then
   echo "  ✗ aic.sh review ne route pas vers review-delta"
   exit 1
 fi
@@ -329,7 +329,7 @@ if [[ ! -f "$OUT/.ai/scripts/migrate-okf-indexes.sh" || ! -f "$OUT/.ai/scripts/c
   exit 1
 fi
 okf_indexes_dry=$( cd "$OUT" && bash .ai/scripts/aic.sh migrate okf-indexes )
-if ! printf '%s' "$okf_indexes_dry" | grep -q 'create.*\.docs/features/index.md'; then
+if ! printf '%s' "$okf_indexes_dry" | grep 'create.*\.docs/features/index.md' >/dev/null; then
   echo "  ✗ aic.sh migrate okf-indexes ne route pas vers le dry-run"
   exit 1
 fi
@@ -354,14 +354,14 @@ echo "  ✓ aic.sh wrapper OK"
 
 echo
 echo "[3/28] pre-turn-reminder (text + json)"
-bash "$OUT/.ai/scripts/pre-turn-reminder.sh" --format=text | head -3
+bash "$OUT/.ai/scripts/pre-turn-reminder.sh" --format=text | sed -n '1,3p'
 bash "$OUT/.ai/scripts/pre-turn-reminder.sh" --format=json | jq -e '.hookSpecificOutput.additionalContext' > /dev/null \
   && echo "  ✓ json valide"
 
 echo
 echo "[4/28] check-features (attendu : aucune feature → warn mais PASS)"
 bash "$OUT/.ai/scripts/check-features.sh"
-if ! ( cd "$OUT" && bash .ai/scripts/check-feature-docs.sh --help ) | grep -q "check-feature-docs.sh"; then
+if ! ( cd "$OUT" && bash .ai/scripts/check-feature-docs.sh --help ) | grep "check-feature-docs.sh" >/dev/null; then
   echo "  ✗ check-feature-docs.sh --help invalide"
   exit 1
 fi
@@ -391,7 +391,7 @@ doc:
 Tester le mode warning.
 FEAT
 doc_warn_out=$( cd "$OUT" && bash .ai/scripts/check-feature-docs.sh 2>&1 )
-if ! echo "$doc_warn_out" | grep -q "section 'Droits / accès' manquante"; then
+if ! grep -q "section 'Droits / accès' manquante" <<<"$doc_warn_out"; then
   echo "  ✗ check-feature-docs ne warn pas sur module auth manquant"
   echo "$doc_warn_out"
   exit 1
@@ -604,7 +604,7 @@ external_refs:
 Contexte direct attendu dans l'injection juste-à-temps.
 FEAT
 mkdir -p "$OUT/src" && echo "// stub" > "$OUT/src/foo.ts"
-( cd "$OUT" && bash .ai/scripts/features-for-path.sh src/foo.ts | grep -q 'back/sample' ) \
+( cd "$OUT" && bash .ai/scripts/features-for-path.sh src/foo.ts | grep 'back/sample' >/dev/null ) \
   && echo "  ✓ path→feature résolu"
 hook_ctx=$(
   cd "$OUT"
@@ -612,21 +612,21 @@ hook_ctx=$(
     | bash .ai/scripts/features-for-path.sh \
     | jq -r '.hookSpecificOutput.additionalContext'
 )
-if ! printf '%s' "$hook_ctx" | grep -q 'Contexte feature injecté juste-à-temps'; then
+if ! printf '%s' "$hook_ctx" | grep 'Contexte feature injecté juste-à-temps' >/dev/null; then
   echo "  ✗ hook features-for-path n'injecte pas les fiches"
   exit 1
 fi
-if ! printf '%s' "$hook_ctx" | grep -q 'Contexte direct attendu'; then
+if ! printf '%s' "$hook_ctx" | grep 'Contexte direct attendu' >/dev/null; then
   echo "  ✗ hook features-for-path n'injecte pas la fiche directe"
   exit 1
 fi
-if ! printf '%s' "$hook_ctx" | grep -q 'Contexte partagé attendu'; then
+if ! printf '%s' "$hook_ctx" | grep 'Contexte partagé attendu' >/dev/null; then
   echo "  ✗ hook features-for-path n'injecte pas depends_on"
   exit 1
 fi
 echo "  ✓ hook injecte fiche directe + depends_on"
 document_feature_ctx=$( cd "$OUT" && bash .ai/scripts/aic.sh document-feature src/foo.ts )
-if ! printf '%s' "$document_feature_ctx" | grep -q 'Contexte direct attendu'; then
+if ! printf '%s' "$document_feature_ctx" | grep 'Contexte direct attendu' >/dev/null; then
   echo "  ✗ aic.sh document-feature <path> n'expose pas le contexte feature"
   exit 1
 fi
@@ -637,17 +637,17 @@ if ! ( cd "$OUT" && bash .ai/scripts/check-product-links.sh --strict ) >/dev/nul
   exit 1
 fi
 product_status=$( cd "$OUT" && bash .ai/scripts/aic.sh product-status )
-if ! printf '%s' "$product_status" | grep -q "product/activation-test"; then
+if ! printf '%s' "$product_status" | grep "product/activation-test" >/dev/null; then
   echo "  ✗ product-status ne liste pas l'initiative product"
   exit 1
 fi
 product_portfolio=$( cd "$OUT" && bash .ai/scripts/aic.sh product-portfolio )
-if ! printf '%s' "$product_portfolio" | grep -q "Product Traceability"; then
+if ! printf '%s' "$product_portfolio" | grep "Product Traceability" >/dev/null; then
   echo "  ✗ product-portfolio ne produit pas de rapport"
   exit 1
 fi
 product_review=$( cd "$OUT" && bash .ai/scripts/aic.sh product-review product/activation-test )
-if ! printf '%s' "$product_review" | grep -q "Décision recommandée"; then
+if ! printf '%s' "$product_review" | grep "Décision recommandée" >/dev/null; then
   echo "  ✗ product-review ne produit pas de décision"
   exit 1
 fi
@@ -764,7 +764,7 @@ if ! jq -e . "$idx" >/dev/null 2>&1; then
   exit 1
 fi
 # mktemp utilise ${index_file}.XXXXXX — un orphelin = mv non joué = lock cassé
-orphans=$(find "$OUT/.ai" -maxdepth 1 -name '.feature-index.json.*' 2>/dev/null | head -1)
+orphans=$(find "$OUT/.ai" -maxdepth 1 -name '.feature-index.json.*' 2>/dev/null | sed -n 1p)
 if [[ -n "$orphans" ]]; then
   echo "  ✗ fichier tmp .feature-index.json.* orphelin : $orphans"
   exit 1
@@ -819,18 +819,18 @@ touches:
 ---
 FEAT
 ( cd "$OUT" && bash .ai/scripts/build-feature-index.sh --write )
-if ! ( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh ) | grep -q "back/base ← back/child"; then
+if ! ( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh ) | grep "back/base ← back/child" >/dev/null; then
   :
 else
   echo "  ✗ reverse deps encore injectées dans le reminder"
   exit 1
 fi
 jit_out=$( cd "$OUT" && bash .ai/scripts/features-for-path.sh src/foo.ts --with-docs )
-if ! echo "$jit_out" | grep -q -- "--- back/child"; then
+if ! grep -q -- "--- back/child" <<<"$jit_out"; then
   echo "  ✗ fiche directe absente du JIT"
   exit 1
 fi
-if ! echo "$jit_out" | grep -q -- "--- back/base"; then
+if ! grep -q -- "--- back/base" <<<"$jit_out"; then
   echo "  ✗ depends_on absent du JIT"
   exit 1
 fi
@@ -851,7 +851,7 @@ touches:
 ---
 FEAT
 warn_out=$( cd "$OUT" && bash .ai/scripts/build-feature-index.sh 2>&1 >/dev/null )
-if ! echo "$warn_out" | grep -q "status='typo'"; then
+if ! grep -q "status='typo'" <<<"$warn_out"; then
   echo "  ✗ warn enum absent"
   exit 1
 fi
@@ -873,7 +873,7 @@ progress:
 ---
 FEAT
 phase_warn_out=$( cd "$OUT" && bash .ai/scripts/check-features.sh 2>&1 >/dev/null || true )
-if ! echo "$phase_warn_out" | grep -q "progress.phase='typo'"; then
+if ! grep -q "progress.phase='typo'" <<<"$phase_warn_out"; then
   echo "  ✗ warn progress.phase absent"
   exit 1
 fi
@@ -891,12 +891,12 @@ type: feature
 ---
 FEAT
 miss_out=$( cd "$OUT" && bash .ai/scripts/check-features.sh 2>&1 || true )
-if ! echo "$miss_out" | grep -q "clé frontmatter 'depends_on' manquante"; then
+if ! grep -q "clé frontmatter 'depends_on' manquante" <<<"$miss_out"; then
   echo "  ✗ check-features n'exige pas depends_on"
   echo "$miss_out"
   exit 1
 fi
-if ! echo "$miss_out" | grep -q "clé frontmatter 'touches' manquante"; then
+if ! grep -q "clé frontmatter 'touches' manquante" <<<"$miss_out"; then
   echo "  ✗ check-features n'exige pas touches"
   echo "$miss_out"
   exit 1
@@ -941,7 +941,7 @@ touches:
 ---
 FEAT
   bad_out=$( cd "$OUT" && bash .ai/scripts/check-features.sh 2>&1 || true )
-  if ! echo "$bad_out" | grep -q "hors repo"; then
+  if ! grep -q "hors repo" <<<"$bad_out"; then
     echo "  ✗ check-features accepte un touches hors repo : '$bad_touch'"
     echo "$bad_out"
     exit 1
@@ -959,11 +959,11 @@ status: in_progress
 ---
 FEAT
 mig_out=$( cd "$OUT" && bash .ai/scripts/migrate-features.sh 2>&1 )
-if ! echo "$mig_out" | grep -q "legacy-migrate.md"; then
+if ! grep -q "legacy-migrate.md" <<<"$mig_out"; then
   echo "  ✗ migrate-features dry-run ne détecte pas le fichier legacy"
   exit 1
 fi
-if ! echo "$mig_out" | grep -q "normalize status: in_progress -> active"; then
+if ! grep -q "normalize status: in_progress -> active" <<<"$mig_out"; then
   echo "  ✗ migrate-features dry-run ne propose pas la normalisation attendue"
   exit 1
 fi
@@ -977,7 +977,7 @@ if ! grep -q "^status: active$" "$OUT/.docs/features/back/legacy-migrate.md"; th
   exit 1
 fi
 idem_out=$( cd "$OUT" && bash .ai/scripts/migrate-features.sh --apply 2>&1 )
-if ! echo "$idem_out" | grep -q "Aucun changement nécessaire"; then
+if ! grep -q "Aucun changement nécessaire" <<<"$idem_out"; then
   echo "  ✗ migrate-features --apply n'est pas idempotent"
   echo "$idem_out"
   exit 1
@@ -1002,7 +1002,7 @@ touches:
 ---
 FEAT
 schema_warn_out=$( cd "$OUT" && bash .ai/scripts/build-feature-index.sh 2>&1 >/dev/null )
-if echo "$schema_warn_out" | grep -q "status='paused'"; then
+if grep -q "status='paused'" <<<"$schema_warn_out"; then
   echo "  ✗ status 'paused' ajouté au schema mais toujours considéré hors enum"
   exit 1
 fi
@@ -1015,22 +1015,22 @@ echo "[12/28] check-feature-coverage : script exécute et liste orphelins"
 mkdir -p "$OUT/src"
 echo "// orphan" > "$OUT/src/orphan.ts"
 cov_out=$( cd "$OUT" && bash .ai/scripts/check-feature-coverage.sh 2>&1 ) || true
-if ! echo "$cov_out" | grep -q "orphelins"; then
+if ! grep -q "orphelins" <<<"$cov_out"; then
   echo "  ✗ sortie coverage inattendue"
   echo "$cov_out"
   exit 1
 fi
 echo "  ✓ coverage script OK"
 audit_out=$( cd "$OUT" && bash .ai/scripts/audit-features.sh discover back 2>&1 ) || true
-if ! echo "$audit_out" | grep -q "audit-features discover <back>"; then
+if ! grep -q "audit-features discover <back>" <<<"$audit_out"; then
   echo "  ✗ audit-features discover ne produit pas d'en-tête attendu"
   exit 1
 fi
-if ! echo "$audit_out" | grep -q "dry-run: yes"; then
+if ! grep -q "dry-run: yes" <<<"$audit_out"; then
   echo "  ✗ audit-features devrait être en dry-run par défaut"
   exit 1
 fi
-if ! echo "$audit_out" | grep -q "src/orphan.ts"; then
+if ! grep -q "src/orphan.ts" <<<"$audit_out"; then
   echo "  ✗ audit-features discover n'identifie pas orphan.ts"
   exit 1
 fi
@@ -1038,14 +1038,14 @@ set +e
 audit_bad_scope=$( cd "$OUT" && bash .ai/scripts/audit-features.sh discover unknown-scope 2>&1 )
 audit_bad_rc=$?
 set -e
-if [[ "$audit_bad_rc" -eq 0 ]] || ! echo "$audit_bad_scope" | grep -q "scope inconnu"; then
+if [[ "$audit_bad_rc" -eq 0 ]] || ! grep -q "scope inconnu" <<<"$audit_bad_scope"; then
   echo "  ✗ audit-features discover doit refuser un scope inconnu"
   echo "$audit_bad_scope"
   exit 1
 fi
 # --help doit lister 'MVP discover only'
 help_out=$( cd "$OUT" && bash .ai/scripts/audit-features.sh --help 2>&1 ) || true
-if ! echo "$help_out" | grep -q "MVP discover only"; then
+if ! grep -q "MVP discover only" <<<"$help_out"; then
   echo "  ✗ audit-features --help n'annonce pas son périmètre MVP"
   exit 1
 fi
@@ -1055,7 +1055,7 @@ fi
 mkdir -p "$OUT/src/with space"
 echo "// space orphan" > "$OUT/src/with space/file.ts"
 audit_space_out=$( cd "$OUT" && bash .ai/scripts/audit-features.sh discover back 2>&1 ) || true
-if ! echo "$audit_space_out" | grep -q "src/with space/file.ts"; then
+if ! grep -q "src/with space/file.ts" <<<"$audit_space_out"; then
   echo "  ✗ audit-features ne gère pas les chemins avec espaces"
   echo "$audit_space_out"
   exit 1
@@ -1079,16 +1079,16 @@ touches:
 FEAT
 ( cd "$OUT" && bash .ai/scripts/build-feature-index.sh --write )
 default_out=$( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh )
-if echo "$default_out" | grep -qE "legacy \(done\)"; then
+if grep -qE "legacy \(done\)" <<<"$default_out"; then
   echo "  ✗ feature done visible par défaut"
   exit 1
 fi
-if ! echo "$default_out" | grep -q "masquée"; then
+if ! grep -q "masquée" <<<"$default_out"; then
   echo "  ✗ hint 'masquée' absent"
   exit 1
 fi
 override_out=$( cd "$OUT" && AI_CONTEXT_SHOW_ALL_STATUS=1 bash .ai/scripts/pre-turn-reminder.sh )
-if ! echo "$override_out" | grep -qE "legacy \(done\)"; then
+if ! grep -qE "legacy \(done\)" <<<"$override_out"; then
   echo "  ✗ feature done absente avec override"
   exit 1
 fi
@@ -1098,12 +1098,12 @@ rm "$OUT/.docs/features/back/legacy.md"
 echo
 echo "[14/28] measure-context-size : produit une sortie parseable"
 meas_out=$( cd "$OUT" && bash .ai/scripts/measure-context-size.sh 2>&1 )
-if ! echo "$meas_out" | grep -q "tokens~="; then
+if ! grep -q "tokens~=" <<<"$meas_out"; then
   echo "  ✗ pas de tokens~= dans la sortie"
   echo "$meas_out"
   exit 1
 fi
-if ! echo "$meas_out" | grep -q "static"; then
+if ! grep -q "static" <<<"$meas_out"; then
   echo "  ✗ breakdown static absent"
   exit 1
 fi
@@ -1163,20 +1163,20 @@ progress:
 FEAT
 ( cd "$OUT" && bash .ai/scripts/build-feature-index.sh --write )
 resume_out=$( cd "$OUT" && bash .ai/scripts/resume-features.sh )
-if ! echo "$resume_out" | grep -q "EN COURS"; then
+if ! grep -q "EN COURS" <<<"$resume_out"; then
   echo "  ✗ bucket EN COURS absent"
   echo "$resume_out"
   exit 1
 fi
-if ! echo "$resume_out" | grep -q "back/inprog"; then
+if ! grep -q "back/inprog" <<<"$resume_out"; then
   echo "  ✗ inprog absent d'EN COURS"
   exit 1
 fi
-if ! echo "$resume_out" | grep -q "BLOQUÉES"; then
+if ! grep -q "BLOQUÉES" <<<"$resume_out"; then
   echo "  ✗ bucket BLOQUÉES absent"
   exit 1
 fi
-if ! echo "$resume_out" | grep -q "back/blocked"; then
+if ! grep -q "back/blocked" <<<"$resume_out"; then
   echo "  ✗ blocked absent de BLOQUÉES"
   exit 1
 fi
@@ -1191,11 +1191,11 @@ progress:
   stale_after_days: 0
 YAML
 resume_cfg_out=$( cd "$OUT" && bash .ai/scripts/resume-features.sh )
-if ! echo "$resume_cfg_out" | grep -q "STALE (>0j sans update)"; then
+if ! grep -q "STALE (>0j sans update)" <<<"$resume_cfg_out"; then
   echo "  ✗ libellé STALE n'utilise pas stale_after_days depuis .ai/config.yml"
   exit 1
 fi
-if ! echo "$resume_cfg_out" | grep -q "back/inprog"; then
+if ! grep -q "back/inprog" <<<"$resume_cfg_out"; then
   echo "  ✗ inprog absent du bucket STALE avec stale_after_days=0"
   exit 1
 fi
@@ -1367,7 +1367,7 @@ if [[ -s "$OUT/.ai/.progress-history.jsonl" ]]; then
   exit 1
 fi
 # Idempotence : second --apply sur history vide doit être no-op
-if ! ( cd "$OUT" && bash .ai/scripts/aic-undo.sh --apply 2>&1 ) | grep -q "Rien à annuler"; then
+if ! ( cd "$OUT" && bash .ai/scripts/aic-undo.sh --apply 2>&1 ) | grep "Rien à annuler" >/dev/null; then
   echo "  ✗ aic-undo --apply sur history vide ne dit pas 'Rien à annuler'"
   exit 1
 fi
@@ -1410,7 +1410,7 @@ for s in feature-new feature-resume feature-update feature-handoff feature-audit
   fi
 done
 for s in aic-feature-new aic-feature-resume aic-feature-update aic-feature-handoff aic-feature-done aic-quality-gate; do
-  if find "$OUT/.claude/skills" "$OUT/.agents/skills" -maxdepth 1 -type d -name "$s" | grep -q .; then
+  if find "$OUT/.claude/skills" "$OUT/.agents/skills" -maxdepth 1 -type d -name "$s" | grep . >/dev/null; then
     echo "  ✗ wrapper interne $s encore exposé comme skill (Claude ou Codex) — doit rediriger vers aic.sh / .ai/workflows/"
     exit 1
   fi
@@ -1454,7 +1454,7 @@ if awk '
   /^## Pack A/ {capture=1; next}
   /^## / && capture {exit}
   capture {print}
-' "$OUT/.ai/index.md" | grep -qE '\.ai/quality/QUALITY_GATE\.md|\.ai/agent/|guardrails\.md|ls .*features|docs/reference|\.claude/skills'; then
+' "$OUT/.ai/index.md" | grep -E '\.ai/quality/QUALITY_GATE\.md|\.ai/agent/|guardrails\.md|ls .*features|docs/reference|\.claude/skills' >/dev/null; then
   echo "  ✗ Pack A charge encore des fichiers on-demand"
   exit 1
 fi
@@ -1562,7 +1562,7 @@ touches:
 ---
 FEAT
 dep_out=$( cd "$OUT" && bash .ai/scripts/check-features.sh 2>&1 ) || true
-if ! echo "$dep_out" | grep -q "depends_on 'back/old_api' est 'deprecated'"; then
+if ! grep -q "depends_on 'back/old_api' est 'deprecated'" <<<"$dep_out"; then
   echo "  ✗ warn deprecated absent"
   echo "$dep_out"
   exit 1
@@ -1633,32 +1633,32 @@ touches:
 FEAT
 ( cd "$OUT" && bash .ai/scripts/build-feature-index.sh --write )
 focus_out=$( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh --focus=back )
-if ! echo "$focus_out" | grep -q "focus=back"; then
+if ! grep -q "focus=back" <<<"$focus_out"; then
   echo "  ✗ header focus absent"
   echo "$focus_out"
   exit 1
 fi
-if ! echo "$focus_out" | grep -qE "api \(active\)"; then
+if ! grep -qE "api \(active\)" <<<"$focus_out"; then
   echo "  ✗ feature focus absente"
   exit 1
 fi
-if ! echo "$focus_out" | grep -qE "ui \(active\)"; then
+if ! grep -qE "ui \(active\)" <<<"$focus_out"; then
   echo "  ✗ voisin 1-hop front/ui absent"
   exit 1
 fi
-if echo "$focus_out" | grep -qE "unrelated \(active\)"; then
+if grep -qE "unrelated \(active\)" <<<"$focus_out"; then
   echo "  ✗ architecture/unrelated présent malgré focus=back"
   exit 1
 fi
 # Env var équivalente
 env_out=$( cd "$OUT" && AI_CONTEXT_FOCUS=back bash .ai/scripts/pre-turn-reminder.sh )
-if ! echo "$env_out" | grep -q "focus=back"; then
+if ! grep -q "focus=back" <<<"$env_out"; then
   echo "  ✗ AI_CONTEXT_FOCUS ignoré"
   exit 1
 fi
 # Focus invalide → warn + fallback
 bad_out=$( cd "$OUT" && bash .ai/scripts/pre-turn-reminder.sh --focus=nonexistent 2>&1 >/dev/null )
-if ! echo "$bad_out" | grep -q "focus ignoré"; then
+if ! grep -q "focus ignoré" <<<"$bad_out"; then
   echo "  ✗ warn sur focus invalide absent"
   exit 1
 fi
@@ -1736,7 +1736,7 @@ if [[ -e "$OUT_DOCS/.docs/features/index.md" ]]; then
   rm -rf "$OUT_DOCS"
   exit 1
 fi
-if ! ( cd "$OUT_DOCS" && bash .ai/scripts/features-for-path.sh src/foo.ts ) | grep -q "back/sample"; then
+if ! ( cd "$OUT_DOCS" && bash .ai/scripts/features-for-path.sh src/foo.ts ) | grep "back/sample" >/dev/null; then
   echo "  ✗ features-for-path ne lit pas docs/features"
   rm -rf "$OUT_DOCS"
   exit 1
@@ -2289,7 +2289,7 @@ EOF
     rm -rf "$UPD_OUT"
     exit 1
   }
-  if ! printf '%s' "$update_check_out" | grep -q 'warn-only vN'; then
+  if ! printf '%s' "$update_check_out" | grep 'warn-only vN' >/dev/null; then
     echo "  ✗ check-features ne signale pas la migration okf-indexes en warn-only"
     rm -rf "$UPD_OUT"
     exit 1
@@ -2303,7 +2303,7 @@ EOF
   upgrade_indexes_before="$(cksum "$UPD_OUT/.docs/features/index.md" "$UPD_OUT/.docs/features/back/index.md")"
   upgrade_second_out="$(cd "$UPD_OUT" && bash .ai/scripts/aic.sh migrate okf-indexes --apply)"
   if [[ "$upgrade_indexes_before" != "$(cksum "$UPD_OUT/.docs/features/index.md" "$UPD_OUT/.docs/features/back/index.md")" ]] \
-     || ! printf '%s' "$upgrade_second_out" | grep -q '0 changement(s) appliqué(s)'; then
+     || ! printf '%s' "$upgrade_second_out" | grep '0 changement(s) appliqué(s)' >/dev/null; then
     echo "  ✗ second passage okf-indexes non idempotent après copier update"
     rm -rf "$UPD_OUT"
     exit 1
@@ -2452,7 +2452,7 @@ shims_out="$(cd "$combo_copilot" && bash .ai/scripts/check-shims.sh 2>&1)" || {
   rm -rf "$combo_copilot"
   exit 1
 }
-if ! echo "$shims_out" | grep -q "copilot : shim dédié absent"; then
+if ! grep -q "copilot : shim dédié absent" <<<"$shims_out"; then
   echo "  ✗ check-shims n'a pas exercé le chemin registre (message de skip copilot absent)"
   echo "$shims_out"
   rm -rf "$combo_copilot"
@@ -2625,14 +2625,14 @@ if [[ "$big_full" -gt 5000 ]]; then
   rm -rf "$OUT_BIG"
   exit 1
 fi
-if echo "$big_full_out" | grep -q "Big back"; then
+if grep -q "Big back" <<<"$big_full_out"; then
   echo "  ✗ les titres détaillés restent injectés sans focus"
   rm -rf "$OUT_BIG"
   exit 1
 fi
 echo "  ✓ pre-turn-reminder compact = $big_full chars (≤5000, sans titres)"
 
-if ! echo "$big_focused_out" | grep -q "Big back"; then
+if ! grep -q "Big back" <<<"$big_focused_out"; then
   echo "  ✗ AI_CONTEXT_FOCUS=back n'affiche pas les titres détaillés"
   rm -rf "$OUT_BIG"
   exit 1
@@ -2644,7 +2644,7 @@ warn_out=$( cd "$OUT_BIG" \
   && yq -i '.context.max_tokens_warn = 100' .ai/config.yml \
   && bash .ai/scripts/pre-turn-reminder.sh >/dev/null 2>&1; \
   cd "$OUT_BIG" && bash .ai/scripts/pre-turn-reminder.sh 2>&1 >/dev/null )
-if ! echo "$warn_out" | grep -q "max_tokens_warn"; then
+if ! grep -q "max_tokens_warn" <<<"$warn_out"; then
   echo "  ✗ max_tokens_warn ne déclenche pas le warning"
   echo "$warn_out"
   rm -rf "$OUT_BIG"

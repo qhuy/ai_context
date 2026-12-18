@@ -35,7 +35,7 @@ fail() { echo "✗ $1" >&2; exit 1; }
 ok() { echo "  ✓ $1"; }
 gq() { grep "$@" >/dev/null; }
 # show <n> <journal> : les tests en échec, puis les n dernières lignes.
-show() { grep -E '^(FAILED|ERROR) ' "$2" | head -30 || true; tail -n "$1" "$2"; }
+show() { grep -E '^(FAILED|ERROR) ' "$2" | sed -n '1,30p' || true; tail -n "$1" "$2"; }
 
 require="${AIC_STARTER_REQUIRE_TOOLS:-0}"
 for bin in copier uv make jq yq git perl; do
@@ -570,7 +570,7 @@ login_cookie="$(cookie_of __Host-login "$tmp/login.h")"
 [[ "$authz" == "http://localhost:$idp_port/realms/app/protocol/openid-connect/auth?"* && -n "$login_cookie" ]] \
   || fail "make dev : /auth/login ne redirige pas vers Keycloak ($authz)"
 page="$(curl -fsS -c "$kc_jar" -b "$kc_jar" "$authz")" || fail "make dev : page de connexion de Keycloak injoignable"
-action="$(grep -o 'action="[^"]*"' <<<"$page" | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
+action="$(grep -o 'action="[^"]*"' <<<"$page" | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
 callback="$(curl -sS -c "$kc_jar" -b "$kc_jar" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
   --data-urlencode "password=dev-only-alice" "$action")"
 [[ "$callback" == "$api_url/auth/callback?"* ]] || fail "make dev : Keycloak ne renvoie pas vers le back ($callback)"
@@ -595,7 +595,7 @@ kc2="$tmp/kc2.jar"
 loc="$(login_location)"
 [[ "$loc" == *"max_age=60"* ]] || fail "make dev : la demande d'autorisation ne porte pas max_age=60 ($loc)"
 page="$(curl -fsS -c "$kc2" -b "$kc2" "$loc")" || fail "make dev : page de connexion de Keycloak injoignable"
-action="$(grep -o 'action="[^"]*"' <<<"$page" | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
+action="$(grep -o 'action="[^"]*"' <<<"$page" | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')"
 [[ "$(curl -sS -c "$kc2" -b "$kc2" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
   --data-urlencode "password=dev-only-alice" "$action")" == "$api_url/auth/callback?"* ]] || fail "make dev : seconde connexion d'alice refusée par Keycloak"
 [[ "$(curl -sS -c "$kc2" -b "$kc2" -o /dev/null -w '%{redirect_url}' "$(login_location)")" == "$api_url/auth/callback?"* ]] \
@@ -636,7 +636,7 @@ cp "$tmp/env.keep" "$p/.env"
 ok "make dev sans uv : port, émetteur, port du fournisseur et adresse publique pris dans l'environnement avant le fichier"
 
 echo "═══ CTR-4 : suite de conformité (run) contre le back démarré par make dev ═══"
-conf="$(ls "$p"/infra/conformance/bin/conformance* 2>/dev/null | grep -v linux | head -1)"
+conf="$(ls "$p"/infra/conformance/bin/conformance* 2>/dev/null | grep -v linux | sed -n 1p)"
 [[ -n "$conf" && -x "$conf" ]] || fail "CTR-4 : suite non construite pour ce poste par make check"
 "$conf" issuer --addr 127.0.0.1:0 --url-file "$tmp/issuer.url" >"$tmp/issuer.log" 2>&1 &
 issuer_pid=$!
@@ -650,8 +650,8 @@ dev_pid=$!
 for _ in $(seq 1 240); do curl -fsS -o /dev/null "http://127.0.0.1:$dport/readyz" 2>/dev/null && break; sleep 0.5; done
 CONFORMANCE_BASE_URL="http://127.0.0.1:$dport" CONFORMANCE_ISSUER_URL="$iss" CONFORMANCE_LOG_FILE="$tmp/dev-api.log" \
   CONFORMANCE_ROUTES_FILE="$tmp/dev-routes.jsonl" CONFORMANCE_METRICS_URL="http://127.0.0.1:$mport/metrics" \
-  "$conf" run --openapi "$api/openapi.yaml" >"$tmp/run.log" 2>&1 || { grep -E '^(FAIL|VERDICT)' "$tmp/run.log" | head -30; fail "CTR-4 : suite de conformité rouge contre le back de make dev"; }
-api_pid="$(lsof -nP -iTCP:"$dport" -sTCP:LISTEN -t | head -1)"
+  "$conf" run --openapi "$api/openapi.yaml" >"$tmp/run.log" 2>&1 || { grep -E '^(FAIL|VERDICT)' "$tmp/run.log" | sed -n '1,30p'; fail "CTR-4 : suite de conformité rouge contre le back de make dev"; }
+api_pid="$(lsof -nP -iTCP:"$dport" -sTCP:LISTEN -t | sed -n 1p)"
 [[ -n "$api_pid" ]] && kill -TERM "$api_pid"
 wait "$dev_pid" 2>/dev/null || true
 kill "$issuer_pid" 2>/dev/null || true

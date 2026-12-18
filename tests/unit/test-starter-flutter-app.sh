@@ -46,7 +46,7 @@ pids=(); live_projects=()
 stop_port() {
   local pid cwd
   for pid in $(lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true); do
-    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed -n 1p)"
     case "$cwd" in "$tmp"/*) kill "$pid" 2>/dev/null || true ;; esac
   done
 }
@@ -129,7 +129,7 @@ ok "ShadApp.router, primitives fondées sur shadcn_ui, aucun import ni widget Ma
 echo "═══ Contenu minimal (§ 7), ARC-1, ARC-4 ═══"
 want="$( (cd "$tpl" && find . -type f) | sed -e 's#^\./##' -e 's#\.jinja$##' | sort)"
 got="$( (cd "$app" && find . -type f) | sed 's#^\./##' | sort)"
-[[ "$got" == "$want" ]] || fail "ARC-1 : apps/mobile diffère du socle : $(diff <(echo "$want") <(echo "$got") | head -5)"
+[[ "$got" == "$want" ]] || fail "ARC-1 : apps/mobile diffère du socle : $(diff <(echo "$want") <(echo "$got") | sed -n '1,5p')"
 section="$(sed -n '/^## Structure des dossiers/,/^## /p' "$p/.ai/rules/tech-flutter.md")"
 dirs() { (cd "$1" && find . -mindepth 1 -maxdepth 1 -type d | sed 's#^\./##' | sort | tr '\n' ' '); }
 rule_dirs() { grep -oE "\`$1[a-z0-9_]+/" <<<"$section" | sed -E "s#^\`$1##; s#/\$##" | sort -u | tr '\n' ' '; }
@@ -521,7 +521,7 @@ restore
 gq -F 'API_BASE_URL must use https' "$tmp/cfg.log" || fail "MASVS-NETWORK-1 : rouge pour une autre raison"
 # Codex ronde 2, C3 à C5 : le manifeste fusionné de l'application construite
 # (greffons compris) est accepté par make build ; chaque écart est refusé.
-merged="$(find "$app/build/app/intermediates/merged_manifests/productionRelease" -name AndroidManifest.xml | head -1)"
+merged="$(find "$app/build/app/intermediates/merged_manifests/productionRelease" -name AndroidManifest.xml | sed -n 1p)"
 [[ -f "$merged" ]] || fail "MASVS-PLATFORM-1 : manifeste fusionné de make check absent"
 (cd "$app" && dart run tool/check_manifest.dart --profile production) >/dev/null || fail "MASVS-PLATFORM-1 : manifeste fusionné refusé"
 manifest_witness() { # <exigence> <motif attendu> <substitution perl>
@@ -696,7 +696,7 @@ ok "feature tasks ajoutée en suivant les README (back Go et front) : make check
 
 echo "═══ remove-example sur une paire neuve ═══"
 render pair2 pair2 back_tech=go; isolate "$tmp/pair2"; p="$tmp/pair2"; app="$p/apps/mobile"; client="$p/packages/api-client"
-make -C "$p" remove-example >"$tmp/rm.log" 2>&1 || { tail -20 "$tmp/rm.log"; g "$p" status --short | head -20; fail "remove-example en échec"; }
+make -C "$p" remove-example >"$tmp/rm.log" 2>&1 || { tail -20 "$tmp/rm.log"; g "$p" status --short | sed -n '1,20p'; fail "remove-example en échec"; }
 [[ ! -e "$app/lib/features/notes" && ! -e "$app/test/features/notes" ]] || fail "remove-example : la feature notes reste"
 gq -rE "features/notes|NotesScreen|notesListTitle" "$app/lib" "$app/test" "$app/e2e" && fail "remove-example : l'exemple reste cité"
 [[ ! -e "$client/lib/src/api/notes_api.dart" ]] || fail "remove-example : client non régénéré"

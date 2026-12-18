@@ -62,8 +62,8 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "status hors enum aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "hors enum" || { echo "$out"; fail "message 'hors enum' attendu absent"; }
-  echo "$out" | grep -q "bad-status.md" || { echo "$out"; fail "le fichier fautif devrait être nommé"; }
+  grep -q "hors enum" <<<"$out" || { echo "$out"; fail "message 'hors enum' attendu absent"; }
+  grep -q "bad-status.md" <<<"$out" || { echo "$out"; fail "le fichier fautif devrait être nommé"; }
 
   # Contrôle : la fiche valide seule passe (le gate ne sur-bloque pas).
   rm .docs/features/test/bad-status.md
@@ -92,8 +92,8 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "status vide (clé présente) aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "hors enum" || { echo "$out"; fail "message 'hors enum' attendu absent pour status vide"; }
-  echo "$out" | grep -q "empty-status.md" || { echo "$out"; fail "le fichier au status vide devrait être nommé"; }
+  grep -q "hors enum" <<<"$out" || { echo "$out"; fail "message 'hors enum' attendu absent pour status vide"; }
+  grep -q "empty-status.md" <<<"$out" || { echo "$out"; fail "le fichier au status vide devrait être nommé"; }
   rm .docs/features/test/empty-status.md
   bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait du status vide"
 )
@@ -120,7 +120,7 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "status \"act ive\" aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "spaced-status.md" || { echo "$out"; fail "le fichier au status espacé devrait être nommé"; }
+  grep -q "spaced-status.md" <<<"$out" || { echo "$out"; fail "le fichier au status espacé devrait être nommé"; }
   rm .docs/features/test/spaced-status.md
   bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait du status espacé"
 )
@@ -147,8 +147,8 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "status dupliqué aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "dupliquée" || { echo "$out"; fail "message 'dupliquée' attendu absent"; }
-  echo "$out" | grep -q "dup-status.md" || { echo "$out"; fail "le fichier au status dupliqué devrait être nommé"; }
+  grep -q "dupliquée" <<<"$out" || { echo "$out"; fail "message 'dupliquée' attendu absent"; }
+  grep -q "dup-status.md" <<<"$out" || { echo "$out"; fail "le fichier au status dupliqué devrait être nommé"; }
   rm .docs/features/test/dup-status.md
   bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait du status dupliqué"
 )
@@ -182,8 +182,8 @@ MD
     rc=$?
     set -e
     [[ "$rc" -ne 0 ]] || { echo "$out"; fail "progress.phase ambiguë ($variant) aurait dû faire échouer le gate"; }
-    echo "$out" | grep -q "dupliqué" || { echo "$out"; fail "message 'dupliqué' attendu absent ($variant)"; }
-    echo "$out" | grep -q "dup-phase.md" || { echo "$out"; fail "le fichier à la phase ambiguë devrait être nommé ($variant)"; }
+    grep -q "dupliqué" <<<"$out" || { echo "$out"; fail "message 'dupliqué' attendu absent ($variant)"; }
+    grep -q "dup-phase.md" <<<"$out" || { echo "$out"; fail "le fichier à la phase ambiguë devrait être nommé ($variant)"; }
     rm .docs/features/test/dup-phase.md
     bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait ($variant)"
   )
@@ -246,8 +246,8 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "une graphie non canonique de status aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "non canonique" || { echo "$out"; fail "message 'non canonique' attendu absent"; }
-  echo "$out" | grep -q "noncanon-status.md" || { echo "$out"; fail "le fichier à la graphie non canonique devrait être nommé"; }
+  grep -q "non canonique" <<<"$out" || { echo "$out"; fail "message 'non canonique' attendu absent"; }
+  grep -q "noncanon-status.md" <<<"$out" || { echo "$out"; fail "le fichier à la graphie non canonique devrait être nommé"; }
   rm .docs/features/test/noncanon-status.md
   bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait de la graphie non canonique"
 )
@@ -277,8 +277,8 @@ MD
     rc=$?
     set -e
     [[ "$rc" -ne 0 ]] || { echo "$out"; fail "progress.phase indéterminable ($variant) aurait dû faire échouer le gate"; }
-    echo "$out" | grep -q "indéterminable" || { echo "$out"; fail "message 'indéterminable' attendu absent ($variant)"; }
-    echo "$out" | grep -q "indet-phase.md" || { echo "$out"; fail "le fichier devrait être nommé ($variant)"; }
+    grep -q "indéterminable" <<<"$out" || { echo "$out"; fail "message 'indéterminable' attendu absent ($variant)"; }
+    grep -q "indet-phase.md" <<<"$out" || { echo "$out"; fail "le fichier devrait être nommé ($variant)"; }
     rm .docs/features/test/indet-phase.md
     bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 || fail "fiche valide seule devrait passer après retrait ($variant)"
   )
@@ -305,7 +305,7 @@ MD
   rc=$?
   set -e
   [[ "$rc" -eq 0 ]] || { echo "$out"; fail "une phase présente mais vide n'est qu'un warning : le gate doit passer"; }
-  echo "$out" | grep -q "progress.phase='' hors enum" || { echo "$out"; fail "warning 'progress.phase='' hors enum' attendu"; }
+  grep -q "progress.phase='' hors enum" <<<"$out" || { echo "$out"; fail "warning 'progress.phase='' hors enum' attendu"; }
   rm .docs/features/test/empty-phase.md
 )
 

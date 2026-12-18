@@ -40,3 +40,9 @@
 - Décision : statut `done`; `feature-audit` reste procédure interne, routée depuis `aic-review` en lecture seule.
 - Validation : commit `2967507`; `bash .ai/scripts/check-feature-docs.sh --strict workflow/feature-audit`; `bash .ai/scripts/check-features.sh --no-write`; `bash .ai/scripts/check-feature-freshness.sh --worktree --strict`.
 - Next : aucune action immédiate.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `template/.ai/scripts/audit-features.sh.jinja`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

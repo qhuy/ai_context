@@ -40,7 +40,7 @@ volume_prefix() { printf '%s-%s' "$(basename "$1" | tr 'A-Z' 'a-z')" "$(printf '
 stop_port() {
   local pid cwd
   for pid in $(lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true); do
-    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed -n 1p)"
     case "$cwd" in "$tmp"/*) kill "$pid" 2>/dev/null || true ;; esac
   done
 }
@@ -122,7 +122,7 @@ ok "huit composants shadcn de provenance figée, Tailwind, aucun élément HTML 
 echo "═══ Contenu minimal (§ 7), ARC-1, ARC-4 ═══"
 want="$( (cd "$tpl" && find . -type f) | sed -e 's#^\./##' -e 's#\.jinja$##' | sort)"
 got="$( (cd "$app" && find . -type f) | sed 's#^\./##' | sort)"
-[[ "$got" == "$want" ]] || fail "ARC-1 : apps/web diffère du socle : $(diff <(echo "$want") <(echo "$got") | head -5)"
+[[ "$got" == "$want" ]] || fail "ARC-1 : apps/web diffère du socle : $(diff <(echo "$want") <(echo "$got") | sed -n '1,5p')"
 section="$(sed -n '/^## Structure des dossiers/,/^## /p' "$p/.ai/rules/tech-react.md")"
 dirs() { (cd "$1" && find . -mindepth 1 -maxdepth 1 -type d | sed 's#^\./##' | sort | tr '\n' ' '); }
 rule_dirs() { grep -oE "\`$1[a-z0-9]+/" <<<"$section" | sed -E "s#^\`$1##; s#/\$##" | sort -u | tr '\n' ' '; }
@@ -346,7 +346,7 @@ witness QLT-2 test 'does not meet "features/**" threshold (80%)' features/notes/
 gq 'does not meet global threshold' "$tmp/witness.log" && fail "QLT-2 : témoin métier trop gros, le total échoue aussi"
 # MNT-2 : chaque octet compte ; deux constructions différentes sont refusées.
 fp="$(cd "$app" && node scripts/bundle-size.mjs out --fingerprint)"; cp -R "$app/out" "$tmp/outmut"
-js="$(find "$tmp/outmut/_next/static" -name '*.js' | head -1)"; printf '\n' >> "$js"
+js="$(find "$tmp/outmut/_next/static" -name '*.js' | sed -n 1p)"; printf '\n' >> "$js"
 [[ "$(cd "$app" && node scripts/bundle-size.mjs "$tmp/outmut" --fingerprint)" != "$fp" ]] || fail "MNT-2 : octet modifié non détecté"
 sed -i.bak "s/generateBuildId: () => BUILD_ID/generateBuildId: () => String(Date.now())/" "$app/next.config.ts"; rm -f "$app/next.config.ts.bak"
 gq 'Date.now()' "$app/next.config.ts" || fail "MNT-2 : témoin de construction non reproductible non planté"
@@ -451,7 +451,7 @@ ok "feature ajoutée en copiant notes (liste, création, édition) : lint, front
 
 echo "═══ remove-example sur une paire neuve ═══"
 render pair2 pair2 back_tech=go; isolate "$tmp/pair2"; p="$tmp/pair2"; app="$p/apps/web"
-make -C "$p" remove-example >"$tmp/rm.log" 2>&1 || { tail -20 "$tmp/rm.log"; g "$p" status --short | head -20; fail "remove-example en échec"; }
+make -C "$p" remove-example >"$tmp/rm.log" 2>&1 || { tail -20 "$tmp/rm.log"; g "$p" status --short | sed -n '1,20p'; fail "remove-example en échec"; }
 gq -rE "features/notes|notesTexts" "$app/app" "$app/lib" "$app/e2e" && fail "remove-example : l'exemple reste cité"
 gq '/v1/notes' "$p/packages/api-client/src/schema.ts" && fail "remove-example : client non régénéré"
 check_front_baseline "$p" 'à la charge du projet' >/dev/null

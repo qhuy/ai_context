@@ -103,7 +103,7 @@ write_claude "$repo_fallback"
   cd "$repo_fallback"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "fallback sans .copier-answers.yml devrait passer"; }
-  echo "$out" | grep -q "Shims (2 fichiers)" \
+  grep -q "Shims (2 fichiers)" <<<"$out" \
     || { echo "$out"; fail "fallback doit verifier AGENTS.md + CLAUDE.md"; }
 )
 
@@ -124,7 +124,7 @@ YAML
   cd "$repo_multi"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "agents actives avec shims presents devrait passer"; }
-  echo "$out" | grep -q "Shims (4 fichiers)" \
+  grep -q "Shims (4 fichiers)" <<<"$out" \
     || { echo "$out"; fail "agents actives doivent verifier AGENTS/CLAUDE/GEMINI/Copilot"; }
 )
 
@@ -139,7 +139,7 @@ rm "$repo_multi/CLAUDE.md"
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "CLAUDE.md manquant devrait faire echouer check-shims"; }
-  echo "$out" | grep -q "CLAUDE.md manquant" \
+  grep -q "CLAUDE.md manquant" <<<"$out" \
     || { echo "$out"; fail "message attendu pour le shim Claude manquant"; }
 )
 write_claude "$repo_multi"
@@ -153,7 +153,7 @@ rm "$repo_multi/GEMINI.md"
   cd "$repo_multi"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "GEMINI.md absent ne doit PAS echouer : gemini est deprecie en v1.0"; }
-  echo "$out" | grep -q "gemini : agent déprécié" \
+  grep -q "gemini : agent déprécié" <<<"$out" \
     || { echo "$out"; fail "check-shims doit annoncer explicitement que gemini est deprecie"; }
 )
 
@@ -169,7 +169,7 @@ YAML
   cd "$repo_flow"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "agents en liste YAML inline devrait passer"; }
-  echo "$out" | grep -q "Shims (4 fichiers)" \
+  grep -q "Shims (4 fichiers)" <<<"$out" \
     || { echo "$out"; fail "liste inline doit verifier les trois shims derives"; }
 )
 
@@ -188,7 +188,7 @@ TSV
   cd "$repo_native"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "copilot confirmed + shim absent devrait passer (AGENTS.md natif)"; }
-  echo "$out" | grep -q "copilot : shim dédié absent" \
+  grep -q "copilot : shim dédié absent" <<<"$out" \
     || { echo "$out"; fail "message de skip natif attendu pour copilot"; }
 )
 
@@ -205,7 +205,7 @@ TSV
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "copilot pending + shim absent devrait echouer"; }
-  echo "$out" | grep -q "copilot-instructions.md manquant" \
+  grep -q "copilot-instructions.md manquant" <<<"$out" \
     || { echo "$out"; fail "message de shim copilot manquant attendu (pending)"; }
 )
 
@@ -219,7 +219,7 @@ TSV
   cd "$repo_native"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "shim compat present + confirmed devrait passer"; }
-  echo "$out" | grep -q "copilot-instructions.md OK" \
+  grep -q "copilot-instructions.md OK" <<<"$out" \
     || { echo "$out"; fail "le shim compat present doit etre valide normalement"; }
 )
 
@@ -236,7 +236,7 @@ YAML
   cd "$repo_claude_skill"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "skill Claude seul devrait passer sans surface Codex"; }
-  echo "$out" | grep -q ".claude/skills/aic-demo présent" \
+  grep -q ".claude/skills/aic-demo présent" <<<"$out" \
     || { echo "$out"; fail "skill Claude seul doit etre valide comme surface unique"; }
 )
 
@@ -256,7 +256,7 @@ YAML
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "skill non paire devrait echouer quand Claude+Codex sont presents"; }
-  echo "$out" | grep -q "sans pair .agents/skills" \
+  grep -q "sans pair .agents/skills" <<<"$out" \
     || { echo "$out"; fail "message de skill non paire attendu"; }
 )
 
@@ -280,9 +280,9 @@ YAML
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "résidu .agents/skills après désélection codex devrait échouer"; }
-  echo "$out" | grep -q "résidu de désélection" \
+  grep -q "résidu de désélection" <<<"$out" \
     || { echo "$out"; fail "message de résidu de désélection attendu pour .agents/skills"; }
-  if echo "$out" | grep -q ".claude/skills/aic-demo pairé"; then
+  if grep -q ".claude/skills/aic-demo pairé" <<<"$out"; then
     fail ".claude/skills ne doit pas être validé comme pairé face à un résidu codex non sélectionné"
   fi
 )
@@ -307,9 +307,9 @@ YAML
     || fail "la fixture AGENTS.md doit exercer la borne spéciale supérieure à 15 lignes"
   out="$(bash .ai/scripts/check-shims.sh 2>&1)" \
     || { echo "$out"; fail "AGENTS.md avec condensé canonique devrait passer sous sa borne dédiée"; }
-  echo "$out" | grep -q "AGENTS.md aligné sur le condensé canonique" \
+  grep -q "AGENTS.md aligné sur le condensé canonique" <<<"$out" \
     || { echo "$out"; fail "parité du condensé AGENTS.md non vérifiée"; }
-  echo "$out" | grep -q ".claude/output-styles/aic-restitution.md aligné sur le condensé canonique" \
+  grep -q ".claude/output-styles/aic-restitution.md aligné sur le condensé canonique" <<<"$out" \
     || { echo "$out"; fail "parité du condensé output style non vérifiée"; }
 )
 
@@ -327,7 +327,7 @@ mv "$tmp/output-style-drift.md" "$repo_restitution/.claude/output-styles/aic-res
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "un output style divergent devrait faire échouer check-shims"; }
-  echo "$out" | grep -q "output-styles/aic-restitution.md diverge de la source unique" \
+  grep -q "output-styles/aic-restitution.md diverge de la source unique" <<<"$out" \
     || { echo "$out"; fail "message de dérive du condensé output style attendu"; }
 )
 cp "$tmp/output-style.bak" "$repo_restitution/.claude/output-styles/aic-restitution.md"
@@ -345,7 +345,7 @@ mv "$tmp/agents-incomplete.md" "$repo_restitution/AGENTS.md"
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "un marqueur de fin isolé dans AGENTS.md devrait faire échouer check-shims"; }
-  echo "$out" | grep -q "AGENTS.md ne porte pas un bloc AIC-RESTITUTION-CONDENSE complet" \
+  grep -q "AGENTS.md ne porte pas un bloc AIC-RESTITUTION-CONDENSE complet" <<<"$out" \
     || { echo "$out"; fail "message de bloc AGENTS.md incomplet attendu"; }
 )
 cp "$tmp/agents-restitution.bak" "$repo_restitution/AGENTS.md"
@@ -364,7 +364,7 @@ mv "$tmp/agents-without-restitution.md" "$repo_restitution/AGENTS.md"
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "l'absence complète du bloc AGENTS.md devrait faire échouer check-shims"; }
-  echo "$out" | grep -q "AGENTS.md ne porte pas un bloc AIC-RESTITUTION-CONDENSE complet" \
+  grep -q "AGENTS.md ne porte pas un bloc AIC-RESTITUTION-CONDENSE complet" <<<"$out" \
     || { echo "$out"; fail "message de bloc AGENTS.md entièrement absent attendu"; }
 )
 cp "$tmp/agents-restitution.bak" "$repo_restitution/AGENTS.md"
@@ -380,7 +380,7 @@ done
   set -e
   [[ "$rc" -ne 0 ]] \
     || { echo "$out"; fail "CLAUDE.md à 16 lignes devrait dépasser sa borne historique"; }
-  echo "$out" | grep -q "CLAUDE.md dépasse 15 lignes (16)" \
+  grep -q "CLAUDE.md dépasse 15 lignes (16)" <<<"$out" \
     || { echo "$out"; fail "borne spécifique de 15 lignes attendue pour CLAUDE.md"; }
 )
 

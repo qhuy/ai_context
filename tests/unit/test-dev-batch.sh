@@ -33,7 +33,7 @@ source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 # yq v4 est obligatoire option allumée : `dev launch` (donc `dev plan`) et `dev check-lot` refusent
 # sans lui. Sans yq v4 sur ce poste, le test est sauté et annoncé (même usage que
 # test-context-config-keys.sh) ; la CI installe yq v4 sur ses trois systèmes.
-if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; }; then
+if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; }; then
   echo "⏭️  test-dev-batch SKIP (yq v4 absent : obligatoire pour le chantier autonome)"; exit 0
 fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-batch-test.XXXXXX")"
@@ -48,11 +48,11 @@ check() {
 }
 contains() {
   if [[ "$3" == *"$2"* ]]; then echo "  ✓ $1"; else
-    echo "  ✗ $1"; echo "      attendu (extrait) : $2"; printf '%s\n' "$3" | sed 's/^/      | /' | head -30; fail_mark; fi
+    echo "  ✗ $1"; echo "      attendu (extrait) : $2"; printf '%s\n' "$3" | sed 's/^/      | /' | sed -n '1,30p'; fail_mark; fi
 }
 same() {
   if [[ "$3" == "$2" ]]; then echo "  ✓ $1"; else
-    echo "  ✗ $1"; diff <(printf '%s\n' "$2") <(printf '%s\n' "$3") | sed 's/^/      /' | head -20; fail_mark; fi
+    echo "  ✗ $1"; diff <(printf '%s\n' "$2") <(printf '%s\n' "$3") | sed 's/^/      /' | sed -n '1,20p'; fail_mark; fi
 }
 absent() {
   if [[ "$3" != *"$2"* ]]; then echo "  ✓ $1"; else echo "  ✗ $1 (présent : $2)"; fail_mark; fi
@@ -724,7 +724,7 @@ echo "[11/16] boucle de correction (lot 5) : trois sorties séparées, boucle lo
 rl="$tmp/rondes"; mkdir -p "$rl"
 rlot() { printf -- '---\nid: %s\nscope: core\ntitle: "Lot"\nstatus: %s\nfeature: core/demo\nrounds: %s\n---\n\nCorps.\n' "$1" "${2:-running}" "${3:-0}" > "$rl/$1.md"; }
 on() { AI_CONTEXT_DEV_UNATTENDED=1 dev "$@"; }
-first() { printf '%s\n' "$1" | grep -m1 '^ROUND:' || true; }
+first() { grep -m1 '^ROUND:' <<<"$1" || true; }
 # Lot 9 : une option --review=<type>,<empreinte>,<bloquants>,<majeurs>,<mineurs> par revue.
 # fp <n> : empreinte d'essai ; rv <lot> <verdict> <bloquants> <majeurs> [mineurs] : revue adverse
 # seule, sur une empreinte nouvelle à chaque ronde (une relance sur un delta inchangé est refusée).
@@ -826,7 +826,7 @@ check "installation en échec : fichier inchangé" "$before" "$(cat "$rl/ecrit-0
 rc=0; out="$(AI_CONTEXT_DEV_UNATTENDED=1 CP_COUNT="$tmp/cp-b" FAIL_AT=2,3 GARBAGE=1 dev_path "$tmp/faux-cp:$PATH" round "$rl/ecrit-01.md" --verdict=blocked --review="adverse,$(fp 1),1,1,0")" || rc=$?
 check "écriture puis restauration en échec : code 5" "5" "$rc"
 contains "restauration en échec : sauvegarde nommée" "restauration en échec ; sauvegarde conservée : " "$out"
-sauve="$(printf '%s\n' "$out" | sed -n 's/.*sauvegarde conservée : //p' | head -1)"
+sauve="$(printf '%s\n' "$out" | sed -n 's/.*sauvegarde conservée : //p' | sed -n 1p)"
 check "restauration en échec : sauvegarde intacte" "$before" "$(cat "$sauve" 2>/dev/null)"
 cp "$sauve" "$rl/ecrit-01.md"; rm -f "$sauve"
 for args in "--verdict=peut-etre --review=adverse,$(fp 7),0,1,0" "--verdict=go" "--review=adverse,$(fp 7),0,0,0" "--blocked=x --review=adverse,$(fp 7),0,1,0" "--verdict=go --review=adverse,$(fp 7),0,0" "--verdict=go --review=adverse,sha256:abc,0,0,0" "--verdict=go --review=Adverse,$(fp 7),0,0,0"; do
@@ -877,7 +877,7 @@ bstate="$(snapshot)"
 clot ch-01 core core/double delivered
 clot ch-02 core core/double blocked 'host: poste-a\nworktree: /nulle/part\n'
 clot ch-03 core core/double running
-first_b() { printf '%s\n' "$1" | grep -m1 '^BASE:' || true; }
+first_b() { grep -m1 '^BASE:' <<<"$1" || true; }
 check "troisième lot : part de la branche du premier" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-03.md")")"
 clot ch-02 core core/double not-converged
 check "lot non abouti au milieu : jamais une base" "BASE: origin/aic/core-ch-01 from=ch-01" "$(first_b "$(on base "$ch/ch-03.md")")"
@@ -940,7 +940,7 @@ mv "$ch/coverage.sav" "$ch/coverage.md"
 check "base : rien d'écrit ni de créé" "$bstate" "$(snapshot)"
 
 echo "[14/16] lot complémentaire (lot 6) : nominal, chaîne, refus, second besoin"
-first_c() { printf '%s\n' "$1" | grep -m1 '^COMPLEMENT:' || true; }
+first_c() { grep -m1 '^COMPLEMENT:' <<<"$1" || true; }
 cstate="$(snapshot)"; ch_avant="$(cat "$ch"/*.md)"
 check "périmètre annoncé (front) : lot complémentaire ajouté" "COMPLEMENT: add id=ch-04 scope=front requested_by=ch-03 depends_on=—" "$(first_c "$(on complement "$ch/ch-03.md" --scope=front)")"
 check "complement : rien d'écrit" "$ch_avant" "$(cat "$ch"/*.md)"
@@ -972,7 +972,7 @@ check "option éteinte : code 3" "3" "$rc"
 check "complement : aucune référence, aucun fichier du dépôt créé" "$cstate" "$(snapshot)"
 
 echo "[15/16] relance d'un lot bloqué ou en attente (lot 6) ; deux lots d'une même fiche"
-first_r() { printf '%s\n' "$1" | grep -m1 '^RELAUNCH:' || true; }
+first_r() { grep -m1 '^RELAUNCH:' <<<"$1" || true; }
 wt_lot="$tmp/dossier-lot-02"; mkdir -p "$wt_lot"
 clot ch-02 core core/double blocked "host: poste-a\nworktree: $wt_lot\n"
 check "lot bloqué, dossier présent : reprise" "RELAUNCH: resume worktree=$wt_lot base=origin/aic/front-ch-04" "$(first_r "$(on relaunch "$ch/ch-02.md" --host=poste-a)")"

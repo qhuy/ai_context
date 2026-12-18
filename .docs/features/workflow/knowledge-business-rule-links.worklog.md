@@ -395,3 +395,9 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - 2026-12-08 — surface traversée : procédure business-knowledge.md (étape 1, parts distinctes, section « Dépôt de cadrage ») pour `workflow/knowledge-reference-repo-routing` (déclaration application → dépôt, parts d'une règle) ; aucun changement de comportement de cette fiche.
 
 - 2026-12-09 — surface traversée : `.ai/workflows/business-knowledge.md` (et modèle) précise que `knowledge_parts` n'est lu que sur une fiche `reference` ou `contract` (`workflow/knowledge-reference-repo-routing`) ; liens de règles inchangés.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-business-knowledge-pointers.sh`, `tests/unit/test-knowledge-business-links.sh`, `tests/unit/test-knowledge-neighbor-repos.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

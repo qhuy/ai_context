@@ -89,10 +89,10 @@ echo "  ✓ dry-run : aucune écriture, quatre fiches annoncées, cas à décide
 
 # ─── Apply : chaque cas ───
 out="$(migrate --apply)" || { echo "$out"; fail "apply en échec"; }
-[[ "$(acc reference/ref-conflit)" == conflict ]] || fail "incohérence ouverte : conflict attendu, vu '$(acc reference/ref-conflit)'"
-[[ "$(acc reference/ref-non-relue)" == to_validate ]] || fail "bandeau : to_validate attendu, vu '$(acc reference/ref-non-relue)'"
+[[ "$(acc reference/ref-conflit)" == conflict ]] || { echo "$out"; fail "incohérence ouverte : conflict attendu, vu '$(acc reference/ref-conflit)'"; }
+[[ "$(acc reference/ref-non-relue)" == to_validate ]] || { echo "$out"; fail "bandeau : to_validate attendu, vu '$(acc reference/ref-non-relue)'"; }
 [[ "$(acc reference/ref-brouillon)" == to_validate ]] || fail "brouillon avec bandeau : to_validate attendu"
-[[ "$(acc reference/ref-signee)" == to_propagate ]] || fail "relecture signée : to_propagate attendu, vu '$(acc reference/ref-signee)'"
+[[ "$(acc reference/ref-signee)" == to_propagate ]] || { echo "$out"; fail "relecture signée : to_propagate attendu, vu '$(acc reference/ref-signee)'"; }
 [[ "$(acc reference/ref-deja)" == aligned ]] || fail "valeur déjà posée écrasée"
 [[ -z "$(acc reference/ref-signee-brouillon)" ]] || fail "brouillon : to_propagate interdit posé"
 [[ -z "$(acc reference/ref-close)" ]] || fail "référence close modifiée"
@@ -105,7 +105,7 @@ echo "  ✓ apply : conflict, to_validate, to_propagate posés ; rien d'autre"
 [[ "$(cd "$p" && grep -rl '^accuracy: aligned$' .docs/features | wc -l | tr -d ' ')" == 1 ]] \
   || fail "la migration a posé aligned"
 # La valeur est écrite juste après status, le reste du fichier intact.
-awk '/^status:/{getline n; print n; exit}' "$p/.docs/features/reference/ref-conflit.md" | grep -qx 'accuracy: conflict' \
+awk '/^status:/{getline n; print n; exit}' "$p/.docs/features/reference/ref-conflit.md" | grep -x 'accuracy: conflict' >/dev/null \
   || fail "accuracy non écrit juste après status"
 grep -qF "| I1 | règle |" "$p/.docs/features/reference/ref-conflit.md" || fail "corps de la fiche altéré"
 (cd "$p" && bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1) \

@@ -68,8 +68,8 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "fiche YAML malformée aurait dû faire échouer le gate"; }
-  echo "$out" | grep -q "YAML invalide" || { echo "$out"; fail "message 'YAML invalide' attendu absent"; }
-  echo "$out" | grep -q "broken.md" || { echo "$out"; fail "le fichier malformé devrait être nommé"; }
+  grep -q "YAML invalide" <<<"$out" || { echo "$out"; fail "message 'YAML invalide' attendu absent"; }
+  grep -q "broken.md" <<<"$out" || { echo "$out"; fail "le fichier malformé devrait être nommé"; }
 
   # Contrôle : la fiche valide seule passe (le gate ne sur-bloque pas).
   rm .docs/features/test/broken.md

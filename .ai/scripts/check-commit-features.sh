@@ -37,7 +37,7 @@ if [[ -n "${1:-}" && -f "$1" ]]; then
   read_commit_message_file "$1"
   commit_message_path="$1"
 elif [[ -n "${CLAUDE_COMMIT_MSG:-}" ]]; then
-  msg=$(echo "$CLAUDE_COMMIT_MSG" | head -n1)
+  msg=$(head -n1 <<<"$CLAUDE_COMMIT_MSG")
 elif [[ ! -t 0 ]]; then
   # JSON Claude sur stdin
   require_cmd jq
@@ -57,7 +57,7 @@ elif [[ ! -t 0 ]]; then
   # Ordre important : -m est testé avant --message= pour qu'un message -m "..."
   # contenant littéralement la sous-chaîne --message= ne soit pas mal-extrait.
   if [[ "$cmd" == *"<<'EOF'"* ]]; then
-    msg=$(echo "$cmd" | awk "/<<'EOF'/{f=1; next} f && /^EOF/{exit} f" | head -n1)
+    msg=$(awk "/<<'EOF'/{f=1; next} f && /^EOF/{exit} f" <<<"$cmd" | sed -n 1p)
   elif [[ "$cmd" =~ -m[[:space:]]+\"([^\"]+)\" ]]; then
     msg="${BASH_REMATCH[1]}"
   elif [[ "$cmd" =~ -m[[:space:]]+\'([^\']+)\' ]]; then
@@ -101,7 +101,7 @@ fi
 # ─── Validation Conventional Commits ───
 valid_types='^(feat|fix|refactor|chore|test|docs|style|perf|ci|build|revert)(\([a-z0-9_/-]+\))?!?:'
 
-if ! echo "$msg" | grep -qE "$valid_types"; then
+if ! grep -qE "$valid_types" <<<"$msg"; then
   echo "❌ Message de commit invalide." >&2
   echo "   Format attendu : <type>[(scope)]: <description>" >&2
   echo "   Types autorisés : feat, fix, refactor, chore, test, docs, style, perf, ci, build, revert" >&2
@@ -243,8 +243,8 @@ if [[ "$type" == "feat" ]]; then
           fi
           continue
         fi
-        if printf '%s\n' "$staged_feature_docs" | grep -Fxq "$feature_path" \
-          || printf '%s\n' "$staged_feature_docs" | grep -Fxq "$worklog_path"; then
+        if grep -Fxq "$feature_path" <<<"$staged_feature_docs" \
+          || grep -Fxq "$worklog_path" <<<"$staged_feature_docs"; then
           relevant_doc=1
           break 2
         fi

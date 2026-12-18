@@ -302,3 +302,9 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 - `template/.ai/config.yml.jinja` : bloc `quality.full_test_cmd: "make check"` et racines de couverture `apps`, `packages`, rendus seulement avec le code de départ ; clé `vcs.provider` inchangée. `copier.yml` : `app-ci.yml` et `dependabot.yml` exclus hors Git. Référence : [core/starter-engine](../core/starter-engine.md) ; cette fiche n'évolue pas.
 
 - 2026-12-16 — surface traversée : `_vcs.sh` réutilise le dossier déjà calculé par `_lib.sh` au lieu d'un sous-shell, avec repli identique à l'ancien code. Aucun changement de comportement de cette fiche. Détail et preuves : fiche `core/hooks-sans-sous-processus`.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/_vcs.sh`, `.ai/scripts/check-feature-freshness.sh`, `.ai/scripts/doctor.sh`, `.ai/scripts/review-delta.sh`, `template/.ai/scripts/_vcs.sh.jinja`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `template/.ai/scripts/doctor.sh.jinja`, `template/.ai/scripts/review-delta.sh.jinja`, `tests/unit/test-auto-progress-filter.sh`, `tests/unit/test-build-feature-index-robust.sh`, `tests/unit/test-check-commit-features-relevance.sh`, `tests/unit/test-features-for-path-relevance-ranking.sh`, `tests/unit/test-tfvc-e2e.sh`, `tests/unit/test-vcs-provider.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

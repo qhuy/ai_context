@@ -127,9 +127,9 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   .agents/skills/aic-ship/workflow.md template/.agents/skills/aic-ship/workflow.md.jinja \
   .claude/skills/aic-ship/workflow.md template/.claude/skills/aic-ship/workflow.md.jinja; do
   # La consigne de non-relance et son blocage tiennent sur la même ligne.
-  grep -F 'base-non-creee' "$file" | grep -F 'ne pas relancer' | grep -qE '❌|NO-GO|STOP' \
+  grep -F 'base-non-creee' "$file" | grep -F 'ne pas relancer' | grep -E '❌|NO-GO|STOP' >/dev/null \
     || fail "$file : base-non-creee sans consigne de non-relance bloquante"
-  if grep -F 'base-non-creee' "$file" | grep -qE 'base-non-creee[^;]*→ (✅|⚠️)'; then
+  if grep -F 'base-non-creee' "$file" | grep -E 'base-non-creee[^;]*→ (✅|⚠️)' >/dev/null; then
     fail "$file : base-non-creee rendu vert ou simple avertissement"
   fi
 done
@@ -181,9 +181,9 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
     '`aic-ship` applique ces mêmes Phases 1 à 3 et refuse le GO sans preuve de relecture'; do
     [[ "$elsewhere" == *"$guarantor"* ]] || fail "$file : garant « $guarantor » absent"
   done
-  grep -F 'Phases 1 à 3 bis forment la validation complète' "$file" | grep -qF '« Prêt à livrer »' \
+  grep -F 'Phases 1 à 3 bis forment la validation complète' "$file" | grep -F '« Prêt à livrer »' >/dev/null \
     || fail "$file : les Phases 1 à 3 bis ne sont pas réservées à « Prêt à livrer »"
-  grep -F 'bash .ai/scripts/check-review-evidence.sh [' "$file" | grep -qF '« Prêt à livrer » seulement' \
+  grep -F 'bash .ai/scripts/check-review-evidence.sh [' "$file" | grep -F '« Prêt à livrer » seulement' >/dev/null \
     || fail "$file : la preuve de relecture n'est pas marquée « Prêt à livrer »"
   for check in check-review-evidence.sh "check-features.sh --no-write" "check-feature-docs.sh --strict" \
     check-shims.sh check-dogfood-drift.sh check-feature-freshness.sh check-text-hygiene.sh; do
@@ -193,9 +193,9 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
   # la garde réussit quand le script manque (dépôt client), seul un contrôle rouge échoue.
   assert_contains "$file" "if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi" "dérive non lancée par la gate"
   assert_contains "$file" "if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi" "hygiène du texte non lancée par la gate"
-  grep -F 'check-baseline-regression.sh --reuse' "$file" | grep -qF '« Prêt à livrer » seulement' \
+  grep -F 'check-baseline-regression.sh --reuse' "$file" | grep -F '« Prêt à livrer » seulement' >/dev/null \
     || fail "$file : la non-régression n'est pas réservée à « Prêt à livrer »"
-  grep -F '2. `BASELINE`' "$file" | grep -qF 'jamais présentée comme verte' \
+  grep -F '2. `BASELINE`' "$file" | grep -F 'jamais présentée comme verte' >/dev/null \
     || fail "$file : une non-régression non lancée peut passer pour verte"
 done
 # Un contrôle réservé à « Prêt à livrer » n'est jamais présenté comme faisant partie de la gate proportionnée.
@@ -211,11 +211,11 @@ for file in .agents/skills/aic-ship/workflow.md .claude/skills/aic-ship/workflow
   assert_contains "$file" "check-feature-freshness.sh --staged --strict" "aic-ship ne contrôle plus la fraîcheur stagée"
 done
 for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja; do
-  grep -F '6. **Non-régression**' "$file" | grep -qF '« Prêt à livrer » seulement' \
+  grep -F '6. **Non-régression**' "$file" | grep -F '« Prêt à livrer » seulement' >/dev/null \
     || fail "$file : la preuve de non-régression reste exigée pour « Modification vérifiée »"
-  grep -F '3. **Tests**' "$file" | grep -qF 'périmètre touché' \
+  grep -F '3. **Tests**' "$file" | grep -F 'périmètre touché' >/dev/null \
     || fail "$file : les tests du périmètre touché ne sont plus exigés"
-  grep -F '5. **Preuve de revue**' "$file" | grep -qF '« Prêt à livrer » seulement' \
+  grep -F '5. **Preuve de revue**' "$file" | grep -F '« Prêt à livrer » seulement' >/dev/null \
     || fail "$file : la preuve de revue reste exigée pour « Modification vérifiée »"
   assert_contains "$file" "les points 1 à 4 (gate proportionnée)" "points d'Evidence de « Modification vérifiée » non bornés"
 done

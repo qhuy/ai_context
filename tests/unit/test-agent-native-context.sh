@@ -13,7 +13,7 @@ fail() { echo "✗ $*" >&2; exit 1; }
 script="$repo_root/.ai/scripts/check-agent-native-context.sh"
 
 out="$(cd "$repo_root" && bash "$script")"
-echo "$out" | grep -q "claude: pending" \
+grep -q "claude: pending" <<<"$out" \
   || { echo "$out"; fail "registre par defaut: statut claude pending attendu"; }
 
 copilot_line="$(awk -F '\t' '$1 == "copilot" { print; exit }' "$repo_root/.ai/native-context-support.tsv")"
@@ -37,7 +37,7 @@ out="$(cd "$repo_root" && bash "$script" --require-confirmed claude 2>&1)"
 rc=$?
 set -e
 [[ "$rc" -eq 2 ]] || { echo "$out"; fail "--require-confirmed claude doit echouer tant que le statut est pending"; }
-echo "$out" | grep -q "conserver le shim dedie" \
+grep -q "conserver le shim dedie" <<<"$out" \
   || { echo "$out"; fail "message de conservation du shim attendu"; }
 
 confirmed="$tmp/confirmed.tsv"
@@ -47,7 +47,7 @@ claude	AGENTS.md	confirmed	2026-07-03	https://example.invalid/claude-agents-md	S
 TSV
 
 out="$(cd "$repo_root" && bash "$script" --file "$confirmed" --require-confirmed claude)"
-echo "$out" | grep -q "claude confirme" \
+grep -q "claude confirme" <<<"$out" \
   || { echo "$out"; fail "cas confirme: validation attendue"; }
 
 bad="$tmp/bad.tsv"
@@ -61,7 +61,7 @@ out="$(cd "$repo_root" && bash "$script" --file "$bad" 2>&1)"
 rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || { echo "$out"; fail "status invalide doit echouer"; }
-echo "$out" | grep -q "status invalide" \
+grep -q "status invalide" <<<"$out" \
   || { echo "$out"; fail "message status invalide attendu"; }
 
 dup="$tmp/dup.tsv"
@@ -76,7 +76,7 @@ out="$(cd "$repo_root" && bash "$script" --file "$dup" 2>&1)"
 rc=$?
 set -e
 [[ "$rc" -ne 0 ]] || { echo "$out"; fail "agent en doublon doit echouer (sinon native_confirmed prend la ligne confirmed perimee)"; }
-echo "$out" | grep -q "doublon" \
+grep -q "doublon" <<<"$out" \
   || { echo "$out"; fail "message de doublon attendu"; }
 
 echo "✅ test-agent-native-context PASS"

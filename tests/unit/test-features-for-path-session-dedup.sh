@@ -70,7 +70,7 @@ hook_ctx() {
 
 assert_body() {
   local desc="$1" out="$2"
-  if ! printf '%s' "$out" | grep -q 'CORPS_SENTINELLE_UNIQUE'; then
+  if ! printf '%s' "$out" | grep 'CORPS_SENTINELLE_UNIQUE' >/dev/null; then
     echo "FAIL: $desc -- le corps de la fiche est absent" >&2
     exit 1
   fi
@@ -79,15 +79,15 @@ assert_body() {
 
 assert_reminder_only() {
   local desc="$1" out="$2"
-  if printf '%s' "$out" | grep -q 'CORPS_SENTINELLE_UNIQUE'; then
+  if printf '%s' "$out" | grep 'CORPS_SENTINELLE_UNIQUE' >/dev/null; then
     echo "FAIL: $desc -- le corps a ete reinjecte alors qu'il devait etre dedupliqué" >&2
     exit 1
   fi
-  if ! printf '%s' "$out" | grep -q 'quality/solo'; then
+  if ! printf '%s' "$out" | grep 'quality/solo' >/dev/null; then
     echo "FAIL: $desc -- la fiche a disparu de la sortie (rappel attendu)" >&2
     exit 1
   fi
-  if ! printf '%s' "$out" | grep -q 'déjà injectée'; then
+  if ! printf '%s' "$out" | grep 'déjà injectée' >/dev/null; then
     echo "FAIL: $desc -- rappel court absent" >&2
     exit 1
   fi
@@ -96,7 +96,7 @@ assert_reminder_only() {
 
 assert_no_marker() {
   local desc="$1" dir="$2"
-  if find "$dir" -maxdepth 1 -type f -name 'quality_solo.*' -print 2>/dev/null | grep -q .; then
+  if find "$dir" -maxdepth 1 -type f -name 'quality_solo.*' -print 2>/dev/null | grep . >/dev/null; then
     echo "FAIL: $desc -- un marqueur est sorti du sous-dossier de session" >&2
     exit 1
   fi
@@ -157,8 +157,8 @@ doc="$tmp/.docs/features/quality/solo.md"
 printf '[".docs/features/quality/solo.md"]\n' > "$tmp/.ai/.feature-index.checked"
 short=(env AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS=200)
 not_seen() {
-  if printf '%s' "$2" | grep -q 'déjà injectée'; then echo "FAIL: $1 -- declare deja vu" >&2; exit 1; fi
-  printf '%s' "$2" | grep -q "$3" || { echo "FAIL: $1 -- contenu attendu absent : $3" >&2; exit 1; }
+  if printf '%s' "$2" | grep 'déjà injectée' >/dev/null; then echo "FAIL: $1 -- declare deja vu" >&2; exit 1; fi
+  printf '%s' "$2" | grep "$3" >/dev/null || { echo "FAIL: $1 -- contenu attendu absent : $3" >&2; exit 1; }
   echo "PASS: $1"
 }
 

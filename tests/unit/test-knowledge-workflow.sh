@@ -100,7 +100,7 @@ MD
     --sensitivity internal \
     --source-ref "legacy-erp:/src/billing/InvoiceService.cs" \
     --usable-by migration-project)"
-  echo "$dry_run" | grep -q "Mode: dry-run" || fail "publish dry-run n'affiche pas le mode"
+  grep -q "Mode: dry-run" <<<"$dry_run" || fail "publish dry-run n'affiche pas le mode"
   [[ ! -e hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md ]] \
     || fail "publish dry-run a ecrit une fiche"
 
@@ -133,7 +133,7 @@ MD
   invalid_id_rc=$?
   set -e
   [[ "$invalid_id_rc" -ne 0 ]] || fail "publish accepte un id traversant"
-  echo "$invalid_id_out" | grep -q "id=.*kebab-case" \
+  grep -q "id=.*kebab-case" <<<"$invalid_id_out" \
     || fail "publish ne nomme pas l'id kebab-case invalide"
   [[ ! -e "$tmp/outside-id.md" && ! -e "$TMPDIR/outside-id.md" ]] \
     || fail "un id traversant a ecrit hors du hub"
@@ -146,7 +146,7 @@ MD
   invalid_source_rc=$?
   set -e
   [[ "$invalid_source_rc" -ne 0 ]] || fail "publish accepte un source_project traversant"
-  echo "$invalid_source_out" | grep -q "source_project=.*kebab-case" \
+  grep -q "source_project=.*kebab-case" <<<"$invalid_source_out" \
     || fail "publish ne nomme pas le source_project kebab-case invalide"
   [[ ! -e "$tmp/outside-source" && ! -e "$TMPDIR/outside-source" ]] \
     || fail "un source_project traversant a ecrit hors du hub"
@@ -275,24 +275,24 @@ MD
     || fail "le refus du dossier index.json a laisse une fiche partielle"
 
   search_out="$(bash .ai/scripts/aic.sh knowledge search --hub hub billing)"
-  echo "$search_out" | grep -q "knowledge://legacy-erp/legacy-billing-invoice-rules" \
+  grep -q "knowledge://legacy-erp/legacy-billing-invoice-rules" <<<"$search_out" \
     || fail "search ne retrouve pas la connaissance"
 
   link_out="$(bash .ai/scripts/aic.sh knowledge link --hub hub --feature core/sample legacy-billing-invoice-rules)"
-  echo "$link_out" | grep -q "external_refs:" || fail "link ne produit pas de snippet"
-  echo "$link_out" | grep -q "knowledge://legacy-erp/legacy-billing-invoice-rules" \
+  grep -q "external_refs:" <<<"$link_out" || fail "link ne produit pas de snippet"
+  grep -q "knowledge://legacy-erp/legacy-billing-invoice-rules" <<<"$link_out" \
     || fail "link ne contient pas l'URI canonique"
 
   import_out="$(bash .ai/scripts/aic.sh knowledge import --hub hub legacy-erp/legacy-billing-invoice-rules)"
-  echo "$import_out" | grep -q "Source: \`knowledge://legacy-erp/legacy-billing-invoice-rules\`" \
+  grep -q "Source: \`knowledge://legacy-erp/legacy-billing-invoice-rules\`" <<<"$import_out" \
     || fail "import ne cite pas la provenance"
-  echo "$import_out" | grep -q "Sensitivity: \`internal\`" \
+  grep -q "Sensitivity: \`internal\`" <<<"$import_out" \
     || fail "import ne montre pas la sensibilite"
-  echo "$import_out" | grep -q "legacy-erp:/src/billing/InvoiceService.cs" \
+  grep -q "legacy-erp:/src/billing/InvoiceService.cs" <<<"$import_out" \
     || fail "import ne montre pas les source refs"
 
   freshness_out="$(bash .ai/scripts/aic.sh knowledge freshness --hub hub)"
-  echo "$freshness_out" | grep -q "checked_at=" || fail "freshness ne montre pas checked_at"
+  grep -q "checked_at=" <<<"$freshness_out" || fail "freshness ne montre pas checked_at"
 
   json_out="$(bash .ai/scripts/aic.sh knowledge search --hub hub --json legacy)"
   echo "$json_out" | jq -e 'length == 1 and .[0].owner == "finance"' >/dev/null \
@@ -320,10 +320,10 @@ MD
     || fail "search propose encore une connaissance retiree"
 
   deprecated_link="$(bash .ai/scripts/aic.sh knowledge link --hub hub status-project/deprecated-entry)"
-  echo "$deprecated_link" | grep -q 'knowledge://status-project/deprecated-entry' \
+  grep -q 'knowledge://status-project/deprecated-entry' <<<"$deprecated_link" \
     || fail "link refuse une connaissance deprecated encore reutilisable"
   published_import="$(bash .ai/scripts/aic.sh knowledge import --hub hub published-entry)"
-  echo "$published_import" | grep -q 'knowledge://status-project/published-entry' \
+  grep -q 'knowledge://status-project/published-entry' <<<"$published_import" \
     || fail "import refuse une connaissance published"
 
   freshness_json="$(bash .ai/scripts/aic.sh knowledge freshness --hub hub --json)"
@@ -338,7 +338,7 @@ MD
   retracted_link_text_rc=$?
   set -e
   [[ "$retracted_link_text_rc" -ne 0 ]] || fail "link accepte l'alias d'une connaissance retiree"
-  echo "$retracted_link_text" | grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' \
+  grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' <<<"$retracted_link_text" \
     || fail "link texte ne nomme pas explicitement la connaissance retiree"
 
   set +e
@@ -346,7 +346,7 @@ MD
   retracted_import_text_rc=$?
   set -e
   [[ "$retracted_import_text_rc" -ne 0 ]] || fail "import accepte la reference d'une connaissance retiree"
-  echo "$retracted_import_text" | grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' \
+  grep -q 'connaissance retiree.*knowledge://status-project/retracted-entry' <<<"$retracted_import_text" \
     || fail "import texte ne nomme pas explicitement la connaissance retiree"
 
   set +e
@@ -386,7 +386,7 @@ MD
   ambiguous_rc=$?
   set -e
   [[ "$ambiguous_rc" -ne 0 ]] || fail "link accepte encore une reference ambigue"
-  echo "$ambiguous_out" | grep -q "reference ambigue" \
+  grep -q "reference ambigue" <<<"$ambiguous_out" \
     || fail "le diagnostic de reference ambigue a change"
 
   set +e
@@ -406,7 +406,7 @@ MD
   dup_rc=$?
   set -e
   [[ "$dup_rc" -ne 0 ]] || fail "publish duplicate aurait du echouer"
-  echo "$dup_out" | grep -q "existe deja" || fail "message duplicate attendu absent"
+  grep -q "existe deja" <<<"$dup_out" || fail "message duplicate attendu absent"
 
   [[ ! -e .ai/.feature-index.json ]] || fail "aic knowledge a cree l'index feature"
 )

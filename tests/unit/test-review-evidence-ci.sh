@@ -120,7 +120,7 @@ for workflow in "$workflow_enabled" "$workflow_strict"; do
     || fail "$workflow : appel intervalle --warn absent"
   grep -q 'exit 0' "$workflow" \
     || fail "$workflow : l'avertissement peut encore bloquer le job"
-  if sed -n '/run: |/,$p' "$workflow" | grep -Fq '${{'; then
+  if sed -n '/run: |/,$p' "$workflow" | grep -F '${{' >/dev/null; then
     fail "$workflow : donnée GitHub interpolée directement dans le shell"
   fi
   if grep -qE '\{%|%\}' "$workflow"; then

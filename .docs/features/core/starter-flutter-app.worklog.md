@@ -236,3 +236,9 @@ Revue adverse croisée (`reviewer=codex crossed=yes`, `gpt-6-astra`, effort `hig
 - Sonde : la création d'un réseau Docker nommé par le lot échoue de la même façon ; 28 réseaux `proj-*` laissés par `test-starter-api-contract` (défaut connu du lot 04), non supprimés (interdit). Livraison suspendue selon la consigne (arrêt si Docker manque de plage d'adresses) ; rien n'est commité ni poussé.
 - Reprise après le nettoyage de Docker par le mainteneur (option A) : non-régression `--reuse --base=origin/main` → `BASELINE: ok reason=suite-verte` (branche 121/121, 1 528 s), sans coupure npm ; le test du contrat d'API laisse de nouveau un réseau `proj-*` (défaut connu du lot 04), non supprimé.
 - PR d'aic-dev ouverte vers `main` : https://github.com/qhuy/ai_context/pull/72 (commit 80810f33).
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-starter-flutter-app.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

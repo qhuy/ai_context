@@ -28,7 +28,7 @@ cockpit_available=0 cockpit_contract=""
 if [[ -n "$cockpit" ]]; then
   case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
   if [[ -x "$cockpit/bin/ai-debate" ]]; then
-    cockpit_contract="$(cd "$cockpit" && bin/ai-debate contract-version 2>/dev/null | head -1 || true)"
+    cockpit_contract="$(cd "$cockpit" && bin/ai-debate contract-version 2>/dev/null | sed -n 1p || true)"
     [[ "$cockpit_contract" == "ai-debate-contract 1" ]] && cockpit_available=1
   fi
 fi
@@ -162,7 +162,7 @@ while IFS= read -r candidate; do
   if [[ "$cockpit_available" -eq 1 ]]; then
     args="$(debate_candidate_args "$agent" "$model" "$effort")" || exit $?
     probe_out="$(probe_call "$agent" "$args")" || probe_rc=$?
-    line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | head -1)"
+    line="$(printf '%s\n' "$probe_out" | sed -n "/^PROBE $agent:/p" | sed -n 1p)"
   else
     detail="$(probe_agent_cli "$agent" "$model" "$effort")" || probe_rc=$?
     if [[ "$probe_rc" -eq 0 ]]; then line="PROBE $agent: ok"

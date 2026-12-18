@@ -212,3 +212,9 @@ Sur le même delta (`sha256:c1609e28…`) : revue adverse croisée (`reviewer=co
 ## 2026-12-07 — test rendu robuste
 
 - 2026-12-07 : test `tests/unit/test-starter-python-api.sh` rendu robuste ; la variable de poste UV_NATIVE_TLS, signalée comme dépréciée par uv, est reportée sur UV_SYSTEM_CERTS. Aucun changement de comportement du produit.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-starter-python-api.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

@@ -107,7 +107,7 @@ check "xargs qui ne démarre pas : 126" "126" "$rc"
 check "xargs qui ne démarre pas : ligne finale" "UNIT_TESTS: fail reason=non-lancee logs=$(cd "$tmp/l5x" && pwd)" "$(printf '%s\n' "$out" | tail -n 1)"
 
 # 5 bis. Une suite non lançable n'est jamais un rouge comparable à la base : inconclusive.
-out="$(AI_CONTEXT_FULL_TEST_CMD='AI_CONTEXT_TEST_JOBS=0 bash tests/run-unit-tests.sh' bash .ai/scripts/check-baseline-regression.sh 2>/dev/null | head -n 1)" || true
+out="$(AI_CONTEXT_FULL_TEST_CMD='AI_CONTEXT_TEST_JOBS=0 bash tests/run-unit-tests.sh' bash .ai/scripts/check-baseline-regression.sh 2>/dev/null | sed -n 1p)" || true
 check "suite non lançable : BASELINE inconclusive" "BASELINE: inconclusive reason=commande-introuvable-branche" "$out"
 
 # 5 ter. Aide lisible depuis un autre répertoire.

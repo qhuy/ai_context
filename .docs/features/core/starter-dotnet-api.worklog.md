@@ -163,3 +163,9 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
   - [ ] C4 (mineur, Codex ronde 2) : dans la CI générée, la comparaison de la mémoire au repos à l'image de la version de base est inactive, car `PERF_BASELINE_IMAGE` est défini après l'étape qui lance `make build` ; construire l'image de base avant `make build` et éprouver cet ordre.
   - [ ] C6 (mineur, Codex ronde 2) : la preuve de ASVS V7.4.3 (`MiddlewareTests.RecoveryAnswersWithoutDetail`) ne vérifie pas qu'une exception inattendue est journalisée ; ajouter cette assertion.
   - [ ] C7 (mineur, Codex ronde 2) : le lecteur de droits du contrat (`ArchitectureTests.ContractAccess`) n'accepte que la forme `[rôle]` sur une ligne ; une liste YAML multiligne équivalente bloque `make lint` ; analyser le YAML et éprouver les formes équivalentes.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-starter-dotnet-api.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

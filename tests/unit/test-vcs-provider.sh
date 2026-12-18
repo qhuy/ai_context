@@ -109,13 +109,13 @@ else
 fi
 
 pending="$(vcs_pending_paths)"
-if printf '%s\n' "$pending" | grep -Fxq "src/app.cs"; then
+if grep -Fxq "src/app.cs" <<<"$pending"; then
   pass "pending TFVC: fichier code"
 else
   fail "src/app.cs absent des pending: $pending"
 fi
 
-if printf '%s\n' "$pending" | grep -Fxq "docs/feature spec.md"; then
+if grep -Fxq "docs/feature spec.md" <<<"$pending"; then
   pass "pending TFVC: chemin avec espace"
 else
   fail "docs/feature spec.md absent des pending: $pending"

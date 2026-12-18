@@ -84,7 +84,7 @@ dispatch_routes="$(
 )"
 missing_from_help=""
 for r in $(printf '%s' "$dispatch_routes" | tr ',' ' '); do
-  printf '%s\n' "$help_out" | grep -qE "^  $r( |\$)" || missing_from_help="$missing_from_help $r"
+  grep -qE "^  $r( |\$)" <<<"$help_out" || missing_from_help="$missing_from_help $r"
 done
 if [[ -z "$missing_from_help" ]]; then
   ok "aucune route du dispatch absente de l'aide"
@@ -168,7 +168,7 @@ expect "_migrations (read-only, non bloquante)" \
   "$(yq -o=json -I=0 '._migrations' copier.yml)"
 
 # Invariant fort : aucune migration native ne doit écrire.
-if yq -r '._migrations[].command' copier.yml | grep -q -- "--apply"; then
+if yq -r '._migrations[].command' copier.yml | grep -- "--apply" >/dev/null; then
   fail "une migration native contient --apply : Copier ne doit jamais écrire dans le mesh"
 else
   ok "aucune migration native n'écrit (pas de --apply)"

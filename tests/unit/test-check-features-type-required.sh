@@ -51,9 +51,9 @@ write_fiche ""
 out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" && \
   fail "type absent devrait faire échouer check-features"
 
-echo "$out" | grep -q "clé frontmatter 'type' manquante" \
+grep -q "clé frontmatter 'type' manquante" <<<"$out" \
   || { echo "$out"; fail "message attendu pour type manquant"; }
-echo "$out" | grep -q "migrate okf-type --apply" \
+grep -q "migrate okf-type --apply" <<<"$out" \
   || { echo "$out"; fail "hint de backfill attendu dans le message"; }
 
 count="$(echo "$out" | grep -c "sample.md.*type" || true)"
@@ -65,7 +65,7 @@ echo "  ✓ type absent : échec bloquant, hint présent, pas de doublon"
 write_fiche "type: bogus"
 out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" && \
   fail "type hors enum devrait faire échouer check-features"
-echo "$out" | grep -q "type='bogus' hors enum" \
+grep -q "type='bogus' hors enum" <<<"$out" \
   || { echo "$out"; fail "message attendu pour type hors enum"; }
 echo "  ✓ type hors enum : échec bloquant"
 

@@ -34,3 +34,9 @@
 - `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ajoutée avant celle du nudge, qui reste inchangée (matcher `Write|Edit|MultiEdit`). Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.
 
 - 2026-12-16 — surface traversée : `fiche-consolidation-nudge.sh` lance moins de programmes. Aucun changement de comportement de cette fiche. Détail et preuves : fiche `core/hooks-sans-sous-processus`.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-fiche-consolidation-nudge.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

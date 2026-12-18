@@ -173,3 +173,9 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-11-24 — ligne de mise en forme ajoutée au condensé (`workflow/agent-behavior`, surface traversée)
 
 Le condensé de restitution embarqué dans `AGENTS.md` et son gabarit gagne une ligne « Structurer visuellement… » (titres, tableaux, listes, blocs de code ; texte hors tableaux et titres en phrases complètes). `AGENTS.md` passe à 29 lignes, sous la limite de 30 de `check-shims.sh`. Détail : fiche porteuse, décision du 2026-11-24.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/check-shims.sh`, `template/.ai/scripts/check-shims.sh.jinja`, `tests/unit/test-check-shims-dynamic-agents.sh`, `tests/unit/test-check-shims-project-owned-skills.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

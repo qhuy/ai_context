@@ -202,7 +202,7 @@ cp "$tmp/task.saved" "$tmp/tasks/case/task.md"
 cp "$tmp/check.snapshot.saved" "$apply_check"
 
 # Une altération puis une absence sont toutes deux détectées.
-stdout_log="$(find "$bundle/cells" -name agent.stdout.log | head -1)"
+stdout_log="$(find "$bundle/cells" -name agent.stdout.log | sed -n 1p)"
 cp "$stdout_log" "$tmp/stdout.saved"
 printf 'tamper\n' >> "$stdout_log"
 rc=0; python3 "$evidence" verify "$bundle" >/dev/null 2>&1 || rc=$?
@@ -319,7 +319,7 @@ else:
         raise SystemExit("preparation descendant still active")
 PY
 python3 "$evidence" verify "$tmp/runs/prepare-timeout" >/dev/null
-prepare_log="$(find "$tmp/runs/prepare-timeout/cells" -name prepare.log | head -1)"
+prepare_log="$(find "$tmp/runs/prepare-timeout/cells" -name prepare.log | sed -n 1p)"
 prepare_hash="$(python3 "$evidence" hash "$prepare_log")"
 sleep 0.3
 [[ "$(python3 "$evidence" hash "$prepare_log")" == "$prepare_hash" ]] || assert_line "$LINENO"
@@ -457,8 +457,8 @@ rc=0; wait "$runner_pid" || rc=$?
 [[ "$rc" -ne 0 ]] || assert_line "$LINENO"
 [[ -f "$tmp/runs/interrupted/manifest.json" ]] || assert_line "$LINENO"
 grep -q '"status": "interrupted"' "$tmp/runs/interrupted/manifest.json"
-find "$tmp/runs/interrupted/cells" -name prompt.md -type f | grep -q .
-interrupted_stderr="$(find "$tmp/runs/interrupted/cells" -name agent.stderr.log -type f | head -1)"
+find "$tmp/runs/interrupted/cells" -name prompt.md -type f | grep . >/dev/null
+interrupted_stderr="$(find "$tmp/runs/interrupted/cells" -name agent.stderr.log -type f | sed -n 1p)"
 [[ -f "$interrupted_stderr" ]] || assert_line "$LINENO"
 python3 "$evidence" verify "$tmp/runs/interrupted" >/dev/null
 stderr_size="$(wc -c < "$interrupted_stderr")"

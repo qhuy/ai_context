@@ -354,3 +354,9 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - Cause : ces registres ne vivent que dans le dépôt source, et `check-ai-references.sh` ne contrôle que les liens Markdown `[texte](chemin)`, pas les chemins cités entre accents graves.
 - Correction : `response-style.md` (+ copie du modèle) dit que les deux registres, et les six sessions mesurées, sont ceux du dépôt source du gabarit ai_context, absents d'un projet généré. Même défaut corrigé dans `subagent-contract.md` (`workflow/subagent-contract`).
 - Non couvert, à décider : commentaires « Origine » de `usage-report.sh` et `codex-usage.sh`, et deux commentaires de `knowledge.sh` citant des fiches du dépôt source ; aucun contrôle mécanique des chemins entre accents graves.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `tests/unit/test-correction-discipline.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

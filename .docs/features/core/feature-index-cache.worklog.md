@@ -553,3 +553,9 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - `tests/smoke-test.sh` : rendu `back_tech=go` et `front_tech=flutter` ajouté à l'étape des presets ; aucun changement de l'index de fiches. Référence : [core/tech-flutter-preset](../core/tech-flutter-preset.md) ; cette fiche n'évolue pas.
 
 - 2026-12-16 — surface traversée : `_lib.sh` et `build-feature-index.sh` lancent moins de programmes (lecture des fiches par paquets bornés, contrôle rapide de fraîcheur à partir de Bash 5.1, témoin de reconstruction portant le numéro de processus du constructeur). Le contenu de l'index ne change pas. Détail et preuves : fiche `core/hooks-sans-sous-processus`.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/_lib.sh`, `.ai/scripts/build-feature-index.sh`, `template/.ai/scripts/_lib.sh.jinja`, `template/.ai/scripts/build-feature-index.sh.jinja`, `tests/smoke-test.sh`, `tests/unit/test-build-feature-index-batch.sh`, `tests/unit/test-build-feature-index-robust.sh`, `tests/unit/test-feature-index-freshness.sh`, `tests/unit/test-hook-index-bounded-refresh.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

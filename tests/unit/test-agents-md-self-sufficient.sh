@@ -47,7 +47,7 @@ MD
 (
   cd "$tmp"
   out="$(bash .ai/scripts/check-shims.sh 2>&1 || true)"
-  echo "$out" | grep -q "AGENTS.md auto-suffisant" \
+  grep -q "AGENTS.md auto-suffisant" <<<"$out" \
     || { echo "$out"; fail "cas A : AGENTS.md auto-suffisant devrait être validé"; }
 )
 
@@ -66,7 +66,7 @@ MD
   rc=$?
   set -e
   [[ "$rc" -ne 0 ]] || { echo "$out"; fail "cas B : un AGENTS.md sans hard rules devrait faire échouer check-shims"; }
-  echo "$out" | grep -q "self-suffisance" \
+  grep -q "self-suffisance" <<<"$out" \
     || { echo "$out"; fail "cas B : message 'self-suffisance' attendu"; }
 )
 

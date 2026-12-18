@@ -134,7 +134,7 @@ MD
   invalid_rc=$?
   set -e
   [[ "$invalid_rc" -ne 0 ]] || fail "source_project incohérent aurait dû échouer"
-  echo "$invalid_out" | grep -q "dossier source 'product-crm' different de source_project='legacy-erp'" \
+  grep -q "dossier source 'product-crm' different de source_project='legacy-erp'" <<<"$invalid_out" \
     || { echo "$invalid_out"; fail "message source_project attendu absent"; }
 
   cp hub/knowledge/legacy-erp/legacy-billing-invoice-rules.md invalid/knowledge/legacy-erp/missing-owner.md
@@ -144,7 +144,7 @@ MD
   missing_rc=$?
   set -e
   [[ "$missing_rc" -ne 0 ]] || fail "owner manquant aurait dû échouer"
-  echo "$missing_out" | grep -q "champ obligatoire 'owner' manquant" \
+  grep -q "champ obligatoire 'owner' manquant" <<<"$missing_out" \
     || { echo "$missing_out"; fail "message owner manquant attendu absent"; }
 
   # Champs optionnels portés par l'index : freshness.evidence et canonical_ref,
@@ -257,9 +257,9 @@ MD
     mix_rc=$?
     set -e
     [[ "$mix_rc" -ne 0 ]] || fail "frontmatter de commentaires aurait dû échouer"
-    echo "$mix_out" | grep -q "r0.md : frontmatter YAML invalide" || { echo "$mix_out"; fail "r0 : YAML invalide attendu"; }
+    grep -q "r0.md : frontmatter YAML invalide" <<<"$mix_out" || { echo "$mix_out"; fail "r0 : YAML invalide attendu"; }
     for n in r1 r2 r3; do
-      echo "$mix_out" | grep -q "✓ knowledge/legacy-erp/$n.md" || { echo "$mix_out"; fail "$n devrait rester valide"; }
+      grep -q "✓ knowledge/legacy-erp/$n.md" <<<"$mix_out" || { echo "$mix_out"; fail "$n devrait rester valide"; }
     done
     # Sans frontmatter de commentaires, le flux groupé sert : la fiche vérifiée
     # seule (r2) ne doit pas décaler le verdict de la suivante (r3, « false »).
@@ -268,9 +268,9 @@ MD
     set +e
     mix_out="$(bash .ai/scripts/check-knowledge.sh yamlmix 2>&1)"
     set -e
-    echo "$mix_out" | grep -q "r3.md : frontmatter YAML invalide" || { echo "$mix_out"; fail "r3 : YAML invalide attendu"; }
+    grep -q "r3.md : frontmatter YAML invalide" <<<"$mix_out" || { echo "$mix_out"; fail "r3 : YAML invalide attendu"; }
     for n in r1 r2; do
-      echo "$mix_out" | grep -q "✓ knowledge/legacy-erp/$n.md" || { echo "$mix_out"; fail "$n devrait rester valide"; }
+      grep -q "✓ knowledge/legacy-erp/$n.md" <<<"$mix_out" || { echo "$mix_out"; fail "$n devrait rester valide"; }
     done
   fi
 

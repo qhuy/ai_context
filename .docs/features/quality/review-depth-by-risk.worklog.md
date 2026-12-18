@@ -76,3 +76,9 @@ Tests : `test-review-level.sh` (commentaires, maillage, union base/périmètre, 
 - Revue 1 (`review/2026-11-30-42e2847f.md`) : go avec réserves, 3 constats corrigés (indentation et doublon de `doc.level`, section déploiement, chiffre de fiches).
 - Revue 2 (`review/2026-11-30-1d7ca678.md`) : go avec réserves, 3 constats corrigés en seconde ronde autorisée par l'utilisateur (tests portables macOS, message de doublon, section Validation).
 - Revue 3 (`review/2026-11-30-b31071eb.md`) : go avec réserves ; réserve restante (note) : la puce « Validation » attribue des cas au mauvais test ; remettre « trivial par volume et par type, standard par défaut, relèvement, erreur » sur `test-review-level.sh` et citer le test de `check-feature-docs.sh` à part.
+
+## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
+
+- Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
+- Fichiers concernés : `.ai/scripts/review-level.sh`, `template/.ai/scripts/review-level.sh.jinja`, `tests/unit/test-review-level.sh`.
+- Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.

@@ -289,7 +289,7 @@ YQ_V4=""
 yq_v4() {
   if [[ -z "$YQ_V4" ]]; then
     YQ_V4=0
-    if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; then YQ_V4=1; fi
+    if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; then YQ_V4=1; fi
   fi
   [[ "$YQ_V4" == 1 ]]
 }
@@ -359,10 +359,10 @@ check_lot_file() {
     1) lot_refuse "frontmatter absent"; return 1 ;;
     *) lot_refuse "frontmatter non refermé"; return 1 ;;
   esac
-  if ! printf '%s\n' "$hdr" | grep -Eqv '^[[:space:]]*(#.*)?$'; then lot_refuse "frontmatter vide"; return 1; fi
+  if ! grep -Eqv '^[[:space:]]*(#.*)?$' <<<"$hdr"; then lot_refuse "frontmatter vide"; return 1; fi
   # 2. Syntaxe : yq est le seul juge.
   if ! err="$(printf '%s\n' "$hdr" | yq -e -o=json '.' 2>&1 >/dev/null)"; then
-    err="$(printf '%s\n' "$err" | grep -v '^[[:space:]]*$' | head -1)"
+    err="$(printf '%s\n' "$err" | grep -v '^[[:space:]]*$' | sed -n 1p)"
     err="${err#Error: }"; err="${err#bad file ?-?: }"
     lot_refuse "frontmatter YAML invalide (refusé par yq : ${err:-en-tête vide})"
     return 1
@@ -388,7 +388,7 @@ check_lot_file() {
   q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag == \"!!str\" and test(\"^[a-z_][a-z0-9_]*\$\")) | \"P\" + strenv(AIC_SEP) + .)"
   q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag != \"!!str\" or (test(\"^[a-z_][a-z0-9_]*\$\") | not)) | \"E\" + strenv(AIC_SEP) + \"progress\" + $YQ_CTX)"
   if ! out="$(printf '%s\n' "$hdr" | AIC_SEP="$sep" yq "$q" 2>&1)"; then
-    lot_refuse "structure de l'en-tête illisible par yq ($(printf '%s\n' "$out" | head -1))"
+    lot_refuse "structure de l'en-tête illisible par yq ($(head -1 <<<"$out"))"
     return 1
   fi
   while IFS="$sep" read -r kind k t; do
@@ -816,8 +816,8 @@ cmd_plan() {
   launch_out="$(bash "$script_dir/aic.sh" dev launch "$slug" "${features[@]}" --base="$base_name" 2>&1)" || launch_rc=$?
   printf '%s\n' "$launch_out"
   [[ "$launch_rc" -eq 0 ]] || return "$launch_rc"
-  id="$(printf '%s\n' "$launch_out" | sed -n 's/^- chantier : //p' | head -1)"
-  tracking="$(printf '%s\n' "$launch_out" | sed -n 's/^- branche de suivi : //p' | head -1)"
+  id="$(printf '%s\n' "$launch_out" | sed -n 's/^- chantier : //p' | sed -n 1p)"
+  tracking="$(printf '%s\n' "$launch_out" | sed -n 's/^- branche de suivi : //p' | sed -n 1p)"
   if [[ -z "$id" || "$tracking" != "aic/batch-$id" ]]; then
     printf "\nPlan refusé : sortie du lancement illisible (identifiant « %s »). Rien n'a été créé.\n" "$id"
     return 4
@@ -858,7 +858,7 @@ cmd_plan() {
   lot_files=()
   for f in "$wt/$rel_dir"/*.md; do [[ "$f" == */coverage.md ]] || lot_files+=("$f"); done
   if ! cmd_check_lot "${lot_files[@]}" > "$work/check-lot.out"; then
-    blocked "fichiers de lot non conformes ($(grep 'REFUS' "$work/check-lot.out" | head -1))" "branche locale $tracking sans commit"
+    blocked "fichiers de lot non conformes ($(grep 'REFUS' "$work/check-lot.out" | sed -n 1p))" "branche locale $tracking sans commit"
   fi
   gpl add -- "$rel_dir" >/dev/null 2>&1 || blocked "git add en échec" "branche locale $tracking sans commit"
   gpl commit -q -m "docs(batch): planifier le chantier $id" >/dev/null 2>"$work/commit.err" \
@@ -895,7 +895,7 @@ cmd_plan() {
         || blocked "inscription de l'adresse de la PR de suivi en échec ($f)" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
     done
     cmd_check_lot "${lot_files[@]}" > "$work/check-lot.out" \
-      || blocked "fichiers de lot non conformes après l'inscription de l'adresse ($(grep 'REFUS' "$work/check-lot.out" | head -1))" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
+      || blocked "fichiers de lot non conformes après l'inscription de l'adresse ($(grep 'REFUS' "$work/check-lot.out" | sed -n 1p))" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
     local planned_head tpr_files want_files
     planned_head="$(gpl rev-parse -q --verify HEAD 2>/dev/null)" || blocked "tête de la branche de suivi illisible" "PR de suivi ouverte ($pr_url), branche $tracking poussée sans son adresse"
     want_files="$(for f in "${lot_files[@]}"; do printf '%s\n' "$rel_dir/${f##*/}"; done | LC_ALL=C sort)"
@@ -1178,13 +1178,13 @@ batch_load() {
   id="$(basename "$file" .md)"
   [[ "$BATCH_TSV" == "$id$sep"* || "$BATCH_TSV" == *$'\n'"$id$sep"* ]] || { printf '%s : pas un fichier de lot du dossier (<nom-court>-NN.md)\n' "$file"; return 4; }
   cov="$dir/coverage.md"
-  BATCH_BASE="$(sed -n 's/^Base : `\([^`]*\)`.*/\1/p' "$cov" 2>/dev/null | head -1)"
+  BATCH_BASE="$(sed -n 's/^Base : `\([^`]*\)`.*/\1/p' "$cov" 2>/dev/null | sed -n 1p)"
   [[ "$BATCH_BASE" =~ ^[A-Za-z0-9._/-]+$ ]] || { printf '%s : ligne « Base : `<branche>` » absente ou illisible ; branche d%sintégration inconnue\n' "$cov" "'"; return 4; }
   return 0
 }
 
 # batch_field <id> <n°> — champ n° (1 id … 9 dépendances) du lot <id> dans BATCH_TSV.
-batch_field() { printf '%s' "$BATCH_TSV" | awk -F$'\037' -v id="$1" -v n="$2" '$1 == id { print $n; exit }'; }
+batch_field() { awk -F$'\037' -v id="$1" -v n="$2" '$1 == id { print $n; exit }' <<<"$BATCH_TSV"; }
 
 # base_candidates <id> — lots livrés dont le lot doit partir : ses ancêtres (depends_on,
 # transitif) et les autres lots livrés de sa fiche ; un lot non abouti (PR en brouillon) n'en est
@@ -1296,17 +1296,17 @@ cmd_complement() {
   scopes="$( (cmd_scopes "$fiche_tmp") 2>/dev/null)" || rc=$?
   rm -f "$fiche_tmp"
   [[ "$rc" -eq 0 ]] || { printf 'COMPLEMENT: REFUS — périmètres de la fiche %s illisibles\n' "$feat"; return 4; }
-  if ! printf '%s\n' "$scopes" | grep -qxF -- "$scope"; then
+  if ! grep -qxF -- "$scope" <<<"$scopes"; then
     printf 'COMPLEMENT: blocked reason=périmètre-non-annoncé scope=%s\nBesoin indispensable dans le périmètre « %s », que la fiche %s n%sannonce pas : blocage, lot arrêté, rien n%sest poussé.\n' "$scope" "$scope" "$feat" "'" "'"
     return 0
   fi
   # Un seul lot complémentaire par besoin, une seule relance du lot qui l'a demandé.
   x="$(printf '%s' "$BATCH_TSV" | awk -F$'\037' -v me="$me" '$6 == me { print $1 " " $5 }')"
   if [[ -n "$x" ]]; then
-    if printf '%s\n' "$x" | grep -Eq ' (planned|running|waiting)$'; then
-      printf 'COMPLEMENT: REFUS — %s : lot complémentaire déjà en cours (%s) ; le lot devrait être waiting\n' "$me" "$(printf '%s\n' "$x" | grep -E ' (planned|running|waiting)$' | head -1)"; return 4
+    if grep -Eq ' (planned|running|waiting)$' <<<"$x"; then
+      printf 'COMPLEMENT: REFUS — %s : lot complémentaire déjà en cours (%s) ; le lot devrait être waiting\n' "$me" "$(printf '%s\n' "$x" | grep -E ' (planned|running|waiting)$' | sed -n 1p)"; return 4
     fi
-    printf 'COMPLEMENT: blocked reason=second-besoin complement=%s\nLe lot a déjà eu son lot complémentaire et sa relance : un second besoin est un blocage, lot arrêté, rien n%sest poussé.\n' "$(printf '%s\n' "$x" | head -1 | cut -d' ' -f1)" "'"
+    printf 'COMPLEMENT: blocked reason=second-besoin complement=%s\nLe lot a déjà eu son lot complémentaire et sa relance : un second besoin est un blocage, lot arrêté, rien n%sest poussé.\n' "$(printf '%s\n' "$x" | sed -n 1p | cut -d' ' -f1)" "'"
     return 0
   fi
   n="$(printf '%s' "$BATCH_TSV" | awk -F$'\037' '{ if ($2 + 0 > m) m = $2 + 0 } END { print m + 0 }')"
@@ -1758,7 +1758,7 @@ report_build() {
     || { printf -- '- %s : pas un dossier de chantier (<AAAA-MM-JJ>-<nom-court>)\n' "$dir"; return 4; }
   slug="${REPORT_ID:11}"
   REPORT_REL="$AI_CONTEXT_DOCS_ROOT/batches/$REPORT_ID"
-  first="$(batch_lots "$dir" | head -1)"
+  first="$(batch_lots "$dir" | sed -n 1p)"
   [[ -n "$first" ]] || { printf -- '- %s : aucun fichier de lot\n' "$dir"; return 4; }
   batch_load "$first" || return 4
   : > "$out/meta"
@@ -1888,11 +1888,11 @@ cmd_finish() {
   unpushed="$(git -C "$top" rev-list "refs/remotes/origin/$tracking..HEAD" 2>/dev/null)" \
     || { echo "FINISH: REFUS — contrôle impossible : git rev-list en échec sur les commits non poussés ; rien n'est écrit"; return 4; }
   [[ -z "$unpushed" ]] \
-    || { echo "FINISH: REFUS — commit non poussé $(printf '%s' "$unpushed" | head -1 | cut -c1-12) sur la branche de suivi : seul l'état poussé est publié, pousser ou retirer ce commit d'abord ; rien n'est écrit ni poussé"; return 4; }
+    || { echo "FINISH: REFUS — commit non poussé $(printf '%s' "$unpushed" | sed -n 1p | cut -c1-12) sur la branche de suivi : seul l'état poussé est publié, pousser ou retirer ce commit d'abord ; rien n'est écrit ni poussé"; return 4; }
   git -C "$top" diff --quiet "refs/remotes/origin/$tracking" HEAD -- "$rel" ":(exclude)$rel/report.md" \
     || { echo "FINISH: REFUS — fichiers de lot différents de la branche poussée origin/$tracking : pousser l'état du chantier d'abord ; rien n'est écrit"; return 4; }
   # Tête distante lue sur le serveur : elle doit être celle que le compte rendu décrit.
-  remote="$(git -C "$top" ls-remote origin "refs/heads/$tracking" 2>/dev/null | awk '{ print $1; exit }')"
+  remote="$(git -C "$top" ls-remote origin "refs/heads/$tracking" 2>/dev/null | awk 'NR == 1 { print $1 }')"
   [[ -n "$remote" ]] || { echo "FINISH: REFUS — tête distante de $tracking illisible (git ls-remote) ; rien n'est écrit"; return 4; }
   [[ "$remote" == "$local_ref" ]] \
     || { echo "FINISH: REFUS — la branche de suivi distante a avancé depuis le dernier fetch : récupérer son état (git fetch), puis relancer ; rien n'est écrit"; return 4; }
@@ -1912,7 +1912,7 @@ cmd_finish() {
       || { printf 'contrôle du périmètre impossible : git log en échec sur %s/coverage.md' "$rel"; return 1; }
     plan_commit="$(printf '%s\n' "$plan_commit" | sed '/^$/d' | tail -1)"
     [[ -n "$plan_commit" ]] || { printf 'contrôle du périmètre impossible : aucun commit de planification pour %s/coverage.md' "$rel"; return 1; }
-    plan_base="$(git -C "$top" show "$plan_commit:$rel/coverage.md" 2>/dev/null | sed -n 's/^Base : `\([^`]*\)`.*/\1/p' | head -1)"
+    plan_base="$(git -C "$top" show "$plan_commit:$rel/coverage.md" 2>/dev/null | sed -n 's/^Base : `\([^`]*\)`.*/\1/p' | sed -n 1p)"
     [[ "$plan_base" == "$BATCH_BASE" ]] \
       || { printf 'ligne « Base » de coverage.md modifiée depuis la planification (%s, écrite : %s)' "$BATCH_BASE" "${plan_base:-illisible}"; return 1; }
     git -C "$top" rev-parse --verify -q "$BATCH_BASE^{commit}" >/dev/null || { printf 'branche d%sintégration %s inconnue (git fetch ?)' "'" "$BATCH_BASE"; return 1; }

@@ -195,15 +195,15 @@ echo "  ✓ client TFVC absent : échec autonome et diagnostic PATH"
 # ─── 4. doctor : passe et voit le provider tfvc ───
 doctor_out="$( cd "$out" && bash .ai/scripts/doctor.sh 2>&1 )" \
   || { printf '%s\n' "$doctor_out"; fail "doctor échoue sur un scaffold tfvc sain"; }
-printf '%s' "$doctor_out" | grep -qi "tfvc" \
+printf '%s' "$doctor_out" | grep -i "tfvc" >/dev/null \
   || { printf '%s\n' "$doctor_out"; fail "doctor n'annonce pas le provider tfvc"; }
 echo "  ✓ doctor : PASS et provider tfvc détecté"
 
 # ─── 5. review : rapporte plusieurs pending changes TFVC ───
 review_out="$( cd "$out" && bash .ai/scripts/review-delta.sh 2>&1 || true )"
-printf '%s' "$review_out" | grep -q "src/service.cs" \
+printf '%s' "$review_out" | grep "src/service.cs" >/dev/null \
   || { printf '%s\n' "$review_out"; fail "review-delta ne voit pas le pending change TFVC"; }
-printf '%s' "$review_out" | grep -q "src/secondary.cs" \
+printf '%s' "$review_out" | grep "src/secondary.cs" >/dev/null \
   || { printf '%s\n' "$review_out"; fail "review-delta ne voit pas le second pending change TFVC"; }
 echo "  ✓ review : plusieurs pending changes TFVC visibles dans le rapport"
 

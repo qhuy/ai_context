@@ -135,7 +135,7 @@ git checkout -q -- suivi.txt
 
 # --- Une erreur n'est jamais un delta vide ---------------------------------------------
 rc=0; err_out="$(bash "$SCRIPT" --base=inexistante --head=HEAD 2>/dev/null)" || rc=$?
-check "ref inexistante : DELTA: error" "1" "$(printf '%s\n' "$err_out" | head -1 | grep -c '^DELTA: error reason=ref-introuvable$')"
+check "ref inexistante : DELTA: error" "1" "$(printf '%s\n' "$err_out" | sed -n 1p | grep -c '^DELTA: error reason=ref-introuvable$')"
 check "ref inexistante : code 1" "1" "$rc"
 rc=0; err_out="$(bash "$SCRIPT" --base=HEAD --head=inexistante 2>/dev/null)" || rc=$?
 check "head inexistante : code 1" "1" "$rc"
@@ -144,7 +144,7 @@ check "head inexistante : jamais DELTA: empty" "0" "$(printf '%s\n' "$err_out" |
 printf 'corrompu' > "$tmp/mauvais-index"
 rc=0; err_out="$(GIT_INDEX_FILE="$tmp/mauvais-index" bash "$SCRIPT" --staged 2>/dev/null)" || rc=$?
 check "index corrompu (--staged) : code 1" "1" "$rc"
-check "index corrompu : DELTA: error" "1" "$(printf '%s\n' "$err_out" | head -1 | grep -c '^DELTA: error')"
+check "index corrompu : DELTA: error" "1" "$(printf '%s\n' "$err_out" | sed -n 1p | grep -c '^DELTA: error')"
 
 # --- Exclusions à profondeur exacte ------------------------------------------------------------
 printf 'v\n' > suivi.txt
@@ -227,7 +227,7 @@ git rm -qf --cached hook-probe.txt; rm -f hook-probe.txt hook-probe2.txt
 # --- Provider sans périmètre ---------------------------------------------------
 rc=0; none_out="$(AI_CONTEXT_VCS_PROVIDER=none bash "$SCRIPT" 2>/dev/null)" || rc=$?
 check "provider none : périmètre indisponible (code 1)" "1" "$rc"
-check "provider none : DELTA: error" "1" "$(printf '%s\n' "$none_out" | head -1 | grep -c '^DELTA: error reason=provider-sans-perimetre$')"
+check "provider none : DELTA: error" "1" "$(printf '%s\n' "$none_out" | sed -n 1p | grep -c '^DELTA: error reason=provider-sans-perimetre$')"
 
 # --- TFVC (faux client tf) -------------------------------------------------------
 mkdir -p .ai bin
@@ -265,7 +265,7 @@ printf '#!/bin/sh\nexit 1\n' > bin/tf-ko
 mkdir -p bin-ko; cp bin/tf-ko bin-ko/tf; chmod +x bin-ko/tf
 rc=0; tf_out="$(PATH="$PWD/bin-ko:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" 2>/dev/null)" || rc=$?
 check "TFVC : tf status en échec, code 1" "1" "$rc"
-check "TFVC : tf status en échec, DELTA: error" "1" "$(printf '%s\n' "$tf_out" | head -1 | grep -c '^DELTA: error')"
+check "TFVC : tf status en échec, DELTA: error" "1" "$(printf '%s\n' "$tf_out" | sed -n 1p | grep -c '^DELTA: error')"
 rc=0; PATH="$PWD/bin:$PATH" AI_CONTEXT_VCS_PROVIDER=tfvc bash "$SCRIPT" --base=a --head=b >/dev/null 2>&1 || rc=$?
 check "TFVC : plage refusée (code 2)" "2" "$rc"
 : > "$tmp/pending.txt"
@@ -300,7 +300,7 @@ git commit -qm second
 check "--list --base/--head : la plage" "$(printf '3\t1\ta.txt\n2\t0\tc.txt')" "$(bash "$SCRIPT" --list --base=HEAD~1 --head=HEAD 2>/dev/null)"
 rc=0; out="$(bash "$SCRIPT" --list --base=inexistante --head=HEAD 2>/dev/null)" || rc=$?
 check "--list : référence inexistante, code 1" "1" "$rc"
-check "--list : référence inexistante, DELTA: error (jamais un delta vide)" "1" "$(printf '%s\n' "$out" | head -1 | grep -c '^DELTA: error')"
+check "--list : référence inexistante, DELTA: error (jamais un delta vide)" "1" "$(printf '%s\n' "$out" | sed -n 1p | grep -c '^DELTA: error')"
 rc=0; bash "$SCRIPT" --list --base=a >/dev/null 2>&1 || rc=$?
 check "--list --base sans --head : erreur d'usage" "2" "$rc"
 

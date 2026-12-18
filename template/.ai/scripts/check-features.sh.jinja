@@ -141,7 +141,7 @@ for f in "${files[@]}"; do
   # de recherche doit pouvoir itérer sans qu'une seule fiche neutralise tout le
   # rappel. Un tableau vide reste valide mais produit un nudge : le template le
   # pose volontairement pour forcer la décision « renseigner ou retirer ».
-  if printf '%s\n' "$fm" | grep -qE '^keywords:'; then
+  if grep -qE '^keywords:' <<<"$fm"; then
     keywords_state="valid"
     if command -v yq >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
       keywords_state=$(
@@ -157,13 +157,13 @@ for f in "${files[@]}"; do
             '
       ) || keywords_state="invalid"
     else
-      keywords_inline=$(printf '%s\n' "$fm" | awk '
+      keywords_inline=$(awk '
         /^keywords:/ { sub(/^keywords:[[:space:]]*/, ""); print; exit }
-      ')
+      ' <<<"$fm")
       if [[ -n "$keywords_inline" && ! "$keywords_inline" =~ ^\[.*\]$ ]]; then
         keywords_state="invalid"
       elif printf '%s' "$keywords_inline" \
-        | grep -Eq '(^|\[|,)[[:space:]]*(-?[0-9]+([.][0-9]+)?|true|false|null|~)[[:space:]]*(,|\])'; then
+        | grep -E '(^|\[|,)[[:space:]]*(-?[0-9]+([.][0-9]+)?|true|false|null|~)[[:space:]]*(,|\])' >/dev/null; then
         # Sans parseur YAML, bloquer au moins les types non-string évidents en
         # flow style (`[123]`, `[true]`, `[null]`).
         keywords_state="invalid"
@@ -181,7 +181,7 @@ for f in "${files[@]}"; do
 
 
   # Metadata opt-in, strict when present, including the no-yq fallback.
-  if printf '%s\n' "$fm" | grep -q '^capabilities:'; then
+  if grep -q '^capabilities:' <<<"$fm"; then
     capability_valid=1
     if command -v yq >/dev/null 2>&1; then
       printf '%s\n' "$fm" | yq -o=json '.' | jq -e '
@@ -196,14 +196,14 @@ for f in "${files[@]}"; do
         /^capabilities:/ { inside=1; print; next }
         inside && /^[^[:space:]]/ { inside=0 }
         inside { print }
-      ' | grep -Eq "[\"'][\"']"; then
+      ' | grep -E "[\"'][\"']" >/dev/null; then
         capability_valid=0
       fi
       if [[ -n "$capability_inline" && "$capability_inline" != '[]' && ! "$capability_inline" =~ ^\[.*\]$ ]]; then
         capability_valid=0
       elif [[ -z "$capability_values" && "$capability_inline" != '[]' ]]; then
         capability_valid=0
-      elif [[ -n "$capability_values" ]] && printf '%s\n' "$capability_values" | grep -qEv '^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$'; then
+      elif [[ -n "$capability_values" ]] && grep -qEv '^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$' <<<"$capability_values"; then
         capability_valid=0
       fi
     fi
@@ -214,7 +214,7 @@ for f in "${files[@]}"; do
   fi
 
   for key in $REQUIRED_FIELDS; do
-    if ! echo "$fm" | grep -qE "^$key:"; then
+    if ! grep -qE "^$key:" <<<"$fm"; then
       if [[ "$key" == "type" ]]; then
         ko "$f : clé frontmatter 'type' manquante (requise depuis v1.0) — backfill : bash .ai/scripts/aic.sh migrate okf-type --apply"
       else
@@ -287,7 +287,7 @@ for f in "${files[@]}"; do
   # consommateur qui vient de faire `copier update`.
   # Guard `grep -q` (en condition `if`, exempté de set -e) : le champ peut être absent
   # et `set -o pipefail` ferait échouer une extraction directe — le ✗ deviendrait un abort.
-  if echo "$fm" | grep -qE '^type:'; then
+  if grep -qE '^type:' <<<"$fm"; then
     declared_type=$(echo "$fm" | grep -E '^type:' | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
     if ! is_valid_type "$declared_type"; then
       ko "$f : type='$declared_type' hors enum ($TYPE_ENUM)"
@@ -306,8 +306,8 @@ for f in "${files[@]}"; do
   # Fenêtre de migration : l'absence d'accuracy sur une référence active ou
   # planned est seulement signalée (contrat technique sans règle : rien).
   rule_type=""
-  if echo "$fm" | grep -qE '^type:'; then
-    rule_type=$(echo "$fm" | grep -E '^type:' | head -n 1 | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
+  if grep -qE '^type:' <<<"$fm"; then
+    rule_type=$(echo "$fm" | grep -E '^type:' | sed -n 1p | sed -E 's/^type:[[:space:]]*//; s/["'"'"']//g' | tr -d '[:space:]')
   fi
   rule_holder=0
   [[ "$rule_type" == "reference" || "$rule_type" == "contract" ]] && rule_holder=1

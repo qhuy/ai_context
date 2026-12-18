@@ -64,7 +64,7 @@ commit_msg_rc() {
   echo "$rc"
 }
 stop_blocks() {
-  (cd "$1" && printf '{}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null) | grep -q '"decision":"block"'
+  (cd "$1" && printf '{}' | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null) | grep '"decision":"block"' >/dev/null
 }
 
 # ─── Jeu de fiches héritées (critère 7) ─────────────────────────────────────

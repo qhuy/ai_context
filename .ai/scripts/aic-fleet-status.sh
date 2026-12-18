@@ -223,16 +223,16 @@ if [[ -n "$source_repo" ]]; then
   tags_desc="$(git -C "$source_repo" tag --list 'v*' --sort=-v:refname 2>/dev/null || true)"
   tags_asc="$(git -C "$source_repo" tag --list 'v*' --sort=v:refname 2>/dev/null || true)"
 fi
-latest="$(printf '%s\n' "$tags_desc" | sed -n '1p')"
+latest="$(sed -n '1p' <<<"$tags_desc")"
 all_tags_asc="$tags_asc"
 if [[ -n "$target_opt" ]]; then
-  if ! printf '%s\n' "$tags_asc" | grep -qxF -- "$target_opt"; then
+  if ! grep -qxF -- "$target_opt" <<<"$tags_asc"; then
     echo "Version visée introuvable : tag « $target_opt » absent des tags v* du dépôt source (${source_repo:-aucun dépôt source})." >&2
     exit 2
   fi
   latest="$target_opt"
   # Les versions postérieures à la cible ne comptent pas dans l'écart.
-  tags_asc="$(printf '%s\n' "$tags_asc" | awk -v t="$target_opt" '{ print } $0 == t { exit }')"
+  tags_asc="$(awk -v t="$target_opt" '{ print } $0 == t { exit }' <<<"$tags_asc")"
 fi
 latest_label="${latest:-inconnue}"
 
@@ -391,10 +391,10 @@ process_project() {
       elif [[ -n "$latest" && "$installed" == "$latest" ]]; then
         gap="à jour"
         newer=""
-      elif printf '%s\n' "$tags_asc" | grep -qxF -- "$installed"; then
+      elif grep -qxF -- "$installed" <<<"$tags_asc"; then
         newer="$(printf '%s\n' "$tags_asc" | awk -v v="$installed" 'f { n++ } $0 == v { f = 1 } END { print n + 0 }')"
         gap="$newer version(s) de retard"
-      elif [[ -n "$target_opt" ]] && printf '%s\n' "$all_tags_asc" | grep -qxF -- "$installed"; then
+      elif [[ -n "$target_opt" ]] && grep -qxF -- "$installed" <<<"$all_tags_asc"; then
         gap="en avance sur la version visée"
         newer=""
       else

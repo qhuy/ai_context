@@ -49,7 +49,7 @@ contains() {
   else
     echo "  ✗ $label"
     echo "      attendu (extrait) : $needle"
-    printf '%s\n' "$haystack" | sed 's/^/      | /' | head -30
+    printf '%s\n' "$haystack" | sed 's/^/      | /' | sed -n '1,30p'
     fail_mark
   fi
 }
@@ -180,7 +180,7 @@ line_of() { printf '%s\n' "$2" | grep -n -F -m1 -- "$1" | cut -d: -f1 || true; }
 
 # yq v4 est une condition du lancement (décision 6 de la fiche) : sans lui sur ce poste, les
 # cas qui attendent un succès sont sautés et annoncés ; le refus sans yq est testé à l'étape 10.
-if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -Eq '(^| )v?4\.'; then YQ4=1; else
+if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; then YQ4=1; else
   YQ4=0; echo "  · yq v4 absent de ce poste : les cas de lancement réussi sont sautés"; fi
 ok_if_yq() { if [[ "$YQ4" == 1 ]]; then check "$1" "0" "$2"; else check "$1 (sans yq v4 : refus attendu)" "4" "$2"; fi; }
 

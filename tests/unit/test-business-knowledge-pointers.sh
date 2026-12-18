@@ -180,7 +180,7 @@ for g in "$guide" "template/$guide.jinja"; do
 # Toute variante de l'ancien placement est refusée, dans le guide, le miroir et la fiche.
 for doc in "$guide" "template/$guide.jinja" ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
   d_flat="$(tr '\n' ' ' < "$doc" | tr -s ' ')"
-  if printf '%s' "$d_flat" | grep -Eq 'fiche (`reference` |de référence )(du|de ce) projet|Chacun la rapatrie à son tour'; then
+  if printf '%s' "$d_flat" | grep -E 'fiche (`reference` |de référence )(du|de ce) projet|Chacun la rapatrie à son tour' >/dev/null; then
     fail "$doc : ancienne règle de placement (référence du projet) encore écrite"
   fi
 done
@@ -188,7 +188,7 @@ done
 # l'historique (dernière section) peut la citer.
 for doc in ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
   n_flat="$(awk '/^## Historique/{exit} {print}' "$doc" | tr '\n' ' ' | tr -s ' ')"
-  if printf '%s' "$n_flat" | grep -Eiq 'chaque projet (porte )?ses propres (fiches de )?références?|dans sa propre fiche de référence'; then
+  if printf '%s' "$n_flat" | grep -Ei 'chaque projet (porte )?ses propres (fiches de )?références?|dans sa propre fiche de référence' >/dev/null; then
     fail "$doc : ancienne formulation (références propres à chaque projet) hors historique"
   fi
 done
@@ -247,7 +247,7 @@ done
   [[ "$g_flat" == *"sans recopier la référence"* ]] \
     || fail "$g : migration unique non écrite"
   # Ancienne formulation normative, refusée dans le guide (l'historique des fiches peut la citer).
-  ! printf '%s' "$g_flat" | grep -Eiq 'chaque projet porte ses propres (fiches de )?références?' \
+  ! printf '%s' "$g_flat" | grep -Ei 'chaque projet porte ses propres (fiches de )?références?' >/dev/null \
     || fail "$g : ancienne formulation « chaque projet porte ses propres références » encore normative"
   # Toute nouvelle règle métier va dans une fiche de référence. Le hub ne
   # reçoit plus de nouvelle règle ; une règle héritée n'a pas de procédure de
@@ -256,7 +256,7 @@ done
     || fail "$g : fiche de référence comme destination de toute nouvelle règle métier non écrite"
   [[ "$g_flat" == *"La campagne ne part jamais d'une règle héritée du hub : \`copies --check\` la refuse toujours (code 3, motif \`hub_rule_to_migrate\`)"* && "$g_flat" == *"sa migration vers une fiche \`reference\` n'a pas de procédure : si elle devient nécessaire (campagne de reprise, changement de la règle), le cadrage s'arrête et demande à l'utilisateur"* && "$g_flat" != *"ou une règle héritée du hub, par exemple"* ]] \
     || fail "$g : arrêt sur une règle héritée du hub (migration sans procédure) non écrit"
-  ! printf '%s' "$g_flat" | grep -Eq "hub seulement (pour|quand)|règle du hub non publiée|Le hub sert seulement" \
+  ! printf '%s' "$g_flat" | grep -E "hub seulement (pour|quand)|règle du hub non publiée|Le hub sert seulement" >/dev/null \
     || fail "$g : le hub est encore proposé comme rangement d'une règle métier"
   [[ "$g_flat" == *"codent chacun de leur côté n'est pas couverte : le cadrage s'arrête et demande à l'utilisateur où ranger la référence"* ]] \
     || fail "$g : arrêt du cadrage pour une règle codée séparément par plusieurs dépôts non écrit"
@@ -314,13 +314,13 @@ trap 'rm -f "$guide_shingles" "$probe"' EXIT
 shingles "$guide" > "$guide_shingles"
 copies_guide() {
   # Contenu complet de la surface, sans préfiltre lexical.
-  shingles "$1" | comm -12 - "$guide_shingles" | grep -q .
+  shingles "$1" | comm -12 - "$guide_shingles" | grep . >/dev/null
 }
 surfaces=(.docs/FEATURE_TEMPLATE.md "template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja")
 for f in "${pointers[@]}"; do surfaces+=("$f" "template/$f.jinja"); done
 for f in "${surfaces[@]}"; do
   if copies_guide "$f"; then
-    fail "$f : recopie du guide au lieu d'un renvoi ($(shingles "$f" | comm -12 - "$guide_shingles" | head -1))"
+    fail "$f : recopie du guide au lieu d'un renvoi ($(shingles "$f" | comm -12 - "$guide_shingles" | sed -n 1p))"
   fi
 done
 # Cas négatifs : une phrase du guide injectée dans un miroir, ou recopiée sur

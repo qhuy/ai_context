@@ -31,13 +31,13 @@ nudge() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$1" | b
 
 # Cas 1 : édition d'une fiche existante → nudge avec sœurs + famille d'id.
 out="$(nudge "$tmp/.docs/features/sales/reports.md")"
-echo "$out" | grep -q 'raison' || fail "nudge devrait poser la question de raison d'être"
-echo "$out" | grep -q 'sales/reports-rights' || fail "devrait lister la sœur reports-rights"
-echo "$out" | grep -q 'famille' || fail "reports-rights devrait être marquée famille d'id"
-echo "$out" | grep -q 'sales/imports' || fail "devrait lister la sœur imports"
-echo "$out" | grep -q 'reports.worklog' && fail "ne devrait PAS lister le worklog"
-echo "$out" | grep -q 'sales/index' && fail "ne devrait PAS lister index.md"
-echo "$out" | grep -q 'sales/log' && fail "ne devrait PAS lister log.md"
+grep -q 'raison' <<<"$out" || fail "nudge devrait poser la question de raison d'être"
+grep -q 'sales/reports-rights' <<<"$out" || fail "devrait lister la sœur reports-rights"
+grep -q 'famille' <<<"$out" || fail "reports-rights devrait être marquée famille d'id"
+grep -q 'sales/imports' <<<"$out" || fail "devrait lister la sœur imports"
+grep -q 'reports.worklog' <<<"$out" && fail "ne devrait PAS lister le worklog"
+grep -q 'sales/index' <<<"$out" && fail "ne devrait PAS lister index.md"
+grep -q 'sales/log' <<<"$out" && fail "ne devrait PAS lister log.md"
 
 # Cas 2 : édition d'un worklog → rien.
 out="$(nudge "$tmp/.docs/features/sales/reports.worklog.md")"

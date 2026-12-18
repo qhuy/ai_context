@@ -91,16 +91,16 @@ run_check() {
 # diagnostiquées comme bloquantes, pas seulement mentionnées.
 rc=0; run_check || rc=$?
 [[ "$rc" -eq 1 ]] || fail "prérequis : deux fiches à type défectueux doivent faire sortir 1 (obtenu $rc)"
-echo "$CHECK_OUT" | grep -q "✗.*bad-type.md : type='bogus' hors enum" \
+grep -q "✗.*bad-type.md : type='bogus' hors enum" <<<"$CHECK_OUT" \
   || fail "fiche hors-enum non diagnostiquée dans la passe (court-circuit ?)"
 if [[ "$has_jq" -eq 1 ]]; then
-  echo "$CHECK_OUT" | grep -q "✗.*no-type.md : clé frontmatter 'type' manquante" \
+  grep -q "✗.*no-type.md : clé frontmatter 'type' manquante" <<<"$CHECK_OUT" \
     || fail "fiche sans type non diagnostiquée dans la passe (court-circuit ?)"
 else
   echo "  ⏭️  diagnostic 'type manquante' skippé (jq absent : REQUIRED_FIELDS sur fallback codé)"
 fi
 # Verdict final atteint = la boucle n'a pas été abortée par set -e / pipefail.
-echo "$CHECK_OUT" | grep -q "❌ FAIL" \
+grep -q "❌ FAIL" <<<"$CHECK_OUT" \
   || fail "check-features semble avoir aborté avant son verdict final (set -e / pipefail ?)"
 echo "  ✓ pas de court-circuit : les deux défauts tombent dans la même passe, verdict atteint"
 
@@ -115,7 +115,7 @@ grep -q '^type: feature' "$tmp/.docs/features/back/no-type.md" \
 # Le hint de check-features dit vrai : le ✗ qu'il conseille de corriger par
 # `migrate okf-type --apply` a bien disparu ; le hors-enum restant bloque toujours.
 rc=0; run_check || rc=$?
-if echo "$CHECK_OUT" | grep -q "clé frontmatter 'type' manquante"; then
+if grep -q "clé frontmatter 'type' manquante" <<<"$CHECK_OUT"; then
   fail "le ✗ 'type manquante' survit au backfill : le hint de check-features ne résout pas l'échec"
 fi
 [[ "$rc" -eq 1 ]] || fail "le type hors-enum restant doit encore bloquer après backfill (obtenu $rc)"
@@ -123,7 +123,7 @@ echo "  ✓ hint de backfill effectif : migrate --apply lève le ✗ 'type manqu
 
 # ─── 3 : migrate idempotent (les deux fiches déclarent maintenant un type) ───
 out2="$( cd "$tmp" && bash .ai/scripts/migrate-okf-type.sh --apply 2>&1 )"
-echo "$out2" | grep -q "déjà un type" \
+grep -q "déjà un type" <<<"$out2" \
   || fail "migrate n'est pas idempotent (2e --apply devrait être un no-op)"
 echo "  ✓ migrate okf-type : idempotent, n'écrase pas un type existant"
 

@@ -88,8 +88,8 @@ k search --hub hub --json relance factures | jq -e '[.[].uri] == ["knowledge://c
 k search --hub hub --json "relance des factures" | jq -e 'length == 1' >/dev/null \
   || fail "la recherche par phrase exacte ne retrouve plus la règle"
 search_text="$(k search --hub hub eligibilite relance)"
-echo "$search_text" | grep -q 'ÉCART' || fail "la sortie texte ne signale pas l'écart"
-echo "$search_text" | grep -q 'changement proposé par billetterie/billets-nominatifs-relance' \
+grep -q 'ÉCART' <<<"$search_text" || fail "la sortie texte ne signale pas l'écart"
+grep -q 'changement proposé par billetterie/billets-nominatifs-relance' <<<"$search_text" \
   || fail "la sortie texte ne signale pas la proposition en cours"
 
 # --- Recherche inverse des livrables impactés -------------------------------
@@ -136,9 +136,9 @@ k impacts --hub hub --json feature://crm/conditions-beneficiaire | jq -e '
 k impacts --hub hub --json feature://autre-depot/crm/conditions-x | jq -e '
   .known == null and .target_kind == "external_feature" and (.impacts | length) == 1
 ' >/dev/null || fail "impacts sur une fiche d'un autre dépôt"
-k impacts --hub hub feature://crm/conditions-beneficiaire | grep -q 'type : reference' \
+k impacts --hub hub feature://crm/conditions-beneficiaire | grep 'type : reference' >/dev/null \
   || fail "sortie texte des impacts : type de la fiche cible absent"
-k impacts --hub hub feature://autre-depot/crm/conditions-x | grep -q 'autre dépôt, non vérifiable' \
+k impacts --hub hub feature://autre-depot/crm/conditions-x | grep 'autre dépôt, non vérifiable' >/dev/null \
   || fail "sortie texte des impacts : fiche externe non signalée"
 
 # Seul un lien externe, sans liste de voisins : non vérifiable, donc bloquant
@@ -170,11 +170,11 @@ k link --hub hub --relation proposes --json crm/relance-eligibilite-produits \
   | jq -e '.external_refs.knowledge_proposes == ["knowledge://crm/relance-eligibilite-produits"] and .relation == "proposes"' >/dev/null \
   || fail "link --relation proposes"
 k link --hub hub --relation applies crm/relance-eligibilite-produits \
-  | grep -qx '  knowledge_applies: \[knowledge://crm/relance-eligibilite-produits\]' \
+  | grep -x '  knowledge_applies: \[knowledge://crm/relance-eligibilite-produits\]' >/dev/null \
   || fail "link --relation doit produire la forme en ligne, lisible sans yq"
 k link --hub hub --json crm/relance-eligibilite-produits | jq -e '.external_refs.knowledge | length == 1' >/dev/null \
   || fail "link sans relation doit garder la forme historique"
-k link --hub hub --relation applies crm/remise-fidelite-v2 2>&1 >/dev/null | grep -q 'non applicable' \
+k link --hub hub --relation applies crm/remise-fidelite-v2 2>&1 >/dev/null | grep 'non applicable' >/dev/null \
   || fail "link applies sur un brouillon doit avertir"
 if k link --hub hub --relation remplace crm/relance-eligibilite-produits >/dev/null 2>&1; then
   fail "relation inconnue acceptée"
@@ -197,7 +197,7 @@ done
 [[ ! -e hub/knowledge/crm/regle-import.md ]] || fail "publish business_rule refusée mais fichier écrit"
 k publish --hub hub --id autre-type --type domain_knowledge --title T --summary S --source-project crm \
   --owner crm --confidence low --sensitivity internal --source-ref crm:/x --usable-by tous \
-  | grep -q '  status: verified' || fail "les autres types doivent garder leur défaut historique"
+  | grep '  status: verified' >/dev/null || fail "les autres types doivent garder leur défaut historique"
 
 # --- Sans yq : mêmes résultats (l'index des fiches lit les listes en bloc) ---
 noyq="$tmp/noyq-bin"
@@ -259,7 +259,7 @@ bad_links="$(cd "$tmp/bad" && bash .ai/scripts/knowledge.sh check-links --hub hu
 echo "$bad_links" | jq -e '[.[] | .uri + ":" + .problem] | sort ==
   (["feature://seul:invalid", "feature://a//b:invalid", "feature://a/b/c/d:invalid", "feature://A/B:invalid"] | sort)' >/dev/null \
   || fail "URI mal formées : problèmes inattendus ($bad_links)"
-(cd "$tmp/bad" && bash .ai/scripts/knowledge.sh check-links --hub hub | grep -q "lien feature mal formé") \
+(cd "$tmp/bad" && bash .ai/scripts/knowledge.sh check-links --hub hub | grep "lien feature mal formé" >/dev/null) \
   || fail "URI mal formées : message texte absent"
 if (cd "$tmp/bad" && bash .ai/scripts/knowledge.sh check-links --hub hub --strict >/dev/null); then
   fail "URI mal formées : --strict doit échouer"

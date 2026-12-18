@@ -356,7 +356,7 @@ if [[ -f "$INDEX" ]]; then
   else
     ok "Pack A OK ($words mots)"
   fi
-  if printf '%s\n' "$pack_a" | grep -qE '\.ai/quality/QUALITY_GATE\.md|\.ai/agent/|guardrails\.md|ls .*features|docs/reference|\.claude/skills'; then
+  if grep -qE '\.ai/quality/QUALITY_GATE\.md|\.ai/agent/|guardrails\.md|ls .*features|docs/reference|\.claude/skills' <<<"$pack_a"; then
     ko "Pack A réintroduit des charges on-demand (quality gate, agent docs, guardrails, listings, références, skills)"
   else
     ok "Pack A ne référence pas de charges on-demand"

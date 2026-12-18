@@ -16,7 +16,7 @@ assert_contains() {
   local haystack="$1"
   local needle="$2"
   local message="$3"
-  printf '%s\n' "$haystack" | grep -Fq -- "$needle" || fail "$message"
+  grep -Fq -- "$needle" <<<"$haystack" || fail "$message"
 }
 
 new_fixture() {

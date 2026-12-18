@@ -56,14 +56,14 @@ run_check() {
 write_fiche "foo_bar"
 rc=0; run_check || rc=$?
 [[ "$rc" -ne 0 ]] || fail "check-features aurait dû ÉCHOUER sur id='foo_bar' (underscore, hors schéma kebab)"
-echo "$CHECK_OUT" | grep -q "id='foo_bar' invalide" \
+grep -q "id='foo_bar' invalide" <<<"$CHECK_OUT" \
   || fail "message d'invalidité id manquant pour 'foo_bar'"
 echo "  ✓ underscore rejeté (aligné sur le schéma)"
 
 # 3. kebab-case → pas de faux positif sur l'id
 write_fiche "foo-bar-2"
 run_check || true
-echo "$CHECK_OUT" | grep -q "id='foo-bar-2' invalide" \
+grep -q "id='foo-bar-2' invalide" <<<"$CHECK_OUT" \
   && fail "faux positif : un id kebab-case valide a été rejeté" || true
 echo "  ✓ kebab-case accepté (pas de faux positif)"
 

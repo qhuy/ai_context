@@ -244,7 +244,7 @@ rm -f "$log_runtime" 2>/dev/null
 # que la regex `grep -oE 'pattern non supporté : .+'` dans log_inject_event
 # capture quelque chose à parser.
 matcher_stderr=$(. "$repo_root/.ai/scripts/_lib.sh" && _FEATURES_MATCHING_POLICY=warn path_matches_touch "src/foo.ts" "foo**bar" 2>&1 1>/dev/null)
-if printf '%s' "$matcher_stderr" | grep -qE 'pattern non supporté : foo\*\*bar'; then
+if printf '%s' "$matcher_stderr" | grep -E 'pattern non supporté : foo\*\*bar' >/dev/null; then
   pass=$((pass + 1))
   echo "PASS: cas 11 matcher émet stderr pour pattern unsupported (foo**bar)"
 else
@@ -258,7 +258,7 @@ echo '{"tool_name":"Edit","tool_input":{"file_path":".ai/scripts/_lib.sh"}}' \
   | AI_CONTEXT_FEATURE_DOC_MAX_CHARS=300 AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS=300 \
   bash "$repo_root/.ai/scripts/features-for-path.sh" >/dev/null 2>&1 || true
 if [[ -f "$log_runtime" ]] && \
-   jq -s '[.[] | select(.event == "inject" and .truncated == true)] | length > 0' "$log_runtime" 2>/dev/null | grep -q true; then
+   jq -s '[.[] | select(.event == "inject" and .truncated == true)] | length > 0' "$log_runtime" 2>/dev/null | grep true >/dev/null; then
   pass=$((pass + 1))
   echo "PASS: cas 12 budget bas force truncated=true"
 else

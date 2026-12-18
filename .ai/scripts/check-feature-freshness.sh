@@ -147,14 +147,14 @@ staged_has_doc_for_feature() {
   dir="$(dirname "$feature_path")"
   worklog_path="$dir/$id.worklog.md"
 
-  printf '%s\n' "$staged_docs" | grep -Fxq "$feature_path" && return 0
-  printf '%s\n' "$staged_docs" | grep -Fxq "$worklog_path" && return 0
+  grep -Fxq "$feature_path" <<<"$staged_docs" && return 0
+  grep -Fxq "$worklog_path" <<<"$staged_docs" && return 0
 
   if ! features_vcs_tracked; then
     local modified
     modified="$(_docs_modified_set)"
-    printf '%s\n' "$modified" | grep -Fxq "$feature_path" && return 0
-    printf '%s\n' "$modified" | grep -Fxq "$worklog_path" && return 0
+    grep -Fxq "$feature_path" <<<"$modified" && return 0
+    grep -Fxq "$worklog_path" <<<"$modified" && return 0
   fi
   return 1
 }

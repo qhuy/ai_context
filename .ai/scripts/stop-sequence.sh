@@ -35,7 +35,7 @@ fi
 # ─── 1. Gate read-only (stderr du gate relaye tel quel) ───
 gate_out="$(printf '%s' "$stdin_json" | bash "$script_dir/stop-doc-gate.sh" || true)"
 
-if printf '%s' "$gate_out" | grep -q '"decision":"block"'; then
+if printf '%s' "$gate_out" | grep '"decision":"block"' >/dev/null; then
   printf '%s\n' "$gate_out"
   exit 0
 fi
@@ -69,7 +69,7 @@ snapshot_after="$(features_snapshot)"
 auto_written="$(LC_ALL=C comm -13 <(printf '%s\n' "$snapshot_before") <(printf '%s\n' "$snapshot_after") \
   | while read -r _crc _size written_path; do
       [[ -n "$written_path" ]] && printf '%s\n' "${written_path#"$repo_root/"}"
-    done | LC_ALL=C sort -u | head -20)"
+    done | LC_ALL=C sort -u | sed -n '1,20p')"
 
 system_msg=""
 if [[ -n "$auto_written" ]]; then
