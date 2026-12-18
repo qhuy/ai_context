@@ -222,6 +222,8 @@ external_refs:
   avec l'identifiant de la fiche, exige la réponse. La gate qualité et le
   contrôle de livraison ne portent pas cette exigence ; une clôture faite hors
   `feature-done` n'est pas contrôlée (limite assumée).
+- L'ancien champ `knowledge` reste un lien contrôlé mais ne vaut pas réponse :
+  seules `knowledge_applies`, `knowledge_proposes` et `knowledge_none` répondent.
 - Les liens des fiches du changement sont contrôlés dans le même passage : un
   lien mal formé ou vers une fiche ou une règle du hub absente bloque ; un dépôt
   voisin illisible sur le poste ne bloque pas. Les fiches du dépôt hors

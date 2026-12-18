@@ -15,6 +15,9 @@ bloquée. Un comportement nouveau, actif par défaut :
   tourne à la fin de tour de l'agent, au commit Git (tout ce qui appartient au dépôt courant est lu dans l'index : fiches, configuration (dont `features.vcs_tracked`), règles du hub du dépôt courant, même sans fichier suivi ; fiches non suivies par Git jugées sur les fichiers de travail et la baseline ; seuls restent lus sur le disque le hub extérieur, les dépôts voisins et le fichier de voisins du poste) et à la clôture, par l'appel explicite de
   `feature-done` seul ; une simple retouche n'exige jamais de déclaration, et la CI du modèle ne le lance pas. Les liens des
   fiches du changement sont contrôlés au même passage : un lien mal formé ou vers une fiche absente bloque.
+- L'ancien champ `external_refs.knowledge` reste un lien contrôlé (existence de la cible), mais ne vaut pas réponse : une fiche
+  qui ne porte que ce champ doit, à sa création ou à sa clôture, répondre aussi par `knowledge_applies`, `knowledge_proposes` ou
+  `knowledge_none`. Sa simple retouche reste acceptée.
 - Un dépôt dont les fiches ne portent pas de règle métier (outillage, infrastructure) se dispense avec
   `knowledge:` / `rule_declaration: off` dans `.ai/project/config.yml`.
 - Le gabarit de fiche pose `knowledge_none: ""` : une fiche copiée du gabarit dont cette réponse est restée vide est

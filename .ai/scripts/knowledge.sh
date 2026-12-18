@@ -1053,8 +1053,9 @@ git_paths_z() {
 # est traduit, l'état d'un fichier ne se lit pas sans libellé). Code 1 si git
 # échoue.
 created_paths_for_check() {
-  local staged="$1" prefix raw field path st consume_old=0
-  [[ "$(vcs_provider)" == "git" ]] || return 0
+  local staged="$1" prefix raw field path st consume_old=0 vcs
+  vcs="$(vcs_provider)" || return 1
+  [[ "$vcs" == "git" ]] || return 0
   if [[ "$staged" -eq 1 ]]; then
     git_paths_z diff --cached --name-only -M --diff-filter=A --relative -z
     return
@@ -1091,6 +1092,14 @@ baseline_paths_for_check() {
     if [[ -f "$AI_CONTEXT_DOCS_BASELINE_FILE" ]]; then
       jq -e 'type == "object"' "$AI_CONTEXT_DOCS_BASELINE_FILE" >/dev/null 2>&1 || {
         echo "knowledge: baseline des empreintes illisible : $AI_CONTEXT_DOCS_BASELINE_FILE" >&2
+        exit 1
+      }
+    fi
+    # Les fonctions de la bibliothèque avalent les erreurs de lecture du dossier
+    # des fiches : il est lu une fois ici, une erreur arrête le contrôle.
+    if [[ -d "$AI_CONTEXT_FEATURES_DIR" ]]; then
+      find "$AI_CONTEXT_FEATURES_DIR" -type f -name '*.md' -print >/dev/null || {
+        echo "knowledge: dossier des fiches illisible : $AI_CONTEXT_FEATURES_DIR" >&2
         exit 1
       }
     fi
@@ -1138,7 +1147,7 @@ stage_fiches() {
   local dir="$1" p
   shift
   for p in "$@"; do
-    mkdir -p "$dir/$(dirname "$p")" || return 1
+    mkdir -p "$dir/${p%/*}" || return 1
     git -C "$project_root" show ":./$p" > "$dir/$p" || return 1
   done
 }
@@ -1157,9 +1166,9 @@ run_check_declaration() (
   shift 4
   local mode features closing=0 n_ids=0 id key path ftype fstatus read_path evaluate provider
   local changed_list="" created_list="" base_changed="" base_added="" changed_json created_json ids_json='[]'
-  local targets_json targets_rows paths_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
+  local targets_json targets_rows paths_json none_state none_value problem decl_issues='[]' link_issues='[]'
   local needed repos_file known_raw known_json blocking_total=0 total hub hub_index proot hub_rel kdir
-  local snap="" read_root="" cfg_root="$project_root" use_index=0 tracked_mode=0 localok_json='[]' lk p stage_files local_keys
+  local all_paths targets_n hub_arg decl_n snap="" read_root="" cfg_root="$project_root" use_index=0 tracked_mode=0 localok_json='[]' lk p stage_files local_keys
   local cited uri rest hproj hid file_p present hub_snap all
   local -a ids=() lot=()
   trap '[[ -z "$snap" ]] || rm -rf "$snap"' EXIT
@@ -1235,14 +1244,17 @@ run_check_declaration() (
 
   # Une fiche du changement absente de l'index (en-tête illisible, par exemple)
   # n'est jamais ignorée : le contrôle devient impossible.
-  for p in $(jq -r --argjson a "$changed_json" --argjson b "$created_json" -n '($a + $b) | unique | .[]'); do
+  all_paths="$(jq -r --argjson a "$changed_json" --argjson b "$created_json" -n '($a + $b) | unique | .[]')" \
+    || die "lecture des fichiers du changement impossible"
+  while IFS= read -r p; do
+    [[ -n "$p" ]] || continue
     is_canonical_feature_doc "$p" "$AI_CONTEXT_FEATURES_DIR" || continue
     [[ -f "$read_root$p" ]] || continue
     json_list_has "$paths_json" "$p" || {
       [[ "$?" -ne 2 ]] || die "lecture de l'index des fiches impossible"
       die "fiche absente de l'index des fiches (en-tête illisible ?) : $p"
     }
-  done
+  done <<<"$all_paths"
 
   for id in ${ids[@]+"${ids[@]}"}; do
     jq -e --arg i "$id" '[.features[] | select(.scope + "/" + .id == $i)] | length == 1' >/dev/null <<<"$features" \
@@ -1261,7 +1273,9 @@ run_check_declaration() (
     [[ -n "$key" ]] || continue
     [[ "$mode" == "required" && "$ftype" == "feature" ]] || continue
     read_path="$read_root$path"
-    links_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[]] | length' <<<"$features")" \
+    # Seules les relations applies et proposes valent réponse ; l'ancien champ
+    # knowledge (relation references) reste un lien contrôlé, jamais une réponse.
+    decl_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[] | select(.relation != "references")] | length' <<<"$features")" \
       || die "lecture des liens de $key impossible"
     none_state=0
     feature_frontmatter_key_state "$read_path" external_refs.knowledge_none || none_state=$?
@@ -1279,14 +1293,14 @@ run_check_declaration() (
     elif [[ "$?" -eq 2 ]]; then die "lecture des fichiers ajoutés impossible"
     # Réponse du gabarit laissée vide : jamais sur une fiche déjà close (une
     # simple retouche d'une fiche close ne déclenche rien).
-    elif [[ "$none_state" -eq 0 && -z "$none_value" && "$links_n" -eq 0 && "$fstatus" != "done" ]]; then evaluate=1
+    elif [[ "$none_state" -eq 0 && -z "$none_value" && "$decl_n" -eq 0 && "$fstatus" != "done" ]]; then evaluate=1
     fi
     [[ "$evaluate" -eq 1 ]] || continue
     problem=""
     case "$none_state" in
       0|1)
-        if [[ -n "$none_value" && "$links_n" -gt 0 ]]; then problem="contradiction"
-        elif [[ -z "$none_value" && "$links_n" -eq 0 ]]; then
+        if [[ -n "$none_value" && "$decl_n" -gt 0 ]]; then problem="contradiction"
+        elif [[ -z "$none_value" && "$decl_n" -eq 0 ]]; then
           if [[ "$none_state" -eq 0 ]]; then problem="unanswered"; else problem="missing"; fi
         fi
         ;;
@@ -1298,7 +1312,8 @@ run_check_declaration() (
       || die "assemblage du diagnostic impossible"
   done <<<"$targets_rows"
 
-  if [[ "$(jq 'length' <<<"$targets_json")" -gt 0 ]]; then
+  targets_n="$(jq 'length' <<<"$targets_json")" || die "lecture des fiches du contrôle impossible"
+  if [[ "$targets_n" -gt 0 ]]; then
     refuse_versioned_neighbors "$json" "$cfg_root"
     known_raw="$(reference_repos_json "$cfg_root")" || die "lecture de knowledge.reference_repos impossible (voir le message ci-dessus)"
     known_json="$(jq -c '[.[].repo] | unique' <<<"$known_raw")" || die "lecture de knowledge.reference_repos impossible"
@@ -1311,10 +1326,14 @@ run_check_declaration() (
     # Lot indexé : l'existence d'une fiche locale citée se lit dans l'index git,
     # pas sur le disque.
     if [[ "$use_index" -eq 1 ]]; then
-      local_keys="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
-        [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
-         | select(startswith("feature://")) | feature_uri_parts | select(.kind == "local") | .segments | join("/")]
-        | unique | .[]' <<<"$features")" || { rm -f "$repos_file"; die "lecture des liens impossible"; }
+      # Clés des fiches citées qui désignent le dépôt courant, quelle que soit la
+      # forme du lien (courte, ou qualifiée par un nom qui résout vers ce dépôt).
+      local_keys="$(jq -r --slurpfile repos "$repos_file" --argjson t "$targets_json" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+        $repos[0] as $repos | $repos[0] as $self
+        | [$self.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
+           | select(startswith("feature://")) | select((feature_uri_parts | .kind) != "invalid")
+           | link_target($self) | select(. != null and .root == $self.root) | .scope + "/" + .id]
+        | unique | .[]' <<<'null')" || { rm -f "$repos_file"; die "lecture des liens impossible"; }
       while IFS= read -r lk; do
         [[ -n "$lk" ]] || continue
         stage_files="$(index_tracked "$AI_CONTEXT_FEATURES_DIR/$lk.md")" \
@@ -1333,7 +1352,8 @@ run_check_declaration() (
       [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
        | select(startswith("knowledge://"))] | unique | .[]' <<<"$features")" || { rm -f "$repos_file"; die "lecture des liens impossible"; }
     if [[ -n "$cited" ]]; then
-      hub="$(resolve_hub_root "$(default_hub_root)")" || { rm -f "$repos_file"; die "hub illisible"; }
+      hub_arg="$(default_hub_root)" || { rm -f "$repos_file"; die "hub illisible"; }
+      hub="$(resolve_hub_root "$hub_arg")" || { rm -f "$repos_file"; die "hub illisible"; }
       proot="$(pwd -P)" || { rm -f "$repos_file"; die "racine du projet illisible"; }
       if [[ "$staged" -eq 1 && ( "$hub" == "$proot" || "$hub" == "$proot/"* ) ]]; then
         # Hub du dépôt courant : toujours lu dans l'index, même sans aucun fichier
@@ -1373,8 +1393,8 @@ run_check_declaration() (
           | (if ($u | startswith("feature://")) then ($u | feature_uri_parts) else null end) as $fp
           | (if $fp != null and $fp.kind != "invalid" then ($u | link_target($self)) else null end) as $tg
           | (if $tg == null then null else repo_at($repos; $tg.root) end) as $trepo
-          | (if $staged_mode == 1 and $fp != null and $fp.kind == "local"
-             then (if ($localok | index($fp.segments | join("/"))) != null then {} else null end)
+          | (if $staged_mode == 1 and $tg != null and $tg.root == $self.root
+             then (if ($localok | index($tg.scope + "/" + $tg.id)) != null then {} else null end)
              elif $trepo != null and $trepo.available then fiche_in($trepo; $tg) else null end) as $ft
           | (if $fp != null and $fp.kind == "invalid" then "invalid"
              elif ($u | startswith("knowledge://")) then

@@ -515,6 +515,85 @@ _bk_rule "$n2" crm regle-n2 published verified "preuve" "Règle n2" "Résumé."
 [[ "$(commit_msg_rc "$n2")" -eq 0 ]] || fail "hub, fiches non suivies : la règle préparée doit valoir ($(cat "$tmp/commit.out"))"
 (cd "$n2" && git reset -q && rm -f knowledge/crm/regle-n2.md .docs/features/crm/cite-hub.md)
 
+# Sixième passe. N1 : l'échec du comptage des fiches du contrôle ne supprime pas le contrôle des liens.
+real_jq="$(command -v jq)"
+mkdir -p "$tmp/jqbin"
+cat > "$tmp/jqbin/jq" <<'SHIM'
+#!/bin/bash
+# Fait échouer, une seule fois par essai, l'appel `jq length` (comptage seul).
+if [[ "$#" -eq 1 && "$1" == "length" && -n "${AIC_JQ_FAIL_ONCE:-}" && ! -e "$AIC_JQ_FAIL_ONCE" ]]; then
+  : > "$AIC_JQ_FAIL_ONCE"
+  exit 5
+fi
+exec "$AIC_REAL_JQ" "$@"
+SHIM
+chmod +x "$tmp/jqbin/jq"
+jqfail() { rm -f "$tmp/jqonce"; (cd "$1" && shift && AIC_JQ_FAIL_ONCE="$tmp/jqonce" AIC_REAL_JQ="$real_jq" PATH="$tmp/jqbin:$PATH" "$@"); }
+cn="$tmp/cn"
+make_repo "$cn" depot-cn
+feat "$cn" crm lien-casse draft "external_refs:
+  knowledge_applies: [feature://Bad/Majuscule]"
+[[ "$(rc_of decl "$cn" --created --changed)" -eq 10 ]] || fail "N1 : contrôle préalable, le lien mal formé doit être refusé"
+rc=0
+jqfail "$cn" bash .ai/scripts/knowledge.sh check-links --declaration --created --changed >"$tmp/jq.out" 2>&1 || rc=$?
+[[ "$rc" -eq 11 ]] || fail "N1 : l'échec du comptage doit donner 11, obtenu $rc ($(cat "$tmp/jq.out"))"
+(cd "$cn" && git add .docs/features/crm/lien-casse.md)
+rc=0
+printf 'docs: essai\n' > "$tmp/msg"
+jqfail "$cn" bash .ai/scripts/check-commit-features.sh "$tmp/msg" >"$tmp/jq.out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] || fail "N1 : le commit doit s'arrêter quand le comptage échoue (code $rc)"
+out="$(jqfail "$cn" bash -c "printf '{}' | bash .ai/scripts/stop-doc-gate.sh" 2>/dev/null)" || true
+grep -q '"decision":"block"' <<<"$out" || fail "N1 : la fin de tour doit bloquer quand le comptage échoue ($out)"
+
+# N2 : seules les relations applies et proposes (ou knowledge_none) valent réponse ; le champ historique knowledge n'est qu'un lien.
+n2l="$tmp/n2l"
+make_repo "$n2l" depot-n2l
+feat "$n2l" reference existante active "external_refs: {}" reference
+feat "$n2l" crm ancienne draft "external_refs:
+  knowledge: [feature://reference/existante]"
+(cd "$n2l" && git add -A && git commit -qm base)
+printf '\nRetouche.\n' >> "$n2l/.docs/features/crm/ancienne.md"
+[[ "$(rc_of decl "$n2l" --created --changed)" -eq 0 ]] || fail "N2 : la retouche d'une fiche existante qui ne porte que « knowledge » doit être acceptée"
+(cd "$n2l" && git add .docs/features/crm/ancienne.md)
+[[ "$(commit_msg_rc "$n2l")" -eq 0 ]] || fail "N2 : le commit d'une retouche avec « knowledge » seul est refusé ($(cat "$tmp/commit.out"))"
+[[ "$(rc_of decl "$n2l" crm/ancienne)" -eq 10 ]] || fail "N2 : la clôture avec « knowledge » seul doit être refusée"
+(cd "$n2l" && git reset -q && git checkout -q -- .docs/features/crm/ancienne.md)
+feat "$n2l" crm neuve draft "external_refs:
+  knowledge: [feature://reference/existante]"
+[[ "$(rc_of decl "$n2l" --created --changed)" -eq 10 ]] || fail "N2 : une création avec « knowledge » seul doit être refusée"
+(cd "$n2l" && git add .docs/features/crm/neuve.md)
+[[ "$(commit_msg_rc "$n2l")" -eq 1 ]] || fail "N2 : le commit d'une création avec « knowledge » seul doit être refusé"
+feat "$n2l" crm neuve draft "external_refs:
+  knowledge: [feature://reference/existante]
+  knowledge_none: \"aucune règle\""
+[[ "$(rc_of decl "$n2l" --created --changed)" -eq 0 ]] || fail "N2 : « knowledge » avec knowledge_none doit être accepté"
+feat "$n2l" crm neuve draft "external_refs:
+  knowledge: [feature://reference/absente]
+  knowledge_none: \"aucune règle\""
+[[ "$(rc_of decl "$n2l" --created --changed)" -eq 10 ]] || fail "N2 : le lien historique cassé reste contrôlé"
+
+# N3 : la lecture dans l'index suit la racine réelle de la cible, quelle que soit la forme du lien.
+n3="$tmp/n3"
+make_repo "$n3" depot-n3
+feat "$n3" reference existante active "external_refs: {}" reference
+(cd "$n3" && git add -A && git commit -qm base)
+export AI_CONTEXT_NEIGHBOR_REPOS="self=$n3"
+for form in "feature://reference/existante" "feature://self/reference/existante"; do
+  feat "$n3" crm "cite" draft "external_refs:
+  knowledge_applies: [$form]"
+  (cd "$n3" && git add .docs/features/crm/cite.md)
+  [[ "$(commit_msg_rc "$n3")" -eq 0 ]] || fail "N3 : la forme $form vers une référence versionnée doit passer ($(cat "$tmp/commit.out"))"
+done
+(cd "$n3" && git rm -q --cached .docs/features/reference/existante.md)
+for form in "feature://reference/existante" "feature://self/reference/existante"; do
+  feat "$n3" crm "cite" draft "external_refs:
+  knowledge_applies: [$form]"
+  (cd "$n3" && git add .docs/features/crm/cite.md)
+  [[ -f "$n3/.docs/features/reference/existante.md" ]] || fail "préparation N3 : fichier local attendu"
+  [[ "$(commit_msg_rc "$n3")" -eq 1 ]] || fail "N3 : la forme $form doit être refusée quand la suppression de la référence est préparée"
+done
+unset AI_CONTEXT_NEIGHBOR_REPOS
+
 # ─── Critère 6 : reprise bornée au dernier journal ─────────────────────────
 for f in .ai/workflows/feature-resume.md template/.ai/workflows/feature-resume.md.jinja \
          .ai/workflows/feature-done.md template/.ai/workflows/feature-done.md.jinja; do
