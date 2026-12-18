@@ -15,7 +15,7 @@
 ### Phase 1 — Pré-requis
 1. Vérifier que `progress.phase` ∈ {`review`, `done`}. Sinon → STOP, demander à l'utilisateur de passer par `feature-update` d'abord.
 2. Vérifier que `progress.blockers` est vide. Sinon → STOP.
-3. Lire la fiche et le worklog en entier.
+3. Lire la fiche, puis seulement la dernière entrée du worklog ; chercher le reste (`rg`) au besoin.
 
 ### Phase 2 — Quality gate
 Appliquer `.ai/workflows/quality-gate.md` avec `<scope/id>`, **sauf** le contrôle de la preuve de revue (Phase 3 bis du gate), reporté à la Phase 5 ci-dessous : la Phase 4 change le frontmatter, donc le delta, et périmerait une preuve vérifiée trop tôt. Verdict NO-GO → STOP, transférer les actions à l'utilisateur.
@@ -25,6 +25,8 @@ Demander à l'utilisateur (ou lire depuis le worklog récent) :
 - Build : commande + résultat (✅ pass)
 - Tests : commande + résultat (✅ pass)
 - Doc impact : fiche à jour, sections `Contrats` et `Comportement attendu` remplies
+- Déclaration : `bash .ai/scripts/aic.sh knowledge check-links --declaration <scope/id>` → `RULE_DECLARATION: ok` (fiche de type `feature` : une des trois réponses, liens existants) ; sinon STOP.
+- Décisions numérotées : s'il en reste dans la fiche, ajouter au worklog l'entrée « Décisions retirées de la fiche » (numéros repris tels quels), puis réécrire la rubrique Décisions sans numéro ; `.ai/workflows/business-knowledge.md`, « Ranger une fiche ». À faire avant la Phase 6 : le worklog est ensuite scellé.
 - Règle métier : fiche qui porte `knowledge_proposes` → étape « Livraison » de `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition », faite ; sinon STOP.
 - Règle appliquée encore prévue : `aic.sh knowledge check-links --reviews` signale `applies_unverified` → STOP jusqu'à la vérification de la règle contre le code (`.ai/workflows/business-knowledge.md`, « Cycle de vie et exactitude d'une référence »).
 - Non-régression : `bash .ai/scripts/check-baseline-regression.sh --reuse` → `ok`, `preexisting` (rouge hérité, à nommer) ou `skipped` (raison à citer). `regression` ou `inconclusive` → STOP ; pour `inconclusive reason=base-non-creee`, STOP dit une fois : ne pas relancer tant que ni le delta ni l'environnement n'ont changé.
@@ -75,6 +77,7 @@ feat(<scope>): <titre court>
 bash .ai/scripts/build-feature-index.sh --write
 bash .ai/scripts/check-features.sh
 bash .ai/scripts/check-feature-docs.sh --strict <scope>/<id>
+bash .ai/scripts/aic.sh knowledge check-links --declaration <scope>/<id>
 ```
 
 Afficher à l'utilisateur la commande `git commit` prête, **sans l'exécuter** (l'utilisateur la lance).
@@ -84,6 +87,7 @@ Afficher à l'utilisateur la commande `git commit` prête, **sans l'exécuter** 
 - Pas de `status: done` sans evidence build+tests. Jamais.
 - Pas de `status: done` sans preuve de revue valide pour le delta courant (`check-review-evidence.sh`). Jamais.
 - Pas de `status: done` sans `check-feature-docs.sh --strict <scope>/<id>` vert. Jamais.
+- Pas de `status: done` pour une fiche de type `feature` sans réponse sur les règles métier (`knowledge check-links --declaration <scope>/<id>`). Jamais.
 - Une feature `done` ne doit plus apparaître dans `.ai/workflows/feature-resume.md` (c'est le but du filtre par status v0.6).
 - Le worklog est **scellé** : aucune entrée ultérieure dans ce worklog. Si la feature doit repartir → `.ai/workflows/feature-update.md` la repasse en `status: active` + nouvelle phase (cas rare, à documenter explicitement dans le worklog). Les hooks `auto-worklog` ne journalisent pas une fiche `done` ; procédure de réouverture : `feature-update.md` § Réouverture.
 - Commit suggéré, **jamais exécuté** par la procédure lui-même.

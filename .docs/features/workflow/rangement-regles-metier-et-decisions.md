@@ -11,7 +11,7 @@ keywords:
   - reprise qui lit le journal en entier
   - blocage à la création et à la clôture d'une fiche
   - lien vers une référence inexistante
-status: draft
+status: active
 type: feature
 description: "Cadrage : une fiche de fonction déclare dans son en-tête les règles métier qu'elle applique, propose de changer ou n'a pas, vérifié à la création et à la clôture ; chaque contenu a une seule place (la fiche dit le vrai d'aujourd'hui, le journal dit comment on y est arrivé)."
 depends_on:
@@ -23,6 +23,21 @@ depends_on:
 touches:
   - .docs/features/workflow/rangement-regles-metier-et-decisions.md
   - .docs/features/workflow/rangement-regles-metier-et-decisions.worklog.md
+  - template/.ai/scripts/knowledge.sh.jinja
+  - template/.ai/scripts/_lib.sh.jinja
+  - template/.ai/scripts/stop-doc-gate.sh.jinja
+  - template/.ai/scripts/check-commit-features.sh.jinja
+  - template/.ai/schema/feature.schema.json
+  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
+  - template/.ai/workflows/business-knowledge.md.jinja
+  - template/.ai/workflows/feature-new.md.jinja
+  - template/.ai/workflows/feature-update.md.jinja
+  - template/.ai/workflows/feature-done.md.jinja
+  - template/.ai/workflows/feature-resume.md.jinja
+  - template/.ai/workflows/quality-gate.md.jinja
+  - template/.ai/workflows/document-feature.md.jinja
+  - template/.ai/workflows/dev-plan.md.jinja
+  - tests/unit/test-rule-declaration.sh
 touches_shared: []
 product: {}
 external_refs: {}
@@ -36,10 +51,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: spec
-  step: "cadrage rédigé le 2026-12-18, en attente de relecture par son auteur ; aucun développement lancé"
+  phase: review
+  step: "développement du lot terminé le 2026-12-18 sur la branche feat/rangement-regles-metier-et-decisions, en attente de revue et de relecture par Huy"
   blockers: []
-  resume_hint: "Relire la fiche, trancher les points ouverts (rubrique Risques), puis seulement planifier le développement."
+  resume_hint: "Faire relire la branche, faire confirmer par Huy les décisions de mise en œuvre du 2026-12-18, puis seulement décider de la version et de la diffusion."
   updated: "2026-12-18"
 ---
 
@@ -47,7 +62,7 @@ progress:
 
 ## Résumé
 
-Deux sujets, un seul lot, un seul objectif : chaque contenu a une seule place, vérifiée à la création et à la clôture d'une fiche. D'un côté, une fiche de fonction déclare dans son en-tête les règles métier qu'elle applique, qu'elle propose de changer, ou qu'elle n'en a aucune. De l'autre, on range : la règle vit dans sa référence, le raisonnement dans le journal, le texte du ticket dans son outil, et les décisions numérotées disparaissent de la fiche une fois le travail clos. Ce document est un cadrage : il ne change aucun script, gabarit ni procédure.
+Deux sujets, un seul lot, un seul objectif : chaque contenu a une seule place, vérifiée à la création et à la clôture d'une fiche. D'un côté, une fiche de fonction déclare dans son en-tête les règles métier qu'elle applique, qu'elle propose de changer, ou qu'elle n'en a aucune. De l'autre, on range : la règle vit dans sa référence, le raisonnement dans le journal, le texte du ticket dans son outil, et les décisions numérotées disparaissent de la fiche une fois le travail clos. Le cadrage est développé dans ce lot : voir « Décisions de mise en œuvre » pour les choix faits au développement.
 
 ## Objectif
 
@@ -113,8 +128,8 @@ Décisions de Huy du 2026-12-18, consignées telles quelles. Un seul lot, parce 
 
 Surfaces probables du développement, à confirmer au plan (aucune n'est modifiée par ce cadrage) :
 
-- Contrôle : `check-features.sh` (et son miroir de modèle) pour la présence de l'une des trois réponses et pour le lien cassé ; surface d'appel à la clôture : `feature-done` et la gate (`check-feature-docs.sh --strict` ciblé, déjà bloquant sur la fiche fermée : `.docs/features/quality/gate-strict-perimeter.md:71`).
-- Champ « aucune règle métier » : nom proposé `external_refs.knowledge_none`, forme d'une phrase de motif, par analogie avec `knowledge_not_copy`. Le schéma accepte déjà des clés libres sous `external_refs` (`.ai/schema/feature.schema.json:109`).
+- Contrôle (réalisé ailleurs que prévu, voir « Décisions de mise en œuvre ») : `knowledge.sh check-links --declaration`, appelé par la fin de tour, le commit Git et la clôture, et non `check-features.sh` ; surface d'appel à la clôture : `feature-done` et la gate (`check-feature-docs.sh --strict` ciblé, déjà bloquant sur la fiche fermée : `.docs/features/quality/gate-strict-perimeter.md:71`).
+- Champ « aucune règle métier » : nom proposé `external_refs.knowledge_none`, forme d'une phrase de motif, de type chaîne, entre guillemets. Correction du cadrage : `knowledge_not_copy` porte une liste de liens, pas un motif ; l'analogie ne vaut que pour le fait que le schéma accepte des clés libres sous `external_refs`. Le schéma accepte déjà des clés libres sous `external_refs` (`.ai/schema/feature.schema.json:109`).
 - Gabarit de fiche : le commentaire d'en-tête devient la déclaration attendue ; les guides de rangement vont dans `business-knowledge` sans être recopiés.
 - Procédures : `feature-new` (phase de cadrage), `feature-resume` (lecture bornée du journal), `feature-update` et `feature-done` (cycle des numéros), procédures de cadrage de ticket des dépôts consommateurs (par exemple le skill `cadrage-ticket` de `bob-cadrage`).
 - Tests à toucher ou ajouter : `test-business-knowledge-pointers.sh` (renvoi sans recopie), `test-features-search-rules.sh:66-84` et `test-knowledge-neighbor-repos.sh:277` (une fiche sans lien ne produit aucune ligne de règle).
@@ -134,24 +149,38 @@ Critères de réussite, chacun vérifiable par un cas de test sur un dépôt de 
 
 Preuve attendue pour clore : ces huit cas rejoués, la note de migration écrite, la justification de l'extension de `check-features` rédigée (voir Risques).
 
+## Décisions de mise en œuvre
+
+Choix faits au développement par la session de pilotage le 2026-12-18, sur recommandation de l'instruction du lot. Ce ne sont pas des décisions de Huy : elles sont à confirmer par lui. Elles lèvent les points ouverts du cadrage.
+
+- **Interrupteur par dépôt.** `knowledge.rule_declaration` (configuration projet ou `AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION`), exigence active par défaut ; `off` dispense un dépôt dont les fiches ne portent pas de règle métier. Ce dépôt (`ai_context`) le pose à `off` dans `.ai/project/config.yml`.
+- **Champ.** `external_refs.knowledge_none` : un motif en une phrase, entre guillemets (chaîne, pas liste). Combiné avec un lien de règle, il est refusé. Il ne produit aucune ligne de règle dans l'index ni la recherche (test dédié). Le schéma l'accepte comme clé facultative ; la liste des champs obligatoires est inchangée.
+- **Où vit le contrôle.** Dans `knowledge.sh` (`check-links --declaration`), pas dans `check-features.sh` ni `check-feature-docs.sh` : ces deux contrôles portent sur tout le dépôt, y compris les fiches closes sans déclaration, et auraient bloqué les fiches existantes (critère 7). `test-knowledge-neighbor-repos.sh` exige d'ailleurs que `check-features` reste non bloquant sur un lien mal formé.
+- **Quand il refuse.** À la fin de tour de l'agent (hook d'arrêt), au commit Git (hook `commit-msg`, lot indexé, jamais pendant une fusion, un cherry-pick, un revert ou un rebase) et à la clôture (`feature-done`, quality gate). Pas en CI.
+- **Reconnaître une fiche nouvelle.** Git : fichier ajouté (état `A` ou non suivi). Hors gestion de version : fiche absente de la baseline des empreintes. TFVC : l'état d'un fichier ne se lit pas sans libellé (règle de conception de `_vcs.sh`), donc le gabarit pose `knowledge_none: ""` ; une fiche qui garde cette réponse vide est refusée, où qu'elle soit modifiée, et la clôture reste le dernier garde-fou.
+- **Fiches concernées.** Le type `feature` seulement ; les références, contrats et workflows ne déclarent rien.
+- **Lien cassé.** Contrôlé dans le même passage, pour les fiches du changement seulement : lien mal formé ou fiche locale absente bloquent ; dépôt voisin sans chemin ou illisible reste informatif. Les fiches héritées hors changement ne sont jamais touchées. `knowledge.links_strict` est inchangé.
+- **Proposition vers une référence à créer.** Un lien `knowledge_proposes` vers une fiche absente d'un dépôt voisin lisible est accepté (message « à créer ») si ce dépôt figure dans `knowledge.reference_repos` ; il bloque à la clôture (message « reste absente »). Le guide `business-knowledge` et le cadrage `aic-frame`, qui disaient « la référence d'abord », sont corrigés pour décrire l'exception du dépôt de cadrage.
+- **Décisions numérotées à la clôture.** Règle d'écriture et constat de revue, sans script ; la procédure `feature-done` ajoute l'entrée de journal « Décisions retirées de la fiche » avant le scellement. La rubrique « Décisions » reste obligatoire : elle dit en phrases les choix durables avec un renvoi vers le journal.
+- **Longueur des champs d'en-tête.** Règle de rédaction (une phrase, environ 200 caractères) et constat de revue ; aucun contrôle ni seuil.
+- **Lecture du journal.** `feature-resume` et `feature-done` lisent la dernière entrée ; le reste se cherche.
+- **Version.** MINOR (ajout rétro-compatible, défaut sûr par dépôt) ; ni étiquette ni diffusion dans ce lot.
+
+### Justification de l'extension de `knowledge.sh`
+
+Contrainte du moratoire (`CONTRIBUTING.md:55-80`). Besoin : refuser une fiche de fonction créée ou close sans réponse sur ses règles métier, et un lien cassé dans le changement. Alternatives écartées : `check-features.sh` (bloquerait tout le dépôt, voir ci-dessus) ; `check-feature-docs.sh` (même raison : il bloque tout le dépôt dès qu'une fiche est `done`) ; un nouveau script (un bash de plus, sans lecture d'index ni de voisins). `knowledge.sh` lit déjà l'index des fiches, les liens, les dépôts voisins et `knowledge.reference_repos` : l'ajout est une option de `check-links`, sans nouveau fichier. Le contrôle reste une présence de champ et un lien lu, pas une analyse de texte (`workflow/feature-granularity`).
+
 ## Risques
 
-Points ouverts, non tranchés, à instruire au développement :
-
-- **Champ « aucune règle métier ».** Nom et forme exacts, et son effet sur l'index et la recherche : une fiche sans lien ne doit produire aucune ligne de règle (tests cités en Contrats).
-- **Fiche nouvelle.** Comment le contrôle reconnaît une fiche nouvellement créée, y compris sous TFVC et hors gestion de version (`.docs/features/core/features-out-of-vcs.md`).
-- **Proposition vers une référence pas encore créée** (cas du ticket) face au lien cassé devenu bloquant : quel lien est accepté tant que la référence n'existe pas.
-- **Lien cassé : quel contrôle.** Aujourd'hui le lien mal formé n'est qu'un avertissement de `check-features` (`check-features.sh.jinja:480`) et le lien vers une référence absente n'est bloquant que si `knowledge.links_strict` vaut `true` (`template/.ai/scripts/knowledge.sh.jinja:1033`, défaut informatif). À décider : rendre bloquant dans `check-features`, dans `check-links --gate`, ou dans les deux.
-- **Décisions de mise en œuvre à la clôture.** La rubrique « Décisions » est obligatoire et non vide (`template/.ai/scripts/check-feature-docs.sh.jinja:124-133` et `:192-194`) ; que devient-elle quand les numéros disparaissent et que les règles sont sorties ? Par exemple une phrase de renvoi vers le journal.
-- **Compatibilité avec deux fiches.** `workflow/decision-trace-format` écarte un registre de décisions séparé (`.docs/features/workflow/decision-trace-format.md:83`) : ici le journal garde les numéros, ce n'est pas un registre, à confirmer. `workflow/feature-granularity` pose « ne pas ajouter de contrôle fragile » (`.docs/features/workflow/feature-granularity.md:74`) : le contrôle doit rester une présence de champ, pas une analyse de texte.
-- **Moratoire du moteur bash.** Étendre `check-features.sh` exige une justification écrite dans la fiche, et un bash de plus doit être justifié (`CONTRIBUTING.md:55-80`). À rédiger au développement, avec le niveau de version (hypothèse : MINOR, ajout rétro-compatible à défaut sûr, `CONTRIBUTING.md:82-130`) et la note de migration.
-- **Longueur des champs d'en-tête.** Règle de rédaction seule, ou contrôle ; la décision 10 écarte un seuil de taille de fiche, pas forcément de champ.
-- **Dépôt qui outille un autre sujet que le métier.** Les fiches d'`ai_context` décrivent l'outil, pas des règles métier : à décider si elles déclarent « aucune règle métier » ou si le contrôle s'applique par dépôt.
-- **Fiche ancienne qu'on clôt.** Elle sera refusée sans déclaration ; c'est voulu, et c'est ce que prépare le chantier de reprise.
+- **Fausse déclaration « aucune règle métier ».** Non vérifiable par script ; constat de revue.
+- **Fiche ancienne qu'on clôt.** Elle est refusée sans déclaration ; voulu, et c'est ce que prépare le chantier de reprise.
+- **Fiche TFVC retouchée dont la réponse est restée vide.** Détectée par le marqueur du gabarit seulement ; une fiche écrite sans gabarit passe jusqu'à sa clôture.
+- **Hooks Git non activés sur un poste.** Le contrôle reste à la fin de tour et à la clôture.
+- **Fiche de dépôt consommateur à reprendre.** Chantier hors périmètre ; aucun contrôle de reprise de campagne n'est ajouté.
 
 ## Cross-refs
 
-- `workflow/knowledge-business-rule-links` : ce cadrage la fait évoluer. Elle écrit « aucun contrôle n'en exige » (ligne 182) et « aucun champ obligatoire » (ligne 89) ; le contrôle devient exigé à la création et à la clôture, sans rendre le champ obligatoire dans le schéma.
+- `workflow/knowledge-business-rule-links` : ce lot la fait évoluer. Elle écrivait « aucun contrôle n'en exige » (ligne 182) et « aucun champ obligatoire » (ligne 89) ; le contrôle devient exigé à la création et à la clôture, sans rendre le champ obligatoire dans le schéma.
 - `workflow/decision-trace-format` : la ligne « Décision » du journal reste la forme des décisions de l'agent ; le journal y garde aussi les numéros retirés des fiches.
 - `workflow/feature-granularity` : même esprit, une règle écrite avant un contrôle ; ici le contrôle est volontairement minimal.
 - `core/feature-mesh` : l'en-tête et ses outils de lecture (index, recherche) portent la déclaration.
@@ -160,4 +189,5 @@ Points ouverts, non tranchés, à instruire au développement :
 ## Historique / décisions
 
 - 2026-12-17 — Incident de cadrage dans `bob-cadrage` : trois fiches de fonction sans règle nommée. Origine de ce cadrage.
+- 2026-12-18 — Développement du lot sur la branche `feat/rangement-regles-metier-et-decisions`, sans étiquette ni diffusion ; décisions de mise en œuvre prises par la session de pilotage, à confirmer par Huy.
 - 2026-12-18 — Cadrage rédigé en brouillon à la demande de Huy, avec ses onze décisions. Faits cités relus dans ce dépôt ; les mesures de BOB V2 et BOB V3 sont reprises du constat initial.

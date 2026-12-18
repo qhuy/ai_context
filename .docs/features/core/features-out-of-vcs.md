@@ -189,3 +189,4 @@ Quand `features.vcs_tracked: false` :
   décisions », exigées par `check-feature-docs.sh` pour une fiche `done` avec
   `doc.requires.rollout: true`.
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `check-commit-features.sh` et `check-feature-freshness.sh` (+ jinja) réutilisent l'index en cache s'il est frais ; le mode « fiches hors VCS » est inchangé. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.
+- 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : fiches hors gestion de version : `docs_added_since_baseline` (nouvelle) donne les docs absentes de la baseline, et `check-commit-features.sh` lance le contrôle de déclaration des règles métier quand les fiches ne sont pas versionnées ; une fiche nouvelle y est reconnue par la baseline.

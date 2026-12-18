@@ -183,6 +183,53 @@ external_refs:
   jour (« Cycle d'une proposition »).
 - L'ancien lien `external_refs.knowledge` reste lu, comme relation non qualifiée.
 
+## Déclarer les règles d'une fiche
+
+Une fiche de type `feature` répond, dans `external_refs`, par l'une des trois
+formes, jamais deux :
+
+```yaml
+external_refs:
+  knowledge_applies: [feature://reference/relance-eligibilite-produits]
+  knowledge_proposes: [feature://autre-depot/reference/relance-delai]
+  knowledge_none: "fiche d'outil, aucune règle métier"
+```
+
+- `knowledge_none` porte un motif en une phrase, toujours entre guillemets
+  (sans `yq`, une valeur qui commence par `[` serait lue comme une liste). Il
+  ne se combine pas avec un lien : le contrôle refuse la fiche qui porte les
+  deux. Il ne produit aucune ligne de règle dans l'index, la recherche ni le
+  rappel par chemin.
+- La fiche d'un ticket cadré dans un dépôt de cadrage suit la même règle. Une
+  règle nouvelle ou changée y est déclarée par `knowledge_proposes` vers
+  `feature://<dépôt>/reference/<id>`, le dépôt étant celui qui porte le code
+  (« Dépôt de cadrage : application, dépôt et dossier »). Tant que la fiche
+  n'est pas close, ce lien est accepté même si la référence n'existe pas encore
+  dans ce dépôt, à condition que le dépôt soit déclaré par
+  `knowledge.reference_repos` ; la référence est créée dans ce dépôt avant le
+  développement. À la clôture, elle doit exister quand le dépôt est lisible sur
+  le poste.
+- Le contrôle prouve qu'on a répondu, pas qu'on a bien répondu : la relecture
+  du lot juge si « aucune règle métier » est juste. Il s'applique à la fiche
+  créée (git : fichier ajouté au lot ou à l'arbre de travail ; fiches hors
+  gestion de version : fiche absente de la baseline), à la fiche copiée du
+  gabarit dont `knowledge_none: ""` est resté vide (seul repère sous TFVC) et à
+  la fiche qu'on clôt. Jamais à une simple retouche. Il ne vise ni
+  les fiches `reference`, `contract` ou `workflow`, ni les dépôts qui posent
+  `knowledge.rule_declaration: off` (configuration projet, sans effet sur
+  les autres contrôles de règle).
+- Les liens des fiches du changement sont contrôlés dans le même passage : un
+  lien mal formé ou vers une fiche absente bloque ; un dépôt voisin illisible
+  sur le poste ne bloque pas. Les fiches du dépôt hors changement ne sont jamais
+  concernées.
+
+La commande est `knowledge check-links` avec l'option `--declaration` : on lui
+passe l'identifiant de la fiche à la clôture, et `--created` avec `--changed` à
+la création (`knowledge check-links --help` donne le détail).
+
+Le contrôle tourne aussi à la fin de tour de l'agent et au commit Git (lot
+indexé), sans jamais bloquer une fusion, un cherry-pick ou un rebase.
+
 ## La référence existe déjà comme fiche
 
 Si une fiche `reference` ou `contract` porte déjà la règle, la citer par
@@ -552,6 +599,11 @@ seulement sa création et l'ordre des tâches :
    codera, puis attend la confirmation humaine explicite. Sans elle, il ne
    crée rien. La référence est créée dans ce dépôt (décision du 2026-12-01),
    même si le cadrage se fait ailleurs : elle y reste quand le code arrive.
+   Exception du dépôt de cadrage : la fiche d'un ticket peut précéder la
+   référence ; elle porte alors `knowledge_proposes` vers
+   `feature://<dépôt>/reference/<id>` (dépôt déclaré par
+   `knowledge.reference_repos`) et la référence est créée dans ce dépôt avant le
+   développement (« Déclarer les règles d'une fiche »).
    Tant que ce dépôt n'est pas décidé, le cadrage s'arrête là ; il ne range
    pas la référence par défaut dans le dépôt courant. Si le projet déclare
    quelle application vit dans quel dépôt (`bash .ai/scripts/aic.sh
@@ -727,6 +779,11 @@ posée par l'intention elle-même, ne suit pas ce cycle : son lien passe en
 Une proposition livrée sans mise à jour de la référence laisse deux vérités :
 c'est un constat de revue, pas une option.
 
+Une proposition vers une référence que personne n'a encore créée (ticket cadré
+dans un dépôt de cadrage) est acceptée si son dépôt est déclaré (« Déclarer
+les règles d'une fiche ») ; elle redevient un défaut bloquant à la clôture, tant
+que la référence manque dans un dépôt lisible sur le poste.
+
 ## Constats de revue
 
 Les modules de revue (`.ai/review/business.md`, `.ai/review/documentation.md`)
@@ -739,7 +796,41 @@ relèvent comme constat :
   proposition ») ;
 - une copie remplacée sans son ancien texte ni les lignes de code consignés,
   ou un point que le code ne permet pas de trancher tranché par un agent ;
-- un lien signalé par `aic.sh knowledge check-links`.
+- un lien signalé par `aic.sh knowledge check-links` ;
+- une fiche de fonction qui répond « aucune règle métier » alors que son
+  comportement applique une condition, un seuil ou un délai (« Déclarer les
+  règles d'une fiche ») ;
+- une fiche close qui garde des décisions numérotées, du texte de ticket
+  recopié ou un en-tête de progression de plusieurs phrases (« Ranger une
+  fiche »).
+
+## Ranger une fiche
+
+Chaque contenu a une seule place :
+
+| Contenu | Place |
+|---|---|
+| Ce qui est vrai aujourd'hui du livrable | la fiche |
+| Une règle métier | sa fiche de référence ; la fiche garde le lien et au plus son nom |
+| Le raisonnement : options écartées, raison d'un choix, décisions numérotées d'origine | le journal (`<id>.worklog.md`), consulté par recherche |
+| Le texte d'un ticket ou d'un outil externe | l'outil ; la fiche garde le lien |
+
+- **Décisions numérotées.** Elles servent pendant le cadrage et vivent alors
+  dans la fiche. À la fin du cadrage de chaque lot, avant le développement,
+  chaque règle métier sort en fiche de référence validée et le numéro devient
+  une ligne de renvoi vers elle. Avant la clôture, une entrée de journal
+  « Décisions retirées de la fiche » reprend les numéros tels quels, puis la
+  fiche close n'en porte plus : la rubrique `## Décisions` reste obligatoire et
+  dit en phrases les choix durables du livrable, avec un renvoi vers le journal.
+  Aucun script ne cherche les numéros : c'est une règle d'écriture et un constat
+  de revue.
+- **Champs d'en-tête.** `progress.step` et `progress.resume_hint` tiennent en
+  une phrase, environ 200 caractères ; l'état détaillé va au journal. Le hook
+  d'injection lit le début du fichier : un en-tête long chasse le corps de la
+  fiche du contexte. Aucun script ne mesure cette longueur.
+- **Reprise.** Elle lit la fiche et la dernière entrée du journal ; le reste du
+  journal se cherche. La fiche n'a ni seuil ni avertissement de taille : sa
+  longueur se justifie par la complexité de ses règles.
 
 ## Plusieurs dépôts
 

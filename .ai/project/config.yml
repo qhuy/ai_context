@@ -41,3 +41,10 @@ delivery:
 quality:
   # Suite unitaire complète en parallèle, une sortie par test (tests/run-unit-tests.sh).
   full_test_cmd: 'bash tests/run-unit-tests.sh'
+
+# Les fiches de ce dépôt décrivent l'outil ai_context, pas des règles métier :
+# pas de déclaration exigée à la création ni à la clôture
+# (workflow/rangement-regles-metier-et-decisions). Décision de mise en œuvre
+# prise par la session de pilotage le 2026-12-18, à confirmer par Huy.
+knowledge:
+  rule_declaration: off

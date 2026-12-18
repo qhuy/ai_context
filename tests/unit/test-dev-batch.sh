@@ -103,6 +103,8 @@ status: active
 type: feature
 depends_on: []
 touches: []
+external_refs:
+  knowledge_none: "fiche d'essai, aucune règle métier"
 $2doc:
   level: standard
 progress:

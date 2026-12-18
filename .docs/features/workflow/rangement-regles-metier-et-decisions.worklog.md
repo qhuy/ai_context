@@ -12,3 +12,11 @@
 - Non relu : mesures de BOB V2 et BOB V3, part de 70 % de décisions numérotées, coût de lecture en jetons, part de 78 % de texte de ticket.
 - Écarts avec le brief : la ligne 89 de `knowledge-business-rule-links.md` dit « aucun champ obligatoire », la formule « aucun contrôle n'en exige » est à la ligne 182 ; le commentaire du gabarit est aux lignes 28-29 et non 22-26 ; le lien inexistant n'est bloquant que sous `knowledge.links_strict` (défaut informatif) et le lien mal formé est un avertissement de `check-features` ; `ai_context` compte 116 fiches et non 115.
 - next : relecture par Huy, arbitrage des points ouverts.
+
+## 2026-12-18 — développement du lot
+- Branche `feat/rangement-regles-metier-et-decisions` (worktree dédié), depuis `origin/main` au commit 278f26bb. Ni étiquette, ni diffusion, ni fusion.
+- Décisions de mise en œuvre prises par la session de pilotage, à confirmer par Huy : voir la rubrique du même nom de la fiche. Elles remplacent les points ouverts de l'ancienne rubrique Risques.
+- Réalisé : `knowledge check-links --declaration [--created] [--changed] [--staged] [<scope/id>]` ; interrupteur `knowledge.rule_declaration` ; `docs_added_since_baseline` dans `_lib.sh` ; appel depuis la fin de tour (`stop-doc-gate.sh`) et le commit (`check-commit-features.sh`) ; clé `knowledge_none` dans le schéma et le gabarit ; procédures `feature-new`, `feature-update`, `feature-done`, `feature-resume`, `quality-gate`, `document-feature`, `dev-plan`, guide `business-knowledge` (sections « Déclarer les règles d'une fiche » et « Ranger une fiche »), cadrage `aic-frame` ; test `tests/unit/test-rule-declaration.sh`.
+- Écart avec le plan : aucune fonction ajoutée à `_vcs.sh` ; la lecture des fichiers ajoutés est dans `knowledge.sh`, limitée à git (TFVC : marqueur du gabarit).
+- Correction du cadrage : `knowledge_not_copy` est une liste de liens ; `knowledge_none` est une chaîne.
+- next : revue, confirmation par Huy, décision de version.

@@ -44,9 +44,9 @@ L'utilisateur (ou la procédure appelant) fournit :
 ```yaml
 progress:
   phase: <new|unchanged>
-  step: "<new|unchanged>"
+  step: "<new|unchanged>"          # une phrase, 200 caractères au plus ; le détail va au journal
   blockers: [<liste à jour>]
-  resume_hint: "<mis à jour>"
+  resume_hint: "<mis à jour>"      # une phrase, 200 caractères au plus
   updated: <YYYY-MM-DD d'aujourd'hui>
 ```
 
@@ -66,6 +66,9 @@ Une ligne « Décision : » par choix que l'agent a tranché sans l'utilisateur 
 ambiguïté levée, écart au plan, option écartée. Les trois parties sont
 obligatoires. Une décision qui engage durablement la fonctionnalité est aussi
 reportée dans la section Décisions de la fiche. Sans décision, la ligne est omise.
+
+Fin du cadrage d'un lot : les règles métier des décisions numérotées sortent en
+références, chaque numéro devient un renvoi ; `.ai/workflows/business-knowledge.md`, « Ranger une fiche ».
 
 **Append-only** : ne jamais réécrire l'historique, ne jamais supprimer une entrée.
 

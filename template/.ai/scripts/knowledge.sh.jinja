@@ -38,6 +38,10 @@ Commands:
             strict only when knowledge.links_strict is true).
             feature://<repo>/... is checked when <repo> is declared under
             .ai/neighbors.local or AI_CONTEXT_NEIGHBOR_REPOS (read-only).
+            check-links --declaration [--created] [--changed] [--staged]
+            [<scope>/<id>...] : a feature answers on business rules
+            (external_refs knowledge_applies, knowledge_proposes or
+            knowledge_none) when created or closed, and its links resolve.
   copies    Read-only inventory of the features whose body carries a
             copy_terms signature of a reference (feature:// or hub rule),
             except linked, closed features and the reference itself.
@@ -990,11 +994,240 @@ review_problems_json() {
        ([$proposed[] | select(. == $u)] | length | tostring)] | @tsv' <<<"$features")
 }
 
+# ─── Déclaration des règles métier d'une fiche de fonction ───
+# (workflow/rangement-regles-metier-et-decisions). Une fiche de type feature
+# répond, dans external_refs, par l'une des trois formes : knowledge_applies,
+# knowledge_proposes ou knowledge_none (motif en une phrase). Le contrôle
+# prouve qu'on a répondu, pas qu'on a bien répondu. Il porte sur la fiche créée
+# dans le changement, sur la fiche qu'on clôt (identifiant passé en argument) et
+# sur la fiche copiée du gabarit dont la réponse est restée vide ; une simple
+# retouche n'exige jamais de déclaration. Les liens des fiches du changement
+# sont contrôlés dans le même passage (forme, fiche absente).
+
+# declaration_mode : required (défaut) ou off. `knowledge.rule_declaration: off`
+# (configuration projet, ou AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION) dispense un
+# dépôt dont les fiches ne portent pas de règle métier.
+declaration_mode() {
+  case "$(project_config_scalar knowledge rule_declaration AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION "$project_root")" in
+    off|false|no|0) printf 'off\n' ;;
+    *) printf 'required\n' ;;
+  esac
+}
+
+# created_paths_for_check <staged 0|1> : fichiers ajoutés par le changement en
+# cours, relatifs à la racine du projet. Git : états A et ?? de l'arbre de
+# travail, ou lot indexé seul. Autres gestions de version : rien (le client TFVC
+# est traduit, l'état d'un fichier ne se lit pas sans libellé). Code 1 si git
+# échoue.
+created_paths_for_check() {
+  local staged="$1" prefix raw field path st consume_old=0
+  [[ "$(vcs_provider)" == "git" ]] || return 0
+  prefix="$(git -C "$project_root" rev-parse --show-prefix 2>/dev/null)" || return 1
+  if [[ "$staged" -eq 1 ]]; then
+    raw="$(git -C "$project_root" diff --cached --name-only --diff-filter=A --relative -z | tr '\0' '\n')" || return 1
+    printf '%s\n' "$raw" | awk 'NF' | sort -u
+    return 0
+  fi
+  while IFS= read -r -d '' field; do
+    if [[ "$consume_old" -eq 1 ]]; then consume_old=0; continue; fi
+    st="${field:0:2}"
+    path="${field:3}"
+    case "${st:0:1}" in R|C) consume_old=1 ;; esac
+    case "$st" in "A "|AM|AD|"??") ;; *) continue ;; esac
+    if [[ -n "$prefix" ]]; then
+      [[ "$path" == "$prefix"* ]] || continue
+      path="${path#"$prefix"}"
+    fi
+    printf '%s\n' "$path"
+  done < <(git -C "$project_root" status --porcelain=v1 -z --untracked-files=all) | sort -u
+}
+
+# staged_paths_for_check : lot indexé seul sous git (hook de commit) ; ailleurs,
+# le changement en cours entier.
+staged_paths_for_check() {
+  local raw
+  if [[ "$(vcs_provider)" == "git" ]]; then
+    raw="$(git -C "$project_root" diff --cached --name-only --no-renames --relative -z | tr '\0' '\n')" || return 1
+    printf '%s\n' "$raw" | awk 'NF' | sort -u
+    return 0
+  fi
+  changed_paths_for_check
+}
+
+# baseline_paths_for_check <added|changed> : fiches hors gestion de version
+# (features.vcs_tracked: false) ajoutées ou modifiées depuis la baseline des
+# empreintes ; rien quand les fiches sont versionnées ou la baseline absente.
+baseline_paths_for_check() {
+  (
+    cd "$project_root" || exit 0
+    features_vcs_tracked && exit 0
+    if [[ "$1" == "added" ]]; then docs_added_since_baseline; else docs_changed_since_baseline; fi
+  )
+}
+
+# run_check_declaration <json> <staged> <created> <changed> [<scope/id>...]
+# Identifiants en argument : clôture (déclaration exigée, liens contrôlés,
+# proposition vers une référence absente refusée si le dépôt est lisible).
+# --created : fiches ajoutées au changement ; --changed : fiches du changement ;
+# --staged : lot indexé seul (git). Sortie : lignes lisibles, ou JSON, puis la
+# ligne RULE_DECLARATION: ok|blocked ; code 1 si un point bloque.
+run_check_declaration() {
+  local json="$1" staged="$2" created_opt="$3" changed_opt="$4"
+  shift 4
+  local mode features closing=0 n_ids=0 id key path ftype row evaluate
+  local changed_list="" created_list="" changed_json='[]' created_json='[]' ids_json='[]'
+  local targets_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
+  local needed repos_file known_json blocking_total=0 total
+  local -a ids=()
+  mode="$(declaration_mode)"
+  for id in "$@"; do
+    [[ "$id" =~ ^[a-z0-9][a-z0-9_-]*/[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "identifiant de fiche attendu (<scope>/<id>) : $id"
+    ids+=("$id")
+    n_ids=$((n_ids + 1))
+    ids_json="$(jq -c --arg i "$id" '. + [$i]' <<<"$ids_json")"
+  done
+  [[ "$n_ids" -eq 0 ]] || closing=1
+  [[ "$closing" -eq 1 || "$created_opt" -eq 1 || "$changed_opt" -eq 1 ]] \
+    || die "check-links --declaration requiert <scope/id>, --created ou --changed"
+  features="$(load_feature_index_json)" || index_unavailable "$json"
+  cd "$project_root"
+
+  if [[ "$changed_opt" -eq 1 || "$created_opt" -eq 1 ]]; then
+    if [[ "$staged" -eq 1 ]]; then
+      changed_list="$(staged_paths_for_check)" || changed_list=""
+    else
+      changed_list="$(changed_paths_for_check)" || changed_list=""
+    fi
+    changed_list="$(printf '%s\n%s\n' "$changed_list" "$(baseline_paths_for_check changed)")"
+    created_list="$(created_paths_for_check "$staged")" || created_list=""
+    created_list="$(printf '%s\n%s\n' "$created_list" "$(baseline_paths_for_check added)")"
+    changed_json="$(printf '%s\n' "$changed_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+    created_json="$(printf '%s\n' "$created_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+  fi
+
+  for id in ${ids[@]+"${ids[@]}"}; do
+    jq -e --arg i "$id" '[.features[] | select(.scope + "/" + .id == $i)] | length == 1' >/dev/null <<<"$features" \
+      || die "fiche introuvable dans l'index : $id"
+  done
+  targets_json="$(jq -c --argjson ids "$ids_json" --argjson paths "$changed_json" --argjson created "$created_json" \
+    '[.features[] | select(((.scope + "/" + .id) as $k | $ids | index($k)) != null
+       or (.path as $p | $paths | index($p)) != null
+       or (.path as $p | $created | index($p)) != null) | .scope + "/" + .id]' <<<"$features")"
+
+  while IFS=$'\t' read -r key path ftype; do
+    [[ -n "$key" ]] || continue
+    [[ "$mode" == "required" && "$ftype" == "feature" ]] || continue
+    links_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[]] | length' <<<"$features")"
+    none_state=0
+    feature_frontmatter_key_state "$path" external_refs.knowledge_none || none_state=$?
+    none_value=""
+    if [[ "$none_state" -eq 0 ]]; then
+      none_value="$(feature_frontmatter_scalar "$path" external_refs.knowledge_none || true)"
+      none_value="${none_value#"${none_value%%[![:space:]]*}"}"
+      none_value="${none_value%"${none_value##*[![:space:]]}"}"
+    fi
+    evaluate=0
+    if jq -e --arg k "$key" 'index($k) != null' >/dev/null <<<"$ids_json"; then evaluate=1
+    elif jq -e --arg p "$path" 'index($p) != null' >/dev/null <<<"$created_json"; then evaluate=1
+    elif [[ "$none_state" -eq 0 && -z "$none_value" && "$links_n" -eq 0 ]]; then evaluate=1
+    fi
+    [[ "$evaluate" -eq 1 ]] || continue
+    problem=""
+    case "$none_state" in
+      0|1)
+        if [[ -n "$none_value" && "$links_n" -gt 0 ]]; then problem="contradiction"
+        elif [[ -z "$none_value" && "$links_n" -eq 0 ]]; then
+          if [[ "$none_state" -eq 0 ]]; then problem="unanswered"; else problem="missing"; fi
+        fi
+        ;;
+      *) problem="unreadable" ;;
+    esac
+    [[ -n "$problem" ]] || continue
+    decl_issues="$(jq -c --arg k "$key" --arg p "$path" --arg pr "$problem" \
+      '. + [{kind: "declaration", feature: $k, path: $p, problem: $pr, blocking: true}]' <<<"$decl_issues")"
+  done < <(jq -r --argjson t "$targets_json" '.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null)
+    | [.scope + "/" + .id, .path, .type] | @tsv' <<<"$features")
+
+  if [[ "$(jq 'length' <<<"$targets_json")" -gt 0 ]]; then
+    refuse_versioned_neighbors "$json"
+    known_json="$(reference_repos_json 2>/dev/null | jq -c '[.[].repo] | unique')" || known_json='[]'
+    [[ -n "$known_json" ]] || known_json='[]'
+    needed="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
+      [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
+       | select(startswith("feature://")) | feature_uri_parts | select(.kind == "external") | .segments[0]]
+      | unique | join(" ")' <<<"$features")"
+    repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
+    load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
+    link_issues="$(jq -n --slurpfile repos "$repos_file" --argjson t "$targets_json" --argjson known "$known_json" \
+      --argjson closing "$closing" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+      $repos[0] as $repos | $repos[0] as $self
+      | [ $self.features[] as $f
+          | select($t | index($f.scope + "/" + $f.id) != null)
+          | ($f | feature_links[]) as $l
+          | $l.uri as $u
+          | (if ($u | startswith("feature://")) then ($u | feature_uri_parts) else null end) as $fp
+          | (if $fp != null and $fp.kind != "invalid" then ($u | link_target($self)) else null end) as $tg
+          | (if $tg == null then null else repo_at($repos; $tg.root) end) as $trepo
+          | (if $trepo != null and $trepo.available then fiche_in($trepo; $tg) else null end) as $ft
+          | (if $fp != null and $fp.kind == "invalid" then "invalid"
+             elif ($u | startswith("knowledge://")) then (if ($u | test("^knowledge://[^/\\s]+/[^/\\s]+$")) then null else "invalid" end)
+             elif $fp == null then "invalid"
+             elif $fp.kind == "local" then (if $ft == null then "unknown" else null end)
+             elif $tg == null then "external"
+             elif ($trepo == null or ($trepo.available | not)) then "neighbor_unavailable"
+             elif $ft == null then "unknown_neighbor"
+             else null end) as $p
+          | select($p != null)
+          | (if $fp != null and $fp.kind == "external" then $fp.segments[0] else null end) as $repo
+          | (if $p == "unknown_neighbor" and $l.relation == "proposes" and ($known | index($repo)) != null
+             then (if $closing == 1 then "unresolved" else "to_create" end)
+             elif $p == "unknown_neighbor" then "unknown"
+             else $p end) as $problem
+          | {kind: "link", feature: ($f.scope + "/" + $f.id), path: $f.path, uri: $u, relation: $l.relation,
+             problem: $problem, repo: $repo,
+             blocking: ($problem == "invalid" or $problem == "unknown" or $problem == "unresolved")}
+        ]')" || { rm -f "$repos_file"; die "contrôle des liens impossible"; }
+    rm -f "$repos_file"
+  fi
+
+  local all
+  all="$(jq -c -n --argjson d "$decl_issues" --argjson l "$link_issues" '$d + $l')"
+  total="$(jq 'length' <<<"$all")"
+  blocking_total="$(jq '[.[] | select(.blocking)] | length' <<<"$all")"
+  if [[ "$json" -eq 1 ]]; then
+    printf '%s\n' "$all"
+  elif [[ "$total" -gt 0 ]]; then
+    jq -r '.[] | (if .blocking then "REFUS " else "Info  " end) + .feature + " (" + .path + ") : "
+      + (if .kind == "declaration" then
+           (if .problem == "contradiction" then "knowledge_none déclaré en même temps qu'"'"'un lien de règle : garder l'"'"'un ou l'"'"'autre"
+            elif .problem == "unreadable" then "knowledge_none illisible ou en double dans l'"'"'en-tête : corriger la clé"
+            else "aucune réponse sur les règles métier. Répondre dans external_refs par l'"'"'une des trois formes : knowledge_applies (règle appliquée), knowledge_proposes (règle nouvelle ou à changer), ou knowledge_none: \"<motif en une phrase>\" (aucune règle métier). Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'"'"'une fiche »" end)
+         else
+           (.uri + " : "
+            + (if .problem == "invalid" then "lien mal formé (feature://[<dépôt>/]<scope>/<id> ou knowledge://<projet>/<id>)"
+               elif .problem == "unknown" then "référence absente : créer la fiche citée, ou corriger le lien"
+               elif .problem == "unresolved" then "proposition dont la référence reste absente du dépôt " + .repo + " : la créer avant de clore"
+               elif .problem == "to_create" then "référence à créer dans le dépôt " + .repo + " (proposition acceptée tant que la fiche n'"'"'est pas close)"
+               elif .problem == "external" then "dépôt non vérifiable ici : indiquer son chemin dans .ai/neighbors.local (non bloquant)"
+               else "dépôt voisin illisible sur ce poste (non bloquant)" end)) end)' <<<"$all"
+  fi
+  local marker_fd=1
+  [[ "$json" -eq 0 ]] || marker_fd=2
+  if [[ "$blocking_total" -gt 0 ]]; then
+    echo "RULE_DECLARATION: blocked ($blocking_total)" >&"$marker_fd"
+    return 1
+  fi
+  echo "RULE_DECLARATION: ok" >&"$marker_fd"
+  return 0
+}
+
 run_check_links() {
   local hub json strict gate index features issues count repos_file needed
   local copies=0 copies_strict=0 copy_issues='[]' copy_count
   local reviews=0 reviews_strict=0 review_issues='[]' review_count review_total
   local changed=0 changed_file=""
+  local declaration=0 created=0 staged=0
+  local -a ids=()
   hub="$(default_hub_root)"
   json=0
   strict=0
@@ -1008,7 +1241,19 @@ run_check_links() {
       --copies) copies=1; shift ;;
       --reviews) reviews=1; shift ;;
       --changed) changed=1; shift ;;
+      --declaration) declaration=1; shift ;;
+      --created) created=1; shift ;;
+      --staged) staged=1; shift ;;
+      */*) ids+=("$1"); shift ;;
       -h|--help)
+        echo "Usage: knowledge check-links --declaration [--created] [--changed] [--staged] [--json] [<scope>/<id>...]"
+        echo "  --declaration : une fiche de type feature répond sur les règles métier (external_refs :"
+        echo "  knowledge_applies, knowledge_proposes ou knowledge_none) et ses liens sont lisibles. Exigée pour une"
+        echo "  fiche passée en argument (clôture), pour une fiche ajoutée au changement (--created) et pour une"
+        echo "  fiche copiée du gabarit dont knowledge_none est resté vide ; jamais pour une simple retouche."
+        echo "  Liens des fiches du changement (--changed) : forme invalide et fiche absente bloquent ; une"
+        echo "  proposition vers une référence à créer dans un dépôt déclaré (knowledge.reference_repos) est"
+        echo "  acceptée, sauf à la clôture. Dépôt dispensé : knowledge.rule_declaration: off."
         echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews [--changed]]"
         echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
         echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
@@ -1029,6 +1274,11 @@ run_check_links() {
       *) die "argument check-links inconnu: $1" ;;
     esac
   done
+  if [[ "$declaration" -eq 1 ]]; then
+    run_check_declaration "$json" "$staged" "$created" "$changed" ${ids[@]+"${ids[@]}"}
+    return $?
+  fi
+  [[ "$created" -eq 0 && "$staged" -eq 0 && {% raw %}${#ids[@]}{% endraw %} -eq 0 ]] || die "--created, --staged et <scope>/<id> requièrent --declaration"
   if [[ "$gate" -eq 1 ]]; then
     case "$(project_config_scalar knowledge links_strict AI_CONTEXT_KNOWLEDGE_LINKS_STRICT "$project_root")" in
       true|1|yes) strict=1 ;;

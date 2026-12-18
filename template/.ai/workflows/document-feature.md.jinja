@@ -141,6 +141,7 @@ Validation :
 bash .ai/scripts/build-feature-index.sh --write
 bash .ai/scripts/check-features.sh
 bash .ai/scripts/check-feature-docs.sh <scope>/<id>
+bash .ai/scripts/aic.sh knowledge check-links --declaration --created --changed
 ```
 
 ## Phase 3 — UPDATE
@@ -230,6 +231,7 @@ Avant de déclarer la fiche prête pour `feature-done` :
 ```bash
 bash .ai/scripts/check-features.sh
 bash .ai/scripts/check-feature-docs.sh --strict <scope/id>
+bash .ai/scripts/aic.sh knowledge check-links --declaration <scope/id>
 bash .ai/scripts/check-feature-freshness.sh --warn
 bash .ai/scripts/check-ai-references.sh
 ```

@@ -176,3 +176,4 @@ Conséquence assumée : un cadrage `standard` ou `high` peut prendre un ou deux
 - 2026-12-06 : création après comparaison avec la compétence `brainstorming` de
   superpowers (version 7.0.2, licence MIT). Lot 1 sur deux.
 - 2026-12-07 : l'utilisateur décide de retirer le crédit du texte diffusé (ligne de fin de procédure, fichier d'avis de tiers, journal des versions). Voir la section Décisions.
+- 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le lot ajoute la déclaration des règles métier d'une fiche de fonction (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôle `knowledge check-links --declaration`) ; fichiers de cette fiche touchés : `.agents/skills/aic-frame/workflow.md`, `.claude/skills/aic-frame/workflow.md`. Comportement propre à cette fiche inchangé.

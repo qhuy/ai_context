@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Déclarer les règles métier d'une fiche de fonction et ranger chaque contenu à sa place**
+  (`workflow/rangement-regles-metier-et-decisions`) : une fiche de type `feature` créée ou close répond dans
+  `external_refs` par `knowledge_applies`, `knowledge_proposes` ou `knowledge_none: "<motif>"` ; refus à la fin de tour,
+  au commit Git et à la clôture (`knowledge check-links --declaration`), jamais sur une simple retouche ni en CI. Les
+  liens des fiches du changement sont contrôlés au même passage. Interrupteur par dépôt `knowledge.rule_declaration: off`.
+  Une proposition vers une référence à créer dans un dépôt déclaré est acceptée jusqu'à la clôture. Le guide
+  `business-knowledge` gagne « Déclarer les règles d'une fiche » et « Ranger une fiche » (décisions numérotées retirées
+  à la clôture, en-têtes courts) ; `feature-resume` et `feature-done` lisent la dernière entrée du journal. Voir
+  `MIGRATION.md`.
+
 ## [1.31.2] — 2026-12-16
 
 > **PATCH.** Une correction : sous Git Bash (Windows), les hooks d'édition et la reconstruction de l'index des fiches

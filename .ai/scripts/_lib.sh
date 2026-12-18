@@ -2368,6 +2368,21 @@ docs_changed_since_baseline() {
   done < <(feature_docs_on_disk)
 }
 
+# docs_added_since_baseline — émet les docs feature absentes de la baseline :
+# docs créées depuis le dernier commit (sous-ensemble de docs_changed_since_baseline).
+# Baseline absente => aucune sortie, comme docs_changed_since_baseline.
+docs_added_since_baseline() {
+  local baseline="${1:-$AI_CONTEXT_DOCS_BASELINE_FILE}"
+  [[ -f "$baseline" ]] || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  local path recorded
+  while IFS= read -r path; do
+    [[ -z "$path" ]] && continue
+    recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null || true)"
+    [[ -n "$recorded" ]] || printf '%s\n' "$path"
+  done < <(feature_docs_on_disk)
+}
+
 # docs_baseline_missing_hint — message de remède commun aux gates.
 docs_baseline_missing_hint() {
   echo "  ⚠️  mode « fiches hors VCS » actif mais baseline absente ($AI_CONTEXT_DOCS_BASELINE_FILE)." >&2

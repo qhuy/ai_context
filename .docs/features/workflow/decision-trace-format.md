@@ -173,3 +173,5 @@ ne couvre le travail, la ligne figure seulement dans la réponse du tour.
 - 2026-12-07 : création après comparaison avec la ligne `Ruling:` de la
   compétence `executing-plans` de superpowers (version 7.0.2, licence MIT).
 - 2026-12-07 : l'utilisateur décide de retirer le crédit du texte diffusé (fichier d'avis de tiers, journal des versions). Voir la section Décisions.
+
+- 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le journal garde aussi les décisions numérotées retirées d'une fiche à sa clôture (entrée « Décisions retirées de la fiche ») ; ce n'est pas un registre séparé, la ligne « Décision » reste la forme des décisions de l'agent.

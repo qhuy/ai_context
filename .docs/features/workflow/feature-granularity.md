@@ -127,3 +127,5 @@ Aucune dépendance déclarée.
 2026-07-07 : le wrapper Codex `aic-feature-new` (couverture incidente) est retiré par `workflow/intentional-skills` (P3) — la procédure canonique `feature-new` reste inchangée et seule propriétaire du contrat.
 2026-09-01 : règle étendue par `workflow/feature-id-naming-guard` (direction du nom : l'id nomme le périmètre engagé, jamais le non-couvert) ; le contrat anti fourre-tout reste inchangé.
 2026-09-07 : le contrôle avant création recherche désormais progressivement une fiche existante à enrichir, sans listing du dossier ; la règle de granularité et le choix même objectif/DONE restent inchangés.
+
+- 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le contrôle de déclaration des règles métier reste une présence de champ et un lien lu, sans analyse de texte ; aucun seuil ni avertissement de taille.

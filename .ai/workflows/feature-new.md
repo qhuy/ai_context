@@ -34,6 +34,7 @@
    - lire seulement les extraits puis les fiches utiles ; une erreur ou une sortie partielle ne vaut jamais « aucune fiche » ;
    - si une fiche existante couvre le même objectif/DONE, proposer de la compléter via `.ai/workflows/feature-update.md` ;
    - vérifier enfin le chemin exact `.docs/features/<scope>/<id>.md` sans lister le dossier. S'il existe → STOP, demander s'il faut l'éditer.
+4. **Règles métier** : avant de proposer la fiche, repérer les règles touchées, retrouver leur référence et choisir la réponse de la fiche (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`). `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » puis « Déclarer les règles d'une fiche ».
 
 ### Phase 2 — Proposition avant écriture
 Présenter une synthèse courte et structurée, puis attendre validation explicite avant toute écriture.
@@ -66,6 +67,7 @@ Copier `.docs/FEATURE_TEMPLATE.md` vers `.docs/features/<scope>/<id>.md`, rempli
 - `status: draft` (par défaut ; `active` si déjà en cours)
 - `depends_on`, `touches`
 - `progress.phase: spec`, `progress.updated: <YYYY-MM-DD>`, autres champs vides
+- `external_refs` : remplacer `knowledge_none: ""` du gabarit par la réponse choisie en phase 1.
 - Règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
 
 ### Phase 4 — Worklog init
@@ -85,6 +87,7 @@ Exécuter :
 bash .ai/scripts/build-feature-index.sh --write
 bash .ai/scripts/check-features.sh
 bash .ai/scripts/check-feature-docs.sh <scope>/<id>
+bash .ai/scripts/aic.sh knowledge check-links --declaration --created --changed
 ```
 Si rouge → corriger avant de rendre la main.
 
@@ -98,6 +101,7 @@ Afficher le chemin créé. Suggérer la suite :
 ## NON-NEGOTIABLE RULES
 
 - Pas de `feat:` commit avant que la fiche existe et que `check-features.sh` + `check-feature-docs.sh <scope>/<id>` passent.
+- Pas de fiche de type `feature` sans réponse sur les règles métier : le contrôle de la phase 5 la refuse.
 - Pas d'écriture de fiche sans proposition validée explicitement par l'utilisateur.
 - `id` DOIT être unique dans le scope (refus si collision).
 - `scope` DOIT matcher le dossier parent.

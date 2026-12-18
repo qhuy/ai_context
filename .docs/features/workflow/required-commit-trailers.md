@@ -105,3 +105,4 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 - 2026-10-05 : implémentation dans `check-commit-features.sh`, miroir Jinja et référence de configuration ajoutés ; tests ciblés verts.
 - 2026-10-05 : clôture après suite unitaire, smoke, non-régression, parités, contrôles structurels, fraîcheur staged et shellcheck complets verts.
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, correctif des hooks qui dépassent leur délai) : `check-commit-features.sh` (+ jinja) : réutilise l'index en cache s'il est frais ; contrôle des trailers inchangé. Contrôles : `test-hook-index-bounded-refresh.sh`, mesure avant/après sur copie de bob-cadrage.
+- 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : `check-commit-features.sh` gagne le contrôle de déclaration des règles métier du lot indexé ; la vérification des mentions obligatoires du message n'est pas modifiée.

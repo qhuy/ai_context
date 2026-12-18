@@ -24,9 +24,14 @@ touches_shared: []
 product: {}
 # Optionnel : références vers specs, stories, tickets ou artefacts externes
 # (Spec Kit, BMAD, Linear, Jira, GitHub, docs internes, etc.).
-external_refs: {}
-# Règle métier appliquée ou à changer : knowledge_applies / knowledge_proposes
-# (knowledge://<projet>/<id> ou feature://[<dépôt>/]<scope>/<id>) ; voir .ai/workflows/business-knowledge.md.
+# Règles métier : répondre par UNE des trois formes ci-dessous ; une fiche de fonction
+# créée ou close sans réponse est refusée, une simple retouche ne l'est jamais.
+#   knowledge_applies: [feature://dépôt/scope/id]   règle appliquée (forme courte : feature://scope/id)
+#   knowledge_proposes: [feature://dépôt/scope/id]  règle nouvelle ou à changer
+#   knowledge_none: "motif en une phrase"           aucune règle métier
+# Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'une fiche ».
+external_refs:
+  knowledge_none: ""   # à remplacer par l'une des trois formes
 # Documentation feature. Le noyau reste compact ; les modules conditionnels
 # deviennent obligatoires quand doc.requires.* vaut true.
 doc:
@@ -41,9 +46,9 @@ doc:
 # progress : état de reprise entre sessions (optionnel, auto-géré par `.ai/workflows/feature-update.md`)
 progress:
   phase: spec         # spec | implement | test | review | done
-  step: ""            # libre, ex : "4/7 controller"
+  step: ""            # une phrase, 200 caractères au plus ; le détail va au journal
   blockers: []        # liste courte, ex : "API spec TBD"
-  resume_hint: ""     # où reprendre concrètement
+  resume_hint: ""     # où reprendre, en une phrase de 200 caractères au plus
   updated: ""         # YYYY-MM-DD, mis à jour à chaque `.ai/workflows/feature-update.md`
 ---
 
@@ -98,6 +103,8 @@ La réutilisation relie le consommateur par depends_on.
 - Décisions fonctionnelles validées.
 - Décisions techniques non évidentes.
 - Arbitrages et raisons.
+
+Numéroter les décisions seulement pendant le cadrage ; le cycle complet est dans `.ai/workflows/business-knowledge.md`, « Ranger une fiche ».
 
 ## Comportement attendu
 
@@ -196,13 +203,14 @@ Choix marquants, ADRs liées, décisions produit.
 - `accuracy` : exactitude d'une référence de règle métier, seulement pour `type: reference` ou `contract`, par ordre de gravité : `conflict` (incohérence ouverte), `to_validate` (à valider par le métier), `to_propagate` (validée, à répercuter sur les livrables), `aligned` (livrables alignés). Écrite à la main, jamais calculée. Refusé : `draft` avec `to_propagate` ou `aligned`, `planned` avec `to_validate` ou `aligned`. Absent sur une référence `active` ou `planned` : avertissement pendant la fenêtre de migration (`bash .ai/scripts/aic.sh migrate reference-accuracy`).
 - `touches_shared` : surfaces transverses liées à la feature (`tests/smoke-test.sh`, `CHANGELOG.md`, docs d'état). Ces chemins apparaissent dans les rapports mais ne déclenchent pas l'obligation de fiche/worklog dans `check-feature-freshness --staged`.
 - `product` : lien produit typé. Pour une initiative `scope: product`, utiliser `product.type: initiative`, `bet`, `success_metric`, `leading_indicator`, `decision_state`, `next_decision_date`, `kill_criteria`, `portfolio.*`. Pour une feature dev, utiliser `product.initiative`, `contribution`, `evidence`.
+- `external_refs.knowledge_applies` / `knowledge_proposes` / `knowledge_none` : réponse de la fiche sur les règles métier (voir le commentaire de l'en-tête). `knowledge_none` : motif d'une phrase, entre guillemets, exclusif des deux autres.
 - `external_refs` : index de références externes (`speckit`, `bmad_story`, `linear`, `jira`, `github`, etc.). Sert à relier sans copier les artefacts produits par d'autres workflows.
 - `doc.level` : `brief` pour petite évolution interne, `standard` par défaut, `full` pour feature à fort risque ou contrat stable. `full` rend aussi « risky » la revue de tout delta qui touche les fichiers de la fiche (`review-level.sh`, raison `critical:<scope/id>`) : à confirmer par un humain au cadrage.
 - `doc.requires.*` : active les modules documentaires conditionnels (`auth`, `data`, `ux`, `api_contract`, `rollout`, `observability`).
 - `progress.phase` : étape courante du cycle
-- `progress.step` : détail libre (humain)
+- `progress.step` : une phrase de 200 caractères au plus (humain) ; le détail d'avancement va au journal
 - `progress.blockers` : liste courte ; si non vide, apparaît dans la reprise feature.
-- `progress.resume_hint` : ce qu'un·e agent doit savoir pour reprendre
+- `progress.resume_hint` : où reprendre, en une phrase de 200 caractères au plus
 - `progress.updated` : date ISO, auto-renseignée
 
 Le journal complet vit dans `<id>.worklog.md` (append-only, jamais édité ailleurs).

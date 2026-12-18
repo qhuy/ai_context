@@ -4,6 +4,28 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## Prochaine version mineure — déclarer les règles métier d'une fiche
+
+Aucune action obligatoire : `copier update` suffit, aucune réponse Copier ne change et aucune fiche existante n'est
+bloquée. Un comportement nouveau, actif par défaut :
+
+- Une fiche de type `feature` **créée** ou **close** doit répondre sur ses règles métier dans `external_refs` :
+  `knowledge_applies`, `knowledge_proposes` ou `knowledge_none: "<motif en une phrase>"`. Le contrôle
+  (`bash .ai/scripts/aic.sh knowledge check-links --declaration`) tourne à la fin de tour de l'agent, au commit Git et à
+  la clôture ; une simple retouche n'exige jamais de déclaration, et la CI du modèle ne le lance pas. Les liens des
+  fiches du changement sont contrôlés au même passage : un lien mal formé ou vers une fiche absente bloque.
+- Un dépôt dont les fiches ne portent pas de règle métier (outillage, infrastructure) se dispense avec
+  `knowledge:` / `rule_declaration: off` dans `.ai/project/config.yml`.
+- Le gabarit de fiche pose `knowledge_none: ""` : une fiche copiée du gabarit dont cette réponse est restée vide est
+  refusée. Sous TFVC, c'est ce repère qui reconnaît la fiche nouvelle.
+- Un dépôt de cadrage qui déclare `knowledge.reference_repos` peut proposer une règle vers une référence encore à créer
+  dans un dépôt déclaré (acceptée jusqu'à la clôture).
+- `progress.step` et `progress.resume_hint` : une phrase, environ 200 caractères (règle d'écriture, non contrôlée).
+- La reprise (`feature-resume`) et la clôture (`feature-done`) lisent la dernière entrée du journal, plus le journal
+  entier. Un projet qui a modifié ces procédures verra un conflit à résoudre lors de `copier update`.
+
+---
+
 ## v1.30.0 → v1.31.0 — corriger un défaut
 
 Rien à faire : `copier update` suffit, aucune réponse ni configuration ne change.

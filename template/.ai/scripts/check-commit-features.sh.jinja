@@ -135,6 +135,43 @@ if [[ -n "$commit_message_path" ]]; then
   fi
 fi
 
+# ─── Déclaration des règles métier (workflow/rangement-regles-metier-et-decisions) ───
+# Mode hook Git seulement (le lot indexé est alors complet). Une fiche de type
+# feature ajoutée au lot répond sur ses règles métier ; les liens des fiches du
+# lot existent. Une simple retouche ne déclenche jamais l'obligation de déclarer.
+# Fusion, cherry-pick, revert et rebase rejouent des fiches déjà acceptées :
+# aucun contrôle. Hors du hook Git (PreToolUse, CLAUDE_COMMIT_MSG), le contrôle
+# reste à la fin de tour et à la clôture.
+if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir/knowledge.sh" ]]; then
+  decl_skip=0
+  for decl_op in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+    [[ -e "$(git rev-parse --git-path "$decl_op" 2>/dev/null)" ]] && decl_skip=1
+  done
+  [[ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" || -d "$(git rev-parse --git-path rebase-apply 2>/dev/null)" ]] && decl_skip=1
+  decl_candidate=0
+  if [[ "$decl_skip" -eq 0 ]]; then
+    if ! features_vcs_tracked; then
+      decl_candidate=1
+    else
+      while IFS= read -r decl_path; do
+        [[ -n "$decl_path" ]] || continue
+        if is_canonical_feature_doc "$decl_path" "$FEATURES_DIR"; then decl_candidate=1; break; fi
+      done < <(vcs_staged_paths)
+    fi
+  fi
+  if [[ "$decl_candidate" -eq 1 ]]; then
+    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --staged --created --changed 2>&1)" || true
+    case "$decl_out" in
+      *"RULE_DECLARATION: blocked"*)
+        echo "❌ Règles métier non déclarées ou lien de règle cassé dans une fiche du lot." >&2
+        printf '%s\n' "$decl_out" >&2
+        echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), puis relancer le commit." >&2
+        exit 1
+        ;;
+    esac
+  fi
+fi
+
 # ─── feat: → fiche feature obligatoire ET pertinente ───
 type=$(echo "$msg" | sed -E 's/^([a-z]+).*/\1/')
 if [[ "$type" == "feat" ]]; then

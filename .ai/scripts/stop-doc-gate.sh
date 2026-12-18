@@ -94,6 +94,31 @@ fi
 fresh_out="$(bash "$script_dir/check-feature-freshness.sh" --worktree --strict 2>&1)"
 fresh_rc=$?
 
+# ─── 1 bis. Déclaration des règles métier (bloquant) ───
+# workflow/rangement-regles-metier-et-decisions : une fiche de fonction créée
+# pendant le tour (ou copiée du gabarit et laissée sans réponse) répond sur ses
+# règles métier ; ses liens, comme ceux de toute fiche du changement, existent.
+# Lancé seulement quand une fiche figure dans le changement : aucun coût sinon.
+decl_out=""
+decl_blocked=0
+if [[ -f "$script_dir/knowledge.sh" ]]; then
+  decl_candidate=0
+  if ! features_vcs_tracked; then
+    decl_candidate=1
+  else
+    while IFS= read -r rel; do
+      [[ -z "$rel" ]] && continue
+      if is_canonical_feature_doc "$rel" "$AI_CONTEXT_FEATURES_DIR"; then decl_candidate=1; break; fi
+    done < <(collect_uncommitted_paths)
+  fi
+  if [[ "$decl_candidate" -eq 1 ]]; then
+    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --created --changed 2>&1)" || true
+    case "$decl_out" in
+      *"RULE_DECLARATION: blocked"*) decl_blocked=1 ;;
+    esac
+  fi
+fi
+
 # ─── 2. Orphelins sur le change set substantiel (warn, non bloquant) ───
 
 orphans=""
@@ -108,10 +133,19 @@ if [[ -n "$index_for_orphans" ]]; then
 fi
 
 # ─── 3. Verdict ───
-if [[ "$fresh_rc" -ne 0 ]]; then
-  reason="🚨 Doc gate (fin de tour) — fraicheur documentaire non satisfaite."$'\n\n'
-  reason="${reason}${fresh_out}"$'\n\n'
-  reason="${reason}Action : mets a jour la fiche feature impactee (ou son worklog) AVANT de terminer, ou commit le delta. Echappatoire WIP : export AIC_DOC_GATE=off."
+if [[ "$fresh_rc" -ne 0 || "$decl_blocked" -eq 1 ]]; then
+  reason=""
+  if [[ "$fresh_rc" -ne 0 ]]; then
+    reason="🚨 Doc gate (fin de tour) — fraicheur documentaire non satisfaite."$'\n\n'
+    reason="${reason}${fresh_out}"$'\n\n'
+    reason="${reason}Action : mets a jour la fiche feature impactee (ou son worklog) AVANT de terminer, ou commit le delta. Echappatoire WIP : export AIC_DOC_GATE=off."
+  fi
+  if [[ "$decl_blocked" -eq 1 ]]; then
+    [[ -z "$reason" ]] || reason="${reason}"$'\n\n'
+    reason="${reason}🚨 Doc gate (fin de tour) — regles metier non declarees ou lien casse."$'\n\n'
+    reason="${reason}${decl_out}"$'\n\n'
+    reason="${reason}Action : repondre dans external_refs de chaque fiche citee par l'une des trois formes (knowledge_applies, knowledge_proposes ou knowledge_none avec un motif d'une phrase), ou corriger le lien. Echappatoire WIP : export AIC_DOC_GATE=off."
+  fi
   if [[ -n "$orphans" ]]; then
     reason="${reason}"$'\n\n'"⚠️ Chemins touches couverts par AUCUNE feature (creer/rattacher une fiche) :"$'\n'"${orphans}"
   fi
