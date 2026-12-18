@@ -88,3 +88,7 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/aic-fleet-status.sh`, `tests/unit/test-aic-fleet-status.sh`, `tests/unit/test-aic-release-fleet-cmd.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-18 — aic-fleet-status sans here-string (core/tubes-lecteur-sortie-precoce)
+
+- Les cinq lecteurs qui sortaient tôt de `aic-fleet-status.sh` lisent désormais toute leur entrée, sans `<<<` : le script reste utilisable sans dossier temporaire (`test-aic-fleet-status`, ligne 441). Aucun changement de comportement.

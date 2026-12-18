@@ -53,3 +53,15 @@ ligne (aucune ligne ajoutée au runtime) ; pas d'extension du moteur.
 Reste ouvert : cause de « conflict attendu, vu '' » non prouvée (aucun tube sur
 le chemin de la migration ; scripts non modifiés pendant la suite rouge de
 15 h 05, dernière écriture 12 h 24).
+
+## 2026-12-18 — suite complète n° 1 : un rouge causé par la correction
+
+- Suite 1 (`bash tests/run-unit-tests.sh`) : 146 tests, 145 verts, 1 rouge,
+  1 634 s. Rouge constant (aussi dans la suite 2) : `test-aic-fleet-status`,
+  ligne 441, refuse tout `<<` dans `aic-fleet-status.sh`, qui doit fonctionner
+  sans dossier temporaire. La réécriture automatique y avait placé cinq `<<<`.
+- Correction : ces cinq endroits gardent le tube, avec un lecteur qui lit toute
+  son entrée (`grep -xF … >/dev/null`, `awk '!done { print } … { done = 1 }'`,
+  `sed -n '1p'` inchangé). Aucun autre script ne porte cette interdiction.
+- Décompte du runtime inchangé (95 lignes), dont 5 qui gardent leur tube.
+- `test-aic-fleet-status` et `test-pipefail-early-reader` : 2 verts sur 2.
