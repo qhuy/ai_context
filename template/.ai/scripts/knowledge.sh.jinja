@@ -465,7 +465,8 @@ _read_yaml_top_scalar() {
 # nom (les alias restent dans la table pour résoudre les liens) ;
 # $2 (optionnel) : noms retenus, séparés par des espaces (défaut : tous).
 neighbor_checkouts() {
-  local own="$1" only="${2-__all__}" name path seen_roots=""
+  local own="$1" only="${2-__all__}" name path seen_roots="" rows
+  rows="$(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$own")" || return 1
   while IFS=$'\t' read -r name path; do
     [[ -n "$name" ]] || continue
     if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
@@ -476,7 +477,7 @@ neighbor_checkouts() {
     fi
     seen_roots+=" $path"
     printf '%s\t%s\n' "$name" "$path"
-  done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$own")
+  done <<<"$rows"
 }
 
 # Dépôts lus pour résoudre les liens feature:// : le dépôt courant (name null),
@@ -486,11 +487,13 @@ neighbor_checkouts() {
 # $1 : index des fiches du dépôt courant ; $2 : fichier de sortie ;
 # $3 (optionnel) : noms à lire, séparés par des espaces (défaut : tous).
 load_repos_json() {
-  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines
+  local features="$1" out="$2" only="${3-__all__}" own name path idx nb lines checkouts
   own="$(neighbor_map_json "$project_root" own)" || return 1
-  lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")"
+  checkouts="$(neighbor_checkouts "$own" "$only")" || return 1
+  lines="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos.XXXXXX")" || return 1
   jq -c --arg root "$project_root" --argjson nb "$own" \
-    '{name: null, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$features" > "$lines"
+    '{name: null, root: $root, available: true, neighbors: $nb, features: .features}' <<<"$features" > "$lines" \
+    || { rm -f "$lines"; return 1; }
   while IFS=$'\t' read -r name path; do
     [[ -n "$name" ]] || continue
     if [[ -d "$path" ]] && idx="$(neighbor_feature_index "$path")" \
@@ -502,8 +505,8 @@ load_repos_json() {
       jq -nc --arg n "$name" --arg root "$path" \
         '{name: $n, root: $root, available: false, neighbors: {}, features: []}' >> "$lines"
     fi
-  done < <(neighbor_checkouts "$own" "$only")
-  jq -s '.' "$lines" > "$out"
+  done <<<"$checkouts"
+  jq -s '.' "$lines" > "$out" || { rm -f "$lines"; return 1; }
   rm -f "$lines"
 }
 
@@ -1078,14 +1081,13 @@ created_paths_for_check() {
 }
 
 # baseline_paths_for_check <added|changed> : fiches hors gestion de version
-# (features.vcs_tracked: false) ajoutées ou modifiées depuis la baseline des
-# empreintes ; rien quand les fiches sont versionnées. Baseline absente : rien à
+# (features.vcs_tracked: false, décidé par l'appelant) ajoutées ou modifiées depuis
+# la baseline des empreintes. Baseline absente : rien à
 # comparer, état connu (le remède est dans docs_baseline_missing_hint). Baseline
 # présente mais illisible : code 1, jamais « toutes les fiches sont nouvelles ».
 baseline_paths_for_check() {
   (
     cd "$project_root" || exit 1
-    features_vcs_tracked && exit 0
     if [[ -f "$AI_CONTEXT_DOCS_BASELINE_FILE" ]]; then
       jq -e 'type == "object"' "$AI_CONTEXT_DOCS_BASELINE_FILE" >/dev/null 2>&1 || {
         echo "knowledge: baseline des empreintes illisible : $AI_CONTEXT_DOCS_BASELINE_FILE" >&2
@@ -1110,15 +1112,13 @@ index_tracked() {
   git -C "$project_root" ls-files --cached -- "$1"
 }
 
-# stage_snapshot <dossier> <chemin...> : projet minimal où chaque fiche du lot
-# indexé est écrite telle que l'index git la contient (git show ":./<chemin>"),
-# avec la configuration (version indexée si elle est suivie par git, sinon celle du
-# disque, propre au poste) et les scripts (lien). Sert à lire l'en-tête, les liens
-# et la configuration de ce qui est livré, pas de la version de travail. Aucune
-# reconstruction de l'index des fiches du dépôt : seules les fiches du lot sont lues.
-stage_snapshot() {
-  local dir="$1" p cfg tracked
-  shift
+# stage_config <dossier> : projet minimal dont la configuration est celle que le
+# commit enregistre : chaque fichier de configuration suivi par git est écrit tel
+# que l'index le contient (git show ":./<chemin>"), un fichier non suivi (propre au
+# poste, hors du commit) est copié du disque ; les scripts sont reliés par un lien
+# (l'outil n'est pas du contenu du dépôt). Une valeur lue ici est celle du commit.
+stage_config() {
+  local dir="$1" cfg tracked
   mkdir -p "$dir/.ai/project" || return 1
   ln -s "$script_dir" "$dir/.ai/scripts" || return 1
   for cfg in .ai/config.yml .ai/project/config.yml; do
@@ -1129,6 +1129,14 @@ stage_snapshot() {
       cp "$project_root/$cfg" "$dir/$cfg" || return 1
     fi
   done
+}
+
+# stage_fiches <dossier> <chemin...> : chaque fiche du lot indexé est écrite dans
+# le projet minimal telle que l'index git la contient. Aucune reconstruction de
+# l'index des fiches du dépôt : seules les fiches du lot sont lues.
+stage_fiches() {
+  local dir="$1" p
+  shift
   for p in "$@"; do
     mkdir -p "$dir/$(dirname "$p")" || return 1
     git -C "$project_root" show ":./$p" > "$dir/$p" || return 1
@@ -1150,8 +1158,8 @@ run_check_declaration() (
   local mode features closing=0 n_ids=0 id key path ftype fstatus read_path evaluate provider
   local changed_list="" created_list="" base_changed="" base_added="" changed_json created_json ids_json='[]'
   local targets_json targets_rows paths_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
-  local needed repos_file known_raw known_json blocking_total=0 total hub hub_index proot hub_rel kdir hub_versioned
-  local snap="" read_root="" cfg_root="$project_root" use_index=0 localok_json='[]' lk p stage_files local_keys
+  local needed repos_file known_raw known_json blocking_total=0 total hub hub_index proot hub_rel kdir
+  local snap="" read_root="" cfg_root="$project_root" use_index=0 tracked_mode=0 localok_json='[]' lk p stage_files local_keys
   local cited uri rest hproj hid file_p present hub_snap all
   local -a ids=() lot=()
   trap '[[ -z "$snap" ]] || rm -rf "$snap"' EXIT
@@ -1168,14 +1176,20 @@ run_check_declaration() (
   provider="$(vcs_provider)" || die "gestion de version illisible"
   if [[ "$staged" -eq 1 ]]; then
     [[ "$n_ids" -eq 0 ]] || die "--staged n'accepte pas d'identifiant de fiche (la clôture se demande par <scope>/<id> seul)"
-    # Fiches versionnées par git : le lot indexé fait foi. Fiches hors gestion de
-    # version : elles n'entrent pas dans l'index git, les fichiers de travail
-    # comparés aux empreintes font foi, comme à la fin de tour.
-    if features_vcs_tracked; then
-      [[ "$provider" == "git" ]] || die "--staged requiert git"
-      use_index=1
-    fi
+    [[ "$provider" == "git" ]] || die "--staged requiert git"
+    # Commit sous git : tout ce qui appartient au dépôt courant et sert au verdict
+    # (configuration, y compris le réglage qui choisit la source des fiches, hub du
+    # dépôt courant, fiches suivies par git) est lu dans le contenu préparé pour le
+    # commit. Seul ce qui est hors du dépôt (hub extérieur, dépôts voisins, fichier
+    # de voisins du poste) reste lu sur le disque.
+    snap="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-stage.XXXXXX")" || die "dossier temporaire indisponible"
+    stage_config "$snap" || die "lecture de l'index git impossible pour la configuration"
+    cfg_root="$snap"
   fi
+  # Source des fiches : réglage de la configuration du commit (au commit) ou du
+  # disque (hors commit), lu avant tout choix de source.
+  if (cd "$cfg_root" && features_vcs_tracked); then tracked_mode=1; fi
+  [[ "$staged" -eq 1 && "$tracked_mode" -eq 1 ]] && use_index=1
 
   if [[ "$use_index" -eq 1 ]]; then
     # Ce que le commit enregistre : lot lu dans l'index, fiches du lot seules.
@@ -1187,10 +1201,8 @@ run_check_declaration() (
       [[ -n "$p" ]] || continue
       if is_canonical_feature_doc "$p" "$AI_CONTEXT_FEATURES_DIR"; then lot+=("$p"); fi
     done <<<"$changed_list"
-    snap="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-stage.XXXXXX")" || die "dossier temporaire indisponible"
-    stage_snapshot "$snap" ${lot[@]+"${lot[@]}"} || die "lecture de l'index git impossible pour la configuration ou une fiche du lot"
+    stage_fiches "$snap" ${lot[@]+"${lot[@]}"} || die "lecture de l'index git impossible pour une fiche du lot"
     read_root="$snap/"
-    cfg_root="$snap"
     features="$(cd "$snap" && bash .ai/scripts/build-feature-index.sh)" || index_unavailable "$json"
     printf '%s\n' "$features" | jq -e '.features | type == "array"' >/dev/null 2>&1 || index_unavailable "$json"
   else
@@ -1206,8 +1218,10 @@ run_check_declaration() (
         none) ;;
         *) die "gestion de version non prise en charge : $provider" ;;
       esac
-      base_changed="$(baseline_paths_for_check changed)" || die "lecture de la baseline des fiches impossible"
-      base_added="$(baseline_paths_for_check added)" || die "lecture de la baseline des fiches impossible"
+      if [[ "$tracked_mode" -eq 0 ]]; then
+        base_changed="$(baseline_paths_for_check changed)" || die "lecture de la baseline des fiches impossible"
+        base_added="$(baseline_paths_for_check added)" || die "lecture de la baseline des fiches impossible"
+      fi
       changed_list="$(printf '%s\n%s\n' "$changed_list" "$base_changed")" || die "assemblage des fichiers du changement impossible"
       created_list="$(printf '%s\n%s\n' "$created_list" "$base_added")" || die "assemblage des fichiers ajoutés impossible"
     fi
@@ -1321,29 +1335,29 @@ run_check_declaration() (
     if [[ -n "$cited" ]]; then
       hub="$(resolve_hub_root "$(default_hub_root)")" || { rm -f "$repos_file"; die "hub illisible"; }
       proot="$(pwd -P)" || { rm -f "$repos_file"; die "racine du projet illisible"; }
-      if [[ "$use_index" -eq 1 && ( "$hub" == "$proot" || "$hub" == "$proot/"* ) ]]; then
+      if [[ "$staged" -eq 1 && ( "$hub" == "$proot" || "$hub" == "$proot/"* ) ]]; then
+        # Hub du dépôt courant : toujours lu dans l'index, même sans aucun fichier
+        # suivi (seules les règles citées sont copiées, une règle absente de
+        # l'index est une règle absente du commit).
         hub_rel="${hub#"$proot"}"
         hub_rel="${hub_rel#/}"
         kdir="${hub_rel:+$hub_rel/}knowledge"
-        hub_versioned="$(index_tracked "$kdir")" || { rm -f "$repos_file"; die "lecture de l'index git impossible pour le hub"; }
-        if [[ -n "$hub_versioned" ]]; then
-          hub_snap="$snap/hub"
-          mkdir -p "$hub_snap/knowledge" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
-          while IFS= read -r uri; do
-            [[ -n "$uri" ]] || continue
-            rest="${uri#knowledge://}"
-            hproj="${rest%%/*}"
-            hid="${rest#*/}"
-            [[ "$uri" =~ ^knowledge://[^/[:space:]]+/[^/[:space:]]+$ && "$hproj" != *..* && "$hid" != *..* ]] || continue
-            file_p="$kdir/$hproj/$hid.md"
-            present="$(index_tracked "$file_p")" || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
-            [[ -n "$present" ]] || continue
-            mkdir -p "$hub_snap/knowledge/$hproj" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
-            git -C "$project_root" show ":./$file_p" > "$hub_snap/knowledge/$hproj/$hid.md" \
-              || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
-          done <<<"$cited"
-          hub="$hub_snap"
-        fi
+        hub_snap="$snap/hub"
+        mkdir -p "$hub_snap/knowledge" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
+        while IFS= read -r uri; do
+          [[ -n "$uri" ]] || continue
+          rest="${uri#knowledge://}"
+          hproj="${rest%%/*}"
+          hid="${rest#*/}"
+          [[ "$uri" =~ ^knowledge://[^/[:space:]]+/[^/[:space:]]+$ && "$hproj" != *..* && "$hid" != *..* ]] || continue
+          file_p="$kdir/$hproj/$hid.md"
+          present="$(index_tracked "$file_p")" || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
+          [[ -n "$present" ]] || continue
+          mkdir -p "$hub_snap/knowledge/$hproj" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
+          git -C "$project_root" show ":./$file_p" > "$hub_snap/knowledge/$hproj/$hid.md" \
+            || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
+        done <<<"$cited"
+        hub="$hub_snap"
       fi
       hub_index="$(load_authority_index_json "$hub")" || { rm -f "$repos_file"; die "index du hub illisible"; }
     fi

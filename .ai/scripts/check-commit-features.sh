@@ -158,6 +158,10 @@ if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir
       # Une lecture de l'index qui échoue compte comme « une fiche peut figurer ».
       decl_staged="$(git -c core.quotepath=off diff --cached --name-only --relative 2>/dev/null)" || decl_candidate=1
       case "$decl_staged" in *"$FEATURES_DIR/"*) decl_candidate=1 ;; esac
+      # Une configuration dont la version de travail diffère de l'index peut
+      # changer la source des fiches (features.vcs_tracked) : le contrôle tourne.
+      decl_cfg="$(git -c core.quotepath=off status --porcelain -- .ai/config.yml .ai/project/config.yml 2>/dev/null)" || decl_candidate=1
+      [[ -z "$decl_cfg" ]] || decl_candidate=1
     fi
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then

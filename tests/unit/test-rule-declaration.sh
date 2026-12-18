@@ -455,6 +455,66 @@ rc=0
 (cd "$hb" && AI_CONTEXT_KNOWLEDGE_HUB="$ext" bash .ai/scripts/check-commit-features.sh "$tmp/msg" >"$tmp/ext.out" 2>&1) || rc=$?
 [[ "$rc" -eq 0 ]] || fail "hub extérieur : la règle présente sur le disque du hub doit valoir ($(cat "$tmp/ext.out"))"
 
+# Cinquième passe : tout ce qui appartient au dépôt courant est lu dans le contenu du commit.
+# N1 : le réglage qui choisit la source des fiches est celui de la configuration indexée.
+n1="$tmp/n1"
+make_repo "$n1" depot-n1
+mkdir -p "$n1/.ai/project"
+printf 'knowledge:\n  rule_declaration: required\n' > "$n1/.ai/project/config.yml"
+(cd "$n1" && git add .ai/project/config.yml && git commit -qm base)
+printf 'features:\n  vcs_tracked: false\n' >> "$n1/.ai/project/config.yml"
+feat "$n1" crm neuve draft "external_refs: {}"
+(cd "$n1" && git add .docs/features/crm/neuve.md)
+# La correction n'existe que sur le disque : le commit enregistre la version fautive de l'index.
+feat "$n1" crm neuve draft "external_refs:
+  knowledge_none: \"aucune règle\""
+[[ "$(commit_msg_rc "$n1")" -eq 1 ]] || fail "N1 : un réglage vcs_tracked écrit seulement sur le disque change la source des fiches du commit"
+feat "$n1" crm neuve draft "external_refs:
+  knowledge_none: \"aucune règle\""
+(cd "$n1" && git add .docs/features/crm/neuve.md)
+[[ "$(commit_msg_rc "$n1")" -eq 0 ]] || fail "N1 : fiche indexée déclarée refusée ($(cat "$tmp/commit.out"))"
+# Sens inverse : l'index dit « fiches non suivies », le disque dit l'inverse.
+n1r="$tmp/n1r"
+make_repo "$n1r" depot-n1r
+mkdir -p "$n1r/.ai/project"
+printf 'features:\n  vcs_tracked: false\n' > "$n1r/.ai/project/config.yml"
+(cd "$n1r" && git add .ai/project/config.yml && git commit -qm base)
+feat "$n1r" crm ancienne active "external_refs: {}"
+printf '.docs/\nsrc/\n' >> "$n1r/.git/info/exclude"
+(cd "$n1r" && bash .ai/scripts/docs-baseline.sh --write >/dev/null)
+printf 'features:\n  vcs_tracked: true\n' > "$n1r/.ai/project/config.yml"
+feat "$n1r" crm neuve draft "external_refs: {}"
+[[ "$(commit_msg_rc "$n1r")" -eq 1 ]] || fail "N1 inverse : la configuration indexée (fiches non suivies) doit valoir au commit"
+
+# P7 : le hub du dépôt courant est lu dans l'index, même sans aucun fichier suivi.
+h2="$tmp/h2"
+make_repo "$h2" depot-h2
+_bk_rule "$h2" crm regle-disque published verified "preuve" "Règle sur le disque" "Résumé."
+feat "$h2" crm cite draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-disque]"
+(cd "$h2" && git add .docs/features/crm/cite.md)
+[[ "$(commit_msg_rc "$h2")" -eq 1 ]] || fail "P7 : un hub entièrement non préparé ne doit pas valoir au commit"
+(cd "$h2" && git add knowledge/crm/regle-disque.md)
+[[ "$(commit_msg_rc "$h2")" -eq 0 ]] || fail "P7 : la règle préparée doit valoir ($(cat "$tmp/commit.out"))"
+(cd "$h2" && git add .ai/config.yml && git commit -qm base)
+(cd "$h2" && git rm -q --cached knowledge/crm/regle-disque.md)
+feat "$h2" crm cite draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-disque]
+  knowledge_none: \"\""
+feat "$h2" crm cite2 draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-disque]"
+(cd "$h2" && git add .docs/features/crm/cite2.md)
+[[ -f "$h2/knowledge/crm/regle-disque.md" ]] || fail "préparation du test P7 : fichier local attendu"
+[[ "$(commit_msg_rc "$h2")" -eq 1 ]] || fail "P7 : la suppression préparée de la dernière règle (fichier gardé en local) doit refuser le lien"
+# Fiches non suivies : le hub du dépôt courant est tout de même lu dans l'index.
+feat "$n2" crm cite-hub draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-n2]"
+_bk_rule "$n2" crm regle-n2 published verified "preuve" "Règle n2" "Résumé."
+[[ "$(commit_msg_rc "$n2")" -eq 1 ]] || fail "hub, fiches non suivies : une règle non préparée ne doit pas valoir au commit"
+(cd "$n2" && git add knowledge/crm/regle-n2.md)
+[[ "$(commit_msg_rc "$n2")" -eq 0 ]] || fail "hub, fiches non suivies : la règle préparée doit valoir ($(cat "$tmp/commit.out"))"
+(cd "$n2" && git reset -q && rm -f knowledge/crm/regle-n2.md .docs/features/crm/cite-hub.md)
+
 # ─── Critère 6 : reprise bornée au dernier journal ─────────────────────────
 for f in .ai/workflows/feature-resume.md template/.ai/workflows/feature-resume.md.jinja \
          .ai/workflows/feature-done.md template/.ai/workflows/feature-done.md.jinja; do

@@ -229,14 +229,19 @@ external_refs:
 - Le verdict est le code de retour de la commande (conforme, non conforme,
   contrôle impossible), jamais un texte de sa sortie. Un contrôle impossible
   (lecture, index ou git en échec) bloque comme une non-conformité, avec sa cause.
-  Au commit Git, la fiche, les références locales, la configuration du dépôt et
-  les règles du hub du dépôt courant sont jugées dans l'index, ce que le commit
-  enregistre ; à la fin de tour, la version de travail fait foi. Un dépôt dont
-  les fiches ne sont pas suivies par Git (`features.vcs_tracked: false`) est jugé
-  sur ses fichiers de travail comparés à la baseline, au commit comme à la fin de
-  tour ; une baseline illisible arrête le contrôle. Restent lus sur le disque,
-  faute de contenu indexé : un hub extérieur au dépôt, les dépôts voisins et le
-  fichier de voisins du poste.
+  Au commit Git, tout ce qui appartient au dépôt courant et sert au verdict est
+  lu dans l'index, ce que le commit enregistre : les fiches suivies par Git, les
+  références locales, la configuration (y compris `features.vcs_tracked`, qui
+  choisit la source des fiches) et les règles du hub du dépôt courant, même quand
+  aucun fichier du hub n'est suivi ; une règle présente seulement sur le disque
+  n'existe pas pour le commit. Un fichier de configuration que Git ne suit pas
+  est lu sur le disque, faute de version indexée. Quand les fiches ne sont pas
+  suivies par Git (`features.vcs_tracked: false` dans la configuration du
+  commit), le commit les juge sur leurs fichiers de travail comparés à la
+  baseline, comme la fin de tour ; une baseline illisible arrête le contrôle.
+  Seuls restent lus sur le disque les éléments extérieurs au dépôt courant ou
+  propres au poste : un hub extérieur au dépôt, les dépôts voisins et le fichier
+  de voisins du poste. À la fin de tour, la version de travail fait foi.
 
 La commande est `knowledge check-links` avec l'option `--declaration` : on lui
 passe l'identifiant de la fiche à la clôture, et `--created` avec `--changed` à

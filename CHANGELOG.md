@@ -7,7 +7,7 @@
 - **Déclarer les règles métier d'une fiche de fonction et ranger chaque contenu à sa place**
   (`workflow/rangement-regles-metier-et-decisions`) : une fiche de type `feature` créée ou close répond dans
   `external_refs` par `knowledge_applies`, `knowledge_proposes` ou `knowledge_none: "<motif>"` ; refus à la fin de tour,
-  au commit Git (lot, configuration du dépôt et règles du hub du dépôt courant lus dans l'index ; fiches non suivies par Git jugées sur les fichiers de travail et la baseline) et à la clôture par l'appel explicite de `feature-done` (`knowledge check-links --declaration`, verdict par code de retour : 0, 10 non conforme, 11 contrôle impossible), jamais sur une simple retouche ni en CI. Les
+  au commit Git (tout ce qui appartient au dépôt courant est lu dans l'index : fiches, configuration (dont `features.vcs_tracked`), règles du hub du dépôt courant, même sans fichier suivi ; fiches non suivies par Git jugées sur les fichiers de travail et la baseline ; seuls restent lus sur le disque le hub extérieur, les dépôts voisins et le fichier de voisins du poste) et à la clôture par l'appel explicite de `feature-done` (`knowledge check-links --declaration`, verdict par code de retour : 0, 10 non conforme, 11 contrôle impossible), jamais sur une simple retouche ni en CI. Les
   liens des fiches du changement sont contrôlés au même passage. Interrupteur par dépôt `knowledge.rule_declaration: off`.
   Une proposition vers une référence à créer dans un dépôt déclaré est acceptée jusqu'à la clôture. Le guide
   `business-knowledge` gagne « Déclarer les règles d'une fiche » et « Ranger une fiche » (décisions numérotées retirées
