@@ -87,7 +87,6 @@ if stop_blocks "$g"; then fail "critère 7 : le contrôle de fin de tour bloque 
 # ─── Critère 3 : retouche sans déclaration ─────────────────────────────────
 printf '\nUne ligne de trace.\n' >> "$g/.docs/features/crm/ancienne.md"
 out="$(decl "$g" --created --changed)" || fail "critère 3 : une retouche sans déclaration est refusée ($out)"
-grep -q "RULE_DECLARATION: ok" <<<"$out" || fail "critère 3 : verdict ok attendu ($out)"
 (cd "$g" && git add .docs/features/crm/ancienne.md)
 [[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "critère 3 : le commit d'une retouche est refusé ($(cat "$tmp/commit.out"))"
 if stop_blocks "$g"; then fail "critère 3 : la fin de tour bloque une retouche"; fi
@@ -96,7 +95,7 @@ if stop_blocks "$g"; then fail "critère 3 : la fin de tour bloque une retouche"
 printf '\nTrace.\n' >> "$g/.docs/features/crm/lien-casse.md"
 out="$(decl "$g" --changed || true)"
 grep -q "lien mal formé" <<<"$out" || fail "critère 5 : lien mal formé non signalé ($out)"
-[[ "$(rc_of decl "$g" --changed)" -eq 1 ]] || fail "critère 5 : un lien mal formé doit bloquer sur une fiche retouchée"
+[[ "$(rc_of decl "$g" --changed)" -eq 10 ]] || fail "critère 5 : un lien mal formé doit bloquer sur une fiche retouchée"
 (cd "$g" && git checkout -q -- .docs/features/crm/lien-casse.md)
 [[ "$(rc_of decl "$g" --changed)" -eq 0 ]] || fail "critère 7 : un lien mal formé hérité ne doit pas bloquer hors du changement"
 
@@ -104,7 +103,7 @@ grep -q "lien mal formé" <<<"$out" || fail "critère 5 : lien mal formé non si
 feat "$g" crm neuve draft "external_refs:
   knowledge_none: \"\""
 out="$(decl "$g" --created --changed || true)"
-[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "critère 1 : fiche créée sans réponse acceptée ($out)"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 10 ]] || fail "critère 1 : fiche créée sans réponse acceptée ($out)"
 for word in knowledge_applies knowledge_proposes knowledge_none; do
   grep -q "$word" <<<"$out" || fail "critère 1 : le message ne nomme pas $word ($out)"
 done
@@ -116,7 +115,7 @@ stop_blocks "$g" || fail "critère 1 : la fin de tour ne bloque pas une fiche cr
 rm -f "$g/.docs/features/crm/neuve.md"
 (cd "$g" && git rm -q --cached -f .docs/features/crm/neuve.md 2>/dev/null || true)
 feat "$g" crm neuve draft "external_refs: {}"
-[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "critère 1 : fiche créée sans clé acceptée"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 10 ]] || fail "critère 1 : fiche créée sans clé acceptée"
 
 # ─── Critère 2 : « aucune règle métier », liens, contradiction ─────────────
 feat "$g" crm neuve draft "external_refs:
@@ -141,14 +140,14 @@ feat "$g" crm neuve draft "external_refs:
 (cd "$g" && git add -A .docs/features/crm/neuve.md && git commit -qm "neuve")
 feat "$g" crm neuve draft "external_refs:
   knowledge_none: \"\""
-[[ "$(rc_of decl "$g" --changed)" -eq 1 ]] || fail "gabarit non répondu : une fiche modifiée dont la réponse est restée vide doit être refusée"
+[[ "$(rc_of decl "$g" --changed)" -eq 10 ]] || fail "gabarit non répondu : une fiche modifiée dont la réponse est restée vide doit être refusée"
 (cd "$g" && git checkout -q -- .docs/features/crm/neuve.md)
 
 # ─── Critère 4 : clôture ───────────────────────────────────────────────────
-[[ "$(rc_of decl "$g" crm/ancienne)" -eq 1 ]] || fail "critère 4 : clôture sans déclaration acceptée"
+[[ "$(rc_of decl "$g" crm/ancienne)" -eq 10 ]] || fail "critère 4 : clôture sans déclaration acceptée"
 out="$(decl "$g" crm/ancienne || true)"
 grep -q "knowledge_none" <<<"$out" || fail "critère 4 : le message de clôture ne nomme pas les trois réponses"
-[[ "$(rc_of decl "$g" crm/close)" -eq 1 ]] || fail "critère 4 : une fiche déjà done sans déclaration doit être refusée à sa clôture explicite"
+[[ "$(rc_of decl "$g" crm/close)" -eq 10 ]] || fail "critère 4 : une fiche déjà done sans déclaration doit être refusée à sa clôture explicite"
 [[ "$(rc_of decl "$g" reference/regle-a)" -eq 0 ]] || fail "une fiche reference n'a pas à déclarer"
 [[ "$(rc_of decl "$g" crm/inexistante)" -ne 0 ]] || fail "une fiche absente de l'index doit être refusée"
 feat "$g" crm ancienne active "external_refs:
@@ -160,7 +159,7 @@ mkdir -p "$g/.ai/project"
 printf 'knowledge:\n  rule_declaration: off\n' > "$g/.ai/project/config.yml"
 [[ "$(rc_of decl "$g" crm/ancienne)" -eq 0 ]] || fail "knowledge.rule_declaration: off ne dispense pas le dépôt"
 rm -f "$g/.ai/project/config.yml"
-[[ "$(rc_of decl "$g" crm/ancienne)" -eq 1 ]] || fail "sans interrupteur, la déclaration est exigée par défaut"
+[[ "$(rc_of decl "$g" crm/ancienne)" -eq 10 ]] || fail "sans interrupteur, la déclaration est exigée par défaut"
 [[ "$(rc_of bash -c "cd '$g' && AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION=off bash .ai/scripts/knowledge.sh check-links --declaration crm/ancienne")" -eq 0 ]] \
   || fail "AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION=off ne dispense pas le dépôt"
 
@@ -169,36 +168,117 @@ feat "$g" crm ancienne active "external_refs:
   knowledge_applies: [feature://reference/absente]"
 out="$(decl "$g" crm/ancienne || true)"
 grep -q "référence absente" <<<"$out" || fail "critère 5 : référence absente non signalée ($out)"
-[[ "$(rc_of decl "$g" crm/ancienne)" -eq 1 ]] || fail "critère 5 : un lien vers une référence absente doit bloquer"
+[[ "$(rc_of decl "$g" crm/ancienne)" -eq 10 ]] || fail "critère 5 : un lien vers une référence absente doit bloquer"
 (cd "$g" && git checkout -q -- .docs/features/crm/ancienne.md)
 
-# ─── Lot indexé : la version de travail ne doit pas masquer l'index ────────
+# ─── Principe 3 : au commit, on juge ce qui est livré (l'index git) ─────────
 (cd "$g" && git reset -q && git checkout -q -- . && git clean -qfd -- .docs src)
+# (a) conforme sur le disque, non conforme dans l'index : refusé.
 feat "$g" crm partielle draft "external_refs: {}"
 (cd "$g" && git add -A .docs/features/crm/partielle.md)
 feat "$g" crm partielle draft "external_refs:
-  knowledge_none: \"corrigée après l'indexation\""
-[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "revue : une fiche indexée sans déclaration, corrigée seulement dans la version de travail, est acceptée"
-grep -q "version de travail différente" "$tmp/commit.out" || fail "revue : message de fiche partiellement indexée attendu ($(cat "$tmp/commit.out"))"
+  knowledge_none: \"corrigée seulement sur le disque\""
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "principe 3 : fiche non conforme dans l'index, corrigée seulement sur le disque, acceptée"
+# (b) l'inverse : conforme dans l'index, non conforme sur le disque : accepté.
 (cd "$g" && git add -A .docs/features/crm/partielle.md)
-[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : fiche entièrement indexée avec sa déclaration refusée ($(cat "$tmp/commit.out"))"
+feat "$g" crm partielle draft "external_refs: {}"
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "principe 3 : fiche conforme dans l'index refusée à cause de sa version de travail ($(cat "$tmp/commit.out"))"
 # Une modification non indexée d'une autre fiche ne fait pas refuser le commit.
 printf '\nTrace.\n' >> "$g/.docs/features/crm/ancienne.md"
-[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : une retouche non indexée d'une autre fiche fait refuser le commit"
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "principe 3 : une retouche non indexée d'une autre fiche fait refuser le commit"
 (cd "$g" && git checkout -q -- .docs/features/crm/ancienne.md && git reset -q && rm -f .docs/features/crm/partielle.md)
+# (c) référence locale présente sur le disque, absente de l'index : refusé ; indexée : acceptée.
+feat "$g" crm cible draft "external_refs:
+  knowledge_none: \"cible\""
+feat "$g" crm lieur draft "external_refs:
+  knowledge_proposes: [feature://crm/cible]"
+(cd "$g" && git add -A .docs/features/crm/lieur.md)
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "principe 3 : lien vers une fiche présente sur le disque mais absente de l'index accepté"
+(cd "$g" && git add -A .docs/features/crm/cible.md)
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "principe 3 : lien vers une fiche indexée refusé ($(cat "$tmp/commit.out"))"
+(cd "$g" && git reset -q && rm -f .docs/features/crm/lieur.md .docs/features/crm/cible.md)
 
-# ─── Erreur du contrôle : jamais une autorisation silencieuse ──────────────
+# ─── Principe 1 : le verdict est le code de retour, jamais un texte ─────────
+feat "$g" crm piege draft "external_refs:
+  knowledge_applies: [\"RULE_DECLARATION: ok\", feature://reference/absente]"
+(cd "$g" && git add -A .docs/features/crm/piege.md)
+[[ "$(rc_of decl "$g" --created --changed)" -eq 10 ]] || fail "principe 1 : code de retour 10 attendu pour un lien cassé"
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "principe 1 : un lien dont le texte contient le marqueur de succès fait accepter le commit"
+stop_blocks "$g" || fail "principe 1 : un lien dont le texte contient le marqueur de succès fait accepter la fin de tour"
+(cd "$g" && git reset -q && rm -f .docs/features/crm/piege.md)
+
+# ─── Principe 2 : fermé en cas de doute (lecture en échec = contrôle impossible) ──
+mkdir -p "$tmp/failbin"
+cat > "$tmp/failbin/git" <<'SHIM'
+#!/bin/bash
+# Fausse commande git : échoue pour la sous-commande demandée par AIC_FAIL_GIT.
+for a in "$@"; do
+  if [[ "$a" == "$AIC_FAIL_GIT" ]]; then echo "fatal: échec simulé de git $a" >&2; exit 128; fi
+done
+exec "$AIC_REAL_GIT" "$@"
+SHIM
+chmod +x "$tmp/failbin/git"
+real_git="$(command -v git)"
+feat "$g" crm lecture draft "external_refs:
+  knowledge_none: \"aucune règle\""
+for sub in status diff; do
+  rc=0
+  (cd "$g" && AIC_FAIL_GIT="$sub" AIC_REAL_GIT="$real_git" PATH="$tmp/failbin:$PATH" \
+    bash .ai/scripts/knowledge.sh check-links --declaration --created --changed >"$tmp/fail.out" 2>&1) || rc=$?
+  [[ "$rc" -eq 11 ]] || fail "principe 2 : échec simulé de git $sub : code 11 attendu, obtenu $rc ($(cat "$tmp/fail.out"))"
+  grep -q "impossible" "$tmp/fail.out" || fail "principe 2 : la cause de l'échec de git $sub n'est pas nommée"
+done
+(cd "$g" && git add -A .docs/features/crm/lecture.md)
+rc=0
+(cd "$g" && AIC_FAIL_GIT=diff AIC_REAL_GIT="$real_git" PATH="$tmp/failbin:$PATH" \
+  bash .ai/scripts/knowledge.sh check-links --declaration --staged --created --changed >"$tmp/fail.out" 2>&1) || rc=$?
+[[ "$rc" -eq 11 ]] || fail "principe 2 : lot indexé illisible : code 11 attendu, obtenu $rc"
+rc=0
+printf 'docs: essai\n' > "$tmp/msg"
+(cd "$g" && AIC_FAIL_GIT=diff AIC_REAL_GIT="$real_git" PATH="$tmp/failbin:$PATH" \
+  bash .ai/scripts/check-commit-features.sh "$tmp/msg" >"$tmp/commit.out" 2>&1) || rc=$?
+[[ "$rc" -eq 1 ]] || fail "principe 2 : le commit passe quand la lecture de l'index git échoue"
+rc=0
+out="$(cd "$g" && AIC_FAIL_GIT=status AIC_REAL_GIT="$real_git" PATH="$tmp/failbin:$PATH" printf '{}' | \
+  AIC_FAIL_GIT=status AIC_REAL_GIT="$real_git" PATH="$tmp/failbin:$PATH" bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)" || true
+grep -q '"decision":"block"' <<<"$out" || fail "principe 2 : la fin de tour passe quand la lecture de git échoue ($out)"
+(cd "$g" && git reset -q && rm -f .docs/features/crm/lecture.md)
+# Erreur de configuration : même verdict.
 cp "$g/.ai/config.yml" "$tmp/config.yml.bak"
 printf 'neighbor_repos:\n  - x\n' >> "$g/.ai/config.yml"
 feat "$g" crm erreur draft "external_refs:
   knowledge_none: \"aucune règle\""
 (cd "$g" && git add -A .docs/features/crm/erreur.md)
-[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "revue : une erreur du contrôle autorise le commit en silence"
-grep -q "impossible" "$tmp/commit.out" || fail "revue : l'erreur du contrôle n'est pas signalée ($(cat "$tmp/commit.out"))"
-stop_blocks "$g" || fail "revue : la fin de tour autorise en silence une erreur du contrôle"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 11 ]] || fail "principe 2 : configuration illisible : code 11 attendu"
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "principe 2 : une erreur du contrôle autorise le commit en silence"
+grep -q "impossible" "$tmp/commit.out" || fail "principe 2 : l'erreur du contrôle n'est pas signalée ($(cat "$tmp/commit.out"))"
+stop_blocks "$g" || fail "principe 2 : la fin de tour autorise en silence une erreur du contrôle"
 cp "$tmp/config.yml.bak" "$g/.ai/config.yml"
 (cd "$g" && git reset -q && rm -f .docs/features/crm/erreur.md)
-[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : sans fiche dans le lot, le contrôle ne doit rien refuser"
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "sans fiche dans le lot, le contrôle ne doit rien refuser"
+
+# ─── Principe 4 : la clôture n'est jamais devinée ──────────────────────────
+# Une fiche déjà close, retouchée sans déclaration : rien aux hooks.
+printf '\nCorrection documentaire.\n' >> "$g/.docs/features/crm/close.md"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 0 ]] || fail "principe 4 : la retouche d'une fiche close sans déclaration est refusée par le contrôle"
+(cd "$g" && git add .docs/features/crm/close.md)
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "principe 4 : la retouche d'une fiche close est refusée au commit ($(cat "$tmp/commit.out"))"
+if stop_blocks "$g"; then fail "principe 4 : la retouche d'une fiche close bloque la fin de tour"; fi
+# Fiche close dont la réponse du gabarit est restée vide : retouchée, jamais exigée ; clôturée par appel explicite, refusée.
+feat "$g" crm close done "external_refs:
+  knowledge_none: \"\""
+(cd "$g" && git add .docs/features/crm/close.md)
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "principe 4 : la retouche d'une fiche close à réponse vide est refusée au commit"
+[[ "$(rc_of decl "$g" crm/close)" -eq 10 ]] || fail "principe 4 : l'appel explicite de clôture doit refuser une fiche sans déclaration"
+(cd "$g" && git reset -q && git checkout -q -- .docs/features/crm/close.md)
+# La gate qualité et le contrôle de livraison ne portent pas l'exigence ; feature-done seul la porte.
+for f in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja \
+         .agents/skills/aic-ship/workflow.md .claude/skills/aic-ship/workflow.md; do
+  if grep -q -- "--declaration" "$repo_root/$f"; then fail "principe 4 : $f porte l'exigence de déclaration (la clôture ne se devine pas)"; fi
+done
+for f in .ai/workflows/feature-done.md template/.ai/workflows/feature-done.md.jinja; do
+  grep -q -- "--declaration <scope" "$repo_root/$f" || fail "principe 4 : $f ne demande pas la déclaration à la clôture"
+done
 
 # ─── Lien vers le hub : la fiche citée doit exister ────────────────────────
 _bk_rule "$g" crm regle-hub published verified "preuve" "Règle du hub" "Résumé du hub."
@@ -208,19 +288,25 @@ feat "$g" crm hub-ok draft "external_refs:
 feat "$g" crm hub-ok draft "external_refs:
   knowledge_applies: [knowledge://crm/absente-du-hub]"
 out="$(decl "$g" --created --changed || true)"
-[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "revue : lien knowledge:// vers une règle absente du hub accepté ($out)"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 10 ]] || fail "revue : lien knowledge:// vers une règle absente du hub accepté ($out)"
 feat "$g" crm hub-ok draft "external_refs:
   knowledge_applies: [knowledge://mal-forme]"
-[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "revue : lien knowledge:// mal formé accepté"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 10 ]] || fail "revue : lien knowledge:// mal formé accepté"
 rm -f "$g/.docs/features/crm/hub-ok.md"
 
 # ─── Fusion et rebase : aucun contrôle des fiches rejouées ─────────────────
 feat "$g" crm rejouee draft "external_refs: {}"
 (cd "$g" && git add -A .docs/features/crm/rejouee.md)
 [[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "contrôle préalable : la fiche rejouée devrait être refusée hors fusion"
-: > "$g/.git/MERGE_HEAD"
-[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "un commit de fusion ne doit pas être contrôlé"
-rm -f "$g/.git/MERGE_HEAD"
+for op in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+  : > "$g/.git/$op"
+  [[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "exemption : un commit pendant $op ne doit pas être contrôlé"
+  rm -f "$g/.git/$op"
+done
+mkdir -p "$g/.git/rebase-merge"
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "exemption : un commit pendant un rebase ne doit pas être contrôlé"
+rmdir "$g/.git/rebase-merge"
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "exemption : hors opération en cours, la fiche rejouée doit de nouveau être refusée"
 
 # ─── Proposition vers une référence à créer dans un dépôt déclaré ──────────
 make_repo "$tmp/a" depot-a
@@ -230,17 +316,17 @@ feat "$tmp/a" front ticket draft "external_refs:
   knowledge_proposes: [feature://depot-b/reference/nouvelle]"
 export AI_CONTEXT_NEIGHBOR_REPOS="depot-b=$tmp/b"
 # Dépôt non déclaré : fiche absente d'un dépôt lisible, refusée.
-[[ "$(rc_of decl "$tmp/a" --created --changed)" -eq 1 ]] || fail "proposition vers un dépôt non déclaré : référence absente acceptée"
+[[ "$(rc_of decl "$tmp/a" --created --changed)" -eq 10 ]] || fail "proposition vers un dépôt non déclaré : référence absente acceptée"
 mkdir -p "$tmp/a/.ai/project"
 printf 'knowledge:\n  reference_repos:\n    - billetterie|depot-b|docs/regles\n' > "$tmp/a/.ai/project/config.yml"
 out="$(decl "$tmp/a" --created --changed)" || fail "proposition vers un dépôt déclaré refusée ($out)"
 grep -q "référence à créer dans le dépôt depot-b" <<<"$out" || fail "proposition acceptée sans message « à créer » ($out)"
 out="$(decl "$tmp/a" front/ticket || true)"
-[[ "$(rc_of decl "$tmp/a" front/ticket)" -eq 1 ]] || fail "clôture : la proposition vers une référence toujours absente doit bloquer"
+[[ "$(rc_of decl "$tmp/a" front/ticket)" -eq 10 ]] || fail "clôture : la proposition vers une référence toujours absente doit bloquer"
 grep -q "reste absente" <<<"$out" || fail "clôture : message « reste absente » attendu ($out)"
 feat "$tmp/a" front ticket draft "external_refs:
   knowledge_applies: [feature://depot-b/reference/nouvelle]"
-[[ "$(rc_of decl "$tmp/a" --created --changed)" -eq 1 ]] || fail "knowledge_applies vers une référence absente doit bloquer"
+[[ "$(rc_of decl "$tmp/a" --created --changed)" -eq 10 ]] || fail "knowledge_applies vers une référence absente doit bloquer"
 # Référence créée : la clôture passe.
 feat "$tmp/b" reference nouvelle active "external_refs: {}" reference
 feat "$tmp/a" front ticket draft "external_refs:
@@ -264,7 +350,7 @@ export AI_CONTEXT_FEATURES_VCS_TRACKED=false
 printf '\nTrace.\n' >> "$o/.docs/features/crm/ancienne.md"
 [[ "$(rc_of decl "$o" --created --changed)" -eq 0 ]] || fail "hors VCS : une retouche ne doit pas exiger de déclaration"
 feat "$o" crm neuve draft "external_refs: {}"
-[[ "$(rc_of decl "$o" --created --changed)" -eq 1 ]] || fail "hors VCS : une fiche absente de la baseline sans déclaration doit être refusée"
+[[ "$(rc_of decl "$o" --created --changed)" -eq 10 ]] || fail "hors VCS : une fiche absente de la baseline sans déclaration doit être refusée"
 feat "$o" crm neuve draft "external_refs:
   knowledge_none: \"aucune règle\""
 [[ "$(rc_of decl "$o" --created --changed)" -eq 0 ]] || fail "hors VCS : fiche déclarée refusée"

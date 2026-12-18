@@ -25,7 +25,7 @@ Demander à l'utilisateur (ou lire depuis le worklog récent) :
 - Build : commande + résultat (✅ pass)
 - Tests : commande + résultat (✅ pass)
 - Doc impact : fiche à jour, sections `Contrats` et `Comportement attendu` remplies
-- Déclaration : `bash .ai/scripts/aic.sh knowledge check-links --declaration <scope/id>` → `RULE_DECLARATION: ok` (fiche de type `feature` : une des trois réponses, liens existants) ; sinon STOP.
+- Déclaration : `bash .ai/scripts/aic.sh knowledge check-links --declaration <scope/id>` → code de retour 0 (fiche de type `feature` : une des trois réponses, liens existants) ; code 10 (non conforme) ou 11 (contrôle impossible) : STOP. Cet appel explicite est le seul qui porte l'exigence de clôture.
 - Décisions numérotées : s'il en reste dans la fiche, ajouter au worklog l'entrée « Décisions retirées de la fiche » (numéros repris tels quels), puis réécrire la rubrique Décisions sans numéro ; `.ai/workflows/business-knowledge.md`, « Ranger une fiche ». À faire avant la Phase 6 : le worklog est ensuite scellé.
 - Règle métier : fiche qui porte `knowledge_proposes` → étape « Livraison » de `.ai/workflows/business-knowledge.md`, « Cycle d'une proposition », faite ; sinon STOP.
 - Règle appliquée encore prévue : `aic.sh knowledge check-links --reviews` signale `applies_unverified` → STOP jusqu'à la vérification de la règle contre le code (`.ai/workflows/business-knowledge.md`, « Cycle de vie et exactitude d'une référence »).

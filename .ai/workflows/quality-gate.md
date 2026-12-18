@@ -52,7 +52,6 @@ Si total chars > **5000** → warn (contexte gonflé, envisager passer des featu
 ### Phase 3 — Feature en cours (si scope spécifié)
 Si l'utilisateur passe `<scope/id>` en argument :
 1. `bash .ai/scripts/check-feature-docs.sh --strict <scope/id>` → **bloquant quel que soit `adoption_mode`** : la fiche que la session ferme doit être complète (même exigence que `.ai/workflows/feature-done.md`).
-1 bis. Déclaration des règles métier : si la fiche est close ou va l'être (`status: done`, ou gate de clôture), `bash .ai/scripts/aic.sh knowledge check-links --declaration <scope/id>` → **bloquant** (une fiche de type `feature` répond sur ses règles métier et ses liens existent) ; pour une simple retouche, `bash .ai/scripts/aic.sh knowledge check-links --declaration --changed` contrôle seulement les liens du changement. `.ai/workflows/business-knowledge.md`, « Déclarer les règles d'une fiche ».
 2. Vérifier que `progress.phase` ∈ {`test`, `review`, `done`} (sinon warn : "feature pas assez avancée pour gate").
 3. Vérifier que `progress.blockers` est vide (sinon no-go).
 4. Vérifier que le worklog a au moins une entrée dans les 14 derniers jours.
@@ -88,7 +87,6 @@ aux lignes de la gate proportionnée (tests du périmètre, décision d'impact d
 | check-features --no-write | ✅ / ❌ | <sortie> |
 | check-feature-docs (repo-wide) | ✅ / ⚠️ / ❌ | <sections manquantes du dépôt — ⚠️ sur les fiches draft/active, ❌ seulement sur une fiche `status: done` incomplète> |
 | check-feature-docs --strict <scope/id> | ✅ / ❌ | <complétude de la fiche fermée ; ligne omise si la gate est lancée sans scope> |
-| knowledge check-links --declaration | ✅ / ❌ | <fiche close : réponse sur les règles métier et liens ; retouche : liens du changement ; ligne omise sans scope> |
 | check-feature-coverage | ✅ / ⚠️ | <N orphelins — informatif> |
 | check-feature-freshness --worktree | ✅ / ⚠️ | <features dont le code working-tree change sans doc> |
 | check-touches-breadth | ✅ / ℹ️ | <fichiers infra partagés en touches: direct, candidats touches_shared> |

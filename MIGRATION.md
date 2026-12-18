@@ -11,8 +11,9 @@ bloquée. Un comportement nouveau, actif par défaut :
 
 - Une fiche de type `feature` **créée** ou **close** doit répondre sur ses règles métier dans `external_refs` :
   `knowledge_applies`, `knowledge_proposes` ou `knowledge_none: "<motif en une phrase>"`. Le contrôle
-  (`bash .ai/scripts/aic.sh knowledge check-links --declaration`) tourne à la fin de tour de l'agent, au commit Git et à
-  la clôture ; une simple retouche n'exige jamais de déclaration, et la CI du modèle ne le lance pas. Les liens des
+  (`bash .ai/scripts/aic.sh knowledge check-links --declaration`, code de retour 0, 10 non conforme ou 11 contrôle impossible)
+  tourne à la fin de tour de l'agent, au commit Git (lot lu dans l'index) et à la clôture, par l'appel explicite de
+  `feature-done` seul ; une simple retouche n'exige jamais de déclaration, et la CI du modèle ne le lance pas. Les liens des
   fiches du changement sont contrôlés au même passage : un lien mal formé ou vers une fiche absente bloque.
 - Un dépôt dont les fiches ne portent pas de règle métier (outillage, infrastructure) se dispense avec
   `knowledge:` / `rule_declaration: off` dans `.ai/project/config.yml`.

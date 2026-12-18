@@ -1014,6 +1014,30 @@ declaration_mode() {
   esac
 }
 
+# Verdict de `check-links --declaration` : le code de retour seul. Les hooks et
+# les procédures ne lisent jamais le texte de la sortie : aucune donnée venue
+# d'une fiche (lien, motif) ne peut influencer le verdict, le diagnostic
+# l'affiche à titre d'information.
+#   0  conforme ;
+#   10 non conforme (réponse absente ou contradictoire, lien cassé) ;
+#   11 contrôle impossible (lecture, index, git, fiche illisible) : fermé en
+#      cas de doute, jamais une liste vide prise pour « rien n'est touché ».
+DECLARATION_REFUSED=10
+DECLARATION_IMPOSSIBLE=11
+
+# git_paths_z <arguments git> : chemins NUL de la commande, un par ligne, triés.
+# Code 1 si git échoue.
+git_paths_z() {
+  local out
+  out="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-paths.XXXXXX")" || return 1
+  if ! git -C "$project_root" "$@" > "$out"; then
+    rm -f "$out"
+    return 1
+  fi
+  tr '\0' '\n' < "$out" | awk 'NF' | sort -u
+  rm -f "$out"
+}
+
 # created_paths_for_check <staged 0|1> : fichiers ajoutés par le changement en
 # cours, relatifs à la racine du projet. Git : états A et ?? de l'arbre de
 # travail, ou lot indexé seul. Autres gestions de version : rien (le client TFVC
@@ -1022,11 +1046,15 @@ declaration_mode() {
 created_paths_for_check() {
   local staged="$1" prefix raw field path st consume_old=0
   [[ "$(vcs_provider)" == "git" ]] || return 0
-  prefix="$(git -C "$project_root" rev-parse --show-prefix 2>/dev/null)" || return 1
   if [[ "$staged" -eq 1 ]]; then
-    raw="$(git -C "$project_root" diff --cached --name-only --diff-filter=A --relative -z | tr '\0' '\n')" || return 1
-    printf '%s\n' "$raw" | awk 'NF' | sort -u
-    return 0
+    git_paths_z diff --cached --name-only -M --diff-filter=A --relative -z
+    return
+  fi
+  prefix="$(git -C "$project_root" rev-parse --show-prefix)" || return 1
+  raw="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-status.XXXXXX")" || return 1
+  if ! git -C "$project_root" status --porcelain=v1 -z --untracked-files=all > "$raw"; then
+    rm -f "$raw"
+    return 1
   fi
   while IFS= read -r -d '' field; do
     if [[ "$consume_old" -eq 1 ]]; then consume_old=0; continue; fi
@@ -1039,46 +1067,57 @@ created_paths_for_check() {
       path="${path#"$prefix"}"
     fi
     printf '%s\n' "$path"
-  done < <(git -C "$project_root" status --porcelain=v1 -z --untracked-files=all) | sort -u
-}
-
-# staged_paths_for_check : lot indexé seul sous git (hook de commit) ; ailleurs,
-# le changement en cours entier.
-staged_paths_for_check() {
-  local raw
-  if [[ "$(vcs_provider)" == "git" ]]; then
-    raw="$(git -C "$project_root" diff --cached --name-only --no-renames --relative -z | tr '\0' '\n')" || return 1
-    printf '%s\n' "$raw" | awk 'NF' | sort -u
-    return 0
-  fi
-  changed_paths_for_check
+  done < "$raw" | sort -u
+  rm -f "$raw"
 }
 
 # baseline_paths_for_check <added|changed> : fiches hors gestion de version
 # (features.vcs_tracked: false) ajoutées ou modifiées depuis la baseline des
-# empreintes ; rien quand les fiches sont versionnées ou la baseline absente.
+# empreintes ; rien quand les fiches sont versionnées. Baseline absente : rien
+# à comparer, état connu (le remède est dans docs_baseline_missing_hint).
 baseline_paths_for_check() {
   (
-    cd "$project_root" || exit 0
+    cd "$project_root" || exit 1
     features_vcs_tracked && exit 0
     if [[ "$1" == "added" ]]; then docs_added_since_baseline; else docs_changed_since_baseline; fi
   )
 }
 
+# stage_snapshot <dossier> <chemin...> : projet minimal où chaque fiche du lot
+# indexé est écrite telle que l'index git la contient (git show ":./<chemin>"),
+# avec la configuration et les scripts (lien). Sert à lire l'en-tête et les
+# liens de ce qui est livré, pas de la version de travail. Aucune reconstruction
+# de l'index des fiches du dépôt : seules les fiches du lot sont lues.
+stage_snapshot() {
+  local dir="$1" p
+  shift
+  mkdir -p "$dir/.ai/project" || return 1
+  ln -s "$script_dir" "$dir/.ai/scripts" || return 1
+  [[ ! -f "$project_root/.ai/config.yml" ]] || cp "$project_root/.ai/config.yml" "$dir/.ai/config.yml" || return 1
+  [[ ! -f "$project_root/.ai/project/config.yml" ]] || cp "$project_root/.ai/project/config.yml" "$dir/.ai/project/config.yml" || return 1
+  for p in "$@"; do
+    mkdir -p "$dir/$(dirname "$p")" || return 1
+    git -C "$project_root" show ":./$p" > "$dir/$p" || return 1
+  done
+}
+
 # run_check_declaration <json> <staged> <created> <changed> [<scope/id>...]
-# Identifiants en argument : clôture (déclaration exigée, liens contrôlés,
-# proposition vers une référence absente refusée si le dépôt est lisible).
+# Identifiant en argument : clôture, demandée explicitement (déclaration
+# exigée, liens contrôlés, proposition vers une référence absente refusée si le
+# dépôt est lisible). La clôture n'est jamais devinée d'un statut.
 # --created : fiches ajoutées au changement ; --changed : fiches du changement ;
-# --staged : lot indexé seul (git). Sortie : lignes lisibles, ou JSON, puis la
-# ligne RULE_DECLARATION: ok|blocked ; code 1 si un point bloque.
-run_check_declaration() {
+# --staged (git) : le lot indexé tel que l'index le contient. Sortie : lignes
+# lisibles ou JSON ; code de retour 0, 10 ou 11 (voir DECLARATION_*).
+run_check_declaration() (
   local json="$1" staged="$2" created_opt="$3" changed_opt="$4"
   shift 4
-  local mode features closing=0 n_ids=0 id key path ftype row evaluate
+  local mode features closing=0 n_ids=0 id key path ftype fstatus read_path evaluate
   local changed_list="" created_list="" changed_json='[]' created_json='[]' ids_json='[]'
   local targets_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
   local needed repos_file known_json blocking_total=0 total hub hub_index
-  local -a ids=()
+  local snap="" read_root="" localok_json='[]' lk p stage_files
+  local -a ids=() lot=()
+  trap '[[ -z "$snap" ]] || rm -rf "$snap"' EXIT
   mode="$(declaration_mode)"
   for id in "$@"; do
     [[ "$id" =~ ^[a-z0-9][a-z0-9_-]*/[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "identifiant de fiche attendu (<scope>/<id>) : $id"
@@ -1089,21 +1128,43 @@ run_check_declaration() {
   [[ "$n_ids" -eq 0 ]] || closing=1
   [[ "$closing" -eq 1 || "$created_opt" -eq 1 || "$changed_opt" -eq 1 ]] \
     || die "check-links --declaration requiert <scope/id>, --created ou --changed"
-  features="$(load_feature_index_json)" || index_unavailable "$json"
+  if [[ "$staged" -eq 1 ]]; then
+    [[ "$n_ids" -eq 0 ]] || die "--staged n'accepte pas d'identifiant de fiche (la clôture se demande par <scope>/<id> seul)"
+    [[ "$(vcs_provider)" == "git" ]] || die "--staged requiert git"
+  fi
   cd "$project_root"
 
-  if [[ "$changed_opt" -eq 1 || "$created_opt" -eq 1 ]]; then
-    if [[ "$staged" -eq 1 ]]; then
-      changed_list="$(staged_paths_for_check)" || changed_list=""
-    else
-      changed_list="$(changed_paths_for_check)" || changed_list=""
+  if [[ "$staged" -eq 1 ]]; then
+    # Ce que le commit enregistre : lot lu dans l'index, fiches du lot seules.
+    changed_list="$(git_paths_z diff --cached --name-only -M --diff-filter=ACMR --relative -z)" \
+      || die "lecture du lot indexé impossible (git diff --cached a échoué)"
+    created_list="$(created_paths_for_check 1)" \
+      || die "lecture des fichiers ajoutés au lot indexé impossible (git diff --cached a échoué)"
+    while IFS= read -r p; do
+      [[ -n "$p" ]] || continue
+      if is_canonical_feature_doc "$p" "$AI_CONTEXT_FEATURES_DIR"; then lot+=("$p"); fi
+    done <<<"$changed_list"
+    snap="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-stage.XXXXXX")" || die "dossier temporaire indisponible"
+    stage_snapshot "$snap" ${lot[@]+"${lot[@]}"} || die "lecture de l'index git impossible pour une fiche du lot"
+    read_root="$snap/"
+    features="$(cd "$snap" && bash .ai/scripts/build-feature-index.sh)" \
+      && printf '%s\n' "$features" | jq -e '.features | type == "array"' >/dev/null 2>&1 \
+      || index_unavailable "$json"
+  else
+    features="$(load_feature_index_json)" || index_unavailable "$json"
+    if [[ "$changed_opt" -eq 1 || "$created_opt" -eq 1 ]]; then
+      changed_list="$(changed_paths_for_check)" \
+        || die "lecture des fichiers du changement impossible (git ou tf a échoué)"
+      changed_list="$(printf '%s\n%s\n' "$changed_list" "$(baseline_paths_for_check changed)")" \
+        || die "lecture de la baseline des fiches impossible"
+      created_list="$(created_paths_for_check 0)" \
+        || die "lecture des fichiers ajoutés impossible (git status a échoué)"
+      created_list="$(printf '%s\n%s\n' "$created_list" "$(baseline_paths_for_check added)")" \
+        || die "lecture de la baseline des fiches impossible"
     fi
-    changed_list="$(printf '%s\n%s\n' "$changed_list" "$(baseline_paths_for_check changed)")"
-    created_list="$(created_paths_for_check "$staged")" || created_list=""
-    created_list="$(printf '%s\n%s\n' "$created_list" "$(baseline_paths_for_check added)")"
-    changed_json="$(printf '%s\n' "$changed_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
-    created_json="$(printf '%s\n' "$created_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
   fi
+  changed_json="$(printf '%s\n' "$changed_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+  created_json="$(printf '%s\n' "$created_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
 
   for id in ${ids[@]+"${ids[@]}"}; do
     jq -e --arg i "$id" '[.features[] | select(.scope + "/" + .id == $i)] | length == 1' >/dev/null <<<"$features" \
@@ -1112,33 +1173,30 @@ run_check_declaration() {
   targets_json="$(jq -c --argjson ids "$ids_json" --argjson paths "$changed_json" --argjson created "$created_json" \
     '[.features[] | select(((.scope + "/" + .id) as $k | $ids | index($k)) != null
        or (.path as $p | $paths | index($p)) != null
-       or (.path as $p | $created | index($p)) != null) | .scope + "/" + .id]' <<<"$features")"
+       or (.path as $p | $created | index($p)) != null) | .scope + "/" + .id]' <<<"$features")" \
+    || die "sélection des fiches du contrôle impossible"
 
-  while IFS=$'\t' read -r key path ftype; do
+  while IFS=$'\t' read -r key path ftype fstatus; do
     [[ -n "$key" ]] || continue
-    # Lot indexé (hook de commit) : la déclaration est lue dans la version de
-    # travail ; une fiche dont la version de travail diffère de l'index pourrait
-    # faire valider une déclaration que le commit n'enregistre pas.
-    if [[ "$staged" -eq 1 && "$(vcs_provider)" == "git" ]] \
-      && ! git -C "$project_root" diff --quiet -- "$path" 2>/dev/null; then
-      decl_issues="$(jq -c --arg k "$key" --arg p "$path" \
-        '. + [{kind: "declaration", feature: $k, path: $p, problem: "partial", blocking: true}]' <<<"$decl_issues")"
-      continue
-    fi
     [[ "$mode" == "required" && "$ftype" == "feature" ]] || continue
-    links_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[]] | length' <<<"$features")"
+    read_path="$read_root$path"
+    links_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[]] | length' <<<"$features")" \
+      || die "lecture des liens de $key impossible"
     none_state=0
-    feature_frontmatter_key_state "$path" external_refs.knowledge_none || none_state=$?
+    feature_frontmatter_key_state "$read_path" external_refs.knowledge_none || none_state=$?
     none_value=""
     if [[ "$none_state" -eq 0 ]]; then
-      none_value="$(feature_frontmatter_scalar "$path" external_refs.knowledge_none || true)"
+      none_value="$(feature_frontmatter_scalar "$read_path" external_refs.knowledge_none)" \
+        || die "lecture de knowledge_none impossible dans $path"
       none_value="${none_value#"${none_value%%[![:space:]]*}"}"
       none_value="${none_value%"${none_value##*[![:space:]]}"}"
     fi
     evaluate=0
     if jq -e --arg k "$key" 'index($k) != null' >/dev/null <<<"$ids_json"; then evaluate=1
     elif jq -e --arg p "$path" 'index($p) != null' >/dev/null <<<"$created_json"; then evaluate=1
-    elif [[ "$none_state" -eq 0 && -z "$none_value" && "$links_n" -eq 0 ]]; then evaluate=1
+    # Réponse du gabarit laissée vide : jamais sur une fiche déjà close (une
+    # simple retouche d'une fiche close ne déclenche rien).
+    elif [[ "$none_state" -eq 0 && -z "$none_value" && "$links_n" -eq 0 && "$fstatus" != "done" ]]; then evaluate=1
     fi
     [[ "$evaluate" -eq 1 ]] || continue
     problem=""
@@ -1155,7 +1213,7 @@ run_check_declaration() {
     decl_issues="$(jq -c --arg k "$key" --arg p "$path" --arg pr "$problem" \
       '. + [{kind: "declaration", feature: $k, path: $p, problem: $pr, blocking: true}]' <<<"$decl_issues")"
   done < <(jq -r --argjson t "$targets_json" '.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null)
-    | [.scope + "/" + .id, .path, .type] | @tsv' <<<"$features")
+    | [.scope + "/" + .id, .path, .type, .status] | @tsv' <<<"$features")
 
   if [[ "$(jq 'length' <<<"$targets_json")" -gt 0 ]]; then
     refuse_versioned_neighbors "$json"
@@ -1164,9 +1222,22 @@ run_check_declaration() {
     needed="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
       [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
        | select(startswith("feature://")) | feature_uri_parts | select(.kind == "external") | .segments[0]]
-      | unique | join(" ")' <<<"$features")"
+      | unique | join(" ")' <<<"$features")" || die "lecture des liens impossible"
     repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
     load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
+    # Lot indexé : l'existence d'une fiche locale citée se lit dans l'index git,
+    # pas sur le disque.
+    if [[ "$staged" -eq 1 ]]; then
+      while IFS= read -r lk; do
+        [[ -n "$lk" ]] || continue
+        stage_files="$(git -C "$project_root" ls-files --cached -- "$AI_CONTEXT_FEATURES_DIR/$lk.md")" \
+          || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la fiche citée $lk"; }
+        if [[ -n "$stage_files" ]]; then localok_json="$(jq -c --arg k "$lk" '. + [$k]' <<<"$localok_json")"; fi
+      done < <(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
+        [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
+         | select(startswith("feature://")) | feature_uri_parts | select(.kind == "local") | .segments | join("/")]
+        | unique | .[]' <<<"$features")
+    fi
     # Liens knowledge:// : la fiche citée doit exister dans le hub ; le hub n'est
     # lu que si une fiche du contrôle en cite une.
     hub_index='{"knowledge":[]}'
@@ -1177,7 +1248,8 @@ run_check_declaration() {
       hub_index="$(load_authority_index_json "$hub")"
     fi
     link_issues="$(jq -n --slurpfile repos "$repos_file" --argjson t "$targets_json" --argjson known "$known_json" \
-      --argjson closing "$closing" --argjson hubidx "$hub_index" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+      --argjson closing "$closing" --argjson hubidx "$hub_index" --argjson staged_mode "$staged" \
+      --argjson localok "$localok_json" "$FEATURE_LINKS_JQ$REPOS_JQ"'
       $repos[0] as $repos | $repos[0] as $self
       | ($hubidx.knowledge | map({(.uri): .}) | add // {}) as $by_uri
       | [ $self.features[] as $f
@@ -1187,7 +1259,9 @@ run_check_declaration() {
           | (if ($u | startswith("feature://")) then ($u | feature_uri_parts) else null end) as $fp
           | (if $fp != null and $fp.kind != "invalid" then ($u | link_target($self)) else null end) as $tg
           | (if $tg == null then null else repo_at($repos; $tg.root) end) as $trepo
-          | (if $trepo != null and $trepo.available then fiche_in($trepo; $tg) else null end) as $ft
+          | (if $staged_mode == 1 and $fp != null and $fp.kind == "local"
+             then (if ($localok | index($fp.segments | join("/"))) != null then {} else null end)
+             elif $trepo != null and $trepo.available then fiche_in($trepo; $tg) else null end) as $ft
           | (if $fp != null and $fp.kind == "invalid" then "invalid"
              elif ($u | startswith("knowledge://")) then
                (if ($u | test("^knowledge://[^/\\s]+/[^/\\s]+$")) | not then "invalid"
@@ -1213,7 +1287,7 @@ run_check_declaration() {
   fi
 
   local all
-  all="$(jq -c -n --argjson d "$decl_issues" --argjson l "$link_issues" '$d + $l')"
+  all="$(jq -c -n --argjson d "$decl_issues" --argjson l "$link_issues" '$d + $l')" || die "assemblage du diagnostic impossible"
   total="$(jq 'length' <<<"$all")"
   blocking_total="$(jq '[.[] | select(.blocking)] | length' <<<"$all")"
   if [[ "$json" -eq 1 ]]; then
@@ -1222,7 +1296,6 @@ run_check_declaration() {
     jq -r '.[] | (if .blocking then "REFUS " else "Info  " end) + .feature + " (" + .path + ") : "
       + (if .kind == "declaration" then
            (if .problem == "contradiction" then "knowledge_none déclaré en même temps qu'"'"'un lien de règle : garder l'"'"'un ou l'"'"'autre"
-            elif .problem == "partial" then "version de travail différente de la version indexée : indexer la fiche entière (git add) avant de commiter, le contrôle lit la version de travail"
             elif .problem == "unreadable" then "knowledge_none illisible ou en double dans l'"'"'en-tête : corriger la clé"
             else "aucune réponse sur les règles métier. Répondre dans external_refs par l'"'"'une des trois formes : knowledge_applies (règle appliquée), knowledge_proposes (règle nouvelle ou à changer), ou knowledge_none: \"<motif en une phrase>\" (aucune règle métier). Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'"'"'une fiche »" end)
          else
@@ -1234,14 +1307,27 @@ run_check_declaration() {
                elif .problem == "external" then "dépôt non vérifiable ici : indiquer son chemin dans .ai/neighbors.local (non bloquant)"
                else "dépôt voisin illisible sur ce poste (non bloquant)" end)) end)' <<<"$all"
   fi
-  local marker_fd=1
-  [[ "$json" -eq 0 ]] || marker_fd=2
-  if [[ "$blocking_total" -gt 0 ]]; then
-    echo "RULE_DECLARATION: blocked ($blocking_total)" >&"$marker_fd"
-    return 1
-  fi
-  echo "RULE_DECLARATION: ok" >&"$marker_fd"
-  return 0
+  [[ "$blocking_total" -eq 0 ]] || exit "$DECLARATION_REFUSED"
+  exit 0
+)
+
+# run_declaration_verdict <arguments de run_check_declaration> : traduit toute
+# sortie de run_check_declaration en 0, 10 ou 11. Une erreur (die, commande en
+# échec) devient « contrôle impossible » : jamais un succès.
+run_declaration_verdict() {
+  local rc=0
+  set +e
+  ( set -e; run_check_declaration "$@" )
+  rc=$?
+  set -e
+  case "$rc" in
+    0) return 0 ;;
+    "$DECLARATION_REFUSED") return "$DECLARATION_REFUSED" ;;
+    *)
+      echo "Contrôle de la déclaration impossible (code $rc) : la cause est nommée ci-dessus." >&2
+      return "$DECLARATION_IMPOSSIBLE"
+      ;;
+  esac
 }
 
 run_check_links() {
@@ -1298,7 +1384,7 @@ run_check_links() {
     esac
   done
   if [[ "$declaration" -eq 1 ]]; then
-    run_check_declaration "$json" "$staged" "$created" "$changed" ${ids[@]+"${ids[@]}"}
+    run_declaration_verdict "$json" "$staged" "$created" "$changed" ${ids[@]+"${ids[@]}"}
     return $?
   fi
   [[ "$created" -eq 0 && "$staged" -eq 0 && ${#ids[@]} -eq 0 ]] || die "--created, --staged et <scope>/<id> requièrent --declaration"

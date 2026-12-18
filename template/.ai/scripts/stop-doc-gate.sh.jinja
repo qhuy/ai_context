@@ -98,13 +98,21 @@ fresh_rc=$?
 # workflow/rangement-regles-metier-et-decisions : une fiche de fonction créée
 # pendant le tour (ou copiée du gabarit et laissée sans réponse) répond sur ses
 # règles métier ; ses liens, comme ceux de toute fiche du changement, existent.
-# Lancé seulement quand une fiche figure dans le changement : aucun coût sinon.
+# Le verdict est le code de retour de knowledge.sh, jamais un texte de sa sortie :
+# 0 conforme, 10 non conforme, autre code = contrôle impossible, bloquant aussi.
+# Lancé seulement quand une fiche peut figurer dans le changement (zéro coût
+# sinon) ; une lecture du changement qui échoue compte comme « une fiche peut y
+# figurer ».
 decl_out=""
+decl_rc=0
 decl_blocked=0
 if [[ -f "$script_dir/knowledge.sh" ]]; then
   decl_candidate=0
   if ! features_vcs_tracked; then
     decl_candidate=1
+  elif [[ "$(vcs_provider)" == "git" ]]; then
+    decl_pending="$(git -c core.quotepath=off status --porcelain --untracked-files=all 2>/dev/null)" || decl_candidate=1
+    case "$decl_pending" in *"$AI_CONTEXT_FEATURES_DIR/"*) decl_candidate=1 ;; esac
   else
     while IFS= read -r rel; do
       [[ -z "$rel" ]] && continue
@@ -112,12 +120,8 @@ if [[ -f "$script_dir/knowledge.sh" ]]; then
     done < <(collect_uncommitted_paths)
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then
-    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --created --changed 2>&1)" || true
-    # Refus ou erreur du contrôle : la fin de tour est bloquée dans les deux cas.
-    case "$decl_out" in
-      *"RULE_DECLARATION: ok"*) ;;
-      *) decl_blocked=1 ;;
-    esac
+    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --created --changed 2>&1)" || decl_rc=$?
+    [[ "$decl_rc" -eq 0 ]] || decl_blocked=1
   fi
 fi
 
@@ -144,7 +148,11 @@ if [[ "$fresh_rc" -ne 0 || "$decl_blocked" -eq 1 ]]; then
   fi
   if [[ "$decl_blocked" -eq 1 ]]; then
     [[ -z "$reason" ]] || reason="${reason}"$'\n\n'
-    reason="${reason}🚨 Doc gate (fin de tour) — regles metier non declarees ou lien casse."$'\n\n'
+    if [[ "$decl_rc" -eq 10 ]]; then
+      reason="${reason}🚨 Doc gate (fin de tour) — regles metier non declarees ou lien casse."$'\n\n'
+    else
+      reason="${reason}🚨 Doc gate (fin de tour) — controle de la declaration des regles metier impossible (code ${decl_rc}) : la cause est nommee ci-dessous."$'\n\n'
+    fi
     reason="${reason}${decl_out}"$'\n\n'
     reason="${reason}Action : repondre dans external_refs de chaque fiche citee par l'une des trois formes (knowledge_applies, knowledge_proposes ou knowledge_none avec un motif d'une phrase), ou corriger le lien. Echappatoire WIP : export AIC_DOC_GATE=off."
   fi

@@ -213,19 +213,24 @@ external_refs:
   du lot juge si « aucune règle métier » est juste. Il s'applique à la fiche
   créée (git : fichier ajouté au lot ou à l'arbre de travail ; fiches hors
   gestion de version : fiche absente de la baseline), à la fiche copiée du
-  gabarit dont `knowledge_none: ""` est resté vide (seul repère sous TFVC) et à
-  la fiche qu'on clôt. Jamais à une simple retouche. Il ne vise ni
-  les fiches `reference`, `contract` ou `workflow`, ni les dépôts qui posent
-  `knowledge.rule_declaration: off` (configuration projet, sans effet sur
-  les autres contrôles de règle).
+  gabarit dont `knowledge_none: ""` est resté vide (seul repère sous TFVC) et
+  à la fiche qu'on clôt. Jamais à une simple retouche, y compris d'une fiche
+  déjà close. Il ne vise ni les fiches `reference`, `contract` ou `workflow`, ni
+  les dépôts qui posent `knowledge.rule_declaration: off` (configuration
+  projet, sans effet sur les autres contrôles de règle).
+- La clôture n'est jamais devinée : seule `feature-done`, par l'appel explicite
+  avec l'identifiant de la fiche, exige la réponse. La gate qualité et le
+  contrôle de livraison ne portent pas cette exigence ; une clôture faite hors
+  `feature-done` n'est pas contrôlée (limite assumée).
 - Les liens des fiches du changement sont contrôlés dans le même passage : un
   lien mal formé ou vers une fiche ou une règle du hub absente bloque ; un dépôt
   voisin illisible sur le poste ne bloque pas. Les fiches du dépôt hors
   changement ne sont jamais concernées.
-- Le contrôle lit la version de travail de la fiche : au commit, une fiche
-  indexée dont la version de travail diffère est refusée tant qu'on ne l'indexe
-  pas en entier. Une erreur du contrôle lui-même arrête le commit et la fin de
-  tour au lieu de les laisser passer.
+- Le verdict est le code de retour de la commande (conforme, non conforme,
+  contrôle impossible), jamais un texte de sa sortie. Un contrôle impossible
+  (lecture, index ou git en échec) bloque comme une non-conformité, avec sa cause.
+  Au commit Git, la fiche et les références locales sont jugées dans l'index, ce
+  que le commit enregistre ; à la fin de tour, la version de travail fait foi.
 
 La commande est `knowledge check-links` avec l'option `--declaration` : on lui
 passe l'identifiant de la fiche à la clôture, et `--created` avec `--changed` à

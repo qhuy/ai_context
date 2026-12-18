@@ -136,12 +136,14 @@ if [[ -n "$commit_message_path" ]]; then
 fi
 
 # ─── Déclaration des règles métier (workflow/rangement-regles-metier-et-decisions) ───
-# Mode hook Git seulement (le lot indexé est alors complet). Une fiche de type
-# feature ajoutée au lot répond sur ses règles métier ; les liens des fiches du
-# lot existent. Une simple retouche ne déclenche jamais l'obligation de déclarer.
-# Fusion, cherry-pick, revert et rebase rejouent des fiches déjà acceptées :
-# aucun contrôle. Hors du hook Git (PreToolUse, CLAUDE_COMMIT_MSG), le contrôle
-# reste à la fin de tour et à la clôture.
+# Mode hook Git seulement. Ce que le commit enregistre est jugé dans l'index git
+# (knowledge.sh --staged lit les fiches ajoutées et l'existence des références
+# locales dans l'index, pas sur le disque). Une simple retouche ne déclenche
+# jamais l'obligation de déclarer. Fusion, cherry-pick, revert et rebase
+# rejouent des fiches déjà acceptées : aucun contrôle. Le verdict est le code de
+# retour de knowledge.sh, jamais un texte de sa sortie : 0 conforme, 10 non
+# conforme, autre code = contrôle impossible ; dans les deux derniers cas le
+# commit s'arrête. Dispense de dépôt : knowledge.rule_declaration: off.
 if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir/knowledge.sh" ]]; then
   decl_skip=0
   for decl_op in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
@@ -153,31 +155,24 @@ if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir
     if ! features_vcs_tracked; then
       decl_candidate=1
     else
-      while IFS= read -r decl_path; do
-        [[ -n "$decl_path" ]] || continue
-        if is_canonical_feature_doc "$decl_path" "$FEATURES_DIR"; then decl_candidate=1; break; fi
-      done < <(vcs_staged_paths)
+      # Une lecture de l'index qui échoue compte comme « une fiche peut figurer ».
+      decl_staged="$(git -c core.quotepath=off diff --cached --name-only --relative 2>/dev/null)" || decl_candidate=1
+      case "$decl_staged" in *"$FEATURES_DIR/"*) decl_candidate=1 ;; esac
     fi
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then
     decl_rc=0
     decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --staged --created --changed 2>&1)" || decl_rc=$?
-    # Refus ou erreur du contrôle : dans les deux cas le commit s'arrête ; une
-    # erreur technique n'autorise jamais en silence. Dispense de dépôt :
-    # knowledge.rule_declaration: off.
-    case "$decl_out" in
-      *"RULE_DECLARATION: ok"*) ;;
-      *)
-        if [[ "$decl_out" == *"RULE_DECLARATION: blocked"* ]]; then
-          echo "❌ Règles métier non déclarées ou lien de règle cassé dans une fiche du lot." >&2
-        else
-          echo "❌ Contrôle de la déclaration des règles métier impossible (code $decl_rc) : le commit s'arrête." >&2
-        fi
-        printf '%s\n' "$decl_out" >&2
-        echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), corriger le lien, ou dispenser le dépôt (knowledge.rule_declaration: off), puis relancer le commit." >&2
-        exit 1
-        ;;
-    esac
+    if [[ "$decl_rc" -ne 0 ]]; then
+      if [[ "$decl_rc" -eq 10 ]]; then
+        echo "❌ Règles métier non déclarées ou lien de règle cassé dans une fiche du lot." >&2
+      else
+        echo "❌ Contrôle de la déclaration des règles métier impossible (code $decl_rc) : le commit s'arrête." >&2
+      fi
+      printf '%s\n' "$decl_out" >&2
+      echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), corriger le lien, ou dispenser le dépôt (knowledge.rule_declaration: off), puis relancer le commit." >&2
+      exit 1
+    fi
   fi
 fi
 
