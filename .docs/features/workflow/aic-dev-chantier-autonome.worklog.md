@@ -1062,6 +1062,39 @@ docs(workflow): clore la fiche aic-dev-chantier-autonome
 ### Commit suggéré
 docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
 
+## 2026-12-10 — compte rendu de chantier deux fois plus rapide (sans changement de comportement)
+
+- Déclencheur : demande de Huy du 2026-12-09, « les tests en fin de ronde prennent beaucoup de
+  temps ». Mesure de la suite complète sur une machine à 4 cœurs : 143 tests, 274 s ;
+  `tests/unit/test-dev-report.sh` est le plus long (105 à 114 s, dont 98 s dans 47 appels à
+  `aic.sh dev report` et `aic.sh dev finish`).
+- Cause prouvée par une trace horodatée de `aic.sh dev report` sur le chantier d'essai de 40 lots
+  (18,4 s) : 10,1 s dans la mesure de l'empilement réel de `report_build`. Pour chaque couple de
+  lots d'une même fiche, la boucle lançait deux `awk` (relire le périmètre déjà présent sur la
+  ligne du lot) et deux `git rev-parse`, soit plus de 6 000 processus pour 40 lots d'une même fiche.
+- Correction (`.ai/scripts/dev-batch.sh` et son miroir `template/.ai/scripts/dev-batch.sh.jinja`,
+  identiques une fois rendu ; `${#…}` y est protégé par `{% raw %}`, sans quoi Copier y lit un
+  début de commentaire, faute relevée par `check-dogfood-drift.sh`) : la branche distante de chaque lot est vérifiée une seule fois, le périmètre et la
+  fiche sont lus sur la ligne du lot, et l'ascendance (`git merge-base --is-ancestor`) n'est mesurée
+  qu'entre deux lots dont les deux branches existent. Même ordre de parcours, mêmes couples
+  « lot=lot de départ » transmis au gabarit du compte rendu.
+- Défauts semblables cherchés : aucune autre boucle en couples de lots dans `dev-batch.sh`
+  (`base_candidates` et l'ordre de fusion tournent déjà dans un seul `awk`).
+- Test (`tests/unit/test-dev-report.sh`) : le contrôle « le compte rendu garde les 40 lots » relit
+  le compte rendu déjà produit quelques lignes plus haut au lieu de relancer la même commande sur
+  le même dossier.
+- Preuves : compte rendu des 40 lots identique avant et après, à la ligne d'horodatage près
+  (`diff`) ; `aic.sh dev report` 18,4 s → 9,6 s ; `test-dev-report.sh` 222 contrôles verts, 86 s et
+  92 s sur deux essais (105 s avant, lancé seul) ; `test-dev-batch.sh`, `test-dev-unattended.sh`,
+  `test-dev-launch.sh` et `test-aic-dev-workflow-contract.sh` verts.
+- Reste, non traité (autre périmètre) : 65 s sur les 100 s du test partent dans la vérification de
+  chaque fichier de lot à chaque commande (`check_lot_file`, 338 appels) et dans le lecteur commun
+  d'en-tête `feature_frontmatter_scalar` de `_lib.sh` (6 364 lectures, deux `awk` chacune), qui
+  relève de `core/aic-shell-frontmatter-scalar`.
+- Observation : `tests/unit/test-dev-batch.sh` calcule la date du jour une fois (ligne 618) puis
+  cherche un dossier daté créé plus tard par `dev plan` ; un passage à minuit pendant le test rend
+  un contrôle rouge (constaté une fois le 2026-12-10 à 00 h 00 UTC, vert au rejeu). Non corrigé.
+
 ## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.

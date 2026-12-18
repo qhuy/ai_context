@@ -8,7 +8,7 @@ keywords:
   - règles Python sur le socle de dix sections
   - règles Python FastAPI sur le socle commun
   - mise à jour d'un projet existant sans .rej
-status: active
+status: done
 type: feature
 description: "Preset de règles Python sur le socle de dix sections du lot 0 et valeur python de la question Copier back_tech, compatible avec copier update."
 depends_on:
@@ -40,11 +40,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "preset, valeur python, documentation et tests écrits ; revue Codex en cours"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Revue Codex en boucle sans plafond (cahier § 11.2) puis export de la preuve ; voir le worklog."
-  updated: 2026-11-26
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Preset de règles Python et valeur python de back_tech

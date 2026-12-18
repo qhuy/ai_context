@@ -244,3 +244,7 @@
 ## 2026-12-07 — test rendu robuste
 
 - 2026-12-07 : test `tests/unit/test-knowledge-reference-review.sh` rendu robuste ; le cas de la fiche illisible suppose un compte non privilégié (chmod 000 sans effet en superutilisateur) et la locale UTF-8 n'était pas toujours en_US.UTF-8 ; chaque cas sauté est annoncé. Aucun changement de comportement du produit.
+
+## 2026-12-15 — avancement remis à jour
+
+- L'avancement disait encore « validation complète puis commit avec accord » (2026-11-28) : le lot 3 est sur `main` (`37b74a4a`, v1.24.0), suivi de `d77ac73f` et `0fcda4a2` (v1.29.0). Phase passée à `review`, reste la vérification des critères d'acceptation et la clôture avec accord humain. Aucun code touché.

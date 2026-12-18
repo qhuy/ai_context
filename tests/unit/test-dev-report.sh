@@ -280,7 +280,7 @@ contains "décision d'un lot sans PR : titre sans lien vide" "### 1. Valider la 
 absent "décision d'un lot sans PR : aucune PR vide citée" "sur la PR ," "$out_nopr"
 absent "décision d'un lot sans PR : aucune publication demandée" "Pousse la branche" "$out_nopr"
 contains "décision d'un lot sans PR : refus dit à la relance" "Relance le lot sanspr-01 du chantier 2026-11-21-sanspr, en refusant la décision 1 : retiens l'option écartée (les inclure, avec une colonne « statut ») au lieu du choix retenu (non, seulement les abonnés actifs)." "$out_nopr"
-check "grand chantier : le compte rendu garde les 40 lots" "40" "$(dev_on report "$big" | grep -c '^### Lot ')"
+check "grand chantier : le compte rendu garde les 40 lots" "40" "$(grep -c '^### Lot ' "$tmp/big-report.md")"
 
 echo "[3/7] refus : rien n'est écrit"
 bad="$tmp/bad/.docs/batches/2026-11-22-refus"

@@ -51,6 +51,20 @@
 
 - Candidat par défaut `debate.review_trivial` : `claude|haiku|low` devient `claude|sonnet|low` (`workflow/aic-dev-skill`) ; aucune fonction de cette fiche modifiée.
 
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-check-baseline-regression.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `aic-shell-repo-code-presence/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Détection de la présence de code dans un dépôt, exposée par le champ `code=` de `check-baseline-regression.sh`.
+
+### Commit suggéré
+docs(core): clôturer la fiche aic-shell-repo-code-presence
+
 ## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.

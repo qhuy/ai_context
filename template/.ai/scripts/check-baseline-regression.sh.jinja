@@ -49,6 +49,9 @@
 # `inconclusive` : commande-introuvable-branche, base-non-creee, tmp-indisponible,
 # commande-introuvable-base, suite-interrompue-branche, suite-interrompue-base.
 # Les chemins des journaux de suite suivent (`branch_log=`, `base_log=`).
+# Suite verte réellement jouée : les lignes de signal de la suite (`SLOW …`,
+# `DOCKER_LEFTOVERS: …`) sont recopiées après `branch_log=`. Un résultat rendu par
+# `--reuse` ne les rejoue pas : la suite n'a pas tourné.
 # Code 1 pour `regression` et `inconclusive` ; 2 pour une erreur d'usage.
 # Sans commande configurée : `skipped`, jamais présenté comme vert.
 # `code=` (repo_code_presence de _lib.sh) dit si le dépôt contient du code : aic-dev
@@ -233,6 +236,9 @@ if [[ $branch_rc -eq 0 ]]; then
   remember 0 "BASELINE: ok reason=suite-verte"
   echo "BASELINE: ok reason=suite-verte"
   echo "branch_log=$branch_log"
+  # Signaux d'une suite verte : sans ce relais, ils resteraient dans un journal que
+  # personne n'ouvre quand tout passe.
+  grep -E '^(SLOW |DOCKER_LEFTOVERS:)' "$branch_log" || true
   exit 0
 fi
 if not_executed "$branch_rc"; then

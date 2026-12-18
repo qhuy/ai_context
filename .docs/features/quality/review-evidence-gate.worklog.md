@@ -208,6 +208,10 @@ ligne acceptée ou refusée à tort, 110 lignes nouvellement acceptées, toutes 
 hors de ce lot : 9 lignes « go … x » (espace puis points de suspension) sont lues `go` sous `LC_ALL=C` et
 illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` du découpage d'origine).
 
+## 2026-12-15 — signaux d'une suite verte recopiés (porteur `quality/gate-rapide`)
+
+- `check-baseline-regression.sh` (et son gabarit) : sur `BASELINE: ok reason=suite-verte` réellement jouée, les lignes `SLOW …` et `DOCKER_LEFTOVERS: …` du journal de la suite sont recopiées après `branch_log=`. Première ligne, code de retour et mémoire `--reuse` inchangés ; un résultat réutilisé ne les rejoue pas. Test : `tests/unit/test-check-baseline-regression.sh` (bloc « signaux »).
+
 ## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.

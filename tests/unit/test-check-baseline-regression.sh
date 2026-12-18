@@ -216,6 +216,18 @@ run
 check "--reuse : première exécution, ok" "ok" "$(word "$OUT")"
 check "  la suite a tourné une fois" "1" "$(runs)"
 check "  résultat mémorisé dans un fichier ignoré par git" "0" "$(git status --porcelain | grep -c baseline-results | tr -d ' ')"
+# Signaux d'une suite verte : recopiés après le verdict, jamais rejoués par --reuse.
+(
+  export AI_CONTEXT_FULL_TEST_CMD='echo "PASS t 1s"; echo "SLOW t 400s (seuil 300s)"; echo "DOCKER_LEFTOVERS: containers=+1 networks=+0 volumes=+0 : c proj-x"; echo "UNIT_TESTS: ok"'
+  run
+  check "signaux : verdict inchangé en première ligne" "BASELINE: ok reason=suite-verte" "$(printf '%s\n' "$OUT" | sed -n '1p')"
+  check "signaux : ligne SLOW recopiée" "1" "$(printf '%s\n' "$OUT" | grep -c '^SLOW t 400s' | tr -d ' ')"
+  check "signaux : ligne DOCKER_LEFTOVERS recopiée" "1" "$(printf '%s\n' "$OUT" | grep -c '^DOCKER_LEFTOVERS: containers=+1' | tr -d ' ')"
+  check "signaux : le reste du journal n'est pas recopié" "0" "$(printf '%s\n' "$OUT" | grep -c '^PASS t' | tr -d ' ')"
+  run --reuse
+  check "signaux : --reuse ne les rejoue pas" "0" "$(printf '%s\n' "$OUT" | grep -cE '^(SLOW |DOCKER_LEFTOVERS:)' | tr -d ' ')"
+  [ "$fails" -eq 0 ] || exit 1
+) || fails=$((fails + 1))
 run --reuse
 check "--reuse, même delta et même commande : ok" "ok" "$(word "$OUT")"
 check "  ligne rendue avec reused=" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -cE '^BASELINE: ok reason=suite-verte reused=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z$' | tr -d ' ')"

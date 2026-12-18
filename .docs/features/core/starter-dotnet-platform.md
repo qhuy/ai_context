@@ -2,7 +2,7 @@
 id: starter-dotnet-platform
 scope: core
 title: Briques transverses du socle .NET (src/Api/Platform)
-status: active
+status: done
 type: contract
 capabilities:
   - starter-dotnet/problem-errors
@@ -60,11 +60,11 @@ doc:
     rollout: false
     observability: true
 progress:
-  phase: review
-  step: "briques livrées avec le socle .NET (lot 07) ; unicité prouvée par tests/unit/test-starter-dotnet-api.sh (REU-1)"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Fiche de capacité du socle .NET ; toute nouvelle brique transverse du back .NET s'ajoute ici et sous src/Api/Platform."
-  updated: 2026-11-30
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Briques transverses du socle .NET (src/Api/Platform)

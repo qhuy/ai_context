@@ -104,6 +104,7 @@ type suite struct {
 	headerFaults     map[string]bool
 	csrfValues       map[string]bool
 	answerLeaks      map[string]bool
+	logSearch        *logSearch // what scanLogs already searched (logs.go)
 }
 
 func newSuite(cfg config, c *contract, out io.Writer) *suite {
@@ -913,31 +914,41 @@ func (s *suite) adoptProbes(probes []*response) {
 // or of each JSON line of a log, once decoded: a value written with \uXXXX
 // escapes is found as well as a literal one.
 func decodedStrings(raw []byte) []byte {
-	var out []byte
-	var walk func(v any)
-	walk = func(v any) {
-		switch x := v.(type) {
-		case string:
-			out = append(append(out, '\n'), x...)
-		case []any:
-			for _, e := range x {
-				walk(e)
-			}
-		case map[string]any:
-			for k, e := range x {
-				out = append(append(out, '\n'), k...)
-				walk(e)
-			}
-		}
-	}
 	var doc any
 	if json.Unmarshal(raw, &doc) == nil {
-		walk(doc)
-		return out
+		return appendStrings(nil, doc)
 	}
+	return decodedLineStrings(raw)
+}
+
+// decodedLineStrings returns the strings of each line of raw that is a JSON
+// document by itself: the form decodedStrings gives when raw as a whole is not
+// one document.
+func decodedLineStrings(raw []byte) []byte {
+	var out []byte
+	var doc any
 	for _, line := range bytes.Split(raw, []byte("\n")) {
 		if json.Unmarshal(line, &doc) == nil {
-			walk(doc)
+			out = appendStrings(out, doc)
+		}
+	}
+	return out
+}
+
+// appendStrings appends every string (keys and values) of a decoded JSON
+// value to out, each one after a line break.
+func appendStrings(out []byte, v any) []byte {
+	switch x := v.(type) {
+	case string:
+		out = append(append(out, '\n'), x...)
+	case []any:
+		for _, e := range x {
+			out = appendStrings(out, e)
+		}
+	case map[string]any:
+		for k, e := range x {
+			out = append(append(out, '\n'), k...)
+			out = appendStrings(out, e)
 		}
 	}
 	return out

@@ -3,8 +3,9 @@
 #
 # Chaque script tourne dans son propre processus `bash`, avec sa sortie complète
 # (stdout + stderr) dans un fichier par test. Un seul test en échec suffit à rendre
-# la suite rouge. Les tests jugés non parallélisables (liste SERIAL_TESTS) tournent
-# ensuite, un par un.
+# la suite rouge. Les tests les plus longs (liste LONG_TESTS) partent en premier : la
+# durée de la suite tend vers celle du test le plus long. Les tests jugés non
+# parallélisables (liste SERIAL_TESTS) tournent ensuite, un par un.
 #
 # Usage :
 #   bash tests/run-unit-tests.sh [--jobs=N] [--logs=<dossier>] [--quiet] [<test.sh>...]
@@ -18,8 +19,17 @@
 #               complète, celle que `quality.full_test_cmd` configure, se lance sans argument.
 #
 # Sortie (stdout) : une ligne par test (`PASS|FAIL <nom> <durée>s`), le journal complet
-# de chaque test en échec, puis la ligne finale machine-lisible :
+# de chaque test en échec, les signaux éventuels, puis la ligne finale machine-lisible :
 #   UNIT_TESTS: <ok|fail> total=<n> passed=<n> failed=<n> jobs=<n> duration=<s>s logs=<dossier>
+# Signaux (affichés même avec --quiet, sans effet sur le code de sortie) :
+#   SLOW <nom> <durée>s (seuil <s>s)  : test plus long que AI_CONTEXT_TEST_SLOW_SECONDS
+#                                       (défaut 300) ; c'est lui qui borne la suite.
+#   DOCKER_LEFTOVERS: containers=+<n> networks=+<n> volumes=+<n> : <noms>  : objets Docker
+#                                       apparus pendant la suite et encore là à la fin, avec
+#                                       les cinq premiers noms. Relevé sur la
+#                                       suite complète (forcé ou coupé par
+#                                       AI_CONTEXT_TEST_DOCKER_CHECK=1|0) ; une autre session
+#                                       du poste peut en être la cause.
 # Code de sortie : 0 si tous les tests passent, 1 si un test échoue, 126 quand la suite
 # n'a pas pu être lancée (argument ou --jobs invalide, test introuvable, tests homonymes,
 # dossier de journaux inutilisable) : check-baseline-regression.sh lit 126 comme une suite
@@ -48,7 +58,22 @@ repo="$(cd "$(dirname "$0")/.." && pwd)" || exit 126
 # `find -newer` comparés avant/après ; seuls ces deux tests écrivent dans le dépôt.
 SERIAL_TESTS=(test-context-relevance.sh test-matcher-multi-level.sh)
 
+# Tests les plus longs, du plus long au moins long : placés en tête de la file, ils
+# démarrent dès le début au lieu d'attendre leur tour dans l'ordre alphabétique (le test
+# le plus long partait environ 100 s après le début). Relevé du 2026-12-10, moyenne de
+# trois suites complètes à 16 tâches : de 514 s (test-starter-engine) à 102 s. Un nom
+# absent de la sélection est ignoré ; test-run-unit-tests.sh vérifie que chaque nom
+# désigne un test existant. À relever de nouveau quand la ligne SLOW change.
+LONG_TESTS=(
+  test-starter-engine.sh test-starter-api-contract.sh test-starter-dotnet-api.sh
+  test-tech-stack-presets.sh test-dogfood-drift-extra.sh test-targeted-regressions.sh
+  test-dev-report.sh test-project-overlay.sh test-dev-batch.sh test-starter-go-api.sh
+  test-adverse-review.sh test-starter-python-api.sh test-hook-index-bounded-refresh.sh
+  test-starter-flutter-app.sh
+)
+
 jobs="${AI_CONTEXT_TEST_JOBS:-}"
+slow_after="${AI_CONTEXT_TEST_SLOW_SECONDS:-300}"
 logs=""
 quiet=0
 selected=()
@@ -57,7 +82,7 @@ for arg in "$@"; do
     --jobs=*) jobs="${arg#*=}" ;;
     --logs=*) logs="${arg#*=}" ;;
     --quiet)  quiet=1 ;;
-    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "run-unit-tests.sh : argument inconnu '$arg'" >&2; exit 126 ;;
     *) selected+=("$arg") ;;
   esac
@@ -70,7 +95,18 @@ if ! [[ "$jobs" =~ ^[1-9][0-9]{0,2}$ ]] || [[ "$jobs" -gt 256 ]]; then
   echo "run-unit-tests.sh : --jobs attend un entier de 1 à 256 (reçu '$jobs')" >&2
   exit 126
 fi
+if ! [[ "$slow_after" =~ ^[1-9][0-9]{0,5}$ ]]; then
+  echo "run-unit-tests.sh : AI_CONTEXT_TEST_SLOW_SECONDS attend un entier positif (reçu '$slow_after')" >&2
+  exit 126
+fi
 command -v xargs >/dev/null 2>&1 || { echo "run-unit-tests.sh : xargs introuvable" >&2; exit 126; }
+
+# Relevé Docker : par défaut sur la suite complète seulement (un sous-ensemble est souvent
+# joué pendant qu'une autre suite tourne).
+docker_check="${AI_CONTEXT_TEST_DOCKER_CHECK:-}"
+if [[ -z "$docker_check" ]]; then
+  if [[ ${#selected[@]} -eq 0 ]]; then docker_check=1; else docker_check=0; fi
+fi
 
 if [[ ${#selected[@]} -eq 0 ]]; then
   for t in "$repo"/tests/unit/*.sh; do [[ -f "$t" ]] && selected+=("$t"); done
@@ -121,11 +157,36 @@ is_serial() {
   return 1
 }
 
+is_long() {
+  local name="$1" s
+  for s in "${LONG_TESTS[@]+"${LONG_TESTS[@]}"}"; do [[ "$s" == "$name" ]] && return 0; done
+  return 1
+}
+
+# File des tests parallèles : les tests longs d'abord, dans l'ordre de LONG_TESTS, puis
+# les autres dans l'ordre de la sélection.
 parallel=()
 serial=()
-for t in "${selected[@]}"; do
-  if is_serial "$(basename "$t")"; then serial+=("$t"); else parallel+=("$t"); fi
+for l in "${LONG_TESTS[@]+"${LONG_TESTS[@]}"}"; do
+  for t in "${selected[@]}"; do
+    [[ "$(basename "$t")" == "$l" ]] && ! is_serial "$l" && parallel+=("$t")
+  done
 done
+for t in "${selected[@]}"; do
+  n="$(basename "$t")"
+  if is_serial "$n"; then serial+=("$t"); elif ! is_long "$n"; then parallel+=("$t"); fi
+done
+
+# Objets Docker présents (un nom par ligne, préfixé par sa sorte), ou rien si Docker ne
+# répond pas : la comparaison avant/après ne porte alors sur rien. Des noms plutôt que des
+# identifiants : le signal se lit sans autre commande (un projet rendu par un test se
+# reconnaît à son nom, le conteneur d'une autre session aussi).
+docker_objects() {
+  command -v docker >/dev/null 2>&1 || return 0
+  docker ps -a --format '{{.Names}}' 2>/dev/null | sed 's/^/c /'
+  docker network ls --format '{{.Name}}' 2>/dev/null | sed 's/^/n /'
+  docker volume ls -q 2>/dev/null | sed 's/^/v /'
+}
 
 # Verrou d'index propre à chaque test : par défaut `with_index_lock` (_lib.sh) prend un
 # verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index-lock, délai de 3 s), partagé
@@ -165,6 +226,7 @@ trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 143' TERM
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 129' HUP
 
+[[ "$docker_check" == 1 ]] && docker_objects | sort > "$logs/.docker-before"
 start=$(date +%s)
 if [[ ${#parallel[@]} -gt 0 ]]; then
   # File d'attente dans un fichier plutôt qu'un tube : xargs est alors seul dans sa tâche,
@@ -217,6 +279,23 @@ if [[ "$quiet" -eq 0 ]]; then
     echo "--- journal de $n ($logs/$n.log) ---"
     cat "$logs/$n.log" 2>/dev/null || echo "(journal absent)"
   done
+fi
+
+# Signaux : jamais un rouge (une durée dépend du poste, et un objet Docker peut venir
+# d'une autre session), toujours affichés pour ne pas passer inaperçus.
+for t in "${selected[@]}"; do
+  n="$(basename "$t" .sh)"
+  rc="" dur=""
+  [[ -f "$logs/$n.rc" ]] && read -r rc dur < "$logs/$n.rc"
+  [[ "$dur" =~ ^[0-9]+$ && "$dur" -gt "$slow_after" ]] && echo "SLOW $n ${dur}s (seuil ${slow_after}s)"
+done
+if [[ "$docker_check" == 1 && -f "$logs/.docker-before" ]]; then
+  docker_objects | sort > "$logs/.docker-after"
+  new="$(comm -13 "$logs/.docker-before" "$logs/.docker-after")"
+  if [[ -n "$new" ]]; then
+    more=""; [[ "$(grep -c . <<<"$new")" -gt 5 ]] && more=" …"
+    echo "DOCKER_LEFTOVERS: containers=+$(grep -c '^c ' <<<"$new") networks=+$(grep -c '^n ' <<<"$new") volumes=+$(grep -c '^v ' <<<"$new") : $(head -n 5 <<<"$new" | cut -d' ' -f2- | tr '\n' ' ' | sed 's/ $//')$more (listes : $logs/.docker-before et .docker-after)"
+  fi
 fi
 
 status=ok

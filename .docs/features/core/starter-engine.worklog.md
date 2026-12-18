@@ -188,6 +188,12 @@
 
 - 2026-12-07 : test `tests/unit/test-starter-engine.sh` rendu robuste ; make check lit le profil du contrat avec un yq mikefarah v4 récent ou par Docker : sans l'un ni l'autre, les rendus et leurs contrôles de fichiers tournent, et seuls les blocs qui lancent `make check`, la conformité ou la lecture du profil sont sautés, chacun avec un message (le test échoue d'emblée si les outils sont exigés). Aucun changement de comportement du produit.
 
+## 2026-12-10 15:28 — auto
+- Fichiers modifiés :
+  - template/infra/conformance/logs.go
+  - template/infra/conformance/logs_test.go
+  - template/infra/conformance/suite.go
+
 ## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.

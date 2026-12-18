@@ -164,6 +164,10 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
   - [ ] C6 (mineur, Codex ronde 2) : la preuve de ASVS V7.4.3 (`MiddlewareTests.RecoveryAnswersWithoutDetail`) ne vérifie pas qu'une exception inattendue est journalisée ; ajouter cette assertion.
   - [ ] C7 (mineur, Codex ronde 2) : le lecteur de droits du contrat (`ArchitectureTests.ContractAccess`) n'accepte que la forme `[rôle]` sur une ligne ; une liste YAML multiligne équivalente bloque `make lint` ; analyser le YAML et éprouver les formes équivalentes.
 
+## 2026-12-15 — Go 1.27.5 (porteur `core/starter-go-api`)
+
+- `Dockerfile.toolchain` : Go embarqué pour la suite de conformité, passé de Go 1.27.4 à 1.27.5 : `govulncheck` refuse 1.27.4 (cinq failles de la bibliothèque standard). Décision et preuve dans `core/starter-go-api` (2026-12-15) ; `tests/unit/test-starter-dotnet-api.sh` vert.
+
 ## 2026-12-18 — tubes dont le lecteur sort tôt (core/tubes-lecteur-sortie-precoce)
 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.

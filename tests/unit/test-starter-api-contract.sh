@@ -41,12 +41,41 @@ done
 # (passage « base injoignable »), jamais l'environnement de l'appelant.
 unset DATABASE_URL
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-api-contract.XXXXXX")"
-live_project=""
-cleanup() {
-  if [[ -n "$live_project" ]]; then
-    docker compose -p "$(make -s -C "$live_project" compose-project 2>/dev/null)" \
-      -f "$live_project/infra/compose.yaml" down -v >/dev/null 2>&1 || true
+# Projet rendu qui a démarré Docker (fournisseur d'identité du volet réel, PostgreSQL de
+# make check) : le test retire ce qu'il a créé, et rien d'autre. Les volumes de cache Node
+# sont créés par « docker run » hors Compose (Makefile de apps/web et de
+# packages/api-client), sous un nom tiré du chemin réel du projet : « down -v » ne les
+# retire pas, ils le sont par leur nom exact.
+docker_project=""
+docker_names() {
+  local real
+  real="$(cd "$docker_project" && pwd -P)"
+  docker_compose_name="$(make -s -C "$docker_project" compose-project 2>/dev/null)"
+  docker_volume_prefix="$(basename "$real" | tr 'A-Z' 'a-z')-$(printf '%s' "$real" | cksum | cut -d' ' -f1)"
+}
+docker_teardown() {
+  [[ -n "$docker_project" && -d "$docker_project" ]] || return 0
+  local v
+  docker_names
+  if [[ -n "$docker_compose_name" ]]; then
+    docker compose -p "$docker_compose_name" -f "$docker_project/infra/compose.yaml" down -v >/dev/null 2>&1 || true
   fi
+  for v in web-node-modules api-client-node-modules npm-cache; do
+    docker volume rm "$docker_volume_prefix-$v" >/dev/null 2>&1 || true
+  done
+}
+# Ce qui reste dans Docker pour ce projet après le retrait : rien n'est attendu.
+docker_leftovers() {
+  docker_names
+  {
+    docker ps -aq --filter "label=com.docker.compose.project=$docker_compose_name"
+    docker network ls -q --filter "label=com.docker.compose.project=$docker_compose_name"
+    docker volume ls -q --filter "label=com.docker.compose.project=$docker_compose_name"
+    docker volume ls -q --filter "name=^${docker_volume_prefix}-"
+  } 2>/dev/null
+}
+cleanup() {
+  docker_teardown
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -128,10 +157,52 @@ rc=0; "$conf" lint --openapi "$tmp/core.yaml" --profile full >"$tmp/lint-core-fu
 ok "contrat de référence vert ; $lint_count témoins rouges ; profils core et full sur le contrat sans notes"
 
 echo "═══ CTR-4 : suite contre le serveur factice conforme (exec, deux émetteurs) ═══"
-t0=$(date +%s)
-"$conf" exec --openapi "$contract" --work-dir "$tmp/exec-ok" -- "$fake" --state-file="$tmp/state-ok.json" >"$tmp/exec-ok.log" 2>&1 \
-  || { tail -60 "$tmp/exec-ok.log"; fail "CTR-4 : la suite est rouge sur le serveur factice conforme"; }
-t_exec=$(( $(date +%s) - t0 ))
+# Les exécutions d'exec de cette section et de la section « Profils » sont indépendantes
+# (dossier de travail, fichier d'état et ports propres) : elles partent ensemble, puis
+# chaque sortie reçoit les mêmes vérifications qu'en file. bg_exec <nom> <arguments> :
+# sortie dans $tmp/<nom>.log, code de sortie dans $tmp/<nom>.rc, durée dans $tmp/<nom>.dur.
+bg_exec() {
+  local name="$1"; shift
+  ( s=$(date +%s); rc=0
+    "$conf" "$@" >"$tmp/$name.log" 2>&1 || rc=$?
+    echo "$rc" >"$tmp/$name.rc"; echo "$(( $(date +%s) - s ))" >"$tmp/$name.dur" ) &
+}
+rc_of() { cat "$tmp/$1.rc" 2>/dev/null || echo absent; }
+# Échec attendu : seul un vrai code de sortie non nul compte ; un code absent (exécution
+# qui n'a pas rendu la main) n'est jamais pris pour l'échec attendu.
+rc_failed() { [[ "$(rc_of "$1")" =~ ^[1-9][0-9]*$ ]]; }
+bg_exec exec-ok exec --openapi "$contract" --work-dir "$tmp/exec-ok" -- "$fake" --state-file="$tmp/state-ok.json"
+bg_exec exec-head exec --openapi "$contract" --work-dir "$tmp/exec-head" -- "$fake" --serve-head --state-file="$tmp/state-head.json"
+for only in CTR-1 CTR-1,CTR-2 AUT-7 PRV-1; do
+  bg_exec "exec-only-$only" exec --only="$only" --openapi "$contract" --work-dir "$tmp/exec-only-$only" -- "$fake" --state-file="$tmp/state-only-$only.json"
+done
+bg_exec exec-only-aut8 exec --only=AUT-8 --openapi "$contract" --work-dir "$tmp/exec-only-aut8" -- "$fake" --state-file="$tmp/state-only-aut8.json"
+bg_exec exec-only-aut8-w exec --only=AUT-8 --openapi "$contract" --work-dir "$tmp/exec-only-aut8-w" -- "$fake" --defect=issuer-pinned \
+  --state-file="$tmp/state-only-aut8-w.json"
+bg_exec exec-only-ctr3 exec --only=CTR-3 --openapi "$contract" --work-dir "$tmp/exec-only-ctr3" -- "$fake" --defect=me-401-detail-array \
+  --state-file="$tmp/state-only-ctr3.json"
+for bad in response-schema readyz-third-start-bad-schema; do
+  bg_exec "exec-only-ctr1-$bad" exec --only=CTR-1 --openapi "$contract" --work-dir "$tmp/exec-only-ctr1-$bad" -- "$fake" --defect="$bad" \
+    --state-file="$tmp/state-only-ctr1-$bad.json"
+done
+for case in PRV-1:metrics-off-pii PRV-1:metrics-off-oversized-pii PRV-1:metrics-off-truncated AUT-7:metrics-off-truncated; do
+  id="${case%%:*}" bad="${case#*:}"
+  bg_exec "exec-only-off-$id-$bad" exec --only="$id" --openapi "$contract" --work-dir "$tmp/exec-only-off-$id-$bad" -- "$fake" --defect="$bad" \
+    --state-file="$tmp/state-only-off-$id-$bad.json"
+done
+bg_exec exec-only-pii exec --only=PRV-1 --openapi "$contract" --work-dir "$tmp/exec-only-pii" -- "$fake" --defect=pii-logged \
+  --state-file="$tmp/state-only-pii.json"
+bg_exec exec-only-aut7-pii exec --only=AUT-7 --openapi "$contract" --work-dir "$tmp/exec-only-aut7-pii" -- "$fake" --defect=pii-logged \
+  --state-file="$tmp/state-only-aut7-pii.json"
+# Profils (vérifiés dans leur section) : contrat sans notes en core, en core sur /auth/session ouvert, en full.
+bg_exec exec-core exec --openapi "$tmp/core.yaml" --work-dir "$tmp/exec-core" -- "$fake" --no-notes --state-file="$tmp/state-core.json"
+bg_exec exec-core-cors exec --openapi "$tmp/core.yaml" --work-dir "$tmp/exec-core-cors" -- "$fake" --no-notes --defect=session-cors-any \
+  --state-file="$tmp/state-core-cors.json"
+bg_exec exec-core-full exec --openapi "$tmp/core.yaml" --profile full --work-dir "$tmp/exec-core-full" -- "$fake" --no-notes \
+  --state-file="$tmp/state-core-full.json"
+wait
+[[ "$(rc_of exec-ok)" == 0 ]] || { tail -60 "$tmp/exec-ok.log"; fail "CTR-4 : la suite est rouge sur le serveur factice conforme"; }
+t_exec="$(cat "$tmp/exec-ok.dur")"
 grep -q '^CONFORMANCE_EXEC: ok profile=full' "$tmp/exec-ok.log" || fail "CTR-4 : verdict final absent"
 for id in CTR-1 CTR-2 CTR-3 CTR-4 AUT-1 AUT-2 AUT-3 AUT-4 AUT-6 AUT-7 AUT-8 SEC-1 SEC-3 SEC-4 OBS-1 PRV-1; do
   grep -q "^VERDICT $id pass" "$tmp/exec-ok.log" || fail "CTR-4 : aucun verdict « pass » pour $id"
@@ -152,45 +223,28 @@ for c in "AUT-4 identity-key-issuer-subject" "AUT-4 identity-key-after-restart" 
 done
 [[ "$(grep -c '^PASS CTR-4 clean-stop' "$tmp/exec-ok.log")" -eq 4 ]] || fail "CTR-4 : arrêt propre non vérifié pour chaque démarrage"
 # Un back conforme qui sert HEAD (avec les contrôles de GET) est accepté aussi.
-"$conf" exec --openapi "$contract" --work-dir "$tmp/exec-head" -- "$fake" --serve-head --state-file="$tmp/state-head.json" \
-  >"$tmp/exec-head.log" 2>&1 || { grep '^FAIL' "$tmp/exec-head.log" | sed -n '1,5p'; fail "AUT-2 : un back conforme qui sert HEAD est refusé"; }
+[[ "$(rc_of exec-head)" == 0 ]] || { grep '^FAIL' "$tmp/exec-head.log" | sed -n '1,5p'; fail "AUT-2 : un back conforme qui sert HEAD est refusé"; }
 for only in CTR-1 CTR-1,CTR-2 AUT-7 PRV-1; do
-  "$conf" exec --only="$only" --openapi "$contract" --work-dir "$tmp/exec-only-$only" -- "$fake" --state-file="$tmp/state-only-$only.json" \
-    >"$tmp/exec-only-$only.log" 2>&1 || { tail -20 "$tmp/exec-only-$only.log"; fail "CTR-4 : sélection --only=$only rouge sur le conforme"; }
+  [[ "$(rc_of "exec-only-$only")" == 0 ]] || { tail -20 "$tmp/exec-only-$only.log"; fail "CTR-4 : sélection --only=$only rouge sur le conforme"; }
 done
 for bad in AUT-8 CTR-4 BOGUS-1; do # run cannot check these: refused, never an empty success
   rc=0; "$conf" run --base-url http://127.0.0.1:9 --issuer http://127.0.0.1:9/a --only="$bad" >"$tmp/run-only-bad.log" 2>&1 || rc=$?
   [[ "$rc" -eq 2 ]] || fail "CTR-4 : run --only=$bad accepté (code $rc)"
 done
-"$conf" exec --only=AUT-8 --openapi "$contract" --work-dir "$tmp/exec-only-aut8" -- "$fake" --state-file="$tmp/state-only-aut8.json" \
-  >"$tmp/exec-only-aut8.log" 2>&1 && grep -q '^PASS AUT-8 ' "$tmp/exec-only-aut8.log" || fail "AUT-8 : exec --only=AUT-8 rouge ou vide sur le conforme"
-rc=0; "$conf" exec --only=AUT-8 --openapi "$contract" --work-dir "$tmp/exec-only-aut8-w" -- "$fake" --defect=issuer-pinned \
-  --state-file="$tmp/state-only-aut8-w.json" >"$tmp/exec-only-aut8-w.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL AUT-8 ' "$tmp/exec-only-aut8-w.log" || fail "AUT-8 : exec --only=AUT-8 vert sur issuer-pinned"
-rc=0 # --only=CTR-3 valide aussi le schéma complet des erreurs des routes déclarées
-"$conf" exec --only=CTR-3 --openapi "$contract" --work-dir "$tmp/exec-only-ctr3" -- "$fake" --defect=me-401-detail-array \
-  --state-file="$tmp/state-only-ctr3.json" >"$tmp/exec-only-ctr3.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL CTR-3 errors-single-format' "$tmp/exec-only-ctr3.log" || fail "CTR-3 : exec --only=CTR-3 vert sur un 401 au détail mal typé"
+[[ "$(rc_of exec-only-aut8)" == 0 ]] && grep -q '^PASS AUT-8 ' "$tmp/exec-only-aut8.log" || fail "AUT-8 : exec --only=AUT-8 rouge ou vide sur le conforme"
+rc_failed exec-only-aut8-w && grep -q '^FAIL AUT-8 ' "$tmp/exec-only-aut8-w.log" || fail "AUT-8 : exec --only=AUT-8 vert sur issuer-pinned"
+# --only=CTR-3 valide aussi le schéma complet des erreurs des routes déclarées
+rc_failed exec-only-ctr3 && grep -q '^FAIL CTR-3 errors-single-format' "$tmp/exec-only-ctr3.log" || fail "CTR-3 : exec --only=CTR-3 vert sur un 401 au détail mal typé"
 for bad in response-schema readyz-third-start-bad-schema; do # --only=CTR-1 fait ses échanges et valide les sondes de chaque démarrage
-  rc=0; "$conf" exec --only=CTR-1 --openapi "$contract" --work-dir "$tmp/exec-only-ctr1-$bad" -- "$fake" --defect="$bad" \
-    --state-file="$tmp/state-only-ctr1-$bad.json" >"$tmp/exec-only-ctr1-$bad.log" 2>&1 || rc=$?
-  [[ "$rc" -ne 0 ]] && grep -q '^FAIL CTR-1 ' "$tmp/exec-only-ctr1-$bad.log" || fail "CTR-1 : exec --only=CTR-1 vert sur $bad"
+  rc_failed "exec-only-ctr1-$bad" && grep -q '^FAIL CTR-1 ' "$tmp/exec-only-ctr1-$bad.log" || fail "CTR-1 : exec --only=CTR-1 vert sur $bad"
 done
 # --only=PRV-1 et --only=AUT-7 lisent aussi l'adresse des métriques désactivées, jusqu'au bout
 for case in PRV-1:metrics-off-pii PRV-1:metrics-off-oversized-pii PRV-1:metrics-off-truncated AUT-7:metrics-off-truncated; do
-  id="${case%%:*}" bad="${case#*:}" rc=0
-  "$conf" exec --only="$id" --openapi "$contract" --work-dir "$tmp/exec-only-off-$id-$bad" -- "$fake" --defect="$bad" \
-    --state-file="$tmp/state-only-off-$id-$bad.json" >"$tmp/exec-only-off-$id-$bad.log" 2>&1 || rc=$?
-  [[ "$rc" -ne 0 ]] && grep -q "^FAIL $id metrics-without-" "$tmp/exec-only-off-$id-$bad.log" || fail "$id : --only=$id vert sur $bad (métriques désactivées)"
+  id="${case%%:*}" bad="${case#*:}"
+  rc_failed "exec-only-off-$id-$bad" && grep -q "^FAIL $id metrics-without-" "$tmp/exec-only-off-$id-$bad.log" || fail "$id : --only=$id vert sur $bad (métriques désactivées)"
 done
-rc=0
-"$conf" exec --only=PRV-1 --openapi "$contract" --work-dir "$tmp/exec-only-pii" -- "$fake" --defect=pii-logged \
-  --state-file="$tmp/state-only-pii.json" >"$tmp/exec-only-pii.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL PRV-1 ' "$tmp/exec-only-pii.log" || fail "PRV-1 : --only=PRV-1 vert sur un back qui journalise des données personnelles"
-rc=0
-"$conf" exec --only=AUT-7 --openapi "$contract" --work-dir "$tmp/exec-only-aut7-pii" -- "$fake" --defect=pii-logged \
-  --state-file="$tmp/state-only-aut7-pii.json" >"$tmp/exec-only-aut7-pii.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL AUT-7 log-without-personal-data' "$tmp/exec-only-aut7-pii.log" || fail "AUT-7 : --only=AUT-7 vert sur un back qui journalise des données personnelles"
+rc_failed exec-only-pii && grep -q '^FAIL PRV-1 ' "$tmp/exec-only-pii.log" || fail "PRV-1 : --only=PRV-1 vert sur un back qui journalise des données personnelles"
+rc_failed exec-only-aut7-pii && grep -q '^FAIL AUT-7 log-without-personal-data' "$tmp/exec-only-aut7-pii.log" || fail "AUT-7 : --only=AUT-7 vert sur un back qui journalise des données personnelles"
 ok "conforme : verdict « pass » pour chaque exigence, deux émetteurs (${t_exec}s)"
 
 # run : la suite contre une URL, back démarré par l'appelant.
@@ -300,18 +354,13 @@ wait "$fake_pid" "$fake2_pid" "$issuer_pid" 2>/dev/null || true
 ok "run contre une URL vert ; journal absent ou non désigné ⇒ AUT-7 et PRV-1 rouges ; métriques désactivées lues par run"
 
 echo "═══ Profils ═══"
-"$conf" exec --openapi "$tmp/core.yaml" --work-dir "$tmp/exec-core" -- "$fake" --no-notes --state-file="$tmp/state-core.json" >"$tmp/exec-core.log" 2>&1 \
-  || { tail -40 "$tmp/exec-core.log"; fail "profils : factice sans notes rouge en core (profil déduit)"; }
+# Exécutions lancées avec celles de la section CTR-4 (bg_exec).
+[[ "$(rc_of exec-core)" == 0 ]] || { tail -40 "$tmp/exec-core.log"; fail "profils : factice sans notes rouge en core (profil déduit)"; }
 grep -q '^CONFORMANCE_EXEC: ok profile=core' "$tmp/exec-core.log" || fail "profils : profil déduit du contrat sans notes ≠ core"
 grep -q '^PASS SEC-1 auth-input-checked' "$tmp/exec-core.log" || fail "SEC-1 : entrées de la connexion non éprouvées en profil core"
-rc=0 # l'origine interdite est aussi éprouvée sur /auth/session authentifié en profil core
-"$conf" exec --openapi "$tmp/core.yaml" --work-dir "$tmp/exec-core-cors" -- "$fake" --no-notes --defect=session-cors-any \
-  --state-file="$tmp/state-core-cors.json" >"$tmp/exec-core-cors.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] && grep -q '^FAIL SEC-4 cors-allow-list' "$tmp/exec-core-cors.log" || fail "SEC-4 : /auth/session ouvert à toute origine accepté en profil core"
-rc=0
-"$conf" exec --openapi "$tmp/core.yaml" --profile full --work-dir "$tmp/exec-core-full" -- "$fake" --no-notes --state-file="$tmp/state-core-full.json" \
-  >"$tmp/exec-core-full.log" 2>&1 || rc=$?
-[[ "$rc" -ne 0 ]] || fail "profils : factice sans notes vert en full"
+# l'origine interdite est aussi éprouvée sur /auth/session authentifié en profil core
+rc_failed exec-core-cors && grep -q '^FAIL SEC-4 cors-allow-list' "$tmp/exec-core-cors.log" || fail "SEC-4 : /auth/session ouvert à toute origine accepté en profil core"
+rc_failed exec-core-full || fail "profils : factice sans notes vert en full"
 grep -q '^FAIL CTR-2 ' "$tmp/exec-core-full.log" || { tail -30 "$tmp/exec-core-full.log"; fail "profils : l'échec en full ne cite pas CTR-2"; }
 ok "factice sans notes : core vert, full rouge ; factice complet : full vert"
 
@@ -361,7 +410,6 @@ client-id-ignored:AUT-6 readyz-always-ok:OBS-1 internal-error-leak:SEC-3 list-le
 forbidden-but-changed-for-cookie:AUT-3 any-role-accepted:AUT-3 log-removed-at-stop:AUT-7 stderr-removed-at-stop:AUT-7
 options-route-undeclared:AUT-2 scope-missing:AUT-6 session-copy-readable:AUT-6 cors-reflect-protected:SEC-4
 stale-secrets-logged:AUT-7 realm-access-roles:AUT-3 head-anonymous:AUT-2"
-count=0
 run_witness() {
   local defect="${1%%:*}" want="${1#*:}" rc=0
   "$conf" exec --openapi "$contract" --work-dir "$tmp/w-$defect" -- "$fake" --defect="$defect" --state-file="$tmp/w-$defect.state" \
@@ -370,13 +418,20 @@ run_witness() {
   elif grep -q "^FAIL $want " "$tmp/w-$defect.log"; then echo "ok" >"$tmp/w-$defect.res"
   else echo "autre" >"$tmp/w-$defect.res"; fi
 }
-batch=0
-for w in $witnesses; do
-  run_witness "$w" &
-  batch=$((batch + 1)); count=$((count + 1))
-  if [[ "$batch" -ge 10 ]]; then wait; batch=0; fi
-done
-wait
+# File glissante (xargs -P, compatible bash 3.2) : une variante part dès qu'une autre finit.
+# AIC_STARTER_WITNESS_JOBS : nombre de variantes simultanées (défaut mesuré, voir la fiche).
+witness_jobs="${AIC_STARTER_WITNESS_JOBS:-32}"
+case "$witness_jobs" in ''|*[!0-9]*) fail "AIC_STARTER_WITNESS_JOBS=$witness_jobs : entier de 1 à 256 attendu" ;; esac
+[[ "$witness_jobs" -ge 1 && "$witness_jobs" -le 256 ]] || fail "AIC_STARTER_WITNESS_JOBS=$witness_jobs : entier de 1 à 256 attendu"
+declared=0
+for w in $witnesses; do declared=$((declared + 1)); done
+( export -f run_witness; export conf contract fake tmp
+  printf '%s\n' $witnesses | xargs -n 1 -P "$witness_jobs" bash -c 'run_witness "$1"' _ ) \
+  || fail "témoins : la file des variantes s'est arrêtée en erreur"
+count=0
+for f in "$tmp"/w-*.res; do [[ -f "$f" ]] && count=$((count + 1)); done
+[[ "$count" -eq "$declared" ]] || fail "témoins : $count variantes jouées pour $declared déclarées (doublon dans la liste ou variante non jouée)"
+[[ "$declared" -ge 176 ]] || fail "témoins : $declared variantes déclarées, au moins 176 attendues (une variante a disparu de la liste)"
 for w in $witnesses; do
   defect="${w%%:*}" want="${w#*:}"
   case "$(cat "$tmp/w-$defect.res" 2>/dev/null || echo absent)" in
@@ -420,7 +475,7 @@ has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then has_docker=1; fi
 if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   [[ "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (volet conteneur demandé)"
-  live_project="$proj"
+  docker_project="$proj"
   idp_port=18080
   printf 'IDP_PORT=%s\nPOSTGRES_PORT=15432\n' "$idp_port" >>"$proj/.env.example"
   ( cd "$proj" && docker compose -p "$(make -s compose-project)" --env-file .env.example -f infra/compose.yaml up -d --wait idp ) \
@@ -436,7 +491,10 @@ if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   [[ "$users" == "alice,bob,carol" ]] || fail "IdP : utilisateurs d'essai inattendus ($users)"
   # Échange réel Authorization Code + PKCE S256 (formulaire de connexion de
   # Keycloak) : audience app-api, rôles dans la revendication roles.
-  kc="http://127.0.0.1:$idp_port/realms/app/protocol/openid-connect"
+  # Par localhost, comme le navigateur : le fournisseur d'identité publie ses adresses
+  # sous http://localhost:<port> (--hostname de infra/compose.yaml), formulaire de
+  # connexion compris, et ses cookies de session ne suivent pas vers un autre hôte.
+  kc="http://localhost:$idp_port/realms/app/protocol/openid-connect"
   redirect="http://localhost:8000/auth/callback"
   pkce_tokens() { # <utilisateur> <mot de passe> : affiche la réponse du point de jetons
     local jar="$tmp/kc-$1.jar" verifier challenge page action loc code tokens payload
@@ -503,6 +561,7 @@ if [[ "$has_docker" -eq 1 ]]; then
   # Le rendu porte le vrai back Go (core/starter-go-api), dont make check démarre
   # PostgreSQL : un port libre, pour ne pas heurter un autre projet du poste.
   pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
+  docker_project="$proj"
   env_src="$proj/.env"; [[ -f "$env_src" ]] || env_src="$proj/.env.example"
   sed -e "s/^POSTGRES_PORT=.*/POSTGRES_PORT=$pg_port/" -e "s/localhost:5432/localhost:$pg_port/g" "$env_src" > "$tmp/env.isolated"
   mv "$tmp/env.isolated" "$proj/.env"
@@ -519,5 +578,11 @@ else
   echo "⏭️  make check du rendu sauté : il démarre PostgreSQL par Docker (cible infra-db de starter.mk), absent ici"
 fi
 
+if [[ -n "$docker_project" ]]; then
+  docker_teardown
+  left="$(docker_leftovers)"
+  [[ -z "$left" ]] || fail "Docker : le test laisse derrière lui $(printf '%s\n' "$left" | wc -l | tr -d ' ') conteneur(s), réseau(x) ou volume(s) du projet rendu : $(printf '%s' "$left" | tr '\n' ' ')"
+  ok "Docker : conteneurs, réseau et volumes du projet rendu retirés"
+fi
 grep '^TIMING ' "$tmp/exec-ok.log" | sed 's/^/  ⏱  /'
 echo "✅ test-starter-api-contract : contrat, suite de conformité, émetteur et fournisseur d'identité prouvés (exec ${t_exec}s)"

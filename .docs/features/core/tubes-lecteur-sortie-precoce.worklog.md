@@ -65,3 +65,20 @@ le chemin de la migration ; scripts non modifiés pendant la suite rouge de
   `sed -n '1p'` inchangé). Aucun autre script ne porte cette interdiction.
 - Décompte du runtime inchangé (95 lignes), dont 5 qui gardent leur tube.
 - `test-aic-fleet-status` et `test-pipefail-early-reader` : 2 verts sur 2.
+
+## 2026-12-18 — suite n° 1 verte, intégration de `main` (PR 79)
+
+- Suite 1 sur `637b5fec` : `UNIT_TESTS: ok total=146 passed=146 failed=0`,
+  1 655 s. `test-starter-api-contract` vert avec Go 1.27.4 dans le modèle
+  (Go installé sur la machine : 1.27.5). Suite 2 annulée avant démarrage :
+  la version doit contenir la PR 79 (Go 1.27.5, allègement de la suite).
+- PR 79 fusionnée dans `main` (`6ac03d49`) sur demande de Huy, puis `main`
+  intégré dans la branche. Quatorze conflits : treize journaux (deux entrées
+  gardées, par ordre de date) et `tests/unit/test-starter-api-contract.sh`
+  (version de `main`, `head -5` remplacé par `sed -n '1,5p'`).
+- Code arrivé avec la PR 79 : un autre tube du même genre,
+  `tests/unit/test-check-baseline-regression.sh` ligne 223 (`| head -1`),
+  remplacé par `sed -n '1p'`. Sans effet sur le résultat aujourd'hui (la
+  substitution sert d'argument, son code de sortie n'est pas lu) ; corrigé
+  pour garder la règle unique. `test-pipefail-early-reader` vert après
+  intégration.

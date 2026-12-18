@@ -9,7 +9,7 @@ keywords:
   - make check sur un rendu neuf pour le back Go
   - suite de conformité passée par le back Go
   - back sans mot de passe stocké
-status: active
+status: done
 type: feature
 description: "Socle back Go livré dans apps/api : authentification par jetons, domaines users et notes, migrations, tests et image de production, conforme à la suite de conformité."
 depends_on:
@@ -44,11 +44,11 @@ doc:
     rollout: true
     observability: true
 progress:
-  phase: review
-  step: "socle Go livré dans template/apps/{% if back_tech == 'go' %}api{% endif %} ; make check vert sur un rendu neuf (suite de conformité comprise) ; preuves dans tests/unit/test-starter-go-api.sh ; revue Codex en cours"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Lot 05 du chantier socles-techniques : rondes Codex (revue adverse et complétude) consignées au worklog, puis PR vers claude/exciting-mayer-rfk4er."
-  updated: 2026-11-27
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Socle Go conforme au contrat d'API
@@ -143,6 +143,7 @@ L'id nomme le livrable : le socle back de la techno, comme son pendant pour les 
 - 2026-11-27 — **Référentiel ASVS exhaustif** (SEC-8, revue Codex ronde 2, P5 et M2) : `docs/security-baseline.md` porte les 259 exigences de niveau 2 de l'ASVS 4.0.3, chacune une fois : 86 en lignes détaillées (preuve, ou responsabilité propre), les autres regroupées par raison et à la charge du projet (fournisseur d'identité, hébergement, organisation, fonctions absentes du socle comme les fichiers ou le XML) ; un inventaire des données traitées et de leur durée de conservation répond à V8.3.4 et V8.3.8. `test-starter-go-api.sh` compare les identifiants du document à la liste officielle (colonne L2 des chapitres V1 à V14), sans doublon ni oubli. V3.5.1 corrigée (révocation des autorisations des applications liées, chez le fournisseur). Écarté : une liste des seules exigences jugées applicables, invérifiable.
 - 2026-11-27 — **La session web survit à la suppression du compte** (PRV-1, ASVS V8.3.2) : `DELETE /v1/me` supprime le compte et ses notes ; la session web en cours, et son jeton de rafraîchissement, restent jusqu'à la déconnexion ou l'échéance de la session (au plus `SESSION_TTL`). Raison : la suite de conformité, critère d'acceptation, l'exige (cas `AUT-6 csrf-required` : après `DELETE /v1/me` avec la session, `GET /v1/me` recrée le compte). Fermer les sessions à la suppression a été essayé dans ce lot et rend ce cas rouge ; c'est écrit dans `docs/security-baseline.md` (V8.3.2 et inventaire) et signalé. Si vous refusez : changer d'abord ce cas de la suite, puis fermer les sessions dans `DELETE /v1/me`.
 - 2026-11-27 — **En-têtes ajoutés pour le niveau 2** : `Content-Disposition: attachment; filename="api.json"` sur chaque réponse (V14.4.2) ; absence d'en-tête `Server` et `X-Powered-By` vérifiée sur le vrai serveur (V14.3.3) ; emploi de `crypto/rand`, jamais `math/rand`, vérifié dans le paquet `auth` (V3.2.4).
+- 2026-12-15 — **Go 1.27.5 partout où le gabarit fige Go** : `govulncheck` (`make audit`, donc `make check`) refuse Go 1.27.4 depuis la publication de cinq failles de sa bibliothèque standard, corrigées en 1.27.5 (dont GO-2026-7037 et GO-2026-7038) ; un projet Go rendu échouait à son propre contrôle. La ligne `toolchain` de `go.mod`, les images de `Dockerfile` et `Dockerfile.toolchain` (Go, et Go embarqué des socles Python et .NET pour la suite de conformité) et l'image de repli de `infra/conformance/Makefile` passent à 1.27.5, empreintes relevées le 2026-12-15 (`docker buildx imagetools inspect`). Les décisions datées ci-dessus citent 1.27.4 : c'était la version à leur date. Dans un projet rendu, Dependabot (`gomod`, `docker`, dossiers `/apps/*`) propose cette montée pour `go.mod` et les fichiers Docker des socles. **Limite connue** : il ne lit pas `infra/conformance/Makefile`, donc l'image de repli de la suite de conformité se monte à la main, dans un projet rendu comme dans le gabarit ; dans le gabarit, rien ne signale une version à monter avant que la suite rougisse.
 
 ## Comportement attendu
 
