@@ -414,10 +414,10 @@ neighbor_map_json() {
 # La liste ne s'écrit plus dans la configuration versionnée : une clé restée là
 # arrête la commande au lieu d'être ignorée.
 refuse_versioned_neighbors() {
-  local json="${1:-0}" file
+  local json="${1:-0}" file root="${2:-$project_root}"
   for file in .ai/config.yml .ai/project/config.yml; do
-    [[ -f "$project_root/$file" ]] || continue
-    if grep -Eq "^([^#]*[^A-Za-z0-9_#])?neighbor_repos[\"']?[[:space:]]*:" "$project_root/$file"; then
+    [[ -f "$root/$file" ]] || continue
+    if grep -Eq "^([^#]*[^A-Za-z0-9_#])?neighbor_repos[\"']?[[:space:]]*:" "$root/$file"; then
       echo "knowledge: $file : la clé neighbor_repos n'est plus lue ; déplacer chaque voisin dans $NEIGHBORS_FILE (une ligne « nom=chemin », non versionnée)" >&2
       neighbors_unavailable "$json"
     fi
@@ -1004,11 +1004,15 @@ review_problems_json() {
 # retouche n'exige jamais de déclaration. Les liens des fiches du changement
 # sont contrôlés dans le même passage (forme, fiche absente).
 
-# declaration_mode : required (défaut) ou off. `knowledge.rule_declaration: off`
-# (configuration projet, ou AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION) dispense un
-# dépôt dont les fiches ne portent pas de règle métier.
+# declaration_mode [racine] : required (défaut) ou off. `knowledge.rule_declaration:
+# off` (configuration projet, ou AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION) dispense
+# un dépôt dont les fiches ne portent pas de règle métier. La racine est celle où
+# lire la configuration (au commit : le contenu de l'index).
 declaration_mode() {
-  case "$(project_config_scalar knowledge rule_declaration AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION "$project_root")" in
+  local value
+  value="$(project_config_scalar knowledge rule_declaration AI_CONTEXT_KNOWLEDGE_RULE_DECLARATION "${1:-$project_root}")" \
+    || return 1
+  case "$value" in
     off|false|no|0) printf 'off\n' ;;
     *) printf 'required\n' ;;
   esac
@@ -1022,6 +1026,8 @@ declaration_mode() {
 #   10 non conforme (réponse absente ou contradictoire, lien cassé) ;
 #   11 contrôle impossible (lecture, index, git, fiche illisible) : fermé en
 #      cas de doute, jamais une liste vide prise pour « rien n'est touché ».
+# Chaque lecture est récupérée seule, son code de retour vérifié, puis assemblée :
+# aucune lecture n'est imbriquée dans une substitution dont le code serait masqué.
 DECLARATION_REFUSED=10
 DECLARATION_IMPOSSIBLE=11
 
@@ -1073,28 +1079,56 @@ created_paths_for_check() {
 
 # baseline_paths_for_check <added|changed> : fiches hors gestion de version
 # (features.vcs_tracked: false) ajoutées ou modifiées depuis la baseline des
-# empreintes ; rien quand les fiches sont versionnées. Baseline absente : rien
-# à comparer, état connu (le remède est dans docs_baseline_missing_hint).
+# empreintes ; rien quand les fiches sont versionnées. Baseline absente : rien à
+# comparer, état connu (le remède est dans docs_baseline_missing_hint). Baseline
+# présente mais illisible : code 1, jamais « toutes les fiches sont nouvelles ».
 baseline_paths_for_check() {
   (
     cd "$project_root" || exit 1
     features_vcs_tracked && exit 0
+    if [[ -f "$AI_CONTEXT_DOCS_BASELINE_FILE" ]]; then
+      jq -e 'type == "object"' "$AI_CONTEXT_DOCS_BASELINE_FILE" >/dev/null 2>&1 || {
+        echo "knowledge: baseline des empreintes illisible : $AI_CONTEXT_DOCS_BASELINE_FILE" >&2
+        exit 1
+      }
+    fi
     if [[ "$1" == "added" ]]; then docs_added_since_baseline; else docs_changed_since_baseline; fi
   )
 }
 
+# json_list_has <tableau JSON> <valeur> : code 0 si la valeur y figure, 1 sinon ;
+# code 2 si la lecture du JSON échoue (jamais confondu avec « absente »).
+json_list_has() {
+  local r
+  r="$(jq -r --arg v "$2" 'index($v) != null' <<<"$1")" || return 2
+  [[ "$r" == "true" ]]
+}
+
+# index_tracked <chemin> : affiche le chemin s'il est dans l'index git, rien sinon ;
+# code 1 si git échoue (une absence n'est pas une erreur).
+index_tracked() {
+  git -C "$project_root" ls-files --cached -- "$1"
+}
+
 # stage_snapshot <dossier> <chemin...> : projet minimal où chaque fiche du lot
 # indexé est écrite telle que l'index git la contient (git show ":./<chemin>"),
-# avec la configuration et les scripts (lien). Sert à lire l'en-tête et les
-# liens de ce qui est livré, pas de la version de travail. Aucune reconstruction
-# de l'index des fiches du dépôt : seules les fiches du lot sont lues.
+# avec la configuration (version indexée si elle est suivie par git, sinon celle du
+# disque, propre au poste) et les scripts (lien). Sert à lire l'en-tête, les liens
+# et la configuration de ce qui est livré, pas de la version de travail. Aucune
+# reconstruction de l'index des fiches du dépôt : seules les fiches du lot sont lues.
 stage_snapshot() {
-  local dir="$1" p
+  local dir="$1" p cfg tracked
   shift
   mkdir -p "$dir/.ai/project" || return 1
   ln -s "$script_dir" "$dir/.ai/scripts" || return 1
-  [[ ! -f "$project_root/.ai/config.yml" ]] || cp "$project_root/.ai/config.yml" "$dir/.ai/config.yml" || return 1
-  [[ ! -f "$project_root/.ai/project/config.yml" ]] || cp "$project_root/.ai/project/config.yml" "$dir/.ai/project/config.yml" || return 1
+  for cfg in .ai/config.yml .ai/project/config.yml; do
+    tracked="$(index_tracked "$cfg")" || return 1
+    if [[ -n "$tracked" ]]; then
+      git -C "$project_root" show ":./$cfg" > "$dir/$cfg" || return 1
+    elif [[ -f "$project_root/$cfg" ]]; then
+      cp "$project_root/$cfg" "$dir/$cfg" || return 1
+    fi
+  done
   for p in "$@"; do
     mkdir -p "$dir/$(dirname "$p")" || return 1
     git -C "$project_root" show ":./$p" > "$dir/$p" || return 1
@@ -1106,35 +1140,44 @@ stage_snapshot() {
 # exigée, liens contrôlés, proposition vers une référence absente refusée si le
 # dépôt est lisible). La clôture n'est jamais devinée d'un statut.
 # --created : fiches ajoutées au changement ; --changed : fiches du changement ;
-# --staged (git) : le lot indexé tel que l'index le contient. Sortie : lignes
-# lisibles ou JSON ; code de retour 0, 10 ou 11 (voir DECLARATION_*).
+# --staged : lot indexé tel que l'index git le contient, quand les fiches sont
+# versionnées ; fiches hors gestion de version (features.vcs_tracked: false) : les
+# fichiers de travail comparés aux empreintes, comme à la fin de tour. Sortie :
+# lignes lisibles ou JSON ; code de retour 0, 10 ou 11 (voir DECLARATION_*).
 run_check_declaration() (
   local json="$1" staged="$2" created_opt="$3" changed_opt="$4"
   shift 4
-  local mode features closing=0 n_ids=0 id key path ftype fstatus read_path evaluate
-  local changed_list="" created_list="" changed_json='[]' created_json='[]' ids_json='[]'
-  local targets_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
-  local needed repos_file known_json blocking_total=0 total hub hub_index
-  local snap="" read_root="" localok_json='[]' lk p stage_files
+  local mode features closing=0 n_ids=0 id key path ftype fstatus read_path evaluate provider
+  local changed_list="" created_list="" base_changed="" base_added="" changed_json created_json ids_json='[]'
+  local targets_json targets_rows paths_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
+  local needed repos_file known_raw known_json blocking_total=0 total hub hub_index proot hub_rel kdir hub_versioned
+  local snap="" read_root="" cfg_root="$project_root" use_index=0 localok_json='[]' lk p stage_files local_keys
+  local cited uri rest hproj hid file_p present hub_snap all
   local -a ids=() lot=()
   trap '[[ -z "$snap" ]] || rm -rf "$snap"' EXIT
-  mode="$(declaration_mode)"
   for id in "$@"; do
     [[ "$id" =~ ^[a-z0-9][a-z0-9_-]*/[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "identifiant de fiche attendu (<scope>/<id>) : $id"
     ids+=("$id")
     n_ids=$((n_ids + 1))
-    ids_json="$(jq -c --arg i "$id" '. + [$i]' <<<"$ids_json")"
+    ids_json="$(jq -c --arg i "$id" '. + [$i]' <<<"$ids_json")" || die "lecture des identifiants impossible"
   done
   [[ "$n_ids" -eq 0 ]] || closing=1
   [[ "$closing" -eq 1 || "$created_opt" -eq 1 || "$changed_opt" -eq 1 ]] \
     || die "check-links --declaration requiert <scope/id>, --created ou --changed"
+  cd "$project_root"
+  provider="$(vcs_provider)" || die "gestion de version illisible"
   if [[ "$staged" -eq 1 ]]; then
     [[ "$n_ids" -eq 0 ]] || die "--staged n'accepte pas d'identifiant de fiche (la clôture se demande par <scope>/<id> seul)"
-    [[ "$(vcs_provider)" == "git" ]] || die "--staged requiert git"
+    # Fiches versionnées par git : le lot indexé fait foi. Fiches hors gestion de
+    # version : elles n'entrent pas dans l'index git, les fichiers de travail
+    # comparés aux empreintes font foi, comme à la fin de tour.
+    if features_vcs_tracked; then
+      [[ "$provider" == "git" ]] || die "--staged requiert git"
+      use_index=1
+    fi
   fi
-  cd "$project_root"
 
-  if [[ "$staged" -eq 1 ]]; then
+  if [[ "$use_index" -eq 1 ]]; then
     # Ce que le commit enregistre : lot lu dans l'index, fiches du lot seules.
     changed_list="$(git_paths_z diff --cached --name-only -M --diff-filter=ACMR --relative -z)" \
       || die "lecture du lot indexé impossible (git diff --cached a échoué)"
@@ -1145,26 +1188,47 @@ run_check_declaration() (
       if is_canonical_feature_doc "$p" "$AI_CONTEXT_FEATURES_DIR"; then lot+=("$p"); fi
     done <<<"$changed_list"
     snap="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-stage.XXXXXX")" || die "dossier temporaire indisponible"
-    stage_snapshot "$snap" ${lot[@]+"${lot[@]}"} || die "lecture de l'index git impossible pour une fiche du lot"
+    stage_snapshot "$snap" ${lot[@]+"${lot[@]}"} || die "lecture de l'index git impossible pour la configuration ou une fiche du lot"
     read_root="$snap/"
-    features="$(cd "$snap" && bash .ai/scripts/build-feature-index.sh)" \
-      && printf '%s\n' "$features" | jq -e '.features | type == "array"' >/dev/null 2>&1 \
-      || index_unavailable "$json"
+    cfg_root="$snap"
+    features="$(cd "$snap" && bash .ai/scripts/build-feature-index.sh)" || index_unavailable "$json"
+    printf '%s\n' "$features" | jq -e '.features | type == "array"' >/dev/null 2>&1 || index_unavailable "$json"
   else
     features="$(load_feature_index_json)" || index_unavailable "$json"
     if [[ "$changed_opt" -eq 1 || "$created_opt" -eq 1 ]]; then
-      changed_list="$(changed_paths_for_check)" \
-        || die "lecture des fichiers du changement impossible (git ou tf a échoué)"
-      changed_list="$(printf '%s\n%s\n' "$changed_list" "$(baseline_paths_for_check changed)")" \
-        || die "lecture de la baseline des fiches impossible"
-      created_list="$(created_paths_for_check 0)" \
-        || die "lecture des fichiers ajoutés impossible (git status a échoué)"
-      created_list="$(printf '%s\n%s\n' "$created_list" "$(baseline_paths_for_check added)")" \
-        || die "lecture de la baseline des fiches impossible"
+      case "$provider" in
+        git|tfvc)
+          changed_list="$(changed_paths_for_check)" \
+            || die "lecture des fichiers du changement impossible (git ou tf a échoué)"
+          created_list="$(created_paths_for_check 0)" \
+            || die "lecture des fichiers ajoutés impossible (git status a échoué)"
+          ;;
+        none) ;;
+        *) die "gestion de version non prise en charge : $provider" ;;
+      esac
+      base_changed="$(baseline_paths_for_check changed)" || die "lecture de la baseline des fiches impossible"
+      base_added="$(baseline_paths_for_check added)" || die "lecture de la baseline des fiches impossible"
+      changed_list="$(printf '%s\n%s\n' "$changed_list" "$base_changed")" || die "assemblage des fichiers du changement impossible"
+      created_list="$(printf '%s\n%s\n' "$created_list" "$base_added")" || die "assemblage des fichiers ajoutés impossible"
     fi
   fi
-  changed_json="$(printf '%s\n' "$changed_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
-  created_json="$(printf '%s\n' "$created_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+  mode="$(declaration_mode "$cfg_root")" || die "lecture de knowledge.rule_declaration impossible"
+  changed_json="$(printf '%s\n' "$changed_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
+    || die "assemblage des fichiers du changement impossible"
+  created_json="$(printf '%s\n' "$created_list" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
+    || die "assemblage des fichiers ajoutés impossible"
+  paths_json="$(jq -c '[.features[].path]' <<<"$features")" || die "lecture de l'index des fiches impossible"
+
+  # Une fiche du changement absente de l'index (en-tête illisible, par exemple)
+  # n'est jamais ignorée : le contrôle devient impossible.
+  for p in $(jq -r --argjson a "$changed_json" --argjson b "$created_json" -n '($a + $b) | unique | .[]'); do
+    is_canonical_feature_doc "$p" "$AI_CONTEXT_FEATURES_DIR" || continue
+    [[ -f "$read_root$p" ]] || continue
+    json_list_has "$paths_json" "$p" || {
+      [[ "$?" -ne 2 ]] || die "lecture de l'index des fiches impossible"
+      die "fiche absente de l'index des fiches (en-tête illisible ?) : $p"
+    }
+  done
 
   for id in ${ids[@]+"${ids[@]}"}; do
     jq -e --arg i "$id" '[.features[] | select(.scope + "/" + .id == $i)] | length == 1' >/dev/null <<<"$features" \
@@ -1175,6 +1239,9 @@ run_check_declaration() (
        or (.path as $p | $paths | index($p)) != null
        or (.path as $p | $created | index($p)) != null) | .scope + "/" + .id]' <<<"$features")" \
     || die "sélection des fiches du contrôle impossible"
+  targets_rows="$(jq -r --argjson t "$targets_json" '.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null)
+    | [.scope + "/" + .id, .path, .type, .status] | @tsv' <<<"$features")" \
+    || die "lecture des fiches du contrôle impossible"
 
   while IFS=$'\t' read -r key path ftype fstatus; do
     [[ -n "$key" ]] || continue
@@ -1192,8 +1259,10 @@ run_check_declaration() (
       none_value="${none_value%"${none_value##*[![:space:]]}"}"
     fi
     evaluate=0
-    if jq -e --arg k "$key" 'index($k) != null' >/dev/null <<<"$ids_json"; then evaluate=1
-    elif jq -e --arg p "$path" 'index($p) != null' >/dev/null <<<"$created_json"; then evaluate=1
+    if json_list_has "$ids_json" "$key"; then evaluate=1
+    elif [[ "$?" -eq 2 ]]; then die "lecture des identifiants impossible"
+    elif json_list_has "$created_json" "$path"; then evaluate=1
+    elif [[ "$?" -eq 2 ]]; then die "lecture des fichiers ajoutés impossible"
     # Réponse du gabarit laissée vide : jamais sur une fiche déjà close (une
     # simple retouche d'une fiche close ne déclenche rien).
     elif [[ "$none_state" -eq 0 && -z "$none_value" && "$links_n" -eq 0 && "$fstatus" != "done" ]]; then evaluate=1
@@ -1211,44 +1280,75 @@ run_check_declaration() (
     esac
     [[ -n "$problem" ]] || continue
     decl_issues="$(jq -c --arg k "$key" --arg p "$path" --arg pr "$problem" \
-      '. + [{kind: "declaration", feature: $k, path: $p, problem: $pr, blocking: true}]' <<<"$decl_issues")"
-  done < <(jq -r --argjson t "$targets_json" '.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null)
-    | [.scope + "/" + .id, .path, .type, .status] | @tsv' <<<"$features")
+      '. + [{kind: "declaration", feature: $k, path: $p, problem: $pr, blocking: true}]' <<<"$decl_issues")" \
+      || die "assemblage du diagnostic impossible"
+  done <<<"$targets_rows"
 
   if [[ "$(jq 'length' <<<"$targets_json")" -gt 0 ]]; then
-    refuse_versioned_neighbors "$json"
-    known_json="$(reference_repos_json 2>/dev/null | jq -c '[.[].repo] | unique')" || known_json='[]'
-    [[ -n "$known_json" ]] || known_json='[]'
+    refuse_versioned_neighbors "$json" "$cfg_root"
+    known_raw="$(reference_repos_json "$cfg_root")" || die "lecture de knowledge.reference_repos impossible (voir le message ci-dessus)"
+    known_json="$(jq -c '[.[].repo] | unique' <<<"$known_raw")" || die "lecture de knowledge.reference_repos impossible"
     needed="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
       [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
        | select(startswith("feature://")) | feature_uri_parts | select(.kind == "external") | .segments[0]]
       | unique | join(" ")' <<<"$features")" || die "lecture des liens impossible"
-    repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
+    repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")" || die "fichier temporaire indisponible"
     load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
     # Lot indexé : l'existence d'une fiche locale citée se lit dans l'index git,
     # pas sur le disque.
-    if [[ "$staged" -eq 1 ]]; then
-      while IFS= read -r lk; do
-        [[ -n "$lk" ]] || continue
-        stage_files="$(git -C "$project_root" ls-files --cached -- "$AI_CONTEXT_FEATURES_DIR/$lk.md")" \
-          || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la fiche citée $lk"; }
-        if [[ -n "$stage_files" ]]; then localok_json="$(jq -c --arg k "$lk" '. + [$k]' <<<"$localok_json")"; fi
-      done < <(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
+    if [[ "$use_index" -eq 1 ]]; then
+      local_keys="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
         [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
          | select(startswith("feature://")) | feature_uri_parts | select(.kind == "local") | .segments | join("/")]
-        | unique | .[]' <<<"$features")
+        | unique | .[]' <<<"$features")" || { rm -f "$repos_file"; die "lecture des liens impossible"; }
+      while IFS= read -r lk; do
+        [[ -n "$lk" ]] || continue
+        stage_files="$(index_tracked "$AI_CONTEXT_FEATURES_DIR/$lk.md")" \
+          || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la fiche citée $lk"; }
+        if [[ -n "$stage_files" ]]; then
+          localok_json="$(jq -c --arg k "$lk" '. + [$k]' <<<"$localok_json")" || { rm -f "$repos_file"; die "assemblage impossible"; }
+        fi
+      done <<<"$local_keys"
     fi
-    # Liens knowledge:// : la fiche citée doit exister dans le hub ; le hub n'est
-    # lu que si une fiche du contrôle en cite une.
+    # Liens knowledge:// : la règle citée doit exister dans le hub. Le hub n'est lu
+    # que si une fiche du contrôle en cite une. Hub du dépôt courant et versionné
+    # par git : lu dans l'index au commit (seules les règles citées sont copiées).
+    # Hub extérieur au dépôt (AI_CONTEXT_KNOWLEDGE_HUB) : lu sur le disque.
     hub_index='{"knowledge":[]}'
-    if jq -e --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
-        [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
-         | select(startswith("knowledge://"))] | length > 0' >/dev/null <<<"$features"; then
-      hub="$(resolve_hub_root "$(default_hub_root)")"
-      hub_index="$(load_authority_index_json "$hub")"
+    cited="$(jq -r --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
+      [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
+       | select(startswith("knowledge://"))] | unique | .[]' <<<"$features")" || { rm -f "$repos_file"; die "lecture des liens impossible"; }
+    if [[ -n "$cited" ]]; then
+      hub="$(resolve_hub_root "$(default_hub_root)")" || { rm -f "$repos_file"; die "hub illisible"; }
+      proot="$(pwd -P)" || { rm -f "$repos_file"; die "racine du projet illisible"; }
+      if [[ "$use_index" -eq 1 && ( "$hub" == "$proot" || "$hub" == "$proot/"* ) ]]; then
+        hub_rel="${hub#"$proot"}"
+        hub_rel="${hub_rel#/}"
+        kdir="${hub_rel:+$hub_rel/}knowledge"
+        hub_versioned="$(index_tracked "$kdir")" || { rm -f "$repos_file"; die "lecture de l'index git impossible pour le hub"; }
+        if [[ -n "$hub_versioned" ]]; then
+          hub_snap="$snap/hub"
+          mkdir -p "$hub_snap/knowledge" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
+          while IFS= read -r uri; do
+            [[ -n "$uri" ]] || continue
+            rest="${uri#knowledge://}"
+            hproj="${rest%%/*}"
+            hid="${rest#*/}"
+            [[ "$uri" =~ ^knowledge://[^/[:space:]]+/[^/[:space:]]+$ && "$hproj" != *..* && "$hid" != *..* ]] || continue
+            file_p="$kdir/$hproj/$hid.md"
+            present="$(index_tracked "$file_p")" || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
+            [[ -n "$present" ]] || continue
+            mkdir -p "$hub_snap/knowledge/$hproj" || { rm -f "$repos_file"; die "dossier temporaire indisponible"; }
+            git -C "$project_root" show ":./$file_p" > "$hub_snap/knowledge/$hproj/$hid.md" \
+              || { rm -f "$repos_file"; die "lecture de l'index git impossible pour la règle $uri"; }
+          done <<<"$cited"
+          hub="$hub_snap"
+        fi
+      fi
+      hub_index="$(load_authority_index_json "$hub")" || { rm -f "$repos_file"; die "index du hub illisible"; }
     fi
     link_issues="$(jq -n --slurpfile repos "$repos_file" --argjson t "$targets_json" --argjson known "$known_json" \
-      --argjson closing "$closing" --argjson hubidx "$hub_index" --argjson staged_mode "$staged" \
+      --argjson closing "$closing" --argjson hubidx "$hub_index" --argjson staged_mode "$use_index" \
       --argjson localok "$localok_json" "$FEATURE_LINKS_JQ$REPOS_JQ"'
       $repos[0] as $repos | $repos[0] as $self
       | ($hubidx.knowledge | map({(.uri): .}) | add // {}) as $by_uri
@@ -1286,10 +1386,9 @@ run_check_declaration() (
     rm -f "$repos_file"
   fi
 
-  local all
   all="$(jq -c -n --argjson d "$decl_issues" --argjson l "$link_issues" '$d + $l')" || die "assemblage du diagnostic impossible"
-  total="$(jq 'length' <<<"$all")"
-  blocking_total="$(jq '[.[] | select(.blocking)] | length' <<<"$all")"
+  total="$(jq 'length' <<<"$all")" || die "lecture du diagnostic impossible"
+  blocking_total="$(jq '[.[] | select(.blocking)] | length' <<<"$all")" || die "lecture du diagnostic impossible"
   if [[ "$json" -eq 1 ]]; then
     printf '%s\n' "$all"
   elif [[ "$total" -gt 0 ]]; then
@@ -1305,7 +1404,8 @@ run_check_declaration() (
                elif .problem == "unresolved" then "proposition dont la référence reste absente du dépôt " + .repo + " : la créer avant de clore"
                elif .problem == "to_create" then "référence à créer dans le dépôt " + .repo + " (proposition acceptée tant que la fiche n'"'"'est pas close)"
                elif .problem == "external" then "dépôt non vérifiable ici : indiquer son chemin dans .ai/neighbors.local (non bloquant)"
-               else "dépôt voisin illisible sur ce poste (non bloquant)" end)) end)' <<<"$all"
+               else "dépôt voisin illisible sur ce poste (non bloquant)" end)) end)' <<<"$all" \
+      || die "affichage du diagnostic impossible"
   fi
   [[ "$blocking_total" -eq 0 ]] || exit "$DECLARATION_REFUSED"
   exit 0
@@ -2515,7 +2615,8 @@ REPOS_NAME_RE='^[a-z0-9][a-z0-9._-]*$'
 REPOS_FOLDER_RE='^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'
 
 reference_repos_json() {
-  local file="$project_root/$REPOS_DECL_FILE" shared="$project_root/.ai/config.yml" line app repo folder rest out="[]" n=0
+  local root="${1:-$project_root}"
+  local file="$root/$REPOS_DECL_FILE" shared="$root/.ai/config.yml" line app repo folder rest out="[]" n=0
   local -a seen=()
   if _config_file_has_key "$shared" knowledge reference_repos; then
     echo "knowledge: .ai/config.yml : knowledge.reference_repos refusée dans la configuration partagée, la déclarer dans $REPOS_DECL_FILE" >&2

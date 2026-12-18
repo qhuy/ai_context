@@ -114,10 +114,9 @@ if [[ -f "$script_dir/knowledge.sh" ]]; then
     decl_pending="$(git -c core.quotepath=off status --porcelain --untracked-files=all 2>/dev/null)" || decl_candidate=1
     case "$decl_pending" in *"$AI_CONTEXT_FEATURES_DIR/"*) decl_candidate=1 ;; esac
   else
-    while IFS= read -r rel; do
-      [[ -z "$rel" ]] && continue
-      if is_canonical_feature_doc "$rel" "$AI_CONTEXT_FEATURES_DIR"; then decl_candidate=1; break; fi
-    done < <(collect_uncommitted_paths)
+    # Hors git, la liste des fichiers en attente avale ses erreurs : le contrôle
+    # tourne toujours, il lit lui-même le changement et en propage les erreurs.
+    decl_candidate=1
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then
     decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --created --changed 2>&1)" || decl_rc=$?

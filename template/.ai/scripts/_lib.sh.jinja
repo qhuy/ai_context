@@ -2375,12 +2375,16 @@ docs_added_since_baseline() {
   local baseline="${1:-$AI_CONTEXT_DOCS_BASELINE_FILE}"
   [[ -f "$baseline" ]] || return 0
   command -v jq >/dev/null 2>&1 || return 0
-  local path recorded
+  local path recorded docs
+  # Liste lue seule (l'échec de la lecture n'est pas masqué par une substitution
+  # de processus) ; une baseline illisible fait échouer la fonction (code 1) :
+  # jamais « tous les documents sont nouveaux ».
+  docs="$(feature_docs_on_disk)" || return 1
   while IFS= read -r path; do
     [[ -z "$path" ]] && continue
-    recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null || true)"
+    recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null)" || return 1
     [[ -n "$recorded" ]] || printf '%s\n' "$path"
-  done < <(feature_docs_on_disk)
+  done <<<"$docs"
 }
 
 # docs_baseline_missing_hint — message de remède commun aux gates.

@@ -229,8 +229,14 @@ external_refs:
 - Le verdict est le code de retour de la commande (conforme, non conforme,
   contrôle impossible), jamais un texte de sa sortie. Un contrôle impossible
   (lecture, index ou git en échec) bloque comme une non-conformité, avec sa cause.
-  Au commit Git, la fiche et les références locales sont jugées dans l'index, ce
-  que le commit enregistre ; à la fin de tour, la version de travail fait foi.
+  Au commit Git, la fiche, les références locales, la configuration du dépôt et
+  les règles du hub du dépôt courant sont jugées dans l'index, ce que le commit
+  enregistre ; à la fin de tour, la version de travail fait foi. Un dépôt dont
+  les fiches ne sont pas suivies par Git (`features.vcs_tracked: false`) est jugé
+  sur ses fichiers de travail comparés à la baseline, au commit comme à la fin de
+  tour ; une baseline illisible arrête le contrôle. Restent lus sur le disque,
+  faute de contenu indexé : un hub extérieur au dépôt, les dépôts voisins et le
+  fichier de voisins du poste.
 
 La commande est `knowledge check-links` avec l'option `--declaration` : on lui
 passe l'identifiant de la fiche à la clôture, et `--created` avec `--changed` à

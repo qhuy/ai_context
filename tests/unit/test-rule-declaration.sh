@@ -248,7 +248,7 @@ cp "$g/.ai/config.yml" "$tmp/config.yml.bak"
 printf 'neighbor_repos:\n  - x\n' >> "$g/.ai/config.yml"
 feat "$g" crm erreur draft "external_refs:
   knowledge_none: \"aucune règle\""
-(cd "$g" && git add -A .docs/features/crm/erreur.md)
+(cd "$g" && git add -A .docs/features/crm/erreur.md .ai/config.yml)
 [[ "$(rc_of decl "$g" --created --changed)" -eq 11 ]] || fail "principe 2 : configuration illisible : code 11 attendu"
 [[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "principe 2 : une erreur du contrôle autorise le commit en silence"
 grep -q "impossible" "$tmp/commit.out" || fail "principe 2 : l'erreur du contrôle n'est pas signalée ($(cat "$tmp/commit.out"))"
@@ -355,6 +355,105 @@ feat "$o" crm neuve draft "external_refs:
   knowledge_none: \"aucune règle\""
 [[ "$(rc_of decl "$o" --created --changed)" -eq 0 ]] || fail "hors VCS : fiche déclarée refusée"
 unset AI_CONTEXT_FEATURES_VCS_TRACKED
+
+# ─── Inventaire « moment × source » : une vérification par cellule corrigée ──
+# Voir le journal de la fiche (« Inventaire des lectures du contrôle »).
+
+# Fiches non suivies par git : le vrai hook de commit les juge sur les fichiers de travail.
+n2="$tmp/n2"
+make_repo "$n2" depot-n2
+mkdir -p "$n2/.ai/project"
+printf 'features:\n  vcs_tracked: false\n' > "$n2/.ai/project/config.yml"
+feat "$n2" crm ancienne active "external_refs: {}"
+printf '.docs/\n.ai/\nsrc/\n' >> "$n2/.git/info/exclude"
+(cd "$n2" && bash .ai/scripts/docs-baseline.sh --write >/dev/null)
+feat "$n2" crm neuve draft "external_refs: {}"
+[[ "$(commit_msg_rc "$n2")" -eq 1 ]] || fail "N2 : le commit laisse passer une fiche neuve ignorée par git et sans déclaration"
+stop_blocks "$n2" || fail "N2 : la fin de tour ne bloque pas la fiche neuve sans déclaration"
+feat "$n2" crm neuve draft "external_refs:
+  knowledge_none: \"aucune règle\""
+[[ "$(commit_msg_rc "$n2")" -eq 0 ]] || fail "N2 : le commit refuse la fiche neuve ignorée par git déclarée ($(cat "$tmp/commit.out"))"
+# Baseline illisible : jamais « toutes les fiches sont nouvelles » ni « rien n'a changé ».
+cp "$n2/.ai/.docs-baseline.json" "$tmp/baseline.bak"
+printf 'pas du json' > "$n2/.ai/.docs-baseline.json"
+[[ "$(rc_of decl "$n2" --created --changed)" -eq 11 ]] || fail "baseline illisible : code 11 attendu"
+[[ "$(commit_msg_rc "$n2")" -eq 1 ]] || fail "baseline illisible : le commit passe en silence"
+stop_blocks "$n2" || fail "baseline illisible : la fin de tour passe en silence"
+cp "$tmp/baseline.bak" "$n2/.ai/.docs-baseline.json"
+
+# Dépôt hors gestion de version (aucun git) : le contrôle lit la baseline seule.
+nv="$tmp/nv"
+mkdir -p "$nv/.ai/scripts" "$nv/.ai/schema" "$nv/.ai/project"
+cp "$repo_root"/.ai/scripts/*.sh "$nv/.ai/scripts/"
+cp "$repo_root/.ai/schema/feature.schema.json" "$repo_root/.ai/schema/knowledge.schema.json" "$nv/.ai/schema/"
+printf 'docs_root: ".docs"\nproject_id: "depot-nv"\n' > "$nv/.ai/config.yml"
+printf 'features:\n  vcs_tracked: false\n' > "$nv/.ai/project/config.yml"
+feat "$nv" crm ancienne active "external_refs: {}"
+export AI_CONTEXT_VCS_PROVIDER=none
+[[ "$(rc_of decl "$nv" --created --changed)" -eq 0 ]] || fail "sans gestion de version : le contrôle doit lire la baseline, pas échouer ($(decl "$nv" --created --changed))"
+(cd "$nv" && bash .ai/scripts/docs-baseline.sh --write >/dev/null)
+feat "$nv" crm neuve draft "external_refs: {}"
+[[ "$(rc_of decl "$nv" --created --changed)" -eq 10 ]] || fail "sans gestion de version : une fiche neuve sans déclaration doit être refusée"
+# La fin de tour ne s'exécute pas du tout sans gestion de version (stop-doc-gate.sh : « provider none => exit 0 »).
+if stop_blocks "$nv"; then fail "sans gestion de version : la fin de tour ne s'exécute pas, elle ne peut pas bloquer"; fi
+unset AI_CONTEXT_VCS_PROVIDER
+
+# Liste de dépôts de référence mal formée : contrôle impossible, jamais une liste vide.
+rr="$tmp/rr"
+make_repo "$rr" depot-rr
+mkdir -p "$rr/.ai/project"
+printf 'knowledge:\n  reference_repos: pasuneliste\n' > "$rr/.ai/project/config.yml"
+feat "$rr" front ticket draft "external_refs:
+  knowledge_proposes: [feature://depot-b/reference/nouvelle]"
+[[ "$(rc_of decl "$rr" --created --changed)" -eq 11 ]] || fail "knowledge.reference_repos mal formée : code 11 attendu ($(decl "$rr" --created --changed))"
+
+# Fiche du changement que l'index des fiches ne sait pas lire : jamais ignorée.
+bf="$tmp/bf"
+make_repo "$bf" depot-bf
+mkdir -p "$bf/.docs/features/crm"
+printf -- '---\nid: cassee\nscope: crm\ntitle: "Cassee\nstatus: draft\ntype: feature\n---\n\nCorps.\n' > "$bf/.docs/features/crm/cassee.md"
+[[ "$(rc_of decl "$bf" --created --changed)" -eq 11 ]] || fail "fiche illisible dans le changement : code 11 attendu ($(decl "$bf" --created --changed))"
+
+# Au commit, la configuration est celle de l'index, pas celle du disque.
+cf="$tmp/cf"
+make_repo "$cf" depot-cf
+mkdir -p "$cf/.ai/project"
+printf 'knowledge:\n  rule_declaration: required\n' > "$cf/.ai/project/config.yml"
+(cd "$cf" && git add -A && git commit -qm base)
+printf 'knowledge:\n  rule_declaration: off\n' > "$cf/.ai/project/config.yml"
+feat "$cf" crm neuve draft "external_refs: {}"
+(cd "$cf" && git add .docs/features/crm/neuve.md)
+[[ "$(commit_msg_rc "$cf")" -eq 1 ]] || fail "config : la dispense écrite seulement sur le disque ne doit pas valoir au commit"
+(cd "$cf" && git add .ai/project/config.yml)
+[[ "$(commit_msg_rc "$cf")" -eq 0 ]] || fail "config : la dispense indexée doit valoir au commit ($(cat "$tmp/commit.out"))"
+
+# Au commit, la règle du hub du dépôt courant est celle de l'index, pas celle du disque.
+hb="$tmp/hb"
+make_repo "$hb" depot-hb
+_bk_rule "$hb" crm regle-indexee published verified "preuve" "Règle indexée" "Résumé."
+(cd "$hb" && git add -A && git commit -qm base)
+_bk_rule "$hb" crm regle-neuve published verified "preuve" "Règle neuve" "Résumé."
+feat "$hb" crm cite-neuve draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-neuve]"
+(cd "$hb" && git add .docs/features/crm/cite-neuve.md)
+[[ "$(commit_msg_rc "$hb")" -eq 1 ]] || fail "hub : une règle présente sur le disque mais absente de l'index ne doit pas valoir au commit"
+(cd "$hb" && git add knowledge/crm/regle-neuve.md)
+[[ "$(commit_msg_rc "$hb")" -eq 0 ]] || fail "hub : une règle indexée doit valoir au commit ($(cat "$tmp/commit.out"))"
+(cd "$hb" && git reset -q && rm -f knowledge/crm/regle-neuve.md .docs/features/crm/cite-neuve.md)
+feat "$hb" crm cite-indexee draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-indexee]"
+(cd "$hb" && git add .docs/features/crm/cite-indexee.md && rm -f knowledge/crm/regle-indexee.md)
+[[ "$(commit_msg_rc "$hb")" -eq 0 ]] || fail "hub : une règle indexée mais retirée du disque doit valoir au commit ($(cat "$tmp/commit.out"))"
+# Hub extérieur au dépôt : lu sur le disque, état assumé.
+(cd "$hb" && git reset -q && rm -f .docs/features/crm/cite-indexee.md)
+ext="$tmp/hub-exterieur"
+_bk_rule "$ext" crm regle-ext published verified "preuve" "Règle extérieure" "Résumé."
+feat "$hb" crm cite-ext draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-ext]"
+(cd "$hb" && git add .docs/features/crm/cite-ext.md)
+rc=0
+(cd "$hb" && AI_CONTEXT_KNOWLEDGE_HUB="$ext" bash .ai/scripts/check-commit-features.sh "$tmp/msg" >"$tmp/ext.out" 2>&1) || rc=$?
+[[ "$rc" -eq 0 ]] || fail "hub extérieur : la règle présente sur le disque du hub doit valoir ($(cat "$tmp/ext.out"))"
 
 # ─── Critère 6 : reprise bornée au dernier journal ─────────────────────────
 for f in .ai/workflows/feature-resume.md template/.ai/workflows/feature-resume.md.jinja \
