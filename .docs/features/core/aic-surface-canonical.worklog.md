@@ -675,3 +675,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/aic.sh`, `template/.ai/scripts/aic.sh.jinja`, `tests/unit/test-surface-manifest.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+- 2026-12-18 — surface traversée : release v1.32.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).

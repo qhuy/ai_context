@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.32.0] — 2026-12-18
+
+> **MINOR.** Une fiche de fonction créée ou close déclare désormais les règles métier qu'elle applique ou veut changer
+> (actif par défaut, interrupteur `knowledge.rule_declaration: off`). Corrections : des clés de fiche annoncées
+> manquantes alors qu'elles sont présentes, Go 1.27.5 dans le code de départ. `copier update` suffit ; voir
+> `MIGRATION.md`.
+
 ### Ajouté
 
 - **Déclarer les règles métier d'une fiche de fonction et ranger chaque contenu à sa place**
@@ -13,6 +20,31 @@
   `business-knowledge` gagne « Déclarer les règles d'une fiche » et « Ranger une fiche » (décisions numérotées retirées
   à la clôture, en-têtes courts) ; `feature-resume` et `feature-done` lisent la dernière entrée du journal. Voir
   `MIGRATION.md`.
+
+### Corrigé
+
+- **Clés de fiche annoncées manquantes alors qu'elles sont présentes** (`core/tubes-lecteur-sortie-precoce`) : sous
+  `set -o pipefail`, une commande comme `echo "$x" | grep -q …` échouait au hasard quand `grep` s'arrêtait avant la fin
+  de l'écriture (code 141). `check-features.sh` signalait alors une clé de frontmatter manquante, et des tests
+  échouaient sans raison. Tous les tubes de ce genre sont remplacés dans les scripts livrés (89 lignes du gabarit) ;
+  un test le garde. `copier update` suffit.
+- **Go 1.27.5 dans le code de départ** (`core/starter-go-api`) : l'audit de sécurité de Go (`govulncheck`) refuse
+  Go 1.27.4, touché par cinq failles de sa bibliothèque standard, et `make check` d'un projet Go rendu échouait.
+  `go.mod`, les images Docker des socles Go, Python et .NET et l'image de repli de la suite de conformité passent en
+  1.27.5. Un projet déjà rendu doit faire la même montée de version (`copier update`, ou à la main).
+
+### Changé
+
+- **Suite de conformité du code de départ plus rapide** (`core/starter-api-contract`) : la recherche dans les journaux
+  du serveur ne relit plus que les lignes nouvelles. Aucune vérification retirée.
+- **Compte rendu de chantier** (`workflow/aic-dev-chantier-autonome`) : la branche distante de chaque lot n'est
+  vérifiée qu'une fois ; compte rendu identique, beaucoup moins de processus lancés.
+
+### Tests
+
+- Suite complète du dépôt source d'environ 26 à 10 minutes : les tests les plus longs partent en premier ; signaux
+  non bloquants `SLOW` (test trop long) et `DOCKER_LEFTOVERS` (objets Docker laissés), recopiés par
+  `aic-release.sh`.
 
 ## [1.31.2] — 2026-12-16
 

@@ -4,7 +4,7 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## Prochaine version mineure — déclarer les règles métier d'une fiche
+## v1.31.x → v1.32.0 — déclarer les règles métier d'une fiche
 
 Aucune action obligatoire : `copier update` suffit, aucune réponse Copier ne change et aucune fiche existante n'est
 bloquée. Un comportement nouveau, actif par défaut :
@@ -27,6 +27,8 @@ bloquée. Un comportement nouveau, actif par défaut :
 - `progress.step` et `progress.resume_hint` : une phrase, environ 200 caractères (règle d'écriture, non contrôlée).
 - La reprise (`feature-resume`) et la clôture (`feature-done`) lisent la dernière entrée du journal, plus le journal
   entier. Un projet qui a modifié ces procédures verra un conflit à résoudre lors de `copier update`.
+- Code de départ en Go, Python ou .NET : `go.mod` et les images Docker passent à Go 1.27.5 (l'audit de sécurité
+  refuse Go 1.27.4). `copier update` le fait ; un fichier modifié à la main se met à jour de la même façon.
 
 ---
 
