@@ -20,3 +20,8 @@
 - Écart avec le plan : aucune fonction ajoutée à `_vcs.sh` ; la lecture des fichiers ajoutés est dans `knowledge.sh`, limitée à git (TFVC : marqueur du gabarit).
 - Correction du cadrage : `knowledge_not_copy` est une liste de liens ; `knowledge_none` est une chaîne.
 - next : revue, confirmation par Huy, décision de version.
+
+## 2026-12-18 — revue adverse du lot (codex, verdict blocked, première passe)
+- Quatre constats, tous retenus après vérification dans le code : (1) le contrôle de commit lisait la version de travail, pas l'index : une fiche indexée dont la version de travail diffère est maintenant refusée ; (2) la gate exigeait la déclaration sur une simple retouche : elle ne l'exige plus que pour une fiche close ou qu'on clôt ; (3) un lien `knowledge://` vers une règle absente du hub passait : l'existence est contrôlée ; (4) une erreur du contrôle autorisait en silence le commit et la fin de tour : les deux s'arrêtent désormais.
+- Reste connu : au commit, une fiche locale citée par un lien mais non indexée n'est pas vue comme absente.
+- next : seconde passe de revue sur le correctif, puis relecture par Huy.

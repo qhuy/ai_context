@@ -160,12 +160,21 @@ if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir
     fi
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then
-    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --staged --created --changed 2>&1)" || true
+    decl_rc=0
+    decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --staged --created --changed 2>&1)" || decl_rc=$?
+    # Refus ou erreur du contrôle : dans les deux cas le commit s'arrête ; une
+    # erreur technique n'autorise jamais en silence. Dispense de dépôt :
+    # knowledge.rule_declaration: off.
     case "$decl_out" in
-      *"RULE_DECLARATION: blocked"*)
-        echo "❌ Règles métier non déclarées ou lien de règle cassé dans une fiche du lot." >&2
+      *"RULE_DECLARATION: ok"*) ;;
+      *)
+        if [[ "$decl_out" == *"RULE_DECLARATION: blocked"* ]]; then
+          echo "❌ Règles métier non déclarées ou lien de règle cassé dans une fiche du lot." >&2
+        else
+          echo "❌ Contrôle de la déclaration des règles métier impossible (code $decl_rc) : le commit s'arrête." >&2
+        fi
         printf '%s\n' "$decl_out" >&2
-        echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), puis relancer le commit." >&2
+        echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), corriger le lien, ou dispenser le dépôt (knowledge.rule_declaration: off), puis relancer le commit." >&2
         exit 1
         ;;
     esac

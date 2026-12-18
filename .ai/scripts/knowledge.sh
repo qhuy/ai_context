@@ -1077,7 +1077,7 @@ run_check_declaration() {
   local mode features closing=0 n_ids=0 id key path ftype row evaluate
   local changed_list="" created_list="" changed_json='[]' created_json='[]' ids_json='[]'
   local targets_json links_n none_state none_value problem decl_issues='[]' link_issues='[]'
-  local needed repos_file known_json blocking_total=0 total
+  local needed repos_file known_json blocking_total=0 total hub hub_index
   local -a ids=()
   mode="$(declaration_mode)"
   for id in "$@"; do
@@ -1116,6 +1116,15 @@ run_check_declaration() {
 
   while IFS=$'\t' read -r key path ftype; do
     [[ -n "$key" ]] || continue
+    # Lot indexé (hook de commit) : la déclaration est lue dans la version de
+    # travail ; une fiche dont la version de travail diffère de l'index pourrait
+    # faire valider une déclaration que le commit n'enregistre pas.
+    if [[ "$staged" -eq 1 && "$(vcs_provider)" == "git" ]] \
+      && ! git -C "$project_root" diff --quiet -- "$path" 2>/dev/null; then
+      decl_issues="$(jq -c --arg k "$key" --arg p "$path" \
+        '. + [{kind: "declaration", feature: $k, path: $p, problem: "partial", blocking: true}]' <<<"$decl_issues")"
+      continue
+    fi
     [[ "$mode" == "required" && "$ftype" == "feature" ]] || continue
     links_n="$(jq -r --arg k "$key" "$FEATURE_LINKS_JQ"'[.features[] | select(.scope + "/" + .id == $k) | feature_links[]] | length' <<<"$features")"
     none_state=0
@@ -1158,9 +1167,19 @@ run_check_declaration() {
       | unique | join(" ")' <<<"$features")"
     repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
     load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
+    # Liens knowledge:// : la fiche citée doit exister dans le hub ; le hub n'est
+    # lu que si une fiche du contrôle en cite une.
+    hub_index='{"knowledge":[]}'
+    if jq -e --argjson t "$targets_json" "$FEATURE_LINKS_JQ"'
+        [.features[] | select((.scope + "/" + .id) as $k | $t | index($k) != null) | feature_links[] | .uri
+         | select(startswith("knowledge://"))] | length > 0' >/dev/null <<<"$features"; then
+      hub="$(resolve_hub_root "$(default_hub_root)")"
+      hub_index="$(load_authority_index_json "$hub")"
+    fi
     link_issues="$(jq -n --slurpfile repos "$repos_file" --argjson t "$targets_json" --argjson known "$known_json" \
-      --argjson closing "$closing" "$FEATURE_LINKS_JQ$REPOS_JQ"'
+      --argjson closing "$closing" --argjson hubidx "$hub_index" "$FEATURE_LINKS_JQ$REPOS_JQ"'
       $repos[0] as $repos | $repos[0] as $self
+      | ($hubidx.knowledge | map({(.uri): .}) | add // {}) as $by_uri
       | [ $self.features[] as $f
           | select($t | index($f.scope + "/" + $f.id) != null)
           | ($f | feature_links[]) as $l
@@ -1170,7 +1189,10 @@ run_check_declaration() {
           | (if $tg == null then null else repo_at($repos; $tg.root) end) as $trepo
           | (if $trepo != null and $trepo.available then fiche_in($trepo; $tg) else null end) as $ft
           | (if $fp != null and $fp.kind == "invalid" then "invalid"
-             elif ($u | startswith("knowledge://")) then (if ($u | test("^knowledge://[^/\\s]+/[^/\\s]+$")) then null else "invalid" end)
+             elif ($u | startswith("knowledge://")) then
+               (if ($u | test("^knowledge://[^/\\s]+/[^/\\s]+$")) | not then "invalid"
+                elif ($by_uri[$u] // null) == null then "unknown"
+                else null end)
              elif $fp == null then "invalid"
              elif $fp.kind == "local" then (if $ft == null then "unknown" else null end)
              elif $tg == null then "external"
@@ -1200,6 +1222,7 @@ run_check_declaration() {
     jq -r '.[] | (if .blocking then "REFUS " else "Info  " end) + .feature + " (" + .path + ") : "
       + (if .kind == "declaration" then
            (if .problem == "contradiction" then "knowledge_none déclaré en même temps qu'"'"'un lien de règle : garder l'"'"'un ou l'"'"'autre"
+            elif .problem == "partial" then "version de travail différente de la version indexée : indexer la fiche entière (git add) avant de commiter, le contrôle lit la version de travail"
             elif .problem == "unreadable" then "knowledge_none illisible ou en double dans l'"'"'en-tête : corriger la clé"
             else "aucune réponse sur les règles métier. Répondre dans external_refs par l'"'"'une des trois formes : knowledge_applies (règle appliquée), knowledge_proposes (règle nouvelle ou à changer), ou knowledge_none: \"<motif en une phrase>\" (aucune règle métier). Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'"'"'une fiche »" end)
          else

@@ -219,9 +219,13 @@ external_refs:
   `knowledge.rule_declaration: off` (configuration projet, sans effet sur
   les autres contrôles de règle).
 - Les liens des fiches du changement sont contrôlés dans le même passage : un
-  lien mal formé ou vers une fiche absente bloque ; un dépôt voisin illisible
-  sur le poste ne bloque pas. Les fiches du dépôt hors changement ne sont jamais
-  concernées.
+  lien mal formé ou vers une fiche ou une règle du hub absente bloque ; un dépôt
+  voisin illisible sur le poste ne bloque pas. Les fiches du dépôt hors
+  changement ne sont jamais concernées.
+- Le contrôle lit la version de travail de la fiche : au commit, une fiche
+  indexée dont la version de travail diffère est refusée tant qu'on ne l'indexe
+  pas en entier. Une erreur du contrôle lui-même arrête le commit et la fin de
+  tour au lieu de les laisser passer.
 
 La commande est `knowledge check-links` avec l'option `--declaration` : on lui
 passe l'identifiant de la fiche à la clôture, et `--created` avec `--changed` à

@@ -113,8 +113,10 @@ if [[ -f "$script_dir/knowledge.sh" ]]; then
   fi
   if [[ "$decl_candidate" -eq 1 ]]; then
     decl_out="$(bash "$script_dir/knowledge.sh" check-links --declaration --created --changed 2>&1)" || true
+    # Refus ou erreur du contrôle : la fin de tour est bloquée dans les deux cas.
     case "$decl_out" in
-      *"RULE_DECLARATION: blocked"*) decl_blocked=1 ;;
+      *"RULE_DECLARATION: ok"*) ;;
+      *) decl_blocked=1 ;;
     esac
   fi
 fi

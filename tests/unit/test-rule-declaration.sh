@@ -13,6 +13,9 @@
 #   6. la reprise lit la dernière entrée du journal, plus le journal entier ;
 #   7. aucune fiche existante bloquée (jeu de fiches héritées) ;
 #   8. les tests cités par la fiche restent verts (suite complète).
+# Constats de la revue du lot : lot indexé (la version de travail ne masque pas
+# l'index), erreur du contrôle (jamais une autorisation silencieuse), lien vers
+# le hub (la fiche citée doit exister).
 # S'y ajoutent : proposition vers une référence à créer dans un dépôt déclaré,
 # fiches hors gestion de version (baseline), fusion et interrupteur de dépôt.
 
@@ -168,6 +171,48 @@ out="$(decl "$g" crm/ancienne || true)"
 grep -q "référence absente" <<<"$out" || fail "critère 5 : référence absente non signalée ($out)"
 [[ "$(rc_of decl "$g" crm/ancienne)" -eq 1 ]] || fail "critère 5 : un lien vers une référence absente doit bloquer"
 (cd "$g" && git checkout -q -- .docs/features/crm/ancienne.md)
+
+# ─── Lot indexé : la version de travail ne doit pas masquer l'index ────────
+(cd "$g" && git reset -q && git checkout -q -- . && git clean -qfd -- .docs src)
+feat "$g" crm partielle draft "external_refs: {}"
+(cd "$g" && git add -A .docs/features/crm/partielle.md)
+feat "$g" crm partielle draft "external_refs:
+  knowledge_none: \"corrigée après l'indexation\""
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "revue : une fiche indexée sans déclaration, corrigée seulement dans la version de travail, est acceptée"
+grep -q "version de travail différente" "$tmp/commit.out" || fail "revue : message de fiche partiellement indexée attendu ($(cat "$tmp/commit.out"))"
+(cd "$g" && git add -A .docs/features/crm/partielle.md)
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : fiche entièrement indexée avec sa déclaration refusée ($(cat "$tmp/commit.out"))"
+# Une modification non indexée d'une autre fiche ne fait pas refuser le commit.
+printf '\nTrace.\n' >> "$g/.docs/features/crm/ancienne.md"
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : une retouche non indexée d'une autre fiche fait refuser le commit"
+(cd "$g" && git checkout -q -- .docs/features/crm/ancienne.md && git reset -q && rm -f .docs/features/crm/partielle.md)
+
+# ─── Erreur du contrôle : jamais une autorisation silencieuse ──────────────
+cp "$g/.ai/config.yml" "$tmp/config.yml.bak"
+printf 'neighbor_repos:\n  - x\n' >> "$g/.ai/config.yml"
+feat "$g" crm erreur draft "external_refs:
+  knowledge_none: \"aucune règle\""
+(cd "$g" && git add -A .docs/features/crm/erreur.md)
+[[ "$(commit_msg_rc "$g")" -eq 1 ]] || fail "revue : une erreur du contrôle autorise le commit en silence"
+grep -q "impossible" "$tmp/commit.out" || fail "revue : l'erreur du contrôle n'est pas signalée ($(cat "$tmp/commit.out"))"
+stop_blocks "$g" || fail "revue : la fin de tour autorise en silence une erreur du contrôle"
+cp "$tmp/config.yml.bak" "$g/.ai/config.yml"
+(cd "$g" && git reset -q && rm -f .docs/features/crm/erreur.md)
+[[ "$(commit_msg_rc "$g")" -eq 0 ]] || fail "revue : sans fiche dans le lot, le contrôle ne doit rien refuser"
+
+# ─── Lien vers le hub : la fiche citée doit exister ────────────────────────
+_bk_rule "$g" crm regle-hub published verified "preuve" "Règle du hub" "Résumé du hub."
+feat "$g" crm hub-ok draft "external_refs:
+  knowledge_applies: [knowledge://crm/regle-hub]"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 0 ]] || fail "revue : lien knowledge:// vers une règle du hub existante refusé ($(decl "$g" --created --changed))"
+feat "$g" crm hub-ok draft "external_refs:
+  knowledge_applies: [knowledge://crm/absente-du-hub]"
+out="$(decl "$g" --created --changed || true)"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "revue : lien knowledge:// vers une règle absente du hub accepté ($out)"
+feat "$g" crm hub-ok draft "external_refs:
+  knowledge_applies: [knowledge://mal-forme]"
+[[ "$(rc_of decl "$g" --created --changed)" -eq 1 ]] || fail "revue : lien knowledge:// mal formé accepté"
+rm -f "$g/.docs/features/crm/hub-ok.md"
 
 # ─── Fusion et rebase : aucun contrôle des fiches rejouées ─────────────────
 feat "$g" crm rejouee draft "external_refs: {}"
