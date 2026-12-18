@@ -82,3 +82,20 @@ le chemin de la migration ; scripts non modifiés pendant la suite rouge de
   substitution sert d'argument, son code de sortie n'est pas lu) ; corrigé
   pour garder la règle unique. `test-pipefail-early-reader` vert après
   intégration.
+
+## 2026-12-18 21:55 — DONE
+
+### Evidence
+- Build : `bash .ai/scripts/aic-release.sh` ✅ (smoke-test, huit rendus Copier, cohérence) ; rendu mobile à la main ✅
+- Tests : `bash tests/run-unit-tests.sh` ✅ (146 passed) sur l'état de clôture ; `tests/unit/test-pipefail-early-reader.sh` ✅
+- Revue du delta : `.docs/features/core/tubes-lecteur-sortie-precoce/review/2026-12-18-d18f4c21.md` (claude, go ; niveau trivial)
+- Non-régression : `BASELINE: ok reason=suite-verte`. Un premier passage a rendu `regression` pendant que la fiche et la preuve de revue étaient écrites dans le dossier testé ; journaux effacés, test non identifié ; suite rejouée sans écriture concurrente : verte, puis `ok`.
+
+### Résumé livré
+- Tous les tubes dont le lecteur sort tôt sous `pipefail` remplacés (modèle, runtime, tests), plus celui arrivé avec la PR 79.
+- Test de garde `test-pipefail-early-reader` ; `aic-fleet-status.sh` garde ses tubes, sans `<<<`.
+- Publié dans v1.32.0 (`849ad83e`).
+- Reste sans cause prouvée : l'échec isolé « conflict attendu, vu '' » de `test-reference-accuracy-migration` (Risques).
+
+### Commit suggéré
+docs(core): clôturer la fiche tubes-lecteur-sortie-precoce

@@ -2,7 +2,7 @@
 id: tubes-lecteur-sortie-precoce
 scope: core
 title: Tubes dont le lecteur sort tôt sous pipefail — fausses clés manquantes et tests instables
-status: active
+status: done
 type: feature
 description: "Sous `set -o pipefail`, `echo \"$x\" | grep -q …` peut échouer alors que le motif est présent : grep sort avant la fin de l'écriture et l'écrivain reçoit SIGPIPE. Correction de tous les tubes de ce genre du runtime, du modèle et des tests."
 depends_on: []
@@ -35,10 +35,10 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "cause prouvée, 89 lignes du modèle, 95 du runtime et 476 des tests corrigées, test de non-régression vert ; suites complètes à rejouer avant fusion"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "lire le journal ; reste la cause non prouvée de « conflict attendu, vu '' » (test-reference-accuracy-migration)"
+  resume_hint: "feature clôturée le 2026-12-18"
   updated: 2026-12-18
 ---
 
@@ -104,7 +104,9 @@ Aucun contrat public modifié (questions Copier, routes `aic`, sorties).
 - `bash tests/unit/test-pipefail-early-reader.sh` : rouge sur `origin/main`
   (sept clés annoncées manquantes, quarante lignes signalées par la garde),
   vert après correction.
-- Tests du périmètre, puis deux suites complètes : décomptes dans le journal.
+- Tests du périmètre, puis suites complètes : 146 tests sur 146 sur la branche
+  seule, puis deux fois sur la branche réunie avec la PR 79 ; publié dans
+  v1.32.0. Décomptes dans le journal.
 
 ## Risques
 
@@ -123,3 +125,6 @@ Aucun contrat public modifié (questions Copier, routes `aic`, sorties).
 
 - 2026-12-18 : cause prouvée, correction de tous les tubes du runtime, du modèle
   et des tests, test de non-régression.
+- 2026-12-18 : livré dans v1.32.0 avec la PR 79 (un tube de plus corrigé à
+  l'intégration) ; clôture. L'échec isolé de `test-reference-accuracy-migration`
+  reste sans cause prouvée (voir Risques).
