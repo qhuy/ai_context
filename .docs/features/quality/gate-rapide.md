@@ -4,7 +4,7 @@ scope: quality
 title: Gate rapide — suite unitaire parallèle et smoke sans doublon
 status: active
 type: feature
-description: "La suite unitaire complète du template tourne en parallèle avec une sortie par test, le smoke ne rejoue plus les tests unitaires, et une ronde de correction rejoue la suite entière en moins de deux minutes au lieu de treize."
+description: "La suite unitaire complète du template tourne en parallèle avec une sortie par test, le smoke ne rejoue plus les tests unitaires, et les tests longs partent en premier ; la suite entière, rejouée à chaque ronde de correction, dure un peu moins de dix minutes depuis l'ajout des tests du code de départ (deux minutes à l'origine, en octobre 2026)."
 depends_on:
   - quality/smoke-test
   - quality/review-evidence-gate
@@ -39,10 +39,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "suite parallèle, smoke sans doublon et test SIGINT réparé livrés sur perf/gate-rapide ; mémoire par fichier écartée (A6.2)"
+  step: "lot 2 du cadrage 2026-12-10 : tests longs en tête de file, signaux SLOW et DOCKER_LEFTOVERS ; trois suites vertes sous dix minutes (548, 555, 593 s) ; en attente de revue du delta et de commit"
   blockers: []
-  resume_hint: "relire la PR empilée sur feat/aic-dev-preconditions-et-conventions ; clôturer après merge"
-  updated: 2026-10-05
+  resume_hint: "Après le commit du lot 2 : décider de l'option 3 du cadrage .docs/frames/2026-12-10-allegement-suite-complete.md (test-starter-engine borne la suite, 545 à 590 s)."
+  updated: 2026-12-15
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -58,9 +58,18 @@ et le test fautif est réparé.
 
 ## Objectif
 
-Une gate complète (contrôles déterministes, suite, smoke) sous 5 minutes et une ronde de
-correction sous 2 minutes, sans affaiblir la preuve déposée au débat : la suite complète
-configurée reste réellement exécutée.
+Rejouer toute la suite à chaque ronde de correction sans affaiblir la preuve déposée au
+débat : la suite complète configurée reste réellement exécutée.
+
+- **Objectif d'origine (octobre 2026)** : une gate complète (contrôles déterministes, suite,
+  smoke) sous 5 minutes et une ronde de correction sous 2 minutes. Il a été tenu à la
+  livraison, puis perdu quand les tests du code de départ sont entrés dans la suite (26
+  minutes mesurées le 2026-12-10).
+- **Cible actuelle (cadrage `.docs/frames/2026-12-10-allegement-suite-complete.md`)** : trois
+  suites complètes vertes d'affilée en moins de dix minutes.
+- **Mesure du 2026-12-10** : 548 s, 555 s et 593 s. La cible est tenue, de 7 s pour la suite
+  la plus lente ; l'objectif d'origine ne l'est plus. Descendre plus bas relève de l'option 3
+  du cadrage, non décidée.
 
 ## Périmètre
 
@@ -139,6 +148,32 @@ configurée reste réellement exécutée.
   signal (143 / 130). Sans perl, le cas SIGINT est sauté avec un avertissement. `set -m` a été
   essayé puis écarté : il suffit en lancement direct, pas sous la suite elle-même lancée en
   arrière-plan par `check-baseline-regression.sh`.
+- **Tests longs en tête de file, par une liste tenue dans le lanceur** (2026-12-10, lot 2 du
+  cadrage `.docs/frames/2026-12-10-allegement-suite-complete.md`). La file suivait l'ordre
+  alphabétique : le test le plus long (`test-starter-engine.sh`, environ 510 s) partait une
+  centaine de secondes après le début, et la suite durait sa durée plus ce retard. Les
+  quatorze tests de plus de 100 s sont inscrits dans `LONG_TESTS`, du plus long au moins long,
+  et placés en tête de la file ; les autres suivent dans l'ordre de la sélection. Une liste
+  fixe, comme `SERIAL_TESTS`, et non des durées mémorisées d'une exécution à l'autre : l'ordre
+  ne dépend ni du poste ni d'un état caché, et tous les tests restent joués (ce n'est pas une
+  sélection). La liste se périme sans rien casser : un nom absent est ignoré, un test devenu
+  long et non inscrit part simplement à son rang alphabétique.
+- **Deux signaux, jamais des rouges** (même lot). Avant la ligne finale, le lanceur nomme les
+  tests plus longs qu'un seuil (`SLOW`, 300 s par défaut) et, sur la suite complète, les objets
+  Docker apparus pendant la suite et encore présents à la fin (`DOCKER_LEFTOVERS`). Raison : le
+  test du contrat d'API est passé de 40 s à 25 minutes sans que rien le signale, et les tests
+  du code de départ ont laissé 25 projets Docker jusqu'à saturer ses plages d'adresses. Ce sont
+  des signaux et non des échecs : une durée dépend du poste, et un objet Docker peut venir
+  d'une autre session du même poste. Ils s'affichent aussi avec `--quiet`, pour ne pas passer
+  inaperçus dans une gate.
+- **Les signaux sont relayés par les deux appelants qui cachent la sortie de la suite**
+  (2026-12-15, constat bloquant de la relecture croisée). `check-baseline-regression.sh` et
+  `aic-release.sh` rangent la sortie de la suite dans un journal et n'affichaient qu'un
+  verdict quand elle est verte : les deux signaux y restaient invisibles. Chacun recopie
+  désormais les lignes `SLOW` et `DOCKER_LEFTOVERS:` après son verdict, sans changer sa
+  première ligne ni son code de retour. Un résultat rendu par `--reuse` ne les rejoue pas : la
+  suite n'a pas tourné. Les workflows d'intégration continue appellent le lanceur
+  directement, donc affichent déjà les signaux.
 
 ## Comportement attendu
 
@@ -152,6 +187,16 @@ configurée reste réellement exécutée.
   test introuvable, tests homonymes, dossier de journaux non vide ou non inscriptible, `xargs`
   absent ou en échec sans qu'aucun test n'ait démarré) : `check-baseline-regression.sh`
   le lit comme une suite non exécutée (`inconclusive`), jamais comme un rouge comparable à la base.
+- Ordre de départ : les tests de `LONG_TESTS` d'abord, dans l'ordre de la liste, puis les autres
+  dans l'ordre de la sélection ; les lignes par test restent dans l'ordre de la sélection.
+- Signaux, affichés avant la ligne finale, même avec `--quiet`, sans effet sur le code de sortie :
+  `SLOW <nom> <durée>s (seuil <s>s)` pour un test plus long que `AI_CONTEXT_TEST_SLOW_SECONDS`
+  (défaut 300 ; valeur non entière : code 126) ;
+  `DOCKER_LEFTOVERS: containers=+<n> networks=+<n> volumes=+<n> : <noms>`
+  quand des objets Docker apparus pendant la suite sont encore là à la fin, avec leurs cinq
+  premiers noms pour reconnaître d'un coup d'œil un projet rendu par un test. Le relevé Docker se
+  fait sur la suite complète seulement ; `AI_CONTEXT_TEST_DOCKER_CHECK=1` le force sur un
+  sous-ensemble, `=0` le coupe. Sans Docker, aucun relevé.
 - `bash tests/smoke-test.sh` n'appelle plus aucun `tests/unit/*.sh`.
 - Le journal de branche de `check-baseline-regression.sh` montre désormais les tests exécutés et
   leur nombre (il était vide : l'ancienne commande jetait toute sortie).
@@ -172,6 +217,13 @@ configurée reste réellement exécutée.
 - `tests/unit/test-check-baseline-regression.sh` : le cas SIGINT exige l'arrêt sur le signal
   (130) ; avec l'ancien lancement il échoue (code 1 obtenu : le script a fini seul), ce qui prouve
   qu'il était vide ; il passe en 9 s en lancement direct comme sous le lanceur en arrière-plan.
+- `tests/unit/test-run-unit-tests.sh`, cas 10 à 12 : avec une seule tâche, les tests nommés dans
+  `LONG_TESTS` partent d'abord et dans l'ordre de la liste ; chaque nom de la liste désigne un
+  test existant, sans doublon ni recoupement avec `SERIAL_TESTS` ; un test plus long que le
+  seuil est signalé (aussi avec `--quiet`) sans rougir la suite, un test rapide ne l'est pas,
+  un seuil invalide donne 126 ; avec un faux `docker`, un conteneur et un volume laissés par un
+  test sont comptés et nommés, rien n'est signalé sans reste, ni sur un sous-ensemble sans
+  réglage ; l'aide recopie l'en-tête jusqu'à sa dernière ligne et décrit les deux signaux.
 - Mesures avant/après chronométrées : worklog.
 
 ## Risques
@@ -200,7 +252,20 @@ configurée reste réellement exécutée.
   donne `BASELINE: inconclusive reason=commande-introuvable-base` : la commande est lue sur la
   branche et rejouée sur la base (constaté le 2026-10-05 pendant la mise au point). Effet
   transitoire, qui disparaît quand ce lot est dans la base ; une branche verte n'est pas touchée.
-- La durée de la suite est bornée par le test le plus long (`test-adverse-review.sh`, ~40 s).
+- La durée de la suite est bornée par le test le plus long. Ce test et sa durée changent avec
+  le dépôt : `test-adverse-review.sh` et environ 40 s à la création (82 tests, 2026-10-05) ;
+  `test-starter-engine.sh` et environ 510 s le 2026-12-10 (143 tests, 16 tâches). La ligne
+  `SLOW` du lanceur donne la valeur du jour ; la fiche ne promet pas de durée.
+- Les tests longs partent ensemble et se disputent le processeur et Docker : chacun dure un peu
+  plus que lancé seul (mesures au worklog). `LONG_TESTS` est tenue à la main : à relever quand
+  la ligne `SLOW` change.
+- `DOCKER_LEFTOVERS` compare l'état de Docker avant et après : une autre session du poste qui
+  crée ou garde un conteneur pendant la suite produit un signal sans que la suite y soit pour
+  rien. Constaté dès la première mesure (2026-12-10) : trois suites sur trois ont signalé un ou
+  deux conteneurs `testcontainers` d'un autre projet du poste, alors que le dépôt n'en utilise
+  aucun. D'où les noms dans le signal : un reste de la suite porte le nom d'un projet rendu
+  (`proj-…`). Le signal ne dit pas quel test a laissé l'objet ; les listes avant et après sont
+  conservées dans le dossier des journaux.
 
 ## Cross-refs
 
@@ -213,3 +278,6 @@ configurée reste réellement exécutée.
 
 - 2026-10-05 : création et livraison sur `perf/gate-rapide` (PR empilée sur
   `feat/aic-dev-preconditions-et-conventions`).
+- 2026-12-10 : lot 2 du cadrage `.docs/frames/2026-12-10-allegement-suite-complete.md` : tests
+  longs en tête de file (`LONG_TESTS`), signaux `SLOW` et `DOCKER_LEFTOVERS`, promesse de durée
+  (« ~40 s ») retirée des risques.

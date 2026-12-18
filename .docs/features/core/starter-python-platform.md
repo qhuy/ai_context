@@ -2,7 +2,7 @@
 id: starter-python-platform
 scope: core
 title: Briques transverses du socle Python (src/app/platform)
-status: active
+status: done
 type: contract
 capabilities:
   - starter-python/problem-errors
@@ -55,11 +55,11 @@ doc:
     rollout: false
     observability: true
 progress:
-  phase: review
-  step: "briques livrées avec le socle Python (lot 09) ; unicité prouvée par tests/unit/test-starter-python-api.sh (REU-1)"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Fiche de capacité du socle Python ; toute nouvelle brique transverse du back Python s'ajoute ici et sous src/app/platform."
-  updated: 2026-12-01
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Briques transverses du socle Python (src/app/platform)

@@ -76,3 +76,18 @@ Tests : `test-review-level.sh` (commentaires, maillage, union base/périmètre, 
 - Revue 1 (`review/2026-11-30-42e2847f.md`) : go avec réserves, 3 constats corrigés (indentation et doublon de `doc.level`, section déploiement, chiffre de fiches).
 - Revue 2 (`review/2026-11-30-1d7ca678.md`) : go avec réserves, 3 constats corrigés en seconde ronde autorisée par l'utilisateur (tests portables macOS, message de doublon, section Validation).
 - Revue 3 (`review/2026-11-30-b31071eb.md`) : go avec réserves ; réserve restante (note) : la puce « Validation » attribue des cas au mauvais test ; remettre « trivial par volume et par type, standard par défaut, relèvement, erreur » sur `test-review-level.sh` et citer le test de `check-feature-docs.sh` à part.
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-review-level.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `review-depth-by-risk/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Revue risquée pour les fiches en `doc.level: full` (`3810ed5a`, sur `main`).
+- Section « Validation » corrigée selon la réserve N4 de `review/2026-11-30-b31071eb.md`.
+
+### Commit suggéré
+docs(quality): clôturer la fiche review-depth-by-risk

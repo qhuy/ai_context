@@ -207,3 +207,7 @@ une règle de référence écrite à part en Python : aucune ligne acceptée par
 ligne acceptée ou refusée à tort, 110 lignes nouvellement acceptées, toutes conformes. Écart préexistant relevé,
 hors de ce lot : 9 lignes « go … x » (espace puis points de suspension) sont lues `go` sous `LC_ALL=C` et
 illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` du découpage d'origine).
+
+## 2026-12-15 — signaux d'une suite verte recopiés (porteur `quality/gate-rapide`)
+
+- `check-baseline-regression.sh` (et son gabarit) : sur `BASELINE: ok reason=suite-verte` réellement jouée, les lignes `SLOW …` et `DOCKER_LEFTOVERS: …` du journal de la suite sont recopiées après `branch_log=`. Première ligne, code de retour et mémoire `--reuse` inchangés ; un résultat réutilisé ne les rejoue pas. Test : `tests/unit/test-check-baseline-regression.sh` (bloc « signaux »).

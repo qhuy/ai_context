@@ -9,7 +9,7 @@ keywords:
   - référence d'une règle nouvelle dans un autre dépôt
   - règle répartie sur plusieurs dépôts
   - part d'une règle
-status: active
+status: done
 type: feature
 description: "Un projet déclare une fois quelle application vit dans quel dépôt ; l'agent propose le dépôt d'une référence de règle nouvelle sans arrêter le cadrage."
 depends_on:
@@ -38,11 +38,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "livré dans la v1.30.0 ; constats de la revue du 2026-12-08 corrigés (parts réservées aux références et contrats, liste vide [] acceptée, test de check-links, contrôle de forme de knowledge_parts dans check-features.sh et le schéma)"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Clôture avec accord humain, après commit des corrections du 2026-12-09."
-  updated: "2026-12-09"
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Proposer le dépôt d'une référence de règle depuis une déclaration du projet

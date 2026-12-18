@@ -2,7 +2,7 @@
 id: starter-go-platform
 scope: core
 title: Briques transverses du socle Go (internal/platform)
-status: active
+status: done
 type: contract
 capabilities:
   - starter-go/app-errors
@@ -60,11 +60,11 @@ doc:
     rollout: false
     observability: true
 progress:
-  phase: review
-  step: "briques livrées avec le socle Go (lot 05) ; unicité prouvée par tests/unit/test-starter-go-api.sh (REU-1)"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "Fiche de capacité du socle Go ; toute nouvelle brique transverse du back Go s'ajoute ici et sous internal/platform."
-  updated: 2026-11-27
+  resume_hint: "feature clôturée le 2026-12-16"
+  updated: 2026-12-16
 ---
 
 # Briques transverses du socle Go (internal/platform)

@@ -212,3 +212,22 @@ Sur le même delta (`sha256:c1609e28…`) : revue adverse croisée (`reviewer=co
 ## 2026-12-07 — test rendu robuste
 
 - 2026-12-07 : test `tests/unit/test-starter-python-api.sh` rendu robuste ; la variable de poste UV_NATIVE_TLS, signalée comme dépréciée par uv, est reportée sur UV_SYSTEM_CERTS. Aucun changement de comportement du produit.
+
+## 2026-12-15 — Go 1.27.5 (porteur `core/starter-go-api`)
+
+- `Dockerfile.toolchain` : Go embarqué pour la suite de conformité, passé de Go 1.27.4 à 1.27.5 : `govulncheck` refuse 1.27.4 (cinq failles de la bibliothèque standard). Décision et preuve dans `core/starter-go-api` (2026-12-15) ; `tests/unit/test-starter-python-api.sh` vert.
+
+## 2026-12-16 10:45 — DONE
+
+### Evidence
+- Build : `bash tests/smoke-test.sh` ✅ (rendus du gabarit)
+- Tests : `tests/unit/test-starter-python-api.sh`, rejoué par la suite complète exigée avant le commit de clôture
+- Revue du delta : `starter-python-api/review/2026-12-16-268e75af.md` (codex, go avec réserves ; les deux contrôles que son bac à sable n'a pas pu lancer sont verts hors bac à sable)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- Socle back Python avec authentification OpenID Connect et module d'exemple `notes`.
+- Reporté : constat mineur P3 sur la borne des en-têtes, maintenu à la livraison du lot.
+
+### Commit suggéré
+docs(core): clôturer la fiche starter-python-api
