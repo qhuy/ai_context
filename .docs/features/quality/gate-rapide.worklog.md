@@ -239,3 +239,138 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/run-unit-tests.sh`, `tests/unit/test-run-unit-tests.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — spec / lot 3 cadré : mémoire des tests longs déjà validés
+
+- Demande du mainteneur du 2026-12-18 : ne plus rejouer les tests longs déjà verts sur le même contenu. Cadrage et mesures faits en session, sans code ; § Lot 3 ajouté à la fiche. Le lot 2 est publié dans la v1.32.0 (`702c8f3c`).
+- Mesures du jour sur `54f933fe` : 137 tests sans les neuf longs, verts, 157 s (cumul 1 732 s) ; 138 tests sans les huit `test-starter-*`, 240 s, un rouge instable (`test-pr-report-glob-match` : « 'src/*' devrait couvrir l'enfant direct src/a.txt », liste vide), vert au passage précédent. Cause non établie.
+- Suites du 2026-12-18 après le dernier changement du modèle (arbre `cd141c5ab2`) : 622, 549, 1 146 (branche rouge puis rejeu de la base), 572 et 567 s, soit 3 456 s.
+- `--reuse` n'a pas servi ce jour-là parce que sa clé couvre tout le delta et `HEAD`, et que ni la suite lancée directement ni `aic-release.sh` ne l'alimentent. Le rejeu de la base (`849ad83e`) portait sur le contenu déjà validé par `aic-release.sh` (arbre `063e577f58`).
+- `check-baseline-regression.sh` garde ses journaux : essai sur un dépôt jetable, verdict `regression`, `branch.log` et `base.log` présents. Leur absence le 2026-12-18 à 21 h 36 reste inexpliquée. La mention « journaux effacés » du journal de `core/tubes-lecteur-sortie-precoce` ne vient donc pas de ce script.
+- Décision : empreinte large plutôt qu'étendre `--reuse` ou exclure `template/.ai` — seule option qui sert pendant une publication sans faux vert connu — si elle est fausse, un faux vert dure 24 heures au plus.
+- Décision : limite de 24 heures réglable — compromis et non seuil prouvé, à cause des listes publiques de failles (`83633e06`, `1cbd141c`, deux rouges réels) — si elle est trop longue, une faille publiée est vue avec un jour de retard.
+- Reste : accord d'implémentation, puis les deux choix non tranchés (rejeu d'un test rouge, rangement des journaux).
+
+## 2026-12-19 — spec / lot 3 réécrit : registre « module → tests »
+
+- Le mainteneur remplace l'option acceptée plus tôt dans la journée (empreinte large, 24 heures pour les neuf tests) par un registre « module → tests ». § Lot 3 réécrit, sans code. Le codage demandera un accord séparé.
+- Mesure ajoutée sur `54f933fe` : 139 tests, avec `test-starter-engine` (394 s) et `test-tech-stack-presets` (256 s) mais sans les sept autres tests longs, verts, 399 s.
+- Historique depuis le 2026-12-01, hors fusions : 65 commits ; 26 ne touchent ni le modèle ni les tests longs, 27 touchent seulement le cadre des agents, 6 le code de départ, 6 un test long. Le relevé transmis (5 commits sur 32) est corrigé : 6 sur 34 commits touchant le modèle ou `copier.yml`.
+- Confirmé : pour un fichier du socle Go, les `touches:` donnent quatre tests sans `test-starter-api-contract` ; pour `_lib.sh`, cinq tests contre 82 fichiers qui le citent. Confirmé aussi : `test-starter-api-contract` est le seul test long à lancer un vrai audit en suite normale.
+- Décision : trois modules proposés plutôt qu'un par techno — `test-starter-engine` borne la suite et dépend du modèle entier, donc un découpage plus fin ne réduit pas la durée mesurée — si c'est faux, on ajoute des modules sans changer le mécanisme.
+- Objections consignées dans la fiche : une erreur de rendu fait rougir des tests non choisis ; trois rejeux d'un test long prennent 20 à 30 minutes ; `test-aic-fleet-status` ne prouve rien pour les neuf tests.
+- Reste : nombre de modules de départ, suite complète chaque semaine, critères de fausse alerte, rangement des journaux.
+
+## 2026-12-19 — trois modules au départ (choix du mainteneur)
+
+- Question posée : trois modules, ou un par techno ? Réponse du mainteneur : « Trois modules ».
+- Reste à trancher, un point à la fois : suite complète chaque semaine, critères de fausse alerte (et les deux
+  précisions de la condition d'activation), rangement des journaux de `check-baseline-regression.sh`.
+- Rien de codé, rien de commité.
+
+## 2026-12-19 — tout relancer : versions majeures seulement (choix du mainteneur)
+
+- Options présentées : après 7 jours sans suite complète (recommandée), à jour fixe, ou seulement pour une version
+  majeure. Réponse du mainteneur : « Versions majeures ». La demande explicite reste possible.
+- Reste à trancher : critères de fausse alerte et les deux précisions de la condition d'activation, puis rangement des
+  journaux de `check-baseline-regression.sh`.
+
+## 2026-12-19 — fausse alerte : avancer si elle est prouvée (choix du mainteneur)
+
+- Réponse du mainteneur : « Avancer si prouvée ». Règle corrigée avant la question : les anciens critères (aucun lien
+  avec la modification, vérifiable pour les seuls tests longs ; arrêt au premier rouge pour un test long) se
+  contredisaient et n'auraient jamais laissé avancer.
+- Journaux de `check-baseline-regression.sh` : choix technique de l'agent, annoncé au mainteneur.
+- Reste : l'accord de codage, étape par étape, et la confirmation des changements de périmètre.
+
+## 2026-12-19 — accord de codage de l'étape 1
+
+- Réponse du mainteneur : « Oui, lance », pour le mode à l'essai seulement (le script calcule et note, aucun test
+  sauté). Étapes 2 (preuves) et 3 (activation) : accord séparé. Ni push ni fusion sans nouvel accord.
+
+## 2026-12-19 — relecture croisée de la fiche : trois constats bloquants, corrigés
+
+- Relecture Codex (`gpt-5.6-sol`, niveau standard) : `blocked`. Constats retenus tous les trois : essai et « deux
+  moments » contradictoires ; livraison allégée contraire à la règle de référence ; sortie d'un test sauté non définie.
+- Corrections : tableau des tests joués par appelant ; par défaut, le lanceur ne saute jamais rien ; la règle de
+  livraison ne change pas avant l'étape 3 ; sorties `WOULD_SKIP`, `WOULD_MISS`, `SKIP` et `skipped=` définies.
+
+## 2026-12-19 — portée limitée aux étapes 1 et 2 (choix du mainteneur)
+
+- Deuxième relecture Codex : `blocked`. Deux constats retenus : la livraison allégée contredit la règle de référence ; un
+  test à plusieurs modules n'avait pas de règle. Arrêt et question au mainteneur, sans nouvelle correction d'office.
+- Réponse du mainteneur : « Oui, limite-la ». La suite complète reste jouée avant chaque livraison ; l'étape 3 devient une
+  intention ; tableau ajouté pour les tests à plusieurs modules. Les choix déjà faits (versions majeures, fausse alerte)
+  sont gardés comme souhaits pour cette étape ; d'ici là, un rouge reste bloquant.
+
+## 2026-12-19 — étape 1 réduite à un relevé (choix du mainteneur)
+
+- Troisième relecture Codex : `blocked`. Deux constats retenus : l'étape 1 choisissait déjà les tests du travail courant,
+  avant les preuves ; un fichier hors des modules donnait neuf tests selon la règle et aucun selon le tableau des gains.
+- Cause commune aux trois relectures : la fiche décidait quels tests jouer avant d'avoir les preuves. Plutôt qu'une nouvelle
+  retouche, ce choix sort des étapes 1 et 2.
+- Réponse du mainteneur : « Oui, simplifie ». L'étape 1 ne fait plus que relever ; la liste des tests concernés passe à
+  l'étape 3, non décidée. Conséquence acceptée : aucun gain de temps aux étapes 1 et 2.
+
+## 2026-12-19 — deux derniers constats corrigés, sur accord du mainteneur
+
+- Quatrième relecture Codex : `blocked`. Les constats précédents sont levés ; deux nouveaux sont retenus : l'étape 2 semblait
+  déjà autorisée ; le signal des fichiers hors du registre n'avait pas d'état de référence.
+- Corrections : une colonne « Accord » dans le tableau des étapes (seule l'étape 1 est autorisée) ; signal retiré, car
+  `WOULD_MISS` couvre déjà le risque et l'historique Git donne déjà la part des commits hors du modèle.
+- Réponse du mainteneur : « Oui, corrige », avec une dernière relecture. Si elle bloque, il tranche ; pas de sixième passage.
+
+## 2026-12-19 — liste commune des outils ; commit sans sixième relecture (écart accepté)
+
+- Cinquième relecture Codex : `blocked`. Les sept constats précédents sont levés ; un seul est retenu : les outils de
+  l'empreinte n'étaient pas nommés.
+- Correction : une liste commune de treize outils, relevée dans les contrôles de départ des neuf tests ; version illisible,
+  aucun relevé. Règle préférée à une liste par test : plus simple, et toujours du côté prudent.
+- **Écart à `.ai/workflows/quality-gate.md`** : cette dernière correction n'a pas été relue, donc aucune preuve de relecture
+  valide pour ce texte. Choix du mainteneur : « Oui, sans relecture ». Motif : fiche sans code, sur une branche non
+  poussée. La suite complète reste exigée, et le code de l'étape 1 aura sa propre relecture croisée avant `main`.
+
+## 2026-12-19 — limite de durée par test et nettoyage après interruption
+
+- Demande du mainteneur : « fais le ménage, fixe ce qui fonctionne pas, commit ».
+- Constat : Docker Desktop 4.55 se fige par moments sur la lecture d'une image déjà présente (`lease does not exist`).
+  Les journaux de Docker montrent une réponse du registre en 30 s, puis plus rien pendant 1 h 47 : ni réseau, ni projet.
+  Cause interne à Docker non établie ; constructions du même projet en moins de 16 s jusqu'à la veille.
+- Défauts du lanceur, prouvés par un essai : aucune limite de durée ; nettoyage d'un test coupé 2 s après l'arrêt. Le
+  second explique les projets `proj-…` laissés sur le poste (13 relevés, du 2026-12-15 au 2026-12-18).
+- Troisième défaut, dans le test du contrat d'API : `check-baseline-regression.sh` et le lanceur envoient chacun un ordre
+  d'arrêt, et le second coupait le nettoyage en cours. Le test l'ignore désormais pendant qu'il range
+  (`core/starter-api-contract`). Sept autres tests ont le même nettoyage, mais n'utilisent Docker qu'avec
+  `AIC_STARTER_LIVE=1` : non modifiés.
+- Relecture croisée Codex (première passe) : bloquante, deux constats exacts. Un test arrêté qui rendait 0 restait vert ;
+  un descendant encore en train de nettoyer était tué dès que le test rendait la main. Trois contrôles ajoutés, rouges
+  avant correction, verts après.
+- Deuxième passe : bloquante. Les deux constats sont levés, mais un processus créé pendant le nettoyage échappait encore
+  au suivi, et deux fonctions génériques étaient ajoutées hors de `.ai/scripts`. Deuxième défaut de la même famille :
+  reprise du problème au départ plutôt qu'un ajout. Le surveillant et le suivi par liste sont retirés, remplacés par un
+  groupe de processus par test. Essai comparé : processus laissé vivant par la version précédente, arrêté par celle-ci.
+- Vérifié : 82 contrôles du lanceur verts. Le lot 3 n'est toujours pas codé.
+
+## 2026-12-19 20:26 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 2 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
+
+## 2026-12-19 — étape 1 du lot 3 codée : le relevé
+
+- Livré : relevé dans `tests/run-unit-tests.sh`, liste `tests/test-modules.conf`, une ligne de déclaration dans chacun des
+  neuf tests longs, cas 13 et 14 de `tests/unit/test-run-unit-tests.sh`. Contrôles écrits d'abord : rouges sur l'ancien
+  lanceur, verts ensuite (169 contrôles, 117 s contre environ 40 s avant ; douze dépôts jetables joués en même temps, 221 s
+  l'un après l'autre à dix).
+- Choix d'exécution : empreinte prise autour de la suite et non autour de chaque test — plus simple et toujours du côté
+  prudent — si c'est trop large, un module modifié pendant une suite fait perdre un relevé, jamais un faux `WOULD_SKIP`.
+- Piège rencontré : bash 3.2 refuse un `case` dans une substitution de commande ; l'erreur était muette et aucun signal ne
+  sortait. Le code passe par une fonction.
+- Relecture croisée Codex (`gpt-6-astra`, niveau risky) : « go avec réserves », un constat exact. Les commandes de version
+  n'avaient aucune limite : un outil figé retenait la suite avant le premier test (reproduit : encore bloquée après 90 s).
+  Cause élargie à toutes les commandes externes du relevé, Docker compris : le relevé entier tourne désormais à part et
+  s'arrête après 60 s. Le cas particulier de Docker est retiré. Cinq contrôles ajoutés, rouges avant, verts après.
+- Même défaut ailleurs dans le lanceur, antérieur à ce lot et non corrigé ici : le relevé `DOCKER_LEFTOVERS` lance
+  `docker ps` sans limite, avant et après la suite complète.
+- Exemple réel, `test-starter-go-api` et `test-starter-react-web`, deux passages d'affilée : aucun signal au premier
+  (66 s), un `WOULD_SKIP` pour chacun au second (60 s), avec `skipped_parts=1` (volet réel non demandé).
+- Reste : étape 2 (preuves) et étape 3 (choix des tests), non accordées.

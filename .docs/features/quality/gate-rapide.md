@@ -12,6 +12,7 @@ depends_on:
 touches:
   - tests/run-unit-tests.sh
   - tests/unit/test-run-unit-tests.sh
+  - tests/test-modules.conf
 touches_shared:
   - .ai/project/config.yml
   - tests/smoke-test.sh
@@ -28,6 +29,10 @@ keywords:
   - le smoke rejoue les tests unitaires
   - ronde de correction trop lente
   - mémoire des tests par fichier
+  - sauter les tests longs déjà validés
+  - registre module tests
+  - lancer seulement les tests concernés
+  - publier une version plus vite
 doc:
   level: standard
   requires:
@@ -38,11 +43,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "lot 2 du cadrage 2026-12-10 : tests longs en tête de file, signaux SLOW et DOCKER_LEFTOVERS ; trois suites vertes sous dix minutes (548, 555, 593 s) ; en attente de revue du delta et de commit"
+  phase: implement
+  step: "lot 3, étape 1 codée : relevé du registre « module → tests » des neuf tests longs ; aucun test sauté ni choisi ; étapes 2 et 3 non commencées"
   blockers: []
-  resume_hint: "Après le commit du lot 2 : décider de l'option 3 du cadrage .docs/frames/2026-12-10-allegement-suite-complete.md (test-starter-engine borne la suite, 545 à 590 s)."
-  updated: 2026-12-15
+  resume_hint: "Laisser le relevé tourner et lire les lignes WOULD_MISS ; demander l'accord de l'étape 2 (preuves, § Lot 3) ; étape 3 non décidée."
+  updated: 2026-12-19
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -68,8 +73,8 @@ débat : la suite complète configurée reste réellement exécutée.
 - **Cible actuelle (cadrage `.docs/frames/2026-12-10-allegement-suite-complete.md`)** : trois
   suites complètes vertes d'affilée en moins de dix minutes.
 - **Mesure du 2026-12-10** : 548 s, 555 s et 593 s. La cible est tenue, de 7 s pour la suite
-  la plus lente ; l'objectif d'origine ne l'est plus. Descendre plus bas relève de l'option 3
-  du cadrage, non décidée.
+  la plus lente ; l'objectif d'origine ne l'est plus. Descendre plus bas demanderait l'étape 3 du
+  lot 3, non décidée (§ Lot 3).
 
 ## Périmètre
 
@@ -83,14 +88,16 @@ débat : la suite complète configurée reste réellement exécutée.
 
 ### Hors périmètre
 
-- La mémoire des résultats test par test (voir Décisions) : non livrée.
+- Une mémoire des résultats qui ferait sauter un test (voir Décisions). Le lot 3 mémorise le dernier
+  vert des neuf tests longs pour signaler, jamais pour sauter (§ Lot 3).
 - Le contrat `BASELINE:` de `check-baseline-regression.sh` et son `--reuse` : inchangés.
 - Les projets consommateurs : leur `full_test_cmd` (par exemple `dotnet test`) leur appartient.
 
 ## Invariants
 
 - Un seul test rouge rend la suite rouge (code 1) ; un test sans code de retour enregistré
-  (tué, interrompu) compte comme rouge, jamais comme vert.
+  (tué, interrompu) compte comme rouge, jamais comme vert. Un test arrêté parce qu'il dépasse la
+  limite de durée est rouge aussi, même s'il rend 0 : il n'est pas allé au bout.
 - Chaque test garde sa sortie complète (stdout et stderr) dans son propre fichier, dans un dossier
   neuf ou vide : aucun résultat d'une exécution antérieure ne peut être relu comme actuel ; deux
   tests homonymes sont refusés avant lancement.
@@ -127,13 +134,14 @@ débat : la suite complète configurée reste réellement exécutée.
   `kill_tree` dans `adverse-review.sh` et `collect_tree` dans `check-baseline-regression.sh`,
   aucune exposée par `_lib.sh` ni déclarée comme capacité. Ni copie de l'une d'elles, ni nouvel
   utilitaire : le lanceur active `set -m`, qui donne à la tâche `xargs` son propre groupe de
-  processus, et l'arrête par `kill` sur le groupe (SIGTERM, deux secondes de grâce, SIGKILL). Les
+  processus, et l'arrête par `kill` sur le groupe (SIGTERM, une grâce pour nettoyer, SIGKILL). Les
   deux fonctions existantes restent une dette dispersée, hors de ce lot.
 - **Le smoke ne rejoue plus les tests unitaires** plutôt que les rejouer en parallèle : la suite
   complète les joue déjà dans chaque chemin qui lance le smoke (gate locale par
   `check-baseline-regression.sh`, CI `template-smoke-test` qui lance la suite avant le smoke avec
   copier installé, `aic-release.sh`). Les rejouer en parallèle aurait gardé un doublon.
-- **Pas de mémoire test par test.** La grille v2 du cockpit (A6.2) n'accepte comme preuve que
+- **Pas de mémoire test par test pour alléger la suite complète.** Ce refus tient toujours : le lot 3 calcule et
+  signale pour neuf tests longs, sans rien sauter (§ Lot 3). La grille v2 du cockpit (A6.2) n'accepte comme preuve que
   « la commande complète configurée pour le projet (pas une sélection) », exécutée réellement. Une
   mémoire qui ne rejoue que les tests dont le script a changé produit une sélection. Elle serait en
   outre fausse ici : un test bash appelle plusieurs scripts et `_lib.sh`, sans graphe de dépendances
@@ -174,6 +182,264 @@ débat : la suite complète configurée reste réellement exécutée.
   première ligne ni son code de retour. Un résultat rendu par `--reuse` ne les rejoue pas : la
   suite n'a pas tourné. Les workflows d'intégration continue appellent le lanceur
   directement, donc affichent déjà les signaux.
+- **Limite de durée par test, et vrai délai de nettoyage** (2026-12-19). Docker s'est figé sur une construction
+  d'image : `test-starter-api-contract` a attendu jusqu'à 6 779 s avant d'échouer, et la suite avec lui. Le lanceur
+  arrête désormais un test après `AI_CONTEXT_TEST_MAX_SECONDS` (1 800 s ; plus long test vert relevé : 1 333 s, poste
+  saturé) et le rend rouge, code 124. Un test arrêté, par la limite ou par une interruption, a
+  `AI_CONTEXT_TEST_GRACE_SECONDS` (30 s) pour nettoyer, au lieu de 2 s. Preuve du défaut : un nettoyage de 5 s était
+  coupé, d'où des projets Docker abandonnés après chaque suite interrompue.
+- **Un groupe de processus par test** (2026-12-19), dans la suite du choix ci-dessus pour `xargs`. Le lanceur de chaque
+  test place celui-ci dans son propre groupe et l'arrête d'un seul ordre : tout ce que le test lance y reste, même
+  pendant son nettoyage ou après la mort d'un parent. Ni surveillant commun, ni parcours d'arbre, ni nouvel utilitaire.
+  Écarté après deux relectures bloquantes : un surveillant qui suivait les processus par une liste relevée à l'arrêt ;
+  il manquait ceux créés ensuite. Écarté aussi : `timeout`, absent de macOS.
+
+## Lot 3 — registre « module → tests » (étape 1 codée le 2026-12-19)
+
+Seule l'étape 1 (relevé) existe dans le code ; le lanceur rejoue toujours tous les tests. Les étapes 2 et 3 ne sont
+ni codées ni accordées.
+
+### Décision
+
+Idée du mainteneur, le 2026-12-19 : chaque test est rattaché à un domaine ; si rien n'a changé dans ce domaine,
+ses tests ne sont pas lancés ; si plusieurs modules touchent le même test, il n'est lancé qu'une fois. Ce lot vérifie
+d'abord que cette idée est sûre : il relève ce qui aurait été sauté, sans rien sauter ni choisir.
+
+Ce registre remplace, le même jour, une première option acceptée puis abandonnée : une mémoire par test avec une
+seule empreinte large (`template/` entier). Il se limite aux neuf tests longs : ils travaillent sur un projet rendu depuis
+`template/`, donc leurs dépendances se listent.
+
+### Portée décidée
+
+Choix du mainteneur le 2026-12-19 : la fiche décrit **les étapes 1 et 2 seulement**, et elles ne changent aucun test joué.
+
+| Étape | Ce qu'elle fait | Tests joués | Accord pour la réaliser |
+|---|---|---|---|
+| 1. Relevé | le lanceur note, pour chaque test long joué, s'il aurait pu être sauté | les mêmes qu'avant, partout | donné le 2026-12-19 ; codée |
+| 2. Preuves | on cherche à prendre le registre en défaut | les mêmes qu'avant, partout | à demander après l'étape 1 |
+| 3. Choix des tests | travail courant d'abord, livraison ensuite | non décidé | à demander après l'étape 2 |
+
+« Les mêmes qu'avant » veut dire : la suite complète pour une livraison, une publication et le développement autonome ;
+les tests du périmètre, choisis comme aujourd'hui, pour le travail courant.
+
+### Règles du relevé
+
+1. **Des scripts décident, jamais une IA.** Pour chaque test long joué, le lanceur compare l'empreinte du moment à
+   celle du dernier vert de ce test, pas à celle du dernier commit.
+2. **Un module est une liste de fichiers.** Chaque test long déclare les modules qu'il utilise ; le
+   registre « module → tests » est calculé, jamais écrit une seconde fois. L'empreinte d'un test réunit :
+   - une part propre au test : ses modules, son script et la colonne « En plus » ci-dessous ;
+   - une part commune aux neuf tests : le lanceur, les variables d'environnement `AIC_STARTER_*`, `PERF_*` et `UV_*`,
+     la réponse ou non du service Docker, et les outils de la liste commune.
+
+   **Liste commune des outils** : `copier`, `git`, `jq`, `yq`, `make`, `docker`, `go`, `dotnet`, `uv`, `perl`, `dart`,
+   `xmllint`, `node`. Ce sont ceux que les neuf tests contrôlent au départ. Pour chacun, l'empreinte garde « absent » ou le
+   texte rendu par sa commande de version. Une version illisible annule le relevé et la mémorisation des neuf tests. La
+   liste est volontairement commune : mettre à jour un outil concerne les neuf tests, même ceux qui ne s'en servent pas.
+3. **Une déclaration ne bloque jamais.** Absente ou invalide, elle est signalée ; le test est joué comme avant.
+4. **Un test à plusieurs modules** n'aurait été sauté que si **tous** ses modules sont inchangés :
+
+   | Situation du test, une fois joué | Relevé |
+   |---|---|
+   | Empreinte identique au dernier vert, test vert | `WOULD_SKIP` |
+   | Empreinte identique au dernier vert, test rouge | `WOULD_MISS` |
+   | Au moins un module modifié, ou un autre élément de l'empreinte | rien |
+   | Empreinte différente avant et après le test (fichier modifié pendant la suite) | rien |
+   | Aucun dernier vert, ou test à audit réel dont le dernier vert a plus de 24 heures | rien |
+   | Fichier ignoré par Git sous `template/`, que l'empreinte ne voit pas | rien |
+   | Version d'un outil de la liste commune illisible | rien |
+   | Déclaration absente ou invalide | `REGISTRY_INVALID` |
+
+5. **Fichier hors du registre.** Tout fichier de `template/` a un module. Un fichier situé ailleurs, absent des trois
+   modules et des autres éléments de l'empreinte (script du test, lanceur, colonne « En plus » ci-dessous), est hors du
+   registre : le modifier ne change rien au relevé. C'est sans risque ici, puisque le test est joué : si ce fichier
+   comptait, un `WOULD_MISS` le montrerait.
+6. **24 heures réglables**, seulement pour un test qui lance un vrai audit de sécurité. C'est un
+   compromis, pas un seuil prouvé (ci-dessous).
+
+**Dernier vert.** Pour chaque test long, une seule entrée : l'empreinte et la date de son dernier vert. Elle est gardée
+dans le dossier interne de Git de la copie de travail (`git rev-parse --git-path`), donc hors des fichiers du dépôt.
+
+- Seul un test joué et vert, avec la même empreinte avant et après, remplace cette entrée.
+- Un test rouge, interrompu ou sauté en entier (`SKIP`) ne l'écrit pas et ne l'efface pas.
+- Un volet sauté à l'intérieur d'un test n'empêche pas la mémorisation : l'outil manquant et `AIC_STARTER_LIVE` font
+  partie de l'empreinte. Le nombre de volets sautés est affiché.
+
+### Sortie du lanceur
+
+Les lignes `PASS|FAIL`, la ligne finale `UNIT_TESTS:` et les codes de sortie ne changent pas. Trois signaux
+s'ajoutent avant la ligne finale, même avec `--quiet`, sans effet sur le code de sortie, comme `SLOW` :
+
+- `WOULD_SKIP <nom> modules=<a,b> last_green=<date> skipped_parts=<n>` : test long vert, qui aurait été sauté ;
+- `WOULD_MISS <nom> modules=<a,b> last_green=<date>` : le même cas, mais le test est rouge. Le lien est
+  incomplet, ou le test est instable ;
+- `REGISTRY_INVALID <nom> : <raison>` : déclaration absente ou invalide.
+
+Une suite interrompue ou non lancée ne donne aucun de ces signaux.
+
+`check-baseline-regression.sh` et `aic-release.sh` ne recopient que `SLOW` et `DOCKER_LEFTOVERS` : ils les
+ignorent, et le relevé se lit dans leur journal.
+
+### Mise en œuvre de l'étape 1
+
+- **Liste** : `tests/test-modules.conf` nomme les neuf tests suivis, les fichiers de chaque module et les treize outils
+  avec leur commande de version. `cadre-agents` y est déclaré comme « le reste de `template/` ».
+- **Déclaration** : une ligne par test long, en tête de son script :
+  `# registre: modules=<a,b> [plus=<fichier>|plus=tag:<motif>] [audit=toujours|audit=live]`. `plus` porte la colonne
+  « En plus » du tableau ci-dessous ; `audit` dit si le test lance un vrai audit de sécurité, toujours ou avec
+  `AIC_STARTER_LIVE=1`.
+- **Empreinte** : prise deux fois, avant le premier test et après le dernier, sur les fichiers du disque, suivis ou non par
+  Git, avec leurs droits. Elle couvre donc toute la suite : un module modifié après la fin d'un test annule aussi son
+  relevé. La liste des modules compte avec le lanceur dans la part commune.
+- **Durée bornée** : chaque prise d'empreinte tourne dans son propre groupe de processus et s'arrête après 60 s, ou après
+  la limite d'un test si elle est plus courte. Un outil ou un Docker figé fait perdre le relevé, jamais la suite.
+- **Dernier vert** : un fichier par test dans `git rev-parse --git-path aic-test-registry`. Il est daté du début de la
+  suite, pour ne jamais croire un audit plus récent qu'il ne l'est. `AI_CONTEXT_TEST_AUDIT_MAX_HOURS` règle les 24 heures.
+  La limite vaut pour `test-starter-api-contract` même sans Docker, par prudence.
+- **Coût** : environ une seconde par suite qui joue un test du registre, rien pour les autres.
+- **Réutilisation** (recherche : `features-search.sh` « empreinte », « délai arrêt processus » ; code de
+  `.ai/scripts`) : `delta-fingerprint.sh` calcule l'empreinte d'une modification, pas celle d'un contenu ; sa méthode,
+  un index Git temporaire, est reprise. `run_supervised` (`_lib.sh`) rendrait le lanceur dépendant de `_lib.sh` ;
+  le groupe de processus, déjà utilisé par le lanceur, suffit. Les empreintes viennent de `git hash-object` : aucun utilitaire créé.
+
+### Modules de départ pour les neuf tests
+
+Trois modules, choisis par le mainteneur le 2026-12-19, qui couvrent tout `template/`. Conséquence
+connue : modifier le code Go relance aussi les tests des autres technos ; le découpage par techno
+viendra ensuite, sans changer le mécanisme.
+
+| Module | Fichiers |
+|---|---|
+| `code-de-depart` | `template/apps`, `template/packages`, `template/infra`, `starter.mk`, `Makefile`, `.env.example`, `.gitignore`, `docs/`, `.github/` et les fiches `starter-*.md` du modèle ; hors modèle : `tests/conformance/`, `.github/workflows/starters-matrix.yml`, `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` |
+| `rendu-et-regles` | `copier.yml`, `template/.ai/rules`, le gabarit du fichier de réponses Copier |
+| `cadre-agents` | tout le reste de `template/` : scripts, procédures, hooks, skills, gabarits de documents |
+
+| Test | Modules | En plus |
+|---|---|---|
+| `test-starter-engine` | les trois | dernière étiquette `v*` |
+| `test-tech-stack-presets` | les trois | étiquette `v1.20.0` |
+| `test-starter-dotnet-api`, `test-starter-python-api` | `code-de-depart`, `rendu-et-regles` | `tests/unit/test-starter-go-api.sh` |
+| `test-starter-api-contract`, `test-starter-go-api`, `test-starter-react-web`, `test-starter-expo-app`, `test-starter-flutter-app` | `code-de-depart`, `rendu-et-regles` | — |
+
+- `test-starter-engine` et `test-tech-stack-presets` dépendent du modèle entier : ils mettent à jour
+  des projets complets et refusent un conflit dans n'importe quel fichier
+  (`test-starter-engine.sh:838`, `test-tech-stack-presets.sh:542`). Le premier exécute aussi
+  `check-features.sh` dans le projet rendu (ligne 687).
+- **Pourquoi pas un module par techno** (Go, React, etc.) : 6 commits sur 65 seulement touchent au
+  code de départ, et `test-starter-engine`, qui borne la suite, tournerait quand même. Découpage à
+  reprendre si ce test est un jour scindé.
+- Les `touches:` des fiches ne peuvent pas servir de registre. Pour un fichier du socle Go, elles
+  donnent quatre tests et oublient `test-starter-api-contract`, qui lance pourtant le vrai back Go
+  (`:560-568`). Pour `_lib.sh`, elles en donnent cinq, alors que 82 fichiers de `tests/unit` le citent.
+
+### Gain estimé, si l'étape 3 est décidée un jour
+
+Aux étapes 1 et 2, aucun gain : les tests joués ne changent pas. Le tableau suppose qu'à l'étape 3 un fichier hors du
+registre ne fera jouer aucun test long. Avec la règle inverse, les 26 commits de la première ligne joueraient les neuf.
+
+Durées mesurées sur le poste du mainteneur, 16 tâches, un passage chacune le 2026-12-19, sauf la
+suite complète (trois passages du 2026-12-18).
+
+| Ce qui a changé | Tests longs joués | Suite | Commits depuis le 2026-12-01 |
+|---|---|---|---|
+| Rien dans le modèle | aucun | 157 s | 26 sur 65 |
+| Le cadre des agents seulement | `test-starter-engine`, `test-tech-stack-presets` | 399 s | 27 sur 65 |
+| Le code de départ, ou un test long lui-même | jusqu'aux neuf | 549 à 622 s | 12 sur 65 |
+
+Estimation pour une suite par commit, hors fusions, chaque commit comparé au précédent : 10 h 20 sans
+registre, 7 h 20 avec l'empreinte large abandonnée, 6 h 02 avec les trois modules, soit 42 % de moins.
+Les 12 derniers commits sont comptés au plein tarif.
+
+Pour aller plus loin, il faudrait scinder `test-starter-engine` : ses mises à jour de projets prennent
+122 s sur 394. Non étudié.
+
+### Limite de 24 heures
+
+Les audits de sécurité dépendent de listes publiques de failles, extérieures au dépôt : aucune
+empreinte ne les voit changer. Deux rouges **réels**, et non instables, en sont venus : React et Expo
+le 2026-12-08 (`83633e06`), Go le 2026-12-15 (`1cbd141c`).
+
+En suite normale, `test-starter-api-contract` est le seul des neuf à lancer un vrai audit, par le
+`make check` d'un projet Go et React, quand Docker est présent. Dans les tests Go, .NET, Python, React,
+Expo et Flutter, l'audit vient après la sortie anticipée du volet réel (`AIC_STARTER_LIVE`) ; dans
+`test-starter-engine`, des bouchons le remplacent. Avec `AIC_STARTER_LIVE=1`, la limite vaut pour tous
+les tests qui lancent un audit.
+
+Piste plus précise, gardée pour plus tard : toujours relancer les audits à part.
+
+Les versions d'outils comptent dans l'empreinte. Go 1.27.5 a été installé sur le poste le 2026-12-18 à
+15 h 04, et `test-starter-api-contract` était vert ensuite avec un modèle encore en
+`toolchain go1.27.4` (`637b5fec`). Lien de cause très probable, non rejoué.
+
+### Preuves (étape 2)
+
+À réaliser sur un accord séparé du mainteneur, pas encore donné. La condition, elle, est acceptée depuis le
+2026-12-19 : un module est dit « prouvé » si les trois preuves sont réunies ; un seul rouge oublié suffit à le refuser.
+Un test n'est prouvé que si tous ses modules le sont.
+
+- **Casse volontaire** : après une suite verte, casser chaque module et relancer la suite complète ; aucun test long
+  rouge ne doit donner un `WOULD_MISS`.
+- **Vrais rouges passés** : rejouer de vrais rouges venus du modèle, à retrouver dans l'historique. Les deux rouges
+  d'audit ne comptent pas, car rien n'avait changé dans le dépôt. `test-aic-fleet-status` (cassé par `29015796`,
+  corrigé par `637b5fec`) n'est pas un test long : son rejeu ne prouvera quelque chose que le jour où les scripts
+  auront leurs modules.
+- **Copie réduite** : jouer chaque test sur les seuls fichiers déclarés, et comparer aussi les volets sautés à ceux
+  d'un passage normal. Cette preuve porte aussi la règle des fichiers hors du registre.
+
+Une faute de syntaxe dans n'importe quel gabarit fait rougir les neuf tests, même ceux qui n'utilisent pas ce
+module : ce cas se note à part et ne refuse pas le module.
+
+### Étape 3 — intention, non décidée
+
+Se servir du registre pour choisir les tests longs. Rien ici n'autorise à le coder, et chaque usage demande une décision
+du mainteneur :
+
+- **travail courant** : une commande qui liste les tests longs concernés, à la place d'un choix de l'agent ;
+- **livraison** : sauter les tests longs prouvés et déjà verts sur la même empreinte. Cet usage contredit la règle
+  actuelle (`.ai/workflows/quality-gate.md` : suite complète sans allègement). Il faudrait d'abord modifier cette règle,
+  `quality/allegement-regles-fin-de-tache`, `quality/review-evidence-gate` (`check-baseline-regression.sh`) et
+  `workflow/aic-release`.
+
+Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
+
+- tout relancer pour une version majeure ou sur demande, sans suite périodique ;
+- un fichier sans module connu fait tout lancer. À revoir alors : appliquée à la lettre, cette règle fait jouer les neuf
+  tests longs pour une simple modification de documentation (26 commits sur 65 ne touchent pas au modèle) ;
+- **fausse alerte : avancer si elle est prouvée.** Un script rejoue trois fois un test court rouge et avance si les
+  trois sont verts, si le test ne cite aucun fichier modifié et s'il n'a pas donné de fausse alerte depuis 30 jours.
+  Un test long rouge, ou tout autre cas, arrête. Avancer après un rouge change aussi la règle de livraison : d'ici
+  là, un rouge reste bloquant ;
+- un rouge parmi les tests choisis fait lancer aussitôt les tests longs sautés ;
+- sauter reste une option explicite de l'appelant, jamais le comportement par défaut ; le développement autonome
+  garde la suite entière.
+
+### Critères d'acceptation (étape 1)
+
+- Le lanceur joue les mêmes tests qu'avant, avec ou sans liste de tests, et rend la même ligne finale et les mêmes codes.
+  Aucune option ne permet de sauter ou de choisir un test d'après le registre.
+- Deux suites d'affilée sur le même contenu : la seconde joue tout et donne un `WOULD_SKIP` pour chacun des neuf
+  tests longs verts et non sautés.
+- Chaque ligne du tableau des règles a son cas de test, dont un test à trois modules avec un seul module modifié.
+- Changer un octet d'un module retire le `WOULD_SKIP` des tests qui le déclarent, et d'eux seuls.
+- Ajouter ou retirer un outil de la liste commune, changer sa version ou la rendre illisible retire le `WOULD_SKIP` des
+  neuf tests ; de même pour une variable de l'empreinte.
+- Un contrôle compare la liste commune aux outils vérifiés au départ par les neuf scripts, et signale tout oubli.
+- Modifier une fiche de documentation, un script de `.ai/scripts` ou un test court garde les `WOULD_SKIP`.
+- Un test rouge, interrompu ou sauté en entier n'est jamais mémorisé et n'efface pas le dernier vert.
+- Sans dépôt Git, ou si la mémoire est illisible ou non inscriptible, la suite tourne normalement, sans signal du registre.
+
+### Périmètre, limites et points ouverts
+
+- **Périmètre** : AI Context d'abord, les neuf tests longs en premier ; le registre ignore les autres tests.
+  Projets utilisateurs : suite possible et optionnelle, après mesure d'un vrai projet ; rien à livrer dans ce lot.
+- **Saturation du poste** : non traitée. Dans la suite de 3 806 s du 2026-12-18, les tests les plus
+  lents n'étaient pas, pour la plupart, les neuf tests longs.
+- **Fichiers touchés par l'étape 1** : `tests/run-unit-tests.sh`, les neuf tests longs (leur déclaration),
+  `tests/test-modules.conf` et `tests/unit/test-run-unit-tests.sh`. Aucun fichier livré aux projets.
+- **Hors de ce lot** : les journaux de `check-baseline-regression.sh`, laissés dans le dossier temporaire et disparus le
+  2026-12-18 (cause non établie), et `--reuse`, sans limite de durée. Ce script relève de
+  `quality/review-evidence-gate` et il est livré aux projets.
+- **Ordre** : étape 1, puis étape 2, puis étape 3, chacune sur son propre accord (tableau « Portée décidée »).
 
 ## Comportement attendu
 
@@ -196,7 +462,13 @@ débat : la suite complète configurée reste réellement exécutée.
   quand des objets Docker apparus pendant la suite sont encore là à la fin, avec leurs cinq
   premiers noms pour reconnaître d'un coup d'œil un projet rendu par un test. Le relevé Docker se
   fait sur la suite complète seulement ; `AI_CONTEXT_TEST_DOCKER_CHECK=1` le force sur un
-  sous-ensemble, `=0` le coupe. Sans Docker, aucun relevé.
+  sous-ensemble, `=0` le coupe. Sans Docker, aucun relevé ;
+  `TIMEOUT <nom> <durée>s (limite <s>s)` pour un test arrêté par la limite de durée, en plus de sa ligne `FAIL` avec
+  `rc=124` ; la raison est écrite à la fin de son journal. Un test qui rend lui-même 124 n'a pas ce signal ;
+  `WOULD_SKIP`, `WOULD_MISS` et `REGISTRY_INVALID` pour les tests longs du registre (§ Lot 3, « Sortie du lanceur »).
+- Arrêt d'un test (limite ou interruption) : SIGTERM à tous ses processus, nettoyage du test joué, puis SIGKILL à ce
+  qui reste après la grâce. La grâce vaut aussi pour un descendant qui nettoie encore alors que le test a déjà rendu la
+  main : le lanceur l'attend avant de conclure. Il n'attend pas la fin de la grâce quand tout est déjà arrêté.
 - `bash tests/smoke-test.sh` n'appelle plus aucun `tests/unit/*.sh`.
 - Le journal de branche de `check-baseline-regression.sh` montre désormais les tests exécutés et
   leur nombre (il était vide : l'ancienne commande jetait toute sortie).
@@ -205,6 +477,8 @@ débat : la suite complète configurée reste réellement exécutée.
 
 - Sortie `UNIT_TESTS:` en dernière ligne, machine-lisible ; codes 0 (vert), 1 (un test rouge),
   126 (suite non lancée), 130 / 143 / 129 (interrompue).
+- `AI_CONTEXT_TEST_MAX_SECONDS` (1800) et `AI_CONTEXT_TEST_GRACE_SECONDS` (30) : entiers positifs, sinon code 126 ;
+  de même pour `AI_CONTEXT_TEST_AUDIT_MAX_HOURS` (24).
 - `quality.full_test_cmd: 'bash tests/run-unit-tests.sh'` dans `.ai/project/config.yml`.
 
 ## Validation
@@ -223,7 +497,14 @@ débat : la suite complète configurée reste réellement exécutée.
   seuil est signalé (aussi avec `--quiet`) sans rougir la suite, un test rapide ne l'est pas,
   un seuil invalide donne 126 ; avec un faux `docker`, un conteneur et un volume laissés par un
   test sont comptés et nommés, rien n'est signalé sans reste, ni sur un sous-ensemble sans
-  réglage ; l'aide recopie l'en-tête jusqu'à sa dernière ligne et décrit les deux signaux.
+  réglage ; l'aide recopie l'en-tête jusqu'à sa dernière ligne et décrit tous les signaux.
+- `tests/unit/test-run-unit-tests.sh`, cas 8 ter et 11 bis : un nettoyage de 4 s va au bout après une interruption ; un test
+  figé est arrêté, rouge, nommé et nettoyé sans toucher les autres ; un descendant sourd à SIGTERM et séparé de son
+  parent est tué après la grâce ; un test arrêté qui rend 0 reste rouge ; le nettoyage d'un descendant va au bout après
+  la fin du test ; un processus créé pendant ce nettoyage est arrêté après la grâce ; réglages invalides en 126.
+- `tests/unit/test-run-unit-tests.sh`, cas 13 et 14 : chaque critère d'acceptation de l'étape 1 du lot 3, sur des dépôts
+  jetables avec le vrai lanceur, la vraie liste, les vraies déclarations, de faux tests et de faux outils ; puis la vraie
+  liste elle-même (neuf tests, aucun chemin sans fichier, aucun outil oublié).
 - Mesures avant/après chronométrées : worklog.
 
 ## Risques
@@ -244,8 +525,13 @@ débat : la suite complète configurée reste réellement exécutée.
   rejoue alors la base, il ne passe jamais pour vert.
 - Lanceurs imbriqués (seul cas : `test-run-unit-tests.sh`, qui lance le lanceur sur des tests
   factices pendant environ 3 s) : chacun a son propre groupe de processus ; une interruption de la
-  suite pendant cette fenêtre peut laisser un test factice vivre jusqu'à 30 s (réserve de la
+  suite pendant cette fenêtre peut laisser un test factice vivre jusqu'à 60 s (réserve de la
   passe adverse, acceptée).
+- La limite de durée ne répare pas Docker : elle borne l'attente. Sur un poste très chargé ou avec les volets réels
+  (`AIC_STARTER_LIVE=1`), un test sain peut la dépasser : relever `AI_CONTEXT_TEST_MAX_SECONDS`.
+- Un processus qu'un test place lui-même dans un autre groupe (`set -m`) n'est pas arrêté par le lanceur : le test doit
+  le faire dans son nettoyage. C'était déjà le cas à l'interruption.
+- Un arrêt par SIGKILL du lanceur lui-même ne laisse aucun nettoyage : les restes Docker sont alors à retirer à la main.
 - Un test qui tue son lanceur peut arrêter `xargs` : les tests non lancés n'ont pas de code et sont
   comptés rouges, jamais verts.
 - Tant que la base de comparaison ne contient pas `tests/run-unit-tests.sh`, une branche rouge
@@ -266,6 +552,10 @@ débat : la suite complète configurée reste réellement exécutée.
   aucun. D'où les noms dans le signal : un reste de la suite porte le nom d'un projet rendu
   (`proj-…`). Le signal ne dit pas quel test a laissé l'objet ; les listes avant et après sont
   conservées dans le dossier des journaux.
+- Relevé du registre : un fichier hors des modules dont un test dépendrait n'est vu que par un `WOULD_MISS`. C'est sans
+  effet tant que tous les tests sont joués ; l'étape 2 doit le vérifier avant tout saut.
+- Un `.DS_Store` créé par le Finder sous `template/` est ignoré par Git : il suffit à couper le relevé des neuf tests,
+  sans message.
 
 ## Cross-refs
 
@@ -281,3 +571,10 @@ débat : la suite complète configurée reste réellement exécutée.
 - 2026-12-10 : lot 2 du cadrage `.docs/frames/2026-12-10-allegement-suite-complete.md` : tests
   longs en tête de file (`LONG_TESTS`), signaux `SLOW` et `DOCKER_LEFTOVERS`, promesse de durée
   (« ~40 s ») retirée des risques.
+- 2026-12-19 : lot 3 décidé, non codé (§ Lot 3) : registre « module → tests » pour les neuf tests longs, étapes 1 et 2.
+  Il remplace une mémoire à empreinte large, acceptée puis abandonnée le même jour. Après trois relectures croisées
+  bloquantes, ces deux étapes ne font que relever et prouver ; choisir ou sauter des tests n'est qu'une intention (étape 3).
+- 2026-12-19 : limite de durée par test (`TIMEOUT`, code 124) et 30 s de nettoyage au lieu de 2 s, après un blocage de
+  Docker qui a retenu une suite 1 h 53.
+- 2026-12-19 : étape 1 du lot 3 codée : relevé du registre (`WOULD_SKIP`, `WOULD_MISS`, `REGISTRY_INVALID`), liste
+  `tests/test-modules.conf`, déclaration dans les neuf tests longs. Aucun test sauté ni choisi.

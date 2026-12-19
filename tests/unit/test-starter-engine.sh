@@ -31,6 +31,7 @@
 # contrôles. Le socle réel est prouvé par tests/unit/test-starter-<techno>-api.sh.
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test au
 # lieu de le sauter, Docker compris.
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v* audit=live
 
 set -euo pipefail
 

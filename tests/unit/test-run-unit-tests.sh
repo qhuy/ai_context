@@ -115,7 +115,7 @@ check "aide depuis tests/" "1" "$(cd tests && bash run-unit-tests.sh --help 2>/d
 # L'aide recopie l'en-tête du lanceur en entier, signaux compris, et rien au-delà.
 help_out="$(bash "$RUNNER" --help 2>/dev/null)"
 check "aide : va jusqu'à la dernière ligne de l'en-tête" "qu'envoie check-baseline-regression.sh)." "$(printf '%s\n' "$help_out" | tail -n 1)"
-check "aide : décrit les deux signaux" "2" "$(printf '%s\n' "$help_out" | grep -c '^  SLOW \|^  DOCKER_LEFTOVERS: ')"
+check "aide : décrit les six signaux" "6" "$(printf '%s\n' "$help_out" | grep -cE '^  (SLOW |TIMEOUT |DOCKER_LEFTOVERS: |WOULD_SKIP |WOULD_MISS |REGISTRY_INVALID )')"
 
 # 6. Deux tests homonymes : refus avant lancement (sinon le second écraserait le premier).
 mkdir -p "$tmp/d1" "$tmp/d2"
@@ -149,7 +149,7 @@ kill -KILL "$long_pid" 2>/dev/null || true
 
 # 8 bis. Descendant qui ignore SIGTERM : arrêté quand même (SIGKILL après la grâce).
 printf '#!/bin/bash\nbash -c '"'"'trap "" TERM; echo $$ > "%s/s/deaf.pid"; sleep 30'"'"' &\nwait\n' "$tmp" > "$tmp/s/deaf.sh"
-bash "$RUNNER" --jobs=2 --logs="$tmp/l8b" "$tmp/s/deaf.sh" >/dev/null 2>&1 &
+AI_CONTEXT_TEST_GRACE_SECONDS=2 bash "$RUNNER" --jobs=2 --logs="$tmp/l8b" "$tmp/s/deaf.sh" >/dev/null 2>&1 &
 runner_pid=$!
 tries=0
 while [ ! -s "$tmp/s/deaf.pid" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
@@ -161,6 +161,21 @@ check "descendant sourd à SIGTERM : code 143" "143" "$rc"
 check "descendant sourd à SIGTERM : arrêté" "mort" "$(vivant "$deaf_pid" && echo vivant || echo mort)"
 kill -KILL "$deaf_pid" 2>/dev/null || true
 
+# 8 ter. Nettoyage d'un test interrompu : il a le temps de finir (retirer un projet Docker
+# prend plusieurs secondes), et le lanceur rend la main dès que c'est fait.
+printf '#!/bin/bash\ntrap '"'"'sleep 4; touch "%s/s/range.ok"'"'"' EXIT\ntouch "%s/s/range.parti"\nsleep 60\n' "$tmp" "$tmp" > "$tmp/s/range.sh"
+bash "$RUNNER" --jobs=2 --logs="$tmp/l8t" "$tmp/s/range.sh" >/dev/null 2>&1 &
+runner_pid=$!
+tries=0
+while [ ! -f "$tmp/s/range.parti" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
+t0=$(date +%s)
+kill -TERM "$runner_pid" 2>/dev/null || true
+rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
+t1=$(( $(date +%s) - t0 ))
+check "interruption : code 143 après le nettoyage" "143" "$rc"
+check "interruption : le nettoyage du test va au bout" "1" "$([ -f "$tmp/s/range.ok" ] && echo 1 || echo 0)"
+check "interruption : pas d'attente une fois le nettoyage fini" "1" "$([ "$t1" -le 15 ] && echo 1 || echo "0 (${t1}s)")"
+
 # 10. Tests longs en tête de file : avec une seule tâche, l'ordre de départ est l'ordre de
 # la file. Les noms viennent de LONG_TESTS ; un test hors liste passe après.
 mkdir -p "$tmp/o"
@@ -170,6 +185,7 @@ done
 rc=0; out="$(bash "$RUNNER" --jobs=1 --logs="$tmp/l10" "$tmp/o/aaa.sh" "$tmp/o/test-dev-report.sh" "$tmp/o/test-starter-engine.sh")" || rc=$?
 check "tests longs d'abord : code 0" "0" "$rc"
 check "tests longs d'abord : ordre de départ (liste LONG_TESTS, puis les autres)" "test-starter-engine test-dev-report aaa" "$(tr '\n' ' ' < "$tmp/o/order.txt" | sed 's/ $//')"
+check "homonyme d'un test du registre, hors de tests/unit : aucun signal" "0" "$(printf '%s\n' "$out" | grep -cE '^(WOULD_|REGISTRY_)' || true)"
 check "tests longs d'abord : lignes par test dans l'ordre de la sélection" "aaa test-dev-report test-starter-engine" "$(printf '%s\n' "$out" | sed -n 's/^PASS \([^ ]*\) .*/\1/p' | tr '\n' ' ' | sed 's/ $//')"
 # Chaque nom de LONG_TESTS désigne un test existant et n'est pas aussi dans SERIAL_TESTS.
 long_names="$(sed -n '/^LONG_TESTS=(/,/^)/p' "$RUNNER" | grep -o 'test-[a-z0-9-]*\.sh' || true)"
@@ -199,6 +215,73 @@ check "seuil par défaut (300 s) : un test de 3 s n'est pas signalé" "0" "$(pri
 rc=0; AI_CONTEXT_TEST_SLOW_SECONDS=vite bash "$RUNNER" --logs="$tmp/l11x" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "seuil invalide : 126" "126" "$rc"
 
+# 11 bis. Limite de durée : un test figé est arrêté, rouge (124) et nommé ; son nettoyage
+# va au bout, ses descendants sont arrêtés, et les autres tests ne sont pas touchés.
+printf '#!/bin/bash\ntrap '"'"'sleep 1; touch "%s/s/fige.ok"'"'"' EXIT\necho "avant le blocage"\nbash -c '"'"'echo $$ > "%s/s/fige.pid"; sleep 60; :'"'"'\n' "$tmp" "$tmp" > "$tmp/s/fige.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=2 AI_CONTEXT_TEST_GRACE_SECONDS=10 bash "$RUNNER" --jobs=2 --logs="$tmp/l11t" "$tmp/s/fige.sh" "$tmp/t/pass1.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+fige_pid="$(cat "$tmp/s/fige.pid" 2>/dev/null || echo 999999999)"
+check "test figé : suite rouge" "1" "$rc"
+check "test figé : arrêté bien avant sa fin" "1" "$([ "$t1" -le 20 ] && echo 1 || echo "0 (${t1}s)")"
+check "test figé : code 124" "1" "$(printf '%s\n' "$out" | grep -c '^FAIL fige [0-9][0-9]*s rc=124$' || true)"
+check "test figé : signal avec sa durée et la limite" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT fige [0-9][0-9]*s (limite 2s)$' || true)"
+check "test figé : sa sortie est conservée" "avant le blocage" "$(sed -n 1p "$tmp/l11t/fige.log")"
+check "test figé : raison en fin de journal" "run-unit-tests.sh : limite de 2 s dépassée, test arrêté" "$(tail -n 1 "$tmp/l11t/fige.log")"
+check "test figé : nettoyage fait" "1" "$([ -f "$tmp/s/fige.ok" ] && echo 1 || echo 0)"
+check "test figé : descendant arrêté" "mort" "$(vivant "$fige_pid" && echo vivant || echo mort)"
+check "test figé : l'autre test reste vert" "1" "$(printf '%s\n' "$out" | grep -c '^PASS pass1 ' || true)"
+check "test figé : ligne finale" "UNIT_TESTS: fail total=2 passed=1 failed=1" "$(last "$out")"
+# Un descendant sourd à SIGTERM ne retient pas le test au-delà de la grâce.
+printf '#!/bin/bash\nbash -c '"'"'trap "" TERM; echo $$ > "%s/s/sourd.pid"; while :; do sleep 1; done'"'"'\n' "$tmp" > "$tmp/s/sourd.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=2 bash "$RUNNER" --quiet --jobs=1 --logs="$tmp/l11s" "$tmp/s/sourd.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+sourd_pid="$(cat "$tmp/s/sourd.pid" 2>/dev/null || echo 999999999)"
+check "test figé et sourd : arrêté après la grâce" "1" "$([ "$rc" -eq 1 ] && [ "$t1" -le 15 ] && echo 1 || echo "0 (rc=$rc ${t1}s)")"
+check "test figé et sourd : descendant arrêté" "mort" "$(vivant "$sourd_pid" && echo vivant || echo mort)"
+check "test figé : signal affiché avec --quiet" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT sourd ' || true)"
+kill -KILL "$fige_pid" "$sourd_pid" 2>/dev/null || true
+# Un test arrêté qui rend 0 reste rouge : il n'est pas allé au bout.
+printf '#!/bin/bash\ntrap "exit 0" TERM\nsleep 60 &\nwait\n' > "$tmp/s/poli.sh"
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=5 bash "$RUNNER" --jobs=1 --logs="$tmp/l11p" "$tmp/s/poli.sh")" || rc=$?
+check "test arrêté qui rend 0 : suite rouge" "1" "$rc"
+check "test arrêté qui rend 0 : FAIL 124 et TIMEOUT" "2" "$(printf '%s\n' "$out" | grep -cE '^(FAIL poli [0-9]+s rc=124|TIMEOUT poli [0-9]+s \(limite 1s\))$' || true)"
+# Un descendant qui nettoie encore quand son parent a déjà rendu la main garde la grâce, et
+# le lanceur attend qu'il ait fini.
+printf '#!/bin/bash\nbash -c '"'"'trap "sleep 4; touch \\"%s/s/enfant.ok\\"; exit 0" TERM; while :; do sleep 0.2; done'"'"' &\nsleep 60\n' "$tmp" > "$tmp/s/enfant.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=20 bash "$RUNNER" --jobs=1 --logs="$tmp/l11e" "$tmp/s/enfant.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+check "test arrêté : le nettoyage d'un enfant va au bout avant le retour du lanceur" "1" "$([ -f "$tmp/s/enfant.ok" ] && echo 1 || echo 0)"
+check "test arrêté : pas d'attente une fois l'enfant fini" "1" "$([ "$t1" -le 14 ] && echo 1 || echo "0 (${t1}s)")"
+# Un processus lancé pendant le nettoyage, par un descendant dont le parent est déjà mort,
+# est arrêté lui aussi après la grâce.
+cat > "$tmp/s/tard.sh" <<'TEST'
+#!/bin/bash
+d="$(cd "$(dirname "$0")" && pwd)"
+bash "$d/tard-enfant" "$d" &
+sleep 60
+TEST
+cat > "$tmp/s/tard-enfant" <<'TEST'
+range() { bash -c 'echo $$ > "$1/tard.pid"; sleep 60; :' _ "$1"; }
+d="$1"; trap 'range "$d"' TERM
+while :; do sleep 0.2; done
+TEST
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=3 bash "$RUNNER" --jobs=1 --logs="$tmp/l11n" "$tmp/s/tard.sh")" || rc=$?
+tard_pid="$(cat "$tmp/s/tard.pid" 2>/dev/null || echo absent)"
+check "test arrêté : processus lancé pendant le nettoyage relevé" "1" "$([[ "$tard_pid" =~ ^[0-9]+$ ]] && echo 1 || echo "0 ($tard_pid)")"
+check "test arrêté : processus lancé pendant le nettoyage arrêté" "mort" "$(vivant "${tard_pid/absent/999999999}" && echo vivant || echo mort)"
+kill -KILL "${tard_pid/absent/999999999}" 2>/dev/null || true
+# Un test qui rend lui-même 124 n'est pas annoncé comme arrêté par le lanceur.
+printf '#!/bin/bash\nexit 124\n' > "$tmp/t/rend124.sh"
+rc=0; out="$(bash "$RUNNER" --jobs=1 --logs="$tmp/l11r" "$tmp/t/rend124.sh")" || rc=$?
+check "test qui rend 124 : pas de signal TIMEOUT" "0" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT ' || true)"
+for v in AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS; do
+  rc=0; env "$v=vite" bash "$RUNNER" --logs="$tmp/l11v-$v" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
+  check "$v invalide : 126" "126" "$rc"
+done
+
 # 12. Signal DOCKER_LEFTOVERS : faux docker en tête du PATH, dont l'état est un dossier ;
 # un test y laisse un conteneur et un volume. Simple signal : code de sortie inchangé.
 mkdir -p "$tmp/dockerbin" "$tmp/dstate"
@@ -224,6 +307,300 @@ rc=0; out="$(PATH="$tmp/dockerbin:$PATH" bash "$RUNNER" --quiet --jobs=2 --logs=
 check "sous-ensemble sans réglage : relevé Docker non fait" "0" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS' || true)"
 rc=0; out="$(PATH="$tmp/dockerbin:$PATH" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash "$RUNNER" --quiet --jobs=2 --logs="$tmp/l12d" "$tmp/t/pass1.sh" "$tmp/t/fuit.sh")" || rc=$?
 check "relevé Docker coupé par AI_CONTEXT_TEST_DOCKER_CHECK=0" "0" "$(printf '%s\n' "$out" | grep -c '^DOCKER_LEFTOVERS' || true)"
+
+# 13. Relevé du registre « module → tests » (quality/gate-rapide, lot 3, étape 1) : dépôt
+# jetable, avec le vrai lanceur, la vraie liste de modules, les vraies déclarations, et de
+# faux tests et de faux outils rapides. Chaque groupe a son dépôt et part du même état (les
+# neuf tests déjà verts une fois) ; les groupes tournent en même temps, leur sortie est
+# affichée à la fin. `out` et `rc` viennent du dernier passage du groupe.
+unset "${!AIC_STARTER_@}" "${!PERF_@}" "${!UV_@}"
+long9="starter-engine tech-stack-presets starter-dotnet-api starter-python-api starter-api-contract starter-go-api starter-react-web starter-expo-app starter-flutter-app"
+sans() { local n keep=""; for n in $long9; do case " $* " in *" $n "*) ;; *) keep="$keep $n" ;; esac; done; printf '%s' "${keep# }"; }
+outils="copier git jq yq make docker go dotnet uv perl dart xmllint node"
+real_git="$(command -v git)"
+rgit() { git -C "$reg" -c user.email=t@t -c user.name=t -c commit.gpgsign=false -c tag.gpgsign=false "$@"; }
+passe() {
+  rc=0; : > "$etat/joues"
+  out="$(PATH="$rb:/usr/bin:/bin" TMPDIR="$t13/journaux" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash "$reg/tests/run-unit-tests.sh" --jobs=10 "$@" 2>&1)" || rc=$?
+}
+# Noms donnés par un signal, dans l'ordre de long9.
+sig() { local n res=""; for n in $long9; do if printf '%s\n' "$out" | grep "^$1 test-$n " >/dev/null; then res="$res $n"; fi; done; printf '%s' "${res# }"; }
+signaux() { printf '%s\n' "$out" | grep -cE '^(WOULD_|REGISTRY_)' || true; }
+vieillir() { local f; for f in "$memoire"/*; do awk -v s="$1" '{ $2 -= s; print }' "$f" > "$f.n"; mv "$f.n" "$f"; done; }
+date_re='[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
+# Remplace la déclaration d'un test (ligne vide : la retire).
+decl() { sed "s|^# registre:.*|$2|" "tests/unit/test-$1.sh" | grep '^# registre' > "$t13/decl" || true; { cat "$t13/decl"; grep -v '^# registre' "$reg/tests/unit/test-$1.sh"; } > "$t13/nouveau"; cp "$t13/nouveau" "$reg/tests/unit/test-$1.sh"; }
+
+# Nouveau dépôt jetable du groupe, les neuf tests déjà verts une fois.
+depot() {
+  local n f o
+  t13="$tmp/reg-$1"; reg="$t13/depot" etat="$t13/etat" rb="$t13/bin"; memoire="$reg/.git/aic-test-registry"
+  mkdir -p "$reg/tests/unit" "$reg/.docs" "$reg/.ai/scripts" "$etat" "$rb" "$t13/journaux"
+  cp "$RUNNER" "$reg/tests/"; cp tests/test-modules.conf "$reg/tests/" 2>/dev/null || true
+  for n in $long9; do
+    # Comportement réglé par un fichier hors du dépôt jetable : le script du test ne change pas.
+    { echo '#!/bin/bash'; grep '^# registre:' "tests/unit/test-$n.sh" || true
+      printf 'echo %s >> "%s/joues"\n[ ! -f "%s/%s" ] || . "%s/%s"\n' "$n" "$etat" "$etat" "$n" "$etat" "$n"; } > "$reg/tests/unit/test-$n.sh"
+  done
+  printf '#!/bin/bash\necho court >> "%s/joues"\n' "$etat" > "$reg/tests/unit/test-court.sh"
+  moteur="$reg/template/.ai/scripts/outil.sh" code="$reg/template/apps/{% if back_tech == 'go' %}api{% endif %}/main.go"
+  regle="$reg/template/.ai/rules/tech-go.md.jinja"
+  for f in "$moteur" "$code" "$regle" "$reg/copier.yml" "$reg/.docs/fiche.md" "$reg/.ai/scripts/s.sh"; do mkdir -p "$(dirname "$f")"; echo x > "$f"; done
+  echo '*.ignore' > "$reg/.gitignore"
+  for o in $outils; do
+    echo "$o 1.0" > "$etat/v-$o"
+    { echo '#!/bin/bash'
+      if [ "$o" = git ]; then printf '[ "$1" = --version ] || exec "%s" "$@"\n' "$real_git"; fi
+      if [ "$o" = docker ]; then printf '[ "$1" != info ] || exec test ! -f "%s/docker-muet"\n' "$etat"; fi
+      printf '[ ! -f "%s/fige-%s" ] || . "%s/fige-%s"\n' "$etat" "$o" "$etat" "$o"
+      printf '[ ! -f "%s/r-%s" ] || exit 1\ncat "%s/v-%s"\n' "$etat" "$o" "$etat" "$o"; } > "$rb/$o"
+    chmod +x "$rb/$o"
+  done
+  rgit init -q; rgit add -A; rgit commit -qm init; rgit tag v1.20.0; rgit tag v2.0.0
+  passe
+}
+
+groupe_contenu() {
+  depot contenu
+  check "registre, premier passage : aucun signal" "0" "$(signaux)"
+  check "registre, premier passage : suite verte" "0 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(last "$out")"
+  passe
+  check "registre, second passage : les neuf tests longs, et eux seuls" "$long9 / 9" "$(sig WOULD_SKIP) / $(signaux)"
+  check "registre, second passage : tout est joué" "10" "$(grep -c . "$etat/joues")"
+  check "registre, second passage : mêmes lignes PASS, ligne finale et code" "0 10 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(printf '%s\n' "$out" | grep -c '^PASS ') $(last "$out")"
+  check "WOULD_SKIP : modules des tests qui dépendent du modèle entier" "2" "$(printf '%s\n' "$out" | grep -cE "^WOULD_SKIP test-(starter-engine|tech-stack-presets) modules=code-de-depart,rendu-et-regles,cadre-agents last_green=$date_re skipped_parts=0\$" || true)"
+  check "WOULD_SKIP : modules des sept autres" "7" "$(printf '%s\n' "$out" | grep -cE "^WOULD_SKIP [^ ]+ modules=code-de-depart,rendu-et-regles last_green=$date_re skipped_parts=0\$" || true)"
+  passe --quiet "$reg/tests/unit/test-starter-go-api.sh" "$reg/tests/unit/test-court.sh"
+  check "registre : sous-ensemble et --quiet, seul le test long joué est relevé" "starter-go-api / 1" "$(sig WOULD_SKIP) / $(signaux)"
+
+  # Contenu : un octet, un fichier neuf, un droit d'exécution, un fichier retiré.
+  echo y >> "$moteur"; passe
+  check "cadre des agents modifié : un module sur trois suffit à retirer le relevé" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  chmod +x "$moteur"; passe
+  check "droit d'exécution changé : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  echo z > "$reg/template/neuf.md"; passe
+  check "fichier neuf non suivi : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  rm "$moteur"; passe
+  check "fichier retiré : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  echo y >> "$code"; passe
+  check "code de départ modifié : aucun des neuf" "0" "$(signaux)"
+  echo y >> "$regle"; passe
+  check "règle du modèle modifiée : aucun des neuf" "0" "$(signaux)"
+  echo y >> "$reg/copier.yml"; passe
+  check "copier.yml modifié : aucun des neuf" "0" "$(signaux)"
+  for f in .docs/fiche.md .ai/scripts/s.sh tests/unit/test-court.sh; do echo '# y' >> "$reg/$f"; done; passe
+  check "fiche, script de .ai/scripts et test court modifiés : les neuf restent" "$long9" "$(sig WOULD_SKIP)"
+}
+
+groupe_propre() {
+  depot propre
+  # Part propre au test.
+  echo '# y' >> "$reg/tests/unit/test-starter-go-api.sh"; passe
+  check "script d'un test : lui et ceux qui le déclarent" "$(sans starter-go-api starter-dotnet-api starter-python-api)" "$(sig WOULD_SKIP)"
+  rgit commit -q --allow-empty -m deux; rgit tag v2.1.0; passe
+  check "nouvelle étiquette v* : test-starter-engine seul" "$(sans starter-engine)" "$(sig WOULD_SKIP)"
+  rgit tag -f v1.20.0 >/dev/null; passe
+  check "étiquette v1.20.0 déplacée : test-tech-stack-presets seul" "$(sans tech-stack-presets)" "$(sig WOULD_SKIP)"
+}
+
+# Part commune : outils, Docker, variables, lanceur.
+groupe_versions() { # <groupe> <outils>
+  local o; depot "$1"
+  for o in $2; do
+    echo "$o 2.0" > "$etat/v-$o"; passe
+    check "version de $o changée : aucun des neuf" "0" "$(signaux)"
+  done
+  passe
+  check "versions stables ($1) : les neuf de nouveau" "$long9" "$(sig WOULD_SKIP)"
+}
+groupe_versions1() { groupe_versions versions1 "copier git jq yq make docker go"; }
+groupe_versions2() { groupe_versions versions2 "dotnet uv perl dart xmllint node"; }
+
+groupe_outils() {
+  depot outils
+  touch "$etat/r-dart"; passe
+  check "version illisible (code non nul) : aucun des neuf" "0 0" "$rc $(signaux)"
+  rm "$etat/r-dart"; passe
+  check "version de nouveau lisible : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
+  : > "$etat/v-node"; passe
+  check "version illisible (réponse vide) : aucun des neuf" "0" "$(signaux)"
+  echo "node 1.0" > "$etat/v-node"; mv "$rb/dart" "$t13/dart-range"; passe
+  check "outil retiré du poste : aucun des neuf" "0" "$(signaux)"
+  passe
+  check "outil absent deux fois de suite : les neuf" "$long9" "$(sig WOULD_SKIP)"
+  mv "$t13/dart-range" "$rb/dart"; passe
+  check "outil ajouté au poste : aucun des neuf" "0" "$(signaux)"
+  grep -v '^outil dart ' "$reg/tests/test-modules.conf" > "$t13/conf" || true; cp "$t13/conf" "$reg/tests/test-modules.conf"; passe
+  check "outil retiré de la liste commune : aucun des neuf" "0" "$(signaux)"
+  touch "$etat/docker-muet"; passe
+  check "Docker qui ne répond plus : aucun des neuf" "0" "$(signaux)"
+}
+
+groupe_variables() {
+  depot variables
+  for v in AIC_STARTER_ESSAI PERF_ESSAI UV_ESSAI; do
+    export "$v=1"; passe
+    check "variable $v posée : aucun des neuf" "0" "$(signaux)"
+    [ "$v" != UV_ESSAI ] || { passe; check "variable stable : les neuf" "$long9" "$(sig WOULD_SKIP)"; }
+    unset "$v"
+  done
+  echo '# y' >> "$reg/tests/run-unit-tests.sh"; passe
+  check "lanceur modifié : aucun des neuf" "0" "$(signaux)"
+}
+
+groupe_rouges() {
+  depot rouges
+  # Rouge, arrêt, saut : rien de mémorisé, dernier vert gardé.
+  echo 'exit 1' > "$etat/starter-go-api"; passe
+  check "rouge sur la même empreinte : WOULD_MISS" "1 starter-go-api" "$rc $(sig WOULD_MISS)"
+  check "WOULD_MISS : forme" "1" "$(printf '%s\n' "$out" | grep -cE "^WOULD_MISS test-starter-go-api modules=code-de-depart,rendu-et-regles last_green=$date_re\$" || true)"
+  check "WOULD_MISS : jamais avec WOULD_SKIP" "$(sans starter-go-api)" "$(sig WOULD_SKIP)"
+  rm "$etat/starter-go-api"; passe
+  check "après un rouge : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
+  echo a >> "$code"
+  echo 'exit 1' > "$etat/starter-go-api"; echo 'sleep 60' > "$etat/starter-react-web"
+  echo 'echo "⏭️  test-starter-expo-app SKIP (node absent)"; exit 0' > "$etat/starter-expo-app"
+  export AI_CONTEXT_TEST_MAX_SECONDS=12 AI_CONTEXT_TEST_GRACE_SECONDS=1; passe; unset AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS
+  check "nouveau contenu : aucun signal, même pour un rouge" "0" "$(signaux)"
+  check "nouveau contenu : le test trop long est arrêté" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT test-starter-react-web ' || true)"
+  rm "$etat/starter-go-api" "$etat/starter-react-web" "$etat/starter-expo-app"; passe
+  check "rouge, arrêté ou sauté en entier : jamais mémorisé" "$(sans starter-go-api starter-react-web starter-expo-app)" "$(sig WOULD_SKIP)"
+  flutter="$reg/tests/unit/test-starter-flutter-app.sh"
+  echo b >> "$code"; echo 'kill -KILL "$PPID"; sleep 2' > "$etat/starter-flutter-app"; passe "$flutter"
+  check "test interrompu, sans code : rouge, aucun signal" "1 0" "$rc $(signaux)"
+  rm "$etat/starter-flutter-app"; passe "$flutter"
+  check "test interrompu : jamais mémorisé" "0 0" "$rc $(signaux)"
+}
+
+# Même empreinte que le dernier vert : arrêt, saut en entier, volets sautés.
+groupe_sauts() {
+  depot sauts
+  echo 'sleep 60' > "$etat/starter-react-web"
+  echo 'echo "⏭️  test-starter-expo-app SKIP (node absent)"; exit 0' > "$etat/starter-expo-app"
+  echo 'echo "  ⏭️  volet a sauté"; echo "⏭️  volet b sauté"; echo "dit ⏭️ au milieu"' > "$etat/starter-go-api"
+  export AI_CONTEXT_TEST_MAX_SECONDS=12 AI_CONTEXT_TEST_GRACE_SECONDS=1; passe; unset AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS
+  check "arrêté par la limite, même empreinte : WOULD_MISS" "starter-react-web" "$(sig WOULD_MISS)"
+  check "sauté en entier, même empreinte : pas de signal" "$(sans starter-react-web starter-expo-app)" "$(sig WOULD_SKIP)"
+  check "volets sautés : comptés" "1" "$(printf '%s\n' "$out" | grep -c '^WOULD_SKIP test-starter-go-api .* skipped_parts=2$' || true)"
+  rm "$etat/starter-react-web" "$etat/starter-expo-app" "$etat/starter-go-api"; passe
+  check "après un arrêt ou un saut : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
+}
+
+groupe_pendant() {
+  depot pendant
+  # Fichier modifié pendant la suite, par l'un des tests.
+  printf 'echo m >> "%s"\n' "$reg/template/neuf.md" > "$etat/starter-go-api"; passe
+  check "fichier modifié pendant la suite : rien pour les tests qui en dépendent" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  rm "$etat/starter-go-api"; passe
+  check "fichier modifié pendant la suite : rien n'a été mémorisé" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+
+  # Limite de 24 heures des vrais audits de sécurité.
+  vieillir 86000; passe
+  check "audit réel, dernier vert de moins de 24 h : relevé" "$long9" "$(sig WOULD_SKIP)"
+  vieillir 90000; passe
+  check "audit réel, dernier vert de plus de 24 h : rien pour lui seul" "$(sans starter-api-contract)" "$(sig WOULD_SKIP)"
+  vieillir 90000; export AI_CONTEXT_TEST_AUDIT_MAX_HOURS=48; passe; unset AI_CONTEXT_TEST_AUDIT_MAX_HOURS
+  check "audit réel, limite réglée à 48 h : relevé" "$long9" "$(sig WOULD_SKIP)"
+  export AIC_STARTER_LIVE=1; passe; vieillir 90000; passe; unset AIC_STARTER_LIVE
+  check "volet réel, plus de 24 h : seul le test sans audit est relevé" "tech-stack-presets" "$(sig WOULD_SKIP)"
+  export AI_CONTEXT_TEST_AUDIT_MAX_HOURS=vite; passe; unset AI_CONTEXT_TEST_AUDIT_MAX_HOURS
+  check "limite d'audit invalide : 126" "126" "$rc"
+}
+
+groupe_declarations() {
+  depot declarations
+  # Déclarations absentes ou invalides : signalées, test joué, les autres inchangés.
+  cp -R "$reg/tests/unit" "$t13/unit-ok"
+  decl starter-react-web ''
+  decl starter-expo-app '# registre: modules=code-de-depart,inconnu'
+  decl starter-flutter-app '# registre: modules=code-de-depart plus=tests/absent.sh'
+  decl starter-api-contract '# registre: modules=code-de-depart audit=parfois'
+  decl tech-stack-presets '# registre: plus=tag:v1.20.0'
+  printf '# registre: modules=cadre-agents\n' >> "$reg/tests/unit/test-starter-engine.sh"
+  passe
+  check "déclarations invalides : tout est joué, suite verte" "0 10" "$rc $(grep -c . "$etat/joues")"
+  check "déclarations invalides : seuls les tests valides sont relevés" "starter-dotnet-api starter-python-api starter-go-api" "$(sig WOULD_SKIP)"
+  check "REGISTRY_INVALID : raisons" "test-starter-api-contract : élément inconnu 'audit=parfois'
+test-starter-engine : plusieurs déclarations
+test-starter-expo-app : module inconnu 'inconnu'
+test-starter-flutter-app : fichier absent 'tests/absent.sh'
+test-starter-react-web : déclaration absente
+test-tech-stack-presets : aucun module" "$(printf '%s\n' "$out" | sed -n 's/^REGISTRY_INVALID //p')"
+  cp "$t13/unit-ok"/* "$reg/tests/unit/"; passe
+  check "déclarations rétablies : les neuf" "$long9" "$(sig WOULD_SKIP)"
+}
+
+groupe_memoire() {
+  depot memoire
+  # Fichier ignoré par Git sous template/ : l'empreinte ne le voit pas, aucun relevé.
+  echo x > "$reg/template/apps/local.ignore"; passe
+  check "fichier ignoré sous template/ : rien" "0" "$(signaux)"
+  rm "$reg/template/apps/local.ignore"
+
+  # Suite interrompue : aucun signal, rien de mémorisé.
+  avant="$(cat "$memoire"/*)"
+  printf 'touch "%s/parti"; sleep 30\n' "$etat" > "$etat/starter-go-api"
+  PATH="$rb:/usr/bin:/bin" TMPDIR="$t13/journaux" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash "$reg/tests/run-unit-tests.sh" --jobs=10 > "$t13/reg-int.out" 2>&1 &
+  runner_pid=$!
+  tries=0
+  while [ ! -f "$etat/parti" ] && [ "$tries" -lt 600 ]; do sleep 0.1; tries=$((tries + 1)); done
+  kill -TERM "$runner_pid" 2>/dev/null || true
+  rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
+  rm "$etat/starter-go-api"
+  check "suite interrompue : 143, aucun signal" "143 0" "$rc $(grep -cE '^(WOULD_|REGISTRY_)' "$t13/reg-int.out" || true)"
+  check "suite interrompue : mémoire intacte" "$avant" "$(cat "$memoire"/*)"
+
+  # Mémoire abîmée, non inscriptible, dépôt Git absent : suite normale.
+  echo illisible > "$memoire/test-starter-go-api"; passe
+  check "entrée illisible : pas de relevé pour ce test" "0 $(sans starter-go-api)" "$rc $(sig WOULD_SKIP)"
+  passe
+  check "entrée illisible : remplacée par le vert suivant" "$long9" "$(sig WOULD_SKIP)"
+  rm -rf "$memoire"; touch "$memoire"; decl starter-react-web ''; passe
+  check "mémoire non inscriptible : suite normale, aucun signal" "0 0 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(signaux) $(last "$out")"
+  rm -rf "$reg/.git"; passe
+  check "sans dépôt Git : suite normale, aucun signal" "0 0 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(signaux) $(last "$out")"
+}
+
+# Outil dont la commande de version ne rend jamais la main : le relevé est abandonné, jamais
+# la suite ; rien ne reste en vie, ni après la limite, ni après une interruption.
+groupe_fige() {
+  depot fige
+  printf 'sleep 300 &\necho $! > "%s/fige.pid"\nwait\n' "$etat" > "$etat/fige-uv"
+  export AI_CONTEXT_TEST_MAX_SECONDS=12; passe; unset AI_CONTEXT_TEST_MAX_SECONDS
+  check "outil figé : suite normale, tout est joué, aucun signal" "0 10 0 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(grep -c . "$etat/joues") $(signaux) $(last "$out")"
+  check "outil figé : arrêté avec ce qu'il a lancé" "mort" "$(vivant "$(cat "$etat/fige.pid")" && echo vivant || echo mort)"
+  rm "$etat/fige.pid"
+  PATH="$rb:/usr/bin:/bin" TMPDIR="$t13/journaux" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash "$reg/tests/run-unit-tests.sh" --jobs=10 > "$t13/reg-fige.out" 2>&1 &
+  runner_pid=$!
+  tries=0
+  while [ ! -s "$etat/fige.pid" ] && [ "$tries" -lt 600 ]; do sleep 0.1; tries=$((tries + 1)); done
+  t0=$(date +%s)
+  kill -TERM "$runner_pid" 2>/dev/null || true
+  rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
+  t1=$(( $(date +%s) - t0 ))
+  check "interruption pendant le relevé : 143 sans attendre" "143 1" "$rc $([ "$t1" -le 15 ] && echo 1 || echo "0 (${t1}s)")"
+  check "interruption pendant le relevé : rien ne reste en vie" "mort" "$(vivant "$(cat "$etat/fige.pid")" && echo vivant || echo mort)"
+  rm "$etat/fige-uv"; passe
+  check "outil de nouveau normal : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
+}
+
+groupes="fige contenu propre versions1 versions2 outils variables rouges sauts pendant declarations memoire"
+for g in $groupes; do ( fails=0; "groupe_$g"; exit "$fails" ) > "$tmp/groupe-$g.out" 2>&1 & eval "pid_$g=$!"; done
+for g in $groupes; do
+  rc=0; eval "wait \$pid_$g" || rc=$?
+  cat "$tmp/groupe-$g.out"
+  [ "$rc" -eq 0 ] || { echo "  ✗ registre, groupe $g : code $rc"; fails=$((fails + rc)); }
+done
+
+# 14. Le vrai registre : neuf tests existants, aucun chemin mort, aucun outil oublié.
+check "registre : les neuf tests longs" "$(printf 'test-%s\n' $long9 | sort)" "$(sed -n 's/^test //p' tests/test-modules.conf 2>/dev/null | sort)"
+morts=""
+while read -r sorte _ chemin; do
+  case "$sorte" in module|reste) [ -n "$(git ls-files -- ":(glob)$chemin" | sed -n 1p)" ] || morts="$morts $chemin" ;; esac
+done < tests/test-modules.conf
+check "registre : chaque chemin de module désigne un fichier suivi" "" "$morts"
+verifies="$(for n in $long9; do sed -n 's/.*for bin in \([^;]*\);.*/\1/p; s/.*command -v \([a-z][a-z]*\).*/\1/p' "tests/unit/test-$n.sh"; done | tr ' ' '\n' | sort -u)"
+check "registre : liste commune = outils vérifiés au départ par les neuf tests" "$verifies" "$(sed -n 's/^outil \([^ ]*\) .*/\1/p' tests/test-modules.conf | sort)"
 
 # 9. Câblage : la suite configurée passe par le lanceur, le smoke ne rejoue pas tests/unit.
 cmd="$(bash -c '. .ai/scripts/_lib.sh; _read_yaml_scalar quality full_test_cmd .ai/project/config.yml')"

@@ -182,3 +182,4 @@ Sans objet.
 
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-presets-tech-go-expo.md`.
 - 2026-11-27 — Règle `stack-auth` précisée par `core/starter-api-contract` (lot 04) : l'interdiction des données personnelles dans un JWT vise les jetons émis par le projet ; ceux du fournisseur d'identité peuvent porter `email` et `name`, jamais écrits dans un journal, une métrique ou une réponse hors du contrat (PRV-1, éprouvé par la suite de conformité). Pointeur conditionnel vers la suite de conformité ajouté dans le même lot.
+- 2026-12-19 — Test `tests/unit/test-tech-stack-presets.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
