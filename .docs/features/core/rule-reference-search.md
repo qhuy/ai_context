@@ -49,7 +49,7 @@ progress:
   phase: review
   step: "lot 1 : références des dépôts déclarés"
   blockers: []
-  resume_hint: "lot 1 codé et testé ; reste la suite complète et l'accord de commit, puis le lot 2 (guide, workflow) et le lot 3 (lenteur et classement de --rules) du cadrage 2026-12-19"
+  resume_hint: "lots 1 (recherche) et 2 (guide, workflow/knowledge-business-rule-links) faits ; reste le lot 3 du cadrage 2026-12-19 : lenteur et classement de --rules"
   updated: 2026-12-19
 ---
 

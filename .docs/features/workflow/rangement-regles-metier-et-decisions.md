@@ -202,3 +202,4 @@ Constats de la sixième et dernière revue adverse du lot (codex, verdict bloqua
 - 2026-12-18 — Développement du lot sur la branche `feat/rangement-regles-metier-et-decisions`, sans étiquette ni diffusion ; décisions de mise en œuvre prises par la session de pilotage, à confirmer par Huy.
 - 2026-12-18 — Cadrage rédigé en brouillon à la demande de Huy, avec ses onze décisions. Faits cités relus dans ce dépôt ; les mesures de BOB V2 et BOB V3 sont reprises du constat initial.
 - 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : les fonctions de lecture de `knowledge.reference_repos` et des voisins passent de `knowledge.sh` à `_knowledge.sh` ; contrôle de déclaration inchangé, `test-rule-declaration.sh` vert.
+- 2026-12-19 (traversée par `workflow/knowledge-business-rule-links`, recherche dans les autres dépôts) : le guide renvoie à `features-search.sh` ; déclaration des règles métier inchangée.

@@ -94,10 +94,9 @@ Au cadrage, avant de proposer la fiche du livrable :
 
 1. Nommer chaque règle que l'intention applique ou modifie, en vocabulaire
    métier (`<domaine>-<objet>-<aspect>`, « Nommage et rangement »).
-2. Chercher sa référence : `features-search.sh --rules -- <termes>`, puis
-   `aic.sh knowledge search` pour une règle héritée du hub ; si le code de la règle est dans un autre dépôt,
-   chercher aussi dans ce dépôt, où vit sa référence (« Créer la référence
-   d'un projet »).
+2. Chercher sa référence : `features-search.sh --rules -- <termes>`, autres
+   dépôts compris (« Plusieurs dépôts »), puis `aic.sh knowledge search` pour
+   une règle héritée du hub.
 3. Selon le résultat :
    - référence trouvée, règle inchangée : la future fiche portera
      `knowledge_applies` vers elle ;
@@ -857,14 +856,14 @@ Chaque contenu a une seule place :
 
 La référence vit souvent dans un autre dépôt que la fiche qui l'applique. Le
 lien s'écrit `feature://<dépôt>/<scope>/<id>`, où `<dépôt>` est le nom court
-du dépôt de la référence. Chercher la référence dans ce dépôt avec l'outil
-documentaire dont dispose le projet (checkout local, base documentaire) ; ne
-jamais écrire dans l'autre dépôt depuis la tâche courante : une proposition de
-changement y passe par une fiche de ce dépôt.
+du dépôt de la référence. `features-search.sh` rend ce lien, trouvé par titre
+et mots-clés ; « Recherche incomplète » n'est jamais une absence. Avant de créer
+une référence, lancer aussi `--rules` dans le dépôt qui code la règle. Ne jamais
+écrire dans l'autre dépôt depuis la tâche courante : un changement y passe par
+une fiche de ce dépôt.
 
-Pour vérifier ces liens, chaque poste indique où sont les dépôts voisins, dans
-`.ai/neighbors.local` : ce fichier n'est pas versionné, les chemins dépendent
-du poste.
+Chaque poste indique où sont les dépôts voisins dans `.ai/neighbors.local`,
+fichier non versionné.
 
 ```text
 # .ai/neighbors.local — une ligne « nom=chemin » (nom du lien, checkout local)
@@ -889,8 +888,8 @@ autre-depot=../autre-depot
   poste qui lance le contrôle. Hors mode strict, il est informatif.
 - `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
   `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
-- Un worktree ou un clone neuf n'a pas le fichier : le recopier ou poser la
-  variable. Hors Git (TFVC), l'exclure du contrôle de source.
+- Clone neuf, ou worktree neuf (sauf pour la recherche) : recopier le fichier
+  ou poser la variable. Hors Git (TFVC), l'exclure du contrôle de source.
 
 ### Dépôt de cadrage : application, dépôt et dossier
 

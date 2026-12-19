@@ -5,7 +5,7 @@ scope_probable: "core (recherche), puis workflow (procédure) par passage de rel
 route: "feature"
 level: "high"
 evidence: "Lectures du 2026-12-19 sur main (b29a24ab) : .ai/scripts/features-search.sh, .ai/scripts/knowledge.sh:345-470, .ai/workflows/business-knowledge.md § Plusieurs dépôts, fiches core/rule-reference-search et workflow/knowledge-reference-repo-routing. Relevé sur les sessions Claude Code d'un poste (2 au 18 décembre 2026), recherches rejouées dans deux dépôts, temps mesurés."
-next_hint: "Lot 1 codé dans core/rule-reference-search (rouverte le 2026-12-19). Suite : lot 2 (workflow, par passage de relais), puis lot 3 (--rules)."
+next_hint: "Lots 1 (core/rule-reference-search) et 2 (workflow/knowledge-business-rule-links) faits le 2026-12-19. Suite : lot 3 (--rules), puis diffusion et nouvelle mesure."
 created_at: "2026-12-19"
 updated_at: "2026-12-19"
 ---
@@ -79,7 +79,7 @@ Anti-objectif : ajouter une consigne de plus. Si l'agent doit retenir une nouvel
 |---|---|---|
 | Temps ajouté : environ 6 secondes pour indexer deux voisins (1 209 fiches) à froid | Validé au lot 1 | Index mémorisé dans le dépôt courant, ignoré par Git, accepté par `feature_index_is_fresh`. Mesure : 6,6 secondes la première fois, puis 1,9 seconde au lieu de 0,7 |
 | Forme JSON : le tableau actuel ne doit pas changer pour ses consommateurs | Validé au lot 1 | Mêmes objets ; `repo`, `uri` et `applicable` sur les seuls résultats voisins |
-| Repli sur la copie principale : la procédure dit aujourd'hui de recopier le fichier | Validé au lot 1 | Repli codé pour la recherche seulement ; l'étendre à `check-links` relève du lot 2 |
+| Repli sur la copie principale : la procédure dit aujourd'hui de recopier le fichier | Validé au lot 1 | Repli codé pour la recherche seulement ; `check-links` et `impacts` demandent toujours le fichier, le guide le dit |
 | Échantillon petit, un seul poste, Codex non mesuré, classement fait par une seule personne | Risque accepté | Refaire la même mesure après diffusion |
 | Voir une référence ne garantit pas que l'agent l'applique | Risque accepté | Mesurer aussi la référence citée dans la fiche |
 

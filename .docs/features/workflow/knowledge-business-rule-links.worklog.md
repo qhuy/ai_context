@@ -405,3 +405,11 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 5 (`docs/audit/2026-12-19-inventaire-regles.md`) : dans `.ai/workflows/business-knowledge.md` (+ miroir), « Cycle d'une proposition » renvoie à « Déclarer les règles d'une fiche », qui imposait déjà de créer la référence avant le développement ; le paragraphe n'annonce plus un blocage à la seule clôture. Contrôles inchangés.
+
+## 2026-12-19 — guide aligné sur la recherche dans les autres dépôts
+
+- HANDOFF reçu de `core/rule-reference-search`, lot 2 du cadrage `2026-12-19-recherche-references-depots-declares`, accordé par le mainteneur.
+- `.ai/workflows/business-knowledge.md` (et modèle) : la consigne de chercher dans l'autre dépôt « avec l'outil documentaire dont dispose le projet » disparaît ; `features-search.sh` le fait pour les dépôts déclarés. 83 caractères de moins.
+- Gardé : avant de créer une référence, lancer `--rules` dans le dépôt qui code la règle, car la recherche ne lit pas le texte des règles voisines. À retirer si le lot 3 le permet.
+- Gardé : recopier `.ai/neighbors.local` dans une copie de travail neuve, sauf pour la recherche ; `check-links` et `impacts` ne lisent pas celui de la copie principale.
+- Contrôle : `test-business-knowledge-pointers.sh` échoue sur l'ancien texte, passe sur le nouveau.
