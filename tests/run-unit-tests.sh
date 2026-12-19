@@ -24,6 +24,9 @@
 # Signaux (affichés même avec --quiet, sans effet sur le code de sortie) :
 #   SLOW <nom> <durée>s (seuil <s>s)  : test plus long que AI_CONTEXT_TEST_SLOW_SECONDS
 #                                       (défaut 300) ; c'est lui qui borne la suite.
+#   TIMEOUT <nom> <durée>s (limite <s>s) : test arrêté parce qu'il dépassait
+#                                       AI_CONTEXT_TEST_MAX_SECONDS (défaut 1800). Il est
+#                                       rouge, avec le code 124 ; son nettoyage est joué.
 #   DOCKER_LEFTOVERS: containers=+<n> networks=+<n> volumes=+<n> : <noms>  : objets Docker
 #                                       apparus pendant la suite et encore là à la fin, avec
 #                                       les cinq premiers noms. Relevé sur la
@@ -35,7 +38,9 @@
 # dossier de journaux inutilisable) : check-baseline-regression.sh lit 126 comme une suite
 # non exécutée (`inconclusive`), jamais comme un rouge comparable à la base. Un test sans code de retour enregistré (tué, interrompu)
 # compte comme un échec. Interrompu (INT, TERM, HUP), le lanceur arrête tous ses
-# descendants, écrit `UNIT_TESTS: fail reason=interrompu` et sort en 130, 143 ou 129.
+# descendants, écrit `UNIT_TESTS: fail reason=interrompu` et sort en 130, 143 ou 129. Un
+# test arrêté (interruption ou limite de durée) a AI_CONTEXT_TEST_GRACE_SECONDS (défaut 30)
+# pour nettoyer ce qu'il a créé ; au-delà, il est tué.
 # Limite : lancé en arrière-plan par un shell non interactif, bash démarre avec SIGINT
 # ignoré et ne peut plus le piéger ; TERM et HUP restent pris en compte (c'est TERM
 # qu'envoie check-baseline-regression.sh).
@@ -74,6 +79,9 @@ LONG_TESTS=(
 
 jobs="${AI_CONTEXT_TEST_JOBS:-}"
 slow_after="${AI_CONTEXT_TEST_SLOW_SECONDS:-300}"
+# Plus long test vert relevé le 2026-12-19 : 1333 s (test-starter-engine, poste saturé).
+max_seconds="${AI_CONTEXT_TEST_MAX_SECONDS:-1800}"
+grace="${AI_CONTEXT_TEST_GRACE_SECONDS:-30}"
 logs=""
 quiet=0
 selected=()
@@ -82,7 +90,7 @@ for arg in "$@"; do
     --jobs=*) jobs="${arg#*=}" ;;
     --logs=*) logs="${arg#*=}" ;;
     --quiet)  quiet=1 ;;
-    -h|--help) sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "run-unit-tests.sh : argument inconnu '$arg'" >&2; exit 126 ;;
     *) selected+=("$arg") ;;
   esac
@@ -97,6 +105,14 @@ if ! [[ "$jobs" =~ ^[1-9][0-9]{0,2}$ ]] || [[ "$jobs" -gt 256 ]]; then
 fi
 if ! [[ "$slow_after" =~ ^[1-9][0-9]{0,5}$ ]]; then
   echo "run-unit-tests.sh : AI_CONTEXT_TEST_SLOW_SECONDS attend un entier positif (reçu '$slow_after')" >&2
+  exit 126
+fi
+if ! [[ "$max_seconds" =~ ^[1-9][0-9]{0,5}$ ]]; then
+  echo "run-unit-tests.sh : AI_CONTEXT_TEST_MAX_SECONDS attend un entier positif (reçu '$max_seconds')" >&2
+  exit 126
+fi
+if ! [[ "$grace" =~ ^[1-9][0-9]{0,3}$ ]]; then
+  echo "run-unit-tests.sh : AI_CONTEXT_TEST_GRACE_SECONDS attend un entier positif (reçu '$grace')" >&2
   exit 126
 fi
 command -v xargs >/dev/null 2>&1 || { echo "run-unit-tests.sh : xargs introuvable" >&2; exit 126; }
@@ -195,33 +211,59 @@ docker_objects() {
 # AI_CONTEXT_LOCK_DIR garde le sien.
 mkdir -p "$logs/.locks" || { echo "run-unit-tests.sh : impossible de créer '$logs/.locks'" >&2; exit 126; }
 
-# Lanceur d'un test (arguments : <dossier des journaux> <test>, xargs ajoutant le test
-# en dernier) : sortie complète dans <nom>.log, puis « <code> <durée> » dans <nom>.rc.
-# Le .rc n'est écrit qu'à la fin : son absence signale un test interrompu.
+# Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
+# xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis
+# « <code> <durée> [limite] » dans <nom>.rc. Le .rc n'est écrit qu'à la fin : son absence
+# signale un test interrompu.
+# Chaque test a son propre groupe de processus (`set -m`, coupé aussitôt pour que les
+# commandes suivantes ne touchent pas au terminal) : tout ce qu'il lance y reste, même
+# pendant son nettoyage ou après la mort d'un parent, et s'arrête d'un seul ordre. Un test
+# est arrêté quand il dépasse la limite (code 124, même s'il rend 0 : il n'est pas allé au
+# bout) ou quand la suite est interrompue : SIGTERM, la grâce pour nettoyer, puis SIGKILL.
 # shellcheck disable=SC2016 # développé par le bash enfant, pas ici
-run_one='logs="$1"; t="$2"; n="$(basename "$t" .sh)"; s=$(date +%s)
-AI_CONTEXT_LOCK_DIR="$logs/.locks/$n" bash "$t" >"$logs/$n.log" 2>&1 </dev/null; rc=$?
-printf "%s %s\n" "$rc" "$(( $(date +%s) - s ))" >"$logs/$n.rc"
+run_one='logs="$1"; max="$2"; grace="$3"; t="$4"; n="$(basename "$t" .sh)"; SECONDS=0
+stop=""; trap "stop=interrompu" TERM INT HUP
+set -m
+AI_CONTEXT_LOCK_DIR="$logs/.locks/$n" bash "$t" >"$logs/$n.log" 2>&1 </dev/null & p=$!
+set +m
+while kill -0 "$p" 2>/dev/null; do
+  [ -n "$stop" ] || [ "$SECONDS" -lt "$max" ] || stop=limite
+  [ -z "$stop" ] || break
+  sleep 0.2
+done
+if [ -n "$stop" ]; then
+  kill -TERM -- "-$p" 2>/dev/null; i=0
+  while [ "$i" -lt $((grace * 5)) ] && kill -0 -- "-$p" 2>/dev/null; do sleep 0.2; i=$((i + 1)); done
+  kill -KILL -- "-$p" 2>/dev/null
+fi
+wait "$p"; rc=$?
+[ "$stop" != interrompu ] || exit 0
+if [ "$stop" = limite ]; then
+  rc=124; printf "run-unit-tests.sh : limite de %s s dépassée, test arrêté\n" "$max" >>"$logs/$n.log"
+fi
+printf "%s %s %s\n" "$rc" "$SECONDS" "$stop" >"$logs/$n.rc"
 exit 0'
 
 # Interruption : arrêter tous les descendants (xargs, lanceurs, tests) avant de sortir.
 # `set -m` place chaque tâche lancée en arrière-plan dans son propre groupe de processus
-# (identifiant = PID de la tâche) : un `kill` sur le groupe atteint toute la descendance
-# sans parcourir l'arbre, et un Ctrl-C au terminal n'atteint que le lanceur, qui arrête
-# alors le groupe lui-même. SIGTERM, deux secondes de grâce, puis SIGKILL pour un
-# descendant qui ignorerait SIGTERM. Lancements en arrière-plan + `wait` : bash ne joue
-# un piège qu'entre deux commandes au premier plan, le `wait` le rend immédiat.
+# (identifiant = PID de la tâche), et un Ctrl-C au terminal n'atteint que le lanceur. Il
+# arrête le groupe de xargs et des lanceurs de test ; chacun de ceux-ci arrête le groupe de
+# son test et l'attend, au plus la grâce. Deux secondes de grâce ne suffisaient pas à
+# retirer un projet Docker : il restait sur le poste. SIGKILL ne sert qu'à un lanceur de
+# test bloqué, d'où les cinq secondes de marge. Lancements en arrière-plan + `wait` : bash
+# ne joue un piège qu'entre deux commandes au premier plan, le `wait` le rend immédiat.
 set -m
 child_pid=""
 stop_children() {
   [[ -n "$child_pid" ]] || return 0
   kill -TERM -- "-$child_pid" 2>/dev/null || kill -TERM "$child_pid" 2>/dev/null || true
   local i=0
-  while [[ $i -lt 20 ]] && kill -0 -- "-$child_pid" 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
+  while [[ $i -lt $(((grace + 5) * 10)) ]] && kill -0 -- "-$child_pid" 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
   kill -KILL -- "-$child_pid" 2>/dev/null || true
   wait "$child_pid" 2>/dev/null || true
   child_pid=""
 }
+
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 130' INT
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 143' TERM
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 129' HUP
@@ -232,7 +274,7 @@ if [[ ${#parallel[@]} -gt 0 ]]; then
   # File d'attente dans un fichier plutôt qu'un tube : xargs est alors seul dans sa tâche,
   # et `$!` est bien l'identifiant du groupe.
   printf '%s\0' "${parallel[@]}" > "$logs/.queue"
-  xargs -0 -n 1 -P "$jobs" bash -c "$run_one" _run_one_ "$logs" < "$logs/.queue" >/dev/null 2>"$logs/.xargs.err" &
+  xargs -0 -n 1 -P "$jobs" bash -c "$run_one" _run_one_ "$logs" "$max_seconds" "$grace" < "$logs/.queue" >/dev/null 2>"$logs/.xargs.err" &
   child_pid=$!
   xargs_rc=0
   wait "$child_pid" || xargs_rc=$?
@@ -249,7 +291,7 @@ if [[ ${#parallel[@]} -gt 0 ]]; then
   fi
 fi
 for t in "${serial[@]+"${serial[@]}"}"; do
-  bash -c "$run_one" _run_one_ "$logs" "$t" >/dev/null 2>&1 &
+  bash -c "$run_one" _run_one_ "$logs" "$max_seconds" "$grace" "$t" >/dev/null 2>&1 &
   child_pid=$!
   wait "$child_pid" || true
   child_pid=""
@@ -262,7 +304,7 @@ for t in "${selected[@]}"; do
   n="$(basename "$t" .sh)"
   total=$((total + 1))
   rc="" dur="?"
-  [[ -f "$logs/$n.rc" ]] && read -r rc dur < "$logs/$n.rc"
+  [[ -f "$logs/$n.rc" ]] && read -r rc dur _ < "$logs/$n.rc"
   if [[ "$rc" == "0" ]]; then
     passed=$((passed + 1))
     [[ "$quiet" -eq 1 ]] || echo "PASS $n ${dur}s"
@@ -285,9 +327,10 @@ fi
 # d'une autre session), toujours affichés pour ne pas passer inaperçus.
 for t in "${selected[@]}"; do
   n="$(basename "$t" .sh)"
-  rc="" dur=""
-  [[ -f "$logs/$n.rc" ]] && read -r rc dur < "$logs/$n.rc"
+  rc="" dur="" why=""
+  [[ -f "$logs/$n.rc" ]] && read -r rc dur why < "$logs/$n.rc"
   [[ "$dur" =~ ^[0-9]+$ && "$dur" -gt "$slow_after" ]] && echo "SLOW $n ${dur}s (seuil ${slow_after}s)"
+  [[ "$why" == limite ]] && echo "TIMEOUT $n ${dur}s (limite ${max_seconds}s)"
 done
 if [[ "$docker_check" == 1 && -f "$logs/.docker-before" ]]; then
   docker_objects | sort > "$logs/.docker-after"

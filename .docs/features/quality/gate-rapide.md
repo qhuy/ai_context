@@ -42,7 +42,7 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: spec
+  phase: implement
   step: "lot 3 décidé, non codé : registre « module → tests » des neuf tests longs, étapes 1 (relevé) et 2 (preuves) ; aucun test sauté ni choisi"
   blockers: []
   resume_hint: "Coder l'étape 1 du § Lot 3 (relevé seul : aucun test sauté ni choisi), accord du 2026-12-19 ; accord séparé pour l'étape 2 ; étape 3 non décidée."
@@ -95,7 +95,8 @@ débat : la suite complète configurée reste réellement exécutée.
 ## Invariants
 
 - Un seul test rouge rend la suite rouge (code 1) ; un test sans code de retour enregistré
-  (tué, interrompu) compte comme rouge, jamais comme vert.
+  (tué, interrompu) compte comme rouge, jamais comme vert. Un test arrêté parce qu'il dépasse la
+  limite de durée est rouge aussi, même s'il rend 0 : il n'est pas allé au bout.
 - Chaque test garde sa sortie complète (stdout et stderr) dans son propre fichier, dans un dossier
   neuf ou vide : aucun résultat d'une exécution antérieure ne peut être relu comme actuel ; deux
   tests homonymes sont refusés avant lancement.
@@ -132,7 +133,7 @@ débat : la suite complète configurée reste réellement exécutée.
   `kill_tree` dans `adverse-review.sh` et `collect_tree` dans `check-baseline-regression.sh`,
   aucune exposée par `_lib.sh` ni déclarée comme capacité. Ni copie de l'une d'elles, ni nouvel
   utilitaire : le lanceur active `set -m`, qui donne à la tâche `xargs` son propre groupe de
-  processus, et l'arrête par `kill` sur le groupe (SIGTERM, deux secondes de grâce, SIGKILL). Les
+  processus, et l'arrête par `kill` sur le groupe (SIGTERM, une grâce pour nettoyer, SIGKILL). Les
   deux fonctions existantes restent une dette dispersée, hors de ce lot.
 - **Le smoke ne rejoue plus les tests unitaires** plutôt que les rejouer en parallèle : la suite
   complète les joue déjà dans chaque chemin qui lance le smoke (gate locale par
@@ -180,6 +181,17 @@ débat : la suite complète configurée reste réellement exécutée.
   première ligne ni son code de retour. Un résultat rendu par `--reuse` ne les rejoue pas : la
   suite n'a pas tourné. Les workflows d'intégration continue appellent le lanceur
   directement, donc affichent déjà les signaux.
+- **Limite de durée par test, et vrai délai de nettoyage** (2026-12-19). Docker s'est figé sur une construction
+  d'image : `test-starter-api-contract` a attendu jusqu'à 6 779 s avant d'échouer, et la suite avec lui. Le lanceur
+  arrête désormais un test après `AI_CONTEXT_TEST_MAX_SECONDS` (1 800 s ; plus long test vert relevé : 1 333 s, poste
+  saturé) et le rend rouge, code 124. Un test arrêté, par la limite ou par une interruption, a
+  `AI_CONTEXT_TEST_GRACE_SECONDS` (30 s) pour nettoyer, au lieu de 2 s. Preuve du défaut : un nettoyage de 5 s était
+  coupé, d'où des projets Docker abandonnés après chaque suite interrompue.
+- **Un groupe de processus par test** (2026-12-19), dans la suite du choix ci-dessus pour `xargs`. Le lanceur de chaque
+  test place celui-ci dans son propre groupe et l'arrête d'un seul ordre : tout ce que le test lance y reste, même
+  pendant son nettoyage ou après la mort d'un parent. Ni surveillant commun, ni parcours d'arbre, ni nouvel utilitaire.
+  Écarté après deux relectures bloquantes : un surveillant qui suivait les processus par une liste relevée à l'arrêt ;
+  il manquait ceux créés ensuite. Écarté aussi : `timeout`, absent de macOS.
 
 ## Lot 3 — registre « module → tests » (décidé le 2026-12-19, non livré)
 
@@ -427,7 +439,12 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   quand des objets Docker apparus pendant la suite sont encore là à la fin, avec leurs cinq
   premiers noms pour reconnaître d'un coup d'œil un projet rendu par un test. Le relevé Docker se
   fait sur la suite complète seulement ; `AI_CONTEXT_TEST_DOCKER_CHECK=1` le force sur un
-  sous-ensemble, `=0` le coupe. Sans Docker, aucun relevé.
+  sous-ensemble, `=0` le coupe. Sans Docker, aucun relevé ;
+  `TIMEOUT <nom> <durée>s (limite <s>s)` pour un test arrêté par la limite de durée, en plus de sa ligne `FAIL` avec
+  `rc=124` ; la raison est écrite à la fin de son journal. Un test qui rend lui-même 124 n'a pas ce signal.
+- Arrêt d'un test (limite ou interruption) : SIGTERM à tous ses processus, nettoyage du test joué, puis SIGKILL à ce
+  qui reste après la grâce. La grâce vaut aussi pour un descendant qui nettoie encore alors que le test a déjà rendu la
+  main : le lanceur l'attend avant de conclure. Il n'attend pas la fin de la grâce quand tout est déjà arrêté.
 - `bash tests/smoke-test.sh` n'appelle plus aucun `tests/unit/*.sh`.
 - Le journal de branche de `check-baseline-regression.sh` montre désormais les tests exécutés et
   leur nombre (il était vide : l'ancienne commande jetait toute sortie).
@@ -436,6 +453,7 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 
 - Sortie `UNIT_TESTS:` en dernière ligne, machine-lisible ; codes 0 (vert), 1 (un test rouge),
   126 (suite non lancée), 130 / 143 / 129 (interrompue).
+- `AI_CONTEXT_TEST_MAX_SECONDS` (1800) et `AI_CONTEXT_TEST_GRACE_SECONDS` (30) : entiers positifs, sinon code 126.
 - `quality.full_test_cmd: 'bash tests/run-unit-tests.sh'` dans `.ai/project/config.yml`.
 
 ## Validation
@@ -454,7 +472,11 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   seuil est signalé (aussi avec `--quiet`) sans rougir la suite, un test rapide ne l'est pas,
   un seuil invalide donne 126 ; avec un faux `docker`, un conteneur et un volume laissés par un
   test sont comptés et nommés, rien n'est signalé sans reste, ni sur un sous-ensemble sans
-  réglage ; l'aide recopie l'en-tête jusqu'à sa dernière ligne et décrit les deux signaux.
+  réglage ; l'aide recopie l'en-tête jusqu'à sa dernière ligne et décrit les trois signaux.
+- `tests/unit/test-run-unit-tests.sh`, cas 8 ter et 11 bis : un nettoyage de 4 s va au bout après une interruption ; un test
+  figé est arrêté, rouge, nommé et nettoyé sans toucher les autres ; un descendant sourd à SIGTERM et séparé de son
+  parent est tué après la grâce ; un test arrêté qui rend 0 reste rouge ; le nettoyage d'un descendant va au bout après
+  la fin du test ; un processus créé pendant ce nettoyage est arrêté après la grâce ; réglages invalides en 126.
 - Mesures avant/après chronométrées : worklog.
 
 ## Risques
@@ -475,8 +497,13 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   rejoue alors la base, il ne passe jamais pour vert.
 - Lanceurs imbriqués (seul cas : `test-run-unit-tests.sh`, qui lance le lanceur sur des tests
   factices pendant environ 3 s) : chacun a son propre groupe de processus ; une interruption de la
-  suite pendant cette fenêtre peut laisser un test factice vivre jusqu'à 30 s (réserve de la
+  suite pendant cette fenêtre peut laisser un test factice vivre jusqu'à 60 s (réserve de la
   passe adverse, acceptée).
+- La limite de durée ne répare pas Docker : elle borne l'attente. Sur un poste très chargé ou avec les volets réels
+  (`AIC_STARTER_LIVE=1`), un test sain peut la dépasser : relever `AI_CONTEXT_TEST_MAX_SECONDS`.
+- Un processus qu'un test place lui-même dans un autre groupe (`set -m`) n'est pas arrêté par le lanceur : le test doit
+  le faire dans son nettoyage. C'était déjà le cas à l'interruption.
+- Un arrêt par SIGKILL du lanceur lui-même ne laisse aucun nettoyage : les restes Docker sont alors à retirer à la main.
 - Un test qui tue son lanceur peut arrêter `xargs` : les tests non lancés n'ont pas de code et sont
   comptés rouges, jamais verts.
 - Tant que la base de comparaison ne contient pas `tests/run-unit-tests.sh`, une branche rouge
@@ -515,3 +542,5 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 - 2026-12-19 : lot 3 décidé, non codé (§ Lot 3) : registre « module → tests » pour les neuf tests longs, étapes 1 et 2.
   Il remplace une mémoire à empreinte large, acceptée puis abandonnée le même jour. Après trois relectures croisées
   bloquantes, ces deux étapes ne font que relever et prouver ; choisir ou sauter des tests n'est qu'une intention (étape 3).
+- 2026-12-19 : limite de durée par test (`TIMEOUT`, code 124) et 30 s de nettoyage au lieu de 2 s, après un blocage de
+  Docker qui a retenu une suite 1 h 53.

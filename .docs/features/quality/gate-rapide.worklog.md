@@ -329,3 +329,28 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 - **Écart à `.ai/workflows/quality-gate.md`** : cette dernière correction n'a pas été relue, donc aucune preuve de relecture
   valide pour ce texte. Choix du mainteneur : « Oui, sans relecture ». Motif : fiche sans code, sur une branche non
   poussée. La suite complète reste exigée, et le code de l'étape 1 aura sa propre relecture croisée avant `main`.
+
+## 2026-12-19 — limite de durée par test et nettoyage après interruption
+
+- Demande du mainteneur : « fais le ménage, fixe ce qui fonctionne pas, commit ».
+- Constat : Docker Desktop 4.55 se fige par moments sur la lecture d'une image déjà présente (`lease does not exist`).
+  Les journaux de Docker montrent une réponse du registre en 30 s, puis plus rien pendant 1 h 47 : ni réseau, ni projet.
+  Cause interne à Docker non établie ; constructions du même projet en moins de 16 s jusqu'à la veille.
+- Défauts du lanceur, prouvés par un essai : aucune limite de durée ; nettoyage d'un test coupé 2 s après l'arrêt. Le
+  second explique les projets `proj-…` laissés sur le poste (13 relevés, du 2026-12-15 au 2026-12-18).
+- Troisième défaut, dans le test du contrat d'API : `check-baseline-regression.sh` et le lanceur envoient chacun un ordre
+  d'arrêt, et le second coupait le nettoyage en cours. Le test l'ignore désormais pendant qu'il range
+  (`core/starter-api-contract`). Sept autres tests ont le même nettoyage, mais n'utilisent Docker qu'avec
+  `AIC_STARTER_LIVE=1` : non modifiés.
+- Relecture croisée Codex (première passe) : bloquante, deux constats exacts. Un test arrêté qui rendait 0 restait vert ;
+  un descendant encore en train de nettoyer était tué dès que le test rendait la main. Trois contrôles ajoutés, rouges
+  avant correction, verts après.
+- Deuxième passe : bloquante. Les deux constats sont levés, mais un processus créé pendant le nettoyage échappait encore
+  au suivi, et deux fonctions génériques étaient ajoutées hors de `.ai/scripts`. Deuxième défaut de la même famille :
+  reprise du problème au départ plutôt qu'un ajout. Le surveillant et le suivi par liste sont retirés, remplacés par un
+  groupe de processus par test. Essai comparé : processus laissé vivant par la version précédente, arrêté par celle-ci.
+- Vérifié : 82 contrôles du lanceur verts. Le lot 3 n'est toujours pas codé.
+
+## 2026-12-19 20:26 — auto-progress
+- Bascule phase : spec → implement (édits réels détectés sur 2 fichier(s))
+- Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)

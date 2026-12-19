@@ -115,7 +115,7 @@ check "aide depuis tests/" "1" "$(cd tests && bash run-unit-tests.sh --help 2>/d
 # L'aide recopie l'en-tête du lanceur en entier, signaux compris, et rien au-delà.
 help_out="$(bash "$RUNNER" --help 2>/dev/null)"
 check "aide : va jusqu'à la dernière ligne de l'en-tête" "qu'envoie check-baseline-regression.sh)." "$(printf '%s\n' "$help_out" | tail -n 1)"
-check "aide : décrit les deux signaux" "2" "$(printf '%s\n' "$help_out" | grep -c '^  SLOW \|^  DOCKER_LEFTOVERS: ')"
+check "aide : décrit les trois signaux" "3" "$(printf '%s\n' "$help_out" | grep -c '^  SLOW \|^  TIMEOUT \|^  DOCKER_LEFTOVERS: ')"
 
 # 6. Deux tests homonymes : refus avant lancement (sinon le second écraserait le premier).
 mkdir -p "$tmp/d1" "$tmp/d2"
@@ -149,7 +149,7 @@ kill -KILL "$long_pid" 2>/dev/null || true
 
 # 8 bis. Descendant qui ignore SIGTERM : arrêté quand même (SIGKILL après la grâce).
 printf '#!/bin/bash\nbash -c '"'"'trap "" TERM; echo $$ > "%s/s/deaf.pid"; sleep 30'"'"' &\nwait\n' "$tmp" > "$tmp/s/deaf.sh"
-bash "$RUNNER" --jobs=2 --logs="$tmp/l8b" "$tmp/s/deaf.sh" >/dev/null 2>&1 &
+AI_CONTEXT_TEST_GRACE_SECONDS=2 bash "$RUNNER" --jobs=2 --logs="$tmp/l8b" "$tmp/s/deaf.sh" >/dev/null 2>&1 &
 runner_pid=$!
 tries=0
 while [ ! -s "$tmp/s/deaf.pid" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
@@ -160,6 +160,21 @@ sleep 0.2
 check "descendant sourd à SIGTERM : code 143" "143" "$rc"
 check "descendant sourd à SIGTERM : arrêté" "mort" "$(vivant "$deaf_pid" && echo vivant || echo mort)"
 kill -KILL "$deaf_pid" 2>/dev/null || true
+
+# 8 ter. Nettoyage d'un test interrompu : il a le temps de finir (retirer un projet Docker
+# prend plusieurs secondes), et le lanceur rend la main dès que c'est fait.
+printf '#!/bin/bash\ntrap '"'"'sleep 4; touch "%s/s/range.ok"'"'"' EXIT\ntouch "%s/s/range.parti"\nsleep 60\n' "$tmp" "$tmp" > "$tmp/s/range.sh"
+bash "$RUNNER" --jobs=2 --logs="$tmp/l8t" "$tmp/s/range.sh" >/dev/null 2>&1 &
+runner_pid=$!
+tries=0
+while [ ! -f "$tmp/s/range.parti" ] && [ "$tries" -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done
+t0=$(date +%s)
+kill -TERM "$runner_pid" 2>/dev/null || true
+rc=0; wait "$runner_pid" 2>/dev/null || rc=$?
+t1=$(( $(date +%s) - t0 ))
+check "interruption : code 143 après le nettoyage" "143" "$rc"
+check "interruption : le nettoyage du test va au bout" "1" "$([ -f "$tmp/s/range.ok" ] && echo 1 || echo 0)"
+check "interruption : pas d'attente une fois le nettoyage fini" "1" "$([ "$t1" -le 15 ] && echo 1 || echo "0 (${t1}s)")"
 
 # 10. Tests longs en tête de file : avec une seule tâche, l'ordre de départ est l'ordre de
 # la file. Les noms viennent de LONG_TESTS ; un test hors liste passe après.
@@ -198,6 +213,73 @@ rc=0; out="$(bash "$RUNNER" --jobs=2 --logs="$tmp/l11d" "$tmp/t/pass1.sh" "$tmp/
 check "seuil par défaut (300 s) : un test de 3 s n'est pas signalé" "0" "$(printf '%s\n' "$out" | grep -c '^SLOW ' || true)"
 rc=0; AI_CONTEXT_TEST_SLOW_SECONDS=vite bash "$RUNNER" --logs="$tmp/l11x" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "seuil invalide : 126" "126" "$rc"
+
+# 11 bis. Limite de durée : un test figé est arrêté, rouge (124) et nommé ; son nettoyage
+# va au bout, ses descendants sont arrêtés, et les autres tests ne sont pas touchés.
+printf '#!/bin/bash\ntrap '"'"'sleep 1; touch "%s/s/fige.ok"'"'"' EXIT\necho "avant le blocage"\nbash -c '"'"'echo $$ > "%s/s/fige.pid"; sleep 60; :'"'"'\n' "$tmp" "$tmp" > "$tmp/s/fige.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=2 AI_CONTEXT_TEST_GRACE_SECONDS=10 bash "$RUNNER" --jobs=2 --logs="$tmp/l11t" "$tmp/s/fige.sh" "$tmp/t/pass1.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+fige_pid="$(cat "$tmp/s/fige.pid" 2>/dev/null || echo 999999999)"
+check "test figé : suite rouge" "1" "$rc"
+check "test figé : arrêté bien avant sa fin" "1" "$([ "$t1" -le 20 ] && echo 1 || echo "0 (${t1}s)")"
+check "test figé : code 124" "1" "$(printf '%s\n' "$out" | grep -c '^FAIL fige [0-9][0-9]*s rc=124$' || true)"
+check "test figé : signal avec sa durée et la limite" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT fige [0-9][0-9]*s (limite 2s)$' || true)"
+check "test figé : sa sortie est conservée" "avant le blocage" "$(sed -n 1p "$tmp/l11t/fige.log")"
+check "test figé : raison en fin de journal" "run-unit-tests.sh : limite de 2 s dépassée, test arrêté" "$(tail -n 1 "$tmp/l11t/fige.log")"
+check "test figé : nettoyage fait" "1" "$([ -f "$tmp/s/fige.ok" ] && echo 1 || echo 0)"
+check "test figé : descendant arrêté" "mort" "$(vivant "$fige_pid" && echo vivant || echo mort)"
+check "test figé : l'autre test reste vert" "1" "$(printf '%s\n' "$out" | grep -c '^PASS pass1 ' || true)"
+check "test figé : ligne finale" "UNIT_TESTS: fail total=2 passed=1 failed=1" "$(last "$out")"
+# Un descendant sourd à SIGTERM ne retient pas le test au-delà de la grâce.
+printf '#!/bin/bash\nbash -c '"'"'trap "" TERM; echo $$ > "%s/s/sourd.pid"; while :; do sleep 1; done'"'"'\n' "$tmp" > "$tmp/s/sourd.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=2 bash "$RUNNER" --quiet --jobs=1 --logs="$tmp/l11s" "$tmp/s/sourd.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+sourd_pid="$(cat "$tmp/s/sourd.pid" 2>/dev/null || echo 999999999)"
+check "test figé et sourd : arrêté après la grâce" "1" "$([ "$rc" -eq 1 ] && [ "$t1" -le 15 ] && echo 1 || echo "0 (rc=$rc ${t1}s)")"
+check "test figé et sourd : descendant arrêté" "mort" "$(vivant "$sourd_pid" && echo vivant || echo mort)"
+check "test figé : signal affiché avec --quiet" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT sourd ' || true)"
+kill -KILL "$fige_pid" "$sourd_pid" 2>/dev/null || true
+# Un test arrêté qui rend 0 reste rouge : il n'est pas allé au bout.
+printf '#!/bin/bash\ntrap "exit 0" TERM\nsleep 60 &\nwait\n' > "$tmp/s/poli.sh"
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=5 bash "$RUNNER" --jobs=1 --logs="$tmp/l11p" "$tmp/s/poli.sh")" || rc=$?
+check "test arrêté qui rend 0 : suite rouge" "1" "$rc"
+check "test arrêté qui rend 0 : FAIL 124 et TIMEOUT" "2" "$(printf '%s\n' "$out" | grep -cE '^(FAIL poli [0-9]+s rc=124|TIMEOUT poli [0-9]+s \(limite 1s\))$' || true)"
+# Un descendant qui nettoie encore quand son parent a déjà rendu la main garde la grâce, et
+# le lanceur attend qu'il ait fini.
+printf '#!/bin/bash\nbash -c '"'"'trap "sleep 4; touch \\"%s/s/enfant.ok\\"; exit 0" TERM; while :; do sleep 0.2; done'"'"' &\nsleep 60\n' "$tmp" > "$tmp/s/enfant.sh"
+t0=$(date +%s)
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=20 bash "$RUNNER" --jobs=1 --logs="$tmp/l11e" "$tmp/s/enfant.sh")" || rc=$?
+t1=$(( $(date +%s) - t0 ))
+check "test arrêté : le nettoyage d'un enfant va au bout avant le retour du lanceur" "1" "$([ -f "$tmp/s/enfant.ok" ] && echo 1 || echo 0)"
+check "test arrêté : pas d'attente une fois l'enfant fini" "1" "$([ "$t1" -le 14 ] && echo 1 || echo "0 (${t1}s)")"
+# Un processus lancé pendant le nettoyage, par un descendant dont le parent est déjà mort,
+# est arrêté lui aussi après la grâce.
+cat > "$tmp/s/tard.sh" <<'TEST'
+#!/bin/bash
+d="$(cd "$(dirname "$0")" && pwd)"
+bash "$d/tard-enfant" "$d" &
+sleep 60
+TEST
+cat > "$tmp/s/tard-enfant" <<'TEST'
+range() { bash -c 'echo $$ > "$1/tard.pid"; sleep 60; :' _ "$1"; }
+d="$1"; trap 'range "$d"' TERM
+while :; do sleep 0.2; done
+TEST
+rc=0; out="$(AI_CONTEXT_TEST_MAX_SECONDS=1 AI_CONTEXT_TEST_GRACE_SECONDS=3 bash "$RUNNER" --jobs=1 --logs="$tmp/l11n" "$tmp/s/tard.sh")" || rc=$?
+tard_pid="$(cat "$tmp/s/tard.pid" 2>/dev/null || echo absent)"
+check "test arrêté : processus lancé pendant le nettoyage relevé" "1" "$([[ "$tard_pid" =~ ^[0-9]+$ ]] && echo 1 || echo "0 ($tard_pid)")"
+check "test arrêté : processus lancé pendant le nettoyage arrêté" "mort" "$(vivant "${tard_pid/absent/999999999}" && echo vivant || echo mort)"
+kill -KILL "${tard_pid/absent/999999999}" 2>/dev/null || true
+# Un test qui rend lui-même 124 n'est pas annoncé comme arrêté par le lanceur.
+printf '#!/bin/bash\nexit 124\n' > "$tmp/t/rend124.sh"
+rc=0; out="$(bash "$RUNNER" --jobs=1 --logs="$tmp/l11r" "$tmp/t/rend124.sh")" || rc=$?
+check "test qui rend 124 : pas de signal TIMEOUT" "0" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT ' || true)"
+for v in AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS; do
+  rc=0; env "$v=vite" bash "$RUNNER" --logs="$tmp/l11v-$v" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
+  check "$v invalide : 126" "126" "$rc"
+done
 
 # 12. Signal DOCKER_LEFTOVERS : faux docker en tête du PATH, dont l'état est un dossier ;
 # un test y laisse un conteneur et un volume. Simple signal : code de sortie inchangé.

@@ -75,6 +75,9 @@ docker_leftovers() {
   } 2>/dev/null
 }
 cleanup() {
+  # Une suite interrompue envoie parfois deux fois l'ordre d'arrêt : sans cette ligne, le
+  # second coupe le nettoyage et laisse le projet Docker sur le poste.
+  trap '' INT TERM HUP
   docker_teardown
   rm -rf "$tmp"
 }
