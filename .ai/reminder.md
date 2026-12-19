@@ -1,7 +1,7 @@
 🚨 ai_context — hard rules
 
 - Lire `.ai/index.md` AVANT toute action (séquence de chargement y est décrite).
-- Un scope par tour ; cross-scope ⇒ HANDOFF + confirmation utilisateur.
+- Un scope par tâche ; cross-scope ⇒ HANDOFF + confirmation utilisateur.
 - Toute feature DOIT exister sous `.docs/features/<scope>/<id>.md` avant `feat:`.
 - Fin de tâche : **Lecture terminée** (aucune modification durable du dépôt ; caches et temporaires des lectures exclus ; doute ⇒ modification) sans validation de livraison ; **Modification vérifiée** (même sans commit) : gate proportionnée (tests du périmètre), sans suite complète ; **Prêt à livrer** (seul état qui autorise commit ou PR, après accord humain) : validation complète, suite complète comprise ; les deux : evidence (build/tests) + feature à jour — BLOQUANT. Conventional Commits (fr).
 - Sujet peut-être déjà traité ? `bash .ai/scripts/features-search.sh -- <mots>` AVANT d'investiguer ; par chemin : `features-for-path.sh <path>`.

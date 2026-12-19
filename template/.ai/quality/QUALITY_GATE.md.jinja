@@ -65,16 +65,14 @@ Avant d'annoncer « Modification vérifiée » ou « Prêt à livrer », déclar
 
 Si la décision est **C**, la fiche feature concernée doit être modifiée dans le même changement. Si un fichier couvert par `touches:` est modifié, le hook `commit-msg` bloque le commit tant que la fiche feature ou son worklog associé n'est pas staged.
 
-## Feature mesh (BLOQUANT — aucune dérogation)
+## Feature mesh (obligatoire)
 
-**Toute** tâche qui ajoute ou modifie du comportement **DOIT** créer / mettre à jour un fichier feature sous `{{ docs_root }}/features/<scope>/<id>.md`.
+**Toute** tâche qui ajoute ou modifie du comportement, même petite, **DOIT** créer / mettre à jour un fichier feature sous `{{ docs_root }}/features/<scope>/<id>.md`. Ce qui bloque par script est décrit plus bas.
 
 - Un fichier par feature, nommé par `id` stable (ex : `authz-tenant-guard.md`).
 - Rangé dans le dossier du **scope** qui l'implémente (`back/`, `front/`, `architecture/`, `security/`).
 - Frontmatter YAML complet : voir `{{ docs_root }}/FEATURE_TEMPLATE.md`.
 - Cross-refs obligatoires si la feature dépend d'une autre (`depends_on: ["back/foo", "security/bar"]`).
-
-Cette règle est **systématique** — pas de seuil de complexité, pas de "trop petit pour documenter". Le maillage ne devient puissant que s'il est complet.
 
 ## Fraîcheur documentaire (BLOQUANT au commit)
 
@@ -108,7 +106,7 @@ Types autorisés : `feat`, `fix`, `refactor`, `chore`, `test`, `docs`, `style`, 
 Règles :
 
 - **`feat:`** → oblige à toucher un fichier `{{ docs_root }}/features/<scope>/*.md` dans le même commit. Bloqué par `.githooks/commit-msg`.
-- **`fix:` / `refactor:`** sur du code de feature → mettre à jour la section **Historique** du fichier feature concerné.
+- **`fix:` / `refactor:`** sur du code de feature → entrée au worklog (fiche `done` : ligne d'Historique).
 - Tout autre type (`chore`, `docs`, `test`, ...) → pas d'obligation feature, mais le type doit refléter la nature réelle du commit.
 
 Pas de "skip doc" implicite : si tu hésites entre `feat` et `refactor`, c'est probablement `feat`.

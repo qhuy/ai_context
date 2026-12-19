@@ -240,7 +240,7 @@ echo "  ℹ️  Non automatisable — à vérifier humainement :"
 echo "     - CHANGELOG.md : Unreleased finalisé sous le bon numéro de version"
 echo "     - PROJECT_STATE.md : « Dernière version publiée » + roadmap à jour"
 echo "     - MIGRATION.md : instructions si comportement utilisateur changé"
-echo "     - .docs/features/**/*.md impactées : section Historique mise à jour"
+echo "     - .docs/features/**/*.md impactées : worklog à jour (fiche done : Historique)"
 echo
 
 cat <<'EOF'

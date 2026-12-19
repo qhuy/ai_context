@@ -677,3 +677,7 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
 
 - 2026-12-18 — surface traversée : release v1.32.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : `CONTRIBUTING.md` reprend la règle de `.ai/quality/QUALITY_GATE.md` sur la trace d'un `fix:` ou d'un `refactor:`. Surface inchangée.

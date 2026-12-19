@@ -39,7 +39,7 @@ Avant toute écriture :
 4. **Si la feature est en `phase: spec`** → tu démarres l'implémentation. La phase basculera automatiquement à `implement` au commit (hook `pre-commit`).
 
 Hard rules (rappel) :
-- Un scope primaire par tour ; cross-scope ⇒ HANDOFF formel ([`/aic-feature-handoff`] côté Claude, ou bloc HANDOFF manuel dans le worklog).
+- Un scope primaire par tâche ; cross-scope ⇒ HANDOFF formel ([`/aic-feature-handoff`] côté Claude, ou bloc HANDOFF manuel dans le worklog).
 - Conventional Commits en {{ 'français' if commit_language == 'fr' else 'English' }}. `feat:` exige une feature touchée (hook commit-msg bloque sinon).
 - Frontmatter feature : `id` et `scope` doivent matcher `^[a-z0-9][a-z0-9_-]*$`.
 

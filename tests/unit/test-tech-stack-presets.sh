@@ -407,9 +407,10 @@ grep -qxF '2. **Charger les rules tech** : `.ai/rules/tech-react.md`.' "$mdc_r" 
 grep -qxF '2. **Charger les rules tech** : `.ai/rules/tech-expo.md` ; `.ai/rules/stack-auth.md` dès que le changement touche connexion, session ou appel API authentifié.' "$mdc_e" \
   || fail "cursor-expo : étape 2 de front.mdc modifiée"
 # Rendu complet de React et d'Expo identique à la référence d'avant ce lot (empreinte
-# du rendu sans retours chariot, calculée sur le gabarit du commit précédant le lot).
-for pair in "react:ffa43ea0467d0990379265547e4016a5f4bd11999636f64381eee3f84cf2ee3d" \
-  "expo:86f63e367e1004106caa85285e395b03993ca66a8ad88443845ef54b69c76b6a"; do
+# du rendu sans retours chariot). Empreintes recalculées le 2026-12-19 pour un seul
+# mot voulu : « un scope primaire par tâche » au lieu de « par tour ».
+for pair in "react:93204b95e93b332cb516bc992f2c74dba040a88aa20014960a238e9ca17ce45d" \
+  "expo:b76358d3dd17ccfbc2862321d5291367714b7f876c23caef8b2ba742291aec3b"; do
   t="${pair%%:*}"; want="${pair#*:}"
   printf 'agents:\n  - claude\n  - cursor\n' > "$tmp/cursor-ref-$t.yml"
   copier copy --defaults --trust --data-file "$tmp/cursor-ref-$t.yml" \

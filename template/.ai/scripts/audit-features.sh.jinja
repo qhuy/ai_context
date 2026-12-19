@@ -2,13 +2,13 @@
 # audit-features.sh — Audit agent-agnostique du mesh (MVP discover only).
 #
 # Usage :
-#   bash .ai/scripts/audit-features.sh discover <scope> [--apply]
+#   bash .ai/scripts/audit-features.sh discover <scope>
 #   bash .ai/scripts/audit-features.sh --help
 #
 # Périmètre actuel (MVP) :
 #   - mode `discover <scope>` uniquement
-#   - dry-run par défaut, --apply crée des fiches draft minimales (un par groupe orphelin)
-#   - aucune confirmation interactive ; aucun mode `refresh` ; pas de filtrage `--since`
+#   - lecture seule : propose, n'écrit aucune fiche
+#   - aucun mode `refresh` ; pas de filtrage `--since`
 #
 # Pour une UX plus riche (refresh, --interactive, déléguer à `.ai/workflows/feature-new.md`),
 # utiliser la procédure interne `.ai/workflows/feature-audit.md`. Voir aussi la
@@ -28,23 +28,21 @@ cd "$repo_root"
 
 mode="${1:-}"
 target="${2:-}"
-apply=0
 for arg in "$@"; do
   case "$arg" in
-    --apply) apply=1 ;;
+    --apply) echo "--apply n'existe plus : créer chaque fiche après accord (.ai/workflows/feature-new.md)." >&2; exit 1 ;;
     -h|--help) mode="help" ;;
   esac
 done
 
 usage() {
   cat <<'USAGE'
-Usage: bash .ai/scripts/audit-features.sh discover <scope> [--apply]
+Usage: bash .ai/scripts/audit-features.sh discover <scope>
 
 MVP discover only — pas de mode `refresh`, pas de mode interactif.
-Dry-run par défaut. --apply crée des fiches draft minimales.
+Lecture seule : propose des fiches, n'en crée aucune.
 
 Options :
-  --apply       écrit les fiches draft (sinon dry-run)
   -h, --help    affiche cette aide
 USAGE
 }
@@ -141,7 +139,7 @@ if [[ "{% raw %}${#tracked[@]}{% endraw %}" -gt 0 ]]; then
 fi
 
 echo "═══ audit-features discover <$scope> ═══"
-echo "dry-run: $([[ "$apply" -eq 1 ]] && echo "no (--apply)" || echo "yes")"
+echo "dry-run: yes"
 echo
 
 if [[ "{% raw %}${#orphans[@]}{% endraw %}" -eq 0 ]]; then
@@ -180,51 +178,5 @@ for g in "${groups[@]}"; do
   echo "| $first_file | $id_guess | $title_guess |"
 done
 
-if [[ "$apply" -eq 0 ]]; then
-  echo
-  echo "ℹ️ Dry-run terminé. Rejoue avec --apply pour créer les fiches draft."
-  exit 0
-fi
-
 echo
-echo "⚠️ --apply actif : création de fiches draft minimales."
-for g in "${groups[@]}"; do
-  id_guess="$(basename "$g" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
-  [[ -z "$id_guess" ]] && id_guess="todo-feature"
-  feature_file="$AI_CONTEXT_FEATURES_DIR/$scope/$id_guess.md"
-  worklog_file="$AI_CONTEXT_FEATURES_DIR/$scope/$id_guess.worklog.md"
-  [[ -f "$feature_file" ]] && continue
-
-  title_guess="$(echo "$id_guess" | sed -E 's/-+/ /g; s/\b(.)/\U\1/g')"
-  first_file=""
-  for f in "${orphans[@]}"; do
-    d="$(dirname "$f")"
-    [[ "$d" == "." ]] && d="$scope"
-    if [[ "$d" == "$g" ]]; then
-      first_file="$f"
-      break
-    fi
-  done
-  cat > "$feature_file" <<EOF
----
-id: $id_guess
-scope: $scope
-title: $title_guess
-status: draft
-depends_on: []
-touches:
-  - $first_file
----
-EOF
-  cat > "$worklog_file" <<EOF
-# Worklog — $scope/$id_guess
-
-## $(date +%Y-%m-%d) — création par audit-features --apply
-
-- Fiche draft créée automatiquement depuis un groupe d'orphelins.
-EOF
-  echo "  + $feature_file"
-done
-
-bash "$script_dir/build-feature-index.sh" --write >/dev/null 2>&1 || true
-echo "✓ apply terminé"
+echo "ℹ️ Rien n'a été écrit. Créer chaque fiche après accord : .ai/workflows/feature-new.md."

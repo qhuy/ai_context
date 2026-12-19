@@ -32,12 +32,8 @@ Pour la feature choisie (`<scope>/<id>`) :
    - Blockers éventuels
    - Prochaine action recommandée (depuis `progress.resume_hint`)
 
-### Phase 4 — Confirmation
-Demander explicitement : "Je reprends ici, d'accord ?" avant toute écriture de code.
-
 ## NON-NEGOTIABLE RULES
 
-- **Ne jamais supposer** quelle feature reprendre sans confirmation explicite.
 - Si `progress.updated` > 14j → signaler la staleness, demander si la spec est encore valide.
 - Si le worklog contredit `progress.phase` → warn et demander arbitrage.
 - Après reprise → le prochain `feature-update` DOIT refléter le fait qu'on a repris (ligne "reprise par <session>").

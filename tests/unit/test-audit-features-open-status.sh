@@ -9,7 +9,8 @@
 # - le miroir template est identique au script runtime, une fois retirées les
 #   balises d'échappement Jinja `{% raw %}` / `{% endraw %}` ;
 # - sans aucun orphelin, discover conclut « Aucun orphelin détecté » au lieu
-#   d'échouer sous bash 3.2 (liste vide parcourue avec set -u).
+#   d'échouer sous bash 3.2 (liste vide parcourue avec set -u) ;
+# - le script n'écrit aucune fiche : l'ancienne option `--apply` est refusée.
 
 set -euo pipefail
 
@@ -58,5 +59,13 @@ for status in done deprecated archived; do
     || { echo "$out"; fail "$status : src/rule.ts devrait être orphelin"; }
   echo "  ✓ $status laisse src/rule.ts orphelin"
 done
+
+# ─── Aucune écriture de fiche ───
+if out="$( cd "$tmp" && bash .ai/scripts/audit-features.sh discover back --apply 2>&1 )"; then
+  echo "$out"; fail "--apply devrait être refusé"
+fi
+grep -qF "feature-new.md" <<<"$out" || { echo "$out"; fail "le refus de --apply ne renvoie pas vers feature-new.md"; }
+[[ -z "$(find "$tmp/.docs/features" -type f)" ]] || fail "audit-features a écrit une fiche"
+echo "  ✓ --apply refusé, aucune fiche écrite"
 
 echo "✅ test-audit-features-open-status OK"
