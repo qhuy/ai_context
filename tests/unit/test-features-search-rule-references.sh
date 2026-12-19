@@ -7,7 +7,8 @@
 # brouillon mieux classée par ses métadonnées. `features-search.sh --rules`
 # doit rendre la référence active en tête, étiquetée applicable, avec son état
 # de relecture ; le brouillon étiqueté non applicable ; aucune fiche
-# ordinaire ; la coupure signalée ; le repli vers le hub.
+# ordinaire ; la coupure signalée ; le repli vers le hub. Le nombre de mots
+# trouvés prime sur l'applicabilité, et un long texte de règle ne bloque pas.
 
 set -euo pipefail
 
@@ -124,6 +125,17 @@ fiche reference vente-capacite-partenaires active reference \
 
 Overbooking autorisé pour les partenaires."
 
+# Classement (cadrage du 2026-12-19, lot 3) : cinq références applicables ne
+# contiennent qu'un des deux mots cherchés ; le brouillon contient les deux.
+for n in 1 2 3 4 5; do
+  fiche reference "tarif-facteur-$n" active reference "Facteur tarifaire $n" "## Règle
+
+Le facteur $n s'applique au prix."
+done
+fiche reference connexion-second-facteur draft reference "Connexion à second facteur" "## Règle
+
+Un code est demandé À CHAQUE connexion DÉLÉGUÉE."
+
 search() { (cd "$root" && bash .ai/scripts/features-search.sh "$@"); }
 
 # 1. Sans --rules : le comportement historique est conservé ; la référence
@@ -171,6 +183,27 @@ fi
   || fail "bloc ~~~ contenant des accents graves : terme masqué"
 [[ "$(search --rules --json -- overbooking | jq -r '.[0].id')" == "vente-capacite-partenaires" ]] \
   || fail "bloc à quatre accents graves : terme masqué"
+
+# 3 ter. Plus de mots trouvés d'abord : le brouillon exact n'est pas caché sous
+#    la coupure, et reste étiqueté ; puis les applicables.
+rank_json="$(search --rules --json -- second facteur 2>/dev/null)"
+[[ "$(jq -r '[.[] | "\(.matched)\(.applicable)"] | join(" ")' <<<"$rank_json")" \
+   == "2false 1true 1true 1true 1true" && "$(jq -r '.[0].id' <<<"$rank_json")" == "connexion-second-facteur" ]] \
+  || fail "classement : nombre de mots trouvés puis applicabilité attendus ($(jq -c '[.[] | [.id, .matched, .applicable]]' <<<"$rank_json"))"
+
+# 3 quater. Accents et majuscules du texte de la règle.
+[[ "$(search --rules --json -- 'à chaque' deleguee | jq -r '.[0].id')" == "connexion-second-facteur" ]] \
+  || fail "texte de la règle : accents ou majuscules non repliés"
+
+# 3 quinquies. Long texte de règle : le temps de l'ancien découpage quadruplait
+#    quand le texte doublait (34 s ici, 0,1 s désormais). Créé ici pour qu'une
+#    régression échoue à la limite, sans ralentir les autres recherches.
+fiche reference reglement-integral active reference "Règlement intégral" "## Règle
+
+$(awk 'BEGIN { for (i = 0; i < 8000; i++) printf "article_%d : été, ", i }')
+Clause terminale."
+[[ "$(cd "$root" && perl -e 'alarm 15; exec @ARGV' bash .ai/scripts/features-search.sh --rules --json -- clause terminale | jq -r '.[0].id')" \
+   == "reglement-integral" ]] || fail "long texte de règle : recherche trop lente ou terme final absent"
 
 # 4. Coupure signalée, en texte et en JSON (sur la sortie d'erreur).
 cut_text="$(search --rules --limit 1 -- billets nominatifs)"

@@ -195,7 +195,7 @@ done
 # Retrouver la règle applicable : fiches d'abord, hub hérité ensuite (guide,
 # objectif et invariants de la fiche).
 for doc in "$guide" "template/$guide.jinja"; do
-  grep -Fq '| Quelle règle s'"'"'applique ? | `features-search.sh --rules -- <termes>` d'"'"'abord (fiches `reference` ou `contract` seulement, applicables d'"'"'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>`' "$doc" \
+  grep -Fq '| Quelle règle s'"'"'applique ? | `features-search.sh --rules -- <termes>` d'"'"'abord (fiches `reference` ou `contract` seulement, à mots trouvés égaux les applicables d'"'"'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>`' "$doc" \
     || fail "$doc : tableau « Retrouver » sans recherche des fiches avant le hub hérité"
 done
 for doc in "$guide" "template/$guide.jinja"; do

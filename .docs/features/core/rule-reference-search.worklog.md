@@ -48,3 +48,13 @@ docs(core): clôturer la fiche rule-reference-search
 - Après correction : 88 tests dépendants verts, rendus du gabarit et copies compris.
 - Suite : suite complète ; puis lot 2 (guide, scope `workflow`, par passage de relais) et lot 3 (`--rules`).
 - HANDOFF → `workflow/knowledge-business-rule-links` : lot 2 (guide) accordé par le mainteneur et fait le 2026-12-19 ; aucun code touché ici.
+
+## 2026-12-19 — Lot 3 : `--rules` accélérée et reclassée
+
+- Cause prouvée, étape par étape, sur un dépôt réel (464 fiches, 112 références, 820 000 caractères de règles) : expressions régulières de `jq`. Phrase exacte environ 8,8 s, découpage en mots 4,1 s, accents 1 s, sur 15,4 s.
+- Après : `--rules` 15,4 → 0,8 s ; recherche ordinaire 1,3 → 0,3 s ; avec deux voisins, à chaud, 0,9 → 0,3 s.
+- Équivalence : aucune différence sur 67 800 caractères testés un par un. 21 recherches sur deux dépôts : mode ordinaire identique à l'octet (42 sur 42) ; `--rules` rend les mêmes fiches (42 sur 42), ordre des cinq premières changé pour deux recherches, au profit des brouillons au nom exact.
+- Défaut semblable cherché : `knowledge.sh` (recherche du hub) a la même écriture, sur des titres et résumés courts seulement ; non modifié.
+- Tests vus en échec : ancien ordre, puis ancien découpage avec le nouvel ordre.
+- HANDOFF → `workflow/knowledge-business-rule-links` : le guide annonçait « applicables d'abord » ; deux mentions corrigées, aucune consigne ajoutée.
+- Relecture croisée 1 du lot 3 (Codex, `rule-reference-search/review/2026-12-19-d8fd645f.md`, bloquée) : aucun défaut trouvé ; motif unique, son bac à sable interdit les fichiers temporaires, donc les trois tests ciblés n'ont pas pu y tourner. Joués hors bac à sable le 2026-12-20 sur le même code : `test-features-search.sh`, `test-features-search-rule-references.sh` et `test-business-knowledge-pointers.sh` sortent tous avec le code 0. Aucun code modifié depuis cette relecture.

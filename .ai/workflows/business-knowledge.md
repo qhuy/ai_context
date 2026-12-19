@@ -39,8 +39,8 @@ Avant d'écrire une condition, un seuil, un délai, une exception ou un
 périmètre métier dans une fiche :
 
 1. Chercher la référence : `bash .ai/scripts/features-search.sh --rules --
-   <termes>` (fiches `reference` ou `contract` seulement, applicables
-   d'abord), puis `bash .ai/scripts/aic.sh knowledge search <termes>` (règles
+   <termes>` (fiches `reference` ou `contract` seulement, à mots trouvés égaux
+   les applicables d'abord), puis `bash .ai/scripts/aic.sh knowledge search <termes>` (règles
    héritées du hub).
 2. Si une référence existe, écrire un renvoi d'une phrase (« Applique la règle
    <titre>, voir le lien ») et le lien `knowledge_applies` ; jamais un résumé
@@ -1187,7 +1187,7 @@ poste et du hub, avec ses passages (`l.<début>-<fin>`).
 
 | Question | Commande |
 |---|---|
-| Quelle règle s'applique ? | `features-search.sh --rules -- <termes>` d'abord (fiches `reference` ou `contract` seulement, applicables d'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>` (la règle applicable vient en tête ; brouillon, obsolète et copie sont étiquetés non applicables ; une règle retirée n'est jamais proposée) |
+| Quelle règle s'applique ? | `features-search.sh --rules -- <termes>` d'abord (fiches `reference` ou `contract` seulement, à mots trouvés égaux les applicables d'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>` (la règle applicable vient en tête ; brouillon, obsolète et copie sont étiquetés non applicables ; une règle retirée n'est jamais proposée) |
 | Que livre cette évolution ? | `features-search.sh -- <termes>` (inchangé) |
 | Quels livrables sont impactés si la règle change ? | `aic.sh knowledge impacts <règle>` ou `<feature://...>` pour une règle portée par une fiche (calculé depuis les liens, rien à maintenir) |
 | Liens douteux ? | `aic.sh knowledge check-links [--strict]` |

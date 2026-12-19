@@ -5,7 +5,7 @@ scope_probable: "core (recherche), puis workflow (procédure) par passage de rel
 route: "feature"
 level: "high"
 evidence: "Lectures du 2026-12-19 sur main (b29a24ab) : .ai/scripts/features-search.sh, .ai/scripts/knowledge.sh:345-470, .ai/workflows/business-knowledge.md § Plusieurs dépôts, fiches core/rule-reference-search et workflow/knowledge-reference-repo-routing. Relevé sur les sessions Claude Code d'un poste (2 au 18 décembre 2026), recherches rejouées dans deux dépôts, temps mesurés."
-next_hint: "Lots 1 (core/rule-reference-search) et 2 (workflow/knowledge-business-rule-links) faits le 2026-12-19. Suite : lot 3 (--rules), puis diffusion et nouvelle mesure."
+next_hint: "Lots 1 (core/rule-reference-search) et 2 (workflow/knowledge-business-rule-links) faits le 2026-12-19. Lot 3 (--rules) codé dans core/rule-reference-search le même jour. Suite : diffusion et nouvelle mesure."
 created_at: "2026-12-19"
 updated_at: "2026-12-19"
 ---
@@ -44,7 +44,7 @@ Anti-objectif : ajouter une consigne de plus. Si l'agent doit retenir une nouvel
 - La procédure demande de chercher dans l'autre dépôt « avec l'outil documentaire dont dispose le projet » (`.ai/workflows/business-knowledge.md`, § Plusieurs dépôts) : une consigne sans commande.
 - Aucune décision antérieure trouvée contre une recherche entre dépôts.
 
-### Deux défauts voisins, propres à `--rules`
+### Deux défauts voisins, propres à `--rules`, corrigés au lot 3
 
 - **Lenteur.** 15,4 secondes pour 112 références, contre 1,2 seconde en mode ordinaire (même dépôt, version actuelle, copie jetable). 14,8 secondes passent dans l'étape `jq` de comparaison. Découper ces textes en mots par `jq` prend 4,9 secondes à lui seul ; le reste n'est pas détaillé.
 - **Classement.** Les références non applicables passent après toutes les autres, quel que soit leur score. Pour « second facteur », la référence de ce nom, en brouillon, arrive 34e sur 36 ; cinq résultats sont affichés par défaut. La fiche `core/rule-reference-search` voulait pourtant que « les non applicables restent affichés ».

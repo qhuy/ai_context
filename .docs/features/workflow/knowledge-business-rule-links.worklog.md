@@ -413,3 +413,4 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Gardé : avant de créer une référence, lancer `--rules` dans le dépôt qui code la règle, car la recherche ne lit pas le texte des règles voisines. À retirer si le lot 3 le permet.
 - Gardé : recopier `.ai/neighbors.local` dans une copie de travail neuve, sauf pour la recherche ; `check-links` et `impacts` ne lisent pas celui de la copie principale.
 - Contrôle : `test-business-knowledge-pointers.sh` échoue sur l'ancien texte, passe sur le nouveau.
+- 2026-12-19 — surface traversée par `core/rule-reference-search` (lot 3) : le guide dit « à mots trouvés égaux les applicables d'abord », l'ordre rendu par `--rules` ; aucune consigne ajoutée.
