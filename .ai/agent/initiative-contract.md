@@ -46,7 +46,7 @@ Exécution : aic-dev (autonome → PR par fiche), revue <niveau> (raisons)   |  
 
 Confirmation explicite obligatoire avant :
 
-- `git commit`, `git push`, publication, release, merge. Seule exception : le `go` donné sur une proposition portant `Exécution : aic-dev` (section suivante) vaut accord pour le commit, le push de la branche du run et la PR de ce run ; jamais pour un merge.
+- `git commit`, `git push`, publication, release, merge. Deux exceptions, limitées au commit, au push de la branche de travail et à l'ouverture de sa PR : le `go` sur une proposition `Exécution : aic-dev` (section précédente) et le chantier autonome (section suivante).
 - Suppression destructive, reset, rewrite d'historique, migration de données.
 - Handoff cross-scope effectif après émission du bloc HANDOFF.
 - Changement de contrat public non demandé explicitement.

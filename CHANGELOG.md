@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **Règles qui se contredisaient alignées** (`workflow/agent-behavior`, `quality/doc-freshness`) : un seul scope « par
+  tâche » partout, et non plus « par tour » dans les rappels ; une reprise sans ambiguïté n'attend plus d'accord ; une
+  référence métier se crée avant le développement ; un `fix:` laisse sa trace au journal, ou dans l'Historique d'une
+  fiche close ; la page des contrôles ne promet plus un blocage qui n'existait pas. Aucun contrôle retiré.
+  `copier update` suffit.
+
+### Retiré
+
+- **Option `--apply` de `audit-features.sh`** (`workflow/feature-audit`) : elle créait des fiches presque vides sans
+  demander. Le script propose seulement et refuse l'option ; créer chaque fiche par `.ai/workflows/feature-new.md`.
+
 ## [1.32.0] — 2026-12-18
 
 > **MINOR.** Une fiche de fonction créée ou close déclare désormais les règles métier qu'elle applique ou veut changer

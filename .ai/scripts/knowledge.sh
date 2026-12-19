@@ -1436,7 +1436,7 @@ run_check_declaration() (
             + (if .problem == "invalid" then "lien mal formé (feature://[<dépôt>/]<scope>/<id> ou knowledge://<projet>/<id>)"
                elif .problem == "unknown" then "référence absente : créer la fiche citée, ou corriger le lien"
                elif .problem == "unresolved" then "proposition dont la référence reste absente du dépôt " + .repo + " : la créer avant de clore"
-               elif .problem == "to_create" then "référence à créer dans le dépôt " + .repo + " (proposition acceptée tant que la fiche n'"'"'est pas close)"
+               elif .problem == "to_create" then "référence à créer dans le dépôt " + .repo + " (proposition acceptée au cadrage, à créer avant le développement)"
                elif .problem == "external" then "dépôt non vérifiable ici : indiquer son chemin dans .ai/neighbors.local (non bloquant)"
                else "dépôt voisin illisible sur ce poste (non bloquant)" end)) end)' <<<"$all" \
       || die "affichage du diagnostic impossible"

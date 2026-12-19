@@ -61,7 +61,7 @@ L'URL reflète la hiérarchie fonctionnelle (UI/menu), du large au spécifique :
 
 ## Séquencement & handoff
 
-- Un scope primaire par tour. Si le travail traverse back ET front, produire un HANDOFF explicite vers l'autre scope avant de poursuivre.
+- Un scope primaire par tâche. Si le travail traverse back ET front, produire un HANDOFF explicite vers l'autre scope avant de poursuivre.
 - **Back d'abord** quand le contrat n'existe pas ou change : sans contrat stable, le front code à l'aveugle.
 - **Front d'abord** uniquement pour exploration UI / mock volontaire, en l'assumant dans la fiche feature.
 - Migrations DB, changements de droits, feature flags, stratégie de rollout : visibles dans la fiche feature ou le handoff — pas en implicite.

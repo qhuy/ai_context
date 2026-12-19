@@ -61,3 +61,7 @@
 - 2026-12-16 — surface traversée : release v1.31.2 (CHANGELOG, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-12-18 — surface traversée : release v1.32.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `.ai/guardrails.md` définit le scope « par tâche » au lieu de « par tour ». `CHANGELOG.md`, rubrique `[Unreleased]`, annonce le lot.

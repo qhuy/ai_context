@@ -120,3 +120,7 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/features-for-path.sh`, `template/.ai/scripts/features-for-path.sh.jinja`, `tests/unit/test-features-for-path-session-dedup.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : l'en-tête injecté par `.ai/scripts/features-for-path.sh` (+ miroir) demande une trace au journal, ou dans l'Historique d'une fiche close. Déduplication et budget inchangés.

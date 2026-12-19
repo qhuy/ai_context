@@ -638,7 +638,7 @@ if [[ "$mode" == "hook" ]]; then
     cleanup_stderr_tmp
     exit 0
   fi
-  ctx=$'⚠️  Features concernées par ce fichier — relis-les AVANT d\'écrire, mets à jour leur section Historique APRÈS :\n'"$matches"
+  ctx=$'⚠️  Features concernées par ce fichier — relis-les AVANT d\'écrire, trace au worklog APRÈS (fiche `done` : Historique) :\n'"$matches"
   # Le budget des fiches ne couvre ni cet en-tête ni la liste des fiches : il est
   # ramené à la place restante sous hook_output_cap, pour que la sortie entière
   # arrive au modèle. Le mode CLI garde le budget configuré.

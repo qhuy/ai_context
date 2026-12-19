@@ -199,3 +199,7 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-engine.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `template/.cursor/rules/front.mdc.jinja` et `back.mdc.jinja` disent « un scope primaire par tâche » au lieu de « par tour » ; `template/.ai/quality/QUALITY_GATE.md.jinja` traversé par les sujets 2 et 3. Moteur et socles inchangés.

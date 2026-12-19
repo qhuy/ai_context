@@ -801,10 +801,9 @@ posée par l'intention elle-même, ne suit pas ce cycle : son lien passe en
 Une proposition livrée sans mise à jour de la référence laisse deux vérités :
 c'est un constat de revue, pas une option.
 
-Une proposition vers une référence que personne n'a encore créée (ticket cadré
-dans un dépôt de cadrage) est acceptée si son dépôt est déclaré (« Déclarer
-les règles d'une fiche ») ; elle redevient un défaut bloquant à la clôture, tant
-que la référence manque dans un dépôt lisible sur le poste.
+Une proposition vers une référence que personne n'a encore créée suit
+« Déclarer les règles d'une fiche » : acceptée au cadrage, référence créée avant
+le développement.
 
 ## Constats de revue
 
