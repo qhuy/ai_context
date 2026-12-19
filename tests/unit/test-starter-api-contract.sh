@@ -22,6 +22,7 @@
 # Prérequis : copier, go, make, jq, yq. AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un
 # prérequis absent fait échouer le test au lieu de le sauter, Docker compris pour
 # le volet conteneur.
+# registre: modules=code-de-depart,rendu-et-regles audit=toujours
 
 set -euo pipefail
 
@@ -75,6 +76,9 @@ docker_leftovers() {
   } 2>/dev/null
 }
 cleanup() {
+  # Une suite interrompue envoie parfois deux fois l'ordre d'arrêt : sans cette ligne, le
+  # second coupe le nettoyage et laisse le projet Docker sur le poste.
+  trap '' INT TERM HUP
   docker_teardown
   rm -rf "$tmp"
 }

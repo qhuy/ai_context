@@ -24,6 +24,7 @@
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test.
 # Chaque conteneur, réseau, volume et image créés par ce test sont retirés à la
 # sortie, réussite ou échec (fonction cleanup).
+# registre: modules=code-de-depart,rendu-et-regles plus=tests/unit/test-starter-go-api.sh audit=live
 
 set -euo pipefail
 

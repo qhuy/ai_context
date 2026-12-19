@@ -13,6 +13,7 @@
 #   contre le back Go et Keycloak (CTR-5, AUT-5, AUT-6, UX-2), MOD-1 exécutée,
 #   retrait de l'exemple sur la paire.
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test.
+# registre: modules=code-de-depart,rendu-et-regles audit=live
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
