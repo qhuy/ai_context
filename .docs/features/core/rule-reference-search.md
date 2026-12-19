@@ -10,13 +10,16 @@ keywords:
   - recherche des fiches de référence
   - brouillon de règle concurrent
   - terme d'exception d'une règle
-status: done
+  - référence dans un autre dépôt
+  - chercher dans les dépôts voisins
+status: active
 type: feature
-description: "Option --rules de features-search.sh : ne cherche que les fiches reference et contract, lit leurs sections Règle, Périmètre et Exceptions, fait passer les références applicables (active, done) devant et étiquette les autres non applicables."
+description: "Retrouver la référence d'une règle métier avec features-search.sh : l'option --rules cherche dans le texte des références du dépôt ; toute recherche montre aussi les références des dépôts déclarés, avec leur dépôt, leur applicabilité et le lien à recopier."
 depends_on:
   - core/feature-intent-retrieval
   - core/aic-shell-knowledge-reference-review
   - core/feature-reference-lifecycle-accuracy
+  - core/aic-shell-neighbor-repos
 touches:
   - .docs/features/core/rule-reference-search.md
   - .docs/features/core/rule-reference-search.worklog.md
@@ -24,11 +27,15 @@ touches:
   - .ai/scripts/features-search.sh
   - template/.ai/scripts/features-search.sh.jinja
   - tests/unit/test-features-search-rule-references.sh
+  - tests/unit/test-features-search-neighbors.sh
 touches_shared:
+  - .ai/scripts/_knowledge.sh
+  - template/.ai/scripts/_knowledge.sh.jinja
   - .ai/scripts/_knowledge-review.sh
   - template/.ai/scripts/_knowledge-review.sh.jinja
 product: {}
-external_refs: {}
+external_refs:
+  knowledge_none: "fiche d'outil, aucune règle métier"
 doc:
   level: standard
   requires:
@@ -39,11 +46,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: done
-  step: ""
+  phase: review
+  step: "lot 1 : références des dépôts déclarés"
   blockers: []
-  resume_hint: "feature clôturée le 2026-12-16"
-  updated: 2026-12-16
+  resume_hint: "lot 1 codé et testé ; reste la suite complète et l'accord de commit, puis le lot 2 (guide, workflow) et le lot 3 (lenteur et classement de --rules) du cadrage 2026-12-19"
+  updated: 2026-12-19
 ---
 
 # Retrouver la référence en vigueur d'une règle métier
@@ -56,6 +63,10 @@ les fiches `reference` et `contract`, lit le texte de leurs sections
 `## Règle`, `## Périmètre` et `## Exceptions`, et fait passer les références
 applicables devant les brouillons et les règles prévues, qui restent affichés
 avec l'étiquette « non applicable ».
+
+Toute recherche, avec ou sans l'option, montre aussi les références des dépôts
+que le projet a déclarés : une règle est souvent écrite dans un autre dépôt que
+celui où l'on travaille, et l'agent n'a aucune commande de plus à retenir.
 
 ## Objectif
 
@@ -86,6 +97,8 @@ d'écrire ou de recopier une règle. La recherche par défaut ne le garantit pas
 - L'ordre (applicables d'abord), l'étiquette d'applicabilité, le nombre de
   résultats coupés et la ligne de repli vers le hub.
 - Un test du cas de la revue.
+- Les références et contrats des dépôts déclarés, montrés par toute recherche
+  (cadrage `2026-12-19-recherche-references-depots-declares`, lot 1).
 
 ### Hors périmètre
 
@@ -95,7 +108,9 @@ d'écrire ou de recopier une règle. La recherche par défaut ne le garantit pas
 - Rendre les mots-clés obligatoires sur les fiches `reference` (option écartée
   au cadrage, voir Décisions).
 - La recherche du hub (`aic.sh knowledge search`), inchangée.
-- Le comportement de `features-search.sh` sans l'option, inchangé.
+- Les fiches ordinaires d'un dépôt voisin, et toute écriture chez lui.
+- La lenteur de `--rules` et son classement des brouillons : lot 3 du cadrage
+  du 2026-12-19.
 
 ### Granularité / nommage
 
@@ -103,8 +118,10 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
 
 ## Invariants
 
-- Sans `--rules`, la sortie de `features-search.sh` est identique à
-  l'existant (texte, JSON, classement, code de sortie).
+- Sans `--rules` et sans dépôt déclaré, la sortie de `features-search.sh` est
+  identique à l'existant (texte, JSON, classement, code de sortie).
+- Un dépôt voisin n'est jamais écrit, et aucun de ses scripts n'est exécuté.
+- Un dépôt déclaré mais non lu est toujours nommé : « Recherche incomplète ».
 - Avec `--rules`, une fiche `reference` ou `contract` au statut `active` ou
   `done` qui correspond passe toujours devant toute fiche non applicable.
 - Une fiche non applicable (`draft`, `planned`, `deprecated`, `archived`)
@@ -148,6 +165,36 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
   `core/aic-shell-knowledge-reference-review`, déjà en `depends_on`. La
   bascule de `dev-batch.sh` reste hors périmètre.
 
+- **2026-12-19 — les dépôts déclarés entrent dans la recherche ordinaire
+  (choix du mainteneur).** Mesure : avant de créer une fiche qui touche une
+  règle métier, `--rules` a servi 2 fois sur 24, la recherche ordinaire 17 fois.
+  Écarté : une consigne de plus dans la procédure, ou le refus d'une fiche sans
+  recherche.
+- **Classement ordinaire pour les voisins.** Un brouillon bien trouvé reste en
+  tête, étiqueté non applicable. `--rules` montre le même bloc : il ne lit pas
+  le texte des règles voisines, dont la comparaison est trop lente (lot 3).
+- **`--limit` borne chaque liste à part** : `--limit 1` peut rendre une fiche
+  locale et une référence voisine. Écarté : une limite commune, qui cacherait la
+  référence voisine dès que les résultats locaux remplissent la liste. Sans
+  dépôt déclaré, `--limit` garde son sens (relecture croisée 2, constat 4).
+- **Index du voisin mémorisé** dans `.ai/.feature-index.json.neighbor-<nom>` et
+  son témoin : noms déjà couverts par le `.ai/.gitignore` livré, fraîcheur
+  jugée par `feature_index_is_fresh`. Écarté : lire l'index du voisin, souvent
+  périmé après une simple mise à jour de son dépôt.
+- **Copie de travail Git neuve** : la liste des voisins, non versionnée, est lue
+  dans la copie principale. Le repli vaut pour la recherche seulement ;
+  `knowledge check-links` et `impacts` ne changent pas.
+- **Réutilisation** : la lecture des voisins et de `knowledge.reference_repos`
+  quitte `knowledge.sh` pour la bibliothèque `_knowledge.sh`, sans copie ; le
+  classement est la même fonction pour le dépôt courant et ses voisins. Pas de
+  nouveau script ni de nouvel analyseur (moratoire de `CONTRIBUTING.md`).
+  Recherches : `features-search.sh -- capacité lecture dépôts voisins index`
+  (aucun candidat), `docs-search.sh --stage features --term "dépôts voisins"`
+  (état `partial`). Candidat écarté : `aic-shell/knowledge-frontmatter-records`,
+  qui lit le hub et exclut les fiches de fonction. Choix : **étendre** l'existant.
+  Fiche de capacité : `core/aic-shell-neighbor-repos`, créée avec l'accord du
+  mainteneur.
+
 ## Comportement attendu
 
 ```bash
@@ -166,6 +213,11 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   devienne pas une commande à copier.
 - Aucun résultat : message dédié, repli vers le hub, code 1. En JSON, la
   sortie standard reste `[]` et le repli est écrit sur la sortie d'erreur.
+- Dépôts déclarés : après les résultats du dépôt courant, trois références au
+  plus (ou `--limit`), avec le chemin complet, le dépôt, le lien
+  `feature://<dépôt>/<scope>/<id>`, l'applicabilité et l'exactitude déclarée.
+  Sans résultat, les dépôts consultés sont nommés. Référence trouvée seulement
+  chez un voisin : l'absence est dite pour ce dépôt, jamais en général.
 
 ## Contrats
 
@@ -173,6 +225,9 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
 - JSON : même tableau que sans l'option, chaque entrée porte en plus
   `applicable` (booléen). Une coupure est signalée sur la sortie d'erreur en
   mode JSON, pour ne pas changer la forme du tableau.
+- Une référence voisine porte en plus `repo`, `uri` et `applicable` ; son `path`
+  est absolu. Un résultat du dépôt courant n'a jamais `repo`. Coupure et
+  lecture incomplète sont signalées sur la sortie d'erreur en JSON.
 - `match_kind` vaut `rule_text` quand le meilleur signal vient du texte de la
   règle (sections, titre, id et mots-clés réunis).
 - Sections lues : titre de niveau 2 `Règle`, `Périmètre` ou `Exceptions`,
@@ -198,6 +253,10 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   `applicable : oui` et son état de relecture, le brouillon étiqueté non
   applicable, aucune fiche ordinaire, et la ligne de repli vers le hub. Sans
   `--rules`, la sortie reste celle d'avant.
+- `tests/unit/test-features-search-neighbors.sh` : voisins lisibles, absents,
+  sans chemin, hors Git, en double, avec un autre dossier de documentation ;
+  index mémorisé, refait ou abîmé ; 260 résultats ; copie de travail neuve ;
+  environnement en lecture seule ; voisin jamais modifié.
 - Tests existants de `features-search.sh` inchangés et verts.
 - `check-dogfood-drift.sh`, `check-feature-docs.sh --strict`,
   `check-feature-freshness.sh --staged --strict`.
@@ -212,6 +271,10 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   références. Accepté : le corpus est limité aux règles et l'ordre reste
   celui du score.
 
+- Premier appel plus lent avec des voisins : 6,6 secondes la première fois pour deux dépôts
+  (745 et 464 fiches), puis 1,9 seconde au lieu de 0,7 (mesure du
+  2026-12-19). Un changement chez un voisin relance la lecture de ce voisin.
+
 ## Cross-refs
 
 - `core/feature-intent-retrieval` : propriétaire de `features-search.sh` ;
@@ -220,6 +283,7 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   pour l'état « relue » ou « non relue ».
 - `core/feature-reference-lifecycle-accuracy` : statuts `planned` et champ
   d'exactitude, rendus tels quels.
+- `core/aic-shell-neighbor-repos` : lecture des dépôts voisins réutilisée.
 - `workflow/knowledge-business-rule-links` : consommateur ; son guide adoptera
   la commande au lot 2.
 
@@ -238,3 +302,6 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   JSON sans résultat écrit le repli sur la sortie d'erreur ; `--rules` échoue
   explicitement sans le lecteur. Tests du lecteur de relecture inchangés et
   verts.
+- 2026-12-19 : réouverture pour le lot 1 du cadrage
+  `2026-12-19-recherche-references-depots-declares` : les références des dépôts
+  déclarés sortent avec toute recherche.

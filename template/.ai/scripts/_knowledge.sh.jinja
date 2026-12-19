@@ -468,3 +468,208 @@ knowledge_validate_file() {
   knowledge_validate_record "$hub_root" || rc=$?
   return "$rc"
 }
+
+# Dépôts voisins et dépôts de références déclarés : partagés par knowledge.sh
+# (liens, copies, déclaration) et features-search.sh (références montrées avec
+# la recherche). L'appelant charge _lib.sh et pose script_dir (dossier des
+# scripts) et project_root (racine du dépôt courant, chemin physique). Jamais
+# de `<<<` ici : sous Bash 3.2 il écrit un fichier temporaire, ce qui ferait
+# échouer une recherche lancée dans un environnement en lecture seule.
+
+# Chemins des dépôts voisins : propres à chaque poste, jamais versionnés.
+# Lignes `nom=chemin` de <racine>/.ai/neighbors.local (lignes vides et lignes
+# qui commencent par « # » ignorées) ; pour le dépôt courant seulement,
+# AI_CONTEXT_NEIGHBOR_REPOS (paires `nom=chemin` séparées par « ; ») prime dès
+# qu'elle est définie, même vide. Rendus en JSON {nom: chemin absolu} ; chemin
+# relatif : relatif à la racine ; `~` : dossier personnel. Source absente : {}.
+# Liste blanche : toute autre ligne, nom invalide ou nom en double fait
+# échouer la lecture (code 1, message sur stderr), jamais ignorée.
+# $1 : racine ; $2 : `own` pour le dépôt courant.
+NEIGHBORS_FILE=".ai/neighbors.local"
+neighbor_map_json() {
+  local root="$1" mode="${2:-}" source entry name path abs out='{}' n=0
+  local entries=() LC_ALL=C
+  if [[ "$mode" == "own" && -n "${AI_CONTEXT_NEIGHBOR_REPOS+x}" ]]; then
+    source="AI_CONTEXT_NEIGHBOR_REPOS"
+    entry="$AI_CONTEXT_NEIGHBOR_REPOS"
+    if [[ "$entry" == *$'\n'* ]]; then
+      echo "knowledge: $source : paires séparées par « ; », sur une seule ligne" >&2
+      return 1
+    fi
+    while [[ -n "$entry" ]]; do
+      entries+=("${entry%%;*}")
+      if [[ "$entry" == *";"* ]]; then entry="${entry#*;}"; else entry=""; fi
+    done
+  else
+    source="$NEIGHBORS_FILE"
+    if [[ -e "$root/$NEIGHBORS_FILE" || -L "$root/$NEIGHBORS_FILE" ]]; then
+      if [[ ! -f "$root/$NEIGHBORS_FILE" || ! -r "$root/$NEIGHBORS_FILE" ]]; then
+        echo "knowledge: $source : fichier illisible" >&2
+        return 1
+      fi
+      while IFS= read -r entry || [[ -n "$entry" ]]; do
+        entries+=("${entry%$'\r'}")
+      done < "$root/$NEIGHBORS_FILE"
+    fi
+  fi
+  for entry in ${entries[@]+"${entries[@]}"}; do
+    n=$((n + 1))
+    [[ "$entry" =~ ^[[:space:]]*$ || "$entry" == "#"* ]] && continue
+    name="${entry%%=*}"
+    path="${entry#*=}"
+    if [[ "$entry" != *=* || "$path" == *=* || -z "$path" || "$path" == *[\"\']* \
+      || "$path" =~ ^[[:space:]] || "$path" =~ [[:space:]]$ ]]; then
+      echo "knowledge: $source : entrée $n refusée, attendu « nom=chemin » (un seul « = », chemin sans guillemets ni espace au bord) : $entry" >&2
+      return 1
+    fi
+    if [[ ! "$name" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
+      echo "knowledge: $source : nom invalide (minuscules, chiffres, . _ -) : $name" >&2
+      return 1
+    fi
+    if printf '%s' "$out" | jq -e --arg n "$name" 'has($n)' >/dev/null; then
+      echo "knowledge: $source : nom en double : $name" >&2
+      return 1
+    fi
+    # shellcheck disable=SC2088  # `~` littéral écrit dans le fichier local.
+    case "$path" in
+      "~") path="$HOME" ;;
+      "~/"*) path="$HOME/${path#\~/}" ;;
+      /*|[A-Za-z]:*) ;;
+      *) path="$root/$path" ;;
+    esac
+    abs="$(cd "$path" 2>/dev/null && pwd -P)" || abs="$path"
+    out="$(printf '%s' "$out" | jq -c --arg n "$name" --arg p "$abs" '. + {($n): $p}')"
+  done
+  printf '%s\n' "$out"
+}
+
+# Index des fiches d'un dépôt voisin, sur stdout. Aucun script du voisin n'est
+# exécuté et rien n'y est écrit : ses seules fiches (et sa configuration, lue
+# comme donnée) sont copiées dans un dossier temporaire, où le constructeur
+# d'index du dépôt courant les lit. Code non nul : voisin illisible.
+# $2 (optionnel) : nom du voisin ; son index est alors mémorisé dans le dépôt
+# courant (`.ai/.feature-index.json.neighbor-<nom>` et son témoin, ignorés par
+# Git) et relu tant que les fiches du voisin n'ont pas changé.
+# shellcheck disable=SC2154  # script_dir : posé par l'appelant.
+neighbor_feature_index() {
+  local root="$1" docs shadow rc=0 index="" checked=""
+  docs="$(_read_yaml_top_scalar docs_root "$root/.ai/config.yml")"
+  docs="${docs:-.docs}"
+  docs="${docs#./}"
+  docs="${docs%/}"
+  case "$docs" in
+    /*|..|../*|*/..|*/../*|"") return 1 ;;
+  esac
+  [[ -d "$root/$docs/features" ]] || return 1
+  if [[ -n "${2:-}" ]]; then
+    index="$script_dir/../.feature-index.json.neighbor-$2"
+    checked="$script_dir/../.feature-index.checked.neighbor-$2"
+    if feature_index_is_fresh "$root/$docs/features" "$index" "$checked" "$root"; then
+      cat "$index"
+      return
+    fi
+  fi
+  shadow="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-neighbor.XXXXXX")" || return 1
+  mkdir -p "$shadow/.ai/scripts" "$shadow/.ai/schema" "$shadow/$docs"
+  cp "$script_dir/_lib.sh" "$script_dir/_vcs.sh" "$script_dir/build-feature-index.sh" "$shadow/.ai/scripts/" \
+    && { [[ ! -f "$script_dir/../schema/feature.schema.json" ]] || cp "$script_dir/../schema/feature.schema.json" "$shadow/.ai/schema/"; } \
+    && { [[ ! -f "$root/.ai/config.yml" ]] || cp "$root/.ai/config.yml" "$shadow/.ai/config.yml"; } \
+    && cp -RP "$root/$docs/features" "$shadow/$docs/" \
+    && AI_CONTEXT_DOCS_ROOT="$docs" bash "$shadow/.ai/scripts/build-feature-index.sh" --write >/dev/null 2>&1 \
+    && cat "$shadow/.ai/.feature-index.json" || rc=1
+  if [[ "$rc" -eq 0 && -n "$index" ]]; then
+    # Mémorisation facultative : dossier non inscriptible, l'index rendu suffit.
+    { cp "$shadow/.ai/.feature-index.checked" "$checked.$$" && mv -f "$checked.$$" "$checked" \
+      && cp "$shadow/.ai/.feature-index.json" "$index.$$" && mv -f "$index.$$" "$index"; } 2>/dev/null \
+      || rm -f "$checked.$$" "$index.$$" 2>/dev/null || true
+  fi
+  rm -rf "$shadow"
+  return "$rc"
+}
+
+# Valeur d'une clé de premier niveau d'un fichier YAML (`docs_root: ".docs"`),
+# guillemets retirés ; vide si absente.
+_read_yaml_top_scalar() {
+  [[ -f "$2" ]] || return 0
+  awk -v key="$1" '
+    $0 ~ ("^" key ":") {
+      v = $0; sub("^" key ":[[:space:]]*", "", v); sub(/[[:space:]]+#.*$/, "", v)
+      gsub(/^["\047]|["\047]$/, "", v); print v; exit
+    }' "$2"
+}
+
+# Voisins à lire, un par checkout : lignes « nom<TAB>chemin » de la table $1,
+# dans son ordre, sans le dépôt courant ni un chemin déjà rendu sous un autre
+# nom (les alias restent dans la table pour résoudre les liens) ;
+# $2 (optionnel) : noms retenus, séparés par des espaces (défaut : tous).
+# shellcheck disable=SC2154  # project_root : posé par l'appelant.
+neighbor_checkouts() {
+  local own="$1" only="${2-__all__}" name path seen_roots="" rows
+  rows="$(printf '%s' "$own" | jq -r 'to_entries[] | [.key, .value] | @tsv')" || return 1
+  while IFS=$'\t' read -r name path; do
+    [[ -n "$name" ]] || continue
+    if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
+      continue
+    fi
+    if [[ "$path" == "$project_root" || " $seen_roots " == *" $path "* ]]; then
+      continue
+    fi
+    seen_roots+=" $path"
+    printf '%s\t%s\n' "$name" "$path"
+  done < <(printf '%s\n' "$rows")
+}
+
+# repos : correspondance déclarée « application → dépôt → dossier des
+# références » (workflow/knowledge-reference-repo-routing). Lue seulement dans
+# la couche projet `.ai/project/config.yml` (jamais réécrite par copier
+# update), clé knowledge.reference_repos, liste en style bloc de lignes
+# `application|dépôt|dossier`, dossier facultatif. Sans déclaration : aucune
+# entrée, code 0, et la procédure reste celle d'avant (demander le dépôt).
+REPOS_DECL_FILE=".ai/project/config.yml"
+REPOS_NAME_RE='^[a-z0-9][a-z0-9._-]*$'
+REPOS_FOLDER_RE='^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'
+
+reference_repos_json() {
+  local root="${1:-$project_root}"
+  local file="$root/$REPOS_DECL_FILE" shared="$root/.ai/config.yml" line app repo folder rest out="[]" n=0
+  local -a seen=()
+  if _config_file_has_key "$shared" knowledge reference_repos; then
+    echo "knowledge: .ai/config.yml : knowledge.reference_repos refusée dans la configuration partagée, la déclarer dans $REPOS_DECL_FILE" >&2
+    return 1
+  fi
+  _config_file_has_key "$file" knowledge reference_repos || { printf '[]\n'; return 0; }
+  if awk '
+      /^knowledge:[[:space:]]*(#.*)?$/ { s=1; next }
+      s && /^[^[:space:]#]/ { s=0 }
+      s && /^[[:space:]]+reference_repos:[[:space:]]*\[[[:space:]]*\][[:space:]]*(#.*)?$/ { next }
+      s && /^[[:space:]]+reference_repos:[[:space:]]*[^[:space:]#]/ { bad=1 }
+      END { exit bad ? 0 : 1 }' "$file"; then
+    echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos attend une liste en style bloc (une ligne « - application|dépôt|dossier » par application)" >&2
+    return 1
+  fi
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    n=$((n + 1))
+    IFS='|' read -r app repo folder rest < <(printf '%s\n' "$line")
+    if [[ "$line" == *"|"*"|"*"|"* ]]; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : trois champs au plus (application|dépôt|dossier)" >&2
+      return 1
+    fi
+    if [[ "$line" != *"|"* ]] || ! [[ "$app" =~ $REPOS_NAME_RE ]] || ! [[ "$repo" =~ $REPOS_NAME_RE ]]; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : application et dépôt attendus, noms courts en minuscules (lettres, chiffres, . _ -), forme application|dépôt|dossier" >&2
+      return 1
+    fi
+    if [[ -n "$folder" ]] && { ! [[ "$folder" =~ $REPOS_FOLDER_RE ]] || [[ "/$folder/" == *"/../"* || "/$folder/" == *"/./"* ]]; }; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos, ligne « $line » : dossier relatif à la racine du dépôt attendu, sans « . » ni « .. » (lettres, chiffres, . _ - et /)" >&2
+      return 1
+    fi
+    if printf '%s\n' "${seen[@]+"${seen[@]}"}" | grep -xF -- "$app" >/dev/null; then
+      echo "knowledge: $REPOS_DECL_FILE : knowledge.reference_repos : application « $app » déclarée deux fois" >&2
+      return 1
+    fi
+    seen+=("$app")
+    out="$(printf '%s' "$out" | jq -c --arg a "$app" --arg r "$repo" --arg f "$folder" \
+      '. + [{application: $a, repo: $r, folder: (if $f == "" then null else $f end)}]')"
+  done < <(_read_yaml_list knowledge reference_repos "$file")
+  printf '%s\n' "$out"
+}

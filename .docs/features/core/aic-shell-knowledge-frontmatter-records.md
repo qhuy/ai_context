@@ -163,3 +163,4 @@ seul verdict de validation.
 
 - 2026-11-26 : création comme fiche `type: contract` à la demande de la relecture croisée Codex du lot `core/knowledge-source-contract` (HANDOFF de `workflow/knowledge-business-rule-links`) : le lecteur groupé n'avait pas de fournisseur déclaré.
 - 2026-11-26 : `KNOWLEDGE_STRIP_SCALAR_AWK` décode les apostrophes doublées et les guillemets échappés avant de chercher le guillemet fermant (réserve de la relecture croisée de `core/knowledge-source-contract`) ; les deux lecteurs restent équivalents ; tests verts avec et sans yq.
+- 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : `_knowledge.sh` reçoit la lecture des dépôts voisins, déplacée de `knowledge.sh` ; lecture du frontmatter inchangée.
