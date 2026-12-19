@@ -25,7 +25,7 @@ ai_context **ne** vise **pas** à :
   `depends_on` / `touches`, compilées en `.ai/.feature-index.json`.
   _Éviter_ : catalogue, registre de features, index (l'index est le cache compilé, pas le mesh).
 - **Scope** : domaine primaire d'une tâche (`core` / `quality` / `workflow` / `product`).
-  Un scope par tour ; cross-scope ⇒ HANDOFF explicite.
+  Un scope par tâche ; cross-scope ⇒ HANDOFF explicite.
   _Éviter_ : domaine, module, périmètre (le périmètre est ce qu'une fiche couvre, le scope est la famille qui la range).
 - **Pack A** : contexte minimal chargé au démarrage (requête + `.ai/index.md` + `git status` + `rg` ciblé).
   _Éviter_ : bootstrap, préambule, contexte par défaut (tout le reste se charge à la demande).

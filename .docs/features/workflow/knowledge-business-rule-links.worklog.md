@@ -401,3 +401,7 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-business-knowledge-pointers.sh`, `tests/unit/test-knowledge-business-links.sh`, `tests/unit/test-knowledge-neighbor-repos.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 5 (`docs/audit/2026-12-19-inventaire-regles.md`) : dans `.ai/workflows/business-knowledge.md` (+ miroir), « Cycle d'une proposition » renvoie à « Déclarer les règles d'une fiche », qui imposait déjà de créer la référence avant le développement ; le paragraphe n'annonce plus un blocage à la seule clôture. Contrôles inchangés.

@@ -360,3 +360,8 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-correction-discipline.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — règles contradictoires
+
+- Sujet 7 (`docs/audit/2026-12-19-inventaire-regles.md`) : `.ai/agent/initiative-contract.md` (+ miroir) nomme les deux exceptions à l'accord avant commit (proposition `Exécution : aic-dev`, chantier autonome) au lieu d'une « seule exception », et renvoie aux bonnes sections. Aucune autorisation nouvelle.
+- HANDOFF du lot — from_scope: workflow ; to_scope: quality (`quality/doc-freshness`) ; status: accepté (accord utilisateur du 2026-12-19) ; files_touched: rappel de session, `feature-resume`, `business-knowledge`, `knowledge.sh`, miroir `audit-features`, `initiative-contract` ; pending: `QUALITY_GATE.md` (sujets 2 et 3) ; risks: retrait d'une option de script distribuée.

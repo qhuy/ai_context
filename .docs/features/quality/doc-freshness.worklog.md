@@ -304,3 +304,9 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/check-commit-features.sh`, `.ai/scripts/check-feature-freshness.sh`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `tests/unit/test-check-feature-freshness.sh`, `tests/unit/test-freshness-unsupported-pattern-warning.sh`, `tests/unit/test-review-delta-shared.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-19 — règles contradictoires
+
+- Sujets 2 et 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : `.ai/quality/QUALITY_GATE.md` (+ miroir) annonce une fiche « obligatoire », même pour un petit changement, et renvoie vers ce qui bloque vraiment ; un `fix:` ou un `refactor:` laisse une entrée au journal, ou une ligne d'Historique si la fiche est close. Aucun script modifié.
+- Limite connue : `check-feature-freshness.sh` accepte aussi le journal d'une fiche close.
+- HANDOFF du lot — from_scope: quality ; to_scope: core (`core/dogfood-runtime-sync`, `core/starter-proof-and-docs`, `core/starter-engine`, `core/tech-stack-presets`) ; status: accepté (accord utilisateur du 2026-12-19) ; files_touched: `QUALITY_GATE.md` ; pending: formulation « par tâche » et script `audit-features` côté core ; risks: aucun identifié.

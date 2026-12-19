@@ -261,7 +261,7 @@ if [[ "$dedup_on" == "true" || "$dedup_on" == "1" ]] && [[ -n "$session_dir" ]];
   [[ -f "$state_file" ]] && read -r prev_hash prev_count < "$state_file" || true
   [[ "$prev_count" =~ ^[0-9]+$ ]] || prev_count=0
   if [[ "$prev_hash" == "$reminder_hash" && $((prev_count + 1)) -lt "$full_every" ]]; then
-    emitted_reminder="🚨 ai_context — règles dures et inventaire inchangés depuis l'injection complète de cette session (rappel court, texte entier tous les ${full_every} tours) : lire .ai/index.md avant d'agir, un scope par tour, preuves avant affirmations, restitution en langue simple. Détail : .ai/reminder.md."
+    emitted_reminder="🚨 ai_context — règles dures et inventaire inchangés depuis l'injection complète de cette session (rappel court, texte entier tous les ${full_every} tours) : lire .ai/index.md avant d'agir, un scope par tâche, preuves avant affirmations, restitution en langue simple. Détail : .ai/reminder.md."
     printf '%s %s\n' "$reminder_hash" $((prev_count + 1)) > "$state_file" 2>/dev/null || true
   else
     printf '%s 0\n' "$reminder_hash" > "$state_file" 2>/dev/null || true

@@ -181,7 +181,7 @@ Types : `feat`, `fix`, `refactor`, `chore`, `test`, `docs`, `style`, `perf`, `ci
 
 Règles spécifiques :
 - `feat:` exige une fiche feature touchée dans le même commit (`.docs/features/<scope>/*.md`). Bloqué par `commit-msg`.
-- `fix:` / `refactor:` sur du code de feature → mettre à jour la section **Historique** de la fiche.
+- `fix:` / `refactor:` sur du code de feature → entrée au worklog (fiche `done` : ligne d'Historique).
 - Commits en **français** (règle projet héritée par les scaffolds via `commit_language`).
 
 ## Anti-doc-drift (BLOQUANT)
