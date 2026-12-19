@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **La recherche montre les références des autres dépôts** (`core/rule-reference-search`) : `features-search.sh` rend
+  aussi les fiches `reference` et `contract` des dépôts déclarés dans `.ai/neighbors.local`, avec leur dépôt, leur
+  applicabilité et le lien à recopier. Un dépôt déclaré mais non lu est nommé : « Recherche incomplète ». Sans dépôt
+  déclaré, rien ne change. Avec un voisin, `--limit N` borne chaque liste à part, et la première recherche après un
+  changement chez lui est plus lente de quelques secondes.
+
 ### Modifié
 
 - **Règles qui se contredisaient alignées** (`workflow/agent-behavior`, `quality/doc-freshness`) : un seul scope « par

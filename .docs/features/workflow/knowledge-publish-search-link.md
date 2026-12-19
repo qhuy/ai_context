@@ -7,6 +7,7 @@ type: workflow
 description: "Commandes workflow pour publier, chercher, lier et importer des connaissances partagees depuis un hub Git/Markdown."
 depends_on:
   - core/knowledge-source-contract
+  - core/aic-shell-neighbor-repos
 touches:
   - .docs/features/workflow/knowledge-publish-search-link.md
   - .docs/features/workflow/knowledge-publish-search-link.worklog.md
@@ -328,3 +329,4 @@ Reference knowledge acceptee :
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `.ai/scripts/knowledge.sh` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `.ai/scripts/knowledge.sh` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
 - 2026-12-19 (règles contradictoires, sujet 5, `docs/audit/2026-12-19-inventaire-regles.md`) : le message de `knowledge check-links` sur une référence à créer dit « acceptée au cadrage, à créer avant le développement » ; codes de retour et blocages inchangés.
+- 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : les fonctions qui lisent les voisins et `knowledge.reference_repos` passent de `knowledge.sh` à `_knowledge.sh`, capacité `core/aic-shell-neighbor-repos` ; commandes, messages et codes de retour inchangés.

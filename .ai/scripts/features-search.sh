@@ -25,6 +25,13 @@
 # contract ; cherche aussi dans leurs sections Règle, Périmètre et Exceptions ;
 # les applicables (active, done) d'abord, les autres étiquetées non applicables.
 #
+# Dépôts déclarés (.ai/neighbors.local, AI_CONTEXT_NEIGHBOR_REPOS,
+# knowledge.reference_repos) : leurs fiches reference et contract sont cherchées
+# aussi et rendues après celles du dépôt courant, avec `repo`, `uri` (lien à
+# recopier) et `applicable`. Trois au plus ; --limit N borne chaque liste à part :
+# N fiches du dépôt courant, et N références voisines. Un dépôt déclaré mais
+# illisible rend la recherche « incomplète » (sortie d'erreur avec --json).
+#
 # Sortie : code 0 si au moins une fiche matche, 1 sinon (utilisable en garde).
 #
 # Debug : AI_CONTEXT_DEBUG=1 bash features-search.sh <mots...>
@@ -39,6 +46,7 @@ require_cmd jq
 
 json=0
 limit=5
+neighbor_limit=3
 status_filter=""
 rules=0
 query=""
@@ -54,12 +62,12 @@ while [[ $# -gt 0 ]]; do
     --) end_options=1; shift ;;
     --json) json=1; shift ;;
     --rules) rules=1; shift ;;
-    --limit) limit="${2:?--limit requiert un entier}"; shift 2 ;;
-    --limit=*) limit="${1#--limit=}"; shift ;;
+    --limit) limit="${2:?--limit requiert un entier}"; neighbor_limit="$limit"; shift 2 ;;
+    --limit=*) limit="${1#--limit=}"; neighbor_limit="$limit"; shift ;;
     --status) status_filter="${2:?--status requiert une liste}"; shift 2 ;;
     --status=*) status_filter="${1#--status=}"; shift ;;
     -h|--help)
-      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     --*)
@@ -160,7 +168,12 @@ if [[ "$rules" -eq 1 ]]; then
     > "$rule_texts_file"
 fi
 
-results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson rules "$rules" \
+# search_index <refs> <rules> : classe les fiches de l'index lu sur l'entrée
+# standard. refs=1 : fiches reference et contract seulement, avec leur
+# applicabilité ; rules=1 : cherche aussi dans le texte de leurs règles et fait
+# passer les applicables devant.
+search_index() {
+  jq --arg q "$query" --argjson statuses "$status_json" --argjson refs "$1" --argjson rules "$2" \
   --slurpfile rule_texts "$rule_texts_file" '
   def fold:
     gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
@@ -260,7 +273,7 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson rules 
   | ($query_folded | phrase_norm_folded) as $query_norm
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
-      | select($rules == 0 or .type == "reference" or .type == "contract")
+      | select($refs == 0 or .type == "reference" or .type == "contract")
       | . as $f
       | (((if ($f.keywords | type) == "array" then $f.keywords else [] end) + (if ($f.capabilities | type) == "array" then $f.capabilities else [] end))
          | if type == "array"
@@ -310,8 +323,8 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson rules 
                        elif $best.hits == $term_count then "complete_coverage"
                        else "coverage" end)
         }
-      # Mode --rules : applicable seulement au statut active ou done.
-      + (if $rules == 1 then {applicable: ($f.status == "active" or $f.status == "done")} else {} end)
+      # Référence applicable seulement au statut active ou done.
+      + (if $refs == 1 then {applicable: ($f.status == "active" or $f.status == "done")} else {} end)
       # Règles métier liées (workflow/knowledge-business-rule-links) : champ
       # additif, présent seulement quand la fiche porte un lien ; sans effet
       # sur le classement.
@@ -324,11 +337,13 @@ results=$(jq --arg q "$query" --argjson statuses "$status_json" --argjson rules 
             proposes: (($r.knowledge_proposes // null) | link_uris)}
          | if (.applies | length) + (.proposes | length) > 0 then {rules: .} else {} end)
     ]
-  # Sans --rules, `applicable` est absent : la première clé est la même pour
-  # toutes les fiches et le classement historique est conservé.
-  | sort_by((if .applicable == false then 1 else 0 end), -.score, -.matched, -.exact_terms, .scope, .id)
-' "$index_file")
+  # Sans --rules, la première clé est la même pour toutes les fiches : le
+  # classement historique est conservé, un brouillon bien trouvé reste en tête.
+  | sort_by((if $rules == 1 and .applicable == false then 1 else 0 end), -.score, -.matched, -.exact_terms, .scope, .id)
+'
+}
 
+results=$(search_index "$rules" "$rules" < "$index_file")
 total=$(printf '%s' "$results" | jq 'length')
 results=$(printf '%s' "$results" | jq --argjson limit "$limit" '.[0:$limit]')
 
@@ -345,12 +360,12 @@ while IFS= read -r ref_path; do
   [[ -n "$ref_path" ]] || continue
   if [[ "$reader" -eq 1 ]] \
       && review_json="$(knowledge_reference_review_json "$repo_root/$ref_path")" \
-      && jq -e 'type == "object"' >/dev/null 2>&1 <<<"$review_json"; then
+      && printf '%s' "$review_json" | jq -e 'type == "object"' >/dev/null 2>&1; then
     :
   else
     review_json='{"unavailable":true}'
   fi
-  review_map="$(jq -c --arg p "$ref_path" --argjson r "$review_json" '. + {($p): $r}' <<<"$review_map")"
+  review_map="$(printf '%s' "$review_map" | jq -c --arg p "$ref_path" --argjson r "$review_json" '. + {($p): $r}')"
 done < <(printf '%s' "$results" | jq -r '.[] | select(._type == "reference" or ._type == "contract") | .path')
 # Exactitude (core/feature-reference-lifecycle-accuracy) : champ additif
 # `accuracy` (valeur déclarée, null si absente) posé sur les mêmes fiches que
@@ -363,45 +378,12 @@ results="$(printf '%s' "$results" | jq --argjson m "$review_map" \
           then . + {accuracy: (if ._accuracy == "" then null else ._accuracy end)} else . end)
        | del(._type, ._accuracy))')"
 
-count=$(printf '%s' "$results" | jq 'length')
-omitted=$((total - count))
-# Modèle non exécutable : la requête n'est jamais recopiée dans une commande.
-hub_hint="Règle héritée du hub : bash .ai/scripts/aic.sh knowledge search <termes>"
-
-if [[ "$json" -eq 1 ]]; then
-  printf '%s\n' "$results"
-  # Coupure signalée hors du tableau, dont la forme reste inchangée.
-  if [[ "$rules" -eq 1 && "$omitted" -gt 0 ]]; then
-    echo "features-search : $omitted autre(s) fiche(s) non affichée(s) (--limit pour élargir)" >&2
-  fi
-  if [[ "$rules" -eq 1 && "$count" -eq 0 ]]; then
-    echo "features-search : aucune fiche de référence ou de contrat. $hub_hint" >&2
-  fi
-  [[ "$count" -gt 0 ]]
-  exit $?
-fi
-
-if [[ "$rules" -eq 1 && "$count" -eq 0 ]]; then
-  echo "Aucune fiche de référence ou de contrat ne correspond à « $query »."
-  echo "$hub_hint"
-  exit 1
-fi
-
-if [[ "$count" -eq 0 ]]; then
-  echo "Aucune fiche ne matche « $query »."
-  echo "Pistes : élargir les mots, ou ajouter des \`keywords:\` métier au frontmatter de la fiche concernée."
-  exit 1
-fi
-
-if [[ "$rules" -eq 1 ]]; then
-  echo "Références de règle métier correspondant à « $query » (applicables d'abord) :"
-else
-  echo "Fiches correspondant à « $query » :"
-fi
-printf '%s' "$results" | jq -r '
+print_results() {
+  printf '%s' "$1" | jq -r '
   .[] | "  • " + .scope + "/" + .id + " — " + (.title // "(sans titre)")
         + " [" + .status + "] (" + (.matched|tostring) + "/" + (.terms|tostring) + " termes)"
         + "\n    " + .path
+        + (if .uri == null then "" else "\n    dépôt : " + .repo + " ; lien : " + .uri end)
         + (if .applicable == null then ""
            elif .applicable then "\n    applicable : oui"
            else "\n    applicable : non ("
@@ -436,10 +418,129 @@ printf '%s' "$results" | jq -r '
                 else "" end)
            end)
 '
-if [[ "$rules" -eq 1 ]]; then
-  if [[ "$omitted" -gt 0 ]]; then
+}
+
+# Références des dépôts déclarés, en lecture seule. Une copie de travail Git
+# neuve n'a pas la liste des voisins (non versionnée) : celle de la copie
+# principale sert alors, et cette copie n'est jamais son propre voisin.
+neighbors='[]'
+neighbors_count=0
+neighbors_omitted=0
+neighbors_read=""
+neighbors_missing=""
+project_root="$(cd "$repo_root" && pwd -P)"
+main_root="$project_root"
+git_common=""
+git_prefix=""
+{ IFS= read -r git_common && IFS= read -r git_prefix; } \
+  < <(cd "$project_root" && git rev-parse --git-common-dir --show-prefix 2>/dev/null) || true
+if [[ -n "$git_common" ]]; then
+  main_root="$(cd "$project_root" && cd "$git_common/.." 2>/dev/null && cd "./$git_prefix" 2>/dev/null && pwd -P)" \
+    || main_root="$project_root"
+fi
+neighbors_root="$project_root"
+if [[ ! -e "$project_root/.ai/neighbors.local" && -z "${AI_CONTEXT_NEIGHBOR_REPOS+x}" ]]; then
+  neighbors_root="$main_root"
+fi
+if [[ -e "$neighbors_root/.ai/neighbors.local" || -L "$neighbors_root/.ai/neighbors.local" \
+  || -n "${AI_CONTEXT_NEIGHBOR_REPOS:-}" ]] \
+  || _config_file_has_key "$project_root/.ai/project/config.yml" knowledge reference_repos; then
+  # shellcheck source=_knowledge.sh
+  if [[ -f "$script_dir/_knowledge.sh" ]] && . "$script_dir/_knowledge.sh" \
+    && neighbor_map="$(neighbor_map_json "$neighbors_root" own)" \
+    && checkouts="$(neighbor_checkouts "$neighbor_map")" \
+    && declared="$(reference_repos_json "$project_root")"; then
+    while IFS=$'\t' read -r name path; do
+      [[ -n "$name" && "$path" != "$main_root" ]] || continue
+      # Résultats passés par l'entrée standard, jamais en argument : leur
+      # volume peut dépasser la taille maximale d'un argument.
+      if found="$(neighbor_feature_index "$path" "$name" | search_index 1 0 \
+        | jq -c --arg repo "$name" --arg root "$path" 'map(
+          . + {repo: $repo, uri: ("feature://" + $repo + "/" + .scope + "/" + .id), path: ($root + "/" + .path)}
+          + (if ._accuracy == "" then {} else {accuracy: ._accuracy} end) | del(._type, ._accuracy))')"; then
+        neighbors_read+="${neighbors_read:+, }$name"
+        neighbors+=$'\n'"$found"
+      else
+        neighbors_missing+="${neighbors_missing:+, }$name"
+      fi
+    done < <(printf '%s\n' "$checkouts")
+    while IFS= read -r name; do
+      [[ -z "$name" ]] || neighbors_missing+="${neighbors_missing:+, }$name"
+    done < <(printf '%s' "$declared" | jq -r --argjson known "$neighbor_map" \
+      '[.[].repo] | unique[] | select(. as $n | $known | has($n) | not)')
+  else
+    neighbors_missing="liste des dépôts, voir l'erreur ci-dessus"
+  fi
+  neighbors="$(printf '%s' "$neighbors" | jq -s 'add | sort_by(-.score, -.matched, -.exact_terms, .repo, .scope, .id)')"
+  neighbors_omitted=$(printf '%s' "$neighbors" | jq 'length')
+  neighbors="$(printf '%s' "$neighbors" | jq --argjson limit "$neighbor_limit" '.[0:$limit]')"
+  neighbors_count=$(printf '%s' "$neighbors" | jq 'length')
+  neighbors_omitted=$((neighbors_omitted - neighbors_count))
+fi
+
+# Coupure et lecture partielle : jamais un silence qui ferait croire qu'aucune
+# autre référence n'existe.
+neighbors_notes() {
+  if [[ "$neighbors_omitted" -gt 0 ]]; then
+    echo "  … $neighbors_omitted autre(s) référence(s) non affichée(s) dans les dépôts déclarés (--limit pour élargir)"
+  fi
+  if [[ -n "$neighbors_missing" ]]; then
+    echo "⚠️ Recherche incomplète, dépôts déclarés non lus sur ce poste : $neighbors_missing (chemins à indiquer dans .ai/neighbors.local)"
+  fi
+}
+
+print_neighbors() {
+  if [[ "$neighbors_count" -gt 0 ]]; then
+    echo "Références des dépôts déclarés (lecture seule) :"
+    print_results "$neighbors"
+  elif [[ -n "$neighbors_read" ]]; then
+    echo "Aucune référence correspondante dans les dépôts déclarés : $neighbors_read."
+  fi
+  neighbors_notes
+}
+
+count=$(printf '%s' "$results" | jq 'length')
+found_total=$((count + neighbors_count))
+omitted=$((total - count))
+# Modèle non exécutable : la requête n'est jamais recopiée dans une commande.
+hub_hint="Règle héritée du hub : bash .ai/scripts/aic.sh knowledge search <termes>"
+
+if [[ "$json" -eq 1 ]]; then
+  if [[ "$neighbors_count" -gt 0 ]]; then
+    printf '%s\n%s\n' "$results" "$neighbors" | jq -s 'add'
+  else
+    printf '%s\n' "$results"
+  fi
+  neighbors_notes >&2
+  # Coupure signalée hors du tableau, dont la forme reste inchangée.
+  if [[ "$rules" -eq 1 && "$omitted" -gt 0 ]]; then
+    echo "features-search : $omitted autre(s) fiche(s) non affichée(s) (--limit pour élargir)" >&2
+  fi
+  if [[ "$rules" -eq 1 && "$found_total" -eq 0 ]]; then
+    echo "features-search : aucune fiche de référence ou de contrat. $hub_hint" >&2
+  fi
+  [[ "$found_total" -gt 0 ]]
+  exit $?
+fi
+
+if [[ "$count" -gt 0 ]]; then
+  if [[ "$rules" -eq 1 ]]; then
+    echo "Références de règle métier correspondant à « $query » (applicables d'abord) :"
+  else
+    echo "Fiches correspondant à « $query » :"
+  fi
+  print_results "$results"
+  if [[ "$rules" -eq 1 && "$omitted" -gt 0 ]]; then
     echo "  … $omitted autre(s) fiche(s) non affichée(s) (--limit pour élargir)"
   fi
-  echo "$hub_hint"
+elif [[ "$found_total" -gt 0 ]]; then
+  echo "Aucune fiche de ce dépôt ne correspond à « $query »."
+elif [[ "$rules" -eq 1 ]]; then
+  echo "Aucune fiche de référence ou de contrat ne correspond à « $query »."
+else
+  echo "Aucune fiche ne matche « $query »."
+  echo "Pistes : élargir les mots, ou ajouter des \`keywords:\` métier au frontmatter de la fiche concernée."
 fi
-exit 0
+print_neighbors
+if [[ "$rules" -eq 1 ]]; then echo "$hub_hint"; fi
+[[ "$found_total" -gt 0 ]]
