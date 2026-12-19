@@ -47,3 +47,4 @@ docs(core): clôturer la fiche rule-reference-search
 - Relecture croisée 2 (Codex, `rule-reference-search/review/2026-12-19-d85490e4.md`, go avec réserves) : trois constats levés, une réserve. `--limit` borne chaque liste à part : choix gardé, documenté et figé par un test.
 - Après correction : 88 tests dépendants verts, rendus du gabarit et copies compris.
 - Suite : suite complète ; puis lot 2 (guide, scope `workflow`, par passage de relais) et lot 3 (`--rules`).
+- HANDOFF → `workflow/knowledge-business-rule-links` : lot 2 (guide) accordé par le mainteneur et fait le 2026-12-19 ; aucun code touché ici.

@@ -227,6 +227,8 @@ copies_help="$(bash .ai/scripts/knowledge.sh copies --help 2>&1 | tr '\n' ' ' | 
   || fail "aide knowledge copies : suite « s'arrêter et demander » absente pour une règle héritée du hub"
 [[ "$copies_help" != *"migrer la référence"* ]] \
   || fail "aide knowledge copies : ordonne encore « migrer la référence »"
+grep -Fq 'Recherche incomplète' .ai/scripts/features-search.sh \
+  || fail "features-search.sh : libellé « Recherche incomplète » cité par le guide introuvable"
 for script in .ai/scripts/knowledge.sh template/.ai/scripts/knowledge.sh.jinja; do
   ! grep -Fq '« migrer la' "$script" \
     || fail "$script : l'aide ordonne encore « migrer la référence »"
@@ -235,6 +237,12 @@ done
     || fail "$g : ancienne règle de placement (dépôt du projet qui applique la règle) encore écrite"
   [[ "$g_flat" == *"rangée dans le dépôt dont le code porte la règle"* && "$g_flat" == *"la référence vit dans ce dépôt-là"* ]] \
     || fail "$g : placement de la référence dans le dépôt du code non écrit"
+  # La recherche montre les références des autres dépôts (core/rule-reference-search) :
+  # le guide s'y fie, avec le même libellé que le script, et garde le seul cas
+  # que la recherche ne couvre pas, le texte des règles voisines.
+  [[ "$g_flat" != *"outil documentaire dont dispose le projet"* && "$g_flat" == *"« Recherche incomplète » n'est jamais une absence"* \
+    && "$g_flat" == *"Avant de créer une référence, lancer aussi \`--rules\` dans le dépôt qui code la règle"* ]] \
+    || fail "$g : recherche dans les autres dépôts non alignée sur features-search.sh"
   [[ "$g_flat" == *"le code produit le résultat de la règle (le refus renvoyé, la date ou l'état enregistré)"* ]] \
     || fail "$g : critère du dépôt canonique quand plusieurs dépôts codent la règle non écrit"
   [[ "$g_flat" == *"La référence est créée dans ce dépôt (décision du 2026-12-01)"* && "$g_flat" == *"Tant que ce dépôt n'est pas décidé, le cadrage s'arrête là"* ]] \
