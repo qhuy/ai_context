@@ -36,3 +36,14 @@
 
 ### Commit suggéré
 docs(core): clôturer la fiche rule-reference-search
+
+## 2026-12-19 — Réouverture
+
+- Raison : lot 1 du cadrage `.docs/frames/2026-12-19-recherche-references-depots-declares.md`, accordé par le mainteneur. La ligne hors périmètre « le comportement de `features-search.sh` sans l'option, inchangé » est levée.
+- Livré : références et contrats des dépôts déclarés montrés par toute recherche ; fonctions de lecture des voisins déplacées de `knowledge.sh` vers `_knowledge.sh` ; index des voisins mémorisé ; repli sur la copie principale pour une copie de travail neuve.
+- Corrigé en cours de route : résultats passés par l'entrée standard (un argument est limité à 128 Ko sous Linux) ; plus de `<<<` dans ce chemin, qui écrit un fichier temporaire sous Bash 3.2 et cassait la recherche en lecture seule, y compris pour l'état de relecture d'une référence locale.
+- Preuves : sans dépôt déclaré, 32 recherches rejouées avant et après sur 464 fiches réelles, sorties identiques ; avec deux vrais voisins, aucun fichier modifié chez eux.
+- Relecture croisée 1 (Codex, `rule-reference-search/review/2026-12-19-7a046248.md`, bloquée) : trois constats fondés. Corrigés avec test : « aucune fiche » annoncé alors qu'un voisin en avait une ; repli vers le hub qui n'était plus la dernière ligne de `--rules`. Fiche de capacité : `core/aic-shell-neighbor-repos`, créée ensuite avec l'accord du mainteneur.
+- Relecture croisée 2 (Codex, `rule-reference-search/review/2026-12-19-d85490e4.md`, go avec réserves) : trois constats levés, une réserve. `--limit` borne chaque liste à part : choix gardé, documenté et figé par un test.
+- Après correction : 88 tests dépendants verts, rendus du gabarit et copies compris.
+- Suite : suite complète ; puis lot 2 (guide, scope `workflow`, par passage de relais) et lot 3 (`--rules`).
