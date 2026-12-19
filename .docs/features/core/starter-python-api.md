@@ -272,3 +272,4 @@ Sans objet : aucune interface dans ce lot ; les écrans sont livrés par les soc
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-12-01 — Implémentation du lot 09 du chantier (aic-dev, option de chantier autonome) : socle Python, lignes Python de `docs/security-baseline.md`, preuve `tests/unit/test-starter-python-api.sh` ; suite de conformité verte contre le back.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
+- 2026-12-19 — Test `tests/unit/test-starter-python-api.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.

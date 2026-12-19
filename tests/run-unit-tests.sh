@@ -33,6 +33,14 @@
 #                                       suite complète (forcé ou coupé par
 #                                       AI_CONTEXT_TEST_DOCKER_CHECK=1|0) ; une autre session
 #                                       du poste peut en être la cause.
+# Relevé du registre « module → tests » (tests/test-modules.conf), pour les tests longs joués
+# qu'il suit ; aucun test n'est sauté ni choisi, et le code de sortie ne change pas :
+#   WOULD_SKIP <nom> modules=<a,b> last_green=<date> skipped_parts=<n> : test vert, déjà vert
+#                                       sur le même contenu ; <n> volets y ont été sautés.
+#   WOULD_MISS <nom> modules=<a,b> last_green=<date> : même cas, mais le test est rouge.
+#   REGISTRY_INVALID <nom> : <raison>   : déclaration `# registre:` absente ou invalide.
+#                                       AI_CONTEXT_TEST_AUDIT_MAX_HOURS (défaut 24) : âge
+#                                       maximal du dernier vert d'un test à vrai audit.
 # Code de sortie : 0 si tous les tests passent, 1 si un test échoue, 126 quand la suite
 # n'a pas pu être lancée (argument ou --jobs invalide, test introuvable, tests homonymes,
 # dossier de journaux inutilisable) : check-baseline-regression.sh lit 126 comme une suite
@@ -82,6 +90,7 @@ slow_after="${AI_CONTEXT_TEST_SLOW_SECONDS:-300}"
 # Plus long test vert relevé le 2026-12-19 : 1333 s (test-starter-engine, poste saturé).
 max_seconds="${AI_CONTEXT_TEST_MAX_SECONDS:-1800}"
 grace="${AI_CONTEXT_TEST_GRACE_SECONDS:-30}"
+audit_max_hours="${AI_CONTEXT_TEST_AUDIT_MAX_HOURS:-24}"
 logs=""
 quiet=0
 selected=()
@@ -90,7 +99,7 @@ for arg in "$@"; do
     --jobs=*) jobs="${arg#*=}" ;;
     --logs=*) logs="${arg#*=}" ;;
     --quiet)  quiet=1 ;;
-    -h|--help) sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,54p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "run-unit-tests.sh : argument inconnu '$arg'" >&2; exit 126 ;;
     *) selected+=("$arg") ;;
   esac
@@ -113,6 +122,10 @@ if ! [[ "$max_seconds" =~ ^[1-9][0-9]{0,5}$ ]]; then
 fi
 if ! [[ "$grace" =~ ^[1-9][0-9]{0,3}$ ]]; then
   echo "run-unit-tests.sh : AI_CONTEXT_TEST_GRACE_SECONDS attend un entier positif (reçu '$grace')" >&2
+  exit 126
+fi
+if ! [[ "$audit_max_hours" =~ ^[1-9][0-9]{0,3}$ ]]; then
+  echo "run-unit-tests.sh : AI_CONTEXT_TEST_AUDIT_MAX_HOURS attend un entier positif (reçu '$audit_max_hours')" >&2
   exit 126
 fi
 command -v xargs >/dev/null 2>&1 || { echo "run-unit-tests.sh : xargs introuvable" >&2; exit 126; }
@@ -244,6 +257,166 @@ fi
 printf "%s %s %s\n" "$rc" "$SECONDS" "$stop" >"$logs/$n.rc"
 exit 0'
 
+# ── Registre « module → tests » : relevé seul, jamais une décision ──
+# Tests du registre présents dans la sélection, et dossier de leur dernier vert : une entrée
+# par test, « <empreinte> <date epoch> <date lisible> », dans le dossier interne de Git de la
+# copie de travail. Sans dépôt Git ou sans ce dossier, la liste est vide : aucun signal.
+registry="tests/test-modules.conf"
+registry_tests=()
+registry_store=""
+if [[ -f "$registry" ]]; then
+  for t in "${selected[@]}"; do
+    n="$(basename "$t" .sh)"
+    [[ "$t" -ef "tests/unit/$n.sh" ]] && grep -qxF "test $n" "$registry" && registry_tests+=("$n")
+  done
+fi
+if [[ ${#registry_tests[@]} -gt 0 ]]; then
+  { prefix="$(git rev-parse --show-prefix)" && [[ -z "$prefix" ]] \
+    && registry_store="$(git rev-parse --git-path aic-test-registry)" \
+    && mkdir -p "$registry_store" && : > "$registry_store/.probe" && rm -f "$registry_store/.probe"; } 2>/dev/null \
+    || registry_tests=()
+fi
+
+# Déclaration d'un test, lue dans son script : decl_modules, decl_plus, decl_audit, ou la
+# raison de son refus dans decl_error.
+registry_declaration() {
+  local line word m words=() modules=()
+  decl_modules="" decl_plus=() decl_audit="" decl_error=""
+  line="$(sed -n 's/^# registre: *//p' "tests/unit/$1.sh")"
+  [[ -n "$line" ]] || { decl_error="déclaration absente"; return; }
+  [[ "$line" != *$'\n'* ]] || { decl_error="plusieurs déclarations"; return; }
+  read -ra words <<<"$line"
+  for word in "${words[@]}"; do
+    case "$word" in
+      modules=?*) decl_modules="${word#*=}" ;;
+      plus=tag:?*) decl_plus+=("${word#*=}") ;;
+      plus=?*)
+        [[ -f "${word#*=}" ]] || { decl_error="fichier absent '${word#*=}'"; return; }
+        decl_plus+=("${word#*=}") ;;
+      audit=toujours|audit=live) decl_audit="${word#*=}" ;;
+      *) decl_error="élément inconnu '$word'"; return ;;
+    esac
+  done
+  [[ -n "$decl_modules" ]] || { decl_error="aucun module"; return; }
+  IFS=, read -ra modules <<<"$decl_modules"
+  for m in "${modules[@]}"; do
+    [[ "$m" =~ ^[a-z-]+$ ]] && grep -qE "^(module|reste) $m " "$registry" || { decl_error="module inconnu '$m'"; return; }
+  done
+}
+
+# Contenu d'un module sur le disque (chemin, droits et empreinte de chaque fichier), lu dans
+# l'index temporaire que registry_snapshot vient de remplir.
+registry_module() {
+  local kind name path rest="" specs=()
+  grep -q "^reste $1 " "$registry" && rest=1
+  while read -r kind name path; do
+    case "$kind" in module|reste) ;; *) continue ;; esac
+    if [[ "$name" == "$1" ]]; then specs+=(":(glob)$path")
+    elif [[ "$kind" == module && -n "$rest" ]]; then specs+=(":(exclude,glob)$path"); fi
+  done < "$registry"
+  GIT_INDEX_FILE="$logs/.registry-index" git ls-files -s -- "${specs[@]}"
+}
+
+# Part propre au test dont la déclaration vient d'être lue : script, modules, « plus ».
+registry_own() {
+  local m v modules=()
+  git hash-object --no-filters -- "tests/unit/$1.sh" || return 1
+  IFS=, read -ra modules <<<"$decl_modules"
+  for m in "${modules[@]}"; do registry_module "$m" || return 1; done
+  for v in "${decl_plus[@]+"${decl_plus[@]}"}"; do
+    if [[ "$v" == tag:* ]]; then
+      git for-each-ref --sort=-version:refname --count=1 --format='%(refname) %(objectname)' "refs/tags/${v#tag:}" || return 1
+    else
+      git hash-object --no-filters -- "$v" || return 1
+    fi
+  done
+}
+
+# Empreinte du moment de chaque test du registre, dans $logs/.registry-<avant|apres>. Une
+# ligne absente veut dire « empreinte inconnue » : ni signal ni mémorisation pour ce test.
+# La part commune n'est jamais écrite sur le disque, les variables UV_* pouvant porter un
+# secret : seule l'empreinte l'est.
+registry_snapshot() {
+  local out="$logs/.registry-$1" index="$logs/.registry-index" ignored common own n v kind name cmd text paths=() args=()
+  : > "$out"
+  # Les tests recopient template/ en entier, fichiers ignorés par Git compris.
+  ignored="$(git ls-files --others --ignored --exclude-standard -- template)" && [[ -z "$ignored" ]] || return 0
+  common="docker=non"
+  docker info >/dev/null 2>&1 && common="docker=oui"
+  for v in "${!AIC_STARTER_@}" "${!PERF_@}" "${!UV_@}"; do common+=$'\n'"$v=${!v}"; done
+  while read -r kind name cmd; do
+    case "$kind" in module|reste) paths+=(":(glob)$cmd") ;; esac
+    [[ "$kind" == outil ]] || continue
+    text=absent
+    if command -v "$name" >/dev/null 2>&1; then
+      read -ra args <<<"$cmd"
+      text="$("${args[@]}" 2>&1 </dev/null)" && [[ -n "$text" ]] || return 0
+    fi
+    common+=$'\n'"$name=$text"
+  done < "$registry"
+  common+=$'\n'"$(git hash-object --no-filters -- tests/run-unit-tests.sh "$registry")" || return 0
+  # Index temporaire vide, rempli avec les fichiers du disque, suivis ou non : celui du dépôt
+  # n'est pas touché, et aucun contenu n'est cru sur la foi d'un horodatage.
+  rm -f "$index"
+  git ls-files -z --cached --others -- "${paths[@]}" \
+    | GIT_INDEX_FILE="$index" git -c core.autocrlf=false update-index -z --add --remove --stdin || return 0
+  for n in "${registry_tests[@]}"; do
+    registry_declaration "$n"
+    [[ -z "$decl_error" ]] || continue
+    own="$(registry_own "$n")" || continue
+    echo "$n $(printf '%s\n%s\n' "$common" "$own" | git hash-object --stdin)" >> "$out"
+  done
+}
+
+# Relevé d'une empreinte sans jamais retenir la suite : il lance des outils du poste (Docker
+# se fige parfois), donc il tourne à part, dans son groupe de processus. Au-delà de 60 s, ou
+# de la limite d'un test si elle est plus courte, il est arrêté avec tout ce qu'il a lancé et
+# l'empreinte reste inconnue. Une interruption l'arrête comme un test.
+registry_take() {
+  local i=0 max=60
+  [[ "$max_seconds" -ge "$max" ]] || max="$max_seconds"
+  registry_snapshot "$1" </dev/null &
+  child_pid=$!
+  while kill -0 "$child_pid" 2>/dev/null && [[ $i -lt $((max * 5)) ]]; do sleep 0.2; i=$((i + 1)); done
+  if kill -0 "$child_pid" 2>/dev/null; then
+    kill -KILL -- "-$child_pid" 2>/dev/null
+    : > "$logs/.registry-$1"
+  fi
+  wait "$child_pid" 2>/dev/null || true
+  child_pid=""
+}
+
+# Signaux du relevé, puis mémorisation des tests verts.
+registry_report() {
+  local n fp after rc last_fp last_epoch last_date known
+  for n in "${registry_tests[@]+"${registry_tests[@]}"}"; do
+    registry_declaration "$n"
+    if [[ -n "$decl_error" ]]; then echo "REGISTRY_INVALID $n : $decl_error"; continue; fi
+    fp="$(sed -n "s/^$n //p" "$logs/.registry-avant")"
+    after="$(sed -n "s/^$n //p" "$logs/.registry-apres")"
+    # Empreinte inconnue, ou contenu modifié pendant la suite.
+    [[ -n "$fp" && "$fp" == "$after" ]] || continue
+    last_fp="" last_epoch="" last_date="" known=0
+    { read -r last_fp last_epoch last_date < "$registry_store/$n"; } 2>/dev/null
+    [[ "$last_fp" == "$fp" && "$last_epoch" =~ ^[1-9][0-9]*$ ]] && known=1
+    # Les listes publiques de failles changent sans que l'empreinte le voie.
+    if [[ "$known" == 1 ]] && [[ "$decl_audit" == toujours || ( "$decl_audit" == live && "${AIC_STARTER_LIVE:-0}" == 1 ) ]]; then
+      [[ $((start - last_epoch)) -le $((audit_max_hours * 3600)) ]] || known=0
+    fi
+    rc=""
+    [[ -f "$logs/$n.rc" ]] && read -r rc _ < "$logs/$n.rc"
+    if [[ "$rc" != 0 ]]; then
+      [[ "$known" == 0 ]] || echo "WOULD_MISS $n modules=$decl_modules last_green=$last_date"
+      continue
+    fi
+    # Test sauté en entier : il n'a rien vérifié.
+    grep -q "^⏭️  $n SKIP " "$logs/$n.log" && continue
+    [[ "$known" == 0 ]] || echo "WOULD_SKIP $n modules=$decl_modules last_green=$last_date skipped_parts=$(grep -c '^ *⏭️' "$logs/$n.log")"
+    # Daté du début de la suite : un audit n'est jamais cru plus récent qu'il ne l'est.
+    { echo "$fp $start $start_date" > "$registry_store/.$n.$$" && mv -f "$registry_store/.$n.$$" "$registry_store/$n"; } 2>/dev/null
+  done
+}
+
 # Interruption : arrêter tous les descendants (xargs, lanceurs, tests) avant de sortir.
 # `set -m` place chaque tâche lancée en arrière-plan dans son propre groupe de processus
 # (identifiant = PID de la tâche), et un Ctrl-C au terminal n'atteint que le lanceur. Il
@@ -269,7 +442,8 @@ trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 
 trap 'stop_children; echo "UNIT_TESTS: fail reason=interrompu logs=$logs"; exit 129' HUP
 
 [[ "$docker_check" == 1 ]] && docker_objects | sort > "$logs/.docker-before"
-start=$(date +%s)
+[[ ${#registry_tests[@]} -eq 0 ]] || registry_take avant
+read -r start start_date <<<"$(date -u '+%s %Y-%m-%dT%H:%M:%SZ')"
 if [[ ${#parallel[@]} -gt 0 ]]; then
   # File d'attente dans un fichier plutôt qu'un tube : xargs est alors seul dans sa tâche,
   # et `$!` est bien l'identifiant du groupe.
@@ -297,6 +471,7 @@ for t in "${serial[@]+"${serial[@]}"}"; do
   child_pid=""
 done
 duration=$(( $(date +%s) - start ))
+[[ ${#registry_tests[@]} -eq 0 ]] || registry_take apres
 
 total=0 passed=0 failed=0
 failed_names=()
@@ -340,6 +515,7 @@ if [[ "$docker_check" == 1 && -f "$logs/.docker-before" ]]; then
     echo "DOCKER_LEFTOVERS: containers=+$(grep -c '^c ' <<<"$new") networks=+$(grep -c '^n ' <<<"$new") volumes=+$(grep -c '^v ' <<<"$new") : $(head -n 5 <<<"$new" | cut -d' ' -f2- | tr '\n' ' ' | sed 's/ $//')$more (listes : $logs/.docker-before et .docker-after)"
   fi
 fi
+registry_report
 
 status=ok
 [[ "$failed" -eq 0 ]] || status=fail

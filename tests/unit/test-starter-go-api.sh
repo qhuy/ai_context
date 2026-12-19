@@ -19,6 +19,7 @@
 #   paire, profil core, témoin CONFORMANCE_PROFILE=full rouge), MOD-1 (procédure
 #   d'ajout de domaine du README exécutée).
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test.
+# registre: modules=code-de-depart,rendu-et-regles audit=live
 
 set -euo pipefail
 

@@ -277,6 +277,7 @@ Aucune donnée persistée côté serveur dans ce lot : les jetons vivent dans le
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-12-07 — Test `tests/unit/test-starter-flutter-app.sh` : maintenance automatique de git désactivée pour ses commits, comme pour les socles .NET et Python ; elle recompactait les objets pendant le clonage de copier (échec « D2 : rendu en échec » dans la suite complète de la release v1.29.0 pour les trois socles React, Expo et Flutter ; plus aucun échec sur les relances après correctif).
+- 2026-12-19 — Test `tests/unit/test-starter-flutter-app.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
 
 ## Suites possibles
 

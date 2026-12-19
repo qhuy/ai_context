@@ -11,6 +11,7 @@
 #  3. Compatibilité : une réponse `tech_profile` existante garde ses règles, à la
 #     création comme après `copier update` depuis v1.20.0. Les trois comportements
 #     de Copier sur lesquels repose ce montage (voir copier.yml) sont rejoués ici.
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v1.20.0
 
 set -euo pipefail
 

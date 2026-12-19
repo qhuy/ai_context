@@ -354,3 +354,23 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-19 20:26 — auto-progress
 - Bascule phase : spec → implement (édits réels détectés sur 2 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
+
+## 2026-12-19 — étape 1 du lot 3 codée : le relevé
+
+- Livré : relevé dans `tests/run-unit-tests.sh`, liste `tests/test-modules.conf`, une ligne de déclaration dans chacun des
+  neuf tests longs, cas 13 et 14 de `tests/unit/test-run-unit-tests.sh`. Contrôles écrits d'abord : rouges sur l'ancien
+  lanceur, verts ensuite (169 contrôles, 117 s contre environ 40 s avant ; douze dépôts jetables joués en même temps, 221 s
+  l'un après l'autre à dix).
+- Choix d'exécution : empreinte prise autour de la suite et non autour de chaque test — plus simple et toujours du côté
+  prudent — si c'est trop large, un module modifié pendant une suite fait perdre un relevé, jamais un faux `WOULD_SKIP`.
+- Piège rencontré : bash 3.2 refuse un `case` dans une substitution de commande ; l'erreur était muette et aucun signal ne
+  sortait. Le code passe par une fonction.
+- Relecture croisée Codex (`gpt-6-astra`, niveau risky) : « go avec réserves », un constat exact. Les commandes de version
+  n'avaient aucune limite : un outil figé retenait la suite avant le premier test (reproduit : encore bloquée après 90 s).
+  Cause élargie à toutes les commandes externes du relevé, Docker compris : le relevé entier tourne désormais à part et
+  s'arrête après 60 s. Le cas particulier de Docker est retiré. Cinq contrôles ajoutés, rouges avant, verts après.
+- Même défaut ailleurs dans le lanceur, antérieur à ce lot et non corrigé ici : le relevé `DOCKER_LEFTOVERS` lance
+  `docker ps` sans limite, avant et après la suite complète.
+- Exemple réel, `test-starter-go-api` et `test-starter-react-web`, deux passages d'affilée : aucun signal au premier
+  (66 s), un `WOULD_SKIP` pour chacun au second (60 s), avec `skipped_parts=1` (volet réel non demandé).
+- Reste : étape 2 (preuves) et étape 3 (choix des tests), non accordées.
