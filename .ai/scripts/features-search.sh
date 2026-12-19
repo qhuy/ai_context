@@ -23,7 +23,8 @@
 #
 # --rules (core/rule-reference-search) : seulement les fiches reference et
 # contract ; cherche aussi dans leurs sections Règle, Périmètre et Exceptions ;
-# les applicables (active, done) d'abord, les autres étiquetées non applicables.
+# classées par nombre de mots trouvés, puis les applicables (active, done)
+# d'abord ; les autres sont étiquetées non applicables.
 #
 # Dépôts déclarés (.ai/neighbors.local, AI_CONTEXT_NEIGHBOR_REPOS,
 # knowledge.reference_repos) : leurs fiches reference et contract sont cherchées
@@ -67,7 +68,7 @@ while [[ $# -gt 0 ]]; do
     --status) status_filter="${2:?--status requiert une liste}"; shift 2 ;;
     --status=*) status_filter="${1#--status=}"; shift ;;
     -h|--help)
-      sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     --*)
@@ -170,21 +171,24 @@ fi
 
 # search_index <refs> <rules> : classe les fiches de l'index lu sur l'entrée
 # standard. refs=1 : fiches reference et contract seulement, avec leur
-# applicabilité ; rules=1 : cherche aussi dans le texte de leurs règles et fait
-# passer les applicables devant.
+# applicabilité ; rules=1 : cherche aussi dans le texte de leurs règles et, à
+# nombre de mots trouvés égal, fait passer les applicables devant.
 search_index() {
   jq --arg q "$query" --argjson statuses "$status_json" --argjson refs "$1" --argjson rules "$2" \
   --slurpfile rule_texts "$rule_texts_file" '
-  def fold:
-    gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
-    | gsub("[ôö]"; "o"; "i") | gsub("[ùûü]"; "u"; "i") | gsub("[ç]"; "c"; "i")
-    | ascii_downcase;
+  # Minuscules sans accent ; tout autre caractère devient un espace. Table par
+  # code de caractère, sans expression régulière : sur le texte des règles,
+  # elles prenaient plus de dix secondes (core/rule-reference-search).
+  ("abcdefghijklmnopqrstuvwxyz0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZàâäÀÂÄéèêëÉÈÊËîïÎÏôöÔÖùûüÙÛÜçÇ"
+   | explode) as $from
+  | ("abcdefghijklmnopqrstuvwxyz0123456789_abcdefghijklmnopqrstuvwxyzaaaaaaeeeeeeeeiiiioooouuuuuucc"
+     | explode) as $to
+  | (reduce range(0; $from | length) as $i ([range(0; 256) | 32]; .[$from[$i]] = $to[$i])) as $letters
+  | def fold: explode | map($letters[.] // 32) | implode;
+  def words_folded: split(" ") | map(select(length > 0));
   # Les égalités complètes rendent tirets et underscores équivalents. La
   # tokenisation conserve `_` afin que BIL_SPORT reste un alias atomique.
-  def phrase_norm_folded:
-    gsub("[^a-z0-9]+"; " ") | gsub(" +"; " ")
-    | sub("^ "; "") | sub(" $"; "");
-  def words_folded: [splits("[^a-z0-9_]+")] | map(select(length > 0));
+  def phrase_words: .[] | split("_")[] | select(length > 0);
   def term_kind($text; $text_words; $term):
     if ($text_words | index($term)) != null then 2
     elif ($term | length) > 2 and ($text | contains($term)) then 1
@@ -204,7 +208,7 @@ search_index() {
     end;
   def hit_count($kinds):
     [$kinds[] | select(. > 0)] | length;
-  def analyze_form($kind; $text; $matched_keyword; $terms; $query_norm):
+  def analyze_form($kind; $text; $matched_keyword; $terms; $query_words):
     (($text // "") | fold) as $folded
     | ($folded | words_folded) as $words
     | ([$terms[] | . as $term | term_kind($folded; $words; $term)]) as $kinds
@@ -215,7 +219,9 @@ search_index() {
         candidate_sources: [$kind],
         kinds: $kinds,
         hits: hit_count($kinds),
-        exact_phrase: (($folded | phrase_norm_folded) == $query_norm and $query_norm != "")
+        # Un mot de plus que la requête suffit à conclure, même sur un long texte.
+        exact_phrase: ($query_words != []
+          and [limit(($query_words | length) + 1; $words | phrase_words)] == $query_words)
       };
   # Un candidat compose utilise exactement une ancre structurelle et un seul
   # keyword. Leur union doit couvrir davantage de termes que chaque partie
@@ -270,7 +276,7 @@ search_index() {
       end) | unique) as $terms
   | ($terms | length) as $term_count
   | (if $term_count <= 1 then 1 else ((($term_count + 1) / 2) | floor) end) as $required_matches
-  | ($query_folded | phrase_norm_folded) as $query_norm
+  | [$all_terms | phrase_words] as $query_words
   | [ .features[]
       | select($statuses == [] or (.status as $s | $statuses | index($s)))
       | select($refs == 0 or .type == "reference" or .type == "contract")
@@ -284,13 +290,13 @@ search_index() {
       # keyword pris séparément, titre et id peuvent compléter son signal ;
       # aucun candidat ne contient deux keywords.
       | ([
-           analyze_form("id"; ($f.id // ""); null; $terms; $query_norm),
-           analyze_form("id"; (($f.id // "") | gsub("-"; "_")); null; $terms; $query_norm),
-           analyze_form("title"; ($f.title // ""); null; $terms; $query_norm)
+           analyze_form("id"; ($f.id // ""); null; $terms; $query_words),
+           analyze_form("id"; (($f.id // "") | gsub("-"; "_")); null; $terms; $query_words),
+           analyze_form("title"; ($f.title // ""); null; $terms; $query_words)
          ]) as $anchors
-      | (analyze_form("scope"; ($f.scope // ""); null; $terms; $query_norm)) as $scope_form
+      | (analyze_form("scope"; ($f.scope // ""); null; $terms; $query_words)) as $scope_form
       | ($keywords | map(. as $keyword
-          | analyze_form("keyword"; $keyword; $keyword; $terms; $query_norm))) as $keyword_forms
+          | analyze_form("keyword"; $keyword; $keyword; $terms; $query_words))) as $keyword_forms
       | ([$keyword_forms[] as $keyword
           | $anchors[] as $anchor
           | combine_forms($anchor; $keyword; $term_count)]) as $combined_forms
@@ -301,7 +307,7 @@ search_index() {
          then [analyze_form("rule_text";
                  ([($f.id // ""), ($f.title // "")] + $keywords
                   + [(($rule_texts[0] // {})[$f.path] // "")]) | join(" ");
-                 null; $terms; $query_norm)]
+                 null; $terms; $query_words)]
          else [] end) as $rule_forms
       | (($anchors + [$scope_form] + $keyword_forms + $combined_forms + $rule_forms)
          | map(score_candidate(.; $term_count))
@@ -337,9 +343,11 @@ search_index() {
             proposes: (($r.knowledge_proposes // null) | link_uris)}
          | if (.applies | length) + (.proposes | length) > 0 then {rules: .} else {} end)
     ]
-  # Sans --rules, la première clé est la même pour toutes les fiches : le
-  # classement historique est conservé, un brouillon bien trouvé reste en tête.
-  | sort_by((if $rules == 1 and .applicable == false then 1 else 0 end), -.score, -.matched, -.exact_terms, .scope, .id)
+  # --rules : à nombre de mots trouvés égal, une référence applicable passe
+  # devant une autre ; toujours devant, elle cacherait sous la coupure un
+  # brouillon au nom exact de la règle. Sans --rules, ces clés sont égales.
+  | sort_by((if $rules == 1 then [-.matched, (if .applicable then 0 else 1 end)] else [] end),
+            -.score, -.matched, -.exact_terms, .scope, .id)
 '
 }
 
@@ -525,7 +533,7 @@ fi
 
 if [[ "$count" -gt 0 ]]; then
   if [[ "$rules" -eq 1 ]]; then
-    echo "Références de règle métier correspondant à « $query » (applicables d'abord) :"
+    echo "Références de règle métier correspondant à « $query » (par nombre de mots trouvés, puis applicables d'abord) :"
   else
     echo "Fiches correspondant à « $query » :"
   fi

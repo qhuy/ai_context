@@ -17,6 +17,10 @@
   référence métier se crée avant le développement ; un `fix:` laisse sa trace au journal, ou dans l'Historique d'une
   fiche close ; la page des contrôles ne promet plus un blocage qui n'existait pas. Aucun contrôle retiré.
   `copier update` suffit.
+- **Recherche des règles métier plus rapide et mieux classée** (`core/rule-reference-search`) : sur un dépôt de 112
+  références, `features-search.sh --rules` passe de 15 secondes à moins d'une. La référence qui contient le plus de mots
+  cherchés passe devant ; à égalité, les applicables d'abord. Un brouillon au nom exact n'est plus caché sous la coupure,
+  et reste étiqueté non applicable. La recherche ordinaire est plus rapide aussi, avec les mêmes résultats.
 
 ### Retiré
 

@@ -47,9 +47,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "lot 1 : références des dépôts déclarés"
+  step: "lot 3 : recherche --rules accélérée et reclassée"
   blockers: []
-  resume_hint: "lots 1 (recherche) et 2 (guide, workflow/knowledge-business-rule-links) faits ; reste le lot 3 du cadrage 2026-12-19 : lenteur et classement de --rules"
+  resume_hint: "lots 1 à 3 du cadrage 2026-12-19 faits ; reste la livraison du lot 3, puis la clôture ; après diffusion, déclarer les voisins dans les projets et refaire la mesure"
   updated: 2026-12-19
 ---
 
@@ -60,9 +60,9 @@ progress:
 `features-search.sh --rules -- <termes>` répond à « quelle règle
 s'applique ? » à partir du vocabulaire de la règle. La recherche ne garde que
 les fiches `reference` et `contract`, lit le texte de leurs sections
-`## Règle`, `## Périmètre` et `## Exceptions`, et fait passer les références
-applicables devant les brouillons et les règles prévues, qui restent affichés
-avec l'étiquette « non applicable ».
+`## Règle`, `## Périmètre` et `## Exceptions`, et classe par nombre de mots
+trouvés. À égalité, les références applicables passent devant les brouillons et
+les règles prévues, qui restent affichés avec l'étiquette « non applicable ».
 
 Toute recherche, avec ou sans l'option, montre aussi les références des dépôts
 que le projet a déclarés : une règle est souvent écrite dans un autre dépôt que
@@ -94,7 +94,7 @@ d'écrire ou de recopier une règle. La recherche par défaut ne le garantit pas
 - La lecture, au moment de la recherche, des sections `## Règle`,
   `## Périmètre` et `## Exceptions` des seules fiches `reference` et
   `contract`.
-- L'ordre (applicables d'abord), l'étiquette d'applicabilité, le nombre de
+- L'ordre (mots trouvés, puis applicables d'abord), l'étiquette d'applicabilité, le nombre de
   résultats coupés et la ligne de repli vers le hub.
 - Un test du cas de la revue.
 - Les références et contrats des dépôts déclarés, montrés par toute recherche
@@ -109,8 +109,8 @@ d'écrire ou de recopier une règle. La recherche par défaut ne le garantit pas
   au cadrage, voir Décisions).
 - La recherche du hub (`aic.sh knowledge search`), inchangée.
 - Les fiches ordinaires d'un dépôt voisin, et toute écriture chez lui.
-- La lenteur de `--rules` et son classement des brouillons : lot 3 du cadrage
-  du 2026-12-19.
+- Le texte des règles d'un dépôt voisin : la recherche n'y lit que
+  l'identifiant, le titre, le scope et les mots-clés.
 
 ### Granularité / nommage
 
@@ -122,8 +122,9 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
   identique à l'existant (texte, JSON, classement, code de sortie).
 - Un dépôt voisin n'est jamais écrit, et aucun de ses scripts n'est exécuté.
 - Un dépôt déclaré mais non lu est toujours nommé : « Recherche incomplète ».
-- Avec `--rules`, une fiche `reference` ou `contract` au statut `active` ou
-  `done` qui correspond passe toujours devant toute fiche non applicable.
+- Avec `--rules`, la fiche qui contient le plus de mots cherchés passe devant ;
+  à nombre égal, une fiche au statut `active` ou `done` passe devant toute fiche
+  non applicable.
 - Une fiche non applicable (`draft`, `planned`, `deprecated`, `archived`)
   n'est jamais présentée comme applicable.
 - Un terme présent dans `## Règle`, `## Périmètre` ou `## Exceptions` suffit à
@@ -171,8 +172,9 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
   Écarté : une consigne de plus dans la procédure, ou le refus d'une fiche sans
   recherche.
 - **Classement ordinaire pour les voisins.** Un brouillon bien trouvé reste en
-  tête, étiqueté non applicable. `--rules` montre le même bloc : il ne lit pas
-  le texte des règles voisines, dont la comparaison est trop lente (lot 3).
+  tête, étiqueté non applicable. `--rules` montre le même bloc, sans lire le
+  texte des règles voisines. La lenteur qui l'empêchait est levée (lot 3) ; les
+  lire reste à décider.
 - **`--limit` borne chaque liste à part** : `--limit 1` peut rendre une fiche
   locale et une référence voisine. Écarté : une limite commune, qui cacherait la
   référence voisine dès que les résultats locaux remplissent la liste. Sans
@@ -194,6 +196,19 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
   qui lit le hub et exclut les fiches de fonction. Choix : **étendre** l'existant.
   Fiche de capacité : `core/aic-shell-neighbor-repos`, créée avec l'accord du
   mainteneur.
+- **2026-12-19 — le nombre de mots trouvés prime sur l'applicabilité (lot 3,
+  accordé par le mainteneur).** Les applicables passaient toujours devant : pour
+  « second facteur », le brouillon de ce nom sortait 34e sur 36, sous la coupure,
+  et un agent pouvait en créer un second. L'étiquette « non applicable » reste.
+  Écarté : le classement ordinaire, où un brouillon passe devant une référence
+  applicable qui contient autant de mots.
+- **Découpage des textes sans expression régulière.** Cause mesurée de la
+  lenteur : sur le texte des règles, la comparaison à la phrase exacte, le
+  découpage en mots et le retrait des accents prenaient l'essentiel du temps, qui
+  quadruplait quand un texte doublait. Une table par code de caractère les
+  remplace, pour tous les champs : une seule écriture, donc un seul
+  comportement. Écarté : mémoriser les textes découpés, un fichier de plus à
+  tenir à jour.
 
 ## Comportement attendu
 
@@ -201,8 +216,8 @@ L'id nomme le livrable : la recherche des fiches de référence d'une règle.
 bash .ai/scripts/features-search.sh --rules -- billets nominatifs
 ```
 
-- Résultat : les fiches `reference` et `contract` qui correspondent, les
-  applicables d'abord, chacune avec une ligne `applicable : oui` ou
+- Résultat : les fiches `reference` et `contract` qui correspondent, par nombre
+  de mots trouvés puis les applicables d'abord, chacune avec une ligne `applicable : oui` ou
   `applicable : non (brouillon)` (ou « règle prévue, pas encore codée »,
   « retirée », « archivée »), puis l'état de relecture déjà rendu
   (« relue le … » ou « non relue »).
@@ -252,7 +267,9 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   mots-clés. La recherche `--rules` rend la référence active en tête, avec
   `applicable : oui` et son état de relecture, le brouillon étiqueté non
   applicable, aucune fiche ordinaire, et la ligne de repli vers le hub. Sans
-  `--rules`, la sortie reste celle d'avant.
+  `--rules`, la sortie reste celle d'avant. Classement : un brouillon qui
+  contient les deux mots passe devant cinq références applicables qui n'en
+  contiennent qu'un. Un long texte de règle est lu avant une limite de temps.
 - `tests/unit/test-features-search-neighbors.sh` : voisins lisibles, absents,
   sans chemin, hors Git, en double, avec un autre dossier de documentation ;
   index mémorisé, refait ou abîmé ; 260 résultats ; copie de travail neuve ;
@@ -271,9 +288,13 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   références. Accepté : le corpus est limité aux règles et l'ordre reste
   celui du score.
 
-- Premier appel plus lent avec des voisins : 6,6 secondes la première fois pour deux dépôts
-  (745 et 464 fiches), puis 1,9 seconde au lieu de 0,7 (mesure du
-  2026-12-19). Un changement chez un voisin relance la lecture de ce voisin.
+- Premier appel plus lent avec des voisins : 3,3 secondes la première fois pour
+  deux dépôts (464 et 223 fiches), puis 0,3 seconde au lieu de 0,1 (mesure du
+  2026-12-19, lot 3). Un changement chez un voisin relance la lecture de ce
+  voisin.
+- Plusieurs brouillons qui contiennent plus de mots peuvent repousser une
+  référence applicable sous les cinq premiers résultats. Accepté : la coupure est
+  annoncée et chaque brouillon est étiqueté.
 
 ## Cross-refs
 
@@ -305,3 +326,5 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
 - 2026-12-19 : réouverture pour le lot 1 du cadrage
   `2026-12-19-recherche-references-depots-declares` : les références des dépôts
   déclarés sortent avec toute recherche.
+- 2026-12-19 : lot 3 du même cadrage : `--rules` classe par nombre de mots
+  trouvés puis par applicabilité, et répond en moins d'une seconde.
