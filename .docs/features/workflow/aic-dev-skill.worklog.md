@@ -533,3 +533,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
 
 - 2026-12-18 — surface traversée : release v1.32.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
+
+- 2026-12-20 — surface traversée : release v1.33.0 (CHANGELOG, MIGRATION) ; aucun changement de comportement de cette fiche.

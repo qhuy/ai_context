@@ -58,3 +58,17 @@ docs(core): clôturer la fiche rule-reference-search
 - Tests vus en échec : ancien ordre, puis ancien découpage avec le nouvel ordre.
 - HANDOFF → `workflow/knowledge-business-rule-links` : le guide annonçait « applicables d'abord » ; deux mentions corrigées, aucune consigne ajoutée.
 - Relecture croisée 1 du lot 3 (Codex, `rule-reference-search/review/2026-12-19-d8fd645f.md`, bloquée) : aucun défaut trouvé ; motif unique, son bac à sable interdit les fichiers temporaires, donc les trois tests ciblés n'ont pas pu y tourner. Joués hors bac à sable le 2026-12-20 sur le même code : `test-features-search.sh`, `test-features-search-rule-references.sh` et `test-business-knowledge-pointers.sh` sortent tous avec le code 0. Aucun code modifié depuis cette relecture.
+
+## 2026-12-20 — DONE
+
+### Evidence
+- Build : neuf rendus du gabarit et mise à jour de trois projets réels (copies jetables, 1.31.0 vers 1.33.0) sans rejet
+- Tests : suite unitaire complète, exigée avant le commit de clôture
+- Revue du delta : `rule-reference-search/review/2026-12-20-82b808a2.md` (codex, go)
+- Non-régression : la clôture n'est commitée que sur `BASELINE: ok`
+
+### Résumé livré
+- La recherche montre les références et contrats des dépôts déclarés (lot 1), le guide y renvoie (lot 2), `--rules` est accélérée et reclassée (lot 3).
+
+### Commit suggéré
+docs(core): clôturer la fiche rule-reference-search

@@ -177,9 +177,10 @@ bash .ai/scripts/aic.sh knowledge check-links
 bash .ai/scripts/aic.sh knowledge impacts feature://<scope>/<id>
 ```
 
-Les liens vers un autre dépôt deviennent vérifiables quand le poste indique le
-chemin de ce dépôt, facultativement, dans `.ai/neighbors.local` (non versionné,
-une ligne `nom=chemin`) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`.
+Les liens vers un autre dépôt deviennent vérifiables, et ses références
+apparaissent dans `features-search.sh`, quand le poste indique le chemin de ce
+dépôt, facultativement, dans `.ai/neighbors.local` (non versionné, une ligne
+`nom=chemin`) ou dans `AI_CONTEXT_NEIGHBOR_REPOS`.
 
 #### Exemple : un dépôt de cadrage pour deux applications
 

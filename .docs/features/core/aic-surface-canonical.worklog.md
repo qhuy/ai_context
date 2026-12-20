@@ -681,3 +681,5 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : `CONTRIBUTING.md` reprend la règle de `.ai/quality/QUALITY_GATE.md` sur la trace d'un `fix:` ou d'un `refactor:`. Surface inchangée.
+
+- 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
