@@ -79,3 +79,7 @@
 ## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
 
 - CHANGELOG et MIGRATION : entrées de la barrière TFVC, du relevé et des corrections ; rien du code de départ.
+
+## 2026-12-20 — traversée par `core/aic-review-adverse-ai`, dépôt de la preuve
+
+- 2026-12-20 (traversée par `core/aic-review-adverse-ai`, dépôt de la preuve) : `CHANGELOG.md` annonce la correction ; comportement de cette fiche inchangé.

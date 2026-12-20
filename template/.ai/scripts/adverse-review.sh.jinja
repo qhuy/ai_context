@@ -53,7 +53,10 @@
 # vient du niveau, `model_note` si un candidat du niveau refusé a cédé au défaut de la CLI, `duration_s` (durée des tentatives, repli compris), `---`) puis la revue : c'est la preuve que lit
 # check-review-evidence.sh. Pour qu'elle vive avec sa fiche, viser
 # `<docs_root>/features/<scope>/<id>/review/<AAAA-MM-JJ>-<8 car. de l'empreinte>.md`
-# (dossier à créer par l'appelant). `level:` est le niveau de revue du delta calculé
+# (dossier `review/` créé s'il manque, seulement à cet endroit, sans `..` ni lien sortant, à côté d'une fiche `<id>.md` existante ;
+# en cas d'échec d'écriture, la preuve complète reste dans un fichier temporaire nommé).
+# Le texte déposé a ses chemins sous la racine de la copie de travail rendus relatifs,
+# sans blanc en fin de ligne ni ligne vide finale (check-text-hygiene.sh, `git diff --check`). `level:` est le niveau de revue du delta calculé
 # par review-level.sh au moment de la revue ; s'il n'a pas pu l'être, la ligne est
 # omise et la preuve vaut `trivial` (check-review-evidence.sh), jamais plus.
 #
@@ -694,6 +697,65 @@ if [ -n "$OUT" ]; then
   # Champ vide (`base` et `head` hors `--base`/`--head`) écrit sans espace
   # finale : sinon `git diff --cached --check` refuse la preuve déposée.
   header_line() { if [ -n "$2" ]; then printf '%s: %s\n' "$1" "$2"; else printf '%s:\n' "$1"; fi; }
+  # Texte du relecteur tel que déposé, verdict déjà lu sur la sortie brute. Seuls changent :
+  # un chemin qui commence par la racine de la copie de travail (forme réelle ou forme du
+  # répertoire courant), rendu relatif au dépôt (`.` pour la racine seule) ; les blancs en
+  # fin de ligne et les espaces placés avant une tabulation dans l'indentation ; les lignes
+  # vides finales ; le retour à la ligne final, ajouté s'il manque. C'est ce que refusent
+  # check-text-hygiene.sh et `git diff --cached --check`. Un saut de ligne Markdown (deux
+  # espaces en fin de ligne) devient donc une fin de ligne simple. Un chemin absolu d'ailleurs
+  # reste tel quel : le rendre relatif inventerait un fichier du dépôt.
+  review_roots() {
+    local root prefix
+    root="$(vcs_root)"
+    printf '%s\n' "$root"
+    (cd "$root" 2>/dev/null && pwd -P) || true
+    # Forme du répertoire courant (lien symbolique non résolu), seulement si git situe ce
+    # répertoire dans le dépôt : sinon `$PWD` pourrait être un sous-dossier.
+    if prefix="$(git rev-parse --show-prefix 2>/dev/null)"; then
+      if [ -z "$prefix" ]; then printf '%s\n' "$PWD"; else printf '%s\n' "${PWD%/"${prefix%/}"}"; fi
+    fi
+  }
+  deposit_review_text() {
+    AIC_REVIEW_ROOTS="$(review_roots | awk 'NF && $0 != "/" && !seen[$0]++')" awk '
+      BEGIN { n = split(ENVIRON["AIC_REVIEW_ROOTS"], roots, "\n"); blanks = 0 }
+      # Racine remplacée seulement en tête de chemin (aucun nom ni URL collé devant).
+      # Suivie de `/` : retirée avec lui. Suivie d’une ponctuation ou de la fin : `.`.
+      # Suivie d’un nom (`<racine>-b`, `<racine>.suffixe`) : dossier voisin, gardé.
+      function relative(s, root,   out, i, prev_char, next_char, after, l) {
+        out = ""; l = length(root)
+        while ((i = index(s, root)) > 0) {
+          prev_char = (i > 1) ? substr(s, i - 1, 1) : substr(out, length(out), 1)
+          next_char = substr(s, i + l, 1); after = substr(s, i + l + 1, 1)
+          if (prev_char ~ /[A-Za-z0-9._~:\/-]/) {
+            out = out substr(s, 1, i - 1 + l)
+          } else if (next_char == "/") {
+            out = out substr(s, 1, i - 1); s = substr(s, i + l + 1); continue
+          } else if (next_char ~ /[A-Za-z0-9_~-]/ || (next_char == "." && after ~ /[A-Za-z0-9_~-]/)) {
+            out = out substr(s, 1, i - 1 + l)
+          } else {
+            out = out substr(s, 1, i - 1) "."
+          }
+          s = substr(s, i + l)
+        }
+        return out s
+      }
+      {
+        line = $0
+        for (k = 1; k <= n; k++) line = relative(line, roots[k])
+        sub(/[ \t\r]+$/, "", line)
+        if (match(line, /^[ \t]+/)) {
+          indent = substr(line, 1, RLENGTH); gsub(/ +\t/, "\t", indent)
+          line = indent substr(line, RLENGTH + 1)
+        }
+        if (line == "") { blanks++; next }
+        for (; blanks > 0; blanks--) print ""
+        print line
+      }' "$1"
+  }
+  # La preuve complète naît hors du dépôt : si la destination refuse l'écriture, elle reste
+  # lisible là, en-tête compris.
+  EVIDENCE="$(mktemp "${ART_DIR%/}/adverse-review-preuve.XXXXXX")"
   {
     printf -- '---\n'
     printf '%s: %s\n' "$DELTA_KEY" "$DELTA"
@@ -718,9 +780,30 @@ if [ -n "$OUT" ]; then
     [ -z "$PREVIOUS_OPINIONS" ] || printf '%s\n' "$PREVIOUS_OPINIONS"
     [ "$PREVIOUS_SET" -eq 0 ] || printf 'previous_delta: %s\n' "$PREVIOUS_DELTA"
     printf -- '---\n'
-    cat "$WORK_OUT"
-  } > "$OUT" 2>/dev/null || {
-    echo "adverse-review.sh : destination --out inaccessible ($OUT). Revue disponible dans $WORK_OUT." >&2
+    deposit_review_text "$WORK_OUT"
+  } > "$EVIDENCE"
+  if awk 'NR == 1 && $0 == "---" { h = 1; next } h && $0 == "---" { h = 0; next } !h' "$EVIDENCE" \
+    | grep -E '(^|[^A-Za-z0-9_.~-])/(Users|home)/[A-Za-z0-9][A-Za-z0-9._-]*/' >/dev/null; then
+    echo "adverse-review.sh : la revue cite un chemin personnel hors de la copie de travail, laissé tel quel ; check-text-hygiene.sh le refusera dans la preuve." >&2
+  fi
+  # Preuve rangée à l'endroit canonique `<racine des fiches>/<scope>/<id>/review/<nom>.md`, à
+  # côté d'une fiche `<id>.md` existante : le dossier `review/` de la première preuve est créé.
+  # Chemin réel vérifié : ni remontée `..`, ni lien qui sort de la racine des fiches. Toute
+  # autre destination absente reste une erreur d'usage, rien n'est créé.
+  OUT_DIR="$(dirname "$OUT")"
+  case "/$OUT_DIR/" in */../*) OUT_CANONICAL=0 ;; *) OUT_CANONICAL=1 ;; esac
+  if [ ! -d "$OUT_DIR" ] && [ "$OUT_CANONICAL" -eq 1 ] && [ "$(basename "$OUT_DIR")" = "review" ]; then
+    OUT_FICHE_DIR="$(dirname "$OUT_DIR")"; OUT_ID="$(basename "$OUT_FICHE_DIR")"
+    OUT_FEATURES_P="$(cd "$(vcs_root)/$AI_CONTEXT_FEATURES_DIR" 2>/dev/null && pwd -P || true)"
+    OUT_SCOPE_P="$(cd "$(dirname "$OUT_FICHE_DIR")" 2>/dev/null && pwd -P || true)"
+    if [ -n "$OUT_FEATURES_P" ] && [ -n "$OUT_SCOPE_P" ] && [ "$(dirname "$OUT_SCOPE_P")" = "$OUT_FEATURES_P" ] \
+      && [ "$OUT_ID" != "." ] && [ -f "$OUT_SCOPE_P/$OUT_ID.md" ] && [ ! -L "$OUT_SCOPE_P/$OUT_ID.md" ] \
+      && { [ ! -e "$OUT_FICHE_DIR" ] || [ "$(cd "$OUT_FICHE_DIR" 2>/dev/null && pwd -P)" = "$OUT_SCOPE_P/$OUT_ID" ]; }; then
+      mkdir -p "$OUT_DIR" 2>/dev/null || true
+    fi
+  fi
+  cat "$EVIDENCE" > "$OUT" 2>/dev/null || {
+    echo "adverse-review.sh : destination --out inaccessible ($OUT). Preuve complète, en-tête compris, dans $EVIDENCE." >&2
     exit 2
   }
   # Pas de journal à côté d'une preuve de revue (`…/review/<nom>.md`) : il entrerait

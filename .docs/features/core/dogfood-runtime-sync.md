@@ -201,3 +201,4 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 - 2026-12-20 (lot `core/aic-review-adverse-ai`, mode contre-avis) : miroirs `adverse-review.sh.jinja` et `_lib.sh.jinja` alignés ; `check-dogfood-drift.sh` vert.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier, et `post-commit` l'appelle avant la baseline ; miroirs alignés, comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : miroirs de `check-delivery-barrier.sh`, `check-baseline-regression.sh`, `check-review-evidence.sh`, `docs-baseline.sh`, `aic.sh`, `pre-push` et du README des hooks alignés ; `check-dogfood-drift.sh` vert.
+- 2026-12-20 (lot `core/aic-review-adverse-ai`, dépôt de la preuve) : miroir `adverse-review.sh.jinja` aligné ; `check-dogfood-drift.sh` vert.

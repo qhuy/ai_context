@@ -67,6 +67,11 @@
   une valeur vide avec succès, et la barrière en concluait « signale » même sous `delivery.barrier: refuse`. La barrière
   tombe désormais en panne (« réglage illisible ») ; au commit et à l'envoi, une barrière en panne dont le réglage ne se
   lit pas refuse, pour tout projet. Sans fichier illisible, rien ne change. Voir `MIGRATION.md`.
+- **Preuve de relecture déposée et normalisée** (`core/aic-review-adverse-ai`) : `adverse-review.sh --out` crée le
+  dossier `review/` d'une fiche existante au lieu de perdre la preuve après la relecture ; il rend relatifs au dépôt les
+  chemins qui commencent par la copie de travail ; il retire les blancs en fin de ligne et les lignes vides finales, que
+  `git diff --cached --check` refusait. Plus aucune retouche à la main n'est nécessaire. Si l'écriture échoue, le message
+  nomme la preuve complète, en-tête compris. L'en-tête, le verdict et les preuves déjà déposées ne changent pas.
 - **Exemples d'identifiants de fiche** (`workflow/feature-id-naming-guard`) : `feature-new.md` et le modèle de fiche
   donnaient cinq exemples à tirets bas, que `check-features.sh` refuse ; ils portent des tirets simples.
 

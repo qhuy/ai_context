@@ -21,6 +21,7 @@ depends_on:
   - core/aic-review-application-skill
   - workflow/intentional-skills
   - core/aic-shell-decision-counter-opinion
+  - core/aic-shell-review-evidence-deposit
 touches:
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
@@ -220,6 +221,19 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   - Créé, `decision_fingerprint` : `delta-fingerprint.sh` hache un delta et `knowledge_reference_fingerprint` une fiche
     métier filtrée ; aucun ne prend un texte.
   - Fiche de capacité des trois fonctions créées : `core/aic-shell-decision-counter-opinion`.
+- **Recherche de réutilisation, dépôt de la preuve (2026-12-20, environnement `aic-shell`, racine canonique
+  `.ai/scripts`).** Requêtes : `features-search.sh` sur « relativiser chemin texte » (aucune fiche) et « espaces fin de
+  ligne » (une fiche sans rapport, `workflow/conversational-skills`) ; recherche de `relativ`, `show-toplevel`, de
+  rognages `[ \t\r]+$` et de `--check` dans `.ai/scripts/*.sh`.
+  - Examinés, non retenus : `_vcs_relativize_path` (`_vcs.sh`) rend relatif un argument qui est tout entier un chemin,
+    avec normalisation Windows ; il ne cherche pas un chemin au milieu d'un texte libre. `_vcs_trim` (`_vcs.sh`) et
+    `header_field` (`check-review-evidence.sh`) rognent une valeur, pas chaque ligne d'un fichier. `check-text-hygiene.sh`
+    détecte les chemins personnels sans les réécrire. `header_line` (ce script) traite les seuls champs vides.
+  - Réutilisé : `vcs_root` (`_vcs.sh`), inchangé.
+  - Créé, local au dépôt de la preuve dans `adverse-review.sh` (aucun autre appelant) : `review_roots` et
+    `deposit_review_text`. Étendre `_vcs_relativize_path` aurait changé un contrat VCS partagé pour un usage de texte
+    libre. Fiche de capacité : `core/aic-shell-review-evidence-deposit`, accordée par le mainteneur le
+    2026-12-20.
   - Créé, `decision_review_complete` : `check-review-evidence.sh` lit le verdict et l'en-tête, jamais des rubriques.
 - **Un avis remplacé laisse une trace (2026-12-20).** Redemander un avis écrase le fichier ; sans trace, on pourrait
   recommencer jusqu'à un avis favorable. Chaque avis remplacé ajoute donc une ligne `previous_opinion:`. Limite :
@@ -261,6 +275,15 @@ du dernier agent produit `fallback`, jamais `go`.
     avec raison ;
   - code retour : `0` en cas de revue obtenue **et** en cas de repli ; non nul
     réservé à une erreur d'usage du script.
+  - dépôt de la preuve (`--out`, 2026-12-20, revue de delta et contre-avis) : le dossier `review/` est créé s'il
+    manque, seulement à l'endroit canonique `<racine des fiches>/<scope>/<id>/review/`, à côté d'une fiche `<id>.md`
+    existante, chemin réel vérifié (ni remontée `..`, ni lien qui sort de la racine des fiches) ; toute autre destination absente reste une erreur d'usage
+    (2), et le message nomme alors la preuve complète, en-tête compris, gardée dans le répertoire temporaire. Le texte du
+    relecteur est déposé avec trois retouches seulement : chemin sous la racine de la copie de travail rendu relatif
+    (`.` pour la racine seule, seulement en tête de chemin : une URL ou un dossier voisin `<racine>-b` restent intacts) ; blancs en fin de ligne, espaces avant une tabulation d'indentation et lignes vides
+    finales retirés, retour à la ligne final ajouté. Un saut de ligne Markdown (deux espaces) devient donc une fin de
+    ligne simple. Un chemin personnel d'ailleurs reste tel quel et l'outil le signale. Le verdict est lu avant ces
+    retouches ; l'en-tête ne change pas.
 - Contrat du contre-avis (`--decision=<fichier>#D<n>`, 2026-12-20) :
   - entrée : le titre et les lignes Question, Options, Recommandation et Faits du bloc `### D<n> — …`, sous la section
     exacte `## Décisions structurantes` ; un bloc de code est ignoré ; Contre-avis, Choix et Réponse ne sont pas transmis

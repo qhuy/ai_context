@@ -103,8 +103,9 @@ if [ -n "${FAUX_STAGE:-}" ]; then
   git add "$FAUX_STAGE"
   printf '%s\n' "$garde" > "$FAUX_STAGE"
 fi
-printf '%s\n' "${FAUX_SORTIE:-Revue plausible.
-VERDICT: go}"
+# FAUX_BRUT : texte rendu octet pour octet, sans retour à la ligne final ajouté.
+if [ -n "${FAUX_BRUT:-}" ]; then printf '%s' "$FAUX_BRUT"; else printf '%s\n' "${FAUX_SORTIE:-Revue plausible.
+VERDICT: go}"; fi
 if [ -n "${FAUX_ENFANT:-}" ]; then
   if [ -n "${FAUX_ENFANT_SOURD:-}" ]; then
     bash -c 'trap "" TERM; sleep 120' & echo "$!" > "$FAUX_ENFANT"
@@ -436,6 +437,86 @@ rm -rf "$PWD/tmp-interne"
 # Destination --out inaccessible : code d'usage explicite, pas un abandon muet.
 rc=0; bash "$SCRIPT" --adverse=claude --out=/repertoire/inexistant/x.md >/dev/null 2>&1 || rc=$?
 check "--out inaccessible : erreur d'usage" "2" "$rc"
+
+# --- Dépôt de la preuve (core/aic-review-adverse-ai) ---------------------------
+# 1. Dossier `review/` absent sous une fiche existante : créé, preuve déposée.
+mkdir -p .docs/features/core
+printf '# Fiche témoin\n' > .docs/features/core/temoin.md
+preuve_fiche=".docs/features/core/temoin/review/2026-12-20-00000000.md"
+rc=0; out="$(bash "$SCRIPT" --adverse=claude --out="$preuve_fiche" 2>/dev/null)" || rc=$?
+check "review/ absent : code retour 0" "0" "$rc"
+check "review/ absent : preuve déposée" "out=$preuve_fiche" "${out##* }"
+check "review/ absent : preuve avec en-tête" "---" "$(sed -n '1p' "$preuve_fiche" 2>/dev/null)"
+check "review/ absent : verdict dans l'en-tête" "verdict: go" "$(grep -m1 '^verdict:' "$preuve_fiche" 2>/dev/null)"
+# Hors du dossier d'une fiche, rien n'est créé : la garde reste celle d'avant ; le message
+# renvoie vers une copie complète de la preuve, en-tête compris.
+rc=0; err="$(bash "$SCRIPT" --adverse=claude --out="$tmp/sans-fiche/review/x.md" 2>&1 >/dev/null)" || rc=$?
+check "sans fiche : erreur d'usage" "2" "$rc"
+check "sans fiche : aucun dossier créé" "absent" "$([ -e "$tmp/sans-fiche" ] && echo present || echo absent)"
+copie="$(printf '%s\n' "$err" | sed -n 's/.*en-tête compris, dans \([^ ]*\)\.$/\1/p' | tail -1)"
+check "sans fiche : copie complète nommée" "---" "$(sed -n '1p' "$copie" 2>/dev/null)"
+check "sans fiche : copie avec la revue" "VERDICT: go" "$(tail -1 "$copie" 2>/dev/null)"
+# Création réservée à l'endroit canonique `<racine des fiches>/<scope>/<id>/review/` : un fichier
+# `<nom>.md` hors des fiches, une remontée `..` ou un lien qui sort de la racine ne créent rien.
+printf '# Journal\n' > CHANGELOG.md
+mkdir -p "$tmp/ailleurs" && printf '# Fiche extérieure\n' > "$tmp/ailleurs/temoin.md"
+ln -s "$tmp/ailleurs" .docs/features/lien
+for refus in "CHANGELOG/review/x.md:CHANGELOG" \
+  ".docs/features/core/../../../CHANGELOG/review/x.md:CHANGELOG" \
+  ".docs/features/lien/temoin/review/x.md:$tmp/ailleurs/temoin"; do
+  cible="${refus%%:*}"; temoin_cree="${refus#*:}"
+  rc=0; err="$(bash "$SCRIPT" --adverse=claude --out="$cible" 2>&1 >/dev/null)" || rc=$?
+  check "hors endroit canonique ($cible) : erreur d'usage" "2" "$rc"
+  check "hors endroit canonique ($cible) : rien créé" "absent" "$([ -e "$temoin_cree" ] && echo present || echo absent)"
+  copie="$(printf '%s\n' "$err" | sed -n 's/.*en-tête compris, dans \([^ ]*\)\.$/\1/p' | tail -1)"
+  check "hors endroit canonique ($cible) : preuve complète nommée" "---" "$(sed -n '1p' "$copie" 2>/dev/null)"
+  rm -rf "$temoin_cree"
+done
+rm -f .docs/features/lien CHANGELOG.md
+rm -rf .docs/features/core/temoin "$tmp/ailleurs"
+
+# 2. Chemins absolus : la racine de la copie de travail devient relative au dépôt ; un chemin
+#    d'ailleurs reste tel quel (rien d'inventé) et l'outil le signale.
+racine="$(pwd -P)"
+ailleurs="/$(printf 'home')/poste-voisin/depot/note.md"
+rc=0; err="$(FAUX_SORTIE="Voir [suivi]($racine/suivi.txt:1), la racine $racine et $ailleurs.
+VERDICT: go" bash "$SCRIPT" --adverse=claude --out="$tmp/chemins.md" 2>&1 >/dev/null)" || rc=$?
+check "chemins : code retour 0" "0" "$rc"
+check "chemins : lien rendu relatif" "1" "$(grep -c '(suivi.txt:1)' "$tmp/chemins.md")"
+check "chemins : racine nue rendue par ." "1" "$(grep -c 'la racine \. et' "$tmp/chemins.md")"
+check "chemins : plus aucune racine absolue" "0" "$(grep -cF "$racine" "$tmp/chemins.md" || true)"
+check "chemins : chemin d'ailleurs intact" "1" "$(grep -cF "$ailleurs" "$tmp/chemins.md")"
+check "chemins : chemin d'ailleurs signalé" "1" "$(printf '%s\n' "$err" | grep -c 'hors de la copie de travail')"
+# Frontières : la racine n'est remplacée qu'en début de chemin ; suivie d'une ponctuation, elle
+# vaut `.` ; suivie d'un nom (`<racine>.suffixe`, `<racine>-b`), c'est un dossier voisin.
+FAUX_SORTIE="A https://exemple.invalid$racine/f.md
+B $racine.
+C ($racine), $racine: fin
+D $racine.suffixe/x et $racine-b/y
+VERDICT: go" bash "$SCRIPT" --adverse=claude --out="$tmp/frontieres.md" >/dev/null 2>&1 || true
+check "frontières : URL préfixée intacte" "A https://exemple.invalid$racine/f.md" "$(grep -m1 '^A ' "$tmp/frontieres.md")"
+check "frontières : racine suivie d'un point final (point de phrase gardé)" "B .." "$(grep -m1 '^B ' "$tmp/frontieres.md")"
+check "frontières : racine entre ponctuations" "C (.), .: fin" "$(grep -m1 '^C ' "$tmp/frontieres.md")"
+check "frontières : dossiers voisins intacts" "D $racine.suffixe/x et $racine-b/y" "$(grep -m1 '^D ' "$tmp/frontieres.md")"
+
+# 3. Espaces en fin de ligne, lignes vides finales, fin sans retour à la ligne : la preuve
+#    passe `git diff --cached --check` ; verdict et texte inchangés au-delà de ces blancs.
+preuve_blancs="preuve-blancs.md"
+rc=0; out="$(FAUX_BRUT=$'Constat avec saut Markdown  \nSuite\t\n  \tretrait\n   \nVERDICT: go  \n\n\n' \
+  bash "$SCRIPT" --adverse=claude --out="$preuve_blancs" 2>/dev/null)" || rc=$?
+check "blancs : code retour 0" "0" "$rc"
+check "blancs : verdict de la ligne de sortie" "go" "$(echo "$out" | sed -n 's/.* verdict=\([^ ]*\) .*/\1/p')"
+git add -f "$preuve_blancs" 2>/dev/null || true
+check "blancs : preuve indexée" "$preuve_blancs" "$(git diff --cached --name-only -- "$preuve_blancs")"
+rc=0; git diff --cached --check -- "$preuve_blancs" >/dev/null 2>&1 || rc=$?
+check "blancs : git diff --cached --check passe" "0" "$rc"
+git rm -q --cached -f "$preuve_blancs" >/dev/null 2>&1 || true
+check "blancs : saut Markdown réduit à la fin de ligne" "Constat avec saut Markdown" "$(grep -m1 '^Constat' "$preuve_blancs" 2>/dev/null)"
+check "blancs : dernière ligne = verdict" "VERDICT: go" "$(tail -1 "$preuve_blancs" 2>/dev/null)"
+check "blancs : fin par un retour à la ligne" "0a" "$(tail -c1 "$preuve_blancs" 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+check "blancs : verdict de l'en-tête" "verdict: go" "$(grep -m1 '^verdict:' "$preuve_blancs" 2>/dev/null)"
+check "blancs : espace avant tabulation retiré de l'indentation" "1" "$(grep -c "$(printf '^\tretrait$')" "$preuve_blancs" 2>/dev/null || true)"
+rm -rf .docs/features/core/temoin .docs/features/core/temoin.md "$preuve_blancs"
 
 # Timeout : l'enfant lancé par le reviewer ne doit pas survivre à la borne.
 pidfile="$tmp/enfant.pid"
@@ -888,6 +969,15 @@ for sortie in registre.md lien.md; do
   check "--out égal au fichier de décision ($sortie) : erreur d'usage" "2" "$rc"
 done
 check "--out égal au fichier de décision : registre intact" "$avant" "$(cksum < .docs/pilots/registre.md)"
+
+# Le contre-avis passe par le même dépôt : racine rendue relative, blancs finaux retirés,
+# retour à la ligne final ajouté à un texte qui n'en a pas.
+rc=0; out="$(FAUX_BRUT="$(printf '%s\n' "$AVIS" | sed "s|^Un lot à refaire.|Un lot à refaire dans $(pwd -P)/suivi.txt.  |")" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --out="$tmp/avis-blancs.md" 2>/dev/null)" || rc=$?
+check "décision, dépôt : code retour 0" "0" "$rc"
+check "décision, dépôt : verdict inchangé" "verdict: favorable avec réserves" "$(grep -m1 '^verdict:' "$tmp/avis-blancs.md")"
+check "décision, dépôt : chemin relatif sans blanc final" "Un lot à refaire dans suivi.txt." "$(grep -m1 '^Un lot' "$tmp/avis-blancs.md")"
+check "décision, dépôt : aucun blanc en fin de ligne" "0" "$(grep -c '[[:space:]]$' "$tmp/avis-blancs.md" || true)"
+check "décision, dépôt : fin par un retour à la ligne" "0a" "$(tail -c1 "$tmp/avis-blancs.md" | od -An -tx1 | tr -d ' \n')"
 unset FAUX_SORTIE FAUX_CODEX_SORTIE
 rm -f "$tmp/bin/codex"
 

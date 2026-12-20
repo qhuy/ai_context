@@ -261,3 +261,40 @@ chore(core): clôture de la revue par l'IA adverse
   correction ; registre et cadrage acceptés.
 - Appel réel rejoué sur la version finale, même proposition : accepté par la validation durcie, `défavorable`, 63
   secondes. Le fichier déposé est ce second avis ; le premier y laisse sa ligne `previous_opinion:`.
+
+## 2026-12-20 — Dépôt fiable de la preuve de relecture
+
+- Trois défauts observés sur des lots réels, cause prouvée par lecture d'`adverse-review.sh` : l'écriture `{ en-tête ;
+  cat revue } > "$OUT"` échouait sur un dossier `review/` absent et renvoyait vers la revue brute sans en-tête ; le texte
+  du relecteur était recopié tel quel (chemins absolus de la copie de travail, blancs en fin de ligne, lignes vides
+  finales).
+- Corrigé dans le seul dépôt de la preuve, qui sert aussi le contre-avis : dossier `review/` créé seulement à côté
+  d'une fiche existante ; preuve complète construite d'abord dans le répertoire temporaire et nommée si l'écriture
+  échoue ; racine de la copie de travail (forme réelle, forme du répertoire courant) rendue relative ; blancs retirés.
+  Un chemin personnel d'ailleurs n'est pas réécrit (le rendre relatif inventerait un fichier) : l'outil le signale.
+- Test : 17 vérifications rouges sur l'outil d'avant (rejouées sur une copie), vertes après ; `test-adverse-review.sh`
+  passe, ainsi que les tests des scripts appelants.
+- Défaut ancien (second message qui écrase la revue de delta) non corrigé : même appel `codex exec -o` et même contrôle
+  de fin de tour que le contre-avis, mais le relecteur simulé ne joue pas les contrôles de fin de tour de Codex ; le
+  reproduire reviendrait à coder l'hypothèse. Manque : une revue de delta réelle par Codex sur une copie où la fiche du
+  code modifié n'est pas à jour, avec le journal de l'appel.
+- Mesure pour le pilote : `check-review-evidence.sh` refuse un verdict d'en-tête retouché seul
+  (`verdict-contradictoire`), mais accepte une preuve dont l'en-tête et la ligne `VERDICT:` du corps ont été retouchés
+  ensemble, et ne voit aucune retouche du texte.
+- Relecture croisée (`review/2026-12-20-392a790f.md`, `blocked`), première ronde : frontières de la racine corrigées
+  (URL préfixée corrompue, racine suivie d'un point laissée absolue ; quatre vérifications ajoutées, deux rouges avant
+  correction) ; recherche de réutilisation consignée dans la fiche ; formulation du journal des versions corrigée. La
+  sortie brute de Codex citait trois fois la racine absolue ; la preuve déposée n'en garde aucune et passe
+  `git diff --cached --check` et `check-text-hygiene.sh` sans retouche.
+- Seconde ronde (`review/2026-12-20-335f538f.md`, `blocked`) : constats laissés au pilote, sans correction (fiche de
+  capacité dédiée, interdite à ce lot ; création du dossier `review/` à resserrer sous le dossier des fiches).
+- Suite complète en régression sur `test-pipefail-early-reader` : le signalement d'un chemin personnel lisait la preuve
+  par `grep -q` derrière un tube. Remplacé par `grep … >/dev/null`. Cette correction change le contenu relu : les deux
+  preuves ci-dessus portent l'empreinte d'avant.
+- Constat N2 de la seconde ronde, corrigé sur consigne du pilote : le dossier `review/` n'est créé qu'à l'endroit
+  canonique `<racine des fiches>/<scope>/<id>/review/` (racine `AI_CONTEXT_FEATURES_DIR` sous `vcs_root`), à côté d'une
+  fiche `<id>.md` existante, chemin réel vérifié. Trois refus ajoutés (`CHANGELOG/review/x.md`, remontée `..`, lien
+  sortant) : neuf vérifications rouges avant correction, vertes après. N1 (fiche de capacité) en attente du mainteneur.
+- Décision du mainteneur, 2026-12-20 (constat N1). Question du pilote : « J'ajoute une fiche de contrat neuve pour
+  l'outil de relecture ? ». Réponse : « Oui, la fiche ». Fiche créée : `core/aic-shell-review-evidence-deposit`, clé
+  `aic-shell/review-evidence-deposit` ; `depends_on` ajouté ici.
