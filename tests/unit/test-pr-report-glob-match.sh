@@ -27,6 +27,10 @@ git init -q
 git config user.email "test@example.com"
 git config user.name "test"
 git config core.hooksPath /dev/null
+# Sinon git regroupe les objets en arrière-plan après un commit, et l'effacement final du
+# dossier échoue (« Directory not empty »). Le lanceur de la suite pose le même réglage ;
+# celui-ci vaut aussi quand le test est lancé seul.
+git config maintenance.auto false
 
 mkdir -p .docs/features/globtest src/deep
 cat > .docs/features/globtest/star.md <<'FEAT'
