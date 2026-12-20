@@ -478,12 +478,17 @@ find_feature_docs() {
   local features_root="${1:-$AI_CONTEXT_FEATURES_DIR}"
   local file_path
   [[ -d "$features_root" ]] || return 0
-  while IFS= read -r -d '' file_path; do
-    if is_canonical_feature_doc "$file_path" "$features_root"; then
-      printf '%s\0' "$file_path"
-    fi
-  done < <(find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' \
-    ! -name '*.worklog.md' ! -name 'index.md' ! -name 'log.md' -print0 2>/dev/null)
+  # find en amont d'un tube, pas en substitution de processus : la boucle qui écrit n'a
+  # ainsi aucun enfant. Avec Bash 3.2, la fin d'un enfant pendant une écriture dans un
+  # tube la fait échouer (« Interrupted system call ») : une fiche disparaissait de la
+  # liste, sans message sous `set -e`. Une erreur de find reste ignorée, comme avant.
+  { find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' \
+    ! -name '*.worklog.md' ! -name 'index.md' ! -name 'log.md' -print0 2>/dev/null || true; } \
+    | while IFS= read -r -d '' file_path; do
+      if is_canonical_feature_doc "$file_path" "$features_root"; then
+        printf '%s\0' "$file_path"
+      fi
+    done
 }
 
 feature_docs_newer_than() {
