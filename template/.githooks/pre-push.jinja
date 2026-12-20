@@ -33,14 +33,23 @@ while read -r _ local_sha remote_ref remote_sha; do
 done <<< "$refs"
 
 # Seul le code 10 de la barrière refuse un envoi, et il n'existe que sous « delivery.barrier: refuse ».
-# Absente ou en panne, elle n'arrête un envoi que sous ce même réglage.
+# Absente ou en panne, elle n'arrête un envoi que sous ce même réglage, ou si ce réglage ne se lit
+# pas, y compris quand le lecteur commun (_lib.sh) ne se charge pas : dans le doute, refus.
 scripts=.ai/scripts
 rc=0
 bash "$scripts/check-delivery-barrier.sh" pre-push "$1" "$2" >&2 <<< "$refs" || rc=$?
 [[ "$rc" -ne 10 ]] || exit 1
 if [[ "$rc" -ne 0 ]]; then
+  mode_rc=0
   # shellcheck source=/dev/null
-  if [[ "$(. "$scripts/_lib.sh" 2>/dev/null && project_config_scalar delivery barrier)" == refuse ]]; then
+  mode="$(. "$scripts/_lib.sh" && project_config_scalar delivery barrier)" || mode_rc=$?
+  if [[ "$mode_rc" -ne 0 ]]; then
+    echo "BARRIERE: indisponible (code $rc) et réglage delivery.barrier illisible ; envoi refusé." >&2
+    echo "   Réparer : rendre lisibles $scripts/_lib.sh et le fichier de configuration nommés ci-dessus, puis renvoyer." >&2
+    echo "   Passer quand même : git push --no-verify, qui saute aussi la protection de la branche par défaut." >&2
+    exit 1
+  fi
+  if [[ "$mode" == refuse ]]; then
     echo "BARRIERE: indisponible (code $rc) ; envoi refusé (delivery.barrier: refuse)." >&2
     exit 1
   fi

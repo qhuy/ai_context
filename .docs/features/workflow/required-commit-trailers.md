@@ -112,3 +112,8 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; la vérification des mentions obligatoires, qui passe avant, n'est pas modifiée.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier ; miroirs alignés, comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, lot « lecteur de configuration », décision du mainteneur « Oui, le lecteur d'abord ») :
+  `check-commit-features.sh` refuse le commit quand la barrière est en panne et que son réglage ne se lit pas. Constat
+  laissé hors du lot : la lecture de `delivery.required_commit_trailers` (`done < <(project_config_list …)`) masque une
+  lecture en échec, et le commit passe alors sans les mentions exigées ; la ligne d'erreur du lecteur s'affiche. À suivre
+  à part.

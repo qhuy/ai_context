@@ -27,6 +27,9 @@ chmod +x .githooks/*
     l'envoi ajoute au serveur, elle affiche `BARRIERE: signale` si une relecture manque, si une fiche liée est bloquée ou si
     aucun verdict vert de la suite de tests n'est mémorisé pour ce contenu, et note l'envoi au journal. Elle ne lance pas
     la suite et ne refuse rien, sauf sous `delivery.barrier: refuse`. Voir d'avance : `check --envoi`.
+  - Barrière en panne : l'envoi passe sous `signale`, est refusé sous `refuse`, et refusé aussi quand le réglage ne se lit
+    pas, y compris quand `.ai/scripts/_lib.sh` ne se charge pas. Le message dit quoi réparer ; `git push --no-verify`
+    passe quand même, sans aucun contrôle de ce hook. Même règle au commit.
   - Le refus est écrit dans le hook : il tient même si la barrière manque. Une copie de travail dont `core.hooksPath`
     désigne un dossier sans ce `pre-push`, ou avec une version plus ancienne, n'a pas la barrière à l'envoi ;
     `aic.sh ship` l'affiche dans tous les cas.

@@ -154,3 +154,8 @@ Preuve de clôture 2026-07-03 :
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. La fiche compte les cinq hooks livrés, au lieu de trois.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `commit-msg` signale en plus les blocages ouverts des fiches liées, par `check-commit-features.sh` ; `post-commit` appelle `check-delivery-barrier.sh post-commit`, qui affiche et note un commit fait sans les contrôles. Aucun refus nouveau.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `pre-push` garde son refus, écrit dans le hook, puis appelle `check-delivery-barrier.sh pre-push`, qui signale ce qui manque aux commits envoyés. Aucun refus nouveau par défaut.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, lot « lecteur de configuration », décision du mainteneur « Oui, le lecteur d'abord ») :
+  quand la barrière est en panne, `.githooks/pre-push` relit `delivery.barrier` par le lecteur commun et traite son code :
+  réglage illisible, y compris `_lib.sh` qui ne se charge pas, l'envoi est refusé avec un message qui dit quoi réparer et
+  que `git push --no-verify` passe. La fixture de `test-pre-push-base-branch.sh` reçoit `_lib.sh`, comme tout projet
+  installé ; un cas final vérifie le refus sans lui. README des hooks et miroirs à jour.

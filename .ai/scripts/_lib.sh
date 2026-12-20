@@ -2048,30 +2048,45 @@ _read_yaml_scalar() {
   ' "$config_file"
 }
 
+# _config_read_failed <fichier> — ligne d'erreur commune du lecteur de configuration.
+_config_read_failed() {
+  printf 'configuration illisible : %s (réglage non lu)\n' "$1" >&2
+}
+
 # _config_file_has_key <fichier> <section> <clé> — 0 si le fichier déclare la clé
-# sous `<section>:`, même avec une valeur vide (`key: ""`).
+# sous `<section>:`, même avec une valeur vide (`key: ""`) ; 1 si la clé ou le
+# fichier manque ; 2 si le fichier existe mais ne se lit pas (pas un fichier
+# ordinaire, droits, `awk` en échec), après une ligne sur la sortie d'erreur.
 _config_file_has_key() {
-  [[ -f "$1" ]] || return 1
-  awk -v section="$2" -v key="$3" '
+  local found
+  [[ -e "$1" ]] || return 1
+  if [[ -f "$1" && -r "$1" ]] && found="$(awk -v section="$2" -v key="$3" '
     $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
     in_sec && /^[^[:space:]#]/ { in_sec=0 }
-    in_sec && $0 ~ ("^[[:space:]]+" key ":") { found=1; exit }
-    END { exit found ? 0 : 1 }
-  ' "$1"
+    in_sec && $0 ~ ("^[[:space:]]+" key ":") { print "oui"; exit }
+  ' "$1")"; then
+    [[ "$found" == oui ]] && return 0
+    return 1
+  fi
+  _config_read_failed "$1"
+  return 2
 }
 
 # project_config_has <section> <key> [ENV_VAR] [root] — 0 si la clé est DÉFINIE
-# (même vide), 1 si elle est absente. Distingue « absent » de « explicitement
+# (même vide), 1 si elle est absente, 2 si un fichier de configuration présent ne
+# se lit pas (une ligne d'erreur le nomme). Distingue « absent » de « explicitement
 # vide » : une valeur vide posée volontairement (variable d'environnement définie,
 # `key: ""` dans un fichier) est un opt-out, pas un oubli. Même précédence que
 # project_config_scalar : variable, `.ai/project/config.yml`, `.ai/config.yml`.
 project_config_has() {
-  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}"
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file rc
   if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
     return 0
   fi
-  _config_file_has_key "$root/.ai/project/config.yml" "$section" "$key" && return 0
-  _config_file_has_key "$root/.ai/config.yml" "$section" "$key" && return 0
+  for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -eq 1 ]] || return "$rc"
+  done
   return 1
 }
 
@@ -2081,19 +2096,31 @@ project_config_has() {
 # `.ai/config.yml`. Le premier fichier qui déclare la clé l'emporte, y compris
 # avec une valeur vide (vide explicite, pas de repli sur le suivant). `root` vaut
 # `.` par défaut ; les hooks passent la racine du dépôt, sans dépendre du
-# répertoire courant. Sert aux clés `debate.*` et `delivery.pr_create_cmd`
-# (workflow/aic-dev-skill).
+# répertoire courant. Sert aux clés `debate.*`, `delivery.*`, `review.*` et
+# `knowledge.*` (dette : utilitaire historique sans fiche de contrat, décrit dans
+# quality/review-evidence-gate). Trois issues :
+#   valeur trouvée            code 0, la valeur sur la sortie standard ;
+#   clé ou fichiers absents   code 0, une ligne vide ;
+#   lecture en échec          code 2, rien sur la sortie standard, une ligne
+#                             d'erreur qui nomme le fichier. Un fichier présent
+#                             mais illisible (pas un fichier ordinaire, droits,
+#                             `awk` en échec) arrête la lecture : pas de repli
+#                             sur le fichier suivant.
+# Un appelant qui écrit `x="$(project_config_scalar …)"` sous `set -e` s'arrête
+# sur l'échec ; `local x="$(…)"`, un `$(…)` dans une condition ou un `|| true`
+# le masquent et retombent sur la valeur vide.
 project_config_scalar() {
-  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file value=""
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file value="" rc
   if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
     printf '%s\n' "${!env_name}"
     return 0
   fi
   for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
-    if _config_file_has_key "$file" "$section" "$key"; then
-      value="$(_read_yaml_scalar "$section" "$key" "$file")"
-      break
-    fi
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -ne 1 ]] || continue
+    [[ "$rc" -eq 0 ]] || return 2
+    value="$(_read_yaml_scalar "$section" "$key" "$file")" || { _config_read_failed "$file"; return 2; }
+    break
   done
   printf '%s\n' "$value"
 }
@@ -2103,14 +2130,19 @@ project_config_scalar() {
 # project_config_scalar (`.ai/project/config.yml`, puis `.ai/config.yml`) : le
 # premier fichier qui déclare la clé l'emporte, y compris avec une liste vide
 # (`key:` sans élément = aucune entrée, pas de repli sur le suivant). Sert à
-# `review.risky_paths` (quality/review-depth-by-risk).
+# `review.risky_paths` (quality/review-depth-by-risk). Mêmes trois issues que
+# project_config_scalar : liste (code 0), rien (code 0, clé ou fichiers
+# absents), lecture en échec (code 2, rien sur la sortie standard, une ligne
+# d'erreur qui nomme le fichier).
 project_config_list() {
-  local section="$1" key="$2" root="${3:-.}" file
+  local section="$1" key="$2" root="${3:-.}" file items rc
   for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
-    if _config_file_has_key "$file" "$section" "$key"; then
-      _read_yaml_list "$section" "$key" "$file"
-      return 0
-    fi
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -ne 1 ]] || continue
+    [[ "$rc" -eq 0 ]] || return 2
+    items="$(_read_yaml_list "$section" "$key" "$file")" || { _config_read_failed "$file"; return 2; }
+    [[ -z "$items" ]] || printf '%s\n' "$items"
+    return 0
   done
   return 0
 }

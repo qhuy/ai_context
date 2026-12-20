@@ -75,7 +75,8 @@
 # Sortie : `BARRIERE: <issue> relecture=<…> blocages=<n> suite=<…>`, plus `plage=<base>..<tête>
 # commits=<n>` pour une plage, puis une ligne par contrôle.
 # Codes : 0 accepté ; 10 refus (réglage « refuse ») ; 2 erreur d'usage. Tout autre code est une
-# panne : l'appelant la signale, et ne refuse que sous le réglage « refuse ».
+# panne : l'appelant la signale, et ne refuse que sous le réglage « refuse » ou si ce réglage ne se
+# lit pas. Un réglage illisible est lui-même une panne (code 1, « réglage illisible »).
 # Hors Git (TFVC, aucun VCS) : pas de hook, donc rien ; `BARRIERE: skipped`, code 0.
 
 set -uo pipefail
@@ -138,9 +139,15 @@ snapshot_file="$(git rev-parse --git-path aic-barriere.blocages)"
 
 barrier_mode=""
 barrier_unknown=""
+# Réglage illisible : la barrière ne devine pas « signale », elle tombe en panne (code 1) et le dit.
+# Le commit et l'envoi refusent alors, quel que soit le projet. post-commit garde son code 0.
 read_mode() {
   local value
-  value="$(project_config_scalar delivery barrier)"
+  if ! value="$(project_config_scalar delivery barrier)"; then
+    echo "BARRIERE: réglage illisible (delivery.barrier) ; contrôle impossible, aucune ligne au journal." >&2
+    [[ "$command_name" != post-commit ]] || exit 0
+    exit 1
+  fi
   case "$value" in
     ''|signale) barrier_mode=signale ;;
     refuse) barrier_mode=refuse ;;

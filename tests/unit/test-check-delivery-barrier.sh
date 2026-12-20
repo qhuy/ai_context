@@ -48,6 +48,8 @@ set_mode() {
   mkdir -p .ai/project
   printf 'delivery:\n  barrier: %s\n' "$1" > .ai/project/config.yml
 }
+# Réglage illisible : un dossier à la place du fichier, illisible aussi pour root (Docker).
+unreadable_mode() { rm -rf .ai/project; mkdir -p .ai/project/config.yml; }
 journal() { cat "$(git rev-parse --git-common-dir)/aic-barriere.journal" 2>/dev/null || true; }
 journal_lines() { journal | awk 'END { print NR }'; }
 last() { journal | tail -1; }
@@ -277,6 +279,19 @@ done
 git reset -q --hard
 ok "réglage refuse : vrai refus, vrai passage"
 
+# ─── Réglage illisible : la barrière ne devine pas « signale » ───
+unreadable_mode
+echo illisible >> note.txt; git add note.txt
+rc=0; bash "$barrier" check --staged > "$tmp/unreadable.log" 2>&1 || rc=$?
+[[ "$rc" -ne 0 && "$rc" -ne 10 && "$rc" -ne 2 ]] || { cat "$tmp/unreadable.log" >&2; fail "réglage illisible : code de panne attendu, reçu $rc"; }
+has "$tmp/unreadable.log" 'réglage illisible' "réglage illisible : panne non dite"
+has "$tmp/unreadable.log" '.ai/project/config.yml' "réglage illisible : fichier non nommé"
+hasnt "$tmp/unreadable.log" 'BARRIERE: signale' "réglage illisible lu comme « signale »"
+if commit "$tmp/unreadable-commit.log" 'chore: réglage illisible'; then fail "réglage illisible : commit accepté"; fi
+has "$tmp/unreadable-commit.log" 'réglage delivery.barrier illisible ; commit refusé' "réglage illisible : refus du commit non expliqué"
+rm -rf .ai/project; git reset -q; git checkout -q -- note.txt
+ok "réglage illisible : panne dite, commit refusé"
+
 # ─── Barrière absente ou cassée ───
 for state in cassée absente; do
   if [[ "$state" == cassée ]]; then printf '#!/bin/bash\nexit 7\n' > "$barrier"; else rm "$barrier"; fi
@@ -287,9 +302,14 @@ for state in cassée absente; do
   set_mode refuse
   echo "$state" >> note.txt; git add note.txt
   if commit "$tmp/broken2.log" 'chore: barrière indisponible'; then fail "barrière $state : commit accepté en mode refuse"; fi
+  unreadable_mode
+  if commit "$tmp/broken3.log" 'chore: barrière indisponible'; then fail "barrière $state, réglage illisible : commit accepté"; fi
+  has "$tmp/broken3.log" 'réglage delivery.barrier illisible ; commit refusé' "barrière $state, réglage illisible : refus non expliqué"
+  has "$tmp/broken3.log" 'git commit --no-verify' "barrière $state, réglage illisible : contournement non dit"
+  rm -rf .ai/project
   git reset -q; git checkout -q -- note.txt
 done
-ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse"
+ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse ou réglage illisible"
 
 # ─── Hors Git ───
 mkdir -p "$tmp/nogit/.ai"

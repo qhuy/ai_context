@@ -281,3 +281,41 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   sont levées. Deux réserves nouvelles, sans effet en mode « signale », à corriger avant tout « refuse » : (1) dans le relevé,
   un envoi refusé plusieurs fois, ou refusé puis accepté, compte chaque refus à part au lieu de son dernier état ;
   (2) `pre-push` lit le réglage par `_lib.sh` : si ce fichier est lui-même cassé, une panne laisse passer l'envoi.
+
+## 2026-12-20 — lecteur de configuration : une lecture qui échoue ne passe plus pour « pas de réglage »
+
+- Décision. Question du pilote : « Je corrige d'abord le lecteur de configuration, dans un lot à part ? », avec la
+  conséquence annoncée : « Un lot à part corrige le lecteur : il dit quand il n'a pas pu lire. Si la barrière est en panne
+  et que son réglage est illisible, l'envoi est refusé, même pour un projet réglé sur « signale », avec un message qui dit
+  comment passer. » et l'avertissement : « Ce lot traverse trois périmètres : le lecteur commun, la barrière et le hook
+  d'envoi. La règle du dépôt exige ton accord pour cela ; ton oui le vaudra. » Réponse du mainteneur, ses mots : « Oui, le
+  lecteur d'abord ». La traversée de périmètres (`core` pour `_lib.sh`, `quality` pour la barrière et son appel au commit,
+  `workflow` pour `.githooks/pre-push`) est confirmée par un humain pour ce lot.
+- Choix du pilote, réversible : la même règle vaut au commit, par cohérence avec l'envoi.
+- Cause prouvée : `project_config_scalar` finissait par `printf '%s\n' "$value"` sans regarder ses lecteurs ;
+  `_config_file_has_key` rendait 1 pour « clé absente » comme pour un fichier illisible. Reproduction avant le code, réglage
+  `refuse` : fichier en mode 000, `awk` en panne, dossier à la place du fichier, tous `rc=0 value=<>` ; un fichier illisible
+  retombait même sur `.ai/config.yml`. Constat P1 de la preuve TFVC `2026-12-20-b92eccc2.md` et réserve (2) de la ronde 2
+  de l'envoi.
+- Livré : `_config_file_has_key` (code 2), `project_config_has`, `project_config_scalar`, `project_config_list` (code 2,
+  rien sur la sortie standard, ligne d'erreur qui nomme le fichier) ; `read_mode` de la barrière (panne, code 1) ;
+  `check-commit-features.sh` et `.githooks/pre-push` refusent quand la barrière est en panne et que le réglage ne se lit
+  pas. Miroirs `template/`, `CHANGELOG.md`, `MIGRATION.md`, README des hooks.
+- Rouge avant le code : `test-read-yaml-scalar.sh` (7 vérifications en échec), `test-check-delivery-barrier.sh` (« réglage
+  illisible : code de panne attendu, reçu 0 »), `test-delivery-barrier-push.sh` (« envoi accepté : git push origin
+  panne-cassée »). L'échec est provoqué par un dossier à la place du fichier et par un `awk` en panne, valables sous root.
+- Attente existante changée, une seule : `test-pre-push-base-branch.sh` installait le hook sans `.ai/scripts/`, et chaque
+  envoi passait par « barrière absente, lecteur absent ». La fixture reçoit `_lib.sh`, comme tout projet installé ; ses
+  attentes ne changent pas. Un cas final vérifie le refus sans `_lib.sh`, rouge sur l'ancien hook (« lecteur absent :
+  accepté »).
+- Appelants : 49 appels réels (pilote : 40 par recherche brute) ; 11 s'arrêtent, refusent ou propagent ; 0 toléré exprès ;
+  38 masqués par la forme de l'appel. Masqués du côté permissif d'une protection, non modifiés (hors des trois
+  périmètres), à suivre à part : `check-commit-features.sh:126` (`delivery.required_commit_trailers`), `review-level.sh`
+  lignes 103 à 117 (`review.*`), `knowledge.sh:1403` et `1407` (`links_strict`, `copies_strict`), `_lib.sh`
+  `freshness_shared_exact_policy` (`freshness.shared_exact_policy`).
+- Lot TFVC (en pause) : son hook doit lire le réglage par `project_config_scalar` dans une affectation seule, traiter un
+  code non nul comme un refus (`deny`), et ne jamais le lire autrement.
+- HANDOFF — from_scope: quality ; to_scope: core (`_lib.sh`, lecteur sans fiche de contrat, dette décrite dans Contrats),
+  workflow (`git-hooks`, `.githooks/pre-push` et son README) ; status: accepté (traversée confirmée par le mainteneur) ;
+  files_touched: `_lib.sh`, `check-delivery-barrier.sh`, `check-commit-features.sh`, `.githooks/pre-push`, leurs miroirs,
+  tests ; risks: un commit ou un envoi peut être refusé quand le réglage ne se lit pas.

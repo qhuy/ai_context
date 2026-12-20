@@ -21,6 +21,10 @@ git config user.email t@example.com
 git config user.name T
 mkdir .githooks
 cp -p "$repo_root/.githooks/pre-push" .githooks/
+# Un projet installé porte le lecteur commun : sans lui, le réglage de la barrière ne se lit pas et
+# l'envoi est refusé (cas vérifié à la fin). La barrière elle-même manque : elle tombe en panne.
+mkdir -p .ai/scripts
+cp -p "$repo_root/.ai/scripts/_lib.sh" .ai/scripts/
 git config core.hooksPath .githooks
 git remote add origin "$tmp/distant.git"
 
@@ -80,5 +84,13 @@ git -C "$tmp/distant.git" symbolic-ref HEAD refs/heads/absente
 git symbolic-ref -d refs/remotes/origin/HEAD 2>/dev/null || true
 accepted "branche par défaut inconnue" --force origin tronc
 grep -qF "non contrôlé" <<<"$out" || { echo "$out"; fail "branche par défaut inconnue : avertissement absent"; }
+
+# Lecteur commun absent et barrière absente : réglage illisible, envoi refusé, contournement dit.
+rm .ai/scripts/_lib.sh
+before="$(git -C "$tmp/distant.git" for-each-ref)"
+if out="$(git push origin HEAD:refs/heads/sans-lecteur 2>&1)"; then fail "lecteur absent : accepté"; fi
+grep -qF "réglage delivery.barrier illisible ; envoi refusé" <<<"$out" || { echo "$out"; fail "lecteur absent : refus non expliqué"; }
+grep -qF "git push --no-verify" <<<"$out" || { echo "$out"; fail "lecteur absent : contournement non dit"; }
+[[ "$(git -C "$tmp/distant.git" for-each-ref)" == "$before" ]] || fail "lecteur absent : le dépôt distant a changé"
 
 echo "✅ test-pre-push-base-branch PASS"

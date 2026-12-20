@@ -78,7 +78,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "barrière livrée au commit, à l'envoi et dans aic.sh ship, en mode « signale », avec son journal"
+  step: "barrière livrée au commit et à l'envoi, mode « signale » ; un réglage illisible la met en panne et refuse"
   blockers: []
   resume_hint: "Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
   updated: 2026-12-20
@@ -235,6 +235,13 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   dans ce mode. État absent : contrôle impossible, jamais « aucun blocage ». À l'envoi, un blocage est signalé sans refus.
 - **Réglage « refuse » : la lettre de la décision** (relecture, et blocage d'une fiche liée autrement que par un chemin
   partagé), faute de choix sur D1. Écrit et testé, activé nulle part ; à resserrer selon le journal.
+- **Réglage illisible : le doute refuse** (2026-12-20, réponse du mainteneur : « Oui, le lecteur d'abord »). Le lecteur
+  commun dit quand il n'a pas pu lire (code 2) au lieu de rendre une valeur vide avec succès. La barrière ne devine plus
+  « signale » : elle tombe en panne. Une barrière en panne dont le réglage ne se lit pas refuse l'envoi, pour tout projet,
+  y compris quand `_lib.sh` ne se charge pas ; le message dit quoi réparer et que `--no-verify` passe. Même règle au
+  commit : choix du pilote, réversible, par cohérence avec l'envoi. Aucune seconde lecture du réglage ni fonction recopiée
+  dans un hook (deux tentatives refusées en relecture) : le hook appelle le lecteur commun et traite son code. Une valeur
+  inconnue (faute de frappe) ne change pas : lue comme « signale », dite à chaque commit contrôlé et à chaque envoi.
 
 ## Comportement attendu
 
@@ -315,7 +322,19 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   puis le nombre de commits que chaque règle candidate aurait refusés ; puis `BARRIERE_ENVOIS: envois=… objectif=20 …`
   (`--seuil-envois`), les règles candidates à l'envoi et les trois moments du contre-avis D2.
 - `delivery.barrier` : `signale` (défaut), `refuse`, `eteinte` ; `.ai/project/config.yml`, puis `.ai/config.yml`. Une valeur
-  inconnue vaut `signale` et se dit. Barrière absente ou en panne : le commit passe, sauf sous « refuse ».
+  inconnue vaut `signale` et se dit. Réglage illisible : `BARRIERE: réglage illisible`, code 1 (panne) ; `post-commit` garde
+  son code 0. Barrière absente ou en panne : le commit et l'envoi passent sous « signale », sont refusés sous « refuse » et
+  quand le réglage ne se lit pas (à l'envoi, aussi quand `_lib.sh` ne se charge pas).
+- Lecteur de configuration `project_config_scalar`, `project_config_list`, `project_config_has` (`_lib.sh`) — **dette** :
+  utilitaire historique sans fiche de contrat (`.ai/rules/utility-reuse.md`), décrit ici parce que la barrière en dépend.
+  Précédence : variable d'environnement nommée et définie, puis `.ai/project/config.yml`, puis `.ai/config.yml` ; le premier
+  fichier qui déclare la clé l'emporte. Trois issues : valeur trouvée (code 0) ; clé ou fichiers absents (code 0, vide ;
+  `project_config_has` : code 1) ; lecture en échec (code 2, rien sur la sortie standard, une ligne
+  `configuration illisible : <fichier> (réglage non lu)` sur la sortie d'erreur). Échec : fichier présent mais pas un
+  fichier ordinaire, sans droit de lecture, ou `awk` en échec ; jamais de repli sur le fichier suivant. Limites : scalaires
+  et listes en style bloc sous une section de premier niveau, pas de YAML complet ; un lien symbolique cassé compte comme
+  absent ; `local x="$(…)"`, un `$(…)` dans une condition ou un script sans `set -e` masquent l'échec et retombent sur le
+  vide (38 des 49 appels relevés le 2026-12-20, voir le journal).
 - Journal `aic-barriere.journal` : une ligne par commit (`etape=commit`) ou par référence envoyée (`etape=envoi`), champs `clé=valeur` ; identifiants de fiches et empreintes Git
   seulement, aucun chemin, message, nom ni texte.
 - `review-evidence.yml` (phase A) : déclencheur `pull_request` sans filtre de chemins, droits en
@@ -389,6 +408,9 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   de relais) : nouveau verdict `non abouti`, accepté seulement option de chantier autonome allumée et PR en
   brouillon (`AIC_PR_DRAFT=1`) ; état `not-converged` sinon. Aucun autre contrôle n'est relâché.
 - 2026-12-09 : une déclaration du corps en gras suivie d'une phrase (`**Verdict : go avec réserves.** …`) était rendue `verdict-illisible`, car le jeton n'était coupé ni au point ni au gras fermant ; le lecteur termine désormais la déclaration à la fermeture de l'emphase collée devant `VERDICT`, seulement dans trois formes : point juste avant la fermeture, point juste après, ou fin de ligne. Aucune forme ambiguë n'est admise en plus : l'emphase seule ne termine pas un verdict (`**Verdict : go** avec réserves` reste illisible), ni un autre signe, ni un marqueur dépareillé ou parasite ; vérifié par un balayage de 28 314 lignes comparant l'ancien et le nouveau lecteur. Révélé par les preuves de `workflow/knowledge-reference-repo-routing`.
+- 2026-12-20 (décision du mainteneur « Oui, le lecteur d'abord », lot à part, traversée `core`, `quality`, `workflow`
+  confirmée par lui) : le lecteur de configuration dit quand il n'a pas pu lire ; un réglage illisible met la barrière en
+  panne, et le commit comme l'envoi refusent alors. Détail en Décisions et au journal.
 - 2026-12-20 (décisions du mainteneur « Oui, la barrière », puis « Signaler d'abord ») : partie « au commit » du lot 1 du
   cadrage `2026-12-20-barriere-obligatoire-au-commit`. Les deux contre-avis défavorables (D1, D2) sont retenus : le
   journal mesure les variantes au lieu d'en choisir une. Détail en Décisions.

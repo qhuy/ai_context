@@ -322,13 +322,21 @@ bash "$script_dir/check-feature-freshness.sh" --staged --strict
 # ─── Barrière de livraison (quality/review-evidence-gate) ───
 # Dernière étape du mode hook Git : elle signale ce qui manque et tient son journal. Seul le code 10
 # refuse, et il n'existe que sous le réglage « refuse ». Une barrière absente ou en panne ne refuse
-# jamais un commit, sauf sous ce même réglage.
+# un commit que sous ce même réglage, ou si ce réglage ne se lit pas : dans le doute, refus.
 if [[ -n "$commit_message_path" ]] && [[ "$(vcs_provider)" == git ]]; then
   barrier_rc=0
   bash "$script_dir/check-delivery-barrier.sh" check --staged --hook >&2 </dev/null || barrier_rc=$?
   [[ "$barrier_rc" -ne 10 ]] || exit 1
   if [[ "$barrier_rc" -ne 0 ]]; then
-    if [[ "$(project_config_scalar delivery barrier "" "$repo_root")" == refuse ]]; then
+    barrier_mode_rc=0
+    barrier_mode="$(project_config_scalar delivery barrier "" "$repo_root")" || barrier_mode_rc=$?
+    if [[ "$barrier_mode_rc" -ne 0 ]]; then
+      echo "BARRIERE: indisponible (code $barrier_rc) et réglage delivery.barrier illisible ; commit refusé." >&2
+      echo "   Réparer : rendre lisible le fichier de configuration nommé ci-dessus, puis relancer le commit." >&2
+      echo "   Passer quand même : git commit --no-verify, qui saute aussi les autres contrôles du commit." >&2
+      exit 1
+    fi
+    if [[ "$barrier_mode" == refuse ]]; then
       echo "BARRIERE: indisponible (code $barrier_rc) ; commit refusé (delivery.barrier: refuse)." >&2
       exit 1
     fi

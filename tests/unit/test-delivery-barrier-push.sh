@@ -53,6 +53,8 @@ echo 0 > "$tmp/code"; : > "$tmp/tours"
 tours() { awk 'END { print NR }' "$tmp/tours"; }
 
 set_mode() { mkdir -p .ai/project; printf 'delivery:\n  barrier: %s\n' "$1" > .ai/project/config.yml; }
+# Réglage illisible : un dossier à la place du fichier, illisible aussi pour root (Docker).
+unreadable_mode() { rm -rf .ai/project; mkdir -p .ai/project/config.yml; }
 journal() { cat "$(git rev-parse --git-common-dir)/aic-barriere.journal" 2>/dev/null || true; }
 pushes() { journal | awk '/\tetape=envoi\t/ { n++ } END { print n + 0 }'; }
 last() { journal | awk '/\tetape=envoi\t/ { l = $0 } END { print l }'; }
@@ -280,9 +282,30 @@ for state in cassée absente; do
   has "$log" 'Envoi refusé' "barrière $state : protection de la branche par défaut perdue"
   set_mode refuse; git commit -q --no-verify --allow-empty -m panne2 2> /dev/null
   denied origin "panne-$state"; rm -rf .ai/project
+  unreadable_mode; git commit -q --no-verify --allow-empty -m panne3 2> /dev/null
+  denied origin "panne-$state"
+  has "$log" 'réglage delivery.barrier illisible ; envoi refusé' "barrière $state, réglage illisible : refus non expliqué"
+  has "$log" 'git push --no-verify' "barrière $state, réglage illisible : contournement non dit"
+  rm -rf .ai/project
+  # Le lecteur lui-même ne se charge pas : cassé avec la barrière cassée, absent avec la barrière absente.
+  cp .ai/scripts/_lib.sh "$tmp/lib.bak"
+  if [[ "$state" == cassée ]]; then printf 'if then\n' > .ai/scripts/_lib.sh; else rm .ai/scripts/_lib.sh; fi
+  denied origin "panne-$state"
+  has "$log" 'réglage delivery.barrier illisible ; envoi refusé' "barrière $state, _lib.sh hors d'usage : refus non expliqué"
+  cp "$tmp/lib.bak" .ai/scripts/_lib.sh
 done
 cp "$tmp/barriere.bak" "$barrier"; git checkout -qf main
-ok "barrière absente ou cassée : envoi accepté, refus historique intact"
+ok "barrière absente ou cassée : envoi accepté, refus historique intact ; réglage ou lecteur illisible : refusé"
+
+# ─── Réglage illisible : la vraie barrière tombe en panne, l'envoi est refusé ───
+branch illisible; git commit -q --no-verify --allow-empty -m illisible 2> /dev/null
+unreadable_mode
+denied origin illisible
+has "$log" 'réglage illisible' "réglage illisible : panne de la barrière non dite"
+has "$log" 'réglage delivery.barrier illisible ; envoi refusé' "réglage illisible : refus non expliqué"
+hasnt "$log" 'BARRIERE: signale' "réglage illisible lu comme « signale »"
+rm -rf .ai/project; git checkout -qf main
+ok "réglage illisible : barrière en panne, envoi refusé"
 
 # ─── Éteinte, puis « refuse » ───
 set_mode eteinte; before="$(pushes)"

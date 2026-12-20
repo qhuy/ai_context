@@ -40,6 +40,12 @@
 
 ### Corrigé
 
+- **Un réglage illisible ne passe plus pour « pas de réglage »** (`quality/review-evidence-gate`) : le lecteur de
+  configuration (`project_config_scalar`, `project_config_list`, `project_config_has` dans `_lib.sh`) rend le code 2,
+  sans valeur, avec une ligne qui nomme le fichier, quand un fichier de configuration présent ne se lit pas. Il rendait
+  une valeur vide avec succès, et la barrière en concluait « signale » même sous `delivery.barrier: refuse`. La barrière
+  tombe désormais en panne (« réglage illisible ») ; au commit et à l'envoi, une barrière en panne dont le réglage ne se
+  lit pas refuse, pour tout projet. Sans fichier illisible, rien ne change. Voir `MIGRATION.md`.
 - **Exemples d'identifiants de fiche** (`workflow/feature-id-naming-guard`) : `feature-new.md` et le modèle de fiche
   donnaient cinq exemples à tirets bas, que `check-features.sh` refuse ; ils portent des tirets simples.
 

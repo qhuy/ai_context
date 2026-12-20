@@ -74,3 +74,4 @@
 - 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles, lot 2 : clé secrète au commit, hook `pre-push`, deux signalements) ; aucun changement de comportement de cette fiche.
 - 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (barrière au commit, porteur `quality/review-evidence-gate`) ; aucun changement de comportement de cette fiche.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` ; aucun changement de comportement de cette fiche.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, lecteur de configuration) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` (un réglage illisible peut faire refuser un commit ou un envoi) ; aucun changement de code de départ.

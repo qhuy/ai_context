@@ -56,6 +56,16 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   - Un hook `pre-push` propre au projet doit donner les lignes reçues à
     `check-delivery-barrier.sh pre-push "$1" "$2"`, et refuser l'envoi sur le code 10.
   - Premier envoi vers un dépôt distant vide ou jamais récupéré : `base inconnue`, dit et noté, jamais refusé.
+- **Réglage illisible : le commit ou l'envoi peut être refusé**, même sous `signale`. Quand `.ai/project/config.yml` ou
+  `.ai/config.yml` existe mais ne se lit pas (droits, dossier à la place du fichier, `awk` en échec), le lecteur de
+  configuration le dit et rend une erreur au lieu d'une valeur vide. La barrière tombe alors en panne, et une barrière en
+  panne dont le réglage ne se lit pas refuse le commit et l'envoi. À l'envoi, c'est aussi le cas quand `.ai/scripts/_lib.sh`
+  ne se charge pas, par exemple absent ou cassé.
+  - Réparer : rendre lisible le fichier nommé par la ligne `configuration illisible : …`, ou `_lib.sh`, puis recommencer.
+  - Passer quand même, pour un humain : `git commit --no-verify` ou `git push --no-verify`, qui sautent aussi les autres
+    contrôles du hook.
+  - Un hook `pre-push` propre au projet qui relit le réglage doit traiter le code non nul de `project_config_scalar` comme
+    un refus, sans relire le fichier autrement.
 - **Fiches hors Git** (`features.vcs_tracked: false`) : lancer une fois `bash .ai/scripts/docs-baseline.sh --write` après la
   mise à jour, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit.
 
