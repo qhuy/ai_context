@@ -314,3 +314,6 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; l'appel de la fraîcheur en fin de contrôle n'est pas modifié.
 
 - 2026-12-20 (surface traversée, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
+
+- 2026-12-20 (porteur `quality/review-evidence-gate`) : blocage levé. La copie `.agents/skills/aic-ship/workflow.md` est modifiable, identique à `.claude/skills/aic-ship/workflow.md` (`cmp`) et a été modifiée depuis par `18b9ea16`.
+- 2026-12-20 (même lot, surface traversée) : `check-commit-features.sh` (et miroir) appelle la barrière de livraison après la fraîcheur, qui n'est pas modifiée.

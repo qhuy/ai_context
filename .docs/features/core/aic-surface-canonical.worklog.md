@@ -749,3 +749,4 @@ DONE — scripts, miroirs, procédures et tests alignés le 2026-12-20.
 DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 
 - 2026-12-20 (contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Sept fournisseurs et quatre suites banales sont testés.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.

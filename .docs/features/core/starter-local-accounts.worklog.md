@@ -10,3 +10,5 @@
 ## 2026-11-29 10:50 — auto-progress
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
+
+- 2026-12-20 (porteur `quality/review-evidence-gate`) : « facultatif, sur demande explicite » était inscrit comme blocage ; c'est une condition de départ, gardée dans `resume_hint` et le Résumé. Rien ne démarre.

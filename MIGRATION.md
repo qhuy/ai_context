@@ -39,6 +39,14 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 - **Deux avertissements de plus, jamais bloquants** : champs `progress.step` ou `progress.resume_hint` de plus de
   200 caractères ; blocage ouvert d'une fiche indexée quand `aic.sh ship` est lancé sans nom de fiche. Un en-tête de
   clé privée dans une ligne ajoutée est aussi signalé au commit.
+- **Barrière au commit, jamais bloquante par défaut**, dans un projet où `core.hooksPath` vaut `.githooks` : quand une
+  relecture manque ou qu'une fiche liée est bloquée, le commit affiche des lignes `BARRIERE:` et passe. Compter environ une
+  seconde de plus par commit. Un commit fait sans les contrôles est affiché après coup.
+  - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report` ; `--detail` nomme les commits. Le journal est dans le
+    dossier Git commun (`aic-barriere.journal`), il ne part jamais avec un envoi.
+  - Réglage dans `.ai/project/config.yml`, section `delivery` : `barrier: signale` (défaut), `refuse` ou `eteinte`.
+  - Sous TFVC, en mode `lite` ou hooks non activés, rien ne se passe : il n'y a pas de hook pour l'appeler.
+  - Un hook `post-commit` propre au projet doit appeler `check-delivery-barrier.sh post-commit` pour garder cette trace.
 
 ---
 

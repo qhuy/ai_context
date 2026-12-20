@@ -7,6 +7,10 @@
 - **Contre-avis d'un autre modèle sur une décision** (`core/aic-review-adverse-ai`) :
   `adverse-review.sh --decision=<fichier>#D1` soumet une proposition de la section `## Décisions structurantes` à l'autre
   fournisseur et dépose son avis à côté du fichier, lié au texte exact de la proposition. L'avis ne bloque rien.
+- **Barrière au commit, qui signale** (`quality/review-evidence-gate`) : à chaque commit, `check-delivery-barrier.sh` dit
+  si une relecture existe pour ce contenu exact et si une fiche liée a un blocage ouvert, puis le note dans un journal
+  commun aux copies de travail, jamais versionné. Un commit fait sans les contrôles (`--no-verify`, cherry-pick, revert,
+  rebase) est affiché et noté. Elle ne refuse rien par défaut ; `delivery.barrier: refuse` ou `eteinte` change ce réglage.
 
 ### Modifié
 

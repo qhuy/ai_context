@@ -547,3 +547,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-20 — surface traversée : mode contre-avis
 
 - Porteur `core/aic-review-adverse-ai` : `AIC_DOC_GATE=off` est posé pour le seul contre-avis, jamais pour la sonde ; `test-aic-dev-probe.sh` vérifie désormais qu'elle ne reçoit pas cette variable. La sonde et ses triples sont inchangés.
+
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `CHANGELOG.md` et `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.

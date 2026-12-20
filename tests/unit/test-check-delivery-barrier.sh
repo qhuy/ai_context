@@ -1,0 +1,305 @@
+#!/bin/bash
+# Barrière au commit (quality/review-evidence-gate) : de vrais commits dans des dépôts
+# Git jetables. Elle signale sans refuser, tient un journal commun aux copies de travail,
+# et ne refuse que sous le réglage « refuse ».
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-delivery-barrier.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $*" >&2; exit 1; }
+ok() { echo "  ✓ $*"; }
+
+barrier=.ai/scripts/check-delivery-barrier.sh
+
+write_fiche() { # write_fiche <id> <touches|-> <touches_shared|-> <blocage|->
+  {
+    printf -- '---\nid: %s\nscope: back\ntitle: %s\nstatus: active\ntype: feature\ndepends_on: []\n' "$1" "$1"
+    if [[ "$2" == - ]]; then echo 'touches: []'; else printf 'touches:\n  - %s\n' "$2"; fi
+    if [[ "$3" != - ]]; then printf 'touches_shared:\n  - %s\n' "$3"; fi
+    printf 'progress:\n  phase: review\n  step: "x"\n'
+    if [[ "$4" == - ]]; then echo '  blockers: []'; else printf '  blockers:\n    - "%s"\n' "$4"; fi
+    printf '  resume_hint: "x"\n  updated: 2026-12-20\n---\n# %s\n' "$1"
+  } > ".docs/features/back/$1.md"
+}
+
+make_repo() {
+  mkdir -p "$1/.ai" "$1/.docs/features/back" "$1/src"
+  cp -R "$repo_root/.ai/scripts" "$1/.ai/scripts"
+  cp -R "$repo_root/.ai/schema" "$1/.ai/schema"
+  cp -R "$repo_root/.githooks" "$1/.githooks"
+  chmod +x "$1"/.githooks/*
+  cd "$1"
+  git init -q -b main
+  git config user.email test@example.com
+  git config user.name Test
+  git config commit.gpgsign false
+  git config maintenance.auto false
+  git config core.hooksPath .githooks
+  printf 'docs_root: ".docs"\nproject_id: "barrier-test"\nknowledge:\n  rule_declaration: off\n' > .ai/config.yml
+  write_fiche libre src/libre.ts - -
+  write_fiche directe src/directe.ts - 'attente directe'
+  write_fiche partagee - src/partagee.ts 'attente partagee'
+  write_fiche porteuse - - 'attente porteuse'
+  for f in libre directe partagee; do echo seed > "src/$f.ts"; done
+  echo seed > note.txt
+}
+
+set_mode() {
+  mkdir -p .ai/project
+  printf 'delivery:\n  barrier: %s\n' "$1" > .ai/project/config.yml
+}
+journal() { cat "$(git rev-parse --git-common-dir)/aic-barriere.journal" 2>/dev/null || true; }
+journal_lines() { journal | awk 'END { print NR }'; }
+last() { journal | tail -1; }
+has() { grep -F -- "$2" >/dev/null <<<"$(cat "$1")" || { cat "$1" >&2; fail "$3"; }; }
+hasnt() { if grep -F -- "$2" >/dev/null <<<"$(cat "$1")"; then cat "$1" >&2; fail "$3"; fi; }
+last_has() { grep -F -- "$1" >/dev/null <<<"$(last)" || { last >&2; fail "$2"; }; }
+
+worklog() { printf '\n- trace %s\n' "$RANDOM" >> ".docs/features/back/$1.worklog.md"; git add ".docs/features/back/$1.worklog.md"; }
+proof() { # proof <fiche> : dépose une preuve valide pour l'index courant
+  local fp
+  fp="$(bash .ai/scripts/delta-fingerprint.sh --staged)"
+  mkdir -p ".docs/features/back/$1/review"
+  printf -- '---\ndelta: %s\nbase:\nhead:\nreviewer: claude\nverdict: go\nsource: adverse-review\nlevel: risky\ncrossed: yes\n---\nRevue de fixture.\nVERDICT: go\n' "$fp" \
+    > ".docs/features/back/$1/review/2026-12-20-${fp:7:8}.md"
+  git add ".docs/features/back/$1/review"
+}
+commit() { # commit <journal de sortie> <message> [options git]
+  local out="$1" msg="$2"; shift 2
+  git commit "$@" -m "$msg" > "$out" 2>&1
+}
+
+make_repo "$tmp/repo"
+
+# ─── Premier commit d'un dépôt : rien à comparer ───
+git add -A
+commit "$tmp/first.log" 'chore: état initial' || { cat "$tmp/first.log" >&2; fail "premier commit refusé"; }
+hasnt "$tmp/first.log" 'BARRIERE:' "premier commit signalé"
+last_has 'relecture=premier-commit' "premier commit absent du journal"
+last_has 'parent=aucun' "parent du premier commit"
+[[ "$(journal_lines)" -eq 1 ]] || fail "une ligne attendue au journal"
+ok "premier commit : silence, une ligne au journal"
+
+# ─── Relecture absente : signalée, acceptée ───
+echo a >> note.txt; git add note.txt
+commit "$tmp/missing.log" 'chore: note' || fail "commit refusé en mode signale"
+has "$tmp/missing.log" 'BARRIERE: signale relecture=missing' "relecture absente non signalée"
+has "$tmp/missing.log" 'non mesurée à cette étape' "ligne de la suite de tests absente"
+last_has "arbre=$(git rev-parse 'HEAD^{tree}')" "arbre du commit absent du journal"
+last_has "parent=$(git rev-parse HEAD^)" "parent du commit absent du journal"
+last_has 'issue=signale' "issue absente du journal"
+ok "relecture absente : signalée, commit accepté"
+
+# ─── Relecture valide : silence ───
+echo a >> src/libre.ts; git add src/libre.ts; worklog libre; proof libre
+commit "$tmp/valid.log" 'fix: libre' || { cat "$tmp/valid.log" >&2; fail "commit relu refusé"; }
+hasnt "$tmp/valid.log" 'BARRIERE:' "commit relu signalé"
+last_has 'relecture=ok' "relecture valide absente du journal"
+last_has 'niveau=risky' "niveau de relecture absent du journal"
+last_has 'porteuse=back/libre' "fiche porteuse absente du journal"
+last_has 'blocages=aucun' "blocage sans rapport noté"
+ok "relecture valide : silence"
+
+# ─── Journaux seuls : silence, même pour une fiche bloquée ───
+worklog directe
+commit "$tmp/logs.log" 'docs: journal' || fail "journal seul refusé"
+hasnt "$tmp/logs.log" 'BARRIERE:' "journal seul signalé"
+last_has 'relecture=delta-vide' "journal seul mal noté"
+ok "journaux seuls : silence"
+
+# ─── Blocages : nature du lien ───
+echo a >> src/directe.ts; git add src/directe.ts; worklog directe; proof libre
+commit "$tmp/direct.log" 'fix: directe' || fail "blocage refusé en mode signale"
+has "$tmp/direct.log" 'back/directe' "fiche bloquée non nommée"
+has "$tmp/direct.log" 'attente directe' "texte du blocage absent"
+last_has 'blocages=back/directe:touches+indexee' "nature directe fausse"
+echo a >> src/partagee.ts; git add src/partagee.ts; proof libre
+commit "$tmp/shared.log" 'fix: partagee' || fail "blocage partagé refusé"
+last_has 'blocages=back/partagee:partage' "nature partagée fausse"
+echo b >> note.txt; git add note.txt; proof porteuse
+commit "$tmp/carrier.log" 'chore: porteuse' || fail "blocage porteuse refusé"
+last_has 'porteuse=back/porteuse' "porteuse absente"
+last_has 'blocages=back/porteuse:porte' "nature porteuse fausse"
+if grep -E 'attente|/Users/|/home/|note\.txt|barrier\.' >/dev/null <<<"$(journal)"; then fail "journal : texte de fiche, nom de fichier ou chemin de poste"; fi
+ok "blocages : fiche porteuse, chemin direct, chemin partagé, fiche indexée"
+
+# ─── Blocage inscrit, puis levé, par le commit lui-même ───
+write_fiche libre src/libre.ts - 'nouveau blocage'
+echo c >> src/libre.ts; git add -A; proof libre
+commit "$tmp/add.log" 'fix: inscrire un blocage' || fail "inscription refusée"
+hasnt "$tmp/add.log" 'BARRIERE:' "blocage inscrit par le commit signalé contre lui"
+write_fiche libre src/libre.ts - -
+echo d >> src/libre.ts; git add -A; proof libre
+commit "$tmp/lift.log" 'fix: lever le blocage' || fail "levée refusée"
+hasnt "$tmp/lift.log" 'BARRIERE:' "blocage levé par le commit signalé contre lui"
+# Le contenu jugé est l'index : une levée laissée hors du commit ne compte pas.
+write_fiche directe src/directe.ts - -
+echo e >> src/directe.ts; git add src/directe.ts; worklog directe; proof libre
+commit "$tmp/disk.log" 'fix: directe encore' || fail "commit refusé"
+last_has 'back/directe:touches' "blocage lu sur le disque au lieu de l'index"
+git checkout -q -- .docs
+ok "blocage inscrit ou levé par le commit : silence ; jugement sur l'index"
+
+# ─── Commits partiels et `commit -a` ───
+echo f >> note.txt
+commit "$tmp/all.log" 'chore: option a' -a || fail "commit -a refusé"
+hasnt "$tmp/all.log" 'non contrôlé' "commit -a cru non contrôlé"
+echo g >> note.txt; echo g > autre.txt; git add autre.txt
+git commit -m 'chore: partiel' -- note.txt > "$tmp/partial.log" 2>&1 || fail "commit partiel refusé"
+hasnt "$tmp/partial.log" 'non contrôlé' "commit partiel cru non contrôlé"
+last_has "arbre=$(git rev-parse 'HEAD^{tree}')" "commit partiel : mauvais arbre"
+before="$(journal_lines)"
+git commit --amend -m 'chore: partiel retouché' > "$tmp/amend.log" 2>&1 || fail "amend refusé"
+hasnt "$tmp/amend.log" 'non contrôlé' "amend cru non contrôlé"
+[[ "$(journal_lines)" -eq $((before + 1)) ]] || fail "amend : une ligne attendue"
+git status --porcelain | grep 'aic-barriere' >/dev/null && fail "journal visible par git status"
+ok "commit -a, commit partiel, amend : contrôlés"
+
+# ─── Trace après commit ───
+echo h >> note.txt; git add note.txt
+commit "$tmp/noverify.log" 'chore: sans contrôle' --no-verify || fail "--no-verify refusé"
+has "$tmp/noverify.log" 'commit non contrôlé' "--no-verify non affiché"
+last_has 'etat=echappe' "--no-verify absent du journal"
+last_has 'geste=no-verify' "geste --no-verify faux"
+last_has "commit=$(git rev-parse HEAD)" "commit non contrôlé non identifié"
+git checkout -q -b branche HEAD~1
+echo x > branche.txt; git add branche.txt; commit "$tmp/b.log" 'chore: branche' || fail "branche"
+picked="$(git rev-parse HEAD)"
+git checkout -q main
+git cherry-pick "$picked" > "$tmp/pick.log" 2>&1 || fail "cherry-pick"
+has "$tmp/pick.log" 'commit non contrôlé' "cherry-pick non affiché"
+last_has 'geste=cherry-pick' "geste cherry-pick faux"
+git revert --no-edit HEAD > "$tmp/revert.log" 2>&1 || fail "revert"
+last_has 'geste=revert' "geste revert faux"
+git checkout -q branche
+# Le premier commit de la branche est déjà sur main (cherry-pick) : le rebase ne rejoue que celui-ci.
+echo y > rejoue.txt; git add rejoue.txt; commit "$tmp/b2.log" 'chore: à rejouer' || fail "branche"
+before="$(journal_lines)"
+git rebase main > "$tmp/rebase.log" 2>&1 || { cat "$tmp/rebase.log" >&2; fail "rebase"; }
+last_has 'geste=rebase' "geste rebase faux"
+[[ "$(journal_lines)" -eq $((before + 1)) ]] || fail "rebase : une ligne par commit rejoué attendue"
+git checkout -q main
+git merge --no-ff -m 'chore: fusion' branche > "$tmp/merge.log" 2>&1 || fail "fusion"
+last_has 'geste=fusion' "geste fusion faux"
+last_has 'etat=controle' "fusion sans conflit non contrôlée"
+echo i >> note.txt; git add note.txt
+commit "$tmp/noverify2.log" 'chore: sans contrôle après fusion' --no-verify || fail "--no-verify"
+has "$tmp/noverify2.log" 'commit non contrôlé' "reçu d'une fusion pris pour le commit suivant"
+ok "--no-verify, cherry-pick, revert, rebase : tracés et affichés ; fusion contrôlée"
+
+# ─── Hooks d'une autre copie (chemin absolu) : la barrière de la copie courante tourne ───
+git worktree add -q "$tmp/copie" -b copie main
+(
+  cd "$tmp/copie"
+  git config extensions.worktreeConfig true
+  git config --worktree core.hooksPath "$tmp/repo/.githooks"
+  before="$(journal_lines)"
+  echo j >> note.txt; git add note.txt
+  commit "$tmp/other.log" 'chore: autre copie' || fail "commit refusé dans l'autre copie"
+  has "$tmp/other.log" 'BARRIERE: signale' "barrière muette avec les hooks d'une autre copie"
+  hasnt "$tmp/other.log" 'non contrôlé' "reçu non partagé entre hooks"
+  [[ "$(journal_lines)" -eq $((before + 1)) ]] || fail "journal non commun aux copies"
+)
+[[ "$(journal | grep -c "arbre=$(git -C "$tmp/copie" rev-parse 'HEAD^{tree}')")" -eq 1 ]] || fail "journal commun illisible depuis le dépôt principal"
+ok "hooks d'une autre copie : barrière active, journal commun"
+
+# ─── Relevé ───
+bash "$barrier" report > "$tmp/report.log" 2>&1 || { cat "$tmp/report.log" >&2; fail "relevé en échec"; }
+has "$tmp/report.log" 'BARRIERE_JOURNAL: ' "ligne machine du relevé"
+has "$tmp/report.log" 'objectif=50 atteint=non' "seuil non affiché"
+has "$tmp/report.log" 'echappes=5' "compte des commits non contrôlés faux"
+count() { sed -n "s/^- $1 : \([0-9]*\).*/\1/p" "$tmp/report.log"; }
+[[ "$(count 'blocage de la seule fiche qui porte la relecture')" == 1 ]] || { cat "$tmp/report.log" >&2; fail "compte de la règle porteuse"; }
+[[ "$(count "blocage d'une fiche touchée (touches)")" == 2 ]] || { cat "$tmp/report.log" >&2; fail "compte de la règle touches"; }
+[[ "$(count "blocage d'une fiche touchée, chemins partagés compris")" == 3 ]] || { cat "$tmp/report.log" >&2; fail "compte de la règle partagée"; }
+[[ "$(count "blocage d'une fiche indexée (fiche ou journal)")" == 2 ]] || { cat "$tmp/report.log" >&2; fail "compte de la règle indexée"; }
+bash "$barrier" report --seuil=2 > "$tmp/report2.log" 2>&1
+has "$tmp/report2.log" 'atteint=oui' "seuil atteint non dit"
+bash "$barrier" report --detail > "$tmp/detail.log" 2>&1
+has "$tmp/detail.log" "$(git rev-parse --short=10 copie)" "détail sans le commit"
+has "$tmp/detail.log" "$(git rev-parse --short=10 main)  non contrôlé, geste=no-verify" "détail sans les commits non contrôlés"
+ok "relevé : comptes par règle candidate, seuil, détail"
+
+# ─── Réglage « éteinte » ───
+set_mode eteinte
+before="$(journal_lines)"
+echo k >> note.txt; git add note.txt
+commit "$tmp/off.log" 'chore: éteinte' || fail "commit refusé, barrière éteinte"
+hasnt "$tmp/off.log" 'BARRIERE' "barrière éteinte bavarde"
+echo l >> note.txt; git add note.txt
+commit "$tmp/off2.log" 'chore: éteinte sans contrôle' --no-verify || fail "commit"
+hasnt "$tmp/off2.log" 'BARRIERE' "trace après commit malgré « éteinte »"
+[[ "$(journal_lines)" -eq "$before" ]] || fail "journal écrit malgré « éteinte »"
+ok "réglage éteinte : silence, rien au journal"
+
+# ─── Réglage inconnu : signale et le dit ───
+set_mode nimporte
+echo m >> note.txt; git add note.txt
+commit "$tmp/unknown.log" 'chore: réglage inconnu' || fail "réglage inconnu refusant"
+has "$tmp/unknown.log" "réglage inconnu 'nimporte'" "réglage inconnu passé sous silence"
+echo m2 >> note.txt; git add note.txt
+commit "$tmp/unknown2.log" 'chore: réglage inconnu sans contrôle' --no-verify || fail "commit"
+has "$tmp/unknown2.log" "réglage inconnu 'nimporte'" "réglage inconnu tu après un commit non contrôlé"
+
+# ─── Réglage « refuse » : vrai refus, vrai passage ───
+set_mode refuse
+head_before="$(git rev-parse HEAD)"
+echo n >> note.txt; git add note.txt
+if commit "$tmp/refuse.log" 'chore: sans relecture'; then fail "relecture absente acceptée en mode refuse"; fi
+[[ "$(git rev-parse HEAD)" == "$head_before" ]] || fail "commit créé malgré le refus"
+has "$tmp/refuse.log" 'BARRIERE: refuse relecture=' "refus non expliqué"
+last_has 'issue=refuse' "refus absent du journal"
+proof libre
+commit "$tmp/pass.log" 'chore: avec relecture' || { cat "$tmp/pass.log" >&2; fail "commit relu refusé"; }
+hasnt "$tmp/pass.log" 'BARRIERE:' "passage bavard"
+echo o >> src/directe.ts; git add src/directe.ts; worklog directe; proof libre
+if commit "$tmp/refuse2.log" 'fix: fiche bloquée'; then fail "fiche bloquée acceptée en mode refuse"; fi
+has "$tmp/refuse2.log" 'attente directe' "blocage non expliqué"
+git reset -q --hard
+echo o >> src/partagee.ts; git add src/partagee.ts; proof libre
+commit "$tmp/shared2.log" 'fix: partagee encore' || fail "chemin partagé refusé : il doit seulement être signalé"
+has "$tmp/shared2.log" 'back/partagee' "chemin partagé non signalé"
+# Une lecture des blocages en panne n'est jamais « aucun blocage » : preuve valide, et refus quand même.
+echo p >> src/directe.ts; git add src/directe.ts; worklog directe; proof libre
+mkdir -p "$tmp/panne"
+real_git="$(command -v git)"; real_jq="$(command -v jq)"
+for broken in 'git grep --cached' 'git grep --no-color' 'jq touches'; do
+  rm -f "$tmp/panne"/*
+  case "$broken" in
+    git*) printf '#!/bin/bash\n[[ "$1 $2" != "%s" ]] || exit 128\nexec "%s" "$@"\n' "${broken#git }" "$real_git" > "$tmp/panne/git" ;;
+    jq*) printf '#!/bin/bash\ncase "$*" in *"--arg rel"*) exit 5 ;; esac\nexec "%s" "$@"\n' "$real_jq" > "$tmp/panne/jq" ;;
+  esac
+  chmod +x "$tmp/panne"/*
+  rc=0; PATH="$tmp/panne:$PATH" bash "$barrier" check --staged > "$tmp/panne.log" 2>&1 || rc=$?
+  [[ "$rc" -eq 10 ]] || { cat "$tmp/panne.log" >&2; fail "panne « $broken » : code 10 attendu, reçu $rc"; }
+  has "$tmp/panne.log" 'blocages=indisponible' "panne « $broken » passée pour une absence de blocage"
+done
+git reset -q --hard
+ok "réglage refuse : vrai refus, vrai passage"
+
+# ─── Barrière absente ou cassée ───
+for state in cassée absente; do
+  if [[ "$state" == cassée ]]; then printf '#!/bin/bash\nexit 7\n' > "$barrier"; else rm "$barrier"; fi
+  set_mode signale
+  echo "$state" >> note.txt; git add note.txt
+  commit "$tmp/broken.log" 'chore: barrière indisponible' || fail "barrière $state : commit refusé en mode signale"
+  has "$tmp/broken.log" 'BARRIERE: indisponible' "barrière $state : passée sous silence"
+  set_mode refuse
+  echo "$state" >> note.txt; git add note.txt
+  if commit "$tmp/broken2.log" 'chore: barrière indisponible'; then fail "barrière $state : commit accepté en mode refuse"; fi
+  git reset -q; git checkout -q -- note.txt
+done
+ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse"
+
+# ─── Hors Git, et plage non livrée ───
+mkdir -p "$tmp/nogit/.ai"
+cp -R "$repo_root/.ai/scripts" "$tmp/nogit/.ai/scripts"
+printf 'docs_root: ".docs"\nvcs:\n  provider: "tfvc"\n' > "$tmp/nogit/.ai/config.yml"
+cd "$tmp/nogit"
+out="$(bash "$barrier" check --staged 2>&1)" || fail "barrière en échec hors Git"
+[[ "$out" == 'BARRIERE: skipped reason=provider-non-git' ]] || fail "hors Git : $out"
+rc=0; bash "$barrier" check --base=a --head=b > /dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "plage : code 2 attendu, reçu $rc"
+ok "hors Git : la barrière se retire ; plage annoncée comme non livrée"
+
+echo 'PASS test-check-delivery-barrier'

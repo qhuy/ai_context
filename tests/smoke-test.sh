@@ -305,7 +305,7 @@ if ! printf '%s' "$dev_out" | grep "^- cockpit AI Debate : non configuré" >/dev
   echo "  ✗ aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf"
   exit 1
 fi
-for s in delta-fingerprint review-level check-review-evidence check-baseline-regression; do
+for s in delta-fingerprint review-level check-review-evidence check-baseline-regression check-delivery-barrier; do
   if [[ ! -x "$OUT/.ai/scripts/$s.sh" ]]; then
     echo "  ✗ $s.sh absent ou non exécutable dans le scaffold"
     exit 1

@@ -234,3 +234,27 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   inchangé.
 - Reste pour le lot 2, ici : vérifier en signalant, avec les fonctions `decision_*` de `_lib.sh` ; déplacer
   `header_field` dans `_lib.sh` à ce moment.
+
+## 2026-12-20 — barrière au commit, lot 1, partie commit
+
+- Livré : `check-delivery-barrier.sh` (`check`, `post-commit`, `report`), son miroir, son appel en fin de
+  `check-commit-features.sh` et dans `post-commit`, le test `test-check-delivery-barrier.sh`. Réglage laissé à « signale ».
+- Rouge avant le code : 61 vérifications du test échouaient sans le script ; toutes vertes après.
+- Limites : une preuve est lue sur le disque, comme par `commit-msg` ; un `post-commit` antérieur à ce lot, dans une copie
+  qui pointe vers d'autres hooks, ne trace pas les commits non contrôlés ; `--no-verify` reste possible, il est seulement visible.
+- Nettoyage : blocage de `quality/doc-freshness` levé (fichier modifiable, copies identiques) ; condition de départ de
+  `core/starter-local-accounts` sortie du champ des blocages.
+- HANDOFF — from_scope: quality ; to_scope: workflow (`git-hooks`), core (`features-out-of-vcs`, `dogfood-runtime-sync`,
+  `starter-local-accounts`) ; status: accepté (demande du lot) ; files_touched: `post-commit`, README des hooks, fiches ;
+  risks: aucun refus activé.
+- Reste pour la partie suivante : plage (`--base/--head`, base d'une branche nouvelle), `pre-push` réduit à un appel de
+  script, suite lue sans lancement avec une clé par arbre, `aic.sh ship`, lignes `etape=envoi` du journal et leur seuil de 20.
+- Relecture croisée, ronde 1 (`2026-12-20-e6951c25.md`, `blocked`) : une panne de lecture des fiches passait pour « aucun
+  blocage », donc pour un passage sous « refuse ». Corrigé pour toute la famille (recherche Git dans l'index et dans HEAD,
+  lecture des chemins couverts, fiche illisible dans HEAD). `report --detail` nomme les commits non contrôlés, et un
+  réglage inconnu se dit aussi après un commit non contrôlé. Chaque cas a son test, rouge avant la correction.
+- Relecture croisée, ronde 2 (`2026-12-20-f60b4da5.md`, `go avec réserves`), dernière ronde du lot. Réserves gardées pour
+  la partie suivante : (1) en mode « fiches hors VCS », l'état d'avant est lu sur le même disque que l'état d'après, donc
+  un blocage inscrit par le commit le signale ; à corriger avant tout « refuse » dans ce mode ; (2) un reçu laissé par un
+  commit abandonné après le contrôle couvre un nouvel essai `--no-verify` du même contenu et du même parent ; (3) la
+  section rollback de `core/features-out-of-vcs` dit encore que `post-commit` sort aussitôt sans ce mode.

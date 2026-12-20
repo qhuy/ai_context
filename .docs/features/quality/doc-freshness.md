@@ -22,10 +22,9 @@ touches:
 progress:
   phase: review
   step: "complément A1 : avertissements par co-propriétaire, politique primary/all et reprise en livraison ; validation et limite d'écriture de la copie Codex consignées au worklog"
-  blockers:
-    - "Copie .agents/skills/aic-ship/workflow.md protégée en lecture seule ; patch prêt, parité et gate incomplètes"
-  resume_hint: "appliquer doc-freshness/aic-ship-agents.patch avec un accès en écriture, puis rejouer la gate et relire le delta non commité ; rapport a1-complement-validation.md"
-  updated: 2026-11-02
+  blockers: []
+  resume_hint: "relire le complément A1 (rapport a1-complement-validation.md), puis décider de la clôture de la fiche"
+  updated: 2026-12-20
 type: feature
 keywords:
   - coverer primaire par spécificité de touches

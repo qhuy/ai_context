@@ -55,7 +55,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 
 ### Inclus
 
-- Les cinq hooks livrés : `commit-msg` (validation Conventional, garde `feat:`, clé secrète), `post-checkout` (rebuild d'index), `post-commit` (baseline du mode « fiches hors VCS »), `pre-commit` (auto-progression universelle) et `pre-push` (réécriture ou suppression de la branche par défaut du dépôt distant).
+- Les cinq hooks livrés : `commit-msg` (validation Conventional, garde `feat:`, clé secrète), `post-checkout` (rebuild d'index), `post-commit` (trace des commits non contrôlés, baseline du mode « fiches hors VCS »), `pre-commit` (auto-progression universelle) et `pre-push` (réécriture ou suppression de la branche par défaut du dépôt distant).
 - Activation via `git config core.hooksPath .githooks && chmod +x .githooks/*` (étape 2 du `_message_after_copy`).
 - Le matching des fichiers stagés contre `touches:`, mutualisé avec les hooks Claude via `_lib.sh` (`features_matching_path`).
 
@@ -109,7 +109,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - Garde `feat:` **bloquante** mais types `chore`/`docs`/`fix` **non bloquants** (simple warning hors Conventional) : on force la doc là où elle est due sans freiner le travail courant.
 - Sémantique de matching factorisée dans `_lib.sh` plutôt que dupliquée : une seule source de vérité partagée avec les hooks Claude évite les divergences.
 - **2026-09-12** — Re-stage borné et annoncé plutôt qu'un journal d'état : `auto-progress.sh` vide la trace après usage (idempotence), donc aucune preuve ne subsiste après le commit de ce que le hook a ajouté. Une ligne stderr au moment du commit et un contrôle post-commit sur la liste prévue rendent l'écart visible sans nouveau fichier d'état ni règle par tour. La restriction du re-stage aux features du commit étend au fichier fiche la règle déjà posée pour le worklog (même raison : historique hors intention).
-- **2026-09-12** — Pas de hook `post-commit` : il ne pourrait pas connaître l'intention (la liste prévue) et ne s'exécute pas chez les agents sans `core.hooksPath`. Le contrôle vit dans `aic-ship`, qui tient la liste avant/après.
+- **2026-09-12** — *(Dépassée : `post-commit` existe depuis le 2026-09-22, baseline des fiches hors VCS, et trace les commits non contrôlés depuis le 2026-12-20.)* Pas de hook `post-commit` : il ne pourrait pas connaître l'intention (la liste prévue) et ne s'exécute pas chez les agents sans `core.hooksPath`. Le contrôle vit dans `aic-ship`, qui tient la liste avant/après.
 
 ## Validation
 
@@ -151,3 +151,4 @@ Preuve de clôture 2026-07-03 :
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.githooks/commit-msg` et son README (et miroirs) : après succès des refus historiques, avertissement non bloquant `AIC_REVIEW_WARNING:` si la preuve de revue du changement indexé n'est pas validée ; aucun commit qui passe aujourd'hui n'est refusé.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `commit-msg` refuse une clé secrète de forme connue dans une ligne ajoutée (règle C36) et le nouveau `pre-push` refuse une réécriture ou une suppression de la branche par défaut du dépôt distant (règle P36). Écartés : les clés Google `AIza`, publiques dans les applications mobiles, et le refus d'un en-tête de clé privée, courant dans des clés de test.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. La fiche compte les cinq hooks livrés, au lieu de trois.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `commit-msg` signale en plus les blocages ouverts des fiches liées, par `check-commit-features.sh` ; `post-commit` appelle `check-delivery-barrier.sh post-commit`, qui affiche et note un commit fait sans les contrôles. Aucun refus nouveau.

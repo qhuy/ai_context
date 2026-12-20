@@ -32,10 +32,9 @@ doc:
 progress:
   phase: implement
   step: "fiche créée depuis le cahier des charges ; ne se lance que sur demande explicite du mainteneur"
-  blockers:
-    - "Facultatif : ne démarre que sur demande explicite du mainteneur (§ 10, lot 12)"
-  resume_hint: "Lot 12 du cahier. Ne PAS commencer sans demande explicite du mainteneur. S'il la donne : lot 11 livré d'abord, puis détailler les décisions ouvertes de cette fiche avec lui avant tout code."
-  updated: 2026-11-29
+  blockers: []
+  resume_hint: "Lot 12 du cahier (§ 10), facultatif. Ne PAS commencer sans demande explicite du mainteneur. S'il la donne : lot 11 livré d'abord, puis détailler les décisions ouvertes de cette fiche avec lui avant tout code."
+  updated: 2026-12-20
 ---
 
 # Comptes locaux gérés par le back

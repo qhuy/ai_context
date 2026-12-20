@@ -17,6 +17,9 @@ touches:
   - template/.ai/scripts/check-review-evidence.sh.jinja
   - .ai/scripts/check-baseline-regression.sh
   - template/.ai/scripts/check-baseline-regression.sh.jinja
+  - .ai/scripts/check-delivery-barrier.sh
+  - template/.ai/scripts/check-delivery-barrier.sh.jinja
+  - tests/unit/test-check-delivery-barrier.sh
   - tests/unit/test-delta-fingerprint.sh
   - tests/unit/test-check-review-evidence.sh
   - tests/unit/test-check-baseline-regression.sh
@@ -28,6 +31,10 @@ touches:
   - tests/unit/test-task-completion-states.sh
   - tests/unit/test-temp-fixtures-fail-closed.sh
 touches_shared:
+  - .ai/scripts/check-commit-features.sh
+  - template/.ai/scripts/check-commit-features.sh.jinja
+  - .githooks/post-commit
+  - template/.githooks/post-commit.jinja
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
   - .ai/workflows/quality-gate.md
@@ -49,6 +56,8 @@ keywords:
   - régression hors cadrage cherchée par la gate
   - suite de tests complète sur la base et sur la branche
   - même plancher qualité en conversation et en autonome
+  - barrière au commit qui signale et tient un journal
+  - commit fait sans les contrôles rendu visible
 external_refs:
   cadrage_reference: "bob-cadrage .docs/features/workflow/dev-autonome-revue-par-debat.md (grille A–D, critère A6)"
 doc:
@@ -62,10 +71,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "trois états de fin de tâche ; depuis le 2026-11-23 (expérience, gate proportionnée) « Modification vérifiée » sans suite complète, « Prêt à livrer » avec ; avertissements de revue au commit et sur chaque PR git avec CI"
+  step: "barrière au commit livrée en mode « signale » avec son journal ; reste la partie « à l'envoi et à la demande »"
   blockers: []
-  resume_hint: "Depuis le 2026-11-23, « Modification vérifiée » ne lance plus la suite complète (gate proportionnée, expérience du lot 4 de quality/allegement-regles-fin-de-tache, accord explicite de Huy) ; la décision du 2026-10-17 est marquée remplacée, pas effacée. Rouverte le 2026-10-17 pour la phase A (reprise par Claude du travail Codex, lot A0). La condition posée le 2026-10-17 pour un allègement (décision humaine distincte et vérification bloquante sur toute PR) a été remplacée le 2026-11-23 : la décision humaine est prise, et la protection retenue est « Prêt à livrer », seul état qui autorise commit ou PR, avec la suite complète. Une vérification bloquante en CI reste une amélioration possible, pas un prérequis. Les essais réels (question en lecture, commit à la main) restent à faire."
-  updated: 2026-11-23
+  resume_hint: "Suite : plage envoyée, hook pre-push, suite lue sans lancement, aic.sh ship. Après 50 commits et 20 envois au journal, trancher D1 à D3 du cadrage du 2026-12-20."
+  updated: 2026-12-20
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -110,6 +119,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
 - Phase A : les trois états de fin de tâche dans `AGENTS.md`, `.ai/index.md`, le rappel, la quality
   gate, la discipline de preuve et les consignes Copilot (avec miroirs) ; l'avertissement de
   `commit-msg` ; le workflow `review-evidence.yml` ; leurs tests.
+- Barrière au commit (2026-12-20) : `check-delivery-barrier.sh`, appelée par `check-commit-features.sh` et par le hook
+  `post-commit` ; elle réunit relecture et blocages ouverts des fiches liées, signale, et tient un journal.
 
 ### Hors périmètre
 
@@ -178,6 +189,20 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
 - **Base de comparaison** : merge-base de `--base` (défaut `origin/HEAD`, `origin/main`, `main`, `origin/master`, `master`) et de `HEAD`, rejoué dans un `git worktree` détaché. La suite doit se suffire à elle-même (la base est un checkout neuf, sans dépendances) : une base qui ne peut pas l'exécuter donne `inconclusive` quand l'échec est détectable (126/127, signal, worktree non créé) ; un échec de restauration qui sort en code ordinaire reste indiscernable d'un vrai rouge (À vérifier côté consommateur). `quality.full_test_cmd` se met entre guillemets dans le YAML.
 - **Moratoire bash** (`CONTRIBUTING.md`) : trois scripts courts, chacun derrière un contrat de sortie
   machine testé ; pas de logique de revue en bash.
+- **Barrière au commit : signaler d'abord** (mainteneur, 2026-12-20 ; cadrage
+  `.docs/frames/2026-12-20-barriere-obligatoire-au-commit.md`). Rejouée sur deux mois, la barrière à la lettre aurait
+  refusé 136 commits sur 216, presque tous à tort. Elle signale donc sans bloquer un commit, comme la phase A, et note
+  de quoi compter chaque règle candidate. Le choix du refus (D1 à D3) est reporté à la lecture du journal.
+- **Contrôle dans un script, pas dans le hook** : une copie de travail peut pointer vers les hooks d'une autre copie ;
+  ces hooks appellent `.ai/scripts/…` en relatif, donc la barrière de la copie courante tourne. Exception : la trace
+  après commit a besoin d'un `post-commit` qui appelle le script ; un ancien hook ne la fait pas.
+- **Journal dans le dossier Git commun** (`git rev-parse --git-common-dir`) : partagé par toutes les copies de travail,
+  jamais versionné, relevé en une commande. Écartés : `.ai/` de chaque copie (une vingtaine de journaux à réunir, perdus
+  avec la copie) et un dossier du poste (chemin personnel, mélange des dépôts).
+- **Blocages comptés s'ils existent avant (HEAD) et après (index)**, au texte près : inscrire, lever ou reformuler un
+  blocage ne signale pas le commit lui-même. Le champ reste une aide à la reprise ; la barrière ne change pas son sens.
+- **Réglage « refuse » : la lettre de la décision** (relecture, et blocage d'une fiche liée autrement que par un chemin
+  partagé), faute de choix sur D1. Écrit et testé, activé nulle part ; à resserrer selon le journal.
 
 ## Comportement attendu
 
@@ -244,6 +269,16 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   `.ai/config.yml`), surcharge `AI_CONTEXT_FULL_TEST_CMD`.
 - `commit-msg` (phase A) : code de `check-commit-features.sh` inchangé en cas de refus ; sinon 0,
   avec `AIC_REVIEW_WARNING:` sur stderr quand la preuve du changement indexé n'est pas `ok`.
+- `check-delivery-barrier.sh check --staged [--hook]` : première ligne
+  `BARRIERE: passe|signale|refuse relecture=… blocages=<n> suite=non-mesuree`, puis une ligne par contrôle ; code 0, ou 10 sous
+  le réglage « refuse » ; 2 sur usage. Au commit (`--hook`), silence si rien ne manque. `--base/--head` : réservé, code 2.
+  Hors Git : `BARRIERE: skipped reason=provider-non-git`, code 0. `post-commit` : toujours 0.
+- `check-delivery-barrier.sh report [--seuil=50] [--detail]` : `BARRIERE_JOURNAL: commits=… objectif=… atteint=oui|non …`,
+  puis le nombre de commits que chaque règle candidate aurait refusés.
+- `delivery.barrier` : `signale` (défaut), `refuse`, `eteinte` ; `.ai/project/config.yml`, puis `.ai/config.yml`. Une valeur
+  inconnue vaut `signale` et se dit. Barrière absente ou en panne : le commit passe, sauf sous « refuse ».
+- Journal `aic-barriere.journal` : une ligne par commit, champs `clé=valeur` ; identifiants de fiches et empreintes Git
+  seulement, aucun chemin, message, nom ni texte.
 - `review-evidence.yml` (phase A) : déclencheur `pull_request` sans filtre de chemins, droits en
   lecture, `continue-on-error`, généré seulement pour `vcs_provider: git` avec CI active ; surveillé
   par les filtres de `ai-context-check.yml` et `template-smoke-test.yml`.
@@ -268,6 +303,9 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   strict, lite, TFVC ; absence de filtre de chemins ; surveillance par les CI), `test-surface-manifest.sh`.
   Non vérifié en conditions réelles : comportement d'un agent sur une question en lecture et
   exécution du workflow sur une vraie PR GitHub.
+- Barrière : `test-check-delivery-barrier.sh` (vrais commits dans des dépôts jetables : signalé, silencieux, refusé, commit
+  non contrôlé, hooks d'une autre copie, barrière absente ou cassée, relevé, hors Git). Durée ajoutée mesurée le
+  2026-12-20 sur un clone de ce dépôt : 1,2 s par commit (1,7 s avant, 3,0 s après, cinq essais chacun).
 
 ## Déploiement / rollback
 
@@ -308,3 +346,6 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   de relais) : nouveau verdict `non abouti`, accepté seulement option de chantier autonome allumée et PR en
   brouillon (`AIC_PR_DRAFT=1`) ; état `not-converged` sinon. Aucun autre contrôle n'est relâché.
 - 2026-12-09 : une déclaration du corps en gras suivie d'une phrase (`**Verdict : go avec réserves.** …`) était rendue `verdict-illisible`, car le jeton n'était coupé ni au point ni au gras fermant ; le lecteur termine désormais la déclaration à la fermeture de l'emphase collée devant `VERDICT`, seulement dans trois formes : point juste avant la fermeture, point juste après, ou fin de ligne. Aucune forme ambiguë n'est admise en plus : l'emphase seule ne termine pas un verdict (`**Verdict : go** avec réserves` reste illisible), ni un autre signe, ni un marqueur dépareillé ou parasite ; vérifié par un balayage de 28 314 lignes comparant l'ancien et le nouveau lecteur. Révélé par les preuves de `workflow/knowledge-reference-repo-routing`.
+- 2026-12-20 (décisions du mainteneur « Oui, la barrière », puis « Signaler d'abord ») : partie « au commit » du lot 1 du
+  cadrage `2026-12-20-barriere-obligatoire-au-commit`. Les deux contre-avis défavorables (D1, D2) sont retenus : le
+  journal mesure les variantes au lieu d'en choisir une. Détail en Décisions.
