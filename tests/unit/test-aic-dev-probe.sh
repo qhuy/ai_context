@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 # Isolation : une variable du cockpit définie sur le poste primerait sur la configuration des cas de test.
-unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
+unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS AIC_DOC_GATE
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
@@ -43,6 +43,7 @@ chmod +x "$tmp/cockpit/bin/ai-debate"
 cat > "$tmp/bin/codex" <<'FAKE_CODEX'
 #!/bin/bash
 printf 'codex %s\n' "$*" >> "$AIC_TEST_DIRECT_LOG"
+printf '%s\n' "${AIC_DOC_GATE:-absente}" >> "$AIC_TEST_DIRECT_LOG.gate"
 out="" model=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -146,6 +147,8 @@ grep -qF 'selected=codex:direct-ok:medium' <<<"$out" || { echo 'FAIL: cockpit in
 grep -qF 'contract-version' "$tmp/cockpit/call.log" || { echo 'FAIL: contrat cockpit non lu' >&2; exit 1; }
 ! grep -qF 'run 0000' "$tmp/cockpit/call.log" || { echo 'FAIL: cockpit incompatible appelé' >&2; exit 1; }
 grep -qF 'codex exec -m direct-ok -c model_reasoning_effort=medium -s read-only --skip-git-repo-check ' "$AIC_TEST_DIRECT_LOG" || { echo 'FAIL: CLI directe non appelée' >&2; exit 1; }
+# La sonde ne coupe aucun contrôle (dev-chantier.md, « Contrôles conservés »).
+[[ "$(sort -u "$AIC_TEST_DIRECT_LOG.gate")" == absente ]] || { echo 'FAIL: la sonde pose AIC_DOC_GATE' >&2; exit 1; }
 
 # Sans table, les arguments historiques restent opaques et exigent un cockpit
 # compatible. Ils ne sont ni interprétés ni remplacés par les candidats par défaut.

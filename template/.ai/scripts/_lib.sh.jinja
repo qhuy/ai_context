@@ -2339,6 +2339,80 @@ _file_sha256() {
   fi
 }
 
+# decision_proposal <fichier> <id> — proposition d'une décision structurante : le
+# titre `### <id> — …` et les lignes Question, Options, Recommandation et Faits du
+# bloc, sous la section `## Décisions structurantes`. Contre-avis, Choix et Réponse
+# au contre-avis sont omis : les remplir ne change ni la proposition ni son empreinte.
+# Les blocs de code ne portent ni section ni décision (un exemple de gabarit n'est pas
+# une décision). Code 1 et motif sur stderr : bloc absent, désigné deux fois, rubrique
+# absente ou sans mot, ou ligne hors format (texte avant la première rubrique, puce non
+# décalée d'un autre nom) : elle pourrait souffler le choix au relecteur.
+decision_proposal() {
+  LC_ALL=C awk -v id="$2" '
+    { sub(/\r$/, ""); gsub(/\302\240|\342\200\257/, " "); sub(/[ \t]+$/, "") }
+    match($0, /^ ? ? ?(```+|~~~+)/) {
+      mark = substr($0, RSTART, RLENGTH); sub(/^ +/, "", mark)
+      if (fence == "") fence = mark
+      else if (index(mark, fence) == 1 && RLENGTH == length($0)) fence = ""
+      if (block && field == "" && stray == "") stray = $0
+      if (block && keep) print
+      next
+    }
+    fence == "" && /^##? / { section = ($0 == "## Décisions structurantes"); block = 0; next }
+    fence == "" && /^### / {
+      block = (section && index($0, "### " id " — ") == 1)
+      if (block) { seen++; keep = 1; field = ""; print }
+      next
+    }
+    !block { next }
+    fence == "" && match($0, /^- (Question|Options|Recommandation|Faits|Contre-avis|Choix|Réponse au contre-avis) *:/) {
+      field = substr($0, 3, RLENGTH - 3); sub(/ +$/, "", field)
+      keep = (field ~ /^(Question|Options|Recommandation|Faits)$/)
+      if (substr($0, RLENGTH + 1) ~ /[[:alnum:]]/) filled[field] = 1
+      if (keep) print
+      next
+    }
+    !/[^ \t]/ && field == "" { next }
+    field == "" || (fence == "" && /^[-*+] /) { if (stray == "") stray = $0; next }
+    { if (/[[:alnum:]]/) filled[field] = 1; if (keep) print }
+    END {
+      if (!seen) { print "décision " id " introuvable sous « ## Décisions structurantes »" > "/dev/stderr"; exit 1 }
+      if (seen > 1) { print "décision " id " désignée " seen " fois" > "/dev/stderr"; exit 1 }
+      if (stray != "") { print "décision " id " : ligne hors format « " stray " » (décaler les sous-puces)" > "/dev/stderr"; exit 1 }
+      n = split("Question Options Recommandation Faits", want, " ")
+      for (i = 1; i <= n; i++) if (!(want[i] in filled)) {
+        print "décision " id " : rubrique « " want[i] " » absente ou vide" > "/dev/stderr"; exit 1
+      }
+    }
+  ' "$1"
+}
+
+# decision_fingerprint <proposition> — `sha256:<hex>` du texte rendu par
+# decision_proposal, toute suite d'espaces et de sauts de ligne comptant pour une
+# espace. Code 1 si aucun outil de hachage n'est disponible.
+decision_fingerprint() {
+  local tmp hash
+  tmp="$(mktemp "${TMPDIR:-/tmp}/aic-decision.XXXXXX")" || return 1
+  printf '%s' "$1" | LC_ALL=C tr -s ' \t\r\n' ' ' > "$tmp"
+  hash="$(_file_sha256 "$tmp")"
+  rm -f "$tmp"
+  [[ -n "$hash" ]] && printf 'sha256:%s\n' "$hash"
+}
+
+# decision_review_complete <fichier> — vrai si un contre-avis porte ses trois
+# rubriques, chacune avec au moins un mot. Verdict, sous-titre, balise de code,
+# commentaire HTML d'une ligne et signes seuls (`---`, `…`) ne comptent pas.
+decision_review_complete() {
+  LC_ALL=C awk '
+    { sub(/\r$/, ""); sub(/[ \t]+$/, "") }
+    /^## / { title = substr($0, 4); next }
+    /^[*_ \t]*VERDICT[ \t]*:/ || /^ *(#|```|~~~|<!--.*-->$)/ { next }
+    /[[:alnum:]]/ { filled[title] = 1 }
+    END { exit !(("Objection" in filled) && ("Coût si la décision est fausse" in filled) \
+      && ("Meilleur argument contre la recommandation" in filled)) }
+  ' "$1"
+}
+
 # feature_docs_on_disk — énumère fiches et worklogs depuis le disque (jamais
 # via git). Un chemin relatif par ligne, trié.
 feature_docs_on_disk() {

@@ -96,3 +96,7 @@
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` : `quality-gate.md` (miroir compris) lance `aic.sh ship` ; déclaration des règles métier inchangée, toujours portée par `feature-done` seul.
 
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : `quality-gate.md` et son miroir ; déclaration des règles métier inchangée.
+
+## 2026-12-20 — surface traversée : mode contre-avis
+
+- Porteur `core/aic-review-adverse-ai` : `_lib.sh` gagne trois fonctions `decision_*`, sans lien avec le contrôle de déclaration des règles métier, inchangé.

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Contre-avis d'un autre modèle sur une décision** (`core/aic-review-adverse-ai`) :
+  `adverse-review.sh --decision=<fichier>#D1` soumet une proposition de la section `## Décisions structurantes` à l'autre
+  fournisseur et dépose son avis à côté du fichier, lié au texte exact de la proposition. L'avis ne bloque rien.
+
 ### Modifié
 
 - **Contrôles de livraison en une commande** (`core/aic-surface-canonical`, `quality/allegement-regles-fin-de-tache`) :

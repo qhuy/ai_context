@@ -233,3 +233,31 @@ chore(core): clôture de la revue par l'IA adverse
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/adverse-review.sh`, `template/.ai/scripts/adverse-review.sh.jinja`, `tests/unit/test-adverse-review.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-20 — contre-avis sur une décision (`--decision`), lot 1
+
+- HANDOFF `quality/review-evidence-gate` → `core` : fait ici, la commande qui produit l'avis. Reste à `quality`, la
+  vérification en signalant (lot 2) ; à `workflow`, l'étape dans le pilotage (lot 3). Le lot 4 (refus) est écarté.
+- Fichiers : `adverse-review.sh`, `_lib.sh` (`decision_proposal`, `decision_fingerprint`, `decision_review_complete`),
+  leurs miroirs, `test-adverse-review.sh`.
+- Premier appel réel rejeté (`sortie-incomplete`) : Codex avait rendu un avis défavorable complet, puis le contrôle de
+  fin de tour l'a relancé et son second message a pris la place de l'avis. Corrigé, puis rejoué sur le même dépôt, sans
+  documentation encore écrite : accepté.
+- Appel réel retenu : Codex `gpt-5.6-sol`, niveau `high`, 64 secondes, `défavorable`, `integrite=intacte`
+  (`.docs/frames/2026-12-20-contre-avis-decisions-structurantes-D1-contre-avis.md`). Objection principale : s'arrêter au
+  lot 1 et l'essayer sur des décisions ouvertes avant les lots 2 et 3. À traiter par le mainteneur.
+- Retenu du premier avis : un avis remplacé ne laissait aucune trace ; ligne `previous_opinion:` ajoutée.
+- Non vérifié : Linux, Windows et TFVC en réel ; relecteur Claude en réel pour ce mode.
+- Revue croisée du lot (`review/2026-12-20-1b875f4c.md`, `blocked`), ronde unique : recherche de réutilisation consignée
+  dans la fiche ; `--out` égal au fichier lu refusé ; texte hors format refusé au lieu d'être transmis, y compris une
+  puce inconnue après les faits (même famille, non citée par la revue).
+- Deuxième ronde, accordée par le pilote après `review/2026-12-20-4ba46521.md` (`blocked`) : fiche de capacité
+  `core/aic-shell-decision-counter-opinion` créée, confirmée par le mainteneur (« Oui, la fiche », 2026-12-20) ; rubrique sans
+  aucun mot refusée ; `AIC_DOC_GATE=off` limité au contre-avis, au lieu de tout appel Codex. Dix vérifications en échec
+  avant correction (neuf dans `test-adverse-review.sh`, une dans `test-aic-dev-probe.sh`).
+- Suivi, hors de ce lot : une revue de delta par Codex garde le défaut du second message quand la documentation manque.
+- Dernière ronde, accordée par le pilote après `review/2026-12-20-e79a5012.md` (`blocked`) : un fichier de décision hors
+  de `<docs_root>/pilots` et `<docs_root>/frames`, ou un lien, est refusé avant tout appel. Six chemins rouges avant
+  correction ; registre et cadrage acceptés.
+- Appel réel rejoué sur la version finale, même proposition : accepté par la validation durcie, `défavorable`, 63
+  secondes. Le fichier déposé est ce second avis ; le premier y laisse sa ligne `previous_opinion:`.

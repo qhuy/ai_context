@@ -128,3 +128,4 @@ et `.docs/notes/mapping.py` : `absent`. Hors git : `unknown`.
 - 2026-11-01 (HANDOFF core → `core/feature-index-cache`, relecture ciblée) : `_lib.sh` (+ jinja) gagne `feature_index_is_usable` (validation de l'index) ; cette capacité n'est pas touchée. Contrôles : `test-hook-index-bounded-refresh.sh`.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : `_lib.sh` gagne `docs_added_since_baseline` ; la présence de code du dépôt n'est pas touchée.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, quatrième passe) : `.ai/scripts/_lib.sh` touché pour le contrôle de déclaration des règles métier (lectures isolées, commit jugé sur l'index ou sur la baseline) ; sans changement du comportement de cette fiche.
+- 2026-12-20 (traversée par `core/aic-review-adverse-ai`, mode contre-avis) : `_lib.sh` gagne `decision_proposal`, `decision_fingerprint` et `decision_review_complete`. Comportement de cette fiche inchangé.
