@@ -257,3 +257,4 @@ Sans objet : aucune interface ; le parcours de connexion des fronts est livré p
 - 2026-11-26 — Implémentation du lot 04 du chantier (aic-dev, option de chantier autonome) : contrat de référence, suite `infra/conformance`, serveur factice et témoins ; preuve `tests/unit/test-starter-api-contract.sh`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-12-19 — Test `tests/unit/test-starter-api-contract.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
+- 2026-12-20 — Test `tests/unit/test-starter-api-contract.sh` : déclaration étendue au module `cadre-agents` (registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.

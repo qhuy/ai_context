@@ -31,7 +31,7 @@
 # contrôles. Le socle réel est prouvé par tests/unit/test-starter-<techno>-api.sh.
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test au
 # lieu de le sauter, Docker compris.
-# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v* audit=live
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v[0-9]* audit=live
 
 set -euo pipefail
 
@@ -236,16 +236,16 @@ step_script="$(yq -r '.jobs.starter.steps[] | select(.id == "render-check") | .r
 grep -q 'make -C "\$PROJECT_DIR" check' <<<"$step_script" || fail "matrice : l'étape ne lance pas make check"
 
 # Le workflow rend depuis un dépôt git : candidate = arbre de travail courant,
-# étiquetée v999.0.0, puis deux versions qui modifient des fichiers du code de départ.
+# étiquetée v999.0.0, puis deux versions qui modifient des fichiers du code de départ. Elle
+# ne contient que copier.yml et template/ (les étiquettes viennent du clone) : aucun autre
+# fichier du dépôt ne peut changer le résultat, et le registre des tests longs les voit tous.
 # maintenance.auto=false : sinon git regroupe les objets de la source après un commit,
 # pendant que copier la clone (clone en échec au hasard).
 tpl="$tmp/tpl"
-git clone -q -c maintenance.auto=false "$repo_root" "$tpl" 2>"$tmp/clone.log" || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
-( cd "$repo_root" && git ls-files -co --exclude-standard -z ) \
-  | ( cd "$repo_root" && xargs -0 -I{} sh -c '[ -f "$1" ] && mkdir -p "$2/$(dirname "$1")" && cp -p "$1" "$2/$1"' _ {} "$tpl" )
-( cd "$repo_root" && git ls-files -d -z ) | ( cd "$tpl" && xargs -0 rm -f )
+git clone -q -c maintenance.auto=false --no-checkout "$repo_root" "$tpl" 2>"$tmp/clone.log" || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
+cp -R "$src/copier.yml" "$src/template" "$tpl/"
 gitc() { git -C "$tpl" -c user.email=t@t -c user.name=t "$@"; }
-gitc add -A
+gitc add -A -f
 gitc commit -qm "candidate" --allow-empty >/dev/null
 gitc tag v999.0.0
 

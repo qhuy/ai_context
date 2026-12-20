@@ -27,7 +27,7 @@
 # chaque projet Compose rendu est arrêté par `docker compose down -v` ; seules les
 # images construites par ce test (noms propres au test) sont retirées. Aucun autre
 # conteneur, réseau, volume ou image n'est touché.
-# registre: modules=code-de-depart,rendu-et-regles plus=tests/unit/test-starter-go-api.sh audit=live
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tests/unit/test-starter-go-api.sh audit=live
 
 set -euo pipefail
 

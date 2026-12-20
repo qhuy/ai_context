@@ -348,9 +348,13 @@ registry_own() {
 
 # Empreinte du moment de chaque test du registre, dans $logs/.registry-<avant|apres>. Une
 # ligne absente veut dire « empreinte inconnue » : ni signal ni mémorisation pour ce test.
-# La part commune n'est jamais écrite sur le disque, les variables UV_* pouvant porter un
-# secret : seule l'empreinte l'est.
+# Variables lues : AIC_STARTER_*, PERF_* et UV_*, plus les réglages de Go. Les autres ne le
+# sont pas : un réglage inhabituel (STARTER_YQ) peut rendre un test rouge sans que l'empreinte
+# change. Limite acceptée tant qu'aucun test n'est sauté (fiche, § Lot 3).
+# Ces valeurs peuvent porter un secret : elles ne passent que par des commandes internes de
+# bash et des tubes ; seule l'empreinte est écrite. D'où aussi `set +x`, dans ce processus à part.
 registry_snapshot() {
+  { set +x; } 2>/dev/null
   local out="$logs/.registry-$1" index="$logs/.registry-index" ignored common own n v kind name cmd text paths=() args=()
   : > "$out"
   # Les tests recopient template/ en entier, fichiers ignorés par Git compris.
@@ -364,7 +368,13 @@ registry_snapshot() {
     text=absent
     if command -v "$name" >/dev/null 2>&1; then
       read -ra args <<<"$cmd"
-      text="$("${args[@]}" 2>&1 </dev/null)" && [[ -n "$text" ]] || return 0
+      # Sortie d'erreur lue seulement si l'autre est vide (xmllint) : flutter y écrit un message
+      # d'attente quand une autre commande flutter tourne.
+      text="$("${args[@]}" 2>/dev/null </dev/null)" || return 0
+      [[ -n "$text" ]] || text="$("${args[@]}" 2>&1 </dev/null)" || return 0
+      [[ -n "$text" ]] || return 0
+      # Réglages de Go changés sur le poste (GOFLAGS, GOTOOLCHAIN…), par l'environnement ou `go env -w`.
+      [[ "$name" != go ]] || text+=$'\n'"$(go env -changed 2>/dev/null </dev/null)" || return 0
     fi
     common+=$'\n'"$name=$text"
   done < "$registry"

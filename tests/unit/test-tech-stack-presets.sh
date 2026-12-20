@@ -495,21 +495,21 @@ fi
 # Source jetable : la candidate (arbre de travail compris) devient v999.0.0, puis
 # v999.0.1 pour un second update. Un update vers un HEAD modifié enregistre une
 # révision provisoire introuvable ensuite : deux tags réels évitent cet artefact
-# et prouvent que les réponses tiennent d'un update à l'autre. maintenance.auto=false :
-# sinon git regroupe les objets de la source après un commit, pendant que copier la clone.
+# et prouvent que les réponses tiennent d'un update à l'autre. Elle ne contient que
+# copier.yml et template/ : aucun autre fichier du dépôt ne peut changer le résultat.
+# maintenance.auto=false : sinon git regroupe les objets de la source après un commit,
+# pendant que copier la clone.
 tpl="$tmp/tpl"
-git clone -q -c maintenance.auto=false "$repo_root" "$tpl" 2>"$tmp/clone.log" \
+git clone -q -c maintenance.auto=false --no-checkout "$repo_root" "$tpl" 2>"$tmp/clone.log" \
   || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
-( cd "$repo_root" && git ls-files -co --exclude-standard -z ) \
-  | ( cd "$repo_root" && xargs -0 -I{} sh -c '[ -f "$1" ] && mkdir -p "$2/$(dirname "$1")" && cp -p "$1" "$2/$1"' _ {} "$tpl" )
-( cd "$repo_root" && git ls-files -d -z ) | ( cd "$tpl" && xargs -0 -r rm -f )
+cp -R "$src/copier.yml" "$src/template" "$tpl/"
 gitc() { git -C "$tpl" -c user.email=t@t -c user.name=t "$@"; }
-gitc add -A
+gitc add -A -f
 gitc commit -qm "candidate" --allow-empty >/dev/null
-gitc tag v999.0.0
+gitc tag -f v999.0.0 >/dev/null
 printf '\n' >> "$tpl/template/GLOSSARY.md.jinja"
 gitc commit -qam "candidate + 1" >/dev/null
-gitc tag v999.0.1
+gitc tag -f v999.0.1 >/dev/null
 
 scenarios="
 upd-fullstack|fullstack|fullstack-dotnet-react|dotnet|react
@@ -604,7 +604,7 @@ echo "  ✓ upd-python-new : valeur python choisie à l'update, preset livré sa
 printf '
 ' >> "$tpl/template/GLOSSARY.md.jinja"
 gitc commit -qam "candidate + 2" >/dev/null
-gitc tag v999.0.2
+gitc tag -f v999.0.2 >/dev/null
 ( cd "$upd_python_new" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "update v999.0.0" >/dev/null 2>&1 || true )
 ( cd "$upd_python_new" && copier update --defaults --trust --vcs-ref=v999.0.2 --conflict=rej )   >"$tmp/upd-python-new.2.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-python-new.2.log"      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-new.2.log"; then :; else
