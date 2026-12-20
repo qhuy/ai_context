@@ -92,3 +92,7 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `template/.ai/scripts/_lib.sh.jinja`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/knowledge.sh.jinja`, `tests/unit/test-rule-declaration.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` : `quality-gate.md` (miroir compris) lance `aic.sh ship` ; déclaration des règles métier inchangée, toujours portée par `feature-done` seul.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : `quality-gate.md` et son miroir ; déclaration des règles métier inchangée.

@@ -91,7 +91,7 @@ Le repo source ai_context garde, lui, un strict repo-wide inconditionnel dans sa
 
 Procédure : `.ai/workflows/quality-gate.md`, Phases 1, 3 et 4.
 
-Commandes rendues en Phase 1 hors mode strict :
+Commandes lancées en Phase 1 par `aic.sh ship` (liste `structural_checks`, `.ai/scripts/aic.sh`) hors mode strict :
 
 ```bash
 bash .ai/scripts/check-feature-docs.sh
@@ -133,3 +133,5 @@ Baseline repo source au même jour, inchangée par le correctif : `check-feature
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le lot ajoute la déclaration des règles métier d'une fiche de fonction (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôle `knowledge check-links --declaration`) ; fichiers de cette fiche touchés : `.ai/workflows/quality-gate.md`. Comportement propre à cette fiche inchangé.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, revue du lot) : la gate n'exige la déclaration que pour une fiche close ou qu'on clôt ; une simple retouche n'y contrôle que les liens du changement.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, reprise de la conception du verdict) : la gate ne porte plus l'exigence de déclaration (elle ne distingue pas clôture et retouche) ; `feature-done` seul la porte.
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`) : la Phase 1 de `quality-gate.md` (et son miroir) lance `bash .ai/scripts/aic.sh ship` au lieu d'une liste de douze commandes ; le `--strict` repo-wide conditionné par `adoption_mode` vit désormais dans la liste d'`aic.sh` ; périmètre bloquant inchangé, vérifié par `test-quality-gate-adoption-mode.sh`.
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`, code de retour) : `aic.sh ship` rend 1 quand un contrôle bloquant échoue, et la Phase 1 de `quality-gate.md` (et son miroir) décide sur ce code ; une fiche `draft` ou `active` incomplète ne fait qu'avertir (code 0), une fiche `done` incomplète bloque, vérifié par `test-quality-gate-adoption-mode.sh`.

@@ -189,10 +189,10 @@ for file in .ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md
     check-shims.sh check-dogfood-drift.sh check-feature-freshness.sh check-text-hygiene.sh; do
     assert_contains "$file" "$check" "contrôle $check absent de la gate"
   done
-  # Les contrôles propres au dépôt source sont lancés par la gate, gardés par l'existence du script :
-  # la garde réussit quand le script manque (dépôt client), seul un contrôle rouge échoue.
-  assert_contains "$file" "if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi" "dérive non lancée par la gate"
-  assert_contains "$file" "if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi" "hygiène du texte non lancée par la gate"
+  # La gate lance les contrôles structurels par aic.sh ship ; son code non nul bloque
+  # (liste, ordre, garde d'existence : tests/unit/test-ship-structural-checks.sh).
+  assert_contains "$file" "bash .ai/scripts/aic.sh ship" "contrôles structurels non lancés par la gate"
+  assert_contains "$file" "Code de retour non nul ⇒ NO-GO" "un contrôle structurel rouge ne bloque plus la gate"
   grep -F 'check-baseline-regression.sh --reuse' "$file" | grep -F '« Prêt à livrer » seulement' >/dev/null \
     || fail "$file : la non-régression n'est pas réservée à « Prêt à livrer »"
   grep -F '2. `BASELINE`' "$file" | grep -F 'jamais présentée comme verte' >/dev/null \

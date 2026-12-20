@@ -65,3 +65,7 @@
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `.ai/guardrails.md` définit le scope « par tâche » au lieu de « par tour ». `CHANGELOG.md`, rubrique `[Unreleased]`, annonce le lot.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.

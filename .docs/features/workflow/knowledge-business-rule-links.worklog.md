@@ -414,3 +414,4 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Gardé : recopier `.ai/neighbors.local` dans une copie de travail neuve, sauf pour la recherche ; `check-links` et `impacts` ne lisent pas celui de la copie principale.
 - Contrôle : `test-business-knowledge-pointers.sh` échoue sur l'ancien texte, passe sur le nouveau.
 - 2026-12-19 — surface traversée par `core/rule-reference-search` (lot 3) : le guide dit « à mots trouvés égaux les applicables d'abord », l'ordre rendu par `--rules` ; aucune consigne ajoutée.
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : `check-links` est désormais lancé par `aic.sh ship`, avec les mêmes options ; `test-business-knowledge-pointers.sh` le vérifie dans la commande au lieu de la procédure.

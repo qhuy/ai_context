@@ -683,3 +683,35 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : `CONTRIBUTING.md` reprend la règle de `.ai/quality/QUALITY_GATE.md` sur la trace d'un `fix:` ou d'un `refactor:`. Surface inchangée.
 
 - 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-20 — HANDOFF → quality (commande unique des contrôles de livraison)
+
+### What delivered
+- `aic.sh ship` lance les douze contrôles structurels de la Phase 1 de `quality-gate.md`, dans le même ordre et avec les mêmes options, sans s'arrêter au premier échec, et imprime leur tableau. Liste unique : fonction `structural_checks` de `.ai/scripts/aic.sh` (miroir : `--strict` rendu selon `adoption_mode`). Code de retour inchangé : toujours 0.
+- Besoin : entrée C50 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- Remplacer, dans `.ai/workflows/quality-gate.md` (Phase 1 et lignes correspondantes du tableau de la Phase 4) et son miroir, la liste des commandes par `bash .ai/scripts/aic.sh ship`, en gardant la nature de chaque contrôle.
+- Déplacer vers la commande les assertions de tests qui lisaient la liste dans la procédure.
+
+### Blockers
+- aucun ; lot à deux domaines validé par le mainteneur le 2026-12-20.
+
+### Status
+DONE — procédure, miroir et tests alignés le 2026-12-20 (`quality/allegement-regles-fin-de-tache.worklog.md`).
+
+## 2026-12-20 — HANDOFF → quality (code de retour de `aic.sh ship`)
+
+### What delivered
+- `aic.sh ship` rend 1 quand un contrôle structurel bloquant échoue, 0 sinon (décision du mainteneur « Bloquer si c'est sûr »).
+
+### What next needs
+- `quality-gate.md` et son miroir : le code de retour décide, la consigne « lire le tableau » disparaît. Fiche `quality/review-evidence-gate` : l'invariant « rend toujours 0 » est remplacé.
+
+### Blockers
+- aucun ; suite du lot à deux domaines validé par le mainteneur le 2026-12-20.
+
+### Status
+DONE — procédure, miroir, fiche et tests alignés le 2026-12-20.
+
+- 2026-12-20 — relecture croisée Codex (`1ca61e5b`), go avec réserves : un constat majeur fondé, consigne de migration absente ; section ajoutée à `MIGRATION.md`. Le niveau de version reste à choisir à la publication. `tests/smoke-test.sh` vert (un rendu neuf rend 0).

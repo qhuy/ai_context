@@ -108,7 +108,11 @@ MD
   bash .ai/scripts/aic.sh status >/dev/null
   [[ ! -e .ai/.feature-index.json ]] || fail "aic.sh status a créé l'index"
 
-  bash .ai/scripts/aic.sh ship >/dev/null
+  # Dépôt réduit : des contrôles bloquants manquent, donc code 1 après un rapport complet.
+  rc=0
+  bash .ai/scripts/aic.sh ship > "$tmp/ship.out" || rc=$?
+  [[ "$rc" -eq 1 ]] || fail "aic.sh ship : code 1 attendu quand un contrôle bloquant manque, lu $rc"
+  grep "Prochaine action minimale" "$tmp/ship.out" >/dev/null || fail "aic.sh ship n'a pas fini son rapport"
   [[ ! -e .ai/.feature-index.json ]] || fail "aic.sh ship a créé l'index"
 )
 
