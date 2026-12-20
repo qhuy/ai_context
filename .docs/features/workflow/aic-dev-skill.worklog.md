@@ -541,3 +541,4 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
 
 - 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles : ids génériques, hook `Stop`, fiche nommée de `aic.sh ship`) ; sans changement du comportement de cette fiche.
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles, lot 2 : clé secrète au commit, hook `pre-push`, deux signalements) ; aucun changement de comportement de cette fiche.

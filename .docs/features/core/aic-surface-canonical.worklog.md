@@ -731,3 +731,19 @@ DONE — procédure, miroir, fiche et tests alignés le 2026-12-20.
 
 ### Status
 DONE — scripts, miroirs, procédures et tests alignés le 2026-12-20.
+
+## 2026-12-20 — HANDOFF → workflow (contrôles des règles, lot 2)
+
+### What delivered
+- `aic.sh ship` sans nom de fiche signale, sans refuser, les blocages ouverts des fiches dont la fiche ou le journal est indexé. La fraîcheur impose déjà une trace chez chaque propriétaire : pas de nouvelle résolution de chemins. Mesure sur les 60 derniers commits : 50 sans signalement, 10 avec un à trois.
+- `check-features.sh` signale les champs `progress.step` et `progress.resume_hint` de plus de 200 caractères (29 champs dans le dépôt, donc jamais un refus).
+- Besoin : entrées C36, C63, P36 et P68 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- Hooks Git (`workflow/git-hooks`) : refus d'une clé secrète de forme connue au commit ; nouveau `pre-push` qui refuse une réécriture ou une suppression de la branche par défaut. Exemples d'ids corrigés (`workflow/feature-id-naming-guard`).
+
+### Blockers
+- aucun. Limites : un hook reste contournable par `--no-verify` et muet si `core.hooksPath` ne le désigne pas ; les règles écrites P36 et C36 restent donc entières.
+
+### Status
+DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.

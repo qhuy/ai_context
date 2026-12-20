@@ -415,3 +415,5 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Contrôle : `test-business-knowledge-pointers.sh` échoue sur l'ancien texte, passe sur le nouveau.
 - 2026-12-19 — surface traversée par `core/rule-reference-search` (lot 3) : le guide dit « à mots trouvés égaux les applicables d'abord », l'ordre rendu par `--rules` ; aucune consigne ajoutée.
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : `check-links` est désormais lancé par `aic.sh ship`, avec les mêmes options ; `test-business-knowledge-pointers.sh` le vérifie dans la commande au lieu de la procédure.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `business-knowledge.md` (et miroir), « Champs d'en-tête » : « aucun script ne mesure cette longueur » devient faux et disparaît, `check-features.sh` signale plus de 200 caractères. Aucun lien de règle modifié.

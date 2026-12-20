@@ -845,9 +845,9 @@ Chaque contenu a une seule place :
   Aucun script ne cherche les numéros : c'est une règle d'écriture et un constat
   de revue.
 - **Champs d'en-tête.** `progress.step` et `progress.resume_hint` tiennent en
-  une phrase, environ 200 caractères ; l'état détaillé va au journal. Le hook
-  d'injection lit le début du fichier : un en-tête long chasse le corps de la
-  fiche du contexte. Aucun script ne mesure cette longueur.
+  une phrase ; l'état détaillé va au journal. Le hook d'injection lit le début du
+  fichier : un en-tête long chasse le corps de la fiche du contexte.
+  `check-features.sh` signale plus de 200 caractères.
 - **Reprise.** Elle lit la fiche et la dernière entrée du journal ; le reste du
   journal se cherche. La fiche n'a ni seuil ni avertissement de taille : sa
   longueur se justifie par la complexité de ses règles.

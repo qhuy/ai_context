@@ -124,4 +124,21 @@ out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" || { 
 grep -q "journal .worklog.md absent" <<<"$out" && fail "signal à tort sur une fiche de type contract"
 echo "  ✓ journal : signalé pour feature sans journal, silencieux sinon, jamais bloquant"
 
+# ─── Champs progress longs : signalés au-delà de 200 caractères, jamais bloquants ───
+# (règle business-knowledge « Champs d'en-tête »). Accents : des caractères, pas des octets.
+write_long() { # <step> <resume_hint>
+  rm -f "$tmp"/.docs/features/back/*.md
+  printf -- '---\nid: longue\nscope: back\ntitle: T\nstatus: active\ntype: contract\ndepends_on: []\ntouches: []\nprogress:\n  phase: test\n  step: "%s"\n  blockers: []\n  resume_hint: "%s"\n  updated: 2026-12-20\n---\n\n# T\n' "$1" "$2" \
+    > "$tmp/.docs/features/back/longue.md"
+  out="$( cd "$tmp" && LC_ALL=C bash .ai/scripts/check-features.sh --no-write 2>&1 )" || { echo "$out"; fail "champ long refusé"; }
+}
+e200="$(printf 'é%.0s' {1..200})"
+write_long "$e200" "$e200"
+grep -q "plus de 200 caractères" <<<"$out" && fail "200 caractères accentués signalés à tort"
+write_long "${e200}é" court
+grep -q "1 champ(s) progress de plus de 200 caractères.*back/longue step 201" <<<"$out" || { echo "$out"; fail "step de 201 caractères non signalé"; }
+write_long court "${e200}é"
+grep -q "back/longue resume_hint 201" <<<"$out" || { echo "$out"; fail "resume_hint de 201 caractères non signalé"; }
+echo "  ✓ champs progress : 201 caractères signalés, 200 silencieux, jamais bloquant"
+
 echo "✅ test-check-features-type-required PASS"

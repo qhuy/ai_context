@@ -25,6 +25,20 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   fiche dont l'id est exactement `passage`, `global`, `misc` ou `common` (`passage-partner` reste silencieux) ; fiche de
   type feature sans `.worklog.md` ; journal sans fiche ; fiche nommée hors des phases test, review et done, ou au journal vieux de
   plus de 14 jours.
+- **Hooks Git, deux refus de plus**, dans un projet où `core.hooksPath` vaut `.githooks` :
+  - au commit, une ligne ajoutée qui contient une clé secrète de forme connue (AWS `AKIA`, GitHub, GitLab, Anthropic,
+    OpenAI `sk-proj-`, Stripe `sk_live_`, Slack) est refusée. Les clés déjà présentes et les clés Google `AIza` passent ;
+    une clé déjà enregistrée dans la branche fusionnée est signalée. Une fausse clé de test ou de
+    documentation se récrit avec `EXAMPLE`, `FAKE` ou `xxxx` dans sa valeur ;
+  - à l'envoi, le nouveau hook `pre-push` refuse un envoi forcé qui réécrit la branche par défaut du dépôt distant, ou sa
+    suppression. Les autres branches, les étiquettes et l'avance normale passent. Une réécriture voulue se fait par un
+    humain : `git push --no-verify`, commande interdite aux agents.
+  - Un projet qui a déjà un `.githooks/pre-push`, par exemple celui de Git LFS, doit réunir les deux : les lignes
+    reçues sur l'entrée standard sont à donner à chacun. Sans la commande de Git LFS, ses fichiers ne partent plus.
+  - Après `copier update` : `chmod +x .githooks/*`, sinon Git ignore le hook.
+- **Deux avertissements de plus, jamais bloquants** : champs `progress.step` ou `progress.resume_hint` de plus de
+  200 caractères ; blocage ouvert d'une fiche indexée quand `aic.sh ship` est lancé sans nom de fiche. Un en-tête de
+  clé privée dans une ligne ajoutée est aussi signalé au commit.
 
 ---
 

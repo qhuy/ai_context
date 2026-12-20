@@ -203,6 +203,16 @@ IDX
   rc=0; ship || rc=$?
   [[ "$rc" -eq 0 ]] || fail "sans fiche nommée, le blocage d'une fiche ne doit rien changer"
   grep -F "Fiche nommée" "$TMP/out" >/dev/null && fail "section fiche nommée affichée sans fiche"
+  # Sans nom, une fiche ou un journal indexé désigne sa fiche : blocage signalé, code 0.
+  printf '# fiche\n' > "$W/.docs/features/t/frais.md"
+  (cd "$W" && git add .docs/features/t/frais.worklog.md)
+  rc=0; ship || rc=$?
+  [[ "$rc" -eq 0 ]] || { cat "$TMP/out" >&2; fail "blocage d'une fiche indexée sans nom : code 0 attendu, lu $rc"; }
+  grep -F -- "- ⚠️ t/bloque : attente externe" "$TMP/out" >/dev/null || { cat "$TMP/out" >&2; fail "blocage de la fiche indexée non signalé"; }
+  (cd "$W" && git reset -q && git add .docs/features/t/vieux.worklog.md)
+  ship || fail "fiche indexée sans blocage : code 0 attendu"
+  grep -F "Blocages ouverts" "$TMP/out" >/dev/null && fail "blocage signalé alors que sa fiche n'est pas indexée"
+  (cd "$W" && git reset -q)
   echo "  ✓ fiche nommée : blocage ouvert refusé, phase et journal signalés, sans nom aucun effet"
 fi
 

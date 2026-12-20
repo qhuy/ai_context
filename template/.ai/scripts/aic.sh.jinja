@@ -816,6 +816,23 @@ check_named_feature() {
   fi
 }
 
+# Sans fiche nommée : signale, sans jamais refuser, les blocages ouverts des fiches dont la
+# fiche ou le journal est indexé. La fraîcheur exige déjà une trace chez chaque propriétaire
+# d'un fichier livré : ces traces désignent les fiches touchées. Rien à signaler : aucune sortie.
+warn_staged_blockers() {
+  local index_file="" found
+  command -v jq >/dev/null 2>&1 || return 0
+  build_feature_index_tmp index_file 2>/dev/null || return 0
+  found="$(vcs_staged_paths | jq -Rrs --slurpfile index "$index_file" '
+    split("\n") as $staged | $index[0].features[]
+    | select((.progress.blockers // []) | length > 0)
+    | select(.path as $p | [$p, ($p | sub("\\.md$"; ".worklog.md"))] | any(. as $q | $staged | index($q)))
+    | "- ⚠️ \(.scope)/\(.id) : " + (.progress.blockers | map(tostring) | join(" ; ") | .[0:200])
+  ' 2>/dev/null || true)"
+  rm -f "$index_file"
+  [[ -z "$found" ]] || printf '\nBlocages ouverts des fiches indexées (signalés, pas refusés) :\n%s\n' "$found"
+}
+
 run_ship() {
   cd "$repo_root"
   local freshness measure_total staged modified commit_hint staged_paths staged_label
@@ -860,6 +877,8 @@ EOF
   if [[ -n "$scope_id" ]]; then
     echo
     check_named_feature "$scope_id"
+  elif [[ "$staged" -gt 0 ]]; then
+    warn_staged_blockers
   fi
   cat <<EOF
 

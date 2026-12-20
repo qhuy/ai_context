@@ -1,7 +1,7 @@
 ---
 id: git-hooks
 scope: workflow
-title: Git hooks (commit-msg + post-checkout + pre-commit)
+title: Git hooks (commit-msg + post-checkout + pre-commit + pre-push)
 status: done
 depends_on:
   - core/feature-mesh
@@ -15,6 +15,7 @@ touches:
   - tests/unit/test-check-commit-features-relevance.sh
   - tests/unit/test-pre-commit-worklog-stage.sh
   - tests/unit/test-check-commit-perimeter.sh
+  - tests/unit/test-pre-push-base-branch.sh
 touches_shared:
   - template/.ai/scripts/check-commit-features.sh.jinja
 progress:
@@ -91,6 +92,11 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - Bloquant pour une ligne contractuelle configurée et absente du message complet ; absent ou liste vide reste un no-op.
 - Non bloquant pour `chore`, `docs`, `fix` (warning si message hors Conventional).
 - `pre-commit` **ne bloque jamais** un commit : toute erreur interne (absence d'index, jq manquant, pattern non résolu) → exit 0 silencieux.
+- `commit-msg` refuse une ligne ajoutée à l'index qui contient une clé secrète de forme connue (liste étroite, valeur
+  jamais réaffichée, marqueur `EXAMPLE`, `FAKE` ou `xxxx` pour un exemple) ; un en-tête de clé privée est signalé,
+  comme une clé déjà enregistrée dans le commit qu'une fusion, un cherry-pick ou un rebase rejoue.
+- `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant ; branche
+  par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus.
 - Langue du message imposée par `commit_language` (fr/en).
 - Idempotence : si le hook Claude `Stop` a déjà auto-progressé dans le même tour, `.session-edits.flushed` est vide ou les phases sont déjà basculées → `pre-commit` est un no-op.
 - `pre-commit` n'ajoute jamais un fichier au commit en silence : tout re-stage est annoncé sur stderr, et seul un fichier d'une feature couverte par un fichier stagé dans ce commit peut être re-stagé.
@@ -113,6 +119,10 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - Non-blocage `pre-commit` : un environnement sans `jq` ou sans `.feature-index.json` doit aboutir à exit 0 sans bloquer le commit.
 - Idempotence : un second `git commit` immédiat (phases déjà basculées) est un no-op.
 - `tests/unit/test-pre-commit-worklog-stage.sh` : la fiche d'une trace résiduelle n'est pas re-stagée ; chaque re-stage effectif est annoncé sur stderr ; aucune annonce pour la feature résiduelle.
+- `tests/unit/test-pre-push-base-branch.sh` : vrais envois vers un dépôt local ; huit formes de réécriture ou de
+  suppression de la base refusées, adresse d'envoi distincte comprise ; tout autre envoi accepté.
+- `tests/unit/test-check-commit-features-relevance.sh` : neuf cas refusés (sept
+  fournisseurs), sept lignes voisines acceptées ; fusion et cherry-pick : clé déjà enregistrée signalée, clé ajoutée refusée.
 - `tests/unit/test-check-commit-perimeter.sh` : fichier hors liste → exit 1 et listé ; glob couvrant → exit 0 ; attendu absent → ⚠️ sans échec ; mode `--staged` avec liste sur stdin.
 
 Preuve de clôture 2026-07-03 :
@@ -139,3 +149,4 @@ Preuve de clôture 2026-07-03 :
 - 2026-07-03 : DONE. Le smoke couvre la bascule pre-commit `spec -> implement`, snapshot history et idempotence.
 - **2026-09-12** — Réouverture (phase=review) après la rétrospective de la migration Stade (ticketing.apps, commit `140bb779c` réécrit en `969cce35c`) : deux documents d'une autre feature sont entrés dans le commit initial, cause non démontrée. Lecture du hook : il pouvait re-stager la fiche de toute feature présente dans la trace, résiduelle comprise, sans rien afficher. Correctif générique : re-stage borné aux features du commit + annonce stderr ; `check-commit-perimeter.sh` pour comparer prévu / stagé / commité ; étape post-commit dans `aic-ship`.
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.githooks/commit-msg` et son README (et miroirs) : après succès des refus historiques, avertissement non bloquant `AIC_REVIEW_WARNING:` si la preuve de revue du changement indexé n'est pas validée ; aucun commit qui passe aujourd'hui n'est refusé.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `commit-msg` refuse une clé secrète de forme connue dans une ligne ajoutée (règle C36) et le nouveau `pre-push` refuse une réécriture ou une suppression de la branche par défaut du dépôt distant (règle P36). Écartés : les clés Google `AIza`, publiques dans les applications mobiles, et le refus d'un en-tête de clé privée, courant dans des clés de test.

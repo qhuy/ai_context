@@ -26,7 +26,7 @@
    - Créer une nouvelle fiche si le flux, l'acteur, l'API, le contrat, le modèle de données, le risque ou la validation diffère.
    - Éviter les ids génériques ou extensibles ; `check-features.sh` signale `passage`, `global`, `misc`, `common`. Si une vue globale est utile, créer une doc d'architecture ou d'overview non active hors `.docs/features/<scope>/`.
    - L'id nomme le périmètre engagé (le livrable couvert) — jamais un aspect non couvert, une cause racine différée ou une piste future. L'exclu va en « Hors périmètre » et, si besoin de retrouvabilité, en `keywords:`.
-   - Exemple OK : `passage_partner_polling`, `passage_client_grpc_retrieval`, `passage_webhook_restitution`, `partner_passage_storage_slimming`, `platform_passage_event_detail`.
+   - Exemple OK : `passage-partner-polling`, `passage-client-grpc-retrieval`, `passage-webhook-restitution`, `partner-passage-storage-slimming`, `platform-passage-event-detail`.
 3. **Check-before-create progressif** :
    - lancer `features-search.sh --json <mots d'intention>` ;
    - si les candidats sont absents ou insuffisants, lancer `docs-search.sh --json --stage features` avec les termes précis, puis `--stage other-docs` si nécessaire ;

@@ -12,9 +12,13 @@ chmod +x .githooks/*
 - `commit-msg` → contrôles historiques via `.ai/scripts/check-commit-features.sh`, puis avertissement de revue :
   - Valide Conventional Commits (feat/fix/refactor/chore/test/docs/style/perf/ci/build/revert)
   - Bloque `feat:` si aucun fichier `.docs/features/**/*.md` n'est touché
+  - Refuse une ligne ajoutée qui contient une clé secrète de forme connue (AWS, GitHub, GitLab, Anthropic, OpenAI,
+    Stripe, Slack). Une valeur d'exemple porte `EXAMPLE`, `FAKE` ou `xxxx`. Un en-tête de clé privée est signalé.
   - Après succès des contrôles, appelle `.ai/scripts/check-review-evidence.sh --staged --warn`.
   - Si la preuve du changement indexé n’est pas validée, émet `AIC_REVIEW_WARNING:` sur stderr sans refuser le commit, même si le vérificateur manque ou échoue.
   - Une preuve de commit ne couvre pas en général le diff complet d’une PR ; voir le guide de migration pour la revue en mode intervalle.
+- `pre-push` → refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant.
+  Cette branche est demandée au dépôt distant, jamais écrite en dur ; si elle reste inconnue, l'envoi est signalé.
 - `post-checkout` → rebuild `.ai/.feature-index.json` après un switch de branche.
 - `post-commit` → resynchronise `.ai/.docs-baseline.json` quand le mode « fiches
   hors VCS » est actif (`features.vcs_tracked: false`). No-op sinon.

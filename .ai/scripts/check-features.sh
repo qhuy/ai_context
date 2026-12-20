@@ -525,6 +525,19 @@ if [[ "$fail" -eq 0 ]]; then
         end' "$cycle_idx" 2>/dev/null)
   fi
 
+  # En-têtes longs (workflow/knowledge-business-rule-links, « Champs d'en-tête ») :
+  # une seule ligne pour tout le maillage, jamais bloquante. jq compte des caractères,
+  # quelle que soit la langue du poste.
+  if [[ -f "$cycle_idx" ]] && command -v jq >/dev/null 2>&1; then
+    long_fields="$(jq -r '
+      [ .features[] as $f | ("step", "resume_hint") as $k
+        | (($f.progress // {})[$k] // "" | tostring | length) as $n | select($n > 200)
+        | "\($f.scope)/\($f.id) \($k) \($n)" ]
+      | if length > 0 then "\(length) champ(s) progress de plus de 200 caractères (détail au journal) : " + join(", ") else empty end
+    ' "$cycle_idx" 2>/dev/null || true)"
+    [[ -z "$long_fields" ]] || warn "$long_fields"
+  fi
+
   # Détection des cycles dans depends_on (via l'index JSON)
   if [[ -f "$cycle_idx" ]] && command -v jq >/dev/null 2>&1; then
     # Tri topologique de Kahn (point fixe) : O(V+E), sans récursion. L'ancienne

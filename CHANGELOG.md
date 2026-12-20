@@ -17,6 +17,16 @@
   de `check-product-links.sh` (il affichait OK) ; `check-features.sh` signale les ids `passage`, `global`, `misc` et
   `common` (liste exacte), une fiche feature sans journal et un journal sans fiche ; `aic.sh ship <scope/id>` signale
   une phase hors test, review et done ou un journal de plus de 14 jours. Voir `MIGRATION.md`.
+- **Quatre contrôles de plus, dont deux refus** (`workflow/git-hooks`, `core/feature-mesh`, `core/aic-surface-canonical`).
+  Deux refusent : le hook `commit-msg` refuse une ligne ajoutée qui contient une clé secrète de forme connue ; le
+  nouveau hook `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt
+  distant. Deux signalent : `check-features.sh` montre les champs `progress.step` et `progress.resume_hint` de plus de
+  200 caractères ; `aic.sh ship` sans nom de fiche montre les blocages ouverts des fiches indexées. Voir `MIGRATION.md`.
+
+### Corrigé
+
+- **Exemples d'identifiants de fiche** (`workflow/feature-id-naming-guard`) : `feature-new.md` et le modèle de fiche
+  donnaient cinq exemples à tirets bas, que `check-features.sh` refuse ; ils portent des tirets simples.
 
 ## [1.33.0] — 2026-12-20
 

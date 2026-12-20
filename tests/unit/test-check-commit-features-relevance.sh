@@ -149,4 +149,68 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   [[ "$rc" -eq 0 ]] || fail "-m \"...--message=...\" valide aurait dû être accepté (régression P1)"
 )
 
+# ─── Clé secrète de forme connue dans une ligne ajoutée (mode hook Git) ───
+# Les fausses clés sont assemblées à l'exécution : ce fichier n'en contient aucune.
+(
+  cd "$tmp"
+  git reset -q --hard
+  printf 'fix: corriger\n' > msg.txt
+  body='aB3dE6gH9jK2mN5pQ8rS7tU4vW6xY9zA3bC6'
+  hook() { bash .ai/scripts/check-commit-features.sh msg.txt 2>&1; }
+  staged_line() { printf '%s\n' "$1" > 'src/a b.txt'; git add -A src; }
+  refused() { # <libellé> <ligne>
+    staged_line "$2"
+    if out="$(hook)"; then fail "clé $1 acceptée"; fi
+    grep -qF 'src/a b.txt' <<<"$out" || fail "clé $1 : fichier non nommé"
+    grep -qF 'EXAMPLE, FAKE ou xxxx' <<<"$out" || fail "clé $1 : remède absent"
+    if grep -qF "$body" <<<"$out"; then fail "clé $1 : valeur réaffichée"; fi
+  }
+  accepted() { staged_line "$2"; out="$(hook)" || { echo "$out"; fail "$1 refusé à tort"; }; }
+  refused AWS "id = AKIA""Q7RZ3MNB5VXC2LKJ"
+  refused GitHub "x=\"ghp_$body\""
+  refused 'GitHub fin' "x=github_""pat_${body:0:22}_$body${body:0:23}"
+  refused GitLab "glpat-${body:0:20}"
+  refused Anthropic "sk-ant-api03-$body$body$body"
+  refused OpenAI "sk-proj-$body$body"
+  refused Stripe "sk_""live_$body"
+  refused Slack "xox""b-9876543210-9876543210-$body"
+  refused 'vraie à côté d un exemple' "AKIAIOSFODNN7EXAMPLE ghp_$body"
+  accepted 'texte ordinaire' 'Le token, le secret et la clé API sont lus dans ghp_ ou AKIA ; sk-learn, task-proj-x.'
+  accepted 'exemple AWS' 'aws_access_key_id = AKIAIOSFODNN7EXAMPLE'
+  accepted 'marqueur xxxx' "ghp_xxxx${body:4}"
+  accepted 'mot plus long' "PRE_AKIA""Q7RZ3MNB5VXC2LKJ et AKIA""Q7RZ3MNB5VXC2LKJ9"
+  accepted 'clé Google publique' "AIza${body:0:35}"
+  accepted 'en-tête de clé privée' '-----BEGIN RSA PRIVATE KEY-----'
+  grep -qF 'En-tête de clé privée' <<<"$out" || fail "en-tête de clé privée non signalé"
+
+  # Seules les lignes ajoutées comptent : clé déjà présente, déplacée ou retirée.
+  staged_line "ghp_$body"
+  git commit -qm 'chore: clé déjà là'
+  printf 'autre ligne\n' >> 'src/a b.txt'; git add -A src
+  hook >/dev/null || fail "clé déjà présente : modification voisine refusée"
+  git mv 'src/a b.txt' src/c.txt
+  hook >/dev/null || fail "clé déjà présente : déplacement refusé"
+  printf 'x\n' > src/c.txt; git add -A src
+  hook >/dev/null || fail "retrait d'une clé refusé"
+  git reset -q --hard
+  # Une fusion rejoue un contenu déjà enregistré : signalé, pas refusé.
+  git checkout -qb avec HEAD; staged_line "glpat-${body:0:20}"; git commit -qm 'chore: avec'
+  git checkout -q -; printf 'y\n' > src/y.txt; git add -A src; git commit -qm 'chore: sans'
+  git merge -q --no-ff --no-commit avec >/dev/null
+  out="$(hook)" || { echo "$out"; fail "fusion d'une clé déjà enregistrée refusée"; }
+  grep -qF 'commit rejoué contient déjà' <<<"$out" || fail "clé d'une fusion non signalée"
+  # Une clé ajoutée pendant la résolution est refusée, même à côté des clés déjà là.
+  printf 'sk_live_%s\n' "$body" >> src/y.txt; git add -A src
+  if out="$(hook)"; then fail "clé ajoutée pendant une fusion acceptée"; fi
+  grep -qF 'src/y.txt' <<<"$out" || fail "fusion : fichier fautif non nommé"
+  grep -qF 'src/a b.txt' <<<"$out" && fail "fusion : fichier déjà enregistré nommé à tort"
+  git merge --abort
+  # Cherry-pick : même règle.
+  git cherry-pick -n avec >/dev/null; git rev-parse avec > .git/CHERRY_PICK_HEAD
+  hook >/dev/null || fail "cherry-pick d'une clé déjà enregistrée refusé"
+  printf 'sk_live_%s\n' "$body" >> src/y.txt; git add -A src
+  if hook >/dev/null; then fail "clé ajoutée pendant un cherry-pick acceptée"; fi
+)
+echo "  ✓ clé secrète : 9 refus, 7 lignes voisines acceptées, lignes ajoutées seulement, reprises Git comprises"
+
 echo "✅ test-check-commit-features-relevance PASS"

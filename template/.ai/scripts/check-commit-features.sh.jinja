@@ -135,6 +135,57 @@ if [[ -n "$commit_message_path" ]]; then
   fi
 fi
 
+# ─── Clé secrète de forme connue dans une ligne ajoutée (workflow/mcp-policy) ───
+# Mode hook Git seulement, lignes ajoutées de l'index, liste étroite : AWS, GitHub,
+# GitLab, Anthropic, OpenAI (projet), Stripe (production), Slack. Une valeur qui porte
+# un marqueur d'exemple passe. Non visées : les clés Google AIza, publiques dans les
+# applications mobiles. Un en-tête de clé privée est signalé, pas refusé : une clé de
+# test ou une documentation en contient. Fusion, cherry-pick et rebase : une clé déjà
+# enregistrée dans le commit rejoué est signalée, une clé ajoutée à la résolution est
+# refusée. La valeur n'est jamais réaffichée.
+if [[ -n "$commit_message_path" ]] && vcs_has_staging_area; then
+  secret_re='(^|[^A-Za-z0-9_])(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}|glpat-[A-Za-z0-9_-]{20,}|sk-ant-[a-z0-9]+-[A-Za-z0-9_-]{80,}|sk-proj-[A-Za-z0-9_-]{40,}|sk_live_[A-Za-z0-9]{24,}|xox[bp]-[0-9]{10,}-[0-9]{10,}-[A-Za-z0-9-]{20,})($|[^A-Za-z0-9_])'
+  example_re='xxxx|0000|1234|abcd|example|fake'
+  private_re='-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  # added_secret_lines [commit] [-- chemin] : lignes ajoutées suspectes ; code non nul si git échoue.
+  added_secret_lines() {
+    git diff --cached -M -U0 --no-color --no-ext-diff --no-textconv "$@" 2>/dev/null \
+      | { LC_ALL=C grep -aE '^\+' | LC_ALL=C grep -aE -e "$secret_re" -e "$private_re" || true; }
+  }
+  # Un mot par ligne : un exemple ne masque pas la vraie clé qui le suit.
+  secret_values() {
+    LC_ALL=C tr -c 'A-Za-z0-9_\n-' '\n' <<<"$1" | LC_ALL=C grep -aoE "$secret_re" \
+      | LC_ALL=C grep -aviE "$example_re" || true
+  }
+  if ! secret_lines="$(added_secret_lines)"; then
+    echo "⚠️  Recherche de clés secrètes impossible : lignes ajoutées illisibles." >&2
+  else
+    secrets="$(secret_values "$secret_lines")"
+    secrets_seen="$secrets"
+    for replayed in MERGE_HEAD CHERRY_PICK_HEAD REBASE_HEAD; do
+      [[ -n "$secrets" ]] && git rev-parse -q --verify "$replayed^{commit}" >/dev/null 2>&1 || continue
+      secrets="$(LC_ALL=C grep -Fx -e "$(secret_values "$(added_secret_lines "$replayed")")" <<<"$secrets" || true)"
+    done
+    if [[ -n "$secrets" ]]; then
+      echo "❌ Clé secrète de forme connue dans une ligne ajoutée :" >&2
+      while IFS= read -r -d '' secret_path; do
+        if LC_ALL=C grep -aF -e "$secrets" >/dev/null <<<"$(added_secret_lines -- ":(top,literal)$secret_path")"; then
+          printf '   %s\n' "$secret_path" >&2
+        fi
+      done < <(git diff --cached --name-only --no-renames --diff-filter=d -z 2>/dev/null)
+      echo "   Retirer la clé (variable d'environnement, coffre) et la révoquer si elle a déjà été partagée." >&2
+      echo "   Pour un exemple, écrire un marqueur dans la valeur : EXAMPLE, FAKE ou xxxx." >&2
+      exit 1
+    fi
+    if [[ -n "$secrets_seen" ]]; then
+      echo "⚠️  Le commit rejoué contient déjà une clé secrète de forme connue : la révoquer et la retirer." >&2
+    fi
+    if LC_ALL=C grep -aE -e "$private_re" >/dev/null <<<"$secret_lines"; then
+      echo "⚠️  En-tête de clé privée dans une ligne ajoutée : vérifier que ce n'est pas une vraie clé." >&2
+    fi
+  fi
+fi
+
 # ─── Déclaration des règles métier (workflow/rangement-regles-metier-et-decisions) ───
 # Mode hook Git seulement. Ce que le commit enregistre est jugé dans l'index git
 # (knowledge.sh --staged lit les fiches ajoutées et l'existence des références

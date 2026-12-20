@@ -238,3 +238,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : consigne dans `MIGRATION.md` ; aucun changement de comportement de cette fiche.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles) : `test-check-features-type-required.sh` couvre aussi les ids génériques signalés et le journal absent signalé ; aucun changement du profil strict `type`.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `test-check-features-type-required.sh` couvre aussi la longueur des champs `progress` ; le contrôle du champ `type` n'est pas modifié. `MIGRATION.md` complété.
