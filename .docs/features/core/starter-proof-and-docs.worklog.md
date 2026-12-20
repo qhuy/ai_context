@@ -83,3 +83,7 @@
 ## 2026-12-20 — traversée par `core/aic-review-adverse-ai`, dépôt de la preuve
 
 - 2026-12-20 (traversée par `core/aic-review-adverse-ai`, dépôt de la preuve) : `CHANGELOG.md` annonce la correction ; comportement de cette fiche inchangé.
+
+## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
+
+- MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.

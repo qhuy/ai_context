@@ -406,3 +406,12 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 - Conflits de la pose, deux apports gardés : en-tête de la barrière ; test d'envoi, où le cas « `_lib.sh` en panne avec
   la vraie barrière » attend désormais un refus (le réglage ne se lit pas) et vérifie toujours que la panne est dite ;
   `MIGRATION.md`, fiche, journal et journal de `core/starter-proof-and-docs`.
+
+## 2026-12-21 — guide de migration TFVC : réserve de la relecture `2026-12-20-15891b0f.md`
+
+- `MIGRATION.md`, entrée « Projet TFVC » : la panne de l'analyse de la commande était rangée parmi les causes d'un réglage
+  illisible, donc d'un refus même sous `signale`. Corrigé d'après le hook et les cas de `test-delivery-barrier-tfvc.sh` :
+  réglage illisible (fichier de configuration illisible, `_lib.sh` absent ou cassé) : refus quel que soit le réglage ;
+  panne de l'analyse seule, réglage lisible : dite, l'archivage continue sous `signale`, refusé sous `refuse`. Recherche
+  de la même erreur dans `CHANGELOG.md`, les README, la fiche, son journal et l'en-tête du hook : aucune autre (ils
+  décrivent le cas combiné, qui est juste). Aucun script ni test modifié.

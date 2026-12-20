@@ -77,9 +77,10 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
     bloquée ; la commande continue. Sous `delivery.barrier: refuse`, elle est refusée, y compris quand rien n'a pu être
     jugé (`tf status` en échec, aucun changement vu sous le dossier du projet, barrière en panne ou au-delà de 90 s).
     Comme au commit et à l'envoi, une barrière en panne dont le réglage ne se lit pas (fichier de configuration
-    illisible, `.ai/scripts/_lib.sh` absent ou cassé, analyse de la commande en panne) fait refuser l'archivage, même
-    sous `signale` ; le message nomme ce qui n'a pas pu être lu. Réparer, puis relancer l'archivage. Ce hook ne
-    contrôle que les archivages lancés par Claude.
+    illisible, `.ai/scripts/_lib.sh` absent ou cassé) fait refuser l'archivage, même sous `signale` ; le message nomme
+    ce qui n'a pas pu être lu. Réparer, puis relancer l'archivage. Une panne de l'analyse de la commande, avec un
+    réglage lisible, est dite et traitée comme une barrière en panne : l'archivage continue sous `signale` et il est
+    refusé sous `refuse`. Ce hook ne contrôle que les archivages lancés par Claude.
   - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report`, qui ne voit que les demandes faites par Claude.
   - Codex, Visual Studio et un terminal n'ont pas de hook : lancer `bash .ai/scripts/aic.sh ship` avant d'archiver.
 - **Fiches hors Git** (`features.vcs_tracked: false`) : lancer une fois `bash .ai/scripts/docs-baseline.sh --write` après la

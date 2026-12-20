@@ -201,6 +201,7 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 
 ## Historique / décisions
 
+- 2026-12-21 (traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC) : MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : MIGRATION : entrée de la barrière TFVC ; la barrière n'écrit que son journal `.ai/.barriere.journal`, ignoré, et seulement depuis le hook.
 - 2026-05-14 : création suite à l'initiative `product/ai-context-stability-migration`.
 - 2026-05-14 : décision de bloquer l'implémentation sur un contrat d'index v2 clair.

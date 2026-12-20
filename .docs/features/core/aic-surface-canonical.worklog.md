@@ -756,3 +756,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 
 - `aic.sh ship` passe `--staged` à la barrière sous TFVC ; code de sortie inchangé. README, CHANGELOG et MIGRATION décrivent la barrière avant `tf checkin`.
 - `tests/unit/test-surface-manifest.sh` : 48 règles `_exclude` et prédicat de `.ai/.tfignore` vérifié.
+
+## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
+
+- MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
