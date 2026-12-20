@@ -5,7 +5,7 @@ scope_probable: "core (recherche), puis workflow (procédure) par passage de rel
 route: "feature"
 level: "high"
 evidence: "Lectures du 2026-12-19 sur main (b29a24ab) : .ai/scripts/features-search.sh, .ai/scripts/knowledge.sh:345-470, .ai/workflows/business-knowledge.md § Plusieurs dépôts, fiches core/rule-reference-search et workflow/knowledge-reference-repo-routing. Relevé sur les sessions Claude Code d'un poste (2 au 18 décembre 2026), recherches rejouées dans deux dépôts, temps mesurés."
-next_hint: "Lots 1 (core/rule-reference-search) et 2 (workflow/knowledge-business-rule-links) faits le 2026-12-19. Lot 3 (--rules) codé dans core/rule-reference-search le même jour. Suite : diffusion et nouvelle mesure."
+next_hint: "Lots 1 (core/rule-reference-search) et 2 (workflow/knowledge-business-rule-links) faits le 2026-12-19. Lot 3 (--rules) fait le même jour ; les trois lots sortent dans la v1.33.0. Suite : déclarer les voisins dans les projets mis à jour, puis refaire la mesure."
 created_at: "2026-12-19"
 updated_at: "2026-12-19"
 ---

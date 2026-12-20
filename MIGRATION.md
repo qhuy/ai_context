@@ -4,6 +4,24 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.32.0 → v1.33.0 — références des autres dépôts dans la recherche
+
+Aucune action obligatoire : `copier update` suffit, aucune réponse Copier ni clé de configuration ne change.
+
+- **Pour voir les références d'autres dépôts**, indiquer leur chemin sur chaque poste : `.ai/neighbors.local` (non
+  versionné, une ligne `nom=chemin`) ou la variable `AI_CONTEXT_NEIGHBOR_REPOS`. Un poste déjà réglé pour
+  `knowledge check-links` n'a rien à ajouter. Un dépôt nommé dans `knowledge.reference_repos` sans chemin sur le poste
+  donne « Recherche incomplète ».
+- **Script qui lit `features-search.sh --json`** : avec un dépôt voisin, le tableau peut contenir ses références. Elles
+  seules portent `repo` et `uri`, et leur `path` est absolu ; une fiche du dépôt courant n'a jamais `repo`. Pour ne garder
+  que le dépôt courant : `jq 'map(select(has("repo") | not))'`.
+- **`features-search.sh --rules`** classe par nombre de mots trouvés, puis les références applicables d'abord : la
+  première ligne peut être un brouillon. Lire la ligne `applicable`, ou le champ du même nom en JSON.
+- **`audit-features.sh --apply` n'existe plus** : le script refuse l'option avec le code 1. Créer chaque fiche par
+  `.ai/workflows/feature-new.md`.
+
+---
+
 ## v1.31.x → v1.32.0 — déclarer les règles métier d'une fiche
 
 Aucune action obligatoire : `copier update` suffit, aucune réponse Copier ne change et aucune fiche existante n'est

@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.32.0 — « règles métier déclarées par chaque fiche de fonction, Go 1.27.5 » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v1.33.0 — « références des autres dépôts dans la recherche, recherche des règles accélérée » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,7 +25,7 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.32.0)
+## État actuel (v1.33.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
@@ -36,7 +36,7 @@ impose une décision de bump explicite.
   `knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôlé à la fin de tour, au commit et à la clôture
   (`workflow/rangement-regles-metier-et-decisions`).
 - **Fiches de référence des règles métier** — une référence par règle, rangée dans le dépôt dont le code porte la
-  règle et retrouvée par `features-search.sh --rules` ; le hub de connaissances ne reçoit plus de règle métier ;
+  règle et retrouvée par `features-search.sh` ; toute recherche montre aussi celles des dépôts déclarés sur le poste ; le hub de connaissances ne reçoit plus de règle métier ;
   l'index des fiches porte une empreinte de leur contenu (`mesh_digest`) et se reconstruit s'il a été remplacé
   (`core/rule-reference-search`, `workflow/knowledge-business-rule-links`, `core/feature-index-cache`).
 - **Revue proportionnée au niveau** — chaque revue prend le modèle prévu pour son niveau (`debate.review_<niveau>`), trace sa durée, et une fiche `doc.level: full` rend la revue de ses fichiers `risky` (`core/aic-review-adverse-ai`, `quality/review-depth-by-risk`).

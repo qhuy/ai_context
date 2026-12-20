@@ -2,7 +2,7 @@
 id: aic-shell-neighbor-repos
 scope: core
 title: Lire les dépôts voisins déclarés sans y écrire (capacité aic-shell)
-status: active
+status: done
 type: contract
 capabilities:
   - aic-shell/neighbor-repos
@@ -36,11 +36,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "capacité déclarée à la demande de la relecture croisée ; consommée par features-search.sh et knowledge.sh"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "à clore avec le lot 1 de core/rule-reference-search"
-  updated: 2026-12-19
+  resume_hint: "feature clôturée le 2026-12-20"
+  updated: 2026-12-20
 ---
 
 # Lire les dépôts voisins déclarés sans y écrire (capacité aic-shell)
@@ -136,3 +136,4 @@ reference_repos_json "$project_root"                  # [{"application":"paiemen
 - 2026-12-19 : créée avec l'accord du mainteneur, après la relecture croisée du
   lot 1 de `core/rule-reference-search`
   (`rule-reference-search/review/2026-12-19-7a046248.md`, constat 1).
+- 2026-12-20 : clôture avec la v1.33.0, comportement inchangé.

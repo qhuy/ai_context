@@ -12,7 +12,7 @@ keywords:
   - terme d'exception d'une règle
   - référence dans un autre dépôt
   - chercher dans les dépôts voisins
-status: active
+status: done
 type: feature
 description: "Retrouver la référence d'une règle métier avec features-search.sh : l'option --rules cherche dans le texte des références du dépôt ; toute recherche montre aussi les références des dépôts déclarés, avec leur dépôt, leur applicabilité et le lien à recopier."
 depends_on:
@@ -46,11 +46,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: review
-  step: "lot 3 : recherche --rules accélérée et reclassée"
+  phase: done
+  step: ""
   blockers: []
-  resume_hint: "lots 1 à 3 du cadrage 2026-12-19 faits ; reste la livraison du lot 3, puis la clôture ; après diffusion, déclarer les voisins dans les projets et refaire la mesure"
-  updated: 2026-12-19
+  resume_hint: "feature clôturée le 2026-12-20"
+  updated: 2026-12-20
 ---
 
 # Retrouver la référence en vigueur d'une règle métier
@@ -305,8 +305,8 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
 - `core/feature-reference-lifecycle-accuracy` : statuts `planned` et champ
   d'exactitude, rendus tels quels.
 - `core/aic-shell-neighbor-repos` : lecture des dépôts voisins réutilisée.
-- `workflow/knowledge-business-rule-links` : consommateur ; son guide adoptera
-  la commande au lot 2.
+- `workflow/knowledge-business-rule-links` : consommateur ; son guide renvoie
+  à cette recherche.
 
 ## Historique / décisions
 
@@ -328,3 +328,5 @@ bash .ai/scripts/features-search.sh --rules -- billets nominatifs
   déclarés sortent avec toute recherche.
 - 2026-12-19 : lot 3 du même cadrage : `--rules` classe par nombre de mots
   trouvés puis par applicabilité, et répond en moins d'une seconde.
+- 2026-12-20 : clôture avec la v1.33.0. Après diffusion, la mesure du cadrage
+  est à refaire ; elle dira s'il faut un contrôle.

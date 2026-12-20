@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.33.0] — 2026-12-20
+
+> **MINOR.** La recherche montre aussi les références métier des dépôts déclarés sur le poste, et la recherche des règles
+> répond en moins d'une seconde. Sept contradictions entre règles sont levées. `copier update` suffit ; pour en profiter,
+> indiquer les dépôts voisins sur chaque poste, voir `MIGRATION.md`.
+
 ### Ajouté
 
 - **La recherche montre les références des autres dépôts** (`core/rule-reference-search`) : `features-search.sh` rend
@@ -26,6 +32,12 @@
 
 - **Option `--apply` de `audit-features.sh`** (`workflow/feature-audit`) : elle créait des fiches presque vides sans
   demander. Le script propose seulement et refuse l'option ; créer chaque fiche par `.ai/workflows/feature-new.md`.
+
+### Tests
+
+- Suite du dépôt source (`quality/gate-rapide`) : un test bloqué est arrêté après 30 minutes, compté rouge et nommé
+  (`TIMEOUT`), avec 30 secondes pour nettoyer Docker. Le lanceur relève aussi les tests longs qui auraient pu être sautés
+  (`WOULD_SKIP`, `WOULD_MISS`), sans en sauter aucun.
 
 ## [1.32.0] — 2026-12-18
 
