@@ -71,7 +71,7 @@ render() {
   copier copy --defaults --trust \
     --data project_name="tech-$name" --data scope_profile="$scope" \
     ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
-    || { sed -n '1,30p' "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
+    || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
 }
 has() { [[ -e "$tmp/$1/$2" ]] || fail "$1 : $2 absent"; }
 hasnt() { [[ ! -e "$tmp/$1/$2" ]] || fail "$1 : $2 ne devrait pas être rendu"; }
@@ -383,7 +383,7 @@ render_cursor() {
   copier copy --defaults --trust --data-file "$tmp/$name.data.yml" \
     --data project_name="tech-$name" --data scope_profile=fullstack \
     --data back_tech=go --data front_tech="$front" "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
-    || { sed -n '1,30p' "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
+    || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
   [[ -f "$tmp/$name/.cursor/rules/front.mdc" ]] || fail "$name : .cursor/rules/front.mdc absent"
 }
 render_cursor cursor-flutter flutter
@@ -495,9 +495,10 @@ fi
 # Source jetable : la candidate (arbre de travail compris) devient v999.0.0, puis
 # v999.0.1 pour un second update. Un update vers un HEAD modifié enregistre une
 # révision provisoire introuvable ensuite : deux tags réels évitent cet artefact
-# et prouvent que les réponses tiennent d'un update à l'autre.
+# et prouvent que les réponses tiennent d'un update à l'autre. maintenance.auto=false :
+# sinon git regroupe les objets de la source après un commit, pendant que copier la clone.
 tpl="$tmp/tpl"
-git clone -q "$repo_root" "$tpl" 2>"$tmp/clone.log" \
+git clone -q -c maintenance.auto=false "$repo_root" "$tpl" 2>"$tmp/clone.log" \
   || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
 ( cd "$repo_root" && git ls-files -co --exclude-standard -z ) \
   | ( cd "$repo_root" && xargs -0 -I{} sh -c '[ -f "$1" ] && mkdir -p "$2/$(dirname "$1")" && cp -p "$1" "$2/$1"' _ {} "$tpl" )
@@ -522,7 +523,7 @@ while IFS='|' read -r name scope tech want_back want_front; do
   copier copy --defaults --trust --vcs-ref=v1.20.0 \
     --data project_name="$name" --data scope_profile="$scope" --data tech_profile="$tech" \
     "$tpl" "$ws" >"$tmp/$name.copy.log" 2>&1 \
-    || { sed -n '1,30p' "$tmp/$name.copy.log"; fail "$name : scaffold v1.20.0 échoué"; }
+    || { tail -n 30 "$tmp/$name.copy.log"; fail "$name : scaffold v1.20.0 échoué"; }
   before="$(cd "$ws" && find .ai/rules -name 'tech-*.md' -o -name 'stack-fullstack-*.md' | sort | tr '\n' ' ')"
   ( cd "$ws" && git init -q && git add -A \
       && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
@@ -535,7 +536,7 @@ while IFS='|' read -r name scope tech want_back want_front; do
            && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/$name.$ref.log"; then
           :
         else
-          sed -n '1,40p' "$tmp/$name.$ref.log"
+          tail -n 40 "$tmp/$name.$ref.log"
           fail "$name : copier update v1.20.0 -> $ref échoué"
         fi
       }
@@ -578,14 +579,14 @@ upd_python_new="$tmp/upd-python-new"
 copier copy --defaults --trust --vcs-ref=v1.20.0 \
   --data project_name=upd-python-new --data scope_profile=backend --data tech_profile=generic \
   "$tpl" "$upd_python_new" >"$tmp/upd-python-new.copy.log" 2>&1 \
-  || { sed -n '1,30p' "$tmp/upd-python-new.copy.log"; fail "upd-python-new : scaffold v1.20.0 échoué"; }
+  || { tail -n 30 "$tmp/upd-python-new.copy.log"; fail "upd-python-new : scaffold v1.20.0 échoué"; }
 ( cd "$upd_python_new" && git init -q && git add -A \
     && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
 ( cd "$upd_python_new" && copier update --defaults --trust --vcs-ref=v999.0.0 --conflict=rej \
     --data back_tech=python ) >"$tmp/upd-python-new.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-python-new.log" \
      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-new.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-python-new.log"; fail "upd-python-new : copier update v1.20.0 -> v999.0.0 échoué"
+    tail -n 40 "$tmp/upd-python-new.log"; fail "upd-python-new : copier update v1.20.0 -> v999.0.0 échoué"
   fi
 }
 grep -qE "^_commit: v999.0.0$" "$upd_python_new/.copier-answers.yml" \
@@ -607,7 +608,7 @@ gitc tag v999.0.2
 ( cd "$upd_python_new" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "update v999.0.0" >/dev/null 2>&1 || true )
 ( cd "$upd_python_new" && copier update --defaults --trust --vcs-ref=v999.0.2 --conflict=rej )   >"$tmp/upd-python-new.2.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-python-new.2.log"      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-new.2.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-python-new.2.log"; fail "upd-python-new : seconde update v999.0.0 -> v999.0.2 échouée"
+    tail -n 40 "$tmp/upd-python-new.2.log"; fail "upd-python-new : seconde update v999.0.0 -> v999.0.2 échouée"
   fi
 }
 grep -qE "^_commit: v999.0.2$" "$upd_python_new/.copier-answers.yml"   || fail "upd-python-new : _commit n'a pas atteint v999.0.2 à la seconde update"
@@ -623,14 +624,14 @@ upd_python_keep="$tmp/upd-python-keep"
 copier copy --defaults --trust --vcs-ref=v999.0.0 \
   --data project_name=upd-python-keep --data scope_profile=backend --data back_tech=python \
   "$tpl" "$upd_python_keep" >"$tmp/upd-python-keep.copy.log" 2>&1 \
-  || { sed -n '1,30p' "$tmp/upd-python-keep.copy.log"; fail "upd-python-keep : scaffold v999.0.0 échoué"; }
+  || { tail -n 30 "$tmp/upd-python-keep.copy.log"; fail "upd-python-keep : scaffold v999.0.0 échoué"; }
 ( cd "$upd_python_keep" && git init -q && git add -A \
     && git -c user.email=t@t -c user.name=t commit -qm "scaffold v999.0.0" >/dev/null )
 ( cd "$upd_python_keep" && copier update --defaults --trust --vcs-ref=v999.0.1 --conflict=rej ) \
   >"$tmp/upd-python-keep.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-python-keep.log" \
      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-python-keep.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-python-keep.log"; fail "upd-python-keep : copier update v999.0.0 -> v999.0.1 échoué"
+    tail -n 40 "$tmp/upd-python-keep.log"; fail "upd-python-keep : copier update v999.0.0 -> v999.0.1 échoué"
   fi
 }
 grep -qE "^_commit: v999.0.1$" "$upd_python_keep/.copier-answers.yml" \
@@ -649,14 +650,14 @@ upd_flutter_new="$tmp/upd-flutter-new"
 copier copy --defaults --trust --vcs-ref=v1.20.0 \
   --data project_name=upd-flutter-new --data scope_profile=fullstack --data tech_profile=generic \
   "$tpl" "$upd_flutter_new" >"$tmp/upd-flutter-new.copy.log" 2>&1 \
-  || { sed -n '1,30p' "$tmp/upd-flutter-new.copy.log"; fail "upd-flutter-new : scaffold v1.20.0 échoué"; }
+  || { tail -n 30 "$tmp/upd-flutter-new.copy.log"; fail "upd-flutter-new : scaffold v1.20.0 échoué"; }
 ( cd "$upd_flutter_new" && git init -q && git add -A \
     && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
 ( cd "$upd_flutter_new" && copier update --defaults --trust --vcs-ref=v999.0.0 --conflict=rej \
     --data front_tech=flutter ) >"$tmp/upd-flutter-new.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-flutter-new.log" \
      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-flutter-new.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-flutter-new.log"; fail "upd-flutter-new : copier update v1.20.0 -> v999.0.0 échoué"
+    tail -n 40 "$tmp/upd-flutter-new.log"; fail "upd-flutter-new : copier update v1.20.0 -> v999.0.0 échoué"
   fi
 }
 grep -qE "^_commit: v999.0.0$" "$upd_flutter_new/.copier-answers.yml" \
@@ -679,7 +680,7 @@ printf '\n- Règle locale du projet (témoin de conservation).\n' >> "$upd_flutt
   >"$tmp/upd-flutter-new.2.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-flutter-new.2.log" \
      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-flutter-new.2.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-flutter-new.2.log"; fail "upd-flutter-new : second update v999.0.0 -> v999.0.1 échoué"
+    tail -n 40 "$tmp/upd-flutter-new.2.log"; fail "upd-flutter-new : second update v999.0.0 -> v999.0.1 échoué"
   fi
 }
 grep -qE "^_commit: v999.0.1$" "$upd_flutter_new/.copier-answers.yml" \
@@ -698,7 +699,7 @@ upd_flutter_keep="$tmp/upd-flutter-keep"
 copier copy --defaults --trust --vcs-ref=v999.0.0 \
   --data project_name=upd-flutter-keep --data scope_profile=fullstack --data front_tech=flutter \
   "$tpl" "$upd_flutter_keep" >"$tmp/upd-flutter-keep.copy.log" 2>&1 \
-  || { sed -n '1,30p' "$tmp/upd-flutter-keep.copy.log"; fail "upd-flutter-keep : scaffold v999.0.0 échoué"; }
+  || { tail -n 30 "$tmp/upd-flutter-keep.copy.log"; fail "upd-flutter-keep : scaffold v999.0.0 échoué"; }
 printf '\n- Règle locale du projet (témoin de conservation).\n' >> "$upd_flutter_keep/.ai/rules/tech-flutter.md"
 ( cd "$upd_flutter_keep" && git init -q && git add -A \
     && git -c user.email=t@t -c user.name=t commit -qm "scaffold v999.0.0" >/dev/null )
@@ -706,7 +707,7 @@ printf '\n- Règle locale du projet (témoin de conservation).\n' >> "$upd_flutt
   >"$tmp/upd-flutter-keep.log" 2>&1 || {
   if grep -q "Updating to template version" "$tmp/upd-flutter-keep.log" \
      && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-flutter-keep.log"; then :; else
-    sed -n '1,40p' "$tmp/upd-flutter-keep.log"; fail "upd-flutter-keep : copier update v999.0.0 -> v999.0.1 échoué"
+    tail -n 40 "$tmp/upd-flutter-keep.log"; fail "upd-flutter-keep : copier update v999.0.0 -> v999.0.1 échoué"
   fi
 }
 grep -qE "^_commit: v999.0.1$" "$upd_flutter_keep/.copier-answers.yml" \
@@ -725,7 +726,7 @@ upd_flutter_min="$tmp/upd-flutter-min"
 copier copy --defaults --trust --vcs-ref=v1.20.0 \
   --data project_name=upd-flutter-min --data scope_profile=minimal --data tech_profile=generic \
   "$tpl" "$upd_flutter_min" >"$tmp/upd-flutter-min.copy.log" 2>&1 \
-  || { sed -n '1,30p' "$tmp/upd-flutter-min.copy.log"; fail "upd-flutter-min : scaffold v1.20.0 échoué"; }
+  || { tail -n 30 "$tmp/upd-flutter-min.copy.log"; fail "upd-flutter-min : scaffold v1.20.0 échoué"; }
 ( cd "$upd_flutter_min" && git init -q && git add -A \
     && git -c user.email=t@t -c user.name=t commit -qm "scaffold v1.20.0" >/dev/null )
 for step in "v999.0.0|--data front_tech=flutter" "v999.0.1|"; do
@@ -735,7 +736,7 @@ for step in "v999.0.0|--data front_tech=flutter" "v999.0.1|"; do
     >"$tmp/upd-flutter-min.$ref.log" 2>&1 || {
     if grep -q "Updating to template version" "$tmp/upd-flutter-min.$ref.log" \
        && grep -qE "_cleanup|Directory not empty|copier\._vcs\.clone" "$tmp/upd-flutter-min.$ref.log"; then :; else
-      sed -n '1,40p' "$tmp/upd-flutter-min.$ref.log"; fail "upd-flutter-min : copier update vers $ref échoué"
+      tail -n 40 "$tmp/upd-flutter-min.$ref.log"; fail "upd-flutter-min : copier update vers $ref échoué"
     fi
   }
   grep -qE "^_commit: $ref\$" "$upd_flutter_min/.copier-answers.yml" || fail "upd-flutter-min : _commit n'a pas atteint $ref"

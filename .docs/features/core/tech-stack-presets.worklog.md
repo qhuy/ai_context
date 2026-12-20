@@ -49,3 +49,8 @@
 
 - Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `template/.ai/rules/stack-fullstack-dotnet-react.md.jinja` dit « un scope primaire par tâche » au lieu de « par tour ». Presets inchangés.
 - `tests/unit/test-tech-stack-presets.sh` : empreintes de `front.mdc` (React, Expo) recalculées ; avec l'ancien mot, le rendu redonne les anciennes empreintes, donc seul ce mot a changé.
+
+## 2026-12-19 — clones de Copier en échec au hasard (quality/gate-rapide)
+
+- `tests/unit/test-tech-stack-presets.sh` : le dépôt source du test est cloné avec `maintenance.auto=false`, pour que git ne regroupe pas ses objets pendant que Copier le clone ; en cas d'échec, le test affiche la fin du journal de Copier et non plus le début. Aucune vérification retirée.
+- Cause, mesures et contre-épreuve : `.docs/features/quality/gate-rapide.worklog.md`, entrée du 2026-12-19.

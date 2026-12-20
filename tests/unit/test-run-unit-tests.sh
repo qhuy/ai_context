@@ -90,6 +90,29 @@ rc=0; (cd "$tmp" && bash "$RUNNER" --jobs=1 --logs=l4t t/lockdir.sh >/dev/null) 
 check "--logs et test relatifs : résolus depuis l'appelant" "0" "$rc"
 check "--logs relatif : verrou en chemin absolu" "lock=$(cd "$tmp" && pwd)/l4t/.locks/lockdir" "$(cat "$tmp/l4t/lockdir.log" 2>/dev/null)"
 
+# 4 quater. Maintenance automatique de git coupée dans les tests : un commit ne la lance
+# pas. Le témoin la rallume pour un commit : sans lui, une trace muette passerait pour vert.
+cat > "$tmp/t/gitmaint.sh" <<'EOF'
+#!/bin/bash
+d="$(mktemp -d "${TMPDIR:-/tmp}/aic-gitmaint.XXXXXX")" || exit 1
+trap 'rm -rf "$d"' EXIT
+git init -q "$d/r" || exit 1
+commit() { GIT_TRACE="$d/$1" git -C "$d/r" -c user.email=t@t -c user.name=t "${@:2}" commit -q --allow-empty -m "$1" || exit 1; }
+commit coupe
+commit temoin -c maintenance.auto=true
+echo "reglage=$(git config maintenance.auto) appelant=$(git config aic.appelant)"
+echo "coupe=$(grep -c 'run_command: .*maintenance run' "$d/coupe") temoin=$(grep -c 'run_command: .*maintenance run' "$d/temoin")"
+EOF
+rc=0; (unset GIT_CONFIG_COUNT; bash "$RUNNER" --jobs=1 --logs="$tmp/l4q" "$tmp/t/gitmaint.sh" >/dev/null) || rc=$?
+check "maintenance de git : test joué" "0" "$rc"
+check "maintenance de git : réglage actif dans un test" "reglage=false appelant=" "$(sed -n 1p "$tmp/l4q/gitmaint.log")"
+check "maintenance de git : aucun lancement après un commit, témoin compris" "coupe=0 temoin=1" "$(sed -n 2p "$tmp/l4q/gitmaint.log")"
+rc=0; GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=aic.appelant GIT_CONFIG_VALUE_0=garde \
+  bash "$RUNNER" --jobs=1 --logs="$tmp/l4r" "$tmp/t/gitmaint.sh" >/dev/null || rc=$?
+check "maintenance de git : réglage de l'appelant gardé" "reglage=false appelant=garde" "$(sed -n 1p "$tmp/l4r/gitmaint.log")"
+rc=0; GIT_CONFIG_COUNT=abc bash "$RUNNER" --jobs=1 --logs="$tmp/l4s" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
+check "GIT_CONFIG_COUNT illisible : 126" "126" "$rc"
+
 # 5. Suite non lançable : code 126.
 rc=0; bash "$RUNNER" --jobs=0 "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "--jobs=0 refusé (suite non lancée : 126)" "126" "$rc"

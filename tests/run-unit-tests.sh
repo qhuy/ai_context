@@ -224,6 +224,20 @@ docker_objects() {
 # AI_CONTEXT_LOCK_DIR garde le sien.
 mkdir -p "$logs/.locks" || { echo "run-unit-tests.sh : impossible de créer '$logs/.locks'" >&2; exit 126; }
 
+# Maintenance automatique de git coupée pour tous les tests : un `git commit` peut lancer
+# en arrière-plan `git maintenance run --auto --detach`, qui regroupe les objets du dépôt
+# et supprime les anciens pendant que copier clone ce dépôt ; le clone échoue alors au
+# hasard (« hardlink different from source », « failed to copy file »). Le réglage passe
+# par l'environnement : il vaut pour tout git lancé par un test et ne touche pas à la
+# configuration du poste. Il s'ajoute après ceux que l'appelant a déjà posés.
+git_config_n="${GIT_CONFIG_COUNT:-0}"
+if ! [[ "$git_config_n" =~ ^(0|[1-9][0-9]{0,3})$ ]]; then
+  echo "run-unit-tests.sh : GIT_CONFIG_COUNT attend un entier (reçu '$git_config_n')" >&2
+  exit 126
+fi
+export "GIT_CONFIG_KEY_$git_config_n=maintenance.auto" "GIT_CONFIG_VALUE_$git_config_n=false"
+export GIT_CONFIG_COUNT=$((git_config_n + 1))
+
 # Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
 # xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis
 # « <code> <durée> [limite] » dans <nom>.rc. Le .rc n'est écrit qu'à la fin : son absence

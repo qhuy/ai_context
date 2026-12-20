@@ -33,6 +33,9 @@ keywords:
   - registre module tests
   - lancer seulement les tests concernés
   - publier une version plus vite
+  - un test Copier échoue au hasard
+  - clone local de Copier instable
+  - maintenance automatique de git pendant les tests
 doc:
   level: standard
   requires:
@@ -44,10 +47,10 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "lot 3, étape 1 codée : relevé du registre « module → tests » des neuf tests longs ; aucun test sauté ni choisi ; étapes 2 et 3 non commencées"
+  step: "lot 3, étape 1 codée : relevé du registre « module → tests » des neuf tests longs ; aucun test sauté ni choisi ; étapes 2 et 3 non commencées ; maintenance automatique de git coupée dans les tests, en attente d'accord pour le commit"
   blockers: []
   resume_hint: "Laisser le relevé tourner et lire les lignes WOULD_MISS ; demander l'accord de l'étape 2 (preuves, § Lot 3) ; étape 3 non décidée."
-  updated: 2026-12-19
+  updated: 2026-12-20
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -128,6 +131,20 @@ débat : la suite complète configurée reste réellement exécutée.
   par tous les tests (43 d'entre eux construisent un index) et par tout autre dépôt du poste. Le
   lanceur passe à chaque test son propre `AI_CONTEXT_LOCK_DIR` (`<journaux>/.locks/<test>`) ; un
   test qui pose le sien le garde. Le runtime n'est pas modifié.
+- **Maintenance automatique de git coupée pour toute la suite** (2026-12-19). Un `git commit` peut
+  lancer en arrière-plan `git maintenance run --auto --detach`, qui regroupe les objets du dépôt et
+  supprime les anciens. Copier clone juste après le dépôt source du test : un fichier disparaît
+  pendant la copie et le clone échoue au hasard (« hardlink different from source », « failed to copy
+  file »). Le lanceur pose `maintenance.auto=false` par les variables d'environnement
+  `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` et `GIT_CONFIG_VALUE_<n>` : tout git lancé par un test en
+  hérite, la configuration du poste n'est pas touchée, et les réglages déjà posés par l'appelant sont
+  gardés. Posé au lanceur et non test par test : six tests de code de départ l'avaient reçu un à un
+  depuis le 2026-12-01, et le même défaut est revenu dans deux autres. Écarté : relancer
+  automatiquement un clone en échec (cela cacherait l'erreur).
+- **Test lancé seul : couvert là où la source est commitée puis clonée, assumé ailleurs** (même
+  date). `test-tech-stack-presets.sh` et `test-starter-engine.sh`, que l'intégration continue lance
+  aussi seuls, posent le réglage sur leur dépôt source (`git clone -c maintenance.auto=false`).
+  Détail des 18 fichiers : journal du 2026-12-19.
 - **Arrêt des descendants par groupe de processus, sans utilitaire nouveau.** Recherche de
   réutilisation (`features-search.sh` « arbre processus kill descendants » : aucune fiche ;
   `docs-search.sh --term kill_tree` ; code `rg collect_tree|pgrep`) : deux fonctions locales,
@@ -451,7 +468,7 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   sont résolus depuis le répertoire de l'appelant, les tests sont lancés depuis la racine du dépôt.
   Code 126 quand la suite n'a pas pu être lancée (argument invalide, `--jobs` hors de 1 à 256,
   test introuvable, tests homonymes, dossier de journaux non vide ou non inscriptible, `xargs`
-  absent ou en échec sans qu'aucun test n'ait démarré) : `check-baseline-regression.sh`
+  absent ou en échec sans qu'aucun test n'ait démarré, `GIT_CONFIG_COUNT` illisible) : `check-baseline-regression.sh`
   le lit comme une suite non exécutée (`inconclusive`), jamais comme un rouge comparable à la base.
 - Ordre de départ : les tests de `LONG_TESTS` d'abord, dans l'ordre de la liste, puis les autres
   dans l'ordre de la sélection ; les lignes par test restent dans l'ordre de la sélection.
@@ -505,6 +522,10 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 - `tests/unit/test-run-unit-tests.sh`, cas 13 et 14 : chaque critère d'acceptation de l'étape 1 du lot 3, sur des dépôts
   jetables avec le vrai lanceur, la vraie liste, les vraies déclarations, de faux tests et de faux outils ; puis la vraie
   liste elle-même (neuf tests, aucun chemin sans fichier, aucun outil oublié).
+- `tests/unit/test-run-unit-tests.sh`, cas 4 quater : dans un test lancé par le lanceur, le réglage
+  `maintenance.auto` vaut `false`, un commit ne lance aucune maintenance (trace de git), un commit
+  témoin qui la rallume en lance bien une, et un réglage posé par l'appelant est gardé. Sans le
+  réglage du lanceur, trois de ces vérifications échouent.
 - Mesures avant/après chronométrées : worklog.
 
 ## Risques
@@ -542,6 +563,11 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   le dépôt : `test-adverse-review.sh` et environ 40 s à la création (82 tests, 2026-10-05) ;
   `test-starter-engine.sh` et environ 510 s le 2026-12-10 (143 tests, 16 tâches). La ligne
   `SLOW` du lanceur donne la valeur du jour ; la fiche ne promet pas de durée.
+- `tests/smoke-test.sh` et `test-upgrade-v014-to-v1.sh`, lancés hors du lanceur, gardent la
+  maintenance automatique : Copier y fait un commit dans son propre clone quand le dépôt a un delta,
+  puis son nettoyage peut échouer (« Directory not empty »). Les deux tolèrent déjà ce message et
+  vérifient ensuite le résultat de la mise à jour. Leur commentaire accuse Python 3.14 ; la mesure du
+  2026-12-19 désigne plutôt la maintenance de git (journal).
 - Les tests longs partent ensemble et se disputent le processeur et Docker : chacun dure un peu
   plus que lancé seul (mesures au worklog). `LONG_TESTS` est tenue à la main : à relever quand
   la ligne `SLOW` change.
@@ -578,3 +604,5 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   Docker qui a retenu une suite 1 h 53.
 - 2026-12-19 : étape 1 du lot 3 codée : relevé du registre (`WOULD_SKIP`, `WOULD_MISS`, `REGISTRY_INVALID`), liste
   `tests/test-modules.conf`, déclaration dans les neuf tests longs. Aucun test sauté ni choisi.
+- 2026-12-19 : maintenance automatique de git coupée pour toute la suite ; fin des clones de Copier en
+  échec au hasard dans `test-tech-stack-presets.sh` et `test-starter-engine.sh`.

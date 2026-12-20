@@ -89,7 +89,7 @@ render() {
   for kv in "$@"; do data+=(--data "$kv"); done
   copier copy --defaults --trust --data project_name="starter-$name" \
     ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
-    || { sed -n '1,30p' "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
+    || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
 }
 answer() { grep -E "^$2:" "$1/.copier-answers.yml" | sed 's/^[^:]*: *//' || true; }
 
@@ -237,8 +237,10 @@ grep -q 'make -C "\$PROJECT_DIR" check' <<<"$step_script" || fail "matrice : l'�
 
 # Le workflow rend depuis un dépôt git : candidate = arbre de travail courant,
 # étiquetée v999.0.0, puis deux versions qui modifient des fichiers du code de départ.
+# maintenance.auto=false : sinon git regroupe les objets de la source après un commit,
+# pendant que copier la clone (clone en échec au hasard).
 tpl="$tmp/tpl"
-git clone -q "$repo_root" "$tpl" 2>"$tmp/clone.log" || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
+git clone -q -c maintenance.auto=false "$repo_root" "$tpl" 2>"$tmp/clone.log" || { cat "$tmp/clone.log"; fail "clone de la source échoué"; }
 ( cd "$repo_root" && git ls-files -co --exclude-standard -z ) \
   | ( cd "$repo_root" && xargs -0 -I{} sh -c '[ -f "$1" ] && mkdir -p "$2/$(dirname "$1")" && cp -p "$1" "$2/$1"' _ {} "$tpl" )
 ( cd "$repo_root" && git ls-files -d -z ) | ( cd "$tpl" && xargs -0 rm -f )
@@ -832,7 +834,7 @@ update() { # <projet> <ref> [--data k=v...]
   ( cd "$p" && copier update --defaults --trust --vcs-ref="$ref" --conflict=rej "$@" ) >"$p.$ref.log" 2>&1 || {
     # Copier 9.x + py3.14 peut échouer dans son nettoyage APRÈS une mise à jour réussie.
     if ! { grep -q "Updating to template version" "$p.$ref.log" && grep -qE "_cleanup|Directory not empty" "$p.$ref.log"; }; then
-      sed -n '1,40p' "$p.$ref.log"; fail "$(basename "$p") : copier update vers $ref échoué"
+      tail -n 40 "$p.$ref.log"; fail "$(basename "$p") : copier update vers $ref échoué"
     fi
   }
   grep -qE "^_commit: $ref\$" "$p/.copier-answers.yml" || fail "$(basename "$p") : _commit n'a pas atteint $ref"
@@ -841,7 +843,7 @@ update() { # <projet> <ref> [--data k=v...]
 scaffold() { # <nom> <ref> [--data k=v...]
   local name="$1" ref="$2"; shift 2
   copier copy --defaults --trust --vcs-ref="$ref" --data project_name="$name" "$@" "$tpl" "$tmp/$name" \
-    >"$tmp/$name.copy.log" 2>&1 || { sed -n '1,30p' "$tmp/$name.copy.log"; fail "$name : rendu $ref échoué"; }
+    >"$tmp/$name.copy.log" 2>&1 || { tail -n 30 "$tmp/$name.copy.log"; fail "$name : rendu $ref échoué"; }
   ( cd "$tmp/$name" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm "scaffold $ref" >/dev/null )
 }
 

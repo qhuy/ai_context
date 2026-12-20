@@ -374,3 +374,34 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 - Exemple réel, `test-starter-go-api` et `test-starter-react-web`, deux passages d'affilée : aucun signal au premier
   (66 s), un `WOULD_SKIP` pour chacun au second (60 s), avec `skipped_parts=1` (volet réel non demandé).
 - Reste : étape 2 (preuves) et étape 3 (choix des tests), non accordées.
+
+## 2026-12-19 — maintenance automatique de git coupée dans les tests
+
+- Symptôme : la suite complète a échoué deux fois au hasard sur `test-tech-stack-presets` et `test-starter-engine`, pendant un lot qui ne modifiait que des textes. Message : « fatal: hardlink different from source at …/objects/pack/tmp_pack_… ».
+- **Cause** : après un `git commit`, git 2.54 lance en arrière-plan `git maintenance run --auto --quiet --detach`, qui regroupe les objets et supprime les anciens environ une seconde plus tard. Ces tests font un commit dans `$tmp/tpl`, puis Copier clone aussitôt ce dépôt : un fichier disparaît pendant la copie. Mesure de la session d'origine, sur 120 clones à chaque fois : 6 échecs avec un delta non commité, 0 avec `maintenance.auto=false`, 0 sans delta.
+- La même cause avait déjà été établie le 2026-12-01 (`core/starter-react-web.worklog.md`, « cause des clones instables établie »), puis corrigée test par test dans six tests de code de départ. Les entrées plus anciennes de ce journal, qui disent « cause non établie », sont donc dépassées. Le défaut est revenu parce que la correction ne couvrait pas les autres tests.
+- `tests/run-unit-tests.sh` : `maintenance.auto=false` exporté par `GIT_CONFIG_COUNT` pour tous les tests, à la suite des réglages de l'appelant ; `GIT_CONFIG_COUNT` illisible : 126, suite non lancée. Les six tests qui posent leur propre réglage restent inchangés.
+- `test-tech-stack-presets.sh` et `test-starter-engine.sh` : `git clone -c maintenance.auto=false` pour leur dépôt source, car l'intégration continue les lance aussi seuls (`copier-floor.yml`, `starters-matrix.yml`). Vérifié : le réglage reste dans le dépôt cloné et un commit n'y lance aucune maintenance.
+- Même lot : ces deux tests affichaient les 30 ou 40 premières lignes du journal de Copier, ce qui coupait l'erreur finale ; ils affichent maintenant les dernières.
+- Test lancé seul, relevé des 18 fichiers de `tests/` qui nomment `copier copy` ou `copier update` :
+
+| Fichiers | Situation hors du lanceur |
+|---|---|
+| six `test-starter-*` (go, dotnet, python, react, expo, flutter) | déjà couverts par leur propre réglage |
+| `test-tech-stack-presets`, `test-starter-engine` | couverts par ce lot |
+| `smoke-test.sh`, `test-upgrade-v014-to-v1` | assumé : aucun commit dans le dépôt cloné ; seul le nettoyage de Copier peut échouer, message déjà toléré |
+| `test-quality-gate-adoption-mode`, `test-project-overlay`, `test-starter-api-contract`, `test-template-jinja-raw-braces`, `test-tfvc-e2e`, `test-targeted-regressions` | non exposés : source copiée sans dépôt git, donc aucun clone |
+| `test-aic-fleet-status`, `test-check-shims-dynamic-agents` | non exposés : la commande n'y est que citée |
+
+- Second effet mesuré : 60 clones par réglage, lancés en même temps sur la même source (1 203 objets non regroupés, delta non commité), par la fonction de clonage de Copier 9.14.3 suivie de son nettoyage. Par défaut : 60 maintenances lancées, 2 nettoyages en échec (« Directory not empty »). Avec `maintenance.auto=false` : 0 et 0. Les tolérances « Copier 9.x + py3.14 » de quatre fichiers (`smoke-test.sh`, `test-upgrade-v014-to-v1`, `test-tech-stack-presets`, `test-starter-engine`) visent donc très probablement ce même défaut ; deux cas sur 60 restent un petit nombre. Elles ne sont pas modifiées ici.
+- Contre-épreuve : réglage retiré du lanceur dans une copie jetable, `test-run-unit-tests.sh` échoue sur les trois vérifications attendues.
+- Changement de périmètre annoncé : les deux tests appartiennent à `core` (`starter-engine`, `tech-stack-presets`, `tech-flutter-preset`, `tech-python-preset`) ; la demande du 2026-12-19 les nomme explicitement. Une trace est posée chez chacun.
+
+## 2026-12-20 — correctif reporté sur la version 1.33.0
+
+- Le correctif de l'entrée précédente avait été écrit et prouvé sur `54f933fe`, sans être commité. Il est reporté ici sur `640d50d3` (v1.33.0), dix-huit commits plus loin, sans changement de contenu.
+- Conflits : dans `tests/run-unit-tests.sh`, le réglage de git est posé juste avant le lanceur d'un test ; la limite de durée (`f970e75c`) et le relevé du registre (`bdcdc63c`) restent tels quels. Dans les fiches et les journaux, les deux textes sont gardés. Aucun test retiré ni affaibli.
+- Le relevé des 18 fichiers qui nomment `copier copy` ou `copier update` donne la même liste sur la nouvelle base.
+- Preuves sur cette base : `test-starter-engine` vert (518 s) et `test-tech-stack-presets` vert (312 s), joués en même temps ; `test-run-unit-tests` vert joué seul (174 contrôles, contre 169 sur la base). Contre-épreuve : réglage retiré du lanceur dans une copie jetable, les trois vérifications attendues échouent.
+- Constat hors de ce lot : joué deux fois en même temps, à côté des deux tests Copier et de la relecture, `test-run-unit-tests` a eu 18 échecs dans les cas du registre (cas 13), avec et sans le réglage de git ; seul, il est vert sur la base et ici. Ces cas sont donc sensibles à la concurrence ; cause exacte non établie, rien de corrigé ici.
+- Relecture croisée Codex (`gpt-5.6-sol`, niveau risky) : « go avec réserves », un constat mineur. Le lanceur refuse `GIT_CONFIG_COUNT=01`, que git accepte. Non corrigé : la forme est inhabituelle, et le refus est explicite (126, suite non lancée), donc il ne peut pas cacher un rouge.
