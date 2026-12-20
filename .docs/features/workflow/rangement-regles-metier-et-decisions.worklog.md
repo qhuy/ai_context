@@ -98,3 +98,7 @@
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : `quality-gate.md` et son miroir ; déclaration des règles métier inchangée.
 
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; la déclaration des règles métier n'est pas modifiée. `business-knowledge.md` : seule la phrase sur la longueur des champs d'en-tête change.
+
+## 2026-12-20 — surface traversée : mode contre-avis
+
+- Porteur `core/aic-review-adverse-ai` : `_lib.sh` gagne trois fonctions `decision_*`, sans lien avec le contrôle de déclaration des règles métier, inchangé.

@@ -225,3 +225,12 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 ## 2026-12-20 — invariant du code de retour de `aic.sh ship`
 
 - Porteur `core/aic-surface-canonical` : la commande rend 1 si un contrôle structurel bloquant échoue. Les états de la preuve de revue et de la non-régression ne changent toujours pas ce code ; la Phase 3 bis garde leur refus.
+
+## 2026-12-20 — contre-avis sur une décision, lot 1 livré par `core`
+
+- HANDOFF vers `core/aic-review-adverse-ai` (cadrage `2026-12-20-contre-avis-decisions-structurantes`) :
+  `adverse-review.sh --decision=<fichier>#D1` dépose un avis lié à l'empreinte de la proposition.
+- Ce fichier n'est pas une preuve de revue du delta : son en-tête n'a pas de `delta:`. `check-review-evidence.sh` est
+  inchangé.
+- Reste pour le lot 2, ici : vérifier en signalant, avec les fonctions `decision_*` de `_lib.sh` ; déplacer
+  `header_field` dans `_lib.sh` à ce moment.

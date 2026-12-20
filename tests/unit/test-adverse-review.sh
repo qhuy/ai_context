@@ -36,7 +36,7 @@ process_alive() {
 # L'opt-out adverse du shell appelant ne doit pas court-circuiter toute la
 # suite ; son scénario dédié le réactive explicitement sur sa seule commande.
 unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME \
-  AI_CONTEXT_ADVERSE_REVIEW
+  AI_CONTEXT_ADVERSE_REVIEW AIC_DOC_GATE
 
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
@@ -700,6 +700,195 @@ AI_CONTEXT_ADVERSE_LEVEL_MODELS=0 FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --
 check "opt-out du modèle par niveau : défaut de la CLI" "0" \
   "$(grep -c -- '--model' "$tmp/claude.args" 2>/dev/null || true)"
 git checkout -q -- .ai/project/config.yml
+rm -f "$tmp/bin/codex"
+
+# --- Contre-avis sur une décision (--decision) -------------------------------
+cat > "$tmp/bin/codex" <<'FAUX_CODEX_DECISION'
+#!/bin/bash
+[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
+[ -z "${FAUX_CODEX_GATE:-}" ] || printf '%s' "${AIC_DOC_GATE:-on}" > "$FAUX_CODEX_GATE"
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf '%s\n' "${FAUX_CODEX_SORTIE:-}" > "$out"
+exit "${FAUX_CODEX_RC:-0}"
+FAUX_CODEX_DECISION
+chmod +x "$tmp/bin/codex"
+AVIS='## Objection
+
+Une option manque.
+
+## Coût si la décision est fausse
+
+Un lot à refaire.
+
+## Meilleur argument contre la recommandation
+
+La voie C suffit.
+
+VERDICT: favorable avec réserves'
+export FAUX_SORTIE="$AVIS" FAUX_CODEX_SORTIE="$AVIS"
+mkdir -p .docs/pilots .docs/frames
+cat > .docs/pilots/registre.md <<'REGISTRE'
+# Registre
+
+```text
+## Décisions structurantes
+### D1 — <titre du gabarit>
+- Question : <exemple>
+```
+
+### D1 — constat ordinaire hors section
+
+## Décisions structurantes
+
+### D1 — Outil sans blocage
+
+- Question : faut-il construire
+  l'outil ?
+- Options : A — oui ; B — non
+- Recommandation : A — peu coûteux
+- Faits : mesure-temoin
+- Contre-avis :
+- Choix :
+- Réponse au contre-avis :
+
+### D2 — Incomplète
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits :
+
+### D3 — Double
+### D3 — Double
+
+### D7 — Faits réduits à un séparateur
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : …
+  ---
+
+### D5 — Texte avant les rubriques
+
+Choix déjà pris : B.
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : f
+
+### D6 — Rubrique inconnue
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : f
+- Choix déjà pris : B
+
+## Suite
+
+### D4 — hors section
+REGISTRE
+decision_of() { echo "$1" | sed -n 's/.* decision=\([^ ]*\) .*/\1/p'; }
+avis=.docs/pilots/registre-D1-contre-avis.md
+
+# Nominal : autre fournisseur, avis déposé à côté du registre, lié à la proposition.
+: > "$tmp/claude.args"; git add -A; git commit -qm "registre"
+out="$(FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+check "décision : avis obtenu sans delta, croisé" "yes" "$(crossed_of "$out")"
+check "décision : verdict propre au contre-avis" "favorable avec réserves" "$(verdict_of "$out")"
+check "décision : intégrité relevée" "intacte" "$(integrite_of "$out")"
+check "décision : avis déposé à côté du registre" "out=$avis" "${out##* }"
+empreinte="$(decision_of "$out")"
+check "décision : empreinte dans la ligne de sortie" "1" "$(grep -cE '^sha256:[0-9a-f]{64}$' <<<"$empreinte")"
+check "décision : empreinte dans l'avis" "decision: $empreinte" "$(grep -m1 '^decision:' "$avis")"
+check "décision : référence relative" "decision_ref: .docs/pilots/registre.md#D1" "$(grep -m1 '^decision_ref:' "$avis")"
+check "décision : ni delta ni niveau dans l'en-tête" "0" "$(grep -cE '^(delta|base|head|level):' "$avis" || true)"
+check "décision : aucun journal déposé" "absent" "$([ -e "$avis.log" ] && echo present || echo absent)"
+check "décision : proposition transmise" "1" "$(grep -c 'mesure-temoin' "$tmp/claude.args")"
+check "décision : exemple de gabarit ignoré" "0" "$(grep -c 'titre du gabarit' "$tmp/claude.args" || true)"
+check "décision : consigne de revue de delta absente" "0" "$(grep -c 'VERDICT: go' "$tmp/claude.args" || true)"
+
+# L'empreinte suit la proposition : Choix et mise en lignes ne comptent pas, Options compte.
+relance() { decision_of "$(bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"; }
+sed 's/^- Choix :$/- Choix : A — go/; s/^  l.outil ?/    l'"'"'outil  ?/' .docs/pilots/registre.md > "$tmp/r" && cp "$tmp/r" .docs/pilots/registre.md
+: > "$tmp/claude.args"
+check "empreinte : choix et espaces sans effet" "$empreinte" "$(FAUX_ARGS="$tmp/claude.args" relance)"
+check "choix inscrit : non transmis au relecteur" "0" "$(grep -c 'A — go' "$tmp/claude.args" || true)"
+sed 's/B — non/B — attendre/' .docs/pilots/registre.md > "$tmp/r" && cp "$tmp/r" .docs/pilots/registre.md
+check "empreinte : option retouchée, avis périmé" "differente" \
+  "$([ "$(relance)" = "$empreinte" ] && echo identique || echo differente)"
+check "avis remplacés : chacun laisse sa trace" "2" \
+  "$(grep -c "^previous_opinion: favorable avec réserves $empreinte\$" "$avis")"
+
+# Repli non croisé : marqué ; aucun répondant : repli nommé, avis précédent intact.
+out="$(FAUX_CODEX_GATE="$tmp/gate" FAUX_RC=1 bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+check "décision, repli : non croisé" "no" "$(crossed_of "$out")"
+check "décision, repli : marqué dans l'avis" "1" "$(grep -c '^review_note: revue non croisée' "$avis")"
+check "relecteur Codex : contrôle de fin de tour coupé" "off" "$(cat "$tmp/gate")"
+FAUX_CODEX_GATE="$tmp/gate" FAUX_CODEX_SORTIE='Revue.
+VERDICT: go' bash "$SCRIPT" --adverse=codex --author=claude >/dev/null 2>&1
+check "revue de delta : contrôle de fin de tour conservé" "on" "$(cat "$tmp/gate")"
+rm -f "$avis"; rc=0
+out="$(FAUX_RC=1 FAUX_CODEX_RC=1 bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)" || rc=$?
+check "décision, aucun répondant : code 0" "0" "$rc"
+check "décision, aucun répondant : repli nommé" "erreur-appel" "$(reason_of "$out")"
+check "décision, aucun répondant : aucun avis" "absent" "$([ -e "$avis" ] && echo present || echo absent)"
+
+# Avis incomplet : rubrique absente, rubrique vide, ou verdict d'une revue de delta.
+for cas in "${AVIS/Une option manque./}" "${AVIS/La voie C suffit./}" "${AVIS/"## Coût si la décision est fausse"/}"; do
+  out="$(FAUX_SORTIE="$cas" FAUX_CODEX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+  check "avis sans l'une de ses rubriques : rejeté" "rubrique-manquante" "$(reason_of "$out")"
+done
+# Une rubrique réduite à des signes, un sous-titre, une balise de code ou un commentaire est vide.
+for vide in '---' '…' '- ' '> **' '### Sous-titre' '```text
+```' '<!-- à remplir -->'; do
+  cas="${AVIS/La voie C suffit./$vide}"
+  out="$(FAUX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude 2>/dev/null)"
+  check "rubrique réduite à « ${vide%%$'\n'*} » : rejetée" "rubrique-manquante" "$(reason_of "$out")"
+done
+cas="${AVIS/favorable avec réserves/go}"
+out="$(FAUX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude 2>/dev/null)"
+check "verdict de revue de delta : rejeté" "sortie-incomplete" "$(reason_of "$out")"
+
+# Erreurs d'usage : bloc absent, hors section, incomplet, en double, forme ou option refusée.
+for cible in registre.md#D9 registre.md#D4 registre.md#D2 registre.md#D3 registre.md#D5 registre.md#D6 registre.md#D7 registre.md absent.md#D1 "registre.md#D.*"; do
+  rc=0; bash "$SCRIPT" --decision=".docs/pilots/$cible" --adverse=claude >/dev/null 2>&1 || rc=$?
+  check "--decision=$cible : erreur d'usage" "2" "$rc"
+done
+# Seuls les dossiers de pilotage et de cadrage du dépôt : tout autre fichier est refusé
+# avant l'appel, car son contenu partirait chez l'autre fournisseur.
+cp .docs/pilots/registre.md .docs/frames/cadrage.md
+out="$(bash "$SCRIPT" --decision="$PWD/.docs/frames/cadrage.md#D1" --adverse=claude --author=codex 2>/dev/null)"
+check "cadrage, chemin absolu du dépôt : accepté" "yes" "$(crossed_of "$out")"
+check "cadrage, chemin absolu : référence relative" "decision_ref: .docs/frames/cadrage.md#D1" \
+  "$(grep -m1 '^decision_ref:' .docs/frames/cadrage-D1-contre-avis.md 2>/dev/null)"
+out="$(cd .docs && bash "$SCRIPT" --decision=pilots/../pilots/registre.md#D1 --adverse=claude --author=codex --out="$tmp/sous-dossier.md" 2>/dev/null)"
+check "registre, depuis un sous-dossier : accepté" "yes" "$(crossed_of "$out")"
+mkdir -p "$tmp/dehors/.docs/pilots"; cp .docs/pilots/registre.md "$tmp/dehors/.docs/pilots/secret.md"
+cp .docs/pilots/registre.md ailleurs.md
+ln -s "$tmp/dehors/.docs/pilots/secret.md" .docs/pilots/lien-fichier.md
+ln -s "$tmp/dehors/.docs/pilots" .docs/pilots/lien-dossier
+: > "$tmp/claude.args"
+for cible in "$tmp/dehors/.docs/pilots/secret.md" .docs/pilots/../../../dehors/.docs/pilots/secret.md \
+  .docs/pilots/lien-fichier.md .docs/pilots/lien-dossier/secret.md ailleurs.md .docs/pilots/../../ailleurs.md; do
+  rc=0; FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision="$cible#D1" --adverse=claude --out="$tmp/refus.md" >/dev/null 2>&1 || rc=$?
+  check "hors des dossiers autorisés (${cible#"$tmp"}) : erreur d'usage" "2" "$rc"
+done
+check "hors des dossiers autorisés : aucun appel au fournisseur" "0" "$(grep -c . "$tmp/claude.args" || true)"
+rc=0; bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --staged --adverse=claude >/dev/null 2>&1 || rc=$?
+check "--decision avec --staged : erreur d'usage" "2" "$rc"
+ln -s registre.md .docs/pilots/lien.md; avant="$(cksum < .docs/pilots/registre.md)"
+for sortie in registre.md lien.md; do
+  rc=0; bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --out=".docs/pilots/$sortie" --adverse=claude >/dev/null 2>&1 || rc=$?
+  check "--out égal au fichier de décision ($sortie) : erreur d'usage" "2" "$rc"
+done
+check "--out égal au fichier de décision : registre intact" "$avant" "$(cksum < .docs/pilots/registre.md)"
+unset FAUX_SORTIE FAUX_CODEX_SORTIE
 rm -f "$tmp/bin/codex"
 
 cd - >/dev/null
