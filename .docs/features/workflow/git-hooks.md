@@ -1,7 +1,7 @@
 ---
 id: git-hooks
 scope: workflow
-title: Git hooks (commit-msg + post-checkout + pre-commit + pre-push)
+title: Git hooks (commit-msg + post-checkout + post-commit + pre-commit + pre-push)
 status: done
 depends_on:
   - core/feature-mesh
@@ -45,7 +45,7 @@ keywords:
 
 ## Résumé
 
-Trois hooks Git (`commit-msg`, `post-checkout`, `pre-commit`) font respecter le mesh au moment du commit, tiennent `.feature-index.json` à jour entre branches et garantissent une auto-progression agent-agnostic. C'est le point de convergence universel qui assure la parité Claude / Codex / Cursor / Gemini / Copilot / humain CLI.
+Cinq hooks Git (`commit-msg`, `post-checkout`, `post-commit`, `pre-commit`, `pre-push`) font respecter le mesh au moment du commit, tiennent `.feature-index.json` à jour entre branches, protègent la branche par défaut du dépôt distant et garantissent une auto-progression agent-agnostic. C'est le point de convergence universel qui assure la parité Claude / Codex / Cursor / Gemini / Copilot / humain CLI.
 
 ## Objectif
 
@@ -55,7 +55,7 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 
 ### Inclus
 
-- Les trois hooks livrés : `commit-msg` (validation Conventional + garde `feat:`), `post-checkout` (rebuild d'index) et `pre-commit` (auto-progression universelle).
+- Les cinq hooks livrés : `commit-msg` (validation Conventional, garde `feat:`, clé secrète), `post-checkout` (rebuild d'index), `post-commit` (baseline du mode « fiches hors VCS »), `pre-commit` (auto-progression universelle) et `pre-push` (réécriture ou suppression de la branche par défaut du dépôt distant).
 - Activation via `git config core.hooksPath .githooks && chmod +x .githooks/*` (étape 2 du `_message_after_copy`).
 - Le matching des fichiers stagés contre `touches:`, mutualisé avec les hooks Claude via `_lib.sh` (`features_matching_path`).
 
@@ -121,8 +121,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `tests/unit/test-pre-commit-worklog-stage.sh` : la fiche d'une trace résiduelle n'est pas re-stagée ; chaque re-stage effectif est annoncé sur stderr ; aucune annonce pour la feature résiduelle.
 - `tests/unit/test-pre-push-base-branch.sh` : vrais envois vers un dépôt local ; huit formes de réécriture ou de
   suppression de la base refusées, adresse d'envoi distincte comprise ; tout autre envoi accepté.
-- `tests/unit/test-check-commit-features-relevance.sh` : neuf cas refusés (sept
-  fournisseurs), sept lignes voisines acceptées ; fusion et cherry-pick : clé déjà enregistrée signalée, clé ajoutée refusée.
+- `tests/unit/test-check-commit-features-relevance.sh` : treize cas refusés (sept
+  fournisseurs, quatre suites banales comme `abcd` ou `1234`), sept lignes voisines acceptées ; fusion et cherry-pick : clé déjà enregistrée signalée, clé ajoutée refusée.
 - `tests/unit/test-check-commit-perimeter.sh` : fichier hors liste → exit 1 et listé ; glob couvrant → exit 0 ; attendu absent → ⚠️ sans échec ; mode `--staged` avec liste sur stdin.
 
 Preuve de clôture 2026-07-03 :
@@ -150,3 +150,4 @@ Preuve de clôture 2026-07-03 :
 - **2026-09-12** — Réouverture (phase=review) après la rétrospective de la migration Stade (ticketing.apps, commit `140bb779c` réécrit en `969cce35c`) : deux documents d'une autre feature sont entrés dans le commit initial, cause non démontrée. Lecture du hook : il pouvait re-stager la fiche de toute feature présente dans la trace, résiduelle comprise, sans rien afficher. Correctif générique : re-stage borné aux features du commit + annonce stderr ; `check-commit-perimeter.sh` pour comparer prévu / stagé / commité ; étape post-commit dans `aic-ship`.
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `.githooks/commit-msg` et son README (et miroirs) : après succès des refus historiques, avertissement non bloquant `AIC_REVIEW_WARNING:` si la preuve de revue du changement indexé n'est pas validée ; aucun commit qui passe aujourd'hui n'est refusé.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `commit-msg` refuse une clé secrète de forme connue dans une ligne ajoutée (règle C36) et le nouveau `pre-push` refuse une réécriture ou une suppression de la branche par défaut du dépôt distant (règle P36). Écartés : les clés Google `AIza`, publiques dans les applications mobiles, et le refus d'un en-tête de clé privée, courant dans des clés de test.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. La fiche compte les cinq hooks livrés, au lieu de trois.

@@ -102,3 +102,5 @@
 ## 2026-12-20 — surface traversée : mode contre-avis
 
 - Porteur `core/aic-review-adverse-ai` : `_lib.sh` gagne trois fonctions `decision_*`, sans lien avec le contrôle de déclaration des règles métier, inchangé.
+
+- 2026-12-20 (surface traversée, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.

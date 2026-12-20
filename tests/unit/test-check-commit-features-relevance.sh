@@ -174,6 +174,8 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   refused OpenAI "sk-proj-$body$body"
   refused Stripe "sk_""live_$body"
   refused Slack "xox""b-9876543210-9876543210-$body"
+  # Une suite banale dans la valeur n'en fait pas un exemple.
+  for run in abcd ABCD 0000 1234; do refused "contenant $run" "ghp_${body:0:16}$run${body:20}"; done
   refused 'vraie à côté d un exemple' "AKIAIOSFODNN7EXAMPLE ghp_$body"
   accepted 'texte ordinaire' 'Le token, le secret et la clé API sont lus dans ghp_ ou AKIA ; sk-learn, task-proj-x.'
   accepted 'exemple AWS' 'aws_access_key_id = AKIAIOSFODNN7EXAMPLE'
@@ -211,6 +213,6 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   printf 'sk_live_%s\n' "$body" >> src/y.txt; git add -A src
   if hook >/dev/null; then fail "clé ajoutée pendant un cherry-pick acceptée"; fi
 )
-echo "  ✓ clé secrète : 9 refus, 7 lignes voisines acceptées, lignes ajoutées seulement, reprises Git comprises"
+echo "  ✓ clé secrète : 13 refus, 7 lignes voisines acceptées, lignes ajoutées seulement, reprises Git comprises"
 
 echo "✅ test-check-commit-features-relevance PASS"

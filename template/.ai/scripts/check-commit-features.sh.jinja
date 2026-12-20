@@ -145,7 +145,7 @@ fi
 # refusée. La valeur n'est jamais réaffichée.
 if [[ -n "$commit_message_path" ]] && vcs_has_staging_area; then
   secret_re='(^|[^A-Za-z0-9_])(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}|glpat-[A-Za-z0-9_-]{20,}|sk-ant-[a-z0-9]+-[A-Za-z0-9_-]{80,}|sk-proj-[A-Za-z0-9_-]{40,}|sk_live_[A-Za-z0-9]{24,}|xox[bp]-[0-9]{10,}-[0-9]{10,}-[A-Za-z0-9-]{20,})($|[^A-Za-z0-9_])'
-  example_re='xxxx|0000|1234|abcd|example|fake'
+  example_re='xxxx|example|fake'
   private_re='-----BEGIN [A-Z ]*PRIVATE KEY-----'
   # added_secret_lines [commit] [-- chemin] : lignes ajoutées suspectes ; code non nul si git échoue.
   added_secret_lines() {

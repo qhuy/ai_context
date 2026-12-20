@@ -312,3 +312,5 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 - HANDOFF du lot — from_scope: quality ; to_scope: core (`core/dogfood-runtime-sync`, `core/starter-proof-and-docs`, `core/starter-engine`, `core/tech-stack-presets`) ; status: accepté (accord utilisateur du 2026-12-19) ; files_touched: `QUALITY_GATE.md` ; pending: formulation « par tâche » et script `audit-features` côté core ; risks: aucun identifié.
 
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; l'appel de la fraîcheur en fin de contrôle n'est pas modifié.
+
+- 2026-12-20 (surface traversée, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.

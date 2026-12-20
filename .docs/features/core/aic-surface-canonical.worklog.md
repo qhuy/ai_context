@@ -747,3 +747,5 @@ DONE — scripts, miroirs, procédures et tests alignés le 2026-12-20.
 
 ### Status
 DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
+
+- 2026-12-20 (contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Sept fournisseurs et quatre suites banales sont testés.
