@@ -258,3 +258,26 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   un blocage inscrit par le commit le signale ; à corriger avant tout « refuse » dans ce mode ; (2) un reçu laissé par un
   commit abandonné après le contrôle couvre un nouvel essai `--no-verify` du même contenu et du même parent ; (3) la
   section rollback de `core/features-out-of-vcs` dit encore que `post-commit` sort aussitôt sans ce mode.
+
+## 2026-12-20 — barrière au commit, lot 1, partie envoi
+
+- Livré : plage (`check --base/--head`, `check --envoi`, `pre-push`), appel par `.githooks/pre-push` et `aic.sh ship`, verdict
+  de suite par arbre (`check-baseline-regression.sh --lookup`), lignes `etape=envoi`, relevé des envois et des trois moments de
+  D2, `--evidence-root` de `check-review-evidence.sh`. Test `test-delivery-barrier-push.sh`. Réglage laissé à « signale ».
+- Réserves de `2026-12-20-f60b4da5.md` levées, les deux premières rouges avant le code : (1) blocages du dernier commit
+  enregistrés par `docs-baseline.sh --write` en mode « fiches hors VCS » ; (2) reçu lié à la commande Git qui l'a écrit ;
+  (3) retour arrière de `core/features-out-of-vcs` corrigé.
+- Rouge avant le code : le nouveau test, joué sur l'ancien code sans s'arrêter, donne 86 vérifications en échec.
+- Limites : une copie dont les hooks désignent un dossier sans ce `pre-push` n'a pas la barrière à l'envoi ; `git push
+  --no-verify` ne laisse aucune trace ; ce que le serveur possède est lu dans les références suivies, donc au dernier
+  `git fetch` ; un envoi rejeté ensuite par le serveur est compté.
+- Relecture croisée, ronde 1 (`2026-12-20-e8bcef93.md`, `go avec réserves`) : sans `ps`, le reçu d'un commit abandonné était
+  encore accepté. Corrigé par l'horodatage du fichier de message ; cas de test rouge avant la correction. Git pour Windows :
+  Hypothèse, non essayé sur un vrai poste.
+- HANDOFF — from_scope: quality ; to_scope: workflow (`git-hooks`), core (`features-out-of-vcs`, `aic-surface-canonical`,
+  `dogfood-runtime-sync`) ; status: accepté (demande du lot) ; files_touched: `pre-push`, README des hooks, `docs-baseline.sh`,
+  `aic.sh`, fiches ; risks: aucun refus activé.
+- Relecture croisée, ronde 2 (`2026-12-20-db1a06b6.md`, `go avec réserves`), dernière ronde du lot : les réserves précédentes
+  sont levées. Deux réserves nouvelles, sans effet en mode « signale », à corriger avant tout « refuse » : (1) dans le relevé,
+  un envoi refusé plusieurs fois, ou refusé puis accepté, compte chaque refus à part au lieu de son dernier état ;
+  (2) `pre-push` lit le réglage par `_lib.sh` : si ce fichier est lui-même cassé, une panne laisse passer l'envoi.

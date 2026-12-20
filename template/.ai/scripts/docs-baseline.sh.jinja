@@ -10,7 +10,8 @@
 # Fichier local, jamais versionné (cf. .ai/.gitignore).
 #
 # Usage :
-#   bash .ai/scripts/docs-baseline.sh --write     # (re)génère la baseline
+#   bash .ai/scripts/docs-baseline.sh --write     # (re)génère la baseline, et l'état des
+#                                                 # blocages que lit check-delivery-barrier.sh
 #   bash .ai/scripts/docs-baseline.sh --changed   # docs modifiées depuis
 #   bash .ai/scripts/docs-baseline.sh --status    # résumé lisible
 #
@@ -61,6 +62,10 @@ write_baseline() {
 case "$action" in
   --write)
     write_baseline
+    # Même moment, même raison : sans Git, rien d'autre ne dit quels blocages étaient ouverts au
+    # dernier commit. Tous les post-commit livrés appellent --write dans ce mode.
+    [[ ! -f "$script_dir/check-delivery-barrier.sh" ]] \
+      || bash "$script_dir/check-delivery-barrier.sh" snapshot >/dev/null </dev/null || true
     echo "baseline écrite : $baseline ($(feature_docs_on_disk | grep -c . || true) doc(s))"
     ;;
   --changed)

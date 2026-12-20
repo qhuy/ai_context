@@ -836,7 +836,7 @@ warn_staged_blockers() {
 run_ship() {
   cd "$repo_root"
   local freshness measure_total staged modified commit_hint staged_paths staged_label
-  local scope_id="${1:-}" evidence_line baseline_line
+  local scope_id="${1:-}" evidence_line baseline_line barrier_lines
   local evidence_args=() blocking_failures=0
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
@@ -888,6 +888,13 @@ Autres contrôles :
 Preuves (bloquantes pour GO dans aic-ship) :
 - revue du delta: $evidence_line
 - non-régression: $baseline_line
+
+Barrière de livraison (n'entre pas dans le code de sortie) :
+EOF
+  # Contenu indexé s'il y en a, sinon ce que l'envoi de la branche publierait.
+  barrier_lines="$(bash "$script_dir/check-delivery-barrier.sh" check "$([[ "$staged" -gt 0 ]] && echo --staged || echo --envoi)" 2>&1 </dev/null || true)"
+  sed 's/^/> /' <<< "${barrier_lines:-BARRIERE: indisponible}"
+  cat <<EOF
 
 Fichiers :
 EOF

@@ -240,3 +240,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles) : `test-check-features-type-required.sh` couvre aussi les ids génériques signalés et le journal absent signalé ; aucun changement du profil strict `type`.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `test-check-features-type-required.sh` couvre aussi la longueur des champs `progress` ; le contrôle du champ `type` n'est pas modifié. `MIGRATION.md` complété.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `MIGRATION.md` annonce la barrière à l'envoi, qui signale sans refuser ; comportement de cette fiche inchangé.

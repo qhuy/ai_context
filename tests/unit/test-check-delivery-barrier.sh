@@ -291,15 +291,18 @@ for state in cassée absente; do
 done
 ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse"
 
-# ─── Hors Git, et plage non livrée ───
+# ─── Hors Git ───
 mkdir -p "$tmp/nogit/.ai"
 cp -R "$repo_root/.ai/scripts" "$tmp/nogit/.ai/scripts"
 printf 'docs_root: ".docs"\nvcs:\n  provider: "tfvc"\n' > "$tmp/nogit/.ai/config.yml"
 cd "$tmp/nogit"
 out="$(bash "$barrier" check --staged 2>&1)" || fail "barrière en échec hors Git"
 [[ "$out" == 'BARRIERE: skipped reason=provider-non-git' ]] || fail "hors Git : $out"
-rc=0; bash "$barrier" check --base=a --head=b > /dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 2 ]] || fail "plage : code 2 attendu, reçu $rc"
-ok "hors Git : la barrière se retire ; plage annoncée comme non livrée"
+for other in 'check --base=a --head=b' 'check --envoi' 'pre-push origin adresse'; do
+  read -ra words <<< "$other"
+  out="$(bash "$barrier" "${words[@]}" 2>&1 < /dev/null)" || fail "$other : en échec hors Git"
+  [[ "$out" == 'BARRIERE: skipped reason=provider-non-git' ]] || fail "$other, hors Git : $out"
+done
+ok "hors Git : la barrière se retire, au commit comme pour une plage"
 
 echo 'PASS test-check-delivery-barrier'

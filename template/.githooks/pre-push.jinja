@@ -1,13 +1,18 @@
 #!/bin/bash
-# pre-push : refuse un envoi forcé ou une suppression sur la branche par défaut du dépôt distant.
+# pre-push : refuse un envoi forcé ou une suppression sur la branche par défaut du dépôt distant,
+# puis appelle la barrière de livraison, qui signale ce qui manque aux commits envoyés.
 # Activation : git config core.hooksPath .githooks
 #
 # Git passe le nom du dépôt distant en $1, l'adresse d'envoi en $2 et une ligne par
 # référence envoyée sur stdin. La branche est demandée à l'adresse d'envoi, qui peut
 # différer de celle de lecture (à défaut, lue dans la copie locale si les deux sont les
 # mêmes), et seulement pour un envoi qui réécrit ou supprime : un envoi ordinaire ne coûte rien.
+#
+# Le refus reste écrit ici : il tient même si la barrière manque ou tombe en panne. La barrière vit
+# dans .ai/scripts/ : une copie de travail qui utilise les hooks d'une autre lance la sienne.
 
 zero='^0+$'
+refs="$(cat)"
 while read -r _ local_sha remote_ref remote_sha; do
   [[ "$remote_ref" == refs/heads/* ]] || continue
   [[ "$remote_sha" =~ $zero ]] && continue   # branche nouvelle côté distant
@@ -25,5 +30,20 @@ while read -r _ local_sha remote_ref remote_sha; do
     echo "   Récupérer la branche distante (git fetch), intégrer ses commits, puis envoyer sans forcer." >&2
     exit 1
   fi
-done
+done <<< "$refs"
+
+# Seul le code 10 de la barrière refuse un envoi, et il n'existe que sous « delivery.barrier: refuse ».
+# Absente ou en panne, elle n'arrête un envoi que sous ce même réglage.
+scripts=.ai/scripts
+rc=0
+bash "$scripts/check-delivery-barrier.sh" pre-push "$1" "$2" >&2 <<< "$refs" || rc=$?
+[[ "$rc" -ne 10 ]] || exit 1
+if [[ "$rc" -ne 0 ]]; then
+  # shellcheck source=/dev/null
+  if [[ "$(. "$scripts/_lib.sh" 2>/dev/null && project_config_scalar delivery barrier)" == refuse ]]; then
+    echo "BARRIERE: indisponible (code $rc) ; envoi refusé (delivery.barrier: refuse)." >&2
+    exit 1
+  fi
+  echo "BARRIERE: indisponible (code $rc) ; l'envoi continue, sans ligne au journal." >&2
+fi
 exit 0

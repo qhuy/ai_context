@@ -156,8 +156,9 @@ Quand `features.vcs_tracked: false` :
   resynchronise à la main avec `docs-baseline.sh --write`.
 - Plan de rollback : retirer la clé ou la remettre à `true`. La baseline n'est
   alors plus lue (`check-feature-freshness.sh:146` ne l'interroge que si
-  `features_vcs_tracked` échoue) et `post-commit` sort tout de suite
-  (`.githooks/post-commit:28`). `.ai/.docs-baseline.json` est gitignoré
+  `features_vcs_tracked` échoue) et `post-commit` ne la met plus à jour ; il
+  continue d'appeler la barrière de livraison, qui ne dépend pas de ce mode et
+  lit alors les blocages dans Git. `.ai/.docs-baseline.json` est gitignoré
   (`.ai/.gitignore:31`) et peut être supprimé sans effet. Retour à une version
   antérieure du template : `copier update --vcs-ref=v1.6.0` — Hypothèse, non
   exécuté.
@@ -196,3 +197,4 @@ Quand `features.vcs_tracked: false` :
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; le mode « fiches hors VCS » n'est pas modifié.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier, et `post-commit` l'appelle avant la baseline ; miroirs alignés, comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `docs-baseline.sh --write` enregistre aussi, dans le dossier Git, les blocages ouverts au dernier commit, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit ; format de la baseline inchangé. Retour arrière corrigé : `post-commit` n'arrête que la baseline, pas la barrière.

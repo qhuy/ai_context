@@ -47,6 +47,17 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   - Réglage dans `.ai/project/config.yml`, section `delivery` : `barrier: signale` (défaut), `refuse` ou `eteinte`.
   - Sous TFVC, en mode `lite` ou hooks non activés, rien ne se passe : il n'y a pas de hook pour l'appeler.
   - Un hook `post-commit` propre au projet doit appeler `check-delivery-barrier.sh post-commit` pour garder cette trace.
+- **La même barrière à l'envoi, jamais bloquante par défaut** : `git push` affiche des lignes `BARRIERE:` quand un commit
+  envoyé n'a pas de relecture, qu'une fiche liée est bloquée ou qu'aucun verdict vert de la suite n'est connu pour ce
+  contenu. Compter environ une seconde et demie par envoi, et une seconde de plus par commit relu séparément.
+  - Voir d'avance : `bash .ai/scripts/check-delivery-barrier.sh check --envoi`, aussi affiché par `aic.sh ship`.
+  - Le verdict de la suite vient de `check-baseline-regression.sh`, lancé sur ce contenu avant ou après le commit ; sans
+    `quality.full_test_cmd`, la suite est notée « non configurée », sans avertissement.
+  - Un hook `pre-push` propre au projet doit donner les lignes reçues à
+    `check-delivery-barrier.sh pre-push "$1" "$2"`, et refuser l'envoi sur le code 10.
+  - Premier envoi vers un dépôt distant vide ou jamais récupéré : `base inconnue`, dit et noté, jamais refusé.
+- **Fiches hors Git** (`features.vcs_tracked: false`) : lancer une fois `bash .ai/scripts/docs-baseline.sh --write` après la
+  mise à jour, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit.
 
 ---
 

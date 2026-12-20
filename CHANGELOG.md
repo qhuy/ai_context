@@ -11,6 +11,11 @@
   si une relecture existe pour ce contenu exact et si une fiche liée a un blocage ouvert, puis le note dans un journal
   commun aux copies de travail, jamais versionné. Un commit fait sans les contrôles (`--no-verify`, cherry-pick, revert,
   rebase) est affiché et noté. Elle ne refuse rien par défaut ; `delivery.barrier: refuse` ou `eteinte` change ce réglage.
+- **La même barrière à l'envoi et dans `aic.sh ship`** (`quality/review-evidence-gate`) : le hook `pre-push` juge les seuls
+  commits que l'envoi ajoute au serveur : relecture de la plage ou de chaque commit, blocage d'une fiche liée, verdict de la
+  suite. `check-delivery-barrier.sh report` compte aussi les envois.
+- **Verdict de la suite lu sans la lancer** (`quality/review-evidence-gate`) : `check-baseline-regression.sh --lookup`
+  retrouve après le commit un verdict obtenu avant, car sa clé est le contenu testé. `--reuse` ne change pas.
 
 ### Modifié
 

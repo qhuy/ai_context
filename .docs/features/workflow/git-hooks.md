@@ -96,7 +96,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
   jamais réaffichée, marqueur `EXAMPLE`, `FAKE` ou `xxxx` pour un exemple) ; un en-tête de clé privée est signalé,
   comme une clé déjà enregistrée dans le commit qu'une fusion, un cherry-pick ou un rebase rejoue.
 - `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant ; branche
-  par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus.
+  par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus ; la barrière de livraison
+  (`quality/review-evidence-gate`) signale ensuite ce qui manque, et ne refuse que sous `delivery.barrier: refuse`.
 - Langue du message imposée par `commit_language` (fr/en).
 - Idempotence : si le hook Claude `Stop` a déjà auto-progressé dans le même tour, `.session-edits.flushed` est vide ou les phases sont déjà basculées → `pre-commit` est un no-op.
 - `pre-commit` n'ajoute jamais un fichier au commit en silence : tout re-stage est annoncé sur stderr, et seul un fichier d'une feature couverte par un fichier stagé dans ce commit peut être re-stagé.
@@ -152,3 +153,4 @@ Preuve de clôture 2026-07-03 :
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `commit-msg` refuse une clé secrète de forme connue dans une ligne ajoutée (règle C36) et le nouveau `pre-push` refuse une réécriture ou une suppression de la branche par défaut du dépôt distant (règle P36). Écartés : les clés Google `AIza`, publiques dans les applications mobiles, et le refus d'un en-tête de clé privée, courant dans des clés de test.
 - 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. La fiche compte les cinq hooks livrés, au lieu de trois.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `commit-msg` signale en plus les blocages ouverts des fiches liées, par `check-commit-features.sh` ; `post-commit` appelle `check-delivery-barrier.sh post-commit`, qui affiche et note un commit fait sans les contrôles. Aucun refus nouveau.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `pre-push` garde son refus, écrit dans le hook, puis appelle `check-delivery-barrier.sh pre-push`, qui signale ce qui manque aux commits envoyés. Aucun refus nouveau par défaut.

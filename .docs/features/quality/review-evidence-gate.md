@@ -20,6 +20,7 @@ touches:
   - .ai/scripts/check-delivery-barrier.sh
   - template/.ai/scripts/check-delivery-barrier.sh.jinja
   - tests/unit/test-check-delivery-barrier.sh
+  - tests/unit/test-delivery-barrier-push.sh
   - tests/unit/test-delta-fingerprint.sh
   - tests/unit/test-check-review-evidence.sh
   - tests/unit/test-check-baseline-regression.sh
@@ -35,6 +36,10 @@ touches_shared:
   - template/.ai/scripts/check-commit-features.sh.jinja
   - .githooks/post-commit
   - template/.githooks/post-commit.jinja
+  - .githooks/pre-push
+  - template/.githooks/pre-push.jinja
+  - .ai/scripts/docs-baseline.sh
+  - template/.ai/scripts/docs-baseline.sh.jinja
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
   - .ai/workflows/quality-gate.md
@@ -58,6 +63,8 @@ keywords:
   - même plancher qualité en conversation et en autonome
   - barrière au commit qui signale et tient un journal
   - commit fait sans les contrôles rendu visible
+  - barrière à l'envoi, plage ajoutée au serveur
+  - verdict de la suite retrouvé après le commit
 external_refs:
   cadrage_reference: "bob-cadrage .docs/features/workflow/dev-autonome-revue-par-debat.md (grille A–D, critère A6)"
 doc:
@@ -71,9 +78,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "barrière au commit livrée en mode « signale » avec son journal ; reste la partie « à l'envoi et à la demande »"
+  step: "barrière livrée au commit, à l'envoi et dans aic.sh ship, en mode « signale », avec son journal"
   blockers: []
-  resume_hint: "Suite : plage envoyée, hook pre-push, suite lue sans lancement, aic.sh ship. Après 50 commits et 20 envois au journal, trancher D1 à D3 du cadrage du 2026-12-20."
+  resume_hint: "Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
   updated: 2026-12-20
 ---
 
@@ -121,6 +128,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   `commit-msg` ; le workflow `review-evidence.yml` ; leurs tests.
 - Barrière au commit (2026-12-20) : `check-delivery-barrier.sh`, appelée par `check-commit-features.sh` et par le hook
   `post-commit` ; elle réunit relecture et blocages ouverts des fiches liées, signale, et tient un journal.
+- La même barrière à l'envoi (`pre-push`) et dans `aic.sh ship`, sur les commits que l'envoi ajoute au serveur, avec le
+  verdict de la suite lu sans la lancer (`check-baseline-regression.sh --lookup`).
 
 ### Hors périmètre
 
@@ -201,6 +210,29 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   avec la copie) et un dossier du poste (chemin personnel, mélange des dépôts).
 - **Blocages comptés s'ils existent avant (HEAD) et après (index)**, au texte près : inscrire, lever ou reformuler un
   blocage ne signale pas le commit lui-même. Le champ reste une aide à la reprise ; la barrière ne change pas son sens.
+- **Base d'une plage envoyée = un commit que le serveur possède déjà**, jamais une branche cible devinée. Ce que le serveur
+  possède : ses références suivies par le poste, la version de la référence annoncée par Git au hook, et les références
+  précédentes du même envoi. Branche nouvelle : le dernier commit publié ; branche déjà envoyée : sa tête publiée ; envoi
+  forcé : le dernier commit commun ; étiquette : comme une branche si elle publie des commits ; suppression : rien. Répond à
+  l'objection du contre-avis D2. Écarté : toujours comparer à la branche par défaut, ce qui rejuge les commits déjà publiés
+  d'une branche de version ou de regroupement. Rien de connu du serveur, ou aucun ancêtre publié : « base inconnue », dite et
+  notée, jamais refusée, sinon le premier envoi d'un dépôt serait impossible.
+- **Plusieurs bases peuvent servir une même relecture** : une preuve qui part de n'importe quel commit publié couvre au
+  moins tout ce que l'envoi ajoute ; l'embranchement de la branche par défaut est donc essayé aussi. Une fusion automatique
+  (même arbre que `git merge-tree`) est couverte par ses commits ; une résolution de conflit demande sa relecture.
+- **Verdict de suite rangé par arbre, à part de `.ai/.baseline-results`** : fichier `aic-suite.verdicts` du dossier Git
+  commun. La mémoire de `--reuse`, sa clé et ses dix entrées ne changent pas, donc une ancienne version du script lit encore
+  ce que celle-ci écrit. L'arbre couvre journaux et preuves (lot Q0) : une ligne de journal ajoutée après la suite la périme.
+  Un fichier testé qui change pendant la suite interdit la mémorisation par arbre.
+- **Refus historique du `pre-push` gardé dans le hook**, pas déplacé dans un script : il tient si la barrière manque.
+- **Trace après commit dans les copies aux hooks anciens : laissée de côté.** Leur `post-commit` n'appelle aucun script
+  quand les fiches sont versionnées, il charge seulement `_lib.sh` ; faire écrire une bibliothèque à son chargement ne serait
+  ni simple ni sûr. L'envoi et `aic.sh ship` voient ces commits.
+- **Reçu lié à la commande Git** : numéro et heure de départ du processus `git`. Un hook `prepare-commit-msg` ferait pareil,
+  mais entrerait en conflit avec celui d'un projet. Sans `ps` (bac à sable, Git pour
+  Windows) : horodatage du fichier de message, que chaque `git commit` réécrit.
+- **Fiches hors VCS : blocages enregistrés par `docs-baseline.sh --write`**, que tous les `post-commit` livrés appellent déjà
+  dans ce mode. État absent : contrôle impossible, jamais « aucun blocage ». À l'envoi, un blocage est signalé sans refus.
 - **Réglage « refuse » : la lettre de la décision** (relecture, et blocage d'une fiche liée autrement que par un chemin
   partagé), faute de choix sur D1. Écrit et testé, activé nulle part ; à resserrer selon le journal.
 
@@ -270,14 +302,21 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - `commit-msg` (phase A) : code de `check-commit-features.sh` inchangé en cas de refus ; sinon 0,
   avec `AIC_REVIEW_WARNING:` sur stderr quand la preuve du changement indexé n'est pas `ok`.
 - `check-delivery-barrier.sh check --staged [--hook]` : première ligne
-  `BARRIERE: passe|signale|refuse relecture=… blocages=<n> suite=non-mesuree`, puis une ligne par contrôle ; code 0, ou 10 sous
-  le réglage « refuse » ; 2 sur usage. Au commit (`--hook`), silence si rien ne manque. `--base/--head` : réservé, code 2.
-  Hors Git : `BARRIERE: skipped reason=provider-non-git`, code 0. `post-commit` : toujours 0.
+  `BARRIERE: passe|signale|refuse relecture=… blocages=<n> suite=…`, puis une ligne par contrôle ; code 0, ou 10 sous
+  le réglage « refuse » ; 2 sur usage. Au commit (`--hook`), silence si rien ne manque et `suite=non-mesuree`.
+- `check --base=<ref> --head=<ref>`, `check --envoi` et `pre-push <dépôt distant> <adresse>` : même ligne, suivie de
+  `plage=<base>..<tête> commits=<n>`. `suite=verte|rouge|heritee|non-memorisee|non-configuree|non-mesurable|sans-objet|indisponible`.
+  Seul `pre-push` écrit au journal, et se tait si rien ne manque. Plus de 50 commits : seule la plage entière est cherchée.
+- `check-baseline-regression.sh --lookup[=<commit>]` : rend le verdict mémorisé pour ce contenu, avec son code et
+  `reused=…`, sans lancer la suite ; `BASELINE: unmeasured reason=…`, code 3, si rien n'est mémorisé.
+- `check-review-evidence.sh --evidence-root=<dossier>` : cherche les preuves ailleurs que dans le dossier des fiches.
+- `check-delivery-barrier.sh` hors Git : `BARRIERE: skipped reason=provider-non-git`, code 0. `post-commit` : toujours 0.
 - `check-delivery-barrier.sh report [--seuil=50] [--detail]` : `BARRIERE_JOURNAL: commits=… objectif=… atteint=oui|non …`,
-  puis le nombre de commits que chaque règle candidate aurait refusés.
+  puis le nombre de commits que chaque règle candidate aurait refusés ; puis `BARRIERE_ENVOIS: envois=… objectif=20 …`
+  (`--seuil-envois`), les règles candidates à l'envoi et les trois moments du contre-avis D2.
 - `delivery.barrier` : `signale` (défaut), `refuse`, `eteinte` ; `.ai/project/config.yml`, puis `.ai/config.yml`. Une valeur
   inconnue vaut `signale` et se dit. Barrière absente ou en panne : le commit passe, sauf sous « refuse ».
-- Journal `aic-barriere.journal` : une ligne par commit, champs `clé=valeur` ; identifiants de fiches et empreintes Git
+- Journal `aic-barriere.journal` : une ligne par commit (`etape=commit`) ou par référence envoyée (`etape=envoi`), champs `clé=valeur` ; identifiants de fiches et empreintes Git
   seulement, aucun chemin, message, nom ni texte.
 - `review-evidence.yml` (phase A) : déclencheur `pull_request` sans filtre de chemins, droits en
   lecture, `continue-on-error`, généré seulement pour `vcs_provider: git` avec CI active ; surveillé
@@ -306,6 +345,10 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - Barrière : `test-check-delivery-barrier.sh` (vrais commits dans des dépôts jetables : signalé, silencieux, refusé, commit
   non contrôlé, hooks d'une autre copie, barrière absente ou cassée, relevé, hors Git). Durée ajoutée mesurée le
   2026-12-20 sur un clone de ce dépôt : 1,2 s par commit (1,7 s avant, 3,0 s après, cinq essais chacun).
+- Barrière à l'envoi : `test-delivery-barrier-push.sh` (vrais envois vers un dépôt distant local : chaque cas de base, commits
+  hors contrôle, suite retrouvée après le commit, refus et passage, script absent ou cassé, reçu abandonné, fiches hors Git).
+  Durées mesurées le 2026-12-20 sur un clone de ce dépôt : 1,5 s pour un commit relu (0,05 s avant), 12 s pour dix commits
+  relus un par un, 2,9 s pour 18 commits dont un sans preuve ; `aic.sh ship` : 1,2 à 1,7 s de plus, sur 39 s.
 
 ## Déploiement / rollback
 

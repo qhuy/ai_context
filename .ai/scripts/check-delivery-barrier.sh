@@ -1,14 +1,19 @@
 #!/bin/bash
-# check-delivery-barrier.sh — Barrière de livraison : dit ce qui manque à un commit et le note.
+# check-delivery-barrier.sh — Barrière de livraison : dit ce qui manque à un commit ou à un envoi, et le note.
 #
-# Elle tourne à chaque commit sans que personne y pense : check-commit-features.sh l'appelle en
-# mode message de commit, le hook post-commit l'appelle après. Par défaut elle SIGNALE et ne
-# refuse rien : son journal sert à décider quelle règle pourra refuser sans se tromper.
+# Elle tourne sans que personne y pense : check-commit-features.sh l'appelle à chaque commit, le
+# hook post-commit après, le hook pre-push à chaque envoi, et `aic.sh ship` l'affiche. Par défaut
+# elle SIGNALE et ne refuse rien : son journal sert à décider quelle règle pourra refuser sans se
+# tromper.
 #
 # Usage :
 #   bash .ai/scripts/check-delivery-barrier.sh check --staged [--hook]
+#   bash .ai/scripts/check-delivery-barrier.sh check --base=<ref> --head=<ref>
+#   bash .ai/scripts/check-delivery-barrier.sh check --envoi
+#   bash .ai/scripts/check-delivery-barrier.sh pre-push <dépôt distant> <adresse>   (références sur stdin)
 #   bash .ai/scripts/check-delivery-barrier.sh post-commit
-#   bash .ai/scripts/check-delivery-barrier.sh report [--seuil=<n>] [--detail]
+#   bash .ai/scripts/check-delivery-barrier.sh snapshot
+#   bash .ai/scripts/check-delivery-barrier.sh report [--seuil=<n>] [--seuil-envois=<n>] [--detail]
 #
 # check --staged : trois contrôles sur le contenu indexé, une ligne de verdict chacun.
 #   relecture  check-review-evidence.sh --staged : une preuve existe-t-elle pour ce contenu exact ?
@@ -19,26 +24,56 @@
 #                touches  un fichier du commit est couvert par `touches:`
 #                partage  un fichier du commit est couvert par `touches_shared:`
 #                indexee  la fiche ou son journal est dans le commit
-#   suite      non mesurée à cette étape.
+#   suite      non mesurée par --hook ; sinon affichée, sans compter dans le verdict.
 #   Sans objet : premier commit d'un dépôt ; journaux et preuves seuls (empreinte vide).
 #   --hook : écrit le journal et le reçu du commit, et se tait quand rien ne manque.
-#   --base=<ref> --head=<ref> : plage de commits, réservée à l'étape « envoi » ; pas livrée, code 2.
+#
+# Plage (envoi, ou --base/--head) : les commits que l'envoi AJOUTE au serveur.
+#   Le serveur possède déjà : ses références suivies par ce poste (refs/remotes/<dépôt>/*), la
+#   version de la référence envoyée que Git annonce au hook, et les références précédentes du même
+#   envoi. Tout le reste est jugé. La base est donc un commit déjà publié, jamais une devinette :
+#     branche nouvelle          le dernier commit publié dont elle part
+#     branche déjà envoyée      sa tête sur le serveur ; la partie publiée n'est pas rejugée
+#     cible autre que la branche par défaut   même règle, la cible n'a pas besoin d'être connue
+#     réécriture (envoi forcé)  le dernier commit commun
+#     étiquette                 jugée si elle publie des commits neufs, sinon rien
+#     suppression               rien : elle ne publie aucun contenu
+#   Base inconnue (dépôt distant jamais récupéré, historique sans ancêtre publié) : dit et noté,
+#   jamais refusé.
+#   relecture  valable si une preuve couvre la plage entière (depuis toute base déjà publiée : celle
+#              ci-dessus, ou l'embranchement de la branche par défaut), ou si chaque commit a la
+#              sienne. Une fusion automatique sans changement propre est couverte par ses commits.
+#              Les preuves sont lues dans la branche envoyée, puis sur le disque.
+#   blocages   ouverts à la base et à la tête, pour les fichiers des commits envoyés.
+#   suite      verdict mémorisé pour le contenu de la tête (check-baseline-regression.sh --lookup),
+#              jamais lancé. Absent, rouge ou rouge hérité : signalé. Non configurée ou non
+#              mesurable (fiches ignorées par Git) : noté seulement.
+#   Sans objet : journaux et preuves seuls.
+# check --envoi : même contrôle sur ce que l'envoi de la branche courante publierait ; ni journal.
 # post-commit : note et affiche un commit qui n'a pas passé la barrière (--no-verify, cherry-pick,
 #   revert, rebase). Toujours code 0.
-# report : compte, d'après le journal, les commits vus et ceux que chaque règle candidate aurait
-#   refusés ; --seuil (50 par défaut) dit si l'essai a vu assez de commits ; --detail les nomme.
+# snapshot : en mode « fiches hors VCS », enregistre les blocages ouverts au dernier commit, seul
+#   moyen de distinguer ensuite un blocage ancien d'un blocage inscrit par le commit suivant. Appelé
+#   par docs-baseline.sh --write, que tous les hooks post-commit livrés lancent dans ce mode.
+# report : compte, d'après le journal, les commits et les envois vus, et ceux que chaque règle
+#   candidate aurait refusés ; --seuil (50 commits) et --seuil-envois (20) disent si l'essai en a vu
+#   assez ; --detail les nomme.
 #
 # Réglage `delivery.barrier` (.ai/project/config.yml, puis .ai/config.yml) :
-#   signale  (défaut) affiche et note ; le commit est toujours accepté
+#   signale  (défaut) affiche et note ; le commit ou l'envoi est toujours accepté
 #   refuse   refuse sans preuve valide, ou si une fiche liée par porte, touches ou indexee est
-#            bloquée ; un lien `partage` seul est signalé. Un contrôle impossible refuse aussi.
+#            bloquée ; à l'envoi, aussi sans suite verte. Un lien `partage` seul est signalé, comme
+#            un blocage à l'envoi quand les fiches sont hors VCS (son ancienneté est inconnue). Un
+#            contrôle impossible refuse aussi, sauf une base inconnue.
 #   eteinte  aucun contrôle, aucune trace
 #
-# Journal : <dossier Git commun>/aic-barriere.journal, une ligne par commit, champs `clé=valeur`
-# séparés par des tabulations. Ce dossier est partagé par toutes les copies de travail d'un dépôt et
-# Git ne le versionne jamais. Aucun chemin, nom de fichier, message ni texte de fiche n'y entre.
+# Journal : <dossier Git commun>/aic-barriere.journal, une ligne par commit ou par référence
+# envoyée, champs `clé=valeur` séparés par des tabulations. Ce dossier est partagé par toutes les
+# copies de travail d'un dépôt et Git ne le versionne jamais. Aucun chemin, nom de fichier ou de
+# branche, message ni texte de fiche n'y entre.
 #
-# Sortie : `BARRIERE: <issue> relecture=<…> blocages=<n> suite=non-mesuree`, puis une ligne par contrôle.
+# Sortie : `BARRIERE: <issue> relecture=<…> blocages=<n> suite=<…>`, plus `plage=<base>..<tête>
+# commits=<n>` pour une plage, puis une ligne par contrôle.
 # Codes : 0 accepté ; 10 refus (réglage « refuse ») ; 2 erreur d'usage. Tout autre code est une
 # panne : l'appelant la signale, et ne refuse que sous le réglage « refuse ».
 # Hors Git (TFVC, aucun VCS) : pas de hook, donc rien ; `BARRIERE: skipped`, code 0.
@@ -57,30 +92,39 @@ command_name="${1:-}"
 hook=0
 detail=0
 staged=0
-range=0
+sending=0
+range_base=""
+range_head=""
 threshold=50
+push_threshold=20
+push_args=()
+positive() { case "$2" in ''|*[!0-9]*|0*) usage "$1 doit être un entier positif." ;; esac; }
 for arg in "$@"; do
   case "$command_name:$arg" in
     check:--staged) staged=1 ;;
     check:--hook) hook=1 ;;
-    check:--base=*|check:--head=*) range=1 ;;
+    check:--envoi) sending=1 ;;
+    check:--base=?*) range_base="${arg#*=}" ;;
+    check:--head=?*) range_head="${arg#*=}" ;;
     report:--detail) detail=1 ;;
-    report:--seuil=*)
-      threshold="${arg#*=}"
-      case "$threshold" in ''|*[!0-9]*|0*) usage "--seuil doit être un entier positif." ;; esac
-      ;;
+    report:--seuil=*) threshold="${arg#*=}"; positive --seuil "$threshold" ;;
+    report:--seuil-envois=*) push_threshold="${arg#*=}"; positive --seuil-envois "$push_threshold" ;;
+    pre-push:*) push_args+=("$arg") ;;
     *) usage "argument inconnu '$arg'." ;;
   esac
 done
 case "$command_name" in
-  check|post-commit|report) ;;
+  check)
+    [[ -z "$range_base$range_head" || ( -n "$range_base" && -n "$range_head" ) ]] || usage "--base et --head vont ensemble."
+    [[ $((staged + sending)) -eq $([[ -n "$range_base" ]] && echo 0 || echo 1) ]] \
+      || usage "check attend --staged, --envoi, ou --base avec --head."
+    [[ "$hook" -eq 0 || "$staged" -eq 1 ]] || usage "--hook n'existe qu'avec --staged."
+    ;;
+  pre-push) [[ -n "${push_args[1]+x}" && -z "${push_args[2]+x}" ]] || usage "pre-push attend le dépôt distant et son adresse."; hook=1 ;;
+  post-commit|snapshot|report) ;;
   -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
-  *) usage "commande attendue : check, post-commit ou report." ;;
+  *) usage "commande attendue : check, pre-push, post-commit, snapshot ou report." ;;
 esac
-if [[ "$command_name" == check ]]; then
-  [[ "$range" -eq 0 ]] || usage "le contrôle d'une plage (--base, --head) n'est pas encore livré."
-  [[ "$staged" -eq 1 ]] || usage "check attend --staged."
-fi
 
 cd "$(vcs_root)" || exit 1
 if [[ "$(vcs_provider)" != git ]] || ! git rev-parse --git-dir >/dev/null 2>&1; then
@@ -90,6 +134,7 @@ fi
 
 journal_file="$(git rev-parse --git-common-dir)/aic-barriere.journal"
 receipt_file="$(git rev-parse --git-path aic-barriere.recu)"
+snapshot_file="$(git rev-parse --git-path aic-barriere.blocages)"
 
 barrier_mode=""
 barrier_unknown=""
@@ -114,21 +159,46 @@ journal_add() {
   line="v1"$'\t'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   for field in "$@"; do line="$line"$'\t'"$field"; done
   if ! printf '%s\n' "$line" 2>/dev/null >> "$journal_file"; then
-    echo "BARRIERE: journal non écrit ; ce commit manquera au relevé." >&2
+    echo "BARRIERE: journal non écrit ; cette ligne manquera au relevé." >&2
   fi
 }
 
 # ─── Après le commit ──────────────────────────────────────────────────────────────────
-# Le reçu porte l'arbre et le parent que la barrière a vus ; il ne sert qu'une fois.
+# Commande Git en cours : numéro et heure de départ du processus `git` qui a lancé ce hook. Si `ps`
+# manque, est interdit ou ne sait pas répondre (Git pour Windows) : horodatage fin du fichier de
+# message, que chaque `git commit` réécrit, même avec --no-verify.
+git_invocation() {
+  local message
+  git_process && return 0
+  message="$(git rev-parse --git-path COMMIT_EDITMSG)"
+  { stat -c '%y' "$message" 2>/dev/null || stat -f '%Fm' "$message" 2>/dev/null; } | tr ' ' '_'
+}
+git_process() {
+  local pid="$PPID" steps=0 line parent day month date hour year name
+  while [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 1 && "$steps" -lt 12 ]]; do
+    line="$(LC_ALL=C ps -o ppid= -o lstart= -o comm= -p "$pid" 2>/dev/null)" || return 1
+    read -r parent day month date hour year name <<< "$line"
+    if [[ "${name##*/}" == git ]]; then printf '%s\n' "$pid-$day-$month-$date-$hour-$year"; return 0; fi
+    pid="$parent"
+    steps=$((steps + 1))
+  done
+  return 1
+}
+
+# Le reçu porte l'arbre et le parent que la barrière a vus, et la commande Git qui l'a appelée ; il
+# ne sert qu'une fois. Laissé par un commit abandonné après le contrôle, il vient d'une autre
+# commande : il ne couvre pas un nouvel essai fait avec --no-verify. Commande inconnue d'un côté :
+# arbre et parent suffisent.
 run_post_commit() {
-  local tree parent seen_tree="" seen_head="" gesture subject
-  read_mode
+  local tree parent seen_tree="" seen_head="" seen_git="" current_git gesture subject
   [[ "$barrier_mode" != eteinte ]] || { rm -f "$receipt_file"; return 0; }
   tree="$(git rev-parse -q --verify 'HEAD^{tree}')" || return 0
   parent="$(git rev-parse -q --verify 'HEAD^1' || echo aucun)"
   if [[ -f "$receipt_file" ]]; then
-    read -r seen_tree seen_head < "$receipt_file"
+    read -r seen_tree seen_head seen_git < "$receipt_file"
     rm -f "$receipt_file"
+    current_git="$(git_invocation)"
+    [[ -z "$seen_git" || -z "$current_git" || "$seen_git" == "$current_git" ]] || seen_tree=""
   fi
   if [[ "$seen_tree" == "$tree" ]]; then
     [[ "$seen_head" != "$parent" ]] || return 0
@@ -155,14 +225,17 @@ run_post_commit() {
 # ─── Relevé ───────────────────────────────────────────────────────────────────────────
 # Le journal ne connaît pas l'identifiant d'un commit contrôlé (le hook tourne avant sa création) :
 # on le retrouve par son arbre et son parent. Une ligne sans commit est un commit abandonné après
-# le contrôle, ou un historique supprimé depuis : comptée à part, hors du seuil.
+# le contrôle, ou un historique supprimé depuis : comptée à part, hors du seuil. Un envoi est une
+# tête jugée depuis une base : le même envoi retenté ne compte qu'une fois, son dernier état fait foi.
+# Le hook tourne avant le transfert : un envoi ensuite rejeté par le serveur est compté.
 run_report() {
   if [[ ! -s "$journal_file" ]]; then
     echo "BARRIERE_JOURNAL: commits=0 objectif=$threshold atteint=non introuvables=0 refuses=0 echappes=0"
+    echo "BARRIERE_ENVOIS: envois=0 objectif=$push_threshold atteint=non sans-base=0 refuses=0"
     return 0
   fi
   { git log --all --reflog --format='C%x09%H%x09%T%x09%P' 2>/dev/null; cat "$journal_file"; } \
-    | LC_ALL=C awk -F '\t' -v goal="$threshold" -v detail="$detail" '
+    | LC_ALL=C awk -F '\t' -v goal="$threshold" -v push_goal="$push_threshold" -v detail="$detail" '
       function field(name,   i) {
         for (i = 3; i <= NF; i++) if (index($i, name "=") == 1) return substr($i, length(name) + 2)
         return ""
@@ -182,7 +255,15 @@ run_report() {
         parent_of[$2] = first; commit_of[$3 SUBSEP first] = $2
         next
       }
-      $1 != "v1" || field("etape") != "commit" { next }
+      $1 != "v1" { next }
+      field("etape") == "envoi" {
+        if (field("issue") == "refuse") { push_refused++; next }
+        key = field("tete") SUBSEP field("base")
+        if (!(key in push_row)) push_order[++push_total] = key
+        push_row[key] = $0
+        next
+      }
+      field("etape") != "commit" { next }
       field("etat") == "echappe" {
         escaped++; gestures[field("geste")]++
         uncontrolled[escaped] = sprintf("%s  non contrôlé, geste=%s", substr(field("commit"), 1, 10), field("geste"))
@@ -233,27 +314,72 @@ run_report() {
           for (g in gestures) printf " %s %d ;", g, gestures[g]
           print ""
         }
+        for (k = 1; k <= push_total; k++) {
+          $0 = push_row[push_order[k]]
+          if (field("base") == "inconnue") { baseless++; continue }
+          pushes++
+          review = field("relecture"); list = field("blocages"); tests = field("suite")
+          if (review == "delta-vide") push_exempted++
+          hit[1] = (review != "ok" && review != "delta-vide")
+          hit[2] = (tests == "non-memorisee" || tests == "rouge" || tests == "heritee" || tests == "indisponible")
+          hit[3] = (hit[1] || hit[2])
+          hit[4] = linked(list, "touches")
+          hit[5] = linked(list, "porte")
+          if (hit[2]) suites[tests]++
+          names = ""
+          for (r = 1; r <= 5; r++) if (hit[r]) { push_count[r]++; names = names (names == "" ? "" : ",") "E" r }
+          if (names != "") push_lines[++npush] = sprintf("%s  règles %s  relecture=%s  non-relus=%s sur %s  suite=%s  blocages=%s", substr(field("tete"), 1, 10), names, review, field("non-relus"), field("commits"), tests, list)
+        }
+        print ""
+        printf "BARRIERE_ENVOIS: envois=%d objectif=%d atteint=%s sans-base=%d refuses=%d\n", pushes, push_goal, (pushes >= push_goal ? "oui" : "non"), baseless, push_refused
+        printf "Envois contrôlés : %d, dont %d sans objet (journaux seuls).\n", pushes, push_exempted
+        print "Ce que chaque règle candidate aurait refusé à l\047envoi :"
+        push_label[1] = "ni la plage ni chacun de ses commits n\047a de relecture valide"
+        push_label[2] = "suite de tests non verte pour le contenu envoyé"
+        push_label[3] = "relecture absente ou suite non verte"
+        push_label[4] = "à l\047envoi, blocage d\047une fiche touchée (touches)"
+        push_label[5] = "à l\047envoi, blocage de la seule fiche qui porte la relecture"
+        for (r = 1; r <= 5; r++) printf "- %s : %d (règle E%d)\n", push_label[r], push_count[r], r
+        printf "Suites non vertes : %d sans verdict, %d rouges, %d rouges hérités, %d illisibles.\n", suites["non-memorisee"], suites["rouge"], suites["heritee"], suites["indisponible"]
+        print "Selon le moment choisi (commits et envois refusés) :"
+        printf "- tout à l\047envoi (relecture et suite) : 0 commits, %d envois\n", push_count[3]
+        printf "- relecture au commit, revérifiée à l\047envoi avec la suite : %d commits, %d envois\n", count[1], push_count[3]
+        printf "- suite à l\047envoi seulement, relecture au commit seulement : %d commits, %d envois\n", count[1], push_count[2]
+        if (detail) { print "Envois concernés (tête) :"; for (k = 1; k <= npush; k++) print "- " push_lines[k] }
         if (detail) { print "Commits concernés :"; for (k = 1; k <= nlines; k++) print "- " lines[k]; for (k = 1; k <= escaped; k++) print "- " uncontrolled[k] }
       }'
 }
 
-# ─── Avant le commit ──────────────────────────────────────────────────────────────────
+# ─── Contrôles communs au commit et à l'envoi ─────────────────────────────────────────
+work_dir=""
 tmp_dir=""
-cleanup() { [[ -z "$tmp_dir" ]] || rm -rf "$tmp_dir"; }
+cleanup() { [[ -z "$work_dir" ]] || rm -rf "$work_dir"; }
 trap cleanup EXIT
+# Dossier neuf pour chaque contenu jugé ; le tout est supprimé à la sortie.
+new_tmp_dir() {
+  [[ -n "$work_dir" ]] || work_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-barriere.XXXXXX")" || return 1
+  tmp_dir="$(mktemp -d "$work_dir/lot.XXXXXX")"
+}
 
-# blocked_index <HEAD|index|disque> <dossier> : index JSON des fiches qui portent peut-être un
-# blocage dans cette version. Le filtre ne fait que limiter le nombre de fiches lues : c'est
-# build-feature-index.sh, sur une copie jetable, qui lit leur contenu. Code 1 : lecture impossible.
+# blocked_index <commit|index|disque|photo> <dossier> : index JSON des fiches qui portent peut-être
+# un blocage dans cette version. Le filtre ne fait que limiter le nombre de fiches lues : c'est
+# build-feature-index.sh, sur une copie jetable, qui lit leur contenu. `photo` : l'état enregistré
+# par `snapshot` au dernier commit. Code 1 : lecture impossible ; 3 : aucun état enregistré.
 blocked_index() {
   local version="$1" root="$2" path out wanted=0 found listed="" rc=0
   # Tout `blockers:` sauf une liste vide écrite sur sa ligne.
   local pattern='blockers["'"'"']?[[:space:]]*:[[:space:]]*([^[:space:][]|\[[[:space:]]*[^][:space:]]|\[?[[:space:]]*$)'
-  local grep_cmd=(git grep --no-color -lE "$pattern")
+  local grep_cmd
+  if [[ "$version" == photo ]]; then
+    [[ -f "$snapshot_file" ]] || return 3
+    mkdir -p "$root" && cp "$snapshot_file" "$root/index.json" || return 1
+    jq -e '.features | type == "array"' "$root/index.json" >/dev/null 2>&1
+    return
+  fi
   case "$version" in
     index) grep_cmd=(git grep --cached --no-color -lE "$pattern") ;;
-    HEAD) grep_cmd+=(HEAD) ;;
     disque) grep_cmd=(grep -rlE "$pattern") ;;
+    *) grep_cmd=(git grep --no-color -lE "$pattern" "$version") ;;
   esac
   if [[ "$version" == disque ]]; then grep_cmd+=(-- "$AI_CONTEXT_FEATURES_DIR"); else grep_cmd+=(-- ":(glob)$AI_CONTEXT_FEATURES_DIR/*/*.md"); fi
   # Codes de grep : 0 trouvé, 1 rien ; tout autre code est une panne, jamais « aucun blocage ».
@@ -264,14 +390,14 @@ blocked_index() {
   mkdir -p "$root/.ai" "$root/$AI_CONTEXT_FEATURES_DIR" || return 1
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
-    [[ "$version" == HEAD ]] && path="${path#HEAD:}"
+    case "$version" in index|disque) ;; *) path="${path#"$version:"}" ;; esac
     is_canonical_feature_doc "$path" "$AI_CONTEXT_FEATURES_DIR" || continue
     out="$root/$path"
     mkdir -p "${out%/*}" || return 1
     case "$version" in
-      HEAD) git show "HEAD:$path" > "$out" 2>/dev/null || return 1 ;;
       index) git show ":$path" > "$out" 2>/dev/null || return 1 ;;
       disque) cp "$path" "$out" || return 1 ;;
+      *) git show "$version:$path" > "$out" 2>/dev/null || return 1 ;;
     esac
     wanted=$((wanted + 1))
   done <<< "$listed"
@@ -283,17 +409,16 @@ blocked_index() {
   [[ "$found" == "$wanted" ]]
 }
 
-# list_blockers <porteuse|""> : une ligne `scope/id<TAB>nature+nature<TAB>texte` par fiche liée au
-# contenu indexé et bloquée avant comme après. Code 1 : mesure impossible.
+# list_blockers <porteuses> <version avant> <version après> <fichiers> : une ligne
+# `scope/id<TAB>nature+nature<TAB>texte` par fiche liée à ces fichiers et bloquée avant comme après.
+# Code 1 : mesure impossible ; 3 : état d'avant jamais enregistré (fiches hors VCS).
 list_blockers() {
-  local carrier="$1" version_after=index version_before=HEAD ref doc texts natures paths rel touch globs
+  local carriers="$1" version_before="$2" version_after="$3" paths="$4" ref doc texts natures rel touch globs
   command -v jq >/dev/null 2>&1 || return 1
-  if ! features_vcs_tracked; then version_after=disque; version_before=disque; fi
   blocked_index "$version_after" "$tmp_dir/apres" || return 1
-  # Aucun blocage après le commit : l'état d'avant ne change rien, inutile de le lire.
+  # Aucun blocage après : l'état d'avant ne change rien, inutile de le lire.
   if jq -e '[.features[] | (.progress.blockers // [])[]] | length == 0' "$tmp_dir/apres/index.json" >/dev/null 2>&1; then return 0; fi
-  blocked_index "$version_before" "$tmp_dir/avant" || return 1
-  paths="$(git -c core.quotepath=off diff --cached --name-only --no-renames 2>/dev/null)" || return 1
+  blocked_index "$version_before" "$tmp_dir/avant" || return $?
   jq -r --slurpfile before "$tmp_dir/avant/index.json" '
     ([$before[0].features[] | {key: (.scope + "/" + .id), value: [(.progress.blockers // [])[] | tostring]}] | from_entries) as $old
     | .features[] | (.scope + "/" + .id) as $ref
@@ -303,7 +428,7 @@ list_blockers() {
   while IFS=$'\t' read -r ref texts; do
     [[ -n "$ref" ]] || continue
     natures=""
-    [[ "$ref" != "$carrier" ]] || natures=porte
+    case ",$carriers," in *",$ref,"*) natures=porte ;; esac
     for rel in touches touches_shared; do
       globs="$(jq -r --arg ref "$ref" --arg rel "$rel" '.features[] | select(.scope + "/" + .id == $ref) | (.[$rel] // [])[]' "$tmp_dir/apres/index.json")" || return 1
       while IFS= read -r touch; do
@@ -329,16 +454,88 @@ any_path_matches() {
   return 1
 }
 
-run_check() {
-  local head tree gesture=commit review review_line="" carrier=none level="" evidence=""
-  local blockers="" blockers_rc=0 blockers_key=aucun blockers_n=0 blocking=0 ref natures texts
-  local incomplete=0 refusing=0 issue=passe op
-  read_mode
-  if [[ "$barrier_mode" == eteinte ]]; then
-    [[ "$hook" -eq 1 ]] || echo "BARRIERE: eteinte"
-    return 0
+# read_evidence <ligne> <dossier des preuves> : positionne review, et proof_carrier et proof_level
+# quand une preuve porte l'empreinte exacte de ce contenu, quel que soit son verdict.
+review="" proof_carrier="" proof_level=""
+read_evidence() {
+  local line="$1" root="$2" file=""
+  proof_carrier=""; proof_level=""
+  case "$line" in
+    'ok reason=delta-vide') review=delta-vide ;;
+    *) review="$(sed -E 's/[^a-z-].*$//' <<<"$line")" ;;
+  esac
+  [[ -n "$review" ]] || review=indisponible
+  case "$line" in
+    *file=*) file="$(sed -E 's/^.*file=//; s/ (reviewer|reason)=.*$//' <<<"$line")" ;;
+  esac
+  case "$file" in
+    "$root"/*/*/review/*.md)
+      proof_carrier="${file#"$root"/}"
+      proof_carrier="${proof_carrier%/review/*}"
+      proof_level="$(sed -n '2,/^---$/s/^level:[[:space:]]*//p' "$file" 2>/dev/null | tr -cd 'a-z')"
+      proof_level="${proof_level:-trivial}"
+      ;;
+  esac
+}
+
+# read_suite <commit ou arbre> : verdict mémorisé pour ce contenu ; rien n'est lancé.
+suite="" suite_text=""
+read_suite() {
+  local line warn='⚠️  suite de tests :'
+  line="$(bash "$script_dir/check-baseline-regression.sh" --lookup="$1" 2>/dev/null </dev/null | sed -n 's/^BASELINE: //p')"
+  case "$line" in
+    ok\ *) suite=verte; suite_text="suite de tests : verte pour ce contenu exact (verdict du ${line##*reused=})" ;;
+    preexisting\ *) suite=heritee; suite_text="$warn rouge, héritée de la base ; ce n'est pas un vert" ;;
+    regression\ *) suite=rouge; suite_text="$warn rouge pour ce contenu" ;;
+    'unmeasured reason=aucun-verdict-memorise')
+      suite=non-memorisee; suite_text="$warn aucun verdict pour ce contenu exact ; lancer check-baseline-regression.sh" ;;
+    unmeasured\ *) suite=non-mesurable; suite_text="suite de tests : non mesurable (${line#*reason=})" ;;
+    skipped\ *) suite=non-configuree; suite_text="suite de tests : non mesurée, aucune commande configurée (quality.full_test_cmd)" ;;
+    *) suite=indisponible; suite_text="$warn lecture du verdict impossible" ;;
+  esac
+}
+
+# sum_blockers : résume `blockers` et `blockers_rc` pour le journal et le verdict.
+blockers="" blockers_rc=0 blockers_key="" blockers_n=0 blocking=0
+sum_blockers() {
+  local ref natures texts
+  blockers_key=aucun; blockers_n=0; blocking=0
+  if [[ "$blockers_rc" -ne 0 ]]; then blockers_key=indisponible; blockers_n=indisponible; blocking=1; return 0; fi
+  [[ -n "$blockers" ]] || return 0
+  blockers_key=""
+  while IFS=$'\t' read -r ref natures texts; do
+    blockers_key="$blockers_key,$ref:$natures"
+    blockers_n=$((blockers_n + 1))
+    [[ "$natures" == partage ]] || blocking=1
+  done <<< "$blockers"
+  blockers_key="${blockers_key#,}"
+}
+
+print_blockers() {
+  local ref natures texts
+  if [[ "$blockers_rc" -eq 3 ]]; then
+    echo "- ⚠️  blocages : état des fiches au dernier commit inconnu ; l'enregistrer : bash .ai/scripts/docs-baseline.sh --write"
+  elif [[ "$blockers_rc" -ne 0 ]]; then
+    echo "- ⚠️  blocages : lecture des fiches impossible"
+  elif [[ "$blockers_key" == sans-objet ]]; then
+    echo "- blocages : sans objet"
+  elif [[ "$blockers_key" == non-mesures ]]; then
+    echo "- blocages : non mesurés sans base"
+  elif [[ "$blockers_n" -eq 0 ]]; then
+    echo "- blocages : aucun sur les fiches liées à ce contenu"
+  else
+    while IFS=$'\t' read -r ref natures texts; do
+      natures="$(sed -E 's/\+/, /g; s/porte/porte la relecture/; s/touches/fichier couvert/; s/partage/chemin partagé/; s/indexee/fiche ou journal indexé/' <<<"$natures")"
+      echo "- ⚠️  blocage ouvert : $ref ($natures) — $texts"
+    done <<< "$blockers"
   fi
-  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-barriere.XXXXXX")" || return 1
+}
+
+# ─── Avant le commit ──────────────────────────────────────────────────────────────────
+run_check() {
+  local head tree gesture=commit level="" carrier="" paths op
+  local incomplete=0 refusing=0 issue=passe
+  new_tmp_dir || return 1
   head="$(git rev-parse -q --verify 'HEAD^{commit}' || echo aucun)"
 
   for op in MERGE_HEAD:fusion CHERRY_PICK_HEAD:cherry-pick REVERT_HEAD:revert; do
@@ -350,64 +547,50 @@ run_check() {
   if [[ "$head" == aucun ]]; then
     review=premier-commit
   else
-    review_line="$(bash "$script_dir/check-review-evidence.sh" --staged --warn 2>/dev/null </dev/null | sed -n 's/^REVIEW_EVIDENCE: //p')"
-    case "$review_line" in
-      'ok reason=delta-vide') review=delta-vide ;;
-      *) review="$(sed -E 's/[^a-z-].*$//' <<<"$review_line")" ;;
-    esac
-    [[ -n "$review" ]] || review=indisponible
-    # `file=` : la preuve porte l'empreinte exacte de ce contenu, quel que soit son verdict.
-    case "$review_line" in
-      *file=*) evidence="$(sed -E 's/^.*file=//; s/ (reviewer|reason)=.*$//' <<<"$review_line")" ;;
-    esac
-    case "$evidence" in
-      "$AI_CONTEXT_FEATURES_DIR"/*/*/review/*.md)
-        carrier="${evidence#"$AI_CONTEXT_FEATURES_DIR"/}"
-        carrier="${carrier%/review/*}"
-        level="$(sed -n '2,/^---$/s/^level:[[:space:]]*//p' "$evidence" 2>/dev/null | tr -cd 'a-z')"
-        level="${level:-trivial}"
-        ;;
-    esac
+    read_evidence "$(bash "$script_dir/check-review-evidence.sh" --staged --warn 2>/dev/null </dev/null | sed -n 's/^REVIEW_EVIDENCE: //p')" "$AI_CONTEXT_FEATURES_DIR"
+    carrier="$proof_carrier"
+    level="$proof_level"
   fi
 
   case "$review" in
     premier-commit|delta-vide) blockers_key=sans-objet ;;
     *)
-      blockers="$(list_blockers "$carrier")" || blockers_rc=1
-      if [[ "$blockers_rc" -ne 0 ]]; then
-        blockers_key=indisponible; incomplete=1; refusing=1
-      elif [[ -n "$blockers" ]]; then
-        blockers_key=""
-        while IFS=$'\t' read -r ref natures texts; do
-          blockers_key="$blockers_key,$ref:$natures"
-          blockers_n=$((blockers_n + 1))
-          [[ "$natures" == partage ]] || blocking=1
-        done <<< "$blockers"
-        blockers_key="${blockers_key#,}"
-        incomplete=1
-        [[ "$blocking" -eq 0 ]] || refusing=1
+      if ! paths="$(git -c core.quotepath=off diff --cached --name-only --no-renames 2>/dev/null)"; then
+        blockers_rc=1
+      elif features_vcs_tracked; then
+        blockers="$(list_blockers "$carrier" HEAD index "$paths")" || blockers_rc=$?
+      else
+        blockers="$(list_blockers "$carrier" photo disque "$paths")" || blockers_rc=$?
       fi
+      sum_blockers
+      [[ "$blockers_key" == aucun ]] || incomplete=1
+      [[ "$blocking" -eq 0 ]] || refusing=1
       [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
       ;;
   esac
   [[ "$incomplete" -eq 0 ]] || issue=signale
   [[ "$refusing" -eq 0 || "$barrier_mode" != refuse ]] || issue=refuse
 
+  # L'arbre est calculé sur une copie de l'index : `git commit -a` tient le verrou de l'original.
+  cp -p "${GIT_INDEX_FILE:-$(git rev-parse --git-path index)}" "$tmp_dir/index" 2>/dev/null
+  tree="$(GIT_INDEX_FILE="$tmp_dir/index" git write-tree 2>/dev/null)"
+  suite=non-mesuree; suite_text="suite de tests : non mesurée à cette étape"
   if [[ "$hook" -eq 1 ]]; then
-    # L'arbre est calculé sur une copie de l'index : `git commit -a` tient le verrou de l'original.
-    cp -p "${GIT_INDEX_FILE:-$(git rev-parse --git-path index)}" "$tmp_dir/index" 2>/dev/null
-    tree="$(GIT_INDEX_FILE="$tmp_dir/index" git write-tree 2>/dev/null)"
     [[ -n "$tree" ]] || return 1
-    [[ "$carrier" == none ]] && carrier=aucune
     journal_add etape=commit etat=controle "geste=$gesture" "arbre=$tree" "parent=$head" \
       "reglage=$barrier_mode" "issue=$issue" "relecture=$review" "niveau=${level:-aucun}" \
-      "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"$carrier")" "blocages=$blockers_key" suite=non-mesuree
-    [[ "$issue" == refuse ]] || printf '%s %s\n' "$tree" "$head" > "$receipt_file"
+      "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"${carrier:-aucune}")" "blocages=$blockers_key" suite=non-mesuree
+    [[ "$issue" == refuse ]] || printf '%s %s %s\n' "$tree" "$head" "$(git_invocation)" > "$receipt_file"
     warn_unknown_mode
     [[ "$issue" != passe ]] || return 0
+  elif [[ "$blockers_key" == sans-objet ]]; then
+    suite=sans-objet; suite_text="suite de tests : sans objet"
+  else
+    read_suite "${tree:-aucun}"
+    suite_text="$suite_text ; demandée à l'envoi seulement"
   fi
 
-  echo "BARRIERE: $issue relecture=$review blocages=$([[ "$blockers_rc" -eq 0 ]] && echo "$blockers_n" || echo indisponible) suite=non-mesuree"
+  echo "BARRIERE: $issue relecture=$review blocages=$blockers_n suite=$suite"
   case "$review" in
     ok) echo "- relecture : valide pour ce contenu exact (niveau $level, fiche $carrier)" ;;
     premier-commit) echo "- relecture : sans objet, premier commit du dépôt" ;;
@@ -416,19 +599,8 @@ run_check() {
     insufficient) echo "- ⚠️  relecture : preuve d'un niveau insuffisant (${level:-inconnu})" ;;
     *) echo "- ⚠️  relecture : preuve non valide ou contrôle impossible ($review)" ;;
   esac
-  if [[ "$blockers_rc" -ne 0 ]]; then
-    echo "- ⚠️  blocages : lecture des fiches impossible"
-  elif [[ "$blockers_key" == sans-objet ]]; then
-    echo "- blocages : sans objet"
-  elif [[ "$blockers_n" -eq 0 ]]; then
-    echo "- blocages : aucun sur les fiches liées à ce contenu"
-  else
-    while IFS=$'\t' read -r ref natures texts; do
-      natures="$(sed -E 's/\+/, /g; s/porte/porte la relecture/; s/touches/fichier couvert/; s/partage/chemin partagé/; s/indexee/fiche ou journal indexé/' <<<"$natures")"
-      echo "- ⚠️  blocage ouvert : $ref ($natures) — $texts"
-    done <<< "$blockers"
-  fi
-  echo "- suite de tests : non mesurée à cette étape"
+  print_blockers
+  echo "- $suite_text"
   if [[ "$issue" == refuse ]]; then
     echo "  Commit refusé (delivery.barrier: refuse) : déposer une relecture de ce contenu, ou lever le blocage, puis relancer."
     return 10
@@ -437,8 +609,298 @@ run_check() {
   return 0
 }
 
+# ─── À l'envoi ────────────────────────────────────────────────────────────────────────
+# find_proof <base> <tête> <commit envoyé> : réunit les preuves qui portent cette empreinte, lues
+# dans la branche envoyée puis sur le disque. Positionne review : trouvee, missing, delta-vide ou
+# indisponible ; proof_root : leur dossier.
+proof_root="" disk_proofs=()
+find_proof() {
+  local fp path rest listed rc=0
+  fp="$(bash "$script_dir/delta-fingerprint.sh" --base="$1" --head="$2" 2>/dev/null </dev/null)"
+  case "$fp" in
+    'DELTA: empty') review=delta-vide; return 0 ;;
+    sha256:*) ;;
+    *) review=indisponible; return 0 ;;
+  esac
+  proof_root="$tmp_dir/preuves/${fp#sha256:}"
+  listed="$(git grep --no-color -lF "delta: $fp" "$3" -- ":(glob)$AI_CONTEXT_FEATURES_DIR/*/*/review/*.md" 2>/dev/null)" || rc=$?
+  [[ "$rc" -le 1 ]] || { review=indisponible; return 0; }
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    path="${path#"$3:"}"; rest="${path#"$AI_CONTEXT_FEATURES_DIR"/}"
+    mkdir -p "$proof_root/${rest%/*}" && git show "$3:$path" > "$proof_root/$rest" 2>/dev/null \
+      || { review=indisponible; return 0; }
+  done <<< "$listed"
+  if [[ -n "${disk_proofs[0]+x}" ]]; then
+    while IFS= read -r path; do
+      [[ -n "$path" ]] || continue
+      rest="${path#"$AI_CONTEXT_FEATURES_DIR"/}"
+      [[ ! -f "$proof_root/$rest" ]] || continue
+      mkdir -p "$proof_root/${rest%/*}" && cp "$path" "$proof_root/$rest" || { review=indisponible; return 0; }
+    done <<< "$(grep -lF "delta: $fp" "${disk_proofs[@]}" 2>/dev/null)"
+  fi
+  if [[ -d "$proof_root" ]]; then review=trouvee; else review=missing; fi
+}
+
+# check_proof <base> <tête> : verdict de check-review-evidence.sh sur les preuves réunies.
+check_proof() {
+  read_evidence "$(bash "$script_dir/check-review-evidence.sh" --base="$1" --head="$2" --warn --evidence-root="$proof_root" 2>/dev/null </dev/null \
+    | sed -n 's/^REVIEW_EVIDENCE: //p')" "$proof_root"
+}
+
+# merge_is_automatic <commit> : 0 si cette fusion de deux parents n'ajoute aucun changement propre.
+# Sans `git merge-tree --write-tree` (Git antérieur à 2.38) : 1, la fusion demande sa relecture.
+merge_is_automatic() {
+  local merged
+  ! git rev-parse -q --verify "$1^3" >/dev/null || return 1
+  merged="$(git merge-tree --write-tree "$1^1" "$1^2" 2>/dev/null)" || return 1
+  [[ "${merged%%$'\n'*}" == "$(git rev-parse "$1^{tree}")" ]]
+}
+
+gesture_of() { # geste noté pour un commit qui a échappé à la barrière, sinon rien
+  [[ -f "$journal_file" ]] || return 0
+  awk -F '\t' -v want="commit=$1" '
+    /\tetat=echappe\t/ { g = ""; hit = 0; for (i = 3; i <= NF; i++) { if ($i == want) hit = 1; if (index($i, "geste=") == 1) g = substr($i, 7) } if (hit) found = g }
+    END { if (found != "") printf " (%s)", found }' "$journal_file"
+}
+
+# judge_range <nature> <tête> <bases publiées, une par ligne> <ce que le serveur a déjà…>
+# Positionne nothing_sent=1 sans rien écrire si la plage est vide.
+nothing_sent=0
+max_commits=50   # environ une seconde par commit relu : au-delà, seule la plage entière est cherchée
+judge_range() {
+  local nature="$1" head="$2" bases="$3" base commits total c first candidate negative="" other=""
+  local coverage=aucune carriers="" level="" uncovered="" uncovered_n=0 pending="" too_long=0
+  local incomplete=0 refusing=0 issue=passe paths before after
+  shift 3
+  nothing_sent=0
+  commits="$(git rev-list --reverse "$head" --not "$@" 2>/dev/null)" || return 1
+  [[ -n "$commits" ]] || { nothing_sent=1; return 0; }
+  total="$(awk 'END { print NR }' <<< "$commits")"
+  new_tmp_dir || return 1
+  base="${bases%%$'\n'*}"
+  disk_proofs=()
+  for c in "$AI_CONTEXT_FEATURES_DIR"/*/*/review/*.md; do [[ ! -f "$c" ]] || disk_proofs+=("$c"); done
+  blockers=""; blockers_rc=0; blockers_n=0
+
+  add_carrier() {
+    case ",$carriers," in *",$proof_carrier,"*) ;; *) carriers="${carriers:+$carriers,}$proof_carrier" ;; esac
+    if [[ -z "$level" ]]; then level="$proof_level"; elif [[ "$level" != "$proof_level" ]]; then level=mixte; fi
+  }
+  add_uncovered() {
+    uncovered_n=$((uncovered_n + 1))
+    [[ "$uncovered_n" -gt 5 ]] || uncovered="${uncovered:+$uncovered, }$(git rev-parse --short=10 "$1")$(gesture_of "$1")"
+  }
+
+  if [[ -z "$base" ]]; then
+    review=non-mesuree; blockers_key=non-mesures; incomplete=1
+    read_suite "$head"
+  else
+    # 1. Une preuve pour la plage entière, depuis n'importe laquelle de ces bases publiées.
+    while IFS= read -r candidate; do
+      find_proof "$candidate" "$head" "$head"
+      [[ "$review" != trouvee ]] || check_proof "$candidate" "$head"
+      case "$review" in
+        ok) coverage=plage; add_carrier; break ;;
+        delta-vide) break ;;
+        blocked|not-converged) negative="$review" ;;
+        missing) ;;
+        *) other="$review" ;;
+      esac
+    done <<< "$bases"
+    # 2. Sinon, une preuve pour chaque commit ; un refus rendu sur la plage entière l'emporte.
+    if [[ "$review" != ok && "$review" != delta-vide && -n "$negative" ]]; then
+      review="$negative"
+    elif [[ "$review" != ok && "$review" != delta-vide && "$total" -gt "$max_commits" ]]; then
+      review="${other:-missing}"; too_long=1
+    elif [[ "$review" != ok && "$review" != delta-vide ]]; then
+      while IFS= read -r c; do
+        first="$(git rev-parse -q --verify "$c^1")" || { add_uncovered "$c"; continue; }
+        if git rev-parse -q --verify "$c^2" >/dev/null && merge_is_automatic "$c"; then continue; fi
+        find_proof "$first" "$c" "$head"
+        case "$review" in
+          delta-vide) ;;
+          trouvee) pending="$pending$first $c"$'\n' ;;
+          *) [[ "$review" == missing ]] || other="$review"; add_uncovered "$c" ;;
+        esac
+      done <<< "$commits"
+      # La validation d'une preuve coûte cher : inutile si un commit n'en a déjà aucune.
+      if [[ "$uncovered_n" -eq 0 ]]; then
+        while read -r first c; do
+          [[ -n "$c" ]] || continue
+          find_proof "$first" "$c" "$head"
+          [[ "$review" != trouvee ]] || check_proof "$first" "$c"
+          if [[ "$review" == ok ]]; then add_carrier; else other="$review"; add_uncovered "$c"; fi
+        done <<< "$pending"
+      fi
+      if [[ "$uncovered_n" -eq 0 ]]; then review=ok; coverage=commits; else review="${other:-missing}"; fi
+    fi
+
+    if [[ "$review" == delta-vide ]]; then
+      blockers_key=sans-objet; suite=sans-objet; suite_text="suite de tests : sans objet"
+    else
+      before="$base"; after="$head"
+      if ! features_vcs_tracked; then before=disque; after=disque; fi
+      # Fichiers des commits envoyés ; pour une fusion, seulement ceux qu'elle change elle-même.
+      if paths="$(git -c core.quotepath=off log --format= --name-only -c --no-renames "$head" --not "$@" 2>/dev/null)"; then
+        blockers="$(list_blockers "$carriers" "$before" "$after" "$(LC_ALL=C sort -u <<< "$paths" | sed '/^$/d')")" || blockers_rc=$?
+      else
+        blockers_rc=1
+      fi
+      sum_blockers
+      [[ "$blockers_key" == aucun ]] || incomplete=1
+      # Fiches hors VCS : rien ne dit si ce blocage est plus ancien que les commits envoyés.
+      [[ "$blocking" -eq 0 ]] || { [[ "$blockers_rc" -eq 0 ]] && ! features_vcs_tracked; } || refusing=1
+      [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+      read_suite "$head"
+      case "$suite" in verte|non-configuree|non-mesurable) ;; *) incomplete=1; refusing=1 ;; esac
+    fi
+  fi
+  [[ "$incomplete" -eq 0 ]] || issue=signale
+  [[ "$refusing" -eq 0 || "$barrier_mode" != refuse ]] || issue=refuse
+
+  if [[ "$hook" -eq 1 ]]; then
+    journal_add etape=envoi etat=controle "nature=$nature" "base=${base:-inconnue}" "tete=$head" \
+      "arbre=$(git rev-parse "$head^{tree}")" "commits=$total" "reglage=$barrier_mode" "issue=$issue" \
+      "relecture=$review" "couverture=$coverage" "non-relus=$uncovered_n" "niveau=${level:-aucun}" \
+      "porteuse=$(tr -cd 'A-Za-z0-9._/,-' <<<"${carriers:-aucune}")" "blocages=$blockers_key" "suite=$suite"
+    [[ "$issue" != passe ]] || return 0
+  fi
+
+  echo "BARRIERE: $issue relecture=$review blocages=$blockers_n suite=$suite plage=$([[ -z "$base" ]] && echo inconnue || git rev-parse --short=10 "$base")..$(git rev-parse --short=10 "$head") commits=$total"
+  case "$review:$coverage" in
+    ok:plage) echo "- relecture : valide pour toute la plage (niveau $level, fiche $carriers)" ;;
+    ok:*) echo "- relecture : valide pour chacun des commits de la plage" ;;
+    delta-vide:*) echo "- relecture : sans objet, rien à relire (journaux, preuves ou contenu inchangé)" ;;
+    non-mesuree:*) echo "- ⚠️  base inconnue : ce poste ne sait pas ce que le dépôt distant possède déjà ; relecture et blocages non mesurés" ;;
+    *)
+      if [[ "$too_long" -eq 1 ]]; then
+        echo "- ⚠️  relecture : aucune preuve valide pour la plage entière ; plus de $max_commits commits, non cherchée commit par commit"
+      elif [[ "$uncovered_n" -gt 0 ]]; then
+        echo "- ⚠️  relecture : aucune preuve valide pour la plage, ni pour $uncovered_n de ses $total commits : $uncovered$([[ "$uncovered_n" -le 5 ]] || echo ", …")"
+        [[ "$review" == missing ]] || echo "  Une preuve existe, mais elle n'est pas valide ($review)."
+      else
+        echo "- ⚠️  relecture : preuve de la plage non valable ($review)"
+      fi
+      ;;
+  esac
+  print_blockers
+  echo "- $suite_text"
+  if [[ "$issue" == refuse ]]; then
+    echo "  Envoi refusé (delivery.barrier: refuse) : relire la plage, lever le blocage ou lancer la suite, puis relancer."
+    return 10
+  fi
+  if [[ "$issue" == signale ]]; then echo "  Signalé seulement$([[ "$hook" -eq 0 ]] || echo " : l'envoi est accepté")."; fi
+  return 0
+}
+
+# judge_ref <nom du dépôt distant ou vide> <objet> <référence distante> <objet distant actuel>
+sent_tips=()
+judge_ref() {
+  local name="$1" head remote_ref="$3" published="" nature=nouvelle bases="" c limits=0 known=()
+  head="$(git rev-parse -q --verify "$2^{commit}" 2>/dev/null)" || return 0
+  if [[ -n "$name" && -n "$(git for-each-ref --count=1 "refs/remotes/$name/")" ]]; then known+=("--remotes=$name"); fi
+  if [[ ! "$4" =~ ^0+$ ]]; then
+    nature=reecriture
+    # Absent de ce poste : quelqu'un d'autre l'a envoyé ; les références suivies servent de base.
+    if published="$(git rev-parse -q --verify "$4^{commit}" 2>/dev/null)"; then
+      known+=("$published")
+      if git merge-base --is-ancestor "$published" "$head" 2>/dev/null; then nature=avance; bases="$published"; fi
+    fi
+  fi
+  case "$remote_ref" in refs/tags/*) nature=etiquette ;; esac
+  known+=(${sent_tips[@]+"${sent_tips[@]}"})
+  if [[ -n "${known[0]+x}" ]]; then
+    c="$(git rev-list --boundary "$head" --not "${known[@]}" 2>/dev/null)" || return 1
+    c="$(sed -n 's/^-//p' <<< "$c")"
+    # shellcheck disable=SC2086 # une suite d'identifiants Git, un par mot
+    [[ -z "$c" ]] || c="$(git merge-base --independent $c 2>/dev/null)" || return 1
+    # Embranchement de la branche par défaut : publié lui aussi, et base usuelle d'une relecture.
+    if [[ -n "$c$bases" && -n "$name" ]]; then
+      c="$c"$'\n'"$(git merge-base "refs/remotes/$name/HEAD" "$head" 2>/dev/null)"
+    fi
+    while IFS= read -r c; do
+      [[ -n "$c" && "$limits" -lt 10 ]] || continue
+      case $'\n'"$bases"$'\n' in *$'\n'"$c"$'\n'*) continue ;; esac
+      bases="${bases:+$bases$'\n'}$c"
+      limits=$((limits + 1))
+    done <<< "$c"
+  fi
+  sent_tips+=("$head")
+  judge_range "$nature" "$head" "$bases" ${known[@]+"${known[@]}"}
+}
+
+run_pre_push() {
+  local remote="$1" url="$2" name="" candidate lines line object target current refused=0 failed=0 rc
+  lines="$(cat)"
+  while IFS= read -r candidate; do
+    [[ -n "$candidate" ]] || continue
+    if [[ "$candidate" == "$remote" ]]; then name="$candidate"; break; fi
+    # Envoi par adresse : le dépôt distant qui porte cette adresse, s'il y en a un.
+    if [[ -z "$name" ]] && grep -Fx -- "$url" >/dev/null <<< "$(git remote get-url --push --all "$candidate" 2>/dev/null)"; then name="$candidate"; fi
+  done <<< "$(git remote)"
+  warn_unknown_mode
+  while IFS= read -r line; do
+    # Quatre champs ; le premier, la référence locale, peut contenir des espaces.
+    read -r object target current <<< "$(awk 'NF >= 4 { print $(NF - 2), $(NF - 1), $NF }' <<< "$line")"
+    [[ -n "$object" && ! "$object" =~ ^0+$ ]] || continue   # ligne vide, ou suppression
+    rc=0; judge_ref "$name" "$object" "$target" "$current" || rc=$?
+    case "$rc" in 0) ;; 10) refused=1 ;; *) failed=1 ;; esac
+  done <<< "$lines"
+  [[ "$refused" -eq 0 ]] || return 10
+  return "$failed"
+}
+
+# Ce que `git push` publierait depuis la branche courante.
+run_sending() {
+  local branch name="" target="" published=0 head rc=0
+  head="$(git rev-parse -q --verify 'HEAD^{commit}')" || { echo "BARRIERE: passe reason=rien-a-envoyer"; return 0; }
+  if branch="$(git symbolic-ref -q --short HEAD)"; then
+    name="$(git for-each-ref --format='%(push:remotename)' "refs/heads/$branch" | sed -n 1p)"
+    target="$(git for-each-ref --format='%(push)' "refs/heads/$branch" | sed -n 1p)"
+  fi
+  [[ -n "$name" && "$name" != . ]] || { name=origin; target=""; }
+  [[ -z "$branch" ]] || published="$(git rev-parse -q --verify "${target:-refs/remotes/origin/$branch}^{commit}" || echo 0)"
+  judge_ref "$name" "$head" "refs/heads/$branch" "$published" || rc=$?
+  [[ "$nothing_sent" -eq 0 ]] || echo "BARRIERE: passe reason=rien-a-envoyer"
+  return "$rc"
+}
+
+run_range() {
+  local base head rc=0
+  base="$(git rev-parse -q --verify "$range_base^{commit}")" || usage "référence '$range_base' introuvable."
+  head="$(git rev-parse -q --verify "$range_head^{commit}")" || usage "référence '$range_head' introuvable."
+  judge_range demande "$head" "$(git merge-base --all "$base" "$head" 2>/dev/null)" "$base" || rc=$?
+  [[ "$nothing_sent" -eq 0 ]] || echo "BARRIERE: passe reason=plage-vide"
+  return "$rc"
+}
+
+# ─── Blocages au dernier commit, fiches hors VCS ──────────────────────────────────────
+run_snapshot() {
+  if features_vcs_tracked || [[ "$barrier_mode" == eteinte ]]; then rm -f "$snapshot_file"; return 0; fi
+  if new_tmp_dir && blocked_index disque "$tmp_dir/photo" && mv "$tmp_dir/photo/index.json" "$snapshot_file"; then return 0; fi
+  # Un ancien état ferait passer un blocage levé ou ajouté depuis pour ce qu'il n'est pas.
+  rm -f "$snapshot_file"
+  echo "BARRIERE: état des blocages non enregistré." >&2
+  return 1
+}
+
+read_mode
 case "$command_name" in
-  check) run_check; exit $? ;;
+  check|pre-push)
+    if [[ "$barrier_mode" == eteinte ]]; then
+      [[ "$hook" -eq 1 ]] || echo "BARRIERE: eteinte"
+      exit 0
+    fi
+    ;;
+esac
+case "$command_name" in
+  check)
+    if [[ "$staged" -eq 1 ]]; then run_check; elif [[ "$sending" -eq 1 ]]; then run_sending; else run_range; fi
+    exit $?
+    ;;
+  pre-push) run_pre_push "${push_args[0]}" "${push_args[1]}"; exit $? ;;
   post-commit) run_post_commit; exit 0 ;;
+  snapshot) run_snapshot; exit $? ;;
   report) run_report; exit $? ;;
 esac

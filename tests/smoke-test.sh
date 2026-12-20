@@ -292,6 +292,10 @@ if ! printf '%s' "$ship_out" | grep "^- revue du delta: REVIEW_EVIDENCE: " >/dev
   echo "  ✗ aic.sh ship n'affiche pas l'état de la preuve de revue"
   exit 1
 fi
+if ! printf '%s' "$ship_out" | grep "^> BARRIERE: " >/dev/null; then
+  echo "  ✗ aic.sh ship n'affiche pas la barrière de livraison"
+  exit 1
+fi
 if ! printf '%s' "$ship_out" | grep "^- non-régression: BASELINE: skipped reason=quality.full_test_cmd-absent" >/dev/null; then
   echo "  ✗ aic.sh ship n'affiche pas l'état de la non-régression (clé absente => skipped)"
   exit 1
