@@ -323,6 +323,12 @@ C:\Work\Repo\|c:\work\repo\src\App.cs|src/App.cs
 C:\|c:\src\App.cs|src/App.cs
 \\\\Server\Share\Repo|\\\\server\share\repo\src\App.cs|src/App.cs
 \\\\Server\Share\Repo|\\\\server\share\Repo2\src\App.cs|//server/share/Repo2/src/App.cs
+/c/Work/Repo|C:\Work\Repo\src\App.cs|src/App.cs
+/c/Work/Repo/|c:\work\repo\src\App.cs|src/App.cs
+/cygdrive/c/Work/Repo|C:\Work\Repo\src\App.cs|src/App.cs
+/c/Work/Repo|D:\Work\Repo\src\App.cs|D:/Work/Repo/src/App.cs
+/c|C:\src\App.cs|src/App.cs
+/cache/Repo|C:\cache\Repo\a.cs|C:/cache/Repo/a.cs
 "
 # NB : process substitution et non pipe — un `... | while` tourne dans un
 # sous-shell et perdrait les incréments de $failures (le test afficherait FAIL

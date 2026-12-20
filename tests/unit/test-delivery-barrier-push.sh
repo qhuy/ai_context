@@ -271,6 +271,19 @@ bash "$barrier" report > "$log" 2>&1; has "$log" 'objectif=20' "seuil de 20 envo
 if journal | grep -E 'attente|/Users/|/home/|note\.txt|contournee|origin' >/dev/null; then fail "journal : nom de branche, de fichier, texte ou chemin"; fi
 ok "relevé : envois comptés, seuil, règles candidates"
 
+# Un envoi, ou un commit, retenté compte une fois, selon son dernier état.
+tally="$(git rev-parse --git-common-dir)/aic-barriere.journal"; cp "$tally" "$tmp/journal.bak"
+row() { printf 'v1\t2026-12-20T10:00:00Z\tetape=envoi\tetat=controle\tbase=b\ttete=%s\tissue=%s\trelecture=%s\tblocages=aucun\tsuite=verte\n' "$@"; }
+point() { printf 'v1\t2026-12-20T10:00:00Z\tetape=commit\tetat=controle\tarbre=%s\tparent=%s\tissue=%s\trelecture=ok\tblocages=aucun\n' "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse 'HEAD^1')" "$1"; }
+{ row t1 refuse missing; row t1 refuse missing; row t2 refuse missing; row t2 passe ok; row t3 passe ok; row t3 refuse missing
+  point refuse; point refuse; } > "$tally"
+bash "$barrier" report > "$log" 2>&1; has "$log" 'envois=1 objectif=20 atteint=non sans-base=0 refuses=2' "envoi retenté compté plusieurs fois"
+has "$log" 'commits=0 objectif=50 atteint=non introuvables=0 refuses=1' "commit refusé deux fois compté deux fois"
+point passe >> "$tally"; bash "$barrier" report > "$log" 2>&1
+has "$log" 'commits=1 objectif=50 atteint=non introuvables=0 refuses=0' "commit refusé puis accepté encore compté refusé"
+cp "$tmp/journal.bak" "$tally"
+ok "relevé : un envoi ou un commit retenté compte une fois"
+
 # ─── Script cassé ou absent : l'envoi passe ; la branche par défaut reste protégée ───
 git checkout -q main; cp "$barrier" "$tmp/barriere.bak"
 for state in cassée absente; do
@@ -296,6 +309,23 @@ for state in cassée absente; do
 done
 cp "$tmp/barriere.bak" "$barrier"; git checkout -qf main
 ok "barrière absente ou cassée : envoi accepté, refus historique intact ; réglage ou lecteur illisible : refusé"
+
+# Bibliothèque commune en panne, vraie barrière : elle s'arrête en erreur au lieu de passer pour un succès ;
+# le réglage ne se lit pas non plus, donc l'envoi est refusé, quel que soit le projet.
+cp .ai/scripts/_lib.sh "$tmp/lib.bak"
+for state in cassée tronquée absente; do
+  branch "lib-$state"; git commit -q --no-verify --allow-empty -m lib 2> /dev/null
+  case "$state" in
+    cassée) printf 'if then\n' > .ai/scripts/_lib.sh ;;
+    tronquée) echo 'AI_CONTEXT_FEATURES_DIR=.docs/features' > .ai/scripts/_lib.sh ;;
+    absente) rm .ai/scripts/_lib.sh ;;
+  esac
+  set_mode signale; denied origin "lib-$state"; has "$log" 'BARRIERE: indisponible' "_lib.sh $state : panne tue"
+  has "$log" 'réglage delivery.barrier illisible ; envoi refusé' "_lib.sh $state : refus non expliqué"
+  rm -rf .ai/project; cp "$tmp/lib.bak" .ai/scripts/_lib.sh
+done
+git checkout -qf main
+ok "_lib.sh tronquée, cassée ou absente avec la vraie barrière : panne dite, envoi refusé"
 
 # ─── Réglage illisible : la vraie barrière tombe en panne, l'envoi est refusé ───
 branch illisible; git commit -q --no-verify --allow-empty -m illisible 2> /dev/null

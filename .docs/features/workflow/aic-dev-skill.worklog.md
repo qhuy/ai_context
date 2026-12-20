@@ -550,3 +550,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `CHANGELOG.md` et `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `CHANGELOG.md` et `MIGRATION.md` annoncent la barrière à l'envoi ; comportement de cette fiche inchangé.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- CHANGELOG et MIGRATION : entrées de la barrière TFVC ; `aic-dev` refuse toujours TFVC, inchangé.

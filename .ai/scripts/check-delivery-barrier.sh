@@ -11,6 +11,7 @@
 #   bash .ai/scripts/check-delivery-barrier.sh check --base=<ref> --head=<ref>
 #   bash .ai/scripts/check-delivery-barrier.sh check --envoi
 #   bash .ai/scripts/check-delivery-barrier.sh pre-push <dépôt distant> <adresse>   (références sur stdin)
+#   bash .ai/scripts/check-delivery-barrier.sh pre-checkin
 #   bash .ai/scripts/check-delivery-barrier.sh post-commit
 #   bash .ai/scripts/check-delivery-barrier.sh snapshot
 #   bash .ai/scripts/check-delivery-barrier.sh report [--seuil=<n>] [--seuil-envois=<n>] [--detail]
@@ -27,6 +28,16 @@
 #   suite      non mesurée par --hook ; sinon affichée, sans compter dans le verdict.
 #   Sans objet : premier commit d'un dépôt ; journaux et preuves seuls (empreinte vide).
 #   --hook : écrit le journal et le reçu du commit, et se tait quand rien ne manque.
+#
+# TFVC : check --staged juge tous les changements en attente (`tf status`, lu une seule fois) ;
+#   pre-checkin fait de même pour tfvc-checkin-guard.sh, écrit le journal et se tait quand rien ne
+#   manque. Même relecture et mêmes blocages, avec deux différences :
+#   ancienneté  l'état du serveur n'est pas lu. Une fiche bloquée absente des changements en attente
+#               porte un blocage antérieur ; si elle en fait partie, son blocage est signalé, jamais
+#               refusé (nature « non-date »), car ces changements l'ont peut-être inscrit.
+#   suite       toujours non mesurée : la mémoire des verdicts repose sur les arbres Git.
+#   Un archivage partiel est jugé sur l'ensemble des changements en attente. Plage, envoi,
+#   post-commit et snapshot n'existent pas sous TFVC.
 #
 # Plage (envoi, ou --base/--head) : les commits que l'envoi AJOUTE au serveur.
 #   Le serveur possède déjà : ses références suivies par ce poste (refs/remotes/<dépôt>/*), la
@@ -57,7 +68,9 @@
 #   par docs-baseline.sh --write, que tous les hooks post-commit livrés lancent dans ce mode.
 # report : compte, d'après le journal, les commits et les envois vus, et ceux que chaque règle
 #   candidate aurait refusés ; --seuil (50 commits) et --seuil-envois (20) disent si l'essai en a vu
-#   assez ; --detail les nomme.
+#   assez ; --detail les nomme. Un commit ou un envoi refusé puis retenté compte une fois, selon son
+#   dernier état. Sous TFVC : demandes d'archivage vues par le hook de Claude, par empreinte ; ni
+#   leur réussite, ni un archivage fait hors de Claude ou non reconnu n'y figurent.
 #
 # Réglage `delivery.barrier` (.ai/project/config.yml, puis .ai/config.yml) :
 #   signale  (défaut) affiche et note ; le commit ou l'envoi est toujours accepté
@@ -70,21 +83,26 @@
 # Journal : <dossier Git commun>/aic-barriere.journal, une ligne par commit ou par référence
 # envoyée, champs `clé=valeur` séparés par des tabulations. Ce dossier est partagé par toutes les
 # copies de travail d'un dépôt et Git ne le versionne jamais. Aucun chemin, nom de fichier ou de
-# branche, message ni texte de fiche n'y entre.
+# branche, message ni texte de fiche n'y entre. Sous TFVC : `.ai/.barriere.journal`, propre à chaque
+# dossier de travail, ignoré par `.ai/.tfignore` et retiré des changements en attente par _vcs.sh.
 #
 # Sortie : `BARRIERE: <issue> relecture=<…> blocages=<n> suite=<…>`, plus `plage=<base>..<tête>
 # commits=<n>` pour une plage, puis une ligne par contrôle.
 # Codes : 0 accepté ; 10 refus (réglage « refuse ») ; 2 erreur d'usage. Tout autre code est une
 # panne : l'appelant la signale, et ne refuse que sous le réglage « refuse » ou si ce réglage ne se
 # lit pas. Un réglage illisible est lui-même une panne (code 1, « réglage illisible »).
-# Hors Git (TFVC, aucun VCS) : pas de hook, donc rien ; `BARRIERE: skipped`, code 0.
+# Aucun gestionnaire de versions, ou commande propre à Git sous TFVC : `BARRIERE: skipped`, code 0 ;
+# pre-checkin sans TFVC : silence sous Git, panne (code 3) sans gestionnaire.
 
 set -uo pipefail
 set +e
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_lib.sh
-. "$script_dir/_lib.sh"
+. "$script_dir/_lib.sh" || { echo "check-delivery-barrier.sh : _lib.sh illisible." >&2; exit 1; }
+# Une bibliothèque chargée à moitié passerait pour « aucun VCS », donc pour un passage.
+declare -F vcs_provider vcs_root project_config_scalar >/dev/null \
+  || { echo "check-delivery-barrier.sh : _lib.sh incomplet." >&2; exit 1; }
 
 usage() { echo "check-delivery-barrier.sh : $1" >&2; exit 2; }
 
@@ -122,20 +140,30 @@ case "$command_name" in
     [[ "$hook" -eq 0 || "$staged" -eq 1 ]] || usage "--hook n'existe qu'avec --staged."
     ;;
   pre-push) [[ -n "${push_args[1]+x}" && -z "${push_args[2]+x}" ]] || usage "pre-push attend le dépôt distant et son adresse."; hook=1 ;;
+  pre-checkin) staged=1; hook=1 ;;
   post-commit|snapshot|report) ;;
   -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
-  *) usage "commande attendue : check, pre-push, post-commit, snapshot ou report." ;;
+  *) usage "commande attendue : check, pre-push, pre-checkin, post-commit, snapshot ou report." ;;
 esac
 
 cd "$(vcs_root)" || exit 1
-if [[ "$(vcs_provider)" != git ]] || ! git rev-parse --git-dir >/dev/null 2>&1; then
-  [[ "$command_name" == post-commit ]] || echo "BARRIERE: skipped reason=provider-non-git"
+provider="$(vcs_provider)"
+if [[ "$provider" == tfvc && ( "$staged" -eq 1 || "$command_name" == report ) ]]; then
+  journal_file=.ai/.barriere.journal
+elif [[ "$provider" == git && "$command_name" != pre-checkin ]] && git rev-parse --git-dir >/dev/null 2>&1; then
+  journal_file="$(git rev-parse --git-common-dir)/aic-barriere.journal"
+  receipt_file="$(git rev-parse --git-path aic-barriere.recu)"
+  snapshot_file="$(git rev-parse --git-path aic-barriere.blocages)"
+else
+  case "$command_name" in
+    post-commit) ;;
+    # Hook TFVC rendu, mais aucun gestionnaire trouvé (détection automatique sans `tf` dans le
+    # PATH) : rien n'est jugé, c'est une panne pour le hook, qui refuse sous « refuse ».
+    pre-checkin) [[ "$provider" == git ]] || { echo "BARRIERE: indisponible reason=provider-$provider ; ajouter le client tf au PATH ou poser vcs.provider: tfvc"; exit 3; } ;;
+    *) echo "BARRIERE: skipped reason=provider-non-git" ;;
+  esac
   exit 0
 fi
-
-journal_file="$(git rev-parse --git-common-dir)/aic-barriere.journal"
-receipt_file="$(git rev-parse --git-path aic-barriere.recu)"
-snapshot_file="$(git rev-parse --git-path aic-barriere.blocages)"
 
 barrier_mode=""
 barrier_unknown=""
@@ -235,14 +263,9 @@ run_post_commit() {
 # le contrôle, ou un historique supprimé depuis : comptée à part, hors du seuil. Un envoi est une
 # tête jugée depuis une base : le même envoi retenté ne compte qu'une fois, son dernier état fait foi.
 # Le hook tourne avant le transfert : un envoi ensuite rejeté par le serveur est compté.
-run_report() {
-  if [[ ! -s "$journal_file" ]]; then
-    echo "BARRIERE_JOURNAL: commits=0 objectif=$threshold atteint=non introuvables=0 refuses=0 echappes=0"
-    echo "BARRIERE_ENVOIS: envois=0 objectif=$push_threshold atteint=non sans-base=0 refuses=0"
-    return 0
-  fi
-  { git log --all --reflog --format='C%x09%H%x09%T%x09%P' 2>/dev/null; cat "$journal_file"; } \
-    | LC_ALL=C awk -F '\t' -v goal="$threshold" -v push_goal="$push_threshold" -v detail="$detail" '
+# Fonctions awk communes aux deux relevés.
+# shellcheck disable=SC2016 # texte awk, rien à développer
+awk_fields='
       function field(name,   i) {
         for (i = 3; i <= NF; i++) if (index($i, name "=") == 1) return substr($i, length(name) + 2)
         return ""
@@ -252,11 +275,58 @@ run_report() {
         n = split(list, items, ",")
         for (i = 1; i <= n; i++) {
           split(items[i], parts, ":")
+          if (parts[2] ~ /non-date/) continue
           m = split(parts[2], kinds, "+")
           for (j = 1; j <= m; j++) if (kinds[j] == nature) return 1
         }
         return 0
+      }'
+
+# Sous TFVC, une ligne par demande d'archivage, sans identifiant de ce que le serveur a reçu : la même
+# empreinte retentée compte une fois, son dernier état fait foi.
+run_pending_report() {
+  { cat "$journal_file" 2>/dev/null || true; } | LC_ALL=C awk -F '\t' -v goal="$threshold" -v detail="$detail" "$awk_fields"'
+      $1 != "v1" || field("etape") != "archivage" { next }
+      {
+        key = field("empreinte"); if (key !~ /^sha256:/) key = NR
+        if (!(key in row)) order[++total] = key
+        row[key] = $0
       }
+      END {
+        for (k = 1; k <= total; k++) {
+          $0 = row[order[k]]
+          if (field("issue") == "refuse") { refused++; continue }
+          seen++
+          review = field("relecture"); list = field("blocages")
+          if (review == "delta-vide") exempted++
+          if (review == "aucun-changement") unseen++
+          hit[1] = (review != "ok" && review != "delta-vide" && review != "aucun-changement")
+          hit[2] = (linked(list, "porte") || linked(list, "touches") || linked(list, "indexee"))
+          hit[3] = (list == "indisponible")
+          names = ""
+          for (r = 1; r <= 3; r++) if (hit[r]) { count[r]++; names = names (names == "" ? "" : ",") "A" r }
+          if (names != "") lines[++nlines] = sprintf("%s  règles %s  relecture=%s  blocages=%s", $2, names, review, list)
+        }
+        printf "BARRIERE_ARCHIVAGES: demandes=%d objectif=%d atteint=%s refuses=%d\n", seen, goal, (seen >= goal ? "oui" : "non"), refused
+        printf "Demandes d\047archivage contrôlées : %d, dont %d sans objet (journaux seuls) et %d sans aucun changement vu.\n", seen, exempted, unseen
+        print "Ce que chaque règle candidate aurait refusé :"
+        printf "- relecture absente ou non valide pour ce contenu exact : %d (règle A1)\n", count[1]
+        printf "- blocage antérieur d\047une fiche liée, chemins partagés exclus : %d (règle A2)\n", count[2]
+        if (count[3]) printf "Blocages illisibles : %d (repère A3).\n", count[3]
+        print "Inconnu ici : un archivage fait hors de Claude (Visual Studio, Codex, terminal) ou non reconnu, et la réussite de chaque archivage."
+        if (detail) { print "Demandes concernées :"; for (k = 1; k <= nlines; k++) print "- " lines[k] }
+      }'
+}
+
+run_report() {
+  if [[ "$provider" == tfvc ]]; then run_pending_report; return 0; fi
+  if [[ ! -s "$journal_file" ]]; then
+    echo "BARRIERE_JOURNAL: commits=0 objectif=$threshold atteint=non introuvables=0 refuses=0 echappes=0"
+    echo "BARRIERE_ENVOIS: envois=0 objectif=$push_threshold atteint=non sans-base=0 refuses=0"
+    return 0
+  fi
+  { git log --all --reflog --format='C%x09%H%x09%T%x09%P' 2>/dev/null; cat "$journal_file"; } \
+    | LC_ALL=C awk -F '\t' -v goal="$threshold" -v push_goal="$push_threshold" -v detail="$detail" "$awk_fields"'
       $1 == "C" {
         split($4, p, " "); first = (p[1] == "" ? "aucun" : p[1])
         parent_of[$2] = first; commit_of[$3 SUBSEP first] = $2
@@ -264,7 +334,6 @@ run_report() {
       }
       $1 != "v1" { next }
       field("etape") == "envoi" {
-        if (field("issue") == "refuse") { push_refused++; next }
         key = field("tete") SUBSEP field("base")
         if (!(key in push_row)) push_order[++push_total] = key
         push_row[key] = $0
@@ -276,7 +345,6 @@ run_report() {
         uncontrolled[escaped] = sprintf("%s  non contrôlé, geste=%s", substr(field("commit"), 1, 10), field("geste"))
         next
       }
-      field("issue") == "refuse" { refused++; next }
       {
         key = field("arbre") SUBSEP field("parent")
         if (!(key in row)) order[++total] = key
@@ -285,6 +353,7 @@ run_report() {
       END {
         for (k = 1; k <= total; k++) {
           $0 = row[order[k]]
+          if (field("issue") == "refuse") { refused++; continue }
           tree = field("arbre"); parent = field("parent")
           commit = commit_of[tree SUBSEP parent]
           if (commit == "" && parent in parent_of) commit = commit_of[tree SUBSEP parent_of[parent]]
@@ -323,6 +392,7 @@ run_report() {
         }
         for (k = 1; k <= push_total; k++) {
           $0 = push_row[push_order[k]]
+          if (field("issue") == "refuse") { push_refused++; continue }
           if (field("base") == "inconnue") { baseless++; continue }
           pushes++
           review = field("relecture"); list = field("blocages"); tests = field("suite")
@@ -513,11 +583,12 @@ sum_blockers() {
   while IFS=$'\t' read -r ref natures texts; do
     blockers_key="$blockers_key,$ref:$natures"
     blockers_n=$((blockers_n + 1))
-    [[ "$natures" == partage ]] || blocking=1
+    case "$natures" in partage|*non-date) ;; *) blocking=1 ;; esac
   done <<< "$blockers"
   blockers_key="${blockers_key#,}"
 }
 
+in_lot=indexé
 print_blockers() {
   local ref natures texts
   if [[ "$blockers_rc" -eq 3 ]]; then
@@ -532,10 +603,98 @@ print_blockers() {
     echo "- blocages : aucun sur les fiches liées à ce contenu"
   else
     while IFS=$'\t' read -r ref natures texts; do
-      natures="$(sed -E 's/\+/, /g; s/porte/porte la relecture/; s/touches/fichier couvert/; s/partage/chemin partagé/; s/indexee/fiche ou journal indexé/' <<<"$natures")"
+      natures="$(sed -E "s/\\+/, /g; s/porte/porte la relecture/; s/touches/fichier couvert/; s/partage/chemin partagé/; s/indexee/fiche ou journal $in_lot/; s/non-date/peut-être inscrit par ces changements/" <<<"$natures")"
       echo "- ⚠️  blocage ouvert : $ref ($natures) — $texts"
     done <<< "$blockers"
   fi
+}
+
+# print_verdict : lignes du contrôle avant un commit ou un archivage ; code 10 sur un refus.
+print_verdict() {
+  echo "BARRIERE: $issue relecture=$review blocages=$blockers_n suite=$suite"
+  case "$review" in
+    ok) echo "- relecture : valide pour ce contenu exact (niveau $level, fiche $carrier)" ;;
+    premier-commit) echo "- relecture : sans objet, premier commit du dépôt" ;;
+    delta-vide) echo "- relecture : sans objet, rien à relire (journaux, preuves ou contenu inchangé)" ;;
+    missing|stale) echo "- ⚠️  relecture : aucune preuve pour ce contenu exact" ;;
+    aucun-changement) echo "- ⚠️  aucun changement en attente vu sous $PWD : rien à archiver, archivage d'un autre dossier (le lancer depuis son projet), ou « tf status » écrit ce chemin autrement (lien symbolique, lecteur substitué : ouvrir le projet par le chemin qu'affiche tf status) ; rien n'a été contrôlé" ;;
+    insufficient) echo "- ⚠️  relecture : preuve d'un niveau insuffisant (${level:-inconnu})" ;;
+    *) echo "- ⚠️  relecture : preuve non valide ou contrôle impossible ($review)" ;;
+  esac
+  print_blockers
+  echo "- $suite_text"
+  if [[ "$issue" == refuse ]]; then
+    if [[ "$provider" == tfvc ]]; then
+      echo "  Archivage refusé (delivery.barrier: refuse) : déposer une relecture de tous les changements en attente, ou lever le blocage, puis relancer."
+      return 10
+    fi
+    echo "  Commit refusé (delivery.barrier: refuse) : déposer une relecture de ce contenu, ou lever le blocage, puis relancer."
+    return 10
+  fi
+  if [[ "$issue" == signale && "$provider" == tfvc ]]; then
+    echo "  Signalé seulement : l'archivage n'est pas empêché."
+    return 0
+  fi
+  [[ "$issue" != signale ]] || echo "  Signalé seulement : le commit est accepté."
+  return 0
+}
+
+# ─── Avant un archivage TFVC ──────────────────────────────────────────────────────────
+run_pending() {
+  local paths="" level="" carrier="" fingerprint ref natures texts dated="" incomplete=0 refusing=0 issue=passe
+  new_tmp_dir || return 1
+  in_lot="en attente"
+  suite=non-mesuree
+  suite_text="suite de tests : non mesurée sous TFVC ; la lancer et lire son résultat avant d'archiver"
+  # `tf status` interroge parfois le serveur : une seule lecture, la même pour tous les contrôles.
+  if _vcs_tf_status_output > "$tmp_dir/tf-status" 2>/dev/null; then
+    export AI_CONTEXT_TFVC_STATUS_FILE="$tmp_dir/tf-status"
+    read_evidence "$(bash "$script_dir/check-review-evidence.sh" --staged --warn 2>/dev/null </dev/null | sed -n 's/^REVIEW_EVIDENCE: //p')" "$AI_CONTEXT_FEATURES_DIR"
+    carrier="$proof_carrier"
+    level="$proof_level"
+    fingerprint="$(bash "$script_dir/delta-fingerprint.sh" --staged 2>/dev/null </dev/null)"
+    case "$fingerprint" in sha256:*) ;; 'DELTA: empty') fingerprint=vide ;; *) fingerprint=inconnue ;; esac
+  else
+    review=tf-status-en-echec; fingerprint=inconnue
+  fi
+
+  if [[ "$review" == delta-vide ]]; then
+    blockers_key=sans-objet
+    suite=sans-objet; suite_text="suite de tests : sans objet"
+    # Un archivage demandé alors que rien n'est vu : rien en attente, autre dossier, ou chemins que
+    # le client écrit autrement (lien symbolique, lecteur substitué). Rien n'a pu être jugé : comme
+    # une panne, signalé, et refusé sous « refuse ».
+    if [[ "$hook" -eq 1 && -z "$(vcs_pending_paths 2>/dev/null)" ]]; then review=aucun-changement; incomplete=1; refusing=1; fi
+  else
+    if [[ "$review" == tf-status-en-echec ]] || ! paths="$(vcs_pending_paths 2>/dev/null)"; then
+      blockers_rc=1
+    else
+      blockers="$(list_blockers "$carrier" disque disque "$paths")" || blockers_rc=$?
+    fi
+    while IFS=$'\t' read -r ref natures texts; do
+      [[ -n "$ref" ]] || continue
+      if ! features_vcs_tracked || grep -Fx -- "$AI_CONTEXT_FEATURES_DIR/$ref.md" >/dev/null <<< "$paths"; then
+        natures="$natures+non-date"
+      fi
+      dated="${dated:+$dated$'\n'}$ref"$'\t'"$natures"$'\t'"$texts"
+    done <<< "$blockers"
+    blockers="$dated"
+    sum_blockers
+    [[ "$blockers_key" == aucun ]] || incomplete=1
+    [[ "$blocking" -eq 0 ]] || refusing=1
+    [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+  fi
+  [[ "$incomplete" -eq 0 ]] || issue=signale
+  [[ "$refusing" -eq 0 || "$barrier_mode" != refuse ]] || issue=refuse
+
+  if [[ "$hook" -eq 1 ]]; then
+    journal_add etape=archivage etat=controle "empreinte=$fingerprint" "reglage=$barrier_mode" "issue=$issue" \
+      "relecture=$review" "niveau=${level:-aucun}" "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"${carrier:-aucune}")" \
+      "blocages=$blockers_key" "suite=$suite"
+    warn_unknown_mode
+    [[ "$issue" != passe ]] || return 0
+  fi
+  print_verdict
 }
 
 # ─── Avant le commit ──────────────────────────────────────────────────────────────────
@@ -597,23 +756,7 @@ run_check() {
     suite_text="$suite_text ; demandée à l'envoi seulement"
   fi
 
-  echo "BARRIERE: $issue relecture=$review blocages=$blockers_n suite=$suite"
-  case "$review" in
-    ok) echo "- relecture : valide pour ce contenu exact (niveau $level, fiche $carrier)" ;;
-    premier-commit) echo "- relecture : sans objet, premier commit du dépôt" ;;
-    delta-vide) echo "- relecture : sans objet, rien à relire (journaux, preuves ou contenu inchangé)" ;;
-    missing|stale) echo "- ⚠️  relecture : aucune preuve pour ce contenu exact" ;;
-    insufficient) echo "- ⚠️  relecture : preuve d'un niveau insuffisant (${level:-inconnu})" ;;
-    *) echo "- ⚠️  relecture : preuve non valide ou contrôle impossible ($review)" ;;
-  esac
-  print_blockers
-  echo "- $suite_text"
-  if [[ "$issue" == refuse ]]; then
-    echo "  Commit refusé (delivery.barrier: refuse) : déposer une relecture de ce contenu, ou lever le blocage, puis relancer."
-    return 10
-  fi
-  [[ "$issue" != signale ]] || echo "  Signalé seulement : le commit est accepté."
-  return 0
+  print_verdict
 }
 
 # ─── À l'envoi ────────────────────────────────────────────────────────────────────────
@@ -894,7 +1037,7 @@ run_snapshot() {
 
 read_mode
 case "$command_name" in
-  check|pre-push)
+  check|pre-push|pre-checkin)
     if [[ "$barrier_mode" == eteinte ]]; then
       [[ "$hook" -eq 1 ]] || echo "BARRIERE: eteinte"
       exit 0
@@ -903,10 +1046,11 @@ case "$command_name" in
 esac
 case "$command_name" in
   check)
-    if [[ "$staged" -eq 1 ]]; then run_check; elif [[ "$sending" -eq 1 ]]; then run_sending; else run_range; fi
+    if [[ "$provider" == tfvc ]]; then run_pending; elif [[ "$staged" -eq 1 ]]; then run_check; elif [[ "$sending" -eq 1 ]]; then run_sending; else run_range; fi
     exit $?
     ;;
   pre-push) run_pre_push "${push_args[0]}" "${push_args[1]}"; exit $? ;;
+  pre-checkin) run_pending; exit $? ;;
   post-commit) run_post_commit; exit 0 ;;
   snapshot) run_snapshot; exit $? ;;
   report) run_report; exit $? ;;

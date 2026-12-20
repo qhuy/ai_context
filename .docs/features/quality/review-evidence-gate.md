@@ -21,6 +21,10 @@ touches:
   - template/.ai/scripts/check-delivery-barrier.sh.jinja
   - tests/unit/test-check-delivery-barrier.sh
   - tests/unit/test-delivery-barrier-push.sh
+  - .ai/scripts/tfvc-checkin-guard.sh
+  - template/.ai/scripts/tfvc-checkin-guard.sh.jinja
+  - template/.ai/.tfignore
+  - tests/unit/test-delivery-barrier-tfvc.sh
   - tests/unit/test-delta-fingerprint.sh
   - tests/unit/test-check-review-evidence.sh
   - tests/unit/test-check-baseline-regression.sh
@@ -65,6 +69,7 @@ keywords:
   - commit fait sans les contrôles rendu visible
   - barrière à l'envoi, plage ajoutée au serveur
   - verdict de la suite retrouvé après le commit
+  - barrière avant tf checkin sous TFVC
 external_refs:
   cadrage_reference: "bob-cadrage .docs/features/workflow/dev-autonome-revue-par-debat.md (grille A–D, critère A6)"
 doc:
@@ -78,7 +83,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "barrière livrée au commit et à l'envoi, mode « signale » ; un réglage illisible la met en panne et refuse"
+  step: "barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse"
   blockers: []
   resume_hint: "Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
   updated: 2026-12-20
@@ -130,6 +135,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   `post-commit` ; elle réunit relecture et blocages ouverts des fiches liées, signale, et tient un journal.
 - La même barrière à l'envoi (`pre-push`) et dans `aic.sh ship`, sur les commits que l'envoi ajoute au serveur, avec le
   verdict de la suite lu sans la lancer (`check-baseline-regression.sh --lookup`).
+- La même barrière sous TFVC (2026-12-20) : sur les changements en attente, dans `aic.sh ship` et par le hook Claude
+  `tfvc-checkin-guard.sh` avant `tf checkin` ; journal `.ai/.barriere.journal`, ignoré par `.ai/.tfignore`.
 
 ### Hors périmètre
 
@@ -317,7 +324,21 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - `check-baseline-regression.sh --lookup[=<commit>]` : rend le verdict mémorisé pour ce contenu, avec son code et
   `reused=…`, sans lancer la suite ; `BASELINE: unmeasured reason=…`, code 3, si rien n'est mémorisé.
 - `check-review-evidence.sh --evidence-root=<dossier>` : cherche les preuves ailleurs que dans le dossier des fiches.
-- `check-delivery-barrier.sh` hors Git : `BARRIERE: skipped reason=provider-non-git`, code 0. `post-commit` : toujours 0.
+- `check-delivery-barrier.sh` sans gestionnaire, et sous TFVC pour plage, envoi, `post-commit` et `snapshot` :
+  `BARRIERE: skipped reason=provider-non-git`, code 0. `post-commit` : toujours 0.
+- Sous TFVC, `check --staged` et `pre-checkin` jugent tous les changements en attente (un seul `tf status`) : même ligne
+  `BARRIERE:`, `suite=non-mesuree`. Blocage d'une fiche dans les changements : nature `non-date`, signalé, jamais refusé.
+  Refusé sous « refuse » : relecture non valide, blocage antérieur d'une fiche liée (hors `partage`), `tf status` en échec,
+  aucun changement vu sous le dossier au moment d'un archivage. `pre-checkin` écrit au journal et se tait si rien ne
+  manque ; sous Git il se tait sans rien écrire ; sans gestionnaire, code 3 (panne).
+- `tfvc-checkin-guard.sh` (hook Claude `PreToolUse` `Bash|PowerShell`, délai 120 s, rendu pour `tfvc` et `auto`) : sur
+  `tf checkin` reconnu, sous « signale » `systemMessage` et `additionalContext`, jamais de refus ; sous « refuse » sur le
+  code 10, `permissionDecision: deny`. Panne, barrière absente ou au-delà de 90 s : signalée, refusée sous « refuse ».
+  En panne, le réglage est lu comme dans `pre-push` (`_lib.sh`, puis `project_config_scalar`, code regardé) ; s'il ne se
+  lit pas (fichier de configuration illisible, `_lib.sh` absent ou cassé, y compris avec l'analyse de la commande en
+  panne), l'archivage est refusé quel que soit le réglage, et la raison nomme ce qui n'a pas pu être lu.
+- `report` sous TFVC : `BARRIERE_ARCHIVAGES: demandes=… objectif=50 atteint=… refuses=…`, une demande par empreinte, dernier
+  état ; règles A1 (relecture) et A2 (blocage antérieur). Journal `.ai/.barriere.journal`, ignoré par `.ai/.tfignore`.
 - `check-delivery-barrier.sh report [--seuil=50] [--detail]` : `BARRIERE_JOURNAL: commits=… objectif=… atteint=oui|non …`,
   puis le nombre de commits que chaque règle candidate aurait refusés ; puis `BARRIERE_ENVOIS: envois=… objectif=20 …`
   (`--seuil-envois`), les règles candidates à l'envoi et les trois moments du contre-avis D2.
@@ -368,6 +389,11 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   hors contrôle, suite retrouvée après le commit, refus et passage, script absent ou cassé, reçu abandonné, fiches hors Git).
   Durées mesurées le 2026-12-20 sur un clone de ce dépôt : 1,5 s pour un commit relu (0,05 s avant), 12 s pour dix commits
   relus un par un, 2,9 s pour 18 commits dont un sans preuve ; `aic.sh ship` : 1,2 à 1,7 s de plus, sur 39 s.
+
+- Barrière sous TFVC : `test-delivery-barrier-tfvc.sh` (faux `tf` : trois contrôles, un seul `tf status`, reconnaissance
+  de 21 formes d'archivage et refus de 16 autres commandes, Bash et PowerShell, sans `jq`, « refuse », pannes et
+  lenteur, `aic.sh ship`, relevé, projet Git, fournisseur introuvable, `_lib.sh` en panne, rendu Copier). Essai réel avec Claude Code 2.1.332 le 2026-12-20. Durées : 3,0 ms par
+  commande ordinaire, 7,6 ms pour une commande proche.
 
 ## Déploiement / rollback
 

@@ -45,7 +45,8 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report` ; `--detail` nomme les commits. Le journal est dans le
     dossier Git commun (`aic-barriere.journal`), il ne part jamais avec un envoi.
   - Réglage dans `.ai/project/config.yml`, section `delivery` : `barrier: signale` (défaut), `refuse` ou `eteinte`.
-  - Sous TFVC, en mode `lite` ou hooks non activés, rien ne se passe : il n'y a pas de hook pour l'appeler.
+  - En mode `lite` ou hooks Git non activés, rien ne se passe : il n'y a pas de hook pour l'appeler. Sous TFVC, voir
+    l'entrée suivante.
   - Un hook `post-commit` propre au projet doit appeler `check-delivery-barrier.sh post-commit` pour garder cette trace.
 - **La même barrière à l'envoi, jamais bloquante par défaut** : `git push` affiche des lignes `BARRIERE:` quand un commit
   envoyé n'a pas de relecture, qu'une fiche liée est bloquée ou qu'aucun verdict vert de la suite n'est connu pour ce
@@ -66,6 +67,21 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
     contrôles du hook.
   - Un hook `pre-push` propre au projet qui relit le réglage doit traiter le code non nul de `project_config_scalar` comme
     un refus, sans relire le fichier autrement.
+- **Projet TFVC : barrière avant `tf checkin`, jamais bloquante par défaut** (rendu `vcs_provider` `tfvc` ou `auto`) :
+  - Comme `copier update` ne tourne pas dans un workspace TFVC, reporter à la main, par la procédure de
+    `docs/upgrading.md` : le nouveau `.ai/scripts/tfvc-checkin-guard.sh`, le nouveau `.ai/.tfignore`, et l'entrée
+    `PreToolUse` de `.claude/settings.json` (matcher `Bash|PowerShell`, commande
+    `bash "${CLAUDE_PROJECT_DIR:-.}/.ai/scripts/tfvc-checkin-guard.sh"`, délai 120). Un `.claude/settings.json` modifié
+    par le projet garde ses entrées : ajouter seulement celle-ci.
+  - Quand Claude lance `tf checkin`, des lignes `BARRIERE:` disent si une relecture manque ou si une fiche liée est
+    bloquée ; la commande continue. Sous `delivery.barrier: refuse`, elle est refusée, y compris quand rien n'a pu être
+    jugé (`tf status` en échec, aucun changement vu sous le dossier du projet, barrière en panne ou au-delà de 90 s).
+    Comme au commit et à l'envoi, une barrière en panne dont le réglage ne se lit pas (fichier de configuration
+    illisible, `.ai/scripts/_lib.sh` absent ou cassé, analyse de la commande en panne) fait refuser l'archivage, même
+    sous `signale` ; le message nomme ce qui n'a pas pu être lu. Réparer, puis relancer l'archivage. Ce hook ne
+    contrôle que les archivages lancés par Claude.
+  - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report`, qui ne voit que les demandes faites par Claude.
+  - Codex, Visual Studio et un terminal n'ont pas de hook : lancer `bash .ai/scripts/aic.sh ship` avant d'archiver.
 - **Fiches hors Git** (`features.vcs_tracked: false`) : lancer une fois `bash .ai/scripts/docs-baseline.sh --write` après la
   mise à jour, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit.
 

@@ -201,6 +201,7 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 
 ## Historique / décisions
 
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : MIGRATION : entrée de la barrière TFVC ; la barrière n'écrit que son journal `.ai/.barriere.journal`, ignoré, et seulement depuis le hook.
 - 2026-05-14 : création suite à l'initiative `product/ai-context-stability-migration`.
 - 2026-05-14 : décision de bloquer l'implémentation sur un contrat d'index v2 clair.
 - 2026-05-14 : première implémentation. `check-feature-freshness`, `check-feature-coverage`, `review-delta` et `pr-report` lisent un index temporaire non repo-local ; `doctor`, `quality-gate` et la CI utilisent `check-features.sh --no-write`. Ajout de `tests/unit/test-read-only-checks-contract.sh`.

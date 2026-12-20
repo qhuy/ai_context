@@ -319,3 +319,90 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   workflow (`git-hooks`, `.githooks/pre-push` et son README) ; status: accepté (traversée confirmée par le mainteneur) ;
   files_touched: `_lib.sh`, `check-delivery-barrier.sh`, `check-commit-features.sh`, `.githooks/pre-push`, leurs miroirs,
   tests ; risks: un commit ou un envoi peut être refusé quand le réglage ne se lit pas.
+
+## 2026-12-20 — barrière avant un archivage TFVC (lot 3, partie TFVC)
+
+- Livré : `check-delivery-barrier.sh` juge les changements en attente sous TFVC (`check --staged`, nouvelle commande
+  `pre-checkin`) au lieu de rendre `skipped` ; un seul `tf status` partagé par les contrôles (`AI_CONTEXT_TFVC_STATUS_FILE`
+  dans `_vcs.sh`) ; suite dite « non mesurée » ; journal `.ai/.barriere.journal`, relevé `BARRIERE_ARCHIVAGES` par
+  empreinte. Hook `tfvc-checkin-guard.sh` (PreToolUse `Bash|PowerShell`, délai 120 s, limite interne 90 s), rendu avec
+  `.ai/.tfignore` pour `vcs_provider` `tfvc` ou `auto`. `aic.sh ship` passe `--staged` sous TFVC. Réglage laissé à « signale ».
+- Ancienneté d'un blocage : l'état du serveur n'est pas lu. Fiche bloquée hors des changements : blocage antérieur,
+  refusé sous « refuse » ; fiche dans les changements : nature `non-date`, signalée, jamais refusée.
+- Rien de vu sous le dossier du projet au moment d'un archivage (rien en attente, autre dossier, chemin écrit autrement
+  par `tf status`) : traité comme une panne, signalé et refusé sous « refuse », à la demande du pilote. Refus à tort
+  possible : archivage d'un autre workspace depuis cette session, projet ouvert par un lien symbolique ; le message
+  dit quoi faire.
+- Canal du signal, prouvé par un essai réel (Claude Code 2.1.332, faux `tf`) et par la documentation des hooks :
+  `systemMessage` montré à l'utilisateur, `additionalContext` lu par l'agent avec le résultat, donc après l'archivage ;
+  sous « refuse », raison du `deny` lue par l'agent, archivage non fait.
+- Réserves de `2026-12-20-db1a06b6.md`, rouges avant le code : (1) levée : un envoi, et de même un commit, retenté
+  compte une fois selon son dernier état ; (2) non levée : la barrière rendait `skipped` et un succès quand `_lib.sh`
+  était cassé, elle s'arrête maintenant en erreur et la panne est dite ; mais `pre-push` et le hook TFVC ne lisent
+  toujours pas le réglage dans ce cas (voir la décision du même jour, plus bas).
+- Rouge avant le code : test TFVC sur l'ancien code, 115 lignes en échec ; test d'envoi, 12. Le test hors Git de
+  `test-check-delivery-barrier.sh` passe de `tfvc` à `none`, attentes inchangées : sous TFVC, la barrière juge désormais.
+- Durées mesurées : commande ordinaire 3,0 ms, comme un bash vide ; commande proche (`tf status && git commit -m ci`)
+  7,6 ms ; archivage environ 1,1 s avec un faux `tf` instantané, plus la durée d'un vrai `tf status`.
+- Limites : Codex, Visual Studio et un terminal (couverts seulement si l'on lance `aic.sh ship` ; le contrôle de fin de tour ne lance pas la barrière) ;
+  script, alias, variable ou heredoc donné à un interpréteur ; archivage partiel jugé sur l'ensemble ; suite non mesurée ;
+  le relevé ne voit ni la réussite d'un archivage, ni ceux faits hors de Claude ; hook supprimé du projet : Claude laisse
+  passer. Aucun vrai serveur ni poste Windows essayé.
+- HANDOFF — from_scope: quality ; to_scope: core (`vcs-provider-abstraction`, `aic-surface-canonical`,
+  `dogfood-runtime-sync`, `template-engine`, `starter-engine`) ; status: accepté (demande du lot) ;
+  files_touched: `_vcs.sh`, `aic.sh`, `copier.yml`, `.claude/settings.json` du gabarit, README ;
+  risks: aucun refus activé par défaut.
+- Correction trouvée en route, dans `core/vcs-provider-abstraction` : sous Git Bash et Cygwin, la racine `/c/Work/Repo`
+  ne relativisait pas les chemins `C:\Work\Repo\…` de `tf status`, donc aucun changement en attente n'était vu (fraîcheur
+  ouverte sous Windows). Cas ajoutés à `test-vcs-provider.sh`, rouges avant la correction (8 échecs).
+- Relecture croisée, ronde 1 (`2026-12-20-34f7c8ef.md`, `blocked`), quatre constats corrigés : (1) contrat et validation de
+  la fiche mis au niveau du comportement TFVC ; (2) détection automatique sans `tf` dans le `PATH` : `pre-checkin` sortait
+  en silence, donc un `tf` lancé par son chemin passait sous « refuse » ; c'est maintenant une panne (code 3), signalée,
+  refusée sous « refuse » ; (3) la lecture du réglage recopiée dans `pre-push` et le hook TFVC est remplacée par un seul
+  lecteur sans `_lib.sh`, `delivery-barrier-setting.sh`, qui reprend le programme de `_read_yaml_scalar` et la précédence
+  de `project_config_scalar` ; le test compare les deux sur dix valeurs et trois emplacements ; lecteur en panne : « refuse »
+  (réutilisation, `.ai/rules/utility-reuse.md` : `project_config_scalar` exige `_lib.sh`, qu'il s'agit justement de ne pas
+  charger) ; (4) le README ne prétend plus que le contrôle de fin de tour couvre Codex. Cas (2) et lecteur en panne rouges
+  sur le code d'avant la correction (5 échecs), verts après.
+- Relecture croisée, ronde 2 (`2026-12-20-d5a2e61f.md`, `blocked`) : (1) le lecteur `delivery-barrier-setting.sh` rendait
+  toujours le code 0, même si `awk` échouait ; (2) fiche de contrat exigée pour ce lecteur partagé ; (3) espaces finaux
+  dans la preuve de la ronde 1, venus du texte du relecteur : preuve laissée telle quelle, défaut de l'outil suivi par le
+  pilote. Troisième ronde accordée par le pilote, en simplifiant : le lecteur est supprimé. Seulement quand la barrière
+  est en panne, `pre-push` et `tfvc-checkin-guard.sh` lisent le réglage par `project_config_scalar` si `_lib.sh` se
+  charge ; sinon, sans rien analyser, un fichier de configuration qui déclare `barrier: refuse` (recherche de motif), ou
+  illisible, vaut refus ; fichier absent : pas une erreur. Limite assumée : dans ce seul cas de double panne, la priorité
+  de `.ai/project/config.yml` sur `.ai/config.yml` n'est pas respectée ; le doute profite au refus. Cas rouges sur le code
+  de la ronde 2 (7 échecs : panne de bibliothèque tue, configuration illisible acceptée, envoi accepté), verts après.
+- Décision du mainteneur, 2026-12-20. Question du pilote : « Je sors du lot TFVC le défaut qui bloque ses relectures ? »
+  Réponse : « Oui, sors-le ». La lecture de secours du réglage (fonction `barrier_setting` recopiée dans `pre-push` et
+  dans `tfvc-checkin-guard.sh`, cas de test associés, phrases du README des hooks, du CHANGELOG et de la trace
+  `workflow/git-hooks`) est retirée du lot ; `pre-push` et son miroir reviennent à leur état d'avant le lot ; le hook
+  TFVC lit le réglage comme `pre-push`, par `_lib.sh` puis `project_config_scalar`. Gardé : la barrière s'arrête en
+  erreur quand `_lib.sh` ne se charge pas ou est incomplet, vérifié par `test-delivery-barrier-push.sh` (rouge sans ce
+  changement : « _lib.sh cassée : panne tue »). La réserve 1 reste levée ; la réserve 2 ne l'est pas.
+- Limite connue : sous `delivery.barrier: refuse`, si `_lib.sh` est cassé, `pre-push` comme le hook TFVC ne lisent pas
+  le réglage et laissent passer l'envoi ou l'archivage. Suivie à part par le pilote du chantier : lecteur commun de
+  configuration, avant tout réglage refuse.
+- Relecture croisée unique de la reprise (`2026-12-20-b92eccc2.md`, `blocked`) : P1 est la réserve 2, hors du lot ; deux
+  constats propres au lot corrigés à la demande du pilote, cas rouges avant le code (13 échecs), verts après.
+  (N1) Une panne de l'analyse de la commande valait « pas d'archivage » : le hook sortait en silence, même sous
+  « refuse ». L'analyse passe maintenant par un tube au lieu d'un fichier temporaire, et rend « archivage », « rien »
+  ou une panne ; une panne, comme un dossier du projet introuvable, rejoint le chemin de panne de la barrière
+  (signalée, refusée sous « refuse »). Essais : `awk` de l'analyse en échec, dossier temporaire fermé.
+  (N2) `sudo -u build`, `env -u X`, `timeout -s TERM 60` cachaient `tf checkin`. Règle : après un mot de préfixe,
+  tout mot jusqu'à `tf` ou un interpréteur est pris pour une option ; dans le doute, l'archivage est reconnu
+  (`timeout 60 echo tf checkin` est signalé à tort). Chaque préfixe annoncé par l'en-tête du hook a son cas de test ;
+  aucun des cas négatifs existants n'a basculé.
+- Preuves `34f7c8ef`, `d5a2e61f`, `e4954c6b` et `b92eccc2` : espaces et tabulations de fin de ligne retirés, retour à
+  la ligne final ajouté, aucun autre caractère changé (constat P3) ; `git diff --cached --check` rend 0.
+- Lot reposé sur le lecteur de configuration livré (`5d8a38ff`, décision du mainteneur : « Oui, le lecteur d'abord »).
+  Le hook TFVC adopte son contrat : quand la barrière est en panne, le réglage est lu par `project_config_scalar` dans
+  une affectation seule, sans masquer la sortie d'erreur, et son code est regardé. Réglage illisible (fichier de
+  configuration illisible, `_lib.sh` absent ou cassé, y compris avec l'analyse de la commande en panne) : archivage
+  refusé quel que soit le réglage, la raison du refus reprend la ligne `configuration illisible : …` et dit quoi réparer ;
+  aucun passage n'est annoncé, faute d'en avoir un vrai depuis Claude. `pre-checkin` finit en panne (code 1) sur un
+  réglage illisible, déjà vrai sur la base. Cas rouges avant le code (16 échecs), verts après. Pour le hook TFVC, la
+  réserve 2 n'est plus ouverte, et la limite connue de l'en-tête est retirée.
+- Conflits de la pose, deux apports gardés : en-tête de la barrière ; test d'envoi, où le cas « `_lib.sh` en panne avec
+  la vraie barrière » attend désormais un refus (le réglage ne se lit pas) et vérifie toujours que la panne est dite ;
+  `MIGRATION.md`, fiche, journal et journal de `core/starter-proof-and-docs`.

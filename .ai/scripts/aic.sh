@@ -891,8 +891,8 @@ Preuves (bloquantes pour GO dans aic-ship) :
 
 Barrière de livraison (n'entre pas dans le code de sortie) :
 EOF
-  # Contenu indexé s'il y en a, sinon ce que l'envoi de la branche publierait.
-  barrier_lines="$(bash "$script_dir/check-delivery-barrier.sh" check "$([[ "$staged" -gt 0 ]] && echo --staged || echo --envoi)" 2>&1 </dev/null || true)"
+  # Contenu indexé s'il y en a, sinon ce que l'envoi de la branche publierait ; TFVC : changements en attente.
+  barrier_lines="$(bash "$script_dir/check-delivery-barrier.sh" check "$([[ "$staged" -gt 0 || "$(vcs_provider)" == tfvc ]] && echo --staged || echo --envoi)" 2>&1 </dev/null || true)"
   sed 's/^/> /' <<< "${barrier_lines:-BARRIERE: indisponible}"
   cat <<EOF
 

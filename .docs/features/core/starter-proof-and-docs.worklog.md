@@ -75,3 +75,7 @@
 - 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (barrière au commit, porteur `quality/review-evidence-gate`) ; aucun changement de comportement de cette fiche.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` ; aucun changement de comportement de cette fiche.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, lecteur de configuration) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` (un réglage illisible peut faire refuser un commit ou un envoi) ; aucun changement de code de départ.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- CHANGELOG et MIGRATION : entrées de la barrière TFVC, du relevé et des corrections ; rien du code de départ.

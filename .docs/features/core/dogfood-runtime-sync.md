@@ -139,6 +139,7 @@ Faire consommer au repo source `ai_context` la même couche runtime que celle g�
 
 ## Historique / décisions
 
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : nouveau script `tfvc-checkin-guard.sh` et son miroir ; `.ai/.tfignore` n'existe que dans le gabarit (rendu TFVC) ; `check-dogfood-drift.sh` vert.
 - 2026-12-09 — surface traversée : `AGENTS.md`, `.ai/agent/posture.md`, `.ai/workflows/dev-annexe.md` et le skill `aic-review` portent la règle « Corriger un défaut » et ses renvois (`workflow/agent-behavior`), à l'identique de leurs copies du modèle ; `check-dogfood-drift.sh` et `check-shims.sh` PASS ; aucun changement de comportement de cette fiche.
 - 2026-12-02 — surface traversée : `AGENTS.md` et son rendu runtime portent le déclencheur étendu au lancement d'un processus de fond (`workflow/agent-behavior`) ; `check-dogfood-drift.sh` et `check-shims.sh` PASS ; aucun changement de comportement de cette fiche.
 - 2026-12-02 — surface traversée : `AGENTS.md` et son rendu runtime portent le condensé de restitution réécrit par `workflow/agent-behavior` ; `check-dogfood-drift.sh` et `check-shims.sh` PASS ; aucun changement de comportement de cette fiche.

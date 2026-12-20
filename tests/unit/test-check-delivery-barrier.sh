@@ -311,10 +311,10 @@ for state in cassée absente; do
 done
 ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse ou réglage illisible"
 
-# ─── Hors Git ───
+# ─── Hors Git ───  (sous TFVC, la barrière juge les changements en attente : test-delivery-barrier-tfvc.sh)
 mkdir -p "$tmp/nogit/.ai"
 cp -R "$repo_root/.ai/scripts" "$tmp/nogit/.ai/scripts"
-printf 'docs_root: ".docs"\nvcs:\n  provider: "tfvc"\n' > "$tmp/nogit/.ai/config.yml"
+printf 'docs_root: ".docs"\nvcs:\n  provider: "none"\n' > "$tmp/nogit/.ai/config.yml"
 cd "$tmp/nogit"
 out="$(bash "$barrier" check --staged 2>&1)" || fail "barrière en échec hors Git"
 [[ "$out" == 'BARRIERE: skipped reason=provider-non-git' ]] || fail "hors Git : $out"

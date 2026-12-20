@@ -14,10 +14,31 @@
 - **La même barrière à l'envoi et dans `aic.sh ship`** (`quality/review-evidence-gate`) : le hook `pre-push` juge les seuls
   commits que l'envoi ajoute au serveur : relecture de la plage ou de chaque commit, blocage d'une fiche liée, verdict de la
   suite. `check-delivery-barrier.sh report` compte aussi les envois.
+- **La même barrière avant un archivage TFVC** (`quality/review-evidence-gate`) : dans un projet rendu avec
+  `vcs_provider` `tfvc` ou `auto`, un hook Claude avant commande (`tfvc-checkin-guard.sh`) reconnaît `tf checkin`,
+  `tf vc checkin` et leurs alias, puis juge tous les changements en attente : relecture du contenu exact, blocages des
+  fiches liées ; la suite est dite « non mesurée ». Il signale à l'utilisateur et à l'agent sans rien empêcher ; sous
+  `delivery.barrier: refuse`, l'archivage est refusé. Journal `.ai/.barriere.journal`, ignoré par le nouveau
+  `.ai/.tfignore`. `aic.sh ship` affiche le même verdict sous TFVC. Codex, Visual Studio et un terminal ne sont pas couverts.
+  Les préfixes suivis d'options à argument sont reconnus (`sudo -u build tf checkin`, `timeout -s TERM 60 tf checkin`) ;
+  une analyse de la commande en panne est traitée comme une panne de la barrière, jamais comme « pas d'archivage ».
 - **Verdict de la suite lu sans la lancer** (`quality/review-evidence-gate`) : `check-baseline-regression.sh --lookup`
   retrouve après le commit un verdict obtenu avant, car sa clé est le contenu testé. `--reuse` ne change pas.
 
 ### Modifié
+
+- **Relevé de la barrière** (`quality/review-evidence-gate`) : un commit ou un envoi refusé puis retenté compte une fois,
+  selon son dernier état ; chaque refus était compté à part.
+
+### Corrigé
+
+- **Barrière en panne prise pour un succès** (`quality/review-evidence-gate`) : un `_lib.sh` absent, cassé ou incomplet
+  faisait croire à la barrière qu'elle était hors Git, et elle rendait un succès. Elle s'arrête maintenant en erreur, et
+  la panne est dite. Comme le réglage ne se lit pas non plus, l'envoi est refusé par `pre-push`, et l'archivage par le
+  hook TFVC, quel que soit le projet.
+- **Changements TFVC invisibles sous Git Bash et Cygwin** (`core/vcs-provider-abstraction`) : la racine `/c/Work/Repo`
+  n'était pas reconnue dans les chemins `C:\Work\Repo\…` de `tf status` ; aucun changement en attente n'était vu, et la
+  fraîcheur passait sans rien contrôler.
 
 - **Contrôles de livraison en une commande** (`core/aic-surface-canonical`, `quality/allegement-regles-fin-de-tache`) :
   `aic.sh ship` lance tous les contrôles structurels de la validation de livraison, sans s'arrêter au premier échec, et

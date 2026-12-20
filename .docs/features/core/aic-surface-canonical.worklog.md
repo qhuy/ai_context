@@ -751,3 +751,8 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - 2026-12-20 (contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Sept fournisseurs et quatre suites banales sont testés.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `aic.sh ship` affiche le verdict de la barrière, pour le contenu indexé ou pour ce que l'envoi publierait ; son code de sortie n'en dépend pas.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- `aic.sh ship` passe `--staged` à la barrière sous TFVC ; code de sortie inchangé. README, CHANGELOG et MIGRATION décrivent la barrière avant `tf checkin`.
+- `tests/unit/test-surface-manifest.sh` : 48 règles `_exclude` et prédicat de `.ai/.tfignore` vérifié.

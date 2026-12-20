@@ -97,6 +97,7 @@ Ce moteur produit le squelette consommé par `feature-mesh`, `feature-index-cach
 
 ## Historique / décisions
 
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : `copier.yml` : nouvelle exclusion conditionnelle `.ai/.tfignore` et message TFVC ; `settings.json.jinja` rend le hook `tfvc-checkin-guard.sh` pour `tfvc`/`auto`.
 - 2026-11-17 : `docs/variables.md` documente `AI_CONTEXT_REMINDER_SESSION_DEDUP` et les clés `context.*` de coût de session ; moteur de rendu inchangé.
 - 2026-07-24 (v1.0, pilotage P16 Bloc A) : choix `agents` réduit à {claude, codex, cursor, copilot} — `gemini` retiré (aucun usage constaté). Breaking-MINOR assumé en 0.x conformément au précédent v0.13 : le faire avant le gel v1.0 évite un MAJOR ultérieur. Migration documentée pour les consommateurs ayant `gemini` dans leurs answers.
 - v0.1 : profil unique fullstack.

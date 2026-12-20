@@ -210,6 +210,7 @@ Aucune dependance feature declaree.
 
 ## Historique / décisions
 
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : `_vcs.sh` (et miroir) : un seul `tf status` partagé par les contrôles de la barrière (`AI_CONTEXT_TFVC_STATUS_FILE`) ; `.ai/.barriere.journal` retiré des changements en attente ; correction : sous Git Bash et Cygwin, la racine `/c/…` ou `/cygdrive/c/…` relativise enfin les chemins `C:\…` de `tf status` (auparavant aucun changement vu, fraîcheur ouverte sous Windows), cas ajoutés à `tests/unit/test-vcs-provider.sh`, rouges avant ; `copier.yml` rend le hook et `.ai/.tfignore` pour `tfvc` et `auto` ; README : limites de la barrière sous TFVC.
 - 2026-11-17 : `.ai/config.yml` gagne trois clés `context.*` (taille de session, dédup du rappel) ; aucun effet sur l'abstraction du fournisseur VCS.
 - 2026-09-22 (HANDOFF core → workflow au strict nécessaire documentaire, lot workflow/auto-worklog « garde scellement », complément post-revue adverse D-H2) : `tests/unit/test-auto-progress-filter.sh` (cas E2E F ajouté : status archived + phase spec → fiche byte-identique, aucun worklog) ; suite verte. Ligne dans la fiche, worklog scellé.
 - 2026-08-25 (correctif proposé v1.1.2) : **provider TFVC rendu fail-closed sur

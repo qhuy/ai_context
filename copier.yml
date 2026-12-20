@@ -106,6 +106,7 @@ _exclude:
   - "{% if (front_tech if front_tech is defined else 'none') == 'none' %}/packages{% endif %}"
   # Mode d'adoption / provider VCS
   - "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}"
+  - "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}"
 
 _message_after_copy: |
   ✅ AI context scaffoldé.
@@ -131,7 +132,7 @@ _message_after_copy: |
 
   Prochaines étapes :
     1. Lire README_AI_CONTEXT.md à la racine du projet.
-    2. {{ "Activer les git hooks   : git config core.hooksPath .githooks && chmod +x .githooks/*" if adoption_mode != 'lite' and vcs_provider == 'git' else ("TFVC actif            : utiliser les checks .ai/scripts/* en pre-checkin/CI ; .githooks non scaffoldé." if vcs_provider == 'tfvc' else "Mode sans hooks Git     : .githooks non scaffoldé.") }}
+    2. {{ "Activer les git hooks   : git config core.hooksPath .githooks && chmod +x .githooks/*" if adoption_mode != 'lite' and vcs_provider == 'git' else ("TFVC actif            : utiliser les checks .ai/scripts/* en pre-checkin/CI ; .githooks non scaffoldé." ~ (" Avant un tf checkin lancé par Claude, un hook signale une relecture absente ou une fiche bloquée ; ailleurs (Codex, Visual Studio) : bash .ai/scripts/aic.sh ship." if 'claude' in agents else " Avant d'archiver : bash .ai/scripts/aic.sh ship.") if vcs_provider == 'tfvc' else "Mode sans hooks Git     : .githooks non scaffoldé.") }}
        {{ "(inclut le pre-commit d'auto-progression universelle — tous agents)" if adoption_mode != 'lite' and vcs_provider == 'git' else "Le provider VCS est configurable dans .ai/config.yml (`vcs.provider`)." }}
     3. Règles locales durables : créer .ai/project/index.md si nécessaire ; garder .ai/rules/<scope>.md générique.
     4. {% if 'claude' in agents %}(Claude, recommandé) /aic-frame → cadrer le projet/la première feature ; /aic-pilot → piloter un audit ou suivi transverse.{% else %}(recommandé) Cadrer la première feature en langage naturel ; pour un audit large, tenir un registre de pilotage item par item.{% endif %}
