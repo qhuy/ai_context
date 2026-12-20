@@ -80,4 +80,48 @@ jq -e '.required | index("type")' "$repo_root/.ai/schema/feature.schema.json" >/
   || fail "type doit figurer dans .required du schéma (contrat v1.0)"
 echo "  ✓ schéma : type présent dans .required"
 
+# ─── Id générique : liste exacte signalée (jamais bloquante), sous-chaîne silencieuse ───
+# (règle feature-new, « check anti fourre-tout » ; core/feature-mesh)
+write_id_fiche() { # <id> <type>
+  mkdir -p "$tmp/.docs/features/back"
+  rm -f "$tmp"/.docs/features/back/*.md
+  printf -- '---\nid: %s\nscope: back\ntitle: T\nstatus: active\ntype: %s\ndepends_on: []\ntouches: []\n---\n\n# T\n' "$1" "$2" \
+    > "$tmp/.docs/features/back/$1.md"
+}
+for generic in passage global misc common; do
+  write_id_fiche "$generic" feature
+  out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" \
+    || { echo "$out"; fail "id générique '$generic' refusé (doit seulement être signalé)"; }
+  grep -q "id='$generic' trop générique" <<<"$out" || { echo "$out"; fail "signal attendu pour '$generic'"; }
+done
+for ok_id in passage-partner global-search common2 misc-tools; do
+  write_id_fiche "$ok_id" feature
+  ( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write >/dev/null 2>&1 ) \
+    || { ( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write ); fail "id '$ok_id' refusé à tort"; }
+  out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )"
+  grep -q "trop générique" <<<"$out" && fail "id '$ok_id' signalé à tort"
+done
+echo "  ✓ id générique : 4 signalés sans refus, 4 ids voisins silencieux"
+
+# ─── Journal : signalé seulement, jamais bloquant, type feature uniquement ───
+write_id_fiche sans-journal feature
+out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" \
+  || { echo "$out"; fail "fiche feature sans journal refusée (doit seulement être signalée)"; }
+grep -q "sans-journal.md : journal .worklog.md absent" <<<"$out" || { echo "$out"; fail "signal attendu : journal absent"; }
+printf '# Journal\n' > "$tmp/.docs/features/back/sans-journal.worklog.md"
+out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" || fail "fiche avec journal refusée"
+grep -q "journal .worklog.md absent" <<<"$out" && fail "signal à tort : le journal existe"
+# Journal sans fiche : signalé, jamais bloquant
+write_id_fiche vivante feature
+printf '# Journal\n' > "$tmp/.docs/features/back/orphelin.worklog.md"
+printf '# Journal\n' > "$tmp/.docs/features/back/vivante.worklog.md"
+out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" || { echo "$out"; fail "journal orphelin refusé"; }
+grep -q "orphelin.worklog.md : journal sans fiche" <<<"$out" || { echo "$out"; fail "signal attendu : journal sans fiche"; }
+grep -q "vivante.worklog.md : journal sans fiche" <<<"$out" && fail "signal à tort : la fiche existe"
+rm -f "$tmp"/.docs/features/back/orphelin.worklog.md
+write_id_fiche fiche-contrat contract
+out="$( cd "$tmp" && bash .ai/scripts/check-features.sh --no-write 2>&1 )" || { echo "$out"; fail "fiche contract refusée"; }
+grep -q "journal .worklog.md absent" <<<"$out" && fail "signal à tort sur une fiche de type contract"
+echo "  ✓ journal : signalé pour feature sans journal, silencieux sinon, jamais bloquant"
+
 echo "✅ test-check-features-type-required PASS"

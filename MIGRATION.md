@@ -14,6 +14,17 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   Corriger le contrôle en échec ; pour un script qui ne veut que le rapport, accepter ce code :
   `bash .ai/scripts/aic.sh ship || true`. Ne pas le faire dans une validation de livraison.
 - **Durée** : la commande lance tous les contrôles structurels ; prévoir plusieurs minutes sur un grand dépôt.
+- **Contrôles ajoutés** : `copier update` suffit, aucune réponse ni clé de configuration ne change, mais deux contrôles
+  peuvent refuser un projet qui passait.
+  - `check-agent-config.sh` refuse un hook `Stop` de `.claude/settings.json` ou d'un JSON de `.codex/` qui cite
+    `check-feature-freshness.sh`, même dans une commande composée : son code retour est ignoré sur `Stop`. Utiliser `stop-doc-gate.sh` ou
+    `stop-sequence.sh`.
+  - `bash .ai/scripts/aic.sh ship <scope/id>` rend 1 quand la fiche nommée a un blocage ouvert ; sans nom de fiche,
+    rien ne change. Lever le blocage de la fiche, ou ne pas la nommer.
+- **Nouveaux avertissements, jamais bloquants** : écarts de `check-product-links.sh` dans le tableau de `aic.sh ship` ;
+  fiche dont l'id est exactement `passage`, `global`, `misc` ou `common` (`passage-partner` reste silencieux) ; fiche de
+  type feature sans `.worklog.md` ; journal sans fiche ; fiche nommée hors des phases test, review et done, ou au journal vieux de
+  plus de 14 jours.
 
 ---
 

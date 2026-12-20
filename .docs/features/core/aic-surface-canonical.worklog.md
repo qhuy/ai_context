@@ -715,3 +715,19 @@ DONE — procédure, miroir et tests alignés le 2026-12-20 (`quality/allegement
 DONE — procédure, miroir, fiche et tests alignés le 2026-12-20.
 
 - 2026-12-20 — relecture croisée Codex (`1ca61e5b`), go avec réserves : un constat majeur fondé, consigne de migration absente ; section ajoutée à `MIGRATION.md`. Le niveau de version reste à choisir à la publication. `tests/smoke-test.sh` vert (un rendu neuf rend 0).
+
+## 2026-12-20 — HANDOFF → quality, workflow (contrôles des règles, lot 1)
+
+### What delivered
+- `aic.sh ship` : la ligne « product links » du rapport (qui affichait OK malgré des écarts) devient un contrôle informatif de la liste (`check-product-links.sh`), les écarts passent en ⚠️. Fiche nommée (`aic.sh ship <scope/id>`) : un blocage ouvert refuse (code 1) ; phase hors test/review/done, journal sans entrée sur 14 jours ou fiche introuvable se signalent.
+- Contrôles voisins : `check-features.sh` signale 4 ids génériques, une fiche feature sans journal et un journal sans fiche (relecture Codex : un refus d'id casserait des fiches existantes) ; `check-agent-config.sh` refuse un hook `Stop` citant `check-feature-freshness.sh`, même dans une commande composée.
+- Besoin : entrées C27, C28, C39, C51, C59, C62 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- `quality-gate.md` (Phase 1, Phase 3) et `codex-hooks-parity.md` raccourcis ; traces chez les propriétaires (`quality/agent-config-validation`, `core/feature-mesh`, `workflow/codex-hooks-parity`, `workflow/feature-id-naming-guard`).
+
+### Blockers
+- aucun. Le blocage « contrôles GitHub à confirmer avant fusion », ouvert depuis le 2026-10-07, est levé le 2026-12-20 sur décision du mainteneur : le contrôle de la fiche nommée le refusait, la règle écrite n'avait jamais été appliquée. L'intégration continue ne tourne pas ; cette limite reste notée dans la demande de fusion.
+
+### Status
+DONE — scripts, miroirs, procédures et tests alignés le 2026-12-20.

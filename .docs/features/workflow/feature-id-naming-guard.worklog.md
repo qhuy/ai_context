@@ -50,3 +50,5 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, règle « demande déjà complète » précisée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
 
 - 2026-12-07 — surface traversée : `template/.claude/skills/aic-frame/workflow.md.jinja`, ligne de fin de procédure retirée (`workflow/aic-frame-dialogue-intention`) ; aucune clause de nommage modifiée.
+
+- 2026-12-20 — surface traversée : `feature-new.md` (et miroir), la liste « À éviter » des ids `passage`, `global`, `misc`, `common` est remplacée par un renvoi au refus de `check-features.sh` (`core/feature-mesh`) ; aucune autre clause de nommage modifiée.

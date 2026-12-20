@@ -49,6 +49,19 @@ check_command_refs() {
   fi
 }
 
+# Sur Stop, seul le JSON decision:block bloque : le code retour du primitive brut
+# check-feature-freshness.sh y est ignoré (codex-hooks-parity), même dans une commande
+# composée : stop-doc-gate.sh et stop-sequence.sh portent ce contrôle sans citer ce nom.
+check_stop_hooks() {
+  local file="$1" cmd
+  while IFS= read -r cmd; do
+    [[ -z "$cmd" ]] && continue
+    if [[ "$cmd" == *check-feature-freshness.sh* ]]; then
+      ko "$file : hook Stop qui lance check-feature-freshness.sh directement (code retour ignoré sur Stop) — utiliser stop-doc-gate.sh"
+    fi
+  done < <(jq -r '.hooks.Stop[]?.hooks[]?.command // empty' "$file" 2>/dev/null || true)
+}
+
 echo "═══ check-agent-config ═══"
 
 if [[ -f ".claude/settings.json" ]]; then
@@ -83,6 +96,7 @@ if [[ -f ".claude/settings.json" ]]; then
       fi
       check_command_refs "hook Claude" "$command_text"
     done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' .claude/settings.json)
+    check_stop_hooks .claude/settings.json
   fi
 else
   ok "aucune config Claude à valider"
@@ -149,6 +163,7 @@ else
           fi
           check_command_refs "hook Codex" "$command_text"
         done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' "$file")
+        check_stop_hooks "$file"
       else
         while IFS= read -r command_text; do
           [[ -n "$command_text" ]] && check_command_refs "$file" "$command_text"

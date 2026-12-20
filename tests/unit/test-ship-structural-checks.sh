@@ -27,6 +27,7 @@ bloquant check-feature-docs.sh
 informatif check-feature-coverage.sh
 informatif check-feature-freshness.sh --worktree --warn
 indicatif check-touches-breadth.sh
+informatif check-product-links.sh
 bloquant aic.sh knowledge check-links --gate --copies --reviews --changed
 source check-dogfood-drift.sh
 source check-text-hygiene.sh
@@ -99,7 +100,7 @@ export STUB_LOG="$TMP/log"
 stub() { # <script> <code> <sortie>
   printf '#!/bin/bash\necho "%s${*:+ $*}" >> "$STUB_LOG"\nprintf "%%b\\n" %q\nexit %s\n' "$1" "$3" "$2" > "$W/.ai/scripts/$1"
 }
-for s in check-product-links.sh check-review-evidence.sh check-baseline-regression.sh measure-context-size.sh review-delta.sh; do
+for s in check-review-evidence.sh check-baseline-regression.sh measure-context-size.sh review-delta.sh; do
   stub "$s" 0 "ok"
 done
 stub check-shims.sh 1 "détail shims\n❌ FAIL"
@@ -111,6 +112,7 @@ stub check-feature-docs.sh 0 "✅ PASS"
 stub check-feature-coverage.sh 3 "panne"
 stub check-feature-freshness.sh 0 "    - core/x (x.md) ← a.sh\n✅ OK (--warn)"
 stub check-touches-breadth.sh 0 "    - a  (5 features : x)\nAdvisory"
+stub check-product-links.sh 0 "  Décalages produit :\n    - core/x : écart\n✅ OK (--warn)"
 stub knowledge.sh 0 "Liens métier : aucun problème."
 
 ship() { : > "$STUB_LOG"; (cd "$W" && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1; }
@@ -129,6 +131,7 @@ row "check-ai-references.sh" bloquant "❌" "code 2 ; référence a/b cassée"
 row "check-feature-coverage.sh" informatif "⚠️" "code 3 ; panne"
 row "check-feature-freshness.sh --worktree --warn" informatif "⚠️" "1 ligne(s) de constat"
 row "check-touches-breadth.sh" indicatif "ℹ️" "1 ligne(s) de constat"
+row "check-product-links.sh" informatif "⚠️" "1 ligne(s) de constat"
 row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant "✅" ""
 grep -F "> détail shims" "$TMP/out" >/dev/null || fail "extrait du contrôle rouge absent"
 if grep -E '^\| check-(dogfood-drift|text-hygiene)' "$TMP/out" >/dev/null; then fail "outillage source absent mais affiché"; fi
@@ -143,7 +146,7 @@ row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant 
 
 # Ordre et options réellement passés ; une seule exécution par contrôle.
 sed -E 's/^[a-z]+ //; s/^aic\.sh knowledge /knowledge.sh /' "$TMP/expected" > "$TMP/calls-expected"
-grep -vE '^(check-product-links|check-review-evidence|check-baseline-regression|measure-context-size|review-delta)\.sh' "$STUB_LOG" \
+grep -vE '^(check-review-evidence|check-baseline-regression|measure-context-size|review-delta)\.sh' "$STUB_LOG" \
   | diff "$TMP/calls-expected" - || fail "ordre, options ou nombre d'exécutions différents du contrat"
 
 # Un test par contrôle bloquant : seul en échec, il suffit à rendre 1. Un contrôle
@@ -165,6 +168,43 @@ done < "$TMP/expected"
 stub check-features.sh 0 "⚠️  avertissement"
 expect_rc 0 "avertissement d'un contrôle bloquant"
 echo "  ✓ ordre, options, états, code 1 par contrôle bloquant, 0 sur avertissement"
+
+# ── Fiche nommée (`aic.sh ship <scope/id>`) : blocage ouvert refusé, le reste signalé ──
+if command -v jq >/dev/null 2>&1; then
+  stub check-features.sh 0 "✅ PASS"
+  mkdir -p "$W/.docs/features/t"
+  today="$(date -u +%Y-%m-%d)"
+  printf '## %s — entrée\n' "$today" > "$W/.docs/features/t/frais.worklog.md"
+  printf '## 2020-01-01 — vieille entrée\n' > "$W/.docs/features/t/vieux.worklog.md"
+  cat > "$W/.ai/scripts/build-feature-index.sh" <<'IDX'
+#!/bin/bash
+cat <<'JSON'
+{"features":[
+ {"id":"bloque","scope":"t","path":".docs/features/t/frais.md","progress":{"phase":"review","blockers":["attente externe"]}},
+ {"id":"sain","scope":"t","path":".docs/features/t/frais.md","progress":{"phase":"test","blockers":[]}},
+ {"id":"tot","scope":"t","path":".docs/features/t/vieux.md","progress":{"phase":"implement","blockers":[]}}
+]}
+JSON
+IDX
+  ship_named() { : > "$STUB_LOG"; (cd "$W" && bash .ai/scripts/aic.sh ship "$1") > "$TMP/out" 2>&1; }
+  rc=0; ship_named t/sain || rc=$?
+  [[ "$rc" -eq 0 ]] || { cat "$TMP/out" >&2; fail "fiche saine nommée : code 0 attendu, lu $rc"; }
+  grep -F "aucun blocage ouvert" "$TMP/out" >/dev/null && grep -F "phase test" "$TMP/out" >/dev/null \
+    && grep -F "dernière entrée du $today" "$TMP/out" >/dev/null || { cat "$TMP/out" >&2; fail "fiche saine : constats verts attendus"; }
+  rc=0; ship_named t/bloque || rc=$?
+  [[ "$rc" -eq 1 ]] || { cat "$TMP/out" >&2; fail "fiche avec blocage ouvert nommée : code 1 attendu, lu $rc"; }
+  grep -F "attente externe" "$TMP/out" >/dev/null || fail "le blocage n'est pas nommé"
+  rc=0; ship_named t/tot || rc=$?
+  [[ "$rc" -eq 0 ]] || { cat "$TMP/out" >&2; fail "phase tôt et journal ancien : avertissements seulement, code 0 attendu, lu $rc"; }
+  grep -F "phase 'implement'" "$TMP/out" >/dev/null && grep -F "plus de 14 jours" "$TMP/out" >/dev/null \
+    || { cat "$TMP/out" >&2; fail "phase hors test/review/done et journal ancien : avertissements attendus"; }
+  rc=0; ship_named t/inconnue || rc=$?
+  [[ "$rc" -eq 0 ]] || fail "fiche inconnue : avertissement seulement"
+  rc=0; ship || rc=$?
+  [[ "$rc" -eq 0 ]] || fail "sans fiche nommée, le blocage d'une fiche ne doit rien changer"
+  grep -F "Fiche nommée" "$TMP/out" >/dev/null && fail "section fiche nommée affichée sans fiche"
+  echo "  ✓ fiche nommée : blocage ouvert refusé, phase et journal signalés, sans nom aucun effet"
+fi
 
 # ── Les motifs de constat reconnaissent les vraies sorties (code 0 avec constat) ──
 R="$TMP/r"

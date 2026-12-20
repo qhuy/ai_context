@@ -116,6 +116,11 @@ if [[ {% raw %}${#files[@]}{% endraw %} -eq 0 ]]; then
   exit 0
 fi
 
+# Journal sans fiche : signalé seulement.
+while IFS= read -r -d '' wl; do
+  [[ -f "${wl%.worklog.md}.md" ]] || warn "$wl : journal sans fiche (fiche .md absente)"
+done < <(find "$FEATURES_DIR" -mindepth 2 -maxdepth 2 -type f -name '*.worklog.md' -print0 2>/dev/null)
+
 for f in "${files[@]}"; do
   file_fail=0
 
@@ -243,6 +248,12 @@ for f in "${files[@]}"; do
     ko "$f : scope='$declared_scope' invalide (attendu : ^[a-z0-9][a-z0-9_-]*$)"
     file_fail=1
   fi
+  # Ids génériques signalés (liste exacte, jamais une sous-chaîne : `passage-partner` reste valide).
+  # Avertissement seulement : une fiche existante peut porter un de ces ids.
+  case "$declared_id" in
+    passage|global|misc|common)
+      warn "$f : id='$declared_id' trop générique (passage, global, misc, common) — nommer le livrable couvert" ;;
+  esac
 
   # status enum (bloquant)
   # Extraction par la capacité aic-shell/feature-frontmatter-scalar : espaces internes et
@@ -311,6 +322,11 @@ for f in "${files[@]}"; do
   fi
   rule_holder=0
   [[ "$rule_type" == "reference" || "$rule_type" == "contract" ]] && rule_holder=1
+  # Journal : une fiche de type feature a son .worklog.md. Signalé seulement : il naît au
+  # premier commit qui touche la fiche, un projet neuf n'en a donc pas encore.
+  if [[ "$rule_type" == "feature" && ! -f "${f%.md}.worklog.md" ]]; then
+    warn "$f : journal .worklog.md absent (créer avec la fiche, voir feature-new)"
+  fi
   if [[ "$status_state" -eq 0 && "$declared_status" == "planned" && "$rule_holder" -eq 0 ]]; then
     ko "$f : status='planned' réservé aux fiches de type reference ou contract (type='${rule_type:-?}')"
     file_fail=1

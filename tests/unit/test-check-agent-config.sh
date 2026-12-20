@@ -177,4 +177,45 @@ if ( cd "$repo_codex_json" && bash .ai/scripts/check-agent-config.sh ) >/dev/nul
   exit 1
 fi
 
+# Stop : le primitive brut check-feature-freshness.sh est refusé (code retour ignoré sur Stop)
+touch "$repo_codex_json/.ai/scripts/check-feature-freshness.sh" "$repo_codex_json/.ai/scripts/stop-sequence.sh"
+stop_json() { # <commande Stop>
+  printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"%s","timeout":20}]}]}}\n' "$1" \
+    > "$repo_codex_json/.codex/hooks.json"
+}
+stop_json "bash .ai/scripts/check-feature-freshness.sh --worktree --strict"
+if out="$( cd "$repo_codex_json" && bash .ai/scripts/check-agent-config.sh 2>&1 )"; then
+  echo "✗ check-agent-config doit refuser un hook Codex Stop qui lance check-feature-freshness.sh"
+  exit 1
+fi
+grep -q "hook Stop qui lance check-feature-freshness.sh" <<<"$out" || { echo "$out"; echo "✗ message attendu pour le hook Stop refusé"; exit 1; }
+for mixed in "bash .ai/scripts/check-feature-freshness.sh --warn || bash .ai/scripts/stop-doc-gate.sh" "bash .ai/scripts/stop-sequence.sh; bash .ai/scripts/check-feature-freshness.sh"; do
+  stop_json "$mixed"
+  if ( cd "$repo_codex_json" && bash .ai/scripts/check-agent-config.sh ) >/dev/null 2>&1; then
+    echo "✗ commande Stop composée avec le script brut acceptée : $mixed"
+    exit 1
+  fi
+done
+for ok_cmd in "bash .ai/scripts/stop-doc-gate.sh" "bash .ai/scripts/stop-sequence.sh"; do
+  stop_json "$ok_cmd"
+  ( cd "$repo_codex_json" && bash .ai/scripts/check-agent-config.sh ) >/dev/null 2>&1 \
+    || { echo "✗ hook Stop autorisé refusé : $ok_cmd"; exit 1; }
+done
+# Le même script sur un autre événement reste accepté
+cat > "$repo_codex_json/.codex/hooks.json" <<'JSON'
+{"hooks":{"PostToolUse":[{"hooks":[{"type":"command","command":"bash .ai/scripts/check-feature-freshness.sh --worktree --warn","timeout":20}]}]}}
+JSON
+( cd "$repo_codex_json" && bash .ai/scripts/check-agent-config.sh ) >/dev/null 2>&1 \
+  || { echo "✗ freshness hors Stop refusé à tort"; exit 1; }
+# Côté Claude
+cp "$repo_claude/.claude/settings.json" "$tmp/settings.ok"
+touch "$repo_claude/.ai/scripts/check-feature-freshness.sh"
+sed 's#bash .ai/scripts/auto-worklog-flush.sh#bash .ai/scripts/check-feature-freshness.sh --worktree --strict#' "$tmp/settings.ok" > "$repo_claude/.claude/settings.json"
+if ( cd "$repo_claude" && bash .ai/scripts/check-agent-config.sh ) >/dev/null 2>&1; then
+  echo "✗ check-agent-config doit refuser un hook Claude Stop qui lance check-feature-freshness.sh"
+  exit 1
+fi
+cp "$tmp/settings.ok" "$repo_claude/.claude/settings.json"
+( cd "$repo_claude" && bash .ai/scripts/check-agent-config.sh ) >/dev/null 2>&1 || { echo "✗ config Claude valide refusée"; exit 1; }
+
 echo "✅ test-check-agent-config PASS"

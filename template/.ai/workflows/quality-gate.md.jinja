@@ -44,9 +44,7 @@ Si total chars > **5000** → warn (contexte gonflé, envisager passer des featu
 ### Phase 3 — Feature en cours (si scope spécifié)
 Si l'utilisateur passe `<scope/id>` en argument :
 1. `bash .ai/scripts/check-feature-docs.sh --strict <scope/id>` → **bloquant quel que soit `adoption_mode`** : la fiche que la session ferme doit être complète (même exigence que `.ai/workflows/feature-done.md`).
-2. Vérifier que `progress.phase` ∈ {`test`, `review`, `done`} (sinon warn : "feature pas assez avancée pour gate").
-3. Vérifier que `progress.blockers` est vide (sinon no-go).
-4. Vérifier que le worklog a au moins une entrée dans les 14 derniers jours.
+2. `bash .ai/scripts/aic.sh ship <scope/id>`, à la place de la commande de la Phase 1 : **no-go** si blocage ouvert ; avertit si phase hors `test`, `review`, `done` ou journal sans entrée des 14 derniers jours.
 
 ### Phase 3 bis — Revue du delta et non-régression (bloquantes)
 ```bash

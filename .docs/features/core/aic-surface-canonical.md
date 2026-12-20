@@ -50,10 +50,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "aic.sh ship rend 1 quand un contrôle structurel bloquant échoue, 0 sur simple avertissement"
-  blockers:
-    - "contrôles GitHub à confirmer avant fusion"
-  resume_hint: "confirmer la preuve Codex en contexte neuf et obtenir les contrôles GitHub avant fusion, puis refermer la fiche"
+  step: "aic.sh ship lit la fiche nommée, refuse un blocage ouvert et montre les écarts des liens produit"
+  blockers: []
+  resume_hint: "fusionner la demande de fusion du chantier, puis refermer la fiche ; intégration continue non exécutée, preuve locale seulement"
   updated: 2026-12-20
 type: feature
 ---

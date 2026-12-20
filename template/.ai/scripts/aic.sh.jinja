@@ -728,6 +728,7 @@ bloquant||check-feature-docs.sh{% if adoption_mode == 'strict' %} --strict{% end
 {% if adoption_mode == 'strict' %}bloquant{% else %}informatif{% endif %}|^    - |check-feature-coverage.sh{% if adoption_mode == 'strict' %} --strict{% endif %}
 informatif|^    - |check-feature-freshness.sh --worktree --warn
 indicatif|^    - |check-touches-breadth.sh
+informatif|^    - |check-product-links.sh
 bloquant|^- |aic.sh knowledge check-links --gate --copies --reviews --changed
 source||check-dogfood-drift.sh
 source||check-text-hygiene.sh
@@ -774,15 +775,55 @@ run_structural_checks() {
   printf '%s' "$excerpts"
 }
 
+# Fiche nommée (quality-gate, Phase 3), seulement si `aic.sh ship <scope/id>` la désigne.
+# Un blocage ouvert refuse (compté dans `blocking_failures`) ; une phase hors test,
+# review ou done, un journal sans entrée datée sur 14 jours ou une fiche introuvable
+# se signalent seulement.
+check_named_feature() {
+  local ref="$1" index_file="" path phase blockers wl last_date last_epoch
+  echo "Fiche nommée $ref :"
+  command -v jq >/dev/null 2>&1 || { echo "- ⚠️ jq absent : fiche non lue"; return 0; }
+  build_feature_index_tmp index_file 2>/dev/null || { echo "- ⚠️ index des fiches indisponible"; return 0; }
+  path="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | .path' "$index_file" | sed -n 1p)"
+  phase="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | .progress.phase // ""' "$index_file" | sed -n 1p)"
+  blockers="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | (.progress.blockers // [])[]' "$index_file")"
+  rm -f "$index_file"
+  if [[ -z "$path" ]]; then
+    echo "- ⚠️ fiche introuvable dans l'index"
+    return 0
+  fi
+  if [[ -n "$blockers" ]]; then
+    echo "- ❌ blocage ouvert (no-go) :"
+    sed 's/^/    - /' <<<"$blockers"
+    blocking_failures=$((blocking_failures + 1))
+  else
+    echo "- ✅ aucun blocage ouvert"
+  fi
+  case "$phase" in
+    test|review|done) echo "- ✅ phase $phase" ;;
+    *) echo "- ⚠️ phase '${phase:-vide}' : fiche pas assez avancée pour la livraison (attendu : test, review ou done)" ;;
+  esac
+  wl="${path%.md}.worklog.md"
+  last_date="$(grep -oE '^(## |- )20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$wl" 2>/dev/null | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | sort | tail -1 || true)"
+  last_epoch=""
+  [[ -n "$last_date" ]] && last_epoch="$(jq -n -r --arg d "${last_date}T00:00:00Z" '$d | fromdateiso8601' 2>/dev/null || true)"
+  if [[ -z "$last_epoch" ]]; then
+    echo "- ⚠️ journal sans entrée datée lisible"
+  elif (( $(date +%s) - last_epoch > 14 * 86400 )); then
+    echo "- ⚠️ journal : dernière entrée du $last_date, plus de 14 jours"
+  else
+    echo "- ✅ journal : dernière entrée du $last_date"
+  fi
+}
+
 run_ship() {
   cd "$repo_root"
-  local check_product freshness measure_total staged modified commit_hint staged_paths staged_label
+  local freshness measure_total staged modified commit_hint staged_paths staged_label
   local scope_id="${1:-}" evidence_line baseline_line
   local evidence_args=() blocking_failures=0
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
   modified=$(modified_count)
-  check_product=$(status_label bash "$script_dir/check-product-links.sh")
   freshness="OK"
   if [[ "$staged" -gt 0 ]]; then
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
@@ -816,10 +857,13 @@ Contrôles structurels :
 
 EOF
   run_structural_checks
+  if [[ -n "$scope_id" ]]; then
+    echo
+    check_named_feature "$scope_id"
+  fi
   cat <<EOF
 
 Autres contrôles :
-- product links: $check_product
 - freshness $staged_label: $freshness
 
 Preuves (bloquantes pour GO dans aic-ship) :

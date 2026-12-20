@@ -11,6 +11,12 @@
 - **`aic.sh ship` rend 1 quand un contrôle bloquant échoue** (`core/aic-surface-canonical`) : il rendait toujours 0. Un
   simple avertissement garde 0. Un script qui appelle cette commande et s'arrête sur un code non nul s'arrêtera donc sur
   un dépôt en défaut. Voir `MIGRATION.md`.
+- **Six règles reçoivent un contrôle, dont deux refus** (`core/aic-surface-canonical`, `core/feature-mesh`, `quality/agent-config-validation`) :
+  `check-agent-config.sh` refuse un hook `Stop` qui cite `check-feature-freshness.sh` ; `aic.sh ship <scope/id>` refuse
+  une fiche nommée qui a un blocage ouvert. Quatre autres sont signalées sans refus : `aic.sh ship` montre les écarts
+  de `check-product-links.sh` (il affichait OK) ; `check-features.sh` signale les ids `passage`, `global`, `misc` et
+  `common` (liste exacte), une fiche feature sans journal et un journal sans fiche ; `aic.sh ship <scope/id>` signale
+  une phase hors test, review et done ou un journal de plus de 14 jours. Voir `MIGRATION.md`.
 
 ## [1.33.0] — 2026-12-20
 
