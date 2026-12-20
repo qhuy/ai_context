@@ -221,3 +221,7 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 ## 2026-12-20 — surface traversée : contrôles structurels en une commande
 
 - Porteur `core/aic-surface-canonical` : `aic.sh ship` imprime le tableau des contrôles structurels ; ses lignes « revue du delta » et « non-régression » et son code 0 sont inchangés. `quality-gate.md` précise que ces deux lignes ne remplacent pas les Phases 3 et 3 bis.
+
+## 2026-12-20 — invariant du code de retour de `aic.sh ship`
+
+- Porteur `core/aic-surface-canonical` : la commande rend 1 si un contrôle structurel bloquant échoue. Les états de la preuve de revue et de la non-régression ne changent toujours pas ce code ; la Phase 3 bis garde leur refus.

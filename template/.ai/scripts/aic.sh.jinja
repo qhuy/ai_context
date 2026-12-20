@@ -87,7 +87,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                avec path : contexte feature juste-à-temps pour ce fichier
   review       synthèse review-friendly du delta courant
   ship         rapport de sortie : delta, tableau des contrôles structurels de livraison,
-               preuve de revue, commit proposé ; code 0 même avec un ❌ dans le tableau
+               preuve de revue, commit proposé ; code 1 si un contrôle bloquant échoue (❌)
 
 ── stable-maintenance ──
   doctor       diagnostic non destructif (dépendances, hooks, index, checks)
@@ -735,8 +735,8 @@ EOF
 }
 
 # Lance tous les contrôles dans l'ordre, sans s'arrêter au premier échec, imprime
-# leur tableau ligne à ligne, puis un extrait des sorties ❌ et ⚠️. Rend toujours 0 :
-# l'état se lit dans le tableau.
+# leur tableau ligne à ligne, puis un extrait des sorties ❌ et ⚠️. Compte les ❌ dans
+# `blocking_failures` (posée par l'appelant, à lancer hors de $(…)) ; rend toujours 0.
 run_structural_checks() {
   local nature finding check out rc state detail pattern excerpts=""
   echo "| Contrôle | Nature | État | Détail |"
@@ -755,7 +755,10 @@ run_structural_checks() {
     state="✅"
     if [[ "$rc" -ne 0 ]]; then
       state="⚠️"
-      [[ "$nature" == bloquant ]] && state="❌"
+      if [[ "$nature" == bloquant ]]; then
+        state="❌"
+        blocking_failures=$((blocking_failures + 1))
+      fi
       detail="code $rc ; $detail"
     elif grep -E "$pattern" >/dev/null <<<"$out"; then
       state="⚠️"
@@ -775,7 +778,7 @@ run_ship() {
   cd "$repo_root"
   local check_product freshness measure_total staged modified commit_hint staged_paths staged_label
   local scope_id="${1:-}" evidence_line baseline_line
-  local evidence_args=()
+  local evidence_args=() blocking_failures=0
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
   modified=$(modified_count)
@@ -785,8 +788,8 @@ run_ship() {
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
   fi
   # Preuves du plancher qualité (quality/review-evidence-gate) : état seulement.
-  # Le refus de GO est porté par le workflow aic-ship ; ce rapport rend toujours 0
-  # et ne rejoue jamais la suite complète (`--plan` ne lance rien).
+  # Le refus de GO est porté par le workflow aic-ship : ces deux lignes ne changent
+  # pas le code de retour, et ce rapport ne rejoue jamais la suite complète (`--plan` ne lance rien).
   [[ "$staged" -gt 0 ]] && evidence_args+=(--staged)
   evidence_line="$(bash "$script_dir/check-review-evidence.sh" ${scope_id:+"$scope_id"} ${evidence_args[@]+"${evidence_args[@]}"} --warn 2>/dev/null | sed -n 1p || true)"
   [[ -n "$evidence_line" ]] || evidence_line="REVIEW_EVIDENCE: indisponible"
@@ -853,6 +856,8 @@ Commit proposé :
 Prochaine action minimale :
 - Traiter le premier ❌ ou ATTENTION ci-dessus ; sinon poursuivre \`.ai/workflows/quality-gate.md\` (les phases suivantes restent à jouer).
 EOF
+  # Rapport complet d'abord, verdict des contrôles bloquants ensuite.
+  [[ "$blocking_failures" -eq 0 ]]
 }
 
 # _dev_config_source <section> <key> [ENV_VAR] — d'où vient la valeur lue par
@@ -907,7 +912,7 @@ _dev_review_candidates_label() {
 
 # run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
 # Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
-# cockpit est joignable ; rend toujours 0 (comme `ship`, pour le smoke).
+# cockpit est joignable ; rend toujours 0 (pour le smoke).
 run_dev() (
   cd "$repo_root"
   # shellcheck source=_lib.sh

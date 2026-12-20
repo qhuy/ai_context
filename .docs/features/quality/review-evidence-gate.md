@@ -105,7 +105,7 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
 - `check-baseline-regression.sh [--base=<ref>]` et la clé project-owned `quality.full_test_cmd`.
 - Textes : `aic-ship` (étape bloquante), `feature-done` (evidence), `quality-gate.md` (phase de
   non-régression), `QUALITY_GATE.md` (tableau auto/humain, evidence).
-- `aic.sh ship [<scope/id>]` affiche l'état de la preuve de revue et de la non-régression dans son rapport (sans changer son code retour).
+- `aic.sh ship [<scope/id>]` affiche l'état de la preuve de revue et de la non-régression dans son rapport (ces deux lignes ne changent pas son code retour).
 - `aic-review` (étape « reviewer adverse », deux miroirs) : indique où déposer la revue (`--out=…/review/…`) ; seule retouche des skills hors liste initiale, nécessaire pour que la preuve existe.
 - Phase A : les trois états de fin de tâche dans `AGENTS.md`, `.ai/index.md`, le rappel, la quality
   gate, la discipline de preuve et les consignes Copilot (avec miroirs) ; l'avertissement de
@@ -126,7 +126,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
 
 ## Invariants
 
-- `aic.sh ship` rend toujours 0 et imprime `## AIC Ship` (contrat du smoke) ; le refus de `GO` passe par
+- `aic.sh ship` imprime `## AIC Ship` (contrat du smoke) et ne rend un code non nul que pour un contrôle
+  structurel bloquant, jamais pour l'état de la preuve de revue ; sur ce point, le refus de `GO` passe par
   le texte du workflow qui exige `check-review-evidence.sh` vert.
 - Une preuve de revue ne vaut que pour l'empreinte exacte qu'elle porte : tout changement du delta la
   périme.

@@ -4,6 +4,19 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v1.33.0 → prochaine version — `aic.sh ship` rend un code non nul
+
+`copier update` suffit, aucune réponse Copier ni clé de configuration ne change. Un comportement change, par défaut :
+
+- **`bash .ai/scripts/aic.sh ship` rend 1 quand un contrôle structurel bloquant échoue** (❌ dans son tableau). Il rendait
+  toujours 0. Un avertissement (⚠️ ou ℹ️) garde 0, et le rapport est imprimé en entier dans les deux cas.
+- **Script qui appelle cette commande** : il s'arrête désormais sur un dépôt en défaut, par exemple sous `set -e`.
+  Corriger le contrôle en échec ; pour un script qui ne veut que le rapport, accepter ce code :
+  `bash .ai/scripts/aic.sh ship || true`. Ne pas le faire dans une validation de livraison.
+- **Durée** : la commande lance tous les contrôles structurels ; prévoir plusieurs minutes sur un grand dépôt.
+
+---
+
 ## v1.32.0 → v1.33.0 — références des autres dépôts dans la recherche
 
 Aucune action obligatoire : `copier update` suffit, aucune réponse Copier ni clé de configuration ne change.

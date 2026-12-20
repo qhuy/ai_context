@@ -202,6 +202,11 @@ if ! ( cd "$out_standard" && bash .ai/scripts/check-feature-docs.sh --strict cor
   ( cd "$out_standard" && bash .ai/scripts/check-feature-docs.sh --strict core/gate-complete ) >&2 || true
   fail "check ciblé : une fiche complète devrait passer"
 fi
+(cd "$out_standard" && git init -q && git add -A \
+  && git -c user.email=t@example.com -c user.name=T commit -qm init --no-verify)
+ship_rc=0; (cd "$out_standard" && bash .ai/scripts/aic.sh ship) >"$tmp/ship.out" 2>&1 || ship_rc=$?
+[[ "$ship_rc" -eq 0 ]] || { cat "$tmp/ship.out" >&2; fail "aic.sh ship : une fiche legacy incomplète ne doit qu'avertir (code $ship_rc)"; }
+grep -E '^\| check-feature-docs\.sh \| bloquant \| ⚠️ ' "$tmp/ship.out" >/dev/null || fail "aic.sh ship : avertissement de complétude absent du tableau"
 echo "  ✓ comportement : Phase 1 passe, ciblé bloque la fiche incomplète et accepte la complète"
 
 # ── Volet 2c — exception du contrat : une fiche done incomplète bloque en mode par défaut ──
@@ -234,6 +239,9 @@ Ce test.
 FEAT
 if ( cd "$out_standard" && bash .ai/scripts/check-feature-docs.sh ) >/dev/null 2>&1; then
   fail "mode par défaut : une fiche status: done incomplète devrait rester bloquante (contrat du script)"
+fi
+if (cd "$out_standard" && bash .ai/scripts/aic.sh ship) >/dev/null 2>&1; then
+  fail "aic.sh ship : une fiche status: done incomplète devrait rendre un code non nul"
 fi
 rm -f "$out_standard/.docs/features/core/gate-legacy-done.md"
 if ! ( cd "$out_standard" && bash .ai/scripts/check-feature-docs.sh ) >/dev/null 2>&1; then

@@ -3,7 +3,8 @@
 # (`structural_checks` d'aic.sh), lancée par `aic.sh ship`, jamais recopiée dans la
 # procédure. Vérifie la liste et ses options (runtime et miroir), le renvoi de la
 # procédure, puis le comportement : ordre, pas d'arrêt au premier échec, états
-# selon la nature, outillage source omis s'il est absent, code 0 conservé.
+# selon la nature, outillage source omis s'il est absent, code 1 pour chaque contrôle
+# bloquant en échec, code 0 quand seuls des avertissements restent.
 
 set -euo pipefail
 
@@ -113,7 +114,13 @@ stub check-touches-breadth.sh 0 "    - a  (5 features : x)\nAdvisory"
 stub knowledge.sh 0 "Liens métier : aucun problème."
 
 ship() { : > "$STUB_LOG"; (cd "$W" && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1; }
-ship || { cat "$TMP/out" >&2; fail "aic.sh ship doit toujours rendre 0"; }
+expect_rc() { # <code attendu> <cas>
+  local rc=0
+  ship || rc=$?
+  [[ "$rc" -eq "$1" ]] || { cat "$TMP/out" >&2; fail "$2 : code $1 attendu, lu $rc"; }
+  grep -F "Prochaine action minimale" "$TMP/out" >/dev/null || fail "$2 : rapport incomplet"
+}
+expect_rc 1 "contrôles bloquants en échec"
 row() { grep -F "| $1 | $2 | $3 | $4" "$TMP/out" >/dev/null || { cat "$TMP/out" >&2; fail "ligne absente : $1 | $2 | $3 | $4"; }; }
 row "check-shims.sh" bloquant "❌" "code 1 ; ❌ FAIL"
 row "check-skills-parity.sh" bloquant "✅" ""
@@ -129,7 +136,7 @@ if grep -E '^\| check-(dogfood-drift|text-hygiene)' "$TMP/out" >/dev/null; then 
 stub check-dogfood-drift.sh 1 "❌ dérive"
 stub check-text-hygiene.sh 0 "ok"
 stub knowledge.sh 0 "- core/x -> feature://a/b : fiche absente"
-ship || fail "aic.sh ship doit toujours rendre 0 (outillage source)"
+expect_rc 1 "outillage source en échec"
 row "check-dogfood-drift.sh" bloquant "❌" "code 1"
 row "check-text-hygiene.sh" bloquant "✅" ""
 row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant "⚠️" "1 ligne(s) de constat"
@@ -138,7 +145,26 @@ row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant 
 sed -E 's/^[a-z]+ //; s/^aic\.sh knowledge /knowledge.sh /' "$TMP/expected" > "$TMP/calls-expected"
 grep -vE '^(check-product-links|check-review-evidence|check-baseline-regression|measure-context-size|review-delta)\.sh' "$STUB_LOG" \
   | diff "$TMP/calls-expected" - || fail "ordre, options ou nombre d'exécutions différents du contrat"
-echo "  ✓ ordre, options, états et code 0"
+
+# Un test par contrôle bloquant : seul en échec, il suffit à rendre 1. Un contrôle
+# informatif ou indicatif, en constat ou en panne, laisse 0.
+while read -r _ check _; do
+  [[ "$check" == aic.sh ]] && check=knowledge.sh
+  stub "$check" 0 "✅ PASS"
+done < "$TMP/expected"
+expect_rc 0 "tous les contrôles verts"
+while read -r nature check _; do
+  [[ "$check" == aic.sh ]] && check=knowledge.sh
+  case "$nature" in
+    bloquant|source) stub "$check" 1 "❌ FAIL"; expect_rc 1 "$check seul en échec" ;;
+    *) stub "$check" 0 "    - constat"; expect_rc 0 "$check en constat"
+       stub "$check" 2 "panne"; expect_rc 0 "$check en panne" ;;
+  esac
+  stub "$check" 0 "✅ PASS"
+done < "$TMP/expected"
+stub check-features.sh 0 "⚠️  avertissement"
+expect_rc 0 "avertissement d'un contrôle bloquant"
+echo "  ✓ ordre, options, états, code 1 par contrôle bloquant, 0 sur avertissement"
 
 # ── Les motifs de constat reconnaissent les vraies sorties (code 0 avec constat) ──
 R="$TMP/r"
@@ -151,8 +177,13 @@ cp "$R/src/a.ts" "$R/src/orphelin.ts"
 printf -- '---\nid: x\nscope: core\ntitle: X\nstatus: active\ntype: feature\ndepends_on: []\ntouches:\n  - src/a.ts\n  - src*/**.css\nexternal_refs:\n  knowledge_applies: [feature://core/absente]\nprogress:\n  phase: implement\n  updated: 2026-12-20\n---\n\n# X\n' \
   > "$R/.docs/features/core/x.md"
 (cd "$R" && git init -q && git config user.email t@example.com && git config user.name T \
-  && git add . && git commit -qm init && printf '// modifié\n' >> src/a.ts \
-  && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1 || { cat "$TMP/out" >&2; fail "aic.sh ship (vrais contrôles) doit rendre 0"; }
+  && git add . && git commit -qm init && printf '// modifié\n' >> src/a.ts)
+# Dépôt sans shims : code 1 par un vrai contrôle bloquant. Le cas sain (code 0) est
+# vérifié sur un vrai rendu par test-quality-gate-adoption-mode.sh et le smoke.
+rc=0
+(cd "$R" && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] || { cat "$TMP/out" >&2; fail "aic.sh ship (vrais contrôles) : code 1 attendu, lu $rc"; }
+row "check-shims.sh" bloquant "❌" "code 1"
 row "check-feature-coverage.sh" informatif "⚠️" "1 ligne(s) de constat"
 row "check-feature-freshness.sh --worktree --warn" informatif "⚠️" "1 ligne(s) de constat"
 row "check-touches-breadth.sh" indicatif "ℹ️" "1 ligne(s) de constat"

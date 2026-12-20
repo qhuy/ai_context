@@ -29,7 +29,7 @@ bash .ai/scripts/aic.sh ship
 ```
 Cette commande lance tous les contrôles structurels dans l'ordre, sans s'arrêter au premier échec, et imprime leur tableau (contrôle, nature, état, détail), puis un extrait des sorties ❌ et ⚠️. La liste et ses options vivent à un seul endroit, `structural_checks` dans `.ai/scripts/aic.sh` : ne pas la recopier ici ni lancer les contrôles un par un. Prévoir un délai d'au moins cinq minutes.
 
-- **Lire le tableau, pas le code de retour** : la commande rend toujours 0. Un ❌ du tableau ⇒ NO-GO. Tableau absent ou coupé avant « Autres contrôles » ⇒ relancer, jamais un GO.
+- **Code de retour non nul ⇒ NO-GO** : un contrôle bloquant a échoué (❌). Un avertissement seul rend 0. Ne pas masquer ce code par un tube.
 - Liens métier : informatifs, sauf si `knowledge.links_strict` ou `knowledge.copies_strict` vaut `true` ; règles non relues ou prévues bloquantes sauf `knowledge.reviews_strict: false` (`.ai/workflows/business-knowledge.md`).
 - Les autres lignes du rapport (preuve de revue, non-régression) donnent un état : elles ne remplacent pas les Phases 3 et 3 bis.
 

@@ -699,3 +699,19 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 
 ### Status
 DONE — procédure, miroir et tests alignés le 2026-12-20 (`quality/allegement-regles-fin-de-tache.worklog.md`).
+
+## 2026-12-20 — HANDOFF → quality (code de retour de `aic.sh ship`)
+
+### What delivered
+- `aic.sh ship` rend 1 quand un contrôle structurel bloquant échoue, 0 sinon (décision du mainteneur « Bloquer si c'est sûr »).
+
+### What next needs
+- `quality-gate.md` et son miroir : le code de retour décide, la consigne « lire le tableau » disparaît. Fiche `quality/review-evidence-gate` : l'invariant « rend toujours 0 » est remplacé.
+
+### Blockers
+- aucun ; suite du lot à deux domaines validé par le mainteneur le 2026-12-20.
+
+### Status
+DONE — procédure, miroir, fiche et tests alignés le 2026-12-20.
+
+- 2026-12-20 — relecture croisée Codex (`1ca61e5b`), go avec réserves : un constat majeur fondé, consigne de migration absente ; section ajoutée à `MIGRATION.md`. Le niveau de version reste à choisir à la publication. `tests/smoke-test.sh` vert (un rendu neuf rend 0).

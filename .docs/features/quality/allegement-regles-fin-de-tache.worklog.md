@@ -96,3 +96,7 @@
 - Taille de la procédure (caractères) : 12 112 → 10 797 dans le dépôt, 12 848 → 10 938 dans le gabarit.
 - Les assertions qui lisaient la liste dans la procédure lisent désormais la commande : `test-quality-gate-adoption-mode.sh`, `test-task-completion-states.sh`, `test-business-knowledge-pointers.sh`.
 - Gates proportionnée et « Prêt à livrer » inchangées : `aic.sh ship` n'est demandé que pour « Prêt à livrer ».
+
+## 2026-12-20 — `aic.sh ship` bloque par son code de retour
+
+- Reçu de `core/aic-surface-canonical` (HANDOFF du 2026-12-20) : la Phase 1 ne demande plus de lire le tableau pour décider ; un code non nul vaut NO-GO. Les avertissements restent affichés et à citer.

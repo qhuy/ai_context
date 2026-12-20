@@ -94,3 +94,5 @@
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
 
 - 2026-12-20 — surface traversée par `core/aic-surface-canonical` : `quality-gate.md` (miroir compris) lance `aic.sh ship` ; déclaration des règles métier inchangée, toujours portée par `feature-done` seul.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : `quality-gate.md` et son miroir ; déclaration des règles métier inchangée.

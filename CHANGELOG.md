@@ -7,8 +7,10 @@
 - **Contrôles de livraison en une commande** (`core/aic-surface-canonical`, `quality/allegement-regles-fin-de-tache`) :
   `aic.sh ship` lance tous les contrôles structurels de la validation de livraison, sans s'arrêter au premier échec, et
   imprime leur tableau ; la procédure `quality-gate.md` demande cette commande au lieu de douze. Aucun contrôle n'est
-  retiré ni affaibli. Le code de retour reste 0 : lire le tableau. La commande est plus longue qu'avant.
-  `copier update` suffit.
+  retiré ni affaibli. La commande est plus longue qu'avant. `copier update` suffit.
+- **`aic.sh ship` rend 1 quand un contrôle bloquant échoue** (`core/aic-surface-canonical`) : il rendait toujours 0. Un
+  simple avertissement garde 0. Un script qui appelle cette commande et s'arrête sur un code non nul s'arrêtera donc sur
+  un dépôt en défaut. Voir `MIGRATION.md`.
 
 ## [1.33.0] — 2026-12-20
 
