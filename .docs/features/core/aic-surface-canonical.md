@@ -21,6 +21,7 @@ touches:
   - template/.agents/skills/aic-*/**
   - tests/unit/test-surface-manifest.sh
   - tests/unit/test-aic-tmp.sh
+  - tests/unit/test-ship-structural-checks.sh
 touches_shared:
   - CHANGELOG.md
   - docs/upgrading.md
@@ -49,11 +50,11 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "route dev corrigée et testée : santé du cockpit informative à l'orientation ; suite complète et contrôles structurels verts"
+  step: "aic.sh ship lance les contrôles structurels de livraison et imprime leur tableau ; relecture croisée et suite complète à obtenir"
   blockers:
     - "contrôles GitHub à confirmer avant fusion"
   resume_hint: "confirmer la preuve Codex en contexte neuf et obtenir les contrôles GitHub avant fusion, puis refermer la fiche"
-  updated: 2026-10-07
+  updated: 2026-12-20
 type: feature
 ---
 
@@ -113,6 +114,7 @@ P0/P1 de la roadmap.
   migration explicite, pas comme surface active.
 - La route stable `aic.sh dev` oriente selon les préconditions générales du dépôt. Elle affiche la santé du cockpit, mais réserve le refus d'un contrat, d'une grille ou d'un plafond invalides au chemin de débat `risky` réellement choisi ; les parcours standard et adverse restent proposables.
 - **Temporaires d'`aic.sh` — réutiliser, étendre ou créer** (2026-11-27, `.ai/rules/utility-reuse.md`). Capacité : créer un fichier temporaire au nom portable et l'inscrire au nettoyage de sortie. Recherches : `features-search.sh` (« temporaire mktemp nettoyage trap ») ne renvoie que `workflow/aic-release` ; `docs-search.sh --stage features --term _aic_mktemp_file` (état `partial`, une seule occurrence, dans cette même fiche) ; recherche ciblée dans la racine `aic-shell` (`.ai/scripts`) sur les fonctions `*tmp*`/`*cleanup*` : seulement des nettoyages propres à chaque script (`pr-report.sh:82`, `review-delta.sh:64`, `check-feature-freshness.sh:46`…), aucune fonction partagée dans `_lib.sh` ou `_vcs.sh`. Candidats examinés : `new_tmp` (`aic-release.sh`, outil source-only, non distribué), le nettoyage en arrière-plan de `check-baseline-regression.sh:180-219`. Choix : **étendre** la fonction existante `_aic_mktemp_file`, privée à `aic.sh`, au lieu d'en créer une : elle range désormais le chemin dans une variable du shell principal (`printf -v`) au lieu de l'écrire sur la sortie, et construit elle-même le gabarit `ai-context-<nom>.XXXXXX`. Pas de fiche de capacité : c'est un utilitaire historique privé, documenté ici comme **dette** au sens de la règle (deux implémentations privées voisines, `_aic_mktemp_file` et `new_tmp` ; une extraction commune dans `_lib.sh`, distribuée, serait un chantier `core` dédié avec sa fiche de capacité). Pas de piège `INT`/`TERM` ajouté : bash 3.2 joue déjà le piège `EXIT` sur `TERM` et `HUP` (vérifié le 2026-11-27). Le piège `EXIT` local de `run_dev_launch` (`trap 'rm -rf "$base_tree"' EXIT`) reste inchangé : la fonction s'exécute dans son propre sous-shell, il ne remplace donc pas le nettoyage du script principal.
+- **Contrôles de livraison en une commande — étendre** (2026-12-20, `.ai/rules/utility-reuse.md`, besoin C50 de `docs/audit/2026-12-19-inventaire-regles.md`). Capacité : lancer les contrôles structurels de la Phase 1 de la validation de livraison et imprimer leur tableau. Recherches : `features-search.sh` (« lancer contrôles livraison tableau résultats », aucun candidat ; « checks quality gate rapport ship », candidats `workflow/intentional-skills` et `quality/gate-strict-perimeter`), puis recherche de `check-skills-parity.sh` dans `.ai/scripts`, les workflows GitHub et les tests. Candidats examinés : `run_ship` (`.ai/scripts/aic.sh`, déjà cinq contrôles, jamais cité par la procédure), `doctor.sh` (diagnostic du poste, sans les contrôles de livraison), `ai-context-check.yml` (une étape par contrôle, options strictes propres à l'intégration continue). Choix : **étendre** `ship` : pas de nouvelle route publique, pas d'option, pas de nouveau script. La liste (`structural_checks`) et son lanceur restent privés à `aic.sh`.
 
 ## Comportement attendu
 
@@ -148,6 +150,14 @@ utilisateur.
   AI Debate lues, rien n'est lancé, code 0) ; le run part du skill `aic-dev`.
 - Les workflows internes `.ai/workflows/*` restent la source procedurale
   partagee.
+- `aic.sh ship` lance les contrôles de `structural_checks`, seule liste du dépôt,
+  dans l'ordre et sans s'arrêter au premier échec, puis imprime leur tableau
+  (contrôle, nature, état, détail) et un extrait borné des sorties ❌ et ⚠️.
+  Un contrôle « bloquant » en échec donne ❌ ; un contrôle « informatif » ou
+  « indicatif » ne donne jamais ❌. La nature suit `adoption_mode` dans le miroir
+  (`strict` : complétude et couverture en `--strict`). Les deux outils propres au
+  dépôt source n'apparaissent que si leur script existe. Le code de retour reste
+  toujours 0 : le verdict se lit dans le tableau, la procédure refuse un ❌.
 
 ## Validation
 
@@ -156,6 +166,7 @@ utilisateur.
 - `bash .ai/scripts/check-feature-docs.sh core/aic-surface-canonical`
 - `bash tests/smoke-test.sh`
 - `bash tests/unit/test-debate-config.sh` (cockpit absent, incompatible, grille absente et plafond illisible sans blocage de l'orientation)
+- `bash tests/unit/test-ship-structural-checks.sh` (liste, options et natures figées dans `aic.sh` et son miroir ; procédure sans copie de la liste ; ordre, absence d'arrêt, états, outillage source omis, code 0 ; constats réels reconnus malgré un code 0)
 - `bash tests/unit/test-aic-tmp.sh` (temporaires d'`aic.sh` : aucun gabarit mktemp avec suffixe après les X ; deux passages de `repair-copier-metadata`, `status` et `template-diff` avec un Copier bouchon sans reste `ai-context-*` hors des rendus gardés exprès ; un reste au nom littéral d'un ancien passage ne bloque plus ; une sortie en erreur est nettoyée)
 - `bash .ai/scripts/check-ai-references.sh`
 - `bash .ai/scripts/check-feature-coverage.sh`

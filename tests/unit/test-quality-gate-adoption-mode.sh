@@ -42,8 +42,8 @@ for f in "$gate_tpl" "$gate_rt"; do
   grep -q 'check-feature-docs.sh --strict <scope/id>' "$f" \
     || fail "$f : check ciblé --strict <scope/id> absent (Phase 3)"
 done
-grep -q "adoption_mode == 'strict'" "$gate_tpl" \
-  || fail "$gate_tpl : aucune conditionnelle adoption_mode (alignement gabarit CI perdu)"
+grep -q "check-feature-docs.sh{% if adoption_mode == 'strict' %} --strict" template/.ai/scripts/aic.sh.jinja \
+  || fail "template/.ai/scripts/aic.sh.jinja : aucune conditionnelle adoption_mode (alignement gabarit CI perdu)"
 echo "  ✓ gabarit et runtime : --strict repo-wide conditionné, ciblé <scope/id> présent"
 
 if ! command -v copier >/dev/null 2>&1; then
@@ -92,14 +92,20 @@ for mode in standard strict; do
     || fail "quality-gate.md ($mode) : check ciblé absent"
 done
 
-for script in check-feature-docs check-feature-coverage; do
-  if grep -qE "^bash \.ai/scripts/$script\.sh --strict( |$)" "$out_standard/.ai/workflows/quality-gate.md"; then
-    fail "rendu standard : $script lancé en --strict repo-wide"
+# La Phase 1 lance `aic.sh ship` : la liste des contrôles et le --strict conditionné
+# vivent dans `structural_checks` (.ai/scripts/aic.sh).
+for mode in standard strict; do
+  if grep -qE '\{\{|\{%' "$tmp/out-$mode/.ai/scripts/aic.sh"; then
+    fail "aic.sh ($mode) contient du Jinja non résolu"
   fi
-  grep -qE "^bash \.ai/scripts/$script\.sh( |$)" "$out_standard/.ai/workflows/quality-gate.md" \
-    || fail "rendu standard : $script absent de la Phase 1"
-  grep -qE "^bash \.ai/scripts/$script\.sh --strict( |$)" "$out_strict/.ai/workflows/quality-gate.md" \
-    || fail "rendu strict : $script devrait être en --strict repo-wide"
+  grep -qxF 'bash .ai/scripts/aic.sh ship' "$tmp/out-$mode/.ai/workflows/quality-gate.md" \
+    || fail "rendu $mode : la Phase 1 ne lance pas aic.sh ship"
+done
+for script in check-feature-docs check-feature-coverage; do
+  grep -qE "\|$script\.sh$" "$out_standard/.ai/scripts/aic.sh" \
+    || fail "rendu standard : $script absent des contrôles structurels, ou lancé en --strict repo-wide"
+  grep -qE "^bloquant\|.*\|$script\.sh --strict$" "$out_strict/.ai/scripts/aic.sh" \
+    || fail "rendu strict : $script devrait être bloquant et en --strict repo-wide"
 done
 echo "  ✓ rendu : standard sans --strict repo-wide, strict avec"
 

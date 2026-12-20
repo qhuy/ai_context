@@ -217,3 +217,7 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-check-baseline-regression.sh`, `tests/unit/test-check-review-evidence.sh`, `tests/unit/test-delta-fingerprint.sh`, `tests/unit/test-review-evidence-ci.sh`, `tests/unit/test-task-completion-states.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-20 — surface traversée : contrôles structurels en une commande
+
+- Porteur `core/aic-surface-canonical` : `aic.sh ship` imprime le tableau des contrôles structurels ; ses lignes « revue du delta » et « non-régression » et son code 0 sont inchangés. `quality-gate.md` précise que ces deux lignes ne remplacent pas les Phases 3 et 3 bis.

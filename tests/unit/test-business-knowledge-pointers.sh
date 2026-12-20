@@ -293,7 +293,8 @@ grep -q "business-knowledge.md" .docs/FEATURE_TEMPLATE.md || fail "gabarit de fi
 grep -q "business-knowledge.md" "template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja" || fail "miroir du gabarit : renvoi absent"
 
 # Les gates lancent le contrôle mécanique des liens.
-grep -q "aic.sh knowledge check-links" .ai/workflows/quality-gate.md || fail "quality-gate : check-links absent"
+grep -qxF "bash .ai/scripts/aic.sh ship" .ai/workflows/quality-gate.md || fail "quality-gate : aic.sh ship absent"
+grep -q "|aic.sh knowledge check-links --gate --copies --reviews --changed$" .ai/scripts/aic.sh || fail "aic.sh ship : check-links absent"
 
 # Gabarit du fichier de pilotage de reprise (runtime et miroir).
 for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/0000-template-reprise.md.jinja"; do

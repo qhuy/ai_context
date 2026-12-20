@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- **Contrôles de livraison en une commande** (`core/aic-surface-canonical`, `quality/allegement-regles-fin-de-tache`) :
+  `aic.sh ship` lance tous les contrôles structurels de la validation de livraison, sans s'arrêter au premier échec, et
+  imprime leur tableau ; la procédure `quality-gate.md` demande cette commande au lieu de douze. Aucun contrôle n'est
+  retiré ni affaibli. Le code de retour reste 0 : lire le tableau. La commande est plus longue qu'avant.
+  `copier update` suffit.
+
 ## [1.33.0] — 2026-12-20
 
 > **MINOR.** La recherche montre aussi les références métier des dépôts déclarés sur le poste, et la recherche des règles

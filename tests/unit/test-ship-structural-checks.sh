@@ -1,0 +1,162 @@
+#!/bin/bash
+# Contrôles structurels de la validation de livraison : une seule liste
+# (`structural_checks` d'aic.sh), lancée par `aic.sh ship`, jamais recopiée dans la
+# procédure. Vérifie la liste et ses options (runtime et miroir), le renvoi de la
+# procédure, puis le comportement : ordre, pas d'arrêt au premier échec, états
+# selon la nature, outillage source omis s'il est absent, code 0 conservé.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+ROOT="$PWD"
+TMP="$(mktemp -d)" || { echo "✗ mktemp a échoué" >&2; exit 1; }
+trap 'rm -rf "$TMP"' EXIT
+
+fail() { echo "✗ test-ship-structural-checks : $1" >&2; exit 1; }
+
+# Contrat attendu : retirer un contrôle, changer son ordre, ses options ou sa nature
+# doit faire échouer ce test.
+cat > "$TMP/expected" <<'EOF'
+bloquant check-shims.sh
+bloquant check-skills-parity.sh
+bloquant check-agent-config.sh
+bloquant check-ai-references.sh
+bloquant check-features.sh --no-write
+bloquant check-feature-docs.sh
+informatif check-feature-coverage.sh
+informatif check-feature-freshness.sh --worktree --warn
+indicatif check-touches-breadth.sh
+bloquant aic.sh knowledge check-links --gate --copies --reviews --changed
+source check-dogfood-drift.sh
+source check-text-hygiene.sh
+EOF
+
+# list_of <fichier> : « nature commande » de chaque ligne de la liste.
+list_of() {
+  awk '/^structural_checks\(\)/ { f = 1; next } f && /^EOF$/ { exit } f && /\|/' "$1" \
+    | sed -E 's/^([^|]*)\|.*\|([^|]*)$/\1 \2/'
+}
+# Rendu minimal de la seule condition utilisée par le miroir : mode <> strict / strict.
+render() {
+  if [[ "$1" == strict ]]; then
+    sed -E "s/\{% if adoption_mode == 'strict' %\}([^{]*)(\{% else %\}[^{]*)?\{% endif %\}/\1/g" "$2"
+  else
+    sed -E "s/\{% if adoption_mode == 'strict' %\}[^{]*(\{% else %\}([^{]*))?\{% endif %\}/\2/g" "$2"
+  fi
+}
+MIRROR=template/.ai/scripts/aic.sh.jinja
+list_of .ai/scripts/aic.sh > "$TMP/runtime"
+diff "$TMP/expected" "$TMP/runtime" || fail "liste des contrôles d'aic.sh différente du contrat"
+render standard "$MIRROR" > "$TMP/standard.sh"
+list_of "$TMP/standard.sh" | diff "$TMP/expected" - || fail "liste du miroir (standard) différente du contrat"
+render strict "$MIRROR" > "$TMP/strict.sh"
+sed -E 's/^bloquant check-feature-docs\.sh$/& --strict/; s/^informatif (check-feature-coverage\.sh)$/bloquant \1 --strict/' \
+  "$TMP/expected" > "$TMP/expected-strict"
+list_of "$TMP/strict.sh" | diff "$TMP/expected-strict" - || fail "liste du miroir (strict) différente du contrat"
+
+# La procédure renvoie à la commande, sans copie de la liste.
+check_gate() {
+  local gate="$1" phase1 commands name
+  phase1="$(awk '/^### Phase 1 /{ f = 1; next } /^### /{ f = 0 } f' "$gate")"
+  commands="$(grep -E '^[[:space:]]*(if .*)?bash ' <<<"$phase1" || true)"
+  [[ "$commands" == "bash .ai/scripts/aic.sh ship" ]] \
+    || { echo "$gate : la Phase 1 doit lancer la seule commande aic.sh ship, lu : $commands"; return 1; }
+  # Aucune ligne du tableau de preuve ne redouble un contrôle de la commande.
+  while read -r _ name _; do
+    [[ "$name" == aic.sh ]] && name=check-links
+    if grep -E "^\| *(aic\.sh knowledge )?${name%.sh}" "$gate" | grep -v -- '--strict <scope/id>' >/dev/null; then
+      echo "$gate : le tableau recopie $name"; return 1
+    fi
+  done < "$TMP/expected"
+  # Tout contrôle cité par la procédure est lancé par la commande ou par sa phase propre.
+  while IFS= read -r name; do
+    case "$name" in check-review-evidence.sh|check-baseline-regression.sh) continue ;; esac
+    grep -E "^[a-z]+ $name( |\$)" "$TMP/runtime" >/dev/null \
+      || { echo "$gate : $name cité par la procédure mais absent de la commande"; return 1; }
+  done < <(grep -oE 'check-[a-z-]+\.sh' "$gate" | sort -u)
+}
+GATE=.ai/workflows/quality-gate.md
+for gate in "$GATE" "template/$GATE.jinja"; do
+  msg="$(check_gate "$gate")" || fail "$msg"
+done
+# Le garde mord : contrôle ajouté à la procédure seule, commande ou ligne de tableau recopiée.
+{ cat "$GATE"; echo 'Lancer aussi `check-nouveau.sh`.'; } > "$TMP/g1.md"
+check_gate "$TMP/g1.md" >/dev/null && fail "un contrôle cité hors de la commande passe inaperçu"
+awk '{ print } /^bash .ai\/scripts\/aic.sh ship$/ { print "bash .ai/scripts/check-shims.sh" }' "$GATE" > "$TMP/g2.md"
+check_gate "$TMP/g2.md" >/dev/null && fail "une commande recopiée passe inaperçue"
+{ cat "$GATE"; echo '| check-shims | ✅ / ❌ | x |'; } > "$TMP/g3.md"
+check_gate "$TMP/g3.md" >/dev/null && fail "une ligne de tableau recopiée passe inaperçue"
+echo "  ✓ une seule liste, renvoi de la procédure, miroir standard et strict"
+
+# ── Comportement, contrôles simulés ──
+W="$TMP/w"
+mkdir -p "$W/.ai/scripts"
+(cd "$W" && git init -q && git config user.email t@example.com && git config user.name T \
+  && printf 'x\n' > a.txt && git add a.txt && git commit -qm init)
+cp .ai/scripts/aic.sh .ai/scripts/_vcs.sh .ai/scripts/_lib.sh "$W/.ai/scripts/"
+export STUB_LOG="$TMP/log"
+stub() { # <script> <code> <sortie>
+  printf '#!/bin/bash\necho "%s${*:+ $*}" >> "$STUB_LOG"\nprintf "%%b\\n" %q\nexit %s\n' "$1" "$3" "$2" > "$W/.ai/scripts/$1"
+}
+for s in check-product-links.sh check-review-evidence.sh check-baseline-regression.sh measure-context-size.sh review-delta.sh; do
+  stub "$s" 0 "ok"
+done
+stub check-shims.sh 1 "détail shims\n❌ FAIL"
+stub check-skills-parity.sh 0 "✅ PASS"
+stub check-agent-config.sh 0 "  \033[33m⚠\033[0m réglage douteux\n⚠️  PASS avec 1 warning(s)"
+stub check-ai-references.sh 2 "référence a|b cassée"
+stub check-features.sh 0 "✅ PASS"
+stub check-feature-docs.sh 0 "✅ PASS"
+stub check-feature-coverage.sh 3 "panne"
+stub check-feature-freshness.sh 0 "    - core/x (x.md) ← a.sh\n✅ OK (--warn)"
+stub check-touches-breadth.sh 0 "    - a  (5 features : x)\nAdvisory"
+stub knowledge.sh 0 "Liens métier : aucun problème."
+
+ship() { : > "$STUB_LOG"; (cd "$W" && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1; }
+ship || { cat "$TMP/out" >&2; fail "aic.sh ship doit toujours rendre 0"; }
+row() { grep -F "| $1 | $2 | $3 | $4" "$TMP/out" >/dev/null || { cat "$TMP/out" >&2; fail "ligne absente : $1 | $2 | $3 | $4"; }; }
+row "check-shims.sh" bloquant "❌" "code 1 ; ❌ FAIL"
+row "check-skills-parity.sh" bloquant "✅" ""
+row "check-agent-config.sh" bloquant "⚠️" "2 ligne(s) de constat"
+row "check-ai-references.sh" bloquant "❌" "code 2 ; référence a/b cassée"
+row "check-feature-coverage.sh" informatif "⚠️" "code 3 ; panne"
+row "check-feature-freshness.sh --worktree --warn" informatif "⚠️" "1 ligne(s) de constat"
+row "check-touches-breadth.sh" indicatif "ℹ️" "1 ligne(s) de constat"
+row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant "✅" ""
+grep -F "> détail shims" "$TMP/out" >/dev/null || fail "extrait du contrôle rouge absent"
+if grep -E '^\| check-(dogfood-drift|text-hygiene)' "$TMP/out" >/dev/null; then fail "outillage source absent mais affiché"; fi
+
+stub check-dogfood-drift.sh 1 "❌ dérive"
+stub check-text-hygiene.sh 0 "ok"
+stub knowledge.sh 0 "- core/x -> feature://a/b : fiche absente"
+ship || fail "aic.sh ship doit toujours rendre 0 (outillage source)"
+row "check-dogfood-drift.sh" bloquant "❌" "code 1"
+row "check-text-hygiene.sh" bloquant "✅" ""
+row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant "⚠️" "1 ligne(s) de constat"
+
+# Ordre et options réellement passés ; une seule exécution par contrôle.
+sed -E 's/^[a-z]+ //; s/^aic\.sh knowledge /knowledge.sh /' "$TMP/expected" > "$TMP/calls-expected"
+grep -vE '^(check-product-links|check-review-evidence|check-baseline-regression|measure-context-size|review-delta)\.sh' "$STUB_LOG" \
+  | diff "$TMP/calls-expected" - || fail "ordre, options ou nombre d'exécutions différents du contrat"
+echo "  ✓ ordre, options, états et code 0"
+
+# ── Les motifs de constat reconnaissent les vraies sorties (code 0 avec constat) ──
+R="$TMP/r"
+mkdir -p "$R/.ai" "$R/.docs/features/core" "$R/src"
+cp -R "$ROOT/.ai/scripts" "$ROOT/.ai/schema" "$R/.ai/"
+rm -f "$R/.ai/scripts/check-dogfood-drift.sh" "$R/.ai/scripts/check-text-hygiene.sh"
+printf 'docs_root: ".docs"\nproject_id: "ship-test"\nknowledge:\n  reviews_strict: false\n' > "$R/.ai/config.yml"
+printf 'export const a = 1;\n' > "$R/src/a.ts"
+cp "$R/src/a.ts" "$R/src/orphelin.ts"
+printf -- '---\nid: x\nscope: core\ntitle: X\nstatus: active\ntype: feature\ndepends_on: []\ntouches:\n  - src/a.ts\n  - src*/**.css\nexternal_refs:\n  knowledge_applies: [feature://core/absente]\nprogress:\n  phase: implement\n  updated: 2026-12-20\n---\n\n# X\n' \
+  > "$R/.docs/features/core/x.md"
+(cd "$R" && git init -q && git config user.email t@example.com && git config user.name T \
+  && git add . && git commit -qm init && printf '// modifié\n' >> src/a.ts \
+  && bash .ai/scripts/aic.sh ship) > "$TMP/out" 2>&1 || { cat "$TMP/out" >&2; fail "aic.sh ship (vrais contrôles) doit rendre 0"; }
+row "check-feature-coverage.sh" informatif "⚠️" "1 ligne(s) de constat"
+row "check-feature-freshness.sh --worktree --warn" informatif "⚠️" "1 ligne(s) de constat"
+row "check-touches-breadth.sh" indicatif "ℹ️" "1 ligne(s) de constat"
+row "aic.sh knowledge check-links --gate --copies --reviews --changed" bloquant "⚠️" "1 ligne(s) de constat"
+echo "  ✓ constats réels reconnus malgré un code 0"
+
+echo "✅ test-ship-structural-checks"

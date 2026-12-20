@@ -86,7 +86,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                sans path : docs/features à vérifier depuis le delta courant ;
                avec path : contexte feature juste-à-temps pour ce fichier
   review       synthèse review-friendly du delta courant
-  ship         rapport de sortie : delta, docs, checks, preuve de revue, commit proposé
+  ship         rapport de sortie : delta, tableau des contrôles structurels de livraison,
+               preuve de revue, commit proposé ; code 0 même avec un ❌ dans le tableau
 
 ── stable-maintenance ──
   doctor       diagnostic non destructif (dépendances, hooks, index, checks)
@@ -709,18 +710,76 @@ Prochaine action minimale :
 EOF
 }
 
+# Contrôles structurels de la validation de livraison, seule liste du dépôt
+# (.ai/workflows/quality-gate.md, Phase 1) : nature | constat | script et options.
+# - nature : « bloquant », code non nul => ❌ ; « informatif » et « indicatif »,
+#   jamais ❌, un constat donne ⚠️ ou ℹ️ ; « source », bloquant, ligne omise si le
+#   script est absent (outillage du dépôt source du gabarit).
+# - constat : motif d'une ligne qui signale un constat malgré un code 0, quand le
+#   script ne pose pas lui-même le signe ⚠.
+structural_checks() {
+  cat <<'EOF'
+bloquant||check-shims.sh
+bloquant||check-skills-parity.sh
+bloquant||check-agent-config.sh
+bloquant||check-ai-references.sh
+bloquant||check-features.sh --no-write
+bloquant||check-feature-docs.sh
+informatif|^    - |check-feature-coverage.sh
+informatif|^    - |check-feature-freshness.sh --worktree --warn
+indicatif|^    - |check-touches-breadth.sh
+bloquant|^- |aic.sh knowledge check-links --gate --copies --reviews --changed
+source||check-dogfood-drift.sh
+source||check-text-hygiene.sh
+EOF
+}
+
+# Lance tous les contrôles dans l'ordre, sans s'arrêter au premier échec, imprime
+# leur tableau ligne à ligne, puis un extrait des sorties ❌ et ⚠️. Rend toujours 0 :
+# l'état se lit dans le tableau.
+run_structural_checks() {
+  local nature finding check out rc state detail pattern excerpts=""
+  echo "| Contrôle | Nature | État | Détail |"
+  echo "|---|---|---|---|"
+  while IFS='|' read -r nature finding check; do
+    if [[ "$nature" == source ]]; then
+      [[ -f "$script_dir/${check%% *}" ]] || continue
+      nature=bloquant
+    fi
+    pattern="⚠${finding:+|$finding}"
+    rc=0
+    # shellcheck disable=SC2086 # les options de la liste sont séparées par des espaces
+    out="$(bash "$script_dir/"$check 2>&1 </dev/null)" || rc=$?
+    out="$(sed $'s/\x1b\\[[0-9;]*m//g' <<<"$out")"
+    detail="$(awk 'NF { last = $0 } END { sub(/^[[:space:]]+/, "", last); gsub(/\|/, "/", last); print last }' <<<"$out")"
+    state="✅"
+    if [[ "$rc" -ne 0 ]]; then
+      state="⚠️"
+      [[ "$nature" == bloquant ]] && state="❌"
+      detail="code $rc ; $detail"
+    elif grep -E "$pattern" >/dev/null <<<"$out"; then
+      state="⚠️"
+      [[ "$nature" == indicatif ]] && state="ℹ️"
+      detail="$(grep -cE "$pattern" <<<"$out") ligne(s) de constat ; $detail"
+    fi
+    echo "| $check | $nature | $state | $detail |"
+    if [[ "$state" == "❌" || "$state" == "⚠️" ]]; then
+      excerpts+=$'\n'"$state $check (sortie complète : bash .ai/scripts/$check)"$'\n'
+      excerpts+="$(awk '!NF || /✓/ { next } ++n <= 40 { print "> " $0 } END { if (n > 40) print "> … " n - 40 " ligne(s) de plus" }' <<<"$out")"$'\n'
+    fi
+  done < <(structural_checks)
+  printf '%s' "$excerpts"
+}
+
 run_ship() {
   cd "$repo_root"
-  local check_features check_shims check_product coverage freshness measure_total staged modified commit_hint staged_paths staged_label
+  local check_product freshness measure_total staged modified commit_hint staged_paths staged_label
   local scope_id="${1:-}" evidence_line baseline_line
   local evidence_args=()
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
   modified=$(modified_count)
-  check_features=$(status_label bash "$script_dir/check-features.sh" --no-write)
-  check_shims=$(status_label bash "$script_dir/check-shims.sh")
   check_product=$(status_label bash "$script_dir/check-product-links.sh")
-  coverage=$(status_label bash "$script_dir/check-feature-coverage.sh")
   freshness="OK"
   if [[ "$staged" -gt 0 ]]; then
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
@@ -750,11 +809,14 @@ Delta :
 - fichiers $staged_label: $staged
 - reminder: $measure_total
 
-Checks :
-- features: $check_features
-- shims: $check_shims
+Contrôles structurels :
+
+EOF
+  run_structural_checks
+  cat <<EOF
+
+Autres contrôles :
 - product links: $check_product
-- coverage: $coverage
 - freshness $staged_label: $freshness
 
 Preuves (bloquantes pour GO dans aic-ship) :
@@ -789,7 +851,7 @@ Commit proposé :
 - \`$commit_hint\`
 
 Prochaine action minimale :
-- Si tous les checks sont OK, lancer le commit ; sinon traiter la première ligne ATTENTION ci-dessus.
+- Traiter le premier ❌ ou ATTENTION ci-dessus ; sinon poursuivre \`.ai/workflows/quality-gate.md\` (les phases suivantes restent à jouer).
 EOF
 }
 
