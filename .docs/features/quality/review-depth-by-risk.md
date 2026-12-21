@@ -64,8 +64,8 @@ progress:
   phase: done
   step: ""
   blockers: []
-  resume_hint: "feature clôturée le 2026-12-16"
-  updated: 2026-12-16
+  resume_hint: "Reprise du 2026-12-21 close (configuration illisible : REVIEW_LEVEL: error, jamais un niveau) ; feature clôturée le 2026-12-21"
+  updated: 2026-12-21
 ---
 
 # Revue proportionnée au risque — trois niveaux calculés depuis le delta
