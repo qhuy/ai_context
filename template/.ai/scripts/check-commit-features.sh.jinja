@@ -113,7 +113,18 @@ fi
 # Le hook agent extrait seulement une approximation de la commande `git commit` :
 # il ne peut pas prouver que le message final omet une ligne. Le contrôle reste
 # donc borné au mode hook Git, qui fournit le fichier complet du message.
+# Lecture du réglage en échec : message tout de suite, refus à la fin du script,
+# pour que les contrôles suivants gardent leur comportement et leurs messages.
+required_trailers_unreadable=0
 if [[ -n "$commit_message_path" ]]; then
+  required_trailers_rc=0
+  required_trailers="$(project_config_list delivery required_commit_trailers "$repo_root")" || required_trailers_rc=$?
+  if [[ "$required_trailers_rc" -ne 0 ]]; then
+    echo "❌ Réglage delivery.required_commit_trailers illisible ; commit refusé." >&2
+    echo "   Réparer : rendre lisible le fichier de configuration nommé ci-dessus, puis relancer le commit." >&2
+    required_trailers_unreadable=1
+    required_trailers=""
+  fi
   missing_trailers=""
   while IFS= read -r required_prefix; do
     [[ -n "$required_prefix" ]] || continue
@@ -123,7 +134,7 @@ if [[ -n "$commit_message_path" ]]; then
     ' "$commit_message_path"; then
       missing_trailers="${missing_trailers}${required_prefix}"$'\n'
     fi
-  done < <(project_config_list delivery required_commit_trailers "$repo_root")
+  done <<< "$required_trailers"
 
   if [[ -n "$missing_trailers" ]]; then
     echo "❌ Message de commit incomplet : ligne contractuelle requise absente." >&2
@@ -344,4 +355,5 @@ if [[ -n "$commit_message_path" ]] && [[ "$(vcs_provider)" == git ]]; then
   fi
 fi
 
+[[ "$required_trailers_unreadable" -eq 0 ]] || exit 1
 exit 0
