@@ -760,3 +760,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
 
 - MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-20 — traversée par `core/feature-index-cache`, boucles qui écrivent
+
+- 2026-12-20 (traversée par `core/feature-index-cache`, boucles qui écrivent) : `aic.sh` et son miroir. Le tableau de `aic.sh ship` (`run_structural_checks`) et la liste ADD/CHANGE de `template-diff` lisent toute leur entrée avant d'écrire : avec Bash 3.2, une ligne pouvait manquer (« Interrupted system call ») alors que le compte des contrôles bloquants ou le drapeau `found` restait juste. Sorties et codes identiques avant et après (contrôles simulés : réussite, constat, échec informatif et bloquant, script absent, options) ; comportement de cette fiche inchangé.

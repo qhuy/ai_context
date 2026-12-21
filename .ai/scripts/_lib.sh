@@ -286,6 +286,8 @@ else
   vcs_changes_label() { echo "working tree"; }
   vcs_pending_paths() {
     local field status path consume_old=0
+    local -a paths=()
+    # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh).
     while IFS= read -r -d '' field; do
       if [[ $consume_old -eq 1 ]]; then
         consume_old=0
@@ -296,8 +298,10 @@ else
       case "${status:0:1}" in
         R|C) consume_old=1 ;;
       esac
-      [[ -n "$path" ]] && printf '%s\n' "$path"
-    done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null) | sort -u
+      [[ -n "$path" ]] && paths+=("$path")
+    done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null)
+    [[ ${#paths[@]} -gt 0 ]] || return 0
+    printf '%s\n' "${paths[@]}" | sort -u
   }
   vcs_staged_paths() { git diff --cached --name-only --no-renames 2>/dev/null || true; }
   vcs_diff_paths() {
@@ -529,12 +533,14 @@ feature_index_paths_match() {
     end
   ' "$checked_file" 2>/dev/null) || return 1
 
-  current_paths=$(
-    while IFS= read -r -d '' file_path; do
-      rel="${file_path#"$repo_root/"}"
-      printf '%s\n' "$rel"
-    done < <(find_feature_docs "$features_root")
-  )
+  # Liste bâtie dans une variable, sans écriture : avec Bash 3.2, une boucle qui
+  # écrit dans un tube pendant que son propre processus enfant se termine perd son
+  # écriture (« Interrupted system call »). Un sous-processus de moins qu'avant.
+  current_paths=""
+  while IFS= read -r -d '' file_path; do
+    rel="${file_path#"$repo_root/"}"
+    current_paths+="$rel"$'\n'
+  done < <(find_feature_docs "$features_root")
   current_paths=$(printf '%s' "$current_paths" | jq -Rcs '
     split("\n") | map(select(length > 0)) | sort
   ')
@@ -1853,13 +1859,19 @@ features_matching_shared_path() {
 
   [[ -f "$index_file" ]] || return 0
 
+  # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh) : l'écriture
+  # vers awk part d'un processus sans enfant ; autant de processus qu'avant. La boucle
+  # ne tourne plus dans un sous-shell : ses variables sont locales.
+  local scope id feature_path touch
+  local -a matches=()
   while IFS=$'\t' read -r scope id feature_path touch; do
     [[ -z "$scope" || -z "$touch" ]] && continue
     if path_matches_touch "$rel_path" "$touch"; then
-      printf '%s\t%s\t%s\n' "$scope" "$id" "$feature_path"
+      matches+=("$scope"$'\t'"$id"$'\t'"$feature_path")
     fi
-  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null) \
-    | awk '!seen[$0]++'
+  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
+  [[ ${#matches[@]} -gt 0 ]] || return 0
+  printf '%s\n' "${matches[@]}" | awk '!seen[$0]++'
 }
 
 features_related_to_path() {
@@ -2467,7 +2479,13 @@ docs_changed_since_baseline() {
   [[ -f "$baseline" ]] || return 0
   command -v jq >/dev/null 2>&1 || return 0
   local path recorded actual
+  local -a paths=()
+  # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh) : la boucle
+  # qui écrit n'a plus d'enfant en cours ; autant de processus qu'avant.
   while IFS= read -r path; do
+    paths+=("$path")
+  done < <(feature_docs_on_disk)
+  for path in ${paths[@]+"${paths[@]}"}; do
     [[ -z "$path" ]] && continue
     recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null || true)"
     if [[ -z "$recorded" ]]; then
@@ -2476,7 +2494,7 @@ docs_changed_since_baseline() {
     fi
     actual="$(_file_sha256 "$path")"
     [[ "$actual" == "$recorded" ]] || printf '%s\n' "$path"
-  done < <(feature_docs_on_disk)
+  done
 }
 
 # docs_added_since_baseline — émet les docs feature absentes de la baseline :

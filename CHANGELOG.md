@@ -79,6 +79,14 @@
   nomme la preuve complète, en-tête compris. L'en-tête, le verdict et les preuves déjà déposées ne changent pas.
 - **Exemples d'identifiants de fiche** (`workflow/feature-id-naming-guard`) : `feature-new.md` et le modèle de fiche
   donnaient cinq exemples à tirets bas, que `check-features.sh` refuse ; ils portent des tirets simples.
+- **Plus de ligne perdue dans les listes sous Bash 3.2** (`core/feature-index-cache`) : avec le Bash de macOS, une
+  boucle qui écrit dans un tube pendant que son propre processus enfant se termine voit son écriture refusée
+  (« Interrupted system call ») ; un chemin modifié, une fiche, un dépôt voisin, une ligne d'écart ou de contrôle
+  disparaissait, souvent sans message. Treize boucles lisent désormais toute leur entrée avant d'écrire
+  (`vcs_pending_paths`, `features_matching_shared_path`, `docs_changed_since_baseline`, `neighbor_checkouts`,
+  `docs-baseline.sh`, `aic.sh ship` et `template-diff`, `check-ai-references.sh`, `check-shims.sh`, entre autres).
+  Sorties et codes de retour inchangés, autant de processus qu'avant. Un test refuse désormais cette forme de boucle.
+  `copier update` suffit.
 
 ## [1.33.0] — 2026-12-20
 

@@ -137,3 +137,4 @@ reference_repos_json "$project_root"                  # [{"application":"paiemen
   lot 1 de `core/rule-reference-search`
   (`rule-reference-search/review/2026-12-19-7a046248.md`, constat 1).
 - 2026-12-20 : clôture avec la v1.33.0, comportement inchangé.
+- 2026-12-20 — surface traversée par le lot « boucles qui écrivent » (porteuse : `core/feature-index-cache`) : `neighbor_checkouts` (`_knowledge.sh` et miroir) (dépôts voisins à lire). Chaque boucle concernée lit désormais toute son entrée avant d'écrire : avec Bash 3.2, une boucle nourrie par `< <(…)` qui écrit dans un tube pendant que son processus enfant se termine perdait la ligne (« Interrupted system call »). Sortie, ordre et code de retour inchangés (comparés avant et après), autant de processus qu'avant ; cette fiche n'évolue pas. Détail et preuves : historique de `core/feature-index-cache`.

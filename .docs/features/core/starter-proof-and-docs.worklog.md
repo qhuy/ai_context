@@ -91,3 +91,7 @@
 ## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
 
 - 2026-12-21 (traversée par `quality/review-depth-by-risk`, configuration illisible) : surface traversée, `CHANGELOG.md` (rubrique « Corrigé ») ; aucun changement de comportement de cette fiche.
+
+## 2026-12-20 — traversée par `core/feature-index-cache`, boucles qui écrivent
+
+- 2026-12-20 (traversée par `core/feature-index-cache`, boucles qui écrivent) : surface traversée, `CHANGELOG.md` (rubrique Corrigé, plus de ligne perdue dans les listes sous Bash 3.2) ; aucun changement de comportement de cette fiche.

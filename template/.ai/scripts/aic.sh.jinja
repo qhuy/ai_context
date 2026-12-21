@@ -739,10 +739,18 @@ EOF
 # leur tableau ligne à ligne, puis un extrait des sorties ❌ et ⚠️. Compte les ❌ dans
 # `blocking_failures` (posée par l'appelant, à lancer hors de $(…)) ; rend toujours 0.
 run_structural_checks() {
-  local nature finding check out rc state detail pattern excerpts=""
+  local nature finding check out rc state detail pattern excerpts="" i
+  local -a natures=() findings=() checks=()
   echo "| Contrôle | Nature | État | Détail |"
   echo "|---|---|---|---|"
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call ») et une ligne du tableau disparaît.
   while IFS='|' read -r nature finding check; do
+    natures+=("$nature") findings+=("$finding") checks+=("$check")
+  done < <(structural_checks)
+  for ((i = 0; i < {% raw %}${#checks[@]}{% endraw %}; i++)); do
+    nature="${natures[i]}" finding="${findings[i]}" check="${checks[i]}"
     if [[ "$nature" == source ]]; then
       [[ -f "$script_dir/${check%% *}" ]] || continue
       nature=bloquant
@@ -771,7 +779,7 @@ run_structural_checks() {
       excerpts+=$'\n'"$state $check (sortie complète : bash .ai/scripts/$check)"$'\n'
       excerpts+="$(awk '!NF || /✓/ { next } ++n <= 40 { print "> " $0 } END { if (n > 40) print "> … " n - 40 " ligne(s) de plus" }' <<<"$out")"$'\n'
     fi
-  done < <(structural_checks)
+  done
   printf '%s' "$excerpts"
 }
 
@@ -1515,7 +1523,13 @@ Fichiers template différents ou absents :
 EOF
 
   local found=0 rel
+  local -a rendered=()
+  # Lire d'abord, écrire ensuite (voir run_structural_checks) : une ligne ADD ou
+  # CHANGE pouvait manquer alors que `found` restait posé.
   while IFS= read -r rel; do
+    rendered+=("$rel")
+  done < <(cd "$render_dir" && find . -type f | sed 's#^\./##' | sort)
+  for rel in ${rendered[@]+"${rendered[@]}"}; do
     [[ "$rel" == ".copier-answers.yml" ]] && continue
     if [[ ! -e "$repo_root/$rel" ]]; then
       echo "- ADD $rel"
@@ -1524,7 +1538,7 @@ EOF
       echo "- CHANGE $rel"
       found=1
     fi
-  done < <(cd "$render_dir" && find . -type f | sed 's#^\./##' | sort)
+  done
 
   if [[ "$found" -eq 0 ]]; then
     echo "- Aucun écart détecté sur les fichiers rendus."

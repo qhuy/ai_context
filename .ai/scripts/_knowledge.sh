@@ -604,9 +604,19 @@ _read_yaml_top_scalar() {
 # $2 (optionnel) : noms retenus, séparés par des espaces (défaut : tous).
 # shellcheck disable=SC2154  # project_root : posé par l'appelant.
 neighbor_checkouts() {
-  local own="$1" only="${2-__all__}" name path seen_roots="" rows
+  local own="$1" only="${2-__all__}" name path seen_roots="" rows i
+  local -a names=() paths=()
   rows="$(printf '%s' "$own" | jq -r 'to_entries[] | [.key, .value] | @tsv')" || return 1
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call ») et un dépôt voisin disparaît sans message. La boucle
+  # qui écrit n'a plus d'enfant en cours ; autant de processus qu'avant.
   while IFS=$'\t' read -r name path; do
+    names+=("$name")
+    paths+=("$path")
+  done < <(printf '%s\n' "$rows")
+  for ((i = 0; i < ${#names[@]}; i++)); do
+    name="${names[i]}" path="${paths[i]}"
     [[ -n "$name" ]] || continue
     if [[ "$only" != "__all__" && " $only " != *" $name "* ]]; then
       continue
@@ -616,7 +626,7 @@ neighbor_checkouts() {
     fi
     seen_roots+=" $path"
     printf '%s\t%s\n' "$name" "$path"
-  done < <(printf '%s\n' "$rows")
+  done
 }
 
 # repos : correspondance déclarée « application → dépôt → dossier des

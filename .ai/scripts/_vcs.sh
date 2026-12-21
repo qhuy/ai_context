@@ -255,6 +255,11 @@ vcs_changes_label() {
 
 _vcs_git_status_paths() {
   local field status path consume_old=0
+  local -a paths=()
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant (ici git) se termine perd son écriture
+  # (« Interrupted system call ») et le chemin disparaît. L'écriture vers sort part
+  # d'un processus qui n'a pas d'enfant ; autant de processus qu'avant.
   while IFS= read -r -d '' field; do
     if [[ $consume_old -eq 1 ]]; then
       consume_old=0
@@ -265,8 +270,10 @@ _vcs_git_status_paths() {
     case "${status:0:1}" in
       R|C) consume_old=1 ;;
     esac
-    [[ -n "$path" ]] && printf '%s\n' "$path"
-  done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null) | sort -u
+    [[ -n "$path" ]] && paths+=("$path")
+  done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null)
+  [[ ${#paths[@]} -gt 0 ]] || return 0
+  printf '%s\n' "${paths[@]}" | sort -u
 }
 
 _vcs_tf_status_output() {

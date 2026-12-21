@@ -16,3 +16,9 @@
 ## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
 
 - `_vcs.sh` : `_vcs_tf_status_output` relit le relevé déjà obtenu (`AI_CONTEXT_TFVC_STATUS_FILE`) et le journal de la barrière est retiré des changements en attente ; aucun sous-processus ajouté aux chemins des hooks rapides.
+
+## 2026-12-20 — boucles qui écrivent pendant que leur enfant se termine (core/feature-index-cache)
+
+- `vcs_pending_paths` (`_vcs.sh` et la copie de secours de `_lib.sh`), `features_matching_shared_path`, `docs_changed_since_baseline`, `feature_index_paths_match` et `neighbor_checkouts` lisent d'abord toute leur entrée, puis écrivent : sous Bash 3.2, plus aucune ligne perdue (« Interrupted system call »). Sortie identique octet pour octet.
+- Programmes externes lancés par appel, comptés par des cales sur le même jeu d'essai, avant → après : `vcs_pending_paths` 11 → 11, `features_matching_shared_path` 3 → 3, `docs_changed_since_baseline` 1640 → 1640, `feature_index_paths_match` 4 → 4, `neighbor_checkouts` 2 → 2. Les sous-shells ne sont pas comptés : `feature_index_paths_match` en crée un de moins par construction (plus d'écriture dans la boucle), les autres autant qu'avant.
+- Preuves, sites et test de garde : entrée du 2026-12-20 dans `core/feature-index-cache`.

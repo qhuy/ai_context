@@ -26,7 +26,14 @@ missing=0
 for f in "${files[@]}"; do
   [[ -f "$f" ]] || continue
   # grep des liens markdown : [label](path)
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call ») ; une ligne ✗ manquait alors que l'échec restait compté.
+  links=()
   while IFS= read -r path; do
+    links+=("$path")
+  done < <(grep -oE '\]\([^)]+\)' "$f" | sed -E 's/^\]\(([^)]+)\)$/\1/' | grep -vE '^#')
+  for path in ${links[@]+"${links[@]}"}; do
     # Ignore URL externe
     [[ "$path" =~ ^https?:// ]] && continue
     [[ "$path" =~ ^mailto: ]] && continue
@@ -40,7 +47,7 @@ for f in "${files[@]}"; do
       ko "$f → $path (introuvable)"
       missing=$((missing+1))
     fi
-  done < <(grep -oE '\]\([^)]+\)' "$f" | sed -E 's/^\]\(([^)]+)\)$/\1/' | grep -vE '^#')
+  done
 done
 
 if [[ "$missing" -eq 0 ]]; then

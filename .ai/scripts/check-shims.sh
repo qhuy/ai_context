@@ -428,10 +428,17 @@ else
       fi
       [[ -f "$skill_dir/SKILL.md" ]] && ok "$skill_dir/SKILL.md" || ko "$skill_dir/SKILL.md manquant"
       [[ -f "$skill_dir/workflow.md" ]] && ok "$skill_dir/workflow.md" || ko "$skill_dir/workflow.md manquant"
+      # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+      # pendant que son propre processus enfant se termine perd son écriture
+      # (« Interrupted system call ») ; une ligne ✓ ou ✗ manquait.
+      workflow_refs=()
       while IFS= read -r workflow_ref; do
+        workflow_refs+=("$workflow_ref")
+      done < <(grep -RohE '\.ai/workflows/[A-Za-z0-9_.-]+\.md' "$skill_dir" 2>/dev/null | sort -u || true)
+      for workflow_ref in ${workflow_refs[@]+"${workflow_refs[@]}"}; do
         [[ -z "$workflow_ref" ]] && continue
         [[ -f "$workflow_ref" ]] && ok "$skill_dir référence $workflow_ref" || ko "$skill_dir référence $workflow_ref manquant"
-      done < <(grep -RohE '\.ai/workflows/[A-Za-z0-9_.-]+\.md' "$skill_dir" 2>/dev/null | sort -u || true)
+      done
     done
   done
   if [[ "$project_owned_skipped" -gt 0 ]]; then
