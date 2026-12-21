@@ -317,3 +317,18 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 
 - 2026-12-20 (porteur `quality/review-evidence-gate`) : blocage levé. La copie `.agents/skills/aic-ship/workflow.md` est modifiable, identique à `.claude/skills/aic-ship/workflow.md` (`cmp`) et a été modifiée depuis par `18b9ea16`.
 - 2026-12-20 (même lot, surface traversée) : `check-commit-features.sh` (et miroir) appelle la barrière de livraison après la fraîcheur, qui n'est pas modifiée.
+
+## 2026-12-21 13:52 — Le lot de la règle de fraîcheur
+
+- Défaut mesuré le 2026-12-21 vers 13 h 45 UTC, dossier d'essai, fonction `freshness_shared_exact_policy` sourcée depuis `_lib.sh` : avec `.ai/config.yml` à `all` et `.ai/project/config.yml` remplacé par un dossier, code 0 et sortie `primary` ; avec `.ai/config.yml` remplacé par un dossier, code 0 et `primary`. La ligne « configuration illisible » du lecteur s'affichait. Cause : `if ! project_config_has …` traitait le code 2 (fichier illisible) comme le code 1 (clé absente).
+- Correction : le code de `project_config_has` est gardé ; 1 → `primary`, inchangé ; tout autre code non nul → `freshness.shared_exact_policy illisible : fichier de configuration illisible (voir le message ci-dessus)` et code 1. Miroir Jinja identique. Mesure après : les deux cas illisibles rendent le code 1 et ce message ; clé absente, `all` commun, `primary` projet, et `primary` projet avec fichier commun illisible inchangés (code 0).
+- Appelants de `check-feature-freshness.sh` et code 1 :
+
+| Appelant | Mode | Ce qu'il fait d'un code 1 |
+|---|---|---|
+| `check-commit-features.sh:331` (crochet `commit-msg`) | `--staged --strict` | arrêt sous `set -e` : commit refusé, avant la barrière |
+| `stop-doc-gate.sh:94` (fin de tour) | `--worktree --strict` | `fresh_rc` non nul : bloquant (ligne 141) |
+| `aic.sh` lignes 476, 678, 854 (`status`, `ship`) | `--staged --strict` | `status_label` affiche `ATTENTION` |
+| `.github/workflows/ai-context-check.yml:180` et `:184` | `--warn`, puis `--base … --strict` | étape en échec |
+
+- Fichier illisible au commit : la fraîcheur refuse maintenant avant la barrière quand `.ai/project/config.yml` est illisible ; le test de la barrière est adapté (journal de `quality/review-evidence-gate`).

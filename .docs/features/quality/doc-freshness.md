@@ -24,7 +24,7 @@ progress:
   step: "complément A1 : avertissements par co-propriétaire, politique primary/all et reprise en livraison ; validation et limite d'écriture de la copie Codex consignées au worklog"
   blockers: []
   resume_hint: "relire le complément A1 (rapport a1-complement-validation.md), puis décider de la clôture de la fiche"
-  updated: 2026-12-20
+  updated: 2026-12-21
 type: feature
 keywords:
   - coverer primaire par spécificité de touches
@@ -96,6 +96,10 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 - `freshness_shared_exact_policy [racine]` dans `_lib.sh` réutilise
   `project_config_has` et `project_config_scalar` : configuration projet avant
   configuration de base, défaut `primary` seulement si la clé est absente.
+- Lecture du réglage en échec : si la lecture de `freshness.shared_exact_policy`
+  échoue (fichier de configuration présent mais illisible), une erreur nomme le
+  réglage et le contrôle de fraîcheur s'arrête en code 1, dans tous ses modes ;
+  jamais de repli sur `primary`.
 - Les avertissements de co-propriété sont identiques dans les contrôles staged,
   worktree, base/head et fiches hors VCS. Le rapport historique par dates reste
   indépendant de cette politique. Les consommateurs capturent stdout et stderr
@@ -140,6 +144,9 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 - `tests/unit/test-freshness-primary-coverer.sh` rétablit l'assertion « une sur
   deux bloque » sous `all`. `test-aic-dev-workflow-contract.sh` contrôle la
   reprise littérale du signal et l'absence de rubrique vide dans les livrables.
+- Lecture du réglage en échec : `tests/unit/test-freshness-shared-policy.sh`
+  rend illisible chacun des deux fichiers de configuration et exige, dans les
+  modes staged, worktree et base, le code 1 et l'erreur qui nomme le réglage.
 
 - `tests/unit/test-check-feature-freshness.sh` couvre le staged strict, le multi-feature et la non-régression du crash gros commit.
 - `tests/unit/test-review-delta-shared.sh` vérifie que `touches_shared:` reste non bloquant pour la fraîcheur staged.
@@ -154,6 +161,32 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 Aucune dependance de feature declaree.
 
 ## Historique / décisions
+
+- 2026-12-21 (le lot de la règle de fraîcheur, porté par quality) : une configuration illisible ne fait plus retomber `freshness_shared_exact_policy` sur `primary` ; règle dans Contrats et Validation. Passage de relais confirmé par l'utilisateur :
+
+  ```
+  HANDOFF
+    from_scope: quality
+    to_scope: core, workflow
+    status: prêt
+    files_touched: [.ai/scripts/_lib.sh, template/.ai/scripts/_lib.sh.jinja]
+    pending: []
+    risks: [accord limité au lot de la règle de fraîcheur : la fonction freshness_shared_exact_policy, son miroir et les traces que la fraîcheur stricte exige chez core et workflow]
+  ```
+
+  Échange cité, abrégé par le pilote (les « […] » sont ses coupes). Message du pilote, 2026-12-21, 13 h 28 :
+
+  > **Enjeu.** Le contrôle de fraîcheur des fiches a un réglage : un projet peut exiger une trace chez tous les propriétaires d'un fichier, au lieu du seul propriétaire principal. J'ai mesuré ce qui se passe quand le fichier de configuration est présent mais illisible : […] Un projet qui a choisi la règle stricte retombe donc sur la règle souple. Une ligne d'erreur s'affiche, mais le contrôle continue et passe.
+  >
+  > **Pourquoi je te le demande.** La correction tient en quelques lignes dans la bibliothèque commune, que des fiches des périmètres core, quality et workflow déclarent. Le contrat et les tests sont dans le périmètre quality. Le lot serait porté par quality, avec des traces dans core et workflow.
+  >
+  > Option « Confirmer le passage de relais » : « Je lance ce lot après la livraison de celui des mentions, pas avant ». Option « Laisser au suivi » : « Le défaut reste inscrit au registre, avec ma mesure. Rien ne se lance. »
+  >
+  > Sources : mesure faite par moi dans un dossier d'essai jetable, sur la fonction `freshness_shared_exact_policy` (`.ai/scripts/_lib.sh:2279-2292`) ; […] `.ai/scripts/check-feature-freshness.sh:70` (seul appelant, s'arrête sur un échec) ; `features-for-path.sh` sur les deux tests de cette règle (fiche `quality/doc-freshness`).
+
+  Question du pilote, répétée à 13 h 39 : « confirmes-tu le passage de relais du périmètre quality vers core et workflow pour le lot de la règle de fraîcheur, ou préfères-tu le laisser au suivi ? » Réponse de l'utilisateur, 13 h 59 : « Oui, je confirme ».
+
+  Décision du pilote, hors de cet échange, dans le périmètre porteur (quality) : `tests/unit/test-check-delivery-barrier.sh` est adapté, car au commit la fraîcheur refuse maintenant avant la barrière quand le fichier du projet est illisible ; aucune assertion ne disparaît sans remplaçante.
 
 - 2026-11-02 : correction du plantage du bash 3.2 de macOS sur un gros commit (constat : ~819 fichiers indexés, hook `commit-msg`, « Abort trap: 6 »). Cause : dans une fonction, `done < <(cmd)` garde son tube ouvert jusqu'au retour de la fonction ; `run_staged_check` en ouvrait un par fichier. Les boucles par fichier capturent maintenant la sortie puis la lisent par here-string. Sous la limite macOS par défaut (256 descripteurs), l'ancien code affichait « cannot duplicate fd » puis un faux « ✅ OK » sans contrôler la fin de liste. Test : `tests/unit/test-freshness-large-staged-list.sh`. Détail au worklog.
 - 2026-10-05 : lot A1 de la mission aic-dev. Tests rouges avant le changement, puis verts ; une trace parmi les ex æquo exacts ou dossiers suffit par fichier. Propriétaire unique, glob unique, rang secondaire et warnings du matcher inchangés. Rejeu historique : minimum de worklogs exigés 8 → 5 (PR 10), 12 → 7 (PR 11), 8 → 5 (PR 12), sans changer les métadonnées des fiches.

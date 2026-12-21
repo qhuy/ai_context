@@ -415,3 +415,23 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   panne de l'analyse seule, réglage lisible : dite, l'archivage continue sous `signale`, refusé sous `refuse`. Recherche
   de la même erreur dans `CHANGELOG.md`, les README, la fiche, son journal et l'en-tête du hook : aucune autre (ils
   décrivent le cas combiné, qui est juste). Aucun script ni test modifié.
+
+## 2026-12-21 13:52 — Traversée par le lot de la règle de fraîcheur (`quality/doc-freshness`)
+
+- Au commit, `check-feature-freshness.sh --staged --strict` tourne avant la barrière. Depuis ce lot, un fichier de configuration illisible arrête la fraîcheur (code 1) : avec `.ai/project/config.yml` illisible, le commit est refusé par la fraîcheur, et la phrase de la barrière n'apparaît plus. Décision du pilote : `tests/unit/test-check-delivery-barrier.sh` est adapté, aucune assertion retirée sans remplaçante. Montage actuel (fichier du projet illisible) : commit refusé, sortie qui nomme `.ai/project/config.yml`. Second montage, `common_unreadable_mode` (fichier du projet lisible qui déclare `freshness.shared_exact_policy: primary`, fichier commun `.ai/config.yml` illisible) : la fraîcheur lit son réglage, la barrière non ; la phrase `réglage delivery.barrier illisible ; commit refusé` et le rappel `git commit --no-verify` y restent exigés, dans les blocs « Réglage illisible » et « Barrière absente ou cassée ». Aucun script de la barrière modifié.
+- Pages qui disent ce que fait le commit quand le réglage de la barrière ne se lit pas (`git grep`, hors journaux, preuves et tests, 2026-12-21 vers 13 h 50 UTC) :
+
+| Page | Ligne | État |
+|---|---|---|
+| `review-evidence-gate.md` (Décisions, « le doute refuse ») | 244-250 | toujours vraie : le commit est refusé |
+| `review-evidence-gate.md` (Contrats, `delivery.barrier`) | 345-348 | toujours vraie : le commit est refusé |
+| `review-evidence-gate.md` (Historique, 2026-12-20) | 437-439 | entrée datée, non réécrite |
+| `check-commit-features.sh` et miroir | 345 | toujours vraie : message émis quand la fraîcheur a passé |
+| `check-delivery-barrier.sh` et miroir | 170, 175 | toujours vraie (la barrière elle-même) |
+| `.githooks/pre-push` et miroir | 47 | toujours vraie (envoi, la fraîcheur n'y tourne pas avant) |
+| `tfvc-checkin-guard.sh` et miroir | 225, 227 | autre périmètre, toujours vraie (archivage) |
+| `knowledge.sh` et miroir | 293 | autre barrière (`check-links --gate`), sans rapport |
+| `MIGRATION.md` | 79 | autre périmètre, toujours vraie : « refuse » reste vrai au commit |
+| `workflow/required-commit-trailers.md` (Historique) | 119 | entrée datée, non réécrite |
+
+- Aucune page à aligner.

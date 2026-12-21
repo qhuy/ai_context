@@ -2275,12 +2275,18 @@ run_supervised() {
 }
 
 # freshness_shared_exact_policy [root] — politique des propriétaires exacts ou
-# dossiers ex æquo. Absente : primary ; déclarée mais illisible : erreur explicite.
+# dossiers ex æquo. Absente : primary ; déclarée mais illisible, ou fichier de
+# configuration illisible : erreur explicite.
 freshness_shared_exact_policy() {
-  local root="${1:-.}" value
-  if ! project_config_has freshness shared_exact_policy "" "$root"; then
+  local root="${1:-.}" value has_rc=0
+  project_config_has freshness shared_exact_policy "" "$root" || has_rc=$?
+  if [[ "$has_rc" -eq 1 ]]; then
     printf 'primary\n'
     return 0
+  fi
+  if [[ "$has_rc" -ne 0 ]]; then
+    printf 'freshness.shared_exact_policy illisible : fichier de configuration illisible (voir le message ci-dessus)\n' >&2
+    return 1
   fi
   value="$(project_config_scalar freshness shared_exact_policy "" "$root")"
   case "$value" in

@@ -50,6 +50,14 @@ set_mode() {
 }
 # Réglage illisible : un dossier à la place du fichier, illisible aussi pour root (Docker).
 unreadable_mode() { rm -rf .ai/project; mkdir -p .ai/project/config.yml; }
+# Fraîcheur lisible, barrière illisible : le fichier du projet déclare la seule règle de
+# fraîcheur, le fichier commun est illisible. Au commit, la fraîcheur passe et la barrière
+# ne lit pas son réglage. common_restore remet le fichier commun suivi.
+common_unreadable_mode() {
+  rm -rf .ai/project .ai/config.yml; mkdir -p .ai/project .ai/config.yml
+  printf 'freshness:\n  shared_exact_policy: primary\n' > .ai/project/config.yml
+}
+common_restore() { rm -rf .ai/project .ai/config.yml; git checkout -q -- .ai/config.yml; }
 journal() { cat "$(git rev-parse --git-common-dir)/aic-barriere.journal" 2>/dev/null || true; }
 journal_lines() { journal | awk 'END { print NR }'; }
 last() { journal | tail -1; }
@@ -288,8 +296,13 @@ has "$tmp/unreadable.log" 'réglage illisible' "réglage illisible : panne non d
 has "$tmp/unreadable.log" '.ai/project/config.yml' "réglage illisible : fichier non nommé"
 hasnt "$tmp/unreadable.log" 'BARRIERE: signale' "réglage illisible lu comme « signale »"
 if commit "$tmp/unreadable-commit.log" 'chore: réglage illisible'; then fail "réglage illisible : commit accepté"; fi
-has "$tmp/unreadable-commit.log" 'réglage delivery.barrier illisible ; commit refusé' "réglage illisible : refus du commit non expliqué"
-rm -rf .ai/project; git reset -q; git checkout -q -- note.txt
+# Fichier du projet illisible : la fraîcheur, qui tourne avant la barrière, refuse la première.
+has "$tmp/unreadable-commit.log" '.ai/project/config.yml' "réglage illisible : refus du commit sans le fichier illisible"
+rm -rf .ai/project
+common_unreadable_mode
+if commit "$tmp/unreadable-commit2.log" 'chore: réglage illisible'; then fail "réglage de la barrière illisible : commit accepté"; fi
+has "$tmp/unreadable-commit2.log" 'réglage delivery.barrier illisible ; commit refusé' "réglage illisible : refus du commit non expliqué"
+common_restore; git reset -q; git checkout -q -- note.txt
 ok "réglage illisible : panne dite, commit refusé"
 
 # ─── Barrière absente ou cassée ───
@@ -303,10 +316,13 @@ for state in cassée absente; do
   echo "$state" >> note.txt; git add note.txt
   if commit "$tmp/broken2.log" 'chore: barrière indisponible'; then fail "barrière $state : commit accepté en mode refuse"; fi
   unreadable_mode
+  if commit "$tmp/broken3a.log" 'chore: barrière indisponible'; then fail "barrière $state, fichier du projet illisible : commit accepté"; fi
+  has "$tmp/broken3a.log" '.ai/project/config.yml' "barrière $state, fichier du projet illisible : fichier non nommé"
+  common_unreadable_mode
   if commit "$tmp/broken3.log" 'chore: barrière indisponible'; then fail "barrière $state, réglage illisible : commit accepté"; fi
   has "$tmp/broken3.log" 'réglage delivery.barrier illisible ; commit refusé' "barrière $state, réglage illisible : refus non expliqué"
   has "$tmp/broken3.log" 'git commit --no-verify' "barrière $state, réglage illisible : contournement non dit"
-  rm -rf .ai/project
+  common_restore
   git reset -q; git checkout -q -- note.txt
 done
 ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse ou réglage illisible"
