@@ -12,7 +12,7 @@ keywords:
   - socle commun sécurité modularité maintenabilité performance réutilisabilité
   - structure des dossiers architecture quality gate par techno
   - protocole d'authentification partagé back et front stack-auth
-status: active
+status: done
 type: feature
 description: "Deux questions Copier back_tech et front_tech (une techno par scope) remplacent tech_profile ; presets Go et Expo, socle commun des presets et protocole d'authentification partagé."
 depends_on:
@@ -54,12 +54,11 @@ doc:
     rollout: true
     observability: false
 progress:
-  phase: review
-  step: "revue croisée Codex : rondes 0 et 1, go avec réserves ; réserve restante = plancher Copier 9.0.0"
-  blockers:
-    - "CI GitHub non démarrée (facturation du compte en échec) : workflow copier-floor jamais exécuté"
-  resume_hint: "Régler la facturation GitHub Actions, relancer copier-floor sur la branche claude/exciting-mayer-rfk4er, soumettre son résultat à Codex (ronde 2), puis passer la fiche en done."
-  updated: 2026-11-26
+  phase: done
+  step: ""
+  blockers: []
+  resume_hint: "feature clôturée le 2026-12-21"
+  updated: 2026-12-21
 ---
 
 # Presets techniques par scope (Go, Expo) et socle commun
@@ -119,6 +118,7 @@ L'id nomme le livrable : presets techniques sélectionnés par scope.
 - 2026-11-25 — Expo sur le web : `expo-secure-store` n'y existe pas ; la session passe par cookie `HttpOnly`, avec une implémentation de `lib/auth/` par plateforme.
 - 2026-11-26 — Format d'erreur unique (constat majeur de la revue Codex) : `stack-auth.md` fixe `application/problem+json` avec `type`, `title`, `status`, `code` toujours présents, `detail` et `errors` facultatifs ; le contrat `.NET`–React abandonne son format concurrent `code`, `message`, `details` et renvoie à ce format, le message affichable étant choisi par le front à partir de `code`. Verrouillé par `test-tech-stack-presets.sh` (rendu dotnet×react).
 - 2026-11-26 — Plancher Copier (constat mineur de la revue Codex) : workflow CI `copier-floor` (`.github/workflows/copier-floor.yml`, fichier propre à cette fiche pour ne pas co-écrire la CI du périmètre `quality`) qui rejoue `test-tech-stack-presets.sh` sur la version `_min_copier_version` (9.0.0) plutôt que relever le minimum sans preuve ; un échec impose de corriger la compatibilité ou de relever le minimum avec une note de migration.
+- 2026-12-21 — Blocage « CI GitHub non démarrée (facturation du compte en échec) : workflow copier-floor jamais exécuté » levé par une preuve rejouée sur le poste (décision humaine). Question du pilote : « Que fait-on du blocage ancien de la fiche des presets techniques : le lever par une preuve rejouée ici, ou ne rien faire ? » Réponse de l'utilisateur : « Lever le blocage ». Preuve : `copier.yml:11` déclare `_min_copier_version: "9.14.3"` (plancher relevé de 9.0.0 le 2026-11-26, `ce136dca`, raison dans `CHANGELOG.md`) ; `copier --version` répond `copier 9.14.3`, exactement le plancher, sans installation ; `bash tests/unit/test-tech-stack-presets.sh`, entrée fermée et borné à 900 s, rend 0 en 4 min 39 s, 18 groupes de vérifications verts, aucune ligne « volets rendu ignorés ». C'est ce que le job `copier-floor` devait prouver. Limite acceptée : preuve sur macOS seulement ; Linux et Windows non vérifiés ; le job `copier-floor` n'a jamais été exécuté.
 - 2026-11-25 — Utilitaire : aucun script runtime créé. Le contrôle du socle vit dans un test unitaire (`tests/unit/test-tech-stack-presets.sh`), pas dans le moteur bash livré aux consommateurs.
 
 ## Comportement attendu
@@ -140,7 +140,7 @@ L'id nomme le livrable : presets techniques sélectionnés par scope.
 - Smoke étape 28 : rendus `tech_profile` hérités inchangés + cas go×expo.
 - `check-dogfood-drift.sh` : profil go×expo rendu et vérifié.
 - Format d'erreur unique : rendu dotnet×react, `stack-auth.md` et le contrat de paire portent les mêmes champs `problem+json`, aucun champ concurrent (`test-tech-stack-presets.sh`).
-- Job CI `copier-floor` : `test-tech-stack-presets.sh` vert sur la version minimale déclarée de Copier.
+- Plancher Copier : `test-tech-stack-presets.sh` vert sur la version minimale déclarée (9.14.3), rejoué sur le poste macOS le 2026-12-21 (voir Décisions) ; le job CI `copier-floor`, prévu pour cette preuve, n'a jamais été exécuté.
 - `tests/run-unit-tests.sh` et `tests/smoke-test.sh` complets verts.
 
 ## Droits / accès
@@ -168,7 +168,7 @@ Sans objet.
 
 ## Risques
 
-- Risques connus : le montage repose sur trois comportements de Copier non documentés (un `when` qui relit sa propre réponse, le défaut d'une question dérivé d'une autre pendant l'update, les `_exclude` nouveaux rejoués sur l'ancien template). Prouvés sur Copier 9.19.1 (session cloud) et 9.18.2 (poste Windows du mainteneur, 2026-11-26), verrouillés par test ; la version minimale déclarée 9.0.0 est rejouée par le job CI `copier-floor`.
+- Risques connus : le montage repose sur trois comportements de Copier non documentés (un `when` qui relit sa propre réponse, le défaut d'une question dérivé d'une autre pendant l'update, les `_exclude` nouveaux rejoués sur l'ancien template). Prouvés sur Copier 9.19.1 (session cloud) et 9.18.2 (poste Windows du mainteneur, 2026-11-26), verrouillés par test ; la version minimale déclarée, 9.14.3 depuis le 2026-11-26, est prouvée sur macOS le 2026-12-21, pas sur Linux ni Windows (job CI `copier-floor` jamais exécuté).
 - Risques connus : un projet qui a modifié `tech-dotnet.md` ou `tech-react.md` aura un `.rej` à fusionner (fichiers réorganisés).
 - Décisions ouvertes : confirmation du bump MINOR.
 - Points à revalider : règles Go, Expo et protocole d'authentification à relire par un praticien de chaque techno.
@@ -184,3 +184,4 @@ Sans objet.
 - 2026-11-27 — Règle `stack-auth` précisée par `core/starter-api-contract` (lot 04) : l'interdiction des données personnelles dans un JWT vise les jetons émis par le projet ; ceux du fournisseur d'identité peuvent porter `email` et `name`, jamais écrits dans un journal, une métrique ou une réponse hors du contrat (PRV-1, éprouvé par la suite de conformité). Pointeur conditionnel vers la suite de conformité ajouté dans le même lot.
 - 2026-12-19 — Test `tests/unit/test-tech-stack-presets.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
 - 2026-12-20 — Test `tests/unit/test-tech-stack-presets.sh` : la source candidate ne reçoit plus que `copier.yml` et `template/` (clone sans fichiers extraits, étiquettes publiées gardées), déclaration étendue à tout le modèle (registre « module → tests », `quality/gate-rapide`, lot 3) ; mêmes contrôles verts et mêmes volets sautés.
+- 2026-12-21 — Blocage CI levé par la preuve locale sur Copier 9.14.3 (voir Décisions) ; fiche clôturée.
