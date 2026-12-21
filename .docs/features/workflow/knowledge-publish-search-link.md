@@ -44,8 +44,8 @@ progress:
   phase: done
   step: ""
   blockers: []
-  resume_hint: "Fiche clôturée localement le 2026-10-17 ; conserver les limites et observations documentées, sans publication."
-  updated: 2026-10-17
+  resume_hint: "Reprise du 2026-12-21 close (lecture d'un réglage de la barrière en échec : check-links --gate s'arrête en erreur, jamais « non strict ») ; fiche clôturée le 2026-12-21"
+  updated: 2026-12-21
 ---
 
 # Flux knowledge publish/search/link/import
@@ -189,6 +189,34 @@ Reference knowledge acceptee :
 - `SOURCE_PROJECT/KNOWLEDGE_ID`
 - `KNOWLEDGE_ID` si non ambigu dans le hub.
 
+### Réglages de `check-links --gate` (2026-12-21)
+
+En mode barrière, `check-links` lit trois réglages par le lecteur commun. Pour
+chaque réglage, la source est, dans l'ordre : sa variable d'environnement si elle
+est définie, même vide (les fichiers ne sont alors pas lus pour ce réglage, même
+illisibles) ; sinon `.ai/project/config.yml`, puis `.ai/config.yml`.
+
+| Réglage (variable) | Valeur lue | Clé ou fichier absent |
+|---|---|---|
+| `knowledge.links_strict` (`AI_CONTEXT_KNOWLEDGE_LINKS_STRICT`) | `true`, `1`, `yes` : liens bloquants ; autre valeur : informatif | informatif |
+| `knowledge.copies_strict` (`AI_CONTEXT_KNOWLEDGE_COPIES_STRICT`) | `true`, `1`, `yes` : copies restantes bloquantes ; autre valeur : informatif | informatif |
+| `knowledge.reviews_strict` (`AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT`) | `false`, `0`, `no` : informatif ; autre valeur : bloquant | bloquant |
+
+Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais
+illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête
+en erreur, code 1 : jamais de valeur par défaut. Le lecteur nomme d'abord le
+fichier (« configuration illisible »), puis le message
+`knowledge: knowledge.<réglage> non lu (configuration illisible, voir le message ci-dessus) : contrôle des liens arrêté`
+nomme le réglage ; avec `--json`, la sortie d'erreur porte aussi
+`{"error":"knowledge_setting_unreadable","setting":"knowledge.<réglage>"}`. Les
+réglages sont lus dans l'ordre du tableau : le premier dont la lecture échoue est
+celui nommé. Mesuré avec un dossier à la place de `.ai/project/config.yml` : les
+trois variables définies, la commande ne lit pas le fichier et rend le verdict des
+liens (code 0 si aucun réglage n'est strict) ; une seule variable définie, elle
+s'arrête sur le premier réglage sans variable.
+Seul appelant du mode barrière : `aic.sh ship`, qui compte tout code non nul comme
+bloquant.
+
 ## Validation
 
 - Slugs traversants et hors format : échec avant toute allocation ou écriture.
@@ -207,6 +235,12 @@ Reference knowledge acceptee :
 - `import` conserve titre, summary, provenance, source refs et limites d'usage.
 - `freshness` liste les dates de verification.
 - `aic.sh knowledge` route vers `knowledge.sh`.
+- `check-links --gate` (`test-knowledge-workflow.sh`) : `links_strict` lisible vrai
+  bloque un lien cassé, faux reste informatif ; clé absente et fichier absent gardent
+  le défaut ; lecture en échec (fichier illisible, variable non définie) : code 1
+  exact et message qui nomme le réglage, pour chacun des trois réglages, et erreur
+  JSON `knowledge_setting_unreadable` ; trois variables définies et fichier
+  illisible : le fichier n'est pas lu, code 0 ; aide de `check-links`.
 
 ## Droits / accès
 
@@ -330,3 +364,9 @@ Reference knowledge acceptee :
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `.ai/scripts/knowledge.sh` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
 - 2026-12-19 (règles contradictoires, sujet 5, `docs/audit/2026-12-19-inventaire-regles.md`) : le message de `knowledge check-links` sur une référence à créer dit « acceptée au cadrage, à créer avant le développement » ; codes de retour et blocages inchangés.
 - 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : les fonctions qui lisent les voisins et `knowledge.reference_repos` passent de `knowledge.sh` à `_knowledge.sh`, capacité `core/aic-shell-neighbor-repos` ; commandes, messages et codes de retour inchangés.
+- 2026-12-21 : réouverture courte. Le lecteur commun rend le code 2 quand un fichier de configuration présent ne se lit
+  pas ; `check-links --gate` lisait `knowledge.links_strict`, `knowledge.copies_strict` et `knowledge.reviews_strict`
+  dans un `case` qui ignorait ce code : les deux premiers passaient en silence à « non strict », le troisième restait
+  strict sans rien dire. Chaque lecture regarde désormais ce code et arrête le contrôle (code 1, message qui
+  nomme le réglage non lu, erreur `knowledge_setting_unreadable` avec `--json`). Clé absente, fichier absent et
+  sorties des cas lisibles inchangés. Détail et preuves : worklog, entrées du 2026-12-21.

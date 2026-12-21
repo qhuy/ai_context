@@ -298,6 +298,8 @@ restent dans `workflow/knowledge-business-rule-links`.
   inchangée. Codes : `--gate --copies` ne rend 1 pour les copies que si
   `knowledge.copies_strict` vaut `true` (`AI_CONTEXT_KNOWLEDGE_COPIES_STRICT`),
   `links_strict` ne réglant que les liens ; `--strict --copies` compte tout.
+  Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête en erreur, code 1.
+  Contrat : `workflow/knowledge-publish-search-link`, « Réglages de `check-links --gate` ».
   Ligne de gate : `aic.sh knowledge check-links --gate --copies`.
 - L'inventaire force `AIC_COPY_ALL=0` : une variable d'environnement ne
   change jamais sa sortie.

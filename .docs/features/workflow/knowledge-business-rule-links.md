@@ -354,7 +354,11 @@ autre-depot=../autre-depot
 - Une clé `neighbor_repos:` hors commentaire dans `.ai/config.yml` ou
   `.ai/project/config.yml` arrête `check-links` et `impacts` avec la consigne
   de la déplacer dans `.ai/neighbors.local`. La configuration partagée ne
-  garde que `knowledge.links_strict` (env `AI_CONTEXT_KNOWLEDGE_LINKS_STRICT`).
+  garde que les trois réglages de la barrière : `knowledge.links_strict` et
+  `knowledge.copies_strict` (défaut false ; env `AI_CONTEXT_KNOWLEDGE_LINKS_STRICT`,
+  `AI_CONTEXT_KNOWLEDGE_COPIES_STRICT`), `knowledge.reviews_strict` (défaut true ;
+  env `AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT`). Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête en erreur, code 1.
+  Contrat : `workflow/knowledge-publish-search-link`, « Réglages de `check-links --gate` ».
 - Un dépôt voisin lit ses propres voisins dans son `.ai/neighbors.local`, en
   lecture seule ; la variable d'environnement ne vaut que pour le dépôt
   courant. Fichier absent : aucun voisin, sans message. Fichier refusé : ses
@@ -411,7 +415,10 @@ Si l'index des fiches est indisponible (constructeur en échec), `impacts` et
   sans liens, sortie d'une fiche sans lien inchangée ;
   `test-features-search-quality.sh` (golden) inchangé.
 - `tests/unit/test-knowledge-workflow.sh` et
-  `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub.
+  `tests/unit/test-knowledge-source-contract.sh` : non-régression du hub ; le
+  premier vérifie aussi les réglages de `check-links --gate` et l'aide de
+  `check-links` (cas listés dans la section Validation de
+  `workflow/knowledge-publish-search-link`).
 - Évaluation comparative existant / classement seul / séparation sur corpus
   fictif (`tests/fixtures/business-knowledge-corpus.sh`) : voir le worklog.
   Résultat : le classement seul laisse la copie contradictoire en tête et

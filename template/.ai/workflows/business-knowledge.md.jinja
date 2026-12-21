@@ -888,6 +888,8 @@ autre-depot=../autre-depot
   poste qui lance le contrôle. Hors mode strict, il est informatif.
 - `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
   `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
+  Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête en erreur, code 1.
+  Contrat : `workflow/knowledge-publish-search-link`, « Réglages de `check-links --gate` ».
 - Clone neuf, ou worktree neuf (sauf pour la recherche) : recopier le fichier
   ou poser la variable. Hors Git (TFVC), l'exclure du contrôle de source.
 
