@@ -44,7 +44,7 @@ progress:
   phase: done
   step: ""
   blockers: []
-  resume_hint: "Reprise du 2026-12-21 close (lecture d'un réglage de la barrière en échec : check-links --gate s'arrête en erreur, jamais « non strict ») ; fiche clôturée le 2026-12-21"
+  resume_hint: "Reprises du 2026-12-21 closes (lecture d'un réglage de la barrière en échec : check-links --gate s'arrête en erreur, jamais « non strict » ; aide et guide disent les trois règles de --gate) ; fiche clôturée le 2026-12-21"
   updated: 2026-12-21
 ---
 
@@ -370,3 +370,7 @@ bloquant.
   strict sans rien dire. Chaque lecture regarde désormais ce code et arrête le contrôle (code 1, message qui
   nomme le réglage non lu, erreur `knowledge_setting_unreadable` avec `--json`). Clé absente, fichier absent et
   sorties des cas lisibles inchangés. Détail et preuves : worklog, entrées du 2026-12-21.
+- 2026-12-21 : seconde réouverture courte (réserve majeure de la revue `2026-12-21-9a50a719`). L'aide générale de
+  `knowledge.sh` et l'aide de `check-links` résumaient `--gate` par le seul `knowledge.links_strict`, alors que le code
+  bloque aussi selon `copies_strict` et `reviews_strict`. L'aide générale nomme désormais les trois réglages et renvoie à
+  `knowledge check-links --help`, dont la ligne `--gate` dit qu'elle parle des liens. Codes inchangés.

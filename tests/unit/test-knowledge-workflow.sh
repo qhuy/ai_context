@@ -499,6 +499,16 @@ MD
     || fail "check-links --help : les trois réglages de --gate doivent être nommés"
   grep -qF "Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), --gate s'arrête en erreur, code 1." <<<"$help_out" \
     || fail "check-links --help : l'arrêt en code 1 sur lecture en échec doit être décrit"
+  # L'aide ne résume plus --gate par le seul réglage des liens : l'aide générale
+  # nomme les trois réglages et renvoie à l'aide de check-links, dont la ligne
+  # --gate dit qu'elle parle des liens.
+  general_help="$(bash .ai/scripts/knowledge.sh --help | tr '\n' ' ' | tr -s ' ')"
+  grep -qF -- "--gate reads knowledge.links_strict, knowledge.copies_strict and knowledge.reviews_strict: see knowledge check-links --help" <<<"$general_help" \
+    || fail "aide générale : --gate doit nommer les trois réglages et renvoyer à check-links --help"
+  ! grep -qF "strict only when knowledge.links_strict" <<<"$general_help" \
+    || fail "aide générale : --gate ne doit plus être résumé par links_strict seul"
+  grep -qF -- "--gate : liens bloquants seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatifs ; copies et relectures : voir --copies et --reviews." <<<"$help_out" \
+    || fail "check-links --help : la ligne --gate doit dire qu'elle parle des liens"
   set_project_config absent
   rm -f .docs/features/core/lien-casse.md
 )

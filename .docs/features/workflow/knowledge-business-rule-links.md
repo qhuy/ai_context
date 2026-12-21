@@ -373,8 +373,7 @@ autre-depot=../autre-depot
   `feature://<dépôt>/…` ne passe que si le dépôt est résolu et que la fiche
   citée y existe avec un statut et un type admis. Le message dit d'indiquer le
   chemin du dépôt dans `.ai/neighbors.local` ou `AI_CONTEXT_NEIGHBOR_REPOS`.
-  `--gate` vaut `--strict` si `links_strict` est vrai, sinon il est informatif
-  (code 0).
+  Avec `--gate`, les liens ne bloquent que si `knowledge.links_strict` vaut vrai, les copies restantes (`--copies`) que si `knowledge.copies_strict` vaut vrai, et les règles non relues ou prévues (`--reviews`) bloquent sauf si `knowledge.reviews_strict` vaut faux.
 - Hors Git (TFVC), exclure `.ai/neighbors.local` du contrôle de source avec le
   mécanisme du projet. Le fichier n'est pas suivi : un worktree ou un clone
   neuf ne l'a pas.

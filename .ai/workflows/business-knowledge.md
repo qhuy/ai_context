@@ -886,8 +886,7 @@ autre-depot=../autre-depot
   un dépôt sans chemin reste `external`. En mode strict, un lien non vérifiable
   bloque : indiquer le chemin de chaque dépôt cité et en avoir une copie sur le
   poste qui lance le contrôle. Hors mode strict, il est informatif.
-- `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
-  `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
+- Avec `--gate`, les liens ne bloquent que si `knowledge.links_strict` vaut vrai, les copies restantes (`--copies`) que si `knowledge.copies_strict` vaut vrai, et les règles non relues ou prévues (`--reviews`) bloquent sauf si `knowledge.reviews_strict` vaut faux.
   Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête en erreur, code 1.
   Contrat : `workflow/knowledge-publish-search-link`, « Réglages de `check-links --gate` ».
 - Clone neuf, ou worktree neuf (sauf pour la recherche) : recopier le fichier

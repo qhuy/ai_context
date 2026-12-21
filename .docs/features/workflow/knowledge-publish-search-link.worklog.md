@@ -109,3 +109,13 @@
 | `workflow/knowledge-business-rule-links` | 376-377 | ajout des rondes 2 et 3 retiré |
 | `workflow/knowledge-rule-copy-campaign` | 301-302 | phrase courte et renvoi |
 | Autres pages du tableau précédent | — | inchangées, même état |
+
+## 2026-12-21 — Réouverture (résumés de `--gate`)
+- Raison : réserve majeure de la revue `review/2026-12-21-9a50a719.md` : l'aide générale (« --gate is strict only when knowledge.links_strict is true »), l'aide de `check-links` (« bloquant seulement si knowledge.links_strict vaut true … sinon informatif »), le guide `business-knowledge.md` et la fiche `workflow/knowledge-business-rule-links` résumaient `--gate` par le seul réglage des liens, alors que `run_check_links` bloque selon trois règles distinctes (liens si `strict`, copies si `copies_strict`, relectures si `reviews_strict`). Texte antérieur au premier lot.
+- Périmètre : aide de `knowledge.sh` et miroir, guide et miroir, fiche `workflow/knowledge-business-rule-links`, tests `test-knowledge-workflow.sh` et `test-business-knowledge-pointers.sh`.
+
+## 2026-12-21 — Clôture (résumés de `--gate`)
+- Preuves des trois règles, par des tests existants rejoués verts le 2026-12-21 à 11:52 UTC sous Bash 3.2 : liens, `test-knowledge-neighbor-repos.sh` lignes 163-168 (informatif sans réglage, bloquant avec `links_strict: true`, informatif avec `false`) ; copies, `test-knowledge-copy-control.sh` lignes 102-107 (informatives par défaut, code 1 avec `copies_strict`) ; relectures, `test-knowledge-reference-review.sh` lignes 395-401 et `test-knowledge-rule-lifecycle.sh` lignes 225-232 (bloquant par défaut, informatif avec `reviews_strict: false`).
+- Correction : l'aide générale nomme les trois réglages et renvoie à `knowledge check-links --help` ; la ligne `--gate` de cette aide parle des liens et renvoie à `--copies` et `--reviews` ; le guide et la fiche `knowledge-business-rule-links` portent la même phrase, mot pour mot : « Avec `--gate`, les liens ne bloquent que si `knowledge.links_strict` vaut vrai, les copies restantes (`--copies`) que si `knowledge.copies_strict` vaut vrai, et les règles non relues ou prévues (`--reviews`) bloquent sauf si `knowledge.reviews_strict` vaut faux. » La phrase livrée sur la lecture en échec est inchangée.
+- Recherche des résumés (`git grep`, hors journaux, preuves, tests et `CHANGELOG.md`) : aucun autre endroit du périmètre ; `quality/gate-strict-perimeter.md:129` est une entrée datée d'un autre périmètre, non touchée.
+- Tests : trois vérifications ajoutées (aide générale, ligne `--gate` de l'aide de `check-links`, phrase du guide et de son miroir) ; rouges sur l'ancien texte, vertes sur le nouveau (2026-12-21, 11:54 UTC).

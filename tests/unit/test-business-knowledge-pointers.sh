@@ -415,4 +415,14 @@ for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/00
     || fail "$f : code 3 de copies --check absent du classement des candidates"
 done
 
+# Barrière des liens (réserve de la revue 2026-12-21-9a50a719) : le guide dit
+# les trois règles de --gate, jamais « informatif sauf links_strict » seul.
+for f in "$guide" "template/$guide.jinja"; do
+  flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
+  grep -qF -- "Avec \`--gate\`, les liens ne bloquent que si \`knowledge.links_strict\` vaut vrai, les copies restantes (\`--copies\`) que si \`knowledge.copies_strict\` vaut vrai, et les règles non relues ou prévues (\`--reviews\`) bloquent sauf si \`knowledge.reviews_strict\` vaut faux." <<<"$flat" \
+    || fail "$f : les trois règles de check-links --gate sont absentes"
+  ! grep -qF -- "(Phase 1 de la gate) est informatif, sauf si" <<<"$flat" \
+    || fail "$f : check-links --gate encore résumé par links_strict seul"
+done
+
 echo "✅ test-business-knowledge-pointers PASS"

@@ -34,8 +34,9 @@ Commands:
   impacts   List the features that apply or propose to change a rule,
             computed from the feature index (never maintained by hand).
   check-links  Report feature links to unknown, retracted, draft or
-            local-copy knowledge (--strict exits 1 when any; --gate is
-            strict only when knowledge.links_strict is true).
+            local-copy knowledge (--strict exits 1 when any; --gate reads
+            knowledge.links_strict, knowledge.copies_strict and
+            knowledge.reviews_strict: see knowledge check-links --help).
             feature://<repo>/... is checked when <repo> is declared under
             .ai/neighbors.local or AI_CONTEXT_NEIGHBOR_REPOS (read-only).
             check-links --declaration [--created] [--changed] [--staged]
@@ -1386,7 +1387,7 @@ run_check_links() {
         echo "  proposition vers une référence à créer dans un dépôt déclaré (knowledge.reference_repos) est"
         echo "  acceptée, sauf à la clôture. Dépôt dispensé : knowledge.rule_declaration: off."
         echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews [--changed]]"
-        echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
+        echo "  --gate : liens bloquants seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatifs ; copies et relectures : voir --copies et --reviews."
         echo "  Réglages de --gate : knowledge.links_strict, knowledge.copies_strict et knowledge.reviews_strict."
         echo "  Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), --gate s'arrête en erreur, code 1."
         echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
