@@ -638,6 +638,8 @@ Vérifiées avant toute création, pour le chantier et pour chacune de ses fiche
   écrit en Python, d'une autre syntaxe, ne compte pas. S'il manque, le lancement nomme la
   condition, rend le code 4 et ne crée rien.
 
+Quand la copie de la branche d'intégration n'a pu être faite dans le dossier temporaire, le refus « `contrôle strict impossible : copie de <branche> non créée dans le dossier temporaire (<dossier>)` » ajoute l'étape en échec (« création du dossier (mktemp) en échec », « lecture de la branche (git archive) en échec » ou « extraction (tar) en échec ») et la première ligne de son message d'erreur, bornée à 200 caractères.
+
 L'outil de débat n'est pas une condition.
 
 ### Noms
@@ -742,6 +744,7 @@ Par lot :
   court est déjà pris par une branche de lot ; dans les deux cas, aucun fichier ni branche créé, code
   d'erreur, message qui nomme la fiche et la condition. Le message du mode sans validation humaine
   précède toute création.
+  Étape [9/10] de `tests/unit/test-dev-launch.sh`, pour le refus de copie de la branche d'intégration : « création du dossier (mktemp) en échec », « lecture de la branche (git archive) en échec » et « extraction (tar) en échec » nommées, première ligne du message d'erreur seulement, bornée à 200 caractères, dossier temporaire supprimé, code 4 ; garde : une branche qui versionne à sa racine les noms de l'archive et du sous-dossier d'extraction est copiée sans refus.
 - **Lot 4 :** plan en losange refusé ; plan avec un élément de fiche sans lot refusé ; fiche à deux
   périmètres annoncés qui donne au moins un lot par périmètre ; un exemple complet de fichier de lot
   par état respecte le tableau des clés ; option allumée sans yq v4 : lancement et contrôle d'un
@@ -929,4 +932,21 @@ de chantier »).
     files_touched: [tests/unit/test-loop-write-no-child.sh, .docs/features/core/feature-index-cache.md]
     pending: [relecture croisée unique sur le contenu final ; suite complète]
     risks: [la garde refuse une exception disparue : la retouche du test ne peut pas partir dans un lot séparé sans laisser un commit rouge ; le test change seulement sa liste d'exceptions et son commentaire, aucune autre attente]
+  ```
+- 2026-12-21 (reprise ponctuelle, lot « tests instables, premier pas : le refus de lancement dit sa cause », périmètre workflow, pilote du chantier « AI Context plus fiable ») : le refus de `aic.sh dev launch` quand la copie de la branche d'intégration échoue jetait l'erreur de la commande en cause ; il dit maintenant l'étape et l'erreur (contrat : « Conditions d'activation »). Lecture et extraction se font en deux temps au lieu d'un tube, pour que l'erreur gardée soit celle de l'étape en échec : l'archive est écrite dans le dossier temporaire, à côté du sous-dossier d'extraction, jamais dedans, et la sortie de la commande supprime le dossier temporaire entier. Étape [9/10] de `tests/unit/test-dev-launch.sh` étendue : création impossible, lecture de la branche en échec (faux `git` qui n'échoue que sur `archive`), extraction en échec (faux `tar` à message de plus de 200 caractères sur deux lignes) ; quatre contrôles rouges sur le `aic.sh` de 1fcf04f7, test entier vert après correction. Garde ajoutée à la même étape, sur une relecture croisée refusée (preuve `review/2026-12-21-070078e3.md`) : une branche d'intégration qui versionne à sa racine `.aic-dev-launch-base.tar`, `base.tar` et `copie` est copiée sans refus. Laissés tels quels dans la même commande, hors du passage autorisé : l'erreur de `check-baseline-regression.sh --plan`, celle de la lecture de `progress.phase` (refus « phase « illisible » »), et celles des listes de noms pris (`git ls-tree`, `git for-each-ref`).
+  Passage de relais (`.ai/scripts/aic.sh` et son miroir appartiennent à `core/aic-surface-canonical`). Échange du 2026-12-21 entre le pilote et l'utilisateur, cité mot pour mot :
+  - message du pilote : « Le premier est celui des tests instables. Trois fois aujourd'hui, une suite complète a été rouge puis verte sur le même contenu ; pour un de ces tests, le message de refus jette l'erreur de la commande qui a échoué. Le premier pas est de lui faire dire sa cause : le script est dans le périmètre core, son test dans le périmètre workflow. » ;
+  - option proposée : « Confirmer le passage de relais », conséquence annoncée : « Je lance le lot. La prochaine panne dira sa cause, mais il faut attendre qu'elle se reproduise. » ;
+  - question : « Confirmes-tu le passage de relais du périmètre workflow vers core pour le lot des tests instables, ou préfères-tu mesurer d'abord ? » ;
+  - réponse de l'utilisateur : « Oui, je confirme ».
+  L'échange désigne le script et son test par leur périmètre, pas par leur nom de fichier ; les fichiers sont ceux de `files_touched`.
+
+  ```
+  HANDOFF
+    from_scope: workflow
+    to_scope: core
+    status: prêt (confirmé par l'utilisateur le 2026-12-21 pour le lot des tests instables, échange cité ci-dessus ; accord limité à ce lot)
+    files_touched: [.ai/scripts/aic.sh, template/.ai/scripts/aic.sh.jinja, .docs/features/core/aic-surface-canonical.md]
+    pending: [seconde relecture croisée sur le contenu final ; suite complète]
+    risks: [le début du refus reste identique, seuls l'étape et le message s'ajoutent à la fin de la ligne ; la copie de la branche est extraite dans un sous-dossier du dossier temporaire, l'archive à côté]
   ```

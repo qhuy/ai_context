@@ -1180,7 +1180,7 @@ run_dev_launch() (
   # shellcheck source=_lib.sh
   . "$script_dir/_lib.sh"
   local arg slug="" base="" feature nb_features=0 failures=0 option_label batch_id tracking_branch
-  local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 baseline_out baseline_code baseline_reason
+  local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 base_copy_dir="" base_copy_err base_copy_cause="" baseline_out baseline_code baseline_reason
   local probe_out probe_rc pr_cmd pr_draft rel phase strict_out scopes_out taken ref yq_version
   local -a features=()
   for arg in "$@"; do
@@ -1323,12 +1323,30 @@ EOF
   # (hors du dépôt, sans worktree ni branche).
   # Un échec de création ou d'extraction devient un refus nommé (code 4), et le
   # dossier temporaire, même partiellement rempli, est toujours supprimé.
-  if [[ -n "$base_ref" ]] &&
-     base_tree="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch.XXXXXX" 2>/dev/null)" && [[ -n "$base_tree" ]]; then
-    trap 'rm -rf "$base_tree"' EXIT
-    if git archive --format=tar "$base_ref" 2>/dev/null | tar -xf - -C "$base_tree" 2>/dev/null; then
-      base_extracted=1
+  # Refus complété par l'étape en échec et son erreur (fiche
+  # workflow/aic-dev-chantier-autonome, « Conditions d'activation »). Lecture et
+  # extraction se suivent, sans tube, pour garder l'erreur de l'étape en échec ;
+  # l'archive et le sous-dossier d'extraction (base_tree) sont deux entrées
+  # distinctes du dossier temporaire, que la sortie supprime en entier.
+  if [[ -n "$base_ref" ]]; then
+    if base_copy_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch.XXXXXX" 2>&1)" && [[ -d "$base_copy_dir" ]]; then
+      trap 'rm -rf "$base_copy_dir"' EXIT
+      base_tree="$base_copy_dir/copie"
+      if ! base_copy_err="$(mkdir "$base_tree" 2>&1)"; then
+        base_copy_cause="création du dossier (mktemp) en échec"
+      elif ! base_copy_err="$(git archive --format=tar -o "$base_copy_dir/base.tar" "$base_ref" 2>&1)"; then
+        base_copy_cause="lecture de la branche (git archive) en échec"
+      elif ! base_copy_err="$(tar -xf "$base_copy_dir/base.tar" -C "$base_tree" 2>&1 </dev/null)"; then
+        base_copy_cause="extraction (tar) en échec"
+      else
+        base_extracted=1
+      fi
+    else
+      base_copy_cause="création du dossier (mktemp) en échec"
+      base_copy_err="$base_copy_dir"
     fi
+    base_copy_err="${base_copy_err%%$'\n'*}"
+    base_copy_cause="$base_copy_cause : ${base_copy_err:0:200}"
   fi
   for feature in "${features[@]}"; do
     rel="$AI_CONTEXT_FEATURES_DIR/$feature.md"
@@ -1337,7 +1355,7 @@ EOF
     elif ! git cat-file -e "$base_ref:$rel" 2>/dev/null; then
       _dev_launch_refused "fiche $feature" "absente de $base_ref ($rel) : la fusionner avant le lancement"
     elif [[ "$base_extracted" -ne 1 ]]; then
-      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref non créée dans le dossier temporaire (${TMPDIR:-/tmp})"
+      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref non créée dans le dossier temporaire (${TMPDIR:-/tmp}) : $base_copy_cause"
     elif [[ ! -f "$base_tree/.ai/scripts/check-feature-docs.sh" ]]; then
       _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref sans .ai/scripts/check-feature-docs.sh"
     else

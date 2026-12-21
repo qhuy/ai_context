@@ -1112,3 +1112,13 @@ docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
 
 - Clôture : tests ciblés verts sous Bash 3.2.57 (test-loop-write-no-child, test-dev-batch, test-dev-report, test-dev-launch, test-dev-unattended) ; check-dogfood-drift, check-feature-freshness --staged --strict, check-feature-docs --strict et `git diff --cached --check` passés avant la relecture croisée ; fiche laissée `done`.
 - Scénario `check-lot` sous Bash 3.2 dans `tests/unit/test-dev-batch.sh` (600 caractères refusés, 600 types de revue refusés, sortie lue lentement) : rouge 10 fois sur 10 sur le `dev-batch.sh` de 3b153383, vert 10 fois sur 10 sur le code corrigé, environ 3,5 secondes ; `test-dev-batch.sh` complet vert.
+
+## 2026-12-21 — Réouverture ponctuelle : tests instables, premier pas
+
+- Origine : lot « tests instables, premier pas : le refus de lancement dit sa cause », périmètre workflow, pilote du chantier « AI Context plus fiable » ; un refus de `aic.sh dev launch` vu dans une suite complète rouge puis verte ne disait pas pourquoi la copie de la branche d'intégration avait échoué.
+- Réalisé : refus complété (contrat : fiche, « Conditions d'activation »), dans `.ai/scripts/aic.sh` et `template/.ai/scripts/aic.sh.jinja` ; étape [9/10] de `tests/unit/test-dev-launch.sh` étendue ; passage de relais vers `core`, confirmé par l'utilisateur le 2026-12-21.
+- Preuves, sites laissés et limites : rubrique Historique de la fiche (entrée du 2026-12-21, lot « tests instables, premier pas : le refus de lancement dit sa cause »).
+
+## 2026-12-21 — Clôture
+
+- Clôture : `tests/unit/test-dev-launch.sh` rouge sur le `aic.sh` de 1fcf04f7 (quatre contrôles nouveaux), vert après correction ; garde des noms de l'archive ajoutée après une relecture croisée refusée ; check-dogfood-drift passé ; fiche laissée `done`.
