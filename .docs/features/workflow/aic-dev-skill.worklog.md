@@ -562,3 +562,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
 
 - MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
+
+- CHANGELOG : entrée « Corrigé » du niveau de relecture (`review-level.sh` rend `error` sur une configuration illisible) ; aucun changement de comportement d'`aic-dev`, qui traite déjà `REVIEW_LEVEL: error` comme un cas D.

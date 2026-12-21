@@ -87,3 +87,7 @@
 ## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
 
 - MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
+
+- 2026-12-21 (traversée par `quality/review-depth-by-risk`, configuration illisible) : surface traversée, `CHANGELOG.md` (rubrique « Corrigé ») ; aucun changement de comportement de cette fiche.

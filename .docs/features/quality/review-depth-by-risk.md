@@ -202,7 +202,7 @@ Principe : toute lecture impossible, partielle ou ambiguë donne `error`, jamais
   (binaire, TFVC) n'est jamais trivial.
 - **Plancher et erreurs** : `review.min_level` et `--min-level` relèvent, jamais ne descendent ; une valeur de
   configuration illisible est une erreur (`min-level-invalide`, `trivial-max-lines-invalide`), jamais un
-  défaut ; un maillage illisible aussi (`index-indisponible`). `review.*` n'est pas scaffoldé dans
+  défaut ; un fichier de configuration présent qui ne se lit pas aussi (`configuration-illisible:review.<clé>`) ; un maillage illisible aussi (`index-indisponible`). `review.*` n'est pas scaffoldé dans
   `.ai/config.yml` : une clé que rien ne scaffolde ne rejoint pas le contrat gelé.
 - **`check-review-evidence.sh`** : le niveau n'est calculé que lorsqu'une preuve valide, non `blocked`, porte
   l'empreinte courante (`missing`, `stale`, `invalid`, `blocked` gardent leur issue et leur coût). La preuve
@@ -231,7 +231,7 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
   `contract:<scope>/<id>`, `critical:<scope>/<id>`, `fiche-illisible:<scope>/<id>`, `non-doc:<chemin>`, `docs-only`, `lines=<N>`,
   `volume:<N>><max>`, `volume-inconnu`, `delta-vide`, `min-level:<niveau>` ; six raisons au plus, le reste
   compté (`+N`). Erreurs : `delta-illisible`, `index-indisponible`, `jq-absent`, `tmp-indisponible`,
-  `min-level-invalide`, `trivial-max-lines-invalide`, `fiche-niveau-invalide:<scope>/<id>` (`doc.level` hors `brief|standard|full`).
+  `min-level-invalide`, `trivial-max-lines-invalide`, `configuration-illisible:review.<clé>`, `fiche-niveau-invalide:<scope>/<id>` (`doc.level` hors `brief|standard|full`).
 - `check-review-evidence.sh` : nouvelle issue `insufficient level=<niveau> source=<source>` (code 1), suivie de
   `proof_level=<niveau déclaré> file=<fichier>` ; `--min-level=<niveau>` relève le niveau calculé ;
   `error reason=niveau-indisponible` si le niveau n'a pas pu être calculé ; `invalid reason=level-invalide`.
@@ -259,6 +259,11 @@ fournisseur dans un contexte neuf. `aic-dev` préfère le débat à deux pour
 - Rollback : retirer le bloc `doc.level` d'`eval_fiche` dans `review-level.sh` ; `feature_doc_level` peut rester.
 
 ## Historique / décisions
+
+- 2026-12-21 : réouverture courte. Le lecteur commun rend le code 2 quand un fichier de configuration présent ne se lit
+  pas ; `review-level.sh` prenait ce code pour « pas de réglage » et abaissait le niveau sans erreur. Chaque lecture
+  de `review.*` regarde désormais ce code et sort en `error reason=configuration-illisible:review.<clé>`. Sorties
+  normales inchangées. Détail et preuves : worklog, entrées du 2026-12-21.
 
 - 2026-11-30 : réouverture. Une fiche couvrante en `doc.level: full` rend le delta `risky` (raison `critical:<scope/id>`), sans s'ajouter à `contract:`. Union base/périmètre comme pour les contrats : passer une fiche de `full` à `standard` dans le delta ne baisse pas le niveau. Lecture de `doc.level` extraite vers `_lib.sh` (`feature_doc_level`, HANDOFF accepté vers `core/feature-mesh`) au lieu d'une copie locale (`.ai/rules/utility-reuse.md`) : réutiliser l'existant de `check-feature-docs.sh`, étendu au commentaire final ; lecture étendue à toute indentation et clé en double signalée `?` (erreur `fiche-illisible`) après revue ; résultat identique à l'ancienne lecture sur 116 fiches (dépôt et template, hors worklogs et preuves de revue), dont 22 en `full`.
 

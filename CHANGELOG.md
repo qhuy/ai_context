@@ -32,6 +32,11 @@
 
 ### Corrigé
 
+- **Niveau de relecture abaissé par une configuration illisible** (`quality/review-depth-by-risk`) : quand
+  `.ai/project/config.yml` ou `.ai/config.yml` existait sans se lire (dossier, droits), `review-level.sh` ignorait
+  `review.min_level`, `review.trivial_max_lines` et `review.risky_paths` et rendait un niveau plus bas, code 0. Il rend
+  maintenant `REVIEW_LEVEL: error reason=configuration-illisible:review.<clé>`, code 1 ; la preuve de relecture et la
+  barrière le traitent comme un niveau indisponible.
 - **Barrière en panne prise pour un succès** (`quality/review-evidence-gate`) : un `_lib.sh` absent, cassé ou incomplet
   faisait croire à la barrière qu'elle était hors Git, et elle rendait un succès. Elle s'arrête maintenant en erreur, et
   la panne est dite. Comme le réglage ne se lit pas non plus, l'envoi est refusé par `pre-push`, et l'archivage par le
