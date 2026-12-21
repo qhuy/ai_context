@@ -337,7 +337,7 @@ lot_required_reviews() {
 check_lot_file() {
   local file="$1" name hdr st err k t line kind v sub key q out sep=$'\037' bad=0 records="" refused_keys=" "
   local empty=" " elem_bad=" " seen=" " dupes=" " types=$'\n'
-  local -a keys=() subs=() envs=()
+  local -a keys=() subs=() envs=() msgs=()
   name="$(basename "$file" .md)"
   lot_refuse() { printf 'LOT: REFUS %s — %s\n' "$file" "$1"; bad=1; }
   # Une clé refusée n'est jamais signalée ensuite comme « requise absente ».
@@ -368,12 +368,15 @@ check_lot_file() {
     return 1
   fi
   # 3. Un seul document ; caractères refusés par badchar, commentaires compris.
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube pendant que
+  # son propre processus enfant se termine perd son écriture (« Interrupted system call »).
   while IFS= read -r line; do
-    [[ -n "$line" ]] && lot_refuse "$line"
+    [[ -n "$line" ]] && msgs+=("$line")
   done < <(printf '%s\n' "$hdr" | LC_ALL=C awk "$AWK_BADCHAR"'
     /^(---|\.\.\.)([ \t]|$)/ { print "marque de document YAML (« --- » ou « ... ») dans l\047en-tête, ligne " NR + 1; doc = 1 }
     (m = badchar($0)) != "" { print m " (ligne " NR + 1 ", commentaires compris)" }
     END { exit doc }')
+  for line in ${msgs[@]+"${msgs[@]}"}; do lot_refuse "$line"; done
   [[ "$bad" -eq 0 ]] || return 1
   # 4. Structure lue par yq. Lignes : N (en-tête qui n'est pas une table), Q (clé non textuelle),
   # K clé, T clé type, E clé (élément ou sous-clé invalide), Z clé (vide), P sous-clé de progress.
@@ -452,7 +455,10 @@ check_lot_file() {
         fi
         records="$records$k${sep}présente"$'\n'
         if [[ "$k" == required_reviews ]]; then
-          while IFS= read -r line; do [[ -n "$line" ]] && lot_key_refuse "$k" "$line"; done < <(required_reviews_problems "$file" "$hdr")
+          # Lire d'abord, écrire ensuite (voir l'étape 3).
+          msgs=()
+          while IFS= read -r line; do [[ -n "$line" ]] && msgs+=("$line"); done < <(required_reviews_problems "$file" "$hdr")
+          for line in ${msgs[@]+"${msgs[@]}"}; do lot_key_refuse "$k" "$line"; done
         fi
         ;;
     esac
@@ -485,11 +491,15 @@ check_lot_file() {
         AIC_P_*) k="progress.${key#AIC_P_}"; q="$q${q:+, }(select((.$k == strenv($key)) | not) | \"X\" + strenv(AIC_SEP) + \"$k\" + $YQ_CTX)" ;;
       esac
     done
+    # Lire d'abord, écrire ensuite (voir l'étape 3).
+    msgs=()
     while IFS="$sep" read -r kind k; do
-      [[ "$kind" == X ]] || continue
+      [[ "$kind" == X ]] && msgs+=("$k")
+    done < <(printf '%s\n' "$hdr" | env AIC_SEP="$sep" "${envs[@]}" yq "$q" 2>/dev/null)
+    for k in ${msgs[@]+"${msgs[@]}"}; do
       if [[ "$k" == progress.* ]]; then lot_key_refuse progress ": sous-clé « ${k#progress.} » : valeur lue différemment par yq et par le lecteur commun (échappement, ancre, étiquette ou bloc YAML : écrire une valeur simple)"
       else lot_key_refuse "$k" ": valeur lue différemment par yq et par le lecteur commun (échappement, ancre, étiquette ou bloc YAML : écrire une valeur simple)"; fi
-    done < <(printf '%s\n' "$hdr" | env AIC_SEP="$sep" "${envs[@]}" yq "$q" 2>/dev/null)
+    done
   fi
   # Règles propres aux lots, sur les valeurs lues.
   if ! printf '%s' "$records" | LOT_FILE="$file" LOT_NAME="$name" LOT_REFUSED="$refused_keys" awk -F"$sep" -v slugre="$SLUG_RE" -v scopere="$SCOPE_RE" -v featre="$FEATURE_RE" '
@@ -976,7 +986,7 @@ cmd_round() {
   local file="" verdict="" blocked="" arg st rounds rounds_new k i stall decision rec backup newf set_verdict=0 win
   local open_seen=0 nrev=0 nadv=0 r t f b M m fp="" sumB=0 sumM=0 summ=0 detail="" lastfp="" lastnum="" line
   local seen=" " req=" " req_list="" have=" "
-  local -a c=() reviews=()
+  local -a c=() reviews=() hist=()
   # Option éteinte : la règle ordinaire s'applique, avant toute lecture des arguments.
   if ! dev_unattended_on; then
     printf "aic.sh dev round : option de chantier autonome %s ; la règle ordinaire s'applique (une revue, au plus une ronde de correction).\n" "$(_dev_unattended_label)" >&2
@@ -1029,7 +1039,10 @@ cmd_round() {
   # Historique : une ligne par ronde dans « ## Rondes », numérotées 0, 1, 2… sans trou ; seules
   # les sommes des bloquants et majeurs servent au calcul de non-convergence.
   k=0 win=0
-  while IFS= read -r line; do
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube pendant que
+  # son propre processus enfant se termine perd son écriture (« Interrupted system call »).
+  while IFS= read -r line; do hist+=("$line"); done < <(awk '/^## Rondes[ \t]*$/ { s = 1; next } /^## / { s = 0 } s && /^- (revue|blocage) / { print }' "$file")
+  for line in ${hist[@]+"${hist[@]}"}; do
     [[ -n "$line" ]] || continue
     # Un blocage interrompt la boucle : après une relance, la stagnation ne compte que les revues
     # qui le suivent (lot 6).
@@ -1053,7 +1066,7 @@ cmd_round() {
     fi
     [[ "$i" == "$k" ]] || { printf 'ROUND: REFUS — %s : historique des rondes incohérent (revue %s attendue, %s lue)\n' "$file" "$k" "$i"; return 4; }
     c+=("$st"); k=$((k + 1))
-  done < <(awk '/^## Rondes[ \t]*$/ { s = 1; next } /^## / { s = 0 } s && /^- (revue|blocage) / { print }' "$file")
+  done
   if [[ "$k" -eq 0 && "$rounds" != 0 ]] || [[ "$k" -gt 0 && "$rounds" != "$((k - 1))" ]]; then
     printf 'ROUND: REFUS — %s : rounds vaut %s, incohérent avec les %s revue(s) inscrite(s)\n' "$file" "$rounds" "$k"; return 4
   fi
@@ -1158,11 +1171,14 @@ batch_lots() { find "$1" -maxdepth 1 -type f -name '*-[0-9][0-9].md' 2>/dev/null
 BATCH_TSV="" BATCH_BASE=""
 batch_load() {
   local file="$1" dir f out id deps sep=$'\037' cov
+  local -a lots=()
   [[ -f "$file" ]] || { printf '%s : fichier introuvable\n' "$file"; return 4; }
   dir="$(cd "$(dirname "$file")" && pwd)"
   BATCH_TSV=""
-  while IFS= read -r f; do
-    [[ -n "$f" ]] || continue
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube pendant que
+  # son propre processus enfant se termine perd son écriture (« Interrupted system call »).
+  while IFS= read -r f; do [[ -n "$f" ]] && lots+=("$f"); done < <(batch_lots "$dir")
+  for f in ${lots[@]+"${lots[@]}"}; do
     if ! out="$(check_lot_file "$f" 2>&1)"; then
       printf '%s\n%s : fichier de lot non conforme dans le dossier du chantier\n' "$out" "$f"; return 4
     fi
@@ -1174,7 +1190,7 @@ batch_load() {
     fi
     deps="$(printf '%s\n' "$deps" | grep -v '^$' | paste -sd, -)"
     BATCH_TSV="$BATCH_TSV$id$sep${id##*-}$sep$(feature_frontmatter_scalar "$f" scope)$sep$(feature_frontmatter_scalar "$f" feature)$sep$(feature_frontmatter_scalar "$f" status)$sep$(feature_frontmatter_scalar "$f" requested_by 2>/dev/null)$sep$(feature_frontmatter_scalar "$f" host 2>/dev/null)$sep$(feature_frontmatter_scalar "$f" worktree 2>/dev/null)$sep$deps"$'\n'
-  done < <(batch_lots "$dir")
+  done
   id="$(basename "$file" .md)"
   [[ "$BATCH_TSV" == "$id$sep"* || "$BATCH_TSV" == *$'\n'"$id$sep"* ]] || { printf '%s : pas un fichier de lot du dossier (<nom-court>-NN.md)\n' "$file"; return 4; }
   cov="$dir/coverage.md"

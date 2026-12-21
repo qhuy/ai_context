@@ -58,6 +58,44 @@ absent() {
   if [[ "$3" != *"$2"* ]]; then echo "  ✓ $1"; else echo "  ✗ $1 (présent : $2)"; fail_mark; fi
 }
 
+# ─── check-lot sous Bash 3.2 : sorties volumineuses lues lentement ───
+# Avec le Bash 3.2 de macOS, une boucle nourrie par `< <(…)` qui écrit sur la sortie standard,
+# elle-même ou par une fonction (`lot_refuse`), pendant que son processus enfant se termine voit
+# son écriture interrompue (« Interrupted system call ») : erreur parasite, ligne parfois perdue.
+# check_lot_file lit toute l'entrée avant d'écrire. Rouge sur l'ancien code : caractères refusés
+# (cale qui attend après awk, lecteur qui attend puis lit tout) et revues exigées (lecteur lent et
+# régulier). Ailleurs que sous un /bin/bash 3.2 avec perl, le scénario est sauté et annoncé.
+if [[ -x /bin/bash ]] && command -v perl >/dev/null 2>&1 \
+  && [[ "$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"')" == 3.2 ]]; then
+  b32="$tmp/bash32"; mkdir -p "$b32/bin"
+  # Cale : le vrai awk, appelé par son chemin complet, puis une attente avant de finir.
+  printf '#!/bin/sh\n"%s" "$@"\nrc=$?\nsleep 0.5\nexit $rc\n' "$(type -P awk)" > "$b32/bin/awk"
+  chmod +x "$b32/bin/awk"
+  { printf -- '---\nid: b32-01\n'; for i in {1..600}; do printf '# commentaire \302\200 %s\n' "$i"; done
+    printf -- '---\n'; } > "$b32/car-01.md"
+  b32_long="$(printf 'X%.0s' {1..200})"
+  { printf -- '---\nid: b32-02\nrequired_reviews:\n'; for i in {1..600}; do printf '  - %s%s\n' "$b32_long" "$i"; done
+    printf -- '---\n'; } > "$b32/rev-02.md"
+  # run32 <fichier> <lecteur perl> <PATH> — check-lot sous /bin/bash, sortie lue par le lecteur.
+  run32() {
+    { PATH="$3" /bin/bash "$source_root/.ai/scripts/dev-batch.sh" check-lot "$1" 2>"$b32/err" || true; } \
+      | perl -e "$2" > "$b32/out"
+  }
+  run32 "$b32/car-01.md" 'select(undef, undef, undef, 1.5); print while <STDIN>' "$b32/bin:$PATH"
+  check "check-lot sous Bash 3.2, 600 caractères refusés, sortie lue tard : 600 refus" \
+    "600" "$(grep -c 'LOT: REFUS .*commentaires compris' "$b32/out" || true)"
+  absent "check-lot sous Bash 3.2, caractères refusés : aucune écriture interrompue" \
+    "Interrupted system call" "$(cat "$b32/err")"
+  run32 "$b32/rev-02.md" \
+    'select(undef, undef, undef, 0.3); while (sysread(STDIN, $b, 1024)) { print $b; select(undef, undef, undef, 0.005) }' "$PATH"
+  check "check-lot sous Bash 3.2, 600 types de revue refusés, lecteur lent : 600 refus" \
+    "600" "$(grep -c 'hors de la forme' "$b32/out" || true)"
+  absent "check-lot sous Bash 3.2, revues exigées : aucune écriture interrompue" \
+    "Interrupted system call" "$(cat "$b32/err")"
+else
+  echo "  ⏭️  check-lot sous Bash 3.2 : scénario sauté (/bin/bash absent ou autre que 3.2, ou perl absent)"
+fi
+
 # ── Dépôt d'essai ───────────────────────────────────────────────────────────
 proj="$tmp/proj"; origin="$tmp/origin.git"; cmdtmp="$tmp/cmdtmp"
 export FAKE_PR_LOG="$tmp/pr.log" FAKE_PR_SCRIPT="$tmp/fake-pr.sh"

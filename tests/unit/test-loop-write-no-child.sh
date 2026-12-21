@@ -115,14 +115,11 @@ END {
   }
 }'
 
-# Exceptions nommées et comptées (une ligne par boucle) : périmètre workflow, lot
-# suivant. Chacune écrit un message de refus vers la sortie standard puis rend 4 :
-# le message peut manquer, le code reste juste.
-expected_exceptions='.ai/scripts/dev-batch.sh:batch_load
-.ai/scripts/dev-batch.sh:cmd_round
-.ai/scripts/dev-batch.sh:report_build
-template/.ai/scripts/dev-batch.sh.jinja:batch_load
-template/.ai/scripts/dev-batch.sh.jinja:cmd_round
+# Exceptions nommées et comptées (une ligne par boucle). report_build écrit un seul
+# message de refus puis rend 4, et ses deux appelants (dev report, dev finish)
+# envoient sa sortie standard dans un fichier : une écriture dans un fichier
+# ordinaire n'attend jamais, elle ne peut donc pas être interrompue.
+expected_exceptions='.ai/scripts/dev-batch.sh:report_build
 template/.ai/scripts/dev-batch.sh.jinja:report_build'
 
 found=""

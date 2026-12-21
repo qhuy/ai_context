@@ -1100,3 +1100,15 @@ docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/dev-batch.sh`, `template/.ai/scripts/dev-batch.sh.jinja`, `tests/unit/test-dev-batch.sh`, `tests/unit/test-dev-launch.sh`, `tests/unit/test-dev-report.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-21 — Réouverture ponctuelle : boucles qui écrivent sous Bash 3.2
+
+- Origine : lot « boucles qui écrivent », périmètre workflow, suite de 3b153383 (périmètre core) qui laissait six exceptions nommées dans `dev-batch.sh` et son miroir.
+- Réalisé : cinq boucles par fichier, dix avec le miroir (`batch_load`, `cmd_round` et trois boucles de `check_lot_file`), lisent toute leur entrée dans un tableau avant d'écrire, dans `.ai/scripts/dev-batch.sh` et `template/.ai/scripts/dev-batch.sh.jinja` ; garde `tests/unit/test-loop-write-no-child.sh` : quatre exceptions retirées (`batch_load` et `cmd_round`, script et miroir), deux restent (`report_build`, non exposé).
+- Scénario Bash 3.2 ajouté à `tests/unit/test-dev-batch.sh` (sorties volumineuses de `check-lot`) ; passage de relais vers `core` pour le test de garde, confirmé par l'utilisateur le 2026-12-21.
+- Preuves, sites laissés et limites : rubrique Historique de la fiche (entrée du 2026-12-21).
+
+## 2026-12-21 — Clôture
+
+- Clôture : tests ciblés verts sous Bash 3.2.57 (test-loop-write-no-child, test-dev-batch, test-dev-report, test-dev-launch, test-dev-unattended) ; check-dogfood-drift, check-feature-freshness --staged --strict, check-feature-docs --strict et `git diff --cached --check` passés avant la relecture croisée ; fiche laissée `done`.
+- Scénario `check-lot` sous Bash 3.2 dans `tests/unit/test-dev-batch.sh` (600 caractères refusés, 600 types de revue refusés, sortie lue lentement) : rouge 10 fois sur 10 sur le `dev-batch.sh` de 3b153383, vert 10 fois sur 10 sur le code corrigé, environ 3,5 secondes ; `test-dev-batch.sh` complet vert.
