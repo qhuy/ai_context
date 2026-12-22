@@ -9,6 +9,8 @@ failures=0
 # AIC_TEST_CONTINUE=1 : joue tout, pour compter les cas rouges sur un ancien code.
 fail() { echo "FAIL: $*" >&2; failures=$((failures + 1)); [[ -n "${AIC_TEST_CONTINUE:-}" ]] || exit 1; }
 ok() { echo "  ✓ $*"; }
+# Registre des relectures jetable : le vrai registre du poste n'est ni lu ni écrit.
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre" XDG_STATE_HOME="$tmp/etat"
 command -v jq >/dev/null 2>&1 || { echo "⏭️  test-delivery-barrier-tfvc SKIP (jq absent)"; exit 0; }
 
 barrier=.ai/scripts/check-delivery-barrier.sh
@@ -54,10 +56,17 @@ for f in libre bloquee; do echo journal > ".docs/features/back/$f.worklog.md"; d
 
 pending() { printf '%s\n' "$@" > "$FAKE_TF_PENDING"; }
 set_mode() { mkdir -p .ai/project; printf 'delivery:\n  barrier: %s # réglage\n' "$1" > .ai/project/config.yml; }
-proof() {
+register() { # register <preuve> : la ligne qu'adverse-review.sh ajoute au registre après un dépôt
+  local fp
+  fp="$(bash -c '. .ai/scripts/_lib.sh && review_evidence_decisive_fingerprint "$1"' _ "$1")" || fail "empreinte de $1"
+  printf 'v1\t2026-12-22T10:00:00Z\tdelta=%s\tpreuve=%s\tverdict=go\treviewer=codex\tcrossed=yes\tlevel=risky\n' \
+    "$(sed -n 's/^delta: //p' "$1")" "$fp" >> "$AI_CONTEXT_REVIEW_REGISTRY"
+}
+proof() { # proof [-] : déposée et inscrite au registre, sauf avec « - »
   local fp; fp="$(bash .ai/scripts/delta-fingerprint.sh --staged)"
   mkdir -p .docs/features/back/libre/review
   printf -- '---\ndelta: %s\nbase:\nhead:\nreviewer: claude\nverdict: go\nsource: adverse-review\nlevel: risky\ncrossed: yes\n---\nRevue.\nVERDICT: go\n' "$fp" > ".docs/features/back/libre/review/2026-12-20-${fp:7:8}.md"
+  [[ "${1:-}" == - ]] || register ".docs/features/back/libre/review/2026-12-20-${fp:7:8}.md"
 }
 has() { grep -F -- "$1" "$log" >/dev/null || { cat "$log" >&2; fail "$2"; }; }
 hasnt() { if grep -F -- "$1" "$log" >/dev/null; then cat "$log" >&2; fail "$2"; fi; }
@@ -140,6 +149,11 @@ hook 'tf checkin'; [[ "$(decision)" == deny ]] || fail "refuse : archivage sans 
 jq -r '.hookSpecificOutput.permissionDecisionReason' "$log" | grep 'déposer une relecture' >/dev/null || fail "refus sans consigne"
 grep 'issue=refuse' .ai/.barriere.journal >/dev/null || fail "refus absent du journal"
 proof; quiet_tf_checkin "refuse : changement relu refusé"
+[[ "$(tail -1 .ai/.barriere.journal)" == *$'\tattestation=attestee' ]] || fail "TFVC : attestation absente du journal"
+echo i >> src/libre.cs; pending src/libre.cs; proof -; hook 'tf checkin'
+[[ "$(decision)" == aucune ]] || fail "refuse : preuve inconnue du registre refusée"
+has 'le registre des relectures de ce poste ne connaît pas cette preuve' "TFVC : attestation non dite"
+[[ "$(tail -1 .ai/.barriere.journal)" == *$'\tissue=signale\t'*$'\tattestation=non-attestee' ]] || fail "TFVC : preuve inconnue mal notée au journal"
 quiet 'tf status'
 pending src/bloquee.cs; proof; hook 'tf checkin'; [[ "$(decision)" == deny ]] || fail "refuse : blocage antérieur accepté"
 pending src/bloquee.cs .docs/features/back/bloquee.md; proof; hook 'tf checkin'
@@ -260,6 +274,7 @@ line() { printf 'v1\t2026-12-20T10:00:00Z\tetape=archivage\tetat=controle\tempre
 bash "$barrier" report --seuil=5 --detail > "$log" 2>&1 || fail "relevé en échec"
 has 'BARRIERE_ARCHIVAGES: demandes=5 objectif=5 atteint=oui refuses=1' "comptes du relevé"
 has 'contenu exact : 1 (règle A1)' "règle A1"; has 'exclus : 1 (règle A2)' "règle A2"; has 'Inconnu ici' "limites du relevé tues"
+has '0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 5 lignes plus anciennes' "relevé : lignes d'avant l'attestation"
 rm .ai/.barriere.journal; bash "$barrier" report > "$log" 2>&1; has 'demandes=0 objectif=50 atteint=non' "relevé vide"
 ok "relevé : chaque demande comptée une fois, selon son dernier état"
 

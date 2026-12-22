@@ -482,3 +482,13 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 - Relecture croisée Codex (`gpt-5.6-sol`, niveau risky) : « go avec réserves », aucun défaut de comportement. Ses deux
   constats visaient une ancienne preuve de relecture de l'étape 2. Les deux anciennes preuves (`d68b0dbe`, `20499f0f`) ne
   sont pas reprises : elles décrivent un état jamais commité et en partie retiré. Code et fiches relus inchangés.
+
+## 2026-12-22 — registre des relectures jetable pour toute la suite
+
+- Demande du pilote, lot 2 du registre des relectures (porteur `quality/review-evidence-gate`). `adverse-review.sh --out`
+  écrit une ligne au registre du poste à chaque passage ; des tests le lancent sans l'isoler
+  (`test-aic-dev-export-evidence.sh`, périmètre workflow, non touché), et la barrière lit désormais ce registre.
+- `tests/run-unit-tests.sh` exporte `AI_CONTEXT_REVIEW_REGISTRY=<journaux>/.registre/relectures.registre` et
+  `XDG_STATE_HOME=<journaux>/.etat`, toujours, après la coupure de la maintenance de git. Ces variables n'entrent pas dans
+  l'empreinte du registre des tests (seules `AIC_STARTER_*`, `PERF_*` et `UV_*` y entrent) : aucun relevé perdu.
+- `test-run-unit-tests.sh`, groupe « 4 quinquies » : deux contrôles rouges sur l'ancien lanceur, verts sur le nouveau.

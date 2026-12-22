@@ -95,3 +95,7 @@
 ## 2026-12-20 — traversée par `core/feature-index-cache`, boucles qui écrivent
 
 - 2026-12-20 (traversée par `core/feature-index-cache`, boucles qui écrivent) : surface traversée, `CHANGELOG.md` (rubrique Corrigé, plus de ligne perdue dans les listes sous Bash 3.2) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
+
+- MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.

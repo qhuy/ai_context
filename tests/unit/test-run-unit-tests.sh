@@ -113,6 +113,19 @@ check "maintenance de git : réglage de l'appelant gardé" "reglage=false appela
 rc=0; GIT_CONFIG_COUNT=abc bash "$RUNNER" --jobs=1 --logs="$tmp/l4s" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "GIT_CONFIG_COUNT illisible : 126" "126" "$rc"
 
+# 4 quinquies. Registre des relectures jetable pour toute la suite : jamais celui du poste,
+# même quand l'appelant en a choisi un.
+cat > "$tmp/t/registre.sh" <<'EOF'
+#!/bin/bash
+echo "registre=$AI_CONTEXT_REVIEW_REGISTRY"
+echo "etat=$XDG_STATE_HOME"
+EOF
+rc=0; AI_CONTEXT_REVIEW_REGISTRY="$tmp/vrai.registre" XDG_STATE_HOME="$tmp/vrai-etat" \
+  bash "$RUNNER" --jobs=1 --logs="$tmp/l4u" "$tmp/t/registre.sh" >/dev/null || rc=$?
+check "registre des relectures : test joué" "0" "$rc"
+check "registre des relectures : jetable, dans le dossier des journaux" "registre=$(cd "$tmp" && pwd)/l4u/.registre/relectures.registre" "$(sed -n 1p "$tmp/l4u/registre.log")"
+check "registre des relectures : emplacement par défaut détourné" "etat=$(cd "$tmp" && pwd)/l4u/.etat" "$(sed -n 2p "$tmp/l4u/registre.log")"
+
 # 5. Suite non lançable : code 126.
 rc=0; bash "$RUNNER" --jobs=0 "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "--jobs=0 refusé (suite non lancée : 126)" "126" "$rc"

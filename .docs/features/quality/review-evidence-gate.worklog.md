@@ -435,3 +435,38 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 | `workflow/required-commit-trailers.md` (Historique) | 119 | entrée datée, non réécrite |
 
 - Aucune page à aligner.
+
+## 2026-12-22 — Lot 2 du registre des relectures : la barrière atteste la preuve qui décide
+
+- Demande du pilote (décision du mainteneur du 2026-12-22, « arrêter les raccourcis ») ; HANDOFF reçu de
+  `core/aic-shell-review-evidence-deposit` (format du registre, `review_registry_file`,
+  `review_evidence_decisive_fingerprint`). `depends_on` ajouté.
+- Cause : une preuve « blocked » retouchée sur ses deux lignes, ou inventée, passe `check-review-evidence.sh`, qui ne voit
+  que le fichier. Règle attendue : preuve acceptée et `source: adverse-review` ⇒ une ligne du registre de même `delta=` et
+  de même `preuve=` ; sinon signalée ; jamais un refus ; débat et session déclaratifs.
+- Solution la plus simple retenue : la barrière seule. `read_evidence` connaît déjà le fichier aux trois passages (commit,
+  envoi, archivage TFVC) ; `check-review-evidence.sh`, sa ligne `REVIEW_EVIDENCE:` (lue ailleurs, `verdict=` à espaces) et
+  `review-evidence.yml` (machine sans registre) restent intacts, donc ni échec ni bruit en intégration continue.
+- Dépendants relus : `check-commit-features.sh`, `.githooks/pre-push`, `tfvc-checkin-guard.sh` et `aic.sh ship` ne lisent
+  que le code et affichent la sortie ; `report` seul lit le journal. Un nouveau champ en fin de ligne ne change pas la
+  lecture par `field()`.
+- Envoi : les preuves sont recopiées (`git show` ou `cp`) dans un dossier temporaire ; l'empreinte porte sur le contenu,
+  vérifié par le test « plage relue en entier » (`attestation=attestee` après recopie).
+- Tests rouges sur la barrière d'avant (copie jetable, `AIC_TEST_CONTINUE=1`) : `attestée : non dit` (commit),
+  `preuve recopiée avant contrôle : attestation perdue` (envoi), cinq échecs TFVC. Verts après.
+- Isolement : les trois tests de la barrière et `test-check-review-evidence.sh` posent un registre et un `XDG_STATE_HOME`
+  jetables ; `tests/run-unit-tests.sh` (`quality/gate-rapide`) en pose un pour toute la suite, ce qui couvre
+  `tests/unit/test-aic-dev-export-evidence.sh` sans le toucher. Mesuré : l'ancien `test-check-review-evidence.sh`, lancé
+  avec un `XDG_STATE_HOME` détourné, y écrivait une ligne ; le nouveau n'y crée rien.
+- Coût : 23 ms par attestation (50 appels, registre de 301 lignes) ; `check --staged` entier : bruit de mesure (780 à 860 ms
+  avant comme après).
+- Codex : sous son profil intégré `:workspace` (`codex sandbox -P :workspace`, CLI 0.154.0), écrire hors du dossier de
+  travail est refusé, dans le dossier accepté (mesuré sur un dossier voisin du dossier utilisateur, pas sur
+  `~/.local/state` lui-même). Hypothèse restante : que Codex hôte lance ses commandes avec ce profil par défaut.
+- Réserve de la relecture `2026-12-22-5df81e29.md` (major, juste) : le libellé « telle que déposée » promettait toute la
+  preuve, alors que l'empreinte ne couvre que l'en-tête et les lignes `VERDICT` (voulu : un chemin retiré du texte ne doit
+  pas faire perdre l'attestation). Décision du pilote : option 1, corriger la formulation, `_lib.sh` intact. Libellés,
+  aide, commentaires, MIGRATION, CHANGELOG et fiche disent désormais « en-tête et verdict … ; le texte des constats n'est
+  pas vérifié ». Le cas « chemin retiré, fichier renommé » remplace aussi un constat entier du corps et exige ce libellé :
+  rouge avec l'ancien message, vert avec le nouveau. Recherche des autres promesses trop larges : `rg` sur « telle que
+  déposée », « modifiée depuis », « retouchée depuis » dans le script, les notes de version, la fiche et les tests.

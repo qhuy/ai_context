@@ -8,6 +8,8 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-delivery-barrier.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "  ✓ $*"; }
+# Registre des relectures jetable : le vrai registre du poste n'est ni lu ni écrit.
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre" XDG_STATE_HOME="$tmp/etat"
 
 barrier=.ai/scripts/check-delivery-barrier.sh
 
@@ -66,12 +68,20 @@ hasnt() { if grep -F -- "$2" >/dev/null <<<"$(cat "$1")"; then cat "$1" >&2; fai
 last_has() { grep -F -- "$1" >/dev/null <<<"$(last)" || { last >&2; fail "$2"; }; }
 
 worklog() { printf '\n- trace %s\n' "$RANDOM" >> ".docs/features/back/$1.worklog.md"; git add ".docs/features/back/$1.worklog.md"; }
-proof() { # proof <fiche> : dépose une preuve valide pour l'index courant
+register() { # register <preuve> : la ligne qu'adverse-review.sh ajoute au registre après un dépôt
   local fp
+  fp="$(bash -c '. .ai/scripts/_lib.sh && review_evidence_decisive_fingerprint "$1"' _ "$1")" || fail "empreinte de $1"
+  printf 'v1\t2026-12-22T10:00:00Z\tdelta=%s\tpreuve=%s\tverdict=go\treviewer=codex\tcrossed=yes\tlevel=risky\n' \
+    "$(sed -n 's/^delta: //p' "$1")" "$fp" >> "$AI_CONTEXT_REVIEW_REGISTRY"
+}
+proof() { # proof <fiche> [verdict] [source] [registre|-] : dépose une preuve pour l'index courant
+  local fp file
   fp="$(bash .ai/scripts/delta-fingerprint.sh --staged)"
+  file=".docs/features/back/$1/review/2026-12-20-${fp:7:8}.md"
   mkdir -p ".docs/features/back/$1/review"
-  printf -- '---\ndelta: %s\nbase:\nhead:\nreviewer: claude\nverdict: go\nsource: adverse-review\nlevel: risky\ncrossed: yes\n---\nRevue de fixture.\nVERDICT: go\n' "$fp" \
-    > ".docs/features/back/$1/review/2026-12-20-${fp:7:8}.md"
+  printf -- '---\ndelta: %s\nbase:\nhead:\nreviewer: claude\nverdict: %s\nsource: %s\nlevel: risky\ncrossed: yes\n---\nRevue de fixture.\nVERDICT: %s\n' \
+    "$fp" "${2:-go}" "${3:-adverse-review}" "${2:-go}" > "$file"
+  [[ "${4:-}" == - ]] || register "$file"
   git add ".docs/features/back/$1/review"
 }
 commit() { # commit <journal de sortie> <message> [options git]
@@ -326,6 +336,103 @@ for state in cassée absente; do
   git reset -q; git checkout -q -- note.txt
 done
 ok "barrière absente ou cassée : jamais un refus en mode signale, un refus en mode refuse ou réglage illisible"
+
+# ─── Attestation par le registre des relectures : signalée, jamais un refus ───
+make_repo "$tmp/attest"
+write_fiche autre - - -
+git add -A; commit "$tmp/a0.log" 'chore: état initial' || fail "état initial"
+set_mode refuse
+attest() { rc=0; bash "$barrier" check --staged > "$tmp/attest.log" 2>&1 || rc=$?; }
+change() { echo "$RANDOM" >> src/libre.ts; git add src/libre.ts; worklog libre; }
+reg_lines() { awk 'END { print NR }' "$AI_CONTEXT_REVIEW_REGISTRY" 2>/dev/null || echo 0; }
+unknown='attestation : le registre des relectures de ce poste ne connaît pas cette preuve'
+
+change; proof libre; attest
+[[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "attestée : code $rc"; }
+has "$tmp/attest.log" 'BARRIERE: passe relecture=ok' "attestée : verdict"
+has "$tmp/attest.log" '- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le texte des constats n'\''est pas vérifié' "attestée : non dit"
+commit "$tmp/a1.log" 'fix: attestée' || { cat "$tmp/a1.log" >&2; fail "attestée : commit refusé"; }
+hasnt "$tmp/a1.log" 'BARRIERE:' "attestée : commit bavard"
+last_has 'attestation=attestee' "attestée : absente du journal"
+ok "preuve attestée : dite, silence au commit, notée au journal"
+
+# Verdict retouché sur les deux lignes : la preuve reste acceptée, l'attestation tombe.
+change; proof libre blocked
+sed -i.bak 's/^verdict: blocked$/verdict: go/; s/^VERDICT: blocked$/VERDICT: go/' .docs/features/back/libre/review/*.md
+rm -f .docs/features/back/libre/review/*.bak; git add .docs; attest
+[[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "verdict retouché : refusé sous refuse (code $rc)"; }
+has "$tmp/attest.log" 'BARRIERE: signale relecture=ok' "verdict retouché : non signalé"
+has "$tmp/attest.log" "$unknown" "verdict retouché : attestation non dite"
+has "$tmp/attest.log" 'déposée sur un autre poste, ce qui est normal' "verdict retouché : message qui accuse"
+commit "$tmp/a2.log" 'fix: retouchée' || { cat "$tmp/a2.log" >&2; fail "verdict retouché : commit refusé sous refuse"; }
+has "$tmp/a2.log" "$unknown" "verdict retouché : commit muet"
+last_has 'issue=signale' "verdict retouché : issue"; last_has 'attestation=non-attestee' "verdict retouché : journal"
+ok "verdict retouché sur les deux lignes : signalé, jamais refusé"
+
+# Preuve inventée, puis inventée et rangée sous une autre fiche.
+for carrier in libre autre; do
+  change; proof "$carrier" go adverse-review -; attest
+  [[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "inventée ($carrier) : code $rc"; }
+  has "$tmp/attest.log" "$unknown" "inventée ($carrier) : non signalée"
+  git reset -q --hard
+done
+ok "preuve inventée, sous sa fiche ou une autre : signalée"
+
+# Chemin retiré du corps, constat entier remplacé, fichier renommé : toujours attestée, et le
+# libellé ne promet que l'en-tête et le verdict.
+change; proof libre
+for f in .docs/features/back/libre/review/*.md; do
+  awk '$0 == "Revue de fixture." { print "### Constat 1 — Sévérité : mineure"; print "- Preuve : texte entièrement réécrit après le dépôt."; next } { print }' \
+    "$f" > "${f%.md}-renomme.md"; rm "$f"
+done
+grep -q '^- Preuve : texte entièrement réécrit' .docs/features/back/libre/review/*-renomme.md || fail "constat non remplacé"
+git add -A .docs; attest
+has "$tmp/attest.log" 'BARRIERE: passe relecture=ok' "corps retouché : verdict"
+has "$tmp/attest.log" '- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le texte des constats n'\''est pas vérifié' "constat remplacé et fichier renommé : attestation perdue, ou libellé qui promet le texte"
+git reset -q --hard
+ok "chemin retiré, constat remplacé, fichier renommé : attestée, libellé limité à l'en-tête et au verdict"
+
+# Registre absent, puis illisible : attestation indisponible, jamais un refus.
+change; proof libre
+for where in absent illisible; do
+  reg="$tmp/registre-$where"; [[ "$where" == absent ]] || mkdir -p "$reg"
+  rc=0; AI_CONTEXT_REVIEW_REGISTRY="$reg" bash "$barrier" check --staged > "$tmp/attest.log" 2>&1 || rc=$?
+  [[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "registre $where : code $rc"; }
+  has "$tmp/attest.log" "- ⚠️  attestation : indisponible (registre $where)" "registre $where : non dit"
+done
+[[ ! -e "$tmp/registre-absent" ]] || fail "registre absent : créé par la barrière"
+git reset -q --hard
+ok "registre absent ou illisible : attestation indisponible, dite, jamais un refus"
+
+# Débat et session : déclaratifs, jamais signalés comme un défaut.
+change; proof libre go 'ai-debate d-1' -; attest
+has "$tmp/attest.log" 'BARRIERE: passe relecture=ok' "débat : signalé"
+has "$tmp/attest.log" '- attestation : sans objet, une preuve de débat est déclarative' "débat : non dit"
+git reset -q --hard
+echo s >> guide.md; git add guide.md; proof libre go session -; attest
+has "$tmp/attest.log" 'relecture=ok' "session : preuve refusée par le contrôle"
+hasnt "$tmp/attest.log" 'BARRIERE: signale' "session : signalée"
+has "$tmp/attest.log" '- attestation : sans objet, une relecture en session est déclarative' "session : non dite"
+git reset -q --hard
+ok "preuves de débat et de session : déclaratives, sans signalement"
+
+# Le registre n'est jamais écrit par la barrière.
+before="$(reg_lines)"; change; proof libre go adverse-review -; attest
+[[ "$(reg_lines)" -eq "$before" ]] || fail "la barrière écrit au registre"
+git reset -q --hard
+
+# Relevé : l'attestation comptée à part ; les lignes d'avant ce champ comptent comme avant.
+bash "$barrier" report > "$tmp/r-new.log" 2>&1 || fail "relevé en échec"
+has "$tmp/r-new.log" 'Attestation des relectures valides (registre de ce poste) : 1 attestées, 1 non attestées, 0 indisponibles, 0 déclaratives ; 0 lignes plus anciennes, sans attestation notée.' "relevé : attestation non comptée"
+journal_path="$(git rev-parse --git-common-dir)/aic-barriere.journal"
+cp "$journal_path" "$tmp/journal.complet"
+sed -E $'s/\tattestation=[^\t]*$//' "$tmp/journal.complet" > "$journal_path"
+bash "$barrier" report > "$tmp/r-old.log" 2>&1 || fail "relevé des anciennes lignes en échec"
+cp "$tmp/journal.complet" "$journal_path"
+has "$tmp/r-old.log" 'Attestation des relectures valides (registre de ce poste) : 0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 3 lignes plus anciennes, sans attestation notée.' "relevé : anciennes lignes"
+diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r-old.log") > /dev/null \
+  || { diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r-old.log") >&2; fail "relevé : compteurs de l'essai changés par l'attestation"; }
+ok "relevé : attestation comptée à part, compteurs et anciennes lignes inchangés"
 
 # ─── Hors Git ───  (sous TFVC, la barrière juge les changements en attente : test-delivery-barrier-tfvc.sh)
 mkdir -p "$tmp/nogit/.ai"

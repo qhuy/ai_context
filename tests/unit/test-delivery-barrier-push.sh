@@ -8,6 +8,8 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-barrier-push.XXXXXX")"
 trap '[[ -n "${KEEP:-}" ]] || rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "  ✓ $*"; }
+# Registre des relectures jetable : le vrai registre du poste n'est ni lu ni écrit.
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre" XDG_STATE_HOME="$tmp/etat"
 
 barrier=.ai/scripts/check-delivery-barrier.sh
 suite=.ai/scripts/check-baseline-regression.sh
@@ -62,12 +64,19 @@ has() { grep -F -- "$2" >/dev/null < "$1" || { cat "$1" >&2; fail "$3"; }; }
 hasnt() { if grep -F -- "$2" >/dev/null < "$1"; then cat "$1" >&2; fail "$3"; fi; }
 last_has() { case "$(last)" in *"$1"*) ;; *) last >&2; cat "$log" >&2; fail "$2" ;; esac; }
 
-proof_for() { # proof_for <empreinte> [verdict]
+register() { # register <preuve> : la ligne qu'adverse-review.sh ajoute au registre après un dépôt
+  local fp
+  fp="$(bash -c '. .ai/scripts/_lib.sh && review_evidence_decisive_fingerprint "$1"' _ "$1")" || fail "empreinte de $1"
+  printf 'v1\t2026-12-22T10:00:00Z\tdelta=%s\tpreuve=%s\tverdict=go\treviewer=codex\tcrossed=yes\tlevel=risky\n' \
+    "$(sed -n 's/^delta: //p' "$1")" "$fp" >> "$AI_CONTEXT_REVIEW_REGISTRY"
+}
+proof_for() { # proof_for <empreinte> [verdict] [-] : déposée et inscrite au registre, sauf avec « - »
   mkdir -p .docs/features/back/libre/review
   printf -- '---\ndelta: %s\nbase:\nhead:\nreviewer: claude\nverdict: %s\nsource: adverse-review\nlevel: risky\ncrossed: yes\n---\nRevue de fixture.\nVERDICT: %s\n' \
     "$1" "${2:-go}" "${2:-go}" > ".docs/features/back/libre/review/2026-12-20-${1:7:8}.md"
+  [[ "${3:-}" == - ]] || register ".docs/features/back/libre/review/2026-12-20-${1:7:8}.md"
 }
-proof_range() { proof_for "$(bash .ai/scripts/delta-fingerprint.sh --base="$1" --head="$2")" "${3:-go}"; }
+proof_range() { proof_for "$(bash .ai/scripts/delta-fingerprint.sh --base="$1" --head="$2")" "${3:-go}" "${4:-}"; }
 change() { # change <fichier> : modifie et indexe ; un fichier couvert reçoit sa trace au journal de la fiche
   local id="${1#src/}"; id="${id%.ts}"
   echo "$RANDOM $RANDOM" >> "$1"; git add "$1"
@@ -135,6 +144,7 @@ run_suite
 sent origin plage
 hasnt "$log" 'BARRIERE' "plage relue en entier signalée"
 last_has 'couverture=plage' "couverture par la plage"; last_has 'commits=3' "compte"
+last_has 'attestation=attestee' "preuve recopiée avant contrôle : attestation perdue"
 ok "plage relue en entier : silence"
 # Plage relue avec un verdict bloquant : jamais couverte.
 branch bloquee; change note.txt; commit -m 'chore: a'; proof_range origin/main HEAD blocked; git add .docs; commit -m 'docs: preuve'
@@ -354,6 +364,16 @@ run_suite; sent origin refusee
 hasnt "$log" 'BARRIERE' "passage bavard"
 git checkout -q -b inconnue; sent "$tmp/inconnu.git" HEAD:nouvelle
 has "$log" 'base inconnue' "base inconnue tue en mode refuse"
+# Preuve inconnue du registre : signalée à l'envoi, jamais refusée, même sous « refuse ».
+branch inventee; change src/libre.ts; commit --no-verify -m 'fix: i'
+proof_range origin/main HEAD go -; git add .docs; commit --no-verify -m 'docs: preuve inventée'; run_suite
+sent origin inventee
+has "$log" 'BARRIERE: signale relecture=ok' "plage à preuve inconnue du registre : refusée ou non signalée"
+has "$log" 'le registre des relectures de ce poste ne connaît pas cette preuve' "plage à preuve inconnue : attestation non dite"
+last_has 'attestation=non-attestee' "plage à preuve inconnue : journal"; last_has 'issue=signale' "plage à preuve inconnue : issue"
+bash "$barrier" report > "$log" 2>&1
+[[ "$(grep '^Attestation' "$log" | tail -1)" == *' 1 non attestées, 0 indisponibles, 0 déclaratives ; 0 lignes plus anciennes'* ]] \
+  || { cat "$log" >&2; fail "relevé : attestation des envois"; }
 rm -rf .ai/project
 ok "réglage refuse : vrai refus, vrai passage ; base inconnue jamais refusée"
 

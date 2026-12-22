@@ -238,6 +238,12 @@ fi
 export "GIT_CONFIG_KEY_$git_config_n=maintenance.auto" "GIT_CONFIG_VALUE_$git_config_n=false"
 export GIT_CONFIG_COUNT=$((git_config_n + 1))
 
+# Registre des relectures jetable pour toute la suite (core/aic-shell-review-evidence-deposit) :
+# un test qui lance adverse-review.sh --out sans l'isoler lui-même n'écrit pas dans le vrai
+# registre du poste, et la barrière ne le lit pas. L'emplacement par défaut est détourné aussi
+# (XDG_STATE_HOME). Toujours posé, même si l'appelant en a déjà choisi un.
+export AI_CONTEXT_REVIEW_REGISTRY="$logs/.registre/relectures.registre" XDG_STATE_HOME="$logs/.etat"
+
 # Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
 # xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis
 # « <code> <durée> [limite] » dans <nom>.rc. Le .rc n'est écrit qu'à la fin : son absence

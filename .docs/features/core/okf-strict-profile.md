@@ -244,3 +244,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `MIGRATION.md` annonce la barrière à l'envoi, qui signale sans refuser ; comportement de cette fiche inchangé.
 - 2026-12-20 (traversée par le lot « tests intermittents ») : `build-feature-index.sh` lit toute la liste des fiches avant de l'écrire vers `sort` ; profil OKF strict inchangé.
+- 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.

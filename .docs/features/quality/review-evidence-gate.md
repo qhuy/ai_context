@@ -7,6 +7,7 @@ type: feature
 description: "aic-ship refuse GO sans une preuve de revue rattachée à l'empreinte exacte du delta, et la quality gate cherche les régressions hors cadrage (suite complète base/branche, surfaces partagées) ; même plancher en conversation et en développement autonome."
 depends_on:
   - core/aic-review-adverse-ai
+  - core/aic-shell-review-evidence-deposit
   - core/aic-review-application-skill
   - workflow/intentional-skills
   - quality/doc-freshness
@@ -70,6 +71,8 @@ keywords:
   - barrière à l'envoi, plage ajoutée au serveur
   - verdict de la suite retrouvé après le commit
   - barrière avant tf checkin sous TFVC
+  - preuve de relecture inconnue du registre des relectures
+  - preuve de relecture retouchée à la main
 external_refs:
   cadrage_reference: "bob-cadrage .docs/features/workflow/dev-autonome-revue-par-debat.md (grille A–D, critère A6)"
 doc:
@@ -83,10 +86,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse"
+  step: "barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse ; attestation de la preuve par le registre des relectures du poste (lot 2), signalée sans refus"
   blockers: []
   resume_hint: "Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
-  updated: 2026-12-20
+  updated: 2026-12-22
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -165,6 +168,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
 - Bash 3.2, shellcheck `-S error`, aucun Jinja résiduel.
 - Les exclusions des preuves et des worklogs s'appliquent dès l'ajout sur l'index temporaire : ces
   fichiers ne passent jamais par les filtres git, quel que soit le mode (fiches suivies ou hors VCS).
+- L'attestation par le registre des relectures ne refuse jamais, sous aucun réglage, et la barrière n'écrit jamais dans
+  le registre ; `check-review-evidence.sh` et sa ligne `REVIEW_EVIDENCE:` ne la connaissent pas.
 - Quand le dossier des fiches est ignoré par git, `check-baseline-regression.sh` ne construit pas de clé :
   ni mémorisation ni `--reuse`, car une suite qui lit les fiches ne serait jamais invalidée par l'empreinte.
 
@@ -356,6 +361,18 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   et listes en style bloc sous une section de premier niveau, pas de YAML complet ; un lien symbolique cassé compte comme
   absent ; `local x="$(…)"`, un `$(…)` dans une condition ou un script sans `set -e` masquent l'échec et retombent sur le
   vide (38 des 49 appels relevés le 2026-12-20, voir le journal).
+- Attestation (commit, envoi, archivage TFVC) : pour chaque preuve acceptée, `source: adverse-review` cherchée au registre
+  (`review_registry_file`, `_lib.sh`) : une ligne `v1` dont `delta=` vaut le `delta:` de la preuve et `preuve=` vaut
+  `review_evidence_decisive_fingerprint` (`_lib.sh`) de la preuve. États : `attestee` (ligne
+  `- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le texte des
+  constats n'est pas vérifié` : le texte des constats et les chemins n'entrent pas dans l'empreinte), `non-attestee` (⚠️,
+  signalée : déposée sur un autre poste, ou en-tête ou verdict modifié depuis), `indisponible` (⚠️, signalée : registre absent ou illisible,
+  emplacement inconnu, empreinte impossible), `declarative` (`ai-debate`, `session` : dite, jamais signalée),
+  `sans-objet` (aucune preuve acceptée). À l'envoi commit par commit, l'état le plus faible l'emporte. `non-attestee` et
+  `indisponible` passent l'issue à `signale`, jamais à `refuse`. Journal : `attestation=<état>` en dernier champ ;
+  `report` ajoute par section une ligne `Attestation des relectures valides (registre de ce poste) : …`, hors de toute
+  règle, où une ligne sans ce champ compte comme « plus ancienne ». Les preuves recopiées avant contrôle à l'envoi gardent
+  leur empreinte (contenu, pas chemin).
 - Journal `aic-barriere.journal` : une ligne par commit (`etape=commit`) ou par référence envoyée (`etape=envoi`), champs `clé=valeur` ; identifiants de fiches et empreintes Git
   seulement, aucun chemin, message, nom ni texte.
 - `review-evidence.yml` (phase A) : déclencheur `pull_request` sans filtre de chemins, droits en
@@ -390,6 +407,14 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   Durées mesurées le 2026-12-20 sur un clone de ce dépôt : 1,5 s pour un commit relu (0,05 s avant), 12 s pour dix commits
   relus un par un, 2,9 s pour 18 commits dont un sans preuve ; `aic.sh ship` : 1,2 à 1,7 s de plus, sur 39 s.
 
+- Attestation (2026-12-22) : `test-check-delivery-barrier.sh` (attestée, verdict retouché sur les deux lignes, inventée
+  sous sa fiche et sous une autre, chemin retiré du corps, constat entier remplacé et fichier renommé (libellé limité à
+  l'en-tête et au verdict), registre absent puis illisible, débat,
+  session, aucun refus sous « refuse », registre jamais écrit, relevé avec et sans le champ), `test-delivery-barrier-push.sh`
+  (plage attestée malgré la recopie, preuve inconnue signalée et envoyée sous « refuse », relevé des envois),
+  `test-delivery-barrier-tfvc.sh` (archivage attesté, preuve inconnue non refusée sous « refuse », anciennes lignes). Rouges
+  sur la barrière d'avant, verts après. Coût mesuré : 23 ms par attestation (registre de 301 lignes). Les fixtures
+  inscrivent leurs preuves dans un registre jetable ; `tests/run-unit-tests.sh` en pose un pour toute la suite.
 - Barrière sous TFVC : `test-delivery-barrier-tfvc.sh` (faux `tf` : trois contrôles, un seul `tf status`, reconnaissance
   de 21 formes d'archivage et refus de 16 autres commandes, Bash et PowerShell, sans `jq`, « refuse », pannes et
   lenteur, `aic.sh ship`, relevé, projet Git, fournisseur introuvable, `_lib.sh` en panne, rendu Copier). Essai réel avec Claude Code 2.1.332 le 2026-12-20. Durées : 3,0 ms par
@@ -440,3 +465,9 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - 2026-12-20 (décisions du mainteneur « Oui, la barrière », puis « Signaler d'abord ») : partie « au commit » du lot 1 du
   cadrage `2026-12-20-barriere-obligatoire-au-commit`. Les deux contre-avis défavorables (D1, D2) sont retenus : le
   journal mesure les variantes au lieu d'en choisir une. Détail en Décisions.
+- 2026-12-22 (décision du mainteneur « arrêter les raccourcis », lot 2 et dernier du registre des relectures ; HANDOFF de
+  `core/aic-shell-review-evidence-deposit`) : la barrière atteste la preuve qui décide par le registre du poste, signale
+  sans jamais refuser, note `attestation=` au journal et le relevé la compte à part. `check-review-evidence.sh` reste
+  intact : la barrière seule connaît le fichier de la preuve aux trois passages. Limite acceptée : un faux programme de
+  relecture ou une ligne ajoutée à la main passent ; Codex dans son bac à sable d'écriture n'écrit pas hors du dossier de
+  travail (mesuré), ses preuves y seront non attestées. Détail au journal.

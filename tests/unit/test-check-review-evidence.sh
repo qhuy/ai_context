@@ -35,6 +35,9 @@ run() { local rc=0; OUT="$(bash "$CHECK" "$@" 2>/dev/null)" || rc=$?; RC=$rc; }
 unset AI_CONTEXT_DEV_UNATTENDED AIC_PR_DRAFT
 tmp="$(mktemp -d /tmp/aic-review-evidence-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
+# Registre des relectures jetable : adverse-review.sh --out (plus bas) n'écrit pas dans le vrai
+# registre du poste ; l'emplacement par défaut est détourné aussi.
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre/relectures.registre" XDG_STATE_HOME="$tmp/etat"
 # Maillage vide : le niveau ne dépend ici que des chemins du delta (et le calcul
 # n'a pas à reconstruire l'index du dépôt source à chaque appel).
 printf '{"schema_version":"1","features":[]}\n' > "$tmp/index.json"
@@ -367,6 +370,8 @@ check "adverse-review : en-tête de preuve écrit" "---" "$(head -1 "$REV/2026-1
 check "adverse-review : empreinte dans l'en-tête" "delta: $D2" "$(sed -n '2p' "$REV/2026-10-09-ffffffff.md")"
 check "adverse-review : niveau calculé dans l'en-tête (code de feuille = standard)" "level: standard" "$(grep -m1 '^level:' "$REV/2026-10-09-ffffffff.md")"
 check "adverse-review : pas de journal à côté de la preuve" "0" "$(ls "$REV" | grep -c '\.log$')"
+check "adverse-review : une ligne au registre jetable" "1" "$(awk 'END { print NR }' "$AI_CONTEXT_REVIEW_REGISTRY" 2>/dev/null)"
+check "adverse-review : emplacement par défaut jamais créé" "absent" "$([[ -e "$tmp/etat" ]] && echo présent || echo absent)"
 run quality/exemple --staged
 check "preuve écrite par adverse-review : ok" "ok" "$(first_word "$OUT")"
 check "preuve adverse : reviewer relu" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c 'reviewer=claude verdict=go')"

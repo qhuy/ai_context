@@ -57,6 +57,25 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
   - Un hook `pre-push` propre au projet doit donner les lignes reçues à
     `check-delivery-barrier.sh pre-push "$1" "$2"`, et refuser l'envoi sur le code 10.
   - Premier envoi vers un dépôt distant vide ou jamais récupéré : `base inconnue`, dit et noté, jamais refusé.
+- **Relecture « non attestée » : une ligne de plus, jamais un refus**, au commit, à l'envoi et avant `tf checkin`.
+  `adverse-review.sh` note chaque preuve déposée dans un registre propre au poste, hors du dépôt et jamais versionné :
+  `$XDG_STATE_HOME/ai-context/relectures.registre`, sinon `~/.local/state/ai-context/relectures.registre`
+  (`AI_CONTEXT_REVIEW_REGISTRY` choisit un autre fichier). La barrière y cherche la preuve qui décide.
+  - Trouvée : `- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le
+    texte des constats n'est pas vérifié`.
+  - Absente : la barrière signale la preuve, déposée sur un autre poste (cas normal) ou dont l'en-tête ou le verdict a
+    été modifié depuis son dépôt. Les preuves écrites avant cette version, ou sur un autre poste, sont toutes dans ce
+    cas : rien à corriger.
+  - Registre absent ou illisible : « attestation indisponible », signalée. Débat et relecture en session : déclaratifs,
+    jamais signalés. Aucun de ces cas ne refuse, même sous `delivery.barrier: refuse`.
+  - Ce que le registre ne prouve pas : qu'un vrai relecteur a tourné, ni que le texte des constats est celui du dépôt
+    (seuls l'en-tête et les lignes `VERDICT` sont vérifiés, pour qu'un chemin retiré du texte ne compte pas). Un faux
+    programme de relecture, ou une ligne ajoutée à la main au registre, passent. Codex dans son bac à sable d'écriture ne peut pas écrire hors du dossier de
+    travail (mesuré sur un dossier voisin) : ses preuves y seront « non attestées » ou « indisponibles ».
+  - Environ 25 ms de plus par commit. Le journal de la barrière gagne un champ `attestation=` en fin de ligne ;
+    `check-delivery-barrier.sh report` le compte à part, sans changer les autres comptes ni la lecture des anciennes lignes.
+  - Tests d'un projet qui lancent `adverse-review.sh --out` : poser `AI_CONTEXT_REVIEW_REGISTRY` sur un fichier jetable,
+    sinon chaque passage écrit dans le registre du poste.
 - **Réglage illisible : le commit ou l'envoi peut être refusé**, même sous `signale`. Quand `.ai/project/config.yml` ou
   `.ai/config.yml` existe mais ne se lit pas (droits, dossier à la place du fichier, `awk` en échec), le lecteur de
   configuration le dit et rend une erreur au lieu d'une valeur vide. La barrière tombe alors en panne, et une barrière en

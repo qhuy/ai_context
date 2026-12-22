@@ -50,7 +50,7 @@ progress:
   step: "lot 3 : étapes 1 et 2 faites ; registre corrigé le 2026-12-20 (neuf tests sur tout le modèle, Go et Flutter surveillés), limite acceptée sur les autres variables ; aucun test sauté ni choisi ; étape 3 non commencée"
   blockers: []
   resume_hint: "Étape 3 à décider avec le mainteneur (§ Lot 3, « Étape 3 »), après avoir levé la limite « variables non surveillées » ; autres réserves : volets réels, Windows, configuration Git personnelle."
-  updated: 2026-12-20
+  updated: 2026-12-22
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -757,3 +757,6 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   surveillés. Un nouveau rouge oublié (`STARTER_YQ=none`) a d'abord conduit à « Tout surveiller » (empreinte sur tout
   l'environnement), retiré le même jour : les relevés se perdaient d'une session à l'autre. Décision du mainteneur :
   « Accepter la limite » (§ Lot 3, règle 2). Étape 3 non commencée, bloquée par cette limite.
+- 2026-12-22 (lot 2 du registre des relectures, porteur `quality/review-evidence-gate`) : le lanceur pose pour toute la
+  suite un registre des relectures et un `XDG_STATE_HOME` jetables, dans le dossier des journaux, même quand l'appelant en
+  a choisi un : aucun test n'écrit ni ne lit le registre du poste. Contrôle ajouté à `test-run-unit-tests.sh`.

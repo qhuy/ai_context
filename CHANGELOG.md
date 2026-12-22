@@ -22,6 +22,14 @@
   `.ai/.tfignore`. `aic.sh ship` affiche le même verdict sous TFVC. Codex, Visual Studio et un terminal ne sont pas couverts.
   Les préfixes suivis d'options à argument sont reconnus (`sudo -u build tf checkin`, `timeout -s TERM 60 tf checkin`) ;
   une analyse de la commande en panne est traitée comme une panne de la barrière, jamais comme « pas d'archivage ».
+- **Attestation des relectures par le registre du poste** (`quality/review-evidence-gate`) : au commit, à l'envoi et
+  avant `tf checkin`, la barrière cherche la preuve qui décide dans le registre des relectures que tient
+  `adverse-review.sh` hors du dépôt (`~/.local/state/ai-context/relectures.registre` par défaut), par l'empreinte du
+  delta et celle des lignes qui décident (en-tête et lignes `VERDICT` ; le texte des constats n'est pas vérifié).
+  Absente : signalée (déposée ailleurs, ou en-tête ou verdict modifié depuis) ; registre absent ou illisible :
+  « indisponible » ; débat et session : déclaratifs. Jamais un refus, même sous `refuse`. Le journal note
+  `attestation=` en fin de ligne et `report` la compte à part. Le registre ne prouve pas qu'un vrai relecteur a tourné.
+  Les tests unitaires lisent et écrivent un registre jetable, posé par `tests/run-unit-tests.sh` (`quality/gate-rapide`).
 - **Verdict de la suite lu sans la lancer** (`quality/review-evidence-gate`) : `check-baseline-regression.sh --lookup`
   retrouve après le commit un verdict obtenu avant, car sa clé est le contenu testé. `--reuse` ne change pas.
 

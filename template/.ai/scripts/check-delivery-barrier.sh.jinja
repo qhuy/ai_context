@@ -26,6 +26,17 @@
 #                partage  un fichier du commit est couvert par `touches_shared:`
 #                indexee  la fiche ou son journal est dans le commit
 #   suite      non mesurée par --hook ; sinon affichée, sans compter dans le verdict.
+#   attestation  pour une preuve acceptée : le registre des relectures de ce poste la connaît-il ?
+#              adverse-review.sh y ajoute une ligne à chaque dépôt, hors du dépôt
+#              (AI_CONTEXT_REVIEW_REGISTRY, sinon $XDG_STATE_HOME/ai-context/, sinon
+#              ~/.local/state/ai-context/relectures.registre). Même empreinte de delta et mêmes
+#              lignes qui décident (en-tête, lignes VERDICT) : « attestée » ; le texte des
+#              constats n'est pas vérifié. Sinon signalée : déposée sur un autre poste (cas
+#              normal), ou en-tête ou verdict modifié depuis son dépôt. Registre
+#              absent ou illisible : « indisponible », signalée. Débat ou session : déclaratives,
+#              jamais signalées. Jamais un refus, même sous « refuse ». Le registre atteste un dépôt
+#              par le script, pas qu'un vrai relecteur a tourné : un faux programme de relecture
+#              ou une ligne ajoutée à la main passent. Même règle à l'envoi et sous TFVC.
 #   Sans objet : premier commit d'un dépôt ; journaux et preuves seuls (empreinte vide).
 #   --hook : écrit le journal et le reçu du commit, et se tait quand rien ne manque.
 #
@@ -68,7 +79,8 @@
 #   par docs-baseline.sh --write, que tous les hooks post-commit livrés lancent dans ce mode.
 # report : compte, d'après le journal, les commits et les envois vus, et ceux que chaque règle
 #   candidate aurait refusés ; --seuil (50 commits) et --seuil-envois (20) disent si l'essai en a vu
-#   assez ; --detail les nomme. Un commit ou un envoi refusé puis retenté compte une fois, selon son
+#   assez ; --detail les nomme. L'attestation est comptée à part, sans entrer dans aucune règle ; une
+#   ligne d'avant ce champ est dite « plus ancienne ». Un commit ou un envoi refusé puis retenté compte une fois, selon son
 #   dernier état. Sous TFVC : demandes d'archivage vues par le hook de Claude, par empreinte ; ni
 #   leur réussite, ni un archivage fait hors de Claude ou non reconnu n'y figurent.
 #
@@ -81,7 +93,8 @@
 #   eteinte  aucun contrôle, aucune trace
 #
 # Journal : <dossier Git commun>/aic-barriere.journal, une ligne par commit ou par référence
-# envoyée, champs `clé=valeur` séparés par des tabulations. Ce dossier est partagé par toutes les
+# envoyée, champs `clé=valeur` séparés par des tabulations ; `attestation=` en dernier (attestee,
+# non-attestee, indisponible, declarative ou sans-objet), absent des lignes plus anciennes. Ce dossier est partagé par toutes les
 # copies de travail d'un dépôt et Git ne le versionne jamais. Aucun chemin, nom de fichier ou de
 # branche, message ni texte de fiche n'y entre. Sous TFVC : `.ai/.barriere.journal`, propre à chaque
 # dossier de travail, ignoré par `.ai/.tfignore` et retiré des changements en attente par _vcs.sh.
@@ -280,6 +293,16 @@ awk_fields='
           for (j = 1; j <= m; j++) if (kinds[j] == nature) return 1
         }
         return 0
+      }
+      # Attestation par le registre des relectures, comptée à part : aucune règle ne la lit. Une
+      # ligne d\047avant ce champ compte comme « plus ancienne » ; sans-objet n\047est pas compté.
+      function attest_tally(kind,   a) {
+        a = field("attestation")
+        if (a == "") a = "ancienne"
+        if (a != "sans-objet") att[kind, a]++
+      }
+      function attest_print(kind) {
+        printf "Attestation des relectures valides (registre de ce poste) : %d attestées, %d non attestées, %d indisponibles, %d déclaratives ; %d lignes plus anciennes, sans attestation notée.\n", att[kind, "attestee"], att[kind, "non-attestee"], att[kind, "indisponible"], att[kind, "declarative"], att[kind, "ancienne"]
       }'
 
 # Sous TFVC, une ligne par demande d'archivage, sans identifiant de ce que le serveur a reçu : la même
@@ -297,6 +320,7 @@ run_pending_report() {
           $0 = row[order[k]]
           if (field("issue") == "refuse") { refused++; continue }
           seen++
+          attest_tally("a")
           review = field("relecture"); list = field("blocages")
           if (review == "delta-vide") exempted++
           if (review == "aucun-changement") unseen++
@@ -313,6 +337,7 @@ run_pending_report() {
         printf "- relecture absente ou non valide pour ce contenu exact : %d (règle A1)\n", count[1]
         printf "- blocage antérieur d\047une fiche liée, chemins partagés exclus : %d (règle A2)\n", count[2]
         if (count[3]) printf "Blocages illisibles : %d (repère A3).\n", count[3]
+        attest_print("a")
         print "Inconnu ici : un archivage fait hors de Claude (Visual Studio, Codex, terminal) ou non reconnu, et la réussite de chaque archivage."
         if (detail) { print "Demandes concernées :"; for (k = 1; k <= nlines; k++) print "- " lines[k] }
       }'
@@ -359,6 +384,7 @@ run_report() {
           if (commit == "" && parent in parent_of) commit = commit_of[tree SUBSEP parent_of[parent]]
           if (commit == "") { lost++; continue }
           seen++
+          attest_tally("c")
           if (field("geste") == "fusion") merges++
           review = field("relecture"); list = field("blocages")
           exempt = (review == "delta-vide" || review == "premier-commit")
@@ -385,6 +411,7 @@ run_report() {
         label[6] = "relecture absente, ou blocage d\047une fiche touchée (touches)"
         for (r = 1; r <= 6; r++) printf "- %s : %d (règle %d)\n", label[r], count[r], r
         if (count[7]) printf "Blocages illisibles : %d (repère 7).\n", count[7]
+        attest_print("c")
         if (escaped) {
           printf "Commits non contrôlés :"
           for (g in gestures) printf " %s %d ;", g, gestures[g]
@@ -395,6 +422,7 @@ run_report() {
           if (field("issue") == "refuse") { push_refused++; continue }
           if (field("base") == "inconnue") { baseless++; continue }
           pushes++
+          attest_tally("e")
           review = field("relecture"); list = field("blocages"); tests = field("suite")
           if (review == "delta-vide") push_exempted++
           hit[1] = (review != "ok" && review != "delta-vide")
@@ -418,6 +446,7 @@ run_report() {
         push_label[5] = "à l\047envoi, blocage de la seule fiche qui porte la relecture"
         for (r = 1; r <= 5; r++) printf "- %s : %d (règle E%d)\n", push_label[r], push_count[r], r
         printf "Suites non vertes : %d sans verdict, %d rouges, %d rouges hérités, %d illisibles.\n", suites["non-memorisee"], suites["rouge"], suites["heritee"], suites["indisponible"]
+        attest_print("e")
         print "Selon le moment choisi (commits et envois refusés) :"
         printf "- tout à l\047envoi (relecture et suite) : 0 commits, %d envois\n", push_count[3]
         printf "- relecture au commit, revérifiée à l\047envoi avec la suite : %d commits, %d envois\n", count[1], push_count[3]
@@ -531,12 +560,12 @@ any_path_matches() {
   return 1
 }
 
-# read_evidence <ligne> <dossier des preuves> : positionne review, et proof_carrier et proof_level
-# quand une preuve porte l'empreinte exacte de ce contenu, quel que soit son verdict.
-review="" proof_carrier="" proof_level=""
+# read_evidence <ligne> <dossier des preuves> : positionne review, et proof_file, proof_carrier et
+# proof_level quand une preuve porte l'empreinte exacte de ce contenu, quel que soit son verdict.
+review="" proof_file="" proof_carrier="" proof_level=""
 read_evidence() {
   local line="$1" root="$2" file=""
-  proof_carrier=""; proof_level=""
+  proof_file=""; proof_carrier=""; proof_level=""
   case "$line" in
     'ok reason=delta-vide') review=delta-vide ;;
     *) review="$(sed -E 's/[^a-z-].*$//' <<<"$line")" ;;
@@ -547,11 +576,73 @@ read_evidence() {
   esac
   case "$file" in
     "$root"/*/*/review/*.md)
+      proof_file="$file"
       proof_carrier="${file#"$root"/}"
       proof_carrier="${proof_carrier%/review/*}"
       proof_level="$(sed -n '2,/^---$/s/^level:[[:space:]]*//p' "$file" 2>/dev/null | tr -cd 'a-z')"
       proof_level="${proof_level:-trivial}"
       ;;
+  esac
+}
+
+# Attestation : le registre des relectures de ce poste (core/aic-shell-review-evidence-deposit)
+# connaît-il la preuve acceptée, telle qu'adverse-review.sh l'a déposée ? Une ligne de même
+# empreinte de delta ET de mêmes lignes qui décident (review_registry_file et
+# review_evidence_decisive_fingerprint, _lib.sh). Jamais un refus, sous aucun réglage : la
+# barrière le dit et le note. Le registre n'existe que sur le poste qui a déposé ; il atteste un
+# dépôt par le script, pas qu'un vrai relecteur a tourné. La barrière ne l'écrit jamais.
+#   attestee      ligne trouvée : en-tête et verdict tels que déposés ; le reste du corps (texte des
+#                 constats, chemins) n'entre pas dans l'empreinte et n'est pas vérifié
+#   non-attestee  aucune ligne : déposée sur un autre poste, en-tête ou verdict modifié depuis, ou
+#                 écrite à la main
+#   indisponible  registre absent ou illisible, emplacement inconnu, empreinte impossible
+#   declarative   preuve de débat (ai-debate) ou de session : le registre ne les suit pas
+#   sans-objet    aucune preuve acceptée
+# Plusieurs preuves (envoi commit par commit) : l'état le plus faible l'emporte, dans l'ordre
+# non-attestee, indisponible, declarative, attestee.
+attestation=sans-objet attestation_why=""
+attest_rank() { case "$1" in attestee) echo 1 ;; declarative) echo 2 ;; indisponible) echo 3 ;; non-attestee) echo 4 ;; *) echo 0 ;; esac; }
+attest_merge() { # attest_merge <état> <raison>
+  [[ "$(attest_rank "$1")" -gt "$(attest_rank "$attestation")" ]] || return 0
+  attestation="$1"; attestation_why="$2"
+}
+# attest_evidence <preuve> : fusionne l'attestation de cette preuve acceptée.
+attest_evidence() {
+  local file="$1" source="" delta="" registry fp rc=0
+  [[ -f "$file" ]] || { attest_merge indisponible "preuve illisible"; return 0; }
+  read -r source delta < <(LC_ALL=C awk '
+      { sub(/[ \t\r]+$/, "") }
+      NR == 1 { if ($0 != "---") exit; next }
+      $0 == "---" { exit }
+      /^source:/ { s = $0; sub(/^source:[ \t]*/, "", s); sub(/[ \t].*$/, "", s) }
+      /^delta:/ { d = $0; sub(/^delta:[ \t]*/, "", d) }
+      END { print (s == "" ? "-" : s), (d == "" ? "-" : d) }' "$file" 2>/dev/null)
+  case "$source" in
+    ai-debate) attest_merge declarative "une preuve de débat est déclarative"; return 0 ;;
+    session) attest_merge declarative "une relecture en session est déclarative"; return 0 ;;
+    adverse-review) ;;
+    *) attest_merge indisponible "source illisible"; return 0 ;;
+  esac
+  if ! registry="$(review_registry_file)"; then attest_merge indisponible "emplacement du registre inconnu"; return 0; fi
+  if [[ ! -e "$registry" ]]; then attest_merge indisponible "registre absent"; return 0; fi
+  if [[ ! -f "$registry" || ! -r "$registry" ]]; then attest_merge indisponible "registre illisible"; return 0; fi
+  if ! fp="$(review_evidence_decisive_fingerprint "$file")"; then attest_merge indisponible "empreinte de la preuve impossible"; return 0; fi
+  LC_ALL=C awk -F '\t' -v d="delta=$delta" -v p="preuve=$fp" '
+      $1 == "v1" && $3 == d && $4 == p { found = 1; exit }
+      END { exit !found }' "$registry" 2>/dev/null || rc=$?
+  case "$rc" in
+    0) attest_merge attestee "" ;;
+    1) attest_merge non-attestee "" ;;
+    *) attest_merge indisponible "registre illisible" ;;
+  esac
+}
+# print_attestation : la ligne du verdict ; rien sans preuve acceptée.
+print_attestation() {
+  case "$attestation" in
+    attestee) echo "- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le texte des constats n'est pas vérifié" ;;
+    non-attestee) echo "- ⚠️  attestation : le registre des relectures de ce poste ne connaît pas cette preuve ; elle n'a pas été déposée ici par adverse-review.sh (déposée sur un autre poste, ce qui est normal), ou son en-tête ou son verdict a été modifié depuis son dépôt ; signalé seulement, jamais refusé" ;;
+    indisponible) echo "- ⚠️  attestation : indisponible ($attestation_why) ; signalé seulement, jamais refusé" ;;
+    declarative) echo "- attestation : sans objet, $attestation_why (le registre ne suit que adverse-review.sh)" ;;
   esac
 }
 
@@ -621,6 +712,7 @@ print_verdict() {
     insufficient) echo "- ⚠️  relecture : preuve d'un niveau insuffisant (${level:-inconnu})" ;;
     *) echo "- ⚠️  relecture : preuve non valide ou contrôle impossible ($review)" ;;
   esac
+  print_attestation
   print_blockers
   echo "- $suite_text"
   if [[ "$issue" == refuse ]]; then
@@ -652,6 +744,7 @@ run_pending() {
     read_evidence "$(bash "$script_dir/check-review-evidence.sh" --staged --warn 2>/dev/null </dev/null | sed -n 's/^REVIEW_EVIDENCE: //p')" "$AI_CONTEXT_FEATURES_DIR"
     carrier="$proof_carrier"
     level="$proof_level"
+    [[ "$review" != ok ]] || attest_evidence "$proof_file"
     fingerprint="$(bash "$script_dir/delta-fingerprint.sh" --staged 2>/dev/null </dev/null)"
     case "$fingerprint" in sha256:*) ;; 'DELTA: empty') fingerprint=vide ;; *) fingerprint=inconnue ;; esac
   else
@@ -683,6 +776,8 @@ run_pending() {
     [[ "$blockers_key" == aucun ]] || incomplete=1
     [[ "$blocking" -eq 0 ]] || refusing=1
     [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+    # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
+    [[ "$attestation" != non-attestee && "$attestation" != indisponible ]] || incomplete=1
   fi
   [[ "$incomplete" -eq 0 ]] || issue=signale
   [[ "$refusing" -eq 0 || "$barrier_mode" != refuse ]] || issue=refuse
@@ -690,7 +785,7 @@ run_pending() {
   if [[ "$hook" -eq 1 ]]; then
     journal_add etape=archivage etat=controle "empreinte=$fingerprint" "reglage=$barrier_mode" "issue=$issue" \
       "relecture=$review" "niveau=${level:-aucun}" "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"${carrier:-aucune}")" \
-      "blocages=$blockers_key" "suite=$suite"
+      "blocages=$blockers_key" "suite=$suite" "attestation=$attestation"
     warn_unknown_mode
     [[ "$issue" != passe ]] || return 0
   fi
@@ -716,6 +811,7 @@ run_check() {
     read_evidence "$(bash "$script_dir/check-review-evidence.sh" --staged --warn 2>/dev/null </dev/null | sed -n 's/^REVIEW_EVIDENCE: //p')" "$AI_CONTEXT_FEATURES_DIR"
     carrier="$proof_carrier"
     level="$proof_level"
+    [[ "$review" != ok ]] || attest_evidence "$proof_file"
   fi
 
   case "$review" in
@@ -732,6 +828,8 @@ run_check() {
       [[ "$blockers_key" == aucun ]] || incomplete=1
       [[ "$blocking" -eq 0 ]] || refusing=1
       [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+      # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
+      [[ "$attestation" != non-attestee && "$attestation" != indisponible ]] || incomplete=1
       ;;
   esac
   [[ "$incomplete" -eq 0 ]] || issue=signale
@@ -745,7 +843,8 @@ run_check() {
     [[ -n "$tree" ]] || return 1
     journal_add etape=commit etat=controle "geste=$gesture" "arbre=$tree" "parent=$head" \
       "reglage=$barrier_mode" "issue=$issue" "relecture=$review" "niveau=${level:-aucun}" \
-      "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"${carrier:-aucune}")" "blocages=$blockers_key" suite=non-mesuree
+      "porteuse=$(tr -cd 'A-Za-z0-9._/-' <<<"${carrier:-aucune}")" "blocages=$blockers_key" suite=non-mesuree \
+      "attestation=$attestation"
     [[ "$issue" == refuse ]] || printf '%s %s %s\n' "$tree" "$head" "$(git_invocation)" > "$receipt_file"
     warn_unknown_mode
     [[ "$issue" != passe ]] || return 0
@@ -833,7 +932,9 @@ judge_range() {
   for c in "$AI_CONTEXT_FEATURES_DIR"/*/*/review/*.md; do [[ ! -f "$c" ]] || disk_proofs+=("$c"); done
   blockers=""; blockers_rc=0; blockers_n=0
 
+  attestation=sans-objet; attestation_why=""
   add_carrier() {
+    attest_evidence "$proof_file"
     case ",$carriers," in *",$proof_carrier,"*) ;; *) carriers="${carriers:+$carriers,}$proof_carrier" ;; esac
     if [[ -z "$level" ]]; then level="$proof_level"; elif [[ "$level" != "$proof_level" ]]; then level=mixte; fi
   }
@@ -902,6 +1003,8 @@ judge_range() {
       # Fiches hors VCS : rien ne dit si ce blocage est plus ancien que les commits envoyés.
       [[ "$blocking" -eq 0 ]] || { [[ "$blockers_rc" -eq 0 ]] && ! features_vcs_tracked; } || refusing=1
       [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+      # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
+      [[ "$review" != ok || ( "$attestation" != non-attestee && "$attestation" != indisponible ) ]] || incomplete=1
       read_suite "$head"
       case "$suite" in verte|non-configuree|non-mesurable) ;; *) incomplete=1; refusing=1 ;; esac
     fi
@@ -913,7 +1016,8 @@ judge_range() {
     journal_add etape=envoi etat=controle "nature=$nature" "base=${base:-inconnue}" "tete=$head" \
       "arbre=$(git rev-parse "$head^{tree}")" "commits=$total" "reglage=$barrier_mode" "issue=$issue" \
       "relecture=$review" "couverture=$coverage" "non-relus=$uncovered_n" "niveau=${level:-aucun}" \
-      "porteuse=$(tr -cd 'A-Za-z0-9._/,-' <<<"${carriers:-aucune}")" "blocages=$blockers_key" "suite=$suite"
+      "porteuse=$(tr -cd 'A-Za-z0-9._/,-' <<<"${carriers:-aucune}")" "blocages=$blockers_key" "suite=$suite" \
+      "attestation=$([[ "$review" == ok ]] && echo "$attestation" || echo sans-objet)"
     [[ "$issue" != passe ]] || return 0
   fi
 
@@ -934,6 +1038,7 @@ judge_range() {
       fi
       ;;
   esac
+  [[ "$review" != ok ]] || print_attestation
   print_blockers
   echo "- $suite_text"
   if [[ "$issue" == refuse ]]; then

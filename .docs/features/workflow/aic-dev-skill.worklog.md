@@ -566,3 +566,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
 
 - CHANGELOG : entrée « Corrigé » du niveau de relecture (`review-level.sh` rend `error` sur une configuration illisible) ; aucun changement de comportement d'`aic-dev`, qui traite déjà `REVIEW_LEVEL: error` comme un cas D.
+
+## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
+
+- MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
