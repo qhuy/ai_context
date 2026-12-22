@@ -254,6 +254,14 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   commit : choix du pilote, réversible, par cohérence avec l'envoi. Aucune seconde lecture du réglage ni fonction recopiée
   dans un hook (deux tentatives refusées en relecture) : le hook appelle le lecteur commun et traite son code. Une valeur
   inconnue (faute de frappe) ne change pas : lue comme « signale », dite à chaque commit contrôlé et à chaque envoi.
+- 2026-12-22 — **Attestation : une seule lecture de l'en-tête, celle de l'empreinte** (trace `.ai/rules/utility-reuse.md`).
+  Défaut : un second champ `source` faisait répondre « passe », car la barrière et `check-review-evidence.sh` lisaient
+  l'en-tête chacune à sa façon. Voies examinées : (1) mettre `header_field` en commun dans `_lib.sh` (périmètre core, un
+  script de plus) ; (2) garder une copie locale du lecteur, refusée en relecture (`2026-12-22-29b99c74.md`) car elle peut
+  diverger à nouveau ; (3) retenue, décision du pilote : ne plus lire l'en-tête pour décider. L'empreinte des lignes qui
+  décident couvre déjà chaque ligne de l'en-tête : un champ ajouté, retiré ou doublé n'est plus trouvé au registre. Seule
+  exemption, lue par le `sed` déjà présent : une unique ligne `source:` `ai-debate` ou `session`. Recherche par `preuve=`
+  seul, le `delta:` étant dans l'empreinte. Aucun utilitaire créé ni recopié.
 
 ## Comportement attendu
 
@@ -362,16 +370,18 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   absent ; `local x="$(…)"`, un `$(…)` dans une condition ou un script sans `set -e` masquent l'échec et retombent sur le
   vide (38 des 49 appels relevés le 2026-12-20, voir le journal).
 - Attestation (commit, envoi, archivage TFVC) : pour chaque preuve acceptée, `source: adverse-review` cherchée au registre
-  (`review_registry_file`, `_lib.sh`) : une ligne `v1` dont `delta=` vaut le `delta:` de la preuve et `preuve=` vaut
-  `review_evidence_decisive_fingerprint` (`_lib.sh`) de la preuve. États : `attestee` (ligne
+  (`review_registry_file`, `_lib.sh`) : une ligne `v1` dont `preuve=` vaut `review_evidence_decisive_fingerprint`
+  (`_lib.sh`) de la preuve. États : `attestee` (ligne
   `- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le texte des
   constats n'est pas vérifié` : le texte des constats et les chemins n'entrent pas dans l'empreinte), `non-attestee` (⚠️,
   signalée : déposée sur un autre poste, ou en-tête ou verdict modifié depuis), `indisponible` (⚠️, signalée : registre absent ou illisible,
   emplacement inconnu, empreinte impossible), `declarative` (`ai-debate`, `session` : dite, jamais signalée),
-  `sans-objet` (aucune preuve acceptée). À l'envoi commit par commit, l'état le plus faible l'emporte. `non-attestee` et
+  `sans-objet` (aucune preuve acceptée). Seule exemption du registre : une unique ligne `source:` valant `ai-debate`
+  ou `session`, suivie au plus d'un mot ; toute autre source, ou un champ en double, est cherchée au registre, par `preuve=`
+  seul (l'en-tête entier, `delta:` compris, est dans l'empreinte). `level` : première ligne seulement. À l'envoi commit par commit, l'état le plus faible l'emporte. `non-attestee` et
   `indisponible` passent l'issue à `signale`, jamais à `refuse`. Journal : `attestation=<état>` en dernier champ ;
   `report` ajoute par section une ligne `Attestation des relectures valides (registre de ce poste) : …`, hors de toute
-  règle, où une ligne sans ce champ compte comme « plus ancienne ». Les preuves recopiées avant contrôle à l'envoi gardent
+  règle, sur les seules lignes `relecture=ok` ; une telle ligne sans ce champ compte comme « plus ancienne ». Les preuves recopiées avant contrôle à l'envoi gardent
   leur empreinte (contenu, pas chemin).
 - Journal `aic-barriere.journal` : une ligne par commit (`etape=commit`) ou par référence envoyée (`etape=envoi`), champs `clé=valeur` ; identifiants de fiches et empreintes Git
   seulement, aucun chemin, message, nom ni texte.
@@ -471,3 +481,6 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   intact : la barrière seule connaît le fichier de la preuve aux trois passages. Limite acceptée : un faux programme de
   relecture ou une ligne ajoutée à la main passent ; Codex dans son bac à sable d'écriture n'écrit pas hors du dossier de
   travail (mesuré), ses preuves y seront non attestées. Détail au journal.
+- 2026-12-22 (réserves 1 et 2 de la relecture `2026-12-22-afeb5e51.md`, demande du pilote) : un second champ `source` dans
+  l'en-tête faisait répondre « passe » ; la barrière lit désormais ses champs d'en-tête comme `check-review-evidence.sh`.
+  Le relevé ne compte l'attestation que sur les relectures valides. Détail au journal.

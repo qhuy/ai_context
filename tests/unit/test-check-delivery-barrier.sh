@@ -378,6 +378,42 @@ for carrier in libre autre; do
 done
 ok "preuve inventée, sous sa fiche ou une autre : signalée"
 
+# Champs d'en-tête en double : la barrière lit le premier, comme check-review-evidence.sh.
+change; proof libre
+for f in .docs/features/back/libre/review/*.md; do
+  awk '{ print } /^source: adverse-review$/ { print "source: session" } /^level: risky$/ { print "level: trivial" }' "$f" > "$f.tmp"; mv "$f.tmp" "$f"
+done
+git add .docs; attest
+[[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "source en double : code $rc"; }
+has "$tmp/attest.log" 'BARRIERE: signale relecture=ok' "source en double (adverse-review puis session) : passée pour déclarative"
+has "$tmp/attest.log" "$unknown" "source en double : attestation non dite"
+has "$tmp/attest.log" 'valide pour ce contenu exact (niveau risky, fiche back/libre)' "level en double : niveau autre que le premier"
+git reset -q --hard
+change; proof libre
+for f in .docs/features/back/libre/review/*.md; do
+  awk '/^source: adverse-review$/ { print "source: session" } { print }' "$f" > "$f.tmp"; mv "$f.tmp" "$f"
+done
+git add .docs; attest
+# La preuve vaut « session » pour le contrôle : insuffisante, donc refusée sous « refuse » (code 10).
+[[ "$rc" -eq 10 ]] || { cat "$tmp/attest.log" >&2; fail "source en double (session d'abord) : code $rc"; }
+has "$tmp/attest.log" 'BARRIERE: refuse relecture=insufficient' "source en double (session puis adverse-review) : verdict"
+hasnt "$tmp/attest.log" 'attestation' "source en double (session d'abord) : attestation dite d'une preuve refusée"
+git reset -q --hard
+# Source inconnue d'abord : refusée par le contrôle. Source inconnue après adverse-review, et delta en
+# double : chacun change l'en-tête, donc l'empreinte, et la preuve est signalée.
+for extra in 'source: inconnue' 'delta: sha256:0000'; do
+  change; proof libre
+  for f in .docs/features/back/libre/review/*.md; do
+    awk -v x="$extra" '{ print } /^source: adverse-review$/ { print x }' "$f" > "$f.tmp"; mv "$f.tmp" "$f"
+  done
+  git add .docs; attest
+  [[ "$rc" -eq 0 ]] || { cat "$tmp/attest.log" >&2; fail "« $extra » ajouté : code $rc"; }
+  has "$tmp/attest.log" 'BARRIERE: signale relecture=ok' "« $extra » ajouté : non signalé"
+  has "$tmp/attest.log" "$unknown" "« $extra » ajouté : attestation non dite"
+  git reset -q --hard
+done
+ok "champs d'en-tête en double : le premier fait foi, dans les deux ordres ; source inconnue et delta en double signalés"
+
 # Chemin retiré du corps, constat entier remplacé, fichier renommé : toujours attestée, et le
 # libellé ne promet que l'en-tête et le verdict.
 change; proof libre
@@ -429,7 +465,7 @@ cp "$journal_path" "$tmp/journal.complet"
 sed -E $'s/\tattestation=[^\t]*$//' "$tmp/journal.complet" > "$journal_path"
 bash "$barrier" report > "$tmp/r-old.log" 2>&1 || fail "relevé des anciennes lignes en échec"
 cp "$tmp/journal.complet" "$journal_path"
-has "$tmp/r-old.log" 'Attestation des relectures valides (registre de ce poste) : 0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 3 lignes plus anciennes, sans attestation notée.' "relevé : anciennes lignes"
+has "$tmp/r-old.log" 'Attestation des relectures valides (registre de ce poste) : 0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 2 lignes plus anciennes, sans attestation notée.' "relevé : anciennes lignes, premier commit compté comme relecture valide"
 diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r-old.log") > /dev/null \
   || { diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r-old.log") >&2; fail "relevé : compteurs de l'essai changés par l'attestation"; }
 ok "relevé : attestation comptée à part, compteurs et anciennes lignes inchangés"

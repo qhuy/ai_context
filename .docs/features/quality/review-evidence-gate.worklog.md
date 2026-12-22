@@ -470,3 +470,30 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   pas vérifié ». Le cas « chemin retiré, fichier renommé » remplace aussi un constat entier du corps et exige ce libellé :
   rouge avec l'ancien message, vert avec le nouveau. Recherche des autres promesses trop larges : `rg` sur « telle que
   déposée », « modifiée depuis », « retouchée depuis » dans le script, les notes de version, la fiche et les tests.
+
+## 2026-12-22 — Lot 2 : champs d'en-tête en double et relevé (réserves de `2026-12-22-afeb5e51.md`)
+
+- Réserve 1 (major), reproduite par le pilote sur `c5807e85` : `source: session` ajouté sous `source: adverse-review`
+  donnait « passe », « déclarative ». Cause : deux lecteurs du même en-tête. `header_field` (`check-review-evidence.sh`)
+  garde la première occurrence et sa valeur entière ; `attest_evidence` gardait la dernière et son premier mot.
+  Correction : une fonction `header_value` dans la barrière, copie exacte de `header_field`, pour `source` et `delta` ;
+  le premier mot de la source est pris ensuite, comme `source_word`. `check-review-evidence.sh` et `_lib.sh` intacts.
+- Même famille : `read_evidence` lisait `level` par `sed` et mettait bout à bout toutes les occurrences (`riskytrivial`
+  pour `level: risky` puis `level: trivial`, mesuré) ; il passe par `header_value`. Seul autre lecteur dans la barrière :
+  la présélection à l'envoi (`delta: <empreinte>` cherché dans tout le fichier), qui élargit les candidates sans juger ;
+  `check-review-evidence.sh` lit ensuite l'en-tête. Laissée telle quelle.
+- Réserve 2 (minor) : `report` comptait l'attestation sur toute ligne ; il ne compte plus que `relecture=ok`. Couvert par
+  le relevé TFVC (anciennes lignes `ok`, `missing`, `delta-vide` : 2 comptées sur 5) et par celui du commit (premier commit
+  exclu : 2 au lieu de 3).
+- Réserve 3 (liens d'une preuve déposée) : sans suite, une preuve déposée ne se retouche pas.
+- Tests rouges sur `c5807e85` : « source en double (adverse-review puis session) : passée pour déclarative » (commit),
+  « relevé : anciennes lignes missing ou delta-vide comptées comme relectures valides » (TFVC). Verts après, avec les
+  deux ordres de `source` et un `level` en double.
+- Relecture `2026-12-22-29b99c74.md` : « blocked », copie locale de `header_field` (`header_value`) contraire à
+  `.ai/rules/utility-reuse.md`. Décision du pilote : supprimer la seconde lecture de l'en-tête (Décisions, 2026-12-22).
+  `header_value` retiré ; exemption du registre seulement pour une unique ligne `source:` `ai-debate` ou `session`, lue
+  par le `sed` existant ; recherche au registre par `preuve=` seul (raisonnement vérifié : `delta:` est une ligne de
+  l'en-tête, donc de l'empreinte ; deux preuves de même empreinte ont le même delta) ; `level` : première ligne du `sed`.
+  Tests ajoutés : source inconnue après `adverse-review`, `delta:` en double, tous deux signalés. Sous une charge de 76 sur
+  le poste, un passage de `test-delivery-barrier-tfvc.sh` a échoué une fois (« hook : sortie d'erreur sur : tf checkin ») ;
+  relancé seul, vert.

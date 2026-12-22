@@ -29,8 +29,8 @@
 #   attestation  pour une preuve acceptée : le registre des relectures de ce poste la connaît-il ?
 #              adverse-review.sh y ajoute une ligne à chaque dépôt, hors du dépôt
 #              (AI_CONTEXT_REVIEW_REGISTRY, sinon $XDG_STATE_HOME/ai-context/, sinon
-#              ~/.local/state/ai-context/relectures.registre). Même empreinte de delta et mêmes
-#              lignes qui décident (en-tête, lignes VERDICT) : « attestée » ; le texte des
+#              ~/.local/state/ai-context/relectures.registre). Même empreinte des lignes
+#              qui décident (tout l'en-tête, delta compris, et lignes VERDICT) : « attestée » ; le texte des
 #              constats n'est pas vérifié. Sinon signalée : déposée sur un autre poste (cas
 #              normal), ou en-tête ou verdict modifié depuis son dépôt. Registre
 #              absent ou illisible : « indisponible », signalée. Débat ou session : déclaratives,
@@ -294,9 +294,11 @@ awk_fields='
         }
         return 0
       }
-      # Attestation par le registre des relectures, comptée à part : aucune règle ne la lit. Une
-      # ligne d\047avant ce champ compte comme « plus ancienne » ; sans-objet n\047est pas compté.
+      # Attestation par le registre des relectures, comptée à part : aucune règle ne la lit. Seules
+      # les relectures valides (relecture=ok) comptent ; une ligne d\047avant ce champ compte comme
+      # « plus ancienne ».
       function attest_tally(kind,   a) {
+        if (field("relecture") != "ok") return
         a = field("attestation")
         if (a == "") a = "ancienne"
         if (a != "sans-objet") att[kind, a]++
@@ -579,7 +581,9 @@ read_evidence() {
       proof_file="$file"
       proof_carrier="${file#"$root"/}"
       proof_carrier="${proof_carrier%/review/*}"
-      proof_level="$(sed -n '2,/^---$/s/^level:[[:space:]]*//p' "$file" 2>/dev/null | tr -cd 'a-z')"
+      # Première ligne `level:` seulement, comme check-review-evidence.sh.
+      proof_level="$(sed -n '2,/^---$/s/^level:[[:space:]]*//p' "$file" 2>/dev/null)"
+      proof_level="$(tr -cd 'a-z' <<<"${proof_level%%$'\n'*}")"
       proof_level="${proof_level:-trivial}"
       ;;
   esac
@@ -587,16 +591,17 @@ read_evidence() {
 
 # Attestation : le registre des relectures de ce poste (core/aic-shell-review-evidence-deposit)
 # connaît-il la preuve acceptée, telle qu'adverse-review.sh l'a déposée ? Une ligne de même
-# empreinte de delta ET de mêmes lignes qui décident (review_registry_file et
-# review_evidence_decisive_fingerprint, _lib.sh). Jamais un refus, sous aucun réglage : la
+# empreinte des lignes qui décident : tout l'en-tête, `delta:` compris, et les lignes VERDICT
+# (review_registry_file et review_evidence_decisive_fingerprint, _lib.sh). Jamais un refus, sous aucun réglage : la
 # barrière le dit et le note. Le registre n'existe que sur le poste qui a déposé ; il atteste un
 # dépôt par le script, pas qu'un vrai relecteur a tourné. La barrière ne l'écrit jamais.
-#   attestee      ligne trouvée : en-tête et verdict tels que déposés ; le reste du corps (texte des
-#                 constats, chemins) n'entre pas dans l'empreinte et n'est pas vérifié
+#   attestee      ligne de même `preuve=` trouvée : en-tête et verdict tels que déposés ; le reste
+#                 du corps (texte des constats, chemins) n'entre pas dans l'empreinte
 #   non-attestee  aucune ligne : déposée sur un autre poste, en-tête ou verdict modifié depuis, ou
 #                 écrite à la main
 #   indisponible  registre absent ou illisible, emplacement inconnu, empreinte impossible
-#   declarative   preuve de débat (ai-debate) ou de session : le registre ne les suit pas
+#   declarative   une seule ligne `source:`, `ai-debate` ou `session` (suivi au plus d'un mot) : le
+#                 registre ne les suit pas ; toute autre source, ou un champ en double, y est cherchée
 #   sans-objet    aucune preuve acceptée
 # Plusieurs preuves (envoi commit par commit) : l'état le plus faible l'emporte, dans l'ordre
 # non-attestee, indisponible, declarative, attestee.
@@ -608,27 +613,30 @@ attest_merge() { # attest_merge <état> <raison>
 }
 # attest_evidence <preuve> : fusionne l'attestation de cette preuve acceptée.
 attest_evidence() {
-  local file="$1" source="" delta="" registry fp rc=0
+  local file="$1" sources registry fp rc=0
   [[ -f "$file" ]] || { attest_merge indisponible "preuve illisible"; return 0; }
-  read -r source delta < <(LC_ALL=C awk '
-      { sub(/[ \t\r]+$/, "") }
-      NR == 1 { if ($0 != "---") exit; next }
-      $0 == "---" { exit }
-      /^source:/ { s = $0; sub(/^source:[ \t]*/, "", s); sub(/[ \t].*$/, "", s) }
-      /^delta:/ { d = $0; sub(/^delta:[ \t]*/, "", d) }
-      END { print (s == "" ? "-" : s), (d == "" ? "-" : d) }' "$file" 2>/dev/null)
-  case "$source" in
-    ai-debate) attest_merge declarative "une preuve de débat est déclarative"; return 0 ;;
-    session) attest_merge declarative "une relecture en session est déclarative"; return 0 ;;
-    adverse-review) ;;
-    *) attest_merge indisponible "source illisible"; return 0 ;;
-  esac
+  # Seule exemption du registre : une unique ligne `source:` qui vaut `ai-debate` ou `session`,
+  # seul ou suivi d'un mot. Tout le reste (adverse-review, source inconnue, champ en double) est
+  # cherché au registre : l'empreinte couvre chaque ligne de l'en-tête, donc un champ ajouté,
+  # retiré ou doublé n'y est pas trouvé. Aucune seconde lecture de l'en-tête à tenir alignée sur
+  # check-review-evidence.sh.
+  sources="$(sed -n '2,/^---$/s/^source:[[:space:]]*//p' "$file" 2>/dev/null | tr -d '\r')"
+  if [[ "$sources" =~ ^(ai-debate|session)([[:space:]]+[^[:space:]]+)?[[:space:]]*$ ]]; then
+    if [[ "${BASH_REMATCH[1]}" == ai-debate ]]; then
+      attest_merge declarative "une preuve de débat est déclarative"
+    else
+      attest_merge declarative "une relecture en session est déclarative"
+    fi
+    return 0
+  fi
   if ! registry="$(review_registry_file)"; then attest_merge indisponible "emplacement du registre inconnu"; return 0; fi
   if [[ ! -e "$registry" ]]; then attest_merge indisponible "registre absent"; return 0; fi
   if [[ ! -f "$registry" || ! -r "$registry" ]]; then attest_merge indisponible "registre illisible"; return 0; fi
   if ! fp="$(review_evidence_decisive_fingerprint "$file")"; then attest_merge indisponible "empreinte de la preuve impossible"; return 0; fi
-  LC_ALL=C awk -F '\t' -v d="delta=$delta" -v p="preuve=$fp" '
-      $1 == "v1" && $3 == d && $4 == p { found = 1; exit }
+  # Recherche par `preuve=` seul : le `delta:` de la preuve est une ligne de l'en-tête, donc déjà
+  # dans l'empreinte ; une même empreinte implique le même delta.
+  LC_ALL=C awk -F '\t' -v p="preuve=$fp" '
+      $1 == "v1" && $4 == p { found = 1; exit }
       END { exit !found }' "$registry" 2>/dev/null || rc=$?
   case "$rc" in
     0) attest_merge attestee "" ;;

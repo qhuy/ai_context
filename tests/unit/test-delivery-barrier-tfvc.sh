@@ -274,7 +274,8 @@ line() { printf 'v1\t2026-12-20T10:00:00Z\tetape=archivage\tetat=controle\tempre
 bash "$barrier" report --seuil=5 --detail > "$log" 2>&1 || fail "relevé en échec"
 has 'BARRIERE_ARCHIVAGES: demandes=5 objectif=5 atteint=oui refuses=1' "comptes du relevé"
 has 'contenu exact : 1 (règle A1)' "règle A1"; has 'exclus : 1 (règle A2)' "règle A2"; has 'Inconnu ici' "limites du relevé tues"
-has '0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 5 lignes plus anciennes' "relevé : lignes d'avant l'attestation"
+# Anciennes lignes sans attestation : seules les relectures valides (a, d) comptent, ni « missing » (c) ni « delta-vide ».
+has '0 attestées, 0 non attestées, 0 indisponibles, 0 déclaratives ; 2 lignes plus anciennes' "relevé : anciennes lignes missing ou delta-vide comptées comme relectures valides"
 rm .ai/.barriere.journal; bash "$barrier" report > "$log" 2>&1; has 'demandes=0 objectif=50 atteint=non' "relevé vide"
 ok "relevé : chaque demande comptée une fois, selon son dernier état"
 
