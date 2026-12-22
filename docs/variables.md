@@ -17,7 +17,7 @@ Cette page distingue deux familles :
 | `back_tech` | choice | `none` | Techno du scope back, une seule : `none`, `dotnet`, `go`, `python`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
 | `front_tech` | choice | `none` | Techno du scope front, une seule : `none`, `react`, `expo`, `flutter`. Ajoute `.ai/rules/tech-<techno>.md` et `.ai/rules/stack-auth.md` |
 | `starter_code` | bool | `false` | Posée seulement si `back_tech` ou `front_tech` n'est pas `none`. `true` génère le code de départ une seule fois (voir « Code de départ : `starter_code` ») ; `copier update` ne le réécrit jamais |
-| `tech_profile` | choice | `generic` | **Déprécié**, remplacé par `back_tech` et `front_tech`. Posé seulement aux projets qui en portent déjà une valeur ; sert alors de défaut aux deux nouvelles questions. Retrait prévu en v2 |
+| `tech_profile` | choice | `generic` | **Déprécié**, remplacé par `back_tech` et `front_tech`. Posé seulement aux projets qui en portent déjà une valeur ; sert alors de défaut aux deux nouvelles questions. Retrait prévu dans une version majeure ultérieure |
 | `commit_language` | choice | `fr` | Langue des commits imposée par les règles |
 | `docs_root` | str | `.docs` | Dossier racine de la doc métier (`.docs` ou `docs`) |
 | `agents` | multiselect | `[claude, codex]` | Shims / hooks générés |
@@ -307,7 +307,7 @@ Un projet existant n'a rien à faire : sa réponse `tech_profile` reste stockée
 `gemini` est **déprécié** en v1.0 : aucun usage constaté (Gemini CLI grand public
 arrêté par Google le 2026-06-18) et plus aucun artefact généré. La valeur reste
 volontairement dans `choices` — la retirer ferait réinitialiser la réponse `agents`
-entière au défaut chez un consommateur existant (vérifié). Retrait prévu en v2.
+entière au défaut chez un consommateur existant (vérifié). Retrait prévu dans une version majeure ultérieure.
 Après `copier update`, un `GEMINI.md` pré-v1.0 est supprimé automatiquement.
 
 `AGENTS.md` est toujours généré : c'est l'entrée canonique cross-agent (standard émergent).

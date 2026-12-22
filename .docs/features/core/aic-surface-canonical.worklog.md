@@ -768,3 +768,6 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
 
 - MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, PROJECT_STATE, README ; aide de `aic.sh` : retraits reportés à une version majeure ultérieure) ; aucun changement de comportement de cette fiche.
+- 2026-12-22 — préparation de la version 2.0.0 : le retrait annoncé « en v2 » dans cette fiche est reporté à une version majeure ultérieure ; aucun changement de comportement.

@@ -82,3 +82,4 @@
 ## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
 
 - `copier.yml` et README du gabarit : barrière TFVC seulement ; préréglage inchangé.
+- 2026-12-22 — préparation de la version 2.0.0 : le retrait annoncé « en v2 » dans cette fiche est reporté à une version majeure ultérieure ; aucun changement de comportement.

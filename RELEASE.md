@@ -78,9 +78,12 @@ Schema [SemVer](https://semver.org/) : `vMAJOR.MINOR.PATCH`.
 
 | Type de changement | Bump |
 |---|---|
-| Breaking pour `copier update` | MAJOR |
+| Breaking pour `copier update`, ou retrait, renommage ou resserrement du contrat public | MAJOR |
 | Nouvelle option, nouveau script, nouveau hook (additif) | MINOR |
 | Correction bug, doc-drift, sync template/runtime | PATCH |
+
+Ce tableau est un résumé : la règle qui fait foi est celle de `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) », avec la liste
+de ce qui est gelé. La relire avant de choisir le numéro.
 
 ### 6. Commit + tag
 

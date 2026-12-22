@@ -570,3 +570,5 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
 
 - MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, docs/variables.md) ; aucun changement de comportement de cette fiche.

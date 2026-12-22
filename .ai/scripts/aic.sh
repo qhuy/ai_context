@@ -54,7 +54,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
   stable              gelée : retrait ou renommage = MAJOR
   stable-maintenance  publique et documentée : nom, rôle et code de retour gelés ;
                       la forme exacte de la sortie texte ne l'est pas
-  deprecated          fonctionne encore, retrait possible en v2 — ne plus utiliser
+  deprecated          fonctionne encore, retrait en version majeure ultérieure, ne plus utiliser
   interne             non contractuelle (plomberie hooks), peut changer en MINOR
 
 ── stable ──

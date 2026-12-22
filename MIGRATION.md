@@ -4,106 +4,160 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
-## v1.33.0 → prochaine version — `aic.sh ship` rend un code non nul
+## v1.33.0 → v2.0.0 — des refus nouveaux et une barrière de livraison qui signale
 
-`copier update` suffit, aucune réponse Copier ni clé de configuration ne change. Un comportement change, par défaut :
+Aucune réponse Copier ni clé de configuration n'est à changer. Projet Git : suivre « Mettre à jour » plus bas ; un projet
+qui a déjà son propre `.githooks/pre-push` lit d'abord le point 3. Espace de travail TFVC : `copier update` n'y tourne pas,
+suivre « Projet TFVC » plus bas et `docs/upgrading.md` § « Mettre à jour un workspace TFVC ». Des commandes et des hooks
+refusent ce qu'ils laissaient passer. Les hooks Git ne concernent qu'un projet où `core.hooksPath` vaut
+`.githooks` : en mode `lite`, sous TFVC ou hooks non activés, ils n'existent pas.
 
-- **`bash .ai/scripts/aic.sh ship` rend 1 quand un contrôle structurel bloquant échoue** (❌ dans son tableau). Il rendait
-  toujours 0. Un avertissement (⚠️ ou ℹ️) garde 0, et le rapport est imprimé en entier dans les deux cas.
-- **Script qui appelle cette commande** : il s'arrête désormais sur un dépôt en défaut, par exemple sous `set -e`.
-  Corriger le contrôle en échec ; pour un script qui ne veut que le rapport, accepter ce code :
-  `bash .ai/scripts/aic.sh ship || true`. Ne pas le faire dans une validation de livraison.
-- **Durée** : la commande lance tous les contrôles structurels ; prévoir plusieurs minutes sur un grand dépôt.
-- **Contrôles ajoutés** : `copier update` suffit, aucune réponse ni clé de configuration ne change, mais deux contrôles
-  peuvent refuser un projet qui passait.
-  - `check-agent-config.sh` refuse un hook `Stop` de `.claude/settings.json` ou d'un JSON de `.codex/` qui cite
-    `check-feature-freshness.sh`, même dans une commande composée : son code retour est ignoré sur `Stop`. Utiliser `stop-doc-gate.sh` ou
-    `stop-sequence.sh`.
-  - `bash .ai/scripts/aic.sh ship <scope/id>` rend 1 quand la fiche nommée a un blocage ouvert ; sans nom de fiche,
-    rien ne change. Lever le blocage de la fiche, ou ne pas la nommer.
-- **Nouveaux avertissements, jamais bloquants** : écarts de `check-product-links.sh` dans le tableau de `aic.sh ship` ;
-  fiche dont l'id est exactement `passage`, `global`, `misc` ou `common` (`passage-partner` reste silencieux) ; fiche de
-  type feature sans `.worklog.md` ; journal sans fiche ; fiche nommée hors des phases test, review et done, ou au journal vieux de
-  plus de 14 jours.
-- **Hooks Git, deux refus de plus**, dans un projet où `core.hooksPath` vaut `.githooks` :
-  - au commit, une ligne ajoutée qui contient une clé secrète de forme connue (AWS `AKIA`, GitHub, GitLab, Anthropic,
-    OpenAI `sk-proj-`, Stripe `sk_live_`, Slack) est refusée. Les clés déjà présentes et les clés Google `AIza` passent ;
-    une clé déjà enregistrée dans la branche fusionnée est signalée. Une fausse clé de test ou de
-    documentation se récrit avec `EXAMPLE`, `FAKE` ou `xxxx` dans sa valeur ;
-  - à l'envoi, le nouveau hook `pre-push` refuse un envoi forcé qui réécrit la branche par défaut du dépôt distant, ou sa
-    suppression. Les autres branches, les étiquettes et l'avance normale passent. Une réécriture voulue se fait par un
-    humain : `git push --no-verify`, commande interdite aux agents.
-  - Un projet qui a déjà un `.githooks/pre-push`, par exemple celui de Git LFS, doit réunir les deux : les lignes
-    reçues sur l'entrée standard sont à donner à chacun. Sans la commande de Git LFS, ses fichiers ne partent plus.
-  - Après `copier update` : `chmod +x .githooks/*`, sinon Git ignore le hook.
-- **Deux avertissements de plus, jamais bloquants** : champs `progress.step` ou `progress.resume_hint` de plus de
-  200 caractères ; blocage ouvert d'une fiche indexée quand `aic.sh ship` est lancé sans nom de fiche. Un en-tête de
-  clé privée dans une ligne ajoutée est aussi signalé au commit.
-- **Barrière au commit, jamais bloquante par défaut**, dans un projet où `core.hooksPath` vaut `.githooks` : quand une
-  relecture manque ou qu'une fiche liée est bloquée, le commit affiche des lignes `BARRIERE:` et passe. Compter environ une
-  seconde de plus par commit. Un commit fait sans les contrôles est affiché après coup.
-  - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report` ; `--detail` nomme les commits. Le journal est dans le
-    dossier Git commun (`aic-barriere.journal`), il ne part jamais avec un envoi.
-  - Réglage dans `.ai/project/config.yml`, section `delivery` : `barrier: signale` (défaut), `refuse` ou `eteinte`.
-  - En mode `lite` ou hooks Git non activés, rien ne se passe : il n'y a pas de hook pour l'appeler. Sous TFVC, voir
-    l'entrée suivante.
-  - Un hook `post-commit` propre au projet doit appeler `check-delivery-barrier.sh post-commit` pour garder cette trace.
-- **La même barrière à l'envoi, jamais bloquante par défaut** : `git push` affiche des lignes `BARRIERE:` quand un commit
-  envoyé n'a pas de relecture, qu'une fiche liée est bloquée ou qu'aucun verdict vert de la suite n'est connu pour ce
-  contenu. Compter environ une seconde et demie par envoi, et une seconde de plus par commit relu séparément.
-  - Voir d'avance : `bash .ai/scripts/check-delivery-barrier.sh check --envoi`, aussi affiché par `aic.sh ship`.
-  - Le verdict de la suite vient de `check-baseline-regression.sh`, lancé sur ce contenu avant ou après le commit ; sans
-    `quality.full_test_cmd`, la suite est notée « non configurée », sans avertissement.
-  - Un hook `pre-push` propre au projet doit donner les lignes reçues à
-    `check-delivery-barrier.sh pre-push "$1" "$2"`, et refuser l'envoi sur le code 10.
-  - Premier envoi vers un dépôt distant vide ou jamais récupéré : `base inconnue`, dit et noté, jamais refusé.
-- **Relecture « non attestée » : une ligne de plus, jamais un refus**, au commit, à l'envoi et avant `tf checkin`.
-  `adverse-review.sh` note chaque preuve déposée dans un registre propre au poste, hors du dépôt et jamais versionné :
-  `$XDG_STATE_HOME/ai-context/relectures.registre`, sinon `~/.local/state/ai-context/relectures.registre`
-  (`AI_CONTEXT_REVIEW_REGISTRY` choisit un autre fichier). La barrière y cherche la preuve qui décide.
-  - Trouvée : `- attestation : en-tête et verdict connus du registre des relectures de ce poste, tels que déposés ; le
-    texte des constats n'est pas vérifié`.
-  - Absente : la barrière signale la preuve, déposée sur un autre poste (cas normal) ou dont l'en-tête ou le verdict a
-    été modifié depuis son dépôt. Les preuves écrites avant cette version, ou sur un autre poste, sont toutes dans ce
-    cas : rien à corriger.
-  - Registre absent ou illisible : « attestation indisponible », signalée. Débat et relecture en session : déclaratifs,
-    jamais signalés. Aucun de ces cas ne refuse, même sous `delivery.barrier: refuse`.
-  - Ce que le registre ne prouve pas : qu'un vrai relecteur a tourné, ni que le texte des constats est celui du dépôt
-    (seuls l'en-tête et les lignes `VERDICT` sont vérifiés, pour qu'un chemin retiré du texte ne compte pas). Un faux
-    programme de relecture, ou une ligne ajoutée à la main au registre, passent. Codex dans son bac à sable d'écriture ne peut pas écrire hors du dossier de
-    travail (mesuré sur un dossier voisin) : ses preuves y seront « non attestées » ou « indisponibles ».
-  - Environ 25 ms de plus par commit. Le journal de la barrière gagne un champ `attestation=` en fin de ligne ;
-    `check-delivery-barrier.sh report` le compte à part, sans changer les autres comptes ni la lecture des anciennes lignes.
-  - Tests d'un projet qui lancent `adverse-review.sh --out` : poser `AI_CONTEXT_REVIEW_REGISTRY` sur un fichier jetable,
-    sinon chaque passage écrit dans le registre du poste.
-- **Réglage illisible : le commit ou l'envoi peut être refusé**, même sous `signale`. Quand `.ai/project/config.yml` ou
-  `.ai/config.yml` existe mais ne se lit pas (droits, dossier à la place du fichier, `awk` en échec), le lecteur de
-  configuration le dit et rend une erreur au lieu d'une valeur vide. La barrière tombe alors en panne, et une barrière en
-  panne dont le réglage ne se lit pas refuse le commit et l'envoi. À l'envoi, c'est aussi le cas quand `.ai/scripts/_lib.sh`
-  ne se charge pas, par exemple absent ou cassé.
-  - Réparer : rendre lisible le fichier nommé par la ligne `configuration illisible : …`, ou `_lib.sh`, puis recommencer.
-  - Passer quand même, pour un humain : `git commit --no-verify` ou `git push --no-verify`, qui sautent aussi les autres
-    contrôles du hook.
-  - Un hook `pre-push` propre au projet qui relit le réglage doit traiter le code non nul de `project_config_scalar` comme
-    un refus, sans relire le fichier autrement.
-- **Projet TFVC : barrière avant `tf checkin`, jamais bloquante par défaut** (rendu `vcs_provider` `tfvc` ou `auto`) :
-  - Comme `copier update` ne tourne pas dans un workspace TFVC, reporter à la main, par la procédure de
-    `docs/upgrading.md` : le nouveau `.ai/scripts/tfvc-checkin-guard.sh`, le nouveau `.ai/.tfignore`, et l'entrée
-    `PreToolUse` de `.claude/settings.json` (matcher `Bash|PowerShell`, commande
-    `bash "${CLAUDE_PROJECT_DIR:-.}/.ai/scripts/tfvc-checkin-guard.sh"`, délai 120). Un `.claude/settings.json` modifié
-    par le projet garde ses entrées : ajouter seulement celle-ci.
-  - Quand Claude lance `tf checkin`, des lignes `BARRIERE:` disent si une relecture manque ou si une fiche liée est
-    bloquée ; la commande continue. Sous `delivery.barrier: refuse`, elle est refusée, y compris quand rien n'a pu être
-    jugé (`tf status` en échec, aucun changement vu sous le dossier du projet, barrière en panne ou au-delà de 90 s).
-    Comme au commit et à l'envoi, une barrière en panne dont le réglage ne se lit pas (fichier de configuration
-    illisible, `.ai/scripts/_lib.sh` absent ou cassé) fait refuser l'archivage, même sous `signale` ; le message nomme
-    ce qui n'a pas pu être lu. Réparer, puis relancer l'archivage. Une panne de l'analyse de la commande, avec un
-    réglage lisible, est dite et traitée comme une barrière en panne : l'archivage continue sous `signale` et il est
-    refusé sous `refuse`. Ce hook ne contrôle que les archivages lancés par Claude.
-  - Relevé : `bash .ai/scripts/check-delivery-barrier.sh report`, qui ne voit que les demandes faites par Claude.
-  - Codex, Visual Studio et un terminal n'ont pas de hook : lancer `bash .ai/scripts/aic.sh ship` avant d'archiver.
+### Ce qui peut arrêter un projet
+
+#### 1. `aic.sh ship` rend un code non nul
+
+- **Ce que vous voyez** : le rapport entier, avec un ❌ dans son tableau, puis le code 1. Il rendait toujours 0. Un
+  avertissement (⚠️ ou ℹ️) garde 0. Avec un nom de fiche (`aic.sh ship <scope/id>`), un blocage ouvert de cette fiche
+  donne aussi 1.
+- **Quoi faire** : corriger le contrôle marqué ❌ ; la sortie donne la commande à relancer. Pour le blocage, le lever
+  dans la fiche, ou ne pas nommer la fiche. Un script qui ne veut que le rapport écrit `bash .ai/scripts/aic.sh ship || true` ;
+  ne pas le faire dans une validation de livraison.
+- **Cas le plus courant** : `check-shims.sh` limite `AGENTS.md` à 30 lignes, et le fichier livré en compte déjà 30 : une
+  seule ligne ajoutée suffit à obtenir le ❌. Mettre ses propres consignes dans `.ai/project/index.md`, que les agents
+  lisent et que `copier update` n'écrase pas.
+- **Revenir en arrière** : aucun réglage.
+- **À savoir** : la commande lance tous les contrôles structurels et peut durer plusieurs minutes sur un grand dépôt.
+
+#### 2. Une clé secrète est refusée au commit
+
+- **Ce que vous voyez** : `❌ Clé secrète de forme connue dans une ligne ajoutée`, suivi du fichier. La valeur n'est pas
+  réaffichée.
+- **Formes reconnues** : AWS `AKIA`, GitHub, GitLab, Anthropic, OpenAI `sk-proj-`, Stripe `sk_live_`, Slack. Les clés déjà
+  présentes et les clés Google `AIza` passent. Une clé apportée telle quelle par une fusion ou une reprise de commit est
+  signalée, pas refusée.
+- **Quoi faire** : retirer la clé, et la révoquer si elle a déjà été partagée. Une fausse clé de test s'écrit avec
+  `EXAMPLE`, `FAKE` ou `xxxx` dans sa valeur.
+- **Revenir en arrière** : aucun réglage. Un humain peut passer par `git commit --no-verify`, qui saute aussi les autres
+  contrôles.
+
+#### 3. Un envoi forcé sur la branche par défaut est refusé
+
+- **Ce que vous voyez** : `❌ Envoi refusé : il réécrit ou supprime <branche>, la branche par défaut de « <dépôt> »`.
+- **Quoi faire** : `git fetch`, intégrer les commits du serveur, puis envoyer sans forcer. Les autres branches, les
+  étiquettes et un envoi ordinaire passent.
+- **Revenir en arrière** : aucun réglage. Une réécriture voulue se fait par un humain avec `git push --no-verify`, commande
+  interdite aux agents.
+- **Après la mise à jour** : lancer `chmod +x .githooks/*`, sinon Git ignore un hook non exécutable. Un projet qui a déjà
+  un `.githooks/pre-push`, par exemple celui de Git LFS, doit réunir les deux à la main et donner à chacun les lignes
+  reçues sur l'entrée standard. Sans la commande de Git LFS, ses fichiers ne partent plus. Le hook du projet doit aussi
+  appeler `check-delivery-barrier.sh pre-push "$1" "$2"` et refuser l'envoi sur le code 10.
+
+#### 4. Un hook `Stop` mal branché est refusé
+
+- **Ce que vous voyez** : `check-agent-config.sh` (et donc `aic.sh ship`) signale
+  `hook Stop qui lance check-feature-freshness.sh directement`, dans `.claude/settings.json` ou un JSON de `.codex/`, même
+  dans une commande composée.
+- **Quoi faire** : utiliser `stop-doc-gate.sh` ou `stop-sequence.sh` à la place.
+- **Revenir en arrière** : aucun réglage.
+
+#### 5. Un fichier de configuration illisible arrête au lieu d'être ignoré
+
+Cela ne concerne qu'un `.ai/config.yml` ou un `.ai/project/config.yml` qui **existe mais ne se lit pas** (droits, dossier à
+la place du fichier, `awk` en échec). Un fichier ou une clé absents se comportent comme avant.
+
+| Commande | Ce que vous voyez |
+|---|---|
+| Commit, envoi, `tf checkin` lancé par Claude | `BARRIERE: indisponible … réglage delivery.barrier illisible` et un refus, même en mode « signale » |
+| Contrôle de fraîcheur (commit, fin de tour, intégration continue) | `freshness.shared_exact_policy illisible`, code 1 |
+| Commit avec mentions obligatoires | `Réglage delivery.required_commit_trailers illisible ; commit refusé` |
+| `knowledge check-links --gate` | `knowledge.<réglage> non lu`, code 1, sauf si la variable d'environnement du réglage est définie |
+| `review-level.sh` | `REVIEW_LEVEL: error reason=configuration-illisible:…`, au lieu d'un niveau plus bas |
+
+- **Quoi faire** : rendre lisible le fichier nommé par la ligne `configuration illisible : …`, puis recommencer. Un
+  `.ai/scripts/_lib.sh` absent ou cassé fait aussi refuser l'envoi et le `tf checkin`.
+- **Revenir en arrière** : aucun réglage. `git commit --no-verify` et `git push --no-verify` sautent tous les contrôles du
+  hook.
+- Un hook propre au projet qui lit un réglage par `project_config_scalar` doit traiter son code non nul comme un refus.
+
+#### 6. TFVC sous Git Bash ou Cygwin
+
+- **Ce que vous voyez** : le contrôle de fraîcheur peut refuser, parce que les changements en attente sont enfin vus. Avant,
+  aucun ne l'était et le contrôle passait sans rien vérifier.
+- **Quoi faire** : mettre à jour les fiches des fichiers modifiés.
+
+### Ce qui avertit seulement
+
+**La barrière de livraison est en mode « signale » : elle affiche des lignes `BARRIERE:` et laisse passer** le commit,
+l'envoi et l'archivage, hors le cas 5 ci-dessus.
+
+- Elle dit s'il manque une relecture du contenu exact, si une fiche liée est bloquée et, à l'envoi, s'il manque un verdict
+  vert de la suite (`check-baseline-regression.sh`, lancé sur ce contenu ; sans `quality.full_test_cmd`, la suite est notée
+  « non configurée »). Voir d'avance : `bash .ai/scripts/check-delivery-barrier.sh check --envoi`.
+- Compter environ une seconde de plus par commit, une seconde et demie par envoi, et une seconde par commit relu séparément.
+- Réglage dans `.ai/project/config.yml` :
+
+  ```yaml
+  delivery:
+    barrier: signale   # ou refuse, ou eteinte
+  ```
+
+  Sous `refuse`, une relecture absente, une fiche liée bloquée ou, à l'envoi, l'absence de suite verte refusent. `eteinte`
+  coupe la barrière ; c'est aussi le retour en arrière.
+- Le journal reste dans le dossier Git commun (`aic-barriere.journal`), il ne part jamais avec un envoi. Résumé :
+  `bash .ai/scripts/check-delivery-barrier.sh report` (`--detail` nomme les commits).
+- Un hook `post-commit` propre au projet doit appeler `check-delivery-barrier.sh post-commit` pour garder la trace des
+  commits faits sans contrôle.
+- **Relecture « non attestée »** : `adverse-review.sh` note chaque preuve déposée dans un registre propre au poste, hors du
+  dépôt : `$XDG_STATE_HOME/ai-context/relectures.registre`, sinon `~/.local/state/ai-context/relectures.registre`
+  (`AI_CONTEXT_REVIEW_REGISTRY` choisit un autre fichier). La barrière signale une preuve que ce registre ne connaît pas :
+  déposée sur un autre poste ou avant cette version (cas normal, rien à corriger), ou dont l'en-tête ou le verdict a changé.
+  Aucun cas d'attestation ne refuse, même sous `refuse`. Le texte des constats n'est pas vérifié. Des tests qui lancent
+  `adverse-review.sh --out` doivent poser `AI_CONTEXT_REVIEW_REGISTRY` sur un fichier jetable.
 - **Fiches hors Git** (`features.vcs_tracked: false`) : lancer une fois `bash .ai/scripts/docs-baseline.sh --write` après la
-  mise à jour, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit.
+  mise à jour.
+- **Autres avertissements nouveaux** : écarts de `check-product-links.sh` dans le tableau de `aic.sh ship` ; fiche nommée
+  exactement `passage`, `global`, `misc` ou `common` ; fiche sans `.worklog.md` ou journal sans fiche ; champs
+  `progress.step` ou `progress.resume_hint` de plus de 200 caractères ; blocage ouvert d'une fiche livrée ; en-tête de clé
+  privée ajouté ; avec `ship <scope/id>`, phase hors test, review et done, ou journal de plus de 14 jours.
+
+### Mettre à jour
+
+Partir d'un dépôt sans modification en cours, sur une branche à part :
+
+```bash
+git checkout -b maj-ai-context-2.0.0
+copier update --trust --defaults --conflict=rej --vcs-ref=v2.0.0
+chmod +x .githooks/*        # seulement si le projet a des hooks Git
+git status --short          # un fichier .rej signale une retouche locale à reporter à la main
+bash .ai/scripts/aic.sh ship
+```
+
+Pour revenir à la version précédente avant d'avoir envoyé, abandonner la branche ; après fusion, annuler le commit de mise
+à jour avec `git revert`.
+
+### Projet TFVC
+
+Rendu avec `vcs_provider` `tfvc` ou `auto`. Comme `copier update` ne tourne pas dans un workspace TFVC, reporter à la main,
+par la procédure de `docs/upgrading.md` :
+
+- les fichiers mis à jour, plus les nouveaux `.ai/scripts/tfvc-checkin-guard.sh`, `.ai/scripts/check-delivery-barrier.sh`
+  et `.ai/.tfignore` ;
+- dans `.claude/settings.json`, l'entrée `PreToolUse` de matcher `Bash|PowerShell`, commande
+  `bash "${CLAUDE_PROJECT_DIR:-.}/.ai/scripts/tfvc-checkin-guard.sh"`, délai 120. Un fichier modifié par le projet garde ses
+  entrées : ajouter seulement celle-ci.
+
+Quand Claude lance `tf checkin`, des lignes `BARRIERE:` disent ce qui manque et la commande continue. Sous
+`delivery.barrier: refuse`, elle est refusée, y compris quand rien n'a pu être jugé (`tf status` en échec, aucun changement
+vu, barrière en panne ou au-delà de 90 secondes). Codex, Visual Studio et un terminal n'ont pas de hook : lancer
+`bash .ai/scripts/aic.sh ship` avant d'archiver.
+
+### Limites connues
+
+- La cause de tests parfois instables n'est pas trouvée.
+- Vérifié sous macOS seulement : ni Linux, ni Windows, ni l'intégration continue GitHub ; TFVC sans vrai client `tf` ni vrai
+  serveur.
+- La barrière ne détecte pas une fraude délibérée : un faux programme de relecture, ou une ligne ajoutée à la main au
+  registre, passent.
 
 ---
 
@@ -204,7 +258,7 @@ clair au lieu de produire un rendu faux. Vérifier avec `copier --version`, puis
   ancien `tech_profile` : `fullstack-dotnet-react` devient `back_tech=dotnet` et `front_tech=react`.
 - **`tech_profile` est déprécié, pas retiré.** Ta réponse reste dans `.copier-answers.yml` et continue de
   fonctionner. Ne la supprime pas à la main avant d'avoir vérifié que la question correspondant à ta techno (`back_tech` ou `front_tech`) y figure : une question non posée pour ton profil de scopes n'est pas stockée, et `tech_profile` reste alors sa seule source.
-  Retrait prévu en v2.
+  Retrait prévu dans une version majeure ultérieure.
 - **Règles tech réorganisées.** `tech-dotnet.md` et `tech-react.md` gardent leurs règles et suivent
   désormais le même socle que les nouveaux presets, avec des sections ajoutées (réutilisabilité,
   maintenabilité, performance, sécurité côté React). Si tu avais modifié ces fichiers, `copier update
@@ -706,7 +760,7 @@ avant `copier update` **sauf** si ton `.copier-answers.yml` contient `gemini`
 
 Tu peux retirer `gemini` de ta réponse quand tu veux (`copier update` interactif, ou
 édition de `.copier-answers.yml`) — ce n'est pas urgent : la valeur sera retirée des
-choix en v2.
+choix dans une version majeure ultérieure.
 
 > Pourquoi la valeur n'a pas été retirée dès v1.0 : vérifié empiriquement que Copier,
 > face à une réponse stockée hors `choices`, jette la réponse **entière** et applique
@@ -735,7 +789,7 @@ Le message d'erreur de `check-features` rappelle cette commande.
   de signal d'adoption). Le code reste fonctionnel et livré ; il sort simplement de
   la surface recommandée.
 
-Retrait possible en v2. `bash .ai/scripts/aic.sh --help` classe désormais chaque
+Retrait possible dans une version majeure ultérieure. `bash .ai/scripts/aic.sh --help` classe désormais chaque
 route en `stable` / `stable-maintenance` / `deprecated` / `interne`.
 
 ### 4. Clés `.ai/config.yml` : deux placeholders devenus réels

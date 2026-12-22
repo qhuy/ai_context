@@ -67,13 +67,14 @@ Industrialiser la génération du contexte AI dans n'importe quel projet via `co
 
 - `copier copy` rend les fichiers `.jinja` et exclut conditionnellement les shims/règles selon `agents` et `scopes`.
 - `_message_after_copy` guide les prochaines étapes (activation hooks, scripts à lancer).
+- `_message_after_update` s'affiche à la fin de chaque `copier update` ; depuis la 2.0.0, il commence par un avertissement sur les contrôles qui peuvent refuser et par l'adresse de `MIGRATION.md` ; il informe, il ne bloque rien.
 - `copier update` re-applique les diffs sans casser les ajouts utilisateur.
 
 ## Contrats
 
 - `project_name` requis ; validateur bloque si vide.
 - `scope_profile` ∈ {minimal, backend, fullstack, custom} → dérive `scopes` (variable calculée).
-- `agents` multiselect ∈ {claude, codex, cursor, copilot, gemini} → conditionne shims. `gemini` est **déprécié** en v1.0 (aucun artefact rendu) mais reste dans `choices` : le retirer réinitialiserait la réponse `agents` entière au défaut chez un consommateur existant. Retrait en v2.
+- `agents` multiselect ∈ {claude, codex, cursor, copilot, gemini} → conditionne shims. `gemini` est **déprécié** en v1.0 (aucun artefact rendu) mais reste dans `choices` : le retirer réinitialiserait la réponse `agents` entière au défaut chez un consommateur existant. Retrait dans une version majeure ultérieure.
 - `docs_root` (default `.docs`) configure le dossier feature mesh.
 - `tech_profile` ∈ {generic, dotnet-clean-cqrs, react-next, fullstack-dotnet-react} → génère des règles stack optionnelles sans modifier les scopes métier.
 - `.ai/context-ignore.md` est rendu systématiquement pour guider la récupération de contexte Codex/on-demand.
@@ -146,3 +147,4 @@ Ce moteur produit le squelette consommé par `feature-mesh`, `feature-index-cach
 - 2026-08-07 (chantier restitution, R5) : `enable_codex_hooks` passe à `default: true` (copier.yml, question conservée pour l'opt-out ; help réécrit). Décision et motif portés par `workflow/codex-hooks-parity` ; `docs/variables.md` et `examples/fullstack-fr.yml` alignés. Le template rend aussi le nouvel output style `.claude/output-styles/aic-restitution.md` (contrat `workflow/agent-behavior`) et la clé `outputStyle` dans `.claude/settings.json`.
 - 2026-08-07 (remédiation quality gate) : `tests/unit/test-upgrade-v014-to-v1.sh`, déjà identifié par son en-tête comme test du moteur de template, entre dans `touches:` afin de fermer son statut d'orphelin sans changer son comportement.
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : nouvelle exclusion qui ne génère `.github/workflows/review-evidence.yml` que pour `vcs_provider: git` (en plus des conditions CI existantes) ; contrat de rendu inchangé.
+- 2026-12-22 — version 2.0.0 : message de fin de `copier update` modifié (avertissement et adresse de `MIGRATION.md`), retrait de `gemini` reporté à une version majeure ultérieure ; message vérifié par une mise à jour réelle depuis la v1.33.0.

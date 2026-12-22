@@ -89,7 +89,7 @@ Un projet généré choisit une techno pour son scope `back` et une pour son sco
 - **Code applicatif** : cette fiche ne livre que des règles. Le code de départ (back avec authentification, front branché) est décidé et cadré dans `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`, lots 1 à 12.
 - Contrat d'API Go ↔ Expo au-delà de l'authentification (équivalent de `stack-fullstack-dotnet-react`).
 - Profil de scopes « front seul ».
-- Retrait de `tech_profile` (prévu en v2).
+- Retrait de `tech_profile` (prévu dans une version majeure ultérieure).
 - Règles Cursor `.mdc` ou skills spécifiques par techno.
 
 ### Granularité / nommage
@@ -185,3 +185,4 @@ Sans objet.
 - 2026-12-19 — Test `tests/unit/test-tech-stack-presets.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
 - 2026-12-20 — Test `tests/unit/test-tech-stack-presets.sh` : la source candidate ne reçoit plus que `copier.yml` et `template/` (clone sans fichiers extraits, étiquettes publiées gardées), déclaration étendue à tout le modèle (registre « module → tests », `quality/gate-rapide`, lot 3) ; mêmes contrôles verts et mêmes volets sautés.
 - 2026-12-21 — Blocage CI levé par la preuve locale sur Copier 9.14.3 (voir Décisions) ; fiche clôturée.
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (retrait de `tech_profile` reporté à une version majeure ultérieure) ; aucun changement de comportement de cette fiche.

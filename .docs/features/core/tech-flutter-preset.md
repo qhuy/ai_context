@@ -74,7 +74,7 @@ Le socle de code doit s'appuyer sur un preset de règles qui existe déjà : la 
 - Code de départ Flutter : lot 10 (`core/starter-flutter-app`).
 - Contrat d'API, suite de conformité : lot 2 (`core/starter-api-contract`).
 - Mécanique `starter_code`, `Makefile`, CI du projet : lot 1 (`core/starter-engine`).
-- Retrait de `tech_profile` : prévu en v2, hors de ce chantier.
+- Retrait de `tech_profile` : prévu dans une version majeure ultérieure, hors de ce chantier.
 - Règles Cursor ou skills spécifiques par techno : hors périmètre, comme au lot 0.
 
 ### Granularité / nommage

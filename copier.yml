@@ -188,6 +188,8 @@ _message_after_copy: |
 
 _message_after_update: |
   ♻️  AI context mis à jour depuis le template.
+  ⚠️  Depuis la 2.0.0, des contrôles peuvent refuser un commit, un envoi ou `aic.sh ship`. Lire avant de committer :
+      https://github.com/qhuy/ai_context/blob/main/MIGRATION.md
   Cockpit de migration project-owned :
     1. Prévisualiser : bash .ai/scripts/aic.sh migrate plan
     2. Appliquer      : bash .ai/scripts/aic.sh migrate all --apply
@@ -266,7 +268,7 @@ vcs_provider:
 #     Un nouveau projet ne la voit jamais et ne la stocke pas.
 #  3. Tant qu'elle reste stockée, elle alimente le défaut de `back_tech` et
 #     `front_tech` : l'update d'un projet existant garde ses règles sans réponse
-#     nouvelle. Retrait prévu en v2. Verrou : tests/unit/test-tech-stack-presets.sh.
+#     nouvelle. Retrait prévu dans une version majeure ultérieure. Verrou : tests/unit/test-tech-stack-presets.sh.
 tech_profile:
   type: str
   default: generic
@@ -278,7 +280,7 @@ tech_profile:
   when: "{{ tech_profile is defined and tech_profile != 'generic' }}"
   help: >-
     DÉPRÉCIÉ — conservé pour les projets existants. Utiliser `back_tech` et
-    `front_tech`. Retrait prévu en v2.
+    `front_tech`. Retrait prévu dans une version majeure ultérieure.
 
 # Une seule techno par scope. La question est posée quand le profil de scopes
 # porte (ou peut porter, en `custom`) le scope, quand l'ancien `tech_profile`
@@ -346,11 +348,11 @@ agents:
   # jette la réponse ENTIÈRE et applique le défaut. Un consommateur en
   # `agents: [cursor, gemini]` se retrouvait donc en `[claude, codex]` : perte
   # silencieuse de cursor ET ajout non demandé de claude. La valeur reste donc
-  # valide (elle ne génère rien) et sera retirée en v2. Voir MIGRATION.md § v1.0.
+  # valide (elle ne génère rien) et sera retirée dans une version majeure ultérieure. Voir MIGRATION.md § v1.0.
   choices: [claude, codex, cursor, copilot, gemini]
   help: >-
     Agents dont les shims / hooks seront générés.
-    `gemini` est déprécié (aucun artefact généré, retrait prévu en v2) — ne pas le
+    `gemini` est déprécié (aucun artefact généré, retrait prévu dans une version majeure ultérieure) — ne pas le
     sélectionner pour un nouveau projet.
 
 enable_codex_hooks:

@@ -133,3 +133,4 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
   ```
 
   Question du pilote : « Confirmes-tu le passage de relais du périmètre workflow vers core et quality pour le lot des mentions obligatoires du message de commit, ou préfères-tu attendre la fin du lot en cours ? » Réponse : « Oui, je confirme ».
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (docs/variables.md) ; aucun changement de comportement de cette fiche.

@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v1.33.0 — « références des autres dépôts dans la recherche, recherche des règles accélérée » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v2.0.0 — « barrière de livraison qui signale, nouveaux refus au commit, à l'envoi et dans `aic.sh ship` » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,21 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v1.33.0)
+## État actuel (v2.0.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Barrière de livraison qui signale** — au commit, à l'envoi, dans `aic.sh ship` et avant un `tf checkin` lancé par
+  Claude : relecture absente, fiche liée bloquée, suite non verte. Mode `signale` par défaut ; un journal hors versionnage
+  et un registre des relectures propre au poste (`quality/review-evidence-gate`).
+- **Refus nouveaux** — `aic.sh ship` rend 1 sur un contrôle bloquant ; clé secrète refusée au commit ; envoi forcé sur la
+  branche par défaut refusé ; configuration illisible qui arrête au lieu d'être ignorée. Voir
+  [MIGRATION.md](MIGRATION.md) (`core/aic-surface-canonical`, `workflow/git-hooks`).
+- **Contre-avis sur une décision** — `adverse-review.sh --decision`, avis d'un autre modèle, jamais bloquant
+  (`core/aic-review-adverse-ai`).
 - **Règles métier déclarées par chaque fiche de fonction** — une fiche `feature` créée ou close répond par
   `knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôlé à la fin de tour, au commit et à la clôture
   (`workflow/rangement-regles-metier-et-decisions`).
@@ -121,7 +129,7 @@ impose une décision de bump explicite.
   hors test : la validation contre un serveur TFS réel, qui exige des credentials.
 - **`agents: gemini` déprécié** — plus aucun artefact rendu, valeur conservée dans
   `choices` (la retirer réinitialiserait la réponse `agents` au défaut chez un
-  consommateur existant). Retrait en v2.
+  consommateur existant). Retrait dans une version majeure ultérieure.
 - **Clés `context.*` réellement consommées** — `show_statuses` et `default_focus`
   ne sont plus des placeholders ; précédence env var > config > défaut.
 - **Release outillée** — `aic-release.sh` (source-only) exécute les étapes
