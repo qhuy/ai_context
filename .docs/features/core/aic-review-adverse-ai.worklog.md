@@ -298,3 +298,9 @@ chore(core): clôture de la revue par l'IA adverse
 - Décision du mainteneur, 2026-12-20 (constat N1). Question du pilote : « J'ajoute une fiche de contrat neuve pour
   l'outil de relecture ? ». Réponse : « Oui, la fiche ». Fiche créée : `core/aic-shell-review-evidence-deposit`, clé
   `aic-shell/review-evidence-deposit` ; `depends_on` ajouté ici.
+
+## 2026-12-22 — registre des relectures (trace)
+
+- Changement porté par `core/aic-shell-review-evidence-deposit` (détail et HANDOFF dans son journal) : `adverse-review.sh`
+  écrit une ligne au registre des relectures après chaque preuve de delta. Sélection du relecteur, verdict, repli,
+  intégrité et ligne `ADVERSE_REVIEW:` inchangés.

@@ -812,6 +812,33 @@ if [ -n "$OUT" ]; then
     decision:*|*/review/*.md) ;;
     *) cp "$LOG" "${OUT}.log" 2>/dev/null || true ;;
   esac
+  # Registre des relectures (core/aic-shell-review-evidence-deposit) : une ligne par preuve de
+  # delta déposée, hors du fichier de preuve, pour qu'un contrôle puisse reconnaître plus tard
+  # une preuve retouchée ou écrite sans relecture. Champs séparés par des tabulations : version,
+  # date UTC, empreinte du delta, empreinte des lignes qui décident (_lib.sh), verdict,
+  # relecteur, croisé, niveau. Aucun chemin, nom de fichier ni texte. Une seule écriture en
+  # ajout, sous la taille qu'un ajout écrit d'un bloc : des sessions simultanées ne mêlent pas
+  # leurs lignes. Un échec n'arrête rien et ne change pas le verdict : il est dit sur stderr.
+  # Le contre-avis (--decision) n'a pas de delta : aucune ligne. Limite : le registre atteste
+  # que ce script a déposé la preuve, pas qu'un vrai relecteur a tourné (un faux binaire dans
+  # le PATH, ou une ligne ajoutée à la main, passent).
+  if [ "$SCOPE_MODE" != "decision" ]; then
+    REGISTRY_WHY=""
+    if ! REGISTRY_FILE="$(review_registry_file)"; then
+      REGISTRY_WHY="emplacement inconnu : ni AI_CONTEXT_REVIEW_REGISTRY, ni XDG_STATE_HOME, ni HOME"
+    elif ! REGISTRY_PROOF="$(review_evidence_decisive_fingerprint "$OUT")"; then
+      REGISTRY_WHY="empreinte de la preuve impossible à calculer"
+    else
+      _aic_now_utc_to REGISTRY_NOW
+      REGISTRY_LINE="$(printf 'v1\t%s\tdelta=%s\tpreuve=%s\tverdict=%s\treviewer=%s\tcrossed=%s\tlevel=%s' \
+        "$REGISTRY_NOW" "$DELTA" "$REGISTRY_PROOF" "$VERDICT" "$ADVERSE" "$CROSSED" "$LEVEL")"
+      if ! mkdir -p "$(dirname "$REGISTRY_FILE")" 2>/dev/null \
+        || ! { printf '%s\n' "$REGISTRY_LINE" >> "$REGISTRY_FILE"; } 2>/dev/null; then
+        REGISTRY_WHY="écriture impossible dans $REGISTRY_FILE"
+      fi
+    fi
+    [ -z "$REGISTRY_WHY" ] || echo "adverse-review.sh : registre des relectures non écrit ($REGISTRY_WHY) ; la relecture et son verdict restent valables." >&2
+  fi
 else
   OUT="$WORK_OUT"
   trap - EXIT

@@ -2468,6 +2468,55 @@ decision_review_complete() {
   ' "$1"
 }
 
+# review_registry_file — emplacement du registre des relectures, où adverse-review.sh ajoute
+# une ligne par preuve de delta déposée (core/aic-shell-review-evidence-deposit). Seul endroit
+# qui en décide : AI_CONTEXT_REVIEW_REGISTRY s'il est posé (tests, poste particulier), sinon
+# `$XDG_STATE_HOME/ai-context/relectures.registre` si XDG_STATE_HOME est absolu, sinon
+# `$HOME/.local/state/ai-context/relectures.registre`. Hors du dépôt : commun aux copies de
+# travail du poste, sous Git comme sous TFVC, jamais versionné. Code 1 sans dossier utilisateur.
+review_registry_file() {
+  local base
+  if [[ -n "${AI_CONTEXT_REVIEW_REGISTRY:-}" ]]; then
+    printf '%s\n' "$AI_CONTEXT_REVIEW_REGISTRY"
+    return 0
+  fi
+  base="${XDG_STATE_HOME:-}"
+  if [[ "$base" != /* ]]; then
+    [[ -n "${HOME:-}" ]] || return 1
+    base="$HOME/.local/state"
+  fi
+  printf '%s/ai-context/relectures.registre\n' "${base%/}"
+}
+
+# review_evidence_decisive_fingerprint <preuve> — `sha256:<hex>` des lignes d'une preuve de
+# relecture qui décident pour check-review-evidence.sh : la ligne `---` d'ouverture, chaque
+# ligne de l'en-tête, la ligne `---` de fermeture, puis chaque ligne du corps qui commence par
+# `VERDICT` suivi de `:` (casse et espaces tolérés, `*`, `_`, `>` ou blancs devant : le motif de
+# body_verdicts). Chaque ligne perd son retour chariot et ses blancs de fin. Le reste du corps,
+# le nom et l'emplacement du fichier n'y entrent pas : retirer un chemin d'une phrase ou
+# renommer la preuve ne la change pas ; retoucher un champ d'en-tête ou une ligne `VERDICT:`
+# la change. Code 1 si le fichier ne commence pas par `---`, si l'en-tête n'est pas fermé ou
+# si aucun outil de hachage n'est disponible.
+review_evidence_decisive_fingerprint() {
+  local tmp hash
+  tmp="$(mktemp "${TMPDIR:-/tmp}/aic-preuve.XXXXXX")" || return 1
+  if ! LC_ALL=C awk '
+      { sub(/[ \t\r]+$/, "") }
+      NR == 1 { if ($0 != "---") exit 1; print; next }
+      !closed && $0 == "---" { closed = 1; print; next }
+      !closed { print; next }
+      /^[*>_[:space:]]*[Vv][Ee][Rr][Dd][Ii][Cc][Tt][[:space:]]*:/ { print }
+      END { if (!closed) exit 1 }
+    ' "$1" > "$tmp" 2>/dev/null; then
+    rm -f "$tmp"
+    return 1
+  fi
+  hash="$(_file_sha256 "$tmp")"
+  rm -f "$tmp"
+  [[ -n "$hash" ]] || return 1
+  printf 'sha256:%s\n' "$hash"
+}
+
 # feature_docs_on_disk — énumère fiches et worklogs depuis le disque (jamais
 # via git). Un chemin relatif par ligne, trié.
 feature_docs_on_disk() {

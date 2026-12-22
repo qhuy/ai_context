@@ -38,6 +38,16 @@ process_alive() {
 unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME \
   AI_CONTEXT_ADVERSE_REVIEW AIC_DOC_GATE
 
+# Registre des relectures : aucun scénario ne doit écrire dans celui du poste. Toutes les
+# relectures du test écrivent dans un registre jetable (AI_CONTEXT_REVIEW_REGISTRY), et
+# l'emplacement par défaut est lui-même détourné vers un dossier jetable (XDG_STATE_HOME,
+# absolu, passe avant HOME). La garde finale vérifie que cet emplacement par défaut n'a
+# jamais été créé : un scénario qui perdrait la variable la rend rouge, sans lire le vrai
+# fichier du poste, que d'autres tests ou chantiers peuvent écrire au même moment.
+registre_dir="$(mktemp -d /tmp/aic-adverse-registre-XXXXXX)"
+export AI_CONTEXT_REVIEW_REGISTRY="$registre_dir/commun.registre"
+export XDG_STATE_HOME="$registre_dir/etat-par-defaut"
+
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
 check "opt-out : code retour 0" "0" "$rc"
@@ -67,7 +77,7 @@ check "hôte indéterminé : raison nommée" "host-inconnu" "$(reason_of "$out")
 
 # --- Dépôt jetable : delta vide et reviewer qui écrit ----------------------
 tmp="$(mktemp -d /tmp/aic-adverse-review-XXXXXX)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp" "$registre_dir"' EXIT
 # Le dépôt jetable n'a pas de maillage : les scripts, eux, viennent du dépôt source.
 # Un maillage vide évite de lire les fiches du dépôt source depuis un autre dépôt.
 printf '{"schema_version":"1","features":[]}\n' > "$tmp/index.json"
@@ -571,6 +581,87 @@ check "sortie dans le dépôt : acceptée" "" "$(reason_of "$out")"
 check "sortie dans le dépôt : intégrité intacte" "intacte" "$(integrite_of "$out")"
 check "sortie dans le dépôt : fichier écrit" "0" "$([ -s rapport-revue.md ] && echo 0 || echo 1)"
 
+# --- Registre des relectures (core/aic-shell-review-evidence-deposit) ----------
+# Chaque preuve de delta déposée ajoute une ligne au registre, hors du fichier de preuve :
+# empreinte du delta, empreinte des lignes qui décident, verdict, relecteur, croisé, niveau.
+# Aucun chemin, nom de fichier ni texte n'y entre. Le registre ne change jamais l'issue.
+lib="$(dirname "$SCRIPT")/_lib.sh"
+empreinte_decisive() { bash -c '. "$1" && review_evidence_decisive_fingerprint "$2"' _ "$lib" "$1" 2>/dev/null; }
+reg="$tmp/registre-1"
+fp_reg="$(bash "$(dirname "$SCRIPT")/delta-fingerprint.sh")"
+rc=0; out="$(AI_CONTEXT_REVIEW_REGISTRY="$reg" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-preuve.md" 2>/dev/null)" || rc=$?
+check "registre : relecture réussie" "0:" "$rc:$(reason_of "$out")"
+check "registre : une ligne écrite" "1" "$(wc -l < "$reg" 2>/dev/null | tr -d ' ' || echo 0)"
+ligne="$(head -1 "$reg" 2>/dev/null || true)"
+champ() { printf '%s\n' "$ligne" | awk -F '\t' -v k="$1" '{ for (i = 3; i <= NF; i++) if (index($i, k "=") == 1) { print substr($i, length(k) + 2); exit } }'; }
+check "registre : version du format" "v1" "$(printf '%s\n' "$ligne" | cut -f1)"
+check "registre : date UTC" "1" "$(printf '%s\n' "$ligne" | cut -f2 | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' || true)"
+check "registre : empreinte du delta" "$fp_reg" "$(champ delta)"
+check "registre : empreinte des lignes qui décident" "$(empreinte_decisive "$tmp/reg-preuve.md")" "$(champ preuve)"
+check "registre : empreinte des lignes qui décident lisible" "1" "$(champ preuve | grep -cE '^sha256:[0-9a-f]{64}$' || true)"
+check "registre : verdict" "go" "$(champ verdict)"
+check "registre : relecteur" "claude" "$(champ reviewer)"
+check "registre : croisé, comme l'en-tête" "$(sed -n 's/^crossed: //p' "$tmp/reg-preuve.md")" "$(champ crossed)"
+check "registre : niveau, comme l'en-tête" "$(sed -n 's/^level: //p' "$tmp/reg-preuve.md")" "$(champ level)"
+check "registre : huit champs, rien d'autre" "8" "$(printf '%s\n' "$ligne" | awk -F '\t' '{ print NF }')"
+check "registre : ni chemin ni nom de fichier" "0" "$(printf '%s\n' "$ligne" | grep -c '/\|reg-preuve' || true)"
+check "registre : la ligne de sortie ne change pas" "1" "$(printf '%s\n' "$out" | grep -cE '^ADVERSE_REVIEW: ok reviewer=claude crossed=[a-z]+ verdict=go integrite=[a-z]+ delta=sha256:[0-9a-f]{64} out=[^ ]+$' || true)"
+# Une seconde preuve s'ajoute en fin de registre, sans effacer la première.
+AI_CONTEXT_REVIEW_REGISTRY="$reg" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-preuve-2.md" >/dev/null 2>&1 || true
+check "registre : ajout en fin, première ligne gardée" "2:$ligne" "$(wc -l < "$reg" 2>/dev/null | tr -d ' ' || echo 0):$(head -1 "$reg" 2>/dev/null || true)"
+
+# Repli : aucune preuve, aucune ligne.
+rc=0; out="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-repli" FAUX_RC=1 bash "$SCRIPT" --adverse=claude --out="$tmp/reg-repli.md" 2>/dev/null)" || rc=$?
+check "registre, repli : aucune ligne" "fallback:absent" "$(printf '%s\n' "$out" | sed -n 's/^ADVERSE_REVIEW: \([a-z]*\).*/\1/p'):$([ -e "$tmp/registre-repli" ] && echo present || echo absent)"
+
+# Empreinte des lignes qui décident : en-tête entier et lignes `VERDICT:` du corps, comme les lit
+# check-review-evidence.sh. Retoucher un verdict la change ; retirer un chemin d'une phrase du
+# corps, renommer le fichier ou passer en fins de ligne Windows ne la changent pas.
+ailleurs_reg="/$(printf 'home')/poste-voisin/depot/note.md"
+FAUX_SORTIE="Constat dans $ailleurs_reg, à revoir.
+VERDICT: go avec réserves" AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-2" \
+  bash "$SCRIPT" --adverse=claude --out="$tmp/reg-chemin.md" >/dev/null 2>&1 || true
+fp_depot="$(empreinte_decisive "$tmp/reg-chemin.md" || true)"
+check "empreinte : preuve de départ déposée et lisible" "1" "$(printf '%s\n' "$fp_depot" | grep -cE '^sha256:[0-9a-f]{64}$' || true)"
+check "empreinte : lignes qui décident du dépôt au registre" "$fp_depot" "$(head -1 "$tmp/registre-2" 2>/dev/null | awk -F '\t' '{ for (i = 3; i <= NF; i++) if (index($i, "preuve=") == 1) print substr($i, 8) }')"
+sed "s#$ailleurs_reg#le fichier voisin#" "$tmp/reg-chemin.md" > "$tmp/reg-sans-chemin.md"
+check "empreinte : chemin retiré du corps, identique" "$fp_depot" "$(empreinte_decisive "$tmp/reg-sans-chemin.md")"
+mv "$tmp/reg-sans-chemin.md" "$tmp/2026-12-22-renomme.ronde2.md"
+check "empreinte : fichier renommé, identique" "$fp_depot" "$(empreinte_decisive "$tmp/2026-12-22-renomme.ronde2.md")"
+sed 's/$/\r/' "$tmp/reg-chemin.md" > "$tmp/reg-crlf.md"
+check "empreinte : fins de ligne Windows, identique" "$fp_depot" "$(empreinte_decisive "$tmp/reg-crlf.md")"
+sed 's/^verdict: go avec réserves$/verdict: go/; s/^VERDICT: go avec réserves$/VERDICT: go/' "$tmp/reg-chemin.md" > "$tmp/reg-retouche.md"
+check "empreinte : retouche témoin appliquée" "2" "$(grep -cE '^(verdict|VERDICT): go$' "$tmp/reg-retouche.md" || true)"
+check "empreinte : verdict retouché, différente" "differente" "$([ "$(empreinte_decisive "$tmp/reg-retouche.md")" != "$fp_depot" ] && echo differente || echo identique)"
+sed 's/^level: .*/level: trivial/' "$tmp/reg-chemin.md" > "$tmp/reg-niveau.md"
+check "empreinte : autre champ d'en-tête retouché, différente" "differente" "$([ "$(empreinte_decisive "$tmp/reg-niveau.md")" != "$fp_depot" ] && echo differente || echo identique)"
+printf 'Pas une preuve.\n' > "$tmp/reg-sans-entete.md"
+rc=0; empreinte_decisive "$tmp/reg-sans-entete.md" >/dev/null || rc=$?
+check "empreinte : fichier sans en-tête, code 1" "1" "$rc"
+
+# Registre impossible à écrire : la relecture réussit, son verdict ne change pas, un avertissement
+# distinct est écrit sur la sortie d'erreur.
+printf 'fichier ordinaire\n' > "$tmp/pas-un-dossier"
+rc=0; err="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/pas-un-dossier/registre" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-ko.md" 2>&1 >"$tmp/reg-ko.out")" || rc=$?
+check "registre non inscriptible : relecture réussie" "0:go" "$rc:$(sed -n 's/.* verdict=\(.*\) integrite=.*/\1/p' "$tmp/reg-ko.out")"
+check "registre non inscriptible : preuve déposée" "verdict: go" "$(grep -m1 '^verdict:' "$tmp/reg-ko.md" 2>/dev/null)"
+check "registre non inscriptible : avertissement" "1" "$(printf '%s\n' "$err" | grep -c 'registre des relectures non écrit' || true)"
+
+# Emplacement : la variable d'environnement d'abord, puis XDG_STATE_HOME, puis le dossier
+# utilisateur. Un XDG_STATE_HOME relatif est ignoré, comme le prévoit sa norme.
+# shellcheck disable=SC2016  # `$1` est développé par le bash enfant, pas ici.
+emplacement() { env -u AI_CONTEXT_REVIEW_REGISTRY "$@" bash -c '. "$1" && review_registry_file' _ "$lib" 2>/dev/null; }
+emplacement_avec_variable() { bash -c '. "$1" && review_registry_file' _ "$lib" 2>/dev/null; }
+check "emplacement : variable respectée" "$tmp/ici.registre" "$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/ici.registre" emplacement_avec_variable)"
+check "emplacement : XDG_STATE_HOME" "$tmp/etat/ai-context/relectures.registre" "$(emplacement XDG_STATE_HOME="$tmp/etat" HOME="$tmp/maison")"
+check "emplacement : dossier utilisateur" "$tmp/maison/.local/state/ai-context/relectures.registre" "$(emplacement -u XDG_STATE_HOME HOME="$tmp/maison")"
+check "emplacement : XDG_STATE_HOME relatif ignoré" "$tmp/maison/.local/state/ai-context/relectures.registre" "$(emplacement XDG_STATE_HOME=etat HOME="$tmp/maison")"
+rc=0; emplacement -u XDG_STATE_HOME -u HOME >/dev/null || rc=$?
+check "emplacement : sans dossier utilisateur, code 1" "1" "$rc"
+rc=0; env -u AI_CONTEXT_REVIEW_REGISTRY -u XDG_STATE_HOME HOME="$tmp/maison" \
+  bash "$SCRIPT" --adverse=claude --out="$tmp/reg-maison.md" >/dev/null 2>&1 || rc=$?
+check "emplacement par défaut : dossier créé, une ligne" "0:1" "$rc:$(wc -l < "$tmp/maison/.local/state/ai-context/relectures.registre" 2>/dev/null | tr -d ' ' || echo 0)"
+
 # --- Revue de vérification (--previous) -------------------------------------
 # Le relecteur reçoit la revue précédente et vérifie ses constats ; l'empreinte du
 # delta complet et le niveau exigé restent ceux du delta courant, jamais ceux de la
@@ -879,8 +970,9 @@ avis=.docs/pilots/registre-D1-contre-avis.md
 
 # Nominal : autre fournisseur, avis déposé à côté du registre, lié à la proposition.
 : > "$tmp/claude.args"; git add -A; git commit -qm "registre"
-out="$(FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+out="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-decision" FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
 check "décision : avis obtenu sans delta, croisé" "yes" "$(crossed_of "$out")"
+check "décision : aucun contre-avis au registre des relectures" "absent" "$([ -e "$tmp/registre-decision" ] && echo present || echo absent)"
 check "décision : verdict propre au contre-avis" "favorable avec réserves" "$(verdict_of "$out")"
 check "décision : intégrité relevée" "intacte" "$(integrite_of "$out")"
 check "décision : avis déposé à côté du registre" "out=$avis" "${out##* }"
@@ -982,6 +1074,9 @@ unset FAUX_SORTIE FAUX_CODEX_SORTIE
 rm -f "$tmp/bin/codex"
 
 cd - >/dev/null
+
+check "garde : chaque relecture a écrit dans le registre jetable" "present" "$([ -s "$AI_CONTEXT_REVIEW_REGISTRY" ] && echo present || echo absent)"
+check "garde : emplacement par défaut jamais créé" "absent" "$([ -e "$XDG_STATE_HOME/ai-context" ] && echo present || echo absent)"
 
 echo
 if [ "$fails" -eq 0 ]; then
