@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **`doctor` dit la vérité sur les hooks Git** (`quality/doctor`) : il contrôle chaque hook de `.githooks` dans le dossier que Git utilise vraiment, chemin complet compris, et signale les hooks absents ou non exécutables (`--strict` rend alors 1).
+
 ## [2.0.0] — 2026-12-22
 
 > **MAJOR.** Des commandes et des hooks refusent désormais ce qu'ils laissaient passer. Avant de mettre à jour, lire

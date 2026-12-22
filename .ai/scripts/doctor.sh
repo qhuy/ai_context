@@ -131,8 +131,10 @@ else
 fi
 
 if [[ "$vcs" == "git" && "$inside_git" -eq 1 ]]; then
-  hooks_path="$(git config --get core.hooksPath || true)"
-  if [[ "$hooks_path" == ".githooks" ]]; then
+  # Le dossier que Git utilise vraiment : core.hooksPath relatif, complet ou en ~.
+  hooks_dir="$(git rev-parse --git-path hooks 2>/dev/null || true)"
+  hooks_dir="${hooks_dir%/}"
+  if [[ "${hooks_dir##*/}" == ".githooks" ]]; then
     ok "git hooks path configured (.githooks)"
   else
     warn "git hooks path not set to .githooks"
@@ -211,21 +213,31 @@ if [[ -f ".claude/settings.json" ]] && command -v jq >/dev/null 2>&1; then
   fi
 fi
 
-# Hooks exécutables (si core.hooksPath pointe vers .githooks)
-if [[ "$vcs" == "git" && "$inside_git" -eq 1 ]] && [[ -d ".githooks" ]]; then
-  hooks_path_check="$(git config --get core.hooksPath || true)"
-  if [[ "$hooks_path_check" == ".githooks" ]]; then
-    not_exec=()
-    for h in .githooks/commit-msg .githooks/pre-commit .githooks/post-checkout; do
-      [[ -f "$h" ]] || continue
-      [[ -x "$h" ]] || not_exec+=("$h")
-    done
-    if [[ ${#not_exec[@]} -eq 0 ]]; then
-      ok "hooks git exécutables"
-    else
-      ko ".githooks/* non exécutables — les hooks resteront muets : ${not_exec[*]}"
-      add_action "chmod +x .githooks/commit-msg .githooks/pre-commit .githooks/post-checkout"
+# Chaque hook livré dans .githooks, tel que Git le trouvera dans le dossier utilisé.
+if [[ "$vcs" == "git" && "$inside_git" -eq 1 && "${hooks_dir##*/}" == ".githooks" && -d ".githooks" ]]; then
+  missing=()
+  not_exec=()
+  chmod_args=""
+  for h in .githooks/*; do
+    [[ -f "$h" && "${h##*/}" != "README.md" ]] || continue
+    used="$hooks_dir/${h##*/}"
+    if [[ ! -f "$used" ]]; then
+      missing+=("$used")
+    elif [[ ! -x "$used" ]]; then
+      not_exec+=("$used")
+      chmod_args="$chmod_args \"$used\""
     fi
+  done
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    ko "hooks git absents — ils ne se déclencheront pas : ${missing[*]}"
+    add_action "git config core.hooksPath .githooks"
+  fi
+  if [[ ${#not_exec[@]} -gt 0 ]]; then
+    ko "hooks git non exécutables — les hooks resteront muets : ${not_exec[*]}"
+    add_action "chmod +x$chmod_args"
+  fi
+  if [[ ${#missing[@]} -eq 0 && ${#not_exec[@]} -eq 0 ]]; then
+    ok "hooks git exécutables"
   fi
 fi
 

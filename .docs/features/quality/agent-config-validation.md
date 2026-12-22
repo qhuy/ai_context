@@ -148,3 +148,4 @@ Cette fiche couvre uniquement la validation des configs agent. Les règles de fo
   avant d'écrire, remède écrit en ligne dans chaque boucle (aucune fonction créée) ; la boucle qui range la liste des fichiers `.codex` n'écrit rien et reste telle
   quelle. Sorties et codes de retour inchangés. Scénario sous `/bin/bash` 3.2 dans `test-check-agent-config.sh`.
   Détail et preuves : worklog, entrées du 2026-12-21.
+- 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : `doctor.sh` contrôle chaque hook livré dans le dossier que Git utilise ; aucun changement de comportement de cette fiche.

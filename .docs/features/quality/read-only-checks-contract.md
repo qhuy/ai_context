@@ -231,3 +231,4 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `aic.sh ship` lance aussi `check-delivery-barrier.sh check`, sans journal ni écriture dans l'arbre de travail ; `pre-push` écrit seulement le journal du dossier Git. `MIGRATION.md` annonce la barrière à l'envoi.
 - 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
+- 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : `doctor.sh` contrôle chaque hook livré dans le dossier que Git utilise ; aucun changement de comportement de cette fiche.
