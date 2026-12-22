@@ -295,3 +295,4 @@ Sans objet : aucune interface dans ce lot ; les écrans sont livrés par les soc
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-12-08 — Test `tests/unit/test-starter-go-api.sh` : maintenance automatique de git désactivée pour ses commits, comme pour les autres socles ; elle recompactait les objets pendant le clonage de copier (échec intermittent dans la suite complète de la release v1.29.0, test vert seul).
 - 2026-12-19 — Test `tests/unit/test-starter-go-api.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
+- 2026-12-20 — Test `tests/unit/test-starter-go-api.sh` : déclaration étendue au module `cadre-agents` (registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.

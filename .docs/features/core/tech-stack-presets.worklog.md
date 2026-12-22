@@ -49,3 +49,48 @@
 
 - Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `template/.ai/rules/stack-fullstack-dotnet-react.md.jinja` dit « un scope primaire par tâche » au lieu de « par tour ». Presets inchangés.
 - `tests/unit/test-tech-stack-presets.sh` : empreintes de `front.mdc` (React, Expo) recalculées ; avec l'ancien mot, le rendu redonne les anciennes empreintes, donc seul ce mot a changé.
+
+## 2026-12-19 — clones de Copier en échec au hasard (quality/gate-rapide)
+
+- `tests/unit/test-tech-stack-presets.sh` : le dépôt source du test est cloné avec `maintenance.auto=false`, pour que git ne regroupe pas ses objets pendant que Copier le clone ; en cas d'échec, le test affiche la fin du journal de Copier et non plus le début. Aucune vérification retirée.
+- Cause, mesures et contre-épreuve : `.docs/features/quality/gate-rapide.worklog.md`, entrée du 2026-12-19.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- `copier.yml` et README du gabarit : barrière TFVC seulement ; préréglages inchangés.
+
+## 2026-12-21 — blocage CI levé par une preuve rejouée sur le poste
+
+- Décision de l'utilisateur (2026-12-21). Question du pilote : « Que fait-on du blocage ancien de la fiche des presets techniques : le lever par une preuve rejouée ici, ou ne rien faire ? » Réponse : « Lever le blocage ».
+- Preuve : `copier.yml:11` → `_min_copier_version: "9.14.3"` ; `command -v copier` → Copier installé par Homebrew ; `copier --version` → `copier 9.14.3` (égal au plancher, rien installé). `caffeinate -d perl -e 'alarm 900; exec @ARGV' bash tests/unit/test-tech-stack-presets.sh </dev/null` → code 0, 4 min 39 s, 18 lignes `✓`, aucune ligne « volets rendu ignorés ». macOS 26.6.2.
+- Limite acceptée : macOS seulement, Linux et Windows non vérifiés ; le job `copier-floor` n'a jamais été exécuté.
+- Fiche : blocage vidé, `progress.step` et `resume_hint` corrigés (l'ancien texte citait le plancher 9.0.0, relevé à 9.14.3 le 2026-11-26) ; Validation et Risques alignés sur le plancher réel.
+
+## 2026-12-21 — preuves mesurées avant la seconde relecture
+
+- Relecture croisée n° 1 (`tech-stack-presets/review/2026-12-21-c0f0e159.md`, Codex, `blocked`) : clôture sans suite complète ni non-régression. Lot replacé ensuite sur `ceb374b0`, contenu inchangé.
+- Suite complète n° 1 : `check-baseline-regression.sh` (commande `quality.full_test_cmd` = `bash tests/run-unit-tests.sh`, tous les `tests/unit/*.sh`, `.ai/project/config.yml:43`), 2026-12-21 de 09:23:57 à 09:32:59 UTC, arbre `ac75677cd16acbe3106aa7a09829a4c71c8b0c72` (contenu présent sans cette entrée) → `BASELINE: ok reason=suite-verte` ; `UNIT_TESTS: ok total=153 passed=153 failed=0` ; `test-tech-stack-presets` vert (380 s).
+- Rendu du gabarit : `tests/smoke-test.sh` (hors `full_test_cmd`, lancé à part), 09:33:12 à 09:34:33 UTC, même contenu → code 0, `✅ smoke-test PASS`, étapes 28 et 28b (rendus `tech_profile`, go×expo, matrice) vertes.
+- Test ciblé déjà rejoué (entrée précédente) : `test-tech-stack-presets.sh` vert sur Copier 9.14.3, plancher déclaré.
+- Point du relecteur (ligne 30 de ce journal, 2026-11-26) : la non-régression rendait alors `preexisting reason=rouge-sur-base-et-branche`, 28 tests rouges sur `main` comme sur la branche, et `smoke-test.sh` rouge, sur l'environnement Git Bash du poste Windows (`grep` qui plante sous charge, `jq` introuvable). Aujourd'hui, sur macOS, la suite complète (153/153) et `smoke-test.sh` sont verts. Les environnements diffèrent : cela ne prouve pas que ces 28 tests passent sous Git Bash.
+- Limite : macOS seulement (26.6.2) ; Linux et Windows non vérifiés ; le job `copier-floor` n'a jamais été exécuté.
+
+## 2026-12-21 09:58 UTC — DONE
+
+Entrée rédigée avant la suite numéro 2 ; titre redaté lors de cette retouche.
+
+### Evidence
+- Build : sans objet (gabarit et règles, aucun binaire) ; rendu `bash tests/smoke-test.sh` ✅ (code 0, `✅ smoke-test PASS`)
+- Tests : `bash tests/unit/test-tech-stack-presets.sh` sur Copier 9.14.3 ✅ (18 vérifications) ; suite complète n° 1 `check-baseline-regression.sh` ✅ (`UNIT_TESTS: ok total=153 passed=153 failed=0`)
+- Revue du delta : `.docs/features/core/tech-stack-presets/review/2026-12-21-c0f0e159.ronde2.md` (codex, go) ; ronde 1 `2026-12-21-c0f0e159.md` (codex, blocked) conservée
+- Non-régression : suite n° 1 `BASELINE: ok reason=suite-verte`, arbre `ac75677cd16acbe3106aa7a09829a4c71c8b0c72` (avant l'entrée de preuves et ce scellage). Le commit n'a lieu que sur `BASELINE: ok` pour l'arbre final.
+
+### Résumé livré
+- Blocage « CI GitHub non démarrée » levé par décision de l'utilisateur du 2026-12-21, sur preuve rejouée au poste : plancher Copier 9.14.3 vert.
+- Limite : macOS seulement ; Linux et Windows non vérifiés ; job `copier-floor` jamais exécuté.
+- Fiche alignée sur le plancher réel (Validation, Risques) et passée en `done`.
+
+### Commit suggéré
+docs(core): lever le blocage CI des presets par une preuve locale sur Copier 9.14.3
+
+(Respecte Conventional Commits — fr.)

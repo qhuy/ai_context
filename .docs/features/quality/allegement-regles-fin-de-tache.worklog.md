@@ -89,3 +89,14 @@
 - Limites écrites dans le rapport : le banc désactive les hooks et n'atteint jamais « Prêt à livrer » (garanties non exercées) ; les exercices n'ont pas de suite de tests (action « tests du périmètre » non observée) ; les valeurs de A diffèrent de celles du lot 4 (base `27c7970` au lieu de `9d3c31c`, autres fusions entre-temps, identiques dans A et B).
 - Rapport et preuves publiés sous `docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites*` (rapport, résultats bruts, analyse JSON, copie du manifeste). Fiche mise à jour : Historique, section Lot 4b (résultat), métadonnées de reprise.
 - Relecture Codex du rapport de remesure (`gpt-5.6-sol`, réflexion `high`, croisée, niveau `risky`, trois passes) : passe 1 `go avec réserves` (empreinte `9d8711b7`, deux constats : une ligne de worklog annonçait des relectures sans preuve, formulation trop forte sur le témoin de bruit), passe 2 `go avec réserves` (empreinte `d706f716`, métadonnées de reprise de `product/agent-efficacy-benchmark` à jour), passe 3 **go** (empreinte `23d77750`), tous constats levés. Preuves sous `allegement-regles-fin-de-tache/review/2026-11-24-{9d8711b7,d706f716,23d77750}.md` (chemins personnels retirés). Limite notée par Codex : les comptes tirés des journaux privés ne se recalculent qu'avec le paquet local.
+
+## 2026-12-20 — contrôles structurels lancés par une seule commande
+
+- Reçu de `core/aic-surface-canonical` (HANDOFF du 2026-12-20, lot à deux domaines validé par le mainteneur). La Phase 1 de `quality-gate.md` et son miroir demandent une commande, `aic.sh ship`, au lieu de douze ; les lignes correspondantes du tableau de la Phase 4 sont reprises de sa sortie. Aucun contrôle retiré, natures inchangées.
+- Taille de la procédure (caractères) : 12 112 → 10 797 dans le dépôt, 12 848 → 10 938 dans le gabarit.
+- Les assertions qui lisaient la liste dans la procédure lisent désormais la commande : `test-quality-gate-adoption-mode.sh`, `test-task-completion-states.sh`, `test-business-knowledge-pointers.sh`.
+- Gates proportionnée et « Prêt à livrer » inchangées : `aic.sh ship` n'est demandé que pour « Prêt à livrer ».
+
+## 2026-12-20 — `aic.sh ship` bloque par son code de retour
+
+- Reçu de `core/aic-surface-canonical` (HANDOFF du 2026-12-20) : la Phase 1 ne demande plus de lire le tableau pour décider ; un code non nul vaut NO-GO. Les avertissements restent affichés et à citer.

@@ -292,6 +292,10 @@ if ! printf '%s' "$ship_out" | grep "^- revue du delta: REVIEW_EVIDENCE: " >/dev
   echo "  ✗ aic.sh ship n'affiche pas l'état de la preuve de revue"
   exit 1
 fi
+if ! printf '%s' "$ship_out" | grep "^> BARRIERE: " >/dev/null; then
+  echo "  ✗ aic.sh ship n'affiche pas la barrière de livraison"
+  exit 1
+fi
 if ! printf '%s' "$ship_out" | grep "^- non-régression: BASELINE: skipped reason=quality.full_test_cmd-absent" >/dev/null; then
   echo "  ✗ aic.sh ship n'affiche pas l'état de la non-régression (clé absente => skipped)"
   exit 1
@@ -305,7 +309,7 @@ if ! printf '%s' "$dev_out" | grep "^- cockpit AI Debate : non configuré" >/dev
   echo "  ✗ aic.sh dev ne déclare pas le cockpit non configuré dans un scaffold neuf"
   exit 1
 fi
-for s in delta-fingerprint review-level check-review-evidence check-baseline-regression; do
+for s in delta-fingerprint review-level check-review-evidence check-baseline-regression check-delivery-barrier; do
   if [[ ! -x "$OUT/.ai/scripts/$s.sh" ]]; then
     echo "  ✗ $s.sh absent ou non exécutable dans le scaffold"
     exit 1

@@ -65,3 +65,37 @@
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `.ai/guardrails.md` définit le scope « par tâche » au lieu de « par tour ». `CHANGELOG.md`, rubrique `[Unreleased]`, annonce le lot.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles : ids génériques, hook `Stop`, fiche nommée de `aic.sh ship`) ; sans changement du comportement de cette fiche.
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles, lot 2 : clé secrète au commit, hook `pre-push`, deux signalements) ; aucun changement de comportement de cette fiche.
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (barrière au commit, porteur `quality/review-evidence-gate`) ; aucun changement de comportement de cette fiche.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` ; aucun changement de comportement de cette fiche.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, lecteur de configuration) : surface traversée, `CHANGELOG.md` et `MIGRATION.md` (un réglage illisible peut faire refuser un commit ou un envoi) ; aucun changement de code de départ.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- CHANGELOG et MIGRATION : entrées de la barrière TFVC, du relevé et des corrections ; rien du code de départ.
+
+## 2026-12-20 — traversée par `core/aic-review-adverse-ai`, dépôt de la preuve
+
+- 2026-12-20 (traversée par `core/aic-review-adverse-ai`, dépôt de la preuve) : `CHANGELOG.md` annonce la correction ; comportement de cette fiche inchangé.
+
+## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
+
+- MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
+
+- 2026-12-21 (traversée par `quality/review-depth-by-risk`, configuration illisible) : surface traversée, `CHANGELOG.md` (rubrique « Corrigé ») ; aucun changement de comportement de cette fiche.
+
+## 2026-12-20 — traversée par `core/feature-index-cache`, boucles qui écrivent
+
+- 2026-12-20 (traversée par `core/feature-index-cache`, boucles qui écrivent) : surface traversée, `CHANGELOG.md` (rubrique Corrigé, plus de ligne perdue dans les listes sous Bash 3.2) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
+
+- MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.

@@ -13,7 +13,7 @@
 #   Playwright contre le back Go et Keycloak (CTR-5, AUT-6, UX-2, PRV-1), MOD-1
 #   exécutée, front seul (make gen-client, make check, retrait de l'exemple).
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test.
-# registre: modules=code-de-depart,rendu-et-regles audit=live
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents audit=live
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"

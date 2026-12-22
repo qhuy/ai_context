@@ -250,7 +250,11 @@ fi
 # 46 depuis le 2026-11-26 (core/starter-engine, MINOR) : dix exclusions du code
 # de départ (rendu à la première génération seulement) et le client généré sans front.
 # 47 depuis le 2026-11-27 (core/starter-go-api, MINOR) : docs/security-baseline.md.
-expect "nombre de règles _exclude" "47" "$(yq -r '._exclude | length' copier.yml)"
+# 48 depuis le 2026-12-20 (quality/review-evidence-gate, MINOR) : `.ai/.tfignore`, rendu pour tfvc et auto.
+expect "nombre de règles _exclude" "48" "$(yq -r '._exclude | length' copier.yml)"
+expect "prédicat .tfignore (TFVC ou détection automatique)" \
+  "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}" \
+  "$(yq -r '._exclude[] | select(contains("tfignore"))' copier.yml)"
 expect "prédicat CI (lite n'a jamais de CI)" \
   "{% if adoption_mode == 'lite' or (not enable_ci_guard and adoption_mode != 'strict') %}.github/workflows{% endif %}" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"

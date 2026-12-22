@@ -92,3 +92,17 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `template/.ai/scripts/_lib.sh.jinja`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/knowledge.sh.jinja`, `tests/unit/test-rule-declaration.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` : `quality-gate.md` (miroir compris) lance `aic.sh ship` ; déclaration des règles métier inchangée, toujours portée par `feature-done` seul.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : `quality-gate.md` et son miroir ; déclaration des règles métier inchangée.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; la déclaration des règles métier n'est pas modifiée. `business-knowledge.md` : seule la phrase sur la longueur des champs d'en-tête change.
+
+## 2026-12-20 — surface traversée : mode contre-avis
+
+- Porteur `core/aic-review-adverse-ai` : `_lib.sh` gagne trois fonctions `decision_*`, sans lien avec le contrôle de déclaration des règles métier, inchangé.
+
+- 2026-12-20 (surface traversée, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
+
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier ; la déclaration des règles métier n'est pas modifiée.

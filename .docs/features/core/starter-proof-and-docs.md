@@ -175,3 +175,4 @@ Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve d
 - 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : `CHANGELOG.md` reçoit l'entrée de cet ajout ; contenu propre à cette fiche inchangé.
 - 2026-12-19 (traversée par `core/rule-reference-search`, recherche des règles plus rapide) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-20 — surface traversée : release v1.33.0 (CHANGELOG, MIGRATION) ; aucun changement de comportement de cette fiche.
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, README) ; aucun changement de comportement de cette fiche.

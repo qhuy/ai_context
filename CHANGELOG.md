@@ -2,6 +2,80 @@
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-22
+
+> **MAJOR.** Des commandes et des hooks refusent désormais ce qu'ils laissaient passer. Avant de mettre à jour, lire
+> « Ce qui casse » et `MIGRATION.md`, qui donne les étapes pour un projet Git, pour un espace de travail TFVC et pour
+> un projet qui a déjà son propre hook `pre-push`. Aucune réponse Copier ni clé de configuration n'est à changer. Une
+> barrière de livraison arrive en mode « signale » : elle avertit et ne refuse pas. Aucun retrait n'est fait : tout ce
+> qui était annoncé « en v2 » est reporté à une version majeure ultérieure.
+
+### Ce qui casse
+
+- **`bash .ai/scripts/aic.sh ship` rend 1 quand un contrôle bloquant échoue** (`core/aic-surface-canonical`) : il rendait
+  toujours 0. Un avertissement garde 0. `aic.sh ship <scope/id>` rend aussi 1 quand la fiche nommée a un blocage ouvert.
+- **Le commit refuse une clé secrète de forme connue** (`workflow/git-hooks`) dans une ligne ajoutée.
+- **Nouveau hook `pre-push`** (`workflow/git-hooks`) : un envoi forcé qui réécrit la branche par défaut du dépôt distant,
+  ou sa suppression, est refusé.
+- **`check-agent-config.sh` refuse un hook `Stop` qui cite `check-feature-freshness.sh`**
+  (`quality/agent-config-validation`) : son code de retour y est ignoré.
+- **Un fichier de configuration présent mais illisible arrête au lieu d'être ignoré** : contrôle de fraîcheur, mentions
+  obligatoires du message de commit, `knowledge check-links --gate`, niveau de relecture, et commit ou envoi quand la
+  barrière ne peut pas lire son réglage. Chacun appliquait en silence la valeur par défaut, parfois la moins stricte.
+- **TFVC sous Git Bash ou Cygwin** (`core/vcs-provider-abstraction`) : les changements en attente sont enfin vus ; la
+  fraîcheur, qui passait sans rien contrôler, peut maintenant refuser.
+
+### Ajouté
+
+- **Barrière de livraison, qui signale** (`quality/review-evidence-gate`) : au commit, à l'envoi, dans `aic.sh ship` et,
+  sous TFVC, avant un `tf checkin` lancé par Claude, `check-delivery-barrier.sh` dit s'il manque une relecture du contenu
+  exact, si une fiche liée est bloquée et, à l'envoi, s'il manque un verdict vert de la suite. Elle tient un journal, jamais
+  versionné ; `check-delivery-barrier.sh report` le résume. Elle ne refuse rien par défaut ; `delivery.barrier` vaut
+  `signale`, `refuse` ou `eteinte`. Un commit fait sans les contrôles (`--no-verify`, cherry-pick, revert, rebase) est
+  affiché après coup.
+- **Registre des relectures du poste** (`core/aic-review-adverse-ai`, `quality/review-evidence-gate`) : chaque preuve
+  déposée est notée hors du dépôt (`~/.local/state/ai-context/relectures.registre` par défaut). La barrière signale une
+  preuve que ce registre ne connaît pas, sans jamais refuser. C'est la première fois qu'un script d'AI Context écrit hors
+  du dossier du projet.
+- **Contre-avis d'un autre modèle sur une décision** (`core/aic-review-adverse-ai`) :
+  `adverse-review.sh --decision=<fichier>#D1`. L'avis ne bloque rien.
+- **Verdict de la suite lu sans la lancer** : `check-baseline-regression.sh --lookup`.
+
+### Modifié
+
+- **`aic.sh ship` lance tous les contrôles structurels de livraison** (`core/aic-surface-canonical`), sans s'arrêter au
+  premier échec, et imprime leur tableau. La commande dure plus longtemps.
+- **Nouveaux avertissements, jamais bloquants** (`core/feature-mesh`, `core/aic-surface-canonical`) : écarts de
+  `check-product-links.sh` ; fiche nommée `passage`, `global`, `misc` ou `common` ; fiche sans journal ou journal sans
+  fiche ; champs `progress.step` ou `progress.resume_hint` de plus de 200 caractères ; blocages ouverts des fiches livrées ;
+  en-tête de clé privée ajouté ; avec `ship <scope/id>`, phase trop peu avancée ou journal de plus de 14 jours.
+
+### Corrigé
+
+- **Preuve de relecture déposée sans retouche à la main** (`core/aic-review-adverse-ai`) : `adverse-review.sh --out` crée
+  le dossier `review/` d'une fiche existante, rend les chemins relatifs au dépôt et retire les blancs en trop.
+- **Plus de ligne perdue dans les listes sous le Bash 3.2 de macOS** : des fichiers, des fiches ou des messages de refus
+  pouvaient disparaître, souvent sans message.
+- **`aic.sh dev launch` dit pourquoi il refuse** quand la copie de la branche d'intégration échoue
+  (`workflow/aic-dev-chantier-autonome`) : l'étape en échec et son erreur.
+- **L'aide de `knowledge check-links --gate` dit ses trois réglages** (liens, copies, relectures), et non le seul
+  `knowledge.links_strict`.
+- **Exemples d'identifiants de fiche** (`workflow/feature-id-naming-guard`) : ils portaient des tirets bas, que
+  `check-features.sh` refuse.
+
+### Tests
+
+- Suite du dépôt source (`quality/gate-rapide`) : entretien automatique de Git coupé, registre des relectures jetable, et
+  relevé des tests longs fiabilisé.
+
+### Limites connues
+
+- La cause de tests parfois rouges puis verts sans aucune modification n'est pas trouvée.
+- Vérifié sous macOS seulement : ni Linux, ni Windows, ni l'intégration continue GitHub. Le volet TFVC n'a été essayé ni
+  avec le vrai client `tf`, ni sur un vrai serveur.
+- La barrière ne détecte pas une fraude délibérée : un faux programme de relecture, ou une ligne ajoutée à la main au
+  registre, passent.
+
 ## [1.33.0] — 2026-12-20
 
 > **MINOR.** La recherche montre aussi les références métier des dépôts déclarés sur le poste, et la recherche des règles

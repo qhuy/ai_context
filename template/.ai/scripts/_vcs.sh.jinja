@@ -135,6 +135,14 @@ _vcs_relativize_path() {
   local root_norm path_norm prefix_len root_prefix
   root_norm="$(_vcs_normalize_path "$root")"
   path_norm="$(_vcs_normalize_path "$path")"
+  # Git Bash et Cygwin écrivent la racine `/c/Work/Repo` ou `/cygdrive/c/Work/Repo`, tf.exe
+  # `C:\Work\Repo\…` : sans cette conversion, aucun changement en attente n'était vu sous Windows.
+  case "$root_norm|$path_norm" in
+    /cygdrive/[A-Za-z]/*\|[A-Za-z]:/*|/cygdrive/[A-Za-z]\|[A-Za-z]:/*) root_norm="${root_norm#/cygdrive}" ;;
+  esac
+  case "$root_norm|$path_norm" in
+    /[A-Za-z]/*\|[A-Za-z]:/*|/[A-Za-z]\|[A-Za-z]:/*) root_norm="${root_norm:1:1}:${root_norm:2}" ;;
+  esac
   # Préfixe de comparaison terminé par un seul séparateur, que la racine soit
   # saisie avec ou sans séparateur final (`C:\Work\Repo\`, `/a/b/`) ou soit la
   # racine d'un lecteur (`C:\`) ou du système (`/`).
@@ -148,7 +156,7 @@ _vcs_relativize_path() {
   # suffixe rendu par TFVC. Le slash ajouté protège Repo de Repo2.
   # Lecteur (`C:/…`) ou chemin réseau (`//serveur/…`) : comparaison Windows.
   case "$root_norm|$path_norm" in
-    [A-Za-z]:/*\|[A-Za-z]:/*|//*\|//*)
+    [A-Za-z]:/*\|[A-Za-z]:/*|[A-Za-z]:\|[A-Za-z]:/*|//*\|//*)
       # Sous-shell : nocasematch reste borné à cette comparaison.
       if (shopt -s nocasematch; [[ "$path_norm" == "$root_prefix"* ]]); then
         prefix_len={% raw %}${#root_prefix}{% endraw %}
@@ -247,6 +255,11 @@ vcs_changes_label() {
 
 _vcs_git_status_paths() {
   local field status path consume_old=0
+  local -a paths=()
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant (ici git) se termine perd son écriture
+  # (« Interrupted system call ») et le chemin disparaît. L'écriture vers sort part
+  # d'un processus qui n'a pas d'enfant ; autant de processus qu'avant.
   while IFS= read -r -d '' field; do
     if [[ $consume_old -eq 1 ]]; then
       consume_old=0
@@ -257,12 +270,19 @@ _vcs_git_status_paths() {
     case "${status:0:1}" in
       R|C) consume_old=1 ;;
     esac
-    [[ -n "$path" ]] && printf '%s\n' "$path"
-  done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null) | sort -u
+    [[ -n "$path" ]] && paths+=("$path")
+  done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null)
+  [[ {% raw %}${#paths[@]}{% endraw %} -gt 0 ]] || return 0
+  printf '%s\n' "${paths[@]}" | sort -u
 }
 
 _vcs_tf_status_output() {
   local tf_cmd status_tmp
+  # Relevé déjà obtenu par check-delivery-barrier.sh pour tous ses contrôles.
+  if [[ -n "${AI_CONTEXT_TFVC_STATUS_FILE:-}" ]]; then
+    cat "$AI_CONTEXT_TFVC_STATUS_FILE"
+    return
+  fi
   tf_cmd="$(_vcs_tf_cmd)"
   if [[ -z "$tf_cmd" ]]; then
     echo "❌ TFVC : client tf/tf.exe introuvable dans le PATH." >&2
@@ -346,6 +366,9 @@ _vcs_tfvc_pending_paths() {
     [[ -z "$rel" ]] && continue
     case "$rel" in
       /*|[A-Za-z]:/*) continue ;;
+      # Journal de la barrière : `tf status` liste aussi les fichiers non ajoutés ; le compter
+      # périmerait la relecture à chaque ligne écrite.
+      .ai/.barriere.journal) continue ;;
     esac
     printf '%s\n' "$rel"
   done <<< "$status_output" | sort -u

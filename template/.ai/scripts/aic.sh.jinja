@@ -54,7 +54,7 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
   stable              gelée : retrait ou renommage = MAJOR
   stable-maintenance  publique et documentée : nom, rôle et code de retour gelés ;
                       la forme exacte de la sortie texte ne l'est pas
-  deprecated          fonctionne encore, retrait possible en v2 — ne plus utiliser
+  deprecated          fonctionne encore, retrait en version majeure ultérieure, ne plus utiliser
   interne             non contractuelle (plomberie hooks), peut changer en MINOR
 
 ── stable ──
@@ -86,7 +86,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                sans path : docs/features à vérifier depuis le delta courant ;
                avec path : contexte feature juste-à-temps pour ce fichier
   review       synthèse review-friendly du delta courant
-  ship         rapport de sortie : delta, docs, checks, preuve de revue, commit proposé
+  ship         rapport de sortie : delta, tableau des contrôles structurels de livraison,
+               preuve de revue, commit proposé ; code 1 si un contrôle bloquant échoue (❌)
 
 ── stable-maintenance ──
   doctor       diagnostic non destructif (dépendances, hooks, index, checks)
@@ -709,25 +710,152 @@ Prochaine action minimale :
 EOF
 }
 
+# Contrôles structurels de la validation de livraison, seule liste du dépôt
+# (.ai/workflows/quality-gate.md, Phase 1) : nature | constat | script et options.
+# - nature : « bloquant », code non nul => ❌ ; « informatif » et « indicatif »,
+#   jamais ❌, un constat donne ⚠️ ou ℹ️ ; « source », bloquant, ligne omise si le
+#   script est absent (outillage du dépôt source du gabarit).
+# - constat : motif d'une ligne qui signale un constat malgré un code 0, quand le
+#   script ne pose pas lui-même le signe ⚠.
+structural_checks() {
+  cat <<'EOF'
+bloquant||check-shims.sh
+bloquant||check-skills-parity.sh
+bloquant||check-agent-config.sh
+bloquant||check-ai-references.sh
+bloquant||check-features.sh --no-write
+bloquant||check-feature-docs.sh{% if adoption_mode == 'strict' %} --strict{% endif %}
+{% if adoption_mode == 'strict' %}bloquant{% else %}informatif{% endif %}|^    - |check-feature-coverage.sh{% if adoption_mode == 'strict' %} --strict{% endif %}
+informatif|^    - |check-feature-freshness.sh --worktree --warn
+indicatif|^    - |check-touches-breadth.sh
+informatif|^    - |check-product-links.sh
+bloquant|^- |aic.sh knowledge check-links --gate --copies --reviews --changed
+source||check-dogfood-drift.sh
+source||check-text-hygiene.sh
+EOF
+}
+
+# Lance tous les contrôles dans l'ordre, sans s'arrêter au premier échec, imprime
+# leur tableau ligne à ligne, puis un extrait des sorties ❌ et ⚠️. Compte les ❌ dans
+# `blocking_failures` (posée par l'appelant, à lancer hors de $(…)) ; rend toujours 0.
+run_structural_checks() {
+  local nature finding check out rc state detail pattern excerpts="" i
+  local -a natures=() findings=() checks=()
+  echo "| Contrôle | Nature | État | Détail |"
+  echo "|---|---|---|---|"
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call ») et une ligne du tableau disparaît.
+  while IFS='|' read -r nature finding check; do
+    natures+=("$nature") findings+=("$finding") checks+=("$check")
+  done < <(structural_checks)
+  for ((i = 0; i < {% raw %}${#checks[@]}{% endraw %}; i++)); do
+    nature="${natures[i]}" finding="${findings[i]}" check="${checks[i]}"
+    if [[ "$nature" == source ]]; then
+      [[ -f "$script_dir/${check%% *}" ]] || continue
+      nature=bloquant
+    fi
+    pattern="⚠${finding:+|$finding}"
+    rc=0
+    # shellcheck disable=SC2086 # les options de la liste sont séparées par des espaces
+    out="$(bash "$script_dir/"$check 2>&1 </dev/null)" || rc=$?
+    out="$(sed $'s/\x1b\\[[0-9;]*m//g' <<<"$out")"
+    detail="$(awk 'NF { last = $0 } END { sub(/^[[:space:]]+/, "", last); gsub(/\|/, "/", last); print last }' <<<"$out")"
+    state="✅"
+    if [[ "$rc" -ne 0 ]]; then
+      state="⚠️"
+      if [[ "$nature" == bloquant ]]; then
+        state="❌"
+        blocking_failures=$((blocking_failures + 1))
+      fi
+      detail="code $rc ; $detail"
+    elif grep -E "$pattern" >/dev/null <<<"$out"; then
+      state="⚠️"
+      [[ "$nature" == indicatif ]] && state="ℹ️"
+      detail="$(grep -cE "$pattern" <<<"$out") ligne(s) de constat ; $detail"
+    fi
+    echo "| $check | $nature | $state | $detail |"
+    if [[ "$state" == "❌" || "$state" == "⚠️" ]]; then
+      excerpts+=$'\n'"$state $check (sortie complète : bash .ai/scripts/$check)"$'\n'
+      excerpts+="$(awk '!NF || /✓/ { next } ++n <= 40 { print "> " $0 } END { if (n > 40) print "> … " n - 40 " ligne(s) de plus" }' <<<"$out")"$'\n'
+    fi
+  done
+  printf '%s' "$excerpts"
+}
+
+# Fiche nommée (quality-gate, Phase 3), seulement si `aic.sh ship <scope/id>` la désigne.
+# Un blocage ouvert refuse (compté dans `blocking_failures`) ; une phase hors test,
+# review ou done, un journal sans entrée datée sur 14 jours ou une fiche introuvable
+# se signalent seulement.
+check_named_feature() {
+  local ref="$1" index_file="" path phase blockers wl last_date last_epoch
+  echo "Fiche nommée $ref :"
+  command -v jq >/dev/null 2>&1 || { echo "- ⚠️ jq absent : fiche non lue"; return 0; }
+  build_feature_index_tmp index_file 2>/dev/null || { echo "- ⚠️ index des fiches indisponible"; return 0; }
+  path="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | .path' "$index_file" | sed -n 1p)"
+  phase="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | .progress.phase // ""' "$index_file" | sed -n 1p)"
+  blockers="$(jq -r --arg ref "$ref" '.features[] | select(.scope + "/" + .id == $ref) | (.progress.blockers // [])[]' "$index_file")"
+  rm -f "$index_file"
+  if [[ -z "$path" ]]; then
+    echo "- ⚠️ fiche introuvable dans l'index"
+    return 0
+  fi
+  if [[ -n "$blockers" ]]; then
+    echo "- ❌ blocage ouvert (no-go) :"
+    sed 's/^/    - /' <<<"$blockers"
+    blocking_failures=$((blocking_failures + 1))
+  else
+    echo "- ✅ aucun blocage ouvert"
+  fi
+  case "$phase" in
+    test|review|done) echo "- ✅ phase $phase" ;;
+    *) echo "- ⚠️ phase '${phase:-vide}' : fiche pas assez avancée pour la livraison (attendu : test, review ou done)" ;;
+  esac
+  wl="${path%.md}.worklog.md"
+  last_date="$(grep -oE '^(## |- )20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$wl" 2>/dev/null | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | sort | tail -1 || true)"
+  last_epoch=""
+  [[ -n "$last_date" ]] && last_epoch="$(jq -n -r --arg d "${last_date}T00:00:00Z" '$d | fromdateiso8601' 2>/dev/null || true)"
+  if [[ -z "$last_epoch" ]]; then
+    echo "- ⚠️ journal sans entrée datée lisible"
+  elif (( $(date +%s) - last_epoch > 14 * 86400 )); then
+    echo "- ⚠️ journal : dernière entrée du $last_date, plus de 14 jours"
+  else
+    echo "- ✅ journal : dernière entrée du $last_date"
+  fi
+}
+
+# Sans fiche nommée : signale, sans jamais refuser, les blocages ouverts des fiches dont la
+# fiche ou le journal est indexé. La fraîcheur exige déjà une trace chez chaque propriétaire
+# d'un fichier livré : ces traces désignent les fiches touchées. Rien à signaler : aucune sortie.
+warn_staged_blockers() {
+  local index_file="" found
+  command -v jq >/dev/null 2>&1 || return 0
+  build_feature_index_tmp index_file 2>/dev/null || return 0
+  found="$(vcs_staged_paths | jq -Rrs --slurpfile index "$index_file" '
+    split("\n") as $staged | $index[0].features[]
+    | select((.progress.blockers // []) | length > 0)
+    | select(.path as $p | [$p, ($p | sub("\\.md$"; ".worklog.md"))] | any(. as $q | $staged | index($q)))
+    | "- ⚠️ \(.scope)/\(.id) : " + (.progress.blockers | map(tostring) | join(" ; ") | .[0:200])
+  ' 2>/dev/null || true)"
+  rm -f "$index_file"
+  [[ -z "$found" ]] || printf '\nBlocages ouverts des fiches indexées (signalés, pas refusés) :\n%s\n' "$found"
+}
+
 run_ship() {
   cd "$repo_root"
-  local check_features check_shims check_product coverage freshness measure_total staged modified commit_hint staged_paths staged_label
-  local scope_id="${1:-}" evidence_line baseline_line
-  local evidence_args=()
+  local freshness measure_total staged modified commit_hint staged_paths staged_label
+  local scope_id="${1:-}" evidence_line baseline_line barrier_lines
+  local evidence_args=() blocking_failures=0
   staged="$(staged_count)"
   staged_label="$(vcs_staged_label)"
   modified=$(modified_count)
-  check_features=$(status_label bash "$script_dir/check-features.sh" --no-write)
-  check_shims=$(status_label bash "$script_dir/check-shims.sh")
-  check_product=$(status_label bash "$script_dir/check-product-links.sh")
-  coverage=$(status_label bash "$script_dir/check-feature-coverage.sh")
   freshness="OK"
   if [[ "$staged" -gt 0 ]]; then
     freshness=$(status_label bash "$script_dir/check-feature-freshness.sh" --staged --strict)
   fi
   # Preuves du plancher qualité (quality/review-evidence-gate) : état seulement.
-  # Le refus de GO est porté par le workflow aic-ship ; ce rapport rend toujours 0
-  # et ne rejoue jamais la suite complète (`--plan` ne lance rien).
+  # Le refus de GO est porté par le workflow aic-ship : ces deux lignes ne changent
+  # pas le code de retour, et ce rapport ne rejoue jamais la suite complète (`--plan` ne lance rien).
   [[ "$staged" -gt 0 ]] && evidence_args+=(--staged)
   evidence_line="$(bash "$script_dir/check-review-evidence.sh" ${scope_id:+"$scope_id"} ${evidence_args[@]+"${evidence_args[@]}"} --warn 2>/dev/null | sed -n 1p || true)"
   [[ -n "$evidence_line" ]] || evidence_line="REVIEW_EVIDENCE: indisponible"
@@ -750,16 +878,31 @@ Delta :
 - fichiers $staged_label: $staged
 - reminder: $measure_total
 
-Checks :
-- features: $check_features
-- shims: $check_shims
-- product links: $check_product
-- coverage: $coverage
+Contrôles structurels :
+
+EOF
+  run_structural_checks
+  if [[ -n "$scope_id" ]]; then
+    echo
+    check_named_feature "$scope_id"
+  elif [[ "$staged" -gt 0 ]]; then
+    warn_staged_blockers
+  fi
+  cat <<EOF
+
+Autres contrôles :
 - freshness $staged_label: $freshness
 
 Preuves (bloquantes pour GO dans aic-ship) :
 - revue du delta: $evidence_line
 - non-régression: $baseline_line
+
+Barrière de livraison (n'entre pas dans le code de sortie) :
+EOF
+  # Contenu indexé s'il y en a, sinon ce que l'envoi de la branche publierait ; TFVC : changements en attente.
+  barrier_lines="$(bash "$script_dir/check-delivery-barrier.sh" check "$([[ "$staged" -gt 0 || "$(vcs_provider)" == tfvc ]] && echo --staged || echo --envoi)" 2>&1 </dev/null || true)"
+  sed 's/^/> /' <<< "${barrier_lines:-BARRIERE: indisponible}"
+  cat <<EOF
 
 Fichiers :
 EOF
@@ -789,8 +932,10 @@ Commit proposé :
 - \`$commit_hint\`
 
 Prochaine action minimale :
-- Si tous les checks sont OK, lancer le commit ; sinon traiter la première ligne ATTENTION ci-dessus.
+- Traiter le premier ❌ ou ATTENTION ci-dessus ; sinon poursuivre \`.ai/workflows/quality-gate.md\` (les phases suivantes restent à jouer).
 EOF
+  # Rapport complet d'abord, verdict des contrôles bloquants ensuite.
+  [[ "$blocking_failures" -eq 0 ]]
 }
 
 # _dev_config_source <section> <key> [ENV_VAR] — d'où vient la valeur lue par
@@ -845,7 +990,7 @@ _dev_review_candidates_label() {
 
 # run_dev — préconditions et configuration d'aic-dev (workflow/aic-dev-skill).
 # Lecture seule : rien n'est lancé hormis `ai-debate contract-version` quand le
-# cockpit est joignable ; rend toujours 0 (comme `ship`, pour le smoke).
+# cockpit est joignable ; rend toujours 0 (pour le smoke).
 run_dev() (
   cd "$repo_root"
   # shellcheck source=_lib.sh
@@ -1035,7 +1180,7 @@ run_dev_launch() (
   # shellcheck source=_lib.sh
   . "$script_dir/_lib.sh"
   local arg slug="" base="" feature nb_features=0 failures=0 option_label batch_id tracking_branch
-  local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 baseline_out baseline_code baseline_reason
+  local provider git_ok=0 base_ref="" base_tree="" base_extracted=0 base_copy_dir="" base_copy_err base_copy_cause="" baseline_out baseline_code baseline_reason
   local probe_out probe_rc pr_cmd pr_draft rel phase strict_out scopes_out taken ref yq_version
   local -a features=()
   for arg in "$@"; do
@@ -1178,12 +1323,30 @@ EOF
   # (hors du dépôt, sans worktree ni branche).
   # Un échec de création ou d'extraction devient un refus nommé (code 4), et le
   # dossier temporaire, même partiellement rempli, est toujours supprimé.
-  if [[ -n "$base_ref" ]] &&
-     base_tree="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch.XXXXXX" 2>/dev/null)" && [[ -n "$base_tree" ]]; then
-    trap 'rm -rf "$base_tree"' EXIT
-    if git archive --format=tar "$base_ref" 2>/dev/null | tar -xf - -C "$base_tree" 2>/dev/null; then
-      base_extracted=1
+  # Refus complété par l'étape en échec et son erreur (fiche
+  # workflow/aic-dev-chantier-autonome, « Conditions d'activation »). Lecture et
+  # extraction se suivent, sans tube, pour garder l'erreur de l'étape en échec ;
+  # l'archive et le sous-dossier d'extraction (base_tree) sont deux entrées
+  # distinctes du dossier temporaire, que la sortie supprime en entier.
+  if [[ -n "$base_ref" ]]; then
+    if base_copy_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch.XXXXXX" 2>&1)" && [[ -d "$base_copy_dir" ]]; then
+      trap 'rm -rf "$base_copy_dir"' EXIT
+      base_tree="$base_copy_dir/copie"
+      if ! base_copy_err="$(mkdir "$base_tree" 2>&1)"; then
+        base_copy_cause="création du dossier (mktemp) en échec"
+      elif ! base_copy_err="$(git archive --format=tar -o "$base_copy_dir/base.tar" "$base_ref" 2>&1)"; then
+        base_copy_cause="lecture de la branche (git archive) en échec"
+      elif ! base_copy_err="$(tar -xf "$base_copy_dir/base.tar" -C "$base_tree" 2>&1 </dev/null)"; then
+        base_copy_cause="extraction (tar) en échec"
+      else
+        base_extracted=1
+      fi
+    else
+      base_copy_cause="création du dossier (mktemp) en échec"
+      base_copy_err="$base_copy_dir"
     fi
+    base_copy_err="${base_copy_err%%$'\n'*}"
+    base_copy_cause="$base_copy_cause : ${base_copy_err:0:200}"
   fi
   for feature in "${features[@]}"; do
     rel="$AI_CONTEXT_FEATURES_DIR/$feature.md"
@@ -1192,7 +1355,7 @@ EOF
     elif ! git cat-file -e "$base_ref:$rel" 2>/dev/null; then
       _dev_launch_refused "fiche $feature" "absente de $base_ref ($rel) : la fusionner avant le lancement"
     elif [[ "$base_extracted" -ne 1 ]]; then
-      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref non créée dans le dossier temporaire (${TMPDIR:-/tmp})"
+      _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref non créée dans le dossier temporaire (${TMPDIR:-/tmp}) : $base_copy_cause"
     elif [[ ! -f "$base_tree/.ai/scripts/check-feature-docs.sh" ]]; then
       _dev_launch_refused "fiche $feature" "contrôle strict impossible : copie de $base_ref sans .ai/scripts/check-feature-docs.sh"
     else
@@ -1378,7 +1541,13 @@ Fichiers template différents ou absents :
 EOF
 
   local found=0 rel
+  local -a rendered=()
+  # Lire d'abord, écrire ensuite (voir run_structural_checks) : une ligne ADD ou
+  # CHANGE pouvait manquer alors que `found` restait posé.
   while IFS= read -r rel; do
+    rendered+=("$rel")
+  done < <(cd "$render_dir" && find . -type f | sed 's#^\./##' | sort)
+  for rel in ${rendered[@]+"${rendered[@]}"}; do
     [[ "$rel" == ".copier-answers.yml" ]] && continue
     if [[ ! -e "$repo_root/$rel" ]]; then
       echo "- ADD $rel"
@@ -1387,7 +1556,7 @@ EOF
       echo "- CHANGE $rel"
       found=1
     fi
-  done < <(cd "$render_dir" && find . -type f | sed 's#^\./##' | sort)
+  done
 
   if [[ "$found" -eq 0 ]]; then
     echo "- Aucun écart détecté sur les fichiers rendus."

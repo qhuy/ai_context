@@ -24,6 +24,18 @@
           }
         ]
       },
+{%- if vcs_provider in ['tfvc', 'auto'] %}
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.ai/scripts/tfvc-checkin-guard.sh\"",
+            "timeout": 120
+          }
+        ]
+      },
+{%- endif %}
       {
         "matcher": "Agent",
         "hooks": [

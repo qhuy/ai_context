@@ -147,6 +147,23 @@ for invalid in invalid '' '""' null '[]' '[primary]' true; do
   done
 done
 
+# Fichier de configuration présent mais illisible (un dossier à sa place) : code 1 et
+# erreur qui nomme le réglage, jamais le repli sur primary. Un cas par fichier.
+common_cfg="$(cat .ai/config.yml)"
+for unreadable in .ai/project/config.yml .ai/config.yml; do
+  rm -rf .ai/project/config.yml .ai/config.yml
+  printf '%s\n' "$common_cfg" > .ai/config.yml
+  rm -f "$unreadable"; mkdir "$unreadable"
+  for mode in --staged --worktree '--base=HEAD~1'; do
+    run 1 "$mode" --warn
+    grep -qF 'freshness.shared_exact_policy illisible : fichier de configuration illisible' out \
+      || fail "erreur explicite absente : $unreadable illisible ($mode)"
+    grep -qF "$unreadable" out || fail "fichier illisible non nommé : $unreadable ($mode)"
+  done
+done
+rm -rf .ai/project/config.yml .ai/config.yml
+printf '%s\n' "$common_cfg" > .ai/config.yml
+
 # Le propriétaire unique reste obligatoire, exact comme glob, dans les deux politiques.
 scenario='propriétaire unique'
 for touch in src/shared.ts 'src/**'; do

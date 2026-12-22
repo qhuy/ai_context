@@ -1,12 +1,16 @@
 #!/bin/bash
-# post-commit git hook — resynchronise la baseline de hachage des docs feature.
+# post-commit git hook — trace des commits non contrôlés, puis baseline des docs feature.
 #
-# Sert le mode « fiches hors VCS » (core/features-out-of-vcs) : quand les fiches
+# 1. La barrière de livraison note et affiche un commit qui ne l'a pas passée
+#    (--no-verify, cherry-pick, revert, rebase) : check-delivery-barrier.sh post-commit.
+# 2. Resynchronise la baseline de hachage des docs feature.
+#
+# Cette baseline sert le mode « fiches hors VCS » (core/features-out-of-vcs) : quand les fiches
 # ne sont pas versionnées, git ne peut pas dire ce qui a bougé depuis le dernier
 # commit. La baseline enregistre l'empreinte des docs à chaque commit ; les
 # gates de fraîcheur comparent l'empreinte courante à cette référence.
 #
-# Sans le mode (features.vcs_tracked absent ou true) : no-op immédiat.
+# Sans le mode (features.vcs_tracked absent ou true) : rien à resynchroniser.
 # Activation : git config core.hooksPath .githooks
 #
 # Non bloquant : toute erreur → exit 0 (un post-commit ne casse jamais rien).
@@ -16,6 +20,9 @@ set -uo pipefail
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 lib_script="$repo_root/.ai/scripts/_lib.sh"
 baseline_script="$repo_root/.ai/scripts/docs-baseline.sh"
+
+barrier_script="$repo_root/.ai/scripts/check-delivery-barrier.sh"
+[[ ! -f "$barrier_script" ]] || bash "$barrier_script" post-commit </dev/null || true
 
 [[ -f "$lib_script" ]] || exit 0
 [[ -f "$baseline_script" ]] || exit 0

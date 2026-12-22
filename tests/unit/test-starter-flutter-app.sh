@@ -15,7 +15,7 @@
 # Sans SDK Android sur le poste, make build tourne dans l'image d'outillage du
 # socle (linux/amd64, émulée sur un poste arm64 : plusieurs minutes par construction).
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test.
-# registre: modules=code-de-depart,rendu-et-regles audit=live
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents audit=live
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"

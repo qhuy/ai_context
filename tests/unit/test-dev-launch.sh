@@ -11,8 +11,10 @@
 #     (locale ou distante), une branche de suivi ou un dossier de chantier d'une
 #     autre date ; quand la commande d'ouverture de PR ou la déclaration de PR en
 #     brouillon manque ;
-#   - dossier temporaire impossible à créer, ou extraction de la base en échec :
-#     refus code 4 nommé, dossier temporaire supprimé ;
+#   - dossier temporaire impossible à créer, lecture ou extraction de la base en
+#     échec : refus code 4 nommé, avec l'étape et la première ligne de son erreur
+#     bornée à 200 caractères, dossier temporaire supprimé ; une branche qui versionne
+#     les noms de l'archive et du sous-dossier d'extraction est copiée sans refus ;
 #   - dans tous les cas, ni fichier, ni branche, ni dossier de travail créés, et le
 #     dossier temporaire de la commande est supprimé ;
 #   - usage invalide : code 2.
@@ -302,11 +304,14 @@ check "création impossible : code 4" "4" "$rc"
 contains "création impossible : condition nommée" "- fiche core/demo : REFUS — contrôle strict impossible : copie de origin/main non créée" "$out"
 contains "création impossible : autres conditions examinées" "- nom court libre : OK" "$out"
 check "création impossible : rien de créé" "$before" "$(snapshot)"
+contains "création impossible : étape et erreur de mktemp gardées" "(${tmp}/inexistant) : création du dossier (mktemp) en échec : mktemp:" "$out"
+contains "création impossible : dossier visé cité par mktemp" "inexistant/aic-dev-launch." "$out"
 mkdir -p "$tmp/fausse-tar"
 cat > "$tmp/fausse-tar/tar" <<'FAKE'
 #!/bin/bash
 # Extraction partielle puis échec : écrit un fichier dans le dossier cible.
 cat > /dev/null
+printf 'tar: faux echec %s FIN\nseconde ligne\n' "$(printf 'x%.0s' $(seq 1 250))" >&2
 while [[ $# -gt 0 ]]; do
   if [[ "$1" == "-C" ]]; then : > "$2/extrait-partiel"; fi
   shift
@@ -319,6 +324,44 @@ check "extraction en échec : code 4" "4" "$rc"
 contains "extraction en échec : condition nommée" "- fiche core/demo : REFUS — contrôle strict impossible : copie de origin/main non créée" "$out"
 check "extraction en échec : dossier temporaire supprimé" "" "$(ls -A "$cmdtmp")"
 check "extraction en échec : rien de créé" "$before" "$(snapshot)"
+contains "extraction en échec : étape et erreur de tar gardées" "copie de origin/main non créée dans le dossier temporaire ($cmdtmp) : extraction (tar) en échec : tar: faux echec xxx" "$out"
+absent "extraction en échec : erreur bornée à 200 caractères" "FIN" "$out"
+absent "extraction en échec : première ligne seulement" "seconde ligne" "$out"
+mkdir -p "$tmp/faux-git"
+vrai_git="$(command -v git)"
+cat > "$tmp/faux-git/git" <<FAKE
+#!/bin/bash
+# Lecture de la branche en échec : seul « git archive » échoue, le reste passe au vrai git.
+if [[ "\${1:-}" == "archive" ]]; then echo "fatal: fausse lecture de branche" >&2; exit 128; fi
+exec "$vrai_git" "\$@"
+FAKE
+chmod +x "$tmp/faux-git/git"
+rc=0; out="$(cd "$proj" && AI_CONTEXT_DEV_UNATTENDED=1 TMPDIR="$cmdtmp" PATH="$tmp/faux-git:$PATH" bash .ai/scripts/aic.sh dev launch export-tmp core/demo 2>&1)" || rc=$?
+check "lecture de la branche en échec : code 4" "4" "$rc"
+contains "lecture de la branche en échec : étape et erreur de git gardées" "copie de origin/main non créée dans le dossier temporaire ($cmdtmp) : lecture de la branche (git archive) en échec : fatal: fausse lecture de branche" "$out"
+check "lecture de la branche en échec : dossier temporaire supprimé" "" "$(ls -A "$cmdtmp")"
+check "lecture de la branche en échec : rien de créé" "$before" "$(snapshot)"
+# Garde : une branche d'intégration qui versionne à sa racine des entrées portant le
+# nom de l'archive ou du sous-dossier d'extraction est copiée sans collision.
+# Branche construite sans toucher à la copie de travail, supprimée ensuite.
+sentinelle="$(printf 'sentinelle\n' | git -C "$proj" hash-object -w --stdin)"
+export GIT_INDEX_FILE="$tmp/index-garde"
+git -C "$proj" read-tree origin/main
+for entree in .aic-dev-launch-base.tar base.tar copie; do
+  git -C "$proj" update-index --add --cacheinfo "100644,$sentinelle,$entree/sentinelle"
+done
+arbre_garde="$(git -C "$proj" write-tree)"
+unset GIT_INDEX_FILE
+commit_garde="$(git -C "$proj" commit-tree "$arbre_garde" -p origin/main -m "garde archive")"
+git -C "$proj" push -q origin "$commit_garde:refs/heads/garde-archive"
+git -C "$proj" fetch -q origin
+rc=0; out="$(launch_on export-tmp core/demo --base=garde-archive)" || rc=$?
+absent "noms de l'archive versionnés : pas de refus à l'étape de copie" "non créée dans le dossier temporaire" "$out"
+contains "noms de l'archive versionnés : contrôle strict sur la fiche" "- fiche core/demo : OK" "$out"
+check "noms de l'archive versionnés : dossier temporaire supprimé" "" "$(ls -A "$cmdtmp")"
+git -C "$proj" push -q origin --delete garde-archive
+git -C "$proj" update-ref -d refs/remotes/origin/garde-archive
+check "noms de l'archive versionnés : branche de garde retirée" "$before" "$(snapshot)"
 
 echo "[10/10] yq absent ou d'une autre version que la 4 : condition nommée, code 4, rien de créé"
 # PATH réduit : chaque dossier qui contient yq est remplacé par une copie en liens symboliques, sans yq.

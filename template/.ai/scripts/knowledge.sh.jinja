@@ -34,8 +34,9 @@ Commands:
   impacts   List the features that apply or propose to change a rule,
             computed from the feature index (never maintained by hand).
   check-links  Report feature links to unknown, retracted, draft or
-            local-copy knowledge (--strict exits 1 when any; --gate is
-            strict only when knowledge.links_strict is true).
+            local-copy knowledge (--strict exits 1 when any; --gate reads
+            knowledge.links_strict, knowledge.copies_strict and
+            knowledge.reviews_strict: see knowledge check-links --help).
             feature://<repo>/... is checked when <repo> is declared under
             .ai/neighbors.local or AI_CONTEXT_NEIGHBOR_REPOS (read-only).
             check-links --declaration [--created] [--changed] [--staged]
@@ -287,6 +288,17 @@ index_unavailable() {
     jq -nc '{error: "feature_index_unavailable"}' >&2
   fi
   die "index des fiches indisponible"
+}
+
+# Arrêt de `check-links --gate` quand un réglage de la barrière ne se lit pas (le
+# lecteur commun rend 2 et nomme le fichier) : jamais de repli silencieux sur
+# « non strict ». Seule une clé absente garde son défaut.
+gate_setting_unreadable() {
+  local setting="$1" json="${2:-0}"
+  if [[ "$json" -eq 1 ]]; then
+    jq -nc --arg setting "knowledge.$setting" '{error: "knowledge_setting_unreadable", setting: $setting}' >&2
+  fi
+  die "knowledge.$setting non lu (configuration illisible, voir le message ci-dessus) : contrôle des liens arrêté"
 }
 
 # Arrêt commun quand la liste des voisins du dépôt courant est illisible :
@@ -1346,7 +1358,7 @@ run_check_links() {
   local copies=0 copies_strict=0 copy_issues='[]' copy_count
   local reviews=0 reviews_strict=0 review_issues='[]' review_count review_total
   local changed=0 changed_file=""
-  local declaration=0 created=0 staged=0
+  local declaration=0 created=0 staged=0 setting
   local -a ids=()
   hub="$(default_hub_root)"
   json=0
@@ -1375,7 +1387,9 @@ run_check_links() {
         echo "  proposition vers une référence à créer dans un dépôt déclaré (knowledge.reference_repos) est"
         echo "  acceptée, sauf à la clôture. Dépôt dispensé : knowledge.rule_declaration: off."
         echo "Usage: knowledge check-links [--hub <path>] [--json] [--strict | --gate] [--copies] [--reviews [--changed]]"
-        echo "  --gate : bloquant seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatif."
+        echo "  --gate : liens bloquants seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatifs ; copies et relectures : voir --copies et --reviews."
+        echo "  Réglages de --gate : knowledge.links_strict, knowledge.copies_strict et knowledge.reviews_strict."
+        echo "  Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), --gate s'arrête en erreur, code 1."
         echo "  --copies : signale aussi les copies restantes (candidates de knowledge copies) de chaque référence"
         echo "  signée (copy_terms) du dépôt courant, des dépôts voisins indiqués et du hub ; avec --gate, bloquant"
         echo "  seulement si knowledge.copies_strict vaut true. Une fiche repérée à tort se déclare dans"
@@ -1400,17 +1414,25 @@ run_check_links() {
   fi
   [[ "$created" -eq 0 && "$staged" -eq 0 && {% raw %}${#ids[@]}{% endraw %} -eq 0 ]] || die "--created, --staged et <scope>/<id> requièrent --declaration"
   if [[ "$gate" -eq 1 ]]; then
-    case "$(project_config_scalar knowledge links_strict AI_CONTEXT_KNOWLEDGE_LINKS_STRICT "$project_root")" in
+    # Chaque valeur est lue hors du `case` : une lecture impossible (code 2 du
+    # lecteur commun) arrête le contrôle au lieu de passer pour « non strict ».
+    setting="$(project_config_scalar knowledge links_strict AI_CONTEXT_KNOWLEDGE_LINKS_STRICT "$project_root")" \
+      || gate_setting_unreadable links_strict "$json"
+    case "$setting" in
       true|1|yes) strict=1 ;;
       *) strict=0 ;;
     esac
-    case "$(project_config_scalar knowledge copies_strict AI_CONTEXT_KNOWLEDGE_COPIES_STRICT "$project_root")" in
+    setting="$(project_config_scalar knowledge copies_strict AI_CONTEXT_KNOWLEDGE_COPIES_STRICT "$project_root")" \
+      || gate_setting_unreadable copies_strict "$json"
+    case "$setting" in
       true|1|yes) copies_strict=1 ;;
       *) copies_strict=0 ;;
     esac
     # Bloquant par défaut (décision utilisateur du 2026-11-28) : seul un
     # « false » explicite le rend informatif.
-    case "$(project_config_scalar knowledge reviews_strict AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT "$project_root")" in
+    setting="$(project_config_scalar knowledge reviews_strict AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT "$project_root")" \
+      || gate_setting_unreadable reviews_strict "$json"
+    case "$setting" in
       false|0|no) reviews_strict=0 ;;
       *) reviews_strict=1 ;;
     esac

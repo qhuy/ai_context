@@ -36,7 +36,17 @@ process_alive() {
 # L'opt-out adverse du shell appelant ne doit pas court-circuiter toute la
 # suite ; son scénario dédié le réactive explicitement sur sa seule commande.
 unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_HOME \
-  AI_CONTEXT_ADVERSE_REVIEW
+  AI_CONTEXT_ADVERSE_REVIEW AIC_DOC_GATE
+
+# Registre des relectures : aucun scénario ne doit écrire dans celui du poste. Toutes les
+# relectures du test écrivent dans un registre jetable (AI_CONTEXT_REVIEW_REGISTRY), et
+# l'emplacement par défaut est lui-même détourné vers un dossier jetable (XDG_STATE_HOME,
+# absolu, passe avant HOME). La garde finale vérifie que cet emplacement par défaut n'a
+# jamais été créé : un scénario qui perdrait la variable la rend rouge, sans lire le vrai
+# fichier du poste, que d'autres tests ou chantiers peuvent écrire au même moment.
+registre_dir="$(mktemp -d /tmp/aic-adverse-registre-XXXXXX)"
+export AI_CONTEXT_REVIEW_REGISTRY="$registre_dir/commun.registre"
+export XDG_STATE_HOME="$registre_dir/etat-par-defaut"
 
 # --- Replis sur le dépôt courant -------------------------------------------
 out="$(AI_CONTEXT_ADVERSE_REVIEW=0 bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
@@ -67,7 +77,7 @@ check "hôte indéterminé : raison nommée" "host-inconnu" "$(reason_of "$out")
 
 # --- Dépôt jetable : delta vide et reviewer qui écrit ----------------------
 tmp="$(mktemp -d /tmp/aic-adverse-review-XXXXXX)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp" "$registre_dir"' EXIT
 # Le dépôt jetable n'a pas de maillage : les scripts, eux, viennent du dépôt source.
 # Un maillage vide évite de lire les fiches du dépôt source depuis un autre dépôt.
 printf '{"schema_version":"1","features":[]}\n' > "$tmp/index.json"
@@ -103,8 +113,9 @@ if [ -n "${FAUX_STAGE:-}" ]; then
   git add "$FAUX_STAGE"
   printf '%s\n' "$garde" > "$FAUX_STAGE"
 fi
-printf '%s\n' "${FAUX_SORTIE:-Revue plausible.
-VERDICT: go}"
+# FAUX_BRUT : texte rendu octet pour octet, sans retour à la ligne final ajouté.
+if [ -n "${FAUX_BRUT:-}" ]; then printf '%s' "$FAUX_BRUT"; else printf '%s\n' "${FAUX_SORTIE:-Revue plausible.
+VERDICT: go}"; fi
 if [ -n "${FAUX_ENFANT:-}" ]; then
   if [ -n "${FAUX_ENFANT_SOURD:-}" ]; then
     bash -c 'trap "" TERM; sleep 120' & echo "$!" > "$FAUX_ENFANT"
@@ -437,6 +448,86 @@ rm -rf "$PWD/tmp-interne"
 rc=0; bash "$SCRIPT" --adverse=claude --out=/repertoire/inexistant/x.md >/dev/null 2>&1 || rc=$?
 check "--out inaccessible : erreur d'usage" "2" "$rc"
 
+# --- Dépôt de la preuve (core/aic-review-adverse-ai) ---------------------------
+# 1. Dossier `review/` absent sous une fiche existante : créé, preuve déposée.
+mkdir -p .docs/features/core
+printf '# Fiche témoin\n' > .docs/features/core/temoin.md
+preuve_fiche=".docs/features/core/temoin/review/2026-12-20-00000000.md"
+rc=0; out="$(bash "$SCRIPT" --adverse=claude --out="$preuve_fiche" 2>/dev/null)" || rc=$?
+check "review/ absent : code retour 0" "0" "$rc"
+check "review/ absent : preuve déposée" "out=$preuve_fiche" "${out##* }"
+check "review/ absent : preuve avec en-tête" "---" "$(sed -n '1p' "$preuve_fiche" 2>/dev/null)"
+check "review/ absent : verdict dans l'en-tête" "verdict: go" "$(grep -m1 '^verdict:' "$preuve_fiche" 2>/dev/null)"
+# Hors du dossier d'une fiche, rien n'est créé : la garde reste celle d'avant ; le message
+# renvoie vers une copie complète de la preuve, en-tête compris.
+rc=0; err="$(bash "$SCRIPT" --adverse=claude --out="$tmp/sans-fiche/review/x.md" 2>&1 >/dev/null)" || rc=$?
+check "sans fiche : erreur d'usage" "2" "$rc"
+check "sans fiche : aucun dossier créé" "absent" "$([ -e "$tmp/sans-fiche" ] && echo present || echo absent)"
+copie="$(printf '%s\n' "$err" | sed -n 's/.*en-tête compris, dans \([^ ]*\)\.$/\1/p' | tail -1)"
+check "sans fiche : copie complète nommée" "---" "$(sed -n '1p' "$copie" 2>/dev/null)"
+check "sans fiche : copie avec la revue" "VERDICT: go" "$(tail -1 "$copie" 2>/dev/null)"
+# Création réservée à l'endroit canonique `<racine des fiches>/<scope>/<id>/review/` : un fichier
+# `<nom>.md` hors des fiches, une remontée `..` ou un lien qui sort de la racine ne créent rien.
+printf '# Journal\n' > CHANGELOG.md
+mkdir -p "$tmp/ailleurs" && printf '# Fiche extérieure\n' > "$tmp/ailleurs/temoin.md"
+ln -s "$tmp/ailleurs" .docs/features/lien
+for refus in "CHANGELOG/review/x.md:CHANGELOG" \
+  ".docs/features/core/../../../CHANGELOG/review/x.md:CHANGELOG" \
+  ".docs/features/lien/temoin/review/x.md:$tmp/ailleurs/temoin"; do
+  cible="${refus%%:*}"; temoin_cree="${refus#*:}"
+  rc=0; err="$(bash "$SCRIPT" --adverse=claude --out="$cible" 2>&1 >/dev/null)" || rc=$?
+  check "hors endroit canonique ($cible) : erreur d'usage" "2" "$rc"
+  check "hors endroit canonique ($cible) : rien créé" "absent" "$([ -e "$temoin_cree" ] && echo present || echo absent)"
+  copie="$(printf '%s\n' "$err" | sed -n 's/.*en-tête compris, dans \([^ ]*\)\.$/\1/p' | tail -1)"
+  check "hors endroit canonique ($cible) : preuve complète nommée" "---" "$(sed -n '1p' "$copie" 2>/dev/null)"
+  rm -rf "$temoin_cree"
+done
+rm -f .docs/features/lien CHANGELOG.md
+rm -rf .docs/features/core/temoin "$tmp/ailleurs"
+
+# 2. Chemins absolus : la racine de la copie de travail devient relative au dépôt ; un chemin
+#    d'ailleurs reste tel quel (rien d'inventé) et l'outil le signale.
+racine="$(pwd -P)"
+ailleurs="/$(printf 'home')/poste-voisin/depot/note.md"
+rc=0; err="$(FAUX_SORTIE="Voir [suivi]($racine/suivi.txt:1), la racine $racine et $ailleurs.
+VERDICT: go" bash "$SCRIPT" --adverse=claude --out="$tmp/chemins.md" 2>&1 >/dev/null)" || rc=$?
+check "chemins : code retour 0" "0" "$rc"
+check "chemins : lien rendu relatif" "1" "$(grep -c '(suivi.txt:1)' "$tmp/chemins.md")"
+check "chemins : racine nue rendue par ." "1" "$(grep -c 'la racine \. et' "$tmp/chemins.md")"
+check "chemins : plus aucune racine absolue" "0" "$(grep -cF "$racine" "$tmp/chemins.md" || true)"
+check "chemins : chemin d'ailleurs intact" "1" "$(grep -cF "$ailleurs" "$tmp/chemins.md")"
+check "chemins : chemin d'ailleurs signalé" "1" "$(printf '%s\n' "$err" | grep -c 'hors de la copie de travail')"
+# Frontières : la racine n'est remplacée qu'en début de chemin ; suivie d'une ponctuation, elle
+# vaut `.` ; suivie d'un nom (`<racine>.suffixe`, `<racine>-b`), c'est un dossier voisin.
+FAUX_SORTIE="A https://exemple.invalid$racine/f.md
+B $racine.
+C ($racine), $racine: fin
+D $racine.suffixe/x et $racine-b/y
+VERDICT: go" bash "$SCRIPT" --adverse=claude --out="$tmp/frontieres.md" >/dev/null 2>&1 || true
+check "frontières : URL préfixée intacte" "A https://exemple.invalid$racine/f.md" "$(grep -m1 '^A ' "$tmp/frontieres.md")"
+check "frontières : racine suivie d'un point final (point de phrase gardé)" "B .." "$(grep -m1 '^B ' "$tmp/frontieres.md")"
+check "frontières : racine entre ponctuations" "C (.), .: fin" "$(grep -m1 '^C ' "$tmp/frontieres.md")"
+check "frontières : dossiers voisins intacts" "D $racine.suffixe/x et $racine-b/y" "$(grep -m1 '^D ' "$tmp/frontieres.md")"
+
+# 3. Espaces en fin de ligne, lignes vides finales, fin sans retour à la ligne : la preuve
+#    passe `git diff --cached --check` ; verdict et texte inchangés au-delà de ces blancs.
+preuve_blancs="preuve-blancs.md"
+rc=0; out="$(FAUX_BRUT=$'Constat avec saut Markdown  \nSuite\t\n  \tretrait\n   \nVERDICT: go  \n\n\n' \
+  bash "$SCRIPT" --adverse=claude --out="$preuve_blancs" 2>/dev/null)" || rc=$?
+check "blancs : code retour 0" "0" "$rc"
+check "blancs : verdict de la ligne de sortie" "go" "$(echo "$out" | sed -n 's/.* verdict=\([^ ]*\) .*/\1/p')"
+git add -f "$preuve_blancs" 2>/dev/null || true
+check "blancs : preuve indexée" "$preuve_blancs" "$(git diff --cached --name-only -- "$preuve_blancs")"
+rc=0; git diff --cached --check -- "$preuve_blancs" >/dev/null 2>&1 || rc=$?
+check "blancs : git diff --cached --check passe" "0" "$rc"
+git rm -q --cached -f "$preuve_blancs" >/dev/null 2>&1 || true
+check "blancs : saut Markdown réduit à la fin de ligne" "Constat avec saut Markdown" "$(grep -m1 '^Constat' "$preuve_blancs" 2>/dev/null)"
+check "blancs : dernière ligne = verdict" "VERDICT: go" "$(tail -1 "$preuve_blancs" 2>/dev/null)"
+check "blancs : fin par un retour à la ligne" "0a" "$(tail -c1 "$preuve_blancs" 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+check "blancs : verdict de l'en-tête" "verdict: go" "$(grep -m1 '^verdict:' "$preuve_blancs" 2>/dev/null)"
+check "blancs : espace avant tabulation retiré de l'indentation" "1" "$(grep -c "$(printf '^\tretrait$')" "$preuve_blancs" 2>/dev/null || true)"
+rm -rf .docs/features/core/temoin .docs/features/core/temoin.md "$preuve_blancs"
+
 # Timeout : l'enfant lancé par le reviewer ne doit pas survivre à la borne.
 pidfile="$tmp/enfant.pid"
 out="$(FAUX_ECRIT=suivi.txt FAUX_ENFANT="$pidfile" bash "$SCRIPT" --adverse=claude --timeout=2 2>/dev/null)"
@@ -489,6 +580,87 @@ out="$(bash "$SCRIPT" --adverse=claude --out="rapport-revue.md" 2>/dev/null)"
 check "sortie dans le dépôt : acceptée" "" "$(reason_of "$out")"
 check "sortie dans le dépôt : intégrité intacte" "intacte" "$(integrite_of "$out")"
 check "sortie dans le dépôt : fichier écrit" "0" "$([ -s rapport-revue.md ] && echo 0 || echo 1)"
+
+# --- Registre des relectures (core/aic-shell-review-evidence-deposit) ----------
+# Chaque preuve de delta déposée ajoute une ligne au registre, hors du fichier de preuve :
+# empreinte du delta, empreinte des lignes qui décident, verdict, relecteur, croisé, niveau.
+# Aucun chemin, nom de fichier ni texte n'y entre. Le registre ne change jamais l'issue.
+lib="$(dirname "$SCRIPT")/_lib.sh"
+empreinte_decisive() { bash -c '. "$1" && review_evidence_decisive_fingerprint "$2"' _ "$lib" "$1" 2>/dev/null; }
+reg="$tmp/registre-1"
+fp_reg="$(bash "$(dirname "$SCRIPT")/delta-fingerprint.sh")"
+rc=0; out="$(AI_CONTEXT_REVIEW_REGISTRY="$reg" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-preuve.md" 2>/dev/null)" || rc=$?
+check "registre : relecture réussie" "0:" "$rc:$(reason_of "$out")"
+check "registre : une ligne écrite" "1" "$(wc -l < "$reg" 2>/dev/null | tr -d ' ' || echo 0)"
+ligne="$(head -1 "$reg" 2>/dev/null || true)"
+champ() { printf '%s\n' "$ligne" | awk -F '\t' -v k="$1" '{ for (i = 3; i <= NF; i++) if (index($i, k "=") == 1) { print substr($i, length(k) + 2); exit } }'; }
+check "registre : version du format" "v1" "$(printf '%s\n' "$ligne" | cut -f1)"
+check "registre : date UTC" "1" "$(printf '%s\n' "$ligne" | cut -f2 | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' || true)"
+check "registre : empreinte du delta" "$fp_reg" "$(champ delta)"
+check "registre : empreinte des lignes qui décident" "$(empreinte_decisive "$tmp/reg-preuve.md")" "$(champ preuve)"
+check "registre : empreinte des lignes qui décident lisible" "1" "$(champ preuve | grep -cE '^sha256:[0-9a-f]{64}$' || true)"
+check "registre : verdict" "go" "$(champ verdict)"
+check "registre : relecteur" "claude" "$(champ reviewer)"
+check "registre : croisé, comme l'en-tête" "$(sed -n 's/^crossed: //p' "$tmp/reg-preuve.md")" "$(champ crossed)"
+check "registre : niveau, comme l'en-tête" "$(sed -n 's/^level: //p' "$tmp/reg-preuve.md")" "$(champ level)"
+check "registre : huit champs, rien d'autre" "8" "$(printf '%s\n' "$ligne" | awk -F '\t' '{ print NF }')"
+check "registre : ni chemin ni nom de fichier" "0" "$(printf '%s\n' "$ligne" | grep -c '/\|reg-preuve' || true)"
+check "registre : la ligne de sortie ne change pas" "1" "$(printf '%s\n' "$out" | grep -cE '^ADVERSE_REVIEW: ok reviewer=claude crossed=[a-z]+ verdict=go integrite=[a-z]+ delta=sha256:[0-9a-f]{64} out=[^ ]+$' || true)"
+# Une seconde preuve s'ajoute en fin de registre, sans effacer la première.
+AI_CONTEXT_REVIEW_REGISTRY="$reg" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-preuve-2.md" >/dev/null 2>&1 || true
+check "registre : ajout en fin, première ligne gardée" "2:$ligne" "$(wc -l < "$reg" 2>/dev/null | tr -d ' ' || echo 0):$(head -1 "$reg" 2>/dev/null || true)"
+
+# Repli : aucune preuve, aucune ligne.
+rc=0; out="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-repli" FAUX_RC=1 bash "$SCRIPT" --adverse=claude --out="$tmp/reg-repli.md" 2>/dev/null)" || rc=$?
+check "registre, repli : aucune ligne" "fallback:absent" "$(printf '%s\n' "$out" | sed -n 's/^ADVERSE_REVIEW: \([a-z]*\).*/\1/p'):$([ -e "$tmp/registre-repli" ] && echo present || echo absent)"
+
+# Empreinte des lignes qui décident : en-tête entier et lignes `VERDICT:` du corps, comme les lit
+# check-review-evidence.sh. Retoucher un verdict la change ; retirer un chemin d'une phrase du
+# corps, renommer le fichier ou passer en fins de ligne Windows ne la changent pas.
+ailleurs_reg="/$(printf 'home')/poste-voisin/depot/note.md"
+FAUX_SORTIE="Constat dans $ailleurs_reg, à revoir.
+VERDICT: go avec réserves" AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-2" \
+  bash "$SCRIPT" --adverse=claude --out="$tmp/reg-chemin.md" >/dev/null 2>&1 || true
+fp_depot="$(empreinte_decisive "$tmp/reg-chemin.md" || true)"
+check "empreinte : preuve de départ déposée et lisible" "1" "$(printf '%s\n' "$fp_depot" | grep -cE '^sha256:[0-9a-f]{64}$' || true)"
+check "empreinte : lignes qui décident du dépôt au registre" "$fp_depot" "$(head -1 "$tmp/registre-2" 2>/dev/null | awk -F '\t' '{ for (i = 3; i <= NF; i++) if (index($i, "preuve=") == 1) print substr($i, 8) }')"
+sed "s#$ailleurs_reg#le fichier voisin#" "$tmp/reg-chemin.md" > "$tmp/reg-sans-chemin.md"
+check "empreinte : chemin retiré du corps, identique" "$fp_depot" "$(empreinte_decisive "$tmp/reg-sans-chemin.md")"
+mv "$tmp/reg-sans-chemin.md" "$tmp/2026-12-22-renomme.ronde2.md"
+check "empreinte : fichier renommé, identique" "$fp_depot" "$(empreinte_decisive "$tmp/2026-12-22-renomme.ronde2.md")"
+sed 's/$/\r/' "$tmp/reg-chemin.md" > "$tmp/reg-crlf.md"
+check "empreinte : fins de ligne Windows, identique" "$fp_depot" "$(empreinte_decisive "$tmp/reg-crlf.md")"
+sed 's/^verdict: go avec réserves$/verdict: go/; s/^VERDICT: go avec réserves$/VERDICT: go/' "$tmp/reg-chemin.md" > "$tmp/reg-retouche.md"
+check "empreinte : retouche témoin appliquée" "2" "$(grep -cE '^(verdict|VERDICT): go$' "$tmp/reg-retouche.md" || true)"
+check "empreinte : verdict retouché, différente" "differente" "$([ "$(empreinte_decisive "$tmp/reg-retouche.md")" != "$fp_depot" ] && echo differente || echo identique)"
+sed 's/^level: .*/level: trivial/' "$tmp/reg-chemin.md" > "$tmp/reg-niveau.md"
+check "empreinte : autre champ d'en-tête retouché, différente" "differente" "$([ "$(empreinte_decisive "$tmp/reg-niveau.md")" != "$fp_depot" ] && echo differente || echo identique)"
+printf 'Pas une preuve.\n' > "$tmp/reg-sans-entete.md"
+rc=0; empreinte_decisive "$tmp/reg-sans-entete.md" >/dev/null || rc=$?
+check "empreinte : fichier sans en-tête, code 1" "1" "$rc"
+
+# Registre impossible à écrire : la relecture réussit, son verdict ne change pas, un avertissement
+# distinct est écrit sur la sortie d'erreur.
+printf 'fichier ordinaire\n' > "$tmp/pas-un-dossier"
+rc=0; err="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/pas-un-dossier/registre" bash "$SCRIPT" --adverse=claude --out="$tmp/reg-ko.md" 2>&1 >"$tmp/reg-ko.out")" || rc=$?
+check "registre non inscriptible : relecture réussie" "0:go" "$rc:$(sed -n 's/.* verdict=\(.*\) integrite=.*/\1/p' "$tmp/reg-ko.out")"
+check "registre non inscriptible : preuve déposée" "verdict: go" "$(grep -m1 '^verdict:' "$tmp/reg-ko.md" 2>/dev/null)"
+check "registre non inscriptible : avertissement" "1" "$(printf '%s\n' "$err" | grep -c 'registre des relectures non écrit' || true)"
+
+# Emplacement : la variable d'environnement d'abord, puis XDG_STATE_HOME, puis le dossier
+# utilisateur. Un XDG_STATE_HOME relatif est ignoré, comme le prévoit sa norme.
+# shellcheck disable=SC2016  # `$1` est développé par le bash enfant, pas ici.
+emplacement() { env -u AI_CONTEXT_REVIEW_REGISTRY "$@" bash -c '. "$1" && review_registry_file' _ "$lib" 2>/dev/null; }
+emplacement_avec_variable() { bash -c '. "$1" && review_registry_file' _ "$lib" 2>/dev/null; }
+check "emplacement : variable respectée" "$tmp/ici.registre" "$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/ici.registre" emplacement_avec_variable)"
+check "emplacement : XDG_STATE_HOME" "$tmp/etat/ai-context/relectures.registre" "$(emplacement XDG_STATE_HOME="$tmp/etat" HOME="$tmp/maison")"
+check "emplacement : dossier utilisateur" "$tmp/maison/.local/state/ai-context/relectures.registre" "$(emplacement -u XDG_STATE_HOME HOME="$tmp/maison")"
+check "emplacement : XDG_STATE_HOME relatif ignoré" "$tmp/maison/.local/state/ai-context/relectures.registre" "$(emplacement XDG_STATE_HOME=etat HOME="$tmp/maison")"
+rc=0; emplacement -u XDG_STATE_HOME -u HOME >/dev/null || rc=$?
+check "emplacement : sans dossier utilisateur, code 1" "1" "$rc"
+rc=0; env -u AI_CONTEXT_REVIEW_REGISTRY -u XDG_STATE_HOME HOME="$tmp/maison" \
+  bash "$SCRIPT" --adverse=claude --out="$tmp/reg-maison.md" >/dev/null 2>&1 || rc=$?
+check "emplacement par défaut : dossier créé, une ligne" "0:1" "$rc:$(wc -l < "$tmp/maison/.local/state/ai-context/relectures.registre" 2>/dev/null | tr -d ' ' || echo 0)"
 
 # --- Revue de vérification (--previous) -------------------------------------
 # Le relecteur reçoit la revue précédente et vérifie ses constats ; l'empreinte du
@@ -702,7 +874,209 @@ check "opt-out du modèle par niveau : défaut de la CLI" "0" \
 git checkout -q -- .ai/project/config.yml
 rm -f "$tmp/bin/codex"
 
+# --- Contre-avis sur une décision (--decision) -------------------------------
+cat > "$tmp/bin/codex" <<'FAUX_CODEX_DECISION'
+#!/bin/bash
+[ -z "${FAUX_CODEX_ARGS:-}" ] || printf '%s\n' "$*" >> "$FAUX_CODEX_ARGS"
+[ -z "${FAUX_CODEX_GATE:-}" ] || printf '%s' "${AIC_DOC_GATE:-on}" > "$FAUX_CODEX_GATE"
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; *) shift ;; esac
+done
+[ -n "$out" ] && printf '%s\n' "${FAUX_CODEX_SORTIE:-}" > "$out"
+exit "${FAUX_CODEX_RC:-0}"
+FAUX_CODEX_DECISION
+chmod +x "$tmp/bin/codex"
+AVIS='## Objection
+
+Une option manque.
+
+## Coût si la décision est fausse
+
+Un lot à refaire.
+
+## Meilleur argument contre la recommandation
+
+La voie C suffit.
+
+VERDICT: favorable avec réserves'
+export FAUX_SORTIE="$AVIS" FAUX_CODEX_SORTIE="$AVIS"
+mkdir -p .docs/pilots .docs/frames
+cat > .docs/pilots/registre.md <<'REGISTRE'
+# Registre
+
+```text
+## Décisions structurantes
+### D1 — <titre du gabarit>
+- Question : <exemple>
+```
+
+### D1 — constat ordinaire hors section
+
+## Décisions structurantes
+
+### D1 — Outil sans blocage
+
+- Question : faut-il construire
+  l'outil ?
+- Options : A — oui ; B — non
+- Recommandation : A — peu coûteux
+- Faits : mesure-temoin
+- Contre-avis :
+- Choix :
+- Réponse au contre-avis :
+
+### D2 — Incomplète
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits :
+
+### D3 — Double
+### D3 — Double
+
+### D7 — Faits réduits à un séparateur
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : …
+  ---
+
+### D5 — Texte avant les rubriques
+
+Choix déjà pris : B.
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : f
+
+### D6 — Rubrique inconnue
+
+- Question : q
+- Options : A — oui
+- Recommandation : A
+- Faits : f
+- Choix déjà pris : B
+
+## Suite
+
+### D4 — hors section
+REGISTRE
+decision_of() { echo "$1" | sed -n 's/.* decision=\([^ ]*\) .*/\1/p'; }
+avis=.docs/pilots/registre-D1-contre-avis.md
+
+# Nominal : autre fournisseur, avis déposé à côté du registre, lié à la proposition.
+: > "$tmp/claude.args"; git add -A; git commit -qm "registre"
+out="$(AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre-decision" FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+check "décision : avis obtenu sans delta, croisé" "yes" "$(crossed_of "$out")"
+check "décision : aucun contre-avis au registre des relectures" "absent" "$([ -e "$tmp/registre-decision" ] && echo present || echo absent)"
+check "décision : verdict propre au contre-avis" "favorable avec réserves" "$(verdict_of "$out")"
+check "décision : intégrité relevée" "intacte" "$(integrite_of "$out")"
+check "décision : avis déposé à côté du registre" "out=$avis" "${out##* }"
+empreinte="$(decision_of "$out")"
+check "décision : empreinte dans la ligne de sortie" "1" "$(grep -cE '^sha256:[0-9a-f]{64}$' <<<"$empreinte")"
+check "décision : empreinte dans l'avis" "decision: $empreinte" "$(grep -m1 '^decision:' "$avis")"
+check "décision : référence relative" "decision_ref: .docs/pilots/registre.md#D1" "$(grep -m1 '^decision_ref:' "$avis")"
+check "décision : ni delta ni niveau dans l'en-tête" "0" "$(grep -cE '^(delta|base|head|level):' "$avis" || true)"
+check "décision : aucun journal déposé" "absent" "$([ -e "$avis.log" ] && echo present || echo absent)"
+check "décision : proposition transmise" "1" "$(grep -c 'mesure-temoin' "$tmp/claude.args")"
+check "décision : exemple de gabarit ignoré" "0" "$(grep -c 'titre du gabarit' "$tmp/claude.args" || true)"
+check "décision : consigne de revue de delta absente" "0" "$(grep -c 'VERDICT: go' "$tmp/claude.args" || true)"
+
+# L'empreinte suit la proposition : Choix et mise en lignes ne comptent pas, Options compte.
+relance() { decision_of "$(bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"; }
+sed 's/^- Choix :$/- Choix : A — go/; s/^  l.outil ?/    l'"'"'outil  ?/' .docs/pilots/registre.md > "$tmp/r" && cp "$tmp/r" .docs/pilots/registre.md
+: > "$tmp/claude.args"
+check "empreinte : choix et espaces sans effet" "$empreinte" "$(FAUX_ARGS="$tmp/claude.args" relance)"
+check "choix inscrit : non transmis au relecteur" "0" "$(grep -c 'A — go' "$tmp/claude.args" || true)"
+sed 's/B — non/B — attendre/' .docs/pilots/registre.md > "$tmp/r" && cp "$tmp/r" .docs/pilots/registre.md
+check "empreinte : option retouchée, avis périmé" "differente" \
+  "$([ "$(relance)" = "$empreinte" ] && echo identique || echo differente)"
+check "avis remplacés : chacun laisse sa trace" "2" \
+  "$(grep -c "^previous_opinion: favorable avec réserves $empreinte\$" "$avis")"
+
+# Repli non croisé : marqué ; aucun répondant : repli nommé, avis précédent intact.
+out="$(FAUX_CODEX_GATE="$tmp/gate" FAUX_RC=1 bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+check "décision, repli : non croisé" "no" "$(crossed_of "$out")"
+check "décision, repli : marqué dans l'avis" "1" "$(grep -c '^review_note: revue non croisée' "$avis")"
+check "relecteur Codex : contrôle de fin de tour coupé" "off" "$(cat "$tmp/gate")"
+FAUX_CODEX_GATE="$tmp/gate" FAUX_CODEX_SORTIE='Revue.
+VERDICT: go' bash "$SCRIPT" --adverse=codex --author=claude >/dev/null 2>&1
+check "revue de delta : contrôle de fin de tour conservé" "on" "$(cat "$tmp/gate")"
+rm -f "$avis"; rc=0
+out="$(FAUX_RC=1 FAUX_CODEX_RC=1 bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)" || rc=$?
+check "décision, aucun répondant : code 0" "0" "$rc"
+check "décision, aucun répondant : repli nommé" "erreur-appel" "$(reason_of "$out")"
+check "décision, aucun répondant : aucun avis" "absent" "$([ -e "$avis" ] && echo present || echo absent)"
+
+# Avis incomplet : rubrique absente, rubrique vide, ou verdict d'une revue de delta.
+for cas in "${AVIS/Une option manque./}" "${AVIS/La voie C suffit./}" "${AVIS/"## Coût si la décision est fausse"/}"; do
+  out="$(FAUX_SORTIE="$cas" FAUX_CODEX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --author=codex 2>/dev/null)"
+  check "avis sans l'une de ses rubriques : rejeté" "rubrique-manquante" "$(reason_of "$out")"
+done
+# Une rubrique réduite à des signes, un sous-titre, une balise de code ou un commentaire est vide.
+for vide in '---' '…' '- ' '> **' '### Sous-titre' '```text
+```' '<!-- à remplir -->'; do
+  cas="${AVIS/La voie C suffit./$vide}"
+  out="$(FAUX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude 2>/dev/null)"
+  check "rubrique réduite à « ${vide%%$'\n'*} » : rejetée" "rubrique-manquante" "$(reason_of "$out")"
+done
+cas="${AVIS/favorable avec réserves/go}"
+out="$(FAUX_SORTIE="$cas" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude 2>/dev/null)"
+check "verdict de revue de delta : rejeté" "sortie-incomplete" "$(reason_of "$out")"
+
+# Erreurs d'usage : bloc absent, hors section, incomplet, en double, forme ou option refusée.
+for cible in registre.md#D9 registre.md#D4 registre.md#D2 registre.md#D3 registre.md#D5 registre.md#D6 registre.md#D7 registre.md absent.md#D1 "registre.md#D.*"; do
+  rc=0; bash "$SCRIPT" --decision=".docs/pilots/$cible" --adverse=claude >/dev/null 2>&1 || rc=$?
+  check "--decision=$cible : erreur d'usage" "2" "$rc"
+done
+# Seuls les dossiers de pilotage et de cadrage du dépôt : tout autre fichier est refusé
+# avant l'appel, car son contenu partirait chez l'autre fournisseur.
+cp .docs/pilots/registre.md .docs/frames/cadrage.md
+out="$(bash "$SCRIPT" --decision="$PWD/.docs/frames/cadrage.md#D1" --adverse=claude --author=codex 2>/dev/null)"
+check "cadrage, chemin absolu du dépôt : accepté" "yes" "$(crossed_of "$out")"
+check "cadrage, chemin absolu : référence relative" "decision_ref: .docs/frames/cadrage.md#D1" \
+  "$(grep -m1 '^decision_ref:' .docs/frames/cadrage-D1-contre-avis.md 2>/dev/null)"
+out="$(cd .docs && bash "$SCRIPT" --decision=pilots/../pilots/registre.md#D1 --adverse=claude --author=codex --out="$tmp/sous-dossier.md" 2>/dev/null)"
+check "registre, depuis un sous-dossier : accepté" "yes" "$(crossed_of "$out")"
+mkdir -p "$tmp/dehors/.docs/pilots"; cp .docs/pilots/registre.md "$tmp/dehors/.docs/pilots/secret.md"
+cp .docs/pilots/registre.md ailleurs.md
+ln -s "$tmp/dehors/.docs/pilots/secret.md" .docs/pilots/lien-fichier.md
+ln -s "$tmp/dehors/.docs/pilots" .docs/pilots/lien-dossier
+: > "$tmp/claude.args"
+for cible in "$tmp/dehors/.docs/pilots/secret.md" .docs/pilots/../../../dehors/.docs/pilots/secret.md \
+  .docs/pilots/lien-fichier.md .docs/pilots/lien-dossier/secret.md ailleurs.md .docs/pilots/../../ailleurs.md; do
+  rc=0; FAUX_ARGS="$tmp/claude.args" bash "$SCRIPT" --decision="$cible#D1" --adverse=claude --out="$tmp/refus.md" >/dev/null 2>&1 || rc=$?
+  check "hors des dossiers autorisés (${cible#"$tmp"}) : erreur d'usage" "2" "$rc"
+done
+check "hors des dossiers autorisés : aucun appel au fournisseur" "0" "$(grep -c . "$tmp/claude.args" || true)"
+rc=0; bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --staged --adverse=claude >/dev/null 2>&1 || rc=$?
+check "--decision avec --staged : erreur d'usage" "2" "$rc"
+ln -s registre.md .docs/pilots/lien.md; avant="$(cksum < .docs/pilots/registre.md)"
+for sortie in registre.md lien.md; do
+  rc=0; bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --out=".docs/pilots/$sortie" --adverse=claude >/dev/null 2>&1 || rc=$?
+  check "--out égal au fichier de décision ($sortie) : erreur d'usage" "2" "$rc"
+done
+check "--out égal au fichier de décision : registre intact" "$avant" "$(cksum < .docs/pilots/registre.md)"
+
+# Le contre-avis passe par le même dépôt : racine rendue relative, blancs finaux retirés,
+# retour à la ligne final ajouté à un texte qui n'en a pas.
+rc=0; out="$(FAUX_BRUT="$(printf '%s\n' "$AVIS" | sed "s|^Un lot à refaire.|Un lot à refaire dans $(pwd -P)/suivi.txt.  |")" bash "$SCRIPT" --decision=.docs/pilots/registre.md#D1 --adverse=claude --out="$tmp/avis-blancs.md" 2>/dev/null)" || rc=$?
+check "décision, dépôt : code retour 0" "0" "$rc"
+check "décision, dépôt : verdict inchangé" "verdict: favorable avec réserves" "$(grep -m1 '^verdict:' "$tmp/avis-blancs.md")"
+check "décision, dépôt : chemin relatif sans blanc final" "Un lot à refaire dans suivi.txt." "$(grep -m1 '^Un lot' "$tmp/avis-blancs.md")"
+check "décision, dépôt : aucun blanc en fin de ligne" "0" "$(grep -c '[[:space:]]$' "$tmp/avis-blancs.md" || true)"
+check "décision, dépôt : fin par un retour à la ligne" "0a" "$(tail -c1 "$tmp/avis-blancs.md" | od -An -tx1 | tr -d ' \n')"
+unset FAUX_SORTIE FAUX_CODEX_SORTIE
+rm -f "$tmp/bin/codex"
+
 cd - >/dev/null
+
+check "garde : chaque relecture a écrit dans le registre jetable" "present" "$([ -s "$AI_CONTEXT_REVIEW_REGISTRY" ] && echo present || echo absent)"
+check "garde : emplacement par défaut jamais créé" "absent" "$([ -e "$XDG_STATE_HOME/ai-context" ] && echo present || echo absent)"
 
 echo
 if [ "$fails" -eq 0 ]; then

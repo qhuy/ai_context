@@ -82,10 +82,10 @@ Pourquoi cette feature existe. Problème qu'elle résout.
 
 - Nommer par livrable ou étape du flux, pas par domaine extensible.
 - L'id nomme le périmètre engagé : jamais le non-couvert, la cause racine différée ou une piste future (retrouvabilité de l'exclu via `keywords:`).
-- Plusieurs fiches peuvent partager un préfixe métier (`passage_*`) si elles couvrent des livrables différents.
+- Plusieurs fiches peuvent partager un préfixe métier (`passage-*`) si elles couvrent des livrables différents.
 - Créer une nouvelle fiche si le flux, l'acteur, l'API, le contrat, le modèle de données, le risque ou la validation diffère.
 - Vue globale : utiliser une doc d'architecture ou d'overview non active, par exemple `docs/architecture/passage_flow.md`.
-- OK : `passage_partner_polling`, `passage_client_grpc_retrieval`, `passage_webhook_restitution`, `partner_passage_storage_slimming`, `platform_passage_event_detail`.
+- OK : `passage-partner-polling`, `passage-client-grpc-retrieval`, `passage-webhook-restitution`, `partner-passage-storage-slimming`, `platform-passage-event-detail`.
 - À éviter : `passage`, `global`, `misc`, `common`.
 
 ## Invariants

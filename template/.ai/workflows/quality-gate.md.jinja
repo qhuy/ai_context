@@ -24,22 +24,14 @@ Une suite complète lancée quand même compte : son résultat n'est jamais igno
 Les Phases 1 à 3 bis forment la validation complète de « Prêt à livrer » (et de `feature-done`). En « Modification vérifiée », appliquer seulement la gate proportionnée, en tête de cette procédure.
 
 ### Phase 1 — Checks structurels
-Exécuter **dans cet ordre**, ne pas s'arrêter au premier fail :
 ```bash
-bash .ai/scripts/check-shims.sh
-bash .ai/scripts/check-skills-parity.sh
-bash .ai/scripts/check-agent-config.sh
-bash .ai/scripts/check-ai-references.sh
-bash .ai/scripts/check-features.sh --no-write
-bash .ai/scripts/check-feature-docs.sh{% if adoption_mode == 'strict' %} --strict{% endif %}   # complétude fiches repo-wide{% if adoption_mode == 'strict' %} : bloquant (adoption_mode=strict){% else %} : warnings ; le bloquant ciblé est en Phase 3{% endif %}
-bash .ai/scripts/check-feature-coverage.sh{% if adoption_mode == 'strict' %} --strict{% endif %}   # orphelins{% if adoption_mode == 'strict' %} bloquants (adoption_mode=strict){% else %} informatifs (bloquants en adoption_mode=strict){% endif %}
-bash .ai/scripts/check-feature-freshness.sh --worktree --warn   # fraîcheur fin de tour (informatif ; bloquant via hook Stop côté Claude)
-bash .ai/scripts/check-touches-breadth.sh   # advisory : sur-couverture touches: (candidats touches_shared)
-bash .ai/scripts/aic.sh knowledge check-links --gate --copies --reviews --changed   # informatif ; liens bloquants si knowledge.links_strict: true, copies restantes si knowledge.copies_strict: true, règles non relues ou prévues bloquantes sauf knowledge.reviews_strict: false, contradictions d'une référence hors du changement signalées sans bloquer (.ai/workflows/business-knowledge.md)
-# Dépôt source du gabarit seulement (scripts absents ailleurs) : dérive gabarit/rendu, hygiène du texte.
-if [ -f .ai/scripts/check-dogfood-drift.sh ]; then bash .ai/scripts/check-dogfood-drift.sh; fi
-if [ -f .ai/scripts/check-text-hygiene.sh ]; then bash .ai/scripts/check-text-hygiene.sh; fi
+bash .ai/scripts/aic.sh ship
 ```
+Cette commande lance tous les contrôles structurels dans l'ordre, sans s'arrêter au premier échec, et imprime leur tableau (contrôle, nature, état, détail), puis un extrait des sorties ❌ et ⚠️. La liste et ses options vivent à un seul endroit, `structural_checks` dans `.ai/scripts/aic.sh` : ne pas la recopier ici ni lancer les contrôles un par un. Prévoir un délai d'au moins cinq minutes.
+
+- **Code de retour non nul ⇒ NO-GO** : un contrôle bloquant a échoué (❌). Un avertissement seul rend 0. Ne pas masquer ce code par un tube.
+- Liens métier : informatifs, sauf si `knowledge.links_strict` ou `knowledge.copies_strict` vaut `true` ; règles non relues ou prévues bloquantes sauf `knowledge.reviews_strict: false` (`.ai/workflows/business-knowledge.md`).
+- Les autres lignes du rapport (preuve de revue, non-régression) donnent un état : elles ne remplacent pas les Phases 3 et 3 bis.
 
 Ces checks sont **repo-wide** : ils photographient l'état du dépôt, pas le travail de la session. Une fiche legacy incomplète ou un orphelin hérité y apparaît{% if adoption_mode == 'strict' %} en ❌ — c'est le contrat assumé de `adoption_mode: strict`, identique à celui de la CI{% else %} en ⚠️, à une exception près : une fiche `status: done` incomplète reste ❌ même en mode par défaut (contrat de `check-feature-docs.sh` : sections et placeholders d'une fiche close sont toujours bloquants). Ce ❌ est hérité mais légitime — compléter la fiche ou la rétrograder, ne pas contourner{% endif %}. La complétude de la fiche que la session ferme se vérifie en **ciblé** en Phase 3, et elle est bloquante dans tous les modes.
 
@@ -52,9 +44,7 @@ Si total chars > **5000** → warn (contexte gonflé, envisager passer des featu
 ### Phase 3 — Feature en cours (si scope spécifié)
 Si l'utilisateur passe `<scope/id>` en argument :
 1. `bash .ai/scripts/check-feature-docs.sh --strict <scope/id>` → **bloquant quel que soit `adoption_mode`** : la fiche que la session ferme doit être complète (même exigence que `.ai/workflows/feature-done.md`).
-2. Vérifier que `progress.phase` ∈ {`test`, `review`, `done`} (sinon warn : "feature pas assez avancée pour gate").
-3. Vérifier que `progress.blockers` est vide (sinon no-go).
-4. Vérifier que le worklog a au moins une entrée dans les 14 derniers jours.
+2. `bash .ai/scripts/aic.sh ship <scope/id>`, à la place de la commande de la Phase 1 : **no-go** si blocage ouvert ; avertit si phase hors `test`, `review`, `done` ou journal sans entrée des 14 derniers jours.
 
 ### Phase 3 bis — Revue du delta et non-régression (bloquantes)
 ```bash
@@ -78,25 +68,15 @@ aux lignes de la gate proportionnée (tests du périmètre, décision d'impact d
 ```
 ## Quality gate — <scope/id ou repo>
 
-| Check | Status | Détails |
-|---|---|---|
-| check-shims | ✅ / ❌ | <sortie courte> |
-| check-skills-parity | ✅ / ❌ | <divergences .claude/skills ↔ .agents/skills sur le namespace `aic`/`aic-*`, hors exception documentée ; skills project-owned comptés mais hors contrat> |
-| check-agent-config | ✅ / ⚠️ / ❌ | <configs agents et scripts référencés> |
-| check-ai-references | ✅ / ❌ | <sortie> |
-| check-features --no-write | ✅ / ❌ | <sortie> |
-| check-feature-docs{% if adoption_mode == 'strict' %} --strict{% endif %} (repo-wide) | ✅ / {% if adoption_mode == 'strict' %}❌{% else %}⚠️ / ❌{% endif %} | <sections manquantes du dépôt{% if adoption_mode != 'strict' %} — ⚠️ sur les fiches draft/active, ❌ seulement sur une fiche `status: done` incomplète{% endif %}> |
-| check-feature-docs --strict <scope/id> | ✅ / ❌ | <complétude de la fiche fermée ; ligne omise si la gate est lancée sans scope> |
-| check-feature-coverage{% if adoption_mode == 'strict' %} --strict{% endif %} | ✅ / {% if adoption_mode == 'strict' %}❌{% else %}⚠️{% endif %} | <N orphelins{% if adoption_mode != 'strict' %} — informatif{% endif %}> |
-| check-feature-freshness --worktree | ✅ / ⚠️ | <features dont le code working-tree change sans doc> |
-| check-touches-breadth | ✅ / ℹ️ | <fichiers infra partagés en touches: direct, candidats touches_shared> |
-| check-dogfood-drift | ✅ / ❌ | <dépôt source du gabarit seulement ; ligne omise ailleurs> |
-| check-text-hygiene | ✅ / ❌ | <dépôt source du gabarit seulement ; ligne omise ailleurs> |
-| measure-context-size | ℹ️ | <chars total> |
-| feature.progress | ✅ / ❌ | phase=<X>, blockers=<N> |
-| check-review-evidence | ✅ / ❌ | <ok file=… reviewer=… verdict=… ; ou missing / stale / blocked / insufficient level=… / invalid / error> |
-| review-level | ℹ️ | <REVIEW_LEVEL: trivial / standard / risky reasons=…> |
-| check-baseline-regression | ✅ / ⚠️ / ❌ / ℹ️ | <ok / preexisting / skipped reason=… / regression / inconclusive reason=… ; ℹ️ non lancée en « Modification vérifiée »> |
+| Contrôle | Nature | État | Détail |
+|---|---|---|---|
+<lignes de la Phase 1 : reprendre telles quelles celles qu'imprime `aic.sh ship`>
+| check-feature-docs --strict <scope/id> | bloquant | ✅ / ❌ | <complétude de la fiche fermée ; ligne omise si la gate est lancée sans scope> |
+| measure-context-size | informatif | ℹ️ | <chars total> |
+| feature.progress | bloquant | ✅ / ❌ | phase=<X>, blockers=<N> |
+| check-review-evidence | bloquant | ✅ / ❌ | <ok file=… reviewer=… verdict=… ; ou missing / stale / blocked / insufficient level=… / invalid / error> |
+| review-level | informatif | ℹ️ | <REVIEW_LEVEL: trivial / standard / risky reasons=…> |
+| check-baseline-regression | bloquant | ✅ / ⚠️ / ❌ / ℹ️ | <ok / preexisting / skipped reason=… / regression / inconclusive reason=… ; ℹ️ non lancée en « Modification vérifiée »> |
 
 ### Verdict
 GO / NO-GO

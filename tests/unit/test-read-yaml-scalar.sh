@@ -111,6 +111,47 @@ check "doc.requires : commentaire collé non retiré" "true#x" "$(feature_doc_re
 check "doc.requires : présent sans valeur" "?" "$(feature_doc_requires "$tmp/f.md" ux)"
 check "doc.requires : absent" "" "$(feature_doc_requires "$tmp/f.md" observability)"
 
+# --- Lecteur de configuration : trois issues ----------------------------------------------------
+# Valeur trouvée ; clé ou fichier absent (succès, vide) ; lecture en échec (code non nul, rien sur
+# la sortie standard, une ligne d'erreur qui nomme le fichier). Les échecs sont provoqués par un
+# dossier à la place du fichier et par un `awk` en panne : tous deux tiennent sous root, où un
+# fichier en mode 000 reste lisible.
+read_outcome() { # read_outcome <commande…> : « rc=<code> out=<sortie> err=<oui|non> »
+  local out rc=0
+  out="$("$@" 2> "$tmp/err")" || rc=$?
+  printf 'rc=%s out=%s err=%s' "$rc" "$(paste -sd'|' - <<< "$out")" "$([[ -s "$tmp/err" ]] && echo oui || echo non)"
+}
+mkdir -p "$tmp/cfg/.ai/project" "$tmp/vide" "$tmp/panne"
+printf 'delivery:\n  barrier: refuse\nreview:\n  risky_paths:\n    - "a/**"\n    - b.sh\n' > "$tmp/cfg/.ai/project/config.yml"
+printf 'delivery:\n  barrier: signale\n' > "$tmp/cfg/.ai/config.yml"
+printf '#!/bin/bash\necho "awk: panne simulée" >&2\nexit 2\n' > "$tmp/panne/awk"; chmod +x "$tmp/panne/awk"
+check "lecteur : valeur trouvée" "rc=0 out=refuse err=non" "$(read_outcome project_config_scalar delivery barrier "" "$tmp/cfg")"
+check "lecteur : clé absente" "rc=0 out= err=non" "$(read_outcome project_config_scalar delivery absente "" "$tmp/cfg")"
+check "lecteur : fichiers absents" "rc=0 out= err=non" "$(read_outcome project_config_scalar delivery barrier "" "$tmp/vide")"
+check "lecteur : liste trouvée" "rc=0 out=a/**|b.sh err=non" "$(read_outcome project_config_list review risky_paths "$tmp/cfg")"
+check "lecteur : liste absente" "rc=0 out= err=non" "$(read_outcome project_config_list review absente "$tmp/cfg")"
+check "lecteur : clé déclarée" "rc=0 out= err=non" "$(read_outcome project_config_has delivery barrier "" "$tmp/cfg")"
+check "lecteur : clé non déclarée" "rc=1 out= err=non" "$(read_outcome project_config_has delivery absente "" "$tmp/cfg")"
+for fn in "project_config_scalar delivery barrier ''" "project_config_list review risky_paths" "project_config_has delivery barrier ''"; do
+  eval "set -- $fn"; name="$1"; shift
+  got="$(PATH="$tmp/panne:$PATH" read_outcome "$name" "$@" "$tmp/cfg")"
+  check "lecteur en panne ($name) : échec, rien rendu, erreur dite" "rc=2 out= err=oui" "$got"
+done
+grep -F -- "$tmp/cfg/.ai/project/config.yml" "$tmp/err" >/dev/null && named=oui || named=non
+check "lecteur en panne : le message nomme le fichier" "oui" "$named"
+mv "$tmp/cfg/.ai/project/config.yml" "$tmp/cfg.yml"; mkdir "$tmp/cfg/.ai/project/config.yml"
+check "fichier présent mais illisible : pas de repli sur .ai/config.yml" "rc=2 out= err=oui" \
+  "$(read_outcome project_config_scalar delivery barrier "" "$tmp/cfg")"
+check "fichier illisible : liste en échec" "rc=2 out= err=oui" "$(read_outcome project_config_list review risky_paths "$tmp/cfg")"
+check "fichier illisible : la variable d'environnement garde sa priorité" "rc=0 out=eteinte err=non" \
+  "$(AIC_TEST_BARRIER=eteinte read_outcome project_config_scalar delivery barrier AIC_TEST_BARRIER "$tmp/cfg")"
+rmdir "$tmp/cfg/.ai/project/config.yml"; mv "$tmp/cfg.yml" "$tmp/cfg/.ai/project/config.yml"
+if [[ "$(id -u)" -ne 0 ]]; then
+  chmod 000 "$tmp/cfg/.ai/project/config.yml"
+  check "fichier en mode 000 : lecture en échec" "rc=2 out= err=oui" "$(read_outcome project_config_scalar delivery barrier "" "$tmp/cfg")"
+  chmod 644 "$tmp/cfg/.ai/project/config.yml"
+fi
+
 echo
 if [ "$fails" -eq 0 ]; then
   echo "✅ test-read-yaml-scalar : PASS"

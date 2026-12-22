@@ -132,23 +132,35 @@ compare_tree() {
   local src="$2"
   local dst="$3"
   local rel
+  local -a rels=()
   if [[ ! -d "$dst" ]]; then
     echo "missing-runtime: $label ($dst)"
     diff_found=1
     return
   fi
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call ») ; une ligne d'écart manquait alors que
+  # `diff_found` restait posé.
   while IFS= read -r rel; do
+    rels+=("$rel")
+  done < <(cd "$src" && find . -type f | sed 's#^\./##' | sort)
+  for rel in ${rels[@]+"${rels[@]}"}; do
     dogfood_is_runtime_extra_ignored "$label" "$rel" && continue
     compare_file "$label/$rel" "$src/$rel" "$dst/$rel"
-  done < <(cd "$src" && find . -type f | sed 's#^\./##' | sort)
+  done
 
+  rels=()
   while IFS= read -r rel; do
+    rels+=("$rel")
+  done < <(cd "$dst" && find . -type f | sed 's#^\./##' | sort)
+  for rel in ${rels[@]+"${rels[@]}"}; do
     dogfood_is_runtime_extra_ignored "$label" "$rel" && continue
     if [[ ! -e "$src/$rel" ]]; then
       echo "extra-runtime: $label/$rel"
       diff_found=1
     fi
-  done < <(cd "$dst" && find . -type f | sed 's#^\./##' | sort)
+  done
 }
 
 echo "═══ check-dogfood-drift ═══"

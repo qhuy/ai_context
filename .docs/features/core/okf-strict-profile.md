@@ -209,6 +209,8 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 
 ## Historique / décisions
 
+- 2026-12-21 (traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC) : MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : MIGRATION : entrée « Projet TFVC : barrière avant tf checkin » ; profil strict inchangé.
 - 2026-09-23 (HANDOFF au strict nécessaire documentaire, lot correctifs post-revues, propriétaire de `build-feature-index.sh`) : le builder n'abandonne plus de témoin `.ai/.feature-index.checked.XXXXXX` (`trap` de nettoyage sur EXIT, gestionnaires INT/TERM/HUP qui nettoient puis terminent avec leur statut, balayage des témoins suffixés de plus de 10 minutes) ; aucun changement du contrat de l'index ni du témoin canonique. Régression : `tests/unit/test-build-feature-index-witness-cleanup.sh`. Ligne dans la fiche, worklog scellé.
 - 2026-08-21 : couverture incidente de `MIGRATION.md` pour reformuler le support Copilot Code Review. Aucun schéma, champ `type` ni comportement du profil OKF strict ne change ; manifeste de surface et smoke complet PASS.
 
@@ -236,3 +238,11 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `MIGRATION.md` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `MIGRATION.md` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
 - 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : consigne dans `MIGRATION.md` ; aucun changement de comportement de cette fiche.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles) : `test-check-features-type-required.sh` couvre aussi les ids génériques signalés et le journal absent signalé ; aucun changement du profil strict `type`.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `test-check-features-type-required.sh` couvre aussi la longueur des champs `progress` ; le contrôle du champ `type` n'est pas modifié. `MIGRATION.md` complété.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `MIGRATION.md` annonce la barrière à l'envoi, qui signale sans refuser ; comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par le lot « tests intermittents ») : `build-feature-index.sh` lit toute la liste des fiches avant de l'écrire vers `sort` ; profil OKF strict inchangé.
+- 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (MIGRATION) ; aucun changement de comportement de cette fiche.

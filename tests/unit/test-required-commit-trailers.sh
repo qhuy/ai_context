@@ -48,6 +48,14 @@ MSG
   bash .ai/scripts/check-commit-features.sh message.txt >/dev/null \
     || fail "une configuration absente ne doit pas bloquer"
 
+  # Fichier présent, clé absente : rien n'est exigé.
+  cat > .ai/project/config.yml <<'YAML'
+delivery:
+  autre_reglage: oui
+YAML
+  bash .ai/scripts/check-commit-features.sh message.txt >/dev/null \
+    || fail "une clé absente d'un fichier présent ne doit pas bloquer"
+
   cat > .ai/project/config.yml <<'YAML'
 delivery:
   required_commit_trailers:
@@ -82,6 +90,32 @@ MSG
   [[ "$rc" -eq 1 ]] || fail "un préfixe requis manquant doit être refusé"
   grep -Fq "Ticket:" <<< "$out" || fail "le refus doit nommer le préfixe manquant"
   grep -Fq "ligne contractuelle" <<< "$out" || fail "le refus doit expliquer sa cause"
+
+  # Fichier de configuration présent mais illisible (un dossier à sa place,
+  # illisible aussi pour root) : la liste est inconnue, le commit est refusé.
+  rm -f .ai/project/config.yml
+  mkdir .ai/project/config.yml
+  set +e
+  out="$(bash .ai/scripts/check-commit-features.sh message.txt 2>&1)"
+  rc=$?
+  set -e
+  [[ "$rc" -eq 1 ]] || fail "un réglage illisible doit refuser le commit (code 1 attendu, reçu $rc)"
+  grep -Fq "delivery.required_commit_trailers illisible" <<< "$out" \
+    || fail "le refus doit nommer le réglage illisible"
+
+  # Seul `.ai/config.yml` est illisible ; `.ai/project/config.yml` se lit et
+  # déclare `delivery.barrier: signale` : la barrière laisse passer, le refus
+  # vient de ce contrôle, à la fin du script.
+  rm -rf .ai/project/config.yml .ai/config.yml
+  printf 'delivery:\n  barrier: signale\n' > .ai/project/config.yml
+  mkdir .ai/config.yml
+  set +e
+  out="$(bash .ai/scripts/check-commit-features.sh message.txt 2>&1)"
+  rc=$?
+  set -e
+  [[ "$rc" -eq 1 ]] || fail "un réglage illisible doit refuser le commit même si la barrière passe (code 1 attendu, reçu $rc)"
+  grep -Fq "delivery.required_commit_trailers illisible" <<< "$out" \
+    || fail "le refus doit nommer le réglage illisible quand la barrière passe"
 )
 
 echo "✅ test-required-commit-trailers PASS"

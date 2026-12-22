@@ -535,3 +535,40 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - 2026-12-18 — surface traversée : release v1.32.0 (CHANGELOG, MIGRATION, PROJECT_STATE ; aucun changement de comportement de cette fiche).
 
 - 2026-12-20 — surface traversée : release v1.33.0 (CHANGELOG, MIGRATION) ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (code de retour de `aic.sh ship`) : entrée du `CHANGELOG.md` ; aucun changement de comportement de cette fiche.
+
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles : ids génériques, hook `Stop`, fiche nommée de `aic.sh ship`) ; sans changement du comportement de cette fiche.
+- 2026-12-20 — surface traversée : `CHANGELOG.md`, `MIGRATION.md` (contrôles des règles, lot 2 : clé secrète au commit, hook `pre-push`, deux signalements) ; aucun changement de comportement de cette fiche.
+
+
+## 2026-12-20 — surface traversée : mode contre-avis
+
+- Porteur `core/aic-review-adverse-ai` : `AIC_DOC_GATE=off` est posé pour le seul contre-avis, jamais pour la sonde ; `test-aic-dev-probe.sh` vérifie désormais qu'elle ne reçoit pas cette variable. La sonde et ses triples sont inchangés.
+
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `CHANGELOG.md` et `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `CHANGELOG.md` et `MIGRATION.md` annoncent la barrière à l'envoi ; comportement de cette fiche inchangé.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- CHANGELOG et MIGRATION : entrées de la barrière TFVC ; `aic-dev` refuse toujours TFVC, inchangé.
+
+## 2026-12-20 — traversée par `core/aic-review-adverse-ai`, dépôt de la preuve
+
+- 2026-12-20 (traversée par `core/aic-review-adverse-ai`, dépôt de la preuve) : `CHANGELOG.md` annonce la correction ; comportement de cette fiche inchangé.
+
+## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
+
+- MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-21 — traversée par `quality/review-depth-by-risk`, configuration illisible
+
+- CHANGELOG : entrée « Corrigé » du niveau de relecture (`review-level.sh` rend `error` sur une configuration illisible) ; aucun changement de comportement d'`aic-dev`, qui traite déjà `REVIEW_LEVEL: error` comme un cas D.
+
+## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
+
+- MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, docs/variables.md) ; aucun changement de comportement de cette fiche.

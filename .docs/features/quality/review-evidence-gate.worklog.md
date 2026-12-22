@@ -217,3 +217,283 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-check-baseline-regression.sh`, `tests/unit/test-check-review-evidence.sh`, `tests/unit/test-delta-fingerprint.sh`, `tests/unit/test-review-evidence-ci.sh`, `tests/unit/test-task-completion-states.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-20 — surface traversée : contrôles structurels en une commande
+
+- Porteur `core/aic-surface-canonical` : `aic.sh ship` imprime le tableau des contrôles structurels ; ses lignes « revue du delta » et « non-régression » et son code 0 sont inchangés. `quality-gate.md` précise que ces deux lignes ne remplacent pas les Phases 3 et 3 bis.
+
+## 2026-12-20 — invariant du code de retour de `aic.sh ship`
+
+- Porteur `core/aic-surface-canonical` : la commande rend 1 si un contrôle structurel bloquant échoue. Les états de la preuve de revue et de la non-régression ne changent toujours pas ce code ; la Phase 3 bis garde leur refus.
+
+## 2026-12-20 — contre-avis sur une décision, lot 1 livré par `core`
+
+- HANDOFF vers `core/aic-review-adverse-ai` (cadrage `2026-12-20-contre-avis-decisions-structurantes`) :
+  `adverse-review.sh --decision=<fichier>#D1` dépose un avis lié à l'empreinte de la proposition.
+- Ce fichier n'est pas une preuve de revue du delta : son en-tête n'a pas de `delta:`. `check-review-evidence.sh` est
+  inchangé.
+- Reste pour le lot 2, ici : vérifier en signalant, avec les fonctions `decision_*` de `_lib.sh` ; déplacer
+  `header_field` dans `_lib.sh` à ce moment.
+
+## 2026-12-20 — barrière au commit, lot 1, partie commit
+
+- Livré : `check-delivery-barrier.sh` (`check`, `post-commit`, `report`), son miroir, son appel en fin de
+  `check-commit-features.sh` et dans `post-commit`, le test `test-check-delivery-barrier.sh`. Réglage laissé à « signale ».
+- Rouge avant le code : 61 vérifications du test échouaient sans le script ; toutes vertes après.
+- Limites : une preuve est lue sur le disque, comme par `commit-msg` ; un `post-commit` antérieur à ce lot, dans une copie
+  qui pointe vers d'autres hooks, ne trace pas les commits non contrôlés ; `--no-verify` reste possible, il est seulement visible.
+- Nettoyage : blocage de `quality/doc-freshness` levé (fichier modifiable, copies identiques) ; condition de départ de
+  `core/starter-local-accounts` sortie du champ des blocages.
+- HANDOFF — from_scope: quality ; to_scope: workflow (`git-hooks`), core (`features-out-of-vcs`, `dogfood-runtime-sync`,
+  `starter-local-accounts`) ; status: accepté (demande du lot) ; files_touched: `post-commit`, README des hooks, fiches ;
+  risks: aucun refus activé.
+- Reste pour la partie suivante : plage (`--base/--head`, base d'une branche nouvelle), `pre-push` réduit à un appel de
+  script, suite lue sans lancement avec une clé par arbre, `aic.sh ship`, lignes `etape=envoi` du journal et leur seuil de 20.
+- Relecture croisée, ronde 1 (`2026-12-20-e6951c25.md`, `blocked`) : une panne de lecture des fiches passait pour « aucun
+  blocage », donc pour un passage sous « refuse ». Corrigé pour toute la famille (recherche Git dans l'index et dans HEAD,
+  lecture des chemins couverts, fiche illisible dans HEAD). `report --detail` nomme les commits non contrôlés, et un
+  réglage inconnu se dit aussi après un commit non contrôlé. Chaque cas a son test, rouge avant la correction.
+- Relecture croisée, ronde 2 (`2026-12-20-f60b4da5.md`, `go avec réserves`), dernière ronde du lot. Réserves gardées pour
+  la partie suivante : (1) en mode « fiches hors VCS », l'état d'avant est lu sur le même disque que l'état d'après, donc
+  un blocage inscrit par le commit le signale ; à corriger avant tout « refuse » dans ce mode ; (2) un reçu laissé par un
+  commit abandonné après le contrôle couvre un nouvel essai `--no-verify` du même contenu et du même parent ; (3) la
+  section rollback de `core/features-out-of-vcs` dit encore que `post-commit` sort aussitôt sans ce mode.
+
+## 2026-12-20 — barrière au commit, lot 1, partie envoi
+
+- Livré : plage (`check --base/--head`, `check --envoi`, `pre-push`), appel par `.githooks/pre-push` et `aic.sh ship`, verdict
+  de suite par arbre (`check-baseline-regression.sh --lookup`), lignes `etape=envoi`, relevé des envois et des trois moments de
+  D2, `--evidence-root` de `check-review-evidence.sh`. Test `test-delivery-barrier-push.sh`. Réglage laissé à « signale ».
+- Réserves de `2026-12-20-f60b4da5.md` levées, les deux premières rouges avant le code : (1) blocages du dernier commit
+  enregistrés par `docs-baseline.sh --write` en mode « fiches hors VCS » ; (2) reçu lié à la commande Git qui l'a écrit ;
+  (3) retour arrière de `core/features-out-of-vcs` corrigé.
+- Rouge avant le code : le nouveau test, joué sur l'ancien code sans s'arrêter, donne 86 vérifications en échec.
+- Limites : une copie dont les hooks désignent un dossier sans ce `pre-push` n'a pas la barrière à l'envoi ; `git push
+  --no-verify` ne laisse aucune trace ; ce que le serveur possède est lu dans les références suivies, donc au dernier
+  `git fetch` ; un envoi rejeté ensuite par le serveur est compté.
+- Relecture croisée, ronde 1 (`2026-12-20-e8bcef93.md`, `go avec réserves`) : sans `ps`, le reçu d'un commit abandonné était
+  encore accepté. Corrigé par l'horodatage du fichier de message ; cas de test rouge avant la correction. Git pour Windows :
+  Hypothèse, non essayé sur un vrai poste.
+- HANDOFF — from_scope: quality ; to_scope: workflow (`git-hooks`), core (`features-out-of-vcs`, `aic-surface-canonical`,
+  `dogfood-runtime-sync`) ; status: accepté (demande du lot) ; files_touched: `pre-push`, README des hooks, `docs-baseline.sh`,
+  `aic.sh`, fiches ; risks: aucun refus activé.
+- Relecture croisée, ronde 2 (`2026-12-20-db1a06b6.md`, `go avec réserves`), dernière ronde du lot : les réserves précédentes
+  sont levées. Deux réserves nouvelles, sans effet en mode « signale », à corriger avant tout « refuse » : (1) dans le relevé,
+  un envoi refusé plusieurs fois, ou refusé puis accepté, compte chaque refus à part au lieu de son dernier état ;
+  (2) `pre-push` lit le réglage par `_lib.sh` : si ce fichier est lui-même cassé, une panne laisse passer l'envoi.
+
+## 2026-12-20 — lecteur de configuration : une lecture qui échoue ne passe plus pour « pas de réglage »
+
+- Décision. Question du pilote : « Je corrige d'abord le lecteur de configuration, dans un lot à part ? », avec la
+  conséquence annoncée : « Un lot à part corrige le lecteur : il dit quand il n'a pas pu lire. Si la barrière est en panne
+  et que son réglage est illisible, l'envoi est refusé, même pour un projet réglé sur « signale », avec un message qui dit
+  comment passer. » et l'avertissement : « Ce lot traverse trois périmètres : le lecteur commun, la barrière et le hook
+  d'envoi. La règle du dépôt exige ton accord pour cela ; ton oui le vaudra. » Réponse du mainteneur, ses mots : « Oui, le
+  lecteur d'abord ». La traversée de périmètres (`core` pour `_lib.sh`, `quality` pour la barrière et son appel au commit,
+  `workflow` pour `.githooks/pre-push`) est confirmée par un humain pour ce lot.
+- Choix du pilote, réversible : la même règle vaut au commit, par cohérence avec l'envoi.
+- Cause prouvée : `project_config_scalar` finissait par `printf '%s\n' "$value"` sans regarder ses lecteurs ;
+  `_config_file_has_key` rendait 1 pour « clé absente » comme pour un fichier illisible. Reproduction avant le code, réglage
+  `refuse` : fichier en mode 000, `awk` en panne, dossier à la place du fichier, tous `rc=0 value=<>` ; un fichier illisible
+  retombait même sur `.ai/config.yml`. Constat P1 de la preuve TFVC `2026-12-20-b92eccc2.md` et réserve (2) de la ronde 2
+  de l'envoi.
+- Livré : `_config_file_has_key` (code 2), `project_config_has`, `project_config_scalar`, `project_config_list` (code 2,
+  rien sur la sortie standard, ligne d'erreur qui nomme le fichier) ; `read_mode` de la barrière (panne, code 1) ;
+  `check-commit-features.sh` et `.githooks/pre-push` refusent quand la barrière est en panne et que le réglage ne se lit
+  pas. Miroirs `template/`, `CHANGELOG.md`, `MIGRATION.md`, README des hooks.
+- Rouge avant le code : `test-read-yaml-scalar.sh` (7 vérifications en échec), `test-check-delivery-barrier.sh` (« réglage
+  illisible : code de panne attendu, reçu 0 »), `test-delivery-barrier-push.sh` (« envoi accepté : git push origin
+  panne-cassée »). L'échec est provoqué par un dossier à la place du fichier et par un `awk` en panne, valables sous root.
+- Attente existante changée, une seule : `test-pre-push-base-branch.sh` installait le hook sans `.ai/scripts/`, et chaque
+  envoi passait par « barrière absente, lecteur absent ». La fixture reçoit `_lib.sh`, comme tout projet installé ; ses
+  attentes ne changent pas. Un cas final vérifie le refus sans `_lib.sh`, rouge sur l'ancien hook (« lecteur absent :
+  accepté »).
+- Appelants : 49 appels réels (pilote : 40 par recherche brute) ; 11 s'arrêtent, refusent ou propagent ; 0 toléré exprès ;
+  38 masqués par la forme de l'appel. Masqués du côté permissif d'une protection, non modifiés (hors des trois
+  périmètres), à suivre à part : `check-commit-features.sh:126` (`delivery.required_commit_trailers`), `review-level.sh`
+  lignes 103 à 117 (`review.*`), `knowledge.sh:1403` et `1407` (`links_strict`, `copies_strict`), `_lib.sh`
+  `freshness_shared_exact_policy` (`freshness.shared_exact_policy`).
+- Lot TFVC (en pause) : son hook doit lire le réglage par `project_config_scalar` dans une affectation seule, traiter un
+  code non nul comme un refus (`deny`), et ne jamais le lire autrement.
+- HANDOFF — from_scope: quality ; to_scope: core (`_lib.sh`, lecteur sans fiche de contrat, dette décrite dans Contrats),
+  workflow (`git-hooks`, `.githooks/pre-push` et son README) ; status: accepté (traversée confirmée par le mainteneur) ;
+  files_touched: `_lib.sh`, `check-delivery-barrier.sh`, `check-commit-features.sh`, `.githooks/pre-push`, leurs miroirs,
+  tests ; risks: un commit ou un envoi peut être refusé quand le réglage ne se lit pas.
+
+## 2026-12-20 — barrière avant un archivage TFVC (lot 3, partie TFVC)
+
+- Livré : `check-delivery-barrier.sh` juge les changements en attente sous TFVC (`check --staged`, nouvelle commande
+  `pre-checkin`) au lieu de rendre `skipped` ; un seul `tf status` partagé par les contrôles (`AI_CONTEXT_TFVC_STATUS_FILE`
+  dans `_vcs.sh`) ; suite dite « non mesurée » ; journal `.ai/.barriere.journal`, relevé `BARRIERE_ARCHIVAGES` par
+  empreinte. Hook `tfvc-checkin-guard.sh` (PreToolUse `Bash|PowerShell`, délai 120 s, limite interne 90 s), rendu avec
+  `.ai/.tfignore` pour `vcs_provider` `tfvc` ou `auto`. `aic.sh ship` passe `--staged` sous TFVC. Réglage laissé à « signale ».
+- Ancienneté d'un blocage : l'état du serveur n'est pas lu. Fiche bloquée hors des changements : blocage antérieur,
+  refusé sous « refuse » ; fiche dans les changements : nature `non-date`, signalée, jamais refusée.
+- Rien de vu sous le dossier du projet au moment d'un archivage (rien en attente, autre dossier, chemin écrit autrement
+  par `tf status`) : traité comme une panne, signalé et refusé sous « refuse », à la demande du pilote. Refus à tort
+  possible : archivage d'un autre workspace depuis cette session, projet ouvert par un lien symbolique ; le message
+  dit quoi faire.
+- Canal du signal, prouvé par un essai réel (Claude Code 2.1.332, faux `tf`) et par la documentation des hooks :
+  `systemMessage` montré à l'utilisateur, `additionalContext` lu par l'agent avec le résultat, donc après l'archivage ;
+  sous « refuse », raison du `deny` lue par l'agent, archivage non fait.
+- Réserves de `2026-12-20-db1a06b6.md`, rouges avant le code : (1) levée : un envoi, et de même un commit, retenté
+  compte une fois selon son dernier état ; (2) non levée : la barrière rendait `skipped` et un succès quand `_lib.sh`
+  était cassé, elle s'arrête maintenant en erreur et la panne est dite ; mais `pre-push` et le hook TFVC ne lisent
+  toujours pas le réglage dans ce cas (voir la décision du même jour, plus bas).
+- Rouge avant le code : test TFVC sur l'ancien code, 115 lignes en échec ; test d'envoi, 12. Le test hors Git de
+  `test-check-delivery-barrier.sh` passe de `tfvc` à `none`, attentes inchangées : sous TFVC, la barrière juge désormais.
+- Durées mesurées : commande ordinaire 3,0 ms, comme un bash vide ; commande proche (`tf status && git commit -m ci`)
+  7,6 ms ; archivage environ 1,1 s avec un faux `tf` instantané, plus la durée d'un vrai `tf status`.
+- Limites : Codex, Visual Studio et un terminal (couverts seulement si l'on lance `aic.sh ship` ; le contrôle de fin de tour ne lance pas la barrière) ;
+  script, alias, variable ou heredoc donné à un interpréteur ; archivage partiel jugé sur l'ensemble ; suite non mesurée ;
+  le relevé ne voit ni la réussite d'un archivage, ni ceux faits hors de Claude ; hook supprimé du projet : Claude laisse
+  passer. Aucun vrai serveur ni poste Windows essayé.
+- HANDOFF — from_scope: quality ; to_scope: core (`vcs-provider-abstraction`, `aic-surface-canonical`,
+  `dogfood-runtime-sync`, `template-engine`, `starter-engine`) ; status: accepté (demande du lot) ;
+  files_touched: `_vcs.sh`, `aic.sh`, `copier.yml`, `.claude/settings.json` du gabarit, README ;
+  risks: aucun refus activé par défaut.
+- Correction trouvée en route, dans `core/vcs-provider-abstraction` : sous Git Bash et Cygwin, la racine `/c/Work/Repo`
+  ne relativisait pas les chemins `C:\Work\Repo\…` de `tf status`, donc aucun changement en attente n'était vu (fraîcheur
+  ouverte sous Windows). Cas ajoutés à `test-vcs-provider.sh`, rouges avant la correction (8 échecs).
+- Relecture croisée, ronde 1 (`2026-12-20-34f7c8ef.md`, `blocked`), quatre constats corrigés : (1) contrat et validation de
+  la fiche mis au niveau du comportement TFVC ; (2) détection automatique sans `tf` dans le `PATH` : `pre-checkin` sortait
+  en silence, donc un `tf` lancé par son chemin passait sous « refuse » ; c'est maintenant une panne (code 3), signalée,
+  refusée sous « refuse » ; (3) la lecture du réglage recopiée dans `pre-push` et le hook TFVC est remplacée par un seul
+  lecteur sans `_lib.sh`, `delivery-barrier-setting.sh`, qui reprend le programme de `_read_yaml_scalar` et la précédence
+  de `project_config_scalar` ; le test compare les deux sur dix valeurs et trois emplacements ; lecteur en panne : « refuse »
+  (réutilisation, `.ai/rules/utility-reuse.md` : `project_config_scalar` exige `_lib.sh`, qu'il s'agit justement de ne pas
+  charger) ; (4) le README ne prétend plus que le contrôle de fin de tour couvre Codex. Cas (2) et lecteur en panne rouges
+  sur le code d'avant la correction (5 échecs), verts après.
+- Relecture croisée, ronde 2 (`2026-12-20-d5a2e61f.md`, `blocked`) : (1) le lecteur `delivery-barrier-setting.sh` rendait
+  toujours le code 0, même si `awk` échouait ; (2) fiche de contrat exigée pour ce lecteur partagé ; (3) espaces finaux
+  dans la preuve de la ronde 1, venus du texte du relecteur : preuve laissée telle quelle, défaut de l'outil suivi par le
+  pilote. Troisième ronde accordée par le pilote, en simplifiant : le lecteur est supprimé. Seulement quand la barrière
+  est en panne, `pre-push` et `tfvc-checkin-guard.sh` lisent le réglage par `project_config_scalar` si `_lib.sh` se
+  charge ; sinon, sans rien analyser, un fichier de configuration qui déclare `barrier: refuse` (recherche de motif), ou
+  illisible, vaut refus ; fichier absent : pas une erreur. Limite assumée : dans ce seul cas de double panne, la priorité
+  de `.ai/project/config.yml` sur `.ai/config.yml` n'est pas respectée ; le doute profite au refus. Cas rouges sur le code
+  de la ronde 2 (7 échecs : panne de bibliothèque tue, configuration illisible acceptée, envoi accepté), verts après.
+- Décision du mainteneur, 2026-12-20. Question du pilote : « Je sors du lot TFVC le défaut qui bloque ses relectures ? »
+  Réponse : « Oui, sors-le ». La lecture de secours du réglage (fonction `barrier_setting` recopiée dans `pre-push` et
+  dans `tfvc-checkin-guard.sh`, cas de test associés, phrases du README des hooks, du CHANGELOG et de la trace
+  `workflow/git-hooks`) est retirée du lot ; `pre-push` et son miroir reviennent à leur état d'avant le lot ; le hook
+  TFVC lit le réglage comme `pre-push`, par `_lib.sh` puis `project_config_scalar`. Gardé : la barrière s'arrête en
+  erreur quand `_lib.sh` ne se charge pas ou est incomplet, vérifié par `test-delivery-barrier-push.sh` (rouge sans ce
+  changement : « _lib.sh cassée : panne tue »). La réserve 1 reste levée ; la réserve 2 ne l'est pas.
+- Limite connue : sous `delivery.barrier: refuse`, si `_lib.sh` est cassé, `pre-push` comme le hook TFVC ne lisent pas
+  le réglage et laissent passer l'envoi ou l'archivage. Suivie à part par le pilote du chantier : lecteur commun de
+  configuration, avant tout réglage refuse.
+- Relecture croisée unique de la reprise (`2026-12-20-b92eccc2.md`, `blocked`) : P1 est la réserve 2, hors du lot ; deux
+  constats propres au lot corrigés à la demande du pilote, cas rouges avant le code (13 échecs), verts après.
+  (N1) Une panne de l'analyse de la commande valait « pas d'archivage » : le hook sortait en silence, même sous
+  « refuse ». L'analyse passe maintenant par un tube au lieu d'un fichier temporaire, et rend « archivage », « rien »
+  ou une panne ; une panne, comme un dossier du projet introuvable, rejoint le chemin de panne de la barrière
+  (signalée, refusée sous « refuse »). Essais : `awk` de l'analyse en échec, dossier temporaire fermé.
+  (N2) `sudo -u build`, `env -u X`, `timeout -s TERM 60` cachaient `tf checkin`. Règle : après un mot de préfixe,
+  tout mot jusqu'à `tf` ou un interpréteur est pris pour une option ; dans le doute, l'archivage est reconnu
+  (`timeout 60 echo tf checkin` est signalé à tort). Chaque préfixe annoncé par l'en-tête du hook a son cas de test ;
+  aucun des cas négatifs existants n'a basculé.
+- Preuves `34f7c8ef`, `d5a2e61f`, `e4954c6b` et `b92eccc2` : espaces et tabulations de fin de ligne retirés, retour à
+  la ligne final ajouté, aucun autre caractère changé (constat P3) ; `git diff --cached --check` rend 0.
+- Lot reposé sur le lecteur de configuration livré (`5d8a38ff`, décision du mainteneur : « Oui, le lecteur d'abord »).
+  Le hook TFVC adopte son contrat : quand la barrière est en panne, le réglage est lu par `project_config_scalar` dans
+  une affectation seule, sans masquer la sortie d'erreur, et son code est regardé. Réglage illisible (fichier de
+  configuration illisible, `_lib.sh` absent ou cassé, y compris avec l'analyse de la commande en panne) : archivage
+  refusé quel que soit le réglage, la raison du refus reprend la ligne `configuration illisible : …` et dit quoi réparer ;
+  aucun passage n'est annoncé, faute d'en avoir un vrai depuis Claude. `pre-checkin` finit en panne (code 1) sur un
+  réglage illisible, déjà vrai sur la base. Cas rouges avant le code (16 échecs), verts après. Pour le hook TFVC, la
+  réserve 2 n'est plus ouverte, et la limite connue de l'en-tête est retirée.
+- Conflits de la pose, deux apports gardés : en-tête de la barrière ; test d'envoi, où le cas « `_lib.sh` en panne avec
+  la vraie barrière » attend désormais un refus (le réglage ne se lit pas) et vérifie toujours que la panne est dite ;
+  `MIGRATION.md`, fiche, journal et journal de `core/starter-proof-and-docs`.
+
+## 2026-12-21 — guide de migration TFVC : réserve de la relecture `2026-12-20-15891b0f.md`
+
+- `MIGRATION.md`, entrée « Projet TFVC » : la panne de l'analyse de la commande était rangée parmi les causes d'un réglage
+  illisible, donc d'un refus même sous `signale`. Corrigé d'après le hook et les cas de `test-delivery-barrier-tfvc.sh` :
+  réglage illisible (fichier de configuration illisible, `_lib.sh` absent ou cassé) : refus quel que soit le réglage ;
+  panne de l'analyse seule, réglage lisible : dite, l'archivage continue sous `signale`, refusé sous `refuse`. Recherche
+  de la même erreur dans `CHANGELOG.md`, les README, la fiche, son journal et l'en-tête du hook : aucune autre (ils
+  décrivent le cas combiné, qui est juste). Aucun script ni test modifié.
+
+## 2026-12-21 13:52 — Traversée par le lot de la règle de fraîcheur (`quality/doc-freshness`)
+
+- Au commit, `check-feature-freshness.sh --staged --strict` tourne avant la barrière. Depuis ce lot, un fichier de configuration illisible arrête la fraîcheur (code 1) : avec `.ai/project/config.yml` illisible, le commit est refusé par la fraîcheur, et la phrase de la barrière n'apparaît plus. Décision du pilote : `tests/unit/test-check-delivery-barrier.sh` est adapté, aucune assertion retirée sans remplaçante. Montage actuel (fichier du projet illisible) : commit refusé, sortie qui nomme `.ai/project/config.yml`. Second montage, `common_unreadable_mode` (fichier du projet lisible qui déclare `freshness.shared_exact_policy: primary`, fichier commun `.ai/config.yml` illisible) : la fraîcheur lit son réglage, la barrière non ; la phrase `réglage delivery.barrier illisible ; commit refusé` et le rappel `git commit --no-verify` y restent exigés, dans les blocs « Réglage illisible » et « Barrière absente ou cassée ». Aucun script de la barrière modifié.
+- Pages qui disent ce que fait le commit quand le réglage de la barrière ne se lit pas (`git grep`, hors journaux, preuves et tests, 2026-12-21 vers 13 h 50 UTC) :
+
+| Page | Ligne | État |
+|---|---|---|
+| `review-evidence-gate.md` (Décisions, « le doute refuse ») | 244-250 | toujours vraie : le commit est refusé |
+| `review-evidence-gate.md` (Contrats, `delivery.barrier`) | 345-348 | toujours vraie : le commit est refusé |
+| `review-evidence-gate.md` (Historique, 2026-12-20) | 437-439 | entrée datée, non réécrite |
+| `check-commit-features.sh` et miroir | 345 | toujours vraie : message émis quand la fraîcheur a passé |
+| `check-delivery-barrier.sh` et miroir | 170, 175 | toujours vraie (la barrière elle-même) |
+| `.githooks/pre-push` et miroir | 47 | toujours vraie (envoi, la fraîcheur n'y tourne pas avant) |
+| `tfvc-checkin-guard.sh` et miroir | 225, 227 | autre périmètre, toujours vraie (archivage) |
+| `knowledge.sh` et miroir | 293 | autre barrière (`check-links --gate`), sans rapport |
+| `MIGRATION.md` | 79 | autre périmètre, toujours vraie : « refuse » reste vrai au commit |
+| `workflow/required-commit-trailers.md` (Historique) | 119 | entrée datée, non réécrite |
+
+- Aucune page à aligner.
+
+## 2026-12-22 — Lot 2 du registre des relectures : la barrière atteste la preuve qui décide
+
+- Demande du pilote (décision du mainteneur du 2026-12-22, « arrêter les raccourcis ») ; HANDOFF reçu de
+  `core/aic-shell-review-evidence-deposit` (format du registre, `review_registry_file`,
+  `review_evidence_decisive_fingerprint`). `depends_on` ajouté.
+- Cause : une preuve « blocked » retouchée sur ses deux lignes, ou inventée, passe `check-review-evidence.sh`, qui ne voit
+  que le fichier. Règle attendue : preuve acceptée et `source: adverse-review` ⇒ une ligne du registre de même `delta=` et
+  de même `preuve=` ; sinon signalée ; jamais un refus ; débat et session déclaratifs.
+- Solution la plus simple retenue : la barrière seule. `read_evidence` connaît déjà le fichier aux trois passages (commit,
+  envoi, archivage TFVC) ; `check-review-evidence.sh`, sa ligne `REVIEW_EVIDENCE:` (lue ailleurs, `verdict=` à espaces) et
+  `review-evidence.yml` (machine sans registre) restent intacts, donc ni échec ni bruit en intégration continue.
+- Dépendants relus : `check-commit-features.sh`, `.githooks/pre-push`, `tfvc-checkin-guard.sh` et `aic.sh ship` ne lisent
+  que le code et affichent la sortie ; `report` seul lit le journal. Un nouveau champ en fin de ligne ne change pas la
+  lecture par `field()`.
+- Envoi : les preuves sont recopiées (`git show` ou `cp`) dans un dossier temporaire ; l'empreinte porte sur le contenu,
+  vérifié par le test « plage relue en entier » (`attestation=attestee` après recopie).
+- Tests rouges sur la barrière d'avant (copie jetable, `AIC_TEST_CONTINUE=1`) : `attestée : non dit` (commit),
+  `preuve recopiée avant contrôle : attestation perdue` (envoi), cinq échecs TFVC. Verts après.
+- Isolement : les trois tests de la barrière et `test-check-review-evidence.sh` posent un registre et un `XDG_STATE_HOME`
+  jetables ; `tests/run-unit-tests.sh` (`quality/gate-rapide`) en pose un pour toute la suite, ce qui couvre
+  `tests/unit/test-aic-dev-export-evidence.sh` sans le toucher. Mesuré : l'ancien `test-check-review-evidence.sh`, lancé
+  avec un `XDG_STATE_HOME` détourné, y écrivait une ligne ; le nouveau n'y crée rien.
+- Coût : 23 ms par attestation (50 appels, registre de 301 lignes) ; `check --staged` entier : bruit de mesure (780 à 860 ms
+  avant comme après).
+- Codex : sous son profil intégré `:workspace` (`codex sandbox -P :workspace`, CLI 0.154.0), écrire hors du dossier de
+  travail est refusé, dans le dossier accepté (mesuré sur un dossier voisin du dossier utilisateur, pas sur
+  `~/.local/state` lui-même). Hypothèse restante : que Codex hôte lance ses commandes avec ce profil par défaut.
+- Réserve de la relecture `2026-12-22-5df81e29.md` (major, juste) : le libellé « telle que déposée » promettait toute la
+  preuve, alors que l'empreinte ne couvre que l'en-tête et les lignes `VERDICT` (voulu : un chemin retiré du texte ne doit
+  pas faire perdre l'attestation). Décision du pilote : option 1, corriger la formulation, `_lib.sh` intact. Libellés,
+  aide, commentaires, MIGRATION, CHANGELOG et fiche disent désormais « en-tête et verdict … ; le texte des constats n'est
+  pas vérifié ». Le cas « chemin retiré, fichier renommé » remplace aussi un constat entier du corps et exige ce libellé :
+  rouge avec l'ancien message, vert avec le nouveau. Recherche des autres promesses trop larges : `rg` sur « telle que
+  déposée », « modifiée depuis », « retouchée depuis » dans le script, les notes de version, la fiche et les tests.
+
+## 2026-12-22 — Lot 2 : champs d'en-tête en double et relevé (réserves de `2026-12-22-afeb5e51.md`)
+
+- Réserve 1 (major), reproduite par le pilote sur `c5807e85` : `source: session` ajouté sous `source: adverse-review`
+  donnait « passe », « déclarative ». Cause : deux lecteurs du même en-tête. `header_field` (`check-review-evidence.sh`)
+  garde la première occurrence et sa valeur entière ; `attest_evidence` gardait la dernière et son premier mot.
+  Correction : une fonction `header_value` dans la barrière, copie exacte de `header_field`, pour `source` et `delta` ;
+  le premier mot de la source est pris ensuite, comme `source_word`. `check-review-evidence.sh` et `_lib.sh` intacts.
+- Même famille : `read_evidence` lisait `level` par `sed` et mettait bout à bout toutes les occurrences (`riskytrivial`
+  pour `level: risky` puis `level: trivial`, mesuré) ; il passe par `header_value`. Seul autre lecteur dans la barrière :
+  la présélection à l'envoi (`delta: <empreinte>` cherché dans tout le fichier), qui élargit les candidates sans juger ;
+  `check-review-evidence.sh` lit ensuite l'en-tête. Laissée telle quelle.
+- Réserve 2 (minor) : `report` comptait l'attestation sur toute ligne ; il ne compte plus que `relecture=ok`. Couvert par
+  le relevé TFVC (anciennes lignes `ok`, `missing`, `delta-vide` : 2 comptées sur 5) et par celui du commit (premier commit
+  exclu : 2 au lieu de 3).
+- Réserve 3 (liens d'une preuve déposée) : sans suite, une preuve déposée ne se retouche pas.
+- Tests rouges sur `c5807e85` : « source en double (adverse-review puis session) : passée pour déclarative » (commit),
+  « relevé : anciennes lignes missing ou delta-vide comptées comme relectures valides » (TFVC). Verts après, avec les
+  deux ordres de `source` et un `level` en double.
+- Relecture `2026-12-22-29b99c74.md` : « blocked », copie locale de `header_field` (`header_value`) contraire à
+  `.ai/rules/utility-reuse.md`. Décision du pilote : supprimer la seconde lecture de l'en-tête (Décisions, 2026-12-22).
+  `header_value` retiré ; exemption du registre seulement pour une unique ligne `source:` `ai-debate` ou `session`, lue
+  par le `sed` existant ; recherche au registre par `preuve=` seul (raisonnement vérifié : `delta:` est une ligne de
+  l'en-tête, donc de l'empreinte ; deux preuves de même empreinte ont le même delta) ; `level` : première ligne du `sed`.
+  Tests ajoutés : source inconnue après `adverse-review`, `delta:` en double, tous deux signalés. Sous une charge de 76 sur
+  le poste, un passage de `test-delivery-barrier-tfvc.sh` a échoué une fois (« hook : sortie d'erreur sur : tf checkin ») ;
+  relancé seul, vert.

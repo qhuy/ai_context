@@ -49,6 +49,25 @@ check_command_refs() {
   fi
 }
 
+# Sur Stop, seul le JSON decision:block bloque : le code retour du primitive brut
+# check-feature-freshness.sh y est ignoré (codex-hooks-parity), même dans une commande
+# composée : stop-doc-gate.sh et stop-sequence.sh portent ce contrôle sans citer ce nom.
+check_stop_hooks() {
+  local file="$1" cmd
+  local -a cmds=()
+  # Lire d'abord, écrire ensuite : avec le Bash 3.2 de macOS, une boucle nourrie par `< <(…)` qui
+  # écrit (ok, warn, ko) pendant que la commande tourne encore peut voir son écriture interrompue
+  # (« Interrupted system call ») et le script s'arrêter en perdant des lignes. Chaque boucle de
+  # ce script range donc toute son entrée dans un tableau, puis parcourt ce tableau.
+  while IFS= read -r cmd; do cmds+=("$cmd"); done < <(jq -r '.hooks.Stop[]?.hooks[]?.command // empty' "$file" 2>/dev/null || true)
+  for cmd in ${cmds[@]+"${cmds[@]}"}; do
+    [[ -z "$cmd" ]] && continue
+    if [[ "$cmd" == *check-feature-freshness.sh* ]]; then
+      ko "$file : hook Stop qui lance check-feature-freshness.sh directement (code retour ignoré sur Stop) — utiliser stop-doc-gate.sh"
+    fi
+  done
+}
+
 echo "═══ check-agent-config ═══"
 
 if [[ -f ".claude/settings.json" ]]; then
@@ -74,7 +93,10 @@ if [[ -f ".claude/settings.json" ]]; then
       fi
     done
 
-    while IFS=$'\t' read -r command_text timeout_value; do
+    lines=()
+    while IFS= read -r line; do lines+=("$line"); done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' .claude/settings.json)
+    for line in ${lines[@]+"${lines[@]}"}; do
+      IFS=$'\t' read -r command_text timeout_value <<< "$line"
       [[ -z "$command_text" ]] && { ko "hook Claude command vide"; continue; }
       if [[ -z "$timeout_value" || ! "$timeout_value" =~ ^[0-9]+$ || "$timeout_value" -le 0 ]]; then
         ko "hook Claude sans timeout positif : $command_text"
@@ -82,7 +104,8 @@ if [[ -f ".claude/settings.json" ]]; then
         ok "timeout hook Claude OK (${timeout_value}s)"
       fi
       check_command_refs "hook Claude" "$command_text"
-    done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' .claude/settings.json)
+    done
+    check_stop_hooks .claude/settings.json
   fi
 else
   ok "aucune config Claude à valider"
@@ -120,10 +143,12 @@ else
         fi
         # Un événement vide ou une entrée sans type "command" = hook
         # silencieusement mort côté Codex : fail plutôt que garantie fantôme.
-        while IFS= read -r ev; do
+        lines=()
+        while IFS= read -r line; do lines+=("$line"); done < <(jq -r '.hooks | to_entries[] | select((.value | type == "array") and (.value | length == 0)) | .key' "$file")
+        for ev in ${lines[@]+"${lines[@]}"}; do
           [[ -z "$ev" ]] && continue
           ko "$file : événement $ev mappé sur un tableau vide"
-        done < <(jq -r '.hooks | to_entries[] | select((.value | type == "array") and (.value | length == 0)) | .key' "$file")
+        done
         dead_groups="$(jq -r '[.hooks[]?[]? | select(((.hooks // []) | length) == 0 and ((.type? // "") != "command"))] | length' "$file")"
         if [[ "$dead_groups" =~ ^[0-9]+$ && "$dead_groups" -gt 0 ]]; then
           ko "$file : $dead_groups groupe(s) de hooks sans entrée exécutable"
@@ -133,14 +158,19 @@ else
           ko "$file : $bad_entries entrée(s) de hook sans type \"command\""
         fi
         known_events="SessionStart SubagentStart PreToolUse PermissionRequest PostToolUse PreCompact PostCompact UserPromptSubmit SubagentStop Stop"
-        while IFS= read -r ev; do
+        lines=()
+        while IFS= read -r line; do lines+=("$line"); done < <(jq -r '.hooks | keys[]' "$file")
+        for ev in ${lines[@]+"${lines[@]}"}; do
           [[ -z "$ev" ]] && continue
           case " $known_events " in
             *" $ev "*) : ;;
             *) ko "$file : événement hors surface Codex documentée (2026-07) : $ev" ;;
           esac
-        done < <(jq -r '.hooks | keys[]' "$file")
-        while IFS=$'\t' read -r command_text timeout_value; do
+        done
+        lines=()
+        while IFS= read -r line; do lines+=("$line"); done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' "$file")
+        for line in ${lines[@]+"${lines[@]}"}; do
+          IFS=$'\t' read -r command_text timeout_value <<< "$line"
           [[ -z "$command_text" ]] && { ko "hook Codex command vide ($file)"; continue; }
           if [[ -z "$timeout_value" || ! "$timeout_value" =~ ^[0-9]+$ || "$timeout_value" -le 0 ]]; then
             ko "hook Codex sans timeout positif : $command_text"
@@ -148,16 +178,18 @@ else
             ok "timeout hook Codex OK (${timeout_value}s)"
           fi
           check_command_refs "hook Codex" "$command_text"
-        done < <(jq -r '.. | objects | select(.type? == "command") | [.command // "", (.timeout // "")] | @tsv' "$file")
+        done
+        check_stop_hooks "$file"
       else
-        while IFS= read -r command_text; do
+        lines=()
+        while IFS= read -r line; do lines+=("$line"); done < <(jq -r '.. | objects | (.command? // .cmd? // empty)' "$file")
+        for command_text in ${lines[@]+"${lines[@]}"}; do
           [[ -n "$command_text" ]] && check_command_refs "$file" "$command_text"
-        done < <(jq -r '.. | objects | (.command? // .cmd? // empty)' "$file")
+        done
       fi
     else
-      while IFS= read -r command_text; do
-        [[ -n "$command_text" ]] && check_command_refs "$file" "$command_text"
-      done < <(awk '
+      lines=()
+      while IFS= read -r line; do lines+=("$line"); done < <(awk '
         /^[[:space:]]*(command|cmd)[[:space:]]*=/ {
           line=$0
           sub(/^[^=]*=[[:space:]]*/, "", line)
@@ -165,6 +197,9 @@ else
           print line
         }
       ' "$file")
+      for command_text in ${lines[@]+"${lines[@]}"}; do
+        [[ -n "$command_text" ]] && check_command_refs "$file" "$command_text"
+      done
     fi
   done <<< "$codex_files"
 

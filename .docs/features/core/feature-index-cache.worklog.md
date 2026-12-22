@@ -559,3 +559,10 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/_lib.sh`, `.ai/scripts/build-feature-index.sh`, `template/.ai/scripts/_lib.sh.jinja`, `template/.ai/scripts/build-feature-index.sh.jinja`, `tests/smoke-test.sh`, `tests/unit/test-build-feature-index-batch.sh`, `tests/unit/test-build-feature-index-robust.sh`, `tests/unit/test-feature-index-freshness.sh`, `tests/unit/test-hook-index-bounded-refresh.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-20 — boucles qui écrivent (famille du correctif 0223ae66, périmètre core)
+
+- Correction transversale, sans changement de sortie : treize boucles nourries par `< <(…)` lisent toute leur entrée dans un tableau avant d'écrire ; avec Bash 3.2, leur écriture pouvait être refusée quand leur processus enfant se terminait, et la ligne était perdue.
+- Fichiers : `.ai/scripts/_lib.sh`, `_vcs.sh`, `_knowledge.sh`, `docs-baseline.sh`, `aic.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`, `check-shims.sh` et leurs miroirs (sauf `check-dogfood-drift.sh`, outillage source) ; nouveau test `tests/unit/test-loop-write-no-child.sh`.
+- Chiffre de la trace du 2026-12-20 corrigé : `rg 'done < <\('` compte 99 lignes dans 37 scripts (et non 22) ; 13 de ces boucles écrivaient elles-mêmes vers la sortie standard.
+- Preuves, sites et limites : rubrique Historique de la fiche (entrée « lot boucles qui écrivent »).

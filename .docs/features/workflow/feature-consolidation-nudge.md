@@ -140,5 +140,6 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : `template/.claude/settings.json.jinja` : entrée `PreToolUse` TFVC ajoutée ; hook de consolidation inchangé.
 - 2026-06-26 : création. Cadrage `aic-frame` (high), décisions : MVP nudge seul + signal même-scope/famille-d'id (advisory, honore la décision no-blocking de feature-granularity). Détecteur d'overlap laissé en suivi.
 - 2026-07-03 : DONE. MVP nudge livré ; le détecteur d'overlap `touches:` reste une feature séparée si priorisé.

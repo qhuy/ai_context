@@ -97,3 +97,14 @@ docs(quality): clôturer la fiche review-depth-by-risk
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/review-level.sh`, `template/.ai/scripts/review-level.sh.jinja`, `tests/unit/test-review-level.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-21 — Réouverture
+- Raison : avec `review.min_level: risky` commité et `.ai/project/config.yml` remplacé par un dossier, `review-level.sh --staged` rendait `REVIEW_LEVEL: standard`, code 0 : le lecteur commun signalait la lecture impossible par le code 2 (contrat du commit `5d8a38ff`), que le script prenait pour « pas de réglage ».
+- Périmètre : `review-level.sh` et son miroir, `tests/unit/test-review-level.sh`. Le lecteur (`_lib.sh`) n'est pas modifié.
+
+## 2026-12-21 — Clôture
+- Correction : les cinq lectures de `review.*` (présence de `trivial_max_lines`, sa valeur, `min_level`, `risky_paths` lu en scalaire puis en liste) regardent le code du lecteur ; le code 2 sort par `err` en `REVIEW_LEVEL: error reason=configuration-illisible:review.<clé>`, code 1. La ligne « configuration illisible » du lecteur reste sur la sortie d'erreur.
+- Tests : `test-review-level.sh` rouge avant la correction (26 assertions en échec), vert après. Cas réels : dossier à la place du fichier, fichier sans droit de lecture, `.ai/config.yml` illisible pour une clé que le projet ne déclare pas ; chaque lecture une à une par une copie des scripts qui simule l'échec ; clé absente et fichier absent inchangés.
+- Sorties normales identiques à l'octet près (sortie, erreurs, code) avant et après sur huit plages et options de ce dépôt.
+- Appelants : `check-review-evidence.sh` rend `error reason=niveau-indisponible` sur un code non nul ; `adverse-review.sh` omet `level:` ; la barrière traite une relecture `error` comme non valide. Aucun ne prend l'erreur pour un niveau bas.
+- Hors lot (autres périmètres) : `_lib.sh` (`freshness_shared_exact_policy`, `debate_review_candidates`), `check-commit-features.sh:126`, `knowledge.sh` lignes 1403, 1407 et 1413.

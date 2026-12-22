@@ -15,7 +15,7 @@ keywords:
   - étape du flux
   - fiche générique par domaine
   - refuser une fiche active
-  - passage_partner_polling
+  - passage-partner-polling
   - contrôle non bloquant
   - domaine métier extensible
 external_refs: {}
@@ -75,7 +75,7 @@ Une fiche feature doit représenter une intention livrable cohérente. La procé
 
 ## Comportement attendu
 
-Pour une demande liée aux passages, l'agent choisit une fiche fine comme `passage_partner_polling`, `passage_client_grpc_retrieval` ou `passage_webhook_restitution`, et refuse de créer une fiche active générique `passage`.
+Pour une demande liée aux passages, l'agent choisit une fiche fine comme `passage-partner-polling`, `passage-client-grpc-retrieval` ou `passage-webhook-restitution`, et refuse de créer une fiche active générique `passage`.
 
 ## Contrats
 
@@ -129,3 +129,4 @@ Aucune dépendance déclarée.
 2026-09-07 : le contrôle avant création recherche désormais progressivement une fiche existante à enrichir, sans listing du dossier ; la règle de granularité et le choix même objectif/DONE restent inchangés.
 
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le contrôle de déclaration des règles métier reste une présence de champ et un lien lu, sans analyse de texte ; aucun seuil ni avertissement de taille.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : les exemples d'ids passent des tirets bas aux tirets simples, seule forme que `check-features.sh` accepte.

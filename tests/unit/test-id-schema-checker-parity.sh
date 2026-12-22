@@ -38,6 +38,7 @@ id: $id
 scope: test
 title: Fiche $id
 status: active
+type: feature
 depends_on: []
 touches: []
 ---
@@ -66,5 +67,16 @@ run_check || true
 grep -q "id='foo-bar-2' invalide" <<<"$CHECK_OUT" \
   && fail "faux positif : un id kebab-case valide a été rejeté" || true
 echo "  ✓ kebab-case accepté (pas de faux positif)"
+
+# 4. Les ids donnés en exemple par les procédures passent le contrôle.
+for doc in .ai/workflows/feature-new.md .docs/FEATURE_TEMPLATE.md; do
+  examples="$(sed -n -E 's/^ *- (Exemple )?OK : //p' "$repo_root/$doc" | grep -oE '`[^`]+`' | tr -d '`')"
+  [[ "$(wc -l <<<"$examples")" -eq 5 ]] || fail "$doc : cinq exemples d'id attendus, lu : $examples"
+  while IFS= read -r example; do
+    write_fiche "$example"
+    run_check || { echo "$CHECK_OUT"; fail "$doc : l'exemple d'id '$example' est refusé"; }
+  done <<<"$examples"
+done
+echo "  ✓ exemples d'id de feature-new et du modèle de fiche acceptés"
 
 echo "✅ test-id-schema-checker-parity PASS"

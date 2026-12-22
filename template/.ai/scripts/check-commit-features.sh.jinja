@@ -113,7 +113,18 @@ fi
 # Le hook agent extrait seulement une approximation de la commande `git commit` :
 # il ne peut pas prouver que le message final omet une ligne. Le contrôle reste
 # donc borné au mode hook Git, qui fournit le fichier complet du message.
+# Lecture du réglage en échec : message tout de suite, refus à la fin du script,
+# pour que les contrôles suivants gardent leur comportement et leurs messages.
+required_trailers_unreadable=0
 if [[ -n "$commit_message_path" ]]; then
+  required_trailers_rc=0
+  required_trailers="$(project_config_list delivery required_commit_trailers "$repo_root")" || required_trailers_rc=$?
+  if [[ "$required_trailers_rc" -ne 0 ]]; then
+    echo "❌ Réglage delivery.required_commit_trailers illisible ; commit refusé." >&2
+    echo "   Réparer : rendre lisible le fichier de configuration nommé ci-dessus, puis relancer le commit." >&2
+    required_trailers_unreadable=1
+    required_trailers=""
+  fi
   missing_trailers=""
   while IFS= read -r required_prefix; do
     [[ -n "$required_prefix" ]] || continue
@@ -123,7 +134,7 @@ if [[ -n "$commit_message_path" ]]; then
     ' "$commit_message_path"; then
       missing_trailers="${missing_trailers}${required_prefix}"$'\n'
     fi
-  done < <(project_config_list delivery required_commit_trailers "$repo_root")
+  done <<< "$required_trailers"
 
   if [[ -n "$missing_trailers" ]]; then
     echo "❌ Message de commit incomplet : ligne contractuelle requise absente." >&2
@@ -132,6 +143,57 @@ if [[ -n "$commit_message_path" ]]; then
     done <<< "$missing_trailers"
     echo "   Ajoute chaque ligne demandée au message complet puis relance le commit." >&2
     exit 1
+  fi
+fi
+
+# ─── Clé secrète de forme connue dans une ligne ajoutée (workflow/mcp-policy) ───
+# Mode hook Git seulement, lignes ajoutées de l'index, liste étroite : AWS, GitHub,
+# GitLab, Anthropic, OpenAI (projet), Stripe (production), Slack. Une valeur qui porte
+# un marqueur d'exemple passe. Non visées : les clés Google AIza, publiques dans les
+# applications mobiles. Un en-tête de clé privée est signalé, pas refusé : une clé de
+# test ou une documentation en contient. Fusion, cherry-pick et rebase : une clé déjà
+# enregistrée dans le commit rejoué est signalée, une clé ajoutée à la résolution est
+# refusée. La valeur n'est jamais réaffichée.
+if [[ -n "$commit_message_path" ]] && vcs_has_staging_area; then
+  secret_re='(^|[^A-Za-z0-9_])(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}|glpat-[A-Za-z0-9_-]{20,}|sk-ant-[a-z0-9]+-[A-Za-z0-9_-]{80,}|sk-proj-[A-Za-z0-9_-]{40,}|sk_live_[A-Za-z0-9]{24,}|xox[bp]-[0-9]{10,}-[0-9]{10,}-[A-Za-z0-9-]{20,})($|[^A-Za-z0-9_])'
+  example_re='xxxx|example|fake'
+  private_re='-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  # added_secret_lines [commit] [-- chemin] : lignes ajoutées suspectes ; code non nul si git échoue.
+  added_secret_lines() {
+    git diff --cached -M -U0 --no-color --no-ext-diff --no-textconv "$@" 2>/dev/null \
+      | { LC_ALL=C grep -aE '^\+' | LC_ALL=C grep -aE -e "$secret_re" -e "$private_re" || true; }
+  }
+  # Un mot par ligne : un exemple ne masque pas la vraie clé qui le suit.
+  secret_values() {
+    LC_ALL=C tr -c 'A-Za-z0-9_\n-' '\n' <<<"$1" | LC_ALL=C grep -aoE "$secret_re" \
+      | LC_ALL=C grep -aviE "$example_re" || true
+  }
+  if ! secret_lines="$(added_secret_lines)"; then
+    echo "⚠️  Recherche de clés secrètes impossible : lignes ajoutées illisibles." >&2
+  else
+    secrets="$(secret_values "$secret_lines")"
+    secrets_seen="$secrets"
+    for replayed in MERGE_HEAD CHERRY_PICK_HEAD REBASE_HEAD; do
+      [[ -n "$secrets" ]] && git rev-parse -q --verify "$replayed^{commit}" >/dev/null 2>&1 || continue
+      secrets="$(LC_ALL=C grep -Fx -e "$(secret_values "$(added_secret_lines "$replayed")")" <<<"$secrets" || true)"
+    done
+    if [[ -n "$secrets" ]]; then
+      echo "❌ Clé secrète de forme connue dans une ligne ajoutée :" >&2
+      while IFS= read -r -d '' secret_path; do
+        if LC_ALL=C grep -aF -e "$secrets" >/dev/null <<<"$(added_secret_lines -- ":(top,literal)$secret_path")"; then
+          printf '   %s\n' "$secret_path" >&2
+        fi
+      done < <(git diff --cached --name-only --no-renames --diff-filter=d -z 2>/dev/null)
+      echo "   Retirer la clé (variable d'environnement, coffre) et la révoquer si elle a déjà été partagée." >&2
+      echo "   Pour un exemple, écrire un marqueur dans la valeur : EXAMPLE, FAKE ou xxxx." >&2
+      exit 1
+    fi
+    if [[ -n "$secrets_seen" ]]; then
+      echo "⚠️  Le commit rejoué contient déjà une clé secrète de forme connue : la révoquer et la retirer." >&2
+    fi
+    if LC_ALL=C grep -aE -e "$private_re" >/dev/null <<<"$secret_lines"; then
+      echo "⚠️  En-tête de clé privée dans une ligne ajoutée : vérifier que ce n'est pas une vraie clé." >&2
+    fi
   fi
 fi
 
@@ -268,4 +330,30 @@ fi
 
 bash "$script_dir/check-feature-freshness.sh" --staged --strict
 
+# ─── Barrière de livraison (quality/review-evidence-gate) ───
+# Dernière étape du mode hook Git : elle signale ce qui manque et tient son journal. Seul le code 10
+# refuse, et il n'existe que sous le réglage « refuse ». Une barrière absente ou en panne ne refuse
+# un commit que sous ce même réglage, ou si ce réglage ne se lit pas : dans le doute, refus.
+if [[ -n "$commit_message_path" ]] && [[ "$(vcs_provider)" == git ]]; then
+  barrier_rc=0
+  bash "$script_dir/check-delivery-barrier.sh" check --staged --hook >&2 </dev/null || barrier_rc=$?
+  [[ "$barrier_rc" -ne 10 ]] || exit 1
+  if [[ "$barrier_rc" -ne 0 ]]; then
+    barrier_mode_rc=0
+    barrier_mode="$(project_config_scalar delivery barrier "" "$repo_root")" || barrier_mode_rc=$?
+    if [[ "$barrier_mode_rc" -ne 0 ]]; then
+      echo "BARRIERE: indisponible (code $barrier_rc) et réglage delivery.barrier illisible ; commit refusé." >&2
+      echo "   Réparer : rendre lisible le fichier de configuration nommé ci-dessus, puis relancer le commit." >&2
+      echo "   Passer quand même : git commit --no-verify, qui saute aussi les autres contrôles du commit." >&2
+      exit 1
+    fi
+    if [[ "$barrier_mode" == refuse ]]; then
+      echo "BARRIERE: indisponible (code $barrier_rc) ; commit refusé (delivery.barrier: refuse)." >&2
+      exit 1
+    fi
+    echo "BARRIERE: indisponible (code $barrier_rc) ; le commit reste accepté, sans ligne au journal." >&2
+  fi
+fi
+
+[[ "$required_trailers_unreadable" -eq 0 ]] || exit 1
 exit 0

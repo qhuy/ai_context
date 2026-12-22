@@ -409,6 +409,108 @@ MD
   grep -q "existe deja" <<<"$dup_out" || fail "message duplicate attendu absent"
 
   [[ ! -e .ai/.feature-index.json ]] || fail "aic knowledge a cree l'index feature"
+
+  # --- check-links --gate : réglages de la barrière ---------------------------
+  # Un lien vers une règle absente du hub ne bloque que si links_strict est vrai.
+  # Une configuration présente mais illisible (ici un dossier à la place du
+  # fichier) arrête le contrôle en nommant le réglage, jamais « non strict ».
+  cat > .docs/features/core/lien-casse.md <<'MD'
+---
+id: lien-casse
+scope: core
+title: Lien cassé
+status: active
+type: feature
+depends_on: []
+touches:
+  - lib/**
+external_refs:
+  knowledge: [knowledge://absent/regle-inconnue]
+progress:
+  phase: implement
+  step: ""
+  blockers: []
+  resume_hint: ""
+  updated: "2026-07-03"
+---
+
+# Lien cassé
+MD
+  gate_rc() {
+    local rc=0
+    bash .ai/scripts/knowledge.sh check-links --hub hub --gate >/dev/null 2>&1 || rc=$?
+    printf '%s\n' "$rc"
+  }
+  set_project_config() {
+    rm -rf .ai/project/config.yml
+    mkdir -p .ai/project
+    case "$1" in
+      absent) ;;
+      illisible) mkdir .ai/project/config.yml ;;
+      *) printf '%s\n' "$1" > .ai/project/config.yml ;;
+    esac
+  }
+
+  set_project_config $'knowledge:\n  links_strict: true'
+  [[ "$(gate_rc)" -ne 0 ]] || fail "--gate : links_strict true lisible doit bloquer un lien cassé"
+  set_project_config $'knowledge:\n  links_strict: false'
+  [[ "$(gate_rc)" -eq 0 ]] || fail "--gate : links_strict false lisible doit rester informatif"
+  set_project_config $'knowledge:\n  autre: x'
+  [[ "$(gate_rc)" -eq 0 ]] || fail "--gate : clé absente doit garder le défaut non strict"
+  set_project_config absent
+  [[ "$(gate_rc)" -eq 0 ]] || fail "--gate : fichier absent doit garder le défaut non strict"
+
+  set_project_config illisible
+  # Chaque réglage illisible : code 1 exact et message qui le nomme. Les
+  # réglages lus avant lui sont fixés par variable d'environnement.
+  unreadable_rc() {
+    local rc=0
+    gate_out="$(env "$@" bash .ai/scripts/knowledge.sh check-links --hub hub --gate 2>&1)" || rc=$?
+    unreadable_code="$rc"
+  }
+  unreadable_rc
+  [[ "$unreadable_code" -eq 1 ]] \
+    || fail "--gate : links_strict illisible doit rendre le code 1 (reçu $unreadable_code)"
+  grep -q "knowledge.links_strict non lu" <<<"$gate_out" \
+    || fail "--gate : l'erreur de lecture doit nommer knowledge.links_strict"
+  json_err="$(bash .ai/scripts/knowledge.sh check-links --hub hub --gate --json 2>&1 >/dev/null)" || true
+  grep -q '"error":"knowledge_setting_unreadable","setting":"knowledge.links_strict"' <<<"$json_err" \
+    || fail "--gate --json : erreur structurée attendue pour knowledge.links_strict"
+  unreadable_rc AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=false
+  [[ "$unreadable_code" -eq 1 ]] \
+    || fail "--gate : copies_strict illisible doit rendre le code 1 (reçu $unreadable_code)"
+  grep -q "knowledge.copies_strict non lu" <<<"$gate_out" \
+    || fail "--gate : l'erreur de lecture doit nommer knowledge.copies_strict"
+  unreadable_rc AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=false AI_CONTEXT_KNOWLEDGE_COPIES_STRICT=false
+  [[ "$unreadable_code" -eq 1 ]] \
+    || fail "--gate : reviews_strict illisible doit rendre le code 1 (reçu $unreadable_code)"
+  grep -q "knowledge.reviews_strict non lu" <<<"$gate_out" \
+    || fail "--gate : l'erreur de lecture doit nommer knowledge.reviews_strict"
+  # Trois variables définies : les fichiers ne sont pas lus pour ces réglages,
+  # même illisibles ; la commande rend le verdict des liens (non strict ici).
+  unreadable_rc AI_CONTEXT_KNOWLEDGE_LINKS_STRICT=false AI_CONTEXT_KNOWLEDGE_COPIES_STRICT=false \
+    AI_CONTEXT_KNOWLEDGE_REVIEWS_STRICT=false
+  [[ "$unreadable_code" -eq 0 ]] \
+    || fail "--gate : trois variables définies, le fichier illisible ne doit pas être lu (reçu $unreadable_code)"
+  ! grep -q "non lu" <<<"$gate_out" \
+    || fail "--gate : trois variables définies, aucun réglage ne doit être signalé non lu"
+  help_out="$(bash .ai/scripts/knowledge.sh check-links --help)"
+  grep -q "Réglages de --gate : knowledge.links_strict, knowledge.copies_strict et knowledge.reviews_strict." <<<"$help_out" \
+    || fail "check-links --help : les trois réglages de --gate doivent être nommés"
+  grep -qF "Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), --gate s'arrête en erreur, code 1." <<<"$help_out" \
+    || fail "check-links --help : l'arrêt en code 1 sur lecture en échec doit être décrit"
+  # L'aide ne résume plus --gate par le seul réglage des liens : l'aide générale
+  # nomme les trois réglages et renvoie à l'aide de check-links, dont la ligne
+  # --gate dit qu'elle parle des liens.
+  general_help="$(bash .ai/scripts/knowledge.sh --help | tr '\n' ' ' | tr -s ' ')"
+  grep -qF -- "--gate reads knowledge.links_strict, knowledge.copies_strict and knowledge.reviews_strict: see knowledge check-links --help" <<<"$general_help" \
+    || fail "aide générale : --gate doit nommer les trois réglages et renvoyer à check-links --help"
+  ! grep -qF "strict only when knowledge.links_strict" <<<"$general_help" \
+    || fail "aide générale : --gate ne doit plus être résumé par links_strict seul"
+  grep -qF -- "--gate : liens bloquants seulement si knowledge.links_strict vaut true (.ai/config.yml), sinon informatifs ; copies et relectures : voir --copies et --reviews." <<<"$help_out" \
+    || fail "check-links --help : la ligne --gate doit dire qu'elle parle des liens"
+  set_project_config absent
+  rm -f .docs/features/core/lien-casse.md
 )
 
 echo "✅ test-knowledge-workflow PASS"

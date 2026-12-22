@@ -263,6 +263,11 @@ ratent souvent :
 | `standard` | Recommandé. Git hooks + CI optionnelle + hooks Claude si Claude est sélectionné. |
 | `strict` | Projet déjà mature. CI forcée, `doctor --strict`, coverage strict. Peut rendre un jeune repo rouge. |
 
+Avec les hooks Git activés, un commit qui ajoute une clé secrète de forme connue est refusé, ainsi qu'un envoi forcé sur la
+branche par défaut. La barrière de livraison signale en plus une relecture absente ou une fiche bloquée, sans refuser tant
+que `delivery.barrier` vaut `signale` (défaut ; `refuse` ou `eteinte` dans `.ai/project/config.yml`). Détail :
+[MIGRATION.md](MIGRATION.md).
+
 ## Profils disponibles
 
 Scopes :
@@ -354,6 +359,8 @@ Guide complet : [docs/upgrading.md](docs/upgrading.md).
 | `bash .ai/scripts/check-product-links.sh` | valide les initiatives `product` et leurs liens |
 | `bash .ai/scripts/measure-context-size.sh` | mesure le coût du contexte injecté |
 | `bash .ai/scripts/doctor.sh` | diagnostic installation |
+| `bash .ai/scripts/aic.sh ship` | tous les contrôles structurels de livraison ; code 1 si l'un d'eux bloque |
+| `bash .ai/scripts/check-delivery-barrier.sh report` | résume ce que la barrière de livraison a signalé |
 | `bash tests/smoke-test.sh` | test end-to-end du template |
 
 ## Variables d'environnement
@@ -365,6 +372,7 @@ Guide complet : [docs/upgrading.md](docs/upgrading.md).
 | `AI_CONTEXT_FOCUS=<scope>` | réduit l'inventaire au scope + voisins 1-hop |
 | `AI_CONTEXT_DOCS_ROOT=<dir>` | override du dossier de docs métier |
 | `AIC_DOC_GATE=off` | échappatoire tracée du gate Stop de fraîcheur (WIP explicite) |
+| `AI_CONTEXT_REVIEW_REGISTRY=<fichier>` | remplace le registre des relectures du poste (défaut `~/.local/state/ai-context/relectures.registre`) |
 | `AIC_AGENT_MODEL_GUARD=off` | désactive le garde-fou Claude Code qui refuse une délégation à un sous-agent sans paramètre `model` |
 
 ## FAQ

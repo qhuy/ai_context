@@ -10,7 +10,8 @@
 # Fichier local, jamais versionné (cf. .ai/.gitignore).
 #
 # Usage :
-#   bash .ai/scripts/docs-baseline.sh --write     # (re)génère la baseline
+#   bash .ai/scripts/docs-baseline.sh --write     # (re)génère la baseline, et l'état des
+#                                                 # blocages que lit check-delivery-barrier.sh
 #   bash .ai/scripts/docs-baseline.sh --changed   # docs modifiées depuis
 #   bash .ai/scripts/docs-baseline.sh --status    # résumé lisible
 #
@@ -44,14 +45,20 @@ write_baseline() {
     return 1
   }
   local tmp path hash
+  local -a records=()
   tmp="$(mktemp "${TMPDIR:-/tmp}/aic-docs-baseline.XXXXXX")"
   # Un enregistrement TSV par doc, converti en objet JSON en une passe jq.
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call »), et une fiche manquait à la base sans message.
+  # L'écriture vers jq part d'un processus sans enfant ; autant de processus qu'avant.
   while IFS= read -r path; do
     [[ -z "$path" ]] && continue
     hash="$(_file_sha256 "$path")"
     [[ -z "$hash" ]] && continue
-    printf '%s\t%s\n' "$path" "$hash"
-  done < <(feature_docs_on_disk) \
+    records+=("$path"$'\t'"$hash")
+  done < <(feature_docs_on_disk)
+  printf '%s\n' ${records[@]+"${records[@]}"} \
     | jq -R -s 'split("\n") | map(select(length > 0) | split("\t"))
                 | map({ (.[0]): .[1] }) | add // {}' > "$tmp"
   mkdir -p "$(dirname "$baseline")"
@@ -61,6 +68,10 @@ write_baseline() {
 case "$action" in
   --write)
     write_baseline
+    # Même moment, même raison : sans Git, rien d'autre ne dit quels blocages étaient ouverts au
+    # dernier commit. Tous les post-commit livrés appellent --write dans ce mode.
+    [[ ! -f "$script_dir/check-delivery-barrier.sh" ]] \
+      || bash "$script_dir/check-delivery-barrier.sh" snapshot >/dev/null </dev/null || true
     echo "baseline écrite : $baseline ($(feature_docs_on_disk | grep -c . || true) doc(s))"
     ;;
   --changed)

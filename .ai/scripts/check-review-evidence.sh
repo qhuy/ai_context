@@ -47,6 +47,10 @@
 # --min-level=<niveau> : relève le niveau exigé (trivial, standard ou risky) ; jamais
 # ne l'abaisse.
 #
+# --evidence-root=<dossier> : cherche les preuves `<scope>/<id>/review/*.md` sous ce dossier au
+# lieu du dossier des fiches. Sert à check-delivery-barrier.sh pour lire celles d'une branche
+# envoyée sans être extraite ; les règles de validité ne changent pas.
+#
 # Sans <scope/id> : toutes les preuves du dépôt sont examinées.
 # Sans option de périmètre : delta non commité (comme delta-fingerprint.sh).
 #
@@ -78,16 +82,18 @@ scope_id=""
 warn=0
 require_delta=0
 min_level=""
+evidence_root="$AI_CONTEXT_FEATURES_DIR"
 fp_args=()
 mode="uncommitted"
 for arg in "$@"; do
   case "$arg" in
     --warn)    warn=1 ;;
     --require-delta) require_delta=1 ;;
+    --evidence-root=?*) evidence_root="${arg#*=}" ;;
     --min-level=*) min_level="${arg#*=}" ;;
     --staged)  fp_args+=("$arg"); mode="staged" ;;
     --base=*|--head=*) fp_args+=("$arg"); mode="range" ;;
-    -h|--help) sed -n '2,61p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     -*)        echo "check-review-evidence.sh : argument inconnu '$arg'" >&2; exit 2 ;;
     *)
       [[ -z "$scope_id" ]] || { echo "check-review-evidence.sh : un seul <scope/id> attendu." >&2; exit 2; }
@@ -230,9 +236,9 @@ esac
 current="$fp_out"
 
 if [[ -n "$scope_id" ]]; then
-  dirs="$AI_CONTEXT_FEATURES_DIR/$scope_id/review"
+  dirs="$evidence_root/$scope_id/review"
 else
-  dirs="$(find "$AI_CONTEXT_FEATURES_DIR" -mindepth 3 -maxdepth 3 -type d -name review 2>/dev/null | LC_ALL=C sort)"
+  dirs="$(find "$evidence_root" -mindepth 3 -maxdepth 3 -type d -name review 2>/dev/null | LC_ALL=C sort)"
 fi
 
 # Preuves par nom décroissant (date d'abord) : la plus récente décide.

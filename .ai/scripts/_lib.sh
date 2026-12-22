@@ -286,6 +286,8 @@ else
   vcs_changes_label() { echo "working tree"; }
   vcs_pending_paths() {
     local field status path consume_old=0
+    local -a paths=()
+    # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh).
     while IFS= read -r -d '' field; do
       if [[ $consume_old -eq 1 ]]; then
         consume_old=0
@@ -296,8 +298,10 @@ else
       case "${status:0:1}" in
         R|C) consume_old=1 ;;
       esac
-      [[ -n "$path" ]] && printf '%s\n' "$path"
-    done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null) | sort -u
+      [[ -n "$path" ]] && paths+=("$path")
+    done < <(git status --porcelain=v1 -z --untracked-files=all 2>/dev/null)
+    [[ ${#paths[@]} -gt 0 ]] || return 0
+    printf '%s\n' "${paths[@]}" | sort -u
   }
   vcs_staged_paths() { git diff --cached --name-only --no-renames 2>/dev/null || true; }
   vcs_diff_paths() {
@@ -478,12 +482,17 @@ find_feature_docs() {
   local features_root="${1:-$AI_CONTEXT_FEATURES_DIR}"
   local file_path
   [[ -d "$features_root" ]] || return 0
-  while IFS= read -r -d '' file_path; do
-    if is_canonical_feature_doc "$file_path" "$features_root"; then
-      printf '%s\0' "$file_path"
-    fi
-  done < <(find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' \
-    ! -name '*.worklog.md' ! -name 'index.md' ! -name 'log.md' -print0 2>/dev/null)
+  # find en amont d'un tube, pas en substitution de processus : la boucle qui écrit n'a
+  # ainsi aucun enfant. Avec Bash 3.2, la fin d'un enfant pendant une écriture dans un
+  # tube la fait échouer (« Interrupted system call ») : une fiche disparaissait de la
+  # liste, sans message sous `set -e`. Une erreur de find reste ignorée, comme avant.
+  { find "$features_root" -mindepth 2 -maxdepth 2 -type f -name '*.md' \
+    ! -name '*.worklog.md' ! -name 'index.md' ! -name 'log.md' -print0 2>/dev/null || true; } \
+    | while IFS= read -r -d '' file_path; do
+      if is_canonical_feature_doc "$file_path" "$features_root"; then
+        printf '%s\0' "$file_path"
+      fi
+    done
 }
 
 feature_docs_newer_than() {
@@ -524,12 +533,14 @@ feature_index_paths_match() {
     end
   ' "$checked_file" 2>/dev/null) || return 1
 
-  current_paths=$(
-    while IFS= read -r -d '' file_path; do
-      rel="${file_path#"$repo_root/"}"
-      printf '%s\n' "$rel"
-    done < <(find_feature_docs "$features_root")
-  )
+  # Liste bâtie dans une variable, sans écriture : avec Bash 3.2, une boucle qui
+  # écrit dans un tube pendant que son propre processus enfant se termine perd son
+  # écriture (« Interrupted system call »). Un sous-processus de moins qu'avant.
+  current_paths=""
+  while IFS= read -r -d '' file_path; do
+    rel="${file_path#"$repo_root/"}"
+    current_paths+="$rel"$'\n'
+  done < <(find_feature_docs "$features_root")
   current_paths=$(printf '%s' "$current_paths" | jq -Rcs '
     split("\n") | map(select(length > 0)) | sort
   ')
@@ -1848,13 +1859,19 @@ features_matching_shared_path() {
 
   [[ -f "$index_file" ]] || return 0
 
+  # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh) : l'écriture
+  # vers awk part d'un processus sans enfant ; autant de processus qu'avant. La boucle
+  # ne tourne plus dans un sous-shell : ses variables sont locales.
+  local scope id feature_path touch
+  local -a matches=()
   while IFS=$'\t' read -r scope id feature_path touch; do
     [[ -z "$scope" || -z "$touch" ]] && continue
     if path_matches_touch "$rel_path" "$touch"; then
-      printf '%s\t%s\t%s\n' "$scope" "$id" "$feature_path"
+      matches+=("$scope"$'\t'"$id"$'\t'"$feature_path")
     fi
-  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null) \
-    | awk '!seen[$0]++'
+  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
+  [[ ${#matches[@]} -gt 0 ]] || return 0
+  printf '%s\n' "${matches[@]}" | awk '!seen[$0]++'
 }
 
 features_related_to_path() {
@@ -2043,30 +2060,45 @@ _read_yaml_scalar() {
   ' "$config_file"
 }
 
+# _config_read_failed <fichier> — ligne d'erreur commune du lecteur de configuration.
+_config_read_failed() {
+  printf 'configuration illisible : %s (réglage non lu)\n' "$1" >&2
+}
+
 # _config_file_has_key <fichier> <section> <clé> — 0 si le fichier déclare la clé
-# sous `<section>:`, même avec une valeur vide (`key: ""`).
+# sous `<section>:`, même avec une valeur vide (`key: ""`) ; 1 si la clé ou le
+# fichier manque ; 2 si le fichier existe mais ne se lit pas (pas un fichier
+# ordinaire, droits, `awk` en échec), après une ligne sur la sortie d'erreur.
 _config_file_has_key() {
-  [[ -f "$1" ]] || return 1
-  awk -v section="$2" -v key="$3" '
+  local found
+  [[ -e "$1" ]] || return 1
+  if [[ -f "$1" && -r "$1" ]] && found="$(awk -v section="$2" -v key="$3" '
     $0 ~ ("^" section ":[[:space:]]*(#.*)?$") { in_sec=1; next }
     in_sec && /^[^[:space:]#]/ { in_sec=0 }
-    in_sec && $0 ~ ("^[[:space:]]+" key ":") { found=1; exit }
-    END { exit found ? 0 : 1 }
-  ' "$1"
+    in_sec && $0 ~ ("^[[:space:]]+" key ":") { print "oui"; exit }
+  ' "$1")"; then
+    [[ "$found" == oui ]] && return 0
+    return 1
+  fi
+  _config_read_failed "$1"
+  return 2
 }
 
 # project_config_has <section> <key> [ENV_VAR] [root] — 0 si la clé est DÉFINIE
-# (même vide), 1 si elle est absente. Distingue « absent » de « explicitement
+# (même vide), 1 si elle est absente, 2 si un fichier de configuration présent ne
+# se lit pas (une ligne d'erreur le nomme). Distingue « absent » de « explicitement
 # vide » : une valeur vide posée volontairement (variable d'environnement définie,
 # `key: ""` dans un fichier) est un opt-out, pas un oubli. Même précédence que
 # project_config_scalar : variable, `.ai/project/config.yml`, `.ai/config.yml`.
 project_config_has() {
-  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}"
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file rc
   if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
     return 0
   fi
-  _config_file_has_key "$root/.ai/project/config.yml" "$section" "$key" && return 0
-  _config_file_has_key "$root/.ai/config.yml" "$section" "$key" && return 0
+  for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -eq 1 ]] || return "$rc"
+  done
   return 1
 }
 
@@ -2076,19 +2108,31 @@ project_config_has() {
 # `.ai/config.yml`. Le premier fichier qui déclare la clé l'emporte, y compris
 # avec une valeur vide (vide explicite, pas de repli sur le suivant). `root` vaut
 # `.` par défaut ; les hooks passent la racine du dépôt, sans dépendre du
-# répertoire courant. Sert aux clés `debate.*` et `delivery.pr_create_cmd`
-# (workflow/aic-dev-skill).
+# répertoire courant. Sert aux clés `debate.*`, `delivery.*`, `review.*` et
+# `knowledge.*` (dette : utilitaire historique sans fiche de contrat, décrit dans
+# quality/review-evidence-gate). Trois issues :
+#   valeur trouvée            code 0, la valeur sur la sortie standard ;
+#   clé ou fichiers absents   code 0, une ligne vide ;
+#   lecture en échec          code 2, rien sur la sortie standard, une ligne
+#                             d'erreur qui nomme le fichier. Un fichier présent
+#                             mais illisible (pas un fichier ordinaire, droits,
+#                             `awk` en échec) arrête la lecture : pas de repli
+#                             sur le fichier suivant.
+# Un appelant qui écrit `x="$(project_config_scalar …)"` sous `set -e` s'arrête
+# sur l'échec ; `local x="$(…)"`, un `$(…)` dans une condition ou un `|| true`
+# le masquent et retombent sur la valeur vide.
 project_config_scalar() {
-  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file value=""
+  local section="$1" key="$2" env_name="${3:-}" root="${4:-.}" file value="" rc
   if [[ -n "$env_name" && -n "${!env_name+x}" ]]; then
     printf '%s\n' "${!env_name}"
     return 0
   fi
   for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
-    if _config_file_has_key "$file" "$section" "$key"; then
-      value="$(_read_yaml_scalar "$section" "$key" "$file")"
-      break
-    fi
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -ne 1 ]] || continue
+    [[ "$rc" -eq 0 ]] || return 2
+    value="$(_read_yaml_scalar "$section" "$key" "$file")" || { _config_read_failed "$file"; return 2; }
+    break
   done
   printf '%s\n' "$value"
 }
@@ -2098,14 +2142,19 @@ project_config_scalar() {
 # project_config_scalar (`.ai/project/config.yml`, puis `.ai/config.yml`) : le
 # premier fichier qui déclare la clé l'emporte, y compris avec une liste vide
 # (`key:` sans élément = aucune entrée, pas de repli sur le suivant). Sert à
-# `review.risky_paths` (quality/review-depth-by-risk).
+# `review.risky_paths` (quality/review-depth-by-risk). Mêmes trois issues que
+# project_config_scalar : liste (code 0), rien (code 0, clé ou fichiers
+# absents), lecture en échec (code 2, rien sur la sortie standard, une ligne
+# d'erreur qui nomme le fichier).
 project_config_list() {
-  local section="$1" key="$2" root="${3:-.}" file
+  local section="$1" key="$2" root="${3:-.}" file items rc
   for file in "$root/.ai/project/config.yml" "$root/.ai/config.yml"; do
-    if _config_file_has_key "$file" "$section" "$key"; then
-      _read_yaml_list "$section" "$key" "$file"
-      return 0
-    fi
+    rc=0; _config_file_has_key "$file" "$section" "$key" || rc=$?
+    [[ "$rc" -ne 1 ]] || continue
+    [[ "$rc" -eq 0 ]] || return 2
+    items="$(_read_yaml_list "$section" "$key" "$file")" || { _config_read_failed "$file"; return 2; }
+    [[ -z "$items" ]] || printf '%s\n' "$items"
+    return 0
   done
   return 0
 }
@@ -2226,12 +2275,18 @@ run_supervised() {
 }
 
 # freshness_shared_exact_policy [root] — politique des propriétaires exacts ou
-# dossiers ex æquo. Absente : primary ; déclarée mais illisible : erreur explicite.
+# dossiers ex æquo. Absente : primary ; déclarée mais illisible, ou fichier de
+# configuration illisible : erreur explicite.
 freshness_shared_exact_policy() {
-  local root="${1:-.}" value
-  if ! project_config_has freshness shared_exact_policy "" "$root"; then
+  local root="${1:-.}" value has_rc=0
+  project_config_has freshness shared_exact_policy "" "$root" || has_rc=$?
+  if [[ "$has_rc" -eq 1 ]]; then
     printf 'primary\n'
     return 0
+  fi
+  if [[ "$has_rc" -ne 0 ]]; then
+    printf 'freshness.shared_exact_policy illisible : fichier de configuration illisible (voir le message ci-dessus)\n' >&2
+    return 1
   fi
   value="$(project_config_scalar freshness shared_exact_policy "" "$root")"
   case "$value" in
@@ -2339,6 +2394,129 @@ _file_sha256() {
   fi
 }
 
+# decision_proposal <fichier> <id> — proposition d'une décision structurante : le
+# titre `### <id> — …` et les lignes Question, Options, Recommandation et Faits du
+# bloc, sous la section `## Décisions structurantes`. Contre-avis, Choix et Réponse
+# au contre-avis sont omis : les remplir ne change ni la proposition ni son empreinte.
+# Les blocs de code ne portent ni section ni décision (un exemple de gabarit n'est pas
+# une décision). Code 1 et motif sur stderr : bloc absent, désigné deux fois, rubrique
+# absente ou sans mot, ou ligne hors format (texte avant la première rubrique, puce non
+# décalée d'un autre nom) : elle pourrait souffler le choix au relecteur.
+decision_proposal() {
+  LC_ALL=C awk -v id="$2" '
+    { sub(/\r$/, ""); gsub(/\302\240|\342\200\257/, " "); sub(/[ \t]+$/, "") }
+    match($0, /^ ? ? ?(```+|~~~+)/) {
+      mark = substr($0, RSTART, RLENGTH); sub(/^ +/, "", mark)
+      if (fence == "") fence = mark
+      else if (index(mark, fence) == 1 && RLENGTH == length($0)) fence = ""
+      if (block && field == "" && stray == "") stray = $0
+      if (block && keep) print
+      next
+    }
+    fence == "" && /^##? / { section = ($0 == "## Décisions structurantes"); block = 0; next }
+    fence == "" && /^### / {
+      block = (section && index($0, "### " id " — ") == 1)
+      if (block) { seen++; keep = 1; field = ""; print }
+      next
+    }
+    !block { next }
+    fence == "" && match($0, /^- (Question|Options|Recommandation|Faits|Contre-avis|Choix|Réponse au contre-avis) *:/) {
+      field = substr($0, 3, RLENGTH - 3); sub(/ +$/, "", field)
+      keep = (field ~ /^(Question|Options|Recommandation|Faits)$/)
+      if (substr($0, RLENGTH + 1) ~ /[[:alnum:]]/) filled[field] = 1
+      if (keep) print
+      next
+    }
+    !/[^ \t]/ && field == "" { next }
+    field == "" || (fence == "" && /^[-*+] /) { if (stray == "") stray = $0; next }
+    { if (/[[:alnum:]]/) filled[field] = 1; if (keep) print }
+    END {
+      if (!seen) { print "décision " id " introuvable sous « ## Décisions structurantes »" > "/dev/stderr"; exit 1 }
+      if (seen > 1) { print "décision " id " désignée " seen " fois" > "/dev/stderr"; exit 1 }
+      if (stray != "") { print "décision " id " : ligne hors format « " stray " » (décaler les sous-puces)" > "/dev/stderr"; exit 1 }
+      n = split("Question Options Recommandation Faits", want, " ")
+      for (i = 1; i <= n; i++) if (!(want[i] in filled)) {
+        print "décision " id " : rubrique « " want[i] " » absente ou vide" > "/dev/stderr"; exit 1
+      }
+    }
+  ' "$1"
+}
+
+# decision_fingerprint <proposition> — `sha256:<hex>` du texte rendu par
+# decision_proposal, toute suite d'espaces et de sauts de ligne comptant pour une
+# espace. Code 1 si aucun outil de hachage n'est disponible.
+decision_fingerprint() {
+  local tmp hash
+  tmp="$(mktemp "${TMPDIR:-/tmp}/aic-decision.XXXXXX")" || return 1
+  printf '%s' "$1" | LC_ALL=C tr -s ' \t\r\n' ' ' > "$tmp"
+  hash="$(_file_sha256 "$tmp")"
+  rm -f "$tmp"
+  [[ -n "$hash" ]] && printf 'sha256:%s\n' "$hash"
+}
+
+# decision_review_complete <fichier> — vrai si un contre-avis porte ses trois
+# rubriques, chacune avec au moins un mot. Verdict, sous-titre, balise de code,
+# commentaire HTML d'une ligne et signes seuls (`---`, `…`) ne comptent pas.
+decision_review_complete() {
+  LC_ALL=C awk '
+    { sub(/\r$/, ""); sub(/[ \t]+$/, "") }
+    /^## / { title = substr($0, 4); next }
+    /^[*_ \t]*VERDICT[ \t]*:/ || /^ *(#|```|~~~|<!--.*-->$)/ { next }
+    /[[:alnum:]]/ { filled[title] = 1 }
+    END { exit !(("Objection" in filled) && ("Coût si la décision est fausse" in filled) \
+      && ("Meilleur argument contre la recommandation" in filled)) }
+  ' "$1"
+}
+
+# review_registry_file — emplacement du registre des relectures, où adverse-review.sh ajoute
+# une ligne par preuve de delta déposée (core/aic-shell-review-evidence-deposit). Seul endroit
+# qui en décide : AI_CONTEXT_REVIEW_REGISTRY s'il est posé (tests, poste particulier), sinon
+# `$XDG_STATE_HOME/ai-context/relectures.registre` si XDG_STATE_HOME est absolu, sinon
+# `$HOME/.local/state/ai-context/relectures.registre`. Hors du dépôt : commun aux copies de
+# travail du poste, sous Git comme sous TFVC, jamais versionné. Code 1 sans dossier utilisateur.
+review_registry_file() {
+  local base
+  if [[ -n "${AI_CONTEXT_REVIEW_REGISTRY:-}" ]]; then
+    printf '%s\n' "$AI_CONTEXT_REVIEW_REGISTRY"
+    return 0
+  fi
+  base="${XDG_STATE_HOME:-}"
+  if [[ "$base" != /* ]]; then
+    [[ -n "${HOME:-}" ]] || return 1
+    base="$HOME/.local/state"
+  fi
+  printf '%s/ai-context/relectures.registre\n' "${base%/}"
+}
+
+# review_evidence_decisive_fingerprint <preuve> — `sha256:<hex>` des lignes d'une preuve de
+# relecture qui décident pour check-review-evidence.sh : la ligne `---` d'ouverture, chaque
+# ligne de l'en-tête, la ligne `---` de fermeture, puis chaque ligne du corps qui commence par
+# `VERDICT` suivi de `:` (casse et espaces tolérés, `*`, `_`, `>` ou blancs devant : le motif de
+# body_verdicts). Chaque ligne perd son retour chariot et ses blancs de fin. Le reste du corps,
+# le nom et l'emplacement du fichier n'y entrent pas : retirer un chemin d'une phrase ou
+# renommer la preuve ne la change pas ; retoucher un champ d'en-tête ou une ligne `VERDICT:`
+# la change. Code 1 si le fichier ne commence pas par `---`, si l'en-tête n'est pas fermé ou
+# si aucun outil de hachage n'est disponible.
+review_evidence_decisive_fingerprint() {
+  local tmp hash
+  tmp="$(mktemp "${TMPDIR:-/tmp}/aic-preuve.XXXXXX")" || return 1
+  if ! LC_ALL=C awk '
+      { sub(/[ \t\r]+$/, "") }
+      NR == 1 { if ($0 != "---") exit 1; print; next }
+      !closed && $0 == "---" { closed = 1; print; next }
+      !closed { print; next }
+      /^[*>_[:space:]]*[Vv][Ee][Rr][Dd][Ii][Cc][Tt][[:space:]]*:/ { print }
+      END { if (!closed) exit 1 }
+    ' "$1" > "$tmp" 2>/dev/null; then
+    rm -f "$tmp"
+    return 1
+  fi
+  hash="$(_file_sha256 "$tmp")"
+  rm -f "$tmp"
+  [[ -n "$hash" ]] || return 1
+  printf 'sha256:%s\n' "$hash"
+}
+
 # feature_docs_on_disk — énumère fiches et worklogs depuis le disque (jamais
 # via git). Un chemin relatif par ligne, trié.
 feature_docs_on_disk() {
@@ -2356,7 +2534,13 @@ docs_changed_since_baseline() {
   [[ -f "$baseline" ]] || return 0
   command -v jq >/dev/null 2>&1 || return 0
   local path recorded actual
+  local -a paths=()
+  # Lire d'abord, écrire ensuite (voir _vcs_git_status_paths dans _vcs.sh) : la boucle
+  # qui écrit n'a plus d'enfant en cours ; autant de processus qu'avant.
   while IFS= read -r path; do
+    paths+=("$path")
+  done < <(feature_docs_on_disk)
+  for path in ${paths[@]+"${paths[@]}"}; do
     [[ -z "$path" ]] && continue
     recorded="$(jq -r --arg p "$path" '.[$p] // ""' "$baseline" 2>/dev/null || true)"
     if [[ -z "$recorded" ]]; then
@@ -2365,7 +2549,7 @@ docs_changed_since_baseline() {
     fi
     actual="$(_file_sha256 "$path")"
     [[ "$actual" == "$recorded" ]] || printf '%s\n' "$path"
-  done < <(feature_docs_on_disk)
+  done
 }
 
 # docs_added_since_baseline — émet les docs feature absentes de la baseline :

@@ -201,6 +201,8 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 
 ## Historique / décisions
 
+- 2026-12-21 (traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC) : MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC) : MIGRATION : entrée de la barrière TFVC ; la barrière n'écrit que son journal `.ai/.barriere.journal`, ignoré, et seulement depuis le hook.
 - 2026-05-14 : création suite à l'initiative `product/ai-context-stability-migration`.
 - 2026-05-14 : décision de bloquer l'implémentation sur un contrat d'index v2 clair.
 - 2026-05-14 : première implémentation. `check-feature-freshness`, `check-feature-coverage`, `review-delta` et `pr-report` lisent un index temporaire non repo-local ; `doctor`, `quality-gate` et la CI utilisent `check-features.sh --no-write`. Ajout de `tests/unit/test-read-only-checks-contract.sh`.
@@ -222,3 +224,10 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `MIGRATION.md` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `MIGRATION.md` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
 - 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`) : la Phase 1 de `quality-gate.md` (et son miroir) lance `bash .ai/scripts/aic.sh ship` au lieu d'une liste de douze commandes ; `aic.sh ship` lance plus de contrôles, tous en lecture seule ; il n'écrit toujours pas l'index (`test-read-only-checks-contract.sh`).
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`, code de retour) : `aic.sh ship` rend 1 quand un contrôle bloquant échoue, et la Phase 1 de `quality-gate.md` (et son miroir) décide sur ce code ; toujours aucune écriture (`test-read-only-checks-contract.sh`).
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `MIGRATION.md` annonce deux refus par hook Git et deux signalements ; les contrôles restent en lecture seule.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-delivery-barrier.sh check --staged` est en lecture seule ; avec `--hook`, donc seulement au commit, il écrit son journal et son reçu dans le dossier Git, jamais dans l'arbre de travail.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `aic.sh ship` lance aussi `check-delivery-barrier.sh check`, sans journal ni écriture dans l'arbre de travail ; `pre-push` écrit seulement le journal du dossier Git. `MIGRATION.md` annonce la barrière à l'envoi.
+- 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (MIGRATION) ; aucun changement de comportement de cette fiche.

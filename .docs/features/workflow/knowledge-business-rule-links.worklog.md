@@ -414,3 +414,10 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Gardé : recopier `.ai/neighbors.local` dans une copie de travail neuve, sauf pour la recherche ; `check-links` et `impacts` ne lisent pas celui de la copie principale.
 - Contrôle : `test-business-knowledge-pointers.sh` échoue sur l'ancien texte, passe sur le nouveau.
 - 2026-12-19 — surface traversée par `core/rule-reference-search` (lot 3) : le guide dit « à mots trouvés égaux les applicables d'abord », l'ordre rendu par `--rules` ; aucune consigne ajoutée.
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles de livraison en une commande) : `check-links` est désormais lancé par `aic.sh ship`, avec les mêmes options ; `test-business-knowledge-pointers.sh` le vérifie dans la commande au lieu de la procédure.
+
+- 2026-12-20 — surface traversée par `core/aic-surface-canonical` (contrôles des règles, lot 2) : `business-knowledge.md` (et miroir), « Champs d'en-tête » : « aucun script ne mesure cette longueur » devient faux et disparaît, `check-features.sh` signale plus de 200 caractères. Aucun lien de règle modifié.
+
+- 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (réglages de la barrière illisibles) : `check-links --gate` s'arrête en erreur (code 1) quand `knowledge.links_strict`, `knowledge.copies_strict` ou `knowledge.reviews_strict` ne se lit pas, au lieu de passer pour « non strict » ; la phrase du contrat sur `--gate` le dit et renvoie au contrat de cette fiche. Aucun autre changement.
+
+- 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (résumés de `--gate`, réserve de la revue `2026-12-21-9a50a719`) : le guide `business-knowledge.md` (et miroir) et le contrat de cette fiche disent les trois règles de `check-links --gate` (liens, copies, relectures) au lieu du seul `links_strict` ; vérification dans `test-business-knowledge-pointers.sh`. Aucun autre changement.

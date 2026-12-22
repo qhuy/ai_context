@@ -683,3 +683,91 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : `CONTRIBUTING.md` reprend la règle de `.ai/quality/QUALITY_GATE.md` sur la trace d'un `fix:` ou d'un `refactor:`. Surface inchangée.
 
 - 2026-12-20 — surface traversée : release v1.33.0 (MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-20 — HANDOFF → quality (commande unique des contrôles de livraison)
+
+### What delivered
+- `aic.sh ship` lance les douze contrôles structurels de la Phase 1 de `quality-gate.md`, dans le même ordre et avec les mêmes options, sans s'arrêter au premier échec, et imprime leur tableau. Liste unique : fonction `structural_checks` de `.ai/scripts/aic.sh` (miroir : `--strict` rendu selon `adoption_mode`). Code de retour inchangé : toujours 0.
+- Besoin : entrée C50 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- Remplacer, dans `.ai/workflows/quality-gate.md` (Phase 1 et lignes correspondantes du tableau de la Phase 4) et son miroir, la liste des commandes par `bash .ai/scripts/aic.sh ship`, en gardant la nature de chaque contrôle.
+- Déplacer vers la commande les assertions de tests qui lisaient la liste dans la procédure.
+
+### Blockers
+- aucun ; lot à deux domaines validé par le mainteneur le 2026-12-20.
+
+### Status
+DONE — procédure, miroir et tests alignés le 2026-12-20 (`quality/allegement-regles-fin-de-tache.worklog.md`).
+
+## 2026-12-20 — HANDOFF → quality (code de retour de `aic.sh ship`)
+
+### What delivered
+- `aic.sh ship` rend 1 quand un contrôle structurel bloquant échoue, 0 sinon (décision du mainteneur « Bloquer si c'est sûr »).
+
+### What next needs
+- `quality-gate.md` et son miroir : le code de retour décide, la consigne « lire le tableau » disparaît. Fiche `quality/review-evidence-gate` : l'invariant « rend toujours 0 » est remplacé.
+
+### Blockers
+- aucun ; suite du lot à deux domaines validé par le mainteneur le 2026-12-20.
+
+### Status
+DONE — procédure, miroir, fiche et tests alignés le 2026-12-20.
+
+- 2026-12-20 — relecture croisée Codex (`1ca61e5b`), go avec réserves : un constat majeur fondé, consigne de migration absente ; section ajoutée à `MIGRATION.md`. Le niveau de version reste à choisir à la publication. `tests/smoke-test.sh` vert (un rendu neuf rend 0).
+
+## 2026-12-20 — HANDOFF → quality, workflow (contrôles des règles, lot 1)
+
+### What delivered
+- `aic.sh ship` : la ligne « product links » du rapport (qui affichait OK malgré des écarts) devient un contrôle informatif de la liste (`check-product-links.sh`), les écarts passent en ⚠️. Fiche nommée (`aic.sh ship <scope/id>`) : un blocage ouvert refuse (code 1) ; phase hors test/review/done, journal sans entrée sur 14 jours ou fiche introuvable se signalent.
+- Contrôles voisins : `check-features.sh` signale 4 ids génériques, une fiche feature sans journal et un journal sans fiche (relecture Codex : un refus d'id casserait des fiches existantes) ; `check-agent-config.sh` refuse un hook `Stop` citant `check-feature-freshness.sh`, même dans une commande composée.
+- Besoin : entrées C27, C28, C39, C51, C59, C62 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- `quality-gate.md` (Phase 1, Phase 3) et `codex-hooks-parity.md` raccourcis ; traces chez les propriétaires (`quality/agent-config-validation`, `core/feature-mesh`, `workflow/codex-hooks-parity`, `workflow/feature-id-naming-guard`).
+
+### Blockers
+- aucun. Le blocage « contrôles GitHub à confirmer avant fusion », ouvert depuis le 2026-10-07, est levé le 2026-12-20 sur décision du mainteneur : le contrôle de la fiche nommée le refusait, la règle écrite n'avait jamais été appliquée. L'intégration continue ne tourne pas ; cette limite reste notée dans la demande de fusion.
+
+### Status
+DONE — scripts, miroirs, procédures et tests alignés le 2026-12-20.
+
+## 2026-12-20 — HANDOFF → workflow (contrôles des règles, lot 2)
+
+### What delivered
+- `aic.sh ship` sans nom de fiche signale, sans refuser, les blocages ouverts des fiches dont la fiche ou le journal est indexé. La fraîcheur impose déjà une trace chez chaque propriétaire : pas de nouvelle résolution de chemins. Mesure sur les 60 derniers commits : 50 sans signalement, 10 avec un à trois.
+- `check-features.sh` signale les champs `progress.step` et `progress.resume_hint` de plus de 200 caractères (29 champs dans le dépôt, donc jamais un refus).
+- Besoin : entrées C36, C63, P36 et P68 de `docs/audit/2026-12-19-inventaire-regles.md`.
+
+### What next needs
+- Hooks Git (`workflow/git-hooks`) : refus d'une clé secrète de forme connue au commit ; nouveau `pre-push` qui refuse une réécriture ou une suppression de la branche par défaut. Exemples d'ids corrigés (`workflow/feature-id-naming-guard`).
+
+### Blockers
+- aucun. Limites : un hook reste contournable par `--no-verify` et muet si `core.hooksPath` ne le désigne pas ; les règles écrites P36 et C36 restent donc entières.
+
+### Status
+DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
+
+- 2026-12-20 (contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Sept fournisseurs et quatre suites banales sont testés.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `MIGRATION.md` annonce la barrière, qui signale sans refuser ; comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `aic.sh ship` affiche le verdict de la barrière, pour le contenu indexé ou pour ce que l'envoi publierait ; son code de sortie n'en dépend pas.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- `aic.sh ship` passe `--staged` à la barrière sous TFVC ; code de sortie inchangé. README, CHANGELOG et MIGRATION décrivent la barrière avant `tf checkin`.
+- `tests/unit/test-surface-manifest.sh` : 48 règles `_exclude` et prédicat de `.ai/.tfignore` vérifié.
+
+## 2026-12-21 — traversée par `quality/review-evidence-gate`, correction du guide de migration TFVC
+
+- MIGRATION, entrée « Projet TFVC » : une panne de l'analyse de la commande avec un réglage lisible n'est plus rangée parmi les réglages illisibles ; rien d'autre ne change.
+
+## 2026-12-20 — traversée par `core/feature-index-cache`, boucles qui écrivent
+
+- 2026-12-20 (traversée par `core/feature-index-cache`, boucles qui écrivent) : `aic.sh` et son miroir. Le tableau de `aic.sh ship` (`run_structural_checks`) et la liste ADD/CHANGE de `template-diff` lisent toute leur entrée avant d'écrire : avec Bash 3.2, une ligne pouvait manquer (« Interrupted system call ») alors que le compte des contrôles bloquants ou le drapeau `found` restait juste. Sorties et codes identiques avant et après (contrôles simulés : réussite, constat, échec informatif et bloquant, script absent, options) ; comportement de cette fiche inchangé.
+
+## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
+
+- MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, PROJECT_STATE, README ; aide de `aic.sh` : retraits reportés à une version majeure ultérieure) ; aucun changement de comportement de cette fiche.
+- 2026-12-22 — préparation de la version 2.0.0 : le retrait annoncé « en v2 » dans cette fiche est reporté à une version majeure ultérieure ; aucun changement de comportement.

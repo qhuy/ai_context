@@ -33,6 +33,9 @@ keywords:
   - registre module tests
   - lancer seulement les tests concernés
   - publier une version plus vite
+  - un test Copier échoue au hasard
+  - clone local de Copier instable
+  - maintenance automatique de git pendant les tests
 doc:
   level: standard
   requires:
@@ -44,10 +47,10 @@ doc:
     observability: false
 progress:
   phase: implement
-  step: "lot 3, étape 1 codée : relevé du registre « module → tests » des neuf tests longs ; aucun test sauté ni choisi ; étapes 2 et 3 non commencées"
+  step: "lot 3 : étapes 1 et 2 faites ; registre corrigé le 2026-12-20 (neuf tests sur tout le modèle, Go et Flutter surveillés), limite acceptée sur les autres variables ; aucun test sauté ni choisi ; étape 3 non commencée"
   blockers: []
-  resume_hint: "Laisser le relevé tourner et lire les lignes WOULD_MISS ; demander l'accord de l'étape 2 (preuves, § Lot 3) ; étape 3 non décidée."
-  updated: 2026-12-19
+  resume_hint: "Étape 3 à décider avec le mainteneur (§ Lot 3, « Étape 3 »), après avoir levé la limite « variables non surveillées » ; autres réserves : volets réels, Windows, configuration Git personnelle."
+  updated: 2026-12-22
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -128,6 +131,20 @@ débat : la suite complète configurée reste réellement exécutée.
   par tous les tests (43 d'entre eux construisent un index) et par tout autre dépôt du poste. Le
   lanceur passe à chaque test son propre `AI_CONTEXT_LOCK_DIR` (`<journaux>/.locks/<test>`) ; un
   test qui pose le sien le garde. Le runtime n'est pas modifié.
+- **Maintenance automatique de git coupée pour toute la suite** (2026-12-19). Un `git commit` peut
+  lancer en arrière-plan `git maintenance run --auto --detach`, qui regroupe les objets du dépôt et
+  supprime les anciens. Copier clone juste après le dépôt source du test : un fichier disparaît
+  pendant la copie et le clone échoue au hasard (« hardlink different from source », « failed to copy
+  file »). Le lanceur pose `maintenance.auto=false` par les variables d'environnement
+  `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` et `GIT_CONFIG_VALUE_<n>` : tout git lancé par un test en
+  hérite, la configuration du poste n'est pas touchée, et les réglages déjà posés par l'appelant sont
+  gardés. Posé au lanceur et non test par test : six tests de code de départ l'avaient reçu un à un
+  depuis le 2026-12-01, et le même défaut est revenu dans deux autres. Écarté : relancer
+  automatiquement un clone en échec (cela cacherait l'erreur).
+- **Test lancé seul : couvert là où la source est commitée puis clonée, assumé ailleurs** (même
+  date). `test-tech-stack-presets.sh` et `test-starter-engine.sh`, que l'intégration continue lance
+  aussi seuls, posent le réglage sur leur dépôt source (`git clone -c maintenance.auto=false`).
+  Détail des 18 fichiers : journal du 2026-12-19.
 - **Arrêt des descendants par groupe de processus, sans utilitaire nouveau.** Recherche de
   réutilisation (`features-search.sh` « arbre processus kill descendants » : aucune fiche ;
   `docs-search.sh --term kill_tree` ; code `rg collect_tree|pgrep`) : deux fonctions locales,
@@ -196,8 +213,9 @@ débat : la suite complète configurée reste réellement exécutée.
 
 ## Lot 3 — registre « module → tests » (étape 1 codée le 2026-12-19)
 
-Seule l'étape 1 (relevé) existe dans le code ; le lanceur rejoue toujours tous les tests. Les étapes 2 et 3 ne sont
-ni codées ni accordées.
+Seule l'étape 1 (relevé) existe dans le code ; le lanceur rejoue toujours tous les tests. L'étape 2 (preuves) est faite :
+le registre a été pris en défaut le 2026-12-19, puis corrigé le 2026-12-20 (« Correction du registre »). L'étape 3 n'est
+ni codée ni accordée.
 
 ### Décision
 
@@ -216,7 +234,7 @@ Choix du mainteneur le 2026-12-19 : la fiche décrit **les étapes 1 et 2 seulem
 | Étape | Ce qu'elle fait | Tests joués | Accord pour la réaliser |
 |---|---|---|---|
 | 1. Relevé | le lanceur note, pour chaque test long joué, s'il aurait pu être sauté | les mêmes qu'avant, partout | donné le 2026-12-19 ; codée |
-| 2. Preuves | on cherche à prendre le registre en défaut | les mêmes qu'avant, partout | à demander après l'étape 1 |
+| 2. Preuves | on cherche à prendre le registre en défaut | les mêmes qu'avant, partout | donné le 2026-12-19 ; faite, corrections faites le 2026-12-20 |
 | 3. Choix des tests | travail courant d'abord, livraison ensuite | non décidé | à demander après l'étape 2 |
 
 « Les mêmes qu'avant » veut dire : la suite complète pour une livraison, une publication et le développement autonome ;
@@ -229,13 +247,24 @@ les tests du périmètre, choisis comme aujourd'hui, pour le travail courant.
 2. **Un module est une liste de fichiers.** Chaque test long déclare les modules qu'il utilise ; le
    registre « module → tests » est calculé, jamais écrit une seconde fois. L'empreinte d'un test réunit :
    - une part propre au test : ses modules, son script et la colonne « En plus » ci-dessous ;
-   - une part commune aux neuf tests : le lanceur, les variables d'environnement `AIC_STARTER_*`, `PERF_*` et `UV_*`,
-     la réponse ou non du service Docker, et les outils de la liste commune.
+   - une part commune aux neuf tests : le lanceur, les variables `AIC_STARTER_*`, `PERF_*` et `UV_*`, les réglages de Go
+     changés sur le poste (`go env -changed`, qui voit aussi `go env -w`), la réponse ou non du service Docker, et les
+     outils de la liste commune.
 
    **Liste commune des outils** : `copier`, `git`, `jq`, `yq`, `make`, `docker`, `go`, `dotnet`, `uv`, `perl`, `dart`,
-   `xmllint`, `node`. Ce sont ceux que les neuf tests contrôlent au départ. Pour chacun, l'empreinte garde « absent » ou le
-   texte rendu par sa commande de version. Une version illisible annule le relevé et la mémorisation des neuf tests. La
-   liste est volontairement commune : mettre à jour un outil concerne les neuf tests, même ceux qui ne s'en servent pas.
+   `flutter`, `xmllint`, `node`. Ce sont ceux que les neuf tests contrôlent au départ. Pour chacun, l'empreinte garde
+   « absent » ou le texte rendu par sa commande de version. Une version illisible annule le relevé et la mémorisation des
+   neuf tests. La liste est volontairement commune : mettre à jour un outil concerne les neuf tests, même ceux qui ne s'en
+   servent pas. `flutter --version --machine` : la forme courte affiche l'âge de la version (« 4 weeks ago »), qui change
+   avec le temps ; la sortie d'erreur n'est lue que si la sortie normale est vide, car Flutter y écrit un message d'attente
+   quand une autre commande Flutter tourne.
+
+   **Limite acceptée : les autres variables ne sont pas surveillées** (décision du mainteneur du 2026-12-20, « Accepter la
+   limite »). Un réglage inhabituel du poste peut donc rendre un test rouge sans changer l'empreinte : `STARTER_YQ=none`,
+   lu par `template/starter.mk`, rend `test-starter-engine` rouge avec un `WOULD_MISS`. C'est sans effet tant que tous les
+   tests sont joués. **Cette limite bloque toute décision sur l'étape 3 : elle doit être levée avant.**
+   Les valeurs surveillées peuvent porter un secret (`UV_*`, réglages de Go) : elles ne passent que par des commandes
+   internes de bash et des tubes, jamais sur le disque ni à l'écran, même avec `bash -x` ; seule l'empreinte est gardée.
 3. **Une déclaration ne bloque jamais.** Absente ou invalide, elle est signalée ; le test est joué comme avant.
 4. **Un test à plusieurs modules** n'aurait été sauté que si **tous** ses modules sont inchangés :
 
@@ -248,6 +277,8 @@ les tests du périmètre, choisis comme aujourd'hui, pour le travail courant.
    | Aucun dernier vert, ou test à audit réel dont le dernier vert a plus de 24 heures | rien |
    | Fichier ignoré par Git sous `template/`, que l'empreinte ne voit pas | rien |
    | Version d'un outil de la liste commune illisible | rien |
+   | Variable `AIC_STARTER_*`, `PERF_*`, `UV_*` ou réglage de Go ajouté, changé ou retiré | rien |
+   | Toute autre variable d'environnement changée | comme si rien n'avait changé (limite acceptée) |
    | Déclaration absente ou invalide | `REGISTRY_INVALID` |
 
 5. **Fichier hors du registre.** Tout fichier de `template/` a un module. Un fichier situé ailleurs, absent des trois
@@ -282,7 +313,7 @@ ignorent, et le relevé se lit dans leur journal.
 
 ### Mise en œuvre de l'étape 1
 
-- **Liste** : `tests/test-modules.conf` nomme les neuf tests suivis, les fichiers de chaque module et les treize outils
+- **Liste** : `tests/test-modules.conf` nomme les neuf tests suivis, les fichiers de chaque module et les quatorze outils
   avec leur commande de version. `cadre-agents` y est déclaré comme « le reste de `template/` ».
 - **Déclaration** : une ligne par test long, en tête de son script :
   `# registre: modules=<a,b> [plus=<fichier>|plus=tag:<motif>] [audit=toujours|audit=live]`. `plus` porte la colonne
@@ -293,7 +324,8 @@ ignorent, et le relevé se lit dans leur journal.
   relevé. La liste des modules compte avec le lanceur dans la part commune.
 - **Durée bornée** : chaque prise d'empreinte tourne dans son propre groupe de processus et s'arrête après 60 s, ou après
   la limite d'un test si elle est plus courte. Un outil ou un Docker figé fait perdre le relevé, jamais la suite.
-- **Dernier vert** : un fichier par test dans `git rev-parse --git-path aic-test-registry`. Il est daté du début de la
+- **Dernier vert** : un fichier par test dans `git rev-parse --git-path aic-test-registry`, donc propre à chaque copie de
+  travail : une copie neuve (un nouveau worktree) part sans aucun relevé. Il est daté du début de la
   suite, pour ne jamais croire un audit plus récent qu'il ne l'est. `AI_CONTEXT_TEST_AUDIT_MAX_HOURS` règle les 24 heures.
   La limite vaut pour `test-starter-api-contract` même sans Docker, par prudence.
 - **Coût** : environ une seconde par suite qui joue un test du registre, rien pour les autres.
@@ -316,15 +348,24 @@ viendra ensuite, sans changer le mécanisme.
 
 | Test | Modules | En plus |
 |---|---|---|
-| `test-starter-engine` | les trois | dernière étiquette `v*` |
+| `test-starter-engine` | les trois | dernière étiquette `v[0-9]*` |
 | `test-tech-stack-presets` | les trois | étiquette `v1.20.0` |
-| `test-starter-dotnet-api`, `test-starter-python-api` | `code-de-depart`, `rendu-et-regles` | `tests/unit/test-starter-go-api.sh` |
-| `test-starter-api-contract`, `test-starter-go-api`, `test-starter-react-web`, `test-starter-expo-app`, `test-starter-flutter-app` | `code-de-depart`, `rendu-et-regles` | — |
+| `test-starter-dotnet-api`, `test-starter-python-api` | les trois | `tests/unit/test-starter-go-api.sh` |
+| `test-starter-api-contract`, `test-starter-go-api`, `test-starter-react-web`, `test-starter-expo-app`, `test-starter-flutter-app` | les trois | — |
+
+Depuis le 2026-12-20, les neuf tests déclarent les trois modules : ils rendent tout `template/` (étape 2). Le choix par
+module reste dans le mécanisme et dans ses contrôles, pour un découpage futur.
 
 - `test-starter-engine` et `test-tech-stack-presets` dépendent du modèle entier : ils mettent à jour
   des projets complets et refusent un conflit dans n'importe quel fichier
   (`test-starter-engine.sh:838`, `test-tech-stack-presets.sh:542`). Le premier exécute aussi
   `check-features.sh` dans le projet rendu (ligne 687).
+- **Source candidate de ces deux tests** (2026-12-20) : un clone sans fichiers extraits du dépôt, qui ne reçoit que
+  `copier.yml` et `template/` du disque ; les étiquettes publiées viennent du clone. Choix : le test cesse de dépendre
+  des autres fichiers du dépôt (`.gitattributes`, `MIGRATION.md`, sous-modules…), plutôt que de les déclarer ; Copier
+  ne lit rien d'autre (`_subdirectory: template`). Aucun contrôle perdu : mêmes volets sautés et mêmes contrôles verts
+  (18 et 18) qu'avant, et un contrôle rapide joue leur vrai extrait sur un dépôt piégé (fichier supprimé, lien cassé,
+  dépôt imbriqué, faux sous-module, `.gitattributes`).
 - **Pourquoi pas un module par techno** (Go, React, etc.) : 6 commits sur 65 seulement touchent au
   code de départ, et `test-starter-engine`, qui borne la suite, tournerait quand même. Découpage à
   reprendre si ce test est un jour scindé.
@@ -336,6 +377,7 @@ viendra ensuite, sans changer le mécanisme.
 
 Aux étapes 1 et 2, aucun gain : les tests joués ne changent pas. Le tableau suppose qu'à l'étape 3 un fichier hors du
 registre ne fera jouer aucun test long. Avec la règle inverse, les 26 commits de la première ligne joueraient les neuf.
+Depuis la correction du 2026-12-20, toute modification du modèle fait jouer les neuf tests.
 
 Durées mesurées sur le poste du mainteneur, 16 tâches, un passage chacune le 2026-12-19, sauf la
 suite complète (trois passages du 2026-12-18).
@@ -343,12 +385,13 @@ suite complète (trois passages du 2026-12-18).
 | Ce qui a changé | Tests longs joués | Suite | Commits depuis le 2026-12-01 |
 |---|---|---|---|
 | Rien dans le modèle | aucun | 157 s | 26 sur 65 |
-| Le cadre des agents seulement | `test-starter-engine`, `test-tech-stack-presets` | 399 s | 27 sur 65 |
-| Le code de départ, ou un test long lui-même | jusqu'aux neuf | 549 à 622 s | 12 sur 65 |
+| Le modèle (cadre des agents, code de départ, règles), ou un test long lui-même | les neuf | 549 à 622 s | 39 sur 65 |
 
-Estimation pour une suite par commit, hors fusions, chaque commit comparé au précédent : 10 h 20 sans
-registre, 7 h 20 avec l'empreinte large abandonnée, 6 h 02 avec les trois modules, soit 42 % de moins.
-Les 12 derniers commits sont comptés au plein tarif.
+Estimation pour une suite par commit, hors fusions, chaque commit comparé au précédent, dans la même copie de travail :
+10 h 20 sans registre, 7 h 20 avec le registre corrigé, soit **environ 29 % de moins**. L'estimation de l'étape 1
+(6 h 02, 42 %) supposait que le cadre des agents ne concernait que deux tests : l'étape 2 l'a démentie. Plafond, pas
+promesse : une copie de travail neuve, une mise à jour d'un outil ou d'une variable surveillée fait rejouer les
+neuf une fois.
 
 Pour aller plus loin, il faudrait scinder `test-starter-engine` : ses mises à jour de projets prennent
 122 s sur 394. Non étudié.
@@ -373,8 +416,7 @@ Les versions d'outils comptent dans l'empreinte. Go 1.27.5 a été installé sur
 
 ### Preuves (étape 2)
 
-À réaliser sur un accord séparé du mainteneur, pas encore donné. La condition, elle, est acceptée depuis le
-2026-12-19 : un module est dit « prouvé » si les trois preuves sont réunies ; un seul rouge oublié suffit à le refuser.
+Accord du mainteneur donné le 2026-12-19, essais faits le même jour (résultat ci-dessous). Condition acceptée : un module est dit « prouvé » si les trois preuves sont réunies ; un seul rouge oublié suffit à le refuser.
 Un test n'est prouvé que si tous ses modules le sont.
 
 - **Casse volontaire** : après une suite verte, casser chaque module et relancer la suite complète ; aucun test long
@@ -389,10 +431,122 @@ Un test n'est prouvé que si tous ses modules le sont.
 Une faute de syntaxe dans n'importe quel gabarit fait rougir les neuf tests, même ceux qui n'utilisent pas ce
 module : ce cas se note à part et ne refuse pas le module.
 
+### Résultat de l'étape 2 (2026-12-19, sur `1b8b0ea0`)
+
+**Le registre n'est pas fiable en l'état.** Les listes de fichiers sont justes, mais `cadre-agents` manque à des tests qui en
+dépendent : une erreur placée dans ce module a fait rougir six tests longs, tous annoncés « évitables », pendant que les
+141 autres tests restaient verts. Avec le saut de l'étape 3, cette panne serait passée inaperçue.
+
+| Module | Verdict | Copie réduite | Casse volontaire | Vrais rouges passés |
+|---|---|---|---|---|
+| `code-de-depart` | prouvé, hors volets réels | verte | sans valeur propre : les neuf tests le déclarent, aucun signal n'est possible | deux rejoués, rouges, aucun oubli |
+| `rendu-et-regles` | prouvé, hors volets réels | verte | même limite | un rejoué, rouge, aucun oubli |
+| `cadre-agents` | **refusé** | verte | **six `WOULD_MISS`** | un rejoué : sept tests longs verts, rouge vu par un test court |
+
+Aucun test n'est prouvé. Six sont refusés par `cadre-agents` (`dotnet-api`, `python-api`, `go-api`, `react-web`,
+`expo-app`, `flutter-app`) ; `engine` et `tech-stack-presets` le sont par leur dépendance au dépôt entier ; `api-contract`
+reste non prouvé : son seul rouge oublié vient d'un réglage du poste, mais il rend lui aussi `cadre-agents`.
+
+| Essai | Attendu | Observé |
+|---|---|---|
+| Neuf copies réduites, une par test | vert, mêmes volets sautés | vert, mêmes volets sautés (22) et mêmes contrôles verts (102) |
+| Hors registre : scripts et configuration de `.ai/`, smoke, un test court, hooks, CI, `.gitignore`, README | neuf verts | neuf `WOULD_SKIP` ; rouge vu par `test-check-features-type-required` |
+| `cadre-agents`, comportement : scripts, hooks, réglages, procédures supprimées | sept verts | sept `WOULD_SKIP` ; `engine` et `tech-stack-presets` rouges, sans signal |
+| `cadre-agents`, variable inexistante lue seulement en anglais avec code de départ (`template/.ai/config.yml.jinja`) | sept verts | six `WOULD_MISS` ; `engine`, `tech-stack-presets`, `api-contract` et les 138 tests courts verts |
+| Fichier quelconque supprimé sans commit (`MIGRATION.md`) | deux verts | `engine` et `tech-stack-presets` : `WOULD_MISS` ; verts une fois la suppression commitée |
+| Entrée Git sans fichier (faux sous-module) | deux verts | mêmes deux `WOULD_MISS`, même cause |
+| `.gitattributes` ajouté à la racine (fins de ligne Windows) | deux verts | `engine` : `WOULD_MISS` ; `tech-stack-presets` vert |
+| Poste : `GOFLAGS=-mod=vendor` | — | `api-contract` et `go-api` : `WOULD_MISS` |
+| Poste : autre version de `flutter`, même `dart` | — | `flutter-app` : `WOULD_SKIP`, mais deux volets sautés au lieu d'un |
+
+La variable inexistante n'est pas la faute de syntaxe mise à part plus haut : elle ne casse qu'une combinaison, qu'aucun
+test déclarant `cadre-agents` ne rend (`engine` et `tech-stack-presets` ne rendent jamais de projet en anglais).
+
+**Vrais rouges rejoués** : `a3914190` (`starter.mk`, `engine` rouge), `bfd34e64` (référentiel de sécurité, `expo-app` rouge),
+`9e583ee3` (règle .NET–React, `tech-stack-presets` rouge), `29015796` (scripts du cadre, un bloc non réappliqué dans
+`knowledge.sh`). Écartés : `37c75754`, changement voulu et non une panne ; les deux audits ; `3c35cf76`, `aaaa8754`,
+`61818c65` (ménage de Git) et `535e10f9` (différences entre postes), qui ne viennent pas du modèle. Aucun vrai rouge d'un
+test long venu de `cadre-agents` n'a été trouvé parmi les corrections relevées.
+
+### Dépendances oubliées et corrections (faites le 2026-12-20)
+
+Les quatre corrections ci-dessous, proposées le 2026-12-19, ont été acceptées et faites « au plus simple » le
+2026-12-20 ; résultat au paragraphe suivant. Le texte d'origine est gardé.
+
+1. **`cadre-agents` pour les sept tests qui ne le déclarent pas.** Ils rendent tout `template/`. Proposé : le déclarer
+   partout, donc un seul ensemble pour les neuf. Le gain estimé de l'étape 3 tombe alors de 42 % à environ 29 %, soit
+   l'empreinte large (7 h 20 au lieu de 6 h 02). Autre voie, à prouver : faire rendre par `engine` toutes les
+   combinaisons des sept autres. Avec `AIC_STARTER_LIVE=1`, le contrôle des secrets lit aussi ce module : un secret
+   factice dans `.ai/index.md` y est signalé (commande de contrôle jouée seule, volet réel non rejoué).
+2. **Dépôt entier pour `engine` et `tech-stack-presets`** (`test-starter-engine.sh:242`, `test-tech-stack-presets.sh:502`) : ils
+   recopient tous les fichiers du dépôt et s'arrêtent sans message si l'un d'eux n'est pas un fichier ordinaire (supprimé
+   sans commit, lien cassé, dépôt imbriqué). C'est aussi un faux rouge aujourd'hui. Proposé : ne recopier que les
+   fichiers des modules.
+3. **Étiquette de version** : `engine` lit `v[0-9]*`, sa déclaration dit `v*`. Une étiquette comme `vnext` cacherait une
+   nouvelle version (constaté avec les deux commandes Git, sans jouer le test). Proposé : `plus=tag:v[0-9]*`.
+4. **Poste** : `flutter` manque à la liste des outils, et les réglages de Go (`GOFLAGS`, `GOTOOLCHAIN`…) aux variables de
+   l'empreinte. Proposé : les ajouter.
+
+**Non prouvé** : les volets réels (`AIC_STARTER_LIVE=1`), les autres réglages du poste (configuration Git personnelle,
+caches, réseau) et Windows. `engine` s'arrête à la première erreur : chaque casse groupée n'a pas été vue rouge une à une.
+
+**Refaire les essais** (43 min de calcul ; écart assumé à « suite complète » : neuf tests longs, plus les tests courts pour la
+seule casse « anglais ») :
+
+```bash
+git clone . ../essai && cd ../essai && git checkout 1b8b0ea0
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
+caffeinate -d bash tests/run-unit-tests.sh tests/unit/test-starter-*.sh tests/unit/test-tech-stack-presets.sh  # vert d'abord
+rm MIGRATION.md   # une casse par copie, puis relancer la même commande et lire WOULD_MISS
+```
+
+Les copies de chaque casse ont été dupliquées de la copie verte, mémoire du dernier vert comprise ; chaque signal obtenu
+prouve que l'empreinte était identique. Copie réduite : un dépôt neuf avec les seuls fichiers que
+`git ls-files` rend pour les motifs des modules déclarés, le lanceur, la liste, le script du test et sa colonne « En plus ».
+
+### Correction du registre (2026-12-20)
+
+**Le registre est fiable pour ce qui a été essayé, avec une limite connue et trois réserves.** Limite : les variables
+d'environnement non surveillées (`STARTER_YQ`), acceptée le même jour. Réserves : volets réels (`AIC_STARTER_LIVE=1`), Windows, et
+configuration Git personnelle (`~/.gitconfig`, que l'empreinte ne lit pas). Aucun autre rouge oublié ; les trois modules
+restent dans le mécanisme, mais les neuf tests les déclarent tous. Étape 3 toujours non décidée.
+
+| Panne essayée | Étape 2 (2026-12-19) | Après correction |
+|---|---|---|
+| Variable inexistante lue seulement en anglais (`cadre-agents`) | six `WOULD_MISS` | six rouges, aucun signal |
+| Fichier supprimé sans commit, faux sous-module, lien cassé | `engine`, `tech-stack-presets` : `WOULD_MISS` | deux verts, deux `WOULD_SKIP` |
+| `.gitattributes` à la racine (fins de ligne Windows) | `engine` : `WOULD_MISS` | même passage : deux verts, deux `WOULD_SKIP` |
+| `GOFLAGS=-mod=vendor` | `api-contract`, `go-api` : `WOULD_MISS` | deux rouges, aucun signal |
+| Autre version de `flutter` | `WOULD_SKIP` trompeur | aucun signal |
+| Étiquette `vnext` | nouvelle version cachée | vue (contrôle rapide) |
+| Modifications sans rapport (README, fiche, script de `.ai`, test court), `copier.yaml` et `.gitmodules` à la racine | neuf `WOULD_SKIP` | neuf verts, neuf `WOULD_SKIP` |
+| Étiquettes `v999.*` déjà posées dans le dépôt (`tech-stack-presets`) | non essayé | vert, `WOULD_SKIP` |
+| `STARTER_YQ=none`, réglage lu par `template/starter.mk` (`engine`) | non essayé | `WOULD_MISS` : **limite acceptée**, non corrigée |
+
+Les passages après correction sont de vrais tests longs, sauf la ligne notée « contrôle rapide ». Ils viennent de la version
+corrigée d'avant « Tout surveiller », dont l'empreinte surveille les mêmes éléments que la version retenue. Deux pannes
+(fichier supprimé, `.gitattributes`) ont aussi été rejouées ensuite, avec les mêmes contrôles verts (18 et 18) et les mêmes
+volets sautés (16 et 0) que la référence. Le rouge de `STARTER_YQ=none` est compris : sans lecteur YAML, la conformité du
+projet rendu échoue.
+
+**Le registre reste utile** : deux passages de suite sur le même contenu donnent encore les neuf `WOULD_SKIP`, lancés
+directement ou relancés comme le fait `check-baseline-regression.sh` (un bash qui change de dossier) ; ce script n'exporte
+aucune variable. Prouvé par contrôles rapides, pas par deux suites complètes.
+
+**Relevés perdus d'une session à l'autre : constat prouvé, corrigé le 2026-12-20.** « Tout surveiller »
+mettait presque tout l'environnement dans l'empreinte : 59 variables comptées sur 71 dans une session. Une seule variable
+sans rapport en plus changeait l'empreinte, et `SSH_AUTH_SOCK` change à chaque ouverture de session du poste : les relevés
+étaient perdus et le registre n'annonçait presque rien. Non établi : la variable précise qui différait lors du premier
+essai entre deux sessions. Décision du mainteneur, le même jour : « Accepter la limite » (règle 2 ci-dessus). Après
+correction, deux vrais tests longs rejoués depuis une autre session, avec une variable en plus, gardent leur `WOULD_SKIP` ;
+`UV_*`, `GOFLAGS` ou une autre version de `flutter` le font perdre (journal du 2026-12-20). La mémoire
+reste propre à chaque copie de travail : une copie neuve part toujours sans relevé.
+
 ### Étape 3 — intention, non décidée
 
 Se servir du registre pour choisir les tests longs. Rien ici n'autorise à le coder, et chaque usage demande une décision
-du mainteneur :
+du mainteneur. **Préalable : lever la limite des variables non surveillées** (règle 2, exemple `STARTER_YQ`) ; sans cela, un
+test sauté pourrait cacher un rouge.
 
 - **travail courant** : une commande qui liste les tests longs concernés, à la place d'un choix de l'agent ;
 - **livraison** : sauter les tests longs prouvés et déjà verts sur la même empreinte. Cet usage contredit la règle
@@ -422,7 +576,9 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 - Chaque ligne du tableau des règles a son cas de test, dont un test à trois modules avec un seul module modifié.
 - Changer un octet d'un module retire le `WOULD_SKIP` des tests qui le déclarent, et d'eux seuls.
 - Ajouter ou retirer un outil de la liste commune, changer sa version ou la rendre illisible retire le `WOULD_SKIP` des
-  neuf tests ; de même pour une variable de l'empreinte.
+  neuf tests ; de même pour une variable `AIC_STARTER_*`, `PERF_*` ou `UV_*` et pour un réglage de Go. Une autre variable ne
+  le retire pas : une nouvelle session du poste garde les `WOULD_SKIP`.
+- Aucune valeur surveillée n'apparaît sur la sortie, dans une trace `bash -x`, dans les journaux ni dans la mémoire.
 - Un contrôle compare la liste commune aux outils vérifiés au départ par les neuf scripts, et signale tout oubli.
 - Modifier une fiche de documentation, un script de `.ai/scripts` ou un test court garde les `WOULD_SKIP`.
 - Un test rouge, interrompu ou sauté en entier n'est jamais mémorisé et n'efface pas le dernier vert.
@@ -451,7 +607,7 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   sont résolus depuis le répertoire de l'appelant, les tests sont lancés depuis la racine du dépôt.
   Code 126 quand la suite n'a pas pu être lancée (argument invalide, `--jobs` hors de 1 à 256,
   test introuvable, tests homonymes, dossier de journaux non vide ou non inscriptible, `xargs`
-  absent ou en échec sans qu'aucun test n'ait démarré) : `check-baseline-regression.sh`
+  absent ou en échec sans qu'aucun test n'ait démarré, `GIT_CONFIG_COUNT` illisible) : `check-baseline-regression.sh`
   le lit comme une suite non exécutée (`inconclusive`), jamais comme un rouge comparable à la base.
 - Ordre de départ : les tests de `LONG_TESTS` d'abord, dans l'ordre de la liste, puis les autres
   dans l'ordre de la sélection ; les lignes par test restent dans l'ordre de la sélection.
@@ -505,6 +661,12 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 - `tests/unit/test-run-unit-tests.sh`, cas 13 et 14 : chaque critère d'acceptation de l'étape 1 du lot 3, sur des dépôts
   jetables avec le vrai lanceur, la vraie liste, les vraies déclarations, de faux tests et de faux outils ; puis la vraie
   liste elle-même (neuf tests, aucun chemin sans fichier, aucun outil oublié).
+  Les faux outils sont des liens vers un seul fichier : macOS contrôle chaque programme neuf à son premier lancement, un à
+  la fois pour tout le poste, et 180 fichiers faisaient échouer ces cas à côté d'autres tests longs (journal du 2026-12-20).
+- `tests/unit/test-run-unit-tests.sh`, cas 4 quater : dans un test lancé par le lanceur, le réglage
+  `maintenance.auto` vaut `false`, un commit ne lance aucune maintenance (trace de git), un commit
+  témoin qui la rallume en lance bien une, et un réglage posé par l'appelant est gardé. Sans le
+  réglage du lanceur, trois de ces vérifications échouent.
 - Mesures avant/après chronométrées : worklog.
 
 ## Risques
@@ -542,6 +704,11 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   le dépôt : `test-adverse-review.sh` et environ 40 s à la création (82 tests, 2026-10-05) ;
   `test-starter-engine.sh` et environ 510 s le 2026-12-10 (143 tests, 16 tâches). La ligne
   `SLOW` du lanceur donne la valeur du jour ; la fiche ne promet pas de durée.
+- `tests/smoke-test.sh` et `test-upgrade-v014-to-v1.sh`, lancés hors du lanceur, gardent la
+  maintenance automatique : Copier y fait un commit dans son propre clone quand le dépôt a un delta,
+  puis son nettoyage peut échouer (« Directory not empty »). Les deux tolèrent déjà ce message et
+  vérifient ensuite le résultat de la mise à jour. Leur commentaire accuse Python 3.14 ; la mesure du
+  2026-12-19 désigne plutôt la maintenance de git (journal).
 - Les tests longs partent ensemble et se disputent le processeur et Docker : chacun dure un peu
   plus que lancé seul (mesures au worklog). `LONG_TESTS` est tenue à la main : à relever quand
   la ligne `SLOW` change.
@@ -553,7 +720,10 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   (`proj-…`). Le signal ne dit pas quel test a laissé l'objet ; les listes avant et après sont
   conservées dans le dossier des journaux.
 - Relevé du registre : un fichier hors des modules dont un test dépendrait n'est vu que par un `WOULD_MISS`. C'est sans
-  effet tant que tous les tests sont joués ; l'étape 2 doit le vérifier avant tout saut.
+  effet tant que tous les tests sont joués. L'étape 2 en a trouvé plusieurs, corrigés le 2026-12-20 ; restent non prouvés
+  les volets réels, Windows et la configuration Git personnelle (§ « Correction du registre »).
+- L'empreinte ne suit que les variables `AIC_STARTER_*`, `PERF_*`, `UV_*` et les réglages de Go : un autre réglage
+  (`STARTER_YQ`) peut tromper le registre. Limite acceptée, à lever avant toute décision sur l'étape 3.
 - Un `.DS_Store` créé par le Finder sous `template/` est ignoré par Git : il suffit à couper le relevé des neuf tests,
   sans message.
 
@@ -578,3 +748,15 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   Docker qui a retenu une suite 1 h 53.
 - 2026-12-19 : étape 1 du lot 3 codée : relevé du registre (`WOULD_SKIP`, `WOULD_MISS`, `REGISTRY_INVALID`), liste
   `tests/test-modules.conf`, déclaration dans les neuf tests longs. Aucun test sauté ni choisi.
+- 2026-12-19 : maintenance automatique de git coupée pour toute la suite ; fin des clones de Copier en
+  échec au hasard dans `test-tech-stack-presets.sh` et `test-starter-engine.sh`.
+- 2026-12-19 : étape 2 du lot 3 faite : registre pris en défaut, module `cadre-agents` refusé, deux autres modules prouvés hors
+  volets réels. Corrections proposées, non décidées ; étape 3 non commencée.
+- 2026-12-20 : registre corrigé sur accord du mainteneur : les neuf tests déclarent tout le modèle, `engine` et
+  `tech-stack-presets` ne recopient plus que `copier.yml` et `template/`, étiquette `v[0-9]*`, `flutter` et réglages de Go
+  surveillés. Un nouveau rouge oublié (`STARTER_YQ=none`) a d'abord conduit à « Tout surveiller » (empreinte sur tout
+  l'environnement), retiré le même jour : les relevés se perdaient d'une session à l'autre. Décision du mainteneur :
+  « Accepter la limite » (§ Lot 3, règle 2). Étape 3 non commencée, bloquée par cette limite.
+- 2026-12-22 (lot 2 du registre des relectures, porteur `quality/review-evidence-gate`) : le lanceur pose pour toute la
+  suite un registre des relectures et un `XDG_STATE_HOME` jetables, dans le dossier des journaux, même quand l'appelant en
+  a choisi un : aucun test n'écrit ni ne lit le registre du poste. Contrôle ajouté à `test-run-unit-tests.sh`.

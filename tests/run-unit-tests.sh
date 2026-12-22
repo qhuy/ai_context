@@ -224,6 +224,26 @@ docker_objects() {
 # AI_CONTEXT_LOCK_DIR garde le sien.
 mkdir -p "$logs/.locks" || { echo "run-unit-tests.sh : impossible de créer '$logs/.locks'" >&2; exit 126; }
 
+# Maintenance automatique de git coupée pour tous les tests : un `git commit` peut lancer
+# en arrière-plan `git maintenance run --auto --detach`, qui regroupe les objets du dépôt
+# et supprime les anciens pendant que copier clone ce dépôt ; le clone échoue alors au
+# hasard (« hardlink different from source », « failed to copy file »). Le réglage passe
+# par l'environnement : il vaut pour tout git lancé par un test et ne touche pas à la
+# configuration du poste. Il s'ajoute après ceux que l'appelant a déjà posés.
+git_config_n="${GIT_CONFIG_COUNT:-0}"
+if ! [[ "$git_config_n" =~ ^(0|[1-9][0-9]{0,3})$ ]]; then
+  echo "run-unit-tests.sh : GIT_CONFIG_COUNT attend un entier (reçu '$git_config_n')" >&2
+  exit 126
+fi
+export "GIT_CONFIG_KEY_$git_config_n=maintenance.auto" "GIT_CONFIG_VALUE_$git_config_n=false"
+export GIT_CONFIG_COUNT=$((git_config_n + 1))
+
+# Registre des relectures jetable pour toute la suite (core/aic-shell-review-evidence-deposit) :
+# un test qui lance adverse-review.sh --out sans l'isoler lui-même n'écrit pas dans le vrai
+# registre du poste, et la barrière ne le lit pas. L'emplacement par défaut est détourné aussi
+# (XDG_STATE_HOME). Toujours posé, même si l'appelant en a déjà choisi un.
+export AI_CONTEXT_REVIEW_REGISTRY="$logs/.registre/relectures.registre" XDG_STATE_HOME="$logs/.etat"
+
 # Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
 # xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis
 # « <code> <durée> [limite] » dans <nom>.rc. Le .rc n'est écrit qu'à la fin : son absence
@@ -334,9 +354,13 @@ registry_own() {
 
 # Empreinte du moment de chaque test du registre, dans $logs/.registry-<avant|apres>. Une
 # ligne absente veut dire « empreinte inconnue » : ni signal ni mémorisation pour ce test.
-# La part commune n'est jamais écrite sur le disque, les variables UV_* pouvant porter un
-# secret : seule l'empreinte l'est.
+# Variables lues : AIC_STARTER_*, PERF_* et UV_*, plus les réglages de Go. Les autres ne le
+# sont pas : un réglage inhabituel (STARTER_YQ) peut rendre un test rouge sans que l'empreinte
+# change. Limite acceptée tant qu'aucun test n'est sauté (fiche, § Lot 3).
+# Ces valeurs peuvent porter un secret : elles ne passent que par des commandes internes de
+# bash et des tubes ; seule l'empreinte est écrite. D'où aussi `set +x`, dans ce processus à part.
 registry_snapshot() {
+  { set +x; } 2>/dev/null
   local out="$logs/.registry-$1" index="$logs/.registry-index" ignored common own n v kind name cmd text paths=() args=()
   : > "$out"
   # Les tests recopient template/ en entier, fichiers ignorés par Git compris.
@@ -350,7 +374,13 @@ registry_snapshot() {
     text=absent
     if command -v "$name" >/dev/null 2>&1; then
       read -ra args <<<"$cmd"
-      text="$("${args[@]}" 2>&1 </dev/null)" && [[ -n "$text" ]] || return 0
+      # Sortie d'erreur lue seulement si l'autre est vide (xmllint) : flutter y écrit un message
+      # d'attente quand une autre commande flutter tourne.
+      text="$("${args[@]}" 2>/dev/null </dev/null)" || return 0
+      [[ -n "$text" ]] || text="$("${args[@]}" 2>&1 </dev/null)" || return 0
+      [[ -n "$text" ]] || return 0
+      # Réglages de Go changés sur le poste (GOFLAGS, GOTOOLCHAIN…), par l'environnement ou `go env -w`.
+      [[ "$name" != go ]] || text+=$'\n'"$(go env -changed 2>/dev/null </dev/null)" || return 0
     fi
     common+=$'\n'"$name=$text"
   done < "$registry"

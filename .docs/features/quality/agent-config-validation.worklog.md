@@ -181,3 +181,51 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/doctor.sh`, `template/.ai/scripts/doctor.sh.jinja`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-21 — Réouverture
+- Raison : sous le Bash 3.2 de macOS (`/bin/bash` 3.2.57), une boucle `while read … done < <(commande)` qui écrit
+  pendant que la commande tourne encore voit son écriture interrompue (« Interrupted system call ») dès que le tube
+  de sortie est plein ; `check-agent-config.sh` s'arrête alors en code 1 et perd des lignes, même sur une
+  configuration valide. Même défaut que les lots livrés `3b153383` (périmètre core) et `ceb374b0` (périmètre
+  workflow), repéré dans ce script par le second.
+- Périmètre : `check-agent-config.sh` et son miroir, `tests/unit/test-check-agent-config.sh`. Le test de garde
+  `tests/unit/test-loop-write-no-child.sh` (périmètre core) n'est pas modifié.
+
+## 2026-12-21 — Clôture
+- Cause prouvée boucle par boucle avant correction (numéros de ligne à `ceb374b0`), dépôts jetables de 400
+  entrées (1 500 pour la ligne 62), cale qui fait attendre jq ou awk après son travail, lecteur qui attend avant
+  de lire. Rouge = ligne manquante ou « Interrupted system call ».
+
+  | Boucle (ligne) | Écrit pendant la lecture | Rouge, ancien code | Rouge, code corrigé |
+  |---|---|---|---|
+  | 62, hooks Stop | `ko` (erreurs) | 10/10 | 0/10 |
+  | 98, hooks Claude | `ok`, `ko`, `warn` (deux flux) | 10/10 sortie, 10/10 erreurs | 0/10, 0/10 |
+  | 109, liste des fichiers `.codex` | rien (remplit une variable) | sans objet | inchangée |
+  | 140, événements vides | `ko` (erreurs) | 10/10 | 0/10 |
+  | 156, événements hors surface | `ko` (erreurs) | 10/10 | 0/10 |
+  | 165, hooks Codex | `ok`, `ko`, `warn` (deux flux) | 10/10 | 0/10 |
+  | 170, `.codex/*.json` sans hooks | `ok`, `ko`, `warn` par `check_command_refs` | 10/10 | 0/10 |
+  | 175, `.codex` TOML ou YAML | `ok`, `ko`, `warn` par `check_command_refs` | 10/10 | 0/10 |
+
+  Pour 165, 170 et 175, le rouge demande une attente de 3 s de la commande : à 1,5 s, 7/10, 0/10 et 3/10, car
+  la boucle lance des commandes à chaque ligne et remplit le tube plus lentement. Dans chaque essai rouge, le
+  script sort en code 1 (y compris sur une configuration valide, attendue en 0).
+- Correction : les sept boucles qui écrivent lisent d'abord toute leur entrée dans un tableau, puis parcourent ce
+  tableau ; corps des boucles inchangés. Le remède est écrit en ligne dans chaque boucle, comme dans `3b153383` et
+  `ceb374b0` : une première version passait par une fonction nouvelle (`read_all_lines`), refusée par la relecture
+  croisée (preuve `review/2026-12-21-boucles-bash32.md`, trace de réutilisation absente) ; décision du pilote de
+  rester en ligne, trace dans la fiche, section Décisions. La boucle de la ligne 109 et les boucles nourries par
+  `<<<` restent telles quelles : elles n'écrivent pas pendant qu'un processus enfant tourne.
+- Sorties, erreurs et codes de retour identiques à l'octet avant et après, sous Bash 3.2.57 et 5.3.20, sur dix
+  dépôts : les huit dépôts de mesure, un dépôt de cas limites (command vide, timeout nul ou textuel, tabulation,
+  barre oblique inverse, TOML entre apostrophes) et la configuration de ce dépôt.
+- Test : scénario sous `/bin/bash` 3.2 dans `test-check-agent-config.sh` (400 événements vides lus lentement
+  sur la sortie d'erreur, 400 hooks valides lus lentement sur la sortie standard). Ancien code : rouge 10/10, les
+  deux moitiés à chaque essai sur la série finale (une série précédente, poste chargé : sortie standard 9/10,
+  erreurs 6/10) ; code final : vert 10/10. Le fichier de test passe d'environ 1 s à 7 s environ. Le tableau
+  ci-dessus est remesuré sur le code final (remède en ligne) : 0/10 partout. Scénario annoncé « sauté » sans `/bin/bash` 3.2, perl ou jq.
+- Même relecture : l'assertion « Interrupted system call » passait par `cat … | grep -q` sous `pipefail` ; un
+  `grep -q` qui sort tôt pouvait rendre 141 et un faux vert. Elle lit désormais les deux fichiers directement.
+  Message placé en tête d'une sortie de 1,2 Mo : l'ancienne forme ne le voit pas (10/10), la nouvelle le voit (10/10).
+  Aucune autre ligne ajoutée par le lot ne fait lire un tube par un lecteur qui sort tôt.
+- `tests/unit/test-loop-write-no-child.sh` reste vert sans modification ; `shellcheck` sans remarque.

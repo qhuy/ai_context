@@ -246,9 +246,10 @@ echo
 cat <<'EOF'
 ── 5. Versioning (RELEASE.md §5) ──
   ℹ️  Décision humaine — SemVer (vMAJOR.MINOR.PATCH) :
-     MAJOR : breaking pour `copier update`
+     MAJOR : breaking pour `copier update`, ou retrait, renommage ou resserrement du contrat public
      MINOR : nouvelle option/script/hook additif
      PATCH : correction, doc-drift, sync template/runtime
+     Règle qui fait foi : CONTRIBUTING.md § « Moratoire de surface (v1.0+) »
 
 ── 6. Commit + tag (RELEASE.md §6) ──
   ℹ️  Jamais exécuté par ce script (irréversible) — une fois la version décidée :

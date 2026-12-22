@@ -374,3 +374,121 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 - Exemple réel, `test-starter-go-api` et `test-starter-react-web`, deux passages d'affilée : aucun signal au premier
   (66 s), un `WOULD_SKIP` pour chacun au second (60 s), avec `skipped_parts=1` (volet réel non demandé).
 - Reste : étape 2 (preuves) et étape 3 (choix des tests), non accordées.
+
+## 2026-12-19 — maintenance automatique de git coupée dans les tests
+
+- Symptôme : la suite complète a échoué deux fois au hasard sur `test-tech-stack-presets` et `test-starter-engine`, pendant un lot qui ne modifiait que des textes. Message : « fatal: hardlink different from source at …/objects/pack/tmp_pack_… ».
+- **Cause** : après un `git commit`, git 2.54 lance en arrière-plan `git maintenance run --auto --quiet --detach`, qui regroupe les objets et supprime les anciens environ une seconde plus tard. Ces tests font un commit dans `$tmp/tpl`, puis Copier clone aussitôt ce dépôt : un fichier disparaît pendant la copie. Mesure de la session d'origine, sur 120 clones à chaque fois : 6 échecs avec un delta non commité, 0 avec `maintenance.auto=false`, 0 sans delta.
+- La même cause avait déjà été établie le 2026-12-01 (`core/starter-react-web.worklog.md`, « cause des clones instables établie »), puis corrigée test par test dans six tests de code de départ. Les entrées plus anciennes de ce journal, qui disent « cause non établie », sont donc dépassées. Le défaut est revenu parce que la correction ne couvrait pas les autres tests.
+- `tests/run-unit-tests.sh` : `maintenance.auto=false` exporté par `GIT_CONFIG_COUNT` pour tous les tests, à la suite des réglages de l'appelant ; `GIT_CONFIG_COUNT` illisible : 126, suite non lancée. Les six tests qui posent leur propre réglage restent inchangés.
+- `test-tech-stack-presets.sh` et `test-starter-engine.sh` : `git clone -c maintenance.auto=false` pour leur dépôt source, car l'intégration continue les lance aussi seuls (`copier-floor.yml`, `starters-matrix.yml`). Vérifié : le réglage reste dans le dépôt cloné et un commit n'y lance aucune maintenance.
+- Même lot : ces deux tests affichaient les 30 ou 40 premières lignes du journal de Copier, ce qui coupait l'erreur finale ; ils affichent maintenant les dernières.
+- Test lancé seul, relevé des 18 fichiers de `tests/` qui nomment `copier copy` ou `copier update` :
+
+| Fichiers | Situation hors du lanceur |
+|---|---|
+| six `test-starter-*` (go, dotnet, python, react, expo, flutter) | déjà couverts par leur propre réglage |
+| `test-tech-stack-presets`, `test-starter-engine` | couverts par ce lot |
+| `smoke-test.sh`, `test-upgrade-v014-to-v1` | assumé : aucun commit dans le dépôt cloné ; seul le nettoyage de Copier peut échouer, message déjà toléré |
+| `test-quality-gate-adoption-mode`, `test-project-overlay`, `test-starter-api-contract`, `test-template-jinja-raw-braces`, `test-tfvc-e2e`, `test-targeted-regressions` | non exposés : source copiée sans dépôt git, donc aucun clone |
+| `test-aic-fleet-status`, `test-check-shims-dynamic-agents` | non exposés : la commande n'y est que citée |
+
+- Second effet mesuré : 60 clones par réglage, lancés en même temps sur la même source (1 203 objets non regroupés, delta non commité), par la fonction de clonage de Copier 9.14.3 suivie de son nettoyage. Par défaut : 60 maintenances lancées, 2 nettoyages en échec (« Directory not empty »). Avec `maintenance.auto=false` : 0 et 0. Les tolérances « Copier 9.x + py3.14 » de quatre fichiers (`smoke-test.sh`, `test-upgrade-v014-to-v1`, `test-tech-stack-presets`, `test-starter-engine`) visent donc très probablement ce même défaut ; deux cas sur 60 restent un petit nombre. Elles ne sont pas modifiées ici.
+- Contre-épreuve : réglage retiré du lanceur dans une copie jetable, `test-run-unit-tests.sh` échoue sur les trois vérifications attendues.
+- Changement de périmètre annoncé : les deux tests appartiennent à `core` (`starter-engine`, `tech-stack-presets`, `tech-flutter-preset`, `tech-python-preset`) ; la demande du 2026-12-19 les nomme explicitement. Une trace est posée chez chacun.
+
+## 2026-12-20 — correctif reporté sur la version 1.33.0
+
+- Le correctif de l'entrée précédente avait été écrit et prouvé sur `54f933fe`, sans être commité. Il est reporté ici sur `640d50d3` (v1.33.0), dix-huit commits plus loin, sans changement de contenu.
+- Conflits : dans `tests/run-unit-tests.sh`, le réglage de git est posé juste avant le lanceur d'un test ; la limite de durée (`f970e75c`) et le relevé du registre (`bdcdc63c`) restent tels quels. Dans les fiches et les journaux, les deux textes sont gardés. Aucun test retiré ni affaibli.
+- Le relevé des 18 fichiers qui nomment `copier copy` ou `copier update` donne la même liste sur la nouvelle base.
+- Preuves sur cette base : `test-starter-engine` vert (518 s) et `test-tech-stack-presets` vert (312 s), joués en même temps ; `test-run-unit-tests` vert joué seul (174 contrôles, contre 169 sur la base). Contre-épreuve : réglage retiré du lanceur dans une copie jetable, les trois vérifications attendues échouent.
+- Constat hors de ce lot : joué deux fois en même temps, à côté des deux tests Copier et de la relecture, `test-run-unit-tests` a eu 18 échecs dans les cas du registre (cas 13), avec et sans le réglage de git ; seul, il est vert sur la base et ici. Ces cas sont donc sensibles à la concurrence ; cause exacte non établie, rien de corrigé ici.
+- Relecture croisée Codex (`gpt-5.6-sol`, niveau risky) : « go avec réserves », un constat mineur. Le lanceur refuse `GIT_CONFIG_COUNT=01`, que git accepte. Non corrigé : la forme est inhabituelle, et le refus est explicite (126, suite non lancée), donc il ne peut pas cacher un rouge.
+
+## 2026-12-19 — étape 2 du lot 3 : le registre pris en défaut
+
+- Accord du mainteneur pour l'étape 2 seule. Essais sur `1b8b0ea0`, dans des copies jetables retirées ensuite ; 43 min de
+  calcul en sept lots, une seule suite à la fois. Aucun changement du lanceur, des tests ni de la liste des modules.
+- Référence : neuf tests verts en 407 s. Copies réduites : vertes, mêmes volets sautés, mêmes contrôles verts.
+- Rouge oublié décisif : une variable inexistante dans `template/.ai/config.yml.jinja`, lue seulement en anglais avec code de
+  départ. Six `WOULD_MISS` ; `engine`, `tech-stack-presets`, `api-contract` et les 138 tests courts verts.
+- Autres rouges oubliés : suppression non commitée et faux sous-module (`engine`, `tech-stack-presets`), `.gitattributes`
+  (`engine`), `GOFLAGS` (`api-contract`, `go-api`). Un test par cause rejoué seul (faux sous-module excepté, même cause que la
+  suppression) : même rouge, ni instabilité ni blocage de Docker.
+- Piège rencontré : la première casse de `cadre-agents` supprimait des fichiers sans commit ; `engine` et `tech-stack-presets`
+  rougissaient pour cette raison, pas pour la casse. Rejoués après commit : rouges sur `check-features` et sur un fichier
+  du projet perdu à la mise à jour, donc la casse agit bien.
+- Reste : décision du mainteneur sur les corrections proposées (fiche, « Dépendances oubliées ») et sur l'étape 3.
+
+## 2026-12-20 — registre corrigé, environnement entier surveillé
+
+- Accord du mainteneur (« Oui, corrige ») pour les quatre corrections, puis décision « Tout surveiller » après un nouveau
+  rouge oublié. Fichiers : lanceur, liste des modules, neuf tests longs (déclaration ; source candidate de `engine` et
+  `tech-stack-presets`), `tests/unit/test-run-unit-tests.sh`, fiches.
+- Corrections : les neuf tests déclarent les trois modules ; `engine` et `tech-stack-presets` ne recopient plus que
+  `copier.yml` et `template/` ; étiquette `v[0-9]*` ; `flutter --version --machine` et `go env -changed` dans l'empreinte.
+- Nouveau rouge oublié pendant les essais : `STARTER_YQ=none` (réglage lu par `template/starter.mk`) rendait
+  `test-starter-engine` rouge avec un `WOULD_MISS`. Arrêt, question au mainteneur, puis empreinte sur tout l'environnement
+  sauf quatorze variables de terminal ou de session (plus `_`, `SHLVL`, `OLDPWD`).
+- Piège déjà noté le 2026-12-19, refait : un `case` dans une substitution de commande, que bash 3.2 refuse sans message
+  visible ; aucun relevé ne sortait. Repris dans une fonction (`registry_env_lines`).
+- Piège de mesure : une limite de 12 s posée pour un groupe entier bornait aussi le relevé ; sous une charge de 39 (suite
+  complète d'une autre session), il la dépassait. Limite portée à 40 s dans ces deux groupes.
+- Contrôles rapides : sur l'ancien lanceur, les cinq contrôles d'environnement neufs sont rouges ; sur le nouveau,
+  199 verts, code 0 (186 s).
+- Tests longs, rejoués sur la version finale dans une même copie jetable (10 min) : référence verte (`engine` 289 s,
+  `tech-stack-presets` 166 s) ; `STARTER_YQ=none` : `engine` rouge en 9 s (conformité sans lecteur YAML), aucun signal ;
+  fichier supprimé, faux sous-module, lien cassé et `.gitattributes` ensemble : deux verts, deux `WOULD_SKIP`, 18 contrôles
+  verts chacun et mêmes volets sautés (16 et 0).
+- Relecture croisée Codex (`gpt-6-astra`, niveau risky) : « go avec réserves », un constat exact. Quand la commande de version
+  n'écrit rien sur la sortie normale, le second appel, qui lit la sortie d'erreur, n'était pas contrôlé : un échec y était
+  pris pour une version. Cause lue dans le lanceur ; seul appel de ce genre dans le relevé. Corrigé, avec un contrôle rouge
+  sur l'ancien lanceur et vert ensuite (201 contrôles, 152 s). Une seule ronde de correction.
+
+## 2026-12-20 — étape 2 reprise sur la v1.33.0, « Accepter la limite »
+
+- L'étape 2, jamais commitée, est reprise sur `11e136e8` (base commune `615a22d9`). Cinq conflits avec la coupure de la
+  maintenance automatique de git, résolus en gardant les deux : le clone de `engine` et de `tech-stack-presets` porte
+  `maintenance.auto=false` et n'extrait aucun fichier.
+- **Constat** : « Tout surveiller » comptait 59 variables sur 71, dont `SSH_AUTH_SOCK`, qui change à chaque ouverture de
+  session du poste. Les relevés étaient perdus d'une session à l'autre.
+- **Décision du mainteneur** : « Accepter la limite ». Retirés : l'empreinte de tout l'environnement, la liste des
+  exclusions et leurs contrôles. L'empreinte reprend `AIC_STARTER_*`, `PERF_*` et `UV_*`, comme la branche principale, et
+  garde Go et Flutter. `STARTER_YQ=none` peut de nouveau tromper le registre : à lever avant toute décision sur l'étape 3.
+- Gardé de l'étape 2 : `set +x` pendant le relevé, car `UV_*` et les réglages de Go peuvent porter un secret ; le contrôle
+  du secret porte maintenant sur une variable `UV_*`.
+- **Contrôles du registre rouges à côté d'autres tests : cause établie.** macOS contrôle chaque programme neuf à son
+  premier lancement, un à la fois pour tout le poste : 15 fichiers neufs, 3,1 s lancés un par un comme ensemble ; 0,04 s
+  la seconde fois. Le test en créait 180 (15 faux outils, 12 groupes). Le premier relevé durait donc 33 s, et jusqu'à 63 s
+  avec deux exemplaires du test et huit boucles de calcul : au-delà de sa limite, il est abandonné, aucun vert n'est
+  mémorisé et les contrôles suivants échouent (8 rouges reproduits, groupes `rouges` et `sauts`).
+- Correction, dans le test seul : un seul faux outil, appelé par des liens. Aucune limite relevée. Premier relevé : 2 s
+  seul, 4 s avec trois exemplaires et huit boucles de calcul, les deux exemplaires corrigés verts. Les vrais outils du
+  poste ne sont pas concernés : ils ont déjà été lancés.
+- Preuves avec deux vrais tests longs, `go-api` et `flutter-app`, sept passages de suite dans une copie jetable (7 min) ;
+  les deux tests sont joués à chaque passage :
+
+| Passage | Résultat | Annonce |
+|---|---|---|
+| Première session | deux verts | aucune (premier vert) |
+| Autre session : autre `SSH_AUTH_SOCK`, autres numéros de session, une variable sans rapport en plus | deux verts | deux `WOULD_SKIP` |
+| `UV_ESSAI=1` | deux verts | aucune |
+| Retour à l'état normal | deux verts | aucune (le dernier vert était celui de `UV_ESSAI=1`) |
+| `GOFLAGS=-mod=vendor` | `go-api` rouge, `flutter-app` vert | aucune, donc aucun rouge oublié |
+| Retour à l'état normal, autre `SSH_AUTH_SOCK` | deux verts | `go-api` : `WOULD_SKIP` ; son dernier vert est resté |
+| Autre version annoncée par `flutter` | deux verts | aucune |
+
+- Relecture croisée Codex (`gpt-5.6-sol`, niveau risky) : « go avec réserves », aucun défaut de comportement. Ses deux
+  constats visaient une ancienne preuve de relecture de l'étape 2. Les deux anciennes preuves (`d68b0dbe`, `20499f0f`) ne
+  sont pas reprises : elles décrivent un état jamais commité et en partie retiré. Code et fiches relus inchangés.
+
+## 2026-12-22 — registre des relectures jetable pour toute la suite
+
+- Demande du pilote, lot 2 du registre des relectures (porteur `quality/review-evidence-gate`). `adverse-review.sh --out`
+  écrit une ligne au registre du poste à chaque passage ; des tests le lancent sans l'isoler
+  (`test-aic-dev-export-evidence.sh`, périmètre workflow, non touché), et la barrière lit désormais ce registre.
+- `tests/run-unit-tests.sh` exporte `AI_CONTEXT_REVIEW_REGISTRY=<journaux>/.registre/relectures.registre` et
+  `XDG_STATE_HOME=<journaux>/.etat`, toujours, après la coupure de la maintenance de git. Ces variables n'entrent pas dans
+  l'empreinte du registre des tests (seules `AIC_STARTER_*`, `PERF_*` et `UV_*` y entrent) : aucun relevé perdu.
+- `test-run-unit-tests.sh`, groupe « 4 quinquies » : deux contrôles rouges sur l'ancien lanceur, verts sur le nouveau.

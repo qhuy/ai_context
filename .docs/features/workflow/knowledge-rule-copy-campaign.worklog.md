@@ -366,3 +366,5 @@ docs(workflow): clore la fiche knowledge-rule-copy-campaign
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-knowledge-copy-campaign.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+- 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (réglages de la barrière illisibles) : `check-links --gate` s'arrête en erreur (code 1) quand `knowledge.copies_strict` ne se lit pas, au lieu de passer pour « non strict » ; une phrase du contrat des codes le dit. Aucun autre changement.

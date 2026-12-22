@@ -693,16 +693,19 @@ cleanup_batch_tmp() { [[ -n "${batch_tmp:-}" && -d "${batch_tmp:-}" ]] && rm -rf
 # fiches, sans second parcours du mesh (un parcours coûte ~0,05 s sur 178 fiches).
 snapshot_files=()
 mesh_list_files() {
-  local file_path
+  local file_path found=()
   snapshot_files=()
+  # Lire d'abord, écrire ensuite : avec Bash 3.2, une boucle qui écrit dans un tube
+  # pendant que son propre processus enfant se termine perd son écriture
+  # (« Interrupted system call »). Ici, celui qui écrit vers sort n'a pas d'enfant.
+  while IFS= read -r -d '' file_path; do
+    found+=("$file_path")
+  done < <(find_feature_docs "$features_dir")
+  [[ ${#found[@]} -gt 0 ]] || return 0
   while IFS= read -r file_path; do
     [[ -f "$file_path" ]] || return 1
     snapshot_files+=("$file_path")
-  done < <(
-    while IFS= read -r -d '' file_path; do
-      printf '%s\n' "$file_path"
-    done < <(find_feature_docs "$features_dir") | LC_ALL=C sort
-  )
+  done < <(printf '%s\n' "${found[@]}" | LC_ALL=C sort)
 }
 mesh_snapshot() {
   [[ ${#snapshot_files[@]} -gt 0 ]] || return 0

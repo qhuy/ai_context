@@ -203,3 +203,12 @@
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 1 (`docs/audit/2026-12-19-inventaire-regles.md`, HANDOFF depuis `quality/doc-freshness`) : `template/.cursor/rules/front.mdc.jinja` et `back.mdc.jinja` disent « un scope primaire par tâche » au lieu de « par tour » ; `template/.ai/quality/QUALITY_GATE.md.jinja` traversé par les sujets 2 et 3. Moteur et socles inchangés.
+
+## 2026-12-19 — clones de Copier en échec au hasard (quality/gate-rapide)
+
+- `tests/unit/test-starter-engine.sh` : le dépôt source du test est cloné avec `maintenance.auto=false`, pour que git ne regroupe pas ses objets pendant que Copier le clone ; en cas d'échec, le test affiche la fin du journal de Copier et non plus le début. Aucune vérification retirée.
+- Cause, mesures et contre-épreuve : `.docs/features/quality/gate-rapide.worklog.md`, entrée du 2026-12-19.
+
+## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
+
+- `copier.yml` : `.ai/.tfignore` exclu hors `tfvc`/`auto` ; message d'installation TFVC complété ; aucun effet sur le code de départ.

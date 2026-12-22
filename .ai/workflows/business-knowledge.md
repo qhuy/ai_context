@@ -845,9 +845,9 @@ Chaque contenu a une seule place :
   Aucun script ne cherche les numéros : c'est une règle d'écriture et un constat
   de revue.
 - **Champs d'en-tête.** `progress.step` et `progress.resume_hint` tiennent en
-  une phrase, environ 200 caractères ; l'état détaillé va au journal. Le hook
-  d'injection lit le début du fichier : un en-tête long chasse le corps de la
-  fiche du contexte. Aucun script ne mesure cette longueur.
+  une phrase ; l'état détaillé va au journal. Le hook d'injection lit le début du
+  fichier : un en-tête long chasse le corps de la fiche du contexte.
+  `check-features.sh` signale plus de 200 caractères.
 - **Reprise.** Elle lit la fiche et la dernière entrée du journal ; le reste du
   journal se cherche. La fiche n'a ni seuil ni avertissement de taille : sa
   longueur se justifie par la complexité de ses règles.
@@ -886,8 +886,9 @@ autre-depot=../autre-depot
   un dépôt sans chemin reste `external`. En mode strict, un lien non vérifiable
   bloque : indiquer le chemin de chaque dépôt cité et en avoir une copie sur le
   poste qui lance le contrôle. Hors mode strict, il est informatif.
-- `check-links --gate` (Phase 1 de la gate) est informatif, sauf si
-  `knowledge.links_strict: true` : il se comporte alors comme `--strict`.
+- Avec `--gate`, les liens ne bloquent que si `knowledge.links_strict` vaut vrai, les copies restantes (`--copies`) que si `knowledge.copies_strict` vaut vrai, et les règles non relues ou prévues (`--reviews`) bloquent sauf si `knowledge.reviews_strict` vaut faux.
+  Si la lecture d'un de ces réglages échoue (fichier de configuration présent mais illisible, et variable d'environnement du réglage non définie), `--gate` s'arrête en erreur, code 1.
+  Contrat : `workflow/knowledge-publish-search-link`, « Réglages de `check-links --gate` ».
 - Clone neuf, ou worktree neuf (sauf pour la recherche) : recopier le fichier
   ou poser la variable. Hors Git (TFVC), l'exclure du contrôle de source.
 

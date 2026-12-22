@@ -156,8 +156,9 @@ Quand `features.vcs_tracked: false` :
   resynchronise à la main avec `docs-baseline.sh --write`.
 - Plan de rollback : retirer la clé ou la remettre à `true`. La baseline n'est
   alors plus lue (`check-feature-freshness.sh:146` ne l'interroge que si
-  `features_vcs_tracked` échoue) et `post-commit` sort tout de suite
-  (`.githooks/post-commit:28`). `.ai/.docs-baseline.json` est gitignoré
+  `features_vcs_tracked` échoue) et `post-commit` ne la met plus à jour ; il
+  continue d'appeler la barrière de livraison, qui ne dépend pas de ce mode et
+  lit alors les blocages dans Git. `.ai/.docs-baseline.json` est gitignoré
   (`.ai/.gitignore:31`) et peut être supprimé sans effet. Retour à une version
   antérieure du template : `copier update --vcs-ref=v1.6.0` — Hypothèse, non
   exécuté.
@@ -193,3 +194,8 @@ Quand `features.vcs_tracked: false` :
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, revue du lot) : le contrôle de déclaration lit la version de travail : une fiche indexée dont la version de travail diffère est refusée ; une erreur du contrôle arrête le commit au lieu de l'autoriser en silence.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, reprise de la conception du verdict) : le contrôle de déclaration décide sur le code de retour de `knowledge.sh` (0, 10, 11), jamais sur un texte ; au commit il juge l'index git (fiches du lot et références locales) ; une lecture de l'index qui échoue arrête le commit.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `.ai/scripts/check-commit-features.sh` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; le mode « fiches hors VCS » n'est pas modifié.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier, et `post-commit` l'appelle avant la baseline ; miroirs alignés, comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : `docs-baseline.sh --write` enregistre aussi, dans le dossier Git, les blocages ouverts au dernier commit, pour que la barrière distingue un blocage ancien d'un blocage inscrit par le commit ; format de la baseline inchangé. Retour arrière corrigé : `post-commit` n'arrête que la baseline, pas la barrière.
+- 2026-12-20 — surface traversée par le lot « boucles qui écrivent » (porteuse : `core/feature-index-cache`) : `write_baseline` (`docs-baseline.sh`), `docs_changed_since_baseline` (`_lib.sh`) et la boucle des références de `check-shims.sh`, avec leurs miroirs. Chaque boucle concernée lit désormais toute son entrée avant d'écrire : avec Bash 3.2, une boucle nourrie par `< <(…)` qui écrit dans un tube pendant que son processus enfant se termine perdait la ligne (« Interrupted system call »). Sortie, ordre et code de retour inchangés (comparés avant et après), autant de processus qu'avant ; cette fiche n'évolue pas. Détail et preuves : historique de `core/feature-index-cache`.

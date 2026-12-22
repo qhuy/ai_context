@@ -29,8 +29,8 @@ progress:
   phase: done
   step: "contrôle optionnel livré, gate complète verte"
   blockers: []
-  resume_hint: "aucune action ; configurer la clé project-owned dans les dépôts qui exigent des lignes contractuelles"
-  updated: 2026-10-05
+  resume_hint: "Reprise du 2026-12-21 close (lecture du réglage en échec : commit refusé) ; aucune action ; configurer la clé project-owned dans les dépôts qui exigent des lignes contractuelles"
+  updated: 2026-12-21
 ---
 
 # Lignes contractuelles requises dans les commits
@@ -78,7 +78,8 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 
 - Entrée : liste YAML bloc `delivery.required_commit_trailers` dans la configuration projet prioritaire ou la configuration commune.
 - Sortie en succès : aucun texte supplémentaire, code 0 si les autres contrôles passent.
-- Sortie en échec : code 1, message explicite et liste des préfixes absents.
+- Sortie en échec, préfixe absent : code 1, message explicite et liste des préfixes absents.
+- Lecture du réglage en échec : si la lecture du réglage échoue (fichier de configuration présent mais illisible), un message qui nomme `delivery.required_commit_trailers` s'affiche aussitôt ; les contrôles suivants tournent quand même et peuvent refuser avec leur propre message ; sinon le commit est refusé à la fin du script, code 1.
 - La comparaison est sensible à la casse et porte sur le début exact d'une ligne.
 
 ## Validation
@@ -87,6 +88,8 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 - Liste vide : message valide accepté.
 - Liste présente et tous les préfixes satisfaits : message accepté.
 - Liste présente et un préfixe manquant : message refusé, préfixe nommé.
+- Clé absente d'un fichier présent : message valide accepté.
+- Lecture du réglage en échec : voir Contrats.
 - Parité stricte entre le script dogfood et son miroir Jinja.
 
 ## Risques
@@ -109,3 +112,25 @@ Avec `delivery.required_commit_trailers: ['Co-Authored-By:']`, un commit dont le
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, revue du lot) : le contrôle de déclaration lit la version de travail : une fiche indexée dont la version de travail diffère est refusée ; une erreur du contrôle arrête le commit au lieu de l'autoriser en silence.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, reprise de la conception du verdict) : le contrôle de déclaration décide sur le code de retour de `knowledge.sh` (0, 10, 11), jamais sur un texte ; au commit il juge l'index git (fiches du lot et références locales) ; une lecture de l'index qui échoue arrête le commit.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `.ai/scripts/check-commit-features.sh` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2) : `check-commit-features.sh` (et miroir) refuse au commit une clé secrète de forme connue dans une ligne ajoutée ; la vérification des mentions obligatoires, qui passe avant, n'est pas modifiée.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles, lot 2, réserve de la relecture) : une clé secrète qui contient `0000`, `1234` ou `abcd` est refusée ; seuls `xxxx`, `EXAMPLE` et `FAKE` marquent un exemple, comme la documentation le disait déjà. Comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière au commit) : `check-commit-features.sh` appelle la barrière de livraison en dernier ; miroirs alignés, comportement de cette fiche inchangé.
+- 2026-12-20 (traversée par `quality/review-evidence-gate`, lot « lecteur de configuration », décision du mainteneur « Oui, le lecteur d'abord ») :
+  `check-commit-features.sh` refuse le commit quand la barrière est en panne et que son réglage ne se lit pas. Constat
+  laissé hors du lot : la lecture de `delivery.required_commit_trailers` (`done < <(project_config_list …)`) masque une
+  lecture en échec, et le commit passe alors sans les mentions exigées ; la ligne d'erreur du lecteur s'affiche. À suivre
+  à part.
+- 2026-12-21 (reprise, lot « mentions obligatoires : lecture en échec ») : le constat du 2026-12-20 est corrigé ; le refus est prononcé à la fin du script, pour que les contrôles suivants gardent leurs messages ; règle dans Contrats, « Lecture du réglage en échec ». Passage de relais confirmé par l'utilisateur pour ce seul lot :
+
+  ```
+  HANDOFF
+    from_scope: workflow
+    to_scope: core, quality
+    status: prêt
+    files_touched: [.ai/scripts/check-commit-features.sh, template/.ai/scripts/check-commit-features.sh.jinja]
+    pending: []
+    risks: [accord limité à ce lot : deux endroits du script (la lecture du réglage et le refus juste avant la sortie finale), son miroir et les traces exigées]
+  ```
+
+  Question du pilote : « Confirmes-tu le passage de relais du périmètre workflow vers core et quality pour le lot des mentions obligatoires du message de commit, ou préfères-tu attendre la fin du lot en cours ? » Réponse : « Oui, je confirme ».
+- 2026-12-22 — surface traversée : préparation de la version 2.0.0 (docs/variables.md) ; aucun changement de comportement de cette fiche.

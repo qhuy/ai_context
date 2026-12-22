@@ -293,7 +293,8 @@ grep -q "business-knowledge.md" .docs/FEATURE_TEMPLATE.md || fail "gabarit de fi
 grep -q "business-knowledge.md" "template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja" || fail "miroir du gabarit : renvoi absent"
 
 # Les gates lancent le contrôle mécanique des liens.
-grep -q "aic.sh knowledge check-links" .ai/workflows/quality-gate.md || fail "quality-gate : check-links absent"
+grep -qxF "bash .ai/scripts/aic.sh ship" .ai/workflows/quality-gate.md || fail "quality-gate : aic.sh ship absent"
+grep -q "|aic.sh knowledge check-links --gate --copies --reviews --changed$" .ai/scripts/aic.sh || fail "aic.sh ship : check-links absent"
 
 # Gabarit du fichier de pilotage de reprise (runtime et miroir).
 for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/0000-template-reprise.md.jinja"; do
@@ -412,6 +413,16 @@ for f in .docs/pilots/0000-template-reprise.md "template/{{docs_root}}/pilots/00
      && "$flat" == *"Code 3 : aucune écriture, quel que soit le classement"* \
      && "$flat" == *"vérifier la référence, puis relancer le contrôle"* ]] \
     || fail "$f : code 3 de copies --check absent du classement des candidates"
+done
+
+# Barrière des liens (réserve de la revue 2026-12-21-9a50a719) : le guide dit
+# les trois règles de --gate, jamais « informatif sauf links_strict » seul.
+for f in "$guide" "template/$guide.jinja"; do
+  flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
+  grep -qF -- "Avec \`--gate\`, les liens ne bloquent que si \`knowledge.links_strict\` vaut vrai, les copies restantes (\`--copies\`) que si \`knowledge.copies_strict\` vaut vrai, et les règles non relues ou prévues (\`--reviews\`) bloquent sauf si \`knowledge.reviews_strict\` vaut faux." <<<"$flat" \
+    || fail "$f : les trois règles de check-links --gate sont absentes"
+  ! grep -qF -- "(Phase 1 de la gate) est informatif, sauf si" <<<"$flat" \
+    || fail "$f : check-links --gate encore résumé par links_strict seul"
 done
 
 echo "✅ test-business-knowledge-pointers PASS"

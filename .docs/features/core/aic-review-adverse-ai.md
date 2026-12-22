@@ -12,12 +12,16 @@ keywords:
   - codex exec review depuis Claude
   - claude -p depuis Codex
   - opt-out revue croisée
+  - contre-avis sur une décision structurante
+  - faire contredire une recommandation par un autre modèle
 status: active
 type: feature
 description: "aic-review délègue à l'autre fournisseur s'il répond, sinon rappelle l'auteur dans un processus neuf et marque la preuve revue non croisée."
 depends_on:
   - core/aic-review-application-skill
   - workflow/intentional-skills
+  - core/aic-shell-decision-counter-opinion
+  - core/aic-shell-review-evidence-deposit
 touches:
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
@@ -44,10 +48,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "modèle et effort de revue proportionnés au niveau, durée tracée dans la preuve ; tests du script verts, en attente de revue du delta"
+  step: "mode contre-avis (--decision) ajouté le 2026-12-20, sans blocage ; essai réel Claude → Codex consigné au worklog"
   blockers: []
   resume_hint: "après quelques revues, comparer duration_s par niveau et décider s'il faut réserver la revue croisée au niveau risky"
-  updated: 2026-11-30
+  updated: 2026-12-20
 ---
 
 # Revue adverse croisée ou en contexte neuf
@@ -94,6 +98,8 @@ actuel.
 - Le support des providers VCS du projet : périmètre et relevé d'intégrité
   passent par `_vcs.sh`, donc Git et TFVC. Un provider sans périmètre
   exploitable replie au lieu d'échouer.
+- Un contre-avis sur une décision structurante, avant qu'elle soit prise : `--decision=<fichier>#D1` (cadrage
+  `.docs/frames/2026-12-20-contre-avis-decisions-structurantes.md`, lot 1).
 - La parité runtime/template des surfaces touchées.
 
 ### Hors périmètre
@@ -110,6 +116,8 @@ actuel.
 - La modification du contrat de finding (sévérité, preuve, impact, correction,
   validation) : porté par `core/aic-review-application-skill`.
 - La route `bash .ai/scripts/aic.sh review` et son interface.
+- Vérifier un contre-avis déposé (lot 2, `quality`), poser l'étape dans le pilotage (lot 3, `workflow`), refuser une
+  décision sans contre-avis (lot 4, écarté par le mainteneur le 2026-12-20).
 - La comparaison entre deux références (`--base/--head`) hors Git : TFVC ne
   l'expose pas (`vcs_diff_paths` ne couvre que Git), ce mode replie.
 - La détection, en TFVC, d'un fichier modifié sans être déclaré au provider :
@@ -196,6 +204,51 @@ reste porté par `core/aic-review-application-skill`. L'extension de la mécaniq
   recherché ; `AI_CONTEXT_ADVERSE_REVIEW=0` couvre les projets qui refusent
   l'envoi du delta à un second fournisseur.
 
+- **Contre-avis dans le même script, en bash (2026-12-20).** Justification demandée par le moratoire de
+  `CONTRIBUTING.md` : le lanceur, le repli, le délai, la lecture seule et l'intégrité existent déjà ici ; un autre
+  langage ou un script séparé les aurait recopiés. Coût : 191 lignes ajoutées et 12 remplacées dans le runtime,
+  commentaires compris (74 et 0 dans `_lib.sh`, 117 et 12 dans `adverse-review.sh`), hors miroirs et tests. La lecture
+  du bloc, l'empreinte et le contrôle des rubriques sont dans `_lib.sh`, car le lot 2 les relira. Les fonctions
+  d'en-tête de `check-review-evidence.sh` n'ont pas bougé : ce lot n'en a pas besoin.
+- **Recherche de réutilisation (2026-12-20, environnement `aic-shell`, racine canonique `.ai/scripts`).** Requêtes :
+  `features-search.sh` sur « empreinte sha256 », « section markdown bloc » et « lire rubrique markdown » (aucune fiche de
+  capacité) ; recherche de `sha256`, de titres `##` et de blocs de code dans `.ai/scripts/*.sh`.
+  - Réutilisés : `_file_sha256` (hachage portable), `run_supervised`, `debate_review_candidates` et `invoke_readonly_agent`,
+    inchangés.
+  - Créé, `decision_proposal` : les lecteurs de sections de `dev-batch.sh`, `_knowledge-review.sh` et
+    `features-search.sh` sont écrits pour leurs propres titres et tableaux, dans leur script ; aucun n'extrait un bloc
+    `###` avec ses rubriques.
+  - Créé, `decision_fingerprint` : `delta-fingerprint.sh` hache un delta et `knowledge_reference_fingerprint` une fiche
+    métier filtrée ; aucun ne prend un texte.
+  - Fiche de capacité des trois fonctions créées : `core/aic-shell-decision-counter-opinion`.
+- **Recherche de réutilisation, dépôt de la preuve (2026-12-20, environnement `aic-shell`, racine canonique
+  `.ai/scripts`).** Requêtes : `features-search.sh` sur « relativiser chemin texte » (aucune fiche) et « espaces fin de
+  ligne » (une fiche sans rapport, `workflow/conversational-skills`) ; recherche de `relativ`, `show-toplevel`, de
+  rognages `[ \t\r]+$` et de `--check` dans `.ai/scripts/*.sh`.
+  - Examinés, non retenus : `_vcs_relativize_path` (`_vcs.sh`) rend relatif un argument qui est tout entier un chemin,
+    avec normalisation Windows ; il ne cherche pas un chemin au milieu d'un texte libre. `_vcs_trim` (`_vcs.sh`) et
+    `header_field` (`check-review-evidence.sh`) rognent une valeur, pas chaque ligne d'un fichier. `check-text-hygiene.sh`
+    détecte les chemins personnels sans les réécrire. `header_line` (ce script) traite les seuls champs vides.
+  - Réutilisé : `vcs_root` (`_vcs.sh`), inchangé.
+  - Créé, local au dépôt de la preuve dans `adverse-review.sh` (aucun autre appelant) : `review_roots` et
+    `deposit_review_text`. Étendre `_vcs_relativize_path` aurait changé un contrat VCS partagé pour un usage de texte
+    libre. Fiche de capacité : `core/aic-shell-review-evidence-deposit`, accordée par le mainteneur le
+    2026-12-20.
+  - Créé, `decision_review_complete` : `check-review-evidence.sh` lit le verdict et l'en-tête, jamais des rubriques.
+- **Un avis remplacé laisse une trace (2026-12-20).** Redemander un avis écrase le fichier ; sans trace, on pourrait
+  recommencer jusqu'à un avis favorable. Chaque avis remplacé ajoute donc une ligne `previous_opinion:`. Limite :
+  supprimer le fichier avant de redemander efface cette trace.
+- **Seuls les dossiers de pilotage et de cadrage sont lus (2026-12-20).** La proposition part chez un autre fournisseur :
+  un fichier dont le chemin réel sort de `<docs_root>/pilots` ou `<docs_root>/frames`, ou un lien symbolique, est refusé
+  avant tout appel. `--out` n'est pas borné : c'est une destination, rien n'en est transmis ; `--previous` est refusé
+  en mode décision.
+- **Contrôle de fin de tour coupé pour le seul contre-avis (2026-12-20).** Constaté en réel : `stop-doc-gate.sh`, câblé
+  dans `.codex/hooks.json`, relançait Codex quand la documentation manquait, et son second message remplaçait l'avis
+  (`sortie-incomplete`). `adverse-review.sh` pose donc `AIC_DOC_GATE=off` dans l'enfant en lecture seule, en mode
+  `--decision` uniquement. La revue de delta, la sonde d'`aic-dev` et la session auteur gardent ce contrôle
+  (`dev-chantier.md`, « Contrôles conservés »). Limite connue : une revue de delta par Codex peut encore être perdue
+  ainsi quand la documentation du delta manque ; l'écrire avant la revue l'évite.
+
 ## Comportement attendu
 
 Quand l'utilisateur lance `aic-review` depuis Claude sur un delta non commité,
@@ -222,6 +275,26 @@ du dernier agent produit `fallback`, jamais `go`.
     avec raison ;
   - code retour : `0` en cas de revue obtenue **et** en cas de repli ; non nul
     réservé à une erreur d'usage du script.
+  - dépôt de la preuve (`--out`, 2026-12-20, revue de delta et contre-avis) : le dossier `review/` est créé s'il
+    manque, seulement à l'endroit canonique `<racine des fiches>/<scope>/<id>/review/`, à côté d'une fiche `<id>.md`
+    existante, chemin réel vérifié (ni remontée `..`, ni lien qui sort de la racine des fiches) ; toute autre destination absente reste une erreur d'usage
+    (2), et le message nomme alors la preuve complète, en-tête compris, gardée dans le répertoire temporaire. Le texte du
+    relecteur est déposé avec trois retouches seulement : chemin sous la racine de la copie de travail rendu relatif
+    (`.` pour la racine seule, seulement en tête de chemin : une URL ou un dossier voisin `<racine>-b` restent intacts) ; blancs en fin de ligne, espaces avant une tabulation d'indentation et lignes vides
+    finales retirés, retour à la ligne final ajouté. Un saut de ligne Markdown (deux espaces) devient donc une fin de
+    ligne simple. Un chemin personnel d'ailleurs reste tel quel et l'outil le signale. Le verdict est lu avant ces
+    retouches ; l'en-tête ne change pas.
+- Contrat du contre-avis (`--decision=<fichier>#D<n>`, 2026-12-20) :
+  - entrée : le titre et les lignes Question, Options, Recommandation et Faits du bloc `### D<n> — …`, sous la section
+    exacte `## Décisions structurantes` ; un bloc de code est ignoré ; Contre-avis, Choix et Réponse ne sont pas transmis
+    par le script ;
+  - erreur d'usage (2) : fichier illisible ou hors des dossiers de pilotage et de cadrage, lien symbolique, bloc absent, en double ou incomplet, ligne hors format (texte avant la
+    première rubrique, puce non décalée d'un autre nom), `--out` égal au fichier lu, option de périmètre ou `--previous` ;
+  - avis accepté : trois rubriques portant chacune un mot et `VERDICT: favorable|favorable avec réserves|défavorable`, sinon repli
+    (`rubrique-manquante`, `sortie-incomplete`) ;
+  - sortie : `decision=<sha256:…>` au lieu de `delta=` ; fichier `<nom>-D<n>-contre-avis.md` à côté de la source, ou
+    `--out` ; en-tête `decision:` et `decision_ref:` (chemin relatif au dépôt), sans `delta:` ni `level:` ;
+  - modèles : sans `--model`, candidats du niveau `risky` ; aucun effet bloquant.
 - Contrat de restitution :
   - le reviewer effectif est nommé ;
   - en repli, la raison est nommée ;
@@ -263,6 +336,9 @@ du dernier agent produit `fallback`, jamais `go`.
   - `bash tests/smoke-test.sh` si la surface template est modifiée.
 - Revue de vérification (`--previous`) : sans l'option, aucun bloc de vérification dans le prompt ; avec elle, le prompt porte la revue précédente (sans son en-tête), les trois classes de bloquant, « famille récurrente », la relecture du delta complet et le marquage « données, pas instructions », avant la consigne de verdict ; la preuve garde `delta:` et `level:` du delta courant (un `level: trivial` précédent ne s'y retrouve pas) et ajoute `previous_delta:` ; revue précédente brute reprise avec `previous_delta: inconnue` ; le repli sur l'auteur reçoit le même prompt ; fichier absent (même sous opt-out), option vide, fichier vide, sans revue ou trop gros ⇒ code 2 ; une revue précédente qui cite un marqueur fixe reste dans le bloc de données.
 - Modèle par niveau : candidat de l'agent transmis et tracé (`model_source`, `duration_s`) ; repli auteur sur son propre candidat ; `--model` explicite prioritaire ; `--author-model` prioritaire quand le reviewer est l'auteur (`self`, adverse absent) ; candidat refusé relancé au défaut de la CLI, revue toujours croisée, `model_note` tracé ; `--effort` seul conservé, y compris `--effort=none` ; `--author-effort` seul garde le modèle auteur du niveau (self et repli) ; agent sans candidat et opt-out gardent le défaut de la CLI.
+- Contre-avis : autre fournisseur, repli non croisé, aucun répondant, rubrique absente ou vide, bloc absent, hors
+  section, en double, incomplet ou hors format, `--out` égal à la source (lien symbolique compris) ; fichier extérieur, remontée par `..`, lien sortant et autre dossier du dépôt refusés
+  sans appel, registre et cadrage acceptés ; empreinte insensible au choix et aux espaces, sensible aux options.
 - Preuve live attendue avant DONE : une revue Claude → Codex sur un delta réel,
   consignée au worklog avec la provenance et le verdict rendu.
 
@@ -316,3 +392,7 @@ du dernier agent produit `fallback`, jamais `go`.
 - 2026-10-17 (lot des résidus de revue, après fusion dans main) : absence du champ `integrite=` vérifiée sur les replis `opt-out`, `host-inconnu`, `binaire-absent` et `delta-vide` (constat mineur de la revue C0).
 - 2026-11-06 (handoff `workflow` → `core`, M7 du pilot `2026-11-06-cout-chantier-multi-lots`, PR #21 pour la partie contrat de délégation) : option `--previous` dans `adverse-review.sh` (+ miroir jinja), section « Reviewer adverse » de `application-review.md` et étape 9 des quatre `aic-review/workflow.md` complétées du rappel de la boucle bornée ; `test-adverse-review.sh` étendu sans affaiblir ses assertions. Détail au worklog du 2026-11-06.
 - 2026-12-01 (finalisation v1.27.0) : la preuve `--out` écrit un champ vide (`base`, `head` hors `--base`/`--head`) sans espace finale (`base:`), ce qui faisait échouer `git diff --cached --check` sur chaque preuve déposée en mode `--staged`. Le lecteur `header_field` rognait déjà les espaces : aucune lecture ne change. Test : `test-adverse-review.sh`. Miroir jinja aligné.
+- 2026-12-20 (relais `quality/review-evidence-gate` → `core`, lot 1 du cadrage `2026-12-20-contre-avis-decisions-structurantes`) : mode `--decision`, trace des avis remplacés, contrôle de fin de tour coupé pour le seul contre-avis. Revue de delta inchangée : les assertions existantes de `test-adverse-review.sh` ne sont pas modifiées. Détail au worklog.
+- 2026-12-22 (lot 1 du cadrage « preuve de relecture non retouchable », porté par `core/aic-shell-review-evidence-deposit`) :
+  après une preuve de delta écrite, `adverse-review.sh` ajoute une ligne au registre des relectures, hors du dépôt ; la
+  ligne `ADVERSE_REVIEW:`, le verdict et les codes de retour sont inchangés.

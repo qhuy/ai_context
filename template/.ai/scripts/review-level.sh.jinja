@@ -98,23 +98,35 @@ command -v jq >/dev/null 2>&1 || err "jq-absent" "jq est requis pour lire le mai
 
 # --- Configuration project-owned ------------------------------------------------
 # Principe : toute lecture impossible, partielle ou ambiguë donne `error`, jamais un
-# niveau par défaut. Seule l'absence de clé retombe sur le défaut.
+# niveau par défaut. Seule l'absence de clé retombe sur le défaut. Le lecteur commun
+# rend 2 quand un fichier présent ne se lit pas (il le nomme sur la sortie d'erreur) :
+# chaque lecture regarde ce code, sans quoi un plancher perdu abaisserait le niveau.
+config_unreadable() {
+  err "configuration-illisible:review.$1" "review.$1 non lu : niveau non calculé."
+}
 max_lines=40
-if project_config_has review trivial_max_lines "" .; then
-  max_lines="$(project_config_scalar review trivial_max_lines "" .)"
-  [[ "$max_lines" =~ ^[1-9][0-9]{0,3}$ ]] \
-    || err "trivial-max-lines-invalide" "review.trivial_max_lines doit être un entier de 1 à 9999, sans zéro initial (reçu '$max_lines')."
-fi
-cfg_min="$(project_config_scalar review min_level "" .)"
+has_rc=0
+project_config_has review trivial_max_lines "" . || has_rc=$?
+case "$has_rc" in
+  0)
+    max_lines="$(project_config_scalar review trivial_max_lines "" .)" || config_unreadable trivial_max_lines
+    [[ "$max_lines" =~ ^[1-9][0-9]{0,3}$ ]] \
+      || err "trivial-max-lines-invalide" "review.trivial_max_lines doit être un entier de 1 à 9999, sans zéro initial (reçu '$max_lines')."
+    ;;
+  1) ;;
+  *) config_unreadable trivial_max_lines ;;
+esac
+cfg_min="$(project_config_scalar review min_level "" .)" || config_unreadable min_level
 if [[ -n "$cfg_min" && "$(level_rank "$cfg_min")" -lt 0 ]]; then
   err "min-level-invalide" "review.min_level doit valoir trivial, standard ou risky (reçu '$cfg_min')."
 fi
 # risky_paths : liste en style bloc seulement ; une valeur sur la ligne de la clé
 # (`[a, b]`) serait ignorée en silence, donc refusée ; un glob non supporté aussi.
-if [[ -n "$(project_config_scalar review risky_paths "" .)" ]]; then
+risky_inline="$(project_config_scalar review risky_paths "" .)" || config_unreadable risky_paths
+if [[ -n "$risky_inline" ]]; then
   err "risky-paths-invalide" "review.risky_paths doit être une liste en style bloc (un '- motif' par ligne)."
 fi
-risky_globs="$(project_config_list review risky_paths .)"
+risky_globs="$(project_config_list review risky_paths .)" || config_unreadable risky_paths
 while IFS= read -r glob; do
   [[ -n "$glob" ]] || continue
   _glob_pattern_supported "$glob" || err "risky-paths-invalide" "review.risky_paths : motif non supporté '$glob'."

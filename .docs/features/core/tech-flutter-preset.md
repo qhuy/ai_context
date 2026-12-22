@@ -74,7 +74,7 @@ Le socle de code doit s'appuyer sur un preset de règles qui existe déjà : la 
 - Code de départ Flutter : lot 10 (`core/starter-flutter-app`).
 - Contrat d'API, suite de conformité : lot 2 (`core/starter-api-contract`).
 - Mécanique `starter_code`, `Makefile`, CI du projet : lot 1 (`core/starter-engine`).
-- Retrait de `tech_profile` : prévu en v2, hors de ce chantier.
+- Retrait de `tech_profile` : prévu dans une version majeure ultérieure, hors de ce chantier.
 - Règles Cursor ou skills spécifiques par techno : hors périmètre, comme au lot 0.
 
 ### Granularité / nommage
@@ -166,3 +166,4 @@ Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve d
 - 2026-11-25 — Cadrage : `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md`.
 - 2026-11-26 — Création en phase spec depuis `.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md` (§ 10), création confirmée par le mainteneur avec les identifiants, titres, dépendances et périmètres du cahier.
 - 2026-12-19 — Test `tests/unit/test-tech-stack-presets.sh` : une ligne de déclaration ajoutée en tête (modules du registre « module → tests », `quality/gate-rapide`, lot 3) ; aucun contrôle changé.
+- 2026-12-20 — Test `tests/unit/test-tech-stack-presets.sh` : la source candidate ne reçoit plus que `copier.yml` et `template/` (clone sans fichiers extraits, étiquettes publiées gardées), déclaration étendue à tout le modèle (registre « module → tests », `quality/gate-rapide`, lot 3) ; mêmes contrôles verts et mêmes volets sautés.

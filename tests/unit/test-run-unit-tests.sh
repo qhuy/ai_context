@@ -90,6 +90,42 @@ rc=0; (cd "$tmp" && bash "$RUNNER" --jobs=1 --logs=l4t t/lockdir.sh >/dev/null) 
 check "--logs et test relatifs : résolus depuis l'appelant" "0" "$rc"
 check "--logs relatif : verrou en chemin absolu" "lock=$(cd "$tmp" && pwd)/l4t/.locks/lockdir" "$(cat "$tmp/l4t/lockdir.log" 2>/dev/null)"
 
+# 4 quater. Maintenance automatique de git coupée dans les tests : un commit ne la lance
+# pas. Le témoin la rallume pour un commit : sans lui, une trace muette passerait pour vert.
+cat > "$tmp/t/gitmaint.sh" <<'EOF'
+#!/bin/bash
+d="$(mktemp -d "${TMPDIR:-/tmp}/aic-gitmaint.XXXXXX")" || exit 1
+trap 'rm -rf "$d"' EXIT
+git init -q "$d/r" || exit 1
+commit() { GIT_TRACE="$d/$1" git -C "$d/r" -c user.email=t@t -c user.name=t "${@:2}" commit -q --allow-empty -m "$1" || exit 1; }
+commit coupe
+commit temoin -c maintenance.auto=true
+echo "reglage=$(git config maintenance.auto) appelant=$(git config aic.appelant)"
+echo "coupe=$(grep -c 'run_command: .*maintenance run' "$d/coupe") temoin=$(grep -c 'run_command: .*maintenance run' "$d/temoin")"
+EOF
+rc=0; (unset GIT_CONFIG_COUNT; bash "$RUNNER" --jobs=1 --logs="$tmp/l4q" "$tmp/t/gitmaint.sh" >/dev/null) || rc=$?
+check "maintenance de git : test joué" "0" "$rc"
+check "maintenance de git : réglage actif dans un test" "reglage=false appelant=" "$(sed -n 1p "$tmp/l4q/gitmaint.log")"
+check "maintenance de git : aucun lancement après un commit, témoin compris" "coupe=0 temoin=1" "$(sed -n 2p "$tmp/l4q/gitmaint.log")"
+rc=0; GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=aic.appelant GIT_CONFIG_VALUE_0=garde \
+  bash "$RUNNER" --jobs=1 --logs="$tmp/l4r" "$tmp/t/gitmaint.sh" >/dev/null || rc=$?
+check "maintenance de git : réglage de l'appelant gardé" "reglage=false appelant=garde" "$(sed -n 1p "$tmp/l4r/gitmaint.log")"
+rc=0; GIT_CONFIG_COUNT=abc bash "$RUNNER" --jobs=1 --logs="$tmp/l4s" "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
+check "GIT_CONFIG_COUNT illisible : 126" "126" "$rc"
+
+# 4 quinquies. Registre des relectures jetable pour toute la suite : jamais celui du poste,
+# même quand l'appelant en a choisi un.
+cat > "$tmp/t/registre.sh" <<'EOF'
+#!/bin/bash
+echo "registre=$AI_CONTEXT_REVIEW_REGISTRY"
+echo "etat=$XDG_STATE_HOME"
+EOF
+rc=0; AI_CONTEXT_REVIEW_REGISTRY="$tmp/vrai.registre" XDG_STATE_HOME="$tmp/vrai-etat" \
+  bash "$RUNNER" --jobs=1 --logs="$tmp/l4u" "$tmp/t/registre.sh" >/dev/null || rc=$?
+check "registre des relectures : test joué" "0" "$rc"
+check "registre des relectures : jetable, dans le dossier des journaux" "registre=$(cd "$tmp" && pwd)/l4u/.registre/relectures.registre" "$(sed -n 1p "$tmp/l4u/registre.log")"
+check "registre des relectures : emplacement par défaut détourné" "etat=$(cd "$tmp" && pwd)/l4u/.etat" "$(sed -n 2p "$tmp/l4u/registre.log")"
+
 # 5. Suite non lançable : code 126.
 rc=0; bash "$RUNNER" --jobs=0 "$tmp/t/pass1.sh" >/dev/null 2>&1 || rc=$?
 check "--jobs=0 refusé (suite non lancée : 126)" "126" "$rc"
@@ -316,8 +352,27 @@ check "relevé Docker coupé par AI_CONTEXT_TEST_DOCKER_CHECK=0" "0" "$(printf '
 unset "${!AIC_STARTER_@}" "${!PERF_@}" "${!UV_@}"
 long9="starter-engine tech-stack-presets starter-dotnet-api starter-python-api starter-api-contract starter-go-api starter-react-web starter-expo-app starter-flutter-app"
 sans() { local n keep=""; for n in $long9; do case " $* " in *" $n "*) ;; *) keep="$keep $n" ;; esac; done; printf '%s' "${keep# }"; }
-outils="copier git jq yq make docker go dotnet uv perl dart xmllint node"
+outils="copier git jq yq make docker go dotnet uv perl dart flutter xmllint node"
 real_git="$(command -v git)"
+# Un seul fichier pour tous les faux outils de tous les groupes, appelé par un lien à son nom :
+# macOS contrôle chaque exécutable neuf à son premier lancement, un à la fois pour tout le poste
+# (0,2 s). Un fichier par outil et par groupe retenait le premier relevé 33 s, et au-delà de sa
+# limite de 60 s à côté d'autres tests longs : relevé abandonné, contrôles en échec.
+faux="$tmp/faux-outil"
+cat > "$faux" <<EOF
+#!/bin/bash
+o="\${0##*/}" etat="\${0%/*}/../etat"
+case "\$o \$1" in
+  "git --version") ;;
+  git\ *) exec "$real_git" "\$@" ;;
+  "docker info") exec test ! -f "\$etat/docker-muet" ;;
+  "go env") exec cat "\$etat/reglages-go" ;;
+esac
+[ ! -f "\$etat/fige-\$o" ] || . "\$etat/fige-\$o"
+[ ! -f "\$etat/r-\$o" ] || exit 1
+cat "\$etat/v-\$o"
+EOF
+chmod +x "$faux"
 rgit() { git -C "$reg" -c user.email=t@t -c user.name=t -c commit.gpgsign=false -c tag.gpgsign=false "$@"; }
 passe() {
   rc=0; : > "$etat/joues"
@@ -347,15 +402,8 @@ depot() {
   regle="$reg/template/.ai/rules/tech-go.md.jinja"
   for f in "$moteur" "$code" "$regle" "$reg/copier.yml" "$reg/.docs/fiche.md" "$reg/.ai/scripts/s.sh"; do mkdir -p "$(dirname "$f")"; echo x > "$f"; done
   echo '*.ignore' > "$reg/.gitignore"
-  for o in $outils; do
-    echo "$o 1.0" > "$etat/v-$o"
-    { echo '#!/bin/bash'
-      if [ "$o" = git ]; then printf '[ "$1" = --version ] || exec "%s" "$@"\n' "$real_git"; fi
-      if [ "$o" = docker ]; then printf '[ "$1" != info ] || exec test ! -f "%s/docker-muet"\n' "$etat"; fi
-      printf '[ ! -f "%s/fige-%s" ] || . "%s/fige-%s"\n' "$etat" "$o" "$etat" "$o"
-      printf '[ ! -f "%s/r-%s" ] || exit 1\ncat "%s/v-%s"\n' "$etat" "$o" "$etat" "$o"; } > "$rb/$o"
-    chmod +x "$rb/$o"
-  done
+  : > "$etat/reglages-go"
+  for o in $outils; do echo "$o 1.0" > "$etat/v-$o"; ln -s "$faux" "$rb/$o"; done
   rgit init -q; rgit add -A; rgit commit -qm init; rgit tag v1.20.0; rgit tag v2.0.0
   passe
 }
@@ -368,20 +416,25 @@ groupe_contenu() {
   check "registre, second passage : les neuf tests longs, et eux seuls" "$long9 / 9" "$(sig WOULD_SKIP) / $(signaux)"
   check "registre, second passage : tout est joué" "10" "$(grep -c . "$etat/joues")"
   check "registre, second passage : mêmes lignes PASS, ligne finale et code" "0 10 UNIT_TESTS: ok total=10 passed=10 failed=0" "$rc $(printf '%s\n' "$out" | grep -c '^PASS ') $(last "$out")"
-  check "WOULD_SKIP : modules des tests qui dépendent du modèle entier" "2" "$(printf '%s\n' "$out" | grep -cE "^WOULD_SKIP test-(starter-engine|tech-stack-presets) modules=code-de-depart,rendu-et-regles,cadre-agents last_green=$date_re skipped_parts=0\$" || true)"
-  check "WOULD_SKIP : modules des sept autres" "7" "$(printf '%s\n' "$out" | grep -cE "^WOULD_SKIP [^ ]+ modules=code-de-depart,rendu-et-regles last_green=$date_re skipped_parts=0\$" || true)"
+  check "WOULD_SKIP : les neuf dépendent du modèle entier" "9" "$(printf '%s\n' "$out" | grep -cE "^WOULD_SKIP [^ ]+ modules=code-de-depart,rendu-et-regles,cadre-agents last_green=$date_re skipped_parts=0\$" || true)"
   passe --quiet "$reg/tests/unit/test-starter-go-api.sh" "$reg/tests/unit/test-court.sh"
   check "registre : sous-ensemble et --quiet, seul le test long joué est relevé" "starter-go-api / 1" "$(sig WOULD_SKIP) / $(signaux)"
 
+  # Les neuf tests rendent tout le modèle : un octet du cadre des agents suffit.
+  echo y >> "$moteur"; passe
+  check "cadre des agents modifié : aucun des neuf" "0" "$(signaux)"
+  # Le choix par module reste possible : deux tests qui ne déclarent que deux modules, pour l'essai.
+  decl starter-go-api '# registre: modules=code-de-depart,rendu-et-regles'
+  decl starter-react-web '# registre: modules=code-de-depart,rendu-et-regles'; passe
   # Contenu : un octet, un fichier neuf, un droit d'exécution, un fichier retiré.
   echo y >> "$moteur"; passe
-  check "cadre des agents modifié : un module sur trois suffit à retirer le relevé" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "module non déclaré modifié : seuls les tests qui le déclarent perdent le relevé" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
   chmod +x "$moteur"; passe
-  check "droit d'exécution changé : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "droit d'exécution changé : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
   echo z > "$reg/template/neuf.md"; passe
-  check "fichier neuf non suivi : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "fichier neuf non suivi : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
   rm "$moteur"; passe
-  check "fichier retiré : même effet" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "fichier retiré : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
   echo y >> "$code"; passe
   check "code de départ modifié : aucun des neuf" "0" "$(signaux)"
   echo y >> "$regle"; passe
@@ -401,6 +454,10 @@ groupe_propre() {
   check "nouvelle étiquette v* : test-starter-engine seul" "$(sans starter-engine)" "$(sig WOULD_SKIP)"
   rgit tag -f v1.20.0 >/dev/null; passe
   check "étiquette v1.20.0 déplacée : test-tech-stack-presets seul" "$(sans tech-stack-presets)" "$(sig WOULD_SKIP)"
+  rgit tag vnext; passe; passe
+  check "étiquette vnext posée : les neuf" "$long9" "$(sig WOULD_SKIP)"
+  rgit commit -q --allow-empty -m trois; rgit tag v2.2.0; passe
+  check "nouvelle version à côté de vnext : test-starter-engine seul" "$(sans starter-engine)" "$(sig WOULD_SKIP)"
 }
 
 # Part commune : outils, Docker, variables, lanceur.
@@ -414,7 +471,7 @@ groupe_versions() { # <groupe> <outils>
   check "versions stables ($1) : les neuf de nouveau" "$long9" "$(sig WOULD_SKIP)"
 }
 groupe_versions1() { groupe_versions versions1 "copier git jq yq make docker go"; }
-groupe_versions2() { groupe_versions versions2 "dotnet uv perl dart xmllint node"; }
+groupe_versions2() { groupe_versions versions2 "dotnet uv perl dart flutter xmllint node"; }
 
 groupe_outils() {
   depot outils
@@ -422,6 +479,14 @@ groupe_outils() {
   check "version illisible (code non nul) : aucun des neuf" "0 0" "$rc $(signaux)"
   rm "$etat/r-dart"; passe
   check "version de nouveau lisible : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
+  echo 'echo "en attente" >&2' > "$etat/fige-flutter"; passe; rm "$etat/fige-flutter"
+  check "message d'attente sur la sortie d'erreur : les neuf" "$long9" "$(sig WOULD_SKIP)"
+  # Rien sur la sortie normale, puis échec au second appel, qui lit la sortie d'erreur.
+  printf '[ -f "%s/bascule" ] || { touch "%s/bascule"; exit 0; }\nrm "%s/bascule"; echo "outil indisponible" >&2; exit 42\n' "$etat" "$etat" "$etat" > "$etat/fige-xmllint"
+  passe; rm "$etat/fige-xmllint"
+  check "version lue sur la sortie d'erreur, en échec : aucun des neuf" "0" "$(signaux)"
+  passe
+  check "version lue sur la sortie d'erreur, en échec : rien de mémorisé" "$long9" "$(sig WOULD_SKIP)"
   : > "$etat/v-node"; passe
   check "version illisible (réponse vide) : aucun des neuf" "0" "$(signaux)"
   echo "node 1.0" > "$etat/v-node"; mv "$rb/dart" "$t13/dart-range"; passe
@@ -444,23 +509,41 @@ groupe_variables() {
     [ "$v" != UV_ESSAI ] || { passe; check "variable stable : les neuf" "$long9" "$(sig WOULD_SKIP)"; }
     unset "$v"
   done
+  passe
+  # Autre session du poste : variables de session, agent SSH et variable sans rapport changés.
+  for v in SSH_AUTH_SOCK TERM_SESSION_ID CLAUDE_CODE_SESSION_ID; do export "$v=session-a"; done; passe
+  for v in SSH_AUTH_SOCK TERM_SESSION_ID CLAUDE_CODE_SESSION_ID SANS_RAPPORT; do export "$v=session-b"; done; passe
+  check "autre session, une variable sans rapport en plus : les neuf" "$long9" "$(sig WOULD_SKIP)"
+  unset SSH_AUTH_SOCK TERM_SESSION_ID CLAUDE_CODE_SESSION_ID SANS_RAPPORT
+  # Secret : jamais sur la sortie, même avec `bash -x`, ni dans les journaux ni dans la mémoire.
+  secret="jeton-factice-$$-4f2a9"; export UV_JETON="$secret"; passe; passe
+  trace="$(PATH="$rb:/usr/bin:/bin" TMPDIR="$t13/journaux" AI_CONTEXT_TEST_DOCKER_CHECK=0 bash -x "$reg/tests/run-unit-tests.sh" --jobs=10 2>&1 || true)"
+  unset UV_JETON
+  check "secret : relevé normal" "$long9" "$(sig WOULD_SKIP)"
+  check "secret : ni sur la sortie, ni dans la trace, ni sur le disque" "0 0 0" "$(printf '%s\n' "$out" | grep -cF "$secret" || true) $(printf '%s\n' "$trace" | grep -cF "$secret" || true) $(grep -rlF "$secret" "$t13/journaux" "$reg" 2>/dev/null | grep -c . || true)"
+  passe
+  echo "GOFLAGS='-mod=vendor'" > "$etat/reglages-go"; passe
+  check "réglage de Go changé : aucun des neuf" "0" "$(signaux)"
+  passe
+  check "réglage de Go stable : les neuf" "$long9" "$(sig WOULD_SKIP)"
   echo '# y' >> "$reg/tests/run-unit-tests.sh"; passe
   check "lanceur modifié : aucun des neuf" "0" "$(signaux)"
 }
 
 groupe_rouges() {
+  export AI_CONTEXT_TEST_MAX_SECONDS=40 AI_CONTEXT_TEST_GRACE_SECONDS=1
   depot rouges
   # Rouge, arrêt, saut : rien de mémorisé, dernier vert gardé.
   echo 'exit 1' > "$etat/starter-go-api"; passe
   check "rouge sur la même empreinte : WOULD_MISS" "1 starter-go-api" "$rc $(sig WOULD_MISS)"
-  check "WOULD_MISS : forme" "1" "$(printf '%s\n' "$out" | grep -cE "^WOULD_MISS test-starter-go-api modules=code-de-depart,rendu-et-regles last_green=$date_re\$" || true)"
+  check "WOULD_MISS : forme" "1" "$(printf '%s\n' "$out" | grep -cE "^WOULD_MISS test-starter-go-api modules=code-de-depart,rendu-et-regles,cadre-agents last_green=$date_re\$" || true)"
   check "WOULD_MISS : jamais avec WOULD_SKIP" "$(sans starter-go-api)" "$(sig WOULD_SKIP)"
   rm "$etat/starter-go-api"; passe
   check "après un rouge : le dernier vert est resté" "$long9" "$(sig WOULD_SKIP)"
   echo a >> "$code"
-  echo 'exit 1' > "$etat/starter-go-api"; echo 'sleep 60' > "$etat/starter-react-web"
+  echo 'exit 1' > "$etat/starter-go-api"; echo 'sleep 120' > "$etat/starter-react-web"
   echo 'echo "⏭️  test-starter-expo-app SKIP (node absent)"; exit 0' > "$etat/starter-expo-app"
-  export AI_CONTEXT_TEST_MAX_SECONDS=12 AI_CONTEXT_TEST_GRACE_SECONDS=1; passe; unset AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS
+  passe
   check "nouveau contenu : aucun signal, même pour un rouge" "0" "$(signaux)"
   check "nouveau contenu : le test trop long est arrêté" "1" "$(printf '%s\n' "$out" | grep -c '^TIMEOUT test-starter-react-web ' || true)"
   rm "$etat/starter-go-api" "$etat/starter-react-web" "$etat/starter-expo-app"; passe
@@ -474,11 +557,13 @@ groupe_rouges() {
 
 # Même empreinte que le dernier vert : arrêt, saut en entier, volets sautés.
 groupe_sauts() {
+  # 40 s : le relevé a la même limite, et un poste chargé le ralentit.
+  export AI_CONTEXT_TEST_MAX_SECONDS=40 AI_CONTEXT_TEST_GRACE_SECONDS=1
   depot sauts
-  echo 'sleep 60' > "$etat/starter-react-web"
+  echo 'sleep 120' > "$etat/starter-react-web"
   echo 'echo "⏭️  test-starter-expo-app SKIP (node absent)"; exit 0' > "$etat/starter-expo-app"
   echo 'echo "  ⏭️  volet a sauté"; echo "⏭️  volet b sauté"; echo "dit ⏭️ au milieu"' > "$etat/starter-go-api"
-  export AI_CONTEXT_TEST_MAX_SECONDS=12 AI_CONTEXT_TEST_GRACE_SECONDS=1; passe; unset AI_CONTEXT_TEST_MAX_SECONDS AI_CONTEXT_TEST_GRACE_SECONDS
+  passe
   check "arrêté par la limite, même empreinte : WOULD_MISS" "starter-react-web" "$(sig WOULD_MISS)"
   check "sauté en entier, même empreinte : pas de signal" "$(sans starter-react-web starter-expo-app)" "$(sig WOULD_SKIP)"
   check "volets sautés : comptés" "1" "$(printf '%s\n' "$out" | grep -c '^WOULD_SKIP test-starter-go-api .* skipped_parts=2$' || true)"
@@ -490,16 +575,16 @@ groupe_pendant() {
   depot pendant
   # Fichier modifié pendant la suite, par l'un des tests.
   printf 'echo m >> "%s"\n' "$reg/template/neuf.md" > "$etat/starter-go-api"; passe
-  check "fichier modifié pendant la suite : rien pour les tests qui en dépendent" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "fichier modifié pendant la suite : aucun des neuf" "0" "$(signaux)"
   rm "$etat/starter-go-api"; passe
-  check "fichier modifié pendant la suite : rien n'a été mémorisé" "$(sans starter-engine tech-stack-presets)" "$(sig WOULD_SKIP)"
+  check "fichier modifié pendant la suite : rien n'a été mémorisé" "0" "$(signaux)"
 
   # Limite de 24 heures des vrais audits de sécurité.
   vieillir 86000; passe
   check "audit réel, dernier vert de moins de 24 h : relevé" "$long9" "$(sig WOULD_SKIP)"
   vieillir 90000; passe
   check "audit réel, dernier vert de plus de 24 h : rien pour lui seul" "$(sans starter-api-contract)" "$(sig WOULD_SKIP)"
-  vieillir 90000; export AI_CONTEXT_TEST_AUDIT_MAX_HOURS=48; passe; unset AI_CONTEXT_TEST_AUDIT_MAX_HOURS
+  export AI_CONTEXT_TEST_AUDIT_MAX_HOURS=48; passe; vieillir 90000; passe; unset AI_CONTEXT_TEST_AUDIT_MAX_HOURS
   check "audit réel, limite réglée à 48 h : relevé" "$long9" "$(sig WOULD_SKIP)"
   export AIC_STARTER_LIVE=1; passe; vieillir 90000; passe; unset AIC_STARTER_LIVE
   check "volet réel, plus de 24 h : seul le test sans audit est relevé" "tech-stack-presets" "$(sig WOULD_SKIP)"
@@ -599,8 +684,30 @@ while read -r sorte _ chemin; do
   case "$sorte" in module|reste) [ -n "$(git ls-files -- ":(glob)$chemin" | sed -n 1p)" ] || morts="$morts $chemin" ;; esac
 done < tests/test-modules.conf
 check "registre : chaque chemin de module désigne un fichier suivi" "" "$morts"
-verifies="$(for n in $long9; do sed -n 's/.*for bin in \([^;]*\);.*/\1/p; s/.*command -v \([a-z][a-z]*\).*/\1/p' "tests/unit/test-$n.sh"; done | tr ' ' '\n' | sort -u)"
+verifies="$(for n in $long9; do sed -n 's/.*for bin in \([^;]*\);.*/\1/p; s/.*command -v \([a-z][a-z]*\).*/\1/p; s/.*"$(\([a-z][a-z]*\) --version.*/\1/p' "tests/unit/test-$n.sh"; done | tr ' ' '\n' | sort -u)"
 check "registre : liste commune = outils vérifiés au départ par les neuf tests" "$verifies" "$(sed -n 's/^outil \([^ ]*\) .*/\1/p' tests/test-modules.conf | sort)"
+
+# 15. Source candidate de test-starter-engine et test-tech-stack-presets : leur vrai extrait, joué
+# sur un dépôt qui porte tout ce qui les trompait. Elle ne contient que copier.yml et template/.
+hote="$tmp/hote"; mkdir -p "$hote/template/sous" "$hote/docs"
+hgit() { git -C "$hote" -c user.email=t@t -c user.name=t -c commit.gpgsign=false -c tag.gpgsign=false "$@"; }
+git init -q "$hote"; echo q > "$hote/copier.yml"; echo doc > "$hote/docs/retire.md"
+printf 'un\n' > "$hote/template/sous/garde.sh"; echo deux > "$hote/template/retire.md"; echo '*.lock' > "$hote/template/.gitignore"; echo l > "$hote/template/a.lock"
+printf '* text=auto eol=crlf\n' > "$hote/.gitattributes"
+hgit add -A; hgit add -f template/a.lock; hgit commit -qm init 2>/dev/null; hgit tag v1.20.0; hgit tag v1.30.0
+hgit update-index --add --cacheinfo "160000,$(hgit rev-parse HEAD),fantome"; hgit commit -qm "sous-module fantôme"
+rm "$hote/docs/retire.md" "$hote/template/retire.md"; ln -s nulle-part "$hote/lien-casse"; git init -q "$hote/imbrique"; echo neuf > "$hote/template/neuf.md"
+for n in starter-engine tech-stack-presets; do
+  e="$tmp/extrait-$n"; mkdir -p "$e/src"; cp "$hote/copier.yml" "$e/src/"; cp -R "$hote/template" "$e/src/template"
+  { echo 'set -euo pipefail; repo_root="$1" tmp="$2" src="$2/src"; fail() { echo "$1" >&2; exit 1; }'
+    sed -n '/^tpl="\$tmp\/tpl"$/,/^gitc tag .*v999\.0\.0/p' "tests/unit/test-$n.sh"; } > "$e/extrait.sh"
+  rc=0; /bin/bash "$e/extrait.sh" "$hote" "$e" > "$e/sortie" 2>&1 || rc=$?
+  check "$n : source candidate préparée malgré un fichier supprimé, un lien cassé, un dépôt imbriqué et un faux sous-module" "0" "$rc"
+  check "$n : la source candidate est le modèle du disque, et rien d'autre" "copier.yml template/.gitignore template/a.lock template/neuf.md template/sous/garde.sh" "$(git -C "$e/tpl" ls-tree -r --name-only v999.0.0 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"
+  git clone -q -b v999.0.0 "$e/tpl" "$e/copie" 2>/dev/null || true
+  check "$n : fins de ligne du modèle gardées malgré .gitattributes" "un" "$(cat "$e/copie/template/sous/garde.sh" 2>/dev/null)"
+  check "$n : étiquettes publiées gardées" "v1.20.0 v1.30.0 v999.0.0" "$(git -C "$e/tpl" tag 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"
+done
 
 # 9. Câblage : la suite configurée passe par le lanceur, le smoke ne rejoue pas tests/unit.
 cmd="$(bash -c '. .ai/scripts/_lib.sh; _read_yaml_scalar quality full_test_cmd .ai/project/config.yml')"

@@ -509,6 +509,82 @@ set_config $'review:\n  risky_paths:\n    - foo**bar\n'
 run; check "glob non supporté dans risky_paths : error" "1" "$(is_error risky-paths-invalide)"
 unset_config
 
+# --- Configuration illisible : error, jamais le niveau par défaut ---------------------------------------
+# Le lecteur commun (_lib.sh) rend le code 2 quand un fichier de configuration présent ne se lit
+# pas ; un plancher ou des chemins risqués perdus abaisseraient le niveau sans le dire.
+# run_err : comme run, la sortie d'erreur gardée dans ERR. `$1` : script à lancer.
+run_err() {
+  local script="$1" rc=0 errf="$tmp/stderr"; shift
+  OUT="$(bash "$script" "$@" 2>"$errf")" || rc=$?; RC=$rc; ERR="$(cat "$errf")"
+}
+# expect_unreadable <libellé> <clé> : error nommant la clé, code 1, aucun niveau, la ligne du lecteur visible.
+expect_unreadable() {
+  check "$1 : error" "REVIEW_LEVEL: error reason=configuration-illisible:review.$2" "$(head -1 <<<"$OUT")"
+  check "  code 1" "1" "$RC"
+  check "  jamais un niveau" "0" "$(printf '%s\n' "$OUT" | grep -cE '^REVIEW_LEVEL: (trivial|standard|risky)' | tr -d ' ')"
+  check "  ligne du lecteur visible" "1" "$(printf '%s\n' "$ERR" | grep -c '^configuration illisible : .* (réglage non lu)$' | sed 's/^[1-9][0-9]*$/1/')"
+}
+set_config $'review:\n  min_level: risky\n'
+printf 'une ligne\n' > docs/note.txt; git add docs/note.txt
+run_err "$SCRIPT" --staged
+check "témoin lisible : min_level risky relève le niveau" "REVIEW_LEVEL: risky reasons=non-doc:docs/note.txt,min-level:risky" "$OUT"
+check "  rien sur la sortie d'erreur" "" "$ERR"
+rm .ai/project/config.yml; mkdir .ai/project/config.yml
+run_err "$SCRIPT" --staged
+expect_unreadable "dossier à la place de .ai/project/config.yml (première lecture : la clé trivial_max_lines)" trivial_max_lines
+rmdir .ai/project/config.yml; git checkout -q -- .ai/project/config.yml
+if [ "$(id -u)" -ne 0 ]; then
+  chmod 000 .ai/project/config.yml
+  run_err "$SCRIPT" --staged
+  chmod 644 .ai/project/config.yml
+  expect_unreadable "fichier sans droit de lecture" trivial_max_lines
+fi
+# Repli sur .ai/config.yml : la clé que .ai/project/config.yml ne déclare pas y est cherchée.
+set_config $'review:\n  trivial_max_lines: 40\n'
+mkdir .ai/config.yml; lines 2 NOTES.md; git add NOTES.md
+run_err "$SCRIPT" --staged
+expect_unreadable ".ai/config.yml illisible, min_level non déclaré dans le projet" min_level
+set_config $'review:\n  trivial_max_lines: 40\n  min_level: risky\n'
+mkdir .ai/config.yml; lines 2 NOTES.md; git add NOTES.md
+run_err "$SCRIPT" --staged
+expect_unreadable ".ai/config.yml illisible, risky_paths non déclaré dans le projet" risky_paths
+# Chaque lecture, une à une : une copie des scripts dont _lib.sh simule l'échec d'une seule lecture
+# (AIC_TEST_FAIL_READ=<fonction>:<section>.<clé>) ; le script testé reste celui du dépôt.
+cp -R "$ROOT/.ai/scripts" "$tmp/scripts"
+cat >> "$tmp/scripts/_lib.sh" <<'SHIM'
+for _f in project_config_has project_config_scalar project_config_list; do
+  eval "$(declare -f "$_f" | sed "1s/^$_f /_vrai_$_f /")"
+done
+_simule_echec() {
+  [ "${AIC_TEST_FAIL_READ:-}" = "$1:$2.$3" ] || return 1
+  printf 'configuration illisible : %s (réglage non lu)\n' simule >&2
+}
+project_config_has() { _simule_echec has "$1" "$2" && return 2; _vrai_project_config_has "$@"; }
+project_config_scalar() { _simule_echec scalar "$1" "$2" && return 2; _vrai_project_config_scalar "$@"; }
+project_config_list() { _simule_echec list "$1" "$2" && return 2; _vrai_project_config_list "$@"; }
+SHIM
+set_config $'review:\n  trivial_max_lines: 40\n  min_level: risky\n  risky_paths:\n    - "billing/**"\n'
+lines 2 NOTES.md; git add NOTES.md
+run_err "$tmp/scripts/review-level.sh" --staged
+check "copie simulée sans échec : même niveau que le script du dépôt" "REVIEW_LEVEL: risky reasons=docs-only,lines=2,min-level:risky" "$OUT"
+check "  rien sur la sortie d'erreur" "" "$ERR"
+for read_case in has:trivial_max_lines scalar:trivial_max_lines scalar:min_level scalar:risky_paths list:risky_paths; do
+  AIC_TEST_FAIL_READ="${read_case%%:*}:review.${read_case#*:}" run_err "$tmp/scripts/review-level.sh" --staged
+  expect_unreadable "lecture $read_case en échec" "${read_case#*:}"
+done
+# Ce qui ne change pas : clé absente et fichier absent retombent sur le défaut, sans ligne d'erreur.
+set_config $'review:\n  risky_paths:\n    - "billing/**"\n'
+lines 2 NOTES.md; git add NOTES.md
+run_err "$SCRIPT" --staged
+check "clé min_level absente : défaut, sans erreur" "REVIEW_LEVEL: trivial reasons=docs-only,lines=2" "$OUT"
+check "  rien sur la sortie d'erreur" "" "$ERR"
+unset_config
+lines 2 NOTES.md; git add NOTES.md
+run_err "$SCRIPT" --staged
+check "aucun fichier de configuration : défaut, sans erreur" "REVIEW_LEVEL: trivial reasons=docs-only,lines=2" "$OUT"
+check "  rien sur la sortie d'erreur" "" "$ERR"
+fresh
+
 # --- Plafond de raisons et lecture seule -----------------------------------------------------------------
 mkdir -p .githooks
 for i in 1 2 3 4 5 6 7 8; do printf 'h\n' > ".githooks/h$i"; done

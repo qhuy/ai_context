@@ -22,7 +22,7 @@
 # Prérequis : copier, go, make, jq, yq. AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un
 # prérequis absent fait échouer le test au lieu de le sauter, Docker compris pour
 # le volet conteneur.
-# registre: modules=code-de-depart,rendu-et-regles audit=toujours
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents audit=toujours
 
 set -euo pipefail
 

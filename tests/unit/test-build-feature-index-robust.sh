@@ -48,4 +48,39 @@ else
   echo "  (yq absent : fallback awk tolérant, pas de crash — OK)"
 fi
 
+# Liste des fiches écrite dans un tube plein : avec Bash 3.2, une boucle du shell qui écrit
+# dans un tube pendant que son propre processus enfant se termine perd son écriture
+# (« printf: write error: Interrupted system call »). Un tri retardé remplit le tube ; plus
+# de 64 Ko de chemins y bloquent l'écrivain pendant que le parcours des fiches finit.
+long_scope="$(printf 's%.0s' {1..200})"
+long_name="$(printf 'f%.0s' {1..100})"
+mkdir -p "$tmp/long/.ai/scripts" "$tmp/long/.ai/schema" "$tmp/long/.docs/features/$long_scope" "$tmp/bin"
+cp "$tmp/.ai/scripts/"*.sh "$tmp/long/.ai/scripts/"
+cp "$tmp/.ai/schema/feature.schema.json" "$tmp/long/.ai/schema/"
+cp "$tmp/.ai/config.yml" "$tmp/long/.ai/config.yml"
+for i in {101..350}; do
+  printf -- '---\nid: f%s\nscope: test\ntitle: f%s\nstatus: active\ntype: feature\ndepends_on: []\ntouches: []\n---\n' "$i" "$i" \
+    > "$tmp/long/.docs/features/$long_scope/$long_name$i.md"
+done
+printf '#!/bin/sh\nsleep 1\nexec "%s" "$@"\n' "$(command -v sort)" > "$tmp/bin/sort"
+chmod +x "$tmp/bin/sort"
+rc=0
+out="$(PATH="$tmp/bin:$PATH" bash "$tmp/long/.ai/scripts/build-feature-index.sh" 2>"$tmp/long.err")" || rc=$?
+[[ "$rc" -eq 0 && ! -s "$tmp/long.err" ]] \
+  || fail "liste longue, tri lent : code $rc, sortie d'erreur attendue vide : $(cut -c1-300 "$tmp/long.err" | head -n 3)"
+[[ "$(jq '.features | length' <<<"$out")" == 250 ]] || fail "liste longue, tri lent : $(jq '.features | length' <<<"$out") fiches indexées, 250 attendues"
+echo "  (liste longue, tri lent : 250 fiches, aucune erreur d'écriture ✓)"
+
+# Même défaut dans find_feature_docs (_lib.sh), sous arrêt à la première erreur, comme les
+# scripts qui l'appellent : un lecteur lent bloque l'écrivain, et un find qui attend une
+# demi-seconde avant de finir se termine pendant ce blocage.
+mkdir -p "$tmp/bin-find"
+printf '#!/bin/sh\n"%s" "$@"\nrc=$?\nsleep 0.5\nexit $rc\n' "$(type -P find)" > "$tmp/bin-find/find"
+chmod +x "$tmp/bin-find/find"
+rc=0
+n="$(cd "$tmp/long" && PATH="$tmp/bin-find:$PATH" bash -c 'set -euo pipefail; . .ai/scripts/_lib.sh; find_feature_docs .docs/features | { sleep 1; tr -cd "\\0" | wc -c | tr -d " "; }' 2>"$tmp/find.err")" || rc=$?
+[[ "$rc" -eq 0 && "$n" == 250 && ! -s "$tmp/find.err" ]] \
+  || fail "find_feature_docs, lecteur lent : code $rc, $n fiches listées sur 250 : $(cut -c1-300 "$tmp/find.err" | head -n 3)"
+echo "  (find_feature_docs, lecteur lent : 250 fiches ✓)"
+
 echo "✅ test-build-feature-index-robust PASS"

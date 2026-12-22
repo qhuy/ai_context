@@ -90,6 +90,13 @@ Cette fiche couvre uniquement la validation des configs agent. Les règles de fo
 - Les configs Codex futures sont validées de façon prudente : scripts référencés, signaux de risque, absence de mutation.
 - Les warnings ne remplacent pas les fails structuraux.
 - Un fichier `.codex/*.json` portant un objet `hooks` (config hooks Codex native, contrat `workflow/codex-hooks-parity`) est validé avec la même rigueur que le bloc Claude : command non vide, timeout entier positif obligatoire (le défaut Codex de 600 s est jugé trop laxiste), scripts référencés existants, objet hooks non vide. Les autres fichiers `.codex/*` gardent la validation prudente historique.
+- Boucles nourries par `< <(commande)` (2026-12-21) : chaque boucle range toute son entrée dans un tableau, puis
+  parcourt ce tableau, pour ne jamais écrire pendant que la commande tourne (Bash 3.2). Recherche faite avant de
+  choisir : `rg -n 'mapfile|readarray|read_all|read_lines|lines_to_array|slurp' .ai/scripts` ne trouve aucune
+  fonction partagée de ce genre (seulement l'option `--slurpfile` de jq) ; `mapfile` n'existe pas en Bash 3.2.
+  Candidat : le remède écrit en ligne par les lots livrés `3b153383` (core) et `ceb374b0` (workflow). Décision :
+  réutiliser cette tournure en ligne ; aucune fonction créée. Une fonction partagée relèverait de la racine du
+  périmètre core : question laissée ouverte au suivi du pilote.
 
 ## Comportement attendu
 
@@ -131,3 +138,13 @@ Cette fiche couvre uniquement la validation des configs agent. Les règles de fo
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le lot ajoute la déclaration des règles métier d'une fiche de fonction (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôle `knowledge check-links --declaration`) ; fichiers de cette fiche touchés : `.ai/workflows/quality-gate.md`. Comportement propre à cette fiche inchangé.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, revue du lot) : la gate n'exige la déclaration que pour une fiche close ou qu'on clôt ; une simple retouche n'y contrôle que les liens du changement.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, reprise de la conception du verdict) : la gate ne porte plus l'exigence de déclaration (elle ne distingue pas clôture et retouche) ; `feature-done` seul la porte.
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`) : la Phase 1 de `quality-gate.md` (et son miroir) lance `bash .ai/scripts/aic.sh ship` au lieu d'une liste de douze commandes ; `check-agent-config.sh` y reste bloquant, à la même place.
+- 2026-12-20 (HANDOFF core → quality, porteur `core/aic-surface-canonical`, code de retour) : `aic.sh ship` rend 1 quand un contrôle bloquant échoue, et la Phase 1 de `quality-gate.md` (et son miroir) décide sur ce code ; un échec de `check-agent-config.sh` bloque donc par ce code.
+- 2026-12-20 (traversée par `core/aic-surface-canonical`, contrôles des règles) : `check-agent-config.sh` (et miroir) refuse un hook `Stop` de `.claude/settings.json` ou d'un JSON de `.codex/` qui cite `check-feature-freshness.sh`, même dans une commande composée (son code retour est ignoré sur `Stop`) ; seuls `stop-doc-gate.sh` et `stop-sequence.sh` portent ce contrôle. Tests rouge et verts dans `test-check-agent-config.sh`. `quality-gate.md` (et miroir) : la Phase 3 ne liste plus phase, blocages et journal, désormais lus par `aic.sh ship <scope/id>`.
+- 2026-12-21 : réouverture courte. Sous le Bash 3.2 de macOS, sept boucles de `check-agent-config.sh` nourries par
+  `< <(commande)` écrivaient (`ok`, `ko`, ou les deux par `check_command_refs`) pendant que la commande tournait
+  encore : l'écriture pouvait être interrompue (« Interrupted system call ») et le script s'arrêtait en code 1 en
+  perdant des lignes, même sur une configuration valide. Les sept lisent désormais toute leur entrée dans un tableau
+  avant d'écrire, remède écrit en ligne dans chaque boucle (aucune fonction créée) ; la boucle qui range la liste des fichiers `.codex` n'écrit rien et reste telle
+  quelle. Sorties et codes de retour inchangés. Scénario sous `/bin/bash` 3.2 dans `test-check-agent-config.sh`.
+  Détail et preuves : worklog, entrées du 2026-12-21.

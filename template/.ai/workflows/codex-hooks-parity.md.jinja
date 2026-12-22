@@ -58,17 +58,7 @@ Le **primitive agnostique** sous-jacent reste l'outil pour la CI, les scripts et
 bash .ai/scripts/check-feature-freshness.sh --worktree --strict   # exit 1 = échec détecté, à interpréter par l'appelant
 ```
 
-⚠️ Ne PAS brancher ce primitive brut sur l'événement `Stop` — son code retour ne bloque rien là-bas :
-
-```json
-{ "hooks": { "Stop": [ { "hooks": [ {
-  "type": "command",
-  "command": "bash .ai/scripts/check-feature-freshness.sh --worktree --strict",
-  "timeout": 20
-} ] } ] } }
-```
-
-ANTI-EXEMPLE (même sémantique en TOML `[hooks]`) : sur `Stop`, un code retour non nul est traité comme une erreur de hook signalée puis ignorée (Codex continue) ; le blocage passe par le JSON `decision:block`, que seul `stop-doc-gate.sh` émet.
+⚠️ Ne PAS brancher ce primitive brut sur l'événement `Stop` : son code retour y est une erreur de hook signalée puis ignorée (Codex continue) ; le blocage passe par le JSON `decision:block`, que seul `stop-doc-gate.sh` émet. `check-agent-config.sh` refuse ce branchement, même dans une commande composée, dans les fichiers JSON (Claude et Codex) ; en TOML, rien ne le contrôle.
 
 Contraintes : opt-out possible (`enable_codex_hooks=false`) ; hooks projet chargés seulement si la couche `.codex/` est trustée ; `AIC_DOC_GATE=off` reste l'échappatoire ; fallback documenté (commit-msg + CI) si Codex n'exécute pas le hook ; la config doit passer `check-agent-config.sh`.
 

@@ -1,0 +1,16 @@
+# Fichiers locaux du runtime AI Context, à ne jamais archiver. Équivalent TFVC de .ai/.gitignore, que
+# TFVC ne lit pas. Vaut pour ce dossier et ses sous-dossiers.
+.feature-index.json*
+.feature-index.checked*
+.session-edits.log
+.session-edits.flushed
+.session-docs.log
+.progress-history.jsonl
+.context-relevance.jsonl
+.context-relevance.jsonl.old
+.session-injected-docs
+.baseline-results
+.docs-baseline.json
+neighbors.local
+# Journal de la barrière avant archivage (check-delivery-barrier.sh report).
+.barriere.journal
