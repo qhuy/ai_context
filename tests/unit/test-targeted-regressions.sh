@@ -33,6 +33,16 @@ echo "═══ test-targeted-regressions ═══"
 
 copier_skipped=0
 
+# Git ignore un hook non exécutable : tous ceux du gabarit le sont dans l'index.
+hooks_modes="$(git ls-files -s -- template/.githooks ':!template/.githooks/README.md.jinja')"
+hooks_bad="$(grep -v '^100755 ' <<<"$hooks_modes" || true)"
+if [[ -z "$hooks_modes" || -n "$hooks_bad" ]]; then
+  echo "✗ hooks du gabarit absents ou non exécutables dans l'index Git :"
+  echo "$hooks_bad"
+  exit 1
+fi
+echo "  ✓ hooks du gabarit exécutables dans l'index"
+
 copy_repo "fallback"
 (
   cd "$tmp/fallback"
@@ -180,6 +190,24 @@ if require_copier_or_skip; then
     [[ -d "$out_strict/.githooks" && -d "$out_strict/.github/workflows" ]]
   )
   echo "  ✓ modes adoption standard/lite/strict"
+
+  # Rendu neuf, core.hooksPath seul, sans chmod : pre-commit doit tourner.
+  (
+    cd "$tmp/mode-standard"
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    git init -q .
+    git config user.email "test@example.invalid"
+    git config user.name "test"
+    git config core.hooksPath .githooks
+    git add -A
+    if ! GIT_TRACE=1 git commit -q -m "chore: seed" >"$tmp/commit.log" 2>&1 \
+      || ! grep 'start_command: .githooks/pre-commit' "$tmp/commit.log" >/dev/null; then
+      echo "✗ rendu neuf : pre-commit non exécuté sans chmod"
+      grep -v 'trace:' "$tmp/commit.log" | tail -5
+      exit 1
+    fi
+  )
+  echo "  ✓ rendu neuf : pre-commit exécuté sans chmod"
 else
   copier_skipped=1
 fi

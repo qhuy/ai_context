@@ -4,6 +4,7 @@
 
 ### Corrigé
 
+- **Tous les hooks Git sont livrés exécutables** (`workflow/git-hooks`) : dans un projet neuf, `pre-commit` et `post-checkout` tournent dès que `core.hooksPath` est réglé. Après une mise à jour, des hooks non modifiés et non exécutables le restent : lancer `chmod +x .githooks/*`.
 - **`doctor` dit la vérité sur les hooks Git** (`quality/doctor`) : il contrôle chaque hook de `.githooks` dans le dossier que Git utilise vraiment, chemin complet compris, et signale les hooks absents ou non exécutables (`--strict` rend alors 1).
 
 ## [2.0.0] — 2026-12-22

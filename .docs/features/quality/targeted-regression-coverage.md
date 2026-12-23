@@ -152,3 +152,4 @@ Aucun deploiement progressif n'est requis. Le rollback retirerait uniquement des
   verrouille tabulations et retours à la ligne ; le corpus de référence termine
   avec les mêmes 3 397/1 011/2 386 compteurs que le diagnostic indépendant.
 - 2026-05-12 : creation depuis l'item Q4 du plan AI Debate `0013`.
+- 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : `test-targeted-regressions.sh` vérifie les droits des hooks du gabarit et l'exécution de `pre-commit` sur un rendu neuf.

@@ -23,7 +23,7 @@ progress:
   step: "preuve live 2026-09-12 : commit 66a912a en worktree test/git-hooks-proof démontre que check-commit-perimeter.sh détecte un fichier entré hors touches: déclarés ; comportement de passe-partout du hook pré-commit confirmé"
   blockers: []
   resume_hint: "DONE : fiche clôturée après preuve. Limites restantes : détecteur checkout-partagé (hors périmètre), items B1–B5 du registre pilot (attente transmission)"
-  updated: 2026-09-12T13:15Z
+  updated: 2026-12-22
 type: feature
 keywords:
   - activer via core.hooksPath
@@ -98,6 +98,9 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant ; branche
   par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus ; la barrière de livraison
   (`quality/review-evidence-gate`) signale ensuite ce qui manque, et ne refuse que sous `delivery.barrier: refuse`.
+- Tous les hooks du gabarit sont livrés exécutables : dans un projet neuf, régler `core.hooksPath` suffit. Une mise à
+  jour (`copier update`) laisse tel quel un `pre-commit` ou un `post-checkout` que le projet n'a ni modifié ni rendu
+  exécutable : `chmod +x .githooks/*` reste nécessaire. Un tel hook modifié par le projet reçoit le droit.
 - Langue du message imposée par `commit_language` (fr/en).
 - Idempotence : si le hook Claude `Stop` a déjà auto-progressé dans le même tour, `.session-edits.flushed` est vide ou les phases sont déjà basculées → `pre-commit` est un no-op.
 - `pre-commit` n'ajoute jamais un fichier au commit en silence : tout re-stage est annoncé sur stderr, et seul un fichier d'une feature couverte par un fichier stagé dans ce commit peut être re-stagé.
@@ -116,6 +119,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 
 - Smoke-test : un commit `feat:` sans fiche `features/**` stagée doit être rejeté par `commit-msg` ; avec fiche stagée, il passe.
 - `tests/unit/test-required-commit-trailers.sh` : clé absente, liste vide et préfixes satisfaits passent ; un préfixe manquant bloque et est nommé.
+- `tests/unit/test-targeted-regressions.sh` : chaque hook du gabarit est exécutable dans l'index Git ; sur un rendu neuf
+  avec le seul réglage `core.hooksPath`, sans `chmod`, un commit exécute `pre-commit`.
 - Smoke-test `pre-commit` : des fichiers stagés couvrant une feature en phase `spec` déclenchent la bascule `spec→implement` au `git commit`, fiche ET worklog re-stagés. Test unitaire : le worklog d'une feature touchée par un fichier stagé dans le commit est re-stagé ; le worklog d'une trace résiduelle (feature non touchée par ce commit) ne l'est pas.
 - Non-blocage `pre-commit` : un environnement sans `jq` ou sans `.feature-index.json` doit aboutir à exit 0 sans bloquer le commit.
 - Idempotence : un second `git commit` immédiat (phases déjà basculées) est un no-op.
@@ -159,3 +164,4 @@ Preuve de clôture 2026-07-03 :
   réglage illisible, y compris `_lib.sh` qui ne se charge pas, l'envoi est refusé avec un message qui dit quoi réparer et
   que `git push --no-verify` passe. La fixture de `test-pre-push-base-branch.sh` reçoit `_lib.sh`, comme tout projet
   installé ; un cas final vérifie le refus sans lui. README des hooks et miroirs à jour.
+- 2026-12-22 : `pre-commit` et `post-checkout` étaient livrés sans droit d'exécution, donc ignorés par Git tant que `chmod` n'avait pas été lancé. Ils sont désormais livrés exécutables, sans changement de contenu.
