@@ -58,48 +58,11 @@
 - Validation : check-shims, check-features, check-dogfood-drift, smoke-test, 8 cas test unit ALL PASS.
 - Phase bumpée implement → review.
 
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/.gitignore
-  - .ai/scripts/auto-worklog-log.sh
-  - .ai/scripts/features-for-path.sh
-  - .claude/settings.json
-  - template/.ai/scripts/auto-worklog-log.sh.jinja
-  - template/.ai/scripts/features-for-path.sh.jinja
-  - template/.claude/settings.json.jinja
-
-## 2026-05-07 14:45 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/features-for-path.sh.jinja
-  - tests/unit/test-context-relevance.sh
-
-## 2026-05-07 14:53 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/features-for-path.sh.jinja
-  - tests/unit/test-context-relevance.sh
-
 ## 2026-05-07 — freshness
 - Impact indirect : `auto-worklog-log.sh` filtre désormais `.session-edits.log` (Phase 2 #5). Le logger context-relevance touch reste agnostique du filtre — il continue à logger tous les matches pour mesurer touched_not_injected.
 
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-
 ## 2026-06-26 — couverture incidente (workflow/feature-consolidation-nudge)
 - Surface partagée touchée (.claude/settings.json, jinjas template, ou .ai/workflows/feature-update.md) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
 
 ## 2026-06-28 — couverture incidente (Phase 0 audit : exclusion guardrails dans check-dogfood-drift)
 - Surface partagée touchée (`.ai/scripts/check-dogfood-drift.sh` : ajout `.ai/guardrails.md` aux exclusions). Aucun changement de comportement propre à cette feature. (Coût de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -127,11 +90,6 @@
 - Changement : `context-relevance-log.sh` verrouille rotation+append JSONL via lock `mkdir` portable avec reprise de lock orphelin.
 - `features-for-path.sh` fige un snapshot d'index unique avant lookup/log inject pour éviter une lecture incohérente pendant rebuild.
 - Validation ciblée : `test-context-relevance`, `test-features-for-path-relevance-ranking`.
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-  - template/.claude/settings.json.jinja
 
 ## 2026-08-20 — reclassement de `.ai/.gitignore` en touches_shared
 

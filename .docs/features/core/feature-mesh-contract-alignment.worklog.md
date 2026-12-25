@@ -18,32 +18,11 @@
 - Validations : `test-build-feature-index-fallback` PASS, `test-build-feature-index-contract` PASS, `test-read-only-checks-contract` PASS, `test-product-reports-read-only` PASS, `check-features --no-write` PASS, `check-feature-docs --strict core/feature-mesh-contract-alignment` PASS, `check-ai-references` PASS, `check-dogfood-drift` PASS.
 - next : revue du delta et décision sur `kill_criteria` ; non bloquant car aucun rapport ne le consomme aujourd'hui.
 
-## 2026-06-19 15:14 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - template/.ai/scripts/build-feature-index.sh.jinja
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - `build-feature-index.sh.jinja` touché via glob `touches:`. Aucun changement propre à cette feature. (Taxe sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -63,11 +42,6 @@
 - `build-feature-index.sh` touché pour durcir le fallback frontmatter (inline comments) et ignorer les ids/scopes invalides au lieu de les indexer.
 - Aucun nouveau champ mesh ; contrat aligné sur le schéma existant.
 - Validation ciblée : `test-build-feature-index-fallback-frontmatter`, `test-build-feature-index-robust`, `check-features --no-write`.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-07-16 — HANDOFF classification réservée
 - Co-propriété directe de `build-feature-index.sh` conservée conformément à la décision du 2026-06-28.

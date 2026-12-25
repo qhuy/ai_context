@@ -36,6 +36,8 @@ touches:
   - tests/unit/test-commit-review-warning.sh
   - tests/unit/test-task-completion-states.sh
   - tests/unit/test-temp-fixtures-fail-closed.sh
+  - .ai/project/scripts/alleger-journaux.py
+  - tests/unit/test-alleger-journaux.sh
 touches_shared:
   - .ai/scripts/check-commit-features.sh
   - template/.ai/scripts/check-commit-features.sh.jinja
@@ -262,6 +264,13 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   décident couvre déjà chaque ligne de l'en-tête : un champ ajouté, retiré ou doublé n'est plus trouvé au registre. Seule
   exemption, lue par le `sed` déjà présent : une unique ligne `source:` `ai-debate` ou `session`. Recherche par `preuve=`
   seul, le `delta:` étant dans l'empreinte. Aucun utilitaire créé ni recopié.
+- 2026-12-25 — **Une preuve de relecture sort du dépôt après quatorze jours.** Elle ne vaut que pour le contenu exact relu ;
+  ce contenu fusionné, plus aucun contrôle ne la lit et Git la garde. `.ai/project/scripts/alleger-journaux.py` retire les
+  preuves anciennes, sauf celles qu'un autre fichier qu'un journal ou une preuve cite et celles qui valident une règle
+  métier (`kind:`), ainsi que les entrées « — auto » des journaux. Il est lancé avant chaque version (`RELEASE.md`), dans
+  ce dépôt seulement : rien n'est livré aux projets. Un journal peut donc citer une preuve absente :
+  `git log --diff-filter=D -- <chemin>` la retrouve. Les journaux des fiches closes restent entiers tant que la mesure de
+  l'utilité de la mémoire n'est pas faite.
 
 ## Comportement attendu
 

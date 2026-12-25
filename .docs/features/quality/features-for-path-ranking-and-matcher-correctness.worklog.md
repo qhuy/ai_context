@@ -52,17 +52,9 @@
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
 
-## 2026-05-06 23:57 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-
 ## 2026-05-07 00:04 — auto-progress
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
-
-## 2026-05-07 00:06 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
 
 ## 2026-05-07 00:11 — auto-progress
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
@@ -95,60 +87,12 @@
 - **Validation** : check-shims, check-features, check-dogfood-drift, smoke-test, 49 cas test unit ALL PASS.
 - Phase bumpée implement → review.
 
-## 2026-05-07 01:00 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/features-for-path.sh
-
-## 2026-05-07 01:10 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/features-for-path.sh.jinja
-  - tests/unit/test-matcher-multi-level.sh
-
-## 2026-05-07 01:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-  - tests/unit/test-matcher-multi-level.sh
-
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 14:45 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 14:53 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 ## 2026-05-12 — impact partagé contrat lock index
 
 - Fichiers/surfaces : `.ai/scripts/_lib.sh`, `template/.ai/scripts/_lib.sh.jinja`.
 - Contexte : `quality/index-lock-contract` modifie uniquement `with_index_lock`, helper partage dans `_lib.sh`.
 - Impact : aucun changement du matching/ranking ; le lock d'index echoue proprement au timeout.
 - Validation portée par `quality/index-lock-contract`.
-
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 
 ## 2026-06-01 — fast-path `dir/**` dans le matcher canonique (dédup pr-report)
 
@@ -161,15 +105,6 @@
 - `_lib.sh::path_matches_touch` (+ `.jinja`) court-circuite désormais les `touches:` sans glob ni backslash avant `_glob_pattern_supported`, pour éviter les forks `tr/wc` sur les chemins exacts et préfixes dossier.
 - Les patterns contenant un backslash restent sur le chemin lent afin de conserver la politique unsupported `warn/strict`.
 - Sémantique inchangée : les tests existants couvrent exact, dossier, slash final, `dir/**`, glob multi-niveaux et backslash unsupported.
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 
 ## 2026-07-02 — R2 : dé-rank via tracker de pertinence
 
@@ -206,10 +141,6 @@
 - `.ai/scripts/features-for-path.sh` (+ miroir jinja) modifié pour la dédup d'injection par session : lecture de `session_id`, marqueurs `(session, fiche, mtime)`, rappel court au lieu du corps. Voir `.docs/features/core/session-injection-dedup.md`.
 - **Contrat de cette fiche non touché** : ranking par spécificité, top-K, pénalité tracker et matcher globstar sont inchangés ; la dédup n'intervient qu'après le ranking, dans `load_feature_context`.
 - Non-régression vérifiée : `bash tests/unit/test-features-for-path-relevance-ranking.sh` PASS.
-
-## 2026-08-20 12:27 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
 
 ## 2026-08-21 — HANDOFF depuis core/session-injection-dedup
 

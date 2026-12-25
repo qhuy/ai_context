@@ -3,6 +3,10 @@
 #
 # Usage:
 #   bash .ai/scripts/check-dogfood-drift.sh
+#
+# AIC_DOGFOOD_RENDERS=<dossier> : garde les rendus Copier dans ce dossier au premier
+# appel et les relit ensuite. Réservé à un test qui compare plusieurs fois le même
+# modèle : le modèle ne doit pas changer entre deux appels.
 
 set -euo pipefail
 
@@ -24,7 +28,15 @@ src_copy="$(mktemp -d /tmp/ai-context-dogfood-src-XXXXXX)"
 out_root="$(mktemp -d /tmp/ai-context-dogfood-drift-XXXXXX)"
 trap 'rm -rf "$src_copy" "$out_root"' EXIT
 
-rsync -a --delete "${DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES[@]}" "$repo_root/" "$src_copy/"
+render_root="${AIC_DOGFOOD_RENDERS:-$out_root}"
+reuse_renders=0
+if [[ -f "$render_root/.complet" ]]; then
+  reuse_renders=1
+  echo "rendus relus sans être refaits : $render_root" >&2
+else
+  mkdir -p "$render_root"
+  rsync -a --delete "${DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES[@]}" "$repo_root/" "$src_copy/"
+fi
 
 diff_found=0
 
@@ -44,6 +56,11 @@ render_profile() {
     extra_data+=(--data "$kv")
   done
 
+  if [[ "$reuse_renders" -eq 1 ]]; then
+    [[ -d "$out_dir/.ai" ]] || { echo "❌ rendu à relire absent ($profile)" >&2; exit 1; }
+    echo "profile-render: $profile"
+    return 0
+  fi
   if ! copier copy --defaults --trust \
     --data project_name=ai_context \
     --data project_description='Template copier pour industrialiser le contexte des agents IA' \
@@ -121,7 +138,7 @@ compare_file() {
   # Comparaison insensible aux fins de ligne : sous Windows, core.autocrlf=true
   # rend le working tree en CRLF alors que Copier/Jinja rend en LF. Ce n'est pas
   # un drift de contenu ; sans cette normalisation, tout fichier remonte en drift.
-  elif ! cmp -s <(tr -d '\r' < "$src") <(tr -d '\r' < "$dst"); then
+  elif ! cmp -s "$src" "$dst" && ! cmp -s <(tr -d '\r' < "$src") <(tr -d '\r' < "$dst"); then
     echo "drift: $label"
     diff_found=1
   fi
@@ -165,13 +182,34 @@ compare_tree() {
 
 echo "═══ check-dogfood-drift ═══"
 
-out="$out_root/dogfood-minimal"
-out_conditional="$out_root/fullstack-cursor"
-out_codex_hooks="$out_root/codex-hooks"
+out="$render_root/dogfood-minimal"
+out_conditional="$render_root/fullstack-cursor"
+out_codex_hooks="$render_root/codex-hooks"
+out_go_expo="$render_root/go-expo"
+out_python_react="$render_root/python-react"
+out_go_flutter="$render_root/go-flutter"
 
-render_profile "dogfood-minimal" "$out" "minimal" "standard" "generic" '["claude","codex"]' "true"
-render_profile "fullstack-cursor" "$out_conditional" "fullstack" "strict" "fullstack-dotnet-react" '["claude","codex","cursor","copilot"]' "false" "enable_copilot_shim=true"
-render_profile "codex-hooks" "$out_codex_hooks" "minimal" "standard" "generic" '["claude","codex"]' "true" "enable_codex_hooks=true"
+# Rendus indépendants : lancés ensemble, puis attendus un par un.
+render_pids=()
+render_profile "dogfood-minimal" "$out" "minimal" "standard" "generic" '["claude","codex"]' "true" &
+render_pids+=("$!")
+render_profile "fullstack-cursor" "$out_conditional" "fullstack" "strict" "fullstack-dotnet-react" '["claude","codex","cursor","copilot"]' "false" "enable_copilot_shim=true" &
+render_pids+=("$!")
+render_profile "codex-hooks" "$out_codex_hooks" "minimal" "standard" "generic" '["claude","codex"]' "true" "enable_codex_hooks=true" &
+render_pids+=("$!")
+render_profile "go-expo" "$out_go_expo" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=expo" &
+render_pids+=("$!")
+render_profile "python-react" "$out_python_react" "fullstack" "standard" "generic" '["claude","codex"]' "true" "back_tech=python" "front_tech=react" &
+render_pids+=("$!")
+render_profile "go-flutter" "$out_go_flutter" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=flutter" &
+render_pids+=("$!")
+render_failed=0
+for render_pid in "${render_pids[@]}"; do
+  wait "$render_pid" || render_failed=1
+done
+[[ "$render_failed" -eq 0 ]] || exit 1
+: > "$render_root/.complet"
+
 check_profile_sanity "fullstack-cursor" "$out_conditional" \
   ".cursor/rules/back.mdc" \
   ".cursor/rules/front.mdc" \
@@ -183,8 +221,6 @@ check_profile_sanity "codex-hooks" "$out_codex_hooks" \
   ".codex/hooks.json"
 # Presets par scope (core/tech-stack-presets) : le profil fullstack-cursor garde
 # l'ancien tech_profile (compatibilité) ; go-expo passe par back_tech/front_tech.
-out_go_expo="$out_root/go-expo"
-render_profile "go-expo" "$out_go_expo" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=expo"
 check_profile_sanity "go-expo" "$out_go_expo" \
   ".ai/rules/tech-go.md" \
   ".ai/rules/tech-expo.md" \
@@ -196,8 +232,6 @@ done
 check_profile_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
 check_rendered_file_sanity "fullstack-cursor" "$out_conditional" ".ai/rules/stack-auth.md"
 # Python (core/tech-python-preset) : même contrôle de rendu, côté back, avec un front React.
-out_python_react="$out_root/python-react"
-render_profile "python-react" "$out_python_react" "fullstack" "standard" "generic" '["claude","codex"]' "true" "back_tech=python" "front_tech=react"
 check_profile_sanity "python-react" "$out_python_react" \
   ".ai/rules/tech-python.md" \
   ".ai/rules/tech-react.md" \
@@ -206,8 +240,6 @@ for rel in ".ai/rules/tech-python.md" ".ai/rules/tech-react.md" ".ai/rules/stack
   check_rendered_file_sanity "python-react" "$out_python_react" "$rel"
 done
 # Flutter (core/tech-flutter-preset) : même contrôle de rendu, côté front, avec un back Go.
-out_go_flutter="$out_root/go-flutter"
-render_profile "go-flutter" "$out_go_flutter" "fullstack" "standard" "generic" '["claude","codex","cursor"]' "true" "back_tech=go" "front_tech=flutter"
 check_profile_sanity "go-flutter" "$out_go_flutter" \
   ".ai/rules/tech-go.md" \
   ".ai/rules/tech-flutter.md" \

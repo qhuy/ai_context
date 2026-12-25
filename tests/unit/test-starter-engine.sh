@@ -31,7 +31,7 @@
 # contrôles. Le socle réel est prouvé par tests/unit/test-starter-<techno>-api.sh.
 # AIC_STARTER_REQUIRE_TOOLS=1 (CI) : un prérequis absent fait échouer le test au
 # lieu de le sauter, Docker compris.
-# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v[0-9]* audit=live
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v[0-9]* plus=tests/lib/parallele.sh audit=live
 
 set -euo pipefail
 
@@ -82,6 +82,7 @@ mkdir -p "$src"
 cp "$repo_root/copier.yml" "$src/copier.yml"
 cp -R "$repo_root/template" "$src/template"
 
+. "$repo_root/tests/lib/parallele.sh"
 # render <nom> [clé=valeur...] : fullstack par défaut, surchargeable.
 render() {
   local name="$1"; shift
@@ -273,7 +274,8 @@ if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]]; then
   export TEST_DATABASE_URL="postgres://app:dev-only-postgres@localhost:$pg_port/app_test?sslmode=disable"
   export DATABASE_URL="postgres://app:dev-only-postgres@localhost:$pg_port/app?sslmode=disable"
 fi
-while IFS=: read -r b f; do
+matrix_entry() { # <back> <front>
+  local b="$1" f="$2" pd app_dir
   pd="$tmp/m-$b-$f"
   if [[ "$live_matrix" -eq 0 ]] && { { [[ "$b" != none ]] && delivered_back "$b"; } || { [[ "$f" != none ]] && delivered_front "$f"; }; }; then
     # Back ou front livré sans volet réel : même rendu que l'étape, puis la mécanique sur le bouchon.
@@ -296,7 +298,6 @@ while IFS=: read -r b f; do
       || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu en échec"; }
     echo "  ⏭️  matrice : $b × $f, make check sauté (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
   else
-    [[ "$live_matrix" -eq 1 && "$b" != none ]] && live_projects+=("$pd")
     ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
         bash -euo pipefail -c "$step_script" ) >"$tmp/m-$b-$f.log" 2>&1 \
       || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu ou make check en échec"; }
@@ -313,7 +314,19 @@ while IFS=: read -r b f; do
   fi
   [[ "$(answer "$pd" starter_code)" == true ]] || fail "m-$b-$f : réponse starter_code non conservée"
   grep -qx 'starter_code_generated: true' "$pd/.copier-answers.yml" || fail "m-$b-$f : marqueur de génération absent"
+  return 0
+}
+# Entrées indépendantes : en parallèle, sauf avec les services réels, qui partagent
+# le projet Compose et les ports de ce test.
+while IFS=: read -r b f; do
+  if [[ "$live_matrix" -eq 1 ]]; then
+    [[ "$b" == none ]] || live_projects+=("$tmp/m-$b-$f")
+    matrix_entry "$b" "$f"
+  else
+    par_run "m-$b-$f" matrix_entry "$b" "$f"
+  fi
 done < <(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + ":" + .front_tech' "$matrix")
+par_wait || exit 1
 t_matrix=$(( $(date +%s) - t_matrix_start ))
 # La mécanique du moteur (GEN-4 à GEN-9) s'éprouve sur le bouchon des backs livrés.
 unset COMPOSE_PROJECT_NAME POSTGRES_PORT TEST_DATABASE_URL DATABASE_URL
@@ -847,6 +860,9 @@ scaffold() { # <nom> <ref> [--data k=v...]
   ( cd "$tmp/$name" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm "scaffold $ref" >/dev/null )
 }
 
+last_tag="$(git -C "$repo_root" tag --list 'v[0-9]*' --sort=-v:refname | sed -n 1p)"
+[[ -n "$last_tag" ]] || fail "aucune étiquette publiée (git fetch --tags)"
+gen3_kept() {
 # Scénarios 1 et 2 : code modifié puis update (intact, aucun .rej) ; fichier
 # d'exemple supprimé puis update (non recréé) ; fichier intact non réécrit.
 s12="$tmp/s12"
@@ -877,10 +893,11 @@ update "$s12" v999.0.2 --data starter_code=false
 [[ -f "$s12/apps/api/Makefile" && -f "$s12/infra/compose.yaml" ]] || fail "s12 : désactiver starter_code a retiré le code"
 ok "GEN-3 : désactiver starter_code ensuite ne retire rien"
 
+  return 0
+}
 # Scénario 3 : projet sans code (dernière étiquette publiée) puis starter_code
 # activé à l'update : code créé ; deuxième passe : le code modifié reste intact.
-last_tag="$(git -C "$repo_root" tag --list 'v[0-9]*' --sort=-v:refname | sed -n 1p)"
-[[ -n "$last_tag" ]] || fail "aucune étiquette publiée (git fetch --tags)"
+gen3_enabled() {
 s3="$tmp/s3"
 scaffold s3 "$last_tag"
 update "$s3" v999.0.0 --data back_tech=go --data front_tech=react --data starter_code=true
@@ -895,7 +912,10 @@ cmp -s "$s3/apps/api/openapi.yaml" "$tmp/s3.openapi" || fail "s3 : code modifié
   || fail "s3 : réponses non conservées"
 ok "GEN-3 scénario 3 : $last_tag sans code puis starter_code activé à l'update : code créé ; seconde passe intacte"
 
+  return 0
+}
 # Activation sur un projet qui a déjà son Makefile et son .gitignore : conservés.
+gen3_own_makefile() {
 s3b="$tmp/s3b"
 scaffold s3b "$last_tag"
 printf 'all:\n\t@echo project makefile\n' > "$s3b/Makefile"; printf 'node_modules/\n' > "$s3b/.gitignore"
@@ -939,8 +959,11 @@ make -C "$s3b" check >/dev/null 2>&1 && fail "s3b : make check vert malgré une 
 else
   echo "  ⏭️  GEN-3 : s3b, suite configurée et make check sautés (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
 fi
+  return 0
+}
 # Projet dont le Makefile a déjà une cible check qui réussit toujours : la suite
 # configurée ne doit pas s'y fier.
+gen3_own_check() {
 s3c="$tmp/s3c"
 scaffold s3c "$last_tag"
 printf 'check lint test build audit gen-client:\n\t@echo "project $@: always green"\n' > "$s3c/Makefile"
@@ -971,6 +994,13 @@ run_step "$s3c" lint && fail "s3c : CI verte malgré une application défaillant
 else
   echo "  ⏭️  GEN-3 : s3c, suite configurée et étapes de la CI sautées (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
 fi
+  return 0
+}
+par_run gen3-kept gen3_kept
+par_run gen3-enabled gen3_enabled
+par_run gen3-own-makefile gen3_own_makefile
+par_run gen3-own-check gen3_own_check
+par_wait || exit 1
 if [[ "$has_yaml_reader" -eq 0 ]]; then
   ok "GEN-3 : activation sur un projet qui possède déjà Makefile et .gitignore : conservés, intégration signalée"
 else
@@ -978,8 +1008,8 @@ else
 fi
 
 echo "═══ Compatibilité : mise à jour depuis $last_tag sans starter_code ═══"
-for spec in "c-generic|fullstack|generic" "c-legacy|fullstack|fullstack-dotnet-react" "c-minimal|minimal|generic"; do
-  IFS='|' read -r name scope tech <<<"$spec"
+compat_entry() { # <nom> <scope_profile> <tech_profile>
+  local name="$1" scope="$2" tech="$3" before ref line sc
   scaffold "$name" "$last_tag" --data scope_profile="$scope" --data tech_profile="$tech"
   before="$(cd "$tmp/$name" && grep -vE '^_commit:' .copier-answers.yml)"
   for ref in v999.0.0 v999.0.1; do
@@ -992,7 +1022,13 @@ for spec in "c-generic|fullstack|generic" "c-legacy|fullstack|fullstack-dotnet-r
   done < <(grep -vE '^(_commit|_src_path|#)|^tech_profile: generic$' <<<"$before")
   sc="$(answer "$tmp/$name" starter_code)"
   [[ -z "$sc" || "$sc" == false ]] || fail "$name : starter_code = '$sc' sans demande"
+  return 0
+}
+for spec in "c-generic|fullstack|generic" "c-legacy|fullstack|fullstack-dotnet-react" "c-minimal|minimal|generic"; do
+  IFS='|' read -r name scope tech <<<"$spec"
+  par_run "$name" compat_entry "$name" "$scope" "$tech"
 done
+par_wait || exit 1
 ok "compatibilité : trois projets $last_tag, deux mises à jour, aucun code, aucun .rej, réponses conservées"
 
 echo "═══ Démarrage réel des services (AIC_STARTER_LIVE) ═══"

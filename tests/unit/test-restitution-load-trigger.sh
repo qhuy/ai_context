@@ -72,4 +72,11 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
   done
 done
 
+# Le contrat complet tient en 10 500 octets par copie (2026-12-25 : 26 915 octets
+# ramenés à 10 103). Une règle nouvelle en remplace une autre ou se fait plus courte.
+for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja; do
+  size="$(LC_ALL=C wc -c < "$file" | tr -d ' ')"
+  [[ "$size" -le 10500 ]] || fail "$file : contrat de $size octets (plafond 10500)"
+done
+
 echo "✅ test-restitution-load-trigger PASS"

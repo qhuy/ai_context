@@ -30,65 +30,11 @@
 - Décision schéma documentaire (pas de JSON Schema v1) inscrite au contrat.
 - Re-validation complète après corrections.
 
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/OWNERSHIP.md
-  - .ai/index.md
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/templates/project-overlay/README.md
-  - template/.ai/OWNERSHIP.md.jinja
-  - template/.ai/index.md.jinja
-  - template/.ai/templates/project-overlay/README.md.jinja
-
-## 2026-06-19 14:09 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/templates/project-overlay/README.md
-  - template/.ai/templates/project-overlay/README.md.jinja
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-dogfood-update-preserves-frames.sh
-
-## 2026-06-19 18:03 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-auto-worklog-flush.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-fiche-consolidation-nudge.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-check-touches-breadth.sh
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-build-feature-index-robust.sh
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - Surface partagée touchée (`tests/unit/**` ou `build-feature-index.sh.jinja`) via glob `touches:`. Aucun changement de comportement propre à cette feature. (Taxe de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)

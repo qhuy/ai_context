@@ -67,10 +67,6 @@
 - Honnêteté préservée : CLAUDE.md/GEMINI.md explicitement inchangés (claude pending au registre) ; la nuance Copilot Chat/review est documentée partout où le flag apparaît.
 - Validation : smoke complet + check-shims + check-features + drift au commit.
 
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-shims.sh
-
 ## 2026-08-07 — HANDOFF restitution : bornes par shim et parité canonique
 - Intent : éviter que l'augmentation nécessaire pour AGENTS.md désarme la borne de tous les shims, et outiller la source unique du condensé.
 - Fichiers/surfaces : `.ai/scripts/check-shims.sh` + miroir Jinja, `tests/unit/test-check-shims-dynamic-agents.sh`, fiche `core/agents-md-shim-canonical`.
@@ -115,10 +111,6 @@
 - Re-vérifié après correction : réponse `agents` conservée, `.cursor` préservé, pas de `CLAUDE.md` imposé, `GEMINI.md` supprimé par l'update (effet voulu), 0 `.rej`, `check-shims` PASS.
 - `test-check-shims-dynamic-agents.sh` corrigé : l'assertion « shim manquant => échec » utilise désormais `claude` (agent actif non déprécié) ; une assertion inverse a été ajoutée pour `gemini` (absence tolérée + message de dépréciation attendu). Sans ça, le test verrouillait l'ancien contrat et échouait.
 - Docs alignées : `copier.yml` (choix + help), `docs/variables.md`, `MIGRATION.md` § v0.14→v1.0 cas 1, CHANGELOG.
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-shims.sh
 
 ## 2026-08-08 — fix post-review : activation de parité pilotée par la source
 - Intent : fermer le contournement où la suppression intégrale du bloc `AIC-RESTITUTION-CONDENSE`, marqueurs compris, désactivait silencieusement le contrôle de parité d'un consommateur.

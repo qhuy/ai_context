@@ -24,30 +24,6 @@
 - Snapshot d'état stocké en `.ai/.progress-history.jsonl` pour permettre `/aic undo`.
 - next : implémenter le hook Stop d'auto-progression + SKILL.md /aic + assertion smoke-test ; rouvrir workflow/claude-skills pour acter la réduction de périmètre.
 
-## 2026-04-24 12:23 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - template/AGENTS.md.jinja
-
-## 2026-04-24 14:10 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-04-24 18:27 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
-
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
-
-## 2026-04-28 12:04 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
-
 ## 2026-05-04 — freshness
 - Impact indirect : le wrapper Codex `aic` reprend la sémantique conversationnelle de l'override `/aic`.
 - Validation associée : smoke-test complet PASS.
@@ -68,10 +44,6 @@
 - Décision : `done` ne patch plus directement `status: done`; l'override délègue à `.ai/workflows/feature-done.md`.
 - Validation : incluse dans la passe `workflow/intentional-skills`.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
 ## 2026-06-02 — update
 - Intent : rendre `/aic` non-auto-invocable (doctrine commands-vs-skills de `mattpocock/skills` ; gain additif retenu après analyse comparée).
 - Mécanisme par harness — Claude : `disable-model-invocation: true` ; agents non-Claude : garde prose dans la description.
@@ -79,16 +51,8 @@
 - `touches` de la fiche étendu aux 4 surfaces `/aic`.
 - Validation : check-shims + check-dogfood-drift + tests/smoke-test (lancés avant commit).
 
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic/SKILL.md.jinja
-
 ## 2026-06-29 — couverture incidente (C1 : shims derives d AGENTS.md)
 - Surface partagee touchee (shims AGENTS.md/CLAUDE.md ou gabarits). Aucun changement de comportement propre a cette feature.
-
-## 2026-06-29 11:39 — auto
-- Fichiers modifiés :
-  - template/AGENTS.md.jinja
 
 ## 2026-07-03 — done
 - Intent : clôturer l'UX zéro skill et l'override `/aic` après validation des hooks, du smoke et des surfaces non-auto-invocables.
@@ -99,10 +63,6 @@
 
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - `template/AGENTS.md.jinja` : hard rule anti-supposition + condensation « Shim lean » (15 lignes préservées). Aucun changement des skills conversationnels. Validation portée par `workflow/evidence-discipline`.
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - template/AGENTS.md.jinja
 
 ## 2026-09-07 — couverture incidente (workflow/agent-behavior)
 

@@ -10,18 +10,6 @@
   - Pas d'injection runtime — référencement Pack A uniquement (1 lecture/session, coût tokens nul).
   - Skill exposé utilisateur (pas interne), idempotent.
 
-## 2026-04-28 11:57 — auto
-- Fichiers modifiés :
-  - template/.ai/index.md.jinja
-  - template/.claude/skills/aic-project-guardrails/SKILL.md.jinja
-  - template/.claude/skills/aic-project-guardrails/workflow.md.jinja
-  - template/README_AI_CONTEXT.md.jinja
-
-## 2026-04-28 12:04 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
-
 ## 2026-05-04 — freshness
 - Impact indirect : `copier.yml` évolue pour les skills Codex, sans changer la procédure project-guardrails.
 - Validation associée : smoke-test complet PASS.
@@ -50,15 +38,6 @@
 - Impact indirect : README runtime/template mentionnent les politiques MCP et subagents sans charger `.ai/guardrails.md` par defaut.
 - Aucun changement sur la procedure project-guardrails.
 - Validation : `check-shims`, `check-features` et smoke-test PASS.
-
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/index.md
-  - template/.ai/index.md.jinja
 
 ## 2026-07-03 — done
 - Intent : clôturer `project-guardrails` après vérification que `.ai/guardrails.md` reste hors Pack A et on-demand.

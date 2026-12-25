@@ -392,6 +392,7 @@ depot() {
   t13="$tmp/reg-$1"; reg="$t13/depot" etat="$t13/etat" rb="$t13/bin"; memoire="$reg/.git/aic-test-registry"
   mkdir -p "$reg/tests/unit" "$reg/.docs" "$reg/.ai/scripts" "$etat" "$rb" "$t13/journaux"
   cp "$RUNNER" "$reg/tests/"; cp tests/test-modules.conf "$reg/tests/" 2>/dev/null || true
+  mkdir -p "$reg/tests/lib"; cp tests/lib/parallele.sh "$reg/tests/lib/"
   for n in $long9; do
     # Comportement réglé par un fichier hors du dépôt jetable : le script du test ne change pas.
     { echo '#!/bin/bash'; grep '^# registre:' "tests/unit/test-$n.sh" || true

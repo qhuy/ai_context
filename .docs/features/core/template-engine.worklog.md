@@ -14,80 +14,6 @@
 - Validation associée : smoke-test et `check-dogfood-drift.sh` PASS.
 
 
-## 2026-04-24 11:34 — auto
-- Fichiers modifiés :
-  - template/.claude/settings.json.jinja
-
-## 2026-04-24 11:42 — auto
-- Fichiers modifiés :
-  - template/.ai/.gitignore
-  - template/.ai/scripts/auto-progress.sh.jinja
-  - template/.ai/scripts/auto-worklog-flush.sh.jinja
-
-## 2026-04-24 11:57 — auto
-- Fichiers modifiés :
-  - template/.githooks/README.md.jinja
-  - template/.githooks/pre-commit.jinja
-
-## 2026-04-24 12:23 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - template/.ai/index.md.jinja
-  - template/AGENTS.md.jinja
-
-## 2026-04-24 14:10 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/auto-progress.sh.jinja
-
-## 2026-04-24 16:37 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic-feature-audit/SKILL.md.jinja
-  - template/.claude/skills/aic-feature-audit/workflow.md.jinja
-
-## 2026-04-24 16:40 — auto
-- Fichiers modifiés :
-  - README.md
-
-## 2026-04-24 17:26 — auto
-- Fichiers modifiés :
-  - template/.ai/rules/tech-dotnet.md.jinja
-
-## 2026-04-24 18:02 — auto
-- Fichiers modifiés :
-  - template/.ai/rules/tech-react.md.jinja
-
-## 2026-04-24 18:13 — auto
-- Fichiers modifiés :
-  - template/.ai/rules/stack-fullstack-dotnet-react.md.jinja
-
-## 2026-04-24 18:27 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - template/docs/atomic-design-map.md.jinja
-  - template/docs/design-system-registry.md.jinja
-
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - README.md
-  - copier.yml
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/ai-context.sh.jinja
-  - template/.ai/scripts/audit-features.sh.jinja
-  - template/.ai/scripts/check-features.sh.jinja
-  - template/.ai/scripts/pr-report.sh.jinja
-
-## 2026-04-28 11:57 — auto
-- Fichiers modifiés :
-  - template/.ai/index.md.jinja
-  - template/.claude/skills/aic-project-guardrails/SKILL.md.jinja
-  - template/.claude/skills/aic-project-guardrails/workflow.md.jinja
-  - template/README_AI_CONTEXT.md.jinja
-
-## 2026-04-28 12:04 — auto
-- Fichiers modifiés :
-  - README.md
-  - copier.yml
-
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `copier.yml` ajoute l'option `vcs_provider`, exclut `.githooks` hors Git et adapte le message post-copy.
 - Contrat template inchangé : rendu Copier validé par `check-dogfood-drift` et `tests/smoke-test.sh`.
@@ -142,44 +68,9 @@
 - Décision : même comportement staged que le runtime source pour éviter une régression au prochain scaffold/update.
 - Validation : prévue via `bash -n` et checks AIC.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-feature-done/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-done/workflow.md.jinja
-  - template/.agents/skills/aic-feature-handoff/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-handoff/workflow.md.jinja
-  - template/.agents/skills/aic-feature-new/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-new/workflow.md.jinja
-  - template/.agents/skills/aic-feature-resume/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-resume/workflow.md.jinja
-  - template/.agents/skills/aic-feature-update/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-update/workflow.md.jinja
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.agents/skills/aic-quality-gate/SKILL.md.jinja
-  - template/.agents/skills/aic-quality-gate/workflow.md.jinja
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-  - template/.agents/skills/aic-status/SKILL.md.jinja
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-status/SKILL.md.jinja
-
 ## 2026-05-07 — freshness
 - Impact template : `template/.ai/scripts/_lib.sh.jinja` et `template/.ai/scripts/review-delta.sh.jinja` étendus pour parité runtime (livraison `quality/review-delta-uncommitted-coverage`).
 - Aucun changement de profil, agents, scopes ou variables Copier. `check-dogfood-drift` PASS.
-
-## 2026-05-06 23:57 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/review-delta.sh.jinja
-
-## 2026-05-07 00:06 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/review-delta.sh.jinja
-
-## 2026-05-07 00:11 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/review-delta.sh.jinja
 
 ## 2026-05-07 — freshness
 - Impact template : `template/.ai/scripts/_lib.sh.jinja` et
@@ -189,53 +80,14 @@
   comme début de commentaire Jinja.
 - Validation : check-dogfood-drift PASS, copier copy direct PASS.
 
-## 2026-05-07 01:00 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 01:10 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 01:16 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
 ## 2026-05-07 — freshness
 - Impact template : 2 nouveaux templates (`context-relevance-log.sh.jinja`, `context-relevance-report.sh.jinja`) + extensions `features-for-path.sh.jinja`, `auto-worklog-log.sh.jinja`, `settings.json.jinja`, `.ai/.gitignore` (livraison Phase 2 #3).
 - Validation associée : copier copy direct PASS, check-dogfood-drift PASS.
-
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - template/.ai/.gitignore
-  - template/.ai/scripts/auto-worklog-log.sh.jinja
-  - template/.ai/scripts/features-for-path.sh.jinja
-  - template/.claude/settings.json.jinja
-
-## 2026-05-07 14:45 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/features-for-path.sh.jinja
-
-## 2026-05-07 14:53 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/features-for-path.sh.jinja
 
 ## 2026-05-07 — freshness
 - Impact template : `template/.ai/scripts/_lib.sh.jinja` (ajout helper) et `template/.ai/scripts/auto-progress.sh.jinja` (consumer du helper) — livraison Phase 2 #4.
 - Aucun changement profil/agents/scopes/variables Copier.
 - Validation : check-dogfood-drift PASS.
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/auto-progress.sh.jinja
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/auto-progress.sh.jinja
 
 ## 2026-05-07 — freshness
 - Impact template : `template/.ai/scripts/auto-worklog-log.sh.jinja` étendu pour parité runtime (livraison Phase 2 #5).
@@ -291,22 +143,10 @@
 - Édité en mono-scope core grâce à U13 (copier.yml restreint au scope core).
 - Validation : `copier copy` minimal OK (111 fichiers, copier 9.14.3) ; `check-features` PASS ; `freshness --staged --strict` OK.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-01 14:22 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/review-delta.sh.jinja
-
 ## 2026-06-01 — template pr-report perf/json
 
 - `template/.ai/scripts/pr-report.sh.jinja` reprend la correction runtime : tables `touches` préchargées et sérialisation JSON vide en `[]`.
 - Aucun nouveau paramètre Copier ; compat Bash 3.2 préservée.
-
-## 2026-06-01 22:26 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/pr-report.sh.jinja
 
 ## 2026-06-01 — HANDOFF depuis quality : parité pr-report slash final
 
@@ -314,80 +154,11 @@
 - `template/.ai/scripts/pr-report.sh.jinja` reprend la normalisation `${touch%/}` du runtime pour préserver `touches: src/` dans les projets générés.
 - Aucun nouveau paramètre Copier.
 
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/pr-report.sh.jinja
-
 ## 2026-06-01 — HANDOFF depuis quality : parité matcher no-glob
 
 - HANDOFF reçu depuis `quality/features-for-path-ranking-and-matcher-correctness`.
 - `template/.ai/scripts/_lib.sh.jinja` reprend le fast-path no-glob du runtime pour les projets générés.
 - Aucun nouveau paramètre Copier ; compat Bash 3.2 préservée.
-
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic/SKILL.md.jinja
-  - template/.claude/skills/aic/SKILL.md.jinja
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - template/.ai/OWNERSHIP.md.jinja
-  - template/.ai/index.md.jinja
-  - template/.ai/templates/project-overlay/README.md.jinja
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - template/.ai/templates/project-overlay/README.md.jinja
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-onboard/SKILL.md.jinja
-  - template/.agents/skills/aic-onboard/workflow.md.jinja
-  - template/.ai/workflows/project-overlay-sync.md.jinja
-  - template/.claude/skills/aic-onboard/SKILL.md.jinja
-  - template/.claude/skills/aic-onboard/workflow.md.jinja
-
-## 2026-06-19 15:14 — auto
-- Fichiers modifiés :
-  - docs/upgrading.md
-## 2026-06-05 09:50 — auto
-- Fichiers modifiés :
-  - template/.cursor/rules/back.mdc.jinja
-  - template/.cursor/rules/front.mdc.jinja
-
-## 2026-06-18 10:58 — auto
-- Fichiers modifiés :
-  - template/.ai/rules/workflow.md.jinja
-
-## 2026-06-18 12:38 — auto
-- Fichiers modifiés :
-  - template/.ai/rules/workflow.md.jinja
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - docs/upgrading.md
-  - template/.ai/schema/feature.schema.json
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/aic.sh.jinja
-  - template/.ai/scripts/build-feature-index.sh.jinja
-  - template/.ai/scripts/check-features.sh.jinja
-  - template/.ai/scripts/migrate-okf-type.sh.jinja
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - template/.ai/quality/QUALITY_GATE.md.jinja
 
 ## 2026-06-26 — couverture incidente (workflow/codex-hooks-parity)
 - Mirroir `template/.ai/workflows/codex-hooks-parity.md.jinja` (couvert par le glob template) suite à l'édit runtime. Aucun changement du moteur de template.
@@ -398,16 +169,8 @@
 ## 2026-06-26 — couverture incidente (workflow/feature-consolidation-nudge)
 - Surface partagée touchée (.claude/settings.json, jinjas template, ou .ai/workflows/feature-update.md) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - template/.ai/workflows/feature-update.md.jinja
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-06-28 — squelette guardrails consommateur (Phase 0 audit : A4)
 - Ajout `template/.ai/guardrails.md.jinja` : squelette générique (non-goals/glossaire à compléter + règle B0 recommandée), rendu dans tout projet consommateur. Corrige A4 côté downstream (l'`index.md.jinja` référençait `.ai/guardrails.md` sans le fournir). Vérifié : `copier copy` produit bien `.ai/guardrails.md`.
@@ -435,19 +198,11 @@
 - `copier.yml` : `_message_after_copy` mentionne la génération de `.codex/hooks.json` et le trust de la couche projet quand `enable_codex_hooks=true`. Aucun changement de question ni d'exclusion dans ce commit.
 - Validation portée par `workflow/codex-hooks-parity`.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - copier.yml
-
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `copier.yml` : nouvelle question `enable_copilot_shim` (bool, défaut false, `when: copilot in agents`) + `_exclude` de `.github/copilot-instructions.md` conditionné au flag. Validation portée par `core/agents-md-shim-canonical` (smoke [28e/28]).
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2 commit ③)
 - `copier.yml` (`_exclude` .cursor conditionné aux scopes back/front) et `docs/variables.md` (table des artefacts cursor/copilot). Validation portée par `core/agents-md-shim-canonical`.
-
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - copier.yml
 
 ## 2026-07-06 — couverture incidente (fix post-review, core/agents-md-shim-canonical)
 - Nouveau `template/{{ _copier_conf.answers_file }}.jinja` : les scaffolds portent enfin leurs réponses copier (`.copier-answers.yml`), prérequis de la détection dynamique d'agents par check-shims et du cycle `copier update` sans réparation manuelle.
@@ -456,16 +211,8 @@
 - Les 6 wrappers Codex procéduraux `aic-feature-{new,done,handoff,resume,update}` et `aic-quality-gate` (racine `.agents/skills/` + miroirs `template/.agents/skills/`) sont supprimés — surface skills réduite (chantier P3). Aucun canal externe ne les référençait ; zéro perte de capacité (`.ai/workflows/*` reste la source canonique). `copier.yml` (message après copy) et `tests/smoke-test.sh` (étape [19/28], assertion d'absence) alignés. Aucun changement du contrat propre de cette fiche.
 - Validation portée par `workflow/intentional-skills`.
 
-## 2026-07-07 09:41 — auto
-- Fichiers modifiés :
-  - copier.yml
-
 ## 2026-07-07 — couverture incidente (P5 assainissement matrice)
 - `copier.yml` : choix `vcs_provider=tfvc` et son `help` requalifiés « best-effort, non testé end-to-end ». Aucun nouveau rendu conditionnel.
-
-## 2026-07-07 10:53 — auto
-- Fichiers modifiés :
-  - copier.yml
 
 ## 2026-07-08 — couverture audit strict
 - Surface couverte touchée dans le delta d'audit strict : `copier.yml`.
@@ -491,11 +238,6 @@
 - `copier.yml` : `choices: [claude, codex, cursor, copilot]` — `gemini` retiré (aucun usage ; Gemini CLI grand public arrêté le 2026-06-18). Commentaire inline expliquant la décision et pointant MIGRATION.md pour les consommateurs existants.
 - `_exclude` allégé d'une ligne, `_message_after_copy` mis à jour, `docs/variables.md` documente le retrait et le résiduel legacy.
 - Détail complet (tolérance legacy check-shims, correctif infer_agents_yaml, piège HEAD vs working tree) dans `core/agents-md-shim-canonical`.
-
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - docs/variables.md
 
 ## 2026-08-07 — remédiation couverture du test d'upgrade
 - `tests/unit/test-upgrade-v014-to-v1.sh` est ajouté au `touches:` de `core/template-engine`, conformément à son en-tête et au contrat d'upgrade déjà documenté ici.

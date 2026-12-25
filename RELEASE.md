@@ -11,6 +11,10 @@ Checklist pour préparer une release du template. À suivre intégralement avant
 
 ## Checklist version
 
+### 0. Allègement
+
+`python3 .ai/project/scripts/alleger-journaux.py` annonce les preuves de relecture de plus de quatorze jours et les entrées automatiques des journaux à retirer ; `--appliquer` les retire. Livrer ce retrait avant la version.
+
 ### 1. Tests
 
 ```bash
