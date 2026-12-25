@@ -49,6 +49,21 @@ bash tests/unit/test-bench-memoire.sh
 Pour ajouter une question, l'écrire dans `memoire/exercices.json` telle que l'utilisateur la poserait, puis lancer
 `memoire.py valider`, qui refuse une demande contenant un chemin ou le nom de la fiche.
 
+## Banc de modification
+
+`modification.py` donne huit demandes de modification à un agent, une fois avec une page de règles
+(`modification/noyau.md`), une fois avec toutes, et juge le résultat par un correcteur exécutable. Protocole : section
+« Règles et procédures » de [PROTOCOL.md](../../docs/benchmarks/PROTOCOL.md) ; première campagne :
+[25 décembre 2026](../../docs/benchmarks/reports/2026-12-25-regles-modification.md).
+
+```bash
+python3 tests/bench/modification.py --help
+bash tests/unit/test-bench-modification.sh
+```
+
+Pour ajouter une demande : l'écrire dans `modification/exercices.json`, avec un correcteur et une solution de référence du même
+nom, puis lancer `modification.py valider`, qui exige un échec avant la solution et un succès après.
+
 ## Structure
 
 ```

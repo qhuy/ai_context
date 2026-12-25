@@ -506,3 +506,10 @@
 - Campagne : 36 essais, 8 sur 12 sans la couche, 12 sur 12 avec fiches et recherche, 12 sur 12 avec tout. Critères écrits avant les résultats.
 - Constats pour d'autres fiches : la bonne fiche est proposée d'après la demande dans 2 cas sur 6 (`core/feature-intent-retrieval`) ; dans une copie neuve sans index, aucune n'est proposée au premier message (`workflow/pre-turn-reminder`).
 - Relecture par un second agent (même fournisseur, contexte neuf), `go avec réserves`, huit constats traités : usage de l'index des règles corrigé, test des signes ajouté, essai absent compté comme échec, essai tenté jamais rejoué, contrôle de fuite étendu aux commits de fusion, décomptes d'usage bornés, affirmations de l'opérateur signalées comme telles.
+
+## 2026-12-25 — banc de modification : une page de règles ou toutes
+
+- Livré : `tests/bench/modification.py`, `tests/bench/modification/` (huit demandes, correcteurs, solutions de référence, page de règles), test, section du protocole, rapport et résultats.
+- Réutilisation : recherche « banc copie historique outil agent » ; `memoire.py` **étendu** (`copier_sans` et `controler_base` prennent la liste des retraits, `outil` lit une commande longue sur l'entrée) au lieu de recopier la fabrication des copies ; `cost_analysis.py` réutilisé pour les intervalles.
+- Campagne : 32 essais, critères et correcteurs enregistrés dans un commit avant le premier essai. Un correcteur élargi après lecture, dit dans le rapport avec les chiffres d'avant.
+- Constats pour d'autres fiches : 5 refus sur 11 du contrôle de commit rejoué viennent seulement de `CHANGELOG.md` ou `README.md` (`quality/doc-freshness`) ; la règle de conflit de `.ai/agent/initiative-contract.md` fait appliquer une demande contraire à une décision écrite (`workflow/agent-behavior`).

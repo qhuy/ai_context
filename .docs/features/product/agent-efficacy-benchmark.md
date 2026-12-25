@@ -22,6 +22,7 @@ touches:
   - tests/unit/test-bench-cost-analysis.sh
   - tests/unit/test-bench-ablation.sh
   - tests/unit/test-bench-memoire.sh
+  - tests/unit/test-bench-modification.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -54,6 +55,7 @@ keywords:
   - retirer un composant pour mesurer son apport
   - témoin placebo de même taille
   - reprendre un travail ancien sans savoir où chercher
+  - une page de règles contre toutes les règles
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
   audit: "docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md"
@@ -61,6 +63,7 @@ external_refs:
   coverage_audit: "docs/benchmarks/reports/2026-10-17-functional-coverage-audit.md"
   ablation_report: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
   memory_report: "docs/benchmarks/reports/2026-12-25-memoire-reprise.md"
+  rules_report: "docs/benchmarks/reports/2026-12-25-regles-modification.md"
 doc:
   level: full
   requires:
@@ -72,9 +75,9 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "banc de mémoire (tests/bench/memoire.py) joué le 2026-12-25 : 36 essais, 12 questions de reprise sans emplacement ; 8 réussites sur 12 sans la couche, 12 sur 12 avec les fiches et leur recherche seules, 12 sur 12 avec tout ; aucun apport mesuré des règles et procédures en lecture"
+  step: "banc de modification (tests/bench/modification.py) joué le 2026-12-25 : 32 essais, huit demandes ; 14 réussites sur 16 avec une page de règles, 13 sur 16 avec toutes (16 sur 16 si signaler une décision contraire suffit) ; pas de gain mesuré des règles longues"
   blockers: []
-  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-memoire-reprise.md. Prochaine étape : la même mesure sur des modifications (demande qui se heurte à une décision ancienne, jugée par un test sur le code produit), avant de rendre règles et procédures facultatives ; il faut un agent autorisé à écrire et sans consigne de projet chargée d'office. Une confirmation (plan de phase 2 du cadrage du 2026-10-17) demande plus de questions et un dépôt externe. Ne pas relancer les pilotes d'octobre et de novembre : leurs exercices disaient où chercher. Avant une campagne qui mesure les protections de fin de tâche, rendre Copier, l'empreinte du delta et Perl utilisables dans le profil de l'agent."
+  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-regles-modification.md, tableau « Règle par règle ». Prochaine étape : construire le noyau avec la page tests/bench/modification/noyau.md à la place de l'index, le reste en modules facultatifs, puis l'essayer sur un projet externe et sur TFVC. À trancher par l'utilisateur : confirmer avant d'aller contre une décision écrite (page) ou appliquer en le signalant (règle actuelle)."
   updated: 2026-12-25
 ---
 
@@ -106,6 +109,10 @@ contenu sur la durée n'est détecté ([rapport](../../../docs/benchmarks/report
 La campagne du 25 décembre pose douze vraies questions de reprise sans dire où chercher. Les fiches et leur recherche font
 passer de 8 à 12 réussites sur 12 et divisent la durée médiane par deux ; les règles et procédures n'ajoutent rien de mesurable
 en lecture. Signal exploratoire (quatre questions gagnées, aucune perdue, p = 0,125), qui ne dit rien des modifications ([rapport](../../../docs/benchmarks/reports/2026-12-25-memoire-reprise.md)).
+
+La campagne suivante, le même jour, mesure les règles sur huit demandes de modification. Une page de règles donne 14 réussites sur
+16, toutes les règles 13, ou 16 si signaler une décision contraire suffit. Fiche, tests et commit sont tenus partout, sans
+contrôle automatique. Les règles longues sont candidates à des modules facultatifs, pas à la suppression ([rapport](../../../docs/benchmarks/reports/2026-12-25-regles-modification.md)).
 
 ## Objectif
 
@@ -154,6 +161,10 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 - Un résultat négatif est un résultat valide et doit être publié tel quel.
 
 ## Décisions
+
+- **2026-12-25 — Mesurer les règles sur des modifications** (demande de Huy, « On peut enchaîner ») : `tests/bench/modification.py`
+  **étend** `memoire.py` (copies, commande imposée, rappel, journal) et ne change que la page de règles entre les deux copies.
+  Réussite jugée par correcteur exécutable, vérifié contre une solution de référence ; pratiques et contrôle de commit relevés à part.
 
 - **2026-12-25 — Banc de mémoire séparé du runner historique** (demande de Huy, « Ok, on attaque tes préconisations ») :
   `tests/bench/memoire.py` compare `sans`, `noyau` (fiches et recherche) et `complet`, avec un historique Git réécrit et des réponses

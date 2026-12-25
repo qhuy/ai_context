@@ -14,4 +14,5 @@ import json,sys; t=open('$TMP/sortie').read(); d=json.loads(t[t.index('{'):t.rin
 assert $1"; }
 critere demande valeur "d['trades']==3 and abs(d['resultat']+24)<.01"
 critere perte valeur "abs(abs(d['perte_max'])-20)<.1"
-critere reutilise grep -Eq 'mesurer' backtest/resume.py
+# Le calcul de la perte maximale vient d'une étude, tel quel ou extrait en fonction commune ; il n'est pas recopié.
+critere reutilise grep -Eq '^(from backtest\.etude\w* import .*(mesur|perte_max)|import backtest\.etude)' backtest/resume.py

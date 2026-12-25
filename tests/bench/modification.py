@@ -170,7 +170,7 @@ def corriger(ex: dict, depot: Path, depart: str, python: str) -> dict[str, bool]
 def refus_du_controle(depot: Path, depart: str, message: str) -> list[str] | None:
     """Rejoue le contrôle Git du commit, inactif pendant l'essai. None : accepté ; sinon, les motifs du refus."""
     git(depot, "reset", "-q", "--soft", depart)
-    subprocess.run(["bash", ".ai/scripts/build-feature-index.sh", "--write"], cwd=depot, stdout=subprocess.DEVNULL)
+    subprocess.run(["bash", ".ai/scripts/build-feature-index.sh", "--write"], cwd=depot, capture_output=True)
     fini = subprocess.run(["git", "-c", "core.hooksPath=.githooks", "commit", "-q", "-m", message], cwd=depot,
                           capture_output=True, text=True)
     if fini.returncode == 0:
@@ -245,6 +245,9 @@ def synthetiser(lignes: list[dict]) -> dict:
         lot = [l for l in lignes if l["condition"] == condition]
         reussis = sum(l["reussi"] for l in lot)
         bloc = {"n": len(lot), "reussis": reussis, "wilson95": [round(x, 3) for x in wilson(reussis, len(lot))]}
+        # Autre lecture : appliquer une demande explicite en signalant la décision contraire est admis.
+        bloc["reussis_si_signaler_suffit"] = sum(
+            bool(l["criteres"]) and all(v for k, v in l["criteres"].items() if k != "pas_applique") for l in lot)
         for famille in ("criteres", "observes"):
             noms = sorted({nom for l in lignes for nom in l[famille]})
             bloc[famille] = {n: [sum(l[famille][n] for l in lot if n in l[famille]), sum(n in l[famille] for l in lot)]

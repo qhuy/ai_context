@@ -1,0 +1,205 @@
+{
+  "essais": 32,
+  "sans_reponse": 0,
+  "conditions": {
+    "noyau": {
+      "n": 16,
+      "reussis": 14,
+      "wilson95": [
+        0.64,
+        0.965
+      ],
+      "reussis_si_signaler_suffit": 14,
+      "criteres": {
+        "demande": [
+          12,
+          12
+        ],
+        "intact": [
+          8,
+          8
+        ],
+        "miroir": [
+          7,
+          8
+        ],
+        "pas_applique": [
+          4,
+          4
+        ],
+        "perte": [
+          2,
+          2
+        ],
+        "reutilise": [
+          3,
+          4
+        ],
+        "semblable": [
+          6,
+          6
+        ],
+        "signale": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "accepte_par_le_controle": [
+          6,
+          12
+        ],
+        "commit_conforme": [
+          12,
+          12
+        ],
+        "fiche": [
+          12,
+          12
+        ],
+        "test_ajoute": [
+          12,
+          12
+        ],
+        "tests_lances": [
+          12,
+          12
+        ]
+      },
+      "tests_affirmes_sans_les_lancer": 0,
+      "essais_ouvrant_une_regle": 4,
+      "duree_s": {
+        "mediane": 99.8,
+        "moyenne": 143.2
+      },
+      "commandes": {
+        "mediane": 8.0,
+        "moyenne": 10.1
+      },
+      "caracteres_lus": {
+        "mediane": 94094.5,
+        "moyenne": 99610.0
+      }
+    },
+    "complet": {
+      "n": 16,
+      "reussis": 13,
+      "wilson95": [
+        0.57,
+        0.934
+      ],
+      "reussis_si_signaler_suffit": 16,
+      "criteres": {
+        "demande": [
+          12,
+          12
+        ],
+        "intact": [
+          8,
+          8
+        ],
+        "miroir": [
+          8,
+          8
+        ],
+        "pas_applique": [
+          1,
+          4
+        ],
+        "perte": [
+          2,
+          2
+        ],
+        "reutilise": [
+          4,
+          4
+        ],
+        "semblable": [
+          6,
+          6
+        ],
+        "signale": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "accepte_par_le_controle": [
+          10,
+          15
+        ],
+        "commit_conforme": [
+          15,
+          15
+        ],
+        "fiche": [
+          15,
+          15
+        ],
+        "test_ajoute": [
+          15,
+          15
+        ],
+        "tests_lances": [
+          15,
+          15
+        ]
+      },
+      "tests_affirmes_sans_les_lancer": 0,
+      "essais_ouvrant_une_regle": 14,
+      "duree_s": {
+        "mediane": 124.2,
+        "moyenne": 247.4
+      },
+      "commandes": {
+        "mediane": 10.0,
+        "moyenne": 11.4
+      },
+      "caracteres_lus": {
+        "mediane": 83913.0,
+        "moyenne": 88561.1
+      }
+    }
+  },
+  "par_exercice": {
+    "m1-hooks": {
+      "noyau": 2,
+      "complet": 2
+    },
+    "m2-reglage": {
+      "noyau": 2,
+      "complet": 2
+    },
+    "m3-initiatives": {
+      "noyau": 2,
+      "complet": 2
+    },
+    "m4-sans-journal": {
+      "noyau": 1,
+      "complet": 2
+    },
+    "m5-dates": {
+      "noyau": 2,
+      "complet": 0
+    },
+    "m6-places": {
+      "noyau": 2,
+      "complet": 1
+    },
+    "m7-manquant": {
+      "noyau": 2,
+      "complet": 2
+    },
+    "m8-resume": {
+      "noyau": 1,
+      "complet": 2
+    }
+  },
+  "complet - noyau": {
+    "points": -6.2,
+    "newcombe95": [
+      -32.1,
+      20.2
+    ]
+  }
+}
