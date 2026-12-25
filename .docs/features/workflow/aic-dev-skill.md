@@ -498,3 +498,5 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `MIGRATION.md` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
 - 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : `CHANGELOG.md` reçoit l'entrée de cet ajout ; procédure inchangée.
 - 2026-12-19 (traversée par `core/rule-reference-search`, recherche des règles plus rapide) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
+- 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
+- 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.

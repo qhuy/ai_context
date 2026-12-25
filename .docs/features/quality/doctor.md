@@ -9,6 +9,7 @@ depends_on:
 touches:
   - .ai/scripts/doctor.sh
   - template/.ai/scripts/doctor.sh.jinja
+  - tests/unit/test-doctor-hooks.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -19,7 +20,7 @@ progress:
   step: "MVP doctor livré : diagnostic read-only, mode strict, provider VCS et smoke validés"
   blockers: []
   resume_hint: "aucune action immédiate ; cadrer une feature séparée si extraction CLI ai-context doctor --json devient prioritaire"
-  updated: 2026-07-03
+  updated: 2026-12-22
 type: feature
 keywords:
   - bloc Next actions suggère des corrections
@@ -46,7 +47,7 @@ Réduire la friction d'adoption en fournissant un point d'entrée unique de diag
 
 - `bash .ai/scripts/doctor.sh` affiche un état lisible :
   - dépendances (`jq`, `yq`, `copier`) ;
-  - repo git + hooks ;
+  - repo git + hooks. Sous Git, le dossier contrôlé est celui que Git utilise vraiment (`git rev-parse --git-path hooks`) : `core.hooksPath` peut être relatif, complet ou commencer par `~`. S'il ne s'appelle pas `.githooks`, ou si le réglage est absent : avertissement « git hooks path not set to .githooks » et aucun contrôle des droits ;
   - fichiers `.ai` critiques ;
   - exécution de `check-shims` / `check-features` ;
   - lisibilité `measure-context-size`.
@@ -82,15 +83,20 @@ Réduire la friction d'adoption en fournissant un point d'entrée unique de diag
 - Mode par défaut **informatif** (exit 0), `--strict` **opt-in** : évite de casser le smoke-test sur un scaffold frais sain.
 - Repo git absent traité en **warning** (+ action suggérée), pas en blocage : un scaffold fraîchement généré n'a pas encore fait `git init`.
 - Présence des scripts critiques testée avec `[[ -f ]]` et non `[[ -x ]]` : le bit `+x` n'est pas préservé après rendu Copier et tous les scripts sont invoqués via `bash <script>`.
-- Le contrôle `.githooks` ne cible que les vrais hooks exécutables (`commit-msg`, `pre-commit`, `post-checkout`) et ignore `.githooks/README.md`.
+- Les hooks attendus sont les fichiers du dossier `.githooks` du projet, sauf `README.md` : pas de liste écrite en dur.
+- Le dossier utilisé est reconnu à son nom, `.githooks` : une autre copie de travail du même dépôt est donc contrôlée elle aussi.
 
 ## Contrats
 
 - Non destructif : aucune écriture.
 - Compatible fallback : warnings quand optionnel absent, erreurs quand bloquant.
+- Hook livré absent du dossier utilisé : « hooks git absents — ils ne se déclencheront pas : » suivi des chemins, action `git config core.hooksPath .githooks`.
+- Hook présent sans droit d'exécution : « hooks git non exécutables — les hooks resteront muets : » suivi des chemins, action `chmod +x` sur ces seuls fichiers, dans le dossier utilisé.
+- Ces deux constats bloquent en `--strict` (code 1) et restent des avertissements en mode par défaut (code 0).
 
 ## Validation
 
+- `tests/unit/test-doctor-hooks.sh` vérifie les messages exacts et le code de sortie : hook non exécutable (réglage relatif et chemin complet), hook absent du dossier utilisé, réglage absent ou vers un autre dossier, dossier dont le nom contient une espace.
 - `tests/smoke-test.sh` exécute `doctor.sh --strict` sur le scaffold rendu et garantit la non-régression (exit 0 sur scaffold sain, blocage sur réel manque).
 - `doctor.sh` (mode défaut) tourne sur un repo sain et retourne `0` ; `doctor.sh --strict` retourne non-zéro sur dépendance/fichier critique manquant.
 - Le gabarit `template/.ai/scripts/doctor.sh.jinja` est rendu sans erreur Jinja par `copier copy` (couvert par le smoke-test).
@@ -114,3 +120,4 @@ Réduire la friction d'adoption en fournissant un point d'entrée unique de diag
 - 2026-05-03 : `tests/smoke-test.sh` embarque les tests unitaires de régression `check-feature-freshness` multi-feature et drift dogfood destination-only. Pas de changement de comportement `doctor.sh`, mais la garantie globale exécutée avec le doctor strict reste synchronisée.
 - 2026-05-03 : les surfaces transverses `README.md`, `PROJECT_STATE.md`, `CHANGELOG.md` et `tests/smoke-test.sh` passent en `touches_shared` pour rester visibles en review sans rendre chaque édition transverse bloquante pour cette fiche.
 - 2026-07-03 : DONE documentaire. Le MVP Bash reste le contrat livré ; l'extraction CLI `ai-context doctor --json` devient un chantier distinct à cadrer si nécessaire.
+- 2026-12-22 : `doctor` ne vérifiait ni `pre-push` ni `post-commit`, et prenait un chemin complet vers `.githooks` pour un réglage absent. Il contrôle désormais chaque hook de `.githooks` dans le dossier que Git utilise, et signale aussi les hooks absents de ce dossier.
