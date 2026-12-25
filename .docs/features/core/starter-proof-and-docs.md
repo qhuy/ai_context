@@ -178,3 +178,4 @@ Terminé, pour ce lot (§ 10 du cahier) : toutes ses exigences ont leur preuve d
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, README) ; aucun changement de comportement de cette fiche.
 - 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
+- 2026-12-25 (traversée par `product/product-portfolio-loop`, contrôle des liens produit) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.

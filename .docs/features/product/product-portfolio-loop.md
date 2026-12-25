@@ -19,6 +19,7 @@ touches:
   - template/.ai/scripts/product-review.sh.jinja
   - tests/unit/test-product-reports-read-only.sh
   - tests/unit/test-check-product-links-empty-fields.sh
+  - tests/unit/test-check-product-links-status.sh
   - .docs/FEATURE_TEMPLATE.md
   - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
 touches_shared:
@@ -117,6 +118,8 @@ initiative product -> refs externes -> features dev liées -> evidence -> décis
 - Les specs, stories, tickets et docs externes se relient via `external_refs`.
 - `depends_on` reste réservé aux dépendances techniques ou de contexte.
 - `check-product-links.sh` signale les initiatives floues, non exécutables ou liées à tort.
+- La limite de trois initiatives ne compte que les initiatives `active`.
+- Un lien vers une initiative close (`done`, `deprecated`, `archived`) n'est signalé que si la fiche liée est encore ouverte (`draft`, `planned`, `active`). Une initiative introuvable est signalée quel que soit le statut de la fiche liée.
 - `product-status.sh` donne une vue de traceability des initiatives et dev linked.
 - `product-portfolio.sh` compare impact, confiance, coût et evidence.
 - `product-review.sh product/<id>` recommande une décision `continue / cut / pivot / scale`.
@@ -142,6 +145,7 @@ initiative product -> refs externes -> features dev liées -> evidence -> décis
 - `tests/unit/test-product-reports-read-only.sh` garantit que `check-product-links`, `product-status`, `product-portfolio` et `product-review` ne reconstruisent pas `.ai/.feature-index.json`.
 - `tests/smoke-test.sh` couvre `product-status`, `product-portfolio` et `product-review` sur un scaffold Copier (leading indicator de la feature).
 - `check-product-links.sh` signale les initiatives floues, non exécutables ou liées à tort.
+- `tests/unit/test-check-product-links-status.sh` couvre le compte des seules initiatives `active`, les liens vers les initiatives closes selon le statut de la fiche liée, et le maintien des alertes « introuvable » et « hors enum ».
 - Le frontmatter produit valide contre `.ai/schema/feature.schema.json` (et son pendant template).
 
 ## Cross-refs
@@ -159,3 +163,4 @@ initiative product -> refs externes -> features dev liées -> evidence -> décis
 - 2026-05-14 : alignement effectif du contrat read-only. `check-product-links`, `product-status`, `product-portfolio` et `product-review` consomment un index temporaire ou un cache existant, mais ne reconstruisent plus `.ai/.feature-index.json` implicitement.
 - 2026-06-28 : **clôture (done)**. La boucle de traceability (frontmatter product, `external_refs`, rapports `product-status`/`product-portfolio`/`product-review` read-only, testés) est livrée et stable. Le durcissement du scoring portfolio et le WARN CI sur `next_decision_date` dépassée pour les initiatives `active` (bac B5 du frame 2026-06-28) repartent en feature dédiée si priorisés — pas en ré-ouverture de cette fiche.
 - 2026-08-06 (fix, remontée consommateur `ticketing.apps`) : `check-product-links.sh` produisait des faux positifs `active/<state> sans feature dev liée` sur toute initiative aux champs produit vides. Les trois boucles lisaient du TSV via `IFS=$'\t' read` ; le tab étant un blanc d'IFS, les champs vides consécutifs fusionnaient et `linked_count` sortait de sa variable (`[[ "" -eq 0 ]]` vrai). Séparateur passé à `\x1f` (non blanc) côté jq et côté `read`. Effet de second ordre corrigé : remplir un champ ne masque plus les warnings d'un autre champ vide, donc le compteur de warnings redevient interprétable. Test discriminant : `tests/unit/test-check-product-links-empty-fields.sh` (vérifié en échec sur v1.0.0). Les deux autres boucles étaient latentes (`select` jq garantissait des champs non vides) et sont durcies pareillement. Classement : PATCH — contrat public inchangé (`test-surface-manifest` passe sans mise à jour du snapshot).
+- 2026-12-25 (fix) : `check-product-links.sh` alertait à tort sur les brouillons et sur les fiches closes (règles précisées dans « Comportement attendu »). Deux interdits de `.ai/rules/product.md` restent des consignes écrites, faute de champ qui les prouve sûrement : la preuve ou la coupe documentée d'une initiative `done` (aucune des quatre initiatives `done` du dépôt ne renseigne `product.evidence`, les clôtures sont expliquées en prose), et la justification au-delà de trois actives.
