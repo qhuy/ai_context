@@ -9,16 +9,8 @@ depends_on:
   - quality/doc-freshness
   - quality/review-delta-uncommitted-coverage
 touches:
-  - .ai/scripts/doctor.sh
-  - template/.ai/scripts/doctor.sh.jinja
-  - .ai/scripts/check-feature-freshness.sh
-  - template/.ai/scripts/check-feature-freshness.sh.jinja
   - .ai/scripts/check-feature-coverage.sh
   - template/.ai/scripts/check-feature-coverage.sh.jinja
-  - .ai/scripts/review-delta.sh
-  - template/.ai/scripts/review-delta.sh.jinja
-  - .ai/scripts/pr-report.sh
-  - template/.ai/scripts/pr-report.sh.jinja
   - .github/workflows/ai-context-check.yml
   - template/.github/workflows/ai-context-check.yml.jinja
   - .ai/workflows/quality-gate.md
@@ -38,6 +30,14 @@ touches_shared:
   - template/README_AI_CONTEXT.md.jinja
   - tests/smoke-test.sh
   - tests/unit/**
+  - .ai/scripts/check-feature-freshness.sh
+  - template/.ai/scripts/check-feature-freshness.sh.jinja
+  - .ai/scripts/doctor.sh
+  - template/.ai/scripts/doctor.sh.jinja
+  - .ai/scripts/pr-report.sh
+  - template/.ai/scripts/pr-report.sh.jinja
+  - .ai/scripts/review-delta.sh
+  - template/.ai/scripts/review-delta.sh.jinja
 product:
   initiative: product/ai-context-stability-migration
   contribution: "Rend les checks et diagnostics fiables pour les projets existants en supprimant les écritures implicites."

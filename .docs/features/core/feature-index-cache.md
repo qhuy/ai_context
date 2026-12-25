@@ -14,8 +14,6 @@ touches:
   - .ai/.gitignore
   - template/.ai/.gitignore
   - tests/smoke-test.sh
-  - template/.ai/scripts/pr-report.sh.jinja
-  - .ai/scripts/pr-report.sh
   - tests/unit/test-build-feature-index-robust.sh
   - tests/unit/test-build-feature-index-fallback-frontmatter.sh
   - tests/unit/test-feature-index-freshness.sh
@@ -26,6 +24,9 @@ touches:
   - tests/unit/test-loop-write-no-child.sh
   - .docs/features/core/feature-index-cache.md
   - .docs/features/core/feature-index-cache.worklog.md
+touches_shared:
+  - .ai/scripts/pr-report.sh
+  - template/.ai/scripts/pr-report.sh.jinja
 progress:
   phase: done
   step: "réouverture ponctuelle 2026-11-26 close : le repli sans yq lit les listes sous external_refs (en bloc ou en ligne) comme des tableaux, comme yq"

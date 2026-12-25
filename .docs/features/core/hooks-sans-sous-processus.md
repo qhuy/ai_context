@@ -16,8 +16,8 @@ touches:
   - .ai/scripts/fiche-consolidation-nudge.sh
   - .ai/scripts/auto-worklog-flush.sh
   - .ai/scripts/auto-progress.sh
-  - .ai/scripts/build-feature-index.sh
   - .ai/scripts/_vcs.sh
+  - tests/unit/test-hooks-sans-sous-processus.sh
 touches_shared:
   - .ai/scripts/_lib.sh
   - template/.ai/scripts/_lib.sh.jinja
@@ -28,8 +28,8 @@ touches_shared:
   - template/.ai/scripts/auto-worklog-flush.sh.jinja
   - template/.ai/scripts/auto-progress.sh.jinja
   - template/.ai/scripts/build-feature-index.sh.jinja
-  - tests/unit/test-hooks-sans-sous-processus.sh
   - tests/unit/test-build-feature-index-batch.sh
+  - .ai/scripts/build-feature-index.sh
 product: {}
 keywords:
   - hook trop lent sous Windows

@@ -8,8 +8,6 @@ depends_on:
   - core/feature-mesh
   - quality/index-lock-contract
 touches:
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
   - .ai/schema/feature.schema.json
   - template/.ai/schema/feature.schema.json
   - tests/unit/test-build-feature-index-contract.sh
@@ -22,6 +20,8 @@ touches_shared:
   - CHANGELOG.md
   - README_AI_CONTEXT.md
   - tests/smoke-test.sh
+  - .ai/scripts/build-feature-index.sh
+  - template/.ai/scripts/build-feature-index.sh.jinja
 product:
   initiative: product/ai-context-stability-migration
   contribution: "Stabilise le contrat de l'index feature utilisé par hooks, checks, reports et product traceability."
