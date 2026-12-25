@@ -225,3 +225,10 @@ docs(core): clôturer la fiche starter-go-api
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-go-api.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-25 — Contrôle d'image : conteneurs supprimés même en cas d'échec
+
+- `cmd/api/image_test.go` : le conteneur créé pour mesurer la taille de l'image est supprimé par `t.Cleanup` dès sa création, et non plus seulement après un export réussi. Le conteneur lancé (`api-image-test-*`) est supprimé par son nom, nettoyage enregistré avant `docker run -d` : un lancement en échec ne le laisse plus.
+- Correction reprise de la PR 74, dont le reste est remplacé par le nettoyage livré le 2026-12-10 dans `tests/unit/test-starter-api-contract.sh` (`core/starter-api-contract`).
+- Défauts semblables cherchés dans `template/` : le contrôle d'image .NET (`ImageTests.cs`) supprime déjà ses conteneurs dans un bloc `finally`.
+- Preuve avant et après, sur un rendu neuf (Go 1.27.5, Docker 29.10.2) avec une image témoin dont la commande n'existe pas : `TestImage` échoue dans les deux cas ; un conteneur `api-image-test-*` reste avec l'ancien code, aucun avec le nouveau.

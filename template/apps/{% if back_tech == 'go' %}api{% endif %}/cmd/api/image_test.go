@@ -47,6 +47,7 @@ func TestImage(t *testing.T) {
 	// Uncompressed size: the bytes of the exported file system, whatever the
 	// storage driver, the Docker client or the platform of the image.
 	created := docker(t, "create", image)
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", created).Run() })
 	export := exec.Command("docker", "export", created)
 	out, err := export.StdoutPipe()
 	if err != nil {
@@ -59,7 +60,6 @@ func TestImage(t *testing.T) {
 	if err != nil || export.Wait() != nil {
 		t.Fatalf("docker export: %v", err)
 	}
-	_ = exec.Command("docker", "rm", "-f", created).Run()
 	size := float64(n)
 	if size > ref.MaxImageBytes {
 		t.Errorf("image of %.0f bytes, above the %.0f bytes ceiling (PRF-3)", size, ref.MaxImageBytes)
@@ -75,8 +75,10 @@ func TestImage(t *testing.T) {
 	} else {
 		args = append(args, "-p", "127.0.0.1::8000", "-p", "127.0.0.1::9090")
 	}
+	// Removed by name, registered before the run: a failing `docker run -d`
+	// can leave the created container behind.
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
 	id := docker(t, append(args, image)...)
-	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", id).Run() })
 	api, metricsURL := "http://"+name+":8000", "http://"+name+":9090/metrics"
 	if network == "" {
 		api, metricsURL = "http://"+published(t, id, "8000"), "http://"+published(t, id, "9090")+"/metrics"
