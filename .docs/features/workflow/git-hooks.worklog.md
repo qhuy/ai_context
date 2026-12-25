@@ -7,10 +7,6 @@
 - Couverture : `tests/unit/test-required-commit-trailers.sh` vérifie clé absente, liste vide, satisfaction et refus explicite.
 
 
-## 2026-04-24 11:57 — auto
-- Fichiers modifiés :
-  - template/.githooks/README.md.jinja
-  - template/.githooks/pre-commit.jinja
 ## 2026-05-12 — impact Q4 régressions ciblées
 
 - Surface : `template/.ai/scripts/check-commit-features.sh.jinja`.

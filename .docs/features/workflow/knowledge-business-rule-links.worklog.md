@@ -271,10 +271,6 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 - Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Retrouver les copies d'une référence » (signatures `copy_terms`/`copy_values`, commande `knowledge copies`), renvoi depuis « Reprise des fiches existantes » et ligne du tableau « Retrouver ». Règles de rédaction, liens et `check-links` inchangés ; `test-business-knowledge-pointers.sh` et `test-knowledge-business-links.sh` verts sans modification.
 
-## 2026-11-27 12:50 — auto
-- Fichiers modifiés :
-  - .ai/workflows/business-knowledge.md
-
 ## 2026-11-27 — traversée par workflow/knowledge-rule-copy-campaign (lot 2)
 
 - Guide `.ai/workflows/business-knowledge.md` (+ jinja) : nouvelle section « Campagne de reprise d'une famille » (classement passage par passage, contrôle `knowledge copies --check`, deux écritures permises après un code 0, divergences jamais tranchées, dépôt voisin jamais écrit) ; « Reprise des fiches existantes » ne refuse plus la campagne et y renvoie ; ligne ajoutée au tableau « Retrouver ».
@@ -299,19 +295,6 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - V7 en échec : `read_feature` (bobv2, `back/attribution-beneficiaire-billet-webservice`) ne rend pas `external_refs` ; `search_features` fait remonter la référence. Correction dans le dépôt du serveur, ou décision consignée.
 - `knowledge search` : arrêt en code 126 sur bobv2 (`line 899: /usr/bin/jq: Argument list too long`), même cause pour `knowledge impacts` d'une règle du hub. Corrigé dans `knowledge.sh` avec la fiche `workflow/knowledge-rule-copy-campaign` (test `test-knowledge-large-index.sh`).
 - Constaté dans la copie de bobv2, sans rapport avec la mise à jour (identique avant et après) : 7 fiches sans en-tête YAML et une dépendance `depends_on` cassée (`back/listing-2nd-marche-type-seance-secteur`).
-
-## 2026-11-28 10:46 — auto
-- Fichiers modifiés :
-  - .ai/workflows/business-knowledge.md
-  - .docs/pilots/0000-template-reprise.md
-
-## 2026-11-28 10:54 — auto
-- Fichiers modifiés :
-  - .ai/workflows/business-knowledge.md
-
-## 2026-11-28 11:01 — auto
-- Fichiers modifiés :
-  - .ai/workflows/business-knowledge.md
 
 ## 2026-11-28 — Guide : corrections du lot 1 de `workflow/knowledge-reference-extraction`
 - Fichiers modifiés : `.ai/workflows/business-knowledge.md`, `.docs/pilots/0000-template-reprise.md` et leurs miroirs `template/`.

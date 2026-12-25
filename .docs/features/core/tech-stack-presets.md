@@ -186,3 +186,4 @@ Sans objet.
 - 2026-12-20 — Test `tests/unit/test-tech-stack-presets.sh` : la source candidate ne reçoit plus que `copier.yml` et `template/` (clone sans fichiers extraits, étiquettes publiées gardées), déclaration étendue à tout le modèle (registre « module → tests », `quality/gate-rapide`, lot 3) ; mêmes contrôles verts et mêmes volets sautés.
 - 2026-12-21 — Blocage CI levé par la preuve locale sur Copier 9.14.3 (voir Décisions) ; fiche clôturée.
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (retrait de `tech_profile` reporté à une version majeure ultérieure) ; aucun changement de comportement de cette fiche.
+- 2026-12-25 (traversée par `quality/gate-rapide`) : `tests/unit/test-tech-stack-presets.sh` prépare ses rendus ensemble avant de les contrôler ; aucun contrôle retiré.

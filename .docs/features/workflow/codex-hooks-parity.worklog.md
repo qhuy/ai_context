@@ -32,10 +32,6 @@ Source session : automation veille-techno
 - Cross-ref ajouté vers `workflow/stop-turn-doc-gate` (pas de `depends_on` réciproque pour éviter un cycle).
 - Validation : voir commit (check-features, check-feature-docs --strict, check-agent-config, dogfood-drift, smoke-test).
 
-## 2026-06-26 15:03 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
-
 ## 2026-07-03 — done
 - Intent : clôturer `codex-hooks-parity` après clôture de `git-hooks` et confirmation du choix opt-in.
 - Fichiers/surfaces : `.docs/features/workflow/codex-hooks-parity.md`, `.docs/features/workflow/codex-hooks-parity.worklog.md`.

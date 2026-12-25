@@ -41,15 +41,6 @@
 - `test-targeted-regressions.sh` : verdict final `⚠️ PARTIAL` au lieu de `✅ PASS` quand copier est absent (blocs drift .jinja + modes adoption non vérifiés) — supprime le faux sentiment de couverture en local.
 - Validation : exécution locale (copier présent) PASS complet ; chemin PARTIAL relu.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/unit/test-check-feature-freshness.sh
-  - tests/unit/test-dogfood-drift-extra.sh
-  - tests/unit/test-project-overlay.sh
-  - tests/unit/test-review-delta-shared.sh
-  - tests/unit/test-targeted-regressions.sh
-
 ## 2026-06-01 — landing : tests de contrat ajoutés sous tests/unit/**
 
 - Ajout des tests du contrat read-only/index portés par l'initiative stability-migration : `test-build-feature-index-contract.sh`, `test-build-feature-index-fallback.sh`, `test-read-only-checks-contract.sh`, `test-product-reports-read-only.sh` (couverts par `touches: tests/unit/**`).
@@ -60,71 +51,11 @@
 - `tests/unit/test-review-delta-shared.sh` couvre désormais `pr-report --format=json` pour un diff uniquement relié par `touches_shared`.
 - Cas verrouillé : tableaux vides attendus en `[]`, pas en `[""]`.
 
-## 2026-06-01 22:26 — auto
-- Fichiers modifiés :
-  - tests/unit/test-pr-report-glob-match.sh
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
-## 2026-06-19 14:09 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-dogfood-update-preserves-frames.sh
-
-## 2026-06-19 18:03 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-read-only-checks-contract.sh
-  - tests/unit/test-stop-turn-doc-gate.sh
-
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - tests/unit/test-stop-turn-doc-gate.sh
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-auto-worklog-flush.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-fiche-consolidation-nudge.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-check-touches-breadth.sh
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - tests/smoke-test.sh
-  - tests/unit/test-build-feature-index-robust.sh
 
 ## 2026-06-28 — couverture incidente (Phase 0 audit : exclusion guardrails dans check-dogfood-drift)
 - Surface partagée touchée (`.ai/scripts/check-dogfood-drift.sh` : ajout `.ai/guardrails.md` aux exclusions). Aucun changement de comportement propre à cette feature. (Coût de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -135,17 +66,8 @@
 ## 2026-06-28 — couverture incidente (A9 : anti-churn auto-worklog)
 - Surface partagée touchée (auto-worklog-log/flush, .ai/.gitignore ou tests/unit/**) via glob/touches:. Aucun changement de comportement propre à cette feature. (Taxe sur-couverture — cf. quality/touches-breadth-guard.)
 
-## 2026-06-28 23:10 — auto
-- Fichiers modifiés :
-  - tests/unit/test-auto-worklog-flush.sh
-
 ## 2026-06-29 — couverture incidente (C2c : test de contrat index)
 - Surface partagee touchee (tests/unit/** via glob). Aucun changement de comportement propre. (Taxe sur-couverture touches: — cf. quality/touches-breadth-guard.)
-
-## 2026-06-29 11:57 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-build-feature-index-contract.sh
 
 ## 2026-06-29 — couverture incidente (C2b : reconciliation id schema/checker)
 - Surface partagee touchee (check-features.sh via .ai/** ou touches:, ou tests/unit/**). Aucun changement de comportement propre. (Taxe sur-couverture touches: — cf. quality/touches-breadth-guard.)
@@ -176,12 +98,6 @@
 - Ajouts de régressions ciblées : PreToolUse `git commit -F/--message`, fallback frontmatter avec commentaires inline, id/scope invalides ignorés, `auto-progress` avec espaces, matcher `src[/]x.ts`, scoring `Makefile`.
 - Smoke : `migrate-features` idempotent et `audit-features` scope inconnu refusé.
 - Validation ciblée : tests unitaires associés + smoke final.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - .ai/scripts/check-commit-features.sh
-  - template/.ai/scripts/check-commit-features.sh.jinja
 
 ## 2026-09-08 — coverage grand volume
 

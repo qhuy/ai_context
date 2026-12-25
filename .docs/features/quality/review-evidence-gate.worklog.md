@@ -497,3 +497,12 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   Tests ajoutés : source inconnue après `adverse-review`, `delta:` en double, tous deux signalés. Sous une charge de 76 sur
   le poste, un passage de `test-delivery-barrier-tfvc.sh` a échoué une fois (« hook : sortie d'erreur sur : tf checkin ») ;
   relancé seul, vert.
+
+## 2026-12-25 — preuves et entrées automatiques anciennes retirées
+
+- Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide ». Premier passage d'`alleger-journaux.py --appliquer` : 282 preuves sur 431 (1 503 Ko) et 534 entrées
+  « — auto » dans 61 journaux (67 Ko). Les 149 preuves gardées ont moins de quatorze jours, sont citées ou valident une règle métier.
+- Test : `tests/unit/test-alleger-journaux.sh`.
+- Relecture par un second agent (Claude ; Codex indisponible ici, pas de preuve croisée déposée) : « bloqué ». La première
+  version retirait aussi le texte écrit à la main sous une entrée automatique, dans quatre journaux. Une entrée complétée
+  est désormais gardée entière, les journaux sont repartis de `HEAD` et le test couvre ce cas.

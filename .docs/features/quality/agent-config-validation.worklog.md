@@ -50,20 +50,8 @@ Source session : automation veille-techno
 - `ai-context-check.yml` passe à une boucle `for t in tests/unit/*.sh` : `test-check-agent-config.sh` (possédé par cette feature) reste exécuté en CI, sans étape dédiée à maintenir. Aucun changement de `check-agent-config.sh`.
 - Validation : `test-check-agent-config.sh` couvert par la boucle ; YAML valide.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - .github/workflows/ai-context-check.yml
-
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-
 ## 2026-06-26 — couverture incidente (quality/touches-breadth-guard)
 - `.ai/workflows/quality-gate.md` (+ jinja) touché (ajout du check check-touches-breadth en Phase 1), couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
 
 ## 2026-07-03 — couverture incidente (A6 ci-guard)
 - `.github/workflows/ai-context-check.yml` (+ template jinja) touché pour élargir `shellcheck -S error` aux hooks exécutables et aux tests shell. Aucun changement du contrat `check-agent-config` propre ; l'étape CI qui lance `check-agent-config.sh` reste inchangée.
@@ -93,19 +81,10 @@ Source session : automation veille-techno
 - Nouvelles règles : ko si un événement mappe sur un tableau vide, si un groupe n'a aucune entrée exécutable, ou si une entrée de hook n'a pas `type:"command"` ; warn (non bloquant, API mouvante) si un nom d'événement sort de la surface Codex documentée 2026-07.
 - Validation : `bash tests/unit/test-check-agent-config.sh` PASS (3 nouveaux cas ko + 1 cas warn-only) ; `shellcheck -S error` PASS ; auto-exécution sur le repo PASS.
 
-## 2026-07-06 14:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-agent-config.sh
-  - tests/unit/test-check-agent-config.sh
-
 ## 2026-07-07 — audit 2026-07-07
 - Changement : les événements Codex inconnus passent de warning non bloquant à erreur, pour éviter qu'un hook mal nommé donne une garantie fantôme.
 - Test : `test-check-agent-config` attend désormais l'échec sur `UserPromptSubmitted`.
 - Validation prévue : `bash tests/unit/test-check-agent-config.sh`, `bash .ai/scripts/check-agent-config.sh`.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - template/.github/workflows/ai-context-check.yml.jinja
 
 ## 2026-07-24 — couverture incidente (pilotage P18a)
 - `.github/workflows/ai-context-check.yml` : nouveau step `check-release-coherence` (source-only, non mirroré dans le template) + nouveaux path triggers. Aucun changement de la validation des configs agent.
@@ -124,10 +103,6 @@ Source session : automation veille-techno
 
 ## 2026-08-06 — couverture incidente
 - `.ai/workflows/quality-gate.md` (+ miroir template) : la ligne de rapport de `check-skills-parity` précise son périmètre (namespace `aic`/`aic-*`, skills project-owned hors contrat). Aucun changement du contrat de validation des configs agents.
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
 
 ## 2026-08-25 — HANDOFF depuis core/vcs-provider-abstraction
 

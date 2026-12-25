@@ -24,29 +24,8 @@
 - Décision : le cache `.ai/.feature-index.json` reste utile pour hooks/performance, mais sa mise à jour est explicite.
 - next : traiter le fallback produit/portfolio sans `yq` dans une feature séparée si l'audit de pertinence le confirme.
 
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/schema/feature.schema.json
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/build-feature-index.sh.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - `build-feature-index.sh.jinja` touché via glob `touches:`. Aucun changement propre à cette feature. (Taxe sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -83,11 +62,6 @@
 - Surface directe touchée : `_lib.sh` et `build-feature-index.sh` via correctifs matcher/fallback/robustesse.
 - Décision : aucun changement du schéma ni du format d'index ; entrée de traçabilité freshness.
 - Validation prévue : tests build-index ciblés, `check-features --no-write`, `check-feature-docs --strict core/index-contract-v2`.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-07-16 — HANDOFF projection Markdown
 - Co-propriété directe de `build-feature-index.sh` conservée ; `_lib.sh` devient une dépendance partagée de cette fiche.

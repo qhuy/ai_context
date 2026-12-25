@@ -14,32 +14,12 @@
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
 
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/auto-progress.sh
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/auto-progress.sh
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/auto-progress.sh.jinja
-  - tests/unit/test-auto-progress-filter.sh
 ## 2026-05-12 — impact partagé contrat lock index
 
 - Fichiers/surfaces : `.ai/scripts/_lib.sh`, `template/.ai/scripts/_lib.sh.jinja`.
 - Contexte : `quality/index-lock-contract` modifie un helper commun de `_lib.sh`.
 - Impact : aucun changement du filtre d'auto-progression ; le lock d'index devient strict en cas de timeout.
 - Validation portée par `quality/index-lock-contract`.
-
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `_lib.sh` source le provider VCS avec fallback Git. Aucun changement du filtre auto-progress.
@@ -48,15 +28,6 @@
 ## 2026-06-01 — _lib.sh touché (perf matcher, sans impact sur ce périmètre)
 
 - `_lib.sh` (+ `.jinja`) modifié pour le fast-path no-glob de `path_matches_touch` (perf : saute `_glob_pattern_supported`). `is_structural_feature_edit` (le périmètre de cette feature) est inchangé. Entrée de traçabilité freshness.
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 
 ## 2026-07-03 — done
 - Intent : clôturer `workflow/auto-progress-file-filter` après audit du runtime livré.

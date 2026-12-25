@@ -172,6 +172,9 @@ contenu ; un succès est réutilisé tant que rien ne change. Au-delà du délai
 est arrêtée et l'absence de verdict est affichée. `AIC_TEST_GATE=off` coupe ce
 contrôle, `AI_CONTEXT_FAST_TEST_CMD` surcharge la commande.
 
+Sous TFVC, cette commande ne se lance jamais et aucun message ne le dit : lancer les tests
+à la main avant `tf checkin`.
+
 ## Configuration de la recherche documentaire
 
 `context.retrieval.additional_roots` déclare les dossiers documentaires à

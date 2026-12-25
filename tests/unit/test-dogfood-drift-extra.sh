@@ -21,6 +21,10 @@ source .ai/scripts/dogfood-runtime-lib.sh
 rsync -a "${DOGFOOD_SOURCE_COPY_RSYNC_EXCLUDES[@]}" ./ "$tmp/repo/"
 cd "$tmp/repo"
 
+# Seuls des fichiers du dépôt changent ci-dessous, jamais le modèle : un seul jeu de
+# rendus Copier sert à toutes les comparaisons.
+export AIC_DOGFOOD_RENDERS="$tmp/rendus"
+
 mkdir -p .ai/scripts
 printf '# stale runtime\n' > .ai/scripts/stale-runtime.sh
 

@@ -28,13 +28,6 @@
 - Documentation utilisateur clarifiée dans `README.md`, `README_AI_CONTEXT.md` et le template README.
 - Validations PASS : `bash -n .ai/scripts/aic.sh`, `bash -n template/.ai/scripts/aic.sh.jinja`, `bash .ai/scripts/aic.sh frame "test cadrage"`, `check-features`, `check-feature-docs --strict workflow/aic-frame-external-reference`, `check-dogfood-drift`, `check-agent-config`, `check-ai-references`, `check-feature-coverage`, `check-shims`, `measure-context-size`, `tests/smoke-test.sh`.
 
-## 2026-06-19 11:47 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-19-project-overlay-scope-registry.md
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/aic.sh.jinja
-
 ## 2026-06-25 — impact OKF (additif, hors comportement)
 - `aic.sh(.jinja)` étendu par `core/okf-strict-profile` : sous-dispatch `migrate okf-type` ; le défaut `migrate` et la commande `frame` restent inchangés.
 - Aucun impact sur le cadrage `aic frame` / `execution_ref` : extension rétro-compatible. Feature reste `done`.
@@ -45,19 +38,11 @@
 ## 2026-06-28 — couverture incidente (frame remédiation : avancement 2e vague + A9)
 - `.docs/frames/2026-06-28-audit-strategique-remediation.md` mis à jour. Aucun changement de comportement.
 
-## 2026-06-28 23:10 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
-
 ## 2026-06-28 — couverture incidente (frame remédiation : C1 cadré + fiche)
 - `.docs/frames/2026-06-28-audit-strategique-remediation.md` mis à jour (C1 cadré, fiche créée). Aucun changement de comportement.
 
 ## 2026-06-29 — couverture incidente (frame remediation : C1 core livre)
 - Frame mis a jour (C1 implemente). Aucun changement de comportement.
-
-## 2026-06-29 11:39 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
 
 ## 2026-06-29 — couverture incidente (frame remediation : C2c livre)
 - Frame mis a jour (C2c fait, C2a/b routes vers feature-mesh). Aucun changement de comportement.
@@ -83,13 +68,6 @@
 - Surfaces couvertes touchées dans le delta d'audit strict : `.agents/skills/aic-frame/workflow.md`, `.claude/skills/aic-frame/workflow.md` et leurs miroirs template.
 - Rattachement documentaire pour le gate `check-feature-freshness --staged --strict`; aucun nouveau changement du contrat propre de cette fiche.
 - Validation : gate ship relancée avant commit.
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-frame/workflow.md
-  - .claude/skills/aic-frame/workflow.md
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-frame/workflow.md.jinja
 
 ## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
 

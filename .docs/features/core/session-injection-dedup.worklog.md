@@ -99,10 +99,6 @@
 
 - toute la sortie du contexte injecté respecte `AI_CONTEXT_FEATURE_DOC_MAX_CHARS` : introduction et note de troncature (retirées du budget au départ), en-tête de chaque fiche, lignes de règles de `--with-docs`, marqueur de troncature et rappel « fiche déjà injectée » (omis s'il ne tient plus) ; les règles qui ne tiennent pas sont remplacées par un marqueur « N règle(s) liée(s) non affichée(s) par budget ». Effet sur le rappel du hook : environ 210 octets de moins pour les extraits (introduction et note), et l'extrait d'une fiche en limite de budget raccourci de la taille de son en-tête. Miroir jinja aligné. Test : `test-knowledge-neighbor-repos.sh` (échoue avec l'ancien script). La mémoire de dédup porte toujours sur l'extrait seul.
 
-## 2026-11-27 08:13 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-
 ## 2026-12-09 — Sortie du hook ramenée sous le seuil de Claude Code
 
 - Constat (67 sessions nées depuis le 2026-11-23) : 58 injections avec corps de fiche sur 115 remplacées par Claude Code par un aperçu de 2 Ko ; seuil mesuré à 10 000 caractères (plus grande sortie reçue entière : 9 999 ; plus petite remplacée : 10 001). Environ 584 rappels « fiche déjà injectée » sur 705 visaient une fiche restée hors de l'aperçu.
