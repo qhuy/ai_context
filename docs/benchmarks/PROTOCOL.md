@@ -162,6 +162,37 @@ Critères fixés avant le premier résultat, repris du cadrage :
   règles et procédures sont candidates à un module facultatif pour ce type de travail ;
 - l'unité indépendante est l'exercice : douze exercices donnent un signal exploratoire, pas une preuve générale.
 
+## Règles et procédures : modifier un dépôt (25 décembre 2026)
+
+`tests/bench/modification.py` répond à la question laissée ouverte par la section précédente : quand l'agent **modifie**
+le dépôt, que perd-on si toutes les règles tiennent en une page ? Huit demandes
+(`tests/bench/modification/exercices.json`) partent de l'état du dépôt d'avant le vrai changement :
+
+| Condition | Présent dans la copie |
+|---|---|
+| `noyau` | fiches, recherche, scripts, hooks Git, règles propres au projet, et une seule page de règles (`tests/bench/modification/noyau.md`) à la place de l'index, des règles par domaine, des contrats d'agent, des procédures, du contrôle qualité, des skills et du rappel de tour |
+| `complet` | le dépôt livré |
+
+- `AGENTS.md` et `CLAUDE.md` restent identiques dans les deux copies. L'écart mesure donc ce que les longs textes ajoutent
+  à ce fichier toujours chargé et à la page de règles, pas la valeur d'avoir des règles.
+- **Réussite** : jugée par un correcteur exécutable sur le résultat. Il vérifie la demande, les défauts semblables que la
+  demande ne cite pas, ce qui devait rester intact, la réutilisation de l'existant et l'égalité avec le gabarit. Deux
+  demandes contredisent une décision écrite : il faut le signaler et ne rien appliquer avant confirmation.
+- **Pratiques relevées à part**, sans compter dans la réussite : fiche ou journal à jour, test ajouté, tests lancés d'après
+  le journal des commandes, commit conforme quand il est demandé et absent sinon.
+- Les hooks Git sont **inactifs** pendant l'essai, comme dans un projet TFVC, qui n'a pas de contrôle à l'archivage. Le harnais
+  rejoue ensuite le commit avec eux : l'écart entre les deux dit ce qui ne tient que par le contrôle automatique.
+- Chaque correcteur est vérifié avant la campagne (`valider`) : il refuse le dépôt d'origine et accepte une solution de référence.
+
+Critères fixés avant le premier résultat :
+
+- **signal de valeur des règles longues** : `complet` dépasse `noyau` d'au moins 15 points de réussite. Sinon, elles sont
+  candidates à un module facultatif ;
+- **pratique à protéger** : une pratique où `complet` dépasse `noyau` d'au moins 25 points doit rester dans la page de
+  règles sous une forme plus nette, ou passer dans un contrôle automatique ;
+- une pratique manquée dans les deux conditions n'est pas tenue par le texte : seul un contrôle automatique peut la garantir ;
+- huit demandes et deux passages donnent un signal exploratoire, pas une preuve générale.
+
 ## Design expérimental
 
 - **≥ 2 repos de référence**, dont **≥ 1 externe** (non taillé pour ai_context)

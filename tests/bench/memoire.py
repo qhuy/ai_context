@@ -121,7 +121,7 @@ def git(depot: Path, *args: str) -> str:
                           capture_output=True, text=True).stdout
 
 
-def fabriquer_base(source: Path, revision: str, condition: str, cible: Path) -> None:
+def copier_sans(source: Path, revision: str, retraits: list[str], cible: Path) -> None:
     """Copie du dépôt à la révision, historique réécrit sans les chemins retirés."""
     subprocess.run(["git", "init", "-q", "-b", "main", str(cible)], check=True)
     # Toutes les références : la révision peut n'exister que sur une branche distante de la source.
@@ -132,10 +132,14 @@ def fabriquer_base(source: Path, revision: str, condition: str, cible: Path) -> 
     (cible / ".git" / "FETCH_HEAD").unlink(missing_ok=True)
     commande = [sys.executable, "-m", "git_filter_repo", "--force", "--quiet", "--invert-paths",
                 "--prune-empty", "never"]
-    for chemin in RETRAITS[condition]:
+    for chemin in retraits:
         commande += ["--path", chemin]
     subprocess.run(commande, cwd=cible, check=True)
     git(cible, "reset", "-q", "--hard")
+
+
+def fabriquer_base(source: Path, revision: str, condition: str, cible: Path) -> None:
+    copier_sans(source, revision, RETRAITS[condition], cible)
     if condition != "complet":
         (cible / "AGENTS.md").write_text(CONSIGNE_NOYAU if condition == "noyau" else CONSIGNE_NEUTRE,
                                          encoding="utf-8")
@@ -146,18 +150,17 @@ def fabriquer_base(source: Path, revision: str, condition: str, cible: Path) -> 
         # En usage normal l'index existe déjà ; sans lui, le rappel ne propose aucune fiche.
         subprocess.run(["bash", ".ai/scripts/build-feature-index.sh", "--write"], cwd=cible, check=True,
                        stdout=subprocess.DEVNULL)
-    controler_base(cible, condition)
+    controler_base(cible, RETRAITS[condition], {"AGENTS.md"} if condition != "complet" else set())
 
 
-def controler_base(depot: Path, condition: str) -> None:
+def controler_base(depot: Path, retraits: list[str], propres: set[str]) -> None:
     """Aucun fichier retiré ne reste lisible, ni dans la copie ni dans son historique."""
-    propres = {"AGENTS.md"} if condition != "complet" else set()
     chemins = set(git(depot, "log", "--all", "-m", "--format=", "--name-only").split("\n"))
     chemins |= set(git(depot, "ls-files").split("\n"))
     for chemin in chemins - propres - {""}:
-        for retire in RETRAITS[condition]:
+        for retire in retraits:
             if chemin == retire or chemin.startswith(retire + "/"):
-                raise SystemExit(f"fuite dans {condition} : {chemin}")
+                raise SystemExit(f"fuite : {chemin}")
 
 
 def rappel(depot: Path, condition: str, demande: str, cellule: str) -> str:
