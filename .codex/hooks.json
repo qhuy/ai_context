@@ -19,7 +19,7 @@
             "type": "command",
             "command": "bash .ai/scripts/stop-doc-gate.sh",
             "statusMessage": "ai_context : gate fraicheur doc",
-            "timeout": 20
+            "timeout": 120
           }
         ]
       }

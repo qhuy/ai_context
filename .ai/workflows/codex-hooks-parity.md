@@ -33,7 +33,7 @@
 Le template génère `.codex/hooks.json` si `codex` est sélectionné et `enable_codex_hooks=true` — **défaut `true` depuis le 2026-08-07** (chantier restitution ; opt-in défaut `false` du 2026-07-06 au 2026-08-07). Motif de la révision : l'opt-in non découvert privait Codex du reminder par tour (règle « aucune supposition », ancre restitution) et du gate Stop — parité silencieusement cassée chez les consommateurs réels, symétrie rompue avec `.claude/settings.json` généré, lui, dès que `claude` est sélectionné :
 
 - `UserPromptSubmit` → `bash .ai/scripts/pre-turn-reminder.sh --format=text`, timeout 5 s. Même contenu borné que le hook Claude, en texte brut.
-- `Stop` → `bash .ai/scripts/stop-doc-gate.sh`, timeout 20 s. Même gate que Claude (échappatoire `AIC_DOC_GATE=off` et anti-boucle `stop_hook_active` inclus).
+- `Stop` → `bash .ai/scripts/stop-doc-gate.sh`, timeout 120 s. Même gate que Claude (échappatoire `AIC_DOC_GATE=off` et anti-boucle `stop_hook_active` inclus).
 
 Trust model (doc officielle) : Codex ne charge les hooks projet que si la couche `.codex/` du repo est trustée — chaque utilisateur approuve au premier lancement ; c'est là que se joue le consentement, pas dans la question copier. Fallback si Codex n'exécute pas les hooks : `commit-msg` (`check-feature-freshness.sh --staged --strict`) + CI, inchangés.
 

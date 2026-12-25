@@ -107,3 +107,22 @@ set_context 900000
 off="$(run_hook 0 w2)"
 [[ "$off" != *"Contexte de session"* ]] || fail "session_warn_tokens: 0 doit désactiver l'alerte"
 echo "  ✓ session_warn_tokens: 0 désactive l'alerte"
+
+# Hooks Git livrés mais inactifs : signalés, puis plus rien une fois activés.
+mkdir -p "$tmp/.githooks"; : > "$tmp/.githooks/commit-msg"
+git -C "$tmp" init -q
+[[ "$(run_hook 0 g1)" == *"Contrôles Git inactifs"* ]] || fail "hooks Git inactifs : signalement attendu"
+: > "$tmp/.git/hooks/commit-msg"
+[[ "$(run_hook 0 g1)" != *"Contrôles Git inactifs"* ]] || fail "commit-msg déjà installé : aucun signalement"
+# Copie de travail liée (.git est un fichier) : le même hook y tourne.
+git -C "$tmp" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty --no-verify -m seed
+git -C "$tmp" worktree add -q "$tmp/wt" -b wt
+cp -R "$tmp/.ai" "$tmp/.githooks" "$tmp/wt/"
+[[ "$(cd "$tmp/wt" && bash .ai/scripts/pre-turn-reminder.sh </dev/null)" != *"Contrôles Git inactifs"* ]] \
+  || fail "copie de travail liée avec commit-msg installé : aucun signalement"
+rm "$tmp/.git/hooks/commit-msg"
+[[ "$(cd "$tmp/wt" && bash .ai/scripts/pre-turn-reminder.sh </dev/null)" == *"Contrôles Git inactifs"* ]] \
+  || fail "copie de travail liée sans hook : signalement attendu"
+git -C "$tmp" config core.hooksPath .githooks
+[[ "$(run_hook 0 g1)" != *"Contrôles Git inactifs"* ]] || fail "hooks Git actifs : aucun signalement"
+echo "  ✓ hooks Git inactifs signalés, silence une fois activés"

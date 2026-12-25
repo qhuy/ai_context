@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Tests rapides en fin de tour** (`workflow/stop-turn-doc-gate`) : si le projet pose `quality.fast_test_cmd`, un échec
+  bloque la fin de tour, une fois par contenu. Sans ce réglage, rien ne change. Le délai du hook `Stop` passe de 20 à
+  120 secondes.
+- **Hooks Git inactifs signalés** (`workflow/pre-turn-reminder`) : le rappel donne la commande d'activation dans une copie
+  où ils ne tournent pas.
+
 ### Corrigé
 
+- **Le contrôle du commit appelé par Claude bloque enfin** (`workflow/git-hooks`) : il rendait le code 1, que Claude Code
+  laisse passer ; il rend 2. Une commande qui prépare et commite à la fois (`git add … && git commit`) n'est jugée que sur
+  son message, le hook Git contrôle le reste.
 - **Tous les hooks Git sont livrés exécutables** (`workflow/git-hooks`) : dans un projet neuf, `pre-commit` et `post-checkout` tournent dès que `core.hooksPath` est réglé. Après une mise à jour, des hooks non modifiés et non exécutables le restent : lancer `chmod +x .githooks/*`.
 - **`doctor` dit la vérité sur les hooks Git** (`quality/doctor`) : il contrôle chaque hook de `.githooks` dans le dossier que Git utilise vraiment, chemin complet compris, et signale les hooks absents ou non exécutables (`--strict` rend alors 1).
 

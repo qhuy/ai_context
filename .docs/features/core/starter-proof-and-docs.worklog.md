@@ -99,3 +99,7 @@
 ## 2026-12-22 — traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures
 
 - MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
+
+## 2026-12-25 — traversée par `workflow/stop-turn-doc-gate` et `workflow/git-hooks`
+
+- Entrées du `CHANGELOG.md` ; rien d'autre ne change ici.

@@ -7,7 +7,10 @@
 #   - Claude PreToolUse hook : JSON Claude sur stdin (tool_name=Bash, .tool_input.command).
 #   - Explicite              : var env CLAUDE_COMMIT_MSG.
 #
-# Exit 0 = OK, 1 = BLOCK.
+# Exit 0 = OK, 1 = BLOCK (hook Git, appel explicite), 2 = BLOCK (hook Claude) :
+# Claude Code ne bloque une commande que sur le code 2 ; tout autre code non nul
+# la laisse passer. En hook Claude, le script ne juge que ce qu'il peut lire sans
+# ambiguïté avant l'exécution ; le hook Git commit-msg reste le contrôle complet.
 
 set -euo pipefail
 
@@ -26,6 +29,17 @@ FEATURE_TEMPLATE="$AI_CONTEXT_DOCS_ROOT/FEATURE_TEMPLATE.md"
 # ─── Extraction du message ───
 msg=""
 commit_message_path=""
+# Hook Claude : 1 dès qu'un message a été lu dans la commande.
+agent_hook=0
+index_tmp=""
+
+finish() {
+  local rc=$?
+  [[ -z "$index_tmp" ]] || rm -f "$index_tmp"
+  if [[ "$agent_hook" -eq 1 && "$rc" -ne 0 ]]; then exit 2; fi
+  exit "$rc"
+}
+trap finish EXIT
 
 read_commit_message_file() {
   local message_file="$1"
@@ -46,53 +60,102 @@ elif [[ ! -t 0 ]]; then
   [[ "$tool_name" != "Bash" ]] && exit 0
 
   cmd=$(echo "$payload" | jq -r '.tool_input.command // ""')
-  case "$cmd" in *git*commit*) ;; *) exit 0 ;; esac
+  # Seulement un vrai `git commit` en début de commande (ou après && ; | ou un
+  # retour à la ligne), jugé avec ce qui le précède. Un `cd`, un heredoc, un
+  # guillemet encore ouvert ou `git -C` avant lui peut viser un autre dépôt ou un
+  # texte cité : ce cas passe, le hook Git du dépôt visé le contrôle.
+  invocation_re='(^|[;&|]|'$'\n'')[[:space:]]*git[[:space:]]+commit([[:space:]]|$)'
+  [[ "$cmd" =~ $invocation_re ]] || exit 0
+  before="${cmd%%"${BASH_REMATCH[0]}"*}"
+  rest="${cmd#*"${BASH_REMATCH[0]}"}"
+  before_re='(^|[;&|(]|[[:space:]])(cd|pushd)[[:space:]]|<<'
+  [[ ! "$before" =~ $before_re ]] || exit 0
+  quotes="${before//[!\"]/}"
+  (( ${#quotes} % 2 == 0 )) || exit 0
+  quotes="${before//[!\']/}"
+  (( ${#quotes} % 2 == 0 )) || exit 0
 
-  # Extraction best-effort du message :
-  #   -m "simple"        → capture interne
-  #   -m 'simple'        → capture interne
-  #   --message=...      → capture interne
-  #   -F/-Fpath/--file <path>/--file=path → 1ère ligne du fichier message
-  #   -m "$(cat <<'EOF'  → 1ère ligne entre les marqueurs EOF
-  # Ordre important : -m est testé avant --message= pour qu'un message -m "..."
-  # contenant littéralement la sous-chaîne --message= ne soit pas mal-extrait.
-  if [[ "$cmd" == *"<<'EOF'"* ]]; then
-    msg=$(awk "/<<'EOF'/{f=1; next} f && /^EOF/{exit} f" <<<"$cmd" | sed -n 1p)
-  elif [[ "$cmd" =~ -m[[:space:]]+\"([^\"]+)\" ]]; then
+  # Arguments du seul `git commit` : lecture mot à mot, arrêtée au premier
+  # séparateur hors guillemets, pour ne jamais juger la commande qui suit.
+  words=()
+  word=""; in_word=0; unclosed=0
+  blank_re='^([[:blank:]]|\\'$'\n'')+'
+  plain_re='^[^[:space:]"'"'"'\;&|<()]+'
+  double_re='^"(([^"\]|\\.|\\'$'\n'')*)"'
+  single_re="^'([^']*)'"
+  escape_re='^\\(.)'
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" =~ $blank_re ]]; then
+      [[ "$in_word" -eq 0 ]] || words+=("$word")
+      word=""; in_word=0
+    elif [[ "$rest" =~ $plain_re ]]; then
+      word+="${BASH_REMATCH[0]}"; in_word=1
+    elif [[ "$rest" =~ $double_re || "$rest" =~ $single_re || "$rest" =~ $escape_re ]]; then
+      word+="${BASH_REMATCH[1]}"; in_word=1
+    else
+      case "$rest" in \"*|\'*) unclosed=1 ;; esac
+      break
+    fi
+    rest="${rest:${#BASH_REMATCH[0]}}"
+  done
+  [[ "$in_word" -eq 0 ]] || words+=("$word")
+
+  # Message et état de l'index. index_unclear=1 : le commit n'enregistre pas
+  # exactement l'index lu maintenant (-a, --amend, chemins, texte non lu).
+  index_unclear="$unclosed"
+  message_file=""; want=""
+  heredoc_re='^<<-?[[:blank:]]*['"'"'"\]?[A-Za-z_]+['"'"'"]?[^'$'\n'']*'$'\n''(.*)$'
+  for word in ${words[@]+"${words[@]}"}; do
+    if [[ -n "$want" ]]; then
+      case "$want" in
+        message) [[ -n "$msg" ]] || msg="$word" ;;
+        file) message_file="$word" ;;
+      esac
+      want=""
+      continue
+    fi
+    case "$word" in
+      --message) want='message' ;;
+      --message=*) [[ -n "$msg" ]] || msg="${word#--message=}" ;;
+      --file) want='file' ;;
+      --file=*) message_file="${word#--file=}" ;;
+      --author|--date|--template|--cleanup|--trailer|--fixup|--squash|--reuse-message|--reedit-message) want='other' ;;
+      --all|--amend|--only|--include|--patch|--interactive|--pathspec*|--) index_unclear=1 ;;
+      --*) ;;
+      -?*)
+        # Options courtes, éventuellement groupées ou collées : -am, -m"…", -Ffichier.
+        cluster="${word#-}"
+        while [[ -n "$cluster" ]]; do
+          option="${cluster:0:1}"; cluster="${cluster:1}"
+          case "$option" in
+            a|o|i|p) index_unclear=1 ;;
+            m) if [[ -z "$cluster" ]]; then want='message'; elif [[ -z "$msg" ]]; then msg="$cluster"; fi; cluster="" ;;
+            F) if [[ -z "$cluster" ]]; then want='file'; else message_file="$cluster"; fi; cluster="" ;;
+            C|c|t) [[ -n "$cluster" ]] || want='other'; cluster="" ;;
+            u|S) cluster="" ;;
+          esac
+        done ;;
+      *'>'*) ;;
+      *) index_unclear=1 ;;
+    esac
+  done
+  if [[ -z "$msg" && "$message_file" == - && "$rest" =~ $heredoc_re ]]; then
     msg="${BASH_REMATCH[1]}"
-  elif [[ "$cmd" =~ -m[[:space:]]+\'([^\']+)\' ]]; then
-    msg="${BASH_REMATCH[1]}"
-  elif [[ "$cmd" =~ --message=\"([^\"]+)\" ]]; then
-    msg="${BASH_REMATCH[1]}"
-  elif [[ "$cmd" =~ --message=\'([^\']+)\' ]]; then
-    msg="${BASH_REMATCH[1]}"
-  elif [[ "$cmd" =~ --message=([^[:space:]\;\&\|]+) ]]; then
-    msg="${BASH_REMATCH[1]}"
-  elif [[ "$cmd" =~ -F[[:space:]]+\"([^\"]+)\" ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ -F[[:space:]]+\'([^\']+)\' ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ -F[[:space:]]+([^[:space:]\;\&\|]+) ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ -F([^[:space:]\;\&\|]+) ]]; then
-    # Forme collée (option courte sans espace, ex: -Fmsg.txt) — valide en git.
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file=\"([^\"]+)\" ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file=\'([^\']+)\' ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file=([^[:space:]\;\&\|]+) ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file[[:space:]]+\"([^\"]+)\" ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file[[:space:]]+\'([^\']+)\' ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
-  elif [[ "$cmd" =~ --file[[:space:]]+([^[:space:]\;\&\|]+) ]]; then
-    read_commit_message_file "${BASH_REMATCH[1]}" || true
+  elif [[ -z "$msg" && -n "$message_file" ]]; then
+    # Une commande placée avant peut encore réécrire le fichier du message.
+    [[ -z "${before//[[:space:]]/}" ]] || exit 0
+    read_commit_message_file "$message_file" || true
+  elif [[ "$msg" =~ ^\$\(cat[[:blank:]]+ ]]; then
+    heredoc="${msg:${#BASH_REMATCH[0]}}"
+    [[ ! "$heredoc" =~ $heredoc_re ]] || msg="${BASH_REMATCH[1]}"
   fi
+  msg="${msg%%$'\n'*}"
 
   # Si on n'a rien pu extraire : laisser passer, le git commit-msg hook rattrapera.
   [[ -z "$msg" ]] && exit 0
+  # Message calculé par le shell (variable, substitution) : illisible ici.
+  case "$msg" in '$'*|'`'*) exit 0 ;; esac
+  agent_hook=1
 else
   # Pas de source → laisser passer.
   exit 0
@@ -107,6 +170,17 @@ if ! grep -qE "$valid_types" <<<"$msg"; then
   echo "   Types autorisés : feat, fix, refactor, chore, test, docs, style, perf, ci, build, revert" >&2
   echo "   Reçu : $msg" >&2
   exit 1
+fi
+
+# ─── Hook Claude : l'index est-il déjà celui du commit ? ───
+# Les contrôles suivants lisent l'index. Quand la même commande le modifie encore
+# (`git add … && git commit`, `-a`, `--amend`, chemins passés au commit), le lire
+# maintenant refuserait un commit correct : ils sont laissés au hook Git.
+if [[ "$agent_hook" -eq 1 ]]; then
+  if [[ "$index_unclear" -eq 1 || "$before" =~ (^|[^[:alnum:]_])git([^[:alnum:]_]|$) ]] \
+    || git diff --cached --quiet 2>/dev/null; then
+    exit 0
+  fi
 fi
 
 # ─── Lignes contractuelles du vrai message commit-msg ───
@@ -278,7 +352,6 @@ if [[ "$type" == "feat" ]]; then
 
   if [[ -n "$staged_non_feature" ]]; then
     index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-commit-features.XXXXXX")"
-    trap 'rm -f "$index_tmp"' EXIT
     cached_index="$(vcs_root)/.ai/.feature-index.json"
     if feature_index_is_fresh "$(vcs_root)/$FEATURES_DIR" "$cached_index" \
         "$(vcs_root)/.ai/.feature-index.checked" "$(vcs_root)" readonly \
