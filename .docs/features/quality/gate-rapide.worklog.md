@@ -508,4 +508,5 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   prouvée en forçant le numéro de processus suivant (`ns_last_pid`) : Bash oublie le code d'un processus terminé dès que son
   numéro est redonné, et `wait` rend alors 127, ou 0 pour un volet en échec. Chaque volet écrit désormais son code dans un
   fichier ; un fichier absent est un échec. `test-parallele.sh` couvre les deux sens. `check-dogfood-drift.sh` ne crée aucun
-  processus entre ses six lancements et son attente : non concerné.
+  autre processus entre ses six lancements et son attente : risque négligeable.
+- Relecture de ce correctif : « go avec réserves ». Un volet tué par SIGTERM passait pour réussi ; corrigé et testé.

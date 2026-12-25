@@ -21,7 +21,7 @@ par_run() {
   rm -f "$tmp/.par/$name.rc"
   # Le volet note lui-même son code : Bash oublie celui d'un processus terminé dès que le système
   # donne son numéro à un autre, ce qui arrive sur une machine chargée.
-  ( trap 'echo "$?" >"$tmp/.par/$name.rc"' EXIT; "$@" ) >"$tmp/.par/$name.out" 2>&1 </dev/null &
+  ( set +e; ( set -e; "$@" ); echo "$?" >"$tmp/.par/$name.rc" ) >"$tmp/.par/$name.out" 2>&1 </dev/null &
   par_pids+=("$!")
   par_names+=("$name")
 }

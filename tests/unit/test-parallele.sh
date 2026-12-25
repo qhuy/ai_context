@@ -14,6 +14,7 @@ set -euo pipefail
 tmp="$1"; . "$2"
 ok() { sleep "$1"; echo "ok $1"; return 0; }
 milieu() { false; echo "suite atteinte"; return 0; }
+tue() { true; kill -TERM "$(exec sh -c 'echo "$PPID"')"; sleep 5; }
 quitte() { echo "raison"; exit 1; }
 # Code rendu par wait quand Bash a oublié le volet (numéro de processus redonné).
 [ -z "${WAIT_RC:-}" ] || wait() { builtin wait "$@" || true; return "$WAIT_RC"; }
@@ -28,7 +29,7 @@ for jobs in 1 4; do
   out="$(bash "$tmp/essai.sh" "$tmp" "$lib" "ok 0.3" "ok 0.1")" || die "volets verts refusés ($jobs)"
   [ "$out" = "$(printf 'ok 0.3\nok 0.1\ntout vert')" ] || die "sorties inattendues : $out"
   bash "$tmp/essai.sh" "$tmp" "$lib" >/dev/null || die "liste vide refusée ($jobs)"
-  for bad in milieu quitte; do
+  for bad in milieu quitte tue; do
     if out="$(bash "$tmp/essai.sh" "$tmp" "$lib" "ok 0" "$bad" "ok 0.1" 2>&1)"; then
       die "volet $bad en échec, test vert ($jobs)"
     fi
