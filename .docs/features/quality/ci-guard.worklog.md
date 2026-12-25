@@ -7,10 +7,6 @@
 - Runtime `.github/workflows/ai-context-check.yml` (ce repo, dogfoodé en `adoption_mode=strict` permanent) inchangé à raison : les deux `--strict` inconditionnels y sont corrects, `check-dogfood-drift.sh` exclut explicitement ce fichier de la comparaison automatique (liste "source-only ignored").
 - Validation : rendu Copier réel (rsync du working tree, comme `tests/smoke-test.sh`) en `adoption_mode=strict` → les deux `(strict)` présents et symétriques ; en `adoption_mode=standard` → aucun `--strict` sur check-feature-docs/coverage, YAML valide (`yaml.safe_load` PASS) dans les deux cas. `bash tests/smoke-test.sh` PASS.
 
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - .github/workflows/template-smoke-test.yml
-
 ## 2026-05-08 — couverture dogfood source
 - Intent : eviter qu'un drift runtime dogfoode puisse passer hors CI source.
 - Changement : `template-smoke-test.yml` se declenche aussi sur `.agents/**`, `.ai/**`, `.claude/**`, `.githooks/**`, `AGENTS.md`, `CLAUDE.md`, `README_AI_CONTEXT.md`, `.docs/FEATURE_TEMPLATE.md` et `tests/unit/**`.
@@ -43,10 +39,6 @@
 - Triggers `push`/`pull_request` élargis à `tests/**` (+ le workflow lui-même) : une PR ne modifiant que des tests déclenche désormais ce workflow.
 - Les tests dépendant de copier (drift, overlay, regressions) se court-circuitent proprement quand copier est absent — ce workflow ne l'installe pas (couverture complète via le smoke).
 - Validation : YAML chargé (yaml.safe_load) ; 5 orphelins relancés localement, PASS.
-
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - .github/workflows/ai-context-check.yml
 
 ## 2026-06-01 — intégrité supply-chain du binaire yq (audit U6)
 

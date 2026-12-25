@@ -28,9 +28,11 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-pr-create.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/scratch"
 
-# Doublure git : seul `git credential fill` est appelé.
+# Doublure git : seul `git credential fill` est appelé. Elle lit son entrée comme le vrai :
+# sinon, sur une machine chargée, l'écriture arrive après sa fin et fait échouer le script.
 cat > "$tmp/bin/git" <<'EOF'
 #!/bin/bash
+cat >/dev/null
 [[ "$1" == "credential" ]] && { printf 'protocol=https\nhost=github.com\nusername=x\npassword=jeton-de-test\n'; exit 0; }
 exit 1
 EOF

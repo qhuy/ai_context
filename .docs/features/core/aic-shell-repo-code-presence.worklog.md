@@ -31,10 +31,6 @@
 
 - `_read_yaml_map` lit aussi une table YAML en style flux, sur une ou plusieurs lignes (`clé: {a: b}`), via une fonction `entry` commune au style bloc ; un commentaire en fin de ligne y est retiré ; une table en flux jamais fermée rend le code 3 avec un message, et `project_config_map` propage ce code (`knowledge.sh` échoue au lieu de lire une table vide). Miroir jinja aligné. Test : `test-knowledge-neighbor-repos.sh` (échoue avec l'ancien lecteur). Capacité de présence du code non touchée.
 
-## 2026-11-27 08:13 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-
 ## 2026-11-27 — traversée par workflow/knowledge-business-rule-links (quatrième ronde ciblée)
 
 - `_read_yaml_map` : lecture stricte du style flux, guillemets compris ; toute forme non comprise est refusée avec le code 3 au lieu d'être découpée au mieux. Style bloc et détection de code inchangés.

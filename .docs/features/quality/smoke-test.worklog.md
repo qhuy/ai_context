@@ -1,22 +1,6 @@
 # Worklog — quality/smoke-test
 
 
-## 2026-04-24 14:10 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-04-24 18:27 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-04-28 12:04 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-05-04 — freshness
 - Smoke-test étendu : vérifie la génération des skills Codex sous `.agents/skills/`.
 - Validation associée : smoke-test complet PASS.
@@ -35,57 +19,16 @@
 - Impact indirect : ajout d'un nouveau test unit `tests/unit/test-review-delta-uncommitted.sh` autonome (livraison `quality/review-delta-uncommitted-coverage`). Aucun changement sur `tests/smoke-test.sh` ni sur la matrice smoke.
 - Validation associée : smoke-test PASS et nouveau test unit PASS.
 
-## 2026-05-06 23:57 — auto
-- Fichiers modifiés :
-  - tests/unit/test-review-delta-uncommitted.sh
-
-## 2026-05-07 00:06 — auto
-- Fichiers modifiés :
-  - tests/unit/test-review-delta-uncommitted.sh
-
 ## 2026-05-07 — freshness
 - Impact indirect : ajout d'un nouveau test unit `tests/unit/test-matcher-multi-level.sh` autonome (livraison Phase 2 #2). Extension de `test-path-matches-touch.sh` (8 cas no-overmatch ajoutés).
 - Aucun changement sur `tests/smoke-test.sh` ni sur la matrice smoke.
 - Validation associée : 49 cas test unit PASS, smoke-test PASS.
 
-## 2026-05-07 01:00 — auto
-- Fichiers modifiés :
-  - tests/unit/test-matcher-multi-level.sh
-  - tests/unit/test-path-matches-touch.sh
-
-## 2026-05-07 01:10 — auto
-- Fichiers modifiés :
-  - tests/unit/test-matcher-multi-level.sh
-
-## 2026-05-07 01:16 — auto
-- Fichiers modifiés :
-  - tests/unit/test-matcher-multi-level.sh
-
 ## 2026-05-07 — freshness
 - Impact indirect : ajout d'un nouveau test unit autonome `tests/unit/test-context-relevance.sh` (livraison Phase 2 #3). Aucune modif sur la matrice smoke.
 
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - tests/unit/test-context-relevance.sh
-
-## 2026-05-07 14:45 — auto
-- Fichiers modifiés :
-  - tests/unit/test-context-relevance.sh
-
-## 2026-05-07 14:53 — auto
-- Fichiers modifiés :
-  - tests/unit/test-context-relevance.sh
-
 ## 2026-05-07 — freshness
 - Impact indirect : nouveau test unit autonome `tests/unit/test-auto-progress-filter.sh` (livraison Phase 2 #4). Aucune modif sur `tests/smoke-test.sh`.
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - tests/unit/test-auto-progress-filter.sh
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - tests/unit/test-auto-progress-filter.sh
 
 ## 2026-05-07 — freshness
 - Impact indirect : ajout d'un nouveau test unit autonome `tests/unit/test-stop-hook-idempotence.sh` (livraison Phase 2 #5). Aucune modif `tests/smoke-test.sh`.
@@ -114,39 +57,10 @@
 - Aucune modification de `tests/smoke-test.sh` lui-même.
 - Validation : tests prélude relancés individuellement, PASS.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - tests/unit/test-check-feature-freshness.sh
-  - tests/unit/test-dogfood-drift-extra.sh
-  - tests/unit/test-project-overlay.sh
-  - tests/unit/test-review-delta-shared.sh
-  - tests/unit/test-targeted-regressions.sh
-
 ## 2026-06-01 — test unitaire pr-report JSON
 
 - `tests/unit/test-review-delta-shared.sh` ajoute une assertion JSON pr-report ; le smoke couvre ce test via son prélude unitaire.
 - Aucun changement du script smoke lui-même.
-
-## 2026-06-01 22:26 — auto
-- Fichiers modifiés :
-  - tests/unit/test-pr-report-glob-match.sh
-
-## 2026-06-19 14:09 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-dogfood-update-preserves-frames.sh
 
 ## 2026-06-19 — [28c] tolère le crash de cleanup Copier (py3.14)
 - Symptôme : smoke rouge à [28c] — `copier update` sort non-zéro car Copier 9.14.3 + Python 3.14 crashe dans `_cleanup` (rmtree du clone temp `.git/objects`, OSError Directory not empty). L'update est pourtant appliqué.
@@ -154,44 +68,11 @@
 - Vérif : signature confrontée à un log de crash réel (match ✅) ; smoke complet PASS ; CI non concernée (pas de copier, pas de smoke en CI).
 - Origine : task_0a39c907, découvert pendant le fix dogfood-update.
 
-## 2026-06-19 18:03 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-read-only-checks-contract.sh
-  - tests/unit/test-stop-turn-doc-gate.sh
-
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - tests/unit/test-stop-turn-doc-gate.sh
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-auto-worklog-flush.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-fiche-consolidation-nudge.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-check-touches-breadth.sh
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-  - tests/unit/test-build-feature-index-robust.sh
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - Surface partagée touchée (`tests/unit/**` ou `build-feature-index.sh.jinja`) via glob `touches:`. Aucun changement de comportement propre à cette feature. (Taxe de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -208,10 +89,6 @@
 ## 2026-06-30 — couverture smoke aic-pilot
 - Le smoke vérifie la présence du skill `aic-pilot`, du template `.docs/pilots/0000-template.md` et du bootstrap `pilot` dans `aic.sh --help`.
 - Reclassification freshness `(a')` : `tests/smoke-test.sh` garde `quality/smoke-test` comme propriétaire exact unique ; les couvertures de régression ciblée passent en `touches_shared`.
-
-## 2026-06-30 17:55 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
 
 ## 2026-06-30 — étape [0q/28] : test schéma-driven des clés requises
 
@@ -282,19 +159,11 @@
 - `tests/smoke-test.sh` : ajout de l'étape [28d/28] hooks Codex natifs — .codex/ absent par défaut, hooks.json conforme (événements UserPromptSubmit/Stop, timeouts explicites, check-agent-config PASS sur scaffold), .codex/ exclu si codex hors agents.
 - Validation portée par `workflow/codex-hooks-parity` ; smoke complet relancé au commit.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `tests/smoke-test.sh` : étape [28e/28] shim Copilot opt-out — absent par défaut avec check-shims PASS (registre natif), présent et validé avec enable_copilot_shim=true. Validation portée par `core/agents-md-shim-canonical`.
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2 commit ③)
 - `tests/smoke-test.sh` bloc [28b] cursor : protocol-reminder.mdc asserté ABSENT (retiré), cursor+minimal → `.cursor/` absent. Validation portée par `core/agents-md-shim-canonical`.
-
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, fix post-review)
 - `tests/smoke-test.sh` : étape [28f/28] anti dé-templatisation — le check-shims rendu doit porter le project_name du consommateur et suivre les scopes du profil (backend sans back.md → FAIL). Validation portée par `core/agents-md-shim-canonical`.
@@ -306,18 +175,10 @@
 - Les 6 wrappers Codex procéduraux `aic-feature-{new,done,handoff,resume,update}` et `aic-quality-gate` (racine `.agents/skills/` + miroirs `template/.agents/skills/`) sont supprimés — surface skills réduite (chantier P3). Aucun canal externe ne les référençait ; zéro perte de capacité (`.ai/workflows/*` reste la source canonique). `copier.yml` (message après copy) et `tests/smoke-test.sh` (étape [19/28], assertion d'absence) alignés. Aucun changement du contrat propre de cette fiche.
 - Validation portée par `workflow/intentional-skills`.
 
-## 2026-07-07 09:41 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-07-07 — scénarios agents cursor-only et gemini-only (P5, commit ①)
 - Intent : chantier P5 d'ANALYSE.md — vérifié par `rg` sur toutes les invocations `--data agents=` du smoke-test : aucun scénario `agents=["cursor"]` ni `agents=["gemini"]` sans claude n'existait, contrairement à la matrice claude+X déjà couverte.
 - Fichiers/surfaces : `tests/smoke-test.sh`, étape [28g/28] — cursor seul (scope fullstack : AGENTS.md + .mdc scopés présents, tout le reste absent, check-shims PASS) et gemini seul (AGENTS.md + GEMINI.md présents, tout le reste absent, check-shims PASS).
 - Validation : smoke complet au commit.
-
-## 2026-07-07 10:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
 
 ## 2026-07-07 — audit 2026-07-07
 - Changement : smoke réel des hooks Git (`pre-commit`, `commit-msg`, `post-checkout`) ajouté, `migrate-features` vérifie l'idempotence, `audit-features` refuse un scope inconnu, le libellé [19/28] annonce 11 workflows réels, et le profil `.codex/hooks.json` reste couvert en [28d].
@@ -355,10 +216,6 @@
 - Effet secondaire positif : les fixtures qui testent un AUTRE défaut (`missing-deps`, `bogus`, `phase-typo`) échouent désormais pour ce seul défaut, plus par effet de bord d'un `type` manquant.
 - Smoke complet PASS (exit 0, ligne `[0q2/28]` et assertion migrate-features vérifiées dans le log).
 
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-07-24 — assertion d'aide réécrite (v1.0, classification CLI)
 - L'ancienne assertion grepait l'en-tête « Commandes utilisateur : », supprimé par la restructuration en 4 niveaux — elle aurait échoué. Réécrite : exige les 4 en-têtes de niveau (`stable`, `stable-maintenance`, `deprecated`, `interne`) et vérifie le classement de 2 routes témoins par section (`init` en stable, `knowledge` en deprecated) plutôt qu'une simple présence de chaîne.
 - La boucle existante sur les routes attendues et la garde anti-réintroduction des anciens noms publics sont conservées telles quelles. Smoke complet PASS.
@@ -368,10 +225,6 @@
 
 ## 2026-07-24 — étape [0s2b/28] : E2E TFVC (v1.0, B4)
 - Nouveau test `tests/unit/test-tfvc-e2e.sh` branché dans le prélude : scaffold Copier `vcs_provider=tfvc` réel + faux `tf`, 5 assertions dont la chaîne d'enforcement complète (freshness strict bloquant puis passant). Ce test a trouvé un fail-open réel du gate de fraîcheur en TFVC (détail dans `core/vcs-provider-abstraction`).
-
-## 2026-07-28 17:57 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
 
 ## 2026-07-24 — étape [0s2c/28] : upgrade v0.14.0 -> candidate v1.0 (B10)
 - Nouveau `tests/unit/test-upgrade-v014-to-v1.sh` branché dans le prélude : 2 scénarios (défaut git, réponse `gemini` legacy) vérifiant réponse `agents` conservée, fichier user préservé, zéro `.rej`, surfaces v1.0 livrées, aide classifiée présente et `check-shims` PASS après update.

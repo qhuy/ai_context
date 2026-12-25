@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changé
+
+- **Contrat de réponse raccourci** (`workflow/agent-behavior`) : `.ai/agent/response-style.md` passe de 26 915 à
+  10 103 octets, une règle par ligne et deux exemples. Même chemin, même condensé dans `AGENTS.md` : rien à
+  faire dans un projet installé, TFVC compris.
+- **Dépôt AI Context seulement** : les preuves de relecture de plus de quatorze jours et les entrées automatiques des
+  journaux sont retirées avant chaque version (`quality/review-evidence-gate`) ; un script propose la fiche d'un fichier
+  d'après l'historique Git (`quality/touches-breadth-guard`) ; les tests longs lancent ensemble leurs parties
+  indépendantes (`quality/gate-rapide`).
+
 ## [2.1.0] — 2026-12-25
 
 > **MINOR.** Ajouts compatibles, aucune réponse Copier ni clé à changer. À savoir avant de mettre à jour : un commit non

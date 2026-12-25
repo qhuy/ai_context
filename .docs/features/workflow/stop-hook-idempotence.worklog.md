@@ -36,10 +36,6 @@
 - Bascule phase : spec → implement (édits réels détectés sur 1 fichier(s))
 - Annulable via /aic undo (snapshot dans .ai/.progress-history.jsonl)
 
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/scripts/auto-worklog-log.sh
-
 ## 2026-06-18 — DONE
 
 ### Contexte clôture

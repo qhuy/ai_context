@@ -43,15 +43,6 @@
 - Co-impact même scope core (documenté ici ; fiches co-détentrices inchangées car couvertes par les `touches` de cette feature et `check-feature-freshness --staged` est OK) : `index-contract-v2` (index gagne `type`, additif), `feature-mesh` (frontmatter gagne `type` + warn check-features), `feature-index-cache` (cache tolère `type`), `template-engine` (nouveau `.jinja` + bannière copier).
 - Note staging : 4 fichiers étaient modifiés avant la session (bumps `progress.updated` + entrées worklog auto de `aic-surface-canonical`/`template-engine`) ; drift bénin de hooks, inclus dans ce commit faute de séparation propre.
 
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-  - CHANGELOG.md
-  - MIGRATION.md
-  - copier.yml
-  - docs/upgrading.md
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
-
 ## 2026-06-25 — revue adverse « tout est carré ? » + durcissement
 - Vérification adverse read-only (5 dimensions + synthèse) : verdict « carré avec réserves », zéro defect technique, non-cassant prouvé en isolation, parité template↔rendu OK.
 - Réserves traitées :
@@ -60,29 +51,11 @@
 - Drift de hooks absorbé : ~39 fichiers `.docs/features/**` (bumps `progress.updated` + entrées worklog auto) générés par auto-progress/auto-worklog pendant la session — bénins, commités pour rendre l'arbre propre.
 - Angles non couverts à exercer avant Phase 1 (issus de la critique de complétude) : `copier update` incrémental sur un consumer **existant** (pré-type) ; robustesse backfill sur frontmatter atypiques (CRLF, type imbriqué) ; chemin git-hook **Codex** réel ; non-staleness du cache feature-index après re-typage.
 
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - `build-feature-index.sh.jinja` touché via glob `touches:`. Aucun changement propre à cette feature. (Taxe sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -115,18 +88,8 @@
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `MIGRATION.md` : ajout d'un § « Shims Copilot / Cursor » avant le § OKF — aucun changement du contrat OKF. Validation portée par `core/agents-md-shim-canonical`.
 
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - MIGRATION.md
-
 ## 2026-07-07 — couverture incidente (fix post-review, core/agents-md-shim-canonical)
 - MIGRATION.md / docs/upgrading.md : sémantique `copier update` des shims élagués corrigée sur preuve empirique (copier update ne supprime jamais un chemin `_exclude`). Aucun changement du contrat propre de cette fiche. Validation portée par `core/agents-md-shim-canonical`.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - MIGRATION.md
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-07-16 — HANDOFF phase index Markdown
 - Co-propriété directe de `build-feature-index.sh` et `migrate-okf-type.sh` conservée ; `_lib.sh` est reclassé en dépendance partagée.
@@ -180,11 +143,6 @@
 
 - Le snapshot cohérent encadre le scan sans modifier le schéma, les champs requis, l'enum `type`
   ni le parser de frontmatter. Le contrat OKF strict reste identique.
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .docs/FEATURE_TEMPLATE.md
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
 
 ## 2026-09-17 — Contrat de réutilisation technique
 

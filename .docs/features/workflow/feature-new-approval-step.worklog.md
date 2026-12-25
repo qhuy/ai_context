@@ -23,10 +23,6 @@
 - Impact indirect : le wrapper Codex `aic-feature-new` a été resynchronisé depuis le rendu Copier minimal.
 - Aucun changement du contrat d'approbation avant écriture ; la source de vérité reste `.ai/workflows/feature-new.md`.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-feature-new/workflow.md
-
 ## 2026-07-03 — done
 - Intent : clôturer `feature-new-approval-step` après relecture de la propagation runtime/template et du wrapper Codex.
 - Fichiers/surfaces : `.docs/features/workflow/feature-new-approval-step.md`, `.docs/features/workflow/feature-new-approval-step.worklog.md`.

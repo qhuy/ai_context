@@ -11,6 +11,8 @@ depends_on:
   - quality/ci-guard
 touches:
   - tests/run-unit-tests.sh
+  - tests/lib/parallele.sh
+  - tests/unit/test-parallele.sh
   - tests/unit/test-run-unit-tests.sh
   - tests/test-modules.conf
 touches_shared:
@@ -760,3 +762,5 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
 - 2026-12-22 (lot 2 du registre des relectures, porteur `quality/review-evidence-gate`) : le lanceur pose pour toute la
   suite un registre des relectures et un `XDG_STATE_HOME` jetables, dans le dossier des journaux, même quand l'appelant en
   a choisi un : aucun test n'écrit ni ne lit le registre du poste. Contrôle ajouté à `test-run-unit-tests.sh`.
+- 2026-12-25 : les trois tests les plus longs lancent ensemble leurs parties indépendantes (`tests/lib/parallele.sh`,
+  `AI_CONTEXT_TEST_INNER_JOBS`, 4 par défaut) ; aucun contrôle retiré. Mesures : journal.

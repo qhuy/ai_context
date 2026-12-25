@@ -59,100 +59,23 @@
 - Décision : garder runtime et template synchronisés pendant le resserrage de la surface skills.
 - Validation : `check-dogfood-drift.sh` et `dogfood-update.sh` dry-run à relancer après édition.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-feature-done/SKILL.md
-  - .agents/skills/aic-feature-done/workflow.md
-  - .agents/skills/aic-feature-handoff/SKILL.md
-  - .agents/skills/aic-feature-handoff/workflow.md
-  - .agents/skills/aic-feature-new/SKILL.md
-  - .agents/skills/aic-feature-new/workflow.md
-  - .agents/skills/aic-feature-resume/SKILL.md
-  - .agents/skills/aic-feature-resume/workflow.md
-  - .agents/skills/aic-feature-update/SKILL.md
-  - .agents/skills/aic-feature-update/workflow.md
-  - .agents/skills/aic-frame/workflow.md
-  - .agents/skills/aic-quality-gate/SKILL.md
-  - .agents/skills/aic-quality-gate/workflow.md
-  - .agents/skills/aic-ship/SKILL.md
-  - .agents/skills/aic-status/SKILL.md
-  - .claude/skills/aic-frame/workflow.md
-  - .claude/skills/aic-ship/SKILL.md
-  - .claude/skills/aic-status/SKILL.md
-
 ## 2026-05-07 — freshness
 - Impact indirect : `_lib.sh` et `review-delta.sh` (runtime + templates) étendus pendant l'implémentation de `quality/review-delta-uncommitted-coverage`.
 - Aucun changement sur le dogfood-update.sh ni la sémantique de drift. `check-dogfood-drift` PASS.
-
-## 2026-05-06 23:57 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/review-delta.sh
-
-## 2026-05-07 00:06 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/review-delta.sh
-
-## 2026-05-07 00:11 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
 
 ## 2026-05-07 — freshness
 - Impact indirect : `_lib.sh` et `features-for-path.sh` (runtime + templates) étendus
   pour matcher path-aware + ranking (livraison Phase 2 #2).
 - Validation : check-dogfood-drift PASS.
 
-## 2026-05-07 01:00 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/features-for-path.sh
-
-## 2026-05-07 01:10 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/features-for-path.sh
-
-## 2026-05-07 01:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-
 ## 2026-05-07 — freshness
 - Impact direct : 2 nouveaux scripts (`context-relevance-log.sh`, `context-relevance-report.sh`) + templates correspondants + modifs hooks `features-for-path.sh`, `auto-worklog-log.sh`, `.claude/settings.json` + `.ai/.gitignore` + exclusions `check-dogfood-drift.sh` (livraison Phase 2 #3).
 - Validation associée : `check-dogfood-drift.sh` PASS.
-
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/.gitignore
-  - .ai/scripts/auto-worklog-log.sh
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/scripts/context-relevance-log.sh
-  - .ai/scripts/context-relevance-report.sh
-  - .ai/scripts/features-for-path.sh
-  - .claude/settings.json
-
-## 2026-05-07 14:45 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
-
-## 2026-05-07 14:53 — auto
-- Fichiers modifiés :
-  - .ai/scripts/features-for-path.sh
 
 ## 2026-05-07 — freshness
 - Impact direct : `.ai/scripts/auto-progress.sh` modifié pour utiliser `is_structural_feature_edit` (livraison Phase 2 #4).
 - Parité template appliquée : `_lib.sh.jinja` + `auto-progress.sh.jinja`.
 - Validation : check-dogfood-drift PASS.
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/auto-progress.sh
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/auto-progress.sh
 
 ## 2026-05-07 — freshness
 - Impact direct : `auto-worklog-log.sh` modifié pour filtrer via `is_structural_feature_edit` (livraison Phase 2 #5). Parité template.
@@ -209,14 +132,6 @@
 - Aucun changement de `check-dogfood-drift.sh` ni du contrat de dogfooding.
 - Validation : `test-dogfood-drift-extra.sh` PASS (3s).
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - tests/unit/test-dogfood-drift-extra.sh
-
-## 2026-06-01 14:22 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
-
 ## 2026-06-01 — HANDOFF depuis quality : pr-report runtime/template
 
 - HANDOFF reçu depuis `quality/pr-report`.
@@ -229,104 +144,19 @@
 - `.gitignore` rejoint les surfaces directes de `core/dogfood-runtime-sync` pour couvrir les exclusions locales du runtime dogfoodé, notamment les verrous `.claude/*.lock`.
 - Aucun changement fonctionnel du runtime ; correction de traçabilité feature mesh.
 
-## 2026-06-01 22:26 — auto
-- Fichiers modifiés :
-  - .ai/scripts/pr-report.sh
-
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/pr-report.sh
-
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic/SKILL.md
-  - .claude/skills/aic/SKILL.md
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-ship/SKILL.md
-  - .claude/skills/aic-ship/SKILL.md
-
-## 2026-06-19 11:47 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-19-project-overlay-scope-registry.md
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/OWNERSHIP.md
-  - .ai/index.md
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/templates/project-overlay/README.md
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/templates/project-overlay/README.md
-
 ## 2026-06-19 — fix frames préservés par --apply
 - Bug : `dogfood-update.sh --apply` supprimait `.docs/frames/AAAA-MM-JJ-*.md` (rsync `--delete`, rendu ne fournit que `0000-template.md`). Asymétrie avec le drift check qui les ignore. Détecté pendant le chantier overlay (frames restaurés via git).
 - Fix : `--exclude='[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md'` sur la sync des frames (ligne ~99 de dogfood-update.sh).
 - Test : `tests/unit/test-dogfood-update-preserves-frames.sh` (exerce le vrai `--apply` sur copie jetable, skip si copier absent) ; enregistré dans `tests/smoke-test.sh` ([0d2]) ; CI le globe déjà via `tests/unit/*.sh`.
 
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - .ai/scripts/dogfood-update.sh
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - .ai/quality/QUALITY_GATE.md
-  - .ai/scripts/stop-doc-gate.sh
-  - .ai/scripts/stop-sequence.sh
-  - .claude/settings.json
-
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-
 ## 2026-06-26 — couverture incidente (workflow/codex-hooks-parity)
 - Édition de `.ai/workflows/codex-hooks-parity.md` (+ jinja mirroir) — couvert par le glob `.ai/**` / `template/**` de cette feature. Parité runtime↔template préservée (recette parité fraîcheur Codex). Aucun changement du contrat dogfood.
-
-## 2026-06-26 15:03 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
 
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - .ai/scripts/auto-worklog-flush.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - .ai/scripts/fiche-consolidation-nudge.sh
-  - .ai/workflows/feature-update.md
-  - .claude/settings.json
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-touches-breadth.sh
-  - .ai/workflows/quality-gate.md
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-
-## 2026-06-28 22:05 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
 
 ## 2026-06-28 — guardrails.md projet-spécifique + exclusion drift (Phase 0 audit : B0 + A4)
 - Création `.ai/guardrails.md` (runtime, projet-spécifique) : non-goals ai_context, glossaire, et règle de gouvernance **B0** (budget méta-process) décidée dans le frame 2026-06-28. Corrige A4 (fichier référencé par l'index Pack A mais absent).
@@ -349,16 +179,6 @@
 ## 2026-06-28 — couverture incidente (frame remédiation : avancement 2e vague + A9)
 - `.docs/frames/2026-06-28-audit-strategique-remediation.md` mis à jour. Aucun changement de comportement.
 
-## 2026-06-28 23:10 — auto
-- Fichiers modifiés :
-  - .ai/scripts/auto-worklog-flush.sh
-  - .ai/scripts/auto-worklog-log.sh
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
-
-## 2026-06-29 10:46 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-
 ## 2026-06-28 — couverture incidente (frame remédiation : C1 cadré + fiche)
 - `.docs/frames/2026-06-28-audit-strategique-remediation.md` mis à jour (C1 cadré, fiche créée). Aucun changement de comportement.
 
@@ -367,11 +187,6 @@
 
 ## 2026-06-29 — couverture incidente (frame remediation : C1 core livre)
 - Frame mis a jour (C1 implemente). Aucun changement de comportement.
-
-## 2026-06-29 11:39 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
-  - AGENTS.md
 
 ## 2026-08-07 — HANDOFF restitution : output styles dans le dogfood
 - Intent : fermer le trou où `.claude/output-styles/**` était rendu par Copier mais absent de `dogfood-update` et de `check-dogfood-drift`.
@@ -383,10 +198,6 @@
 
 ## 2026-06-29 — couverture incidente (frame remediation : C2c livre)
 - Frame mis a jour (C2c fait, C2a/b routes vers feature-mesh). Aucun changement de comportement.
-
-## 2026-06-29 11:57 — auto
-- Fichiers modifiés :
-  - .docs/frames/2026-06-28-audit-strategique-remediation.md
 
 ## 2026-06-29 — couverture incidente (C2b : reconciliation id schema/checker)
 - Surface partagee touchee (check-features.sh via .ai/** ou touches:, ou tests/unit/**). Aucun changement de comportement propre. (Taxe sur-couverture touches: — cf. quality/touches-breadth-guard.)
@@ -422,18 +233,10 @@
 ## 2026-06-29 — couverture parité incidente (A13 : Kahn dans check-features)
 - Détection de cycles `check-features.sh` : DFS récursive exponentielle → tri topologique de Kahn (O(V+E)). Runtime + miroir `.jinja` (parité maintenue). Aucun changement de contrat de sync propre.
 
-## 2026-06-29 18:56 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
 ## 2026-06-30 — pilots préservés par dogfood
 - `dogfood-update.sh` préserve les registres datés `.docs/pilots/YYYY-MM-DD-*.md` sous `--delete`.
 - `check-dogfood-drift.sh` compare le template pilot `0000-template.md` et ignore les registres datés project-owned.
 - Reclassification freshness `(a')` : `dogfood-update.sh` et `check-dogfood-drift.sh` deviennent des propriétaires exacts de `core/dogfood-runtime-sync`; les features consommatrices passent en `touches_shared`.
-
-## 2026-06-30 17:55 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
 
 ## 2026-07-02 — couverture runtime pre-turn-reminder R1
 
@@ -475,35 +278,17 @@
 - Validation prévue : `check-feature-docs --strict core/dogfood-runtime-sync`, checks dogfood/shims/features/références/contexte et freshness avant commit.
 - Next : aucune action immédiate ; rouvrir si le contrat dogfood-update/check-dogfood-drift ou le miroir template change.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-agent-config.sh
-  - .ai/workflows/codex-hooks-parity.md
-
-## 2026-07-06 14:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-agent-config.sh
-  - .ai/workflows/codex-hooks-parity.md
-
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `check-dogfood-drift.sh` (source-only) : `render_profile` accepte des `--data` supplémentaires ; le profil `fullstack-cursor` rend désormais avec `enable_copilot_shim=true` pour continuer d'exercer le rendu conditionnel du shim compat Copilot (opt-out par défaut). Validation portée par `core/agents-md-shim-canonical`.
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2 commit ③)
 - `check-dogfood-drift.sh` : le profil fullstack-cursor n'attend plus `.cursor/rules/protocol-reminder.mdc` (shim retiré). Validation portée par `core/agents-md-shim-canonical`.
 
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/scripts/check-shims.sh
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - `.ai/reminder.md`, `AGENTS.md` (+ miroirs jinja) : hard rule « aucune supposition » ajoutée, paragraphe Shim lean condensé. Parité runtime/template vérifiée (check-dogfood-drift PASS). Validation portée par `workflow/evidence-discipline`.
 
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - workflow.md des skills d'analyse (aic-review/diagnose/pilot/frame, Claude+Codex+templates) : une règle non négociable « discipline de preuve » ajoutée — toute affirmation prouvée (source citée) ou étiquetée Hypothèse / À vérifier. Aucun changement du contrat propre de cette fiche. Validation portée par `workflow/evidence-discipline`.
-
-## 2026-07-07 09:15 — auto
-- Fichiers modifiés :
-  - .ai/workflows/evidence-discipline.md
 
 ## 2026-07-07 — couverture incidente (workflow/intentional-skills, P3)
 - Les 6 wrappers Codex procéduraux `aic-feature-{new,done,handoff,resume,update}` et `aic-quality-gate` (racine `.agents/skills/` + miroirs `template/.agents/skills/`) sont supprimés — surface skills réduite (chantier P3). Aucun canal externe ne les référençait ; zéro perte de capacité (`.ai/workflows/*` reste la source canonique). `copier.yml` (message après copy) et `tests/smoke-test.sh` (étape [19/28], assertion d'absence) alignés. Aucun changement du contrat propre de cette fiche.
@@ -514,15 +299,6 @@
 - Test : `test-dogfood-drift-extra` exige le rendu `profile-render: codex-hooks`.
 - Validation prévue : `test-dogfood-drift-extra`, `check-dogfood-drift`.
 
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/quality/QUALITY_GATE.md
-  - .ai/scripts/build-feature-index.sh
-  - .ai/scripts/check-commit-features.sh
-  - .ai/scripts/check-feature-freshness.sh
-  - .ai/scripts/check-shims.sh
-  - .githooks/README.md
-  - .githooks/pre-commit
 ## 2026-07-17 — miroir du cockpit de migration
 - Nouveau runtime `.ai/scripts/migrate-all.sh` et miroir `template/.ai/scripts/migrate-all.sh.jinja` ajoutés avec contenu identique et mode exécutable.
 - Le dispatcher `aic.sh` et son miroir exposent les mêmes routes `migrate plan/all`.
@@ -563,51 +339,12 @@
 ## 2026-07-24 — couverture incidente (v1.0, type requis)
 - `.docs/FEATURE_TEMPLATE.md` + `.ai/schema/feature.schema.json` mirrorés vers `template/` (le schéma est livré en `.json` brut, sans Jinja — le drift l'a détecté immédiatement après l'édition runtime seule, gate faisant son travail). `check-dogfood-drift` PASS après mirroring.
 
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/aic.sh
-  - .ai/scripts/check-dogfood-drift.sh
-  - .ai/scripts/check-shims.sh
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-product-links.sh
-  - .ai/scripts/check-shims.sh
-  - .ai/scripts/check-skills-parity.sh
-  - .ai/workflows/quality-gate.md
-
-## 2026-08-06 20:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-
-## 2026-08-07 12:35 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-review/workflow.md
-  - .agents/skills/aic-ship/workflow.md
-  - .ai/agent/response-style.md
-  - .claude/skills/aic-review/workflow.md
-  - .claude/skills/aic-ship/workflow.md
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .ai/reminder.md
-  - .ai/rules/workflow.md
-  - .ai/scripts/check-shims.sh
-  - .ai/workflows/codex-hooks-parity.md
-  - .claude/settings.json
-  - AGENTS.md
-
 ## 2026-08-20 — nouvel état volatile `.ai/.session-injected-docs`
 
 - `core/session-injection-dedup` introduit `.ai/.session-injected-docs/<session>/` (marqueurs de dédup d'injection, gitignoré).
 - `dogfood-runtime-lib.sh` mis à jour : entrée dans `DOGFOOD_VOLATILE_AI_FILES` + motif dans `dogfood_is_ai_runtime_extra_ignored`. Sans ça, `check-dogfood-drift.sh` remontait les marqueurs en `extra-runtime`.
 - Miroirs alignés : `template/.ai/scripts/features-for-path.sh.jinja` (byte-identique au runtime) et `template/.ai/.gitignore`.
 - Validation : `bash .ai/scripts/check-dogfood-drift.sh` ✅ ; `bash tests/unit/test-dogfood-drift-extra.sh` PASS.
-
-## 2026-08-20 12:27 — auto
-- Fichiers modifiés :
-  - .ai/scripts/dogfood-runtime-lib.sh
-  - .ai/scripts/features-for-path.sh
 
 ## 2026-08-20 — réduction de la sur-couverture freshness
 
@@ -665,22 +402,6 @@
 - Ownership fonctionnel : `core/feature-index-cache`. Validation attendue : smoke Copier et
   `check-dogfood-drift.sh`.
 
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-frame/workflow.md
-  - .ai/workflows/document-feature.md
-  - .ai/workflows/feature-new.md
-  - .claude/skills/aic-frame/workflow.md
-  - .docs/FEATURE_TEMPLATE.md
-
-## 2026-09-01 11:44 — auto
-- Fichiers modifiés :
-  - .ai/workflows/feature-new.md
-
-## 2026-09-01 11:54 — auto
-- Fichiers modifiés :
-  - .ai/native-context-support.tsv
-
 ## 2026-09-01 — resynchronisation après le correctif du checkpoint
 - Cross-ref sans impact sur cette feature : `dogfood-runtime-lib.sh` a été régénéré par
   `dogfood-update.sh --apply` pour propager le balayage des checkpoints abandonnés ajouté au
@@ -709,18 +430,6 @@
   ensemble ; aucun mécanisme de dogfood n'est modifié.
 - Validation attendue avant tag : drift dogfood et smoke complet de release.
 
-## 2026-09-11 11:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-09-11 11:26 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-09-11 11:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
 ## 2026-09-12 — couverture incidente (workflow/agent-behavior)
 
 - Propagation mécanique du condensé après refonte de la frontière de délégation sur trois grandeurs mesurées : une ligne remplacée, 12 lignes inchangées. Aucun contrat de shim, mécanisme dogfood ou déclenchement conversationnel modifié ; validation suivie dans `workflow/agent-behavior`.
@@ -741,27 +450,8 @@
 - Wiring `aic.sh` (dispatch + aide `── interne ──`) et son miroir template, propriété de `core/aic-surface-canonical` (manifeste de surface mis à jour séparément).
 - Aucun mécanisme dogfood existant modifié ; parité runtime/template vérifiée par `check-dogfood-drift.sh`.
 
-## 2026-09-12 08:50 — auto
-- Fichiers modifiés :
-  - .ai/scripts/aic.sh
-
 ## 2026-09-12 — cross-ref sans impact sur cette feature (rétrospective Stade)
 - Surfaces dogfoodées éditées par `workflow/git-hooks`, `workflow/intentional-skills`, `workflow/aic-pilot` et `workflow/evidence-discipline` : `.githooks/pre-commit`, `.ai/scripts/check-commit-perimeter.sh` (nouveau), skills `aic-ship` et `aic-pilot`, `.ai/workflows/evidence-discipline.md`, chacun avec son miroir template identique. Aucun changement du contrat dogfood-update / check-dogfood-drift.
-
-## 2026-09-12 09:38 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-commit-perimeter.sh
-  - .githooks/pre-commit
-
-## 2026-09-12 09:58 — auto
-- Fichiers modifiés :
-  - .ai/scripts/codex-usage.sh
-
-## 2026-09-15 11:49 — auto
-- Fichiers modifiés :
-  - .ai/review/application-review.md
-  - .ai/scripts/adverse-review.sh
-  - .claude/skills/aic-review/workflow.md
 
 ## 2026-09-17 — Contrat de réutilisation technique
 
@@ -795,12 +485,6 @@ utilisé (Hypothèse) et reste **À vérifier** en CI. Limite assumée et
 documentée dans `docs/getting-started.md` : sans `rsync`, le smoke test complet
 ne s'exécute qu'en CI.
 
-
-## 2026-09-22 14:21 — auto
-- Fichiers modifiés :
-  - .ai/review/application-review.md
-  - .ai/review/smells.md
-  - .ai/scripts/adverse-review.sh
 
 ## 2026-10-04 — mémoire de non-régression tolérée
 

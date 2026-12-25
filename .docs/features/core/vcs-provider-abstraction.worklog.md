@@ -50,21 +50,11 @@
 - `README_AI_CONTEXT.md` (+ miroir jinja) et `copier.yml` (`_message_after_copy`) : documentation des hooks Codex natifs opt-in. Aucun changement du contrat provider VCS.
 - Validation portée par `workflow/codex-hooks-parity`.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
-
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - Surfaces partagées touchées : `copier.yml` (question enable_copilot_shim) et `tests/smoke-test.sh` (étape [28e/28]). Aucun changement du contrat provider VCS. Validation portée par `core/agents-md-shim-canonical`.
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2 commit ③)
 - `copier.yml`, `tests/smoke-test.sh` (bloc [28b] cursor), `template/README_AI_CONTEXT.md.jinja` (ligne Cursor conditionnelle — le rendu minimal, sans cursor, est inchangé). Aucun changement du contrat provider VCS.
-
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
 
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, fix post-review)
 - `tests/smoke-test.sh` : étape [28f/28] anti dé-templatisation ajoutée. Aucun changement du contrat provider VCS. Validation portée par `core/agents-md-shim-canonical`.
@@ -75,11 +65,6 @@
 ## 2026-07-07 — couverture incidente (workflow/intentional-skills, P3)
 - Les 6 wrappers Codex procéduraux `aic-feature-{new,done,handoff,resume,update}` et `aic-quality-gate` (racine `.agents/skills/` + miroirs `template/.agents/skills/`) sont supprimés — surface skills réduite (chantier P3). Aucun canal externe ne les référençait ; zéro perte de capacité (`.ai/workflows/*` reste la source canonique). `copier.yml` (message après copy) et `tests/smoke-test.sh` (étape [19/28], assertion d'absence) alignés. Aucun changement du contrat propre de cette fiche.
 - Validation portée par `workflow/intentional-skills`.
-
-## 2026-07-07 09:41 — auto
-- Fichiers modifiés :
-  - copier.yml
-  - tests/smoke-test.sh
 
 ## 2026-07-07 — requalification TFVC honnête (P5, commit ①)
 - Intent : chantier P5 d'ANALYSE.md — le statut TFVC (option de premier niveau, zéro test e2e) devait être requalifié plutôt que laissé implicite ou l'option supprimée (contrainte non-négociable).
@@ -93,14 +78,6 @@
 - Surfaces incidentes : `_lib.sh`, `check-commit-features.sh`, `check-feature-freshness.sh`, tests unitaires/smoke déjà couverts par cette fiche.
 - Validation ciblée : `test-vcs-provider`, `test-check-commit-features-relevance`, `test-check-feature-freshness`, `bash -n` des scripts modifiés.
 
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-commit-features.sh
-  - .ai/scripts/check-feature-freshness.sh
-  - template/.ai/scripts/check-commit-features.sh.jinja
-  - template/.ai/scripts/check-feature-freshness.sh.jinja
-  - tests/unit/test-build-feature-index-fallback-frontmatter.sh
-  - tests/unit/test-check-commit-features-relevance.sh
 ## 2026-07-17 — rollback VCS du cockpit de migration
 - Les conseils de rollback de `core/migration-orchestrator` restent formulés en termes de revert du VCS, sans supposer Git dans le runtime.
 - Les surfaces partagées `copier.yml` et `README_AI_CONTEXT.md` conservent les contrats provider existants ; aucun appel Git n'est ajouté au cockpit.
@@ -113,10 +90,6 @@
 
 ## 2026-07-24 — couverture incidente (v1.0, retrait gemini)
 - `README_AI_CONTEXT.md` (+ miroir template) : liste d'agents mise à jour. Aucun changement du contrat provider VCS.
-
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - copier.yml
 
 ## 2026-07-24 — couverture incidente (v1.0, B9 clés context.*)
 - `.ai/config.yml` (+ miroir template) : commentaires ajoutés sur la précédence de `context.show_statuses` / `context.default_focus`. La section `vcs.provider` est inchangée ; aucun impact sur le contrat provider VCS.
@@ -141,12 +114,6 @@
 
 ## 2026-07-24 — couverture incidente (v1.0, requalification TFVC en doc)
 - `README_AI_CONTEXT.md` (+ miroir), `copier.yml` (choix + help `vcs_provider`), `docs/variables.md` : l'aveu « best-effort, non testé end-to-end » est remplacé par l'état réel — couvert e2e en test, détection indépendante de la locale, validation serveur réel côté mainteneur, renvoi vers la procédure d'update workspace TFVC.
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - README_AI_CONTEXT.md
-  - copier.yml
-  - template/README_AI_CONTEXT.md.jinja
 
 ## 2026-08-07 — remédiation couverture du test TFVC E2E
 - `tests/unit/test-tfvc-e2e.sh` est ajouté au `touches:` de `core/vcs-provider-abstraction`, sa fiche propriétaire déjà citée dans le test et dans l'historique B4.
@@ -249,18 +216,6 @@
   changent pas.
 - La parité de sortie et de code retour du gate Stop est vérifiée ; aucun nouveau
   format provider n'est introduit.
-
-## 2026-09-11 11:26 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-09-11 11:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-09-15 11:49 — auto
-- Fichiers modifiés :
-  - README_AI_CONTEXT.md
 
 ## 2026-09-17 — Contrat de réutilisation technique
 

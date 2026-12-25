@@ -44,11 +44,6 @@ Source session : automation veille-techno
 - Validation : `bash .ai/scripts/check-feature-docs.sh --strict workflow/subagent-contract`; `bash .ai/scripts/check-shims.sh`; `bash .ai/scripts/check-features.sh --no-write`; `bash .ai/scripts/measure-context-size.sh`; `bash tests/smoke-test.sh`.
 - Next : aucune action immédiate.
 
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .ai/rules/workflow.md
-  - template/.ai/rules/workflow.md.jinja
-
 ## 2026-09-12 — C5 : briefing et relecture après délégation
 
 - Origine : item C5 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`. Le contrat encadrait la sortie d'un subagent mais pas son entrée.

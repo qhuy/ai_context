@@ -74,41 +74,6 @@
 - tests/smoke-test.sh : PASS (pre-turn reminder 2264 chars ≤ 30000, AI_CONTEXT_FOCUS réduit, max_tokens_warn déclenché)
 - Phase bumpée implement → review. Prêt à commit FR conventional.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-feature-done/SKILL.md
-  - .agents/skills/aic-feature-done/workflow.md
-  - .agents/skills/aic-feature-handoff/SKILL.md
-  - .agents/skills/aic-feature-handoff/workflow.md
-  - .agents/skills/aic-feature-new/SKILL.md
-  - .agents/skills/aic-feature-new/workflow.md
-  - .agents/skills/aic-feature-resume/SKILL.md
-  - .agents/skills/aic-feature-resume/workflow.md
-  - .agents/skills/aic-feature-update/SKILL.md
-  - .agents/skills/aic-feature-update/workflow.md
-  - .agents/skills/aic-frame/workflow.md
-  - .agents/skills/aic-quality-gate/SKILL.md
-  - .agents/skills/aic-quality-gate/workflow.md
-  - .claude/skills/aic-frame/workflow.md
-  - .claude/skills/aic-ship/SKILL.md
-  - .claude/skills/aic-status/SKILL.md
-  - template/.agents/skills/aic-feature-done/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-done/workflow.md.jinja
-  - template/.agents/skills/aic-feature-handoff/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-handoff/workflow.md.jinja
-  - template/.agents/skills/aic-feature-new/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-new/workflow.md.jinja
-  - template/.agents/skills/aic-feature-resume/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-resume/workflow.md.jinja
-  - template/.agents/skills/aic-feature-update/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-update/workflow.md.jinja
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.agents/skills/aic-quality-gate/SKILL.md.jinja
-  - template/.agents/skills/aic-quality-gate/workflow.md.jinja
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-status/SKILL.md.jinja
-
 ## 2026-05-08 — freshness
 - Impact indirect : nettoyage drift README runtime/template + note mainteneur PROJECT_STATE (driver core/dogfood-runtime-sync).
 - Aucun changement de contrat propre a cette feature.
@@ -122,52 +87,11 @@
 - Clarification README/runtime : ces contrats restent activables explicitement et compatibles multi-agent.
 - Validation : `check-shims`, `check-features`, strict docs des nouvelles fiches et smoke-test PASS.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic/SKILL.md
-  - .claude/skills/aic/SKILL.md
-  - template/.agents/skills/aic/SKILL.md.jinja
-  - template/.claude/skills/aic/SKILL.md.jinja
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - .claude/skills/aic-ship/SKILL.md
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/index.md
-  - template/.ai/index.md.jinja
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - template/.ai/workflows/project-overlay-sync.md.jinja
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-
 ## 2026-06-26 — couverture incidente (workflow/codex-hooks-parity)
 - Édition de `.ai/workflows/codex-hooks-parity.md` (couvert par le glob `touches:` de cette feature) : ajout de la recette parité fraîcheur Codex. Aucun changement du contrat des skills intentionnels.
 
-## 2026-06-26 15:03 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
-
 ## 2026-06-26 — couverture incidente (workflow/feature-consolidation-nudge)
 - Surface partagée touchée (.claude/settings.json, jinjas template, ou .ai/workflows/feature-update.md) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - .ai/workflows/feature-update.md
-  - template/.ai/workflows/feature-update.md.jinja
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
 
 ## 2026-07-03 — done
 - Intent : clôturer `intentional-skills` après clôture de `claude-skills` et `agent-behavior`.
@@ -181,20 +105,8 @@
 - Décision : aucun changement de surface publique ; `aic-review` reste l'intention publique, `feature-audit` reste procédure interne.
 - Validation portée par `core/aic-review-application-skill`.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
-
-## 2026-07-06 14:33 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
-
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - `aic-review` (+ `aic-pilot`, `aic-diagnose`, `aic-frame` en touches_shared) : une règle non négociable « discipline de preuve » ajoutée aux workflow.md (Claude/Codex + templates). Aucun changement des contrats de sortie. Validation portée par `workflow/evidence-discipline`.
-
-## 2026-07-07 09:15 — auto
-- Fichiers modifiés :
-  - .ai/workflows/evidence-discipline.md
 
 ## 2026-07-07 — retrait des 6 wrappers Codex procéduraux (P3, commit ①)
 - Intent : réduire la surface skills (chantier P3 d'ANALYSE.md) — les 6 wrappers `aic-feature-*`/`aic-quality-gate` ne faisaient que rediriger vers leur workflow canonique, sans aucune référence externe (vérifié : rg sur tout le repo hors smoke-test/CHANGELOG/docs historiques → zéro hit).
@@ -216,32 +128,6 @@
 ## 2026-07-24 — couverture incidente (pilotage P2b, recadré)
 - `feature-update.md` (+ miroir) : la ligne « Procedure chain » citait `.ai/workflows/feature-handoff.md` comme étape active alors que le HANDOFF cross-scope est désormais le format inline de `.ai/rules/workflow.md` — corrigé. Prémisse initiale du registre (« supprimer feature-resume.md/feature-handoff.md, fusionner mcp-policy/subagent-contract/evidence-discipline ») invalidée après vérification : `mcp-policy.md`/`subagent-contract.md` sont activement routés depuis `.ai/rules/workflow.md` et `README_AI_CONTEXT.md` (pas morts) ; supprimer `feature-resume.md`/`feature-handoff.md` casserait des chaînes documentées dans `feature-done.md` et une fiche feature (`claude-skills.md`) qui les liste en `touches:` — aucune suppression, seule la référence obsolète est corrigée.
 
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .ai/workflows/codex-hooks-parity.md
-  - template/.ai/workflows/codex-hooks-parity.md.jinja
-
-## 2026-08-10 10:38 — auto
-- Fichiers modifiés :
-  - .ai/workflows/evidence-discipline.md
-  - template/.ai/workflows/evidence-discipline.md.jinja
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .ai/workflows/document-feature.md
-  - .ai/workflows/feature-new.md
-  - template/.ai/workflows/document-feature.md.jinja
-  - template/.ai/workflows/feature-new.md.jinja
-
-## 2026-09-01 11:44 — auto
-- Fichiers modifiés :
-  - .ai/workflows/feature-new.md
-  - template/.ai/workflows/feature-new.md.jinja
-
 ## 2026-09-07 — HANDOFF depuis core/feature-intent-retrieval
 
 - `document-feature` ne transforme plus directement une absence de match par path en proposition : il applique d'abord la recherche progressive commune.
@@ -259,10 +145,6 @@
 - Rétrospective Stade (ticketing.apps `140bb779c` → `969cce35c`) : le skill s'arrêtait à la proposition de commit ; rien ne comparait ensuite le périmètre stagé avant le commit et le périmètre commité après les hooks.
 - Édit : étape 6 ajoutée aux quatre copies (`.claude/skills/aic-ship/workflow.md`, `.agents/skills/aic-ship/workflow.md`, miroirs `template/**/workflow.md.jinja`) — capture `git diff --cached --name-only` juste avant `git commit`, puis `bash .ai/scripts/check-commit-perimeter.sh --expected <liste> --commit HEAD` ; tout écart hors intention se corrige avant push, jamais en silence.
 - Surface publique inchangée (aucun skill ajouté) ; script et test portés par `workflow/git-hooks`.
-
-## 2026-09-15 11:49 — auto
-- Fichiers modifiés :
-  - .claude/skills/aic-review/workflow.md
 
 ## 2026-09-17 — Contrat de réutilisation technique
 

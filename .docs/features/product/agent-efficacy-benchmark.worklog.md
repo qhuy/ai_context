@@ -367,10 +367,6 @@
 - Résultat : décision de conserver un noyau documentaire allégé, de différer l'intégration complète et de tester ultérieurement une association Hermes minimale. L'apprentissage propose dans le runtime et ne devient connaissance de projet qu'après validation. Registre d'audit clôturé ; initiative benchmark active pour une preuve sur tâches réelles inédites. Les reprises core, workflow et quality sont documentées, sans mise en œuvre dans cet audit, à l'exception du garde-fou propre au harnais produit.
 - Commit proposé, non exécuté : fix(benchmark): consigner l’audit local et sécuriser les campagnes macOS. Aucun push ni intégration Hermes. Le contrôle de preuve doit rester ok pour l'empreinte ci-dessus ; les journaux et preuves seuls en sont exclus par le contrat existant.
 
-## 2026-10-17 09:39 — auto
-- Fichiers modifiés :
-  - docs/benchmarks/preparations/2026-10-17-baseline-usage-reel.md
-
 ## 2026-10-17 — Recadrage de la conclusion et point de départ d'usage réel
 
 - Analyse croisée juillet/octobre puis relecture adverse Codex en deux passes : dix constats revérifiés (sept acceptés, trois nuancés). Le pilote d'octobre donnait l'emplacement des faits dans les quatre consignes (`prompt.md` des essais 0006 à 0009) ; il ne mesure ni découverte ni mémoire. Commandes par essai recomptées : ai_context 23,8 avec contre 3,7 sans, Bob 13,7 contre 3,8 ; commandes de contrôle de 3,6 à 8,2 par essai selon la méthode, zéro sans la couche.

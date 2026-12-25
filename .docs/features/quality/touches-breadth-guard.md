@@ -14,6 +14,7 @@ touches:
   - template/.ai/scripts/check-touches-breadth.sh.jinja
   - tests/unit/test-check-touches-breadth.sh
   - tests/unit/test-is-path-within-repo.sh
+  - .ai/project/scripts/proposer-liens.py
 touches_shared:
   - .ai/workflows/quality-gate.md
   - template/.ai/workflows/quality-gate.md.jinja
@@ -120,3 +121,4 @@ Clôture 2026-07-03 : `bash .ai/scripts/check-touches-breadth.sh` PASS advisory 
 - 2026-07-03 : DONE documentaire. Le guard est livré et reste volontairement advisory ; les signaux résiduels (`_lib.sh`, `.ai/index.md`, `build-feature-index.sh`, globs légitimes) sont une dette de reclassement au fil de l'eau, pas un blocker de cette feature.
 - 2026-07-16 : fiche rouverte après HANDOFF confirmé depuis `core/feature-mesh-progressive-indexes`. 4ᵉ vague ciblée sur les exact-multi réellement touchés : propriétaires structurels conservés, consommateurs déplacés vers `touches_shared:` ; co-propriété documentée de `build-feature-index.sh` conservée.
 - 2026-07-16 : 4ᵉ vague clôturée après validation worktree et staging simulé stricts. Les surfaces du delta courant ont un propriétaire direct explicite ; les consommateurs restent visibles sans déclencher de cascade freshness.
+- 2026-12-25 : `.ai/project/scripts/proposer-liens.py` (dépôt source seulement) propose la fiche d'un fichier d'après les commits où ils changent ensemble et la ressemblance des noms. Mesure sur 209 fichiers dont la fiche unique est connue : la bonne fiche est première dans 115 cas sur 125 quand le score atteint 20 %, et dans les trois premières dans les 125. Biais : le contrôle de fraîcheur impose déjà la fiche dans le commit. Le script ne modifie aucune fiche ; le mainteneur valide.

@@ -62,43 +62,6 @@ feat(core): installer les skills Codex par défaut
 - Décision : conserver les wrappers pour les appels explicites, mais recommander la surface intentionnelle (`aic-frame/status/review/ship/document-feature`) et le langage naturel.
 - Validation : dogfood drift et smoke-test à lancer.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-feature-done/SKILL.md
-  - .agents/skills/aic-feature-done/workflow.md
-  - .agents/skills/aic-feature-handoff/SKILL.md
-  - .agents/skills/aic-feature-handoff/workflow.md
-  - .agents/skills/aic-feature-new/SKILL.md
-  - .agents/skills/aic-feature-new/workflow.md
-  - .agents/skills/aic-feature-resume/SKILL.md
-  - .agents/skills/aic-feature-resume/workflow.md
-  - .agents/skills/aic-feature-update/SKILL.md
-  - .agents/skills/aic-feature-update/workflow.md
-  - .agents/skills/aic-frame/workflow.md
-  - .agents/skills/aic-quality-gate/SKILL.md
-  - .agents/skills/aic-quality-gate/workflow.md
-  - .agents/skills/aic-ship/SKILL.md
-  - .agents/skills/aic-status/SKILL.md
-  - template/.agents/skills/aic-feature-done/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-done/workflow.md.jinja
-  - template/.agents/skills/aic-feature-handoff/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-handoff/workflow.md.jinja
-  - template/.agents/skills/aic-feature-new/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-new/workflow.md.jinja
-  - template/.agents/skills/aic-feature-resume/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-resume/workflow.md.jinja
-  - template/.agents/skills/aic-feature-update/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-update/workflow.md.jinja
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.agents/skills/aic-quality-gate/SKILL.md.jinja
-  - template/.agents/skills/aic-quality-gate/workflow.md.jinja
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-  - template/.agents/skills/aic-status/SKILL.md.jinja
-
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
 ## 2026-05-11 — aic-frame durable
 - Impact Codex : `.agents/skills/aic-frame/*` et `template/.agents/skills/aic-frame/*` alignés sur le cadrage durable référençable.
 - Garde-fou maintenu : les wrappers Codex restent intentionnels ; aucune création de feature sans confirmation humaine.
@@ -122,73 +85,11 @@ feat(core): installer les skills Codex par défaut
 - Aucun changement sur `.agents/skills/**` ni sur l'installation des skills Codex.
 - Validation : `check-shims`, `check-ai-references` et smoke-test PASS.
 
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic/SKILL.md
-  - template/.agents/skills/aic/SKILL.md.jinja
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-ship/SKILL.md
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-onboard/SKILL.md.jinja
-  - template/.agents/skills/aic-onboard/workflow.md.jinja
-  - tests/smoke-test.sh
-
-## 2026-06-19 15:14 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - .ai/scripts/dogfood-update.sh
-  - tests/smoke-test.sh
-
-## 2026-06-19 18:03 — auto
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-06-28 — couverture incidente (Phase 0 audit : exclusion guardrails dans check-dogfood-drift)
 - Surface partagée touchée (`.ai/scripts/check-dogfood-drift.sh` : ajout `.ai/guardrails.md` aux exclusions). Aucun changement de comportement propre à cette feature. (Coût de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -202,18 +103,6 @@ feat(core): installer les skills Codex par défaut
 ## 2026-07-07 — couverture incidente (workflow/intentional-skills, P3)
 - Les 6 wrappers Codex procéduraux `aic-feature-{new,done,handoff,resume,update}` et `aic-quality-gate` (racine `.agents/skills/` + miroirs `template/.agents/skills/`) sont supprimés — surface skills réduite (chantier P3). Aucun canal externe ne les référençait ; zéro perte de capacité (`.ai/workflows/*` reste la source canonique). `copier.yml` (message après copy) et `tests/smoke-test.sh` (étape [19/28], assertion d'absence) alignés. Aucun changement du contrat propre de cette fiche.
 - Validation portée par `workflow/intentional-skills`.
-
-## 2026-08-07 12:35 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-review/workflow.md
-  - .agents/skills/aic-ship/workflow.md
-  - template/.agents/skills/aic-review/workflow.md.jinja
-  - template/.agents/skills/aic-ship/workflow.md.jinja
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .agents/skills/aic-frame/workflow.md
-  - template/.agents/skills/aic-frame/workflow.md.jinja
 
 ## 2026-09-07 — HANDOFF depuis workflow/agent-behavior
 

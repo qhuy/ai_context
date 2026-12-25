@@ -24,11 +24,6 @@
 - Le nudge refuse les index/logs/worklogs et compare des chemins physiques cohérents sur macOS.
 - Validation : `test-fiche-consolidation-nudge.sh` et scénario index dédié PASS.
 
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-  - template/.claude/settings.json.jinja
-
 ## 2026-10-28 — garde-fou du modèle des sous-agents (surface traversée)
 
 - `.claude/settings.json` et son modèle : nouvelle entrée `PreToolUse(Agent)` ajoutée avant celle du nudge, qui reste inchangée (matcher `Write|Edit|MultiEdit`). Référence : [workflow/agent-model-guard](../workflow/agent-model-guard.md) ; cette fiche n'évolue pas.

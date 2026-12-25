@@ -29,22 +29,8 @@
 - Garde-fous documentés : non bloquant, non destructif, idempotent (`overlay_contract_version`), durable vs volatile.
 - Clôture le 3ᵉ maillon du chantier overlay : `core/project-overlay-scope-registry` (contrat) + `workflow/project-overlay-onboarding` (skill) + ce rattachement produit.
 
-## 2026-06-19 15:14 — auto
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - docs/upgrading.md
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-07-03 — migration shims AGENTS.md
 - `docs/upgrading.md` documente le passage aux shims agents moins dupliqués : `AGENTS.md` auto-suffisant, shims dérivés selon `agents` dans `.copier-answers.yml`, fallback anciens scaffolds, et conservation prudente de `CLAUDE.md`.
@@ -77,10 +63,6 @@
 
 ## 2026-08-06 — couverture incidente
 - `docs/upgrading.md` : nouvelle section « Tes propres skills Claude (namespace projet) ». Explique qu'un consommateur n'a ni à dupliquer ses skills vers `.agents/skills`, ni à maintenir une liste d'exclusion, et qu'un skill nommé `aic-*` entre dans le namespace réservé. Chemin de migration pour les repos ayant contourné le FAIL de v1.0.0.
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - docs/upgrading.md
 
 ## 2026-08-21 — remédiation pré-tag v1.1.0 / update Copier legacy
 

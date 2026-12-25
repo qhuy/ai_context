@@ -149,3 +149,4 @@ Ce moteur produit le squelette consommé par `feature-mesh`, `feature-index-cach
 - 2026-10-17 (phase A, porteur `quality/review-evidence-gate`) : `copier.yml` : nouvelle exclusion qui ne génère `.github/workflows/review-evidence.yml` que pour `vcs_provider: git` (en plus des conditions CI existantes) ; contrat de rendu inchangé.
 - 2026-12-22 — version 2.0.0 : message de fin de `copier update` modifié (avertissement et adresse de `MIGRATION.md`), retrait de `gemini` reporté à une version majeure ultérieure ; message vérifié par une mise à jour réelle depuis la v1.33.0.
 - 2026-12-25 (traversée par `core/feature-intent-retrieval`, fiches proches) : `docs/variables.md` décrit `context.prompt_candidates` ; rien d'autre ne change ici.
+- 2026-12-25 (traversée par `workflow/agent-behavior`) : `docs/variables.md` dit que `quality.fast_test_cmd` ne se lance jamais sous TFVC.

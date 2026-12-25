@@ -492,3 +492,15 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   `XDG_STATE_HOME=<journaux>/.etat`, toujours, après la coupure de la maintenance de git. Ces variables n'entrent pas dans
   l'empreinte du registre des tests (seules `AIC_STARTER_*`, `PERF_*` et `UV_*` y entrent) : aucun relevé perdu.
 - `test-run-unit-tests.sh`, groupe « 4 quinquies » : deux contrôles rouges sur l'ancien lanceur, verts sur le nouveau.
+
+## 2026-12-25 — parties indépendantes des tests longs lancées ensemble
+
+- Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide ». `test-starter-engine.sh`, `test-tech-stack-presets.sh` et `check-dogfood-drift.sh`
+  (lu par `test-dogfood-drift-extra.sh`) faisaient l'un après l'autre des rendus Copier indépendants. Ils passent par
+  `par_run` et `par_wait` ; la sortie d'une partie en échec est rendue entière et le test échoue.
+- Suite complète, Linux, 4 cœurs, 4 tâches : 1 311 s avant (`8181e6f0`, 155 tests, machine partagée avec d'autres
+  travaux pendant une partie de la mesure), 1 152 s après (157 tests, machine libre). Gain réel donc incertain, au mieux
+  12 %. Par test : dérive 338 → 37 s, `starter-engine` 821 → 616 s, `tech-stack-presets` 727 → 565 s ; `dev-report` passe de
+  150 à 396 s, car les volets lancés ensemble lui prennent du processeur. La limite est désormais le calcul : aller plus loin
+  demande moins de rendus Copier (environ 2,4 s de processeur chacun), pas plus de parallélisme. Non mesuré avec plus de cœurs.
+- `test-run-unit-tests.sh` : ses dépôts jetables reçoivent `tests/lib/parallele.sh`, que deux tests déclarent au registre.
