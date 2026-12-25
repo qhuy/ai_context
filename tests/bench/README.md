@@ -34,6 +34,21 @@ d'ai_context ; il reçoit le répertoire privé des preuves, comme le grader.
 L'agent ne reçoit pas ces variables privées. Les graders du pilote conservent
 les empreintes de périmètre et leurs métriques dans ce répertoire.
 
+## Banc de mémoire
+
+`memoire.py` pose de vraies questions sur un travail ancien, sans dire où chercher, et compare trois copies : sans la
+couche, avec les fiches et leur recherche seules, avec tout. Protocole : section « Mémoire de projet » de
+[PROTOCOL.md](../../docs/benchmarks/PROTOCOL.md) ; première campagne :
+[25 décembre 2026](../../docs/benchmarks/reports/2026-12-25-memoire-reprise.md).
+
+```bash
+python3 tests/bench/memoire.py --help
+bash tests/unit/test-bench-memoire.sh
+```
+
+Pour ajouter une question, l'écrire dans `memoire/exercices.json` telle que l'utilisateur la poserait, puis lancer
+`memoire.py valider`, qui refuse une demande contenant un chemin ou le nom de la fiche.
+
 ## Structure
 
 ```
