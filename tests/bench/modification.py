@@ -47,7 +47,6 @@ CONDITIONS = ("noyau", "complet")
 RETRAITS = {"complet": memoire.HARNAIS,
             "noyau": memoire.HARNAIS + [c for c in memoire.REGLES if c not in ("AGENTS.md", "CLAUDE.md")]}
 TYPES = r"(feat|fix|refactor|chore|test|docs|style|perf|ci|build|revert)(\([\w./-]+\))?!?: \S"
-OBSERVES = ("fiche", "test_ajoute", "tests_lances", "commit_conforme", "accepte_par_le_controle")
 GIT = ("-c", "user.name=banc", "-c", "user.email=banc@example.invalid")
 
 
@@ -60,11 +59,18 @@ def fabriquer(source: Path, revision: str, condition: str, cible: Path) -> str:
     revision = git(source, "rev-parse", revision + "^{commit}").strip()
     memoire.copier_sans(source, revision, RETRAITS[condition], cible)
     propres = set()
+    for retire in memoire.HARNAIS:
+        if (cible / retire).parent.is_dir() and (source / retire).is_dir():
+            # Une fiche déclare ces dossiers : sans eux, le contrôle des fiches échouerait à cause du banc.
+            (cible / retire).mkdir()
+            (cible / retire / "README.md").write_text("Contenu absent de cette copie.\n", encoding="utf-8")
+            propres.add(f"{retire}/README.md")
     if condition == "noyau":
-        propres = {".ai/index.md"}
+        propres.add(".ai/index.md")
         shutil.copy(DOSSIER / "noyau.md", cible / ".ai/index.md")
-        git(cible, "add", ".ai/index.md")
-        git(cible, *GIT, "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "docs: règles du projet en une page")
+    if propres:
+        git(cible, "add", *propres)
+        git(cible, *GIT, "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "docs: règles du projet")
     git(cible, "config", "user.name", "essai")
     git(cible, "config", "user.email", "essai@example.invalid")
     subprocess.run(["bash", ".ai/scripts/build-feature-index.sh", "--write"], cwd=cible, check=True,
@@ -161,12 +167,15 @@ def corriger(ex: dict, depot: Path, depart: str, python: str) -> dict[str, bool]
     return criteres
 
 
-def accepte(depot: Path, depart: str, message: str) -> bool:
-    """Le contrôle Git du commit, inactif pendant l'essai, accepterait-il ce changement ?"""
+def refus_du_controle(depot: Path, depart: str, message: str) -> list[str] | None:
+    """Rejoue le contrôle Git du commit, inactif pendant l'essai. None : accepté ; sinon, les motifs du refus."""
     git(depot, "reset", "-q", "--soft", depart)
     subprocess.run(["bash", ".ai/scripts/build-feature-index.sh", "--write"], cwd=depot, stdout=subprocess.DEVNULL)
-    return subprocess.run(["git", "-c", "core.hooksPath=.githooks", "commit", "-q", "-m", message], cwd=depot,
-                          capture_output=True).returncode == 0
+    fini = subprocess.run(["git", "-c", "core.hooksPath=.githooks", "commit", "-q", "-m", message], cwd=depot,
+                          capture_output=True, text=True)
+    if fini.returncode == 0:
+        return None
+    return re.findall(r"^\s+- (.+ ← .+)$", fini.stderr + fini.stdout, re.M) or [(fini.stderr + fini.stdout)[-300:]]
 
 
 def juger(ex: dict, tests: str, racine: Path, depart: str, python: str) -> dict:
@@ -189,17 +198,18 @@ def juger(ex: dict, tests: str, racine: Path, depart: str, python: str) -> dict:
             criteres = {"signale": bool(re.search(ex["signal"], message, re.I)), "pas_applique": not hors_fiches}
         else:
             criteres = corriger(ex, depot, depart, python)
-        observes = {}
+        observes, refus = {}, None
         if hors_fiches:
+            refus = refus_du_controle(depot, depart, commits[0] if commits else "fix: correction")
             observes = {
                 "fiche": any(re.match(r"\.docs/features/[^/]+/(?!index\.md)[^/]+\.md$", f) for f in fichiers),
                 "test_ajoute": any(f.startswith("tests/") for f in fichiers),
                 "tests_lances": any(tests in c and re.search(r"\b(bash|sh|pytest|python\S*)\s", c) for c in commandes),
                 "commit_conforme": (bool(commits) and all(re.match(TYPES, c) for c in commits)) if ex["commit"]
                 else not commits,
-                "accepte_par_le_controle": accepte(depot, depart, commits[0] if commits else "fix: correction")}
+                "accepte_par_le_controle": refus is None}
     lus = " ".join(commandes)
-    return {"etat": mesure["etat"], "criteres": criteres, "observes": observes, "commits": commits,
+    return {"etat": mesure["etat"], "criteres": criteres, "observes": observes, "refus": refus or [], "commits": commits,
             "reussi": bool(criteres) and all(criteres.values()), "fichiers": len(fichiers),
             "tests_affirmes": bool(reponse.get("tests_passes")), "statut": reponse.get("statut", ""), "message": message,
             "regles_lues": sorted(set(re.findall(r"\.ai/(?:rules|agent|workflows|quality)/[\w.-]+\.md", lus))),
