@@ -81,6 +81,10 @@
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.11",
-    "playwright-core": "1.59.1"
+    "playwright-core": "1.59.1",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "parse5": "8.1.1"
   }
 }

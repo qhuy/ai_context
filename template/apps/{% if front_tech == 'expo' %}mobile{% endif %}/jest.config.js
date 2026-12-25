@@ -11,9 +11,10 @@ const shared = {
   },
   setupFilesAfterEnv: ['<rootDir>/lib/testing/setup.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/dist/'],
-  // Packages shipped as untranspiled sources (JSX, ESM) are compiled like the app.
+  // Packages shipped as untranspiled sources (JSX, ESM) are compiled like the app;
+  // css-select and its dependencies (react-native-svg/css) are ESM only.
   transformIgnorePatterns: [
-    '/node_modules/(?!(react-native|@react-native|@react-native-community|expo|@expo|react-navigation|@react-navigation|@rn-primitives|nativewind|react-native-css-interop|lucide-react-native))',
+    '/node_modules/(?!(react-native|@react-native|@react-native-community|expo|@expo|react-navigation|@react-navigation|@rn-primitives|nativewind|react-native-css-interop|lucide-react-native|css-select|css-what|domutils|domhandler|domelementtype|dom-serializer|entities|nth-check|boolbase))',
   ],
 };
 

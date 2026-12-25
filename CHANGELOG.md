@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Code de départ Expo sans faille connue** (`core/starter-expo-app`) : des avis de sécurité sur `css-what`, `domutils`
+  et `parse5` rendaient `make audit`, donc `make check`, rouge sur un projet neuf. Ces paquets et `css-select` sont mis à
+  jour, et un test vérifie que Jest lit encore `react-native-svg/css`. Un projet déjà généré n'est pas réécrit : reporter
+  dans `apps/mobile` les `overrides` de `package.json` et la liste `transformIgnorePatterns` de `jest.config.js`, lancer
+  `npm install`, puis commiter `package-lock.json`.
+- **Fichiers de lot acceptés avec `yq` 4.45.2 à 4.45.4** (`workflow/aic-dev-chantier-autonome`) : avec ces versions,
+  `aic.sh dev check-lot` refusait un fichier sain.
+
 ## [2.1.1] — 2026-12-25
 
 > **PATCH.** Deux corrections, aucun réglage à changer.
