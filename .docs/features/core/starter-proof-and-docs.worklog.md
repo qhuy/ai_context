@@ -104,3 +104,4 @@
 
 - Entrées du `CHANGELOG.md` ; rien d'autre ne change ici.
 - Même jour, `core/feature-intent-retrieval` : entrées du `CHANGELOG.md` ; rien d'autre ne change ici.
+- 2026-12-25 — surface traversée : préparation de la version 2.1.0 (CHANGELOG, MIGRATION) ; aucun changement de comportement de cette fiche.

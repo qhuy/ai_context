@@ -4,6 +4,20 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v2.0.0 → v2.1.0 — un refus de commit qui devient effectif
+
+Aucune réponse Copier ni clé de configuration n'est à changer. Depuis la v1.33.0, lire aussi la section suivante.
+
+- **Commit lancé par Claude** : un message hors format, ou un `feat:` sans fiche, est réellement refusé. Le message
+  s'affichait déjà, mais le commit partait. Quoi faire : corriger le message ou ajouter la fiche. Les hooks Git ne changent
+  pas.
+- **Hooks Git non exécutables** : après la mise à jour, lancer `chmod +x .githooks/*`. Copier ne change pas les droits
+  d'un hook déjà installé et non modifié. `doctor.sh` signale ceux qui restent muets.
+- **Fiches proches dans le rappel de tour** : actives par défaut ; `context.prompt_candidates: 0` dans `.ai/config.yml` les
+  coupe.
+- **Tests rapides en fin de tour** : rien ne tourne tant que `quality.fast_test_cmd` n'est pas posé dans
+  `.ai/project/config.yml`. Voir `docs/variables.md`.
+
 ## v1.33.0 → v2.0.0 — des refus nouveaux et une barrière de livraison qui signale
 
 Aucune réponse Copier ni clé de configuration n'est à changer. Projet Git : suivre « Mettre à jour » plus bas ; un projet
