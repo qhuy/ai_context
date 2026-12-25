@@ -293,7 +293,13 @@ if [[ "$near_limit" -gt 0 && -n "$hook_prompt" && "$hook_prompt" != [/\<]* && -f
   && feature_index_is_usable "$index_file"; then
   # shellcheck source=_features-near.sh
   # Ajout facultatif : un fichier abîmé ne doit pas faire perdre tout le rappel.
-  { . "$script_dir/_features-near.sh"; } 2>/dev/null || features_near() { :; }
+  # `set +e` : sous Bash 3.2 (macOS), une erreur de syntaxe dans le fichier chargé
+  # arrête tout le script malgré un `||`.
+  set +e
+  . "$script_dir/_features-near.sh" 2>/dev/null
+  near_rc=$?
+  set -e
+  [[ "$near_rc" -eq 0 ]] || features_near() { :; }
   near_shown=$'\n'
   near_file="${session_dir:+$session_dir/near-shown}"
   [[ -z "$near_file" || ! -f "$near_file" ]] || near_shown+="$(cat "$near_file" 2>/dev/null || true)"$'\n'

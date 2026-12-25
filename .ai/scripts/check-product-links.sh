@@ -53,10 +53,10 @@ add_warn() { warns+=("$1"); }
 US=$'\x1f'
 
 product_count=$(jq '[.features[] | select(.scope == "product")] | length' "$index_file")
-active_product_count=$(jq '[.features[] | select(.scope == "product" and (.status == "active" or .status == "draft"))] | length' "$index_file")
+active_product_count=$(jq '[.features[] | select(.scope == "product" and .status == "active")] | length' "$index_file")
 
 if [[ "$active_product_count" -gt 3 ]]; then
-  add_warn "plus de 3 initiatives product draft/active ($active_product_count) : risque de focus dilué"
+  add_warn "plus de 3 initiatives product active ($active_product_count) : risque de focus dilué"
 fi
 
 while IFS="$US" read -r key status type bet metric decision next_date linked_count; do
@@ -118,11 +118,13 @@ done < <(jq -r '
   | [$key, .[0], .[1]] | @tsv | gsub("\t"; "\u001f")
 ' "$index_file")
 
-while IFS="$US" read -r feature_key initiative initiative_status; do
+# Une initiative close n'est un écart que si la fiche liée est encore ouverte.
+while IFS="$US" read -r feature_key initiative initiative_status feature_status; do
   [[ -n "$feature_key" && -n "$initiative" ]] || continue
   if [[ "$initiative_status" == "__missing__" ]]; then
     add_warn "$feature_key : product.initiative '$initiative' introuvable"
-  elif [[ "$initiative_status" == "done" || "$initiative_status" == "deprecated" || "$initiative_status" == "archived" ]]; then
+  elif [[ "$initiative_status" == "done" || "$initiative_status" == "deprecated" || "$initiative_status" == "archived" ]] \
+    && [[ "$feature_status" != "done" && "$feature_status" != "deprecated" && "$feature_status" != "archived" ]]; then
     add_warn "$feature_key : lié à une initiative '$initiative' status=$initiative_status"
   fi
 done < <(jq -r '
@@ -131,7 +133,7 @@ done < <(jq -r '
   | select(.scope != "product" and ((.product.initiative // "") != ""))
   | (.product.initiative // "") as $initiative
   | ([ $features[] | select((.scope + "/" + .id) == $initiative and .scope == "product") ][0].status // "__missing__") as $status
-  | [(.scope + "/" + .id), $initiative, $status] | @tsv | gsub("\t"; "\u001f")
+  | [(.scope + "/" + .id), $initiative, $status, (.status // "")] | @tsv | gsub("\t"; "\u001f")
 ' "$index_file")
 
 echo "═══ check-product-links ═══"

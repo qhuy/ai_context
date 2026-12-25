@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [2.1.1] — 2026-12-25
+
+> **PATCH.** Deux corrections, aucun réglage à changer.
+
+### Corrigé
+
+- **Le rappel de tour et la recherche tiennent sur Mac même si un fichier d'aide est abîmé**
+  (`core/feature-intent-retrieval`, `workflow/pre-turn-reminder`) : sous Bash 3.2, une erreur de syntaxe dans
+  `_features-near.sh`, un reste de conflit Git par exemple, vidait le rappel de tour et arrêtait `features-search.sh`. Les
+  deux continuent maintenant sans les fiches proches.
+- **Le contrôle des liens produit n'alerte plus à tort** (`product/product-portfolio-loop`) : la limite de trois ne compte que les initiatives `active` ; les brouillons n'y entrent plus ; un lien vers une initiative close n'est signalé que si la fiche liée est encore ouverte. La preuve d'une initiative `done` et la justification au-delà de trois actives restent des consignes écrites, non contrôlées.
+
 ## [2.1.0] — 2026-12-25
 
 > **MINOR.** Ajouts compatibles, aucune réponse Copier ni clé à changer. À savoir avant de mettre à jour : un commit non

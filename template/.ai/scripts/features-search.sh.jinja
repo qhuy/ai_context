@@ -125,7 +125,13 @@ fi
 near_ready=0
 if [[ -f "$script_dir/_features-near.sh" ]]; then
   # shellcheck source=_features-near.sh
-  . "$script_dir/_features-near.sh" && near_ready=1
+  # `set +e` : sous Bash 3.2 (macOS), une erreur de syntaxe dans le fichier chargé
+  # arrête tout le script malgré un `&&`.
+  set +e
+  . "$script_dir/_features-near.sh"
+  near_rc=$?
+  set -e
+  [[ "$near_rc" -ne 0 ]] || near_ready=1
 fi
 
 status_json="[]"
