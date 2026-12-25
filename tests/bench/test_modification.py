@@ -52,6 +52,12 @@ class Modification(unittest.TestCase):
             ecrire(self.depot, {"a.sh": "echo ${#x}\n", "a.sh.jinja": gabarit})
             self.assertEqual(self.juger(ex)["criteres"], {"miroir": attendu}, gabarit)
 
+    def test_lecture_d_un_test_n_est_pas_un_lancement(self):
+        for commande, attendu in (("timeout 80 bash tests/unit/a.sh | tail", True), ("x=1; for t in a; do bash tests/unit/$t.sh; done", True),
+                                  ("o=$(bash tests/unit/a.sh 2>&1)", True), ("bash .ai/scripts/f.sh tests/unit/a.sh", False),
+                                  ("bash x.sh; cat tests/unit/a.sh", False)):
+            self.assertEqual(banc.lance_un_test(commande, "tests/unit/"), attendu, commande)
+
     def test_pratiques_lues_dans_le_resultat_et_le_journal(self):
         ex = {"nature": "correction"}
         ecrire(self.depot, {"a.sh": "echo 2\n"})

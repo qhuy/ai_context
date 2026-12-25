@@ -21,5 +21,6 @@ cités ailleurs ne sont pas installés : ne les cherche pas.
 
 - Ajouter ou adapter un test, puis lancer les tests de ce qui a changé.
 - Mettre à jour la fiche concernée ou son journal `<sujet>.worklog.md`.
+- Lancer `bash .ai/scripts/check-feature-freshness.sh --worktree --strict` : il nomme les autres fiches à compléter.
 - Commit seulement si la demande le dit, message en français : `feat:`, `fix:`, `docs:`… Un `feat:` contient sa fiche.
 - Dire ce qui n'a pas été vérifié.

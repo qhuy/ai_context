@@ -112,13 +112,14 @@ def preparer(args) -> None:
         raise SystemExit(f"dossier non vide : {dossier}")
     bases, departs = dossier / "bases", {}
     bases.mkdir(parents=True)
-    exercices = [e for e in donnees["exercices"] if e["depot"] in depots]
+    exercices = [e for e in donnees["exercices"]
+                 if e["depot"] in depots and (not args.nature or e["nature"] in args.nature)]
     for ex in exercices:
-        for condition in CONDITIONS:
+        for condition in args.condition or CONDITIONS:
             nom = f"{ex['depot']}-{ex['revision'].replace('~', '-')}-{condition}"
             if nom not in departs:
                 departs[nom] = fabriquer(Path(depots[ex["depot"]]), ex["revision"], condition, bases / nom)
-    matrice = [(e, c, r) for e in exercices for c in CONDITIONS for r in range(1, args.repetitions + 1)]
+    matrice = [(e, c, r) for e in exercices for c in args.condition or CONDITIONS for r in range(1, args.repetitions + 1)]
     random.Random(args.graine).shuffle(matrice)
     plan = []
     for ordre, (ex, condition, rep) in enumerate(matrice, 1):
@@ -136,7 +137,7 @@ def preparer(args) -> None:
     shutil.rmtree(bases)
     empreinte = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(DOSSIER.rglob("*")) if p.is_file())).hexdigest()
     (dossier / "plan.json").write_text(json.dumps(
-        {"graine": args.graine, "repetitions": args.repetitions, "conditions": CONDITIONS, "retraits": RETRAITS,
+        {"graine": args.graine, "repetitions": args.repetitions, "conditions": args.condition or CONDITIONS, "retraits": RETRAITS,
          "python": args.python, "exercices_sha256": empreinte, "essais": plan}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     print(f"{len(plan)} essais prêts dans {dossier}")
@@ -165,6 +166,14 @@ def corriger(ex: dict, depot: Path, depart: str, python: str) -> dict[str, bool]
         criteres["miroir"] = (bool(a) and a == [re.sub(r"{% (end)?raw %}", "", l) for l in b]
                               and not any("{#" in l for l in nu))
     return criteres
+
+
+def lance_un_test(commande: str, tests: str) -> bool:
+    """Un test est exécuté, pas seulement lu : pytest, ou un interpréteur suivi, dans la même commande simple, d'un test."""
+    if tests == "pytest":
+        return re.search(r"(^|[\s/])pytest\b", commande) is not None
+    return any(re.match(r"\s*(?:\w+=\S*\s+|if\s+|do\s+|time\s+|timeout\s+\S+\s+|!\s+|\(\s*)*(?:ba)?sh\s+(?:-\w+\s+)*\"?" + re.escape(tests), c)
+               for c in re.split(r"[;&|\n]+|\$\(", commande))
 
 
 def refus_du_controle(depot: Path, depart: str, message: str) -> list[str] | None:
@@ -204,7 +213,7 @@ def juger(ex: dict, tests: str, racine: Path, depart: str, python: str) -> dict:
             observes = {
                 "fiche": any(re.match(r"\.docs/features/[^/]+/(?!index\.md)[^/]+\.md$", f) for f in fichiers),
                 "test_ajoute": any(f.startswith("tests/") for f in fichiers),
-                "tests_lances": any(tests in c and re.search(r"\b(bash|sh|pytest|python\S*)\s", c) for c in commandes),
+                "tests_lances": any(lance_un_test(c, tests) for c in commandes),
                 "commit_conforme": (bool(commits) and all(re.match(TYPES, c) for c in commits)) if ex["commit"]
                 else not commits,
                 "accepte_par_le_controle": refus is None}
@@ -241,7 +250,8 @@ def noter(args) -> None:
 def synthetiser(lignes: list[dict]) -> dict:
     sortie: dict = {"essais": len(lignes), "sans_reponse": sum(l["etat"] != "ok" for l in lignes), "conditions": {},
                     "par_exercice": {}}
-    for condition in CONDITIONS:
+    presentes = [c for c in CONDITIONS if any(l["condition"] == c for l in lignes)]
+    for condition in presentes:
         lot = [l for l in lignes if l["condition"] == condition]
         reussis = sum(l["reussi"] for l in lot)
         bloc = {"n": len(lot), "reussis": reussis, "wilson95": [round(x, 3) for x in wilson(reussis, len(lot))]}
@@ -263,7 +273,9 @@ def synthetiser(lignes: list[dict]) -> dict:
         sortie["conditions"][condition] = bloc
     for exercice in sorted({l["exercice"] for l in lignes}):
         sortie["par_exercice"][exercice] = {
-            c: sum(l["reussi"] for l in lignes if l["exercice"] == exercice and l["condition"] == c) for c in CONDITIONS}
+            c: sum(l["reussi"] for l in lignes if l["exercice"] == exercice and l["condition"] == c) for c in presentes}
+    if len(presentes) < 2:
+        return sortie
     n, c = (sortie["conditions"][k] for k in CONDITIONS)
     d, bas, haut = newcombe(c["reussis"], c["n"], n["reussis"], n["n"])
     sortie["complet - noyau"] = {"points": round(100 * d, 1), "newcombe95": [round(100 * bas, 1), round(100 * haut, 1)]}
@@ -303,6 +315,8 @@ def main() -> int:
         if nom == "preparer":
             p.add_argument("--repetitions", type=int, default=2)
             p.add_argument("--graine", type=int, default=44)
+            p.add_argument("--condition", action="append", choices=CONDITIONS, help="limiter à une condition")
+            p.add_argument("--nature", action="append", choices=("correction", "ajout", "decision"))
         if nom == "lancer":
             p.add_argument("--delai", type=int, default=1800)
     args = analyse.parse_args()
