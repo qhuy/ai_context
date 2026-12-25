@@ -68,6 +68,9 @@ bash .ai/scripts/features-search.sh -- "Exports comptables" >/dev/null || fail "
 turn() { jq -nc --arg s "$1" --arg p "$2" '{session_id: $s, prompt: $p}' | bash .ai/scripts/pre-turn-reminder.sh; }
 [[ "$(turn n0 "la génération des factures clients")" == *RAPPEL* ]] || fail "sans la lib, le rappel doit marcher"
 { cat .ai/near.off; echo '<<<<<<< conflit'; } > .ai/scripts/_features-near.sh
+bash .ai/scripts/features-search.sh -- "Exports comptables" >/dev/null 2>&1 || fail "lib abîmée : la recherche ordinaire doit marcher"
+rc=0; bash .ai/scripts/features-search.sh --near -- "Exports comptables" >/dev/null 2>&1 || rc=$?
+[[ "$rc" == 1 ]] || fail "lib abîmée : --near doit signaler la lib en erreur (code $rc)"
 [[ "$(turn n5 "la génération des factures clients" 2>/dev/null)" == *RAPPEL* ]] || fail "lib abîmée : le rappel doit marcher"
 mv .ai/near.off .ai/scripts/_features-near.sh
 echo "  ✓ recherche ordinaire : JSON et code inchangés, fiches proches en texte"

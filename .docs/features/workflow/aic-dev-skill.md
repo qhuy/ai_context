@@ -500,3 +500,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-12-19 (traversée par `core/rule-reference-search`, recherche des règles plus rapide) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
+- 2026-12-25 (traversée par `product/product-portfolio-loop`, contrôle des liens produit) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.

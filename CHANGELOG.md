@@ -23,6 +23,7 @@
 
 ### Corrigé
 
+- **Le contrôle des liens produit n'alerte plus à tort** (`product/product-portfolio-loop`) : la limite de trois ne compte que les initiatives `active` ; les brouillons n'y entrent plus ; un lien vers une initiative close n'est signalé que si la fiche liée est encore ouverte. La preuve d'une initiative `done` et la justification au-delà de trois actives restent des consignes écrites, non contrôlées.
 - **Le contrôle du commit appelé par Claude bloque enfin** (`workflow/git-hooks`) : il rendait le code 1, que Claude Code
   laisse passer ; il rend 2. Une commande qui prépare et commite à la fois (`git add … && git commit`) n'est jugée que sur
   son message, le hook Git contrôle le reste.
