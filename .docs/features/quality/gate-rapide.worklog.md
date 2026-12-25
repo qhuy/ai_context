@@ -496,11 +496,11 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-25 — parties indépendantes des tests longs lancées ensemble
 
 - Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide ». `test-starter-engine.sh`, `test-tech-stack-presets.sh` et `check-dogfood-drift.sh`
-  (lu par `test-dogfood-drift-extra.sh`) faisaient l'un après l'autre des rendus Copier indépendants. Ils passent par
-  `par_run` et `par_wait` ; la sortie d'une partie en échec est rendue entière et le test échoue.
-- Suite complète, Linux, 4 cœurs, 4 tâches : 1 311 s avant (`8181e6f0`, 155 tests, machine partagée avec d'autres
-  travaux pendant une partie de la mesure), 1 152 s après (157 tests, machine libre). Gain réel donc incertain, au mieux
-  12 %. Par test : dérive 338 → 37 s, `starter-engine` 821 → 616 s, `tech-stack-presets` 727 → 565 s ; `dev-report` passe de
-  150 à 396 s, car les volets lancés ensemble lui prennent du processeur. La limite est désormais le calcul : aller plus loin
-  demande moins de rendus Copier (environ 2,4 s de processeur chacun), pas plus de parallélisme. Non mesuré avec plus de cœurs.
+  (lu par `test-dogfood-drift-extra.sh`) faisaient l'un après l'autre des rendus Copier indépendants. Les deux
+  tests passent par `par_run` et `par_wait`, le contrôle de dérive a sa propre attente ; la sortie d'une partie en échec est rendue entière et le test échoue.
+- Mesure, Linux, 4 cœurs, chaque test seul, yq 4.55.1, avant (`8181e6f0`) puis après, tous verts : `starter-engine`
+  510 → 289 s, `tech-stack-presets` 325 → 198 s, `dogfood-drift-extra` 93 → 11 s, soit 928 → 498 s. Dans la suite complète
+  à 4 tâches, le gain est plus faible, car les quatre cœurs étaient déjà pris : la limite est le calcul (un rendu Copier
+  coûte environ 2,4 s de processeur). Une première comparaison de suites entières (1 311 et 1 152 s) est écartée : yq avait
+  changé entre les deux et la seconde sautait les `make check`. Avec yq 4.44.3, `test-starter-engine.sh` les saute en effet.
 - `test-run-unit-tests.sh` : ses dépôts jetables reçoivent `tests/lib/parallele.sh`, que deux tests déclarent au registre.
