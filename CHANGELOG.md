@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-25
+
+> **MINOR.** Ajouts compatibles, aucune réponse Copier ni clé à changer. À savoir avant de mettre à jour : un commit non
+> conforme lancé par Claude est désormais réellement refusé, alors qu'il passait malgré le message d'erreur
+> (`MIGRATION.md`).
+
 ### Ajouté
 
 - **Fiches proches de la demande** (`core/feature-intent-retrieval`, `workflow/pre-turn-reminder`) : le rappel de tour cite

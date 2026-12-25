@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v2.0.0 — « barrière de livraison qui signale, nouveaux refus au commit, à l'envoi et dans `aic.sh ship` » (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v2.1.0 — « fiches proches de la demande, extraits de fiches utiles, contrôles de Claude qui bloquent vraiment » (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,18 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v2.0.0)
+## État actuel (v2.1.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Fiches trouvées par la demande** — le rappel de tour cite jusqu'à trois fiches proches du message, et l'extrait donné à
+  chaque modification commence par l'état, le résumé, les invariants et les décisions
+  (`core/feature-intent-retrieval`, `core/session-injection-dedup`).
+- **Contrôles de Claude qui bloquent** — commit non conforme refusé (code 2) ; tests rapides facultatifs en fin de tour
+  avec `quality.fast_test_cmd` (`workflow/git-hooks`, `workflow/stop-turn-doc-gate`).
 - **Barrière de livraison qui signale** — au commit, à l'envoi, dans `aic.sh ship` et avant un `tf checkin` lancé par
   Claude : relecture absente, fiche liée bloquée, suite non verte. Mode `signale` par défaut ; un journal hors versionnage
   et un registre des relectures propre au poste (`quality/review-evidence-gate`).
