@@ -495,3 +495,10 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/usage-report.sh`, `template/.ai/scripts/usage-report.sh.jinja`, `tests/bench/run-bench.sh`, `tests/unit/test-bench-ablation.sh`, `tests/unit/test-bench-evidence.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-25 — banc de mémoire : reprendre un travail ancien
+
+- Livré : `tests/bench/memoire.py`, `tests/bench/memoire/` (douze questions, commande imposée à l'agent), `tests/unit/test-bench-memoire.sh`, section du protocole, rapport et résultats.
+- Campagne : 36 essais, 8 sur 12 sans la couche, 12 sur 12 avec fiches et recherche, 12 sur 12 avec tout. Critères écrits avant les résultats.
+- Constats pour d'autres fiches : la bonne fiche est proposée d'après la demande dans 2 cas sur 6 (`core/feature-intent-retrieval`) ; dans une copie neuve sans index, aucune n'est proposée au premier message (`workflow/pre-turn-reminder`).
+- Relecture par un second agent (même fournisseur, contexte neuf), `go avec réserves`, huit constats traités : usage de l'index des règles corrigé, test des signes ajouté, essai absent compté comme échec, essai tenté jamais rejoué, contrôle de fuite étendu aux commits de fusion, décomptes d'usage bornés, affirmations de l'opérateur signalées comme telles.

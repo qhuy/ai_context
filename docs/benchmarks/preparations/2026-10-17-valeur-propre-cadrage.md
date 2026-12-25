@@ -9,6 +9,9 @@
 > p, intervalle et effet utile) ; (3) le rôle de C2, limité à F1 et F3 (matrice ramenée à 168 cellules)
 > ou doté d'une hypothèse et d'un critère explicites pour F2 et F4.
 
+> **Suite (2026-12-25).** La [campagne sur la reprise d'un travail ancien](../reports/2026-12-25-memoire-reprise.md) joue une
+> version réduite de M0, M1 et P1 sur F1, F2 et F3. F4, F5, C2 et la confirmation restent à faire.
+
 **But : mesurer ce que la mémoire de projet d'AI Context apporte quand l'agent
 doit trouver lui-même la connaissance, ce que le pilote d'octobre ne pouvait
 pas mesurer.** Ce document cadre la campagne et fixe ses critères avant toute
