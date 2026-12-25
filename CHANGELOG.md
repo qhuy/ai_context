@@ -20,9 +20,6 @@
 
 - **Le contrôle d'image du modèle Go ne laisse plus de conteneur quand il échoue** (`core/starter-go-api`) : le nettoyage
   est enregistré avant l'export et le lancement.
-
-### Corrigé
-
 - **Code de départ Expo sans faille connue** (`core/starter-expo-app`) : des avis de sécurité sur `css-what`, `domutils`
   et `parse5` rendaient `make audit`, donc `make check`, rouge sur un projet neuf. Ces paquets et `css-select` sont mis à
   jour, et un test vérifie que Jest lit encore `react-native-svg/css`. Un projet déjà généré n'est pas réécrit : reporter

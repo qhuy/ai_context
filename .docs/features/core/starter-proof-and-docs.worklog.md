@@ -108,3 +108,4 @@
 - 2026-12-25 — surface traversée : préparation de la version 2.1.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : CHANGELOG, section « Unreleased » (failles du code de départ Expo, fichiers de lot et versions de `yq`) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : `CHANGELOG.md`, deux entrées sous « Unreleased » (`workflow/feature-id-naming-guard`, `core/starter-go-api`) ; contrat de cette fiche inchangé.
+- 2026-12-25 — même jour, intégration des PR 97 et 98 : les deux entrées du `CHANGELOG.md` sont rangées dans les rubriques de `main` ; rien d'autre ne change ici.
