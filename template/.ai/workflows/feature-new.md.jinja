@@ -56,7 +56,7 @@ Réponds `go` / `ok` / `oui` pour créer la fiche, ou corrige le cadrage.
 
 Règles :
 - Si l'utilisateur corrige le scope, l'id, le titre, le périmètre ou les impacts → reprendre la Phase 1 puis reproposer.
-- Si, après une validation, l'id ou un autre élément structurant de la proposition (scope, périmètre, touches) change — correction utilisateur ou auto-correction de l'agent, même livrée avec un `go` — la validation tombe : re-présenter en une ligne (ancien → nouveau + justification par le périmètre engagé) et attendre un nouveau `go` avant d'écrire.
+- Si, après une validation, l'id ou un autre élément structurant de la proposition (scope, périmètre, touches) change — correction utilisateur ou auto-correction de l'agent, même livrée avec un `go` — la validation tombe : re-présenter en une ligne (ancien → nouveau + justification par le périmètre engagé) et attendre un nouveau `go` avant d'écrire. Si un réexamen demandé avec le `go` conclut à garder la proposition telle que présentée, rien ne change : l'annoncer en une ligne (id conservé + raison) et le `go` reçu reste valable.
 - Si la demande implique plusieurs livrables distincts → conseiller de splitter en plusieurs fiches avant de créer.
 - Ne pas créer la fiche, ne pas modifier de worklog et ne pas commencer le développement tant que la validation n'est pas explicite.
 

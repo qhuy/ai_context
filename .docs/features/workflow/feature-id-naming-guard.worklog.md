@@ -56,3 +56,32 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-20 — correction de l'entrée précédente : `check-features.sh` fait un **signalement** des ids `passage`, `global`, `misc`, `common`, pas un refus.
 
 - 2026-12-20 — contrôles des règles, lot 2 : les cinq exemples d'ids de `feature-new.md` et de `.docs/FEATURE_TEMPLATE.md` (et miroirs) passent des tirets bas, refusés par `check-features.sh`, aux tirets simples ; `test-id-schema-checker-parity.sh` les rejoue par le vrai contrôle.
+
+## 2026-12-11 — update
+- Intent : trancher la valeur du go quand l'utilisateur demande un réexamen de l'id avec son go et que l'agent, après examen, garde l'id présenté.
+- Fichiers/surfaces : `.ai/workflows/feature-new.md` (Phase 2) et son gabarit ; étape `route=feature` des quatre copies du workflow `aic-frame` (`.claude`, `.agents` et leurs gabarits).
+- Décision : le go reçu reste valable si le réexamen garde la proposition présentée, l'agent l'annonçant en une ligne (id conservé + raison) — la validation ne tombe que si un élément structurant change, et l'utilisateur a donné son go en demandant lui-même l'examen — si elle est fausse, une fiche est créée sous un id que l'utilisateur aurait voulu rediscuter, à renommer après coup.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`.
+- Next : observer sur un cadrage réel qu'un agent neuf annonce « id conservé » sans redemander de go ; le compte rendu d'essai du 2026-12-11 cité dans la demande est absent du dépôt.
+
+## 2026-12-11 — update (corrections après relecture)
+- Intent : appliquer les quatre constats mineurs de la relecture contradictoire du jour (`review/2026-12-11-c3d28fb4.md`, verdict go).
+- Fichiers/surfaces : quatre copies du workflow `aic-frame` (la phrase devient mot pour mot celle de `feature-new`, « proposition telle que présentée » au lieu de « id présenté ») ; fiche : sections Décisions, Comportement attendu, Contrats, Validation, Historique et suivi d'avancement.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict workflow/feature-id-naming-guard`, relecture de vérification.
+
+## 2026-12-12 — update
+- Intent : fermer les deux constats restants de la relecture de vérification du 2026-12-11 (`review/2026-12-11-76ff86a4.md`, N1 et N2).
+- Fichiers/surfaces : quatre copies du workflow `aic-frame`, étape `route=feature` ; fiche : Contrats, Décisions, Historique.
+- Décision : étendre la re-présentation du cadrage à scope, périmètre et touches plutôt que restreindre la fiche à l'id — la fiche et `feature-new` posent déjà la règle large, le cadrage était la copie étroite — si elle est fausse, une re-présentation d'une ligne de trop quand seul le périmètre bouge.
+- Décision : le 2026-12-11, aligner mot pour mot la phrase « réexamen » du cadrage sur celle de `feature-new` plutôt qu'écrire « même règle » dans la fiche — une phrase identique se vérifie par recherche exacte et ne peut pas diverger en portée — si elle est fausse, quatre copies à retoucher ensemble.
+- Validation : `dogfood-update.sh --apply`, `check-dogfood-drift.sh`, `check-skills-parity.sh`, `check-features.sh --no-write`, `check-feature-docs.sh --strict`, relecture contradictoire, suite complète.
+
+## 2026-12-12 — update (corrections après relecture)
+- Intent : appliquer les constats N3 et N4 de la relecture `review/2026-12-12-4511585f.md` (verdict go) ; famille récurrente « fiche oubliée après correction », traitée par une relecture complète de l'en-tête et des sections Comportement attendu, Contrats et Validation.
+- Fichiers/surfaces : fiche seule — `step` et `resume_hint`, scénario d'acceptation « élément structurant changé, id inchangé », conduite correspondante dans Comportement attendu, ligne Contrats de `feature-new` complétée par « touches ».
+- Validation : `check-features.sh --no-write`, `check-feature-docs.sh --strict`, relecture de vérification, puis suite complète avant commit.
+
+## 2026-12-25 — update (reprise de la PR 78 sur la version 2.1.1)
+- Intent : intégrer à `main` le travail de la PR 78, en conflit depuis le lot des règles métier du 2026-12-18.
+- Fichiers/surfaces : les mêmes que la PR 78. Dans les quatre copies d'`aic-frame`, seule la clause sur l'id est reprise ; la ligne voisine sur les références métier reste celle de `main`. Dans la fiche et ce journal, les entrées des deux côtés sont gardées.
+- Décision : une nouvelle PR remplace la PR 78 (accord de l'utilisateur du 2026-12-25) ; aucune clause n'est réécrite. Les relectures des 2026-12-11 et 2026-12-12 portent sur l'ancien delta et sont gardées comme historique.

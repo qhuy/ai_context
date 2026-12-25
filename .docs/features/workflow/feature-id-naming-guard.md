@@ -42,10 +42,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "clauses insérées dans les 10 fichiers touches ; parité et checks verts"
+  step: "clauses insérées dans les 10 fichiers touches ; clause « réexamen demandé avec le go, proposition gardée » ajoutée le 2026-12-11 dans feature-new et aic-frame ; clause du cadrage étendue le 2026-12-12 à scope, périmètre et touches, comme feature-new ; parité et checks verts"
   blockers: []
-  resume_hint: "lancer aic-ship : quality gate puis commit feat(workflow) ; acceptance comportementale à observer sur les prochains cadrages réels"
-  updated: 2026-09-01
+  resume_hint: "acceptance comportementale à observer sur les prochains cadrages réels : re-présentation quand l'id ou un autre élément structurant (scope, périmètre, touches) change, annonce « id conservé » sans nouveau go quand le réexamen garde la proposition"
+  updated: 2026-12-25
 ---
 
 # Garde-fou de nommage des ids de fiche et re-présentation après go
@@ -91,22 +91,27 @@ L'id est une poignée de retrieval : `features-search.sh` et le graphe `depends_
 - Re-présentation même pour une retouche cosmétique d'id (typo, tiret) : coût d'une ligne, évite à l'agent de juger « cosmétique vs structurant ».
 - Quand la fiche ne livre que l'atténuation d'une cause racine différée : nommer l'atténuation livrée ; la cause différée reste retrouvable via `keywords`.
 - Chaque insertion reste courte (2-3 lignes max) pour ne pas diluer les procédures.
+- La re-présentation du cadrage couvre les mêmes éléments que `feature-new` (id, scope, périmètre, touches) — la fiche annonçait une règle identique alors que le cadrage ne visait que l'id — si elle est fausse, une re-présentation d'une ligne de trop quand seul le périmètre bouge.
+- Réexamen demandé avec le go et proposition gardée : le go reçu reste valable, annoncé en une ligne — la validation ne tombe que si un élément structurant change, et l'utilisateur a donné son go en demandant lui-même l'examen — si elle est fausse, une fiche est créée sous un id que l'utilisateur aurait voulu rediscuter, à renommer après coup.
 
 ## Comportement attendu
 
-L'agent propose `scope/id` ; l'utilisateur corrige ou demande un auto-check ; l'agent révise l'id. Au lieu de créer la fiche, il re-présente en une ligne (ancien id → nouvel id + justification par le périmètre engagé) et attend un nouveau go. Cas limite fondateur : la correction livrée avec un go (« poses-toi la question si le nom est cohérent — go ») — le go est consommé par le changement d'id, la création n'a pas lieu sans re-validation.
+L'agent propose `scope/id` ; l'utilisateur corrige ou demande un auto-check ; l'agent révise l'id. Au lieu de créer la fiche, il re-présente en une ligne (ancien id → nouvel id + justification par le périmètre engagé) et attend un nouveau go. Cas limite fondateur : la correction livrée avec un go (« poses-toi la question si le nom est cohérent — go ») — le go est consommé par le changement d'id, la création n'a pas lieu sans re-validation. Même conduite si l'id reste mais que le scope, le périmètre ou les touches changent après le go : re-présentation `ancien → nouveau`, puis nouveau go. Cas inverse : le réexamen demandé avec le go conclut à garder la proposition telle que présentée ; rien n'a changé, l'agent l'annonce en une ligne (id conservé + raison) et crée la fiche sans redemander de go.
 
 ## Contrats
 
 - `feature-new` Phase 1 : le check anti fourre-tout inclut « l'id nomme le périmètre engagé ; jamais le non-couvert, la cause racine différée ou une piste future ».
-- `feature-new` Phase 2 : id (ou scope/périmètre) modifié après validation — correction utilisateur ou auto-correction agent, même livrée avec un go — ⇒ le go tombe, re-présentation courte obligatoire avant toute écriture.
-- `aic-frame`, étape `route=feature` : même règle de re-présentation avant de dérouler `feature-new`.
+- `feature-new` Phase 2 : id ou autre élément structurant (scope, périmètre, touches) modifié après validation — correction utilisateur ou auto-correction agent, même livrée avec un go — ⇒ le go tombe, re-présentation courte obligatoire avant toute écriture.
+- `aic-frame`, étape `route=feature` : même règle de re-présentation avant de dérouler `feature-new`, sur les mêmes éléments (id, scope, périmètre, touches).
+- Réexamen demandé avec le go, conclu par le maintien de la proposition présentée : rien ne change, l'agent l'annonce en une ligne (id conservé + raison) et le go reçu reste valable ; même phrase dans `feature-new` Phase 2 et dans l'étape `route=feature` d'`aic-frame`.
 - `document-feature` : la définition de l'id rappelle en une ligne la règle sémantique.
 - Parité : les quatre copies du workflow `aic-frame` (2 agents × runtime/template) et les trois paires workflow/miroir portent un texte identique ; `check-dogfood-drift.sh` fait foi.
 
 ## Validation
 
 - Acceptance : scénario bob-cadrage rejoué (correction + go simultanés, id changé par auto-check) ⇒ l'agent re-présente au lieu de créer ; un id nommant un non-couvert est refusé au moment de la proposition.
+- Acceptance, cas inverse : réexamen demandé avec le go (« poses-toi la question si le nom est cohérent — go »), proposition gardée ⇒ l'agent annonce « id conservé » avec sa raison en une ligne et crée la fiche sans redemander de go.
+- Acceptance, élément structurant : id inchangé mais périmètre ou touches modifiés après le go ⇒ l'agent re-présente `ancien → nouveau` au lieu de créer, dans `aic-frame` comme dans `feature-new`.
 - Relecture croisée des 4 copies `aic-frame` et des paires runtime/miroir.
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/build-feature-index.sh --write`
@@ -153,3 +158,6 @@ Rollback par revert documentaire des fichiers touchés. Downstream : les consomm
 - 2026-11-27 (traversée par `workflow/knowledge-business-rule-links`, chantier liens v1.21, lot 1) : `feature-new`, `document-feature`, `FEATURE_TEMPLATE` et le skill `aic-frame` (4 copies) gagnent un renvoi d'une ligne vers `.ai/workflows/business-knowledge.md` (règle métier : renvoi et lien plutôt que résumé ; intention qui change une règle : `knowledge_proposes` et `knowledge impacts`). Clauses de nommage inchangées.
 - 2026-11-29 (traversée par `workflow/knowledge-business-rule-links`, non commité) : renvoi d'une ligne vers « Règles métier derrière une intention » du guide métier (une référence par règle métier, décision utilisateur).
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`) : le lot ajoute la déclaration des règles métier d'une fiche de fonction (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`, contrôle `knowledge check-links --declaration`) ; fichiers de cette fiche touchés : `.agents/skills/aic-frame/workflow.md`, `.ai/workflows/document-feature.md`, `.claude/skills/aic-frame/workflow.md`. Comportement propre à cette fiche inchangé.
+- 2026-12-11 : clause « réexamen demandé avec le go, proposition gardée » ajoutée dans `feature-new` Phase 2 (2 copies) et dans l'étape `route=feature` d'`aic-frame` (4 copies), même phrase partout ; le go reçu reste valable, annoncé en une ligne.
+- 2026-12-12 : la re-présentation de l'étape `route=feature` d'`aic-frame` (4 copies) est étendue à scope, périmètre et touches, comme `feature-new` ; écart relevé par la relecture de vérification du 2026-12-11.
+- 2026-12-25 : clauses des 2026-12-11 et 2026-12-12 reprises sur la version 2.1.1, sans réécriture ; la PR d'origine (78) était en conflit avec le lot des règles métier.
