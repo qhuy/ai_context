@@ -183,11 +183,35 @@ assert_body "session G : corps injecte" "$(hook_ctx sess-G env)"
 head -n 12 "$doc" > "$tmp/court" && cp "$tmp/court" "$doc" && touch -r "$tmp/ref" "$doc"
 not_seen "fiche raccourcie : reinjectee" "$(hook_ctx sess-G "${short[@]}")" "CORPS_SENTINELLE_UNIQUE"
 
+# Frontmatter : absent de l'extrait, et sa retouche ne reinjecte pas la fiche ;
+# une fiche avec sections donne Resume, Invariants et Decisions d'abord.
+cp -p "$tmp/ref" "$doc"
+out_m="$(hook_ctx sess-M env)"
+assert_body "session M : corps injecte" "$out_m"
+if grep -qE '^touches:|^id: solo' <<< "$out_m"; then echo "FAIL: frontmatter injecte" >&2; exit 1; fi
+sed 's/^title: .*/title: Autre titre/' "$tmp/ref" > "$doc"
+assert_reminder_only "frontmatter retouche : deja vu" "$(hook_ctx sess-M env)"
+{
+  printf -- '---\nid: solo\nscope: quality\nstatus: active\ntouches:\n  - src/foo.ts\nprogress:\n  resume_hint: "REPRISE_ICI"\n---\n\n# Fiche\n\n## Résumé\n\nTEXTE_RESUME\n\n## Objectif\n\n'
+  i=0; while [[ "$i" -lt 100 ]]; do printf 'OBJECTIF_%02d_abcdefghijklmnopqrstuvwxyz\n' "$i"; i=$((i + 1)); done
+  printf '\n## Invariants\n\nTEXTE_INVARIANTS\n\n## Décisions\n\nTEXTE_DECISIONS\n'
+} > "$doc"
+out_n="$(hook_ctx sess-N env)"
+order="$(grep -oE 'REPRISE_ICI|TEXTE_[A-Z]+|OBJECTIF_00' <<< "$out_n" | tr '\n' ' ')"
+[[ "$order" == "REPRISE_ICI TEXTE_RESUME TEXTE_INVARIANTS TEXTE_DECISIONS OBJECTIF_00 " ]] \
+  || { echo "FAIL: ordre des sections : $order" >&2; exit 1; }
+echo "PASS: extrait sans frontmatter, sections utiles d'abord"
+printf -- '---\nid: solo\nstatus: active\n---\n\n# Fiche\n\n## Objectif\n\nTEXTE_OBJECTIF\n\n```\n## Décisions\nTEXTE_EXEMPLE\n```\n\n## Résumé\n\nTEXTE_RESUME\n' > "$doc"
+order="$(hook_ctx sess-O env | grep -oE 'TEXTE_[A-Z]+' | tr '\n' ' ')"
+[[ "$order" == "TEXTE_RESUME TEXTE_OBJECTIF TEXTE_EXEMPLE " ]] \
+  || { echo "FAIL: titre d'un bloc de code pris pour une section : $order" >&2; exit 1; }
+echo "PASS: titre dans un bloc de code ignore"
+
 # Appels simultanes de budgets differents, chacun dans une session neuve : l'appel
 # complet injecte toujours tout, l'appel court donne son corps ou un rappel, et la
 # memoire finit egale a l'extrait complet, quel que soit l'ordre d'arrivee.
 cp -p "$tmp/ref" "$doc"
-LC_ALL=C head -c 3000 "$doc" > "$tmp/extrait-long"
+{ printf 'statut : active\n'; tail -n +9 "$doc"; } | LC_ALL=C head -c 3000 > "$tmp/extrait-long"
 for n in 1 2 3 4 5; do
   hook_ctx "sess-H$n" env > "$tmp/par-long" & pid_l=$!
   hook_ctx "sess-H$n" "${short[@]}" > "$tmp/par-court" & pid_c=$!

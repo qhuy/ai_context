@@ -350,5 +350,6 @@ Lues par `pre-turn-reminder.sh` (hook `UserPromptSubmit`), dans `.ai/config.yml`
 | Clé | Défaut | Effet |
 |---|---|---|
 | `context.session_warn_tokens` | `250000` | Taille de contexte au-delà de laquelle le rappel ajoute une ligne invitant à passer le relais à une session neuve, puis à chaque palier de 50 000 jetons. `0` désactive. Lecture bornée aux 300 dernières lignes du journal de session. |
+| `context.prompt_candidates` | `3` | Nombre de fiches proches de la demande ajoutées au rappel, de `0` (désactivé) à `9`. Trouvées par les mots du message (au moins deux), classées par rareté des mots, citées une seule fois par session. Rien n'est ajouté quand aucune fiche n'est assez proche. |
 | `context.reminder_session_dedup` | `true` | Dédup du rappel par tour (voir `AI_CONTEXT_REMINDER_SESSION_DEDUP`). Active par défaut depuis l'arbitrage du 2026-11-22 ; `false` rétablit le texte complet à chaque tour. |
 | `context.reminder_full_every` | `10` | Période de réinjection du texte complet quand la dédup est active. |

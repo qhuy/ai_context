@@ -21,12 +21,15 @@ depends_on:
 touches:
   - .ai/scripts/features-search.sh
   - template/.ai/scripts/features-search.sh.jinja
+  - .ai/scripts/_features-near.sh
+  - template/.ai/scripts/_features-near.sh.jinja
   - .ai/scripts/docs-search.sh
   - template/.ai/scripts/docs-search.sh.jinja
   - .docs/features/core/feature-intent-retrieval.md
   - .docs/features/core/feature-intent-retrieval.worklog.md
   - tests/unit/test-features-search.sh
   - tests/unit/test-features-search-quality.sh
+  - tests/unit/test-features-near.sh
   - tests/unit/test-docs-search.sh
   - tests/unit/test-context-retrieval-guidance.sh
   - tests/fixtures/features-search-golden.json
@@ -623,3 +626,6 @@ Périmètre du runtime historique, complété par l'évolution documentaire livr
 - 2026-12-07 (traversée par `workflow/aic-frame-dialogue-intention`) : ligne de fin de la procédure de cadrage retirée ; règles, étapes, niveaux et format de sortie inchangés.
 - 2026-12-19 (traversée par `core/rule-reference-search`, références des dépôts déclarés) : la recherche montre aussi les références des dépôts déclarés ; sans dépôt déclaré, sortie et classement inchangés.
 - 2026-12-19 (traversée par `core/rule-reference-search`, recherche accélérée) : accents, mots et phrase exacte calculés sans expression régulière ; résultats et classement de la recherche ordinaire inchangés, 42 recherches réelles identiques à l'octet.
+- 2026-12-25 (demande de Huy, « améliorer la détection des features ») : **fiches proches** (`_features-near.sh`). La recherche stricte exige la moitié des mots dans un même champ : une phrase entière ne trouvait souvent rien. La nouvelle recherche classe toutes les fiches par rareté des mots (BM25) sur le titre, l'identifiant, les mots-clés et le « Résumé ». Mesure sur 43 commits du dépôt, titre du commit comme requête et fiches modifiées comme réponse attendue : bonne fiche dans les trois premières 24 fois sur 43, contre 7 avec la recherche stricte. Échantillon petit et un peu favorable, car un titre de commit reprend souvent les mots de la fiche. Le JSON, le classement et le code de sortie de la recherche stricte ne changent pas : les fiches proches s'ajoutent à la sortie texte et ont leur option `--near`. Le rappel de tour en cite jusqu'à trois (`workflow/pre-turn-reminder`).
+- 2026-12-25 — Réutilisation (`.ai/rules/utility-reuse.md`) : recherche de `BM25`, `rareté`, `stem` et `racine` dans `.ai/scripts` ; aucun classement par rareté existant. `fold` de `features-search.sh` est en jq et ne traite pas un texte de plusieurs lignes ; le repli des accents est donc réécrit en awk dans la nouvelle lib, seule à lire le corps des fiches. Pas d'index supplémentaire : 121 fiches lues en moins de 0,1 s.
+- 2026-12-25 (suite, relecture par un second agent) : une demande faite seulement de mots vides rend `[]` et le code 1 au lieu de 141 ; le « Résumé » est lu sur 4 000 octets au plus ; une lib abîmée ne fait plus perdre le rappel de tour ; les fiches déjà citées laissent la place aux suivantes. Durée du rappel complet mesurée à 1,1 s sur 500 fiches (Linux, awk BSD) ; Mac et Windows non mesurés.

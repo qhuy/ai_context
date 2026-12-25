@@ -124,3 +124,11 @@
 ## 2026-12-19 — règles contradictoires
 
 - Sujet 3 (`docs/audit/2026-12-19-inventaire-regles.md`) : l'en-tête injecté par `.ai/scripts/features-for-path.sh` (+ miroir) demande une trace au journal, ou dans l'Historique d'une fiche close. Déduplication et budget inchangés.
+
+## 2026-12-25 — extrait utile au lieu du début du fichier (demande de Huy, « améliorer la détection des features »)
+
+- Constat : sur 73 injections, le frontmatter occupait 57 % de l'extrait (médiane) ; souvent, ni les invariants ni les décisions n'arrivaient jusqu'au modèle.
+- `feature_text_to` compose l'extrait sans sous-processus : état et reprise en une ligne, puis Résumé, Invariants et Décisions, puis le reste du corps. Budgets inchangés.
+- La mémoire de session compare désormais ce texte, et non le début du fichier. Une retouche du seul frontmatter (chemins, mots-clés) ne réinjecte plus la fiche ; un changement d'état ou de reprise la réinjecte.
+- Durée du hook inchangée sous Linux (0,24 s contre 0,26 s) ; Mac et Windows non mesurés.
+- Relecture par un second agent (Claude, pas de relecture croisée possible ici) : « go avec réserves », cinq constats corrigés et testés dans le lot, dont un titre de section placé dans un bloc de code, pris pour la vraie section.

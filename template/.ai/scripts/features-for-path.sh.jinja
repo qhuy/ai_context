@@ -243,17 +243,62 @@ feature_seen_lock() {
   return 0
 }
 
-# Vrai si la mémoire `$1` couvre l'extrait `$3` de la fiche `$2` : le fichier
-# commence toujours exactement par l'extrait mémorisé (relu sur sa longueur, une
-# modification ou une troncature dans cette partie invalide la mémoire) et
-# l'extrait demandé en est un préfixe.
+# feature_text_to <var> <fichier> — texte utile de la fiche, sans sous-processus :
+# état et reprise en une ligne, puis Résumé, Invariants et Décisions, puis le reste
+# du corps dans son ordre. Le frontmatter (liste des chemins, mots-clés) n'aide pas
+# à modifier un fichier : il occupait plus de la moitié de chaque extrait. Fiche
+# sans frontmatter ou sans ces sections : texte dans l'ordre du fichier.
+feature_text_to() {
+  local LC_ALL=C _ft_raw _ft_front="" _ft_body _ft_meta="" _ft_line _ft_name _ft_rest _ft_section _ft_first=""
+  _aic_read_file_to _ft_raw "$2" 200000 || return 1
+  _ft_raw="${_ft_raw//$'\r'/}"
+  _ft_body="$_ft_raw"
+  if [[ "$_ft_raw" == $'---\n'* && "$_ft_raw" == *$'\n---\n'* ]]; then
+    _ft_front="${_ft_raw%%$'\n---\n'*}"
+    _ft_body="${_ft_raw:$(({% raw %}${#_ft_front}{% endraw %} + 5))}"
+    while IFS= read -r _ft_line; do
+      case "$_ft_line" in
+        "status: "*) _ft_meta="statut : ${_ft_line#status: }" ;;
+        "  resume_hint: "*)
+          _ft_line="${_ft_line#  resume_hint: }"
+          [[ -z "$_ft_line" || "$_ft_line" == '""' ]] || _ft_meta+=" ; reprise : $_ft_line" ;;
+      esac
+    done <<< "$_ft_front"
+    [[ -z "$_ft_meta" ]] || _ft_meta+=$'\n'
+  fi
+  for _ft_name in Résumé Invariants Décisions; do
+    [[ "$_ft_body" == *$'\n## '"$_ft_name"$'\n'* ]] || continue
+    _ft_rest="${_ft_body%%$'\n## '"$_ft_name"$'\n'*}"
+    _ft_section="${_ft_body:$(({% raw %}${#_ft_rest}{% endraw %} + 1))}"
+    if [[ "$_ft_section" == *$'\n## '* ]]; then
+      _ft_section="${_ft_section%%$'\n## '*}"
+    fi
+    # Titre ou coupure dans un bloc de code (``` ouvert) : ordre du fichier gardé.
+    _ft_line="${_ft_rest//\`\`\`/}"
+    [[ $((({% raw %}${#_ft_rest}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
+    _ft_line="${_ft_section//\`\`\`/}"
+    [[ $((({% raw %}${#_ft_section}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
+    _ft_body="$_ft_rest${_ft_body:$(({% raw %}${#_ft_rest}{% endraw %} + 1 + {% raw %}${#_ft_section}{% endraw %}))}"
+    _ft_first+="${_ft_section%$'\n'}"$'\n\n'
+  done
+  printf -v "$1" '%s' "$_ft_meta$_ft_first$_ft_body"
+}
+
+# Vrai si la mémoire `$1` couvre l'extrait `$3` du texte utile `$2` : ce texte
+# commence toujours exactement par l'extrait mémorisé (une modification ou une
+# troncature dans cette partie invalide la mémoire) et l'extrait demandé en est
+# un préfixe.
 feature_seen_matches() {
-  local seen_file="$1" doc="$2" wanted="$3" seen seen_len head_now
-  _aic_read_file_to seen "$seen_file" || return 1
+  local LC_ALL=C seen
+  _aic_read_file_to seen "$1" || return 1
   [[ -n "$seen" ]] || return 1
-  _aic_byte_len_to seen_len "$seen"
-  _aic_read_file_to head_now "$doc" "$seen_len" || head_now=""
-  [[ "$head_now" == "$seen" && "$seen" == "$wanted"* ]]
+  [[ "${2:0:{% raw %}${#seen}{% endraw %}}" == "$seen" && "${seen:0:{% raw %}${#3}{% endraw %}}" == "$3" ]]
+}
+
+# feature_cut_to <var> <texte> <octets> — début du texte, compté en octets.
+feature_cut_to() {
+  local LC_ALL=C
+  printf -v "$1" '%s' "${2:0:$3}"
 }
 
 load_feature_context() {
@@ -275,7 +320,7 @@ load_feature_context() {
   context_max=$((feature_doc_max_chars - context_max))
 
   local key path abs_path header excerpt remaining doc_budget excerpt_len current_len
-  local excerpt_raw seen_file seen_tmp seen_locked
+  local excerpt_raw doc_text seen_file seen_tmp seen_locked
   local rules_all rules_kept rules_dropped rules_room rules_len rule_line line_len rule_marker header_len reminder
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
@@ -346,12 +391,14 @@ load_feature_context() {
     fi
     # Extrait brut (retours à la ligne finaux conservés) pour la mémoire ; la
     # version affichée les retire comme auparavant.
-    _aic_read_file_to excerpt_raw "$abs_path" "$doc_budget" || excerpt_raw=""
+    doc_text=""
+    feature_text_to doc_text "$abs_path" || doc_text=""
+    feature_cut_to excerpt_raw "$doc_text" "$doc_budget"
     excerpt="${excerpt_raw%"${excerpt_raw##*[!$'\n']}"}"
     _aic_byte_len_to excerpt_len "$excerpt"
     [[ -n "$excerpt" ]] || continue
 
-    # Déjà vu si (1) le fichier commence toujours exactement par l'extrait
+    # Déjà vu si (1) le texte utile commence toujours exactement par l'extrait
     # mémorisé — une fiche modifiée ou raccourcie dans cette partie est
     # réinjectée, quelle que soit sa date — et (2) l'extrait courant est un
     # préfixe de cet extrait mémorisé (budget égal ou plus petit).
@@ -365,7 +412,7 @@ load_feature_context() {
       # toucher à la mémoire (au pire un doublon, jamais un contenu masqué).
       if feature_seen_lock "$seen_file.lock"; then
         seen_locked=1
-        if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$abs_path" "$excerpt_raw"; then
+        if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$doc_text" "$excerpt_raw"; then
           rmdir "$seen_file.lock" 2>/dev/null || true
           reminder=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
           _aic_byte_len_to line_len "$reminder"

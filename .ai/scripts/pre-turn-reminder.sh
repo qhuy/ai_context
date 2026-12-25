@@ -4,6 +4,8 @@
 # Injecte :
 #   - le contenu statique de .ai/reminder.md
 #   - la liste dynamique des features actives (par scope), filtrée par status
+#   - en hook, jusqu'à trois fiches proches de la demande, chacune une seule fois
+#     par session (context.prompt_candidates, 0 = désactivé)
 #
 # Source : .ai/.feature-index.json (compilé par build-feature-index.sh)
 #
@@ -246,12 +248,14 @@ fi
 # muet ne bloque pas.
 hook_session_id=""
 hook_transcript=""
+hook_prompt=""
 if [[ ! -t 0 ]]; then
   hook_payload=""
   IFS= read -r -t 1 -d '' hook_payload || true
   if [[ -n "$hook_payload" ]]; then
     hook_session_id=$(printf '%s' "$hook_payload" | jq -r '.session_id // ""' 2>/dev/null || true)
     hook_transcript=$(printf '%s' "$hook_payload" | jq -r '.transcript_path // ""' 2>/dev/null || true)
+    hook_prompt=$(printf '%s' "$hook_payload" | jq -r '.prompt // "" | if type == "string" then .[0:4000] else "" end' 2>/dev/null || true)
   fi
 fi
 session_dir=""
@@ -276,6 +280,38 @@ if [[ "$dedup_on" == "true" || "$dedup_on" == "1" ]] && [[ -n "$session_dir" ]];
     printf '%s %s\n' "$reminder_hash" $((prev_count + 1)) > "$state_file" 2>/dev/null || true
   else
     printf '%s 0\n' "$reminder_hash" > "$state_file" 2>/dev/null || true
+  fi
+fi
+
+# Fiches proches de la demande (core/feature-intent-retrieval) : l'inventaire ne
+# montre que des noms ; ici les mots de la demande désignent les fiches à lire.
+# Au moins deux mots trouvés et un score suffisant, sinon silence. Une commande
+# (`/…`) ou un message technique (`<…`) n'est pas une demande.
+near_limit="$(read_config 'context.prompt_candidates' '3' "$repo_root/.ai/config.yml")"
+[[ "$near_limit" =~ ^[0-9]$ ]] || near_limit=3
+if [[ "$near_limit" -gt 0 && -n "$hook_prompt" && "$hook_prompt" != [/\<]* && -f "$script_dir/_features-near.sh" ]] \
+  && feature_index_is_usable "$index_file"; then
+  # shellcheck source=_features-near.sh
+  # Ajout facultatif : un fichier abîmé ne doit pas faire perdre tout le rappel.
+  { . "$script_dir/_features-near.sh"; } 2>/dev/null || features_near() { :; }
+  near_shown=$'\n'
+  near_file="${session_dir:+$session_dir/near-shown}"
+  [[ -z "$near_file" || ! -f "$near_file" ]] || near_shown+="$(cat "$near_file" 2>/dev/null || true)"$'\n'
+  near_section=""
+  near_count=0
+  while IFS=$'\t' read -r near_key near_path _ near_title near_score _; do
+    # Score en millièmes, sans calcul décimal : 1,6 au moins (seuil réglé sur
+    # l'historique de ce dépôt).
+    near_score="${near_score%%.*}${near_score#*.}"
+    [[ "$near_score" =~ ^[0-9]+$ && "$((10#$near_score))" -ge 1600 ]] || continue
+    [[ "$near_shown" != *$'\n'"$near_key"$'\n'* ]] || continue
+    near_count=$((near_count + 1))
+    [[ "$near_count" -le "$near_limit" ]] || break
+    near_section+="  • $near_key — $near_title ($near_path)"$'\n'
+    [[ -z "$near_file" ]] || printf '%s\n' "$near_key" >> "$near_file" 2>/dev/null || true
+  done < <(features_near "$index_file" "$repo_root" "$hook_prompt" $((near_limit + 6)) '["active","draft","done","planned"]' 2 || true)
+  if [[ -n "$near_section" ]]; then
+    emitted_reminder+=$'\n── Fiches proches de la demande (trouvées par ses mots, à confirmer ; lire celles qui la concernent) ──\n'"${near_section%$'\n'}"
   fi
 fi
 

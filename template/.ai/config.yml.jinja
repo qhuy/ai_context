@@ -101,6 +101,9 @@ context:
   # de jetons de contexte, le rappel ajoute une ligne invitant à passer le relais
   # à une session neuve (puis à chaque palier de 50000). 0 = désactivé.
   session_warn_tokens: 250000
+  # Fiches proches de la demande ajoutées au rappel de tour, trouvées par les mots
+  # du message, chacune une seule fois par session. De 0 (désactivé) à 9.
+  prompt_candidates: 3
   # Dédup du rappel par tour (active par défaut) : true = texte complet au premier tour, puis
   # une ligne courte, texte complet réinjecté tous les reminder_full_every tours
   # ou dès qu'il change. Env : AI_CONTEXT_REMINDER_SESSION_DEDUP=0|1.

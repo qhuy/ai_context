@@ -103,3 +103,4 @@
 ## 2026-12-25 — traversée par `workflow/stop-turn-doc-gate` et `workflow/git-hooks`
 
 - Entrées du `CHANGELOG.md` ; rien d'autre ne change ici.
+- Même jour, `core/feature-intent-retrieval` : entrées du `CHANGELOG.md` ; rien d'autre ne change ici.
