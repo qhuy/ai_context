@@ -62,7 +62,7 @@ Mesure sur la session `670708a8` (2529 tours) : 248 injections de fiches pour se
 
 - Un état volatile par session sous `.ai/.session-injected-docs/<session_id>/`, un fichier par fiche contenant le dernier extrait réellement injecté (avant le 2026-10-17 : un marqueur vide par `(fiche, mtime)`).
 - La lecture de `session_id` depuis le JSON stdin du hook `PreToolUse`.
-- Le remplacement du corps par un rappel court (`clé`, chemin, « déjà injectée plus haut dans cette session ») quand la mémoire de la session est validée par le contenu : le fichier commence toujours par l'extrait mémorisé et l'extrait courant en est un préfixe ; la simple existence du fichier d'état ne suffit pas.
+- Le remplacement du corps par un rappel court (`clé`, chemin, « déjà injectée plus haut dans cette session ») quand la mémoire de la session est validée par le contenu : le texte utile de la fiche (état, reprise, Résumé, Invariants, Décisions, puis le reste du corps, sans le frontmatter) commence toujours par l'extrait mémorisé et l'extrait courant en est un préfixe ; la simple existence du fichier d'état ne suffit pas.
 - La réinjection automatique quand le contenu déjà injecté change : le fichier ne commence plus exactement par l'extrait mémorisé (modification ou troncature, quelle que soit la date), ou l'extrait demandé est plus long que la mémoire.
 - La purge best-effort des dossiers de sessions mortes (> 2 jours), au premier appel de chaque session.
 - L'opt-out `AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0`.

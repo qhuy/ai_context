@@ -19,12 +19,18 @@
 #   features-search.sh --status active,draft <mots...>
 #   features-search.sh --limit 5 <mots...>
 #   features-search.sh --rules <mots...>       # quelle règle métier s'applique ?
+#   features-search.sh --near <mots...>        # phrase libre : fiches les plus proches
 #   features-search.sh [options] [--] <mots...>  # `--` autorise une requête commençant par `--`
 #
 # --rules (core/rule-reference-search) : seulement les fiches reference et
 # contract ; cherche aussi dans leurs sections Règle, Périmètre et Exceptions ;
 # classées par nombre de mots trouvés, puis les applicables (active, done)
 # d'abord ; les autres sont étiquetées non applicables.
+#
+# --near (_features-near.sh) : classement par rareté des mots, titre, mots-clés et
+# « Résumé » compris, sans seuil de couverture : utile pour une phrase entière.
+# En texte, la recherche ordinaire ajoute jusqu'à trois de ces fiches proches après
+# ses résultats ; son JSON et son code de sortie n'en tiennent pas compte.
 #
 # Dépôts déclarés (.ai/neighbors.local, AI_CONTEXT_NEIGHBOR_REPOS,
 # knowledge.reference_repos) : leurs fiches reference et contract sont cherchées
@@ -50,6 +56,7 @@ limit=5
 neighbor_limit=3
 status_filter=""
 rules=0
+near=0
 query=""
 end_options=0
 
@@ -63,17 +70,18 @@ while [[ $# -gt 0 ]]; do
     --) end_options=1; shift ;;
     --json) json=1; shift ;;
     --rules) rules=1; shift ;;
+    --near) near=1; shift ;;
     --limit) limit="${2:?--limit requiert un entier}"; neighbor_limit="$limit"; shift 2 ;;
     --limit=*) limit="${1#--limit=}"; neighbor_limit="$limit"; shift ;;
     --status) status_filter="${2:?--status requiert une liste}"; shift 2 ;;
     --status=*) status_filter="${1#--status=}"; shift ;;
     -h|--help)
-      sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     --*)
       echo "Argument inconnu : $1" >&2
-      echo "Usage : $0 [--json] [--rules] [--limit N] [--status a,b] [--] <mots...>" >&2
+      echo "Usage : $0 [--json] [--rules|--near] [--limit N] [--status a,b] [--] <mots...>" >&2
       exit 2
       ;;
     *)
@@ -113,12 +121,48 @@ if ! feature_index_is_fresh "$features_dir" "$index_file" "$checked_file" "$repo
   fi
 fi
 
+# Fiches proches : lib facultative, absente d'un projet mis à jour à moitié.
+near_ready=0
+if [[ -f "$script_dir/_features-near.sh" ]]; then
+  # shellcheck source=_features-near.sh
+  . "$script_dir/_features-near.sh" && near_ready=1
+fi
+
 status_json="[]"
 if [[ -n "$status_filter" ]]; then
   status_json=$(printf '%s' "$status_filter" | jq -R 'split(",") | map(select(length > 0))')
 fi
 
 log_debug "features-search : query='$query' limit=$limit status='${status_filter:-*}' rules=$rules"
+
+# print_near <lignes> : fiches proches, une ligne lisible et son chemin.
+print_near() {
+  awk -F '\t' '{ printf "  • %s — %s [%s] (%s mot(s) trouvé(s))\n    %s\n", $1, $4, $3, $6, $2 }' <<< "$1"
+}
+
+if [[ "$near" -eq 1 ]]; then
+  if [[ "$rules" -eq 1 ]]; then
+    echo "--near et --rules ne se combinent pas" >&2
+    exit 2
+  fi
+  if [[ "$near_ready" -ne 1 ]]; then
+    echo "❌ features-search --near : .ai/scripts/_features-near.sh absent ou en erreur" >&2
+    exit 1
+  fi
+  near_lines="$(features_near "$index_file" "$repo_root" "$query" "$limit" "$status_json")"
+  if [[ "$json" -eq 1 ]]; then
+    printf '%s' "$near_lines" | jq -Rn '[inputs | split("\t") | {
+      scope: (.[0] | split("/")[0]), id: (.[0] | split("/")[1:] | join("/")), title: .[3],
+      status: .[2], path: .[1], score: (.[4] | tonumber), matched: (.[5] | tonumber)}]'
+  elif [[ -n "$near_lines" ]]; then
+    echo "Fiches les plus proches de « $query » (mots rares d'abord, à confirmer) :"
+    print_near "$near_lines"
+  else
+    echo "Aucune fiche proche de « $query »."
+  fi
+  [[ -n "$near_lines" ]]
+  exit $?
+fi
 
 # Mode --rules (core/rule-reference-search) : texte des sections Règle,
 # Périmètre et Exceptions des seules fiches reference et contract, lu en un
@@ -548,6 +592,22 @@ elif [[ "$rules" -eq 1 ]]; then
 else
   echo "Aucune fiche ne matche « $query »."
   echo "Pistes : élargir les mots, ou ajouter des \`keywords:\` métier au frontmatter de la fiche concernée."
+fi
+# Fiches proches non citées ci-dessus : deux mots trouvés au moins.
+if [[ "$rules" -eq 0 && "$near_ready" -eq 1 ]]; then
+  shown=$'\n'"$(printf '%s' "$results" | jq -r '.[] | .scope + "/" + .id')"$'\n'
+  near_lines=""
+  near_count=0
+  while IFS= read -r near_line; do
+    [[ -n "$near_line" && "$near_count" -lt 3 ]] || continue
+    [[ "$shown" != *$'\n'"${near_line%%$'\t'*}"$'\n'* ]] || continue
+    near_lines+="${near_lines:+$'\n'}$near_line"
+    near_count=$((near_count + 1))
+  done < <(features_near "$index_file" "$repo_root" "$query" $((limit + 3)) "$status_json" 2)
+  if [[ -n "$near_lines" ]]; then
+    echo "Fiches proches (mots rares, titre et résumé ; à confirmer) :"
+    print_near "$near_lines"
+  fi
 fi
 print_neighbors
 if [[ "$rules" -eq 1 ]]; then echo "$hub_hint"; fi

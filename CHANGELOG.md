@@ -4,6 +4,11 @@
 
 ### Ajouté
 
+- **Fiches proches de la demande** (`core/feature-intent-retrieval`, `workflow/pre-turn-reminder`) : le rappel de tour cite
+  jusqu'à trois fiches trouvées par les mots du message, une seule fois par session. `context.prompt_candidates: 0` coupe
+  cet ajout. `features-search.sh` les montre après ses résultats et accepte `--near` ; son JSON ne change pas.
+- **Extraits de fiches plus utiles** (`core/session-injection-dedup`) : à chaque modification, l'agent reçoit l'état, le
+  résumé, les invariants et les décisions, et non plus l'en-tête technique de la fiche. Budgets inchangés.
 - **Tests rapides en fin de tour** (`workflow/stop-turn-doc-gate`) : si le projet pose `quality.fast_test_cmd`, un échec
   bloque la fin de tour, une fois par contenu. Sans ce réglage, rien ne change. Le délai du hook `Stop` passe de 20 à
   120 secondes.
