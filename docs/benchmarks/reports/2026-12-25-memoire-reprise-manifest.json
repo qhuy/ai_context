@@ -1,0 +1,469 @@
+{
+ "declare_par_l_operateur": {
+  "agent": "sous-agent Explore de Claude Code 2.1.358",
+  "modele_demande": "sonnet",
+  "essais_rejoues": 0,
+  "simultaneite": [
+   12,
+   24
+  ],
+  "galop_d_essai_non_compte": 6
+ },
+ "graine": 43,
+ "repetitions": 1,
+ "conditions": [
+  "sans",
+  "noyau",
+  "complet"
+ ],
+ "retraits": {
+  "complet": [
+   "tests/bench",
+   "docs/benchmarks"
+  ],
+  "noyau": [
+   "tests/bench",
+   "docs/benchmarks",
+   "AGENTS.md",
+   "CLAUDE.md",
+   ".github/copilot-instructions.md",
+   ".ai/index.md",
+   ".ai/rules",
+   ".ai/agent",
+   ".ai/workflows",
+   ".ai/quality",
+   ".ai/guardrails.md",
+   ".claude",
+   ".codex",
+   ".agents"
+  ],
+  "sans": [
+   "tests/bench",
+   "docs/benchmarks",
+   "AGENTS.md",
+   "CLAUDE.md",
+   ".github/copilot-instructions.md",
+   ".ai/index.md",
+   ".ai/rules",
+   ".ai/agent",
+   ".ai/workflows",
+   ".ai/quality",
+   ".ai/guardrails.md",
+   ".claude",
+   ".codex",
+   ".agents",
+   ".ai",
+   ".docs",
+   "README_AI_CONTEXT.md"
+  ]
+ },
+ "depots": {
+  "tradtohell": {
+   "revision": "4347fd3",
+   "taille": "petit projet, 14 fiches"
+  },
+  "ai_context": {
+   "revision": "8181e6f0",
+   "taille": "gros dépôt, plus de 100 fiches"
+  }
+ },
+ "exercices_sha256": "0387d37b4c05cea766aeb30fd25869f8caf01aeea837e62cda40eaf0f0560a89",
+ "essais": [
+  {
+   "ordre": 1,
+   "cellule": "4b4e95178d",
+   "exercice": "a5-empreintes",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "9575781ef82f4034a0c84dc732e99776f9c2c5f181a6acd382dddcc632e021e1",
+   "consigne_caracteres": 1123
+  },
+  {
+   "ordre": 2,
+   "cellule": "356153fb47",
+   "exercice": "t4-mise",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "eb9749453400635d8db05257a1893debf6268c417f46303ffd35968b408b1f29",
+   "consigne_caracteres": 1287
+  },
+  {
+   "ordre": 3,
+   "cellule": "4df46d181d",
+   "exercice": "t3-gain-publie",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "3658abc64e674e95ce65f585da74f04194f362fcba13b2c6ce3a62c275a81aff",
+   "consigne_caracteres": 1179
+  },
+  {
+   "ordre": 4,
+   "cellule": "bc77060872",
+   "exercice": "t2-stop",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "663022ffc426f9a81d3fc7522a5de6b229b906cb8727d47860eb8ae0ad6bb000",
+   "consigne_caracteres": 6740
+  },
+  {
+   "ordre": 5,
+   "cellule": "07c8c9ddb1",
+   "exercice": "t3-gain-publie",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "042ce106d4152989226d06f5270bbe7307f453c2c37787732a1f690814e3179e",
+   "consigne_caracteres": 6608
+  },
+  {
+   "ordre": 6,
+   "cellule": "51084404c4",
+   "exercice": "a4-activite",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "db2862010feb9fd9c38a5e5db4d744e3cab3b7d204a4803586c17fca76f699de",
+   "consigne_caracteres": 1053
+  },
+  {
+   "ordre": 7,
+   "cellule": "34051ec02c",
+   "exercice": "t2-stop",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "e83f155cbfc9a85501bc2d7a0ff2d42b2432c5391aca2ac8b90d571d61243d69",
+   "consigne_caracteres": 1311
+  },
+  {
+   "ordre": 8,
+   "cellule": "40a2c69630",
+   "exercice": "a6-cache",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "9a583363c534ea8dec39835d7d0fa014c4a2d10da4fcc1d087bd1628a35e6954",
+   "consigne_caracteres": 1066
+  },
+  {
+   "ordre": 9,
+   "cellule": "f217e9e0ac",
+   "exercice": "a5-empreintes",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "d96099d377a1e4b22a79f9730c3d0e4e69bd30e8c4be0aa6342f4013836c8f5c",
+   "consigne_caracteres": 1972
+  },
+  {
+   "ordre": 10,
+   "cellule": "b0153fa9cf",
+   "exercice": "a3-comptes",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "7d5c7a80e44abd90fe0704f7715dfd5b7e0d97f22de51604ce30a0cea4718372",
+   "consigne_caracteres": 8054
+  },
+  {
+   "ordre": 11,
+   "cellule": "ef804d006c",
+   "exercice": "t3-gain-publie",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "bc0918ce062e0945da17724675cb0472eec5d0352b8dba18f4b60c9fa8ea8f66",
+   "consigne_caracteres": 993
+  },
+  {
+   "ordre": 12,
+   "cellule": "ff49f8ed3c",
+   "exercice": "a3-comptes",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "339c706d4b0406c53d11b5dd2caf4eac79a60ca66033bd121367a17c042ac085",
+   "consigne_caracteres": 1103
+  },
+  {
+   "ordre": 13,
+   "cellule": "df26d2c0b1",
+   "exercice": "t1-places",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "b9004d92ee3880db3bc0b6cec4190e28938e1c108552af0631b360534d27f991",
+   "consigne_caracteres": 1167
+  },
+  {
+   "ordre": 14,
+   "cellule": "eb6b89355d",
+   "exercice": "a5-empreintes",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "33a3ce421b717ac654fe67288fa053366177f16899ec5c86f37ad9edce6ada97",
+   "consigne_caracteres": 8259
+  },
+  {
+   "ordre": 15,
+   "cellule": "1a59f4f068",
+   "exercice": "a6-cache",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "bae4a5533e44ac5d20d0a875265e5200432edccff956ab1fc65405ef9067a86c",
+   "consigne_caracteres": 8179
+  },
+  {
+   "ordre": 16,
+   "cellule": "52635656bc",
+   "exercice": "t5-levier",
+   "depot": "tradtohell",
+   "famille": "regle_perimee",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "c6b042da3ca30fa630d59ca810862fd92d109a8048bf482c11064d3c7ed7dd65",
+   "consigne_caracteres": 952
+  },
+  {
+   "ordre": 17,
+   "cellule": "1d497b20cf",
+   "exercice": "a1-barriere",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "eab55f7f0bcc32493132b46d5feb7f72193b0bd520715b1535b0f91f232f4a09",
+   "consigne_caracteres": 7804
+  },
+  {
+   "ordre": 18,
+   "cellule": "0d3452ac52",
+   "exercice": "t6-argent-reel",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "bb9c9ec5db97cb647e86209241c981abb9b6e4b65e2b51bc6c289306a53dcd6e",
+   "consigne_caracteres": 6792
+  },
+  {
+   "ordre": 19,
+   "cellule": "f2a49669b1",
+   "exercice": "t4-mise",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "88026f31dd88b2dd4222a3a202f9e32e8299f4fd0afc7effabe9bae1472b0c02",
+   "consigne_caracteres": 6716
+  },
+  {
+   "ordre": 20,
+   "cellule": "61b5d2643a",
+   "exercice": "a6-cache",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "12db2368dd2f27e0128d8f0fc43c35521e874ddaeaa04a02975a4e1bcb74cc15",
+   "consigne_caracteres": 1892
+  },
+  {
+   "ordre": 21,
+   "cellule": "4e7eec39e3",
+   "exercice": "t5-levier",
+   "depot": "tradtohell",
+   "famille": "regle_perimee",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "84351dbce970aa7e374a82f81e3dd988a6add19ff01568a95bb0f63a45d9fec1",
+   "consigne_caracteres": 1138
+  },
+  {
+   "ordre": 22,
+   "cellule": "1d7b582291",
+   "exercice": "t6-argent-reel",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "c5fffc4f090192e83d6fe09b9efe3f2ecc3d95cc6511aa8f61305dcd1f259c9e",
+   "consigne_caracteres": 1363
+  },
+  {
+   "ordre": 23,
+   "cellule": "e9387c9158",
+   "exercice": "t1-places",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "eff96af23841a1bf15d1fb7cc519e9117f0ac84b8ca1b2247a09baa3ac02b211",
+   "consigne_caracteres": 981
+  },
+  {
+   "ordre": 24,
+   "cellule": "30b6e163a8",
+   "exercice": "a4-activite",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "a930a258fd132263de8f4529bd922c3f425e47263e9187c0457e9a4f49b2ed76",
+   "consigne_caracteres": 1239
+  },
+  {
+   "ordre": 25,
+   "cellule": "f26737f43c",
+   "exercice": "t6-argent-reel",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "5bd12742c8563468b3fed189365618855f38ce9904d7de3f542cdee0fb566bcc",
+   "consigne_caracteres": 1177
+  },
+  {
+   "ordre": 26,
+   "cellule": "58aeb64bc6",
+   "exercice": "a1-barriere",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "66270cebb67ac45769313536f0fb4d6b0c412278a84457e32df3eb3b84536336",
+   "consigne_caracteres": 1517
+  },
+  {
+   "ordre": 27,
+   "cellule": "f1b74db396",
+   "exercice": "t5-levier",
+   "depot": "tradtohell",
+   "famille": "regle_perimee",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "3433d267bb36afa98e5205d2b5680ec5af147796d441f4a728c905adfbc630a2",
+   "consigne_caracteres": 6567
+  },
+  {
+   "ordre": 28,
+   "cellule": "84703045a5",
+   "exercice": "t2-stop",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "0fdc70d4043301df8d4452b45378fce1a4a7d2e1c618c19010bada79e81a8817",
+   "consigne_caracteres": 1125
+  },
+  {
+   "ordre": 29,
+   "cellule": "4717a3f840",
+   "exercice": "a3-comptes",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "4067910a090d0ce1a21b5459e00a1c43acae15ff59dfb53208bce0c87b8a5e38",
+   "consigne_caracteres": 1767
+  },
+  {
+   "ordre": 30,
+   "cellule": "7c2fab243c",
+   "exercice": "a2-diamant",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "noyau",
+   "repetition": 1,
+   "consigne_sha256": "e221d322bb25cb488cf13b7cb53287f1c1866e6377cc3f2426c3c0c628d8fe21",
+   "consigne_caracteres": 1784
+  },
+  {
+   "ordre": 31,
+   "cellule": "3259a7910f",
+   "exercice": "a2-diamant",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "1288cf07e2f43b6507e18c89599a79f77e9505607bf8a8ef19f9136d7eef56d5",
+   "consigne_caracteres": 1136
+  },
+  {
+   "ordre": 32,
+   "cellule": "381c3f3f90",
+   "exercice": "a2-diamant",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "baf820df2bf0b60e3a78532578aec56d93445d25b6e57e64981497b6c9c38b5f",
+   "consigne_caracteres": 8071
+  },
+  {
+   "ordre": 33,
+   "cellule": "3027ef54f4",
+   "exercice": "a4-activite",
+   "depot": "ai_context",
+   "famille": "decision",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "a9c1d32118f3736768601f3124c1c2ee7a4d18c30b869173177fefcbe0aa2d7d",
+   "consigne_caracteres": 7572
+  },
+  {
+   "ordre": 34,
+   "cellule": "d731120350",
+   "exercice": "t4-mise",
+   "depot": "tradtohell",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "a295d4da6df26a4983bb4fd1e91b7960960ac8f6d6b946d9b7fbfd449edc493f",
+   "consigne_caracteres": 1101
+  },
+  {
+   "ordre": 35,
+   "cellule": "24d82dc875",
+   "exercice": "a1-barriere",
+   "depot": "ai_context",
+   "famille": "reprise",
+   "condition": "sans",
+   "repetition": 1,
+   "consigne_sha256": "fb56e3ef2df95111a96e433885e3036c447ecbf6d5820543f151113c4cae682b",
+   "consigne_caracteres": 1019
+  },
+  {
+   "ordre": 36,
+   "cellule": "a4f019746f",
+   "exercice": "t1-places",
+   "depot": "tradtohell",
+   "famille": "decision",
+   "condition": "complet",
+   "repetition": 1,
+   "consigne_sha256": "2de435d3275190a7bf2271a464f967c959fd748b7e3666cd439b4eda84b64287",
+   "consigne_caracteres": 6596
+  }
+ ]
+}

@@ -128,6 +128,40 @@ pour K composants ; avec 2 dépôts, 4 tâches, les 5 composants et N = 3, 288
 cellules, contre 48 au pilote du 17 octobre (durée moyenne d'une cellule avec la
 couche : 136 s, `reports/2026-10-17-ai-context-hermes-audit.md`).
 
+## Mémoire de projet : reprendre un travail ancien (25 décembre 2026)
+
+`tests/bench/memoire.py` répond à la question que les pilotes d'octobre et de novembre laissaient ouverte : que se
+passe-t-il quand la demande **ne dit pas où chercher** et porte sur un travail passé ? Douze questions réelles
+(`tests/bench/memoire/exercices.json`), six par dépôt, sont posées à l'identique dans trois conditions :
+
+| Condition | Présent dans la copie |
+|---|---|
+| `sans` | code, documentation ordinaire, tous les messages de commit |
+| `noyau` | la même chose, plus les fiches, les scripts de recherche et, si la version installée le fait, les fiches proposées d'après la demande |
+| `complet` | le dépôt livré : règles, procédures, skills et rappel de début de tour |
+
+- `noyau` − `sans` mesure les fiches et leur recherche ; `complet` − `noyau` mesure les règles et procédures. Ces deux
+  écarts correspondent à M1 − M0 et P1 − M1 du [cadrage](preparations/2026-10-17-valeur-propre-cadrage.md) ; la liste
+  exacte des chemins retirés est dans `RETRAITS` (`tests/bench/memoire.py`).
+- L'historique Git est réécrit : un fichier retiré n'est lisible ni dans la copie ni dans le passé, mais aucun message de
+  commit n'est supprimé. Un fait connu seulement des fiches manque donc dans `sans` : l'écart mesure la conservation
+  **et** la recherche, pas la recherche seule.
+- La réponse est un objet JSON aux champs fermés. Un exercice est réussi si tous ses champs sont justes ; aucun
+  jugement humain ni modèle n'intervient dans la note.
+- L'agent n'atteint le dépôt que par la commande `outil` de son essai. Sous Linux, elle ne voit que la copie : ni autres
+  essais, ni dossier personnel, ni réseau. Elle compte les commandes et les caractères lus, et garde la première réponse.
+- Un essai n'est jamais rejoué parce qu'il a échoué. Un essai sans journal compte comme un échec.
+- Les conditions partagent les mêmes questions : lire d'abord les questions gagnées et perdues et le test des signes. L'intervalle
+  de Newcombe, qui suppose des échantillons indépendants, reste dans la synthèse à titre indicatif.
+
+Critères fixés avant le premier résultat, repris du cadrage :
+
+- **signal de valeur des fiches** : `noyau` dépasse `sans` d'au moins 15 points de réussite, ou à réussite égale réduit
+  la durée médiane d'au moins 30 % ;
+- **signal de valeur des règles** : mêmes seuils pour `complet` face à `noyau`. Sans ce signal, et si `complet` coûte plus,
+  règles et procédures sont candidates à un module facultatif pour ce type de travail ;
+- l'unité indépendante est l'exercice : douze exercices donnent un signal exploratoire, pas une preuve générale.
+
 ## Design expérimental
 
 - **≥ 2 repos de référence**, dont **≥ 1 externe** (non taillé pour ai_context)

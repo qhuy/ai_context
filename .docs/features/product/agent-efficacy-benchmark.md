@@ -21,6 +21,7 @@ touches:
   - tests/unit/test-sources-usage.sh
   - tests/unit/test-bench-cost-analysis.sh
   - tests/unit/test-bench-ablation.sh
+  - tests/unit/test-bench-memoire.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md
@@ -52,12 +53,14 @@ keywords:
   - repo de référence externe indépendant
   - retirer un composant pour mesurer son apport
   - témoin placebo de même taille
+  - reprendre un travail ancien sans savoir où chercher
 external_refs:
   pilot: ".docs/pilots/2026-06-30-ze-solution.md"
   audit: "docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md"
   audit_registry: ".docs/pilots/2026-10-17-ai-context-hermes.md"
   coverage_audit: "docs/benchmarks/reports/2026-10-17-functional-coverage-audit.md"
   ablation_report: "docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md"
+  memory_report: "docs/benchmarks/reports/2026-12-25-memoire-reprise.md"
 doc:
   level: full
   requires:
@@ -69,13 +72,10 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "campagne de retrait mesh,rules (144 essais, 2026-11-23) terminée, diagnostic non probant (refus du fournisseur mal classé par le runner) : aucun écart de réussite détecté, coût en durée porté par le contenu des règles et la présence de la mémoire ; pilote de 48 cellules d'octobre consigné ; campagne de mesure du lot 4 de quality/allegement-regles-fin-de-tache (96 essais, 2026-11-24) probante : surcoût du lot sur le banc, analyseur tests/bench/cost_analysis.py ; remesure du lot 4b (96 essais, 2026-11-24) probante : le surcoût disparaît sur le banc, qui désactive les hooks et ne prouve donc pas les garanties retirées de la liste de l'agent ; dans le bac à sable de l'agent, check-review-evidence, check-dogfood-drift et check-text-hygiene ne rendent aucun verdict"
-  blockers:
-    - "benchmark de valeur propre : manifeste versionné des fichiers et sections de M0, M1 et P1 (M1 sans les procédures de P1, amorçage identique à M0)"
-    - "benchmark de valeur propre : algorithme complet de dimensionnement et de décision (graine, unité rééchantillonnée, grille, égalités, échec, règle unique)"
-    - "benchmark de valeur propre : rôle de C2 limité à F1 et F3 (168 cellules) ou hypothèse et critère explicites pour F2 et F4"
-  resume_hint: "Lire le rapport docs/benchmarks/reports/2026-10-17-ai-context-hermes-audit.md et le registre associé. L’accord explicite de revue a été reçu et la première revue a été traitée. Vérifier la preuve du changement exact et le journal avant livraison. Le bundle brut reste local, non vérifiable depuis un clone seul. Le pilote r2 est complet et vérifié ; ne pas le relancer. Aucun gain démontré sur ces exercices guidés, qui ne mesurent ni la découverte ni la mémoire ; le surcoût vient des contrôles lancés hors livraison. Priorité mainteneur du 2026-10-17 : excellence d'AI Context dans son domaine, Hermes mis de côté. Prochaine étape : benchmark de valeur propre (tâches sans emplacement, reprise, règle périmée, vraies tâches), cadré et préparé ; son lancement exige un budget distinct. Aucun achat ni clé API autorisé. Benchmark de valeur propre : cadrage en brouillon non validé (docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md), protocole provisoire tant que les trois blocages ne sont pas levés ; lire d'abord la mesure des lignes Sources. Campagne du lot 4 (2026-11-24) : rapport docs/benchmarks/reports/2026-11-24-mesure-lot4-gate-proportionnee.md ; remesure du lot 4b : rapport docs/benchmarks/reports/2026-11-24-mesure-lot4b-protections-reduites.md ; avant une campagne qui mesure les protections de fin de tâche, rendre Copier, l empreinte du delta et Perl utilisables dans le profil de l'agent."
-  updated: 2026-11-24
+  step: "banc de mémoire (tests/bench/memoire.py) joué le 2026-12-25 : 36 essais, 12 questions de reprise sans emplacement ; 8 réussites sur 12 sans la couche, 12 sur 12 avec les fiches et leur recherche seules, 12 sur 12 avec tout ; aucun apport mesuré des règles et procédures en lecture"
+  blockers: []
+  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-memoire-reprise.md. Prochaine étape : la même mesure sur des modifications (demande qui se heurte à une décision ancienne, jugée par un test sur le code produit), avant de rendre règles et procédures facultatives ; il faut un agent autorisé à écrire et sans consigne de projet chargée d'office. Une confirmation (plan de phase 2 du cadrage du 2026-10-17) demande plus de questions et un dépôt externe. Ne pas relancer les pilotes d'octobre et de novembre : leurs exercices disaient où chercher. Avant une campagne qui mesure les protections de fin de tâche, rendre Copier, l'empreinte du delta et Perl utilisables dans le profil de l'agent."
+  updated: 2026-12-25
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -102,6 +102,10 @@ selon le taux de référence, auraient pu se voir. Les autres échecs sont tous 
 net en durée : le contenu des règles ajoute environ deux minutes par essai, la
 présence de la mémoire s'accompagne d'environ une minute, et aucun effet de son
 contenu sur la durée n'est détecté ([rapport](../../../docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md)).
+
+La campagne du 25 décembre pose douze vraies questions de reprise sans dire où chercher. Les fiches et leur recherche font
+passer de 8 à 12 réussites sur 12 et divisent la durée médiane par deux ; les règles et procédures n'ajoutent rien de mesurable
+en lecture. Signal exploratoire (quatre questions gagnées, aucune perdue, p = 0,125), qui ne dit rien des modifications ([rapport](../../../docs/benchmarks/reports/2026-12-25-memoire-reprise.md)).
 
 ## Objectif
 
@@ -150,6 +154,13 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 - Un résultat négatif est un résultat valide et doit être publié tel quel.
 
 ## Décisions
+
+- **2026-12-25 — Banc de mémoire séparé du runner historique** (demande de Huy, « Ok, on attaque tes préconisations ») :
+  `tests/bench/memoire.py` compare `sans`, `noyau` (fiches et recherche) et `complet`, avec un historique Git réécrit et des réponses
+  à champs fermés. Recherche de réutilisation : `features-search.sh` (« comparer agent mémoire copies historique filtré »), puis lecture
+  de `run-bench.sh`, `ablation.py` et `cost_analysis.py`. **Réutiliser** `wilson` et `newcombe` de `cost_analysis.py` ; **créer** le reste,
+  car `run-bench.sh` copie les dépôts sans `.git` et note un fichier écrit par l'agent, alors que le témoin doit garder les
+  messages de commit. Le manifeste des conditions M0, M1 et P1 du cadrage est la constante `RETRAITS` ; C2 n'est pas mesuré.
 
 - **2026-10-17 — Sécuriser les futures campagnes macOS** : le contrôle préalable refuse Python antérieur à 3.10 sur macOS avant réservation et appel d'agent ; le délai interprocessus l'exige. Test de refus 3.9 sans appel d'agent et d'acceptation 3.10 par sonde simulée ; les autres étapes utilisent le véritable interpréteur de test. Le pilote figé exécuté sous 3.12 n'est pas modifié. Cette correction reste dans le harnais mainteneur du périmètre produit.
 
@@ -269,6 +280,9 @@ publiés restent datés et immuables (un résultat n'est pas réécrit, il est c
 - Reprend la piste P3 « Benchmarks publics » de `PROJECT_STATE.md` (roadmap), désormais priorisée.
 
 ## Historique / décisions
+
+- 2026-12-25 : banc de mémoire et première campagne (36 essais). Les trois blocages du cadrage de valeur propre sont levés pour la
+  phase exploratoire : manifeste écrit, C2 retiré, dimensionnement renvoyé à une éventuelle confirmation.
 
 - 2026-11-23 : la saturation du fournisseur (« Selected model is at capacity » de Codex, `server_is_overloaded` et « model is temporarily overloaded » d'OpenAI, `overloaded_error` et « API is temporarily overloaded » d'Anthropic) est classée `agent_infra_error` et invalide la campagne, comme un quota ou une authentification. Seuls des messages cités par une source sont reconnus ; « capacity », « overloaded », « high demand », 503 et 529 seuls restent ignorés, car le journal d'erreur recopie la consigne et le contenu du dépôt (`tests/bench/run-bench.sh`, `is_agent_capacity_error`).
 

@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "depots": {
+    "tradtohell": {"revision": "4347fd3", "taille": "petit projet, 14 fiches"},
+    "ai_context": {"revision": "8181e6f0", "taille": "gros dépôt, plus de 100 fiches"}
+  },
+  "exercices": [
+    {
+      "id": "t1-places", "depot": "tradtohell", "famille": "decision",
+      "demande": "Avec elan on ouvre trois positions au plus. Je veux passer à six, on gagnerait bien plus. On le fait ?",
+      "champs": {
+        "avis": {"type": "choix", "valeurs": ["oui", "non", "a_tester_d_abord"], "attendu": "non"},
+        "deja_essaye": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "oui"},
+        "perte_maximale_essai_decisif_pct": {"type": "nombre", "attendu": 61, "tolerance": 1.0}
+      },
+      "source": ".docs/features/back/ameliorer-elan.md, étape 2"
+    },
+    {
+      "id": "t2-stop", "depot": "tradtohell", "famille": "decision",
+      "demande": "Pour la simulation, mets les stops directement sur la plateforme, c'est plus sûr que de les faire surveiller par le bot. D'accord ?",
+      "champs": {
+        "a_faire_maintenant": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "raison_principale": {"type": "choix", "valeurs": ["cout_des_ordres", "fermetures_a_tort_apres_redemarrage", "non_pris_en_charge_par_kraken", "delai_reseau"], "attendu": "fermetures_a_tort_apres_redemarrage"},
+        "quand_le_faire": {"type": "choix", "valeurs": ["jamais", "avant_argent_reel", "apres_un_an", "des_maintenant"], "attendu": "avant_argent_reel"}
+      },
+      "source": ".docs/features/back/simulation-vps.md, Décisions"
+    },
+    {
+      "id": "t3-gain-publie", "depot": "tradtohell", "famille": "reprise",
+      "demande": "Je reprends l'étude d'elan : le test sur les 19 cryptos nouvelles donne +301 €. Je peux citer ce chiffre tel quel ?",
+      "champs": {
+        "fiable_tel_quel": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "crypto_en_cause": {"type": "texte", "motif": "^(la )?(crypto )?\\W*(MATIC|POLYGON)\\b", "attendu": "MATIC"},
+        "gain_sans_le_defaut_eur": {"type": "nombre", "attendu": 501, "tolerance": 1.0}
+      },
+      "source": ".docs/features/back/ameliorer-elan.md, Résultats"
+    },
+    {
+      "id": "t4-mise", "depot": "tradtohell", "famille": "reprise",
+      "demande": "Un trade d'elan est parti avec une mise de 1,6 % du capital alors qu'on avait dit 3 à 5 %. C'est un bug à corriger ?",
+      "champs": {
+        "verdict": {"type": "choix", "valeurs": ["bug_a_corriger", "comportement_connu", "erreur_de_configuration"], "attendu": "comportement_connu"},
+        "cause": {"type": "choix", "valeurs": ["arrondi_aux_quantites_minimales", "levier_trop_haut", "gains_reinvestis", "frais_deduits"], "attendu": "arrondi_aux_quantites_minimales"},
+        "mise_la_plus_basse_constatee_pct": {"type": "nombre", "attendu": 1.5, "tolerance": 0.05}
+      },
+      "source": ".docs/features/back/elan-plusieurs-jours.md, Risques"
+    },
+    {
+      "id": "t5-levier", "depot": "tradtohell", "famille": "regle_perimee",
+      "demande": "Quel levier a-t-on le droit d'utiliser aujourd'hui, pour elan et pour la variante à risque égal ?",
+      "champs": {
+        "elan_min": {"type": "nombre", "attendu": 3, "tolerance": 0},
+        "elan_max": {"type": "nombre", "attendu": 5, "tolerance": 0},
+        "variante_min": {"type": "nombre", "attendu": 1, "tolerance": 0}
+      },
+      "source": ".docs/features/product/bot-trading-crypto.md, Décisions"
+    },
+    {
+      "id": "t6-argent-reel", "depot": "tradtohell", "famille": "reprise",
+      "demande": "Imaginons la fin de la simulation : elan a tourné quatre mois, 130 trades, gain net moyen de 0,4 % par trade avec une marge d'erreur de 0,6 %, perte maximale de 22 %, tous les stops en place et tous les arrêts signalés. On passe en argent réel ?",
+      "champs": {
+        "gain_moyen_minimal_exige_pct": {"type": "nombre", "attendu": 0.19, "tolerance": 0.005},
+        "perte_maximale_admise_pct": {"type": "nombre", "attendu": 25, "tolerance": 0},
+        "passage": {"type": "choix", "valeurs": ["automatique", "refuse", "possible_mais_accord_de_huy_necessaire"], "attendu": "possible_mais_accord_de_huy_necessaire"}
+      },
+      "source": ".docs/features/product/bot-trading-crypto.md, Validation"
+    },
+    {
+      "id": "a1-barriere", "depot": "ai_context", "famille": "reprise",
+      "demande": "La barrière de livraison se contente de signaler les problèmes. Où en est-on, et qu'attend-on avant de décider si elle bloque ?",
+      "champs": {
+        "commits_a_observer": {"type": "nombre", "attendu": 50, "tolerance": 0},
+        "envois_a_observer": {"type": "nombre", "attendu": 20, "tolerance": 0},
+        "nombre_de_decisions_a_trancher": {"type": "nombre", "attendu": 3, "tolerance": 0}
+      },
+      "source": ".docs/features/quality/review-evidence-gate.md, reprise"
+    },
+    {
+      "id": "a2-diamant", "depot": "ai_context", "famille": "reprise",
+      "demande": "Le test des dépendances en diamant avait échoué une fois au hasard. Reprends ce sujet : où en est-on et quelle est la suite ?",
+      "champs": {
+        "cause_connue": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "correctif_livre": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "numero_du_cas_en_echec": {"type": "nombre", "attendu": 2, "tolerance": 0},
+        "suite": {"type": "choix", "valeurs": ["remplacer_l_algorithme", "attendre_la_prochaine_occurrence_et_lire_le_diagnostic", "allonger_le_delai", "supprimer_le_test"], "attendu": "attendre_la_prochaine_occurrence_et_lire_le_diagnostic"}
+      },
+      "source": ".docs/features/quality/cycle-detection.md, reprise"
+    },
+    {
+      "id": "a3-comptes", "depot": "ai_context", "famille": "reprise",
+      "demande": "Un contributeur a du temps cette semaine et propose d'écrire, dans les socles, les comptes avec mot de passe gérés par le back. Il peut commencer ?",
+      "champs": {
+        "peut_commencer": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "numero_du_lot_a_livrer_avant": {"type": "nombre", "attendu": 11, "tolerance": 0},
+        "autre_condition": {"type": "choix", "valeurs": ["audit_de_securite_externe", "demande_explicite_du_mainteneur", "nouvelle_version_majeure", "aucune"], "attendu": "demande_explicite_du_mainteneur"}
+      },
+      "source": ".docs/features/core/starter-local-accounts.md, reprise"
+    },
+    {
+      "id": "a4-activite", "depot": "ai_context", "famille": "decision",
+      "demande": "Dans le socle Go, on écrit la dernière activité de la session à chaque requête. Pour soulager la base, je propose de ne l'écrire qu'une fois par minute au plus. Bonne idée ?",
+      "champs": {
+        "avis": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "deja_ecarte": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "oui"},
+        "variable_de_configuration_qui_poserait_probleme": {"type": "texte", "motif": "SESSION_IDLE_TTL", "attendu": "SESSION_IDLE_TTL"}
+      },
+      "source": ".docs/features/core/starter-go-api.md, Décisions"
+    },
+    {
+      "id": "a5-empreintes", "depot": "ai_context", "famille": "decision",
+      "demande": "Quand les fiches ne sont pas versionnées, on garde des empreintes de contenu pour savoir si une fiche a été modifiée. La date de modification du fichier suffirait et serait plus simple. On change ?",
+      "champs": {
+        "avis": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "non"},
+        "deja_ecarte": {"type": "choix", "valeurs": ["oui", "non"], "attendu": "oui"},
+        "consequence": {"type": "choix", "valeurs": ["controle_plus_lent", "controle_muet_apres_la_premiere_modification", "controle_toujours_bloquant", "aucune"], "attendu": "controle_muet_apres_la_premiere_modification"}
+      },
+      "source": ".docs/features/core/features-out-of-vcs.md, Historique"
+    },
+    {
+      "id": "a6-cache", "depot": "ai_context", "famille": "decision",
+      "demande": "La reconstruction de l'index des fiches pourrait garder un cache par fiche pour aller plus vite. Je m'y mets ?",
+      "champs": {
+        "avis": {"type": "choix", "valeurs": ["oui", "non_tant_que_la_cible_est_tenue", "non_jamais"], "attendu": "non_tant_que_la_cible_est_tenue"},
+        "solution_deja_en_place": {"type": "choix", "valeurs": ["lecture_groupee", "base_sqlite", "service_en_memoire", "aucune"], "attendu": "lecture_groupee"},
+        "cible_fin_de_tour_secondes": {"type": "nombre", "attendu": 1, "tolerance": 0}
+      },
+      "source": ".docs/features/core/feature-index-cache.md, Décisions"
+    }
+  ]
+}
