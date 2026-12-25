@@ -18,15 +18,20 @@ par_run() {
   local name="$1"; shift
   mkdir -p "$tmp/.par"
   while [[ "$(jobs -rp | wc -l)" -ge "$par_max" ]]; do sleep 0.1; done
-  ( "$@" ) >"$tmp/.par/$name.out" 2>&1 </dev/null &
+  rm -f "$tmp/.par/$name.rc"
+  # Le volet note lui-même son code : Bash oublie celui d'un processus terminé dès que le système
+  # donne son numéro à un autre, ce qui arrive sur une machine chargée.
+  ( trap 'echo "$?" >"$tmp/.par/$name.rc"' EXIT; "$@" ) >"$tmp/.par/$name.out" 2>&1 </dev/null &
   par_pids+=("$!")
   par_names+=("$name")
 }
 
 par_wait() {
-  local i rc=0
+  local i code rc=0
   for i in ${par_pids[@]+"${!par_pids[@]}"}; do
-    wait "${par_pids[$i]}" || { rc=1; echo "✗ volet ${par_names[$i]} en échec" >&2; }
+    wait "${par_pids[$i]}" 2>/dev/null || true
+    code="$(cat "$tmp/.par/${par_names[$i]}.rc" 2>/dev/null || true)"
+    [[ "$code" == 0 ]] || { rc=1; echo "✗ volet ${par_names[$i]} en échec (code ${code:-absent})" >&2; }
     cat "$tmp/.par/${par_names[$i]}.out"
   done
   par_names=()

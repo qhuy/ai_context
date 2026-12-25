@@ -504,3 +504,8 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   coûte environ 2,4 s de processeur). Une première comparaison de suites entières (1 311 et 1 152 s) est écartée : yq avait
   changé entre les deux et la seconde sautait les `make check`. Avec yq 4.44.3, `test-starter-engine.sh` les saute en effet.
 - `test-run-unit-tests.sh` : ses dépôts jetables reçoivent `tests/lib/parallele.sh`, que deux tests déclarent au registre.
+- Défaut trouvé par la suite complète : `starter-engine` rouge avec « pid … is not a child of this shell », vert seul. Cause
+  prouvée en forçant le numéro de processus suivant (`ns_last_pid`) : Bash oublie le code d'un processus terminé dès que son
+  numéro est redonné, et `wait` rend alors 127, ou 0 pour un volet en échec. Chaque volet écrit désormais son code dans un
+  fichier ; un fichier absent est un échec. `test-parallele.sh` couvre les deux sens. `check-dogfood-drift.sh` ne crée aucun
+  processus entre ses six lancements et son attente : non concerné.

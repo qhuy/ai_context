@@ -15,6 +15,8 @@ tmp="$1"; . "$2"
 ok() { sleep "$1"; echo "ok $1"; return 0; }
 milieu() { false; echo "suite atteinte"; return 0; }
 quitte() { echo "raison"; exit 1; }
+# Code rendu par wait quand Bash a oublié le volet (numéro de processus redonné).
+[ -z "${WAIT_RC:-}" ] || wait() { builtin wait "$@" || true; return "$WAIT_RC"; }
 shift 2
 for part in "$@"; do par_run "${part/ /-}" $part; done
 par_wait
@@ -35,6 +37,8 @@ for jobs in 1 4; do
     ! grep -qE "suite atteinte|tout vert" <<< "$out" || die "échec avalé : $out"
   done
 done
+if WAIT_RC=0 bash "$tmp/essai.sh" "$tmp" "$lib" milieu >/dev/null 2>&1; then die "échec avalé quand wait rend 0"; fi
+WAIT_RC=127 bash "$tmp/essai.sh" "$tmp" "$lib" "ok 0" >/dev/null 2>&1 || die "volet vert refusé quand wait rend 127"
 if AI_CONTEXT_TEST_INNER_JOBS=x bash "$tmp/essai.sh" "$tmp" "$lib" >/dev/null 2>&1; then die "réglage invalide accepté"; fi
 
 echo "✅ test-parallele PASS"
