@@ -297,8 +297,10 @@ LOT_SCALAR_KEYS=" id scope title status feature outcome pr rounds requested_by h
 LOT_LIST_KEYS=" depends_on touches required_reviews "
 LOT_BLOCK_KEYS=" progress "
 # YQ_CTX : texte vide qui dépend du nœud courant. yq produit un texte littéral même quand le filtre
-# précédent n'a rien gardé (`select(false) | "N"` affiche N) : chaque ligne émise lui ajoute ce
-# terme, pour n'être produite que si le nœud existe.
+# précédent n'a rien gardé (`select(false) | "N"` affiche N) : chaque ligne émise part d'un texte
+# tiré du nœud (ce terme, un nom de clé ou un type) et reçoit son préfixe par `sub("^"; …)`, qui
+# ne produit rien sans nœud. Jamais `"N" + …` : de yq 4.45.2 à 4.45.4, `+` rend l'opérande présent
+# quand l'autre manque, et un fichier de lot sain est refusé (« pas une table de clés »).
 YQ_CTX='(tag | sub(".*"; ""))'
 # Types YAML acceptés pour une valeur scalaire, un élément de liste et une sous-clé de progress.
 YQ_SCALAR_TAG='(tag == "!!str" or tag == "!!int" or tag == "!!float" or tag == "!!bool")'
@@ -380,16 +382,16 @@ check_lot_file() {
   [[ "$bad" -eq 0 ]] || return 1
   # 4. Structure lue par yq. Lignes : N (en-tête qui n'est pas une table), Q (clé non textuelle),
   # K clé, T clé type, E clé (élément ou sous-clé invalide), Z clé (vide), P sous-clé de progress.
-  q="(select(tag != \"!!map\") | \"N\" + $YQ_CTX), (select(tag == \"!!map\") | keys | .[] | select(tag != \"!!str\" or (test(\"^[a-z_]+\$\") | not)) | \"Q\" + $YQ_CTX), (select(tag == \"!!map\") | keys | .[] | select(tag == \"!!str\" and test(\"^[a-z_]+\$\")) | \"K\" + strenv(AIC_SEP) + .)"
+  q="(select(tag != \"!!map\") | $YQ_CTX | sub(\"^\"; \"N\")), (select(tag == \"!!map\") | keys | .[] | select(tag != \"!!str\" or (test(\"^[a-z_]+\$\") | not)) | $YQ_CTX | sub(\"^\"; \"Q\")), (select(tag == \"!!map\") | keys | .[] | select(tag == \"!!str\" and test(\"^[a-z_]+\$\")) | sub(\"^\"; \"K\" + strenv(AIC_SEP)))"
   for k in $LOT_SCALAR_KEYS $LOT_LIST_KEYS $LOT_BLOCK_KEYS; do
-    q="$q, (select(tag == \"!!map\" and has(\"$k\")) | \"T\" + strenv(AIC_SEP) + \"$k\" + strenv(AIC_SEP) + (.$k | tag))"
-    q="$q, (select(tag == \"!!map\") | .$k | select((tag == \"!!str\" and . == \"\") or ((tag == \"!!seq\" or tag == \"!!map\") and length == 0)) | \"Z\" + strenv(AIC_SEP) + \"$k\" + $YQ_CTX)"
+    q="$q, (select(tag == \"!!map\" and has(\"$k\")) | .$k | tag | sub(\"^\"; \"T\" + strenv(AIC_SEP) + \"$k\" + strenv(AIC_SEP)))"
+    q="$q, (select(tag == \"!!map\") | .$k | select((tag == \"!!str\" and . == \"\") or ((tag == \"!!seq\" or tag == \"!!map\") and length == 0)) | $YQ_CTX | sub(\"^\"; \"Z\" + strenv(AIC_SEP) + \"$k\"))"
   done
   for k in $LOT_LIST_KEYS $LOT_BLOCK_KEYS; do
-    q="$q, (select(tag == \"!!map\") | .$k | select(tag == \"!!seq\" or tag == \"!!map\") | .[] | select(($YQ_SCALAR_TAG | not) or (tag == \"!!str\" and . == \"\")) | \"E\" + strenv(AIC_SEP) + \"$k\" + $YQ_CTX)"
+    q="$q, (select(tag == \"!!map\") | .$k | select(tag == \"!!seq\" or tag == \"!!map\") | .[] | select(($YQ_SCALAR_TAG | not) or (tag == \"!!str\" and . == \"\")) | $YQ_CTX | sub(\"^\"; \"E\" + strenv(AIC_SEP) + \"$k\"))"
   done
-  q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag == \"!!str\" and test(\"^[a-z_][a-z0-9_]*\$\")) | \"P\" + strenv(AIC_SEP) + .)"
-  q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag != \"!!str\" or (test(\"^[a-z_][a-z0-9_]*\$\") | not)) | \"E\" + strenv(AIC_SEP) + \"progress\" + $YQ_CTX)"
+  q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag == \"!!str\" and test(\"^[a-z_][a-z0-9_]*\$\")) | sub(\"^\"; \"P\" + strenv(AIC_SEP)))"
+  q="$q, (select(tag == \"!!map\") | .progress | select(tag == \"!!map\") | keys | .[] | select(tag != \"!!str\" or (test(\"^[a-z_][a-z0-9_]*\$\") | not)) | $YQ_CTX | sub(\"^\"; \"E\" + strenv(AIC_SEP) + \"progress\"))"
   if ! out="$(printf '%s\n' "$hdr" | AIC_SEP="$sep" yq "$q" 2>&1)"; then
     lot_refuse "structure de l'en-tête illisible par yq ($(head -1 <<<"$out"))"
     return 1
@@ -487,8 +489,8 @@ check_lot_file() {
     for v in "${envs[@]}"; do
       key="${v%%=*}"
       case "$key" in
-        AIC_V_*) k="${key#AIC_V_}"; q="$q${q:+, }(select((.$k == strenv($key)) | not) | \"X\" + strenv(AIC_SEP) + \"$k\" + $YQ_CTX)" ;;
-        AIC_P_*) k="progress.${key#AIC_P_}"; q="$q${q:+, }(select((.$k == strenv($key)) | not) | \"X\" + strenv(AIC_SEP) + \"$k\" + $YQ_CTX)" ;;
+        AIC_V_*) k="${key#AIC_V_}"; q="$q${q:+, }(select((.$k == strenv($key)) | not) | $YQ_CTX | sub(\"^\"; \"X\" + strenv(AIC_SEP) + \"$k\"))" ;;
+        AIC_P_*) k="progress.${key#AIC_P_}"; q="$q${q:+, }(select((.$k == strenv($key)) | not) | $YQ_CTX | sub(\"^\"; \"X\" + strenv(AIC_SEP) + \"$k\"))" ;;
       esac
     done
     # Lire d'abord, écrire ensuite (voir l'étape 3).

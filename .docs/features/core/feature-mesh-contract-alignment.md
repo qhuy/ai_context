@@ -8,8 +8,6 @@ depends_on:
   - core/index-contract-v2
   - product/product-portfolio-loop
 touches:
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
   - tests/unit/test-build-feature-index-fallback.sh
   - .docs/features/core/feature-mesh-contract-alignment.md
   - .docs/features/core/feature-mesh-contract-alignment.worklog.md
@@ -19,6 +17,8 @@ touches_shared:
   - template/.ai/schema/feature.schema.json
   - .docs/features/core/feature-mesh.md
   - .docs/features/product/product-portfolio-loop.md
+  - .ai/scripts/build-feature-index.sh
+  - template/.ai/scripts/build-feature-index.sh.jinja
 product:
   initiative: product/ai-context-stability-migration
   contribution: "Aligne le parser fallback sans yq sur les champs product.portfolio définis par le schema et consommés par les rapports product."

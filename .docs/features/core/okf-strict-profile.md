@@ -12,8 +12,6 @@ depends_on:
 touches:
   - .ai/schema/feature.schema.json
   - template/.ai/schema/feature.schema.json
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
   - .ai/scripts/migrate-okf-type.sh
   - template/.ai/scripts/migrate-okf-type.sh.jinja
   - .docs/FEATURE_TEMPLATE.md
@@ -32,6 +30,8 @@ touches_shared:
   - template/.ai/scripts/check-features.sh.jinja
   - copier.yml
   - tests/smoke-test.sh
+  - .ai/scripts/build-feature-index.sh
+  - template/.ai/scripts/build-feature-index.sh.jinja
 product: {}
 keywords:
   - champ type absent devient bloquant
