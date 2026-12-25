@@ -25,6 +25,8 @@ touches:
   - template/.agents/skills/aic/**
   - template/.agents/skills/aic-document-feature/**
   - template/.agents/skills/aic-ship/**
+  - .ai/scripts/check-skills-parity.sh
+  - template/.ai/scripts/check-skills-parity.sh.jinja
 touches_shared:
   - .ai/index.md
   - template/.ai/index.md.jinja

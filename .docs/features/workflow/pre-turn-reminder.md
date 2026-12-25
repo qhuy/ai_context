@@ -14,6 +14,8 @@ touches:
   - tests/unit/test-context-config-keys.sh
   - tests/unit/test-pre-turn-reminder-compact.sh
   - tests/unit/test-pre-turn-reminder-session.sh
+  - .ai/scripts/measure-context-size.sh
+  - template/.ai/scripts/measure-context-size.sh.jinja
 touches_shared:
   - template/.ai/scripts/features-for-path.sh.jinja
 progress:

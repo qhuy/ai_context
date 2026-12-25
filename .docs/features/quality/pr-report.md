@@ -8,9 +8,7 @@ depends_on:
   - core/feature-mesh
 touches:
   - .ai/scripts/pr-report.sh
-  - .ai/scripts/review-delta.sh
   - template/.ai/scripts/pr-report.sh.jinja
-  - template/.ai/scripts/review-delta.sh.jinja
   - tests/unit/test-review-delta-shared.sh
   - tests/unit/test-pr-report-glob-match.sh
 touches_shared:
@@ -20,6 +18,8 @@ touches_shared:
   - PROJECT_STATE.md
   - CHANGELOG.md
   - tests/smoke-test.sh
+  - .ai/scripts/review-delta.sh
+  - template/.ai/scripts/review-delta.sh.jinja
 progress:
   phase: done
   step: "pr-report/review-delta livrés : markdown, JSON, exclusions docs, aic review/ship et no-write validés"

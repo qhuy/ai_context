@@ -28,6 +28,7 @@ touches:
   - AGENTS.md
   - CLAUDE.md
   - .docs/FEATURE_TEMPLATE.md
+  - .ai/scripts/check-runtime-template-mirror.sh
 touches_shared:
   - README_AI_CONTEXT.md
   - tests/smoke-test.sh

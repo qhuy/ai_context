@@ -11,6 +11,7 @@ touches:
   - .ai/workflows/feature-audit.md
   - template/.ai/workflows/feature-audit.md.jinja
   - template/.ai/scripts/audit-features.sh.jinja
+  - .ai/scripts/audit-features.sh
 touches_shared:
   - tests/smoke-test.sh
   - tests/unit/test-audit-features-open-status.sh
