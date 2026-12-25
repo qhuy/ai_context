@@ -111,7 +111,7 @@ L'agent propose `scope/id` ; l'utilisateur corrige ou demande un auto-check ; l'
 
 - Acceptance : scénario bob-cadrage rejoué (correction + go simultanés, id changé par auto-check) ⇒ l'agent re-présente au lieu de créer ; un id nommant un non-couvert est refusé au moment de la proposition.
 - Acceptance, cas inverse : réexamen demandé avec le go (« poses-toi la question si le nom est cohérent — go »), proposition gardée ⇒ l'agent annonce « id conservé » avec sa raison en une ligne et crée la fiche sans redemander de go.
-- Acceptance, élément structurant : id inchangé mais périmètre ou touches modifiés après le go ⇒ l'agent re-présente `ancien → nouveau` au lieu de créer, dans `aic-frame` comme dans `feature-new`.
+- Acceptance, élément structurant : id inchangé mais scope, périmètre ou touches modifiés après le go ⇒ l'agent re-présente `ancien → nouveau` au lieu de créer, dans `aic-frame` comme dans `feature-new`.
 - Relecture croisée des 4 copies `aic-frame` et des paires runtime/miroir.
 - `bash .ai/scripts/check-dogfood-drift.sh`
 - `bash .ai/scripts/build-feature-index.sh --write`
