@@ -84,5 +84,5 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-25 — update (reprise de la PR 78 sur la version 2.1.1)
 - Intent : intégrer à `main` le travail de la PR 78, en conflit depuis le lot des règles métier du 2026-12-18.
 - Fichiers/surfaces : les mêmes que la PR 78. Dans les quatre copies d'`aic-frame`, seule la clause sur l'id est reprise ; la ligne voisine sur les références métier reste celle de `main`. Dans la fiche et ce journal, les entrées des deux côtés sont gardées.
-- Décision : une nouvelle PR remplace la PR 78 (accord de l'utilisateur du 2026-12-25) ; aucune clause n'est réécrite. Les relectures des 2026-12-11 et 2026-12-12 portent sur l'ancien delta et sont gardées comme historique.
+- Décision : une nouvelle PR remplace la PR 78 (accord de l'utilisateur du 2026-12-25) ; aucune clause n'est réécrite. Les relectures des 2026-12-11 et 2026-12-12 portent sur l'ancien delta : elles restent dans la PR 78 et ne sont pas recopiées ici.
 - Relecture : agent indépendant en contexte neuf, non croisée (CLI de relecture non connectée dans ce conteneur). Constat levé : entrées ajoutées au `CHANGELOG.md`. Constat N5 du 2026-12-12 levé aussi : le scénario d'acceptation « élément structurant » cite le scope.
