@@ -54,6 +54,7 @@ class Modification(unittest.TestCase):
 
     def test_lecture_d_un_test_n_est_pas_un_lancement(self):
         for commande, attendu in (("timeout 80 bash tests/unit/a.sh | tail", True), ("x=1; for t in a; do bash tests/unit/$t.sh; done", True),
+                                  ("for t in tests/unit/a.sh; do timeout 9 bash $t; done", True), ('bash "$d/tests/unit/a.sh"', True),
                                   ("o=$(bash tests/unit/a.sh 2>&1)", True), ("bash .ai/scripts/f.sh tests/unit/a.sh", False),
                                   ("bash x.sh; cat tests/unit/a.sh", False)):
             self.assertEqual(banc.lance_un_test(commande, "tests/unit/"), attendu, commande)

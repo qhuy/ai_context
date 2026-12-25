@@ -172,8 +172,8 @@ def lance_un_test(commande: str, tests: str) -> bool:
     """Un test est exécuté, pas seulement lu : pytest, ou un interpréteur suivi, dans la même commande simple, d'un test."""
     if tests == "pytest":
         return re.search(r"(^|[\s/])pytest\b", commande) is not None
-    return any(re.match(r"\s*(?:\w+=\S*\s+|if\s+|do\s+|time\s+|timeout\s+\S+\s+|!\s+|\(\s*)*(?:ba)?sh\s+(?:-\w+\s+)*\"?" + re.escape(tests), c)
-               for c in re.split(r"[;&|\n]+|\$\(", commande))
+    boucle = re.search(r"\bfor \w+ in [^;\n]*" + re.escape(tests), commande) and re.search(r"(?<![\w./-])(?:ba)?sh \"?\$", commande)
+    return bool(boucle) or re.search(r"(?<![\w./-])(?:ba)?sh (?:-\w+ )*\"?[^\s;&|]*" + re.escape(tests) + r"(?=[^\s;&|])", commande) is not None
 
 
 def refus_du_controle(depot: Path, depart: str, message: str) -> list[str] | None:

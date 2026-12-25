@@ -75,9 +75,9 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "banc de modification (tests/bench/modification.py) joué le 2026-12-25 : 32 essais, huit demandes ; 14 réussites sur 16 avec une page de règles, 13 sur 16 avec toutes (16 sur 16 si signaler une décision contraire suffit) ; pas de gain mesuré des règles longues"
+  step: "banc de modification (tests/bench/modification.py) joué le 2026-12-25 : 32 essais, huit demandes ; 14 réussites sur 16 avec une page de règles, 13 sur 16 avec toutes (16 sur 16 si signaler une décision contraire suffit) ; pas de gain de réussite mesuré des règles longues ; 12 essais de plus avec la page complétée : 11 réussites, 7 acceptations au contrôle de commit, seuil de 9 non atteint"
   blockers: []
-  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-regles-modification.md, tableau « Règle par règle ». Prochaine étape : construire le noyau avec la page tests/bench/modification/noyau.md à la place de l'index, le reste en modules facultatifs, puis l'essayer sur un projet externe et sur TFVC. À trancher par l'utilisateur : confirmer avant d'aller contre une décision écrite (page) ou appliquer en le signalant (règle actuelle)."
+  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-regles-modification.md, tableau « Règle par règle ». Prochaine étape : reclasser CHANGELOG.md et README.md en touches_shared dans les fiches qui les possèdent, puis construire le noyau avec la page tests/bench/modification/noyau.md à la place de l'index, le reste en modules facultatifs, puis l'essayer sur un projet externe et sur TFVC. À trancher par l'utilisateur : confirmer avant d'aller contre une décision écrite (page) ou appliquer en le signalant (règle actuelle)."
   updated: 2026-12-25
 ---
 
@@ -111,8 +111,10 @@ passer de 8 à 12 réussites sur 12 et divisent la durée médiane par deux ; le
 en lecture. Signal exploratoire (quatre questions gagnées, aucune perdue, p = 0,125), qui ne dit rien des modifications ([rapport](../../../docs/benchmarks/reports/2026-12-25-memoire-reprise.md)).
 
 La campagne suivante, le même jour, mesure les règles sur huit demandes de modification. Une page de règles donne 14 réussites sur
-16, toutes les règles 13, ou 16 si signaler une décision contraire suffit. Fiche, tests et commit sont tenus partout, sans
-contrôle automatique. Les règles longues sont candidates à des modules facultatifs, pas à la suppression ([rapport](../../../docs/benchmarks/reports/2026-12-25-regles-modification.md)).
+16, toutes les règles 13, ou 16 si signaler une décision contraire suffit. Les tests sont lancés partout, mais les
+textes longs font lancer plus souvent le contrôle des fiches (9 sur 12 contre 5). Complétée d'une ligne, la page le fait lancer 12 fois
+sur 12 ; le contrôle de commit n'accepte pourtant que 7 modifications sur 12, sous le seuil de 9 fixé d'avance, car la ligne nommait la
+variante qui ignore les tests et le `CHANGELOG.md`. Les règles longues sont candidates à des modules facultatifs, pas à la suppression ([rapport](../../../docs/benchmarks/reports/2026-12-25-regles-modification.md)).
 
 ## Objectif
 
