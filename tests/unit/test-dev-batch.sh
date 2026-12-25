@@ -470,15 +470,15 @@ cas accepte-01 'title: true\n'
 cas accepte-02 'title: "x"\ndepends_on: [essai-01, "b c"]\nprogress:\n  phase: implement\n  note: 3\n'
 ACCEPTES="commente-01 commente-02 commente-03 essai-01 essai-02 essai-03 essai-04 essai-05 essai-06 essai-07 essai-08 accepte-01 accepte-02"
 YQ_INVALIDE="frontmatter YAML invalide (refusé par yq"
-# rejet-24 : le texte de yq avant « control characters » varie selon sa version ; la
-# parenthèse finale est celle qui ferme le message de refus de dev-batch.sh, elle
-# rattache donc le motif à ce refus-là.
+# rejet-24 : le texte de yq varie selon sa version, avant « control characters » et, depuis
+# yq 4.53, après « not allowed » (« (value: 27) ») ; seul le milieu est commun. Chaque motif
+# est cherché dans les lignes de refus seulement, et le refus doit être unique.
 DIVERGE="valeur lue différemment par yq et par le lecteur commun"
 REFUS="rejet-20|$YQ_INVALIDE
 rejet-21|$YQ_INVALIDE
 rejet-22|$YQ_INVALIDE
 rejet-23|clé « depends_on » : élément de liste vide, imbriqué ou d'un type non scalaire
-rejet-24|control characters are not allowed)
+rejet-24|control characters are not allowed
 rejet-25|$YQ_INVALIDE
 rejet-26|$YQ_INVALIDE
 rejet-27|clé « progress » vide
@@ -521,9 +521,14 @@ while IFS= read -r spec; do
   n="${spec%%|*}"; motif="${spec#*|}"
   rc=0; out="$(dev check-lot "$lots/$n.md")" || rc=$?
   check "refus $n : code 4" "4" "$rc"
-  contains "refus $n : motif" "$motif" "$out"
+  contains "refus $n : motif" "$motif" "$(printf '%s\n' "$out" | grep '^LOT: REFUS' || true)"
   check "refus $n : un seul motif" "1" "$(printf '%s\n' "$out" | grep -c '^LOT: REFUS')"
 done <<< "$REFUS"
+# Aucune ligne des filtres yq ne part d'un texte littéral (`| "N" + …`) : de yq 4.45.2 à 4.45.4,
+# `+` rend l'opérande présent quand l'autre manque, et un fichier de lot sain est refusé. La CI
+# n'a qu'une version de yq : ce contrôle sur le texte du script tient lieu d'essai sur celles-là.
+# Forme cherchée : une barre verticale, puis un texte entre guillemets (échappés ou non), puis `+`.
+check "filtres yq : aucune ligne émise à partir d'un texte littéral" "0" "$(grep -cE '\|[[:space:]]*\\?"[^"\\]*\\?"[[:space:]]*\+' "$source_root/.ai/scripts/dev-batch.sh" || true)"
 for n in 30 31; do
   rc=0; out="$(LC_ALL=C dev check-lot "$lots/rejet-$n.md")" || rc=$?
   check "LC_ALL=C : refus rejet-$n : code 4" "4" "$rc"
