@@ -55,10 +55,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "fin de tour Claude : les fichiers de fiches écrits automatiquement (journaux, phases) sont listés dans un systemMessage ; rien sans écriture ; blocage et avertissement du gate inchangés"
+  step: "tests rapides déclarés par le projet lancés en fin de tour, rouge bloquant une fois par contenu"
   blockers: []
   resume_hint: "Rouverte le 2026-10-17 (objectif O4, écritures automatiques visibles). Vérifier en conditions réelles l'affichage du systemMessage dans Claude Code ; Codex n'exécute pas l'archivage en fin de tour, donc rien à afficher côté Codex."
-  updated: 2026-10-17
+  updated: 2026-12-25
 ---
 
 # Forcer la fraîcheur documentaire en fin de tour (gate Stop)
@@ -79,6 +79,7 @@ Rendre déterministe la promesse « avant DONE, la doc de la feature impactée e
 - `stop-doc-gate.sh` : orchestrateur read-only qui traduit l'échec de fraîcheur en `{"decision":"block","reason":…}` (mécanisme de blocage Claude Code), gère `stop_hook_active` (anti-boucle) et l'échappatoire `AIC_DOC_GATE=off`. Signale les **orphelins** (chemin substantiel couvert par aucune feature) en **avertissement non bloquant**.
 - `stop-sequence.sh` : hook `Stop` unique qui **sérialise** le gate read-only AVANT l'archivage (`auto-worklog-flush` → `auto-progress` → `context-relevance-log summary`). Nécessaire car les hooks Stop tournent en parallèle.
 - Câblage `Stop` dans `.claude/settings.json` (+ jinja) ramené à un seul hook (`stop-sequence.sh`).
+- Tests rapides déclarés par le projet (`quality.fast_test_cmd`, facultatif) : lancés en fin de tour, rouge bloquant.
 - Helper `_lib.sh` `path_in_coverage_scope` (+ readers `coverage`) pour la définition « substantiel ».
 - Documentation : `QUALITY_GATE.md` (section dédiée) + jinja.
 
@@ -113,6 +114,9 @@ Surface = wiring `Stop` + orchestrateur. Scope primaire `workflow` (famille `sto
 
 - 2026-10-17 — écritures automatiques visibles, recherche de réutilisation (`.ai/rules/utility-reuse.md`). Requêtes : `features-search.sh` « fichiers modifiés depuis un marqueur », « écritures automatiques visibles fin de tour » (aucune fiche) ; code : `rg -- -newer .ai/scripts/*.sh`. Candidats examinés : `feature_docs_newer_than` et `feature_mesh_dirs_newer_than` (`.ai/scripts/_lib.sh:234-296`, `core/feature-index-cache`). Choix : **réutiliser** la définition canonique du dossier des fiches (`AI_CONTEXT_FEATURES_DIR` de `_lib.sh`, `docs_root` rendu par Copier) ; **comparaison locale** d'empreintes dans `stop-sequence.sh`, car les deux candidats comparent des dates (précision du système de fichiers, horloge), rendent un booléen, se limitent aux fiches canoniques de profondeur 2 ou aux dossiers et n'énumèrent ni journaux ni annexes ; un seul appelant, donc pas de nouvelle capacité commune.
 
+- 2026-12-25 — Vérifier le résultat, pas seulement la doc (demande de Huy, « réparer les vérifications »). Le gate bloquait sur une fiche oubliée, jamais sur un test rouge. Choix : une commande **déclarée** par le projet, jamais devinée ; absente, rien ne change. Déclencheur : le contenu hors documentation diffère de la branche par défaut, commits de la branche compris, car un agent commite souvent avant de finir son tour. Verdict mémorisé par contenu dans le dossier Git, hors du dépôt versionné. Un même rouge ne bloque qu'une fois : un échec étranger au travail ne doit pas enfermer l'agent. Il est rejoué à chaque fin de tour, car la réparation peut être hors du dépôt (dépendance installée, service démarré) ; un vert et un dépassement de délai ne sont pas rejoués. Le rouge est mémorisé avec les fichiers que les tests viennent d'écrire ; un rapport qui change à chaque tour sans être ignoré par Git relance donc les tests. Les processus lancés par les tests sont arrêtés à la fin et si le hook est interrompu. Sans dépôt distant, la base est la branche locale `main` ou `master` ; en travaillant directement dessus, un rouge déjà commité n'est pas vu.
+- 2026-12-25 — Réutilisation (`.ai/rules/utility-reuse.md`) : `content_tree` de `check-baseline-regression.sh` calcule déjà l'arbre du contenu courant, mais reste interne à ce script et inclut la documentation. La partager demanderait de modifier `_lib.sh`, donc sept fiches ; copie locale de cinq lignes retenue. À factoriser si un troisième appelant apparaît.
+
 ## Comportement attendu
 
 1. Fin de tour Claude → `stop-sequence.sh` (hook `Stop` unique).
@@ -136,6 +140,8 @@ Surface = wiring `Stop` + orchestrateur. Scope primaire `workflow` (famille `sto
 - Entrée : payload Stop JSON sur stdin (`stop_hook_active`).
 - Sortie blocage : `{"decision":"block","reason":<str>}` sur stdout, exit 0.
 - Sortie warn orphelin : stderr + `{"hookSpecificOutput":{"hookEventName":"Stop","additionalContext":<str>}}`, exit 0.
+- Configuration : `quality.fast_test_cmd` (absente = pas de tests) et `quality.fast_test_timeout` (secondes, 60 par défaut, 90 au plus), lues dans `.ai/project/config.yml` puis `.ai/config.yml` ; `AI_CONTEXT_FAST_TEST_CMD` surcharge la commande ; `AIC_TEST_GATE=off` coupe ce seul contrôle. Git seulement.
+- Tests rouges : blocage avec la fin du journal. Même contenu déjà rouge, relance après blocage ou délai dépassé : `systemMessage`, sans blocage.
 - Code retour toujours 0 (le blocage passe par le JSON, pas l'exit code).
 - Nouveau mode CLI réutilisable : `check-feature-freshness.sh --worktree [--warn|--strict]`.
 
@@ -150,6 +156,7 @@ Surface = wiring `Stop` + orchestrateur. Scope primaire `workflow` (famille `sto
 5. Worklog de la feature aussi modifié → gate passe.
 6. Orphelin substantiel → avertissement (stderr), pas de block.
 7. Sequencer : block → archivage sauté ; pass → archivage exécuté.
+8. Tests rapides : rien sans changement ou pour la seule documentation ; vert réutilisé ; rouge bloquant une fois ; relance non bloquante ; délai dépassé signalé ; rouge déjà commité détecté.
 
 Read-only : `tests/unit/test-read-only-checks-contract.sh` étendu (`--worktree --warn` et `stop-doc-gate.sh` ne créent pas l'index).
 

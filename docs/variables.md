@@ -156,6 +156,22 @@ de même toute valeur `legacy` en modèle ou en effort (code 2).
 
 Sur un dépôt qui contient du code (champ `code=present` des lignes `BASELINE: skipped`), `aic-dev` exige aussi `quality.full_test_cmd` : sans elle, la proposition dit `en session (raison : commande de suite complète absente)` et `aic.sh dev` le signale (ligne `- non-régression`, déterminée par `check-baseline-regression.sh --plan`, qui n'exécute rien). Un dépôt documentaire garde le comportement antérieur.
 
+## Tests rapides de fin de tour
+
+À poser dans `.ai/project/config.yml`. Sans `fast_test_cmd`, rien ne tourne.
+
+```yaml
+quality:
+  fast_test_cmd: 'python -m pytest -q'
+  fast_test_timeout: 60   # secondes, 90 au plus
+```
+
+La commande tourne en fin de tour, sous Git, quand le contenu hors documentation
+diffère de la branche par défaut. Un échec bloque la fin de tour une fois par
+contenu ; un succès est réutilisé tant que rien ne change. Au-delà du délai, elle
+est arrêtée et l'absence de verdict est affichée. `AIC_TEST_GATE=off` coupe ce
+contrôle, `AI_CONTEXT_FAST_TEST_CMD` surcharge la commande.
+
 ## Configuration de la recherche documentaire
 
 `context.retrieval.additional_roots` déclare les dossiers documentaires à

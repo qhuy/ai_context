@@ -332,3 +332,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 | `.github/workflows/ai-context-check.yml:180` et `:184` | `--warn`, puis `--base … --strict` | étape en échec |
 
 - Fichier illisible au commit : la fraîcheur refuse maintenant avant la barrière quand `.ai/project/config.yml` est illisible ; le test de la barrière est adapté (journal de `quality/review-evidence-gate`).
+
+## 2026-12-25 — code de blocage en hook Claude (traversée par `workflow/git-hooks`)
+
+- 2026-12-25 (demande de Huy, « réparer les vérifications », porté par `workflow/git-hooks`) : `check-commit-features.sh` rend 2 au lieu de 1 quand Claude l'appelle, seul code qui bloque une commande dans Claude Code ; en hook Git et en appel explicite, le code 1 et les règles de cette fiche ne changent pas.

@@ -83,7 +83,7 @@ fi
 # des ecritures automatiques quand il y en a.
 if [[ -n "$system_msg" ]] && command -v jq >/dev/null 2>&1; then
   if [[ -n "$gate_out" ]] && printf '%s' "$gate_out" | jq -e . >/dev/null 2>&1; then
-    printf '%s' "$gate_out" | jq -c --arg m "$system_msg" '. + {systemMessage: $m}'
+    printf '%s' "$gate_out" | jq -c --arg m "$system_msg" '.systemMessage = ([.systemMessage // empty, $m] | join("\n"))'
   else
     [[ -n "$gate_out" ]] && printf '%s\n' "$gate_out" >&2
     jq -nc --arg m "$system_msg" '{systemMessage: $m}'

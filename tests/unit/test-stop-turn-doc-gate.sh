@@ -143,4 +143,104 @@ out="$(printf '{"stop_hook_active":false}' | bash .ai/scripts/stop-sequence.sh 2
 grep -q '"decision":"block"' <<<"$out" && fail "sequencer ne devrait plus bloquer une fois la doc touchee"
 grep -q 'auto' .docs/features/core/sample.worklog.md || fail "l'archivage aurait du tourner sur un pass (worklog auto-appende)"
 
+# ── Cas 8 : tests rapides déclarés (quality.fast_test_cmd) ──
+git add -A >/dev/null && git commit -qm "chore: avant tests rapides" >/dev/null
+runs="$tmp.runs"; : > "$runs"
+trap 'rm -rf "$tmp" "$runs" "$runs.ok"' EXIT
+cat > quick.sh <<SH
+echo run >> "$runs"
+grep -q 'casse' src/app.ts && { echo "ECHEC_ATTENDU"; exit 1; }
+grep -q 'lent' src/app.ts && sleep 30
+grep -q 'enfant' src/app.ts && { sleep 4321 & }
+grep -q 'rapport' src/app.ts && { cat /proc/sys/kernel/random/uuid > rapport.txt 2>/dev/null || date > rapport.txt; exit 1; }
+grep -q 'dehors' src/app.ts && { [ -f "$runs.ok" ] || exit 1; }
+exit 0
+SH
+cat >> .ai/config.yml <<'YAML'
+quality:
+  fast_test_cmd: "bash quick.sh"
+  fast_test_timeout: 2
+YAML
+git add -A >/dev/null && git commit -qm "chore: tests rapides" >/dev/null
+stop() { printf '{"stop_hook_active":%s}' "${1:-false}" | bash .ai/scripts/stop-doc-gate.sh 2>/dev/null; }
+count() { wc -l < "$runs" | tr -d ' '; }
+edit() { printf '%s\n' "$1" > src/app.ts; printf -- '- %s\n' "$1" >> .docs/features/core/sample.worklog.md; }
+
+out="$(stop)"
+[[ -z "$out" && "$(count)" == 0 ]] || fail "sans changement, les tests rapides ne doivent pas tourner"
+printf -- '- doc seule\n' >> .docs/features/core/sample.worklog.md
+out="$(stop)"
+[[ "$(count)" == 0 ]] || fail "un changement de documentation seul ne doit pas lancer les tests rapides"
+
+edit 'vert'
+out="$(stop)"
+[[ -z "$out" && "$(count)" == 1 ]] || fail "tests verts : une exécution, sans sortie"
+printf -- '- doc encore\n' >> .docs/features/core/sample.worklog.md
+out="$(stop)"
+[[ -z "$out" && "$(count)" == 1 ]] || fail "contenu déjà vert : le verdict doit être réutilisé"
+
+edit 'casse'
+out="$(stop)"
+jq -e '.decision == "block" and (.reason | contains("ECHEC_ATTENDU"))' <<<"$out" >/dev/null \
+  || fail "tests rouges : blocage avec la fin du journal attendu"
+out="$(stop)"
+jq -e '.decision == null and (.systemMessage | contains("toujours rouges"))' <<<"$out" >/dev/null \
+  || fail "même rouge : affiché, sans second blocage"
+[[ "$(count)" == 3 ]] || fail "même rouge : la commande doit être rejouée"
+edit 'casse encore'
+out="$(stop true)"
+jq -e '.decision == null and (.systemMessage | contains("rouges après correction"))' <<<"$out" >/dev/null \
+  || fail "relance après blocage : rouge affiché, jamais bloquant"
+edit 'casse a la main'
+out="$(printf '{}' | AIC_TEST_GATE=off bash .ai/scripts/stop-doc-gate.sh 2>/dev/null)"
+[[ -z "$out" ]] || fail "AIC_TEST_GATE=off doit couper les tests rapides"
+out="$(printf '{}' | bash .ai/scripts/stop-sequence.sh 2>/dev/null)"
+grep -q 'ECHEC_ATTENDU' <<<"$out" || fail "le séquenceur doit relayer le blocage des tests"
+
+edit 'lent'
+SECONDS=0
+out="$(stop)"
+jq -e '.decision == null and (.systemMessage | contains("sans verdict"))' <<<"$out" >/dev/null \
+  || fail "tests trop longs : signalés, non bloquants"
+[[ "$SECONDS" -lt 15 ]] || fail "tests trop longs : la commande devait être arrêtée"
+
+# Un rouge réparé hors du dépôt n'est plus annoncé rouge.
+edit 'dehors'
+out="$(stop)"
+grep -q '"decision":"block"' <<<"$out" || fail "rouge attendu avant la réparation hors du dépôt"
+: > "$runs.ok"
+out="$(stop true)"
+[[ -z "$out" ]] || fail "rouge réparé hors du dépôt : aucun message attendu ($out)"
+
+# Un test qui écrit un fichier suivi par Git ne bloque qu'une fois.
+edit 'rapport'
+out="$(stop)"
+grep -q '"decision":"block"' <<<"$out" || fail "rouge attendu pour le test qui écrit un rapport"
+out="$(stop)"
+jq -e '.decision == null and (.systemMessage | contains("toujours rouges"))' <<<"$out" >/dev/null \
+  || fail "rapport réécrit par le test : second blocage"
+rm -f rapport.txt
+
+# Aucun processus de test ne survit, ni à une fin normale ni à une interruption.
+alive() { ps -eo args 2>/dev/null | grep -c "^sleep $1\$" || true; }
+edit 'enfant'
+out="$(stop)"
+sleep 0.3
+[[ -z "$out" && "$(alive 4321)" == 0 ]] || fail "processus laissé par les tests après une fin normale"
+edit 'interrompu'
+AI_CONTEXT_FAST_TEST_CMD='sleep 4322' bash .ai/scripts/stop-doc-gate.sh </dev/null >/dev/null 2>&1 & gate=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [[ "$(alive 4322)" == 0 ]] || break; sleep 0.3; done
+[[ "$(alive 4322)" != 0 ]] || fail "le test interrompu n'a pas démarré"
+kill -TERM "$gate"; wait "$gate" 2>/dev/null || true
+sleep 0.3
+[[ "$(alive 4322)" == 0 ]] || fail "processus laissé par les tests après une interruption"
+
+# Un changement déjà commité reste testé tant que la branche par défaut ne l'a pas.
+git update-ref refs/remotes/origin/main HEAD
+edit 'casse commitee'
+git add -A >/dev/null && git commit -qm "chore: casse" >/dev/null
+out="$(stop)"
+grep -q '"decision":"block"' <<<"$out" || fail "un rouge commité sur la branche doit bloquer"
+[[ -z "$(git status --porcelain)" ]] || fail "le verdict mémorisé ne doit pas apparaître dans le dépôt"
+
 echo "✅ test-stop-turn-doc-gate PASS"

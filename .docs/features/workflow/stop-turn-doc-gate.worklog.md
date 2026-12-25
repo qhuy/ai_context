@@ -87,3 +87,10 @@
 ## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
 
 - `template/.claude/settings.json.jinja` : entrée `PreToolUse` TFVC ajoutée ; contrôle de fin de tour inchangé (lot suivant).
+
+## 2026-12-25 19:20 — review / tests rapides de fin de tour
+
+- `stop-doc-gate.sh` lance `quality.fast_test_cmd` quand elle est posée ; `stop-sequence.sh` conserve le message du gate à côté de la liste des écritures ; délai du hook `Stop` porté de 20 à 120 s (Claude et Codex).
+- Décision : contrôle dans le gate existant plutôt qu'un nouveau script — Claude et Codex l'appellent déjà — à déplacer si le script grossit encore.
+- next : essayer en conditions réelles dans TradToHell après publication (`quality.fast_test_cmd: "python -m pytest -q"`).
+- Relecture du lot par un second agent (Claude, même famille de modèle ; Codex n'est pas disponible dans cet environnement, donc pas de preuve de relecture croisée déposée) : « go avec réserves », cinq constats. Tous corrigés et testés : refus de commit à tort sur des commandes voisines, rouge jamais rejoué, processus de test survivants, second blocage quand le test écrit un fichier, fausse alerte de hooks inactifs dans une copie de travail liée.

@@ -143,6 +143,55 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   set +e; run_check "git commit --message=invalidemessage"; rc=$?; set -e
   [[ "$rc" -ne 0 ]] || fail "--message=... (bare, sans espace) aurait dû être extrait et refusé"
 
+  # Hook Claude : seul le code 2 bloque la commande (le code 1 la laisse passer).
+  set +e; run_check 'git commit -m "sans type"'; rc=$?; set -e
+  [[ "$rc" -eq 2 ]] || fail "hook Claude : message invalide, code 2 attendu (reçu $rc)"
+  printf 'autre\n' > src/app.ts; git add src/app.ts
+  set +e; run_check 'npm test && git commit -m "feat: sans fiche"'; rc=$?; set -e
+  [[ "$rc" -eq 2 ]] || fail "hook Claude : feat sans fiche, code 2 attendu (reçu $rc)"
+  set +e; CLAUDE_COMMIT_MSG="sans type" bash .ai/scripts/check-commit-features.sh >/dev/null 2>&1; rc=$?; set -e
+  [[ "$rc" -eq 1 ]] || fail "appel explicite : code 1 attendu (reçu $rc)"
+  printf 'sans type\n' > bad.txt
+  set +e; bash .ai/scripts/check-commit-features.sh bad.txt >/dev/null 2>&1; rc=$?; set -e
+  [[ "$rc" -eq 1 ]] || fail "hook Git : code 1 attendu (reçu $rc)"
+  # Ce qui n'est pas lisible sans ambiguïté avant l'exécution reste au hook Git.
+  for ok in 'git add -A && git commit -m "feat: fiche ajoutée juste avant"' \
+            'git commit --amend -m "feat: reprise"' \
+            'git commit -a -m "feat: tout"' \
+            'git commit -m "$msg"' \
+            'cd /tmp/autre && git commit -m "init"' \
+            'git -C /tmp/autre commit -m "init"' \
+            'echo "git commit" ; grep -m "1" x' \
+            $'cat > n.md <<\'EOF\'\ngit commit -m "exemple"\nEOF' \
+            $'rg \'git add|git commit -m "wip"\' docs' \
+            $'gh issue create --body "exemple :\ngit commit -m \'wip\'\nfin"' \
+            'printf "fix: nouveau\n" > msg.txt && git commit -F msg.txt' \
+            'git commit -m "feat: x" .docs/features/back/real.md src/app.ts' \
+            'git -c core.autocrlf=false add .docs && git commit -m "feat: x"' ; do
+    set +e; run_check "$ok"; rc=$?; set -e
+    [[ "$rc" -eq 0 ]] || fail "hook Claude : refus à tort (code $rc) : $ok"
+  done
+  set +e; run_check 'git add -A && git commit -m "sans type"'; rc=$?; set -e
+  [[ "$rc" -eq 2 ]] || fail "hook Claude : le format reste jugé après git add (reçu $rc)"
+  # Formes collées, groupées ou par heredoc : lues comme les autres.
+  for bad in 'git commit -m"wip"' "git commit -am 'wip'" 'git commit -qm "wip"' \
+             $'git commit -m "$(cat <<\'EOF\'\nwip\n\nfix: plus bas\nEOF\n)"' \
+             $'git commit -F - <<\'EOF\'\nwip\nEOF' \
+             $'git commit -q \\\n  -m "wip"' ; do
+    set +e; run_check "$bad"; rc=$?; set -e
+    [[ "$rc" -eq 2 ]] || fail "hook Claude : code 2 attendu (reçu $rc) : $bad"
+  done
+  git reset -q; git checkout -q -- src/app.ts
+
+  # Le message lu est celui du commit, pas un texte de la commande suivante.
+  for ok in $'git commit -m "fix: ok" && cat > n.txt <<\'EOF\'\nbonjour\nEOF' \
+            $'git commit -m "fix: ok" && gh pr create --body "$(cat <<\'EOF\'\nbonjour\nEOF\n)"' \
+            'git commit --no-edit && docker run -m "512m" image' \
+            'git commit --author "A B <a@b.c>" -m "fix: auteur; et suite" 2>&1 | tail -1' ; do
+    set +e; run_check "$ok"; rc=$?; set -e
+    [[ "$rc" -eq 0 ]] || fail "hook Claude : texte voisin pris pour le message (code $rc) : $ok"
+  done
+
   # Régression P1 : un -m "..." valide contenant littéralement --message= ne
   # doit pas être mal-extrait par la branche --message= (ordre des elif).
   set +e; run_check 'git commit -m "fix: gérer --message=... et -F dans check-commit-features"'; rc=$?; set -e

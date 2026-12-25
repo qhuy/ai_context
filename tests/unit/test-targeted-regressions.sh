@@ -192,6 +192,7 @@ if require_copier_or_skip; then
   echo "  ✓ modes adoption standard/lite/strict"
 
   # Rendu neuf, core.hooksPath seul, sans chmod : pre-commit doit tourner.
+  # La trace de Git nomme le hook à la ligne run_command ou start_command selon la version.
   (
     cd "$tmp/mode-standard"
     export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -201,7 +202,7 @@ if require_copier_or_skip; then
     git config core.hooksPath .githooks
     git add -A
     if ! GIT_TRACE=1 git commit -q -m "chore: seed" >"$tmp/commit.log" 2>&1 \
-      || ! grep 'start_command: .githooks/pre-commit' "$tmp/commit.log" >/dev/null; then
+      || ! grep -E '(run|start)_command:.*\.githooks/pre-commit' "$tmp/commit.log" >/dev/null; then
       echo "✗ rendu neuf : pre-commit non exécuté sans chmod"
       grep -v 'trace:' "$tmp/commit.log" | tail -5
       exit 1

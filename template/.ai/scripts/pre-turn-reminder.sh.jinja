@@ -212,7 +212,18 @@ fi
 # Aucune lecture de stdin ni de VCS.
 nudge_section=$'\n── Lot cadré (fiche stricte, un scope) : proposer « Exécution : aic-dev (…) | en session (raison : …) » ; le go vaut accord pour ce choix. ──\n'
 
-full_reminder="${reminder}${feature_section}${nudge_section}"
+# Hooks Git livrés mais inactifs dans cette copie (clone neuf, session distante) :
+# les contrôles du commit et de l'envoi ne tourneraient pas. Un autre gestionnaire
+# de hooks (core.hooksPath posé ailleurs, commit-msg déjà installé) n'est pas signalé.
+hooks_section=""
+if [[ -f "$repo_root/.githooks/commit-msg" ]] \
+  && installed_hook="$(cd "$repo_root" && git rev-parse --git-path hooks/commit-msg 2>/dev/null)" \
+  && ! (cd "$repo_root" && test -f "$installed_hook") \
+  && [[ -z "$(git -C "$repo_root" config --get core.hooksPath 2>/dev/null || true)" ]]; then
+  hooks_section=$'\n⚠️ Contrôles Git inactifs dans cette copie : commits et envois ne sont pas vérifiés. Activer : `git config core.hooksPath .githooks && chmod +x .githooks/*`.\n'
+fi
+
+full_reminder="${reminder}${feature_section}${nudge_section}${hooks_section}"
 
 log_debug "reminder length : {% raw %}${#full_reminder}{% endraw %}"
 

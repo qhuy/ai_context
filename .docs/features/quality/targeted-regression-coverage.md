@@ -153,3 +153,4 @@ Aucun deploiement progressif n'est requis. Le rollback retirerait uniquement des
   avec les mêmes 3 397/1 011/2 386 compteurs que le diagnostic indépendant.
 - 2026-05-12 : creation depuis l'item Q4 du plan AI Debate `0013`.
 - 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : `test-targeted-regressions.sh` vérifie les droits des hooks du gabarit et l'exécution de `pre-commit` sur un rendu neuf.
+- 2026-12-25 (traversée par `workflow/git-hooks`) : le cas « rendu neuf, pre-commit sans chmod » de `test-targeted-regressions.sh` accepte aussi la trace de Git 2.43 (`run_command`) ; ce qu'il vérifie ne change pas.
