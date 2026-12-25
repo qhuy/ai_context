@@ -492,3 +492,21 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   `XDG_STATE_HOME=<journaux>/.etat`, toujours, après la coupure de la maintenance de git. Ces variables n'entrent pas dans
   l'empreinte du registre des tests (seules `AIC_STARTER_*`, `PERF_*` et `UV_*` y entrent) : aucun relevé perdu.
 - `test-run-unit-tests.sh`, groupe « 4 quinquies » : deux contrôles rouges sur l'ancien lanceur, verts sur le nouveau.
+
+## 2026-12-25 — parties indépendantes des tests longs lancées ensemble
+
+- Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide ». `test-starter-engine.sh`, `test-tech-stack-presets.sh` et `check-dogfood-drift.sh`
+  (lu par `test-dogfood-drift-extra.sh`) faisaient l'un après l'autre des rendus Copier indépendants. Les deux
+  tests passent par `par_run` et `par_wait`, le contrôle de dérive a sa propre attente ; la sortie d'une partie en échec est rendue entière et le test échoue.
+- Mesure, Linux, 4 cœurs, chaque test seul, yq 4.55.1, avant (`8181e6f0`) puis après, tous verts : `starter-engine`
+  510 → 289 s, `tech-stack-presets` 325 → 198 s, `dogfood-drift-extra` 93 → 11 s, soit 928 → 498 s. Dans la suite complète
+  à 4 tâches, le gain est plus faible, car les quatre cœurs étaient déjà pris : la limite est le calcul (un rendu Copier
+  coûte environ 2,4 s de processeur). Une première comparaison de suites entières (1 311 et 1 152 s) est écartée : yq avait
+  changé entre les deux et la seconde sautait les `make check`. Avec yq 4.44.3, `test-starter-engine.sh` les saute en effet.
+- `test-run-unit-tests.sh` : ses dépôts jetables reçoivent `tests/lib/parallele.sh`, que deux tests déclarent au registre.
+- Défaut trouvé par la suite complète : `starter-engine` rouge avec « pid … is not a child of this shell », vert seul. Cause
+  prouvée en forçant le numéro de processus suivant (`ns_last_pid`) : Bash oublie le code d'un processus terminé dès que son
+  numéro est redonné, et `wait` rend alors 127, ou 0 pour un volet en échec. Chaque volet écrit désormais son code dans un
+  fichier ; un fichier absent est un échec. `test-parallele.sh` couvre les deux sens. `check-dogfood-drift.sh` ne crée aucun
+  autre processus entre ses six lancements et son attente : risque négligeable.
+- Relecture de ce correctif : « go avec réserves ». Un volet tué par SIGTERM passait pour réussi ; corrigé et testé.

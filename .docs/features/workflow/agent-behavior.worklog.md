@@ -35,15 +35,6 @@
 - Impact : comportement agentique clarifie dans l'entrypoint lean ; aucun changement runtime.
 - Validation portée par les checks Q3.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/index.md
-  - template/.ai/index.md.jinja
-
 ## 2026-07-03 — done
 - Intent : clôturer la couche comportementale agent après vérification Pack A, coût contexte et dogfood.
 - Fichiers/surfaces : `.docs/features/workflow/agent-behavior.md`, `.docs/features/workflow/agent-behavior.worklog.md`.
@@ -365,3 +356,9 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 
 - Sujet 7 (`docs/audit/2026-12-19-inventaire-regles.md`) : `.ai/agent/initiative-contract.md` (+ miroir) nomme les deux exceptions à l'accord avant commit (proposition `Exécution : aic-dev`, chantier autonome) au lieu d'une « seule exception », et renvoie aux bonnes sections. Aucune autorisation nouvelle.
 - HANDOFF du lot — from_scope: workflow ; to_scope: quality (`quality/doc-freshness`) ; status: accepté (accord utilisateur du 2026-12-19) ; files_touched: rappel de session, `feature-resume`, `business-knowledge`, `knowledge.sh`, miroir `audit-features`, `initiative-contract` ; pending: `QUALITY_GATE.md` (sujets 2 et 3) ; risks: retrait d'une option de script distribuée.
+
+## 2026-12-25 — contrat de restitution raccourci
+
+- Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide » : corps de `response-style.md` (+ miroir) réécrit, de 26 915 à 10 103 octets ; plafond ajouté au test.
+- Projets installés : le fichier garde son chemin et les titres cités ailleurs ; la mise à jour ne demande rien, TFVC compris.
+- HANDOFF du lot — from_scope: workflow ; to_scope: quality (`quality/gate-rapide`, `quality/review-evidence-gate`, `quality/touches-breadth-guard`), core (`core/dogfood-runtime-sync`, `core/starter-engine`, `core/tech-stack-presets`, `core/template-engine`) ; status: accepté (même demande) ; pending: liens fichiers-fiches à valider par le mainteneur ; risks: consigne utile perdue dans le raccourci.

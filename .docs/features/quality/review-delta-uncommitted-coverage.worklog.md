@@ -40,10 +40,6 @@
 - Cross-touch : freshness ajoutées sur core/dogfood-runtime-sync, core/feature-index-cache, core/template-engine, quality/pr-report.
 - Phase bumpée implement → review. Prêt à commit `feat(quality): couvrir le delta uncommitted dans review-delta.sh`.
 
-## 2026-05-06 23:57 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
-
 ## 2026-05-07 — corrections post-review Codex (3 findings)
 - Codex post-review du commit `c2f6146` : 3 findings sérieux + 2 corrections actées.
 
@@ -68,19 +64,6 @@
 - 8 cas PASS dans `tests/unit/test-review-delta-uncommitted.sh` (5 originaux + rename + path tricky + path avec espaces + cas 7 avec capture exit code).
 - check-features, check-dogfood-drift PASS.
 
-## 2026-05-07 00:06 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - .ai/scripts/review-delta.sh
-  - template/.ai/scripts/_lib.sh.jinja
-  - template/.ai/scripts/review-delta.sh.jinja
-  - tests/unit/test-review-delta-uncommitted.sh
-
-## 2026-05-07 00:11 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
-  - template/.ai/scripts/review-delta.sh.jinja
-
 ## 2026-05-07 — freshness
 - Impact indirect : `_lib.sh::path_matches_touch` refactoré (regex path-aware) bénéficie
   à `review-delta.sh` qui utilise `features_matching_path`. Le matcher est maintenant
@@ -88,34 +71,10 @@
 - Aucun changement sur `review-delta.sh` lui-même.
 - Validation : test-review-delta-uncommitted (8 cas) PASS, smoke-test PASS.
 
-## 2026-05-07 01:00 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `review-delta.sh` et `_lib.sh` remplacent la source Git directe par le provider VCS. La section historique `uncommitted` devient `local changes` et reste couverte par les tests existants.
 - Validation portée par `core/vcs-provider-abstraction` : `test-review-delta-uncommitted.sh` PASS.
 
-## 2026-05-07 01:10 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-05-07 01:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-05-07 17:33 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-05-07 18:04 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 ## 2026-05-12 — impact partagé contrat lock index
 
 - Fichiers/surfaces : `.ai/scripts/_lib.sh`, `template/.ai/scripts/_lib.sh.jinja`.
@@ -128,25 +87,6 @@
 - `review-delta.sh` ne reconstruit plus `.ai/.feature-index.json` implicitement.
 - Le rapport utilise un index temporaire hors repo ; les sections committed/uncommitted et la compat `--committed-only` restent inchangées.
 - Validation : `test-review-delta-uncommitted.sh` PASS, `test-review-delta-shared.sh` PASS, test no-write ciblé PASS.
-
-## 2026-06-01 14:22 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
-  - template/.ai/scripts/review-delta.sh.jinja
-
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
 
 ## 2026-07-03 — done
 - Intent : clôturer `quality/review-delta-uncommitted-coverage` après livraison historique et généralisation provider VCS.

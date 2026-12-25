@@ -11,7 +11,7 @@
 #  3. Compatibilité : une réponse `tech_profile` existante garde ses règles, à la
 #     création comme après `copier update` depuis v1.20.0. Les trois comportements
 #     de Copier sur lesquels repose ce montage (voir copier.yml) sont rejoués ici.
-# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v1.20.0
+# registre: modules=code-de-depart,rendu-et-regles,cadre-agents plus=tag:v1.20.0 plus=tests/lib/parallele.sh
 
 set -euo pipefail
 
@@ -63,8 +63,10 @@ mkdir -p "$src"
 cp "$repo_root/copier.yml" "$src/copier.yml"
 cp -R "$repo_root/template" "$src/template"
 
-# render <nom> <scope_profile> [clé=valeur...]
-render() {
+# Les rendus sont indépendants : tous partent ici, en parallèle, depuis les lignes
+# `render …` de ce fichier ; chaque `render` plus bas vérifie que le sien est là.
+. "$repo_root/tests/lib/parallele.sh"
+render_now() {
   local name="$1" scope="$2"; shift 2
   local data=() kv
   for kv in "$@"; do data+=(--data "$kv"); done
@@ -72,6 +74,16 @@ render() {
     --data project_name="tech-$name" --data scope_profile="$scope" \
     ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
     || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
+  printf '%s\n' "$name $scope $*" >"$tmp/$name.rendu"
+}
+while read -r _ name args; do
+  # shellcheck disable=SC2086 # arguments simples, sans guillemets
+  par_run "$name" render_now "$name" $args
+done < <(grep '^render ' "$repo_root/tests/unit/test-tech-stack-presets.sh")
+par_wait || exit 1
+# render <nom> <scope_profile> [clé=valeur...]
+render() {
+  [[ "$(cat "$tmp/$1.rendu" 2>/dev/null)" == "$1 $2 ${*:3}" ]] || fail "$1 : rendu absent ou fait avec d'autres réponses"
 }
 has() { [[ -e "$tmp/$1/$2" ]] || fail "$1 : $2 absent"; }
 hasnt() { [[ ! -e "$tmp/$1/$2" ]] || fail "$1 : $2 ne devrait pas être rendu"; }
@@ -517,8 +529,8 @@ upd-react-minimal|minimal|react-next||react
 upd-dotnet-backend|backend|dotnet-clean-cqrs|dotnet|
 upd-generic|fullstack|generic|none|none
 "
-while IFS='|' read -r name scope tech want_back want_front; do
-  [[ -n "$name" ]] || continue
+update_scenario() { # <nom> <scope_profile> <tech_profile> <back attendu> <front attendu>
+  local name="$1" scope="$2" tech="$3" want_back="$4" want_front="$5"
   ws="$tmp/$name"
   copier copy --defaults --trust --vcs-ref=v1.20.0 \
     --data project_name="$name" --data scope_profile="$scope" --data tech_profile="$tech" \
@@ -569,7 +581,11 @@ while IFS='|' read -r name scope tech want_back want_front; do
     ( cd "$ws" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "update $ref" >/dev/null 2>&1 || true )
   done
   echo "  ✓ $name : règles et réponses conservées après deux updates"
+}
+while IFS='|' read -r name scope tech want_back want_front; do
+  [[ -z "$name" ]] || par_run "$name" update_scenario "$name" "$scope" "$tech" "$want_back" "$want_front"
 done < <(printf '%s\n' "$scenarios")
+par_wait || exit 1
 
 # ─── 3c. Python après copier update (core/tech-python-preset, PRE-4) ───
 # Avec la nouvelle valeur : un projet v1.20.0 qui choisit python à l'update reçoit

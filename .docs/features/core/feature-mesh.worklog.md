@@ -1,10 +1,6 @@
 # Worklog — core/feature-mesh
 
 
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/check-features.sh.jinja
-
 ## 2026-05-04 — freshness
 - Impact documentaire : `.docs/FEATURE_TEMPLATE.md` précise la granularité et le nommage des fiches feature.
 - Changement porté par `workflow/feature-granularity`.
@@ -30,12 +26,6 @@
 - HANDOFF : édition du frontmatter de 6 fiches hors core (product/quality/workflow) = pure maintenance du contrat mesh, aucun changement de comportement de ces features. Confirmé par l'utilisateur (option « narrow touches d'abord »).
 - Suivi : appliquer la même convention à `_lib.sh` et autres configs partagées si la cascade se reproduit.
 - Validation : index rebuild → `copier.yml` bloquant sur 4 core uniquement ; `check-features --no-write` PASS.
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-  - template/.ai/scripts/check-features.sh.jinja
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
 
 ## 2026-06-29 — reconciliation id schema<->checker (C2b)
 - check-features.sh : regex id alignee sur le schema kebab-strict (etait tolerante a l'underscore). runtime + jinja. scope inchange (pas de pattern schema). 0 fiche en violation.
@@ -106,11 +96,6 @@
 - `check-features.sh` (+ miroir template) : commentaire du bloc `type` seul. Il annonçait encore « Phase 0 : optionnel + warn ; deviendra requis en vN+1 » et « Jamais bloquant ici » juste au-dessus du `ko` bloquant depuis v1.0 — reformulé sur le régime réel. Aucun changement du contrat frontmatter ni de la sévérité (les 7 clés obligatoires restent celles du 2026-07-24).
 - Détail complet de l'arbitrage (test `test-okf-type.sh` périmé recentré plutôt que gate desserré, trou de mesh du test de contrat, mutation testing) dans `core/okf-strict-profile`.
 
-## 2026-08-06 20:16 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-  - template/.ai/scripts/check-features.sh.jinja
-
 ## 2026-08-20 — validation ciblée du champ keywords
 
 - `keywords` reste optionnel mais, s'il est présent, `check-features.sh` exige un tableau de chaînes
@@ -131,12 +116,6 @@
   bloquant ; un type invalide reste bloquant.
 - Validation prévue : test de recherche ciblé, check du mesh, parité dogfood et gate finale.
 - Next : mesurer l'adoption sur les prochaines fiches touchées avant de considérer un gate strict.
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .docs/FEATURE_TEMPLATE.md
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
-
 
 ## 2026-09-08 — éviter SIGPIPE dans la validation documentaire
 

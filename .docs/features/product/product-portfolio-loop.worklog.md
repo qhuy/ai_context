@@ -38,10 +38,6 @@
 - Aucun changement sur le contrat initiative/roadmap/traceability produit.
 - Validation associée : `check-feature-freshness.sh` (staged) PASS attendu.
 
-## 2026-05-07 14:20 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
 ## 2026-05-08 — freshness
 - Impact indirect : nettoyage drift README runtime/template + note mainteneur PROJECT_STATE (driver core/dogfood-runtime-sync).
 - Aucun changement de contrat propre a cette feature.
@@ -79,63 +75,11 @@
 - Test : ajout de `tests/unit/test-product-reports-read-only.sh`.
 - Validation : `test-product-reports-read-only` PASS, `check-product-links --strict` PASS, `aic.sh product-status` PASS, `aic.sh product-portfolio` PASS, `aic.sh product-review product/ai-context-stability-migration` PASS.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-19 12:39 — auto
-- Fichiers modifiés :
-  - .ai/index.md
-  - .ai/scripts/check-dogfood-drift.sh
-  - template/.ai/index.md.jinja
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-dogfood-drift.sh
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - .ai/scripts/dogfood-update.sh
-  - tests/smoke-test.sh
-
-## 2026-06-19 18:03 — auto
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/schema/feature.schema.json
-  - template/.ai/scripts/aic.sh.jinja
-  - template/.ai/scripts/build-feature-index.sh.jinja
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
 
 ## 2026-06-28 — couverture incidente (Phase 0 audit : exclusion guardrails dans check-dogfood-drift)
 - Surface partagée touchée (`.ai/scripts/check-dogfood-drift.sh` : ajout `.ai/guardrails.md` aux exclusions). Aucun changement de comportement propre à cette feature. (Coût de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -156,17 +100,8 @@
 - `build-feature-index.sh` touché pour fallback/frontmatter et robustesse id/scope. Les champs `product.portfolio.*` consommés par cette boucle restent inchangés.
 - Décision : aucune réouverture produit ; entrée de freshness uniquement.
 
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/build-feature-index.sh
-  - template/.ai/scripts/build-feature-index.sh.jinja
-
 ## 2026-07-24 — couverture incidente (v1.0, type requis)
 - `FEATURE_TEMPLATE.md` (+ miroir template) : `type` documenté comme requis depuis v1.0 (commentaire inline + liste « Frontmatter obligatoire »). Aucun changement des champs `product.*` ni de la boucle portfolio.
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-product-links.sh
 
 ## 2026-08-20 — handoff core vers product / propriété documentaire
 
@@ -182,11 +117,6 @@
   `product.*`, aucun score et aucun rapport portfolio ne changent.
 - Freshness uniquement, due à la co-propriété historique du starter. Le scope produit n'est pas
   rouvert ; validation et décision restent dans `core/feature-intent-retrieval`.
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .docs/FEATURE_TEMPLATE.md
-  - template/{{docs_root}}/FEATURE_TEMPLATE.md.jinja
 
 ## 2026-09-17 — Contrat de réutilisation technique
 

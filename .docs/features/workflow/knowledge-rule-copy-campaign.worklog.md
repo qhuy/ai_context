@@ -112,10 +112,6 @@ Preuve : `knowledge-rule-copy-campaign/review/2026-11-27-passage-2.md` ; `check-
 - Gate du périmètre : test-knowledge-rule-copies, test-knowledge-copy-campaign, test-knowledge-business-links, test-knowledge-neighbor-repos, test-knowledge-source-contract, test-knowledge-workflow, test-business-knowledge-pointers, test-schema-driven-required, test-template-jinja-raw-braces, test-surface-manifest, test-check-skills-parity, test-check-shims-project-owned-skills : tous verts. `check-dogfood-drift` : aligné (après recopie du miroir de `knowledge.sh`, oubliée au premier passage). `check-feature-freshness --worktree --strict` : OK ; `--staged --strict` prévisualisé avec un index temporaire : OK, index réel vide. `check-features` : PASS.
 - Verdict : **Modification vérifiée**. « Prêt à livrer » attend l'accord de l'utilisateur pour la relecture adverse (au plus trois passages) puis la non-régression complète.
 
-## 2026-11-27 15:48 — auto
-- Fichiers modifiés :
-  - tests/unit/test-knowledge-rule-copies.sh
-
 ## 2026-11-27 — lot 2 : relecture adverse, passage 1 et correction
 
 Règle d'arrêt reprise du lot 1 : au plus trois passages, arrêt dès `go` ou `go avec réserves`, réserves notées ici ; entre deux passages, seuls les constats bloquants réels sont corrigés, avec un test chacun ; au troisième passage bloquant, arrêt et décision remontée à l'utilisateur.

@@ -18,10 +18,6 @@
 ## 2026-06-26 — couverture incidente (workflow/feature-consolidation-nudge)
 - Surface partagée touchée (.claude/settings.json, jinjas template, ou .ai/workflows/feature-update.md) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `stop-doc-gate.sh` utilise le provider VCS pour lister les changements locaux. Comportement bloquant inchangé.
 - Validation portée par `core/vcs-provider-abstraction`.
@@ -40,11 +36,6 @@
 ## 2026-07-06 — requalification Claude-only → protocole partagé (suite HANDOFF)
 - Corps de fiche + `QUALITY_GATE.md` (+ jinja) : le gate Stop n'est plus décrit « Claude-only » — protocole `decision:block` partagé, branché par défaut côté Claude et opt-in côté Codex via `.codex/hooks.json`. Warn orphelins : canal Claude, ignoré par Codex. Aucun changement de logique.
 - Validation portée par `workflow/codex-hooks-parity`.
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - .claude/settings.json
-  - template/.claude/settings.json.jinja
 
 ## 2026-08-07 — alignement du défaut hooks Codex
 - Intent : corriger les sections courantes restées sur l'ancien opt-in après la décision R5 du chantier restitution.

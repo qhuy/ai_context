@@ -21,10 +21,6 @@
 - 2026-12-09 — Contrôle de forme de `knowledge_parts` ajouté à `check-features.sh` et au schéma des fiches (propriétaire `core/feature-mesh`, accord de l'utilisateur pour ce passage d'une partie à l'autre).
 - 2026-12-09 — Ronde de correction après la revue non croisée `review/2026-12-09-6456f8bc.md` (go avec réserves) : la procédure `business-knowledge.md` (et modèle) dit que `knowledge_parts` n'est lu que sur une fiche `reference` ou `contract` ; `check-features.sh` (et miroir) n'avertit plus pour une liste de parts vide sur une fiche ordinaire ; cas ajouté au test.
 
-## 2026-12-09 09:56 — auto
-- Fichiers modifiés :
-  - tests/unit/test-knowledge-reference-repos.sh
-
 ## 2026-12-16 10:45 — DONE
 
 ### Evidence

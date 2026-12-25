@@ -1,35 +1,6 @@
 # Worklog — quality/doctor
 
 
-## 2026-04-28 11:23 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - PROJECT_STATE.md
-  - README.md
-  - tests/smoke-test.sh
-
-## 2026-04-28 11:38 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
-## 2026-04-28 11:57 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - PROJECT_STATE.md
-
-## 2026-04-28 12:04 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - PROJECT_STATE.md
-  - README.md
-  - template/.ai/scripts/doctor.sh.jinja
-  - tests/smoke-test.sh
-
-## 2026-04-28 12:16 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - PROJECT_STATE.md
-
 ## 2026-05-12 — veille Claude/Codex
 - Impact direct : `doctor` execute maintenant le check non destructif `check-agent-config.sh` avant les checks de references.
 - Parite template : `template/.ai/scripts/doctor.sh.jinja` alignee.

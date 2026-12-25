@@ -39,27 +39,6 @@
 - Validation : prévue via `bash -n`, `check-*`, `aic ship` et smoke ciblé.
 - Next : commit dédié `fix:` après quality gate.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-feature-done/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-done/workflow.md.jinja
-  - template/.agents/skills/aic-feature-handoff/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-handoff/workflow.md.jinja
-  - template/.agents/skills/aic-feature-new/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-new/workflow.md.jinja
-  - template/.agents/skills/aic-feature-resume/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-resume/workflow.md.jinja
-  - template/.agents/skills/aic-feature-update/SKILL.md.jinja
-  - template/.agents/skills/aic-feature-update/workflow.md.jinja
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.agents/skills/aic-quality-gate/SKILL.md.jinja
-  - template/.agents/skills/aic-quality-gate/workflow.md.jinja
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-  - template/.agents/skills/aic-status/SKILL.md.jinja
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-status/SKILL.md.jinja
-
 ## 2026-05-08 — freshness
 - Impact indirect : nettoyage drift README runtime/template + note mainteneur PROJECT_STATE (driver core/dogfood-runtime-sync).
 - Aucun changement de contrat propre a cette feature.
@@ -90,80 +69,17 @@
 
 - `copier.yml` reçoit un plancher `_min_copier_version: "9.0.0"` (setting moteur, porté par core/template-engine). Aucun impact sur le périmètre de cette feature ; entrée de traçabilité car `copier.yml` reste dans son `touches:`.
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - copier.yml
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-
 ## 2026-06-08 — freshness PROJECT_STATE v0.13.0 (audit DOC-1)
 - Intent : corriger l'écart doc↔réalité relevé par l'audit hebdo (DOC-1) — `PROJECT_STATE.md` restait bloqué sur v0.12.0 alors que v0.13.0 est releasée (CHANGELOG + tag `v0.13.0`), en violation de la checklist `RELEASE.md:57`.
 - Fichiers/surfaces : `PROJECT_STATE.md` (version publiée, section « État actuel » v0.13.0, liste des tags). Aucun changement de surface `aic`.
 - Décision : ajouter une section « État actuel (v0.13.0) » (contrat read-only des checks, index contract v2, surface CLI `aic` breaking, installation Codex `.agents/`) et conserver l'état v0.12.0 en rappel.
 - Validation : `check-ai-references`, `check-features --no-write`, `check-dogfood-drift.sh` (PROJECT_STATE root-only, non templaté).
 
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-onboard/SKILL.md.jinja
-  - template/.agents/skills/aic-onboard/workflow.md.jinja
-  - template/.claude/skills/aic-onboard/SKILL.md.jinja
-  - template/.claude/skills/aic-onboard/workflow.md.jinja
-  - tests/smoke-test.sh
-
-## 2026-06-19 15:14 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - docs/upgrading.md
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 18:03 — auto
-## 2026-06-08 16:51 — auto
-- Fichiers modifiés :
-  - PROJECT_STATE.md
-
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - MIGRATION.md
-  - copier.yml
-  - docs/upgrading.md
-  - template/.ai/scripts/aic.sh.jinja
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-06-29 — PROJECT_STATE : note mainteneur remediation (A7)
 - Ajout note 2026-06-29 pointant vers le frame de remediation (registre de reprise) + resume des durcissements de session. Vue mainteneur rendue exacte (audit A7).
@@ -203,10 +119,6 @@
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2 commit ④)
 - `MIGRATION.md` : nouveau § « Shims Copilot / Cursor — élagage AGENTS.md natif » (conséquences copier update, enable_copilot_shim, rollback). Aucun changement de la surface `aic`. Validation portée par `core/agents-md-shim-canonical`.
 
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - MIGRATION.md
-
 ## 2026-07-07 — couverture incidente (fix post-review, core/agents-md-shim-canonical)
 - MIGRATION.md / docs/upgrading.md : sémantique `copier update` des shims élagués corrigée sur preuve empirique (copier update ne supprime jamais un chemin `_exclude`). Aucun changement du contrat propre de cette fiche. Validation portée par `core/agents-md-shim-canonical`.
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
@@ -233,10 +145,6 @@
 - Surface `aic.sh` touchée pour N3 : registre de fichiers temporaires avec cleanup EXIT, sans supprimer le répertoire rendu par `template-diff` qui reste volontairement inspectable.
 - Contrat public inchangé : mêmes commandes `aic`, meilleur nettoyage des fichiers intermédiaires.
 - Validation prévue : `bash -n .ai/scripts/aic.sh template/.ai/scripts/aic.sh.jinja`, `aic status`/checks finaux.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - MIGRATION.md
 
 ## 2026-07-16 — HANDOFF commande okf-indexes
 - Propriété directe de `aic.sh` conservée ; les features consommatrices sont reclassées en `touches_shared:`.
@@ -273,11 +181,6 @@
 ## 2026-07-24 — couverture incidente (v1.0, retrait gemini)
 - `README_AI_CONTEXT.md` (+ miroir template) : mention cross-agent réduite à Claude/Codex/Cursor/Copilot. Aucun changement de la surface `aic`. Détail dans `core/agents-md-shim-canonical`.
 
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/aic.sh
-  - template/.ai/scripts/aic.sh.jinja
-
 ## 2026-07-24 — v1.0 / classification CLI en 4 niveaux (pilotage P16 Bloc A)
 - Décision utilisateur (Bloc A, question 2) : classification validée telle que proposée.
 - `aic.sh --help` (+ miroir template, vérifié identique) restructuré : en-tête expliquant les 4 niveaux et leur garantie SemVer, puis sections `── stable ──` (10), `── stable-maintenance ──` (17), `── deprecated ──` (3), `── interne ──` (1).
@@ -305,22 +208,6 @@
 
 ## 2026-08-06 — release v1.0.1 : ligne de version
 - `PROJECT_STATE.md` : « Dernière version publiée » passée à v1.0.1. Aucun changement de la surface `aic` elle-même — le contenu de la release est un fix de `check-product-links` et un resserrement du périmètre de la parité skills au namespace réservé `aic`/`aic-*`, dont cette fiche reste propriétaire côté nommage.
-
-## 2026-08-06 22:27 — auto
-- Fichiers modifiés :
-  - PROJECT_STATE.md
-
-## 2026-08-07 12:35 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-review/workflow.md.jinja
-  - template/.agents/skills/aic-ship/workflow.md.jinja
-  - template/.claude/skills/aic-review/workflow.md.jinja
-  - template/.claude/skills/aic-ship/workflow.md.jinja
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - README_AI_CONTEXT.md
-  - template/README_AI_CONTEXT.md.jinja
 
 ## 2026-08-20 — impact core/feature-intent-retrieval
 
@@ -385,15 +272,6 @@
 - Le tag local `v1.1.3` est autorisé sur le commit de release ; le push reste soumis à une
   confirmation séparée.
 
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - template/.agents/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-
-## 2026-09-01 12:21 — auto
-- Fichiers modifiés :
-  - PROJECT_STATE.md
-
 ## 2026-09-07 — couverture incidente (core/feature-intent-retrieval)
 
 - Le manifeste de surface reconnaît la nouvelle clé effectivement lue `context.retrieval.additional_roots`.
@@ -431,10 +309,6 @@
 - La surface publique `aic`, ses alias et le manifeste ne changent pas ; le script corrigé est un point d'entrée interne déjà livré en v1.3.0.
 - Tag et publication non exécutés à ce stade.
 
-## 2026-09-11 18:04 — auto
-- Fichiers modifiés :
-  - PROJECT_STATE.md
-
 ## 2026-09-12 — ajout additif : usage-claude / usage-codex (interne)
 
 - Item C6 du registre `.docs/pilots/2026-09-12-cout-execution-agents.md`, suivi principal dans `product/agent-efficacy-benchmark`. Deux routes ajoutées au dispatch et à l'aide de `aic.sh`, niveau **interne** : `usage-claude` (`usage-report.sh`) et `usage-codex` (`codex-usage.sh`), classées avec `search` — dépendent d'un format de transcript externe non contractuel.
@@ -442,18 +316,8 @@
 - Miroir `template/.ai/scripts/aic.sh.jinja` identique (dispatch + aide).
 - `tests/unit/test-surface-manifest.sh` PASS (routes stable/deprecated/interne, aucune route du dispatch absente de l'aide).
 
-## 2026-09-12 08:50 — auto
-- Fichiers modifiés :
-  - .ai/scripts/aic.sh
-  - template/.ai/scripts/aic.sh.jinja
-  - tests/unit/test-surface-manifest.sh
-
 ## 2026-09-12 — release v1.5.0
 - `PROJECT_STATE.md` et `CHANGELOG.md` basculés vers v1.5.0 ; voir la ligne Historique de la fiche.
-
-## 2026-09-15 11:49 — auto
-- Fichiers modifiés :
-  - README_AI_CONTEXT.md
 
 ## 2026-09-17 — Contrat de réutilisation technique
 
@@ -528,11 +392,6 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-07 — release v1.17.0 (surface traversée)
 
 - `MIGRATION.md` et `PROJECT_STATE.md` : section et état v1.17.0 ; la surface `aic` ne change pas (ni commande ni skill ajouté). Références : [core/aic-shell-detached-index-refresh](aic-shell-detached-index-refresh.md), [core/aic-review-adverse-ai](aic-review-adverse-ai.md), [workflow/subagent-contract](../workflow/subagent-contract.md) ; cette fiche n'évolue pas.
-
-## 2026-11-07 00:15 — auto
-- Fichiers modifiés :
-  - MIGRATION.md
-  - PROJECT_STATE.md
 
 ## 2026-11-07 — release v1.17.0, résumé précisé
 

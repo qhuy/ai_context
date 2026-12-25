@@ -50,26 +50,6 @@
 - Validation : 9 tests relancés sous guard timeout, tous PASS ; `check-feature-freshness --staged --strict` ; YAML workflow valide.
 - Suivi : explosion O(fichiers) de `review-delta.sh` (2 jq/fichier untracked) = vrai durcissement perf à traiter dans le batch U7 (review-delta-uncommitted-coverage).
 
-## 2026-06-01 12:33 — auto
-- Fichiers modifiés :
-  - .github/workflows/ai-context-check.yml
-  - tests/unit/test-check-feature-freshness.sh
-  - tests/unit/test-dogfood-drift-extra.sh
-  - tests/unit/test-project-overlay.sh
-  - tests/unit/test-review-delta-shared.sh
-  - tests/unit/test-targeted-regressions.sh
-
-## 2026-06-01 14:22 — auto
-- Fichiers modifiés :
-  - .ai/scripts/review-delta.sh
-  - template/.ai/scripts/review-delta.sh.jinja
-
-## 2026-06-01 17:38 — auto
-- Fichiers modifiés :
-  - .github/workflows/ai-context-check.yml
-  - CHANGELOG.md
-  - template/.github/workflows/ai-context-check.yml.jinja
-
 ## 2026-06-01 — coverage : override projet drift-safe (audit U3)
 
 - `check-feature-coverage.sh` (+ `.jinja`) lit `.ai/project/config.yml` s'il existe, sinon `.ai/config.yml`. `.ai/project/` est `_skip_if_exists` (copier) et ignoré par `check-dogfood-drift` → un repo dont le code ne vit pas sous `src/app/lib` (ex. ce template Bash) peut adapter ses roots de couverture sans diverger du template. Bénéficie aussi aux projets consommateurs (override per-projet).
@@ -82,94 +62,19 @@
 - Correction du JSON vide pour éviter que les consommateurs read-only interprètent `[""]` comme un vrai résultat.
 - Test ajouté dans `test-review-delta-shared.sh` sur le JSON `touches_shared`.
 
-## 2026-06-01 22:26 — auto
-- Fichiers modifiés :
-  - .ai/scripts/pr-report.sh
-  - template/.ai/scripts/pr-report.sh.jinja
-  - tests/unit/test-pr-report-glob-match.sh
-
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/pr-report.sh
-  - template/.ai/scripts/pr-report.sh.jinja
-
-## 2026-06-19 14:09 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 14:24 — auto
-- Fichiers modifiés :
-  - tests/unit/test-project-overlay.sh
-
-## 2026-06-19 15:14 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-  - docs/upgrading.md
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/unit/test-dogfood-update-preserves-frames.sh
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-features.sh
-  - CHANGELOG.md
-  - MIGRATION.md
-  - docs/upgrading.md
-  - template/.ai/scripts/aic.sh.jinja
-  - template/.ai/scripts/check-features.sh.jinja
-
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/unit/test-read-only-checks-contract.sh
-  - tests/unit/test-stop-turn-doc-gate.sh
-
 ## 2026-06-26 — gate Stop read-only (HANDOFF workflow/stop-turn-doc-gate)
 - Le nouveau gate `stop-doc-gate.sh` et le mode `check-feature-freshness.sh --worktree` honorent le contrat : index temporaire `mktemp`, aucune écriture de `.ai/.feature-index.json`. Seul l'archivage (déclenché après le gate par `stop-sequence.sh`) mute, comme avant.
 - `tests/unit/test-read-only-checks-contract.sh` étendu : assertions no-write pour `--worktree --warn` et `stop-doc-gate.sh`.
 - Validation : `test-read-only-checks-contract` PASS.
 
-## 2026-06-26 11:43 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-  - tests/unit/test-stop-turn-doc-gate.sh
-
-## 2026-06-26 15:48 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/unit/test-auto-worklog-flush.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/unit/test-fiche-consolidation-nudge.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
-  - tests/unit/test-check-touches-breadth.sh
 
 ## 2026-06-26 — couverture incidente (core/feature-index-cache fix robustesse)
 - Surface partagée touchée (build-feature-index.sh + jinja, tests, ou tests/smoke-test.sh) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
 
-## 2026-06-28 20:51 — auto
-- Fichiers modifiés :
-  - tests/unit/test-build-feature-index-robust.sh
-
 ## 2026-06-26 — couverture incidente (CHANGELOG clôture session)
 - `CHANGELOG.md` (entrées [Unreleased] des features de la session) couvert par le glob `touches:` de cette feature. Aucun changement de comportement propre. (CHANGELOG.md = candidat touches_shared, cf. quality/touches-breadth-guard.)
-
-## 2026-06-28 21:09 — auto
-- Fichiers modifiés :
-  - CHANGELOG.md
 
 ## 2026-06-28 — couverture incidente (A1 : fix fallback build-feature-index)
 - Surface partagée touchée (`tests/unit/**` ou `build-feature-index.sh.jinja`) via glob `touches:`. Aucun changement de comportement propre à cette feature. (Taxe de sur-couverture `touches:` — cf. quality/touches-breadth-guard.)
@@ -177,16 +82,8 @@
 ## 2026-06-28 — couverture incidente (A9 : anti-churn auto-worklog)
 - Surface partagée touchée (auto-worklog-log/flush, .ai/.gitignore ou tests/unit/**) via glob/touches:. Aucun changement de comportement propre à cette feature. (Taxe sur-couverture — cf. quality/touches-breadth-guard.)
 
-## 2026-06-28 23:10 — auto
-- Fichiers modifiés :
-  - tests/unit/test-auto-worklog-flush.sh
-
 ## 2026-06-29 — couverture incidente (C2c : test de contrat index)
 - Surface partagee touchee (tests/unit/** via glob). Aucun changement de comportement propre. (Taxe sur-couverture touches: — cf. quality/touches-breadth-guard.)
-
-## 2026-06-29 11:57 — auto
-- Fichiers modifiés :
-  - tests/unit/test-build-feature-index-contract.sh
 
 ## 2026-06-29 — couverture incidente (C2b : reconciliation id schema/checker)
 - Surface partagee touchee (check-features.sh via .ai/** ou touches:, ou tests/unit/**). Aucun changement de comportement propre. (Taxe sur-couverture touches: — cf. quality/touches-breadth-guard.)
@@ -220,23 +117,12 @@
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `MIGRATION.md` : § « Shims Copilot / Cursor » ajouté — aucun changement du contrat read-only des checks. Validation portée par `core/agents-md-shim-canonical`.
 
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - MIGRATION.md
-
 ## 2026-07-07 — couverture incidente (fix post-review, core/agents-md-shim-canonical)
 - MIGRATION.md / docs/upgrading.md : sémantique `copier update` des shims élagués corrigée sur preuve empirique (copier update ne supprime jamais un chemin `_exclude`). Aucun changement du contrat propre de cette fiche. Validation portée par `core/agents-md-shim-canonical`.
 
 ## 2026-07-07 — couverture incidente audit
 - `check-feature-freshness.sh` touché pour le mode diff PR. Le contrat read-only reste inchangé : le check lit les deltas et n'écrit pas l'index runtime.
 - Validation prévue : tests freshness et read-only dans la gate finale.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-  - MIGRATION.md
-  - template/.ai/scripts/check-feature-freshness.sh.jinja
-  - template/.github/workflows/ai-context-check.yml.jinja
 
 ## 2026-07-16 — HANDOFF documentation de migration
 - `MIGRATION.md` documente le dry-run, l'application explicite et le rollback des index progressifs sans modifier le contrat read-only des checks.
@@ -265,10 +151,6 @@
 
 ## 2026-08-06 — couverture incidente
 - `.ai/workflows/quality-gate.md` (+ miroir template) : même précision de périmètre sur la ligne `check-skills-parity`. Les checks concernés restent read-only — `check-product-links` et `check-skills-parity` n'écrivent toujours rien (le fix du séparateur TSV ne touche que la lecture des lignes jq).
-
-## 2026-08-06 19:05 — auto
-- Fichiers modifiés :
-  - .ai/workflows/quality-gate.md
 
 ## 2026-08-21 — couverture incidente documentation Copilot
 
@@ -299,14 +181,6 @@
   matchers ; les modes mutants nommés restent inchangés.
 - Validation : probes différentiels, index Git temporaire et mesures live sur
   copie/lecture seule.
-
-## 2026-09-11 11:26 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
-
-## 2026-09-11 11:34 — auto
-- Fichiers modifiés :
-  - .ai/scripts/check-feature-freshness.sh
 
 ## 2026-09-17 — Ajout de check-utility-capabilities au périmètre
 

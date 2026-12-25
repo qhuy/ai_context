@@ -48,20 +48,8 @@ docs(product): clôturer le repositionnement README
 - `README.md` : table « Honnêteté runtime » mise à jour — « Injection automatique au début du tour » et nouvelle ligne « Gate de fraîcheur doc en fin de tour » passent à « Opt-in (enable_codex_hooks) » côté Codex ; auto-worklog reste « Non » (honnêteté préservée, invariant respecté : pas de fausse parité). Conclusion, contrats multi-agent, arbre généré et FAQ alignés.
 - Validation portée par `workflow/codex-hooks-parity`.
 
-## 2026-07-06 12:03 — auto
-- Fichiers modifiés :
-  - README.md
-
 ## 2026-07-06 — couverture incidente (core/agents-md-shim-canonical, P2)
 - `README.md` : table Honnêteté runtime — la ligne « Shim racine » devient « Entrée racine (AGENTS.md ou shim dédié) » avec le statut réel par agent ; conclusion mise à jour (Cursor/Copilot natifs, shims retirés/opt-in). Invariant respecté : les limites restent visibles (auto-worklog Non, claude pending). Validation portée par `core/agents-md-shim-canonical`.
-
-## 2026-07-06 15:08 — auto
-- Fichiers modifiés :
-  - README.md
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - README.md
 
 ## 2026-07-24 — couverture incidente (pilotage P13)
 - Ajout d'un pointeur vers le nouveau `GLOSSARY.md` (table intro + section Documentation). N'affecte pas le repositionnement du README ; simple lien de vocabulaire.
@@ -73,18 +61,6 @@ docs(product): clôturer le repositionnement README
 
 ## 2026-07-24 — couverture incidente (v1.0, retrait gemini)
 - `README.md` : colonne Gemini retirée du tableau « Honnêteté runtime » (5 → 4 agents), mentions cross-agent et arborescence générée alignées. Le positionnement et l'invariant d'honnêteté runtime sont inchangés — la table reste explicite sur les écarts de capacité entre agents.
-
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - README.md
-
-## 2026-08-07 14:27 — auto
-- Fichiers modifiés :
-  - README.md
-
-## 2026-08-13 10:49 — auto
-- Fichiers modifiés :
-  - README.md
 
 ## 2026-08-20 — couverture incidente (workflow/ecosystem-usage-watch)
 

@@ -51,63 +51,18 @@ feat(quality): corriger le contrat de lock index
 - Impact : resolution de merge conservant la prevalidation lock existante et ajoutant le test agent-config sur une etape separee.
 - Validation : freshness stricte et smoke-test relances avant push main.
 
-## 2026-06-01 15:36 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-  - tests/smoke-test.sh
-
 ## 2026-06-01 — récupération des locks orphelins (audit U8)
 
 - `with_index_lock` (`_lib.sh` + `.jinja`) : un process tué brutalement (SIGKILL/crash) laissait `$lock_dir` orphelin → tout run ultérieur timeout en 3s (return 75) à perpétuité. Ajout d'une reprise : un lock plus vieux que `AI_CONTEXT_LOCK_STALE_MIN` (défaut 1 min) est considéré orphelin et récupéré une fois (les opérations sous lock sont sub-secondes, via `find -mmin` portable).
 - Contrat préservé : un lock frais (réellement tenu) timeout toujours sans exécuter la commande.
 - Test : `tests/unit/test-targeted-regressions.sh` étendu (lock orphelin backdaté → récupéré + commande exécutée). PASS.
 
-## 2026-06-01 22:47 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 17:52 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-19 18:03 — auto
-## 2026-06-25 12:34 — auto
-- Fichiers modifiés :
-  - template/.ai/scripts/_lib.sh.jinja
-
 ## 2026-06-25 — impact OKF (additif, hors comportement)
 - `_lib.sh(.jinja)` étendu par `core/okf-strict-profile` : ajout de `TYPE_ENUM` + `is_valid_type` (helpers du profil OKF).
 - Aucun impact sur le contrat de lock (`with_index_lock`) : ajout strictement additif, comportement inchangé. Feature reste `done`.
 
-## 2026-06-26 11:17 — auto
-- Fichiers modifiés :
-  - .ai/scripts/_lib.sh
-  - template/.ai/scripts/_lib.sh.jinja
-
-## 2026-06-26 11:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
 ## 2026-06-26 — couverture incidente (workflow/auto-worklog fix churn date)
 - Surface partagée touchée (tests/smoke-test.sh, gabarit flush, ou tests/unit) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-26 16:56 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
-
-## 2026-06-28 20:34 — auto
-- Fichiers modifiés :
-  - tests/smoke-test.sh
 
 ## 2026-07-03 — HANDOFF depuis core/vcs-provider-abstraction
 - Surface partagée touchée : `_lib.sh` source `_vcs.sh` avec fallback Git si absent. Aucun changement du contrat de lock.

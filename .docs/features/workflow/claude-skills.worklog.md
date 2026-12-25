@@ -5,16 +5,6 @@
 - Les workflows Claude `aic-review` et `aic-ship` acceptent une revue risquée du même fournisseur dans un contexte neuf, explicitement marquée « revue non croisée ».
 
 
-## 2026-04-24 16:37 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic-feature-audit/SKILL.md.jinja
-  - template/.claude/skills/aic-feature-audit/workflow.md.jinja
-
-## 2026-04-28 11:57 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic-project-guardrails/SKILL.md.jinja
-  - template/.claude/skills/aic-project-guardrails/workflow.md.jinja
-
 ## 2026-05-04 — freshness
 - Impact template : `template/.ai/workflows/feature-new.md.jinja` reste compatible avec les skills Claude qui délèguent aux workflows canoniques.
 - Changement porté par dogfood runtime sync.
@@ -30,12 +20,6 @@
 - Changement : `/aic done` et `/aic force done` passent par `feature-done` avec quality gate et evidence.
 - Validation : incluse dans la passe `workflow/intentional-skills`.
 
-## 2026-05-06 22:46 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-  - template/.claude/skills/aic-status/SKILL.md.jinja
-
 ## 2026-05-11 — aic-frame durable
 - Impact Claude : `/aic-frame` precise le challenge IA, les questions de cadrage, le routage et la sortie durable `execution_ref`.
 - Garde-fou : le skill reste sans code et sans creation de feature avant confirmation humaine.
@@ -46,19 +30,6 @@
 - Les skills Claude existants restent des wrappers minces vers `.ai/workflows/**`.
 - Validation : `check-dogfood-drift`, `check-shims` et smoke-test PASS.
 
-## 2026-06-02 00:27 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic/SKILL.md.jinja
-
-## 2026-06-02 10:13 — auto
-- Fichiers modifiés :
-  - template/.claude/skills/aic-ship/SKILL.md.jinja
-
-## 2026-06-19 14:53 — auto
-- Fichiers modifiés :
-  - template/.ai/workflows/project-overlay-sync.md.jinja
-  - template/.claude/skills/aic-onboard/SKILL.md.jinja
-  - template/.claude/skills/aic-onboard/workflow.md.jinja
 ## 2026-06-26 — impact workflow/stop-turn-doc-gate
 - `template/.ai/workflows/quality-gate.md.jinja` (+ runtime) : ajout d'une ligne inspecteur `check-feature-freshness.sh --worktree --warn` (fraîcheur fin de tour, informatif). Aucune logique de skill modifiée.
 
@@ -67,10 +38,6 @@
 
 ## 2026-06-26 — couverture incidente (workflow/feature-consolidation-nudge)
 - Surface partagée touchée (.claude/settings.json, jinjas template, ou .ai/workflows/feature-update.md) couverte par le glob `touches:` de cette feature. Aucun changement de comportement propre.
-
-## 2026-06-26 17:25 — auto
-- Fichiers modifiés :
-  - template/.ai/workflows/feature-update.md.jinja
 
 ## 2026-07-03 — done
 - Intent : clôturer le catalogue `/aic*` après vérification que les workflows internes restent accessibles sans être chargés par défaut.
@@ -85,26 +52,10 @@
 - Décision : un changement de procédure interne ne réouvre cette fiche que s'il change le catalogue ou le routage public des skills Claude.
 - Validation prévue : `check-features --no-write`, `check-feature-docs --strict workflow/claude-skills`, `check-feature-coverage --strict`, freshness finale du delta.
 
-## 2026-08-07 12:35 — auto
-- Fichiers modifiés :
-  - .claude/skills/aic-review/workflow.md
-  - .claude/skills/aic-ship/workflow.md
-  - template/.claude/skills/aic-review/workflow.md.jinja
-  - template/.claude/skills/aic-ship/workflow.md.jinja
-
-## 2026-09-01 09:54 — auto
-- Fichiers modifiés :
-  - .claude/skills/aic-frame/workflow.md
-  - template/.claude/skills/aic-frame/workflow.md.jinja
-
 ## 2026-09-07 — restitution commune, workflow/agent-behavior
 
 - Présentation des réponses et questions alignée dans les workflows Claude/Codex et leurs templates. Le catalogue, le routage et les procédures internes restent inchangés.
 - Validation portée par workflow/agent-behavior : check-shims, check-skills-parity, rendu Copier et gate documentaire.
-
-## 2026-09-15 11:49 — auto
-- Fichiers modifiés :
-  - .claude/skills/aic-review/workflow.md
 
 ## 2026-11-24 — `aic-ship` lance la dérive et l'hygiène du texte (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 

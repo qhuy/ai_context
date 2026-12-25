@@ -15,18 +15,6 @@
 - Dogfood update/drift préservent les registres pilot datés comme les frames datés.
 - Reclassification associée au contrat freshness `(a')` : `aic-pilot` garde l'ownership exact de ses skills et registres ; les surfaces partagées (`aic.sh`, README, Copier, dogfood, smoke, frame) restent reliées en `touches_shared`.
 
-## 2026-06-30 15:41 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-06-30-ze-solution.md
-
-## 2026-06-30 16:12 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-06-30-ze-solution.md
-
-## 2026-06-30 16:29 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-06-30-ze-solution.md
-
 ## 2026-06-30 — pilotage "ZE SOLUTION" (usage du skill)
 
 - Session de pilotage via `aic-pilot` : registre `.docs/pilots/2026-06-30-ze-solution.md` créé et maintenu (7 axes triés, axe directeur "prouver & positionner").
@@ -51,14 +39,6 @@
 
 ## 2026-07-06 — couverture incidente (workflow/evidence-discipline)
 - workflow.md des skills d'analyse (aic-review/diagnose/pilot/frame, Claude+Codex+templates) : une règle non négociable « discipline de preuve » ajoutée — toute affirmation prouvée (source citée) ou étiquetée Hypothèse / À vérifier. Aucun changement du contrat propre de cette fiche. Validation portée par `workflow/evidence-discipline`.
-
-## 2026-07-07 18:51 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-07-audit-remediation.md
-
-## 2026-07-23 18:32 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 
 ## 2026-07-23 — pilotage « analyse fonctionnelle générale » : cadrage corrigé après review Codex #1
 
@@ -87,10 +67,6 @@
   - **Ordre P9a corrigé** : le HANDOFF product→workflow + confirmation précède désormais la checklist RELEASE.md (elle contient des éditions documentaires de ce scope — CHANGELOG, PROJECT_STATE, README). Séquence actée : décision SemVer → HANDOFF + confirmation → checklist intégrale → confirmation tag/push → tag.
   - **P1/P2a reformulés « invocation opérationnelle »** : la CI couvre bien ces surfaces via leurs tests unitaires dans la boucle générique (`ai-context-check.yml:98-103` + `tests/unit/test-knowledge-workflow.sh`, vérifié) ; le manque est l'usage opérationnel hooks/skills, pas la couverture de test.
 - Le pilotage passe en phase d'exécution conditionnée : question active = activation de P9a par l'utilisateur (bump SemVer → HANDOFF à confirmer). Toujours aucun tag ni chantier lancé à ce stade.
-
-## 2026-07-24 00:23 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 
 ## 2026-07-24 — P9a exécuté de bout en bout et clos (release v0.14.0)
 - Mandat utilisateur « go jusqu'au bout, test, dogfooding, commit, push » : checklist RELEASE.md §1-7 exécutée intégralement. Détail complet et preuves dans le registre (section « Preuve de clôture P9a »).
@@ -154,28 +130,16 @@
 - Proposition P16 amendée en conséquence (caveat SemVer/P4, question TFVC-e2e comme critère de sortie potentiel) ; prompt de review Codex rédigé et fourni à l'utilisateur — gate avant adoption, l'auteur de la proposition ne peut pas être son seul validateur.
 - État : 16/18 done, P16 (verdict Codex attendu) et P4 (vérification Antigravity avant tag v1.0) restants.
 
-## 2026-07-24 10:26 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
-
 ## 2026-07-24 — review Codex #4 (P16) bloquante : re-vérifiée, acceptée, proposition v3
 - Review récupérée depuis la session Codex locale (rollout du 23-07, poursuivie le 24-07) — le bloc à coller était resté vide dans le message utilisateur.
 - Consigne utilisateur respectée : chaque constat re-vérifié dans le dépôt AVANT acceptation. 6 acceptés avec preuve, 1 accepté-réserve recadré (manifeste : routes+questions+enums d'abord, matrice de capacités en extension). Preuves marquantes : incohérence doc `feature-index-cache.md:78` (« tableau » vs enveloppe réelle, vérifiée par `jq keys`) ; câblage hooks Codex ≠ Claude (`.codex/hooks.json.jinja` : 2 événements vs 4) ; `init` livré P12 mais omis du contrat proposé le même jour ; prémisse P4 corrigée et re-vérifiée aux 2 sources officielles (WebFetch) ; preuve interne `smoke-test.sh:2027` que copier update exige un sous-projet git — le chemin d'upgrade TFVC est structurellement non résolu, pas juste non testé.
 - § Proposition P16 réécrite en v3 dans le registre : contrat 8 éléments (questions Copier, CLI classifiée, schéma, index JSON, config.yml, shims, garanties comportementales des hooks — pas le câblage —, matrice d'enforcement), checklist de sortie 3 blocs (A décisions, B chantiers dont E2E TFVC, C gouvernance/manifeste), CONTRIBUTING v3 adossé au manifeste. Carte P16 + P4 mises à jour (prémisse corrigée sourcée).
 - Aucun chantier Bloc B lancé, aucune décision Bloc A prise — re-review Codex round 2 demandée sur la v3 (prompt fourni à l'utilisateur).
 
-## 2026-07-24 12:05 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
-
 ## 2026-07-24 — review round 2 (v3) bloquante appliquée : v4 + mandat de convergence autonome
 - Round 2 relayé par l'utilisateur : 7 corrections, toutes re-vérifiées dans le dépôt AVANT acceptation (7/7 acceptées, aucune challengée sur le fond — la vérification de la n°5 a révélé une incohérence interne supplémentaire : le commentaire du snapshot test d'index couple tout changement de clés à un bump, contredisant la politique « additif sans bump » écrite dans build-feature-index.sh:357 → chantier B8).
 - v4 actée au registre : matrice de capacités et d'enforcement à 3 plans (rendu/disponible/actif) au lieu de garanties universelles ; CLI en 4 niveaux (stable-maintenance créé, interne réduit à `reminder`) ; cycle d'update Copier au contrat (_skip_if_exists, _migrations read-only, .copier-answers.yml) ; 11 enums + 5 patterns du schéma ; politique index alignée sur le code ; TFVC : option copie-Git-hors-workspace + pending change réel + freshness strict au test réel ; manifeste étendu dès v1 (multiselect/when/validateurs, config.yml, matrice de capacités).
 - **Mandat utilisateur** : « je vous laisse trouver une entente toi et codex » — les rounds suivants sont menés en autonomie via le CLI Codex local (lecture seule), chaque round consigné au registre. Limite du mandat respectée : les 3 décisions Bloc A (P4, classification CLI finale, `type` requis) restent à l'utilisateur ; aucun tag, aucune release.
-
-## 2026-07-24 14:21 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 
 ## 2026-07-24 — round 3 autonome (v4) bloquant : v5 actée, round 4 lancé
 - Premier round mené en pleine autonomie via CLI : `npx @openai/codex@latest exec -s read-only` (le CLI npm local 0.139.0 rejette le modèle configuré `gpt-5.6-sol` — la review du matin passait par Codex Desktop 0.145.0-alpha.30 ; contournement npx sans modifier l'installation).
@@ -183,27 +147,15 @@
 - v5 : élément 8 réécrit par canal + prédicat CI exact ; élément 6 réduit aux clés réellement lues (chaque clé avec son lecteur cité — `docs_root` vérifié lu par aic.sh:137, contrairement aux 2 exclues) ; nouveau chantier B9 (implémenter ou retirer les 2 clés placeholder, précédent v0.12) ; B7 élargi (title promis mais absent de la sortie réelle de l'index, formulation d'idempotence) ; manifeste approfondi (types/nullabilités index).
 - Round 4 lancé. Garde-fou : arrêt et remontée à l'utilisateur si round 5 encore bloquant.
 
-## 2026-07-24 14:36 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
-
 ## 2026-07-24 — round 4 : GO AVEC RÉSERVES — ENTENTE ATTEINTE (v6)
 - Round 4 (CLI autonome, v5) : les 2 bloquants du round 3 jugés résolus, les 2 réserves jugées bien intégrées, Bloc A toujours correctement réservé, « aucun nouveau problème bloquant ». Verdict formel : « VERDICT: go avec réserves ».
 - 3 réserves textuelles finales, classées par Codex « intégrables sans nouveau round », chacune re-vérifiée avant intégration : (1) fraîcheur au check-in portée par `commit-msg` → `check-commit-features.sh:169`, PAS par `pre-commit` (`.githooks/pre-commit:73` = auto-progression seule) — attribution corrigée dans le canal git hooks ; (2) dimension `scope_profile`/`scopes` dérivée ajoutée à la matrice (les règles de scope de `_exclude` en dépendent) ; (3) formulations absolues bornées (la CI rendue tourne sur push/PR sans activation locale ; « rien de plus » limité aux 5 garanties).
 - **v6 = texte d'entente Claude↔Codex.** Mandat « je vous laisse trouver une entente » rempli côté texte en 2 rounds autonomes (v4→bloquant→v5→go avec réserves→v6). Restent les 3 décisions Bloc A, réservées à l'utilisateur : P4 (gemini/antigravity), classification CLI 4 niveaux, `type` requis.
 
-## 2026-07-24 14:50 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
-
 ## 2026-07-24 — Bloc A tranché par l'utilisateur : exécution Bloc B/C lancée
 - Réponses verbatim : « 1/gemini n'est pas concerné, on n'utilise pas Gemini 2/ok 3/ok ».
 - (1) P4 → traduit en option (c) : retrait du choix `gemini` avant gel (0.x breaking-MINOR, précédent v0.13). Traduction exécutive flaggée au registre, veto utilisateur possible jusqu'au tag. (2) Classification CLI 4 niveaux validée telle que proposée. (3) `type` requis dès v1.0.
 - Exécution planifiée dans le next_hint du registre (9 étapes, gates complets par commit). Hors automatisation : B5 (TFVC réel de l'org) et C14 (tag) — checkpoints utilisateur.
-
-## 2026-07-28 15:51 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-07-23-analyse-fonctionnelle-generale.md
 
 ## 2026-07-24 — checklist de sortie v1.0 : 13/14 items livrés
 - Bloc A (3/3) : P4 tranché, classification CLI en 4 niveaux, `type` requis.
@@ -217,22 +169,6 @@
 - `chore(release): v1.0.0` (`d00aed5`) + tag poussé. Sanity RELEASE.md §7 exécuté **depuis le tag publié sur GitHub** (pas depuis le working tree) : rendu OK, `check-shims` PASS, `doctor` PASS sans avertissement, surfaces v1.0 livrées au consommateur, et outillage source-only vérifié ABSENT du rendu (`aic-release.sh`, `check-release-coherence.sh`, `GEMINI.md`) — la frontière source-only/templaté tient en conditions réelles.
 - Bilan du pilotage : 18/18 items traités depuis l'analyse fonctionnelle du 2026-07-23. 4 reviews Codex (dont 3 bloquantes) intégrées, chacune re-vérifiée dans le dépôt avant application ; 2 rounds de convergence autonome pour le texte du gel.
 - Registre passé `done`. Résiduels rendus à leurs fiches propriétaires plutôt que gardés ici : validation TFVC réelle (`core/vcs-provider-abstraction`), repo tiers pour le benchmark (`product/agent-efficacy-benchmark`, décision au 2026-10-01), retrait de `gemini` et des routes `deprecated` en v2.
-
-## 2026-08-07 10:59 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-08-07-retour-ux-restitution.md
-
-## 2026-08-07 11:03 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-08-07-retour-ux-restitution.md
-
-## 2026-08-07 11:11 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-08-07-retour-ux-restitution.md
-
-## 2026-08-07 11:34 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-08-07-retour-ux-restitution.md
 
 ## 2026-08-07 — pilotage restitution (chantier A, lot 1)
 - `.docs/pilots/2026-08-07-retour-ux-restitution.md` : registre tenu au fil du pilotage — R5 validé (« go »), GO plan 3 étages, lot 1 livré (fiche agent-behavior révisée, condensé canonique, output style, chargement clôture ship/review), question active = HANDOFF core. Usage du contrat aic-pilot, aucun changement du contrat lui-même.
@@ -250,10 +186,6 @@
 
 ## 2026-08-08 — pilotage restitution : R3 diagnostiqué et clos
 - `.docs/pilots/2026-08-07-retour-ux-restitution.md` : R3 passe en `done` (diagnostic + Fix A/Fix B livrés), item actif ramené à R1 (preuve avant/après, dernier point ouvert). Usage du contrat aic-pilot, pas un changement de contrat.
-
-## 2026-08-10 10:38 — auto
-- Fichiers modifiés :
-  - .docs/pilots/2026-08-07-retour-ux-restitution.md
 
 ## 2026-08-26 — pilotage des limites de la recherche intentionnelle
 
