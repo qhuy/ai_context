@@ -191,6 +191,9 @@ Critères fixés avant le premier résultat :
 - **pratique à protéger** : une pratique où `complet` dépasse `noyau` d'au moins 25 points doit rester dans la page de
   règles sous une forme plus nette, ou passer dans un contrôle automatique ;
 - une pratique manquée dans les deux conditions n'est pas tenue par le texte : seul un contrôle automatique peut la garantir ;
+- **vérification de la page complétée** (critère ajouté après la première campagne, avant ces essais) : la page reçoit une
+  ligne qui fait lancer le contrôle des fiches. Douze essais avec cette page seule, sur les six demandes qui font modifier. Elle est
+  retenue si le contrôle rejoué accepte au moins 9 modifications sur 12, comme avec toutes les règles, sans baisse de réussite ;
 - huit demandes et deux passages donnent un signal exploratoire, pas une preuve générale.
 
 ## Design expérimental
