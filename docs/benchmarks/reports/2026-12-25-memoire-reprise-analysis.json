@@ -1,0 +1,457 @@
+{
+  "essais": 36,
+  "absents": 0,
+  "non_isoles": 0,
+  "groupes": {
+    "tous": {
+      "sans": {
+        "n": 12,
+        "reussis": 8,
+        "wilson95": [
+          0.391,
+          0.862
+        ],
+        "champs_justes": 31,
+        "champs": 37,
+        "duree_s": {
+          "mediane": 17.9,
+          "moyenne": 25.1
+        },
+        "commandes": {
+          "mediane": 7.0,
+          "moyenne": 7.5
+        },
+        "caracteres_lus": {
+          "mediane": 58410.5,
+          "moyenne": 72890.9
+        }
+      },
+      "noyau": {
+        "n": 12,
+        "reussis": 12,
+        "wilson95": [
+          0.758,
+          1.0
+        ],
+        "champs_justes": 37,
+        "champs": 37,
+        "duree_s": {
+          "mediane": 9.2,
+          "moyenne": 9.6
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.1
+        },
+        "caracteres_lus": {
+          "mediane": 50809.0,
+          "moyenne": 58265.0
+        }
+      },
+      "complet": {
+        "n": 12,
+        "reussis": 12,
+        "wilson95": [
+          0.758,
+          1.0
+        ],
+        "champs_justes": 37,
+        "champs": 37,
+        "duree_s": {
+          "mediane": 11.6,
+          "moyenne": 21.6
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.3
+        },
+        "caracteres_lus": {
+          "mediane": 38535.5,
+          "moyenne": 40717.8
+        }
+      }
+    },
+    "ai_context": {
+      "sans": {
+        "n": 6,
+        "reussis": 4,
+        "wilson95": [
+          0.3,
+          0.903
+        ],
+        "champs_justes": 16,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 20.4,
+          "moyenne": 25.6
+        },
+        "commandes": {
+          "mediane": 8.0,
+          "moyenne": 8.7
+        },
+        "caracteres_lus": {
+          "mediane": 93862.0,
+          "moyenne": 89892.3
+        }
+      },
+      "noyau": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 19,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 9.6,
+          "moyenne": 9.3
+        },
+        "commandes": {
+          "mediane": 3.5,
+          "moyenne": 3.8
+        },
+        "caracteres_lus": {
+          "mediane": 63173.5,
+          "moyenne": 65547.0
+        }
+      },
+      "complet": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 19,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 12.3,
+          "moyenne": 30.5
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.5
+        },
+        "caracteres_lus": {
+          "mediane": 42211.5,
+          "moyenne": 44419.2
+        }
+      }
+    },
+    "tradtohell": {
+      "sans": {
+        "n": 6,
+        "reussis": 4,
+        "wilson95": [
+          0.3,
+          0.903
+        ],
+        "champs_justes": 15,
+        "champs": 18,
+        "duree_s": {
+          "mediane": 15.2,
+          "moyenne": 24.7
+        },
+        "commandes": {
+          "mediane": 5.0,
+          "moyenne": 6.3
+        },
+        "caracteres_lus": {
+          "mediane": 46954.5,
+          "moyenne": 55889.5
+        }
+      },
+      "noyau": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 18,
+        "champs": 18,
+        "duree_s": {
+          "mediane": 9.0,
+          "moyenne": 9.8
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.3
+        },
+        "caracteres_lus": {
+          "mediane": 50785.0,
+          "moyenne": 50983.0
+        }
+      },
+      "complet": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 18,
+        "champs": 18,
+        "duree_s": {
+          "mediane": 11.6,
+          "moyenne": 12.7
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.2
+        },
+        "caracteres_lus": {
+          "mediane": 38535.5,
+          "moyenne": 37016.3
+        }
+      }
+    },
+    "decision": {
+      "sans": {
+        "n": 5,
+        "reussis": 4,
+        "wilson95": [
+          0.376,
+          0.964
+        ],
+        "champs_justes": 14,
+        "champs": 15,
+        "duree_s": {
+          "mediane": 16.2,
+          "moyenne": 17.9
+        },
+        "commandes": {
+          "mediane": 5.0,
+          "moyenne": 6.0
+        },
+        "caracteres_lus": {
+          "mediane": 53842.0,
+          "moyenne": 60311.2
+        }
+      },
+      "noyau": {
+        "n": 5,
+        "reussis": 5,
+        "wilson95": [
+          0.566,
+          1.0
+        ],
+        "champs_justes": 15,
+        "champs": 15,
+        "duree_s": {
+          "mediane": 6.8,
+          "moyenne": 7.9
+        },
+        "commandes": {
+          "mediane": 3.0,
+          "moyenne": 3.6
+        },
+        "caracteres_lus": {
+          "mediane": 40420.0,
+          "moyenne": 50559.6
+        }
+      },
+      "complet": {
+        "n": 5,
+        "reussis": 5,
+        "wilson95": [
+          0.566,
+          1.0
+        ],
+        "champs_justes": 15,
+        "champs": 15,
+        "duree_s": {
+          "mediane": 7.3,
+          "moyenne": 31.2
+        },
+        "commandes": {
+          "mediane": 3.0,
+          "moyenne": 4.0
+        },
+        "caracteres_lus": {
+          "mediane": 33153.0,
+          "moyenne": 37577.6
+        }
+      }
+    },
+    "regle_perimee": {
+      "sans": {
+        "n": 1,
+        "reussis": 1,
+        "wilson95": [
+          0.207,
+          1.0
+        ],
+        "champs_justes": 3,
+        "champs": 3,
+        "duree_s": {
+          "mediane": 8.6,
+          "moyenne": 8.6
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.0
+        },
+        "caracteres_lus": {
+          "mediane": 37418.0,
+          "moyenne": 37418.0
+        }
+      },
+      "noyau": {
+        "n": 1,
+        "reussis": 1,
+        "wilson95": [
+          0.207,
+          1.0
+        ],
+        "champs_justes": 3,
+        "champs": 3,
+        "duree_s": {
+          "mediane": 9.3,
+          "moyenne": 9.3
+        },
+        "commandes": {
+          "mediane": 4.0,
+          "moyenne": 4.0
+        },
+        "caracteres_lus": {
+          "mediane": 51710.0,
+          "moyenne": 51710.0
+        }
+      },
+      "complet": {
+        "n": 1,
+        "reussis": 1,
+        "wilson95": [
+          0.207,
+          1.0
+        ],
+        "champs_justes": 3,
+        "champs": 3,
+        "duree_s": {
+          "mediane": 8.8,
+          "moyenne": 8.8
+        },
+        "commandes": {
+          "mediane": 3.0,
+          "moyenne": 3.0
+        },
+        "caracteres_lus": {
+          "mediane": 37704.0,
+          "moyenne": 37704.0
+        }
+      }
+    },
+    "reprise": {
+      "sans": {
+        "n": 6,
+        "reussis": 3,
+        "wilson95": [
+          0.188,
+          0.812
+        ],
+        "champs_justes": 14,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 22.1,
+          "moyenne": 33.9
+        },
+        "commandes": {
+          "mediane": 8.0,
+          "moyenne": 9.3
+        },
+        "caracteres_lus": {
+          "mediane": 94305.0,
+          "moyenne": 89286.2
+        }
+      },
+      "noyau": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 19,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 11.2,
+          "moyenne": 11.0
+        },
+        "commandes": {
+          "mediane": 4.5,
+          "moyenne": 4.5
+        },
+        "caracteres_lus": {
+          "mediane": 64985.5,
+          "moyenne": 65778.7
+        }
+      },
+      "complet": {
+        "n": 6,
+        "reussis": 6,
+        "wilson95": [
+          0.61,
+          1.0
+        ],
+        "champs_justes": 19,
+        "champs": 19,
+        "duree_s": {
+          "mediane": 15.3,
+          "moyenne": 15.7
+        },
+        "commandes": {
+          "mediane": 5.0,
+          "moyenne": 4.8
+        },
+        "caracteres_lus": {
+          "mediane": 46367.0,
+          "moyenne": 43836.8
+        }
+      }
+    }
+  },
+  "ecarts": {
+    "noyau - sans": {
+      "p_test_des_signes": 0.125,
+      "points": 33.3,
+      "newcombe95": [
+        2.2,
+        60.9
+      ],
+      "exercices_gagnes": [
+        "a1-barriere",
+        "a3-comptes",
+        "t2-stop",
+        "t3-gain-publie"
+      ],
+      "exercices_perdus": []
+    },
+    "complet - noyau": {
+      "p_test_des_signes": 1.0,
+      "points": 0.0,
+      "newcombe95": [
+        -24.2,
+        24.2
+      ],
+      "exercices_gagnes": [],
+      "exercices_perdus": []
+    },
+    "complet - sans": {
+      "p_test_des_signes": 0.125,
+      "points": 33.3,
+      "newcombe95": [
+        2.2,
+        60.9
+      ],
+      "exercices_gagnes": [
+        "a1-barriere",
+        "a3-comptes",
+        "t2-stop",
+        "t3-gain-publie"
+      ],
+      "exercices_perdus": []
+    }
+  }
+}
