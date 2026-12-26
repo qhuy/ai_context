@@ -24,7 +24,7 @@ progress:
   step: "complément A1 : avertissements par co-propriétaire, politique primary/all et reprise en livraison ; validation et limite d'écriture de la copie Codex consignées au worklog"
   blockers: []
   resume_hint: "relire le complément A1 (rapport a1-complement-validation.md), puis décider de la clôture de la fiche"
-  updated: 2026-12-21
+  updated: 2026-12-26
 type: feature
 keywords:
   - coverer primaire par spécificité de touches
@@ -88,6 +88,8 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 ## Contrats
 
 - Script expose : `.ai/scripts/check-feature-freshness.sh`.
+- Codes de retour : 0 conforme ; 1 fiche à compléter, réglage invalide ou dépendance absente ; 2 mauvais usage ; 3 panne
+  en cours de contrôle, sans verdict. Un appelant qui bloque sur tout code non nul n'a rien à changer.
 - Modes :
   - `--staged --strict` bloque si un fichier stage matche une feature sans doc/worklog stage.
   - `--warn` rapporte les features potentiellement stale sans bloquer.

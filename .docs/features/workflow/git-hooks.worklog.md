@@ -85,3 +85,33 @@ Nouveau hook `.githooks/post-commit` : resynchronise `.ai/.docs-baseline.json` a
 ## 2026-12-26 — état sans-module
 
 - `commit-msg` reconnaît la réponse `sans-module` du contrôle de relecture. Aucun refus ajouté ni retiré quand le module est installé (`core/noyau-et-modules`).
+
+## 2026-12-26 — deux blocages à tort du contrôle de commit
+
+- Reproduits sur la 3.0.1 : avec `TMPDIR` vers un dossier absent, `git commit -m "fix: x"` est refusé (code 2) avec une seule
+  erreur de `mktemp` ; `rg -n "x\"y; git commit -m wip" .` est refusé comme un message invalide.
+- **Cause 1** : `finish` changeait tout code non nul en 2 sans distinguer un refus d'une panne. Correction : `refuse` marque
+  chaque refus décidé ; sans cette marque, la sortie est une panne annoncée, code 1. `check-feature-freshness.sh` rendait 1
+  pour un manque comme pour une panne : il rend maintenant 3 pour une panne (`quality/doc-freshness`).
+- **Cause 2** : la parité des guillemets était comptée caractère par caractère. Correction : `runs_as_command` lit le texte
+  comme le shell, en un seul passage d'`awk`, et dit si une commande placée après serait exécutée.
+- **Première version refaite après relecture.** Elle classait le texte avant le dernier séparateur, par morceaux d'expressions
+  régulières. Hypothèse démentie : le séparateur trouvé n'est pas toujours celui qui sépare. Après `\;` ou un commentaire en
+  `;`, puis un retour à la ligne, un vrai commit n'était plus jugé ; 25 Ko de guillemets dépassaient les 5 s du hook. Plutôt
+  que d'ajouter des cas, la lecture suit maintenant la position de commande jusqu'au mot `git` : 20 Ko en 0,2 s.
+- **Semblables corrigés dans le même script** : `$'…\'…'`, commentaire (`ls # voir ; git commit …`), séparateur échappé
+  (`\;`), fin de ligne échappée dans un argument. À l'inverse, `echo "l'idée" && git commit -m wip` échappait au contrôle :
+  il est maintenant jugé. Le refus du contrôle des fiches s'écrivait sur stdout, que Claude Code ne lit pas quand un hook
+  bloque : sa raison part sur stderr.
+- **Semblables cherchés ailleurs** (`grep -l tool_input.command .ai/scripts/*`) : `tfvc-checkin-guard.sh` a déjà son analyseur
+  de mots et traite une panne à part.
+- **Dépendants** : `.githooks/commit-msg` refuse tout code non nul ; `stop-doc-gate.sh` et `aic.sh` ne testent que « nul ou
+  non » ; rien ne change pour eux.
+- **Reste** : `stop-doc-gate.sh` présente encore une panne du contrôle des fiches comme une fiche à compléter, une fois par
+  tour. Seul le premier `git commit` d'une commande est lu : s'il est dans un texte cité, un vrai commit placé après revient
+  au hook Git. Les accents graves ne sont pas suivis.
+- Relecture par un agent en contexte neuf, même fournisseur (`claude -p` et `codex` indisponibles sur la machine) : go avec
+  réserves ; la réserve importante est corrigée ci-dessus. Bash 3.2 non essayé, faute de binaire.
+- Test : `test-check-commit-features-relevance.sh`, rouge sur les scripts de la 3.0.1, vert après.
+- Comparaison avec le vrai Bash, faux `git` à l'appui, sur 5 800 commandes valides tirées au hasard : seuls écarts, des
+  expressions arithmétiques sur plusieurs lignes (`$((` … `)`).

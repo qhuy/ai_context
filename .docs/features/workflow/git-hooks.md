@@ -23,7 +23,7 @@ progress:
   step: "preuve live 2026-09-12 : commit 66a912a en worktree test/git-hooks-proof démontre que check-commit-perimeter.sh détecte un fichier entré hors touches: déclarés ; comportement de passe-partout du hook pré-commit confirmé"
   blockers: []
   resume_hint: "DONE : fiche clôturée après preuve. Limites restantes : détecteur checkout-partagé (hors périmètre), items B1–B5 du registre pilot (attente transmission)"
-  updated: 2026-12-22
+  updated: 2026-12-26
 type: feature
 keywords:
   - activer via core.hooksPath
@@ -95,6 +95,12 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
 - `commit-msg` refuse une ligne ajoutée à l'index qui contient une clé secrète de forme connue (liste étroite, valeur
   jamais réaffichée, marqueur `EXAMPLE`, `FAKE` ou `xxxx` pour un exemple) ; un en-tête de clé privée est signalé,
   comme une clé déjà enregistrée dans le commit qu'une fusion, un cherry-pick ou un rebase rejoue.
+- `check-commit-features.sh` appelé par Claude rend 2 seulement pour un refus décidé. Une panne du script (fichier
+  temporaire impossible, contrôle des fiches ou index en échec) rend 1 : elle est annoncée sur stderr et ne bloque pas la
+  commande. En hook Git et en appel explicite, une panne refuse toujours le commit, avec le code 1.
+- Avant de juger un `git commit` lu dans une commande, il lit les guillemets, les échappements et les commentaires comme
+  le shell : un texte cité n'est pas pris pour un commit, une vraie commande après un texte cité est jugée. Un heredoc ou
+  un `cd` placé avant renvoie au hook Git ; les accents graves ne sont pas suivis.
 - `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant ; branche
   par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus ; la barrière de livraison
   (`quality/review-evidence-gate`) signale ensuite ce qui manque, et ne refuse que sous `delivery.barrier: refuse`.
@@ -147,6 +153,9 @@ Preuve de clôture 2026-07-03 :
 
 ## Historique / décisions
 
+- 2026-12-26 (demande de Huy, version 3.0.2) : deux blocages à tort de `check-commit-features.sh` corrigés. Toute panne
+  devenait un code 2, donc un refus ; les guillemets étaient comptés sans lire les échappements, et un texte cité passait
+  pour un commit. Détail, défauts semblables et limites dans le journal.
 - Heuristique d'extraction du message commit (`-m "..."`, heredoc) : si format atypique, validation passe silencieusement. Limitation tracée dans PROJECT_STATE.md.
 - **2026-04-24** — Réouverture (phase=implement) : ajout du hook `pre-commit` pour parité agent-agnostic. Décision prise dans le cadre de `workflow/conversational-skills` v3 (auto-progression invisible) : le hook Claude `Stop` seul ne couvrait que Claude Code, rupture de garantie pour les autres agents du multiselect `agents` copier. Option B retenue (git pre-commit = point de convergence universel) après comparaison avec option A (acter Claude-first — rejetée, rupture de promesse multi-agent) et option C (wrapper script — rejetée, friction d'invocation).
 - **2026-04-24** — Refactor : `pre-commit` source `_lib.sh` et utilise `features_matching_path`, au lieu de dupliquer une logique `jq startswith/endswith`.

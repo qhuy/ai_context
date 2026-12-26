@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Le contrôle de commit ne bloque plus Claude à tort** (`workflow/git-hooks`, `quality/doc-freshness`) :
+  - une panne du contrôle, un dossier temporaire absent par exemple, était présentée comme un refus. Elle est maintenant
+    annoncée et la commande passe. Le hook Git, lui, refuse toujours un commit qu'il n'a pas pu contrôler ;
+  - un `git commit` cité dans un texte, comme dans `rg -n "x\"y; git commit -m wip" .`, ou placé dans un commentaire
+    n'est plus pris pour une commande. À l'inverse, un vrai commit après une apostrophe citée est maintenant contrôlé ;
+  - quand une fiche manque, la raison du refus arrive jusqu'à Claude, qui ne recevait qu'un refus muet.
+- `check-feature-freshness.sh` rend le code 3 pour une panne ; le code 1 reste « fiche à compléter ».
+
 ## [3.0.1] — 2026-12-26
 
 > **PATCH.** Corrections de la 3.0.0, aucun réglage à changer.

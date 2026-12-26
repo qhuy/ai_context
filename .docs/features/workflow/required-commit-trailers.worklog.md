@@ -72,3 +72,8 @@
 - Troisième relecture (`review/2026-12-21-557e1bc4.ronde2.md`) : « go avec réserves ». Sa réserve N2 dit que l'étape « gate complète verte » de la fiche n'est vraie qu'une fois la suite complète relancée sur ce contenu.
 - La suite complète est relancée avant le commit, et le commit n'a lieu que si elle est verte ; le verdict est porté par le message de commit et par le journal de la barrière.
 - Lot replacé sur `99b426f8` (pointe de `claude/fiabilite-lots-reunis`) par commit de transport puis `cherry-pick -n`, mêmes fichiers indexés.
+
+## 2026-12-26 — surface traversée par `workflow/git-hooks`
+
+- `check-commit-features.sh` distingue un refus d'une panne et lit les guillemets comme le shell quand Claude l'appelle. Les
+  contrôles portés par cette fiche et le comportement du hook Git ne changent pas.
