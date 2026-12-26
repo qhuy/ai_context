@@ -115,3 +115,11 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   modules sans l'option dans les trois fichiers.
 - **Règle d'arrêt** : une relecture de plus porte sur ce contenu. Un constat mineur qu'elle ajouterait est noté ici comme
   reste connu, sans nouvelle correction, pour que la preuve porte sur le contenu livré.
+
+## 2026-12-26 — quatrième relecture, sur le contenu livré
+
+- Quatrième relecture en contexte neuf sur `a5db42a` : « go avec réserves », aucun défaut bloquant, tous les constats
+  précédents levés, preuve `review/2026-12-26-509ac959.md`. Relecture « non croisée » : Codex absent de l'environnement.
+- **Reste connu, non corrigé (règle d'arrêt)** : aucun test ne protège le message affiché après une mise à jour vers le
+  noyau seul (`copier.yml`, ligne `aic-onboard`). Le test des modules joue cette mise à jour sans erreur ; il ne lit pas
+  le message. À ajouter dans une prochaine évolution.
