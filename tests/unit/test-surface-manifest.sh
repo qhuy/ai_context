@@ -96,13 +96,19 @@ fi
 # starter_code (question) et starter_render / starter_present (variables calculées,
 # jamais posées) ajoutés le 2026-11-26 (core/starter-engine, bump MINOR) : code de
 # départ optionnel à défaut sûr false, aucune valeur retirée.
+# modules ajoutée en tête le 2026-12-26 (core/noyau-et-modules, bump MAJOR) : un nouveau
+# projet ne reçoit que le noyau ; sa place conditionne le défaut des projets existants.
 expect "questions Copier (noms + ordre)" \
-  "project_name project_description scope_profile adoption_mode vcs_provider tech_profile back_tech front_tech starter_code commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes starter_render starter_present" \
+  "modules project_name project_description scope_profile adoption_mode vcs_provider tech_profile back_tech front_tech starter_code commit_language docs_root agents enable_codex_hooks enable_copilot_shim enable_ci_guard scopes starter_render starter_present" \
   "$(yq -r 'keys | .[] | select(test("^_") | not)' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "signature agents (multiselect + choix)" \
   '{"type":"str","multi":true,"choices":["claude","codex","cursor","copilot","gemini"],"default":["claude","codex"]}' \
   "$(yq -o=json -I=0 '{"type": .agents.type, "multi": .agents.multiselect, "choices": .agents.choices, "default": .agents.default}' copier.yml)"
+
+expect "modules (multiselect + choix)" \
+  '{"multi":true,"choices":["regles","contrats","procedures","relectures","inter-depots","lots"]}' \
+  "$(yq -o=json -I=0 '{"multi": .modules.multiselect, "choices": [.modules.choices | .[]]}' copier.yml)"
 
 expect "choix vcs_provider" \
   '["git","tfvc","auto","none"]' \
@@ -132,7 +138,7 @@ expect "questions conditionnelles (when)" \
   "$(yq -r 'to_entries | .[] | select(.key | test("^_") | not) | select(.value | has("when")) | .key' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 expect "questions validées (validator)" \
-  "project_name" \
+  "modules project_name" \
   "$(yq -r 'to_entries | .[] | select(.key | test("^_") | not) | select(.value | has("validator")) | .key' copier.yml | tr '\n' ' ' | sed 's/ $//')"
 
 # codex_hooks=true depuis le 2026-08-07 (chantier restitution, bump MINOR) :
@@ -251,7 +257,8 @@ fi
 # de départ (rendu à la première génération seulement) et le client généré sans front.
 # 47 depuis le 2026-11-27 (core/starter-go-api, MINOR) : docs/security-baseline.md.
 # 48 depuis le 2026-12-20 (quality/review-evidence-gate, MINOR) : `.ai/.tfignore`, rendu pour tfvc et auto.
-expect "nombre de règles _exclude" "48" "$(yq -r '._exclude | length' copier.yml)"
+# 127 depuis le 2026-12-26 (core/noyau-et-modules, MAJOR) : un prédicat par fichier de module.
+expect "nombre de règles _exclude" "127" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat .tfignore (TFVC ou détection automatique)" \
   "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}" \
   "$(yq -r '._exclude[] | select(contains("tfignore"))' copier.yml)"
@@ -260,7 +267,7 @@ expect "prédicat CI (lite n'a jamais de CI)" \
   "$(yq -r '._exclude[] | select(test("github/workflows\\{% endif %\\}$"))' copier.yml)"
 expect "prédicat du workflow de revue (Git seulement)" \
   "{% if vcs_provider != 'git' %}.github/workflows/review-evidence.yml{% endif %}" \
-  "$(yq -r '._exclude[] | select(contains("review-evidence.yml"))' copier.yml)"
+  "$(yq -r '._exclude[] | select(contains("review-evidence.yml")) | select(contains("modules is defined") | not)' copier.yml)"
 expect "prédicat git hooks (ni lite, ni hors git)" \
   "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}" \
   "$(yq -r '._exclude[] | select(test("githooks"))' copier.yml)"

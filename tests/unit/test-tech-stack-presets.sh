@@ -15,6 +15,9 @@
 
 set -euo pipefail
 
+# Ce test porte sur l'installation complète ; le noyau seul : tests/unit/test-noyau-et-modules.sh.
+TOUS_MODULES='modules=["regles", "contrats", "procedures", "relectures", "inter-depots", "lots"]'
+
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "✗ $1"; exit 1; }
 
@@ -70,7 +73,7 @@ render_now() {
   local name="$1" scope="$2"; shift 2
   local data=() kv
   for kv in "$@"; do data+=(--data "$kv"); done
-  copier copy --defaults --trust \
+  copier copy --defaults --trust --data "$TOUS_MODULES" \
     --data project_name="tech-$name" --data scope_profile="$scope" \
     ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
     || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
@@ -168,7 +171,7 @@ render none minimal
 for f in tech-flutter.md tech-go.md tech-expo.md tech-dotnet.md tech-react.md stack-auth.md stack-fullstack-dotnet-react.md; do
   hasnt none ".ai/rules/$f"
 done
-grep -q 'Règles tech à la demande' "$tmp/none/.ai/index.md" \
+grep -q 'rules/tech-' "$tmp/none/.ai/index.md" \
   && fail "none : .ai/index.md annonce des règles tech sans techno choisie"
 for key in tech_profile back_tech front_tech; do expect_answer none "$key" ""; done
 
@@ -392,7 +395,7 @@ echo "  ✓ flutter : go, dotnet, python, sans back, valeur forcée, custom, pil
 render_cursor() {
   local name="$1" front="$2"
   printf 'agents:\n  - claude\n  - cursor\n' > "$tmp/$name.data.yml"
-  copier copy --defaults --trust --data-file "$tmp/$name.data.yml" \
+  copier copy --defaults --trust --data "$TOUS_MODULES" --data-file "$tmp/$name.data.yml" \
     --data project_name="tech-$name" --data scope_profile=fullstack \
     --data back_tech=go --data front_tech="$front" "$src" "$tmp/$name" >"$tmp/$name.log" 2>&1 \
     || { tail -n 30 "$tmp/$name.log"; fail "$name : rendu copier échoué"; }
@@ -425,7 +428,7 @@ for pair in "react:93204b95e93b332cb516bc992f2c74dba040a88aa20014960a238e9ca17ce
   "expo:b76358d3dd17ccfbc2862321d5291367714b7f876c23caef8b2ba742291aec3b"; do
   t="${pair%%:*}"; want="${pair#*:}"
   printf 'agents:\n  - claude\n  - cursor\n' > "$tmp/cursor-ref-$t.yml"
-  copier copy --defaults --trust --data-file "$tmp/cursor-ref-$t.yml" \
+  copier copy --defaults --trust --data "$TOUS_MODULES" --data-file "$tmp/cursor-ref-$t.yml" \
     --data project_name="tech-cursor-$t" --data scope_profile=fullstack \
     --data back_tech=go --data front_tech="$t" "$src" "$tmp/cursor-ref-$t" >"$tmp/cursor-ref-$t.log" 2>&1 \
     || fail "cursor-ref-$t : rendu copier échoué"

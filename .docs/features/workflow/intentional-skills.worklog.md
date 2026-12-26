@@ -187,3 +187,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-11-24 — `aic-ship` applique les Phases 1 à 3 de la gate (`quality/allegement-regles-fin-de-tache`, lot 4b, surface traversée)
 
 Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` laissait passer des cas que la validation complète refuse (fiche `done` incomplète, orphelin en mode strict, blocages déclarés). L'étape 2 applique maintenant les Phases 1 à 3 de `.ai/workflows/quality-gate.md` avec `<scope/id>`, comme `feature-done` ; la liste ajoutée plus tôt le même jour est retirée (doublon). Les entrées précédentes du jour qui parlaient d'« alignement » sont dépassées par celle-ci.
+
+## 2026-12-26 — état sans-module
+
+- `aic-ship` accepte `sans-module` quand les relectures croisées ne sont pas installées, et refuse sous `delivery.barrier: refuse`. Avec le module, texte inchangé (`core/noyau-et-modules`).

@@ -62,6 +62,8 @@ done
 #    et absente du rappel de tour.
 rule='Avant de corriger : prouver la cause, chercher les défauts semblables et ce qui dépend du code changé ; à la deuxième correction du même problème, repartir du problème de départ (`.ai/agent/posture.md`).'
 for file in AGENTS.md template/AGENTS.md.jinja; do
+  # Dans le modèle, le renvoi n'est rendu qu'avec le module « contrats » (core/noyau-et-modules).
+  [[ "$file" == AGENTS.md ]] || rule="${rule% (*}{% if 'contrats' in modules %} (\`.ai/agent/posture.md\`){% endif %}."
   contains "$file" "$rule" "phrase sur les corrections absente ou modifiée"
   grep -F -- "$rule" "$file" | grep -F -- "- Aucune supposition :" >/dev/null \
     || fail "$file : la phrase n'est plus portée par la règle dure « Aucune supposition »"

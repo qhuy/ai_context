@@ -14,6 +14,7 @@ touches:
   - tests/unit/test-aic-release-fleet-cmd.sh
   - tests/unit/test-aic-release-tmp.sh
   - copier.yml
+  - .ai/scripts/check-release-coherence.sh
 touches_shared:
   - .ai/scripts/dogfood-runtime-lib.sh
   - RELEASE.md

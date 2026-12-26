@@ -74,3 +74,7 @@ docs(core): clôturer la fiche tech-python-preset
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-tech-stack-presets.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — renvoi sans le module regles
+
+- Sans le module `regles`, la règle de la techno renvoie à `.ai/project/index.md` ; test adapté (`core/noyau-et-modules`).

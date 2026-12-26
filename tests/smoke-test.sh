@@ -6,6 +6,9 @@
 
 set -euo pipefail
 
+# Ce test porte sur l'installation complète ; le noyau seul : tests/unit/test-noyau-et-modules.sh.
+TOUS_MODULES='modules=["regles", "contrats", "procedures", "relectures", "inter-depots", "lots"]'
+
 # Variables du cockpit AI Debate effacées : définies sur un poste (par exemple dans
 # ~/.zshenv), elles priment sur la configuration du scaffold généré, et le cas
 # « cockpit non configuré dans un scaffold neuf » échoue. Même convention que les
@@ -51,7 +54,7 @@ bash tests/bench/run-bench.sh --self-check
 echo
 
 echo "[1/28] copier copy (profil par défaut)"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-project \
   "$SRC" "$OUT"
 
@@ -114,11 +117,11 @@ if [[ -e "$OUT/.ai/project" ]]; then
   exit 1
 fi
 echo "  ✓ overlay projet absent par défaut"
-if ! grep -q "Project Overlay" "$OUT/.ai/index.md"; then
-  echo "  ✗ .ai/index.md ne mentionne pas Project Overlay"
+if ! grep -F -q ".ai/project/index.md" "$OUT/.ai/index.md"; then
+  echo "  ✗ .ai/index.md ne renvoie pas aux règles du projet"
   exit 1
 fi
-echo "  ✓ .ai/index.md mentionne Project Overlay"
+echo "  ✓ .ai/index.md renvoie aux règles du projet"
 if [[ ! -f "$OUT/GLOSSARY.md" ]]; then
   echo "  ✗ GLOSSARY.md absent"
   exit 1
@@ -1446,34 +1449,30 @@ if [[ ! -f "$OUT/.ai/context-ignore.md" ]]; then
   exit 1
 fi
 pack_a_words=$(awk '
-  /^## Pack A/ {capture=1; next}
-  /^## / && capture {exit}
-  capture {print}
+  /^## À lire seulement/ {exit}
+  {print}
 ' "$OUT/.ai/index.md" | wc -w | tr -d ' ')
 if [[ "$pack_a_words" -gt 520 ]]; then
   echo "  ✗ Pack A trop volumineux ($pack_a_words mots)"
   exit 1
 fi
 if awk '
-  /^## Pack A/ {capture=1; next}
-  /^## / && capture {exit}
-  capture {print}
+  /^## À lire seulement/ {exit}
+  {print}
 ' "$OUT/.ai/index.md" | grep -E '\.ai/quality/QUALITY_GATE\.md|\.ai/agent/|guardrails\.md|ls .*features|docs/reference|\.claude/skills' >/dev/null; then
   echo "  ✗ Pack A charge encore des fichiers on-demand"
   exit 1
 fi
-if ! grep -q "features-for-path.sh <path> --with-docs" "$OUT/.ai/index.md"; then
+if ! grep -q "features-for-path.sh <chemin> --with-docs" "$OUT/.ai/index.md"; then
   echo "  ✗ .ai/index.md ne pointe pas vers features-for-path --with-docs"
   exit 1
 fi
-if ! grep -q "Guardrails projet : charger \`.ai/guardrails.md\` seulement" "$OUT/.ai/index.md"; then
-  echo "  ✗ .ai/guardrails.md n'est pas explicitement on-demand"
-  exit 1
-fi
-if ! grep -q "Agent guidance : \`.ai/agent/\\*\` est optionnel" "$OUT/.ai/index.md"; then
-  echo "  ✗ .ai/agent/* n'est pas explicitement optionnel"
-  exit 1
-fi
+for a_la_demande in '`.ai/guardrails.md`' '`.ai/agent/*.md`' '`.ai/context-ignore.md`'; do
+  if ! sed -n '/^## À lire seulement/,$p' "$OUT/.ai/index.md" | grep -F -- "$a_la_demande" >/dev/null; then
+    echo "  ✗ $a_la_demande n'est pas dans la liste à lire à la demande"
+    exit 1
+  fi
+done
 echo "  ✓ Pack A lean + exclusions Codex générées"
 
 echo
@@ -1577,7 +1576,7 @@ rm "$OUT/.docs/features/back/old_api.md" "$OUT/.docs/features/back/new_api.md"
 echo
 echo "[23/28] reminder i18n : commit_language=en génère un reminder EN"
 OUT_EN="/tmp/ai-context-smoke-en-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-en \
   --data commit_language=en \
   "$SRC" "$OUT_EN" >/dev/null
@@ -1710,7 +1709,7 @@ echo "  ✓ matching exact/dossier/glob/** OK"
 echo
 echo "[27/28] docs_root=docs : scripts runtime suivent le dossier configuré"
 OUT_DOCS="/tmp/ai-context-smoke-docs-root-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-docs-root \
   --data docs_root=docs \
   "$SRC" "$OUT_DOCS" >/dev/null
@@ -1761,7 +1760,7 @@ OUT_FULLSTACK="/tmp/ai-context-smoke-fullstack-$$"
 OUT_LITE="/tmp/ai-context-smoke-lite-$$"
 OUT_STRICT="/tmp/ai-context-smoke-strict-$$"
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-dotnet \
   --data tech_profile=dotnet-clean-cqrs \
   "$SRC" "$OUT_DOTNET" >/dev/null
@@ -1786,7 +1785,7 @@ if ! grep -q "tech-dotnet.md" "$OUT_DOTNET/.ai/index.md"; then
   exit 1
 fi
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-react \
   --data tech_profile=react-next \
   "$SRC" "$OUT_REACT" >/dev/null
@@ -1813,7 +1812,7 @@ if ! grep -q "tech-react.md" "$OUT_REACT/.ai/index.md"; then
   exit 1
 fi
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-fullstack \
   --data scope_profile=fullstack \
   --data tech_profile=fullstack-dotnet-react \
@@ -1843,7 +1842,7 @@ done
 # compatibilité ; la matrice complète et l'update sont dans
 # tests/unit/test-tech-stack-presets.sh.
 OUT_GOEXPO="/tmp/ai-context-smoke-goexpo-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-goexpo \
   --data scope_profile=fullstack \
   --data back_tech=go \
@@ -1883,7 +1882,7 @@ rm -rf "$OUT_GOEXPO"
 
 # Python (core/tech-python-preset) : back_tech=python seul côté back.
 OUT_PYBACK="/tmp/ai-context-smoke-pyback-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-pyback \
   --data scope_profile=backend \
   --data back_tech=python \
@@ -1917,7 +1916,7 @@ rm -rf "$OUT_PYBACK"
 
 # Flutter (core/tech-flutter-preset) : front_tech=flutter avec un back Go.
 OUT_GOFLUTTER="/tmp/ai-context-smoke-goflutter-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-goflutter \
   --data scope_profile=fullstack \
   --data back_tech=go \
@@ -1950,7 +1949,7 @@ if ! ( cd "$OUT_GOFLUTTER" && bash .ai/scripts/check-shims.sh >/dev/null 2>&1 \
 fi
 rm -rf "$OUT_GOFLUTTER"
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-lite \
   --data adoption_mode=lite \
   "$SRC" "$OUT_LITE" >/dev/null
@@ -1965,7 +1964,7 @@ if [[ -d "$OUT_LITE/.github/workflows" ]]; then
   exit 1
 fi
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-strict \
   --data adoption_mode=strict \
   --data enable_ci_guard=false \
@@ -1996,7 +1995,7 @@ for combo in "${combos[@]}"; do
   scope="${combo%%:*}"
   tech="${combo##*:}"
   combo_out="/tmp/ai-context-smoke-${scope}-${tech}-$$"
-  copier copy --defaults --trust \
+  copier copy --defaults --trust --data "$TOUS_MODULES" \
     --data project_name="smoke-${scope}-${tech}" \
     --data scope_profile="$scope" \
     --data tech_profile="$tech" \
@@ -2083,7 +2082,7 @@ echo "  ℹ couverture matrice : 8/16 combinaisons exercées (incluant les 4 via
 
 # Cursor MDC scopés : back.mdc et front.mdc rendus si cursor + scope présent
 combo_cursor="/tmp/ai-context-smoke-cursor-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-cursor \
   --data scope_profile=fullstack \
   --data agents='["claude","cursor"]' \
@@ -2113,7 +2112,7 @@ rm -rf "$combo_cursor"
 
 # Sans cursor dans agents : pas de .cursor/ du tout
 combo_nocursor="/tmp/ai-context-smoke-nocursor-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-nocursor \
   --data agents='["claude"]' \
   "$SRC" "$combo_nocursor" >/dev/null
@@ -2126,7 +2125,7 @@ rm -rf "$combo_nocursor"
 
 # cursor + minimal (sans back/front) : aucun .mdc applicable => pas de .cursor du tout
 combo_minimal="/tmp/ai-context-smoke-cursor-minimal-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-cursor-minimal \
   --data scope_profile=minimal \
   --data agents='["claude","cursor"]' \
@@ -2405,7 +2404,7 @@ fi
 
 # Opt-out explicite (enable_codex_hooks=false) : pas de .codex/
 combo_codexhooks="/tmp/ai-context-smoke-codexhooks-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-codexhooks \
   --data enable_codex_hooks=false \
   "$SRC" "$combo_codexhooks" >/dev/null
@@ -2418,7 +2417,7 @@ rm -rf "$combo_codexhooks"
 
 # enable_codex_hooks=true SANS codex dans agents : pas de .codex/
 combo_nocodex="/tmp/ai-context-smoke-nocodexhooks-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-nocodexhooks \
   --data agents='["claude"]' \
   --data enable_codex_hooks=true \
@@ -2434,7 +2433,7 @@ echo "  ✓ hooks Codex : défaut + opt-out respectés, hooks.json conforme (év
 echo
 echo "[28e/28] shim Copilot opt-out : AGENTS.md natif par défaut, compat via enable_copilot_shim"
 combo_copilot="/tmp/ai-context-smoke-copilot-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-copilot \
   --data agents='["claude","copilot"]' \
   "$SRC" "$combo_copilot" >/dev/null
@@ -2465,7 +2464,7 @@ fi
 rm -rf "$combo_copilot"
 
 combo_copilot_shim="/tmp/ai-context-smoke-copilotshim-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-copilotshim \
   --data agents='["claude","copilot"]' \
   --data enable_copilot_shim=true \
@@ -2489,7 +2488,7 @@ echo "[28f/28] check-shims templatisé : les scopes du profil sont bien vérifi�
 # Régression : le miroir jinja de check-shims doit garder la boucle scopes —
 # un rendu backend dont on supprime une règle de scope doit FAIL.
 combo_scopes="/tmp/ai-context-smoke-scopes-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-scopes \
   --data scope_profile=backend \
   "$SRC" "$combo_scopes" >/dev/null
@@ -2511,7 +2510,7 @@ echo
 echo "[28g/28] matrice agents : cursor seul ; gemini déprécié (accepté, ne génère rien)"
 # cursor seul, sans claude/codex — AGENTS.md natif + .mdc scopés, aucun autre shim.
 combo_cursor_only="/tmp/ai-context-smoke-cursoronly-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-cursor-only \
   --data scope_profile=fullstack \
   --data agents='["cursor"]' \
@@ -2543,7 +2542,7 @@ rm -rf "$combo_cursor_only"
 # des autres agents chez un consommateur existant, vérifié empiriquement), mais
 # elle ne doit plus générer AUCUN artefact.
 combo_gemini_dep="/tmp/ai-context-smoke-geminidep-$$"
-if ! copier copy --defaults --trust \
+if ! copier copy --defaults --trust --data "$TOUS_MODULES" \
     --data project_name=smoke-gemini-deprecated \
     --data agents='["cursor","gemini"]' \
     --data scope_profile=fullstack \
@@ -2583,7 +2582,7 @@ echo "[bonus] big-mesh : budget tokens + focus graph-aware"
 # l'inventaire compact. Sans focus, les titres sont masqués et la liste bornée ;
 # avec focus explicite, les titres redeviennent disponibles pour travailler.
 OUT_BIG="/tmp/ai-context-smoke-big-$$"
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=smoke-big \
   --data scope_profile=fullstack \
   "$SRC" "$OUT_BIG" >/dev/null

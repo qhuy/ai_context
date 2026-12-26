@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seul accès d'un agent à la copie d'un essai du banc de mémoire.
 
-  outil executer '<commande shell>'   exécute la commande à la racine du dépôt
+  outil executer '<commande shell>'   exécute la commande à la racine du dépôt (`-` : commande lue sur l'entrée)
   outil repondre '<objet JSON>'       enregistre la réponse finale
 
 Chaque appel est noté dans `journal.jsonl` : heure, commande, octets rendus. Sous Linux avec les droits
@@ -40,6 +40,8 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     action, texte = sys.argv[1:]
+    if texte == "-":
+        texte = sys.stdin.read()
     if action == "repondre":
         try:
             if not isinstance(json.loads(texte), dict):

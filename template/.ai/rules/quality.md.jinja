@@ -3,6 +3,6 @@
 À charger seulement près de la fin d'une modification ou d'une livraison, ou
 pour une tâche à risque.
 
-Source bloquante : [`.ai/quality/QUALITY_GATE.md`](../quality/QUALITY_GATE.md).
+{% if 'procedures' in modules %}Source bloquante : [`.ai/quality/QUALITY_GATE.md`](../quality/QUALITY_GATE.md).{% else %}Contrôle bloquant : `bash .ai/scripts/aic.sh ship`, puis la suite de tests du projet.{% endif %}
 
 > Ajouter ici uniquement les seuils qualité locaux : coverage, perf, audit, compatibilité.

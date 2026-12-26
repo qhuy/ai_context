@@ -138,3 +138,7 @@
 ## 2026-10-04 — couverture incidente (workflow/aic-dev-skill)
 
 `docs/upgrading.md` : le décompte des skills du namespace réservé passe de 10 à 11 (`aic-dev`). Le contrat de migration et de stabilité ne change pas : ajout rétro-compatible (MINOR), aucune action de migration pour les consommateurs.
+
+## 2026-12-26 — choisir ses modules
+
+- `docs/upgrading.md` gagne « Choisir ses modules » et l'étape TFVC qui retire les fichiers d'un module enlevé ; une mise à jour garde les six modules par défaut (`core/noyau-et-modules`).

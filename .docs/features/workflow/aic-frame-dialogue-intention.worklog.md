@@ -42,3 +42,7 @@
 
 ## 2026-12-07 — chiffre corrigé après publication
 - Remarque de relecture levée : la procédure s'allonge de quinze lignes et non de dix-sept (16 ajoutées, 1 retirée par rapport à la base `7d8acfb`).
+
+## 2026-12-26 — renvoi déplacé
+
+- Les deux `aic-frame/workflow.md` renvoient à `.ai/workflows/recherche-documentaire.md` pour la recherche élargie, l'ancienne section de `.ai/index.md` n'existant plus. Le dialogue ne change pas (`core/noyau-et-modules`).

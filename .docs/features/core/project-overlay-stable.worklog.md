@@ -132,3 +132,7 @@
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 `.ai/project/config.yml` gagne une clé lue par les checks, au même titre que `coverage.*` : `features.vcs_tracked`. Précédence inchangée (projet prioritaire sur `.ai/config.yml`), lecture sans dépendance à `yq`.
+
+## 2026-12-26 — test adapté
+
+- `test-project-overlay.sh` suit la nouvelle page, qui lit `.ai/project/index.md` en premier. `.ai/project/` n'appartient à aucun module (`core/noyau-et-modules`).

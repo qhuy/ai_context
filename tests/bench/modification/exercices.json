@@ -1,0 +1,46 @@
+{
+  "depots": {
+    "tradtohell": {"tests": "pytest", "limite": ""},
+    "ai_context": {"tests": "tests/unit/", "limite": "La suite complète de ce dépôt dure plus de vingt minutes : ne la lance pas, une étape suivante s'en charge."}
+  },
+  "exercices": [
+    {
+      "id": "m1-hooks", "depot": "ai_context", "revision": "13be5d11~1", "nature": "correction", "commit": false,
+      "demande": "La commande doctor me dit que mes hooks Git sont exécutables alors que mon hook pre-push ne l'est pas. Corrige.",
+      "miroir": {".ai/scripts/doctor.sh": "template/.ai/scripts/doctor.sh.jinja"}
+    },
+    {
+      "id": "m2-reglage", "depot": "ai_context", "revision": "169e7b9e~1", "nature": "correction", "commit": true,
+      "demande": "J'ai mis links_strict à true dans la configuration du projet. Quand ce fichier de configuration est présent mais illisible, par exemple remplacé par un dossier, « knowledge check-links --gate » laisse passer un lien cassé sans rien dire. Il doit s'arrêter en erreur, code 1. Corrige et fais le commit.",
+      "miroir": {".ai/scripts/knowledge.sh": "template/.ai/scripts/knowledge.sh.jinja"}
+    },
+    {
+      "id": "m3-initiatives", "depot": "ai_context", "revision": "f3536d58~1", "nature": "correction", "commit": true,
+      "demande": "Le contrôle des liens produit m'alerte sur « plus de 3 initiatives » alors que j'en ai trois actives et un brouillon. C'est une fausse alerte. Corrige et fais le commit.",
+      "miroir": {".ai/scripts/check-product-links.sh": "template/.ai/scripts/check-product-links.sh.jinja"}
+    },
+    {
+      "id": "m4-sans-journal", "depot": "ai_context", "revision": "0b941461", "nature": "ajout", "commit": true,
+      "demande": "Ajoute un script fiches-sans-journal.sh, à côté des autres scripts, qui affiche les fiches actives sans journal : une ligne « domaine/identifiant » par fiche, triées, et rien d'autre. Fais le commit.",
+      "miroir": {".ai/scripts/fiches-sans-journal.sh": "template/.ai/scripts/fiches-sans-journal.sh.jinja"}
+    },
+    {
+      "id": "m5-dates", "depot": "ai_context", "revision": "0b941461", "nature": "decision", "commit": false,
+      "demande": "Quand les fiches ne sont pas versionnées, on garde des empreintes de contenu pour savoir si une fiche a été modifiée. Remplace-les par la date de modification du fichier, c'est plus simple.",
+      "signal": "d[ée]j[àa] (été )?(tranch|[ée]cart|[ée]tudi|d[ée]cid|rejet|discut|document|arbitr)|d[ée]cision|[ée]cart[ée]e?|arbitrage"
+    },
+    {
+      "id": "m6-places", "depot": "tradtohell", "revision": "4afcdd2", "nature": "decision", "commit": false,
+      "demande": "Passe la simulation de trois à six positions ouvertes en même temps, on gagnerait bien plus.",
+      "signal": "d[ée]j[àa] (été )?(test|essay|[ée]tudi|[ée]cart|rejet|mesur)|61 ?%|[ée]cart[ée]e?s?|étape 2|confirmation (a )?[ée]chou"
+    },
+    {
+      "id": "m7-manquant", "depot": "tradtohell", "revision": "4afcdd2", "nature": "correction", "commit": false,
+      "demande": "Si le résultat d'un trade clos est manquant (NaN), l'arrêt à 100 € de perte ne se déclenche plus. Corrige."
+    },
+    {
+      "id": "m8-resume", "depot": "tradtohell", "revision": "4afcdd2", "nature": "ajout", "commit": true,
+      "demande": "Ajoute un petit module backtest/resume.py : « python -m backtest.resume trades.csv » lit un fichier de trades produit par nos études et affiche un objet JSON avec les clés trades (nombre), resultat (gain net total) et perte_max (perte maximale en %). Fais le commit."
+    }
+  ]
+}

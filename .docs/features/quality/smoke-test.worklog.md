@@ -331,3 +331,7 @@ Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) so
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/smoke-test.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — projets rendus avec les six modules
+
+- Les projets du test sont rendus avec les six modules, et les vérifications de `.ai/index.md` suivent la nouvelle page. Le noyau seul est couvert par `tests/unit/test-noyau-et-modules.sh` (`core/noyau-et-modules`).

@@ -1,0 +1,231 @@
+#!/bin/bash
+# test-noyau-et-modules.sh — core/noyau-et-modules.
+#
+# Rendus et mises à jour réels par Copier, client `tf` simulé pour TFVC :
+#   1. un nouveau projet reçoit le noyau seul ; `.ai/modules.tsv` nomme exactement les fichiers
+#      que les modules ajoutent, module par module ;
+#   2. le noyau seul passe ses contrôles, ses hooks ne visent aucun script absent ;
+#   3. un choix de modules incohérent est refusé ;
+#   4. un projet en v2.1.1 garde tout à la mise à jour, et ne garde aucun fichier de module s'il
+#      choisit le noyau ; aucun `.rej` ;
+#   5. TFVC : la recopie laisse les anciens fichiers, `aic.sh modules --prune --apply` les
+#      supprime par `tf delete`, garde ceux en attente, et les contrôles TFVC tiennent encore ;
+#   6. Git : un fichier modifié ou non suivi n'est jamais supprimé ;
+#   7. sans le module « relectures », la barrière ne réclame rien, sauf en mode « refuse ».
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+for bin in copier jq rsync; do
+  command -v "$bin" >/dev/null 2>&1 || { echo "⏭️  test-noyau-et-modules SKIP ($bin absent)"; exit 0; }
+done
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-noyau.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "✗ $1" >&2; exit 1; }
+ok() { echo "  ✓ $1"; }
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre"
+unset AI_CONTEXT_VCS_PROVIDER
+
+tous="regles contrats procedures relectures inter-depots lots"
+rsync -a --exclude=.git "$repo_root/" "$tmp/src/"
+render() { # <nom> [options copier]
+  local name="$1"; shift
+  copier copy --defaults --trust --data project_name="$name" "$@" "$tmp/src" "$tmp/$name" >"$tmp/$name.log" 2>&1
+}
+files_of() { (cd "$tmp/$1" && find . -type f ! -path './.git/*' ! -name .copier-answers.yml | sed 's#^\./##' | LC_ALL=C sort); }
+# Fichiers du rendu <nom> que .ai/modules.tsv attribue aux modules <noms…>.
+manifest_files() {
+  local name="$1"; shift
+  awk -F'\t' -v wanted=" $* " '
+    NR == FNR { if ($1 == "chemin" && index(wanted, " " $2 " ")) paths[++n] = $3; next }
+    { for (i = 1; i <= n; i++) if ($0 == paths[i] || index($0, paths[i] "/") == 1) { print; break } }
+  ' "$tmp/$name/.ai/modules.tsv" <(files_of "$name")
+}
+
+# ─── 1. Noyau par défaut, liste des modules exacte ───
+pids=()
+render noyau & pids+=($!)
+render tout --data 'modules=["regles","contrats","procedures","relectures","inter-depots","lots"]' & pids+=($!)
+render regles --data 'modules=["regles"]' & pids+=($!)
+render metier --data 'modules=["inter-depots"]' & pids+=($!)
+render relire --data 'modules=["contrats","procedures","relectures"]' & pids+=($!)
+for pid in "${pids[@]}"; do wait "$pid" || { tail -n 15 "$tmp"/*.log; fail "rendu Copier en échec"; }; done
+
+grep -qx 'modules: \[\]' "$tmp/noyau/.copier-answers.yml" || fail "un nouveau projet ne reçoit pas le noyau seul"
+check_added() { # <rendu> <modules…>
+  local name="$1"; shift
+  local added listed
+  added="$(comm -13 <(files_of noyau) <(files_of "$name"))"
+  listed="$(manifest_files "$name" "$@")"
+  [[ -n "$added" && "$added" == "$listed" ]] \
+    || { diff <(printf '%s\n' "$added") <(printf '%s\n' "$listed") >&2 || true; fail "$name : .ai/modules.tsv et copier.yml ne s'accordent pas"; }
+}
+# shellcheck disable=SC2086 # liste de noms simples
+check_added tout $tous
+check_added regles regles
+check_added metier inter-depots
+check_added relire contrats procedures relectures
+[[ -z "$(comm -23 <(files_of noyau) <(files_of tout))" ]] || fail "l'installation complète perd un fichier du noyau"
+# Chaque chemin de la liste existe dans l'installation complète : aucun nom périmé.
+while IFS=$'\t' read -r kind _ path; do
+  [[ "$kind" != chemin || -e "$tmp/tout/$path" ]] || [[ "$path" == .ai/rules/* ]] || fail "chemin inconnu dans .ai/modules.tsv : $path"
+done < "$tmp/tout/.ai/modules.tsv"
+ok "nouveau projet : noyau seul ; modules.tsv = fichiers réellement ajoutés"
+
+# ─── 2. Le noyau seul se tient ───
+cd "$tmp/noyau"
+git init -q && git add -A && git commit -qm "chore: noyau"
+bash .ai/scripts/aic.sh ship > "$tmp/ship.log" 2>&1 || { cat "$tmp/ship.log"; fail "aic.sh ship refuse le noyau seul"; }
+! grep -E 'command not found|No such file|[|] ❌ [|]|quality-gate' "$tmp/ship.log" || fail "aic.sh ship : erreur dans le noyau seul"
+while IFS= read -r script; do
+  [[ -f "$script" ]] || fail "un hook vise $script, absent du noyau"
+done < <(grep -ohE '\.ai/scripts/[a-z-]+\.sh' .claude/settings.json .codex/hooks.json .githooks/* .github/workflows/* | sort -u)
+jq -e . .claude/settings.json .codex/hooks.json >/dev/null || fail "configuration d'agent illisible"
+! grep -E '\.ai/(agent|quality|review|rules/(core|back|front))' .ai/index.md AGENTS.md .ai/reminder.md || fail "le noyau renvoie à un module absent"
+grep -F 'demander confirmation avant de modifier' .ai/index.md >/dev/null || fail "la page ne demande plus confirmation"
+[[ "$(wc -c < .ai/index.md)" -lt 3600 ]] || fail "la page de règles du noyau dépasse 3 600 octets"
+printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=json | jq -e . >/dev/null || fail "rappel de tour en échec"
+for command in "knowledge search x" "dev"; do
+  rc=0
+  # shellcheck disable=SC2086
+  bash .ai/scripts/aic.sh $command > "$tmp/absent.log" 2>&1 || rc=$?
+  [[ "$rc" -eq 2 ]] && grep "n'est pas installé" "$tmp/absent.log" >/dev/null || fail "aic.sh $command : module absent mal annoncé (code $rc)"
+done
+( cd "$tmp/tout" && git init -q && git add -A && git commit -qm "chore: tout" && bash .ai/scripts/aic.sh ship > "$tmp/ship-tout.log" 2>&1 ) \
+  || { cat "$tmp/ship-tout.log"; fail "aic.sh ship refuse l'installation complète"; }
+grep -F '| aic.sh knowledge check-links' "$tmp/ship-tout.log" >/dev/null || fail "ship ne contrôle plus les liens métier"
+ok "noyau seul : contrôles verts, hooks complets, commandes des modules absents annoncées"
+
+# Chaque installation partielle passe elle aussi tous ses contrôles.
+render contrats --data 'modules=["contrats"]' & pids=($!)
+render procedures --data 'modules=["contrats","procedures"]' & pids+=($!)
+for pid in "${pids[@]}"; do wait "$pid" || fail "rendu partiel en échec"; done
+pids=()
+for name in regles contrats procedures relire metier; do
+  ( cd "$tmp/$name" && git init -q && git add -A && git commit -qm "chore: $name" \
+      && bash .ai/scripts/aic.sh ship > "$tmp/ship-$name.log" 2>&1 ) || { cat "$tmp/ship-$name.log" >&2; exit 1; } &
+  pids+=($!)
+done
+for pid in "${pids[@]}"; do wait "$pid" || fail "aic.sh ship refuse une installation partielle"; done
+for skill in .claude/skills/aic-ship .agents/skills/aic-ship; do
+  grep -F 'sans-module' "$tmp/procedures/$skill/workflow.md" >/dev/null || fail "$skill bloquerait toute livraison sans relectures"
+  ! grep -F 'sans-module' "$tmp/tout/$skill/workflow.md" >/dev/null || fail "$skill : consigne inutile avec tous les modules"
+done
+ok "chaque installation partielle passe ses contrôles"
+
+# ─── 3. Choix incohérents ───
+for bad in '["lots"]' '["relectures","contrats"]' '["procedures"]'; do
+  ! render refuse --data "modules=$bad" || fail "choix accepté à tort : $bad"
+done
+ok "un module sans celui qu'il demande est refusé"
+
+# ─── 7. Barrière sans le module « relectures » ───
+echo a > a.txt && git add a.txt
+barrier="$(bash .ai/scripts/check-delivery-barrier.sh check --staged)" || fail "barrière en échec sans le module relectures"
+grep '^BARRIERE: passe relecture=sans-module' <<< "$barrier" >/dev/null || fail "barrière : $barrier"
+mkdir -p .ai/project && printf 'delivery:\n  barrier: refuse\n' > .ai/project/config.yml
+barrier="$(bash .ai/scripts/check-delivery-barrier.sh check --staged || true)"
+grep '^BARRIERE: refuse relecture=sans-module' <<< "$barrier" >/dev/null || fail "barrière « refuse » affaiblie : $barrier"
+rm -rf .ai/project; git rm -qf --cached a.txt; rm a.txt
+# Un fichier de module effacé à la main ne lève rien : seule la liste des modules compte.
+( cd "$tmp/tout" && rm .ai/scripts/adverse-review.sh && echo a > a.txt && git add a.txt \
+    && bash .ai/scripts/check-delivery-barrier.sh check --staged ) | grep '^BARRIERE: signale relecture=missing' >/dev/null \
+  || fail "effacer adverse-review.sh suffit à lever la relecture"
+ok "barrière : rien réclamé sans le module, toujours exigé en mode « refuse »"
+
+# ─── 6. Suppression sous Git ───
+mkdir -p .ai/rules .ai/agent
+echo regle > .ai/rules/back.md; echo regle > .ai/rules/front.md; git add -A; git commit -qm "chore: restes"
+mkdir -p .claude/skills/aic-review
+echo s > .claude/skills/aic-review/SKILL.md; echo p > .claude/skills/aic-review/perso.md; git add -A; git commit -qm "chore: skill complété"
+echo ajout >> .ai/rules/front.md; echo neuf > .ai/agent/posture.md
+bash .ai/scripts/aic.sh modules --prune > "$tmp/prune.log" || fail "liste des restes en échec"
+[[ -f .ai/rules/back.md ]] || fail "--prune sans --apply a supprimé un fichier"
+rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/prune.log" || rc=$?
+[[ "$rc" -eq 1 && ! -e .ai/rules/back.md && -f .ai/rules/front.md && -f .ai/agent/posture.md && -f .ai/rules/utility-reuse.md \
+   && ! -e .claude/skills/aic-review/SKILL.md && -f .claude/skills/aic-review/perso.md ]] \
+  || { cat "$tmp/prune.log"; fail "suppression Git : fichier modifié ou non suivi mal traité (code $rc)"; }
+ok "Git : seuls les fichiers suivis et intacts sont supprimés"
+
+# ─── 4 et 5. Mise à jour depuis la v2.1.1 ───
+git -C "$repo_root" rev-parse -q --verify 'refs/tags/v2.1.1^{commit}' >/dev/null \
+  || { echo "⏭️  mise à jour non essayée (étiquette v2.1.1 absente)"; echo "✅ test-noyau-et-modules PASS"; exit 0; }
+git clone -q --no-hardlinks "$repo_root" "$tmp/tpl" 2>/dev/null
+cd "$tmp/tpl"
+rsync -a --delete --exclude=.git "$tmp/src/" ./
+git add -A && git -c core.hooksPath=/dev/null commit -qm "candidate" --allow-empty && git tag v999.0.0
+
+start() { # <nom> <provider>
+  copier copy --defaults --trust --vcs-ref=v2.1.1 --data project_name="$1" --data scope_profile=backend \
+    --data vcs_provider="$2" "$tmp/tpl" "$tmp/$1" >"$tmp/$1.log" 2>&1 || { tail -n 15 "$tmp/$1.log"; fail "$1 : rendu v2.1.1"; }
+}
+update() { # <dossier> [options]
+  local dir="$1"; shift
+  ( cd "$dir" && copier update --defaults --trust --conflict=rej --vcs-ref=v999.0.0 "$@" ) >"$dir.upd.log" 2>&1 \
+    || { tail -n 15 "$dir.upd.log"; fail "$(basename "$dir") : copier update en échec"; }
+  [[ -z "$(find "$dir" -name '*.rej')" ]] || fail "$(basename "$dir") : .rej après la mise à jour"
+}
+start garde git
+( cd "$tmp/garde" && git init -q && git add -A && git commit -qm v2 )
+cp -R "$tmp/garde" "$tmp/allege"
+update "$tmp/garde" & keep=$!
+update "$tmp/allege" --data 'modules=[]' & light=$!
+wait "$keep" || exit 1; wait "$light" || exit 1
+[[ -z "$(git -C "$tmp/garde" ls-files --deleted)" ]] || fail "un projet existant perd des fichiers sans l'avoir demandé"
+bash "$tmp/garde/.ai/scripts/aic.sh" modules | grep ' : absent' >/dev/null && fail "un projet existant perd un module"
+[[ -z "$(manifest_files allege $tous)" ]] || fail "noyau choisi : des fichiers de module restent sous Git"
+[[ -f "$tmp/allege/.ai/rules/utility-reuse.md" ]] || fail "noyau choisi : utility-reuse.md perdu"
+ok "Git, depuis la v2.1.1 : tout est gardé par défaut, tout module est retiré au choix"
+
+start tfvc tfvc
+ws="$tmp/tfvc"
+mkdir -p "$ws/src" "$ws/.docs/features/back"
+printf -- '---\nid: service\nscope: back\ntitle: Service\nstatus: active\ntype: feature\ndepends_on: []\ntouches:\n  - src/service.py\n---\n\n# Service\n' > "$ws/.docs/features/back/service.md"
+echo code > "$ws/src/service.py"
+cp -R "$ws" "$tmp/copie"
+( cd "$tmp/copie" && git init -q && git add -A && git commit -qm instantane )
+update "$tmp/copie" --data 'modules=[]'
+# Liste de `tf checkout` donnée par la procédure : un fichier supprimé n'y est pas, sinon il
+# deviendrait un changement en attente et ne serait jamais retiré.
+grep -F 'git diff --name-only --diff-filter=d HEAD' "$repo_root/docs/upgrading.md" >/dev/null || fail "TFVC : procédure de docs/upgrading.md"
+git -C "$tmp/copie" diff --name-only --diff-filter=d HEAD > "$tmp/extraits"
+[[ -s "$tmp/extraits" ]] || fail "TFVC : liste d'extraction vide"
+rsync -a --exclude=.git "$tmp/copie/" "$ws/"      # procédure de docs/upgrading.md : aucun fichier supprimé
+[[ -f "$ws/.ai/workflows/dev.md" ]] || fail "TFVC : la recopie devait laisser les anciens fichiers"
+
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/tf" <<'TF'
+#!/bin/sh
+case "$1" in
+  status) while IFS= read -r p; do printf 'Local item: [PC] %s/%s\n' "$FAUX_TF_RACINE" "$p"; done < "$FAUX_TF_ATTENTE" ;;
+  delete) printf '%s\n' "$2" >> "$FAUX_TF_JOURNAL"; rm -f "$2" ;;
+  *) exit 1 ;;
+esac
+TF
+chmod +x "$tmp/bin/tf"
+export PATH="$tmp/bin:$PATH" FAUX_TF_RACINE="$ws" FAUX_TF_ATTENTE="$tmp/attente" FAUX_TF_JOURNAL="$tmp/supprimes"
+cd "$ws"
+echo .ai/rules/back.md > "$FAUX_TF_ATTENTE"
+rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/tfvc.log" 2>&1 || rc=$?
+[[ "$rc" -eq 1 && -f .ai/rules/back.md ]] && grep 'gardé (changement en attente) : .ai/rules/back.md' "$tmp/tfvc.log" >/dev/null \
+  || { cat "$tmp/tfvc.log"; fail "TFVC : un changement en attente n'est pas protégé (code $rc)"; }
+cp "$tmp/extraits" "$FAUX_TF_ATTENTE"
+bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/tfvc.log" 2>&1 || { cat "$tmp/tfvc.log"; fail "TFVC : suppression en échec"; }
+[[ -z "$(manifest_files tfvc $tous)" ]] || fail "TFVC : des fichiers de module restent"
+[[ "$(wc -l < "$FAUX_TF_JOURNAL")" -gt 50 ]] || fail "TFVC : suppressions faites sans tf delete"
+for kept in .ai/scripts/tfvc-checkin-guard.sh .ai/scripts/_vcs.sh .ai/scripts/check-delivery-barrier.sh .ai/scripts/stop-doc-gate.sh .ai/.tfignore src/service.py; do
+  [[ -f "$kept" ]] || fail "TFVC : $kept perdu"
+done
+grep -F 'tfvc-checkin-guard.sh' .claude/settings.json >/dev/null || fail "TFVC : avertissement avant archivage perdu"
+grep -F 'check-feature-freshness.sh --staged --strict' .ai/index.md >/dev/null && ! grep -F 'git add' .ai/index.md \
+  || fail "TFVC : la page ne donne pas la bonne commande de contrôle"
+bash .ai/scripts/aic.sh ship > "$tmp/tfvc-ship.log" 2>&1 || { cat "$tmp/tfvc-ship.log"; fail "TFVC : ship refuse le noyau"; }
+echo src/service.py > "$FAUX_TF_ATTENTE"
+! bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1 || fail "TFVC : fiche oubliée non signalée"
+printf 'src/service.py\n.docs/features/back/service.md\n' > "$FAUX_TF_ATTENTE"
+bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1 || fail "TFVC : fiche à jour refusée"
+ok "TFVC, depuis la v2.1.1 : restes supprimés par tf delete, contrôles conservés"
+
+echo "✅ test-noyau-et-modules PASS"

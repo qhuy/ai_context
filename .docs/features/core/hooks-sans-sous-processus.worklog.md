@@ -22,3 +22,7 @@
 - `vcs_pending_paths` (`_vcs.sh` et la copie de secours de `_lib.sh`), `features_matching_shared_path`, `docs_changed_since_baseline`, `feature_index_paths_match` et `neighbor_checkouts` lisent d'abord toute leur entrée, puis écrivent : sous Bash 3.2, plus aucune ligne perdue (« Interrupted system call »). Sortie identique octet pour octet.
 - Programmes externes lancés par appel, comptés par des cales sur le même jeu d'essai, avant → après : `vcs_pending_paths` 11 → 11, `features_matching_shared_path` 3 → 3, `docs_changed_since_baseline` 1640 → 1640, `feature_index_paths_match` 4 → 4, `neighbor_checkouts` 2 → 2. Les sous-shells ne sont pas comptés : `feature_index_paths_match` en crée un de moins par construction (plus d'écriture dans la boucle), les autres autant qu'avant.
 - Preuves, sites et test de garde : entrée du 2026-12-20 dans `core/feature-index-cache`.
+
+## 2026-12-26 — module_installed
+
+- `_vcs.sh` reçoit `module_installed` (`core/noyau-et-modules`), en Bash pur, sans sous-processus. Aucun hook ne change de coût.

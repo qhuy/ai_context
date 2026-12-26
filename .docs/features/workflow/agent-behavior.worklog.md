@@ -362,3 +362,8 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 - Demande du mainteneur du 2026-12-25 (« Ok, on attaque tes préconisations »), lot « allègement rapide » : corps de `response-style.md` (+ miroir) réécrit, de 26 915 à 10 103 octets ; plafond ajouté au test.
 - Projets installés : le fichier garde son chemin et les titres cités ailleurs ; la mise à jour ne demande rien, TFVC compris.
 - HANDOFF du lot — from_scope: workflow ; to_scope: quality (`quality/gate-rapide`, `quality/review-evidence-gate`, `quality/touches-breadth-guard`), core (`core/dogfood-runtime-sync`, `core/starter-engine`, `core/tech-stack-presets`, `core/template-engine`) ; status: accepté (même demande) ; pending: liens fichiers-fiches à valider par le mainteneur ; risks: consigne utile perdue dans le raccourci.
+
+## 2026-12-26 — confirmation avant de contredire une décision écrite
+
+- Choix de Huy sur carte de décision : `.ai/agent/initiative-contract.md` (+ miroir) sépare « Décision écrite » (citer, puis attendre la confirmation) et « Autre règle » (appliquer et signaler).
+- La couche `.ai/agent/` devient le module `contrats` (`core/noyau-et-modules`) ; une mise à jour la garde.

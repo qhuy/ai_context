@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+> **Prochaine version : MAJEURE (3.0.0).** Lire « v2.1.1 → v3.0.0 » dans `MIGRATION.md`.
+
+### Changé (incompatible)
+
+- **Un noyau et six modules** (`core/noyau-et-modules`) : un projet neuf reçoit les fiches, leur recherche, leur rappel au
+  moment de modifier, les règles propres au projet et les contrôles, TFVC compris. Règles par domaine, contrats d'agent,
+  procédures et skills, relectures croisées, règles métier entre dépôts et exécution par lots sont à cocher dans la
+  nouvelle question `modules`. Un projet existant les garde tous tant qu'il ne change pas sa réponse.
+- **`.ai/index.md` tient en une page** : l'ancien détail est dans `.ai/workflows/recherche-documentaire.md` (module
+  `procedures`). Les sections « Pack A » et « On Demand » n'existent plus.
+- **Demande contraire à une décision écrite** (`workflow/agent-behavior`) : l'agent cite la décision et demande
+  confirmation avant de modifier, même quand la demande est explicite.
+
+### Ajouté
+
+- `bash .ai/scripts/aic.sh modules` : état des modules ; `--prune --apply` retire les fichiers restés d'un module enlevé,
+  par `tf delete` sous TFVC. Un fichier modifié est gardé et signalé.
+- `check-review-evidence.sh` répond `sans-module` quand les relectures croisées ne sont pas installées.
+
 ### Changé
 
 - **Contrat de réponse raccourci** (`workflow/agent-behavior`) : `.ai/agent/response-style.md` passe de 26 915 à

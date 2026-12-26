@@ -6,16 +6,12 @@ status: done
 depends_on: []
 touches:
   - .ai/scripts/docs-baseline.sh
-  - .ai/scripts/check-feature-freshness.sh
   - .ai/scripts/check-commit-features.sh
   - .ai/scripts/check-shims.sh
-  - .ai/scripts/doctor.sh
   - .githooks/post-commit
   - template/.ai/scripts/docs-baseline.sh.jinja
-  - template/.ai/scripts/check-feature-freshness.sh.jinja
   - template/.ai/scripts/check-commit-features.sh.jinja
   - template/.ai/scripts/check-shims.sh.jinja
-  - template/.ai/scripts/doctor.sh.jinja
   - template/.githooks/post-commit.jinja
   - tests/unit/test-features-out-of-vcs.sh
   - tests/unit/test-docs-baseline.sh
@@ -26,6 +22,10 @@ touches_shared:
   - template/.ai/config.yml.jinja
   - .ai/.gitignore
   - template/.ai/.gitignore
+  - .ai/scripts/check-feature-freshness.sh
+  - template/.ai/scripts/check-feature-freshness.sh.jinja
+  - .ai/scripts/doctor.sh
+  - template/.ai/scripts/doctor.sh.jinja
 product: {}
 external_refs: {}
 doc:

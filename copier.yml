@@ -107,6 +107,89 @@ _exclude:
   # Mode d'adoption / provider VCS
   - "{% if adoption_mode == 'lite' or vcs_provider != 'git' %}.githooks{% endif %}"
   - "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}"
+  # Modules facultatifs (core/noyau-et-modules). Le repli `modules is defined` couvre le
+  # rejeu, pendant `copier update`, d'une version antérieure à la question : elle portait
+  # tout. La même liste est livrée dans `.ai/modules.tsv`, lue par `aic.sh modules` ;
+  # tests/unit/test-noyau-et-modules.sh vérifie par un rendu réel qu'elles se correspondent.
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/core.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/quality.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/workflow.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/product.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/back.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/front.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/architecture.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/security.md{% endif %}"
+  - "{% if modules is defined and 'regles' not in modules %}.ai/rules/handoff.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/agent/initiative-contract.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/agent/posture.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/agent/response-style.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/workflows/subagent-contract.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/scripts/agent-model-guard.sh{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.claude/output-styles/aic-restitution.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/quality/QUALITY_GATE.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/templates/project-overlay/README.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/codex-hooks-parity.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/dev-plan.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/document-feature.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/evidence-discipline.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-audit.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-done.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-handoff.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-new.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-resume.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/feature-update.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/mcp-policy.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/project-guardrails.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/project-overlay-sync.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/quality-gate.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.ai/workflows/recherche-documentaire.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-dev-plan{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-diagnose{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-document-feature{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-frame{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-onboard{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-pilot{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-ship{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.claude/skills/aic-status{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-dev-plan{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-diagnose{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-document-feature{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-frame{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-onboard{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-pilot{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-ship{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}.agents/skills/aic-status{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}{{ docs_root }}/frames/0000-template.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}{{ docs_root }}/pilots/0000-template.md{% endif %}"
+  - "{% if modules is defined and 'procedures' not in modules %}{{ docs_root }}/pilots/0000-template-reprise.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/application-review.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/business.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/common.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/documentation.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/smells.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/tech/csharp.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/tech/python.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/review/tech/react.md{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.ai/scripts/adverse-review.sh{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.claude/skills/aic-review{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.agents/skills/aic-review{% endif %}"
+  - "{% if modules is defined and 'relectures' not in modules %}.github/workflows/review-evidence.yml{% endif %}"
+  - "{% if modules is defined and 'inter-depots' not in modules %}.ai/workflows/business-knowledge.md{% endif %}"
+  - "{% if modules is defined and 'inter-depots' not in modules %}.ai/schema/knowledge.schema.json{% endif %}"
+  - "{% if modules is defined and 'inter-depots' not in modules %}.ai/scripts/knowledge.sh{% endif %}"
+  - "{% if modules is defined and 'inter-depots' not in modules %}.ai/scripts/build-knowledge-index.sh{% endif %}"
+  - "{% if modules is defined and 'inter-depots' not in modules %}.ai/scripts/check-knowledge.sh{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/workflows/dev.md{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/workflows/dev-annexe.md{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/workflows/dev-chantier.md{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.claude/skills/aic-dev{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.agents/skills/aic-dev{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/scripts/dev-batch.sh{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/scripts/aic-dev-probe.sh{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/scripts/aic-dev-debate-loop.sh{% endif %}"
+  - "{% if modules is defined and 'lots' not in modules %}.ai/scripts/aic-dev-export-evidence.sh{% endif %}"
 
 _message_after_copy: |
   ✅ AI context scaffoldé.
@@ -132,10 +215,11 @@ _message_after_copy: |
 
   Prochaines étapes :
     1. Lire README_AI_CONTEXT.md à la racine du projet.
+       Modules installés : {% if modules %}{{ modules | join(', ') }}{% else %}aucun, le noyau seul{% endif %}. En changer : bash .ai/scripts/aic.sh modules.
     2. {{ "Activer les git hooks   : git config core.hooksPath .githooks && chmod +x .githooks/*" if adoption_mode != 'lite' and vcs_provider == 'git' else ("TFVC actif            : utiliser les checks .ai/scripts/* en pre-checkin/CI ; .githooks non scaffoldé." ~ (" Avant un tf checkin lancé par Claude, un hook signale une relecture absente ou une fiche bloquée ; ailleurs (Codex, Visual Studio) : bash .ai/scripts/aic.sh ship." if 'claude' in agents else " Avant d'archiver : bash .ai/scripts/aic.sh ship.") if vcs_provider == 'tfvc' else "Mode sans hooks Git     : .githooks non scaffoldé.") }}
        {{ "(inclut le pre-commit d'auto-progression universelle — tous agents)" if adoption_mode != 'lite' and vcs_provider == 'git' else "Le provider VCS est configurable dans .ai/config.yml (`vcs.provider`)." }}
     3. Règles locales durables : créer .ai/project/index.md si nécessaire ; garder .ai/rules/<scope>.md générique.
-    4. {% if 'claude' in agents %}(Claude, recommandé) /aic-frame → cadrer le projet/la première feature ; /aic-pilot → piloter un audit ou suivi transverse.{% else %}(recommandé) Cadrer la première feature en langage naturel ; pour un audit large, tenir un registre de pilotage item par item.{% endif %}
+    4. {% if 'procedures' not in modules %}(recommandé) Décrire la première demande en langage naturel : l'agent lit .ai/index.md.{% elif 'claude' in agents %}(Claude, recommandé) /aic-frame → cadrer le projet/la première feature ; /aic-pilot → piloter un audit ou suivi transverse.{% else %}(recommandé) Cadrer la première feature en langage naturel ; pour un audit large, tenir un registre de pilotage item par item.{% endif %}
     5. Vérifier les shims      : bash .ai/scripts/check-shims.sh
     6. Vérifier les features   : bash .ai/scripts/check-features.sh
     7. (optionnel) couverture  : bash .ai/scripts/check-feature-coverage.sh
@@ -144,7 +228,7 @@ _message_after_copy: |
     {% if starter_render %}★ Code de départ généré (docs/starter.md) : make dev, puis make check.
        Un Makefile ou un .gitignore déjà présents sont conservés : ajouter `include starter.mk`
        au Makefile et `.env` à .gitignore (make check refuse tant que .env n'est pas ignoré).{% endif %}
-    10. {% if 'claude' in agents %}(Claude) /hooks → activer ce que tu veux : UserPromptSubmit (reminder), PreToolUse (features-for-path + commit guard + garde-fou du modèle des sous-agents), PostToolUse + Stop (auto-worklog/auto-progress).{% if adoption_mode == 'lite' %} En mode lite, les git hooks sont absents, mais les hooks Claude restent activables.{% endif %}{% else %}(pas de Claude sélectionné — .claude/settings.json non généré){% endif %}
+    10. {% if 'claude' in agents %}(Claude) /hooks → activer ce que tu veux : UserPromptSubmit (reminder), PreToolUse (features-for-path + commit guard{% if 'contrats' in modules %} + garde-fou du modèle des sous-agents{% endif %}), PostToolUse + Stop (auto-worklog/auto-progress).{% if adoption_mode == 'lite' %} En mode lite, les git hooks sont absents, mais les hooks Claude restent activables.{% endif %}{% else %}(pas de Claude sélectionné — .claude/settings.json non généré){% endif %}
 
   UX par défaut : ZÉRO skill à invoquer.
     Prompte en langage naturel. L'agent code, teste, commit ; les transitions
@@ -153,8 +237,9 @@ _message_after_copy: |
       • hook Claude `Stop`  → immédiat (avant commit, Claude Code uniquement)
       • git `pre-commit`    → universel (Claude, Codex, Cursor, Copilot, humain)
     Les deux partagent auto-progress.sh et snapshotent dans .ai/.progress-history.jsonl.
-    Les transitions `implement → review` et `review → done` restent manuelles via `/aic`.
+    Les transitions `implement → review` et `review → done` restent manuelles{% if 'procedures' in modules %} via `/aic`{% endif %}.
 
+  {% if 'procedures' in modules %}
   Commandes exposées (intentionnelles, à utiliser quand le langage naturel ne suffit pas) :
     /aic                    → override conversationnel (ex: `/aic repasse en spec`,
                               `/aic rouvre feature-mesh pour ajouter status stable`)
@@ -162,19 +247,20 @@ _message_after_copy: |
     /aic-frame              → cadrage avant implémentation : plan + métier + technique + validation
     /aic-pilot              → audit général / suivi transverse : carte, challenge, item actif, question unique
     /aic-dev-plan           → structurer l'exécution multi-techno avant code
-    /aic-dev                → mener une fiche cadrée jusqu'à la PR, revue adverse ou débat AI Debate si disponible
+    {% if 'lots' in modules %}/aic-dev                → mener une fiche cadrée jusqu'à la PR, revue adverse ou débat AI Debate si disponible{% endif %}
     /aic-status             → où en est-on ? features en cours, blockers, stale, delta
     /aic-diagnose           → pourquoi ça bloque ? bottleneck principal + prochaine action
     /aic-document-feature   → documenter, auditer ou préparer une fiche feature
-    /aic-review             → quels risques dans le delta courant ? doc, features, checks
+    {% if 'relectures' in modules %}/aic-review             → quels risques dans le delta courant ? doc, features, checks{% endif %}
     /aic-ship               → est-ce prêt à commit/PR ? gate + freshness + commit proposé
 
   Si Codex est sélectionné, les skills intentionnels sont générés sous .agents/skills/ :
-  frame, pilot, status, diagnose, document-feature, review, ship, onboard, dev-plan, dev —
+  frame, pilot, status, diagnose, document-feature, ship, onboard, dev-plan{% if 'relectures' in modules %}, review{% endif %}{% if 'lots' in modules %}, dev{% endif %} —
   identiques à la surface Claude. Les primitives procédurales (création, reprise,
   update, handoff, quality gate, done) restent canoniques sous .ai/workflows/ ; ces
   skills intentionnels les suivent déjà en interne. Elles ne sont plus exposées
   comme skills séparés à invoquer.
+  {% endif %}
   {% if 'codex' in agents and enable_codex_hooks %}
   Hooks Codex natifs : .codex/hooks.json est généré (reminder par tour + gate de
   fraîcheur fin de turn). Au premier lancement, Codex demande de truster la couche
@@ -190,6 +276,8 @@ _message_after_update: |
   ♻️  AI context mis à jour depuis le template.
   ⚠️  Depuis la 2.0.0, des contrôles peuvent refuser un commit, un envoi ou `aic.sh ship`. Lire avant de committer :
       https://github.com/qhuy/ai_context/blob/main/MIGRATION.md
+  ⚠️  Depuis la 3.0.0, une partie des fichiers est en modules. Un projet existant les garde tous tant que la
+      réponse `modules` ne change pas : bash .ai/scripts/aic.sh modules
   Cockpit de migration project-owned :
     1. Prévisualiser : bash .ai/scripts/aic.sh migrate plan
     2. Appliquer      : bash .ai/scripts/aic.sh migrate all --apply
@@ -217,6 +305,33 @@ _migrations:
     command: "bash .ai/scripts/aic.sh migrate plan || true"
 
 # ─────────────────── Questions ───────────────────
+
+# `modules` est la PREMIÈRE question (core/noyau-et-modules) : à ce moment, `docs_root` et
+# `agents` ne sont définis que par le fichier de réponses d'un projet existant. Un projet
+# installé avant la question garde donc tout ; un nouveau projet reçoit le noyau seul.
+# Ne pas la déplacer. Verrou : tests/unit/test-noyau-et-modules.sh.
+modules:
+  type: str
+  multiselect: true
+  default: "{% if docs_root is defined and agents is defined %}[regles, contrats, procedures, relectures, inter-depots, lots]{% else %}[]{% endif %}"
+  choices:
+    règles par domaine (.ai/rules, back, front, sécurité…): regles
+    contrats d'agent (posture, initiative, réponses, sous-agents): contrats
+    procédures et skills aic-* (cadrer, documenter, livrer ; demande contrats): procedures
+    relectures croisées (aic-review ; demande procedures): relectures
+    règles métier partagées entre dépôts: inter-depots
+    exécution de lots jusqu'à la PR (aic-dev ; demande relectures): lots
+  validator: >-
+    {%- if 'procedures' in modules and 'contrats' not in modules -%}
+    Le module procedures demande contrats.
+    {%- elif 'relectures' in modules and 'procedures' not in modules -%}
+    Le module relectures demande procedures.
+    {%- elif 'lots' in modules and 'relectures' not in modules -%}
+    Le module lots demande relectures.
+    {%- endif -%}
+  help: >-
+    Modules ajoutés au noyau. Le noyau, toujours installé, porte les fiches, leur
+    recherche, l'injection, les règles propres au projet et les contrôles, TFVC compris.
 
 project_name:
   type: str

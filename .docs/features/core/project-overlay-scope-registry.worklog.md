@@ -63,3 +63,7 @@
 ## 2026-09-22 — core/features-out-of-vcs (v1.7.0)
 
 Nouvel override project-owned documenté dans `.ai/OWNERSHIP.md` et `.ai/templates/project-overlay/README.md` : `features.vcs_tracked` (défaut `true`). À `false`, les gates de fraîcheur lisent les fiches sur disque et non dans le delta VCS.
+
+## 2026-12-26 — test adapté
+
+- `test-project-overlay.sh` rend les six modules et suit la nouvelle page ; le registre ne change pas (`core/noyau-et-modules`).

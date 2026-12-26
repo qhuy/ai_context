@@ -92,3 +92,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-11-25 — presets techniques par scope (surface traversée)
 
 - `README.md` : tableau des presets techniques réécrit par scope (`back_tech`, `front_tech`), mention du socle commun et du protocole d'authentification, rappel que le template ne génère pas de code applicatif. Positionnement et promesse inchangés. Référence : [core/tech-stack-presets](../core/tech-stack-presets.md) ; cette fiche n'évolue pas.
+
+## 2026-12-26 — surfaces partagées
+
+- `CHANGELOG.md` et `README.md` passent en `touches_shared` : chaque livraison les modifie. Le README présente le noyau et les modules (`core/noyau-et-modules`).

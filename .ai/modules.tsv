@@ -1,0 +1,111 @@
+# Modules d'ai_context, lus par `bash .ai/scripts/aic.sh modules`. Généré : changer la réponse
+# `modules` de `.copier-answers.yml` par `copier update`, pas ce fichier.
+# module <nom> <installe|absent> <modules demandés> <libellé>
+# chemin <nom> <fichier du module>
+module	regles	installe	-	Règles par domaine
+module	contrats	installe	-	Contrats d'agent
+module	procedures	installe	contrats	Procédures et skills
+module	relectures	installe	procedures	Relectures croisées
+module	inter-depots	installe	-	Règles métier entre dépôts
+module	lots	installe	relectures	Exécution par lots
+chemin	regles	.ai/rules/core.md
+chemin	regles	.ai/rules/quality.md
+chemin	regles	.ai/rules/workflow.md
+chemin	regles	.ai/rules/product.md
+chemin	regles	.ai/rules/back.md
+chemin	regles	.ai/rules/front.md
+chemin	regles	.ai/rules/architecture.md
+chemin	regles	.ai/rules/security.md
+chemin	regles	.ai/rules/handoff.md
+chemin	contrats	.ai/agent/initiative-contract.md
+chemin	contrats	.ai/agent/posture.md
+chemin	contrats	.ai/agent/response-style.md
+chemin	contrats	.ai/workflows/subagent-contract.md
+chemin	contrats	.ai/scripts/agent-model-guard.sh
+chemin	contrats	.claude/output-styles/aic-restitution.md
+chemin	procedures	.ai/quality/QUALITY_GATE.md
+chemin	procedures	.ai/templates/project-overlay/README.md
+chemin	procedures	.ai/workflows/codex-hooks-parity.md
+chemin	procedures	.ai/workflows/dev-plan.md
+chemin	procedures	.ai/workflows/document-feature.md
+chemin	procedures	.ai/workflows/evidence-discipline.md
+chemin	procedures	.ai/workflows/feature-audit.md
+chemin	procedures	.ai/workflows/feature-done.md
+chemin	procedures	.ai/workflows/feature-handoff.md
+chemin	procedures	.ai/workflows/feature-new.md
+chemin	procedures	.ai/workflows/feature-resume.md
+chemin	procedures	.ai/workflows/feature-update.md
+chemin	procedures	.ai/workflows/mcp-policy.md
+chemin	procedures	.ai/workflows/project-guardrails.md
+chemin	procedures	.ai/workflows/project-overlay-sync.md
+chemin	procedures	.ai/workflows/quality-gate.md
+chemin	procedures	.ai/workflows/recherche-documentaire.md
+chemin	procedures	.claude/skills/aic/SKILL.md
+chemin	procedures	.claude/skills/aic/workflow.md
+chemin	procedures	.claude/skills/aic-dev-plan/SKILL.md
+chemin	procedures	.claude/skills/aic-dev-plan/workflow.md
+chemin	procedures	.claude/skills/aic-diagnose/SKILL.md
+chemin	procedures	.claude/skills/aic-diagnose/workflow.md
+chemin	procedures	.claude/skills/aic-document-feature/SKILL.md
+chemin	procedures	.claude/skills/aic-document-feature/workflow.md
+chemin	procedures	.claude/skills/aic-frame/SKILL.md
+chemin	procedures	.claude/skills/aic-frame/workflow.md
+chemin	procedures	.claude/skills/aic-onboard/SKILL.md
+chemin	procedures	.claude/skills/aic-onboard/workflow.md
+chemin	procedures	.claude/skills/aic-pilot/SKILL.md
+chemin	procedures	.claude/skills/aic-pilot/workflow.md
+chemin	procedures	.claude/skills/aic-ship/SKILL.md
+chemin	procedures	.claude/skills/aic-ship/workflow.md
+chemin	procedures	.claude/skills/aic-status/SKILL.md
+chemin	procedures	.claude/skills/aic-status/workflow.md
+chemin	procedures	.agents/skills/aic/SKILL.md
+chemin	procedures	.agents/skills/aic/workflow.md
+chemin	procedures	.agents/skills/aic-dev-plan/SKILL.md
+chemin	procedures	.agents/skills/aic-dev-plan/workflow.md
+chemin	procedures	.agents/skills/aic-diagnose/SKILL.md
+chemin	procedures	.agents/skills/aic-diagnose/workflow.md
+chemin	procedures	.agents/skills/aic-document-feature/SKILL.md
+chemin	procedures	.agents/skills/aic-document-feature/workflow.md
+chemin	procedures	.agents/skills/aic-frame/SKILL.md
+chemin	procedures	.agents/skills/aic-frame/workflow.md
+chemin	procedures	.agents/skills/aic-onboard/SKILL.md
+chemin	procedures	.agents/skills/aic-onboard/workflow.md
+chemin	procedures	.agents/skills/aic-pilot/SKILL.md
+chemin	procedures	.agents/skills/aic-pilot/workflow.md
+chemin	procedures	.agents/skills/aic-ship/SKILL.md
+chemin	procedures	.agents/skills/aic-ship/workflow.md
+chemin	procedures	.agents/skills/aic-status/SKILL.md
+chemin	procedures	.agents/skills/aic-status/workflow.md
+chemin	procedures	.docs/frames/0000-template.md
+chemin	procedures	.docs/pilots/0000-template.md
+chemin	procedures	.docs/pilots/0000-template-reprise.md
+chemin	relectures	.ai/review/application-review.md
+chemin	relectures	.ai/review/business.md
+chemin	relectures	.ai/review/common.md
+chemin	relectures	.ai/review/documentation.md
+chemin	relectures	.ai/review/smells.md
+chemin	relectures	.ai/review/tech/csharp.md
+chemin	relectures	.ai/review/tech/python.md
+chemin	relectures	.ai/review/tech/react.md
+chemin	relectures	.ai/scripts/adverse-review.sh
+chemin	relectures	.claude/skills/aic-review/SKILL.md
+chemin	relectures	.claude/skills/aic-review/workflow.md
+chemin	relectures	.agents/skills/aic-review/SKILL.md
+chemin	relectures	.agents/skills/aic-review/workflow.md
+chemin	relectures	.github/workflows/review-evidence.yml
+chemin	inter-depots	.ai/workflows/business-knowledge.md
+chemin	inter-depots	.ai/schema/knowledge.schema.json
+chemin	inter-depots	.ai/scripts/knowledge.sh
+chemin	inter-depots	.ai/scripts/build-knowledge-index.sh
+chemin	inter-depots	.ai/scripts/check-knowledge.sh
+chemin	lots	.ai/workflows/dev.md
+chemin	lots	.ai/workflows/dev-annexe.md
+chemin	lots	.ai/workflows/dev-chantier.md
+chemin	lots	.claude/skills/aic-dev/SKILL.md
+chemin	lots	.claude/skills/aic-dev/workflow.md
+chemin	lots	.agents/skills/aic-dev/SKILL.md
+chemin	lots	.agents/skills/aic-dev/workflow.md
+chemin	lots	.ai/scripts/dev-batch.sh
+chemin	lots	.ai/scripts/aic-dev-probe.sh
+chemin	lots	.ai/scripts/aic-dev-debate-loop.sh
+chemin	lots	.ai/scripts/aic-dev-export-evidence.sh

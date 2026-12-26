@@ -9,8 +9,6 @@ touches:
   - .ai/scripts/check-agent-config.sh
   - template/.ai/scripts/check-agent-config.sh.jinja
   - tests/unit/test-check-agent-config.sh
-  - .ai/scripts/doctor.sh
-  - template/.ai/scripts/doctor.sh.jinja
   - .ai/workflows/quality-gate.md
   - template/.ai/workflows/quality-gate.md.jinja
   - .github/workflows/ai-context-check.yml
@@ -19,6 +17,8 @@ touches_shared:
   - README_AI_CONTEXT.md
   - template/README_AI_CONTEXT.md.jinja
   - tests/smoke-test.sh
+  - .ai/scripts/doctor.sh
+  - template/.ai/scripts/doctor.sh.jinja
 product: {}
 keywords:
   - absence de config tolérée sans bloquer

@@ -43,7 +43,8 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
   for needle in "cinq constats au plus" "Pas de récit de démarche" "Un émoji de la table du contrat ouvre une ligne, toujours suivi de son mot" "tableau pour comparer ou chiffrer" "la matière absorbée, les appels restants et le coût de coordination"; do
     grep -qF -- "$needle" <<< "$block" || fail "$file : condensé sans « $needle »"
   done
-  size="$(printf '%s\n' "$block" | LC_ALL=C wc -c | tr -d ' ')"
+  # Balises de module du modèle (core/noyau-et-modules) : absentes du texte rendu, donc non comptées.
+  size="$(printf '%s\n' "$block" | sed 's/{%[^%]*%}//g' | LC_ALL=C wc -c | tr -d ' ')"
   [[ "$size" -le 2153 ]] || fail "$file : condensé de $size octets (plafond 2153)"
 done
 

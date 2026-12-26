@@ -27,7 +27,7 @@ Tu édites un fichier du scope **back** ({{ project_name }}).
 
 Avant toute écriture :
 
-1. **Charger `.ai/rules/back.md`** — règles métier du scope (architecture, contrats API, sécurité, validation, error handling).
+{% if 'regles' in modules %}1. **Charger `.ai/rules/back.md`** — règles métier du scope (architecture, contrats API, sécurité, validation, error handling).{% else %}1. **Lire `.ai/index.md`** — règles du projet.{% endif %}
 2. **Lister les features actives du scope** :
    ```bash
    bash .ai/scripts/resume-features.sh --scope=back

@@ -9,6 +9,7 @@ Cette page distingue deux familles :
 
 | Variable | Type | Défaut | Effet |
 |---|---|---|---|
+| `modules` | multiselect | `[]` (projet neuf), les six (projet existant) | Modules ajoutés au noyau : `regles`, `contrats`, `procedures` (demande `contrats`), `relectures` (demande `procedures`), `inter-depots`, `lots` (demande `relectures`). « Projet existant » : les réponses `docs_root` et `agents` sont déjà connues quand la question est posée ; une copie neuve qui les passe toutes deux par `--data` ou `--data-file` reçoit donc aussi les six, sauf à passer `modules` |
 | `project_name` | str | — (requis) | Nom injecté dans les shims et `.ai/index.md` |
 | `project_description` | str | "" | Description 1 ligne dans l'index |
 | `scope_profile` | choice | `fullstack` | Détermine la liste `scopes` (voir profils) |

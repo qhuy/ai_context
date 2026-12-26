@@ -34,8 +34,8 @@ touches:
   - tests/unit/test-aic-dev-export-evidence.sh
   - docs/variables.md
   - MIGRATION.md
-  - CHANGELOG.md
 touches_shared:
+  - CHANGELOG.md
   - .ai/scripts/adverse-review.sh
   - template/.ai/scripts/adverse-review.sh.jinja
   - .ai/scripts/check-review-evidence.sh

@@ -31,6 +31,8 @@ make_repo() {
   cp "$repo_root/.ai/index.md" "$d/.ai/index.md"
   cp "$repo_root/.ai/reminder.md" "$d/.ai/reminder.md"
   cp "$repo_root/.ai/context-ignore.md" "$d/.ai/context-ignore.md"
+  cp "$repo_root/.ai/modules.tsv" "$d/.ai/modules.tsv"
+  cp "$repo_root/.ai/rules/utility-reuse.md" "$d/.ai/rules/utility-reuse.md"
   cp "$repo_root/.ai/quality/QUALITY_GATE.md" "$d/.ai/quality/QUALITY_GATE.md"
   for rule in core quality workflow product; do
     cp "$repo_root/.ai/rules/$rule.md" "$d/.ai/rules/$rule.md"

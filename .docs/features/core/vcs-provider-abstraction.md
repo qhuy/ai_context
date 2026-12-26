@@ -9,18 +9,10 @@ depends_on: []
 touches:
   - .ai/config.yml
   - .ai/scripts/_vcs.sh
-  - .ai/scripts/check-feature-freshness.sh
-  - .ai/scripts/review-delta.sh
-  - .ai/scripts/pr-report.sh
-  - .ai/scripts/doctor.sh
   - .ai/scripts/stop-doc-gate.sh
   - copier.yml
   - template/.ai/config.yml.jinja
   - template/.ai/scripts/_vcs.sh.jinja
-  - template/.ai/scripts/check-feature-freshness.sh.jinja
-  - template/.ai/scripts/review-delta.sh.jinja
-  - template/.ai/scripts/pr-report.sh.jinja
-  - template/.ai/scripts/doctor.sh.jinja
   - template/.ai/scripts/stop-doc-gate.sh.jinja
   - template/README_AI_CONTEXT.md.jinja
   - README_AI_CONTEXT.md
@@ -46,6 +38,14 @@ touches_shared:
   - tests/**
   - README.md
   - CHANGELOG.md
+  - .ai/scripts/check-feature-freshness.sh
+  - template/.ai/scripts/check-feature-freshness.sh.jinja
+  - .ai/scripts/doctor.sh
+  - template/.ai/scripts/doctor.sh.jinja
+  - .ai/scripts/pr-report.sh
+  - template/.ai/scripts/pr-report.sh.jinja
+  - .ai/scripts/review-delta.sh
+  - template/.ai/scripts/review-delta.sh.jinja
 product: {}
 keywords:
   - workspace TFS sans dépôt miroir

@@ -71,6 +71,7 @@ render_profile() {
     --data docs_root=.docs \
     --data agents="$agents_json" \
     --data enable_ci_guard="$enable_ci_guard" \
+    --data modules='[regles, contrats, procedures, relectures, inter-depots, lots]' \
     ${extra_data[@]+"${extra_data[@]}"} \
     "$src_copy" "$out_dir" >"$copy_log" 2>&1; then
     echo "❌ rendu Copier échoué ($profile)" >&2
