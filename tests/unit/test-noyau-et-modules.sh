@@ -8,7 +8,8 @@
 #   3. un choix de modules incohérent est refusé ;
 #   4. un projet en v2.1.1 garde tout à la mise à jour, et ne garde aucun fichier de module s'il
 #      choisit le noyau ; aucun `.rej` ;
-#   5. TFVC : la recopie laisse les anciens fichiers, `aic.sh modules --prune --apply` les
+#   5. TFVC : la procédure de docs/upgrading.md, jouée telle quelle, met en attente chaque fichier
+#      modifié ou nouveau ; la recopie laisse les anciens fichiers, `aic.sh modules --prune --apply` les
 #      supprime par `tf delete`, garde ceux en attente, et les contrôles TFVC tiennent encore ;
 #   6. Git : un fichier modifié ou non suivi n'est jamais supprimé ;
 #   7. sans le module « relectures », la barrière ne réclame rien, sauf en mode « refuse ».
@@ -184,28 +185,42 @@ ws="$tmp/tfvc"
 mkdir -p "$ws/src" "$ws/.docs/features/back"
 printf -- '---\nid: service\nscope: back\ntitle: Service\nstatus: active\ntype: feature\ndepends_on: []\ntouches:\n  - src/service.py\n---\n\n# Service\n' > "$ws/.docs/features/back/service.md"
 echo code > "$ws/src/service.py"
-cp -R "$ws" "$tmp/copie"
-( cd "$tmp/copie" && git init -q && git add -A && git commit -qm instantane )
-update "$tmp/copie" --data 'modules=[]'
-# Liste de `tf checkout` donnée par la procédure : un fichier supprimé n'y est pas, sinon il
-# deviendrait un changement en attente et ne serait jamais retiré.
-grep -F 'git diff --name-only --diff-filter=d HEAD' "$repo_root/docs/upgrading.md" >/dev/null || fail "TFVC : procédure de docs/upgrading.md"
-git -C "$tmp/copie" diff --name-only --diff-filter=d HEAD > "$tmp/extraits"
-[[ -s "$tmp/extraits" ]] || fail "TFVC : liste d'extraction vide"
-rsync -a --exclude=.git "$tmp/copie/" "$ws/"      # procédure de docs/upgrading.md : aucun fichier supprimé
-[[ -f "$ws/.ai/workflows/dev.md" ]] || fail "TFVC : la recopie devait laisser les anciens fichiers"
-
+cp -R "$ws" "$tmp/avant"
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/tf" <<'TF'
 #!/bin/sh
 case "$1" in
   status) while IFS= read -r p; do printf 'Local item: [PC] %s/%s\n' "$FAUX_TF_RACINE" "$p"; done < "$FAUX_TF_ATTENTE" ;;
+  checkout) chmod u+w "$2" && printf '%s\n' "$2" >> "$FAUX_TF_ATTENTE" ;;
+  add) [ -f "$2" ] && printf '%s\n' "$2" >> "$FAUX_TF_ATTENTE" ;;
   delete) printf '%s\n' "$2" >> "$FAUX_TF_JOURNAL"; rm -f "$2" ;;
   *) exit 1 ;;
 esac
 TF
 chmod +x "$tmp/bin/tf"
 export PATH="$tmp/bin:$PATH" FAUX_TF_RACINE="$ws" FAUX_TF_ATTENTE="$tmp/attente" FAUX_TF_JOURNAL="$tmp/supprimes"
+: > "$FAUX_TF_ATTENTE"
+
+# Les étapes 1 à 5 sont jouées telles qu'écrites dans docs/upgrading.md : seuls les chemins, la
+# version visée et le choix des modules changent. Fichiers en lecture seule, comme sous TFVC.
+find "$ws" -type f -exec chmod a-w {} +
+awk '/^## Mettre à jour un workspace TFVC/ { s = 1 } s && /^# 5 bis/ { exit } b { print } s && /^```bash/ { b = 1 }' \
+  "$repo_root/docs/upgrading.md" \
+  | sed -e "s#/tmp/aic-#$tmp/aic-#g" -e "s#/chemin/workspace-tfvc#$ws#g" \
+        -e "s#^copier update .*#& --vcs-ref=v999.0.0 --data 'modules=[]'#" > "$tmp/procedure.sh"
+grep '^copier update .*v999' "$tmp/procedure.sh" >/dev/null && grep 'tf add' "$tmp/procedure.sh" >/dev/null \
+  || fail "TFVC : procédure introuvable dans docs/upgrading.md"
+bash -euo pipefail "$tmp/procedure.sh" > "$tmp/procedure.log" 2>&1 || { tail -n 20 "$tmp/procedure.log"; fail "TFVC : procédure en échec"; }
+! grep -E 'À REPRENDRE|\.rej$' "$tmp/procedure.log" || fail "TFVC : procédure incomplète"
+cp "$FAUX_TF_ATTENTE" "$tmp/extraits"
+# Tout fichier changé ou nouveau est en attente ; aucun autre ne l'est.
+{ diff -rq "$tmp/avant" "$ws" || true; } | sed -n -e "s#^Files .* and $ws/\(.*\) differ\$#\1#p" \
+  -e "s#^Only in $ws: #./#p" -e "s#^Only in $ws/\(.*\): #\1/#p" | sed 's#^\./##' | LC_ALL=C sort > "$tmp/changes"
+LC_ALL=C sort "$tmp/extraits" | cmp - "$tmp/changes" || { LC_ALL=C sort "$tmp/extraits" | diff - "$tmp/changes" || true; fail "TFVC : fichiers changés et changements en attente diffèrent"; }
+grep -Fx .ai/modules.tsv "$tmp/extraits" >/dev/null || fail "TFVC : un fichier nouveau n'est pas ajouté"
+[[ -f "$ws/.ai/workflows/dev.md" ]] || fail "TFVC : la recopie devait laisser les anciens fichiers"
+[[ ! -e "$ws/.git" ]] || fail "TFVC : un .git est arrivé dans l'espace de travail"
+
 cd "$ws"
 echo .ai/rules/back.md > "$FAUX_TF_ATTENTE"
 rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/tfvc.log" 2>&1 || rc=$?

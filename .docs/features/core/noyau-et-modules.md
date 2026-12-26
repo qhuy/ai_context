@@ -49,9 +49,9 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Noyau, modules, retrait TFVC et guide de migration écrits et testés ; pull request à relire par le mainteneur."
+  step: "Version 3.0.0 préparée, procédure TFVC corrigée ; page de publication à valider par le mainteneur."
   blockers: []
-  resume_hint: "Essayer un vrai espace TFVC et une session d'agent réelle sur la nouvelle page avant de publier la 3.0.0."
+  resume_hint: "Essais reportés après la 3.0.0 par le mainteneur : bobv2 sous TFVC, Windows, session d'agent réelle."
   updated: "2026-12-26"
 ---
 
@@ -128,7 +128,8 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
 ## Validation
 
 - `tests/unit/test-noyau-et-modules.sh` : noyau seul, chaque dépendance, mise à jour depuis la v2.1.1, retrait et remise
-  d'un module, retrait sous Git, retrait sous TFVC avec un `tf` simulé.
+  d'un module, retrait sous Git, retrait sous TFVC avec un `tf` simulé. La procédure TFVC
+  de `docs/upgrading.md` y est jouée telle qu'écrite : chaque fichier modifié ou nouveau finit en attente.
 - `tests/unit/test-surface-manifest.sh`, `check-dogfood-drift.sh`, `aic.sh ship`.
 - Essai sur une copie d'un projet réel en v2.1.1 : mise à jour complète sans `.rej`, puis noyau seul, contrôles bloquants
   réussis dans les deux cas.

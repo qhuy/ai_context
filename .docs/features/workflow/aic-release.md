@@ -282,3 +282,4 @@ nommés explicitement en cas d'échec (`aic-release-smoke.XXXXXX.log`, etc.).
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (RELEASE.md §5 et le rappel de `aic-release.sh` renvoient à la règle de `CONTRIBUTING.md` ; message de fin de `copier update` : avertissement et renvoi vers MIGRATION.md).
 - 2026-12-25 — surface traversée : préparation de la version 2.1.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : préparation de la version 2.1.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+- 2026-12-26 — surface traversée : préparation de la version 3.0.0 (CHANGELOG, MIGRATION, PROJECT_STATE) ; aucun changement de comportement de cette fiche.

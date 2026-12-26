@@ -32,9 +32,15 @@ reçoit moins de fichiers, et l'agent demande confirmation dans un cas nouveau.
 
 ### Projet TFVC
 
-Suivre `docs/upgrading.md`, « Mettre à jour un workspace TFVC ». La recopie ne supprime pas les fichiers d'un module
-retiré : l'étape 5 bis (`bash .ai/scripts/aic.sh modules --prune`, puis `--apply`) les retire par `tf delete`. Aucun hook
-ne tourne à l'archivage : la page de règles demande donc à l'agent de lancer lui-même le contrôle des fiches.
+Suivre `docs/upgrading.md`, « Mettre à jour un workspace TFVC ». La procédure a changé :
+
+- elle ajoute par `tf add` les fichiers nouveaux, que l'ancienne oubliait. Si une mise à jour précédente l'a suivie, chercher
+  dans `tf status` les fichiers de `.ai/` détectés mais jamais ajoutés ;
+- elle n'utilise plus `rsync`, absent de Git Bash ;
+- elle ne supprime pas les fichiers d'un module retiré : l'étape 5 bis (`bash .ai/scripts/aic.sh modules --prune`, puis
+  `--apply`) les retire par `tf delete`.
+
+Aucun hook ne tourne à l'archivage : la page de règles demande donc à l'agent de lancer lui-même le contrôle des fiches.
 
 ### Installation automatisée
 
@@ -45,8 +51,13 @@ reçoit les six modules. Passer `modules` pour choisir : `'modules=[]'` donne le
 
 - Le noyau vient d'une mesure sur huit demandes et un seul modèle : c'est une indication, pas une preuve.
 - Essayé sur une copie d'un projet réel sous Git et sur un projet TFVC avec un client `tf` simulé. Ni vrai serveur TFVC,
-  ni Windows.
-- **Revenir en arrière** : annuler le commit de la mise à jour. Aucune fiche n'est modifiée.
+  ni Windows, ni session d'agent réelle sur la page finale.
+- **Sous Windows avec TFVC, vérifier d'abord que les changements en attente sont vus** : modifier un fichier, puis lancer
+  `bash .ai/scripts/aic.sh review`, qui doit le citer. S'il ne le cite pas, ne pas se fier au contrôle des fiches.
+- La consigne qui fait lancer ce contrôle a été corrigée après la mesure, sans être mesurée de nouveau. La version précédente
+  donnait 7 modifications acceptées sur 12.
+- **Revenir en arrière** : sous Git, annuler le commit de la mise à jour ; sous TFVC, avant l'archivage, voir la fin de la
+  procédure de `docs/upgrading.md`. Aucune fiche n'est modifiée.
 
 ## v2.0.0 → v2.1.0 — un refus de commit qui devient effectif
 
