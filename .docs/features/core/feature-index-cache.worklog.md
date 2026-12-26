@@ -500,3 +500,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - Fichiers : `.ai/scripts/_lib.sh`, `_vcs.sh`, `_knowledge.sh`, `docs-baseline.sh`, `aic.sh`, `check-dogfood-drift.sh`, `check-ai-references.sh`, `check-shims.sh` et leurs miroirs (sauf `check-dogfood-drift.sh`, outillage source) ; nouveau test `tests/unit/test-loop-write-no-child.sh`.
 - Chiffre de la trace du 2026-12-20 corrigé : `rg 'done < <\('` compte 99 lignes dans 37 scripts (et non 22) ; 13 de ces boucles écrivaient elles-mêmes vers la sortie standard.
 - Preuves, sites et limites : rubrique Historique de la fiche (entrée « lot boucles qui écrivent »).
+
+## 2026-12-26 — smoke-test.sh
+
+- `tests/smoke-test.sh` rend ses projets avec les six modules (`core/noyau-et-modules`) ; les contrôles du cache ne changent pas.

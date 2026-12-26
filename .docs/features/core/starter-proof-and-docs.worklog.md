@@ -107,3 +107,7 @@
 - 2026-12-25 — surface traversée : préparation de la version 2.1.0 (CHANGELOG, MIGRATION) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : préparation de la version 2.1.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : CHANGELOG, section « Unreleased » (failles du code de départ Expo, fichiers de lot et versions de `yq`) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-26 — surfaces partagées
+
+- `CHANGELOG.md` et `README.md` passent en `touches_shared` : chaque livraison les modifie (`core/noyau-et-modules`).

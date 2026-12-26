@@ -85,3 +85,7 @@
 - Décision : contrôle dans le gate existant plutôt qu'un nouveau script — Claude et Codex l'appellent déjà — à déplacer si le script grossit encore.
 - next : essayer en conditions réelles dans TradToHell après publication (`quality.fast_test_cmd: "python -m pytest -q"`).
 - Relecture du lot par un second agent (Claude, même famille de modèle ; Codex n'est pas disponible dans cet environnement, donc pas de preuve de relecture croisée déposée) : « go avec réserves », cinq constats. Tous corrigés et testés : refus de commit à tort sur des commandes voisines, rouge jamais rejoué, processus de test survivants, second blocage quand le test écrit un fichier, fausse alerte de hooks inactifs dans une copie de travail liée.
+
+## 2026-12-26 — réglages Claude par module
+
+- `settings.json` ne pose le style de réponse et le garde-fou du modèle des sous-agents qu'avec le module `contrats`. Les hooks de fin de tour restent dans le noyau (`core/noyau-et-modules`).

@@ -206,3 +206,7 @@ Corrections de la ronde 4, test rouge constaté avant chacune :
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-react-web.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — test adapté
+
+- `test-starter-react-web.sh` rend le module `regles`, qui porte le mode de rendu dans `front.md` (`core/noyau-et-modules`). Le socle ne change pas.

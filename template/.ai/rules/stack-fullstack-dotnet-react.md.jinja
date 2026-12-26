@@ -8,7 +8,7 @@ Complète `tech-dotnet.md` (back) et `tech-react.md` (front). Ce fichier ne couv
 
 - Back : cf. `tech-dotnet.md` (Clean Architecture + CQRS, `Result<T>`, Dapper/EF, xUnit).
 - Front : cf. `tech-react.md` (Next/Vite + React 18, TanStack Query v5, RHF + Zod).
-- Contrat API : JSON sur HTTPS. Source de vérité à trancher explicitement dans `.ai/rules/architecture.md` :
+- Contrat API : JSON sur HTTPS. Source de vérité à trancher explicitement dans `{{ '.ai/rules/architecture.md' if 'regles' in modules else '.ai/project/index.md' }}` :
   - **Option A (recommandée)** : OpenAPI généré côté back → client TypeScript généré côté front (`openapi-typescript`, `orval`, `NSwag`…). Diff OpenAPI en CI.
   - **Option B** : DTO/types partagés manuellement, synchronisés par convention de nommage stricte.
 - Auth : protocole de `.ai/rules/stack-auth.md` — cookie HTTP-only (JWT ou session), TTL documenté. Jamais en `localStorage`.
@@ -36,7 +36,7 @@ Procédure :
 Les noms de champs DOIVENT rester identiques (modulo casing) sur toute la chaîne :
 `DTO backend` ↔ `client API frontend` ↔ `schéma Zod` ↔ `composant UI`.
 
-- Casing : le projet tranche une convention unique (camelCase JSON côté wire, adapté par sérialiseur). Documenter dans `.ai/rules/architecture.md`.
+- Casing : le projet tranche une convention unique (camelCase JSON côté wire, adapté par sérialiseur). Documenter dans `{{ '.ai/rules/architecture.md' if 'regles' in modules else '.ai/project/index.md' }}`.
 - Renommer un champ côté back sans répercussion front est une dette, pas une optimisation.
 
 ### Hiérarchie d'URL

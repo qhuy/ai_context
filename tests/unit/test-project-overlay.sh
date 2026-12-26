@@ -3,6 +3,9 @@
 
 set -euo pipefail
 
+# Ce test porte sur l'installation complète ; le noyau seul : tests/unit/test-noyau-et-modules.sh.
+TOUS_MODULES='modules=["regles", "contrats", "procedures", "relectures", "inter-depots", "lots"]'
+
 cd "$(dirname "$0")/../.."
 
 if ! command -v copier >/dev/null 2>&1; then
@@ -24,7 +27,7 @@ rsync -a --delete \
   --exclude='.ai/.session-edits.flushed' \
   ./ "$src/"
 
-copier copy --defaults --trust \
+copier copy --defaults --trust --data "$TOUS_MODULES" \
   --data project_name=overlay-test \
   "$src" "$out" >/dev/null
 

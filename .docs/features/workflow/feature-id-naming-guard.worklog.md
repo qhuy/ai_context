@@ -56,3 +56,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - 2026-12-20 — correction de l'entrée précédente : `check-features.sh` fait un **signalement** des ids `passage`, `global`, `misc`, `common`, pas un refus.
 
 - 2026-12-20 — contrôles des règles, lot 2 : les cinq exemples d'ids de `feature-new.md` et de `.docs/FEATURE_TEMPLATE.md` (et miroirs) passent des tirets bas, refusés par `check-features.sh`, aux tirets simples ; `test-id-schema-checker-parity.sh` les rejoue par le vrai contrôle.
+
+## 2026-12-26 — renvoi déplacé
+
+- Seul le renvoi vers la recherche documentaire change dans `aic-frame/workflow.md` ; la règle de nommage est intacte (`core/noyau-et-modules`).

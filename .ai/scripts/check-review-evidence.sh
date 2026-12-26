@@ -60,6 +60,7 @@
 #   REVIEW_EVIDENCE: missing reason=aucune-preuve
 #   REVIEW_EVIDENCE: missing reason=delta-vide-interdit   (--require-delta, delta vide)
 #   REVIEW_EVIDENCE: stale latest=<fichier>
+#   REVIEW_EVIDENCE: sans-module reason=module-relectures-non-installe   (aucune preuve attendue)
 #   REVIEW_EVIDENCE: blocked file=<fichier>
 #   REVIEW_EVIDENCE: not-converged file=<fichier> reason=option-eteinte|pr-non-brouillon
 #   REVIEW_EVIDENCE: insufficient level=<niveau exigé> source=<source de la preuve> proof_level=<niveau déclaré> file=<fichier>
@@ -69,7 +70,7 @@
 # La preuve la plus récente portant l'empreinte courante décide : si elle est
 # mal formée, c'est `invalid`, jamais un repli sur une preuve plus ancienne.
 # Hors `ok`, une seconde ligne `ACTION: …` nomme la suite.
-# Codes : 0 si ok ; 1 sinon, toujours 0 avec --warn ; 2 erreur d'usage.
+# Codes : 0 si ok ou sans-module ; 1 sinon, toujours 0 avec --warn ; 2 erreur d'usage.
 # Lecture seule.
 
 set -uo pipefail
@@ -117,6 +118,12 @@ fi
 
 finish() {
   # finish <code> <ligne> [action]
+  # Aucune preuve alors que le module qui en dépose n'est pas installé : dit tel quel, jamais
+  # comme une relecture valide. La barrière en mode « refuse » continue de l'exiger.
+  case "$2" in
+    "missing reason=aucune-preuve"|stale\ *)
+      module_installed relectures || set -- 0 "sans-module reason=module-relectures-non-installe" ;;
+  esac
   echo "REVIEW_EVIDENCE: $2"
   [[ -z "${3:-}" ]] || echo "ACTION: $3"
   [[ "$warn" -eq 1 ]] && exit 0

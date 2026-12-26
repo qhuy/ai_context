@@ -24,12 +24,12 @@ depends_on:
   - core/tech-flutter-preset
   - core/starter-flutter-app
 touches:
-  - README.md
   - MIGRATION.md
-  - CHANGELOG.md
   - SECURITY.md
   - .ai/guardrails.md
 touches_shared:
+  - README.md
+  - CHANGELOG.md
   - docs/variables.md
   - examples/*.yml
   - tests/smoke-test.sh

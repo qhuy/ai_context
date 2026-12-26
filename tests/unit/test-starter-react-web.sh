@@ -77,7 +77,7 @@ render() { # <nom> <nom du projet> [clé=valeur...]
   copier copy --defaults --trust --data project_name="$title" --data scope_profile=fullstack --data front_tech=react --data starter_code=true \
     ${data[@]+"${data[@]}"} "$src" "$tmp/$name" >"$tmp/$name.render.log" 2>&1 || { sed -n '1,30p' "$tmp/$name.render.log"; fail "$name : rendu en échec"; }
 }
-render pair pair back_tech=go
+render pair pair back_tech=go modules='["regles"]'
 p="$tmp/pair"; app="$p/apps/web"
 [[ -f "$app/package.json" ]] || fail "Pile : apps/web/package.json absent, le socle React n'est pas livré"
 

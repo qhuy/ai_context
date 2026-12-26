@@ -27,17 +27,19 @@ Fiches canoniques de ce scope.
 - [Granularité anti fourre-tout des fiches feature](feature-granularity.md) — `feature-granularity` · `done` · `feature`
 - [Garde-fou de nommage des ids de fiche et re-présentation après go](feature-id-naming-guard.md) — `feature-id-naming-guard` · `active` · `feature`
 - [Validation explicite avant création et développement feature](feature-new-approval-step.md) — `feature-new-approval-step` · `done` · `feature`
-- [Git hooks (commit-msg + post-checkout + pre-commit)](git-hooks.md) — `git-hooks` · `done` · `feature`
+- [Git hooks (commit-msg + post-checkout + post-commit + pre-commit + pre-push)](git-hooks.md) — `git-hooks` · `done` · `feature`
 - [Skills intentionnels pour cadrage, documentation, status, review et ship](intentional-skills.md) — `intentional-skills` · `done` · `feature`
 - [Relier une fiche feature aux règles métier qu'elle applique ou propose de changer](knowledge-business-rule-links.md) — `knowledge-business-rule-links` · `active` · `feature`
 - [Flux knowledge publish/search/link/import](knowledge-publish-search-link.md) — `knowledge-publish-search-link` · `done` · `workflow`
 - [Extraire ou rapatrier les règles métier dans la fiche de référence du dépôt qui les code](knowledge-reference-extraction.md) — `knowledge-reference-extraction` · `active` · `feature`
+- [Proposer le dépôt d'une référence de règle depuis une déclaration du projet](knowledge-reference-repo-routing.md) — `knowledge-reference-repo-routing` · `done` · `feature`
 - [Campagne de reprise des règles métier recopiées dans les fiches](knowledge-rule-copy-campaign.md) — `knowledge-rule-copy-campaign` · `active` · `feature`
 - [Valider une règle métier avant son code, la vérifier à la clôture et suivre son exactitude](knowledge-rule-planned-then-verified.md) — `knowledge-rule-planned-then-verified` · `done` · `feature`
 - [Politique MCP minimale](mcp-policy.md) — `mcp-policy` · `done` · `feature`
 - [Injection contextuelle au début de chaque tour Claude/Codex](pre-turn-reminder.md) — `pre-turn-reminder` · `done` · `feature`
 - [Procédure project-guardrails — non-goals + glossaire métier pour orienter l'agent](project-guardrails.md) — `project-guardrails` · `done` · `feature`
 - [Skill aic-onboard — init/sync/migrate de l'overlay projet](project-overlay-onboarding.md) — `project-overlay-onboarding` · `done` · `feature`
+- [Déclarer les règles métier d'une fiche de fonction et ranger chaque contenu à sa place](rangement-regles-metier-et-decisions.md) — `rangement-regles-metier-et-decisions` · `active` · `feature`
 - [Lignes contractuelles requises dans les commits](required-commit-trailers.md) — `required-commit-trailers` · `done` · `feature`
 - [Reprise alignée sur la source du feature mesh](resume-index-freshness.md) — `resume-index-freshness` · `done` · `feature`
 - [Rendre le hook Stop idempotent sur tour sans édit structurel](stop-hook-idempotence.md) — `stop-hook-idempotence` · `done` · `feature`

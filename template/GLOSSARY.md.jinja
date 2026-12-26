@@ -7,12 +7,18 @@ différent, à ne pas confondre.
 
 ## Pack A
 
-Le socle de contexte chargé systématiquement en début de tâche par un agent :
-la requête utilisateur, `.ai/index.md`, `git status --short`, et les fichiers
-d'implémentation les plus proches trouvés par recherche ciblée. Défini dans
-`.ai/index.md` § « Pack A — always load ». Tout le reste (rules de scope,
-workflows, catalogues, worklogs) est chargé **on-demand**, seulement quand un
-signal concret le justifie — c'est le mécanisme qui garde le contexte lean.
+Ce qu'un agent lit au début de toute tâche : la page `.ai/index.md`, jusqu'à sa
+section « À lire seulement si la tâche le demande ». Elle tient en une page et
+sa taille est contrôlée par `check-shims.sh`. Tout le reste (règles de domaine,
+procédures, contrats, journaux) est chargé seulement quand la tâche le demande.
+
+## Noyau et modules
+
+Le **noyau** est ce que tout projet reçoit : les fiches, leur recherche, leur
+rappel au moment de modifier, les règles propres au projet et les contrôles.
+Un **module** est un ensemble de fichiers facultatif (règles par domaine,
+contrats d'agent, procédures, relectures croisées, règles métier entre dépôts,
+exécution par lots). `bash .ai/scripts/aic.sh modules` dit lesquels sont installés.
 
 ## Shim
 

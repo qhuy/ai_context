@@ -292,7 +292,8 @@ done
 if command -v copier >/dev/null 2>&1; then
   rsync -a --exclude='.git' "$repo_root/" "$tmp/src/"
   for provider in tfvc git; do
-    copier copy --defaults --trust --data project_name=p --data "vcs_provider=$provider" --data scope_profile=backend "$tmp/src" "$tmp/rendu-$provider" > "$tmp/copier.log" 2>&1 \
+    copier copy --defaults --trust --data project_name=p --data "vcs_provider=$provider" --data scope_profile=backend \
+      --data 'modules=["contrats","procedures","relectures"]' "$tmp/src" "$tmp/rendu-$provider" > "$tmp/copier.log" 2>&1 \
       || { tail -5 "$tmp/copier.log" >&2; fail "rendu $provider"; }
     jq -e . "$tmp/rendu-$provider/.claude/settings.json" >/dev/null || fail "rendu $provider : settings.json illisible"
   done

@@ -1,6 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+{%- if 'contrats' in modules %}
   "outputStyle": "AIC Restitution",
+{%- endif %}
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -36,6 +38,7 @@
         ]
       },
 {%- endif %}
+{%- if 'contrats' in modules %}
       {
         "matcher": "Agent",
         "hooks": [
@@ -46,6 +49,7 @@
           }
         ]
       },
+{%- endif %}
       {
         "matcher": "Write|Edit|MultiEdit",
         "hooks": [

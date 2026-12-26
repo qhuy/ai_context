@@ -12,15 +12,24 @@ assert_contains() {
   grep -F -q -- "$pattern" "$file" || fail "$file : contrat absent ($pattern)"
 }
 
+# La page de règles, seule lue d'office, nomme les deux recherches et le repli.
 for index in .ai/index.md template/.ai/index.md.jinja; do
-  assert_contains "$index" 'features-search.sh'
+  assert_contains "$index" 'features-search.sh -- <mots>'
+  assert_contains "$index" 'features-for-path.sh <chemin>'
   assert_contains "$index" 'docs-search.sh --json --stage features'
   assert_contains "$index" '`--stage other-docs`'
-  assert_contains "$index" 'documentation suffisante'
-  assert_contains "$index" 'notes partielles'
-  assert_contains "$index" 'rien trouvé dans le périmètre recherché'
-  assert_contains "$index" 'une erreur technique de recherche ne prouve rien'
-  assert_contains "$index" 'Consulter le code seulement pour combler un manque'
+  assert_contains "$index" 'recherche-documentaire.md'
+done
+
+for detail in .ai/workflows/recherche-documentaire.md template/.ai/workflows/recherche-documentaire.md.jinja; do
+  assert_contains "$detail" 'features-search.sh'
+  assert_contains "$detail" 'docs-search.sh --json --stage features'
+  assert_contains "$detail" '`--stage other-docs`'
+  assert_contains "$detail" 'documentation suffisante'
+  assert_contains "$detail" 'notes partielles'
+  assert_contains "$detail" 'rien trouvé dans le périmètre recherché'
+  assert_contains "$detail" 'une erreur technique de recherche ne prouve rien'
+  assert_contains "$detail" 'Consulter le code seulement pour combler un manque'
 done
 
 for workflow in \
@@ -45,7 +54,7 @@ for frame in \
   .claude/skills/aic-frame/workflow.md \
   template/.agents/skills/aic-frame/workflow.md.jinja \
   template/.claude/skills/aic-frame/workflow.md.jinja; do
-  assert_contains "$frame" 'recherche progressive définie dans `.ai/index.md`'
+  assert_contains "$frame" 'recherche progressive définie dans `.ai/workflows/recherche-documentaire.md`'
   assert_contains "$frame" 'Pas de proposition de nouvelle fiche avant la recherche progressive'
 done
 

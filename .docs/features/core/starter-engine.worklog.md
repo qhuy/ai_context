@@ -206,3 +206,7 @@
 ## 2026-12-20 — traversée par `quality/review-evidence-gate`, barrière avant un archivage TFVC
 
 - `copier.yml` : `.ai/.tfignore` exclu hors `tfvc`/`auto` ; message d'installation TFVC complété ; aucun effet sur le code de départ.
+
+## 2026-12-26 — règles Cursor sans le module regles
+
+- `.cursor/rules/back.mdc` et `front.mdc` renvoient à `.ai/project/index.md` quand le module `regles` est absent (`core/noyau-et-modules`).

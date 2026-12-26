@@ -140,3 +140,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-context-config-keys.sh`, `tests/unit/test-pre-turn-reminder-compact.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — rappel sans le module contrats
+
+- Le rappel de tour ne renvoie aux contrats d'agent que si leur module est installé ; avec tous les modules, son texte est inchangé (`core/noyau-et-modules`).

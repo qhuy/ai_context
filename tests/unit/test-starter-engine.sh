@@ -698,8 +698,10 @@ for pair in go:react python:expo dotnet:flutter; do
   check_scope_paths "$pd" .docs/features/front/starter-front.md "$app_dir/**" 'packages/api-client/**'
   check_scope_paths "$pd" .docs/features/core/starter-platform.md Makefile starter.mk .env.example .gitignore 'infra/**' docs/starter.md docs/security-baseline.md \
     .github/workflows/app-ci.yml .github/dependabot.yml
-  grep -q "\`apps/api/\`" "$pd/.ai/rules/back.md" || fail "GEN-7 : back.md ne cite pas apps/api/"
-  grep -q "\`$app_dir/\`" "$pd/.ai/rules/front.md" || fail "GEN-7 : front.md ne cite pas $app_dir/"
+  # Les règles de domaine viennent du module « regles », absent de la matrice (noyau seul).
+  render "g7-regles-$b" modules='["regles"]' back_tech="$b" front_tech="$f" starter_code=true
+  grep -q "\`apps/api/\`" "$tmp/g7-regles-$b/.ai/rules/back.md" || fail "GEN-7 : back.md ne cite pas apps/api/"
+  grep -q "\`$app_dir/\`" "$tmp/g7-regles-$b/.ai/rules/front.md" || fail "GEN-7 : front.md ne cite pas $app_dir/"
   ( cd "$pd" && bash .ai/scripts/check-features.sh --no-write >"$tmp/cf-$b-$f.log" 2>&1 ) \
     || { tail -20 "$tmp/cf-$b-$f.log"; fail "GEN-7 : check-features rouge sur le rendu $b × $f"; }
   for id in back/starter-back front/starter-front core/starter-platform; do
@@ -802,11 +804,18 @@ else
 fi
 
 echo "═══ GEN-9 : quality gate du projet ═══"
+# QUALITY_GATE.md vient du module « procedures » ; la matrice est rendue avec le noyau seul.
+gate='modules=["contrats","procedures"]'
+render g9-m-go-expo "$gate" back_tech=go front_tech=expo starter_code=true & gate_pids=($!)
+render g9-m-none-react "$gate" back_tech=none front_tech=react starter_code=true & gate_pids+=($!)
+render g9-g2-off-go-none "$gate" back_tech=go front_tech=none & gate_pids+=($!)
+render g9-g1-none "$gate" & gate_pids+=($!)
+for pid in "${gate_pids[@]}"; do wait "$pid" || fail "GEN-9 : rendu avec le module procedures en échec"; done
 for n in m-go-expo m-none-react; do
   [[ "$(yq -r '.quality.full_test_cmd' "$tmp/$n/.ai/config.yml")" == "make -f starter.mk check" ]] \
     || fail "GEN-9 : $n, full_test_cmd n'est pas la suite make check (make -f starter.mk check)"
-  grep -q '`make check`' "$tmp/$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md ne cite pas make check"
-  grep -q 'make -f starter.mk check' "$tmp/$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md n'explique pas la commande configurée"
+  grep -q '`make check`' "$tmp/g9-$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md ne cite pas make check"
+  grep -q 'make -f starter.mk check' "$tmp/g9-$n/.ai/quality/QUALITY_GATE.md" || fail "GEN-9 : $n, QUALITY_GATE.md n'explique pas la commande configurée"
   [[ "$has_yaml_reader" -eq 1 ]] || continue
   ( cd "$tmp/$n" && bash -c "$(yq -r '.quality.full_test_cmd' .ai/config.yml)" ) >"$tmp/g9-$n.log" 2>&1 \
     || { tail -20 "$tmp/g9-$n.log"; fail "GEN-9 : $n, la commande configurée est rouge sur un rendu neuf"; }
@@ -815,7 +824,7 @@ for n in m-go-expo m-none-react; do
 done
 for n in g2-off-go-none g1-none; do
   [[ "$(yq -r '.quality.full_test_cmd // ""' "$tmp/$n/.ai/config.yml")" == "" ]] || fail "GEN-9 : $n, full_test_cmd posé sans code de départ"
-  grep -q '`make check`' "$tmp/$n/.ai/quality/QUALITY_GATE.md" && fail "GEN-9 : $n, QUALITY_GATE.md cite make check sans code de départ"
+  grep -q '`make check`' "$tmp/g9-$n/.ai/quality/QUALITY_GATE.md" && fail "GEN-9 : $n, QUALITY_GATE.md cite make check sans code de départ"
 done
 ( cd "$tmp/m-go-expo" && bash .ai/scripts/check-baseline-regression.sh --plan --base=HEAD ) | gq '^BASELINE: planned' \
   || fail "GEN-9 : la non-régression du projet ne lit pas make check"
