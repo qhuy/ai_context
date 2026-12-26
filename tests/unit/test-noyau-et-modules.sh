@@ -12,7 +12,13 @@
 #      modifié ou nouveau ; la recopie laisse les anciens fichiers, `aic.sh modules --prune --apply` les
 #      supprime par `tf delete`, garde ceux en attente, et les contrôles TFVC tiennent encore ;
 #   6. Git : un fichier modifié ou non suivi n'est jamais supprimé ;
-#   7. sans le module « relectures », la barrière ne réclame rien, sauf en mode « refuse ».
+#   7. sans le module « relectures », la barrière ne réclame rien, sauf en mode « refuse » ;
+#   8. le noyau seul ne conseille aucun outil d'un module absent : ni le rappel de tour, ni les
+#      commandes d'accueil, ni ses textes ;
+#   9. retrait d'un module dont le projet a modifié un fichier : la commande affichée garde la
+#      modification dans un `.rej` ; un module remis revient tel que le gabarit le livre ;
+#  10. une liste `.ai/modules.tsv` qui vise un chemin hors du projet ou sous `.ai/project/` est
+#      refusée avant toute suppression.
 
 set -euo pipefail
 
@@ -88,7 +94,21 @@ jq -e . .claude/settings.json .codex/hooks.json >/dev/null || fail "configuratio
 grep -F 'demander confirmation avant de modifier' .ai/index.md >/dev/null || fail "la page ne demande plus confirmation"
 [[ "$(wc -c < .ai/index.md)" -lt 3600 ]] || fail "la page de règles du noyau dépasse 3 600 octets"
 printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=json | jq -e . >/dev/null || fail "rappel de tour en échec"
-for command in "knowledge search x" "dev"; do
+# Étape 8. Un outil d'un module absent n'est jamais conseillé : le rappel revient à chaque tour.
+printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=json > "$tmp/rappel-noyau.json"
+! grep -F 'aic-dev' "$tmp/rappel-noyau.json" || fail "noyau seul : le rappel de tour propose aic-dev, module lots absent"
+( cd "$tmp/tout" && printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=json ) | grep -F 'aic-dev' >/dev/null \
+  || fail "installation complète : le rappel de tour ne propose plus aic-dev"
+bash .ai/scripts/aic.sh init > "$tmp/init-noyau.log" 2>&1 || fail "aic.sh init en échec dans le noyau seul"
+git config --unset core.hooksPath || true   # init active les hooks Git : la suite du test s'en passe
+bash .ai/scripts/aic.sh frame "essai" > "$tmp/frame-noyau.log" 2>&1 || fail "aic.sh frame en échec dans le noyau seul"
+! grep -nE '/aic-[a-z]|skill `aic-' "$tmp/init-noyau.log" "$tmp/frame-noyau.log" || fail "noyau seul : une commande d'accueil conseille un skill absent"
+# « tout » n'est pas encore un dépôt Git ici : init n'y active aucun hook.
+( cd "$tmp/tout" && bash .ai/scripts/aic.sh init 2>&1 ) | grep -F '/aic-frame' >/dev/null \
+  || fail "installation complète : aic.sh init ne cite plus /aic-frame"
+! grep -nE '\.ai/(agent|quality|review|rules/(core|back|front))' .ai/context-ignore.md README_AI_CONTEXT.md \
+  || fail "noyau seul : un texte renvoie à un fichier de module absent"
+for command in "knowledge search x" "dev" "onboard" "pilot" "dev-plan"; do
   rc=0
   # shellcheck disable=SC2086
   bash .ai/scripts/aic.sh $command > "$tmp/absent.log" 2>&1 || rc=$?
@@ -97,7 +117,7 @@ done
 ( cd "$tmp/tout" && git init -q && git add -A && git commit -qm "chore: tout" && bash .ai/scripts/aic.sh ship > "$tmp/ship-tout.log" 2>&1 ) \
   || { cat "$tmp/ship-tout.log"; fail "aic.sh ship refuse l'installation complète"; }
 grep -F '| aic.sh knowledge check-links' "$tmp/ship-tout.log" >/dev/null || fail "ship ne contrôle plus les liens métier"
-ok "noyau seul : contrôles verts, hooks complets, commandes des modules absents annoncées"
+ok "noyau seul : contrôles verts, hooks complets, commandes des modules absents annoncées, aucun outil absent conseillé"
 
 # Chaque installation partielle passe elle aussi tous ses contrôles.
 render contrats --data 'modules=["contrats"]' & pids=($!)
@@ -150,13 +170,57 @@ rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/prune.log" || rc=$
   || { cat "$tmp/prune.log"; fail "suppression Git : fichier modifié ou non suivi mal traité (code $rc)"; }
 ok "Git : seuls les fichiers suivis et intacts sont supprimés"
 
-# ─── 4 et 5. Mise à jour depuis la v2.1.1 ───
-git -C "$repo_root" rev-parse -q --verify 'refs/tags/v2.1.1^{commit}' >/dev/null \
-  || { echo "⏭️  mise à jour non essayée (étiquette v2.1.1 absente)"; echo "✅ test-noyau-et-modules PASS"; exit 0; }
+# ─── 10. Liste abîmée : un chemin hors du projet ou propre au projet n'est jamais supprimé ───
+cp .ai/modules.tsv "$tmp/modules.sain"
+mkdir -p .ai/project && echo propre > .ai/project/index.md && git add -A && git commit -qm "chore: règles du projet"
+for hostile in '../hors.txt' '/tmp/hors.txt' '.ai/project/index.md' 'a/../../hors.txt' 'C:\hors.txt'; do
+  cp "$tmp/modules.sain" .ai/modules.tsv
+  printf 'chemin\tregles\t%s\n' "$hostile" >> .ai/modules.tsv
+  rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/hostile.log" 2>&1 || rc=$?
+  [[ "$rc" -eq 2 ]] && grep -F 'chemin refusé' "$tmp/hostile.log" >/dev/null && [[ -f .ai/project/index.md ]] \
+    || { cat "$tmp/hostile.log"; fail "liste abîmée acceptée : $hostile (code $rc)"; }
+done
+cp "$tmp/modules.sain" .ai/modules.tsv
+bash .ai/scripts/aic.sh modules > /dev/null || fail "liste saine refusée après l'essai des chemins hostiles"
+ok "liste abîmée : chemin hors du projet ou sous .ai/project/ refusé, rien n'est supprimé"
+
+# ─── 9. Retrait d'un module dont le projet a modifié un fichier, puis remise ───
 git clone -q --no-hardlinks "$repo_root" "$tmp/tpl" 2>/dev/null
 cd "$tmp/tpl"
 rsync -a --delete --exclude=.git "$tmp/src/" ./
 git add -A && git -c core.hooksPath=/dev/null commit -qm "candidate" --allow-empty && git tag v999.0.0
+
+copier copy --defaults --trust --vcs-ref=v999.0.0 --data project_name=retrait \
+  --data 'modules=[regles, contrats, procedures, relectures, inter-depots, lots]' "$tmp/tpl" "$tmp/retrait" >"$tmp/retrait.log" 2>&1 \
+  || { tail -n 15 "$tmp/retrait.log"; fail "retrait : rendu complet en échec"; }
+cd "$tmp/retrait"
+git init -q && git add -A && git commit -qm "chore: tout"
+echo "- regle maison du projet" >> .ai/rules/back.md && git add -A && git commit -qm "docs: regle maison"
+# La commande affichée porte l'option qui garde une trace : sans elle, Copier supprime le
+# fichier modifié sans `.rej` ni message (constaté avec Copier 9.19.2).
+bash .ai/scripts/aic.sh modules | grep -F "copier update --conflict=rej --data 'modules=[" >/dev/null \
+  || fail "aic.sh modules affiche une commande de retrait sans --conflict=rej"
+copier update --defaults --trust --conflict=rej --vcs-ref=v999.0.0 \
+  --data 'modules=[contrats, procedures, relectures, inter-depots, lots]' >"$tmp/retrait.upd.log" 2>&1 \
+  || { tail -n 15 "$tmp/retrait.upd.log"; fail "retrait : copier update en échec"; }
+[[ ! -e .ai/rules/back.md ]] || fail "retrait : le fichier du module retiré est resté"
+grep -F 'regle maison du projet' .ai/rules/back.md.rej >/dev/null 2>&1 \
+  || fail "retrait : la modification du projet n'est pas gardée dans un .rej"
+bash .ai/scripts/aic.sh modules | grep -F 'regles : absent' >/dev/null || fail "retrait : le module regles n'est pas annoncé absent"
+rm -f .ai/rules/back.md.rej && git add -A && git commit -qm "chore: sans regles"
+copier update --defaults --trust --conflict=rej --vcs-ref=v999.0.0 \
+  --data 'modules=[regles, contrats, procedures, relectures, inter-depots, lots]' >"$tmp/remise.upd.log" 2>&1 \
+  || { tail -n 15 "$tmp/remise.upd.log"; fail "remise : copier update en échec"; }
+[[ -f .ai/rules/back.md && -z "$(find . -name '*.rej')" ]] || fail "remise : le module regles ne revient pas proprement"
+! grep -F 'regle maison du projet' .ai/rules/back.md >/dev/null || fail "remise : l'ajout du projet est revenu, la documentation dit l'inverse"
+bash .ai/scripts/aic.sh modules | grep -F 'regles : installe' >/dev/null || fail "remise : le module regles n'est pas annoncé installé"
+ok "retrait puis remise d'un module : modification du projet gardée dans un .rej, module remis tel que livré"
+
+# ─── 4 et 5. Mise à jour depuis la v2.1.1 ───
+git -C "$repo_root" rev-parse -q --verify 'refs/tags/v2.1.1^{commit}' >/dev/null \
+  || { echo "⏭️  mise à jour depuis la v2.1.1 et TFVC non essayés (étiquette v2.1.1 absente : git fetch --tags)"
+       echo "✅ test-noyau-et-modules PASS partiel"; exit 0; }
+cd "$tmp/tpl"
 
 start() { # <nom> <provider>
   copier copy --defaults --trust --vcs-ref=v2.1.1 --data project_name="$1" --data scope_profile=backend \

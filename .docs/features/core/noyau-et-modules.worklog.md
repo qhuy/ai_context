@@ -38,3 +38,34 @@
   le bloc de `docs/upgrading.md` lui-même sur des fichiers en lecture seule et compare fichiers changés et changements en attente.
 - Hypothèse non corrigée : Git Bash peut transformer `/recursive` en chemin dans `_vcs.sh` (`tf status /recursive`) et rendre
   une liste vide sans erreur. À vérifier sous Windows ; signalé dans `MIGRATION.md`.
+
+## 2026-12-26 — défauts de la 3.0.0 corrigés après relecture
+
+- Huy demande de corriger les défauts de la 3.0.0 (« L'étiquette 3.0 est en ligne. Corriger ses défauts »), après la
+  relecture de la plage v2.0.0 → v3.0.0 par trois agents en contexte neuf.
+- **Retrait d'un module, modification du projet perdue.** Cause : `aic.sh modules` affichait
+  `copier update --data 'modules=[…]'` sans `--conflict=rej`. Rejoué avec Copier 9.19.2 : une règle ajoutée à
+  `.ai/rules/architecture.md` et commitée disparaît, code 0, aucun `.rej`, aucun message. Avec l'option, le `.rej` existe.
+  Correction : la commande affichée porte l'option et dit pourquoi ; `docs/upgrading.md` dit que sans elle rien ne reste,
+  et qu'un module remis revient tel que livré.
+- **Noyau seul renvoyé vers des outils absents.** Le rappel de tour proposait `aic-dev` (module `lots`) à chaque tour ;
+  `aic.sh init` et `aic.sh frame` conseillaient les skills du module `procedures` ; `onboard`, `pilot` et `dev-plan`
+  renvoyaient à un skill absent. Correction : ces sorties passent par `module_installed`, et les trois commandes sortent en
+  2 comme `dev` et `knowledge`. Deux textes du gabarit suivent : `.ai/context-ignore.md` (grille de qualité) et la section
+  « Scopes » de `README_AI_CONTEXT.md` (règles par domaine). Avec tous les modules, les sorties sont inchangées.
+- **Liste abîmée.** `modules --prune --apply` supprimait `.ai/project/index.md` si une ligne `chemin` le nommait, et
+  appelait `tf delete` sur un chemin en `..`. Correction : un chemin absolu, avec `..`, avec `\` ou sous `.ai/project/`
+  rend la liste illisible (code 2) avant toute suppression.
+- **Semblables cherchés** : `rg` des skills `aic-*` dans les scripts hors modules (restent l'aide statique d'`aic.sh` et des
+  commentaires) ; `rg` de `QUALITY_GATE.md` dans les fichiers du noyau du gabarit (seul `context-ignore.md`).
+- **Test** : trois étapes ajoutées (8, 9, 10). Rejoué sans les corrections : échec à « le rappel de tour propose aic-dev »,
+  puis, avec le seul `modules.sh` d'origine, à « liste abîmée acceptée ». Le retrait puis la remise d'un module, annoncés
+  par la fiche mais absents du test, y sont maintenant. Sans l'étiquette `v2.1.1`, le test annonce « PASS partiel ».
+- **Reste, non corrigé** : une commande tapée à la main sans `--conflict=rej` perd encore la modification, sans message de
+  Copier. Un refus par le gabarit a été étudié et écarté pour l'instant (voir « Décisions » de la fiche). Un fichier du
+  noyau nommé dans une liste abîmée n'est pas reconnu. `--prune` supprime toujours un fichier dont la modification est
+  déjà enregistrée : c'est le contrat écrit dans l'en-tête du script, la phrase du CHANGELOG 3.0.0 était trop large.
+- **Écart tracé** : le commit de ces corrections est poussé sur la branche de travail `claude/blissful-euler-t6160h` à la
+  demande du crochet de fin de tour de l'environnement distant, qui exige un dépôt sans changement en attente. Il précède
+  l'accord humain et la preuve de relecture de niveau `risky` que demande « Prêt à livrer ». Aucune demande de fusion
+  n'est ouverte et rien n'est fusionné : la relecture et l'accord restent dus avant toute fusion.

@@ -15,8 +15,11 @@
 #   - Git  : fichier suivi et sans modification en cours, sinon il est gardé et signalé ;
 #   - TFVC : fichier sans changement en attente, supprimé par `tf delete` (annulé par `tf undo`) ;
 #   - sans gestionnaire de version : rien n'est supprimé.
-# Seuls des fichiers nommés dans `.ai/modules.tsv` sont visés. Codes : 0 ; 1 fichier gardé ou
-# suppression refusée ; 2 usage ou `.ai/modules.tsv` illisible.
+# Seuls des fichiers nommés dans `.ai/modules.tsv` sont visés, par un chemin relatif au projet,
+# sans `..`, hors `.ai/project/` : toute autre ligne `chemin` rend la liste illisible.
+# Un fichier que le projet a modifié puis enregistré (commit, archivage) est supprimé comme
+# les autres : seule une modification en cours le fait garder. Relire la liste avant --apply.
+# Codes : 0 ; 1 fichier gardé ou suppression refusée ; 2 usage ou `.ai/modules.tsv` illisible.
 
 set -euo pipefail
 
@@ -46,7 +49,16 @@ names=() states=() labels=() path_modules=() paths=()
 while IFS=$'\t' read -r kind a b _ d || [[ -n "$kind" ]]; do
   case "$kind" in
     module) names+=("$a"); states+=("$b"); labels+=("${d%$'\r'}") ;;
-    chemin) path_modules+=("$a"); paths+=("${b%$'\r'}") ;;
+    chemin)
+      b="${b%$'\r'}"
+      # La liste désigne ce qui peut être supprimé : un chemin qui sort du projet ou qui vise
+      # les fichiers propres au projet n'y a pas sa place, même dans une liste abîmée.
+      case "/$b/" in
+        //*|*/../*|*/./*|/.ai/project/*|/[A-Za-z]:*|*\\*)
+          echo "modules.sh : chemin refusé dans $manifest : '$b' (attendu : chemin relatif au projet, sans « .. », hors .ai/project/)" >&2
+          exit 2 ;;
+      esac
+      path_modules+=("$a"); paths+=("$b") ;;
   esac
 done < "$manifest"
 if [[ -z "${names[*]:-}" ]]; then
@@ -71,7 +83,10 @@ done
 
 if [[ -z "${leftovers[*]:-}" ]]; then
   echo "Aucun fichier resté d'un module absent."
-  [[ "$prune" -eq 1 ]] || echo "Changer de modules : copier update --data 'modules=[\"regles\", …]' (docs/upgrading.md, « Choisir ses modules »)."
+  if [[ "$prune" -eq 0 ]]; then
+    echo "Changer de modules : copier update --conflict=rej --data 'modules=[regles, …]' (docs/upgrading.md, « Choisir ses modules »)."
+    echo "Garder --conflict=rej : sans cette option, ce que le projet a modifié dans un fichier retiré est supprimé sans trace."
+  fi
   exit 0
 fi
 

@@ -211,8 +211,12 @@ fi
 
 # Nudge aic-dev (workflow/aic-dev-skill) : une seule ligne. Le cockpit est
 # optionnel ; la sonde directe garde donc la proposition disponible sans config.
-# Aucune lecture de stdin ni de VCS.
-nudge_section=$'\n── Lot cadré (fiche stricte, un scope) : proposer « Exécution : aic-dev (…) | en session (raison : …) » ; le go vaut accord pour ce choix. ──\n'
+# Aucune lecture de stdin ni de VCS. Proposé seulement si le module « lots », qui porte
+# aic-dev, est installé (core/noyau-et-modules) : le noyau seul ne cite pas un outil absent.
+nudge_section=""
+if module_installed lots "$repo_root"; then
+  nudge_section=$'\n── Lot cadré (fiche stricte, un scope) : proposer « Exécution : aic-dev (…) | en session (raison : …) » ; le go vaut accord pour ce choix. ──\n'
+fi
 
 # Hooks Git livrés mais inactifs dans cette copie (clone neuf, session distante) :
 # les contrôles du commit et de l'envoi ne tourneraient pas. Un autre gestionnaire

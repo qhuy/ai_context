@@ -29,8 +29,15 @@ bash .ai/scripts/check-shims.sh
 
 La liste donnée remplace l'ancienne. Un projet qui ne veut que le noyau passe `'modules=[]'`. Copier supprime lui-même
 les fichiers d'un module retiré. Si le projet avait modifié l'un d'eux, le fichier est supprimé aussi et la modification
-est gardée à côté dans un `.rej` : la relire avant de committer, puis déplacer ce qui sert sous `.ai/project/`. Un module
-se remet de la même façon, sans perte. Les fiches, leurs journaux et `.ai/project/` ne sont jamais touchés.
+est gardée à côté dans un `.rej` : la relire avant de committer, puis déplacer ce qui sert sous `.ai/project/`.
+
+**Garder `--conflict=rej`.** Sans cette option, Copier supprime le fichier modifié sans créer de `.rej` et sans rien
+annoncer : la modification ne reste que dans l'historique du gestionnaire de version. `aic.sh modules` affiche la
+commande avec l'option.
+
+Un module se remet de la même façon. Ses fichiers reviennent tels que le gabarit les livre : ce que le projet y avait
+ajouté ne revient pas, d'où l'intérêt de l'avoir déplacé sous `.ai/project/`. Les fiches, leurs journaux et
+`.ai/project/` ne sont jamais touchés.
 
 Trois modules en demandent un autre : `procedures` demande `contrats`, `relectures` demande `procedures`, `lots` demande
 `relectures`. Copier refuse une liste incomplète.

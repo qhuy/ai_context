@@ -35,7 +35,7 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
 - {{ a }}
 {% endfor -%}{{ "\n" }}## Scopes
 
-{% for scope in scopes %}- `{{ scope }}` → `.ai/rules/{{ scope }}.md`{% if scope in ['back', 'front', 'architecture', 'security', 'product'] %} + features `{{ docs_root }}/features/{{ scope }}/`{% endif %}
+{% for scope in scopes %}- `{{ scope }}`{% if 'regles' in modules %} → `.ai/rules/{{ scope }}.md`{% endif %}{% if scope in ['back', 'front', 'architecture', 'security', 'product'] %}{% if 'regles' in modules %} +{% else %} →{% endif %} features `{{ docs_root }}/features/{{ scope }}/`{% endif %}
 {% endfor %}
 
 {% if back_tech != 'none' or front_tech != 'none' %}

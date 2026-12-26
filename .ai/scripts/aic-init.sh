@@ -52,6 +52,9 @@ else
 fi
 echo
 
+# Les skills /aic-* viennent du module « procedures » (core/noyau-et-modules) : sans lui,
+# seules les commandes du noyau sont proposées.
+if module_installed procedures "$repo_root"; then
 cat <<'EOF'
 ── 4. Prochaine étape ──
 
@@ -69,3 +72,20 @@ Où en est le travail à tout moment :
   Claude/Codex : /aic-status
   CLI          : bash .ai/scripts/aic.sh status
 EOF
+else
+cat <<'EOF'
+── 4. Prochaine étape ──
+
+Cadrer la première tâche :
+  bash .ai/scripts/aic.sh frame "<ton objectif>"
+
+Une fois une vraie feature démarrée :
+  bash .ai/scripts/aic.sh document-feature <path>
+
+Où en est le travail à tout moment :
+  bash .ai/scripts/aic.sh status
+
+Les skills /aic-* (cadrer, piloter, documenter) viennent du module « procedures » :
+  bash .ai/scripts/aic.sh modules
+EOF
+fi

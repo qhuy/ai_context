@@ -636,3 +636,9 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-26 — commande modules
 
 - `aic.sh modules` ajouté ; `knowledge` et `dev` sortent en 2 si leur module est absent ; la question `modules` entre dans le manifeste de surface testé. Version majeure (`core/noyau-et-modules`).
+
+## 2026-12-26 — commandes sans leur module
+
+- `aic.sh onboard`, `pilot` et `dev-plan` sortent en 2 quand le module `procedures` est absent, comme `dev` et `knowledge` ;
+  `aic.sh frame` ne conseille les skills `aic-frame` et `aic-pilot` que si ce module est installé. Sortie inchangée avec
+  tous les modules (`core/noyau-et-modules`).
