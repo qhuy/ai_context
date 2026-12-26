@@ -49,7 +49,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Défauts de la 3.0.0 corrigés après relecture (retrait d'un module, noyau seul, liste abîmée) ; à livrer dans un correctif."
+  step: "Défauts de la 3.0.0 corrigés après relecture (retrait d'un module, noyau seul, liste abîmée) ; version 3.0.1 préparée."
   blockers: []
   resume_hint: "Essais reportés après la 3.0.0 par le mainteneur : bobv2 sous TFVC, Windows, session d'agent réelle."
   updated: "2026-12-26"

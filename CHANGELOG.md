@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-> **Prochaine version : PATCH (3.0.1).** Corrections de la 3.0.0, aucun réglage à changer.
+## [3.0.1] — 2026-12-26
+
+> **PATCH.** Corrections de la 3.0.0, aucun réglage à changer.
 
 ### Corrigé
 
