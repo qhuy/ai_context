@@ -485,7 +485,9 @@ interférer avec `tf`.
 
 ```bash
 # 1. Copier le workspace vers un emplacement jetable, HORS du mapping TFVC
-rsync -a /chemin/workspace-tfvc/ /tmp/aic-upgrade/
+mkdir /tmp/aic-upgrade
+cp -R /chemin/workspace-tfvc/. /tmp/aic-upgrade/
+chmod -R u+w /tmp/aic-upgrade    # TFVC garde les fichiers en lecture seule
 
 # 2. En faire un dépôt Git temporaire (dans la copie uniquement)
 cd /tmp/aic-upgrade
@@ -495,14 +497,21 @@ git init -q && git add -A && git commit -qm "snapshot workspace"
 #    (pour changer de modules : ajouter --data 'modules=[...]', voir « Choisir ses modules »)
 copier update --defaults --trust --conflict=rej
 
-# 4. Inspecter le delta AVANT de toucher au workspace
-git --no-pager diff --stat HEAD
-git diff --name-only --diff-filter=d HEAD    # fichiers à rendre éditables, sans les fichiers supprimés
+# 4. Inspecter le delta AVANT de toucher au workspace, puis lister les fichiers
+find . -name '*.rej'             # attendu : rien ; sinon les traiter et les supprimer avant de continuer
+git add -A
+git --no-pager diff --cached --stat HEAD
+git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=M HEAD > /tmp/aic-modifies.txt
+git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=A HEAD > /tmp/aic-nouveaux.txt
 
-# 5. Rendre ces fichiers éditables côté TFVC, puis appliquer
+# 5. Appliquer : extraire les fichiers modifiés, ajouter les nouveaux
 cd /chemin/workspace-tfvc
-tf checkout <chaque-fichier-de-la-liste>
-rsync -a --exclude='.git' /tmp/aic-upgrade/ /chemin/workspace-tfvc/
+while IFS= read -r f; do
+  tf checkout "$f" </dev/null && cp "/tmp/aic-upgrade/$f" "$f" || echo "À REPRENDRE : $f"
+done < /tmp/aic-modifies.txt
+while IFS= read -r f; do
+  mkdir -p "$(dirname "$f")" && cp "/tmp/aic-upgrade/$f" "$f" && tf add "$f" </dev/null || echo "À REPRENDRE : $f"
+done < /tmp/aic-nouveaux.txt
 
 # 5 bis. La copie ne supprime rien : retirer les fichiers restés d'un module enlevé
 bash .ai/scripts/aic.sh modules --prune            # liste, sans rien changer
@@ -518,12 +527,15 @@ Ce que le test end-to-end prouve sur ce chemin : le `_commit` de
 n'est produit sur un scaffold sain, aucun `.git` n'atterrit dans le workspace, et
 `check-shims` / `check-features` passent sur le résultat.
 
-Étape 5 : `tf checkout` avant écriture est nécessaire car TFVC garde les fichiers
-en lecture seule hors pending change. Si un fichier est déjà en pending change, le
-`checkout` est un no-op.
+Étape 4 : les fichiers supprimés par la mise à jour ne sont dans aucune des deux listes. Extraits, ils seraient vus comme
+un changement en attente et l'étape 5 bis les garderait.
 
-Étape 4 : ne pas faire `tf checkout` sur un fichier supprimé par la mise à jour ; il serait vu comme un changement en
-attente et l'étape 5 bis le garderait.
+Étape 5 : `tf checkout` avant écriture est nécessaire car TFVC garde les fichiers en lecture seule hors pending change.
+**Sans `tf add`, un fichier nouveau n'est pas archivé** : il manquerait aux autres postes. Aucune ligne « À REPRENDRE » ne
+doit rester. Les commandes n'utilisent pas `rsync`, absent de Git Bash.
+
+Annuler avant l'archivage : `tf undo` sur les fichiers des deux listes, puis supprimer du disque ceux de
+`/tmp/aic-nouveaux.txt`, que `tf undo` laisse en place.
 
 Étape 5 bis : seuls les fichiers nommés dans `.ai/modules.tsv` sont visés. Un fichier qui a un changement en attente est
 gardé et signalé. Sans module retiré, la commande n'a rien à faire. Vérifiée avec un `tf` simulé, pas encore avec un vrai

@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-> **Prochaine version : MAJEURE (3.0.0).** Lire « v2.1.1 → v3.0.0 » dans `MIGRATION.md`.
+## [3.0.0] — 2026-12-26
+
+> **MAJOR.** Un projet neuf reçoit un noyau, et le reste en modules à cocher. Un projet existant ne perd aucun fichier.
+> Avant de mettre à jour, lire « v2.1.1 → v3.0.0 » dans `MIGRATION.md`. **Non essayé** : vrai serveur TFVC, Windows,
+> session d'agent réelle sur la nouvelle page de règles.
 
 ### Changé (incompatible)
 
@@ -37,6 +41,9 @@
 
 ### Corrigé
 
+- **Mise à jour d'un espace TFVC : les fichiers nouveaux ne sont plus oubliés** (`core/noyau-et-modules`) : la procédure de
+  `docs/upgrading.md` ne listait que les fichiers modifiés et ne parlait pas de `tf add`. Elle met maintenant chaque fichier
+  en attente et n'utilise plus `rsync`, absent de Git Bash. Un test joue cette procédure telle qu'elle est écrite.
 - **Le contrôle d'image du modèle Go ne laisse plus de conteneur quand il échoue** (`core/starter-go-api`) : le nettoyage
   est enregistré avant l'export et le lancement.
 - **Code de départ Expo sans faille connue** (`core/starter-expo-app`) : des avis de sécurité sur `css-what`, `domutils`

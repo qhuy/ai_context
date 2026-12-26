@@ -28,3 +28,13 @@
 - Un contrôle a été retiré : `test-task-completion-states.sh` ne cherche plus les trois états de fin de tâche dans
   `.ai/index.md`, parce que la nouvelle page ne les porte pas. Il les vérifie toujours dans `AGENTS.md`, le rappel de tour,
   `QUALITY_GATE.md` et les procédures.
+
+## 2026-12-26 — préparation de la 3.0.0, procédure TFVC corrigée
+
+- Huy demande de sortir la 3.0.0 (« Déploie la v3.0 ») avant les essais bobv2, Windows et agent réel, qui restent à faire.
+- Défaut trouvé en répétant la mise à jour vers `main` : la liste à extraire (`git diff HEAD`) ignore les fichiers nouveaux et
+  la procédure ne citait pas `tf add`. Fichiers oubliés : 3 depuis la v2.1.1, 11 depuis la v1.19.0. `rsync` manque sous Git Bash.
+- Correction : deux listes (modifiés, nouveaux), `tf checkout` ou `tf add` fichier par fichier, copie par `cp`. Le test joue
+  le bloc de `docs/upgrading.md` lui-même sur des fichiers en lecture seule et compare fichiers changés et changements en attente.
+- Hypothèse non corrigée : Git Bash peut transformer `/recursive` en chemin dans `_vcs.sh` (`tf status /recursive`) et rendre
+  une liste vide sans erreur. À vérifier sous Windows ; signalé dans `MIGRATION.md`.
