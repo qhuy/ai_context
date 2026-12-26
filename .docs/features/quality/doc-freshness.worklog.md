@@ -323,3 +323,9 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
   réservé aux verdicts. `check-commit-features.sh` s'en sert pour ne pas bloquer Claude sur une panne ; le hook Git refuse
   toujours.
 - Détail et preuves : journal de `workflow/git-hooks`, même date.
+
+## 2026-12-26 — index impossible à générer
+
+- Sans cache et avec `build-feature-index.sh` en échec, le contrôle affichait « rien à vérifier » et rendait 0 : un commit sans
+  fiche passait. En `--strict`, si le dossier des fiches existe, il rend maintenant 3 (contrôle non fait). `--warn` reste à 0.
+- Test : `test-check-commit-features-relevance.sh`. Contexte : `workflow/git-hooks`.

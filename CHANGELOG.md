@@ -22,6 +22,8 @@
 - **TFVC sous Git Bash : `tf status -recursive` est essayé avant `/recursive`** (`core/vcs-provider-abstraction`), que Git Bash
   peut réécrire en chemin. Le contrôle pouvait alors ne voir aucun changement et accepter à tort. **Non essayé** avec un vrai
   client Windows.
+- **Le hook Git n'accepte plus un commit quand l'index des fiches ne peut pas être généré** (`quality/doc-freshness`) : sans index
+  en cache, le contrôle répondait « rien à vérifier ». En mode strict, il refuse et dit comment lire l'erreur.
 
 ## [3.0.1] — 2026-12-26
 
