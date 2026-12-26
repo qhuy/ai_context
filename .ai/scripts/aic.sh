@@ -377,13 +377,19 @@ run_frame() {
     doc_feature_scope="$scope"
   fi
 
+  # Les skills aic-frame et aic-pilot viennent du module « procedures » : sans lui, la
+  # sortie ne les conseille pas (core/noyau-et-modules).
+  local frame_skill_notes="" frame_skill_next=""
+  if module_installed procedures "$repo_root"; then
+    frame_skill_notes=$'\n- Pour un cadrage fiable, utiliser le skill `aic-frame`, qui déclare un niveau `low|standard|high`, gère les incertitudes et peut produire un `execution_ref`.\n- Pour un audit général, un backlog de constats ou un suivi transverse, utiliser le skill `aic-pilot`.'
+    frame_skill_next=$'\n- Si le cadrage doit être fiable ou durable, lancer le skill `aic-frame`.\n- Si la demande contient plusieurs bugs/features/décisions à suivre, lancer le skill `aic-pilot`.'
+  fi
+
   cat <<EOF
 ## AIC Frame Bootstrap
 
 Important :
-- Cette sortie est un bootstrap de contexte, pas un cadrage critique complet.
-- Pour un cadrage fiable, utiliser le skill \`aic-frame\`, qui déclare un niveau \`low|standard|high\`, gère les incertitudes et peut produire un \`execution_ref\`.
-- Pour un audit général, un backlog de constats ou un suivi transverse, utiliser le skill \`aic-pilot\`.
+- Cette sortie est un bootstrap de contexte, pas un cadrage critique complet.$frame_skill_notes
 
 Objectif :
 - $objective
@@ -431,9 +437,7 @@ Validation :
 - Doc impact : fiche feature \`$docs_root/features/$doc_feature_scope/<id>.md\` si comportement modifié ; $product_line
 
 Prochaine action minimale :
-- Si le changement est simple et clair, créer ou mettre à jour la fiche feature.
-- Si le cadrage doit être fiable ou durable, lancer le skill \`aic-frame\`.
-- Si la demande contient plusieurs bugs/features/décisions à suivre, lancer le skill \`aic-pilot\`.
+- Si le changement est simple et clair, créer ou mettre à jour la fiche feature.$frame_skill_next
 - Si le vrai blocage est incertain, lancer \`bash .ai/scripts/aic.sh diagnose "$objective"\`.
 EOF
 }
@@ -1615,6 +1619,7 @@ shift
 case "$cmd" in
   init)       exec bash "$script_dir/aic-init.sh" "$@" ;;
   onboard)
+    require_module procedures
     cat <<'EOF'
 ## AIC Onboard
 
@@ -1627,6 +1632,7 @@ EOF
     ;;
   frame|frame-bootstrap|frame-context) run_frame "$@" ;;
   pilot)
+    require_module procedures
     cat <<'EOF'
 ## AIC Pilot
 
@@ -1637,6 +1643,7 @@ Le skill affiche la carte globale, traite un item actif à la fois et pose une s
 EOF
     ;;
   dev-plan)
+    require_module procedures
     cat <<'EOF'
 ## AIC Dev Plan
 

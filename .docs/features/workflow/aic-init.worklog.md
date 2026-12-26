@@ -11,3 +11,10 @@
 - Mirroré vers `template/.ai/scripts/aic-init.sh.jinja` (identique, aucune variable Jinja nécessaire) et `template/.ai/scripts/aic.sh.jinja`.
 - Décision : pas de fiche d'exemple non vide (sous-périmètre initial de P12) — `FEATURE_TEMPLATE.md` + pointeur affiché suffisent.
 - next : étendre `tests/smoke-test.sh`, rebuild index, gates, commit.
+
+## 2026-12-26 — accueil sans le module procedures
+
+- `aic.sh init` ne cite plus les skills `/aic-frame`, `/aic-pilot`, `/aic-document-feature` et `/aic-status` quand le module
+  `procedures` est absent : il propose les commandes `aic.sh frame`, `document-feature`, `status` et renvoie à
+  `aic.sh modules`. Avec le module, le texte est inchangé (`core/noyau-et-modules`).
+- Sans `_vcs.sh`, `module_installed` est inconnue : le module vaut alors installé et le texte d'origine est affiché.

@@ -636,3 +636,14 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-26 — commande modules
 
 - `aic.sh modules` ajouté ; `knowledge` et `dev` sortent en 2 si leur module est absent ; la question `modules` entre dans le manifeste de surface testé. Version majeure (`core/noyau-et-modules`).
+
+## 2026-12-26 — commandes sans leur module
+
+- `aic.sh onboard`, `pilot` et `dev-plan` sortent en 2 quand le module `procedures` est absent, comme `dev` et `knowledge` ;
+  `aic.sh frame` ne conseille les skills `aic-frame` et `aic-pilot` que si ce module est installé. Sortie inchangée avec
+  tous les modules (`core/noyau-et-modules`).
+- `README_AI_CONTEXT.md`, « Premier pas » : les étapes 4 et 6 ne citent `/aic-frame` et `/aic-pilot` que si le module
+  `procedures` est installé (`core/noyau-et-modules`). Rendu inchangé avec tous les modules.
+- Même section, étape 3 : la phrase sur `.ai/rules/<scope>.md` ne sort que si le module `regles` est installé.
+- `PROJECT_STATE.md` : dernière version publiée portée à 3.0.1 ; aucun changement de la surface des commandes.
+- `README_AI_CONTEXT.md`, « Noyau et modules » : la consigne de changement de modules porte `--conflict=rej`.

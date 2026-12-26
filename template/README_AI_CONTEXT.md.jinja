@@ -15,8 +15,8 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
 {% elif vcs_provider == 'tfvc' %}**Brancher les checks TFVC** : `.githooks/` n'est pas généré. Utiliser les commandes `.ai/scripts/*` en pré-checkin local, gated check-in ou CI TFS/Azure DevOps.
 {% else %}**Hooks Git non générés** : utiliser les checks `.ai/scripts/*` manuellement ou en CI.
 {% endif %}
-3. Si le projet a des règles locales durables, {% if 'procedures' in modules %}lancer `aic-onboard` ou {% endif %}créer `.ai/project/index.md` puis y référencer uniquement les fichiers projet utiles. Garder `.ai/rules/<scope>.md` pour les règles génériques de scope.
-4. {% if 'claude' in agents %}**Cadrer avant d'implémenter** (recommandé) : dans Claude Code, lancer `/aic-frame` pour produire objectif, plan, spécificités métier/technique, validation et non-goals éventuels. Peut créer `.ai/guardrails.md` si le cadrage projet le justifie.{% else %}**Cadrer avant d'implémenter** (recommandé) : écrire objectif, non-goals, spécificités métier/technique, plan et validation attendue avant le premier changement.{% endif %}
+3. Si le projet a des règles locales durables, {% if 'procedures' in modules %}lancer `aic-onboard` ou {% endif %}créer `.ai/project/index.md` puis y référencer uniquement les fichiers projet utiles.{% if 'regles' in modules %} Garder `.ai/rules/<scope>.md` pour les règles génériques de scope.{% endif %}
+4. {% if 'claude' in agents and 'procedures' in modules %}**Cadrer avant d'implémenter** (recommandé) : dans Claude Code, lancer `/aic-frame` pour produire objectif, plan, spécificités métier/technique, validation et non-goals éventuels. Peut créer `.ai/guardrails.md` si le cadrage projet le justifie.{% else %}**Cadrer avant d'implémenter** (recommandé) : écrire objectif, non-goals, spécificités métier/technique, plan et validation attendue avant le premier changement.{% endif %}
 5. Vérifier l'intégrité :
    ```bash
    bash .ai/scripts/check-shims.sh
@@ -27,7 +27,7 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
    ```bash
    bash .ai/scripts/aic.sh frame "première tâche"
    ```
-   Cette commande donne un bootstrap de contexte. Pour un cadrage critique ou durable, utiliser le skill `/aic-frame`. Pour un audit général ou un suivi transverse, utiliser `/aic-pilot`.
+   Cette commande donne un bootstrap de contexte.{% if 'procedures' in modules %} Pour un cadrage critique ou durable, utiliser le skill `/aic-frame`. Pour un audit général ou un suivi transverse, utiliser `/aic-pilot`.{% endif %}
 
 ## Agents activés
 
@@ -35,7 +35,7 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
 - {{ a }}
 {% endfor -%}{{ "\n" }}## Scopes
 
-{% for scope in scopes %}- `{{ scope }}` → `.ai/rules/{{ scope }}.md`{% if scope in ['back', 'front', 'architecture', 'security', 'product'] %} + features `{{ docs_root }}/features/{{ scope }}/`{% endif %}
+{% for scope in scopes %}- `{{ scope }}`{% if 'regles' in modules %} → `.ai/rules/{{ scope }}.md`{% endif %}{% if scope in ['back', 'front', 'architecture', 'security', 'product'] %}{% if 'regles' in modules %} +{% else %} →{% endif %} features `{{ docs_root }}/features/{{ scope }}/`{% endif %}
 {% endfor %}
 
 {% if back_tech != 'none' or front_tech != 'none' %}
@@ -111,7 +111,8 @@ bash .ai/scripts/aic.sh template-diff
 Modules installés ici : {% if modules %}{{ modules | join(', ') }}{% else %}aucun, le noyau seul{% endif %}.
 Le noyau porte les fiches, leur recherche, leur rappel au moment de modifier, les règles propres au projet et les
 contrôles. `bash .ai/scripts/aic.sh modules` donne l'état de chaque module ; en ajouter ou en retirer se fait par
-`copier update`, en changeant la réponse `modules`.
+`copier update --conflict=rej`, en changeant la réponse `modules`. Sans `--conflict=rej`, ce que le projet a modifié dans un
+fichier retiré est supprimé sans trace.
 {% if modules | length < 6 %}
 Une commande `/aic-*`, un skill ou un fichier `.ai/` cité dans cette page mais absent du projet appartient à un module non
 installé.

@@ -325,3 +325,9 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-upgrade-v014-to-v1.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — messages de Copier et noyau seul
+
+- `copier.yml` : le message d'installation ne cite `.ai/rules/<scope>.md` que si le module `regles` est installé ; le
+  message de mise à jour ne cite `aic-onboard` que si le module `procedures` l'est (`core/noyau-et-modules`). Aucune
+  question ni réponse ne change.

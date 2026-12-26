@@ -49,7 +49,7 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "Version 3.0.0 préparée, procédure TFVC corrigée ; page de publication à valider par le mainteneur."
+  step: "Défauts de la 3.0.0 corrigés après relecture (retrait d'un module, noyau seul, liste abîmée) ; version 3.0.1 préparée."
   blockers: []
   resume_hint: "Essais reportés après la 3.0.0 par le mainteneur : bobv2 sous TFVC, Windows, session d'agent réelle."
   updated: "2026-12-26"
@@ -92,7 +92,17 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
 - La ligne qui fait lancer `check-feature-freshness.sh` reste dans la page : sous TFVC, aucun hook ne le fait.
 - `.ai/modules.tsv` est la seule liste lue par les scripts. Un fichier absent ou une ligne manquante valent « installé » :
   supprimer un fichier à la main ne désactive jamais un contrôle.
-- `modules --prune` ne supprime que ce que le gestionnaire de version sait rendre, et que des fichiers nommés.
+- `modules --prune` ne supprime que ce que le gestionnaire de version sait rendre, et que des fichiers nommés par un
+  chemin relatif au projet, sans `..` ni `//`, hors `.ai/project/` quelle que soit la casse. Toute autre ligne `chemin`
+  rend la liste illisible.
+- Le noyau seul ne conseille pas d'agir avec un outil d'un module absent : ni le rappel de tour (ligne `aic-dev`, alerte
+  de session longue), ni `aic.sh init`, `frame`, `onboard`, `pilot` ou `dev-plan`, ni les messages affichés par Copier
+  après une installation ou une mise à jour, ni `.ai/context-ignore.md`, ni les
+  sections « Premier pas » et « Scopes » de `README_AI_CONTEXT.md`. Les autres renvois (reste du guide, commentaires,
+  glossaire, gabarit de fiche) ne sont pas garantis : le guide dit qu'un fichier cité et absent appartient à un module
+  non installé.
+- Toute consigne livrée de changement de modules porte `--conflict=rej` : la commande affichée par `aic.sh modules`,
+  `README_AI_CONTEXT.md`, `.ai/OWNERSHIP.md`, l'en-tête de `.ai/modules.tsv` et `docs/upgrading.md`.
 - Une exclusion Copier vise un fichier nommé, jamais un dossier où le projet peut écrire (sauf les dossiers de skills).
 
 ## Décisions
@@ -107,6 +117,17 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
   réduit au noyau. Sous `delivery.barrier: refuse`, l'absence reste un manque, car ce réglage est un choix explicite.
 - **Retrait TFVC par commande** : la recopie manuelle ne supprime rien. La commande passe par `tf delete`, annulable, et
   garde tout fichier en attente. Alternative écartée : une liste de fichiers à supprimer dans le guide, qui vieillirait.
+- **Retrait d'un module : corriger la commande affichée, pas encore de refus par le gabarit** (2026-12-26). Sans
+  `--conflict=rej`, Copier 9.19.2 supprime un fichier modifié par le projet sans `.rej` ni message. La commande affichée et
+  le guide portent maintenant l'option. Deux refus automatiques ont été étudiés et écartés pour l'instant. Un `validator`
+  de la question `modules` ne voit pas l'ancienne réponse ; la lire par `_external_data` affiche un avertissement
+  « File not found » à chaque rendu interne de Copier. Une migration « before » lancerait une commande shell à chaque
+  mise à jour, sur des postes (Windows, TFVC) où rien n'est essayé. Limite assumée : une commande tapée sans l'option perd
+  encore la modification, récupérable dans l'historique du gestionnaire de version.
+- **`--prune` ne compare pas au contenu livré** (2026-12-26). Il garde un fichier dont la modification est en cours, pas
+  celui dont la modification est déjà enregistrée : le contenu livré n'est pas connu du script, et la suppression reste
+  annulable. La liste sans `--apply` invite à relire. La phrase « un fichier modifié est gardé » du CHANGELOG 3.0.0 était
+  trop large ; elle est précisée dans la version suivante.
 - **Version majeure** : la page change de forme, un projet neuf reçoit moins, l'agent demande une confirmation nouvelle
   (`workflow/agent-behavior`).
 
@@ -114,7 +135,9 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
 
 - `aic.sh modules` liste les modules, leur état et les fichiers restés d'un module absent. Codes : 0 rien à faire ou fait,
   1 fichier gardé ou suppression refusée, 2 mauvais usage ou liste illisible.
-- `aic.sh knowledge` et `aic.sh dev` sans leur module sortent en 2 avec la façon de l'ajouter.
+- `aic.sh knowledge`, `dev`, `onboard`, `pilot` et `dev-plan` sans leur module sortent en 2 avec la façon de l'ajouter.
+- Sans le module `procedures`, `aic.sh init` et `aic.sh frame` proposent les commandes du noyau, pas les skills `aic-*`.
+  Sans le module `lots`, le rappel de tour ne propose pas `aic-dev`.
 - La page ne cite, dans sa dernière section, que les fichiers des modules installés.
 
 ## Contrats
@@ -127,9 +150,11 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
 
 ## Validation
 
-- `tests/unit/test-noyau-et-modules.sh` : noyau seul, chaque dépendance, mise à jour depuis la v2.1.1, retrait et remise
-  d'un module, retrait sous Git, retrait sous TFVC avec un `tf` simulé. La procédure TFVC
-  de `docs/upgrading.md` y est jouée telle qu'écrite : chaque fichier modifié ou nouveau finit en attente.
+- `tests/unit/test-noyau-et-modules.sh` : noyau seul, chaque dépendance, mise à jour depuis la v2.1.1, retrait sous Git,
+  retrait sous TFVC avec un `tf` simulé. La procédure TFVC de `docs/upgrading.md` y est jouée telle qu'écrite : chaque
+  fichier modifié ou nouveau finit en attente. Depuis le 2026-12-26 : aucun outil absent conseillé dans le noyau seul,
+  retrait puis remise d'un module dont le projet a modifié un fichier (`.rej` gardé), liste abîmée refusée. Sans
+  l'étiquette `v2.1.1`, le test saute la mise à jour et TFVC et l'annonce par « PASS partiel ».
 - `tests/unit/test-surface-manifest.sh`, `check-dogfood-drift.sh`, `aic.sh ship`.
 - Essai sur une copie d'un projet réel en v2.1.1 : mise à jour complète sans `.rej`, puis noyau seul, contrôles bloquants
   réussis dans les deux cas.

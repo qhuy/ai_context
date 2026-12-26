@@ -136,3 +136,8 @@
 ## 2026-12-26 — test adapté
 
 - `test-project-overlay.sh` suit la nouvelle page, qui lit `.ai/project/index.md` en premier. `.ai/project/` n'appartient à aucun module (`core/noyau-et-modules`).
+
+## 2026-12-26 — consigne de changement de modules
+
+- `.ai/OWNERSHIP.md` : la consigne de changement de modules porte `--conflict=rej` (`core/noyau-et-modules`). La
+  répartition des fichiers entre projet et gabarit ne change pas.

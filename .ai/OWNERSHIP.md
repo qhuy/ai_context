@@ -16,7 +16,7 @@ Ces fichiers viennent du template et peuvent évoluer lors de `copier update` :
 - `.ai/schema/**`
 - `.ai/config.yml`
 - `.ai/context-ignore.md`
-- `.ai/modules.tsv` : liste des modules, installés ou non, et de leurs fichiers. Pour changer de modules, changer la réponse `modules` par `copier update`, jamais ce fichier.
+- `.ai/modules.tsv` : liste des modules, installés ou non, et de leurs fichiers. Pour changer de modules, changer la réponse `modules` par `copier update --conflict=rej`, jamais ce fichier.
 - `.ai/reminder.md`
 - Shims générés : `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules/**`
 - Runtime généré : `.githooks/**`, `.github/workflows/**`, `.claude/**`, `.agents/**`

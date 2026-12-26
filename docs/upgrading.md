@@ -29,8 +29,15 @@ bash .ai/scripts/check-shims.sh
 
 La liste donnée remplace l'ancienne. Un projet qui ne veut que le noyau passe `'modules=[]'`. Copier supprime lui-même
 les fichiers d'un module retiré. Si le projet avait modifié l'un d'eux, le fichier est supprimé aussi et la modification
-est gardée à côté dans un `.rej` : la relire avant de committer, puis déplacer ce qui sert sous `.ai/project/`. Un module
-se remet de la même façon, sans perte. Les fiches, leurs journaux et `.ai/project/` ne sont jamais touchés.
+est gardée à côté dans un `.rej` : la relire avant de committer, puis déplacer ce qui sert sous `.ai/project/`.
+
+**Garder `--conflict=rej`.** Sans cette option, Copier supprime le fichier modifié sans créer de `.rej` et sans rien
+annoncer : la modification ne reste que dans l'historique du gestionnaire de version. `aic.sh modules` affiche la
+commande avec l'option.
+
+Un module se remet de la même façon. Ses fichiers reviennent tels que le gabarit les livre : ce que le projet y avait
+ajouté ne revient pas, d'où l'intérêt de l'avoir déplacé sous `.ai/project/`. Les fiches, leurs journaux et
+`.ai/project/` ne sont jamais touchés.
 
 Trois modules en demandent un autre : `procedures` demande `contrats`, `relectures` demande `procedures`, `lots` demande
 `relectures`. Copier refuse une liste incomplète.
@@ -40,7 +47,8 @@ Ce que change l'absence d'un module :
 - sans `relectures`, aucune preuve de relecture n'est exigée ; le contrôle l'écrit (`sans-module`) au lieu d'échouer.
   Avec `delivery.barrier: refuse`, il reste un manque : ce réglage demande le module ;
 - sans `inter-depots`, `aic.sh knowledge` refuse avec un message ; sans `lots`, `aic.sh dev` fait de même ;
-- sans `procedures`, les commandes `/aic-*` n'existent plus. `aic.sh ship`, `status`, `frame` et `document-feature` restent.
+- sans `procedures`, les commandes `/aic-*` n'existent plus, et `aic.sh onboard`, `pilot` et `dev-plan`, qui ne faisaient
+  qu'y renvoyer, refusent avec le même message (code 2). `aic.sh ship`, `status`, `frame` et `document-feature` restent.
 
 Dans un espace de travail TFVC, suivre la section « Mettre à jour un workspace TFVC » : une étape y retire les fichiers
 restés d'un module enlevé.
