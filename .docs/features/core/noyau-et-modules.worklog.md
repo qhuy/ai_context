@@ -69,3 +69,8 @@
   demande du crochet de fin de tour de l'environnement distant, qui exige un dépôt sans changement en attente. Il précède
   l'accord humain et la preuve de relecture de niveau `risky` que demande « Prêt à livrer ». Aucune demande de fusion
   n'est ouverte et rien n'est fusionné : la relecture et l'accord restent dus avant toute fusion.
+- **Défaut introduit par la correction, trouvé par la suite complète** (159 verts sur 161) : `test-debate-config` et
+  `test-pre-turn-reminder-compact` lancent le rappel sans `_vcs.sh`. `module_installed` y est inconnue, la condition
+  valait faux et la ligne `aic-dev` disparaissait. Hypothèse démentie : la fonction n'est pas toujours chargée là où le
+  rappel tourne. Correction : sans la fonction, le module vaut installé, comme le veut l'invariant « fichier ou ligne
+  manquants : installé » ; même garde dans `aic-init.sh`. Les neuf tests qui utilisent le rappel ou `init` repassent.

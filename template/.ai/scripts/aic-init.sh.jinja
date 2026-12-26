@@ -53,8 +53,9 @@ fi
 echo
 
 # Les skills /aic-* viennent du module « procedures » (core/noyau-et-modules) : sans lui,
-# seules les commandes du noyau sont proposées.
-if module_installed procedures "$repo_root"; then
+# seules les commandes du noyau sont proposées. Sans `_vcs.sh`, donc sans
+# `module_installed`, le module vaut installé.
+if ! declare -F module_installed >/dev/null || module_installed procedures "$repo_root"; then
 cat <<'EOF'
 ── 4. Prochaine étape ──
 

@@ -17,3 +17,4 @@
 - `aic.sh init` ne cite plus les skills `/aic-frame`, `/aic-pilot`, `/aic-document-feature` et `/aic-status` quand le module
   `procedures` est absent : il propose les commandes `aic.sh frame`, `document-feature`, `status` et renvoie à
   `aic.sh modules`. Avec le module, le texte est inchangé (`core/noyau-et-modules`).
+- Sans `_vcs.sh`, `module_installed` est inconnue : le module vaut alors installé et le texte d'origine est affiché.
