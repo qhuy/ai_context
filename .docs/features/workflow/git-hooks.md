@@ -99,7 +99,8 @@ Faire respecter le mesh au moment du commit et tenir l'index à jour entre branc
   temporaire impossible, contrôle des fiches ou index en échec) rend 1 : elle est annoncée sur stderr et ne bloque pas la
   commande. En hook Git et en appel explicite, une panne refuse toujours le commit, avec le code 1.
 - Avant de juger un `git commit` lu dans une commande, il lit les guillemets, les échappements et les commentaires comme
-  le shell : un texte cité n'est pas pris pour un commit, une vraie commande après un texte cité est jugée. Un heredoc ou
+  le shell : un texte cité n'est pas pris pour un commit, une vraie commande après un texte cité est jugée. Le
+  premier `git commit` qui serait exécuté est jugé, même après un autre seulement cité. Un heredoc ou
   un `cd` placé avant renvoie au hook Git ; les accents graves ne sont pas suivis.
 - `pre-push` refuse un envoi forcé qui réécrit, ou une suppression, sur la branche par défaut du dépôt distant ; branche
   par défaut inconnue : signalement seulement. Tout autre envoi passe, sans accès réseau de plus ; la barrière de livraison

@@ -108,10 +108,31 @@ Nouveau hook `.githooks/post-commit` : resynchronise `.ai/.docs-baseline.json` a
 - **Dépendants** : `.githooks/commit-msg` refuse tout code non nul ; `stop-doc-gate.sh` et `aic.sh` ne testent que « nul ou
   non » ; rien ne change pour eux.
 - **Reste** : `stop-doc-gate.sh` présente encore une panne du contrôle des fiches comme une fiche à compléter, une fois par
-  tour. Seul le premier `git commit` d'une commande est lu : s'il est dans un texte cité, un vrai commit placé après revient
-  au hook Git. Les accents graves ne sont pas suivis.
+  tour. Les accents graves ne sont pas suivis.
 - Relecture par un agent en contexte neuf, même fournisseur (`claude -p` et `codex` indisponibles sur la machine) : go avec
   réserves ; la réserve importante est corrigée ci-dessus. Bash 3.2 non essayé, faute de binaire.
 - Test : `test-check-commit-features-relevance.sh`, rouge sur les scripts de la 3.0.1, vert après.
 - Comparaison avec le vrai Bash, faux `git` à l'appui, sur 5 800 commandes valides tirées au hasard : seuls écarts, des
   expressions arithmétiques sur plusieurs lignes (`$((` … `)`).
+
+## 2026-12-26 — seconde relecture du contrôle de commit
+
+- La réécriture `runs_as_command` a été relue par un agent en contexte neuf, même fournisseur : go avec réserves, huit constats.
+- **Constats corrigés** :
+  - après une affectation, une redirection ou `env` suivis d'une fin de ligne échappée, un vrai commit n'était plus jugé,
+    alors que la 3.0.1 le jugeait ; il l'est de nouveau ;
+  - un `git commit` cité arrêtait la lecture : un vrai commit placé après passait. `after_executed_commit` remplace
+    `runs_as_command` et continue jusqu'au premier `git commit` qui serait exécuté ;
+  - ` #` dans `${…}` était lu comme un commentaire, et `$$'` comme `$'` ;
+  - une panne de `jq` ou de `grep` sortant en 2 bloquait encore Claude ;
+  - index des fiches impossible à générer et sans cache : le contrôle des fiches acceptait le commit
+    (`quality/doc-freshness`), alors que la fiche promet un refus du hook Git ;
+  - temps quadratique avec l'`awk` de Kernighan : 14 s pour 60 Ko. La lecture se fait ligne par ligne : 0,3 s au plus pour
+    64 Ko avec `gawk`, `mawk`, `busybox` et l'`awk` de Kernighan.
+- **Laissés au hook Git** : `sudo -u`, `timeout 60` et autres commandes à arguments placées devant une fin de ligne échappée,
+  commit exécuté dans `${x:-…}` ou dans `[[ … ]]` avec un `#`, accents graves. `stop-doc-gate.sh` présente toujours une panne
+  comme une fiche à compléter.
+- Preuves : nouveaux cas dans `test-check-commit-features-relevance.sh`, verts avec les quatre `awk`. Comparaison avec le vrai
+  Bash : 2 848 commandes, aucun écart ; avec des formes plus rares, 4 398 commandes et 24 écarts. Les écarts affichés sont des
+  `${x:-…}` ou des commandes que Bash saute parce que la précédente échoue. Bash 3.2 et macOS non essayés.
+- Cette correction n'a pas eu de troisième relecture.

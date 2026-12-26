@@ -218,7 +218,26 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
              $'{ \\\ngit commit -m wip; }' \
              $'npm t; \\\n\\\ngit commit -m wip' \
              'echo "$(date; echo "a b")" ; git commit -m wip' \
-             '( npm test ) && git commit -m wip' ; do
+             '( npm test ) && git commit -m wip' \
+             $'GIT_AUTHOR_NAME=x \\\ngit commit -m wip' \
+             $'A="x y" B=$(date) \\\ngit commit -m wip' \
+             $'>log 2>&1 \\\ngit commit -m wip' \
+             $'env A=b \\\ngit commit -m wip' \
+             $'if a; then b; elif \\\ngit commit -m wip; then c; else d; fi' \
+             $'if a; then b; else \\\ngit commit -m wip; fi' \
+             $'if \\\ngit commit -m wip; then c; fi' \
+             $'while \\\ngit commit -m wip; do c; done' \
+             $'until \\\ngit commit -m wip; do c; done' \
+             $'for a in b; do \\\ngit commit -m wip; done' \
+             $'time \\\ngit commit -m wip' \
+             $'! \\\ngit commit -m wip' \
+             $'# voir ; git commit -m "fix: cité"\ngit commit -m wip' \
+             $'echo "a; git commit -m x"\ngit commit -m wip' \
+             'echo ${a/ #/b}; git commit -m wip' \
+             'echo ${a:-"x # y"} ; git commit -m wip' \
+             'echo "${a:-l'"'"'idée}" ; git commit -m wip' \
+             'echo $$'"'"'a\'"'"'; git commit -m wip' \
+             'npm test 2>&1 | tail -1; git commit -m wip' ; do
     set +e; run_check "$bad"; rc=$?; set -e
     [[ "$rc" -eq 2 ]] || fail "hook Claude : vrai commit non jugé (code $rc) : $bad"
   done
@@ -241,6 +260,28 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
   done
   set +e; TMPDIR="$tmp/absent" bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1; rc=$?; set -e
   [[ "$rc" -eq 3 ]] || fail "contrôle des fiches : panne attendue en code 3 (reçu $rc)"
+  # Un outil en panne (jq, grep) n'est pas un refus non plus, même s'il sort en 2.
+  mkdir outils
+  for tool in jq grep; do
+    printf '#!/bin/sh\nexit 2\n' > "outils/$tool"; chmod +x "outils/$tool"
+    set +e
+    out="$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"fix: x\""}}' \
+      | PATH="$PWD/outils:$PATH" bash .ai/scripts/check-commit-features.sh 2>&1)"; rc=$?
+    set -e
+    rm "outils/$tool"
+    [[ "$rc" -eq 1 ]] || { echo "$out"; fail "hook Claude : panne de $tool rendue en code $rc au lieu de 1"; }
+  done
+  rmdir outils
+  # Index des fiches impossible à générer, sans cache : le hook Git refuse, il n'a rien contrôlé.
+  mv .ai/scripts/build-feature-index.sh index.bak
+  printf '#!/bin/bash\nexit 1\n' > .ai/scripts/build-feature-index.sh
+  [[ ! -f .ai/.feature-index.json ]] || mv .ai/.feature-index.json cache.bak
+  printf 'fix: x\n' > panne.txt
+  set +e; bash .ai/scripts/check-commit-features.sh panne.txt >/dev/null 2>&1; rc=$?
+  bash .ai/scripts/check-feature-freshness.sh --staged --warn >/dev/null 2>&1; rc_warn=$?; set -e
+  [[ "$rc" -eq 1 && "$rc_warn" -eq 0 ]] || fail "index impossible : codes 1 et 0 attendus (reçu $rc et $rc_warn)"
+  mv index.bak .ai/scripts/build-feature-index.sh
+  [[ ! -f cache.bak ]] || mv cache.bak .ai/.feature-index.json
   # Un vrai manque reste un refus, et sa raison arrive sur stderr, seule sortie lue par Claude.
   git reset -q -- .docs
   set +e; bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1; rc=$?

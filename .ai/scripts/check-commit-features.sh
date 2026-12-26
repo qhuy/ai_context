@@ -31,7 +31,9 @@ FEATURE_TEMPLATE="$AI_CONTEXT_DOCS_ROOT/FEATURE_TEMPLATE.md"
 # ─── Extraction du message ───
 msg=""
 commit_message_path=""
-# Hook Claude : 1 dès qu'un message a été lu dans la commande.
+# Hook Claude : claude_input=1 dès que l'entrée vient de Claude, agent_hook=1 dès qu'un message a
+# été lu dans la commande.
+claude_input=0
 agent_hook=0
 index_tmp=""
 # 1 dès qu'un contrôle refuse le commit ; reste à 0 si le script tombe en panne.
@@ -42,7 +44,7 @@ refuse() { refused=1; exit 1; }
 finish() {
   local rc=$?
   [[ -z "$index_tmp" ]] || rm -f "$index_tmp"
-  if [[ "$agent_hook" -eq 1 && "$rc" -ne 0 ]]; then
+  if [[ "$claude_input" -eq 1 && "$rc" -ne 0 ]]; then
     [[ "$refused" -eq 0 ]] || exit 2
     echo "⚠️  Contrôle du commit interrompu par une panne (code $rc), pas par un refus : la commande n'est pas bloquée." >&2
     echo "   Le hook Git commit-msg refait ce contrôle s'il est actif." >&2
@@ -52,61 +54,94 @@ finish() {
 }
 trap finish EXIT
 
-# runs_as_command <texte> — vrai si une commande écrite juste après ce texte serait exécutée ; faux
-# dans un texte cité, un commentaire ou comme argument. Lit les mots comme le shell : guillemets,
-# échappements, commentaires, `$(…)` entre guillemets, fin de ligne échappée. Un seul passage, pour
-# rester loin du délai du hook. Heredoc et accents graves ne sont pas suivis.
-runs_as_command() {
-  local verdict
-  verdict="$(printf '%s' "$1" | LC_ALL=C awk '
-    { text = text (NR > 1 ? "\n" : "") $0 }
-    END {
-      # Le dernier caractère est la marque de fin ajoutée par le code appelant : sans elle, awk
-      # perdrait un retour à la ligne final.
-      n = length(text) - 1; depth = 1; ctx[1] = "c"; start = 1; word = ""; open = 0
-      quote = sprintf("%c", 39)
+# after_executed_commit <commande> — écrit ce qui suit le premier `git commit` qui serait exécuté,
+# puis un point final (marque de fin) ; rien s'il n'y en a pas. Lit les mots comme le shell :
+# guillemets, échappements, commentaires, `$(…)`, `${…}`, fin de ligne échappée ; un `git commit`
+# cité ou placé en argument est passé, et la lecture continue. Seul un `git commit` en début de ligne
+# ou après `;`, `&` ou `|` est retenu. Un seul passage, ligne par ligne, pour rester loin du délai du
+# hook. Accents graves, contenu des heredocs et expressions `[[ … ]]` ne sont pas suivis.
+after_executed_commit() {
+  printf '%s.' "$1" | LC_ALL=C awk '
+    # Contextes : c commande, a tableau, q entre guillemets, b et B `${…}` (B : dans des guillemets),
+    # s et d entre apostrophes (d : `$` devant, où la barre oblique inverse échappe).
+    function push(kind) {
+      starts[depth] = start; assigns[depth] = assign; redirs[depth] = redir
+      ctx[++depth] = kind; paren[depth] = 0; start = (kind == "c"); assign = redir = open = name = 0; word = ""
+    }
+    function pop() {
+      depth--; start = starts[depth]; assign = assigns[depth]; redir = redirs[depth]
+      open = 1; name = 0; word = "?"
+    }
+    function mark() { open = 1; name = 0; word = "?" }
+    # Après une affectation, une redirection ou un mot de cette liste, une commande peut encore venir.
+    function end_word() {
+      if (open && redir) redir = 0
+      else if (open) start = (start && (assign || word ~ /^(if|then|elif|else|while|until|do|time|!|[{]|env|sudo|command|nohup|exec)$/))
+      open = assign = name = 0; word = ""
+    }
+    BEGIN { quote = sprintf("%c", 39); depth = 1; ctx[1] = "c"; start = 1; sep = 1 }
+    found { printf "\n%s", $0; next }
+    {
+      n = length($0); joined = 0
       for (i = 1; i <= n; i++) {
-        c = substr(text, i, 1)
-        if (ctx[depth] == "q") {
-          if (c == "\\") i++
-          else if (c == "\"") { depth--; open = 1; word = "?" }
-          else if (c == "$" && substr(text, i + 1, 1) == "(") { i++; ctx[++depth] = "c"; start = 1; open = 0; word = "" }
+        c = substr($0, i, 1); k = ctx[depth]
+        if (k == "s" || k == "d") {
+          if (c == quote) pop()
+          else if (k == "d" && c == "\\") i++
           continue
         }
         if (c == "\\") {
-          if (substr(text, i + 1, 1) != "\n") { open = 1; word = "?" }
-          i++; continue
-        }
-        if (c == quote) {
-          ansi = (dollar && dollar == i - 1)
-          for (i++; i <= n; i++) {
-            c = substr(text, i, 1)
-            if (c == quote) break
-            if (ansi && c == "\\") i++
-          }
-          if (i > n) { print "texte"; exit }
-          open = 1; word = "?"; continue
-        }
-        if (c == "\"") { ctx[++depth] = "q"; continue }
-        if (c == "#" && !open) {
-          while (i < n && substr(text, i + 1, 1) != "\n") i++
-          if (i >= n) { print "texte"; exit }
+          if (i == n) joined = 1
+          else { i++; if (k == "c" || k == "a") { mark(); sep = 0 } }
           continue
         }
-        if (index(" \t\n;&|()", c)) {
-          if (open) start = (start && word ~ /^(if|then|elif|else|while|until|do|time|!|[{])$/)
-          open = 0; word = ""
-          if (c == "(") { ctx[++depth] = "c"; start = 1 }
-          else if (c == ")") { if (depth > 1) { depth--; open = (ctx[depth] == "c"); word = "?" } else start = 1 }
-          else if (c != " " && c != "\t") start = 1
+        if (c == "$") {
+          following = substr($0, i + 1, 1); sep = 0; mark()
+          if (following == "(") { i++; push("c") }
+          else if (following == "{") { i++; push(k == "q" || k == "B" ? "B" : "b") }
+          else if (following == "$") i++
+          else if (following == quote && k != "q" && k != "B") { i++; push("d") }
           continue
         }
-        open = 1; if (c == "$") dollar = i
-        if (length(word) < 6) word = word c
+        if (k == "q") { if (c == "\"") pop(); continue }
+        if (c == "\"") { sep = 0; push("q"); continue }
+        if (c == quote && k != "B") { sep = 0; push("s"); continue }
+        if (k == "b" || k == "B") { if (c == "}") pop(); continue }
+        if (c == " " || c == "\t") { end_word(); continue }
+        if (c == "#" && !open) break
+        if (c == "<" || c == ">" || (c == "&" && substr($0, i + 1, 1) == ">")) {
+          if (word ~ /^[0-9]+$/) { open = 0; word = "" }
+          end_word(); redir = 1; sep = 0
+          while (i < n && index("<>&|", substr($0, i + 1, 1))) i++
+          continue
+        }
+        if (c == "(") {
+          sep = 0
+          if (i > 1 && substr($0, i - 1, 1) == "=" && assign) push("a")
+          else { push("c"); paren[depth] = 1 }
+          continue
+        }
+        if (c == ")") {
+          sep = 0; subshell = 1
+          if (depth > 1) { subshell = (paren[depth] && starts[depth - 1] && !redirs[depth - 1]); pop() }
+          if (subshell) { start = 1; open = assign = redir = 0; word = "" }
+          continue
+        }
+        if (index(";&|", c)) { end_word(); start = (k == "c"); redir = 0; sep = 1; continue }
+        if (c == "g" && sep && start && !open && !redir && substr($0, i, 3) == "git") {
+          tail = substr($0, i + 3)
+          if (match(tail, /^[ \t]+commit[ \t]/)) { found = 1; printf "%s", substr(tail, RLENGTH + 1); next }
+        }
+        sep = 0
+        if (!open) name = (c ~ /[A-Za-z_]/)
+        else if (name && c == "=") { assign = 1; name = 0 }
+        else if (name && c !~ /[A-Za-z0-9_+]/) name = 0
+        open = 1
+        if (length(word) < 8) word = word c
       }
-      print (ctx[depth] == "c" && start && !open) ? "commande" : "texte"
-    }')"
-  [[ "$verdict" == commande ]]
+      if (joined) sep = 1
+      else if (ctx[depth] == "c" || ctx[depth] == "a") { end_word(); start = (ctx[depth] == "c"); redir = 0; sep = 1 }
+    }'
 }
 
 read_commit_message_file() {
@@ -122,25 +157,24 @@ elif [[ -n "${CLAUDE_COMMIT_MSG:-}" ]]; then
   msg=$(head -n1 <<<"$CLAUDE_COMMIT_MSG")
 elif [[ ! -t 0 ]]; then
   # JSON Claude sur stdin
+  claude_input=1
   require_cmd jq
   payload=$(cat)
   tool_name=$(echo "$payload" | jq -r '.tool_name // ""')
   [[ "$tool_name" != "Bash" ]] && exit 0
 
   cmd=$(echo "$payload" | jq -r '.tool_input.command // ""')
-  # Seulement un vrai `git commit` en début de commande (ou après && ; | ou un
-  # retour à la ligne), jugé avec ce qui le précède. Un `cd`, un heredoc, un
-  # guillemet encore ouvert, un commentaire ou `git -C` avant lui peut viser un autre
-  # dépôt ou un texte cité : ce cas passe, le hook Git du dépôt visé le contrôle.
+  # Seulement un `git commit` qui serait exécuté, jugé avec ce qui le précède. Un `cd` ou un
+  # heredoc placé avant peut viser un autre dépôt ou un texte cité, comme `git -C` : ce cas
+  # passe, le hook Git du dépôt visé le contrôle.
   invocation_re='(^|[;&|]|'$'\n'')[[:space:]]*git[[:space:]]+commit([[:space:]]|$)'
   [[ "$cmd" =~ $invocation_re ]] || exit 0
-  invocation="${BASH_REMATCH[0]}"
-  before="${cmd%%"${BASH_REMATCH[0]}"*}"
-  rest="${cmd#*"${BASH_REMATCH[0]}"}"
+  rest="$(after_executed_commit "$cmd")"
+  [[ -n "$rest" ]] || exit 0
+  rest="${rest%.}"
+  before="${cmd:0:$(( ${#cmd} - ${#rest} ))}"; before="${before%git*}"
   before_re='(^|[;&|(]|[[:space:]])(cd|pushd)[[:space:]]|<<'
   [[ ! "$before" =~ $before_re ]] || exit 0
-  # Point final : marque de fin, retirée par la lecture.
-  runs_as_command "$before${invocation%%git*}." || exit 0
 
   # Arguments du seul `git commit` : lecture mot à mot, arrêtée au premier
   # séparateur hors guillemets, pour ne jamais juger la commande qui suit.
@@ -231,7 +265,12 @@ fi
 # ─── Validation Conventional Commits ───
 valid_types='^(feat|fix|refactor|chore|test|docs|style|perf|ci|build|revert)(\([a-z0-9_/-]+\))?!?:'
 
-if ! grep -qE "$valid_types" <<<"$msg"; then
+format_rc=0
+grep -qE "$valid_types" <<<"$msg" || format_rc=$?
+if [[ "$format_rc" -gt 1 ]]; then
+  echo "❌ Format du message impossible à contrôler (grep, code $format_rc)." >&2
+  exit 1
+elif [[ "$format_rc" -eq 1 ]]; then
   echo "❌ Message de commit invalide." >&2
   echo "   Format attendu : <type>[(scope)]: <description>" >&2
   echo "   Types autorisés : feat, fix, refactor, chore, test, docs, style, perf, ci, build, revert" >&2
@@ -426,7 +465,7 @@ if [[ "$type" == "feat" ]]; then
       :  # cache frais réutilisé : pas de reconstruction complète dans un hook à 5 s
     elif ! bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
       echo "❌ Commit 'feat:' : impossible de générer l'index temporaire pour vérifier la fiche liée." >&2
-      echo "   Corrige les fiches feature puis relance le commit." >&2
+      echo "   Pour lire l'erreur : bash .ai/scripts/build-feature-index.sh" >&2
       exit 1
     fi
 

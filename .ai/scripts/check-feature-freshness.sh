@@ -91,6 +91,10 @@ else
     index_file="$index_tmp"
   elif [[ -f "$index_file" ]]; then
     echo "  ⚠️  index temporaire impossible à générer, fallback lecture du cache existant" >&2
+  elif [[ "$strict" -eq 1 && -d "$AI_CONTEXT_FEATURES_DIR" ]]; then
+    echo "  ❌ index des fiches impossible à générer : contrôle non fait." >&2
+    echo "     Pour lire l'erreur : bash .ai/scripts/build-feature-index.sh" >&2
+    exit 3
   else
     echo "  ⚠️  pas d'index feature, rien a verifier" >&2
     exit 0

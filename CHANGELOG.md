@@ -11,6 +11,8 @@
     n'est plus pris pour une commande. À l'inverse, un vrai commit après une apostrophe citée est maintenant contrôlé ;
   - quand une fiche manque, la raison du refus arrive jusqu'à Claude, qui ne recevait qu'un refus muet.
 - `check-feature-freshness.sh` rend le code 3 pour une panne ; le code 1 reste « fiche à compléter ».
+- **Le hook Git n'accepte plus un commit quand l'index des fiches ne peut pas être généré** (`quality/doc-freshness`) : sans index
+  en cache, le contrôle répondait « rien à vérifier ». En mode strict, il refuse et dit comment lire l'erreur.
 
 ## [3.0.1] — 2026-12-26
 
