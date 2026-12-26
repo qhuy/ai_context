@@ -107,7 +107,7 @@ grep -F 'Contexte de session' "$tmp/alerte-noyau.json" >/dev/null || fail "noyau
 ! grep -F 'feature-handoff.md' "$tmp/alerte-noyau.json" || fail "noyau seul : l'alerte renvoie à une procédure du module procedures, absent"
 ( cd "$tmp/tout" && alerte ) | grep -F 'feature-handoff.md' >/dev/null || fail "installation complète : l'alerte ne cite plus la procédure de relais"
 # Le « Premier pas » du guide ne lance pas une commande absente.
-! sed -n '/^## Premier pas/,/^## Agents activés/p' README_AI_CONTEXT.md | grep -E '/aic-[a-z]|aic-onboard' \
+! sed -n '/^## Premier pas/,/^## Agents activés/p' README_AI_CONTEXT.md | grep -E '/aic-[a-z]|aic-onboard|\.ai/rules/' \
   || fail "noyau seul : le « Premier pas » du guide conseille une commande d'un module absent"
 sed -n '/^## Premier pas/,/^## Agents activés/p' "$tmp/tout/README_AI_CONTEXT.md" | grep -F '/aic-frame' >/dev/null \
   || fail "installation complète : le « Premier pas » ne cite plus /aic-frame"

@@ -91,3 +91,12 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   livrés. Hors guide et hors liste, 25 renvois dans 13 fichiers : commentaires de scripts, glossaire, gabarit de fiche,
   schéma, messages de `ship` et d'`audit-features`. **Reste, non corrigé** : ils informent sans faire échouer ; l'avertissement
   du guide les couvre. Un contrôle général de ces renvois serait une évolution à part.
+
+## 2026-12-26 — seconde relecture et préparation de la 3.0.1
+
+- Seconde relecture en contexte neuf sur `3f97083` : « go avec réserves », les quatre constats levés, preuve
+  `review/2026-12-26-016377e7.md`. Un constat mineur de plus : l'étape 3 du « Premier pas » gardait la phrase sur
+  `.ai/rules/<scope>.md` ; elle dépend maintenant du module `regles`, et le test refuse `.ai/rules/` dans cette section.
+  Vérifié sur un projet au noyau seul : les sections « Premier pas » et « Scopes » ne citent plus que des fichiers présents,
+  et `.ai/project/index.md`, que le projet est invité à créer.
+- Version 3.0.1 préparée : `CHANGELOG.md`, `PROJECT_STATE.md`. Pas de section dans `MIGRATION.md` : aucun réglage à changer.

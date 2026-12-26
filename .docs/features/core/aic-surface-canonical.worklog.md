@@ -644,3 +644,4 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
   tous les modules (`core/noyau-et-modules`).
 - `README_AI_CONTEXT.md`, « Premier pas » : les étapes 4 et 6 ne citent `/aic-frame` et `/aic-pilot` que si le module
   `procedures` est installé (`core/noyau-et-modules`). Rendu inchangé avec tous les modules.
+- Même section, étape 3 : la phrase sur `.ai/rules/<scope>.md` ne sort que si le module `regles` est installé.
