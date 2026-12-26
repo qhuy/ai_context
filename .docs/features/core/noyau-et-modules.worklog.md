@@ -123,3 +123,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 - **Reste connu, non corrigé (règle d'arrêt)** : aucun test ne protège le message affiché après une mise à jour vers le
   noyau seul (`copier.yml`, ligne `aic-onboard`). Le test des modules joue cette mise à jour sans erreur ; il ne lit pas
   le message. À ajouter dans une prochaine évolution.
+- **Suite complète sur le contenu livré** (`a5db42a`, sur une copie munie des étiquettes) : `UNIT_TESTS: ok total=161
+  passed=161 failed=0`, 1 745 s ; `tests/smoke-test.sh` : PASS. `test-noyau-et-modules` y joue la mise à jour depuis la
+  v2.1.1 et le volet TFVC simulé. Seize tests sautent une partie de leurs étapes faute de Docker ou d'outils absents de
+  cette machine. Les commits suivants n'ajoutent que des preuves de relecture et des lignes de journal.
