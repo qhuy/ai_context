@@ -1,4 +1,4 @@
-{% set back_rules = '.ai/rules/back.md' if 'back' in scopes else '.ai/rules/core.md' -%}
+{% set back_rules = ('.ai/project/index.md' if 'regles' not in modules else ('.ai/rules/back.md' if 'back' in scopes else '.ai/rules/core.md')) -%}
 # Règles tech — .NET Clean Architecture + CQRS
 
 À charger uniquement pour les tâches C#/.NET quand `back_tech={{ back_tech }}`.

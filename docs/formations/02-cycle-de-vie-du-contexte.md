@@ -228,7 +228,7 @@ Un développeur peut :
 - `.ai/scripts/stop-sequence.sh` : ordre gate de doc d'abord, puis flush du worklog, progression, journal de pertinence
 - `.ai/scripts/features-for-path.sh` § Dédup d'injection par session : marqueur par fiche et date de modification sous `.ai/.session-injected-docs/<session>/`
 - `template/.githooks/` : `pre-commit`, `commit-msg`, `post-commit`, `post-checkout`
-- `.ai/index.md` § Pack A, § On Demand
+- `.ai/index.md` : la page lue au démarrage, puis sa section « À lire seulement si la tâche le demande »
 - `README.md` § Honnêteté runtime pour Codex, Cursor et Copilot
 - `check-feature-freshness.sh` : 558 lignes, modes `--staged`, `--worktree`, `--base`/`--head`, `--strict`/`--warn`
 - `check-review-evidence.sh` : 300 lignes, vérifie format et empreinte, pas justesse

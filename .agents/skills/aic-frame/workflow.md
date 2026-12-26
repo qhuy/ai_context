@@ -31,7 +31,7 @@ On-demand seulement :
 Ne pas précharger le reste.
 
 Avant de décider s'il faut reprendre ou créer une feature, appliquer la
-recherche progressive définie dans `.ai/index.md` : Feature Mesh par
+recherche progressive définie dans `.ai/workflows/recherche-documentaire.md` : Feature Mesh par
 `features-search.sh`, corps des fiches par `docs-search.sh --stage features`
 si les candidats sont absents ou insuffisants, puis autres racines configurées
 par `--stage other-docs` si nécessaire. Lire les extraits avant les documents

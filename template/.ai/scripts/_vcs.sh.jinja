@@ -175,6 +175,18 @@ _vcs_relativize_path() {
   fi
 }
 
+# module_installed <nom> [racine] — vrai sauf si `.ai/modules.tsv` déclare le module
+# « absent » (core/noyau-et-modules). Fichier ou ligne manquants : vrai, le contrôle reste
+# exigé. Le fichier d'un module supprimé à la main ne le désactive donc pas.
+# Placée ici parce que aic.sh charge ce fichier sans charger _lib.sh.
+module_installed() {
+  local kind name state rest
+  while IFS=$'\t' read -r kind name state rest || [[ -n "$kind" ]]; do
+    [[ "$kind" != module || "$name" != "$1" ]] || { [[ "${state%$'\r'}" != absent ]]; return; }
+  done 2>/dev/null < "${2:-.}/.ai/modules.tsv"
+  return 0
+}
+
 vcs_provider() {
   local cache_key="${AI_CONTEXT_VCS_PROVIDER:-}|${AI_CONTEXT_REPO_ROOT:-}|$PWD"
   if [[ "$cache_key" == "$_vcs_provider_cache_key" && -n "$_vcs_provider_cache_value" ]]; then

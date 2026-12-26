@@ -1,4 +1,4 @@
-{% set front_rules = '.ai/rules/front.md' if 'front' in scopes else '.ai/rules/core.md' -%}
+{% set front_rules = ('.ai/project/index.md' if 'regles' not in modules else ('.ai/rules/front.md' if 'front' in scopes else '.ai/rules/core.md')) -%}
 # Règles tech — Flutter (application mobile iOS et Android)
 
 À charger uniquement pour les tâches d'application mobile Flutter quand `front_tech={{ front_tech }}`.

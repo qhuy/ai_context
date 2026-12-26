@@ -97,6 +97,9 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                'migrate reference-accuracy' pose accuracy sur les références de règle métier (jamais aligned)
   repair [--apply]
                plan de réparation du mesh ; --apply reconstruit seulement l'index
+  modules [--prune [--apply]]
+               modules installés ; --prune liste puis, avec --apply, supprime les fichiers
+               restés d'un module absent (utile sous TFVC)
   repair-copier-metadata [--apply] [--src-path <src>] [--commit <ref>]
                recrée .copier-answers.yml si absent ou incomplet
   template-diff [--src-path <src>] [--vcs-ref <ref>]
@@ -225,6 +228,24 @@ infer_adoption_mode() {
   fi
 }
 
+# infer_modules — liste YAML des modules installés d'après `.ai/modules.tsv`. Sans ce
+# fichier, le projet date d'avant les modules et les porte tous.
+infer_modules() {
+  local manifest="$repo_root/.ai/modules.tsv"
+  if [[ -r "$manifest" ]]; then
+    awk -F'\t' '$1 == "module" && $3 == "installe" { list = list (list == "" ? "" : ", ") $2 } END { print "[" list "]" }' "$manifest"
+  else
+    echo "[regles, contrats, procedures, relectures, inter-depots, lots]"
+  fi
+}
+
+# require_module <nom> — arrête la commande quand son module n'est pas installé.
+require_module() {
+  module_installed "$1" "$repo_root" && return 0
+  echo "Commande indisponible : le module « $1 » n'est pas installé. L'ajouter : docs/upgrading.md du dépôt ai_context, « Choisir ses modules » ; état : bash .ai/scripts/aic.sh modules" >&2
+  exit 2
+}
+
 write_repaired_answers() {
   local target="$1"
   local src_path="$2"
@@ -250,6 +271,7 @@ docs_root: $docs_root
 agents:
 $(infer_agents_yaml)
 enable_ci_guard: true
+modules: $(infer_modules)
 EOF
 }
 
@@ -495,7 +517,10 @@ run_status() {
   elif [[ "$modified" -gt 0 ]]; then
     next_action="Associer les docs au code dans le delta, puis lancer: bash .ai/scripts/aic.sh review"
   elif [[ "$active" -eq 0 && "$draft" -eq 0 && "$planned" -eq 0 ]]; then
-    next_action="Créer ou cadrer la première feature: /aic-frame ou .ai/workflows/feature-new.md"
+    next_action="Créer la première fiche en partant de $(infer_docs_root)/FEATURE_TEMPLATE.md"
+    if module_installed procedures; then
+      next_action="Créer ou cadrer la première feature: /aic-frame ou .ai/workflows/feature-new.md"
+    fi
   fi
 
   cat <<EOF
@@ -751,6 +776,7 @@ run_structural_checks() {
   done < <(structural_checks)
   for ((i = 0; i < ${#checks[@]}; i++)); do
     nature="${natures[i]}" finding="${findings[i]}" check="${checks[i]}"
+    [[ "$check" != "aic.sh knowledge "* ]] || module_installed inter-depots || continue
     if [[ "$nature" == source ]]; then
       [[ -f "$script_dir/${check%% *}" ]] || continue
       nature=bloquant
@@ -843,7 +869,7 @@ warn_staged_blockers() {
 
 run_ship() {
   cd "$repo_root"
-  local freshness measure_total staged modified commit_hint staged_paths staged_label
+  local next_phase freshness measure_total staged modified commit_hint staged_paths staged_label
   local scope_id="${1:-}" evidence_line baseline_line barrier_lines
   local evidence_args=() blocking_failures=0
   staged="$(staged_count)"
@@ -864,6 +890,10 @@ run_ship() {
   measure_total=$(bash "$script_dir/measure-context-size.sh" 2>/dev/null | awk '/total[[:space:]]+chars=/{print $2 " " $3}' | sed -n 1p)
   [[ -n "$measure_total" ]] || measure_total="n/a"
 
+  next_phase="lancer la suite de tests du projet avant de livrer."
+  if module_installed procedures; then
+    next_phase="poursuivre \`.ai/workflows/quality-gate.md\` (les phases suivantes restent à jouer)."
+  fi
   commit_hint="chore: mettre à jour ai context"
   staged_paths="$(vcs_staged_paths)"
   if [[ -n "$staged_paths" ]] && ! grep -Evq '^(README\.md|README_AI_CONTEXT\.md|CHANGELOG\.md|MIGRATION\.md|CONTRIBUTING\.md|PROJECT_STATE\.md|AUDIT_[^/]+\.md|docs/|\.docs/features/|template/README\.md\.jinja|template/README_AI_CONTEXT\.md\.jinja|template/\{\{docs_root\}\}/)' <<<"$staged_paths"; then
@@ -932,7 +962,7 @@ Commit proposé :
 - \`$commit_hint\`
 
 Prochaine action minimale :
-- Traiter le premier ❌ ou ATTENTION ci-dessus ; sinon poursuivre \`.ai/workflows/quality-gate.md\` (les phases suivantes restent à jouer).
+- Traiter le premier ❌ ou ATTENTION ci-dessus ; sinon $next_phase
 EOF
   # Rapport complet d'abord, verdict des contrôles bloquants ensuite.
   [[ "$blocking_failures" -eq 0 ]]
@@ -1521,6 +1551,7 @@ run_template_diff() {
       --data docs_root="$docs_root" \
       --data scope_profile="$scope_profile" \
       --data adoption_mode="$adoption_mode" \
+      --data modules="$(infer_modules)" \
       "$src_path" "$render_dir" >"$copy_log" 2>&1; then
     sed -n '1,120p' "$copy_log" >&2
     rm -rf "$render_dir" "$answers_tmp" "$copy_log"
@@ -1617,6 +1648,7 @@ checks par étape. Plan-only — aucun code, aucun commit.
 EOF
     ;;
   dev)
+    require_module lots
     case "${1:-}" in
       launch) shift; run_dev_launch "$@" ;;
       plan|check-plan|elements|check-lot|scopes|round|base|complement|relaunch|report|finish) exec bash "$script_dir/dev-batch.sh" "$@" ;;
@@ -1632,7 +1664,8 @@ EOF
   ship)       run_ship "$@" ;;
   usage-claude) exec bash "$script_dir/usage-report.sh" "$@" ;;
   usage-codex) exec bash "$script_dir/codex-usage.sh" "$@" ;;
-  knowledge)  exec bash "$script_dir/knowledge.sh" "$@" ;;
+  knowledge)  require_module inter-depots; exec bash "$script_dir/knowledge.sh" "$@" ;;
+  modules)    exec bash "$script_dir/modules.sh" "$@" ;;
   product-status) exec bash "$script_dir/product-status.sh" "$@" ;;
   product-portfolio) exec bash "$script_dir/product-portfolio.sh" "$@" ;;
   product-review) exec bash "$script_dir/product-review.sh" "$@" ;;

@@ -10,7 +10,7 @@ if [[ -f .ai/scripts/check-review-evidence.sh ]]; then
   review_rc=0
   review_output="$(bash .ai/scripts/check-review-evidence.sh --staged --warn 2>&1)" || review_rc=$?
   case "$review_rc:$review_output" in
-    '0:REVIEW_EVIDENCE: ok '*) ;;
+    '0:REVIEW_EVIDENCE: ok '*|'0:REVIEW_EVIDENCE: sans-module '*) ;;
     *)
       printf '%s\n' 'AIC_REVIEW_WARNING: revue du changement indexé non validée ; le commit reste accepté.' >&2
       printf '%s\n' "$review_output" >&2

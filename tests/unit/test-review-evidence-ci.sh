@@ -55,6 +55,7 @@ render() {
   local out="$tmp/out-$name"
 
   if ! "$copier_bin" copy --defaults --trust \
+    --data 'modules=["contrats","procedures","relectures"]' \
     --data project_name="review-evidence-$name" \
     --data project_description='fixture test review evidence CI' \
     --data adoption_mode="$mode" \

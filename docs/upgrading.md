@@ -2,6 +2,49 @@
 
 Quand le template évolue sur GitHub (nouvelles règles, nouveaux checks, fixes), les projets qui l'ont appliqué peuvent remonter les changements.
 
+## Choisir ses modules
+
+Depuis la v3.0.0, tout projet reçoit le **noyau** : les fiches, leur recherche, leur rappel au moment de modifier, les
+règles propres au projet et les contrôles, TFVC compris. Six modules s'y ajoutent ; leur contenu est décrit dans le
+[README](../README.md#démarrage-rapide).
+
+| Situation | Ce que le projet reçoit |
+|---|---|
+| Projet neuf | Le noyau seul, sauf modules cochés |
+| Projet existant qui se met à jour | Les six modules : rien n'est retiré sans décision |
+
+Voir l'état, sans rien changer :
+
+```bash
+bash .ai/scripts/aic.sh modules
+```
+
+Ajouter ou retirer un module dans un projet Git, dépôt propre :
+
+```bash
+copier update --conflict=rej --data 'modules=[contrats, procedures]'
+bash .ai/scripts/aic.sh modules
+bash .ai/scripts/check-shims.sh
+```
+
+La liste donnée remplace l'ancienne. Un projet qui ne veut que le noyau passe `'modules=[]'`. Copier supprime lui-même
+les fichiers d'un module retiré. Si le projet avait modifié l'un d'eux, le fichier est supprimé aussi et la modification
+est gardée à côté dans un `.rej` : la relire avant de committer, puis déplacer ce qui sert sous `.ai/project/`. Un module
+se remet de la même façon, sans perte. Les fiches, leurs journaux et `.ai/project/` ne sont jamais touchés.
+
+Trois modules en demandent un autre : `procedures` demande `contrats`, `relectures` demande `procedures`, `lots` demande
+`relectures`. Copier refuse une liste incomplète.
+
+Ce que change l'absence d'un module :
+
+- sans `relectures`, aucune preuve de relecture n'est exigée ; le contrôle l'écrit (`sans-module`) au lieu d'échouer.
+  Avec `delivery.barrier: refuse`, il reste un manque : ce réglage demande le module ;
+- sans `inter-depots`, `aic.sh knowledge` refuse avec un message ; sans `lots`, `aic.sh dev` fait de même ;
+- sans `procedures`, les commandes `/aic-*` n'existent plus. `aic.sh ship`, `status`, `frame` et `document-feature` restent.
+
+Dans un espace de travail TFVC, suivre la section « Mettre à jour un workspace TFVC » : une étape y retire les fichiers
+restés d'un module enlevé.
+
 ## v1.2.0 → v1.3.0 — repli lexical documentaire
 
 La version v1.3.0 ajoute un repli ciblé après `features-search.sh`. Il
@@ -449,16 +492,21 @@ cd /tmp/aic-upgrade
 git init -q && git add -A && git commit -qm "snapshot workspace"
 
 # 3. Update Copier normalement dans la copie
+#    (pour changer de modules : ajouter --data 'modules=[...]', voir « Choisir ses modules »)
 copier update --defaults --trust --conflict=rej
 
 # 4. Inspecter le delta AVANT de toucher au workspace
 git --no-pager diff --stat HEAD
-git diff --name-only HEAD          # liste des fichiers à rendre éditables
+git diff --name-only --diff-filter=d HEAD    # fichiers à rendre éditables, sans les fichiers supprimés
 
 # 5. Rendre ces fichiers éditables côté TFVC, puis appliquer
 cd /chemin/workspace-tfvc
 tf checkout <chaque-fichier-de-la-liste>
 rsync -a --exclude='.git' /tmp/aic-upgrade/ /chemin/workspace-tfvc/
+
+# 5 bis. La copie ne supprime rien : retirer les fichiers restés d'un module enlevé
+bash .ai/scripts/aic.sh modules --prune            # liste, sans rien changer
+bash .ai/scripts/aic.sh modules --prune --apply    # tf delete, annulable par tf undo
 
 # 6. Vérifier, puis check-in via TFVC
 bash .ai/scripts/check-shims.sh
@@ -473,6 +521,13 @@ n'est produit sur un scaffold sain, aucun `.git` n'atterrit dans le workspace, e
 Étape 5 : `tf checkout` avant écriture est nécessaire car TFVC garde les fichiers
 en lecture seule hors pending change. Si un fichier est déjà en pending change, le
 `checkout` est un no-op.
+
+Étape 4 : ne pas faire `tf checkout` sur un fichier supprimé par la mise à jour ; il serait vu comme un changement en
+attente et l'étape 5 bis le garderait.
+
+Étape 5 bis : seuls les fichiers nommés dans `.ai/modules.tsv` sont visés. Un fichier qui a un changement en attente est
+gardé et signalé. Sans module retiré, la commande n'a rien à faire. Vérifiée avec un `tf` simulé, pas encore avec un vrai
+serveur TFVC ni sous Windows.
 
 Alternative si la copie jetable n'est pas praticable : `aic template-diff` rend le
 template dans `/tmp` et liste les écarts sans rien modifier — utile pour évaluer

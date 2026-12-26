@@ -116,3 +116,7 @@ rétablir le hook PreToolUse `check-commit-features.sh` dans
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/check-commit-features.sh`, `.ai/scripts/check-feature-freshness.sh`, `.ai/scripts/check-shims.sh`, `.ai/scripts/doctor.sh`, `template/.ai/scripts/check-commit-features.sh.jinja`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `template/.ai/scripts/check-shims.sh.jinja`, `template/.ai/scripts/doctor.sh.jinja`, `tests/unit/test-docs-baseline.sh`, `tests/unit/test-features-out-of-vcs.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — check-shims.sh
+
+- `check-shims.sh` change pour les modules (`core/noyau-et-modules`) ; le mode « fiches hors gestionnaire de version » n'est pas touché.

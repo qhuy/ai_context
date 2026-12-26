@@ -5,7 +5,8 @@ title: README accessible et vendeur
 status: done
 depends_on:
   - core/aic-surface-canonical
-touches:
+touches: []
+touches_shared:
   - README.md
 product:
   type: initiative

@@ -171,3 +171,7 @@ Le condensé de restitution embarqué dans `AGENTS.md` et son gabarit gagne une 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/check-shims.sh`, `template/.ai/scripts/check-shims.sh.jinja`, `tests/unit/test-check-shims-dynamic-agents.sh`, `tests/unit/test-check-shims-project-owned-skills.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — cibles par module et taille de la page
+
+- `check-shims.sh` n'exige un fichier que si son module est installé, et mesure `.ai/index.md` jusqu'à « À lire seulement si la tâche le demande » (520 mots au plus). `AGENTS.md` ne renvoie qu'aux fichiers présents (`core/noyau-et-modules`).

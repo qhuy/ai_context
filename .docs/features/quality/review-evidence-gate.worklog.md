@@ -506,3 +506,7 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 - Relecture par un second agent (Claude ; Codex indisponible ici, pas de preuve croisée déposée) : « bloqué ». La première
   version retirait aussi le texte écrit à la main sous une entrée automatique, dans quatre journaux. Une entrée complétée
   est désormais gardée entière, les journaux sont repartis de `HEAD` et le test couvre ce cas.
+
+## 2026-12-26 — état sans-module
+
+- `check-review-evidence.sh` répond `sans-module` (code 0) quand le module `relectures` n'est pas installé ; la barrière et `commit-msg` le reconnaissent. Sous `delivery.barrier: refuse`, l'absence reste un manque. Avec le module, rien ne change (`core/noyau-et-modules`).

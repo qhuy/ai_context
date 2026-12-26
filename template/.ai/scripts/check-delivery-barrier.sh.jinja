@@ -562,6 +562,16 @@ any_path_matches() {
   return 1
 }
 
+# review_gap — vrai s'il manque une relecture valable. Projet sans le module « relectures » :
+# rien ne manque, sauf si le projet a choisi `delivery.barrier: refuse`.
+review_gap() {
+  case "$review" in
+    ok) return 1 ;;
+    sans-module) [[ "$barrier_mode" == refuse ]] ;;
+    *) return 0 ;;
+  esac
+}
+
 # read_evidence <ligne> <dossier des preuves> : positionne review, et proof_file, proof_carrier et
 # proof_level quand une preuve porte l'empreinte exacte de ce contenu, quel que soit son verdict.
 review="" proof_file="" proof_carrier="" proof_level=""
@@ -715,6 +725,7 @@ print_verdict() {
     ok) echo "- relecture : valide pour ce contenu exact (niveau $level, fiche $carrier)" ;;
     premier-commit) echo "- relecture : sans objet, premier commit du dépôt" ;;
     delta-vide) echo "- relecture : sans objet, rien à relire (journaux, preuves ou contenu inchangé)" ;;
+    sans-module) echo "- relecture : module « relectures » non installé, aucune preuve cherchée" ;;
     missing|stale) echo "- ⚠️  relecture : aucune preuve pour ce contenu exact" ;;
     aucun-changement) echo "- ⚠️  aucun changement en attente vu sous $PWD : rien à archiver, archivage d'un autre dossier (le lancer depuis son projet), ou « tf status » écrit ce chemin autrement (lien symbolique, lecteur substitué : ouvrir le projet par le chemin qu'affiche tf status) ; rien n'a été contrôlé" ;;
     insufficient) echo "- ⚠️  relecture : preuve d'un niveau insuffisant (${level:-inconnu})" ;;
@@ -783,7 +794,7 @@ run_pending() {
     sum_blockers
     [[ "$blockers_key" == aucun ]] || incomplete=1
     [[ "$blocking" -eq 0 ]] || refusing=1
-    [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+    ! review_gap || { incomplete=1; refusing=1; }
     # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
     [[ "$attestation" != non-attestee && "$attestation" != indisponible ]] || incomplete=1
   fi
@@ -835,7 +846,7 @@ run_check() {
       sum_blockers
       [[ "$blockers_key" == aucun ]] || incomplete=1
       [[ "$blocking" -eq 0 ]] || refusing=1
-      [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+      ! review_gap || { incomplete=1; refusing=1; }
       # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
       [[ "$attestation" != non-attestee && "$attestation" != indisponible ]] || incomplete=1
       ;;
@@ -995,6 +1006,7 @@ judge_range() {
       if [[ "$uncovered_n" -eq 0 ]]; then review=ok; coverage=commits; else review="${other:-missing}"; fi
     fi
 
+    if [[ "$review" == missing ]] && ! module_installed relectures; then review=sans-module; fi
     if [[ "$review" == delta-vide ]]; then
       blockers_key=sans-objet; suite=sans-objet; suite_text="suite de tests : sans objet"
     else
@@ -1010,7 +1022,7 @@ judge_range() {
       [[ "$blockers_key" == aucun ]] || incomplete=1
       # Fiches hors VCS : rien ne dit si ce blocage est plus ancien que les commits envoyés.
       [[ "$blocking" -eq 0 ]] || { [[ "$blockers_rc" -eq 0 ]] && ! features_vcs_tracked; } || refusing=1
-      [[ "$review" == ok ]] || { incomplete=1; refusing=1; }
+      ! review_gap || { incomplete=1; refusing=1; }
       # Attestation absente : signalée, jamais refusée (refusing n'est pas touché).
       [[ "$review" != ok || ( "$attestation" != non-attestee && "$attestation" != indisponible ) ]] || incomplete=1
       read_suite "$head"
@@ -1033,6 +1045,7 @@ judge_range() {
   case "$review:$coverage" in
     ok:plage) echo "- relecture : valide pour toute la plage (niveau $level, fiche $carriers)" ;;
     ok:*) echo "- relecture : valide pour chacun des commits de la plage" ;;
+    sans-module:*) echo "- relecture : module « relectures » non installé, aucune preuve cherchée" ;;
     delta-vide:*) echo "- relecture : sans objet, rien à relire (journaux, preuves ou contenu inchangé)" ;;
     non-mesuree:*) echo "- ⚠️  base inconnue : ce poste ne sait pas ce que le dépôt distant possède déjà ; relecture et blocages non mesurés" ;;
     *)

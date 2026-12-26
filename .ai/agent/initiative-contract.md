@@ -19,6 +19,7 @@ L'agent peut agir directement quand l'action est réversible, locale, et aligné
 
 L'agent doit proposer un plan clair et attendre un accord quand :
 
+- La demande contredit une décision écrite (section « Conflit entre une règle et une instruction »).
 - La tâche traverse plusieurs scopes.
 - Le changement introduit un breaking change, une migration, un impact sécurité/auth/tenancy, ou une compatibilité arrière incertaine.
 - Plusieurs directions produit sont plausibles et aucune ne domine clairement.
@@ -70,9 +71,15 @@ règle de scope, overlay projet, workflow, quality gate) :
 - Le dire avant d'agir : règle et fichier, instruction, arbitrage retenu et
   raison, dans la forme décrite par « Transparence du contexte et des
   délégations » dans `.ai/agent/response-style.md`.
-- Appliquer l'instruction si elle est explicite, réversible, dans le scope
-  primaire et hors des cas « Toujours demander confirmation » : la règle
-  décrit le défaut, l'utilisateur décide du cas.
+- **Décision écrite** (section « Décisions », invariant ou essai écarté d'une
+  fiche, règle propre au projet) : demander confirmation avant de modifier,
+  même si l'instruction est explicite et réversible. Donner la décision, sa
+  raison, ce que la demande change, puis attendre. Si l'utilisateur cite
+  lui-même la décision qu'il change, sa demande vaut confirmation.
+- **Autre règle** (forme, procédure, valeur par défaut) : appliquer
+  l'instruction si elle est explicite, réversible, dans le scope primaire et
+  hors des cas « Toujours demander confirmation » : la règle décrit le défaut,
+  l'utilisateur décide du cas.
 - Proposer puis attendre si la règle protège une gate bloquante, un contrat
   public, la sécurité, les données ou un autre scope. L'annonce ne remplace
   pas l'accord.

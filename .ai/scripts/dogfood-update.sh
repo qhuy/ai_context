@@ -55,6 +55,7 @@ if ! copier copy --defaults --trust \
   --data docs_root=.docs \
   --data agents='["claude","codex"]' \
   --data enable_ci_guard=true \
+  --data modules='[regles, contrats, procedures, relectures, inter-depots, lots]' \
   "$src_copy" "$out" >"$copy_log" 2>&1; then
   echo "❌ rendu Copier échoué" >&2
   sed -n '1,160p' "$copy_log" >&2

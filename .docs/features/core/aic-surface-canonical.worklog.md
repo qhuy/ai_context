@@ -632,3 +632,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - 2026-12-22 — préparation de la version 2.0.0 : le retrait annoncé « en v2 » dans cette fiche est reporté à une version majeure ultérieure ; aucun changement de comportement.
 - 2026-12-25 — surface traversée : préparation de la version 2.1.0 (PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-25 — surface traversée : préparation de la version 2.1.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-26 — commande modules
+
+- `aic.sh modules` ajouté ; `knowledge` et `dev` sortent en 2 si leur module est absent ; la question `modules` entre dans le manifeste de surface testé. Version majeure (`core/noyau-et-modules`).

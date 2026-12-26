@@ -4,6 +4,50 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v2.1.1 → v3.0.0 — un noyau, et le reste en modules
+
+**Un projet existant ne perd aucun fichier.** La mise à jour garde les six modules tant que vous ne changez pas la réponse
+`modules`. Le passage en version majeure vient de trois changements : la page de règles est remplacée, un projet neuf
+reçoit moins de fichiers, et l'agent demande confirmation dans un cas nouveau.
+
+### Ce qui change pour tous
+
+- **`.ai/index.md` tient en une page.** Elle dit quoi faire avant de modifier, en modifiant et avant de finir. Le détail
+  de l'ancienne page (recherche approfondie, types de commit, choix du domaine) est dans
+  `.ai/workflows/recherche-documentaire.md`, avec le module `procedures`. Les sections « Pack A » et « On Demand »
+  n'existent plus : un script ou une règle locale qui les cite par leur titre est à corriger.
+- **Demande qui contredit une décision écrite** : l'agent cite la décision, donne sa raison et attend votre confirmation
+  avant de modifier, même si la demande est explicite. Si vous citez vous-même la décision en demandant de la changer,
+  c'est déjà la confirmation.
+- **Contrôle de taille** : `check-shims.sh` mesure la page entière jusqu'à « À lire seulement si la tâche le demande », et
+  refuse au-delà de 520 mots. Mettre ses propres règles dans `.ai/project/index.md`, pas dans `.ai/index.md`.
+
+### Quoi faire
+
+1. Mettre à jour comme d'habitude (`copier update --conflict=rej`). Si `.ai/index.md` avait été modifié dans le projet, le
+   `.rej` contient vos ajouts : les déplacer dans `.ai/project/index.md`.
+2. Vérifier : `bash .ai/scripts/aic.sh modules`, puis `bash .ai/scripts/check-shims.sh`.
+3. Si vous le souhaitez, retirer des modules : `docs/upgrading.md`, « Choisir ses modules ». Le faire dans un commit
+   séparé de la mise à jour, pour pouvoir l'annuler seul.
+
+### Projet TFVC
+
+Suivre `docs/upgrading.md`, « Mettre à jour un workspace TFVC ». La recopie ne supprime pas les fichiers d'un module
+retiré : l'étape 5 bis (`bash .ai/scripts/aic.sh modules --prune`, puis `--apply`) les retire par `tf delete`. Aucun hook
+ne tourne à l'archivage : la page de règles demande donc à l'agent de lancer lui-même le contrôle des fiches.
+
+### Installation automatisée
+
+Une copie neuve qui passe à la fois `docs_root` et `agents` (`--data` ou `--data-file`) ressemble à un projet existant et
+reçoit les six modules. Passer `modules` pour choisir : `'modules=[]'` donne le noyau seul.
+
+### Limites connues
+
+- Le noyau vient d'une mesure sur huit demandes et un seul modèle : c'est une indication, pas une preuve.
+- Essayé sur une copie d'un projet réel sous Git et sur un projet TFVC avec un client `tf` simulé. Ni vrai serveur TFVC,
+  ni Windows.
+- **Revenir en arrière** : annuler le commit de la mise à jour. Aucune fiche n'est modifiée.
+
 ## v2.0.0 → v2.1.0 — un refus de commit qui devient effectif
 
 Aucune réponse Copier ni clé de configuration n'est à changer. Depuis la v1.33.0, lire aussi la section suivante.

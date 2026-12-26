@@ -21,8 +21,6 @@ assert_contains() {
 }
 
 contract_files=(
-  .ai/index.md
-  template/.ai/index.md.jinja
   AGENTS.md
   template/AGENTS.md.jinja
   template/.github/copilot-instructions.md.jinja
@@ -44,7 +42,7 @@ for file in "${contract_files[@]}"; do
   assert_contains "$file" "validation complète" "validation complète des modifications non conservée"
 done
 
-for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja; do
+for file in AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja; do
   assert_contains "$file" "durable" "la lecture n'est pas définie par l'absence de modification durable"
   assert_contains "$file" "doute" "le doute ne renvoie pas vers la validation d'une modification"
   assert_contains "$file" "sans commit" "les modifications sans commit ne sont pas couvertes"
@@ -60,7 +58,7 @@ for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jin
   assert_contains "$file" "check-baseline-regression.sh" "contrôle de non-régression retiré de la validation"
 done
 
-for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja .ai/workflows/document-feature.md template/.ai/workflows/document-feature.md.jinja; do
+for file in AGENTS.md template/AGENTS.md.jinja template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja .ai/workflows/document-feature.md template/.ai/workflows/document-feature.md.jinja; do
   if grep -qE 'Avant DONE|Before DONE|avant de déclarer une tâche DONE|before declaring a task DONE' "$file"; then
     fail "$file : ancienne formulation générale ambiguë autour de DONE"
   fi
@@ -98,8 +96,7 @@ done
 state_copies="$(git grep -l -F "$state_source_marker" -- .ai template AGENTS.md CLAUDE.md .agents .claude 2>/dev/null | sort | tr '\n' ' ')"
 [[ "$state_copies" == ".ai/workflows/quality-gate.md template/.ai/workflows/quality-gate.md.jinja " ]] \
   || fail "définition complète des états recopiée hors de la gate : $state_copies"
-for file in .ai/index.md template/.ai/index.md.jinja \
-  .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja \
+for file in .ai/quality/QUALITY_GATE.md template/.ai/quality/QUALITY_GATE.md.jinja \
   .ai/workflows/evidence-discipline.md template/.ai/workflows/evidence-discipline.md.jinja; do
   assert_contains "$file" ".ai/workflows/quality-gate.md" "le résumé des états ne renvoie pas à la définition de référence"
 done
@@ -142,7 +139,7 @@ for file in "${contract_files[@]}"; do
   assert_contains "$file" "suite complète comprise" "« Prêt à livrer » n'exige plus la suite complète"
 done
 # Sur les surfaces d'une ligne, chaque état porte sa propre exigence sur sa ligne.
-for file in .ai/index.md template/.ai/index.md.jinja AGENTS.md template/AGENTS.md.jinja \
+for file in AGENTS.md template/AGENTS.md.jinja \
   template/.github/copilot-instructions.md.jinja .ai/reminder.md template/.ai/reminder.md.jinja; do
   line="$(grep -F 'Modification vérifiée' "$file" | grep -F 'Prêt à livrer')" \
     || fail "$file : les états de modification et de livraison ne sont plus sur la même ligne"

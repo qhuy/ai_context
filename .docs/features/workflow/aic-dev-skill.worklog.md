@@ -567,3 +567,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - MIGRATION et CHANGELOG : une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
 
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (CHANGELOG, MIGRATION, docs/variables.md) ; aucun changement de comportement de cette fiche.
+
+## 2026-12-26 — surfaces partagées et module lots
+
+- `CHANGELOG.md` passe en `touches_shared` : chaque livraison le modifie. Les fichiers de `aic-dev` forment le module `lots` (`core/noyau-et-modules`).

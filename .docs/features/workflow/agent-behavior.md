@@ -30,7 +30,7 @@ progress:
   step: "lot corriger un défaut (2026-12-09) : règle, phrase d'AGENTS.md et renvois écrits, preuve en session à consigner ; lot sources des réponses (A1) : ligne « Sources : » dans le contrat et le rappel ; frontière de délégation refondée sur trois grandeurs mesurées et échelle de niveaux de réflexion ajoutée à côté de l'échelle de modèles ; lot transparence en attente de preuve live R1/R4/R6"
   blockers: []
   resume_hint: "lot corriger un défaut : observer en session une relecture qui écrit « famille récurrente » puis un auteur qui reformule le problème de départ et compare les deux voies avant toute édition ; consigner deux transcripts Claude/Codex sur un même prompt montrant les annonces (R6), la lisibilité (R1/R4) et une recommandation de barreau inférieur depuis une session chère (registre pilot 2026-08-07-retour-ux-restitution) ; pour la frontière refondée, consigner une session où elle évite une délégation que l'ancienne règle aurait déclenchée et une où elle en déclenche une, et une délégation lancée un cran sous le niveau du coordinateur (registre pilot 2026-09-12-cout-execution-agents, items C1 et C2) ; puis aic-ship"
-  updated: 2026-12-09
+  updated: 2026-12-26
 type: feature
 keywords:
   - contrat de restitution
@@ -150,6 +150,8 @@ Origine de la révision : retour UX utilisateur multi-projets (registre `.docs/p
 - Transparence : `template/.ai/agent/response-style.md.jinja` § « Transparence du contexte et des délégations » (hors bloc condensé, donc sans effet sur `check-shims`) ; `template/.ai/agent/initiative-contract.md.jinja` § « Conflit entre une règle et une instruction » ; `template/.ai/workflows/subagent-contract.md.jinja` § « Annonce avant lancement » (fiche propriétaire `workflow/subagent-contract`) ; ligne « Transparence » de `template/.ai/reminder.md.jinja` FR/EN (fiche propriétaire `workflow/pre-turn-reminder`, rendu runtime `core/dogfood-runtime-sync`).
 
 ## Décisions
+
+- **2026-12-26 — Demande contraire à une décision écrite : confirmation avant de modifier.** Choix de Huy sur une carte de décision, après la mesure du 2026-12-25 (`docs/benchmarks/reports/2026-12-25-regles-modification.md`), où des agents appliquaient une telle demande sans rien dire. L'agent cite la décision et sa raison, puis attend, même si la demande est explicite et réversible. Si l'utilisateur cite lui-même la décision en demandant de la changer, sa demande vaut confirmation. Une autre règle (hors décision écrite) garde l'ancien régime : appliquer l'instruction et signaler l'écart. Écrit dans `.ai/index.md` et `.ai/agent/initiative-contract.md`. Alternative écartée : appliquer et signaler après coup, car l'écart est alors déjà dans les fichiers.
 
 - **2026-12-25 — Contrat complet ramené à une page.** Origine : le mainteneur a accepté l'audit du 2026-12-25, qui jugeait le contrat trop long (26 915 octets) pour être suivi. Le texte sous le condensé est réécrit en 10 103 octets : une règle par ligne, deux exemples, sans les justifications, qui restent ici et au journal. Le condensé, les titres cités ailleurs, les niveaux de modèle et le tableau des processus ne changent pas. Plafond de 10 500 octets tenu par `tests/unit/test-restitution-load-trigger.sh`. Alternative écartée : découper le contrat en plusieurs fichiers, car un agent devrait savoir lequel ouvrir.
 

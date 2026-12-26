@@ -579,3 +579,7 @@ Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/docs-search.sh`, `template/.ai/scripts/docs-search.sh.jinja`, `tests/unit/test-docs-search.sh`, `tests/unit/test-features-search.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — détail de la recherche déplacé
+
+- La page garde la recherche par fiches et le repli ; le détail passe dans `.ai/workflows/recherche-documentaire.md`. `test-context-retrieval-guidance.sh` vérifie les deux (`core/noyau-et-modules`).

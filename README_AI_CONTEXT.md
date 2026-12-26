@@ -92,6 +92,13 @@ bash .ai/scripts/aic.sh template-diff
 
 - Revue par l'IA adverse : `aic-review` demande la revue à l'autre CLI (depuis Claude → `codex`, depuis Codex → `claude`), puis vérifie chaque constat avant de rendre son verdict. Si la seconde CLI est absente, non authentifiée, en échec ou trop lente, la revue se fait en session et le repli est annoncé avec sa raison. Désactiver avec `AI_CONTEXT_ADVERSE_REVIEW=0` ; borne de temps via `AI_CONTEXT_ADVERSE_TIMEOUT` (secondes, défaut 420). Le modèle et le niveau de réflexion de chaque fournisseur suivent le niveau de revue calculé (premier candidat de `debate.review_<niveau>` pour cet agent) ; un `--model` explicite reste prioritaire ; désactiver ce choix avec `AI_CONTEXT_ADVERSE_LEVEL_MODELS=0`. Chaque preuve porte sa durée (`duration_s`). Le delta relu est envoyé au second fournisseur : c'est le motif principal d'opt-out.
 
+## Noyau et modules
+
+Modules installés ici : regles, contrats, procedures, relectures, inter-depots, lots.
+Le noyau porte les fiches, leur recherche, leur rappel au moment de modifier, les règles propres au projet et les
+contrôles. `bash .ai/scripts/aic.sh modules` donne l'état de chaque module ; en ajouter ou en retirer se fait par
+`copier update`, en changeant la réponse `modules`.
+
 ## Workflow quotidien
 
 | Intention | Commande |

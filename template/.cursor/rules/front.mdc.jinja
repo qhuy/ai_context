@@ -31,7 +31,7 @@ Tu édites un fichier du scope **front** ({{ project_name }}).
 
 Avant toute écriture :
 
-1. **Charger `.ai/rules/front.md`** — règles métier du scope (composants, état, contrats avec back, accessibilité, performance).
+{% if 'regles' in modules %}1. **Charger `.ai/rules/front.md`** — règles métier du scope (composants, état, contrats avec back, accessibilité, performance).{% else %}1. **Lire `.ai/index.md`** — règles du projet.{% endif %}
 {% if front_tech == 'react' -%}
 2. **Charger les rules tech** : `.ai/rules/tech-react.md`{% if back_tech == 'dotnet' %} + `.ai/rules/stack-fullstack-dotnet-react.md` (contrat back/front){% endif %}.
 3. **Vérifier le design system** : `docs/design-system-registry.md` et `docs/atomic-design-map.md` pour respecter la nomenclature et les briques existantes (atoms/molecules/organisms).

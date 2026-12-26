@@ -6,7 +6,8 @@
 # 2. Les shims activés existent, référencent .ai/index.md, sont impératifs,
 #    et restent minces (borne propre à chaque shim).
 # 3. Les cibles canoniques référencées existent.
-# 4. Le Pack A reste lean et ne réintroduit pas les charges coûteuses.
+# 4. La page de règles .ai/index.md (« Pack A »), avant sa liste « À lire seulement si la
+#    tâche le demande », reste courte et ne charge pas de fichier d'un module.
 # 5. Les skills publics du template (namespace réservé `aic` / `aic-*`) restent
 #    complets et, si Claude+Codex sont générés, pairés entre surfaces avec leurs
 #    workflows. Les skills project-owned d'un consommateur sont hors contrat :
@@ -218,6 +219,8 @@ CANONICAL=(
   ".ai/index.md"
   ".ai/reminder.md"
   ".ai/context-ignore.md"
+  ".ai/modules.tsv"
+  ".ai/rules/utility-reuse.md"
   ".ai/quality/QUALITY_GATE.md"
   ".ai/rules/core.md"
   ".ai/rules/quality.md"
@@ -230,6 +233,16 @@ build_shims
 fail=0
 ok() { printf "  \033[32m✓\033[0m %s\n" "$1"; }
 ko() { printf "  \033[31m✗\033[0m %s\n" "$1"; fail=1; }
+
+# Chemin d'un module déclaré absent par .ai/modules.tsv : son fichier n'est pas attendu.
+belongs_to_absent_module() {
+  [[ -r .ai/modules.tsv ]] && awk -F'\t' -v want="$1" '
+    { sub(/\r$/, "") }
+    $1 == "module" && $3 == "absent" { absent[$2] = 1 }
+    $1 == "chemin" && $3 == want && ($2 in absent) { found = 1 }
+    END { exit !found }
+  ' .ai/modules.tsv
+}
 
 extract_restitution_block() {
   local file="$1"
@@ -347,9 +360,8 @@ done
 echo "[4/5] Pack A lean"
 if [[ -f "$INDEX" ]]; then
   pack_a=$(awk '
-    /^## Pack A/ {capture=1; next}
-    /^## / && capture {exit}
-    capture {print}
+    /^## À lire seulement/ {exit}
+    {print}
   ' "$INDEX")
   words=$(printf '%s\n' "$pack_a" | wc -w | tr -d ' ')
   if [[ "$words" -gt "$MAX_PACK_A_WORDS" ]]; then
@@ -437,7 +449,13 @@ else
       done < <(grep -RohE '\.ai/workflows/[A-Za-z0-9_.-]+\.md' "$skill_dir" 2>/dev/null | sort -u || true)
       for workflow_ref in ${workflow_refs[@]+"${workflow_refs[@]}"}; do
         [[ -z "$workflow_ref" ]] && continue
-        [[ -f "$workflow_ref" ]] && ok "$skill_dir référence $workflow_ref" || ko "$skill_dir référence $workflow_ref manquant"
+        if [[ -f "$workflow_ref" ]]; then
+          ok "$skill_dir référence $workflow_ref"
+        elif belongs_to_absent_module "$workflow_ref"; then
+          ok "$skill_dir référence $workflow_ref (module non installé)"
+        else
+          ko "$skill_dir référence $workflow_ref manquant"
+        fi
       done
     done
   done

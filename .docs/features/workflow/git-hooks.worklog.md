@@ -81,3 +81,7 @@ Nouveau hook `.githooks/post-commit` : resynchronise `.ai/.docs-baseline.json` a
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-check-commit-features-relevance.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — état sans-module
+
+- `commit-msg` reconnaît la réponse `sans-module` du contrôle de relecture. Aucun refus ajouté ni retiré quand le module est installé (`core/noyau-et-modules`).

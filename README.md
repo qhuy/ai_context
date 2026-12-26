@@ -73,6 +73,27 @@ git add -A
 git commit -m "chore: installer ai_context"
 ```
 
+Un projet neuf reçoit le **noyau** : les fiches, leur recherche, leur rappel au moment de modifier, les règles propres
+au projet et les contrôles. Le reste est en modules, à cocher à la première question ou plus tard :
+
+| Module | Apporte | Demande |
+|---|---|---|
+| `regles` | Règles par domaine (`.ai/rules/`) | |
+| `contrats` | Posture, prise d'initiative, forme des réponses, sous-agents | |
+| `procedures` | Procédures et skills `aic-*` pour cadrer, documenter, reprendre et livrer | `contrats` |
+| `relectures` | Relecture par une autre IA (`aic-review`) et sa preuve | `procedures` |
+| `inter-depots` | Règles métier partagées entre dépôts | |
+| `lots` | Exécution d'une fiche ou d'un lot jusqu'à la pull request (`aic-dev`) | `relectures` |
+
+Tout installer, comme avant la version 3 :
+
+```bash
+copier copy gh:qhuy/ai_context ./mon-projet --data 'modules=[regles, contrats, procedures, relectures, inter-depots, lots]'
+```
+
+`bash .ai/scripts/aic.sh modules` liste ce qui est installé. Changer d'avis : [docs/upgrading.md](docs/upgrading.md),
+« Choisir ses modules ». Les commandes `/aic-*` citées plus bas viennent des modules `procedures`, `relectures` et `lots`.
+
 Réponses pré-remplies pour un scaffold non-interactif (`copier copy --data-file examples/backend-only.yml ...`) : voir [examples/](examples/).
 
 Activer les hooks git si le mode choisi les génère :
@@ -145,13 +166,14 @@ mon-projet/
 ├── .ai/
 │   ├── index.md                  # entrée canonique, chargement lean
 │   ├── context-ignore.md         # exclusions de contexte Codex/on-demand
-│   ├── rules/<scope>.md          # règles courtes par scope
-│   ├── workflows/*.md            # procédures agent-agnostic
-│   ├── agent/*.md                # posture/diagnostic/style, on-demand
+│   ├── modules.tsv               # modules installés ou non, et leurs fichiers
+│   ├── rules/<scope>.md          # règles courtes par scope (module regles)
+│   ├── workflows/*.md            # procédures agent-agnostic (module procedures)
+│   ├── agent/*.md                # posture/diagnostic/style (module contrats)
 │   ├── scripts/*.sh              # checks, aic CLI, hooks, reports
 │   └── schema/feature.schema.json
-├── .agents/skills/aic-*          # skills Codex locaux si codex est sélectionné
-├── .claude/skills/aic-*          # skills Claude si claude est sélectionné
+├── .agents/skills/aic-*          # skills Codex locaux si codex est sélectionné (modules procedures, relectures, lots)
+├── .claude/skills/aic-*          # skills Claude si claude est sélectionné (mêmes modules)
 ├── .claude/settings.json         # hooks Claude Code
 ├── .codex/hooks.json             # hooks Codex natifs (défaut si codex ; opt-out enable_codex_hooks=false)
 ├── .githooks/                    # commit-msg, pre-commit, post-checkout

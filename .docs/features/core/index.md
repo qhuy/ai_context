@@ -8,11 +8,14 @@ Fiches canoniques de ce scope.
 - [Shims dérivés d'AGENTS.md (base canonique + imports)](agents-md-shim-canonical.md) — `agents-md-shim-canonical` · `done` · `feature`
 - [Revue adverse croisée ou en contexte neuf](aic-review-adverse-ai.md) — `aic-review-adverse-ai` · `active` · `feature`
 - [Revue applicative métier modulaire](aic-review-application-skill.md) — `aic-review-application-skill` · `done` · `feature`
+- [Lire une décision structurante et contrôler son contre-avis (capacité aic-shell)](aic-shell-decision-counter-opinion.md) — `aic-shell-decision-counter-opinion` · `active` · `contract`
 - [Reconstruire l'index des fiches hors d'un hook à délai court (capacité aic-shell)](aic-shell-detached-index-refresh.md) — `aic-shell-detached-index-refresh` · `done` · `contract`
 - [Lire un scalaire du frontmatter d'une fiche (capacité aic-shell)](aic-shell-frontmatter-scalar.md) — `aic-shell-frontmatter-scalar` · `done` · `contract`
 - [Lire toutes les fiches knowledge d'un hub en une passe (capacité aic-shell)](aic-shell-knowledge-frontmatter-records.md) — `aic-shell-knowledge-frontmatter-records` · `done` · `contract`
 - [Lire la relecture et les incohérences ouvertes d'une référence (capacité aic-shell)](aic-shell-knowledge-reference-review.md) — `aic-shell-knowledge-reference-review` · `active` · `contract`
-- [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `active` · `contract`
+- [Lire les dépôts voisins déclarés sans y écrire (capacité aic-shell)](aic-shell-neighbor-repos.md) — `aic-shell-neighbor-repos` · `done` · `contract`
+- [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `done` · `contract`
+- [Déposer la preuve de relecture, normalisée (capacité aic-shell)](aic-shell-review-evidence-deposit.md) — `aic-shell-review-evidence-deposit` · `active` · `contract`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `active` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
 - [Synchronisation dogfooding du runtime ai_context](dogfood-runtime-sync.md) — `dogfood-runtime-sync` · `done` · `feature`
@@ -24,30 +27,33 @@ Fiches canoniques de ce scope.
 - [Cycle de vie et exactitude d'une référence de règle métier dans le schéma des fiches](feature-reference-lifecycle-accuracy.md) — `feature-reference-lifecycle-accuracy` · `done` · `feature`
 - [Mode « fiches hors VCS »](features-out-of-vcs.md) — `features-out-of-vcs` · `done` · `feature`
 - [Injection contextuelle filtrée par graphe (AI_CONTEXT_FOCUS)](graph-aware-injection.md) — `graph-aware-injection` · `done` · `feature`
+- [Hooks d'édition et index des fiches sous Git Bash, avec peu de programmes lancés](hooks-sans-sous-processus.md) — `hooks-sans-sous-processus` · `active` · `feature`
 - [Contrat v2 de l'index feature](index-contract-v2.md) — `index-contract-v2` · `done` · `feature`
 - [Contrat knowledge source](knowledge-source-contract.md) — `knowledge-source-contract` · `done` · `contract`
 - [Orchestrateur de migrations post-Copier](migration-orchestrator.md) — `migration-orchestrator` · `done` · `feature`
+- [Noyau toujours installé et modules facultatifs](noyau-et-modules.md) — `noyau-et-modules` · `active` · `feature`
 - [Profil strict OKF (Open Knowledge Format) des fiches feature](okf-strict-profile.md) — `okf-strict-profile` · `done` · `feature`
 - [Squelettes bootstrap pour DS registry et atomic map](preset-ds-skeletons.md) — `preset-ds-skeletons` · `done` · `feature`
 - [Overlay projet comme registre de scopes](project-overlay-scope-registry.md) — `project-overlay-scope-registry` · `done` · `feature`
 - [Overlay projet stable](project-overlay-stable.md) — `project-overlay-stable` · `done` · `feature`
-- [Retrouver la référence en vigueur d'une règle métier](rule-reference-search.md) — `rule-reference-search` · `active` · `feature`
+- [Retrouver la référence en vigueur d'une règle métier](rule-reference-search.md) — `rule-reference-search` · `done` · `feature`
 - [Dédup par session du corps des fiches injectées en hook](session-injection-dedup.md) — `session-injection-dedup` · `active` · `feature`
-- [Contrat OpenAPI de référence et suite de conformité](starter-api-contract.md) — `starter-api-contract` · `active` · `feature`
+- [Contrat OpenAPI de référence et suite de conformité](starter-api-contract.md) — `starter-api-contract` · `done` · `feature`
 - [Socle .NET conforme au contrat d'API](starter-dotnet-api.md) — `starter-dotnet-api` · `active` · `feature`
-- [Briques transverses du socle .NET (src/Api/Platform)](starter-dotnet-platform.md) — `starter-dotnet-platform` · `active` · `contract`
+- [Briques transverses du socle .NET (src/Api/Platform)](starter-dotnet-platform.md) — `starter-dotnet-platform` · `done` · `contract`
 - [Mécanique de génération du code de départ](starter-engine.md) — `starter-engine` · `active` · `feature`
 - [Socle Expo branché sur le back](starter-expo-app.md) — `starter-expo-app` · `active` · `feature`
-- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `draft` · `feature`
-- [Socle Go conforme au contrat d'API](starter-go-api.md) — `starter-go-api` · `active` · `feature`
-- [Briques transverses du socle Go (internal/platform)](starter-go-platform.md) — `starter-go-platform` · `active` · `contract`
+- [Socle Flutter branché sur le back](starter-flutter-app.md) — `starter-flutter-app` · `done` · `feature`
+- [Socle Go conforme au contrat d'API](starter-go-api.md) — `starter-go-api` · `done` · `feature`
+- [Briques transverses du socle Go (internal/platform)](starter-go-platform.md) — `starter-go-platform` · `done` · `contract`
 - [Comptes locaux gérés par le back](starter-local-accounts.md) — `starter-local-accounts` · `draft` · `feature`
 - [Preuve des paires, traçabilité et documentation des socles](starter-proof-and-docs.md) — `starter-proof-and-docs` · `draft` · `feature`
-- [Socle Python conforme au contrat d'API](starter-python-api.md) — `starter-python-api` · `active` · `feature`
-- [Briques transverses du socle Python (src/app/platform)](starter-python-platform.md) — `starter-python-platform` · `active` · `contract`
+- [Socle Python conforme au contrat d'API](starter-python-api.md) — `starter-python-api` · `done` · `feature`
+- [Briques transverses du socle Python (src/app/platform)](starter-python-platform.md) — `starter-python-platform` · `done` · `contract`
 - [Socle React/Next branché sur le back](starter-react-web.md) — `starter-react-web` · `active` · `feature`
 - [Preset de règles Flutter et valeur flutter de front_tech](tech-flutter-preset.md) — `tech-flutter-preset` · `active` · `feature`
-- [Preset de règles Python et valeur python de back_tech](tech-python-preset.md) — `tech-python-preset` · `active` · `feature`
-- [Presets techniques par scope (Go, Expo) et socle commun](tech-stack-presets.md) — `tech-stack-presets` · `active` · `feature`
+- [Preset de règles Python et valeur python de back_tech](tech-python-preset.md) — `tech-python-preset` · `done` · `feature`
+- [Presets techniques par scope (Go, Expo) et socle commun](tech-stack-presets.md) — `tech-stack-presets` · `done` · `feature`
 - [Moteur de template copier (profils + scopes conditionnels)](template-engine.md) — `template-engine` · `done` · `feature`
+- [Tubes dont le lecteur sort tôt sous pipefail — fausses clés manquantes et tests instables](tubes-lecteur-sortie-precoce.md) — `tubes-lecteur-sortie-precoce` · `done` · `feature`
 - [Abstraction VCS Git / TFVC](vcs-provider-abstraction.md) — `vcs-provider-abstraction` · `done` · `feature`
