@@ -111,6 +111,15 @@ grep -F 'Contexte de session' "$tmp/alerte-noyau.json" >/dev/null || fail "noyau
   || fail "noyau seul : le « Premier pas » du guide conseille une commande d'un module absent"
 sed -n '/^## Premier pas/,/^## Agents activés/p' "$tmp/tout/README_AI_CONTEXT.md" | grep -F '/aic-frame' >/dev/null \
   || fail "installation complète : le « Premier pas » ne cite plus /aic-frame"
+# Le message affiché par Copier à l'installation est le premier texte lu : même règle.
+! grep -F '.ai/rules/<scope>' "$tmp/noyau.log" || fail "noyau seul : le message d'installation renvoie aux règles par domaine, module regles absent"
+grep -F '.ai/rules/<scope>' "$tmp/tout.log" >/dev/null || fail "installation complète : le message d'installation ne cite plus les règles par domaine"
+# Toute consigne de changement de modules porte l'option qui garde une trace des modifications.
+for texte in README_AI_CONTEXT.md .ai/OWNERSHIP.md .ai/modules.tsv; do
+  ! grep -n 'copier update' "$texte" | grep -i 'module' | grep -v -- '--conflict=rej' \
+    || fail "$texte : consigne de changement de modules sans --conflict=rej"
+done
+grep -F -- '--conflict=rej' README_AI_CONTEXT.md >/dev/null || fail "le guide ne cite plus --conflict=rej"
 bash .ai/scripts/aic.sh init > "$tmp/init-noyau.log" 2>&1 || fail "aic.sh init en échec dans le noyau seul"
 git config --unset core.hooksPath || true   # init active les hooks Git : la suite du test s'en passe
 bash .ai/scripts/aic.sh frame "essai" > "$tmp/frame-noyau.log" 2>&1 || fail "aic.sh frame en échec dans le noyau seul"

@@ -97,7 +97,8 @@ bash .ai/scripts/aic.sh template-diff
 Modules installés ici : regles, contrats, procedures, relectures, inter-depots, lots.
 Le noyau porte les fiches, leur recherche, leur rappel au moment de modifier, les règles propres au projet et les
 contrôles. `bash .ai/scripts/aic.sh modules` donne l'état de chaque module ; en ajouter ou en retirer se fait par
-`copier update`, en changeant la réponse `modules`.
+`copier update --conflict=rej`, en changeant la réponse `modules`. Sans `--conflict=rej`, ce que le projet a modifié dans un
+fichier retiré est supprimé sans trace.
 
 ## Workflow quotidien
 

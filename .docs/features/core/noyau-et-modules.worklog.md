@@ -100,3 +100,18 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   Vérifié sur un projet au noyau seul : les sections « Premier pas » et « Scopes » ne citent plus que des fichiers présents,
   et `.ai/project/index.md`, que le projet est invité à créer.
 - Version 3.0.1 préparée : `CHANGELOG.md`, `PROJECT_STATE.md`. Pas de section dans `MIGRATION.md` : aucun réglage à changer.
+
+## 2026-12-26 — troisième relecture : arrêter de corriger un renvoi à la fois
+
+- Troisième relecture en contexte neuf sur `c14154a` : « go avec réserves », preuve `review/2026-12-26-034f9790.md`. Deux
+  constats mineurs de plus, chacun d'une famille déjà corrigée ailleurs. Troisième correction du même problème : reprise
+  du problème de départ par un recensement complet, au lieu d'un constat à la fois.
+- **Consignes de changement de modules sans `--conflict=rej`**, cherchées dans le gabarit, `copier.yml`, `docs/` et
+  `README.md` : trois, toutes corrigées (`README_AI_CONTEXT.md`, `.ai/OWNERSHIP.md`, en-tête de `.ai/modules.tsv`). Les
+  commentaires de `modules.sh` décrivent Copier sans donner de commande : laissés.
+- **Messages de Copier** rendus pour le noyau seul : un renvoi à `.ai/rules/<scope>.md` après installation, un à
+  `aic-onboard` après mise à jour ; les deux dépendent maintenant de leur module.
+- Test : le message d'installation du noyau seul ne cite plus les règles par domaine ; aucune consigne de changement de
+  modules sans l'option dans les trois fichiers.
+- **Règle d'arrêt** : une relecture de plus porte sur ce contenu. Un constat mineur qu'elle ajouterait est noté ici comme
+  reste connu, sans nouvelle correction, pour que la preuve porte sur le contenu livré.

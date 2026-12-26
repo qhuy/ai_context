@@ -10,13 +10,15 @@
 
 - **Retirer un module ne fait plus perdre sans trace ce que le projet y avait modifié** (`core/noyau-et-modules`) : la
   commande affichée par `aic.sh modules` oubliait `--conflict=rej`. Sans cette option, Copier supprime le fichier modifié
-  sans créer de `.rej` et sans rien annoncer. La commande affichée la porte maintenant et `docs/upgrading.md` l'explique.
+  sans créer de `.rej` et sans rien annoncer. La commande affichée la porte maintenant et `docs/upgrading.md` l'explique ;
+  `README_AI_CONTEXT.md`, `.ai/OWNERSHIP.md` et l'en-tête de `.ai/modules.tsv` écrivent aussi la commande avec l'option.
   Un projet qui a déjà retiré un module sans l'option retrouve ses ajouts dans l'historique de son gestionnaire de version.
 - **Un projet au noyau seul n'est plus renvoyé vers des outils qu'il n'a pas** (`core/noyau-et-modules`,
   `workflow/pre-turn-reminder`, `workflow/aic-init`) : le rappel de tour ne propose `aic-dev` que si le module `lots` est
   installé ; `aic.sh init` et `aic.sh frame` ne citent les skills `aic-*` que si le module `procedures` l'est ;
   `aic.sh onboard`, `pilot` et `dev-plan` sortent en 2 en disant quel module manque, comme `dev` et `knowledge`.
-  L'alerte de session longue ne renvoie plus à une procédure absente. `.ai/context-ignore.md` et les sections « Premier
+  L'alerte de session longue ne renvoie plus à une procédure absente. Les messages affichés par Copier après une
+  installation ou une mise à jour, `.ai/context-ignore.md` et les sections « Premier
   pas » et « Scopes » de `README_AI_CONTEXT.md` ne citent plus de fichier ni de commande absents ; le reste du guide garde
   son avertissement. Rien ne change avec tous les modules.
 - **`aic.sh modules` refuse une liste abîmée** (`core/noyau-et-modules`) : une ligne de `.ai/modules.tsv` qui nomme un

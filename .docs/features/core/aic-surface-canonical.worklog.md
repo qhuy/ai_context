@@ -646,3 +646,4 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
   `procedures` est installé (`core/noyau-et-modules`). Rendu inchangé avec tous les modules.
 - Même section, étape 3 : la phrase sur `.ai/rules/<scope>.md` ne sort que si le module `regles` est installé.
 - `PROJECT_STATE.md` : dernière version publiée portée à 3.0.1 ; aucun changement de la surface des commandes.
+- `README_AI_CONTEXT.md`, « Noyau et modules » : la consigne de changement de modules porte `--conflict=rej`.

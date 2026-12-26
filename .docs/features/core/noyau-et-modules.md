@@ -96,11 +96,13 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
   chemin relatif au projet, sans `..` ni `//`, hors `.ai/project/` quelle que soit la casse. Toute autre ligne `chemin`
   rend la liste illisible.
 - Le noyau seul ne conseille pas d'agir avec un outil d'un module absent : ni le rappel de tour (ligne `aic-dev`, alerte
-  de session longue), ni `aic.sh init`, `frame`, `onboard`, `pilot` ou `dev-plan`, ni `.ai/context-ignore.md`, ni les
+  de session longue), ni `aic.sh init`, `frame`, `onboard`, `pilot` ou `dev-plan`, ni les messages affichés par Copier
+  après une installation ou une mise à jour, ni `.ai/context-ignore.md`, ni les
   sections « Premier pas » et « Scopes » de `README_AI_CONTEXT.md`. Les autres renvois (reste du guide, commentaires,
   glossaire, gabarit de fiche) ne sont pas garantis : le guide dit qu'un fichier cité et absent appartient à un module
   non installé.
-- La commande de retrait affichée par `aic.sh modules` porte `--conflict=rej`.
+- Toute consigne livrée de changement de modules porte `--conflict=rej` : la commande affichée par `aic.sh modules`,
+  `README_AI_CONTEXT.md`, `.ai/OWNERSHIP.md`, l'en-tête de `.ai/modules.tsv` et `docs/upgrading.md`.
 - Une exclusion Copier vise un fichier nommé, jamais un dossier où le projet peut écrire (sauf les dossiers de skills).
 
 ## Décisions

@@ -111,7 +111,8 @@ bash .ai/scripts/aic.sh template-diff
 Modules installés ici : {% if modules %}{{ modules | join(', ') }}{% else %}aucun, le noyau seul{% endif %}.
 Le noyau porte les fiches, leur recherche, leur rappel au moment de modifier, les règles propres au projet et les
 contrôles. `bash .ai/scripts/aic.sh modules` donne l'état de chaque module ; en ajouter ou en retirer se fait par
-`copier update`, en changeant la réponse `modules`.
+`copier update --conflict=rej`, en changeant la réponse `modules`. Sans `--conflict=rej`, ce que le projet a modifié dans un
+fichier retiré est supprimé sans trace.
 {% if modules | length < 6 %}
 Une commande `/aic-*`, un skill ou un fichier `.ai/` cité dans cette page mais absent du projet appartient à un module non
 installé.
