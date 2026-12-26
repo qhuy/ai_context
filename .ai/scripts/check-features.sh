@@ -98,6 +98,10 @@ fm_list() {
 REQUIRED_FIELDS="$(read_schema_enum '.required' 'id scope title status depends_on touches')"
 
 echo "═══ check-features ═══"
+# Un autre yq que la v4 refuse toute fiche, même saine : lecture de repli, annoncée.
+if command -v yq >/dev/null 2>&1 && ! yq_v4; then
+  warn "le yq du PATH ($(yq --version 2>&1 | sed -n 1p)) n'est pas yq v4 de mikefarah : syntaxe YAML des fiches non contrôlée — installer yq v4 (https://github.com/mikefarah/yq)"
+fi
 
 if [[ ! -d "$FEATURES_DIR" ]]; then
   echo "  ⚠️  $FEATURES_DIR absent (aucune feature documentée)"
@@ -134,8 +138,8 @@ for f in "${files[@]}"; do
   # ne parse pas est silencieusement EXCLUE de l'index par le builder (warn +
   # skip), et avec elle ses touches: — les gates freshness/commit cessent alors
   # de couvrir ses fichiers, sans bruit. Le gate doit BLOQUER ici. Conditionné à
-  # yq (même condition que le drop côté builder ; le fallback awk ne valide pas).
-  if command -v yq >/dev/null 2>&1; then
+  # yq v4 (même condition que le drop côté builder ; le fallback awk ne valide pas).
+  if yq_v4; then
     if ! printf '%s' "$fm" | yq -e -o=json '.' >/dev/null 2>&1; then
       ko "$f : frontmatter YAML invalide (illisible par yq) — la fiche serait exclue de l'index"
       continue
@@ -148,7 +152,7 @@ for f in "${files[@]}"; do
   # pose volontairement pour forcer la décision « renseigner ou retirer ».
   if grep -qE '^keywords:' <<<"$fm"; then
     keywords_state="valid"
-    if command -v yq >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    if yq_v4 && command -v jq >/dev/null 2>&1; then
       keywords_state=$(
         printf '%s' "$fm" | yq -o=json -I=0 '.' 2>/dev/null \
           | jq -r '
@@ -188,7 +192,7 @@ for f in "${files[@]}"; do
   # Metadata opt-in, strict when present, including the no-yq fallback.
   if grep -q '^capabilities:' <<<"$fm"; then
     capability_valid=1
-    if command -v yq >/dev/null 2>&1; then
+    if yq_v4; then
       printf '%s\n' "$fm" | yq -o=json '.' | jq -e '
         .capabilities | type == "array" and
         all(.[]; type == "string" and test("^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"))

@@ -1911,6 +1911,21 @@ is_path_within_repo() {
   return 0
 }
 
+# yq_v4 — vrai si le yq du PATH est celui de mikefarah, version 4. Le yq écrit en Python (celui
+# d'apt et de pip) a une autre syntaxe : sans ce test, son échec passe pour un YAML invalide. Son
+# numéro de version ne le distingue pas (il existe en 4.x) : on essaie l'appel dont les scripts ont
+# besoin, une fois par processus. À vérifier avant tout `yq -o=json` ; sinon, se replier comme si yq
+# était absent.
+YQ_V4=""
+yq_v4() {
+  if [[ -z "$YQ_V4" ]]; then
+    YQ_V4=0
+    if command -v yq >/dev/null 2>&1 \
+      && [[ "$(printf 'a: 1\n' | yq -o=json -I=0 '.' 2>/dev/null || true)" == '{"a":1}' ]]; then YQ_V4=1; fi
+  fi
+  [[ "$YQ_V4" == 1 ]]
+}
+
 # Lit une valeur depuis .ai/config.yml via yq v4.
 # Usage : read_config <yaml_path_dotted> <fallback> [config_file]
 # Ex.   : read_config 'progress.auto_transitions.spec_to_implement' 'true'

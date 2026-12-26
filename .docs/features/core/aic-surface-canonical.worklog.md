@@ -647,3 +647,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - Même section, étape 3 : la phrase sur `.ai/rules/<scope>.md` ne sort que si le module `regles` est installé.
 - `PROJECT_STATE.md` : dernière version publiée portée à 3.0.1 ; aucun changement de la surface des commandes.
 - `README_AI_CONTEXT.md`, « Noyau et modules » : la consigne de changement de modules porte `--conflict=rej`.
+
+## 2026-12-26 — surface traversée par `core/feature-mesh`
+
+- `aic.sh dev launch` reconnaît yq v4 en l'essayant (`yq_v4`) au lieu de lire son numéro. Texte du refus et codes inchangés.

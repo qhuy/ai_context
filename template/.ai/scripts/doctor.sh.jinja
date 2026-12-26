@@ -50,12 +50,12 @@ else
 fi
 
 if command -v yq >/dev/null 2>&1; then
-  yq_v="$(yq --version 2>/dev/null || true)"
-  if grep -Eiq 'version 4|v4\.' <<<"$yq_v"; then
+  yq_v="$(yq --version 2>/dev/null | sed -n 1p || true)"
+  if yq_v4; then
     ok "yq v4 found"
   else
-    warn "yq trouvé, mais pas v4 ($yq_v)"
-    add_action "installer yq v4"
+    warn "yq trouvé, mais pas yq v4 de mikefarah ($yq_v)"
+    add_action "installer yq v4 (https://github.com/mikefarah/yq)"
   fi
 else
   warn "yq missing (recommandé)"

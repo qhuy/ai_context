@@ -32,11 +32,7 @@ write=0
 
 # ─── Détection yq v4 ───
 has_yq=0
-if command -v yq >/dev/null 2>&1; then
-  if yq --version 2>&1 | grep -E 'v?4\.' >/dev/null; then
-    has_yq=1
-  fi
-fi
+if yq_v4; then has_yq=1; fi
 log_debug "yq v4 disponible : $has_yq"
 
 # Projection yq du frontmatter : la même chaîne sert au traitement par fiche et à la

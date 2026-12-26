@@ -211,6 +211,25 @@ else
   fail "faux positif : '$(run_pending)' ne devrait rien produire"
 fi
 
+# Git Bash et MSYS2 réécrivent `/recursive` en chemin Windows : le client répond alors « aucun
+# changement » avec le code 0. Le faux client imite cette réécriture, sauf si elle est coupée.
+for refuse_tiret in non oui; do
+  cat > "$loc_tf/tf" <<EOF
+#!/bin/sh
+[ "\$1" = status ] || exit 1
+case "\$2" in
+  /*) [ "\$MSYS_NO_PATHCONV" = 1 ] && [ "\$MSYS2_ARG_CONV_EXCL" = '*' ] || exit 0 ;;
+  -*) [ "$refuse_tiret" = non ] || exit 1 ;;
+esac
+printf '  Local item: %s\n' "$loc_ws/src/app.cs"
+EOF
+  if [[ "$(run_pending)" == "src/app.cs" ]]; then
+    pass "Git Bash : changement vu malgré la réécriture de /recursive (tiret refusé : $refuse_tiret)"
+  else
+    fail "Git Bash : changement perdu (tiret refusé : $refuse_tiret), le contrôle passerait à tort"
+  fi
+done
+
 # Windows/TFVC compare la racine sans sensibilité à la casse, tout en gardant
 # le suffixe tel que le client l'a rendu et en respectant la frontière dossier.
 make_fake_tf "  Local item: c:\\work\\repo\\src\\App.cs

@@ -26,3 +26,7 @@
 ## 2026-12-26 — module_installed
 
 - `_vcs.sh` reçoit `module_installed` (`core/noyau-et-modules`), en Bash pur, sans sous-processus. Aucun hook ne change de coût.
+
+## 2026-12-26 — ordre des essais de `tf status`
+
+- `_vcs.sh` essaie d'abord les options à tiret (`core/vcs-provider-abstraction`). Un seul appel quand il réussit, comme avant.

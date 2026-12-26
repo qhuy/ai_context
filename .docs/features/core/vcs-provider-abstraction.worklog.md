@@ -272,3 +272,15 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 
 - `check-commit-features.sh` distingue un refus d'une panne et lit les guillemets comme le shell quand Claude l'appelle. Les
   contrôles portés par cette fiche et le comportement du hook Git ne changent pas.
+
+## 2026-12-26 — `tf status` : options à tiret d'abord
+
+- Demande de Huy (version 3.0.2). `_vcs_tf_status_output` essayait `/recursive` avant `-recursive`. Git Bash et MSYS2 réécrivent
+  un argument qui commence par `/` en chemin Windows ; un client qui répond alors « aucun changement », code 0, arrête la
+  suite d'essais et le contrôle des fiches passe sans rien contrôler.
+- Correction : formes à tiret d'abord ; formes à barre oblique gardées en repli, avec `MSYS_NO_PATHCONV=1` et
+  `MSYS2_ARG_CONV_EXCL='*'` qui coupent cette réécriture.
+- La documentation de Microsoft montre des alias à tiret (`-C`, `-I`) pour `tf.exe`, mais ne dit pas que `-recursive` écrit
+  en entier est accepté : c'est la raison du repli.
+- Test : `test-vcs-provider.sh`, avec un faux client qui imite la réécriture, tiret accepté puis refusé ; rouge avant, vert après.
+- **À vérifier sous Windows**, avec un vrai client : la réponse de `tf.exe` à un chemin réécrit reste une hypothèse.

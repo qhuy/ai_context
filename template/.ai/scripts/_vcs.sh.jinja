@@ -307,10 +307,14 @@ _vcs_tf_status_output() {
     return 1
   }
 
-  if "$tf_cmd" status /recursive /format:detailed >"$status_tmp" 2>/dev/null \
-    || "$tf_cmd" status -recursive -format:detailed >"$status_tmp" 2>/dev/null \
-    || "$tf_cmd" status /recursive >"$status_tmp" 2>/dev/null \
+  # Options à tiret d'abord. Git Bash et MSYS2 réécrivent `/recursive` en chemin Windows
+  # (`C:/Program Files/Git/recursive`) : `tf` peut alors répondre « aucun changement » sans erreur,
+  # et les contrôles passent à tort. Les deux variables coupent cette réécriture pour les formes à
+  # barre oblique, gardées pour un client qui refuserait le tiret.
+  if "$tf_cmd" status -recursive -format:detailed >"$status_tmp" 2>/dev/null \
+    || MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$tf_cmd" status /recursive /format:detailed >"$status_tmp" 2>/dev/null \
     || "$tf_cmd" status -recursive >"$status_tmp" 2>/dev/null \
+    || MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$tf_cmd" status /recursive >"$status_tmp" 2>/dev/null \
     || "$tf_cmd" status >"$status_tmp" 2>/dev/null; then
     cat "$status_tmp"
     rm -f "$status_tmp"

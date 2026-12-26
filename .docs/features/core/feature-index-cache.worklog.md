@@ -504,3 +504,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-12-26 — smoke-test.sh
 
 - `tests/smoke-test.sh` rend ses projets avec les six modules (`core/noyau-et-modules`) ; les contrôles du cache ne changent pas.
+
+## 2026-12-26 — surface traversée par `core/feature-mesh`
+
+- `build-feature-index.sh` reconnaît yq v4 en l'essayant : le yq en Python en 4.x donnait un index vide, sans erreur. Détail et preuves : journal de `core/feature-mesh`, même date.

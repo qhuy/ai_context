@@ -566,7 +566,7 @@ contains "yq d'une autre version : motif" "yq v4 requis pour contrôler un fichi
 # Le contrôle de syntaxe par yq est bien appelé : un yq v4 qui refuse tout fait refuser un
 # fichier par ailleurs conforme.
 mkdir -p "$tmp/faux-yq"
-printf '#!/bin/sh\n[ "$1" = "--version" ] && { echo "yq (https://github.com/mikefarah/yq/) version v4.0.0-essai"; exit 0; }\nexit 1\n' > "$tmp/faux-yq/yq"
+printf '#!/bin/sh\n[ "$1" = "--version" ] && { echo "yq (https://github.com/mikefarah/yq/) version v4.0.0-essai"; exit 0; }\n[ "$(cat)" = "a: 1" ] && { echo "{\\"a\\":1}"; exit 0; }\nexit 1\n' > "$tmp/faux-yq/yq"
 chmod +x "$tmp/faux-yq/yq"
 rc=0; out="$(dev_path "$tmp/faux-yq:$SANS_YQ" check-lot "$lots/commente-01.md")" || rc=$?
 check "yq v4 qui refuse l'en-tête : code 4" "4" "$rc"

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.0.2] — 2026-12-26
+
+> **PATCH.** Des contrôles qui refusaient, ou acceptaient, à tort. Aucun réglage à changer.
+
 ### Corrigé
 
 - **Le contrôle de commit ne bloque plus Claude à tort** (`workflow/git-hooks`, `quality/doc-freshness`) :
@@ -11,6 +15,13 @@
     n'est plus pris pour une commande. À l'inverse, un vrai commit après une apostrophe citée est maintenant contrôlé ;
   - quand une fiche manque, la raison du refus arrive jusqu'à Claude, qui ne recevait qu'un refus muet.
 - `check-feature-freshness.sh` rend le code 3 pour une panne ; le code 1 reste « fiche à compléter ».
+- **Le `yq` écrit en Python ne fait plus accuser des fiches saines** (`core/feature-mesh`) : c'est celui qu'installent apt et
+  pip. `check-features.sh` déclarait chaque fiche « YAML invalide ». Il annonce maintenant la vraie cause et lit les fiches
+  sans `yq`. Avec les versions 4.x de ce même outil, l'index des fiches était vide et le contrôle des fiches ne voyait plus
+  rien : corrigé aussi. Installer yq v4 de mikefarah reste recommandé, lui seul permet de contrôler la syntaxe YAML.
+- **TFVC sous Git Bash : `tf status -recursive` est essayé avant `/recursive`** (`core/vcs-provider-abstraction`), que Git Bash
+  peut réécrire en chemin. Le contrôle pouvait alors ne voir aucun changement et accepter à tort. **Non essayé** avec un vrai
+  client Windows.
 
 ## [3.0.1] — 2026-12-26
 

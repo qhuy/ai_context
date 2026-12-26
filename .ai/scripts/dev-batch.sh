@@ -283,16 +283,6 @@ has_nul() {
   b="$(LC_ALL=C tr -d '\000' < "$1" | wc -c)" || return 1
   [[ "$((a))" -ne "$((b))" ]]
 }
-# yq_v4 — vrai si le yq du PATH est yq v4 (mikefarah). Le yq écrit en Python a une autre syntaxe.
-# Même test que `aic.sh dev launch` (condition « yq v4 ») ; version lue une fois par appel.
-YQ_V4=""
-yq_v4() {
-  if [[ -z "$YQ_V4" ]]; then
-    YQ_V4=0
-    if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; then YQ_V4=1; fi
-  fi
-  [[ "$YQ_V4" == 1 ]]
-}
 LOT_SCALAR_KEYS=" id scope title status feature outcome pr rounds requested_by host worktree tracking_pr "
 LOT_LIST_KEYS=" depends_on touches required_reviews "
 LOT_BLOCK_KEYS=" progress "
