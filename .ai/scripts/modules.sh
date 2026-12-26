@@ -53,11 +53,14 @@ while IFS=$'\t' read -r kind a b _ d || [[ -n "$kind" ]]; do
       b="${b%$'\r'}"
       # La liste désigne ce qui peut être supprimé : un chemin qui sort du projet ou qui vise
       # les fichiers propres au projet n'y a pas sa place, même dans une liste abîmée.
+      # Casse ignorée : sur un disque qui ne la distingue pas, « .AI/Project » est le même dossier.
+      shopt -s nocasematch
       case "/$b/" in
-        //*|*/../*|*/./*|/.ai/project/*|/[A-Za-z]:*|*\\*)
-          echo "modules.sh : chemin refusé dans $manifest : '$b' (attendu : chemin relatif au projet, sans « .. », hors .ai/project/)" >&2
+        *//*|*/../*|*/./*|/.ai/project/*|/[A-Za-z]:*|*\\*)
+          echo "modules.sh : chemin refusé dans $manifest : '$b' (attendu : chemin relatif au projet, sans « .. » ni « // », hors .ai/project/)" >&2
           exit 2 ;;
       esac
+      shopt -u nocasematch
       path_modules+=("$a"); paths+=("$b") ;;
   esac
 done < "$manifest"

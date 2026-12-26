@@ -16,7 +16,7 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
 {% else %}**Hooks Git non générés** : utiliser les checks `.ai/scripts/*` manuellement ou en CI.
 {% endif %}
 3. Si le projet a des règles locales durables, {% if 'procedures' in modules %}lancer `aic-onboard` ou {% endif %}créer `.ai/project/index.md` puis y référencer uniquement les fichiers projet utiles. Garder `.ai/rules/<scope>.md` pour les règles génériques de scope.
-4. {% if 'claude' in agents %}**Cadrer avant d'implémenter** (recommandé) : dans Claude Code, lancer `/aic-frame` pour produire objectif, plan, spécificités métier/technique, validation et non-goals éventuels. Peut créer `.ai/guardrails.md` si le cadrage projet le justifie.{% else %}**Cadrer avant d'implémenter** (recommandé) : écrire objectif, non-goals, spécificités métier/technique, plan et validation attendue avant le premier changement.{% endif %}
+4. {% if 'claude' in agents and 'procedures' in modules %}**Cadrer avant d'implémenter** (recommandé) : dans Claude Code, lancer `/aic-frame` pour produire objectif, plan, spécificités métier/technique, validation et non-goals éventuels. Peut créer `.ai/guardrails.md` si le cadrage projet le justifie.{% else %}**Cadrer avant d'implémenter** (recommandé) : écrire objectif, non-goals, spécificités métier/technique, plan et validation attendue avant le premier changement.{% endif %}
 5. Vérifier l'intégrité :
    ```bash
    bash .ai/scripts/check-shims.sh
@@ -27,7 +27,7 @@ Vocabulaire maison (Pack A, shim, touches, HANDOFF, frame, OKF...) : voir [`GLOS
    ```bash
    bash .ai/scripts/aic.sh frame "première tâche"
    ```
-   Cette commande donne un bootstrap de contexte. Pour un cadrage critique ou durable, utiliser le skill `/aic-frame`. Pour un audit général ou un suivi transverse, utiliser `/aic-pilot`.
+   Cette commande donne un bootstrap de contexte.{% if 'procedures' in modules %} Pour un cadrage critique ou durable, utiliser le skill `/aic-frame`. Pour un audit général ou un suivi transverse, utiliser `/aic-pilot`.{% endif %}
 
 ## Agents activés
 

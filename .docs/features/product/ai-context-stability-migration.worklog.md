@@ -147,3 +147,4 @@
 
 - `docs/upgrading.md`, « Choisir ses modules » : sans `--conflict=rej`, Copier supprime un fichier modifié par le projet sans
   `.rej` ni message ; un module remis revient tel que livré, sans les ajouts du projet (`core/noyau-et-modules`).
+- Même section : `aic.sh onboard`, `pilot` et `dev-plan` refusent (code 2) sans le module `procedures`.

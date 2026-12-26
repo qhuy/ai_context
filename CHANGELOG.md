@@ -14,9 +14,12 @@
   `workflow/pre-turn-reminder`, `workflow/aic-init`) : le rappel de tour ne propose `aic-dev` que si le module `lots` est
   installé ; `aic.sh init` et `aic.sh frame` ne citent les skills `aic-*` que si le module `procedures` l'est ;
   `aic.sh onboard`, `pilot` et `dev-plan` sortent en 2 en disant quel module manque, comme `dev` et `knowledge`.
-  `.ai/context-ignore.md` et `README_AI_CONTEXT.md` ne citent plus de fichier absent. Rien ne change avec tous les modules.
+  L'alerte de session longue ne renvoie plus à une procédure absente. `.ai/context-ignore.md` et les sections « Premier
+  pas » et « Scopes » de `README_AI_CONTEXT.md` ne citent plus de fichier ni de commande absents ; le reste du guide garde
+  son avertissement. Rien ne change avec tous les modules.
 - **`aic.sh modules` refuse une liste abîmée** (`core/noyau-et-modules`) : une ligne de `.ai/modules.tsv` qui nomme un
-  chemin absolu, un chemin avec `..` ou un fichier sous `.ai/project/` arrête la commande (code 2) avant toute suppression.
+  chemin absolu, un chemin avec `..` ou `//`, ou un fichier sous `.ai/project/` arrête la commande (code 2) avant toute
+  suppression.
 - **Précision sur la 3.0.0** : `aic.sh modules --prune --apply` garde un fichier dont la modification est en cours. Un
   fichier dont la modification est déjà enregistrée (commit, archivage) est supprimé comme les autres, et reste
   récupérable ; relire la liste donnée sans `--apply`.

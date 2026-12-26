@@ -93,9 +93,13 @@ aussi bien que l'ensemble des règles sur huit demandes, pour moins de lecture. 
 - `.ai/modules.tsv` est la seule liste lue par les scripts. Un fichier absent ou une ligne manquante valent « installé » :
   supprimer un fichier à la main ne désactive jamais un contrôle.
 - `modules --prune` ne supprime que ce que le gestionnaire de version sait rendre, et que des fichiers nommés par un
-  chemin relatif au projet, sans `..`, hors `.ai/project/`. Toute autre ligne `chemin` rend la liste illisible.
-- Le noyau seul ne conseille aucun outil d'un module absent : ni le rappel de tour, ni `aic.sh init`, `frame`, `onboard`,
-  `pilot` ou `dev-plan`, ni `.ai/context-ignore.md` et `README_AI_CONTEXT.md`.
+  chemin relatif au projet, sans `..` ni `//`, hors `.ai/project/` quelle que soit la casse. Toute autre ligne `chemin`
+  rend la liste illisible.
+- Le noyau seul ne conseille pas d'agir avec un outil d'un module absent : ni le rappel de tour (ligne `aic-dev`, alerte
+  de session longue), ni `aic.sh init`, `frame`, `onboard`, `pilot` ou `dev-plan`, ni `.ai/context-ignore.md`, ni les
+  sections « Premier pas » et « Scopes » de `README_AI_CONTEXT.md`. Les autres renvois (reste du guide, commentaires,
+  glossaire, gabarit de fiche) ne sont pas garantis : le guide dit qu'un fichier cité et absent appartient à un module
+  non installé.
 - La commande de retrait affichée par `aic.sh modules` porte `--conflict=rej`.
 - Une exclusion Copier vise un fichier nommé, jamais un dossier où le projet peut écrire (sauf les dossiers de skills).
 

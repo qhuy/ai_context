@@ -151,3 +151,4 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
   seul n'est plus poussé à chaque tour vers un outil absent. Lecture de `.ai/modules.tsv` par `module_installed`, sans
   sous-processus. Texte inchangé avec tous les modules (`core/noyau-et-modules`).
 - Sans `_vcs.sh` (dépôt d'essai réduit), `module_installed` est inconnue : le module vaut alors installé et la ligne reste.
+- L'alerte de session longue ne cite `.ai/workflows/feature-handoff.md` que si le module `procedures` est installé.

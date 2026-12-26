@@ -99,6 +99,18 @@ printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=jso
 ! grep -F 'aic-dev' "$tmp/rappel-noyau.json" || fail "noyau seul : le rappel de tour propose aic-dev, module lots absent"
 ( cd "$tmp/tout" && printf '{"prompt":"essai"}' | bash .ai/scripts/pre-turn-reminder.sh --format=json ) | grep -F 'aic-dev' >/dev/null \
   || fail "installation complète : le rappel de tour ne propose plus aic-dev"
+# L'alerte de session longue ne cite la procédure de relais que si le module « procedures » la livre.
+printf '{"type":"assistant","message":{"id":"m","usage":{"input_tokens":1,"cache_read_input_tokens":300000,"cache_creation_input_tokens":0}}}\n' > "$tmp/longue.jsonl"
+alerte() { printf '{"prompt":"essai","transcript_path":"%s"}' "$tmp/longue.jsonl" | bash .ai/scripts/pre-turn-reminder.sh --format=json; }
+alerte > "$tmp/alerte-noyau.json"
+grep -F 'Contexte de session' "$tmp/alerte-noyau.json" >/dev/null || fail "noyau seul : l'alerte de session longue n'apparaît pas"
+! grep -F 'feature-handoff.md' "$tmp/alerte-noyau.json" || fail "noyau seul : l'alerte renvoie à une procédure du module procedures, absent"
+( cd "$tmp/tout" && alerte ) | grep -F 'feature-handoff.md' >/dev/null || fail "installation complète : l'alerte ne cite plus la procédure de relais"
+# Le « Premier pas » du guide ne lance pas une commande absente.
+! sed -n '/^## Premier pas/,/^## Agents activés/p' README_AI_CONTEXT.md | grep -E '/aic-[a-z]|aic-onboard' \
+  || fail "noyau seul : le « Premier pas » du guide conseille une commande d'un module absent"
+sed -n '/^## Premier pas/,/^## Agents activés/p' "$tmp/tout/README_AI_CONTEXT.md" | grep -F '/aic-frame' >/dev/null \
+  || fail "installation complète : le « Premier pas » ne cite plus /aic-frame"
 bash .ai/scripts/aic.sh init > "$tmp/init-noyau.log" 2>&1 || fail "aic.sh init en échec dans le noyau seul"
 git config --unset core.hooksPath || true   # init active les hooks Git : la suite du test s'en passe
 bash .ai/scripts/aic.sh frame "essai" > "$tmp/frame-noyau.log" 2>&1 || fail "aic.sh frame en échec dans le noyau seul"
@@ -173,7 +185,7 @@ ok "Git : seuls les fichiers suivis et intacts sont supprimés"
 # ─── 10. Liste abîmée : un chemin hors du projet ou propre au projet n'est jamais supprimé ───
 cp .ai/modules.tsv "$tmp/modules.sain"
 mkdir -p .ai/project && echo propre > .ai/project/index.md && git add -A && git commit -qm "chore: règles du projet"
-for hostile in '../hors.txt' '/tmp/hors.txt' '.ai/project/index.md' 'a/../../hors.txt' 'C:\hors.txt'; do
+for hostile in '../hors.txt' '/tmp/hors.txt' '.ai/project/index.md' '.ai//project/index.md' '.AI/Project/index.md' 'a/../../hors.txt' 'C:\hors.txt'; do
   cp "$tmp/modules.sain" .ai/modules.tsv
   printf 'chemin\tregles\t%s\n' "$hostile" >> .ai/modules.tsv
   rc=0; bash .ai/scripts/aic.sh modules --prune --apply > "$tmp/hostile.log" 2>&1 || rc=$?

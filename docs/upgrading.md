@@ -47,7 +47,8 @@ Ce que change l'absence d'un module :
 - sans `relectures`, aucune preuve de relecture n'est exigée ; le contrôle l'écrit (`sans-module`) au lieu d'échouer.
   Avec `delivery.barrier: refuse`, il reste un manque : ce réglage demande le module ;
 - sans `inter-depots`, `aic.sh knowledge` refuse avec un message ; sans `lots`, `aic.sh dev` fait de même ;
-- sans `procedures`, les commandes `/aic-*` n'existent plus. `aic.sh ship`, `status`, `frame` et `document-feature` restent.
+- sans `procedures`, les commandes `/aic-*` n'existent plus, et `aic.sh onboard`, `pilot` et `dev-plan`, qui ne faisaient
+  qu'y renvoyer, refusent avec le même message (code 2). `aic.sh ship`, `status`, `frame` et `document-feature` restent.
 
 Dans un espace de travail TFVC, suivre la section « Mettre à jour un workspace TFVC » : une étape y retire les fichiers
 restés d'un module enlevé.

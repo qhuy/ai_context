@@ -74,3 +74,20 @@
   valait faux et la ligne `aic-dev` disparaissait. Hypothèse démentie : la fonction n'est pas toujours chargée là où le
   rappel tourne. Correction : sans la fonction, le module vaut installé, comme le veut l'invariant « fichier ou ligne
   manquants : installé » ; même garde dans `aic-init.sh`. Les neuf tests qui utilisent le rappel ou `init` repassent.
+
+## 2026-12-26 — quatre constats de la relecture, corrigés avant livraison
+
+Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves », preuve `review/2026-12-26-af41d8b4.md`.
+
+- **`.ai//project/…` contournait le refus** (prouvé : l'ancien filtre l'acceptait). Le filtre refuse `//` partout et
+  ignore la casse (`.AI/Project/` désigne le même dossier sur un disque qui ne la distingue pas). Deux chemins ajoutés au
+  test.
+- **Le guide conseillait encore `/aic-frame` et `/aic-pilot` dans « Premier pas »** : étapes 4 et 6 conditionnées au module
+  `procedures`. La promesse était trop large : l'invariant et le journal des versions la ramènent à ce qui est tenu.
+- **L'alerte de session longue renvoyait à `.ai/workflows/feature-handoff.md`**, fichier de `procedures` : la parenthèse
+  ne sort que si le module est là. Test : alerte déclenchée dans le noyau seul et dans l'installation complète.
+- **`docs/upgrading.md`** dit que `onboard`, `pilot` et `dev-plan` refusent sans `procedures`.
+- **Semblables, mesurés** dans un projet au noyau seul : chaque chemin de module absent cherché dans tous les fichiers
+  livrés. Hors guide et hors liste, 25 renvois dans 13 fichiers : commentaires de scripts, glossaire, gabarit de fiche,
+  schéma, messages de `ship` et d'`audit-features`. **Reste, non corrigé** : ils informent sans faire échouer ; l'avertissement
+  du guide les couvre. Un contrôle général de ces renvois serait une évolution à part.
