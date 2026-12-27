@@ -249,3 +249,9 @@ docs(core): clôturer la fiche starter-python-api
 
 - Le conteneur d'outils Python transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — témoin de démarrage lent sur une machine lente
+
+- Le témoin ajoutait 1 s au démarrage : sur une machine GitHub lente, 3,04 s dépassaient le plafond absolu de 3 s avant la
+  comparaison que le témoin éprouve. Il ajoute maintenant 0,6 s, toujours bien au-delà des 20 % tolérés (1,24 s en temps normal).
+  Le plafond et la tolérance ne changent pas.

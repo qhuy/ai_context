@@ -136,3 +136,10 @@
 ## 2026-12-27 — traversée par `core/hooks-sans-sous-processus`, grand maillage
 
 - `features-for-path.sh` : table des dépendances limitée aux fiches retenues, blocs de code comptés ligne par ligne ; mémoire de session et sortie inchangées (18 chemins sur 745 fiches, octet pour octet).
+
+## 2026-12-27 — attente d'un verrou bornée en temps
+
+- Sur un Mac chargé de GitHub, un verrou impossible à retirer retenait le rappel 4 s, plus que les 3 s accordées au hook :
+  l'attente était comptée en essais, 25, et chaque essai lance plusieurs programmes. Elle s'arrête maintenant aussi après 2 s au
+  plus. Une première correction avait seulement assoupli la limite du test ; celle-ci traite la cause.
+- Mesuré avec des programmes ralentis de 60 ms, sous Bash 5.2 et 3.2 : 7,0 s avant, environ 2 s après. Test de la fiche inchangé.
