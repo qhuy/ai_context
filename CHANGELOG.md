@@ -2,12 +2,6 @@
 
 ## [Unreleased]
 
-### Corrigé
-
-- **Un projet au noyau seul n'est plus renvoyé vers des fichiers qu'il n'a pas** (`core/noyau-et-modules`) dans le modèle de fiche,
-  le glossaire, `.ai/OWNERSHIP.md`, `.ai/config.yml` et les messages d'`audit-features.sh`. Un test contrôle désormais tous les
-  fichiers livrés.
-
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
@@ -43,6 +37,9 @@
   « Terminated ». Son verdict n'était pas touché.
 - **Bash 5.3, celui d'Ubuntu 26.04** (`quality/features-for-path-ranking-and-matcher-correctness`) : un motif de fichier mal formé
   dans une fiche n'affiche plus de message interne de Bash pendant les contrôles.
+- **Un projet au noyau seul n'est plus renvoyé vers des fichiers qu'il n'a pas** (`core/noyau-et-modules`) dans le modèle de fiche,
+  le glossaire, `.ai/OWNERSHIP.md`, `.ai/config.yml` et les messages d'`audit-features.sh`. Un test contrôle désormais tous les
+  fichiers livrés.
 
 ### Interne
 
