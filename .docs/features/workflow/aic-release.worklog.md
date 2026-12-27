@@ -84,3 +84,7 @@
 ## 2026-12-18 — aic-fleet-status sans here-string (core/tubes-lecteur-sortie-precoce)
 
 - Les cinq lecteurs qui sortaient tôt de `aic-fleet-status.sh` lisent désormais toute leur entrée, sans `<<<` : le script reste utilisable sans dossier temporaire (`test-aic-fleet-status`, ligne 441). Aucun changement de comportement.
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) § 6 : le tag se pose après `controles-github.sh`. `aic-release.sh` joue toujours la suite sur le poste quand on le lance.

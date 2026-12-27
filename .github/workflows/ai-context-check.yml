@@ -1,7 +1,9 @@
 name: ai-context-check
 
 on:
+  # Une branche est contrôlée par sa demande de fusion ; l'envoi ne l'est que sur la branche principale.
   push:
+    branches: [main]
     paths:
       - '.ai/**'
       - '.docs/features/**'
@@ -61,6 +63,13 @@ on:
       - '*.md'
       - '.gitignore'
       - 'LICENSE'
+  workflow_dispatch: {}
+
+# Un nouvel envoi arrête les contrôles de la même demande de fusion. Les autres passages (branche
+# principale, planifiés, à la demande) ont chacun leur groupe : ils vont toujours au bout.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -82,19 +91,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: install dependencies (jq, yq, shellcheck)
+      - name: install dependencies (jq, yq, shellcheck, copier)
+        id: deps
         run: |
           YQ_VERSION=v4.54.3
           if [[ "${{ runner.os }}" == "Linux" ]]; then
             sudo apt-get update -qq
-            sudo apt-get install -y jq shellcheck
+            sudo apt-get install -y jq python3-pip shellcheck
             sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64
             # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
             echo "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973  /usr/local/bin/yq" | sha256sum -c -
             sudo chmod +x /usr/local/bin/yq
+            python3 -m pip install --user 'copier>=9'
           elif [[ "${{ runner.os }}" == "macOS" ]]; then
             brew update
-            brew install jq shellcheck
+            brew install jq shellcheck python@3.12
             arch="$(uname -m)"
             if [[ "$arch" == "arm64" ]]; then
               yq_asset="yq_darwin_arm64"
@@ -107,10 +118,12 @@ jobs:
             # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
             echo "${yq_sha}  /usr/local/bin/yq" | shasum -a 256 -c -
             sudo chmod +x /usr/local/bin/yq
+            python3 -m pip install --user --break-system-packages 'copier>=9' || python3 -m pip install --user 'copier>=9'
           else
             # Windows : jq préinstallé sur les runners GitHub, yq non (« yq: command not found »).
             # yq est téléchargé et vérifié comme sur Linux et macOS ; shellcheck via choco.
             choco install --no-progress -y shellcheck || true
+            python -m pip install --user 'copier>=9'
             yq_dir="$(cygpath -u "$RUNNER_TEMP")/yq-bin"
             mkdir -p "$yq_dir"
             curl -sSfL -o "$yq_dir/yq.exe" "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_windows_amd64.exe"
@@ -133,8 +146,16 @@ jobs:
             yq --version
           fi
 
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            python_cmd=python
+          else
+            python_cmd=python3
+          fi
+          "$python_cmd" -c 'import os, sysconfig; print(sysconfig.get_path("scripts", f"{os.name}_user"))' >> "$GITHUB_PATH"
+
+      # Les contrôles courts passent d'abord, et un échec n'empêche pas les suivants de se jouer.
       - name: shellcheck scripts, hooks et tests
-        if: runner.os != 'Windows'
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && runner.os != 'Windows' }}
         run: |
           files=(.ai/scripts/*.sh)
           if [[ -d .githooks ]]; then
@@ -153,55 +174,67 @@ jobs:
       # fichiers suivis (.jinja compris) : dépôt public. Source-only, non mirroré
       # dans le gabarit (un consommateur garde ses propres règles).
       - name: check-text-hygiene (caractères invisibles, chemins personnels)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-text-hygiene.sh
 
-      # Exécute toute la suite tests/unit/*.sh en parallèle (glob = pas de liste
-      # manuelle à maintenir, tout nouveau test est couvert automatiquement ; une
-      # sortie par test, rouge si un seul test échoue). Les tests qui dépendent de
-      # copier (test-dogfood-drift-extra, test-project-overlay,
-      # test-targeted-regressions) se court-circuitent proprement quand copier
-      # est absent — ce workflow ne l'installe pas (couverture complète :
-      # template-smoke-test, qui joue la même suite avec copier).
-      - name: tests unitaires (suite complète)
-        run: bash tests/run-unit-tests.sh
-
       - name: check-shims
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-shims.sh
 
       - name: check-skills-parity
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-skills-parity.sh
 
       - name: check-agent-config
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-agent-config.sh
 
       - name: check-ai-references
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-ai-references.sh
 
       - name: check-features
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-features.sh --no-write
 
       - name: check-feature-docs
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-feature-docs.sh --strict
 
       - name: check-feature-coverage
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-feature-coverage.sh --strict
 
       - name: check-feature-freshness (historique)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-feature-freshness.sh --warn
 
       - name: check-feature-freshness (diff PR strict)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && github.event_name == 'pull_request' }}
         run: bash .ai/scripts/check-feature-freshness.sh --base="origin/${{ github.base_ref }}" --head=HEAD --strict
 
       - name: check-release-coherence
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash .ai/scripts/check-release-coherence.sh
 
       # Manifeste de surface : fait échouer la CI sur tout écart au contrat public
       # gelé en v1.0, pour qu'un changement de contrat soit une décision consciente
       # (MAJ du manifeste + bump SemVer) et jamais un effet de bord.
       - name: test-surface-manifest (contrat public v1.0)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: bash tests/unit/test-surface-manifest.sh
 
       - name: check-runtime-template-mirror (advisory, diff PR)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && github.event_name == 'pull_request' }}
         run: bash .ai/scripts/check-runtime-template-mirror.sh --base="origin/${{ github.base_ref }}" --head=HEAD
+
+      # Tous les tests/unit/*.sh, en parallèle (rouge si un seul échoue), sauf ceux du code de départ, joués
+      # par template-smoke-test. Un nouveau test est pris automatiquement (tests/ci-selection.sh).
+      - name: tests unitaires (tests courants, avec copier)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          AI_CONTEXT_TEST_MAX_SECONDS: "5400"
+        run: |
+          liste="$(bash tests/ci-selection.sh courants)"
+          [[ -n "$liste" ]] || { echo "aucun test à jouer"; exit 1; }
+          xargs bash tests/run-unit-tests.sh <<<"$liste"

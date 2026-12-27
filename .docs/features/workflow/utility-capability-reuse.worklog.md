@@ -58,3 +58,7 @@ fiches `done` d'un autre scope. À traiter dans une tâche `core` dédiée.
 
 ### Commit suggéré
 `docs(workflow): clore la fiche utility-capability-reuse`
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) `.ai/project/index.md` reçoit la règle de la suite complète sur GitHub. Règles de réutilisation inchangées.

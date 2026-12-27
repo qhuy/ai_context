@@ -1,4 +1,6 @@
 name: starters-matrix
+# Un essai à vide se reconnaît à son titre : controles-github.sh ne le compte pas comme un passage.
+run-name: ${{ inputs.dry_run && 'starters-matrix (essai à vide)' || '' }}
 
 # Matrice des codes de départ (core/starter-engine, cahier § 9 point 2) : chaque
 # paire back × front, chaque back seul et chaque front seul. Chaque entrée rend un
@@ -12,7 +14,9 @@ name: starters-matrix
 # back_tech et front_tech de copier.yml.
 
 on:
+  # Une branche est contrôlée par sa demande de fusion ; l'envoi ne l'est que sur la branche principale.
   push:
+    branches: [main]
     paths:
       - 'copier.yml'
       - 'template/**'
@@ -24,10 +28,27 @@ on:
       - 'tests/unit/test-starter-react-web.sh'
       - 'tests/unit/test-starter-flutter-app.sh'
       - '.github/workflows/starters-matrix.yml'
+  # Demande de fusion : seulement si le code de départ change (modules « code-de-depart » et « rendu-et-regles »
+  # de tests/test-modules.conf, comparés par tests/unit/test-ci-selection.sh). La branche principale garde
+  # le filtre large : une règle qui casserait le code de départ s'y voit dès la fusion.
   pull_request:
     paths:
+      - 'template/apps/**'
+      - 'template/packages/**'
+      - 'template/infra/**'
+      - 'template/starter.mk'
+      - 'template/Makefile'
+      - 'template/.env.example'
+      - 'template/.gitignore'
+      - 'template/docs/**'
+      - 'template/.github/**'
+      - 'template/{{docs_root}}/features/**/starter-*.md.jinja'
+      - 'tests/conformance/**'
+      - '.docs/frames/2026-11-25-socles-techniques-cahier-des-charges.md'
       - 'copier.yml'
-      - 'template/**'
+      - 'template/.ai/rules/**'
+      - 'template/{{ _copier_conf.answers_file }}.jinja'
+      - 'tests/lib/**'
       - 'tests/unit/test-starter-engine.sh'
       - 'tests/unit/test-starter-go-api.sh'
       - 'tests/unit/test-starter-dotnet-api.sh'
@@ -48,6 +69,12 @@ on:
 permissions:
   contents: read
 
+# Un nouvel envoi arrête les contrôles de la même demande de fusion. Les autres passages (branche
+# principale, planifiés, à la demande) ont chacun leur groupe : ils vont toujours au bout.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   starter:
     name: ${{ matrix.back_tech }} × ${{ matrix.front_tech }}
@@ -55,16 +82,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # demande: true = entrée jouée aussi sur une demande de fusion (chaque techno y passe une fois).
+        # Les autres attendent la branche principale, le passage du lundi ou un lancement à la demande.
         include:
-          - { back_tech: dotnet, front_tech: react }
+          - { back_tech: dotnet, front_tech: react, demande: true }
           - { back_tech: dotnet, front_tech: expo }
           - { back_tech: dotnet, front_tech: flutter }
           - { back_tech: go, front_tech: react }
-          - { back_tech: go, front_tech: expo }
+          - { back_tech: go, front_tech: expo, demande: true }
           - { back_tech: go, front_tech: flutter }
           - { back_tech: python, front_tech: react }
           - { back_tech: python, front_tech: expo }
-          - { back_tech: python, front_tech: flutter }
+          - { back_tech: python, front_tech: flutter, demande: true }
           - { back_tech: dotnet, front_tech: none }
           - { back_tech: go, front_tech: none }
           - { back_tech: python, front_tech: none }
@@ -75,16 +104,22 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: entrée réservée à la branche principale
+        if: ${{ github.event_name == 'pull_request' && !matrix.demande }}
+        run: echo "::notice::Non jouée sur une demande de fusion ; elle le sera sur la branche principale."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ github.event_name != 'pull_request' || matrix.demande }}
         with:
           fetch-depth: 0
 
       - name: install copier
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && (github.event_name != 'pull_request' || matrix.demande) }}
         run: python3 -m pip install --user "copier==9.14.3"
 
       - name: rendre le projet et lancer make check
         id: render-check
+        if: ${{ github.event_name != 'pull_request' || matrix.demande }}
         env:
           BACK_TECH: ${{ matrix.back_tech }}
           FRONT_TECH: ${{ matrix.front_tech }}

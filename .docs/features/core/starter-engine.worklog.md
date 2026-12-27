@@ -243,3 +243,8 @@
   maintenant par la même enveloppe, sans perdre le clavier d'Expo. Essai avec Docker : `make preview` servi puis arrêté, fichier
   étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
 - Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) `starters-matrix` garde ses quinze entrées. Sur une demande de fusion, il ne part que si le code de départ change et
+  joue les trois entrées marquées `demande: true`. Branche principale, lundi et lancement à la demande : tout.

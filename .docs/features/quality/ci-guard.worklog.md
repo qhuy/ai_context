@@ -115,3 +115,8 @@
 - **Limite de 30 minutes par test atteinte** sous Linux par `test-starter-api-contract` et `test-starter-dotnet-api`, encore en progression :
   90 minutes dans `template-smoke-test`, là seulement. Aucun test n'est sauté.
 - HANDOFF : `core/starter-engine` pour le Mac sans Go ni Docker.
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) `push` limité à la branche principale, annulation par demande de fusion, contrôles courts avant les tests, chacun
+  joué même si le précédent est rouge. shellcheck n'est plus rejoué par `template-smoke-test`. Workflow livré aux projets inchangé.

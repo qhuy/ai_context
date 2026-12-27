@@ -18,3 +18,10 @@ pas une seconde implémentation indépendante ; les deux évoluent ensemble.
 
 Les deux sont project-owned et préservés par Copier (`_skip_if_exists` sur
 `.ai/project/**`) : le template ne les régénère jamais.
+
+## Suite complète : sur GitHub, pas sur le poste
+
+Décision du mainteneur, 2026-12-27, propre à ce dépôt : avant une demande de fusion, jouer les tests de ce qui a
+changé et les contrôles courts. La suite complète tourne sur la demande elle-même ; « Prêt à livrer » attend qu'elle
+soit verte. Elle remplace ici `check-baseline-regression.sh`. Une version ne se publie que si
+`bash .ai/project/scripts/controles-github.sh` rend `CONTROLES: ok` sur le commit exact (`RELEASE.md`).

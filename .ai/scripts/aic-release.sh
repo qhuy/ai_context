@@ -255,8 +255,9 @@ cat <<'EOF'
   ℹ️  Jamais exécuté par ce script (irréversible) — une fois la version décidée :
      git add CHANGELOG.md PROJECT_STATE.md ...
      git commit -m "chore(release): vX.Y.Z"
-     git tag vX.Y.Z
      git push origin main
+     bash .ai/project/scripts/controles-github.sh   # contrôles GitHub verts sur ce commit
+     git tag vX.Y.Z
      git push origin vX.Y.Z
 
 ── 7. Sanity post-release (RELEASE.md §7) ──

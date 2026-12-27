@@ -510,3 +510,14 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   fichier ; un fichier absent est un échec. `test-parallele.sh` couvre les deux sens. `check-dogfood-drift.sh` ne crée aucun
   autre processus entre ses six lancements et son attente : risque négligeable.
 - Relecture de ce correctif : « go avec réserves ». Un volet tué par SIGTERM passait pour réussi ; corrigé et testé.
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- Décision du mainteneur sur le plan 3.1. Relevé sur 2 541 tâches GitHub du 22 au 27 décembre, dont 1 968 jamais lancées
+  (facturation) : la 3.0.2 est sortie sans contrôle GitHub complet.
+- Relecture par un agent neuf avant d'écrire : dérive du gabarit oubliée de la liste, annulation sur la branche principale
+  écartée (elle fausserait la comparaison de démarrage des back), défauts intermittents moins vus. Corrections reprises.
+- Partage par le registre des tests longs, et non par la présence du mot « copier » : une seule liste, et le complément est
+  calculé. `ai-context-check` installe donc Copier : 13 tests courts en ont besoin.
+- Vérifié : `test-ci-selection.sh`, `test-controles-github.sh`, actionlint sans nouvel avis, constats du 27 rejoués.
+- Non vérifié ici : le passage réel sur GitHub, Windows compris.

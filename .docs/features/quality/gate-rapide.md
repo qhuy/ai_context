@@ -15,7 +15,12 @@ touches:
   - tests/unit/test-parallele.sh
   - tests/unit/test-run-unit-tests.sh
   - tests/test-modules.conf
+  - tests/ci-selection.sh
+  - tests/unit/test-ci-selection.sh
+  - .ai/project/scripts/controles-github.sh
+  - tests/unit/test-controles-github.sh
 touches_shared:
+  - .ai/project/index.md
   - .ai/project/config.yml
   - tests/smoke-test.sh
   - tests/unit/test-check-baseline-regression.sh
@@ -35,6 +40,9 @@ keywords:
   - registre module tests
   - lancer seulement les tests concernés
   - publier une version plus vite
+  - les contrôles GitHub sont trop longs
+  - une demande de fusion lance tout deux fois
+  - publier seulement si les contrôles sont verts
   - un test Copier échoue au hasard
   - clone local de Copier instable
   - maintenance automatique de git pendant les tests
@@ -52,7 +60,7 @@ progress:
   step: "lot 3 : étapes 1 et 2 faites ; registre corrigé le 2026-12-20 (neuf tests sur tout le modèle, Go et Flutter surveillés), limite acceptée sur les autres variables ; aucun test sauté ni choisi ; étape 3 non commencée"
   blockers: []
   resume_hint: "Étape 3 à décider avec le mainteneur (§ Lot 3, « Étape 3 »), après avoir levé la limite « variables non surveillées » ; autres réserves : volets réels, Windows, configuration Git personnelle."
-  updated: 2026-12-22
+  updated: 2026-12-27
 ---
 
 # Gate rapide — suite unitaire parallèle et smoke sans doublon
@@ -212,6 +220,39 @@ débat : la suite complète configurée reste réellement exécutée.
   pendant son nettoyage ou après la mort d'un parent. Ni surveillant commun, ni parcours d'arbre, ni nouvel utilitaire.
   Écarté après deux relectures bloquantes : un surveillant qui suivait les processus par une liste relevée à l'arrêt ;
   il manquait ceux créés ensuite. Écarté aussi : `timeout`, absent de macOS.
+
+## Lot 4 — contrôles GitHub allégés (2026-12-27)
+
+Demande du mainteneur : moins de contrôles, ou plus rapides, sans perdre la détection. Son accord, le même jour, porte
+aussi sur la sélection du code de départ et sur la suite complète jouée par GitHub et non plus par le poste.
+
+**Relevé du 27 décembre** : un envoi lançait 59 tâches, environ 1 260 minutes de machine. L'envoi et la demande de fusion
+jouaient chacun tout ; 141 tests sur 163 tournaient deux fois par système ; un envoi remplacé continuait de tourner.
+
+- **Une seule fois par contenu.** `push` ne vaut que pour la branche principale. Un nouvel envoi arrête les contrôles de sa
+  propre demande de fusion ; aucun autre passage n'est jamais arrêté.
+- **Chaque test une seule fois par système**, avec Copier (`tests/ci-selection.sh`) : les neuf tests longs du registre dans
+  `template-smoke-test`, tous les autres dans `ai-context-check`.
+- **Les contrôles courts d'abord**, et un rouge n'empêche plus les suivants de se jouer. Un mot refusé dans une fiche ne se
+  voyait qu'après 10 à 25 minutes de tests.
+- **Code de départ sur une demande de fusion** : ses tests longs et `starters-matrix` ne tournent que si les modules
+  `code-de-depart` ou `rendu-et-regles` changent, et trois paires sur quinze (chaque techno une fois). La branche
+  principale, le passage du lundi et un lancement à la demande jouent tout.
+- **Publication** : `.ai/project/scripts/controles-github.sh` refuse un commit dont un des quatre contrôles est absent,
+  partiel, rouge ou en cours. Sur la v3.0.2, il refuse.
+
+**Risque accepté** : `cadre-agents` n'est pas regardé sur une demande de fusion. Une règle peut casser le code de départ
+(le registre l'a prouvé avec une variable lue seulement en anglais) ; cela se voit à la fusion, pas avant. Un défaut
+intermittent a aussi moins d'occasions de se montrer.
+
+**Ce lot n'est pas l'étape 3 ci-dessous.** Il ne lit aucune mémoire de résultats : il compare des chemins. Le lanceur ne
+saute toujours rien. En cas de doute, les tests longs sont joués.
+
+**Laissé tel quel** : `review-evidence.yml`, identique à celui des projets ; la CI livrée aux projets, qui dure une minute
+et dont le double lancement protège ceux qui travaillent sans demande de fusion ; `copier-floor.yml`, trois minutes.
+
+**Preuve** : les constats rouges du 27 décembre, repris des journaux GitHub, comparés à la nouvelle sélection : 100 couples
+système et test, aucun perdu. C'est une comparaison de listes ; le premier vrai passage est celui de la demande de fusion.
 
 ## Lot 3 — registre « module → tests » (étape 1 codée le 2026-12-19)
 
@@ -764,3 +805,4 @@ Souhaits déjà exprimés par le mainteneur le 2026-12-19, à reprendre alors :
   a choisi un : aucun test n'écrit ni ne lit le registre du poste. Contrôle ajouté à `test-run-unit-tests.sh`.
 - 2026-12-25 : les trois tests les plus longs lancent ensemble leurs parties indépendantes (`tests/lib/parallele.sh`,
   `AI_CONTEXT_TEST_INNER_JOBS`, 4 par défaut) ; aucun contrôle retiré. Mesures : journal.
+- 2026-12-27 : lot 4, contrôles GitHub allégés (§ Lot 4). La suite complète passe du poste à GitHub, dans ce dépôt seulement.
