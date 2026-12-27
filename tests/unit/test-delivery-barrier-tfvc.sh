@@ -130,6 +130,9 @@ before="$(journal_lines)"; pending src/libre.cs; proof; quiet_tf_checkin() { hoo
 quiet_tf_checkin "changements relus signalés"; [[ "$(journal_lines)" -eq $((before + 1)) ]] || fail "archivage sans manque absent du journal"
 pending .docs/features/back/libre.worklog.md; quiet_tf_checkin "journaux seuls signalés"
 pending; hook 'tf checkin'; has 'aucun changement en attente vu' "archivage sans changement vu : silence"
+# La minuterie arrêtée ne doit rien écrire : avec Bash 3.2, « Terminated » sortait une fois sur deux
+# selon la charge. hook() refuse toute sortie d'erreur ; dix passages rendent l'oubli visible.
+for _ in 1 2 3 4 5 6 7 8 9 10; do hook 'tf checkin'; done
 ok "hook : archivage reconnu et signalé par les deux canaux, autres commandes ignorées"
 
 # ─── Sans jq ───

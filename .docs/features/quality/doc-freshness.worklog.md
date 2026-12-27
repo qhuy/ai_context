@@ -329,3 +329,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 - Sans cache et avec `build-feature-index.sh` en échec, le contrôle affichait « rien à vérifier » et rendait 0 : un commit sans
   fiche passait. En `--strict`, si le dossier des fiches existe, il rend maintenant 3 (contrôle non fait). `--warn` reste à 0.
 - Test : `test-check-commit-features-relevance.sh`. Contexte : `workflow/git-hooks`.
+
+## 2026-12-27 — surface traversée par `quality/ci-guard`
+
+- `ai-context-check.yml` installe `rsync` sous Windows. Les contrôles lancés ne changent pas.

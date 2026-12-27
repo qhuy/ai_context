@@ -118,7 +118,17 @@ jobs:
             echo "d509d51e6db30ebb7c9363b7ca8714224f93a456a421d7a7819ab564b868acc7  $yq_dir/yq.exe" | sha256sum -c -
             # Étapes suivantes : GITHUB_PATH attend un chemin Windows ; étape courante : PATH bash.
             cygpath -w "$yq_dir" >> "$GITHUB_PATH"
-            export PATH="$yq_dir:$PATH"
+            # rsync : absent de Git Bash. Celui de MSYS2, déjà sur la machine, marche avec le
+            # msys-2.0.dll de Git : seules ses autres bibliothèques sont copiées à côté de lui.
+            rsync_dir="$(cygpath -u "$RUNNER_TEMP")/rsync-bin"
+            mkdir -p "$rsync_dir"
+            /c/msys64/usr/bin/bash.exe -lc 'pacman -Sy --noconfirm --needed rsync >&2 && ldd /usr/bin/rsync.exe' \
+              | awk '$3 ~ "^/usr/bin/msys-" && $3 != "/usr/bin/msys-2.0.dll" { print "/c/msys64" $3 }' > "$rsync_dir/liste"
+            while IFS= read -r dll; do cp "$dll" "$rsync_dir/"; done < "$rsync_dir/liste"
+            cp /c/msys64/usr/bin/rsync.exe "$rsync_dir/"
+            cygpath -w "$rsync_dir" >> "$GITHUB_PATH"
+            export PATH="$yq_dir:$rsync_dir:$PATH"
+            rsync --version | sed -n 1p
             jq --version
             yq --version
           fi

@@ -257,3 +257,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/check-feature-freshness.sh`, `.ai/scripts/doctor.sh`, `.ai/scripts/review-delta.sh`, `template/.ai/scripts/check-feature-freshness.sh.jinja`, `template/.ai/scripts/doctor.sh.jinja`, `template/.ai/scripts/review-delta.sh.jinja`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — surface traversée par `quality/ci-guard`
+
+- `ai-context-check.yml` installe `rsync` sous Windows. Les contrôles lancés ne changent pas.

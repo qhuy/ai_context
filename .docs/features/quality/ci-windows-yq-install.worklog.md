@@ -48,3 +48,7 @@
 ## 2026-10-05 — couverture incidente (`quality/gate-rapide`)
 
 Workflows touchés hors de l'installation de `yq` : étape de suite unitaire (lanceur parallèle) et nouvelle étape de suite avant le smoke. Le lanceur utilise `xargs -P` (GNU findutils de Git for Windows) ; nombre de cœurs lu par `getconf`, `nproc` ou `NUMBER_OF_PROCESSORS`.
+
+## 2026-12-27 — surface traversée par `quality/ci-guard`
+
+- L'étape d'installation Windows fournit aussi `rsync`, pris dans MSYS2. L'installation de yq ne change pas.
