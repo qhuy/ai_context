@@ -154,3 +154,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 ## 2026-12-27 — essai réel signalé en fin de tour
 
 - L'index gagne une ligne : essayer pour de vrai un changement de comportement avant de le dire terminé (412 mots sur 520). `essai.sh` est dans le noyau.
+
+## 2026-12-27 — démarrer et répondre plus court
+
+- (porteur `workflow/agent-behavior`) index : section « Travail important » ajoutée au noyau, sans renvoi vers un module ; AGENTS.md du modèle garde ses balises de module.

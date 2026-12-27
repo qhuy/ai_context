@@ -42,6 +42,12 @@
   produit par `aic.sh essai`. En fin de tour, un changement que personne n'a essayé est signalé une fois, sans bloquer.
   Sans ce réglage, rien ne change. Git seulement.
 
+### Changé
+
+- **Règles de réponse et de démarrage plus courtes** (`workflow/agent-behavior`) : répondre tient en six points, avec les mêmes
+  exigences. Un « travail important » (réécriture, migration, données, sécurité, contrat public) suit quatre points dans
+  `.ai/index.md` ; une correction isolée n'est pas concernée. Une ligne ajoutée à la main dans ces textes peut demander une reprise.
+
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai

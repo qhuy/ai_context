@@ -156,3 +156,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-context-config-keys.sh`, `test-pre-turn-reminder-session.sh`.
+
+## 2026-12-27 — démarrer et répondre plus court
+
+- (porteur `workflow/agent-behavior`) rappel de tour réduit de neuf lignes à sept, en français et en anglais ; la fiche avant `feat:` reste dans l'index et AGENTS.md.
