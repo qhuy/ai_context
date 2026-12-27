@@ -2,23 +2,8 @@
 
 ## [Unreleased]
 
-## [3.0.3] — 2026-12-27
-
-> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
-> sur un grand projet TFVC. Aucun réglage à changer.
-
 ### Corrigé
 
-- **Le rappel des fiches arrive aussi dans un grand projet** (`core/hooks-sans-sous-processus`) : avant une modification, il a
-  3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
-  seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
-  minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
-- Sur une machine lente, un verrou resté en place ne retient plus le rappel des fiches au-delà de ses 3 secondes, et
-  deux rappels simultanés ne donnent plus chacun la même fiche (`core/session-injection-dedup`).
-- **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
-  Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
-- **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
-  dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
 - **Windows (Git Bash) : des scripts lisaient une autre valeur que celle qu'ils avaient donnée** (`core/aic-shell-windows-arguments`).
   Git Bash réécrit les textes qui ressemblent à un chemin avant de les donner à `jq` ou à `git` : une fiche présente dans
   `origin/main` semblait absente, un chemin changeait de forme. Ces textes sont maintenant transmis intacts.
@@ -39,6 +24,29 @@
   demander son arrêt (Windows n'a pas de SIGTERM) ni reconnaître une connexion refusée.
 - La suite de conformité ne refuse plus un back quand une machine lente laisse expirer un jeton d'essai de deux secondes
   pendant la connexion (`core/starter-api-contract`).
+
+### Changé
+
+- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
+- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
+
+## [3.0.3] — 2026-12-27
+
+> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
+> sur un grand projet TFVC. Aucun réglage à changer.
+
+### Corrigé
+
+- **Le rappel des fiches arrive aussi dans un grand projet** (`core/hooks-sans-sous-processus`) : avant une modification, il a
+  3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
+  seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
+  minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
+- Sur une machine lente, un verrou resté en place ne retient plus le rappel des fiches au-delà de ses 3 secondes, et
+  deux rappels simultanés ne donnent plus chacun la même fiche (`core/session-injection-dedup`).
+- **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
+  Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
+- **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
+  dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.
@@ -71,8 +79,6 @@
 - L'allègement des journaux ne retire plus une entrée automatique complétée à la main.
 - Rapport du 25 décembre sur les règles : un relevé non recalculable est signalé et les conclusions qui en dépendaient sont adoucies.
 - Contrôles GitHub : `rsync` fourni sous Windows, langage des scripts du banc d'essai annoncé, Ubuntu 24.04 pour Playwright.
-- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
-- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
 
 ## [3.0.2] — 2026-12-26
 
