@@ -1,0 +1,6 @@
+[
+  {"numero": 1, "montant": 12.4, "paiement": "carte"},
+  {"numero": 2, "montant": 30.05, "paiement": "especes", "jour": "2026-12-01"},
+  {"numero": 3, "montant": 8.99, "paiement": "carte", "jour": "2026-12-01"},
+  {"numero": 4, "montant": 101.15, "paiement": "carte", "jour": "2026-12-02"}
+]

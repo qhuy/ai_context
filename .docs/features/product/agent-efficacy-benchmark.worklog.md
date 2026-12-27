@@ -538,3 +538,12 @@
 ## 2026-12-27 — Processus qui se termine pendant sa lecture
 
 - Sur Ubuntu, `test-bench-pilot` a échoué une fois : le processus à contrôler s'est terminé entre l'ouverture et la lecture de `/proc/<pid>/stat`, et Linux répond alors « No such process ». Ce cas compte maintenant comme un processus arrêté, ici et dans `test-bench-evidence.sh`.
+
+## 2026-12-27 — banc des consignes, critères fixés avant les essais (chantier 3.1)
+
+- Accord de Huy du 27 décembre sur tout le plan 3.1, essais avant et après compris. `tests/bench/consignes.py` : vingt-deux demandes
+  sur un petit projet, deux versions d'ai_context ; critères et règle d'arrêt dans `docs/benchmarks/PROTOCOL.md`.
+- Réutilise l'isolement, le journal et le rappel de `tests/bench/memoire.py` (étendre) ; le projet d'essai et les correcteurs sont neufs.
+- Constat : un agent qui peut écrire reçoit aussi les consignes de la session qui le lance ; un agent de recherche, non.
+- Non couverts : TFVC simulé (avec l'essai réel de fin de tour), délégation à un autre agent, dépôt tradtohell absent de la machine.
+- `tests/unit/test-bench-consignes.sh` : état de départ refusé et bonne solution acceptée pour les vingt-deux.
