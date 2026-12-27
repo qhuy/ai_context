@@ -21,6 +21,8 @@ SRC="/tmp/ai-context-smoke-src-$$"
 OUT="/tmp/ai-context-smoke-$$"
 
 trap 'rm -rf "$SRC" "$OUT"' EXIT
+# Une commande capturée qui échoue arrête le script sans rien afficher : nommer la ligne.
+trap 'case $- in *e*) echo "  ✗ smoke-test arrêté ligne $LINENO : $BASH_COMMAND" >&2 ;; esac' ERR
 
 echo "═══ smoke-test ═══"
 echo "repo  = $REPO"

@@ -120,3 +120,5 @@
 
 - (porteur `quality/gate-rapide`, § Lot 4) `push` limité à la branche principale, annulation par demande de fusion, contrôles courts avant les tests, chacun
   joué même si le précédent est rouge. shellcheck n'est plus rejoué par `template-smoke-test`. Workflow livré aux projets inchangé.
+- Windows : `template-smoke-test` y joue pour la première fois `tests/smoke-test.sh`, jamais atteint avant car les tests longs, rouges, le
+  précédaient. Il s'arrête après `aic.sh init OK` sans message : cause non établie. Il nomme maintenant la ligne et la commande en échec.
