@@ -590,3 +590,4 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-12-27 — démarrer et répondre plus court
 
 - (porteur `workflow/agent-behavior`) Rappel, index, AGENTS.md, contrats et style de sortie du dépôt réécrits avec leur copie du modèle, dans le même changement.
+- (porteur `workflow/agent-behavior`) Ajustement de longueur après essais : AGENTS.md, style de sortie et copies du modèle.

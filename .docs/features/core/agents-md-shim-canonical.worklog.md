@@ -179,3 +179,4 @@ Le condensé de restitution embarqué dans `AGENTS.md` et son gabarit gagne une 
 ## 2026-12-27 — démarrer et répondre plus court
 
 - (porteur `workflow/agent-behavior`) AGENTS.md porte le condensé en six points et des états de fin de tâche plus courts (+ copie du modèle).
+- (porteur `workflow/agent-behavior`) Ajustement de longueur après essais : AGENTS.md, style de sortie et copies du modèle.
