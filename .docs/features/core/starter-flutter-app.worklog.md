@@ -262,3 +262,8 @@ docs(core): clôturer la fiche starter-flutter-app
 - `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.
 - Le scénario complet passait dans GitHub Actions, mais `test-starter-flutter-app.sh` le déclarait en échec : `flutter test` y écrit
   « 🎉 4 tests passed. » au lieu de « +4: All tests passed! ». Les deux formes sont lues, toujours pour exactement quatre essais.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils Flutter transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

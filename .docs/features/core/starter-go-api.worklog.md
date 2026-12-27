@@ -236,3 +236,8 @@ docs(core): clôturer la fiche starter-go-api
 ## 2026-12-27 — surface traversée par `core/starter-engine`
 
 - `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils Go transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

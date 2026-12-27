@@ -225,3 +225,21 @@
 - Le Mac de GitHub n'a ni Go ni Docker : `make check` ne peut pas y construire la suite de conformité, et `test-starter-engine.sh` échouait.
   Ces blocs y sont sautés avec une ligne qui le dit, comme sans lecteur YAML ; ils restent obligatoires dans la matrice
   (`AIC_STARTER_REQUIRE_TOOLS=1`) et joués sous Linux.
+
+## 2026-12-27 — fichiers laissés à l'administrateur après l'arrêt de `make dev` en conteneur
+
+- Constat des contrôles GitHub, volets réels Go et .NET : après `docker stop` du conteneur de `make dev`, `bin/` appartient encore à
+  l'administrateur. En Go, le nettoyage du test échoue ; en .NET, le `make dev` suivant, lancé avec le SDK du poste, ne peut plus publier.
+- Cause : l'arrêt tuait le shell du conteneur avant son `chown`, et la cible avec lui, sans arrêt propre. Reproduit avec Docker
+  sous Linux (fichiers à l'utilisateur 0, code 143) ; invisible sur Docker Desktop pour Mac, qui traduit les propriétaires.
+- Correction dans les quatre Makefile qui rendent leurs fichiers ainsi (Go, Python, .NET, Flutter) : le shell transmet l'arrêt à la
+  cible, attend sa fin, puis rend les fichiers ; un arrêt reçu juste au lancement est transmis aussi (perdu une fois sur une
+  machine chargée avec la première écriture). Vérifié avec Docker par `docker stop` et par Ctrl-C : fichiers rendus, code 0.
+- Nouveau test sans Docker, `tests/unit/test-starter-toolchain-stop-contract.sh`, rouge avant, vert après ; les trois volets réels des
+  backs refusent maintenant tout fichier étranger après l'arrêt.
+- `test-starter-engine.sh` : le contrôle des chemins générés ne compte plus ce que les `.gitignore` livrés ignorent (`obj/` en .NET,
+  `.venv/` en Python) ; un fichier inattendu non ignoré reste signalé.
+- Même défaut dans les conteneurs Node (React, Expo, client de l'API), qui ne rendaient jamais leurs fichiers : la commande passe
+  maintenant par la même enveloppe, sans perdre le clavier d'Expo. Essai avec Docker : `make preview` servi puis arrêté, fichier
+  étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
+- Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.

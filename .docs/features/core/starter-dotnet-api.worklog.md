@@ -182,3 +182,8 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
   --vulnerable --include-transitive` ne signale plus rien, `restore --locked-mode` et la compilation passent.
 - À retirer quand `JwtBearer` apportera lui-même la 10.0.16 ou plus.
 - `make remove-example` : voir le journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils .NET transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

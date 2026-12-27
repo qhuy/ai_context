@@ -38,6 +38,7 @@ touches:
   - .github/workflows/starters-matrix.yml
   - tests/unit/test-starter-engine.sh
   - tests/unit/test-starter-remove-example-contract.sh
+  - tests/unit/test-starter-toolchain-stop-contract.sh
   - tests/unit/test-template-jinja-raw-braces.sh
 touches_shared:
   - template/.ai/config.yml.jinja
