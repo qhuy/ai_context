@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,7 +9,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -756,7 +754,7 @@ func (s *suite) probeMetricsOff() (int, error) {
 	}
 	resp, err := s.client.Get(s.cfg.metricsURL)
 	if err != nil {
-		if errors.Is(err, syscall.ECONNREFUSED) {
+		if connRefused(err) {
 			return 0, nil // nothing listens: nothing is served
 		}
 		return keep(err) // accepted, then cut or silent: never taken for an absence

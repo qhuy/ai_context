@@ -35,6 +35,8 @@
   pouvaient pas ouvrir leurs index ; la revue adverse (`core/aic-review-adverse-ai`) s'arrêtait faute de `shasum`.
 - **Windows : `make conformance` d'un back Go ne pouvait pas démarrer le back** (`core/starter-go-api`), construit sans `.exe`.
   Correction non essayée sous Windows.
+- **Windows : la suite de conformité refusait tout back** (`core/starter-api-contract`), même conforme : elle ne savait ni
+  demander son arrêt (Windows n'a pas de SIGTERM) ni reconnaître une connexion refusée.
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.

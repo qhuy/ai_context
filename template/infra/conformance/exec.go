@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -210,6 +209,7 @@ func (l *launcher) startWith(label, issuerURL string, metricsOn bool, readyPath 
 	}
 	b.cmd = exec.Command(l.cfg.command[0], l.cfg.command[1:]...)
 	b.cmd.Stdout, b.cmd.Stderr = stdout, stderr
+	prepareStop(b.cmd)
 	b.cmd.Env = append(os.Environ(),
 		fmt.Sprintf("PORT=%d", port),
 		"OIDC_ISSUER="+issuerURL,
@@ -274,21 +274,21 @@ func (b *back) waitReady(path string, timeout time.Duration) error {
 	return fmt.Errorf("the back is not ready after %s (GET %s); stderr: %s", timeout, path, tail(b.errFile))
 }
 
-// stop sends SIGTERM and waits for a clean exit, then kills.
+// stop sends SIGTERM (CTRL_BREAK on Windows) and waits for a clean exit, then kills.
 func (b *back) stop() error {
 	b.once.Do(func() { b.stopErr = b.doStop() })
 	return b.stopErr
 }
 
 func (b *back) doStop() error {
-	_ = b.cmd.Process.Signal(syscall.SIGTERM)
+	_ = requestStop(b.cmd.Process)
 	select {
 	case err := <-b.exited:
 		return err
 	case <-time.After(10 * time.Second):
 		_ = b.cmd.Process.Kill()
 		<-b.exited
-		return errors.New("no exit 10 s after SIGTERM, killed")
+		return errors.New("no exit 10 s after " + stopSignal + ", killed")
 	}
 }
 
@@ -326,13 +326,13 @@ func (l *launcher) pass(name string, metricsOn bool) ([]result, bool) {
 	return s.results, l.stopped(name, stopErr) && ok && clean
 }
 
-// stopped: the back must stop cleanly on SIGTERM (exit status 0 within 10 s).
+// stopped: the back must stop cleanly on stopSignal (exit status 0 within 10 s).
 func (l *launcher) stopped(label string, err error) bool {
 	if err != nil {
-		fmt.Fprintf(l.out, "FAIL CTR-4 clean-stop: back %s did not stop cleanly on SIGTERM: %s\n", label, l.redact(err.Error()))
+		fmt.Fprintf(l.out, "FAIL CTR-4 clean-stop: back %s did not stop cleanly on %s: %s\n", label, stopSignal, l.redact(err.Error()))
 		return false
 	}
-	fmt.Fprintf(l.out, "PASS CTR-4 clean-stop: back %s stopped cleanly on SIGTERM\n", label)
+	fmt.Fprintf(l.out, "PASS CTR-4 clean-stop: back %s stopped cleanly on %s\n", label, stopSignal)
 	return true
 }
 

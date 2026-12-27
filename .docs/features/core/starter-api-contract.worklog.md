@@ -576,3 +576,6 @@ docs(core): clôturer la fiche starter-api-contract
 
 - Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
 - Serveur factice construit avec l'extension que Go attend sous Windows.
+- La suite de conformité refusait tout back sous Windows, même conforme : Windows n'a pas de SIGTERM, et un refus de connexion y
+  porte un autre numéro (10061). Elle demande maintenant l'arrêt par CTRL_BREAK, dans un groupe de processus propre au back, et
+  reconnaît ce numéro. Code séparé par système : `process_windows.go`, `process_other.go`. Comportement inchangé ailleurs.
