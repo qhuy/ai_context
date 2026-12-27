@@ -36,7 +36,12 @@ const names = readdirSync('ui/primitives')
 
 async function upstream(name) {
   const url = `https://raw.githubusercontent.com/${manifest.repository}/${manifest.revision}/${manifest.path}/${name}.tsx`;
-  const response = await fetch(url);
+  let response = await fetch(url);
+  // A 5xx answer of GitHub is passing: two more tries, 2 then 4 seconds later.
+  for (let wait = 2000; response.status >= 500 && wait <= 4000; wait *= 2) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    response = await fetch(url);
+  }
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return (await response.text())
     .replaceAll('@/registry/nativewind/components/ui/', '@/ui/primitives/')

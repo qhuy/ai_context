@@ -239,7 +239,7 @@ init_doc_dedup_state() {
 # s'entrelacent pas entre deux appels simultanés. Sans verrou obtenu, la mémoire
 # n'est pas modifiée : au pire une réinjection, jamais un contenu masqué.
 feature_seen_lock() {
-  local lock="$1" tries=0 lock_mtime now
+  local lock="$1" tries=0 lock_mtime now began=$SECONDS
   while ! mkdir "$lock" 2>/dev/null; do
     # Verrou orphelin (processus interrompu) : repris au-delà de 10 secondes,
     # bien plus que la durée d'un appel normal.
@@ -251,7 +251,9 @@ feature_seen_lock() {
       continue
     fi
     tries=$((tries + 1))
-    [[ "$tries" -ge 25 ]] && return 1
+    # Borné aussi en temps : chaque essai lance des programmes, et sur une machine
+    # lente 25 essais dépassaient les 3 secondes accordées au rappel.
+    [[ "$tries" -ge 25 || $((SECONDS - began)) -ge 2 ]] && return 1
     sleep 0.02
   done
   return 0

@@ -308,3 +308,8 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
   restait bloqué à cette étape. Reproduit avec un miroir local : Playwright 1.59.1 et Node 26 se figent à l'extraction ; Node 22, ou
   Playwright 1.60.0 avec Node 26, extraient le navigateur. Version relevée à 1.60.0, verrou régénéré ; `make lint test` vert.
 - Le conteneur Node rend ses fichiers à l'utilisateur du poste, même après un arrêt (`core/starter-engine`, même date).
+
+## 2026-12-27 — réponse 503 passagère de GitHub
+
+- `check-reusables.mjs --upstream` échouait sur une réponse 503 de `raw.githubusercontent.com`. Il réessaie deux fois sur une
+  réponse 5xx ; toute autre erreur, et toute empreinte différente, reste refusée.

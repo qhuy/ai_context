@@ -534,18 +534,18 @@ for want in 'no uv on this machine, make lint in the toolchain container' 'no uv
   'coverage of the services' 'PRF-3: arch=' 'CONFORMANCE_EXEC: ok profile=full'; do
   gq -F "$want" "$tmp/check-nouv.log" || fail "principe 5 : make check sans uv n'a pas couvert « $want »"
 done
-# Témoin PRF-1 : la version courante démarre 1 s plus tard que la base ; avec
+# Témoin PRF-1 : la version courante démarre 0,6 s plus tard que la base (1 s dépassait le plafond de 3 s sur une machine lente) ; avec
 # PERF_ENFORCE=1 (comme CI=true), make conformance échoue, dans le conteneur.
 nmain="$tmp/py-nouv/apps/api/src/app/main.py"
 cp "$nmain" "$tmp/main.py.nouv"
-perl -0pi -e 's{(        pool = await open_pool)}{        await asyncio.sleep(1)  # witness: a slower start\n$1}' "$nmain"
+perl -0pi -e 's{(        pool = await open_pool)}{        await asyncio.sleep(0.6)  # witness: a slower start\n$1}' "$nmain"
 gq -F 'witness: a slower start' "$nmain" || fail "témoin PRF-1 : ralentissement non posé"
 PATH="$nouv" PERF_ENFORCE=1 PERF_BASELINE_DIR="$tmp/base-nouv" make -C "$tmp/py-nouv/apps/api" conformance >"$tmp/perf-witness.log" 2>&1 \
-  && fail "témoin PRF-1 : un démarrage 1 s plus lent que la base reste vert"
+  && fail "témoin PRF-1 : un démarrage 0,6 s plus lent que la base reste vert"
 gq -F 'against the base version' "$tmp/perf-witness.log" && gq -F 'above the reference' "$tmp/perf-witness.log" \
   || { show 30 "$tmp/perf-witness.log"; fail "témoin PRF-1 : échec sans la comparaison à la version de base"; }
 cp "$tmp/main.py.nouv" "$nmain"
-ok "PRF-1 dans le conteneur : démarrage comparé à la version de base ; témoin 1 s plus lent rouge avec PERF_ENFORCE=1"
+ok "PRF-1 dans le conteneur : démarrage comparé à la version de base ; témoin 0,6 s plus lent rouge avec PERF_ENFORCE=1"
 ok "make check vert sans uv sur le poste : chaque cible du back dans l'image d'outils, base et image par le réseau Compose"
 
 echo "═══ make dev : connexion réelle par Keycloak, de bout en bout (sans uv sur le poste) ═══"
