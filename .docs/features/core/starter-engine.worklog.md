@@ -256,3 +256,7 @@
 - Correction : `-modcacherw` dans les trois `Dockerfile.toolchain` des backs, contrôlé par
   `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
   comme les six tests de projets de départ.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.

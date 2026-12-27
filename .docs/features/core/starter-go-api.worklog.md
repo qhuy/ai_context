@@ -246,3 +246,8 @@ docs(core): clôturer la fiche starter-go-api
 
 - Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+- `make conformance` : sous Windows, Go ne lance un programme que si son nom porte une extension connue ; le back de test est construit en `.exe` et son chemin écrit avec des `/`. Même refus observé sur le serveur factice ; correction du gabarit non essayée sous Windows, où la CI n'a pas PostgreSQL.

@@ -67,7 +67,8 @@ if [[ "$has_yaml_reader" -eq 1 ]] && ! go version >/dev/null 2>&1 && ! docker in
   has_yaml_reader=0
 fi
 has_docker=0
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+# Un Docker en mode conteneurs Windows ne peut lancer aucune des images Linux du projet.
+if command -v docker >/dev/null 2>&1 && [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]] && docker compose version >/dev/null 2>&1; then
   has_docker=1
 fi
 [[ "$require" != 1 || "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (AIC_STARTER_REQUIRE_TOOLS=1)"

@@ -192,3 +192,7 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
 
 - Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.

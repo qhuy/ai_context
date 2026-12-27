@@ -25,3 +25,6 @@
 - `_lib.sh`, `git` : le shell ne traduit pas un chemin qui contient une apostrophe ou un crochet ; il l'est maintenant par `cygpath`.
 - `test-stop-turn-doc-gate.sh` suit ses processus par leur numéro, et non par leur ligne de commande, illisible sous Windows.
 - Les deux fichiers de test propres à Windows sont rattachés à `quality/targeted-regression-coverage` : dans `touches_shared` seul, le contrôle de couverture les disait sans fiche, et une fiche de capacité ne peut porter que des scripts.
+- Premier passage complet sous Windows (commit 92b65ea0) : 160 tests réussis sur 164, contre 96 sur 162 au départ. Échecs : un
+  dossier nommé avec `*` (interdit sous Windows), un serveur de test sans `.exe`, un Docker sans conteneurs Linux, corrigés ; et
+  le rappel des fiches sur 1 200 fiches, 3 s ou plus quand quatre tests tournent ensemble.

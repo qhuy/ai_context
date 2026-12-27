@@ -88,3 +88,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `aic-fleet-status.sh` empêche la réécriture de `révision:chemin`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `test-aic-fleet-status.sh` : le cas du dossier nommé avec `*` ne tourne pas sous Windows, qui interdit ce nom.

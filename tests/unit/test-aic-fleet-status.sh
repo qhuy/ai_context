@@ -400,6 +400,8 @@ AIC_FLEET_BRANCHES="multi=" bash "$SCRIPT" --root "$MB" --source "$SOURCE" >/dev
 [[ "$rc" -eq 2 ]] || fail "AIC_FLEET_BRANCHES branche vide : code $rc au lieu de 2" "$LINENO"
 
 # ── AIC_FLEET_ROOT : un « * » dans un nom de dossier reste littéral ─────────
+# Windows interdit « * » dans un nom de dossier : le cas n'y existe pas.
+if ! on_windows; then
 GLOBROOT="$TMP/glob*"
 GLOBSIB="$TMP/globber"
 mkdir -p "$GLOBROOT" "$GLOBSIB"
@@ -410,6 +412,7 @@ glob_env="$(AIC_FLEET_ROOT="$GLOBROOT" bash "$SCRIPT" --format tsv --source "$SO
 [[ "$glob_env" == "$glob_ref" ]] || fail "AIC_FLEET_ROOT avec « * » : sortie différente de --root" "$LINENO"
 [[ -n "$(tsv_col "$glob_env" litteral 1)" ]] || fail "AIC_FLEET_ROOT avec « * » : dossier littéral non lu" "$LINENO"
 [[ -z "$(tsv_col "$glob_env" voisin 1)" ]] || fail "AIC_FLEET_ROOT avec « * » : motif élargi au dossier voisin" "$LINENO"
+fi
 
 # ── Version visée : --target ────────────────────────────────────────────────
 rc=0

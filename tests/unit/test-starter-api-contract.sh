@@ -102,10 +102,11 @@ cmp -s "$contract" "$repo_root/template/apps/api/openapi.yaml" || fail "le contr
 echo "═══ Construction : suite de conformité et serveur factice ═══"
 ( cd "$conf_dir" && go build -o "$tmp/conformance" . ) >"$tmp/build.log" 2>&1 \
   || { cat "$tmp/build.log"; fail "construction de la suite échouée"; }
-( cd "$repo_root/tests/conformance/fakeserver" && go build -o "$tmp/fakeserver" . ) >"$tmp/build-fake.log" 2>&1 \
+# Go ne lance un programme sous Windows que si son nom porte une extension connue.
+fake="$tmp/fakeserver$(go env GOEXE)"
+( cd "$repo_root/tests/conformance/fakeserver" && go build -o "$fake" . ) >"$tmp/build-fake.log" 2>&1 \
   || { cat "$tmp/build-fake.log"; fail "construction du serveur factice échouée"; }
 conf="$tmp/conformance"
-fake="$tmp/fakeserver"
 ok "suite construite depuis le rendu, serveur factice construit depuis tests/conformance"
 
 echo "═══ Émetteur de jetons : tests unitaires Go, analyse statique ═══"
@@ -476,7 +477,7 @@ jq -e '.accessTokenLifespan == 300 and .ssoSessionIdleTimeout == 1800 and .ssoSe
 bad="$(jq -r '.. | objects | select(has("value")) | .value | strings | select(startswith("dev-only-") | not)' "$realm")"
 [[ -z "$bad" ]] || fail "IdP : valeur secrète qui ne commence pas par dev-only- : $bad"
 has_docker=0
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then has_docker=1; fi
+if command -v docker >/dev/null 2>&1 && [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]] && docker compose version >/dev/null 2>&1; then has_docker=1; fi
 if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   [[ "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (volet conteneur demandé)"
   docker_project="$proj"

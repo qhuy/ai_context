@@ -33,6 +33,8 @@
 - **Windows : une liste de dépôts voisins aux fins de ligne Windows était refusée** (`workflow/knowledge-business-rule-links`).
 - **Windows : la recherche de règles métier et la vérification de leurs liens** (`workflow/knowledge-publish-search-link`) ne
   pouvaient pas ouvrir leurs index ; la revue adverse (`core/aic-review-adverse-ai`) s'arrêtait faute de `shasum`.
+- **Windows : `make conformance` d'un back Go ne pouvait pas démarrer le back** (`core/starter-go-api`), construit sans `.exe`.
+  Correction non essayée sous Windows.
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.
