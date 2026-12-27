@@ -23,6 +23,7 @@ ne le cherche pas.
 ## Avant de finir
 
 - Ajouter ou adapter un test, puis lancer les tests de ce qui a changé.
+- Changement de comportement : l'essayer pour de vrai avant de le dire terminé, par la commande que l'utilisateur lancera.
 - Mettre à jour la fiche concernée ou son journal `<sujet>.worklog.md` ; fiche neuve : partir de `.docs/FEATURE_TEMPLATE.md`.
 - Lancer `bash .ai/scripts/check-feature-freshness.sh --worktree --strict` : il nomme les autres fiches à compléter.
   Avant un commit, le relancer avec `--staged` après `git add` : il regarde alors aussi les tests et le `CHANGELOG.md`.

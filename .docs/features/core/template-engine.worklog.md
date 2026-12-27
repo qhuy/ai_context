@@ -335,3 +335,7 @@
 ## 2026-12-28 — variables d'environnement (`quality/index-lock-contract`)
 
 - `docs/variables.md` : le chemin par défaut du verrou de l'index devient `/tmp/.ai-context-<uid>-index.lock`. Aucun changement du moteur.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `docs/variables.md` décrit `quality.try_cmd`, réglage facultatif du projet, sans question Copier.

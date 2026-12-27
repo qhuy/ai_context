@@ -663,3 +663,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
 
 - `aic.sh repair-copier-metadata --src-path` convertit un chemin `/c/…` avant de l'écrire, car Copier sous Windows ne le lit pas.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- Commande `aic.sh essai` ajoutée au niveau stable-maintenance (`essai.sh`).

@@ -7,7 +7,8 @@
 
 **Gate proportionnée** (expérience, lots 4 et 4b de `quality/allegement-regles-fin-de-tache`). Pour « Modification vérifiée », sans suite complète : ne lancer ni `check-baseline-regression.sh` ni les Phases 1 à 3 bis, réservées à « Prêt à livrer ». À faire par l'agent lui-même :
 1. **Tests du périmètre touché** : commande et résultat, avec build et lint s'il y en a (`.ai/quality/QUALITY_GATE.md`, Evidence, points 1 à 4).
-2. **Décision d'impact doc** : fiche ou worklog à jour (`.ai/quality/QUALITY_GATE.md`, Doc Impact Decision).
+2. **Essai réel** si le comportement change (`.ai/quality/QUALITY_GATE.md`, Essai réel).
+3. **Décision d'impact doc** : fiche ou worklog à jour (`.ai/quality/QUALITY_GATE.md`, Doc Impact Decision).
 
 Protections garanties ailleurs, à ne pas lancer en « Modification vérifiée » :
 - **Fraîcheur documentaire** (`check-feature-freshness.sh`) : hook de fin de tour (Claude ; Codex quand ses hooks sont actifs) et, pour tout agent, hook `commit-msg` (`--staged --strict`).

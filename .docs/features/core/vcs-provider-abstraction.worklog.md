@@ -296,3 +296,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-12-27 — surface traversée par `core/noyau-et-modules`
 
 - Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `essai.sh` lit le fournisseur par `vcs_provider` et reste muet hors Git ; `_vcs.sh` ne change pas.

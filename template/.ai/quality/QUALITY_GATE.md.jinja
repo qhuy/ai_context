@@ -44,6 +44,14 @@ Avant d'annoncer « Prêt à livrer », fournir les six points ; avant « Modifi
 5. **Preuve de revue** (« Prêt à livrer » seulement) : une revue déposée dans `{{ docs_root }}/features/<scope>/<id>/review/` avec l'empreinte du delta courant et d'un niveau qui couvre le risque du delta (`review-level.sh` : débat pour `risky` avec cockpit et deux fournisseurs ; sinon passe adverse croisée avec `crossed: yes`, ou même fournisseur en contexte neuf avec `review_note: revue non croisée` ; passe adverse pour `standard`, relecture en session pour `trivial`) ; `check-review-evidence.sh` rend `ok`. Un `missing`, `stale`, `blocked`, `insufficient`, `invalid` ou `error` est un NO-GO.
 6. **Non-régression** (« Prêt à livrer » seulement ; pas exigée pour « Modification vérifiée ») : `check-baseline-regression.sh --reuse` rend `ok`, `preexisting` ou `skipped` ; `regression` et `inconclusive` sont des NO-GO. `inconclusive reason=base-non-creee` (copie de la base impossible à créer) reste NO-GO : le dire une fois et ne pas relancer tant que ni le delta ni l'environnement n'ont changé. La commande de suite complète est project-owned (`quality.full_test_cmd` dans `.ai/project/config.yml`).{% if starter_present %} Code de départ présent : la suite complète est `make check`, qui enchaîne tous les contrôles bloquants des applications (garde `.env` compris) et s'arrête au premier échec. Ses cibles vivent dans `starter.mk`, inclus par le `Makefile` racine ; `quality.full_test_cmd` de `.ai/config.yml` l'appelle directement (`make -f starter.mk check`) pour exécuter ces contrôles même quand le projet a gardé son propre `Makefile`. Dans ce cas, ajouter `include starter.mk` à ce `Makefile` pour que `make check` y existe aussi.{% endif %}
 
+### Essai réel
+
+Pour tout changement de comportement, dès « Modification vérifiée ». Des tests verts ne prouvent pas que la vraie commande marche.
+
+1. Lancer le produit comme l'utilisateur le fera : `bash .ai/scripts/aic.sh essai <arguments>` si `quality.try_cmd` est déclaré, sinon la commande du projet.
+2. Utiliser le changement, puis essayer de le casser : entrée vide, étrange ou énorme, interruption, deux fois la même action, option désactivée. Jamais sur de vraies données ni par une action définitive.
+3. Dire ce qui a été lancé et ce que cela a montré. Si rien ne démarre, donner l'erreur et écrire « non essayé » (`aic.sh essai --non "<raison>"`).
+
 ## Risk Ledger (par tâche non triviale)
 
 Lister explicitement :
@@ -90,6 +98,7 @@ Ferme la fenêtre « édité → vérifié → *done* annoncé, mais ni commité
 - Signal **présence-based**, jamais basé sur des timestamps de commit : il vise l'édit non encore commité, pas la « staleness » d'historique (qui reste en `--warn`, cf. ci-dessus).
 - **Sévérité différenciée** : fraîcheur = **bloquant** ; orphelin (chemin substantiel couvert par **aucune** feature) = **avertissement** non bloquant (créer/rattacher une fiche est un jugement scope/id non automatisable).
 - **Tests rapides** (facultatif) : si `quality.fast_test_cmd` est posée dans `.ai/project/config.yml`, elle tourne en fin de tour quand le contenu hors documentation a changé. Un rouge bloque une fois par contenu, puis il est rejoué et affiché ; un vert est réutilisé. `AIC_TEST_GATE=off` coupe ce contrôle. Elle ne remplace pas la suite complète de « Prêt à livrer ».
+- **Essai réel** (facultatif) : si `quality.try_cmd` est posée, un changement que personne n'a essayé est signalé une fois par contenu, sans bloquer. Documentation et tests seuls ne demandent rien ; « non essayé » avec sa raison est accepté. Le contrôle prouve qu'un essai a tourné sur ce code, pas qu'il était bon. `AIC_TRY_GATE=off` le coupe. Git seulement.
 - Anti-boucle : `stop_hook_active` relâche le gate ; échappatoire tracée : `AIC_DOC_GATE=off` (WIP multi-tour, refactor pur).
 - **Garantie stable = git + CI**, pas le hook agent. Le gate Stop est une couche de forcing branchée par défaut côté Claude et, depuis le 2026-08-07, côté Codex quand cet agent est sélectionné (`.codex/hooks.json`, opt-out `enable_codex_hooks=false`, protocole `decision:block` partagé) ; les agents sans hooks restent couverts par `.githooks/commit-msg` (`--staged --strict`) et la CI. Comme les hooks Stop tournent **en parallèle** (ordre non garanti), l'ordre gate → archivage est assuré en les **sérialisant** dans `stop-sequence.sh` côté Claude (sinon `auto-worklog-flush` auto-toucherait le worklog et neutraliserait le gate).
 - Read-only : index temporaire (`mktemp`), aucune écriture de `.ai/.feature-index.json`.

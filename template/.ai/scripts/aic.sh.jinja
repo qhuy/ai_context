@@ -112,6 +112,8 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
   shims        check-shims.sh (cohérence shims racine ↔ .ai/index.md)
   index        build-feature-index.sh (rebuild .ai/.feature-index.json)
   pr-report    rapport markdown/json d'impact feature depuis un diff git
+  essai [arguments] | --non "<raison>"
+               essaie le changement avec quality.try_cmd et en garde la trace
   measure      taille contexte injecté par les hooks
   product-status
                vue des initiatives product et features dev liées
@@ -1693,6 +1695,7 @@ EOF
     ;;
   pr-report)  exec bash "$script_dir/pr-report.sh" "$@" ;;
   review)     exec bash "$script_dir/review-delta.sh" "$@" ;;
+  essai)      exec bash "$script_dir/essai.sh" "$@" ;;
   measure)    exec bash "$script_dir/measure-context-size.sh" "$@" ;;
   check)      exec bash "$script_dir/check-features.sh" "$@" ;;
   check-docs) exec bash "$script_dir/check-feature-docs.sh" "$@" ;;

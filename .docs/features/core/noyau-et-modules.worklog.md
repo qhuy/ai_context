@@ -150,3 +150,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 - **Limites** : `README_AI_CONTEXT.md` est admis en entier, son avertissement couvre ses six renvois et le test vérifie qu'il est là.
   Seul le noyau seul est contrôlé, pas chaque installation partielle. Un renvoi sans chemin complet, un nom de skill par exemple,
   n'est pas cherché.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- L'index gagne une ligne : essayer pour de vrai un changement de comportement avant de le dire terminé (412 mots sur 520). `essai.sh` est dans le noyau.

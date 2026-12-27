@@ -118,3 +118,7 @@
 ## 2026-12-27 — surface traversée par `core/noyau-et-modules`
 
 - Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `stop-doc-gate.sh`, `_lib.sh` et `quality-gate.md` touchés pour l'essai réel ; le contrôle de déclaration des règles métier ne change pas.

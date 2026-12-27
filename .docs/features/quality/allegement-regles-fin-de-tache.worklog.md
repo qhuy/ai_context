@@ -100,3 +100,7 @@
 ## 2026-12-20 — `aic.sh ship` bloque par son code de retour
 
 - Reçu de `core/aic-surface-canonical` (HANDOFF du 2026-12-20) : la Phase 1 ne demande plus de lire le tableau pour décider ; un code non nul vaut NO-GO. Les avertissements restent affichés et à citer.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- Plan 3.1, étape 3 : essai réel, texte dans l'index et le contrôle qualité, signalement en fin de tour. Détail dans `workflow/stop-turn-doc-gate`.

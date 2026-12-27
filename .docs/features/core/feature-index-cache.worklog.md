@@ -533,3 +533,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
 
 - Le verrou de l'index est un fichier créé par le shell ; contrat du cache inchangé.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `_lib.sh` reçoit `content_tree`, `content_key` et `content_base_key`, déplacés de `stop-doc-gate.sh` pour servir aussi à `essai.sh`. L'index des fiches ne change pas.

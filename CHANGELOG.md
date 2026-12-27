@@ -36,6 +36,12 @@
 - Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
 - Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
 
+### Ajouté
+
+- **Essayer un changement pour de vrai** (`workflow/stop-turn-doc-gate`) : un projet qui déclare `quality.try_cmd` peut lancer son
+  produit par `aic.sh essai`. En fin de tour, un changement que personne n'a essayé est signalé une fois, sans bloquer.
+  Sans ce réglage, rien ne change. Git seulement.
+
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
