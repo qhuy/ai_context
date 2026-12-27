@@ -246,3 +246,9 @@ docs(core): clôturer la fiche starter-go-api
 
 - Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — deux vérifications en même temps
+
+- Échec sur la PR 111 (Ubuntu) : `golangci-lint` prend un verrou commun au poste et refuse d'attendre ; un autre test vérifiait un projet Go.
+  Reproduit ici avec deux copies lancées ensemble (code 3), puis corrigé par `--allow-serial-runners` : les deux finissent sans défaut.
+- Le test lance désormais deux `make lint` en même temps.

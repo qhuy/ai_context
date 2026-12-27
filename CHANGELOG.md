@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Deux projets Go vérifiés en même temps sur un poste** (`core/starter-go-api`) : le second `make lint` échouait avec « parallel
+  golangci-lint is running ». Il attend maintenant son tour. Un projet déjà créé garde son ancien Makefile : ajouter
+  `--allow-serial-runners` après `golangci-lint run`.
+
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
