@@ -143,3 +143,6 @@
   l'attente était comptée en essais, 25, et chaque essai lance plusieurs programmes. Elle s'arrête maintenant aussi après 2 s au
   plus. Une première correction avait seulement assoupli la limite du test ; celle-ci traite la cause.
 - Mesuré avec des programmes ralentis de 60 ms, sous Bash 5.2 et 3.2 : 7,0 s avant, environ 2 s après. Test de la fiche inchangé.
+- Le test des appels simultanés échouait sur une machine Linux chargée de GitHub : au-delà de 2 s d'attente, l'appel injecte tout
+  sans écrire la mémoire, comme prévu, alors que le test exigeait cette mémoire. Reproduit en tenant le verrou 2,5 s. Pour ces
+  appels seulement, le test donne 60 s d'attente à sa copie du script ; il échoue toujours si le verrou est neutralisé.

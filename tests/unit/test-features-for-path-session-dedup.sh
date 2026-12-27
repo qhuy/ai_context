@@ -210,6 +210,15 @@ echo "PASS: titre dans un bloc de code ignore"
 # Appels simultanes de budgets differents, chacun dans une session neuve : l'appel
 # complet injecte toujours tout, l'appel court donne son corps ou un rappel, et la
 # memoire finit egale a l'extrait complet, quel que soit l'ordre d'arrivee.
+# Sur une machine chargee, l'attente du verrou (2 s, 25 essais) peut expirer : l'appel
+# injecte alors tout sans ecrire la memoire, comportement voulu et verifie plus bas (sess-L).
+# Ici, seule l'exclusion mutuelle est eprouvee : la copie du script attend plus longtemps.
+hook_copy="$tmp/.ai/scripts/features-for-path.sh"
+sed 's/"$tries" -ge 25 || $((SECONDS - began)) -ge 2 /$((SECONDS - began)) -ge 60 /' \
+  "$repo_root/.ai/scripts/features-for-path.sh" > "$hook_copy"
+if cmp -s "$repo_root/.ai/scripts/features-for-path.sh" "$hook_copy"; then
+  echo "FAIL: borne d'attente du verrou introuvable dans features-for-path.sh" >&2; exit 1
+fi
 cp -p "$tmp/ref" "$doc"
 { printf 'statut : active\n'; tail -n +9 "$doc"; } | LC_ALL=C head -c 3000 > "$tmp/extrait-long"
 for n in 1 2 3 4 5; do
@@ -245,6 +254,9 @@ for n in 1 2 3 4 5; do
     || { echo "FAIL: appels simultanes : l'autre sortie n'a pas le rappel" >&2; exit 1; }
 done
 echo "PASS: appels simultanes de meme budget : un corps, un rappel, deux succes"
+
+# Suite avec le script reel et ses bornes.
+cp "$repo_root/.ai/scripts/features-for-path.sh" "$hook_copy"
 
 # Verrou orphelin ancien : repris, injection et memoire normales.
 mkdir -p "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock"
