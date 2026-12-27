@@ -30,3 +30,13 @@
 ## 2026-12-26 — ordre des essais de `tf status`
 
 - `_vcs.sh` essaie d'abord les options à tiret (`core/vcs-provider-abstraction`). Un seul appel quand il réussit, comme avant.
+
+## 2026-12-27 — grand maillage et lecture de `tf status`
+
+- Constat : essai de mise à jour d'un projet TFVC de 745 fiches vers la 3.0.2, dans une copie jetable. Rappel des fiches 3,8 à 10 s (limite 3 s), lecture de 788 changements TFVC en 26 s.
+- `_lib.sh` : tri préalable des motifs dans le `jq` de `features_matching_path`, `features_matching_path_ranked` et `features_matching_shared_path`.
+- `features-for-path.sh` : table limitée aux fiches retenues et à leurs dépendances ; parité des blocs de code comptée ligne par ligne ; `tr` pour les fins de ligne Windows avant Bash 4.1.
+- `_vcs.sh` : fonctions de chemin `_to` sans sous-processus ; plus de repli sur le relevé bref (`core/vcs-provider-abstraction`).
+- Mesures après : rappel 0,3 à 0,8 s, relevé TFVC 1 s. Sorties identiques à celles d'avant sous Bash 3.2 et 5.3. Rien n'est mesuré sous Windows.
+- Le plafond de programmes lancés du cas 5 (60 sous Bash 3.2) a été dépassé une fois sur un poste chargé, avec l'ancien code (62) comme avec le nouveau (65) ; il passe au calme. Cause non cherchée.
+- Relecture Codex (2026-12-27, bloquante) : le test créait son dossier temporaire par `cd "$(mktemp …)"` ; si `mktemp` échoue, Bash 3.2 reste dans le dépôt et le nettoyage l'effacerait. Défaut antérieur, corrigé ; aucune autre occurrence dans le dépôt. Cas des fins de ligne Windows ajouté au test.
