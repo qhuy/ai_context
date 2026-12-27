@@ -119,3 +119,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `template-smoke-test` se lance à la main sur un seul système (`os`) et sur quelques tests (`tests`) ; sans choix, le contrôle complet est inchangé.
+
+## 2026-12-27 — Durée des tests sous Windows
+
+- `ai-context-check.yml` accorde 90 minutes à chaque test, comme `template-smoke-test.yml` : sur une machine Windows lente, `test-delivery-barrier-push`, `test-dev-report` et `test-rule-declaration` étaient arrêtés à 30 minutes ; ils réussissent en 19 à 24 minutes dans les autres passages.
