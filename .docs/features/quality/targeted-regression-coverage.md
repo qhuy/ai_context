@@ -7,6 +7,8 @@ depends_on:
   - quality/index-lock-contract
 touches:
   - tests/unit/test-targeted-regressions.sh
+  - tests/lib/windows.sh
+  - tests/unit/test-windows-arguments.sh
   - .ai/scripts/check-feature-coverage.sh
 touches_shared:
   - .ai/scripts/build-feature-index.sh

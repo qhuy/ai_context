@@ -117,3 +117,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-targeted-regressions.sh`.
+
+## 2026-12-27 — Tests propres à Windows
+
+- `tests/lib/windows.sh` et `tests/unit/test-windows-arguments.sh` rattachés à cette fiche (règles : core/aic-shell-windows-arguments).

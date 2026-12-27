@@ -24,3 +24,4 @@
 - `tests/lib/windows.sh` reprend les fonctions `jq` et `git` de `_lib.sh` ; le chemin du vrai programme vient de `type -P`.
 - `_lib.sh`, `git` : le shell ne traduit pas un chemin qui contient une apostrophe ou un crochet ; il l'est maintenant par `cygpath`.
 - `test-stop-turn-doc-gate.sh` suit ses processus par leur numéro, et non par leur ligne de commande, illisible sous Windows.
+- Les deux fichiers de test propres à Windows sont rattachés à `quality/targeted-regression-coverage` : dans `touches_shared` seul, le contrôle de couverture les disait sans fiche, et une fiche de capacité ne peut porter que des scripts.
