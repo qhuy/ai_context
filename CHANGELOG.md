@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Un projet au noyau seul n'est plus renvoyé vers des fichiers qu'il n'a pas** (`core/noyau-et-modules`) dans le modèle de fiche,
+  le glossaire, `.ai/OWNERSHIP.md`, `.ai/config.yml` et les messages d'`audit-features.sh`. Un test contrôle désormais tous les
+  fichiers livrés.
+
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, et par une relecture de la 3.0.2. Aucun réglage à changer.

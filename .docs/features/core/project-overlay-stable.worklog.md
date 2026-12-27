@@ -141,3 +141,7 @@
 
 - `.ai/OWNERSHIP.md` : la consigne de changement de modules porte `--conflict=rej` (`core/noyau-et-modules`). La
   répartition des fichiers entre projet et gabarit ne change pas.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

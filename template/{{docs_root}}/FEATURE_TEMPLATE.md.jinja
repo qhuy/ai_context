@@ -28,8 +28,8 @@ product: {}
 # créée ou close sans réponse est refusée, une simple retouche ne l'est jamais.
 #   knowledge_applies: [feature://dépôt/scope/id]   règle appliquée (forme courte : feature://scope/id)
 #   knowledge_proposes: [feature://dépôt/scope/id]  règle nouvelle ou à changer
-#   knowledge_none: "motif en une phrase"           aucune règle métier
-# Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'une fiche ».
+#   knowledge_none: "motif en une phrase"           aucune règle métier{% if 'inter-depots' in modules %}
+# Voir .ai/workflows/business-knowledge.md, « Déclarer les règles d'une fiche ».{% endif %}
 external_refs:
   knowledge_none: ""   # à remplacer par l'une des trois formes
 # Documentation feature. Le noyau reste compact ; les modules conditionnels
@@ -43,19 +43,19 @@ doc:
     api_contract: false
     rollout: false
     observability: false
-# progress : état de reprise entre sessions (optionnel, auto-géré par `.ai/workflows/feature-update.md`)
+# progress : état de reprise entre sessions (optionnel{% if 'procedures' in modules %}, auto-géré par `.ai/workflows/feature-update.md`{% endif %})
 progress:
   phase: spec         # spec | implement | test | review | done
   step: ""            # une phrase, 200 caractères au plus ; le détail va au journal
   blockers: []        # liste courte, ex : "API spec TBD"
   resume_hint: ""     # où reprendre, en une phrase de 200 caractères au plus
-  updated: ""         # YYYY-MM-DD, mis à jour à chaque `.ai/workflows/feature-update.md`
+  updated: ""         # YYYY-MM-DD, mis à jour à chaque {% if 'procedures' in modules %}`.ai/workflows/feature-update.md`{% else %}étape franchie{% endif %}
 ---
 
 # <Titre>
 
 > Copier ce fichier vers `{{ docs_root }}/features/<scope>/<id>.md` pour chaque nouvelle feature.
-> Journal d'avancement append-only : `{{ docs_root }}/features/<scope>/<id>.worklog.md` (créé via `.ai/workflows/feature-new.md`).
+> Journal d'avancement append-only : `{{ docs_root }}/features/<scope>/<id>.worklog.md`{% if 'procedures' in modules %} (créé via `.ai/workflows/feature-new.md`){% endif %}.
 > Granularité : une fiche décrit une intention livrable cohérente, pas un domaine métier générique.
 > Réutiliser une fiche seulement si objectif, DONE et validations restent les mêmes.
 
@@ -104,7 +104,7 @@ La réutilisation relie le consommateur par depends_on.
 - Décisions techniques non évidentes.
 - Arbitrages et raisons.
 
-Numéroter les décisions seulement pendant le cadrage ; le cycle complet est dans `.ai/workflows/business-knowledge.md`, « Ranger une fiche ».
+Numéroter les décisions seulement pendant le cadrage{% if 'inter-depots' in modules %} ; le cycle complet est dans `.ai/workflows/business-knowledge.md`, « Ranger une fiche »{% endif %}.
 
 ## Comportement attendu
 
@@ -192,7 +192,7 @@ Choix marquants, ADRs liées, décisions produit.
 - `id` : slug kebab-case unique dans ce scope
 - `scope` : doit matcher le dossier parent (`features/<scope>/`)
 - `title` : résumé humain
-- `status` : `draft` | `planned` | `active` | `done` | `deprecated` | `archived` ; `planned` (règle métier décidée par son propriétaire, pas encore codée) est réservé à `type: reference` ou `contract` et exige une trace de validation (`.ai/workflows/business-knowledge.md`)
+- `status` : `draft` | `planned` | `active` | `done` | `deprecated` | `archived` ; `planned` (règle métier décidée par son propriétaire, pas encore codée) est réservé à `type: reference` ou `contract` et exige une trace de validation{% if 'inter-depots' in modules %} (`.ai/workflows/business-knowledge.md`){% endif %}
 - `type` : `feature` | `contract` | `workflow` | `reference` (requis depuis v1.0)
 - `depends_on` : liste de `<scope>/<id>` (ex : `back/payment-intent`)
 - `touches` : paths (globs OK) du code qui implémente cette feature
