@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 . "$(dirname "$0")/commun.sh"
 p="$TMP/projet"; mkdir -p "$p/.ai/scripts" "$p/.ai/schema"; cd "$p" || exit 1
 cp "$DEPOT"/.ai/scripts/{_lib,build-feature-index,check-product-links}.sh .ai/scripts/

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 cat > backtest/resume.py <<'FIN'
 import json, sys
 import pandas as pd
