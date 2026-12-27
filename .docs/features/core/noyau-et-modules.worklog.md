@@ -127,3 +127,9 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   passed=161 failed=0`, 1 745 s ; `tests/smoke-test.sh` : PASS. `test-noyau-et-modules` y joue la mise à jour depuis la
   v2.1.1 et le volet TFVC simulé. Seize tests sautent une partie de leurs étapes faute de Docker ou d'outils absents de
   cette machine. Les commits suivants n'ajoutent que des preuves de relecture et des lignes de journal.
+
+## 2026-12-27 — message de mise à jour protégé par un test
+
+- Reste connu depuis la quatrième relecture : le message affiché après une mise à jour vers le noyau seul n'avait pas de test.
+  `test-noyau-et-modules.sh` le lit maintenant : `aic-onboard` y est absent sans le module `procedures`, présent avec.
+- Le contrôle général des renvois vers des modules absents reste à faire, à part.

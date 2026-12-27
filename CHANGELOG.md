@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [3.0.3] — 2026-12-27
+
+> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, et par une relecture de la 3.0.2. Aucun réglage à changer.
+
+### Corrigé
+
+- **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
+  apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
+  la valeur.
+- **`make remove-example` échouait toujours** dans les projets de départ (`core/starter-engine`) : yq refusait une coupure de
+  ligne, alors que les dossiers de l'exemple étaient déjà supprimés dans le back. Un projet déjà créé garde son ancien Makefile :
+  y mettre l'expression donnée à `yq` sur une seule ligne, sans `\` à l'intérieur.
+- **Projet de départ .NET** (`core/starter-dotnet-api`) : `Microsoft.Bcl.Cryptography` passe à 10.0.16, les versions 10.0.0 à 10.0.15
+  étant vulnérables (GHSA-jhxf-6qff-p2jg). Un projet déjà créé doit relever ce paquet lui-même.
+- **Projet de départ Python** (`core/starter-python-api`) : `make lint` n'examine plus les bibliothèques gardées dans `bin/` quand
+  le projet n'est pas encore un dépôt Git.
+- **TFVC avec Bash 3.2, celui de macOS** (`quality/review-evidence-gate`) : le contrôle avant archivage n'affiche plus par moments
+  « Terminated ». Son verdict n'était pas touché.
+
+### Interne
+
+- L'allègement des journaux ne retire plus une entrée automatique complétée à la main.
+- Rapport du 25 décembre sur les règles : un relevé non recalculable est signalé et les conclusions qui en dépendaient sont adoucies.
+- Contrôles GitHub : `rsync` fourni sous Windows, langage des scripts du banc d'essai annoncé, Ubuntu 24.04 pour Playwright.
+
 ## [3.0.2] — 2026-12-26
 
 > **PATCH.** Des contrôles qui refusaient, ou acceptaient, à tort. Aucun réglage à changer.

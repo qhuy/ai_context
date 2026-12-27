@@ -263,6 +263,10 @@ wait "$keep" || exit 1; wait "$light" || exit 1
 bash "$tmp/garde/.ai/scripts/aic.sh" modules | grep ' : absent' >/dev/null && fail "un projet existant perd un module"
 [[ -z "$(manifest_files allege $tous)" ]] || fail "noyau choisi : des fichiers de module restent sous Git"
 [[ -f "$tmp/allege/.ai/rules/utility-reuse.md" ]] || fail "noyau choisi : utility-reuse.md perdu"
+# Le message affiché après la mise à jour suit la même règle que celui de l'installation.
+grep -F 'Cockpit de migration' "$tmp/allege.upd.log" >/dev/null || fail "noyau choisi : message de mise à jour introuvable"
+! grep -F 'aic-onboard' "$tmp/allege.upd.log" || fail "noyau choisi : le message de mise à jour conseille aic-onboard, module procedures absent"
+grep -F 'aic-onboard' "$tmp/garde.upd.log" >/dev/null || fail "tout gardé : le message de mise à jour ne cite plus aic-onboard"
 ok "Git, depuis la v2.1.1 : tout est gardé par défaut, tout module est retiré au choix"
 
 start tfvc tfvc
