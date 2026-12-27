@@ -37,6 +37,8 @@
   Correction non essayée sous Windows.
 - **Windows : la suite de conformité refusait tout back** (`core/starter-api-contract`), même conforme : elle ne savait ni
   demander son arrêt (Windows n'a pas de SIGTERM) ni reconnaître une connexion refusée.
+- La suite de conformité ne refuse plus un back quand une machine lente laisse expirer un jeton d'essai de deux secondes
+  pendant la connexion (`core/starter-api-contract`).
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.

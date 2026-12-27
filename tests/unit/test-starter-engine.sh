@@ -320,7 +320,8 @@ matrix_entry() { # <back> <front>
   else
     ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
         bash -euo pipefail -c "$step_script" ) >"$tmp/m-$b-$f.log" 2>&1 \
-      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu ou make check en échec"; }
+      || { grep -E '^FAIL ' "$tmp/m-$b-$f.log" >&2 || true; tail -30 "$tmp/m-$b-$f.log"
+           fail "matrice : $b × $f, rendu ou make check en échec"; }
   fi
   same_files "$pd" $(expected_starter_files "$b" "$f" yes back front)
   if [[ "$b" != none ]]; then

@@ -260,3 +260,7 @@
 ## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
 
 - Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+
+## 2026-12-27 — Rapport d'un échec de la matrice
+
+- Quand `make check` échoue dans la matrice, `test-starter-engine.sh` montre aussi les lignes `FAIL` de la suite de conformité, pas seulement les trente dernières lignes.
