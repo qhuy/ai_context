@@ -1268,10 +1268,10 @@ Conditions d'activation (fiche workflow/aic-dev-chantier-autonome), vérifiées 
 EOF
 
   # 0. yq v4 (mikefarah), obligatoire option allumée (décision 6 de la fiche) : il valide la
-  # syntaxe des fichiers de lot (dev-batch.sh check-lot). Même test que yq_v4 de dev-batch.sh ;
+  # syntaxe des fichiers de lot (dev-batch.sh check-lot). Même test que dev-batch.sh (yq_v4) ;
   # le yq écrit en Python, d'une autre syntaxe, ne compte pas.
   yq_version="$(yq --version 2>&1 | sed -n 1p || true)"
-  if command -v yq >/dev/null 2>&1 && grep -Eq '(^| )v?4\.' <<<"$yq_version"; then
+  if yq_v4; then
     _dev_launch_ok "yq v4" "$yq_version"
   elif command -v yq >/dev/null 2>&1; then
     _dev_launch_refused "yq v4" "le yq du PATH n'est pas yq v4 (« ${yq_version:-version illisible} ») : installer yq v4 (https://github.com/mikefarah/yq), qui valide les fichiers de lot"

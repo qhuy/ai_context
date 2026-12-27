@@ -5,17 +5,12 @@
 # parse pas en YAML strict. Sinon le builder l'exclut silencieusement de l'index
 # (build-feature-index.sh : warn + skip) et ses touches: cessent d'être couverts
 # par les gates freshness/commit — régression invisible (finding #3 audit hebdo).
-# Conditionné à yq (même condition que le drop côté builder ; le fallback awk ne
-# valide pas le YAML).
+# Conditionné à yq v4 (même condition que le drop côté builder ; le fallback awk ne
+# valide pas le YAML). Un autre yq ne doit accuser aucune fiche ni vider l'index.
 
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
-
-if ! command -v yq >/dev/null 2>&1; then
-  echo "⏭️  test-check-features-yaml-strict SKIP (yq absent)"
-  exit 0
-fi
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-check-features-yaml.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -44,6 +39,30 @@ touches:
 ---
 # Valid
 MD
+
+# yq écrit en Python : numéro de version en 4.x, mais `-o=json` refusé.
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/yq" <<'SH'
+#!/bin/sh
+[ "$1" = "--version" ] && { echo "yq 4.4.5"; exit 0; }
+echo "yq: error: argument files: can't open '.'" >&2
+exit 2
+SH
+chmod +x "$tmp/bin/yq"
+(
+  cd "$tmp"
+  out="$(PATH="$tmp/bin:$PATH" bash .ai/scripts/check-features.sh --no-write 2>&1)" \
+    || { echo "$out"; fail "yq en Python : fiche saine refusée"; }
+  grep -qF "le yq du PATH (yq 4.4.5) n'est pas yq v4 de mikefarah" <<<"$out" \
+    || { echo "$out"; fail "yq en Python : cause non annoncée"; }
+  ids="$(PATH="$tmp/bin:$PATH" bash .ai/scripts/build-feature-index.sh 2>/dev/null | jq -r '.features[].id')"
+  [[ "$ids" == valid ]] || fail "yq en Python : fiche absente de l'index (reçu « $ids »)"
+)
+
+if ! ( . "$repo_root/.ai/scripts/_lib.sh"; yq_v4 ); then
+  echo "⏭️  test-check-features-yaml-strict : volet YAML strict SKIP (yq v4 absent)"
+  exit 0
+fi
 
 # Fiche malformée : flow-seq non fermée → yq échoue, mais grep voit toutes les
 # clés (id/scope/title/status/depends_on/touches). C'est le cas exact du finding

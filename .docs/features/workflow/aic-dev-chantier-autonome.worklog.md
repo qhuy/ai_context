@@ -1122,3 +1122,7 @@ docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
 ## 2026-12-21 — Clôture
 
 - Clôture : `tests/unit/test-dev-launch.sh` rouge sur le `aic.sh` de 1fcf04f7 (quatre contrôles nouveaux), vert après correction ; garde des noms de l'archive ajoutée après une relecture croisée refusée ; check-dogfood-drift passé ; fiche laissée `done`.
+
+## 2026-12-26 — surface traversée par `core/feature-mesh`
+
+- `yq_v4` passe de `dev-batch.sh` à `_lib.sh` et essaie l'outil : le yq en Python, qui s'annonce aussi en 4.x, était accepté. Refus et codes inchangés. Détail et preuves : journal de `core/feature-mesh`, même date.

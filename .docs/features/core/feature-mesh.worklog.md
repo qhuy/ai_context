@@ -156,3 +156,21 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/check-feature-docs.sh`, `.ai/scripts/check-features.sh`, `template/.ai/scripts/check-feature-docs.sh.jinja`, `template/.ai/scripts/check-features.sh.jinja`, `template/.ai/scripts/migrate-features.sh.jinja`, `tests/unit/test-check-features-frontmatter-boundary.sh`, `tests/unit/test-check-features-yaml-strict.sh`, `tests/unit/test-id-schema-checker-parity.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-26 — un autre yq n'accuse plus les fiches
+
+- Demande de Huy (version 3.0.2). Défaut reproduit : avec le `yq` en Python (celui d'apt ou de pip), `check-features.sh`
+  déclare chaque fiche saine « YAML invalide » ; `aic.sh doctor` seul nommait la cause.
+- **Cause** : le contrôle demandait « un `yq` existe », alors que la syntaxe `-o=json` n'existe que dans celui de mikefarah.
+- **Le numéro de version ne suffit pas** : le `yq` en Python installé par pip s'annonce `yq 4.4.5`. Avec lui,
+  `build-feature-index.sh`, qui lisait la version, écartait toutes les fiches de ce dépôt : index vide, code 0, donc
+  contrôle des fiches sans effet. La même lecture servait à `dev-batch.sh` et `aic.sh dev launch`.
+- **Correction** : `yq_v4`, déplacée de `dev-batch.sh` vers `_lib.sh`, essaie l'appel dont les scripts ont besoin. Un autre
+  `yq` compte comme absent : lecture de repli, et `check-features.sh` l'annonce avec le lien d'installation.
+- **Sites corrigés** : `check-features.sh` (trois), `build-feature-index.sh`, `_knowledge.sh`, `docs-search.sh`,
+  `dev-batch.sh`, `aic.sh dev launch`, `doctor.sh`.
+- **Laissés** : `read_config` (la forme `-r` marche avec les deux), `check-shims.sh` et `visible_statuses_jq` (repli déjà en
+  place). Les Makefile des codes de départ exigent déjà le nom « mikefarah ».
+- **Reste** : sans yq v4, la syntaxe YAML n'est pas contrôlée. Dans ce dépôt source, la lecture de repli refuse encore des
+  chemins de gabarit qui contiennent des guillemets (`{% if back_tech == 'python' %}`) : installer yq v4 pour y travailler.
+- Test : `test-check-features-yaml-strict.sh`, rouge avant, vert après.

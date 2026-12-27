@@ -583,3 +583,7 @@ Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
 ## 2026-12-26 — détail de la recherche déplacé
 
 - La page garde la recherche par fiches et le repli ; le détail passe dans `.ai/workflows/recherche-documentaire.md`. `test-context-retrieval-guidance.sh` vérifie les deux (`core/noyau-et-modules`).
+
+## 2026-12-26 — surface traversée par `core/feature-mesh`
+
+- `docs-search.sh` traite un autre yq que la v4 comme absent : plus de « YAML illisible » à tort. Détail et preuves : journal de `core/feature-mesh`, même date.

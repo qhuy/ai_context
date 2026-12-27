@@ -287,7 +287,7 @@ knowledge_add_yaml_state() {
   local records="$1" stream="$2"
   local has_yq=0 batch_ok=0 expected=0 got=0 line state doc yq_out
   local -a docs
-  command -v yq >/dev/null 2>&1 && has_yq=1
+  if yq_v4; then has_yq=1; fi
   if [[ "$has_yq" -eq 1 ]]; then
     while IFS= read -r line; do
       knowledge_split_record "$line"

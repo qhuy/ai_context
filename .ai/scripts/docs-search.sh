@@ -153,7 +153,7 @@ read_additional_roots() {
     return 0
   fi
 
-  if command -v yq >/dev/null 2>&1; then
+  if yq_v4; then
     set +e
     raw=$(yq -o=json -I=0 '.context.retrieval.additional_roots' "$config_file" 2>"$tmp/yq.err")
     rc=$?
