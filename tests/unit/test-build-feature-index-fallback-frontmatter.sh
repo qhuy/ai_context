@@ -52,20 +52,22 @@ touches:
   - leaked/file.ts
 MD
 
-# Fiche piège quote+# : le strip de commentaire inline n'est PAS quote-aware
-# (limite connue et documentée dans build-feature-index.sh). Une valeur quotée
-# contenant un '#' légitime est tronquée. Ce test verrouille ce comportement
-# CONNU pour qu'un futur changement soit délibéré, pas une régression silencieuse.
+# Quotes : seules les quotes englobantes sont retirées. Un « # » entre quotes, une
+# apostrophe dans le chemin et un commentaire après la quote fermante sont lus comme par yq v4.
 cat > "$tmp/.docs/features/test/quotehash.md" <<'MD'
 ---
 id: quotehash
 scope: test
-title: Quoted hash limitation
+title: Quotes and hash
 status: active
 depends_on: []
 touches:
   - "src/real.ts"
   - "src/a #1.ts"
+  - "t/{% if b == 'x' %}api{% endif %}/a.ts"
+  - 't/{% if b == ''y'' %}api{% endif %}/b.ts'
+  - "src/c.ts" # commentaire
+  - 'src/d.ts'  # l'autre "commentaire"
 ---
 # Quoted hash
 MD
@@ -165,14 +167,12 @@ MD
   printf '%s\n' "$out" | jq -e '.features[] | select(.id == "bodyleak") | .status == "active"' >/dev/null \
     || fail "body-leak : status inline comment aurait dû être stripé"
 
-  # — Limite connue quote+# : la valeur quotée est tronquée au premier '#'
-  # non protégé (comportement accepté, cf. commentaire dans build-feature-index.sh).
+  # — Quotes : valeurs identiques à celles de yq v4 —
   printf '%s\n' "$out" | jq -e '
     .features[] | select(.id == "quotehash")
-    | (.touches | index("src/real.ts"))
-      and (.touches | any(. == "src/a"))
-      and (.touches | any(. == "src/a #1.ts") | not)
-  ' >/dev/null || fail "quotehash : la troncature attendue (limite connue) n'est plus reproduite — comportement changé, mettre à jour ce test et le commentaire dans build-feature-index.sh"
+    | .touches == ["src/real.ts", "src/a #1.ts", "t/{% if b == \u0027x\u0027 %}api{% endif %}/a.ts",
+                   "t/{% if b == \u0027y\u0027 %}api{% endif %}/b.ts", "src/c.ts", "src/d.ts"]
+  ' >/dev/null || fail "quotehash : chemins entre quotes mal lus : $(jq -c '.features[] | select(.id == "quotehash") | .touches' <<<"$out")"
 
   # — Flow-style : touches inline correctement extraits —
   printf '%s\n' "$out" | jq -e '

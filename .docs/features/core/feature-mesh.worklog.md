@@ -174,3 +174,8 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 - **Reste** : sans yq v4, la syntaxe YAML n'est pas contrôlée. Dans ce dépôt source, la lecture de repli refuse encore des
   chemins de gabarit qui contiennent des guillemets (`{% if back_tech == 'python' %}`) : installer yq v4 pour y travailler.
 - Test : `test-check-features-yaml-strict.sh`, rouge avant, vert après.
+
+## 2026-12-27 — fiche avec apostrophes dans un chemin, lue sans yq v4
+
+- HANDOFF vers `core/feature-index-cache`, qui porte la correction. La 3.0.2 annonçait que le yq en Python ne faisait plus accuser
+  de fiches saines : c'était encore faux pour un chemin contenant des apostrophes. Cas ajouté à `test-check-features-yaml-strict.sh`.

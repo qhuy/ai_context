@@ -68,11 +68,8 @@ extract_list_awk_raw() {
   # Borné au 1er bloc frontmatter (---...---) : ne lit JAMAIS le corps markdown
   # (sinon un `key:` dans le body injecte de fausses valeurs). Gère block-style
   # (- item) ET flow-style (key: [a, b]).
-  # Limite connue (fallback sans yq) : le strip de commentaire inline ne respecte
-  # pas les guillemets — une valeur comme "src/a #1.ts" serait tronquée à "src/a".
-  # Accepté : ce parseur n'est utilisé que sans yq, et les valeurs réellement
-  # consommées ici (touches/touches_shared/depends_on) ne contiennent pas de `#`
-  # dans ce repo. Cf. tests/unit/test-build-feature-index-fallback-frontmatter.sh.
+  # Limite connue (fallback sans yq) : en flow-style, une virgule ou un « ] » placé
+  # entre quotes coupe la valeur.
   awk -v k="^${key}:" '
     /^---$/ { fence++; next }
     fence != 1 { next }
@@ -93,11 +90,10 @@ extract_list_awk_raw() {
 }
 
 extract_list_awk() {
-  # Variante historique : strip agressif des quotes, réservé aux valeurs
-  # techniques (touches/touches_shared/depends_on) sans quote légitime.
-  extract_list_awk_raw "$@" \
-    | sed -E 's/[[:space:]]+#.*$//; s/["'"'"']//g; s/[[:space:]]+$//' \
-    | grep -vE '^$' || true
+  # Valeurs techniques (touches/touches_shared/depends_on). Un chemin peut contenir
+  # des quotes, par exemple une condition Jinja dans un nom de dossier : seules les
+  # quotes englobantes sont retirées.
+  extract_list_awk_raw "$@" | _sanitize_text_value_awk | grep -v '^$' || true
 }
 
 _sanitize_text_value_awk() {
@@ -114,10 +110,14 @@ _sanitize_text_value_awk() {
     line=$0
     sub(/^[[:space:]]+/, "", line)
     sub(/[[:space:]]+$/, "", line)
+    # Commentaire placé après une valeur quotée : la quote fermante fait foi.
+    if (line ~ /^"[^"]*"[[:space:]]+#/) sub(/"[[:space:]]+#.*$/, "\"", line)
+    else if (line ~ /^\047[^\047]*\047[[:space:]]+#/) sub(/\047[[:space:]]+#.*$/, "\047", line)
     if (line ~ /^".*"$/) {
       line = substr(line, 2, length(line) - 2)
     } else if (line ~ /^\047.*\047$/) {
       line = substr(line, 2, length(line) - 2)
+      gsub(/\047\047/, "\047", line)
     } else {
       sub(/[[:space:]]+#.*$/, "", line)
       sub(/[[:space:]]+$/, "", line)

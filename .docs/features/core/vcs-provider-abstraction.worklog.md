@@ -284,3 +284,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
   en entier est accepté : c'est la raison du repli.
 - Test : `test-vcs-provider.sh`, avec un faux client qui imite la réécriture, tiret accepté puis refusé ; rouge avant, vert après.
 - **À vérifier sous Windows**, avec un vrai client : la réponse de `tf.exe` à un chemin réécrit reste une hypothèse.
+
+## 2026-12-27 — surface traversée par `core/feature-index-cache`
+
+- Test de la lecture sans yq v4 adapté : les chemins entre guillemets sont lus comme par yq v4. Aucun changement pour Git ou TFVC.
