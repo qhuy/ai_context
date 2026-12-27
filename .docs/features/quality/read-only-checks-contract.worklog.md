@@ -260,4 +260,4 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 
 ## 2026-12-27 — surface traversée par `quality/ci-guard`
 
-- `ai-context-check.yml` installe `rsync` sous Windows. Les contrôles lancés ne changent pas.
+- `ai-context-check.yml` installe `rsync` sous Windows et yq 4.54.3 partout. Les contrôles lancés ne changent pas.

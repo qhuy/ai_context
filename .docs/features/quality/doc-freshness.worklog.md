@@ -332,4 +332,4 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 
 ## 2026-12-27 — surface traversée par `quality/ci-guard`
 
-- `ai-context-check.yml` installe `rsync` sous Windows. Les contrôles lancés ne changent pas.
+- `ai-context-check.yml` installe `rsync` sous Windows et yq 4.54.3 partout. Les contrôles lancés ne changent pas.

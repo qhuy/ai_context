@@ -219,3 +219,9 @@
 - Nouveau test sans Docker, `tests/unit/test-starter-remove-example-contract.sh` : rouge avant, vert après, sur les six applications.
 - `expo-app` et `react-web` tournent sur `ubuntu-24.04` : `ubuntu-latest` est passé à la 26.04, que Playwright 1.59.1 refuse.
 - HANDOFF : dépendance vulnérable vers `core/starter-dotnet-api`, format vers `core/starter-python-api`.
+
+## 2026-12-27 — test du moteur sur une machine sans Go ni Docker
+
+- Le Mac de GitHub n'a ni Go ni Docker : `make check` ne peut pas y construire la suite de conformité, et `test-starter-engine.sh` échouait.
+  Ces blocs y sont sautés avec une ligne qui le dit, comme sans lecteur YAML ; ils restent obligatoires dans la matrice
+  (`AIC_STARTER_REQUIRE_TOOLS=1`) et joués sous Linux.

@@ -52,3 +52,7 @@ Workflows touchés hors de l'installation de `yq` : étape de suite unitaire (la
 ## 2026-12-27 — surface traversée par `quality/ci-guard`
 
 - L'étape d'installation Windows fournit aussi `rsync`, pris dans MSYS2. L'installation de yq ne change pas.
+
+## 2026-12-27 — yq 4.54.3
+
+- Version et empreinte Windows mises à jour avec celles de Linux et macOS. Raison : journal de `quality/ci-guard`, même date.
