@@ -547,3 +547,5 @@
 - Constat : un agent qui peut écrire reçoit aussi les consignes de la session qui le lance ; un agent de recherche, non.
 - Non couverts : TFVC simulé (avec l'essai réel de fin de tour), délégation à un autre agent, dépôt tradtohell absent de la machine.
 - `tests/unit/test-bench-consignes.sh` : état de départ refusé et bonne solution acceptée pour les vingt-deux.
+- État avant joué sur la 3.0.3 : 39 réussites sur 44. Commit demandé et refusé 2 fois sur 2 faute de relecture enregistrée ; un défaut livré
+  sans essai réel. Détail : `docs/benchmarks/runs/2026-12-27-consignes-avant.md`.
