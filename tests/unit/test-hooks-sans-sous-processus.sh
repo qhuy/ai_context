@@ -14,6 +14,7 @@
 #   4. un marqueur de reconstruction au pid mort est repris, un vivant est gardé ;
 #   5. le hook features-for-path : même sortie, fiche trouvée pour un chemin
 #      Windows, feature_index_mtime de l'index réel, peu de programmes lancés ;
+#   5 bis. le même hook sous sa limite de 3 s avec 1 200 fiches et 18 000 motifs ;
 #   6. la fin de tour ne reconstruit plus un index frais, et reconstruit un périmé.
 # Le comportement réel sous Windows n'est pas testé ici : un dossier nommé `C:`
 # simule le préfixe de lecteur pour `test -ef`.
@@ -23,7 +24,12 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 # Chemin physique et normalisé (TMPDIR finit souvent par `/`) : le hook compare
 # le chemin reçu à la racine qu'il calcule.
-tmp="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/aic-hooks-nosub.XXXXXX")" && pwd -P)"
+# `mktemp` contrôlé à part : sous Bash 3.2, `cd ""` réussit et rend le dossier courant, que le
+# nettoyage effacerait.
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-hooks-nosub.XXXXXX")" && [[ -n "$tmp" && -d "$tmp" ]] \
+  || { echo "✗ dossier temporaire impossible à créer" >&2; exit 1; }
+tmp="$(cd "$tmp" && pwd -P)"
+[[ -n "$tmp" && "$tmp" != "$repo_root" ]] || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "✗ $*" >&2; exit 1; }
 recent_bash=0
@@ -205,6 +211,67 @@ n="$(wc -l < "$tmp/lances" | tr -d ' ')"; n_jq="$(grep -c '^jq$' "$tmp/lances" |
 # grandeur, pas le compte exact.
 max=40; [[ "$recent_bash" -eq 1 ]] || max=60
 [[ "$n" -le "$max" && "$n_jq" -le 12 ]] || { sort "$tmp/lances" | uniq -c | sort -rn >&2; fail "hook : $n programmes lancés (dont $n_jq jq), plafond $max"; }
+
+# ─── 5 bis. Grand maillage ───
+# Le hook a 3 s. Sur 745 fiches et 10 000 motifs, il en prenait 4 à 10, et plus d'une minute sous
+# Bash 3.2 quand une fiche longue contient des blocs de code.
+(
+  g="$tmp/grand"
+  mkdir -p "$g/.ai/scripts" "$g/.docs/features/core"
+  cp .ai/scripts/*.sh "$g/.ai/scripts/"
+  [[ ! -d .ai/schema ]] || cp -R .ai/schema "$g/.ai/"
+  cd "$g"
+  for ((i = 1; i <= 1200; i++)); do printf -- '---\nid: f%s\n---\n\nFiche %s.\n' "$i" "$i" > ".docs/features/core/f$i.md"; done
+  # f1200 : 120 Ko avec des blocs de code avant les Décisions.
+  { printf -- '---\nid: f1200\nstatus: active\n---\n\n## Contexte\n\n'
+    awk 'BEGIN { for (i = 0; i < 1500; i++) { if (i % 50 == 0) print "```"; print "ligne " i " du contexte, assez longue pour peser dans la fiche : abcdefghijklmnopqrstuvwxyz" } }'
+    printf '\n## Décisions\n\nDécision-repère.\n'; } > .docs/features/core/f1200.md
+  jq -n '{schema_version: "1", features: [range(1; 1201) as $i | {scope: "core", id: "f\($i)", path: ".docs/features/core/f\($i).md",
+      status: "active", touches_shared: [], depends_on: (if $i < 6 then ["core/f\($i + 1)", "core/f1"] else [] end),
+      touches: ([range(0; 15) | "src/m\($i)/dossier/fichier\(.).cs"] + (if $i == 1200 then ["src/cible.cs"] elif $i == 1 then ["src/cible.cs", "src/*.cs"] else [] end))}]}' \
+    > .ai/.feature-index.json
+  jq -c '[.features[].path] | sort' .ai/.feature-index.json > .ai/.feature-index.checked
+  d="$("$self_bash" -c '. .ai/scripts/_lib.sh && feature_mesh_digest_from_witness .ai/.feature-index.checked "$PWD"')"
+  jq --arg d "$d" '. + {mesh_digest: $d}' .ai/.feature-index.json > i && mv i .ai/.feature-index.json
+  touch .ai/.feature-index.checked
+  # Trois essais, le meilleur compte : un poste chargé ne doit pas faire échouer le test.
+  best=99
+  for n in 1 2 3; do
+    SECONDS=0
+    out="$(payload "$g/src/cible.cs" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 "$self_bash" .ai/scripts/features-for-path.sh)"
+    [[ "$SECONDS" -ge "$best" ]] || best="$SECONDS"
+    [[ "$best" -ge 3 ]] || break
+  done
+  for k in core/f1 core/f1200 core/f2 core/f6 Décision-repère; do
+    [[ "$out" == *"$k"* ]] || fail "grand maillage : $k absent de la sortie"
+  done
+  [[ "$best" -lt 3 ]] || fail "grand maillage : $best s au mieux, pour un hook limité à 3 s"
+) || exit 1
+
+# Fins de ligne Windows : même texte utile que la même fiche en fins de ligne Unix.
+(
+  . .ai/scripts/_lib.sh
+  eval "$(sed -n -e '/^_ft_fences_even() {/,/^}/p' -e '/^feature_text_to() {/,/^}/p' .ai/scripts/features-for-path.sh)"
+  lf="$tmp/grand/.docs/features/core/f1200.md"
+  awk '{ printf "%s\r\n", $0 }' "$lf" > "$tmp/crlf.md"
+  feature_text_to text_lf "$lf"; feature_text_to text_crlf "$tmp/crlf.md"
+  [[ "$text_lf" == $'statut : active\n## Décisions\n\nDécision-repère.'* ]] || fail "texte utile : ordre inattendu : ${text_lf:0:80}"
+  [[ "$text_crlf" == "$text_lf" ]] || fail "texte utile : différent avec des fins de ligne Windows"
+) || exit 1
+
+# Tri préalable des motifs dans jq : même réponse et mêmes avertissements que la comparaison de
+# chaque motif par path_matches_touch.
+(
+  . .ai/scripts/_lib.sh
+  jq -n '{features: [{scope: "s", id: "i", path: "p", touches: ["src", "src/", "src//", "src/a.sh", "src/a", "src/*.sh", "src/**",
+    "**/a.sh", "sr", "src/[ab].sh", "foo**bar", "src\\a.sh", "a\tb", "é/x", "", "/", "src/a?sh", "src]a"]}]}' > "$tmp/motifs.json"
+  for p in src src/a.sh src/a "src]a" "é/x/y" /abs/x autre "src\\a.sh" "a b"; do
+    want="$(jq -r '.features[0].touches[] | [.] | @tsv' "$tmp/motifs.json" | while IFS= read -r t; do
+      [[ -z "$t" ]] || ! path_matches_touch "$p" "$t" || printf '%s\n' "$t"; done 2>&1 | sort -u)"
+    got="$(features_matching_path_ranked "$tmp/motifs.json" "$p" 2>&1 | awk -F'\t' '{ print (NF > 3 ? $4 : $0) }' | sort -u)"
+    [[ "$got" == "$want" ]] || { diff <(printf '%s\n' "$want") <(printf '%s\n' "$got") >&2; fail "tri préalable : résultat différent pour '$p'"; }
+  done
+) || exit 1
 
 # ─── 6. Fin de tour ───
 # Constructeur enveloppé : chaque lancement est noté (un index inchangé n'est pas

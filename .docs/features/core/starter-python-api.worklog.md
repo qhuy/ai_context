@@ -244,3 +244,8 @@ docs(core): clôturer la fiche starter-python-api
   dépôt Git : sur un projet pas encore versionné, `ruff format --check .` jugeait les bibliothèques et `make lint` échouait
   (reproduit). `extend-exclude = ["bin"]` dans `pyproject.toml`.
 - `make remove-example` : voir le journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils Python transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

@@ -397,6 +397,8 @@ curl -sf http://localhost:3000/sign-in/ | gq -F 'https://api.example.test' || { 
 docker ps -q --filter "volume=$(volume_prefix "$p")-web-node-modules" | while read -r c; do docker stop "$c" >/dev/null 2>&1 || true; done
 kill "$preview" 2>/dev/null || true; stop_port 3000
 for _ in $(seq 1 30); do lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
+foreign="$(find "$app" -name node_modules -prune -o ! -user "$(id -un)" -print | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "conteneur Node : des fichiers n'appartiennent pas à l'utilisateur ($foreign)"
 ok "construction en conteneur avec l'adresse de l'environnement ; prévisualisation servie sur le poste sans reconstruction"
 
 echo "═══ make dev : services, back et front ═══"

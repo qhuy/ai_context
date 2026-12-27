@@ -75,7 +75,7 @@ IN_CONTAINER = @echo "apps/mobile: no Flutter $(FLUTTER_VERSION)$(if $(filter bu
     -v $(PROJECT)-pub-cache:/root/.pub-cache -v $(PROJECT)-gradle:/root/.gradle \
     -v $(PROJECT)-mobile-dart-tool:/project/apps/mobile/.dart_tool -v $(PROJECT)-client-dart-tool:/project/packages/api-client/.dart_tool \
     -e IN_TOOLCHAIN=1 -e HOST_IDS=$$(id -u):$$(id -g) -e CI -e PROFILE -e SIZE_CHECK -e BUILD_TIMEOUT $(TOOLCHAIN) \
-    sh -c 'make --no-print-directory $@; rc=$$?; chown -R "$$HOST_IDS" /project/apps/mobile /project/packages/api-client 2>/dev/null; exit $$rc'
+    sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; make --no-print-directory $@ & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; chown -R "$$HOST_IDS" /project/apps/mobile /project/packages/api-client 2>/dev/null; exit $$rc'
 
 NEED_LOCAL = @[ "$(LOCAL_FLUTTER)" = "$(FLUTTER_VERSION)" ] || { echo "apps/mobile: make $@ needs Flutter $(FLUTTER_VERSION) (.fvmrc) on this machine, found '$(LOCAL_FLUTTER)'; see README.md"; exit 1; }
 DEPS = flutter pub get --enforce-lockfile >/dev/null

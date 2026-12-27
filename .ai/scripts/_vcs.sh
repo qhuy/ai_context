@@ -102,77 +102,91 @@ _vcs_tf_cmd() {
   command -v tf 2>/dev/null || command -v tf.exe 2>/dev/null || true
 }
 
-_vcs_normalize_path() {
-  local path="$1"
-  path="${path//$'\r'/}"
-  # Backslashes -> slashes (chemins Windows/TFVC), puis collapse des slashes
-  # répétés. Le collapse passe par sed : la substitution bash `${path//\/\//\/}`
-  # insère un backslash littéral au lieu de collapser (vérifié empiriquement —
-  # `/a/b//c` devenait `/a/b\/c`), ce qui faisait échouer la relativisation et
+# Fonctions de chemin sans sous-processus : la lecture de `tf status` les appelle pour chaque
+# ligne, et quatre programmes par ligne prenaient 26 s pour 788 changements sur un Mac, bien plus
+# sous Git Bash. Les variantes `_to` rendent leur résultat dans la variable nommée en premier
+# argument ; leurs variables locales portent un préfixe propre, à ne pas donner à cette variable.
+_vcs_normalize_path_to() {
+  local _vnp_path="$2" _vnp_unc="" _vnp_sl="/" _vnp_bs='\'
+  _vnp_path="${_vnp_path//$'\r'/}"
+  # Backslashes -> slashes (chemins Windows/TFVC), puis collapse des slashes répétés. Motif et
+  # remplacement passent par des variables : la forme `${path//\/\//\/}` insère un backslash
+  # littéral au lieu de collapser (vérifié empiriquement — `/a/b//c` devenait `/a/b\/c`), ce qui
   # rendait le gate de fraîcheur TFVC PASSANT au lieu de bloquant (fail-open).
-  path="$(printf '%s' "$path" | tr '\\' '/')"
+  _vnp_path="${_vnp_path//"$_vnp_bs"/$_vnp_sl}"
   # Chemin réseau Windows (UNC, `\\Serveur\Partage\…`) : conserver le double
   # séparateur initial, puis réduire les séparateurs répétés du reste.
-  local unc=""
-  case "$path" in
-    //[!/]*) unc="//"; path="${path#//}" ;;
+  case "$_vnp_path" in
+    //[!/]*) _vnp_unc="//"; _vnp_path="${_vnp_path#//}" ;;
   esac
-  path="$unc$(printf '%s' "$path" | sed 's#//*#/#g')"
-  path="${path#./}"
-  printf '%s\n' "$path"
+  while [[ "$_vnp_path" == *//* ]]; do
+    _vnp_path="${_vnp_path//"$_vnp_sl$_vnp_sl"/$_vnp_sl}"
+  done
+  _vnp_path="$_vnp_unc$_vnp_path"
+  printf -v "$1" '%s' "${_vnp_path#./}"
 }
 
-_vcs_trim() {
-  local value="$1"
-  value="${value#"${value%%[![:space:]]*}"}"
-  value="${value%"${value##*[![:space:]]}"}"
-  printf '%s\n' "$value"
+_vcs_normalize_path() {
+  local _vn_out
+  _vcs_normalize_path_to _vn_out "$1"
+  printf '%s\n' "$_vn_out"
 }
 
-_vcs_relativize_path() {
-  local root="$1"
-  local path="$2"
-  local root_norm path_norm prefix_len root_prefix
-  root_norm="$(_vcs_normalize_path "$root")"
-  path_norm="$(_vcs_normalize_path "$path")"
+_vcs_trim_to() {
+  local _vt_value="$2"
+  _vt_value="${_vt_value#"${_vt_value%%[![:space:]]*}"}"
+  _vt_value="${_vt_value%"${_vt_value##*[![:space:]]}"}"
+  printf -v "$1" '%s' "$_vt_value"
+}
+
+# _vcs_has_prefix <chemin> <préfixe> <libre|exacte> — préfixe littéral, casse ignorée (`libre`) ou
+# non. L'état de nocasematch de l'appelant est rétabli.
+_vcs_has_prefix() {
+  local _vhp_saved="-u" _vhp_rc=1
+  shopt -q nocasematch && _vhp_saved="-s"
+  if [[ "$3" == "libre" ]]; then shopt -s nocasematch; else shopt -u nocasematch; fi
+  [[ "$1" == "$2"* ]] && _vhp_rc=0
+  shopt "$_vhp_saved" nocasematch
+  return "$_vhp_rc"
+}
+
+_vcs_relativize_path_to() {
+  local _vrp_root _vrp_path _vrp_prefix _vrp_case=exacte
+  _vcs_normalize_path_to _vrp_root "$2"
+  _vcs_normalize_path_to _vrp_path "$3"
   # Git Bash et Cygwin écrivent la racine `/c/Work/Repo` ou `/cygdrive/c/Work/Repo`, tf.exe
   # `C:\Work\Repo\…` : sans cette conversion, aucun changement en attente n'était vu sous Windows.
-  case "$root_norm|$path_norm" in
-    /cygdrive/[A-Za-z]/*\|[A-Za-z]:/*|/cygdrive/[A-Za-z]\|[A-Za-z]:/*) root_norm="${root_norm#/cygdrive}" ;;
+  case "$_vrp_root|$_vrp_path" in
+    /cygdrive/[A-Za-z]/*\|[A-Za-z]:/*|/cygdrive/[A-Za-z]\|[A-Za-z]:/*) _vrp_root="${_vrp_root#/cygdrive}" ;;
   esac
-  case "$root_norm|$path_norm" in
-    /[A-Za-z]/*\|[A-Za-z]:/*|/[A-Za-z]\|[A-Za-z]:/*) root_norm="${root_norm:1:1}:${root_norm:2}" ;;
+  case "$_vrp_root|$_vrp_path" in
+    /[A-Za-z]/*\|[A-Za-z]:/*|/[A-Za-z]\|[A-Za-z]:/*) _vrp_root="${_vrp_root:1:1}:${_vrp_root:2}" ;;
   esac
   # Préfixe de comparaison terminé par un seul séparateur, que la racine soit
   # saisie avec ou sans séparateur final (`C:\Work\Repo\`, `/a/b/`) ou soit la
   # racine d'un lecteur (`C:\`) ou du système (`/`).
-  case "$root_norm" in
-    */) root_prefix="$root_norm" ;;
-    *) root_prefix="$root_norm/" ;;
-  esac
+  _vrp_prefix="${_vrp_root%/}/"
 
   # Les chemins Windows sont insensibles à la casse. nocasematch suit la locale
   # active, y compris pour Unicode sous une locale UTF-8, sans modifier le
   # suffixe rendu par TFVC. Le slash ajouté protège Repo de Repo2.
   # Lecteur (`C:/…`) ou chemin réseau (`//serveur/…`) : comparaison Windows.
-  case "$root_norm|$path_norm" in
-    [A-Za-z]:/*\|[A-Za-z]:/*|[A-Za-z]:\|[A-Za-z]:/*|//*\|//*)
-      # Sous-shell : nocasematch reste borné à cette comparaison.
-      if (shopt -s nocasematch; [[ "$path_norm" == "$root_prefix"* ]]); then
-        prefix_len=${#root_prefix}
-        printf '%s\n' "${path_norm:$prefix_len}"
-      else
-        printf '%s\n' "${path_norm#./}"
-      fi
-      return 0
-      ;;
+  # Ailleurs : sensible à la casse, même si l'appelant a activé nocasematch.
+  case "$_vrp_root|$_vrp_path" in
+    [A-Za-z]:/*\|[A-Za-z]:/*|[A-Za-z]:\|[A-Za-z]:/*|//*\|//*) _vrp_case=libre ;;
   esac
-  # Comparaison POSIX sensible à la casse, même si l'appelant a activé nocasematch.
-  if (shopt -u nocasematch; [[ "$path_norm" == "$root_prefix"* ]]); then
-    printf '%s\n' "${path_norm#"$root_prefix"}"
+  if _vcs_has_prefix "$_vrp_path" "$_vrp_prefix" "$_vrp_case"; then
+    _vrp_path="${_vrp_path:${#_vrp_prefix}}"
   else
-    printf '%s\n' "${path_norm#./}"
+    _vrp_path="${_vrp_path#./}"
   fi
+  printf -v "$1" '%s' "$_vrp_path"
+}
+
+_vcs_relativize_path() {
+  local _vr_out
+  _vcs_relativize_path_to _vr_out "$1" "$2"
+  printf '%s\n' "$_vr_out"
 }
 
 # module_installed <nom> [racine] — vrai sauf si `.ai/modules.tsv` déclare le module
@@ -311,11 +325,10 @@ _vcs_tf_status_output() {
   # (`C:/Program Files/Git/recursive`) : `tf` peut alors répondre « aucun changement » sans erreur,
   # et les contrôles passent à tort. Les deux variables coupent cette réécriture pour les formes à
   # barre oblique, gardées pour un client qui refuserait le tiret.
+  # Format détaillé seulement : le format bref ne donne aucun chemin lisible par la boucle
+  # ci-dessous. Y retomber changeait un échec de `tf` en liste vide, donc en contrôles acceptés.
   if "$tf_cmd" status -recursive -format:detailed >"$status_tmp" 2>/dev/null \
-    || MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$tf_cmd" status /recursive /format:detailed >"$status_tmp" 2>/dev/null \
-    || "$tf_cmd" status -recursive >"$status_tmp" 2>/dev/null \
-    || MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$tf_cmd" status /recursive >"$status_tmp" 2>/dev/null \
-    || "$tf_cmd" status >"$status_tmp" 2>/dev/null; then
+    || MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$tf_cmd" status /recursive /format:detailed >"$status_tmp" 2>/dev/null; then
     cat "$status_tmp"
     rm -f "$status_tmp"
     return 0
@@ -353,7 +366,7 @@ _vcs_tfvc_pending_paths() {
     esac
 
     value="${line#*:}"
-    value="$(_vcs_trim "$value")"
+    _vcs_trim_to value "$value"
     [[ -z "$value" || "$value" == "<null>" || "$value" == "(null)" ]] && continue
 
     # Team Explorer Everywhere peut préfixer le chemin local avec la machine :
@@ -369,7 +382,7 @@ _vcs_tfvc_pending_paths() {
 
     # La valeur doit ressembler à un chemin absolu local (Unix ou lettre de lecteur
     # Windows). `Change: edit` ou `État : modifié` sont écartés ici.
-    value_norm="$(_vcs_normalize_path "$value")"
+    _vcs_normalize_path_to value_norm "$value"
     case "$value_norm" in
       /*) ;;
       [A-Za-z]:/*) ;;
@@ -377,8 +390,8 @@ _vcs_tfvc_pending_paths() {
     esac
 
     # N'accepter que ce qui est réellement SOUS la racine : hors workspace,
-    # _vcs_relativize_path rend le chemin inchangé (donc encore absolu).
-    rel="$(_vcs_relativize_path "$root" "$value")"
+    # _vcs_relativize_path_to rend le chemin inchangé (donc encore absolu).
+    _vcs_relativize_path_to rel "$root" "$value"
     [[ -z "$rel" ]] && continue
     case "$rel" in
       /*|[A-Za-z]:/*) continue ;;

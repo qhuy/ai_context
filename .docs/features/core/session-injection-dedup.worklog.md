@@ -133,3 +133,6 @@
 
 - Sur le Mac de GitHub, l'appel borné prenait 4 secondes pour une limite de 3 : la machine était lente, la borne du verrou inchangée. Le test mesure
   d'abord un appel ordinaire et accepte 3 secondes de plus. Aucun changement du hook.
+## 2026-12-27 — traversée par `core/hooks-sans-sous-processus`, grand maillage
+
+- `features-for-path.sh` : table des dépendances limitée aux fiches retenues, blocs de code comptés ligne par ligne ; mémoire de session et sortie inchangées (18 chemins sur 745 fiches, octet pour octet).

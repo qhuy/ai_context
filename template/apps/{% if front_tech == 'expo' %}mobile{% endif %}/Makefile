@@ -51,10 +51,15 @@ DEPS = h="$$(cat package-lock.json | cksum)"; \
 # A shell command, run here or in the Node image (project mounted; node_modules
 # and the npm cache in volumes named after this project).
 ifeq ($(CONTAINER),1)
-  RUN = docker run --rm $(DOCKER_FLAGS) -e CI -e IN_CONTAINER=1 \
+  # Runs the command given ($$1); a stop is passed on to it, and the files it wrote,
+  # root's in the container, always go back to the user of this machine.
+  GIVE_BACK = sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; exec 3<&0; sh -c "$$1" <&3 3<&- & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; \
+    while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; [ -z "$$s" ] || sleep 1; \
+    find /project/apps/mobile /project/packages/api-client -name node_modules -prune -o ! -user "$${HOST_IDS%%:*}" -exec chown -h "$$HOST_IDS" {} +; exit $$rc' sh
+  RUN = mkdir -p node_modules && docker run --rm -e TINI_KILL_PROCESS_GROUP=1 -e HOST_IDS=$$(id -u):$$(id -g) $(DOCKER_FLAGS) -e CI -e IN_CONTAINER=1 \
     -v "$(abspath $(ROOT))":/project -w /project/apps/mobile \
     -v $(PROJECT)-mobile-node-modules:/project/apps/mobile/node_modules \
-    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) sh -c
+    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) $(GIVE_BACK)
 else
   RUN = sh -c
 endif

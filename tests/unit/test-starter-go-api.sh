@@ -443,6 +443,8 @@ code="$(curl -sS -c "$kc2" -b "$kc2" -o "$tmp/kc-again.html" -w '%{http_code}' "
 ok "V3.3.2 contre Keycloak : sous max_age (SESSION_IDLE_TTL) la session du fournisseur reconnecte, au-delà le mot de passe est redemandé"
 docker stop -t 10 "$(basename "$p")-api-toolchain-dev" >/dev/null 2>&1 || fail "make dev : conteneur du back introuvable"
 wait "$dev_pid" 2>/dev/null || true
+foreign="$(find "$p/apps/api" ! -user "$(id -un)" | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "make dev en conteneur : l'arrêt laisse des fichiers qui n'appartiennent pas à l'utilisateur ($foreign)"
 gq -F 'no local Go, make dev in the toolchain container' "$tmp/make-dev.log" || fail "make dev : l'image d'outils n'a pas été employée"
 ok "make dev sans Go sur le poste : PostgreSQL, Keycloak, migrations et API ; connexion d'alice par le formulaire de Keycloak (PKCE), session HttpOnly, note créée avec le jeton CSRF, déconnexion révoquée"
 
@@ -471,6 +473,8 @@ authz="$(sed -n 's/^[Ll]ocation: //p' "$tmp/login-env.h" | tr -d '\r')"
   || { cat "$tmp/login-env.h"; fail "make dev sans Go : l'émetteur ou l'adresse publique de l'environnement ne sont pas appliqués ($authz)"; }
 docker stop -t 10 "$(basename "$p")-api-toolchain-dev" >/dev/null 2>&1 || fail "make dev sans Go : conteneur du back introuvable"
 wait "$dev_pid" 2>/dev/null || true
+foreign="$(find "$p/apps/api" ! -user "$(id -un)" | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "make dev en conteneur : l'arrêt laisse des fichiers qui n'appartiennent pas à l'utilisateur ($foreign)"
 cp "$tmp/env.keep" "$p/.env"
 ok "make dev sans Go : port, émetteur, port du fournisseur et adresse publique pris dans l'environnement avant le fichier"
 

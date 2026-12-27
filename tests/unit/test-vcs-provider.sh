@@ -230,6 +230,38 @@ EOF
   fi
 done
 
+# Relevé détaillé en échec, relevé bref accepté : le format bref ne donne aucun chemin lisible. Y
+# retomber rendait une liste vide avec le code 0, donc des contrôles acceptés à tort.
+cat > "$loc_tf/tf" <<EOF
+#!/bin/sh
+case "\$*" in *detailed*) exit 1 ;; esac
+printf 'app.cs edit $loc_ws/src/app.cs\n'
+EOF
+if brief_out="$(run_pending 2>/dev/null)"; then
+  fail "relevé détaillé en échec : accepté (sortie '$brief_out'), le contrôle passerait à tort"
+else
+  pass "relevé détaillé en échec : refus, même si le format bref répond"
+fi
+
+# Aucun programme par ligne : un relevé de 300 changements n'appelle ni tr ni sed.
+{
+  printf '#!/bin/sh\n[ "$1" = status ] || exit 1\ncat "%s"\n' "$loc_tf/releve"
+} > "$loc_tf/tf"
+for ((n = 1; n <= 300; n++)); do printf '  Local item: [POSTE] %s/src//f%s.cs\n' "$loc_ws" "$n"; done > "$loc_tf/releve"
+for c in tr sed; do
+  printf '#!/bin/sh\necho %s >> "%s"\nexec "%s" "$@"\n' "$c" "$loc_tf/lances" "$(command -v "$c")" > "$loc_tf/$c"
+  chmod +x "$loc_tf/$c"
+done
+: > "$loc_tf/lances"
+n="$(run_pending | grep -c '^src/f[0-9]*\.cs$')"
+launched="$(wc -l < "$loc_tf/lances" | tr -d ' ')"
+rm -f "$loc_tf/tr" "$loc_tf/sed"
+if [[ "$n" -eq 300 && "$launched" -le 10 ]]; then
+  pass "relevé de 300 changements lu sans programme par ligne ($launched tr ou sed)"
+else
+  fail "relevé de 300 changements : $n chemins, $launched tr ou sed lancés"
+fi
+
 # Windows/TFVC compare la racine sans sensibilité à la casse, tout en gardant
 # le suffixe tel que le client l'a rendu et en respectant la frontière dossier.
 make_fake_tf "  Local item: c:\\work\\repo\\src\\App.cs

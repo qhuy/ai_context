@@ -10,16 +10,31 @@
 
 ## [3.0.3] — 2026-12-27
 
-> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, et par une relecture de la 3.0.2. Aucun réglage à changer.
+> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
+> sur un grand projet TFVC. Aucun réglage à changer.
 
 ### Corrigé
 
+- **Le rappel des fiches arrive aussi dans un grand projet** (`core/hooks-sans-sous-processus`) : avant une modification, il a
+  3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
+  seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
+  minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
+- **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
+  Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
+- **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
+  dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.
 - **`make remove-example` échouait toujours** dans les projets de départ (`core/starter-engine`) : yq refusait une coupure de
   ligne, alors que les dossiers de l'exemple étaient déjà supprimés dans le back. Un projet déjà créé garde son ancien Makefile :
   y mettre l'expression donnée à `yq` sur une seule ligne, sans `\` à l'intérieur.
+- **Les commandes lancées en conteneur laissaient des fichiers de l'administrateur** (`core/starter-engine`) sous Linux : après
+  l'arrêt de `make dev` pour un back, et toujours pour React et Expo. Les commandes suivantes pouvaient échouer. L'arrêt est
+  maintenant propre et rend les fichiers. Un projet déjà créé garde son ancien Makefile ;
+  `sudo chown -R "$(id -u):$(id -g)" apps packages` répare les fichiers.
+- **Projets de départ React et Expo** (`core/starter-react-web`, `core/starter-expo-app`) : Playwright passe à 1.60.0, car la 1.59.1
+  n'arrivait pas à installer Chromium avec Node 26. Un projet déjà créé doit relever `@playwright/test` et `playwright-core`.
 - **Projet de départ .NET** (`core/starter-dotnet-api`) : `Microsoft.Bcl.Cryptography` passe à 10.0.16, les versions 10.0.0 à 10.0.15
   étant vulnérables (GHSA-jhxf-6qff-p2jg). Un projet déjà créé doit relever ce paquet lui-même.
 - **Projet de départ Python** (`core/starter-python-api`) : `make lint` n'examine plus les bibliothèques gardées dans `bin/` quand

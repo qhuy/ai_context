@@ -103,7 +103,7 @@ lint test build audit dev migrate conformance remove-example:
 	  -e TEST_DATABASE_URL='$(call to_net,$(TEST_DATABASE_URL))' -e DATABASE_URL='$(call to_net,$(or $(DATABASE_URL),$(call env_value,DATABASE_URL)))' \
 	  -e API_IMAGE_NETWORK=$(COMPOSE_NET) -e IMAGE=$(IMAGE) -e NUGET_PACKAGES=/project/apps/api/bin/.nuget/packages \
 	  -e DOTNET_CLI_HOME=/project/apps/api/bin/.dotnet -e GOMODCACHE=/project/apps/api/bin/.go/mod -e GOCACHE=/project/apps/api/bin/.go/cache \
-	  $(DEV_ARGS) $(TOOLCHAIN) sh -c 'make --no-print-directory $@; rc=$$?; chown -R "$$HOST_IDS" /project/apps/api /project/infra/conformance /project/packages 2>/dev/null; exit $$rc'
+	  $(DEV_ARGS) $(TOOLCHAIN) sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; make --no-print-directory $@ & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; chown -R "$$HOST_IDS" /project/apps/api /project/infra/conformance /project/packages 2>/dev/null; exit $$rc'
 
 else
 lint:

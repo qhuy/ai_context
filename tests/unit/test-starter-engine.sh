@@ -140,6 +140,16 @@ expected_starter_files() {
   fi
   if [[ "$ci" == yes ]]; then printf '%s\n' .github/workflows/app-ci.yml .github/dependabot.yml; fi
 }
+# Un make check réel laisse ses sorties dans le projet (obj/, .venv/, caches) : ce que les
+# .gitignore livrés ignorent n'est pas du code de départ. Un fichier livré par le gabarit
+# mais ignoré manquerait, lui, à la liste attendue.
+without_ignored() { # liste de chemins sur l'entrée standard, depuis la racine du projet
+  local list ignored
+  list="$(cat)"
+  ignored="$(git --git-dir="$tmp/ignore.git" --work-tree=. -c core.excludesFile=/dev/null check-ignore --no-index --stdin <<<"$list" || true)"
+  grep -vxF -f <(printf '%s\n' "$ignored" | sed '/^$/d') <<<"$list" | sed '/^$/d' || true
+}
+git init -q --bare "$tmp/ignore.git"
 actual_starter_files() {
   ( cd "$1"
     # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
@@ -157,7 +167,7 @@ actual_starter_files() {
         [[ -e "$f" ]] && echo "$f"
       done
       find .docs/features -name 'starter-*.md' 2>/dev/null || true
-    } | sort )
+    } | sort | without_ignored )
 }
 same_files() { # <rendu> <attendu...>
   local dir="$1"; shift

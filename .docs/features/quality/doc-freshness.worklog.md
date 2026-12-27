@@ -333,3 +333,8 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-12-27 — surface traversée par `quality/ci-guard`
 
 - `ai-context-check.yml` installe `rsync` sous Windows et yq 4.54.3 partout. Les contrôles lancés ne changent pas.
+
+## 2026-12-27 — formulation de la fiche
+
+- La description du code de retour 1 employait des mots que `check-feature-docs.sh --strict` prend pour un reste à écrire :
+  ce contrôle, rejoué par GitHub, échouait. Formulation changée, aucun comportement modifié.

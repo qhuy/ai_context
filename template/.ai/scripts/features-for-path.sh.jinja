@@ -149,16 +149,30 @@ seen_feature_key() {
 # Table des fiches, lue par un seul jq (auparavant un jq par fiche et par
 # question) : une ligne « clé 0x1e path 0x1e dépendances séparées par 0x1f ».
 # Mêmes valeurs que les requêtes d'origine pour des textes sans retour à la
-# ligne ni séparateur 0x1e/0x1f (contrat de l'index).
+# ligne ni séparateur 0x1e/0x1f (contrat de l'index). Seules y entrent les fiches
+# retenues (`feature_table_seeds`) et leurs dépendances, de proche en proche :
+# chercher en bash dans la table de 700 fiches prenait une demi-seconde par clé.
+feature_table_seeds=""
 feature_table=""
 feature_table_loaded=0
 load_feature_table() {
   [[ "$feature_table_loaded" == "1" ]] && return 0
   feature_table_loaded=1
-  feature_table=$(jq -r '
-    .features[]
+  feature_table=$(jq -r --arg seeds "$feature_table_seeds" '
+    def deps: try [(.depends_on // [])[] | tostring] catch [];
+    . as $index
+    | [.features[] | {key: (.scope + "/" + .id), deps: deps}] as $all
+    | (reduce $all[] as $f ({}; .[$f.key] += $f.deps)) as $graph
+    | {seen: {}, todo: ($seeds | split("\n"))}
+    | until(.todo == [];
+        .seen as $seen
+        | [.todo[] | select($seen[.] | not)] as $new
+        | {seen: (reduce $new[] as $k ($seen; .[$k] = true)), todo: [$new[] | $graph[.] // [] | .[]]})
+    | .seen as $wanted
+    | $index.features[]
+    | select($wanted[.scope + "/" + .id])
     | [(.scope + "/" + .id), ((.path // "") | tostring),
-       ((try [(.depends_on // [])[] | tostring] catch []) | join("\u001f"))]
+       (deps | join("\u001f"))]
     | join("\u001e")
   ' "$index_file" 2>/dev/null) || feature_table=""
 }
@@ -243,6 +257,19 @@ feature_seen_lock() {
   return 0
 }
 
+# _ft_fences_even <texte> — nombre pair de ``` (aucun bloc de code ouvert). Ligne par
+# ligne : sous Bash 3.2, `${texte//.../}` sur 100 Ko prenait plus de 7 secondes.
+_ft_fences_even() {
+  local _ffe_line _ffe_rest _ffe_odd=0
+  [[ "$1" == *\`\`\`* ]] || return 0
+  while IFS= read -r _ffe_line; do
+    [[ "$_ffe_line" == *\`\`\`* ]] || continue
+    _ffe_rest="${_ffe_line//\`\`\`/}"
+    _ffe_odd=$(((_ffe_odd + ({% raw %}${#_ffe_line}{% endraw %} - {% raw %}${#_ffe_rest}{% endraw %}) / 3) % 2))
+  done <<< "$1"
+  [[ "$_ffe_odd" -eq 0 ]]
+}
+
 # feature_text_to <var> <fichier> — texte utile de la fiche, sans sous-processus :
 # état et reprise en une ligne, puis Résumé, Invariants et Décisions, puis le reste
 # du corps dans son ordre. Le frontmatter (liste des chemins, mots-clés) n'aide pas
@@ -251,7 +278,15 @@ feature_seen_lock() {
 feature_text_to() {
   local LC_ALL=C _ft_raw _ft_front="" _ft_body _ft_meta="" _ft_line _ft_name _ft_rest _ft_section _ft_first=""
   _aic_read_file_to _ft_raw "$2" 200000 || return 1
-  _ft_raw="${_ft_raw//$'\r'/}"
+  # Même lenteur de Bash 3.2 sur un fichier aux fins de ligne Windows : `tr` à la place.
+  if [[ "$_ft_raw" == *$'\r'* ]]; then
+    if _aic_bash_at_least 4 1; then
+      _ft_raw="${_ft_raw//$'\r'/}"
+    else
+      _ft_raw="$(printf '%s' "$_ft_raw" | tr -d '\r'; printf x)"
+      _ft_raw="${_ft_raw%x}"
+    fi
+  fi
   _ft_body="$_ft_raw"
   if [[ "$_ft_raw" == $'---\n'* && "$_ft_raw" == *$'\n---\n'* ]]; then
     _ft_front="${_ft_raw%%$'\n---\n'*}"
@@ -274,10 +309,8 @@ feature_text_to() {
       _ft_section="${_ft_section%%$'\n## '*}"
     fi
     # Titre ou coupure dans un bloc de code (``` ouvert) : ordre du fichier gardé.
-    _ft_line="${_ft_rest//\`\`\`/}"
-    [[ $((({% raw %}${#_ft_rest}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
-    _ft_line="${_ft_section//\`\`\`/}"
-    [[ $((({% raw %}${#_ft_section}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
+    _ft_fences_even "$_ft_rest" || continue
+    _ft_fences_even "$_ft_section" || continue
     _ft_body="$_ft_rest${_ft_body:$(({% raw %}${#_ft_rest}{% endraw %} + 1 + {% raw %}${#_ft_section}{% endraw %}))}"
     _ft_first+="${_ft_section%$'\n'}"$'\n\n'
   done
@@ -603,6 +636,9 @@ if [[ -f "$index_file" ]]; then
     fi
 
     # Construit la sortie matches + add_feature_key sur chaque feature gardée
+    while IFS=$'\t' read -r tier plen wcs relevance_penalty scope id fpath touch; do
+      [[ -z "$scope" ]] || feature_table_seeds+="$scope/$id"$'\n'
+    done <<< "$kept_lines"
     while IFS=$'\t' read -r tier plen wcs relevance_penalty scope id fpath touch; do
       [[ -z "$scope" ]] && continue
       matches+="  • ${scope}/${id} (${fpath})"$'\n'

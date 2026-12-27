@@ -1737,6 +1737,13 @@ path_matches_touch() {
   return 1
 }
 
+# Écarte d'avance, dans le jq qui lit l'index, les motifs sans joker qui ne couvrent pas `$path` :
+# mêmes règles que le premier cas de path_matches_touch, qui reste seul juge du reste. Sur un index
+# de 10 000 motifs, une centaine seulement arrive à la boucle bash. Un motif à joker, à barre
+# oblique inverse ou à caractère de contrôle passe toujours (avertissement « non supporté » gardé).
+_AIC_TOUCH_PREFILTER_JQ='def may_match($path): tostring as $t | ($t | if endswith("/") then .[:-1] else . end) as $n
+  | ($t | test("[*?\\[\\\\\t\n\r]")) or $path == $t or $path == $n or ($path | startswith($n + "/"));'
+
 features_matching_path() {
   local index_file="$1"
   local rel_path="$2"
@@ -1766,7 +1773,7 @@ features_matching_path() {
       2) strict_seen=1 ;;  # pattern unsupported en mode strict, propager après
       *) ;;
     esac
-  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
+  done < <(jq -r --arg path "$rel_path" "$_AIC_TOUCH_PREFILTER_JQ"'.features[] | . as $f | ($f.touches // [])[] | select(may_match($path)) | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
 
   printf '%s' "$raw_output" | awk '!seen[$0]++'
 
@@ -1807,7 +1814,7 @@ features_matching_path_ranked() {
       2) strict_seen=1 ;;
       *) ;;
     esac
-  done < <(jq -r '.features[] | . as $f | ($f.touches // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
+  done < <(jq -r --arg path "$rel_path" "$_AIC_TOUCH_PREFILTER_JQ"'.features[] | . as $f | ($f.touches // [])[] | select(may_match($path)) | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
 
   printf '%s' "$raw_output" | awk '!seen[$0]++'
 
@@ -1871,7 +1878,7 @@ features_matching_shared_path() {
     if path_matches_touch "$rel_path" "$touch"; then
       matches+=("$scope"$'\t'"$id"$'\t'"$feature_path")
     fi
-  done < <(jq -r '.features[] | . as $f | ($f.touches_shared // [])[] | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
+  done < <(jq -r --arg path "$rel_path" "$_AIC_TOUCH_PREFILTER_JQ"'.features[] | . as $f | ($f.touches_shared // [])[] | select(may_match($path)) | [$f.scope, $f.id, $f.path, .] | @tsv' < "$index_file" 2>/dev/null)
   [[ ${#matches[@]} -gt 0 ]] || return 0
   printf '%s\n' "${matches[@]}" | awk '!seen[$0]++'
 }
