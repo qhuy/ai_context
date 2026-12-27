@@ -157,14 +157,14 @@ depends_on: []
 touches: []
 ---
 MD
-  (
-    sleep 0.2
-    perl -0pi -e 's/valeur avant scan/valeur après scan/' .docs/features/core/concurrent.md
-  ) &
-  editor_pid=$!
-  AI_CONTEXT_INDEX_BUILD_TEST_DELAY=1 \
+  # La pause du build, reconnue à sa durée, écrit elle-même : la modification tombe
+  # toujours entre la lecture et la vérification, même sur une machine lente.
+  mkdir -p "$tmp/pause"
+  printf '#!/bin/bash\n[[ "$1" != 0.017 ]] || perl -0pi -e "s/valeur avant scan/valeur après scan/" .docs/features/core/concurrent.md\nexec "%s" "$@"\n' \
+    "$(type -P sleep)" > "$tmp/pause/sleep"
+  chmod +x "$tmp/pause/sleep"
+  PATH="$tmp/pause:$PATH" AI_CONTEXT_INDEX_BUILD_TEST_DELAY=0.017 \
     bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>"$tmp/concurrent.err"
-  wait "$editor_pid"
   jq -e '.features[] | select(.id == "concurrent") | .keywords == ["valeur après scan"]' \
     .ai/.feature-index.json >/dev/null \
     || fail "le build a publié un mélange d'états pendant une modification concurrente"

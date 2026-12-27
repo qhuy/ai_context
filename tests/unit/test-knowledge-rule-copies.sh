@@ -39,7 +39,7 @@ printf 'voisin=../voisin\n' > "$tmp/a/.ai/neighbors.local"
 
 cd "$tmp/a"
 k() { bash .ai/scripts/knowledge.sh "$@"; }
-snapshot() { find "$tmp/a" "$tmp/voisin" -path "$tmp/a/.git" -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum | shasum; }
+snapshot() { find "$tmp/a" "$tmp/voisin" -path "$tmp/a/.git" -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 cksum | cksum; }
 before="$(snapshot)"
 
 # --- Référence locale -------------------------------------------------------

@@ -1126,3 +1126,8 @@ docs(workflow): clore de nouveau la fiche aic-dev-chantier-autonome (lot 9)
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `yq_v4` passe de `dev-batch.sh` à `_lib.sh` et essaie l'outil : le yq en Python, qui s'annonce aussi en 4.x, était accepté. Refus et codes inchangés. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `dev-batch.sh` transmet ses chemins à `yq` sans réécriture.
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-dev-batch.sh`, `test-dev-launch.sh`.

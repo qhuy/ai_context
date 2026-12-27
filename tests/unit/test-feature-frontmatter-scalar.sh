@@ -51,8 +51,9 @@ printf -- '---\nid: x\nstatus:\n---\n' > "$tmp/e2.md"
 printf -- '# pas de frontmatter\nstatus: active\n' > "$tmp/e4.md"
 [[ "$(st "$tmp/e4.md" status)" == 2 && -z "$(feature_frontmatter_scalar "$tmp/e4.md" status || true)" ]] || fail 'fichier sans frontmatter : état 2, aucune valeur'
 n=$((n + 5))
-if [[ "$(id -u)" -ne 0 ]]; then
-  printf -- '---\nid: x\nstatus: done\n---\n' > "$tmp/e5.md"; chmod 000 "$tmp/e5.md"
+printf -- '---\nid: x\nstatus: done\n---\n' > "$tmp/e5.md"; chmod 000 "$tmp/e5.md"
+# Superutilisateur ou Windows : le fichier reste lisible, le cas n'existe pas.
+if [[ ! -r "$tmp/e5.md" ]]; then
   [[ "$(st "$tmp/e5.md" status)" == 2 ]] || { chmod 600 "$tmp/e5.md"; fail 'fichier illisible (chmod 000) : état 2'; }
   chmod 600 "$tmp/e5.md"; n=$((n + 1))
 fi

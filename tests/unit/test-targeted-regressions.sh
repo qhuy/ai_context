@@ -4,6 +4,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/windows.sh
+. "$PWD/tests/lib/windows.sh"
 
 tmp="$(mktemp -d /tmp/aic-targeted-regressions-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
@@ -72,7 +74,8 @@ progress:
 ---
 # Fallback parser
 FEAT
-  PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/build-feature-index.sh --write >/dev/null
+  mkdir -p "$tmp/outils"; link_tool "$(type -P jq)" "$tmp/outils" jq
+  PATH="$tmp/outils:/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/build-feature-index.sh --write >/dev/null
   jq -e '
     .features[]
     | select(.id == "fallback")

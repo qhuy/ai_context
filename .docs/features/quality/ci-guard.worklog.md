@@ -115,3 +115,7 @@
 - **Limite de 30 minutes par test atteinte** sous Linux par `test-starter-api-contract` et `test-starter-dotnet-api`, encore en progression :
   90 minutes dans `template-smoke-test`, là seulement. Aucun test n'est sauté.
 - HANDOFF : `core/starter-engine` pour le Mac sans Go ni Docker.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `template-smoke-test` se lance à la main sur un seul système (`os`) et sur quelques tests (`tests`) ; sans choix, le contrôle complet est inchangé.

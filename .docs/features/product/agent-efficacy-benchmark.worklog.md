@@ -530,3 +530,7 @@
   hypothèse ; l'écart de 9 contre 6 sur 12 est annoncé trop petit pour être établi. Les refus (3 et 1 sur 12, puis quatre
   `CHANGELOG.md` et un fichier de test) ont été recalculés depuis les résultats par essai : exacts.
 - Les 13 scripts de correction et de référence annoncent leur langage à shellcheck, par un commentaire en première ligne.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- scripts et tests du banc d'essai : UTF-8 annoncé partout, et `bash` cherché par `shutil.which`, car Windows en trouve un autre (WSL) avant Git Bash.

@@ -86,14 +86,18 @@ _vcs_config_provider() {
   _vcs_config_provider_from_file "$config_file"
 }
 
+# Sous Windows, un hook lancé par git reçoit un PWD de la forme `C:/depot` : la remontée finit
+# à `C:`, jamais à `/`. Elle s'arrête donc dès qu'il ne reste plus de dossier parent à retirer.
 _vcs_find_ai_root() {
-  local dir="${1:-$PWD}"
+  local dir="${1:-$PWD}" parent
   while [[ "$dir" != "/" && -n "$dir" ]]; do
     if [[ -f "$dir/.ai/index.md" ]]; then
       printf '%s\n' "$dir"
       return 0
     fi
-    dir="$(dirname "$dir")"
+    parent="${dir%/*}"
+    [[ "$parent" != "$dir" ]] || break
+    dir="$parent"
   done
   return 1
 }

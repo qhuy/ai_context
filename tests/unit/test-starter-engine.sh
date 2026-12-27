@@ -575,9 +575,9 @@ ls "$wit"/witness-* >/dev/null 2>&1 && fail "GEN-5 : make check a continué apr�
 grep -qE 'apps/web \(react\)|front \(react\)|==> apps/web: make' "$tmp/witness.log" && fail "GEN-5 : make check a lancé le front après l'échec du back"
 
 # remove-example n'écrit aucun profil ; back seul : ni client, ni erreur.
-before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
+before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | cksum)"
 make -s -C "$pd" remove-example >/dev/null || fail "GEN-5 : make remove-example en échec"
-after="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
+after="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | cksum)"
 [[ "$before" == "$after" ]] || fail "GEN-5 : make remove-example a créé ou retiré un fichier sur le socle vide"
 # La suite (infra/conformance) lit la variable ; la configuration ne la fixe jamais.
 grep -rq --exclude-dir=conformance 'CONFORMANCE_PROFILE' "$pd/.env.example" "$pd/infra" && fail "GEN-5 : un profil de conformité est écrit dans la configuration"

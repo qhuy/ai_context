@@ -74,7 +74,7 @@ done
 bash -c '. "$1"; knowledge_reference_review_json "$2"' _ "$p/.ai/scripts/_knowledge-review.sh" "$p/.docs/features/reference/ref-signee.md" \
   | jq -e '.reviewed == true' >/dev/null || fail "préparation : la relecture signée de ref-signee devrait être valide"
 
-snapshot() { (cd "$p" && find .docs -type f -name '*.md' -print0 | sort -z | xargs -0 shasum); }
+snapshot() { (cd "$p" && find .docs -type f -name '*.md' -print0 | sort -z | xargs -0 cksum); }
 acc() { awk '/^---$/{c++; next} c==1 && /^accuracy:/{sub(/^accuracy:[[:space:]]*/, ""); print}' "$p/.docs/features/$1.md"; }
 migrate() { (cd "$p" && bash .ai/scripts/aic.sh migrate reference-accuracy "$@" 2>&1); }
 

@@ -15,6 +15,8 @@ on:
       - 'tests/smoke-test.sh'
       - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
+      - 'tests/lib/**'
+      - '.gitattributes'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
       - '.github/workflows/review-evidence.yml'
@@ -32,17 +34,31 @@ on:
       - 'tests/smoke-test.sh'
       - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
+      - 'tests/lib/**'
+      - '.gitattributes'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
       - '.github/workflows/review-evidence.yml'
-  workflow_dispatch: {}
+  # Lancement à la main : un seul système, et au besoin quelques tests seulement
+  # (gh workflow run template-smoke-test.yml --ref <branche> -f os=windows-latest -f tests="tests/unit/test-x.sh").
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Système à contrôler
+        type: choice
+        options: [tous, ubuntu-latest, macos-latest, windows-latest]
+        default: tous
+      tests:
+        description: Tests à jouer, séparés par des espaces (vide = contrôle complet)
+        type: string
+        default: ""
 
 jobs:
   smoke-test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON((inputs.os || 'tous') != 'tous' && format('["{0}"]', inputs.os) || '["ubuntu-latest","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     # windows-latest = best-effort. Le shell bash de Git for Windows fonctionne
     # mais certains comportements (chemins, dépendances) restent à observer.
@@ -135,6 +151,7 @@ jobs:
           shellcheck -S error "${files[@]}"
 
       - name: dogfood drift
+        if: ${{ !inputs.tests }}
         run: bash .ai/scripts/check-dogfood-drift.sh
 
       # Le smoke ne rejoue plus les tests unitaires : la suite complète les joue
@@ -143,7 +160,10 @@ jobs:
         env:
           # Les tests des projets de départ y dépassent 30 minutes, à quatre sur quatre cœurs.
           AI_CONTEXT_TEST_MAX_SECONDS: "5400"
-        run: bash tests/run-unit-tests.sh
+          TESTS: ${{ inputs.tests }}
+        # shellcheck disable=SC2086
+        run: bash tests/run-unit-tests.sh $TESTS
 
       - name: smoke-test template
+        if: ${{ !inputs.tests }}
         run: bash tests/smoke-test.sh

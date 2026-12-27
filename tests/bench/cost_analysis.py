@@ -288,7 +288,7 @@ def parse_log(path: Path) -> dict:
     """Compte les commandes et les lancements dans un journal agent.stderr.log."""
     if not path.is_file():
         return {"log_found": False}
-    lines = path.read_text(errors="replace").splitlines()
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     commands: list[tuple[int, str]] = []
     raws: list[str] = []
     write_source: str | None = None

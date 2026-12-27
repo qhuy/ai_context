@@ -23,6 +23,8 @@ set -euo pipefail
 unset AI_CONTEXT_DEV_UNATTENDED AI_CONTEXT_CONFIG_FILE AI_CONTEXT_FULL_TEST_CMD AI_CONTEXT_DOCS_ROOT
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 # yq v4 est obligatoire option allumée : `dev check-lot`, donc le compte rendu, refusent sans lui.
 if ! { command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -E '(^| )v?4\.' >/dev/null; }; then
@@ -548,7 +550,7 @@ rc=0; out="$(dev_on finish "$coord14/.docs/batches/$id14")" || rc=$?
 rm -f "$origin/hooks/pre-receive"
 check "push refusé : code 5" "5" "$rc"
 contains "push refusé : blocage nommé" "Blocage : push de aic/batch-$id14 refusé" "$out"
-kept14="$(git -C "$proj" worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "$(cd "$cmdtmp" && pwd -P)" | sed -n 1p || true)"
+kept14="$(git -C "$proj" worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "/${tmp##*/}/cmdtmp/" | sed -n 1p || true)"
 check "push refusé : dossier de travail temporaire toujours enregistré" "1" "$([[ -n "$kept14" && -d "$kept14" ]] && echo 1 || echo 0)"
 check "push refusé : son HEAD est le commit à reprendre (parent = tête distante)" "$state14" "$(git -C "${kept14:-/nulle-part}" rev-parse HEAD^ 2>/dev/null || true)"
 contains "push refusé : dossier et commit nommés" "dont le dossier de travail" "$out"

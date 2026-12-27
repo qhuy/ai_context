@@ -61,6 +61,8 @@ if ! command -v jq >/dev/null 2>&1; then
   echo "❌ jq requis" >&2
   exit 1
 fi
+# Un jq natif Windows (Git Bash) termine ses lignes par CRLF : `-b` les rend telles quelles.
+case "${OSTYPE:-}" in msys*|cygwin*) jq() { command jq -b "$@"; } ;; esac
 
 if [[ ! -f "$log_file" ]]; then
   if [[ "$format" == "json" ]]; then

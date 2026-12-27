@@ -13,6 +13,7 @@ on:
       - 'CHANGELOG.md'
       - 'PROJECT_STATE.md'
       - 'copier.yml'
+      - '.gitattributes'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
       # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une
@@ -43,6 +44,7 @@ on:
       - 'CHANGELOG.md'
       - 'PROJECT_STATE.md'
       - 'copier.yml'
+      - '.gitattributes'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
       # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une

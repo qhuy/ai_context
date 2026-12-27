@@ -1051,7 +1051,7 @@ run_dev() (
   if [[ -n "$cockpit" ]]; then
     case "$cockpit" in
       "~"|"~/"*) cockpit_dir="$HOME${cockpit#\~}" ;;
-      /*)        cockpit_dir="$cockpit" ;;
+      /*|[A-Za-z]:[\\/]*) cockpit_dir="$cockpit" ;;
       *)         cockpit_dir="$repo_root/$cockpit" ;;
     esac
   fi

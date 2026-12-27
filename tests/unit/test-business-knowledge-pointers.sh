@@ -368,7 +368,7 @@ for f in .claude/skills/aic-status/workflow.md .agents/skills/aic-status/workflo
   cmd="$(sed -n 's/.*propositions en cours (`\([^`]*\)`).*/\1/p' "$f")"
   [[ -n "$cmd" ]] || fail "$f : commande des propositions en cours introuvable"
   printf '#!/bin/bash\ncat "%s/idx.json"\n' "$status_dir" > "$status_dir/.ai/scripts/build-feature-index.sh"
-  got="$(cd "$status_dir" && bash -c "$cmd" | tr '\n' ' ')"
+  got="$(cd "$status_dir" && bash -c "$cmd" | tr -d '\r' | tr '\n' ' ')"
   [[ "$got" == "a/liste a/en-ligne " ]] || fail "$f : propositions en cours inattendues ($got)"
   printf '#!/bin/bash\nexit 1\n' > "$status_dir/.ai/scripts/build-feature-index.sh"
   if (cd "$status_dir" && bash -c "$cmd" >/dev/null 2>&1); then

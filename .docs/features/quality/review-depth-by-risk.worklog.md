@@ -108,3 +108,7 @@ docs(quality): clôturer la fiche review-depth-by-risk
 - Sorties normales identiques à l'octet près (sortie, erreurs, code) avant et après sur huit plages et options de ce dépôt.
 - Appelants : `check-review-evidence.sh` rend `error reason=niveau-indisponible` sur un code non nul ; `adverse-review.sh` omet `level:` ; la barrière traite une relecture `error` comme non valide. Aucun ne prend l'erreur pour un niveau bas.
 - Hors lot (autres périmètres) : `_lib.sh` (`freshness_shared_exact_policy`, `debate_review_candidates`), `check-commit-features.sh:126`, `knowledge.sh` lignes 1403, 1407 et 1413.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-review-level.sh`.

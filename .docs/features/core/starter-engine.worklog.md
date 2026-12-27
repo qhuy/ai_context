@@ -243,3 +243,7 @@
   maintenant par la même enveloppe, sans perdre le clavier d'Expo. Essai avec Docker : `make preview` servi puis arrêté, fichier
   étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
 - Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-starter-engine.sh`.

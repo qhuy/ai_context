@@ -128,3 +128,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `build-feature-index.sh` reconnaît yq v4 en l'essayant : le yq en Python en 4.x donnait un index vide. Le contrat de l'index ne change pas. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-build-feature-index-contract.sh`.

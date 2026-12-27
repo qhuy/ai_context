@@ -3,6 +3,8 @@
 # journal et relevé. `tf` est simulé ; aucun serveur n'est joint.
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-barrier-tfvc.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 failures=0
@@ -98,7 +100,7 @@ ok "changements en attente : relecture, blocages, suite non mesurée, un seul tf
 
 # ─── Hook avant commande ───
 hook() { # hook <commande> [outil] : sortie du hook dans $log
-  jq -cn --arg c "$1" --arg t "${2:-Bash}" '{session_id:"s",transcript_path:"/x/y.jsonl",cwd:"/x",hook_event_name:"PreToolUse",tool_name:$t,tool_input:{command:$c,description:"Archive"},tool_use_id:"t"}' \
+  MSYS2_ARG_CONV_EXCL='*' jq -cn --arg c "$1" --arg t "${2:-Bash}" '{session_id:"s",transcript_path:"/x/y.jsonl",cwd:"/x",hook_event_name:"PreToolUse",tool_name:$t,tool_input:{command:$c,description:"Archive"},tool_use_id:"t"}' \
     | bash "$guard" > "$log" 2> "$tmp/err" || fail "hook en échec sur : $1"
   [[ ! -s "$tmp/err" ]] || { cat "$tmp/err" >&2; fail "hook : sortie d'erreur sur : $1"; }
 }
@@ -138,7 +140,7 @@ ok "hook : archivage reconnu et signalé par les deux canaux, autres commandes i
 # ─── Sans jq ───
 mkdir -p "$tmp/sansjq"
 IFS=: read -ra dirs <<< "$PATH"
-for d in "${dirs[@]}"; do for f in "$d"/*; do [[ -x "$f" && "${f##*/}" != jq && ! -e "$tmp/sansjq/${f##*/}" ]] && ln -s "$f" "$tmp/sansjq/${f##*/}"; done; done 2>/dev/null || true
+for d in "${dirs[@]}"; do for f in "$d"/*; do n="${f##*/}"; n="${n%.exe}"; [[ -x "$f" && ! -d "$f" && "$n" != jq && ! -e "$tmp/sansjq/$n" ]] && link_tool "$f" "$tmp/sansjq"; done; done 2>/dev/null || true
 pending src/libre.cs; echo n >> src/libre.cs
 nojq() { printf '%s' "$1" | PATH="$tmp/sansjq" "$tmp/sansjq/bash" "$guard" > "$log"; }
 nojq '{"tool_name":"Bash","tool_input":{"command":"cd src \u0026\u0026 tf status\ntf checkin -comment:\"a\"","description":"x"}}'
@@ -248,10 +250,10 @@ ok "réglage illisible, y compris avec l'analyse en panne : barrière en panne, 
 
 # ─── Détection automatique sans tf dans le PATH : archivage par chemin absolu ───
 cp .ai/config.yml "$tmp/config.bak"; printf 'docs_root: ".docs"\nvcs:\n  provider: "auto"\n' > .ai/config.yml
-mkdir -p "$tmp/sanstf"; for f in "$tmp/sansjq"/*; do [[ "${f##*/}" == tf ]] || ln -s "$f" "$tmp/sanstf/${f##*/}"; done; ln -s "$(command -v jq)" "$tmp/sanstf/jq"
+mkdir -p "$tmp/sanstf"; for f in "$tmp/sansjq"/*; do [[ "${f##*/}" == tf ]] || link_tool "$f" "$tmp/sanstf"; done; link_tool "$(type -P jq)" "$tmp/sanstf" jq
 for mode in signale refuse; do
   set_mode "$mode"
-  jq -cn '{tool_name:"Bash",tool_input:{command:"/opt/tee/tf checkin"}}' | PATH="$tmp/sanstf" "$tmp/sanstf/bash" "$guard" > "$log"
+  MSYS2_ARG_CONV_EXCL='*' jq -cn '{tool_name:"Bash",tool_input:{command:"/opt/tee/tf checkin"}}' | PATH="$tmp/sanstf" "$tmp/sanstf/bash" "$guard" > "$log"
   want=aucune; [[ "$mode" == signale ]] || want=deny
   [[ "$(decision)" == "$want" ]] || { cat "$log" >&2; fail "auto sans tf, $mode : décision $(decision)"; }
   has 'BARRIERE: indisponible' "auto sans tf, $mode : rien n'est dit"

@@ -8,6 +8,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 SCRIPT="$PWD/.ai/scripts/aic-fleet-status.sh"
+# shellcheck source=../lib/windows.sh
+. tests/lib/windows.sh
 
 TMP="$(mktemp -d)" || { echo "✗ mktemp a échoué" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
@@ -190,13 +192,16 @@ parent_resp="$(printf '%s\n' "$parent_out" | awk -F '\t' '$1 == "propre-reponses
 SAFE="$TMP/parc-sur"
 mkdir -p "$SAFE"
 EVIL="sp ace';x\$(touch PWNED)"
+# Git Bash lit un chemin avec « ; » comme une liste de chemins et ne traduit pas un chemin avec une
+# apostrophe : sous Windows, git ne peut pas lire ce dossier depuis cet outil, propre au mainteneur.
+if on_windows; then EVIL="sp ace\$(touch PWNED)"; fi
 clone_project "$EVIL" main v1.1.0 "$SAFE"
 
 WORK="$TMP/cwd"
 mkdir -p "$WORK"
 safe_text="$(bash "$SCRIPT" --source "$SOURCE" --root "$SAFE")"
 evil_line="$(printf '%s\n' "$safe_text" | awk '/vcs-ref/ && /PWNED/')"
-[[ -n "$evil_line" ]] || fail "ligne d'aide du projet à nom piégé absente" "$LINENO"
+[[ -n "$evil_line" ]] || fail "ligne d'aide du projet à nom piégé absente ($safe_text)" "$LINENO"
 evil_cmd="${evil_line#  }"
 captured="$(cd "$WORK" && bash -c 'cd() { printf "%s\n" "$@"; }; copier() { printf "%s\n" "$@"; }; '"$evil_cmd")"
 expected="$(printf '%s\n' "$(cd "$SAFE" && pwd)/$EVIL" "update" "--trust" "--vcs-ref=v1.3.0")"
@@ -266,7 +271,7 @@ done
 FAILROOT="$TMP/parc-statut"
 mkdir -p "$FAILROOT" "$TMP/fakebin"
 clone_project casse main v1.1.0 "$FAILROOT"
-REAL_GIT="$(command -v git)"
+REAL_GIT="$(type -P git)"
 # shellcheck disable=SC2016 # le faux git est écrit tel quel, sans expansion
 printf '#!/bin/bash\nfor a in "$@"; do\n  if [ "$a" = status ]; then exit 128; fi\ndone\nexec "%s" "$@"\n' "$REAL_GIT" >"$TMP/fakebin/git"
 chmod +x "$TMP/fakebin/git"

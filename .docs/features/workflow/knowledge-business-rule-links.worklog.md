@@ -404,3 +404,7 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (réglages de la barrière illisibles) : `check-links --gate` s'arrête en erreur (code 1) quand `knowledge.links_strict`, `knowledge.copies_strict` ou `knowledge.reviews_strict` ne se lit pas, au lieu de passer pour « non strict » ; la phrase du contrat sur `--gate` le dit et renvoie au contrat de cette fiche. Aucun autre changement.
 
 - 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (résumés de `--gate`, réserve de la revue `2026-12-21-9a50a719`) : le guide `business-knowledge.md` (et miroir) et le contrat de cette fiche disent les trois règles de `check-links --gate` (liens, copies, relectures) au lieu du seul `links_strict` ; vérification dans `test-business-knowledge-pointers.sh`. Aucun autre changement.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-knowledge-business-links.sh`, `test-knowledge-neighbor-repos.sh`.

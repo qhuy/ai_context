@@ -4,6 +4,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-feature-markdown-indexes.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -273,15 +275,17 @@ write_feature "$tabs/.docs/features/core/"$'tab\tfile.md' tab-file core $'Titre\
 grep -Fq '[Titre tabulé](tab%09file.md)' "$tabs/.docs/features/core/index.md" \
   || fail "un tab a corrompu le TSV interne ou le lien Markdown"
 
-# Le nom de scope est une donnée littérale, y compris avec un antislash.
-backslash_scope="$tmp/backslash-scope"
-copy_runtime "$backslash_scope"
-scope_name='qa\ops'
-write_feature "$backslash_scope/.docs/features/$scope_name/one.md" one "$scope_name" "QA One"
-write_feature "$backslash_scope/.docs/features/$scope_name/two.md" two "$scope_name" "QA Two"
-(cd "$backslash_scope" && bash .ai/scripts/aic.sh migrate okf-indexes --apply >/dev/null)
-grep -Fq '— 2 features' "$backslash_scope/.docs/features/index.md" \
-  || fail "le compteur de scope interprète les antislashs"
+# Le nom de scope est une donnée littérale, y compris avec un antislash (interdit dans un nom sous Windows).
+if ! on_windows; then
+  backslash_scope="$tmp/backslash-scope"
+  copy_runtime "$backslash_scope"
+  scope_name='qa\ops'
+  write_feature "$backslash_scope/.docs/features/$scope_name/one.md" one "$scope_name" "QA One"
+  write_feature "$backslash_scope/.docs/features/$scope_name/two.md" two "$scope_name" "QA Two"
+  (cd "$backslash_scope" && bash .ai/scripts/aic.sh migrate okf-indexes --apply >/dev/null)
+  grep -Fq '— 2 features' "$backslash_scope/.docs/features/index.md" \
+    || fail "le compteur de scope interprète les antislashs"
+fi
 
 # La migration refuse tout docs_root lexical ou physique hors repo.
 bounded="$tmp/bounded"

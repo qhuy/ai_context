@@ -288,3 +288,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-12-27 — surface traversée par `core/feature-index-cache`
 
 - Test de la lecture sans yq v4 adapté : les chemins entre guillemets sont lus comme par yq v4. Aucun changement pour Git ou TFVC.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-build-feature-index-contract.sh`, `test-build-feature-index-fallback.sh`.

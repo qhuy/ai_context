@@ -72,3 +72,7 @@ docs(core): clôturer la fiche rule-reference-search
 
 ### Commit suggéré
 docs(core): clôturer la fiche rule-reference-search
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `test-features-search-neighbors.sh` lit `jq` sans retour chariot ni chemin réécrit.

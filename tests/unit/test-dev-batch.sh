@@ -29,6 +29,8 @@ unset AI_CONTEXT_DEV_UNATTENDED AI_CONTEXT_CONFIG_FILE AI_CONTEXT_FULL_TEST_CMD 
 unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 # yq v4 est obligatoire option allumée : `dev launch` (donc `dev plan`) et `dev check-lot` refusent
 # sans lui. Sans yq v4 sur ce poste, le test est sauté et annoncé (même usage que
@@ -543,9 +545,9 @@ sans_yq_path() {
   local IFS=:
   for d in $PATH; do
     [[ -n "$d" ]] || continue
-    if [[ -x "$d/yq" ]]; then
+    if [[ -x "$d/yq" || -x "$d/yq.exe" ]]; then
       i=$((i + 1)); dir="$tmp/sans-yq-$i"; mkdir -p "$dir"
-      for e in "$d"/*; do [[ "$(basename "$e")" == yq ]] || ln -s "$e" "$dir/" 2>/dev/null || true; done
+      for e in "$d"/*; do case "${e##*/}" in yq|yq.exe) ;; *) link_tool "$e" "$dir" 2>/dev/null || true ;; esac; done
       out="$out${out:+:}$dir"
     else out="$out${out:+:}$d"; fi
   done

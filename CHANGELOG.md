@@ -19,6 +19,20 @@
   Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
 - **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
   dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
+- **Windows (Git Bash) : des scripts lisaient une autre valeur que celle qu'ils avaient donnée** (`core/aic-shell-windows-arguments`).
+  Git Bash réécrit les textes qui ressemblent à un chemin avant de les donner à `jq` ou à `git` : une fiche présente dans
+  `origin/main` semblait absente, un chemin changeait de forme. Ces textes sont maintenant transmis intacts.
+- **Windows : un archivage TFVC pouvait passer sans contrôle** (`quality/review-evidence-gate`). Le garde-fou de Claude Code lisait le
+  nom de l'outil suivi d'un retour chariot et ne le reconnaissait pas. **Non essayé** avec un vrai client TFVC.
+- **Windows : un commit pouvait rester bloqué sans fin** (`core/vcs-provider-abstraction`) quand le contrôle ne trouvait pas de fichier
+  `.ai/index.md` : la remontée des dossiers s'arrêtait à `C:` et recommençait indéfiniment.
+- **Windows : les contrôles lancés par git ne chargeaient pas la gestion de TFVC ni la liste des modules**
+  (`core/vcs-provider-abstraction`), car git leur donne des chemins en `C:/…`.
+- **Windows : la fin d'un chantier autonome était toujours refusée** (`workflow/aic-dev-chantier-autonome`), car git écrit `C:/…` là où
+  Bash écrit `/c/…`.
+- **Windows : une liste de dépôts voisins aux fins de ligne Windows était refusée** (`workflow/knowledge-business-rule-links`).
+- **Windows : la recherche de règles métier et la vérification de leurs liens** (`workflow/knowledge-publish-search-link`) ne
+  pouvaient pas ouvrir leurs index ; la revue adverse (`core/aic-review-adverse-ai`) s'arrêtait faute de `shasum`.
 - **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
   apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
   la valeur.
@@ -45,6 +59,8 @@
 - L'allègement des journaux ne retire plus une entrée automatique complétée à la main.
 - Rapport du 25 décembre sur les règles : un relevé non recalculable est signalé et les conclusions qui en dépendaient sont adoucies.
 - Contrôles GitHub : `rsync` fourni sous Windows, langage des scripts du banc d'essai annoncé, Ubuntu 24.04 pour Playwright.
+- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
+- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
 
 ## [3.0.2] — 2026-12-26
 

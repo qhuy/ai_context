@@ -7,6 +7,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-index-fallback.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -60,7 +62,8 @@ MD
 
 (
   cd "$tmp"
-  out="$(PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/build-feature-index.sh)"
+  mkdir -p "$tmp/outils"; link_tool "$(type -P jq)" "$tmp/outils" jq
+  out="$(PATH="$tmp/outils:/usr/bin:/bin:/usr/sbin:/sbin" bash .ai/scripts/build-feature-index.sh)"
   printf '%s\n' "$out" | jq -e '
     .features[]
     | select(.scope == "product" and .id == "activation")

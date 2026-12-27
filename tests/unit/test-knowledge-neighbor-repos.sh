@@ -88,7 +88,7 @@ printf 'depot-a=%s' "$tmp/a" > "$tmp/b/.ai/neighbors.local"
 mv "$tmp/b/.ai/scripts/build-feature-index.sh" "$tmp/b/.ai/scripts/real-build-feature-index.sh"
 printf '#!/bin/bash\n: > "%s/marker"\nexec bash "$(dirname "$0")/real-build-feature-index.sh" "$@"\n' "$tmp" \
   > "$tmp/b/.ai/scripts/build-feature-index.sh"
-before_b="$(cd "$tmp/b" && /usr/bin/find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs shasum)"
+before_b="$(cd "$tmp/b" && /usr/bin/find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs cksum)"
 
 links="$(ka check-links --json)"
 problems="$(jq -c '[.[] | .uri + ":" + .problem] | sort' <<<"$links")"
@@ -132,7 +132,7 @@ ka impacts feature://depot-b/crm/conditions | grep "^- \[depot-b\] crm/export" >
 
 [[ ! -e "$tmp/marker" ]] || fail "un script du dépôt voisin a été exécuté"
 # Le dépôt voisin n'a pas été écrit.
-after_b="$(cd "$tmp/b" && /usr/bin/find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs shasum)"
+after_b="$(cd "$tmp/b" && /usr/bin/find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs cksum)"
 [[ "$before_b" == "$after_b" ]] || fail "le dépôt voisin a été modifié"
 # B redevient un dépôt courant ordinaire pour la suite.
 mv "$tmp/b/.ai/scripts/real-build-feature-index.sh" "$tmp/b/.ai/scripts/build-feature-index.sh"

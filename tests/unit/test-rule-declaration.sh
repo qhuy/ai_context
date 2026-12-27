@@ -218,7 +218,7 @@ done
 exec "$AIC_REAL_GIT" "$@"
 SHIM
 chmod +x "$tmp/failbin/git"
-real_git="$(command -v git)"
+real_git="$(type -P git)"
 feat "$g" crm lecture draft "external_refs:
   knowledge_none: \"aucune règle\""
 for sub in status diff; do
@@ -516,12 +516,12 @@ _bk_rule "$n2" crm regle-n2 published verified "preuve" "Règle n2" "Résumé."
 (cd "$n2" && git reset -q && rm -f knowledge/crm/regle-n2.md .docs/features/crm/cite-hub.md)
 
 # Sixième passe. N1 : l'échec du comptage des fiches du contrôle ne supprime pas le contrôle des liens.
-real_jq="$(command -v jq)"
+real_jq="$(type -P jq)"
 mkdir -p "$tmp/jqbin"
 cat > "$tmp/jqbin/jq" <<'SHIM'
 #!/bin/bash
 # Fait échouer, une seule fois par essai, l'appel `jq length` (comptage seul).
-if [[ "$#" -eq 1 && "$1" == "length" && -n "${AIC_JQ_FAIL_ONCE:-}" && ! -e "$AIC_JQ_FAIL_ONCE" ]]; then
+if [[ ( "$*" == "length" || "$*" == "-b length" ) && -n "${AIC_JQ_FAIL_ONCE:-}" && ! -e "$AIC_JQ_FAIL_ONCE" ]]; then
   : > "$AIC_JQ_FAIL_ONCE"
   exit 5
 fi

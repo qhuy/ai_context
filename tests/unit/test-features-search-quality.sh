@@ -4,6 +4,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 golden="$repo_root/tests/fixtures/features-search-golden.json"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-search-quality.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT

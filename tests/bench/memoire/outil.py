@@ -55,7 +55,7 @@ def main() -> int:
     isole = isolable()
     env = {k: v for k, v in os.environ.items() if not k.startswith(("BENCH_", "AGENT_"))}
     commande = (["unshare", "-mn", "bash", "-c", ISOLER, str(RACINE / "depot"), texte] if isole
-                else ["bash", "-c", texte])
+                else [shutil.which("bash") or "bash", "-c", texte])
     debut = time.time()
     try:
         fini = subprocess.run(commande, cwd=RACINE / "depot", env=env, stdin=subprocess.DEVNULL,

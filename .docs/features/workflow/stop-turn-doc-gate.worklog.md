@@ -89,3 +89,7 @@
 ## 2026-12-26 — réglages Claude par module
 
 - `settings.json` ne pose le style de réponse et le garde-fou du modèle des sous-agents qu'avec le module `contrats`. Les hooks de fin de tour restent dans le noyau (`core/noyau-et-modules`).
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-stop-sequence-visible-writes.sh`, `test-stop-turn-doc-gate.sh`.

@@ -118,7 +118,7 @@ class LogParsing(unittest.TestCase):
     def test_counts_commands_around_first_result_write(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "agent.stderr.log"
-            path.write_text(LOG)
+            path.write_text(LOG, encoding="utf-8")
             parsed = ca.parse_log(path)
         self.assertEqual(parsed["commands"], 4)
         self.assertEqual(parsed["exec_markers"], 4)

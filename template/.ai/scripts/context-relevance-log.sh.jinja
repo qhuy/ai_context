@@ -67,6 +67,8 @@ append_jsonl() {
 
 # jq indisponible → silently no-op (best-effort).
 command -v jq >/dev/null 2>&1 || exit 0
+# Un jq natif Windows (Git Bash) termine ses lignes par CRLF : `-b` les rend telles quelles.
+case "${OSTYPE:-}" in msys*|cygwin*) jq() { command jq -b "$@"; } ;; esac
 
 cmd="${1:-}"
 shift 2>/dev/null || true

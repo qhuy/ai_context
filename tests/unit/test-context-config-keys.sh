@@ -89,6 +89,8 @@ touches: []
 # Feature de test
 FEAT
 
+# Index construit d'avance : sur un poste lent, le premier tour part sans inventaire.
+(cd "$proj" && bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1) || fail "index initial"
 err="$( cd "$proj" && bash .ai/scripts/pre-turn-reminder.sh 2>&1 >/dev/null || true )"
 grep -q "focus=scope-inexistant" <<<"$err" \
   || { echo "$err"; fail "context.default_focus non lu depuis .ai/config.yml"; }

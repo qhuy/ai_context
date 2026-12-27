@@ -244,6 +244,10 @@ export GIT_CONFIG_COUNT=$((git_config_n + 1))
 # (XDG_STATE_HOME). Toujours posé, même si l'appelant en a déjà choisi un.
 export AI_CONTEXT_REVIEW_REGISTRY="$logs/.registre/relectures.registre" XDG_STATE_HOME="$logs/.etat"
 
+# Sous Git Bash, `ln -s` recopie le fichier par défaut : un test de lien symbolique n'y verrait
+# aucun lien. `native` crée un vrai lien si le compte en a le droit.
+case "${OSTYPE:-}" in msys*|cygwin*) export MSYS="${MSYS:+$MSYS }winsymlinks:native" ;; esac
+
 # Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
 # xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis
 # « <code> <durée> [limite] » dans <nom>.rc. Le .rc n'est écrit qu'à la fin : son absence

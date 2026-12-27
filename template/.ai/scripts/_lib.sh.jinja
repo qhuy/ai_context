@@ -43,17 +43,102 @@ AI_CONTEXT_DOCS_ROOT="${AI_CONTEXT_DOCS_ROOT:-{{ docs_root }}}"
 AI_CONTEXT_FEATURES_DIR="$AI_CONTEXT_DOCS_ROOT/features"
 AI_CONTEXT_SCHEMA_FILE="${AI_CONTEXT_SCHEMA_FILE:-.ai/schema/feature.schema.json}"
 
-# jq natif Windows (Git Bash, MSYS2, Cygwin) ouvre stdout en mode texte et
-# termine chaque ligne par CRLF : les boucles `read` de ces scripts prendraient
-# le retour chariot pour du contenu (plan de matchers vide, chemin jamais
-# reconnu). `-b` rétablit le mode binaire. Le wrapper est limité à ces
-# environnements pour ne rien changer ailleurs, et posé seulement si le binaire
-# existe afin que `require_cmd jq` garde son diagnostic quand il manque.
+# ─── Windows (Git Bash, MSYS2, Cygwin) : programmes natifs ──────────────────
+# jq et git y sont des programmes Windows, avec deux pièges :
+#   - jq ouvre stdout en mode texte et termine chaque ligne par CRLF : les boucles
+#     `read` de ces scripts prendraient le retour chariot pour du contenu (plan de
+#     matchers vide, chemin jamais reconnu). `-b` rétablit le mode binaire ;
+#   - le shell réécrit tout argument qui ressemble à un chemin POSIX. C'est voulu
+#     pour un fichier (`/tmp/x`), jamais pour un texte : `--arg p /c/depot/` devient
+#     `C:/depot/`, `git show origin/main:.docs/x.md` devient `origin\main;.docs\x.md`
+#     et la fiche semble absente. MSYS2_ARG_CONV_EXCL (débuts d'arguments à laisser
+#     intacts, séparés par `;`) protège ces textes-là, et eux seuls.
+# Les fonctions sont limitées à ces environnements pour ne rien changer ailleurs, et
+# posées seulement si le programme existe, afin que `require_cmd` garde son diagnostic.
+# Un `jq` natif n'ouvre pas non plus /dev/fd/N : ne pas lui donner `<(…)` en fichier.
+
+# _aic_conv_excl_add <texte> — ajoute le début du texte à _aic_excl. 64 caractères
+# suffisent : la comparaison porte sur le début, et l'environnement reste petit.
+_aic_conv_excl_add() {
+  local _ace_t="${1%%;*}"
+  [[ -z "$_ace_t" ]] || _aic_excl="${_aic_excl:+$_aic_excl;}${_ace_t:0:64}"
+}
+
+# _aic_jq_native <arguments de jq…> — un fichier garde sa conversion ; il n'est converti
+# ici (cygpath, un processus) que si un texte protégé en est le début.
+_aic_jq_native() {
+  local _aic_excl="${MSYS2_ARG_CONV_EXCL:-}" _ajn_filter=0 _ajn_i _ajn_p _ajn_rest
+  local -a _ajn_a=() _ajn_files=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --arg|--argjson)
+        case "${3:-}" in */*) _aic_conv_excl_add "$3" ;; esac
+        _ajn_a+=("${@:1:3}"); shift "$(($# < 3 ? $# : 3))" ;;
+      --slurpfile|--rawfile)
+        _ajn_a+=("${@:1:3}"); _ajn_files+=($(({% raw %}${#_ajn_a[@]}{% endraw %} - 1)))
+        shift "$(($# < 3 ? $# : 3))" ;;
+      -f|--from-file|-L|--indent)
+        [[ "$1" != -f && "$1" != --from-file ]] || _ajn_filter=1
+        _ajn_a+=("${@:1:2}"); shift "$(($# < 2 ? $# : 2))" ;;
+      --args|--jsonargs)
+        for _ajn_p in "$@"; do case "$_ajn_p" in */*) _aic_conv_excl_add "$_ajn_p" ;; esac; done
+        _ajn_a+=("$@"); break ;;
+      -*) _ajn_a+=("$1"); shift ;;
+      *)
+        if [[ "$_ajn_filter" -eq 0 ]]; then
+          _ajn_filter=1
+          case "$1" in */*) _aic_conv_excl_add "$1" ;; esac
+          _ajn_a+=("$1")
+        else
+          _ajn_a+=("$1"); _ajn_files+=($(({% raw %}${#_ajn_a[@]}{% endraw %} - 1)))
+        fi
+        shift ;;
+    esac
+  done
+  if [[ -n "$_aic_excl" ]]; then
+    for _ajn_i in ${_ajn_files[@]+"${_ajn_files[@]}"}; do
+      [[ "${_ajn_a[$_ajn_i]}" == /* ]] || continue
+      _ajn_rest="$_aic_excl;"
+      while [[ -n "$_ajn_rest" ]]; do
+        _ajn_p="${_ajn_rest%%;*}"; _ajn_rest="${_ajn_rest#*;}"
+        [[ -n "$_ajn_p" ]] || continue
+        if [[ "$_ajn_p" == '*' || "${_ajn_a[$_ajn_i]}" == "$_ajn_p"* ]]; then
+          _ajn_a[$_ajn_i]="$(cygpath -m "${_ajn_a[$_ajn_i]}")"
+          break
+        fi
+      done
+    done
+    MSYS2_ARG_CONV_EXCL="$_aic_excl" command jq -b "${_ajn_a[@]}"
+  else
+    command jq -b "${_ajn_a[@]}"
+  fi
+}
+
+# _aic_git_native <arguments de git…> — protège `révision:chemin`, `source:cible`, les
+# motifs `:(glob)…` et les messages ; un chemin absolu ou une option reste converti. Le shell
+# laisse tel quel un chemin qui contient une apostrophe ou un crochet : il est converti ici.
+_aic_git_native() {
+  local _aic_excl="${MSYS2_ARG_CONV_EXCL:-}" _agn_p
+  local -a _agn_a=()
+  for _agn_p in "$@"; do
+    case "$_agn_p" in
+      /*[\'\`\[\]]*) [[ ! -e "$_agn_p" && ! -d "${_agn_p%/*}" ]] || _agn_p="$(cygpath -m "$_agn_p")" ;;
+      /*|-*|[A-Za-z]:[\\/]*) ;;
+      *:*) _aic_conv_excl_add "$_agn_p" ;;
+    esac
+    _agn_a+=("$_agn_p")
+  done
+  if [[ -n "$_aic_excl" ]]; then
+    MSYS2_ARG_CONV_EXCL="$_aic_excl" command git "${_agn_a[@]}"
+  else
+    command git ${_agn_a[@]+"${_agn_a[@]}"}
+  fi
+}
+
 case "${OSTYPE:-}" in
   msys*|cygwin*)
-    if command -v jq >/dev/null 2>&1; then
-      jq() { command jq -b "$@"; }
-    fi
+    if command -v jq >/dev/null 2>&1; then jq() { _aic_jq_native "$@"; }; fi
+    if command -v git >/dev/null 2>&1; then git() { _aic_git_native "$@"; }; fi
     ;;
 esac
 
@@ -96,9 +181,11 @@ _aic_abs_dir_to() {
   local _aad_p="$2" _aad_seg _aad_out=""
   [[ -n "$_aad_p" && -d "$_aad_p" ]] || return 1
   case "/$_aad_p/" in */../*) return 1 ;; esac
+  # Hook lancé par git sous Windows : chemin ou PWD de la forme `C:/depot`, que seul `cd` traduit.
+  case "$_aad_p" in [A-Za-z]:*) return 1 ;; esac
   [[ "$_aad_p" == /* ]] || _aad_p="${PWD%/}/$_aad_p"
   # `//` initial : racine distincte sous Cygwin/MSYS, laissée à `cd`.
-  [[ "$_aad_p" == //* ]] && return 1
+  [[ "$_aad_p" == //* || "$_aad_p" != /* ]] && return 1
   _aad_p="$_aad_p/"
   while [[ -n "$_aad_p" ]]; do
     _aad_seg="${_aad_p%%/*}"
@@ -724,7 +811,7 @@ feature_mesh_digest_from_witness() {
   while IFS= read -r rel; do
     [[ -n "$rel" ]] || continue
     case "$rel" in
-      /*) files+=("$rel") ;;
+      /*|[A-Za-z]:/*) files+=("$rel") ;;
       *) files+=("$root/$rel") ;;
     esac
   done < <(printf '%s\n' "$list")
@@ -2415,6 +2502,20 @@ _file_sha256() {
     openssl dgst -sha256 "$path" 2>/dev/null | awk 'NR == 1 { print $NF }'
   else
     return 0
+  fi
+}
+
+# _stdin_sha256 — même empreinte pour l'entrée standard. Code 1 si aucun outil n'est
+# disponible : `shasum` manque dans un Git Bash non interactif, celui des hooks.
+_stdin_sha256() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{ print $1 }'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{ print $1 }'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 | awk '{ print $NF }'
+  else
+    return 1
   fi
 }
 

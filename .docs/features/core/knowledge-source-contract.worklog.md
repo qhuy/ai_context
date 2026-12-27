@@ -61,3 +61,7 @@
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `_knowledge.sh` traite un autre yq que la v4 comme absent : plus de fiche de connaissance « invalide » à tort. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `_knowledge.sh` touché pour la liste des dépôts voisins sous Windows ; contrat des règles inchangé.

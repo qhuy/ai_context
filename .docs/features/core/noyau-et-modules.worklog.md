@@ -133,3 +133,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 - Reste connu depuis la quatrième relecture : le message affiché après une mise à jour vers le noyau seul n'avait pas de test.
   `test-noyau-et-modules.sh` le lit maintenant : `aic-onboard` y est absent sans le module `procedures`, présent avec.
 - Le contrôle général des renvois vers des modules absents reste à faire, à part.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `modules.sh` retire le retour chariot du libellé d'un module dans une instruction à part, seule forme sûre sous Windows.

@@ -107,3 +107,8 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/context-relevance-log.sh`, `.ai/scripts/context-relevance-report.sh`, `template/.ai/scripts/context-relevance-log.sh.jinja`, `template/.ai/scripts/context-relevance-report.sh.jinja`, `tests/unit/test-context-relevance.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `context-relevance-log.sh` lit `jq` sans retour chariot.
+- `context-relevance-report.sh` lit `jq` sans retour chariot.

@@ -405,6 +405,28 @@ while IFS='|' read -r nroot npath nexp; do
   esac
 done < <(printf '%s\n' "$norm_cases")
 
+# ─── Recherche de la racine : elle se termine toujours ───
+# Un hook lancé par git sous Windows a un PWD de la forme `C:/depot` ; la remontée, qui n'atteignait
+# jamais `/`, tournait sans fin et bloquait le commit. Lancée depuis un dossier vide : hors Windows,
+# la remontée d'un chemin relatif passait par `.`.
+mkdir -p "$tmp_dir/vide"
+# Le chemin réseau n'est joué que hors Windows, où la recherche du serveur prend plusieurs secondes.
+starts=('C:/depot/absent' 'C:' 'relatif/absent' '/absent/du/disque')
+case "${OSTYPE:-}" in msys*|cygwin*) ;; *) starts+=('//serveur/partage/depot') ;; esac
+for start in "${starts[@]}"; do
+  ( cd "$tmp_dir/vide" && _vcs_find_ai_root "$start" ) >/dev/null 2>&1 & find_pid=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$find_pid" 2>/dev/null || break; sleep 0.5; done
+  if kill -9 "$find_pid" 2>/dev/null; then
+    fail "_vcs_find_ai_root ne se termine pas depuis « $start »"
+  else
+    pass "_vcs_find_ai_root se termine depuis « $start »"
+  fi
+  wait "$find_pid" 2>/dev/null
+done
+[[ "$(_vcs_find_ai_root "$workspace/src")" == "$workspace" ]] \
+  && pass "_vcs_find_ai_root remonte jusqu'au dossier qui contient .ai/index.md" \
+  || fail "_vcs_find_ai_root ne trouve pas $workspace depuis $workspace/src"
+
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures échec(s)" >&2
   exit 1
