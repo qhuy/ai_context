@@ -521,3 +521,7 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 - Preuve : index de ce dépôt construit avec et sans yq v4 ; `touches`, `touches_shared` et `depends_on` identiques. Seul écart :
   deux champs `product` que cette lecture n'a jamais repris. Tests rouges sur l'ancien code : `test-check-features-yaml-strict.sh`,
   `test-build-feature-index-fallback-frontmatter.sh`, aussi passés avec Bash 3.2.
+
+## 2026-12-27 — surface traversée par `quality/features-for-path-ranking-and-matcher-correctness`
+
+- `_lib.sh` : message interne de Bash 5.3 ignoré pour un motif mal formé. L'index ne change pas.

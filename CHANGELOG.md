@@ -20,6 +20,8 @@
   le projet n'est pas encore un dépôt Git.
 - **TFVC avec Bash 3.2, celui de macOS** (`quality/review-evidence-gate`) : le contrôle avant archivage n'affiche plus par moments
   « Terminated ». Son verdict n'était pas touché.
+- **Bash 5.3, celui d'Ubuntu 26.04** (`quality/features-for-path-ranking-and-matcher-correctness`) : un motif de fichier mal formé
+  dans une fiche n'affiche plus de message interne de Bash pendant les contrôles.
 
 ### Interne
 
