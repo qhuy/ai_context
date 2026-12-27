@@ -168,6 +168,9 @@ jobs:
           # Un prérequis absent (Docker compris) fait échouer le job au lieu de le sauter.
           AIC_STARTER_REQUIRE_TOOLS: "1"
           AIC_STARTER_LIVE: "1"
+          # Les make check réels sont ceux du job starter, sur la même version de Copier : les rejouer ici
+          # prenait plus de deux heures. test-ci-selection.sh exige que les deux versions restent égales.
+          AIC_STARTER_LIVE_MATRIX: "0"
         run: bash tests/unit/test-starter-engine.sh
 
   # Socle Go (core/starter-go-api) : le volet réel de son test, avec ses

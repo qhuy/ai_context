@@ -143,3 +143,13 @@
   l'attente était comptée en essais, 25, et chaque essai lance plusieurs programmes. Elle s'arrête maintenant aussi après 2 s au
   plus. Une première correction avait seulement assoupli la limite du test ; celle-ci traite la cause.
 - Mesuré avec des programmes ralentis de 60 ms, sous Bash 5.2 et 3.2 : 7,0 s avant, environ 2 s après. Test de la fiche inchangé.
+
+## 2026-12-27 — attente d'un verrou bornée seulement en temps
+
+- Sur Ubuntu, un contrôle GitHub a vu deux appels simultanés injecter chacun la fiche. L'attente gardait aussi la limite de
+  25 essais, soit 0,7 s mesurée sur une machine rapide : un détenteur ralenti plus longtemps suffisait.
+- L'attente dure maintenant entre 1 et 2 s, quelle que soit la vitesse de la machine, et reste sous les 3 s accordées au hook.
+  Le détenteur ne lance plus `mktemp` : il garde le verrou moins longtemps.
+- Nouveau cas de test, un verrou rendu au bout d'une seconde : rouge avant, vert après.
+- Les deux cas d'appels simultanés donnent 60 s d'attente à leur copie du script : ils éprouvent l'exclusion, pas la vitesse de la
+  machine. Idée reprise de la demande consacrée à Windows ; ils échouent toujours si le verrou est neutralisé.

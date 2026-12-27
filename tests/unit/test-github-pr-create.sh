@@ -112,7 +112,7 @@ elif ! command -v curl >/dev/null 2>&1; then
 else
   real_bin="$tmp/realbin"; mkdir -p "$real_bin"; cp "$tmp/bin/git" "$real_bin/git"
   cat > "$tmp/server.py" <<'EOF'
-import http.server, json, sys
+import http.server, json, socketserver, sys
 port_file, expected_title, out_file = sys.argv[1], sys.argv[2], sys.argv[3]
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
@@ -127,13 +127,19 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_response(201); self.end_headers()
         self.wfile.write(json.dumps({"html_url": "https://github.com/qhuy/ai_context/pull/998"}).encode())
     def log_message(self, *a): pass
-srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+class S(http.server.HTTPServer):
+    # HTTPServer cherche le nom de la machine dans le DNS au démarrage : plus de 5 secondes
+    # sur certains Mac. Ce nom ne sert pas ici.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+srv = S(('127.0.0.1', 0), H)
 open(port_file, 'w').write(str(srv.server_address[1]))
 srv.handle_request()
 EOF
   "$py" -I "$tmp/server.py" "$tmp/port" "$title" "$tmp/verdict" &
   srv_pid=$!
-  for _ in $(seq 1 50); do [[ -s "$tmp/port" ]] && break; sleep 0.1; done
+  for _ in $(seq 1 300); do [[ -s "$tmp/port" ]] && break; kill -0 "$srv_pid" 2>/dev/null || break; sleep 0.1; done
   [[ -s "$tmp/port" ]] || fail "serveur local non démarré"
   port="$(tr -d '\r\n' < "$tmp/port")"
   sed "s#https://api.github.com/repos/qhuy/ai_context/pulls#http://127.0.0.1:$port/#" "$script" | tr -d '\r' > "$tmp/pr-local.sh"

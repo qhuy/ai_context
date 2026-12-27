@@ -255,3 +255,8 @@ docs(core): clôturer la fiche starter-python-api
 - Le témoin ajoutait 1 s au démarrage : sur une machine GitHub lente, 3,04 s dépassaient le plafond absolu de 3 s avant la
   comparaison que le témoin éprouve. Il ajoute maintenant 0,6 s, toujours bien au-delà des 20 % tolérés (1,24 s en temps normal).
   Le plafond et la tolérance ne changent pas.
+
+## 2026-12-27 — traversée par `core/starter-engine` : cache Go supprimable
+
+- Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

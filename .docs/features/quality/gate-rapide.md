@@ -238,6 +238,9 @@ jouaient chacun tout ; 141 tests sur 163 tournaient deux fois par système ; un 
 - **Code de départ sur une demande de fusion** : ses tests longs et `starters-matrix` ne tournent que si les modules
   `code-de-depart` ou `rendu-et-regles` changent, et trois paires sur quinze (chaque techno une fois). La branche
   principale, le passage du lundi et un lancement à la demande jouent tout.
+- **Les vrais `make check` une seule fois.** `copier-floor` rejouait les quinze entrées l'une après l'autre : 166 minutes
+  le 27 décembre. Même version de Copier et même étape que la matrice : il garde les services et la mécanique, plus les
+  `make check` réels (`AIC_STARTER_LIVE_MATRIX=0`). Un test refuse que les deux versions de Copier divergent.
 - **Publication** : `.ai/project/scripts/controles-github.sh` refuse un commit dont un des quatre contrôles est absent,
   partiel, rouge ou en cours. Sur la v3.0.2, il refuse.
 

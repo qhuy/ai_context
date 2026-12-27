@@ -244,7 +244,17 @@
   étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
 - Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.
 
+## 2026-12-27 — Cache Go supprimable et fin du volet réel
+- Constat : sur GitHub, `copier-floor` réussit tous ses essais puis rend le code 1 : `rm -rf` ne peut pas effacer
+  `apps/api/bin/.go/mod`. Invisible en local, où les essais tournent en administrateur.
+- Cause : Go range ses modules en lecture seule. Reproduit sous un compte ordinaire : 7 fichiers restent après suppression ;
+  aucun avec `-modcacherw`. L'utilisateur d'un projet sans la techno du back sur son poste rencontrait le même refus.
+- Correction : `-modcacherw` dans les trois `Dockerfile.toolchain` des backs, contrôlé par
+  `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
+  comme les six tests de projets de départ.
+
 ## 2026-12-27 — contrôles GitHub allégés
 
 - (porteur `quality/gate-rapide`, § Lot 4) `starters-matrix` garde ses quinze entrées. Sur une demande de fusion, il ne part que si le code de départ change et
   joue les trois entrées marquées `demande: true`. Branche principale, lundi et lancement à la demande : tout.
+- `copier-floor` ne rejoue plus les quinze `make check` réels de la matrice (`AIC_STARTER_LIVE_MATRIX=0`) : même version de Copier.

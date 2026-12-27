@@ -72,7 +72,10 @@ if command -v yq >/dev/null 2>&1 && yq --version 2>/dev/null | grep -q mikefarah
   jouees="$(yq -r '.jobs.starter.strategy.matrix.include[] | select(.demande) | .back_tech + "\n" + .front_tech' starters-matrix.yml | sort)"
   toutes="$(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + "\n" + .front_tech' starters-matrix.yml | grep -vx none | sort -u)"
   [[ "$jouees" == "$toutes" ]] || fail "chaque techno doit passer une fois sur une demande de fusion : $jouees"
-  ok "parts, annulation, chemins du registre et technos couverts"
+  min="$(yq -r '._min_copier_version' "$repo_root/copier.yml")"
+  yq -r '.jobs.starter.steps[].run // ""' starters-matrix.yml | grep -qF "copier==$min\"" \
+    || fail "la matrice n'utilise plus la version minimale de Copier ($min) : copier-floor doit rejouer les make check réels (AIC_STARTER_LIVE_MATRIX)"
+  ok "parts, annulation, chemins du registre, technos et version de Copier couverts"
 else
   echo "  ⚠ yq v4 absent : chemins et technos de starters-matrix non comparés"
 fi

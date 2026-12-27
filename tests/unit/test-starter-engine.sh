@@ -24,7 +24,8 @@
 # AIC_STARTER_LIVE=1 démarre aussi les services de infra/compose.yaml (Docker) pour
 # deux projets, mesure leur temps de démarrage et prouve leur isolation, et lance
 # le vrai make check des entrées de la matrice dont le back est livré ; sans
-# cette variable, le volet est annoncé sauté.
+# cette variable, le volet est annoncé sauté. AIC_STARTER_LIVE_MATRIX=0 garde les services
+# et saute les seuls make check réels, quand la matrice GitHub les joue déjà.
 # Back livré (core/starter-go-api pour go) : ses contrôles réels demandent Docker
 # et PostgreSQL ; ce test éprouve la mécanique du moteur, donc il remplace le
 # Makefile d'un back livré par le bouchon du moteur (stub_back) avant ses propres
@@ -79,6 +80,8 @@ cleanup() {
   for lp in ${live_projects[@]+"${live_projects[@]}"}; do
     docker compose -p "$(make -s -C "$lp" compose-project 2>/dev/null)" -f "$lp/infra/compose.yaml" down -v >/dev/null 2>&1 || true
   done
+  # Un cache Go en lecture seule ferait échouer le nettoyage, donc un test réussi.
+  chmod -R u+w "$tmp" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -283,7 +286,7 @@ ok "matrice : $(wc -w <<<"$want_entries" | tr -d ' ') entrées (paires, back seu
 # YAML : rendu seul, sans make) ; GEN-2 vérifié sur ces rendus mêmes.
 t_matrix_start=$(date +%s)
 live_matrix=0
-if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "$has_docker" -eq 1 ]]; then
+if [[ "${AIC_STARTER_LIVE:-0}" == 1 && "${AIC_STARTER_LIVE_MATRIX:-1}" == 1 && "$has_docker" -eq 1 ]]; then
   live_matrix=1
   # Projet Compose et ports propres à ce test : aucun conflit avec un autre projet.
   pg_port="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')"
@@ -304,7 +307,7 @@ matrix_entry() { # <back> <front>
     if [[ "$has_yaml_reader" -eq 1 ]]; then
       { make -C "$pd" check && make -C "$pd" gen-client && make -C "$pd" check; } >>"$tmp/m-$b-$f.log" 2>&1 \
         || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, make check (bouchon du socle livré) en échec"; }
-      echo "  ⏭️  matrice : $b × $f, make check réel du socle livré sauté (AIC_STARTER_LIVE=1 et Docker requis)"
+      echo "  ⏭️  matrice : $b × $f, make check réel du socle livré sauté (AIC_STARTER_LIVE=1, AIC_STARTER_LIVE_MATRIX=1 et Docker requis)"
     else
       echo "  ⏭️  matrice : $b × $f, make check sauté (aucun lecteur YAML : yq mikefarah v4 récent ou Docker)"
     fi
