@@ -534,3 +534,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - scripts et tests du banc d'essai : UTF-8 annoncé partout, et `bash` cherché par `shutil.which`, car Windows en trouve un autre (WSL) avant Git Bash.
+
+## 2026-12-27 — Processus qui se termine pendant sa lecture
+
+- Sur Ubuntu, `test-bench-pilot` a échoué une fois : le processus à contrôler s'est terminé entre l'ouverture et la lecture de `/proc/<pid>/stat`, et Linux répond alors « No such process ». Ce cas compte maintenant comme un processus arrêté, ici et dans `test-bench-evidence.sh`.

@@ -310,13 +310,16 @@ import sys
 pid = int(Path(sys.argv[1]).read_text())
 try:
     os.kill(pid, 0)
+    # A container init may leave an inert zombie; it cannot execute or write.
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except FileNotFoundError:
+        os.kill(pid, 0)  # no /proc on this system, or the process has just ended
+        state = "?"
+    if state != "Z":
+        raise SystemExit("preparation descendant still active")
 except ProcessLookupError:
     pass
-else:
-    # A container init may leave an inert zombie; it cannot execute or write.
-    state = Path(f"/proc/{pid}/stat")
-    if not state.exists() or state.read_text().rsplit(")", 1)[1].split()[0] != "Z":
-        raise SystemExit("preparation descendant still active")
 PY
 python3 "$evidence" verify "$tmp/runs/prepare-timeout" >/dev/null
 prepare_log="$(find "$tmp/runs/prepare-timeout/cells" -name prepare.log | sed -n 1p)"
