@@ -138,6 +138,53 @@ done
 ( cd "$tmp/tout" && git init -q && git add -A && git commit -qm "chore: tout" && bash .ai/scripts/aic.sh ship > "$tmp/ship-tout.log" 2>&1 ) \
   || { cat "$tmp/ship-tout.log"; fail "aic.sh ship refuse l'installation complète"; }
 grep -F '| aic.sh knowledge check-links' "$tmp/ship-tout.log" >/dev/null || fail "ship ne contrôle plus les liens métier"
+# Aucun texte du noyau ne cite un fichier de module absent. Chaque chemin de .ai/modules.tsv est cherché
+# dans tous les fichiers livrés. Sont admis : la ligne qui nomme le module à installer, le commentaire
+# d'un script, et les lignes de code ci-dessous, qui ne servent que si le module est là. Une entrée
+# devenue inutile fait échouer le test, pour que la liste reste vraie.
+cat > "$tmp/admis" <<'ADMIS'
+.ai/modules.tsv	la liste des modules elle-même
+README_AI_CONTEXT.md	le guide prévient qu'un fichier absent vient d'un module
+.github/workflows/ai-context-check.yml	.github/workflows/review-evidence.yml	filtre de déclenchement
+.ai/scripts/aic.sh	.ai/workflows/feature-new.md	sous module_installed procedures
+.ai/scripts/aic.sh	.ai/workflows/quality-gate.md	sous module_installed procedures
+.ai/scripts/aic.sh	.ai/workflows/dev.md	texte de aic.sh dev, refusé sans le module lots
+.ai/scripts/audit-features.sh	.ai/workflows/feature-new.md	sous module_installed procedures
+.ai/scripts/check-shims.sh	.ai/agent/response-style.md	contrôle joué si le fichier existe
+.ai/scripts/check-shims.sh	.claude/output-styles/aic-restitution.md	contrôle joué si le fichier existe
+.ai/scripts/pre-turn-reminder.sh	.ai/workflows/feature-handoff.md	sous module_installed procedures
+.ai/scripts/review-level.sh	.ai/scripts/adverse-review.sh	classement d'un fichier modifié
+.ai/scripts/review-level.sh	.ai/quality/QUALITY_GATE.md	classement d'un fichier modifié
+.ai/scripts/review-level.sh	.ai/workflows/quality-gate.md	classement d'un fichier modifié
+.ai/scripts/review-level.sh	.ai/workflows/dev.md	classement d'un fichier modifié
+ADMIS
+renvois_absents() { # <projet> : « fichier<TAB>chemin » des renvois non admis, puis des entrées inutiles
+  ( cd "$1" && git ls-files -z | xargs -0 perl -e '
+      my ($list, $allowed) = (shift, shift);
+      my (@paths, %ok, %seen, %bad);
+      open my $l, "<", $list or die; while (<$l>) { chomp; my @f = split /\t/; push @paths, $f[2] if $f[0] eq "chemin" }
+      open my $a, "<", $allowed or die; while (<$a>) { chomp; my @f = split /\t/; $ok{@f > 2 ? "$f[0]\t$f[1]" : $f[0]} = 1 }
+      my $re = join "|", map { quotemeta } sort { length $b <=> length $a } @paths;
+      for my $file (@ARGV) {
+        next if -l $file; open my $h, "<", $file or next;
+        while (<$h>) {
+          next if /module « [a-z-]+ »/ or ($file =~ /\.sh$|^\.githooks\// and /^\s*#/);
+          while (m{(?<![\w/.-])($re)(?![\w-])}g) {
+            if ($ok{$file}) { $seen{$file} = 1 } elsif ($ok{"$file\t$1"}) { $seen{"$file\t$1"} = 1 } else { $bad{"$file\t$1"} = 1 }
+          }
+        }
+      }
+      print "$_\n" for sort keys %bad; print "entrée inutile : $_\n" for grep { !$seen{$_} } sort keys %ok;
+    ' "$PWD/.ai/modules.tsv" "$tmp/admis" )
+}
+grep -F 'absent du projet appartient à un module' README_AI_CONTEXT.md >/dev/null || fail "le guide ne prévient plus qu'un fichier cité peut venir d'un module"
+renvois_absents "$tmp/noyau" > "$tmp/renvois"
+[[ ! -s "$tmp/renvois" ]] || { cat "$tmp/renvois" >&2; fail "noyau seul : un texte renvoie à un fichier de module absent (« fichier, chemin »)"; }
+# Témoin : un renvoi ajouté est vu.
+echo 'Voir `.ai/workflows/feature-new.md`.' >> GLOSSARY.md
+renvois_absents "$tmp/noyau" | grep -F $'GLOSSARY.md\t.ai/workflows/feature-new.md' >/dev/null || fail "un renvoi vers un module absent n'est pas vu"
+git checkout -q -- GLOSSARY.md
+grep -F '.ai/workflows/business-knowledge.md' "$tmp/tout/GLOSSARY.md" >/dev/null || fail "installation complète : le glossaire ne cite plus la procédure des règles métier"
 ok "noyau seul : contrôles verts, hooks complets, commandes des modules absents annoncées, aucun outil absent conseillé"
 
 # Chaque installation partielle passe elle aussi tous ses contrôles.
@@ -263,6 +310,10 @@ wait "$keep" || exit 1; wait "$light" || exit 1
 bash "$tmp/garde/.ai/scripts/aic.sh" modules | grep ' : absent' >/dev/null && fail "un projet existant perd un module"
 [[ -z "$(manifest_files allege $tous)" ]] || fail "noyau choisi : des fichiers de module restent sous Git"
 [[ -f "$tmp/allege/.ai/rules/utility-reuse.md" ]] || fail "noyau choisi : utility-reuse.md perdu"
+# Le message affiché après la mise à jour suit la même règle que celui de l'installation.
+grep -F 'Cockpit de migration' "$tmp/allege.upd.log" >/dev/null || fail "noyau choisi : message de mise à jour introuvable"
+! grep -F 'aic-onboard' "$tmp/allege.upd.log" || fail "noyau choisi : le message de mise à jour conseille aic-onboard, module procedures absent"
+grep -F 'aic-onboard' "$tmp/garde.upd.log" >/dev/null || fail "tout gardé : le message de mise à jour ne cite plus aic-onboard"
 ok "Git, depuis la v2.1.1 : tout est gardé par défaut, tout module est retiré au choix"
 
 start tfvc tfvc

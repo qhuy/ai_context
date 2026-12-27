@@ -57,6 +57,21 @@ chmod +x "$tmp/bin/yq"
     || { echo "$out"; fail "yq en Python : cause non annoncée"; }
   ids="$(PATH="$tmp/bin:$PATH" bash .ai/scripts/build-feature-index.sh 2>/dev/null | jq -r '.features[].id')"
   [[ "$ids" == valid ]] || fail "yq en Python : fiche absente de l'index (reçu « $ids »)"
+
+  # Un chemin de gabarit contient des apostrophes : la lecture sans yq v4 les garde, et la fiche
+  # d'une capacité technique n'est pas refusée.
+  module="modele/{% if back == 'dotnet' %}api{% endif %}/src"
+  mkdir -p "$module" .ai/project
+  printf 'x\n' > "$module/Outil.cs"
+  printf '{"version":1,"roots":[{"environment":"back","root":"%s"}]}\n' "$module" > .ai/project/utility-roots.json
+  cp "$repo_root/.ai/scripts/check-utility-capabilities.sh" .ai/scripts/
+  sed -e 's/^id: valid/id: outil/' -e 's/^type: feature/type: contract/' \
+    -e "s#^  - src/real.ts#  - \"$module/Outil.cs\"\nkeywords: [outil]\ncapabilities: [back/outil]#" \
+    .docs/features/test/valid.md > .docs/features/test/outil.md
+  out="$(PATH="$tmp/bin:$PATH" bash .ai/scripts/check-features.sh --no-write 2>&1)" \
+    || { echo "$out"; fail "yq en Python : chemin avec apostrophes refusé"; }
+  grep -qF '1 provider documents checked' <<<"$out" || { echo "$out"; fail "yq en Python : capacité technique non contrôlée"; }
+  rm -r .docs/features/test/outil.md .ai/project modele
 )
 
 if ! ( . "$repo_root/.ai/scripts/_lib.sh"; yq_v4 ); then

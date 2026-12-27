@@ -104,7 +104,7 @@ lint test build audit dev migrate conformance remove-example:
 	  -e TEST_DATABASE_URL='$(call to_net,$(TEST_DATABASE_URL))' -e DATABASE_URL='$(call to_net,$(or $(DATABASE_URL),$(call env_value,DATABASE_URL)))' \
 	  -e API_IMAGE_NETWORK=$(COMPOSE_NET) -e IMAGE=$(IMAGE) -e UV_PROJECT_ENVIRONMENT=/project/apps/api/bin/.venv-toolchain \
 	  -e UV_CACHE_DIR=/project/apps/api/bin/.uv-cache -e GOMODCACHE=/project/apps/api/bin/.go/mod -e GOCACHE=/project/apps/api/bin/.go/cache \
-	  $(DEV_ARGS) $(TOOLCHAIN) sh -c 'make --no-print-directory $@; rc=$$?; chown -R "$$HOST_IDS" /project/apps/api /project/infra/conformance /project/packages 2>/dev/null; exit $$rc'
+	  $(DEV_ARGS) $(TOOLCHAIN) sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; make --no-print-directory $@ & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; chown -R "$$HOST_IDS" /project/apps/api /project/infra/conformance /project/packages 2>/dev/null; exit $$rc'
 
 else
 lint:
@@ -202,9 +202,7 @@ remove-example:
 	@for f in src/app/main.py pyproject.toml; do \
 	  sed '/example:begin/,/example:end/d' "$$f" > "$$f.tmp" && mv "$$f.tmp" "$$f"; done
 	@yq=yq; yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.' || yq="docker run --rm -i $(YQ_IMAGE)"; \
-	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
+	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
 	  - < openapi.yaml > openapi.yaml.tmp && mv openapi.yaml.tmp openapi.yaml
 	@doc=$(ROOT)/docs/security-baseline.md; if [ -f "$$doc" ]; then \
 	  FULL="$$(sed -n 's/.*name: "\([^"]*\)", fullOnly: true.*/\1/p' $(ROOT)/infra/conformance/*.go | paste -sd'|' -)" \

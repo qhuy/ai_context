@@ -127,3 +127,22 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   passed=161 failed=0`, 1 745 s ; `tests/smoke-test.sh` : PASS. `test-noyau-et-modules` y joue la mise à jour depuis la
   v2.1.1 et le volet TFVC simulé. Seize tests sautent une partie de leurs étapes faute de Docker ou d'outils absents de
   cette machine. Les commits suivants n'ajoutent que des preuves de relecture et des lignes de journal.
+
+## 2026-12-27 — message de mise à jour protégé par un test
+
+- Reste connu depuis la quatrième relecture : le message affiché après une mise à jour vers le noyau seul n'avait pas de test.
+  `test-noyau-et-modules.sh` le lit maintenant : `aic-onboard` y est absent sans le module `procedures`, présent avec.
+- Le contrôle général des renvois vers des modules absents reste à faire, à part.
+
+## 2026-12-27 — contrôle général des renvois vers des modules absents
+
+- Demande du mainteneur, par une autre relecture : aucun contrôle ne repérait ces renvois (25 dans 13 fichiers à la mesure du
+  2026-12-26). `test-noyau-et-modules.sh` cherche maintenant chaque chemin de `.ai/modules.tsv` dans tous les fichiers suivis d'un
+  projet au noyau seul.
+- **Admis** : une ligne qui nomme le module à installer, un commentaire de script, et une liste de couples « fichier, chemin »
+  avec leur raison. Une entrée devenue inutile fait échouer le test. Témoin : un renvoi ajouté au glossaire est vu.
+- **Textes corrigés**, selon le module installé : modèle de fiche (6 renvois), glossaire (2), `.ai/OWNERSHIP.md`, commentaire de
+  `.ai/config.yml`, messages d'`audit-features.sh` (2). Le schéma des fiches nomme le module (3).
+- **Limites** : `README_AI_CONTEXT.md` est admis en entier, son avertissement couvre ses six renvois et le test vérifie qu'il est là.
+  Seul le noyau seul est contrôlé, pas chaque installation partielle. Un renvoi sans chemin complet, un nom de skill par exemple,
+  n'est pas cherché.

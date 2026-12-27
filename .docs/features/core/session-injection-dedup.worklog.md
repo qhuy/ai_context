@@ -128,3 +128,28 @@
 - La mémoire de session compare désormais ce texte, et non le début du fichier. Une retouche du seul frontmatter (chemins, mots-clés) ne réinjecte plus la fiche ; un changement d'état ou de reprise la réinjecte.
 - Durée du hook inchangée sous Linux (0,24 s contre 0,26 s) ; Mac et Windows non mesurés.
 - Relecture par un second agent (Claude, pas de relecture croisée possible ici) : « go avec réserves », cinq constats corrigés et testés dans le lot, dont un titre de section placé dans un bloc de code, pris pour la vraie section.
+
+## 2026-12-27 — test du verrou bloqué compté en plus d'un appel ordinaire
+
+- Sur le Mac de GitHub, l'appel borné prenait 4 secondes pour une limite de 3 : la machine était lente, la borne du verrou inchangée. Le test mesure
+  d'abord un appel ordinaire et accepte 3 secondes de plus. Aucun changement du hook.
+## 2026-12-27 — traversée par `core/hooks-sans-sous-processus`, grand maillage
+
+- `features-for-path.sh` : table des dépendances limitée aux fiches retenues, blocs de code comptés ligne par ligne ; mémoire de session et sortie inchangées (18 chemins sur 745 fiches, octet pour octet).
+
+## 2026-12-27 — attente d'un verrou bornée en temps
+
+- Sur un Mac chargé de GitHub, un verrou impossible à retirer retenait le rappel 4 s, plus que les 3 s accordées au hook :
+  l'attente était comptée en essais, 25, et chaque essai lance plusieurs programmes. Elle s'arrête maintenant aussi après 2 s au
+  plus. Une première correction avait seulement assoupli la limite du test ; celle-ci traite la cause.
+- Mesuré avec des programmes ralentis de 60 ms, sous Bash 5.2 et 3.2 : 7,0 s avant, environ 2 s après. Test de la fiche inchangé.
+
+## 2026-12-27 — attente d'un verrou bornée seulement en temps
+
+- Sur Ubuntu, un contrôle GitHub a vu deux appels simultanés injecter chacun la fiche. L'attente gardait aussi la limite de
+  25 essais, soit 0,7 s mesurée sur une machine rapide : un détenteur ralenti plus longtemps suffisait.
+- L'attente dure maintenant entre 1 et 2 s, quelle que soit la vitesse de la machine, et reste sous les 3 s accordées au hook.
+  Le détenteur ne lance plus `mktemp` : il garde le verrou moins longtemps.
+- Nouveau cas de test, un verrou rendu au bout d'une seconde : rouge avant, vert après.
+- Les deux cas d'appels simultanés donnent 60 s d'attente à leur copie du script : ils éprouvent l'exclusion, pas la vitesse de la
+  machine. Idée reprise de la demande consacrée à Windows ; ils échouent toujours si le verrou est neutralisé.

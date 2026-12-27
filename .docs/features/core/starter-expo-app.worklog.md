@@ -297,3 +297,19 @@ Corrections de la ronde 5, rouges d'abord : I1, I2 (`ProfileView.test.tsx`, `ses
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-expo-app.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — surface traversée par `core/starter-engine`
+
+- `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — Playwright 1.60.0 et fichiers rendus par le conteneur Node
+
+- `npx playwright install chromium` ne se terminait jamais avec Node 26.13.1, la version fixée par le socle : le contrôle GitHub
+  restait bloqué à cette étape. Reproduit avec un miroir local : Playwright 1.59.1 et Node 26 se figent à l'extraction ; Node 22, ou
+  Playwright 1.60.0 avec Node 26, extraient le navigateur. Version relevée à 1.60.0, verrou régénéré ; `make lint test` vert.
+- Le conteneur Node rend ses fichiers à l'utilisateur du poste, même après un arrêt (`core/starter-engine`, même date).
+
+## 2026-12-27 — réponse 503 passagère de GitHub
+
+- `check-reusables.mjs --upstream` échouait sur une réponse 503 de `raw.githubusercontent.com`. Il réessaie deux fois sur une
+  réponse 5xx ; toute autre erreur, et toute empreinte différente, reste refusée.

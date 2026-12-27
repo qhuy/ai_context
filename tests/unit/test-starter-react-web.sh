@@ -37,11 +37,19 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-starter-react.XXXXXX")"
 tmp="$(cd "$tmp" && pwd -P)"
 pids=(); live_projects=()
 volume_prefix() { printf '%s-%s' "$(basename "$1" | tr 'A-Z' 'a-z')" "$(printf '%s' "$1" | cksum | cut -d' ' -f1)"; }
+# listeners <port> — processus qui écoutent. Sous Linux, lsof 4.95 ne voit pas un processus dont
+# le nom contient une parenthèse, comme le serveur de Next.js, « next-server (v16) » : ss le voit.
+listeners() {
+  { lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true
+    ss -ltnpH "sport = :$1" 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 || true # absent sur Mac
+  } | sort -u
+}
 # Arrête le serveur qui écoute sur un port, seulement s'il tourne dans le dossier du test.
 stop_port() {
   local pid cwd
-  for pid in $(lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true); do
-    cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed -n 1p)"
+  for pid in $(listeners "$1"); do
+    if [[ -e "/proc/$pid/cwd" ]]; then cwd="$(readlink "/proc/$pid/cwd" || true)"
+    else cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sed -n 1p)"; fi
     case "$cwd" in "$tmp"/*) kill "$pid" 2>/dev/null || true ;; esac
   done
 }
@@ -396,7 +404,9 @@ for _ in $(seq 1 60); do curl -sf http://localhost:3000/sign-in/ >/dev/null 2>&1
 curl -sf http://localhost:3000/sign-in/ | gq -F 'https://api.example.test' || { cat "$tmp/preview.log"; fail "make preview : la construction n'est pas servie sur le poste"; }
 docker ps -q --filter "volume=$(volume_prefix "$p")-web-node-modules" | while read -r c; do docker stop "$c" >/dev/null 2>&1 || true; done
 kill "$preview" 2>/dev/null || true; stop_port 3000
-for _ in $(seq 1 30); do lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
+for _ in $(seq 1 30); do [[ -n "$(listeners 3000)" ]] || break; sleep 1; done
+foreign="$(find "$app" -name node_modules -prune -o ! -user "$(id -un)" -print | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "conteneur Node : des fichiers n'appartiennent pas à l'utilisateur ($foreign)"
 ok "construction en conteneur avec l'adresse de l'environnement ; prévisualisation servie sur le poste sans reconstruction"
 
 echo "═══ make dev : services, back et front ═══"
@@ -405,7 +415,7 @@ for _ in $(seq 1 120); do curl -sf http://localhost:8000/readyz >/dev/null 2>&1 
 curl -sf http://localhost:8000/readyz >/dev/null && curl -s http://localhost:3000/ | gq -i '<html' || { tail -30 "$tmp/dev.log"; fail "make dev : back ou application injoignable"; }
 pkill -TERM -P "$dev" 2>/dev/null || true; kill "$dev" 2>/dev/null || true; stop_port 8000; stop_port 3000
 docker ps -q --filter "volume=$(volume_prefix "$p")-web-node-modules" | while read -r c; do docker stop "$c" >/dev/null 2>&1 || true; done
-for _ in $(seq 1 30); do lsof -nP -iTCP:3000 -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
+for _ in $(seq 1 30); do [[ -n "$(listeners 3000)$(listeners 8000)" ]] || break; sleep 1; done
 ok "make dev : back prêt sur 8000, application servie sur 3000"
 
 echo "═══ CTR-5, AUT-6, UX-2, PRV-1 : scénario web contre le back Go et Keycloak ═══"

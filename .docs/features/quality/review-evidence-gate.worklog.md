@@ -510,3 +510,16 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 ## 2026-12-26 — état sans-module
 
 - `check-review-evidence.sh` répond `sans-module` (code 0) quand le module `relectures` n'est pas installé ; la barrière et `commit-msg` le reconnaissent. Sous `delivery.barrier: refuse`, l'absence reste un manque. Avec le module, rien ne change (`core/noyau-et-modules`).
+
+## 2026-12-27 — message parasite du contrôle TFVC et script d'allègement
+
+- **Message « Terminated » avec Bash 3.2** : vu une fois lors de l'essai sur un Mac. Cause reproduite : la minuterie arrêtée par
+  `kill` n'était pas attendue, et Bash 3.2 annonce sa fin quand il la constate avant de sortir (15 fois sur 30 dans un essai
+  isolé, 0 sur 30 avec `wait`). Le verdict du contrôle n'était pas touché. Le test, qui refuse toute sortie d'erreur, joue le hook
+  dix fois de plus ; l'ancien code peut encore le passer par chance.
+- **`alleger-journaux.py` retirait des entrées complétées à la main** : un mot seul ajouté en liste, une ligne « Bascule phase »
+  rédigée, un titre écrit à la main finissant par « — auto », ou une entrée vide. Reproduit par le test. Une entrée n'est
+  maintenant retirée que si elle a exactement la forme écrite par `auto-worklog-flush.sh` et si l'historique Git connaît chaque
+  fichier listé. Dans un clone partiel, l'entrée est donc gardée.
+- L'étape 0 de `RELEASE.md` relancée : rien à retirer dans ce dépôt, avec l'ancien script comme avec le nouveau.
+- Une bascule de phase n'a jamais été écrite sous un titre « — auto » (historique cherché) : le cas a été retiré du modèle reconnu.

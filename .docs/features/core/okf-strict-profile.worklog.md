@@ -187,3 +187,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/build-feature-index.sh`, `.ai/scripts/migrate-okf-type.sh`, `template/.ai/scripts/build-feature-index.sh.jinja`, `template/.ai/scripts/migrate-okf-type.sh.jinja`, `tests/unit/test-check-features-type-required.sh`, `tests/unit/test-okf-type.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

@@ -88,7 +88,7 @@ Garantir qu'une evolution de comportement couverte par une feature ne puisse pas
 ## Contrats
 
 - Script expose : `.ai/scripts/check-feature-freshness.sh`.
-- Codes de retour : 0 conforme ; 1 fiche à compléter, réglage invalide ou dépendance absente ; 2 mauvais usage ; 3 panne
+- Codes de retour : 0 conforme ; 1 fiche incomplète, réglage invalide ou dépendance absente ; 2 mauvais usage ; 3 panne
   en cours de contrôle, sans verdict. Un appelant qui bloque sur tout code non nul n'a rien à changer.
 - Modes :
   - `--staged --strict` bloque si un fichier stage matche une feature sans doc/worklog stage.

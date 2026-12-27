@@ -237,3 +237,26 @@ docs(core): clôturer la fiche starter-python-api
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-python-api.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — ruff n'examine plus les bibliothèques rangées dans `bin/`
+
+- Sans uv sur la machine, le conteneur d'outils garde son cache dans `bin/.uv-cache`. ruff respecte `.gitignore` seulement dans un
+  dépôt Git : sur un projet pas encore versionné, `ruff format --check .` jugeait les bibliothèques et `make lint` échouait
+  (reproduit). `extend-exclude = ["bin"]` dans `pyproject.toml`.
+- `make remove-example` : voir le journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils Python transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
+  Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — témoin de démarrage lent sur une machine lente
+
+- Le témoin ajoutait 1 s au démarrage : sur une machine GitHub lente, 3,04 s dépassaient le plafond absolu de 3 s avant la
+  comparaison que le témoin éprouve. Il ajoute maintenant 0,6 s, toujours bien au-delà des 20 % tolérés (1,24 s en temps normal).
+  Le plafond et la tolérance ne changent pas.
+
+## 2026-12-27 — traversée par `core/starter-engine` : cache Go supprimable
+
+- Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

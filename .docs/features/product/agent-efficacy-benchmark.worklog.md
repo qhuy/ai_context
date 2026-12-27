@@ -521,3 +521,12 @@
 - La page nomme désormais aussi `--staged` avant un commit ; cette version n'a pas été essayée.
 - Reste à faire dans d'autres fiches : passer `CHANGELOG.md` et `README.md` en `touches_shared:` dans `core/starter-proof-and-docs`,
   `workflow/aic-dev-skill` et `product/readme-positioning`.
+
+## 2026-12-27 — chiffre non recalculable signalé dans le rapport
+
+- Constat d'une autre relecture, confirmé : « contrôle lancé par l'agent » (5, 9 et 12 sur 12) ne se retrouve dans aucun résultat
+  publié. Il vient des journaux de commandes, restés sur la machine temporaire. Le rapport le dit sous les tableaux et en fin.
+- Conclusions ramenées à ce qui est établi : « l'apport visible des textes longs est de faire lancer ce contrôle » devient une
+  hypothèse ; l'écart de 9 contre 6 sur 12 est annoncé trop petit pour être établi. Les refus (3 et 1 sur 12, puis quatre
+  `CHANGELOG.md` et un fichier de test) ont été recalculés depuis les résultats par essai : exacts.
+- Les 13 scripts de correction et de référence annoncent leur langage à shellcheck, par un commentaire en première ligne.

@@ -256,3 +256,14 @@ docs(core): clôturer la fiche starter-flutter-app
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-flutter-app.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — surface traversée par `core/starter-engine`
+
+- `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.
+- Le scénario complet passait dans GitHub Actions, mais `test-starter-flutter-app.sh` le déclarait en échec : `flutter test` y écrit
+  « 🎉 4 tests passed. » au lieu de « +4: All tests passed! ». Les deux formes sont lues, toujours pour exactement quatre essais.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils Flutter transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

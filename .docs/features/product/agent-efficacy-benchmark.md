@@ -112,8 +112,8 @@ en lecture. Signal exploratoire (quatre questions gagnées, aucune perdue, p = 0
 
 La campagne suivante, le même jour, mesure les règles sur huit demandes de modification. Une page de règles donne 14 réussites sur
 16, toutes les règles 13, ou 16 si signaler une décision contraire suffit. Les tests sont lancés partout, mais les
-textes longs font lancer plus souvent le contrôle des fiches (9 sur 12 contre 5). Complétée d'une ligne, la page le fait lancer 12 fois
-sur 12 ; le contrôle de commit n'accepte pourtant que 7 modifications sur 12, sous le seuil de 9 fixé d'avance, car la ligne nommait la
+textes longs feraient lancer plus souvent le contrôle des fiches (9 sur 12 contre 5, relevé non recalculable depuis ce dépôt). Complétée
+d'une ligne, la page le fait lancer 12 fois sur 12, d'après le même relevé ; le contrôle de commit n'accepte pourtant que 7 modifications sur 12, sous le seuil de 9 fixé d'avance, car la ligne nommait la
 variante qui ignore les tests et le `CHANGELOG.md`. Les règles longues sont candidates à des modules facultatifs, pas à la suppression ([rapport](../../../docs/benchmarks/reports/2026-12-25-regles-modification.md)).
 
 ## Objectif

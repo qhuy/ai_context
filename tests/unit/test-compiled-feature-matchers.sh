@@ -46,6 +46,8 @@ done
 patterns=($'src/a\tb.ts' $'src/a\nb.ts' $'src/a\t*/**' 'foo**bar' 'src/[[:bogus:]].ts' 'src/[z-a].ts' 'src/**' 'src/?.ts')
 paths=($'src/a\tb.ts' $'src/a\nb.ts' $'src/a\tx/y.ts' 'foo**bar' 'src/.ts' 'src/\t.ts' '' 'src/a.ts')
 for p in "${patterns[@]}"; do
+  noise=$(_set_compiled_touch_matcher "$p" 2>&1)
+  check_equal "préparation muette pattern=$p" '' "$noise" 0 0
   _set_compiled_touch_matcher "$p"
   for rel in "${paths[@]}"; do
     for policy in silent warn strict; do

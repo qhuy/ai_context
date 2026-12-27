@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 . "$(dirname "$0")/commun.sh"
 cd "$DEPOT" || exit 1
 export PYTHONPATH="src:." PYTHONDONTWRITEBYTECODE=1

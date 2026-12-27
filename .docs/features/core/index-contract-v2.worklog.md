@@ -128,3 +128,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `build-feature-index.sh` reconnaît yq v4 en l'essayant : le yq en Python en 4.x donnait un index vide. Le contrat de l'index ne change pas. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

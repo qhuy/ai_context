@@ -49,4 +49,4 @@ Les scripts ne chargent pas tout l'overlay, mais certains lisent explicitement `
 
 ## Registre de scopes
 
-`.ai/project/<scope>/` est le pendant project-owned de `.ai/rules/<scope>.md` (upstream-managed, intouchable sans drift). Chaque scope du projet (app, couche, préoccupation) peut posséder son propre dossier avec un `index.md` privé jouant le rôle de routeur + manifeste : paths du scope, conventions durables, pointeurs vers éléments volatils. Voir `.ai/templates/project-overlay/README.md` pour le contrat de forme complet.
+`.ai/project/<scope>/` est le pendant project-owned de `.ai/rules/<scope>.md` (upstream-managed, intouchable sans drift). Chaque scope du projet (app, couche, préoccupation) peut posséder son propre dossier avec un `index.md` privé jouant le rôle de routeur + manifeste : paths du scope, conventions durables, pointeurs vers éléments volatils.{% if 'procedures' in modules %} Voir `.ai/templates/project-overlay/README.md` pour le contrat de forme complet.{% endif %}

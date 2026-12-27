@@ -204,3 +204,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
   Message placé en tête d'une sortie de 1,2 Mo : l'ancienne forme ne le voit pas (10/10), la nouvelle le voit (10/10).
   Aucune autre ligne ajoutée par le lot ne fait lire un tube par un lecteur qui sort tôt.
 - `tests/unit/test-loop-write-no-child.sh` reste vert sans modification ; `shellcheck` sans remarque.
+
+## 2026-12-27 — surface traversée par `quality/ci-guard`
+
+- `ai-context-check.yml` installe `rsync` sous Windows et yq 4.54.3 partout. Les contrôles lancés ne changent pas.

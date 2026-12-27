@@ -149,16 +149,30 @@ seen_feature_key() {
 # Table des fiches, lue par un seul jq (auparavant un jq par fiche et par
 # question) : une ligne « clé 0x1e path 0x1e dépendances séparées par 0x1f ».
 # Mêmes valeurs que les requêtes d'origine pour des textes sans retour à la
-# ligne ni séparateur 0x1e/0x1f (contrat de l'index).
+# ligne ni séparateur 0x1e/0x1f (contrat de l'index). Seules y entrent les fiches
+# retenues (`feature_table_seeds`) et leurs dépendances, de proche en proche :
+# chercher en bash dans la table de 700 fiches prenait une demi-seconde par clé.
+feature_table_seeds=""
 feature_table=""
 feature_table_loaded=0
 load_feature_table() {
   [[ "$feature_table_loaded" == "1" ]] && return 0
   feature_table_loaded=1
-  feature_table=$(jq -r '
-    .features[]
+  feature_table=$(jq -r --arg seeds "$feature_table_seeds" '
+    def deps: try [(.depends_on // [])[] | tostring] catch [];
+    . as $index
+    | [.features[] | {key: (.scope + "/" + .id), deps: deps}] as $all
+    | (reduce $all[] as $f ({}; .[$f.key] += $f.deps)) as $graph
+    | {seen: {}, todo: ($seeds | split("\n"))}
+    | until(.todo == [];
+        .seen as $seen
+        | [.todo[] | select($seen[.] | not)] as $new
+        | {seen: (reduce $new[] as $k ($seen; .[$k] = true)), todo: [$new[] | $graph[.] // [] | .[]]})
+    | .seen as $wanted
+    | $index.features[]
+    | select($wanted[.scope + "/" + .id])
     | [(.scope + "/" + .id), ((.path // "") | tostring),
-       ((try [(.depends_on // [])[] | tostring] catch []) | join("\u001f"))]
+       (deps | join("\u001f"))]
     | join("\u001e")
   ' "$index_file" 2>/dev/null) || feature_table=""
 }
@@ -225,22 +239,37 @@ init_doc_dedup_state() {
 # s'entrelacent pas entre deux appels simultanés. Sans verrou obtenu, la mémoire
 # n'est pas modifiée : au pire une réinjection, jamais un contenu masqué.
 feature_seen_lock() {
-  local lock="$1" tries=0 lock_mtime now
+  local lock="$1" lock_mtime now began=$SECONDS
   while ! mkdir "$lock" 2>/dev/null; do
     # Verrou orphelin (processus interrompu) : repris au-delà de 10 secondes,
     # bien plus que la durée d'un appel normal.
     lock_mtime=$(stat -c %Y "$lock" 2>/dev/null || stat -f %m "$lock" 2>/dev/null || echo "")
     now=$(date +%s)
     # On ne recommence aussitôt que si la reprise réussit : un verrou ancien
-    # impossible à retirer (fichier, dossier non vide) épuise les essais.
+    # impossible à retirer (fichier, dossier non vide) épuise le délai.
     if [[ -n "$lock_mtime" && $((now - lock_mtime)) -gt 10 ]] && rmdir "$lock" 2>/dev/null; then
       continue
     fi
-    tries=$((tries + 1))
-    [[ "$tries" -ge 25 ]] && return 1
+    # Borné en temps, entre 1 et 2 secondes, et non en essais : 25 essais duraient
+    # 0,7 seconde sur une machine rapide, et plus que les 3 secondes accordées au
+    # rappel sur une machine lente.
+    [[ $((SECONDS - began)) -ge 2 ]] && return 1
     sleep 0.02
   done
   return 0
+}
+
+# _ft_fences_even <texte> — nombre pair de ``` (aucun bloc de code ouvert). Ligne par
+# ligne : sous Bash 3.2, `${texte//.../}` sur 100 Ko prenait plus de 7 secondes.
+_ft_fences_even() {
+  local _ffe_line _ffe_rest _ffe_odd=0
+  [[ "$1" == *\`\`\`* ]] || return 0
+  while IFS= read -r _ffe_line; do
+    [[ "$_ffe_line" == *\`\`\`* ]] || continue
+    _ffe_rest="${_ffe_line//\`\`\`/}"
+    _ffe_odd=$(((_ffe_odd + ({% raw %}${#_ffe_line}{% endraw %} - {% raw %}${#_ffe_rest}{% endraw %}) / 3) % 2))
+  done <<< "$1"
+  [[ "$_ffe_odd" -eq 0 ]]
 }
 
 # feature_text_to <var> <fichier> — texte utile de la fiche, sans sous-processus :
@@ -251,7 +280,15 @@ feature_seen_lock() {
 feature_text_to() {
   local LC_ALL=C _ft_raw _ft_front="" _ft_body _ft_meta="" _ft_line _ft_name _ft_rest _ft_section _ft_first=""
   _aic_read_file_to _ft_raw "$2" 200000 || return 1
-  _ft_raw="${_ft_raw//$'\r'/}"
+  # Même lenteur de Bash 3.2 sur un fichier aux fins de ligne Windows : `tr` à la place.
+  if [[ "$_ft_raw" == *$'\r'* ]]; then
+    if _aic_bash_at_least 4 1; then
+      _ft_raw="${_ft_raw//$'\r'/}"
+    else
+      _ft_raw="$(printf '%s' "$_ft_raw" | tr -d '\r'; printf x)"
+      _ft_raw="${_ft_raw%x}"
+    fi
+  fi
   _ft_body="$_ft_raw"
   if [[ "$_ft_raw" == $'---\n'* && "$_ft_raw" == *$'\n---\n'* ]]; then
     _ft_front="${_ft_raw%%$'\n---\n'*}"
@@ -274,10 +311,8 @@ feature_text_to() {
       _ft_section="${_ft_section%%$'\n## '*}"
     fi
     # Titre ou coupure dans un bloc de code (``` ouvert) : ordre du fichier gardé.
-    _ft_line="${_ft_rest//\`\`\`/}"
-    [[ $((({% raw %}${#_ft_rest}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
-    _ft_line="${_ft_section//\`\`\`/}"
-    [[ $((({% raw %}${#_ft_section}{% endraw %} - {% raw %}${#_ft_line}{% endraw %}) / 3 % 2)) -eq 0 ]] || continue
+    _ft_fences_even "$_ft_rest" || continue
+    _ft_fences_even "$_ft_section" || continue
     _ft_body="$_ft_rest${_ft_body:$(({% raw %}${#_ft_rest}{% endraw %} + 1 + {% raw %}${#_ft_section}{% endraw %}))}"
     _ft_first+="${_ft_section%$'\n'}"$'\n\n'
   done
@@ -428,13 +463,12 @@ load_feature_context() {
 
     feature_context+="$header$excerpt"$'\n'
     if [[ "$seen_locked" -eq 1 ]]; then
-      seen_tmp="$(mktemp "$dedup_session_dir/.seen.XXXXXX" 2>/dev/null || true)"
-      if [[ -n "$seen_tmp" ]]; then
-        if printf '%s' "$excerpt_raw" > "$seen_tmp" 2>/dev/null; then
-          mv -f "$seen_tmp" "$seen_file" 2>/dev/null || rm -f "$seen_tmp"
-        else
-          rm -f "$seen_tmp"
-        fi
+      # Nom propre au processus, sans lancer `mktemp` : le verrou est tenu moins longtemps.
+      seen_tmp="$dedup_session_dir/.seen.$$"
+      if { printf '%s' "$excerpt_raw" > "$seen_tmp"; } 2>/dev/null; then
+        mv -f "$seen_tmp" "$seen_file" 2>/dev/null || rm -f "$seen_tmp"
+      else
+        rm -f "$seen_tmp"
       fi
       rmdir "$seen_file.lock" 2>/dev/null || true
     fi
@@ -603,6 +637,9 @@ if [[ -f "$index_file" ]]; then
     fi
 
     # Construit la sortie matches + add_feature_key sur chaque feature gardée
+    while IFS=$'\t' read -r tier plen wcs relevance_penalty scope id fpath touch; do
+      [[ -z "$scope" ]] || feature_table_seeds+="$scope/$id"$'\n'
+    done <<< "$kept_lines"
     while IFS=$'\t' read -r tier plen wcs relevance_penalty scope id fpath touch; do
       [[ -z "$scope" ]] && continue
       matches+="  • ${scope}/${id} (${fpath})"$'\n'

@@ -59,6 +59,13 @@ if ! yq --yaml-fix-merge-anchor-to-spec=true -n 1 >/dev/null 2>&1 && ! docker in
   [[ "$require" == 1 ]] && fail "prérequis absent : lecteur YAML pour le profil de conformité (yq mikefarah v4 ou Docker) (AIC_STARTER_REQUIRE_TOOLS=1)"
   has_yaml_reader=0
 fi
+# `make check` construit aussi la suite de conformité, avec Go ou par Docker : une machine qui n'a ni
+# l'un ni l'autre, comme le Mac de GitHub, ne peut pas le jouer.
+if [[ "$has_yaml_reader" -eq 1 ]] && ! go version >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+  [[ "$require" == 1 ]] && fail "prérequis absent : Go ou Docker pour la suite de conformité (AIC_STARTER_REQUIRE_TOOLS=1)"
+  echo "  ⏭️  ni Go ni Docker : les blocs qui lancent make check sont sautés comme sans lecteur YAML"
+  has_yaml_reader=0
+fi
 has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   has_docker=1
@@ -72,6 +79,8 @@ cleanup() {
   for lp in ${live_projects[@]+"${live_projects[@]}"}; do
     docker compose -p "$(make -s -C "$lp" compose-project 2>/dev/null)" -f "$lp/infra/compose.yaml" down -v >/dev/null 2>&1 || true
   done
+  # Un cache Go en lecture seule ferait échouer le nettoyage, donc un test réussi.
+  chmod -R u+w "$tmp" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -133,6 +142,16 @@ expected_starter_files() {
   fi
   if [[ "$ci" == yes ]]; then printf '%s\n' .github/workflows/app-ci.yml .github/dependabot.yml; fi
 }
+# Un make check réel laisse ses sorties dans le projet (obj/, .venv/, caches) : ce que les
+# .gitignore livrés ignorent n'est pas du code de départ. Un fichier livré par le gabarit
+# mais ignoré manquerait, lui, à la liste attendue.
+without_ignored() { # liste de chemins sur l'entrée standard, depuis la racine du projet
+  local list ignored
+  list="$(cat)"
+  ignored="$(git --git-dir="$tmp/ignore.git" --work-tree=. -c core.excludesFile=/dev/null check-ignore --no-index --stdin <<<"$list" || true)"
+  grep -vxF -f <(printf '%s\n' "$ignored" | sed '/^$/d') <<<"$list" | sed '/^$/d' || true
+}
+git init -q --bare "$tmp/ignore.git"
 actual_starter_files() {
   ( cd "$1"
     # infra/conformance/bin, apps/*/bin : sorties de make check, ignorées par git.
@@ -150,7 +169,7 @@ actual_starter_files() {
         [[ -e "$f" ]] && echo "$f"
       done
       find .docs/features -name 'starter-*.md' 2>/dev/null || true
-    } | sort )
+    } | sort | without_ignored )
 }
 same_files() { # <rendu> <attendu...>
   local dir="$1"; shift

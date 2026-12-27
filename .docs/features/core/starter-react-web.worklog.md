@@ -210,3 +210,20 @@ Corrections de la ronde 4, test rouge constaté avant chacune :
 ## 2026-12-26 — test adapté
 
 - `test-starter-react-web.sh` rend le module `regles`, qui porte le mode de rendu dans `front.md` (`core/noyau-et-modules`). Le socle ne change pas.
+
+## 2026-12-27 — surface traversée par `core/starter-engine`
+
+- `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — Playwright 1.60.0 et fichiers rendus par le conteneur Node
+
+- `npx playwright install chromium` ne se terminait jamais avec Node 26.13.1, la version fixée par le socle : le contrôle GitHub
+  restait bloqué à cette étape. Reproduit avec un miroir local : Playwright 1.59.1 et Node 26 se figent à l'extraction ; Node 22, ou
+  Playwright 1.60.0 avec Node 26, extraient le navigateur. Version relevée à 1.60.0, verrou régénéré ; `make lint test` vert.
+- Le conteneur Node rend ses fichiers à l'utilisateur du poste, même après un arrêt (`core/starter-engine`, même date).
+
+## 2026-12-27 — serveur de développement resté ouvert dans le volet réel
+
+- Premier passage complet sous Linux : le scénario web échouait, « port 3000 already used ». Le test arrête `make dev` par le
+  processus qui écoute sur le port ; `lsof` 4.95 ne voit pas un processus dont le nom contient une parenthèse, ce qui est le cas de
+  `next-server (v16)`. Reproduit ici. Le test interroge aussi `ss` ; rejoué, le port est libéré.

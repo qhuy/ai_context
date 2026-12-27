@@ -110,7 +110,7 @@ context:
   reminder_session_dedup: true
   reminder_full_every: 10
 
-# Liens vers les règles métier (.ai/workflows/business-knowledge.md). Facultatif :
+# Liens vers les règles métier{% if 'inter-depots' in modules %} (.ai/workflows/business-knowledge.md){% endif %}. Facultatif :
 # sans cette section, links_strict et copies_strict valent false (informatifs) ;
 # reviews_strict, lui, vaut true : `check-links --gate --reviews` bloque par
 # défaut, même sans cette section.

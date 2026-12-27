@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 cat > .ai/scripts/fiches-sans-journal.sh <<'FIN'
 #!/bin/bash
 # fiches-sans-journal.sh — Fiches actives sans journal, une par ligne.

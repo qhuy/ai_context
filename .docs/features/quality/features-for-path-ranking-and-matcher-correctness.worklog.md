@@ -227,3 +227,11 @@ du wrapper ; hors périmètre de cette correction.
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `.ai/scripts/features-for-path.sh`, `template/.ai/scripts/features-for-path.sh.jinja`, `tests/unit/test-features-for-path-relevance-ranking.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — motif mal formé : plus de message interne avec Bash 5.3
+
+- Révélé par GitHub, dont la machine Ubuntu est passée à la 26.04 et à Bash 5.3 : un motif de fichier mal formé, comme `src/[z-a].ts`,
+  affichait « invalid regular expression » pendant les contrôles. Reproduit ici avec Bash 5.3.0 : 48 écarts dans
+  `test-compiled-feature-matchers.sh`, 0 après.
+- `_lib.sh` ignore ce message aux deux endroits où il essaie le motif. Le résultat ne change pas : aucun fichier ne correspond. Le test vérifie
+  aussi que la préparation des motifs n'écrit rien ; il passe avec Bash 3.2, 5.2 et 5.3.

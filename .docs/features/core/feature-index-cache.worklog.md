@@ -508,3 +508,20 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `build-feature-index.sh` reconnaît yq v4 en l'essayant : le yq en Python en 4.x donnait un index vide, sans erreur. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — la lecture sans yq v4 garde les apostrophes des chemins
+
+- Constat transmis par une autre relecture de la v3.0.2, reproduit : avec le yq écrit en Python, `check-features.sh --no-write`
+  et `check-utility-capabilities.sh` refusaient `core/starter-dotnet-platform` et `core/starter-python-platform`
+  (« implementation outside canonical root »).
+- Cause prouvée : `extract_list_awk` supprimait toutes les apostrophes et tous les guillemets d'une valeur ;
+  `{% if back_tech == 'dotnet' %}` devenait `{% if back_tech == dotnet %}`. Elle passe maintenant par `_sanitize_text_value_awk`, qui
+  ne retire que ce qui entoure la valeur. Même fonction : `''` se lit `'`, et un commentaire après la quote fermante est retiré.
+- La limite « `"src/a #1.ts"` tronqué » disparaît. Reste : en liste sur une ligne, une virgule ou un `]` entre guillemets coupe la valeur.
+- Preuve : index de ce dépôt construit avec et sans yq v4 ; `touches`, `touches_shared` et `depends_on` identiques. Seul écart :
+  deux champs `product` que cette lecture n'a jamais repris. Tests rouges sur l'ancien code : `test-check-features-yaml-strict.sh`,
+  `test-build-feature-index-fallback-frontmatter.sh`, aussi passés avec Bash 3.2.
+
+## 2026-12-27 — surface traversée par `quality/features-for-path-ranking-and-matcher-correctness`
+
+- `_lib.sh` : message interne de Bash 5.3 ignoré pour un motif mal formé. L'index ne change pas.

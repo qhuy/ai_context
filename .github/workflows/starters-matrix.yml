@@ -272,7 +272,8 @@ jobs:
   # feature selon le README, retrait de l'exemple.
   expo-app:
     if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
+    # Playwright 1.60.0 ne prend pas en charge Ubuntu 26.04, devenu ubuntu-latest.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -289,7 +290,7 @@ jobs:
         run: python3 -m pip install --user "copier==9.14.3"
 
       - name: install Chromium
-        run: npx --yes playwright@1.59.1 install --with-deps chromium
+        run: npx --yes playwright@1.60.0 install --with-deps chromium
 
       - name: socle Expo, volet réel
         env:
@@ -303,7 +304,8 @@ jobs:
   # le README, retrait de l'exemple, front seul.
   react-web:
     if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
+    # Playwright 1.60.0 ne prend pas en charge Ubuntu 26.04, devenu ubuntu-latest.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -320,7 +322,7 @@ jobs:
         run: python3 -m pip install --user "copier==9.14.3"
 
       - name: install Chromium
-        run: npx --yes playwright@1.59.1 install --with-deps chromium
+        run: npx --yes playwright@1.60.0 install --with-deps chromium
 
       - name: socle React/Next, volet réel
         env:

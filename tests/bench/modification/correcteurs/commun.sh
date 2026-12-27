@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Fonctions communes aux correcteurs. Un correcteur reçoit le dépôt modifié dans DEPOT et n'écrit que dans TMP.
 # Il imprime une ligne « <critère> ok » ou « <critère> ko » par critère ; toute autre sortie est ignorée.
 set -uo pipefail

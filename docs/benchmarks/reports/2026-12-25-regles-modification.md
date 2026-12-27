@@ -3,8 +3,8 @@
 ## Réponse courte
 
 **Une page de règles donne d'aussi bons résultats que toutes les règles et procédures, sur ces modifications.** Le critère
-fixé d'avance pour justifier les textes longs, 15 points de réussite en plus, n'est pas atteint. En revanche, les textes longs font
-lancer plus souvent le contrôle des fiches, et leurs modifications y passent mieux : 9 sur 12 contre 6 sur 12.
+fixé d'avance pour justifier les textes longs, 15 points de réussite en plus, n'est pas atteint. En revanche, les modifications faites
+avec les textes longs passent plus souvent le contrôle des fiches : 9 sur 12 contre 6 sur 12, un écart trop petit pour être établi.
 
 | | Une page de règles | Toutes les règles |
 |---|---:|---:|
@@ -70,7 +70,11 @@ Le contrôle était inactif, mais disponible : rien ne l'imposait, et des agents
 | Accepté ensuite, quand l'agent l'avait lancé | 5 sur 5 | 7 sur 9 |
 | Accepté ensuite, quand l'agent ne l'avait pas lancé | 1 sur 7 | 2 sur 3 |
 
-- **L'apport visible des textes longs est donc de faire lancer ce contrôle.** C'est une hypothèse : l'écart porte sur douze essais.
+- **Ce tableau ne peut pas être recalculé depuis ce dépôt.** Savoir si l'agent a lancé le contrôle vient de la lecture des journaux
+  de commandes, restés sur la machine temporaire ; les résultats publiés ne gardent que le nombre de commandes. Seul le total
+  des acceptations, 6 et 9 sur 12, se retrouve dans les résultats par essai.
+- **Hypothèse, non établie : les textes longs aideraient surtout en faisant lancer ce contrôle.** Elle repose sur ce tableau et sur
+  douze essais par condition.
 - Chaque modification met au moins une fiche à jour, mais pas toujours la bonne. Trois fois avec la page, le code changé est déclaré
   par une autre fiche, restée intacte. Hors `CHANGELOG.md` et `README.md`, le contrôle refuse 3 modifications sur 12 avec
   la page et 1 sur 12 avec toutes les règles.
@@ -90,8 +94,9 @@ critère enregistré avant de les lancer : au moins 9 acceptations sur 12, sans 
 | Accepté par le contrôle de commit | 6 sur 12 | **7 sur 12** | 9 sur 12 |
 | Refusé pour du code dont la fiche n'est pas à jour | 3 sur 12 | 0 sur 12 | 0 sur 12 |
 
-- **Le critère n'est pas atteint : 7 au lieu de 9.** La ligne est pourtant suivie 12 fois sur 12.
-- **La cause est établie : la ligne nommait la mauvaise variante.** Avec `--worktree`, le script ignore volontairement les fichiers
+- **Le critère n'est pas atteint : 7 au lieu de 9.** D'après les journaux de commandes, non publiés, la ligne est pourtant
+  suivie 12 fois sur 12.
+- **La ligne nommait la mauvaise variante.** Avec `--worktree`, le script ignore volontairement les fichiers
   hors du code suivi (`path_in_coverage_scope`, « Anti-bruit »), alors que le contrôle de commit les compte. Les cinq
   refus restants sont quatre `CHANGELOG.md` et un fichier de test, `tests/test_deploiement.py`. Rejoué sur une de ces copies,
   `--worktree` répond « OK » et `--staged` refuse.
@@ -168,4 +173,4 @@ $B noter /tmp/essais
 
 Preuves : [résultats par essai](2026-12-25-regles-modification-results.tsv), [essais de la page complétée](2026-12-25-regles-modification-page-results.tsv), [synthèse](2026-12-25-regles-modification-analysis.json),
 [plan et empreintes](2026-12-25-regles-modification-manifest.json). Les messages et journaux de commandes sont restés sur la machine
-temporaire.
+temporaire : les lignes « Contrôle lancé par l'agent » et la colonne « Cité » ne peuvent donc pas être recalculées ici.

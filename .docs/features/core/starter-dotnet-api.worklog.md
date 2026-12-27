@@ -173,3 +173,22 @@ Chemins des tests .NET relatifs à `apps/api/tests/Api.Tests/` du rendu ; « tes
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-dotnet-api.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — `Microsoft.Bcl.Cryptography` relevé à 10.0.16
+
+- `make check` était rouge sur un projet neuf : `Microsoft.Bcl.Cryptography` 10.0.2, apporté par `JwtBearer`, est vulnérable
+  jusqu'à la 10.0.15 comprise (GHSA-jhxf-6qff-p2jg, gravité haute, plages lues dans les données de vulnérabilité de NuGet).
+- Le paquet est déclaré directement en 10.0.16 ; les deux verrous sont régénérés avec le SDK .NET 10.0.116. `dotnet list package
+  --vulnerable --include-transitive` ne signale plus rien, `restore --locked-mode` et la compilation passent.
+- À retirer quand `JwtBearer` apportera lui-même la 10.0.16 ou plus.
+- `make remove-example` : voir le journal de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : fichiers rendus après un arrêt
+
+- Le conteneur d'outils .NET transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
+  Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : cache Go supprimable
+
+- Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

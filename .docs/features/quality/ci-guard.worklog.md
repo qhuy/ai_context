@@ -97,3 +97,21 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-check-text-hygiene.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — premiers contrôles GitHub joués depuis octobre
+
+- Contrôles relancés sur `4faa1158` (v3.0.2) une fois la facturation rétablie. Aucun échec ne vient des corrections de la 3.0.2.
+- **shellcheck** : 13 scripts de `tests/bench/modification/` n'annonçaient pas leur langage (SC2148) et arrêtaient le contrôle
+  avant les tests. HANDOFF vers `product/agent-efficacy-benchmark`.
+- **Windows** : `rsync` manque dans Git Bash. Les deux workflows prennent celui de MSYS2, déjà présent sur la machine. Aucun test
+  n'est sauté. Vérifiable seulement sur GitHub.
+- Échecs des projets de départ : HANDOFF vers `core/starter-engine`.
+
+## 2026-12-27 — premiers résultats GitHub de la PR 107
+
+- **yq 4.44.3 trop ancien** pour l'option que lisent les projets de départ (`--yaml-fix-merge-anchor-to-spec`) : `test-starter-engine.sh`
+  échouait sous Linux. Les deux workflows installent la 4.54.3, la version de l'image Docker de `template/starter.mk`, empreintes lues dans
+  le fichier `checksums` de sa publication. Le workflow livré aux projets garde la 4.44.3 : il ne lance pas ces tests.
+- **Limite de 30 minutes par test atteinte** sous Linux par `test-starter-api-contract` et `test-starter-dotnet-api`, encore en progression :
+  90 minutes dans `template-smoke-test`, là seulement. Aucun test n'est sauté.
+- HANDOFF : `core/starter-engine` pour le Mac sans Go ni Docker.

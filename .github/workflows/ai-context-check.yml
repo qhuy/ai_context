@@ -84,13 +84,13 @@ jobs:
 
       - name: install dependencies (jq, yq, shellcheck)
         run: |
-          YQ_VERSION=v4.44.3
+          YQ_VERSION=v4.54.3
           if [[ "${{ runner.os }}" == "Linux" ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y jq shellcheck
             sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64
             # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
-            echo "a2c097180dd884a8d50c956ee16a9cec070f30a7947cf4ebf87d5f36213e9ed7  /usr/local/bin/yq" | sha256sum -c -
+            echo "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973  /usr/local/bin/yq" | sha256sum -c -
             sudo chmod +x /usr/local/bin/yq
           elif [[ "${{ runner.os }}" == "macOS" ]]; then
             brew update
@@ -98,10 +98,10 @@ jobs:
             arch="$(uname -m)"
             if [[ "$arch" == "arm64" ]]; then
               yq_asset="yq_darwin_arm64"
-              yq_sha="559a594ef7a6ebc5b81a67b7717fb3accedd266d8fa7d8352da7fec9e463f48b"
+              yq_sha="a2aebb93b5bdcb61bb76f630e42a0ef6a3ee10842a6516cd7b9e4080786ec593"
             else
               yq_asset="yq_darwin_amd64"
-              yq_sha="216ddfa03e7ba0e5aba00b236ec78324b5bfc49b610db254fe92310878baea20"
+              yq_sha="96d5105ffd693d6845c54fbd825b2d1bbdb8619e0a2ce6af95e5654e841e0984"
             fi
             sudo curl -sSL -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${yq_asset}"
             # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
@@ -115,10 +115,20 @@ jobs:
             mkdir -p "$yq_dir"
             curl -sSfL -o "$yq_dir/yq.exe" "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_windows_amd64.exe"
             # Intégrité supply-chain : sha256 épinglé (checksums officiels yq v4.44.3).
-            echo "d509d51e6db30ebb7c9363b7ca8714224f93a456a421d7a7819ab564b868acc7  $yq_dir/yq.exe" | sha256sum -c -
+            echo "066ea0a09a282e47588ec1e1867280ff5ede458f7183617a2d99012e4e34f18a  $yq_dir/yq.exe" | sha256sum -c -
             # Étapes suivantes : GITHUB_PATH attend un chemin Windows ; étape courante : PATH bash.
             cygpath -w "$yq_dir" >> "$GITHUB_PATH"
-            export PATH="$yq_dir:$PATH"
+            # rsync : absent de Git Bash. Celui de MSYS2, déjà sur la machine, marche avec le
+            # msys-2.0.dll de Git : seules ses autres bibliothèques sont copiées à côté de lui.
+            rsync_dir="$(cygpath -u "$RUNNER_TEMP")/rsync-bin"
+            mkdir -p "$rsync_dir"
+            /c/msys64/usr/bin/bash.exe -lc 'pacman -Sy --noconfirm --needed rsync >&2 && ldd /usr/bin/rsync.exe' \
+              | awk '$3 ~ "^/usr/bin/msys-" && $3 != "/usr/bin/msys-2.0.dll" { print "/c/msys64" $3 }' > "$rsync_dir/liste"
+            while IFS= read -r dll; do cp "$dll" "$rsync_dir/"; done < "$rsync_dir/liste"
+            cp /c/msys64/usr/bin/rsync.exe "$rsync_dir/"
+            cygpath -w "$rsync_dir" >> "$GITHUB_PATH"
+            export PATH="$yq_dir:$rsync_dir:$PATH"
+            rsync --version | sed -n 1p
             jq --version
             yq --version
           fi

@@ -185,6 +185,8 @@ for pkg in fastapi starlette uvicorn pydantic pydantic-settings asyncpg 'pyjwt\[
 done
 gq -E '^  "[^"]+[<>~^]=?' "$api/pyproject.toml" && fail "MNT-2 : version flottante dans pyproject.toml"
 [[ -s "$api/uv.lock" ]] || fail "MNT-2 : uv.lock absent"
+# Le cache du conteneur d'outils est dans bin/ : hors d'un dépôt Git, ruff lirait les bibliothèques.
+gq -xF 'extend-exclude = ["bin"]' "$api/pyproject.toml" || fail "MNT-1 : ruff contrôlerait les bibliothèques rangées dans bin/"
 ( cd "$api" && uv lock --check ) >"$tmp/lock.log" 2>&1 || { cat "$tmp/lock.log"; fail "MNT-2 : uv.lock ne correspond pas à pyproject.toml"; }
 [[ ! -e "$api/requirements.txt" ]] || fail "MNT-2 : requirements.txt parallèle au verrou"
 [[ "$(cat "$api/.python-version")" =~ ^3\.(14|15)$ ]] || fail "pile : .python-version n'est pas la dernière version stable de Python ni la précédente"
@@ -532,18 +534,18 @@ for want in 'no uv on this machine, make lint in the toolchain container' 'no uv
   'coverage of the services' 'PRF-3: arch=' 'CONFORMANCE_EXEC: ok profile=full'; do
   gq -F "$want" "$tmp/check-nouv.log" || fail "principe 5 : make check sans uv n'a pas couvert « $want »"
 done
-# Témoin PRF-1 : la version courante démarre 1 s plus tard que la base ; avec
+# Témoin PRF-1 : la version courante démarre 0,6 s plus tard que la base (1 s dépassait le plafond de 3 s sur une machine lente) ; avec
 # PERF_ENFORCE=1 (comme CI=true), make conformance échoue, dans le conteneur.
 nmain="$tmp/py-nouv/apps/api/src/app/main.py"
 cp "$nmain" "$tmp/main.py.nouv"
-perl -0pi -e 's{(        pool = await open_pool)}{        await asyncio.sleep(1)  # witness: a slower start\n$1}' "$nmain"
+perl -0pi -e 's{(        pool = await open_pool)}{        await asyncio.sleep(0.6)  # witness: a slower start\n$1}' "$nmain"
 gq -F 'witness: a slower start' "$nmain" || fail "témoin PRF-1 : ralentissement non posé"
 PATH="$nouv" PERF_ENFORCE=1 PERF_BASELINE_DIR="$tmp/base-nouv" make -C "$tmp/py-nouv/apps/api" conformance >"$tmp/perf-witness.log" 2>&1 \
-  && fail "témoin PRF-1 : un démarrage 1 s plus lent que la base reste vert"
+  && fail "témoin PRF-1 : un démarrage 0,6 s plus lent que la base reste vert"
 gq -F 'against the base version' "$tmp/perf-witness.log" && gq -F 'above the reference' "$tmp/perf-witness.log" \
   || { show 30 "$tmp/perf-witness.log"; fail "témoin PRF-1 : échec sans la comparaison à la version de base"; }
 cp "$tmp/main.py.nouv" "$nmain"
-ok "PRF-1 dans le conteneur : démarrage comparé à la version de base ; témoin 1 s plus lent rouge avec PERF_ENFORCE=1"
+ok "PRF-1 dans le conteneur : démarrage comparé à la version de base ; témoin 0,6 s plus lent rouge avec PERF_ENFORCE=1"
 ok "make check vert sans uv sur le poste : chaque cible du back dans l'image d'outils, base et image par le réseau Compose"
 
 echo "═══ make dev : connexion réelle par Keycloak, de bout en bout (sans uv sur le poste) ═══"
@@ -608,6 +610,8 @@ code="$(curl -sS -c "$kc2" -b "$kc2" -o "$tmp/kc-again.html" -w '%{http_code}' "
 ok "V3.3.2 contre Keycloak : sous max_age (SESSION_IDLE_TTL) la session du fournisseur reconnecte, au-delà le mot de passe est redemandé"
 docker stop -t 10 "$(basename "$p")-api-toolchain-dev" >/dev/null 2>&1 || fail "make dev : conteneur du back introuvable"
 wait "$dev_pid" 2>/dev/null || true
+foreign="$(find "$p/apps/api" ! -user "$(id -un)" | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "make dev en conteneur : l'arrêt laisse des fichiers qui n'appartiennent pas à l'utilisateur ($foreign)"
 gq -F 'no uv on this machine, make dev in the toolchain container' "$tmp/make-dev.log" || fail "make dev : l'image d'outils n'a pas été employée"
 ok "make dev sans uv sur le poste : PostgreSQL, Keycloak, migrations et API ; connexion d'alice par le formulaire de Keycloak (PKCE), session HttpOnly, note créée avec le jeton CSRF, déconnexion révoquée"
 
@@ -633,6 +637,8 @@ authz="$(sed -n 's/^[Ll]ocation: //p' "$tmp/login-env.h" | tr -d '\r')"
   || { cat "$tmp/login-env.h"; fail "make dev sans uv : l'émetteur ou l'adresse publique de l'environnement ne sont pas appliqués ($authz)"; }
 docker stop -t 10 "$(basename "$p")-api-toolchain-dev" >/dev/null 2>&1 || fail "make dev sans uv : conteneur du back introuvable"
 wait "$dev_pid" 2>/dev/null || true
+foreign="$(find "$p/apps/api" ! -user "$(id -un)" | sed -n 1p)"
+[[ -z "$foreign" ]] || fail "make dev en conteneur : l'arrêt laisse des fichiers qui n'appartiennent pas à l'utilisateur ($foreign)"
 cp "$tmp/env.keep" "$p/.env"
 ok "make dev sans uv : port, émetteur, port du fournisseur et adresse publique pris dans l'environnement avant le fichier"
 

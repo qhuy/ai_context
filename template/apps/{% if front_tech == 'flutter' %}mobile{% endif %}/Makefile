@@ -75,7 +75,7 @@ IN_CONTAINER = @echo "apps/mobile: no Flutter $(FLUTTER_VERSION)$(if $(filter bu
     -v $(PROJECT)-pub-cache:/root/.pub-cache -v $(PROJECT)-gradle:/root/.gradle \
     -v $(PROJECT)-mobile-dart-tool:/project/apps/mobile/.dart_tool -v $(PROJECT)-client-dart-tool:/project/packages/api-client/.dart_tool \
     -e IN_TOOLCHAIN=1 -e HOST_IDS=$$(id -u):$$(id -g) -e CI -e PROFILE -e SIZE_CHECK -e BUILD_TIMEOUT $(TOOLCHAIN) \
-    sh -c 'make --no-print-directory $@; rc=$$?; chown -R "$$HOST_IDS" /project/apps/mobile /project/packages/api-client 2>/dev/null; exit $$rc'
+    sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; make --no-print-directory $@ & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; chown -R "$$HOST_IDS" /project/apps/mobile /project/packages/api-client 2>/dev/null; exit $$rc'
 
 NEED_LOCAL = @[ "$(LOCAL_FLUTTER)" = "$(FLUTTER_VERSION)" ] || { echo "apps/mobile: make $@ needs Flutter $(FLUTTER_VERSION) (.fvmrc) on this machine, found '$(LOCAL_FLUTTER)'; see README.md"; exit 1; }
 DEPS = flutter pub get --enforce-lockfile >/dev/null
@@ -219,9 +219,7 @@ remove-example:
 remove-contract-notes:
 	@if [ ! -f ../api/Makefile ] && [ -f ../api/openapi.yaml ]; then \
 	  yq=yq; yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.' || yq="docker run --rm -i $(YQ_IMAGE)"; \
-	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
+	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
 	    - < ../api/openapi.yaml > ../api/openapi.yaml.tmp \
 	    || { rm -f ../api/openapi.yaml.tmp; echo "remove-example: apps/api/openapi.yaml could not be changed; nothing removed from the app" >&2; exit 1; }; \
 	  mv ../api/openapi.yaml.tmp ../api/openapi.yaml \

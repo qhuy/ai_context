@@ -55,10 +55,15 @@ DEPS = h="$$(cat package-lock.json | cksum)"; \
 # The public values the build embeds, when the environment sets them, reach the
 # container too: they win over ../../.env as on this machine.
 ifeq ($(CONTAINER),1)
-  RUN = docker run --rm $(DOCKER_FLAGS) -e CI -e NEXT_TELEMETRY_DISABLED=1 -e PUBLIC_BASE_URL -e WEB_APP_URL \
+  # Runs the command given ($$1); a stop is passed on to it, and the files it wrote,
+  # root's in the container, always go back to the user of this machine.
+  GIVE_BACK = sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; exec 3<&0; sh -c "$$1" <&3 3<&- & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; \
+    while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; [ -z "$$s" ] || sleep 1; \
+    find /project/apps/web /project/packages/api-client -name node_modules -prune -o ! -user "$${HOST_IDS%%:*}" -exec chown -h "$$HOST_IDS" {} +; exit $$rc' sh
+  RUN = mkdir -p node_modules && docker run --rm -e TINI_KILL_PROCESS_GROUP=1 -e HOST_IDS=$$(id -u):$$(id -g) $(DOCKER_FLAGS) -e CI -e NEXT_TELEMETRY_DISABLED=1 -e PUBLIC_BASE_URL -e WEB_APP_URL \
     -v "$(abspath $(ROOT))":/project -w /project/apps/web \
     -v $(PROJECT)-web-node-modules:/project/apps/web/node_modules \
-    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) sh -c
+    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) $(GIVE_BACK)
 else
   RUN = NEXT_TELEMETRY_DISABLED=1 sh -c
 endif
@@ -108,9 +113,7 @@ remove-example:
 	@$(RUN) '$(DEPS) && node scripts/remove-example.mjs'
 	@if [ ! -f ../api/Makefile ] && [ -f ../api/openapi.yaml ]; then \
 	  yq=yq; yq --version 2>/dev/null | grep -q 'mikefarah.* v4\.' || yq="docker run --rm -i $(YQ_IMAGE)"; \
-	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) \
-	    | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
+	  $$yq 'del(.paths["/v1/notes"]) | del(.paths["/v1/notes/{id}"]) | del(.components.schemas.Note) | del(.components.schemas.NotePage) | del(.components.schemas.NoteCreate) | del(.components.schemas.NoteUpdate) | del(.components.parameters.NoteId) | .tags |= map(select(.name != "notes")) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Cursor")] | length) == 0); del(.components.parameters.Cursor)) | with(select(([.. | select(tag == "!!str" and . == "#/components/parameters/Limit")] | length) == 0); del(.components.parameters.Limit))' \
 	    - < ../api/openapi.yaml > ../api/openapi.yaml.tmp && mv ../api/openapi.yaml.tmp ../api/openapi.yaml; \
 	  echo "remove-example: notes removed from apps/api/openapi.yaml (contract only, no back app)"; fi
 	@echo "remove-example: notes removed from apps/web"

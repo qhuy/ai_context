@@ -210,3 +210,45 @@
 ## 2026-12-26 — règles Cursor sans le module regles
 
 - `.cursor/rules/back.mdc` et `front.mdc` renvoient à `.ai/project/index.md` quand le module `regles` est absent (`core/noyau-et-modules`).
+
+## 2026-12-27 — `make remove-example` réparé et matrice de nouveau jouable
+
+- **`make remove-example` échouait toujours**, dans les six applications : l'expression donnée à yq était coupée par `\` en fin de
+  ligne à l'intérieur d'apostrophes, et yq refuse ce caractère (« invalid input text », versions 4.44.3, 4.45.4 et 4.54.3). Avec un
+  back, les dossiers de l'exemple étaient déjà supprimés à ce moment. L'expression tient maintenant sur une ligne.
+- Nouveau test sans Docker, `tests/unit/test-starter-remove-example-contract.sh` : rouge avant, vert après, sur les six applications.
+- `expo-app` et `react-web` tournent sur `ubuntu-24.04` : `ubuntu-latest` est passé à la 26.04, que Playwright 1.59.1 refuse.
+- HANDOFF : dépendance vulnérable vers `core/starter-dotnet-api`, format vers `core/starter-python-api`.
+
+## 2026-12-27 — test du moteur sur une machine sans Go ni Docker
+
+- Le Mac de GitHub n'a ni Go ni Docker : `make check` ne peut pas y construire la suite de conformité, et `test-starter-engine.sh` échouait.
+  Ces blocs y sont sautés avec une ligne qui le dit, comme sans lecteur YAML ; ils restent obligatoires dans la matrice
+  (`AIC_STARTER_REQUIRE_TOOLS=1`) et joués sous Linux.
+
+## 2026-12-27 — fichiers laissés à l'administrateur après l'arrêt de `make dev` en conteneur
+
+- Constat des contrôles GitHub, volets réels Go et .NET : après `docker stop` du conteneur de `make dev`, `bin/` appartient encore à
+  l'administrateur. En Go, le nettoyage du test échoue ; en .NET, le `make dev` suivant, lancé avec le SDK du poste, ne peut plus publier.
+- Cause : l'arrêt tuait le shell du conteneur avant son `chown`, et la cible avec lui, sans arrêt propre. Reproduit avec Docker
+  sous Linux (fichiers à l'utilisateur 0, code 143) ; invisible sur Docker Desktop pour Mac, qui traduit les propriétaires.
+- Correction dans les quatre Makefile qui rendent leurs fichiers ainsi (Go, Python, .NET, Flutter) : le shell transmet l'arrêt à la
+  cible, attend sa fin, puis rend les fichiers ; un arrêt reçu juste au lancement est transmis aussi (perdu une fois sur une
+  machine chargée avec la première écriture). Vérifié avec Docker par `docker stop` et par Ctrl-C : fichiers rendus, code 0.
+- Nouveau test sans Docker, `tests/unit/test-starter-toolchain-stop-contract.sh`, rouge avant, vert après ; les trois volets réels des
+  backs refusent maintenant tout fichier étranger après l'arrêt.
+- `test-starter-engine.sh` : le contrôle des chemins générés ne compte plus ce que les `.gitignore` livrés ignorent (`obj/` en .NET,
+  `.venv/` en Python) ; un fichier inattendu non ignoré reste signalé.
+- Même défaut dans les conteneurs Node (React, Expo, client de l'API), qui ne rendaient jamais leurs fichiers : la commande passe
+  maintenant par la même enveloppe, sans perdre le clavier d'Expo. Essai avec Docker : `make preview` servi puis arrêté, fichier
+  étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
+- Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.
+
+## 2026-12-27 — Cache Go supprimable et fin du volet réel
+- Constat : sur GitHub, `copier-floor` réussit tous ses essais puis rend le code 1 : `rm -rf` ne peut pas effacer
+  `apps/api/bin/.go/mod`. Invisible en local, où les essais tournent en administrateur.
+- Cause : Go range ses modules en lecture seule. Reproduit sous un compte ordinaire : 7 fichiers restent après suppression ;
+  aucun avec `-modcacherw`. L'utilisateur d'un projet sans la techno du back sur son poste rencontrait le même refus.
+- Correction : `-modcacherw` dans les trois `Dockerfile.toolchain` des backs, contrôlé par
+  `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
+  comme les six tests de projets de départ.

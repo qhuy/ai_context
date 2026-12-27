@@ -651,3 +651,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `aic.sh dev launch` reconnaît yq v4 en l'essayant (`yq_v4`) au lieu de lire son numéro. Texte du refus et codes inchangés.
+
+## 2026-12-27 — surface traversée : préparation de la version 3.0.3
+
+- `PROJECT_STATE.md` annonce la 3.0.3. Aucun changement de comportement de cette fiche.

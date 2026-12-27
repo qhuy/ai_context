@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+## [3.0.3] — 2026-12-27
+
+> **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, par une relecture de la 3.0.2 et par son essai
+> sur un grand projet TFVC. Aucun réglage à changer.
+
+### Corrigé
+
+- **Le rappel des fiches arrive aussi dans un grand projet** (`core/hooks-sans-sous-processus`) : avant une modification, il a
+  3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
+  seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
+  minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
+- Sur une machine lente, un verrou resté en place ne retient plus le rappel des fiches au-delà de ses 3 secondes, et
+  deux rappels simultanés ne donnent plus chacun la même fiche (`core/session-injection-dedup`).
+- **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
+  Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
+- **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
+  dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
+- **Le `yq` écrit en Python faisait encore refuser des fiches saines** (`core/feature-index-cache`) quand un chemin contient des
+  apostrophes, comme `{% if back_tech == 'dotnet' %}` : la lecture de secours les effaçait. Elle ne retire plus que ce qui entoure
+  la valeur.
+- **`make remove-example` échouait toujours** dans les projets de départ (`core/starter-engine`) : yq refusait une coupure de
+  ligne, alors que les dossiers de l'exemple étaient déjà supprimés dans le back. Un projet déjà créé garde son ancien Makefile :
+  y mettre l'expression donnée à `yq` sur une seule ligne, sans `\` à l'intérieur.
+- **Les commandes lancées en conteneur laissaient des fichiers de l'administrateur** (`core/starter-engine`) sous Linux : après
+  l'arrêt de `make dev` pour un back, et toujours pour React et Expo. Les commandes suivantes pouvaient échouer. L'arrêt est
+  maintenant propre et rend les fichiers. Un projet déjà créé garde son ancien Makefile ;
+  `sudo chown -R "$(id -u):$(id -g)" apps packages` répare les fichiers.
+- **Un projet créé avec un back sans la techno sur le poste ne pouvait pas être supprimé** (`core/starter-engine`) : Go rangeait ses
+  bibliothèques en lecture seule dans `apps/api/bin/` (constaté sous Linux). Un projet déjà créé garde ce réglage ;
+  `chmod -R u+w apps/api/bin` avant de supprimer suffit.
+- **Projets de départ React et Expo** (`core/starter-react-web`, `core/starter-expo-app`) : Playwright passe à 1.60.0, car la 1.59.1
+  n'arrivait pas à installer Chromium avec Node 26. Un projet déjà créé doit relever `@playwright/test` et `playwright-core`.
+- **Projet de départ .NET** (`core/starter-dotnet-api`) : `Microsoft.Bcl.Cryptography` passe à 10.0.16, les versions 10.0.0 à 10.0.15
+  étant vulnérables (GHSA-jhxf-6qff-p2jg). Un projet déjà créé doit relever ce paquet lui-même.
+- **Projet de départ Python** (`core/starter-python-api`) : `make lint` n'examine plus les bibliothèques gardées dans `bin/` quand
+  le projet n'est pas encore un dépôt Git.
+- **TFVC avec Bash 3.2, celui de macOS** (`quality/review-evidence-gate`) : le contrôle avant archivage n'affiche plus par moments
+  « Terminated ». Son verdict n'était pas touché.
+- **Bash 5.3, celui d'Ubuntu 26.04** (`quality/features-for-path-ranking-and-matcher-correctness`) : un motif de fichier mal formé
+  dans une fiche n'affiche plus de message interne de Bash pendant les contrôles.
+- **Un projet au noyau seul n'est plus renvoyé vers des fichiers qu'il n'a pas** (`core/noyau-et-modules`) dans le modèle de fiche,
+  le glossaire, `.ai/OWNERSHIP.md`, `.ai/config.yml` et les messages d'`audit-features.sh`. Un test contrôle désormais tous les
+  fichiers livrés.
+
+### Interne
+
+- L'allègement des journaux ne retire plus une entrée automatique complétée à la main.
+- Rapport du 25 décembre sur les règles : un relevé non recalculable est signalé et les conclusions qui en dépendaient sont adoucies.
+- Contrôles GitHub : `rsync` fourni sous Windows, langage des scripts du banc d'essai annoncé, Ubuntu 24.04 pour Playwright.
+
 ## [3.0.2] — 2026-12-26
 
 > **PATCH.** Des contrôles qui refusaient, ou acceptaient, à tort. Aucun réglage à changer.

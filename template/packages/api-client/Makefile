@@ -43,9 +43,14 @@ DEPS = h="$$(cat package-lock.json | cksum)"; \
   [ "$$(cat node_modules/.install-stamp 2>/dev/null)" = "$$h" ] || { npm ci --no-audit --no-fund >/dev/null && echo "$$h" > node_modules/.install-stamp; }
 GENERATE = npx openapi-typescript $(CONTRACT) --output
 ifeq ($(CONTAINER),1)
-  RUN = docker run --rm -v "$(abspath ../..)":/project -w /project/packages/api-client \
+  # Runs the command given ($$1); a stop is passed on to it, and the files it wrote,
+  # root's in the container, always go back to the user of this machine.
+  GIVE_BACK = sh -c 'trap "s=1; kill -TERM \$$p 2>/dev/null" INT TERM; exec 3<&0; sh -c "$$1" <&3 3<&- & p=$$!; [ -z "$$s" ] || kill -TERM $$p; wait $$p; rc=$$?; \
+    while kill -0 $$p 2>/dev/null; do wait $$p; rc=$$?; done; [ -z "$$s" ] || sleep 1; \
+    find /project/packages/api-client -name node_modules -prune -o ! -user "$${HOST_IDS%%:*}" -exec chown -h "$$HOST_IDS" {} +; exit $$rc' sh
+  RUN = mkdir -p node_modules && docker run --rm -e TINI_KILL_PROCESS_GROUP=1 -e HOST_IDS=$$(id -u):$$(id -g) -v "$(abspath ../..)":/project -w /project/packages/api-client \
     -v $(PROJECT)-api-client-node-modules:/project/packages/api-client/node_modules \
-    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) sh -c
+    -v $(PROJECT)-npm-cache:/root/.npm $(NODE_IMAGE) $(GIVE_BACK)
 else
   RUN = sh -c
 endif

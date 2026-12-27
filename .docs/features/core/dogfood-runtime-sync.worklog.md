@@ -580,3 +580,9 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 ## 2026-12-26 — rendu avec tous les modules
 
 - `dogfood-update.sh` et `check-dogfood-drift.sh` rendent le gabarit avec les six modules : ce dépôt les utilise tous (`core/noyau-et-modules`).
+
+## 2026-12-27 — test-github-pr-create : serveur local lent à démarrer sur Mac
+
+- Sur le Mac de GitHub, « serveur local non démarré » : `HTTPServer` cherche le nom de la machine dans le DNS avant de répondre,
+  et le test n'attendait que 5 s. Reproduit avec une recherche ralentie à 10 s : rouge avant, vert après.
+- Le serveur du test ne fait plus cette recherche ; l'attente va jusqu'à 30 s et s'arrête si le serveur meurt.

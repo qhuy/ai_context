@@ -206,6 +206,7 @@ if [[ -z "$report" ]] && out="$(mktemp "${TMPDIR:-/tmp}/aic-archivage.XXXXXX" 2>
   watchdog=$!
   rc=0; wait "$barrier_pid" 2>/dev/null || rc=$?
   kill "$watchdog" 2>/dev/null
+  wait "$watchdog" 2>/dev/null   # sans lui, Bash 3.2 annonce parfois « Terminated » sur la sortie d'erreur
   report="$(cat "$out")"
   rm -f "$out"
 fi
