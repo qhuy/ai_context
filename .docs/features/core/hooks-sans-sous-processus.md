@@ -53,7 +53,7 @@ progress:
   step: "report dans le modèle du correctif local de BOB V2 (changeset TFVC 40866), réduit et corrigé ; tests verts sous Bash 3.2 et 5.3"
   blockers: []
   resume_hint: "arbitrages du propriétaire (voir Décisions) ; mesure sous Git Bash chez un consommateur après copier update"
-  updated: 2026-12-16
+  updated: 2026-12-27
 ---
 
 # Hooks d'édition et index des fiches sous Git Bash, avec peu de programmes lancés
@@ -104,8 +104,12 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - 2026-12-16 — **Écartés du report**, faute de justification suffisante dans le modèle ou par risque : lecteur JSON du payload et encodeur JSON écrits en bash (un `jq` suffit, analyse de 1,2 s mesurée pour un payload de 2 Mo), réparation UTF-8 en bash, CRC `cksum` en bash, lecteur bash du journal de pertinence, ajout direct au journal de pertinence, plan précalculé sur disque et mode `--plan-only`, lecture groupée awk sans `yq` (troisième lecteur YAML à maintenir identique aux deux autres ; identique sur 226 fiches réelles, 0,55 s contre 20,6 s), intervalle de 60 s entre deux contrôles de fraîcheur, reconstruction de fin de tour détachée et relecture des `touches:` par `yq` dans `auto-progress.sh`.
 - 2026-12-16 — **Prudence** : la reconstruction de fin de tour reste synchrone ; la rendre détachée est un arbitrage du propriétaire (gain sous Git Bash, index possiblement périmé après le tour).
 
+- 2026-12-27 — **Grand maillage : réduire les données lues par bash, sans plan sur disque.** Sur 745 fiches et 10 340 motifs, le hook prenait 3,8 à 10 s pour une limite de 3 s : `feature_lookup` cherchait chaque clé dans la table de toutes les fiches, et `path_matches_touch` tournait une fois par motif. Le `jq` qui lit l'index écarte maintenant les motifs sans joker qui ne couvrent pas le chemin (103 motifs restants sur 10 340), et la table ne contient plus que les fiches retenues et leurs dépendances. Candidats examinés (`.ai/rules/utility-reuse.md`) : `_compile_feature_matcher_plan` (compile tous les motifs, plus lent pour un seul chemin), plan précalculé sur disque écarté le 2026-12-16. Choix : **étendre** les fonctions existantes. Le plan sur disque reste écarté : il n'est plus nécessaire.
+- 2026-12-27 — **Bash 3.2** : `${texte//motif/}` est quadratique ; sur 100 Ko, compter les blocs de code prenait plus de 7 s. Le compte se fait ligne par ligne (`_ft_fences_even`), et les fins de ligne Windows passent par `tr`.
+
 ## Validation
 
+- Grand maillage (2026-12-27, macOS) : 18 chemins sur 745 fiches réelles, sortie identique octet pour octet avant et après sous Bash 3.2 et 5.3 ; 0,3 à 0,8 s par appel. Le cas « 5 bis » du test (1 200 fiches, 18 000 motifs) prend 5 s avec l'ancien code et échoue ; le tri préalable est comparé à `path_matches_touch` sur 19 motifs et 9 chemins.
 - `tests/unit/test-hooks-sans-sous-processus.sh` (Bash 3.2 et 5.3) : outils contre les commandes remplacées, chemins Windows simulés, contrôle rapide de fraîcheur, marqueur au pid mort ou vivant, sortie et nombre de programmes du hook, fin de tour. Sur les scripts v1.31.1, quatre vérifications échouent : chemin Windows, date de l'index journalisée, nombre de programmes, reconstruction d'un index frais.
 - `tests/unit/test-build-feature-index-batch.sh` : fiche illisible et ligne `--- x` isolées sans repli global, paquets d'une seule fiche ; échoue sur v1.31.1.
 
@@ -123,3 +127,4 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 ## Historique / décisions
 
 - 2026-12-16 : création ; report réduit et corrigé du changeset TFVC 40866 (BOB V2, 2026-12-14).
+- 2026-12-27 : rappel des fiches sous 1 s sur un grand maillage ; lecture de `tf status` sans programme par ligne (`_vcs.sh`).

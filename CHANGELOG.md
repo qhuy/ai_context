@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Le rappel des fiches arrive aussi dans un grand projet** (`core/hooks-sans-sous-processus`) : avant une modification, il a
+  3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
+  seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
+  minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
+- **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
+  Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
+- **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
+  dont il ne sait lire aucun chemin : les contrôles voyaient « aucun changement » et acceptaient à tort.
+
 ## [3.0.3] — 2026-12-27
 
 > **PATCH.** Défauts révélés par les contrôles GitHub, de nouveau actifs, et par une relecture de la 3.0.2. Aucun réglage à changer.
