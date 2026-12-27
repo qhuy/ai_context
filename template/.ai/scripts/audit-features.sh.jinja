@@ -28,9 +28,12 @@ cd "$repo_root"
 
 mode="${1:-}"
 target="${2:-}"
+# La procédure de création vient du module « procedures ».
+how=""
+if module_installed procedures; then how=" : .ai/workflows/feature-new.md"; fi
 for arg in "$@"; do
   case "$arg" in
-    --apply) echo "--apply n'existe plus : créer chaque fiche après accord (.ai/workflows/feature-new.md)." >&2; exit 1 ;;
+    --apply) echo "--apply n'existe plus : créer chaque fiche après accord$how." >&2; exit 1 ;;
     -h|--help) mode="help" ;;
   esac
 done
@@ -179,4 +182,4 @@ for g in "${groups[@]}"; do
 done
 
 echo
-echo "ℹ️ Rien n'a été écrit. Créer chaque fiche après accord : .ai/workflows/feature-new.md."
+echo "ℹ️ Rien n'a été écrit. Créer chaque fiche après accord$how."

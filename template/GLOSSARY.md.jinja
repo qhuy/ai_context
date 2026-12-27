@@ -67,7 +67,7 @@ Un bloc structuré (`from_scope`, `to_scope`, `status`, `files_touched`,
 `pending`, `risks`) qui documente un changement de scope primaire en cours de
 tâche. Produit et soumis à confirmation utilisateur **avant** toute édition
 hors du scope de départ. Règle : un scope primaire par tâche ; cross-scope
-exige ce HANDOFF explicite (`.ai/rules/workflow.md`).
+exige ce HANDOFF explicite{% if 'regles' in modules %} (`.ai/rules/workflow.md`){% endif %}.
 
 ## Frame
 
@@ -125,9 +125,9 @@ lui-même.
   vigueur.
 - **Propose** (`external_refs.knowledge_proposes`) : la fiche veut changer la
   règle ; la référence ne change qu'à la livraison, et le lien devient alors
-  « applique ».
+  « applique ».{% if 'inter-depots' in modules %}
 
-Procédure complète : `.ai/workflows/business-knowledge.md`.
+Procédure complète : `.ai/workflows/business-knowledge.md`.{% endif %}
 
 ## Mots apparentés (renvoi rapide)
 

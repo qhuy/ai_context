@@ -137,3 +137,16 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `modules.sh` retire le retour chariot du libellé d'un module dans une instruction à part, seule forme sûre sous Windows.
+
+## 2026-12-27 — contrôle général des renvois vers des modules absents
+
+- Demande du mainteneur, par une autre relecture : aucun contrôle ne repérait ces renvois (25 dans 13 fichiers à la mesure du
+  2026-12-26). `test-noyau-et-modules.sh` cherche maintenant chaque chemin de `.ai/modules.tsv` dans tous les fichiers suivis d'un
+  projet au noyau seul.
+- **Admis** : une ligne qui nomme le module à installer, un commentaire de script, et une liste de couples « fichier, chemin »
+  avec leur raison. Une entrée devenue inutile fait échouer le test. Témoin : un renvoi ajouté au glossaire est vu.
+- **Textes corrigés**, selon le module installé : modèle de fiche (6 renvois), glossaire (2), `.ai/OWNERSHIP.md`, commentaire de
+  `.ai/config.yml`, messages d'`audit-features.sh` (2). Le schéma des fiches nomme le module (3).
+- **Limites** : `README_AI_CONTEXT.md` est admis en entier, son avertissement couvre ses six renvois et le test vérifie qu'il est là.
+  Seul le noyau seul est contrôlé, pas chaque installation partielle. Un renvoi sans chemin complet, un nom de skill par exemple,
+  n'est pas cherché.

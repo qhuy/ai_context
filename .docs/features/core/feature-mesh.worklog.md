@@ -179,3 +179,7 @@ Le champ optionnel `capabilities` déclare une liste de clés environnement/nom 
 
 - HANDOFF vers `core/feature-index-cache`, qui porte la correction. La 3.0.2 annonçait que le yq en Python ne faisait plus accuser
   de fiches saines : c'était encore faux pour un chemin contenant des apostrophes. Cas ajouté à `test-check-features-yaml-strict.sh`.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

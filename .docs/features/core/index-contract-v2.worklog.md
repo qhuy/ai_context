@@ -132,3 +132,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-build-feature-index-contract.sh`.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

@@ -13,8 +13,8 @@
   3 secondes ; avec 745 fiches et 10 000 chemins déclarés, il en prenait 4 à 10 et était coupé. Il prend maintenant moins d'une
   seconde, avec la même sortie. Avec le Bash 3.2 de macOS, une longue fiche contenant des blocs de code le bloquait plus d'une
   minute : corrigé aussi. Le contrôle des fiches, le journal des modifications et `aic.sh review` profitent du même gain.
-- Sur une machine lente, un verrou resté en place ne retient plus le rappel des fiches au-delà de ses 3 secondes
-  (`core/session-injection-dedup`).
+- Sur une machine lente, un verrou resté en place ne retient plus le rappel des fiches au-delà de ses 3 secondes, et
+  deux rappels simultanés ne donnent plus chacun la même fiche (`core/session-injection-dedup`).
 - **TFVC : les changements en attente sont lus en 1 seconde au lieu de 26** pour 788 fichiers (`core/vcs-provider-abstraction`).
   Le gain devrait être plus grand sous Git Bash, où lancer un programme coûte cher : **non mesuré**.
 - **TFVC : un relevé détaillé en échec est refusé** (`core/vcs-provider-abstraction`). `_vcs.sh` se rabattait sur le relevé bref,
@@ -60,6 +60,9 @@
   « Terminated ». Son verdict n'était pas touché.
 - **Bash 5.3, celui d'Ubuntu 26.04** (`quality/features-for-path-ranking-and-matcher-correctness`) : un motif de fichier mal formé
   dans une fiche n'affiche plus de message interne de Bash pendant les contrôles.
+- **Un projet au noyau seul n'est plus renvoyé vers des fichiers qu'il n'a pas** (`core/noyau-et-modules`) dans le modèle de fiche,
+  le glossaire, `.ai/OWNERSHIP.md`, `.ai/config.yml` et les messages d'`audit-features.sh`. Un test contrôle désormais tous les
+  fichiers livrés.
 
 ### Interne
 

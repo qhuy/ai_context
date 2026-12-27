@@ -111,7 +111,7 @@
       },
       "properties": {
         "knowledge_applies": {
-          "description": "Facultatif. Règles métier que la fiche applique : knowledge://<projet>/<id> (hub) ou feature://[<dépôt>/]<scope>/<id> (fiche reference ou contract). Liste ou liste en ligne. Voir .ai/workflows/business-knowledge.md.",
+          "description": "Facultatif. Règles métier que la fiche applique : knowledge://<projet>/<id> (hub) ou feature://[<dépôt>/]<scope>/<id> (fiche reference ou contract). Liste ou liste en ligne. Voir .ai/workflows/business-knowledge.md (module « inter-depots »).",
           "type": ["string", "array", "null"]
         },
         "knowledge_proposes": {
@@ -119,7 +119,7 @@
           "type": ["string", "array", "null"]
         },
         "knowledge_none": {
-          "description": "Facultatif. Déclare que la fiche n'applique et ne propose aucune règle métier : un motif en une phrase, entre guillemets. Une des trois réponses exigées d'une fiche de type feature à sa création et à sa clôture (knowledge_applies, knowledge_proposes ou knowledge_none) ; ne se combine pas avec un lien de règle. Voir .ai/workflows/business-knowledge.md.",
+          "description": "Facultatif. Déclare que la fiche n'applique et ne propose aucune règle métier : un motif en une phrase, entre guillemets. Une des trois réponses exigées d'une fiche de type feature à sa création et à sa clôture (knowledge_applies, knowledge_proposes ou knowledge_none) ; ne se combine pas avec un lien de règle. Voir .ai/workflows/business-knowledge.md (module « inter-depots »).",
           "type": ["string", "null"]
         },
         "knowledge_not_copy": {
@@ -127,7 +127,7 @@
           "type": ["string", "array", "null"]
         },
         "knowledge_parts": {
-          "description": "Facultatif, sur une fiche reference ou contract seulement. Autres parts de la même règle, codées dans d'autres dépôts : liens feature://[<dépôt>/]<scope>/<id>. Une fiche liée à une autre part n'est pas proposée comme copie par knowledge copies. Pas une règle appliquée. Voir .ai/workflows/business-knowledge.md.",
+          "description": "Facultatif, sur une fiche reference ou contract seulement. Autres parts de la même règle, codées dans d'autres dépôts : liens feature://[<dépôt>/]<scope>/<id>. Une fiche liée à une autre part n'est pas proposée comme copie par knowledge copies. Pas une règle appliquée. Voir .ai/workflows/business-knowledge.md (module « inter-depots »).",
           "type": ["string", "array", "null"]
         }
       }

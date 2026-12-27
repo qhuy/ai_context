@@ -67,3 +67,7 @@ Nouvel override project-owned documenté dans `.ai/OWNERSHIP.md` et `.ai/templat
 ## 2026-12-26 — test adapté
 
 - `test-project-overlay.sh` rend les six modules et suit la nouvelle page ; le registre ne change pas (`core/noyau-et-modules`).
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

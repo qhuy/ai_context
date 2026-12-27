@@ -292,3 +292,7 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-build-feature-index-contract.sh`, `test-build-feature-index-fallback.sh`.
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

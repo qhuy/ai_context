@@ -90,3 +90,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-26 — renvoi déplacé
 
 - Seul le renvoi vers la recherche documentaire change dans `aic-frame/workflow.md` ; la règle de nommage est intacte (`core/noyau-et-modules`).
+
+## 2026-12-27 — surface traversée par `core/noyau-et-modules`
+
+- Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

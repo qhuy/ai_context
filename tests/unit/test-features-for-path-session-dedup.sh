@@ -210,14 +210,13 @@ echo "PASS: titre dans un bloc de code ignore"
 # Appels simultanes de budgets differents, chacun dans une session neuve : l'appel
 # complet injecte toujours tout, l'appel court donne son corps ou un rappel, et la
 # memoire finit egale a l'extrait complet, quel que soit l'ordre d'arrivee.
-# Sur une machine chargee, l'attente du verrou (2 s, 25 essais) peut expirer : l'appel
-# injecte alors tout sans ecrire la memoire, comportement voulu et verifie plus bas (sess-L).
-# Ici, seule l'exclusion mutuelle est eprouvee : la copie du script attend plus longtemps.
+# Au-dela du delai d'attente du verrou, un appel injecte tout sans ecrire la memoire :
+# voulu, et verifie plus bas (sess-L). Ici, seule l'exclusion mutuelle est eprouvee : la
+# copie du script attend jusqu'a 60 s, pour ne pas dependre de la vitesse de la machine.
 hook_copy="$tmp/.ai/scripts/features-for-path.sh"
-sed 's/"$tries" -ge 25 || $((SECONDS - began)) -ge 2 /$((SECONDS - began)) -ge 60 /' \
-  "$repo_root/.ai/scripts/features-for-path.sh" > "$hook_copy"
+sed 's/$((SECONDS - began)) -ge 2 /$((SECONDS - began)) -ge 60 /' "$repo_root/.ai/scripts/features-for-path.sh" > "$hook_copy"
 if cmp -s "$repo_root/.ai/scripts/features-for-path.sh" "$hook_copy"; then
-  echo "FAIL: borne d'attente du verrou introuvable dans features-for-path.sh" >&2; exit 1
+  echo "FAIL: delai d'attente du verrou introuvable dans features-for-path.sh" >&2; exit 1
 fi
 cp -p "$tmp/ref" "$doc"
 { printf 'statut : active\n'; tail -n +9 "$doc"; } | LC_ALL=C head -c 3000 > "$tmp/extrait-long"
@@ -255,7 +254,7 @@ for n in 1 2 3 4 5; do
 done
 echo "PASS: appels simultanes de meme budget : un corps, un rappel, deux succes"
 
-# Suite avec le script reel et ses bornes.
+# Suite avec le script reel et son delai.
 cp "$repo_root/.ai/scripts/features-for-path.sh" "$hook_copy"
 
 # Verrou orphelin ancien : repris, injection et memoire normales.
@@ -291,5 +290,17 @@ assert_body "verrou tenu : injection complete, code retour nul" "$out_l"
 [[ -d "$tmp/.ai/.session-injected-docs/sess-L/quality_solo.seen.lock" ]] \
   || { echo "FAIL: verrou tenu : verrou recent retire par l'appel" >&2; exit 1; }
 echo "PASS: verrou tenu : memoire intacte, verrou laisse a son detenteur"
+
+# Detenteur lent : le verrou est rendu au bout d'une seconde. L'appel l'attend et ecrit
+# la memoire ; une attente comptee en essais abandonnait apres 0,7 seconde sur une
+# machine rapide, et deux appels simultanes injectaient chacun le corps.
+lent="$tmp/.ai/.session-injected-docs/sess-P/quality_solo.seen.lock"
+mkdir -p "$lent"
+( sleep 1; rmdir "$lent" ) & pid_v=$!
+assert_body "detenteur lent : corps injecte" "$(hook_ctx sess-P env)"
+wait "$pid_v"
+[[ -f "$tmp/.ai/.session-injected-docs/sess-P/quality_solo.seen" ]] \
+  || { echo "FAIL: detenteur lent : verrou abandonne trop tot, memoire non ecrite" >&2; exit 1; }
+echo "PASS: detenteur lent attendu"
 
 echo "✅ test-features-for-path-session-dedup PASS"
