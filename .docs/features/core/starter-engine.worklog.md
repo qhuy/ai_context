@@ -210,3 +210,12 @@
 ## 2026-12-26 — règles Cursor sans le module regles
 
 - `.cursor/rules/back.mdc` et `front.mdc` renvoient à `.ai/project/index.md` quand le module `regles` est absent (`core/noyau-et-modules`).
+
+## 2026-12-27 — `make remove-example` réparé et matrice de nouveau jouable
+
+- **`make remove-example` échouait toujours**, dans les six applications : l'expression donnée à yq était coupée par `\` en fin de
+  ligne à l'intérieur d'apostrophes, et yq refuse ce caractère (« invalid input text », versions 4.44.3, 4.45.4 et 4.54.3). Avec un
+  back, les dossiers de l'exemple étaient déjà supprimés à ce moment. L'expression tient maintenant sur une ligne.
+- Nouveau test sans Docker, `tests/unit/test-starter-remove-example-contract.sh` : rouge avant, vert après, sur les six applications.
+- `expo-app` et `react-web` tournent sur `ubuntu-24.04` : `ubuntu-latest` est passé à la 26.04, que Playwright 1.59.1 refuse.
+- HANDOFF : dépendance vulnérable vers `core/starter-dotnet-api`, format vers `core/starter-python-api`.

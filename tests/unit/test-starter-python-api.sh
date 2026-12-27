@@ -185,6 +185,8 @@ for pkg in fastapi starlette uvicorn pydantic pydantic-settings asyncpg 'pyjwt\[
 done
 gq -E '^  "[^"]+[<>~^]=?' "$api/pyproject.toml" && fail "MNT-2 : version flottante dans pyproject.toml"
 [[ -s "$api/uv.lock" ]] || fail "MNT-2 : uv.lock absent"
+# Le cache du conteneur d'outils est dans bin/ : hors d'un dépôt Git, ruff lirait les bibliothèques.
+gq -xF 'extend-exclude = ["bin"]' "$api/pyproject.toml" || fail "MNT-1 : ruff contrôlerait les bibliothèques rangées dans bin/"
 ( cd "$api" && uv lock --check ) >"$tmp/lock.log" 2>&1 || { cat "$tmp/lock.log"; fail "MNT-2 : uv.lock ne correspond pas à pyproject.toml"; }
 [[ ! -e "$api/requirements.txt" ]] || fail "MNT-2 : requirements.txt parallèle au verrou"
 [[ "$(cat "$api/.python-version")" =~ ^3\.(14|15)$ ]] || fail "pile : .python-version n'est pas la dernière version stable de Python ni la précédente"

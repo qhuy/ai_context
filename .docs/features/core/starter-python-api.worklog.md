@@ -237,3 +237,10 @@ docs(core): clôturer la fiche starter-python-api
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-python-api.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — ruff n'examine plus les bibliothèques rangées dans `bin/`
+
+- Sans uv sur la machine, le conteneur d'outils garde son cache dans `bin/.uv-cache`. ruff respecte `.gitignore` seulement dans un
+  dépôt Git : sur un projet pas encore versionné, `ruff format --check .` jugeait les bibliothèques et `make lint` échouait
+  (reproduit). `extend-exclude = ["bin"]` dans `pyproject.toml`.
+- `make remove-example` : voir le journal de `core/starter-engine`, même date.

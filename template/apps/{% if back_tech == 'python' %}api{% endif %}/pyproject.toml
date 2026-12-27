@@ -43,6 +43,9 @@ package = false
 line-length = 120
 target-version = "py314"
 src = ["src", "."]
+# The toolchain container keeps its caches under bin/. Without a Git repository, ruff does not read
+# .gitignore and would check the libraries stored there.
+extend-exclude = ["bin"]
 
 [tool.ruff.lint]
 # Rule set of tech-python.md, plus naming, annotations and the bans of the rule.

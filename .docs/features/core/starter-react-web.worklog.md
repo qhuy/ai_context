@@ -210,3 +210,7 @@ Corrections de la ronde 4, test rouge constaté avant chacune :
 ## 2026-12-26 — test adapté
 
 - `test-starter-react-web.sh` rend le module `regles`, qui porte le mode de rendu dans `front.md` (`core/noyau-et-modules`). Le socle ne change pas.
+
+## 2026-12-27 — surface traversée par `core/starter-engine`
+
+- `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.

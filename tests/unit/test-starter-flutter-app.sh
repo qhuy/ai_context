@@ -588,7 +588,8 @@ jq -n --arg uri "$(jq -r .REDIRECT_SCHEME "$app/config/development.json")://auth
 curl -sf -o /dev/null -H "Authorization: Bearer $admin" -H 'Content-Type: application/json' --data @"$tmp/realm2.json" "$idp/admin/realms" || fail "AUT-8 : second royaume non créé"
 make -C "$app" e2e E2E_DEFINES="--dart-define=E2E_OTHER_ISSUER=$idp/realms/app2 --dart-define=E2E_OTHER_CLIENT=mobile2 --dart-define=E2E_OTHER_USER=dana --dart-define=E2E_OTHER_PASSWORD=dev-only-dana" >"$tmp/e2e.log" 2>&1 \
   || { tail -40 "$tmp/e2e.log"; fail "CTR-5 : scénario en échec"; }
-gq -E '\+4: All tests passed' "$tmp/e2e.log" || { tail -10 "$tmp/e2e.log"; fail "CTR-5, AUT-8 : un scénario n'a pas tourné"; }
+# Dans GitHub Actions, flutter test écrit « 🎉 4 tests passed. » au lieu de « +4: All tests passed! ».
+gq -E '(\+4: All tests passed|(^|[^0-9])4 tests passed\.)' "$tmp/e2e.log" || { tail -10 "$tmp/e2e.log"; fail "CTR-5, AUT-8 : un scénario n'a pas tourné"; }
 gq -F 'app-log: signed_in' "$tmp/e2e.log" || fail "PRV-1 : journaux de l'application non relevés"
 grep 'app-log:' "$tmp/e2e.log" | gq -E 'alice|bob|dev-only|eyJ|Bearer ' && fail "PRV-1 : donnée personnelle ou jeton dans les journaux de l'application"
 left="$(docker compose -p "$(make -s -C "$p" compose-project)" --env-file "$p/.env" -f "$p/infra/compose.yaml" exec -T postgres psql -U app -d app -tAc 'select count(*) from users' | tr -d '[:space:]')"

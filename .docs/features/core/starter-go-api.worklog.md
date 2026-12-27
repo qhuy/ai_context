@@ -232,3 +232,7 @@ docs(core): clôturer la fiche starter-go-api
 - Correction reprise de la PR 74, dont le reste est remplacé par le nettoyage livré le 2026-12-10 dans `tests/unit/test-starter-api-contract.sh` (`core/starter-api-contract`).
 - Défauts semblables cherchés dans `template/` : le contrôle d'image .NET (`ImageTests.cs`) supprime déjà ses conteneurs dans un bloc `finally`.
 - Preuve avant et après, sur un rendu neuf (Go 1.27.5, Docker 29.10.2) avec une image témoin dont la commande n'existe pas : `TestImage` échoue dans les deux cas ; un conteneur `api-image-test-*` reste avec l'ancien code, aucun avec le nouveau.
+
+## 2026-12-27 — surface traversée par `core/starter-engine`
+
+- `make remove-example` échouait toujours sur une coupure de ligne refusée par yq. Détail et test : journal de `core/starter-engine`, même date.

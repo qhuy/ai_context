@@ -272,7 +272,8 @@ jobs:
   # feature selon le README, retrait de l'exemple.
   expo-app:
     if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
+    # Playwright 1.59.1 ne prend pas en charge Ubuntu 26.04, devenu ubuntu-latest.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -303,7 +304,8 @@ jobs:
   # le README, retrait de l'exemple, front seul.
   react-web:
     if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
+    # Playwright 1.59.1 ne prend pas en charge Ubuntu 26.04, devenu ubuntu-latest.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
