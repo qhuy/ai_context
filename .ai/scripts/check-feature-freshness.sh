@@ -20,6 +20,9 @@
 #   bash .ai/scripts/check-feature-freshness.sh --base=origin/main --head=HEAD --strict
 #   bash .ai/scripts/check-feature-freshness.sh --warn
 #   bash .ai/scripts/check-feature-freshness.sh --strict
+#
+# Codes : 0 conforme ; 1 fiche à compléter, réglage invalide ou dépendance absente ; 2 usage ;
+# 3 panne en cours de contrôle (fichier temporaire impossible, par exemple) : aucun verdict.
 
 set -euo pipefail
 
@@ -43,9 +46,14 @@ head_ref="HEAD"
 index_tmp=""
 matcher_plan=""
 
+# 1 quand le code 1 est un verdict ; sinon, une sortie en 1 est une panne, rendue en 3.
+verdict=0
+
 cleanup_index_tmp() {
+  local rc=$?
   [[ -z "$index_tmp" ]] || rm -f "$index_tmp"
   [[ -z "$matcher_plan" ]] || rm -f "$matcher_plan"
+  [[ "$rc" -ne 1 || "$verdict" -eq 1 ]] || exit 3
   return 0
 }
 trap cleanup_index_tmp EXIT
@@ -67,7 +75,7 @@ done
 strict=0
 [[ "$mode" == "--strict" ]] && strict=1
 # Valider même sans delta ni index : une clé invalide ne doit jamais passer.
-shared_exact_policy="$(freshness_shared_exact_policy "$repo_root")" || exit 1
+shared_exact_policy="$(freshness_shared_exact_policy "$repo_root")" || { verdict=1; exit 1; }
 
 if [[ -n "${_AI_CONTEXT_FEATURE_INDEX_FILE:-}" \
   && -f "$_AI_CONTEXT_FEATURE_INDEX_FILE" ]]; then
@@ -83,6 +91,10 @@ else
     index_file="$index_tmp"
   elif [[ -f "$index_file" ]]; then
     echo "  ⚠️  index temporaire impossible à générer, fallback lecture du cache existant" >&2
+  elif [[ "$strict" -eq 1 && -d "$AI_CONTEXT_FEATURES_DIR" ]]; then
+    echo "  ❌ index des fiches impossible à générer : contrôle non fait." >&2
+    echo "     Pour lire l'erreur : bash .ai/scripts/build-feature-index.sh" >&2
+    exit 3
   else
     echo "  ⚠️  pas d'index feature, rien a verifier" >&2
     exit 0
@@ -309,6 +321,7 @@ run_staged_check() {
   if [[ "$strict" -eq 1 ]]; then
     echo
     echo "❌ FAIL (--strict)"
+    verdict=1
     return 1
   fi
 
@@ -374,6 +387,7 @@ run_worktree_check() {
   if [[ "$strict" -eq 1 ]]; then
     echo
     echo "❌ FAIL (--strict)"
+    verdict=1
     return 1
   fi
 
@@ -436,6 +450,7 @@ run_diff_check() {
   if [[ "$strict" -eq 1 ]]; then
     echo
     echo "❌ FAIL (--strict)"
+    verdict=1
     return 1
   fi
 
@@ -555,6 +570,7 @@ run_history_check() {
   if [[ "$strict" -eq 1 ]]; then
     echo
     echo "❌ FAIL (--strict)"
+    verdict=1
     return 1
   fi
 

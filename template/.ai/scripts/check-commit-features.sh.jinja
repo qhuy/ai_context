@@ -11,6 +11,8 @@
 # Claude Code ne bloque une commande que sur le code 2 ; tout autre code non nul
 # la laisse passer. En hook Claude, le script ne juge que ce qu'il peut lire sans
 # ambiguïté avant l'exécution ; le hook Git commit-msg reste le contrôle complet.
+# Code 2 seulement pour un refus décidé (`refuse`) : une panne du script (fichier
+# temporaire impossible, outil en échec) est annoncée et laisse passer la commande.
 
 set -euo pipefail
 
@@ -29,17 +31,118 @@ FEATURE_TEMPLATE="$AI_CONTEXT_DOCS_ROOT/FEATURE_TEMPLATE.md"
 # ─── Extraction du message ───
 msg=""
 commit_message_path=""
-# Hook Claude : 1 dès qu'un message a été lu dans la commande.
+# Hook Claude : claude_input=1 dès que l'entrée vient de Claude, agent_hook=1 dès qu'un message a
+# été lu dans la commande.
+claude_input=0
 agent_hook=0
 index_tmp=""
+# 1 dès qu'un contrôle refuse le commit ; reste à 0 si le script tombe en panne.
+refused=0
+
+refuse() { refused=1; exit 1; }
 
 finish() {
   local rc=$?
   [[ -z "$index_tmp" ]] || rm -f "$index_tmp"
-  if [[ "$agent_hook" -eq 1 && "$rc" -ne 0 ]]; then exit 2; fi
+  if [[ "$claude_input" -eq 1 && "$rc" -ne 0 ]]; then
+    [[ "$refused" -eq 0 ]] || exit 2
+    echo "⚠️  Contrôle du commit interrompu par une panne (code $rc), pas par un refus : la commande n'est pas bloquée." >&2
+    echo "   Le hook Git commit-msg refait ce contrôle s'il est actif." >&2
+    exit 1
+  fi
   exit "$rc"
 }
 trap finish EXIT
+
+# after_executed_commit <commande> — écrit ce qui suit le premier `git commit` qui serait exécuté,
+# puis un point final (marque de fin) ; rien s'il n'y en a pas. Lit les mots comme le shell :
+# guillemets, échappements, commentaires, `$(…)`, `${…}`, fin de ligne échappée ; un `git commit`
+# cité ou placé en argument est passé, et la lecture continue. Seul un `git commit` en début de ligne
+# ou après `;`, `&` ou `|` est retenu. Un seul passage, ligne par ligne, pour rester loin du délai du
+# hook. Accents graves, contenu des heredocs et expressions `[[ … ]]` ne sont pas suivis.
+after_executed_commit() {
+  printf '%s.' "$1" | LC_ALL=C awk '
+    # Contextes : c commande, a tableau, q entre guillemets, b et B `${…}` (B : dans des guillemets),
+    # s et d entre apostrophes (d : `$` devant, où la barre oblique inverse échappe).
+    function push(kind) {
+      starts[depth] = start; assigns[depth] = assign; redirs[depth] = redir
+      ctx[++depth] = kind; paren[depth] = 0; start = (kind == "c"); assign = redir = open = name = 0; word = ""
+    }
+    function pop() {
+      depth--; start = starts[depth]; assign = assigns[depth]; redir = redirs[depth]
+      open = 1; name = 0; word = "?"
+    }
+    function mark() { open = 1; name = 0; word = "?" }
+    # Après une affectation, une redirection ou un mot de cette liste, une commande peut encore venir.
+    function end_word() {
+      if (open && redir) redir = 0
+      else if (open) start = (start && (assign || word ~ /^(if|then|elif|else|while|until|do|time|!|[{]|env|sudo|command|nohup|exec)$/))
+      open = assign = name = 0; word = ""
+    }
+    BEGIN { quote = sprintf("%c", 39); depth = 1; ctx[1] = "c"; start = 1; sep = 1 }
+    found { printf "\n%s", $0; next }
+    {
+      n = length($0); joined = 0
+      for (i = 1; i <= n; i++) {
+        c = substr($0, i, 1); k = ctx[depth]
+        if (k == "s" || k == "d") {
+          if (c == quote) pop()
+          else if (k == "d" && c == "\\") i++
+          continue
+        }
+        if (c == "\\") {
+          if (i == n) joined = 1
+          else { i++; if (k == "c" || k == "a") { mark(); sep = 0 } }
+          continue
+        }
+        if (c == "$") {
+          following = substr($0, i + 1, 1); sep = 0; mark()
+          if (following == "(") { i++; push("c") }
+          else if (following == "{") { i++; push(k == "q" || k == "B" ? "B" : "b") }
+          else if (following == "$") i++
+          else if (following == quote && k != "q" && k != "B") { i++; push("d") }
+          continue
+        }
+        if (k == "q") { if (c == "\"") pop(); continue }
+        if (c == "\"") { sep = 0; push("q"); continue }
+        if (c == quote && k != "B") { sep = 0; push("s"); continue }
+        if (k == "b" || k == "B") { if (c == "}") pop(); continue }
+        if (c == " " || c == "\t") { end_word(); continue }
+        if (c == "#" && !open) break
+        if (c == "<" || c == ">" || (c == "&" && substr($0, i + 1, 1) == ">")) {
+          if (word ~ /^[0-9]+$/) { open = 0; word = "" }
+          end_word(); redir = 1; sep = 0
+          while (i < n && index("<>&|", substr($0, i + 1, 1))) i++
+          continue
+        }
+        if (c == "(") {
+          sep = 0
+          if (i > 1 && substr($0, i - 1, 1) == "=" && assign) push("a")
+          else { push("c"); paren[depth] = 1 }
+          continue
+        }
+        if (c == ")") {
+          sep = 0; subshell = 1
+          if (depth > 1) { subshell = (paren[depth] && starts[depth - 1] && !redirs[depth - 1]); pop() }
+          if (subshell) { start = 1; open = assign = redir = 0; word = "" }
+          continue
+        }
+        if (index(";&|", c)) { end_word(); start = (k == "c"); redir = 0; sep = 1; continue }
+        if (c == "g" && sep && start && !open && !redir && substr($0, i, 3) == "git") {
+          tail = substr($0, i + 3)
+          if (match(tail, /^[ \t]+commit[ \t]/)) { found = 1; printf "%s", substr(tail, RLENGTH + 1); next }
+        }
+        sep = 0
+        if (!open) name = (c ~ /[A-Za-z_]/)
+        else if (name && c == "=") { assign = 1; name = 0 }
+        else if (name && c !~ /[A-Za-z0-9_+]/) name = 0
+        open = 1
+        if (length(word) < 8) word = word c
+      }
+      if (joined) sep = 1
+      else if (ctx[depth] == "c" || ctx[depth] == "a") { end_word(); start = (ctx[depth] == "c"); redir = 0; sep = 1 }
+    }'
+}
 
 read_commit_message_file() {
   local message_file="$1"
@@ -54,26 +157,24 @@ elif [[ -n "${CLAUDE_COMMIT_MSG:-}" ]]; then
   msg=$(head -n1 <<<"$CLAUDE_COMMIT_MSG")
 elif [[ ! -t 0 ]]; then
   # JSON Claude sur stdin
+  claude_input=1
   require_cmd jq
   payload=$(cat)
   tool_name=$(echo "$payload" | jq -r '.tool_name // ""')
   [[ "$tool_name" != "Bash" ]] && exit 0
 
   cmd=$(echo "$payload" | jq -r '.tool_input.command // ""')
-  # Seulement un vrai `git commit` en début de commande (ou après && ; | ou un
-  # retour à la ligne), jugé avec ce qui le précède. Un `cd`, un heredoc, un
-  # guillemet encore ouvert ou `git -C` avant lui peut viser un autre dépôt ou un
-  # texte cité : ce cas passe, le hook Git du dépôt visé le contrôle.
+  # Seulement un `git commit` qui serait exécuté, jugé avec ce qui le précède. Un `cd` ou un
+  # heredoc placé avant peut viser un autre dépôt ou un texte cité, comme `git -C` : ce cas
+  # passe, le hook Git du dépôt visé le contrôle.
   invocation_re='(^|[;&|]|'$'\n'')[[:space:]]*git[[:space:]]+commit([[:space:]]|$)'
   [[ "$cmd" =~ $invocation_re ]] || exit 0
-  before="${cmd%%"${BASH_REMATCH[0]}"*}"
-  rest="${cmd#*"${BASH_REMATCH[0]}"}"
+  rest="$(after_executed_commit "$cmd")"
+  [[ -n "$rest" ]] || exit 0
+  rest="${rest%.}"
+  before="${cmd:0:{% raw %}$(( ${#cmd} - ${#rest} )){% endraw %}}"; before="${before%git*}"
   before_re='(^|[;&|(]|[[:space:]])(cd|pushd)[[:space:]]|<<'
   [[ ! "$before" =~ $before_re ]] || exit 0
-  quotes="${before//[!\"]/}"
-  (( {% raw %}${#quotes}{% endraw %} % 2 == 0 )) || exit 0
-  quotes="${before//[!\']/}"
-  (( {% raw %}${#quotes}{% endraw %} % 2 == 0 )) || exit 0
 
   # Arguments du seul `git commit` : lecture mot à mot, arrêtée au premier
   # séparateur hors guillemets, pour ne jamais juger la commande qui suit.
@@ -164,12 +265,17 @@ fi
 # ─── Validation Conventional Commits ───
 valid_types='^(feat|fix|refactor|chore|test|docs|style|perf|ci|build|revert)(\([a-z0-9_/-]+\))?!?:'
 
-if ! grep -qE "$valid_types" <<<"$msg"; then
+format_rc=0
+grep -qE "$valid_types" <<<"$msg" || format_rc=$?
+if [[ "$format_rc" -gt 1 ]]; then
+  echo "❌ Format du message impossible à contrôler (grep, code $format_rc)." >&2
+  exit 1
+elif [[ "$format_rc" -eq 1 ]]; then
   echo "❌ Message de commit invalide." >&2
   echo "   Format attendu : <type>[(scope)]: <description>" >&2
   echo "   Types autorisés : feat, fix, refactor, chore, test, docs, style, perf, ci, build, revert" >&2
   echo "   Reçu : $msg" >&2
-  exit 1
+  refuse
 fi
 
 # ─── Hook Claude : l'index est-il déjà celui du commit ? ───
@@ -216,7 +322,7 @@ if [[ -n "$commit_message_path" ]]; then
       [[ -n "$missing_prefix" ]] && echo "   Préfixe attendu : $missing_prefix" >&2
     done <<< "$missing_trailers"
     echo "   Ajoute chaque ligne demandée au message complet puis relance le commit." >&2
-    exit 1
+    refuse
   fi
 fi
 
@@ -260,7 +366,7 @@ if [[ -n "$commit_message_path" ]] && vcs_has_staging_area; then
       done < <(git diff --cached --name-only --no-renames --diff-filter=d -z 2>/dev/null)
       echo "   Retirer la clé (variable d'environnement, coffre) et la révoquer si elle a déjà été partagée." >&2
       echo "   Pour un exemple, écrire un marqueur dans la valeur : EXAMPLE, FAKE ou xxxx." >&2
-      exit 1
+      refuse
     fi
     if [[ -n "$secrets_seen" ]]; then
       echo "⚠️  Le commit rejoué contient déjà une clé secrète de forme connue : la révoquer et la retirer." >&2
@@ -311,7 +417,7 @@ if [[ -n "$commit_message_path" ]] && vcs_has_staging_area && [[ -f "$script_dir
       fi
       printf '%s\n' "$decl_out" >&2
       echo "   Répondre dans external_refs (knowledge_applies, knowledge_proposes ou knowledge_none: \"motif\"), corriger le lien, ou dispenser le dépôt (knowledge.rule_declaration: off), puis relancer le commit." >&2
-      exit 1
+      refuse
     fi
   fi
 fi
@@ -347,7 +453,7 @@ if [[ "$type" == "feat" ]]; then
     echo "   Toute nouvelle feature DOIT avoir son fichier dans $FEATURES_DIR/<scope>/<id>.md" >&2
     echo "   Utiliser $FEATURE_TEMPLATE comme squelette." >&2
     echo "   Si ce n'est pas une feature, utiliser un autre type : fix/refactor/chore/..." >&2
-    exit 1
+    refuse
   fi
 
   if [[ -n "$staged_non_feature" ]]; then
@@ -359,7 +465,7 @@ if [[ "$type" == "feat" ]]; then
       :  # cache frais réutilisé : pas de reconstruction complète dans un hook à 5 s
     elif ! bash "$script_dir/build-feature-index.sh" > "$index_tmp" 2>/dev/null; then
       echo "❌ Commit 'feat:' : impossible de générer l'index temporaire pour vérifier la fiche liée." >&2
-      echo "   Corrige les fiches feature puis relance le commit." >&2
+      echo "   Pour lire l'erreur : bash .ai/scripts/build-feature-index.sh" >&2
       exit 1
     fi
 
@@ -396,12 +502,20 @@ if [[ "$type" == "feat" ]]; then
         echo "   Mets à jour la fiche dont touches: couvre le fichier modifié, ou corrige touches:." >&2
         echo "   Si le changement est purement documentaire, utiliser docs: plutôt que feat:." >&2
       fi
-      exit 1
+      refuse
     fi
   fi
 fi
 
-bash "$script_dir/check-feature-freshness.sh" --staged --strict
+# Code 1 : fiche à compléter. Autre code : contrôle en panne. Sortie sur stderr, seule lue par
+# Claude Code quand un hook refuse.
+freshness_rc=0
+bash "$script_dir/check-feature-freshness.sh" --staged --strict >&2 || freshness_rc=$?
+case "$freshness_rc" in
+  0) ;;
+  1) refuse ;;
+  *) echo "❌ Contrôle des fiches en panne (code $freshness_rc)." >&2; exit 1 ;;
+esac
 
 # ─── Barrière de livraison (quality/review-evidence-gate) ───
 # Dernière étape du mode hook Git : elle signale ce qui manque et tient son journal. Seul le code 10
@@ -410,7 +524,7 @@ bash "$script_dir/check-feature-freshness.sh" --staged --strict
 if [[ -n "$commit_message_path" ]] && [[ "$(vcs_provider)" == git ]]; then
   barrier_rc=0
   bash "$script_dir/check-delivery-barrier.sh" check --staged --hook >&2 </dev/null || barrier_rc=$?
-  [[ "$barrier_rc" -ne 10 ]] || exit 1
+  [[ "$barrier_rc" -ne 10 ]] || refuse
   if [[ "$barrier_rc" -ne 0 ]]; then
     barrier_mode_rc=0
     barrier_mode="$(project_config_scalar delivery barrier "" "$repo_root")" || barrier_mode_rc=$?
@@ -418,15 +532,15 @@ if [[ -n "$commit_message_path" ]] && [[ "$(vcs_provider)" == git ]]; then
       echo "BARRIERE: indisponible (code $barrier_rc) et réglage delivery.barrier illisible ; commit refusé." >&2
       echo "   Réparer : rendre lisible le fichier de configuration nommé ci-dessus, puis relancer le commit." >&2
       echo "   Passer quand même : git commit --no-verify, qui saute aussi les autres contrôles du commit." >&2
-      exit 1
+      refuse
     fi
     if [[ "$barrier_mode" == refuse ]]; then
       echo "BARRIERE: indisponible (code $barrier_rc) ; commit refusé (delivery.barrier: refuse)." >&2
-      exit 1
+      refuse
     fi
     echo "BARRIERE: indisponible (code $barrier_rc) ; le commit reste accepté, sans ligne au journal." >&2
   fi
 fi
 
-[[ "$required_trailers_unreadable" -eq 0 ]] || exit 1
+[[ "$required_trailers_unreadable" -eq 0 ]] || refuse
 exit 0

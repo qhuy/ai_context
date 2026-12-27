@@ -316,3 +316,16 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 ## 2026-12-25 — code de blocage en hook Claude (traversée par `workflow/git-hooks`)
 
 - 2026-12-25 (demande de Huy, « réparer les vérifications », porté par `workflow/git-hooks`) : `check-commit-features.sh` rend 2 au lieu de 1 quand Claude l'appelle, seul code qui bloque une commande dans Claude Code ; en hook Git et en appel explicite, le code 1 et les règles de cette fiche ne changent pas.
+
+## 2026-12-26 — une panne n'est plus un verdict (porté par `workflow/git-hooks`)
+
+- `check-feature-freshness.sh` rend 3 quand il s'arrête sur une panne (fichier temporaire impossible) ; le code 1 reste
+  réservé aux verdicts. `check-commit-features.sh` s'en sert pour ne pas bloquer Claude sur une panne ; le hook Git refuse
+  toujours.
+- Détail et preuves : journal de `workflow/git-hooks`, même date.
+
+## 2026-12-26 — index impossible à générer
+
+- Sans cache et avec `build-feature-index.sh` en échec, le contrôle affichait « rien à vérifier » et rendait 0 : un commit sans
+  fiche passait. En `--strict`, si le dossier des fiches existe, il rend maintenant 3 (contrôle non fait). `--warn` reste à 0.
+- Test : `test-check-commit-features-relevance.sh`. Contexte : `workflow/git-hooks`.

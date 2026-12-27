@@ -120,3 +120,8 @@ rétablir le hook PreToolUse `check-commit-features.sh` dans
 ## 2026-12-26 — check-shims.sh
 
 - `check-shims.sh` change pour les modules (`core/noyau-et-modules`) ; le mode « fiches hors gestionnaire de version » n'est pas touché.
+
+## 2026-12-26 — surface traversée par `workflow/git-hooks`
+
+- `check-commit-features.sh` distingue un refus d'une panne et lit les guillemets comme le shell quand Claude l'appelle. Les
+  contrôles portés par cette fiche et le comportement du hook Git ne changent pas.

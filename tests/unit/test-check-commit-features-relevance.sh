@@ -192,6 +192,107 @@ printf '# Real worklog\n' > "$tmp/.docs/features/back/real.worklog.md"
     [[ "$rc" -eq 0 ]] || fail "hook Claude : texte voisin pris pour le message (code $rc) : $ok"
   done
 
+  # Un texte cité, un commentaire ou un séparateur échappé n'est pas une commande.
+  for ok in 'rg -n "x\"y; git commit -m wip" .' \
+            $'rg $\'x\\\'y; git commit -m wip\' .' \
+            'rg "l'"'"'idée; git commit -m wip" .' \
+            'ls # voir ; git commit -m wip' \
+            'echo fin \; git commit -m wip' \
+            $'echo voir \\\n  git commit -m wip' \
+            $'echo a\\;\\\ngit commit -m wip' \
+            'echo "$(rg "a; git commit -m wip" .)"' ; do
+    set +e; run_check "$ok"; rc=$?; set -e
+    [[ "$rc" -eq 0 ]] || fail "hook Claude : texte pris pour un commit (code $rc) : $ok"
+  done
+  # Une vraie commande après un guillemet échappé, une apostrophe citée ou un commentaire reste jugée.
+  for bad in 'echo "x\"y"; git commit -m wip' \
+             'echo "l'"'"'idée" && git commit -m wip' \
+             'echo \" ; git commit -m wip' \
+             $'# l\'étape ; "suite\ngit commit -m wip' \
+             $'npm test && \\\ngit commit -m wip' \
+             'echo a#b ; git commit -m wip' \
+             $'find . -exec ls {} \\;\ngit commit -m wip' \
+             $'# étape 1 ;\ngit commit -m wip' \
+             $'npm test # lent &\ngit commit -m wip' \
+             $'if true; then \\\ngit commit -m wip; fi' \
+             $'{ \\\ngit commit -m wip; }' \
+             $'npm t; \\\n\\\ngit commit -m wip' \
+             'echo "$(date; echo "a b")" ; git commit -m wip' \
+             '( npm test ) && git commit -m wip' \
+             $'GIT_AUTHOR_NAME=x \\\ngit commit -m wip' \
+             $'A="x y" B=$(date) \\\ngit commit -m wip' \
+             $'>log 2>&1 \\\ngit commit -m wip' \
+             $'env A=b \\\ngit commit -m wip' \
+             $'if a; then b; elif \\\ngit commit -m wip; then c; else d; fi' \
+             $'if a; then b; else \\\ngit commit -m wip; fi' \
+             $'if \\\ngit commit -m wip; then c; fi' \
+             $'while \\\ngit commit -m wip; do c; done' \
+             $'until \\\ngit commit -m wip; do c; done' \
+             $'for a in b; do \\\ngit commit -m wip; done' \
+             $'time \\\ngit commit -m wip' \
+             $'! \\\ngit commit -m wip' \
+             $'# voir ; git commit -m "fix: cité"\ngit commit -m wip' \
+             $'echo "a; git commit -m x"\ngit commit -m wip' \
+             'echo ${a/ #/b}; git commit -m wip' \
+             'echo ${a:-"x # y"} ; git commit -m wip' \
+             'echo "${a:-l'"'"'idée}" ; git commit -m wip' \
+             'echo $$'"'"'a\'"'"'; git commit -m wip' \
+             'npm test 2>&1 | tail -1; git commit -m wip' ; do
+    set +e; run_check "$bad"; rc=$?; set -e
+    [[ "$rc" -eq 2 ]] || fail "hook Claude : vrai commit non jugé (code $rc) : $bad"
+  done
+
+  # Une panne du script n'est pas un refus : annoncée, elle ne bloque pas Claude. Le hook Git,
+  # lui, refuse toujours un commit qu'il n'a pas pu contrôler.
+  printf 'panne\n' > src/app.ts; git add src/app.ts
+  printf '# Real\nsuivi\n' > .docs/features/back/real.worklog.md
+  git add .docs/features/back/real.worklog.md
+  for type in fix feat; do
+    set +e
+    out="$(jq -nc --arg c "git commit -m \"$type: x\"" '{tool_name:"Bash",tool_input:{command:$c}}' \
+      | TMPDIR="$tmp/absent" bash .ai/scripts/check-commit-features.sh 2>&1)"; rc=$?
+    set -e
+    [[ "$rc" -eq 1 ]] || { echo "$out"; fail "hook Claude : panne ($type) rendue en code $rc au lieu de 1"; }
+    grep -qF 'interrompu par une panne' <<<"$out" || { echo "$out"; fail "hook Claude : panne ($type) non annoncée"; }
+    printf '%s: x\n' "$type" > panne.txt
+    set +e; TMPDIR="$tmp/absent" bash .ai/scripts/check-commit-features.sh panne.txt >/dev/null 2>&1; rc=$?; set -e
+    [[ "$rc" -eq 1 ]] || fail "hook Git : une panne ($type) doit refuser le commit (code $rc)"
+  done
+  set +e; TMPDIR="$tmp/absent" bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1; rc=$?; set -e
+  [[ "$rc" -eq 3 ]] || fail "contrôle des fiches : panne attendue en code 3 (reçu $rc)"
+  # Un outil en panne (jq, grep) n'est pas un refus non plus, même s'il sort en 2.
+  mkdir outils
+  for tool in jq grep; do
+    printf '#!/bin/sh\nexit 2\n' > "outils/$tool"; chmod +x "outils/$tool"
+    set +e
+    out="$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"fix: x\""}}' \
+      | PATH="$PWD/outils:$PATH" bash .ai/scripts/check-commit-features.sh 2>&1)"; rc=$?
+    set -e
+    rm "outils/$tool"
+    [[ "$rc" -eq 1 ]] || { echo "$out"; fail "hook Claude : panne de $tool rendue en code $rc au lieu de 1"; }
+  done
+  rmdir outils
+  # Index des fiches impossible à générer, sans cache : le hook Git refuse, il n'a rien contrôlé.
+  mv .ai/scripts/build-feature-index.sh index.bak
+  printf '#!/bin/bash\nexit 1\n' > .ai/scripts/build-feature-index.sh
+  [[ ! -f .ai/.feature-index.json ]] || mv .ai/.feature-index.json cache.bak
+  printf 'fix: x\n' > panne.txt
+  set +e; bash .ai/scripts/check-commit-features.sh panne.txt >/dev/null 2>&1; rc=$?
+  bash .ai/scripts/check-feature-freshness.sh --staged --warn >/dev/null 2>&1; rc_warn=$?; set -e
+  [[ "$rc" -eq 1 && "$rc_warn" -eq 0 ]] || fail "index impossible : codes 1 et 0 attendus (reçu $rc et $rc_warn)"
+  mv index.bak .ai/scripts/build-feature-index.sh
+  [[ ! -f cache.bak ]] || mv cache.bak .ai/.feature-index.json
+  # Un vrai manque reste un refus, et sa raison arrive sur stderr, seule sortie lue par Claude.
+  git reset -q -- .docs
+  set +e; bash .ai/scripts/check-feature-freshness.sh --staged --strict >/dev/null 2>&1; rc=$?
+  out="$(jq -nc '{tool_name:"Bash",tool_input:{command:"git commit -m \"fix: x\""}}' \
+    | bash .ai/scripts/check-commit-features.sh 2>&1 >/dev/null)"; rc_hook=$?
+  set -e
+  [[ "$rc" -eq 1 && "$rc_hook" -eq 2 ]] || fail "fiche manquante : codes 1 et 2 attendus (reçu $rc et $rc_hook)"
+  grep -qF 'back/real' <<<"$out" || fail "hook Claude : refus sans raison sur stderr"
+  rm .docs/features/back/real.worklog.md panne.txt
+  git reset -q; git checkout -q -- src/app.ts
+
   # Régression P1 : un -m "..." valide contenant littéralement --message= ne
   # doit pas être mal-extrait par la branche --message= (ordre des elif).
   set +e; run_check 'git commit -m "fix: gérer --message=... et -F dans check-commit-features"'; rc=$?; set -e

@@ -267,3 +267,8 @@ Nouveau cas limite du provider git : un dépôt où `.ai/` et `.docs/` sont excl
 ## 2026-12-26 — module_installed et retrait TFVC
 
 - `_vcs.sh` reçoit `module_installed` ; la détection du gestionnaire ne change pas. `modules.sh` s'appuie dessus pour supprimer par Git ou par `tf delete` (`core/noyau-et-modules`).
+
+## 2026-12-26 — surface traversée par `workflow/git-hooks`
+
+- `check-commit-features.sh` distingue un refus d'une panne et lit les guillemets comme le shell quand Claude l'appelle. Les
+  contrôles portés par cette fiche et le comportement du hook Git ne changent pas.
