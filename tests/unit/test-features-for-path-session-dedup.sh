@@ -258,10 +258,12 @@ assert_reminder_only "verrou orphelin repris : deja vu ensuite" "$(hook_ctx sess
 printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock" 2>/dev/null \
   || { mkdir -p "$tmp/.ai/.session-injected-docs/sess-K"; printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"; }
 touch -t 202001010000 "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"
+# La borne se compte en plus d'un appel ordinaire : sur une machine lente, celui-ci prend déjà des secondes.
+start_s=$(date +%s); hook_ctx sess-K0 env > /dev/null; usual=$(( $(date +%s) - start_s ))
 start_s=$(date +%s)
 out_k="$(hook_ctx sess-K env)"
 elapsed=$(( $(date +%s) - start_s ))
-[[ "$elapsed" -le 3 ]] || { echo "FAIL: verrou bloque : appel trop long (${elapsed}s)" >&2; exit 1; }
+[[ "$elapsed" -le $((usual + 3)) ]] || { echo "FAIL: verrou bloque : appel trop long (${elapsed}s, ${usual}s sans verrou)" >&2; exit 1; }
 assert_body "verrou impossible a retirer : injection complete, sortie bornee" "$out_k"
 
 # Verrou recent tenu par un autre appel (cas deterministe de la concurrence) :

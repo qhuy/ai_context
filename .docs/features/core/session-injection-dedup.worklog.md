@@ -128,3 +128,8 @@
 - La mémoire de session compare désormais ce texte, et non le début du fichier. Une retouche du seul frontmatter (chemins, mots-clés) ne réinjecte plus la fiche ; un changement d'état ou de reprise la réinjecte.
 - Durée du hook inchangée sous Linux (0,24 s contre 0,26 s) ; Mac et Windows non mesurés.
 - Relecture par un second agent (Claude, pas de relecture croisée possible ici) : « go avec réserves », cinq constats corrigés et testés dans le lot, dont un titre de section placé dans un bloc de code, pris pour la vraie section.
+
+## 2026-12-27 — test du verrou bloqué compté en plus d'un appel ordinaire
+
+- Sur le Mac de GitHub, l'appel borné prenait 4 secondes pour une limite de 3 : la machine était lente, la borne du verrou inchangée. Le test mesure
+  d'abord un appel ordinaire et accepte 3 secondes de plus. Aucun changement du hook.

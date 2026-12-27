@@ -1551,7 +1551,7 @@ _set_compiled_touch_matcher() {
   fi
 
   if [[ "$kind" == "regex" ]]; then
-    if [[ "" =~ $matcher ]]; then
+    if [[ "" =~ $matcher ]] 2>/dev/null; then   # Bash 5.3 annonce un motif mal formé
       regex_rc=0
     else
       regex_rc=$?
@@ -1731,7 +1731,9 @@ path_matches_touch() {
   # Avec glob : conversion regex path-aware + match POSIX.
   local regex
   _glob_to_regex_to regex "$touch"
-  [[ "$path" =~ $regex ]] && return 0
+  # Motif mal formé, comme `[z-a]` : aucun fichier ne correspond. Bash 5.3 ajoute un message interne,
+  # sans intérêt pour qui lit le contrôle.
+  [[ "$path" =~ $regex ]] 2>/dev/null && return 0
   return 1
 }
 

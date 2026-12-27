@@ -59,6 +59,13 @@ if ! yq --yaml-fix-merge-anchor-to-spec=true -n 1 >/dev/null 2>&1 && ! docker in
   [[ "$require" == 1 ]] && fail "prérequis absent : lecteur YAML pour le profil de conformité (yq mikefarah v4 ou Docker) (AIC_STARTER_REQUIRE_TOOLS=1)"
   has_yaml_reader=0
 fi
+# `make check` construit aussi la suite de conformité, avec Go ou par Docker : une machine qui n'a ni
+# l'un ni l'autre, comme le Mac de GitHub, ne peut pas le jouer.
+if [[ "$has_yaml_reader" -eq 1 ]] && ! go version >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+  [[ "$require" == 1 ]] && fail "prérequis absent : Go ou Docker pour la suite de conformité (AIC_STARTER_REQUIRE_TOOLS=1)"
+  echo "  ⏭️  ni Go ni Docker : les blocs qui lancent make check sont sautés comme sans lecteur YAML"
+  has_yaml_reader=0
+fi
 has_docker=0
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   has_docker=1
