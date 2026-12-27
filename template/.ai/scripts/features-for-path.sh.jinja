@@ -239,21 +239,21 @@ init_doc_dedup_state() {
 # s'entrelacent pas entre deux appels simultanés. Sans verrou obtenu, la mémoire
 # n'est pas modifiée : au pire une réinjection, jamais un contenu masqué.
 feature_seen_lock() {
-  local lock="$1" tries=0 lock_mtime now began=$SECONDS
+  local lock="$1" lock_mtime now began=$SECONDS
   while ! mkdir "$lock" 2>/dev/null; do
     # Verrou orphelin (processus interrompu) : repris au-delà de 10 secondes,
     # bien plus que la durée d'un appel normal.
     lock_mtime=$(stat -c %Y "$lock" 2>/dev/null || stat -f %m "$lock" 2>/dev/null || echo "")
     now=$(date +%s)
     # On ne recommence aussitôt que si la reprise réussit : un verrou ancien
-    # impossible à retirer (fichier, dossier non vide) épuise les essais.
+    # impossible à retirer (fichier, dossier non vide) épuise le délai.
     if [[ -n "$lock_mtime" && $((now - lock_mtime)) -gt 10 ]] && rmdir "$lock" 2>/dev/null; then
       continue
     fi
-    tries=$((tries + 1))
-    # Borné aussi en temps : chaque essai lance des programmes, et sur une machine
-    # lente 25 essais dépassaient les 3 secondes accordées au rappel.
-    [[ "$tries" -ge 25 || $((SECONDS - began)) -ge 2 ]] && return 1
+    # Borné en temps, entre 1 et 2 secondes, et non en essais : 25 essais duraient
+    # 0,7 seconde sur une machine rapide, et plus que les 3 secondes accordées au
+    # rappel sur une machine lente.
+    [[ $((SECONDS - began)) -ge 2 ]] && return 1
     sleep 0.02
   done
   return 0
@@ -463,13 +463,12 @@ load_feature_context() {
 
     feature_context+="$header$excerpt"$'\n'
     if [[ "$seen_locked" -eq 1 ]]; then
-      seen_tmp="$(mktemp "$dedup_session_dir/.seen.XXXXXX" 2>/dev/null || true)"
-      if [[ -n "$seen_tmp" ]]; then
-        if printf '%s' "$excerpt_raw" > "$seen_tmp" 2>/dev/null; then
-          mv -f "$seen_tmp" "$seen_file" 2>/dev/null || rm -f "$seen_tmp"
-        else
-          rm -f "$seen_tmp"
-        fi
+      # Nom propre au processus, sans lancer `mktemp` : le verrou est tenu moins longtemps.
+      seen_tmp="$dedup_session_dir/.seen.$$"
+      if { printf '%s' "$excerpt_raw" > "$seen_tmp"; } 2>/dev/null; then
+        mv -f "$seen_tmp" "$seen_file" 2>/dev/null || rm -f "$seen_tmp"
+      else
+        rm -f "$seen_tmp"
       fi
       rmdir "$seen_file.lock" 2>/dev/null || true
     fi
