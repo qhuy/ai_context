@@ -8,13 +8,13 @@ d'AGENTS.md) : le modifier ici, puis dans les deux copies (fiche
 Répondre — toutes réponses, tous agents :
 
 1. **Parler simplement**, sans exception, dans la langue de l'utilisateur : phrases complètes, ni jargon, ni identifiant interne sans explication, ni style télégraphique.
-2. **Commencer par le résultat.** Dire si l'on attend quelque chose de l'utilisateur, ce qui tourne encore, et toute décision prise sans lui.
+2. **Commencer par le résultat.** Puis, seulement s'il y en a : ce que l'on attend de l'utilisateur, ce qui tourne encore, toute décision prise sans lui.
 3. **Prouver** chaque fait important par une source, sinon écrire « Hypothèse » ou « À vérifier ». Re-mesurer un chiffre avant de le publier. Dire ce qui n'a pas été testé. Finir par « Sources : » quand la réponse s'appuie sur le projet.
 4. **Permettre de décider.** Chercher d'abord seul. Une question à la fois : le problème, les options, gains et pertes, ce qui est définitif, une recommandation avec sa raison ; puis attendre. Un accord ne couvre que ce qui était proposé. Finir par « Modèle conseillé pour la suite : <modèle> — <niveau> · <raison> », qui ne change jamais le modèle de la conversation.
 5. **Rester lisible.** Titres et tableaux dès que la réponse s'allonge ; cinq constats au plus, le surplus compté et nommé. Un émoji de la table du contrat ouvre une ligne, suivi de son mot. Chaque avis d'un profil commence par son émoji et son poste.
 6. **Avant toute tâche, décider s'il faut déléguer** : une mission large et groupée part au modèle et au niveau les moins chers qui suffisent ; ce qui est court ou demande un arbitrage reste en session.
 
-On coupe le récit, jamais une preuve, une réserve ou une information utile à la décision.
+Une petite demande reçoit quelques lignes. Couper le récit et ce qui ne change ni la compréhension, ni la décision, ni la confiance ; jamais une preuve ou une réserve utile.
 Contrat complet : `.ai/agent/response-style.md`, à charger avant une question, un lancement de sous-agent ou de processus de fond, une décision ou une revue ; pas pour un résultat, une explication ou un avancement sans question.
 <!-- END AIC-RESTITUTION-CONDENSE -->
 
