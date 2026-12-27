@@ -79,6 +79,8 @@ cleanup() {
   for lp in ${live_projects[@]+"${live_projects[@]}"}; do
     docker compose -p "$(make -s -C "$lp" compose-project 2>/dev/null)" -f "$lp/infra/compose.yaml" down -v >/dev/null 2>&1 || true
   done
+  # Un cache Go en lecture seule ferait échouer le nettoyage, donc un test réussi.
+  chmod -R u+w "$tmp" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT

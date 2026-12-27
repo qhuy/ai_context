@@ -43,6 +43,9 @@
   l'arrêt de `make dev` pour un back, et toujours pour React et Expo. Les commandes suivantes pouvaient échouer. L'arrêt est
   maintenant propre et rend les fichiers. Un projet déjà créé garde son ancien Makefile ;
   `sudo chown -R "$(id -u):$(id -g)" apps packages` répare les fichiers.
+- **Un projet créé avec un back sans la techno sur le poste ne pouvait pas être supprimé** (`core/starter-engine`) : Go rangeait ses
+  bibliothèques en lecture seule dans `apps/api/bin/` (constaté sous Linux). Un projet déjà créé garde ce réglage ;
+  `chmod -R u+w apps/api/bin` avant de supprimer suffit.
 - **Projets de départ React et Expo** (`core/starter-react-web`, `core/starter-expo-app`) : Playwright passe à 1.60.0, car la 1.59.1
   n'arrivait pas à installer Chromium avec Node 26. Un projet déjà créé doit relever `@playwright/test` et `playwright-core`.
 - **Projet de départ .NET** (`core/starter-dotnet-api`) : `Microsoft.Bcl.Cryptography` passe à 10.0.16, les versions 10.0.0 à 10.0.15

@@ -247,3 +247,12 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-starter-engine.sh`.
+
+## 2026-12-27 — Cache Go supprimable et fin du volet réel
+- Constat : sur GitHub, `copier-floor` réussit tous ses essais puis rend le code 1 : `rm -rf` ne peut pas effacer
+  `apps/api/bin/.go/mod`. Invisible en local, où les essais tournent en administrateur.
+- Cause : Go range ses modules en lecture seule. Reproduit sous un compte ordinaire : 7 fichiers restent après suppression ;
+  aucun avec `-modcacherw`. L'utilisateur d'un projet sans la techno du back sur son poste rencontrait le même refus.
+- Correction : `-modcacherw` dans les trois `Dockerfile.toolchain` des backs, contrôlé par
+  `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
+  comme les six tests de projets de départ.

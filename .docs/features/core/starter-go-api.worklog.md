@@ -241,3 +241,8 @@ docs(core): clôturer la fiche starter-go-api
 
 - Le conteneur d'outils Go transmet l'arrêt à la cible, attend sa fin et rend les fichiers à l'utilisateur du poste. Le volet réel refuse tout fichier étranger après l'arrêt.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — traversée par `core/starter-engine` : cache Go supprimable
+
+- Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
+  Cause et preuves : worklog de `core/starter-engine`, même date.

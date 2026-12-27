@@ -64,4 +64,14 @@ for makefile in "$repo_root"/template/apps/*/Makefile "$repo_root/template/packa
   count=$((count + 1))
 done
 [[ "$count" -eq 7 ]] || fail "$count commandes contrôlées, 7 attendues (trois backs, trois fronts, client)"
+
+# Go range ses modules en lecture seule par défaut : dans le projet (bin/.go), l'utilisateur
+# ne pourrait plus supprimer son dossier. Chaque conteneur qui y met ce cache le garde modifiable.
+caches=0
+while IFS= read -r makefile; do
+  grep -Eq '^ENV .*GOFLAGS="[^"]*-modcacherw' "$(dirname "$makefile")/Dockerfile.toolchain" \
+    || fail "$makefile : cache Go en lecture seule dans le projet (-modcacherw absent de Dockerfile.toolchain)"
+  caches=$((caches + 1))
+done < <(grep -l 'GOMODCACHE=/project/' "$repo_root"/template/apps/*/Makefile)
+[[ "$caches" -eq 3 ]] || fail "$caches caches Go contrôlés dans le projet, 3 attendus"
 echo "✅ test-starter-toolchain-stop-contract PASS"
