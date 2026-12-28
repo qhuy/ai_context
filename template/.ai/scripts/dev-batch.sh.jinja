@@ -487,7 +487,9 @@ check_lot_file() {
     msgs=()
     while IFS="$sep" read -r kind k; do
       [[ "$kind" == X ]] && msgs+=("$k")
-    done < <(printf '%s\n' "$hdr" | env AIC_SEP="$sep" "${envs[@]}" yq "$q" 2>/dev/null)
+      # MSYS2_ENV_CONV_EXCL : sinon Git Bash réécrit une valeur `/chemin` en `C:/…` pour yq.
+    done < <(printf '%s\n' "$hdr" | env MSYS2_ENV_CONV_EXCL="AIC_${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}" \
+      AIC_SEP="$sep" "${envs[@]}" yq "$q" 2>/dev/null)
     for k in ${msgs[@]+"${msgs[@]}"}; do
       if [[ "$k" == progress.* ]]; then lot_key_refuse progress ": sous-clé « ${k#progress.} » : valeur lue différemment par yq et par le lecteur commun (échappement, ancre, étiquette ou bloc YAML : écrire une valeur simple)"
       else lot_key_refuse "$k" ": valeur lue différemment par yq et par le lecteur commun (échappement, ancre, étiquette ou bloc YAML : écrire une valeur simple)"; fi
@@ -849,7 +851,7 @@ cmd_plan() {
   local plan_hooks
   plan_hooks="$(cd "$repo_root" && git rev-parse --git-path hooks 2>/dev/null)" \
     || { echo "Plan refusé : dossier des hooks illisible (git rev-parse --git-path hooks) ; rien n'a été créé."; return 4; }
-  [[ "$plan_hooks" == /* ]] || plan_hooks="$repo_root/$plan_hooks"
+  [[ "$plan_hooks" == /* || "$plan_hooks" == [A-Za-z]:/* ]] || plan_hooks="$repo_root/$plan_hooks"
   gpl() { git -C "$wt" -c core.hooksPath="$plan_hooks" "$@"; }
   git -C "$repo_root" -c core.hooksPath="$plan_hooks" worktree add --quiet --no-track -b "$tracking" "$wt" "$base_ref" >/dev/null 2>&1 \
     || blocked "branche de suivi $tracking impossible à créer depuis $base_ref" "rien de créé"
@@ -1892,7 +1894,8 @@ cmd_finish() {
   # Le compte rendu décrit l'état poussé : la copie de travail du coordinateur est sur la branche de
   # suivi, propre, sans commit non poussé, et ses fichiers de lot sont ceux de la branche distante.
   top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || { echo "FINISH: REFUS — $dir n'est pas dans un dépôt git ; rien n'est écrit"; return 4; }
-  rel="${dir#"$top"/}"
+  # Sous Windows, git écrit `C:/…` et bash `/c/…` : les deux chemins sont comparés écrits par bash.
+  rel="${dir#"$(cd "$top" 2>/dev/null && pwd -P)"/}"
   [[ "$rel" == "$REPORT_REL" ]] || { echo "FINISH: REFUS — dossier attendu à $REPORT_REL dans sa copie de travail (trouvé : $rel) ; rien n'est écrit"; return 4; }
   [[ "$(git -C "$top" symbolic-ref -q --short HEAD 2>/dev/null)" == "$tracking" ]] \
     || { echo "FINISH: REFUS — la copie de travail $top n'est pas sur la branche de suivi $tracking ; rien n'est écrit"; return 4; }
@@ -1978,7 +1981,7 @@ cmd_finish() {
     # dossier temporaire, où il n'existe pas, et le contrôle disparaîtrait.
     hooks_dir="$(cd "$top" && git rev-parse --git-path hooks 2>/dev/null)" \
       || { echo "FINISH: REFUS — dossier des hooks illisible (git rev-parse --git-path hooks) ; rien n'est écrit ni poussé"; return 4; }
-    [[ "$hooks_dir" == /* ]] || hooks_dir="$top/$hooks_dir"
+    [[ "$hooks_dir" == /* || "$hooks_dir" == [A-Za-z]:/* ]] || hooks_dir="$top/$hooks_dir"
     wt="$out/wt"
     # Toute commande git du dossier temporaire passe par gwt : le dossier des hooks du coordinateur
     # vaut pour chacune (commit, contrôles, push), aucune ne peut le perdre.

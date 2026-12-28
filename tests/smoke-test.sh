@@ -2199,10 +2199,12 @@ YAML
   # versions de Copier ne matérialisent pas l'answers file sur ce scénario local ;
   # on le rend explicite pour tester l'upgrade, pas le mécanisme de réponses.
   if [[ ! -f "$UPD_OUT/.copier-answers.yml" ]]; then
+    template_path="$REPO"
+    case "${OSTYPE:-}" in msys*|cygwin*) template_path="$(cygpath -m "$REPO")" ;; esac
     cat > "$UPD_OUT/.copier-answers.yml" <<EOF
 # Changes here will be overwritten by Copier
 _commit: v0.11.0
-_src_path: $REPO
+_src_path: $template_path
 project_name: smoke-update
 EOF
   fi

@@ -331,3 +331,7 @@
 - `copier.yml` : le message d'installation ne cite `.ai/rules/<scope>.md` que si le module `regles` est installé ; le
   message de mise à jour ne cite `aic-onboard` que si le module `procedures` l'est (`core/noyau-et-modules`). Aucune
   question ni réponse ne change.
+
+## 2026-12-28 — variables d'environnement (`quality/index-lock-contract`)
+
+- `docs/variables.md` : le chemin par défaut du verrou de l'index devient `/tmp/.ai-context-<uid>-index.lock`. Aucun changement du moteur.

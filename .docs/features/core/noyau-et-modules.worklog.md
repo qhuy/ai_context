@@ -134,6 +134,10 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
   `test-noyau-et-modules.sh` le lit maintenant : `aic-onboard` y est absent sans le module `procedures`, présent avec.
 - Le contrôle général des renvois vers des modules absents reste à faire, à part.
 
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `modules.sh` retire le retour chariot du libellé d'un module dans une instruction à part, seule forme sûre sous Windows.
+
 ## 2026-12-27 — contrôle général des renvois vers des modules absents
 
 - Demande du mainteneur, par une autre relecture : aucun contrôle ne repérait ces renvois (25 dans 13 fichiers à la mesure du

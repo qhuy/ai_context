@@ -22,6 +22,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 # Chemin physique et normalisé (TMPDIR finit souvent par `/`) : le hook compare
 # le chemin reçu à la racine qu'il calcule.
 # `mktemp` contrôlé à part : sous Bash 3.2, `cd ""` réussit et rend le dossier courant, que le
@@ -37,7 +39,8 @@ recent_bash=0
 self_bash="$BASH"
 
 # Dépôt d'essai sous un dossier `C:` : « C:\r\… » y désigne le dépôt depuis $tmp.
-r="$tmp/C:/r"
+r="$tmp/C:/r" win='C:\r'
+if on_windows; then r="$tmp/r"; mkdir -p "$r"; win="$(cygpath -w "$r")"; fi   # le vrai chemin Windows
 mkdir -p "$r/.ai/scripts" "$r/.ai/schema" "$r/.docs/features/core" "$r/src"
 for s in _lib.sh _vcs.sh build-feature-index.sh features-for-path.sh auto-worklog-log.sh \
   fiche-consolidation-nudge.sh auto-worklog-flush.sh auto-progress.sh context-relevance-log.sh; do
@@ -145,8 +148,8 @@ out="$(cd "$r" && AI_CONTEXT_SCHEMA_FILE="$tmp/schema.json" AI_CONTEXT_LAZY_SCHE
 (
   cd "$tmp"
   . "$r/.ai/scripts/_lib.sh"
-  _aic_repo_rel_path_to got "$r" 'C:\r\src\a.sh'; [[ "$got" == "src/a.sh" ]] || fail "C:\\ : '$got'"
-  _aic_repo_rel_path_to got "$r" 'C:/r/src/a.sh'; [[ "$got" == "src/a.sh" ]] || fail "C:/ : '$got'"
+  _aic_repo_rel_path_to got "$r" "$win\\src\\a.sh"; [[ "$got" == "src/a.sh" ]] || fail "C:\\ : '$got'"
+  _aic_repo_rel_path_to got "$r" "${win//\\//}/src/a.sh"; [[ "$got" == "src/a.sh" ]] || fail "C:/ : '$got'"
   _aic_repo_rel_path_to got "$r" 'D:\ailleurs\a.sh'; [[ "$got" == 'D:\ailleurs\a.sh' ]] || fail "hors dépôt : '$got'"
   _aic_repo_rel_path_to got "$r" "$r/src/a.sh"; [[ "$got" == "src/a.sh" ]] || fail "POSIX sous la racine"
   _aic_repo_rel_path_to got "$r" "/autre/$r/src"; [[ "$got" == "/autre/$r/src" ]] || fail "POSIX hors racine modifié"
@@ -191,7 +194,7 @@ touch -t 202001010000 .ai/.feature-index.json
 out_posix="$(payload "$r/src/a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash .ai/scripts/features-for-path.sh)"
 printf '%s' "$out_posix" | jq -e '.hookSpecificOutput.additionalContext | contains("core/alpha") and contains("core/beta")' >/dev/null \
   || { printf '%s\n' "$out_posix" >&2; fail "hook : alpha et sa dépendance beta attendues"; }
-out_win="$(cd "$tmp" && payload 'C:\\r\\src\\a.sh' | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash "$r/.ai/scripts/features-for-path.sh")"
+out_win="$(cd "$tmp" && payload "${win//\\/\\\\}\\\\src\\\\a.sh" | AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 bash "$r/.ai/scripts/features-for-path.sh")"
 [[ "$out_win" == "$out_posix" ]] || fail "hook : chemin Windows non reconnu (sortie différente du chemin POSIX)"
 live_mtime="$(stat -c %Y .ai/.feature-index.json 2>/dev/null || stat -f %m .ai/.feature-index.json)"
 logged="$(jq -r 'select(.event == "inject") | .feature_index_mtime' .ai/.context-relevance.jsonl | tail -1)"
@@ -199,7 +202,7 @@ logged="$(jq -r 'select(.event == "inject") | .feature_index_mtime' .ai/.context
 # Programmes lancés par un appel : cales qui notent chaque commande externe.
 mkdir -p "$tmp/cales"
 for c in jq awk sed grep find cksum cut date stat mktemp cp mv rm mkdir cat tr wc sort head dirname basename id xargs; do
-  real="$(command -v "$c")" || continue
+  real="$(type -P "$c")" || continue
   printf '#!/bin/sh\necho %s >> "%s"\nexec "%s" "$@"\n' "$c" "$tmp/lances" "$real" > "$tmp/cales/$c"
   chmod +x "$tmp/cales/$c"
 done

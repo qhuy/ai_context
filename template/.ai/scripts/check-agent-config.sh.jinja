@@ -16,6 +16,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
+# Un jq natif Windows (Git Bash) termine ses lignes par CRLF : `-b` les rend telles quelles.
+if command -v jq >/dev/null 2>&1; then
+  case "${OSTYPE:-}" in msys*|cygwin*) jq() { command jq -b "$@"; } ;; esac
+fi
+
 fail=0
 warn_count=0
 

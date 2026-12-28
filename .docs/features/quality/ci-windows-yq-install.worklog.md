@@ -56,3 +56,7 @@ Workflows touchés hors de l'installation de `yq` : étape de suite unitaire (la
 ## 2026-12-27 — yq 4.54.3
 
 - Version et empreinte Windows mises à jour avec celles de Linux et macOS. Raison : journal de `quality/ci-guard`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- lancement à la main limité à Windows (`os=windows-latest`) ; installation de `yq` inchangée.

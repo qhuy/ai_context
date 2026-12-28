@@ -8,6 +8,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-agent-model-guard.XXXXXX")" || { echo "✗ mktemp a échoué" >&2; exit 1; }
 trap 'rm -rf "$tmp"' EXIT
 
@@ -79,10 +81,10 @@ out="$(guard 'pas du json')"; assert_silent "JSON invalide" "$out"
 # outils indispensables, sans jq.
 mkdir -p "$tmp/bin-nojq"
 for t in bash cat dirname basename env sed grep tr cut head tail sort mktemp rm uname git; do
-  p="$(command -v "$t" 2>/dev/null || true)"
-  [[ -n "$p" ]] && ln -sf "$p" "$tmp/bin-nojq/$t"
+  p="$(type -P "$t" 2>/dev/null || true)"
+  [[ -n "$p" ]] && link_tool "$p" "$tmp/bin-nojq" "$t"
 done
-PATH="$tmp/bin-nojq" command -v jq >/dev/null 2>&1 && fail "jq absent : le PATH réduit expose encore jq"
+PATH="$tmp/bin-nojq" type -P jq >/dev/null 2>&1 && fail "jq absent : le PATH réduit expose encore jq"
 set +e
 out="$(printf '%s' '{"tool_name":"Agent","tool_input":{"prompt":"y"}}' | PATH="$tmp/bin-nojq" "$tmp/bin-nojq/bash" .ai/scripts/agent-model-guard.sh)"
 rc=$?

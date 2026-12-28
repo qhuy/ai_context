@@ -121,3 +121,7 @@ docs(core): clôturer la fiche feature-reference-lifecycle-accuracy
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-reference-accuracy-migration.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-reference-accuracy-migration.sh`.

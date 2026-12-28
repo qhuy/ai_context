@@ -9,6 +9,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 RUNNER="$PWD/tests/run-unit-tests.sh"
+# shellcheck source=../lib/windows.sh
+. tests/lib/windows.sh
 
 fails=0
 check() {
@@ -353,7 +355,7 @@ unset "${!AIC_STARTER_@}" "${!PERF_@}" "${!UV_@}"
 long9="starter-engine tech-stack-presets starter-dotnet-api starter-python-api starter-api-contract starter-go-api starter-react-web starter-expo-app starter-flutter-app"
 sans() { local n keep=""; for n in $long9; do case " $* " in *" $n "*) ;; *) keep="$keep $n" ;; esac; done; printf '%s' "${keep# }"; }
 outils="copier git jq yq make docker go dotnet uv perl dart flutter xmllint node"
-real_git="$(command -v git)"
+real_git="$(type -P git)"
 # Un seul fichier pour tous les faux outils de tous les groupes, appelé par un lien à son nom :
 # macOS contrôle chaque exécutable neuf à son premier lancement, un à la fois pour tout le poste
 # (0,2 s). Un fichier par outil et par groupe retenait le premier relevé 33 s, et au-delà de sa
@@ -430,8 +432,10 @@ groupe_contenu() {
   # Contenu : un octet, un fichier neuf, un droit d'exécution, un fichier retiré.
   echo y >> "$moteur"; passe
   check "module non déclaré modifié : seuls les tests qui le déclarent perdent le relevé" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
-  chmod +x "$moteur"; passe
-  check "droit d'exécution changé : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
+  if ! on_windows; then # NTFS n'a pas de droit d'exécution à changer.
+    chmod +x "$moteur"; passe
+    check "droit d'exécution changé : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
+  fi
   echo z > "$reg/template/neuf.md"; passe
   check "fichier neuf non suivi : même effet" "starter-go-api starter-react-web" "$(sig WOULD_SKIP)"
   rm "$moteur"; passe

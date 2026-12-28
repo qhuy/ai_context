@@ -26,6 +26,8 @@ unset AI_CONTEXT_DEV_UNATTENDED AI_CONTEXT_CONFIG_FILE AI_CONTEXT_FULL_TEST_CMD 
 unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-dev-launch-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -328,7 +330,7 @@ contains "extraction en échec : étape et erreur de tar gardées" "copie de ori
 absent "extraction en échec : erreur bornée à 200 caractères" "FIN" "$out"
 absent "extraction en échec : première ligne seulement" "seconde ligne" "$out"
 mkdir -p "$tmp/faux-git"
-vrai_git="$(command -v git)"
+vrai_git="$(type -P git)"
 cat > "$tmp/faux-git/git" <<FAKE
 #!/bin/bash
 # Lecture de la branche en échec : seul « git archive » échoue, le reste passe au vrai git.
@@ -370,9 +372,9 @@ sans_yq_path() {
   local IFS=:
   for d in $PATH; do
     [[ -n "$d" ]] || continue
-    if [[ -x "$d/yq" ]]; then
+    if [[ -x "$d/yq" || -x "$d/yq.exe" ]]; then
       i=$((i + 1)); dir="$tmp/sans-yq-$i"; mkdir -p "$dir"
-      for e in "$d"/*; do [[ "$(basename "$e")" == yq ]] || ln -s "$e" "$dir/" 2>/dev/null || true; done
+      for e in "$d"/*; do case "${e##*/}" in yq|yq.exe) ;; *) link_tool "$e" "$dir" 2>/dev/null || true ;; esac; done
       out="$out${out:+:}$dir"
     else out="$out${out:+:}$d"; fi
   done

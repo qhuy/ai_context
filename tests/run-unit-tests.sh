@@ -218,7 +218,7 @@ docker_objects() {
 }
 
 # Verrou d'index propre à chaque test : par défaut `with_index_lock` (_lib.sh) prend un
-# verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index-lock, délai de 3 s), partagé
+# verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index.lock, délai de 3 s), partagé
 # par tous les tests et par tout autre dépôt du poste ; en parallèle, un test pourrait
 # attendre le verrou d'un autre jusqu'au délai et échouer. Un test qui pose lui-même
 # AI_CONTEXT_LOCK_DIR garde le sien.
@@ -243,6 +243,10 @@ export GIT_CONFIG_COUNT=$((git_config_n + 1))
 # registre du poste, et la barrière ne le lit pas. L'emplacement par défaut est détourné aussi
 # (XDG_STATE_HOME). Toujours posé, même si l'appelant en a déjà choisi un.
 export AI_CONTEXT_REVIEW_REGISTRY="$logs/.registre/relectures.registre" XDG_STATE_HOME="$logs/.etat"
+
+# Sous Git Bash, `ln -s` recopie le fichier par défaut : un test de lien symbolique n'y verrait
+# aucun lien. `native` crée un vrai lien si le compte en a le droit.
+case "${OSTYPE:-}" in msys*|cygwin*) export MSYS="${MSYS:+$MSYS }winsymlinks:native" ;; esac
 
 # Lanceur d'un test (arguments : <dossier des journaux> <limite de durée> <grâce> <test>,
 # xargs ajoutant le test en dernier) : sortie complète dans <nom>.log, puis

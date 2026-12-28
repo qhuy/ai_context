@@ -153,3 +153,8 @@
 - Nouveau cas de test, un verrou rendu au bout d'une seconde : rouge avant, vert après.
 - Les deux cas d'appels simultanés donnent 60 s d'attente à leur copie du script : ils éprouvent l'exclusion, pas la vitesse de la
   machine. Idée reprise de la demande consacrée à Windows ; ils échouent toujours si le verrou est neutralisé.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- `feature_seen_lock` prend le verrou avec `_aic_lock_take`. Nouveau cas de test avec un `mkdir` qui répond toujours « réussi ».
+- Rejoué avec le `mkdir` d'Ubuntu 26.04 et des appels simultanés : un double envoi avec l'ancien code, aucun avec le nouveau.

@@ -52,7 +52,7 @@ state_parent="$(dirname "$state_file")"
 [[ -w "$state_file" && -w "$state_parent" ]] || { echo "DEBATE_LOOP: error reason=state-non-inscriptible played=0 run_rc=0"; exit 1; }
 
 cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
-case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
+case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*|[A-Za-z]:[\\/]*) ;; *) cockpit="$root/$cockpit" ;; esac
 [[ -x "$cockpit/bin/ai-debate" ]] || { echo "aic-dev-debate-loop.sh : cockpit injoignable" >&2; exit 2; }
 codex_args="$(project_config_scalar debate codex_args AI_CONTEXT_DEBATE_CODEX_ARGS "$root")"
 claude_args="$(project_config_scalar debate claude_args AI_CONTEXT_DEBATE_CLAUDE_ARGS "$root")"

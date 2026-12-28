@@ -571,3 +571,21 @@ docs(core): clôturer la fiche starter-api-contract
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-starter-api-contract.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+- Serveur factice construit avec l'extension que Go attend sous Windows.
+- La suite de conformité refusait tout back sous Windows, même conforme : Windows n'a pas de SIGTERM, et un refus de connexion y
+  porte un autre numéro (10061). Elle demande maintenant l'arrêt par CTRL_BREAK, dans un groupe de processus propre au back, et
+  reconnaît ce numéro. Code séparé par système : `process_windows.go`, `process_other.go`. Comportement inchangé ailleurs.
+- Confirmé sous Windows : le serveur conforme passe la suite avec les deux émetteurs. Deux défauts volontaires (journal effacé pendant l'arrêt) n'existent pas sous Windows, qui refuse d'effacer un fichier ouvert ; le test les retire là seulement, et nomme maintenant tous les défauts non détectés, pas seulement le premier.
+
+## 2026-12-27 — Connexion trop lente pour un jeton de deux secondes
+
+- Sur Ubuntu, `make check` d'un projet .NET a échoué une fois : `AUT-6 web-access-token-checked`, réussi avec un émetteur, échoué
+  avec l'autre. Ce cas ouvre des sessions dont le jeton dure deux secondes ; si la machine ralentit pendant la connexion, le jeton
+  expire avant la fin et le back a raison de fermer la session.
+- Reproduit en retardant la connexion de 2,1 s : rouge avant, vert après. Que ce soit la cause sur GitHub reste une hypothèse, car
+  le rapport affiché n'en montrait pas la ligne.
+- Une connexion qui a pris une seconde ou plus est recommencée, deux fois au plus. Un back qui refuse aussitôt échoue toujours.

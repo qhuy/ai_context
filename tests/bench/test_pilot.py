@@ -49,7 +49,8 @@ def process_is_active(pid):
     """Treat a Linux zombie as stopped: it cannot perform a late write."""
     try:
         state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").split()[2]
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
+        # Second case: the process ends between the opening of the file and its reading.
         state = None
     if state == "Z":
         return False

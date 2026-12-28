@@ -7,6 +7,34 @@
 - **Deux projets Go vérifiés en même temps sur un poste** (`core/starter-go-api`) : le second `make lint` échouait avec « parallel
   golangci-lint is running ». Il attend maintenant son tour. Un projet déjà créé garde son ancien Makefile : ajouter
   `--allow-serial-runners` après `golangci-lint run`.
+- Projet de départ Python : `make test` compile d'abord les paquets installés, comme le fait l'image. Sans cela, sur une machine lente, le premier démarrage du service dépassait les 3 secondes exigées par son propre test.
+- Sous Windows, `aic.sh repair-copier-metadata --src-path /c/modele` écrit un chemin que Copier sait lire.
+- Sous Ubuntu 26.04, deux traitements simultanés ne peuvent plus obtenir le même verrou. La commande `mkdir` de ce système peut répondre « réussi » à deux processus pour le même dossier : une fiche pouvait être injectée deux fois, et l'index reconstruit deux fois en même temps. Les verrous sont maintenant des fichiers créés par le shell lui-même.
+- **Windows (Git Bash) : des scripts lisaient une autre valeur que celle qu'ils avaient donnée** (`core/aic-shell-windows-arguments`).
+  Git Bash réécrit les textes qui ressemblent à un chemin avant de les donner à `jq` ou à `git` : une fiche présente dans
+  `origin/main` semblait absente, un chemin changeait de forme. Ces textes sont maintenant transmis intacts.
+- **Windows : un archivage TFVC pouvait passer sans contrôle** (`quality/review-evidence-gate`). Le garde-fou de Claude Code lisait le
+  nom de l'outil suivi d'un retour chariot et ne le reconnaissait pas. **Non essayé** avec un vrai client TFVC.
+- **Windows : un commit pouvait rester bloqué sans fin** (`core/vcs-provider-abstraction`) quand le contrôle ne trouvait pas de fichier
+  `.ai/index.md` : la remontée des dossiers s'arrêtait à `C:` et recommençait indéfiniment.
+- **Windows : les contrôles lancés par git ne chargeaient pas la gestion de TFVC ni la liste des modules**
+  (`core/vcs-provider-abstraction`), car git leur donne des chemins en `C:/…`.
+- **Windows : la fin d'un chantier autonome était toujours refusée** (`workflow/aic-dev-chantier-autonome`), car git écrit `C:/…` là où
+  Bash écrit `/c/…`.
+- **Windows : une liste de dépôts voisins aux fins de ligne Windows était refusée** (`workflow/knowledge-business-rule-links`).
+- **Windows : la recherche de règles métier et la vérification de leurs liens** (`workflow/knowledge-publish-search-link`) ne
+  pouvaient pas ouvrir leurs index ; la revue adverse (`core/aic-review-adverse-ai`) s'arrêtait faute de `shasum`.
+- **Windows : `make conformance` d'un back Go ne pouvait pas démarrer le back** (`core/starter-go-api`), construit sans `.exe`.
+  Correction non essayée sous Windows.
+- **Windows : la suite de conformité refusait tout back** (`core/starter-api-contract`), même conforme : elle ne savait ni
+  demander son arrêt (Windows n'a pas de SIGTERM) ni reconnaître une connexion refusée.
+- La suite de conformité ne refuse plus un back quand une machine lente laisse expirer un jeton d'essai de deux secondes
+  pendant la connexion (`core/starter-api-contract`).
+
+### Changé
+
+- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
+- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
 
 ## [3.0.3] — 2026-12-27
 

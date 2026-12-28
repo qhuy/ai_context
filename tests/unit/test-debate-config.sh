@@ -20,6 +20,8 @@ set -euo pipefail
 unset AI_CONTEXT_DEBATE_COCKPIT AI_CONTEXT_DEBATE_CODEX_ARGS AI_CONTEXT_DEBATE_CLAUDE_ARGS
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 source_root="${AI_CONTEXT_TEST_SOURCE_ROOT:-$repo_root}"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-debate-config.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -345,13 +347,13 @@ contains "contrat incompatible signalé" "ATTENTION : lu « ai-debate-contract 2
 contains "contrat incompatible : orientation encore proposable" "proposable si la fiche est prête" "$out"
 contains "contrat incompatible : contrôle différé au débat" "contrôles du cockpit différés" "$out"
 
-chmod -x "$fake"
+if on_windows; then mv "$fake" "$fake.off"; else chmod -x "$fake"; fi   # aucun droit d'exécution à retirer sous Windows
 rc=0; out="$(run_dev)" || rc=$?
 check "cockpit injoignable : code 0" "0" "$rc"
 contains "cockpit injoignable signalé" "introuvable ou non exécutable" "$out"
 contains "cockpit injoignable : sonde directe annoncée" "sonde directe des CLI" "$out"
 contains "cockpit injoignable : proposable" "proposable si la fiche est prête" "$out"
-chmod +x "$fake"
+if on_windows; then mv "$fake.off" "$fake"; else chmod +x "$fake"; fi
 
 out="$(AI_CONTEXT_DEBATE_COCKPIT="" run_dev)"
 contains "variable vide : cockpit désactivé" "- cockpit AI Debate : non configuré" "$out"

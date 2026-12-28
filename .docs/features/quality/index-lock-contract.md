@@ -13,7 +13,7 @@ product: {}
 keywords:
   - verrou orphelin qui bloque jusqu'au timeout
   - fallback silencieux remplacé par un échec explicite
-  - AI_CONTEXT_LOCK_DIR pour forcer le répertoire de verrou
+  - AI_CONTEXT_LOCK_DIR pour forcer le chemin du verrou
   - with_index_lock protège une commande shell
   - clé de verrou basée sur l'UID plutôt que le PID
   - double affectation et ligne morte supprimées
@@ -79,16 +79,17 @@ La feature couvre uniquement le contrat de lock de l'index feature. Les autres s
 
 - La cle par defaut du lock est basee sur l'UID utilisateur, pas sur le PID, pour que les processus concurrents d'un meme utilisateur partagent bien le meme verrou.
 - `AI_CONTEXT_LOCK_DIR` reste l'override explicite pour les tests ou cas avances.
+- (2026-12-28) Le lock est un fichier et non plus un dossier : le `mkdir` d'Ubuntu 26.04 (uutils 0.8) peut rendre 0 a deux processus pour le meme dossier (52 verrous sur 400 accordes plusieurs fois, 0 avec `mkdir` de GNU, 0 avec `_aic_lock_take`). Le nom par defaut change (`-index.lock`) pour ne pas melanger les deux formes avec un projet non mis a jour.
 - En cas de timeout, la commande protegee n'est pas executee et la fonction retourne une erreur.
 
 ## Comportement attendu
 
-`with_index_lock` recoit une commande shell et tente de creer un repertoire de lock atomique. Si le lock est acquis, la commande est executee puis le lock est supprime. Si le lock ne peut pas etre acquis dans le delai configure, la commande n'est pas lancee et l'appel echoue.
+`with_index_lock` recoit une commande shell et tente de creer un fichier de lock en une seule operation (`set -C` du shell, sans lancer de programme). Si le lock est acquis, la commande est executee puis le lock est supprime. Si le lock ne peut pas etre acquis dans le delai configure, la commande n'est pas lancee et l'appel echoue.
 
 ## Contrats
 
 - Interface shell : `with_index_lock` suivi de la commande a proteger.
-- Override : `AI_CONTEXT_LOCK_DIR` pointe vers le repertoire de lock a utiliser.
+- Override : `AI_CONTEXT_LOCK_DIR` donne le chemin du fichier de lock a utiliser ; un dossier deja present a ce chemin compte comme un lock tenu, et il est repris s'il est ancien.
 - Timeout actuel : 30 tentatives espacees de 0.1 seconde.
 - Erreur timeout : retour non nul sans execution de la commande.
 

@@ -525,3 +525,15 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-28 — registre lu avec des fins de ligne Windows
 
 - `test-ci-selection` était rouge sous Windows : Git y réécrit `tests/test-modules.conf` en CRLF, le chemin lu gardait un retour chariot et le retrait d'un fichier du code de départ passait inaperçu. `tests/ci-selection.sh` retire ces retours chariot ; un cas de test le garde, rouge sans la correction.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `run-unit-tests.sh` demande de vrais liens symboliques sous Windows.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Nom du verrou de l'index mis à jour dans le commentaire de `run-unit-tests.sh` et dans la fiche.
+
+## 2026-12-28 — fusion avec les corrections Windows de la PR 110
+
+- Les deux contrôles gardent la limite de 90 minutes par test. Le lancement à la main de `template-smoke-test` sur un seul système et quelques tests reste possible : avec `tests`, seuls ces tests sont joués.

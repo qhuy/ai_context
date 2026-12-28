@@ -587,3 +587,7 @@ Windows + Git Bash comme en CI. Aucun changement du script `features-search.sh`.
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `docs-search.sh` traite un autre yq que la v4 comme absent : plus de « YAML illisible » à tort. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-features-near.sh`, `test-features-search-quality.sh`.

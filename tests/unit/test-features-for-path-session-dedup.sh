@@ -257,7 +257,18 @@ echo "PASS: appels simultanes de meme budget : un corps, un rappel, deux succes"
 # Suite avec le script reel et son delai.
 cp "$repo_root/.ai/scripts/features-for-path.sh" "$hook_copy"
 
-# Verrou orphelin ancien : repris, injection et memoire normales.
+# `mkdir` d'Ubuntu 26.04 rend 0 meme si un autre processus vient de creer le dossier : le
+# verrou ne doit pas en dependre. Ici, un `mkdir` qui rend toujours 0 pour un verrou.
+mkdir -p "$tmp/faux"
+printf '#!/bin/bash\n"%s" "$@" && exit 0\ncase "$*" in *.lock) exit 0 ;; esac\nexit 1\n' "$(type -P mkdir)" > "$tmp/faux/mkdir"
+chmod +x "$tmp/faux/mkdir"
+mkdir -p "$tmp/.ai/.session-injected-docs/sess-Q"
+: > "$tmp/.ai/.session-injected-docs/sess-Q/quality_solo.seen.lock"
+assert_body "verrou tenu, mkdir trompeur : injection complete" "$(hook_ctx sess-Q env PATH="$tmp/faux:$PATH")"
+[[ ! -e "$tmp/.ai/.session-injected-docs/sess-Q/quality_solo.seen" && -e "$tmp/.ai/.session-injected-docs/sess-Q/quality_solo.seen.lock" ]] \
+  || { echo "FAIL: verrou accorde deux fois" >&2; exit 1; }
+
+# Verrou orphelin ancien (dossier d'une version precedente) : repris, injection et memoire normales.
 mkdir -p "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock"
 touch -t 202001010000 "$tmp/.ai/.session-injected-docs/sess-J/quality_solo.seen.lock"
 assert_body "verrou orphelin : corps injecte" "$(hook_ctx sess-J env)"
@@ -265,9 +276,8 @@ assert_body "verrou orphelin : corps injecte" "$(hook_ctx sess-J env)"
   || { echo "FAIL: verrou orphelin non repris" >&2; exit 1; }
 assert_reminder_only "verrou orphelin repris : deja vu ensuite" "$(hook_ctx sess-J env)"
 
-# Verrou ancien impossible a retirer (fichier) : sortie bornee, injection complete.
-printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock" 2>/dev/null \
-  || { mkdir -p "$tmp/.ai/.session-injected-docs/sess-K"; printf 'bloque\n' > "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"; }
+# Verrou ancien impossible a retirer (dossier non vide) : sortie bornee, injection complete.
+mkdir -p "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock/reste"
 touch -t 202001010000 "$tmp/.ai/.session-injected-docs/sess-K/quality_solo.seen.lock"
 # La borne se compte en plus d'un appel ordinaire : sur une machine lente, celui-ci prend déjà des secondes.
 start_s=$(date +%s); hook_ctx sess-K0 env > /dev/null; usual=$(( $(date +%s) - start_s ))

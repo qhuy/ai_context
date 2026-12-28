@@ -508,7 +508,9 @@ neighbor_map_json() {
         return 1
       fi
       while IFS= read -r entry || [[ -n "$entry" ]]; do
-        entries+=("${entry%$'\r'}")
+        # Hors de la liste : sous Windows, bash relit `+=( … )` en effaçant ce retour chariot du motif.
+        entry="${entry%$'\r'}"
+        entries+=("$entry")
       done < "$root/$NEIGHBORS_FILE"
     fi
   fi

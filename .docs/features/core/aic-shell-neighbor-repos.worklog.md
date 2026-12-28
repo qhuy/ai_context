@@ -19,3 +19,7 @@
 
 ### Commit suggéré
 docs(core): clôturer la fiche aic-shell-neighbor-repos
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- une ligne de `.ai/neighbors.local` finie par un retour chariot n'est plus refusée sous Windows.

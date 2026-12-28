@@ -22,6 +22,10 @@ done
 cp "$source_root/.ai/reminder.md" "$tmp/.ai/reminder.md"
 printf 'docs_root: ".docs"\nproject_id: "reminder-session-test"\ncontext:\n  max_tokens_warn: 0\n  reminder_full_every: 3\n' > "$tmp/.ai/config.yml"
 
+# Index construit d'avance : sur un poste lent, le premier tour l'annonce « en cours de
+# construction », et le rappel du deuxième tour, différent, repart complet.
+(cd "$tmp" && bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1) || fail "index initial"
+
 transcript="$tmp/t.jsonl"
 set_context() { # $1 = jetons de contexte à la dernière requête
   printf '{"type":"assistant","message":{"id":"m","usage":{"input_tokens":1,"cache_read_input_tokens":%s,"cache_creation_input_tokens":0}}}\n' "$1" > "$transcript"

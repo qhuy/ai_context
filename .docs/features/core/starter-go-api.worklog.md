@@ -252,3 +252,8 @@ docs(core): clôturer la fiche starter-go-api
 - Échec sur la PR 111 (Ubuntu) : `golangci-lint` prend un verrou commun au poste et refuse d'attendre ; un autre test vérifiait un projet Go.
   Reproduit ici avec deux copies lancées ensemble (code 3), puis corrigé par `--allow-serial-runners` : les deux finissent sans défaut.
 - Le test lance désormais deux `make lint` en même temps.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+- `make conformance` : sous Windows, Go ne lance un programme que si son nom porte une extension connue ; le back de test est construit en `.exe` et son chemin écrit avec des `/`. Même refus observé sur le serveur factice ; correction du gabarit non essayée sous Windows, où la CI n'a pas PostgreSQL.

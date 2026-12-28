@@ -7,6 +7,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/windows.sh
+. "$PWD/tests/lib/windows.sh"
 SCRIPT="$PWD/.ai/scripts/check-baseline-regression.sh"
 FP_SCRIPT="$PWD/.ai/scripts/delta-fingerprint.sh"
 
@@ -129,7 +131,7 @@ run
 check "suite bien exécutée des deux côtés : regression (contrôle)" "regression" "$(word "$OUT")"
 
 # worktree de base impossible à créer (faux git qui refuse `worktree add`)
-vrai_git="$(command -v git)"
+vrai_git="$(type -P git)"
 mkdir -p "$tmp/fauxgit"
 cat > "$tmp/fauxgit/git" <<FAUXGIT
 #!/bin/bash
@@ -418,7 +420,7 @@ git config --unset core.excludesFile
 rm -f .docs/features/s/i/review/2026-10-17-abcd1234.md .ai/.baseline-results
 printf '.ai/.baseline-results\n' > .gitignore
 : > "$COUNT"
-vrai_git="$(command -v git)"
+vrai_git="$(type -P git)"
 mkdir -p "$tmp/fauxgit-ignore"
 cat > "$tmp/fauxgit-ignore/git" <<FAUXGITIGNORE
 #!/bin/bash
@@ -499,7 +501,8 @@ mkdir -p "$tmp/code/src/partie"$'\n'".docs"
 printf 'x\n' > "$tmp/code/src/partie"$'\n'".docs/Service.cs"
 git -C "$tmp/code" add -A >/dev/null 2>&1
 run_code
-check "chemin avec saut de ligne : jamais absent (unknown)" "unknown" "$(code_field "$OUT")"
+# Windows remplace le saut de ligne d'un nom de fichier : le cas n'y existe pas.
+on_windows || check "chemin avec saut de ligne : jamais absent (unknown)" "unknown" "$(code_field "$OUT")"
 
 code_repo README.md .claude/skills/x/outil.py .agents/skills/x/outil.py .ai/project/scripts/a.py .docs/notes/mapping.py
 run_code

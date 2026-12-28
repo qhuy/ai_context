@@ -26,7 +26,7 @@ root="$(cd "$root" 2>/dev/null && pwd)" || { echo "aic-dev-probe.sh : dépôt in
 cockpit="$(project_config_scalar debate cockpit_path AI_CONTEXT_DEBATE_COCKPIT "$root")"
 cockpit_available=0 cockpit_contract=""
 if [[ -n "$cockpit" ]]; then
-  case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*) ;; *) cockpit="$root/$cockpit" ;; esac
+  case "$cockpit" in "~"|"~/"*) cockpit="$HOME${cockpit#\~}" ;; /*|[A-Za-z]:[\\/]*) ;; *) cockpit="$root/$cockpit" ;; esac
   if [[ -x "$cockpit/bin/ai-debate" ]]; then
     cockpit_contract="$(cd "$cockpit" && bin/ai-debate contract-version 2>/dev/null | sed -n 1p || true)"
     [[ "$cockpit_contract" == "ai-debate-contract 1" ]] && cockpit_available=1

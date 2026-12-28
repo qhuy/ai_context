@@ -65,7 +65,8 @@ out="$(bash .ai/scripts/features-search.sh -- "Exports comptables")"
 [[ "$(grep -c 'back/exports ' <<< "$out")" == 1 ]] || fail "une fiche déjà trouvée ne doit pas être répétée"
 mv .ai/scripts/_features-near.sh .ai/near.off
 bash .ai/scripts/features-search.sh -- "Exports comptables" >/dev/null || fail "sans la lib, la recherche ordinaire doit marcher"
-turn() { jq -nc --arg s "$1" --arg p "$2" '{session_id: $s, prompt: $p}' | bash .ai/scripts/pre-turn-reminder.sh; }
+# MSYS2_ARG_CONV_EXCL : sinon Git Bash réécrit « /aic … » en chemin Windows avant jq.
+turn() { MSYS2_ARG_CONV_EXCL='*' jq -nc --arg s "$1" --arg p "$2" '{session_id: $s, prompt: $p}' | bash .ai/scripts/pre-turn-reminder.sh; }
 [[ "$(turn n0 "la génération des factures clients")" == *RAPPEL* ]] || fail "sans la lib, le rappel doit marcher"
 { cat .ai/near.off; echo '<<<<<<< conflit'; } > .ai/scripts/_features-near.sh
 bash .ai/scripts/features-search.sh -- "Exports comptables" >/dev/null 2>&1 || fail "lib abîmée : la recherche ordinaire doit marcher"

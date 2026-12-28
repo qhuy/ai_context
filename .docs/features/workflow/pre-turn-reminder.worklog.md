@@ -152,3 +152,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
   sous-processus. Texte inchangé avec tous les modules (`core/noyau-et-modules`).
 - Sans `_vcs.sh` (dépôt d'essai réduit), `module_installed` est inconnue : le module vaut alors installé et la ligne reste.
 - L'alerte de session longue ne cite `.ai/workflows/feature-handoff.md` que si le module `procedures` est installé.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-context-config-keys.sh`, `test-pre-turn-reminder-session.sh`.

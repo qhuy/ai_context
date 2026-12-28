@@ -260,3 +260,12 @@ docs(core): clôturer la fiche starter-python-api
 
 - Le conteneur d'outils garde le cache Go du projet modifiable (`-modcacherw`) : le dossier du projet peut être supprimé.
   Cause et preuves : worklog de `core/starter-engine`, même date.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+
+## 2026-12-28 — tests avec des paquets compilés
+
+- Contrôle rouge : « ready after 3.91 s » pour une limite de 3 s. `make test` lançait le service avec 2 927 fichiers installés mais jamais compilés, alors que l'image les compile.
+- Mesuré ici : 4,8 s au premier import puis 1,6 s sans compilation ; 1,0 s avec. La compilation ajoute 0,2 s par lancement de pytest une fois faite. La limite ne change pas.

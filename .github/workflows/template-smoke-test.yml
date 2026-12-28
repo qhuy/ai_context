@@ -17,6 +17,8 @@ on:
       - 'tests/smoke-test.sh'
       - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
+      - 'tests/lib/**'
+      - '.gitattributes'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
       - '.github/workflows/review-evidence.yml'
@@ -34,10 +36,24 @@ on:
       - 'tests/smoke-test.sh'
       - 'tests/run-unit-tests.sh'
       - 'tests/unit/**'
+      - 'tests/lib/**'
+      - '.gitattributes'
       - 'copier.yml'
       - '.github/workflows/template-smoke-test.yml'
       - '.github/workflows/review-evidence.yml'
-  workflow_dispatch: {}
+  # Lancement à la main : un seul système, et au besoin quelques tests seulement
+  # (gh workflow run template-smoke-test.yml --ref <branche> -f os=windows-latest -f tests="tests/unit/test-x.sh").
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Système à contrôler
+        type: choice
+        options: [tous, ubuntu-latest, macos-latest, windows-latest]
+        default: tous
+      tests:
+        description: Tests à jouer, séparés par des espaces (vide = contrôle complet)
+        type: string
+        default: ""
 
 # Un nouvel envoi arrête les contrôles de la même demande de fusion. Les autres passages (branche
 # principale, planifiés, à la demande) ont chacun leur groupe : ils vont toujours au bout.
@@ -50,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON((inputs.os || 'tous') != 'tous' && format('["{0}"]', inputs.os) || '["ubuntu-latest","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     # windows-latest = best-effort. Le shell bash de Git for Windows fonctionne
     # mais certains comportements (chemins, dépendances) restent à observer.
@@ -128,10 +144,11 @@ jobs:
           "$python_cmd" -c 'import os, sysconfig; print(sysconfig.get_path("scripts", f"{os.name}_user"))' >> "$GITHUB_PATH"
 
       - name: dogfood drift
+        if: ${{ !inputs.tests }}
         run: bash .ai/scripts/check-dogfood-drift.sh
 
       - name: smoke-test template
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !inputs.tests }}
         run: bash tests/smoke-test.sh
 
       # Les autres tests sont joués par ai-context-check. Sur une demande de fusion, ceux du code de départ
@@ -142,8 +159,11 @@ jobs:
           AI_CONTEXT_TEST_MAX_SECONDS: "5400"
           AI_CONTEXT_TEST_DOCKER_CHECK: "1"
           BASE_REF: ${{ github.base_ref }}
+          TESTS: ${{ inputs.tests }}
         run: |
-          if [[ -n "$BASE_REF" ]]; then
+          if [[ -n "$TESTS" ]]; then
+            liste="$TESTS"
+          elif [[ -n "$BASE_REF" ]]; then
             liste="$(bash tests/ci-selection.sh longs --base="origin/$BASE_REF")"
           else
             liste="$(bash tests/ci-selection.sh longs)"

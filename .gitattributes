@@ -1,0 +1,4 @@
+# Fins de ligne LF partout, y compris sous Windows où Git convertit sinon en CRLF :
+# Copier recopie ces fichiers tels quels dans les projets, et gofmt, dotnet format, make
+# et les empreintes de contenu refusent CRLF.
+* text=auto eol=lf

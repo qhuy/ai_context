@@ -35,7 +35,7 @@ func TestConformance(t *testing.T) {
 	bin := buildBinary(t)
 	// A binary of the suite per system and architecture: one built on this
 	// machine never runs in the toolchain container, and the reverse.
-	args := []string{"--no-print-directory", "-C", suite, "exec", "BACK_CMD=" + bin,
+	args := []string{"--no-print-directory", "-C", suite, "exec", "BACK_CMD=" + filepath.ToSlash(bin),
 		"BIN=bin/conformance-" + runtime.GOOS + "-" + runtime.GOARCH}
 	if p := os.Getenv("CONFORMANCE_PROFILE"); p != "" {
 		args = append(args, "CONFORMANCE_PROFILE="+p)

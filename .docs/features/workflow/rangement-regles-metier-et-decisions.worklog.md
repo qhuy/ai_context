@@ -111,6 +111,10 @@
 
 - `quality-gate` et `feature-done` acceptent `sans-module` dans un projet sans relectures croisées. Le rangement des règles et décisions ne change pas (`core/noyau-et-modules`).
 
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `test-rule-declaration.sh` : la cale de `jq` reconnaît aussi l'appel `jq -b length` et vise le vrai programme.
+
 ## 2026-12-27 — surface traversée par `core/noyau-et-modules`
 
 - Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.

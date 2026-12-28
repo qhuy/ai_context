@@ -10,6 +10,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-hook-bounded.XXXXXX")"
 # Marqueur de reconstruction du dépôt de test uniquement (clé = cksum du chemin,
 # comme feature_index_refresh_bounded) : ne jamais toucher à ceux d'autres dépôts.
@@ -53,26 +55,31 @@ bash .ai/scripts/build-feature-index.sh --write >/dev/null 2>&1 || fail "build i
 input='{"session_id":"t","tool_name":"Edit","tool_input":{"file_path":"src/alpha.sh"}}'
 
 # 1. Index frais : réponse immédiate, sans build.
+t0="$(now)"
 out="$(printf '%s' "$input" | bash .ai/scripts/features-for-path.sh)" || fail "features-for-path (index frais)"
 printf '%s' "$out" | grep 'alpha' >/dev/null || fail "index frais : feature alpha attendue"
+# Limite du hook : 2,9 s. Sous Windows, lancer un programme coûte bien plus et varie d'un appel à
+# l'autre : la limite y prouve seulement que le hook n'attend pas le build, ralenti d'autant.
+limit=2.9 limit_check=4.5 delay=6
+if on_windows; then limit=15 limit_check=15 delay=20; fi
 
 # 2. Index périmé + build lent (3 s) : le hook rend la main vite avec l'ancien index.
 sleep 1; touch .docs/features/core/alpha.md
 t0="$(now)"
-out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3 \
+out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3 \
   bash .ai/scripts/features-for-path.sh)" || fail "features-for-path (index périmé) doit réussir"
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 2.9 || fail "le hook a attendu le build lent (> 2,9 s, délai réel 3 s)"
+elapsed_lt "$t0" "$t1" "$limit" || fail "le hook a attendu le build lent (> $limit s)"
 printf '%s' "$out" | grep 'alpha' >/dev/null || fail "index périmé : l'ancien index doit répondre"
 
 # 2 bis. Valeurs invalides ou démesurées de AI_CONTEXT_INDEX_WAIT_DS : le hook réussit sous 3 s.
 for bad in foo -4 1.5 9999; do
   sleep 1; touch .docs/features/core/alpha.md
   t0="$(now)"
-  printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS="$bad" \
+  printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS="$bad" \
     bash .ai/scripts/features-for-path.sh >/dev/null || fail "WAIT_DS='$bad' : le hook doit réussir"
   t1="$(now)"
-  elapsed_lt "$t0" "$t1" 2.9 || fail "WAIT_DS='$bad' : hook > 2,9 s"
+  elapsed_lt "$t0" "$t1" "$limit" || fail "WAIT_DS='$bad' : hook > $limit s"
   for _ in $(seq 1 200); do
     [[ -z "$(find .docs/features -mindepth 2 -maxdepth 2 -name '*.md' -newer .ai/.feature-index.checked)" ]] && break
     sleep 0.2
@@ -88,6 +95,9 @@ done
   || fail "le build détaché n'a pas publié le témoin"
 
 # 4. Le build détaché survit à l'arrêt brutal du groupe de processus du hook.
+if on_windows; then
+  echo "  cas sauté : Windows n'a pas de groupe de processus à tuer"
+else
 sleep 1; touch .docs/features/core/alpha.md
 python3 - "$tmp" "$input" <<'PY'
 import os, signal, subprocess, sys, time
@@ -106,12 +116,13 @@ for _ in $(seq 1 200); do
 done
 [[ -z "$(find .docs/features -mindepth 2 -maxdepth 2 -name '*.md' -newer .ai/.feature-index.checked)" ]] \
   || fail "hook tué : la reconstruction détachée n'a pas abouti"
+fi
 
 # 5. Le contrôle de fraîcheur réutilise l'index frais au lieu de le reconstruire.
 t0="$(now)"
-AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 bash .ai/scripts/check-feature-freshness.sh --worktree >/dev/null 2>&1 || true
+AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" bash .ai/scripts/check-feature-freshness.sh --worktree >/dev/null 2>&1 || true
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 4.5 || fail "check-feature-freshness a reconstruit l'index malgré un cache frais"
+elapsed_lt "$t0" "$t1" "$limit_check" || fail "check-feature-freshness a reconstruit l'index malgré un cache frais"
 
 # 6. Aucun temporaire orphelin laissé dans .ai/.
 orphans="$(find .ai -maxdepth 1 -name '.feature-index.*.??????' | wc -l | tr -d ' ')"
@@ -170,9 +181,9 @@ pt() { printf '{"session_id":"t","prompt":"x"}' | AI_CONTEXT_REMINDER_SESSION_DE
 pt env | grep 'core' >/dev/null || fail "pre-turn (frais) : inventaire attendu"
 sleep 1; touch .docs/features/core/alpha.md
 t0="$(now)"
-out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (périmé) doit réussir"
+out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (périmé) doit réussir"
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 4.5 || fail "pre-turn a attendu le build lent"
+elapsed_lt "$t0" "$t1" "$limit_check" || fail "pre-turn a attendu le build lent"
 printf '%s' "$out" | grep 'alpha' >/dev/null || fail "pre-turn (périmé) : ancien index attendu"
 for _ in $(seq 1 200); do
   [[ -z "$(find .docs/features -mindepth 2 -maxdepth 2 -name '*.md' -newer .ai/.feature-index.checked)" ]] && break
@@ -190,18 +201,18 @@ wait_published() {
 }
 rm -f .ai/.feature-index.json .ai/.feature-index.checked
 t0="$(now)"
-out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (absent) doit réussir"
+out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (absent) doit réussir"
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 4.5 || fail "pre-turn (absent) a attendu le build lent"
+elapsed_lt "$t0" "$t1" "$limit_check" || fail "pre-turn (absent) a attendu le build lent"
 printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "pre-turn (absent) : état explicite attendu"
 wait_published || fail "pre-turn (absent) : le build détaché n'a pas publié"
 
 rm -f .ai/.feature-index.json .ai/.feature-index.checked
 t0="$(now)"
-out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3 bash .ai/scripts/features-for-path.sh)" \
+out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3 bash .ai/scripts/features-for-path.sh)" \
   || fail "features-for-path hook (absent) doit réussir"
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 2.9 || fail "features-for-path hook (absent) a attendu le build lent"
+elapsed_lt "$t0" "$t1" "$limit" || fail "features-for-path hook (absent) a attendu le build lent"
 printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "features-for-path hook (absent) : état explicite attendu"
 wait_published || fail "features-for-path hook (absent) : le build détaché n'a pas publié"
 printf '%s' "$input" | bash .ai/scripts/features-for-path.sh | grep 'alpha' >/dev/null \
@@ -219,14 +230,14 @@ printf '%s' "$out" | grep 'core/alpha' >/dev/null || fail "cache corrompu : la c
 bad_schema='{"schema_version":"1","features":[{"id":"alpha","scope":"core","path":"x.md","touches":"oops"}]}'
 printf '%s' "$bad_schema" > .ai/.feature-index.json
 t0="$(now)"
-out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3 bash .ai/scripts/features-for-path.sh)" \
+out="$(printf '%s' "$input" | AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3 bash .ai/scripts/features-for-path.sh)" \
   || fail "hook features-for-path (hors schéma) doit réussir"
 t1="$(now)"
-elapsed_lt "$t0" "$t1" 2.9 || fail "features-for-path (hors schéma) trop lent"
+elapsed_lt "$t0" "$t1" "$limit" || fail "features-for-path (hors schéma) trop lent"
 printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "features-for-path (hors schéma) : état explicite attendu"
 wait_published || fail "hors schéma : le build détaché n'a pas publié"
 printf '%s' "$bad_schema" > .ai/.feature-index.json
-out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY=6 AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (hors schéma) doit réussir"
+out="$(pt env AI_CONTEXT_INDEX_BUILD_TEST_DELAY="$delay" AI_CONTEXT_INDEX_WAIT_DS=3)" || fail "pre-turn (hors schéma) doit réussir"
 printf '%s' "$out" | grep 'en cours de construction' >/dev/null || fail "pre-turn (hors schéma) : état explicite attendu"
 wait_published || fail "pre-turn hors schéma : le build détaché n'a pas publié"
 

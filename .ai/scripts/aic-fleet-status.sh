@@ -371,14 +371,14 @@ process_project() {
       # Branche absente : le projet est reconnu par la branche devinée, à défaut
       # par le fichier de la copie de travail (reconnaissance seule, aucune version lue).
       branch_info="$(read_branch "$d")"
-      answers="$(git -C "$d" show "${branch_info%%$'\t'*}:.copier-answers.yml" 2>/dev/null || true)"
+      answers="$(MSYS2_ARG_CONV_EXCL="${branch_info%%$'\t'*}:" git -C "$d" show "${branch_info%%$'\t'*}:.copier-answers.yml" 2>/dev/null || true)"
       [[ -n "$answers" ]] || answers="$(cat "$d/.copier-answers.yml" 2>/dev/null || true)"
       is_aic_answers "$answers" || return 0
       installed="-"
       gap="branche $ref introuvable"
       newer=""
     else
-      answers="$(git -C "$d" show "$ref:.copier-answers.yml" 2>/dev/null || true)"
+      answers="$(MSYS2_ARG_CONV_EXCL="$ref:" git -C "$d" show "$ref:.copier-answers.yml" 2>/dev/null || true)"
       [[ -n "$answers" ]] || return 0
       is_aic_answers "$answers" || return 0
 
@@ -431,7 +431,7 @@ process_project() {
       fetch_date="jamais"
     else
       case "$fetch_path" in
-        /*) ;;
+        /*|[A-Za-z]:/*) ;;
         *) fetch_path="$d/$fetch_path" ;;
       esac
       fetch_date="$(file_date "$fetch_path")"

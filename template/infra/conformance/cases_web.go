@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,7 +9,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -472,7 +470,7 @@ func caseWebAccessToken(s *suite) error {
 	// seconds; after one shared wait, each refresh brings a faulty token.
 	sessions := map[string]*webSession{}
 	for _, kind := range faulty {
-		ws, err := s.login("refresh-"+kind, url.Values{"test_access_ttl": {"2"}, "test_refresh_access_kind": {kind}})
+		ws, err := s.loginBeforeExpiry("refresh-"+kind, url.Values{"test_access_ttl": {"2"}, "test_refresh_access_kind": {kind}})
 		if err != nil {
 			return err
 		}
@@ -489,6 +487,20 @@ func caseWebAccessToken(s *suite) error {
 		}
 	}
 	return nil
+}
+
+// loginBeforeExpiry signs in with an access token of two seconds. On a loaded
+// machine the token can expire before the sign-in ends, and the back is then
+// right to end the session: only a sign-in that took a second or more is tried
+// again, twice at most. A back that refuses at once still fails.
+func (s *suite) loginBeforeExpiry(label string, extra url.Values) (*webSession, error) {
+	for try := 1; ; try++ {
+		began := time.Now()
+		ws, err := s.login(fmt.Sprintf("%s-%d", label, try), extra)
+		if err == nil || time.Since(began) < time.Second || try == 3 {
+			return ws, err
+		}
+	}
 }
 
 // caseWebIDToken: an ID token whose nonce is missing or wrong, badly signed,
@@ -756,7 +768,7 @@ func (s *suite) probeMetricsOff() (int, error) {
 	}
 	resp, err := s.client.Get(s.cfg.metricsURL)
 	if err != nil {
-		if errors.Is(err, syscall.ECONNREFUSED) {
+		if connRefused(err) {
 			return 0, nil // nothing listens: nothing is served
 		}
 		return keep(err) // accepted, then cut or silent: never taken for an absence

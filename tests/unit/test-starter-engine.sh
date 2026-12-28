@@ -68,7 +68,8 @@ if [[ "$has_yaml_reader" -eq 1 ]] && ! go version >/dev/null 2>&1 && ! docker in
   has_yaml_reader=0
 fi
 has_docker=0
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+# Un Docker en mode conteneurs Windows ne peut lancer aucune des images Linux du projet.
+if command -v docker >/dev/null 2>&1 && [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]] && docker compose version >/dev/null 2>&1; then
   has_docker=1
 fi
 [[ "$require" != 1 || "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (AIC_STARTER_REQUIRE_TOOLS=1)"
@@ -320,7 +321,8 @@ matrix_entry() { # <back> <front>
   else
     ( cd "$tmp" && BACK_TECH="$b" FRONT_TECH="$f" TEMPLATE_SRC="$tpl" PROJECT_DIR="$pd" DRY_RUN=0 \
         bash -euo pipefail -c "$step_script" ) >"$tmp/m-$b-$f.log" 2>&1 \
-      || { tail -30 "$tmp/m-$b-$f.log"; fail "matrice : $b × $f, rendu ou make check en échec"; }
+      || { grep -E '^FAIL ' "$tmp/m-$b-$f.log" >&2 || true; tail -30 "$tmp/m-$b-$f.log"
+           fail "matrice : $b × $f, rendu ou make check en échec"; }
   fi
   same_files "$pd" $(expected_starter_files "$b" "$f" yes back front)
   if [[ "$b" != none ]]; then
@@ -578,9 +580,9 @@ ls "$wit"/witness-* >/dev/null 2>&1 && fail "GEN-5 : make check a continué apr�
 grep -qE 'apps/web \(react\)|front \(react\)|==> apps/web: make' "$tmp/witness.log" && fail "GEN-5 : make check a lancé le front après l'échec du back"
 
 # remove-example n'écrit aucun profil ; back seul : ni client, ni erreur.
-before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
+before="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | cksum)"
 make -s -C "$pd" remove-example >/dev/null || fail "GEN-5 : make remove-example en échec"
-after="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | shasum)"
+after="$(cd "$pd" && find . -type f -not -path './.git/*' | sort | cksum)"
 [[ "$before" == "$after" ]] || fail "GEN-5 : make remove-example a créé ou retiré un fichier sur le socle vide"
 # La suite (infra/conformance) lit la variable ; la configuration ne la fixe jamais.
 grep -rq --exclude-dir=conformance 'CONFORMANCE_PROFILE' "$pd/.env.example" "$pd/infra" && fail "GEN-5 : un profil de conformité est écrit dans la configuration"

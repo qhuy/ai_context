@@ -39,6 +39,9 @@ shopt -s nocasematch
 case "$payload" in *tf*checkin*|*tf*ci*|*tf*commit*|*tf*submit*) ;; *) exit 0 ;; esac
 shopt -u nocasematch
 
+# Un jq natif Windows (Git Bash) termine ses lignes par CRLF : `-b` les rend telles quelles. Sans lui,
+# l'outil lu serait « Bash\r » et aucun archivage ne serait contrôlé.
+case "${OSTYPE:-}" in msys*|cygwin*) jq() { command jq -b "$@"; } ;; esac
 if decoded="$(printf '%s\n' "$payload" | jq -r '(.tool_name // ""), (.tool_input.command // "")' 2>/dev/null)"; then
   tool="${decoded%%$'\n'*}"
   command_text="${decoded#*$'\n'}"

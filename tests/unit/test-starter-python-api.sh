@@ -47,7 +47,7 @@ for bin in copier uv make jq yq git perl; do
 done
 live="${AIC_STARTER_LIVE:-0}"
 has_docker=0
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then has_docker=1; fi
+if command -v docker >/dev/null 2>&1 && [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]] && docker compose version >/dev/null 2>&1; then has_docker=1; fi
 [[ "$live" != 1 || "$has_docker" -eq 1 ]] || fail "AIC_STARTER_LIVE=1 demande Docker avec Compose v2"
 [[ "$require" != 1 || "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker (AIC_STARTER_REQUIRE_TOOLS=1)"
 

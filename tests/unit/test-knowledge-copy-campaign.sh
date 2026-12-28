@@ -50,7 +50,7 @@ printf 'voisin=../voisin\n' > "$tmp/a/.ai/neighbors.local"
 
 cd "$tmp/a"
 k() { bash .ai/scripts/knowledge.sh "$@"; }
-snapshot() { find "$1" -path "$1/.git" -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum | shasum; }
+snapshot() { find "$1" -path "$1/.git" -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 cksum | cksum; }
 REF=feature://crm/conditions-beneficiaire
 VREF=feature://voisin/crm/regle-voisine
 HREF=knowledge://crm/relance-eligibilite
@@ -314,12 +314,12 @@ reprise() {
     || fail "reprise $file : écriture hors de la plage et du lien"
 }
 # Cas négatif : référence locale non vérifiée, aucune reprise fidèle.
-guichet_avant="$(shasum "$F/crm/vente-guichet.md")"
+guichet_avant="$(cksum "$F/crm/vente-guichet.md")"
 ( reprise "$REF" "Conditions du bénéficiaire" "$F/crm/vente-guichet.md" "$(span "$inv" vente-guichet)" ) 2>/dev/null \
   && fail "reprise fidèle acceptée sur une référence non vérifiée"
 rc=0; k copies "$REF" --check "$F/crm/vente-guichet.md:$(span "$inv" vente-guichet)" >/dev/null || rc=$?
 [[ "$rc" -eq 3 ]] || fail "référence locale non vérifiée : copies --check rend $rc au lieu de 3"
-[[ "$(shasum "$F/crm/vente-guichet.md")" == "$guichet_avant" ]] || fail "référence non vérifiée : la copie fidèle a été écrite"
+[[ "$(cksum "$F/crm/vente-guichet.md")" == "$guichet_avant" ]] || fail "référence non vérifiée : la copie fidèle a été écrite"
 
 # Copie que le code contredit (le code fait foi, décisions du 2026-11-29 et du
 # 2026-11-30). Barrières avant toute écriture : référence vérifiée ; valeur de
@@ -362,10 +362,10 @@ reprise_contredite() {
   grep -qF "$s" "$file" || fail "reprise contredite $file : renvoi absent"
 }
 # Cas négatif : référence non vérifiée ; la fiche contredite reste intacte.
-revente_avant="$(shasum "$F/billetterie/revente.md")"
+revente_avant="$(cksum "$F/billetterie/revente.md")"
 ( reprise_contredite "$REF" "Conditions du bénéficiaire" "$F/billetterie/revente.md" "$(span "$inv" revente)" R1 "48 h" src/regle.sql:1 ) 2>/dev/null \
   && fail "reprise d'une copie contredite acceptée sur une référence non vérifiée"
-[[ "$(shasum "$F/billetterie/revente.md")" == "$revente_avant" ]] || fail "référence non vérifiée : la fiche contredite a été écrite"
+[[ "$(cksum "$F/billetterie/revente.md")" == "$revente_avant" ]] || fail "référence non vérifiée : la fiche contredite a été écrite"
 verifier "$REF" src/regle.sql:1
 # Second élément vérifié : la ligne 2 est dans le rapport mais ne porte pas le
 # délai ; seule la lecture de la ligne citée l'écarte.
@@ -424,7 +424,7 @@ printf -- '---\nreviewer: codex\nverdict: go\n---\n\n- délai : `src/hors-rappor
 for bad in src/regle.sql:2 src/hors-rapport.sql:1 src/autre.sql:1; do
   ( reprise_contredite "$REF" "Conditions du bénéficiaire" "$F/billetterie/revente.md" "$(span "$inv" revente)" R1 "48 h" "$bad" ) 2>/dev/null \
     && fail "reprise d'une copie contredite acceptée avec la source $bad"
-  [[ "$(shasum "$F/billetterie/revente.md")" == "$revente_avant" ]] || fail "source $bad : la fiche contredite a été écrite"
+  [[ "$(cksum "$F/billetterie/revente.md")" == "$revente_avant" ]] || fail "source $bad : la fiche contredite a été écrite"
 done
 [[ ! -f "$pilot" ]] || fail "cas négatifs : une trace a été écrite sans reprise"
 fp_avant="$(k fingerprint "$(ref_path "$REF")")"
@@ -438,7 +438,7 @@ cas_ouvert() {
   reference_verifiee "$ref" || fail "cas ouvert $file : référence non vérifiée"
   v1="$(sed -n "${c1##*:}p" "${c1%:*}")"; v2="$(sed -n "${c2##*:}p" "${c2%:*}")"
   [[ -n "$v1" && -n "$v2" && "$v1" != "$v2" ]] || fail "cas ouvert $file : les deux chemins ne se contredisent pas"
-  avant="$(shasum "$file")"
+  avant="$(cksum "$file")"
   sed -n "${range%-*},${range#*-}p" "$file" > "$tmp/tmp/avant-$gap.txt"
   grep -qx '## Cas que le code ne permet pas de trancher' "$pilot" \
     || printf '\n## Cas que le code ne permet pas de trancher\n\n| ID | Fiche | Référence | Formulation de la fiche | Formulation de la référence | Pourquoi le code ne tranche pas | Écart dans la référence | Statut |\n|---|---|---|---|---|---|---|---|\n' >> "$pilot"
@@ -447,7 +447,7 @@ cas_ouvert() {
   rfile="$(ref_path "$ref")"
   grep -qx '## Incohérences ouvertes' "$rfile" || printf '\n## Incohérences ouvertes\n\n| ID | Nature | Fiche | Constat | Question |\n|---|---|---|---|---|\n' >> "$rfile"
   printf '| %s | copie | `feature://%s` l.%s | deux chemins de code contradictoires (`%s`, `%s`) | lequel fait foi ? |\n' "$gap" "$(f="${file#"$F"/}"; printf %s "${f%.md}")" "$range" "$c1" "$c2" >> "$rfile"
-  [[ "$(shasum "$file")" == "$avant" ]] || fail "cas ouvert $file : la fiche a été écrite"
+  [[ "$(cksum "$file")" == "$avant" ]] || fail "cas ouvert $file : la fiche a été écrite"
   diff <(awk -v id="Texte avant N-$gap" '$0 == id { on = 1; next } on && $0 == "~~~~" { if (++n == 2) exit; next } on && n == 1' "$pilot") "$tmp/tmp/avant-$gap.txt" >/dev/null \
     || fail "cas ouvert $file : bloc du texte avant différent du texte exact"
 }
