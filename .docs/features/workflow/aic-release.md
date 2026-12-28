@@ -286,3 +286,4 @@ nommés explicitement en cas d'échec (`aic-release-smoke.XXXXXX.log`, etc.).
 - 2026-12-26 — surface traversée : préparation de la version 3.0.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-26 — surface traversée : préparation de la version 3.0.2 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
 - 2026-12-27 — surface traversée : préparation de la version 3.0.3 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+- 2026-12-28 — surface traversée : préparation de la version 3.1.0 (CHANGELOG, PROJECT_STATE, MIGRATION) ; aucun changement de comportement de cette fiche.

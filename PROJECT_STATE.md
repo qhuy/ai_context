@@ -3,7 +3,7 @@
 **But** : template `copier` qui industrialise le setup AI context (multi-agent : Claude / Codex / Cursor / Copilot) d'un nouveau projet.
 **Remote** : [github.com/qhuy/ai_context](https://github.com/qhuy/ai_context) (public)
 **Local** : chemin de développement local, non versionné.
-**Dernière version publiée** : v3.0.3 — correctif : rappel des fiches dans un grand projet, lecture TFVC, `yq` en Python, projets de départ (voir [CHANGELOG.md](CHANGELOG.md))
+**Dernière version publiée** : v3.1.0 — textes plus courts, essai réel signalé en fin de tour, fiche écrite dès la demande, Windows corrigé (voir [CHANGELOG.md](CHANGELOG.md))
 
 > Ce fichier est un **point d'entrée rapide** — pas l'historique détaillé (→ [CHANGELOG.md](CHANGELOG.md)), pas l'architecture du code (→ le code et [README.md](README.md)), pas la migration (→ [MIGRATION.md](MIGRATION.md)). Pour les audits historiques clos, [docs/archive/](docs/archive/).
 
@@ -25,13 +25,15 @@
    - apply : `bash .ai/scripts/dogfood-update.sh --apply`
    - drift : `bash .ai/scripts/check-dogfood-drift.sh`
 
-## État actuel (v3.0.3)
+## État actuel (v3.1.0)
 
 **Le contrat public est gelé.** Ce qui est gelé, et la règle SemVer associée :
 `CONTRIBUTING.md` § « Moratoire de surface (v1.0+) ». Le contrat est **gaté en
 CI** par `tests/unit/test-surface-manifest.sh` : tout écart fait échouer la CI et
 impose une décision de bump explicite.
 
+- **Essai réel signalé en fin de tour** — avec `quality.try_cmd`, un changement que personne n'a essayé est signalé une fois, sans
+  bloquer (`workflow/stop-turn-doc-gate`).
 - **Un noyau et six modules** — un projet neuf reçoit les fiches, leur recherche, ses règles propres et les contrôles ; le
   reste est à cocher. Un projet existant garde tout. `.ai/index.md` tient en une page (`core/noyau-et-modules`).
 - **Fiches trouvées par la demande** — le rappel de tour cite jusqu'à trois fiches proches du message, et l'extrait donné à

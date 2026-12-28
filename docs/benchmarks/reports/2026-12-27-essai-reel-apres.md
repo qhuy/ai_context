@@ -1,6 +1,6 @@
 # Consigne « essayer pour de vrai » : avant et après
 
-> 27 décembre 2026. 14 essais avec la consigne (`351b8ba6`), comparés aux 14 mêmes demandes de
+> 27 décembre 2026. 14 essais avec la consigne de la 3.1 à venir, comparés aux 14 mêmes demandes de
 > l'[état avant](2026-12-27-consignes-avant.md). Mêmes critères, même modèle.
 
 **La consigne est gardée : la vraie commande est lancée dans 14 essais sur 14, contre 10 sur 14 avant, sans coût visible.**

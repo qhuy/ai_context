@@ -567,3 +567,4 @@
 
 - `r4-fiche-demandee` ajouté au banc : une demande explicite de fiche, sans règle métier, doit donner la fiche dans le tour (choix de Huy, 2026-12-28).
 - Choix « crée la fiche » essayé 8 fois : fiche écrite tout de suite 4 fois sur 4, question posée avant une règle nouvelle 4 fois sur 4.
+- Rapport « essai réel après » : renvoi vers un commit local retiré.
