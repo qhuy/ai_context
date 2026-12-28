@@ -121,15 +121,15 @@ Surface classifiée (contrat public v1.0) — 4 niveaux :
                comparaison read-only : impact, confiance, coût, recommandation
   product-review product/<id>
                review décisionnelle d'une initiative product
+  knowledge <impacts|check-links|copies|fingerprint|repos|link|search|publish|import|freshness>
+               règles métier et fiches : livrables touchés, liens, copies, empreinte, dépôts ;
+               search, publish, import et freshness ne servent que l'ancien hub, sans évolution
 
 ── deprecated ──
   frame-bootstrap "<objectif>"
                alias historique de frame — préférer 'frame'
   frame-context "<objectif>"
                alias historique de frame — préférer 'frame'
-  knowledge <publish|search|link|impacts|check-links|copies|fingerprint|import|freshness>
-               hub knowledge Git/Markdown ; initiative arrêtée (decision_state=cut,
-               faute de signal d'adoption). Le code reste fonctionnel.
 
 ── interne ──
   search "<mots>"

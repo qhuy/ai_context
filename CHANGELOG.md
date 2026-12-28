@@ -44,6 +44,8 @@
 
 ### Changé
 
+- **`aic.sh knowledge` n'est plus annoncé comme obsolète** (`core/aic-surface-canonical`) : les contrôles de livraison s'en servent. L'aide
+  dit quelles sous-commandes ne servent que l'ancien hub. Aucun changement de comportement.
 - **Règles de réponse et de démarrage plus courtes** (`workflow/agent-behavior`) : répondre tient en six points, avec les mêmes
   exigences. Un « travail important » (réécriture, migration, données, sécurité, contrat public) suit quatre points dans
   `.ai/index.md` ; une correction isolée n'est pas concernée. Une ligne ajoutée à la main dans ces textes peut demander une reprise.

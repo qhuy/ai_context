@@ -675,3 +675,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-28 — fiches et règles métier plus courtes
 
 - (porteur `workflow/knowledge-business-rule-links`) Manifeste : 133 exclusions, MINOR.
+
+## 2026-12-28 — `knowledge` sort des routes obsolètes
+
+- `aic.sh help` disait de ne plus utiliser `knowledge`, alors que la gate, la clôture et le guide des règles métier l'exigent. Route classée `stable-maintenance` ; la sous-commande `repos`, oubliée, est listée. Seul le hub (publish, import, freshness, search) reste sans évolution.

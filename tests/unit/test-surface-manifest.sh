@@ -69,7 +69,7 @@ expect "routes stable" \
   "$(routes_in_level '── stable ──' '── stable-maintenance ──')"
 
 expect "routes deprecated" \
-  "frame-bootstrap,frame-context,knowledge," \
+  "frame-bootstrap,frame-context," \
   "$(routes_in_level '── deprecated ──' '── interne ──')"
 
 expect "routes interne" \
