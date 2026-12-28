@@ -4,6 +4,7 @@
 
 ### Corrigé
 
+- Sous Ubuntu 26.04, deux traitements simultanés ne peuvent plus obtenir le même verrou. La commande `mkdir` de ce système peut répondre « réussi » à deux processus pour le même dossier : une fiche pouvait être injectée deux fois, et l'index reconstruit deux fois en même temps. Les verrous sont maintenant des fichiers créés par le shell lui-même.
 - **Windows (Git Bash) : des scripts lisaient une autre valeur que celle qu'ils avaient donnée** (`core/aic-shell-windows-arguments`).
   Git Bash réécrit les textes qui ressemblent à un chemin avant de les donner à `jq` ou à `git` : une fiche présente dans
   `origin/main` semblait absente, un chemin changeait de forme. Ces textes sont maintenant transmis intacts.

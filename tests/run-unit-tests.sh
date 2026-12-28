@@ -218,7 +218,7 @@ docker_objects() {
 }
 
 # Verrou d'index propre à chaque test : par défaut `with_index_lock` (_lib.sh) prend un
-# verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index-lock, délai de 3 s), partagé
+# verrou global à l'utilisateur (/tmp/.ai-context-<uid>-index.lock, délai de 3 s), partagé
 # par tous les tests et par tout autre dépôt du poste ; en parallèle, un test pourrait
 # attendre le verrou d'un autre jusqu'au délai et échouer. Un test qui pose lui-même
 # AI_CONTEXT_LOCK_DIR garde le sien.

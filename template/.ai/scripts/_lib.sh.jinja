@@ -20,7 +20,7 @@
 #                                 .feature-index.checked lorsqu'il existe
 #   feature_index_is_fresh <features_root> <index> <checked> <repo_root>
 #                               — 0 si témoin, chemins et mtimes sont cohérents
-#   with_index_lock <cmd...>    — acquiert un lock exclusif via mkdir (portable)
+#   with_index_lock <cmd...>    — acquiert un verrou exclusif (portable)
 #   path_matches_touch <path> <touch>
 #                               — 0 si un chemin repo matche une entrée touches:
 #   features_matching_path <index> <path>
@@ -950,9 +950,10 @@ feature_index_refresh_bounded() {
     # Le travail détaché note lui-même son pid dans le marqueur et, en sortant,
     # ne retire le marqueur que s'il porte encore ce pid (un marqueur repris
     # entre-temps reste à son nouveau propriétaire). Le lanceur n'écrit rien :
-    # un pid noté par lui pourrait être celui d'un intermédiaire déjà mort.
+    # un pid noté par lui pourrait être celui d'un intermédiaire déjà mort. Pid déjà noté
+    # par un autre : `mkdir` a servi deux appels (voir _aic_lock_take), celui-ci s'arrête.
     _detach_background bash -c \
-      'printf "%s\n" "$$" > "$1/pid" 2>/dev/null; trap '\''p=""; IFS= read -r p < "$1/pid" 2>/dev/null; if [ "$p" = "$$" ]; then rm -f "$1/pid"; rmdir "$1"; fi 2>/dev/null'\'' EXIT; bash "$2" --write >/dev/null 2>&1' \
+      'set -C; { printf "%s\n" "$$" > "$1/pid"; } 2>/dev/null || [ ! -e "$1/pid" ] || exit 0; set +C; trap '\''p=""; IFS= read -r p < "$1/pid" 2>/dev/null; if [ "$p" = "$$" ]; then rm -f "$1/pid"; rmdir "$1"; fi 2>/dev/null'\'' EXIT; bash "$2" --write >/dev/null 2>&1' \
       _ "$marker" "$script_dir/build-feature-index.sh" \
       || { rmdir "$marker" 2>/dev/null || true; log_debug "détachement impossible (ni setsid ni perl)"; return 1; }
   fi
@@ -2082,23 +2083,39 @@ session_context_tokens() {
   [[ "$out" =~ ^[0-9]+$ ]] && printf '%s' "$out" || printf '0'
 }
 
-# Lock basé sur mkdir (atomique, portable — pas de flock sur macOS par défaut).
+# _aic_lock_take <chemin> — prend un verrou : crée le fichier, ou échoue s'il existe déjà.
+# Le shell le crée lui-même en une seule opération (`set -C`), sans lancer de programme.
+# Pas `mkdir` : celui d'Ubuntu 26.04 (uutils 0.8) regarde d'abord si le dossier existe, puis
+# rend 0 même quand un autre processus vient de le créer. Deux appels obtenaient le verrou.
+_aic_lock_take() {
+  local _alt_rc=0 _alt_set=0
+  case "$-" in *C*) ;; *) _alt_set=1; set -C ;; esac
+  { printf '' > "$1"; } 2>/dev/null || _alt_rc=1
+  [[ "$_alt_set" -eq 0 ]] || set +C
+  return "$_alt_rc"
+}
+
+# _aic_lock_drop <chemin> — rend un verrou, ou retire un verrou orphelin (dossier dans les versions précédentes).
+_aic_lock_drop() {
+  rm -f "$1" 2>/dev/null || rmdir "$1" 2>/dev/null
+}
+
+# Verrou portable — pas de flock sur macOS par défaut.
 # Usage : with_index_lock bash build-feature-index.sh --write
 with_index_lock() {
-  local lock_dir="${AI_CONTEXT_LOCK_DIR:-/tmp/.ai-context-$(id -u 2>/dev/null || echo user)-index-lock}"
+  local lock_dir="${AI_CONTEXT_LOCK_DIR:-/tmp/.ai-context-$(id -u 2>/dev/null || echo user)-index.lock}"
   local tries=0
   local max_tries=30  # 3s max (30 × 0.1s)
   local stale_min="${AI_CONTEXT_LOCK_STALE_MIN:-1}"
-  while ! mkdir "$lock_dir" 2>/dev/null; do
+  while ! _aic_lock_take "$lock_dir"; do
     # Récupération d'un lock orphelin : un process tué brutalement (SIGKILL,
     # crash, coupure) ne déclenche pas le trap et laisse "$lock_dir" derrière
     # lui. Sans cette reprise, tout run ultérieur timeout en 3s (return 75) à
     # perpétuité. Les opérations sous lock étant sub-secondes, un lock plus
     # vieux que stale_min minute(s) est considéré orphelin et récupéré une fois.
-    if [[ -d "$lock_dir" ]] && find "$lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
+    if [[ -e "$lock_dir" ]] && find "$lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
       log_debug "lock orphelin (> ${stale_min}min) récupéré : $lock_dir"
-      rmdir "$lock_dir" 2>/dev/null || true
-      continue
+      _aic_lock_drop "$lock_dir" && continue
     fi
     tries=$((tries + 1))
     if [[ $tries -ge $max_tries ]]; then
@@ -2108,10 +2125,10 @@ with_index_lock() {
     sleep 0.1
   done
   # shellcheck disable=SC2064
-  trap "rmdir '$lock_dir' 2>/dev/null || true" EXIT INT TERM
+  trap "_aic_lock_drop '$lock_dir' || true" EXIT INT TERM
   "$@"
   local rc=$?
-  rmdir "$lock_dir" 2>/dev/null || true
+  _aic_lock_drop "$lock_dir" || true
   trap - EXIT INT TERM
   return $rc
 }

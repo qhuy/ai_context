@@ -112,3 +112,7 @@
 
 - `context-relevance-log.sh` lit `jq` sans retour chariot.
 - `context-relevance-report.sh` lit `jq` sans retour chariot.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Même verrou par fichier dans `context-relevance-log.sh`, qui ne charge pas `_lib.sh`. Nom par défaut : `-context-relevance.lock`.

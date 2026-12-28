@@ -235,19 +235,19 @@ init_doc_dedup_state() {
 }
 
 # Mémoire par (session, fiche) : le dernier extrait réellement injecté.
-# Verrou par répertoire (mkdir atomique) : lecture, décision et écriture ne
+# Verrou (_aic_lock_take) : lecture, décision et écriture ne
 # s'entrelacent pas entre deux appels simultanés. Sans verrou obtenu, la mémoire
 # n'est pas modifiée : au pire une réinjection, jamais un contenu masqué.
 feature_seen_lock() {
   local lock="$1" lock_mtime now began=$SECONDS
-  while ! mkdir "$lock" 2>/dev/null; do
+  while ! _aic_lock_take "$lock"; do
     # Verrou orphelin (processus interrompu) : repris au-delà de 10 secondes,
     # bien plus que la durée d'un appel normal.
     lock_mtime=$(stat -c %Y "$lock" 2>/dev/null || stat -f %m "$lock" 2>/dev/null || echo "")
     now=$(date +%s)
     # On ne recommence aussitôt que si la reprise réussit : un verrou ancien
-    # impossible à retirer (fichier, dossier non vide) épuise le délai.
-    if [[ -n "$lock_mtime" && $((now - lock_mtime)) -gt 10 ]] && rmdir "$lock" 2>/dev/null; then
+    # impossible à retirer (dossier non vide) épuise le délai.
+    if [[ -n "$lock_mtime" && $((now - lock_mtime)) -gt 10 ]] && _aic_lock_drop "$lock"; then
       continue
     fi
     # Borné en temps, entre 1 et 2 secondes, et non en essais : 25 essais duraient
@@ -448,7 +448,7 @@ load_feature_context() {
       if feature_seen_lock "$seen_file.lock"; then
         seen_locked=1
         if [[ -f "$seen_file" ]] && feature_seen_matches "$seen_file" "$doc_text" "$excerpt_raw"; then
-          rmdir "$seen_file.lock" 2>/dev/null || true
+          _aic_lock_drop "$seen_file.lock" || true
           reminder=$'\n''--- '"$key"' ('"$path"') — fiche déjà injectée plus haut dans cette session ; relis-la si la décision en dépend ---'$'\n'
           _aic_byte_len_to line_len "$reminder"
           if [[ "$line_len" -gt "$remaining" ]]; then
@@ -470,7 +470,7 @@ load_feature_context() {
       else
         rm -f "$seen_tmp"
       fi
-      rmdir "$seen_file.lock" 2>/dev/null || true
+      _aic_lock_drop "$seen_file.lock" || true
     fi
     if [[ "$excerpt_len" -ge "$doc_budget" ]]; then
       feature_context+=$'[... extrait tronqué ...]\n'

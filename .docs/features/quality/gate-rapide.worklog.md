@@ -514,3 +514,7 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `run-unit-tests.sh` demande de vrais liens symboliques sous Windows.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Nom du verrou de l'index mis à jour dans le commentaire de `run-unit-tests.sh` et dans la fiche.

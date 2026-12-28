@@ -129,7 +129,7 @@ débat : la suite complète configurée reste réellement exécutée.
   main (`test-project-overlay.sh` rend 1). Les autres tests travaillent dans leur propre dossier
   temporaire (`mktemp`) ou lisent le dépôt sans l'écrire.
 - **Verrou d'index propre à chaque test.** `with_index_lock` (`_lib.sh`) prend par défaut un verrou
-  global à l'utilisateur (`/tmp/.ai-context-<uid>-index-lock`, délai de 3 s, puis code 75), partagé
+  global à l'utilisateur (`/tmp/.ai-context-<uid>-index.lock`, délai de 3 s, puis code 75), partagé
   par tous les tests (43 d'entre eux construisent un index) et par tout autre dépôt du poste. Le
   lanceur passe à chaque test son propre `AI_CONTEXT_LOCK_DIR` (`<journaux>/.locks/<test>`) ; un
   test qui pose le sien le garde. Le runtime n'est pas modifié.
