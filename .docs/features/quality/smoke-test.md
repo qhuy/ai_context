@@ -150,3 +150,4 @@ Rejoué automatiquement par `ci-guard` sur push/PR.
 - 2026-10-04 (traversée par `quality/review-evidence-gate`) : bloc [0s4/28] (trois tests unitaires du plancher qualité + `test-adverse-review.sh`) et assertions du rapport `aic.sh ship` (lignes « revue du delta » et « non-régression », trois scripts présents et exécutables dans le scaffold). Ligne dans la fiche, worklog scellé.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`) : le test de fumée vérifie que `check-delivery-barrier.sh` est rendu et exécutable.
 - 2026-12-20 (traversée par `quality/review-evidence-gate`, barrière à l'envoi) : le test de fumée vérifie que `aic.sh ship` affiche la ligne de la barrière.
+- 2026-12-28 : le test de fumée vérifie la nouvelle place de `knowledge` dans l'aide (route maintenue) et `frame-bootstrap` en obsolète.

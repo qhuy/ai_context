@@ -681,3 +681,5 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 - `aic.sh help` disait de ne plus utiliser `knowledge`, alors que la gate, la clôture et le guide des règles métier l'exigent. Route classée `stable-maintenance` ; la sous-commande `repos`, oubliée, est listée. Seul le hub (publish, import, freshness, search) reste sans évolution.
 
 - 2026-12-28 : version 3.1.0 préparée (PROJECT_STATE) ; aucun changement de surface.
+
+- 2026-12-28 : `tests/smoke-test.sh` attendait encore `knowledge` parmi les routes obsolètes ; il vérifie maintenant `frame-bootstrap` en obsolète et `knowledge` en route maintenue.
