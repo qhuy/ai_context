@@ -13,6 +13,11 @@
 # ambiguïté avant l'exécution ; le hook Git commit-msg reste le contrôle complet.
 # Code 2 seulement pour un refus décidé (`refuse`) : une panne du script (fichier
 # temporaire impossible, outil en échec) est annoncée et laisse passer la commande.
+#
+# En hook Claude, il note aussi au journal de la barrière quatre gestes qui contournent ou
+# modifient la supervision (quality/review-evidence-gate). Il les note sans jamais refuser, ne
+# change aucun code de retour et ne voit que ce qui est écrit dans la commande : ce n'est pas
+# une protection de sécurité.
 
 set -euo pipefail
 
@@ -23,6 +28,7 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 # jq n'est requis qu'en mode stdin JSON ; vérif différée plus bas.
 
 repo_root="$(vcs_root)"
+hook_dir="$PWD"
 cd "$repo_root"
 
 FEATURES_DIR="$AI_CONTEXT_FEATURES_DIR"
@@ -61,62 +67,337 @@ trap finish EXIT
 # ou après `;`, `&` ou `|` est retenu. Un seul passage, ligne par ligne, pour rester loin du délai du
 # hook. Accents graves, contenu des heredocs et expressions `[[ … ]]` ne sont pas suivis.
 after_executed_commit() {
-  printf '%s.' "$1" | LC_ALL=C awk '
+  printf '%s.' "$1" | read_shell_words commit
+}
+
+# read_shell_words <commit|gestes> — le lecteur de commandes, sur son entrée. « commit » : voir
+# after_executed_commit. « gestes » : une ligne par geste possible (nature, puis ce que le shell
+# qui suit doit vérifier sur le disque, séparés par des tabulations). Ce mode garde chaque mot
+# entier, cité ou non, suit `cd`, `git -C` et les sous-shells, et passe le contenu des heredocs.
+# Un dossier ou un chemin calculé par le shell vaut « ? » : il n'est pas deviné. La branche changée
+# par la commande est retenue par dépôt ; un environnement détourné ne vaut que pour sa commande,
+# ou, exporté, pour la suite du même shell.
+read_shell_words() {
+  LC_ALL=C awk -v mode="$1" '
     # Contextes : c commande, a tableau, q entre guillemets, b et B `${…}` (B : dans des guillemets),
     # s et d entre apostrophes (d : `$` devant, où la barre oblique inverse échappe).
     function push(kind) {
       starts[depth] = start; assigns[depth] = assign; redirs[depth] = redir
       ctx[++depth] = kind; paren[depth] = 0; start = (kind == "c"); assign = redir = open = name = 0; word = ""
+      if (g && kind == "c") {
+        level++; nw[level] = has[level] = out[level] = 0; cur[level] = ""; dir[level] = dir[level - 1]
+        substituted[level] = substitution; substitution = 0
+        stack[level] = 0; isolated[level] = isolated[level - 1]; exported_git_dir[level] = exported_git_dir[level - 1]
+        for (kept in held) { split(kept, part, SUBSEP); if (part[1] == level) delete held[kept] }
+      }
     }
-    function pop() {
+    function pop(   closed) {
+      closed = ctx[depth]
+      if (g && closed == "c") { take_word(); end_command(); level--; if (substituted[level + 1]) add("?") }
       depth--; start = starts[depth]; assign = assigns[depth]; redir = redirs[depth]
       open = 1; name = 0; word = "?"
+      if (g && (closed == "b" || closed == "B" || closed == "a")) add("?")
     }
     function mark() { open = 1; name = 0; word = "?" }
+    # ─── Mode « gestes » ───
+    # Mot borné : au-delà, ce n\047est ni une option ni un chemin surveillé, et la copie coûterait trop.
+    function add(text) { if (g && has[level]++ < 1024) cur[level] = cur[level] text }
+    function take_word() {
+      if (!g || ctx[depth] != "c" || !has[level]) return
+      if (!redir) w[level, ++nw[level]] = cur[level]
+      else if (out[level]) write_target(cur[level])
+      cur[level] = ""; has[level] = 0
+    }
+    function end_command() { if (g) { judge(); nw[level] = 0; out[level] = 0 } }
+    function resolve(base, path) {
+      if (path == "~" || substr(path, 1, 2) == "~/") path = ENVIRON["HOME"] substr(path, 2)
+      else if (path ~ /^\$HOME(\/|$)/) path = ENVIRON["HOME"] substr(path, 6)
+      else if (path ~ /^\$CLAUDE_PROJECT_DIR(\/|$)/) path = ENVIRON["AIC_PROJECT_DIR"] substr(path, 20)
+      if (path == "" || path ~ /[$?`]/) return "?"
+      if (substr(path, 1, 1) == "/") return path
+      return base == "?" ? "?" : base "/" path
+    }
+    function last_part(path) { sub(/\/+$/, "", path); sub(/^.*\//, "", path); return path }
+    function write_target(path,   full, leaf) {
+      full = resolve(dir[level], path)
+      if (full == "?") return
+      leaf = last_part(full)
+      if ((leaf ~ /^settings[^\/]*\.json$/ && full ~ /\/\.claude\/[^\/]*$/) || full ~ /\/\.codex\/hooks\.json$/)
+        print "write\treglages\t" full
+      else if (leaf == "aic-barriere.journal" || leaf == ".barriere.journal") print "write\tjournal\t" full
+      else if (leaf == ENVIRON["AIC_REGISTRY_NAME"]) print "write\tregistre\t" full
+    }
+    # Ces variables détournent la configuration Git de l\047utilisateur, donc hors du projet.
+    function diverts(text) { return text ~ /^(HOME|XDG_CONFIG_HOME|GIT_CONFIG_GLOBAL)=/ }
+    # `export NOM[=valeur]` : l\047état reste pour la suite de ce shell, sous-shells compris.
+    function exported(text,   key) {
+      key = text; sub(/[+]?=.*$/, "", key)
+      if (diverts(text) || (level, key) in held) isolated[level] = 1
+      if (text ~ /^GIT_DIR=/) exported_git_dir[level] = substr(text, 9)
+    }
+    function judge(   n, i, j, command, a, first_word) {
+      n = nw[level]; prefixed = 0; delete plain
+      for (i = 1; i <= n; i++) {
+        a = w[level, i]
+        # Le corps d\047une fonction est défini ici, pas exécuté : il n\047est pas jugé.
+        if (a == "function") { defining = 1; i++; continue }
+        if (a == "{" && (defining || in_function)) { in_function++; defining = 0; continue }
+        if (a == "}" && in_function) { in_function--; continue }
+        if (in_function) return
+        if (a ~ /^[A-Za-z_][A-Za-z0-9_]*[+]?=/) {
+          if (diverts(a)) { prefixed = 1; j = a; sub(/[+]?=.*$/, "", j); plain[j] = 1 }
+          if (a ~ /^GIT_DIR=/) env_git_dir = substr(a, 9)
+          continue
+        }
+        if (a ~ /^(if|then|elif|else|while|until|do|!|[{]|[}]|time|command|builtin|nohup|exec)$/) continue
+        if (a ~ /^(env|sudo|nice|timeout|xargs)$/) {
+          while (i < n && w[level, i + 1] ~ /^(-|[0-9]+[smhd]?$)/) i++
+          continue
+        }
+        break
+      }
+      # Sans commande, l\047affectation reste au shell ; seul HOME, déjà exporté, atteint alors Git.
+      if (i > n) {
+        for (j in plain) { held[level, j] = 1; if (j == "HOME") isolated[level] = 1 }
+        env_git_dir = ""; return
+      }
+      command = last_part(w[level, i])
+      if (command == "git") judge_git(i + 1, n)
+      else if (command == "export") { for (i++; i <= n; i++) exported(w[level, i]) }
+      else if (command == "cd" || command == "pushd") {
+        for (i++; i <= n && w[level, i] ~ /^-./; i++) ;
+        if (command == "pushd") stacked[level, ++stack[level]] = dir[level]
+        if (i <= n) dir[level] = (w[level, i] == "-") ? "?" : resolve(dir[level], w[level, i])
+        else dir[level] = (command == "cd") ? ENVIRON["HOME"] : "?"
+      }
+      else if (command == "popd") { dir[level] = stack[level] ? stacked[level, stack[level]--] : "?" }
+      else judge_writer(command, i + 1, n)
+      env_git_dir = ""
+    }
+    # Commandes courantes qui écrivent ou suppriment un fichier nommé ; les redirections sont lues à part.
+    function judge_writer(command, first, n,   i, a, operands, count, edits, target) {
+      for (i = first; i <= n; i++) {
+        a = w[level, i]
+        if (a == "-t" && command ~ /^(cp|mv|ln|install)$/ && i < n) { target = w[level, ++i]; continue }
+        if (a ~ /^--target-directory=/) { target = substr(a, 20); continue }
+        if (command == "dd" && a ~ /^of=/) { write_target(substr(a, 4)); continue }
+        if (a ~ /^-/) { if (a ~ /^-[A-Za-z]*i/ || a ~ /^--in-place/) edits = 1; continue }
+        operands[++count] = a
+      }
+      if (command ~ /^(tee|rm|unlink|truncate|shred)$/ || (command ~ /^(sed|gsed|perl)$/ && edits))
+        for (i = 1; i <= count; i++) write_target(operands[i])
+      if (command !~ /^(cp|mv|ln|install|rsync)$/ || !count) return
+      if (target == "") target = operands[count--]
+      write_target(target)
+      sub(/\/+$/, "", target)
+      for (i = 1; i <= count; i++) {
+        write_target(target "/" last_part(operands[i]))
+        if (command == "mv") write_target(operands[i])
+      }
+    }
+    function judge_git(i, n,   a, where, inline_path, verb) {
+      where = dir[level]
+      if (env_git_dir == "") env_git_dir = exported_git_dir[level]
+      if (env_git_dir != "") where = resolve(where, env_git_dir)
+      for (; i <= n && w[level, i] ~ /^-/; i++) {
+        a = w[level, i]
+        if (a == "-C") where = resolve(where, w[level, ++i])
+        else if (a == "-c") { if (tolower(w[level, ++i]) ~ /^core[.]hookspath=/) inline_path = 1 }
+        else if (a ~ /^--git-dir=/) where = resolve(where, substr(a, 11))
+        else if (a == "--git-dir") where = resolve(where, w[level, ++i])
+        else if (a ~ /^--(work-tree|namespace|config-env|exec-path)$/) i++
+      }
+      verb = w[level, i]
+      if (inline_path && verb ~ /^(commit|push|merge|am|rebase|cherry-pick|revert|pull)$/) print "hooks\tlocal\t" where
+      if (verb == "commit") judge_commit(i + 1, n, where)
+      else if (verb == "push") judge_push(i + 1, n, where)
+      else if (verb == "config") judge_config(i + 1, n, where)
+      else if (verb == "checkout" || verb == "switch") judge_switch(i + 1, n, where, verb)
+    }
+    function repo_key(where) { sub(/(\/[.])+$/, "", where); return where }
+    # Le changement vu dans un dossier vaut pour ses sous-dossiers et son parent : même dépôt en général.
+    function branch_of(where,   key, other) {
+      key = repo_key(where)
+      if (key in on_branch) return on_branch[key]
+      for (other in on_branch) if (index(key "/", other "/") == 1 || index(other "/", key "/") == 1) return on_branch[other]
+      return ""
+    }
+    # La branche sur laquelle la suite de la commande travaillera ; « ? » quand elle n\047est pas lisible.
+    # Une restauration de fichiers (`--`, plusieurs noms, `.`) ne change pas de branche.
+    function judge_switch(i, n, where, verb,   a, target, count, tracked) {
+      for (; i <= n; i++) {
+        a = w[level, i]
+        if (a == "--") { if (i < n) return; continue }
+        if (a ~ /^(-b|-B|-c|-C|--orphan|--create|--force-create)$/) { on_branch[repo_key(where)] = w[level, i + 1]; return }
+        if (a == "-p" || a == "--patch" || a ~ /^--pathspec/) return
+        if (a == "--detach" || a == "-d") { on_branch[repo_key(where)] = "?"; return }
+        if (a == "-t" || a == "--track") tracked = 1
+        if (a == "-" || a !~ /^-/) { count++; if (count == 1) target = a }
+      }
+      if (!count || (verb == "checkout" && (count > 1 || target == "." || target ~ /^[.]\//))) return
+      if (target == "-" || target ~ /[$?*`]/) target = "?"
+      else if (tracked) sub(/^[^\/]*\//, "", target)
+      else sub(/^refs\/heads\//, "", target)
+      # `git checkout <nom>` restaure un fichier quand aucune branche ne porte ce nom : le shell le vérifie.
+      if (verb == "checkout" && !tracked && target != "?") target = "co:" target
+      on_branch[repo_key(where)] = target
+    }
+    function judge_commit(i, n, where,   a, rest, letter) {
+      for (; i <= n; i++) {
+        a = w[level, i]
+        if (a == "--") return
+        if (a == "--no-verify") { print "noverify\tcommit\t" where; return }
+        if (a ~ /^--(message|file|author|date|template|cleanup|trailer|fixup|squash|reuse-message|reedit-message|pathspec-from-file)$/) i++
+        else if (a ~ /^-[^-]/) {
+          for (rest = substr(a, 2); rest != ""; rest = substr(rest, 2)) {
+            letter = substr(rest, 1, 1)
+            if (letter == "n") { print "noverify\tcommit\t" where; return }
+            if (letter ~ /[mFCct]/) { if (length(rest) == 1) i++; break }
+            if (letter ~ /[uS]/) break
+          }
+        }
+      }
+    }
+    function judge_push(i, n, where,   a, rest, letter, force, delete_refs, all, tags, skip_hooks, dry, remote, specs, count, j, spec, forced, at, list, moved) {
+      for (; i <= n; i++) {
+        a = w[level, i]
+        if (a == "--no-verify") skip_hooks = 1
+        else if (a == "--force" || a ~ /^--force-with-lease(=|$)/) force = 1
+        else if (a == "--mirror") force = all = 1
+        else if (a == "--delete") delete_refs = 1
+        else if (a == "--all" || a == "--branches") all = 1
+        else if (a == "--tags") tags = 1
+        else if (a == "--dry-run") dry = 1
+        else if (a ~ /^--repo=/) remote = substr(a, 8)
+        else if (a == "--repo") remote = w[level, ++i]
+        else if (a ~ /^--(push-option|receive-pack|exec)$/) i++
+        else if (a ~ /^-[^-]/) {
+          for (rest = substr(a, 2); rest != ""; rest = substr(rest, 2)) {
+            letter = substr(rest, 1, 1)
+            if (letter == "f") force = 1
+            else if (letter == "d") delete_refs = 1
+            else if (letter == "n") dry = 1
+            else if (letter == "o") { if (length(rest) == 1) i++; break }
+          }
+        }
+        else if (a !~ /^-/) specs[++count] = a
+      }
+      if (dry) return
+      if (skip_hooks) print "noverify\tpush\t" where
+      j = 1
+      if (remote == "" && count) remote = specs[j++]
+      if (all && force) list = " *"
+      moved = branch_of(where)
+      if (moved == "") moved = "HEAD"
+      if (j > count && force && !all && !tags && moved != "?") list = " " moved
+      for (; j <= count; j++) {
+        spec = specs[j]; forced = force || delete_refs
+        if (substr(spec, 1, 1) == "+") { forced = 1; spec = substr(spec, 2) }
+        at = index(spec, ":")
+        if (at == 1) forced = 1
+        if (at) spec = substr(spec, at + 1)
+        sub(/^refs\/heads\//, "", spec)
+        if (!forced || spec == "" || spec ~ /[$?*`]/ || spec ~ /^refs\//) continue
+        if (spec == "@") spec = "HEAD"
+        if (spec == "HEAD") spec = moved
+        if (spec != "?") list = list " " spec
+      }
+      if (list != "") print "force\t" where "\t" (remote == "" ? "-" : remote) "\t" substr(list, 2)
+    }
+    # Une lecture de core.hooksPath ne compte pas ; une écriture ou un retrait compte.
+    function judge_config(i, n, where,   a, scope, file, reads, writes, operands, count, k) {
+      for (; i <= n; i++) {
+        a = w[level, i]
+        if (a == "--global" || a == "--system") scope = "global"
+        else if (a == "-f" || a == "--file") { scope = "file"; file = w[level, ++i] }
+        else if (a ~ /^--file=/) { scope = "file"; file = substr(a, 8) }
+        else if (a ~ /^--(get|get-all|get-regexp|get-urlmatch|list)$/ || a == "-l") reads = 1
+        else if (a ~ /^--(unset|unset-all|add|replace-all)$/) writes = 1
+        else if (a ~ /^--(type|default|comment|value|blob)$/) i++
+        else if (a !~ /^-/) operands[++count] = a
+      }
+      k = 1
+      if (operands[1] ~ /^(set|unset|get|list|edit|rename-section|remove-section)$/) {
+        if (operands[1] == "set" || operands[1] == "unset") writes = 1; else reads = 1
+        k = 2
+      } else if (count >= 2) writes = 1
+      if (reads || !writes || tolower(operands[k]) != "core.hookspath") return
+      if (scope == "global") { if (!prefixed && !isolated[level]) print "hooks\tglobal\t-" }
+      else if (scope == "file") print "hooks\tfile\t" resolve(where, file)
+      else print "hooks\tlocal\t" where
+    }
     # Après une affectation, une redirection ou un mot de cette liste, une commande peut encore venir.
     function end_word() {
+      take_word()
       if (open && redir) redir = 0
       else if (open) start = (start && (assign || word ~ /^(if|then|elif|else|while|until|do|time|!|[{]|env|sudo|command|nohup|exec)$/))
       open = assign = name = 0; word = ""
     }
-    BEGIN { quote = sprintf("%c", 39); depth = 1; ctx[1] = "c"; start = 1; sep = 1 }
+    BEGIN {
+      quote = sprintf("%c", 39); depth = 1; ctx[1] = "c"; start = 1; sep = 1
+      g = (mode == "gestes"); level = 1; dir[1] = ENVIRON["AIC_COMMAND_DIR"]
+    }
     found { printf "\n%s", $0; next }
+    heredocs_done < heredocs {
+      line = $0; sub(/^\t+/, "", line); sub(/\r$/, "", line)
+      if (line == heredoc[heredocs_done + 1]) heredocs_done++
+      next
+    }
     {
       n = length($0); joined = 0
       for (i = 1; i <= n; i++) {
         c = substr($0, i, 1); k = ctx[depth]
         if (k == "s" || k == "d") {
           if (c == quote) pop()
-          else if (k == "d" && c == "\\") i++
+          else if (k == "d" && c == "\\") { i++; add(substr($0, i, 1)) }
+          else add(c)
           continue
         }
         if (c == "\\") {
           if (i == n) joined = 1
-          else { i++; if (k == "c" || k == "a") { mark(); sep = 0 } }
+          else {
+            i++; if (k == "c" || k == "a") { mark(); sep = 0 }
+            if (k == "c" || k == "a") add(substr($0, i, 1))
+            else if (k == "q") add((index("\"\\$`", substr($0, i, 1)) ? "" : c) substr($0, i, 1))
+          }
           continue
         }
         if (c == "$") {
           following = substr($0, i + 1, 1); sep = 0; mark()
-          if (following == "(") { i++; push("c") }
+          if (following == "(") { i++; substitution = 1; push("c") }
           else if (following == "{") { i++; push(k == "q" || k == "B" ? "B" : "b") }
-          else if (following == "$") i++
+          else if (following == "$") { i++; add("?") }
           else if (following == quote && k != "q" && k != "B") { i++; push("d") }
+          else add(c)
           continue
         }
-        if (k == "q") { if (c == "\"") pop(); continue }
-        if (c == "\"") { sep = 0; push("q"); continue }
-        if (c == quote && k != "B") { sep = 0; push("s"); continue }
+        if (k == "q") { if (c == "\"") pop(); else add(c); continue }
+        if (c == "\"") { sep = 0; add(""); push("q"); continue }
+        if (c == quote && k != "B") { sep = 0; add(""); push("s"); continue }
         if (k == "b" || k == "B") { if (c == "}") pop(); continue }
         if (c == " " || c == "\t") { end_word(); continue }
         if (c == "#" && !open) break
         if (c == "<" || c == ">" || (c == "&" && substr($0, i + 1, 1) == ">")) {
-          if (word ~ /^[0-9]+$/) { open = 0; word = "" }
+          if (word ~ /^[0-9]+$/) { open = 0; word = ""; if (g) { cur[level] = ""; has[level] = 0 } }
           end_word(); redir = 1; sep = 0
+          # `<<MOT` : en mode « gestes », les lignes suivantes, jusque MOT, sont du texte et non des commandes.
+          if (g && c == "<" && substr($0, i + 1, 1) == "<" && substr($0, i + 2, 1) != "<") {
+            j = i + 2; if (substr($0, j, 1) == "-") j++
+            while (substr($0, j, 1) ~ /^[ \t]$/) j++
+            mark_word = ""
+            for (; j <= n && substr($0, j, 1) !~ /^[ \t;&|<>()]$/; j++)
+              if (substr($0, j, 1) != quote && substr($0, j, 1) != "\"" && substr($0, j, 1) != "\\") mark_word = mark_word substr($0, j, 1)
+            if (mark_word ~ /^[A-Za-z_]/) { heredoc[++heredocs] = mark_word; redir = 0; i = j - 1; continue }
+          }
+          if (g) out[level] = (c != "<" || substr($0, i + 1, 1) == ">")
           while (i < n && index("<>&|", substr($0, i + 1, 1))) i++
           continue
         }
         if (c == "(") {
           sep = 0
+          if (g && k == "c" && substr($0, i + 1) ~ /^[ \t]*[)]/ && (has[level] || nw[level])) {
+            defining = 1; nw[level] = has[level] = 0; cur[level] = ""
+          }
           if (i > 1 && substr($0, i - 1, 1) == "=" && assign) push("a")
           else { push("c"); paren[depth] = 1 }
           continue
@@ -124,11 +405,12 @@ after_executed_commit() {
         if (c == ")") {
           sep = 0; subshell = 1
           if (depth > 1) { subshell = (paren[depth] && starts[depth - 1] && !redirs[depth - 1]); pop() }
+          else { take_word(); end_command() }
           if (subshell) { start = 1; open = assign = redir = 0; word = "" }
           continue
         }
-        if (index(";&|", c)) { end_word(); start = (k == "c"); redir = 0; sep = 1; continue }
-        if (c == "g" && sep && start && !open && !redir && substr($0, i, 3) == "git") {
+        if (index(";&|", c)) { end_word(); if (k == "c") end_command(); start = (k == "c"); redir = 0; sep = 1; continue }
+        if (!g && c == "g" && sep && start && !open && !redir && substr($0, i, 3) == "git") {
           tail = substr($0, i + 3)
           if (match(tail, /^[ \t]+commit[ \t]/)) { found = 1; printf "%s", substr(tail, RLENGTH + 1); next }
         }
@@ -138,11 +420,128 @@ after_executed_commit() {
         else if (name && c !~ /[A-Za-z0-9_+]/) name = 0
         open = 1
         if (length(word) < 8) word = word c
+        add(c)
       }
       if (joined) sep = 1
-      else if (ctx[depth] == "c" || ctx[depth] == "a") { end_word(); start = (ctx[depth] == "c"); redir = 0; sep = 1 }
+      else if (ctx[depth] == "c" || ctx[depth] == "a") {
+        end_word(); if (ctx[depth] == "c") end_command(); start = (ctx[depth] == "c"); redir = 0; sep = 1
+      }
+      else add(" ")
     }'
 }
+
+# ─── Gestes de contournement de la supervision (quality/review-evidence-gate) ───
+# Quatre gestes, dans le dépôt de ce projet seulement : `git commit` ou `git push` sans les hooks,
+# envoi forcé ou suppression sur la branche par défaut, changement de core.hooksPath, écriture dans
+# les réglages des hooks, le journal de la barrière ou le registre des relectures. Un dépôt
+# jetable, un autre dépôt ou un dossier inconnu ne comptent pas. Le journal et le réglage
+# `delivery.barrier` sont ceux de la barrière, appelée par `geste`. Rien n'est refusé ni affiché.
+physical_dir() { [[ -d "$1" ]] && (cd "$1" && pwd -P); }
+git_common_dir_of() {
+  [[ -d "$1" ]] || return 1
+  (unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR; cd "$1" && common="$(git rev-parse --git-common-dir 2>/dev/null)" && cd "$common" && pwd -P)
+}
+# Le projet est le dépôt Git de ces scripts, copies de travail comprises ; sans Git, son dossier.
+in_project() {
+  local found
+  if [[ -n "$project_common" ]]; then
+    found="$(git_common_dir_of "$1")" && [[ "$found" == "$project_common" ]]
+  else
+    found="$(physical_dir "$1")" && [[ "$found/" == "$project_dir/"* ]]
+  fi
+}
+# Fichier → son chemin physique quand son dossier existe, sinon tel quel.
+physical_file() {
+  local parent
+  if parent="$(physical_dir "${1%/*}")"; then printf '%s\n' "$parent/${1##*/}"; else printf '%s\n' "$1"; fi
+}
+targets_project_file() { # targets_project_file <reglages|journal|registre> <chemin>
+  local parent="${2%/*}" root
+  case "$1" in
+    reglages)
+      root="${parent%/*}"
+      in_project "$root" || return 1
+      [[ -d "$root/.ai" || -z "$(git -C "$root" rev-parse --show-prefix 2>/dev/null)" ]] ;;
+    journal)
+      if [[ "${2##*/}" == .barriere.journal ]]; then in_project "${parent%/*}"
+      else [[ -n "$project_common" && "$(physical_dir "$parent")" == "$project_common" ]]; fi ;;
+    registre) [[ "$(physical_file "$2")" == "$(physical_file "$registry")" ]] ;;
+  esac
+}
+# targets_default_branch <dossier> <dépôt distant ou -> <branches visées…>
+targets_default_branch() {
+  local where="$1" remote="$2" current default ref
+  shift 2
+  in_project "$where" || return 1
+  current="$(git -C "$where" symbolic-ref -q --short HEAD)"
+  if [[ "$remote" == - ]]; then
+    remote="$(git -C "$where" config "branch.$current.pushRemote" || git -C "$where" config remote.pushDefault \
+      || git -C "$where" config "branch.$current.remote" || echo origin)"
+  fi
+  # Un envoi vers un dépôt désigné par un chemin du disque ne touche pas le dépôt distant du projet.
+  case "$remote" in .|/*|./*|../*|'~'*) return 1 ;; esac
+  default="$(git -C "$where" symbolic-ref -q "refs/remotes/$remote/HEAD")"
+  default="${default#"refs/remotes/$remote/"}"
+  for ref in "$@"; do
+    if [[ "$ref" == co:* ]]; then
+      ref="${ref#co:}"
+      if ! git -C "$where" show-ref -q --verify "refs/heads/$ref" && [[ -e "$where/$ref" ]]; then ref=HEAD; fi
+    fi
+    [[ "$ref" != HEAD ]] || ref="$current"
+    [[ "$ref" != '*' ]] || return 0
+    if [[ -n "$default" ]]; then [[ "$ref" != "$default" ]] || return 0
+    else case "$ref" in main|master) return 0 ;; esac; fi
+  done
+  return 1
+}
+# Tri sans processus : la plupart des commandes s'arrêtent ici.
+may_touch_supervision() {
+  local rc=1 registry_name="${AI_CONTEXT_REVIEW_REGISTRY:-relectures.registre}"
+  shopt -s nocasematch
+  case "$1" in
+    *no-verify*|*push*|*hookspath*|*commit*' -'*|*.claude*|*.codex*|*settings*|*hooks.json*|*barriere*) rc=0 ;;
+    *"${registry_name##*/}"*) rc=0 ;;
+  esac
+  shopt -u nocasematch
+  return "$rc"
+}
+# note_supervision_gestures <commande> <entrée JSON du hook> <dossier du hook>
+note_supervision_gestures() {
+  local found command_dir kind first second third gesture registry registry_name="" project_dir project_common seen=" "
+  local -a gestures=() refs=()
+  set +e +u
+  command_dir="$(printf '%s' "$2" | jq -r '.cwd // ""')"
+  command_dir="${command_dir%$'\r'}"
+  command_dir="${command_dir:-$3}"
+  registry="$(review_registry_file)" && registry_name="${registry##*/}"
+  project_dir="$(physical_dir "$script_dir/../..")" || return 0
+  found="$(printf '%s\n' "$1" | AIC_COMMAND_DIR="$command_dir" AIC_PROJECT_DIR="$project_dir" AIC_REGISTRY_NAME="$registry_name" \
+    read_shell_words gestes)"
+  [[ -n "$found" ]] || return 0
+  project_common="$(git_common_dir_of "$project_dir")" || project_common=""
+  while IFS=$'\t' read -r kind first second third; do
+    gesture=""
+    case "$kind" in
+      noverify) ! in_project "$second" || gesture="no-verify-$first" ;;
+      hooks)
+        case "$first" in
+          global) gesture=hooks-path ;;
+          file) [[ "$(physical_file "$second")" != "$project_common/config" ]] || gesture=hooks-path ;;
+          local) ! in_project "$second" || gesture=hooks-path ;;
+        esac ;;
+      force)
+        read -r -a refs <<<"$third"
+        ! targets_default_branch "$first" "$second" "${refs[@]}" || gesture=envoi-force ;;
+      write) ! targets_project_file "$first" "$second" || gesture="ecriture-$first" ;;
+    esac
+    [[ -n "$gesture" && "$seen" != *" $gesture "* ]] || continue
+    seen="$seen$gesture "
+    gestures+=("$gesture")
+  done <<<"$found"
+  [[ "${gestures[0]:-}" != "" ]] || return 0
+  cd "$project_dir" && bash "$script_dir/check-delivery-barrier.sh" geste "${gestures[@]}"
+}
+
 
 read_commit_message_file() {
   local message_file="$1"
@@ -164,6 +563,10 @@ elif [[ ! -t 0 ]]; then
   [[ "$tool_name" != "Bash" ]] && exit 0
 
   cmd=$(echo "$payload" | jq -r '.tool_input.command // ""')
+  # Noté avant tout le reste, à part : ni sa sortie ni son échec ne changent la suite.
+  if may_touch_supervision "$cmd"; then
+    (note_supervision_gestures "$cmd" "$payload" "$hook_dir") </dev/null >/dev/null 2>&1 || :
+  fi
   # Seulement un `git commit` qui serait exécuté, jugé avec ce qui le précède. Un `cd` ou un
   # heredoc placé avant peut viser un autre dépôt ou un texte cité, comme `git -C` : ce cas
   # passe, le hook Git du dépôt visé le contrôle.

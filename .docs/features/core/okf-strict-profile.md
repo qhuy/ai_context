@@ -246,3 +246,4 @@ Les copies de ces trois points sont des livrables (claires, en français, action
 - 2026-12-20 (traversée par le lot « tests intermittents ») : `build-feature-index.sh` lit toute la liste des fiches avant de l'écrire vers `sort` ; profil OKF strict inchangé.
 - 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
+- 2026-12-28 (traversée par `quality/review-evidence-gate`, gestes de contournement notés) : `MIGRATION.md` gagne une entrée « quatre gestes notés » ; aucun changement de comportement de cette fiche.

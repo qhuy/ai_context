@@ -232,3 +232,4 @@ Les preuves attendues sont les tests no-write, les sorties de checks et les entr
 - 2026-12-22 (traversée par `quality/review-evidence-gate`, lot 2 du registre des relectures) : MIGRATION et CHANGELOG, une entrée « relecture non attestée » (attestation par le registre du poste, jamais un refus) ; rien d'autre ne change.
 - 2026-12-22 — surface traversée : préparation de la version 2.0.0 (MIGRATION) ; aucun changement de comportement de cette fiche.
 - 2026-12-22 (traversée par `quality/doctor`, contrôle des hooks Git) : `doctor.sh` contrôle chaque hook livré dans le dossier que Git utilise ; aucun changement de comportement de cette fiche.
+- 2026-12-28 (traversée par `quality/review-evidence-gate`, gestes de contournement notés) : `MIGRATION.md` gagne une entrée « quatre gestes notés » ; aucun changement de comportement de cette fiche.

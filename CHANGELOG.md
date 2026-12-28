@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Gestes de contournement notés** (`quality/review-evidence-gate`) : quand Claude s'apprête à lancer `git commit` ou `git push`
+  sans les hooks, un envoi forcé sur la branche par défaut, un changement de `core.hooksPath` ou une écriture dans les réglages
+  des hooks, le journal ou le registre de la barrière, une ligne est ajoutée au journal de la barrière. Rien n'est refusé ni
+  affiché. Ce n'est pas une protection de sécurité : voir ce qui n'est pas vu dans [MIGRATION.md](MIGRATION.md).
+
 ## [3.1.0] — 2026-12-28
 
 > **MINOR.** L'agent lit moins de texte avant d'agir et essaie ses changements pour de vrai. Aucun contrôle bloquant n'est retiré, aucun

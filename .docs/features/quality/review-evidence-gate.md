@@ -88,10 +88,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse ; attestation de la preuve par le registre des relectures du poste (lot 2), signalée sans refus"
+  step: "quatre gestes notés avant une commande de Claude (2026-12-28, vérifié, non livré) ; barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse ; attestation de la preuve par le registre des relectures du poste (lot 2), signalée sans refus"
   blockers: []
-  resume_hint: "Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
-  updated: 2026-12-22
+  resume_hint: "Lire au journal les lignes etape=geste avant tout refus ; reprendre le lecteur de gestes (sous-shells) avant ce refus. Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
+  updated: 2026-12-28
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -142,6 +142,8 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   verdict de la suite lu sans la lancer (`check-baseline-regression.sh --lookup`).
 - La même barrière sous TFVC (2026-12-20) : sur les changements en attente, dans `aic.sh ship` et par le hook Claude
   `tfvc-checkin-guard.sh` avant `tf checkin` ; journal `.ai/.barriere.journal`, ignoré par `.ai/.tfignore`.
+- Gestes notés avant une commande de Claude (2026-12-28) : `check-commit-features.sh`, déjà lancé avant chaque commande
+  shell, note au même journal quatre gestes qui contournent ou modifient la supervision, sans jamais refuser.
 
 ### Hors périmètre
 
@@ -155,6 +157,9 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   porté par `quality/allegement-regles-fin-de-tache` (lot 4, expérience accordée par Huy), protégé par
   « Prêt à livrer », qui exige la suite complète avant tout commit ou PR (voir Historique).
 - Rendre la vérification de revue bloquante en CI ou configurer la protection de branche.
+- Refuser l'un des quatre gestes : lot ultérieur, à décider geste par geste sur le journal. Règle de périmètre,
+  accord lisible par un script et détection d'un test affaibli : écartés ou en attente
+  (`.docs/frames/2026-12-28-supervision-des-actions-agents.md`).
 
 ## Invariants
 
@@ -172,6 +177,11 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   fichiers ne passent jamais par les filtres git, quel que soit le mode (fiches suivies ou hors VCS).
 - L'attestation par le registre des relectures ne refuse jamais, sous aucun réglage, et la barrière n'écrit jamais dans
   le registre ; `check-review-evidence.sh` et sa ligne `REVIEW_EVIDENCE:` ne la connaissent pas.
+- La note d'un geste ne refuse rien, n'affiche rien et ne change aucun code de retour, sous « signale » comme sous
+  « refuse » ; en panne, la commande suit son cours. Un dépôt jetable, un autre dépôt, un dossier que le shell calcule
+  ou un texte cité ne sont pas notés, hors limites connues (Décisions). Ce n'est pas une protection de sécurité :
+  `MIGRATION.md` liste ce qui n'est pas vu et ce qui peut être noté à tort, et aucun texte ne doit présenter ce contrôle
+  comme une garantie.
 - Quand le dossier des fiches est ignoré par git, `check-baseline-regression.sh` ne construit pas de clé :
   ni mémorisation ni `--reuse`, car une suite qui lit les fiches ne serait jamais invalidée par l'empreinte.
 
@@ -271,6 +281,34 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   ce dépôt seulement : rien n'est livré aux projets. Un journal peut donc citer une preuve absente :
   `git log --diff-filter=D -- <chemin>` la retrouve. Les journaux des fiches closes restent entiers tant que la mesure de
   l'utilité de la mémoire n'est pas faite.
+
+- **Gestes notés avant la commande** (2026-12-28, choix du mainteneur « Signaler d'abord ») : `git commit` ou
+  `git push` sans les hooks (`--no-verify`, ou `-n` pour un commit) ; envoi forcé ou suppression sur la branche par
+  défaut ; changement de `core.hooksPath`, y compris par `git -c` ; écriture par commande shell dans les réglages des
+  hooks, le journal de la barrière ou le registre des relectures. `.githooks/` et `.ai/scripts/` sont exclus : ici, ce
+  sont le produit. Le lecteur de commandes existant est étendu (mode « gestes »), son mode « commit » rend le même
+  résultat ; pas de nouveau hook, lecteur, fichier d'état ni appel à un modèle. Le « projet » est le dépôt Git des
+  scripts, copies de travail comprises. Branche par défaut : `refs/remotes/<dépôt distant>/HEAD`, sinon `main` ou
+  `master`, sans interroger le serveur. Une branche changée par la commande (`git switch`, `git checkout`) sert à juger
+  l'envoi forcé sans nom de branche qui la suit ; une restauration de fichiers ne change rien. Un environnement détourné
+  (`HOME`, `XDG_CONFIG_HOME`, `GIT_CONFIG_GLOBAL`, et `GIT_DIR`) vaut pour sa commande, ou, exporté, pour la suite du
+  même shell. Un réglage illisible n'entraîne aucune note et aucun refus à ce stade (écart au
+  tableau du cadrage, qui annonçait un refus : le commit et l'envoi refusent déjà dans ce cas).
+
+- **Limites du lecteur de gestes** (2026-12-28, choix du mainteneur, mot pour mot : « Nommer les limites — Les quatre cas
+  sont écrits comme limites ; lecteur inchangé ; une dernière relecture »). Décision : les quatre défauts restants sont écrits comme limites, le lecteur reste inchangé — en mode « signale » ils
+  faussent une mesure et ne bloquent personne — des gestes manquent au journal ou y sont notés à tort, et la mesure qui
+  déciderait d'un refus serait faussée.
+  Peuvent manquer : un envoi forcé après un changement de branche fait dans un sous-shell ; `touch` sur un fichier de
+  réglages ; `git push --prune`. Peuvent être notés à tort : un geste après une variable posée hors d'un sous-shell puis
+  exportée dedans ; le texte d'un heredoc dont le mot de fin commence par un chiffre. La liste n'est pas close. Le lecteur
+  doit être repris avant tout passage au refus, en commençant par le suivi des sous-shells.
+- **Deux formes de plus** (2026-12-28, choix du mainteneur, mot pour mot : « Corriger d'abord — Corriger le cadrage et
+  nommer les deux formes ; une relecture de plus »). Décision : elles rejoignent les limites, lecteur inchangé — le
+  contrôle ne refuse rien — la mesure au journal reste incomplète ou gonflée. `git commit -n` n'est pas vu
+  quand aucune option n'y est précédée d'une espace (`-n` après une tabulation ou après une fin de ligne échappée). Peut être noté à
+  tort : un envoi forcé vers un dépôt local écrit `file://…`. Le cadrage dit désormais que le lot 1 ne refuse jamais,
+  sous aucun réglage.
 
 ## Comportement attendu
 
@@ -439,6 +477,20 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
   lenteur, `aic.sh ship`, relevé, projet Git, fournisseur introuvable, `_lib.sh` en panne, rendu Copier). Essai réel avec Claude Code 2.1.332 le 2026-12-20. Durées : 3,0 ms par
   commande ordinaire, 7,6 ms pour une commande proche.
 
+- Gestes (2026-12-28) : `check-delivery-barrier.sh geste <nom>…`, appelée par `check-commit-features.sh` en hook
+  Claude, écrit `etape=geste  etat=vu  geste=<nom>  reglage=<réglage>` (tabulations), sans chemin ni commande. Noms :
+  `no-verify-commit`, `no-verify-push`, `envoi-force`, `hooks-path`, `ecriture-reglages`, `ecriture-journal`,
+  `ecriture-registre` ; tout autre nom est une erreur d'usage (code 2). La ligne dit que la commande a été demandée,
+  pas qu'elle a réussi. `report` ne la compte pas. Rien sous « eteinte ».
+- Essais (2026-12-28) : `test-check-delivery-barrier.sh` (quatre gestes, travail ordinaire, texte cité, dépôt jetable,
+  branche par défaut annoncée, copie de travail, réglages, pannes ; rouge sur l'ancien code),
+  `test-delivery-barrier-tfvc.sh` (journal TFVC). Lecture des commits comparée avant et après sur 6 004 textes : aucune
+  différence. Rejeu sans exécution des commandes passées du poste du mainteneur : aucune note sur les trente derniers
+  jours (12 951 commandes) ; trois notes plus anciennes (deux `git commit --no-verify`, une copie voulue de
+  `.codex/hooks.json`, qu'un futur refus bloquerait). Durée médiane du hook : 29 ms avant et 31 ms après pour une
+  commande ordinaire, 44 ms pour un geste hors projet, 0,8 s pour un argument de 200 ko. Windows non essayé. Le rejeu,
+  la comparaison et les durées datent d'avant la correction du même jour et n'ont pas été refaits.
+
 ## Déploiement / rollback
 
 - Livré en v1.8.0 ; MIGRATION v1.7 → v1.8 : aucune migration de données, nouvelle clé optionnelle
@@ -493,3 +545,12 @@ git avec CI, `review-evidence.yml` lance la vérification en mode intervalle ave
 - 2026-12-22 (réserves 1 et 2 de la relecture `2026-12-22-afeb5e51.md`, demande du pilote) : un second champ `source` dans
   l'en-tête faisait répondre « passe » ; la barrière lit désormais ses champs d'en-tête comme `check-review-evidence.sh`.
   Le relevé ne compte l'attestation que sur les relectures valides. Détail au journal.
+- 2026-12-28 (réouverture, choix du mainteneur « Signaler d'abord », cadrage
+  `2026-12-28-supervision-des-actions-agents`, lot 1) : quatre gestes notés au journal avant une commande shell de
+  Claude, jamais refusés. Deux messages de refus indiquent toujours `--no-verify` à l'humain
+  (`check-commit-features.sh`, `.githooks/pre-push`) : laissés en place, signalés au mainteneur.
+- 2026-12-28 (relecture croisée du lot, deux défauts majeurs corrigés) : un `git checkout` ou `switch` empêchait de noter
+  l'envoi forcé qui le suivait, et un environnement détourné pour une seule commande valait pour toute la ligne. Détail au
+  journal.
+- 2026-12-28 (relectures suivantes) : les formes restantes sont nommées comme limites, sans toucher au lecteur (deux
+  choix du mainteneur, Décisions).

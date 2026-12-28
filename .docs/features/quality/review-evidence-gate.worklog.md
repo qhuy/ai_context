@@ -528,3 +528,57 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
 
 - `tfvc-checkin-guard.sh` lit `jq` sans retour chariot : le nom de l'outil n'était pas reconnu et un archivage passait sans contrôle.
 - tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-check-baseline-regression.sh`, `test-delivery-barrier-tfvc.sh`, `test-read-yaml-scalar.sh`.
+
+## 2026-12-28 — quatre gestes notés avant une commande de Claude
+
+- Demande : lot 1 du cadrage du même jour, choix du mainteneur « Signaler d'abord ».
+- `check-commit-features.sh` (et son miroir) : le lecteur de commandes gagne un mode « gestes » qui garde les mots
+  entiers, suit `cd`, `git -C` et les sous-shells, passe les heredocs et les corps de fonction. Sous-commande `geste`
+  ajoutée à `check-delivery-barrier.sh` pour le journal et le réglage.
+- Essais : tests du périmètre et test de fumée verts ; essai réel sur un projet généré (quatre lignes attendues, aucune
+  sortie, codes 0). `test-noyau-et-modules.sh` a échoué une fois pendant la copie d'un dépôt d'essai (objets Git
+  disparus), vert avec le ménage automatique de Git coupé.
+- Non fait : aucun refus, pas de suite complète, aucun commit ; Windows non essayé ; aucune relecture croisée.
+
+## 2026-12-28 — deux défauts trouvés par la relecture croisée, corrigés
+
+- Cause commune : le lecteur gardait pour toute la commande un état qui ne vaut que pour une partie. Un `checkout` ou
+  `switch` coupait le jugement de tout envoi forcé sans nom de branche ; une affectation de `HOME`, `XDG_CONFIG_HOME` ou
+  `GIT_CONFIG_GLOBAL` rendait « détourné » tout `git config --global` suivant.
+- Défauts semblables trouvés et corrigés : environnement exporté dans un sous-shell qui en sortait ; pile de `pushd`
+  partagée entre sous-shells ; `export GIT_DIR=…` ignoré, donc geste noté à tort.
+- Essais : cas ajoutés à `test-check-delivery-barrier.sh`, rouges avant ; tests de la barrière (commit, envoi, TFVC) et
+  de la pertinence verts.
+- Journal de la barrière de ce poste : les trois lignes du 2026-12-28 à 10:56 UTC (commit `c72b459c` « essai », deux
+  gestes) viennent d'un essai lancé par erreur dans la copie de travail, commit annulé avec l'accord du mainteneur. À
+  écarter de la mesure.
+
+## 2026-12-28 — relecture de vérification : deux défauts levés, quatre ouverts, non corrigés
+
+- Verdict : go avec réserves (`review/2026-12-28-01042889.md`). Reproduits dans un projet jetable :
+  `(git switch autre); git push -f` n'est pas noté et un environnement non exporté hérité par un sous-shell est noté à
+  tort ; un heredoc dont la marque commence par un chiffre fait noter son texte ; `touch` d'un réglage n'est pas vu ;
+  `git push --prune` n'est pas vu.
+- Arrêt voulu : le premier est de la même famille que la correction précédente (état gardé hors de sa portée). Choix
+  laissé au mainteneur avant toute nouvelle correction.
+
+## 2026-12-28 — limites nommées, lecteur inchangé
+
+- Choix du mainteneur, mot pour mot : « Nommer les limites — Les quatre cas sont écrits comme limites ; lecteur
+  inchangé ; une dernière relecture ».
+- Décision : les quatre défauts restants sont écrits comme limites, le lecteur reste inchangé — en mode « signale » ils
+  faussent une mesure et ne bloquent personne — des gestes manquent au journal ou y sont notés à tort, et la mesure qui
+  déciderait d'un refus serait faussée.
+- Documentation seule : `MIGRATION.md`, cette fiche. Pas de suite complète sur le poste : la règle du dépôt la place sur
+  GitHub, à la demande de fusion (`.ai/project/index.md`, 2026-12-27).
+
+## 2026-12-28 — deux formes de plus nommées, cadrage corrigé
+
+- Choix du mainteneur, mot pour mot : « Corriger d'abord — Corriger le cadrage et nommer les deux formes ; une relecture
+  de plus ».
+- Décision : les deux formes rejoignent les limites, lecteur inchangé — le contrôle ne refuse rien — la mesure au journal
+  reste incomplète ou gonflée.
+- Vérifié dans un projet jetable : `git commit -n` manque au journal quand aucune option n'est précédée d'une espace
+  (tabulation, fin de ligne échappée) ; un envoi forcé vers `file://…` est noté à tort.
+- Cadrage corrigé par la session de pilotage ; `MIGRATION.md` précise que rien n'est refusé, même sous « refuse ».
+  Aucun script ni test modifié.

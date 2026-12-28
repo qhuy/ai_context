@@ -4,6 +4,53 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v3.1.0 → version suivante — quatre gestes notés
+
+Rien n'est obligatoire et rien n'est refusé, même sous `delivery.barrier: refuse`. Sous Claude Code, une ligne `etape=geste` est ajoutée au journal de la barrière
+(`<dossier Git commun>/aic-barriere.journal`, sous TFVC `.ai/.barriere.journal`) quand l'agent s'apprête à lancer, dans le
+dépôt du projet : `git commit` ou `git push` avec `--no-verify` ; un envoi forcé ou une suppression sur la branche par
+défaut ; un changement de `core.hooksPath` ; une écriture par commande shell dans `.claude/settings*.json`,
+`.codex/hooks.json`, le journal de la barrière ou le registre des relectures. `delivery.barrier: eteinte` coupe ces notes.
+Sans `origin/HEAD` enregistré, la branche par défaut est supposée être `main` ou `master`.
+
+Pour les lire : `grep etape=geste "$(git rev-parse --git-common-dir)/aic-barriere.journal"`.
+
+**Ce contrôle n'est pas une protection de sécurité.** Il lit le texte d'une commande, et ne voit pas :
+
+- un geste dans un script, un interpréteur, `bash -c`, `ssh`, un alias, une variable, une fonction shell ou des accents graves ;
+- un dépôt ou un dossier désigné par une variable ou une substitution (`git -C "$dossier"`, `cd "$(…)"`), ou créé par la même
+  commande ;
+- un envoi forcé sans nom de branche, après un passage sur une branche que la commande ne nomme pas (`git switch -`, une variable) ;
+- un changement de dossier ou de branche qui échoue, ou fait dans un tube ou en arrière-plan : le contrôle le croit acquis ;
+- une modification faite par l'outil d'édition de l'agent, par Git (`git checkout`, `restore`, `rm`, `mv`), par la suppression
+  d'un dossier entier (`rm -rf .claude`), ou en écrivant `.git/config` à la main ;
+- les réglages de l'utilisateur hors du dépôt (`~/.claude`) ;
+- Codex, PowerShell, Visual Studio, le terminal de l'humain ;
+- `git commit-tree`, `git update-ref`, `git merge --no-verify` et une fusion faite sur le serveur.
+
+**Limites connues, trouvées à la relecture.** Peuvent manquer au journal :
+
+- un envoi forcé après un changement de branche fait dans un sous-shell : `(git switch autre); git push -f` ;
+- `touch` sur un fichier de réglages des hooks ;
+- `git push --prune`, qui peut supprimer des branches du dépôt distant ;
+- `git commit -n` n'est pas vu quand aucune option n'y est précédée d'une espace (`-n` après une tabulation ou après une
+  fin de ligne échappée). `--no-verify` écrit en entier reste vu.
+
+Peuvent être notés à tort :
+
+- un geste après une variable posée hors d'un sous-shell puis exportée dedans : `X=<jetable>; (export X; …)`, avec `X`
+  égal à `HOME`, `XDG_CONFIG_HOME` ou `GIT_CONFIG_GLOBAL` ;
+- un texte de heredoc dont le mot de fin commence par un chiffre (`<<123`), lu comme des commandes ;
+- un envoi forcé vers un dépôt local écrit `file://…` (un chemin écrit sans `file://` n'est pas noté).
+
+Cette liste n'est pas close : un lecteur écrit en shell ne suit pas tout ce qu'un shell peut faire. Avant tout passage au
+refus, ce lecteur devra être repris, en commençant par le suivi des sous-shells.
+
+La note dit qu'une commande a été demandée, pas qu'elle a réussi. La commande de mise en route
+`git config core.hooksPath .githooks`, lancée par l'agent, est elle aussi notée comme un changement de ce réglage.
+
+---
+
 ## v3.0.x → v3.1.0 — textes plus courts et essai réel
 
 Rien n'est obligatoire. `copier update` remplace les textes de règles et ajoute les nouveaux fichiers.
