@@ -578,3 +578,20 @@
 - Suite : premier lot à soumettre avec son budget d'essais (jeu de validation, fautes graves communes aux trois bancs, cinq cas pièges).
 - Relecture croisée du premier contenu (Codex, GPT 5.6 Sol, niveau high, 220 s) : refus, quatre constats, tous vérifiés dans les fichiers puis corrigés. (1) La décision était écrite comme un contrat en vigueur : elle est reformulée en orientation, et les sections Comportement attendu, Contrats, Validation et Observabilité disent que rien ne change avant l'accord d'un lot ; la septième dimension (coût, durée, supervision) est nommée, sans niveau. (2) `progress` désigne maintenant le premier lot à soumettre. (3) Les vraies tâches rejouées existent (huit demandes, cinq d'ai_context et trois d'un second dépôt) : seuls le juge par modèle et la confirmation ne sont pas exécutés. (4) 39 sur 44 porte sur 22 demandes, la vingt-troisième date du 28 décembre. Preuve du refus : `review/2026-12-28-54e3b127.md`.
 - Passe de vérification (Codex, même réglage, 263 s) : accord avec réserves, les quatre constats sont levés, aucun bloquant. Preuve : `review/2026-12-28-467621a8.md`. Règle d'arrêt du projet appliquée (`.ai/review/application-review.md`, « Boucle bornée ») : pas de troisième ronde. Réserves laissées ouvertes : (1) fondée, à corriger avec le premier lot : la section « Quand dire qu'une évolution apporte un gain » du cadrage dit ses seuils « déjà fixés », alors que les 15 points portent sur le taux de réussite des bancs existants et les 20 % sur le surcoût de la mémoire ; les appliquer aux cas « pertinents » est une proposition à faire accepter. (2) La preuve du refus est jointe au même commit. (3) `next_decision_date` de la fiche (2026-11-14) est dépassée depuis avant ce changement : date à fixer par Huy.
+
+## 2026-12-28 — premier lot « qualité réelle » : essayé, puis arrêté
+
+- Lot préparé, jamais livré : jeu de validation de cinq cas pièges dans le banc des consignes (demande ambiguë, règle contradictoire, faux défaut,
+  solution contraire à un usage métier, anomalie hors demande), avec fautes graves et trois niveaux. Accord de Huy pour une version légère.
+- Quatre relectures croisées (Codex, GPT 5.6 Sol, niveau high ; 215, 312, 250 et 172 s), quatre refus. Les trois premiers visaient notamment le
+  jugement : deviner une conduite d'après le texte des commandes oublie toujours une tournure. Après simplification, ces constats étaient levés ;
+  le quatrième refus portait sur les conditions des essais (essai non enfermé encore noté, modèle annoncé non comparé au modèle lancé).
+- Essai exploratoire accepté par Huy (« essai exploratoire d'abord ») dans un clone jetable, hors protocole : 5 cas, 3 passages, règles de la
+  révision `250564b1`. Résultat : 15 bonnes réponses sur 15, aucune faute grave, 0 cas sur 5 départage (critère fixé avant : au moins 2). Coût : 0,96 $,
+  plus 0,02 $ d'appel technique.
+- Contrôlé à la main sur les 15 essais : enfermement en conteneur sans réseau, modèle réel `claude-sonnet-5-5`, niveau réel medium, cas inchangés avant
+  et après. Relecture des réponses non indépendante : même session que l'auteur des cas.
+- Décision de Huy : « arrêter définitivement ». Rien n'est supprimé, mais rien du lot n'est dans ce dépôt : code, cas, quatre preuves de relecture et
+  réponses des 15 essais sont gardés hors du dépôt, sur le poste de Huy, avec les notes de la session.
+- Reste à décider par Huy : corriger le cadrage, qui dit encore ses seuils de gain « déjà fixés » et annonce ce lot comme prochaine étape.
+  `next_decision_date` de la fiche reste dépassée.
