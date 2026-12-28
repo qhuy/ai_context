@@ -299,3 +299,8 @@ chore(core): clôture de la revue par l'IA adverse
 - Changement porté par `core/aic-shell-review-evidence-deposit` (détail et HANDOFF dans son journal) : `adverse-review.sh`
   écrit une ligne au registre des relectures après chaque preuve de delta. Sélection du relecteur, verdict, repli,
   intégrité et ligne `ADVERSE_REVIEW:` inchangés.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `adverse-review.sh` calcule ses empreintes sans exiger `shasum`, absent de Git Bash.
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-adverse-review.sh`.

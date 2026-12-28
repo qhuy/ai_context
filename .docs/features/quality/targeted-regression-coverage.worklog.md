@@ -113,3 +113,15 @@
 - Correction transversale, sans changement de comportement attendu : sous `pipefail`, un lecteur qui sort tôt (`grep -q`, `grep -m`, `head`, `awk … exit`) derrière un tube faisait échouer la commande au hasard ; il est remplacé par `<<<` ou par un lecteur qui lit toute son entrée.
 - Fichiers concernés : `tests/unit/test-targeted-regressions.sh`.
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-targeted-regressions.sh`.
+
+## 2026-12-27 — Tests propres à Windows
+
+- `tests/lib/windows.sh` et `tests/unit/test-windows-arguments.sh` rattachés à cette fiche (règles : core/aic-shell-windows-arguments).
+
+## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
+
+- `test-windows-arguments.sh` vérifie la conversion du chemin donné à `--src-path`.

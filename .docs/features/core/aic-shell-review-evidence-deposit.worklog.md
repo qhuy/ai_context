@@ -45,3 +45,7 @@
   (quality) ou chacun des deux tests pose un registre et un `XDG_STATE_HOME` jetables.
 - Risques : faux relecteur ou ligne ajoutée à la main (limite acceptée) ; registre absent sur un autre poste.
 - Validation attendue : tests du contrôle avec un registre jetable (`AI_CONTEXT_REVIEW_REGISTRY`).
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `adverse-review.sh` calcule ses empreintes sans exiger `shasum`, absent de Git Bash.

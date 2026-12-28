@@ -534,12 +534,11 @@ run_impacts() {
     [[ -n "$uri" ]] || die "connaissance introuvable: $ref (utiliser knowledge://<projet>/<id>)"
   fi
   features="$(load_feature_index_json)" || index_unavailable "$json"
-  result="$(jq -n \
+  # Index lus sur l'entrée standard : un jq natif Windows n'ouvre pas `<(…)`.
+  result="$(printf '%s\n' "$index" "$features" | jq -n \
     --arg uri "$uri" \
     --argjson entry "$entry" \
-    --slurpfile index_s <(printf '%s\n' "$index") \
-    --slurpfile features_s <(printf '%s\n' "$features") \
-    '$index_s[0] as $index | $features_s[0] as $features | '"$FEATURE_LINKS_JQ"'
+    'input as $index | input as $features | '"$FEATURE_LINKS_JQ"'
     # Une feature qui cite une copie locale de la règle est impactée elle aussi.
     ([$index.knowledge[] | select(.canonical_ref == $uri) | .uri]) as $copies
     | {
@@ -611,7 +610,7 @@ copies_remaining_json() {
     | [.uri, $h + "/" + .path] | @tsv' <<<"$index")"
   while IFS=$'\t' read -r uri file; do
     [[ -n "$uri" ]] || continue
-    [[ "$file" == /* ]] || file="$project_root/$file"
+    [[ "$file" == /* || "$file" == [A-Za-z]:/* ]] || file="$project_root/$file"
     awk 'NR == 1 && $0 != "---" { exit 1 } NR > 1 && $0 == "---" { exit 1 } /^copy_terms:/ { found = 1; exit 0 } END { exit !found }' "$file" 2>/dev/null || continue
     rc=0
     # Même code que `copies <référence>`, dans un sous-shell : son arrêt ne
@@ -1460,9 +1459,9 @@ run_check_links() {
      | feature_uri_parts | select(.kind == "external") | .segments[0]] | unique | join(" ")' <<<"$features")"
   repos_file="$(mktemp "${TMPDIR:-/tmp}/aic-knowledge-repos-json.XXXXXX")"
   load_repos_json "$features" "$repos_file" "$needed" || { rm -f "$repos_file"; neighbors_unavailable "$json"; }
-  issues="$(jq -n --slurpfile index_s <(printf '%s\n' "$index") --slurpfile repos "$repos_file" \
+  issues="$(printf '%s\n' "$index" | jq -n --slurpfile repos "$repos_file" \
     --argjson reviews "$reviews" \
-    '$index_s[0] as $index | '"$FEATURE_LINKS_JQ$REPOS_JQ"'
+    'input as $index | '"$FEATURE_LINKS_JQ$REPOS_JQ"'
     $repos[0] as $repos
     | $repos[0] as $self
     | ($index.knowledge | map({(.uri): .}) | add // {}) as $by_uri
@@ -1611,9 +1610,8 @@ run_search() {
   # trouvée par phrase l'est encore ; les accents sont repliés des deux côtés
   # (même repli que features-search.sh). Ordre : règles applicables, puis
   # phrase exacte, puis termes trouvés dans le titre, puis ordre de l'index.
-  results="$(jq -n --arg q "$query" --slurpfile index_s <(printf '%s\n' "$index") \
-    --slurpfile features_s <(printf '%s\n' "$features") \
-    '$index_s[0] as $index | $features_s[0] as $features | '"$FEATURE_LINKS_JQ"'
+  results="$(printf '%s\n' "$index" "$features" | jq -n --arg q "$query" \
+    'input as $index | input as $features | '"$FEATURE_LINKS_JQ"'
     def fold:
       gsub("[àâä]"; "a"; "i") | gsub("[éèêë]"; "e"; "i") | gsub("[îï]"; "i"; "i")
       | gsub("[ôö]"; "o"; "i") | gsub("[ùûü]"; "u"; "i") | gsub("[ç]"; "c"; "i")

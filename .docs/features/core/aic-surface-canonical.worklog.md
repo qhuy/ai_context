@@ -655,3 +655,11 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-27 — surface traversée : préparation de la version 3.0.3
 
 - `PROJECT_STATE.md` annonce la 3.0.3. Aucun changement de comportement de cette fiche.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `aic.sh` reconnaît un chemin de cockpit en `C:/…`.
+
+## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
+
+- `aic.sh repair-copier-metadata --src-path` convertit un chemin `/c/…` avant de l'écrire, car Copier sous Windows ne le lit pas.

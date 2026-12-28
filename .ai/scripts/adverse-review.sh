@@ -463,7 +463,8 @@ worktree_fingerprint() {
         git diff HEAD 2>/dev/null || true
         git diff --cached 2>/dev/null || true
         git ls-files --others --exclude-standard 2>/dev/null | while IFS= read -r f; do
-          [ -f "$f" ] && shasum "$f" 2>/dev/null || true
+          printf '%s\n' "$f"
+          [ -f "$f" ] && _file_sha256 "$f" || true
         done
       )" || return 1
       ;;
@@ -476,12 +477,12 @@ worktree_fingerprint() {
         printf '%s\n' "$pending" | sort | while IFS= read -r f; do
           [ -n "$f" ] || continue
           printf '%s\n' "$f"
-          [ -f "$f" ] && shasum "$f" 2>/dev/null || true
+          [ -f "$f" ] && _file_sha256 "$f" || true
         done
       )" || return 1
       ;;
   esac
-  printf '%s' "$raw" | shasum | awk '{print $1}'
+  _stdin_sha256 <<< "$raw"
 }
 
 FP_BEFORE="$(worktree_fingerprint)" || fallback "perimetre-indisponible" \
@@ -517,7 +518,8 @@ record_attempt_integrity() {
 # fichiers non suivis et fausseraient le relevé d'intégrité à chaque appel.
 ART_DIR="${TMPDIR:-/tmp}"
 case "$(cd "$ART_DIR" 2>/dev/null && pwd -P || echo "")" in
-  "$(git rev-parse --show-toplevel 2>/dev/null)"*) ART_DIR="/tmp" ;;
+  # Racine écrite par bash comme le dossier : sous Windows, git écrit `C:/…` et bash `/c/…`.
+  "$(cd "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null && pwd -P)"*) ART_DIR="/tmp" ;;
 esac
 WORK_OUT="$(mktemp "${ART_DIR%/}/adverse-review.XXXXXX")"
 LOG="$(mktemp "${ART_DIR%/}/adverse-review-log.XXXXXX")"

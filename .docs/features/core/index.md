@@ -16,6 +16,7 @@ Fiches canoniques de ce scope.
 - [Lire les dépôts voisins déclarés sans y écrire (capacité aic-shell)](aic-shell-neighbor-repos.md) — `aic-shell-neighbor-repos` · `done` · `contract`
 - [Dire si un dépôt contient du code (capacité aic-shell)](aic-shell-repo-code-presence.md) — `aic-shell-repo-code-presence` · `done` · `contract`
 - [Déposer la preuve de relecture, normalisée (capacité aic-shell)](aic-shell-review-evidence-deposit.md) — `aic-shell-review-evidence-deposit` · `active` · `contract`
+- [Transmettre des textes intacts à jq et git sous Windows (capacité aic-shell)](aic-shell-windows-arguments.md) — `aic-shell-windows-arguments` · `active` · `contract`
 - [Surface utilisateur canonique aic](aic-surface-canonical.md) — `aic-surface-canonical` · `active` · `feature`
 - [Installer les skills Codex avec ai_context](codex-skills-install.md) — `codex-skills-install` · `done` · `feature`
 - [Synchronisation dogfooding du runtime ai_context](dogfood-runtime-sync.md) — `dogfood-runtime-sync` · `done` · `feature`

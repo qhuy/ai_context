@@ -40,3 +40,7 @@
 - Mesures après : rappel 0,3 à 0,8 s, relevé TFVC 1 s. Sorties identiques à celles d'avant sous Bash 3.2 et 5.3. Rien n'est mesuré sous Windows.
 - Le plafond de programmes lancés du cas 5 (60 sous Bash 3.2) a été dépassé une fois sur un poste chargé, avec l'ancien code (62) comme avec le nouveau (65) ; il passe au calme. Cause non cherchée.
 - Relecture Codex (2026-12-27, bloquante) : le test créait son dossier temporaire par `cd "$(mktemp …)"` ; si `mktemp` échoue, Bash 3.2 reste dans le dépôt et le nettoyage l'effacerait. Défaut antérieur, corrigé ; aucune autre occurrence dans le dépôt. Cas des fins de ligne Windows ajouté au test.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-hooks-sans-sous-processus.sh`.

@@ -523,3 +523,8 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   fichier listé. Dans un clone partiel, l'entrée est donc gardée.
 - L'étape 0 de `RELEASE.md` relancée : rien à retirer dans ce dépôt, avec l'ancien script comme avec le nouveau.
 - Une bascule de phase n'a jamais été écrite sous un titre « — auto » (historique cherché) : le cas a été retiré du modèle reconnu.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `tfvc-checkin-guard.sh` lit `jq` sans retour chariot : le nom de l'outil n'était pas reconnu et un archivage passait sans contrôle.
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-check-baseline-regression.sh`, `test-delivery-barrier-tfvc.sh`, `test-read-yaml-scalar.sh`.

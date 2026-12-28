@@ -525,3 +525,11 @@ Incident de manipulation (même commit) : ce worklog a été vidé par erreur pa
 ## 2026-12-27 — surface traversée par `quality/features-for-path-ranking-and-matcher-correctness`
 
 - `_lib.sh` : message interne de Bash 5.3 ignoré pour un motif mal formé. L'index ne change pas.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-feature-frontmatter-scalar.sh`, `test-feature-index-freshness.sh`, `test-hook-index-bounded-refresh.sh`, `test-loop-write-no-child.sh`.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Le verrou de l'index est un fichier créé par le shell ; contrat du cache inchangé.

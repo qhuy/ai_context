@@ -571,3 +571,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-26 — surfaces partagées et module lots
 
 - `CHANGELOG.md` passe en `touches_shared` : chaque livraison le modifie. Les fichiers de `aic-dev` forment le module `lots` (`core/noyau-et-modules`).
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-debate-config.sh`.

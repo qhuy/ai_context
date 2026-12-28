@@ -9,6 +9,11 @@
 #      knowledge_applies / knowledge_proposes dans les fiches.
 # Les fiches feature sont écrites sous <racine>/.docs/features/<scope>/.
 
+# Les tests qui chargent ce corpus lisent leurs résultats par jq, qui ajoute un retour chariot
+# sous Windows.
+# shellcheck source=../lib/windows.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/windows.sh"
+
 _bk_rule() {
   # _bk_rule <hub> <projet> <id> <status> <freshness> <evidence> <title> <summary> [canonical_ref]
   local hub="$1" project="$2" id="$3" rstatus="$4" freshness="$5" evidence="$6" title="$7" summary="$8" canonical="${9:-}"

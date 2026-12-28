@@ -11,3 +11,7 @@
   - README (variable `AIC_AGENT_MODEL_GUARD`, ligne Honnêteté runtime), CHANGELOG v1.16.0, PROJECT_STATE, MIGRATION.
 - Implémentation de référence : hook local personnel de Huy (`~/.claude/hooks/agent-model-guard.sh`), lu sans modification. Adaptations : en-tête et convention des autres hooks, `_lib.sh`, échappatoire `AIC_AGENT_MODEL_GUARD`, fail-open explicite sans `jq`, valeur blanche traitée comme vide, motif construit par `jq --arg`.
 - Hors périmètre acté : aucun équivalent Codex ; pas de répercussion vers les projets consommateurs (autre étape).
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-agent-model-guard.sh`.

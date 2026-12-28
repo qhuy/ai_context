@@ -71,3 +71,11 @@ feat(quality): corriger le contrat de lock index
 ## 2026-07-07 — couverture incidente audit
 - `_lib.sh` touché pour matcher/scoring `touches:`. Le lock d'index `with_index_lock` est inchangé.
 - Validation portée par `quality/features-for-path-ranking-and-matcher-correctness` et tests matcher ciblés.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Contrôle Ubuntu rouge : « appels simultanés : 2 corps (attendu 1) ». Cause prouvée : le `mkdir` d'Ubuntu 26.04 (uutils 0.8) accorde 52 verrous sur 400 à plusieurs processus ; celui de GNU, aucun.
+- `_aic_lock_take` et `_aic_lock_drop` remplacent `mkdir` et `rmdir` dans `with_index_lock` : 0 double accord sur 400.
+- La reconstruction détachée de l'index note son pid avec `set -C` : un second travail lancé pour le même marqueur s'\arrête.
+- Un verrou orphelin impossible à retirer attend maintenant le délai prévu, au lieu de boucler sans fin.
+- Le nom par défaut devient `/tmp/.ai-context-<uid>-index.lock`.

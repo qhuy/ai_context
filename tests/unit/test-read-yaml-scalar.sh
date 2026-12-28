@@ -146,11 +146,12 @@ check "fichier illisible : liste en échec" "rc=2 out= err=oui" "$(read_outcome 
 check "fichier illisible : la variable d'environnement garde sa priorité" "rc=0 out=eteinte err=non" \
   "$(AIC_TEST_BARRIER=eteinte read_outcome project_config_scalar delivery barrier AIC_TEST_BARRIER "$tmp/cfg")"
 rmdir "$tmp/cfg/.ai/project/config.yml"; mv "$tmp/cfg.yml" "$tmp/cfg/.ai/project/config.yml"
-if [[ "$(id -u)" -ne 0 ]]; then
-  chmod 000 "$tmp/cfg/.ai/project/config.yml"
+chmod 000 "$tmp/cfg/.ai/project/config.yml"
+# Superutilisateur ou Windows : le fichier reste lisible, le cas n'existe pas.
+if [[ ! -r "$tmp/cfg/.ai/project/config.yml" ]]; then
   check "fichier en mode 000 : lecture en échec" "rc=2 out= err=oui" "$(read_outcome project_config_scalar delivery barrier "" "$tmp/cfg")"
-  chmod 644 "$tmp/cfg/.ai/project/config.yml"
 fi
+chmod 644 "$tmp/cfg/.ai/project/config.yml"
 
 echo
 if [ "$fails" -eq 0 ]; then

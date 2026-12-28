@@ -85,7 +85,7 @@ MD
   tree_state() {
     local root="$1"
     find "$root" -print | LC_ALL=C sort
-    find "$root" -type f -exec shasum {} \; | LC_ALL=C sort
+    find "$root" -type f -exec cksum {} \; | LC_ALL=C sort
   }
 
   dry_run="$(bash .ai/scripts/aic.sh knowledge publish \
@@ -220,13 +220,13 @@ MD
   mkdir -p "$tmp/hub-target-link/knowledge/target-project" "$tmp/outside-target"
   printf 'sentinelle\n' > "$tmp/outside-target/blocked.md"
   ln -s "$tmp/outside-target/blocked.md" "$tmp/hub-target-link/knowledge/target-project/blocked.md"
-  target_before="$(shasum "$tmp/outside-target/blocked.md")"
+  target_before="$(cksum "$tmp/outside-target/blocked.md")"
   set +e
   target_link_out="$(publish_fixture "$tmp/hub-target-link" blocked target-project 2>&1)"
   target_link_rc=$?
   set -e
   [[ "$target_link_rc" -ne 0 ]] || fail "publish accepte une fiche cible liee"
-  [[ "$(shasum "$tmp/outside-target/blocked.md")" == "$target_before" ]] \
+  [[ "$(cksum "$tmp/outside-target/blocked.md")" == "$target_before" ]] \
     || fail "publish a remplace la cible externe liee"
   [[ ! -e "$tmp/hub-target-link/index.json" ]] || fail "le refus de la cible liee a cree un index"
 

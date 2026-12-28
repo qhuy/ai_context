@@ -6,6 +6,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/windows.sh
+. "$PWD/tests/lib/windows.sh"
 repo_root="$PWD"
 command -v jq >/dev/null 2>&1 || { echo "⏭️  test-stop-sequence-visible-writes SKIP (jq absent)"; exit 0; }
 
@@ -102,8 +104,8 @@ echo "  ✓ changement de phase (fichier temporaire puis mv) listé sans attente
 nojq="$tmp/nojq-bin"
 mkdir -p "$nojq"
 for tool in bash sh find cksum sort comm sed tr paste head cat dirname mktemp rm mv touch wc grep cut ls basename env; do
-  src="$(command -v "$tool" 2>/dev/null || true)"
-  [[ -n "$src" && "$src" == /* ]] && ln -sf "$src" "$nojq/$tool"
+  src="$(type -P "$tool" 2>/dev/null || true)"
+  [[ -n "$src" && "$src" == /* ]] && link_tool "$src" "$nojq" "$tool"
 done
 setup "$tmp/h" "" yes
 out="$(cd "$tmp/h" && printf '{}' | PATH="$nojq" bash .ai/scripts/stop-sequence.sh 2>/dev/null)"

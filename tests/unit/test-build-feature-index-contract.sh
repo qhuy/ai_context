@@ -11,6 +11,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-index-contract.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 

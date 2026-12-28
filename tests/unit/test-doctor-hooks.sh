@@ -7,6 +7,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-doctor-hooks.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 # Ni les réglages Git du poste ni ceux d'un hook appelant ne doivent compter.
@@ -60,17 +62,26 @@ unset_lines='⚠ git hooks path not set to .githooks
 git config core.hooksPath .githooks
 expect "réglage relatif, tout exécutable" 0 "$healthy"
 
+# Windows n'a pas de droit d'exécution (Git Bash le déduit du contenu) : les hooks y
+# marchent sans lui, et les trois cas suivants n'y existent pas.
 chmod -x .githooks/pre-push
+if [[ -x .githooks/pre-push ]]; then
+  on_windows || ko "chmod -x sans effet hors de Windows"
+  no_exec_bit=1; echo "  cas sautés : aucun droit d'exécution à retirer sur ce système"
+else no_exec_bit=0; fi
+if [[ "$no_exec_bit" -eq 0 ]]; then
 expect "pre-push non exécutable" 1 '✓ git hooks path configured (.githooks)
 ✗ hooks git non exécutables — les hooks resteront muets : .githooks/pre-push
 > chmod +x ".githooks/pre-push"'
 rc=0; bash .ai/scripts/doctor.sh >/dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 0 ]] && echo "  ✓ mode par défaut : code 0" || ko "mode par défaut : code $rc"
+fi
 chmod +x .githooks/pre-push
 
 git config core.hooksPath "$project/.githooks"
 expect "chemin complet, tout exécutable" 0 "$healthy"
 
+if [[ "$no_exec_bit" -eq 0 ]]; then
 chmod -x .githooks/post-commit
 expect "chemin complet, post-commit non exécutable" 1 "✓ git hooks path configured (.githooks)
 ✗ hooks git non exécutables — les hooks resteront muets : $project/.githooks/post-commit
@@ -88,6 +99,7 @@ expect "hook absent et hook non exécutable du dossier utilisé" 1 "✓ git hook
 ✗ hooks git non exécutables — les hooks resteront muets : $other/pre-commit
 > git config core.hooksPath .githooks
 > chmod +x \"$other/pre-commit\""
+fi
 
 git config --unset core.hooksPath
 expect "réglage absent" 0 "$unset_lines"

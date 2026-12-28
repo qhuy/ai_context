@@ -119,3 +119,8 @@
 - Correction : l'aide générale nomme les trois réglages et renvoie à `knowledge check-links --help` ; la ligne `--gate` de cette aide parle des liens et renvoie à `--copies` et `--reviews` ; le guide et la fiche `knowledge-business-rule-links` portent la même phrase, mot pour mot : « Avec `--gate`, les liens ne bloquent que si `knowledge.links_strict` vaut vrai, les copies restantes (`--copies`) que si `knowledge.copies_strict` vaut vrai, et les règles non relues ou prévues (`--reviews`) bloquent sauf si `knowledge.reviews_strict` vaut faux. » La phrase livrée sur la lecture en échec est inchangée.
 - Recherche des résumés (`git grep`, hors journaux, preuves, tests et `CHANGELOG.md`) : aucun autre endroit du périmètre ; `quality/gate-strict-perimeter.md:129` est une entrée datée d'un autre périmètre, non touchée.
 - Tests : trois vérifications ajoutées (aide générale, ligne `--gate` de l'aide de `check-links`, phrase du guide et de son miroir) ; rouges sur l'ancien texte, vertes sur le nouveau (2026-12-21, 11:54 UTC).
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `knowledge.sh` donne les index à `jq` par l'entrée standard, faute de pouvoir ouvrir `<(…)`.
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-knowledge-workflow.sh`.

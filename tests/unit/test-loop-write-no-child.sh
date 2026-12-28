@@ -22,6 +22,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-loop-write.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -35,23 +37,25 @@ if command -v git >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
   # tube : l'écrivain attend, et le producteur finit pendant cette attente.
   slow() { printf '#!/bin/sh\n"%s" "$@"\nrc=$?\nsleep 0.5\nexit $rc\n' "$(type -P "$1")" > "$2/$1"; chmod +x "$2/$1"; }
   late() { printf '#!/bin/sh\nsleep 1\nexec "%s" "$@"\n' "$(type -P "$1")" > "$2/$1"; chmod +x "$2/$1"; }
-  long="$(printf 'x%.0s' {1..240})"
+  # Windows refuse un chemin de plus de 260 caractères : noms plus courts, plus nombreux.
+  long="$(printf 'x%.0s' {1..240})"; count=250
+  if on_windows; then long="${long:0:60}"; count=700; fi
 
   mkdir -p "$tmp/r/$long" "$tmp/b1" "$tmp/solo"
-  (cd "$tmp/r" && git init -q && for i in {101..350}; do : > "$long/$long$i"; done)
+  (cd "$tmp/r" && git init -q && for ((i = 1001; i <= 1000 + count; i++)); do : > "$long/$long$i"; done)
   slow git "$tmp/b1"; late sort "$tmp/b1"
   cp "$repo_root/.ai/scripts/_lib.sh" "$tmp/solo/"
   for lib_dir in "$repo_root/.ai/scripts" "$tmp/solo"; do
     rc=0
     n="$(cd "$tmp/r" && PATH="$tmp/b1:$PATH" bash -c 'set -euo pipefail; . "$1/_lib.sh"; vcs_pending_paths | wc -l | tr -d " "' _ "$lib_dir" 2>"$tmp/e1")" || rc=$?
-    [[ "$rc" -eq 0 && "$n" == 250 && ! -s "$tmp/e1" ]] \
-      || fail "vcs_pending_paths (${lib_dir##*/}), lecteur lent : code $rc, $n chemins sur 250 : $(cut -c1-200 "$tmp/e1" | head -n 2)"
+    [[ "$rc" -eq 0 && "$n" == "$count" && ! -s "$tmp/e1" ]] \
+      || fail "vcs_pending_paths (${lib_dir##*/}), lecteur lent : code $rc, $n chemins sur $count : $(cut -c1-200 "$tmp/e1" | head -n 2)"
   done
-  echo "  ✓ vcs_pending_paths (_vcs.sh et copie de secours de _lib.sh), lecteur lent : 250 chemins"
+  echo "  ✓ vcs_pending_paths (_vcs.sh et copie de secours de _lib.sh), lecteur lent : $count chemins"
 
   mkdir -p "$tmp/b2"
   slow jq "$tmp/b2"; late awk "$tmp/b2"
-  jq -n --arg l "${long:0:200}" '{features: [range(101;351) | {scope: "core", id: ($l + tostring), path: ("f/" + $l + tostring), touches_shared: ["src/a.sh"]}]}' > "$tmp/index.json"
+  jq -n --arg l "$(printf 'x%.0s' {1..200})" '{features: [range(101;351) | {scope: "core", id: ($l + tostring), path: ("f/" + $l + tostring), touches_shared: ["src/a.sh"]}]}' > "$tmp/index.json"
   rc=0
   n="$(PATH="$tmp/b2:$PATH" bash -c 'set -euo pipefail; . "$1/_lib.sh"; features_matching_shared_path "$2" src/a.sh | wc -l | tr -d " "' _ "$repo_root/.ai/scripts" "$tmp/index.json" 2>"$tmp/e2")" || rc=$?
   [[ "$rc" -eq 0 && "$n" == 250 && ! -s "$tmp/e2" ]] \

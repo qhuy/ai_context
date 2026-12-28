@@ -533,12 +533,14 @@ rm .ai/project/config.yml; mkdir .ai/project/config.yml
 run_err "$SCRIPT" --staged
 expect_unreadable "dossier à la place de .ai/project/config.yml (première lecture : la clé trivial_max_lines)" trivial_max_lines
 rmdir .ai/project/config.yml; git checkout -q -- .ai/project/config.yml
-if [ "$(id -u)" -ne 0 ]; then
-  chmod 000 .ai/project/config.yml
+chmod 000 .ai/project/config.yml
+# Superutilisateur ou Windows : le fichier reste lisible, le cas n'existe pas.
+if [ ! -r .ai/project/config.yml ]; then
   run_err "$SCRIPT" --staged
   chmod 644 .ai/project/config.yml
   expect_unreadable "fichier sans droit de lecture" trivial_max_lines
 fi
+chmod 644 .ai/project/config.yml
 # Repli sur .ai/config.yml : la clé que .ai/project/config.yml ne déclare pas y est cherchée.
 set_config $'review:\n  trivial_max_lines: 40\n'
 mkdir .ai/config.yml; lines 2 NOTES.md; git add NOTES.md
@@ -591,10 +593,10 @@ for i in 1 2 3 4 5 6 7 8; do printf 'h\n' > ".githooks/h$i"; done
 run
 check "huit signaux : six raisons et le compte du reste" "1" "$(printf '%s\n' "$OUT" | sed -n 1p | grep -c '^REVIEW_LEVEL: risky reasons=gate:.githooks/h1,.*,gate:.githooks/h6,+2$')"
 printf 'x\n' >> src/app.sh
-before="$(git status --porcelain | sort | tr '\n' '|')"; idx_before="$(git ls-files -s | shasum)"
+before="$(git status --porcelain | sort | tr '\n' '|')"; idx_before="$(git ls-files -s | cksum)"
 run
 check "lecture seule : git status inchangé" "$before" "$(git status --porcelain | sort | tr '\n' '|')"
-check "lecture seule : index inchangé" "$idx_before" "$(git ls-files -s | shasum)"
+check "lecture seule : index inchangé" "$idx_before" "$(git ls-files -s | cksum)"
 fresh
 
 # --- Modes de périmètre ------------------------------------------------------------------------------------------

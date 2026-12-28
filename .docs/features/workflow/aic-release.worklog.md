@@ -84,3 +84,11 @@
 ## 2026-12-18 — aic-fleet-status sans here-string (core/tubes-lecteur-sortie-precoce)
 
 - Les cinq lecteurs qui sortaient tôt de `aic-fleet-status.sh` lisent désormais toute leur entrée, sans `<<<` : le script reste utilisable sans dossier temporaire (`test-aic-fleet-status`, ligne 441). Aucun changement de comportement.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `aic-fleet-status.sh` empêche la réécriture de `révision:chemin`.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `test-aic-fleet-status.sh` : le cas du dossier nommé avec `*` ne tourne pas sous Windows, qui interdit ce nom.

@@ -1051,7 +1051,7 @@ run_dev() (
   if [[ -n "$cockpit" ]]; then
     case "$cockpit" in
       "~"|"~/"*) cockpit_dir="$HOME${cockpit#\~}" ;;
-      /*)        cockpit_dir="$cockpit" ;;
+      /*|[A-Za-z]:[\\/]*) cockpit_dir="$cockpit" ;;
       *)         cockpit_dir="$repo_root/$cockpit" ;;
     esac
   fi
@@ -1464,6 +1464,8 @@ run_repair_copier_metadata() {
         ;;
     esac
   done
+  # Copier sous Windows ne lit pas `/c/depot`, la forme de Git Bash.
+  case "${OSTYPE:-}:$src_path" in msys*:/*|cygwin*:/*) src_path="$(cygpath -m "$src_path")" ;; esac
 
   local answers_file="$repo_root/.copier-answers.yml"
   local status="absent"

@@ -23,6 +23,7 @@ import datetime
 import os
 import re
 import subprocess
+import sys
 
 PROOF = re.compile(r"^\.docs/features/[^/]+/[^/]+/review/(\d{4}-\d{2}-\d{2})-([^/]+)\.md$")
 # La forme exacte écrite par auto-worklog-flush.sh, et rien d'autre : une ligne ajoutée à la main,
@@ -55,8 +56,8 @@ def main():
     parser.add_argument("--appliquer", action="store_true")
     args = parser.parse_args()
 
-    os.chdir(subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True).stdout.strip())
-    listed = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True, text=True).stdout
+    os.chdir(subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True, encoding="utf-8", errors="surrogateescape").stdout.strip())
+    listed = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True, encoding="utf-8", errors="surrogateescape").stdout
     tracked = [p for p in listed.split("\0") if p and os.path.isfile(p) and not os.path.islink(p)]
     journals = [p for p in tracked if p.startswith(".docs/features/") and p.endswith(".worklog.md")]
     proofs = [p for p in tracked if PROOF.match(p)]
@@ -111,4 +112,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Sous Windows, la sortie n'est pas en UTF-8 par défaut et les accents feraient échouer l'affichage.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

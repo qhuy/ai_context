@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -315,6 +316,11 @@ func main() {
 	if has("sigterm-ignored") {
 		signal.Ignore(syscall.SIGTERM)
 		stopSignals = []os.Signal{os.Interrupt}
+		if runtime.GOOS == "windows" {
+			// CTRL_BREAK arrives as os.Interrupt: received, never read.
+			signal.Notify(make(chan os.Signal, 1), os.Interrupt)
+			stopSignals = []os.Signal{syscall.SIGTERM}
+		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), stopSignals...)
 	defer stop()

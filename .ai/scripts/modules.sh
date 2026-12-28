@@ -48,7 +48,8 @@ fi
 names=() states=() labels=() path_modules=() paths=()
 while IFS=$'\t' read -r kind a b _ d || [[ -n "$kind" ]]; do
   case "$kind" in
-    module) names+=("$a"); states+=("$b"); labels+=("${d%$'\r'}") ;;
+    # Retour chariot retiré hors de la liste : sous Windows, bash l'efface du motif dans `+=( … )`.
+    module) d="${d%$'\r'}"; names+=("$a"); states+=("$b"); labels+=("$d") ;;
     chemin)
       b="${b%$'\r'}"
       # La liste désigne ce qui peut être supprimé : un chemin qui sort du projet ou qui vise

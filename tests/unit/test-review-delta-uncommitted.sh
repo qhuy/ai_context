@@ -16,6 +16,8 @@ set -uo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)" || exit 1
 repo_root="$(cd "$script_dir/../.." && pwd)" || exit 1
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 
 # shellcheck source=../../.ai/scripts/_lib.sh
 . "$repo_root/.ai/scripts/_lib.sh"
@@ -98,13 +100,15 @@ else
 fi
 
 # Cas 6 : path tricky avec espaces et ` -> ` (porcelain -z robuste)
-echo "tricky" > "src/a -> b.txt"
+# Windows interdit `>` dans un nom de fichier (Git Bash le remplace) : flèche sans chevron.
+arrow="src/a -> b.txt"; ! on_windows || arrow="src/a - b.txt"
+echo "tricky" > "$arrow"
 echo "spaces" > "src/with spaces.txt"
 output=$(collect_uncommitted_paths)
-if grep -Fxq -- "src/a -> b.txt" <<< "$output"; then
+if grep -Fxq -- "$arrow" <<< "$output"; then
   pass "cas 6: path contenant ' -> ' visible (porcelain -z)"
 else
-  fail "cas 6: 'src/a -> b.txt' manquant : $output"
+  fail "cas 6: '$arrow' manquant : $output"
 fi
 if grep -Fxq -- "src/with spaces.txt" <<< "$output"; then
   pass "cas 6b: path avec espaces visible"

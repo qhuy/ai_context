@@ -13,6 +13,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-stop-doc-gate.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -146,12 +148,12 @@ grep -q 'auto' .docs/features/core/sample.worklog.md || fail "l'archivage aurait
 # ── Cas 8 : tests rapides déclarés (quality.fast_test_cmd) ──
 git add -A >/dev/null && git commit -qm "chore: avant tests rapides" >/dev/null
 runs="$tmp.runs"; : > "$runs"
-trap 'rm -rf "$tmp" "$runs" "$runs.ok"' EXIT
+trap 'rm -rf "$tmp" "$runs" "$runs.ok" "$runs.pid"' EXIT
 cat > quick.sh <<SH
 echo run >> "$runs"
 grep -q 'casse' src/app.ts && { echo "ECHEC_ATTENDU"; exit 1; }
-grep -q 'lent' src/app.ts && sleep 30
-grep -q 'enfant' src/app.ts && { sleep 4321 & }
+grep -q 'lent' src/app.ts && sleep 200
+grep -q 'enfant' src/app.ts && { sleep 4321 & echo "\$!" > "$runs.pid"; }
 grep -q 'rapport' src/app.ts && { cat /proc/sys/kernel/random/uuid > rapport.txt 2>/dev/null || date > rapport.txt; exit 1; }
 grep -q 'dehors' src/app.ts && { [ -f "$runs.ok" ] || exit 1; }
 exit 0
@@ -202,7 +204,7 @@ SECONDS=0
 out="$(stop)"
 jq -e '.decision == null and (.systemMessage | contains("sans verdict"))' <<<"$out" >/dev/null \
   || fail "tests trop longs : signalés, non bloquants"
-[[ "$SECONDS" -lt 15 ]] || fail "tests trop longs : la commande devait être arrêtée"
+[[ "$SECONDS" -lt 100 ]] || fail "tests trop longs : la commande devait être arrêtée (${SECONDS} s)"
 
 # Un rouge réparé hors du dépôt n'est plus annoncé rouge.
 edit 'dehors'
@@ -222,18 +224,23 @@ jq -e '.decision == null and (.systemMessage | contains("toujours rouges"))' <<<
 rm -f rapport.txt
 
 # Aucun processus de test ne survit, ni à une fin normale ni à une interruption.
-alive() { ps -eo args 2>/dev/null | grep -c "^sleep $1\$" || true; }
+alive() {
+  local pid; pid="$(cat "$runs.pid" 2>/dev/null)" && [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null || return 1
+  # Tué mais pas encore relevé par son parent (état Z) : arrêté. Le `ps` de Windows n'a pas -o.
+  on_windows || case "$(ps -o stat= -p "$pid" 2>/dev/null)" in Z*|"") return 1 ;; esac
+}
 edit 'enfant'
 out="$(stop)"
 sleep 0.3
-[[ -z "$out" && "$(alive 4321)" == 0 ]] || fail "processus laissé par les tests après une fin normale"
+[[ -z "$out" && -s "$runs.pid" ]] && ! alive || fail "processus laissé par les tests après une fin normale"
 edit 'interrompu'
-AI_CONTEXT_FAST_TEST_CMD='sleep 4322' bash .ai/scripts/stop-doc-gate.sh </dev/null >/dev/null 2>&1 & gate=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do [[ "$(alive 4322)" == 0 ]] || break; sleep 0.3; done
-[[ "$(alive 4322)" != 0 ]] || fail "le test interrompu n'a pas démarré"
+rm -f "$runs.pid"
+AI_CONTEXT_FAST_TEST_CMD="echo \$\$ > '$runs.pid'; exec sleep 4322" bash .ai/scripts/stop-doc-gate.sh </dev/null >/dev/null 2>&1 & gate=$!
+for _ in {1..200}; do ! alive || break; sleep 0.3; done
+alive || fail "le test interrompu n'a pas démarré"
 kill -TERM "$gate"; wait "$gate" 2>/dev/null || true
 sleep 0.3
-[[ "$(alive 4322)" == 0 ]] || fail "processus laissé par les tests après une interruption"
+! alive || fail "processus laissé par les tests après une interruption"
 
 # Un changement déjà commité reste testé tant que la branche par défaut ne l'a pas.
 git update-ref refs/remotes/origin/main HEAD

@@ -364,3 +364,7 @@ docs(workflow): clore la fiche knowledge-rule-copy-campaign
 - Preuves et décomptes : `.docs/features/core/tubes-lecteur-sortie-precoce.worklog.md`.
 
 - 2026-12-21 — surface traversée par `workflow/knowledge-publish-search-link` (réglages de la barrière illisibles) : `check-links --gate` s'arrête en erreur (code 1) quand `knowledge.copies_strict` ne se lit pas, au lieu de passer pour « non strict » ; une phrase du contrat des codes le dit. Aucun autre changement.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-knowledge-copy-campaign.sh`, `test-knowledge-rule-copies.sh`.

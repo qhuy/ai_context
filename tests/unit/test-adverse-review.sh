@@ -6,6 +6,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/windows.sh
+. "$PWD/tests/lib/windows.sh"
+# Outils du système, sans les CLI du poste ; git est dans /mingw64/bin sous Git Bash.
+sys_path=/usr/bin:/bin; ! on_windows || sys_path="$sys_path:/mingw64/bin:$(dirname "$(type -P git)")"
 SCRIPT="$PWD/.ai/scripts/adverse-review.sh"
 
 fails=0
@@ -59,7 +63,7 @@ check "--adverse=self sans auteur : code retour 0" "0" "$rc"
 check "--adverse=self sans auteur : raison nommée" "host-inconnu" "$(reason_of "$out")"
 check "host-inconnu : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
 
-out="$(PATH=/usr/bin:/bin bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
+out="$(PATH="$sys_path" bash "$SCRIPT" --adverse=codex 2>/dev/null)"; rc=$?
 check "binaire absent : code retour 0" "0" "$rc"
 check "binaire absent : raison nommée" "binaire-absent" "$(reason_of "$out")"
 check "binaire absent : aucun champ d'intégrité avant tentative" "" "$(integrite_of "$out")"
@@ -144,9 +148,9 @@ VERDICT: go}" > "$out"
 exit "${FAUX_CODEX_RC:-0}"
 FAUX_CODEX_REPLI
 chmod +x "$tmp/bin/codex"
-jq_bin="$(command -v jq)"
-ln -sf "$jq_bin" "$tmp/bin/jq"
-export PATH="$tmp/bin:/usr/bin:/bin"
+jq_bin="$(type -P jq)"
+link_tool "$jq_bin" "$tmp/bin" jq
+export PATH="$tmp/bin:$sys_path"
 
 out="$(bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "delta vide : code retour 0" "0" "$rc"
@@ -224,7 +228,7 @@ check "sortie blanche : intégrité contrôlée" "intacte" "$(integrite_of "$out
 mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
 : > "$tmp/codex.args"
 rc=0
-out="$(PATH="$tmp/bin:/usr/bin:/bin" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
+out="$(PATH="$tmp/bin:$sys_path" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
   --adverse=claude --author=codex \
   --model=claude-review --effort=high \
   --author-model=codex-author --author-effort=xhigh \
@@ -307,7 +311,7 @@ check "repli sans modèle auteur : aucune preuve" "absente" \
   "$([ -e "$tmp/repli-sans-modele.md" ] && echo presente || echo absente)"
 mv "$tmp/bin/claude" "$tmp/bin/claude.absent"
 : > "$tmp/codex.args"
-out="$(PATH="$tmp/bin:/usr/bin:/bin" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
+out="$(PATH="$tmp/bin:$sys_path" FAUX_CODEX_ARGS="$tmp/codex.args" bash "$SCRIPT" \
   --adverse=claude --author=codex --model=claude-review --effort=high 2>/dev/null)" || true
 mv "$tmp/bin/claude.absent" "$tmp/bin/claude"
 check "binaire absent sans modèle auteur : raison nommée" "modele-auteur-absent" "$(reason_of "$out")"
@@ -337,7 +341,7 @@ check "provider non supporté : repli nommé" "provider-non-supporte" "$(reason_
 
 # TFVC sans client `tf` exploitable : fail-closed, jamais un périmètre vide
 # silencieux qui ferait relire « rien » comme si tout allait bien.
-out="$(AI_CONTEXT_VCS_PROVIDER=tfvc PATH=/usr/bin:/bin:"$tmp/bin" bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
+out="$(AI_CONTEXT_VCS_PROVIDER=tfvc PATH="$sys_path":"$tmp/bin" bash "$SCRIPT" --adverse=claude 2>/dev/null)"; rc=$?
 check "TFVC sans client tf : code retour 0" "0" "$rc"
 check "TFVC sans client tf : repli nommé" "perimetre-indisponible" "$(reason_of "$out")"
 

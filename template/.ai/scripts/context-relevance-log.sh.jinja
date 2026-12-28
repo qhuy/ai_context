@@ -24,24 +24,28 @@ log_file="$repo_root/.ai/.context-relevance.jsonl"
 rotation_mb="${AI_CONTEXT_RELEVANCE_ROTATION_MB:-10}"
 [[ "$rotation_mb" =~ ^[0-9]+$ ]] || rotation_mb=10
 rotation_bytes=$((rotation_mb * 1024 * 1024))
-context_lock_dir="${AI_CONTEXT_RELEVANCE_LOCK_DIR:-${TMPDIR:-/tmp}/.ai-context-$(id -u 2>/dev/null || echo user)-context-relevance-lock}"
+context_lock_dir="${AI_CONTEXT_RELEVANCE_LOCK_DIR:-${TMPDIR:-/tmp}/.ai-context-$(id -u 2>/dev/null || echo user)-context-relevance.lock}"
+
+# Même verrou que _aic_lock_take et _aic_lock_drop de _lib.sh, que ce script ne charge pas :
+# `mkdir` ne suffit pas, celui d'Ubuntu 26.04 peut servir deux processus.
+take_lock() { ( set -C; printf '' > "$context_lock_dir" ) 2>/dev/null; }
+drop_lock() { rm -f "$context_lock_dir" 2>/dev/null || rmdir "$context_lock_dir" 2>/dev/null; }
 
 with_context_relevance_lock() {
   local tries=0
   local max_tries=30
   local stale_min="${AI_CONTEXT_RELEVANCE_LOCK_STALE_MIN:-1}"
-  while ! mkdir "$context_lock_dir" 2>/dev/null; do
-    if [[ -d "$context_lock_dir" ]] && find "$context_lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
-      rmdir "$context_lock_dir" 2>/dev/null || true
-      continue
+  while ! take_lock; do
+    if [[ -e "$context_lock_dir" ]] && find "$context_lock_dir" -maxdepth 0 -mmin "+$stale_min" 2>/dev/null | grep . >/dev/null; then
+      drop_lock && continue
     fi
     tries=$((tries + 1))
     [[ "$tries" -ge "$max_tries" ]] && return 0
     sleep 0.1
   done
-  trap 'rmdir "$context_lock_dir" 2>/dev/null || true' EXIT INT TERM
+  trap 'drop_lock || true' EXIT INT TERM
   "$@" || true
-  rmdir "$context_lock_dir" 2>/dev/null || true
+  drop_lock || true
   trap - EXIT INT TERM
   return 0
 }
@@ -67,6 +71,8 @@ append_jsonl() {
 
 # jq indisponible → silently no-op (best-effort).
 command -v jq >/dev/null 2>&1 || exit 0
+# Un jq natif Windows (Git Bash) termine ses lignes par CRLF : `-b` les rend telles quelles.
+case "${OSTYPE:-}" in msys*|cygwin*) jq() { command jq -b "$@"; } ;; esac
 
 cmd="${1:-}"
 shift 2>/dev/null || true

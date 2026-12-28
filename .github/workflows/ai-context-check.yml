@@ -13,6 +13,7 @@ on:
       - 'CHANGELOG.md'
       - 'PROJECT_STATE.md'
       - 'copier.yml'
+      - '.gitattributes'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
       # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une
@@ -43,6 +44,7 @@ on:
       - 'CHANGELOG.md'
       - 'PROJECT_STATE.md'
       - 'copier.yml'
+      - '.gitattributes'
       - 'docs/variables.md'
       - '.github/workflows/review-evidence.yml'
       # check-text-hygiene lit tous les fichiers suivis : sans ces racines, une
@@ -163,6 +165,9 @@ jobs:
       # est absent — ce workflow ne l'installe pas (couverture complète :
       # template-smoke-test, qui joue la même suite avec copier).
       - name: tests unitaires (suite complète)
+        env:
+          # Trois tests y dépassent 30 minutes sous Windows, à quatre sur quatre cœurs.
+          AI_CONTEXT_TEST_MAX_SECONDS: "5400"
         run: bash tests/run-unit-tests.sh
 
       - name: check-shims

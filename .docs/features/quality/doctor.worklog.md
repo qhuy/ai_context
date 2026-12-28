@@ -44,3 +44,7 @@
 ## 2026-12-26 — surface traversée par `core/feature-mesh`
 
 - `doctor.sh` reconnaît yq v4 en l'essayant (`yq_v4`) au lieu de lire son numéro, et donne le lien d'installation. Détail et preuves : journal de `core/feature-mesh`, même date.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-doctor-hooks.sh`.

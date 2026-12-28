@@ -510,3 +510,11 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   fichier ; un fichier absent est un échec. `test-parallele.sh` couvre les deux sens. `check-dogfood-drift.sh` ne crée aucun
   autre processus entre ses six lancements et son attente : risque négligeable.
 - Relecture de ce correctif : « go avec réserves ». Un volet tué par SIGTERM passait pour réussi ; corrigé et testé.
+
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- `run-unit-tests.sh` demande de vrais liens symboliques sous Windows.
+
+## 2026-12-28 — verrou par fichier (`quality/index-lock-contract`)
+
+- Nom du verrou de l'index mis à jour dans le commentaire de `run-unit-tests.sh` et dans la fiche.

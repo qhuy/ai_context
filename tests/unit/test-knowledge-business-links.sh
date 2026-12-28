@@ -9,6 +9,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/aic-knowledge-business.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/tmp"
@@ -205,12 +207,12 @@ mkdir -p "$noyq"
 for d in /usr/bin /bin; do
   for f in "$d"/*; do
     [[ -x "$f" && ! -d "$f" ]] || continue
-    [[ "$(basename "$f")" == "yq" ]] && continue
-    ln -sf "$f" "$noyq/$(basename "$f")" 2>/dev/null || true
+    case "${f##*/}" in yq|yq.exe) continue ;; esac
+    link_tool "$f" "$noyq" 2>/dev/null || true
   done
 done
-ln -sf "$(command -v jq)" "$noyq/jq"
-ln -sf "$(command -v git)" "$noyq/git"
+link_tool "$(type -P jq)" "$noyq" jq
+link_tool "$(type -P git)" "$noyq" git
 [[ ! -e "$noyq/yq" ]] || fail "le dossier de test sans yq contient yq"
 if PATH="$noyq" command -v yq >/dev/null 2>&1; then
   fail "yq reste trouvable avec le PATH restreint"

@@ -244,6 +244,10 @@
   étranger rendu. Le volet réel React refuse un fichier étranger après la construction en conteneur.
 - Playwright 1.59.1 fige `playwright install` avec Node 26 : HANDOFF vers `core/starter-expo-app` et `core/starter-react-web`.
 
+## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
+
+- test adapté à Git Bash, mêmes vérifications ailleurs : `test-starter-engine.sh`.
+
 ## 2026-12-27 — Cache Go supprimable et fin du volet réel
 - Constat : sur GitHub, `copier-floor` réussit tous ses essais puis rend le code 1 : `rm -rf` ne peut pas effacer
   `apps/api/bin/.go/mod`. Invisible en local, où les essais tournent en administrateur.
@@ -252,3 +256,11 @@
 - Correction : `-modcacherw` dans les trois `Dockerfile.toolchain` des backs, contrôlé par
   `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
   comme les six tests de projets de départ.
+
+## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
+
+- Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.
+
+## 2026-12-27 — Rapport d'un échec de la matrice
+
+- Quand `make check` échoue dans la matrice, `test-starter-engine.sh` montre aussi les lignes `FAIL` de la suite de conformité, pas seulement les trente dernières lignes.

@@ -29,6 +29,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "✗ $1" >&2; exit 1; }
 ok() { echo "  ✓ $1"; }
+# shellcheck source=../lib/windows.sh
+. "$repo_root/tests/lib/windows.sh"
 
 require="${AIC_STARTER_REQUIRE_TOOLS:-0}"
 for bin in copier go make jq yq; do
@@ -102,10 +104,11 @@ cmp -s "$contract" "$repo_root/template/apps/api/openapi.yaml" || fail "le contr
 echo "═══ Construction : suite de conformité et serveur factice ═══"
 ( cd "$conf_dir" && go build -o "$tmp/conformance" . ) >"$tmp/build.log" 2>&1 \
   || { cat "$tmp/build.log"; fail "construction de la suite échouée"; }
-( cd "$repo_root/tests/conformance/fakeserver" && go build -o "$tmp/fakeserver" . ) >"$tmp/build-fake.log" 2>&1 \
+# Go ne lance un programme sous Windows que si son nom porte une extension connue.
+fake="$tmp/fakeserver$(go env GOEXE)"
+( cd "$repo_root/tests/conformance/fakeserver" && go build -o "$fake" . ) >"$tmp/build-fake.log" 2>&1 \
   || { cat "$tmp/build-fake.log"; fail "construction du serveur factice échouée"; }
 conf="$tmp/conformance"
-fake="$tmp/fakeserver"
 ok "suite construite depuis le rendu, serveur factice construit depuis tests/conformance"
 
 echo "═══ Émetteur de jetons : tests unitaires Go, analyse statique ═══"
@@ -429,21 +432,30 @@ case "$witness_jobs" in ''|*[!0-9]*) fail "AIC_STARTER_WITNESS_JOBS=$witness_job
 [[ "$witness_jobs" -ge 1 && "$witness_jobs" -le 256 ]] || fail "AIC_STARTER_WITNESS_JOBS=$witness_jobs : entier de 1 à 256 attendu"
 declared=0
 for w in $witnesses; do declared=$((declared + 1)); done
+[[ "$declared" -ge 176 ]] || fail "témoins : $declared variantes déclarées, au moins 176 attendues (une variante a disparu de la liste)"
+# Windows refuse d'effacer un journal que la suite tient ouvert : ces deux défauts n'y existent pas.
+if on_windows; then
+  for w in log-removed-at-stop:AUT-7 stderr-removed-at-stop:AUT-7; do
+    [[ "$witnesses" == *" $w"* ]] || fail "témoins : $w absent de la liste"
+    witnesses="${witnesses/ $w/}"; declared=$((declared - 1))
+  done
+fi
 ( export -f run_witness; export conf contract fake tmp
   printf '%s\n' $witnesses | xargs -n 1 -P "$witness_jobs" bash -c 'run_witness "$1"' _ ) \
   || fail "témoins : la file des variantes s'est arrêtée en erreur"
 count=0
 for f in "$tmp"/w-*.res; do [[ -f "$f" ]] && count=$((count + 1)); done
 [[ "$count" -eq "$declared" ]] || fail "témoins : $count variantes jouées pour $declared déclarées (doublon dans la liste ou variante non jouée)"
-[[ "$declared" -ge 176 ]] || fail "témoins : $declared variantes déclarées, au moins 176 attendues (une variante a disparu de la liste)"
+bad=""
 for w in $witnesses; do
   defect="${w%%:*}" want="${w#*:}"
   case "$(cat "$tmp/w-$defect.res" 2>/dev/null || echo absent)" in
     ok) ;;
-    vert) fail "témoin $defect : la suite reste verte" ;;
-    *) tail -30 "$tmp/w-$defect.log"; fail "témoin $defect : rouge, mais sans échec sous $want" ;;
+    vert) bad="$bad ; $defect : la suite reste verte" ;;
+    *) tail -30 "$tmp/w-$defect.log"; bad="$bad ; $defect : rouge, mais sans échec sous $want" ;;
   esac
 done
+[[ -z "$bad" ]] || fail "témoins${bad# ;}"
 # Aucun secret écrit exprès par un témoin n'atteint le rapport d'exec, ni en clair ni échappé.
 for leak in callback-500-refresh:last_token back-exit-token:leaked_token back-hang-token:leaked_token \
             callback-500-session:last_session callback-500-session-escaped:last_session; do
@@ -476,7 +488,7 @@ jq -e '.accessTokenLifespan == 300 and .ssoSessionIdleTimeout == 1800 and .ssoSe
 bad="$(jq -r '.. | objects | select(has("value")) | .value | strings | select(startswith("dev-only-") | not)' "$realm")"
 [[ -z "$bad" ]] || fail "IdP : valeur secrète qui ne commence pas par dev-only- : $bad"
 has_docker=0
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then has_docker=1; fi
+if command -v docker >/dev/null 2>&1 && [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]] && docker compose version >/dev/null 2>&1; then has_docker=1; fi
 if [[ "$require" == 1 || "${AIC_STARTER_LIVE:-0}" == 1 ]]; then
   [[ "$has_docker" -eq 1 ]] || fail "prérequis absent : Docker avec Compose v2 (volet conteneur demandé)"
   docker_project="$proj"
