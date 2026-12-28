@@ -41,6 +41,10 @@ for f in template/.ai/regle.md tests/unit/test-court.sh README.md; do
 done
 g rm -q template/apps/api/main.go; g commit -qm retrait
 [[ -n "$(bash tests/ci-selection.sh longs --base=main)" ]] || fail "fichier supprimé non vu"
+# Registre relu avec des fins de ligne Windows, sans changement enregistré : même réponse.
+sed 's/$/\r/' tests/test-modules.conf > "$tmp/crlf"; cp "$tmp/crlf" tests/test-modules.conf
+[[ "$(bash tests/ci-selection.sh longs --base=main)" == tests/unit/test-long.sh ]] || fail "registre en fins de ligne Windows : retrait non vu"
+[[ "$(bash tests/ci-selection.sh courants)" == tests/unit/test-court.sh ]] || fail "registre en fins de ligne Windows : test long pris pour un court"
 ok "changement, ajout et retrait du code de départ vus ; règle, test court et page ignorés"
 
 echo "[3/4] un doute garde les tests longs, un mauvais appel est refusé"

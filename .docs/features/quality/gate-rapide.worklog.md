@@ -521,3 +521,7 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
   calculé. `ai-context-check` installe donc Copier : 13 tests courts en ont besoin.
 - Vérifié : `test-ci-selection.sh`, `test-controles-github.sh`, actionlint sans nouvel avis, constats du 27 rejoués.
 - Non vérifié ici : le passage réel sur GitHub, Windows compris.
+
+## 2026-12-28 — registre lu avec des fins de ligne Windows
+
+- `test-ci-selection` était rouge sous Windows : Git y réécrit `tests/test-modules.conf` en CRLF, le chemin lu gardait un retour chariot et le retrait d'un fichier du code de départ passait inaperçu. `tests/ci-selection.sh` retire ces retours chariot ; un cas de test le garde, rouge sans la correction.

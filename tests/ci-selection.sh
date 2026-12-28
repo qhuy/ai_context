@@ -28,7 +28,10 @@ case "$#:${2:-}" in
   *) usage ;;
 esac
 
-longs="$(sed -n 's/^test \(.*\)$/\1/p' "$registry" 2>/dev/null)"
+# Git pour Windows peut réécrire le registre avec des fins de ligne CRLF : un nom suivi d'un retour chariot ne
+# correspondrait plus à aucun fichier, et un changement du code de départ passerait inaperçu.
+lignes="$(tr -d '\r' 2>/dev/null < "$registry")"
+longs="$(sed -n 's/^test \(.*\)$/\1/p' <<<"$lignes")"
 [[ -n "$longs" ]] || { echo "ci-selection.sh : aucun test long lu dans $registry" >&2; exit 2; }
 
 # Vrai si un fichier dont dépendent les tests longs a changé depuis $base, ou si on ne peut pas le savoir.
@@ -38,7 +41,7 @@ concerned() {
   local kind name path n specs=(tests/ci-selection.sh tests/run-unit-tests.sh tests/lib "$registry" .github/workflows/template-smoke-test.yml)
   while read -r kind name path; do
     [[ "$kind" == module ]] && specs+=(":(glob)$path" ":(glob)$path/**")
-  done < "$registry"
+  done <<<"$lignes"
   while IFS= read -r n; do specs+=("tests/unit/$n.sh"); done <<<"$longs"
   git diff --quiet "$base...HEAD" -- "${specs[@]}" 2>/dev/null && return 1
   return 0
