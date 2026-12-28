@@ -595,3 +595,12 @@
   réponses des 15 essais sont gardés hors du dépôt, sur le poste de Huy, avec les notes de la session.
 - Reste à décider par Huy : corriger le cadrage, qui dit encore ses seuils de gain « déjà fixés » et annonce ce lot comme prochaine étape.
   `next_decision_date` de la fiche reste dépassée.
+
+## 2026-12-28 — cadrage « évaluer la qualité réelle » aligné sur l'arrêt du lot
+
+- Accord de Huy pour corriger deux points devenus faux dans `.docs/frames/2026-12-18-mesure-regles-suivies-et-place-de-la-maitrise.md`.
+- Seuils de gain : ils étaient dits « déjà fixés ». Ils sont présentés comme une proposition à partir de dix cas de validation ; en dessous, on ne
+  publie que la liste des cas gagnés et perdus, sans seuil en points.
+- Prochaine étape : le premier lot y est écrit comme arrêté (en-tête, État, Incertitudes avec le résultat et ses limites, Plan de la reprise). La
+  décision en attente n° 8 est marquée close et la mention « avec le premier lot » de la décision 2 devient « avec un prochain lot » : même défaut.
+- Aucun banc, aucun protocole, aucune règle modifiés.
