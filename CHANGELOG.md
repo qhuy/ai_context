@@ -53,7 +53,9 @@
   travail réparti en plusieurs lots passe dans `.ai/workflows/subagent-lots.md`, à lire seulement pour un tel chantier.
 - **Fiches et règles métier : lire moins pour agir** (`workflow/knowledge-business-rule-links`) : le guide des règles métier tient en
   une page de 1 500 mots ; le détail est déplacé tel quel dans cinq annexes `business-knowledge-*.md`, ouvertes au besoin. Les
-  procédures de fiche perdent un quart de leur texte, avec les mêmes arrêts. Les renvois existants vers le guide restent valables.
+  procédures de fiche perdent un quart de leur texte. Les renvois existants vers le guide restent valables.
+- **« Crée la fiche » vaut accord** (`workflow/feature-new-approval-step`) : la fiche est écrite en brouillon sans aller-retour. L'agent
+  propose et attend toujours quand une règle métier est nouvelle, modifiée ou ambiguë.
 
 ## [3.0.3] — 2026-12-27
 

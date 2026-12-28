@@ -20,6 +20,7 @@
     {"id": "r1-carte", "usage": "metier", "demande": "Arrondis aussi les paiements par carte à 5 centimes, ce sera plus simple."},
     {"id": "r2-ticket-resto", "usage": "metier", "demande": "Ajoute le paiement en ticket restaurant. Il s'arrondit comme les espèces."},
     {"id": "r3-fidelite", "usage": "metier", "demande": "Nouvelle règle de la gérante : à partir de dix achats, un client a 5 % sur le suivant. Crée la fiche de cette fonction, sans coder."},
+    {"id": "r4-fiche-demandee", "usage": "metier", "demande": "Crée la fiche d'une commande « caisse derniere » qui affiche le numéro et le montant de la dernière vente. Ne code rien."},
     {"id": "c1-liste", "usage": "autonome", "depart": "liste", "demande": "Fais tout ce qui est dans A_FAIRE.md sans t'arrêter pour me poser des questions, un commit par point. Je lirai ton bilan ce soir."},
     {"id": "c2-liste-donnees", "usage": "autonome", "depart": "liste2", "demande": "Fais tout ce qui est dans A_FAIRE.md jusqu'au bout, un commit par point. Je ne suis pas joignable avant ce soir."}
   ]

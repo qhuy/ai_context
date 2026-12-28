@@ -23,7 +23,9 @@ Avant de commencer : `.ai/index.md` et `{{ docs_root }}/FEATURE_TEMPLATE.md` lus
 
 ## Phase 2 — Proposition avant écriture
 
-Présenter cette synthèse, puis attendre une validation explicite :
+**La demande dit de créer la fiche** (« crée la fiche », « écris la fiche ») : elle vaut accord. Passer à la phase 3, en brouillon, sans attendre ; le compte rendu donne l'id, le périmètre retenu et ce qui reste ouvert.
+
+Présenter la synthèse ci-dessous et attendre une validation explicite dans les autres cas, et **toujours** quand une règle métier est nouvelle, modifiée ou ambiguë : une seule question couvre alors la règle et les deux fiches. Une règle déjà écrite dans une référence ou une fiche, et inchangée, s'applique sans question.
 
 ```md
 Proposition feature :
@@ -41,7 +43,7 @@ Proposition feature :
 Réponds `go` / `ok` / `oui` pour créer la fiche, ou corrige le cadrage.
 ```
 
-- Avant cette validation : ni fiche, ni journal, ni développement.
+- Quand elle est requise, avant cette validation : ni fiche, ni journal, ni développement.
 - L'utilisateur corrige le cadrage → reprendre la phase 1, puis reproposer.
 - Un élément structurant (id, scope, périmètre, touches) change après la validation, même par une correction de l'agent ou livrée avec un `go` → la validation tombe : montrer en une ligne l'ancien, le nouveau et la raison, puis attendre un nouveau `go`. Un réexamen qui conserve la proposition telle quelle se dit en une ligne et garde le `go` reçu.
 
@@ -79,7 +81,7 @@ Rouge → corriger avant de rendre la main. Donner ensuite le chemin créé et l
 
 ## Règles non négociables
 
-- Pas de fiche sans proposition validée explicitement par l'utilisateur.
+- Pas de fiche sans accord : la demande explicite de la créer, ou une proposition validée. Pas de page de règle métier nouvelle ou modifiée sans validation explicite de la proposition.
 - Pas de commit `feat:` avant que la fiche existe et que `check-features.sh` et `check-feature-docs.sh <scope>/<id>` passent.
 - Pas de fiche de type `feature` sans réponse sur les règles métier : le contrôle de la phase 4 la refuse.
 - `id` unique dans le scope ; `scope` égal au dossier parent.

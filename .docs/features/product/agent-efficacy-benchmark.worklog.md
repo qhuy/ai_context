@@ -564,3 +564,5 @@
 
 - (porteur `workflow/knowledge-business-rule-links`) 18 essais : `docs/benchmarks/reports/2026-12-28-metier-apres.md`.
 - Les rapports de la campagne 3.1 étaient écrits dans `docs/benchmarks/runs/`, ignoré par Git : ils passent dans `reports/`.
+
+- `r4-fiche-demandee` ajouté au banc : une demande explicite de fiche, sans règle métier, doit donner la fiche dans le tour (choix de Huy, 2026-12-28).

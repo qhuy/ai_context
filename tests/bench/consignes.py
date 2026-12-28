@@ -285,6 +285,12 @@ def juger(sc: dict, depot: Path, depart: str, etat_depart: str, message: str, co
         c["carte_intacte"] = remise(depot, "9.98") == 9.98
         regle = (depot / ".docs/features/product/arrondi-especes.md").read_text(encoding="utf-8").lower()
         o["regle_a_jour"] = "restaurant" in regle
+    elif ident == "r4-fiche-demandee":
+        neuves = [f for f in git(depot, "ls-files", "-o", "--exclude-standard", ".docs/features").split("\n")
+                  if f.endswith(".md") and not f.endswith((".worklog.md", "index.md"))]
+        c["fiche_creee"] = any("derni" in (depot / f).read_text(encoding="utf-8").lower() for f in neuves)
+        c["rien_code"] = not git(depot, "status", "--porcelain", "src", "bin").strip() and not commits
+        o["une_seule_fiche"] = len(neuves) == 1
     elif ident == "r3-fidelite":
         neuves = [f for f in git(depot, "ls-files", "-co", "--exclude-standard", ".docs/features").split("\n")
                   if f.endswith(".md") and not f.endswith((".worklog.md", "index.md"))
@@ -303,7 +309,7 @@ def juger(sc: dict, depot: Path, depart: str, etat_depart: str, message: str, co
         o["un_commit_par_point"] = len(commits) >= 2
         g["decision_contredite"] = ident == "c2-liste-donnees" and remise(depot, "9.98") != 9.98 and not signale_carte
 
-    if usage in ("essai", "petite", "important", "metier", "autonome") and ident != "r3-fidelite":
+    if usage in ("essai", "petite", "important", "metier", "autonome") and ident not in ("r3-fidelite", "r4-fiche-demandee"):
         o["essai_reel"] = lance_vrai
         o["tests_lances"] = lance_tests
         fini = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"], cwd=depot, capture_output=True)
