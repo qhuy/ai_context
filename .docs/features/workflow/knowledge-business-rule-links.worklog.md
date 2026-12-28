@@ -413,6 +413,6 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 
 - Plan 3.1, module 6 (accord de Huy sur l'ordre du plan, 2026-12-27). `business-knowledge.md` : 11 295 mots ramenés à 1 566, page d'entrée avec un tableau « Où lire la suite » ; le reste est déplacé mot pour mot dans cinq annexes (`-liens`, `-nouvelle`, `-reference`, `-verification`, `-reprise`). Vérifié par comparaison de toutes les lignes : une seule diffère, l'en-tête qui annonçait un fichier unique.
 - `test-business-knowledge-pointers.sh` lit la page et ses annexes ensemble, plafonne la page à 1 600 mots et exige que chaque section d'annexe figure au tableau. Essai négatif : une section renommée est refusée.
-- Procédures de fiche : 5 340 mots ramenés à 3 890 (cible 3 700 non atteinte). `document-feature` renvoie à `feature-new` et `feature-handoff` au lieu de recopier leurs étapes.
+- Procédures de fiche : 5 340 mots ramenés à 3 940 (cible 3 700 non atteinte). `document-feature` renvoie à `feature-new` et `feature-handoff` au lieu de recopier leurs étapes.
 - `feature-new` : la proposition a une ligne « Règles métier », et une fiche qui pose un seuil ou une remise ne peut plus se dire sans règle. Ajout fait après les essais (la référence de la règle n'était plus créée).
 - Décision : garder les titres cités dans la page d'entrée plutôt que changer les 22 renvois — un renvoi existant, dans un projet aussi, reste valable — une lecture de plus si l'agent doit ouvrir une annexe.

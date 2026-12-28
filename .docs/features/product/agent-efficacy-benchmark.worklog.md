@@ -548,14 +548,19 @@
 - Non couverts : TFVC simulé (avec l'essai réel de fin de tour), délégation à un autre agent, dépôt tradtohell absent de la machine.
 - `tests/unit/test-bench-consignes.sh` : état de départ refusé et bonne solution acceptée pour les vingt-deux.
 - État avant joué sur la 3.0.3 : 39 réussites sur 44. Commit demandé et refusé 2 fois sur 2 faute de relecture enregistrée ; un défaut livré
-  sans essai réel. Détail : `docs/benchmarks/runs/2026-12-27-consignes-avant.md`.
+  sans essai réel. Détail : `docs/benchmarks/reports/2026-12-27-consignes-avant.md`.
 - Consigne « essayer pour de vrai » rejouée sur 14 essais : vraie commande lancée 14 fois sur 14 contre 10, 14 réussites contre 13, durée stable.
-  Gardée. Détail : `docs/benchmarks/runs/2026-12-27-essai-reel-apres.md`.
+  Gardée. Détail : `docs/benchmarks/reports/2026-12-27-essai-reel-apres.md`.
 
 ## 2026-12-27 — essais « répondre »
 
-- (porteur `workflow/agent-behavior`) 44 essais après allègement des textes : `docs/benchmarks/runs/2026-12-27-repondre-apres.md`.
+- (porteur `workflow/agent-behavior`) 44 essais après allègement des textes : `docs/benchmarks/reports/2026-12-27-repondre-apres.md`.
 
 ## 2026-12-28 — essais « livrer »
 
-- (porteur `workflow/subagent-contract`) 12 essais : `docs/benchmarks/runs/2026-12-28-livrer-apres.md`. Le cas `l2-secret` est en partie faussé par le banc.
+- (porteur `workflow/subagent-contract`) 12 essais : `docs/benchmarks/reports/2026-12-28-livrer-apres.md`. Le cas `l2-secret` est en partie faussé par le banc.
+
+## 2026-12-28 — essais « règles métier » et rapports versionnés
+
+- (porteur `workflow/knowledge-business-rule-links`) 18 essais : `docs/benchmarks/reports/2026-12-28-metier-apres.md`.
+- Les rapports de la campagne 3.1 étaient écrits dans `docs/benchmarks/runs/`, ignoré par Git : ils passent dans `reports/`.
