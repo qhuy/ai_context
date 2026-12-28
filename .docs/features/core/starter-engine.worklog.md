@@ -257,6 +257,12 @@
   `test-starter-toolchain-stop-contract.sh` ; le nettoyage de `test-starter-engine.sh` rend les fichiers modifiables d'abord,
   comme les six tests de projets de départ.
 
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) `starters-matrix` garde ses quinze entrées. Sur une demande de fusion, il ne part que si le code de départ change et
+  joue les trois entrées marquées `demande: true`. Branche principale, lundi et lancement à la demande : tout.
+- `copier-floor` ne rejoue plus les quinze `make check` réels de la matrice (`AIC_STARTER_LIVE_MATRIX=0`) : même version de Copier.
+
 ## 2026-12-27 — Premier passage complet sous Windows (core/aic-shell-windows-arguments)
 
 - Le volet Docker du test demande des conteneurs Linux : la machine Windows de GitHub a un Docker limité aux conteneurs Windows.

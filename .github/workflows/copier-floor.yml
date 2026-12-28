@@ -8,7 +8,9 @@ name: copier-floor
 # relever le minimum avec une note de migration.
 
 on:
+  # Une branche est contrôlée par sa demande de fusion ; l'envoi ne l'est que sur la branche principale.
   push:
+    branches: [main]
     paths:
       - 'copier.yml'
       - 'template/**'
@@ -21,6 +23,12 @@ on:
       - 'tests/unit/test-tech-stack-presets.sh'
       - '.github/workflows/copier-floor.yml'
   workflow_dispatch: {}
+
+# Un nouvel envoi arrête les contrôles de la même demande de fusion. Les autres passages (branche
+# principale, planifiés, à la demande) ont chacun leur groupe : ils vont toujours au bout.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   copier-floor:

@@ -59,7 +59,7 @@ set -uo pipefail
 # rendus absolus avant le `cd` à la racine du dépôt, d'où les tests sont lancés.
 repo="$(cd "$(dirname "$0")/.." && pwd)" || exit 126
 
-# Tests qui ne doivent pas tourner en même temps que les autres : ils écrivent dans le
+# Tests qui ne doivent pas tourner en même temps que les autres. Les deux premiers écrivent dans le
 # dépôt lui-même, que d'autres tests lisent ou recopient. Les autres travaillent dans
 # leur propre dossier temporaire (mktemp) ou lisent le dépôt sans l'écrire.
 #   test-context-relevance.sh : déplace, écrit puis supprime .ai/.context-relevance.jsonl
@@ -67,9 +67,12 @@ repo="$(cd "$(dirname "$0")/.." && pwd)" || exit 126
 #   test-matcher-multi-level.sh : reconstruit l'index du dépôt (features-for-path sur le
 #   dépôt réel) ; le fichier temporaire .ai/.feature-index.json.XXXXXX, recopié par un test
 #   qui duplique le dépôt (test-project-overlay.sh), y fait échouer check-dogfood-drift.
-# Relevé : chaque test lancé seul, index du dépôt supprimé avant, `git status --ignored` et
+# Relevé pour ces deux-là : chaque test lancé seul, index du dépôt supprimé avant, `git status --ignored` et
 # `find -newer` comparés avant/après ; seuls ces deux tests écrivent dans le dépôt.
-SERIAL_TESTS=(test-context-relevance.sh test-matcher-multi-level.sh)
+# Deux autres chronomètrent un hook contre sa limite réelle de 3 s : sur une machine déjà occupée par
+# d'autres tests, ils mesuraient la charge et non le hook (rouges par moments sous macOS et Windows).
+#   test-hook-index-bounded-refresh.sh, test-hooks-sans-sous-processus.sh
+SERIAL_TESTS=(test-context-relevance.sh test-matcher-multi-level.sh test-hook-index-bounded-refresh.sh test-hooks-sans-sous-processus.sh)
 
 # Tests les plus longs, du plus long au moins long : placés en tête de la file, ils
 # démarrent dès le début au lieu d'attendre leur tour dans l'ordre alphabétique (le test
@@ -81,7 +84,7 @@ LONG_TESTS=(
   test-starter-engine.sh test-starter-api-contract.sh test-starter-dotnet-api.sh
   test-tech-stack-presets.sh test-dogfood-drift-extra.sh test-targeted-regressions.sh
   test-dev-report.sh test-project-overlay.sh test-dev-batch.sh test-starter-go-api.sh
-  test-adverse-review.sh test-starter-python-api.sh test-hook-index-bounded-refresh.sh
+  test-adverse-review.sh test-starter-python-api.sh
   test-starter-flutter-app.sh
 )
 

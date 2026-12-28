@@ -98,3 +98,7 @@ docs(core): lever le blocage CI des presets par une preuve locale sur Copier 9.1
 ## 2026-12-26 — règles d'une techno sans le module regles
 
 - Les fichiers `tech-*.md` et `stack-*.md` restent choisis par `back_tech` et `front_tech`. Sans le module `regles`, ils renvoient à `.ai/project/index.md` au lieu d'un fichier absent (`core/noyau-et-modules`).
+
+## 2026-12-27 — contrôles GitHub allégés
+
+- (porteur `quality/gate-rapide`, § Lot 4) `copier-floor` : un seul passage par contenu, et un envoi remplacé est arrêté. Tests inchangés.

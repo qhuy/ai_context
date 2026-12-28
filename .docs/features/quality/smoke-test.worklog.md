@@ -336,6 +336,10 @@ Les 42 appels `tests/unit/*.sh` du prélude (étapes `[0a/28]` à `[0s4/28]`) so
 
 - Les projets du test sont rendus avec les six modules, et les vérifications de `.ai/index.md` suivent la nouvelle page. Le noyau seul est couvert par `tests/unit/test-noyau-et-modules.sh` (`core/noyau-et-modules`).
 
+## 2026-12-27 — la ligne en échec est nommée
+
+- (porteur `quality/ci-guard`) `tests/smoke-test.sh` : une commande capturée en échec arrêtait le script sans message ; il affiche maintenant la ligne et la commande. Aucune vérification changée.
+
 ## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
 
 - Le scénario de mise à jour écrit le chemin du modèle sous la forme lue par Copier sous Windows. Rien ne change ailleurs.

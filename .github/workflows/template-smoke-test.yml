@@ -1,7 +1,9 @@
 name: template-smoke-test
 
 on:
+  # Une branche est contrôlée par sa demande de fusion ; l'envoi ne l'est que sur la branche principale.
   push:
+    branches: [main]
     paths:
       - '.agents/**'
       - '.ai/**'
@@ -53,6 +55,12 @@ on:
         type: string
         default: ""
 
+# Un nouvel envoi arrête les contrôles de la même demande de fusion. Les autres passages (branche
+# principale, planifiés, à la demande) ont chacun leur groupe : ils vont toujours au bout.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   smoke-test:
     strategy:
@@ -74,6 +82,7 @@ jobs:
           fetch-depth: 0
 
       - name: install dependencies (jq, yq, shellcheck, copier)
+        id: deps
         run: |
           YQ_VERSION=v4.54.3
           if [[ "${{ runner.os }}" == "Linux" ]]; then
@@ -134,36 +143,33 @@ jobs:
           fi
           "$python_cmd" -c 'import os, sysconfig; print(sysconfig.get_path("scripts", f"{os.name}_user"))' >> "$GITHUB_PATH"
 
-      - name: shellcheck scripts, hooks et tests
-        if: runner.os != 'Windows'
-        run: |
-          files=(.ai/scripts/*.sh)
-          if [[ -d .githooks ]]; then
-            while IFS= read -r h; do
-              [[ -x "$h" ]] && files+=("$h")
-            done < <(find .githooks -maxdepth 1 -type f -print)
-          fi
-          if [[ -d tests ]]; then
-            while IFS= read -r t; do
-              files+=("$t")
-            done < <(find tests -type f -name "*.sh" -print)
-          fi
-          shellcheck -S error "${files[@]}"
-
       - name: dogfood drift
         if: ${{ !inputs.tests }}
         run: bash .ai/scripts/check-dogfood-drift.sh
 
-      # Le smoke ne rejoue plus les tests unitaires : la suite complète les joue
-      # ici, avec copier installé (les tests Copier ne se court-circuitent pas).
-      - name: tests unitaires (suite complète, avec copier)
-        env:
-          # Les tests des projets de départ y dépassent 30 minutes, à quatre sur quatre cœurs.
-          AI_CONTEXT_TEST_MAX_SECONDS: "5400"
-          TESTS: ${{ inputs.tests }}
-        # shellcheck disable=SC2086
-        run: bash tests/run-unit-tests.sh $TESTS
-
       - name: smoke-test template
-        if: ${{ !inputs.tests }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !inputs.tests }}
         run: bash tests/smoke-test.sh
+
+      # Les autres tests sont joués par ai-context-check. Sur une demande de fusion, ceux du code de départ
+      # ne tournent que si elle les concerne ; ailleurs, toujours (tests/ci-selection.sh).
+      - name: tests unitaires (code de départ)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          AI_CONTEXT_TEST_MAX_SECONDS: "5400"
+          AI_CONTEXT_TEST_DOCKER_CHECK: "1"
+          BASE_REF: ${{ github.base_ref }}
+          TESTS: ${{ inputs.tests }}
+        run: |
+          if [[ -n "$TESTS" ]]; then
+            liste="$TESTS"
+          elif [[ -n "$BASE_REF" ]]; then
+            liste="$(bash tests/ci-selection.sh longs --base="origin/$BASE_REF")"
+          else
+            liste="$(bash tests/ci-selection.sh longs)"
+          fi
+          if [[ -z "$liste" ]]; then
+            echo "Code de départ non concerné : ses tests seront joués sur la branche principale."
+            exit 0
+          fi
+          xargs bash tests/run-unit-tests.sh <<<"$liste"

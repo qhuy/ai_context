@@ -7,7 +7,7 @@ Checklist pour préparer une release du template. À suivre intégralement avant
 - Working tree propre (`git status` vide).
 - Branche à jour avec `main`.
 - Toutes les PRs prévues pour la version sont mergées.
-- `bash tests/run-unit-tests.sh` et `bash tests/smoke-test.sh` PASS en local sur ta machine.
+- `bash .ai/project/scripts/controles-github.sh` rend `CONTROLES: ok` sur le commit à publier (§ 6).
 
 ## Checklist version
 
@@ -17,12 +17,11 @@ Checklist pour préparer une release du template. À suivre intégralement avant
 
 ### 1. Tests
 
-```bash
-bash tests/run-unit-tests.sh   # suite unitaire complète, en parallèle
-bash tests/smoke-test.sh       # rendu Copier de bout en bout (ne rejoue pas la suite unitaire)
-```
+La suite complète tourne sur GitHub, sous Linux, macOS et Windows : elle n'est pas à rejouer sur le poste. La
+branche principale la joue à chaque envoi ; une demande de fusion laisse de côté le code de départ quand elle ne le
+touche pas. Le contrôle du § 6 refuse un passage absent, partiel, rouge ou en cours.
 
-Toutes les étapes ✅. Si une est rouge, **stop** : ne pas tagger.
+Sans GitHub, ou pour chercher un défaut : `bash tests/run-unit-tests.sh`, puis `bash tests/smoke-test.sh`.
 
 ### 2. Rendus Copier critiques
 
@@ -94,10 +93,14 @@ de ce qui est gelé. La relire avant de choisir le numéro.
 ```bash
 git add CHANGELOG.md PROJECT_STATE.md ...
 git commit -m "chore(release): vX.Y.Z"
-git tag vX.Y.Z
 git push origin main
-git push origin vX.Y.Z
+# Attendre la fin des contrôles, puis :
+bash .ai/project/scripts/controles-github.sh && git tag vX.Y.Z && git push origin vX.Y.Z
 ```
+
+Si le script signale un contrôle jamais lancé sur ce commit (les filtres de chemins l'ont écarté), lancer la commande
+qu'il donne. Même règle pour une version publiée depuis la page GitHub : le script d'abord, le bouton ensuite. La
+v3.0.2 est sortie sans contrôle GitHub complet, et la v3.0.3 a corrigé ce qu'il aurait montré.
 
 ### 7. Sanity post-release
 

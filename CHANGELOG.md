@@ -4,6 +4,9 @@
 
 ### Corrigé
 
+- **Deux projets Go vérifiés en même temps sur un poste** (`core/starter-go-api`) : le second `make lint` échouait avec « parallel
+  golangci-lint is running ». Il attend maintenant son tour. Un projet déjà créé garde son ancien Makefile : ajouter
+  `--allow-serial-runners` après `golangci-lint run`.
 - Projet de départ Python : `make test` compile d'abord les paquets installés, comme le fait l'image. Sans cela, sur une machine lente, le premier démarrage du service dépassait les 3 secondes exigées par son propre test.
 - Sous Windows, `aic.sh repair-copier-metadata --src-path /c/modele` écrit un chemin que Copier sait lire.
 - Sous Ubuntu 26.04, deux traitements simultanés ne peuvent plus obtenir le même verrou. La commande `mkdir` de ce système peut répondre « réussi » à deux processus pour le même dossier : une fiche pouvait être injectée deux fois, et l'index reconstruit deux fois en même temps. Les verrous sont maintenant des fichiers créés par le shell lui-même.

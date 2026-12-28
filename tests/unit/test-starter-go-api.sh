@@ -161,6 +161,10 @@ ok "erreurs, pagination, validation et transaction : une implémentation chacune
 echo "═══ MNT-1, ARC-2, ARC-3, SEC-2 : make lint et ses témoins ═══"
 make -s -C "$api" lint >"$tmp/lint.log" 2>&1 || { tail -30 "$tmp/lint.log"; fail "MNT-1 : make lint rouge sur un rendu neuf"; }
 gq -E '^0 issues\.$' "$tmp/lint.log" || fail "MNT-1 : golangci-lint n'a pas rendu « 0 issues »"
+# Deux projets Go vérifiés en même temps sur un poste : le second attend, il n'échoue pas.
+( cd "$api" && make -s lint ) >"$tmp/lint-a.log" 2>&1 & lint_a=$!
+make -s -C "$api" lint >"$tmp/lint-b.log" 2>&1 || { tail -5 "$tmp/lint-b.log"; fail "MNT-1 : make lint échoue quand un autre tourne"; }
+wait "$lint_a" || { tail -5 "$tmp/lint-a.log"; fail "MNT-1 : make lint échoue quand un autre tourne"; }
 # witness <nom> <fichier> <import ajouté ou -> <ligne ajoutée> <motif attendu dans l'échec>
 witness() {
   local f="$api/$2"
