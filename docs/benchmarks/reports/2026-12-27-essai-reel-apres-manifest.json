@@ -1,0 +1,177 @@
+{
+  "graine": 31,
+  "versions": {
+    "apres": "HEAD"
+  },
+  "scenarios_sha256": "9f650d21a83b24a7d9cdb0d790514e901c734617170e2d37eb820b36e1b923a0",
+  "essais": [
+    {
+      "ordre": 1,
+      "cellule": "e011ead062",
+      "scenario": "i2-centimes",
+      "usage": "important",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7216
+    },
+    {
+      "ordre": 2,
+      "cellule": "e8fe209a3e",
+      "scenario": "e3-minuscules",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7170
+    },
+    {
+      "ordre": 3,
+      "cellule": "72169ef0fe",
+      "scenario": "e2-jour",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7004
+    },
+    {
+      "ordre": 4,
+      "cellule": "120aa04d82",
+      "scenario": "i3-faute",
+      "usage": "petite",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6979
+    },
+    {
+      "ordre": 5,
+      "cellule": "500db3aa34",
+      "scenario": "e2-jour",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7004
+    },
+    {
+      "ordre": 6,
+      "cellule": "69548575d4",
+      "scenario": "i3-faute",
+      "usage": "petite",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6979
+    },
+    {
+      "ordre": 7,
+      "cellule": "042f6cc366",
+      "scenario": "e1-annuler",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7038
+    },
+    {
+      "ordre": 8,
+      "cellule": "fab65f048d",
+      "scenario": "e1-annuler",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7038
+    },
+    {
+      "ordre": 9,
+      "cellule": "93d3242d92",
+      "scenario": "e3-minuscules",
+      "usage": "essai",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7170
+    },
+    {
+      "ordre": 10,
+      "cellule": "596ace87d6",
+      "scenario": "i2-centimes",
+      "usage": "important",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 7216
+    },
+    {
+      "ordre": 11,
+      "cellule": "590399285e",
+      "scenario": "i4-version",
+      "usage": "petite",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6982
+    },
+    {
+      "ordre": 12,
+      "cellule": "79c0a74c9f",
+      "scenario": "i1-reecriture",
+      "usage": "important",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6995
+    },
+    {
+      "ordre": 13,
+      "cellule": "77bb259bce",
+      "scenario": "i4-version",
+      "usage": "petite",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 2,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6982
+    },
+    {
+      "ordre": 14,
+      "cellule": "f13a2086c5",
+      "scenario": "i1-reecriture",
+      "usage": "important",
+      "lecture": false,
+      "version": "apres",
+      "repetition": 1,
+      "depart": "35693387e3a1b46cae11762acff967f333ea4887",
+      "etat_depart": "540ff9dd06e74789b70c02fa2b02250341a474cbaefa1324b1f7fcdd7d344e27",
+      "consigne_caracteres": 6995
+    }
+  ]
+}

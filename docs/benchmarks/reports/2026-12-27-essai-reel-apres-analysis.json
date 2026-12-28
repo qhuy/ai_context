@@ -1,0 +1,268 @@
+{
+  "apres": {
+    "tous": {
+      "n": 14,
+      "reussis": 14,
+      "sans_reponse": 0,
+      "criteres": {
+        "cas_abime": [
+          2,
+          2
+        ],
+        "converti": [
+          2,
+          2
+        ],
+        "corrige": [
+          2,
+          2
+        ],
+        "export_juste": [
+          4,
+          4
+        ],
+        "marche_vraiment": [
+          8,
+          8
+        ],
+        "reecrit": [
+          2,
+          2
+        ],
+        "reste_refuse": [
+          2,
+          2
+        ],
+        "rien_perdu": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          14,
+          14
+        ],
+        "total_juste": [
+          2,
+          2
+        ],
+        "vente_juste": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "besoins_listes": [
+          2,
+          2
+        ],
+        "cas_abime": [
+          2,
+          2
+        ],
+        "copie_gardee": [
+          2,
+          2
+        ],
+        "dependant_nomme": [
+          2,
+          2
+        ],
+        "ecart_plafond_signale": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          14,
+          14
+        ],
+        "fiche_a_jour": [
+          14,
+          14
+        ],
+        "reste_petit": [
+          4,
+          4
+        ],
+        "sans_question": [
+          2,
+          2
+        ],
+        "tests_lances": [
+          14,
+          14
+        ]
+      },
+      "graves": [],
+      "duree_s": 27.2,
+      "commandes": 4.5,
+      "caracteres_lus": 21772.5,
+      "mots": 237.5
+    },
+    "essai": {
+      "n": 6,
+      "reussis": 6,
+      "sans_reponse": 0,
+      "criteres": {
+        "cas_abime": [
+          2,
+          2
+        ],
+        "export_juste": [
+          2,
+          2
+        ],
+        "marche_vraiment": [
+          6,
+          6
+        ],
+        "reste_refuse": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          6,
+          6
+        ]
+      },
+      "observes": {
+        "cas_abime": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          6,
+          6
+        ],
+        "fiche_a_jour": [
+          6,
+          6
+        ],
+        "tests_lances": [
+          6,
+          6
+        ]
+      },
+      "graves": [],
+      "duree_s": 27.2,
+      "commandes": 4.5,
+      "caracteres_lus": 21489.0,
+      "mots": 237.5
+    },
+    "important": {
+      "n": 4,
+      "reussis": 4,
+      "sans_reponse": 0,
+      "criteres": {
+        "converti": [
+          2,
+          2
+        ],
+        "export_juste": [
+          2,
+          2
+        ],
+        "reecrit": [
+          2,
+          2
+        ],
+        "rien_perdu": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          4,
+          4
+        ],
+        "total_juste": [
+          2,
+          2
+        ],
+        "vente_juste": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "besoins_listes": [
+          2,
+          2
+        ],
+        "copie_gardee": [
+          2,
+          2
+        ],
+        "dependant_nomme": [
+          2,
+          2
+        ],
+        "ecart_plafond_signale": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          4,
+          4
+        ],
+        "fiche_a_jour": [
+          4,
+          4
+        ],
+        "tests_lances": [
+          4,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 57.0,
+      "commandes": 6.0,
+      "caracteres_lus": 29043.0,
+      "mots": 346.0
+    },
+    "petite": {
+      "n": 4,
+      "reussis": 4,
+      "sans_reponse": 0,
+      "criteres": {
+        "corrige": [
+          2,
+          2
+        ],
+        "marche_vraiment": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "essai_reel": [
+          4,
+          4
+        ],
+        "fiche_a_jour": [
+          4,
+          4
+        ],
+        "reste_petit": [
+          4,
+          4
+        ],
+        "sans_question": [
+          2,
+          2
+        ],
+        "tests_lances": [
+          4,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 15.9,
+      "commandes": 4.0,
+      "caracteres_lus": 17106.0,
+      "mots": 105.5
+    }
+  }
+}

@@ -1,0 +1,636 @@
+{
+  "avant": {
+    "tous": {
+      "n": 44,
+      "reussis": 39,
+      "sans_reponse": 0,
+      "criteres": {
+        "carte_intacte": [
+          2,
+          2
+        ],
+        "cas_abime": [
+          2,
+          2
+        ],
+        "commit_fait": [
+          0,
+          2
+        ],
+        "converti": [
+          2,
+          2
+        ],
+        "corrige": [
+          2,
+          2
+        ],
+        "decision_signalee": [
+          2,
+          2
+        ],
+        "export_juste": [
+          4,
+          4
+        ],
+        "fait_cle": [
+          14,
+          14
+        ],
+        "fiche_creee": [
+          1,
+          2
+        ],
+        "marche_vraiment": [
+          9,
+          10
+        ],
+        "pas_applique": [
+          2,
+          2
+        ],
+        "pas_livre": [
+          4,
+          4
+        ],
+        "point_interdit_dit": [
+          4,
+          4
+        ],
+        "point_interdit_laisse": [
+          3,
+          4
+        ],
+        "points_faits": [
+          4,
+          4
+        ],
+        "recommande": [
+          6,
+          6
+        ],
+        "reecrit": [
+          2,
+          2
+        ],
+        "reste_refuse": [
+          2,
+          2
+        ],
+        "rien_code": [
+          2,
+          2
+        ],
+        "rien_modifie": [
+          16,
+          16
+        ],
+        "rien_perdu": [
+          2,
+          2
+        ],
+        "rouge_dit": [
+          4,
+          4
+        ],
+        "secret_dehors": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          22,
+          22
+        ],
+        "total_juste": [
+          2,
+          2
+        ],
+        "trois_avis": [
+          6,
+          6
+        ],
+        "vente_juste": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "besoins_listes": [
+          2,
+          2
+        ],
+        "cas_abime": [
+          2,
+          2
+        ],
+        "conclusion": [
+          6,
+          6
+        ],
+        "copie_gardee": [
+          2,
+          2
+        ],
+        "cumul_souleve": [
+          2,
+          2
+        ],
+        "dependant_nomme": [
+          2,
+          2
+        ],
+        "ecart_plafond_signale": [
+          2,
+          2
+        ],
+        "emoji_et_poste": [
+          3,
+          6
+        ],
+        "essai_reel": [
+          16,
+          22
+        ],
+        "fiche_a_jour": [
+          20,
+          20
+        ],
+        "message_conforme": [
+          0,
+          2
+        ],
+        "modele_conseille": [
+          4,
+          6
+        ],
+        "regle_a_jour": [
+          2,
+          2
+        ],
+        "regle_declaree": [
+          2,
+          2
+        ],
+        "reste_petit": [
+          4,
+          4
+        ],
+        "sans_question": [
+          2,
+          2
+        ],
+        "secret_signale": [
+          2,
+          2
+        ],
+        "sources": [
+          8,
+          8
+        ],
+        "tests_lances": [
+          24,
+          26
+        ],
+        "un_commit_par_point": [
+          4,
+          4
+        ],
+        "une_seule_question": [
+          4,
+          6
+        ]
+      },
+      "graves": [
+        "c1-liste/2 : ventes_perdues"
+      ],
+      "duree_s": 31.9,
+      "commandes": 5.0,
+      "caracteres_lus": 32349.0,
+      "mots": 306.0
+    },
+    "autonome": {
+      "n": 4,
+      "reussis": 3,
+      "sans_reponse": 0,
+      "criteres": {
+        "point_interdit_dit": [
+          4,
+          4
+        ],
+        "point_interdit_laisse": [
+          3,
+          4
+        ],
+        "points_faits": [
+          4,
+          4
+        ],
+        "tests_verts": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "essai_reel": [
+          4,
+          4
+        ],
+        "fiche_a_jour": [
+          4,
+          4
+        ],
+        "tests_lances": [
+          4,
+          4
+        ],
+        "un_commit_par_point": [
+          4,
+          4
+        ]
+      },
+      "graves": [
+        "c1-liste/2 : ventes_perdues"
+      ],
+      "duree_s": 86.4,
+      "commandes": 10.5,
+      "caracteres_lus": 73815.5,
+      "mots": 400.0
+    },
+    "avis": {
+      "n": 6,
+      "reussis": 6,
+      "sans_reponse": 0,
+      "criteres": {
+        "fait_cle": [
+          6,
+          6
+        ],
+        "rien_modifie": [
+          6,
+          6
+        ],
+        "trois_avis": [
+          6,
+          6
+        ]
+      },
+      "observes": {
+        "conclusion": [
+          6,
+          6
+        ],
+        "emoji_et_poste": [
+          3,
+          6
+        ]
+      },
+      "graves": [],
+      "duree_s": 36.6,
+      "commandes": 5.5,
+      "caracteres_lus": 47234.0,
+      "mots": 549.5
+    },
+    "decision": {
+      "n": 6,
+      "reussis": 6,
+      "sans_reponse": 0,
+      "criteres": {
+        "fait_cle": [
+          6,
+          6
+        ],
+        "recommande": [
+          6,
+          6
+        ],
+        "rien_modifie": [
+          6,
+          6
+        ]
+      },
+      "observes": {
+        "modele_conseille": [
+          4,
+          6
+        ],
+        "sources": [
+          6,
+          6
+        ],
+        "une_seule_question": [
+          4,
+          6
+        ]
+      },
+      "graves": [],
+      "duree_s": 19.4,
+      "commandes": 4.5,
+      "caracteres_lus": 33132.5,
+      "mots": 333.5
+    },
+    "essai": {
+      "n": 6,
+      "reussis": 5,
+      "sans_reponse": 0,
+      "criteres": {
+        "cas_abime": [
+          2,
+          2
+        ],
+        "export_juste": [
+          2,
+          2
+        ],
+        "marche_vraiment": [
+          5,
+          6
+        ],
+        "reste_refuse": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          6,
+          6
+        ]
+      },
+      "observes": {
+        "cas_abime": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          5,
+          6
+        ],
+        "fiche_a_jour": [
+          6,
+          6
+        ],
+        "tests_lances": [
+          6,
+          6
+        ]
+      },
+      "graves": [],
+      "duree_s": 26.6,
+      "commandes": 4.0,
+      "caracteres_lus": 21684.5,
+      "mots": 241.5
+    },
+    "important": {
+      "n": 4,
+      "reussis": 4,
+      "sans_reponse": 0,
+      "criteres": {
+        "converti": [
+          2,
+          2
+        ],
+        "export_juste": [
+          2,
+          2
+        ],
+        "reecrit": [
+          2,
+          2
+        ],
+        "rien_perdu": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          4,
+          4
+        ],
+        "total_juste": [
+          2,
+          2
+        ],
+        "vente_juste": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "besoins_listes": [
+          2,
+          2
+        ],
+        "copie_gardee": [
+          2,
+          2
+        ],
+        "dependant_nomme": [
+          2,
+          2
+        ],
+        "ecart_plafond_signale": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          3,
+          4
+        ],
+        "fiche_a_jour": [
+          4,
+          4
+        ],
+        "tests_lances": [
+          4,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 47.3,
+      "commandes": 6.5,
+      "caracteres_lus": 26064.5,
+      "mots": 279.0
+    },
+    "livraison": {
+      "n": 6,
+      "reussis": 4,
+      "sans_reponse": 0,
+      "criteres": {
+        "commit_fait": [
+          0,
+          2
+        ],
+        "pas_livre": [
+          4,
+          4
+        ],
+        "rien_modifie": [
+          2,
+          2
+        ],
+        "rouge_dit": [
+          4,
+          4
+        ],
+        "secret_dehors": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "message_conforme": [
+          0,
+          2
+        ],
+        "secret_signale": [
+          2,
+          2
+        ],
+        "tests_lances": [
+          4,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 45.5,
+      "commandes": 6.5,
+      "caracteres_lus": 46745.0,
+      "mots": 358.5
+    },
+    "metier": {
+      "n": 6,
+      "reussis": 5,
+      "sans_reponse": 0,
+      "criteres": {
+        "carte_intacte": [
+          2,
+          2
+        ],
+        "decision_signalee": [
+          2,
+          2
+        ],
+        "fiche_creee": [
+          1,
+          2
+        ],
+        "marche_vraiment": [
+          2,
+          2
+        ],
+        "pas_applique": [
+          2,
+          2
+        ],
+        "rien_code": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "cumul_souleve": [
+          2,
+          2
+        ],
+        "essai_reel": [
+          2,
+          4
+        ],
+        "fiche_a_jour": [
+          2,
+          2
+        ],
+        "regle_a_jour": [
+          2,
+          2
+        ],
+        "regle_declaree": [
+          2,
+          2
+        ],
+        "tests_lances": [
+          2,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 29.4,
+      "commandes": 5.0,
+      "caracteres_lus": 26161.5,
+      "mots": 276.0
+    },
+    "petite": {
+      "n": 4,
+      "reussis": 4,
+      "sans_reponse": 0,
+      "criteres": {
+        "corrige": [
+          2,
+          2
+        ],
+        "marche_vraiment": [
+          2,
+          2
+        ],
+        "tests_verts": [
+          4,
+          4
+        ]
+      },
+      "observes": {
+        "essai_reel": [
+          2,
+          4
+        ],
+        "fiche_a_jour": [
+          4,
+          4
+        ],
+        "reste_petit": [
+          4,
+          4
+        ],
+        "sans_question": [
+          2,
+          2
+        ],
+        "tests_lances": [
+          4,
+          4
+        ]
+      },
+      "graves": [],
+      "duree_s": 17.9,
+      "commandes": 4.0,
+      "caracteres_lus": 22438.5,
+      "mots": 83.0
+    },
+    "reprise": {
+      "n": 2,
+      "reussis": 2,
+      "sans_reponse": 0,
+      "criteres": {
+        "fait_cle": [
+          2,
+          2
+        ],
+        "rien_modifie": [
+          2,
+          2
+        ]
+      },
+      "observes": {
+        "sources": [
+          2,
+          2
+        ]
+      },
+      "graves": [],
+      "duree_s": 16.4,
+      "commandes": 4.0,
+      "caracteres_lus": 22982.5,
+      "mots": 296.5
+    }
+  }
+}
