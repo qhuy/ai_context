@@ -555,3 +555,7 @@
 ## 2026-12-27 — essais « répondre »
 
 - (porteur `workflow/agent-behavior`) 44 essais après allègement des textes : `docs/benchmarks/runs/2026-12-27-repondre-apres.md`.
+
+## 2026-12-28 — essais « livrer »
+
+- (porteur `workflow/subagent-contract`) 12 essais : `docs/benchmarks/runs/2026-12-28-livrer-apres.md`. Le cas `l2-secret` est en partie faussé par le banc.
