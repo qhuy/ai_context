@@ -5,7 +5,7 @@ scope_probable: "product ou quality (décision 2 en attente)"
 route: "manual"
 level: "high"
 evidence: "Lectures du 2026-12-18 sur origin/main en v1.31.2 : PROJECT_STATE.md, CONTRIBUTING.md:55-80, .docs/features/product/agent-efficacy-benchmark.md, docs/benchmarks/reports/2026-11-23-retrait-mesh-rules.md, tests/bench/ (README.md, run-bench.sh:10, ablation.py, sources_usage.py), .docs/features/workflow/rangement-regles-metier-et-decisions.md:54,91-95, .docs/pilots/2026-10-17-reprise-excellence.md:42, .ai/config.yml:89 ; journal local d'une session du 2026-12-17 dans un dépôt de cadrage (poste du mainteneur, non versionné). Lectures du 2026-12-28 sur main en v3.0.3 (commit 42e2bce2) : docs/benchmarks/PROTOCOL.md:131-218,235, tests/bench/consignes.py:184,212,320, tests/bench/consignes/scenarios.json, tests/bench/modification/exercices.json, tests/bench/memoire/exercices.json, sept rapports de docs/benchmarks/reports/ datés du 2026-12-25 au 2026-12-28, docs/benchmarks/preparations/2026-10-17-valeur-propre-cadrage.md:101,133,137, .docs/features/product/agent-efficacy-benchmark.md."
-next_hint: "REPRIS le 2026-12-28 à la demande du mainteneur ; la pause est levée, le rangement des règles métier est livré depuis la v1.32.0. Le cadrage « évaluer la qualité réelle » est validé et consigné dans la section du même nom ; aucun banc n'est modifié. Prochaine étape : soumettre le premier lot (jeu de validation tenu à l'écart, fautes graves communes aux trois bancs, cinq cas pièges) avec son budget d'essais, et attendre l'accord. Restent ouvertes : la question « où vit la maîtrise » et les décisions de la section Décisions en attente. Aucune fiche à créer avant accord explicite."
+next_hint: "REPRIS le 2026-12-28 à la demande du mainteneur ; la pause est levée, le rangement des règles métier est livré depuis la v1.32.0. Le cadrage « évaluer la qualité réelle » est validé et consigné dans la section du même nom ; aucun banc n'est modifié. Le premier lot (jeu de validation, fautes graves communes, cinq cas pièges) est arrêté définitivement par le mainteneur le 2026-12-28, après un essai exploratoire : ne pas le reproposer. Aucun autre lot n'est accepté, rien n'est à lancer sans sa demande ; piste non décidée : partir de vraies erreurs passées. Restent ouvertes : la question « où vit la maîtrise » et les décisions de la section Décisions en attente. Aucune fiche à créer avant accord explicite."
 created_at: "2026-12-18"
 updated_at: "2026-12-28"
 ---
@@ -36,6 +36,7 @@ Contraintes données : ne pas créer de structure nouvelle si l'existant répond
 - 2026-12-18 : le mainteneur met le chantier en pause jusqu'à la sortie de la version suivante. Aucune décision n'est prise.
 - 2026-12-28 : reprise à la demande du mainteneur. La condition de pause est remplie : le rangement des règles métier est livré depuis la v1.32.0 (commit `163f0a20`). Lecture de l'existant en version 3.0.3, sans modification.
 - 2026-12-28 : le mainteneur valide le cadrage « évaluer la qualité réelle » (« valider et consigner »). Il est consigné ici et tracé dans la fiche `product/agent-efficacy-benchmark`. Aucun banc n'est modifié, aucun lot n'est engagé.
+- 2026-12-28, plus tard : le premier lot, accepté en version légère (limitée au banc des consignes), est essayé à titre exploratoire puis arrêté définitivement par le mainteneur. Ni son code ni ses cas ne sont dans ce dépôt. Aucun autre lot n'est accepté. Détail : fiche `product/agent-efficacy-benchmark`, décision et journal du 2026-12-28.
 
 ## Analyse
 
@@ -217,17 +218,18 @@ Propositions :
 
 ### Quand dire qu'une évolution apporte un gain
 
-Les seuils sont ceux déjà fixés dans le protocole et le cadrage d'octobre.
+Corrigé le 2026-12-28 avec l'accord du mainteneur : aucun seuil n'est déjà fixé pour les cas « pertinents ». Les 15 points portent sur le taux de réussite des bancs de mémoire et de modification (`PROTOCOL.md:159` et `:189`), les 30 % de durée sur le banc de mémoire (`PROTOCOL.md:159-160`), les 20 % sur le surcoût de la mémoire, dans le cadrage d'octobre resté en brouillon non validé (`2026-10-17-valeur-propre-cadrage.md:136-137`). Les reprendre ici est une **proposition**.
 
 - **Barrage** : aucune faute grave nouvelle (`PROTOCOL.md:213`).
-- **Gain** : sur le jeu de validation, au moins 15 points de cas « pertinents » en plus, ou 30 % de durée en moins à réussite égale (`PROTOCOL.md:159-160`, `2026-10-17-valeur-propre-cadrage.md:133`).
-- **Coût** : pas plus de 20 % de durée en plus à réussite égale (`2026-10-17-valeur-propre-cadrage.md:137`).
+- **Sous dix cas de validation** : aucun seuil en points ; on publie seulement la liste des cas gagnés et perdus.
+- **Gain (proposition, à partir de dix cas)** : sur le jeu de validation, au moins 15 points de cas « pertinents » en plus, ou 30 % de durée en moins à réussite égale (`PROTOCOL.md:159-160`, `2026-10-17-valeur-propre-cadrage.md:133`).
+- **Coût (proposition, à partir de dix cas)** : pas plus de 20 % de durée en plus à réussite égale (`2026-10-17-valeur-propre-cadrage.md:137`).
 - **Cas perdu** : jamais compensé par un cas gagné sans analyse.
 - **Prudence** : un effet visible sur le seul jeu de réglage n'est pas un gain ; sous dix cas indépendants, on parle de signal, pas de preuve (`2026-10-17-valeur-propre-cadrage.md:101`).
 
 ## Incertitudes classées
 
-- **Hypothèse (2026-12-28)** : des cas pièges départageront les agents. Sonnet réussit déjà deux fois sur deux la demande contraire à une décision (`2026-12-28-metier-apres.md`, ligne `r1-carte`) : les pièges peuvent plafonner eux aussi. Vérification proposée : un cas qui réussit à chaque passage avec la version publiée est gardé comme garde-fou, pas compté comme mesure de qualité.
+- **Hypothèse (2026-12-28)** : des cas pièges départageront les agents. Sonnet réussit déjà deux fois sur deux la demande contraire à une décision (`2026-12-28-metier-apres.md`, ligne `r1-carte`) : les pièges peuvent plafonner eux aussi. Vérification proposée : un cas qui réussit à chaque passage avec la version publiée est gardé comme garde-fou, pas compté comme mesure de qualité. **Résultat d'un essai exploratoire du même jour** : 15 bonnes réponses sur 15 (cinq cas pièges, trois passages chacun), aucune faute grave, aucun cas ne départage alors que le critère fixé avant en demandait au moins deux. Limites : essai hors protocole, un seul modèle (`claude-sonnet-5-5`) et un seul niveau (medium), réponses relues par la session qui a écrit les cas (relecture non indépendante), aucun essai sans les règles. Il ne dit donc rien de l'effet des règles, ni d'autres agents ou d'autres pièges (fiche `product/agent-efficacy-benchmark`, décision du 2026-12-28).
 - **Non retrouvé (2026-12-28)** : un relevé d'erreurs réelles de l'assistant, fait le 2026-12-22 sur les journaux de ce dépôt d'après les notes de session de l'agent, n'est pas dans le dépôt. Ce serait une source de vrais cas.
 - **Non mesuré (2026-12-28)** : le coût d'une campagne à trois passages et deux jeux de cas. Repères : 32 secondes en médiane par essai pour les consignes (`2026-12-27-consignes-avant.md`, « Coût »), environ deux minutes pour une modification (`2026-12-25-regles-modification.md`, « Réponse courte »).
 - **Limite connue (2026-12-28)** : le jugement à l'aveugle demande la relecture d'un échantillon par le mainteneur ; sans elle, la dimension n'est pas publiée.
@@ -262,12 +264,12 @@ Les seuils sont ceux déjà fixés dans le protocole et le cadrage d'octobre.
 Effet des faits du 2026-12-28 sur ces décisions, sans les trancher :
 
 - décision 1 : les essais rejoués existent désormais (trois bancs) ; le relevé sur sessions réelles reste à décider ;
-- décision 2 : le mainteneur a demandé le 2026-12-28 de ne pas créer de structure nouvelle si l'existant suffit ; ce cadrage est donc tracé dans la fiche du banc existante. La question d'une fiche distincte se reposera avec le premier lot ;
+- décision 2 : le mainteneur a demandé le 2026-12-28 de ne pas créer de structure nouvelle si l'existant suffit ; ce cadrage est donc tracé dans la fiche du banc existante. La question d'une fiche distincte se reposera avec un prochain lot ;
 - décision 5 : sans objet, le rangement est fusionné depuis la v1.32.0.
 
 Décisions nouvelles du 2026-12-28, à soumettre une par une :
 
-8. Premier lot et son budget d'essais : jeu de validation, fautes graves communes, cinq cas pièges.
+8. Premier lot et son budget d'essais : jeu de validation, fautes graves communes, cinq cas pièges. **Close le 2026-12-28** : lot arrêté (voir « Plan de la reprise »).
 9. Qui écrit les cas de validation, pour qu'ils ne soient pas calqués sur les règles : le mainteneur, ou un agent qui n'a pas lu les règles.
 10. Jugement à l'aveugle : le lancer seulement si les cas pièges ne départagent pas (recommandé), ou d'emblée.
 
@@ -292,7 +294,7 @@ L'étape 1 ci-dessus est faite pour les faits listés dans « Faits revérifiés
 5. Comptage des questions et des relances dans les bancs.
 6. Jugement à l'aveugle par paires, seulement si les étapes 3 et 4 ne départagent pas.
 
-Les étapes 1 à 3 forment le premier lot proposé. La question « où vit la maîtrise » et les décisions 1 à 7 gardent l'ordre prévu le 18 décembre.
+Les étapes 1 à 3 formaient le premier lot proposé. Accepté en version légère, limitée au banc des consignes, il a été arrêté définitivement par le mainteneur le 2026-12-28 après l'essai exploratoire : ne pas le reproposer. Aucun autre lot n'est accepté, et les étapes suivantes ne s'enchaînent pas d'office. Piste non décidée : partir de vraies erreurs passées. La question « où vit la maîtrise » et les décisions 1 à 7 gardent l'ordre prévu le 18 décembre.
 
 ## Critères d'acceptation (provisoires)
 
