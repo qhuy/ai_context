@@ -1464,6 +1464,8 @@ run_repair_copier_metadata() {
         ;;
     esac
   done
+  # Copier sous Windows ne lit pas `/c/depot`, la forme de Git Bash.
+  case "${OSTYPE:-}:$src_path" in msys*:/*|cygwin*:/*) src_path="$(cygpath -m "$src_path")" ;; esac
 
   local answers_file="$repo_root/.copier-answers.yml"
   local status="absent"

@@ -49,6 +49,11 @@ mkdir -p "$tmp/l'appli"
 expect "git : dossier avec apostrophe, que le shell ne convertit pas" "[] <-C> <WIN:$tmp/l'appli> <status>" git -C "$tmp/l'appli" status
 echo "  ✓ textes protégés, fichiers convertis (simulation)"
 
+# La source de Copier est écrite dans un fichier, que le shell ne convertit pas.
+mkdir -p "$tmp/bin2"; cp "$tmp/bin/cygpath" "$tmp/bin2/"
+[[ "$(cd "$repo_root" && PATH="$tmp/bin2:$PATH" OSTYPE=msys bash .ai/scripts/aic.sh repair-copier-metadata --src-path /c/modele)" == *"_src_path: WIN:/c/modele"* ]] \
+  || fail "source de Copier laissée en /c/…"
+
 # Un hook lancé par git reçoit des chemins et un PWD en `C:/…`. Pris pour des chemins relatifs, ils
 # faisaient croire `_vcs.sh` absent : ni TFVC, ni modules dans les hooks.
 (

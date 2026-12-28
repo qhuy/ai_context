@@ -28,3 +28,10 @@
 - Premier passage complet sous Windows (commit 92b65ea0) : 160 tests réussis sur 164, contre 96 sur 162 au départ. Échecs : un
   dossier nommé avec `*` (interdit sous Windows), un serveur de test sans `.exe`, un Docker sans conteneurs Linux, corrigés ; et
   le rappel des fiches sur 1 200 fiches, 3 s ou plus quand quatre tests tournent ensemble.
+
+## 2026-12-28 — premier essai du test général du modèle sous Windows
+
+- Deuxième passage complet (commit 27349547) : 163 tests réussis sur 164 ; reste le rappel des fiches sur 1 200 fiches.
+- `tests/smoke-test.sh` lancé seul sous Windows : ses 28 étapes passent, puis la mise à jour depuis v0.11.0 échoue. Le chemin du modèle
+  était écrit dans `.copier-answers.yml` sous la forme `/d/…`, que Copier ne lit pas. Corrigé dans le test.
+- Même défaut dans `aic.sh repair-copier-metadata --src-path /c/…` : le chemin est converti avant d'être écrit. Cas ajouté à `test-windows-arguments.sh`.

@@ -121,3 +121,7 @@
 ## 2026-12-27 — Tests propres à Windows
 
 - `tests/lib/windows.sh` et `tests/unit/test-windows-arguments.sh` rattachés à cette fiche (règles : core/aic-shell-windows-arguments).
+
+## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
+
+- `test-windows-arguments.sh` vérifie la conversion du chemin donné à `--src-path`.
