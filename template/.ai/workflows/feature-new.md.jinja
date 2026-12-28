@@ -19,7 +19,7 @@ Avant de commencer : `.ai/index.md` et `{{ docs_root }}/FEATURE_TEMPLATE.md` lus
    - lire les extraits, puis les fiches utiles ; une erreur ou une sortie partielle ne vaut jamais « aucune fiche » ;
    - une fiche existante couvre le même objectif → proposer de la compléter par `.ai/workflows/feature-update.md` ;
    - vérifier enfin le chemin exact `{{ docs_root }}/features/<scope>/<id>.md` sans lister le dossier. S'il existe → STOP, demander s'il faut l'éditer.
-4. **Règles métier** : repérer les règles touchées, retrouver leur référence et choisir la réponse de la fiche (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`). `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » puis « Déclarer les règles d'une fiche ».
+4. **Règles métier** : repérer les règles touchées, retrouver leur référence et choisir la réponse de la fiche (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`). `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » puis « Déclarer les règles d'une fiche ». Une fiche qui pose elle-même un seuil, une remise, un délai ou une condition n'est jamais « sans règle métier » : sa référence est à créer d'abord.
 
 ## Phase 2 — Proposition avant écriture
 
@@ -32,6 +32,7 @@ Proposition feature :
 - Tâches à réaliser :
   1. <tâche logique>
   2. <tâche logique>
+- Règles métier : <référence appliquée ou changée ; à créer d'abord : id, dépôt et règle en une phrase ; ou "aucune" et pourquoi>
 - Impacts probables : <fichiers/surfaces/docs/checks concernés>
 - Risques / points d'attention : <risques ou "aucun identifié">
 - Validations prévues : <checks/tests/docs>

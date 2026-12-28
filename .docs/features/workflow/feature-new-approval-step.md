@@ -142,3 +142,4 @@ Rollback par revert documentaire des deux workflows modifiés.
 2026-07-07 : le wrapper Codex `aic-feature-new` (couverture incidente, jamais propriétaire du contrat) est retiré par `workflow/intentional-skills` (P3) — la procédure canonique `.ai/workflows/feature-new.md` reste inchangée et porte seule le contrat, consommée en interne par les skills.
 2026-09-01 : contrat de validation étendu par `workflow/feature-id-naming-guard` (id modifié après un go ⇒ la validation tombe, re-présentation obligatoire) ; la proposition avant écriture reste inchangée.
 2026-09-07 : le check-before-create devient progressif et précède toujours la proposition ; aucune écriture ni implémentation n'est autorisée avant le même accord explicite.
+2026-12-28 : la proposition porte une ligne « Règles métier » (référence appliquée, changée ou à créer d'abord) ; aucune écriture avant l'accord explicite (porteur `workflow/knowledge-business-rule-links`).
