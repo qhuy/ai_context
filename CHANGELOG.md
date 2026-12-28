@@ -49,6 +49,9 @@
   `.ai/index.md` ; une correction isolée n'est pas concernée. Une ligne ajoutée à la main dans ces textes peut demander une reprise.
 - **Déléguer et livrer : textes plus courts** (`workflow/subagent-contract`, `quality/gate-rapide`) : mêmes règles et mêmes contrôles bloquants. Le
   travail réparti en plusieurs lots passe dans `.ai/workflows/subagent-lots.md`, à lire seulement pour un tel chantier.
+- **Fiches et règles métier : lire moins pour agir** (`workflow/knowledge-business-rule-links`) : le guide des règles métier tient en
+  une page de 1 500 mots ; le détail est déplacé tel quel dans cinq annexes `business-knowledge-*.md`, ouvertes au besoin. Les
+  procédures de fiche perdent un quart de leur texte, avec les mêmes arrêts. Les renvois existants vers le guide restent valables.
 
 ## [3.0.3] — 2026-12-27
 

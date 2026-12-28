@@ -1,44 +1,30 @@
 # Procédure interne — feature-new
 
-**Goal** : créer une fiche feature complète (frontmatter + worklog init) dans `.docs/features/<scope>/<id>.md`.
+**But** : créer une fiche complète et son journal dans `.docs/features/<scope>/<id>.md`. Documentation seulement, aucun code applicatif.
 
-**Role** : Scribe. Pas de code applicatif dans cette procédure — uniquement documentation.
+**Suite** : travail, `.ai/workflows/feature-update.md` au fil du développement, puis `.ai/workflows/feature-done.md`.
 
-**Procedure chain** : `.ai/workflows/feature-new.md` → (travail) → `.ai/workflows/feature-update.md` (au fil du dev) → `.ai/workflows/feature-done.md`.
+Avant de commencer : `.ai/index.md` et `.docs/FEATURE_TEMPLATE.md` lus, un scope unique connu (ambigu → demander), un `id` kebab-case candidat (absent → le proposer depuis le titre).
 
-## PRECONDITION
+## Phase 1 — Cadrage
 
-- Un scope unique est connu (`back | front | architecture | security | ...`). Si ambigu → demander à l'utilisateur.
-- Un `id` kebab-case candidat (si non fourni → proposer à partir du titre).
-
-## MANDATORY READS
-
-- `.ai/index.md` (séquence canonique)
-- `.docs/FEATURE_TEMPLATE.md`
-
-## PHASES
-
-### Phase 1 — Cadrage
-1. Demander (ou valider) : `scope`, `id`, `title`, `depends_on` (liste vide OK), `touches` (globs OK, vide accepté au début).
-2. **Check anti fourre-tout** : valider que la fiche représente une intention livrable cohérente, pas un domaine métier générique.
-   - Plusieurs fiches peuvent partager un préfixe métier si elles couvrent des étapes ou livrables différents.
-   - Réutiliser une fiche existante seulement si le changement garde le même objectif, le même DONE et les mêmes validations.
-   - Créer une nouvelle fiche si le flux, l'acteur, l'API, le contrat, le modèle de données, le risque ou la validation diffère.
-   - Éviter les ids génériques ou extensibles ; `check-features.sh` signale `passage`, `global`, `misc`, `common`. Si une vue globale est utile, créer une doc d'architecture ou d'overview non active hors `.docs/features/<scope>/`.
-   - L'id nomme le périmètre engagé (le livrable couvert) — jamais un aspect non couvert, une cause racine différée ou une piste future. L'exclu va en « Hors périmètre » et, si besoin de retrouvabilité, en `keywords:`.
+1. Établir `scope`, `id`, `title`, `depends_on` et `touches` (listes vides et globs acceptés).
+2. **Une fiche = une intention livrable**, pas un domaine métier.
+   - Réutiliser une fiche seulement si l'objectif, le DONE et les validations restent les mêmes ; en créer une nouvelle si le flux, l'acteur, l'API, le contrat, le modèle de données, le risque ou la validation diffère. Plusieurs livrables → conseiller plusieurs fiches.
+   - L'id nomme le périmètre engagé, jamais un aspect non couvert, une cause différée ou une piste future : l'exclu va en « Hors périmètre », et en `keywords:` s'il doit être retrouvé.
+   - Pas d'id générique : `check-features.sh` signale `passage`, `global`, `misc`, `common`. Une vue globale va dans une doc d'architecture hors `.docs/features/<scope>/`.
    - Exemple OK : `passage-partner-polling`, `passage-client-grpc-retrieval`, `passage-webhook-restitution`, `partner-passage-storage-slimming`, `platform-passage-event-detail`.
-3. **Check-before-create progressif** :
-   - lancer `features-search.sh --json <mots d'intention>` ;
-   - si les candidats sont absents ou insuffisants, lancer `docs-search.sh --json --stage features` avec les termes précis, puis `--stage other-docs` si nécessaire ;
-   - lire seulement les extraits puis les fiches utiles ; une erreur ou une sortie partielle ne vaut jamais « aucune fiche » ;
-   - si une fiche existante couvre le même objectif/DONE, proposer de la compléter via `.ai/workflows/feature-update.md` ;
+3. **Chercher avant de créer** :
+   - `features-search.sh --json <mots d'intention>` ; candidats absents ou insuffisants → `docs-search.sh --json --stage features` avec les termes précis, puis `--stage other-docs` ;
+   - lire les extraits, puis les fiches utiles ; une erreur ou une sortie partielle ne vaut jamais « aucune fiche » ;
+   - une fiche existante couvre le même objectif → proposer de la compléter par `.ai/workflows/feature-update.md` ;
    - vérifier enfin le chemin exact `.docs/features/<scope>/<id>.md` sans lister le dossier. S'il existe → STOP, demander s'il faut l'éditer.
-4. **Règles métier** : avant de proposer la fiche, repérer les règles touchées, retrouver leur référence et choisir la réponse de la fiche (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`). `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » puis « Déclarer les règles d'une fiche ».
+4. **Règles métier** : repérer les règles touchées, retrouver leur référence et choisir la réponse de la fiche (`knowledge_applies`, `knowledge_proposes` ou `knowledge_none`). `.ai/workflows/business-knowledge.md`, « Règles métier derrière une intention » puis « Déclarer les règles d'une fiche ».
 
-### Phase 2 — Proposition avant écriture
-Présenter une synthèse courte et structurée, puis attendre validation explicite avant toute écriture.
+## Phase 2 — Proposition avant écriture
 
-Format attendu :
+Présenter cette synthèse, puis attendre une validation explicite :
+
 ```md
 Proposition feature :
 - Cible : <scope>/<id> — <title>
@@ -54,23 +40,22 @@ Proposition feature :
 Réponds `go` / `ok` / `oui` pour créer la fiche, ou corrige le cadrage.
 ```
 
-Règles :
-- Si l'utilisateur corrige le scope, l'id, le titre, le périmètre ou les impacts → reprendre la Phase 1 puis reproposer.
-- Si, après une validation, l'id ou un autre élément structurant de la proposition (scope, périmètre, touches) change — correction utilisateur ou auto-correction de l'agent, même livrée avec un `go` — la validation tombe : re-présenter en une ligne (ancien → nouveau + justification par le périmètre engagé) et attendre un nouveau `go` avant d'écrire. Si un réexamen demandé avec le `go` conclut à garder la proposition telle que présentée, rien ne change : l'annoncer en une ligne (id conservé + raison) et le `go` reçu reste valable.
-- Si la demande implique plusieurs livrables distincts → conseiller de splitter en plusieurs fiches avant de créer.
-- Ne pas créer la fiche, ne pas modifier de worklog et ne pas commencer le développement tant que la validation n'est pas explicite.
+- Avant cette validation : ni fiche, ni journal, ni développement.
+- L'utilisateur corrige le cadrage → reprendre la phase 1, puis reproposer.
+- Un élément structurant (id, scope, périmètre, touches) change après la validation, même par une correction de l'agent ou livrée avec un `go` → la validation tombe : montrer en une ligne l'ancien, le nouveau et la raison, puis attendre un nouveau `go`. Un réexamen qui conserve la proposition telle quelle se dit en une ligne et garde le `go` reçu.
 
-### Phase 3 — Écriture fiche
-Copier `.docs/FEATURE_TEMPLATE.md` vers `.docs/features/<scope>/<id>.md`, remplir :
-- `id`, `scope`, `title`
-- `status: draft` (par défaut ; `active` si déjà en cours)
-- `depends_on`, `touches`
-- `progress.phase: spec`, `progress.updated: <YYYY-MM-DD>`, autres champs vides
-- `external_refs` : remplacer `knowledge_none: ""` du gabarit par la réponse choisie en phase 1.
-- Règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
+## Phase 3 — Écrire la fiche et le journal
 
-### Phase 4 — Worklog init
-Créer `.docs/features/<scope>/<id>.worklog.md` avec :
+Copier `.docs/FEATURE_TEMPLATE.md` vers `.docs/features/<scope>/<id>.md` et remplir :
+
+- `id`, `scope`, `title`, `depends_on`, `touches` ;
+- `status: draft` (`active` si le travail a commencé) ;
+- `progress.phase: spec`, `progress.updated: <YYYY-MM-DD>`, autres champs vides ;
+- `external_refs` : remplacer `knowledge_none: ""` du gabarit par la réponse choisie en phase 1 ;
+- règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
+
+Créer `.docs/features/<scope>/<id>.worklog.md` :
+
 ```
 # Worklog — <scope>/<id>
 
@@ -80,28 +65,21 @@ Créer `.docs/features/<scope>/<id>.worklog.md` avec :
 - Intent initial : <titre>
 ```
 
-### Phase 5 — Validation
-Exécuter :
+## Phase 4 — Validation et restitution
+
 ```bash
 bash .ai/scripts/build-feature-index.sh --write
 bash .ai/scripts/check-features.sh
 bash .ai/scripts/check-feature-docs.sh <scope>/<id>
 bash .ai/scripts/aic.sh knowledge check-links --declaration --created --changed
 ```
-Si rouge → corriger avant de rendre la main.
 
-### Phase 6 — Output
-Afficher le chemin créé. Suggérer la suite :
-- Remplir les sections **Objectif / Contrats / Validation** au fur et à mesure
-- Mettre à jour `progress.*` via `.ai/workflows/feature-update.md` lors des changements d'intent pour sauver `progress.*`
-- Clôturer via `.ai/workflows/feature-done.md` à la fin pour clôturer
-- Ne pas démarrer le développement applicatif dans cette procédure ; attendre une demande explicite ou une validation séparée de la suite.
+Rouge → corriger avant de rendre la main. Donner ensuite le chemin créé et la suite proposée. Le développement attend une demande explicite.
 
-## NON-NEGOTIABLE RULES
+## Règles non négociables
 
-- Pas de `feat:` commit avant que la fiche existe et que `check-features.sh` + `check-feature-docs.sh <scope>/<id>` passent.
-- Pas de fiche de type `feature` sans réponse sur les règles métier : le contrôle de la phase 5 la refuse.
-- Pas d'écriture de fiche sans proposition validée explicitement par l'utilisateur.
-- `id` DOIT être unique dans le scope (refus si collision).
-- `scope` DOIT matcher le dossier parent.
-- **Jamais** de worklog sans fiche, **jamais** de fiche sans worklog.
+- Pas de fiche sans proposition validée explicitement par l'utilisateur.
+- Pas de commit `feat:` avant que la fiche existe et que `check-features.sh` et `check-feature-docs.sh <scope>/<id>` passent.
+- Pas de fiche de type `feature` sans réponse sur les règles métier : le contrôle de la phase 4 la refuse.
+- `id` unique dans le scope ; `scope` égal au dossier parent.
+- Jamais de journal sans fiche, jamais de fiche sans journal.

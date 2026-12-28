@@ -671,3 +671,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-28 — déléguer et livrer plus court
 
 - (porteur `workflow/subagent-contract`) Manifeste : 128 exclusions, MINOR.
+
+## 2026-12-28 — fiches et règles métier plus courtes
+
+- (porteur `workflow/knowledge-business-rule-links`) Manifeste : 133 exclusions, MINOR.

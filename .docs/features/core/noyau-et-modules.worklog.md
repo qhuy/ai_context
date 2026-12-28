@@ -162,3 +162,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 ## 2026-12-28 — déléguer et livrer plus court
 
 - (porteur `workflow/subagent-contract`) Module `contrats` : nouveau fichier `subagent-lots.md` (modules.tsv, copier.yml). Index : « Livrer » nomme `aic-ship`.
+
+## 2026-12-28 — fiches et règles métier plus courtes
+
+- (porteur `workflow/knowledge-business-rule-links`) Module `inter-depots` : cinq annexes `business-knowledge-*.md` (modules.tsv, copier.yml).

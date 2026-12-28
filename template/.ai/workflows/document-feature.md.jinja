@@ -1,159 +1,44 @@
 # Procédure interne — document-feature
 
-**Goal** : créer, mettre à jour, auditer ou préparer la clôture d'une fiche feature du mesh `{{ docs_root }}/features/**`.
+**But** : créer, mettre à jour, auditer ou préparer la clôture d'une fiche feature de `{{ docs_root }}/features/**`. Elle documente le comportement et l'état du travail ; aucun code applicatif.
 
-**Role** : scribe de feature. Cette procédure documente le comportement et l'état du travail ; elle n'implémente pas de code applicatif.
+Les règles propres à un projet vivent dans `.ai/project/**` et se chargent par `.ai/project/index.md`, seulement s'il existe.
 
-**Scope** : générique `ai_context`. Les règles projet spécifiques vivent dans `.ai/project/**` et ne sont chargées que via `.ai/project/index.md` si ce fichier existe.
+## Mode et entrées
 
-## Modes
+| Mode | Usage | Procédure à suivre |
+|---|---|---|
+| `init` | créer une fiche et son journal | `.ai/workflows/feature-new.md` |
+| `update` | aligner la fiche et le journal avec l'intention ou les fichiers touchés | « Mise à jour » ci-dessous |
+| `audit` | comparer fiche, journal, `touches` et delta sans éditer, sauf demande explicite | « Audit » ci-dessous |
+| `handoff` | passer le travail qui quitte le scope primaire | `.ai/workflows/feature-handoff.md` |
+| `done-check` | vérifier qu'une fiche est prête pour `feature-done` | « Vérification avant clôture » ci-dessous |
 
-- `init` : créer une fiche feature + worklog.
-- `update` : aligner une fiche/worklog existants avec l'intent ou les fichiers touchés.
-- `audit` : comparer fiche, worklog, `touches` et delta sans éditer sauf demande explicite.
-- `handoff` : formaliser une passation quand le travail sort du scope primaire.
-- `done-check` : vérifier qu'une fiche peut être considérée prête pour DONE.
+Inférer depuis la demande et le dépôt le mode, le `scope`, l'`id` (il nomme le périmètre engagé), le `title`, l'intention et les chemins. Demander seulement ce qui ne peut pas être inféré.
 
-Mode par défaut : inférer depuis la demande et les fichiers existants.
+## Scope
 
-## Inputs
+Un seul scope primaire : `core` (runtime, template, scripts, schéma, Copier), `workflow` (procédures agent, skills, cycle de vie, handoff), `quality` (contrôles, gates, CI, freshness, coverage), `product` (initiative, roadmap, décision, traceability). Les scopes d'un projet viennent de `.ai/project/index.md`.
 
-Résoudre depuis la demande utilisateur et le repo :
+Travail sur un deuxième scope : documenter le primaire, puis produire un `HANDOFF` ; ne pas continuer en silence dans l'autre.
 
-- `scope` : scope primaire.
-- `id` : identifiant kebab-case. Il nomme le périmètre engagé, jamais le non-couvert ni une cause racine différée.
-- `title` : titre humain court.
-- `intent` : ce que la fiche doit documenter.
-- `paths` : fichiers, globs ou surfaces concernées.
-- `mode` : `init`, `update`, `audit`, `handoff`, `done-check`.
+`legacy` est un scope custom, jamais créé par défaut. L'utiliser seulement s'il est activé, pour un livrable borné : ancien comportement ou source historique, comportement cible, contrat de compatibilité, frontière de migration, gaps connus, note de dépréciation ou de rollback, source d'evidence, et handoff si l'implémentation relève d'un autre scope.
 
-Demander uniquement l'information manquante impossible à inférer raisonnablement.
+## Trouver la fiche
 
-## Scope Selection
+Démarrer avec la demande, `.ai/index.md`, `git status --short` et une recherche ciblée (`rg`) ; charger le reste au besoin, la gate seulement en fin de modification ou pour une doc risquée. Ne pas lister toutes les features.
 
-Utiliser un seul scope primaire.
+1. `scope/id` fourni → vérifier `{{ docs_root }}/features/<scope>/<id>.md`.
+2. Chemin connu → `bash .ai/scripts/features-for-path.sh <path> --with-docs`.
+3. Intention seule → `features-search.sh`, puis `docs-search.sh --stage features` si les candidats sont absents ou insuffisants, puis `--stage other-docs`. Lire les extraits avant les documents complets.
+4. Dire si la documentation est suffisante, partielle ou absente du périmètre recherché ; une erreur ou une troncature est une recherche incomplète.
+5. Une fiche existante couvre l'intention → la compléter ; plusieurs → prendre la plus cohérente ou demander. Proposer une nouvelle fiche seulement après cette vérification.
 
-Scopes canoniques du template :
+## Mise à jour
 
-- `core` : runtime/template, scripts, schéma, Copier, fichiers générés.
-- `workflow` : workflows agent, skills, lifecycle feature, handoff, auto-progress.
-- `quality` : checks, gates, validation, CI, freshness, coverage.
-- `product` : initiative, roadmap, décision, traceability.
-
-Scope custom réutilisable, seulement si le repo l'active :
-
-- `legacy` : ancien système, migration, compatibilité, reverse-engineering, dépréciation.
-
-`legacy` n'est pas un scope par défaut du template. Ne pas le créer automatiquement. Si `.ai/project/index.md` définit d'autres scopes, les utiliser uniquement dans ce repo.
-
-Cross-scope : documenter le scope primaire, puis produire un `HANDOFF` explicite pour le scope suivant.
-
-## Context Loading
-
-Toujours démarrer lean :
-
-- requête utilisateur ;
-- `.ai/index.md` ;
-- `git status --short` ;
-- recherche ciblée avec `rg`.
-
-Charger à la demande :
-
-- `{{ docs_root }}/FEATURE_TEMPLATE.md` avant une création.
-- `{{ docs_root }}/features/<scope>/<id>.md` avant une mise à jour.
-- `{{ docs_root }}/features/<scope>/<id>.worklog.md` avant append.
-- `.ai/project/index.md` seulement s'il existe.
-- `.ai/rules/<scope>.md` seulement si le scope est clair et utile.
-- `.ai/quality/QUALITY_GATE.md` ou `.ai/workflows/quality-gate.md` près de la
-  fin d'une modification ou d'une livraison, ou pour une doc risquée.
-
-Ne pas lister toutes les features sauf ambiguïté réelle. Si un path est connu, préférer :
-
-```bash
-bash .ai/scripts/features-for-path.sh <path> --with-docs
-```
-
-Si l'intention est connue sans path certain, appliquer la séquence progressive
-de `.ai/index.md` : `features-search.sh`, puis `docs-search.sh --stage features`
-si les candidats sont absents ou insuffisants, puis `--stage other-docs` si
-nécessaire. Charger les extraits avant les documents complets.
-
-## Phase 1 — Resolve
-
-1. Si `scope/id` est fourni, vérifier `{{ docs_root }}/features/<scope>/<id>.md`.
-2. Si seulement des paths sont fournis, lancer `features-for-path.sh`.
-3. Si aucune fiche ne matche par path ou métadonnées, rechercher dans le corps des fiches puis dans les autres racines documentaires configurées.
-4. Qualifier le résultat : documentation suffisante, notes partielles, ou rien trouvé dans le périmètre recherché. Une erreur ou une troncature est un résultat de recherche incomplet.
-5. Si une fiche existante couvre l'intention, la compléter. Proposer `scope/id/title` seulement après cette vérification.
-6. Si plusieurs fiches matchent, choisir la plus cohérente ou demander confirmation.
-
-Avant création, afficher :
-
-```text
-Feature:
-Scope:
-ID:
-Mode:
-Doc:
-Worklog:
-Primary paths:
-Depends on:
-Cross-scope risk:
-```
-
-## Phase 2 — INIT
-
-Créer une fiche seulement si l'intention est un livrable cohérent.
-
-Fichiers requis :
-
-- `{{ docs_root }}/features/<scope>/<id>.md`
-- `{{ docs_root }}/features/<scope>/<id>.worklog.md`
-
-Utiliser `{{ docs_root }}/FEATURE_TEMPLATE.md`.
-
-Avant d'écrire une règle métier (condition, seuil, délai, exception) : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
-
-Frontmatter :
-
-- `id` matche le nom de fichier.
-- `scope` matche le dossier parent.
-- `title` est humain.
-- `status` démarre à `draft` ou `active`.
-- `depends_on` utilise `<scope>/<id>`.
-- `touches` contient des paths réels ou des globs utiles.
-- `progress.phase`, `progress.step`, `progress.blockers`, `progress.resume_hint`, `progress.updated` décrivent l'état courant.
-
-Worklog initial :
-
-```md
-# Worklog — <scope>/<id>
-
-## <YYYY-MM-DD> — création
-- Feature créée via `.ai/workflows/document-feature.md`
-- Scope : <scope>
-- Intent initial : <title>
-```
-
-Validation :
-
-```bash
-bash .ai/scripts/build-feature-index.sh --write
-bash .ai/scripts/check-features.sh
-bash .ai/scripts/check-feature-docs.sh <scope>/<id>
-bash .ai/scripts/aic.sh knowledge check-links --declaration --created --changed
-```
-
-## Phase 3 — UPDATE
-
-1. Lire fiche et worklog existants.
-2. Inspecter uniquement les fichiers/surfaces pertinents.
-3. Mettre à jour les sections devenues fausses ou incomplètes.
-   Règle métier écrite ou changée : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
-4. Conserver les décisions historiques valides.
-5. Ajouter une entrée worklog append-only.
-
-Format worklog :
+1. Lire la fiche, la dernière entrée du journal et les seuls fichiers utiles.
+2. Corriger les sections devenues fausses ou incomplètes ; garder les décisions historiques valides. Règle métier écrite ou changée, même si une consigne locale demande de la résumer : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
+3. Ajouter au bas du journal, sans toucher aux entrées passées :
 
 ```md
 ## <YYYY-MM-DD> — update
@@ -164,27 +49,20 @@ Format worklog :
 - Next : <resume_hint si utile>
 ```
 
-La ligne « Décision : » suit la forme imposée par `.ai/workflows/feature-update.md`
-(Phase 3) ; sans décision, elle est omise.
+La ligne « Décision : » suit `.ai/workflows/feature-update.md` (Phase 3) ;
+sans décision, elle est omise.
 
-Si l'orientation change, mettre à jour `progress.*` et `progress.updated`.
+4. L'orientation change → mettre à jour `progress.*` et `progress.updated`.
 
-## Phase 4 — AUDIT
+## Audit
 
-Mode lecture par défaut : ne rien écrire sauf demande explicite.
+Lecture seule par défaut. Vérifier :
 
-Vérifier :
-
-- `touches` couvre les fichiers réellement concernés ;
-- `depends_on` est complet et minimal ;
-- le worklog existe et est récent ;
-- `progress.phase` et `status` reflètent l'état réel ;
-- les validations attendues sont documentées ;
-- les docs impactées sont listées ;
-- aucun travail cross-scope n'est caché dans une seule fiche.
+- `touches` couvre les fichiers réellement concernés ; `depends_on` est complet et minimal ;
+- le journal existe et est récent ; `progress.phase` et `status` disent l'état réel ;
+- les validations attendues et les docs impactées sont écrites ;
+- aucun travail d'un autre scope n'est caché dans la fiche ;
 - règles métier recopiées et liens douteux (`bash .ai/scripts/aic.sh knowledge check-links`) : `.ai/workflows/business-knowledge.md`, « Reprise des fiches existantes ».
-
-Commandes utiles :
 
 ```bash
 bash .ai/scripts/build-feature-index.sh --write
@@ -194,39 +72,9 @@ bash .ai/scripts/check-feature-coverage.sh
 bash .ai/scripts/check-ai-references.sh
 ```
 
-Sortie audit :
+Rendre `RESULT: OK | STALE | BLOCKED`, la fiche, les constats, les docs à mettre à jour et les commandes conseillées.
 
-```text
-RESULT: OK | STALE | BLOCKED
-Feature:
-Findings:
-Required doc updates:
-Suggested commands:
-```
-
-## Phase 5 — HANDOFF
-
-Produire un handoff si le travail quitte le scope primaire.
-
-```md
-## HANDOFF — <from-scope> -> <to-scope>
-
-- Feature source : `<scope>/<id>`
-- Status :
-- Contexte :
-- Fichiers touchés :
-- Travail restant :
-- Contrats / décisions :
-- Risques :
-- Validation attendue :
-- Resume hint :
-```
-
-Ne pas continuer silencieusement dans l'autre scope.
-
-## Phase 6 — DONE-CHECK
-
-Avant de déclarer la fiche prête pour `feature-done` :
+## Vérification avant clôture
 
 ```bash
 bash .ai/scripts/check-features.sh
@@ -236,61 +84,15 @@ bash .ai/scripts/check-feature-freshness.sh --warn
 bash .ai/scripts/check-ai-references.sh
 ```
 
-Le passage de la fiche à `done` exige :
-
-- fiche complète ;
-- worklog à jour ;
-- evidence de validation présente ;
-- docs impactées mises à jour ;
-- aucun blocker ;
-- Doc Impact Decision explicite ;
-- `progress.phase: done` seulement si l'evidence le justifie.
-
-## Legacy Scope Rules
-
-`legacy` reste un scope custom, non généré par défaut.
-
-L'utiliser seulement pour un livrable borné :
-
-- ancien comportement ou source historique ;
-- comportement cible ;
-- contrat de compatibilité ;
-- frontière de migration ;
-- gaps connus ;
-- note de dépréciation ou rollback ;
-- source d'evidence ;
-- handoff si l'implémentation relève d'un autre scope.
-
-Toute règle legacy spécifique à un projet doit vivre dans `.ai/project/**`, pas dans cette procédure générique.
+La fiche peut passer à `.ai/workflows/feature-done.md` si elle est complète, avec un journal à jour, des preuves de validation, les docs impactées mises à jour, aucun blocage et une décision d'impact documentaire explicite. Pas de DONE sans evidence.
 
 ## Restitution
 
 Commencer par un résultat compréhensible : fiche créée ou mise à jour, audit
 terminé, travail bloqué ou handoff requis. Garder les codes `DONE`, `UPDATED`,
 `INIT_CREATED`, `AUDIT_ONLY`, `BLOCKED` et `HANDOFF_REQUIRED` dans l'artefact.
-Donner ensuite les références de la feature, de la fiche et du worklog, le mode,
-les fichiers modifiés, la validation et la décision d'impact documentaire. Ces
-informations restent obligatoires dans la fiche ou le worklog durable ; le
-message peut les regrouper et les résumer avec des liens courts.
-
-Ajouter une prochaine action ou une suggestion de commit seulement si elle est
-utile. Omettre les rubriques sans contenu et ne pas recopier l'artefact.
-
-Lorsqu'une suggestion de commit est utile, l'écrire en français :
-
-```text
-docs(<scope>): documente <feature>
-docs(<scope>): met à jour <feature>
-docs(<scope>): prépare le handoff <feature>
-```
-
-## Non-Negotiable Rules
-
-- Un scope primaire par tâche.
-- Pas de chargement large.
-- Pas de logique projet spécifique dans cette procédure.
-- Pas de code applicatif dans ce workflow.
-- Règle métier d'une autre fiche, même si une consigne locale demande de la résumer : `.ai/workflows/business-knowledge.md`, « Agents et routines automatiques ».
-- Pas de DONE sans evidence.
-- Pas de cross-scope sans HANDOFF.
-- `.ai/project/index.md` est optionnel et lu seulement s'il existe.
+Les références de la fiche et du journal, le mode, les fichiers modifiés, la
+validation et la décision d'impact documentaire restent obligatoires dans la
+fiche ou le journal ; le message les résume avec des liens courts. Une
+suggestion de commit, si elle est utile, s'écrit en français :
+`docs(<scope>): met à jour <feature>`.

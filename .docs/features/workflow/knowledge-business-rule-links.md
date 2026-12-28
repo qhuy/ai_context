@@ -15,6 +15,16 @@ touches:
   - .docs/features/workflow/knowledge-business-rule-links.worklog.md
   - .ai/workflows/business-knowledge.md
   - template/.ai/workflows/business-knowledge.md.jinja
+  - .ai/workflows/business-knowledge-liens.md
+  - template/.ai/workflows/business-knowledge-liens.md.jinja
+  - .ai/workflows/business-knowledge-nouvelle.md
+  - template/.ai/workflows/business-knowledge-nouvelle.md.jinja
+  - .ai/workflows/business-knowledge-reference.md
+  - template/.ai/workflows/business-knowledge-reference.md.jinja
+  - .ai/workflows/business-knowledge-verification.md
+  - template/.ai/workflows/business-knowledge-verification.md.jinja
+  - .ai/workflows/business-knowledge-reprise.md
+  - template/.ai/workflows/business-knowledge-reprise.md.jinja
   - tests/unit/test-knowledge-business-links.sh
   - tests/unit/test-business-knowledge-pointers.sh
   - tests/unit/test-knowledge-neighbor-repos.sh
@@ -560,3 +570,4 @@ nouvelles sous-commandes ; les fiches qui portent des liens restent valides car
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, quatrième passe) : `.ai/workflows/business-knowledge.md` touché pour le contrôle de déclaration des règles métier (lectures isolées, commit jugé sur l'index ou sur la baseline) ; sans changement du comportement de cette fiche.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, cinquième passe) : `.ai/workflows/business-knowledge.md` touché pour le contrôle de déclaration des règles métier (au commit, configuration, fiches et hub du dépôt courant lus dans l'index) ; sans changement du comportement de cette fiche.
 - 2026-12-18 (traversée par `workflow/rangement-regles-metier-et-decisions`, sixième passe) : `.ai/workflows/business-knowledge.md` touché pour le contrôle de déclaration des règles métier (ancien champ knowledge, lecture dans l'index selon la racine de la cible) ; sans changement du comportement de cette fiche.
+- 2026-12-28 : guide en une page d'entrée et cinq annexes, sans consigne retirée (plan 3.1) ; les renvois « guide, section » restent valables par le tableau « Où lire la suite ».

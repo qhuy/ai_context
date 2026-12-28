@@ -122,3 +122,7 @@
 ## 2026-12-27 — essai réel signalé en fin de tour
 
 - `stop-doc-gate.sh`, `_lib.sh` et `quality-gate.md` touchés pour l'essai réel ; le contrôle de déclaration des règles métier ne change pas.
+
+## 2026-12-28 — fiches et règles métier plus courtes
+
+- (porteur `workflow/knowledge-business-rule-links`) « Ranger une fiche » et « Déclarer les règles d'une fiche » déplacées mot pour mot dans `business-knowledge-liens.md`. `feature-done` garde le retrait des décisions numérotées et l'exigence de déclaration ; `feature-update` garde le renvoi de fin de cadrage.

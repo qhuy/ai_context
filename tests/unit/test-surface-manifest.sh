@@ -259,7 +259,8 @@ fi
 # 48 depuis le 2026-12-20 (quality/review-evidence-gate, MINOR) : `.ai/.tfignore`, rendu pour tfvc et auto.
 # 127 depuis le 2026-12-26 (core/noyau-et-modules, MAJOR) : un prédicat par fichier de module.
 # 128 depuis le 2026-12-28 (workflow/subagent-contract, MINOR) : annexe des lots `subagent-lots.md`.
-expect "nombre de règles _exclude" "128" "$(yq -r '._exclude | length' copier.yml)"
+# 133 depuis le 2026-12-28 (workflow/knowledge-business-rule-links, MINOR) : cinq annexes `business-knowledge-*.md`.
+expect "nombre de règles _exclude" "133" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat .tfignore (TFVC ou détection automatique)" \
   "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}" \
   "$(yq -r '._exclude[] | select(contains("tfignore"))' copier.yml)"
