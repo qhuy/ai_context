@@ -76,10 +76,10 @@ doc:
     observability: true
 progress:
   phase: review
-  step: "banc de modification (tests/bench/modification.py) joué le 2026-12-25 : 32 essais, huit demandes ; 14 réussites sur 16 avec une page de règles, 13 sur 16 avec toutes (16 sur 16 si signaler une décision contraire suffit) ; pas de gain de réussite mesuré des règles longues ; 12 essais de plus avec la page complétée : 11 réussites, 7 acceptations au contrôle de commit, seuil de 9 non atteint"
+  step: "banc de modification (tests/bench/modification.py) joué le 2026-12-25 : 32 essais, huit demandes ; 14 réussites sur 16 avec une page de règles, 13 sur 16 avec toutes (16 sur 16 si signaler une décision contraire suffit) ; pas de gain de réussite mesuré des règles longues ; 12 essais de plus avec la page complétée : 11 réussites, 7 acceptations au contrôle de commit, seuil de 9 non atteint ; cadrage « évaluer la qualité réelle » validé et consigné le 2026-12-28, aucun banc modifié"
   blockers: []
-  resume_hint: "Lire docs/benchmarks/reports/2026-12-25-regles-modification.md, tableau « Règle par règle ». Prochaine étape : reclasser CHANGELOG.md et README.md en touches_shared dans les fiches qui les possèdent, puis construire le noyau avec la page tests/bench/modification/noyau.md à la place de l'index, le reste en modules facultatifs, puis l'essayer sur un projet externe et sur TFVC. À trancher par l'utilisateur : confirmer avant d'aller contre une décision écrite (page) ou appliquer en le signalant (règle actuelle)."
-  updated: 2026-12-25
+  resume_hint: "Depuis le 2026-12-28, première étape : lire la section « Évaluer la qualité réelle » de .docs/frames/2026-12-18-mesure-regles-suivies-et-place-de-la-maitrise.md, puis soumettre à Huy le premier lot (jeu de validation tenu à l'écart, fautes graves communes aux trois bancs, cinq cas pièges) avec son budget d'essais ; aucun banc à modifier avant son accord. Chantier antérieur toujours ouvert : lire docs/benchmarks/reports/2026-12-25-regles-modification.md, tableau « Règle par règle », puis reclasser CHANGELOG.md et README.md en touches_shared dans les fiches qui les possèdent, puis construire le noyau avec la page tests/bench/modification/noyau.md à la place de l'index, le reste en modules facultatifs, puis l'essayer sur un projet externe et sur TFVC. À trancher par l'utilisateur : confirmer avant d'aller contre une décision écrite (page) ou appliquer en le signalant (règle actuelle)."
+  updated: 2026-12-28
 ---
 
 # Benchmark d'efficacité agent — preuve de valeur ai_context
@@ -165,6 +165,14 @@ fourre-tout. Ne pas confondre avec un test de non-régression du template (`smok
 
 ## Décisions
 
+- **2026-12-28 — Évaluer la qualité réelle, pas seulement le respect des règles** (demande de Huy, « valider et consigner ») : cadrage
+  consigné dans `.docs/frames/2026-12-18-mesure-regles-suivies-et-place-de-la-maitrise.md`, section « Évaluer la qualité réelle ».
+  C'est une orientation, pas encore un contrat : étendre les trois bancs existants, sans système nouveau ni note globale, par un
+  barrage éliminatoire commun, sept dimensions (six classées raté, obéissant ou pertinent ; la septième, coût, durée et supervision
+  humaine, publiée en chiffres sans niveau) et un jeu de validation tenu à l'écart du réglage des règles. Aucun banc ni aucun contrat
+  de cette fiche n'est modifié par cette décision ; chaque lot reste soumis à accord et écrit alors son contrat dans les sections
+  Comportement attendu, Contrats, Validation et Observabilité.
+
 - **2026-12-25 — Mesurer les règles sur des modifications** (demande de Huy, « On peut enchaîner ») : `tests/bench/modification.py`
   **étend** `memoire.py` (copies, commande imposée, rappel, journal) et ne change que la page de règles entre les deux copies.
   Réussite jugée par correcteur exécutable, vérifié contre une solution de référence ; pratiques et contrôle de commit relevés à part.
@@ -218,6 +226,11 @@ verdict alimente directement la décision de positionnement et le tri du backlog
   consignes et procédures), C2 = P1 plus les seules règles du lot A0 (C2 − P1 sur les tâches de
   lecture), N référence nue sans attribution. Phase 1 exploratoire (192 cellules, Codex), phase 2 de
   confirmation dimensionnée sur la variance de la phase 1.
+- Qualité réelle (cadrage du 2026-12-28, **proposition non exécutée**) : aucun comportement de cette section ne change tant qu'un
+  lot n'est pas accepté. Le cadrage propose, pour les trois bancs de décembre, un barrage éliminatoire commun, sept dimensions (six
+  classées raté, obéissant ou pertinent ; la septième, coût, durée et supervision humaine, publiée en chiffres sans niveau) et un
+  jeu de validation tenu à l'écart du réglage des règles. Détail : `.docs/frames/2026-12-18-mesure-regles-suivies-et-place-de-la-maitrise.md`,
+  section « Évaluer la qualité réelle ».
 
 ## Contrats
 
@@ -233,6 +246,9 @@ verdict alimente directement la décision de positionnement et le tri du backlog
   familles F1 à F5, conditions, critères (signal de valeur, surcoût acceptable, allègement des lectures,
   alerte, arrêt) et préparation ; un dépôt externe est exigé pour que la campagne serve aux critères
   d'arrêt de l'initiative.
+- Cadrage de qualité réelle (2026-12-28) : il ne crée aucun contrat. Le lot qui introduit le barrage commun, les niveaux ou le jeu
+  de validation écrit dans le même changement ses entrées, ses sorties et ses invariants ici ; jusque-là, les contrats ci-dessus et
+  `docs/benchmarks/PROTOCOL.md` font seuls foi.
 
 ## Validation
 
@@ -243,6 +259,7 @@ verdict alimente directement la décision de positionnement et le tri du backlog
 
 - Avant lancement du benchmark de valeur propre : essai à blanc avec l'agent simulé, une cellule réelle
   par famille pour mesurer coût et durée, budget validé par le mainteneur.
+- Cadrage de qualité réelle (2026-12-28) : protocole **provisoire**, aucun contrôle ajouté. Critères que le premier lot devra rendre vérifiables, repris du cadrage (« Critères d'acceptation », reprise du 2026-12-28) : cas de validation enregistrés dans un commit antérieur à leur premier essai et nommés dans chaque rapport ; même liste de fautes graves dans les trois bancs ; même modèle et même niveau d'effort dans les deux conditions comparées ; aucune note globale.
 - Benchmark de valeur propre : protocole **provisoire**. Avant tout lancement, lever les trois blocages listés dans `progress.blockers` (manifeste des conditions, algorithme de dimensionnement, rôle de C2) et obtenir une revue croisée non bloquante du cadrage.
 - Restes du banc (2026-11-23) : `tests/bench/test_ablation.py` refuse un cache dérivé parent d'un chemin protégé ou d'un autre composant, littéralement ou par joker (`tests`, `docs`, `.a?`, `t*s`), et un motif récursif `**` ; `test-bench-ablation.sh` vérifie que la copie `without` n'a plus de hook vers `.ai/scripts` ; `test-bench-evidence.sh` joue le refus macOS sur un groupe de zombies (arrêt sans plantage) et le budget partagé avec des marges asymétriques (budget 3 s, préparation 1 s, agent 2,5 s).
 - Retrait d'un composant et placebo (2026-11-22) : `tests/unit/test-bench-ablation.sh` joue le contrat du module (`tests/bench/test_ablation.py` : retrait exact, placebo de même taille sans le texte d'origine, `SKILL.md` encore listé, hooks retirés ou inertes, câblage vérifié, manifeste sans recouvrement) puis, avec Python 3.10 ou plus, une campagne factice : matrice par défaut à deux conditions et une ligne d'écart, matrice d'ablation `mesh,hooks` à six cellules, état vu par le faux agent dans chaque condition, écarts `with` - `placebo-<c>` et `placebo-<c>` - `minus-<c>` au rapport, bundle vérifiable.
@@ -271,6 +288,7 @@ une commande lance le harnais et produit un rapport lisible (Δ, tokens, conditi
 - Leading indicator : tokens de contexte chargés par tâche et par classe de tâche.
 - Dispersion : variance / intervalle de confiance sur N runs (sans quoi le Δ n'est pas interprétable).
 - Méta : nombre de tâches, repos couverts, part jugée automatiquement vs LLM-judge.
+- Qualité réelle (proposition du 2026-12-28, non mesurée à ce jour) : essais avec faute grave publiés à part ; cas gagnés et perdus par dimension ; durée, texte lu, questions posées et relances, comparés à réussite égale seulement.
 
 ## Déploiement / rollback
 

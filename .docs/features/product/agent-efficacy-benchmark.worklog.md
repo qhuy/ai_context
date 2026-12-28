@@ -568,3 +568,13 @@
 - `r4-fiche-demandee` ajouté au banc : une demande explicite de fiche, sans règle métier, doit donner la fiche dans le tour (choix de Huy, 2026-12-28).
 - Choix « crée la fiche » essayé 8 fois : fiche écrite tout de suite 4 fois sur 4, question posée avant une règle nouvelle 4 fois sur 4.
 - Rapport « essai réel après » : renvoi vers un commit local retiré.
+
+## 2026-12-28 — cadrage « évaluer la qualité réelle »
+
+- Demande de Huy : mesurer la valeur réelle du travail d'un agent, pas seulement le respect du processus. Lecture de l'existant en
+  v3.0.3, puis cadrage validé (« valider et consigner »).
+- Consigné dans `.docs/frames/2026-12-18-mesure-regles-suivies-et-place-de-la-maitrise.md` (reprise du cadrage en pause) ; décision
+  tracée dans la fiche. Aucun fichier de `tests/bench/` ni de `docs/benchmarks/` modifié.
+- Suite : premier lot à soumettre avec son budget d'essais (jeu de validation, fautes graves communes aux trois bancs, cinq cas pièges).
+- Relecture croisée du premier contenu (Codex, GPT 5.6 Sol, niveau high, 220 s) : refus, quatre constats, tous vérifiés dans les fichiers puis corrigés. (1) La décision était écrite comme un contrat en vigueur : elle est reformulée en orientation, et les sections Comportement attendu, Contrats, Validation et Observabilité disent que rien ne change avant l'accord d'un lot ; la septième dimension (coût, durée, supervision) est nommée, sans niveau. (2) `progress` désigne maintenant le premier lot à soumettre. (3) Les vraies tâches rejouées existent (huit demandes, cinq d'ai_context et trois d'un second dépôt) : seuls le juge par modèle et la confirmation ne sont pas exécutés. (4) 39 sur 44 porte sur 22 demandes, la vingt-troisième date du 28 décembre. Preuve du refus : `review/2026-12-28-54e3b127.md`.
+- Passe de vérification (Codex, même réglage, 263 s) : accord avec réserves, les quatre constats sont levés, aucun bloquant. Preuve : `review/2026-12-28-467621a8.md`. Règle d'arrêt du projet appliquée (`.ai/review/application-review.md`, « Boucle bornée ») : pas de troisième ronde. Réserves laissées ouvertes : (1) fondée, à corriger avec le premier lot : la section « Quand dire qu'une évolution apporte un gain » du cadrage dit ses seuils « déjà fixés », alors que les 15 points portent sur le taux de réussite des bancs existants et les 20 % sur le surcoût de la mémoire ; les appliquer aux cas « pertinents » est une proposition à faire accepter. (2) La preuve du refus est jointe au même commit. (3) `next_decision_date` de la fiche (2026-11-14) est dépassée depuis avant ce changement : date à fixer par Huy.
