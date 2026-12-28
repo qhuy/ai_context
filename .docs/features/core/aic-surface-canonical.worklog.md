@@ -667,3 +667,7 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-27 — essai réel signalé en fin de tour
 
 - Commande `aic.sh essai` ajoutée au niveau stable-maintenance (`essai.sh`).
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `workflow/subagent-contract`) Manifeste : 128 exclusions, MINOR.

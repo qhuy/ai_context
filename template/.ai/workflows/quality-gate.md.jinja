@@ -16,10 +16,6 @@ Protections garanties ailleurs, à ne pas lancer en « Modification vérifiée �
 
 Une suite complète lancée quand même compte : son résultat n'est jamais ignoré.
 
-**Role** : Inspecteur. Lecture seule, pas de correction.
-
-**Procedure chain** : (travail) → **`.ai/workflows/quality-gate.md`** → (corrections si no-go) → `.ai/workflows/feature-done.md` ou `git commit`.
-
 ## PHASES
 
 Les Phases 1 à 3 bis forment la validation complète de « Prêt à livrer » (et de `feature-done`). En « Modification vérifiée », appliquer seulement la gate proportionnée, en tête de cette procédure.
@@ -28,13 +24,13 @@ Les Phases 1 à 3 bis forment la validation complète de « Prêt à livrer » (
 ```bash
 bash .ai/scripts/aic.sh ship
 ```
-Cette commande lance tous les contrôles structurels dans l'ordre, sans s'arrêter au premier échec, et imprime leur tableau (contrôle, nature, état, détail), puis un extrait des sorties ❌ et ⚠️. La liste et ses options vivent à un seul endroit, `structural_checks` dans `.ai/scripts/aic.sh` : ne pas la recopier ici ni lancer les contrôles un par un. Prévoir un délai d'au moins cinq minutes.
+Lance tous les contrôles structurels sans s'arrêter au premier échec et imprime leur tableau. Ne pas les lancer un par un. Prévoir au moins cinq minutes.
 
 - **Code de retour non nul ⇒ NO-GO** : un contrôle bloquant a échoué (❌). Un avertissement seul rend 0. Ne pas masquer ce code par un tube.
 - Liens métier : informatifs, sauf si `knowledge.links_strict` ou `knowledge.copies_strict` vaut `true` ; règles non relues ou prévues bloquantes sauf `knowledge.reviews_strict: false` (`.ai/workflows/business-knowledge.md`).
 - Les autres lignes du rapport (preuve de revue, non-régression) donnent un état : elles ne remplacent pas les Phases 3 et 3 bis.
 
-Ces checks sont **repo-wide** : ils photographient l'état du dépôt, pas le travail de la session. Une fiche legacy incomplète ou un orphelin hérité y apparaît{% if adoption_mode == 'strict' %} en ❌ — c'est le contrat assumé de `adoption_mode: strict`, identique à celui de la CI{% else %} en ⚠️, à une exception près : une fiche `status: done` incomplète reste ❌ même en mode par défaut (contrat de `check-feature-docs.sh` : sections et placeholders d'une fiche close sont toujours bloquants). Ce ❌ est hérité mais légitime — compléter la fiche ou la rétrograder, ne pas contourner{% endif %}. La complétude de la fiche que la session ferme se vérifie en **ciblé** en Phase 3, et elle est bloquante dans tous les modes.
+Ces checks sont **repo-wide** : ils photographient l'état du dépôt, pas le travail de la session. Une fiche legacy incomplète ou un orphelin hérité y apparaît{% if adoption_mode == 'strict' %} en ❌ — c'est le contrat assumé de `adoption_mode: strict`, identique à celui de la CI{% else %} en ⚠️, à une exception près : une fiche `status: done` incomplète reste ❌ même en mode par défaut (contrat de `check-feature-docs.sh` : sections et placeholders d'une fiche close sont toujours bloquants). Ce ❌ est hérité mais légitime — compléter la fiche ou la rétrograder, ne pas contourner{% endif %}.
 
 ### Phase 2 — Observabilité
 ```bash
@@ -56,49 +52,17 @@ bash .ai/scripts/check-baseline-regression.sh --reuse   # « Prêt à livrer » 
 2. `BASELINE`, pour « Prêt à livrer » seulement ; en « Modification vérifiée », ligne `non lancée — réservée à « Prêt à livrer »` (ℹ️, jamais présentée comme verte). `ok` ou `preexisting` (rouge présent sur la base, à nommer) → ✅ ; `skipped` → ⚠️ « non-régression non vérifiée » avec sa raison (`quality.full_test_cmd-absent` : suite non configurée ; `base-introuvable` : aucune base de comparaison, passer `--base=<ref>`) ; `regression` → ❌, action « corriger la régression introduite » ; `inconclusive reason=base-non-creee` → ❌ : la branche est rouge et la copie de travail de la base n'a pas pu être créée ; le dire une fois, avec cette raison et le journal `branch_log=` (comparer ses échecs aux rouges connus), et ne pas relancer tant que ni le delta ni l'environnement n'ont changé ; autre `inconclusive` → ❌, action « rendre la suite exécutable sur la base et sur la branche » (la commande doit restaurer ses dépendances), puis relancer.
 3. `--reuse` rend le résultat d'une exécution aboutie quand le contenu, la commande de suite, HEAD et la base sont identiques (ligne `reused=<horodatage>`, à citer telle quelle) ; sinon la suite tourne. Limites : la clé ne couvre ni l'environnement ni les versions d'outils (après un changement d'outil, relancer sans `--reuse`) ; `inconclusive` et `skipped` ne sont jamais mémorisés ; rien n'est réutilisé quand le dossier des fiches est ignoré par Git ou contient un fichier ignoré.
 
-Ces deux contrôles ne sont pas repo-wide : ils portent sur le delta courant et s'appliquent dans tous les modes d'adoption.
+### Phase 4 — Rapport
 
-### Phase 4 — Journal de preuve complet
-
-Conserver le résultat de chaque check dans ce rapport structuré. Cette structure
-est celle du journal ou de l'artefact de preuve ; elle n'impose pas la forme du
-message adressé à l'utilisateur. En « Modification vérifiée », le rapport se limite
-aux lignes de la gate proportionnée (tests du périmètre, décision d'impact doc) et
-à une ligne `validation complète — réservée à « Prêt à livrer »` (ℹ️, jamais présentée comme verte).
-
-```
-## Quality gate — <scope/id ou repo>
-
-| Contrôle | Nature | État | Détail |
-|---|---|---|---|
-<lignes de la Phase 1 : reprendre telles quelles celles qu'imprime `aic.sh ship`>
-| check-feature-docs --strict <scope/id> | bloquant | ✅ / ❌ | <complétude de la fiche fermée ; ligne omise si la gate est lancée sans scope> |
-| measure-context-size | informatif | ℹ️ | <chars total> |
-| feature.progress | bloquant | ✅ / ❌ | phase=<X>, blockers=<N> |
-| check-review-evidence | bloquant | ✅ / ❌ | <ok file=… reviewer=… verdict=… ; ou missing / stale / blocked / insufficient level=… / invalid / error> |
-| review-level | informatif | ℹ️ | <REVIEW_LEVEL: trivial / standard / risky reasons=…> |
-| check-baseline-regression | bloquant | ✅ / ⚠️ / ❌ / ℹ️ | <ok / preexisting / skipped reason=… / regression / inconclusive reason=… ; ℹ️ non lancée en « Modification vérifiée »> |
-
-### Verdict
-GO / NO-GO
-
-### Actions requises (si NO-GO)
-- <bullet point actionnable>
-```
+Garder pour preuve, dans le journal ou l'artefact : le tableau imprimé par `aic.sh ship`, tel quel, puis une ligne par contrôle des Phases 2 à 3 bis (contrôle, nature, état, détail), le verdict `GO` ou `NO-GO` et, s'il est négatif, les actions requises. En « Modification vérifiée », le rapport se limite aux tests du périmètre, à l'essai réel et à la décision d'impact doc, plus une ligne `validation complète — réservée à « Prêt à livrer »` (ℹ️, jamais présentée comme verte).
 
 ### Phase 5 — Restitution
 
-Commencer par `GO` ou `NO-GO` et sa cause décisive. Citer tous les échecs et
-avertissements avec une référence courte vers leur preuve. Si le rapport complet
-n'est conservé dans aucun artefact ou journal accessible, inclure son tableau
-dans le message. Omettre les rubriques sans contenu et ne proposer une prochaine
-action qu'en cas de `NO-GO` ou de suite réellement utile.
+Commencer par `GO` ou `NO-GO` et sa cause décisive. Citer tous les échecs et avertissements, avec une référence courte vers leur preuve ; sans artefact accessible, inclure le tableau dans le message.
 
 ## NON-NEGOTIABLE RULES
 
 - **Aucun fix dans cette procédure** — si un check fail, rendre la main à l'utilisateur avec action à faire. Le fix se fait hors gate.
 - GO exige **zéro** ❌ ; les ⚠️ n'empêchent pas GO mais sont listés.
 - **Ne jamais transformer un constat repo-wide en fail de session** : hors `adoption_mode: strict`, bloquent seulement le check ciblé `--strict <scope/id>` de la Phase 3 et les fiches `status: done` incomplètes du dépôt (contrat de `check-feature-docs.sh`). Un ⚠️ hérité d'une fiche `draft`/`active` n'est pas le travail de la session ; un ❌ sur une fiche `done` héritée se corrige, il ne se contourne pas.
-- Ne jamais cacher un fail. Conserver le rapport complet ; le message peut le
-  résumer seulement si la preuve détaillée reste accessible.
-- Idempotent : relancer la procédure ne change rien dans le repo. Les rebuilds d'index doivent être lancés explicitement hors gate.
+- Ne jamais cacher un échec. Relancer la procédure ne change rien dans le dépôt.

@@ -96,7 +96,7 @@ Arrêt : ne rien commiter, pousser, ouvrir, indexer, copier dans le dépôt ni m
 
 ## Lot
 
-Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition tabulaire et un `go`. Parallèle seulement en worktrees distincts avec write-sets disjoints et besoins disjoints : un mécanisme dont plusieurs fiches ont besoin est d'abord construit en capacité commune par un lot de tête, revu, puis réutilisé. Une famille de constats qui revient dans deux revues est traitée par sa cause commune, et les runs en cours sont prévenus. Le reste du chantier (rôle du coordinateur, suite complète par l'agent, reprise d'agent) suit `.ai/workflows/subagent-contract.md`, section « Chantier en plusieurs lots ». Un cas D n'arrête que la fiche et ses dépendantes.
+Un run et une PR par fiche, ordre `depends_on`, contrat-first. Une proposition tabulaire et un `go`. Parallèle seulement en worktrees distincts avec write-sets disjoints et besoins disjoints : un mécanisme dont plusieurs fiches ont besoin est d'abord construit en capacité commune par un lot de tête, revu, puis réutilisé. Une famille de constats qui revient dans deux revues est traitée par sa cause commune, et les runs en cours sont prévenus. Le reste du chantier (rôle du coordinateur, suite complète par l'agent, reprise d'agent) suit `.ai/workflows/subagent-lots.md`. Un cas D n'arrête que la fiche et ses dépendantes.
 
 **Option de chantier autonome** : le lancement du chantier tient lieu de proposition et de `go` pour tous ses lots ; chaque lot part de la branche que rend `aic.sh dev base`, et un lot non livré n'arrête que les lots qui en dépendent (`dev-chantier.md`).
 

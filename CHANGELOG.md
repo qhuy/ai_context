@@ -47,6 +47,8 @@
 - **Règles de réponse et de démarrage plus courtes** (`workflow/agent-behavior`) : répondre tient en six points, avec les mêmes
   exigences. Un « travail important » (réécriture, migration, données, sécurité, contrat public) suit quatre points dans
   `.ai/index.md` ; une correction isolée n'est pas concernée. Une ligne ajoutée à la main dans ces textes peut demander une reprise.
+- **Déléguer et livrer : textes plus courts** (`workflow/subagent-contract`, `quality/gate-rapide`) : mêmes règles et mêmes contrôles bloquants. Le
+  travail réparti en plusieurs lots passe dans `.ai/workflows/subagent-lots.md`, à lire seulement pour un tel chantier.
 
 ## [3.0.3] — 2026-12-27
 

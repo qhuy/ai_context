@@ -212,3 +212,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - `check-agent-config.sh` lit `jq` sans retour chariot.
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `quality/gate-rapide`) Aucun effet : la Phase 1 lance toujours `aic.sh ship`.

@@ -47,7 +47,7 @@ Jamais pour une correction ou un ajout isolé.
 - Règles d'un domaine : un seul fichier, `.ai/rules/<domaine>.md`, parmi `core`, `quality`, `workflow`, `product`.
 - Question, décision, défaut à corriger, sous-agent à lancer : `.ai/agent/*.md`, `.ai/workflows/subagent-contract.md`.
 - Cadrer, documenter, reprendre : skills `aic-*`, procédures `.ai/workflows/`. Recherche approfondie, types de commit, choix du domaine : `.ai/workflows/recherche-documentaire.md`.
-- Livrer (commit, PR, fiche close) : `.ai/workflows/quality-gate.md`.
+- Livrer (commit, PR, fiche close) : skill `aic-ship`, `.ai/workflows/quality-gate.md`.
 - Relire un changement : skill `aic-review`, contrat `.ai/review/application-review.md`.
 - Règle métier écrite, appliquée ou partagée entre dépôts : `.ai/workflows/business-knowledge.md`.
 - Mener une fiche cadrée jusqu'à la PR : skill `aic-dev`, `.ai/workflows/dev.md`.

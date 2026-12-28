@@ -124,6 +124,7 @@ _exclude:
   - "{% if modules is defined and 'contrats' not in modules %}.ai/agent/posture.md{% endif %}"
   - "{% if modules is defined and 'contrats' not in modules %}.ai/agent/response-style.md{% endif %}"
   - "{% if modules is defined and 'contrats' not in modules %}.ai/workflows/subagent-contract.md{% endif %}"
+  - "{% if modules is defined and 'contrats' not in modules %}.ai/workflows/subagent-lots.md{% endif %}"
   - "{% if modules is defined and 'contrats' not in modules %}.ai/scripts/agent-model-guard.sh{% endif %}"
   - "{% if modules is defined and 'contrats' not in modules %}.claude/output-styles/aic-restitution.md{% endif %}"
   - "{% if modules is defined and 'procedures' not in modules %}.ai/quality/QUALITY_GATE.md{% endif %}"

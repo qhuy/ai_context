@@ -542,3 +542,8 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 
 - `test-hook-index-bounded-refresh` rouge sur Mac (PR 111, 2,9 s dépassées), vert au passage précédent. Cause : il mesure un temps réel pendant que d'autres tests occupent la machine. Reproduit : vert seul (101 s), rouge avec 40 boucles actives sur 4 cœurs.
 - Avec `test-hooks-sans-sous-processus`, même mesure et rouge sous Windows (relevé de la PR 110), il rejoint `SERIAL_TESTS`. Limites inchangées ; coût : environ deux minutes de plus par suite.
+
+## 2026-12-28 — contrôle qualité dit une seule fois
+
+- Plan 3.1, module 5 : QUALITY_GATE.md et quality-gate.md passent de 3 199 à 2 412 mots (cible 2 000 non atteinte : le détail des preuves et de la non-régression, exigé par les tests, reste). La table auto/humain devient la liste des jugements humains ; le modèle de rapport devient celui qu’imprime `aic.sh ship`. Aucun contrôle bloquant retiré.
+- Index : « Livrer » nomme le skill `aic-ship`.

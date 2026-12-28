@@ -25,7 +25,7 @@ Attendre confirmation utilisateur avant de changer de scope primaire.
 - Sortie obligatoire : résumé, fichiers lus/modifiés, risques, checks lancés ou non lancés.
 - Reprise : un agent n'est continué que juste après son retour, pour compléter sa propre mission sur des fichiers déjà lus, et au plus deux fois ; une autre étape (correction de revue) ou une longue attente part dans un agent neuf avec un brief court.
 - Chantier en plusieurs lots : chaque lot porte sa boucle et rend un retour court, le coordinateur arbitre et confie le travail mécanique.
-- Détail : `.ai/workflows/subagent-contract.md`.
+- Détail : `.ai/workflows/subagent-contract.md` ; plusieurs lots : `.ai/workflows/subagent-lots.md`.
 
 ## Isolation des tâches concurrentes (worktree)
 

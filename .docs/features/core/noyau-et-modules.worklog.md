@@ -158,3 +158,7 @@ Relecture en contexte neuf de la plage `v3.0.0..addddda` : « go avec réserves 
 ## 2026-12-27 — démarrer et répondre plus court
 
 - (porteur `workflow/agent-behavior`) index : section « Travail important » ajoutée au noyau, sans renvoi vers un module ; AGENTS.md du modèle garde ses balises de module.
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `workflow/subagent-contract`) Module `contrats` : nouveau fichier `subagent-lots.md` (modules.tsv, copier.yml). Index : « Livrer » nomme `aic-ship`.
