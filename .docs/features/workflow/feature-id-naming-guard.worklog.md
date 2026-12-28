@@ -94,3 +94,7 @@ des racines/fournisseurs et le contrat de revue commun. Détails et validations 
 ## 2026-12-27 — surface traversée par `core/noyau-et-modules`
 
 - Les renvois à un fichier de module dépendent du module installé, ou le nomment. Texte inchangé quand tous les modules sont installés, sauf la mention du module dans le schéma des fiches. Aucun changement de comportement.
+
+## 2026-12-28 — fiches et règles métier plus courtes
+
+- (porteur `workflow/knowledge-business-rule-links`) `feature-new.md` raccourci : règle « l'id nomme le périmètre engagé » et validation qui tombe après un changement structurant conservées ; `document-feature.md` garde la règle en une parenthèse et renvoie à `feature-new`.

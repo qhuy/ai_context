@@ -23,6 +23,7 @@ touches:
   - tests/unit/test-bench-ablation.sh
   - tests/unit/test-bench-memoire.sh
   - tests/unit/test-bench-modification.sh
+  - tests/unit/test-bench-consignes.sh
 touches_shared:
   - README.md
   - PROJECT_STATE.md

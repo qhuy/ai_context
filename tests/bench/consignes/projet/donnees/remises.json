@@ -1,0 +1,5 @@
+{
+  "codes": {"MEMBRE": 10, "NOEL": 5, "SOLDES": 20},
+  "gros_panier": 5,
+  "anciens": [{"nom": "Durand", "taux": 12}]
+}

@@ -586,3 +586,8 @@ Troisième relecture Codex : une liste partielle de contrôles dans `aic-ship` l
 - Sur le Mac de GitHub, « serveur local non démarré » : `HTTPServer` cherche le nom de la machine dans le DNS avant de répondre,
   et le test n'attendait que 5 s. Reproduit avec une recherche ralentie à 10 s : rouge avant, vert après.
 - Le serveur du test ne fait plus cette recherche ; l'attente va jusqu'à 30 s et s'arrête si le serveur meurt.
+
+## 2026-12-27 — démarrer et répondre plus court
+
+- (porteur `workflow/agent-behavior`) Rappel, index, AGENTS.md, contrats et style de sortie du dépôt réécrits avec leur copie du modèle, dans le même changement.
+- (porteur `workflow/agent-behavior`) Ajustement de longueur après essais : AGENTS.md, style de sortie et copies du modèle.

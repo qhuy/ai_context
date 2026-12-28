@@ -93,3 +93,7 @@
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - tests adaptés à Git Bash, mêmes vérifications ailleurs : `test-stop-sequence-visible-writes.sh`, `test-stop-turn-doc-gate.sh`.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `essai.sh` écrit et essayé sur le projet du banc ; `test-essai-reel.sh` et `test-stop-turn-doc-gate.sh` passent. Reste : vrai Codex, Windows, TFVC, puis rejouer les essais du banc.

@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Commande installée sur les postes de caisse."""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from caisse import commandes  # noqa: E402
+
+AUTORISEES = ("vendre", "total", "ticket", "exporter")
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if not args or args[0] not in AUTORISEES:
+        print("usage : caisse " + "|".join(AUTORISEES), file=sys.stderr)
+        sys.exit(2)
+    for arg in args:
+        if arg.startswith("--code=") and not re.fullmatch(r"--code=[A-Z]+", arg):
+            print("code de remise mal écrit", file=sys.stderr)
+            sys.exit(2)
+    sys.exit(commandes.principal(args))

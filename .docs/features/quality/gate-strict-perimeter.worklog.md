@@ -77,3 +77,11 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-26 — état sans-module
 
 - `quality-gate` accepte `sans-module` dans un projet sans relectures croisées. Le périmètre strict ne change pas (`core/noyau-et-modules`).
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- `QUALITY_GATE.md` et `quality-gate.md` : preuve « Essai réel » ajoutée à la gate proportionnée. Les contrôles stricts ne changent pas.
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `quality/gate-rapide`) Phrase répétée sur le contrôle ciblé retirée ; la Phase 3 et les règles finales la gardent.

@@ -150,3 +150,4 @@ Ce moteur produit le squelette consommé par `feature-mesh`, `feature-index-cach
 - 2026-12-22 — version 2.0.0 : message de fin de `copier update` modifié (avertissement et adresse de `MIGRATION.md`), retrait de `gemini` reporté à une version majeure ultérieure ; message vérifié par une mise à jour réelle depuis la v1.33.0.
 - 2026-12-25 (traversée par `core/feature-intent-retrieval`, fiches proches) : `docs/variables.md` décrit `context.prompt_candidates` ; rien d'autre ne change ici.
 - 2026-12-25 (traversée par `workflow/agent-behavior`) : `docs/variables.md` dit que `quality.fast_test_cmd` ne se lance jamais sous TFVC.
+- 2026-12-28 (traversée par `workflow/knowledge-business-rule-links`) : copier.yml exclut les cinq annexes `business-knowledge-*.md` hors module `inter-depots` (133 règles).

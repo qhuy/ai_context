@@ -19,7 +19,10 @@ touches:
   - template/.ai/scripts/stop-sequence.sh.jinja
   - .claude/settings.json
   - template/.claude/settings.json.jinja
+  - .ai/scripts/essai.sh
+  - template/.ai/scripts/essai.sh.jinja
   - tests/unit/test-stop-turn-doc-gate.sh
+  - tests/unit/test-essai-reel.sh
   - tests/unit/test-stop-sequence-visible-writes.sh
 touches_shared:
   - .ai/scripts/check-feature-freshness.sh
@@ -80,6 +83,8 @@ Rendre déterministe la promesse « avant DONE, la doc de la feature impactée e
 - `stop-sequence.sh` : hook `Stop` unique qui **sérialise** le gate read-only AVANT l'archivage (`auto-worklog-flush` → `auto-progress` → `context-relevance-log summary`). Nécessaire car les hooks Stop tournent en parallèle.
 - Câblage `Stop` dans `.claude/settings.json` (+ jinja) ramené à un seul hook (`stop-sequence.sh`).
 - Tests rapides déclarés par le projet (`quality.fast_test_cmd`, facultatif) : lancés en fin de tour, rouge bloquant.
+- Essai réel (`quality.try_cmd`, facultatif) : `aic.sh essai` lance le produit et garde la trace du contenu essayé ; en fin de tour, un
+  changement sans trace est signalé une fois par contenu, sans bloquer (`essai.sh`).
 - Helper `_lib.sh` `path_in_coverage_scope` (+ readers `coverage`) pour la définition « substantiel ».
 - Documentation : `QUALITY_GATE.md` (section dédiée) + jinja.
 
@@ -193,6 +198,12 @@ Preuve de clôture 2026-07-03 :
 - `workflow/codex-hooks-parity` : la garantie agent-agnostique reste `commit-msg`/CI.
 
 ## Historique / décisions
+
+- 2026-12-27 — **Essai réel signalé en fin de tour** (accord de Huy sur le plan 3.1) : un essai sur six livrait un défaut avec des tests verts, celui
+  où la vraie commande n'avait pas tourné. Signalement seul ; bloquer attend une mesure sans demande à tort. L'empreinte de contenu des tests rapides
+  passe dans `_lib.sh` (réutilisée, pas recopiée) et sait ignorer les dossiers de tests. Écarté : un skill de plus, qui dépendrait du bon vouloir de l'agent.
+  Lu dans les documentations officielles : chez Claude Code, `additionalContext` en fin de tour renvoie l'agent au travail une fois ; chez Codex,
+  seul `systemMessage` est documenté pour cet événement. À vérifier sur un vrai Codex et sous Windows. TFVC : non couvert, comme les tests rapides.
 
 - 2026-09-08 : Stop construit une seule fois l'index et le plan des matchers,
   puis les partage avec fraîcheur et détection des orphelins. Sur un dépôt

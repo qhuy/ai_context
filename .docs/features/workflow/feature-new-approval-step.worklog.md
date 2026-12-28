@@ -41,3 +41,7 @@
 - Le check-before-create progressif est placé avant la proposition et conserve le STOP avant écriture.
 - Le contrat d'accord explicite et la re-présentation après changement structurant restent inchangés.
 - Validation ciblée : parité runtime/template et `test-context-retrieval-guidance.sh` PASS.
+
+## 2026-12-28 — Réouverture
+
+- Raison : les essais du module « fiches et règles métier » montrent un aller-retour inutile quand la demande dit déjà « crée la fiche ». Huy a choisi l'écriture immédiate en brouillon, avec question seulement pour une règle métier nouvelle, modifiée ou ambiguë.

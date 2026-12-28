@@ -663,3 +663,23 @@ DONE — scripts, hooks, miroirs, textes et tests alignés le 2026-12-20.
 ## 2026-12-28 — Windows (core/aic-shell-windows-arguments)
 
 - `aic.sh repair-copier-metadata --src-path` convertit un chemin `/c/…` avant de l'écrire, car Copier sous Windows ne le lit pas.
+
+## 2026-12-27 — essai réel signalé en fin de tour
+
+- Commande `aic.sh essai` ajoutée au niveau stable-maintenance (`essai.sh`).
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `workflow/subagent-contract`) Manifeste : 128 exclusions, MINOR.
+
+## 2026-12-28 — fiches et règles métier plus courtes
+
+- (porteur `workflow/knowledge-business-rule-links`) Manifeste : 133 exclusions, MINOR.
+
+## 2026-12-28 — `knowledge` sort des routes obsolètes
+
+- `aic.sh help` disait de ne plus utiliser `knowledge`, alors que la gate, la clôture et le guide des règles métier l'exigent. Route classée `stable-maintenance` ; la sous-commande `repos`, oubliée, est listée. Seul le hub (publish, import, freshness, search) reste sans évolution.
+
+- 2026-12-28 : version 3.1.0 préparée (PROJECT_STATE) ; aucun changement de surface.
+
+- 2026-12-28 : `tests/smoke-test.sh` attendait encore `knowledge` parmi les routes obsolètes ; il vérifie maintenant `frame-bootstrap` en obsolète et `knowledge` en route maintenue.

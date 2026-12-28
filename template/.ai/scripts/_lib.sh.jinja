@@ -2738,3 +2738,31 @@ _dev_unattended_label() {
 
 # dev_unattended_on — vrai si l'option de chantier autonome est allumée.
 dev_unattended_on() { [[ "$(_dev_unattended_label)" == allumée* ]]; }
+
+# ─── Contenu hors documentation (tests rapides et essai réel) ───
+# content_tree : arbre Git du contenu courant, fichiers non suivis compris, par une copie de l'index.
+content_tree() (
+  index="$(mktemp "${TMPDIR:-/tmp}/aic-content-tree.XXXXXX")" || exit 1
+  trap 'rm -f "$index"' EXIT
+  real="$(git rev-parse --git-path index)"
+  if [[ -f "$real" ]]; then cp -p "$real" "$index" || exit 1; else rm -f "$index"; fi
+  export GIT_INDEX_FILE="$index"
+  git add -A -- . >/dev/null 2>&1 && git write-tree 2>/dev/null
+)
+
+# content_key <arbre> [sans-tests] : empreinte de l'arbre sans la documentation, ni les dossiers de tests si demandé.
+content_key() {
+  local listing
+  listing="$(git -c core.quotepath=off ls-tree -r "$1" 2>/dev/null)" || return 1
+  awk -F '\t' -v docs="${AI_CONTEXT_DOCS_ROOT#./}/" -v filtre="${2:-}" \
+    'index($2, docs) != 1 && $2 !~ /\.md$/ && !(filtre == "sans-tests" && $2 ~ /(^|\/)(tests?|__tests__|specs?)\//)' <<< "$listing" | git hash-object --stdin
+}
+
+# content_base_key [sans-tests] : empreinte du point de départ de la branche ; vide si aucun n'existe.
+content_base_key() {
+  local candidate base
+  for candidate in "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master main master HEAD; do
+    [[ -n "$candidate" ]] || continue
+    base="$(git merge-base "$candidate" HEAD 2>/dev/null)" && { content_key "$base" "${1:-}"; return; }
+  done
+}

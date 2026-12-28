@@ -2,7 +2,7 @@
 # test-restitution-load-trigger.sh — Le condensé de restitution dit quand charger
 # le contrat complet (.ai/agent/response-style.md) : avant une question, un
 # lancement de sous-agent ou de processus de fond, une décision ou une revue ;
-# plafond de 2 153 octets par copie ; pas pour un résultat, une
+# plafond de 2 000 octets par copie ; pas pour un résultat, une
 # explication ou un avancement sans question. L'ancien déclencheur flou
 # (« clôture significative ») ne revient sur aucune copie.
 # Origine : lot 3 de quality/allegement-regles-fin-de-tache, fiche workflow/agent-behavior.
@@ -32,20 +32,18 @@ for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jin
   done
 done
 
-# Le condensé porte le plafond de structure, l'absence de récit de démarche et les
-# balises émojis, sans dépasser 2153 octets : taille validée par l'utilisateur le
-# 2026-12-02 (1860 avant leur ajout, 2129 avant le déclencheur « processus de fond »,
-# accord de Huy du 2026-12-02). Toute croissance passe par ce test.
+# Le condensé tient en six points (2026-12-27, plan 3.1 accepté par Huy) : 1 970 octets,
+# contre 2 153 avant. Toute croissance passe par ce test.
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja \
   AGENTS.md template/AGENTS.md.jinja \
   .claude/output-styles/aic-restitution.md template/.claude/output-styles/aic-restitution.md.jinja; do
   block="$(awk '/BEGIN AIC-RESTITUTION-CONDENSE/{f=1}f{print}/END AIC-RESTITUTION-CONDENSE/{f=0}' "$file")"
-  for needle in "cinq constats au plus" "Pas de récit de démarche" "Un émoji de la table du contrat ouvre une ligne, toujours suivi de son mot" "tableau pour comparer ou chiffrer" "la matière absorbée, les appels restants et le coût de coordination"; do
+  for needle in "**Parler simplement**, sans exception" "**Commencer par le résultat.**" "cinq constats au plus" "jamais une preuve ou une réserve utile" "Un émoji de la table du contrat ouvre une ligne, suivi de son mot" "Chaque avis d'un profil commence par son émoji et son poste" "Titres et tableaux" "Une question à la fois" "Un accord ne couvre que ce qui était proposé" "Modèle conseillé pour la suite : <modèle> — <niveau> · <raison>" "décider s'il faut déléguer"; do
     grep -qF -- "$needle" <<< "$block" || fail "$file : condensé sans « $needle »"
   done
   # Balises de module du modèle (core/noyau-et-modules) : absentes du texte rendu, donc non comptées.
   size="$(printf '%s\n' "$block" | sed 's/{%[^%]*%}//g' | LC_ALL=C wc -c | tr -d ' ')"
-  [[ "$size" -le 2153 ]] || fail "$file : condensé de $size octets (plafond 2153)"
+  [[ "$size" -le 2000 ]] || fail "$file : condensé de $size octets (plafond 2000)"
 done
 
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja \
@@ -62,22 +60,20 @@ done
 # fin tranchée (dernier affichage avec ✅, puis plus de tableau).
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja; do
   for needle in "❓ décision attendue · ⏳ en cours · ⏸️ en attente" \
-      "- **Processus en cours** : tant qu'une commande de fond, un agent délégué," \
+      "- **Processus en cours** : tant qu'une commande de fond, un agent délégué, une" \
       "⏳ en cours, ⏸️ en attente, ⛔ bloqué, ✅ fait et vérifié" \
-      "d'être écrit, jamais de mémoire" \
-      "reste affiché" \
-      "annoncé une fois, avec sa raison, puis la ligne est retirée" \
-      "Quand la dernière ligne est close (terminée ou abandonnée), le tableau est" \
-      "donné une dernière fois ; les réponses suivantes n'en portent plus."; do
+      "L'état est vérifié par une commande avant d'être écrit, jamais de" \
+      "reste affiché une fois avec sa" \
+      "quand tout est clos, le tableau est donné une dernière fois."; do
     grep -qF -- "$needle" "$file" || fail "$file : tableau des processus sans « $needle »"
   done
 done
 
-# Le contrat complet tient en 10 500 octets par copie (2026-12-25 : 26 915 octets
-# ramenés à 10 103). Une règle nouvelle en remplace une autre ou se fait plus courte.
+# Le contrat complet tient en 7 300 octets par copie (2026-12-27 : 10 103 octets ramenés
+# à 7 190). Une règle nouvelle en remplace une autre ou se fait plus courte.
 for file in .ai/agent/response-style.md template/.ai/agent/response-style.md.jinja; do
   size="$(LC_ALL=C wc -c < "$file" | tr -d ' ')"
-  [[ "$size" -le 10500 ]] || fail "$file : contrat de $size octets (plafond 10500)"
+  [[ "$size" -le 7300 ]] || fail "$file : contrat de $size octets (plafond 7300)"
 done
 
 echo "✅ test-restitution-load-trigger PASS"

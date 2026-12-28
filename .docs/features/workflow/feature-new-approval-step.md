@@ -2,7 +2,7 @@
 id: feature-new-approval-step
 scope: workflow
 title: Validation explicite avant création et développement feature
-status: done
+status: active
 depends_on:
   - workflow/feature-granularity
 touches:
@@ -30,11 +30,11 @@ doc:
     rollout: false
     observability: false
 progress:
-  phase: done
-  step: "proposition validable avant écriture livrée, propagée runtime/template et vérifiée"
+  phase: review
+  step: "demande explicite de créer la fiche = accord, sauf règle métier nouvelle, modifiée ou ambiguë"
   blockers: []
-  resume_hint: "aucune action immédiate ; rouvrir seulement si le contrat feature-new ou la validation explicite avant écriture change"
-  updated: 2026-07-03
+  resume_hint: "livrer avec le module « fiches et règles métier » de la 3.1, puis clôturer"
+  updated: 2026-12-28
 type: feature
 ---
 
@@ -70,7 +70,8 @@ Modifier le workflow de création de feature pour qu'il propose d'abord une synt
 ## Invariants
 
 - Lean context conservé : la proposition s'appuie sur les lectures déjà obligatoires et des recherches ciblées si nécessaire.
-- Pas d'écriture de fiche sans validation explicite.
+- Pas d'écriture de fiche sans accord : demande explicite de la créer, ou proposition validée.
+- Une règle métier nouvelle, modifiée ou ambiguë demande toujours une proposition validée.
 - Pas de développement applicatif dans la procédure `feature-new`.
 - Les règles anti fourre-tout restent appliquées avant la proposition.
 
@@ -79,14 +80,15 @@ Modifier le workflow de création de feature pour qu'il propose d'abord une synt
 - Ajouter une phase `Proposition avant écriture` entre le cadrage et la création de fiche.
 - La proposition doit contenir : cible feature, tâches logiques, impacts, risques, validations et conseils éventuels.
 - La validation doit être explicite (`go`, `ok`, `oui`, ou correction utilisateur).
+- « Crée la fiche » vaut accord pour l'écrire en brouillon (accord de Huy, 2026-12-28). Une fiche ne concerne que sa feature et se corrige à la relecture ; la page d'une règle métier sert à toutes les features, une erreur s'y propage : elle garde la question.
 
 ## Comportement attendu
 
-Quand l'utilisateur demande une nouvelle feature, l'agent propose d'abord ce qu'il va créer et pourquoi. Il attend ensuite la validation avant de créer `.docs/features/<scope>/<id>.md` et son worklog. Après création, il indique la suite sans démarrer le développement applicatif.
+Quand l'utilisateur demande de créer la fiche et qu'aucune règle métier n'est nouvelle, modifiée ou ambiguë, l'agent l'écrit en brouillon et rend compte. Dans les autres cas, il propose d'abord ce qu'il va créer et pourquoi. Il attend ensuite la validation avant de créer `.docs/features/<scope>/<id>.md` et son worklog. Après création, il indique la suite sans démarrer le développement applicatif.
 
 ## Contrats
 
-- `feature-new` ne crée rien tant que la proposition n'est pas validée.
+- `feature-new` ne crée rien sans demande explicite de créer la fiche ou proposition validée.
 - Le format de proposition est stable et court.
 - Une correction utilisateur ramène à la phase de cadrage, puis génère une nouvelle proposition.
 
@@ -142,3 +144,5 @@ Rollback par revert documentaire des deux workflows modifiés.
 2026-07-07 : le wrapper Codex `aic-feature-new` (couverture incidente, jamais propriétaire du contrat) est retiré par `workflow/intentional-skills` (P3) — la procédure canonique `.ai/workflows/feature-new.md` reste inchangée et porte seule le contrat, consommée en interne par les skills.
 2026-09-01 : contrat de validation étendu par `workflow/feature-id-naming-guard` (id modifié après un go ⇒ la validation tombe, re-présentation obligatoire) ; la proposition avant écriture reste inchangée.
 2026-09-07 : le check-before-create devient progressif et précède toujours la proposition ; aucune écriture ni implémentation n'est autorisée avant le même accord explicite.
+2026-12-28 : la proposition porte une ligne « Règles métier » (référence appliquée, changée ou à créer d'abord) ; aucune écriture avant l'accord explicite (porteur `workflow/knowledge-business-rule-links`).
+2026-12-28 : réouverture. Une demande explicite de créer la fiche vaut accord ; l'accord reste demandé pour une règle métier nouvelle, modifiée ou ambiguë.

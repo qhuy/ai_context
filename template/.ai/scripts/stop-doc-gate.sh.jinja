@@ -46,6 +46,9 @@
 # Trop long (quality.fast_test_timeout, 60 s par défaut, 90 au plus) => signalé, non
 # bloquant. AIC_TEST_GATE=off coupe ce seul contrôle.
 #
+# Essai réel (facultatif) : si quality.try_cmd est posé, un changement que personne n'a
+# essayé est signalé une fois par contenu, sans bloquer (essai.sh). AIC_TRY_GATE=off le coupe.
+#
 # Best-effort : provider VCS/jq absents => exit 0 (on ne bloque jamais faute d'outil).
 
 set -uo pipefail
@@ -80,24 +83,6 @@ cd "$repo_root"
 fast_block=""   # motif de blocage
 fast_notice=""  # message affiché, non bloquant
 
-# fast_tests_key <arbre> : empreinte du contenu hors documentation.
-fast_tests_key() {
-  local listing
-  listing="$(git -c core.quotepath=off ls-tree -r "$1" 2>/dev/null)" || return 1
-  awk -F '\t' -v docs="${AI_CONTEXT_DOCS_ROOT#./}/" \
-    'index($2, docs) != 1 && $2 !~ /\.md$/' <<< "$listing" | git hash-object --stdin
-}
-
-# Arbre du contenu courant, fichiers non suivis compris, par une copie de l'index.
-fast_tests_tree() (
-  index="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-tree.XXXXXX")" || exit 1
-  trap 'rm -f "$index"' EXIT
-  real="$(git rev-parse --git-path index)"
-  if [[ -f "$real" ]]; then cp -p "$real" "$index" || exit 1; else rm -f "$index"; fi
-  export GIT_INDEX_FILE="$index"
-  git add -A -- . >/dev/null 2>&1 && git write-tree 2>/dev/null
-)
-
 # Arrête les tests et leurs enfants, même si le hook est interrompu.
 fast_pid=""
 fast_log=""
@@ -112,7 +97,7 @@ stop_fast_tests() {
 }
 
 run_fast_tests() {
-  local cmd limit tree key base="" candidate cmd_id memory previous="" seen_red=0 rc=0 started verdict
+  local cmd limit tree key cmd_id memory previous="" seen_red=0 rc=0 started verdict
   case "${AIC_TEST_GATE:-on}" in off|0|false|no) return 0 ;; esac
   [[ "$(vcs_provider)" == git ]] || return 0
   if ! cmd="$(project_config_scalar quality fast_test_cmd AI_CONTEXT_FAST_TEST_CMD)"; then
@@ -123,15 +108,11 @@ run_fast_tests() {
   limit="$(project_config_scalar quality fast_test_timeout)" || limit=""
   [[ "$limit" =~ ^[1-9][0-9]?$ && "$limit" -le 90 ]] || limit=60
 
-  if ! tree="$(fast_tests_tree)" || ! key="$(fast_tests_key "$tree")"; then
+  if ! tree="$(content_tree)" || ! key="$(content_key "$tree")"; then
     fast_notice="⚠️ Tests rapides non lancés : le contenu courant n'a pas pu être lu."
     return 0
   fi
-  for candidate in "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master main master HEAD; do
-    [[ -n "$candidate" ]] || continue
-    base="$(git merge-base "$candidate" HEAD 2>/dev/null)" && break
-  done
-  [[ -z "$base" || "$(fast_tests_key "$base")" != "$key" ]] || return 0
+  [[ "$(content_base_key)" != "$key" ]] || return 0
 
   cmd_id="$(printf '%s' "$cmd" | git hash-object --stdin)"
   memory="$(git rev-parse --git-path aic-fast-tests.verdict)"
@@ -181,8 +162,8 @@ run_fast_tests() {
   stop_fast_tests
   trap - EXIT INT TERM HUP
   # Un rouge est mémorisé avec les fichiers que les tests viennent d'écrire.
-  if [[ "$verdict" == rouge ]] && tree="$(fast_tests_tree)"; then
-    key="$(fast_tests_key "$tree")" || return 0
+  if [[ "$verdict" == rouge ]] && tree="$(content_tree)"; then
+    key="$(content_key "$tree")" || return 0
   fi
   printf '%s\n' "$key $cmd_id $verdict" > "$memory" 2>/dev/null || true
 }
@@ -196,6 +177,11 @@ if [[ "$active" == "true" ]]; then
 fi
 
 run_fast_tests
+
+# ─── Essai réel (signalé, jamais bloquant) ───
+# Muet sans `quality.try_cmd`. Voir essai.sh : une seule demande par contenu.
+try_notice=""
+[[ ! -f "$script_dir/essai.sh" ]] || try_notice="$(bash "$script_dir/essai.sh" --fin-de-tour 2>/dev/null)" || try_notice=""
 
 # ─── Index et matchers uniques partages par les deux phases ───
 index_tmp="$(mktemp "${TMPDIR:-/tmp}/aic-stopgate-index.XXXXXX")"
@@ -291,6 +277,7 @@ if [[ "$fresh_rc" -ne 0 || "$decl_blocked" -eq 1 || -n "$fast_block" ]]; then
   if [[ -n "$orphans" ]]; then
     reason="${reason}"$'\n\n'"⚠️ Chemins touches couverts par AUCUNE feature (creer/rattacher une fiche) :"$'\n'"${orphans}"
   fi
+  [[ -z "$try_notice" ]] || reason="${reason}"$'\n\n'"${try_notice}"
   jq -nc --arg r "$reason" '{decision:"block", reason:$r}'
   exit 0
 fi
@@ -303,10 +290,12 @@ if [[ -n "$orphans" ]]; then
     echo "  → creer/rattacher une fiche .docs/features/<scope>/<id>.md (non bloquant)."
   } >&2
 fi
-if [[ -n "$orphans$fast_notice" ]]; then
-  jq -nc --arg c "$orphans" --arg m "$fast_notice" '
-    (if $c == "" then {} else {hookSpecificOutput:{hookEventName:"Stop", additionalContext:("⚠️ Doc gate — chemins touches couverts par aucune feature (creer/rattacher une fiche) :\n" + $c)}} end)
-    + (if $m == "" then {} else {systemMessage: $m} end)'
+if [[ -n "$orphans$fast_notice$try_notice" ]]; then
+  jq -nc --arg c "$orphans" --arg m "$fast_notice" --arg e "$try_notice" '
+    ([(if $c == "" then empty else "⚠️ Doc gate — chemins touches couverts par aucune feature (creer/rattacher une fiche) :\n" + $c end), ($e | select(. != ""))] | join("\n")) as $a
+    | ([$m, $e] | map(select(. != "")) | join("\n")) as $s
+    | (if $a == "" then {} else {hookSpecificOutput:{hookEventName:"Stop", additionalContext:$a}} end)
+    + (if $s == "" then {} else {systemMessage: $s} end)'
 fi
 
 exit 0

@@ -367,3 +367,12 @@ Contrat d'initiative : la ligne `Exécution` d'une proposition de lot porte `rev
 
 - Choix de Huy sur carte de décision : `.ai/agent/initiative-contract.md` (+ miroir) sépare « Décision écrite » (citer, puis attendre la confirmation) et « Autre règle » (appliquer et signaler).
 - La couche `.ai/agent/` devient le module `contrats` (`core/noyau-et-modules`) ; une mise à jour la garde.
+
+## 2026-12-27 — démarrer, répondre, travail important
+
+- Plan 3.1, module 4 : condensé en six points, contrat complet, posture, contrat d'initiative et rappel raccourcis (+ copies du modèle) ; « Travail important » ajouté à l'index. Tableau du sort de chaque consigne : plan validé par Huy le 2026-12-27.
+- Le rappel de tour ne répète plus la fiche obligatoire avant `feat:` : l'index et AGENTS.md la portent, le contrôle au commit la garantit.
+- Phrases exigées changées dans `test-restitution-load-trigger.sh` : « Pas de récit de démarche » devient « On coupe le récit, jamais une preuve » ; « la matière absorbée, les appels restants et le coût de coordination » devient « décider s'il faut déléguer ». Plafonds abaissés à 1 900 et 7 200 octets.
+- HANDOFF du lot — from_scope: workflow ; to_scope: core (`core/agents-md-shim-canonical`, `core/template-engine`) ; status: accepté (même plan) ; pending: essais « après ».
+- Décision : premier ajustement après 26 essais — les réponses s'allongeaient (médiane 317 puis 427 mots, et 83 puis 159 pour une petite demande) — une réserve utile pourrait être coupée. « Seulement s'il y en a » au point 2, « une petite demande reçoit quelques lignes » et la règle de coupe d'avant reviennent. Plafonds du test : 2 000 et 7 300 octets.
+- Essais après : 44, rapport `docs/benchmarks/reports/2026-12-27-repondre-apres.md`. Texte gardé ; longueur des réponses à surveiller.

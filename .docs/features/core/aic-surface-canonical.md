@@ -127,8 +127,8 @@ utilisateur.
 
 - **Classification en 4 niveaux (contrat v1.0)**, matérialisée dans `aic.sh --help` :
   - `stable` (11 routes) : `init`, `onboard`, `frame`, `pilot`, `dev-plan`, `dev`, `status`, `diagnose`, `document-feature`, `review`, `ship` — retrait/renommage = MAJOR ;
-  - `stable-maintenance` (17 routes) : `doctor`, `migrate`, `repair`, `repair-copier-metadata`, `template-diff`, `resume`, `audit`, `check`, `check-docs`, `coverage`, `shims`, `index`, `pr-report`, `measure`, `product-status`, `product-portfolio`, `product-review` — publiques et documentées (`_message_after_update` pour `migrate`, RELEASE.md §7 pour `doctor`, README_AI_CONTEXT pour `repair-copier-metadata`/`template-diff`) : nom, rôle et code de retour gelés, la forme exacte de la sortie texte ne l'est pas ;
-  - `deprecated` (3 routes) : `frame-bootstrap`, `frame-context` (alias historiques de `frame`), `knowledge` (initiative `cut`, code conservé) — fonctionnent, retrait possible dans une version majeure ultérieure ;
+  - `stable-maintenance` (20 routes) : `doctor`, `migrate`, `repair`, `repair-copier-metadata`, `template-diff`, `resume`, `audit`, `check`, `check-docs`, `coverage`, `shims`, `index`, `pr-report`, `measure`, `product-status`, `product-portfolio`, `product-review`, `modules`, `essai`, `knowledge` — publiques et documentées (`_message_after_update` pour `migrate`, RELEASE.md §7 pour `doctor`, README_AI_CONTEXT pour `repair-copier-metadata`/`template-diff`) : nom, rôle et code de retour gelés, la forme exacte de la sortie texte ne l'est pas ;
+  - `deprecated` (2 routes) : `frame-bootstrap`, `frame-context` (alias historiques de `frame`) — fonctionnent, retrait possible dans une version majeure ultérieure ;
   - `interne` (1 route) : `reminder` — plomberie hooks, non contractuelle, peut changer en MINOR.
 - Surface publique canonique (11 intentions) :
   - `aic`

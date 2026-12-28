@@ -176,6 +176,19 @@ contrôle, `AI_CONTEXT_FAST_TEST_CMD` surcharge la commande.
 Sous TFVC, cette commande ne se lance jamais et aucun message ne le dit : lancer les tests
 à la main avant `tf checkin`.
 
+## Essai réel d'un changement
+
+À poser dans `.ai/project/config.yml`. Sans `try_cmd`, rien n'est demandé.
+
+```yaml
+quality:
+  try_cmd: 'bin/caisse'   # comment lancer le produit ; les arguments de l'essai suivent
+```
+
+`bash .ai/scripts/aic.sh essai total` lance alors `bin/caisse total` et note que ce code a été essayé.
+`aic.sh essai --non "<raison>"` note qu'il n'a pas pu l'être. En fin de tour, sous Git, un changement sans trace est
+signalé une fois, sans bloquer. `AIC_TRY_GATE=off` coupe la demande, `AI_CONTEXT_TRY_CMD` surcharge la commande.
+
 ## Configuration de la recherche documentaire
 
 `context.retrieval.additional_roots` déclare les dossiers documentaires à

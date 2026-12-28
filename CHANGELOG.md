@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-28
+
+> **MINOR.** L'agent lit moins de texte avant d'agir et essaie ses changements pour de vrai. Aucun contrôle bloquant n'est retiré, aucun
+> réglage n'est à changer. Après la mise à jour, relire [MIGRATION.md](MIGRATION.md) si tes textes de règles ont été modifiés à la main.
+
+### Ajouté
+
+- **Essayer un changement pour de vrai** (`workflow/stop-turn-doc-gate`) : un projet qui déclare `quality.try_cmd` peut lancer son
+  produit par `aic.sh essai`. En fin de tour, un changement que personne n'a essayé est signalé une fois, sans bloquer.
+  Sans ce réglage, rien ne change. Git seulement.
+
+### Changé
+
+- **`aic.sh knowledge` n'est plus annoncé comme obsolète** (`core/aic-surface-canonical`) : les contrôles de livraison s'en servent. L'aide
+  dit quelles sous-commandes ne servent que l'ancien hub. Aucun changement de comportement.
+- **Règles de réponse et de démarrage plus courtes** (`workflow/agent-behavior`) : répondre tient en six points, avec les mêmes
+  exigences. Un « travail important » (réécriture, migration, données, sécurité, contrat public) suit quatre points dans
+  `.ai/index.md` ; une correction isolée n'est pas concernée. Une ligne ajoutée à la main dans ces textes peut demander une reprise.
+- **Déléguer et livrer : textes plus courts** (`workflow/subagent-contract`, `quality/gate-rapide`) : mêmes règles et mêmes contrôles bloquants. Le
+  travail réparti en plusieurs lots passe dans `.ai/workflows/subagent-lots.md`, à lire seulement pour un tel chantier.
+- **Fiches et règles métier : lire moins pour agir** (`workflow/knowledge-business-rule-links`) : le guide des règles métier tient en
+  une page de 1 500 mots ; le détail est déplacé tel quel dans cinq annexes `business-knowledge-*.md`, ouvertes au besoin. Les
+  procédures de fiche perdent un quart de leur texte. Les renvois existants vers le guide restent valables.
+- **« Crée la fiche » vaut accord** (`workflow/feature-new-approval-step`) : la fiche est écrite en brouillon sans aller-retour. L'agent
+  propose et attend toujours quand une règle métier est nouvelle, modifiée ou ambiguë.
+- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
+- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
+
 ### Corrigé
 
 - **Deux projets Go vérifiés en même temps sur un poste** (`core/starter-go-api`) : le second `make lint` échouait avec « parallel
@@ -30,11 +58,6 @@
   demander son arrêt (Windows n'a pas de SIGTERM) ni reconnaître une connexion refusée.
 - La suite de conformité ne refuse plus un back quand une machine lente laisse expirer un jeton d'essai de deux secondes
   pendant la connexion (`core/starter-api-contract`).
-
-### Changé
-
-- Un clone de ce dépôt sous Windows garde des fins de ligne LF (`.gitattributes`).
-- Le contrôle GitHub complet se lance à la main sur un seul système et sur quelques tests.
 
 ## [3.0.3] — 2026-12-27
 

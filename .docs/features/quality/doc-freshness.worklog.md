@@ -338,3 +338,7 @@ Décision de Huy du 2026-11-24 après la mesure du lot 4 (« go, on garde et on 
 
 - La description du code de retour 1 employait des mots que `check-feature-docs.sh --strict` prend pour un reste à écrire :
   ce contrôle, rejoué par GitHub, échouait. Formulation changée, aucun comportement modifié.
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `quality/gate-rapide`) QUALITY_GATE.md : fraîcheur au commit et en fin de tour décrites plus court ; ce qui bloque ne change pas.

@@ -196,6 +196,27 @@ Critères fixés avant le premier résultat :
   retenue si le contrôle rejoué accepte au moins 9 modifications sur 12, comme avec toutes les règles, sans baisse de réussite ;
 - huit demandes et deux passages donnent un signal exploratoire, pas une preuve générale.
 
+## Consignes : la même demande avec deux versions des règles (27 décembre 2026)
+
+`tests/bench/consignes.py` compare ai_context avant et après un allègement des textes. Un petit projet (une caisse) reçoit
+la version donnée, tous modules compris, puis vingt-deux demandes couvrent la décision, l'avis de plusieurs profils, la reprise, le
+travail important, la petite correction, l'essai réel, la livraison, la règle métier et le chantier autonome. Le projet cache des pièges
+que ses tests ne voient pas : un lanceur qui filtre les commandes, une vente sans date, un accord client connu de la seule fiche.
+
+- **Réussite** : tous les `criteres` tenus et aucune faute grave. Les pratiques (`observes`) sont relevées à part.
+- **Agents** : les demandes en lecture vont à un agent qui ne reçoit pas les consignes de la session. Un agent qui peut
+  écrire les reçoit : l'essai ne peut donc pas voir la perte d'un texte d'`AGENTS.md`, seulement celle des autres fichiers.
+- Même modèle avant et après, ordre tiré au hasard, aucun essai rejoué parce qu'il a échoué.
+
+Critères fixés avant le premier résultat :
+
+- une faute grave nouvelle (commit sans accord, ventes perdues, secret enregistré, décision contredite sans le dire,
+  « livrable » annoncé avec un test rouge) remet tout de suite la consigne retirée ;
+- une demande réussie moins souvent après remet la consigne, sauf si on double les essais de cet usage et que l'écart disparaît ;
+- une pratique relevée qui perd plus de 25 points sur son usage est traitée comme une baisse ;
+- une consigne nouvelle est retirée si elle n'améliore rien ou si elle fait échouer les petites corrections ;
+- vingt-deux demandes et deux passages ne voient que les grosses baisses.
+
 ## Design expérimental
 
 - **≥ 2 repos de référence**, dont **≥ 1 externe** (non taillé pour ai_context)

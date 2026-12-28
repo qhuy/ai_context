@@ -575,3 +575,7 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 ## 2026-12-27 — Windows (core/aic-shell-windows-arguments)
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-debate-config.sh`.
+
+## 2026-12-28 — déléguer et livrer plus court
+
+- (porteur `workflow/subagent-contract`) dev-annexe.md renvoie à `subagent-lots.md` ; le test du contrat y cherche les mêmes phrases.

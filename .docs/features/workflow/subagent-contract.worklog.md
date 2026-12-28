@@ -104,3 +104,8 @@ Source session : automation veille-techno
 - 2026-12-02 — Relais complet par le coordinateur dans « Sessions séparées » (demande de Huy du 2026-12-02) ; réserve 1 de la relecture Codex : l'entrée d'historique distingue revue adverse et débat ; réserve 3 : extrait chiffré sans texte et commandes de recalcul dans `.docs/pilots/2026-12-02-extrait-mesure-delegation.md`, option A validée par Huy (pas d'extension de `usage-report.sh`, qui appartient à `product/agent-efficacy-benchmark` et `core/dogfood-runtime-sync`).
 
 - 2026-12-09 — Renvoi vers le registre `.docs/pilots/2026-09-12-cout-execution-agents.md` précisé dans `.ai/workflows/subagent-contract.md` et sa copie du modèle : le registre vit dans le dépôt source du gabarit ai_context et n'existe pas dans un projet généré. Cause et défauts semblables : journal de `workflow/agent-behavior`, entrée du 2026-12-09.
+
+## 2026-12-28 — contrat raccourci, lots en annexe
+
+- Plan 3.1, module 5. Textes exigés par `test-aic-dev-workflow-contract.sh` pour les lots : inchangés, cherchés dans `subagent-lots.md`. Renvois de `dev-annexe.md` et de la règle workflow mis à jour.
+- Chaque règle garde son sort du plan validé le 2026-12-27.

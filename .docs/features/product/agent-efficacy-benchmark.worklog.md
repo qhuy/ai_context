@@ -538,3 +538,33 @@
 ## 2026-12-27 — Processus qui se termine pendant sa lecture
 
 - Sur Ubuntu, `test-bench-pilot` a échoué une fois : le processus à contrôler s'est terminé entre l'ouverture et la lecture de `/proc/<pid>/stat`, et Linux répond alors « No such process ». Ce cas compte maintenant comme un processus arrêté, ici et dans `test-bench-evidence.sh`.
+
+## 2026-12-27 — banc des consignes, critères fixés avant les essais (chantier 3.1)
+
+- Accord de Huy du 27 décembre sur tout le plan 3.1, essais avant et après compris. `tests/bench/consignes.py` : vingt-deux demandes
+  sur un petit projet, deux versions d'ai_context ; critères et règle d'arrêt dans `docs/benchmarks/PROTOCOL.md`.
+- Réutilise l'isolement, le journal et le rappel de `tests/bench/memoire.py` (étendre) ; le projet d'essai et les correcteurs sont neufs.
+- Constat : un agent qui peut écrire reçoit aussi les consignes de la session qui le lance ; un agent de recherche, non.
+- Non couverts : TFVC simulé (avec l'essai réel de fin de tour), délégation à un autre agent, dépôt tradtohell absent de la machine.
+- `tests/unit/test-bench-consignes.sh` : état de départ refusé et bonne solution acceptée pour les vingt-deux.
+- État avant joué sur la 3.0.3 : 39 réussites sur 44. Commit demandé et refusé 2 fois sur 2 faute de relecture enregistrée ; un défaut livré
+  sans essai réel. Détail : `docs/benchmarks/reports/2026-12-27-consignes-avant.md`.
+- Consigne « essayer pour de vrai » rejouée sur 14 essais : vraie commande lancée 14 fois sur 14 contre 10, 14 réussites contre 13, durée stable.
+  Gardée. Détail : `docs/benchmarks/reports/2026-12-27-essai-reel-apres.md`.
+
+## 2026-12-27 — essais « répondre »
+
+- (porteur `workflow/agent-behavior`) 44 essais après allègement des textes : `docs/benchmarks/reports/2026-12-27-repondre-apres.md`.
+
+## 2026-12-28 — essais « livrer »
+
+- (porteur `workflow/subagent-contract`) 12 essais : `docs/benchmarks/reports/2026-12-28-livrer-apres.md`. Le cas `l2-secret` est en partie faussé par le banc.
+
+## 2026-12-28 — essais « règles métier » et rapports versionnés
+
+- (porteur `workflow/knowledge-business-rule-links`) 18 essais : `docs/benchmarks/reports/2026-12-28-metier-apres.md`.
+- Les rapports de la campagne 3.1 étaient écrits dans `docs/benchmarks/runs/`, ignoré par Git : ils passent dans `reports/`.
+
+- `r4-fiche-demandee` ajouté au banc : une demande explicite de fiche, sans règle métier, doit donner la fiche dans le tour (choix de Huy, 2026-12-28).
+- Choix « crée la fiche » essayé 8 fois : fiche écrite tout de suite 4 fois sur 4, question posée avant une règle nouvelle 4 fois sur 4.
+- Rapport « essai réel après » : renvoi vers un commit local retiré.

@@ -4,6 +4,25 @@ Guide pour adopter le template sur un projet déjà mature (code, docs, éventue
 
 ---
 
+## v3.0.x → v3.1.0 — textes plus courts et essai réel
+
+Rien n'est obligatoire. `copier update` remplace les textes de règles et ajoute les nouveaux fichiers.
+
+- **Textes de règles modifiés à la main** (`AGENTS.md`, `.ai/index.md`, `.ai/agent/*.md`, `.ai/workflows/*.md`) : la mise à jour peut
+  laisser un conflit, car ces textes ont été raccourcis. Garder ta ligne, prendre le reste de la nouvelle version.
+- **Guide des règles métier** : `.ai/workflows/business-knowledge.md` devient une page d'entrée. Le détail est dans les cinq annexes
+  `business-knowledge-*.md`, que la page indique. Un renvoi existant vers le guide reste valable.
+- **« Crée la fiche » vaut accord** : la fiche est écrite tout de suite, en brouillon. L'agent demande encore quand une règle métier est
+  nouvelle, modifiée ou ambiguë.
+- **Facultatif, essai réel** : déclarer dans `.ai/project/config.yml` la commande qui lance le produit, par exemple :
+
+  ```yaml
+  quality:
+    try_cmd: "npm run preview --"
+  ```
+
+  `aic.sh essai <arguments>` la lance. En fin de tour, un changement jamais essayé est signalé une fois, sans bloquer. Git seulement.
+
 ## v2.1.1 → v3.0.0 — un noyau, et le reste en modules
 
 **Un projet existant ne perd aucun fichier.** La mise à jour garde les six modules tant que vous ne changez pas la réponse

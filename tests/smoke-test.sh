@@ -205,8 +205,13 @@ for level in "── stable ──" "── stable-maintenance ──" "── d
   fi
 done
 # Une route deprecated doit être annoncée comme telle, pas listée en stable.
-if ! printf '%s' "$aic_help" | sed -n '/── deprecated ──/,/── interne ──/p' | grep -F "knowledge" >/dev/null; then
-  echo "  ✗ aic.sh --help ne classe pas 'knowledge' en deprecated (décision P1 cut)"
+if ! printf '%s' "$aic_help" | sed -n '/── deprecated ──/,/── interne ──/p' | grep -F "frame-bootstrap" >/dev/null; then
+  echo "  ✗ aic.sh --help ne classe pas 'frame-bootstrap' en deprecated"
+  exit 1
+fi
+# Les contrôles de livraison se servent de knowledge : route maintenue, pas obsolète.
+if ! printf '%s' "$aic_help" | sed -n '/── stable-maintenance ──/,/── deprecated ──/p' | grep -E '^  knowledge ' >/dev/null; then
+  echo "  ✗ aic.sh --help ne classe pas 'knowledge' en stable-maintenance"
   exit 1
 fi
 if ! printf '%s' "$aic_help" | sed -n '/── stable ──/,/── stable-maintenance ──/p' | grep -F 'init ' >/dev/null; then

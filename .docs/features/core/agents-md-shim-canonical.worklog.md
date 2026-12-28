@@ -175,3 +175,8 @@ Le condensé de restitution embarqué dans `AGENTS.md` et son gabarit gagne une 
 ## 2026-12-26 — cibles par module et taille de la page
 
 - `check-shims.sh` n'exige un fichier que si son module est installé, et mesure `.ai/index.md` jusqu'à « À lire seulement si la tâche le demande » (520 mots au plus). `AGENTS.md` ne renvoie qu'aux fichiers présents (`core/noyau-et-modules`).
+
+## 2026-12-27 — démarrer et répondre plus court
+
+- (porteur `workflow/agent-behavior`) AGENTS.md porte le condensé en six points et des états de fin de tâche plus courts (+ copie du modèle).
+- (porteur `workflow/agent-behavior`) Ajustement de longueur après essais : AGENTS.md, style de sortie et copies du modèle.

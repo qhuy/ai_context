@@ -1,7 +1,7 @@
 #!/bin/bash
 # test-business-knowledge-pointers.sh — workflow/knowledge-business-rule-links.
 #
-# Le guide .ai/workflows/business-knowledge.md est la source unique de la
+# Le guide .ai/workflows/business-knowledge.md et ses annexes sont la source unique de la
 # logique des liens vers les règles métier. Ce test vérifie que chaque
 # procédure, skill, module de revue et gate qui agit sur une règle y renvoie
 # (runtime et miroir template), que le guide porte les sections citées par ces
@@ -17,7 +17,39 @@ fail() {
   exit 1
 }
 
-guide=".ai/workflows/business-knowledge.md"
+entree=".ai/workflows/business-knowledge.md"
+annexes=(liens nouvelle reference verification reprise)
+
+# Le guide tient en une page d'entrée et cinq annexes (plan 3.1, module 6).
+# Les exigences de texte valent pour l'ensemble : page et annexes mises bout à
+# bout, dépôt et modèle.
+famille="$(mktemp -d "${TMPDIR:-/tmp}/aic-guide-famille.XXXXXX")"
+trap 'rm -rf "$famille"' EXIT
+guide="$famille/guide.md"
+miroir="$famille/guide.md.jinja"
+cp "$entree" "$guide"
+cp "template/$entree.jinja" "$miroir"
+for a in "${annexes[@]}"; do
+  [[ -f "${entree%.md}-$a.md" && -f "template/${entree%.md}-$a.md.jinja" ]] || fail "annexe « $a » absente du dépôt ou du modèle"
+  cat "${entree%.md}-$a.md" >> "$guide"
+  cat "template/${entree%.md}-$a.md.jinja" >> "$miroir"
+done
+# La page d'entrée reste courte, et chaque section d'une annexe s'y retrouve
+# avec le fichier qui la porte : un renvoi « guide, section » mène toujours au texte.
+# LC_ALL=C : en UTF-8, `wc` coupe aussi aux espaces insécables et le compte change selon le poste.
+mots="$(LC_ALL=C wc -w < "$entree" | tr -d ' ')"
+((mots <= 1600)) || fail "page d'entrée du guide : $mots mots (plafond 1 600), déplacer le détail vers une annexe"
+for f in "$entree" "template/$entree.jinja"; do
+  for a in "${annexes[@]}"; do
+    corps="${f/business-knowledge.md/business-knowledge-$a.md}"
+    ligne="$(grep -F "| \`business-knowledge-$a.md\` |" "$f" || true)"
+    [[ -n "$ligne" ]] || fail "$f : annexe « $a » absente du tableau « Où lire la suite »"
+    while IFS= read -r titre; do
+      case "$titre" in Exemple*) continue ;; esac
+      [[ "$ligne" == *"« $titre »"* ]] || fail "$f : section « $titre » de l'annexe « $a » absente du tableau"
+    done < <(awk '/^```/ { code = !code; next } !code && /^#+ / && !/^# / { sub(/^#+ /, ""); print }' "$corps")
+  done
+done
 
 # Sections du guide citées par les renvois : un renvoi vers une section absente
 # serait un lien mort.
@@ -25,7 +57,7 @@ for section in "Agents et routines automatiques" "Référence vérifiée" "Règl
   "Cycle d'une proposition" "Constats de revue" "Plusieurs dépôts" \
   "Reprise des fiches existantes"; do
   grep -qx "## $section" "$guide" || fail "guide : section « $section » absente"
-  grep -qx "## $section" "template/$guide.jinja" || fail "miroir du guide : section « $section » absente"
+  grep -qx "## $section" "$miroir" || fail "miroir du guide : section « $section » absente"
 done
 
 # Rédaction d'une référence (workflow/knowledge-reference-extraction) : la
@@ -36,7 +68,7 @@ redaction_block() {
 }
 redaction="$(redaction_block "$guide")"
 [[ -n "$redaction" ]] || fail "guide : sous-section « Rédaction » absente"
-[[ "$redaction" == "$(redaction_block "template/$guide.jinja")" ]] \
+[[ "$redaction" == "$(redaction_block "$miroir")" ]] \
   || fail "miroir du guide : sous-section « Rédaction » différente du guide"
 redaction_flat="$(printf '%s' "$redaction" | tr '\n' ' ' | tr -s ' ')"
 for rule in "s'ouvre par la règle en une phrase" \
@@ -112,7 +144,7 @@ done
 # Règle nouvelle sans référence ni code (revue du 2026-11-30) : le guide
 # décrit sa rédaction, la référence avant la fiche du livrable, et le cadrage
 # comme le pilotage y renvoient.
-for g in "$guide" "template/$guide.jinja"; do
+for g in "$guide" "$miroir"; do
   grep -qx "### Rédiger une règle nouvelle" "$g" || fail "$g : section « Rédiger une règle nouvelle » absente"
   section="$(awk '/^### Rédiger une règle nouvelle$/ { on = 1; next } on && /^##/ { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
   for term in "confirmation humaine" "feature-new.md" "type: reference" "status: draft" "accuracy: to_validate" "knowledge_proposes" \
@@ -124,7 +156,7 @@ for g in "$guide" "template/$guide.jinja"; do
 done
 # Le cycle d'une règle nouvelle est celui de main (planned, 2026-11-30) : plus de
 # « brouillon validé » propre à ce guide.
-for g in "$guide" "template/$guide.jinja"; do
+for g in "$guide" "$miroir"; do
   grep -qx "### Règle nouvelle, validée avant son code" "$g" || fail "$g : section « Règle nouvelle, validée avant son code » absente"
   g_flat="$(tr '\n' ' ' < "$g" | tr -s ' ')"
   for old in "brouillon validé" "règle validée par <auteur>"; do
@@ -146,7 +178,7 @@ for f in .claude/skills/aic-frame/workflow.md .agents/skills/aic-frame/workflow.
 done
 # Reprise d'une règle existante (décision du 2026-11-30, « le code tranche ») :
 # une copie que le code contredit ne fait pas passer la règle en conflict.
-for g in "$guide" "template/$guide.jinja"; do
+for g in "$guide" "$miroir"; do
   rep="$(awk '/^Reprise d.une règle existante/ { on = 1 } on && /^$/ { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
   [[ "$rep" == *"une copie que le code contredit est une copie périmée"*"sans ouvrir d'incohérence"*"Seul un code qui ne permet pas de trancher ouvre une incohérence"* ]] \
     || fail "$g : reprise d'une règle existante sans la règle « le code tranche »"
@@ -155,7 +187,7 @@ for g in "$guide" "template/$guide.jinja"; do
 done
 # Qui fait foi (décision du 2026-11-30) : le code pendant la reprise de
 # l'existant seulement ; en développement, la référence publiée.
-for g in "$guide" "template/$guide.jinja"; do
+for g in "$guide" "$miroir"; do
   grep -qx "## Qui fait foi" "$g" || fail "$g : section « Qui fait foi » absente"
   foi="$(awk '/^## Qui fait foi$/ { on = 1; next } on && /^## / { exit } on' "$g" | tr '\n' ' ' | tr -s ' ')"
   [[ "$foi" == *"Pendant la reprise de l'existant"*"le code"*"pendant le développement"*"la référence publiée"*"le code ne change jamais la règle"* ]] \
@@ -166,7 +198,7 @@ for g in "$guide" "template/$guide.jinja"; do
 done
 [[ "$guide_flat" == *"aic.sh knowledge impacts <lien>"*"livrables"* ]] || fail "guide : livrables impactés par un changement de règle non cités"
 # Limite de la liste d'impacts et placement du hub, guide et miroir.
-for g in "$guide" "template/$guide.jinja"; do
+for g in "$guide" "$miroir"; do
   g_flat="$(tr '\n' ' ' < "$g" | tr -s ' ')"
   [[ "$g_flat" == *"livrables liés connus"* && "$g_flat" == *"rédigée au cadrage, avant le livrable"*  ]] \
     || fail "$g : limite de la liste d'impacts ou règle nouvelle au cadrage non écrites"
@@ -178,7 +210,7 @@ for g in "$guide" "template/$guide.jinja"; do
     || fail "$g : ligne « Référence absente » du tableau de reprise sans placement dans le dépôt du code"
   # Référence rangée dans le dépôt dont le code porte la règle (décision du 2026-12-01).
 # Toute variante de l'ancien placement est refusée, dans le guide, le miroir et la fiche.
-for doc in "$guide" "template/$guide.jinja" ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
+for doc in "$guide" "$miroir" ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/features/workflow/knowledge-reference-extraction.md"; do
   d_flat="$(tr '\n' ' ' < "$doc" | tr -s ' ')"
   if printf '%s' "$d_flat" | grep -E 'fiche (`reference` |de référence )(du|de ce) projet|Chacun la rapatrie à son tour' >/dev/null; then
     fail "$doc : ancienne règle de placement (référence du projet) encore écrite"
@@ -194,11 +226,11 @@ for doc in ".docs/features/workflow/knowledge-business-rule-links.md" ".docs/fea
 done
 # Retrouver la règle applicable : fiches d'abord, hub hérité ensuite (guide,
 # objectif et invariants de la fiche).
-for doc in "$guide" "template/$guide.jinja"; do
+for doc in "$guide" "$miroir"; do
   grep -Fq '| Quelle règle s'"'"'applique ? | `features-search.sh --rules -- <termes>` d'"'"'abord (fiches `reference` ou `contract` seulement, à mots trouvés égaux les applicables d'"'"'abord, relecture affichée) ; puis, pour une règle héritée du hub, `aic.sh knowledge search <termes>`' "$doc" \
     || fail "$doc : tableau « Retrouver » sans recherche des fiches avant le hub hérité"
 done
-for doc in "$guide" "template/$guide.jinja"; do
+for doc in "$guide" "$miroir"; do
   grep -Fq '1. Chercher la référence : `bash .ai/scripts/features-search.sh --rules --' "$doc" \
     || fail "$doc : « Agents et routines automatiques » sans recherche --rules des références"
   grep -Fq '2. Chercher sa référence : `features-search.sh --rules -- <termes>`' "$doc" \
@@ -215,7 +247,7 @@ fb_flat="$(awk '/^## Historique/{exit} {print}' .docs/features/workflow/knowledg
 # campagne et tableau récapitulatif du guide.
 grep -Fq "\`s'arrêter et demander\` pour une règle héritée du hub" .docs/features/workflow/knowledge-rule-copy-campaign.md \
   || fail "fiche knowledge-rule-copy-campaign : suite « s'arrêter et demander » absente du contrat de --check"
-for doc in "$guide" "template/$guide.jinja"; do
+for doc in "$guide" "$miroir"; do
   grep -Fq "code 3, aucun renvoi : référence à vérifier d'abord, ou règle héritée du hub : s'arrêter et demander à l'utilisateur, sa migration n'a pas de procédure" "$doc" \
     || fail "$doc : tableau « Retrouver » sans l'arrêt pour une règle héritée du hub"
   ! grep -Fq 'règle héritée du hub à migrer en fiche' "$doc" \
@@ -311,7 +343,7 @@ grep -q "0000-template-reprise.md" "$guide" || fail "guide : gabarit de reprise 
 shingles() {
   # $1 : fichier ; une suite de N mots normalisés par ligne.
   awk -v n=7 '
-    /^#/ || /^>/ { next }
+    /^#/ || /^>/ || /\| `business-knowledge-/ { next } # titres, en-tête et tableau des annexes
     { gsub(/[`«»"(),;:.!?*|]/, " "); t = tolower($0); m = split(t, w, /[[:space:]]+/)
       for (i = 1; i <= m; i++) if (w[i] != "") buf[++k] = w[i] }
     END { for (i = 1; i + n - 1 <= k; i++) { s = buf[i]; for (j = 1; j < n; j++) s = s " " buf[i + j]; print s } }
@@ -319,7 +351,7 @@ shingles() {
 }
 guide_shingles="$(mktemp "${TMPDIR:-/tmp}/aic-guide-shingles.XXXXXX")"
 probe="$(mktemp "${TMPDIR:-/tmp}/aic-pointer-probe.XXXXXX")"
-trap 'rm -f "$guide_shingles" "$probe"' EXIT
+trap 'rm -f "$guide_shingles" "$probe"; rm -rf "$famille"' EXIT
 shingles "$guide" > "$guide_shingles"
 copies_guide() {
   # Contenu complet de la surface, sans préfiltre lexical.
@@ -346,7 +378,7 @@ copies_guide "$probe" || fail "détection de recopie inopérante sur plusieurs l
 # Commande d'aic-status (propositions en cours), exécutée telle qu'écrite dans
 # chaque copie : échec du constructeur d'index visible, listes vides ignorées.
 status_dir="$(mktemp -d "${TMPDIR:-/tmp}/aic-status-cmd.XXXXXX")"
-trap 'rm -f "$guide_shingles" "$probe"; rm -rf "$status_dir"' EXIT
+trap 'rm -f "$guide_shingles" "$probe"; rm -rf "$famille" "$status_dir"' EXIT
 mkdir -p "$status_dir/.ai/scripts"
 cat > "$status_dir/idx.json" <<'JSON'
 {"features":[
@@ -388,7 +420,7 @@ done
 # sections exclues est énoncée une seule fois dans le guide et son miroir, et
 # le passage « Copies remplacées » y renvoie ; le tableau « Retrouver » décrit
 # les codes 0, 2 et 3 de --check, jamais « code 0 seulement ».
-for f in "$guide" "template/$guide.jinja"; do
+for f in "$guide" "$miroir"; do
   flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
   liste="sections exclues de l'empreinte, liste unique de ce guide : \`## Historique / décisions\`, \`## Incohérences ouvertes\` et \`## Copies remplacées\`."
   [[ "$(grep -o -F -- "$liste" <<<"$flat" | wc -l | tr -d ' ')" == 1 ]] \
@@ -417,7 +449,7 @@ done
 
 # Barrière des liens (réserve de la revue 2026-12-21-9a50a719) : le guide dit
 # les trois règles de --gate, jamais « informatif sauf links_strict » seul.
-for f in "$guide" "template/$guide.jinja"; do
+for f in "$guide" "$miroir"; do
   flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
   grep -qF -- "Avec \`--gate\`, les liens ne bloquent que si \`knowledge.links_strict\` vaut vrai, les copies restantes (\`--copies\`) que si \`knowledge.copies_strict\` vaut vrai, et les règles non relues ou prévues (\`--reviews\`) bloquent sauf si \`knowledge.reviews_strict\` vaut faux." <<<"$flat" \
     || fail "$f : les trois règles de check-links --gate sont absentes"

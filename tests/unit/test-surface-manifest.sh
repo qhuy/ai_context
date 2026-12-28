@@ -69,7 +69,7 @@ expect "routes stable" \
   "$(routes_in_level '── stable ──' '── stable-maintenance ──')"
 
 expect "routes deprecated" \
-  "frame-bootstrap,frame-context,knowledge," \
+  "frame-bootstrap,frame-context," \
   "$(routes_in_level '── deprecated ──' '── interne ──')"
 
 expect "routes interne" \
@@ -258,7 +258,9 @@ fi
 # 47 depuis le 2026-11-27 (core/starter-go-api, MINOR) : docs/security-baseline.md.
 # 48 depuis le 2026-12-20 (quality/review-evidence-gate, MINOR) : `.ai/.tfignore`, rendu pour tfvc et auto.
 # 127 depuis le 2026-12-26 (core/noyau-et-modules, MAJOR) : un prédicat par fichier de module.
-expect "nombre de règles _exclude" "127" "$(yq -r '._exclude | length' copier.yml)"
+# 128 depuis le 2026-12-28 (workflow/subagent-contract, MINOR) : annexe des lots `subagent-lots.md`.
+# 133 depuis le 2026-12-28 (workflow/knowledge-business-rule-links, MINOR) : cinq annexes `business-knowledge-*.md`.
+expect "nombre de règles _exclude" "133" "$(yq -r '._exclude | length' copier.yml)"
 expect "prédicat .tfignore (TFVC ou détection automatique)" \
   "{% if vcs_provider not in ['tfvc', 'auto'] %}.ai/.tfignore{% endif %}" \
   "$(yq -r '._exclude[] | select(contains("tfignore"))' copier.yml)"
