@@ -416,3 +416,5 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - Procédures de fiche : 5 340 mots ramenés à 3 940 (cible 3 700 non atteinte). `document-feature` renvoie à `feature-new` et `feature-handoff` au lieu de recopier leurs étapes.
 - `feature-new` : la proposition a une ligne « Règles métier », et une fiche qui pose un seuil ou une remise ne peut plus se dire sans règle. Ajout fait après les essais (la référence de la règle n'était plus créée).
 - Décision : garder les titres cités dans la page d'entrée plutôt que changer les 22 renvois — un renvoi existant, dans un projet aussi, reste valable — une lecture de plus si l'agent doit ouvrir une annexe.
+
+- 2026-12-28 : plafond de la page d'entrée compté avec `LC_ALL=C` ; Ubuntu sur GitHub comptait 1 628 mots au lieu de 1 566, car `wc` y coupe aux espaces insécables.

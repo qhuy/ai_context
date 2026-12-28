@@ -36,7 +36,8 @@ for a in "${annexes[@]}"; do
 done
 # La page d'entrée reste courte, et chaque section d'une annexe s'y retrouve
 # avec le fichier qui la porte : un renvoi « guide, section » mène toujours au texte.
-mots="$(wc -w < "$entree" | tr -d ' ')"
+# LC_ALL=C : en UTF-8, `wc` coupe aussi aux espaces insécables et le compte change selon le poste.
+mots="$(LC_ALL=C wc -w < "$entree" | tr -d ' ')"
 ((mots <= 1600)) || fail "page d'entrée du guide : $mots mots (plafond 1 600), déplacer le détail vers une annexe"
 for f in "$entree" "template/$entree.jinja"; do
   for a in "${annexes[@]}"; do
