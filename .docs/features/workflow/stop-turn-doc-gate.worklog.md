@@ -97,3 +97,5 @@
 ## 2026-12-27 — essai réel signalé en fin de tour
 
 - `essai.sh` écrit et essayé sur le projet du banc ; `test-essai-reel.sh` et `test-stop-turn-doc-gate.sh` passent. Reste : vrai Codex, Windows, TFVC, puis rejouer les essais du banc.
+
+- 2026-12-28 : un test lisait un tube avec `grep -q` sous `pipefail` : sur une machine chargée, il échouait alors que le motif était présent. Lecture jusqu'au bout.

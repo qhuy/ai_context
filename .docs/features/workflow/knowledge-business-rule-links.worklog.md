@@ -417,4 +417,4 @@ Constat de méthode : troisième ronde de suite sur le même lecteur, chaque rel
 - `feature-new` : la proposition a une ligne « Règles métier », et une fiche qui pose un seuil ou une remise ne peut plus se dire sans règle. Ajout fait après les essais (la référence de la règle n'était plus créée).
 - Décision : garder les titres cités dans la page d'entrée plutôt que changer les 22 renvois — un renvoi existant, dans un projet aussi, reste valable — une lecture de plus si l'agent doit ouvrir une annexe.
 
-- 2026-12-28 : plafond de la page d'entrée compté avec `LC_ALL=C` ; Ubuntu sur GitHub comptait 1 628 mots au lieu de 1 566, car `wc` y coupe aux espaces insécables.
+- 2026-12-28 : plafond compté sans `wc -w`, dont le résultat change selon le système (1 566 ou 1 628) : un mot contient une lettre ou un chiffre, plafond 1 400 pour 1 357. La première correction, `LC_ALL=C`, reposait sur une cause fausse et est restée rouge sur GitHub.

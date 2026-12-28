@@ -547,3 +547,5 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 
 - Plan 3.1, module 5 : QUALITY_GATE.md et quality-gate.md passent de 3 199 à 2 412 mots (cible 2 000 non atteinte : le détail des preuves et de la non-régression, exigé par les tests, reste). La table auto/humain devient la liste des jugements humains ; le modèle de rapport devient celui qu’imprime `aic.sh ship`. Aucun contrôle bloquant retiré.
 - Index : « Livrer » nomme le skill `aic-ship`.
+
+- 2026-12-28 : un test lisait un tube avec `grep -q` sous `pipefail` : sur une machine chargée, il échouait alors que le motif était présent (77 fois sur 300, reproduit). Lecture jusqu'au bout.

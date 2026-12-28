@@ -36,9 +36,10 @@ for a in "${annexes[@]}"; do
 done
 # La page d'entrée reste courte, et chaque section d'une annexe s'y retrouve
 # avec le fichier qui la porte : un renvoi « guide, section » mène toujours au texte.
-# LC_ALL=C : en UTF-8, `wc` coupe aussi aux espaces insécables et le compte change selon le poste.
-mots="$(LC_ALL=C wc -w < "$entree" | tr -d ' ')"
-((mots <= 1600)) || fail "page d'entrée du guide : $mots mots (plafond 1 600), déplacer le détail vers une annexe"
+# Un mot contient une lettre ou un chiffre sans accent : `wc -w` compte ou non les guillemets et les tirets isolés
+# selon le système et la langue du poste (1 566 ou 1 628 pour la même page).
+mots="$(LC_ALL=C awk '{ for (i = 1; i <= NF; i++) if ($i ~ /[A-Za-z0-9]/) n++ } END { print n + 0 }' "$entree")"
+((mots <= 1400)) || fail "page d'entrée du guide : $mots mots (plafond 1 400), déplacer le détail vers une annexe"
 for f in "$entree" "template/$entree.jinja"; do
   for a in "${annexes[@]}"; do
     corps="${f/business-knowledge.md/business-knowledge-$a.md}"

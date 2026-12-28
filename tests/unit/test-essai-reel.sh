@@ -57,7 +57,7 @@ bash .ai/scripts/aic.sh essai ecrit >/dev/null
 edit quatre
 rc=0; bash .ai/scripts/essai.sh --non '  ' >/dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] || fail "« non essayé » sans raison doit être refusé"
-bash .ai/scripts/essai.sh --non "pas d'écran ici" | grep -q "pas d'écran ici" || fail "raison non redite"
+bash .ai/scripts/essai.sh --non "pas d'écran ici" | grep "pas d'écran ici" >/dev/null || fail "raison non redite"
 grep -q "non-essaye.pas d'écran ici" .git/aic-essais || fail "raison non conservée"
 [[ -z "$(stop)" ]] || fail "« non essayé » motivé est accepté"
 

@@ -67,7 +67,7 @@ for w in ai-context-check template-smoke-test copier-floor starters-matrix; do
   grep -qF "github.event_name == 'pull_request' && github.ref || github.run_id }}" "$w.yml" || fail "$w : groupe d'annulation"
   [[ "$(grep -A2 '^  push:$' "$w.yml" | sed -n 2p)" == '    branches: [main]' ]] || fail "$w : un envoi de branche double la demande de fusion"
 done
-if command -v yq >/dev/null 2>&1 && yq --version 2>/dev/null | grep -q mikefarah; then
+if command -v yq >/dev/null 2>&1 && yq --version 2>/dev/null | grep mikefarah >/dev/null; then
   yq -r '.on.pull_request.paths[]' starters-matrix.yml > "$tmp/chemins"
   while read -r kind _ path; do
     [[ "$kind" == module && "$path" != .github/workflows/starters-matrix.yml ]] || continue
@@ -77,7 +77,7 @@ if command -v yq >/dev/null 2>&1 && yq --version 2>/dev/null | grep -q mikefarah
   toutes="$(yq -r '.jobs.starter.strategy.matrix.include[] | .back_tech + "\n" + .front_tech' starters-matrix.yml | grep -vx none | sort -u)"
   [[ "$jouees" == "$toutes" ]] || fail "chaque techno doit passer une fois sur une demande de fusion : $jouees"
   min="$(yq -r '._min_copier_version' "$repo_root/copier.yml")"
-  yq -r '.jobs.starter.steps[].run // ""' starters-matrix.yml | grep -qF "copier==$min\"" \
+  yq -r '.jobs.starter.steps[].run // ""' starters-matrix.yml | grep -F "copier==$min\"" >/dev/null \
     || fail "la matrice n'utilise plus la version minimale de Copier ($min) : copier-floor doit rejouer les make check réels (AIC_STARTER_LIVE_MATRIX)"
   ok "parts, annulation, chemins du registre, technos et version de Copier couverts"
 else
