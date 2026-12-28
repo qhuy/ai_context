@@ -13,6 +13,7 @@
 #   bash .ai/scripts/check-delivery-barrier.sh pre-push <dépôt distant> <adresse>   (références sur stdin)
 #   bash .ai/scripts/check-delivery-barrier.sh pre-checkin
 #   bash .ai/scripts/check-delivery-barrier.sh post-commit
+#   bash .ai/scripts/check-delivery-barrier.sh geste <nom>…
 #   bash .ai/scripts/check-delivery-barrier.sh snapshot
 #   bash .ai/scripts/check-delivery-barrier.sh report [--seuil=<n>] [--seuil-envois=<n>] [--detail]
 #
@@ -74,6 +75,11 @@
 # check --envoi : même contrôle sur ce que l'envoi de la branche courante publierait ; ni journal.
 # post-commit : note et affiche un commit qui n'a pas passé la barrière (--no-verify, cherry-pick,
 #   revert, rebase). Toujours code 0.
+# geste : appelé par check-commit-features.sh quand Claude s'apprête à lancer une commande qui
+#   contourne ou modifie la supervision (no-verify-commit, no-verify-push, envoi-force, hooks-path,
+#   ecriture-reglages, ecriture-journal, ecriture-registre). Une ligne `etape=geste etat=vu` par geste,
+#   sous « signale » comme sous « refuse » : rien n'est refusé, rien n'est affiché. La ligne dit que la
+#   commande a été demandée, pas qu'elle a réussi. report ne la compte pas.
 # snapshot : en mode « fiches hors VCS », enregistre les blocages ouverts au dernier commit, seul
 #   moyen de distinguer ensuite un blocage ancien d'un blocage inscrit par le commit suivant. Appelé
 #   par docs-baseline.sh --write, que tous les hooks post-commit livrés lancent dans ce mode.
@@ -130,6 +136,7 @@ range_head=""
 threshold=50
 push_threshold=20
 push_args=()
+gestures=()
 positive() { case "$2" in ''|*[!0-9]*|0*) usage "$1 doit être un entier positif." ;; esac; }
 for arg in "$@"; do
   case "$command_name:$arg" in
@@ -142,6 +149,8 @@ for arg in "$@"; do
     report:--seuil=*) threshold="${arg#*=}"; positive --seuil "$threshold" ;;
     report:--seuil-envois=*) push_threshold="${arg#*=}"; positive --seuil-envois "$push_threshold" ;;
     pre-push:*) push_args+=("$arg") ;;
+    geste:no-verify-commit|geste:no-verify-push|geste:envoi-force|geste:hooks-path) gestures+=("$arg") ;;
+    geste:ecriture-reglages|geste:ecriture-journal|geste:ecriture-registre) gestures+=("$arg") ;;
     *) usage "argument inconnu '$arg'." ;;
   esac
 done
@@ -154,9 +163,10 @@ case "$command_name" in
     ;;
   pre-push) [[ -n "${push_args[1]+x}" && -z "${push_args[2]+x}" ]] || usage "pre-push attend le dépôt distant et son adresse."; hook=1 ;;
   pre-checkin) staged=1; hook=1 ;;
+  geste) [[ -n "${gestures[0]:-}" ]] || usage "geste attend au moins un nom de geste."; staged=1; hook=1 ;;
   post-commit|snapshot|report) ;;
   -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
-  *) usage "commande attendue : check, pre-push, pre-checkin, post-commit, snapshot ou report." ;;
+  *) usage "commande attendue : check, pre-push, pre-checkin, post-commit, geste, snapshot ou report." ;;
 esac
 
 cd "$(vcs_root)" || exit 1
@@ -268,6 +278,15 @@ run_post_commit() {
     "commit=$(git rev-parse HEAD)" "reglage=$barrier_mode"
   echo "BARRIERE: commit non contrôlé ($(git rev-parse --short HEAD), geste : $gesture) ; ni relecture ni blocage vérifiés, noté au journal." >&2
   return 0
+}
+
+# ─── Geste vu avant une commande de l'agent ───────────────────────────────────────────
+run_gestures() {
+  local gesture
+  warn_unknown_mode
+  for gesture in "${gestures[@]}"; do
+    journal_add etape=geste etat=vu "geste=$gesture" "reglage=$barrier_mode"
+  done
 }
 
 # ─── Relevé ───────────────────────────────────────────────────────────────────────────
@@ -1163,7 +1182,7 @@ run_snapshot() {
 
 read_mode
 case "$command_name" in
-  check|pre-push|pre-checkin)
+  check|pre-push|pre-checkin|geste)
     if [[ "$barrier_mode" == eteinte ]]; then
       [[ "$hook" -eq 1 ]] || echo "BARRIERE: eteinte"
       exit 0
@@ -1178,6 +1197,7 @@ case "$command_name" in
   pre-push) run_pre_push "${push_args[0]}" "${push_args[1]}"; exit $? ;;
   pre-checkin) run_pending; exit $? ;;
   post-commit) run_post_commit; exit 0 ;;
+  geste) run_gestures; exit 0 ;;
   snapshot) run_snapshot; exit $? ;;
   report) run_report; exit $? ;;
 esac

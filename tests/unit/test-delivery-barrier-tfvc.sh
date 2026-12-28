@@ -290,6 +290,14 @@ printf 'docs_root: ".docs"\nvcs:\n  provider: "auto"\n' > "$tmp/git/.ai/config.y
 ( cd "$tmp/git"; hook 'tf checkin'; [[ ! -s "$log" && ! -f .git/aic-barriere.journal ]] ) || fail "projet Git : archivage contrôlé"
 ok "projet Git : le hook se retire"
 
+# ─── Geste vu avant une commande de l'agent : même journal que la barrière ───
+jq -nc --arg d "$(pwd -P)" '{tool_name:"Bash",cwd:$d,tool_input:{command:"echo x > .claude/settings.json"}}' \
+  | bash .ai/scripts/check-commit-features.sh > "$log" 2>&1 || fail "geste sous TFVC : code non nul"
+[[ ! -s "$log" ]] || fail "geste sous TFVC : sortie inattendue"
+grep -F $'etape=geste\tetat=vu\tgeste=ecriture-reglages' .ai/.barriere.journal >/dev/null 2>&1 || fail "geste sous TFVC absent du journal"
+rm -f .ai/.barriere.journal
+ok "geste sous TFVC : noté dans .ai/.barriere.journal"
+
 # ─── Rendu Copier ───
 for rule in $(sed -E '/^#|^$/d; s#/$##' "$repo_root/template/.ai/.gitignore") .barriere.journal; do
   grep -Fx -- "$rule" "$repo_root/template/.ai/.tfignore" >/dev/null || fail ".ai/.tfignore : $rule manque"

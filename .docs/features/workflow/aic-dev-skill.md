@@ -502,3 +502,4 @@ CLI d'agent mal configurée (modèle refusé) — couverte par la sonde et les a
 - 2026-12-22 (traversée par `workflow/git-hooks`, hooks livrés exécutables) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-25 (traversée par `product/product-portfolio-loop`, contrôle des liens produit) : entrée du `CHANGELOG.md` ; rien d'autre ne change ici.
 - 2026-12-25 — surface traversée : préparation de la version 2.1.1 (CHANGELOG, PROJECT_STATE) ; aucun changement de comportement de cette fiche.
+- 2026-12-28 (traversée par `quality/review-evidence-gate`, gestes de contournement notés) : `MIGRATION.md` gagne une entrée « quatre gestes notés » ; aucun changement de comportement de cette fiche.

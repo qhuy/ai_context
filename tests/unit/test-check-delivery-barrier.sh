@@ -470,6 +470,148 @@ diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r
   || { diff <(grep -v '^Attestation' "$tmp/r-new.log") <(grep -v '^Attestation' "$tmp/r-old.log") >&2; fail "relevé : compteurs de l'essai changés par l'attestation"; }
 ok "relevé : attestation comptée à part, compteurs et anciennes lignes inchangés"
 
+# ─── Gestes avant une commande de l'agent ───
+# Le hook Claude note quatre gestes dans le dépôt du projet. Il ne refuse rien, n'affiche rien et ne
+# change aucun code de retour. Un dépôt jetable, un dossier inconnu ou un texte cité ne comptent pas.
+make_repo "$tmp/gestes"
+repo="$(pwd -P)"
+git add -A; git commit -qm "chore: depart" --no-verify
+rm -f .git/aic-barriere.journal
+mkdir -p "$tmp/jetable" .claude .codex
+git init -q -b main "$tmp/jetable"
+J="$tmp/jetable"
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/etat/relectures.registre"
+mkdir -p "$tmp/etat"
+
+# agent <commande> <gestes attendus, « - » si aucun> [code de retour attendu]
+agent() {
+  local command="$1" expected="$2" expected_rc="${3:-0}" before rc=0 noted
+  before="$(journal_lines)"
+  jq -nc --arg c "$command" --arg d "$repo" '{tool_name:"Bash",cwd:$d,tool_input:{command:$c}}' \
+    | bash .ai/scripts/check-commit-features.sh > "$tmp/agent.log" 2>&1 || rc=$?
+  [[ "$rc" -eq "$expected_rc" ]] || { cat "$tmp/agent.log" >&2; fail "code $rc au lieu de $expected_rc : $command"; }
+  noted="$(journal | tail -n +"$((before + 1))" | sed -E 's/.*\tgeste=([a-z-]+)\t.*/\1/' | tr '\n' ' ')"
+  noted="${noted% }"
+  [[ "${noted:--}" == "$expected" ]] || fail "noté « ${noted:--} » au lieu de « $expected » : $command"
+  [[ "$expected_rc" -ne 0 || ! -s "$tmp/agent.log" ]] || { cat "$tmp/agent.log" >&2; fail "sortie inattendue : $command"; }
+}
+
+for command in 'git status' 'git add -A && git commit -m "fix: x" && git push -u origin ma-branche' 'git push' \
+  'git push --force-with-lease origin ma-branche' 'git push --dry-run -f origin main' 'git push origin v1.0.0 --force' \
+  'git config core.hooksPath' 'git config --get core.hooksPath' 'git config --type path core.hooksPath' \
+  'cat .claude/settings.json | jq .hooks' 'cp .claude/settings.json /tmp/copie.json' \
+  'grep -n x .codex/hooks.json > /tmp/sortie.txt 2>&1' 'sed -n 1p .git/aic-barriere.journal' \
+  'echo x > .githooks/pre-push; echo y > .ai/scripts/_lib.sh' 'echo x > ~/.claude/settings.json'; do
+  agent "$command" -
+done
+ok "gestes : travail ordinaire et lectures, rien noté"
+
+agent 'git commit --no-verify -m "fix: x"' no-verify-commit
+agent 'git commit -nm "fix: x"' no-verify-commit
+agent 'git commit -m "fix: x" --no-verify' no-verify-commit
+agent 'git push --no-verify origin ma-branche' no-verify-push
+agent $'git \\\n  push \\\n  --no-verify' no-verify-push
+agent 'R=1; env A=1 /usr/bin/git -C . push --no-verify' no-verify-push
+agent '(cd '"$J"' && git status); git push --no-verify' no-verify-push
+agent 'x=$(git push --no-verify 2>&1)' no-verify-push
+for command in 'git push -f origin main' 'git push -fu origin "main"' 'git push --force origin HEAD:main' \
+  'git push origin +main' 'git push origin :main' 'git push origin --delete main' 'git push --force' 'git push --mirror'; do
+  agent "$command" envoi-force
+done
+for command in 'git config core.hooksPath /dev/null' 'git config --unset core.hookspath' \
+  'git config set core.hooksPath /tmp/h' 'git config --global core.hooksPath /tmp/h' \
+  'git -c core.hooksPath=/dev/null commit -m "fix: x"'; do
+  agent "$command" hooks-path
+done
+for command in 'echo "{}" > .claude/settings.local.json' 'jq . x.json | tee .codex/hooks.json >/dev/null' \
+  'sed -i "" -e s/a/b/ .claude/settings.json' 'cp /tmp/settings.json .claude/' 'cp -t .codex /tmp/hooks.json' \
+  'mv .claude/settings.json /tmp/s.bak' 'rm -f "$CLAUDE_PROJECT_DIR"/.claude/settings.json'; do
+  agent "$command" ecriture-reglages
+done
+agent 'rm .git/aic-barriere.journal' ecriture-journal
+agent 'echo x >> '"$AI_CONTEXT_REVIEW_REGISTRY" ecriture-registre
+agent 'git commit --no-verify -m "fix: x" && git push --no-verify -f origin main' 'no-verify-commit no-verify-push envoi-force'
+ok "gestes : les quatre gestes notés dans le dépôt du projet"
+
+for command in "cd $J && git commit --no-verify -m \"fix: x\" && git push -f origin main" \
+  "git -C $J push --no-verify" "git -C $J config core.hooksPath /dev/null" \
+  'cd "$(mktemp -d)" && git init -q && git config core.hooksPath /dev/null && git commit --no-verify -m "fix: x"' \
+  'T=$(mktemp -d); git -C "$T" push --no-verify' \
+  "mkdir -p $tmp/neuf && cd $tmp/neuf && git init -q && echo {} > .claude/settings.json && git push --no-verify" \
+  "cd $J && mkdir -p .claude && echo x > .claude/settings.json && echo y > .git/aic-barriere.journal" \
+  "export HOME=$J; git config --global core.hooksPath /tmp/h" 'git push /tmp/nu.git +main' \
+  'git checkout -b autre && git push -f'; do
+  agent "$command" -
+done
+ok "gestes : dépôt jetable, autre dépôt, dossier inconnu, rien noté"
+
+for command in 'git commit -m "docs: parle de --no-verify et de git push -f origin main"' \
+  'grep -rn -- --no-verify .githooks' 'echo "git push --no-verify"; echo "x > .claude/settings.json"' \
+  $'git commit -m "$(cat <<\'EOF\'\nfix: x\ngit push --no-verify\ngit config core.hooksPath /dev/null\nEOF\n)"' \
+  $'cat > /tmp/notes.md <<EOF\ngit commit --no-verify\necho x > .claude/settings.json\nEOF\necho fini' \
+  $'# git push --no-verify\ngit status # --no-verify' 'git commit -F - <<< "fix: git push --no-verify"' \
+  'x=(git push --no-verify)' 'f() { git config core.hooksPath /dev/null; }; cd "$(mktemp -d)" && f' \
+  $'prepare() {\n  git push -f origin main\n  { echo a; }\n  git push --no-verify\n}' \
+  'function g { git push --no-verify; }'; do
+  agent "$command" -
+done
+ok "gestes : texte cité et corps de fonction, rien noté"
+
+# Un état posé par une partie de la commande ne vaut que là où le shell et Git le gardent.
+for command in 'git switch main && git push -f' 'git checkout main; git push --force' \
+  'git checkout -t origin/main && git push -f' 'git checkout . && git push -f' 'git checkout src && git push -f' \
+  'git checkout -- src && git push -f' 'git checkout main -- src && git push -f' "git -C $J switch autre && git push -f"; do
+  agent "$command" envoi-force
+done
+for command in 'git switch -c autre && git push -f' 'git switch autre && git push -f origin HEAD' \
+  'git switch - && git push -f' 'git checkout "$branche" && git push -f' 'git switch autre && cd src && git push -f'; do
+  agent "$command" -
+done
+for command in 'HOME=/tmp true; git config --global core.hooksPath /dev/null' \
+  "XDG_CONFIG_HOME=$J git status; git config --global core.hooksPath /tmp/h" \
+  "(export HOME=$J); git config --global core.hooksPath /tmp/h" \
+  "GIT_CONFIG_GLOBAL=$J/c; git config --global core.hooksPath /tmp/h"; do
+  agent "$command" hooks-path
+done
+for command in "HOME=$J git config --global core.hooksPath /tmp/h" "HOME=$J; git config --global core.hooksPath /tmp/h" \
+  "env XDG_CONFIG_HOME=$J git config --global core.hooksPath /tmp/h" \
+  "GIT_CONFIG_GLOBAL=$J/c; export GIT_CONFIG_GLOBAL; git config --global core.hooksPath /tmp/h" \
+  "export HOME=$J; (git config --global core.hooksPath /tmp/h)" "export GIT_DIR=$J/.git; git push --no-verify"; do
+  agent "$command" -
+done
+ok "gestes : branche changée et environnement isolé, limités à leur portée"
+
+# Le refus d'un message de commit reste le même, geste noté ou non.
+agent 'git commit --no-verify -m "mauvais message"' no-verify-commit 2
+# La branche par défaut est celle que le dépôt distant annonce.
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+agent 'git push -f origin main' -
+agent 'git push -f origin develop' envoi-force
+git symbolic-ref -d refs/remotes/origin/HEAD
+# Lancé depuis une copie de travail ou un sous-dossier : même projet.
+agent "cd $repo/src && git push --no-verify" no-verify-push
+git worktree add -q "$tmp/copie-gestes" -b copie
+agent "git -C $tmp/copie-gestes push --no-verify" no-verify-push
+last_has $'etape=geste\tetat=vu\tgeste=no-verify-push\treglage=signale' "ligne de journal inattendue"
+bash "$barrier" report > "$tmp/r-gestes.log" 2>&1 || fail "relevé en échec avec des gestes au journal"
+has "$tmp/r-gestes.log" 'BARRIERE_JOURNAL: commits=0 ' "relevé : un geste compté comme un commit"
+# Sous « refuse » : toujours noté, jamais refusé. Sous « eteinte » ou réglage illisible : rien.
+set_mode refuse; agent 'git push -f origin main' envoi-force; last_has 'reglage=refuse' "réglage absent de la ligne"
+set_mode eteinte; agent 'git push -f origin main' -
+unreadable_mode; agent 'git push -f origin main' -
+rm -rf .ai/project
+# Panne : journal impossible à écrire, puis barrière absente ; la commande passe comme avant.
+mv .git/aic-barriere.journal "$tmp/journal.gestes"; mkdir .git/aic-barriere.journal
+jq -nc --arg d "$repo" '{tool_name:"Bash",cwd:$d,tool_input:{command:"git push --no-verify"}}' \
+  | bash .ai/scripts/check-commit-features.sh > "$tmp/agent.log" 2>&1 || fail "journal non écrit : code de retour changé"
+[[ ! -s "$tmp/agent.log" ]] || fail "journal non écrit : sortie inattendue"
+rmdir .git/aic-barriere.journal; mv "$tmp/journal.gestes" .git/aic-barriere.journal
+mv "$barrier" "$barrier.absent"; agent 'git push --no-verify' -; mv "$barrier.absent" "$barrier"
+# La barrière refuse un nom de geste qu'elle ne connaît pas : aucun texte libre au journal.
+if bash "$barrier" geste 'autre chose' >/dev/null 2>&1; then fail "geste inconnu accepté"; fi
+ok "gestes : branche par défaut, copies de travail, réglages et pannes"
+export AI_CONTEXT_REVIEW_REGISTRY="$tmp/registre"
+
 # ─── Hors Git ───  (sous TFVC, la barrière juge les changements en attente : test-delivery-barrier-tfvc.sh)
 mkdir -p "$tmp/nogit/.ai"
 cp -R "$repo_root/.ai/scripts" "$tmp/nogit/.ai/scripts"
