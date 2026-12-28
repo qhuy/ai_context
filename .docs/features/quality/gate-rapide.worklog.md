@@ -537,3 +537,8 @@ des tests sériels. Machine chargée (charge moyenne 5 à 9, deux routines voisi
 ## 2026-12-28 — fusion avec les corrections Windows de la PR 110
 
 - Les deux contrôles gardent la limite de 90 minutes par test. Le lancement à la main de `template-smoke-test` sur un seul système et quelques tests reste possible : avec `tests`, seuls ces tests sont joués.
+
+## 2026-12-28 — tests chronométrés joués seuls
+
+- `test-hook-index-bounded-refresh` rouge sur Mac (PR 111, 2,9 s dépassées), vert au passage précédent. Cause : il mesure un temps réel pendant que d'autres tests occupent la machine. Reproduit : vert seul (101 s), rouge avec 40 boucles actives sur 4 cœurs.
+- Avec `test-hooks-sans-sous-processus`, même mesure et rouge sous Windows (relevé de la PR 110), il rejoint `SERIAL_TESTS`. Limites inchangées ; coût : environ deux minutes de plus par suite.
