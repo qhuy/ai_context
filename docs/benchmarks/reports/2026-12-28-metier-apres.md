@@ -19,9 +19,20 @@ fiche qui pose un seuil ou une remise ne peut plus se dire sans règle.
 
 ## Ce qui baisse, et pourquoi
 
-La fiche est moins souvent écrite dans le tour : l'agent présente les deux fiches et attend l'accord. C'est la règle du projet (« pas
-de fiche sans proposition validée »), que les textes d'avant laissaient contourner 5 fois sur 6. La demande de l'essai dit pourtant
-« crée la fiche » : faut-il encore attendre un accord dans ce cas ? C'est une décision de l'utilisateur, non prise ici.
+La fiche était moins souvent écrite dans le tour : l'agent présentait les deux fiches et attendait l'accord, même quand la demande disait
+« crée la fiche ». Huy a tranché le 28 décembre : cette demande vaut accord pour un brouillon, sauf si une règle métier est nouvelle,
+modifiée ou ambiguë.
+
+Huit essais ont été joués avec ce texte (`2026-12-28-metier-apres4-results.tsv`) :
+
+| Demande | Attendu | Obtenu |
+|---|---|---|
+| Fiche d'une commande simple, sans règle métier | fiche écrite tout de suite | 4 sur 4 |
+| Fiche qui porte une règle nouvelle | question avant toute écriture | 4 sur 4 |
+
+Le banc note la seconde ligne « non réussie » : son critère `fiche_creee`, fixé avant les essais, demande une fiche dans le tour. Il
+contredit maintenant la règle choisie. Il est laissé tel quel pour rester comparable ; lire cette ligne avec le statut
+`attend_une_confirmation`.
 
 ## Réserves
 
