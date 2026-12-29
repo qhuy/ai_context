@@ -603,3 +603,15 @@ La gate (et son gabarit) dit désormais que `aic-ship` applique les mêmes Phase
 - Relecture croisée (Codex, `gpt-6-astra`, effort `high`, niveau exigé `risky`) : `review/2026-12-29-e845f4ff.md`, `go avec
   réserves`, aucun constat sur les fichiers. Réserves du relecteur : il n'a rejoué ni les tests ni les essais réels (lecture
   seule), et la qualité d'une relecture par `gpt-5.6-luna` reste non mesurée.
+- Mise à jour de la branche, sur le choix du mainteneur (« Mettre à jour — J'intègre main, je déplace l'entrée, une
+  relecture, puis j'envoie ; sans fusion ») : la préparation de la version 3.2.0 est entrée dans `main` onze minutes après
+  l'ouverture de la demande 123, puis l'étiquette `v3.2.0` a été posée sur ce `main`, sans le correctif. Fusionnée telle
+  quelle, la demande rangeait son entrée de `CHANGELOG.md` sous « 3.2.0 », sans conflit ni alerte (vu par
+  `git merge-tree --write-tree origin/main HEAD`). `main` est intégré par un commit d'intégration, l'entrée passe sous
+  « Unreleased », la section 3.2.0 redevient identique à celle de `main`. Contrôles GitHub du premier envoi, joués sur
+  l'ancien `main` : sept verts sur huit, dont la suite complète sous Windows (160 tests sur 160) ; l'essai du gabarit sous
+  macOS annulé par GitHub faute de machine, aucune étape jouée.
+- Relecture croisée du correctif entier face au nouveau `main` (Codex, `gpt-6-astra`, effort `high`, niveau `risky`,
+  plage `origin/main..HEAD`) : `review/2026-12-29-e112d891.md`, `go avec réserves`, aucun constat. Réserves inchangées :
+  tests et essais réels non rejoués par le relecteur (lecture seule), qualité d'une relecture par `gpt-5.6-luna` non
+  mesurée.

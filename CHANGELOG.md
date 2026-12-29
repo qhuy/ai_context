@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- **Relectures de niveau bas et moyen de nouveau croisées** (`workflow/aic-dev-skill`) : Codex refuse, avec un compte ChatGPT, les
+  modèles pris par défaut pour ces deux niveaux (`gpt-5.4-mini`, `gpt-5.6-sol`). Sans `--model`, la relecture se repliait sur Claude :
+  `ok`, code 0, `crossed=no`. Les défauts deviennent `codex|gpt-5.6-luna|low` et `codex|gpt-6-astra|medium`. Un projet qui règle
+  lui-même `debate.review_trivial` ou `debate.review_standard` garde ses noms : les vérifier. **Un nom écrit en dur périme au
+  prochain refus : lire `crossed=` dans la première ligne de chaque relecture.**
+
 ## [3.2.0] — 2026-12-29
 
 > **MINOR.** Les contrôles de livraison d'un grand projet vont environ dix fois plus vite (mesuré sous macOS, pas encore sous Windows).
@@ -29,11 +37,6 @@
 - **Code de départ Expo sans faille connue** (`core/starter-expo-app`) : un avis de sécurité de gravité faible sur `node-forge`
   (GHSA-4f24-j528-49r3) rendait `make audit`, donc `make check`, rouge sur un projet neuf. Le verrou passe à la 1.5.0. Un projet déjà
   généré n'est pas réécrit : lancer `npm audit fix` dans `apps/mobile`, puis commiter `package-lock.json`.
-- **Relectures de niveau bas et moyen de nouveau croisées** (`workflow/aic-dev-skill`) : Codex refuse, avec un compte ChatGPT, les
-  modèles pris par défaut pour ces deux niveaux (`gpt-5.4-mini`, `gpt-5.6-sol`). Sans `--model`, la relecture se repliait sur Claude :
-  `ok`, code 0, `crossed=no`. Les défauts deviennent `codex|gpt-5.6-luna|low` et `codex|gpt-6-astra|medium`. Un projet qui règle
-  lui-même `debate.review_trivial` ou `debate.review_standard` garde ses noms : les vérifier. **Un nom écrit en dur périme au
-  prochain refus : lire `crossed=` dans la première ligne de chaque relecture.**
 
 ## [3.1.0] — 2026-12-28
 
