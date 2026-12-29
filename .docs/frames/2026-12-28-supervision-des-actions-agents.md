@@ -5,7 +5,7 @@ scope_probable: "quality (relais vers workflow et core)"
 route: "manual"
 level: "high"
 evidence: "Lecture du dépôt au commit 42e2bce2 (réglages des hooks Claude et Codex, hooks Git, barrière de livraison, contrat d'initiative, politique MCP) ; document technique de Google DeepMind du 2026-12-16 lu en entier ; documentation des hooks de Claude Code et de Codex lue le 2026-12-28 ; rejeu de trois règles sur 325 commits et 122 sessions, fait le 2026-12-28 ; journal de la barrière (53 lignes)."
-next_hint: "D1 et D2 tranchées le 2026-12-28 : signaler d'abord les quatre gestes ; ne pas noter un test affaibli. Lot 1 construit en mode « signale », porté par la fiche quality/review-evidence-gate, avec quatre limites nommées. Reprendre le lecteur avant tout refus. Le lot 0 reste à proposer."
+next_hint: "D1 et D2 tranchées le 2026-12-28 : signaler d'abord les quatre gestes ; ne pas noter un test affaibli. Lot 1 construit en mode « signale », porté par la fiche quality/review-evidence-gate, avec quatre limites nommées. Reprendre le lecteur avant tout refus. Lot 0 fait le 2026-12-29 : phrases sur Codex réécrites après un essai réel (Codex lance un hook avant commande et le laisse refuser), trois formes de plus nommées."
 created_at: "2026-12-28"
 updated_at: "2026-12-28"
 ---
@@ -330,6 +330,10 @@ Lot construit le 28 décembre 2026, non livré à cette date.
   `file://…` est noté à tort. Le neuvième constat visait ce frame, qui laissait
   croire à un refus sous « refuse » : corrigé plus haut. La liste n'est pas close : un lecteur écrit en shell ne
   suit pas tout ce qu'un shell peut faire.
+- **Lot 0, le 2026-12-29** : trois formes de plus, trouvées à la quatrième passe et rejouées dans un dépôt jetable,
+  rejoignent les limites dans `MIGRATION.md` : `command -p git commit --no-verify` (ou `push`) ;
+  `git --config-env=core.hooksPath=<variable> …` ; un envoi forcé après `git switch --conflict <style> <branche>` ou
+  `git checkout --conflict <style> <branche>`, le style séparé par une espace. Lecteur inchangé.
 - **Avant tout refus** : ces limites faussent une mesure et ne laissent rien passer de plus qu'avant le lot. Elles
   deviendraient des trous le jour d'un refus : le lecteur doit être repris avant le lot 2, en commençant par le suivi
   des sous-shells, famille de trois des huit défauts du lecteur.
@@ -353,7 +357,7 @@ Lot construit le 28 décembre 2026, non livré à cette date.
 
 | Lot | Contenu | Condition |
 |---|---|---|
-| 0. Phrases périmées | Corriger trois phrases qui écrivent « Codex n'a pas de hook avant commande » ou « pas de hook PreToolUse », vrai du réglage du dépôt mais plus de l'outil : `.ai/scripts/tfvc-checkin-guard.sh:31`, son miroir du gabarit, `.docs/features/workflow/agent-behavior.md:137`. Le frame du 20 décembre le dit aussi, dans son paragraphe « Écartés » | Accord du mainteneur ; essai réel de Codex pour écrire la phrase juste |
+| 0. Phrases périmées | Corriger trois phrases qui écrivent « Codex n'a pas de hook avant commande » ou « pas de hook PreToolUse », vrai du réglage du dépôt mais plus de l'outil : `.ai/scripts/tfvc-checkin-guard.sh:31`, son miroir du gabarit, `.docs/features/workflow/agent-behavior.md:137`. Le frame du 20 décembre le dit aussi, dans son paragraphe « Écartés » | Accord du mainteneur ; essai réel de Codex pour écrire la phrase juste. Fait le 2026-12-29, essai compris (« Essai réel de Codex ») : les phrases disent ce que le dépôt branche ; la même phrase est corrigée dans `README_AI_CONTEXT.md`, sa copie du gabarit et `MIGRATION.md` |
 | 1. Quatre gestes, mode « signale » | Étendre le lecteur de commandes existant ; exception pour les dépôts jetables ; ligne au journal de la barrière | D1 |
 | 2. Passage à « refuse » | Geste par geste, sur le journal ; essai du réglage de panne fermée | Journal du lot 1 sans signalement à tort ; lecteur repris sur ses limites nommées |
 | 3. Test affaibli | Compte des vérifications perdues, noté à l'envoi | Non retenu : D2, décision du 2026-12-28 |
@@ -429,12 +433,35 @@ le document technique et le billet de DeepMind ; la documentation des hooks de C
 Claude Code du poste du mainteneur, dont seuls des comptes sont repris ici. Versions des outils sur ce poste : Claude
 Code 2.1.332, Codex 0.154.0.
 
+## Essai réel de Codex, 2026-12-29
+
+Condition du lot 0, remplie sur le choix du mainteneur (« Essai Codex d'abord »). Un seul lancement utile, dans un
+dossier jetable hors du dépôt : Codex 0.154.0 en mode sans échange (`codex exec`), modèle `gpt-5.6-luna`, bac à sable
+`workspace-write`. Un hook `PreToolUse` de type commande, sans filtre d'outil, y était branché de deux façons : par le
+fichier `.codex/hooks.json` du dossier jetable, et par une option de la ligne de commande. Codex devait lancer deux
+commandes ; le hook refusait celle qui portait un mot repère.
+
+| Question | Constat |
+|---|---|
+| Le hook est-il appelé avant une commande shell ? | Oui, par les deux branchements, pour chacune des deux commandes |
+| Que reçoit-il ? | `hook_event_name: PreToolUse`, `tool_name: Bash`, la commande dans `tool_input.command`, et `cwd`, `model`, `permission_mode`, `session_id`, `tool_use_id`, `transcript_path`, `turn_id` |
+| Peut-il refuser ? | Oui, par le code 2 et un message sur la sortie d'erreur : la commande marquée n'a pas démarré, son fichier n'existe pas, et Codex a reçu le message |
+| Une commande non refusée passe-t-elle ? | Oui : exécutée, code 0, fichier créé |
+
+Ce que l'essai ne dit pas : le mode interactif ; l'outil d'édition `apply_patch` et les outils MCP ; un hook en panne
+ou hors délai ; l'injection de contexte depuis ce hook. Codex exige deux confiances, celle du dossier du projet et
+celle de chaque hook : elles ont été levées pour ce seul lancement, par des options de la commande, et rien n'a été
+enregistré dans le réglage Codex du poste. En usage normal, chaque utilisateur approuve le hook, et un hook neuf ou
+modifié est sauté tant qu'il ne l'est pas (documentation de Codex, lue le 2026-12-29) : ce n'est donc pas une barrière
+que le dépôt pourrait imposer seul. Un premier lancement s'était arrêté avant tout travail, le compte refusant
+désormais le modèle `gpt-5.6-sol`.
+
 ## Next hint
 
 Ce frame est terminé comme cadrage : ses deux décisions sont tranchées.
 
 D1 et D2 sont tranchées : construire le lot 1, porté par une fiche existante, en mode « signale », puis lire le journal
-avant tout refus. Le lot 3 n'est pas construit. Le lot 0 reste à proposer.
+avant tout refus. Le lot 3 n'est pas construit. Le lot 0 est fait le 2026-12-29, essai réel de Codex compris.
 
 ## Décisions structurantes
 

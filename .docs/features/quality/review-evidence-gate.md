@@ -88,10 +88,10 @@ doc:
     observability: false
 progress:
   phase: review
-  step: "quatre gestes notés avant une commande de Claude (2026-12-28, vérifié, non livré) ; barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse ; attestation de la preuve par le registre des relectures du poste (lot 2), signalée sans refus"
+  step: "quatre gestes notés avant une commande de Claude (2026-12-28, livré dans main, demande de fusion 116) ; barrière livrée au commit, à l'envoi, avant un archivage TFVC lancé par Claude et dans aic.sh ship, mode « signale », avec son journal ; un réglage illisible la met en panne et refuse ; attestation de la preuve par le registre des relectures du poste (lot 2), signalée sans refus"
   blockers: []
   resume_hint: "Lire au journal les lignes etape=geste avant tout refus ; reprendre le lecteur de gestes (sous-shells) avant ce refus. Après 50 commits et 20 envois au journal (check-delivery-barrier.sh report), trancher D1 à D3 du cadrage du 2026-12-20."
-  updated: 2026-12-28
+  updated: 2026-12-29
 ---
 
 # Plancher qualité commun — revue liée au delta et non-régression hors cadrage
@@ -309,6 +309,24 @@ trois états de fin de tâche, et signaler sans bloquer un commit ou une PR sans
   quand aucune option n'y est précédée d'une espace (`-n` après une tabulation ou après une fin de ligne échappée). Peut être noté à
   tort : un envoi forcé vers un dépôt local écrit `file://…`. Le cadrage dit désormais que le lot 1 ne refuse jamais,
   sous aucun réglage.
+- **Trois formes de plus** (2026-12-29, choix du mainteneur, mot pour mot : « Préparer le lot 0 — Documentation seule :
+  trois phrases périmées sur Codex et trois formes à nommer »). Décision : elles rejoignent les limites, lecteur
+  inchangé — le contrôle ne refuse rien — la mesure au journal reste incomplète. Trouvées par la quatrième relecture
+  croisée (`review-evidence-gate/review/2026-12-28-5962b74c.md`), rejouées le 2026-12-29 dans un dépôt jetable, chacune à
+  côté d'une forme témoin qui, elle, est notée. Ne sont pas vus : `command -p git commit --no-verify` (ou `push`) ;
+  `git --config-env=core.hooksPath=<variable> …` ; un envoi forcé après `git switch --conflict <style> <branche>` ou
+  `git checkout --conflict <style> <branche>`, le style séparé par une espace. Restent vus : `command git …` sans `-p`,
+  `git -c core.hooksPath=…`, `--conflict=<style>` pour les deux commandes. La première rédaction donnait
+  `git checkout --conflict <style>` pour vu : l'essai partait de `main`, où l'envoi forcé est noté de toute façon ;
+  relevé par la relecture croisée du 2026-12-29 (`review-evidence-gate/review/2026-12-29-73613a07.md`), rejoué depuis
+  une autre branche.
+- **Phrases sur Codex** (2026-12-29, même choix du mainteneur, puis, mot pour mot : « Essai Codex d'abord — Un lancement de Codex en dossier jetable, confiance des hooks levée ; puis j'ajuste »).
+  Décision : écrire ce que le dépôt branche — l'essai réel montre que Codex sait lancer un hook avant une commande shell
+  et le laisser la refuser (Codex 0.154.0, `codex exec`, cadrage du 2026-12-28, « Essai réel de Codex ») — la phrase
+  d'avant était vraie du réglage du dépôt et fausse de l'outil. « Codex n'a pas de hook avant commande » devient
+  « ai_context ne branche aucun hook Codex avant commande » dans `tfvc-checkin-guard.sh` et sa copie du gabarit, la fiche
+  `workflow/agent-behavior`, `README_AI_CONTEXT.md` et sa copie du gabarit, `MIGRATION.md`. Laissés tels quels, parce
+  que datés : le cadrage du 2026-12-20 et deux notes de version passées (« Codex n'a pas d'équivalent de ce hook »).
 
 ## Comportement attendu
 

@@ -582,3 +582,37 @@ illisibles en UTF-8, à l'identique avec l'ancien lecteur (séparateur `[-–]` 
   (tabulation, fin de ligne échappée) ; un envoi forcé vers `file://…` est noté à tort.
 - Cadrage corrigé par la session de pilotage ; `MIGRATION.md` précise que rien n'est refusé, même sous « refuse ».
   Aucun script ni test modifié.
+
+## 2026-12-29 — trois formes de plus nommées, phrases sur Codex réécrites
+
+- Choix du mainteneur, mot pour mot : « Préparer le lot 0 — Documentation seule : trois phrases périmées sur Codex et
+  trois formes à nommer ».
+- Décision : les trois formes rejoignent les limites, lecteur inchangé — le contrôle ne refuse rien — la mesure au journal
+  reste incomplète.
+- Vérifié dans un dépôt jetable, onze commandes : `command -p git commit --no-verify`, `command -p git push --no-verify`,
+  `git --config-env=core.hooksPath=<variable> …` (avec `=` ou une espace) et `git switch --conflict merge main && git push -f`
+  ne laissent aucune ligne au journal ; les quatre formes témoins voisines en laissent une. Journal du vrai dépôt inchangé.
+- Erreur de ce premier essai, relevée par la relecture croisée (`review/2026-12-29-73613a07.md`, Codex, `go avec
+  réserves`) : le dépôt jetable était sur `main`, donc `git checkout --conflict merge main && git push -f` y était noté
+  sans que le changement de branche soit lu. Rejoué depuis une branche `autre`, neuf commandes : `git push -f` seul
+  n'est pas noté ; après `git switch main` ou `git checkout main`, il l'est ; après `git switch --conflict merge main`
+  ou `git checkout --conflict merge main`, il ne l'est pas ; après `--conflict=merge`, il l'est pour les deux commandes ;
+  `command git commit --no-verify` et `command git push --no-verify` sont notés. Git 2.54.0 accepte les deux écritures
+  comme un changement de branche. Cause lue dans `check-commit-features.sh` (`judge_switch`) : `checkout` suivi de deux
+  noms est lu comme une restauration de fichiers. Phrase corrigée dans `MIGRATION.md`, la fiche et le cadrage.
+- Phrases sur Codex : `tfvc-checkin-guard.sh` et sa copie du gabarit (commentaire seul), `README_AI_CONTEXT.md` et sa
+  copie, `MIGRATION.md`, fiche `workflow/agent-behavior`.
+- Essai réel de Codex, condition du cadrage, fait le même jour sur le choix du mainteneur, mot pour mot :
+  « Essai Codex d'abord — Un lancement de Codex en dossier jetable, confiance des hooks levée ; puis j'ajuste ».
+  Codex 0.154.0, `codex exec`, dossier jetable : le hook avant commande est appelé avant chaque commande shell
+  (`tool_name: Bash`, commande dans `tool_input.command`) ; son code 2 refuse la commande, qui ne démarre pas. Détail
+  au cadrage, « Essai réel de Codex ». Rien d'enregistré dans le réglage Codex du poste.
+- Aucun script ni test modifié hors ce commentaire. Le suivi de la fiche note la livraison du lot 1 dans main.
+- Relectures croisées (Codex, `gpt-6-astra`, effort `high`, niveau exigé `risky`) : `review/2026-12-29-73613a07.md`,
+  `go avec réserves` (la réserve ci-dessus, corrigée) ; puis `review/2026-12-29-2d4d23f9.md`, `go`, aucun nouveau
+  constat. Une seule ronde de correction.
+
+## 2026-12-29 09:32 — auto
+- Fichiers modifiés :
+  - .ai/scripts/tfvc-checkin-guard.sh
+  - template/.ai/scripts/tfvc-checkin-guard.sh.jinja

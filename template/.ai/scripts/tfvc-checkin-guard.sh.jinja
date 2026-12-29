@@ -28,7 +28,8 @@
 # Barrière en panne : le réglage est lu comme dans .githooks/pre-push (_lib.sh, puis project_config_scalar, code
 # regardé). S'il ne se lit pas (fichier de configuration illisible, _lib.sh absent ou cassé), l'archivage est
 # refusé, quel que soit le projet : dans le doute, refus.
-# Codex n'a pas de hook avant commande : `aic.sh ship` affiche la même barrière.
+# ai_context ne branche aucun hook Codex avant commande (`.codex/hooks.json` : UserPromptSubmit et Stop) :
+# sous Codex, `aic.sh ship` affiche la même barrière.
 
 set -uo pipefail
 
