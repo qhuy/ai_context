@@ -59,3 +59,11 @@
 - Date de l'index lue après la réponse : limite écrite dans le commentaire voisin, comportement inchangé.
 - Relecture par Codex (`gpt-6-astra`) : accord avec une réserve, preuve `review/2026-12-29-d904ef62.md`. Un journal écrit après le bilan de fin de tour est compté au tour suivant : la fiche passe pour rappelée sans avoir servi. Rejoué et confirmé avec `context-relevance-log.sh`.
 - Portée mesurée : le classement ne pénalise une fiche qu'après trois cas de ce type sans un seul usage bien noté sur les 50 derniers bilans. Sur les journaux locaux (macOS), 10 tours sur 315 finissent moins de 3 s après le dernier rappel. Limite non corrigée ici ; piste : transmettre au journal l'heure de la réponse.
+
+## 2026-12-29 — premier passage Windows de la demande 118
+
+- Cas « grand maillage » vert. Rouge ailleurs : `test-features-for-path-session-dedup.sh` réussit toutes ses vérifications, puis `rm` échoue (« Device or resource busy »).
+- Cause : `AI_CONTEXT_RELEVANCE_DISABLED=1` n'était lu que par `context-relevance-log.sh` ; le rappel lançait quand même son travail en arrière-plan, depuis le dossier du test. Rejoué sur macOS : le script du journal est bien appelé alors qu'il est coupé. Le lien avec le refus de Windows est déduit, à confirmer au prochain passage.
+- Correction : journal coupé, rien ne part après la réponse. Nouveau contrôle dans `test-hooks-sans-sous-processus.sh`, rouge avant la correction.
+- Cas semblables cherchés dans les tests qui jouent le rappel : les autres attendent la fin du journal, ou jouent encore plusieurs secondes d'étapes avant leur nettoyage (`test-hook-index-bounded-refresh.sh`).
+- Relecture par Codex (`gpt-6-astra`) : accord sans défaut trouvé, preuve `review/2026-12-29-c311a235.md`.

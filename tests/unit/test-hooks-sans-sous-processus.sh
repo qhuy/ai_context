@@ -217,6 +217,13 @@ for f in src/a.sh src/sans-fiche.txt; do
   for ((i = 0; i < 200; i++)); do [[ ! -s "$tmp/journal-ecrit" ]] || break; sleep 0.1; done
   [[ "$(cat "$tmp/journal-ecrit" 2>/dev/null)" == ok ]] || fail "hook ($f) : journal jamais écrit après la réponse"
 done
+# Journal coupé : aucun travail ne survit à la réponse. Sous Windows, il empêchait d'effacer le dossier.
+printf '#!/bin/bash\necho lance > "%s"\n' "$tmp/journal-lance" > .ai/scripts/context-relevance-log.sh
+for f in src/a.sh src/sans-fiche.txt; do
+  payload "$r/$f" | AI_CONTEXT_RELEVANCE_DISABLED=1 AI_CONTEXT_FEATURE_DOC_SESSION_DEDUP=0 \
+    bash .ai/scripts/features-for-path.sh 9>&1 >/dev/null | cat
+  [[ ! -e "$tmp/journal-lance" ]] || fail "hook ($f) : journal lancé alors qu'il est coupé"
+done
 mv "$tmp/journal.sh" .ai/scripts/context-relevance-log.sh
 # Programmes lancés par un appel : cales qui notent chaque commande externe.
 mkdir -p "$tmp/cales"

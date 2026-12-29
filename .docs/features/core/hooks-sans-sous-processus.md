@@ -85,7 +85,7 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - Sortie du hook identique à l'octet près à celle de v1.31.1 (mesuré sur 226 fiches réelles, Bash 3.2 et 5.3), plafond de 9 500 octets compris.
 - Index identique à l'octet près hors `generated_at` ; avertissements identiques.
 - Chaque outil garde un repli qui lance la commande d'avant quand Bash est trop ancien ou l'entrée inattendue.
-- Le hook n'attend jamais le journal de pertinence : la réponse part d'abord. Un journal perdu ou en retard ne change pas la réponse.
+- Le hook n'attend jamais le journal de pertinence : la réponse part d'abord. Un journal perdu ou en retard ne change pas la réponse en cours. Journal coupé (`AI_CONTEXT_RELEVANCE_DISABLED=1`) : aucun programme ne survit à la réponse.
 - Un chemin POSIX reçu par un hook est traité comme avant ; seules les formes `C:\…`, `C:/…` et `\\serveur\…` sont rattachées au dépôt.
 
 ## Comportement attendu
@@ -124,7 +124,8 @@ Moins de programmes lancés par appel de hook et en fin de tour, sur toutes les 
 - La borne Bash 5.1 du contrôle rapide est prudente : seules les versions 3.2 (comparaison à la seconde) et 5.3 (sous la seconde) ont été mesurées.
 - Deux reprises simultanées d'un marqueur au pid mort peuvent encore lancer deux reconstructions (fenêtre étroite, déjà présente avant).
 
-- Gain de la réponse avant le journal non mesuré sous Windows ; les passages à 5 et 12 s, sur une machine GitHub qui joue quatre tests à la fois, peuvent se reproduire. La survie du journal après la fin du hook n'y est pas vérifiée non plus.
+- Sous Windows, le cas « grand maillage » a réussi au premier passage GitHub de la correction (2026-12-29) ; un seul passage, durée non affichée : les passages à 5 et 12 s, sur une machine qui joue quatre tests à la fois, peuvent se reproduire.
+- Sous Windows, le journal en arrière-plan garde le dossier du projet occupé un court instant après la réponse : effacer ce dossier juste à ce moment peut échouer. La survie du journal après la fin du hook n'y est pas vérifiée non plus.
 
 ## Cross-refs
 

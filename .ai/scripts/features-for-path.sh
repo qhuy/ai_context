@@ -718,7 +718,10 @@ cleanup_stderr_tmp() {
 # Le journal lance presque autant de programmes que la réponse : il s'écrit après
 # elle, sans que le hook l'attende. Les trois flux sont redirigés, sinon l'appelant
 # attendrait la fin du journal. Hook interrompu avant la fin : au pire une ligne perdue.
+# Journal coupé : rien ne part en arrière-plan. Sous Windows, un programme encore actif
+# dans un dossier empêche de l'effacer.
 log_inject_event_after_reply() {
+  if [[ "${AI_CONTEXT_RELEVANCE_DISABLED:-0}" == "1" ]]; then cleanup_stderr_tmp; return 0; fi
   ( log_inject_event; cleanup_stderr_tmp ) </dev/null >/dev/null 2>&1 &
 }
 
