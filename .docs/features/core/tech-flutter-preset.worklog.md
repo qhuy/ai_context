@@ -87,7 +87,3 @@
 ## 2026-12-26 — renvoi sans le module regles
 
 - Sans le module `regles`, la règle de la techno renvoie à `.ai/project/index.md` ; test adapté (`core/noyau-et-modules`).
-
-## 2026-12-29 09:32 — auto
-- Fichiers modifiés :
-  - template/README_AI_CONTEXT.md.jinja
