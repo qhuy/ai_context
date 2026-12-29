@@ -45,6 +45,29 @@
 
 - test adapté à Git Bash, mêmes vérifications ailleurs : `test-hooks-sans-sous-processus.sh`.
 
+## 2026-12-28 — réponse avant le journal
+
+- Constat : test « grand maillage » rouge sous Windows sur GitHub, 6 fois sur 11, avec le même code du hook. Un même contenu a donné un vert puis un rouge.
+- `features-for-path.sh` (et modèle) : le journal de pertinence part en arrière-plan après la réponse, aussi quand aucune fiche ne couvre le fichier.
+- Tests : réponse rendue pendant que le journal attend (rouge sur l'ancien script) ; durée en millisecondes dès Bash 5 ; les tests qui lisent le journal attendent sa fin ; journal coupé dans les tests `session-dedup` et `hook-output-cap`, dont il croiserait le nettoyage.
+- Joué sur macOS : 7 tests concernés, dont celui du hook sous Bash 3.2 et 5.3. Non joué : Windows, Linux, suite complète.
+
+## 2026-12-29 — réserves de la relecture
+
+- Relecture par un second Claude en contexte neuf (Codex refusait le modèle demandé) : accord avec deux réserves mineures.
+- Survie du journal dans l'outil réel : essai fait avec Claude Code dans un dépôt jetable, une ligne `inject` pour chacun des deux fichiers modifiés.
+- Date de l'index lue après la réponse : limite écrite dans le commentaire voisin, comportement inchangé.
+- Relecture par Codex (`gpt-6-astra`) : accord avec une réserve, preuve `review/2026-12-29-d904ef62.md`. Un journal écrit après le bilan de fin de tour est compté au tour suivant : la fiche passe pour rappelée sans avoir servi. Rejoué et confirmé avec `context-relevance-log.sh`.
+- Portée mesurée : le classement ne pénalise une fiche qu'après trois cas de ce type sans un seul usage bien noté sur les 50 derniers bilans. Sur les journaux locaux (macOS), 10 tours sur 315 finissent moins de 3 s après le dernier rappel. Limite non corrigée ici ; piste : transmettre au journal l'heure de la réponse.
+
+## 2026-12-29 — premier passage Windows de la demande 118
+
+- Cas « grand maillage » vert. Rouge ailleurs : `test-features-for-path-session-dedup.sh` réussit toutes ses vérifications, puis `rm` échoue (« Device or resource busy »).
+- Cause : `AI_CONTEXT_RELEVANCE_DISABLED=1` n'était lu que par `context-relevance-log.sh` ; le rappel lançait quand même son travail en arrière-plan, depuis le dossier du test. Rejoué sur macOS : le script du journal est bien appelé alors qu'il est coupé. Le lien avec le refus de Windows est déduit, à confirmer au prochain passage.
+- Correction : journal coupé, rien ne part après la réponse. Nouveau contrôle dans `test-hooks-sans-sous-processus.sh`, rouge avant la correction.
+- Cas semblables cherchés dans les tests qui jouent le rappel : les autres attendent la fin du journal, ou jouent encore plusieurs secondes d'étapes avant leur nettoyage (`test-hook-index-bounded-refresh.sh`).
+- Relecture par Codex (`gpt-6-astra`) : accord sans défaut trouvé, preuve `review/2026-12-29-c311a235.md`.
+
 ## 2026-12-29 — contrôles de livraison sous Git Bash
 
 - Signalement de BOB V2 (v3.1.0, Windows) : `check-features` environ 1,4 s par fiche, `check-links --gate --copies --reviews --changed` non fini après 9 minutes, `aic.sh ship` arrêté à 20 minutes ; index cassé par des appels à des fonctions disparues.
@@ -52,3 +75,10 @@
 - Cause des lenteurs : une boucle par fiche ou par règle, avec 46 à 112 programmes par tour. `check-feature-docs.sh` (environ 100 par fiche) et `migrate-okf-indexes.sh` (13 par fiche), non signalés, avaient le même défaut.
 - `_lib.sh` : `_aic_jobs_to`, `_aic_parallel_lines`, `_aic_parallel_stop`. `knowledge.sh` : `copies_corpus`, `copies_prefilter`, `reference_review_json`. `check-feature-docs.sh` : `feature_doc_facts`. `migrate-okf-indexes.sh` : `read_feature_header`.
 - Mesures et preuves : section Validation de la fiche. `aic.sh ship` entier : 77 s sur la copie de BOB V2. 46 tests du périmètre verts ; suite complète non jouée. Rien n'est mesuré sous Windows.
+
+## 2026-12-29 — second passage Windows, puis intégration de main
+
+- Second passage Windows de la demande 118 (commit `f0cdc0d5`) : suite verte, `test-features-for-path-session-dedup` et `test-hooks-sans-sous-processus` compris. Le refus d'effacer le dossier n'est pas revenu ; un seul passage ne prouve pas que la cause déduite était la bonne.
+- Suite macOS du même passage annulée faute de machine chez GitHub, aucun test joué.
+- Conflits avec `main` (demande 120, contrôles découpés en parts) dans la fiche, ce journal et le changelog : les deux textes gardés. Aucun conflit dans un script ou un test.
+- Relecture de toute la demande par Codex (`gpt-6-astra`) après cette intégration : accord avec la même réserve que le premier commit (journal écrit après le bilan de fin de tour), preuve `review/2026-12-29-bd4c80ce.md`. Aucune réserve nouvelle ; limite toujours non corrigée.

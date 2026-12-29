@@ -101,7 +101,7 @@ assert_first "seuil plus haut ignore le signal insuffisant" "quality/a-noisy" en
 assert_first "opt-out ranking relevance restaure le tri de base" "quality/a-noisy" env AI_CONTEXT_RELEVANCE_RANKING=0
 
 echo '{"tool_name":"Edit","tool_input":{"file_path":"src/foo.ts"}}' \
-  | (cd "$tmp" && AI_CONTEXT_FEATURES_TOP_K=1 bash .ai/scripts/features-for-path.sh) >/dev/null
+  | (cd "$tmp" && AI_CONTEXT_FEATURES_TOP_K=1 bash .ai/scripts/features-for-path.sh) 9>&1 >/dev/null | cat   # fin du journal attendue
 hook_direct=$(jq -rs '[.[] | select(.event == "inject")] | last | .direct_features[0]' "$tmp/.ai/.context-relevance.jsonl" 2>/dev/null)
 if [[ "$hook_direct" != "quality/z-clean" ]]; then
   echo "FAIL: hook direct_features doit rester aligne sur les colonnes gardees, obtenu ${hook_direct:-<vide>}" >&2

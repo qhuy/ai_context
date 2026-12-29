@@ -226,7 +226,7 @@ rm -f "$log_runtime" 2>/dev/null
 
 # ─── Cas 10 : E2E wiring — Hook mode crée un event inject ───
 echo '{"tool_name":"Edit","tool_input":{"file_path":".ai/scripts/_lib.sh"}}' \
-  | bash "$repo_root/.ai/scripts/features-for-path.sh" >/dev/null 2>&1 || true
+  | bash "$repo_root/.ai/scripts/features-for-path.sh" 9>&1 >/dev/null 2>&1 | cat   # fin du journal attendue
 if [[ -f "$log_runtime" ]] && grep -q '"event":"inject".*"hook":"PreToolUse"' "$log_runtime" 2>/dev/null; then
   pass=$((pass + 1))
   echo "PASS: cas 10 Hook mode crée un event inject"
@@ -256,7 +256,7 @@ fi
 # (Finding 3 Codex post-0ce2094 : log inject APRÈS load_feature_context.)
 echo '{"tool_name":"Edit","tool_input":{"file_path":".ai/scripts/_lib.sh"}}' \
   | AI_CONTEXT_FEATURE_DOC_MAX_CHARS=300 AI_CONTEXT_FEATURE_DOC_PER_DOC_CHARS=300 \
-  bash "$repo_root/.ai/scripts/features-for-path.sh" >/dev/null 2>&1 || true
+  bash "$repo_root/.ai/scripts/features-for-path.sh" 9>&1 >/dev/null 2>&1 | cat   # fin du journal attendue
 if [[ -f "$log_runtime" ]] && \
    jq -s '[.[] | select(.event == "inject" and .truncated == true)] | length > 0' "$log_runtime" 2>/dev/null | grep true >/dev/null; then
   pass=$((pass + 1))
