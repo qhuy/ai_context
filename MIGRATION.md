@@ -41,6 +41,12 @@ Pour les lire : `grep etape=geste "$(git rev-parse --git-common-dir)/aic-barrier
 - un envoi forcé après un changement de branche fait dans un sous-shell : `(git switch autre); git push -f` ;
 - `touch` sur un fichier de réglages des hooks ;
 - `git push --prune`, qui peut supprimer des branches du dépôt distant ;
+- `git commit --no-verify` ou `git push --no-verify` lancé par `command -p git …` (`command git …`, sans `-p`, reste vu) ;
+- un dossier de hooks changé le temps d'une commande par `git --config-env=core.hooksPath=<variable> …`
+  (`git -c core.hooksPath=…` reste vu) ;
+- un envoi forcé après `git switch --conflict <style> <branche>` ou `git checkout --conflict <style> <branche>`, le style
+  séparé par une espace : `switch` prend le style pour la branche, `checkout` est lu comme une restauration de fichiers
+  (`--conflict=<style>` reste vu pour les deux) ;
 - `git commit -n` n'est pas vu quand aucune option n'y est précédée d'une espace (`-n` après une tabulation ou après une
   fin de ligne échappée). `--no-verify` écrit en entier reste vu.
 
@@ -291,8 +297,8 @@ par la procédure de `docs/upgrading.md` :
 
 Quand Claude lance `tf checkin`, des lignes `BARRIERE:` disent ce qui manque et la commande continue. Sous
 `delivery.barrier: refuse`, elle est refusée, y compris quand rien n'a pu être jugé (`tf status` en échec, aucun changement
-vu, barrière en panne ou au-delà de 90 secondes). Codex, Visual Studio et un terminal n'ont pas de hook : lancer
-`bash .ai/scripts/aic.sh ship` avant d'archiver.
+vu, barrière en panne ou au-delà de 90 secondes). Sous Codex, dans Visual Studio et dans un terminal, ai_context ne
+branche aucun hook avant la commande : lancer `bash .ai/scripts/aic.sh ship` avant d'archiver.
 
 ### Limites connues
 
